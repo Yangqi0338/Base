@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -29,4 +30,8 @@ public class GoodsPaySuccessEvent implements Serializable {
      * 交易单支付成功信息
      */
     private List<OrderMessageVO> spuOrderList;
+    /**
+     * 业务真实发生时间(支付成功时刻; BI 宽表 eventTime 口径)
+     */
+    private LocalDateTime occurredAt;
 }

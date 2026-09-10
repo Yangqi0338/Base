@@ -6,11 +6,13 @@ import com.newzkl.platform.base.common.core.mq.infrastructure.utils.MQUtil;
 import com.newzkl.platform.base.common.core.mq.model.constant.MQ;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
+
 @Service()
 public class NotifyApiImpl implements NotifyApi {
 
     @Override
-    public void paySuccess(String orderId) {
-        MQUtil.send(MQ.Tag.PAYMENT_PAY_SUCCESS, new PaySuccessEvent(orderId));
+    public void paySuccess(String orderId, LocalDateTime occurredAt) {
+        MQUtil.send(MQ.Tag.PAYMENT_PAY_SUCCESS, new PaySuccessEvent(orderId, occurredAt));
     }
 }

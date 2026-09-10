@@ -34,6 +34,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -182,8 +183,8 @@ public class RefundServiceImpl implements RefundService {
         }
         //售后已打款通知
         refundDomain.sellAfterRefundNotify(refund.getId(), refund.getChannelId(), memberRefundRes.getThirdTradeNo());
-        //售后完成消息
-        localMessageApi.sendRefundPassMessage(refund);
+        //售后完成消息(occurredAt=退款通过时刻, 供 BI 宽表 eventTime 使用)
+        localMessageApi.sendRefundPassMessage(refund, LocalDateTime.now());
         //SKU订单售后通过通知订单
         if(ObjectUtil.isNotEmpty(refundAuditRes.getSkuOrderNoList())){
             orderDomain.tripOrderChange(null, refundAuditRes.getSkuOrderNoList());

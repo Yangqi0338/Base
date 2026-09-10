@@ -64,7 +64,8 @@ public class PaySuccessConsumer extends AbstractMessageMQPushConsumer<PaySuccess
         }else if (EarningsEnum.ConsumeType.GOODS == tradeOrderInfoRes.getConsumeType()) {
             // 后续扣减库存、扣减采购金、外部供应链下单、会员/门店/升级编排全部放到支付后的异步处理中
             // 发商品订单支付成功消息, 由 biz-order OrderPaySuccessConsumer 承接异步编排链
-            messageApi.sendGoodsPaySuccess(orderNo);
+            // occurredAt=交易单支付时间, 供 BI 宽表 eventTime 使用
+            messageApi.sendGoodsPaySuccess(orderNo, tradeOrderInfoRes.getPayTime());
         }
     }
 }

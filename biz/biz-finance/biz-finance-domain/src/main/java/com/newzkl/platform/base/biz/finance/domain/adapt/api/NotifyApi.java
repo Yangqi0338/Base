@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.finance.domain.adapt.api;
 
+import java.time.LocalDateTime;
+
 /**
  * 账户域跨服务出站端口 (outbound port)
  *
@@ -14,7 +16,8 @@ public interface NotifyApi {
      * 支付成功通知
      *
      * @param orderId    订单id
+     * @param occurredAt 业务真实发生时间(支付成功时刻)
      * @return 账户基础信息, 无则 null
      */
-    void paySuccess(String orderId);
+    void paySuccess(String orderId, LocalDateTime occurredAt);
 }

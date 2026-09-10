@@ -134,8 +134,8 @@ public class CashPayServiceImpl implements CashPayService {
                     courseApi.paySuccess(tradeOrder.getOrderNo(),thirdOrderNo);
                     break;
                 default:
-                    // 2、其他消费支付成功后发送mq消息
-                    notifyApi.paySuccess(tradeNo);
+                    // 2、其他消费支付成功后发送mq消息(occurredAt=交易单支付时间, 供 BI 宽表 eventTime 使用)
+                    notifyApi.paySuccess(tradeNo, tradeOrder.getPayTime());
                     break;
             }
         }

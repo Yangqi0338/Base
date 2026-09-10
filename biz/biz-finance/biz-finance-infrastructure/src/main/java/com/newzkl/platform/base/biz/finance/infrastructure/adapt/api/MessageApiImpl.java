@@ -6,6 +6,8 @@ import com.newzkl.platform.base.common.core.mq.model.constant.MQ;
 import com.newzkl.platform.base.common.ddd.facade.GoodsPaySuccessEvent;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
+
 /**
  * 消息发送出站端口实现
  *
@@ -17,9 +19,10 @@ import org.springframework.stereotype.Service;
 public class MessageApiImpl implements MessageApi {
 
     @Override
-    public void sendGoodsPaySuccess(Long orderId) {
+    public void sendGoodsPaySuccess(Long orderId, LocalDateTime occurredAt) {
         GoodsPaySuccessEvent event = new GoodsPaySuccessEvent();
         event.setOrderId(orderId);
+        event.setOccurredAt(occurredAt);
         MQUtil.send(MQ.Tag.GOODS_ORDER_PAY_SUCCESS, event);
     }
 }

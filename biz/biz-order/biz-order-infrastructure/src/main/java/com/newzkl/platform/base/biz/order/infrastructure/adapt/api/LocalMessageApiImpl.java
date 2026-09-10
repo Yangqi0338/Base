@@ -47,12 +47,14 @@ public class LocalMessageApiImpl implements LocalMessageApi {
     }
 
     @Override
-    public void sendRefundPassMessage(RefundDTO refund) {
+    public void sendRefundPassMessage(RefundDTO refund, LocalDateTime occurredAt) {
         RefundPassEvent refundPassEvent = TransferUtils.transfer(refund, RefundPassEvent.class);
         // RefundDTO 关联键已改 String orderNo, 与事件的 Long orderId 不同名故不会自动映射;
         // 下游 BI 事实表(FactRefundDO/FactOrderDO/FactPaymentDO)统一按订单主键 Long 建外键,
         // 层折叠后 spuOrderId 即 order 主键(RefundDTO:228 setSpuOrderId(orderVO.getId())), 直接取用
         refundPassEvent.setOrderId(refund.getSpuOrderId());
+        // 业务真实发生时间(BI 宽表 eventTime 口径): RefundDTO 无同名属性, 需手动透传
+        refundPassEvent.setOccurredAt(occurredAt);
         MQUtil.send(MQ.Tag.REFUND_PASS, refundPassEvent);
     }
 

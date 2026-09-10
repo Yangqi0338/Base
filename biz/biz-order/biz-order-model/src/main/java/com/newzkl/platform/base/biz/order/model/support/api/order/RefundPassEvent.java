@@ -121,6 +121,10 @@ public class RefundPassEvent implements Serializable {
      * 售后明细
      */
     private List<Item> item;
+    /**
+     * 业务真实发生时间(退款通过时刻; BI 宽表 eventTime 口径)
+     */
+    private LocalDateTime occurredAt;
 
     @Data
     public static class Item implements Serializable {

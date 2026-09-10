@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.finance.domain.adapt.api;
 
+import java.time.LocalDateTime;
+
 /**
  * 消息发送出站端口 (outbound port)
  *
@@ -16,6 +18,7 @@ public interface MessageApi {
      * (渠道商余额支付/会员支付成功/门店客户支付/账户升级)</p>
      *
      * @param orderId 商品订单ID
+     * @param occurredAt 业务真实发生时间(支付成功时刻)
      */
-    void sendGoodsPaySuccess(Long orderId);
+    void sendGoodsPaySuccess(Long orderId, LocalDateTime occurredAt);
 }

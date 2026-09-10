@@ -9,6 +9,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -31,7 +32,13 @@ public interface LocalMessageApi {
      */
     void sendMessage(String tag, Object messageContent, String messageClass);
 
-    void sendRefundPassMessage(RefundDTO refund);
+    /**
+     * 发送退款通过消息
+     *
+     * @param refund     售后单数据
+     * @param occurredAt 业务真实发生时间(退款通过时刻)
+     */
+    void sendRefundPassMessage(RefundDTO refund, LocalDateTime occurredAt);
 
     /**
      * 唤醒分润延迟消息
