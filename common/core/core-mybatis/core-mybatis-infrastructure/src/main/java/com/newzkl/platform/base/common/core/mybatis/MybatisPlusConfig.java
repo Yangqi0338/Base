@@ -10,14 +10,9 @@ import com.baomidou.mybatisplus.extension.plugins.inner.DynamicTableNameInnerInt
 import com.baomidou.mybatisplus.extension.plugins.inner.PaginationInnerInterceptor;
 import com.newzkl.platform.base.common.core.mybatis.handler.JsonColumnObjectMapper;
 import com.newzkl.platform.base.common.core.mybatis.handler.MoneyTypeHandler;
-import org.dromara.mpe.autotable.IgnoreExt;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.DependsOn;
-import org.springframework.context.annotation.Primary;
-
-import java.util.List;
 
 /**
  * MyBatis-Plus 全局配置，注册分页插件、SQL打印拦截器及动态表名处理器
@@ -39,13 +34,13 @@ public class MybatisPlusConfig implements InitializingBean {
     /**
      * 去除表名中的DO后缀，生成真正的数据库表名
      *
-     * @param sourceTableName 原始表名（可能含 DO 或 _d_o 后缀）
+     * @param sourceTableName 原始表名（可能含 _DO 或 _d_o 后缀）
      * @return 处理后的表名
      */
     public static String buildTableName(String sourceTableName) {
         // 存在DO后缀进行去除
         String tableName = StrUtil.replaceIgnoreCase(sourceTableName, "_d_o", "");
-        tableName = StrUtil.replaceIgnoreCase(tableName, "DO", "");
+        tableName = StrUtil.replaceIgnoreCase(tableName, "_DO", "");
         return tableName;
     }
 
