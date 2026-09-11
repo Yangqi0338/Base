@@ -50,4 +50,9 @@ public class VideoCategoryDO extends BaseDO {
      * 权重值
      */
     private Integer weight;
+
+    /**
+     * 视频数量
+     */
+    private Integer videoCount;
 }

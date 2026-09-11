@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.content.model.videocategory.req;
 
 import com.newzkl.platform.base.biz.content.model.enums.RecommendGroupEnum;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -34,10 +35,9 @@ public class VideoCategoryReq implements Serializable {
 
     /**
      * 是否启用
-     *
      * @ext 0-禁用, 1-启用
      */
-    private Integer isEnabled;
+    private CommonEnum.YesOrNo isEnabled;
 
     /**
      * 推荐人群
