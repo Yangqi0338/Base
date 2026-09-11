@@ -1,5 +1,8 @@
 package com.newzkl.platform.base.biz.store.domain.adapt.api;
 
+import com.newzkl.platform.base.biz.store.model.store.entity.ChannelVO;
+import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
+
 import java.util.List;
 
 /**
@@ -17,4 +20,9 @@ public interface ChannelApi {
      * @param reqList 联系人更新入参列表
      */
     void editContact(List<ChannelContactReq> reqList);
+
+
+    ChannelVO detail(Long accountId);
+
+    ChannelConfigVO getConfig();
 }
