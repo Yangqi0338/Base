@@ -26,5 +26,10 @@
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>biz-sys-facade</artifactId>
         </dependency>
+        <!-- 跨域出站: OperatorApi 经 OperatorFacade 调账户域运营商能力 (只依赖 facade 契约, 不碰 biz-account 内部) -->
+        <dependency>
+            <groupId>com.newzkl.platform.Base</groupId>
+            <artifactId>biz-account-facade</artifactId>
+        </dependency>
     </dependencies>
 </project>

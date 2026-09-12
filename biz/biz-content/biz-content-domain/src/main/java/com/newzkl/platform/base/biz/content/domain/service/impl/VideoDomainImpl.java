@@ -1,7 +1,9 @@
 package com.newzkl.platform.base.biz.content.domain.service.impl;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.content.domain.adapt.api.AccountApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.VideoCategoryRepository;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.VideoRepository;
 import com.newzkl.platform.base.biz.content.domain.service.VideoDomain;
@@ -17,6 +19,7 @@ import com.newzkl.platform.base.biz.content.model.videocategory.vo.VideoCategory
 import cn.hutool.core.bean.BeanUtil;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
+import com.newzkl.platform.base.common.ddd.facade.AccountGroupVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,8 +39,12 @@ import java.util.stream.Collectors;
  * {@code IUserFollowFacade}(关注关系)、{@code IAccountFacade}(发布人昵称头像)、
  * {@code IInteractionFacade}(点赞状态)。Base 现无这些 facade 且 {@code biz-content} 不依赖跨域模块, 故:</p>
  * <ul>
- *   <li>{@code fillFollowAndLikeStatus}/{@code fillIssuerNickname}/{@code fillFollowStatusForRecommend}
- *       等跨域填充方法移除, 出参 {@code isFollowed}/{@code isLike}/{@code issuer}/{@code issuerImg} 不再填充;</li>
+ *   <li>发布人昵称头像改由 {@link AccountApi#listAccountByIds} 批量填充(对应旧 {@code IAccountFacade}
+ *       的 {@code fillIssuerNickname} 系列), 已在 {@code getVideoPage}/{@code getVideoList}/
+ *       {@code getVideoById}/{@code getRecommendList}/{@code userIssueVideoList} 中填充
+ *       {@code issuer}/{@code issuerImg};</li>
+ *   <li>{@code fillFollowAndLikeStatus}/{@code fillFollowStatusForRecommend} 等关注/点赞填充移除,
+ *       出参 {@code isFollowed}/{@code isLike} 不再填充;</li>
  *   <li>{@code getFollowingVideoPage} 无法取关注列表, 返回空分页(保持契约结构);</li>
  *   <li>{@code likeVideoList} 委托仓储, 仓储已降级返回空列表。</li>
  * </ul>
@@ -52,6 +59,8 @@ public class VideoDomainImpl implements VideoDomain {
     private final VideoRepository videoRepository;
 
     private final VideoCategoryRepository videoCategoryRepository;
+
+    private final AccountApi accountApi;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -113,16 +122,25 @@ public class VideoDomainImpl implements VideoDomain {
                         (existing, replacement) -> existing
                 ));
 
-        // 填充分类名称
+        // 用户账户信息(发布人昵称头像)
+        Map<Long, AccountGroupVO> accountMap = listAccountMap(videoPage.getRecords().stream()
+                .map(VideoRes::getIssuerId)
+                .distinct()
+                .collect(Collectors.toList()));
+
+        // 填充分类名称,用户昵称头像
         videoPage.getRecords().forEach(video -> {
             VideoCategory category = categoryMap.get(video.getCategoryId());
             if (category != null) {
                 video.setCategoryName(category.getName());
             }
+            AccountGroupVO accountGroupVO = accountMap.get(video.getIssuerId());
+            if (accountGroupVO != null) {
+                video.setIssuer(accountGroupVO.getNickname());
+                video.setIssuerImg(accountGroupVO.getHead());
+            }
         });
 
-        // TODO[cross-domain]: 旧此处 fillFollowAndLikeStatus(关注/点赞) + fillIssuerNickname(发布人昵称头像),
-        // 依赖用户域 IUserFollowFacade/IInteractionFacade/IAccountFacade, Base 无对应 facade, 暂不填充。
         return videoPage;
     }
 
@@ -130,7 +148,22 @@ public class VideoDomainImpl implements VideoDomain {
     public List<VideoRes> getVideoList(VideoQuery query) {
         // 旧 domain 层角色可见性判断(MEMBER 仅看 isVisible=1) 与出参转换下沉至仓储, 见 listVideoResForMember
         List<VideoRes> result = videoRepository.listVideoResForMember(query);
-        // TODO[cross-domain]: 旧此处 fillIssuerNickname 填发布人昵称头像, 依赖 IAccountFacade, 暂不填充。
+        if (CollUtil.isEmpty(result)) {
+            return result;
+        }
+
+        // 填充发布人昵称头像(参考 getVideoPage, 旧 fillIssuerNickname)
+        Map<Long, AccountGroupVO> accountMap = listAccountMap(result.stream()
+                .map(VideoRes::getIssuerId)
+                .distinct()
+                .collect(Collectors.toList()));
+        result.forEach(video -> {
+            AccountGroupVO accountGroupVO = accountMap.get(video.getIssuerId());
+            if (accountGroupVO != null) {
+                video.setIssuer(accountGroupVO.getNickname());
+                video.setIssuerImg(accountGroupVO.getHead());
+            }
+        });
         return result;
     }
 
@@ -143,7 +176,15 @@ public class VideoDomainImpl implements VideoDomain {
         if (category != null) {
             videoRes.setCategoryName(category.getName());
         }
-        // TODO[cross-domain]: 旧此处 fillIssuerNicknameSingle 填发布人昵称头像, 依赖 IAccountFacade, 暂不填充。
+        // 填充发布人昵称头像(参考 getVideoPage, 旧 fillIssuerNicknameSingle)
+        if (videoRes.getIssuerId() != null) {
+            Map<Long, AccountGroupVO> accountMap = listAccountMap(Collections.singletonList(videoRes.getIssuerId()));
+            AccountGroupVO accountGroupVO = accountMap.get(videoRes.getIssuerId());
+            if (accountGroupVO != null) {
+                videoRes.setIssuer(accountGroupVO.getNickname());
+                videoRes.setIssuerImg(accountGroupVO.getHead());
+            }
+        }
         return videoRes;
     }
 
@@ -184,9 +225,23 @@ public class VideoDomainImpl implements VideoDomain {
         Collections.shuffle(allVideos);
 
         // 转换为 RecommendVideoVO
-        // TODO[cross-domain]: 旧此处 fillFollowStatusForRecommend(关注) + fillIssuerNicknameForRecommend(昵称),
-        // 依赖 IUserFollowFacade/IAccountFacade, Base 无对应 facade, 暂不填充。
-        return BeanUtil.copyToList(allVideos, RecommendVideoVO.class);
+        List<RecommendVideoVO> recommendList = BeanUtil.copyToList(allVideos, RecommendVideoVO.class);
+
+        // 填充发布人昵称头像(参考 getVideoPage, 旧 fillIssuerNicknameForRecommend)
+        Map<Long, AccountGroupVO> accountMap = listAccountMap(recommendList.stream()
+                .map(RecommendVideoVO::getIssuerId)
+                .distinct()
+                .collect(Collectors.toList()));
+        recommendList.forEach(video -> {
+            AccountGroupVO accountGroupVO = accountMap.get(video.getIssuerId());
+            if (accountGroupVO != null) {
+                video.setIssuer(accountGroupVO.getNickname());
+                video.setIssuerImg(accountGroupVO.getHead());
+            }
+        });
+
+        // TODO[cross-domain]: 旧此处 fillFollowStatusForRecommend 填关注状态, 依赖 IUserFollowFacade, Base 无对应 facade, 暂不填充。
+        return recommendList;
     }
 
     @Override
@@ -205,8 +260,35 @@ public class VideoDomainImpl implements VideoDomain {
     @Override
     public List<VideoRes> userIssueVideoList(VideoPageQuery query) {
         List<VideoRes> list = videoRepository.userIssueVideoList(query);
-        // TODO[cross-domain]: 旧此处 fillFollowAndLikeStatus + fillIssuerNickname,
-        // 依赖用户域 facade, Base 无对应 facade, 暂不填充。
+        if (CollUtil.isNotEmpty(list)) {
+            // 填充发布人昵称头像(参考 getVideoPage, 旧 fillIssuerNickname)
+            Map<Long, AccountGroupVO> accountMap = listAccountMap(list.stream()
+                    .map(VideoRes::getIssuerId)
+                    .distinct()
+                    .collect(Collectors.toList()));
+            list.forEach(video -> {
+                AccountGroupVO accountGroupVO = accountMap.get(video.getIssuerId());
+                if (accountGroupVO != null) {
+                    video.setIssuer(accountGroupVO.getNickname());
+                    video.setIssuerImg(accountGroupVO.getHead());
+                }
+            });
+        }
+        // TODO[cross-domain]: 旧此处 fillFollowAndLikeStatus 填关注/点赞状态,
+        // 依赖 IUserFollowFacade/IInteractionFacade, Base 无对应 facade, 暂不填充。
         return list;
+    }
+
+
+    /**
+     * 按发布人ID批量查询账户, 构建 ID -> 账户信息映射(昵称/头像)。
+     * 账户ID为空或查询结果为空时返回空 Map, 与 getVideoPage 的填充逻辑一致。
+     */
+    private Map<Long, AccountGroupVO> listAccountMap(List<Long> accountIds) {
+        if (CollUtil.isEmpty(accountIds))  return Collections.emptyMap();
+
+        return accountApi.listAccountByIds(accountIds).stream()
+                .collect(Collectors.toMap(AccountGroupVO::getId, account -> account,
+                        (existing, replacement) -> existing));
     }
 }
