@@ -1,10 +1,12 @@
 package com.newzkl.platform.base.biz.account.application.provider;
 
 import cn.hutool.core.bean.BeanUtil;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.account.domain.service.ChannelClientDomain;
 import com.newzkl.platform.base.biz.account.facade.ChannelFacade;
 import com.newzkl.platform.base.biz.account.facade.model.ChannelBaseVO;
 import com.newzkl.platform.base.biz.account.facade.model.ChannelOutVO;
+import com.newzkl.platform.base.biz.account.facade.model.ChannelPageRpcVO;
 import com.newzkl.platform.base.biz.account.facade.model.ChannelRpcQuery;
 import com.newzkl.platform.base.biz.account.model.dto.ChannelDTO;
 import com.newzkl.platform.base.biz.account.model.req.ChannelQuery;
@@ -28,6 +30,7 @@ import java.util.List;
  */
 @Slf4j
 @Component
+
 public class ChannelFacadeProvider implements ChannelFacade {
 
     @Autowired
@@ -45,5 +48,16 @@ public class ChannelFacadeProvider implements ChannelFacade {
     public ChannelBaseVO channelBase(Long channelId) {
         ChannelDTO channelDTO = channelClientDomain.channelBase(channelId);
         return TransferUtils.transfer(channelDTO, ChannelBaseVO::new);
+    }
+
+    @Override
+    public ChannelPageRpcVO channelPage(ChannelRpcQuery query) {
+        ChannelQuery channelQuery = BeanUtil.copyProperties(query, ChannelQuery.class);
+        Page<ChannelVO> channelPage = channelClientDomain.channelPageList(channelQuery);
+        ChannelPageRpcVO page = new ChannelPageRpcVO();
+        page.setTotal(channelPage == null ? 0L : channelPage.getTotal());
+        page.setRecords(TransferUtils.transfers(
+                channelPage == null ? null : channelPage.getRecords(), ChannelOutVO::new));
+        return page;
     }
 }

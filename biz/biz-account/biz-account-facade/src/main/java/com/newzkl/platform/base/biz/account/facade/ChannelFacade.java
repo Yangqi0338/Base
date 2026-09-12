@@ -1,8 +1,9 @@
 package com.newzkl.platform.base.biz.account.facade;
 
-import com.newzkl.platform.base.biz.account.facade.model.ChannelOutVO;
-import com.newzkl.platform.base.biz.account.facade.model.ChannelRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.ChannelBaseVO;
+import com.newzkl.platform.base.biz.account.facade.model.ChannelOutVO;
+import com.newzkl.platform.base.biz.account.facade.model.ChannelPageRpcVO;
+import com.newzkl.platform.base.biz.account.facade.model.ChannelRpcQuery;
 
 import java.util.List;
 
@@ -25,4 +26,15 @@ public interface ChannelFacade {
 
 
     ChannelBaseVO channelBase(Long channelId);
+
+    /**
+     * 分页查询渠道商列表
+     *
+     * <p>口径对等 {@code AccountController#aggPage} 的 {@code identity=CHANNEL}: 以账号为主体分页
+     * (含总条数), 每行再回填渠道商列(名称/状态), 故无身份行时渠道商列为空而非整行缺失。</p>
+     *
+     * @param query 查询条件: 渠道商账号ID集合 + 名称/账号模糊关键字 + 分页(必填)
+     * @return 当前页渠道商 + 总条数
+     */
+    ChannelPageRpcVO channelPage(ChannelRpcQuery query);
 }

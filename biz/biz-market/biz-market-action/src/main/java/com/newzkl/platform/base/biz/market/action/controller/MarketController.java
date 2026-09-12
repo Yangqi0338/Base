@@ -1,9 +1,11 @@
 package com.newzkl.platform.base.biz.market.action.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.market.application.service.MarketChannelRelationService;
 import com.newzkl.platform.base.biz.market.domain.market.MarketDomain;
 import com.newzkl.platform.base.biz.market.model.dto.market.MarketDTO;
 import com.newzkl.platform.base.biz.market.model.query.market.AppBindMarketGoodsPageQuery;
+import com.newzkl.platform.base.biz.market.model.query.market.MarketChannelRelationPageQuery;
 import com.newzkl.platform.base.biz.market.model.query.market.MarketQuery;
 import com.newzkl.platform.base.biz.market.model.req.market.BindMarketListReq;
 import com.newzkl.platform.base.biz.market.model.req.market.ClientBindMarketReq;
@@ -16,6 +18,7 @@ import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -49,6 +52,8 @@ public class MarketController {
 
     private final MarketDomain marketDomain;
 
+    private final MarketChannelRelationService marketChannelRelationService;
+
     /**
      * 获取绑定市场列表
      *
@@ -76,7 +81,7 @@ public class MarketController {
     /**
      * 查询市场列表
      *
-     * @param req 查询条件
+     * @param query 查询条件
      * @return 市场列表
      */
     @PostMapping("/queryMarketList")
@@ -159,5 +164,25 @@ public class MarketController {
     @PostMapping("/queryMarketUser")
     public PlatformResult<List<MarketUserVO>> queryMarketUser(@RequestBody MarketUserReq req) {
         return PlatformResult.success(marketDomain.queryMarketUser(req));
+    }
+
+    /**
+     * 分页查询市场与渠道商的关联关系
+     *
+     * <p>原先前端要拼两个接口: 账号侧 {@code AccountController#aggPage}(分页渠道商列表)与
+     * {@link #queryMarketUser}(该市场已绑渠道商), 本端点一次返回二者并集。</p>
+     *
+     * <p>执行顺序: 先按渠道商列表分页({@code aggPage} 的 {@code identity=CHANNEL} 口径, 分页与
+     * 关键字都在账号侧完成), 再取本页渠道商在该市场的绑定关系后组合。已绑定的带绑定信息,
+     * 未绑定的 {@code bound=false}, 供关联页直接做绑定/解绑; 请求条件与 {@code queryMarketUser}
+     * 同口径, 另加通用分页参数。</p>
+     *
+     * @param query 查询条件
+     * @return 市场渠道关联关系分页
+     */
+    @PostMapping("/queryMarketChannelPage")
+    public PlatformResult<Page<MarketChannelRelationVO>> queryMarketChannelPage(
+            @Validated @RequestBody MarketChannelRelationPageQuery query) {
+        return PlatformResult.success(marketChannelRelationService.queryMarketChannelPage(query));
     }
 }
