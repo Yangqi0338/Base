@@ -3,16 +3,16 @@ package com.newzkl.platform.base.biz.account.application.provider;
 import cn.hutool.core.bean.BeanUtil;
 import com.newzkl.platform.base.biz.account.domain.service.ChannelClientDomain;
 import com.newzkl.platform.base.biz.account.facade.ChannelFacade;
+import com.newzkl.platform.base.biz.account.facade.model.ChannelBaseVO;
 import com.newzkl.platform.base.biz.account.facade.model.ChannelOutVO;
 import com.newzkl.platform.base.biz.account.facade.model.ChannelRpcQuery;
+import com.newzkl.platform.base.biz.account.model.dto.ChannelDTO;
 import com.newzkl.platform.base.biz.account.model.req.ChannelQuery;
 import com.newzkl.platform.base.biz.account.model.vo.ChannelVO;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Service;
 
 import java.util.List;
 
@@ -38,5 +38,12 @@ public class ChannelFacadeProvider implements ChannelFacade {
         ChannelQuery channelQuery = BeanUtil.copyProperties(query, ChannelQuery.class);
         List<ChannelVO> channelVOS = channelClientDomain.channelPageList(channelQuery).getRecords();
         return TransferUtils.transfers(channelVOS, ChannelOutVO::new);
+    }
+
+
+    @Override
+    public ChannelBaseVO channelBase(Long channelId) {
+        ChannelDTO channelDTO = channelClientDomain.channelBase(channelId);
+        return TransferUtils.transfer(channelDTO, ChannelBaseVO::new);
     }
 }

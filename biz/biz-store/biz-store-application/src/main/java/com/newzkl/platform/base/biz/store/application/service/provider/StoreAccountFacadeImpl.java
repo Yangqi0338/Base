@@ -1,0 +1,32 @@
+package com.newzkl.platform.base.biz.store.application.service.provider;
+
+import com.newzkl.platform.base.biz.store.domain.store.service.StoreAccountDomain;
+import com.newzkl.platform.base.biz.store.facade.StoreAccountFacade;
+import com.newzkl.platform.base.biz.store.facade.model.StoreAccountSaveReq;
+import com.newzkl.platform.base.biz.store.model.store.req.StoreAccountCreateReq;
+import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import lombok.Setter;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+/**
+ * 门店用户关系facade
+ */
+@Component
+@Setter(onMethod_ = @Autowired)
+@Slf4j
+public class StoreAccountFacadeImpl implements StoreAccountFacade {
+    @Autowired
+    private StoreAccountDomain storeAccountDomain;
+
+    /**
+     * 创建门店用户关系
+     *
+     * @param req 请求参数
+     */
+    @Override
+    public void createStoreAccount(StoreAccountSaveReq req) {
+        storeAccountDomain.createStoreAccount(TransferUtils.transfer(req, StoreAccountCreateReq::new));
+    }
+}

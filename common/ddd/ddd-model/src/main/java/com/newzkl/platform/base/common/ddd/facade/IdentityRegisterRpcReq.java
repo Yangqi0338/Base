@@ -35,6 +35,12 @@ public class IdentityRegisterRpcReq extends BaseReq {
      * 角色ID集合
      */
     private AccountEnum.Identity identity;
+
+    /**
+     *  邀请人身份集合
+     */
+    private String inviteIdentityList;
+
     /**
      * 手机号
      */

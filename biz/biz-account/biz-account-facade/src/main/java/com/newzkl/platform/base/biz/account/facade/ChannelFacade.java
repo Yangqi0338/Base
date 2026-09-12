@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.account.facade;
 
 import com.newzkl.platform.base.biz.account.facade.model.ChannelOutVO;
 import com.newzkl.platform.base.biz.account.facade.model.ChannelRpcQuery;
+import com.newzkl.platform.base.biz.account.facade.model.ChannelBaseVO;
 
 import java.util.List;
 
@@ -21,4 +22,7 @@ public interface ChannelFacade {
 
 
     List<ChannelOutVO> channelList(ChannelRpcQuery query);
+
+
+    ChannelBaseVO channelBase(Long channelId);
 }

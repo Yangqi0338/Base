@@ -88,4 +88,14 @@ public class IdentityCustomSaveReq extends BaseReq {
      * 微信 unionId
      */
     private String unionId;
+
+    /**
+     * 邀请人ID
+     */
+    private Long inviteAccountId;
+
+    /**
+     *  邀请人身份集合
+     */
+    private String inviteIdentityList;
 }

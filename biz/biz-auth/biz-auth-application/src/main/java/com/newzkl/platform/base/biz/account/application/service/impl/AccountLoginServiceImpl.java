@@ -496,6 +496,7 @@ public class AccountLoginServiceImpl implements AccountLoginService {
             Long inviteAccountId = inviteAccount.getId();
             log.info("邀请人信息：{}", JSONUtil.toJsonStr(inviteAccount));
             registerRpcReq.setInviteAccountId(inviteAccountId);
+            registerRpcReq.setInviteIdentityList(inviteAccount.getIdentityList());
             // 邀请人与自己同客户端，同客户端
             if (registerRpcReq.getPid() == null && inviteAccount.getClient() == client) {
                 registerRpcReq.setPid(inviteAccountId);
