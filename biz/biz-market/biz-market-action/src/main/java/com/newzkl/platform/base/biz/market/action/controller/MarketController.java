@@ -120,7 +120,6 @@ public class MarketController {
     @PostMapping("/appChannelBindMarket")
     @FuncPermission("APP渠道商绑定市场")
     public PlatformResult<Object> appChannelBindMarket(@RequestBody ClientBindMarketReq req) {
-        req.setUserId(SecurityUtils.getAccountId());
         return PlatformResult.success(marketDomain.appChannelBindMarket(req));
     }
 
