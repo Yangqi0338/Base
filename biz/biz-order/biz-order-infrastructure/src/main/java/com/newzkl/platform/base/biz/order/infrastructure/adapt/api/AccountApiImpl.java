@@ -28,11 +28,6 @@ public class AccountApiImpl implements AccountApi {
     }
 
     @Override
-    public AccountGroupVO selectByUserAccount(String userAccount) {
-        return accountFacade.selectByUserAccount(userAccount);
-    }
-
-    @Override
     public AccountGroupVO accountInfo(Long accountId) {
         return accountFacade.accountInfo(AccountEnum.Client.USER, accountId);
     }

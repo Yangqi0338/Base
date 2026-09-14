@@ -160,23 +160,13 @@ public class RefundDomainImpl implements RefundDomain {
         FreightExt freightExt = new FreightExt();
         if (orderVO.getOrderExt() != null){
             OrderExt orderExt = orderVO.getOrderExt();
-            freightExt.setStoreAccount(orderExt.getStoreAccount());
             freightExt.setStoreName(orderExt.getStoreName());
             freightExt.setStoreHead(orderExt.getStoreHead());
-            freightExt.setUserAccount(orderExt.getUserAccount());
         }
-        if (StrUtil.isBlank(freightExt.getUserAccount())) {
-            AccountGroupVO accountInfo = accountApi.accountInfo(orderVO.getMemberId());
-            if (Objects.nonNull(accountInfo)) {
-                freightExt.setUserAccount(accountInfo.getUserAccount());
-            }
-        }
-        if (StrUtil.isAllBlank(freightExt.getStoreAccount(),freightExt.getStoreName(),freightExt.getStoreHead())) {
+        if (StrUtil.isAllBlank(freightExt.getStoreName(),freightExt.getStoreHead())) {
             List<StoreRPCVO> storeList = goodsApi.batchQueryStoreInfo(Collections.singletonList(orderVO.getStoreId()));
             if (CollUtil.isNotEmpty(storeList)) {
                 StoreRPCVO store = storeList.get(0);
-                AccountGroupVO accountInfo1 = accountApi.channelInfo(store.getId());
-                freightExt.setStoreAccount(accountInfo1.getUserAccount());
                 freightExt.setStoreName(store.getName());
                 freightExt.setStoreHead(store.getLogo());
             }
@@ -599,14 +589,8 @@ public class RefundDomainImpl implements RefundDomain {
             accounts.addAll(TransferUtils.transfers(accountApi.listAccountByIds(memberIds), AccountGroupVO.class));
         }
         Map<Long, AccountGroupVO> accountGroupVOMap = accounts.stream().collect(Collectors.toMap(AccountGroupVO::getId, v -> v));
-        AccountGroupVO store = accountGroupVOMap.get(refundVO.getStoreId());
-        if (Objects.nonNull(store)){
-            freightExt.setStoreAccount(store.getUserAccount());
-        }
-
         AccountGroupVO member = accountGroupVOMap.get(refundVO.getMemberId());
         if (Objects.nonNull(member)){
-            freightExt.setUserAccount(member.getUserAccount());
             refundVO.setNickname(member.getNickname());
         }
         refundVO.setFreightExtDto(JSONObject.parseObject(refundVO.getFreightExt(), FreightExt.class));
@@ -648,19 +632,14 @@ public class RefundDomainImpl implements RefundDomain {
                 }
                 if (v.getStoreId() != null ){
                     StoreRPCVO storeRPCVO = collect.get(v.getStoreId());
-                    AccountGroupVO store = accountGroupVOMap.get(v.getStoreId());
                     if (Objects.nonNull(storeRPCVO)){
                         freightExt.setStoreName(storeRPCVO.getName());
                         freightExt.setStoreHead(storeRPCVO.getLogo());
-                    }
-                    if (Objects.nonNull(store)){
-                        freightExt.setStoreAccount(store.getUserAccount());
                     }
                 }
                 if (v.getMemberId() != null){
                     AccountGroupVO member = accountGroupVOMap.get(v.getMemberId());
                     if (Objects.nonNull(member)){
-                        freightExt.setUserAccount(member.getUserAccount());
                         v.setNickname(member.getNickname());
                     }
                 }

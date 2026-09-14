@@ -141,20 +141,6 @@ public class QueryServiceImpl implements QueryService {
             }
             orderQuery.setMemberIdList(longs);
         }
-        // ========== 2. 处理门店账号查询：转换为渠道ID列表 ==========
-        String storeAccount = orderQuery.getStoreAccount();
-        if (StrUtil.isNotBlank(storeAccount)) {
-            AccountGroupVO accountGroup = accountApi.selectByUserAccount(storeAccount);
-            AccountEnum.Identity identity = SecurityUtils.getIdentity();
-            if (AccountEnum.Identity.CHANNEL == identity) {
-                Optional.ofNullable(accountGroup)
-                        .ifPresent(ag -> orderQuery.setMemberIdList(Collections.singletonList(ag.getId())));
-            }else if (AccountEnum.Identity.MEMBER == identity){
-                Optional.ofNullable(accountGroup)
-                        .ifPresent(ag -> orderQuery.setChannelIdList(Collections.singletonList(ag.getId())));
-            }
-
-        }
         
         // ========== 3. 查询交易单分页数据 ==========
         Page<OrderDTO> orderPage = orderRepository.orderList(orderQuery);
@@ -205,10 +191,8 @@ public class QueryServiceImpl implements QueryService {
                 orderExt.setStoreName(storeRPCVO.getName());
                 orderExt.setStoreHead(storeRPCVO.getLogo());
             }
-            AccountGroupVO storeAccountDto = accountMap.get(orderVO.getChannelId());
             AccountGroupVO memberAccount = accountMap.get(orderVO.getAccountId());
             if (memberAccount != null){
-                orderExt.setUserAccount(memberAccount.getUserAccount());
                 orderExt.setUserName(memberAccount.getPhone());
                 orderExt.setNickName(memberAccount.getNickname());
                 orderExt.setMemberHead(memberAccount.getHead());

@@ -21,10 +21,6 @@ public class AccountSaveReq extends BaseReq {
      */
     private AccountEnum.Identity identity;
     /**
-     * 用户账号
-     */
-    private String userAccount;
-    /**
      * 手机号
      */
     private String phone;
@@ -74,7 +70,7 @@ public class AccountSaveReq extends BaseReq {
      */
     @AssertTrue(message = "账号或手机号不能同时为空")
     public boolean certificateCheck() {
-        return StrUtil.isBlank(userAccount) || StrUtil.isBlank(userAccount) || StrUtil.isBlank(username);
+        return StrUtil.isBlank(phone) || StrUtil.isBlank(username);
     }
 
 }

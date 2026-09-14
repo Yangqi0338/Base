@@ -20,11 +20,6 @@ public interface StoreService {
     StoreStyleRes getModelShopStyle();
 
     /**
-     * 查询渠道门店信息
-     */
-    ChannelStoreVO channelVO(Long accountId);
-
-    /**
      * 更新渠道联系人
      */
     void updateChannel(ChannelContactReq req);

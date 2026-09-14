@@ -534,10 +534,8 @@ public class OrderDomainImpl implements OrderDomain {
         order.setRefund(CommonEnum.YesOrNo.NO);
         OrderExt orderExt = new OrderExt();
         orderExt.setStoreId(memberOrderCreateCommand.getStoreId());
-        orderExt.setStoreAccount(memberOrderCreateCommand.getStoreAccount());
         orderExt.setStoreName(memberOrderCreateCommand.getStoreName());
         orderExt.setStoreHead(memberOrderCreateCommand.getStoreHead());
-        orderExt.setUserAccount(memberOrderCreateCommand.getUserAccount());
         orderExt.setUserName(memberOrderCreateCommand.getUserName());
         orderExt.setNickName(memberOrderCreateCommand.getNickName());
         orderExt.setMemberId(memberOrderCreateCommand.getAccountId());
@@ -1043,14 +1041,8 @@ public class OrderDomainImpl implements OrderDomain {
             orderExt.setStoreHead(storeRPCVO.getLogo());
             orderExt.setStoreName(storeRPCVO.getName());
         }
-        //查门店im账号
-        AccountGroupVO accountInfo = accountApi.channelInfo(skuOrder.getStoreId());
-        if (Objects.nonNull(accountInfo)){
-            orderExt.setStoreAccount(accountInfo.getUserAccount());
-        }
         AccountGroupVO memberAccount = accountApi.accountInfo(SecurityUtils.getAccountId());
         if (Objects.nonNull(memberAccount)){
-            orderExt.setUserAccount(memberAccount.getUserAccount());
             orderExt.setUserName(memberAccount.getNickname());
             orderExt.setNickName(memberAccount.getNickname());
         }

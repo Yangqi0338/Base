@@ -27,8 +27,6 @@ public interface AccountFacade {
 
     List<Long> queryMember(String nickname);
 
-    AccountGroupVO selectByUserAccount(String userAccount);
-
     /**
      * 获取账号信息
      *

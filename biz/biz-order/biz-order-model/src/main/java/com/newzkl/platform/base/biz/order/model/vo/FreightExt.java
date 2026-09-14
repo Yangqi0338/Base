@@ -10,7 +10,6 @@ import java.io.Serializable;
  */
 @Data
 public class FreightExt implements Serializable {
-
     /**
      * 申请说明
      */
@@ -27,17 +26,6 @@ public class FreightExt implements Serializable {
      * 物流单号
      */
     private String freightNo;
-
-    /**
-     * 消费者的im账号
-     */
-    private String userAccount;
-
-    /**
-     * 店铺的im账号
-     */
-    private String storeAccount;
-
     /**
      * 店铺名称
      */
@@ -46,7 +34,6 @@ public class FreightExt implements Serializable {
      * 店铺头像
      */
     private String storeHead;
-
     /**
      * 订单关闭原因
      */

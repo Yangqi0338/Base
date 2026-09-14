@@ -61,14 +61,6 @@ public interface AccountDAO extends BaseMapper<AccountDO> {
     List<Long> selectSonIdList(@Param("id") Long id);
 
     /**
-     * 根据账号查询账号
-     *
-     * @param userAccount
-     * @return
-     */
-    AccountDO selectByUserAccount(@Param("userAccount") String userAccount);
-
-    /**
      * 分页查询AccountDO列表（检索条件：昵称/账号/手机号/状态）
      *
      * @param query 分页+检索条件

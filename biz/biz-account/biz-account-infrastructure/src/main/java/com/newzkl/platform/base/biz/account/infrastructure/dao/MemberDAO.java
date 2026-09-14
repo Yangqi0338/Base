@@ -18,8 +18,6 @@ import java.util.List;
 @Mapper
 public interface MemberDAO extends BaseMapper<MemberDO> {
 
-    Long queryByWxId(@Param("wxId") String wxId);
-
     OrderMemberVO orderMemberVO(@Param("memberId") Long memberId);
 
 

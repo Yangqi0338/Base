@@ -62,17 +62,6 @@ public class AccountFacadeProvider implements AccountFacade {
     }
 
     @Override
-    public AccountGroupVO selectByUserAccount(String userAccount) {
-        AccountVO account = accountRepository.selectByUserAccount(userAccount);
-        if (account == null) {
-            return null;
-        }
-        AccountGroupVO accountGroupVO = new AccountGroupVO();
-        accountGroupVO.setId(account.getId());
-        return accountGroupVO.setNickname(account.getNickname()).setPhone(account.getPhone()).setHead(account.getHead());
-    }
-
-    @Override
     public AccountGroupVO accountInfo(AccountEnum.Client client, Long id) {
         AccountVO account = accountRepository.account(client,id);
         if (account == null) {

@@ -16,10 +16,6 @@ public class OrderExt implements Serializable {
     private String storeName;
 
     private String storeHead;
-    /**
-     * 消费者账号
-     */
-    private String userAccount;
 
     private Long memberId;
 

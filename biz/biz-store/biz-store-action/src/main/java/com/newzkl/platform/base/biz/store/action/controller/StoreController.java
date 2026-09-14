@@ -4,6 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.store.action.cmd.StoreCmd;
 import com.newzkl.platform.base.biz.store.application.service.StoreService;
+import com.newzkl.platform.base.biz.store.domain.adapt.api.AccountApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.ChannelContactReq;
 import com.newzkl.platform.base.biz.store.model.store.req.StoreOrderPayReq;
 import com.newzkl.platform.base.biz.store.model.store.req.StoreOrderPayRes;
@@ -45,6 +46,7 @@ public class StoreController {
     private final StoreDomain storeDomain;
 
     private final StoreService storeService;
+    private final AccountApi accountApi;
 
     /**
      * 门店修改
@@ -84,7 +86,7 @@ public class StoreController {
         }
         StoreRes storeRes = storeService.store(storeId.getStoreId());
         if (storeRes != null) {
-            ChannelStoreVO channelStoreVO = storeService.channelVO(storeRes.getChannelId());
+            ChannelStoreVO channelStoreVO = accountApi.channelStoreInfo(storeRes.getChannelId());
             storeRes.setContactName(channelStoreVO.getContactsName());
             storeRes.setContactPhone(channelStoreVO.getContactsPhone());
         }

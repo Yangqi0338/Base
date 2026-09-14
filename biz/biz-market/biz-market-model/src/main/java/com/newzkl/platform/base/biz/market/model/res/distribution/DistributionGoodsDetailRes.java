@@ -184,11 +184,6 @@ public class DistributionGoodsDetailRes implements Serializable {
     /******************************ApiSpuVO字段end******************************************/
 
     /**
-     * 门店用户im账号
-     */
-    private String userAccount;
-
-    /**
      * sku详情
      */
     private List<SkuDetail> skuDetailList;
