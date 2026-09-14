@@ -40,9 +40,9 @@ public class ConfigChannelRepositoryImpl extends RepositorySupport implements Co
 
         LambdaQueryWrapper<ConfigChannelDO> queryWrapper = configChannelDAO.getLw(channelConfig.getChannelId());
         if (configChannelDAO.exists(queryWrapper)) {
-            configChannelDAO.insert(configChannel);
-        } else {
             configChannelDAO.update(configChannel, queryWrapper);
+        } else {
+            configChannelDAO.insert(configChannel);
         }
     }
 
