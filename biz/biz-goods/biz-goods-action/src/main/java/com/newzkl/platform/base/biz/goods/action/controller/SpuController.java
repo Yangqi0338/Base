@@ -281,7 +281,7 @@ public class SpuController {
     @PostMapping("marketQueryAllSpu")
     public PlatformResult<Page<SpuVO>> marketQueryAllSpu(@RequestBody SpuQuery spuQuery) {
         spuQuery.setState(SpuEnum.State.SALE);
-        return PlatformResult.success(marketSpuPage(spuQuery));
+        return PlatformResult.success(spuDomain.querySpuPage(spuQuery));
     }
 
     /**
@@ -295,8 +295,7 @@ public class SpuController {
     @PostMapping("marketSearchAllSpu")
     public PlatformResult<Page<MarketSimpleSpuVO>> marketSearchAllSpu(@RequestBody SpuQuery spuQuery) {
         spuQuery.setState(SpuEnum.State.SALE);
-        return PlatformResult.success(
-                TransferUtils.transferPage(marketSpuPage(spuQuery), MarketSimpleSpuVO.class));
+        return PlatformResult.success(TransferUtils.transferPage(spuDomain.querySpuPage(spuQuery), MarketSimpleSpuVO.class));
     }
 
     /**
@@ -316,20 +315,6 @@ public class SpuController {
             ThrowsException.exception(BaseErrorCode.NOT_SERVICE);
         }
         return PlatformResult.success(spuDomain.querySpuPage(spuQuery));
-    }
-
-    /**
-     * 选品市场商品分页查询
-     *
-     * <p>源实现会用 market 域铺货关系回填 {@code choose} 标识, Base 侧无对等端口,
-     * 该字段保持默认 false。</p>
-     *
-     * @param spuQuery 商品查询条件
-     * @return 商品分页
-     */
-    private Page<SpuVO> marketSpuPage(SpuQuery spuQuery) {
-        log.warn("TODO[capability-gap]: 选品市场商品未回填已铺货标识 choose, 缺 market 域铺货商品查询端口");
-        return spuDomain.querySpuPage(spuQuery);
     }
 
     /**

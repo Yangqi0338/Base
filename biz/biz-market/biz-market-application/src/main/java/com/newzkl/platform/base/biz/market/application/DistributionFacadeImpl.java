@@ -1,20 +1,115 @@
 package com.newzkl.platform.base.biz.market.application;
 
-import com.newzkl.platform.base.biz.market.domain.distribution.DistributionDomain;
-import com.newzkl.platform.base.biz.market.facade.DistributionFacade;
-import com.newzkl.platform.base.biz.market.facade.model.DistributionsRpcBatchUpdateReq;
+import cn.hutool.core.collection.CollUtil;
+import com.newzkl.platform.base.biz.market.domain.adapt.api.GoodsApi;
+import com.newzkl.platform.base.biz.market.domain.distribution.StoreGoodsDomain;
+import com.newzkl.platform.base.biz.market.facade.StoreGoodsFacade;
 import com.newzkl.platform.base.biz.market.facade.model.UpDownReq;
+import com.newzkl.platform.base.biz.market.model.dto.distribution.StoreGoodsDTO;
+import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.ddd.facade.ApiSkuVO;
+import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
+import com.newzkl.platform.base.common.ddd.facade.StoreGoodsDetailRpcVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
 @Service
 @RequiredArgsConstructor
-public class DistributionFacadeImpl implements DistributionFacade {
+public class DistributionFacadeImpl implements StoreGoodsFacade {
 
-    private final DistributionDomain distributionDomain;
+    private final StoreGoodsDomain distributionDomain;
+    private final GoodsApi goodsApi;
 
     @Override
     public void upDownEvent(UpDownReq req) {
         distributionDomain.upDownEvent(req);
+    }
+
+    @Override
+    public List<Long> getDistributedGoodsIdList(Long channelId) {
+        List<StoreGoodsDTO> distributionDetailList = distributionDomain.getDistributionDetailList(channelId, null, true);
+        return CollUtil.map(distributionDetailList, StoreGoodsDTO::getGoodsId, true);
+    }
+
+    @Override
+    public List<StoreGoodsDetailRpcVO> listByIdList(List<Long> idList) {
+        if (CollUtil.isEmpty(idList)) {
+            return new ArrayList<>();
+        }
+
+        // 1. 查询铺货表数据
+        List<StoreGoodsDTO> storeGoodsList = distributionDomain.getByIds(idList);
+        if (CollUtil.isEmpty(storeGoodsList)) {
+            return new ArrayList<>();
+        }
+
+        // 2. 提取 SPU ID 列表，批量查询 SPU
+        List<Long> spuIdList = storeGoodsList.stream()
+                .map(StoreGoodsDTO::getGoodsId)
+                .distinct()
+                .collect(Collectors.toList());
+        List<ApiSpuVO> spuList = goodsApi.spuList(spuIdList);
+        Map<Long, ApiSpuVO> spuMap = CollUtil.isEmpty(spuList) ? new HashMap<>() :
+                spuList.stream().collect(Collectors.toMap(ApiSpuVO::getId, s -> s, (a, b) -> a));
+
+        // 3. 提取 SKU ID 列表，批量查询 SKU
+        List<Long> skuIdList = storeGoodsList.stream()
+                .map(StoreGoodsDTO::getSkuId)
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+        List<ApiSkuVO> skuList = goodsApi.skuListByIds(skuIdList);
+        Map<Long, ApiSkuVO> skuMap = CollUtil.isEmpty(skuList) ? new HashMap<>() :
+                skuList.stream().collect(Collectors.toMap(ApiSkuVO::getId, s -> s, (a, b) -> a));
+
+        // 4. 组装结果
+        List<StoreGoodsDetailRpcVO> result = new ArrayList<>();
+        for (StoreGoodsDTO storeGoods : storeGoodsList) {
+            StoreGoodsDetailRpcVO detail = TransferUtils.transfer(storeGoods, StoreGoodsDetailRpcVO.class);
+
+            // 补足 SPU 信息
+            ApiSpuVO spu = spuMap.get(storeGoods.getGoodsId());
+            if (spu != null) {
+                detail.setFreightTemplateId(spu.getFreightTemplateId());
+                detail.setSpuState(spu.getState());
+                detail.setSpuImg(spu.getImg());
+                detail.setSpuName(spu.getName());
+                detail.setChannelType(spu.getChannelType());
+                detail.setOutSpuId(spu.getChannelType() != null ? String.valueOf(spu.getChannelType().getCode()) : null);
+                detail.setSupplierId(spu.getAccountId());
+                detail.setSpuSupplyPrice(spu.getUnitPrice());
+            }
+
+            // 补足 SKU 信息
+            ApiSkuVO sku = skuMap.get(storeGoods.getSkuId());
+            if (sku != null) {
+                detail.setSkuImg(sku.getImg());
+                detail.setBarCode(sku.getBarCode());
+                detail.setSkuName(sku.getName());
+                detail.setWeight(sku.getWeight() != null ? java.math.BigDecimal.valueOf(sku.getWeight()) : null);
+                detail.setVolume(sku.getVolume() != null ? java.math.BigDecimal.valueOf(sku.getVolume()) : null);
+                detail.setSkuSupplyPrice(sku.getSupplyPrice());
+                detail.setOutSkuId(sku.getOutSkuId());
+                detail.setBuyStartQty(sku.getBuyStartQty());
+
+                // 销售属性
+                if (sku.getSaleAttribute() != null) {
+                    String saleAttr = sku.getSaleAttribute().stream()
+                            .map(attr -> attr.getName() + ":" + attr.getValue())
+                            .collect(Collectors.joining(", "));
+                    detail.setSaleAttribute(saleAttr);
+                }
+            }
+
+            result.add(detail);
+        }
+
+        return result;
     }
 }

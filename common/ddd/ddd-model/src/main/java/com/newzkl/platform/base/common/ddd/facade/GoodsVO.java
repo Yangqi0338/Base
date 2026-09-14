@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.common.ddd.facade;
 
+import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -25,4 +26,5 @@ public class GoodsVO implements Serializable {
      * 购买数量
      */
     private Integer num;
+    private Money price;
 }

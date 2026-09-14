@@ -18,12 +18,14 @@ import com.newzkl.platform.base.biz.account.model.auth.req.IdentityCustomSaveReq
 import com.newzkl.platform.base.biz.account.model.req.*;
 import com.newzkl.platform.base.biz.account.model.res.AccountAggRes;
 import com.newzkl.platform.base.biz.account.model.res.SubAccountDetailRes;
+import com.newzkl.platform.base.biz.account.model.vo.AppAccountRes;
 import com.newzkl.platform.base.common.ddd.facade.IdentityRegisterRpcReq;
 import com.newzkl.platform.base.biz.account.model.vo.AccountVO;
 import com.newzkl.platform.base.biz.account.model.vo.ChannelVO;
 import com.newzkl.platform.base.biz.account.model.vo.EmpVO;
 import com.newzkl.platform.base.biz.account.model.vo.MemberVO;
 import com.newzkl.platform.base.biz.account.model.vo.SupplierVO;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum.Identity;
 import org.springframework.transaction.annotation.Transactional;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
@@ -60,7 +62,7 @@ public class AccountServiceImpl implements AccountService {
 
     @Override
     public Page<AccountAggRes> aggPage(AccountQuery query) {
-        List<AccountEnum.Identity> identityList = query.getIdentityList();
+        List<Identity> identityList = query.getIdentityList();
         if (CollUtil.isEmpty(identityList)) {
             throw new PlatformException(AccountErrorCode.PARAM_ERROR, "身份不能为空");
         }
@@ -73,7 +75,7 @@ public class AccountServiceImpl implements AccountService {
         }
         List<Long> idList = CollUtil.map(accountPage.getRecords(), AccountVO::getId, true);
 
-        Map<AccountEnum.Identity, Map<Long, Object>> identityMaps = loadIdentityMaps(identityList, idList);
+        Map<Identity, Map<Long, Object>> identityMaps = loadIdentityMaps(identityList, idList);
         Map<Long, List<String>> roleMap = loadRoleCodes(accountPage.getRecords());
 
         return TransferUtils.transferPage(accountPage, accountVO -> assembleAgg(identityList, accountVO,
@@ -81,7 +83,7 @@ public class AccountServiceImpl implements AccountService {
     }
 
     @Override
-    public AccountAggRes aggDetail(List<AccountEnum.Identity> identityList, Long accountId) {
+    public AccountAggRes aggDetail(List<Identity> identityList, Long accountId) {
         if (CollUtil.isEmpty(identityList) || accountId == null) {
             throw new PlatformException(AccountErrorCode.PARAM_ERROR, "身份与账号 ID 不能为空");
         }
@@ -90,7 +92,7 @@ public class AccountServiceImpl implements AccountService {
             throw new PlatformException(AccountErrorCode.PARAM_ERROR, "账号不存在");
         }
         List<Long> idList = List.of(accountId);
-        Map<AccountEnum.Identity, Map<Long, Object>> identityMaps = loadIdentityMaps(identityList, idList);
+        Map<Identity, Map<Long, Object>> identityMaps = loadIdentityMaps(identityList, idList);
         Map<Long, List<String>> roleMap = loadRoleCodes(List.of(accountVO));
         return assembleAgg(identityList, accountVO, identityMaps,
                 roleMap.getOrDefault(accountId, new ArrayList<>()));
@@ -107,10 +109,10 @@ public class AccountServiceImpl implements AccountService {
      * @param idList       账号 ID 列表, 调用方保证非空
      * @return identity 到 (account id → 身份视图) 的映射
      */
-    private Map<AccountEnum.Identity, Map<Long, Object>> loadIdentityMaps(
-            List<AccountEnum.Identity> identityList, List<Long> idList) {
-        Map<AccountEnum.Identity, Map<Long, Object>> maps = new HashMap<>();
-        for (AccountEnum.Identity identity : identityList) {
+    private Map<Identity, Map<Long, Object>> loadIdentityMaps(
+            List<Identity> identityList, List<Long> idList) {
+        Map<Identity, Map<Long, Object>> maps = new HashMap<>();
+        for (Identity identity : identityList) {
             Map<Long, Object> m = new HashMap<>();
             switch (identity) {
                 case MEMBER -> memberRepository.selectMemberByAccountIdList(idList)
@@ -159,12 +161,12 @@ public class AccountServiceImpl implements AccountService {
      * @param csv 账号身份 csv (如 "1000,1001")
      * @return 身份枚举列表, 空串或无法识别时返回空列表
      */
-    private List<AccountEnum.Identity> parseIdentityList(String csv) {
+    private List<Identity> parseIdentityList(String csv) {
         if (StrUtil.isBlank(csv)) {
             return new ArrayList<>();
         }
         return StrUtil.split(csv, ",").stream()
-                .map(code -> AccountEnum.Identity.getByCode(Long.valueOf(code)))
+                .map(code -> Identity.getByCode(Long.valueOf(code)))
                 .filter(Objects::nonNull)
                 .toList();
     }
@@ -181,15 +183,15 @@ public class AccountServiceImpl implements AccountService {
      * @param roleCodes    角色编码列表, 无角色传空列表
      * @return 聚合根, 永不为 null
      */
-    private AccountAggRes assembleAgg(List<AccountEnum.Identity> identityList, AccountVO accountVO,
-                                      Map<AccountEnum.Identity, Map<Long, Object>> identityMaps,
+    private AccountAggRes assembleAgg(List<Identity> identityList, AccountVO accountVO,
+                                      Map<Identity, Map<Long, Object>> identityMaps,
                                       List<String> roleCodes) {
         AccountAggRes agg = TransferUtils.transfer(accountVO, AccountAggRes.class, null,
                 CopyOptions.create().setIgnoreProperties("identityList"));
         agg.setIdentityList(parseIdentityList(accountVO.getIdentityList()));
         agg.setRoleList(roleCodes);
 
-        for (AccountEnum.Identity identity : identityList) {
+        for (Identity identity : identityList) {
             Object vo = identityMaps.getOrDefault(identity, Collections.emptyMap()).get(accountVO.getId());
             switch (identity) {
                 case MEMBER -> agg.setMember((MemberVO) vo);
@@ -225,7 +227,7 @@ public class AccountServiceImpl implements AccountService {
 
     @Override
     public Long identityCreate(AdminRegisterIdentityReq req) {
-        AccountEnum.Identity identity = req.getIdentity();
+        Identity identity = req.getIdentity();
 
         // 账号占用校验: 按手机号+端查在库账号
         // 注销只改状态并回收 username(改写为 id), phone 仍在, 物理删除由定时任务回收
@@ -306,7 +308,7 @@ public class AccountServiceImpl implements AccountService {
         }
 
         // 组 RPC: identity 继承主账号(主账号 identityList 首个身份)
-        AccountEnum.Identity identity = resolveMainIdentity(main);
+        Identity identity = resolveMainIdentity(main);
         IdentityRegisterRpcReq rpc = TransferUtils.transfer(req, IdentityRegisterRpcReq.class);
         rpc.setClient(client);
         rpc.setIdentity(identity);
@@ -375,19 +377,31 @@ public class AccountServiceImpl implements AccountService {
         accountRepository.accountDelete(List.of(sub.getId()));
     }
 
+    @Override
+    public AppAccountRes appDetail(Long accountId, AccountEnum.Client client) {
+        AccountVO account = accountDomain.account(client, accountId);
+        AppAccountRes res = TransferUtils.transfer(account, AppAccountRes.class);
+        List<Long> idList = List.of(accountId);
+        List<Identity> identityList = List.of(Identity.CHANNEL, Identity.MEMBER);
+        Map<Identity, Map<Long, Object>> identityMaps = loadIdentityMaps(identityList, idList);
+        AccountAggRes accountAggRes = assembleAgg(identityList, account, identityMaps,
+                new ArrayList<>());
+        return TransferUtils.transfer(accountAggRes, AppAccountRes.class);
+    }
+
     /**
      * 解析主账号身份(identityList csv 首个身份)
      *
      * @param main 主账号
      * @return 主账号身份
      */
-    private AccountEnum.Identity resolveMainIdentity(AccountVO main) {
+    private Identity resolveMainIdentity(AccountVO main) {
         String csv = main.getIdentityList();
         if (StrUtil.isBlank(csv)) {
             throw new PlatformException(AccountErrorCode.NOT_AVAIL_ROLE);
         }
         Long code = Long.valueOf(StrUtil.split(csv, ",").get(0));
-        AccountEnum.Identity identity = AccountEnum.Identity.getByCode(code);
+        Identity identity = Identity.getByCode(code);
         if (identity == null) {
             throw new PlatformException(AccountErrorCode.NOT_AVAIL_ROLE);
         }

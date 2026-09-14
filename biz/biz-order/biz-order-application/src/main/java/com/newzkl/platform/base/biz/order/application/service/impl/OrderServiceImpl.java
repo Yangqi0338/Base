@@ -134,7 +134,7 @@ public class OrderServiceImpl implements OrderService {
         req.setShipAreaCode(shipVO.getShipAreaCode());
         req.setShipCityCode(shipVO.getShipCityCode());
         req.setShipProvinceCode(shipVO.getShipProvinceCode());
-        req.setShipArea(shipVO.getShipArea());
+        req.setShipAddress(shipVO.getShipArea());
         return req;
     }
 
@@ -460,7 +460,6 @@ public class OrderServiceImpl implements OrderService {
         balancePayReq.setPayAmount(order.getTotalAmount());
         balancePayReq.setGoodsAmount(order.getGoodsAmount());
         balancePayReq.setOrderNo(order.getId());
-        balancePayReq.setOperatorId(order.getOperatorId());
         balancePayReq.setOrderInfo("交易单信息:" + JSONObject.toJSONString(order));
         return balancePayReq;
     }

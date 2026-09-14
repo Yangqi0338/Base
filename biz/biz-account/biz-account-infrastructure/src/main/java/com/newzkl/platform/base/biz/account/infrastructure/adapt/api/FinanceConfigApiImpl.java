@@ -30,6 +30,6 @@ public class FinanceConfigApiImpl implements FinanceConfigApi {
     @Override
     public ChannelNowServiceFeeRes queryChannelNowServiceFee(Long channelId) {
         ChannelConfigRes channelConfigRes = purseConfigFacade.queryChannelConfig(channelId);
-        return new ChannelNowServiceFeeRes(channelId, channelConfigRes.getPlatformNowValue(), channelConfigRes.getOperatorNowValue());
+        return new ChannelNowServiceFeeRes(channelId, channelConfigRes.getPlatformNowValue());
     }
 }

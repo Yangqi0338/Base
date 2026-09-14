@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.account.action.controller;
 
+import cn.hutool.core.lang.Opt;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.account.action.cmd.CountCmd;
 import com.newzkl.platform.base.biz.account.model.req.SubAccountQuery;
@@ -17,6 +18,7 @@ import com.newzkl.platform.base.biz.account.model.req.SimpleAccountQuery;
 import com.newzkl.platform.base.biz.account.model.res.AccountAggRes;
 import com.newzkl.platform.base.biz.account.model.res.SimpleAccountRes;
 import com.newzkl.platform.base.biz.account.model.vo.AccountVO;
+import com.newzkl.platform.base.biz.account.model.vo.AppAccountRes;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.model.req.IdCommand;
@@ -32,11 +34,7 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.List;
 
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 /**
  * 账号
@@ -116,6 +114,16 @@ public class AccountController {
         }
         return PlatformResult.success(accountService.aggDetail(userAccount.getIdentityList(),
                 userAccount.getAccountId()));
+    }
+
+    /**
+     * app账号信息
+     * @return
+     */
+    @PostMapping("/app")
+    public PlatformResult<AppAccountRes> accountAppVO(@RequestParam(required = false) Long accountId) {
+        AppAccountRes account = accountService.appDetail(Opt.ofNullable(accountId).orElse(SecurityUtils.getAccountId()), SecurityUtils.getClient());
+        return PlatformResult.success(account);
     }
 
     /**

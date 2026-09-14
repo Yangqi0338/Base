@@ -140,7 +140,7 @@
     <!-- 查询铺货商品sku信息 (迁移自 new-scm StoreDistributionDAO.xml 的 queryGoodsDistributionSku) -->
     <select id="queryGoodsDistributionSku"
             resultType="com.newzkl.platform.base.biz.market.model.vo.market.DistributionGoodsInfoVO">
-        select id,sale_price as sellPrice,unit_price
+        select id as skuId,sale_price as sellPrice,unit_price
         from sku
         where spu_id = #{goodsId}
     </select>

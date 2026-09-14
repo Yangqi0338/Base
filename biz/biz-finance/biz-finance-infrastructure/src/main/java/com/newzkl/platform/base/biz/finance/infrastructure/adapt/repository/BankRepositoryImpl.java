@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.finance.infrastructure.adapt.repository;
+import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -139,7 +140,7 @@ public class BankRepositoryImpl implements BankRepository {
      */
     @Override
     public Page<BankBranchVO> queryBranchPage(BankQuery query) {
-        LambdaQueryWrapper<BankBranchDO> queryWrapper = branchDAO.getLw(query);
+        BaseLambdaQueryWrapper<BankBranchDO> queryWrapper = branchDAO.getLw(query);
         Page<BankBranchDO> pageList = branchDAO.selectPage(RepositorySupport.page(query), queryWrapper);
         return TransferUtils.transferPage(pageList, BankBranchVO.class);
     }

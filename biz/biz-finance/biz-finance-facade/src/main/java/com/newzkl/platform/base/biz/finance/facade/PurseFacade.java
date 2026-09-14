@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.finance.facade;
 
 
 
+import com.newzkl.platform.base.biz.finance.facade.model.AccountTripartitePurseRpcVO;
 import com.newzkl.platform.base.biz.finance.facade.model.InitFinanceReq;
 import com.newzkl.platform.base.common.core.model.money.Money;
 
@@ -60,5 +61,6 @@ public interface PurseFacade {
      * @param amount     退回金额
      */
     void refundOverDeposit(Long supplierId, Money amount);
+    AccountTripartitePurseRpcVO queryAccountTripartitePurse(Long accountId);
 
 }

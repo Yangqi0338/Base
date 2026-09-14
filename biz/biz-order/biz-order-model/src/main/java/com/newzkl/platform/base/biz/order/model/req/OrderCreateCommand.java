@@ -22,7 +22,7 @@ public class OrderCreateCommand {
     /**
      * 订单类型 (0:渠道商订单 1:C端订单) 查询
      */
-    @NotNull(message = "orderType?")
+    @NotNull
     private OrderEnum.OrderType orderType;
     /**
      *  收货地址id
@@ -56,5 +56,4 @@ public class OrderCreateCommand {
      */
     @NotEmpty(message = "orderGoodsList?")
     private List<OrderItemCommand> orderGoodsList;
-    private Long operatorId;
 }

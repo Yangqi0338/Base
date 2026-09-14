@@ -11,6 +11,7 @@ import com.newzkl.platform.base.biz.finance.model.purse.req.RollOutApplyReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.TripartiteWithdrawRecordQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.RollOutApplyVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.WithdrawRecordVO;
+import com.newzkl.platform.base.common.core.model.req.IdCommand;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import lombok.RequiredArgsConstructor;
@@ -57,6 +58,17 @@ public class WithdrawController {
     public PlatformResult<Boolean> rollOutApply(@RequestBody @Valid RollOutApplyReq req) {
         withdrawService.rollOutApply(req);
         return PlatformResult.success();
+    }
+
+    /**
+     * 转出申请详情
+     *
+     * @return 汇付转出结果
+     */
+    @FuncPermission("转出申请详情")
+    @PostMapping("/rollOutDetail")
+    public PlatformResult<RollOutApplyVO> rollOutDetail(@RequestBody IdCommand idCommand) {
+        return PlatformResult.success(withdrawService.rollOut(idCommand.getId()));
     }
 
     /**

@@ -13,11 +13,6 @@ public class OrderExt implements Serializable {
 
     private Long storeId;
 
-    /**
-     * im 门店账号
-     */
-    private String storeAccount;
-
     private String storeName;
 
     private String storeHead;

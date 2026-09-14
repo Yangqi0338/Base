@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.content.infrastructure.adapt.api;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.AccountApi;
 import com.newzkl.platform.base.common.ddd.facade.AccountGroupVO;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import org.springframework.stereotype.Component;
 import com.newzkl.platform.base.biz.account.facade.AccountFacade;
 
@@ -22,6 +23,6 @@ public class AccountApiImpl implements AccountApi {
      */
     @Override
     public List<AccountGroupVO> listAccountByIds(List<Long> accountIdList) {
-        return accountFacade.listAccountByIds(accountIdList);
+        return accountFacade.listAccountByIds(AccountEnum.Client.CHANNEL, accountIdList);
     }
 }

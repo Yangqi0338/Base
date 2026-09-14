@@ -13,4 +13,9 @@ public interface DistributionApi {
 
     void down(List<Long> spuIdList);
 
+    /**
+     * 已铺货商品id列表
+     */
+    List<Long> getDistributedGoodsIdList(Long channelId);
+
 }

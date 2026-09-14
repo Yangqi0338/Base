@@ -368,7 +368,15 @@ public class SpuDomainImpl implements SpuDomain {
 
     @Override
     public Page<SpuVO> querySpuPage(SpuQuery spuQuery) {
-        return TransferUtils.transferPage(spuRepository.querySpuPage(spuQuery), SpuVO.class);
+        Page<SpuVO> spuPage = TransferUtils.transferPage(spuRepository.querySpuPage(spuQuery), SpuVO.class);
+        if (SecurityUtils.getClient() == AccountEnum.Client.CHANNEL) {
+            List<Long> goodsIdList = distributionApi.getDistributedGoodsIdList(SecurityUtils.getAccountId());
+            spuPage.getRecords().forEach(marketAllSpuVO -> {
+                marketAllSpuVO.setChoose(goodsIdList.contains(marketAllSpuVO.getId()));
+            });
+        }
+
+        return spuPage;
     }
 
     @Override

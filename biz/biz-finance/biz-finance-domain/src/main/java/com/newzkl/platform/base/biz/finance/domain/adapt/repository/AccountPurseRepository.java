@@ -59,6 +59,21 @@ public interface AccountPurseRepository {
     void addAccountTripartitePurse(AccountTripartitePurseVO accountTripartitePurse);
 
     /**
+     * 查询三方账户
+     * @param accountId
+     * @return
+     */
+    AccountTripartitePurseVO queryAccountTripartitePurse(Long accountId);
+
+    /**
+     * 分页查询三方账户
+     *
+     * @param query 查询条件
+     * @return 三方账户分页
+     */
+    Page<AccountTripartitePurseVO> queryAccountTripartitePursePage(AccountTripartitePurseQuery query);
+
+    /**
      * 增加客户账户金额
      *
      * @param query 查询账户对象

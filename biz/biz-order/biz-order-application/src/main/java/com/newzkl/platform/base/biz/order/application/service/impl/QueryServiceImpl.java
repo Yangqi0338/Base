@@ -18,6 +18,7 @@ import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SkuOrderQuery;
 import com.newzkl.platform.base.biz.order.model.support.api.StoreRPCVO;
 import com.newzkl.platform.base.biz.order.model.vo.*;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
@@ -88,13 +89,8 @@ public class QueryServiceImpl implements QueryService {
         List<AccountGroupVO> accountGroupVOS =CollUtil.isNotEmpty(memberIds)? accountApi.listAccountByIds(memberIds):Collections.emptyList();
         if (CollUtil.isNotEmpty(accountGroupVOS)){
             Map<Long, AccountGroupVO> accountMap = accountGroupVOS.stream().collect(Collectors.toMap(AccountGroupVO::getId, v -> v));
-            AccountGroupVO storeAccountDto = accountMap.get(orderVO.getChannelId());
-            if (storeAccountDto != null){
-                orderExt.setStoreAccount(storeAccountDto.getUserAccount());
-            }
             AccountGroupVO memberAccount = accountMap.get(orderVO.getAccountId());
             if (memberAccount != null){
-                orderExt.setUserAccount(memberAccount.getUserAccount());
                 orderExt.setUserName(memberAccount.getPhone());
                 orderExt.setNickName(memberAccount.getNickname());
                 orderExt.setMemberHead(memberAccount.getHead());
@@ -192,6 +188,7 @@ public class QueryServiceImpl implements QueryService {
         // ========== 5. 组装交易单聚合VO列表 ==========
         List<OrderAggVO> aggVOList = new ArrayList<>();
         for (OrderVO orderVO : orderVOList) {
+            orderVO.setDiscountAmount(Money.ZERO);
             String orderNo = orderVO.getOrderNo();
             OrderAggVO aggVO = new OrderAggVO();
 
@@ -209,9 +206,6 @@ public class QueryServiceImpl implements QueryService {
                 orderExt.setStoreHead(storeRPCVO.getLogo());
             }
             AccountGroupVO storeAccountDto = accountMap.get(orderVO.getChannelId());
-            if (storeAccountDto != null){
-                orderExt.setStoreAccount(storeAccountDto.getUserAccount());
-            }
             AccountGroupVO memberAccount = accountMap.get(orderVO.getAccountId());
             if (memberAccount != null){
                 orderExt.setUserAccount(memberAccount.getUserAccount());

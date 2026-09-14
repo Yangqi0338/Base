@@ -1,16 +1,21 @@
 package com.newzkl.platform.base.biz.finance.application.provider;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.finance.application.purse.service.PurseService;
 import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseConfigDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
+import com.newzkl.platform.base.biz.finance.domain.purse.service.TripartitePurseDomain;
 import com.newzkl.platform.base.biz.finance.facade.PurseFacade;
+import com.newzkl.platform.base.biz.finance.facade.model.AccountTripartitePurseRpcVO;
 import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigSupplierVO;
+import com.newzkl.platform.base.biz.finance.model.pay.vo.CommitInfoExt;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AddAccountPurseReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AmountDistributionReq;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseVO;
+import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountTripartitePurseVO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.money.Money;
@@ -41,6 +46,9 @@ public class PurseFacadeImpl implements PurseFacade {
 
     @Autowired
     private PurseService purseService;
+
+    @Autowired
+    private TripartitePurseDomain tripartitePurseDomain;
 
     @Override
     public void initFinance(InitFinanceReq req) {
@@ -128,6 +136,21 @@ public class PurseFacadeImpl implements PurseFacade {
     @Override
     public void refundOverDeposit(Long supplierId, Money amount) {
         throw new PlatformException(BaseErrorCode.CUSTOM, "保证金退回功能尚未实现");
+    }
+
+    @Override
+    public AccountTripartitePurseRpcVO queryAccountTripartitePurse(Long accountId) {
+        AccountTripartitePurseVO detail = tripartitePurseDomain.detail(accountId);
+        AccountTripartitePurseRpcVO rpcVO = new AccountTripartitePurseRpcVO();
+        if (detail != null) {
+            TransferUtils.transfer(detail, rpcVO);
+            String commitInfo = detail.getCommitInfo();
+            CommitInfoExt infoExt = JSONUtil.parseObj(commitInfo).get("infoExt", CommitInfoExt.class);
+            if (infoExt != null) {
+                rpcVO.setHuifuId(infoExt.getHuifuId());
+            }
+        }
+        return rpcVO;
     }
 
     /**

@@ -5,6 +5,7 @@ import com.newzkl.platform.base.biz.finance.model.purse.req.EntUserApplyAccountR
 import com.newzkl.platform.base.biz.finance.model.purse.req.UserApplyAccountReq;
 import com.newzkl.platform.base.biz.finance.model.purse.res.EntUserApplyAccountRes;
 import com.newzkl.platform.base.biz.finance.model.purse.res.UserApplyAccountRes;
+import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountTripartitePurseVO;
 
 /**
  * 三方钱包处理编排接口

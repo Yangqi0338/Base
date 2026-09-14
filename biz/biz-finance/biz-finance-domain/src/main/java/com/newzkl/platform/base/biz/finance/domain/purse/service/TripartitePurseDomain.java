@@ -1,6 +1,8 @@
 package com.newzkl.platform.base.biz.finance.domain.purse.service;
 
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.finance.model.purse.req.AccountTripartitePurseQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountTripartitePurseVO;
 
 /**
@@ -20,4 +22,16 @@ public interface TripartitePurseDomain {
      */
     void addAccountTripartitePurse(AccountTripartitePurseVO accountTripartitePurse);
 
+    /**
+     * 三方账号信息
+     * */
+    AccountTripartitePurseVO detail(Long accountId);
+
+    /**
+     * 分页查询三方账户
+     *
+     * @param query 查询条件
+     * @return 三方账户分页
+     */
+    Page<AccountTripartitePurseVO> queryPage(AccountTripartitePurseQuery query);
 }

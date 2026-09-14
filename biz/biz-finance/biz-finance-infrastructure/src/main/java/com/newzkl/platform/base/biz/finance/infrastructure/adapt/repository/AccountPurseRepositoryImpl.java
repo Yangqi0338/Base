@@ -43,7 +43,7 @@ import java.util.concurrent.TimeUnit;
  */
 @Repository
 @RequiredArgsConstructor
-public class AccountPurseRepositoryImpl implements AccountPurseRepository {
+public class AccountPurseRepositoryImpl extends RepositorySupport implements AccountPurseRepository {
 
     private final AccountTripartitePurseDAO accountTripartitePurseDAO;
 
@@ -97,6 +97,34 @@ public class AccountPurseRepositoryImpl implements AccountPurseRepository {
         // 只增不查不维护: 汇付开户成功后纯 insert 落库, 不做存在性判断与更新
         AccountTripartitePurseDO accountTripartite = TransferUtils.transfer(accountTripartitePurse, AccountTripartitePurseDO::new);
         accountTripartitePurseDAO.insert(accountTripartite);
+    }
+
+    @Override
+    public Page<AccountTripartitePurseVO> queryAccountTripartitePursePage(AccountTripartitePurseQuery query) {
+        Page<AccountTripartitePurseDO> page = accountTripartitePurseDAO.selectPage(
+                RepositorySupport.page(query), accountTripartitePurseDAO.getLw(query));
+        return TransferUtils.transferPage(page, AccountTripartitePurseVO.class);
+    }
+
+    @Override
+    public AccountTripartitePurseVO queryAccountTripartitePurse(Long accountId) {
+        AccountTripartitePurseQuery query = new AccountTripartitePurseQuery();
+        query.setAccountId(accountId);
+        AccountTripartitePurseDO accountTripartitePurse = getOne(accountTripartitePurseDAO, accountTripartitePurseDAO.getLw(query));
+        AccountTripartitePurseVO accountTripartite = new AccountTripartitePurseVO();
+        if (accountTripartitePurse != null){
+            accountTripartite.setAccountId(accountTripartitePurse.getAccountId());
+            accountTripartite.setAccountName(accountTripartitePurse.getAccountName());
+            accountTripartite.setAmount(accountTripartitePurse.getAmount());
+            accountTripartite.setOidUserNo(accountTripartitePurse.getOidUserNo());
+            accountTripartite.setUserStatus(accountTripartitePurse.getUserStatus());
+            accountTripartite.setRemark(accountTripartitePurse.getRemark());
+            accountTripartite.setAccountType(accountTripartitePurse.getAccountType());
+            accountTripartite.setBankNo(accountTripartitePurse.getBankNo());
+            accountTripartite.setCreateTime(accountTripartitePurse.getCreateTime());
+            accountTripartite.setCommitInfo(accountTripartitePurse.getCommitInfo());
+        }
+        return accountTripartite;
     }
 
     @Override

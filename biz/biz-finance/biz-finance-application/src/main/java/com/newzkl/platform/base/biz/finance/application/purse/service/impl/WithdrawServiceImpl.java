@@ -105,6 +105,11 @@ public class WithdrawServiceImpl implements WithdrawService {
         }
     }
 
+    @Override
+    public RollOutApplyVO rollOut(Long id) {
+        return withdrawDomain.rollOutApplyDetail(id);
+    }
+
     private AccountPurseAlterRecordReq buildAccountPurseAlterRecord(RollOutApplyReq rollOutApplyVO) {
         AccountPurseAlterRecordReq req = new AccountPurseAlterRecordReq();
         req.setAccountId(SecurityUtils.getAccountId());

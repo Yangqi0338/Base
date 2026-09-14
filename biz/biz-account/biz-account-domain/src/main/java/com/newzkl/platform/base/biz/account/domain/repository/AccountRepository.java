@@ -133,7 +133,5 @@ public interface AccountRepository {
      */
     AccountVO selectByUserAccount(String userAccount);
 
-    List<AccountVO> listAccountByIds(List<Long> accountIdList);
-
     void verificationCode(VerificationCodeReq verificationCodeReq);
 }

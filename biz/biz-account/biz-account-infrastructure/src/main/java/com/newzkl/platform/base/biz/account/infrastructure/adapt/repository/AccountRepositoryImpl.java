@@ -182,9 +182,4 @@ public class AccountRepositoryImpl extends RepositorySupport implements AccountR
         }
     }
 
-    @Override
-    public List<AccountVO> listAccountByIds(List<Long> accountIdList) {
-        return accountDAO.listAccountByIds(accountIdList);
-    }
-
 }

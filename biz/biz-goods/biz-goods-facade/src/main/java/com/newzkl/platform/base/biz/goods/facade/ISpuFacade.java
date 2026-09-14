@@ -1,9 +1,7 @@
 package com.newzkl.platform.base.biz.goods.facade;
 
-
-
 import com.newzkl.platform.base.biz.goods.facade.model.SkuQuery;
-import com.newzkl.platform.base.common.ddd.facade.SkuRpcVO;
+import com.newzkl.platform.base.common.ddd.facade.*;
 
 import java.util.List;
 
@@ -18,6 +16,7 @@ public interface ISpuFacade {
      * @param skuQuery
      * @return
      */
-    List<SkuRpcVO> skuVOList(SkuQuery skuQuery);
+    List<ApiSkuVO> skuVOList(SkuQuery skuQuery);
 
+    List<ApiSpuVO> spu(SpuQuery spuQuery);
 }

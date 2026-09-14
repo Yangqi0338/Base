@@ -8,9 +8,9 @@ import com.newzkl.platform.base.biz.account.model.req.SubAccountQuery;
 import com.newzkl.platform.base.biz.account.model.req.SubAccountSaveReq;
 import com.newzkl.platform.base.biz.account.model.res.AccountAggRes;
 import com.newzkl.platform.base.biz.account.model.res.SubAccountDetailRes;
+import com.newzkl.platform.base.biz.account.model.vo.AppAccountRes;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 
-import java.util.Collection;
 import java.util.List;
 
 /**
@@ -88,4 +88,9 @@ public interface AccountService {
      * @param id 子账号id
      */
     void subDelete(Long id);
+
+    /**
+     * app账号详情
+     */
+    AppAccountRes appDetail(Long accountId, AccountEnum.Client client);
 }

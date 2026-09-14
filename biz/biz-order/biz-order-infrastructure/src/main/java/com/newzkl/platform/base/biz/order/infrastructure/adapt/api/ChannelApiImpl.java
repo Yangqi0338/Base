@@ -41,6 +41,10 @@ public class ChannelApiImpl implements ChannelApi {
     @Override
     public ChannelNowServiceFeeRes queryNowServiceFee(Long channelId) {
         ChannelConfigRes channelConfigRes = accountFinanceConfigFacade.queryChannelConfig(channelId);
-        return new ChannelNowServiceFeeRes(channelId, channelConfigRes.getPlatformNowValue(), channelConfigRes.getOperatorNowValue());
+        if (channelConfigRes == null) {
+            return new ChannelNowServiceFeeRes(channelId, 0.10d);
+        }
+        // FIXME
+        return new ChannelNowServiceFeeRes(channelId, channelConfigRes.getPlatformNowValue());
     }
 }
