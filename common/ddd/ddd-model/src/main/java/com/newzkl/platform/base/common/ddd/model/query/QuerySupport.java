@@ -2,7 +2,6 @@ package com.newzkl.platform.base.common.ddd.model.query;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.lang.Opt;
-import cn.hutool.core.lang.copier.Copier;
 import cn.hutool.core.lang.func.LambdaUtil;
 import cn.hutool.core.text.StrJoiner;
 import cn.hutool.core.util.*;
@@ -10,11 +9,11 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
 
 import java.lang.reflect.Field;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.function.BiConsumer;
-import java.util.function.Consumer;
 import java.util.function.Function;
-import java.util.function.Supplier;
 
 /**
  * @author god
@@ -267,25 +266,19 @@ public class QuerySupport {
         StrJoiner fieldSQL = new StrJoiner(", ", "", "");
         fieldSQL.setEmptyResult("");
 
-        int size = 0;
         if (CollUtil.isNotEmpty(groupField)) {
             if (!groupField.contains(getCountField())) {
                 addCountField();
             }
-
-            size = groupField.size();
-            for (int i = 0; i < size; i++) {
+            for (int i = 0; i < groupField.size(); i++) {
                 String field = groupField.get(i);
                 fieldSQL.append(String.format("%s AS count%s", field, i));
             }
         }
 
+        // field 项原样拼接: 裸列名以列名为结果键(可映射回实体), 已带别名(如 SUM(x) AS x)的按调用方声明保留
         if (CollUtil.isNotEmpty(this.field)) {
-            for (String field : this.field) {
-                if (!StrUtil.containsIgnoreCase(field, "AS")) {
-                    fieldSQL.append(String.format("%s AS count%s", field, size++));
-                }
-            }
+            this.field.forEach(fieldSQL::append);
         }
         return fieldSQL.toString();
     }
