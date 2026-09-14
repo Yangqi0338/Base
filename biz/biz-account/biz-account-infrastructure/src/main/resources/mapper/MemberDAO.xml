@@ -8,14 +8,6 @@
            仅取 id/channel_id, merchantId 落 null, 见 findings -->
 <mapper namespace="com.newzkl.platform.base.biz.account.infrastructure.dao.MemberDAO">
 
-    <select id="queryByWxId" resultType="java.lang.Long">
-        select
-        t.id
-        from member t
-        where t.wx_id = #{wxId,jdbcType=VARCHAR}
-        and t.del_flag = 0
-    </select>
-
     <select id="orderMemberVO" resultType="com.newzkl.platform.base.biz.account.model.vo.OrderMemberVO">
         select
         t.id, t.channel_id

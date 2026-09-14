@@ -1,4 +1,6 @@
 package com.newzkl.platform.base.biz.order.application.service.impl;
+import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.ddd.facade.StoreGoodsDetailRpcVO;
 import com.newzkl.platform.base.biz.order.application.service.OrderService;
 import com.newzkl.platform.base.common.ddd.facade.HuiFuPurseInfo;
 
@@ -185,7 +187,6 @@ public class CommitOrderImpl implements CommitOrder {
                 orderGoodsList.add(new OrderItemCommand(storeGoodsRpcVO.getId(), skuOrder.getSkuId(), skuOrder.getCount()));
             });
             orderCreateCommand.setOrderGoodsList(orderGoodsList);
-            orderCreateCommand.setOperatorId(SecurityUtils.getAccountId());
             MemberOrderCreateCommand memberOrderCreateCommand = new MemberOrderCreateCommand();
             memberOrderCreateCommand.setStoreId(orderVO.getStoreId());
             memberOrderCreateCommand.setAccountId(SecurityUtils.getAccountId());
@@ -222,6 +223,7 @@ public class CommitOrderImpl implements CommitOrder {
         ShipVO shipVO = new ShipVO();
         if (shipId != null){
             ShipAddressRes shipAddressRes = shipAddressDomain.detail(shipId);
+            TransferUtils.transfer(shipAddressRes,shipVO);
             if (Objects.isNull(shipAddressRes)){
                 ThrowsException.exception(BaseErrorCode.PARAM, "收货地址不存在");
             }
@@ -229,12 +231,17 @@ public class CommitOrderImpl implements CommitOrder {
         }
         // 商品校验
         OrderGoodsCheckReq checkReq = new OrderGoodsCheckReq();
+        List<String> area = StrUtil.split(shipVO.getShipArea(), ",");
         checkReq.setChannelId(orderCreateCommand.getChannelId())
                 .setStoreId(memberOrderCreateCommand.getStoreId())
                 .setShipProvinceCode(shipVO.getShipProvinceCode())
+                .setShipProvince(CollUtil.get(area,0))
                 .setShipCityCode(shipVO.getShipCityCode())
+                .setShipCity(CollUtil.get(area,1))
                 .setShipAreaCode(shipVO.getShipAreaCode())
-                .setShipArea(shipVO.getShipArea());
+                .setShipArea(CollUtil.get(area,2))
+                .setShipAddress(shipVO.getShipArea())
+                .setShipName(shipVO.getShipName());
 
         PlatformResult<OrderGoodsCheckV2Res> checkResult = goodsApi.orderCheckV2(checkReq, goodsList);
         if (!checkResult.isSuccess()) {
@@ -376,7 +383,7 @@ public class CommitOrderImpl implements CommitOrder {
         req.setShipAreaCode(shipVO.getShipAreaCode());
         req.setShipCityCode(shipVO.getShipCityCode());
         req.setShipProvinceCode(shipVO.getShipProvinceCode());
-        req.setShipArea(shipVO.getShipArea());
+        req.setShipAddress(shipVO.getShipArea());
         return req;
     }
 

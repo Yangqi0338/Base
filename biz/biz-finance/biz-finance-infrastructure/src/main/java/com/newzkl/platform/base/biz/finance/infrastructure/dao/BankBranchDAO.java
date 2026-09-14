@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.newzkl.platform.base.biz.finance.infrastructure.entity.BankBranchDO;
 import com.newzkl.platform.base.biz.finance.model.purse.req.BankQuery;
+import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import org.apache.ibatis.annotations.Mapper;
 
 /**
@@ -15,10 +16,12 @@ import org.apache.ibatis.annotations.Mapper;
 @Mapper
 public interface BankBranchDAO extends BaseMapper<BankBranchDO> {
 
-    default LambdaQueryWrapper<BankBranchDO> getLw(BankQuery query) {
-        LambdaQueryWrapper<BankBranchDO> queryWrapper = new LambdaQueryWrapper<BankBranchDO>()
-                .eq(BankBranchDO::getBankCode, query.getBankCode());
-        return queryWrapper;
+    default BaseLambdaQueryWrapper<BankBranchDO> getLw(BankQuery query) {
+        return new BaseLambdaQueryWrapper<BankBranchDO>()
+                .notEmptyEq(BankBranchDO::getBankCode, query.getBankCode())
+                .notEmptyEq(BankBranchDO::getBranchCode, query.getBranchCode())
+                .notEmptyLike(BankBranchDO::getBranchName, query.getBranchName())
+                ;
     }
 }
 

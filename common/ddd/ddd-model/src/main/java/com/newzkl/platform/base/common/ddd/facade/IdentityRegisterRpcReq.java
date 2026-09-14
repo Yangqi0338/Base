@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.common.ddd.facade;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.req.BaseReq;
 import lombok.Data;
@@ -27,6 +28,10 @@ public class IdentityRegisterRpcReq extends BaseReq {
      * 密码
      */
     private String password;
+    /**
+     * 加密密码
+     */
+    private String rawPassword;
     /**
      * 邀请人ID
      */
@@ -81,4 +86,8 @@ public class IdentityRegisterRpcReq extends BaseReq {
      * 微信 unionId, 小程序注册时换码后落身份表
      */
     private String unionId;
+    /**
+     * 数字门店权限
+     */
+    private CommonEnum.YesOrNo storePermission;
 }

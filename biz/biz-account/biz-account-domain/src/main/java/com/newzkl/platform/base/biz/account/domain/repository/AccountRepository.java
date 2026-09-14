@@ -125,15 +125,5 @@ public interface AccountRepository {
      */
     Long selectCount(AccountQuery query);
 
-    /**
-     * 根据用户账号查询账号
-     *
-     * @param userAccount
-     * @return
-     */
-    AccountVO selectByUserAccount(String userAccount);
-
-    List<AccountVO> listAccountByIds(List<Long> accountIdList);
-
     void verificationCode(VerificationCodeReq verificationCodeReq);
 }

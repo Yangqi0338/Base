@@ -8,6 +8,7 @@ import com.baomidou.mybatisplus.core.conditions.SharedString;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.segments.MergeSegments;
 import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
 import lombok.NoArgsConstructor;
 
@@ -167,6 +168,18 @@ public class BaseLambdaQueryWrapper<T> extends LambdaQueryWrapper<T> {
         }
         String fieldName = this.columnToString(column);
         this.apply("{0}({1}->>'${2}.{3}', JSON_ARRAY({4}))", isArray == true ? "JSON_OVERLAPS" : "JSON_CONTAINS", fieldName, isArray ? "[*]" : "", key, jsonValue);
+        return this;
+    }
+
+    public BaseLambdaQueryWrapper<T> between(SFunction<T, Money> column, Money start, Money end) {
+        boolean s = !ObjectUtil.isEmpty(start) && !start.isNull();
+        boolean s1 = !ObjectUtil.isEmpty(end) && !start.isNull();
+        if (s || s1) {
+            this.and(i -> {
+                i.ge(s, column, start);
+                i.le(s1, column, end);
+            });
+        }
         return this;
     }
 

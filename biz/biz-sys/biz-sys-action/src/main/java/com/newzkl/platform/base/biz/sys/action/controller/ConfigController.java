@@ -6,6 +6,7 @@ import com.newzkl.platform.base.biz.sys.domain.service.DictDomain;
 import com.newzkl.platform.base.common.ddd.model.enums.sys.DictEnum;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
+import com.newzkl.platform.base.common.ddd.facade.PurseConfigVO;
 import com.newzkl.platform.base.biz.sys.model.dict.req.DictReq;
 import com.newzkl.platform.base.biz.sys.model.dict.res.DictRes;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
@@ -100,5 +101,35 @@ public class ConfigController {
             return PlatformResult.success(new ChannelConfigVO());
         }
         return PlatformResult.success(JSONUtil.toBean(dictRes.getValue(), ChannelConfigVO.class));
+    }
+
+    /**
+     * 对公账户配置查询
+     *
+     * @return 对公账户配置, 字典未配置时返回全空对象
+     */
+    @PostMapping("/purseGet")
+    public PlatformResult<PurseConfigVO> purseGet() {
+        DictRes dictRes = dictDomain.dictVOByCode(DictEnum.Key.PURSE.getCode());
+        if (dictRes == null || StrUtil.isEmpty(dictRes.getValue())) {
+            return PlatformResult.success(new PurseConfigVO());
+        }
+        return PlatformResult.success(JSONUtil.toBean(dictRes.getValue(), PurseConfigVO.class));
+    }
+
+    /**
+     * 对公账户配置修改
+     *
+     * @param purseConfigVO 对公账户配置
+     * @return 空结果
+     */
+    @PostMapping("/purseSet")
+    @FuncPermission("对公账户配置修改")
+    public PlatformResult<Void> purseSet(@RequestBody PurseConfigVO purseConfigVO) {
+        DictReq dictReq = new DictReq();
+        dictReq.setCode(DictEnum.Key.PURSE.getCode());
+        dictReq.setValue(JSONUtil.toJsonStr(purseConfigVO));
+        dictDomain.dictSave(dictReq);
+        return PlatformResult.success();
     }
 }

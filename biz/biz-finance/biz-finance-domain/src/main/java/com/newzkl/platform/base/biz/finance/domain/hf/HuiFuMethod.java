@@ -238,13 +238,24 @@ public class HuiFuMethod {
 
     @NonNull
     private static AccountReq.EntUserEnterReq buildEntEnterReq(HuiFuEntUserOpenAccountReq request) {
-        return buildReq(request, new AccountReq.EntUserEnterReq(), (v1, req) -> {
-            req.setLicense_validity_type(v1.getLicenseValidType());
-            req.setReg_prov_id(v1.getEntProvCode());
-            req.setReg_area_id(v1.getEntAreaCode());
-            req.setReg_district_id(v1.getEntRegionCode());
-            req.setReg_detail(v1.getEntAddress());
-            req.setLegal_cert_validity_type(v1.getLegalCertValidType());
+        return buildReq(request, new AccountReq.EntUserEnterReq(), (accountReq, req) -> {
+            req.setReg_name(accountReq.getEntName());
+            req.setLicense_code(accountReq.getLicenseCode());
+            req.setLicense_validity_type(accountReq.getLicenseValidType());
+            req.setLicense_begin_date(accountReq.getLicenseBeginDate());
+            req.setLicense_end_date(accountReq.getLicenseEndDate());
+            req.setReg_prov_id(accountReq.getEntProvCode());
+            req.setReg_area_id(accountReq.getEntAreaCode());
+            req.setReg_district_id(accountReq.getEntRegionCode());
+            req.setReg_detail(accountReq.getEntAddress());
+            req.setLegal_name(accountReq.getLegalName());
+            req.setLegal_cert_type(accountReq.getLegalCertType());
+            req.setLegal_cert_no(accountReq.getLegalCertNo());
+            req.setLegal_cert_validity_type(accountReq.getLegalCertValidType());
+            req.setLegal_cert_begin_date(accountReq.getLegalCertBeginDate());
+            req.setLegal_cert_end_date(accountReq.getLegalCertEndDate());
+            req.setContact_name(accountReq.getContactName());
+            req.setContact_mobile(accountReq.getContactMobile());
         });
 
     }
@@ -269,9 +280,14 @@ public class HuiFuMethod {
     }
 
     private static AccountReq.UserEnterReq buildEnterReq(HuiFuUserOpenAccountReq request) {
-        return buildReq(request, new AccountReq.UserEnterReq(), (v1, req) -> {
-            req.setCert_validity_type(request.getCertValidType());
-            req.setMobile_no(request.getMobile());
+        return buildReq(request, new AccountReq.UserEnterReq(), (accountReq, req) -> {
+            req.setName(accountReq.getName());
+            req.setCert_type(accountReq.getCertType());
+            req.setCert_no(accountReq.getCertNo());
+            req.setCert_validity_type(accountReq.getCertValidType());
+            req.setCert_begin_date(accountReq.getCertBeginDate());
+            req.setCert_end_date(accountReq.getCertEndDate());
+            req.setMobile_no(accountReq.getMobile());
         });
     }
 

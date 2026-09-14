@@ -81,7 +81,12 @@ public class PurseController {
      * @return 采购金账户
      */
     @PostMapping("/queryAccountPurchasePurse")
-    public PlatformResult<AccountPurseVO> queryAccountPurchasePurse(@RequestBody @Valid AccountPurseQuery req) {
+    public PlatformResult<AccountPurseVO> queryAccountPurchasePurse(@RequestBody AccountPurseQuery req) {
+        req.setAccountId(SecurityUtils.getAccountId());
+        req.setPurseType(PurseEnum.Type.PURCHASE);
+        if (req.getAccountType() == null) {
+            req.setAccountType(PurseEnum.User.getByRole(SecurityUtils.getIdentity()));
+        }
         return PlatformResult.success(accountPurseDomain.queryAccountPurchasePurse(req));
     }
 

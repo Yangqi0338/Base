@@ -1,9 +1,13 @@
 package com.newzkl.platform.base.biz.store.infrastructure.adapt.api;
 
+import com.newzkl.platform.base.biz.account.facade.ChannelFacade;
+import com.newzkl.platform.base.biz.account.facade.model.ChannelBaseVO;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.AccountApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.AccountBaseInfo;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.AccountGroupInfo;
+import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.ChannelStoreVO;
+import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import org.springframework.stereotype.Component;
 
 import java.util.Collections;
@@ -19,6 +23,9 @@ import java.util.List;
  */
 @Component("storeAccountApi")
 public class AccountApiImpl implements AccountApi {
+
+    @RpcReference
+    private ChannelFacade channelFacade;
 
     @Override
     public List<Long> queryMember(String nickname) {
@@ -41,6 +48,7 @@ public class AccountApiImpl implements AccountApi {
     @Override
     public ChannelStoreVO channelStoreInfo(Long accountId) {
         // TODO[cross-service]: 远程 user 渠道门店查询, 默认返回空
-        return null;
+        ChannelBaseVO channelBaseVO = channelFacade.channelBase(accountId);
+        return TransferUtils.transfer(channelBaseVO, ChannelStoreVO.class);
     }
 }

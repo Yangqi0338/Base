@@ -86,13 +86,6 @@ public class AccountRepositoryImpl extends RepositorySupport implements AccountR
     }
 
     @Override
-    public AccountVO selectByUserAccount(String userAccount) {
-        AccountDO accountDO = accountDAO.selectByUserAccount(userAccount);
-        return TransferUtils.transfer(accountDO, AccountVO::new);
-    }
-
-
-    @Override
     public Long accountSave(AccountVO account) {
         // 无父账号(顶层主账号): 自建 pidList = 自身id + ','; mainAccountId 兜底 0
         if (account.getPid() == null || account.getPid() == 0) {
@@ -180,11 +173,6 @@ public class AccountRepositoryImpl extends RepositorySupport implements AccountR
         if (!isRight) {
             throw new PlatformException(AccountErrorCode.CODE_ERROR);
         }
-    }
-
-    @Override
-    public List<AccountVO> listAccountByIds(List<Long> accountIdList) {
-        return accountDAO.listAccountByIds(accountIdList);
     }
 
 }

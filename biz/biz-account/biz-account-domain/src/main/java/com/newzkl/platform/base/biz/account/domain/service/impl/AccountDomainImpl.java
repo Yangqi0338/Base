@@ -165,6 +165,7 @@ public class AccountDomainImpl implements AccountDomain {
     public AccountVO register(IdentityRegisterRpcReq req) {
         // 保存account
         AccountVO accountVO = new AccountVO();
+        accountVO.setPassword(req.getRawPassword());
         accountVO.init(CollUtil.newArrayList(req.getIdentity()), req.getUsername(),req.getPassword(), AccountEnum.State.ENABLE);
         accountVO.setPid(req.getPid());
         // 层级链: 上游按父账号已拼接好(末尾含分隔符), 无父账号时由 accountRepository.accountSave 兜底构建

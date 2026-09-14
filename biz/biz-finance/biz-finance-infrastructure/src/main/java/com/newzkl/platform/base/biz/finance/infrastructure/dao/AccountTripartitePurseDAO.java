@@ -2,6 +2,8 @@ package com.newzkl.platform.base.biz.finance.infrastructure.dao;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.newzkl.platform.base.biz.finance.infrastructure.entity.AccountTripartitePurseDO;
+import com.newzkl.platform.base.biz.finance.model.purse.req.AccountTripartitePurseQuery;
+import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import org.apache.ibatis.annotations.Mapper;
 
 /**
@@ -11,4 +13,17 @@ import org.apache.ibatis.annotations.Mapper;
  */
 @Mapper
 public interface AccountTripartitePurseDAO extends BaseMapper<AccountTripartitePurseDO> {
+
+    /**
+     * 构建三方账户分页查询条件
+     *
+     * @param query 查询条件
+     * @return 查询包装器
+     */
+    default BaseLambdaQueryWrapper<AccountTripartitePurseDO> getLw(AccountTripartitePurseQuery query) {
+        return new BaseLambdaQueryWrapper<AccountTripartitePurseDO>()
+                .notEmptyEq(AccountTripartitePurseDO::getAccountType, query.getAccountType())
+                .notEmptyEq(AccountTripartitePurseDO::getAccountId, query.getAccountId())
+                ;
+    }
 }

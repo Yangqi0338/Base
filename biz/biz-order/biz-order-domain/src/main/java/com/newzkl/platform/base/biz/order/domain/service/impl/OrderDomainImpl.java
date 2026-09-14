@@ -8,8 +8,10 @@ import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.*;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
+import com.newzkl.platform.base.biz.order.domain.freight.FreightDomain;
 import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
 import com.newzkl.platform.base.biz.order.model.dto.*;
+import com.newzkl.platform.base.biz.order.model.pallet.FreightCalcCommand;
 import com.newzkl.platform.base.biz.order.model.req.*;
 import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.OrderStateRecordQuery;
@@ -75,6 +77,7 @@ public class OrderDomainImpl implements OrderDomain {
     private final GoodsApi goodsApi;
     private final PayApi balancePayApi;
     private final AccountApi accountApi;
+    private final FreightDomain freightDomain;
 
     @Override
     public OrderCreateRes createOrder(OrderGoodsCheckRes data, OrderCreateCommand orderCreateCommand,
@@ -97,7 +100,7 @@ public class OrderDomainImpl implements OrderDomain {
         //获取渠道商分润配置
         // 迁移: 原 domain 直连 redisClient 缓存违依赖硬线, 缓存下沉 infra(@Cacheable), domain 直调 repository
         EarningsConfigRpcVO earningsConfigRpcVO = orderRepository.channelEarningsConfig(orderCreateCommand.getChannelId());
-        orderCreateCommand.setOperatorId(earningsConfigRpcVO.getUpOperatorId());
+
         Long orderId = SnowflakeGenerator.getSnowflakeId();
         String orderNo = BusinessCodeUtil.generate(BusinessType.ORDER);
         List<SkuOrderDTO> skuOrderList = new ArrayList<>();
@@ -518,7 +521,6 @@ public class OrderDomainImpl implements OrderDomain {
         order.setOrderType(orderCreateCommand.getOrderType());
         order.setOutOrderNo(orderCreateCommand.getOutOrderNo());
         order.setChannelId(orderCreateCommand.getChannelId());
-        order.setOperatorId(skuOrder.getOperatorId());
         order.setSpuId(String.valueOf(skuOrder.getSpuId()));
         order.setDiscountAmount(Money.ZERO);
         order.setOrderState(OrderEnum.State.NEW);
@@ -532,10 +534,8 @@ public class OrderDomainImpl implements OrderDomain {
         order.setRefund(CommonEnum.YesOrNo.NO);
         OrderExt orderExt = new OrderExt();
         orderExt.setStoreId(memberOrderCreateCommand.getStoreId());
-        orderExt.setStoreAccount(memberOrderCreateCommand.getStoreAccount());
         orderExt.setStoreName(memberOrderCreateCommand.getStoreName());
         orderExt.setStoreHead(memberOrderCreateCommand.getStoreHead());
-        orderExt.setUserAccount(memberOrderCreateCommand.getUserAccount());
         orderExt.setUserName(memberOrderCreateCommand.getUserName());
         orderExt.setNickName(memberOrderCreateCommand.getNickName());
         orderExt.setMemberId(memberOrderCreateCommand.getAccountId());
@@ -565,12 +565,6 @@ public class OrderDomainImpl implements OrderDomain {
         skuOrder.setOrderState(OrderEnum.State.NEW);
         skuOrder.setOrderStateLog(OrderEnum.State.NEW.toString());
         skuOrder.setSupplierId(orderGoodsInfoVO.getSupplierId());
-        if(earningsConfigRpcVO.getUpDealerId() != null){
-            skuOrder.setDealerId(earningsConfigRpcVO.getUpDealerId());
-        }
-        if(earningsConfigRpcVO.getUpOperatorId() != null){
-            skuOrder.setOperatorId(earningsConfigRpcVO.getUpOperatorId());
-        }
         if(StrUtil.isEmpty(orderGoodsInfoVO.getOutSkuId())){
             skuOrder.setOutSkuId("0");
         } else {
@@ -887,7 +881,10 @@ public class OrderDomainImpl implements OrderDomain {
     @Override
     public OrderCreateRes createOrder(OrderGoodsCheckV2Res data, OrderCreateCommand orderCreateCommand) {
         List<StoreGoodsDetailRpcVO> goodsInfo = data.getGoodsInfo();
-        Map<Long, Money> goodsFreight = data.getGoodsFreight();
+        List<FreightCalcCommand> freightCommands = data.getFreightCommands();
+
+        // 1. 计算运费（通过 FreightDomain）
+        Map<Long, Money> goodsFreight = calculateFreight(freightCommands);
 
         // 获取渠道商当前服务费比例
         // 迁移(Q2): 缓存移交 infra(@Cacheable), domain 直调 repository, 不碰 redisClient
@@ -939,6 +936,30 @@ public class OrderDomainImpl implements OrderDomain {
         return orderCreateRes;
     }
 
+    /**
+     * 计算运费
+     */
+    private Map<Long, Money> calculateFreight(List<FreightCalcCommand> commands) {
+        Map<Long, Money> freightMap = new HashMap<>();
+        
+        if (commands == null || commands.isEmpty()) {
+            return freightMap;
+        }
+        
+        for (FreightCalcCommand command : commands) {
+            try {
+                // 调用 FreightDomain 计算运费
+                Money freight = freightDomain.calculateFreight(command);
+                freightMap.put(command.getSpuId(), freight);
+            } catch (Exception e) {
+                log.error(StrUtil.format("计算运费失败，spuId={}", command.getSpuId()), e);
+                freightMap.put(command.getSpuId(), Money.ZERO);
+            }
+        }
+        
+        return freightMap;
+    }
+
     @Override
     public void savePrePayOrder(OrderCreateRes order, MemberOrderCreateCommand memberOrderCreateCommand) {
         orderRepository.savePrePayOrder(order, memberOrderCreateCommand);
@@ -968,12 +989,6 @@ public class OrderDomainImpl implements OrderDomain {
         skuOrder.setOrderState(OrderEnum.State.NEW);
         skuOrder.setOrderStateLog(OrderEnum.State.NEW.toString());
         skuOrder.setSupplierId(orderGoodsInfoVO.getSupplierId());
-        if(earningsConfigRpcVO.getUpDealerId() != null){
-            skuOrder.setDealerId(earningsConfigRpcVO.getUpDealerId());
-        }
-        if(earningsConfigRpcVO.getUpOperatorId() != null){
-            skuOrder.setOperatorId(earningsConfigRpcVO.getUpOperatorId());
-        }
         if(StrUtil.isEmpty(orderGoodsInfoVO.getOutSkuId())){
             skuOrder.setOutSkuId("0");
         } else {
@@ -985,8 +1000,6 @@ public class OrderDomainImpl implements OrderDomain {
         skuOrder.setSpuImg(orderGoodsInfoVO.getSpuImg());
         skuOrder.setSkuSaleAttribute(orderGoodsInfoVO.getSaleAttribute());
         skuOrder.setSpuName(orderGoodsInfoVO.getSpuName());
-        skuOrder.setSkuWeight(orderGoodsInfoVO.getWeight().doubleValue());
-        skuOrder.setSkuVolume(orderGoodsInfoVO.getVolume().doubleValue());
         skuOrder.setSkuSalePrice(orderGoodsInfoVO.getSupplierPrice());
         skuOrder.setSkuSupplierPrice(orderGoodsInfoVO.getSkuSupplyPrice());
         skuOrder.setSkuStorePrice(orderGoodsInfoVO.getSellPrice());
@@ -1008,7 +1021,6 @@ public class OrderDomainImpl implements OrderDomain {
         order.setOrderType(orderCreateCommand.getOrderType());
         order.setOutOrderNo(orderCreateCommand.getOutOrderNo());
         order.setChannelId(orderCreateCommand.getChannelId());
-        order.setOperatorId(skuOrder.getOperatorId());
         order.setSpuId(String.valueOf(skuOrder.getSpuId()));
         order.setStoreId(skuOrder.getStoreId());
         order.setDiscountAmount(Money.ZERO);
@@ -1029,14 +1041,8 @@ public class OrderDomainImpl implements OrderDomain {
             orderExt.setStoreHead(storeRPCVO.getLogo());
             orderExt.setStoreName(storeRPCVO.getName());
         }
-        //查门店im账号
-        AccountGroupVO accountInfo = accountApi.channelInfo(skuOrder.getStoreId());
-        if (Objects.nonNull(accountInfo)){
-            orderExt.setStoreAccount(accountInfo.getUserAccount());
-        }
         AccountGroupVO memberAccount = accountApi.accountInfo(SecurityUtils.getAccountId());
         if (Objects.nonNull(memberAccount)){
-            orderExt.setUserAccount(memberAccount.getUserAccount());
             orderExt.setUserName(memberAccount.getNickname());
             orderExt.setNickName(memberAccount.getNickname());
         }

@@ -13,7 +13,8 @@ public class DictEnum {
     @Getter
     @AllArgsConstructor
     public enum Key {
-        YQM(1001L,"对公转账配置"),
+        /** 对公账户配置 */
+        PURSE(1001L,"对公账户配置"),
         /** 订单配置 */
         ORDER_CONFIG(1002L, "订单配置"),
         /** 总平台页面名称背景图配置 */

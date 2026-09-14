@@ -25,6 +25,4 @@ public class ChannelNowServiceFeeRes implements Serializable {
     /** 平台服务费当前服务费。 */
     private Double platformNowValue;
 
-    /** 运营商服务费当前服务费。 */
-    private Double operatorNowValue;
 }

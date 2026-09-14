@@ -1,8 +1,10 @@
 package com.newzkl.platform.base.biz.account.application.provider;
 
+import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.biz.account.domain.policy.AbsIdentityPolicy;
 import com.newzkl.platform.base.biz.account.domain.policy.AbsIdentityPolicySupport;
 import com.newzkl.platform.base.biz.account.domain.repository.AccountRepository;
+import com.newzkl.platform.base.biz.account.domain.repository.MemberRepository;
 import com.newzkl.platform.base.biz.account.domain.service.AccountDomain;
 import com.newzkl.platform.base.biz.account.domain.service.ChannelClientDomain;
 import com.newzkl.platform.base.biz.account.domain.service.UserClientDomain;
@@ -37,13 +39,17 @@ import java.util.List;
 public class AccountFacadeProvider implements AccountFacade {
 
     private final AccountRepository accountRepository;
+    private final MemberRepository memberRepository;
     private final AccountDomain accountDomain;
     private final ChannelClientDomain channelDomain;
     private final UserClientDomain userDomain;
 
     @Override
-    public List<AccountGroupVO> listAccountByIds(List<Long> accountIdList) {
-        List<AccountVO> accountVOList = accountRepository.listAccountByIds(accountIdList);
+    public List<AccountGroupVO> listAccountByIds(AccountEnum.Client client, List<Long> accountIdList) {
+        AccountQuery query = new AccountQuery();
+        query.setAccountIdList(accountIdList);
+        query.setClient(client);
+        List<AccountVO> accountVOList = accountRepository.accountList(query);
         return TransferUtils.transfers(accountVOList, AccountGroupVO::new);
     }
 
@@ -53,17 +59,6 @@ public class AccountFacadeProvider implements AccountFacade {
         query.setNickname(nickname);
         query.setClient(AccountEnum.Client.USER);
         return accountRepository.findIdList(query);
-    }
-
-    @Override
-    public AccountGroupVO selectByUserAccount(String userAccount) {
-        AccountVO account = accountRepository.selectByUserAccount(userAccount);
-        if (account == null) {
-            return null;
-        }
-        AccountGroupVO accountGroupVO = new AccountGroupVO();
-        accountGroupVO.setId(account.getId());
-        return accountGroupVO.setNickname(account.getNickname()).setPhone(account.getPhone()).setHead(account.getHead());
     }
 
     @Override
@@ -98,17 +93,29 @@ public class AccountFacadeProvider implements AccountFacade {
             return channelDomain.channelEdit(channelReq);
         } else {
             AccountVO accountVO = accountRepository.account(identity.getClient(), accountId);
-            IdentityCustomSaveReq saveReq = new IdentityCustomSaveReq();
-            saveReq.setHead(accountVO.getHead());
-            saveReq.setContactsWay(phone);
-            saveReq.setName(accountVO.getRealName());
-            saveReq.setStoreName(storeName);
-            saveReq.setContactsName(contactName);
-//        saveReq.setChannelType();
-            saveReq.setStorePermission(storePermission);
-            IdentityRegisterRes registerRes = AbsIdentityPolicySupport.getPolicy(identity)
-                    .customRegister(saveReq);
-            return registerRes.isSuccess();
+            List<MemberVO> memberVOS = memberRepository.selectMemberByAccountIdList(List.of(accountId));
+            MemberVO memberVO = CollUtil.getFirst(memberVOS);
+            if (memberVO == null) {
+                return false;
+            }
+
+            IdentityRegisterRpcReq rpcReq = new IdentityRegisterRpcReq();
+            rpcReq.setClient(AccountEnum.Client.CHANNEL);
+            rpcReq.setUsername(accountVO.getUsername());
+            rpcReq.setPassword(accountVO.getPassword());
+            rpcReq.setIdentity(AccountEnum.Identity.CHANNEL);
+            rpcReq.setPhone(accountVO.getPhone());
+            rpcReq.setOrigin(AccountEnum.Origin.SELF_REGISTER);
+            rpcReq.setNickname(req.getStoreName());
+            rpcReq.setHead(accountVO.getHead());
+            rpcReq.setOpenId(memberVO.getOpenId());
+            rpcReq.setUnionId(memberVO.getUnionId());
+            rpcReq.setStorePermission(CommonEnum.YesOrNo.YES);
+            rpcReq.setId(accountVO.getId());
+            AccountRpcVO register = register(List.of(rpcReq));
+
+
+            return register != null;
         }
     }
 
@@ -140,6 +147,7 @@ public class AccountFacadeProvider implements AccountFacade {
             saveReq.setRegisterOnce(req.isRegisterOnce());
             saveReq.setOpenId(req.getOpenId());
             saveReq.setUnionId(req.getUnionId());
+            saveReq.setStorePermission(req.getStorePermission());
             saveReq.setInviteIdentityList(req.getInviteIdentityList());
             saveReq.setInviteAccountId(req.getInviteAccountId());
             AbsIdentityPolicy policy = AbsIdentityPolicySupport.getPolicy(req.getIdentity());

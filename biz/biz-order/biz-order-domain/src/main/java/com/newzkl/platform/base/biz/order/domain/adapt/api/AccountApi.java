@@ -31,14 +31,6 @@ public interface AccountApi {
     List<Long> queryMember(String nickname);
 
     /**
-     * 按登录账号查询账户信息
-     *
-     * @param userAccount 登录账号
-     * @return 账户信息, 无则 null
-     */
-    AccountGroupVO selectByUserAccount(String userAccount);
-
-    /**
      * 获取账号信息
      *
      * @param id

@@ -1,6 +1,8 @@
 package com.newzkl.platform.base.biz.auth.model.oauth.req;
 
+import com.newzkl.platform.base.common.ddd.model.auth.OauthUserId;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.req.BaseReq;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
@@ -11,17 +13,17 @@ import lombok.Data;
  * @date 2024/2/22 11:22
  */
 @Data
-public class ToggleClientReq {
+public class ToggleClientReq extends BaseReq {
     /**
      * 端
      */
-    @NotNull(message = "端不能为空")
+    @NotNull
     private AccountEnum.Client client;
 
     /**
      * 账号id
      */
-    @NotNull(message = "账号id不能为空")
+    @OauthUserId
     private Long accountId;
 
 }

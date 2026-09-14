@@ -36,7 +36,7 @@ public class AccountTripartitePurseDO extends BaseDO {
     /**
      * 状态
      */
-    private String userStatus;
+    private PurseEnum.TripartitePurchaseStatus userStatus;
 
     /**
      * 账户姓名

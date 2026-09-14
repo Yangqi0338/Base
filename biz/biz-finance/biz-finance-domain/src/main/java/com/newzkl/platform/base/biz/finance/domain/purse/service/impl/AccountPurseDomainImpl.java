@@ -51,10 +51,6 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
 
     @Override
     public AccountPurseVO queryAccountPurchasePurse(AccountPurseQuery req) {
-        if (req.getAccountType() == null) {
-            req.setAccountType(PurseEnum.User.getByRole(SecurityUtils.getIdentity()));
-        }
-
         AccountPurseVO accountPurseVO = accountPurseRepository.queryAccountPurchasePurse(req);
         if (accountPurseVO == null) {
             accountPurseVO = new AccountPurseVO();

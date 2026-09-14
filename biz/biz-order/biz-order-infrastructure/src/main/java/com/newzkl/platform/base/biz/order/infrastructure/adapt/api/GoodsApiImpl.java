@@ -2,21 +2,28 @@ package com.newzkl.platform.base.biz.order.infrastructure.adapt.api;
 
 import com.newzkl.platform.base.biz.goods.facade.ISpuFacade;
 import com.newzkl.platform.base.biz.goods.facade.model.SkuQuery;
-import com.newzkl.platform.base.biz.order.domain.adapt.api.GoodsApi;
-import com.newzkl.platform.base.common.ddd.facade.DistributionDetailVO;
-import com.newzkl.platform.base.biz.order.model.support.api.StoreRPCVO;
-import com.newzkl.platform.base.common.ddd.facade.ApiSkuVO;
-import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
 
-import com.newzkl.platform.base.biz.order.model.support.api.order.*;
-import com.newzkl.platform.base.common.ddd.facade.*;
-import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
-import com.newzkl.platform.base.common.ddd.facade.StoreGoodsDetailOutVO;
+import com.newzkl.platform.base.biz.market.facade.StoreGoodsFacade;
+import com.newzkl.platform.base.biz.order.domain.adapt.api.GoodsApi;
+import com.newzkl.platform.base.biz.order.model.pallet.FreightCalcCommand;
+import com.newzkl.platform.base.biz.order.model.pallet.FreightGoodsData;
+import com.newzkl.platform.base.biz.order.model.pallet.FreightShipAreaInfo;
+import com.newzkl.platform.base.biz.order.model.support.api.StoreRPCVO;
+import com.newzkl.platform.base.biz.order.model.support.api.order.OrderGoodsCheckRes;
+import com.newzkl.platform.base.biz.order.model.support.api.order.OrderGoodsCheckV2Res;
+import com.newzkl.platform.base.biz.order.model.support.api.order.OrderSkuVO;
+import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
-import lombok.extern.slf4j.Slf4j;
+import com.newzkl.platform.base.common.ddd.facade.*;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -37,13 +44,16 @@ public class GoodsApiImpl implements GoodsApi {
     @RpcReference
     private ISpuFacade spuFacade;
 
+    @RpcReference
+    private StoreGoodsFacade storeGoodsFacade;
+
     @Override
     public List<ApiSkuVO> querySkuIdListByOutId(List<String> skuIdList) {
         SkuQuery skuQuery = new SkuQuery();
         skuQuery.setIdList(skuIdList.stream()
                 .map(Long::valueOf)
                 .collect(Collectors.toList()));
-        return TransferUtils.transfers(spuFacade.skuVOList(skuQuery), ApiSkuVO::new);
+        return spuFacade.skuVOList(skuQuery);
     }
 
     @Override
@@ -66,278 +76,118 @@ public class GoodsApiImpl implements GoodsApi {
 
     @Override
     public PlatformResult<OrderGoodsCheckRes> orderCheck(OrderGoodsCheckReq checkReq, List<GoodsVO> goodsList) {
-//        Map<Long, Integer> skuNum = goods.stream().collect(Collectors.toMap(GoodsVO::getSkuId, GoodsVO::getNum));
-//        List<OrderGoodsInfoVO> orderGoodsInfos = new ArrayList<>();
-//        // 1、查询选品或铺货
-//        if(goods.size() == 1){
-//            addOrderGoodsInfoVO(orderGoodsInfos, goods.get(0), req.getChannelId(), req.getStoreId());
-//        }else if(goods.size() == 2){
-//            addOrderGoodsInfoVO(orderGoodsInfos, goods.get(0), req.getChannelId(), req.getStoreId());
-//            addOrderGoodsInfoVO(orderGoodsInfos, goods.get(1), req.getChannelId(), req.getStoreId());
-//        }else {
-//            orderGoodsInfos = spuDomain.queryOrderGoodsInfoVOList(goods, req.getChannelId(), req.getStoreId());
-//        }
-//        // 2、校验选品或铺货
-//        if(goods.size() != orderGoodsInfos.size()){
-//            ThrowsException.exception(BaseErrorCode.PARAM, "SKU异常");
-//        }
-//        // 3、是否有未上架的商品
-//        Optional<OrderGoodsInfoVO> first = orderGoodsInfos.stream().filter(x -> x.getSpuState() != 2).findFirst();
-//        first.ifPresent(orderGoodsInfoVO -> ThrowsException.exception(BaseErrorCode.PARAM.getCode(), "商品已下架,spuId为：" + orderGoodsInfoVO.getSpuId()));
-//        // 设置购买数量并区分本地和外部商品
-//        List<OrderSkuVO> localGoods = new ArrayList<>();
-//        List<OrderSkuVO> outGoods = new ArrayList<>();
-//        Map<Long, OrderGoodsInfoVO> skuOrderGoodsMap = new HashMap<>();
-//        orderGoodsInfos.forEach(x->{
-//            x.setNum(skuNum.get(x.getSkuId()));
-//            // 区分外部订单商品和本地商品(非本地商品)
-//            if (x.getSupplierId() <= 10){
-//                outGoods.add(new OrderSkuVO(x.getSpuId(),x.getOutSpuId(),x.getSkuId(),x.getOutSkuId(),x.getNum(),x.getSupplierId()));
-//            }else {
-//                localGoods.add(new OrderSkuVO(x.getSpuId(),null,x.getSkuId(),null,x.getNum(),x.getSupplierId()));
-//            }
-//            //
-//            skuOrderGoodsMap.put(x.getSkuId(), x);
-//        });
-//        // 外部商品校验销售范围
-//        // todo 待完善 需要下单前检验
-////        if (outGoods.size() > 0){
-////            List<CheckSkuItemReq> goodsList = new ArrayList<>();
-////            for (OrderSkuVO obj : outGoods) {
-////                goodsList.add(new CheckSkuItemReq(obj.getCount(),obj.getOutId()));
-////                OrderGoodsInfoVO orderGoodsInfoVO = skuOrderGoodsMap.get(obj.getLocalId());
-////                if(orderGoodsInfoVO != null
-////                        && orderGoodsInfoVO.getBuyStartQty() != null
-////                        && obj.getCount() < orderGoodsInfoVO.getBuyStartQty()){
-////                    ThrowsException.exception(SpuErrorCode.BUY_START_QTY);
-////                }
-////            }
-////            YytApiUtil.checkSku(new CheckSkuReq(goodsList,String.valueOf(req.getShipAreaCode())));
-////        }
-//        // 4、计算运费
-//        // 定义商品运费集合
-//        Map<Long,Integer> goodsFreight = new HashMap<>(8);
-//        // 商品维度累计数量
-//        // 商品购买数量
-//        //Map<Long,Integer> goodsNum = orderGoodsInfos.stream().collect(Collectors.groupingBy(OrderGoodsInfoVO::getSpuId,Collectors.summingInt(OrderGoodsInfoVO::getNum)));
-//        // 商品运费模板
-//        Map<Long,Long> goodsTemplate = orderGoodsInfos.stream().collect(Collectors.toMap(OrderGoodsInfoVO::getSpuId,OrderGoodsInfoVO::getFreightTemplateId,(k, v) -> k));
-//        // 商品重量
-//        //Map<Long, Double> goodsWeight = orderGoodsInfos.stream().collect(Collectors.groupingBy(OrderGoodsInfoVO::getSpuId,Collectors.summingDouble(OrderGoodsInfoVO::getWeight)));
-//        // 按商品统计运费相关数据
-//        // 将sku数据按spu分组
-//        Map<Long, GoodsFreightDataVO> goodsFreightDataMap =
-//                orderGoodsInfos.parallelStream().collect(Collectors.groupingBy(OrderGoodsInfoVO::getSpuId
-//                        , Collectors.collectingAndThen(Collectors.toList(), m -> {
-//                            OrderGoodsInfoVO orderGoodsInfoVO = m.parallelStream().findFirst().get();
-//                            BigDecimal goodsWeight = m.parallelStream().map(OrderGoodsInfoVO::getWeight).reduce(BigDecimal.ZERO,BigDecimal::add);
-//                            BigDecimal goodsVolume = m.parallelStream().map(OrderGoodsInfoVO::getVolume).reduce(BigDecimal.ZERO,BigDecimal::add);
-//                            Integer num = m.parallelStream().mapToInt(OrderGoodsInfoVO::getNum).sum();
-//                            JSONObject object = JSONObject.parseObject(orderGoodsInfoVO.getExpand());
-//                            String channelType = "";
-//                            String itemCode = "";
-//                            if (Objects.nonNull(object)){
-//                                channelType = object.getString("channelType");
-//                                itemCode = object.getString("itemCode");
-//                            }
-//
-//                            return new GoodsFreightDataVO(num, goodsWeight, goodsVolume,orderGoodsInfoVO.getOutSpuId(),orderGoodsInfoVO.getOutSkuId(),channelType,itemCode,orderGoodsInfoVO.getSupplierId());
-//                        })));
-//        // 商品体积
-//        //Map<Long,Double> goodsVolume = orderGoodsInfos.stream().collect(Collectors.groupingBy(OrderGoodsInfoVO::getSpuId,Collectors.summingDouble(OrderGoodsInfoVO::getVolume)));
-//        // 遍历计算各商品运费
-//        goodsFreightDataMap.forEach( (k,v)->{
-//            Long templateId = goodsTemplate.get(k);
-//            if (templateId == 1){
-//                // 调用第三方供应链查询运费
-//                List<FreightItemReq> spuInfoList = new ArrayList<>();
-//                spuInfoList.add(new FreightItemReq(v.getNum(),v.getOutSpuId()));
-//                FreightReq freightReq = new FreightReq(spuInfoList,String.valueOf(req.getShipCityCode()));
-//                goodsFreight.put(k, YytApiUtil.freight(freightReq));
-//                return;
-//            }
-//            if (templateId == 2) {// 会订货
-//                HuiDingHuoGetExpressFeeReq huiDingHuoGetExpressFeeReq = new HuiDingHuoGetExpressFeeReq();
-//                // todo 待完善
-//                setAreaInfo(req.getShipArea(), huiDingHuoGetExpressFeeReq);
-//
-//                List<HuiDingHuoGetExpressFeeReq.SkuItem> skuList = new ArrayList<>();
-//                skuList.add(new HuiDingHuoGetExpressFeeReq.SkuItem(v.getOutSpuId(),v.getOutSkuId(),v.getChannelType(),v.getOutItemCode(),v.getNum()));
-//                huiDingHuoGetExpressFeeReq.setSkuList(skuList);
-//                HuiDingHuoGetExpressFeeRes expressFee = HuiDingHuoApiUtils.getExpressFee(huiDingHuoGetExpressFeeReq);
-//                goodsFreight.put(k,expressFee.getData().getExpAmount().multiply(new BigDecimal(100)).intValue());
-//                return;
-//            }
-//            String redisFreightTemplate = RedisEnum.Key.FREIGHT_TEMPLATE.getCode(templateId.toString());
-//            FreightTemplate freightTemplate = redisClient.getCacheObject(redisFreightTemplate);
-//            if(freightTemplate == null){
-//                freightTemplate = freightDomain.freightTemplate(templateId);
-//                redisClient.setCacheObject(redisFreightTemplate, freightTemplate);
-//            }
-//            if (ObjectUtil.isNull(freightTemplate)){
-//                ThrowsException.exception(BaseErrorCode.PARAM, "运费模板异常");
-//            }
-//            if (freightTemplate.getFreePost() == 1){
-//                // 免运费
-//                goodsFreight.put(k,0);
-//            }else {
-//                //匹配地址
-//                RegionVO regionVO = matchRegion(freightTemplate.getRegionSpec(), req);
-//                if(regionVO == null || regionVO.getType() == 2){
-//                    ThrowsException.exception(BaseErrorCode.PARAM.getCode(), "商品不支持配送,spuId为：" + k);
-//                }
-//                //获取运费
-//                goodsFreight.put(k,calculate(freightTemplate.getPricingManner(), regionVO, v));
-//            }
-//        } );
-//        return ScmResult.success(new OrderGoodsCheckRes(orderGoodsInfos,goodsFreight,localGoods,outGoods));
         return null;
     }
 
     @Override
     public PlatformResult<OrderGoodsCheckV2Res> orderCheckV2(OrderGoodsCheckReq checkReq, List<GoodsVO> goodsList) {
-//        log.info("订单商品校验开始orderGoodsCheckV2,请求参数:{}", req);
-//        Map<Long, Integer> skuNum = goods.stream().collect(Collectors.toMap(GoodsVO::getStoreGoodsId, GoodsVO::getNum));
-//        List<Long> idList = goods.stream().map(GoodsVO::getStoreGoodsId).collect(Collectors.toList());
-//        List<StoreGoodsDetailRpcVO> storeGoods = skuDomainService.queryStoreGoodsDetailByIdList(idList);
-////        List<OrderGoodsInfoVO> orderGoodsInfos = spuDomain.queryOrderGoodsInfoVOList(goods, req.getChannelId(), req.getStoreId());
-//
-//        // 2、校验选品或铺货
-//        if(goods.size() != storeGoods.size()){
-//            log.info("goods信息:{},orderGoodsInfos信息:{}", goods,storeGoods);
-//            ThrowsException.exception(BaseErrorCode.PARAM, "SKU异常");
-//        }
-//        // 3、是否有未上架的商品
-//        Optional<StoreGoodsDetailRpcVO> first = storeGoods.stream().filter(x -> x.getSpuState() != 2).findFirst();
-//        first.ifPresent(orderGoodsInfoVO -> ThrowsException.exception(BaseErrorCode.PARAM.getCode(), "商品已下架,spuId为：" + orderGoodsInfoVO.getGoodsId()));
-//        // 设置购买数量并区分本地和外部商品
-//        List<OrderSkuVO> localGoods = new ArrayList<>();
-//        List<OrderSkuVO> outGoods = new ArrayList<>();
-//        Map<Long, StoreGoodsDetailRpcVO> skuOrderGoodsMap = new HashMap<>();
-//        storeGoods.forEach(x->{
-//            //库存校验
-//            if (x.getInventory() < skuNum.get(x.getId())){
-//                ThrowsException.exception(BaseErrorCode.PARAM, x.getSpuName()+":库存不足");
-//            }
-//            x.setBugNum(skuNum.get(x.getId()));
-//            // 区分外部订单商品和本地商品(非本地商品)
-//            if (x.getSupplierId() <= 10){
-//                outGoods.add(new OrderSkuVO(x.getGoodsId(),x.getOutSpuId(),x.getSkuId(),x.getOutSkuId(),skuNum.get(x.getId()),x.getSupplierId()));
-//            }else {
-//                localGoods.add(new OrderSkuVO(x.getGoodsId(),null,x.getSkuId(),null,skuNum.get(x.getId()),x.getSupplierId()));
-//            }
-//            //
-//            skuOrderGoodsMap.put(x.getSkuId(), x);
-//        });
-//        // 外部商品校验销售范围
-//        // todo 待完善 需要下单前检验
-////        if (outGoods.size() > 0){
-////            List<CheckSkuItemReq> goodsList = new ArrayList<>();
-////            for (OrderSkuVO obj : outGoods) {
-////                goodsList.add(new CheckSkuItemReq(obj.getCount(),obj.getOutId()));
-////                OrderGoodsInfoVO orderGoodsInfoVO = skuOrderGoodsMap.get(obj.getLocalId());
-////                if(orderGoodsInfoVO != null
-////                        && orderGoodsInfoVO.getBuyStartQty() != null
-////                        && obj.getCount() < orderGoodsInfoVO.getBuyStartQty()){
-////                    ThrowsException.exception(SpuErrorCode.BUY_START_QTY);
-////                }
-////            }
-////            YytApiUtil.checkSku(new CheckSkuReq(goodsList,String.valueOf(req.getShipAreaCode())));
-////        }
-//        // 4、计算运费
-//        // 定义商品运费集合
-//        Map<Long,Integer> goodsFreight = new HashMap<>(8);
-//        // 商品维度累计数量
-//        // 商品购买数量
-//        //Map<Long,Integer> goodsNum = orderGoodsInfos.stream().collect(Collectors.groupingBy(OrderGoodsInfoVO::getSpuId,Collectors.summingInt(OrderGoodsInfoVO::getNum)));
-//        // 商品运费模板
-//        Map<Long,Long> goodsTemplate = storeGoods.stream().collect(Collectors.toMap(StoreGoodsDetailRpcVO::getGoodsId,StoreGoodsDetailRpcVO::getFreightTemplateId,(k, v) -> k));
-//        // 商品重量
-//        //Map<Long, Double> goodsWeight = orderGoodsInfos.stream().collect(Collectors.groupingBy(OrderGoodsInfoVO::getSpuId,Collectors.summingDouble(OrderGoodsInfoVO::getWeight)));
-//        // 按商品统计运费相关数据
-//        // 将sku数据按spu分组
-//        Map<Long, GoodsFreightDataVO> goodsFreightDataMap =
-//                // 串行流（避免并行流线程安全/异常排查问题）
-//                storeGoods.stream()
-//                        .collect(Collectors.groupingBy(StoreGoodsDetailRpcVO::getGoodsId,
-//                                Collectors.collectingAndThen(Collectors.toList(), m -> {
-//                                    StoreGoodsDetailRpcVO orderGoodsInfoVO = m.stream().findFirst().orElseThrow(() -> new IllegalArgumentException("SPU分组下无商品数据"));
-//
-//                                    BigDecimal goodsWeight = m.stream().map(StoreGoodsDetailRpcVO::getWeight).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
-//
-//                                    BigDecimal goodsVolume = m.stream().map(StoreGoodsDetailRpcVO::getVolume).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
-//
-//                                    Integer num = m.stream().map(StoreGoodsDetailRpcVO::getBugNum).filter(Objects::nonNull).mapToInt(Integer::intValue).sum();
-//
-//
-//                                    String expand = orderGoodsInfoVO.getExpand();
-//                                    String channelType = "";
-//                                    String itemCode = "";
-//                                    if (StringUtils.isNotBlank(expand)) {
-//                                        try {
-//                                            JSONObject object = JSONObject.parseObject(expand);
-//                                            channelType = StringUtils.defaultString(object.getString("channelType"), "");
-//                                            itemCode = StringUtils.defaultString(object.getString("itemCode"), "");
-//                                        }
-//                                        catch (Exception e) {
-//                                            log.warn("解析商品expand字段失败，spuId={}", orderGoodsInfoVO.getGoodsId(), e);
-//                                        }
-//                                    }
-//
-//                                    return new GoodsFreightDataVO(num, goodsWeight, goodsVolume, orderGoodsInfoVO.getOutSpuId(),
-//                                            orderGoodsInfoVO.getOutSkuId(), channelType, itemCode, orderGoodsInfoVO.getSupplierId());
-//                                })));
-//        // 商品体积
-//        //Map<Long,Double> goodsVolume = orderGoodsInfos.stream().collect(Collectors.groupingBy(OrderGoodsInfoVO::getSpuId,Collectors.summingDouble(OrderGoodsInfoVO::getVolume)));
-//        // 遍历计算各商品运费
-//        goodsFreightDataMap.forEach( (k,v)->{
-//            Long templateId = goodsTemplate.get(k);
-//            if (templateId == 1){
-//                // 调用第三方供应链查询运费
-//                List<FreightItemReq> spuInfoList = new ArrayList<>();
-//                spuInfoList.add(new FreightItemReq(v.getNum(),v.getOutSpuId()));
-//                FreightReq freightReq = new FreightReq(spuInfoList,String.valueOf(req.getShipCityCode()));
-//                goodsFreight.put(k, YytApiUtil.freight(freightReq));
-//                return;
-//            }
-//            if (templateId == 2) {// 会订货
-//                HuiDingHuoGetExpressFeeReq huiDingHuoGetExpressFeeReq = new HuiDingHuoGetExpressFeeReq();
-//                // todo 待完善
-//                setAreaInfo(req.getShipArea(), huiDingHuoGetExpressFeeReq);
-//
-//                List<HuiDingHuoGetExpressFeeReq.SkuItem> skuList = new ArrayList<>();
-//                skuList.add(new HuiDingHuoGetExpressFeeReq.SkuItem(v.getOutSpuId(),v.getOutSkuId(),v.getChannelType(),v.getOutItemCode(),v.getNum()));
-//                huiDingHuoGetExpressFeeReq.setSkuList(skuList);
-//                HuiDingHuoGetExpressFeeRes expressFee = HuiDingHuoApiUtils.getExpressFee(huiDingHuoGetExpressFeeReq);
-//                goodsFreight.put(k,expressFee.getData().getExpAmount().multiply(new BigDecimal(100)).intValue());
-//                return;
-//            }
-//            String redisFreightTemplate = RedisEnum.Key.FREIGHT_TEMPLATE.getCode(templateId.toString());
-//            FreightTemplate freightTemplate = redisClient.getCacheObject(redisFreightTemplate);
-//            if(freightTemplate == null){
-//                freightTemplate = freightDomain.freightTemplate(templateId);
-//                redisClient.setCacheObject(redisFreightTemplate, freightTemplate);
-//            }
-//            if (ObjectUtil.isNull(freightTemplate)){
-//                ThrowsException.exception(BaseErrorCode.PARAM, "运费模板异常");
-//            }
-//            if (freightTemplate.getFreePost() == 1){
-//                // 免运费
-//                goodsFreight.put(k,0);
-//            }else {
-//                //匹配地址
-//                RegionVO regionVO = matchRegion(freightTemplate.getRegionSpec(), req);
-//                log.info("地区运费规则为orderGoodsCheckV2：{}", freightTemplate.getRegionSpec());
-//                if(regionVO == null || regionVO.getType() == 2){
-//
-//                    ThrowsException.exception(BaseErrorCode.PARAM.getCode(), "商品不支持配送,spuId为：" + k);
-//                }
-//                //获取运费
-//                goodsFreight.put(k,calculate(freightTemplate.getPricingManner(), regionVO, v));
-//            }
-//        } );
-//        return ScmResult.success(new OrderGoodsCheckV2Res(storeGoods,goodsFreight,localGoods,outGoods));
-        return null;
+        log.info("订单商品校验开始orderGoodsCheckV2,请求参数:{}", checkReq);
+        Map<Long, Integer> skuNum = goodsList.stream().collect(Collectors.toMap(GoodsVO::getStoreGoodsId, GoodsVO::getNum));
+        List<Long> idList = goodsList.stream().map(GoodsVO::getStoreGoodsId).collect(Collectors.toList());
+        List<StoreGoodsDetailRpcVO> storeGoods = storeGoodsFacade.listByIdList(idList);
+
+        // 校验选品或铺货
+        if (goodsList.size() != storeGoods.size()) {
+            log.info("goods信息:{},orderGoodsInfos信息:{}", goodsList, storeGoods);
+            ThrowsException.exception(BaseErrorCode.PARAM, "SKU异常");
+        }
+        storeGoods.forEach(x -> x.setBugNum(skuNum.get(x.getId())));
+
+        // 是否有未上架的商品
+        Optional<StoreGoodsDetailRpcVO> first = storeGoods.stream().filter(x -> x.getSpuState() != SpuEnum.State.SALE).findFirst();
+        first.ifPresent(orderGoodsInfoVO -> ThrowsException.exception(BaseErrorCode.PARAM.getCode(), "商品已下架,spuId为：" + orderGoodsInfoVO.getGoodsId()));
+
+        // 区分本地和外部商品
+        List<OrderSkuVO> localGoods = new ArrayList<>();
+        List<OrderSkuVO> outGoods = new ArrayList<>();
+        storeGoods.forEach(x -> {
+            if (x.getSupplierId() <= 10) {
+                outGoods.add(new OrderSkuVO(x.getGoodsId(), x.getOutSpuId(), x.getSkuId(), x.getOutSkuId(), skuNum.get(x.getId()), x.getSupplierId(), ThirdPartyOrderEnum.PlatformTypeEnum.HUI_DING_HUO));
+            } else {
+                localGoods.add(new OrderSkuVO(x.getGoodsId(), null, x.getSkuId(), null, skuNum.get(x.getId()), x.getSupplierId(), ThirdPartyOrderEnum.PlatformTypeEnum.HUI_DING_HUO));
+            }
+        });
+
+        // 构建运费计算命令
+        List<FreightCalcCommand> freightCommands = buildFreightCalcCommands(checkReq, storeGoods);
+
+        return PlatformResult.success(new OrderGoodsCheckV2Res(storeGoods, new HashMap<>(), localGoods, outGoods, freightCommands));
+    }
+
+    /**
+     * 构建运费计算命令
+     */
+    private List<FreightCalcCommand> buildFreightCalcCommands(OrderGoodsCheckReq checkReq, List<StoreGoodsDetailRpcVO> storeGoods) {
+        // 按 SPU 分组
+        Map<Long, List<StoreGoodsDetailRpcVO>> spuGroup = storeGoods.stream()
+                .collect(Collectors.groupingBy(StoreGoodsDetailRpcVO::getGoodsId));
+
+        List<FreightCalcCommand> commands = new ArrayList<>();
+        spuGroup.forEach((spuId, goodsList) -> {
+            StoreGoodsDetailRpcVO firstGoods = goodsList.get(0);
+
+            // 计算商品运费数据
+            BigDecimal goodsWeight = goodsList.stream()
+                    .map(StoreGoodsDetailRpcVO::getWeight)
+                    .filter(Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal goodsVolume = goodsList.stream()
+                    .map(StoreGoodsDetailRpcVO::getVolume)
+                    .filter(Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            Integer num = goodsList.stream()
+                    .map(StoreGoodsDetailRpcVO::getBugNum)
+                    .filter(Objects::nonNull)
+                    .mapToInt(Integer::intValue)
+                    .sum();
+
+            // 解析 expand 字段
+            String expand = firstGoods.getExpand();
+            String channelType = "";
+            String itemCode = "";
+            if (StringUtils.isNotBlank(expand)) {
+                try {
+                    com.alibaba.fastjson2.JSONObject object = com.alibaba.fastjson2.JSONObject.parseObject(expand);
+                    channelType = StringUtils.defaultString(object.getString("channelType"), "");
+                    itemCode = StringUtils.defaultString(object.getString("itemCode"), "");
+                } catch (Exception e) {
+                    log.warn("解析商品expand字段失败，spuId={}", firstGoods.getGoodsId(), e);
+                }
+            }
+
+            // 构建收货地址信息
+            FreightShipAreaInfo shipArea = new FreightShipAreaInfo();
+            shipArea.setProvince(checkReq.getShipProvince());
+            shipArea.setCity(checkReq.getShipCity());
+            shipArea.setDistrict(checkReq.getShipArea());
+            shipArea.setProvinceCode(checkReq.getShipProvinceCode());
+            shipArea.setCityCode(checkReq.getShipCityCode());
+            shipArea.setDistrictCode(checkReq.getShipAreaCode());
+            shipArea.setName(checkReq.getShipName());
+
+            // 构建商品运费数据
+            FreightGoodsData goodsData = new FreightGoodsData();
+            goodsData.setNum(num);
+            goodsData.setWeight(goodsWeight);
+            goodsData.setVolume(goodsVolume);
+            goodsData.setOutSpuId(firstGoods.getOutSpuId());
+            goodsData.setOutSkuId(firstGoods.getOutSkuId());
+            goodsData.setChannelType(channelType);
+            goodsData.setItemCode(itemCode);
+            goodsData.setSupplierId(firstGoods.getSupplierId());
+
+            // 构建运费计算命令
+            FreightCalcCommand command = new FreightCalcCommand();
+            command.setSpuId(spuId);
+            command.setTemplateId(firstGoods.getFreightTemplateId());
+            command.setShipArea(shipArea);
+            command.setGoodsData(goodsData);
+            command.setSupplierId(firstGoods.getSupplierId());
+
+            commands.add(command);
+        });
+
+        return commands;
     }
 
     @Override
@@ -349,5 +199,4 @@ public class GoodsApiImpl implements GoodsApi {
     public List<StoreRPCVO> batchQueryStoreInfo(List<Long> storeIdList) {
         return List.of();
     }
-
 }

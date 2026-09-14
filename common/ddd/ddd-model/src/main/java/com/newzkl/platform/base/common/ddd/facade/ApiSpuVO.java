@@ -130,7 +130,7 @@ public class ApiSpuVO implements Serializable {
     /**
      * 状态
      */
-    private Integer state;
+    private SpuEnum.State state;
     /**
      * 冗余: 供货价起始
      */
@@ -151,6 +151,11 @@ public class ApiSpuVO implements Serializable {
      * 最大发货天数
      */
     private Integer maxDeliverDay;
+    /**
+     * 归属人
+     */
+    private Long accountId;
+    private Money salePrice;
 
     /**
      * 商品信息

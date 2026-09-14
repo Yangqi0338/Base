@@ -80,14 +80,6 @@ public class SkuOrderDTO extends BaseDTO {
      */
     private String settlementConfigVO;
     /**
-     * 交易师ID
-     */
-    private Long dealerId;
-    /**
-     * 运营商ID
-     */
-    private Long operatorId;
-    /**
      * SPU_ID
      */
     private Long spuId;
@@ -248,12 +240,6 @@ public class SkuOrderDTO extends BaseDTO {
         this.orderState = OrderEnum.State.NEW;
         this.orderStateLog = OrderEnum.State.NEW.getCode().toString();
         this.supplierId = skuVO.getSupplierId();
-        if(channelVO.getUpDealerId() != null){
-            this.dealerId = channelVO.getUpDealerId();
-        }
-        if(channelVO.getUpOperatorId() != null){
-            this.operatorId = channelVO.getUpOperatorId();
-        }
         this.skuId = orderItemCommand.getSkuId();
         this.count = orderItemCommand.getCount();
         this.spuName = skuVO.getSpuName();
@@ -276,22 +262,21 @@ public class SkuOrderDTO extends BaseDTO {
      * 根据服务费配置构建订单服务费
      */
     public void buildServiceChange(ChannelNowServiceFeeRes channelNowServiceFee) {
-        Double operatorNowValue = channelNowServiceFee.getOperatorNowValue();
+//        Double operatorNowValue = channelNowServiceFee.getOperatorNowValue();
         Double platformNowValue = channelNowServiceFee.getPlatformNowValue();
 
         // 运营商服务费
-        Money operatorServiceChange = percent(this.goodsAmount, channelNowServiceFee.getOperatorNowValue());
+//        Money operatorServiceChange = percent(this.goodsAmount, channelNowServiceFee.getOperatorNowValue());
         // 平台服务费
-        Money platformServiceChange = percent(this.goodsAmount, channelNowServiceFee.getPlatformNowValue());
 
         // 总服务费 (若有运营商服务费,则等于运营商服务费)
-        this.totalServiceChange = operatorServiceChange.greaterThanZero() ? operatorServiceChange : platformServiceChange;
+        this.totalServiceChange = percent(this.goodsAmount, channelNowServiceFee.getPlatformNowValue());
 
         // 运营商服务费(总服务费-平台服务费), 不小于 0
-        Money operatorDiff = this.totalServiceChange.subtract(platformServiceChange);
-        this.operatorServiceChange = operatorDiff.smallerThanZero() ? Money.ZERO : operatorDiff;
+//        Money operatorDiff = this.totalServiceChange.subtract(platformServiceChange);
+//        this.operatorServiceChange = operatorDiff.smallerThanZero() ? Money.ZERO : operatorDiff;
 
         // 运营商真实服务费比例
-        this.operatorRealRatio = NumberUtil.sub(operatorNowValue, platformNowValue);
+        this.operatorRealRatio = platformNowValue;
     }
 }

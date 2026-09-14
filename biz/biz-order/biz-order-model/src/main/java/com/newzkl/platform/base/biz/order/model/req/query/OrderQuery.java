@@ -207,19 +207,7 @@ public class OrderQuery extends BizPageQuery {
      */
     private Integer refund;
     /**
-     * 门店账号
-     */
-    private String storeAccount;
-    /**
      * 结算发送状态
      */
     private CommonEnum.YesOrNo settleSendStatus;
-
-    /**
-     * 创建时间早于该值
-     * <p>
-     * 单侧上界查询用本字段, 勿复用 {@code BizPageQuery.createStartTime}: 后者只 setStart 不 setEnd 时
-     * createTime 数组长度为 1, {@code between} 会退化成 first==last 的秒级等值
-     */
-    private LocalDateTime lessCreateTime;
 }

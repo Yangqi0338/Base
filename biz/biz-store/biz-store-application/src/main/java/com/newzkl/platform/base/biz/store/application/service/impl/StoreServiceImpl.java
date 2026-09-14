@@ -93,11 +93,6 @@ public class StoreServiceImpl implements StoreService {
     }
 
     @Override
-    public ChannelStoreVO channelVO(Long accountId) {
-        return accountApi.channelStoreInfo(accountId);
-    }
-
-    @Override
     public void updateChannel(ChannelContactReq req) {
         channelApi.editContact(CollUtil.toList(req));
     }

@@ -5,6 +5,7 @@ import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuRollOutRes;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountWithdrawReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.RollOutApplyAuditReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.RollOutApplyReq;
+import com.newzkl.platform.base.biz.finance.model.purse.vo.RollOutApplyVO;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 
 /**
@@ -20,6 +21,13 @@ public interface WithdrawService {
      * @param req 转出申请
      */
     void rollOutApply(RollOutApplyReq req);
+
+    /**
+     * 转出申请详情
+     *
+     * @param id 转出申请
+     */
+    RollOutApplyVO rollOut(Long id);
 
     /**
      * 转出申请审核

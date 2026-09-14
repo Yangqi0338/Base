@@ -23,11 +23,9 @@ import java.util.List;
  */
 public interface AccountFacade {
 
-    List<AccountGroupVO> listAccountByIds(List<Long> accountIdList);
+    List<AccountGroupVO> listAccountByIds(AccountEnum.Client client, List<Long> accountIdList);
 
     List<Long> queryMember(String nickname);
-
-    AccountGroupVO selectByUserAccount(String userAccount);
 
     /**
      * 获取账号信息

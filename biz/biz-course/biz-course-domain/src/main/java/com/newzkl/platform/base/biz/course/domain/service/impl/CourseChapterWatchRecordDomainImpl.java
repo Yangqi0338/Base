@@ -2,7 +2,6 @@ package com.newzkl.platform.base.biz.course.domain.service.impl;
 
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.newzkl.platform.base.biz.course.domain.adapt.api.AccountApi;
 import com.newzkl.platform.base.biz.course.domain.adapt.repository.CourseChapterRepository;
 import com.newzkl.platform.base.biz.course.domain.adapt.repository.CourseChapterWatchRecordRepository;
 import com.newzkl.platform.base.biz.course.domain.service.CourseChapterWatchRecordDomain;
@@ -15,6 +14,7 @@ import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.redis.RedisEnum;
 import com.newzkl.platform.base.common.core.redis.utils.RedisListUtil;
+import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -42,20 +42,9 @@ public class CourseChapterWatchRecordDomainImpl implements CourseChapterWatchRec
 
     private final CourseChapterRepository courseChapterRepository;
 
-    private final AccountApi userAccountApi;
-
     @Override
     @Transactional(rollbackFor = Exception.class)
     public CourseChapterWatchRecordRes saveOrUpdate(CourseChapterWatchRecordReq req) {
-
-            Long currentUserId = userAccountApi.currentUserId();
-            ThrowsException.isNull(currentUserId, BaseErrorCode.USER_NOT_LOGIN, "观看记录");
-            req.setUserId(currentUserId);
-
-        ThrowsException.isNull(req.getUserId(), BaseErrorCode.PARAM, "用户ID");
-        ThrowsException.isFalse(userAccountApi.existsUser(req.getUserId()),
-                BaseErrorCode.USER_NOT_FOUND, String.valueOf(req.getUserId()));
-
         CourseChapterRes chapter = courseChapterRepository.detail(req.getCourseChapterId());
         ThrowsException.isNull(chapter, BaseErrorCode.NODATA, "课程章节");
         if (req.getCourseId() == null) {
@@ -114,19 +103,15 @@ public class CourseChapterWatchRecordDomainImpl implements CourseChapterWatchRec
         if (chapter == null) {
             return;
         }
-        Long currentUserId = userAccountApi.currentUserId();
-        if (currentUserId == null) {
-            return;
-        }
         try {
             CourseChapterWatchRecordReq req = new CourseChapterWatchRecordReq();
-            req.setUserId(currentUserId);
+            req.setUserId(SecurityUtils.getAccountId());
             req.setCourseId(chapter.getCourseId());
             req.setCourseChapterId(chapter.getId());
             req.setChapterNum(chapter.getChapterNum());
             RedisListUtil.pushLast(RedisEnum.Key.COURSE_CHAPTER_WATCH_BUCKET.getCode(), JSONUtil.toJsonStr(req));
         } catch (Exception e) {
-            log.error("章节观看事件写入缓冲队列失败: chapterId={}, userId={}", chapter.getId(), currentUserId, e);
+            log.error("章节观看事件写入缓冲队列失败: chapterId={}, userId={}", chapter.getId(), SecurityUtils.getAccountId(), e);
         }
     }
 

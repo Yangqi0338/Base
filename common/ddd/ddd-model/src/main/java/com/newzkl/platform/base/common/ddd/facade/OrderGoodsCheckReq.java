@@ -33,17 +33,22 @@ public class OrderGoodsCheckReq implements Serializable {
      * 收货地址编码，省CODE, 6位
      */
     private Integer shipProvinceCode;
+    private String shipProvince;
     /**
      * 收货地址编码，市CODE, 6位
      */
     private Integer shipCityCode;
+    private String shipCity;
     /**
      * 收货地址编码，区CODE, 6位
      */
     private Integer shipAreaCode;
+    private String shipArea;
 
     /**
      * 收货地区，例如:辽宁省,沈阳市,铁西区,XXX镇
      */
-    private String shipArea;
+    private String shipAddress;
+    private String shipName;
+
 }

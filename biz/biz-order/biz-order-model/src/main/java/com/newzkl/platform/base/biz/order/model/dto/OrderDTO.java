@@ -189,7 +189,6 @@ public class OrderDTO extends BaseDTO {
 		this.id = orderId;
 		this.outOrderNo = orderCreateCommand.getOutOrderNo();
 		this.shipVO = orderCreateCommand.getShipVO();
-		this.operatorId = orderCreateCommand.getOperatorId();
 		this.channelId = orderCreateCommand.getChannelId();
 		this.remark = orderCreateCommand.getRemark();
 		this.orderType = orderCreateCommand.getOrderType();

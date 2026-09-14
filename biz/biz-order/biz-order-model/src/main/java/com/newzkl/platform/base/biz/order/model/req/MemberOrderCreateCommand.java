@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.order.model.req;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 
 /**
@@ -9,6 +10,7 @@ import lombok.experimental.Accessors;
  */
 @Data
 @Accessors(chain = true)
+@NoArgsConstructor
 @EqualsAndHashCode(callSuper = false)
 public class MemberOrderCreateCommand {
     /**
@@ -17,8 +19,6 @@ public class MemberOrderCreateCommand {
     private Long storeId;
 
     private String storeName;
-
-    private String storeAccount;
 
     /**
      * 门店头像
@@ -33,19 +33,6 @@ public class MemberOrderCreateCommand {
     private String userName;
 
     private String nickName;
-
-    private String userAccount;
-
-    /**
-     * 商户ID
-     */
-    private Long merchantId;
-
-    /**
-     * 无参构造方法
-     */
-    public MemberOrderCreateCommand() {
-    }
 
     /**
      * @param storeId 门店ID

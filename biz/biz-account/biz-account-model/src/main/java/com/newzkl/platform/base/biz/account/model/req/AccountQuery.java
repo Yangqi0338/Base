@@ -75,11 +75,6 @@ public class AccountQuery extends BizPageQuery {
     private String yqm;
 
     /**
-     * 用户账号
-     */
-    private String userAccount;
-
-    /**
      * 端
      */
     private AccountEnum.Client client;
