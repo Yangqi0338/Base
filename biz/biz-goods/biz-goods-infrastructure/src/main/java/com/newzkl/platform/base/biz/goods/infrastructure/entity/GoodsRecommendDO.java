@@ -1,0 +1,29 @@
+package com.newzkl.platform.base.biz.goods.infrastructure.entity;
+
+import com.baomidou.mybatisplus.annotation.TableName;
+import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.RecommendEnum;
+import lombok.Data;
+
+/**
+ * 商品推荐位数据对象 (DO)
+ */
+@Data
+@TableName
+public class  GoodsRecommendDO extends BaseDO {
+
+    /**
+     * 推荐位类型
+     */
+    private RecommendEnum.Type type;
+
+    /**
+     * 商品SPU ID
+     */
+    private Long spuId;
+
+    /**
+     * 排序号(0起, 越小越靠前)
+     */
+    private Integer sort;
+}
