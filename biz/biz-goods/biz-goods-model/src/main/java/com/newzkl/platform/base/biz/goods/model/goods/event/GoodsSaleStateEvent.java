@@ -5,6 +5,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -30,4 +31,8 @@ public class GoodsSaleStateEvent implements Serializable {
      * 新销售状态
      */
     private Integer newState;
+    /**
+     * 业务真实发生时间(由生产方携带)
+     */
+    private LocalDateTime occurredAt;
 }

@@ -117,13 +117,19 @@ public interface MQ {
          */
         String GOODS_SPU_EDIT_EVENT = "goods:spu:edit";
         /**
-         * 商品:SKU 变更
+         * 商品:SKU 变更(仅规格更新, 新增/删除各自独立 tag)
          */
         String GOODS_SKU_EDIT_EVENT = "goods:sku:edit";
+        /**
+         * 商品:SKU 新增
+         */
+        String GOODS_SKU_ADD_EVENT = "goods:sku:add";
+        String GOODS_SKU_ADD_EVENT_BI_MESSAGE = "goods-sku-add-bi-message";
         /**
          * 商品:SKU 删除
          */
         String GOODS_SKU_DELETE_EVENT = "goods:sku:delete";
+        String GOODS_SKU_DELETE_EVENT_BI_MESSAGE = "goods-sku-delete-bi-message";
         /**
          * 商品:SKU 价格变更
          */
