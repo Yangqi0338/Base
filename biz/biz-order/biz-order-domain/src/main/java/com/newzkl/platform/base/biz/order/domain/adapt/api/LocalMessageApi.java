@@ -110,4 +110,17 @@ public interface LocalMessageApi {
      * @param occurredAt 订单支付成功时刻(业务真实发生时间)
      */
     void publishSupplyOrderPaid(Long orderId, Long supplierId, LocalDateTime occurredAt);
+
+    /**
+     * 发布结算完成事件
+     *
+     * <p>按供应商生成结算单后逐条投递: 语义 = 该供应商本月结算金额 +settleCent,
+     * 金额单位为**分**(与 Money 原生单位一致, 无损; 订阅方自行换算元/万元)</p>
+     *
+     * @param settleRecordId 结算单主键
+     * @param supplierId     归属供应商账号
+     * @param settleCent     结算金额(分)
+     * @param occurredAt     业务真实发生时间(结算单生成时刻)
+     */
+    void publishSettleDone(Long settleRecordId, Long supplierId, Long settleCent, LocalDateTime occurredAt);
 }

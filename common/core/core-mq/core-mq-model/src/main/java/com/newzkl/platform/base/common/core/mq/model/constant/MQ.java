@@ -160,5 +160,10 @@ public interface MQ {
          */
         String ORDER_SUPPLY_PAID = "order:supply:paid";
         String ORDER_SUPPLY_PAID_BI_MESSAGE = "order-supply-paid-bi-message";
+        /**
+         * 订单:结算完成(生成结算单, 逐供应商投递, 金额单位为分)
+         */
+        String ORDER_SETTLE_DONE = "order:settle:done";
+        String ORDER_SETTLE_DONE_BI_MESSAGE = "order-settle-done-bi-message";
     }
 }

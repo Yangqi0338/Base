@@ -7,6 +7,7 @@ import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.toolkit.ObjectUtils;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.order.domain.adapt.api.LocalMessageApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.SettleRepository;
 import com.newzkl.platform.base.biz.order.domain.service.SettleDomain;
 import com.newzkl.platform.base.biz.order.model.dto.*;
@@ -48,6 +49,7 @@ import java.util.stream.Collectors;
 public class SettleDomainImpl implements SettleDomain {
 
     private final SettleRepository settleRepository;
+    private final LocalMessageApi localMessageApi;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -186,6 +188,8 @@ public class SettleDomainImpl implements SettleDomain {
         settleRecord.setRefundAmount(settleRefundTotal);
         SettleRecordAgg settleRecordAgg = new SettleRecordAgg(settleRecord, settleRecordItems);
         settleRepository.settleRecordAggCreate(settleRecordAgg);
+        // BI: 结算完成事件(逐供应商一条, 金额单位=分), 供"本月结算金额"按增量累加
+        localMessageApi.publishSettleDone(settleRecord.getId(), supplierId, settleMoneyTotal.getCent(), settleTime);
         return new ExecuteSettleRes(settleRecord.getId(), settleMoneyTotal);
     }
 
@@ -275,6 +279,8 @@ public class SettleDomainImpl implements SettleDomain {
         settleRecord.setFreightAmount(settleFreightTotal);
         SettleRecordAgg settleRecordAgg = new SettleRecordAgg(settleRecord, settleRecordItems);
         settleRepository.settleRecordAggCreate(settleRecordAgg);
+        // BI: 结算完成事件(逐供应商一条, 金额单位=分), 供"本月结算金额"按增量累加
+        localMessageApi.publishSettleDone(settleRecord.getId(), supplierId, settleMoneyTotal.getCent(), settleTime);
         return new ExecuteSettleRes(settleRecord.getId(), settleMoneyTotal);
     }
 
