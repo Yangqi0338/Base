@@ -117,16 +117,53 @@ public interface MQ {
          */
         String GOODS_SPU_EDIT_EVENT = "goods:spu:edit";
         /**
-         * 商品:SKU 变更
+         * 商品:SPU 提交审核(供应商提交, 进入待审核)
+         */
+        String GOODS_SPU_AUDIT_SUBMIT = "goods:spu:audit:submit";
+        String GOODS_SPU_AUDIT_SUBMIT_BI_MESSAGE = "goods-spu-audit-submit-bi-message";
+        /**
+         * 商品:SPU 审核通过
+         */
+        String GOODS_SPU_AUDIT_PASS = "goods:spu:audit:pass";
+        /**
+         * 商品:SPU 审核拒绝
+         */
+        String GOODS_SPU_AUDIT_REFUSE = "goods:spu:audit:refuse";
+        /**
+         * 商品:SPU 审核终止
+         */
+        String GOODS_SPU_AUDIT_STOP = "goods:spu:audit:stop";
+        /**
+         * BI 消费组: SPU 审核完成(通过/拒绝/终止 三 tag 共用同负载, 增量同为 -1)
+         */
+        String GOODS_SPU_AUDIT_FINISH_BI_MESSAGE = "goods-spu-audit-finish-bi-message";
+        /**
+         * 商品:SKU 变更(仅规格更新, 新增/删除各自独立 tag)
          */
         String GOODS_SKU_EDIT_EVENT = "goods:sku:edit";
+        /**
+         * 商品:SKU 新增
+         */
+        String GOODS_SKU_ADD_EVENT = "goods:sku:add";
+        String GOODS_SKU_ADD_EVENT_BI_MESSAGE = "goods-sku-add-bi-message";
         /**
          * 商品:SKU 删除
          */
         String GOODS_SKU_DELETE_EVENT = "goods:sku:delete";
+        String GOODS_SKU_DELETE_EVENT_BI_MESSAGE = "goods-sku-delete-bi-message";
         /**
          * 商品:SKU 价格变更
          */
         String GOODS_SKU_PRICE_EVENT = "goods:sku:price";
+        /**
+         * 订单:供货订单支付成功(订单全部支付成功, 按"订单 × 供应商"逐条投递)
+         */
+        String ORDER_SUPPLY_PAID = "order:supply:paid";
+        String ORDER_SUPPLY_PAID_BI_MESSAGE = "order-supply-paid-bi-message";
+        /**
+         * 订单:结算完成(生成结算单, 逐供应商投递, 金额单位为分)
+         */
+        String ORDER_SETTLE_DONE = "order:settle:done";
+        String ORDER_SETTLE_DONE_BI_MESSAGE = "order-settle-done-bi-message";
     }
 }

@@ -2,7 +2,6 @@ package com.newzkl.platform.base.biz.goods.domain.spu.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
-import cn.hutool.core.map.MapUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson2.JSON;
@@ -27,25 +26,24 @@ import com.newzkl.platform.base.biz.goods.model.goods.res.spu.SpuUpdateRes;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.BrandVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.SpuCategoryVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.*;
-import com.newzkl.platform.base.common.ddd.facade.GoodsCountVO;
 import com.newzkl.platform.base.biz.goods.rpc.model.spu.SkuQuery;
-import com.newzkl.platform.base.common.ddd.facade.SpuQuery;
-import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
-import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.model.vo.EditColumnVO;
-import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
-import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
-import com.newzkl.platform.base.common.ddd.model.constant.SpuErrorCode;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.properties.SysProperties;
-import com.newzkl.platform.base.common.ddd.utils.BizUtil;
+import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessCodeUtil;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
-import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.ddd.facade.GoodsCountVO;
+import com.newzkl.platform.base.common.ddd.facade.SpuQuery;
+import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
+import com.newzkl.platform.base.common.ddd.model.constant.SpuErrorCode;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
+import com.newzkl.platform.base.common.ddd.utils.BizUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -207,7 +205,15 @@ public class SpuDomainImpl implements SpuDomain {
     /**
      * 依 SPU 更新结果发布商品业务事件
      *
-     * <p>删除有 SKU → 规格删除; 新增或更新有 SKU → 规格变更; 均无 → SPU 基础信息变更</p>
+     * <p>删除有 SKU → 规格删除; 新增有 SKU → 规格新增; 更新有 SKU → 规格更新;
+     * 三类均无 → SPU 基础信息变更。三类动作各自独立 tag, 订阅方按 tag 区分动作语义
+     * (新增与更新混投会让下游无法判断 SKU 数量增减)</p>
+     *
+     * <p>新增/删除会改变"在架 SKU 集合"的大小, 故只在 SPU 在架(SALE)时投递:
+     * 非在架 SPU 的 SKU 增删不进在架集合, 投出去会让下游计数虚高；
+     * 规格更新不改变数量, 不受本门控</p>
+     *
+     * <p>新增/删除事件随负载下发归属供应商账号, 订阅方按主体统计时不必再反查商品域</p>
      *
      * @param spuId SPU 主键
      * @param res SPU 更新结果, 含新增/更新/删除的 SKU 主键
@@ -216,24 +222,87 @@ public class SpuDomainImpl implements SpuDomain {
         List<Long> deleteSkuIdList = res.getDeleteSkuIdList();
         List<Long> addSkuIdList = res.getAddSkuIdList();
         List<Long> updateSkuIdList = res.getUpdateSkuIdList();
-        boolean hasDelete = CollUtil.isNotEmpty(deleteSkuIdList);
-        boolean hasChange = CollUtil.isNotEmpty(addSkuIdList) || CollUtil.isNotEmpty(updateSkuIdList);
-        if (hasDelete) {
-            eventApi.publishSkuDelete(spuId, deleteSkuIdList);
+        // 一次反查同时取"是否在架"与归属账号
+        SpuDTO spu = spuRepository.detail(spuId);
+        boolean onShelf = spu != null && SpuEnum.State.SALE == spu.getState();
+        Long accountId = spu == null ? null : spu.getAccountId();
+        if (onShelf && CollUtil.isNotEmpty(deleteSkuIdList)) {
+            eventApi.publishSkuDelete(spuId, accountId, deleteSkuIdList);
         }
-        if (hasChange) {
-            List<Long> changedSkuIdList = new ArrayList<>();
-            if (CollUtil.isNotEmpty(addSkuIdList)) {
-                changedSkuIdList.addAll(addSkuIdList);
-            }
-            if (CollUtil.isNotEmpty(updateSkuIdList)) {
-                changedSkuIdList.addAll(updateSkuIdList);
-            }
-            eventApi.publishSkuEdit(spuId, changedSkuIdList);
+        if (onShelf && CollUtil.isNotEmpty(addSkuIdList)) {
+            eventApi.publishSkuAdd(spuId, accountId, addSkuIdList);
         }
-        if (!hasDelete && !hasChange) {
+        if (CollUtil.isNotEmpty(updateSkuIdList)) {
+            eventApi.publishSkuEdit(spuId, updateSkuIdList);
+        }
+        if (CollUtil.isEmpty(deleteSkuIdList) && CollUtil.isEmpty(addSkuIdList)
+                && CollUtil.isEmpty(updateSkuIdList)) {
             eventApi.publishSpuEdit(spuId);
         }
+    }
+
+    /**
+     * 上下架后按 SPU 补发 SKU 进出"在架集合"的事件
+     *
+     * <p>上架时该 SPU 的 SKU 全部进入在架集合, 下架时全部移出; 逐 SPU 投递并带上 SKU 主键集合
+     * 与归属账号, 订阅方只按个数增减即可, 不必回查商品域与 SPU 状态</p>
+     *
+     * @param spuIdList SPU 主键集合
+     * @param onShelf   true 上架(投 SKU 新增事件) false 下架(投 SKU 删除事件)
+     */
+    private void publishSkuSaleStateEvent(List<Long> spuIdList, boolean onShelf) {
+        Map<Long, Long> accountIdMap = spuAccountIdMap(spuIdList);
+        for (Long spuId : spuIdList) {
+            publishSkuCollectionEvent(spuId, accountIdMap.get(spuId), onShelf);
+        }
+    }
+
+    /**
+     * 按单个 SPU 投递"在架 SKU 集合进出"事件
+     *
+     * <p>上架投 SKU 新增、下架投 SKU 删除; 审核通过直接上架也走本方法(见 spuAuditSuccess)。
+     * 归属账号缺失或该 SPU 无 SKU 时不投递</p>
+     *
+     * @param spuId     SPU 主键
+     * @param accountId 归属供应商账号
+     * @param onShelf   true 进入在架集合 false 移出在架集合
+     */
+    private void publishSkuCollectionEvent(Long spuId, Long accountId, boolean onShelf) {
+        if (accountId == null) {
+            log.warn("SPU 归属账号缺失, 不投递在架集合变更事件: spuId={}, onShelf={}", spuId, onShelf);
+            return;
+        }
+        SkuQuery skuQuery = new SkuQuery();
+        skuQuery.setSpuId(spuId);
+        List<SkuVO> skuVOList = spuRepository.skuVOList(skuQuery);
+        if (CollUtil.isEmpty(skuVOList)) {
+            log.info("SPU 无 SKU, 不投递在架集合变更事件: spuId={}, onShelf={}", spuId, onShelf);
+            return;
+        }
+        List<Long> skuIdList = skuVOList.stream().map(SkuVO::getId).collect(Collectors.toList());
+        if (onShelf) {
+            eventApi.publishSkuAdd(spuId, accountId, skuIdList);
+        } else {
+            eventApi.publishSkuDelete(spuId, accountId, skuIdList);
+        }
+    }
+
+    /**
+     * 批量反查 SPU 归属账号(供应商)
+     *
+     * @param spuIdList SPU 主键集合
+     * @return spuId → 归属账号, 查不到的键不存在
+     */
+    private Map<Long, Long> spuAccountIdMap(List<Long> spuIdList) {
+        SpuQuery spuQuery = new SpuQuery();
+        spuQuery.setIdList(spuIdList);
+        List<SpuDTO> spuList = spuRepository.spuList(spuQuery, SpuDTO.class);
+        if (CollUtil.isEmpty(spuList)) {
+            return Collections.emptyMap();
+        }
+        return spuList.stream()
+                .filter(it -> it.getId() != null && it.getAccountId() != null)
+                .collect(Collectors.toMap(SpuDTO::getId, SpuDTO::getAccountId, (existing, replacement) -> existing));
     }
 
     @Override
@@ -253,6 +322,12 @@ public class SpuDomainImpl implements SpuDomain {
 
         // 执行更新
         spuRepository.spuUpdate(spu);
+
+        Long accountId = spuCommand.getAccountId();
+        // 审核通过: 待审核 -1
+        eventApi.publishSpuAuditPass(spuCommand.getId(), accountId);
+        // 审核通过同时置 state=SALE 直接上架(绕过 spuUp), 故在此补发 SKU 进入在架集合事件
+        publishSkuCollectionEvent(spuCommand.getId(), accountId, true);
 
         // 平台改价时发 SKU 价格变更事件
         if (CollUtil.isNotEmpty(skuUpdateList)) {
@@ -290,6 +365,8 @@ public class SpuDomainImpl implements SpuDomain {
         int result = updateSpuState(spuIdList, targetState);
         // 发上下架事件, 原状态未知传 null
         eventApi.publishSaleState(spuIdList, null, targetState.getCode());
+        // 上下架即该 SPU 的 SKU 整体进出"在架集合", 补发 SKU 新增/删除事件供 BI 按数量增减
+        publishSkuSaleStateEvent(spuIdList, SpuEnum.State.SALE == targetState);
         return result;
     }
 
@@ -307,6 +384,8 @@ public class SpuDomainImpl implements SpuDomain {
         spuUpdate.setAuditState(AuditEnum.State.FAIL);
         spuUpdate.setLastRefuseReason(lastRefuseReason);
         spuRepository.spuUpdate(spuUpdate);
+        // 审核拒绝: 待审核 -1
+        eventApi.publishSpuAuditRefuse(spuVO.getId(), spuVO.getAccountId());
     }
 
     @Override
@@ -316,6 +395,9 @@ public class SpuDomainImpl implements SpuDomain {
         spuUpdate.setId(spuId);
         spuUpdate.setAuditState(AuditEnum.State.AUDITING);
         spuRepository.spuUpdate(spuUpdate);
+        // 提交审核: 待审核 +1; 入口只传主键, 故生产端反查一次归属账号
+        SpuDTO spu = spuRepository.detail(spuId);
+        eventApi.publishSpuAuditSubmit(spuId, spu == null ? null : spu.getAccountId());
     }
 
     @Override
@@ -325,6 +407,8 @@ public class SpuDomainImpl implements SpuDomain {
         spuUpdate.setId(spuVO.getId());
         spuUpdate.setAuditState(AuditEnum.State.STOP);
         spuRepository.spuUpdate(spuUpdate);
+        // 审核终止: 待审核 -1
+        eventApi.publishSpuAuditStop(spuVO.getId(), spuVO.getAccountId());
     }
 
     @Override

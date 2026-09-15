@@ -8,6 +8,8 @@ import com.newzkl.platform.base.biz.order.model.dto.*;
 import com.newzkl.platform.base.biz.order.model.event.OrderDeliveryEvent;
 import com.newzkl.platform.base.biz.order.model.event.OrderStateEvent;
 import com.newzkl.platform.base.biz.order.model.event.RefundStateEvent;
+import com.newzkl.platform.base.biz.order.model.event.SettleDoneEvent;
+import com.newzkl.platform.base.biz.order.model.event.SupplyOrderPaidEvent;
 import com.newzkl.platform.base.biz.order.model.support.api.order.RefundPassEvent;
 import com.newzkl.platform.base.common.core.mq.domain.LocalMessageRepository;
 import com.newzkl.platform.base.common.core.mq.infrastructure.utils.MQUtil;
@@ -99,6 +101,23 @@ public class LocalMessageApiImpl implements LocalMessageApi {
     @Override
     public void publishOrderDelivery(OrderEnum.OrderType orderType, Long channelId, String outOrderNo, List<SkuCountDTO> skuDeliverList, String expressName, String expressNo) {
         MQUtil.send(MQ.Tag.ORDER_DELIVERY_EVENT, new OrderDeliveryEvent(outOrderNo, channelId, orderType, skuDeliverList, expressName, expressNo));
+    }
+
+    @Override
+    public void publishSupplyOrderPaid(Long orderId, Long supplierId, LocalDateTime occurredAt) {
+        // 支付时刻由调用方(订单支付成功流程)提供, 本层不再打戳: 月/日归档按业务时间路由
+        MQUtil.send(MQ.Tag.ORDER_SUPPLY_PAID, new SupplyOrderPaidEvent(orderId, supplierId, occurredAt));
+        log.info("供货订单支付成功事件已投递 tag={} orderId={} supplierId={}",
+                MQ.Tag.ORDER_SUPPLY_PAID, orderId, supplierId);
+    }
+
+    @Override
+    public void publishSettleDone(Long settleRecordId, Long supplierId, Long settleCent, LocalDateTime occurredAt) {
+        // 结算时刻由结算流程提供(结算单上的 settleTime), 本层不再打戳
+        MQUtil.send(MQ.Tag.ORDER_SETTLE_DONE,
+                new SettleDoneEvent(settleRecordId, supplierId, settleCent, occurredAt));
+        log.info("结算完成事件已投递 tag={} settleRecordId={} supplierId={} settleCent={}",
+                MQ.Tag.ORDER_SETTLE_DONE, settleRecordId, supplierId, settleCent);
     }
 
     @Override
