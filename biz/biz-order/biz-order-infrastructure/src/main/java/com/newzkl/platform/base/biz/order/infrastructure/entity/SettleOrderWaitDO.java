@@ -32,7 +32,7 @@ public class SettleOrderWaitDO extends BaseDO {
 	 * <p>原 spu_order_id 列, slug42 起已存 order 主键值, 本次改名并转业务单号</p>
 	 */
 	@Index
-	@OldColumnName("spu_order_id")
+//	@OldColumnName("spu_order_id")
 	private String orderNo;
 	/**
 	 * sku订单ID

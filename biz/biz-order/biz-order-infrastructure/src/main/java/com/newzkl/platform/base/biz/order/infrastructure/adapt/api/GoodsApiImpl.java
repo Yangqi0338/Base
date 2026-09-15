@@ -76,7 +76,7 @@ public class GoodsApiImpl implements GoodsApi {
 
     @Override
     public PlatformResult<OrderGoodsCheckRes> orderCheck(OrderGoodsCheckReq checkReq, List<GoodsVO> goodsList) {
-        return null;
+        return PlatformResult.success();
     }
 
     @Override
@@ -190,10 +190,6 @@ public class GoodsApiImpl implements GoodsApi {
         return commands;
     }
 
-    @Override
-    public PlatformResult<OrderGoodsCheckRes> checkShip(OrderGoodsCheckReq checkReq, List<GoodsVO> goodsList) {
-        return null;
-    }
 
     @Override
     public List<StoreRPCVO> batchQueryStoreInfo(List<Long> storeIdList) {

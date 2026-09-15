@@ -657,11 +657,11 @@ public class OrderDomainImpl implements OrderDomain {
 
         OrderGoodsCheckReq checkReq = new OrderGoodsCheckReq();
         checkReq.setChannelId(order.getChannelId()).setStoreId(order.getStoreId()).setShipAreaCode(shipVO.getShipAreaCode()).setShipProvinceCode(shipVO.getShipProvinceCode()).setShipCityCode(shipVO.getShipCityCode());
-        PlatformResult<OrderGoodsCheckRes> checkResult = goodsApi.checkShip(checkReq, goodsList);
+        PlatformResult<OrderGoodsCheckV2Res> checkResult = goodsApi.orderCheckV2(checkReq, goodsList);
         if (!checkResult.isSuccess()) {
             ThrowsException.exception(BaseErrorCode.PARAM, checkResult.getMessage());
         }
-        OrderGoodsCheckRes checkResData = checkResult.getData();
+        OrderGoodsCheckV2Res checkResData = checkResult.getData();
 
         // 4. 校验商品信息（SPU存在性 + 外部商品限制）
         // SpuOrder 层折叠: spuId 原取自 spu_order, 现按 sku_order 的 spuId 去重

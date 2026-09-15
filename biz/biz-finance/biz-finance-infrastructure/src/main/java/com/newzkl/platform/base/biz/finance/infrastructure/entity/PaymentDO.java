@@ -5,6 +5,7 @@ import com.newzkl.platform.base.biz.finance.model.pay.vo.OrderPayeeInfoVO;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.handler.RawJsonStringTypeHandler;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
 import lombok.Data;
@@ -45,6 +46,11 @@ public class PaymentDO extends BaseDO {
      * 客户名称
      */
     private String accountName;
+
+    /**
+     * 下单账号身份 (回调侧据此区分渠道商/脉脉通渠道商动账)
+     */
+    private AccountEnum.Identity identity;
 
     /**
      * 支付金额

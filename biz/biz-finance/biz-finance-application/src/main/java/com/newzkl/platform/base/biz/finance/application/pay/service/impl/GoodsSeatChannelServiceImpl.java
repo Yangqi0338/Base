@@ -118,6 +118,8 @@ public class GoodsSeatChannelServiceImpl implements GoodsSeatChannelService {
             orderPayReq.setGoodsInfo("商品席位购买");
             orderPayReq.setAccountId(channelId);
             orderPayReq.setAccountName(SecurityUtils.getUsername());
+            // 身份落支付单, 回调侧可据此区分渠道商/脉脉通渠道商
+            orderPayReq.setIdentity(SecurityUtils.getIdentity());
             orderPayReq.setPayType(payType);
             HuiFuPayRes payRes = cashPayService.orderPay(orderPayReq);
             res = payRes;
@@ -147,10 +149,12 @@ public class GoodsSeatChannelServiceImpl implements GoodsSeatChannelService {
         PurchaseRecordReq saveCommand = new PurchaseRecordReq();
         saveCommand.setPurchaseNo(BusinessCodeUtil.generate(BusinessType.ORDER_SEAT_PACKAGE));
         saveCommand.setType(PurseEnum.PurchaseRecordType.SEAT_PACKAGE.getCode());
-        saveCommand.setTradeNo("0");
+        saveCommand.setTradeNo(null);
         saveCommand.setOrderNo(0L);
         saveCommand.setAccountId(req.getChannelId());
         saveCommand.setAccountName(SecurityUtils.getUsername());
+        // 身份随购买记录传递, 动账时区分渠道商(CHANNEL)/脉脉通渠道商(MMT_CHANNEL)
+        saveCommand.setIdentity(SecurityUtils.getIdentity());
         saveCommand.setPayAmount(totalFee);
         saveCommand.setGoodsAmount(req.getPurchasePrice().multiply(req.getPurchaseNum()));
         saveCommand.setPayType(req.getPayType());

@@ -27,5 +27,6 @@
         <module>core-db-migrate</module>
         <module>core-mybatis</module>
         <module>core-office</module>
+        <module>core-ai</module>
     </modules>
 </project>

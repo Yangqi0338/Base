@@ -17,6 +17,11 @@ public class RecommendGoodsVO {
     private Long spuId;
 
     /**
+     * 商品名称
+     */
+    private String name;
+
+    /**
      * 商品标题
      */
     private String title;

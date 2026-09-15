@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.finance.model.pay.vo;
 
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import lombok.Data;
 
@@ -28,6 +29,11 @@ public class PaymentVO extends BaseRes {
      * 客户名称
      */
     private String accountName;
+
+    /**
+     * 下单账号身份
+     */
+    private AccountEnum.Identity identity;
 
     /**
      * 支付金额

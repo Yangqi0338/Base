@@ -19,6 +19,11 @@ import lombok.NoArgsConstructor;
 public class RecommendGoodsDTO extends BaseDTO {
 
     /**
+     * 渠道商账号ID
+     */
+    private Long accountId;
+
+    /**
      * 推荐位类型
      */
     private RecommendEnum.Type type;

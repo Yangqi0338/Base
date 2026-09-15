@@ -28,13 +28,13 @@
     <select id="countMapWithOrderByQuery" resultType="com.newzkl.platform.base.common.ddd.infrastructure.mybatis.model.BizCountMap">
         select
         ${query.fieldSQL}
-        from `order` o
+        from `order` t
         ${ew.customSqlSegment}
         <if test="query.memberAmount != null and query.memberAmount.length >= 1">
-            and o.`member_amount` >= #{query.memberAmount[0]}
+            and t.`member_amount` >= #{query.memberAmount[0]}
         </if>
         <if test="query.memberAmount != null and query.memberAmount.length >= 2">
-            and o.`member_amount` &lt;= #{query.memberAmount[1]}
+            and t.`member_amount` &lt;= #{query.memberAmount[1]}
         </if>
         ${query.groupSQL}
     </select>

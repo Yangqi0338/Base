@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.finance.model.pay.req;
 
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
@@ -45,6 +46,11 @@ public class PurchaseRecordReq extends BaseRes {
      * 客户名称
      */
     private String accountName;
+
+    /**
+     * 下单账号身份 (编排层区分渠道商/脉脉通渠道商动账, 不落库)
+     */
+    private AccountEnum.Identity identity;
 
     /**
      * 支付金额

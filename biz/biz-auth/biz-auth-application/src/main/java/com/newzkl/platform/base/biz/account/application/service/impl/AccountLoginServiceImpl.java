@@ -507,6 +507,7 @@ public class AccountLoginServiceImpl implements AccountLoginService {
         List<IdentityRegisterRpcReq> registerRpcReqList = CollUtil.newArrayList(registerRpcReq);
         if (isRegisterOnce) {
             // TODO 已有供应商角色则不能注册其他角色
+            // NOTE 优化
             if (identity == AccountEnum.Identity.CHANNEL) {
                 // 同步注册member
                 // 检查是否已经注册
@@ -521,6 +522,27 @@ public class AccountLoginServiceImpl implements AccountLoginService {
                         memberRegisterRpcReq.setRegisterOnce(true);
                         registerRpcReqList.add(memberRegisterRpcReq);
                     }
+                }
+            }
+            if (identity == AccountEnum.Identity.MMT_CHANNEL) {
+                // 检查是否已经注册
+                AccountEnum.Client channelClient = AccountEnum.Client.CHANNEL;
+                AccountRpcVO channelExistAccount = accountApi.account(channelClient, username);
+                AccountEnum.Client memberClient = AccountEnum.Client.USER;
+                AccountRpcVO memberExistAccount = accountApi.account(memberClient, username);
+                if (channelExistAccount == null) {
+                    IdentityRegisterRpcReq channelRegisterRpcReq = TransferUtils.transfer(registerRpcReq, IdentityRegisterRpcReq.class);
+                    channelRegisterRpcReq.setClient(channelClient);
+                    channelRegisterRpcReq.setIdentity(AccountEnum.Identity.CHANNEL);
+                    channelRegisterRpcReq.setRegisterOnce(true);
+                    registerRpcReqList.add(channelRegisterRpcReq);
+                }
+                if (memberExistAccount == null) {
+                    IdentityRegisterRpcReq memberRegisterRpcReq = TransferUtils.transfer(registerRpcReq, IdentityRegisterRpcReq.class);
+                    memberRegisterRpcReq.setClient(memberClient);
+                    memberRegisterRpcReq.setIdentity(AccountEnum.Identity.MEMBER);
+                    memberRegisterRpcReq.setRegisterOnce(true);
+                    registerRpcReqList.add(memberRegisterRpcReq);
                 }
             }
         }

@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.finance.application.provider;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.finance.domain.adapt.repository.ConfigChannelRepository;
 import com.newzkl.platform.base.biz.finance.facade.AccountConfigFacade;
 import com.newzkl.platform.base.biz.finance.facade.model.ChannelConfigRes;
@@ -33,6 +34,7 @@ public class AccountConfigProvider implements AccountConfigFacade {
     @Override
     public void saveChannelChargeConfig(ChargeConfigChannelReq req) {
         ConfigChannelVO channelVO = TransferUtils.transfer(req, ConfigChannelVO.class);
+        channelVO.setPlatformConfig(JSONUtil.toJsonStr(req.getPlatformConfig()));
         configChannelRepository.saveChannelConfig(channelVO);
     }
 }

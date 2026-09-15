@@ -75,6 +75,8 @@ public class PayOrderController {
         orderInfo.setLevel(1);
 
         OrderPayReq req = buildOrderPayReq(EarningsEnum.ConsumeType.RECHARGE, money, payMethod);
+        // 身份落支付单, 回调动账时区分渠道商(CHANNEL)/脉脉通渠道商(MMT_CHANNEL)
+        req.setIdentity(SecurityUtils.getIdentity());
         req.setOrderInfo(JSONUtil.toJsonStr(orderInfo));
         req.setGoodsInfo(CHANNEL_RECHARGE);
         return PlatformResult.success(cashPayService.orderPay(req));

@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.AccountApi;
+import com.newzkl.platform.base.biz.content.domain.adapt.api.InteractionApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.VideoCategoryRepository;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.VideoRepository;
 import com.newzkl.platform.base.biz.content.domain.service.VideoDomain;
@@ -20,14 +21,14 @@ import cn.hutool.core.bean.BeanUtil;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.ddd.facade.AccountGroupVO;
+import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
+import com.newzkl.platform.base.common.ddd.model.enums.interaction.InteractionEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -61,6 +62,7 @@ public class VideoDomainImpl implements VideoDomain {
     private final VideoCategoryRepository videoCategoryRepository;
 
     private final AccountApi accountApi;
+    private final InteractionApi interactionApi;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -239,8 +241,7 @@ public class VideoDomainImpl implements VideoDomain {
                 video.setIssuerImg(accountGroupVO.getHead());
             }
         });
-
-        // TODO[cross-domain]: 旧此处 fillFollowStatusForRecommend 填关注状态, 依赖 IUserFollowFacade, Base 无对应 facade, 暂不填充。
+        fillFollowStatusForRecommend(recommendList);
         return recommendList;
     }
 
@@ -290,5 +291,35 @@ public class VideoDomainImpl implements VideoDomain {
         return accountApi.listAccountByIds(accountIds).stream()
                 .collect(Collectors.toMap(AccountGroupVO::getId, account -> account,
                         (existing, replacement) -> existing));
+    }
+
+    /**
+     * 填充关注和点赞状态（VideoRes）
+     */
+    private void fillFollowStatusForRecommend(List<RecommendVideoVO> records) {
+        if (records == null || records.isEmpty()) {
+            return;
+        }
+        Long currentUserId = SecurityUtils.getAccountId();
+        if (currentUserId == null) {
+            // 未登录用户，全部设置为未关注
+            records.forEach(video -> video.setIsFollowed(false));
+            return;
+        }
+
+        // 批量查询关注状态
+        Set<Long> followedIds = interactionApi.batchIsFollowed(currentUserId);
+        // 当前用户是否已点赞集合
+        Set<Long> likeIds = interactionApi.batchVideoIsLike(currentUserId);
+
+        // 填充关注状态
+        records.forEach(video -> {
+            if (video.getIssuerId() != null) {
+                video.setIsFollowed(followedIds.contains(video.getIssuerId()));
+                video.setIsLike(likeIds.contains(video.getIssuerId()));
+            } else {
+                video.setIsFollowed(false);
+            }
+        });
     }
 }

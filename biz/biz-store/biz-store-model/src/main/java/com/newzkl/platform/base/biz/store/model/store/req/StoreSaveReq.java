@@ -41,4 +41,14 @@ public class StoreSaveReq {
      * 门店类型
      */
     private Long type;
+
+    /**
+     * 负责人名称
+     */
+    private String contactName;
+
+    /**
+     * 联系方式
+     */
+    private String contactPhone;
 }

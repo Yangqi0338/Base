@@ -45,7 +45,7 @@ public class UserCollectionDO extends BaseDO {
      * 铺货表ID
      */
     @Index
-    @OldColumnName("store_distribution_id")
+//    @OldColumnName("store_distribution_id")
     private Long storeGoodsId;
 
     /**

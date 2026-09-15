@@ -35,7 +35,7 @@ public class PackOrderDO extends BaseDO {
     /**
      * 收货信息
      */
-    @OldColumnName("shipVO")
+//    @OldColumnName("shipVO")
     @JsonSerializable
     private PackShipVO ship;
 

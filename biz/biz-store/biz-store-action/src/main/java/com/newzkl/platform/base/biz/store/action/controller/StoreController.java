@@ -1,14 +1,10 @@
 package com.newzkl.platform.base.biz.store.action.controller;
 
-import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.store.action.cmd.StoreCmd;
 import com.newzkl.platform.base.biz.store.application.service.StoreService;
-import com.newzkl.platform.base.biz.store.domain.adapt.api.AccountApi;
-import com.newzkl.platform.base.biz.store.domain.adapt.api.ChannelContactReq;
 import com.newzkl.platform.base.biz.store.model.store.req.StoreOrderPayReq;
 import com.newzkl.platform.base.biz.store.model.store.req.StoreOrderPayRes;
-import com.newzkl.platform.base.common.ddd.facade.ChannelStoreVO;
 import com.newzkl.platform.base.biz.store.domain.store.service.StoreDomain;
 import com.newzkl.platform.base.biz.store.model.store.query.StoreQuery;
 import com.newzkl.platform.base.biz.store.model.store.res.StoreRes;
@@ -46,7 +42,6 @@ public class StoreController {
     private final StoreDomain storeDomain;
 
     private final StoreService storeService;
-    private final AccountApi accountApi;
 
     /**
      * 门店修改
@@ -61,15 +56,6 @@ public class StoreController {
             edit.setId(SecurityUtils.getAccountId());
         }
         storeDomain.storeEdit(edit.getId(), edit.getStoreSaveReq());
-        String contactName = edit.getContactName();
-        String contactPhone = edit.getContactPhone();
-        if (StrUtil.isNotBlank(contactName) || StrUtil.isNotBlank(contactPhone)) {
-            ChannelContactReq req = new ChannelContactReq();
-            req.setAccountId(edit.getId());
-            req.setName(contactName);
-            req.setPhone(contactPhone);
-            storeService.updateChannel(req);
-        }
         return PlatformResult.success();
     }
 
@@ -85,11 +71,6 @@ public class StoreController {
             storeId.setStoreId(SecurityUtils.getAccountId());
         }
         StoreRes storeRes = storeService.store(storeId.getStoreId());
-        if (storeRes != null) {
-            ChannelStoreVO channelStoreVO = accountApi.channelStoreInfo(storeRes.getChannelId());
-            storeRes.setContactName(channelStoreVO.getContactsName());
-            storeRes.setContactPhone(channelStoreVO.getContactsPhone());
-        }
         return PlatformResult.success(storeRes);
     }
 
