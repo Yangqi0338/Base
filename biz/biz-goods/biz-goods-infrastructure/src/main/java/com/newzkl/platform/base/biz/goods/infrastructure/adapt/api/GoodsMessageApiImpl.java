@@ -3,9 +3,11 @@ package com.newzkl.platform.base.biz.goods.infrastructure.adapt.api;
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.EventApi;
 import com.newzkl.platform.base.biz.goods.model.goods.event.GoodsSaleStateEvent;
 import com.newzkl.platform.base.biz.goods.model.goods.event.SkuEditEvent;
+import com.newzkl.platform.base.biz.goods.model.goods.event.SpuAuditEvent;
 import com.newzkl.platform.base.biz.goods.model.goods.event.SpuEditEvent;
 import com.newzkl.platform.base.common.core.mq.infrastructure.utils.MQUtil;
 import com.newzkl.platform.base.common.core.mq.model.constant.MQ;
+import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -80,5 +82,37 @@ public class GoodsMessageApiImpl implements EventApi {
                 new SkuEditEvent(spuId, null, skuIdList, LocalDateTime.now()));
         log.info("商品业务事件已投递 tag={} spuId={} skuIdList={}",
                 MQ.Tag.GOODS_SKU_PRICE_EVENT, spuId, skuIdList);
+    }
+
+    @Override
+    public void publishSpuAuditSubmit(Long spuId, Long accountId) {
+        sendSpuAudit(MQ.Tag.GOODS_SPU_AUDIT_SUBMIT, spuId, accountId, AuditEnum.State.AUDITING);
+    }
+
+    @Override
+    public void publishSpuAuditPass(Long spuId, Long accountId) {
+        sendSpuAudit(MQ.Tag.GOODS_SPU_AUDIT_PASS, spuId, accountId, AuditEnum.State.SUCCESS);
+    }
+
+    @Override
+    public void publishSpuAuditRefuse(Long spuId, Long accountId) {
+        sendSpuAudit(MQ.Tag.GOODS_SPU_AUDIT_REFUSE, spuId, accountId, AuditEnum.State.FAIL);
+    }
+
+    @Override
+    public void publishSpuAuditStop(Long spuId, Long accountId) {
+        sendSpuAudit(MQ.Tag.GOODS_SPU_AUDIT_STOP, spuId, accountId, AuditEnum.State.STOP);
+    }
+
+    /**
+     * 投递 SPU 审核事件(四个动作同负载, 动作由 tag 区分)
+     *
+     * @param tag       审核动作 tag
+     * @param auditState 审核后状态, 落到负载供订阅方判读
+     */
+    private void sendSpuAudit(String tag, Long spuId, Long accountId, AuditEnum.State auditState) {
+        MQUtil.send(tag, new SpuAuditEvent(spuId, accountId, auditState.getCode(), LocalDateTime.now()));
+        log.info("商品业务事件已投递 tag={} spuId={} accountId={} auditState={}",
+                tag, spuId, accountId, auditState.getCode());
     }
 }

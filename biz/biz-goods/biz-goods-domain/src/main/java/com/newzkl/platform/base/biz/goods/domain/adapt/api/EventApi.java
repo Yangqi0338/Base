@@ -71,4 +71,40 @@ public interface EventApi {
      * @param skuIdList 改价的 SKU 主键列表
      */
     void publishSkuPrice(Long spuId, List<Long> skuIdList);
+
+    /**
+     * 发布 SPU 提交审核事件
+     *
+     * <p>供应商提交审核后 SPU 进入待审核态, 负载带归属账号供按主体统计</p>
+     *
+     * @param spuId SPU 主键
+     * @param accountId 归属供应商账号
+     */
+    void publishSpuAuditSubmit(Long spuId, Long accountId);
+
+    /**
+     * 发布 SPU 审核通过事件
+     *
+     * <p>审核通过会同时置 {@code state=SALE} 直接上架, 故调用方还须补发 SKU 进入在架集合事件</p>
+     *
+     * @param spuId SPU 主键
+     * @param accountId 归属供应商账号
+     */
+    void publishSpuAuditPass(Long spuId, Long accountId);
+
+    /**
+     * 发布 SPU 审核拒绝事件
+     *
+     * @param spuId SPU 主键
+     * @param accountId 归属供应商账号
+     */
+    void publishSpuAuditRefuse(Long spuId, Long accountId);
+
+    /**
+     * 发布 SPU 审核终止事件
+     *
+     * @param spuId SPU 主键
+     * @param accountId 归属供应商账号
+     */
+    void publishSpuAuditStop(Long spuId, Long accountId);
 }

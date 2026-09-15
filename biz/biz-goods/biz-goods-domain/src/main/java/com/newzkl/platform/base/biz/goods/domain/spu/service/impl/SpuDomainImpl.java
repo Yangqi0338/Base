@@ -253,24 +253,37 @@ public class SpuDomainImpl implements SpuDomain {
     private void publishSkuSaleStateEvent(List<Long> spuIdList, boolean onShelf) {
         Map<Long, Long> accountIdMap = spuAccountIdMap(spuIdList);
         for (Long spuId : spuIdList) {
-            Long accountId = accountIdMap.get(spuId);
-            if (accountId == null) {
-                log.warn("SPU 归属账号缺失, 不投递在架集合变更事件: spuId={}, onShelf={}", spuId, onShelf);
-                continue;
-            }
-            SkuQuery skuQuery = new SkuQuery();
-            skuQuery.setSpuId(spuId);
-            List<SkuVO> skuVOList = spuRepository.skuVOList(skuQuery);
-            if (CollUtil.isEmpty(skuVOList)) {
-                log.info("SPU 无 SKU, 不投递在架集合变更事件: spuId={}, onShelf={}", spuId, onShelf);
-                continue;
-            }
-            List<Long> skuIdList = skuVOList.stream().map(SkuVO::getId).collect(Collectors.toList());
-            if (onShelf) {
-                eventApi.publishSkuAdd(spuId, accountId, skuIdList);
-            } else {
-                eventApi.publishSkuDelete(spuId, accountId, skuIdList);
-            }
+            publishSkuCollectionEvent(spuId, accountIdMap.get(spuId), onShelf);
+        }
+    }
+
+    /**
+     * 按单个 SPU 投递"在架 SKU 集合进出"事件
+     *
+     * <p>上架投 SKU 新增、下架投 SKU 删除; 审核通过直接上架也走本方法(见 spuAuditSuccess)。
+     * 归属账号缺失或该 SPU 无 SKU 时不投递</p>
+     *
+     * @param spuId     SPU 主键
+     * @param accountId 归属供应商账号
+     * @param onShelf   true 进入在架集合 false 移出在架集合
+     */
+    private void publishSkuCollectionEvent(Long spuId, Long accountId, boolean onShelf) {
+        if (accountId == null) {
+            log.warn("SPU 归属账号缺失, 不投递在架集合变更事件: spuId={}, onShelf={}", spuId, onShelf);
+            return;
+        }
+        SkuQuery skuQuery = new SkuQuery();
+        skuQuery.setSpuId(spuId);
+        List<SkuVO> skuVOList = spuRepository.skuVOList(skuQuery);
+        if (CollUtil.isEmpty(skuVOList)) {
+            log.info("SPU 无 SKU, 不投递在架集合变更事件: spuId={}, onShelf={}", spuId, onShelf);
+            return;
+        }
+        List<Long> skuIdList = skuVOList.stream().map(SkuVO::getId).collect(Collectors.toList());
+        if (onShelf) {
+            eventApi.publishSkuAdd(spuId, accountId, skuIdList);
+        } else {
+            eventApi.publishSkuDelete(spuId, accountId, skuIdList);
         }
     }
 
@@ -309,6 +322,12 @@ public class SpuDomainImpl implements SpuDomain {
 
         // 执行更新
         spuRepository.spuUpdate(spu);
+
+        Long accountId = spuCommand.getAccountId();
+        // 审核通过: 待审核 -1
+        eventApi.publishSpuAuditPass(spuCommand.getId(), accountId);
+        // 审核通过同时置 state=SALE 直接上架(绕过 spuUp), 故在此补发 SKU 进入在架集合事件
+        publishSkuCollectionEvent(spuCommand.getId(), accountId, true);
 
         // 平台改价时发 SKU 价格变更事件
         if (CollUtil.isNotEmpty(skuUpdateList)) {
@@ -365,6 +384,8 @@ public class SpuDomainImpl implements SpuDomain {
         spuUpdate.setAuditState(AuditEnum.State.FAIL);
         spuUpdate.setLastRefuseReason(lastRefuseReason);
         spuRepository.spuUpdate(spuUpdate);
+        // 审核拒绝: 待审核 -1
+        eventApi.publishSpuAuditRefuse(spuVO.getId(), spuVO.getAccountId());
     }
 
     @Override
@@ -374,6 +395,9 @@ public class SpuDomainImpl implements SpuDomain {
         spuUpdate.setId(spuId);
         spuUpdate.setAuditState(AuditEnum.State.AUDITING);
         spuRepository.spuUpdate(spuUpdate);
+        // 提交审核: 待审核 +1; 入口只传主键, 故生产端反查一次归属账号
+        SpuDTO spu = spuRepository.detail(spuId);
+        eventApi.publishSpuAuditSubmit(spuId, spu == null ? null : spu.getAccountId());
     }
 
     @Override
@@ -383,6 +407,8 @@ public class SpuDomainImpl implements SpuDomain {
         spuUpdate.setId(spuVO.getId());
         spuUpdate.setAuditState(AuditEnum.State.STOP);
         spuRepository.spuUpdate(spuUpdate);
+        // 审核终止: 待审核 -1
+        eventApi.publishSpuAuditStop(spuVO.getId(), spuVO.getAccountId());
     }
 
     @Override

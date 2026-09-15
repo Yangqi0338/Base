@@ -117,6 +117,27 @@ public interface MQ {
          */
         String GOODS_SPU_EDIT_EVENT = "goods:spu:edit";
         /**
+         * 商品:SPU 提交审核(供应商提交, 进入待审核)
+         */
+        String GOODS_SPU_AUDIT_SUBMIT = "goods:spu:audit:submit";
+        String GOODS_SPU_AUDIT_SUBMIT_BI_MESSAGE = "goods-spu-audit-submit-bi-message";
+        /**
+         * 商品:SPU 审核通过
+         */
+        String GOODS_SPU_AUDIT_PASS = "goods:spu:audit:pass";
+        /**
+         * 商品:SPU 审核拒绝
+         */
+        String GOODS_SPU_AUDIT_REFUSE = "goods:spu:audit:refuse";
+        /**
+         * 商品:SPU 审核终止
+         */
+        String GOODS_SPU_AUDIT_STOP = "goods:spu:audit:stop";
+        /**
+         * BI 消费组: SPU 审核完成(通过/拒绝/终止 三 tag 共用同负载, 增量同为 -1)
+         */
+        String GOODS_SPU_AUDIT_FINISH_BI_MESSAGE = "goods-spu-audit-finish-bi-message";
+        /**
          * 商品:SKU 变更(仅规格更新, 新增/删除各自独立 tag)
          */
         String GOODS_SKU_EDIT_EVENT = "goods:sku:edit";
