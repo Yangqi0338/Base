@@ -98,4 +98,16 @@ public interface LocalMessageApi {
      * @param expressNo      快递单号
      */
     void publishOrderDelivery(OrderEnum.OrderType orderType, Long channelId, String outOrderNo, List<SkuCountDTO> skuDeliverList, String expressName, String expressNo);
+
+    /**
+     * 发布供货订单支付成功事件
+     *
+     * <p>订单全部支付成功后按"订单 × 供应商"逐条投递: 同一订单含某供应商多件商品只投一条,
+     * 语义 = 该供应商本月供货订单 +1。不承载收件人概念, 订阅方按 supplierId 归集</p>
+     *
+     * @param orderId    订单主键
+     * @param supplierId 归属供应商账号(取自 sku_order.supplier_id)
+     * @param occurredAt 订单支付成功时刻(业务真实发生时间)
+     */
+    void publishSupplyOrderPaid(Long orderId, Long supplierId, LocalDateTime occurredAt);
 }

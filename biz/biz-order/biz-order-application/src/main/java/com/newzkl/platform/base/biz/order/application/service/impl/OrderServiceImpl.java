@@ -351,10 +351,12 @@ public class OrderServiceImpl implements OrderService {
         // 状态修改
         OrderDTO order = orderAgg.getOrder();
         String orderNo = order.getOrderNo();
+        // 支付时刻: 同一时刻既落 payTime 也作事件业务时间, 保证月/日归档归属一致
+        LocalDateTime paidAt = LocalDateTime.now();
         if(orderAgg.isInit()){
             order.setOrderState(OrderEnum.State.SENDING);
             order.setOrderStateLog(OrderEnum.State.SENDING.toString());
-            order.setPayTime(LocalDateTime.now());
+            order.setPayTime(paidAt);
             OrderSnapVO orderSnapVO = new OrderSnapVO();
             orderSnapVO.setOrderId(order.getId());
             order.setOrderSnapVO(orderSnapVO);
@@ -365,7 +367,7 @@ public class OrderServiceImpl implements OrderService {
         }else {
             OrderDTO orderEdit = new OrderDTO();
             orderEdit.setId(order.getId());
-            orderEdit.setPayTime(LocalDateTime.now());
+            orderEdit.setPayTime(paidAt);
             orderRepository.orderSave(orderEdit);
             int count = orderRepository.batchUpdateOrderState(Arrays.asList(orderNo), OrderEnum.State.CHANNEL_WAIT_PAY, OrderEnum.State.SENDING, null);
             if (count < 1){
@@ -395,6 +397,16 @@ public class OrderServiceImpl implements OrderService {
             }
         }
         localMessageApi.paySuccessNotify(orderAgg);
+
+        // 供货订单支付成功事件: 按"订单 × 供应商"去重投递(同一供应商多 SKU 只投一条 → 订阅方 +1 即一单)
+        if (CollUtil.isNotEmpty(orderAgg.getSkuOrderList())) {
+            orderAgg.getSkuOrderList().stream()
+                    .map(SkuOrderDTO::getSupplierId)
+                    .filter(supplierId -> supplierId != null)
+                    .distinct()
+                    .forEach(supplierId ->
+                            localMessageApi.publishSupplyOrderPaid(order.getId(), supplierId, paidAt));
+        }
     }
 
     /**
