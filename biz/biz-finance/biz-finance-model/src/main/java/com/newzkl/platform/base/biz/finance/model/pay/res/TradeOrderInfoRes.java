@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.finance.model.pay.res;
 
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.Data;
@@ -34,6 +35,11 @@ public class TradeOrderInfoRes implements Serializable {
      * 客户名称
      */
     private String accountName;
+
+    /**
+     * 下单账号身份
+     */
+    private AccountEnum.Identity identity;
 
     /**
      * 订单号

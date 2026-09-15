@@ -23,7 +23,6 @@ import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.redis.RedisEnum;
-import com.newzkl.platform.base.common.core.redis.aspect.DistributedLock;
 import com.newzkl.platform.base.common.core.redis.utils.RedisUtil;
 import com.newzkl.platform.base.common.ddd.facade.ChannelRegisterReq;
 import com.newzkl.platform.base.common.ddd.facade.OrderPayReq;
@@ -78,8 +77,10 @@ public class CashPayServiceImpl implements CashPayService {
             switch (consumeType) {
                 case RECHARGE:
                     // 2、增加账户余额 + 变动记录修改
+                    // 动账账户类型按支付单身份区分渠道商(CHANNEL)/脉脉通渠道商(MMT_CHANNEL); 存量单无身份沿用旧口径 CHANNEL
+                    PurseEnum.User purseUser = PurseEnum.User.getByRole(tradeOrder.getIdentity());
                     AccountPurseAlterRecordReq recharge = buildAccountPurseAlterRecord(tradeOrder,
-                            PurseEnum.User.CHANNEL,
+                            purseUser != null ? purseUser : PurseEnum.User.CHANNEL,
                             PurseEnum.Type.PURCHASE,
                             PurseEnum.AlterType.RECHARGE);
                     accountPurseService.addAmount(recharge);
@@ -127,13 +128,16 @@ public class CashPayServiceImpl implements CashPayService {
                     storeApi.openStore(accountId, storeType, storeName, address);
                     break;
                 case COURSE:
-                    courseApi.paySuccess(tradeOrder.getOrderNo(),thirdOrderNo);
+                    courseApi.paySuccess(tradeOrder.getOrderNo(), thirdOrderNo);
                     break;
                 default:
                     // 2、其他消费支付成功后发送mq消息(occurredAt=交易单支付时间, 供 BI 宽表 eventTime 使用)
                     notifyApi.paySuccess(tradeNo, tradeOrder.getPayTime());
                     break;
             }
+
+            RedisUtil.set(StrUtil.format(CacheKey.PAYMENT_STATE, consumeType.getCode(), tradeNo),
+                    1L, PAY_STATE_EXPIRE_MINUTES, TimeUnit.MINUTES);
         }
     }
 
@@ -156,7 +160,7 @@ public class CashPayServiceImpl implements CashPayService {
         }
         // 5、标记支付单待回调状态, 15 分钟过期
         RedisUtil.set(StrUtil.format(CacheKey.PAYMENT_STATE, req.getConsumeType().getCode(), payRes.getTradeNo()),
-                1L, PAY_STATE_EXPIRE_MINUTES, TimeUnit.MINUTES);
+                0L, PAY_STATE_EXPIRE_MINUTES, TimeUnit.MINUTES);
         // 6、缓存三方支付结果
         RedisUtil.set(RedisEnum.Key.ORDER_PAY_CACHE_PRE.getCode(req.getOrderNo()), payRes, PAY_CACHE_EXPIRE_MINUTES, TimeUnit.MINUTES);
         return payRes;
