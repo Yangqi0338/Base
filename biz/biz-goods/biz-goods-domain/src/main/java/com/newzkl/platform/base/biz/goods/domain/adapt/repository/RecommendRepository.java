@@ -11,24 +11,26 @@ import java.util.List;
 public interface RecommendRepository {
 
     /**
-     * 删除推荐位类型下全部商品
+     * 删除指定渠道商某推荐位类型下全部商品
      *
-     * @param type 推荐位类型
+     * @param accountId 渠道商账号ID
+     * @param type      推荐位类型
      */
-    void deleteByType(RecommendEnum.Type type);
+    void deleteByAccountAndType(Long accountId, RecommendEnum.Type type);
 
     /**
      * 批量保存推荐位商品
      *
-     * @param recommendList 推荐位商品列表 (sort 已按展示顺序赋值)
+     * @param recommendList 推荐位商品列表 (accountId 已赋值, sort 已按展示顺序赋值)
      */
     void batchSave(List<RecommendGoodsDTO> recommendList);
 
     /**
-     * 查询推荐位类型下全部商品 (按 sort 升序)
+     * 查询指定渠道商某推荐位类型下全部商品 (按 sort 升序)
      *
-     * @param type 推荐位类型
+     * @param accountId 渠道商账号ID
+     * @param type      推荐位类型
      * @return 推荐位商品列表
      */
-    List<RecommendGoodsDTO> listByType(RecommendEnum.Type type);
+    List<RecommendGoodsDTO> listByAccountAndType(Long accountId, RecommendEnum.Type type);
 }

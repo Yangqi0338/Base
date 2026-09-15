@@ -38,29 +38,30 @@ public class RecommendDomainImpl implements RecommendDomain {
 
     @Override
     @Transactional
-    public void recommendSave(RecommendEnum.Type type, List<Long> spuIdList) {
+    public void recommendSave(Long accountId, RecommendEnum.Type type, List<Long> spuIdList) {
         // 入参校验: 去重 + 上限
-        List<Long> distinctSpuIdList = spuIdList.stream().distinct().toList();
+         List<Long> distinctSpuIdList = spuIdList.stream().distinct().toList();
         if (distinctSpuIdList.size() != spuIdList.size()) {
             ThrowsException.exception(BaseErrorCode.PARAM, "推荐位商品重复");
         }
         if (spuIdList.size() > MAX_GOODS_COUNT) {
             ThrowsException.exception(BaseErrorCode.PARAM, "每个推荐位最多{}个商品", MAX_GOODS_COUNT);
         }
-        // 商品有效性: 全部存在且在售
+        // 商品有效性: 全部存在、在售且属于本渠道
         SpuQuery spuQuery = new SpuQuery();
         spuQuery.setIdList(distinctSpuIdList);
         spuQuery.setStateList(List.of(SpuEnum.State.SALE));
         List<SpuDTO> spuList = spuRepository.listSelect(spuQuery);
         Set<Long> saleSpuIdSet = spuList.stream().map(SpuDTO::getId).collect(Collectors.toSet());
         if (saleSpuIdSet.size() != distinctSpuIdList.size()) {
-            ThrowsException.exception(BaseErrorCode.PARAM, "存在不可用或非在售商品");
+            ThrowsException.exception(BaseErrorCode.PARAM, "存在不可用、非在售或非本渠道商品");
         }
-        // 全量覆盖: 先删该类型下全部, 再按传入顺序落库
-        recommendRepository.deleteByType(type);
+        // 全量覆盖: 先删该渠道商该类型下全部, 再按传入顺序落库
+        recommendRepository.deleteByAccountAndType(accountId, type);
         List<RecommendGoodsDTO> recommendList = new ArrayList<>(spuIdList.size());
         for (int i = 0; i < spuIdList.size(); i++) {
             recommendList.add(RecommendGoodsDTO.builder()
+                    .accountId(accountId)
                     .type(type)
                     .spuId(spuIdList.get(i))
                     .sort(i)
@@ -70,13 +71,13 @@ public class RecommendDomainImpl implements RecommendDomain {
     }
 
     @Override
-    public void recommendClear(RecommendEnum.Type type) {
-        recommendRepository.deleteByType(type);
+    public void recommendClear(Long accountId, RecommendEnum.Type type) {
+        recommendRepository.deleteByAccountAndType(accountId, type);
     }
 
     @Override
-    public List<RecommendGoodsVO> recommendList(RecommendEnum.Type type) {
-        List<RecommendGoodsDTO> recommendList = recommendRepository.listByType(type);
+    public List<RecommendGoodsVO> recommendList(Long accountId, RecommendEnum.Type type) {
+        List<RecommendGoodsDTO> recommendList = recommendRepository.listByAccountAndType(accountId, type);
         if (recommendList.isEmpty()) {
             return List.of();
         }
@@ -92,6 +93,7 @@ public class RecommendDomainImpl implements RecommendDomain {
                     vo.setSort(recommendGoodsDTO.getSort());
                     SpuDTO spu = spuMap.get(recommendGoodsDTO.getSpuId());
                     if (spu != null) {
+                        vo.setName(spu.getName());
                         vo.setTitle(spu.getTitle());
                         vo.setImg(spu.getImg());
                         vo.setSalePrice(spu.getSalePrice());

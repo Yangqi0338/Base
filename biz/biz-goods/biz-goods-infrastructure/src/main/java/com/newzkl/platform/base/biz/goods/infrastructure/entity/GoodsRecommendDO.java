@@ -13,6 +13,11 @@ import lombok.Data;
 public class  GoodsRecommendDO extends BaseDO {
 
     /**
+     * 渠道商账号ID
+     */
+    private Long accountId;
+
+    /**
      * 推荐位类型
      */
     private RecommendEnum.Type type;
