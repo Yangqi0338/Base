@@ -1,7 +1,6 @@
 package com.newzkl.platform.base.biz.store.application.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.collection.CollUtil;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.*;
 import com.newzkl.platform.base.biz.store.model.store.entity.ChannelVO;
@@ -93,11 +92,6 @@ public class StoreServiceImpl implements StoreService {
     }
 
     @Override
-    public void updateChannel(ChannelContactReq req) {
-        channelApi.editContact(CollUtil.toList(req));
-    }
-
-    @Override
     public StoreRes store(Long storeId) {
         StoreRes storeVO = TransferUtils.transfer(storeDomain.store(storeId), StoreRes::new);
         if (storeVO != null) {
@@ -119,12 +113,14 @@ public class StoreServiceImpl implements StoreService {
         boolean isChannel = identityList.contains(Identity.CHANNEL);
         boolean isMember = identityList.contains(Identity.MEMBER);
         OrderPayReq orderPayReq = new OrderPayReq();
-        if (isChannel) {
+        if (isChannel || isMember) {
             ChannelVO channelVO = channelApi.detail(accountId);
             if (channelVO == null) {
                 isChannel = false;
             } else if (CommonEnum.YesOrNo.YES == channelVO.getStorePermission()) {
                 throw new PlatformException(BaseErrorCode.EXIST_DATA, "门店已开通");
+            }else {
+                isChannel = true;
             }
         }
         if (!isChannel && !isMember) {

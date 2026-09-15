@@ -24,7 +24,7 @@ public class OrderStateRecordDO extends BaseDO {
      * 交易单号
      */
     @Index
-    @OldColumnName("order_id")
+//    @OldColumnName("order_id")
     private String orderNo;
 
     /**
@@ -59,7 +59,7 @@ public class OrderStateRecordDO extends BaseDO {
     /**
      * 操作人角色
      */
-    @OldColumnName("operatorRoleId")
+//    @OldColumnName("operator_role_id")
     private AccountEnum.Identity operatorRole;
 
     /**

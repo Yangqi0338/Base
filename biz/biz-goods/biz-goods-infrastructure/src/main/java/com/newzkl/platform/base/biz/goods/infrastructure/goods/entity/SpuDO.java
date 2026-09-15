@@ -130,7 +130,7 @@ public class SpuDO extends BaseDO {
 	/**
 	 * 角色ID
 	 */
-    @OldColumnName("role_id")
+//    @OldColumnName("role_id")
     private AccountEnum.Identity identity;
 	/**
 	 * 审批状态
