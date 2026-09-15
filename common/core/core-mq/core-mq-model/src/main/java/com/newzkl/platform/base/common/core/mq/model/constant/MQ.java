@@ -161,6 +161,13 @@ public interface MQ {
         String ORDER_SUPPLY_PAID = "order:supply:paid";
         String ORDER_SUPPLY_PAID_BI_MESSAGE = "order-supply-paid-bi-message";
         /**
+         * 订单:供货发货完成(该订单该供应商已无待发货 SKU 行, 逐供应商投递)
+         *
+         * <p>与 {@code ORDER_SUPPLY_PAID} 成对: 支付 +1 / 发货清零 -1, 粒度同为"订单 × 供应商"</p>
+         */
+        String ORDER_SUPPLY_DELIVERED = "order:supply:delivered";
+        String ORDER_SUPPLY_DELIVERED_BI_MESSAGE = "order-supply-delivered-bi-message";
+        /**
          * 订单:结算完成(生成结算单, 逐供应商投递, 金额单位为分)
          */
         String ORDER_SETTLE_DONE = "order:settle:done";

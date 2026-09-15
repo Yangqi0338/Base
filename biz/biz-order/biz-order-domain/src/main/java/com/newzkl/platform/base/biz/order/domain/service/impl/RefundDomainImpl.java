@@ -15,12 +15,14 @@ import com.newzkl.platform.base.biz.order.domain.adapt.repository.RefundReposito
 import com.newzkl.platform.base.biz.order.domain.service.RefundDomain;
 import com.newzkl.platform.base.biz.order.model.dto.RefundDTO;
 import com.newzkl.platform.base.biz.order.model.dto.RefundOperationRecordDTO;
+import com.newzkl.platform.base.biz.order.model.dto.SkuOrderDTO;
 import com.newzkl.platform.base.biz.order.model.dto.SkuRefundDTO;
 import com.newzkl.platform.base.biz.order.model.req.ApplyPlatformCommand;
 import com.newzkl.platform.base.biz.order.model.req.RefundCommand;
 import com.newzkl.platform.base.biz.order.model.req.RefundItemCommand;
 import com.newzkl.platform.base.biz.order.model.req.query.RefundOperationRecordQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.RefundQuery;
+import com.newzkl.platform.base.biz.order.model.req.query.SkuOrderQuery;
 import com.newzkl.platform.base.biz.order.model.res.RefundAuditRes;
 import com.newzkl.platform.base.biz.order.model.res.RefundCreateRes;
 import com.newzkl.platform.base.biz.order.model.res.OrderRefundRes;
@@ -540,7 +542,26 @@ public class RefundDomainImpl implements RefundDomain {
     @Transactional(rollbackFor = Exception.class)
     public void skuOrderEditForRefundPass(Long spuOrderId, List<RefundItemVO> item) {
         List<String> skuOrderNoList = item.stream().map(RefundItemVO::getSkuOrderNo).toList();
+        // 关闭前先读这些 SKU 行的订单号与供应商: 关闭后它们不再是"待发货", 需要判是否已清零
+        List<SkuOrderDTO> skuOrders = skuOrders(skuOrderNoList);
         orderRepository.skuOrderEditForRefundPass(skuOrderNoList);
+        // 未发货行被退款关闭 → 该供应商在该订单可能已无待发货行, 由出站端口判定后投"等待发货 -1"
+        if (CollUtil.isNotEmpty(skuOrders)) {
+            localMessageApi.publishSupplyDeliveredIfCleared(spuOrderId, skuOrders.get(0).getOrderNo(),
+                    skuOrders.stream().map(SkuOrderDTO::getSupplierId).toList(), LocalDateTime.now());
+        }
+    }
+
+    /**
+     * 按 SKU 订单号取 SKU 行(取 orderNo / supplierId 用)
+     */
+    private List<SkuOrderDTO> skuOrders(List<String> skuOrderNoList) {
+        if (CollUtil.isEmpty(skuOrderNoList)) {
+            return Collections.emptyList();
+        }
+        SkuOrderQuery skuOrderQuery = new SkuOrderQuery();
+        skuOrderQuery.setSkuOrderNoList(skuOrderNoList);
+        return orderRepository.skuOrderList(skuOrderQuery).getRecords();
     }
 
     @Override

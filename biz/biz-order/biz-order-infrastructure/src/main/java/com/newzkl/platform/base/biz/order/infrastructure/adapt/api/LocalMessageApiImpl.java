@@ -1,7 +1,12 @@
 package com.newzkl.platform.base.biz.order.infrastructure.adapt.api;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.StrUtil;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.LocalMessageApi;
+import com.newzkl.platform.base.biz.order.infrastructure.dao.order.SkuOrderDAO;
+import com.newzkl.platform.base.biz.order.infrastructure.entity.SkuOrderDO;
+import com.newzkl.platform.base.biz.order.model.req.query.SkuOrderQuery;
 import com.newzkl.platform.base.biz.order.facade.model.order.OrderStateRecordRPC;
 import com.newzkl.platform.base.biz.order.facade.model.order.RefundOperationRecordRPC;
 import com.newzkl.platform.base.biz.order.model.dto.*;
@@ -9,6 +14,7 @@ import com.newzkl.platform.base.biz.order.model.event.OrderDeliveryEvent;
 import com.newzkl.platform.base.biz.order.model.event.OrderStateEvent;
 import com.newzkl.platform.base.biz.order.model.event.RefundStateEvent;
 import com.newzkl.platform.base.biz.order.model.event.SettleDoneEvent;
+import com.newzkl.platform.base.biz.order.model.event.SupplyOrderDeliveredEvent;
 import com.newzkl.platform.base.biz.order.model.event.SupplyOrderPaidEvent;
 import com.newzkl.platform.base.biz.order.model.support.api.order.RefundPassEvent;
 import com.newzkl.platform.base.common.core.mq.domain.LocalMessageRepository;
@@ -26,7 +32,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * {@code LocalMessageApi} 的基础设施实现
@@ -42,6 +53,9 @@ import java.util.List;
 @Component("orderLocalMessageApi")
 @RequiredArgsConstructor
 public class LocalMessageApiImpl implements LocalMessageApi {
+
+    /** SKU 订单(清零判定只读 sku_order 状态, 调用方无需跨领域反查) */
+    private final SkuOrderDAO skuOrderDAO;
 
     @Override
     public void sendMessage(String tag, Object messageContent, String messageClass) {
@@ -109,6 +123,37 @@ public class LocalMessageApiImpl implements LocalMessageApi {
         MQUtil.send(MQ.Tag.ORDER_SUPPLY_PAID, new SupplyOrderPaidEvent(orderId, supplierId, occurredAt));
         log.info("供货订单支付成功事件已投递 tag={} orderId={} supplierId={}",
                 MQ.Tag.ORDER_SUPPLY_PAID, orderId, supplierId);
+    }
+
+    @Override
+    public void publishSupplyOrderDelivered(Long orderId, Long supplierId, LocalDateTime occurredAt) {
+        // 业务时刻由调用方(发货完成/退款通过流程)提供, 本层不再打戳: 日归档按业务时间路由
+        MQUtil.send(MQ.Tag.ORDER_SUPPLY_DELIVERED, new SupplyOrderDeliveredEvent(orderId, supplierId, occurredAt));
+        log.info("供货发货完成事件已投递 tag={} orderId={} supplierId={}",
+                MQ.Tag.ORDER_SUPPLY_DELIVERED, orderId, supplierId);
+    }
+
+    @Override
+    public void publishSupplyDeliveredIfCleared(Long orderId, String orderNo, Collection<Long> candidateSupplierIds,
+                                               LocalDateTime occurredAt) {
+        if (orderId == null || StrUtil.isBlank(orderNo) || CollUtil.isEmpty(candidateSupplierIds)) {
+            return;
+        }
+        // 该订单仍处于"待发货"的 SKU 行: 其供应商还没发完, 不能投清零事件(部分发货不算清零)
+        SkuOrderQuery pendingQuery = new SkuOrderQuery();
+        pendingQuery.setOrderNo(orderNo);
+        pendingQuery.setOrderState(OrderEnum.State.WAIT_DELIVERY);
+        Set<Long> pendingSupplierIds = skuOrderDAO.selectList(skuOrderDAO.getLw(pendingQuery)).stream()
+                .map(SkuOrderDO::getSupplierId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        LocalDateTime eventTime = occurredAt != null ? occurredAt : LocalDateTime.now();
+        for (Long supplierId : new LinkedHashSet<>(candidateSupplierIds)) {
+            if (supplierId == null || pendingSupplierIds.contains(supplierId)) {
+                continue;
+            }
+            publishSupplyOrderDelivered(orderId, supplierId, eventTime);
+        }
     }
 
     @Override

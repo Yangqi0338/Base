@@ -10,6 +10,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -110,6 +111,35 @@ public interface LocalMessageApi {
      * @param occurredAt 订单支付成功时刻(业务真实发生时间)
      */
     void publishSupplyOrderPaid(Long orderId, Long supplierId, LocalDateTime occurredAt);
+
+    /**
+     * 发布供货发货完成事件(单个供应商)
+     *
+     * <p>与 {@link #publishSupplyOrderPaid} 同粒度("订单 × 供应商")的 -1 事件。调用方需自行确认
+     * 该供应商在该订单已无待发货行；「清零判定」通常直接用
+     * {@link #publishSupplyDeliveredIfCleared} 更省事</p>
+     *
+     * @param orderId    订单主键
+     * @param supplierId 归属供应商账号(取自 sku_order.supplier_id)
+     * @param occurredAt 业务真实发生时间(发货完成时刻 / 退款通过时刻)
+     */
+    void publishSupplyOrderDelivered(Long orderId, Long supplierId, LocalDateTime occurredAt);
+
+    /**
+     * 供货发货清零投递(生产端投影)
+     *
+     * <p>「等待发货」的 -1 侧: 该订单在这些供应商下**已无待发货 SKU 行**时, 逐供应商投
+     * {@link #publishSupplyOrderDelivered}(与 {@code order:supply:paid} 的 +1 同粒度: 订单 × 供应商)。
+     * 平台发货完成与未发货行被退款关闭两处共用同一入口, "是否已清零"的判定只有一份; 清零判定内部
+     * 只读 sku_order 状态, 调用方无需为跨领域做任何反查</p>
+     *
+     * @param orderId              订单主键
+     * @param orderNo              交易单号
+     * @param candidateSupplierIds 本次动作涉及的供应商(本次发货完成的 SKU 行 / 被退款关闭的 SKU 行)
+     * @param occurredAt           业务真实发生时间, 为 null 时取当前时间
+     */
+    void publishSupplyDeliveredIfCleared(Long orderId, String orderNo, Collection<Long> candidateSupplierIds,
+                                        LocalDateTime occurredAt);
 
     /**
      * 发布结算完成事件
