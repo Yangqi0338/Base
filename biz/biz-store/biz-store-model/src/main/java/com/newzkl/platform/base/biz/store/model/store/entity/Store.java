@@ -76,4 +76,14 @@ public class Store{
      */
     private String styleName;
 
+    /**
+     * 负责人名称
+     */
+    private String contactName;
+
+    /**
+     * 联系方式
+     */
+    private String contactPhone;
+
 }

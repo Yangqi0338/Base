@@ -32,7 +32,7 @@ public class SkuOrderDO extends BaseDO {
      * 交易单号
      */
     @Index
-    @OldColumnName("order_id")
+//    @OldColumnName("order_id")
     private String orderNo;
     /**
      * SKU订单号
@@ -113,17 +113,21 @@ public class SkuOrderDO extends BaseDO {
     /**
      * sku供货价
      */
-    @OldColumnName("sku_supplier_price")
+//    @OldColumnName("sku_supplier_price")
     private Money supplierPrice;
+    /**
+     * 选品ID
+     */
+    private Long skuStoreGoodsId;
     /**
      * sku采购价
      */
-    @OldColumnName("sku_sale_price")
+//    @OldColumnName("sku_sale_price")
     private Money salePrice;
     /**
      * sku铺货价
      */
-    @OldColumnName("sku_store_price")
+//    @OldColumnName("sku_store_price")
     private Money storePrice;
     /**
      * 发货数量

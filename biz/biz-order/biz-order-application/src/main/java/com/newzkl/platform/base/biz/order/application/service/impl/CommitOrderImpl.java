@@ -228,6 +228,7 @@ public class CommitOrderImpl implements CommitOrder {
                 ThrowsException.exception(BaseErrorCode.PARAM, "收货地址不存在");
             }
             shipVO.setShipPhone(shipAddressRes.getShipPhone() == null ? StrUtil.EMPTY : shipAddressRes.getShipPhone().toString());
+            orderCreateCommand.setShipVO(shipVO);
         }
         // 商品校验
         OrderGoodsCheckReq checkReq = new OrderGoodsCheckReq();

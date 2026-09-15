@@ -68,7 +68,7 @@ public class AccountDO extends BaseDO {
     /**
      * 真实姓名
      */
-    @OldColumnName("realname")
+//    @OldColumnName("realname")
     private String realName;
     /**
      * 密码

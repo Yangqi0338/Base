@@ -50,7 +50,7 @@ public class StoreDO extends BaseDO {
     /**
      * 门店类型
      */
-    @OldColumnName("type")
+//    @OldColumnName("type")
     private Long categoryId;
 
     /**
@@ -77,4 +77,14 @@ public class StoreDO extends BaseDO {
      * 样式名称
      */
     private String styleName;
+
+    /**
+     * 负责人名称
+     */
+    private String contactName;
+
+    /**
+     * 联系方式
+     */
+    private String contactPhone;
 }

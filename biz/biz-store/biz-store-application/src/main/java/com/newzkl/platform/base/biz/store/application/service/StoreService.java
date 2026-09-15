@@ -1,9 +1,7 @@
 package com.newzkl.platform.base.biz.store.application.service;
 
-import com.newzkl.platform.base.biz.store.domain.adapt.api.ChannelContactReq;
 import com.newzkl.platform.base.biz.store.model.store.req.StoreOrderPayReq;
 import com.newzkl.platform.base.biz.store.model.store.req.StoreOrderPayRes;
-import com.newzkl.platform.base.common.ddd.facade.ChannelStoreVO;
 import com.newzkl.platform.base.biz.store.model.store.res.StoreStyleRes;
 import com.newzkl.platform.base.biz.store.model.store.res.StoreRes;
 
@@ -18,11 +16,6 @@ public interface StoreService {
      * 获取门店样式
      */
     StoreStyleRes getModelShopStyle();
-
-    /**
-     * 更新渠道联系人
-     */
-    void updateChannel(ChannelContactReq req);
 
     /**
      * 查询门店

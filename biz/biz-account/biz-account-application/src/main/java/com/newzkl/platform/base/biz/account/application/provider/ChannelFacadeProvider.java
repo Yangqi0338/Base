@@ -39,6 +39,7 @@ public class ChannelFacadeProvider implements ChannelFacade {
     @Override
     public List<ChannelOutVO> channelList(ChannelRpcQuery query) {
         ChannelQuery channelQuery = BeanUtil.copyProperties(query, ChannelQuery.class);
+        channelQuery.resetQueryList();
         List<ChannelVO> channelVOS = channelClientDomain.channelPageList(channelQuery).getRecords();
         return TransferUtils.transfers(channelVOS, ChannelOutVO::new);
     }

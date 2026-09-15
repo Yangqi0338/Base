@@ -10,6 +10,7 @@ import com.newzkl.platform.base.biz.account.model.req.AccountReq;
 import com.newzkl.platform.base.biz.account.model.req.ChannelCustomSaveReq;
 import com.newzkl.platform.base.biz.account.model.req.IdentityRegisterRes;
 import com.newzkl.platform.base.biz.account.model.vo.AccountVO;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
 import com.newzkl.platform.base.common.ddd.facade.ChargeConfigChannelReq;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
@@ -36,7 +37,7 @@ public class ChannelIdentityPolicy extends AbsIdentityPolicy {
     private final ChannelRepository channelRepository;
     private final DictApi dictApi;
     private final FinanceConfigApi financeConfigApi;
-    private final PurseApi purseApi;
+    private final StoreApi storeApi;
     private final DeveloperApi developerApi;
 
     @Override
@@ -66,6 +67,9 @@ public class ChannelIdentityPolicy extends AbsIdentityPolicy {
         channelCustomSaveReq.setOpenId(customSaveReq.getOpenId());
         channelCustomSaveReq.setUnionId(customSaveReq.getUnionId());
         channelDomain.channelCustomSave(channelCustomSaveReq);
+        if (customSaveReq.getStorePermission() == CommonEnum.YesOrNo.YES) {
+            storeApi.openStore(accountId, null, channelCustomSaveReq.getStoreName(), null);
+        }
 
         IdentityRegisterRes registerRes = new IdentityRegisterRes(null, accountId);
         // 开发者账号初始化仅首次注册执行, 复用注销账号覆盖注册时跳过

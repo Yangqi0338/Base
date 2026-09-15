@@ -1,0 +1,26 @@
+package com.newzkl.platform.base.biz.content.infrastructure.adapt.api;
+
+import com.newzkl.platform.base.biz.content.domain.adapt.api.InteractionApi;
+import com.newzkl.platform.base.biz.user.facade.InteractionFacade;
+import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Set;
+
+@Service
+public class InteractionApiImpl implements InteractionApi {
+
+    @RpcReference
+    private InteractionFacade interactionFacade;
+
+    @Override
+    public Set<Long> batchIsFollowed(Long currentUserId) {
+        return interactionFacade.batchIsFollowed(currentUserId);
+    }
+
+    @Override
+    public Set<Long> batchVideoIsLike(Long currentUserId) {
+        return interactionFacade.batchVideoIsLike(currentUserId);
+    }
+}

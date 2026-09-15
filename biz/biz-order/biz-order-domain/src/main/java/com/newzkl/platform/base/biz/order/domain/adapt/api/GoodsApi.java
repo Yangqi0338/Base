@@ -65,15 +65,6 @@ public interface GoodsApi {
     PlatformResult<OrderGoodsCheckV2Res> orderCheckV2(OrderGoodsCheckReq checkReq, List<GoodsVO> goodsList);
 
     /**
-     * 校验下单商品并返回运费(改地址复用)
-     *
-     * @param checkReq  校验请求(渠道/门店/收货地址)
-     * @param goodsList 下单商品列表
-     * @return 校验结果, 含各 SPU 最新运费
-     */
-    PlatformResult<OrderGoodsCheckRes> checkShip(OrderGoodsCheckReq checkReq, List<GoodsVO> goodsList);
-
-    /**
      * 按门店ID批量查询门店信息
      *
      * @param storeIdList 门店ID列表

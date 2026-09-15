@@ -2,6 +2,7 @@ package com.newzkl.platform.base.common.ddd.model.query;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.lang.Opt;
+import cn.hutool.core.lang.func.Func1;
 import cn.hutool.core.lang.func.LambdaUtil;
 import cn.hutool.core.text.StrJoiner;
 import cn.hutool.core.util.*;
@@ -157,10 +158,10 @@ public class QuerySupport {
     /**
      * 添加分组字段
      *
-     * @param fields 分组字段名
+     * @param functions 分组字段名
      */
     @SafeVarargs
-    public final <T> void addGroupField(Function<T, ?>... functions) {
+    public final <T> void addGroupField(Func1<T, ?>... functions) {
         this.groupField = addFunc(this.groupField, functions);
     }
 
@@ -175,14 +176,14 @@ public class QuerySupport {
     }
 
     @SafeVarargs
-    private static <T> List<String> addFunc(List<String> field, Function<T, ?>... functions) {
+    private static <T> List<String> addFunc(List<String> field, Func1<T, ?>... functions) {
         if (ArrayUtil.isEmpty(functions)) return field;
         List<String> list = field;
         if (CollUtil.isEmpty(field)) {
             list = new ArrayList<>();
         }
-        for (Function<T, ?> function : functions) {
-            String fieldName = StrUtil.toUnderlineCase(LambdaUtil.getFieldName(function::apply));
+        for (Func1<T, ?> function : functions) {
+            String fieldName = StrUtil.toUnderlineCase(LambdaUtil.getFieldName(function));
             list.add(fieldName);
         }
         return list;

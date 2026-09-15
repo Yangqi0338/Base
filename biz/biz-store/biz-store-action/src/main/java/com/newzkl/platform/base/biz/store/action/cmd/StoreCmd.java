@@ -43,13 +43,5 @@ public class StoreCmd {
         private Long id;
         /** 门店保存请求 */
         private StoreSaveReq storeSaveReq;
-        /**
-         * 联系人姓名
-         */
-        private String contactName;
-        /**
-         * 联系人电话
-         */
-        private String contactPhone;
     }
 }

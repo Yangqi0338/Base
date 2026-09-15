@@ -29,7 +29,7 @@ public class RefundDO extends BaseDO {
     /**
      * 交易单号
      */
-    @OldColumnName("order_id")
+//    @OldColumnName("order_id")
     private String orderNo;
     /**
      * 外部售后单号

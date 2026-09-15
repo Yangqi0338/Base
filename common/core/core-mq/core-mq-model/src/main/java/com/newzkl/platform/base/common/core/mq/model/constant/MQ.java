@@ -155,5 +155,15 @@ public interface MQ {
          * 商品:SKU 价格变更
          */
         String GOODS_SKU_PRICE_EVENT = "goods:sku:price";
+        /**
+         * 订单:供货订单支付成功(订单全部支付成功, 按"订单 × 供应商"逐条投递)
+         */
+        String ORDER_SUPPLY_PAID = "order:supply:paid";
+        String ORDER_SUPPLY_PAID_BI_MESSAGE = "order-supply-paid-bi-message";
+        /**
+         * 订单:结算完成(生成结算单, 逐供应商投递, 金额单位为分)
+         */
+        String ORDER_SETTLE_DONE = "order:settle:done";
+        String ORDER_SETTLE_DONE_BI_MESSAGE = "order-settle-done-bi-message";
     }
 }
