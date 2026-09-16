@@ -302,7 +302,7 @@ public class CommitOrderImpl implements CommitOrder {
         modelShopDataDTO.setType(StoreStyleEnum.ModeShopOrderType.PAY);
 //        localMessageApi.sendModelShopMessage(modelShopDataDTO);
         // 调用支付API
-        PayBaseResult payBaseResult = orderPayApi.orderPay(orderPayReq);
+        WxMiniPayResult payBaseResult = orderPayApi.orderPay(orderPayReq);
         orderDomain.batchUpdateOrderState(Collections.singletonList(order.getOrderNo()), OrderEnum.State.NEW, OrderEnum.State.MEMBER_WAIT_PAY, null);
         OrderDTO orderUpdate = new OrderDTO();
         orderUpdate.setId(order.getId());

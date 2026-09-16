@@ -21,6 +21,16 @@ import java.util.Objects;
 @Data
 public class WxMiniPayResult implements PayBaseResult {
 
+    /**
+     * 平台交易号
+     */
+    private String tradeNo;
+
+    /**
+     * 第三方交易号
+     */
+    private String thirdTradeNo;
+
     @JsonIgnore
     private String payInfo;
 

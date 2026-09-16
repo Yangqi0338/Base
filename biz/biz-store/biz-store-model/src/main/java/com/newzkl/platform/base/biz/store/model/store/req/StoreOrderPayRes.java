@@ -18,13 +18,4 @@ import java.io.Serializable;
 @Data
 public class StoreOrderPayRes extends WxMiniPayResult {
 
-    /**
-     * 平台交易号
-     */
-    private String tradeNo;
-
-    /**
-     * 第三方交易号
-     */
-    private String thirdTradeNo;
 }

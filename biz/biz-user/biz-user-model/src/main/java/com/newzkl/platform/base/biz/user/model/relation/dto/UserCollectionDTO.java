@@ -1,6 +1,8 @@
 package com.newzkl.platform.base.biz.user.model.relation.dto;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
 import lombok.Data;
 import lombok.experimental.Accessors;
 
@@ -15,12 +17,7 @@ import java.time.LocalDateTime;
  */
 @Data
 @Accessors(chain = true)
-public class UserCollectionDTO {
-
-    /**
-     * 收藏记录唯一标识
-     */
-    private Long id;
+public class UserCollectionDTO extends BaseDTO {
 
     /**
      * 用户ID
@@ -89,26 +86,11 @@ public class UserCollectionDTO {
     /**
      * 是否有效：true-有效，false-无效（商品下架等）
      */
-    private Boolean isValid;
-
-    /**
-     * 是否删除：true-已删除，false-未删除（逻辑删除）
-     */
-    private Boolean isDeleted;
+    private CommonEnum.YesOrNo isValid;
 
     /**
      * 收藏时间
      */
     private LocalDateTime collectionTime;
-
-    /**
-     * 创建时间
-     */
-    private LocalDateTime createTime;
-
-    /**
-     * 修改时间
-     */
-    private LocalDateTime updateTime;
 
 }

@@ -10,6 +10,7 @@ import com.newzkl.platform.base.biz.user.model.relation.req.UserCollectionCreate
 import com.newzkl.platform.base.biz.user.model.relation.query.UserCollectionQuery;
 import com.newzkl.platform.base.biz.user.model.relation.req.UserCollectionReq;
 import com.newzkl.platform.base.biz.user.model.relation.dto.UserCollectionDTO;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.ddd.facade.StoreGoodsDetailRpcVO;
@@ -70,8 +71,7 @@ public class UserCollectionServiceImpl implements UserCollectionService {
                         if (target.getPrice() == null) {
                             target.setPrice(distribution.getSellPrice());
                         }
-                        target.setIsValid(true);
-                        target.setIsDeleted(false);
+                        target.setIsValid(CommonEnum.YesOrNo.YES);
                         target.setCollectionTime(LocalDateTime.now());
                     });
                     UserCollectionDTO saved = userCollectionRepository.save(newCollection);

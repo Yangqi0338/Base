@@ -9,7 +9,6 @@ import com.newzkl.platform.base.common.ddd.model.dto.ExecutorDTO;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.dromara.autotable.annotation.ColumnDefault;
-import org.dromara.mpe.autofill.annotation.DefaultValue;
 import org.dromara.mpe.autofill.annotation.JsonSerializable;
 
 import java.time.LocalDateTime;
@@ -20,7 +19,7 @@ import java.time.LocalDateTime;
  */
 @EqualsAndHashCode(callSuper = true)
 @Data
-public abstract class BaseDO extends BaseIdDO {
+public abstract class BaseDO extends BaseCreatorDO {
 
     /**
      * 操作人信息
@@ -28,18 +27,6 @@ public abstract class BaseDO extends BaseIdDO {
     @JsonSerializable
     @TableField(fill = FieldFill.INSERT_UPDATE)
     protected ExecutorDTO executor;
-
-    /**
-     * 创建人id
-     */
-    @TableField(fill = FieldFill.INSERT)
-    protected Long creatorId;
-
-    /**
-     * 创建时间
-     */
-    @TableField(fill = FieldFill.INSERT)
-    protected LocalDateTime createTime;
 
     /**
      * 更新时间

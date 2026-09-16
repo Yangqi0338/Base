@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.order.infrastructure.adapt.api;
 
 import com.newzkl.platform.base.biz.finance.facade.PayFacade;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.*;
+import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,8 +24,9 @@ public class PayApiImpl implements PayApi {
     private PayFacade payFacade;
 
     @Override
-    public PayBaseResult orderPay(OrderPayReq req) {
-        return payFacade.orderPay(req);
+    public WxMiniPayResult orderPay(OrderPayReq req) {
+        PayBaseResult payBaseResult = payFacade.orderPay(req);
+        return TransferUtils.transfer(payBaseResult, WxMiniPayResult.class);
     }
 
     @Override

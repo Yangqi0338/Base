@@ -25,7 +25,7 @@ public interface PayApi {
      * @param req
      * @return
      */
-    PayBaseResult orderPay(OrderPayReq req);
+    WxMiniPayResult orderPay(OrderPayReq req);
 
     /**
      * 渠道商结算

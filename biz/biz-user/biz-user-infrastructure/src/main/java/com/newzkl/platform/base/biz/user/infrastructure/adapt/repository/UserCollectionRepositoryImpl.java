@@ -33,75 +33,15 @@ public class UserCollectionRepositoryImpl extends RepositorySupport implements U
     @Resource
     private UserCollectionDAO userCollectionMapper;
 
-    /**
-     * 领域实体转数据对象
-     *
-     * @param collection 领域实体
-     * @return 数据对象
-     */
-    private UserCollectionDO toDO(UserCollectionDTO collection) {
-        UserCollectionDO doObj = new UserCollectionDO();
-        doObj.setId(collection.getId());
-        doObj.setUserId(collection.getUserId());
-        doObj.setUserName(collection.getUserName());
-        doObj.setStoreId(collection.getStoreId());
-        doObj.setStoreName(collection.getStoreName());
-        doObj.setStoreGoodsId(collection.getStoreGoodsId());
-        doObj.setSpuId(collection.getSpuId());
-        doObj.setSpuName(collection.getSpuName());
-        doObj.setSkuId(collection.getSkuId());
-        doObj.setSkuName(collection.getSkuName());
-        doObj.setPrice(collection.getPrice());
-        doObj.setMainImage(collection.getMainImage());
-        doObj.setCollectionTime(collection.getCollectionTime());
-        if (collection.getIsValid() != null) {
-            doObj.setIsValid(CommonEnum.YesOrNo.getByBool(collection.getIsValid()));
-        }
-        doObj.setCreateTime(collection.getCreateTime());
-        doObj.setUpdateTime(collection.getUpdateTime());
-        return doObj;
-    }
-
-    /**
-     * 数据对象转领域实体
-     *
-     * @param doObj 数据对象
-     * @return 领域实体
-     */
-    private UserCollectionDTO toDomain(UserCollectionDO doObj) {
-        if (doObj == null) {
-            return null;
-        }
-        UserCollectionDTO collection = new UserCollectionDTO();
-        collection.setId(doObj.getId());
-        collection.setUserId(doObj.getUserId());
-        collection.setUserName(doObj.getUserName());
-        collection.setStoreId(doObj.getStoreId());
-        collection.setStoreName(doObj.getStoreName());
-        collection.setStoreGoodsId(doObj.getStoreGoodsId());
-        collection.setSpuId(doObj.getSpuId());
-        collection.setSpuName(doObj.getSpuName());
-        collection.setSkuId(doObj.getSkuId());
-        collection.setSkuName(doObj.getSkuName());
-        collection.setPrice(doObj.getPrice());
-        collection.setMainImage(doObj.getMainImage());
-        collection.setCollectionTime(doObj.getCollectionTime());
-        collection.setIsValid(CommonEnum.YesOrNo.YES.equals(doObj.getIsValid()));
-        collection.setIsDeleted(false);
-        collection.setCreateTime(doObj.getCreateTime());
-        collection.setUpdateTime(doObj.getUpdateTime());
-        return collection;
-    }
-
     @Override
     public UserCollectionDTO save(UserCollectionDTO userCollection) {
-        UserCollectionDO doObj = toDO(userCollection);
+        UserCollectionDO doObj = TransferUtils.transfer(userCollection, UserCollectionDO.class);
         if (doObj.getId() == null) {
             userCollectionMapper.insert(doObj);
         } else {
             userCollectionMapper.updateById(doObj);
         }
-        return toDomain(doObj);
+        return TransferUtils.transfer(doObj, UserCollectionDTO.class);
     }
 
     @Override
@@ -120,26 +60,26 @@ public class UserCollectionRepositoryImpl extends RepositorySupport implements U
         UserCollectionQuery query = new UserCollectionQuery();
         query.setUserId(userId);
         List<UserCollectionDO> doList = userCollectionMapper.selectList(userCollectionMapper.getLw(query));
-        return doList.stream().map(this::toDomain).collect(Collectors.toList());
+        return TransferUtils.transfers(doList, UserCollectionDTO.class);
     }
 
     @Override
     public Optional<UserCollectionDTO> findWithDeletedByUserIdAndProductId(Long userId, Long storeGoodsId) {
         UserCollectionDO doObj = userCollectionMapper.selectWithDeletedByUserId(userId, storeGoodsId);
-        return Optional.ofNullable(toDomain(doObj));
+        return Optional.ofNullable(TransferUtils.transfer(doObj, UserCollectionDTO.class));
     }
 
     @Override
     public boolean logicDeleteByUserIdAndProductId(Long id) {
         // 物理删除, 对齐旧语义; 逻辑删会让 checkIsCollected(含已删口径) 取消后仍判已收藏
-        return physicalDeleteById(id, UserCollectionDO.class);
+        return userCollectionMapper.deleteById(id) > 0;
     }
 
     @Override
     public Page<UserCollectionDTO> findPageByUserId(UserCollectionQuery query) {
         Page<UserCollectionDO> doPage = userCollectionMapper.selectPage(
                 RepositorySupport.page(query), userCollectionMapper.getLw(query));
-        return TransferUtils.transferPage(doPage, this::toDomain);
+        return TransferUtils.transferPage(doPage, (doObj)-> TransferUtils.transfer(doObj, UserCollectionDTO.class));
     }
 
     @Override
