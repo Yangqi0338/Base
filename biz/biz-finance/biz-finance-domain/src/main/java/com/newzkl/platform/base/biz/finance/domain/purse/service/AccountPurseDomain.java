@@ -55,14 +55,14 @@ public interface AccountPurseDomain {
      * 增加账户金额 + 变动记录
      * @param reqs 账户变动记录修改
      */
-    boolean addAmount(AccountPurseAlterRecordReq... reqs);
+    void addAmount(AccountPurseAlterRecordReq... reqs);
 
     /**
      * 退回增加金额 + 变动记录
      * NOTE 减了余额后需要无痕回滚(增)
      * @param reqs 账户变动记录修改
      */
-    boolean refundAddAmount(AccountPurseAlterRecordReq... reqs);
+    void refundAddAmount(AccountPurseAlterRecordReq... reqs);
 
     /**
      * 减少账户金额 + 变动记录
@@ -70,7 +70,7 @@ public interface AccountPurseDomain {
      * @param reqs 账户变动记录修改
      * @return
      */
-    boolean subAmount(AccountPurseAlterRecordReq... reqs);
+    void subAmount(AccountPurseAlterRecordReq... reqs);
 
     /**
      * 回滚账户金额 + 变动记录
@@ -78,7 +78,7 @@ public interface AccountPurseDomain {
      * 强制检查余额
      * @param reqs 账户变动记录修改
      */
-    boolean rollbackAmount(AccountPurseAlterRecordReq... reqs);
+    void rollbackAmount(AccountPurseAlterRecordReq... reqs);
 
     /**
      * 保存客户账户变动记录

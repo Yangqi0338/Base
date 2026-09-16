@@ -12,4 +12,5 @@ public interface OrderApi {
 
 
     void orderChannelPay(String orderNo);
+    void orderMemberPay(Long orderId);
 }

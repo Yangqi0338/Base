@@ -15,6 +15,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
+import java.util.Map;
 
 /**
 * 订单
@@ -32,7 +33,7 @@ public interface OrderDAO extends BaseMapper<OrderDO> {
      * @param query   订单查询条件(携带 fieldSQL/groupSQL)
      * @return 分组计数
      */
-    BizCountMap countMapWithOrderByQuery(@Param(Constants.WRAPPER) AbstractWrapper<?, ?, ?> wrapper, @Param("query") OrderQuery query);
+    List<Map<String, Object>> countMapWithOrderByQuery(@Param(Constants.WRAPPER) AbstractWrapper<?, ?, ?> wrapper, @Param("query") OrderQuery query);
 
     /**
      * 按时间分组统计订单数与金额(SpuOrder 层折叠: 迁自 SpuOrderDAO.orderCount, 数据源 spu_order 改 order 表)

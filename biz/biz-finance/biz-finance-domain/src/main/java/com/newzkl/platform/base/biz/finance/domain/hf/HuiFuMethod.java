@@ -339,6 +339,11 @@ public class HuiFuMethod {
         cardInfo.setCert_end_date(request.getCertEndDate());
         req.setCard_info(cardInfo);
 
+        AccountReq.CashConfig cashConfig = new AccountReq.CashConfig();
+        cashConfig.setCash_type(HuiFuProperties.settleCycle);
+        cashConfig.setFix_amt("0.00");
+        req.setCash_config(CollUtil.newArrayList(cashConfig));
+
         return req;
     }
 

@@ -1,14 +1,12 @@
 package com.newzkl.platform.base.biz.finance.application.pay.service.impl;
 
+import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.finance.application.pay.service.CashPayService;
 import com.newzkl.platform.base.biz.finance.application.pay.service.PurchaseRecordService;
 import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseConfigDomain;
-import com.newzkl.platform.base.biz.finance.domain.adapt.api.AccountApi;
-import com.newzkl.platform.base.biz.finance.domain.adapt.api.CourseApi;
-import com.newzkl.platform.base.biz.finance.domain.adapt.api.NotifyApi;
-import com.newzkl.platform.base.biz.finance.domain.adapt.api.StoreApi;
+import com.newzkl.platform.base.biz.finance.domain.adapt.api.*;
 import com.newzkl.platform.base.biz.finance.domain.hf.HuiFuMethod;
 import com.newzkl.platform.base.biz.finance.domain.pay.service.OrderPayDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
@@ -26,6 +24,7 @@ import com.newzkl.platform.base.common.core.redis.RedisEnum;
 import com.newzkl.platform.base.common.core.redis.utils.RedisUtil;
 import com.newzkl.platform.base.common.ddd.facade.ChannelRegisterReq;
 import com.newzkl.platform.base.common.ddd.facade.OrderPayReq;
+import com.newzkl.platform.base.common.ddd.facade.PackOrderRpcVO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.HuifuEnum;
@@ -33,6 +32,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,6 +43,7 @@ import java.util.concurrent.TimeUnit;
  *
  * @author niu
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class CashPayServiceImpl implements CashPayService {
@@ -64,6 +65,8 @@ public class CashPayServiceImpl implements CashPayService {
     private final CourseApi courseApi;
     private final AccountApi accountApi;
     private final StoreApi storeApi;
+    private final PackOrderApi packOrderApi;
+    private final OrderApi orderApi;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -72,9 +75,19 @@ public class CashPayServiceImpl implements CashPayService {
         boolean flag = orderPayService.alterPayState(tradeNo, thirdOrderNo);
         if (flag) {
             TradeOrderInfoRes tradeOrder = orderPayService.tradeOrderQuery(tradeNo);
+            // TODO 实际是id，落表有问题
+            Long orderId = tradeOrder.getOrderNo();
             Long accountId = tradeOrder.getAccountId();
             EarningsEnum.ConsumeType consumeType = tradeOrder.getConsumeType();
             switch (consumeType) {
+                case PICK_PACK:
+                    log.info("查询订单信息 :" + orderId);
+                    PackOrderRpcVO packOrderRpcVO = packOrderApi.packOrderVO(orderId);
+                    // 修正为账号升级判断
+                    log.info("账号升级判断: " + accountId + ":" + packOrderRpcVO.getPackLevel());
+                    log.info("通知礼包订单:" + orderId);
+                    packOrderApi.paySuccess(orderId);
+                    break;
                 case RECHARGE:
                     // 2、增加账户余额 + 变动记录修改
                     // 动账账户类型按支付单身份区分渠道商(CHANNEL)/脉脉通渠道商(MMT_CHANNEL); 存量单无身份沿用旧口径 CHANNEL
@@ -87,6 +100,11 @@ public class CashPayServiceImpl implements CashPayService {
                     // 3、渠道商采购金充值后，更新服务费
                     accountPurseConfigService.alterChannelNowChargeConfig(accountId, (int) tradeOrder.getPayAmount().getCent());
                     break;
+                case GOODS:
+                    orderApi.orderMemberPay(orderId);
+                    // 2、其他消费支付成功后发送mq消息(occurredAt=交易单支付时间, 供 BI 宽表 eventTime 使用)
+                    notifyApi.orderPaySuccess(orderId, tradeOrder.getPayTime());
+                    break;
                 case SUPPLIER_RECHARGE:
                     // 2、增加收益余额 + 变动记录修改
                     AccountPurseAlterRecordReq supplierRecharge = buildAccountPurseAlterRecord(tradeOrder,
@@ -94,6 +112,8 @@ public class CashPayServiceImpl implements CashPayService {
                             PurseEnum.Type.MARKETING,
                             PurseEnum.AlterType.SUPPLIER_OPERATOR_RECHARGE);
                     accountPurseService.addAmount(supplierRecharge);
+                    break;
+                case DIVIDEND_BONUS:
                     break;
                 case GOODS_SEAT:
                     PurchaseRecordReq saveCommand = new PurchaseRecordReq();
@@ -129,11 +149,9 @@ public class CashPayServiceImpl implements CashPayService {
                     storeApi.openStore(accountId, storeType, storeName, address);
                     break;
                 case COURSE:
-                    courseApi.paySuccess(tradeOrder.getOrderNo(), thirdOrderNo);
+                    courseApi.paySuccess(orderId, thirdOrderNo);
                     break;
                 default:
-                    // 2、其他消费支付成功后发送mq消息(occurredAt=交易单支付时间, 供 BI 宽表 eventTime 使用)
-                    notifyApi.paySuccess(tradeNo, tradeOrder.getPayTime());
                     break;
             }
 

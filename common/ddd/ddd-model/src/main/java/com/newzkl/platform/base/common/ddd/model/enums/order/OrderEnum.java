@@ -28,7 +28,6 @@ public class OrderEnum {
         NEW(0, "新订单"),
         MEMBER_WAIT_PAY(1,"C端待付款"),
         CHANNEL_WAIT_PAY(2,"渠道商待付款"),
-        OPERATOR_WAIT_PAY(3,"运营商待付款"),
         SENDING(4, "派发中"),
         WAIT_DELIVERY(6,"待发货"),
         WAIT_RECEIVE(8,"待收货"),
@@ -59,7 +58,6 @@ public class OrderEnum {
             allowStates.add(NEW);
             allowStates.add(MEMBER_WAIT_PAY);
             allowStates.add(CHANNEL_WAIT_PAY);
-            allowStates.add(OPERATOR_WAIT_PAY);
             allowStates.add(SENDING);
             allowStates.add(WAIT_DELIVERY);
             // 返回不可变集合，避免被意外修改
@@ -97,7 +95,6 @@ public class OrderEnum {
         public static Set<OrderEnum.State> getMoneyOrderStates() {
             Set<OrderEnum.State> allowStates = new HashSet<>();
             allowStates.add(CHANNEL_WAIT_PAY);
-            allowStates.add(OPERATOR_WAIT_PAY);
             allowStates.add(SENDING);
             allowStates.add(WAIT_DELIVERY);
             // 返回不可变集合，避免被意外修改

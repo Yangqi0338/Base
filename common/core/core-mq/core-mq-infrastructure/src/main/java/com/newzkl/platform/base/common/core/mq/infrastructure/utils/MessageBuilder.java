@@ -65,9 +65,12 @@ public class MessageBuilder {
             Field[] fields = ReflectUtil.getFields(message.getClass());
             for (Field field : fields) {
                 MQKey mqKey = AnnotationUtil.getAnnotation(field, MQKey.class);
-                String key = field.get(message).toString();
-                String prefix = mqKey.prefix();
-                messageKey = StrUtil.isEmpty(prefix) ? key : (prefix + key);
+                Object obj = field.get(message);
+                if (obj != null) {
+                    String key = obj.toString();
+                    String prefix = mqKey.prefix();
+                    messageKey = StrUtil.isEmpty(prefix) ? key : (prefix + key);
+                }
             }
         } catch (Exception e) {
             log.error("parse key error : {}", e.getMessage());

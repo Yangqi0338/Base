@@ -164,9 +164,9 @@ public class RefundController {
     }
 
     private static void appendRefundQuery(RefundQuery refundQuery) {
-        if(AccountEnum.Identity.CHANNEL == SecurityUtils.getIdentity()){
+        if(AccountEnum.Identity.CHANNEL == SecurityUtils.getIdentity() || AccountEnum.Client.MMT_CHANNEL == SecurityUtils.getClient()){
             refundQuery.setChannelId(SecurityUtils.getAccountId());
-        }else if(AccountEnum.Identity.PLATFORM == SecurityUtils.getIdentity()){
+        }else if(AccountEnum.Client.ADMIN == SecurityUtils.getClient()){
 
         }else if(AccountEnum.Identity.SUPPLIER == SecurityUtils.getIdentity()){
             refundQuery.setSupplierId(SecurityUtils.getAccountId());

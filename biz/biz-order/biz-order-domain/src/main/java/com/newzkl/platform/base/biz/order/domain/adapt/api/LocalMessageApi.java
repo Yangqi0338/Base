@@ -79,8 +79,6 @@ public interface LocalMessageApi {
 
     void sendRefundOperationRecord(RefundDTO refundVO, RefundEnum.State from, RefundEnum.State to, com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum refundOperateTypeEnum);
 
-    void paySuccessNotify(OrderAgg orderAgg);
-
     /**
      * 订单过期关闭
      */

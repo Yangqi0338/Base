@@ -68,8 +68,9 @@ public class PurchaseRecordServiceImpl implements PurchaseRecordService {
         if (PaymentEnum.PayType.PURCHASE == payMode) {
             // 减少采购金额度
             AccountPurseAlterRecordReq recordReq = buildChannelOperatorPurseAlterRecord(accountId, saveCommand.getId(), payAmount, purseUser);
-            boolean subSuccess = accountPurseService.subAmount(recordReq);
-            if (!subSuccess) {
+            try {
+                accountPurseService.subAmount(recordReq);
+            }catch (Exception e) {
                 // 采购金不充足
                 log.info("channelPurchaseGoodsSeat - 采购不充足");
                 throw new PlatformException(FinanceErrorCode.AMOUNT_LESS);

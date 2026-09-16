@@ -25,7 +25,7 @@
     </select>
 
     <!-- SpuOrder 层折叠: 迁自 SpuOrderDAO.countMapWithOrderByQuery; 数据源 spu_order left join order 改 order 单表(order 自身即主单); buy_mode 列 order 表无, 去该过滤 -->
-    <select id="countMapWithOrderByQuery" resultType="com.newzkl.platform.base.common.ddd.infrastructure.mybatis.model.BizCountMap">
+    <select id="countMapWithOrderByQuery" resultType="java.util.Map">
         select
         ${query.fieldSQL}
         from `order` t
