@@ -40,6 +40,15 @@ public class QuerySupport {
     private List<String> field;
 
     /**
+     * 限制返回行数(可空)
+     *
+     * <p>分组排行类查询用: 与 {@link #sortField} 配合在 SQL 侧取 TOP-N(如"按销售额取前 10 个商品");
+     * 为空时不拼 LIMIT。注意: 跨表(实时表 + 日表)合并的指标, SQL 侧 LIMIT 只能限制单表,
+     * 全局 TOP-N 必须在合并后重排截取 —— 见 plugin-bi 的商品销售排行实现</p>
+     */
+    private Integer limit;
+
+    /**
      * 根据内部枚举类和编码获取真实排序字段名
      *
      * @param <E>      枚举类型（必须实现SortField）
