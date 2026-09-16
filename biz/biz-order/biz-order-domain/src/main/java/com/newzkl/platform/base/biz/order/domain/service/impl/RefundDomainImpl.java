@@ -15,12 +15,14 @@ import com.newzkl.platform.base.biz.order.domain.adapt.repository.RefundReposito
 import com.newzkl.platform.base.biz.order.domain.service.RefundDomain;
 import com.newzkl.platform.base.biz.order.model.dto.RefundDTO;
 import com.newzkl.platform.base.biz.order.model.dto.RefundOperationRecordDTO;
+import com.newzkl.platform.base.biz.order.model.dto.SkuOrderDTO;
 import com.newzkl.platform.base.biz.order.model.dto.SkuRefundDTO;
 import com.newzkl.platform.base.biz.order.model.req.ApplyPlatformCommand;
 import com.newzkl.platform.base.biz.order.model.req.RefundCommand;
 import com.newzkl.platform.base.biz.order.model.req.RefundItemCommand;
 import com.newzkl.platform.base.biz.order.model.req.query.RefundOperationRecordQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.RefundQuery;
+import com.newzkl.platform.base.biz.order.model.req.query.SkuOrderQuery;
 import com.newzkl.platform.base.biz.order.model.res.RefundAuditRes;
 import com.newzkl.platform.base.biz.order.model.res.RefundCreateRes;
 import com.newzkl.platform.base.biz.order.model.res.OrderRefundRes;
@@ -186,6 +188,9 @@ public class RefundDomainImpl implements RefundDomain {
                 ThrowsException.exception(RefundErrorCode.SKU_REFUNDING_COUNT);
             }
         }
+        //进行中售后单 +1: 售后单已落库, 供 BI 按供应商统计「售后单数量」
+        localMessageApi.publishRefundApply(refundId, refund.getSpuOrderId(), refund.getSupplierId(),
+                LocalDateTime.now());
         return refundCreateRes;
     }
 
@@ -326,6 +331,9 @@ public class RefundDomainImpl implements RefundDomain {
         refundRepository.updateState(refundEdit, refundId, refund.getOrderType(), refund.getRefundState(), RefundEnum.State.REFUSE, refund.getChannelId());
 
         skuOrderEditForRefundClose(refund.getSpuOrderId(), refund.getItem());
+
+        //进入终态(已拒绝) → 进行中售后单 -1
+        publishRefundFinish(refund, RefundEnum.State.REFUSE);
 
         return new RefundAuditRes(false, new ArrayList<>(), refund,RefundEnum.State.REFUSE);
     }
@@ -486,6 +494,8 @@ public class RefundDomainImpl implements RefundDomain {
         // todo 和 产品 确认 拒绝
         refundRepository.updateStateWithFrom(refund.getOrderType(), refundId, RefundEnum.State.RECEIVE_WAIT, RefundEnum.State.REFUSE, refund.getChannelId());
         localMessageApi.sendRefundOperationRecord(refund, refund.getRefundState(), RefundEnum.State.REFUSE, com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum.SUPPLIER_REFUSE_RECEIPT);
+        //进入终态(已拒绝) → 进行中售后单 -1
+        publishRefundFinish(refund, RefundEnum.State.REFUSE);
     }
 
     @Override
@@ -502,6 +512,8 @@ public class RefundDomainImpl implements RefundDomain {
         com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum refundOperateTypeEnum = SecurityUtils.getClient() == AccountEnum.Client.CHANNEL
                 ? com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum.CHANNEL_CANCEL_REFUND : com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum.MEMBER_CANCEL_REFUND;
         localMessageApi.sendRefundOperationRecord(refund, refund.getRefundState(), RefundEnum.State.CLOSE, refundOperateTypeEnum);
+        //进入终态(已关闭) → 进行中售后单 -1
+        publishRefundFinish(refund, RefundEnum.State.CLOSE);
     }
 
     @Override
@@ -527,6 +539,10 @@ public class RefundDomainImpl implements RefundDomain {
         RefundEnum.State toState = execute != null && execute == 1 ? RefundEnum.State.MONEY_ING : RefundEnum.State.REFUSE;
         refundRepository.updateStateWithFrom(refund.getOrderType(), refundId, refund.getRefundState(), toState, refund.getChannelId());
         localMessageApi.sendRefundOperationRecord(refund, refund.getRefundState(), toState, com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum.PLATFORM_ING);
+        //平台介入驳回(已拒绝)属终态 → 进行中售后单 -1; 通过则转入退款中(中间态), 不减
+        if (RefundEnum.State.REFUSE == toState) {
+            publishRefundFinish(refund, toState);
+        }
     }
 
     @Override
@@ -540,7 +556,26 @@ public class RefundDomainImpl implements RefundDomain {
     @Transactional(rollbackFor = Exception.class)
     public void skuOrderEditForRefundPass(Long spuOrderId, List<RefundItemVO> item) {
         List<String> skuOrderNoList = item.stream().map(RefundItemVO::getSkuOrderNo).toList();
+        // 关闭前先读这些 SKU 行的订单号与供应商: 关闭后它们不再是"待发货", 需要判是否已清零
+        List<SkuOrderDTO> skuOrders = skuOrders(skuOrderNoList);
         orderRepository.skuOrderEditForRefundPass(skuOrderNoList);
+        // 未发货行被退款关闭 → 该供应商在该订单可能已无待发货行, 由出站端口判定后投"等待发货 -1"
+        if (CollUtil.isNotEmpty(skuOrders)) {
+            localMessageApi.publishSupplyDeliveredIfCleared(spuOrderId, skuOrders.get(0).getOrderNo(),
+                    skuOrders.stream().map(SkuOrderDTO::getSupplierId).toList(), LocalDateTime.now());
+        }
+    }
+
+    /**
+     * 按 SKU 订单号取 SKU 行(取 orderNo / supplierId 用)
+     */
+    private List<SkuOrderDTO> skuOrders(List<String> skuOrderNoList) {
+        if (CollUtil.isEmpty(skuOrderNoList)) {
+            return Collections.emptyList();
+        }
+        SkuOrderQuery skuOrderQuery = new SkuOrderQuery();
+        skuOrderQuery.setSkuOrderNoList(skuOrderNoList);
+        return orderRepository.skuOrderList(skuOrderQuery).getRecords();
     }
 
     @Override
@@ -550,6 +585,18 @@ public class RefundDomainImpl implements RefundDomain {
         RefundDTO refundEdit = new RefundDTO();
         refundEdit.setOutRefundId(outRefundId);
         refundRepository.updateState(refundEdit, refundId, refund.getOrderType(), RefundEnum.State.MONEY_ING, RefundEnum.State.SUCCESS, channelId);
+        //进入终态(已完成) → 进行中售后单 -1
+        publishRefundFinish(refund, RefundEnum.State.SUCCESS);
+    }
+
+    /**
+     * 售后进入终态(已完成/已拒绝/已关闭) → 投"售后结束"事件: BI 侧该供应商「进行中售后单」-1
+     *
+     * <p>只在终态调用, 中间态(待审核/待退货/退款中)不得调用, 否则口径会提前扣减</p>
+     */
+    private void publishRefundFinish(RefundDTO refund, RefundEnum.State state) {
+        localMessageApi.publishRefundFinish(refund.getId(), refund.getSpuOrderId(), refund.getSupplierId(),
+                state.getCode(), LocalDateTime.now());
     }
 
     @Override
