@@ -188,6 +188,9 @@ public class RefundDomainImpl implements RefundDomain {
                 ThrowsException.exception(RefundErrorCode.SKU_REFUNDING_COUNT);
             }
         }
+        //进行中售后单 +1: 售后单已落库, 供 BI 按供应商统计「售后单数量」
+        localMessageApi.publishRefundApply(refundId, refund.getSpuOrderId(), refund.getSupplierId(),
+                LocalDateTime.now());
         return refundCreateRes;
     }
 
@@ -328,6 +331,9 @@ public class RefundDomainImpl implements RefundDomain {
         refundRepository.updateState(refundEdit, refundId, refund.getOrderType(), refund.getRefundState(), RefundEnum.State.REFUSE, refund.getChannelId());
 
         skuOrderEditForRefundClose(refund.getSpuOrderId(), refund.getItem());
+
+        //进入终态(已拒绝) → 进行中售后单 -1
+        publishRefundFinish(refund, RefundEnum.State.REFUSE);
 
         return new RefundAuditRes(false, new ArrayList<>(), refund,RefundEnum.State.REFUSE);
     }
@@ -488,6 +494,8 @@ public class RefundDomainImpl implements RefundDomain {
         // todo 和 产品 确认 拒绝
         refundRepository.updateStateWithFrom(refund.getOrderType(), refundId, RefundEnum.State.RECEIVE_WAIT, RefundEnum.State.REFUSE, refund.getChannelId());
         localMessageApi.sendRefundOperationRecord(refund, refund.getRefundState(), RefundEnum.State.REFUSE, com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum.SUPPLIER_REFUSE_RECEIPT);
+        //进入终态(已拒绝) → 进行中售后单 -1
+        publishRefundFinish(refund, RefundEnum.State.REFUSE);
     }
 
     @Override
@@ -504,6 +512,8 @@ public class RefundDomainImpl implements RefundDomain {
         com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum refundOperateTypeEnum = SecurityUtils.getClient() == AccountEnum.Client.CHANNEL
                 ? com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum.CHANNEL_CANCEL_REFUND : com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum.MEMBER_CANCEL_REFUND;
         localMessageApi.sendRefundOperationRecord(refund, refund.getRefundState(), RefundEnum.State.CLOSE, refundOperateTypeEnum);
+        //进入终态(已关闭) → 进行中售后单 -1
+        publishRefundFinish(refund, RefundEnum.State.CLOSE);
     }
 
     @Override
@@ -529,6 +539,10 @@ public class RefundDomainImpl implements RefundDomain {
         RefundEnum.State toState = execute != null && execute == 1 ? RefundEnum.State.MONEY_ING : RefundEnum.State.REFUSE;
         refundRepository.updateStateWithFrom(refund.getOrderType(), refundId, refund.getRefundState(), toState, refund.getChannelId());
         localMessageApi.sendRefundOperationRecord(refund, refund.getRefundState(), toState, com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum.PLATFORM_ING);
+        //平台介入驳回(已拒绝)属终态 → 进行中售后单 -1; 通过则转入退款中(中间态), 不减
+        if (RefundEnum.State.REFUSE == toState) {
+            publishRefundFinish(refund, toState);
+        }
     }
 
     @Override
@@ -571,6 +585,18 @@ public class RefundDomainImpl implements RefundDomain {
         RefundDTO refundEdit = new RefundDTO();
         refundEdit.setOutRefundId(outRefundId);
         refundRepository.updateState(refundEdit, refundId, refund.getOrderType(), RefundEnum.State.MONEY_ING, RefundEnum.State.SUCCESS, channelId);
+        //进入终态(已完成) → 进行中售后单 -1
+        publishRefundFinish(refund, RefundEnum.State.SUCCESS);
+    }
+
+    /**
+     * 售后进入终态(已完成/已拒绝/已关闭) → 投"售后结束"事件: BI 侧该供应商「进行中售后单」-1
+     *
+     * <p>只在终态调用, 中间态(待审核/待退货/退款中)不得调用, 否则口径会提前扣减</p>
+     */
+    private void publishRefundFinish(RefundDTO refund, RefundEnum.State state) {
+        localMessageApi.publishRefundFinish(refund.getId(), refund.getSpuOrderId(), refund.getSupplierId(),
+                state.getCode(), LocalDateTime.now());
     }
 
     @Override

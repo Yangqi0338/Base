@@ -42,6 +42,33 @@ public interface LocalMessageApi {
     void sendRefundPassMessage(RefundDTO refund, LocalDateTime occurredAt);
 
     /**
+     * 发布发起售后申请事件
+     *
+     * <p>语义 = 该供应商「进行中售后单」+1(一单一消息)。不承载收件人概念, 订阅方按 supplierId 归集</p>
+     *
+     * @param refundId   售后单主键
+     * @param orderId    订单主键(取 {@code refund.spuOrderId}, 值同交易单 id)
+     * @param supplierId 归属供应商账号(取自 refund.supplier_id)
+     * @param occurredAt 售后申请时刻(业务真实发生时间)
+     */
+    void publishRefundApply(Long refundId, Long orderId, Long supplierId, LocalDateTime occurredAt);
+
+    /**
+     * 发布售后结束事件
+     *
+     * <p>语义 = 该供应商「进行中售后单」-1。**只在售后单进入终态时调用**(已完成/已拒绝/已关闭);
+     * 中间态(待审核/待退货/退款中)不得调用, 否则口径会提前扣减</p>
+     *
+     * @param refundId    售后单主键
+     * @param orderId     订单主键(取 {@code refund.spuOrderId}, 值同交易单 id)
+     * @param supplierId  归属供应商账号(取自 refund.supplier_id)
+     * @param refundState 终态 code({@code RefundEnum.State}: 10/-2/-4), 供排查用
+     * @param occurredAt  进入终态时刻(业务真实发生时间)
+     */
+    void publishRefundFinish(Long refundId, Long orderId, Long supplierId, Integer refundState,
+                             LocalDateTime occurredAt);
+
+    /**
      * 唤醒分润延迟消息
      * @param skuOrderId sku订单维度
      */

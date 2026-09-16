@@ -22,6 +22,20 @@ public interface MQ {
         String REFUND_PASS_MESSAGE = "refund-pass-message";
         String REFUND_PASS_BI_MESSAGE = "refund-pass-bi-message";
         /**
+         * 售后:发起售后申请(买家/渠道商提交售后单, 逐售后单投递)
+         *
+         * <p>语义 = 该供应商「进行中售后单」+1; 与 {@code ORDER_REFUND_FINISH} 成对</p>
+         */
+        String ORDER_REFUND_APPLY = "order:refund:apply";
+        String ORDER_REFUND_APPLY_BI_MESSAGE = "order-refund-apply-bi-message";
+        /**
+         * 售后:售后结束(进入终态: 已完成/已拒绝/已关闭, 逐售后单投递)
+         *
+         * <p>语义 = 该供应商「进行中售后单」-1; 方向与发起相反, 故单独一个 tag</p>
+         */
+        String ORDER_REFUND_FINISH = "order:refund:finish";
+        String ORDER_REFUND_FINISH_BI_MESSAGE = "order-refund-finish-bi-message";
+        /**
          * 财务:分润消息
          */
         String FINANCE_EARNINGS_EXEC = "finance:earningsexec";
