@@ -1,0 +1,49 @@
+package com.newzkl.platform.base.biz.order.model.event;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.io.Serializable;
+import java.time.LocalDateTime;
+
+/**
+ * 供货商品销售事件(售出 / 退款共用负载)
+ *
+ * <p>两个 tag 共用一个负载, 方向由 tag 决定(与 SKU 增删共用 {@code SkuEditEvent} 同理):
+ * <ul>
+ *   <li>{@code order:supply:sold} 商品售出(订单全部支付成功) → 该供应商该商品销量/销售额 +;</li>
+ *   <li>{@code order:supply:sold-refund} 商品退款(退款通过) → 该供应商该商品销量/销售额 -。</li>
+ * </ul>
+ * 粒度 = **供应商 × SPU**: 同一 SPU 的多个 SKU 行在投递前已按 SPU 聚合, 订阅方按 supplierId 归集,
+ * 无需反查商品域或订单域</p>
+ *
+ * @author KC
+ */
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+public class SupplyGoodsSoldEvent implements Serializable {
+    /**
+     * 归属供应商账号
+     * @ext 取自 sku_order.supplier_id / refund.supplier_id
+     */
+    private Long supplierId;
+    /**
+     * 商品(SPU)主键
+     */
+    private Long spuId;
+    /**
+     * 件数(正数; 方向由 tag 决定)
+     */
+    private Integer count;
+    /**
+     * 供货额(分, 正数; 方向由 tag 决定)
+     * @ext 取自 sku_order.supplier_amount / refund.item[].supplierAmount, 与 Money 原生单位一致
+     */
+    private Long salesCent;
+    /**
+     * 业务真实发生时间(支付成功时刻 / 退款通过时刻, 由生产方携带)
+     */
+    private LocalDateTime occurredAt;
+}

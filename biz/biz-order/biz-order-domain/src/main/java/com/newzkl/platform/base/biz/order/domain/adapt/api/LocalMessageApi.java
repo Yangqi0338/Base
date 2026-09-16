@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.order.domain.adapt.api;
 import com.newzkl.platform.base.biz.order.model.dto.OrderAgg;
 import com.newzkl.platform.base.biz.order.model.dto.RefundDTO;
 import com.newzkl.platform.base.biz.order.model.dto.SkuCountDTO;
+import com.newzkl.platform.base.biz.order.model.dto.SkuOrderDTO;
 import com.newzkl.platform.base.biz.order.model.dto.OrderDTO;
 import com.newzkl.platform.base.biz.order.model.support.api.order.OrderSyncHandleVO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
@@ -151,6 +152,28 @@ public interface LocalMessageApi {
      * @param occurredAt 业务真实发生时间(发货完成时刻 / 退款通过时刻)
      */
     void publishSupplyOrderDelivered(Long orderId, Long supplierId, LocalDateTime occurredAt);
+
+    /**
+     * 发布供货商品售出事件
+     *
+     * <p>订单全部支付成功后, 按"供应商 × SPU"投影: 同一 SPU 的多个 SKU 行**聚合件数与供货额**后
+     * 投一条消息(语义 = 该供应商该商品销量/销售额 +)。非 BI 口径的订单(无供应商/无 SPU)自动跳过</p>
+     *
+     * @param skuOrderList 本次支付涉及的 SKU 行(含 supplierId/spuId/count/supplierAmount)
+     * @param occurredAt   业务真实发生时间(支付成功时刻)
+     */
+    void publishSupplyGoodsSold(List<SkuOrderDTO> skuOrderList, LocalDateTime occurredAt);
+
+    /**
+     * 发布供货商品退款事件
+     *
+     * <p>退款通过后按 SPU 聚合退款明细并投递(语义 = 该供应商该商品销量/销售额 -)。
+     * 只在售后成立(退款通过)时调用; 审核中/待退货不投</p>
+     *
+     * @param refund     售后单(含 supplierId 与明细 item[] 的 spuId/count/supplierAmount)
+     * @param occurredAt 业务真实发生时间(退款通过时刻)
+     */
+    void publishSupplyGoodsSoldRefund(RefundDTO refund, LocalDateTime occurredAt);
 
     /**
      * 供货发货清零投递(生产端投影)

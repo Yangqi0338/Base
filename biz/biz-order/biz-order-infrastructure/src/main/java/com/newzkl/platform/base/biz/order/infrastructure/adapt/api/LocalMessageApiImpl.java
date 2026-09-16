@@ -16,9 +16,11 @@ import com.newzkl.platform.base.biz.order.model.event.RefundApplyEvent;
 import com.newzkl.platform.base.biz.order.model.event.RefundFinishEvent;
 import com.newzkl.platform.base.biz.order.model.event.RefundStateEvent;
 import com.newzkl.platform.base.biz.order.model.event.SettleDoneEvent;
+import com.newzkl.platform.base.biz.order.model.event.SupplyGoodsSoldEvent;
 import com.newzkl.platform.base.biz.order.model.event.SupplyOrderDeliveredEvent;
 import com.newzkl.platform.base.biz.order.model.event.SupplyOrderPaidEvent;
 import com.newzkl.platform.base.biz.order.model.support.api.order.RefundPassEvent;
+import com.newzkl.platform.base.biz.order.model.vo.RefundItemVO;
 import com.newzkl.platform.base.common.core.mq.domain.LocalMessageRepository;
 import com.newzkl.platform.base.common.core.mq.infrastructure.utils.MQUtil;
 import com.newzkl.platform.base.common.core.mq.model.constant.MQ;
@@ -35,8 +37,10 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -91,6 +95,67 @@ public class LocalMessageApiImpl implements LocalMessageApi {
                 new RefundFinishEvent(refundId, orderId, supplierId, refundState, occurredAt));
         log.info("售后结束事件已投递 tag={} refundId={} orderId={} supplierId={} refundState={}",
                 MQ.Tag.ORDER_REFUND_FINISH, refundId, orderId, supplierId, refundState);
+    }
+
+    @Override
+    public void publishSupplyGoodsSold(List<SkuOrderDTO> skuOrderList, LocalDateTime occurredAt) {
+        if (CollUtil.isEmpty(skuOrderList)) {
+            return;
+        }
+        // 按"供应商 × SPU"聚合: 同一 SPU 的多个 SKU 行合并成一条消息(一条 = 一个供应商的一个商品)
+        Map<SoldKey, long[]> grouped = new LinkedHashMap<>();
+        for (SkuOrderDTO skuOrder : skuOrderList) {
+            if (skuOrder.getSupplierId() == null || skuOrder.getSpuId() == null) {
+                continue;
+            }
+            long[] acc = grouped.computeIfAbsent(new SoldKey(skuOrder.getSupplierId(), skuOrder.getSpuId()),
+                    key -> new long[2]);
+            acc[0] += skuOrder.getCount() == null ? 0 : skuOrder.getCount();
+            acc[1] += skuOrder.getSupplierAmount() == null ? 0L : skuOrder.getSupplierAmount().getCent();
+        }
+        LocalDateTime eventTime = occurredAt != null ? occurredAt : LocalDateTime.now();
+        grouped.forEach((key, acc) -> {
+            if (acc[0] == 0 && acc[1] == 0) {
+                return;
+            }
+            MQUtil.send(MQ.Tag.ORDER_SUPPLY_SOLD,
+                    new SupplyGoodsSoldEvent(key.supplierId(), key.spuId(), (int) acc[0], acc[1], eventTime));
+            log.info("供货商品售出事件已投递 tag={} supplierId={} spuId={} count={} salesCent={}",
+                    MQ.Tag.ORDER_SUPPLY_SOLD, key.supplierId(), key.spuId(), acc[0], acc[1]);
+        });
+    }
+
+    @Override
+    public void publishSupplyGoodsSoldRefund(RefundDTO refund, LocalDateTime occurredAt) {
+        if (refund == null || refund.getSupplierId() == null || CollUtil.isEmpty(refund.getItem())) {
+            return;
+        }
+        // 按 SPU 聚合退款明细: 一条 = 该供应商该商品本次退掉的件数与供货额
+        Map<Long, long[]> grouped = new LinkedHashMap<>();
+        for (RefundItemVO item : refund.getItem()) {
+            if (item.getSpuId() == null) {
+                continue;
+            }
+            long[] acc = grouped.computeIfAbsent(item.getSpuId(), key -> new long[2]);
+            acc[0] += item.getCount() == null ? 0 : item.getCount();
+            acc[1] += item.getSupplierAmount() == null ? 0L : item.getSupplierAmount().getCent();
+        }
+        LocalDateTime eventTime = occurredAt != null ? occurredAt : LocalDateTime.now();
+        grouped.forEach((spuId, acc) -> {
+            if (acc[0] == 0 && acc[1] == 0) {
+                return;
+            }
+            MQUtil.send(MQ.Tag.ORDER_SUPPLY_SOLD_REFUND,
+                    new SupplyGoodsSoldEvent(refund.getSupplierId(), spuId, (int) acc[0], acc[1], eventTime));
+            log.info("供货商品退款事件已投递 tag={} supplierId={} spuId={} count={} salesCent={}",
+                    MQ.Tag.ORDER_SUPPLY_SOLD_REFUND, refund.getSupplierId(), spuId, acc[0], acc[1]);
+        });
+    }
+
+    /**
+     * 供货销售聚合键: 供应商 × SPU
+     */
+    private record SoldKey(Long supplierId, Long spuId) {
     }
 
     @Override

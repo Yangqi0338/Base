@@ -196,6 +196,21 @@ public interface MQ {
         String ORDER_SUPPLY_DELIVERED = "order:supply:delivered";
         String ORDER_SUPPLY_DELIVERED_BI_MESSAGE = "order-supply-delivered-bi-message";
         /**
+         * 订单:供货商品售出(订单全部支付成功, 按"供应商 × SPU"逐条投递)
+         *
+         * <p>语义 = 该供应商该商品的销量/销售额 +; 与 {@code ORDER_SUPPLY_SOLD_REFUND} 成对。
+         * 一条消息 = 一个供应商的一个 SPU(同一 SPU 多 SKU 行在投递前已按 SPU 聚合)</p>
+         */
+        String ORDER_SUPPLY_SOLD = "order:supply:sold";
+        String ORDER_SUPPLY_SOLD_BI_MESSAGE = "order-supply-sold-bi-message";
+        /**
+         * 订单:供货商品退款(退款通过, 按"供应商 × SPU"逐条投递)
+         *
+         * <p>语义 = 该供应商该商品的销量/销售额 -; 方向与售出相反, 故单独一个 tag</p>
+         */
+        String ORDER_SUPPLY_SOLD_REFUND = "order:supply:sold-refund";
+        String ORDER_SUPPLY_SOLD_REFUND_BI_MESSAGE = "order-supply-sold-refund-bi-message";
+        /**
          * 订单:结算完成(生成结算单, 逐供应商投递, 金额单位为分)
          */
         String ORDER_SETTLE_DONE = "order:settle:done";

@@ -305,6 +305,8 @@ public class RefundDomainImpl implements RefundDomain {
         refundRepository.updateState(null, refundId, refund.getOrderType(), refund.getRefundState(), nextState, refund.getChannelId());
         if(refundPass){
             skuOrderEditForRefundPass(refund.getSpuOrderId(), refund.getItem());
+            // 供货商品销售减项(BI): 退款通过 → 该供应商该商品销量/销售额 -
+            localMessageApi.publishSupplyGoodsSoldRefund(refund, LocalDateTime.now());
         }
         return new RefundAuditRes(refundPass, skuOrderNoList, refund,nextState);
     }
@@ -326,6 +328,8 @@ public class RefundDomainImpl implements RefundDomain {
         RefundAuditRes refundAuditRes = new RefundAuditRes(true, skuOrderNoList, refund,RefundEnum.State.MONEY_ING);
 
         skuOrderEditForRefundPass(refund.getSpuOrderId(), refund.getItem());
+        // 供货商品销售减项(BI): 确认收货即售后成立 → 该供应商该商品销量/销售额 -
+        localMessageApi.publishSupplyGoodsSoldRefund(refund, LocalDateTime.now());
 
         refundAuditRes.setRefund(refund);
         return refundAuditRes;

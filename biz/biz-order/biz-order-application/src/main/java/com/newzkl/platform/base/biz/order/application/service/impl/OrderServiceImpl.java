@@ -406,6 +406,9 @@ public class OrderServiceImpl implements OrderService {
                     .distinct()
                     .forEach(supplierId ->
                             localMessageApi.publishSupplyOrderPaid(order.getId(), supplierId, paidAt));
+
+            // 供货商品售出事件: 按"供应商 × SPU"投影(件数/供货额), 供 BI 统计商品销量与销售额
+            localMessageApi.publishSupplyGoodsSold(orderAgg.getSkuOrderList(), paidAt);
         }
     }
 
