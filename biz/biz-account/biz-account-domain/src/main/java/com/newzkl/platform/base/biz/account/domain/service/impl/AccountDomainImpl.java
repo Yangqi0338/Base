@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.account.domain.service.impl;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.account.domain.adapt.api.AccountEventApi;
 import com.newzkl.platform.base.biz.account.domain.adapt.api.PurseApi;
 import com.newzkl.platform.base.biz.account.domain.policy.AbsIdentityPolicySupport;
 import com.newzkl.platform.base.biz.account.domain.repository.AccountRepository;
@@ -45,6 +46,7 @@ public class AccountDomainImpl implements AccountDomain {
     private final AccountRepository accountRepository;
     private final AccountAssembler accountAssembler;
     private final PurseApi purseApi;
+    private final AccountEventApi accountEventApi;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -183,6 +185,11 @@ public class AccountDomainImpl implements AccountDomain {
         }
         Long accountId = accountRepository.accountSave(accountVO);
         accountVO.setId(accountId);
+
+        // BI 数据来源: 新增会员账号创建完成 → 发布 member:register(与业务写同事务, outbox 兜底)
+        if (req.getIdentity() == AccountEnum.Identity.MEMBER) {
+            accountEventApi.publishMemberRegister(accountId);
+        }
 
         //初始化财务
         PurseEnum.User user = PurseEnum.User.getByRole(req.getIdentity());
