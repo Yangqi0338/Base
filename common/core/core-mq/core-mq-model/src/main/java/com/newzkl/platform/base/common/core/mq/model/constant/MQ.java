@@ -148,6 +148,20 @@ public interface MQ {
          */
         String GOODS_SPU_AUDIT_STOP = "goods:spu:audit:stop";
         /**
+         * 审批:SPU 变更工单提交(商品变更走工单, 逐工单投递)
+         *
+         * <p>语义 = 该供应商「待审核工单」+1; 与 {@code AUDIT_WORKTABLE_FINISH} 成对</p>
+         */
+        String AUDIT_WORKTABLE_SUBMIT = "audit:worktable:submit";
+        String AUDIT_WORKTABLE_SUBMIT_BI_MESSAGE = "audit-worktable-submit-bi-message";
+        /**
+         * 审批:SPU 变更工单审核终结(通过/拒绝/停止三终态, 逐工单投递)
+         *
+         * <p>语义 = 该供应商「待审核工单」-1。三个终态对下游算法一致(均 -1), 故共用一个 tag</p>
+         */
+        String AUDIT_WORKTABLE_FINISH = "audit:worktable:finish";
+        String AUDIT_WORKTABLE_FINISH_BI_MESSAGE = "audit-worktable-finish-bi-message";
+        /**
          * BI 消费组: SPU 审核完成(通过/拒绝/终止 三 tag 共用同负载, 增量同为 -1)
          */
         String GOODS_SPU_AUDIT_FINISH_BI_MESSAGE = "goods-spu-audit-finish-bi-message";
