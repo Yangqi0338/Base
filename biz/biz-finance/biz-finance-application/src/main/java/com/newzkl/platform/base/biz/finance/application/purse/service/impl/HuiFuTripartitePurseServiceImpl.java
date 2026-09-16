@@ -62,6 +62,10 @@ public class HuiFuTripartitePurseServiceImpl implements TripartitePurseService {
         huifuId = openAccountRes.getHuifuId();
         HuiFuBindCardReq cardReq = saveCommand.getCardReq();
         cardReq.setHuifuId(huifuId);
+        cardReq.setCertNo(accountReq.getLegalCertNo());
+        cardReq.setCertBeginDate(accountReq.getLegalCertBeginDate());
+        cardReq.setCertEndDate(accountReq.getLegalCertEndDate());
+        cardReq.setCertValidType(accountReq.getLegalCertValidType());
 
         // 绑卡
         AccountBindSyncRes syncRes = HuiFuMethod.userBindCard(cardReq);
@@ -119,6 +123,10 @@ public class HuiFuTripartitePurseServiceImpl implements TripartitePurseService {
         huifuId = openAccountRes.getHuifuId();
         HuiFuBindCardReq cardReq = saveCommand.getCardReq();
         cardReq.setHuifuId(huifuId);
+        cardReq.setCertNo(accountReq.getCertNo());
+        cardReq.setCertBeginDate(accountReq.getCertBeginDate());
+        cardReq.setCertEndDate(accountReq.getCertEndDate());
+        cardReq.setCertValidType(accountReq.getCertValidType());
 
         // 绑卡
         AccountBindSyncRes syncRes = HuiFuMethod.userBindCard(cardReq);
@@ -133,7 +141,8 @@ public class HuiFuTripartitePurseServiceImpl implements TripartitePurseService {
         huifuId = syncRes.getHuifuId();
 
         // 将两次请求返回的信息封装到commitInfo
-        CommitInfoExt commitInfoExt = TransferUtils.transfer(saveCommand.getInfoExt(), CommitInfoExt.class);
+        CommitInfoExt commitInfoExt = new CommitInfoExt();
+        TransferUtils.transfer(saveCommand.getInfoExt(), commitInfoExt);
 
         commitInfoExt.setBindCardCashSeqId(tokenNo);
         commitInfoExt.setHuifuId(huifuId);

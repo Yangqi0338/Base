@@ -31,10 +31,6 @@ public interface OrderService {
 
     Long channelRealOrderFreight(OrderCreateCommand orderCreateCommand);
 
-    void memberPaySuccess(String orderNo);
-
-    void memberPaySuccess(Long orderId);
-
     void orderDirectPay(String orderNo);
 
     void deliverCreate(DeliverCommand deliverCommand);

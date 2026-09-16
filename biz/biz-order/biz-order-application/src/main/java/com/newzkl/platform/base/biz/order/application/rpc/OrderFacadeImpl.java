@@ -28,6 +28,7 @@ import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SkuOrderQuery;
 import com.newzkl.platform.base.biz.order.model.res.OrderCreateRes;
 import com.newzkl.platform.base.biz.order.model.vo.OrderVO;
+import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
 import com.newzkl.platform.base.biz.order.model.vo.SkuOrderVO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
@@ -46,11 +47,7 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -182,13 +179,6 @@ public class OrderFacadeImpl implements OrderFacade {
     }
 
     @Override
-    // TODO[#171-seata] 原 Seata @GlobalTransactional 降级为本地事务(Base 未接 Seata); 会员支付成功编排走单体本地事务, 待 Seata 装配后恢复分布式全局事务
-    @Transactional(rollbackFor = Exception.class)
-    public void memberPaySuccess(String orderNo) {
-        orderService.memberPaySuccess(orderNo);
-    }
-
-    @Override
     public void orderChannelPay(String orderNo) {
         orderService.orderBalancePay(orderNo);
     }
@@ -281,6 +271,15 @@ public class OrderFacadeImpl implements OrderFacade {
         }
         log.info("订单状态更新成功，订单ID：{}，{}→{}", orderDTO.getId(), currentState.getValue(), validatedTarget.getValue());
         return true;
+    }
+
+    @Override
+    public Map<Long, String> getOrderNo(List<Long> orderId) {
+        OrderQuery orderQuery = new OrderQuery();
+        orderQuery.setIdList(orderId);
+        orderQuery.resetQueryList();
+        Map<Long, String> collect = orderDomain.orderPage(orderQuery).getRecords().stream().collect(CommonUtil.toMap(OrderVO::getId, OrderVO::getOrderNo));
+        return new HashMap<>(collect);
     }
 
     /**

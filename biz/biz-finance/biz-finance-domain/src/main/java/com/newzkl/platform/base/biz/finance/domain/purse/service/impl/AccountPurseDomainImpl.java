@@ -67,27 +67,27 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public boolean addAmount(AccountPurseAlterRecordReq... reqs) {
-        return doPurseAmount(true, EarningsEnum.PurseAlterTypeEnum.IN, reqs);
+    public void addAmount(AccountPurseAlterRecordReq... reqs) {
+        doPurseAmount(true, EarningsEnum.PurseAlterTypeEnum.IN, reqs);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public boolean refundAddAmount(AccountPurseAlterRecordReq... reqs) {
-        return doPurseAmount(false, EarningsEnum.PurseAlterTypeEnum.IN, reqs);
+    public void refundAddAmount(AccountPurseAlterRecordReq... reqs) {
+        doPurseAmount(false, EarningsEnum.PurseAlterTypeEnum.IN, reqs);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public boolean subAmount(AccountPurseAlterRecordReq... reqs) {
-        return doPurseAmount(false, EarningsEnum.PurseAlterTypeEnum.OUT, reqs);
+    public void subAmount(AccountPurseAlterRecordReq... reqs) {
+        doPurseAmount(false, EarningsEnum.PurseAlterTypeEnum.OUT, reqs);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public boolean rollbackAmount(AccountPurseAlterRecordReq... reqs) {
+    public void rollbackAmount(AccountPurseAlterRecordReq... reqs) {
         // TODO 检查是否可以回滚
-        return doPurseAmount(true, EarningsEnum.PurseAlterTypeEnum.OUT, reqs);
+        doPurseAmount(true, EarningsEnum.PurseAlterTypeEnum.OUT, reqs);
     }
 
     /**
@@ -112,8 +112,8 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
      *                                  防止退化为无 WHERE 的全表 UPDATE
      * @throws PlatformException        任一明细命中 0 行(账户不存在或余额不足)时抛出并回滚
      */
-    public boolean doPurseAmount(boolean relateAward, EarningsEnum.PurseAlterTypeEnum earningAlterType, AccountPurseAlterRecordReq[] reqs) {
-        if (ArrayUtil.isEmpty(reqs)) return true;
+    public void doPurseAmount(boolean relateAward, EarningsEnum.PurseAlterTypeEnum earningAlterType, AccountPurseAlterRecordReq[] reqs) {
+        if (ArrayUtil.isEmpty(reqs));
 
         List<AccountPurseAlterRecordVO> recordVOList = new ArrayList<>();
         for (AccountPurseAlterRecordReq req : reqs) {
@@ -147,7 +147,6 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
             recordVOList.add(recordVO);
         }
         saveAccountPurseAlterRecord(recordVOList);
-        return true;
     }
 
     @Override

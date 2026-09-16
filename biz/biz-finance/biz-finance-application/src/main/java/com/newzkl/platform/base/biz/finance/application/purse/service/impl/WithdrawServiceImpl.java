@@ -96,13 +96,11 @@ public class WithdrawServiceImpl implements WithdrawService {
 
         // 1、扣减收益余额
         AccountPurseAlterRecordReq recordReq = buildAccountPurseAlterRecord(req);
-        boolean flag = accountPurseService.subAmount(recordReq);
-        // false为余额不足
-        if (flag) {
-            // 2、保存申请 (三方钱包只增不查, tripartiteAccountId 由前端传入)
-            req.setAccountType(accountType);
-            withdrawDomain.rollOutApply(req);
-        }
+
+        accountPurseService.subAmount(recordReq);
+        // 2、保存申请 (三方钱包只增不查, tripartiteAccountId 由前端传入)
+        req.setAccountType(accountType);
+        withdrawDomain.rollOutApply(req);
     }
 
     @Override

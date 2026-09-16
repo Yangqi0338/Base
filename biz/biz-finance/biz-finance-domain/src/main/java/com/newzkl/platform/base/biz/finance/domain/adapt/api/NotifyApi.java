@@ -19,5 +19,5 @@ public interface NotifyApi {
      * @param occurredAt 业务真实发生时间(支付成功时刻)
      * @return 账户基础信息, 无则 null
      */
-    void paySuccess(String orderId, LocalDateTime occurredAt);
+    void orderPaySuccess(Long orderId, LocalDateTime occurredAt);
 }

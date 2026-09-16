@@ -161,7 +161,7 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
     @Override
     public Map<OrderEnum.State, Integer> stateCountMap(OrderQuery orderQuery) {
         orderQuery.addGroupField(OrderDO::getOrderState);
-        BizCountMap countMap = orderDAO.countMapWithOrderByQuery(orderDAO.getLw(orderQuery).unwrapAlias(), orderQuery);
+        List<Map<String, Object>> countMap = orderDAO.countMapWithOrderByQuery(orderDAO.getLw(orderQuery).unwrapAlias(), orderQuery);
         Map<OrderEnum.State, Integer> resultMap = new HashMap<>();
         countMap.forEach(map -> {
             Integer count = BizCountMap.getIntCount(map,0);

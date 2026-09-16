@@ -71,8 +71,12 @@ public class PayProvider implements PayFacade {
         subRecordReq.setAmount(subTotalAmount);
         subRecordReq.setAlterType(PurseEnum.AlterType.ORDER_PAY);
         subRecordReq.setJoinRecordId(req.getOrderNo());
-        boolean flag = purseDomain.subAmount(subRecordReq);
-        balancePayResult.setPayState(flag);
+        try {
+            purseDomain.subAmount(subRecordReq);
+        }catch (Exception e) {
+            balancePayResult.setPayState(false);
+        }
+
         return balancePayResult;
     }
 

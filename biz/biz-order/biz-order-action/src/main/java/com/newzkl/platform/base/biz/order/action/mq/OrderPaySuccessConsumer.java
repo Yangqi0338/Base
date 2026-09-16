@@ -39,9 +39,6 @@ public class OrderPaySuccessConsumer extends AbstractMessageMQPushConsumer<Goods
         // 1. 渠道商余额支付编排(扣库存/扣采购金/外部供应链下单)
         orderService.orderBalancePay(orderId);
 
-        // 2. C 端会员支付成功编排
-        orderService.memberPaySuccess(orderId);
-
         // 3. 门店客户支付事件 —— 待接线: biz-order → biz-store 支付出站端口未建, 能力齐后补(deferred)
         log.warn("storeAccountPayEvent 待接线(biz-order→store port 未建), 订单ID: {}", orderId);
 

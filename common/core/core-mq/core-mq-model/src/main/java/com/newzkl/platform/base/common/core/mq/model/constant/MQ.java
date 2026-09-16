@@ -4,12 +4,6 @@ public interface MQ {
 
     interface Tag {
         /**
-         * 支付:支付成功
-         */
-        String PAYMENT_PAY_SUCCESS = "payment:paysuccess";
-        String PAYMENT_PAY_SUCCESS_MESSAGE = "payment-paysuccess-message";
-        String PAYMENT_PAY_SUCCESS_BI_MESSAGE = "payment-paysuccess-bi-message";
-        /**
          * 商品订单:支付成功
          */
         String GOODS_ORDER_PAY_SUCCESS = "goodsorder:paysuccess";

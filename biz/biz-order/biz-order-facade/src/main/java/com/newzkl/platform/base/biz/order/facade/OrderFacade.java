@@ -9,6 +9,7 @@ import com.newzkl.platform.base.biz.order.facade.model.hdh.OrderCallbackRequest;
 import com.newzkl.platform.base.biz.order.facade.model.order.*;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * @author niu
@@ -65,11 +66,6 @@ public interface OrderFacade {
       * @return
       */
      OrderRelationVO orderRelation(Long orderId, Long spuId);
-     /**
-      * C端支付成功
-      * @param orderNo
-      */
-     void memberPaySuccess(String orderNo);
 
      /**
       * 订单渠道商支付
@@ -103,4 +99,6 @@ public interface OrderFacade {
      * @return 处理成功返回 {@code true}, 否则 {@code false}
      */
     boolean handleStatusCallback(OrderCallbackRequest callbackRequest);
+
+    Map<Long, String> getOrderNo(List<Long> orderId);
 }

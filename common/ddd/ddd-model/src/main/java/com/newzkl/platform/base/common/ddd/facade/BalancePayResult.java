@@ -13,5 +13,5 @@ public class BalancePayResult implements PayBaseResult {
     /**
      * 支付状态
      */
-    private boolean payState;
+    private boolean payState = true;
 }

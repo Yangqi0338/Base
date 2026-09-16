@@ -18,6 +18,7 @@ import com.newzkl.platform.base.biz.order.model.req.query.SkuOrderQuery;
 import com.newzkl.platform.base.biz.order.model.res.CompleteSkuOrderRes;
 import com.newzkl.platform.base.biz.order.model.res.DeliverRes;
 import com.newzkl.platform.base.biz.order.model.res.ReceiveSkuOrderRes;
+import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.newzkl.platform.base.common.ddd.facade.GoodsVO;
 import com.newzkl.platform.base.common.ddd.facade.OrderGoodsCheckReq;
 import com.newzkl.platform.base.biz.order.model.support.api.order.OrderGoodsCheckV2Res;
@@ -136,18 +137,6 @@ public class OrderServiceImpl implements OrderService {
         req.setShipProvinceCode(shipVO.getShipProvinceCode());
         req.setShipAddress(shipVO.getShipArea());
         return req;
-    }
-
-    @Override
-    public void memberPaySuccess(String orderNo) {
-        OrderAgg orderAgg = orderDomain.orderAgg(orderNo);
-        doMemberPaySuccess(orderAgg);
-    }
-
-    @Override
-    public void memberPaySuccess(Long orderId) {
-        OrderAgg orderAgg = orderDomain.orderAgg(orderId);
-        doMemberPaySuccess(orderAgg);
     }
 
     @Override
@@ -284,7 +273,7 @@ public class OrderServiceImpl implements OrderService {
                 // 迁移: 原聚合根方法 orderAgg.channelPaySuccess(localMessageFacade, orderRepository) 平展到 application(去聚合根)
                 channelPaySuccess(orderAgg);
             }else {
-                ThrowsException.exception(BaseErrorCode.CUSTOM, "支付失败");
+                ThrowsException.exception(OrderErrorCode.AMOUNT_LESS, "支付失败");
             }
         }else {
             //支付成功
@@ -303,7 +292,7 @@ public class OrderServiceImpl implements OrderService {
             BalancePayReq balancePayReq = getBalancePayReq(orderAgg.getOrder());
             BalancePayResult balancePayResult = payApi.balancePay(balancePayReq);
             if (BooleanUtil.isTrue(balancePayResult.isPayState())) {
-                channelPaySuccess(orderAgg);
+                allPaySuccess(orderAgg);
             } else {
                 ThrowsException.exception(OrderErrorCode.AMOUNT_LESS);
             }
@@ -321,7 +310,7 @@ public class OrderServiceImpl implements OrderService {
             BalancePayReq balancePayReq = getBalancePayReq(orderAgg.getOrder());
             BalancePayResult balancePayResult = payApi.balancePay(balancePayReq);
             if (BooleanUtil.isTrue(balancePayResult.isPayState())) {
-                channelPaySuccess(orderAgg);
+                allPaySuccess(orderAgg);
             } else {
                 ThrowsException.exception(OrderErrorCode.AMOUNT_LESS);
             }
@@ -374,10 +363,7 @@ public class OrderServiceImpl implements OrderService {
                 ThrowsException.exception(BaseErrorCode.REPEAT);
             }
 
-            //门店用户支付 FIXME
-//            localMessageApi.storeAccountPay(order.getStoreId(), order.getAccountId(), order.getMemberAmount());
-
-            orderRepository.batchUpdateSkuOrderState(Arrays.asList(orderNo), null, OrderEnum.State.SENDING);
+            orderRepository.batchUpdateSkuOrderState(Arrays.asList(orderNo), OrderEnum.State.CHANNEL_WAIT_PAY, OrderEnum.State.SENDING);
             // 1、扣减库存
             OrderSnapVO orderSnapVO = order.getOrderSnapVO();
 
@@ -389,14 +375,13 @@ public class OrderServiceImpl implements OrderService {
                 // 通过工厂获取策略
                 // 执行下单
                 ThirdPartyOrderResult result = ThirdPartyOrderProcessor.find().create(outGoods, order);
-                // FIXME[outorder-removed]: 三方履约订单(OutOrder)持久化已删, 构建/落库/日志待后期以新履约模型替换
+                // FIXME[outorder-removed]: TODO
                 // 构建外部订单（传入outGoods，供策略处理特有逻辑如outIds拼接）
                 // List<OutOrder> outOrderList = strategy.buildOutOrders(result, order.getId(), outGoods);
                 // strategy.saveOutOrdersLog(result, thirdPartyOrderService);
                 // orderRepository.outOrderSave(outOrderList);
             }
         }
-        localMessageApi.paySuccessNotify(orderAgg);
 
         // 供货订单支付成功事件: 按"订单 × 供应商"去重投递(同一供应商多 SKU 只投一条 → 订阅方 +1 即一单)
         if (CollUtil.isNotEmpty(orderAgg.getSkuOrderList())) {
@@ -419,50 +404,11 @@ public class OrderServiceImpl implements OrderService {
     public void channelPaySuccess(OrderAgg orderAgg) {
         OrderDTO order = orderAgg.getOrder();
         // 状态修改
-        if(orderAgg.isInit()){
-            order.setOrderState(OrderEnum.State.OPERATOR_WAIT_PAY);
-            order.setOrderStateLog(OrderEnum.State.OPERATOR_WAIT_PAY.toString());
-            OrderSnapVO orderSnapVO = new OrderSnapVO();
-            orderSnapVO.setOrderId(order.getId());
-            order.setOrderSnapVO(orderSnapVO);
-            for (SkuOrderDTO skuOrder : orderAgg.getSkuOrderList()) {
-                skuOrder.setOrderState(OrderEnum.State.OPERATOR_WAIT_PAY);
-                skuOrder.setOrderStateLog(OrderEnum.State.OPERATOR_WAIT_PAY.toString());
-            }
-        } else {
-            int count = orderRepository.batchUpdateOrderState(Collections.singletonList(order.getOrderNo()), OrderEnum.State.CHANNEL_WAIT_PAY, OrderEnum.State.OPERATOR_WAIT_PAY, null);
-            if (count < 1){
-                ThrowsException.exception(BaseErrorCode.REPEAT);
-            }
-            orderRepository.batchUpdateSkuOrderState(Collections.singletonList(order.getOrderNo()), null, OrderEnum.State.OPERATOR_WAIT_PAY);
+        int count = orderRepository.batchUpdateOrderState(Collections.singletonList(order.getOrderNo()), OrderEnum.State.CHANNEL_WAIT_PAY, OrderEnum.State.SENDING, null);
+        if (count < 1){
+            ThrowsException.exception(BaseErrorCode.REPEAT);
         }
-    }
-
-    /**
-     * 支付成功通知
-     * 1. 仅通知选品的sku订单
-     */
-    private void paySuccessNotify(OrderAgg orderAgg) {
-//        GoodsPaySuccessEvent goodsPaySuccessEvent = new GoodsPaySuccessEvent();
-//        goodsPaySuccessEvent.setOrderId(orderAgg.getOrder().getId());
-//        List<SkuOrderMessageVO> skuOrderMessageVOList = new ArrayList<>();
-//        Map<Long, SpuOrderDTO> spuOrderMap = orderAgg.getSpuOrderList().stream().collect(Collectors.toMap(SpuOrderDTO::getSpuId, Function.identity()));
-//        for (SkuOrderDTO skuOrder : orderAgg.getSkuOrderList()) {
-//            SkuOrderMessageVO skuOrderMessageVO = TransferUtils.transfer(skuOrder,SkuOrderMessageVO.class);
-//            skuOrderMessageVO.setChannelId(orderAgg.getOrder().getChannelId());
-//            SpuOrderDTO spuOrder = spuOrderMap.get(skuOrder.getSpuId());
-//            skuOrderMessageVO.setSpuChannelType(spuOrder.getSpuChannelType());
-//            skuOrderMessageVOList.add(skuOrderMessageVO);
-//        }
-//        List<SpuOrderMessageVO> spuOrderMessageVOList = new ArrayList<>();
-//        for (SpuOrderDTO spuOrder : orderAgg.getSpuOrderList()) {
-//            SpuOrderMessageVO spuOrderMessageVO = TransferUtils.transfer(spuOrder,SpuOrderMessageVO.class);
-//            spuOrderMessageVOList.add(spuOrderMessageVO);
-//        }
-//        goodsPaySuccessEvent.setSkuOrderList(skuOrderMessageVOList);
-//        goodsPaySuccessEvent.setSpuOrderList(spuOrderMessageVOList);
-//        //支付成功通知
-//        orderRepository.goodsOrderPaySuccess(goodsPaySuccessEvent);
+        orderRepository.batchUpdateSkuOrderState(Collections.singletonList(order.getOrderNo()), null, OrderEnum.State.SENDING);
     }
 
     private BalancePayReq getBalancePayReq(OrderDTO order) {
@@ -481,21 +427,21 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public List<OrderStateCountVO> countOrderState(OrderQuery orderQuery) {
-        Map<OrderEnum.State, Integer> countMap = orderRepository.stateCountMap(orderQuery);
+        Map<OrderEnum.State, Integer> countMap = Arrays.stream(OrderEnum.State.values())
+                .collect(CommonUtil.groupingSingleBy(Function.identity(), (it)-> 0));
+
+        Map<OrderEnum.State, Integer> stateMap = orderRepository.stateCountMap(orderQuery);
+        Integer refundingCount = refundRepository.countTotalRefunding(orderQuery);
+        stateMap.put(OrderEnum.State.REFUNDING, refundingCount);
+
         List<OrderStateCountVO> orderStateCountList = new ArrayList<>();
         countMap.forEach((state, count) -> {
             OrderStateCountVO orderStateCountVO = new OrderStateCountVO();
             orderStateCountVO.setOrderState(state);
             orderStateCountVO.setCount(count);
+            orderStateCountList.add(orderStateCountVO);
         });
 
-        Integer refundingCount = refundRepository.countTotalRefunding(orderQuery);
-
-        OrderStateCountVO refundingStateVO = new OrderStateCountVO();
-        refundingStateVO.setOrderState(OrderEnum.State.REFUNDING);
-        refundingStateVO.setCount(refundingCount);
-
-        orderStateCountList.add(refundingStateVO);
         return orderStateCountList;
     }
 }
