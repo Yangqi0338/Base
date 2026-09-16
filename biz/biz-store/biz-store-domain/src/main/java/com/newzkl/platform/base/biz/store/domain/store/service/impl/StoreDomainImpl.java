@@ -1,12 +1,15 @@
 package com.newzkl.platform.base.biz.store.domain.store.service.impl;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.lang.Opt;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.store.model.store.entity.Store;
 import com.newzkl.platform.base.biz.store.model.store.entity.StoreCategory;
 import com.newzkl.platform.base.biz.store.model.store.entity.StoreStyle;
+import com.newzkl.platform.base.biz.store.model.store.query.StoreCategoryQuery;
 import com.newzkl.platform.base.biz.store.model.store.query.StoreQuery;
 import com.newzkl.platform.base.biz.store.model.store.req.StoreSaveReq;
+import com.newzkl.platform.base.biz.store.model.store.res.StoreCategoryRes;
 import com.newzkl.platform.base.biz.store.model.store.res.StoreSearchRes;
 import com.newzkl.platform.base.biz.store.model.store.res.StoreRes;
 import com.newzkl.platform.base.biz.store.domain.store.repository.StoreRepository;
@@ -21,6 +24,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * @author muc_fang
@@ -109,7 +115,20 @@ public class StoreDomainImpl implements StoreDomain {
 
     @Override
     public Page<StoreRes> storePage(StoreQuery storeQueryReq) {
-        return storeRepository.storePage(storeQueryReq);
+        Page<StoreRes> page = storeRepository.storePage(storeQueryReq);
+        if (CollUtil.isNotEmpty(page.getRecords())) {
+            // 按门店分类 id 批量查 StoreCategory, 填充分类名称
+            List<Long> typeIds = page.getRecords().stream()
+                    .map(StoreRes::getType).filter(Objects::nonNull).distinct().collect(Collectors.toList());
+            if (CollUtil.isNotEmpty(typeIds)) {
+                StoreCategoryQuery categoryQuery = new StoreCategoryQuery();
+                categoryQuery.setIdList(typeIds);
+                Map<Long, String> nameMap = storeCategoryDomain.queryList(categoryQuery).stream()
+                        .collect(Collectors.toMap(StoreCategoryRes::getId, StoreCategoryRes::getName));
+                page.getRecords().forEach(v -> v.setTypeName(nameMap.getOrDefault(v.getType(), "")));
+            }
+        }
+        return page;
     }
 
     @Override

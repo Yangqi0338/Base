@@ -38,6 +38,8 @@ public class StoreRepositoryImpl implements StoreRepository {
     @Override
     public Long storeSave(Store store) {
         StoreDO storeDO = TransferUtils.transfer(store, StoreDO::new);
+        // StoreDO 字段为 categoryId, 与 Store.type 字段名不一致, 拷贝不到, 手动映射
+        storeDO.setCategoryId(store.getType());
         storeDAO.insert(storeDO);
         return storeDO.getId();
     }
@@ -58,7 +60,7 @@ public class StoreRepositoryImpl implements StoreRepository {
 
     @Override
     public Store store(Long storeId) {
-        return TransferUtils.transfer(storeDAO.selectById(storeId), Store::new);
+        return transferStore(storeDAO.selectById(storeId));
     }
 
     @Override
@@ -74,12 +76,12 @@ public class StoreRepositoryImpl implements StoreRepository {
 
     @Override
     public List<Store> storeList(List<Long> storeIdList) {
-        return TransferUtils.transfers(storeDAO.selectByIds(storeIdList), Store::new);
+        return TransferUtils.transfers(storeDAO.selectByIds(storeIdList), this::transferStore);
     }
 
     @Override
     public Store storeByChannelId(Long channelId) {
-        return TransferUtils.transfer(storeDAO.selectOne(new LambdaQueryWrapper<StoreDO>().eq(StoreDO::getChannelId, channelId)), Store::new);
+        return transferStore(storeDAO.selectOne(new LambdaQueryWrapper<StoreDO>().eq(StoreDO::getChannelId, channelId)));
     }
 
     @Override
@@ -87,7 +89,8 @@ public class StoreRepositoryImpl implements StoreRepository {
         BaseLambdaQueryWrapper<StoreDO> wrapper = storeDAO.buildQueryWrapper(TransferUtils.transfer(storeQueryReq, StoreDO::new));
         wrapper.notEmptyIn(StoreDO::getId, storeQueryReq.getIdList());
         return TransferUtils.transferPage(storeDAO.selectPage(com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport.page(storeQueryReq), wrapper), StoreRes::new,(source, target) -> {
-
+            // StoreDO 字段为 categoryId, 与 StoreRes.type 字段名不一致, 拷贝不到, 手动映射
+            target.setType(source.getCategoryId());
             target.setFanNumber(userFollowApi.countFollower(source.getChannelId()));
         });
     }
@@ -125,6 +128,20 @@ public class StoreRepositoryImpl implements StoreRepository {
 //                .notEmptyEq(StoreDO::getCategoryId, store.getType())
                 .notEmptyEq(StoreDO::getIsModelShop, store.getIsModelShop())
                 .notEmptyEq(StoreDO::getStyleCode, store.getStyleCode());
-        return TransferUtils.transfers(storeDAO.selectList(wrapper), Store::new);
+        return TransferUtils.transfers(storeDAO.selectList(wrapper), this::transferStore);
+    }
+
+    /**
+     * StoreDO -> Store 转换
+     *
+     * <p>StoreDO 的分类字段为 categoryId, 与 Store.type 字段名不一致,
+     * TransferUtils 按字段名拷贝会丢失, 此处统一手动映射。</p>
+     */
+    private Store transferStore(StoreDO storeDO) {
+        Store store = TransferUtils.transfer(storeDO, Store::new);
+        if (storeDO != null) {
+            store.setType(storeDO.getCategoryId());
+        }
+        return store;
     }
 }

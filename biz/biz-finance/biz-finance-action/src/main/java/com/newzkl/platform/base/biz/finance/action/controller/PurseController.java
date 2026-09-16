@@ -118,6 +118,9 @@ public class PurseController {
      */
     @PostMapping("/queryAccountPurseAlterRecords")
     public PlatformResult<Page<AccountPurseAlterRecordVO>> queryAccountPurseAlterRecords(@RequestBody @Valid AccountPurseAlterRecordQuery req) {
+        if (req.getAccountType() == null) {
+            req.setAccountType(PurseEnum.User.getByRole(SecurityUtils.getIdentity()));
+        }
         return PlatformResult.success(accountPurseDomain.queryAccountPurseAlterRecords(req));
     }
 

@@ -2,6 +2,8 @@ package com.newzkl.platform.base.biz.store.model.store.entity;
 
 import lombok.Data;
 
+import java.time.LocalDateTime;
+
 /**
 * 门店
 * @author fang
@@ -86,4 +88,8 @@ public class Store{
      */
     private String contactPhone;
 
+    /**
+     * 创建时间
+     */
+    private LocalDateTime createTime;
 }
