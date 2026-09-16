@@ -83,6 +83,14 @@ public class DistributionGoodsDetailRes implements Serializable {
     private Long storeId;
 
     /**
+     * 门店名称
+     *
+     * @ext 推荐铺货/推荐门店接口
+     * 详情接口按装配情况返回
+     */
+    private String storeName;
+
+    /**
      * 商品状态 0:下架  1：上架  -1：回收站
      */
     private Integer goodsState;

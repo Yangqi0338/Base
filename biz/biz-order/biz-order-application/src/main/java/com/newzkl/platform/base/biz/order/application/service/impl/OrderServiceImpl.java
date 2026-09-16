@@ -20,7 +20,7 @@ import com.newzkl.platform.base.biz.order.model.res.DeliverRes;
 import com.newzkl.platform.base.biz.order.model.res.ReceiveSkuOrderRes;
 import com.newzkl.platform.base.common.ddd.facade.GoodsVO;
 import com.newzkl.platform.base.common.ddd.facade.OrderGoodsCheckReq;
-import com.newzkl.platform.base.biz.order.model.support.api.order.OrderGoodsCheckRes;
+import com.newzkl.platform.base.biz.order.model.support.api.order.OrderGoodsCheckV2Res;
 import com.newzkl.platform.base.biz.order.model.support.api.order.OrderSkuVO;
 import com.newzkl.platform.base.biz.order.model.vo.*;
 import com.newzkl.platform.base.common.core.model.money.Money;
@@ -110,7 +110,7 @@ public class OrderServiceImpl implements OrderService {
         // 2、获取商品信息、校验商品状态、库存并返回运费
         List<OrderItemCommand> orderGoodsList = orderCreateCommand.getOrderGoodsList();
         List<GoodsVO> goodsList = buildGoodsVO(orderGoodsList);
-        PlatformResult<OrderGoodsCheckRes> result = goodsApi.orderCheck(buildOrderGoodsCheckReq(orderCreateCommand, new MemberOrderCreateCommand()), goodsList);
+        PlatformResult<OrderGoodsCheckV2Res> result = goodsApi.orderCheck(buildOrderGoodsCheckReq(orderCreateCommand, new MemberOrderCreateCommand()), goodsList);
         Map<Long, Money> goodsFreight = result.getData().getGoodsFreight();
         return goodsFreight.values().stream().mapToLong(Money::getCent).sum();
     }

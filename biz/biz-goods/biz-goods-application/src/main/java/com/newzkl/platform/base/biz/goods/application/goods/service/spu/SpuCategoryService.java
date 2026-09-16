@@ -1,7 +1,6 @@
 package com.newzkl.platform.base.biz.goods.application.goods.service.spu;
 
 
-import com.newzkl.platform.base.biz.goods.model.goods.query.brand.PalletCategoryPageQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.query.spu.SpuCategoryQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.SpuCategoryVO;
 import com.newzkl.platform.base.common.ddd.facade.ApiCategoryVO;
@@ -24,14 +23,6 @@ public interface SpuCategoryService {
     void bindIndustry(Long industryId, Long categoryId, boolean bind);
 
     /**
-     * 查询行业下分类
-     *
-     * @param industryIdList
-     * @return
-     */
-    List<Long> idListByIndustryId(List<Long> industryIdList);
-
-    /**
      * 绑定品牌
      *
      * @param categoryId
@@ -49,15 +40,5 @@ public interface SpuCategoryService {
      * app市场分类查询列表
      */
     List<SpuCategoryVO> appCategoryList(SpuCategoryQuery categoryQuery);
-
-    /**
-     * 货盘分类分页
-     */
-    List<SpuCategoryVO> palletCategoryList(PalletCategoryPageQuery categoryQuery);
-
-    /**
-     * API-分类列表
-     */
-    List<ApiCategoryVO> apiCategoryList(Long accountId, Long pid);
 
 }

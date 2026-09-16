@@ -28,12 +28,8 @@ import java.util.stream.Collectors;
  * 旧 xml 未随本仓迁移, 分页改由 MyBatis-Plus wrapper 表达, 不调用未绑定的
  * {@link IndustryDAO#queryPage} (无 mapper xml, 调用即 Invalid bound statement)。</p>
  *
- * <p>gap 方法:</p>
- * <ul>
- *   <li>{@link IndustryRepositoryImpl#buildPageQuery} — 旧实现依赖运营商域 {@code operatorFacade
- *   .operatorTypeThirdIdGroupCountQuery} 取已绑定行业 ID 再反填 notIndustryIdList,
- *   本模块无账号/运营商域出口, 跨域能力缺失</li>
- * </ul>
+ * <p>operatorFilter=1 场景(排除运营商已占用行业)已由 domain 层经 {@code OperatorApi}
+ * 出站端口接通账户域 OperatorFacade, 旧 buildPageQuery 桩随之移除</p>
  *
  * @author KC
  */
@@ -97,11 +93,5 @@ public class IndustryRepositoryImpl extends RepositorySupport implements Industr
                                 IndustryDO::getId, industryQuery.getNotIndustryIdList())
                         .orderByDesc(IndustryDO::getId));
         return TransferUtils.transferPage(page, IndustryVO::new);
-    }
-
-    @Override
-    public void buildPageQuery(IndustryPageQuery industryQuery) {
-        throw new UnsupportedOperationException(
-                "TODO[infra-gap]: 运营商域 operatorTypeThirdIdGroupCountQuery 跨域查询缺失, 无法反填 notIndustryIdList");
     }
 }

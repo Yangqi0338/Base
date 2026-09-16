@@ -27,8 +27,13 @@ import java.util.List;
  * 类级路径与方法级路径逐字沿用旧契约。</p>
  *
  * <p>迁移说明: 旧 page 回 {@code PageInfo<UserCollectionVO>}, 本仓保留 {@code Page} 分页壳直返;
- * 旧出参 {@code UserCollectionVO} 归并为 {@code UserCollection}(sellNum 字段已补, 但跨域富化未接,
- * 恒为 null, 见服务层跨域缺口)。<b>前端契约变</b> (出参 list → records)。</p>
+ * 旧出参 {@code UserCollectionVO} 归并为 {@code UserCollection}(sellNum 已补,
+ * 跨域富化经 {@code StoreGoodsApi} → biz-market {@code StoreGoodsFacade} 已接线, 2026-09-15)。
+ * <b>前端契约变</b> (出参 list → records; price 为 Money 元字符串口径,
+ * collection.vue 旧的 {@code parseInt(price)/100} 需删除)。</p>
+ *
+ * <p>入参兼容: {@code storeGoodsId} 收 {@code @JsonAlias("storeDistributionId")},
+ * 兼容旧契约与 mmt-app 现役字段名。</p>
  *
  * @author KC
  */

@@ -18,20 +18,13 @@
         t.category_Id
     </select>
 
-    <!-- 按列名增量更新单个 SPU (迁移自 new-scm SpuDAO.xml 的 editColumn) -->
-    <update id="editColumn">
-        update spu set
-        <foreach collection="columnList" item="column" separator="," close="" open="">
-            `${column.name}` = `${column.name}` + #{column.count,jdbcType=INTEGER}
-        </foreach>
-        where id = #{id,jdbcType=BIGINT}
-    </update>
-
-    <!-- 按时间分组统计 SPU 数 (迁移自 new-scm SpuDAO.xml 的 spuCount) -->
+    <!-- 按时间分组统计 SPU 数 (迁移自 new-scm SpuDAO.xml 的 spuCount;
+         %H 为 24 小时制, 与 Java 侧补桶 pattern yyyy-MM-dd-HH 对齐;
+         new-scm 原写作 %h (12 小时制), 下午时段桶键永不命中属存量 bug, 本仓修正) -->
     <select id="spuCount" resultType="com.newzkl.platform.base.common.ddd.model.res.GroupCountRes">
         select
         <if test="query.groupType == 0">
-            DATE_FORMAT(create_time, '%Y-%m-%d-%h') as transDay,
+            DATE_FORMAT(create_time, '%Y-%m-%d-%H') as transDay,
         </if>
         <if test="query.groupType == 1">
             DATE_FORMAT(create_time, '%Y-%m-%d') as transDay,
@@ -61,24 +54,6 @@
         <where>
             ${ew.sqlSegment}
         </where>
-    </select>
-
-    <!-- 按供应商分组统计 (迁移自 new-scm SpuDAO.xml 的 countByCondition) -->
-    <select id="countByCondition" resultType="java.util.Map">
-        select
-        ${query.fieldSQL}
-        from spu t
-        <where>
-            ${query.buildInSQL('supplierIdList', 'account_id')}
-            <if test="query.createStartTime != null">
-                AND create_time >= #{query.createStartTime}
-            </if>
-            <if test="query.createEndTime != null">
-                AND create_time &lt; #{query.createEndTime}
-            </if>
-        </where>
-        ${query.groupSQL}
-        ${query.sortSQL}
     </select>
 
     <!-- SPU 视图分页 (迁移自 new-scm SpuDAO.xml 的 detail; 分页壳由 PageInfo 改为 MyBatis-Plus Page + QueryWrapper) -->

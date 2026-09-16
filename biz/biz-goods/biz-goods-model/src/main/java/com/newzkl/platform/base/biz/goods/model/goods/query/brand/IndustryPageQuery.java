@@ -34,7 +34,4 @@ public class IndustryPageQuery extends PageQuery {
      * not行业ID list
      */
     private List<Long> notIndustryIdList;
-
-    /* 过滤渠道商 */
-    private Integer operatorFilter;
 }

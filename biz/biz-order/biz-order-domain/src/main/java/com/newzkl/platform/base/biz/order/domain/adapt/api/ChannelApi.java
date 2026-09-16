@@ -20,14 +20,6 @@ public interface ChannelApi {
     List<ChannelDTO> channelList(List<Long> idList, String channelName);
 
     /**
-     * 查询渠道商分润配置
-     *
-     * @param channelId 渠道商账户ID
-     * @return 分润配置, 无则 null
-     */
-    EarningsConfigRpcVO channelEarningsConfig(Long channelId);
-
-    /**
      * 查询渠道商当前服务费
      *
      * @param channelId 渠道商账户ID

@@ -3,27 +3,40 @@ package com.newzkl.platform.base.biz.user.application.relation.service.impl;
 import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.user.application.relation.service.UserCollectionService;
+import com.newzkl.platform.base.biz.user.domain.adapt.api.StoreGoodsApi;
 import com.newzkl.platform.base.biz.user.domain.adapt.repository.UserCollectionRepository;
 import com.newzkl.platform.base.biz.user.model.relation.req.UncollectedProductReq;
 import com.newzkl.platform.base.biz.user.model.relation.req.UserCollectionCreateReq;
 import com.newzkl.platform.base.biz.user.model.relation.query.UserCollectionQuery;
 import com.newzkl.platform.base.biz.user.model.relation.req.UserCollectionReq;
 import com.newzkl.platform.base.biz.user.model.relation.dto.UserCollectionDTO;
+import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
+import com.newzkl.platform.base.common.ddd.facade.StoreGoodsDetailRpcVO;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * 用户收藏应用服务实现
  *
- * <p>编排"查已删记录 → 复活 or 新建"。跨域缺口见 {@code UserCollectionService} 类注释。</p>
+ * <p>编排"查已删记录 → 复活 or 新建"(取消收藏为物理删, 实际只走新建)。跨域富化经
+ * {@link StoreGoodsApi} 端口调 biz-market {@code StoreGoodsFacade} 已接线:
+ * collect 回填铺货快照(storeId/spuId/skuId/price), list/page 富化实时
+ * price/sellNum/spuName/mainImage/storeId, 对等旧 {@code ISpuFacade} +
+ * {@code IDistributionRpcFacade} 的富化逻辑。</p>
  *
  * @author KC
  */
@@ -34,6 +47,8 @@ public class UserCollectionServiceImpl implements UserCollectionService {
 
     private final UserCollectionRepository userCollectionRepository;
 
+    private final StoreGoodsApi storeGoodsApi;
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public UserCollectionDTO collectProduct(UserCollectionCreateReq req) {
@@ -42,16 +57,26 @@ public class UserCollectionServiceImpl implements UserCollectionService {
 
         return userCollectionRepository.findWithDeletedByUserIdAndProductId(userId, storeGoodsId)
                 .orElseGet(() -> {
-                    // TODO[infra-gap] 旧实现先经 IDistributionRpcFacade.selectById 校验铺货并回填
-                    //  storeId/spuId/skuId/price，中台无 market 出站端口，改用入参快照。
+                    // 对等旧逻辑: 经铺货端口校验并回填 storeId/spuId/skuId/price 快照
+                    // (前端只带 storeDistributionId/spuName/mainImage)
+                    StoreGoodsDetailRpcVO distribution = storeGoodsApi.selectById(storeGoodsId);
+                    if (distribution == null || distribution.getId() == null) {
+                        ThrowsException.exception(BaseErrorCode.PARAM.getCode(), "无效的铺货ID：" + storeGoodsId);
+                    }
                     UserCollectionDTO newCollection = TransferUtils.transfer(req, UserCollectionDTO::new, (source, target) -> {
+                        target.setStoreId(distribution.getStoreId());
+                        target.setSpuId(distribution.getGoodsId());
+                        target.setSkuId(distribution.getSkuId());
+                        if (target.getPrice() == null) {
+                            target.setPrice(distribution.getSellPrice());
+                        }
                         target.setIsValid(true);
                         target.setIsDeleted(false);
                         target.setCollectionTime(LocalDateTime.now());
                     });
                     UserCollectionDTO saved = userCollectionRepository.save(newCollection);
                     log.info("用户[{}]新增收藏：铺货ID={}, SPU={}, SKU={}",
-                            userId, storeGoodsId, req.getSpuId(), req.getSkuId());
+                            userId, storeGoodsId, distribution.getGoodsId(), distribution.getSkuId());
                     return saved;
                 });
     }
@@ -81,9 +106,7 @@ public class UserCollectionServiceImpl implements UserCollectionService {
 
     @Override
     public List<UserCollectionDTO> getUserCollections(Long userId) {
-        // TODO[infra-gap] 旧实现经 ISpuFacade/IDistributionRpcFacade 富化商品名/主图/售价/销量，
-        //  中台无对应出站端口，出参保持收藏时刻快照。
-        return userCollectionRepository.findByUserId(userId);
+        return enrich(userCollectionRepository.findByUserId(userId));
     }
 
     @Override
@@ -95,7 +118,55 @@ public class UserCollectionServiceImpl implements UserCollectionService {
 
     @Override
     public Page<UserCollectionDTO> getUserCollectionsPage(UserCollectionQuery query) {
-        // TODO[infra-gap] 同 getUserCollections，商品实时数据未富化（含 sellNum）。
-        return userCollectionRepository.findPageByUserId(query);
+        Page<UserCollectionDTO> page = userCollectionRepository.findPageByUserId(query);
+        page.setRecords(enrich(page.getRecords()));
+        return page;
+    }
+
+    /**
+     * 铺货实时数据富化
+     *
+     * <p>对等旧 {@code enhanceCollectionVOs}: 按铺货ID批量查 {@code StoreGoodsFacade},
+     * 覆盖 price(实时销售价)/sellNum/spuName/mainImage/storeId; 铺货已删的保留收藏快照。</p>
+     *
+     * @param list 收藏列表
+     * @return 富化后的收藏列表
+     */
+    private List<UserCollectionDTO> enrich(List<UserCollectionDTO> list) {
+        if (CollUtil.isEmpty(list)) {
+            return list;
+        }
+        List<Long> storeGoodsIds = list.stream()
+                .map(UserCollectionDTO::getStoreGoodsId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+        if (storeGoodsIds.isEmpty()) {
+            return list;
+        }
+        Map<Long, StoreGoodsDetailRpcVO> distributionMap = storeGoodsApi.listByIds(storeGoodsIds).stream()
+                .filter(vo -> vo.getId() != null)
+                .collect(Collectors.toMap(StoreGoodsDetailRpcVO::getId, Function.identity(), (a, b) -> a));
+        list.forEach(dto -> {
+            StoreGoodsDetailRpcVO vo = distributionMap.get(dto.getStoreGoodsId());
+            if (vo == null) {
+                return;
+            }
+            if (vo.getSellPrice() != null) {
+                dto.setPrice(vo.getSellPrice());
+            }
+            dto.setSellNum(vo.getSellNum());
+            if (StringUtils.isNotBlank(vo.getSpuName())) {
+                dto.setSpuName(vo.getSpuName());
+            }
+            String img = StringUtils.isNotBlank(vo.getSkuImg()) ? vo.getSkuImg() : vo.getSpuImg();
+            if (StringUtils.isNotBlank(img)) {
+                dto.setMainImage(img);
+            }
+            if (vo.getStoreId() != null) {
+                dto.setStoreId(vo.getStoreId());
+            }
+        });
+        return list;
     }
 }

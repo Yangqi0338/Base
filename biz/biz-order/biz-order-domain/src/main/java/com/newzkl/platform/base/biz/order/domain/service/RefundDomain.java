@@ -28,16 +28,8 @@ public interface RefundDomain {
      */
     RefundCreateRes refundCreate(RefundCommand refundCommand, OrderAggVO orderAggVO);
     /**
-     * 同意售后 api接口用
-     * @param refundId
-     * @param role
-     * @return
-     */
-    RefundAuditRes agreeAudit(Long refundId, AccountEnum.Identity identity);
-    /**
      * 拒绝售后 api接口用
      * @param refundId
-     * @param role
      * @param reason
      * @return
      */
@@ -45,7 +37,6 @@ public interface RefundDomain {
     /**
      * 同意售后 给平台用
      * @param refundId
-     * @param role
      * @return
      */
     RefundAuditRes agreeAuditV2(Long refundId, AccountEnum.Identity identity);

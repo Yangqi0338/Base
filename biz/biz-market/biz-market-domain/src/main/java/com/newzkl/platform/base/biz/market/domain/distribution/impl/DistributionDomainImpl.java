@@ -2,8 +2,10 @@ package com.newzkl.platform.base.biz.market.domain.distribution.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.collection.CollectionUtil;
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.GoodsApi;
+import com.newzkl.platform.base.biz.market.domain.adapt.api.StoreApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.StoreGoodsRepository;
 import com.newzkl.platform.base.biz.market.domain.distribution.StoreGoodsDomain;
 import com.newzkl.platform.base.biz.market.model.dto.distribution.StateNotifyDTO;
@@ -54,6 +56,7 @@ public class DistributionDomainImpl implements StoreGoodsDomain {
 
     private final StoreGoodsRepository storeGoodsRepository;
     private final GoodsApi goodsApi;
+    private final StoreApi storeApi;
 
     @Override
     public void upDownEvent(UpDownReq upDownReq) {
@@ -113,7 +116,35 @@ public class DistributionDomainImpl implements StoreGoodsDomain {
 
     @Override
     public Page<DistributionGoodsListOPVO> queryDistributionsOverallPlatform(DistributionsPageQuery query) {
-        return TransferUtils.transferPage(storeGoodsRepository.queryDistributionsOverallPlatform(query), DistributionGoodsListOPVO::new);
+        Page<DistributionGoodsListOPVO> page = TransferUtils.transferPage(storeGoodsRepository.queryDistributionsOverallPlatform(query), DistributionGoodsListOPVO::new);
+        List<DistributionGoodsListOPVO> list = page.getRecords();
+        if (CollUtil.isEmpty(list)) {
+            return page;
+        }
+        list.forEach(item -> {
+            if (item.getSellNum() == null) {
+                item.setSellNum(0);
+            }
+            if (item.getVirtualSaleNum() == null) {
+                item.setVirtualSaleNum(0);
+            }
+        });
+        // 门店名富化(对等旧 storeFacade.batchQueryStoreInfo), storeId 为 String 需安全转 Long
+        List<Long> storeIds = list.stream()
+                .map(DistributionGoodsListOPVO::getStoreId)
+                .filter(StrUtil::isNotBlank)
+                .map(DistributionDomainImpl::parseLongOrNull)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(java.util.stream.Collectors.toList());
+        Map<Long, String> storeNameMap = storeApi.mapStoreNames(storeIds);
+        list.forEach(item -> {
+            Long storeId = parseLongOrNull(item.getStoreId());
+            if (storeId != null) {
+                item.setStoreName(storeNameMap.get(storeId));
+            }
+        });
+        return page;
     }
 
     @Override
@@ -208,7 +239,28 @@ public class DistributionDomainImpl implements StoreGoodsDomain {
 
     @Override
     public Page<DistributionRandomVO> randomSelectedGoodsPage(DistributionRandomPageQuery query) {
-        return storeGoodsRepository.randomSelectedGoodsPage(query);
+        Page<DistributionRandomVO> page = storeGoodsRepository.randomSelectedGoodsPage(query);
+        List<DistributionRandomVO> list = page.getRecords();
+        if (CollUtil.isEmpty(list)) {
+            return page;
+        }
+        list.forEach(item -> {
+            if (item.getSellNum() == null) {
+                item.setSellNum(0);
+            }
+            if (item.getVirtualSaleNum() == null) {
+                item.setVirtualSaleNum(0);
+            }
+        });
+        // 门店名富化(对等旧 storeFacade.batchQueryStoreInfo)
+        List<Long> storeIds = list.stream()
+                .map(DistributionRandomVO::getStoreId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(java.util.stream.Collectors.toList());
+        Map<Long, String> storeNameMap = storeApi.mapStoreNames(storeIds);
+        list.forEach(item -> item.setStoreName(storeNameMap.get(item.getStoreId())));
+        return page;
     }
 
     @Override
@@ -238,12 +290,60 @@ public class DistributionDomainImpl implements StoreGoodsDomain {
 
     @Override
     public List<DistributionGoodsDetailRes> queryRecommendationDistributions() {
-        return storeGoodsRepository.queryRecommendationDistributions();
+        return enrichRecommendList(storeGoodsRepository.queryRecommendationDistributions());
     }
 
     @Override
     public List<DistributionGoodsDetailRes> queryRecommendationStores() {
-        return storeGoodsRepository.queryRecommendationStores();
+        return enrichRecommendList(storeGoodsRepository.queryRecommendationStores());
+    }
+
+    /**
+     * 推荐铺货/门店列表富化
+     *
+     * <p>sellNum/virtualSaleNum null→0 (C 端列表语义, 铺货行 sell_num 可空);
+     * storeName 按 storeId 批量映射(旧版推荐接口未返, 前端集市页渲染需要, 本次补齐)。</p>
+     *
+     * @param list 推荐列表
+     * @return 富化后的列表
+     */
+    private List<DistributionGoodsDetailRes> enrichRecommendList(List<DistributionGoodsDetailRes> list) {
+        if (CollUtil.isEmpty(list)) {
+            return list;
+        }
+        list.forEach(item -> {
+            if (item.getSellNum() == null) {
+                item.setSellNum(0);
+            }
+            if (item.getVirtualSaleNum() == null) {
+                item.setVirtualSaleNum(0);
+            }
+        });
+        List<Long> storeIds = list.stream()
+                .map(DistributionGoodsDetailRes::getStoreId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(java.util.stream.Collectors.toList());
+        Map<Long, String> storeNameMap = storeApi.mapStoreNames(storeIds);
+        list.forEach(item -> item.setStoreName(storeNameMap.get(item.getStoreId())));
+        return list;
+    }
+
+    /**
+     * String → Long 安全转换(非法值返回 null 而不是抛错)
+     *
+     * @param value 字符串
+     * @return Long 值或 null
+     */
+    private static Long parseLongOrNull(String value) {
+        if (StrUtil.isBlank(value)) {
+            return null;
+        }
+        try {
+            return Long.parseLong(value.trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     @Override

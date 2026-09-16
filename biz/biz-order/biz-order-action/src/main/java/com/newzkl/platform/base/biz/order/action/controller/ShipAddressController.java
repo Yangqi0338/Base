@@ -5,6 +5,8 @@ import com.newzkl.platform.base.biz.order.domain.service.ShipAddressDomain;
 import com.newzkl.platform.base.biz.order.model.req.query.ShipAddressQuery;
 import com.newzkl.platform.base.biz.order.model.req.ShipAddressReq;
 import com.newzkl.platform.base.biz.order.model.res.ShipAddressRes;
+import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.core.model.req.IdCommand;
@@ -49,6 +51,28 @@ public class ShipAddressController {
         shipAddressReq.setIdentity(SecurityUtils.getIdentity());
         shipAddressReq.setAccountId(SecurityUtils.getAccountId());
         return PlatformResult.success(shipAddressDomain.save(shipAddressReq));
+    }
+
+    /**
+     * 收货地址修改
+     *
+     * <p>对齐旧 {@code com.zkl.scm.user.interfaces.controller.ShipAddressController#shipAddressEdit}
+     * 契约 ({@code POST shipAddressUpdate} → Void); 行为复用 {@code save} 的 id 非空分支
+     * (更新 + 默认地址排他), 与旧 {@code shipAddressEdit} 一致。</p>
+     *
+     * @param shipAddressReq 收货地址入参(id 必填)
+     * @return 空结果
+     */
+    @PostMapping("shipAddressUpdate")
+    @FuncPermission("收货地址修改")
+    public PlatformResult<Void> shipAddressUpdate(@Validated @RequestBody ShipAddressReq shipAddressReq) {
+        if (shipAddressReq.getId() == null) {
+            ThrowsException.exception(BaseErrorCode.PARAM.getCode(), "地址ID不能为空");
+        }
+        shipAddressReq.setIdentity(SecurityUtils.getIdentity());
+        shipAddressReq.setAccountId(SecurityUtils.getAccountId());
+        shipAddressDomain.save(shipAddressReq);
+        return PlatformResult.success();
     }
 
     /**

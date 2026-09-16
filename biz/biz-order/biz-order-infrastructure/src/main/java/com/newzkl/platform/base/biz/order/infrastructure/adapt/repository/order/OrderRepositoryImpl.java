@@ -331,11 +331,6 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
     }
 
     @Override
-    public EarningsConfigRpcVO channelEarningsConfig(Long channelId) {
-        return channelApi.channelEarningsConfig(channelId);
-    }
-
-    @Override
     public List<AlreadyDeliverRes> getAlreadyDeliverResList(String orderNo, List<Long> skuIds) {
         SkuOrderQuery skuOrderQuery = new SkuOrderQuery();
         skuOrderQuery.setOrderNo(orderNo);

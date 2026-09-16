@@ -9,6 +9,8 @@ import lombok.EqualsAndHashCode;
 import org.dromara.autotable.annotation.Index;
 import org.dromara.autotable.annotation.OldColumnName;
 
+import java.time.LocalDateTime;
+
 /**
  * 用户商品收藏持久化对象
  *
@@ -83,6 +85,11 @@ public class UserCollectionDO extends BaseDO {
      * @ext 快照
      */
     private String mainImage;
+
+    /**
+     * 收藏时间
+     */
+    private LocalDateTime collectionTime;
 
     /**
      * 是否有效

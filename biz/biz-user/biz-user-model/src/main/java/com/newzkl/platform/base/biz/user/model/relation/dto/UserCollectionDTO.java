@@ -81,11 +81,8 @@ public class UserCollectionDTO {
      * 已售数量（销量）
      *
      * <p>对齐源 {@code UserCollectionVO.sellNum}，前端 {@code mmt-app/pages/subOrder/collection.vue}
-     * 渲染「已售{{item.sellNum}}」。源值来自 {@code IDistributionRpcFacade#queryGoodsSellNum}
-     * 实时富化（非收藏快照列）。</p>
-     *
-     * <p>TODO[infra-gap] 该能力在 biz-market（{@code DistributionDomain#queryGoodsSellNum}），
-     * biz-user 无对应出站端口，当前恒为 null。</p>
+     * 渲染「已售{{item.sellNum}}」。经 {@code StoreGoodsApi} 端口实时富化（非收藏快照列），
+     * 已接线 (2026-09-15, planning 57)。</p>
      */
     private Integer sellNum;
 

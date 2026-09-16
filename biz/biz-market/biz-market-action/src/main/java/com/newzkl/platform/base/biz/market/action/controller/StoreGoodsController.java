@@ -37,19 +37,12 @@ import java.util.List;
  * <p>迁移自 {@code com.zkl.scm.market.interfaces.distribution.DistributionController},
  * 类级与方法级路径、HTTP verb 逐字沿用。</p>
  *
- * <p>未迁端点 (依赖跨域 RPC 或 Base 缺失端口):</p>
+ * <p>端点迁移说明:</p>
  * <ul>
- *   <li>{@code GET /getDistributionGoodsDetail}、{@code GET /getDistributionGoodsDetailByStoreId}
- *       (后者与前者在旧侧是同名重载, 差别为门店 ID 取当前账号还是入参):
- *       旧实现须经 goods 域 {@code SpuFacade}(spu/sku 详情)、{@code ShortVideoFacade}(商品视频)
- *       与 account 域 {@code AccountFacade}(门店账号) 三个 Dubbo Facade 组装
- *       {@code DistributionGoodsDetailRes}; Base 侧 market 域尚无对应出站端口。
- *       响应主体字段 (商品名 / 图 / 属性 / sku / 视频) 全部来自这三个域, 仅凭 market
- *       自有铺货表只能拼出空壳, 补端口须为 biz-market-infrastructure 增加
- *       {@code biz-goods-facade} 与 {@code biz-account-facade} 依赖 (pom 改动), 故记阻塞不补。</li>
- *   <li>{@code POST /recoverGoods/&#123;goodsId&#125;}: {@code DistributionDomain} 与
- *       {@code DistributionRepository} 均无 {@code recoverGoods} 端口,
- *       {@code StoreGoodsDAO} 亦无对应语句。</li>
+ *   <li>{@code GET /getDistributionGoodsDetail} 与 {@code GET /getDistributionGoodsDetailByStoreId}
+ *       已迁: 经 market 域 {@code GoodsApi} 出站端口 (@RpcReference biz-goods {@code ISpuFacade})
+ *       组装 spu/sku 详情; 前者门店 ID 取入参或当前账号, 后者强制取入参 (2026-09-15, planning 57)。</li>
+ *   <li>{@code POST /recoverGoods/&#123;goodsId&#125;} 已迁。</li>
  * </ul>
  *
  * @author KC

@@ -46,11 +46,9 @@ public class RefundFacadeImpl implements RefundFacade {
 
     private final RefundDomain refundDomain;
     private final RefundService refundService;
-    private final GoodsApi goodsApi;
     private final OrderFacade orderFacade;
     private final SupplierApi supplierApi;
     private final QueryService queryService;
-    private final OrderDomain orderDomain;
     private final RefundRepository refundRepository;
 
     @Override
@@ -92,16 +90,6 @@ public class RefundFacadeImpl implements RefundFacade {
     @Override
     public void apiStop(Long accountId, Long refundId) {
         refundDomain.stopAudit(AccountEnum.Identity.CHANNEL, accountId, refundId);
-    }
-
-    @Override
-    public void apiPass(Long accountId, Long refundId) {
-        refundDomain.agreeAudit(refundId, AccountEnum.Identity.CHANNEL);
-    }
-
-    @Override
-    public void apiRefuse(Long accountId, Long refundId) {
-        refundDomain.refuseAudit(refundId, AccountEnum.Identity.CHANNEL, "");
     }
 
     @Override

@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.goods.infrastructure.adapt.repository;
 
 import cn.hutool.core.bean.copier.CopyOptions;
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.date.DateUtil;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.DistributionApi;
@@ -32,7 +33,6 @@ import com.newzkl.platform.base.common.ddd.facade.GoodsCountVO;
 import com.newzkl.platform.base.common.ddd.facade.GoodsVO;
 import com.newzkl.platform.base.biz.goods.rpc.model.order.OrderGoodsInfoVO;
 import com.newzkl.platform.base.biz.goods.rpc.model.spu.SkuQuery;
-import com.newzkl.platform.base.common.ddd.facade.SpuCountQuery;
 import com.newzkl.platform.base.common.ddd.facade.SpuQuery;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
@@ -40,25 +40,30 @@ import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
+import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.query.TimeQuery;
-import com.newzkl.platform.base.common.ddd.model.vo.EditColumnVO;
+import com.newzkl.platform.base.common.ddd.model.res.GroupCountRes;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * SPU 仓储实现
  *
  * <p>补齐裸端口: {@code SpuRepository} 此前全仓无实现类, 注入方 (SpuDomainImpl /
  * SpuServiceImpl) 启动即 NoSuchBeanDefinitionException
- * 本类以 MyBatis-Plus {@code BaseMapper} 能力实现 CRUD / 分页 / 条件查询, 其余能力显式抛
- * {@code UnsupportedOperationException}, 不静默返回 null 或空集合冒充成功。</p>
+ * 本类以 MyBatis-Plus {@code BaseMapper} 能力实现 CRUD / 分页 / 条件查询。</p>
  *
  * <p>枚举字段说明: {@code SpuDO} 的 state/deliverTimeType/auditState/type 为枚举, 而 VO 侧为 Integer。
  * Hutool 默认拷贝对 Integer↔Enum 走 ordinal 语义, 与本项目 {@code @EnumValue} 的 code 语义不一致
@@ -68,22 +73,11 @@ import java.util.Set;
  * 反向 DTO → DO 一律排除 {@code AUDIT_PROPS}: DTO 是 {@code @RequestBody} 绑定对象,
  * 审计字段须由 {@code MetaObjectHandler} 填充, 不接受客户端入参。</p>
  *
- * <p>未实现方法 (gap) 一览:</p>
- * <ul>
- *   <li>{@code editColumn} — 运行期动态列名增量更新, {@code SpuDAO.editColumn} 的 XML 用
- *       {@code `${column.name}`} 拼列名, 存在 SQL 注入面且无列白名单可依据, 故不启用</li>
- *   <li>{@code indexCount} — 依赖 {@code SpuDAO.spuCount} 分组结果补齐时间轴, 需
- *       {@code SpuDAO.countByQuery} 与分组补全工具, 本仓尚未提供</li>
- *   <li>{@code countByCondition} — {@code SpuDAO.countByCondition} 的 XML 用
- *       {@code ${query.fieldSQL}} 等拼 SQL 片段, 存在注入面, 口径待定, 故不启用</li>
- *   <li>{@code queryOrderSkuInfoVOList} — 接口签名 ({@code Long skuId} 单参) 与
- *       {@code SkuDAO.queryOrderSkuInfoVOList} (入参 {@code List<Long> skuIdList}) 不匹配,
- *       映射口径未定</li>
- *   <li>{@code resetSpuOrderCount} — 重置口径 (重置哪些计数列、作用范围) 未定义</li>
- *   <li>{@code spuDownAfter} / {@code spuUpAfter} — 上下架后置处理的跨模块副作用未定义</li>
- *   <li>{@code refreshSalePriceRate} / {@code refreshSalePrice} — 加价比例与销售价的计算公式
- *       未在本仓定义</li>
- * </ul>
+ * <p>2026-09-15 存废审计 (slug 56 plans/03): 原 7 个 {@code UnsupportedOperationException} 桩
+ * 已清零 —— {@code indexCount}/{@code queryOrderSkuInfoVOList}/{@code refreshSalePriceRate} 按
+ * new-scm 口径实装; {@code editColumn}/{@code countByCondition}(${} 拼接注入面且无调用方)、
+ * {@code resetSpuOrderCount}(目标统计列已随 schema 收敛下线)、{@code refreshSalePrice}(无调用方)
+ * 四个方法连接口带实现删除, 模板留存 new-scm 同名类, 需要时按 R24 逐字迁回。</p>
  *
  * @author KC
  */
@@ -325,24 +319,6 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
     }
 
     @Override
-    public void editColumn(Long id, List<EditColumnVO> editColumnDTOS) {
-        throw new UnsupportedOperationException(
-                "TODO[infra-gap]: 缺 SpuDAO.editColumn 的 mapper XML, 且动态列名增量更新无列白名单可依据");
-    }
-
-    @Override
-    public IndexCountRes indexCount(TimeQuery timeQuery) {
-        throw new UnsupportedOperationException(
-                "TODO[infra-gap]: 缺 SpuDAO.spuCount 的 mapper XML (按时间分组统计 SPU 数)");
-    }
-
-    @Override
-    public List<Map<String, Object>> countByCondition(SpuCountQuery countQuery) {
-        throw new UnsupportedOperationException(
-                "TODO[infra-gap]: 缺 SpuDAO.countByCondition 的 mapper XML (按供应商分组统计)");
-    }
-
-    @Override
     public GoodsCountVO goodsCountVO(Long supplierId) {
         return spuDAO.goodsCountVO(supplierId);
     }
@@ -354,26 +330,17 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
 
     @Override
     public OrderGoodsInfoVO queryOrderSkuInfoVOList(Long skuId) {
-        throw new UnsupportedOperationException(
-                "TODO[infra-gap]: 缺 SkuDAO.queryOrderSkuInfoVOList 的 mapper XML");
-    }
-
-    @Override
-    public void resetSpuOrderCount() {
-        throw new UnsupportedOperationException(
-                "TODO[infra-gap]: 重置口径未定义 (待重置的计数列与作用范围均无出处)");
+        // 接口为单 SKU 查询, DAO 为批量签名: 单元素列表适配取首条 (迁移自 new-scm 同名实现), 无命中返 null
+        return CollUtil.getFirst(skuDAO.queryOrderSkuInfoVOList(Collections.singletonList(skuId)));
     }
 
     @Override
     public void refreshSalePriceRate(Set<Long> skuIdList) {
-//        throw new UnsupportedOperationException(
-//                "TODO[infra-gap]: 加价比例 salePriceRate 的计算公式未定义");
-    }
-
-    @Override
-    public void refreshSalePrice(List<Long> asList) {
-        throw new UnsupportedOperationException(
-                "TODO[infra-gap]: 销售价 salePrice 的计算公式未定义");
+        // 空集合短路: XML 用 foreach 拼 IN, 空集合会生成 `IN ()` 语法错
+        if (CollUtil.isEmpty(skuIdList)) {
+            return;
+        }
+        skuDAO.refreshSalePriceRate(skuIdList);
     }
 
 }

@@ -6,6 +6,7 @@ import com.newzkl.platform.base.biz.market.domain.distribution.StoreGoodsDomain;
 import com.newzkl.platform.base.biz.market.facade.StoreGoodsFacade;
 import com.newzkl.platform.base.biz.market.facade.model.UpDownReq;
 import com.newzkl.platform.base.biz.market.model.dto.distribution.StoreGoodsDTO;
+import com.newzkl.platform.base.biz.market.model.query.distribution.StoreGoodsQuery;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.ApiSkuVO;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
@@ -21,7 +22,7 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
-public class DistributionFacadeImpl implements StoreGoodsFacade {
+public class StoreGoodsProvider implements StoreGoodsFacade {
 
     private final StoreGoodsDomain distributionDomain;
     private final GoodsApi goodsApi;
@@ -111,5 +112,19 @@ public class DistributionFacadeImpl implements StoreGoodsFacade {
         }
 
         return result;
+    }
+
+    @Override
+    public StoreGoodsDetailRpcVO selectBySkuId(Long channelId, Long storeId, Long skuId) {
+        if (channelId == null || skuId == null) {
+            return null;
+        }
+        StoreGoodsQuery query = new StoreGoodsQuery();
+        query.setChannelId(channelId);
+        query.setStoreId(storeId);
+        query.setSkuId(skuId);
+        query.setDataType(1);
+        StoreGoodsDTO storeGoods = distributionDomain.queryDistributionsByCondition(query);
+        return storeGoods == null ? null : TransferUtils.transfer(storeGoods, StoreGoodsDetailRpcVO.class);
     }
 }

@@ -8,7 +8,6 @@ import com.newzkl.platform.base.biz.order.model.req.*;
 import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.OrderStateRecordQuery;
 import com.newzkl.platform.base.biz.order.model.res.*;
-import com.newzkl.platform.base.biz.order.model.support.api.order.OrderGoodsCheckRes;
 import com.newzkl.platform.base.biz.order.model.support.api.order.OrderGoodsCheckV2Res;
 import com.newzkl.platform.base.biz.order.model.vo.*;
 import com.newzkl.platform.base.common.core.model.money.Money;
@@ -25,15 +24,6 @@ import java.util.Map;
  * @date 2024/3/129:31
  */
 public interface OrderDomain {
-    /**
-     * 创建订单
-     * @param data
-     * @param orderCreateCommand
-     * @param memberOrderCreateCommand
-     * @return
-     */
-    OrderCreateRes createOrder(OrderGoodsCheckRes data, OrderCreateCommand orderCreateCommand, MemberOrderCreateCommand memberOrderCreateCommand);
-
 
     /**
      * 订单聚合保存

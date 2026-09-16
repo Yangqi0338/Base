@@ -45,9 +45,6 @@ public class IndustryDomainImpl implements IndustryDomain {
 
     @Override
     public Page<IndustryVO> industryPage(IndustryPageQuery query) {
-        if (ObjectUtil.equals(query.getOperatorFilter(), 1)) {
-            industryRepository.buildPageQuery(query);
-        }
         return industryRepository.queryPage(query);
     }
 }

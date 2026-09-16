@@ -6,7 +6,7 @@ import com.newzkl.platform.base.biz.store.facade.model.StoreRegisterReq;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import org.springframework.stereotype.Service;
 
-@Service
+@Service("accountStoreApi")
 public class StoreApiImpl implements StoreApi {
 
     @RpcReference

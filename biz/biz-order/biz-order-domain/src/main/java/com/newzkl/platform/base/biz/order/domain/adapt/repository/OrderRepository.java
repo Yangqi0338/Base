@@ -120,8 +120,6 @@ public interface OrderRepository {
 
     List<SettlementConfigOutVO> settlementConfigBatch(List<Long> supplierIdList);
 
-    EarningsConfigRpcVO channelEarningsConfig(Long channelId);
-
     List<AlreadyDeliverRes> getAlreadyDeliverResList(String orderNo, List<Long> skuIds);
 
     boolean deliverSave(Deliver deliver);
