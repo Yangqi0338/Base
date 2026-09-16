@@ -277,7 +277,7 @@ public class LocalMessageApiImpl implements LocalMessageApi {
     }
 
     @Override
-    public void orderExpireClose(Long orderId) {
-        MQUtil.sendDelayed(MQ.Tag.TIME_OUT_CLOSE_ORDER_EVENT, orderId, MQEnum.DelayTimeLevel.MINUTE_30.getLevel());
+    public void orderExpireClose(String orderNo) {
+        MQUtil.sendDelayed(MQ.Tag.TIME_OUT_CLOSE_ORDER_EVENT, orderNo, MQEnum.DelayTimeLevel.MINUTE_30.getLevel());
     }
 }

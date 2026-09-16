@@ -83,7 +83,7 @@ public interface LocalMessageApi {
     /**
      * 订单过期关闭
      */
-    void orderExpireClose(Long orderId);
+    void orderExpireClose(String orderNo);
 
     /**
      * 发布订单状态变更业务事件

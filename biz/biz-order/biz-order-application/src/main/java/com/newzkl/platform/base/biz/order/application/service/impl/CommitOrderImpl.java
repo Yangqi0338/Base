@@ -281,7 +281,7 @@ public class CommitOrderImpl implements CommitOrder {
         modelShopDataDTO.setAmount(order.getOrderAgg().getOrder().getGoodsAmount());
         modelShopDataDTO.setType(StoreStyleEnum.ModeShopOrderType.ORDER);
 //        localMessageApi.sendModelShopMessage(modelShopDataDTO);
-        localMessageApi.orderExpireClose(order.getOrderAgg().getOrder().getId());
+        localMessageApi.orderExpireClose(order.getOrderAgg().getOrder().getOrderNo());
         return order.getOrderAgg();
     }
 
