@@ -1,7 +1,10 @@
 package com.newzkl.platform.base.biz.store.facade;
 
 
+import com.newzkl.platform.base.biz.store.facade.model.StoreInfoRpcVO;
 import com.newzkl.platform.base.biz.store.facade.model.StoreRegisterReq;
+
+import java.util.List;
 
 /**
  * @author muc_fang
@@ -11,5 +14,15 @@ import com.newzkl.platform.base.biz.store.facade.model.StoreRegisterReq;
 public interface StoreFacade {
 
     boolean openStore(StoreRegisterReq req);
+
+    /**
+     * 批量查询门店基础信息
+     *
+     * <p>对等旧 {@code IStoreFacade#batchQueryStoreInfo}, 供跨域富化门店名称/LOGO。</p>
+     *
+     * @param storeIdList 门店ID列表
+     * @return 门店基础信息列表
+     */
+    List<StoreInfoRpcVO> batchQueryStoreInfo(List<Long> storeIdList);
 
 }

@@ -34,11 +34,6 @@ public class ChannelApiImpl implements ChannelApi {
     }
 
     @Override
-    public EarningsConfigRpcVO channelEarningsConfig(Long channelId) {
-        return null;
-    }
-
-    @Override
     public ChannelNowServiceFeeRes queryNowServiceFee(Long channelId) {
         ChannelConfigRes channelConfigRes = accountFinanceConfigFacade.queryChannelConfig(channelId);
         if (channelConfigRes == null) {

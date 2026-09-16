@@ -28,7 +28,7 @@ import java.util.stream.Collectors;
  */
 @Repository
 @RequiredArgsConstructor
-public class UserCollectionRepositoryImpl implements UserCollectionRepository {
+public class UserCollectionRepositoryImpl extends RepositorySupport implements UserCollectionRepository {
 
     @Resource
     private UserCollectionDAO userCollectionMapper;
@@ -53,6 +53,7 @@ public class UserCollectionRepositoryImpl implements UserCollectionRepository {
         doObj.setSkuName(collection.getSkuName());
         doObj.setPrice(collection.getPrice());
         doObj.setMainImage(collection.getMainImage());
+        doObj.setCollectionTime(collection.getCollectionTime());
         if (collection.getIsValid() != null) {
             doObj.setIsValid(CommonEnum.YesOrNo.getByBool(collection.getIsValid()));
         }
@@ -84,6 +85,7 @@ public class UserCollectionRepositoryImpl implements UserCollectionRepository {
         collection.setSkuName(doObj.getSkuName());
         collection.setPrice(doObj.getPrice());
         collection.setMainImage(doObj.getMainImage());
+        collection.setCollectionTime(doObj.getCollectionTime());
         collection.setIsValid(CommonEnum.YesOrNo.YES.equals(doObj.getIsValid()));
         collection.setIsDeleted(false);
         collection.setCreateTime(doObj.getCreateTime());
@@ -129,8 +131,8 @@ public class UserCollectionRepositoryImpl implements UserCollectionRepository {
 
     @Override
     public boolean logicDeleteByUserIdAndProductId(Long id) {
-        int affectedRows = userCollectionMapper.deleteById(id);
-        return affectedRows > 0;
+        // 物理删除, 对齐旧语义; 逻辑删会让 checkIsCollected(含已删口径) 取消后仍判已收藏
+        return physicalDeleteById(id, UserCollectionDO.class);
     }
 
     @Override

@@ -80,18 +80,14 @@ public class CommitOrderImpl implements CommitOrder {
         // 2、获取商品信息、校验商品状态、库存并返回运费
         List<OrderItemCommand> orderGoodsList = orderCreateCommand.getOrderGoodsList();
         List<GoodsVO> goodsList = buildGoodsVO(orderGoodsList);
-        PlatformResult<OrderGoodsCheckRes> result = goodsApi.orderCheck(buildOrderGoodsCheckReq(orderCreateCommand, memberOrderCreateCommand), goodsList);
+        PlatformResult<OrderGoodsCheckV2Res> result = goodsApi.orderCheck(buildOrderGoodsCheckReq(orderCreateCommand, memberOrderCreateCommand), goodsList);
         if (!result.isSuccess()) {
             throw new RuntimeException(result.getMessage());
         }
         // 3、根据货源拆分订单数据，若是外部供应链商品则异步请求运费
-        OrderGoodsCheckRes data = result.getData();
-        data.getGoodsInfo().forEach(goodsInfo -> {
-            goodsInfo.setStorePrice(goodsInfo.getSalePrice());
-            goodsInfo.setNum(goodsInfo.getNum() == null? 1:goodsInfo.getNum());
-        });
+        OrderGoodsCheckV2Res data = result.getData();
         // 4、生成预支付订单
-        OrderCreateRes order = orderDomain.createOrder(data, orderCreateCommand, memberOrderCreateCommand);
+        OrderCreateRes order = orderDomain.createOrder(data, orderCreateCommand);
         // 若是C端用户下单则缓存并返回预支付单订单信息
         if(OrderEnum.OrderType.MEMBER == orderCreateCommand.getOrderType()){
             orderRepository.savePrePayOrder(order, memberOrderCreateCommand);
@@ -244,7 +240,7 @@ public class CommitOrderImpl implements CommitOrder {
                 .setShipAddress(shipVO.getShipArea())
                 .setShipName(shipVO.getShipName());
 
-        PlatformResult<OrderGoodsCheckV2Res> checkResult = goodsApi.orderCheckV2(checkReq, goodsList);
+        PlatformResult<OrderGoodsCheckV2Res> checkResult = goodsApi.orderCheck(checkReq, goodsList);
         if (!checkResult.isSuccess()) {
             ThrowsException.exception(BaseErrorCode.PARAM, checkResult.getMessage());
         }
@@ -392,6 +388,7 @@ public class CommitOrderImpl implements CommitOrder {
         List<GoodsVO> goodsList = new ArrayList<>();
         orderGoodsList.forEach(x->{
             GoodsVO goodsVO = new GoodsVO();
+            goodsVO.setStoreGoodsId(x.getStoreGoodsId());
             goodsVO.setSkuId(x.getSkuId());
             goodsVO.setNum(x.getCount());
             goodsList.add(goodsVO);

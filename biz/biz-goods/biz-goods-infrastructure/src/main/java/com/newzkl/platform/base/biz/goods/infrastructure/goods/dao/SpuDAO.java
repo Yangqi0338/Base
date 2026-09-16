@@ -9,17 +9,14 @@ import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.SpuCategoryVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuVO;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.ddd.facade.GoodsCountVO;
-import com.newzkl.platform.base.common.ddd.facade.SpuCountQuery;
 import com.newzkl.platform.base.common.ddd.facade.SpuQuery;
 import com.newzkl.platform.base.common.ddd.model.query.TimeQuery;
 import com.newzkl.platform.base.common.ddd.model.res.GroupCountRes;
-import com.newzkl.platform.base.common.ddd.model.vo.EditColumnVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * spu
@@ -32,15 +29,11 @@ public interface SpuDAO extends BaseMapper<SpuDO> {
 
     List<SpuCategoryVO> countSpuByCategory(@Param("categoryIdList") List<Long> categoryIdList);
 
-    void editColumn(@Param("id") Long id, @Param("columnList") List<EditColumnVO> editColumnDTOS);
-
     List<GroupCountRes> spuCount(@Param("query") TimeQuery timeQuery);
 
     GoodsCountVO goodsCountVO(@Param("supplierId") Long supplierId);
 
     List<SpuDO> listQuery(@Param("ew") QueryWrapper<SpuDO> queryWrapper);
-
-    List<Map<String, Object>> countByCondition(@Param("query") SpuCountQuery countQuery);
 
     Page<SpuVO> voPageByQuery(Page<?> page, @Param(Constants.WRAPPER) QueryWrapper<SpuDO> queryWrapper);
 

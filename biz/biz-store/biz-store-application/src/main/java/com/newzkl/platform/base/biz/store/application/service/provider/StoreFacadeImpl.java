@@ -1,8 +1,10 @@
 package com.newzkl.platform.base.biz.store.application.service.provider;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.lang.Opt;
 import com.newzkl.platform.base.biz.store.domain.store.service.StoreDomain;
 import com.newzkl.platform.base.biz.store.facade.StoreFacade;
+import com.newzkl.platform.base.biz.store.facade.model.StoreInfoRpcVO;
 import com.newzkl.platform.base.biz.store.facade.model.StoreRegisterReq;
 import com.newzkl.platform.base.biz.store.model.store.entity.Store;
 import com.newzkl.platform.base.biz.store.model.store.req.StoreSaveReq;
@@ -13,6 +15,9 @@ import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * @author muc_fang
@@ -44,5 +49,21 @@ public class StoreFacadeImpl implements StoreFacade {
         } else {
             return storeDomain.storeEdit(accountId, storeSaveReq) > 0;
         }
+    }
+
+    @Override
+    public List<StoreInfoRpcVO> batchQueryStoreInfo(List<Long> storeIdList) {
+        if (CollUtil.isEmpty(storeIdList)) {
+            return List.of();
+        }
+        return storeDomain.storeList(storeIdList).stream()
+                .map(store -> {
+                    StoreInfoRpcVO vo = new StoreInfoRpcVO();
+                    vo.setId(store.getId());
+                    vo.setName(store.getName());
+                    vo.setLogo(store.getLogo());
+                    return vo;
+                })
+                .collect(Collectors.toList());
     }
 }

@@ -14,14 +14,11 @@ import com.newzkl.platform.base.common.ddd.facade.GoodsCountVO;
 import com.newzkl.platform.base.common.ddd.facade.GoodsVO;
 import com.newzkl.platform.base.biz.goods.rpc.model.order.OrderGoodsInfoVO;
 import com.newzkl.platform.base.biz.goods.rpc.model.spu.SkuQuery;
-import com.newzkl.platform.base.common.ddd.facade.SpuCountQuery;
 import com.newzkl.platform.base.common.ddd.facade.SpuQuery;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.query.TimeQuery;
-import com.newzkl.platform.base.common.ddd.model.vo.EditColumnVO;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 /**
@@ -137,10 +134,6 @@ public interface SpuRepository {
 
     <T> List<T> spuList(SpuQuery spuQuery, Class<T> clazz);
 
-    void editColumn(Long id, List<EditColumnVO> editColumnDTOS);
-
-    IndexCountRes indexCount(TimeQuery timeQuery);
-
     /**
      * 查询订单商品信息
      * storeId 门店id 0：api接口查选品  >0：门店id，查铺货
@@ -149,8 +142,6 @@ public interface SpuRepository {
     List<OrderGoodsInfoVO> queryOrderGoodsInfoVOList(List<GoodsVO> goods, Long channelId, Long storeId);
 
     Long spuId(SpuEnum.ChannelType channelType, String outSpuId);
-
-    void resetSpuOrderCount();
 
     int editStateById(SpuEnum.State state, List<Long> spuIdList);
 
@@ -162,11 +153,6 @@ public interface SpuRepository {
      */
     void refreshSalePriceRate(Set<Long> skuIdList);
     /**
-     * 刷新销售价
-     * @param asList
-     */
-    void refreshSalePrice(List<Long> asList);
-    /**
      * 获取SPU下SKU最大加价比例
      * @param spuId
      * @return
@@ -174,8 +160,6 @@ public interface SpuRepository {
     float maxSalePriceRate(Long spuId);
 
     SkuVO skuVO(Long spuId, String outSkuId);
-
-    List<Map<String, Object>> countByCondition(SpuCountQuery countQuery);
 
     /**
      * 商品统计

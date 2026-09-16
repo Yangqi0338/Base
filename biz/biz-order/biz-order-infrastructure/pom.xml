@@ -61,6 +61,11 @@
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>biz-market-facade</artifactId>
         </dependency>
+        <!-- 跨域出站: GoodsApi#batchQueryStoreInfo 经 StoreFacade 调门店域 (planning 57 订单列表店铺富化) -->
+        <dependency>
+            <groupId>com.newzkl.platform.Base</groupId>
+            <artifactId>biz-store-facade</artifactId>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>

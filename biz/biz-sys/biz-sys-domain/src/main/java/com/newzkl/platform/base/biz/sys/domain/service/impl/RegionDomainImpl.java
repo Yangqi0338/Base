@@ -93,20 +93,6 @@ public class RegionDomainImpl implements RegionDomain {
         Consumer<Area> enableFlagConsumer = area -> area.setFlag(1);
         Map<Integer, Consumer<Area>> doBusinessMap = new HashMap<>();
 
-        // TODO[cross-service]: operatorFilter=1 时, 源实现经 operatorFacade 查运营商已开通区域并逐个打标:
-        //   if (NumberUtil.equals(req.getOperatorFilter(), (Integer) 1)) {
-        //       List<Long> codeList = operatorFacade.operatorTypeThirdIdGroupCountQuery(
-        //               OperatorEnum.DataType.AREA.getCode(), req.getMatchStrList());
-        //       if (CollUtil.isNotEmpty(codeList)) {
-        //           codeList.forEach(code -> doBusinessMap.put(code.intValue(), enableFlagConsumer));
-        //       }
-        //   }
-        // Base 尚无运营商域出站端口, 硬接会静默丢标记, 故整段保留注释不实现。
-        // 待运营商能力接入后, 在此改为经 domain/adapt/api 下的运营商端口取 codeList。
-        if (NumberUtil.equals(req.getOperatorFilter(), (Integer) 1)) {
-            log.warn("[RegionDomainImpl] operatorFilter=1 但运营商区域打标能力缺失, 本次返回未按运营商打标的区域树");
-        }
-
         List<String> matchStrList = req.getMatchStrList();
         if (CollUtil.isNotEmpty(matchStrList)) {
             Map<Integer, Area> matched = findAreaByCondition(source, matchStrList);

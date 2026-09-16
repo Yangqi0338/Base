@@ -96,10 +96,11 @@ public class CashPayServiceImpl implements CashPayService {
                     accountPurseService.addAmount(supplierRecharge);
                     break;
                 case GOODS_SEAT:
-                    // 供应商购买商品位只能扣采购金,所以不会到这里
                     PurchaseRecordReq saveCommand = new PurchaseRecordReq();
                     saveCommand.setPayState(OrderEnum.State.SUCCESS);
-                    saveCommand.setTradeNo(null);
+                    saveCommand.setTradeNo(tradeOrder.getTradeNo());
+                    saveCommand.setTripartiteTradeNo(thirdOrderNo);
+                    saveCommand.setIdentity(tradeOrder.getIdentity());
                     purchaseRecordAction.seatPackageSaveOrUpdate(saveCommand);
                     break;
                 case STORE:

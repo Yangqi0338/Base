@@ -88,6 +88,14 @@ public class SkuOrderDTO extends BaseDTO {
      */
     private Long skuId;
     /**
+     * 门店SKU ID(store_goods 表, dataType=1)
+     */
+    private Long storeSkuId;
+    /**
+     * 门店SPU ID(store_goods 表, dataType=0)
+     */
+    private Long storeSpuId;
+    /**
      * 外部SkuId
      */
     private String outSkuId;
@@ -191,8 +199,6 @@ public class SkuOrderDTO extends BaseDTO {
      */
     private String spuImg;
 
-    private LocalDateTime createTime;
-
     /**
      * 按比例(百分数)计算金额 , ratio 为百分数 (如 5 表示 5%)
      * @ext value(分) * ratio / 100, 分制运算后包回 Money
@@ -212,10 +218,9 @@ public class SkuOrderDTO extends BaseDTO {
      * @param orderItemCommand
      * @param orderNo 交易单号
      * @param freightAmount 运费金额
-     * @param channelVO
      */
     public void init(OrderItemCommand orderItemCommand, String orderNo, SkuSaleInfo skuVO,
-                     Integer freightAmount, EarningsConfigRpcVO channelVO, ChannelNowServiceFeeRes channelNowServiceFee) {
+                     Integer freightAmount, ChannelNowServiceFeeRes channelNowServiceFee) {
         this.id = SnowflakeGenerator.getSnowflakeId();
         this.orderNo = orderNo;
         this.spuId = skuVO.getSpuId();
@@ -241,6 +246,7 @@ public class SkuOrderDTO extends BaseDTO {
         this.orderStateLog = OrderEnum.State.NEW.getCode().toString();
         this.supplierId = skuVO.getSupplierId();
         this.skuId = orderItemCommand.getSkuId();
+        this.storeSkuId = orderItemCommand.getStoreGoodsId();
         this.count = orderItemCommand.getCount();
         this.spuName = skuVO.getSpuName();
         this.skuImg = skuVO.getImg();

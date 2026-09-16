@@ -15,16 +15,17 @@ import java.util.List;
  * <p>迁移自旧 {@code com.zkl.scm.user.application.service.IUserCollectionService}。
  * 沿用旧分层 (application), 因含"查已删记录 → 复活 or 新建"多步编排。</p>
  *
- * <p>TODO[infra-gap] 旧实现的三处跨域调用在中台缺对应出站能力, 已省略, 不臆造实现:</p>
+ * <p>跨域富化已接线 (2026-09-15, planning 57): 经 biz-user 出站端口
+ * {@code StoreGoodsApi}(domain adapt/api) → biz-market {@code StoreGoodsFacade}:</p>
  * <ul>
- *   <li>{@code IDistributionRpcFacade.selectById(storeGoodsId)} — 收藏前校验铺货ID有效性,
- *       并用铺货数据回填 storeId/spuId/skuId/price。中台无 market 铺货出站端口,
- *       改为直接采用入参快照, 铺货ID有效性不校验。</li>
- *   <li>{@code ISpuFacade.apiSpuVOList(...)} — 列表/分页出参用商品域实时数据覆盖 spuName/mainImage。
- *       中台无 goods 出站端口, 出参保持收藏时刻快照。</li>
- *   <li>{@code IDistributionRpcFacade.listByIds / queryGoodsSellNum} — 富化实时售价与销量。
- *       中台无该出站端口, 售价保持快照, 销量字段不存在于中台 {@code UserCollection}。</li>
+ *   <li>collect 前校验铺货有效性并回填 storeId/spuId/skuId/price (对等旧
+ *       {@code IDistributionRpcFacade.selectById})。</li>
+ *   <li>list/page 出参富化实时 price/sellNum/spuName/mainImage/storeId (对等旧
+ *       {@code ISpuFacade.apiSpuVOList} + {@code IDistributionRpcFacade.listByIds/queryGoodsSellNum})。
+ *       storeName 旧系统本就未富化, 不补。</li>
  * </ul>
+ *
+ * <p>删除口径: 取消收藏 = 物理删(对齐旧语义), 故 check 命中即真收藏, 再收藏必新建。</p>
  *
  * @author KC
  */

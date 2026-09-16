@@ -19,6 +19,7 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 
 /**
 * 交易单
@@ -141,6 +142,11 @@ public class OrderDTO extends BaseDTO {
     private String benefitTripartiteId;
 
     /**
+     * 门店SKU ID集合(逗号分隔)
+     */
+    private String storeSkuId;
+
+    /**
      * spuId
      *
      * <p>SpuOrder 层折叠: 承接原 spu_order.spu_id, String 冗余为多 spu 下单兼容(当前仅单 spu)</p>
@@ -221,5 +227,13 @@ public class OrderDTO extends BaseDTO {
 		this.totalAmount = this.goodsAmount.add(this.freightAmount).add(this.serviceAmount).subtract(this.discountAmount);
 		this.memberAmount = this.storeAmount.add(this.freightAmount).subtract(this.discountAmount);
 		this.orderState = OrderEnum.State.NEW;
+
+		// 聚合门店SKU ID集合(逗号分隔)
+		this.storeSkuId = skuOrderAmount.stream()
+				.map(SkuOrderDTO::getStoreSkuId)
+				.filter(Objects::nonNull)
+				.map(String::valueOf)
+				.distinct()
+				.collect(java.util.stream.Collectors.joining(","));
 	}
 }

@@ -18,10 +18,6 @@ public interface RefundFacade {
 
     void apiStop(Long accountId, Long refundId);
 
-    void apiPass(Long accountId, Long refundId);
-
-    void apiRefuse(Long accountId, Long refundId);
-
     void apiSubmitFreight(Long accountId, ApiRefundFreightReq refundFreightReq);
 
     ApiRefundFreightAddressVO apiFreightAddress(Long accountId, ApiFreightAddressReq refundAddressInfoReq);

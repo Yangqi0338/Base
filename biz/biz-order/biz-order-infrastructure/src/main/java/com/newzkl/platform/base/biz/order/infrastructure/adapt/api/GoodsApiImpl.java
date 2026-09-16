@@ -9,12 +9,16 @@ import com.newzkl.platform.base.biz.order.model.pallet.FreightCalcCommand;
 import com.newzkl.platform.base.biz.order.model.pallet.FreightGoodsData;
 import com.newzkl.platform.base.biz.order.model.pallet.FreightShipAreaInfo;
 import com.newzkl.platform.base.biz.order.model.support.api.StoreRPCVO;
-import com.newzkl.platform.base.biz.order.model.support.api.order.OrderGoodsCheckRes;
 import com.newzkl.platform.base.biz.order.model.support.api.order.OrderGoodsCheckV2Res;
+import com.newzkl.platform.base.biz.order.model.support.api.order.OrderGoodsInfoVO;
 import com.newzkl.platform.base.biz.order.model.support.api.order.OrderSkuVO;
+import com.newzkl.platform.base.biz.store.facade.StoreFacade;
+import com.newzkl.platform.base.biz.store.facade.model.StoreInfoRpcVO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
+import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.*;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
@@ -47,6 +51,9 @@ public class GoodsApiImpl implements GoodsApi {
     @RpcReference
     private StoreGoodsFacade storeGoodsFacade;
 
+    @RpcReference
+    private StoreFacade storeFacade;
+
     @Override
     public List<ApiSkuVO> querySkuIdListByOutId(List<String> skuIdList) {
         SkuQuery skuQuery = new SkuQuery();
@@ -58,10 +65,11 @@ public class GoodsApiImpl implements GoodsApi {
 
     @Override
     public List<ApiSpuVO> apiSpuVOList(Long accountId, List<Long> spuIdList) {
-        // provider 缺口: biz-goods ISpuFacade 仅迁 SKU 级 skuVOList, 未迁 SPU 级 apiSpuVOList
-        // 见 rebuild/docs/planning/deferred-issues.md; biz-goods 补齐后接回真实调用
-        throw new UnsupportedOperationException(
-                "GoodsSpuApi.apiSpuVOList 待 biz-goods 域补齐 ISpuFacade SPU 级查询后实现");
+        // 2026-09-15 接通: biz-goods ISpuFacade#spu 已迁 SPU 级装配 (SpuProvider),
+        // 其内部 resetQueryList() 走不分页; accountId 参数字段保留契约, 与 new-scm 一致不参与查询
+        SpuQuery spuQuery = new SpuQuery();
+        spuQuery.setIdList(spuIdList);
+        return spuFacade.spu(spuQuery);
     }
 
     @Override
@@ -69,19 +77,57 @@ public class GoodsApiImpl implements GoodsApi {
         return List.of();
     }
 
+    /**
+     * 按 SKU 查铺货 (2026-09-15 接通: 经 biz-market StoreGoodsFacade#selectBySkuId,
+     * RPC 出参 Money/枚举 转 分/码值, 对齐 OutVO 旧契约)
+     */
     @Override
     public StoreGoodsDetailOutVO selectBySkuId(Long channelId, Long storeId, Long skuId) {
-        return null;
+        StoreGoodsDetailRpcVO rpc = storeGoodsFacade.selectBySkuId(channelId, storeId, skuId);
+        if (rpc == null) {
+            return null;
+        }
+        StoreGoodsDetailOutVO out = new StoreGoodsDetailOutVO();
+        out.setId(rpc.getId());
+        out.setGoodsId(rpc.getGoodsId());
+        out.setSkuId(rpc.getSkuId());
+        out.setMarketId(rpc.getMarketId());
+        out.setDataType(rpc.getDataType());
+        out.setStoreId(rpc.getStoreId());
+        out.setChannelId(rpc.getChannelId());
+        out.setGoodsState(rpc.getGoodsState());
+        out.setSellNum(rpc.getSellNum());
+        out.setSellPrice(rpc.getSellPrice());
+        out.setUnitPrice(rpc.getUnitPrice());
+        out.setSupplierPrice(rpc.getSupplierPrice());
+        out.setSource(rpc.getSource());
+        out.setExpand(rpc.getExpand());
+        out.setSkuImg(rpc.getSkuImg());
+        out.setBarCode(rpc.getBarCode());
+        out.setSkuName(rpc.getSkuName());
+        out.setWeight(rpc.getWeight());
+        out.setVolume(rpc.getVolume());
+        out.setSkuSupplyPrice(rpc.getSkuSupplyPrice());
+        out.setOutSkuId(rpc.getOutSkuId());
+        out.setSalePriceRate(rpc.getSalePriceRate());
+        out.setBuyStartQty(rpc.getBuyStartQty());
+        out.setSkuUnitPrice(rpc.getSkuUnitPrice());
+        out.setSaleAttribute(rpc.getSaleAttribute());
+        out.setSupplierId(rpc.getSupplierId());
+        out.setFreightTemplateId(rpc.getFreightTemplateId());
+        out.setSpuState(rpc.getSpuState() == null ? null : rpc.getSpuState().getCode());
+        out.setSpuImg(rpc.getSpuImg());
+        out.setSpuName(rpc.getSpuName());
+        out.setOutSpuId(rpc.getOutSpuId());
+        out.setChannelType(rpc.getChannelType() == null ? null : rpc.getChannelType().getCode());
+        out.setSpuSupplyPrice(rpc.getSpuSupplyPrice());
+        out.setBugNum(rpc.getBugNum());
+        return out;
     }
 
     @Override
-    public PlatformResult<OrderGoodsCheckRes> orderCheck(OrderGoodsCheckReq checkReq, List<GoodsVO> goodsList) {
-        return PlatformResult.success();
-    }
-
-    @Override
-    public PlatformResult<OrderGoodsCheckV2Res> orderCheckV2(OrderGoodsCheckReq checkReq, List<GoodsVO> goodsList) {
-        log.info("订单商品校验开始orderGoodsCheckV2,请求参数:{}", checkReq);
+    public PlatformResult<OrderGoodsCheckV2Res> orderCheck(OrderGoodsCheckReq checkReq, List<GoodsVO> goodsList) {
+        log.info("订单商品校验开始orderCheck,请求参数:{}", checkReq);
         Map<Long, Integer> skuNum = goodsList.stream().collect(Collectors.toMap(GoodsVO::getStoreGoodsId, GoodsVO::getNum));
         List<Long> idList = goodsList.stream().map(GoodsVO::getStoreGoodsId).collect(Collectors.toList());
         List<StoreGoodsDetailRpcVO> storeGoods = storeGoodsFacade.listByIdList(idList);
@@ -191,8 +237,15 @@ public class GoodsApiImpl implements GoodsApi {
     }
 
 
+    /**
+     * 批量查门店信息 (2026-09-15 接通: 经 biz-store StoreFacade, 订单列表店铺名/LOGO 富化)
+     */
     @Override
     public List<StoreRPCVO> batchQueryStoreInfo(List<Long> storeIdList) {
-        return List.of();
+        if (storeIdList == null || storeIdList.isEmpty()) {
+            return List.of();
+        }
+        List<StoreInfoRpcVO> list = storeFacade.batchQueryStoreInfo(storeIdList);
+        return TransferUtils.transfers(list, StoreRPCVO.class);
     }
 }

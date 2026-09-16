@@ -26,6 +26,14 @@ public class OrderGoodsInfoVO implements Serializable {
      */
     private Long skuId;
     /**
+     * 门店SPU ID(store_goods 表, dataType=0)
+     */
+    private Long storeSpuId;
+    /**
+     * 门店SPU ID(store_goods 表, dataType=1)
+     */
+    private Long storeSkuId;
+    /**
      * 图片
      */
     private String img;

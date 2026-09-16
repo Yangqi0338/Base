@@ -116,9 +116,13 @@ public class SkuOrderDO extends BaseDO {
 //    @OldColumnName("sku_supplier_price")
     private Money supplierPrice;
     /**
-     * 选品ID
+     * 门店SPU ID(store_goods 表, dataType=0)
      */
-    private Long skuStoreGoodsId;
+    private Long storeSpuId;
+    /**
+     * 门店SKU ID(store_goods 表, dataType=1)
+     */
+    private Long storeSkuId;
     /**
      * sku采购价
      */

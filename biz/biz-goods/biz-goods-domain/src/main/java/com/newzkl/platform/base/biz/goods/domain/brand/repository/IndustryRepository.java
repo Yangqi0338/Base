@@ -25,6 +25,4 @@ public interface IndustryRepository {
 
     Page<IndustryVO> queryPage(IndustryPageQuery industryQuery);
 
-    void buildPageQuery(IndustryPageQuery industryQuery);
-
 }

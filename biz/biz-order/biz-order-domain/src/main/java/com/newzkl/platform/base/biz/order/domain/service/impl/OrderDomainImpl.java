@@ -80,74 +80,6 @@ public class OrderDomainImpl implements OrderDomain {
     private final FreightDomain freightDomain;
 
     @Override
-    public OrderCreateRes createOrder(OrderGoodsCheckRes data, OrderCreateCommand orderCreateCommand,
-                                      MemberOrderCreateCommand memberOrderCreateCommand) {
-        OrderEnum.State state = null;
-        if(OrderEnum.OrderType.MEMBER == orderCreateCommand.getOrderType()){
-            state = OrderEnum.State.MEMBER_WAIT_PAY;
-        }else if(OrderEnum.OrderType.CHANNEL == orderCreateCommand.getOrderType()){
-            state = OrderEnum.State.CHANNEL_WAIT_PAY;
-        }
-        List<OrderGoodsInfoVO> goodsInfo = data.getGoodsInfo();
-        Map<Long, Money> goodsFreight = data.getGoodsFreight();
-        //获取渠道商当前服务费比例
-//        String feeRedisKey = RedisEnum.Key.FEE_CONFIG.getCode(orderCreateCommand.getChannelId().toString());
-//        ChannelNowServiceFeeRes channelNowServiceFee = redisClient.getCacheObject(feeRedisKey);
-//        if(channelNowServiceFee == null){
-        ChannelNowServiceFeeRes channelNowServiceFee = channelApi.queryNowServiceFee(orderCreateCommand.getChannelId());
-//            redisClient.setCacheObjectTimeOut(feeRedisKey, channelNowServiceFee, 24, TimeUnit.HOURS);
-//        }
-        //获取渠道商分润配置
-        // 迁移: 原 domain 直连 redisClient 缓存违依赖硬线, 缓存下沉 infra(@Cacheable), domain 直调 repository
-        EarningsConfigRpcVO earningsConfigRpcVO = orderRepository.channelEarningsConfig(orderCreateCommand.getChannelId());
-
-        Long orderId = SnowflakeGenerator.getSnowflakeId();
-        String orderNo = BusinessCodeUtil.generate(BusinessType.ORDER);
-        List<SkuOrderDTO> skuOrderList = new ArrayList<>();
-        // SpuOrder 层折叠: 运费原落 spu_order, 现落同 spu 首个 sku, 避免多 sku 重复累加
-        Set<Long> freightFilledSpuId = new HashSet<>();
-        LocalDateTime now = LocalDateTime.now();
-        // 构建订单数据
-        if(StrUtil.isEmpty(orderCreateCommand.getOutOrderNo())){
-            orderCreateCommand.setOutOrderNo(orderId.toString());
-        }
-        for (OrderGoodsInfoVO orderGoodsInfoVO : goodsInfo) {
-            Long spuId = orderGoodsInfoVO.getSpuId();
-            // 迁移: 原 redisClient.getCacheObjectAuto 缓存下沉 infra, domain 直调 repository
-            EarningsEnum.SettleType settleOrderType = orderRepository.settleOrderType(orderGoodsInfoVO.getSupplierId());
-            SkuOrderDTO skuOrder = buildSkuOrder(orderGoodsInfoVO,orderNo,channelNowServiceFee,earningsConfigRpcVO,settleOrderType,now);
-            if(freightFilledSpuId.add(spuId)){
-                skuOrder.setFreightAmount(Optional.ofNullable(goodsFreight.get(spuId)).orElse(Money.ZERO));
-            }
-            skuOrderList.add(skuOrder);
-        }
-        //生成交易单
-        OrderDTO order = new OrderDTO();
-        order.init(orderCreateCommand, orderId, skuOrderList);
-        order.setOrderNo(orderNo);
-        // 填充数据
-        fillIn(order,orderCreateCommand,memberOrderCreateCommand,skuOrderList.get(0));
-        OrderSnapVO orderSnapVO = new OrderSnapVO();
-        orderSnapVO.setLocalGoods(data.getLocalGoods());
-        orderSnapVO.setOutGoods(data.getOutGoods());
-        order.setOrderSnapVO(orderSnapVO);
-        order.setOrderState(state);
-        order.setStoreId(memberOrderCreateCommand.getStoreId());
-        order.setMemberId(memberOrderCreateCommand.getAccountId());
-        orderSnapVO.setUsername(memberOrderCreateCommand.getUserName());
-        orderSnapVO.setNickname(memberOrderCreateCommand.getNickName());
-        order.setCreateTime(now);
-        //组装交易单聚合
-        OrderAgg orderAgg = new OrderAgg();
-        orderAgg.setOrder(order);
-        orderAgg.setSkuOrderList(skuOrderList);
-        OrderCreateRes orderCreateRes = new OrderCreateRes(orderId, order.getOrderNo(), order.getOrderState(), orderAgg);
-        //前端使用的支付倒计时
-        orderCreateRes.setRemainTime(LocalDateTime.now().plusMinutes(30).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli());
-        return orderCreateRes;
-    }
-
-    @Override
     public void orderAggSave(OrderAgg orderAgg) {
         try {
             orderRepository.orderSave(orderAgg.getOrder());
@@ -590,6 +522,8 @@ public class OrderDomainImpl implements OrderDomain {
             skuOrder.setOutSkuId(orderGoodsInfoVO.getOutSkuId());
         }
         skuOrder.setSkuId(orderGoodsInfoVO.getSkuId());
+        skuOrder.setStoreSkuId(orderGoodsInfoVO.getStoreSkuId());
+        skuOrder.setStoreSpuId(orderGoodsInfoVO.getStoreSpuId());
         skuOrder.setCount(orderGoodsInfoVO.getNum());
         skuOrder.setSpuName(orderGoodsInfoVO.getSpuName());
         skuOrder.setSpuImg(orderGoodsInfoVO.getSpuImg());
@@ -657,7 +591,7 @@ public class OrderDomainImpl implements OrderDomain {
 
         OrderGoodsCheckReq checkReq = new OrderGoodsCheckReq();
         checkReq.setChannelId(order.getChannelId()).setStoreId(order.getStoreId()).setShipAreaCode(shipVO.getShipAreaCode()).setShipProvinceCode(shipVO.getShipProvinceCode()).setShipCityCode(shipVO.getShipCityCode());
-        PlatformResult<OrderGoodsCheckV2Res> checkResult = goodsApi.orderCheckV2(checkReq, goodsList);
+        PlatformResult<OrderGoodsCheckV2Res> checkResult = goodsApi.orderCheck(checkReq, goodsList);
         if (!checkResult.isSuccess()) {
             ThrowsException.exception(BaseErrorCode.PARAM, checkResult.getMessage());
         }
@@ -908,8 +842,6 @@ public class OrderDomainImpl implements OrderDomain {
         // 获取渠道商当前服务费比例
         // 迁移(Q2): 缓存移交 infra(@Cacheable), domain 直调 repository, 不碰 redisClient
         ChannelNowServiceFeeRes channelNowServiceFee = channelApi.queryNowServiceFee(goodsInfo.get(0).getChannelId());
-        // 获取渠道商分润配置
-        EarningsConfigRpcVO earningsConfigRpcVO = orderRepository.channelEarningsConfig(goodsInfo.get(0).getChannelId());
         Long orderId = SnowflakeGenerator.getSnowflakeId();
         String orderNo = BusinessCodeUtil.generate(BusinessType.ORDER);
         List<SkuOrderDTO> skuOrderList = new ArrayList<>();
@@ -924,7 +856,7 @@ public class OrderDomainImpl implements OrderDomain {
             Long spuId = orderGoodsInfoVO.getGoodsId();
             // 迁移(Q2): settleOrderType 缓存移交 infra(@Cacheable), domain 直调 repository
             EarningsEnum.SettleType settleOrderType = orderRepository.settleOrderType(orderGoodsInfoVO.getSupplierId());
-            SkuOrderDTO skuOrder = buildSkuOrder(orderGoodsInfoVO,orderNo,channelNowServiceFee,earningsConfigRpcVO,settleOrderType,now);
+            SkuOrderDTO skuOrder = buildSkuOrder(orderGoodsInfoVO,orderNo,channelNowServiceFee,settleOrderType,now);
             if(freightFilledSpuId.add(spuId)){
                 skuOrder.setFreightAmount(Optional.ofNullable(goodsFreight.get(spuId)).orElse(Money.ZERO));
             }
@@ -986,7 +918,7 @@ public class OrderDomainImpl implements OrderDomain {
 
     private SkuOrderDTO buildSkuOrder(StoreGoodsDetailRpcVO orderGoodsInfoVO, String orderNo,
                                       ChannelNowServiceFeeRes channelNowServiceFee,
-                                      EarningsConfigRpcVO earningsConfigRpcVO, EarningsEnum.SettleType settleOrderType, LocalDateTime time){
+                                      EarningsEnum.SettleType settleOrderType, LocalDateTime time){
 
         SkuOrderDTO skuOrder = new SkuOrderDTO();
         skuOrder.setFreightAmount(Money.ZERO);
@@ -1014,6 +946,8 @@ public class OrderDomainImpl implements OrderDomain {
             skuOrder.setOutSkuId(orderGoodsInfoVO.getOutSkuId());
         }
         skuOrder.setSkuId(orderGoodsInfoVO.getSkuId());
+        skuOrder.setStoreSkuId(orderGoodsInfoVO.getId());
+//        skuOrder.setStoreSpuId(orderGoodsInfoVO.getGoodsId());
         skuOrder.setCount(orderGoodsInfoVO.getBugNum());
         skuOrder.setSpuName(orderGoodsInfoVO.getSpuName());
         skuOrder.setSpuImg(orderGoodsInfoVO.getSpuImg());

@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.market.model.res.distribution;
 
 
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
 import lombok.Data;
 
@@ -81,6 +82,14 @@ public class DistributionGoodsDetailRes implements Serializable {
      * 门店id
      */
     private Long storeId;
+
+    /**
+     * 门店名称
+     *
+     * @ext 推荐铺货/推荐门店接口
+     * 详情接口按装配情况返回
+     */
+    private String storeName;
 
     /**
      * 商品状态 0:下架  1：上架  -1：回收站
@@ -175,7 +184,7 @@ public class DistributionGoodsDetailRes implements Serializable {
     /**
      * 发货时效类型 0 三日内 1 大于三日 (查询)
      */
-    private Integer deliverTimeType;
+    private SpuEnum.DeliverTimeType deliverTimeType;
     /**
      * 最大发货天数
      */

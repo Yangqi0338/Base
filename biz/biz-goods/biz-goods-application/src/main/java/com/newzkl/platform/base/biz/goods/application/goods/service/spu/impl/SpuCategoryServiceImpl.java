@@ -5,7 +5,6 @@ import com.newzkl.platform.base.biz.goods.application.goods.service.spu.SpuCateg
 import com.newzkl.platform.base.biz.goods.domain.brand.repository.IndustryRepository;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuCategoryRepository;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuRepository;
-import com.newzkl.platform.base.biz.goods.model.goods.query.brand.PalletCategoryPageQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.query.spu.SpuCategoryQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.req.brand.IndustryReq;
 import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuCategoryReq;
@@ -37,12 +36,13 @@ import java.util.stream.Collectors;
  *
  * <p><b>缺口清单 (TODO[capability-gap])</b></p>
  * <ul>
- *   <li>{@code palletCategoryList} —— <b>抛异常</b>。源实现走会订货外部接口
- *       {@code HuiDingHuoApiUtils#getCategoryList}, Base 无该外部链路</li>
  *   <li>{@code categoryList} 的 SUPPLIER 角色分支 —— 源需 user 域
  *       {@code supplierFacade} 取供应商所属行业列表再按行业过滤分类, Base 无对等 port;
  *       当前退化为不按行业过滤 (返回全量分类), 主流程可跑</li>
  * </ul>
+ *
+ * <p>2026-09-15 存废审计 (slug 56 plans/03): {@code palletCategoryList} 已删 ——
+ * 货盘分类端点迁往 plugin-hdh PalletController (其自带会订货链路), Base 侧接口/实现/查询类一并清除。</p>
  *
  * <p>2026-08-06 补迁 {@code bindBrand}: 恢复 {@code spu_category.brand_id_list} 列 +
  * {@code SpuCategoryVO}/{@code SpuCategoryReq}/{@code CategoryLayerDO} 补 {@code brandIdList} 字段,
@@ -108,22 +108,6 @@ public class SpuCategoryServiceImpl implements SpuCategoryService {
     }
 
     /**
-     * 查询若干行业下已绑定的分类主键集合
-     *
-     * @param industryIdList 行业主键列表
-     * @return 分类主键列表 (各行业逗号串展开后合并)
-     */
-    @Override
-    public List<Long> idListByIndustryId(List<Long> industryIdList) {
-        List<Long> result = new ArrayList<>();
-        List<String> categoryIdList = industryRepository.categoryIdListById(industryIdList);
-        if (categoryIdList != null) {
-            categoryIdList.forEach(item -> result.addAll(CommonUtil.strToLongList(item)));
-        }
-        return result;
-    }
-
-    /**
      * 分类绑定/解绑品牌
      *
      * <p>分类侧以逗号串保存已绑定的品牌 ID 集合, 绑定即追加, 解绑即剔除
@@ -181,35 +165,6 @@ public class SpuCategoryServiceImpl implements SpuCategoryService {
     public List<SpuCategoryVO> appCategoryList(SpuCategoryQuery categoryQuery) {
         categoryQuery.setAccountId(0L);
         return fillSpuNum(spuCategoryRepository.categoryList(categoryQuery));
-    }
-
-    /**
-     * 货盘分类列表
-     *
-     * @param categoryQuery 货盘分类查询条件
-     * @return 分类列表
-     * @throws UnsupportedOperationException 缺会订货外部链路
-     */
-    @Override
-    public List<SpuCategoryVO> palletCategoryList(PalletCategoryPageQuery categoryQuery) {
-        throw new UnsupportedOperationException(GAP
-                + "货盘分类源走会订货外部接口 HuiDingHuoApiUtils#getCategoryList, Base 无该外部链路");
-    }
-
-    /**
-     * API-分类列表
-     *
-     * @param accountId 调用方账号主键
-     * @param pid       父分类主键
-     * @return 对外分类列表
-     */
-    @Override
-    public List<ApiCategoryVO> apiCategoryList(Long accountId, Long pid) {
-        SpuCategoryQuery query = new SpuCategoryQuery();
-        query.setAccountId(accountId);
-        query.setPid(pid);
-        List<SpuCategoryVO> list = categoryList(query);
-        return TransferUtils.transfers(list, this::toApiCategoryVO);
     }
 
     /**

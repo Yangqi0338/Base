@@ -181,4 +181,14 @@ public class OrderDO extends BaseDO {
      */
     @JsonSerializable
     private OrderExt orderExt;
+
+    /**
+     * 门店SKU ID集合(逗号分隔)
+     */
+    private String storeSkuId;
+
+    /**
+     * 门店SPU ID集合(逗号分隔)
+     */
+    private String storeGoodsId;
 }

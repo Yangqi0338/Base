@@ -6,6 +6,7 @@ import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import org.dromara.autotable.annotation.ColumnDefault;
 import org.dromara.autotable.annotation.Index;
 import java.time.LocalDateTime;
 
@@ -48,6 +49,7 @@ public class StoreGoodsDO extends BaseDO {
     /**
      * 销量
      */
+    @ColumnDefault("0")
     private Integer sellNum;
     /**
      * 门店id
