@@ -6,15 +6,17 @@ import com.newzkl.platform.base.common.core.mq.model.constant.MQ;
 import com.newzkl.platform.base.common.ddd.facade.GoodsPaySuccessEvent;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Service()
 public class NotifyApiImpl implements NotifyApi {
 
     @Override
-    public void orderPaySuccess(Long orderId, LocalDateTime occurredAt) {
+    public void orderPaySuccess(Long orderId, BigDecimal amount, LocalDateTime occurredAt) {
         GoodsPaySuccessEvent event = new GoodsPaySuccessEvent();
         event.setOrderId(orderId);
+        event.setAmount(amount);
         event.setOccurredAt(occurredAt);
         MQUtil.send(MQ.Tag.GOODS_ORDER_PAY_SUCCESS, event);
     }

@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.finance.domain.adapt.api;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
@@ -16,8 +17,9 @@ public interface NotifyApi {
      * 支付成功通知
      *
      * @param orderId    订单id
+     * @param amount     交易额(元), BI OverviewDO gmv 增量
      * @param occurredAt 业务真实发生时间(支付成功时刻)
      * @return 账户基础信息, 无则 null
      */
-    void orderPaySuccess(Long orderId, LocalDateTime occurredAt);
+    void orderPaySuccess(Long orderId, BigDecimal amount, LocalDateTime occurredAt);
 }

@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -22,6 +23,12 @@ public class GoodsPaySuccessEvent implements Serializable {
      * 订单ID(主键)
      */
     private Long orderId;
+    /**
+     * 交易额(元)
+     *
+     * <p>BI OverviewDO(首页实时概况) gmv 增量, 由支付侧携带。</p>
+     */
+    private BigDecimal amount;
     /**
      * SKU订单分润信息
      */
