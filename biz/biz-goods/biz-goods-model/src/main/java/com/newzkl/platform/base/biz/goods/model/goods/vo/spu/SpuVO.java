@@ -90,7 +90,7 @@ public class SpuVO extends BaseRes implements Serializable {
     /**
      * 发货时效类型 0 三日内 1 大于三日 (查询)
      */
-    private Integer deliverTimeType;
+    private SpuEnum.DeliverTimeType deliverTimeType;
     /**
      * 最大发货天数
      */

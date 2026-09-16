@@ -144,9 +144,9 @@ public class ApiSpuVO implements Serializable {
      */
     private String freightTemplateName;
     /**
-     * 发货时效类型 0 三日内 1 大于三日 (查询)
+     * 发货时效类型
      */
-    private Integer deliverTimeType;
+    private SpuEnum.DeliverTimeType deliverTimeType;
     /**
      * 最大发货天数
      */
