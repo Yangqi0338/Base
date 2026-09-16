@@ -29,11 +29,6 @@ public class OrderAggVO {
     public void doDesensitized() {
         String phone = DesensitizedUtil.mobilePhone(orderVO.getShipPhone());
         orderVO.setShipPhone(phone);
-        com.newzkl.platform.base.common.ddd.model.vo.ShipVO shipVO = JSONUtil.toBean(orderVO.getShipVO(), com.newzkl.platform.base.common.ddd.model.vo.ShipVO.class);
-        if (shipVO != null) {
-            shipVO.setShipPhone(phone);
-            orderVO.setShipVO(JSONUtil.toJsonStr(shipVO));
-        }
         orderVO.setChannelName(PatternUtil.desensitized(orderVO.getChannelName(), 3, 2));
     }
 }

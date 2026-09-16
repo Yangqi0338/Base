@@ -93,6 +93,10 @@ public class SkuOrderDO extends BaseDO {
     @Index
     private SpuEnum.ChannelType spuChannelType;
     /**
+     * spu名称(独立列, 与 orderSkuInfo JSON 内快照同源)
+     */
+    private String spuName;
+    /**
      * 内嵌SPU/SKU信息(下沉自SpuOrder)
      */
     @JsonSerializable

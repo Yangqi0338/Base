@@ -7,6 +7,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
+import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -36,7 +37,7 @@ public class OrderVO extends BaseRes {
      /**
      * 收货信息值对象
      */
-     private String shipVO;
+     private ShipVO shipVO;
      /**
      * 商品类型 (0:实物 1:课程 2:服务) 查询
      */
