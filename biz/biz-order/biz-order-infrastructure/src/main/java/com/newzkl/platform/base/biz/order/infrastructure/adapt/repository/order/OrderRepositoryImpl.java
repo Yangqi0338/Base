@@ -180,6 +180,17 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
     }
 
     @Override
+    public List<SkuOrderDTO> skuOrderListByOrderNos(List<String> orderNoList) {
+        if (CollUtil.isEmpty(orderNoList)) {
+            return Collections.emptyList();
+        }
+        SkuOrderQuery skuOrderQuery = new SkuOrderQuery();
+        skuOrderQuery.setOrderNoList(orderNoList);
+        return skuOrderDAO.selectList(skuOrderDAO.getLw(skuOrderQuery)).stream()
+                .map(OrderRepositoryImpl::toDTO).collect(Collectors.toList());
+    }
+
+    @Override
     public int updateSkuRefundingCount(String orderNo, Long skuId, Integer count) {
         return skuOrderDAO.updateSkuRefundingCount(orderNo, skuId, count);
     }

@@ -56,6 +56,13 @@ public interface OrderRepository {
      */
     Page<SkuOrderDTO> skuOrderList(SkuOrderQuery orderQuery);
 
+    /**
+     * SKU订单列表-按交易单号集合(不分页)
+     * @param orderNoList 交易单号集合
+     * @return SKU订单列表
+     */
+    List<SkuOrderDTO> skuOrderListByOrderNos(List<String> orderNoList);
+
     int updateSkuRefundingCount(String orderNo, Long skuId, Integer count);
 
     List<SkuRefundDTO> skuRefundResList(String orderNo, List<Long> skuIds);

@@ -152,11 +152,8 @@ public class QueryServiceImpl implements QueryService {
         }
 
         // ========== 4. 查询SKU订单+物流信息，并构建分组映射 ==========
-        // 4.1 查询SKU订单并按交易单号分组(子表关联键为 order_no)
-        List<String> orderNos = orderPage.getRecords().stream().map(OrderDTO::getOrderNo).collect(Collectors.toList());
-        SkuOrderQuery skuOrderQuery = new SkuOrderQuery();
-        skuOrderQuery.setOrderNoList(orderNos);
-        List<SkuOrderVO> skuOrderList = TransferUtils.transfers(orderRepository.skuOrderList(skuOrderQuery).getRecords(), SkuOrderVO.class);
+        // 4.1 按交易单号集合查SKU订单(不分页)并按交易单号分组(子表关联键为 order_no)
+        List<SkuOrderVO> skuOrderList = TransferUtils.transfers(orderRepository.skuOrderListByOrderNos(orderNoLis), SkuOrderVO.class);
         Map<String, List<SkuOrderVO>> skuOrderMapByOrderNo =
             skuOrderList.stream().collect(Collectors.groupingBy(SkuOrderVO::getOrderNo));
 
