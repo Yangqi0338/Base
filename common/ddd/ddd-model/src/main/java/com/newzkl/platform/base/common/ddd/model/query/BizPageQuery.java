@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.common.ddd.model.query;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.date.DateField;
 import cn.hutool.core.date.DateTime;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.ArrayUtil;
@@ -11,8 +12,12 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 import java.io.Serializable;
+import java.time.LocalDateTime;
 import java.time.temporal.Temporal;
+import java.util.Date;
 import java.util.List;
+
+import static com.newzkl.platform.base.common.core.utils.spring.SecurityContextHolder.isDev;
 
 /**
  * @author god
@@ -90,7 +95,7 @@ public class BizPageQuery extends PageQuery implements Serializable {
         } else {
             return;
         }
-        this.createTime = ArrayUtil.setOrAppend(this.createTime, 0, formatDateTime(dateTime));
+        this.createTime = ArrayUtil.replace(this.createTime, 0, formatDateTime(dateTime));
     }
 
     public String formatDateTime(DateTime time) {
@@ -107,7 +112,7 @@ public class BizPageQuery extends PageQuery implements Serializable {
         }
         if (ArrayUtil.isEmpty(createTime)) {
             // 如果没有前置创建时间,设置一个空值
-            setCreateStartTime("");
+            this.createTime = ArrayUtil.replace(this.createTime, 0, "");
         }
         DateTime dateTime;
         if (endTime instanceof String) {
