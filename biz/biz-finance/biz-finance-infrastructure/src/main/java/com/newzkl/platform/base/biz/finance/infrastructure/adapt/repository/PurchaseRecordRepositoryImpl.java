@@ -70,7 +70,8 @@ public class PurchaseRecordRepositoryImpl extends RepositorySupport implements P
      */
     @Override
     public Page<PurchaseRecordVO> queryPage(PurchaseRecordQuery query) {
-        Page<PurchaseRecordDO> doList = purchaseRecordDAO.selectPage(RepositorySupport.page(query), purchaseRecordDAO.getLw(query));
+        Page<PurchaseRecordDO> doList = purchaseRecordDAO.selectPage(RepositorySupport.page(query), purchaseRecordDAO.getLw(query)
+                .orderByDesc(PurchaseRecordDO::getId));
         Page<PurchaseRecordVO> result = TransferUtils.transferPage(doList, PurchaseRecordVO.class);
         result.getRecords().forEach(this::fillSeatPackageOrderInfo);
         return result;
@@ -117,7 +118,7 @@ public class PurchaseRecordRepositoryImpl extends RepositorySupport implements P
     @Transactional(rollbackFor = Exception.class)
     public void edit(PurchaseRecordVO purchaseRecord, PurchaseRecordQuery query) {
         BaseLambdaQueryWrapper<PurchaseRecordDO> ew = purchaseRecordDAO.getLw(query);
-        if (purchaseRecordDAO.exists(ew)) {
+        if (!purchaseRecordDAO.exists(ew)) {
             throw new PlatformException(BaseErrorCode.INVALID_UPDATE);
         }
 

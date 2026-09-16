@@ -12,6 +12,8 @@ import com.newzkl.platform.base.biz.order.facade.model.order.RefundOperationReco
 import com.newzkl.platform.base.biz.order.model.dto.*;
 import com.newzkl.platform.base.biz.order.model.event.OrderDeliveryEvent;
 import com.newzkl.platform.base.biz.order.model.event.OrderStateEvent;
+import com.newzkl.platform.base.biz.order.model.event.RefundApplyEvent;
+import com.newzkl.platform.base.biz.order.model.event.RefundFinishEvent;
 import com.newzkl.platform.base.biz.order.model.event.RefundStateEvent;
 import com.newzkl.platform.base.biz.order.model.event.SettleDoneEvent;
 import com.newzkl.platform.base.biz.order.model.event.SupplyOrderDeliveredEvent;
@@ -72,6 +74,23 @@ public class LocalMessageApiImpl implements LocalMessageApi {
         // 业务真实发生时间(BI 宽表 eventTime 口径): RefundDTO 无同名属性, 需手动透传
         refundPassEvent.setOccurredAt(occurredAt);
         MQUtil.send(MQ.Tag.REFUND_PASS, refundPassEvent);
+    }
+
+    @Override
+    public void publishRefundApply(Long refundId, Long orderId, Long supplierId, LocalDateTime occurredAt) {
+        // 业务时刻由调用方(售后申请流程)提供, 本层不再打戳: 日归档按业务时间路由
+        MQUtil.send(MQ.Tag.ORDER_REFUND_APPLY, new RefundApplyEvent(refundId, orderId, supplierId, occurredAt));
+        log.info("发起售后申请事件已投递 tag={} refundId={} orderId={} supplierId={}",
+                MQ.Tag.ORDER_REFUND_APPLY, refundId, orderId, supplierId);
+    }
+
+    @Override
+    public void publishRefundFinish(Long refundId, Long orderId, Long supplierId, Integer refundState,
+                                    LocalDateTime occurredAt) {
+        MQUtil.send(MQ.Tag.ORDER_REFUND_FINISH,
+                new RefundFinishEvent(refundId, orderId, supplierId, refundState, occurredAt));
+        log.info("售后结束事件已投递 tag={} refundId={} orderId={} supplierId={} refundState={}",
+                MQ.Tag.ORDER_REFUND_FINISH, refundId, orderId, supplierId, refundState);
     }
 
     @Override
