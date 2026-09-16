@@ -374,7 +374,7 @@ public class OrderServiceImpl implements OrderService {
                 Long supplierId = outGoods.stream().findAny().get().getSupplierId();
                 // 通过工厂获取策略
                 // 执行下单
-                ThirdPartyOrderResult result = ThirdPartyOrderProcessor.find().create(outGoods, order);
+//                ThirdPartyOrderResult result = ThirdPartyOrderProcessor.find().create(outGoods, order);
                 // FIXME[outorder-removed]: TODO
                 // 构建外部订单（传入outGoods，供策略处理特有逻辑如outIds拼接）
                 // List<OutOrder> outOrderList = strategy.buildOutOrders(result, order.getId(), outGoods);
