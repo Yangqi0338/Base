@@ -45,6 +45,7 @@ public class UserInteractionDomainImpl implements UserInteractionDomain {
     public boolean add(InteractionAddReq addVO) {
         InteractionQuery existsQuery = TransferUtils.transfer(addVO, InteractionQuery.class,(s,d)->{
             d.setTargetId(s.getTargetId());
+            d.setUserId(s.getUserId());
         });
         if (userInteractionRepository.exists(existsQuery)) {
             log.info("用户{}已对目标{}执行过{}", addVO.getUserId(), addVO.getTargetId(), addVO.getTargetType());
@@ -57,7 +58,10 @@ public class UserInteractionDomainImpl implements UserInteractionDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean cancel(InteractionAddReq addVO) {
-        InteractionQuery cancelQuery = TransferUtils.transfer(addVO, InteractionQuery.class);
+        InteractionQuery cancelQuery = TransferUtils.transfer(addVO, InteractionQuery.class,(s,d)->{
+            d.setTargetId(s.getTargetId());
+            d.setUserId(s.getUserId());
+        });
         boolean result = userInteractionRepository.cancel(cancelQuery);
         if (!result) {
             throw new PlatformException(BaseErrorCode.NODATA, addVO.getTargetType().getValue());

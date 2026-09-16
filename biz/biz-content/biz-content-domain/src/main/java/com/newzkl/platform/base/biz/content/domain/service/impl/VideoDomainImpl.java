@@ -286,7 +286,7 @@ public class VideoDomainImpl implements VideoDomain {
      * 账户ID为空或查询结果为空时返回空 Map, 与 getVideoPage 的填充逻辑一致。
      */
     private Map<Long, AccountGroupVO> listAccountMap(List<Long> accountIds) {
-        if (CollUtil.isEmpty(accountIds))  return Collections.emptyMap();
+        if (CollUtil.isEmpty(accountIds)) return Collections.emptyMap();
 
         return accountApi.listAccountByIds(accountIds).stream()
                 .collect(Collectors.toMap(AccountGroupVO::getId, account -> account,
@@ -314,12 +314,8 @@ public class VideoDomainImpl implements VideoDomain {
 
         // 填充关注状态
         records.forEach(video -> {
-            if (video.getIssuerId() != null) {
-                video.setIsFollowed(followedIds.contains(video.getIssuerId()));
-                video.setIsLike(likeIds.contains(video.getIssuerId()));
-            } else {
-                video.setIsFollowed(false);
-            }
+            video.setIsFollowed(followedIds.contains(video.getId()));
+            video.setIsLike(likeIds.contains(video.getId()));
         });
     }
 }
