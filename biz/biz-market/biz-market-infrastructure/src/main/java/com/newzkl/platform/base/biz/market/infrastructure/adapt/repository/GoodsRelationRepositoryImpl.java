@@ -71,6 +71,9 @@ public class GoodsRelationRepositoryImpl implements GoodsRelationRepository {
 
     @Override
     public List<MarketGoodsRelationDTO> queryGoodsRelationListByDTO(GoodsRelationQueryDTO query) {
+        // 本方法契约是不分页查询: GoodsRelationQueryDTO 继承 PageQuery 后默认 pageNo=0/pageSize=0,
+        // 未传分页参数时会被分页侧拼成 LIMIT 0 查不到数据, 故强制置为不分页
+        query.setNonPaged(true);
         return toDTOList(marketGoodsRelationDAO.selectList(marketGoodsRelationDAO.buildQueryWrapper(query)));
     }
 

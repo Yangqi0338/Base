@@ -14,6 +14,7 @@ import com.newzkl.platform.base.biz.market.model.req.relation.PlatformQueryMarke
 import com.newzkl.platform.base.biz.market.model.req.relation.SaveGoodsRelationReq;
 import com.newzkl.platform.base.biz.market.model.req.relation.UpdateGoodsRelationReq;
 import com.newzkl.platform.base.biz.market.model.vo.relation.GoodsRelationListVO;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.facade.ApiChannelSpuRelationVO;
 import com.newzkl.platform.base.common.ddd.facade.SpuRelevancyMarketVO;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.GoodsRelationEnum;
@@ -58,6 +59,7 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
                 marketGoodsRelation.setUserId(req.getUserId());
                 marketGoodsRelation.setCreateTime(now);
                 marketGoodsRelation.setDiscountRate(req.getDiscountRate());
+                marketGoodsRelation.setState(CommonEnum.YesOrNo.YES.getCode());
                 if (req.getRelationType() == GoodsRelationEnum.GoodsRelation.MARKET_GOODS){
                     marketGoodsRelation.setGoodsInfo(JSONUtil.toJsonStr(req.getGoodsInfoVO()));
                 }
