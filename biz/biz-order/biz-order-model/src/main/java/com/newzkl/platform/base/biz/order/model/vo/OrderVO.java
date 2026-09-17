@@ -239,7 +239,9 @@ public class OrderVO extends BaseRes {
      * @return 实际支付金额 = 铺货 - 优惠 + 运费
      */
     public Money getPayAmount() {
-        return this.storeAmount.subtract(this.discountAmount).add(this.freightAmount);
+        return this.storeAmount
+                .subtract(null== this.discountAmount?Money.ZERO:this.discountAmount)
+                .add(this.freightAmount);
     }
 
     /**
