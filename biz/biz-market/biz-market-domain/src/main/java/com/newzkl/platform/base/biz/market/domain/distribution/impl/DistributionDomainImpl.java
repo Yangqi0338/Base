@@ -167,8 +167,50 @@ public class DistributionDomainImpl implements StoreGoodsDomain {
         distributionGoodsInfos.forEach(x->{
             storeGoodsList.add(buildStoreGoods(x,channelId, goodsId));
         });
-        // 批量保存铺货数据
-        storeGoodsRepository.batchSave(storeGoodsList);
+        // 过滤已铺货数据, 避免重复保存
+        List<StoreGoodsDTO> newStoreGoodsList = filterDuplicated(storeGoodsList, channelId, goodsId);
+        if (CollUtil.isNotEmpty(newStoreGoodsList)) {
+            // 批量保存铺货数据
+            storeGoodsRepository.batchSave(newStoreGoodsList);
+        }
+    }
+
+    /**
+     * 过滤已铺货的数据
+     *
+     * <p>查询该渠道下该商品的全部铺货记录, 按 goodsId+skuId+dataType+storeId 组合键比对,
+     * 剔除已存在的待保存数据, 只返回从未铺货过的数据</p>
+     *
+     * @param storeGoodsList 待保存的铺货数据
+     * @param channelId      渠道商账号ID, 同时作为铺货数据的 storeId
+     * @param goodsId        商品ID
+     * @return 未铺货过的数据, 可能为空列表
+     */
+    private List<StoreGoodsDTO> filterDuplicated(List<StoreGoodsDTO> storeGoodsList, Long channelId, Long goodsId) {
+        StoreGoodsQuery query = new StoreGoodsQuery();
+        query.setGoodsId(goodsId);
+        query.setChannelId(channelId);
+        query.setStoreId(channelId);
+        List<StoreGoodsDTO> existList = storeGoodsRepository.queryDistributionsList(query);
+        if (CollUtil.isEmpty(existList)) {
+            return storeGoodsList;
+        }
+        Set<String> existKeys = existList.stream()
+                .map(DistributionDomainImpl::distributionKey)
+                .collect(java.util.stream.Collectors.toSet());
+        return storeGoodsList.stream()
+                .filter(x -> !existKeys.contains(distributionKey(x)))
+                .collect(java.util.stream.Collectors.toList());
+    }
+
+    /**
+     * 铺货数据唯一键
+     *
+     * @param storeGoods 铺货数据
+     * @return goodsId+skuId+dataType+storeId 拼接的判重键
+     */
+    private static String distributionKey(StoreGoodsDTO storeGoods) {
+        return storeGoods.getGoodsId() + ":" + storeGoods.getSkuId() + ":" + storeGoods.getDataType() + ":" + storeGoods.getStoreId();
     }
 
     @Override
