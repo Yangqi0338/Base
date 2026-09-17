@@ -6,7 +6,6 @@ import com.newzkl.platform.base.common.ddd.facade.HuiFuPurseInfo;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
-import com.alibaba.fastjson.JSON;
 import com.newzkl.platform.base.biz.order.application.service.CommitOrder;
 import com.newzkl.platform.base.biz.order.application.service.QueryService;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.*;
@@ -175,7 +174,7 @@ public class CommitOrderImpl implements CommitOrder {
             }
             OrderCreateCommand orderCreateCommand = new OrderCreateCommand();
             orderCreateCommand.setOrderType(orderVO.getOrderType());
-            orderCreateCommand.setShipVO(JSON.parseObject(orderVO.getShipVO(), ShipVO.class));
+            orderCreateCommand.setShipVO(orderVO.getShipVO());
             orderCreateCommand.setChannelId(orderVO.getChannelId());
             List<OrderItemCommand> orderGoodsList = new ArrayList<>();
             skuOrderList.forEach(skuOrder -> {

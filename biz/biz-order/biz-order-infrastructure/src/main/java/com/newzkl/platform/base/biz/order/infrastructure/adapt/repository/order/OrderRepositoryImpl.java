@@ -21,6 +21,7 @@ import com.newzkl.platform.base.biz.order.model.support.api.EarningsConfigRpcVO;
 import com.newzkl.platform.base.biz.order.model.vo.*;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.redis.RedisEnum;
 import com.newzkl.platform.base.common.core.redis.utils.RedisUtil;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
@@ -154,7 +155,7 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
 
     @Override
     public Page<OrderDTO> orderList(OrderQuery orderQuery) {
-        Page<OrderDO> page = orderDAO.selectPage(RepositorySupport.page(orderQuery), orderDAO.getLw(orderQuery));
+        Page<OrderDO> page = orderDAO.selectPage(RepositorySupport.page(orderQuery), orderDAO.getLw(orderQuery).orderByDesc(OrderDO::getId));
         return TransferUtils.transferPage(page,OrderDTO.class);
     }
 
@@ -526,6 +527,15 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
     public Page<OrderStateRecordEntity> recordPage(OrderStateRecordQuery query) {
         Page<OrderStateRecordDO> page = orderStateRecordDAO.selectPage(RepositorySupport.page(query),orderStateRecordDAO.getLw(query));
         return TransferUtils.transferPage(page,OrderStateRecordEntity.class);
+    }
+
+    @Override
+    public List<OrderStateRecordEntity> recordListByOrderNo(String orderNo) {
+        List<OrderStateRecordDO> list = orderStateRecordDAO.selectList(new BaseLambdaQueryWrapper<OrderStateRecordDO>()
+                .notEmptyEq(OrderStateRecordDO::getOrderNo, orderNo)
+                .orderByAsc(OrderStateRecordDO::getCreateTime)
+                .orderByAsc(OrderStateRecordDO::getId));
+        return TransferUtils.transfers(list, OrderStateRecordEntity.class);
     }
 
     @Override

@@ -29,7 +29,6 @@ import java.util.List;
 @RequiredArgsConstructor
 @Slf4j
 @FuncPermission("推荐位管理")
-@RoleLimit({AccountEnum.Identity.MMT_CHANNEL})
 public class RecommendController {
 
     private final RecommendDomain recommendDomain;
@@ -44,6 +43,7 @@ public class RecommendController {
      */
     @PostMapping("recommendSave")
     @FuncPermission("推荐位保存")
+    @RoleLimit({AccountEnum.Identity.MMT_CHANNEL})
     public PlatformResult<Void> recommendSave(@Validated @RequestBody RecommendCmd.SaveCommand command) {
         recommendDomain.recommendSave(SecurityUtils.getAccountId(), command.getType(), command.getSpuIdList());
         return PlatformResult.success();
@@ -57,6 +57,7 @@ public class RecommendController {
      */
     @PostMapping("recommendClear")
     @FuncPermission("推荐位清空")
+    @RoleLimit({AccountEnum.Identity.MMT_CHANNEL})
     public PlatformResult<Void> recommendClear(@Validated @RequestBody RecommendCmd.ClearCommand command) {
         recommendDomain.recommendClear(SecurityUtils.getAccountId(), command.getType());
         return PlatformResult.success();
@@ -72,6 +73,7 @@ public class RecommendController {
      */
     @PostMapping("recommendList")
     @FuncPermission("推荐位查询")
+    @RoleLimit({AccountEnum.Identity.MMT_CHANNEL,AccountEnum.Identity.MEMBER})
     public PlatformResult<List<RecommendGoodsVO>> recommendList(@Validated @RequestBody RecommendCmd.ListCommand command) {
         return PlatformResult.success(recommendDomain.recommendList(SecurityUtils.getAccountId(), command.getType()));
     }

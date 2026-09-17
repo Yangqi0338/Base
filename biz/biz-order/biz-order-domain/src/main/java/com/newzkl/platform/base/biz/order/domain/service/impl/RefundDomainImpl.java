@@ -507,19 +507,14 @@ public class RefundDomainImpl implements RefundDomain {
                 refundVO.setReceiveAddress(supplierRefundVO.getReceiveAddressVO());
             }
         }
-        FreightExt freightExt = new FreightExt();
-        String freightExtStr = refundVO.getFreightExt() == null ? null : refundVO.getFreightExt().trim();
-        if (StrUtil.isNotBlank(freightExtStr)&& !"null".equalsIgnoreCase(freightExtStr)){
-            freightExt = JSONObject.parseObject(freightExtStr, FreightExt.class);
 
-        }
         List<Long> storeIds = new ArrayList<>();
         storeIds.add(refundVO.getStoreId());
         List<StoreRPCVO> storeRPCVOS = goodsApi.batchQueryStoreInfo(storeIds);
-        if (CollUtil.isNotEmpty(storeRPCVOS)){
+        if (refundVO.getFreightExt()!=null&& CollUtil.isNotEmpty(storeRPCVOS)){
             StoreRPCVO storeRPCVO = storeRPCVOS.get(0);
-            freightExt.setStoreName(storeRPCVO.getName());
-            freightExt.setStoreHead(storeRPCVO.getLogo());
+            refundVO.getFreightExt().setStoreName(storeRPCVO.getName());
+            refundVO.getFreightExt().setStoreHead(storeRPCVO.getLogo());
         }
 
         List<Long> memberIds = new ArrayList<>();
@@ -535,7 +530,6 @@ public class RefundDomainImpl implements RefundDomain {
         if (Objects.nonNull(member)){
             refundVO.setNickname(member.getNickname());
         }
-        refundVO.setFreightExtDto(JSONObject.parseObject(refundVO.getFreightExt(), FreightExt.class));
         return refundVO;
     }
 
@@ -567,12 +561,8 @@ public class RefundDomainImpl implements RefundDomain {
             Map<Long, StoreRPCVO> collect = storeRPCVOS.stream().collect(Collectors.toMap(StoreRPCVO::getId, v -> v));
             Map<Long, AccountGroupVO> accountGroupVOMap = accounts.stream().collect(Collectors.toMap(AccountGroupVO::getId, v -> v));
             refundVOPage.getRecords().forEach(v -> {
-                FreightExt freightExt = new FreightExt();
-                String freightExtStr = v.getFreightExt() == null ? null : v.getFreightExt().toString().trim();
-                if (StrUtil.isNotBlank(freightExtStr)&& !"null".equalsIgnoreCase(freightExtStr)){
-                    freightExt = JSONObject.parseObject(freightExtStr, FreightExt.class);
-                }
-                if (v.getStoreId() != null ){
+                FreightExt freightExt  = v.getFreightExt();
+                if (freightExt !=null && v.getStoreId() != null ){
                     StoreRPCVO storeRPCVO = collect.get(v.getStoreId());
                     if (Objects.nonNull(storeRPCVO)){
                         freightExt.setStoreName(storeRPCVO.getName());
@@ -585,7 +575,7 @@ public class RefundDomainImpl implements RefundDomain {
                         v.setNickname(member.getNickname());
                     }
                 }
-                v.setFreightExtDto(freightExt);
+                v.setFreightExt(freightExt);
             });
         }
         return refundVOPage;

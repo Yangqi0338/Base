@@ -826,9 +826,8 @@ public class OrderDomainImpl implements OrderDomain {
 
     @Override
     public List<OrderStateRecordVO> recordListByOrderNo(String orderNo) {
-        OrderStateRecordQuery query = new OrderStateRecordQuery();
-        query.setOrderNo(orderNo);
-        return recordPage(query).getRecords();
+        List<OrderStateRecordEntity> list = orderRepository.recordListByOrderNo(orderNo);
+        return TransferUtils.transfers(list, OrderStateRecordVO.class);
     }
 
     @Override
@@ -884,6 +883,8 @@ public class OrderDomainImpl implements OrderDomain {
         OrderCreateRes orderCreateRes = new OrderCreateRes(orderId, order.getOrderNo(), order.getOrderState(), orderAgg);
         //前端使用的支付倒计时
         orderCreateRes.setRemainTime(LocalDateTime.now().plusMinutes(30).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli());
+        // 下单即发布: 携带订单交易额
+        localMessageApi.publishOrderCreated(orderId, order.getTotalAmount().getAmount(), now);
         return orderCreateRes;
     }
 
