@@ -31,8 +31,9 @@ import java.util.List;
  * {@code IContentManageService.getRecommendList} 转发, Base 无 application 层,
  * 直接委托 {@code VideoDomain.getRecommendList}, 出参结构不变。</p>
  *
- * <p><b>跨域降级</b>: {@code getFollowingVideoPage}/{@code likeVideoList} 及各出参的关注/点赞/
- * 发布人昵称字段依赖用户域/商品域 facade, Base 暂无, 详见 {@code VideoDomainImpl} TODO[cross-domain]。</p>
+ * <p><b>跨域依赖</b>: {@code getFollowingVideoPage}/{@code likeVideoList} 及各出参的关注/点赞/
+ * 发布人昵称字段依赖用户域/商品域 facade, 前者已经 {@code InteractionApi} 接通,
+ * 其余详见 {@code VideoDomainImpl} TODO[cross-domain]。</p>
  *
  * @author KC
  */
@@ -132,7 +133,8 @@ public class VideoController {
     /**
      * 分页查询关注的人发布的视频
      *
-     * <p>TODO[cross-domain]: 依赖用户域关注 facade, Base 暂无, 当前返回空分页。</p>
+     * <p>取当前用户关注的人的ID集合, 按 {@code issuerIds} 分页查询后随机打乱当前页记录。
+     * 关注关系经用户域 {@code InteractionFacade}(内容域侧 {@code InteractionApi}) 取得。</p>
      *
      * @param query 分页查询条件
      * @return 分页结果
