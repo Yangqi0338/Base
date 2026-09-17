@@ -70,6 +70,8 @@ public class PurseEnum implements Serializable {
         MARKETING(4, false, "营销账户"),
         /** 商品位 */
         GOODS_SEAT(5, false, "商品位"),
+        /** AI Token 账户 */
+        AI_TOKEN(6, false, "AI Token 账户"),
         ;
 
         @EnumValue

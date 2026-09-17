@@ -30,5 +30,6 @@
         <module>biz-content</module>
         <module>biz-course</module>
         <module>biz-store</module>
+        <module>biz-ai</module>
     </modules>
 </project>

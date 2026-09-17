@@ -118,7 +118,7 @@ class JdbcTableSchemaHistory extends SchemaHistory {
                             @Override
                             public Object call() {
                                 sqlScriptExecutorFactory.createSqlScriptExecutor(connection.getJdbcConnection(), false, false, true)
-                                        .execute(database.getCreateScript(sqlScriptFactory, table, baseline));
+                                        .execute(database.getCreateScript(sqlScriptFactory, table, baseline), configuration);
                                 log.debug("Created Schema History table " + table + (baseline ? " with baseline" : ""));
                                 return null;
                             }

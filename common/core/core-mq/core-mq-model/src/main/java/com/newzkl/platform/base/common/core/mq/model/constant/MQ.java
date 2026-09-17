@@ -138,6 +138,10 @@ public interface MQ {
          */
         String GOODS_SPU_AUDIT_FINISH_BI_MESSAGE = "goods-spu-audit-finish-bi-message";
         /**
+         * AI 消费组: SPU 审核通过 → 向量索引
+         */
+        String GOODS_SPU_AUDIT_PASS_AI_INDEX_MESSAGE = "goods-spu-audit-pass-ai-index-message";
+        /**
          * 商品:SKU 变更(仅规格更新, 新增/删除各自独立 tag)
          */
         String GOODS_SKU_EDIT_EVENT = "goods:sku:edit";

@@ -3,7 +3,6 @@ package com.newzkl.platform.base.biz.course.application.provider;
 import com.newzkl.platform.base.biz.course.domain.service.CoursePurchaseRecordDomain;
 import com.newzkl.platform.base.biz.course.facade.CoursePurchaseFacade;
 import lombok.RequiredArgsConstructor;
-import org.apache.dubbo.config.annotation.DubboService;
 import org.springframework.stereotype.Component;
 
 /**
@@ -14,7 +13,6 @@ import org.springframework.stereotype.Component;
  *
  * @author KC
  */
-@DubboService
 @Component
 @RequiredArgsConstructor
 public class CoursePurchaseFacadeImpl implements CoursePurchaseFacade {

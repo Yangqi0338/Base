@@ -12,7 +12,6 @@ import com.newzkl.platform.base.common.core.mq.model.constant.MQ;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.extern.slf4j.Slf4j;
 
-import org.apache.dubbo.config.annotation.DubboReference;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.Map;

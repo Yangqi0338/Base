@@ -1,0 +1,23 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.newzkl.platform.Base</groupId>
+        <artifactId>biz</artifactId>
+        <version>${base.revision}</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+    <artifactId>biz-ai</artifactId>
+    <packaging>pom</packaging>
+    <name>biz-ai</name>
+    <modules>
+        <module>biz-ai-model</module>
+        <module>biz-ai-facade</module>
+        <module>biz-ai-domain</module>
+        <module>biz-ai-application</module>
+        <module>biz-ai-infrastructure</module>
+        <module>biz-ai-action</module>
+    </modules>
+</project>
