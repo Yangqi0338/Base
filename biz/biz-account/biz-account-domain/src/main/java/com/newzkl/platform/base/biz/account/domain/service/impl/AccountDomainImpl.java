@@ -5,7 +5,6 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.account.domain.adapt.api.AccountEventApi;
 import com.newzkl.platform.base.biz.account.domain.adapt.api.PurseApi;
-import com.newzkl.platform.base.biz.account.domain.policy.AbsIdentityPolicySupport;
 import com.newzkl.platform.base.biz.account.domain.repository.AccountRepository;
 import com.newzkl.platform.base.biz.account.domain.service.AccountDomain;
 import com.newzkl.platform.base.biz.account.model.assembler.AccountAssembler;
@@ -15,8 +14,8 @@ import com.newzkl.platform.base.biz.account.model.res.AccountInfo;
 import com.newzkl.platform.base.biz.account.model.res.SimpleAccountRes;
 import com.newzkl.platform.base.biz.account.model.vo.AccountStructureTreeVO;
 import com.newzkl.platform.base.biz.account.model.vo.AccountVO;
-import com.newzkl.platform.base.common.core.model.enums.SmsEnum;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.core.model.enums.SmsEnum;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.redis.model.req.VerificationCodeReq;
 import com.newzkl.platform.base.common.ddd.facade.IdentityRegisterRpcReq;
@@ -186,10 +185,8 @@ public class AccountDomainImpl implements AccountDomain {
         Long accountId = accountRepository.accountSave(accountVO);
         accountVO.setId(accountId);
 
-        // BI 数据来源: 新增会员账号创建完成 → 发布 member:register(与业务写同事务, outbox 兜底)
-        if (req.getIdentity() == AccountEnum.Identity.MEMBER) {
-            accountEventApi.publishMemberRegister(accountId);
-        }
+        //  账号注册成功(会员/商户)
+        accountEventApi.publishAccountRegistered(accountId, req.getIdentity());
 
         //初始化财务
         PurseEnum.User user = PurseEnum.User.getByRole(req.getIdentity());

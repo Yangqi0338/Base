@@ -98,11 +98,11 @@ public interface MQ {
          */
         String JOB_CONTEXT_CLEAR = "JOB_CONTEXT_CLEAR";
         /**
-         * 会员注册
+         * 账号注册成功(入驻: 会员/供应商/渠道商/服务商/脉脉通渠道商, 事件负载带 identity 区分)
          */
-        String MEMBER_REGISTER = "member:register";
-        String MEMBER_REGISTER_MESSAGE = "member-register-message";
-        String MEMBER_REGISTER_BI_MESSAGE = "member-register-bi-message";
+        String ACCOUNT_REGISTERED = "account:registered";
+        String ACCOUNT_REGISTERED_MESSAGE = "account-registered-message";
+        String ACCOUNT_REGISTERED_BI_MESSAGE = "account-registered-bi-message";
         /**
          * 上链时间
          */
