@@ -4,31 +4,24 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.LocalMessageApi;
-import com.newzkl.platform.base.biz.order.infrastructure.dao.order.SkuOrderDAO;
-import com.newzkl.platform.base.biz.order.infrastructure.entity.SkuOrderDO;
-import com.newzkl.platform.base.biz.order.model.req.query.SkuOrderQuery;
 import com.newzkl.platform.base.biz.order.facade.model.order.OrderStateRecordRPC;
 import com.newzkl.platform.base.biz.order.facade.model.order.RefundOperationRecordRPC;
-import com.newzkl.platform.base.biz.order.model.dto.*;
-import com.newzkl.platform.base.biz.order.model.event.OrderDeliveryEvent;
-import com.newzkl.platform.base.biz.order.model.event.OrderStateEvent;
-import com.newzkl.platform.base.biz.order.model.event.RefundApplyEvent;
-import com.newzkl.platform.base.biz.order.model.event.RefundFinishEvent;
-import com.newzkl.platform.base.biz.order.model.event.RefundStateEvent;
-import com.newzkl.platform.base.biz.order.model.event.SettleDoneEvent;
-import com.newzkl.platform.base.biz.order.model.event.SupplyGoodsSoldEvent;
-import com.newzkl.platform.base.biz.order.model.event.SupplyOrderDeliveredEvent;
-import com.newzkl.platform.base.biz.order.model.event.SupplyOrderPaidEvent;
+import com.newzkl.platform.base.biz.order.infrastructure.dao.order.SkuOrderDAO;
+import com.newzkl.platform.base.biz.order.infrastructure.entity.SkuOrderDO;
+import com.newzkl.platform.base.biz.order.model.dto.OrderDTO;
+import com.newzkl.platform.base.biz.order.model.dto.RefundDTO;
+import com.newzkl.platform.base.biz.order.model.dto.SkuCountDTO;
+import com.newzkl.platform.base.biz.order.model.dto.SkuOrderDTO;
+import com.newzkl.platform.base.biz.order.model.event.*;
+import com.newzkl.platform.base.biz.order.model.req.query.SkuOrderQuery;
 import com.newzkl.platform.base.biz.order.model.support.api.order.RefundPassEvent;
 import com.newzkl.platform.base.biz.order.model.vo.RefundItemVO;
-import com.newzkl.platform.base.common.core.mq.domain.LocalMessageRepository;
 import com.newzkl.platform.base.common.core.mq.infrastructure.utils.MQUtil;
 import com.newzkl.platform.base.common.core.mq.model.constant.MQ;
 import com.newzkl.platform.base.common.core.mq.model.enums.MQEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
-import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import lombok.RequiredArgsConstructor;
@@ -36,13 +29,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
-import java.util.Collection;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -62,6 +49,13 @@ public class LocalMessageApiImpl implements LocalMessageApi {
 
     /** SKU 订单(清零判定只读 sku_order 状态, 调用方无需跨领域反查) */
     private final SkuOrderDAO skuOrderDAO;
+
+    @Override
+    public void publishOrderCreated(Long orderId, LocalDateTime occurredAt) {
+        MQUtil.send(MQ.Tag.ORDER_CREATE, new OrderCreateEvent(orderId, occurredAt));
+        log.info("订单创建(下单)事件已投递 tag={} orderId={} occurredAt={}",
+                MQ.Tag.ORDER_CREATE, orderId, occurredAt);
+    }
 
     @Override
     public void sendMessage(String tag, Object messageContent, String messageClass) {

@@ -884,6 +884,8 @@ public class OrderDomainImpl implements OrderDomain {
         OrderCreateRes orderCreateRes = new OrderCreateRes(orderId, order.getOrderNo(), order.getOrderState(), orderAgg);
         //前端使用的支付倒计时
         orderCreateRes.setRemainTime(LocalDateTime.now().plusMinutes(30).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli());
+        // 下单即 +1
+        localMessageApi.publishOrderCreated(orderId, now);
         return orderCreateRes;
     }
 

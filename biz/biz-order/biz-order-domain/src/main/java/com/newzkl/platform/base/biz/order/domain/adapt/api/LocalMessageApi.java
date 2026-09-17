@@ -26,6 +26,17 @@ import java.util.List;
 public interface LocalMessageApi {
 
     /**
+     * 发布订单创建(下单)事件
+     *
+     * <p>语义 = 平台「订单数」+1, 仅增不减。订单状态为 NEW(**非已支付**), 由下单汇聚点
+     * {@code OrderDomainImpl.createOrder} 调用。admin 首页实时概况 OverviewDO.orderCount 消费。</p>
+     *
+     * @param orderId    订单主键
+     * @param occurredAt 下单时刻(业务真实发生时间)
+     */
+    void publishOrderCreated(Long orderId, LocalDateTime occurredAt);
+
+    /**
      * 发送消息 (默认主题 {@code scm_main})
      *
      * @param tag            消息标签

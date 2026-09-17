@@ -10,6 +10,11 @@ public interface MQ {
         String GOODS_ORDER_PAY_SUCCESS_MESSAGE = "goodsorder-paysuccess-message";
         String GOODS_ORDER_PAY_SUCCESS_BI_MESSAGE = "goodsorder-paysuccess-bi-message";
         /**
+         * 订单:下单(订单构建; 非已支付订单口径)
+         */
+        String ORDER_CREATE = "order:create";
+        String ORDER_CREATE_BI_MESSAGE = "order-create-bi-message";
+        /**
          * 商品售后:售后通过
          */
         String REFUND_PASS = "refund:pass";
