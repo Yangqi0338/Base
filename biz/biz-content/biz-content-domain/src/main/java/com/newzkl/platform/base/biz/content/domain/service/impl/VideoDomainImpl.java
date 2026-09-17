@@ -46,7 +46,8 @@ import java.util.stream.Collectors;
  *       {@code issuer}/{@code issuerImg};</li>
  *   <li>{@code fillFollowAndLikeStatus}/{@code fillFollowStatusForRecommend} 等关注/点赞填充移除,
  *       出参 {@code isFollowed}/{@code isLike} 不再填充;</li>
- *   <li>{@code getFollowingVideoPage} 无法取关注列表, 返回空分页(保持契约结构);</li>
+ *   <li>{@code getFollowingVideoPage} 经 {@link InteractionApi#batchIsFollowed}(用户域关注 facade)
+ *       取关注列表, 再按 {@code issuerIds} 分页查询视频并随机打乱;</li>
  *   <li>{@code likeVideoList} 委托仓储, 仓储已降级返回空列表。</li>
  * </ul>
  * <p>核心 CRUD、分类名填充、推荐分类按权重取数逻辑保留。</p>
@@ -247,9 +248,25 @@ public class VideoDomainImpl implements VideoDomain {
 
     @Override
     public Page<VideoRes> getFollowingVideoPage(VideoPageQuery query) {
-        // TODO[cross-domain]: 旧实现依赖 IUserFollowFacade.getFollowingIds 取关注列表, 再按 issuerIds 查视频。
-        // Base 无用户域关注 facade, 无法确定关注对象, 返回空分页保持契约结构。
-        return new Page<>();
+        // 未登录用户无关注关系, 直接返回空分页(与 fillFollowStatusForRecommend 的未登录语义一致)
+        Long currentUserId = SecurityUtils.getAccountId();
+        if (currentUserId == null) {
+            return new Page<>();
+        }
+
+        // 经用户域 facade 取当前用户关注的人的ID集合, 空集合时跳过视频查询
+        Set<Long> followedIds = interactionApi.batchIsFollowed(currentUserId);
+        if (CollUtil.isEmpty(followedIds)) {
+            return new Page<>();
+        }
+
+        query.setIssuerIds(new ArrayList<>(followedIds));
+        // 复用 getVideoPage 的分页查询与分类名/发布人昵称头像填充
+        Page<VideoRes> videoPage = getVideoPage(query);
+
+        // 随机打乱当前页记录(仅页内乱序, 不影响 total/pages)
+        Collections.shuffle(videoPage.getRecords());
+        return videoPage;
     }
 
     @Override
