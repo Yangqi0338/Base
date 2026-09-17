@@ -5,7 +5,6 @@ import cn.hutool.core.util.ArrayUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.finance.domain.adapt.repository.AccountPurseRepository;
-import com.newzkl.platform.base.biz.finance.domain.adapt.api.MessageApi;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
 import com.newzkl.platform.base.biz.finance.model.assembler.AccountPurseAlterRecordAssembler;
 import com.newzkl.platform.base.biz.finance.model.purse.req.*;
@@ -22,7 +21,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -37,7 +35,6 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
 
     private final AccountPurseRepository accountPurseRepository;
     private final AccountPurseAlterRecordAssembler accountPurseAlterRecordAssembler;
-    private final MessageApi messageApi;
 
     @Override
     public void addAccountPurse(List<AddAccountPurseReq> req) {
@@ -143,15 +140,6 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
                 throw new PlatformException(BaseErrorCode.CUSTOM,
                         StrUtil.format("账户余额不足或账户不存在, accountId={}, accountType={}, purseType={}, amount={}",
                                 req.getAccountId(), req.getAccountType(), purseType, req.getAmount().getCent()));
-            }
-
-            // 渠道客户采购金余额变动: 带符号 ±diff 投递(入账+ / 出账-), 订阅方 SUM 还原当前余额
-            if (purseType == PurseEnum.Type.PURCHASE
-                    && (req.getAccountType() == PurseEnum.User.CHANNEL || req.getAccountType() == PurseEnum.User.MMT_CHANNEL)) {
-                BigDecimal delta = earningAlterType == EarningsEnum.PurseAlterTypeEnum.IN
-                        ? req.getAmount().getAmount()
-                        : req.getAmount().getAmount().negate();
-                messageApi.publishPurchaseBalanceChange(req.getAccountId(), delta);
             }
 
             AccountPurseAlterRecordVO recordVO = accountPurseAlterRecordAssembler.req2VO(req);
