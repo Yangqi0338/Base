@@ -207,17 +207,19 @@ public class RefundDTO extends BaseDTO {
 			refundItem.setSpuName(orderVO.getSpuName());
 			refundItem.setSpuImg(orderVO.getSpuImg());
 			refundItem.setSkuSaleAttribute(orderItemVO.getSkuSaleAttribute());
-            // 售后金额 = 铺货金额 + 运费 - 优惠
-            refundItem.setRefundAmount(orderItemVO.getStoreAmount().add(orderItemVO.getFreightAmount()).subtract(orderItemVO.getDiscountAmount()));
+            // 售后金额 = 铺货金额 + 运费 - 优惠 (金额可能为 null, null 按 0 处理)
+            refundItem.setRefundAmount((orderItemVO.getStoreAmount() == null ? Money.ZERO : orderItemVO.getStoreAmount())
+                    .add(orderItemVO.getFreightAmount() == null ? Money.ZERO : orderItemVO.getFreightAmount())
+                    .subtract(orderItemVO.getDiscountAmount() == null ? Money.ZERO : orderItemVO.getDiscountAmount()));
             refundItem.setSkuStorePrice(orderItemVO.getSkuStorePrice());
 			refundItem.setSupplierAmount(orderItemVO.getSupplierAmount());
 			refundItem.setSkuOrderNo(skuRefundRes.getSkuOrderNo());
 			refundItem.setRefundedCount(skuRefundRes.getRefundedCount());
 			refundItem.setOrderCount(skuRefundRes.getOrderCount());
 			refundAmount = refundAmount.add(refundItem.getRefundAmount());
-			supplierAmount = supplierAmount.add(orderItemVO.getSupplierAmount());
-			goodsAmount = goodsAmount.add(orderItemVO.getGoodsAmount());
-			storeAmount = storeAmount.add(orderItemVO.getStoreAmount());
+			supplierAmount = supplierAmount.add(orderItemVO.getSupplierAmount() == null ? Money.ZERO : orderItemVO.getSupplierAmount());
+			goodsAmount = goodsAmount.add(orderItemVO.getGoodsAmount() == null ? Money.ZERO : orderItemVO.getGoodsAmount());
+			storeAmount = storeAmount.add(orderItemVO.getStoreAmount() == null ? Money.ZERO : orderItemVO.getStoreAmount());
 			refundItemList.add(refundItem);
 		}
 		this.orderType = orderVO.getOrderType();

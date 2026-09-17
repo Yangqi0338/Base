@@ -826,9 +826,8 @@ public class OrderDomainImpl implements OrderDomain {
 
     @Override
     public List<OrderStateRecordVO> recordListByOrderNo(String orderNo) {
-        OrderStateRecordQuery query = new OrderStateRecordQuery();
-        query.setOrderNo(orderNo);
-        return recordPage(query).getRecords();
+        List<OrderStateRecordEntity> list = orderRepository.recordListByOrderNo(orderNo);
+        return TransferUtils.transfers(list, OrderStateRecordVO.class);
     }
 
     @Override

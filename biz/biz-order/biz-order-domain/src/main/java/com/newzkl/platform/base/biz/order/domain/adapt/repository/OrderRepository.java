@@ -230,5 +230,13 @@ public interface OrderRepository {
 
     Page<OrderStateRecordEntity> recordPage(OrderStateRecordQuery query);
 
+    /**
+     * 按交易单号查询订单状态记录列表(按操作时间正序, 不分页)
+     *
+     * @param orderNo 交易单号
+     * @return 订单状态记录列表
+     */
+    List<OrderStateRecordEntity> recordListByOrderNo(String orderNo);
+
     List<String> orderNoList(OrderQuery orderQuery);
 }

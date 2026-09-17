@@ -147,12 +147,8 @@ public class RefundVO extends BaseRes {
     /**
      * 退货信息拓展
      */
-    private FreightExt freightExtDto;
+    private FreightExt freightExt;
 
-    /**
-     * 退货信息拓展
-     */
-    private String freightExt;
      /**
       * 售后明细 格式: List<RefundItemVO>
       */

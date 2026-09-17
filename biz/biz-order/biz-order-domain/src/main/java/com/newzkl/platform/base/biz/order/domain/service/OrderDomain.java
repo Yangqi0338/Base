@@ -197,9 +197,9 @@ public interface OrderDomain {
     Page<OrderStateRecordVO> recordPage(OrderStateRecordQuery query);
 
     /**
-     * 按 spuOrderId 查询订单状态记录列表(按操作时间倒序)
+     * 按交易单号查询订单状态记录列表(按操作时间正序, 不分页)
      *
-     * @param orderNo 商品订单 ID
+     * @param orderNo 交易单号
      * @return 订单状态记录列表
      */
     List<OrderStateRecordVO> recordListByOrderNo(String orderNo);
