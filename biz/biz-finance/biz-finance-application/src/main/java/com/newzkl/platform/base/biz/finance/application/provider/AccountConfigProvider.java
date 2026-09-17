@@ -10,7 +10,6 @@ import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigChannelVO;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.ChargeConfigChannelReq;
 import lombok.RequiredArgsConstructor;
-import org.apache.dubbo.config.annotation.DubboService;
 import org.springframework.stereotype.Component;
 
 /**
@@ -18,7 +17,6 @@ import org.springframework.stereotype.Component;
  * @description:
  * @date 2024/1/22 15:12
  */
-@DubboService
 @Component
 @RequiredArgsConstructor
 public class AccountConfigProvider implements AccountConfigFacade {

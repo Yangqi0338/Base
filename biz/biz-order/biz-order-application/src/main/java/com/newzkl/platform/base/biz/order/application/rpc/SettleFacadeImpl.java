@@ -6,7 +6,6 @@ import com.newzkl.platform.base.biz.order.facade.SettleFacade;
 import com.newzkl.platform.base.biz.order.facade.model.settle.SettleGoodsRpcCommand;
 import com.newzkl.platform.base.biz.order.model.req.SettleGoodsCommand;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
-import org.apache.dubbo.config.annotation.DubboService;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,7 +14,6 @@ import java.util.function.Function;
 /**
  * @author fang
  */
-@DubboService
 @Component
 public class SettleFacadeImpl implements SettleFacade {
 

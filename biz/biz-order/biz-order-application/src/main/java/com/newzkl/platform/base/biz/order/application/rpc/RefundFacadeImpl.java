@@ -29,7 +29,6 @@ import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.model.constant.RefundErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import lombok.RequiredArgsConstructor;
-import org.apache.dubbo.config.annotation.DubboService;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -38,7 +37,6 @@ import java.util.function.Function;
 /**
  * @author fang
  */
-@DubboService
 @Component
 @RequiredArgsConstructor
 public class RefundFacadeImpl implements RefundFacade {

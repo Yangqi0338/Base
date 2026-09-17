@@ -7,7 +7,6 @@ import com.newzkl.platform.base.biz.sys.infrastructure.dao.DictDAO;
 import com.newzkl.platform.base.biz.sys.model.dict.res.DictRes;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
-import org.apache.dubbo.config.annotation.DubboService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -17,7 +16,6 @@ import org.springframework.stereotype.Component;
  * @date 2023/12/1411:56
  */
 @Component
-@DubboService
 @RequiredArgsConstructor
 public class DictFacadeImpl implements IDictFacade {
 

@@ -3,7 +3,6 @@ package com.newzkl.platform.base.biz.finance.application.provider;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.GoodsSeatDomain;
 import com.newzkl.platform.base.biz.finance.facade.GoodsSeatFacade;
 import lombok.RequiredArgsConstructor;
-import org.apache.dubbo.config.annotation.DubboService;
 import org.springframework.stereotype.Component;
 
 /**
@@ -11,7 +10,6 @@ import org.springframework.stereotype.Component;
  *
  * @author KC
  */
-@DubboService
 @Component
 @RequiredArgsConstructor
 public class GoodsSeatProvider implements GoodsSeatFacade {

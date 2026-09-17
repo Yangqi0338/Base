@@ -12,5 +12,10 @@
     <artifactId>biz-ai-facade</artifactId>
     <packaging>jar</packaging>
     <name>biz-ai-facade</name>
-    <description>本期无跨服务暴露，空壳占位</description>
+    <dependencies>
+        <dependency>
+            <groupId>com.newzkl.platform.Base</groupId>
+            <artifactId>ddd-model</artifactId>
+        </dependency>
+    </dependencies>
 </project>

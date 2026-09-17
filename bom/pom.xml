@@ -143,6 +143,12 @@
                 <version>${base.revision}</version>
             </dependency>
 
+            <dependency>
+                <groupId>com.newzkl.platform.Base</groupId>
+                <artifactId>core-ai</artifactId>
+                <version>${base.revision}</version>
+            </dependency>
+
             <!-- ===== biz / auth ===== -->
             <dependency>
                 <groupId>com.newzkl.platform.Base</groupId>
@@ -511,6 +517,37 @@
             <dependency>
                 <groupId>com.newzkl.platform.Base</groupId>
                 <artifactId>biz-store-action</artifactId>
+                <version>${base.revision}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>com.newzkl.platform.Base</groupId>
+                <artifactId>biz-ai-model</artifactId>
+                <version>${base.revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.newzkl.platform.Base</groupId>
+                <artifactId>biz-ai-facade</artifactId>
+                <version>${base.revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.newzkl.platform.Base</groupId>
+                <artifactId>biz-ai-domain</artifactId>
+                <version>${base.revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.newzkl.platform.Base</groupId>
+                <artifactId>biz-ai-application</artifactId>
+                <version>${base.revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.newzkl.platform.Base</groupId>
+                <artifactId>biz-ai-infrastructure</artifactId>
+                <version>${base.revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.newzkl.platform.Base</groupId>
+                <artifactId>biz-ai-action</artifactId>
                 <version>${base.revision}</version>
             </dependency>
         </dependencies>

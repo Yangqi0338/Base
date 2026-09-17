@@ -6,7 +6,6 @@ import com.newzkl.platform.base.biz.sys.model.region.vo.Area;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.RegionSimpleVO;
 import lombok.RequiredArgsConstructor;
-import org.apache.dubbo.config.annotation.DubboService;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -20,7 +19,6 @@ import java.util.List;
  * @author KC
  */
 @Component
-@DubboService
 @RequiredArgsConstructor
 public class RegionFacadeImpl implements RegionFacade {
 

@@ -14,7 +14,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.2.5</version>
+        <version>3.5.0</version>
         <relativePath/>
     </parent>
 
@@ -33,9 +33,9 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.encoding>UTF-8</maven.compiler.encoding>
 
-        <spring-boot.version>3.2.5</spring-boot.version>
-        <spring-cloud-alibaba.version>2023.0.1.0</spring-cloud-alibaba.version>
-        <spring-cloud.version>2023.0.1</spring-cloud.version>
+        <spring-boot.version>3.5.0</spring-boot.version>
+        <spring-cloud-alibaba.version>2025.0.0.0</spring-cloud-alibaba.version>
+        <spring-cloud.version>2025.0.3</spring-cloud.version>
         <spring-cloud-starter-dubbo.version>3.3.2</spring-cloud-starter-dubbo.version>
 
         <sa-token.version>1.38.0</sa-token.version>
@@ -108,6 +108,7 @@
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
+            <!--
             <dependency>
                 <groupId>org.apache.dubbo</groupId>
                 <artifactId>dubbo-spring-boot-starter</artifactId>
@@ -119,8 +120,25 @@
                     </exclusion>
                 </exclusions>
             </dependency>
+            -->
 
             <dependency>
+                <groupId>com.newzkl.platform.Base</groupId>
+                <artifactId>core-ai-domain</artifactId>
+                <version>${base.revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.newzkl.platform.Base</groupId>
+                <artifactId>core-ai-application</artifactId>
+                <version>${base.revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.newzkl.platform.Base</groupId>
+                <artifactId>core-ai-infrastructure</artifactId>
+                <version>${base.revision}</version>
+            </dependency>
+
+                        <dependency>
                 <groupId>cn.dev33</groupId>
                 <artifactId>sa-token-spring-boot3-starter</artifactId>
                 <version>${sa-token.version}</version>
@@ -302,6 +320,18 @@
             <scope>provided</scope>
         </dependency>
     </dependencies>
+
+    <repositories>
+        <!-- Spring AI Alibaba 1.1.x 发布在 Spring Milestones 仓库 -->
+        <repository>
+            <id>spring-milestones</id>
+            <name>Spring Milestones</name>
+            <url>https://repo.spring.io/milestone</url>
+            <snapshots>
+                <enabled>false</enabled>
+            </snapshots>
+        </repository>
+    </repositories>
 
     <build>
         <!--

@@ -46,9 +46,11 @@
             <groupId>com.newzkl.platform.Base.core</groupId>
             <artifactId>core-db-migrate-infrastructure</artifactId>
         </dependency>
+        <!-- Dubbo 已禁用
         <dependency>
             <groupId>org.apache.dubbo</groupId>
             <artifactId>dubbo-spring-boot-starter</artifactId>
         </dependency>
+        -->
     </dependencies>
 </project>

@@ -42,7 +42,6 @@ import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.dubbo.config.annotation.DubboService;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -55,7 +54,6 @@ import java.util.stream.Collectors;
  * @author fang
  */
 @Slf4j
-@DubboService
 @Component
 @RequiredArgsConstructor
 public class OrderFacadeImpl implements OrderFacade {
