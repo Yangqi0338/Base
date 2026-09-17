@@ -19,6 +19,7 @@ import com.newzkl.platform.base.biz.market.model.req.relation.SaveGoodsRelationR
 import com.newzkl.platform.base.biz.market.model.req.relation.UpdateGoodsRelationReq;
 import com.newzkl.platform.base.biz.market.model.vo.market.BindMarketVO;
 import com.newzkl.platform.base.biz.market.model.vo.relation.GoodsRelationListVO;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.facade.ApiChannelSpuRelationVO;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
 import com.newzkl.platform.base.common.ddd.facade.SpuQuery;
@@ -70,6 +71,7 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
                 marketGoodsRelation.setUserId(req.getUserId());
                 marketGoodsRelation.setCreateTime(now);
                 marketGoodsRelation.setDiscountRate(req.getDiscountRate());
+                marketGoodsRelation.setState(CommonEnum.YesOrNo.YES.getCode());
                 if (req.getRelationType() == GoodsRelationEnum.GoodsRelation.MARKET_GOODS){
                     marketGoodsRelation.setGoodsInfo(JSONUtil.toJsonStr(req.getGoodsInfoVO()));
                 }
@@ -183,7 +185,7 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
         List<Long> allSpuIds = new ArrayList<>();
         for (BindMarketVO market : bindMarkets) {
             GoodsRelationQueryDTO query = new GoodsRelationQueryDTO();
-            query.setMarketId(market.getId());
+            query.setMarketId(market.getMarketId());
             query.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_GOODS);
             List<MarketGoodsRelationDTO> goodsList = goodsRelationRepository.queryGoodsRelationListByDTO(query);
             allSpuIds.addAll(goodsList.stream()

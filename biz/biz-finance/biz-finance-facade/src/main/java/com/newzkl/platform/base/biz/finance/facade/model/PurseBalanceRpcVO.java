@@ -1,0 +1,26 @@
+package com.newzkl.platform.base.biz.finance.facade.model;
+
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
+import com.newzkl.platform.base.common.core.model.money.Money;
+import lombok.Data;
+
+import java.io.Serializable;
+
+/**
+ * 账户钱包余额快照
+ */
+@Data
+public class PurseBalanceRpcVO implements Serializable {
+
+    /** 账户id */
+    private Long accountId;
+
+    /** 钱包科目 */
+    private PurseEnum.Type purseType;
+
+    /** 当前余额 */
+    private Money amount;
+
+    /** 累计额度 */
+    private Money totalAmount;
+}

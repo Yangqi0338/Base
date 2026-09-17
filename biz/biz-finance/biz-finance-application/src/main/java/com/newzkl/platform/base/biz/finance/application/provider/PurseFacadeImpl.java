@@ -8,6 +8,7 @@ import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDom
 import com.newzkl.platform.base.biz.finance.domain.purse.service.TripartitePurseDomain;
 import com.newzkl.platform.base.biz.finance.facade.PurseFacade;
 import com.newzkl.platform.base.biz.finance.facade.model.AccountTripartitePurseRpcVO;
+import com.newzkl.platform.base.biz.finance.facade.model.PurseBalanceRpcVO;
 import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigSupplierVO;
 import com.newzkl.platform.base.biz.finance.model.pay.vo.CommitInfoExt;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordReq;
@@ -22,11 +23,13 @@ import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.biz.finance.facade.model.InitFinanceReq;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 
@@ -151,6 +154,33 @@ public class PurseFacadeImpl implements PurseFacade {
             }
         }
         return rpcVO;
+    }
+
+    @Override
+    public List<PurseBalanceRpcVO> queryAccountPurse(Long accountId, AccountEnum.Identity identity,
+                                                     Collection<PurseEnum.Type> purseTypeList) {
+        PurseEnum.User purseUser = PurseEnum.User.getByRole(identity);
+        if (accountId == null || purseUser == null) {
+            return new ArrayList<>();
+        }
+        AccountPurseQuery query = new AccountPurseQuery();
+        query.setAccountId(accountId);
+        query.setAccountType(purseUser);
+        List<AccountPurseVO> purseList = accountPurseDomain.queryAccountPurse(query);
+
+        List<PurseBalanceRpcVO> result = new ArrayList<>();
+        for (AccountPurseVO purse : purseList) {
+            if (CollUtil.isNotEmpty(purseTypeList) && !purseTypeList.contains(purse.getPurseType())) {
+                continue;
+            }
+            PurseBalanceRpcVO vo = new PurseBalanceRpcVO();
+            vo.setAccountId(purse.getAccountId());
+            vo.setPurseType(purse.getPurseType());
+            vo.setAmount(purse.getAmount());
+            vo.setTotalAmount(purse.getTotalAmount());
+            result.add(vo);
+        }
+        return result;
     }
 
     /**

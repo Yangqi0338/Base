@@ -63,7 +63,6 @@ public class SeatPackageController {
      * @return 渠道商席位套餐详情
      */
     @PostMapping("seatPackageStoreVO")
-    @RoleLimit({AccountEnum.Identity.CHANNEL})
     public PlatformResult<SeatPackageChannelRes> seatPackageStoreVO() {
         Long accountId = SecurityUtils.getAccountId();
         return PlatformResult.success(seatPackageService.seatPackageStoreVO(accountId));

@@ -17,6 +17,11 @@ public class BindMarketVO {
     private Long id;
 
     /**
+     * 市场id
+     */
+    private Long marketId;
+
+    /**
      * 市场名称
      */
     private String marketName;

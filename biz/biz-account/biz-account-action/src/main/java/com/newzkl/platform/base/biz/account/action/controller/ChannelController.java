@@ -69,7 +69,7 @@ public class ChannelController {
      * @param req 渠道商修改请求
      * @return 空结果
      */
-    @RoleLimit({AccountEnum.Identity.PLATFORM, AccountEnum.Identity.PLATFORM, AccountEnum.Identity.CHANNEL})
+    @RoleLimit({AccountEnum.Identity.PLATFORM, AccountEnum.Identity.CHANNEL, AccountEnum.Identity.MMT_CHANNEL})
     @PostMapping("/channelEdit")
     @FuncPermission("渠道商修改")
     public PlatformResult<Void> channelEdit(@Validated @RequestBody ChannelReq req) {
