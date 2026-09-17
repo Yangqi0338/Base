@@ -7,7 +7,10 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.facade.model.api.order.*;
 import com.newzkl.platform.base.biz.order.facade.model.hdh.OrderCallbackRequest;
 import com.newzkl.platform.base.biz.order.facade.model.order.*;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
@@ -109,4 +112,28 @@ public interface OrderFacade {
      * @return orderId → channelId(渠道分销来源), 无渠道来源的订单 value 为 null
      */
     Map<Long, Long> getOrderChannelId(List<Long> orderId);
+
+    /**
+     * 按订单状态批量计数(按归属渠道商)
+     *
+     * <p>一次调用返回各指定状态的订单数, 状态集为空或账号为空时返回空 Map。
+     * 未命中的状态计数为 0</p>
+     *
+     * @param accountId  归属渠道商账号ID
+     * @param orderStates 需计数的订单状态集
+     * @return 订单状态 → 订单数
+     */
+    Map<OrderEnum.State, Long> countOrderByState(Long accountId, Collection<OrderEnum.State> orderStates);
+
+    /**
+     * 按退款状态批量计数(按归属渠道商)
+     *
+     * <p>一次调用返回各指定状态的售后单数, 状态集为空或账号为空时返回空 Map。
+     * 未命中的状态计数为 0</p>
+     *
+     * @param accountId   归属渠道商账号ID
+     * @param refundStates 需计数的退款状态集
+     * @return 退款状态 → 售后单数
+     */
+    Map<RefundEnum.State, Long> countRefundByState(Long accountId, Collection<RefundEnum.State> refundStates);
 }
