@@ -12,5 +12,12 @@ public interface OrderApi {
 
 
     void orderChannelPay(String orderNo);
-    void orderMemberPay(Long orderId);
+
+    /**
+     * 会订货订单支付成功处理
+     *
+     * @param orderId 订单id
+     * @return 该订单归属渠道商账号(渠道分销来源), 无渠道来源为 null; BI 支付事件按此归属
+     */
+    Long orderMemberPay(Long orderId);
 }
