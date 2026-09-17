@@ -28,6 +28,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -51,10 +52,10 @@ public class LocalMessageApiImpl implements LocalMessageApi {
     private final SkuOrderDAO skuOrderDAO;
 
     @Override
-    public void publishOrderCreated(Long orderId, LocalDateTime occurredAt) {
-        MQUtil.send(MQ.Tag.ORDER_CREATE, new OrderCreateEvent(orderId, occurredAt));
-        log.info("订单创建(下单)事件已投递 tag={} orderId={} occurredAt={}",
-                MQ.Tag.ORDER_CREATE, orderId, occurredAt);
+    public void publishOrderCreated(Long orderId, BigDecimal amount, LocalDateTime occurredAt) {
+        MQUtil.send(MQ.Tag.ORDER_CREATE, new OrderCreateEvent(orderId, amount, occurredAt));
+        log.info("订单创建(下单)事件已投递 tag={} orderId={} amount={} occurredAt={}",
+                MQ.Tag.ORDER_CREATE, orderId, amount, occurredAt);
     }
 
     @Override

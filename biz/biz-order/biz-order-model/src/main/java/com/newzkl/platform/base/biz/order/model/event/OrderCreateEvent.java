@@ -5,6 +5,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
@@ -23,6 +24,10 @@ public class OrderCreateEvent implements Serializable {
      * 订单主键
      */
     private Long orderId;
+    /**
+     * 订单交易额(元, 下单时, 由调用方携带)
+     */
+    private BigDecimal amount;
     /**
      * 业务真实发生时间(下单时刻, 由生产方携带)
      */

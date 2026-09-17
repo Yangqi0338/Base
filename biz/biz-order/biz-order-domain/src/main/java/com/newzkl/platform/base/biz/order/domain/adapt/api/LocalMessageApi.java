@@ -10,6 +10,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -32,9 +33,10 @@ public interface LocalMessageApi {
      * {@code OrderDomainImpl.createOrder} 调用。admin 首页实时概况 OverviewDO.orderCount 消费。</p>
      *
      * @param orderId    订单主键
+     * @param amount    订单交易额(元, 下单时)
      * @param occurredAt 下单时刻(业务真实发生时间)
      */
-    void publishOrderCreated(Long orderId, LocalDateTime occurredAt);
+    void publishOrderCreated(Long orderId, BigDecimal amount, LocalDateTime occurredAt);
 
     /**
      * 发送消息 (默认主题 {@code scm_main})
