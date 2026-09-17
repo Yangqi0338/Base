@@ -247,6 +247,19 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
     }
 
     @Override
+    public List<Long> queryChannelExistGoodsIds(Long channelId, List<Long> goodsIds) {
+        if (channelId == null || CollectionUtils.isEmpty(goodsIds)) {
+            return new ArrayList<>();
+        }
+        return storeGoodsDAO.selectList(
+                new LambdaQueryWrapper<StoreGoodsDO>()
+                        .select(StoreGoodsDO::getGoodsId)
+                        .eq(StoreGoodsDO::getChannelId, channelId)
+                        .in(StoreGoodsDO::getGoodsId, goodsIds)
+        ).stream().map(StoreGoodsDO::getGoodsId).distinct().collect(Collectors.toList());
+    }
+
+    @Override
     public void alterChannelGoodsSellPrice(Long goodsId, Long channelId, Long storeId, Money sellPrice) {
         storeGoodsDAO.update(
                 new LambdaUpdateWrapper<StoreGoodsDO>()

@@ -8,6 +8,7 @@ import com.newzkl.platform.base.biz.market.domain.adapt.api.FinanceApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.GoodsRelationRepository;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.MarketRepository;
+import com.newzkl.platform.base.biz.market.domain.adapt.repository.StoreGoodsRepository;
 import com.newzkl.platform.base.biz.market.domain.relation.GoodsRelationDomain;
 import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsRelationQueryDTO;
 import com.newzkl.platform.base.biz.market.model.dto.relation.MarketGoodsRelationDTO;
@@ -35,7 +36,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -49,6 +52,7 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
 
     private final GoodsRelationRepository goodsRelationRepository;
     private final MarketRepository marketRepository;
+    private final StoreGoodsRepository storeGoodsRepository;
     private final FinanceApi financeApi;
     private final GoodsApi goodsApi;
 
@@ -153,14 +157,11 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
             vo.setGoodsName(spu.getName());
             vo.setGoodsPicture(spu.getImg());
             vo.setState(spu.getState() != null ? spu.getState().getCode() : null);
-            // 检查是否已选品
-            GoodsRelationQueryDTO query = new GoodsRelationQueryDTO();
-            query.setUserId(channelId);
-            query.setGoodsId(spu.getId());
-            query.setRelationType(GoodsRelationEnum.GoodsRelation.SELECT_GOODS);
-            vo.setChoose(!CollUtil.isEmpty(goodsRelationRepository.queryGoodsRelationListByDTO(query)));
             return vo;
         }).collect(Collectors.toList());
+
+        // 批量回填选品标记
+        fillChoose(voList, channelId);
 
         page.setRecords(voList);
         page.setTotal(spuList.size());
@@ -217,18 +218,34 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
             vo.setGoodsName(spu.getName());
             vo.setGoodsPicture(spu.getImg());
             vo.setState(spu.getState() != null ? spu.getState().getCode() : null);
-            // 检查是否已选品
-            GoodsRelationQueryDTO query = new GoodsRelationQueryDTO();
-            query.setUserId(channelId);
-            query.setGoodsId(spu.getId());
-            query.setRelationType(GoodsRelationEnum.GoodsRelation.SELECT_GOODS);
-            vo.setChoose(!CollUtil.isEmpty(goodsRelationRepository.queryGoodsRelationListByDTO(query)));
             return vo;
         }).collect(Collectors.toList());
+
+        // 批量回填选品标记
+        fillChoose(voList, channelId);
 
         page.setRecords(voList);
         page.setTotal(spuList.size());
         return page;
+    }
+
+    /**
+     * 批量回填选品标记
+     *
+     * <p>choose 取自铺货表: 该渠道商下存在该商品(spuId)的铺货记录即视为已选品,
+     * 一次批量查询后内存匹配, 避免逐条查询。</p>
+     *
+     * @param voList    商品列表
+     * @param channelId 渠道商账号ID
+     */
+    private void fillChoose(List<GoodsRelationListVO> voList, Long channelId) {
+        if (CollUtil.isEmpty(voList)) {
+            return;
+        }
+        List<Long> goodsIds = voList.stream().map(GoodsRelationListVO::getGoodsId).toList();
+        Set<Long> existGoodsIds = new HashSet<>(
+                storeGoodsRepository.queryChannelExistGoodsIds(channelId, goodsIds));
+        voList.forEach(vo -> vo.setChoose(existGoodsIds.contains(vo.getGoodsId())));
     }
 
     @Override
