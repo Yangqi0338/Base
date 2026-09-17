@@ -101,4 +101,12 @@ public interface OrderFacade {
     boolean handleStatusCallback(OrderCallbackRequest callbackRequest);
 
     Map<Long, String> getOrderNo(List<Long> orderId);
+
+    /**
+     * 批量查询订单归属渠道商
+     *
+     * @param orderId 订单主键集合
+     * @return orderId → channelId(渠道分销来源), 无渠道来源的订单 value 为 null
+     */
+    Map<Long, Long> getOrderChannelId(List<Long> orderId);
 }

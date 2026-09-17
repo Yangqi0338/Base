@@ -21,8 +21,9 @@ public class OrderApiImpl implements OrderApi {
     }
 
     @Override
-    public void orderMemberPay(Long orderId) {
+    public Long orderMemberPay(Long orderId) {
         Map<Long, String> orderNoMap = orderFacade.getOrderNo(List.of(orderId));
         orderFacade.orderMemberPay(CollUtil.newArrayList(orderNoMap.values()));
+        return orderFacade.getOrderChannelId(List.of(orderId)).get(orderId);
     }
 }
