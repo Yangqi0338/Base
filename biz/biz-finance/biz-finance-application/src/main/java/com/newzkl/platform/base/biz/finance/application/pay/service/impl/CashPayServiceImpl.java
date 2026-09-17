@@ -101,9 +101,11 @@ public class CashPayServiceImpl implements CashPayService {
                     accountPurseConfigService.alterChannelNowChargeConfig(accountId, (int) tradeOrder.getPayAmount().getCent());
                     break;
                 case GOODS:
-                    orderApi.orderMemberPay(orderId);
-                    // 2、其他消费支付成功后发送mq消息(occurredAt=交易单支付时间, 供 BI 宽表 eventTime 使用)
-                    notifyApi.orderPaySuccess(orderId, tradeOrder.getPayAmount().getAmount(), tradeOrder.getPayTime());
+                    // 2、其他消费支付成功后发送mq消息(occurredAt=交易单支付时间, 供 BI 宽表 eventTime 使用);
+                    //    channelId=该订单渠道分销来源(Biz-order 支付成功态反查), 供 BI 渠道商订单归属
+                    Long payOrderChannelId = orderApi.orderMemberPay(orderId);
+                    notifyApi.orderPaySuccess(orderId, tradeOrder.getPayAmount().getAmount(),
+                            payOrderChannelId, tradeOrder.getPayTime());
                     break;
                 case SUPPLIER_RECHARGE:
                     // 2、增加收益余额 + 变动记录修改

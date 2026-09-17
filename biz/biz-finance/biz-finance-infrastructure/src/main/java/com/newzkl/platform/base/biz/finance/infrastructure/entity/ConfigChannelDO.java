@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.finance.infrastructure.entity;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import com.newzkl.platform.base.common.core.mybatis.handler.RawJsonStringTypeHandler;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PalletScopeEnum;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.dromara.autotable.annotation.Index;
@@ -44,4 +45,10 @@ public class ConfigChannelDO extends BaseDO {
      * 运营商当前服务费
      */
     private Double operatorNowValue;
+
+    /**
+     * 选品范围
+     * @see PalletScopeEnum.Scope
+     */
+    private PalletScopeEnum.Scope palletScope;
 }

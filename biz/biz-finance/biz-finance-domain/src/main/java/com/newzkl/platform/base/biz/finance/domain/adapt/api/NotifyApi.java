@@ -18,8 +18,8 @@ public interface NotifyApi {
      *
      * @param orderId    订单id
      * @param amount     交易额(元), BI OverviewDO gmv 增量
+     * @param channelId  归属渠道商账号(该订单的渠道分销来源), 无渠道来源为 null; BI 渠道商订单按此归属
      * @param occurredAt 业务真实发生时间(支付成功时刻)
-     * @return 账户基础信息, 无则 null
      */
-    void orderPaySuccess(Long orderId, BigDecimal amount, LocalDateTime occurredAt);
+    void orderPaySuccess(Long orderId, BigDecimal amount, Long channelId, LocalDateTime occurredAt);
 }

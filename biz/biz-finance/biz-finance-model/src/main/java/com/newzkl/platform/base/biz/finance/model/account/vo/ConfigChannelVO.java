@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.finance.model.account.vo;
 
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PalletScopeEnum;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -34,6 +35,11 @@ public class ConfigChannelVO {
      * 运营商服务费当前服务费
      */
     private Double operatorNowValue;
+
+    /**
+     * 选品范围
+     */
+    private PalletScopeEnum.Scope palletScope;
 
     /**
      * 更新时间

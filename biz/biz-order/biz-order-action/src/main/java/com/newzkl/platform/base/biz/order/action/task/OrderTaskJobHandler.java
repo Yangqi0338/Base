@@ -92,8 +92,9 @@ public class OrderTaskJobHandler {
         //取出创建时间早于 now-15分钟(dev 1 分钟)且处于派发中的订单, 转待发货
         OrderQuery orderQuery = new OrderQuery();
         orderQuery.setOrderState(OrderEnum.State.SENDING);
-        orderQuery.setCreateStartTime(offsetLocalDate);
+        orderQuery.setCreateEndTime(offsetLocalDate);
         List<String> orderNoList = queryService.orderNoList(orderQuery);
+
         orderDomain.sendOrder(orderNoList);
         log.info("自动派发订单");
         return new ReturnT<>(SUCCESS);

@@ -57,6 +57,14 @@ public class GoodsApiImpl implements GoodsApi {
     }
 
     @Override
+    public List<ApiSpuVO> spuQuery(SpuQuery spuQuery) {
+        if (spuQuery == null) {
+            return new ArrayList<>();
+        }
+        return spuFacade.spu(spuQuery);
+    }
+
+    @Override
     public List<ApiSkuVO> skuListByIds(List<Long> skuIdList) {
         if (skuIdList == null || skuIdList.isEmpty()) {
             return new ArrayList<>();

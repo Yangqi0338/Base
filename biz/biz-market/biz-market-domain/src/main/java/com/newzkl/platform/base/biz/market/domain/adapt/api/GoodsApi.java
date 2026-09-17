@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.market.domain.adapt.api;
 
 import com.newzkl.platform.base.common.ddd.facade.ApiSkuVO;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
+import com.newzkl.platform.base.common.ddd.facade.SpuQuery;
 
 import java.util.List;
 
@@ -26,6 +27,14 @@ public interface GoodsApi {
      * 批量查询 SPU
      */
     List<ApiSpuVO> spuList(List<Long> goodsIdList);
+
+    /**
+     * 按条件查询 SPU 列表（分页）
+     *
+     * @param spuQuery 查询条件（含分页、名称过滤等）
+     * @return SPU 列表
+     */
+    List<ApiSpuVO> spuQuery(SpuQuery spuQuery);
 
     /**
      * 批量查询 SKU

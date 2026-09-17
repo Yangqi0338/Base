@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.finance.facade.model;
 
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PalletScopeEnum;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -35,6 +36,11 @@ public class ChannelConfigRes {
     private Double operatorNowValue;
 
     /**
+     * 选品范围
+     */
+    private PalletScopeEnum.Scope palletScope;
+
+    /**
      * 更新时间
      */
     private LocalDateTime alterTime;
@@ -51,6 +57,7 @@ public class ChannelConfigRes {
         this.operatorConfig = "{}";
         this.platformNowValue = 0.0;
         this.operatorNowValue = 0.0;
+        this.palletScope = PalletScopeEnum.Scope.ALL_PLATFORM;
         this.alterTime = LocalDateTime.now();
     }
 }

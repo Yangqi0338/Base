@@ -282,6 +282,16 @@ public class OrderFacadeImpl implements OrderFacade {
         return new HashMap<>(collect);
     }
 
+    @Override
+    public Map<Long, Long> getOrderChannelId(List<Long> orderId) {
+        OrderQuery orderQuery = new OrderQuery();
+        orderQuery.setIdList(orderId);
+        orderQuery.resetQueryList();
+        Map<Long, Long> collect = orderDomain.orderPage(orderQuery).getRecords().stream()
+                .collect(CommonUtil.toMap(OrderVO::getId, OrderVO::getChannelId));
+        return new HashMap<>(collect);
+    }
+
     /**
      * 会订货发货：外部SKU反查内部SKU, 按回调数量构建发货命令
      *
