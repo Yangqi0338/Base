@@ -9,6 +9,8 @@ import com.newzkl.platform.base.biz.order.application.service.OrderService;
 import com.newzkl.platform.base.biz.order.application.service.QueryService;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.LocalMessageApi;
+import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
+import com.newzkl.platform.base.biz.order.domain.adapt.repository.RefundRepository;
 import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
 import com.newzkl.platform.base.biz.order.facade.OrderFacade;
 import com.newzkl.platform.base.biz.order.facade.model.api.order.*;
@@ -25,6 +27,7 @@ import com.newzkl.platform.base.biz.order.model.req.MemberOrderCreateCommand;
 import com.newzkl.platform.base.biz.order.model.req.OrderCreateCommand;
 import com.newzkl.platform.base.biz.order.model.req.OrderItemCommand;
 import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
+import com.newzkl.platform.base.biz.order.model.req.query.RefundQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SkuOrderQuery;
 import com.newzkl.platform.base.biz.order.model.res.OrderCreateRes;
 import com.newzkl.platform.base.biz.order.model.vo.OrderVO;
@@ -38,6 +41,7 @@ import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.domain.utils.COrderStateMachine;
 import com.newzkl.platform.base.common.ddd.facade.ApiSkuVO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum;
 import lombok.RequiredArgsConstructor;
@@ -66,6 +70,8 @@ public class OrderFacadeImpl implements OrderFacade {
     private final QueryService queryService;
     private final CommitOrder commitOrder;
     private final GoodsApi goodsApi;
+    private final OrderRepository orderRepository;
+    private final RefundRepository refundRepository;
 
     @Override
     public ApiOrderRes apiSubmitOrder(Long accountId, ApiOrderSubmitReq orderReq) {
@@ -290,6 +296,37 @@ public class OrderFacadeImpl implements OrderFacade {
         Map<Long, Long> collect = orderDomain.orderPage(orderQuery).getRecords().stream()
                 .collect(CommonUtil.toMap(OrderVO::getId, OrderVO::getChannelId));
         return new HashMap<>(collect);
+    }
+
+    @Override
+    public Map<OrderEnum.State, Long> countOrderByState(Long accountId, Collection<OrderEnum.State> orderStates) {
+        Map<OrderEnum.State, Long> result = new LinkedHashMap<>();
+        if (accountId == null || CollUtil.isEmpty(orderStates)) {
+            return result;
+        }
+        for (OrderEnum.State state : orderStates) {
+            OrderQuery orderQuery = new OrderQuery();
+            orderQuery.setChannelId(accountId);
+            orderQuery.setOrderState(state);
+            Integer count = orderRepository.orderCount(orderQuery);
+            result.put(state, count == null ? 0L : count.longValue());
+        }
+        return result;
+    }
+
+    @Override
+    public Map<RefundEnum.State, Long> countRefundByState(Long accountId, Collection<RefundEnum.State> refundStates) {
+        Map<RefundEnum.State, Long> result = new LinkedHashMap<>();
+        if (accountId == null || CollUtil.isEmpty(refundStates)) {
+            return result;
+        }
+        for (RefundEnum.State state : refundStates) {
+            RefundQuery refundQuery = new RefundQuery();
+            refundQuery.setChannelId(accountId);
+            refundQuery.setRefundStateList(Collections.singletonList(state));
+            result.put(state, refundRepository.refundPage(refundQuery).getTotal());
+        }
+        return result;
     }
 
     /**
