@@ -42,7 +42,7 @@ public class MarketRepositoryImpl implements MarketRepository {
 
     @Override
     public Page<BindMarketGoodsRes> queryMarketGoods(AppBindMarketGoodsPageQuery query) {
-        return marketBindDAO.queryMarketGoods(RepositorySupport.page(query),query);
+        return marketBindDAO.queryMarketGoods(RepositorySupport.page(query), query);
     }
 
     @Override
@@ -75,11 +75,11 @@ public class MarketRepositoryImpl implements MarketRepository {
     @Override
     public MarketBindDTO queryAccountIsBindMarket(ClientBindMarketReq req) {
         return marketBindDAO.selectList(
-                new LambdaQueryWrapper<MarketBindDO>()
-                        .eq(MarketBindDO::getMarketId, req.getMarketId())
-                        .eq(MarketBindDO::getBindType, req.getBindType())
-                        .eq(MarketBindDO::getUserId, req.getUserId())
-        ).stream().findFirst()
+                        new LambdaQueryWrapper<MarketBindDO>()
+                                .eq(MarketBindDO::getMarketId, req.getMarketId())
+                                .eq(MarketBindDO::getBindType, req.getBindType())
+                                .eq(MarketBindDO::getUserId, req.getUserId())
+                ).stream().findFirst()
                 .map(bind -> TransferUtils.transfer(bind, MarketBindDTO::new))
                 .orElse(null);
     }
@@ -174,6 +174,7 @@ public class MarketRepositoryImpl implements MarketRepository {
         return markets.stream().map(m -> {
             BindMarketVO vo = new BindMarketVO();
             vo.setId(marketIdToBindId.get(m.getId()));
+            vo.setMarketId(m.getId());
             vo.setMarketName(m.getMarketName());
             vo.setMarketLogo(m.getMarketLogo());
             vo.setMarketDesc(m.getMarketDesc());
