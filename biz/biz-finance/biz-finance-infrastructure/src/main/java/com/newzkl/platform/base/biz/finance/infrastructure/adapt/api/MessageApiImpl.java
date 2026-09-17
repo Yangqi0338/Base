@@ -1,11 +1,13 @@
 package com.newzkl.platform.base.biz.finance.infrastructure.adapt.api;
 
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.MessageApi;
+import com.newzkl.platform.base.biz.finance.model.event.PurchaseBalanceChangeEvent;
 import com.newzkl.platform.base.common.core.mq.infrastructure.utils.MQUtil;
 import com.newzkl.platform.base.common.core.mq.model.constant.MQ;
 import com.newzkl.platform.base.common.ddd.facade.GoodsPaySuccessEvent;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
@@ -24,5 +26,11 @@ public class MessageApiImpl implements MessageApi {
         event.setOrderId(orderId);
         event.setOccurredAt(occurredAt);
         MQUtil.send(MQ.Tag.GOODS_ORDER_PAY_SUCCESS, event);
+    }
+
+    @Override
+    public void publishPurchaseBalanceChange(Long accountId, BigDecimal delta) {
+        PurchaseBalanceChangeEvent event = new PurchaseBalanceChangeEvent(accountId, delta, LocalDateTime.now());
+        MQUtil.send(MQ.Tag.PURSE_PURCHASE_BALANCE, event);
     }
 }

@@ -40,6 +40,11 @@ public interface MQ {
         String FINANCE_EARNINGS_EXEC = "finance:earningsexec";
         String FINANCE_EARNINGS_EXEC_MESSAGE = "payment-earnings-message";
         /**
+         * 财务:采购金余额变动(渠道客户; 负载带 signedDelta, 下游 SUM 还原当前余额)
+         */
+        String PURSE_PURCHASE_BALANCE = "purse:purchase:balance";
+        String PURSE_PURCHASE_BALANCE_BI_MESSAGE = "purse-purchase-balance-bi-message";
+        /**
          * 开放平台消费组 订阅商品/订单业务事件后自行反查收件人并推送开发者
          *
          * <p>只是消费组名不是 tag 与 *_BI_MESSAGE 同类: 订阅方组名集中登记便于一处排重。
