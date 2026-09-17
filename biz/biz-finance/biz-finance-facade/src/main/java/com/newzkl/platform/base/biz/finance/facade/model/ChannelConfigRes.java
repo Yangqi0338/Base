@@ -35,6 +35,13 @@ public class ChannelConfigRes {
     private Double operatorNowValue;
 
     /**
+     * 选品范围
+     * 1 = 全平台商品
+     * 2 = 绑定的市场商品
+     */
+    private Integer palletScope;
+
+    /**
      * 更新时间
      */
     private LocalDateTime alterTime;
@@ -51,6 +58,7 @@ public class ChannelConfigRes {
         this.operatorConfig = "{}";
         this.platformNowValue = 0.0;
         this.operatorNowValue = 0.0;
+        this.palletScope = 1; // 默认全平台商品
         this.alterTime = LocalDateTime.now();
     }
 }

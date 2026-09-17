@@ -44,4 +44,11 @@ public class ConfigChannelDO extends BaseDO {
      * 运营商当前服务费
      */
     private Double operatorNowValue;
+
+    /**
+     * 选品范围
+     * 1 = 全平台商品
+     * 2 = 绑定的市场商品
+     */
+    private Integer palletScope;
 }
