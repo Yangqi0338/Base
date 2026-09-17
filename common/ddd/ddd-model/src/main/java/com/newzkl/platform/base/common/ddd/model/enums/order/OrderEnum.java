@@ -24,16 +24,25 @@ public class OrderEnum {
     @Getter
     @AllArgsConstructor
     public enum State implements IEnum<Integer> {
-
+        /** 新订单 */
         NEW(0, "新订单"),
+        /** C端待付款 */
         MEMBER_WAIT_PAY(1,"C端待付款"),
+        /** 渠道商待付款 */
         CHANNEL_WAIT_PAY(2,"渠道商待付款"),
+        /** 派发中 */
         SENDING(4, "派发中"),
+        /** 待发货 */
         WAIT_DELIVERY(6,"待发货"),
+        /** 待收货 */
         WAIT_RECEIVE(8,"待收货"),
+        /** 已收货 */
         DOWN_RECEIVE(10,"已收货"),
+        /** 已完成 */
         SUCCESS(12,"已完成"),
-        REFUNDING(14,"售后中"),// 给统计售后数量用的，正向订单并无此状态
+        /** 售后中 */
+        REFUNDING(14,"售后中"),
+        /** 已关闭 */
         CLOSE(99,"已关闭"),
         ;
 

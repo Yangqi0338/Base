@@ -23,7 +23,9 @@ import com.newzkl.platform.base.common.ddd.facade.ApiChannelSpuRelationVO;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
 import com.newzkl.platform.base.common.ddd.facade.SpuQuery;
 import com.newzkl.platform.base.common.ddd.facade.SpuRelevancyMarketVO;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.GoodsRelationEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PalletScopeEnum;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.RequiredArgsConstructor;
@@ -118,9 +120,9 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
         Long channelId = SecurityUtils.getAccountId();
 
         // 1. 查询渠道商配置
-        Integer palletScope = financeApi.getPalletScope(channelId);
+        PalletScopeEnum.Scope palletScope = financeApi.getPalletScope(channelId);
 
-        if (palletScope == 1) {
+        if (PalletScopeEnum.Scope.ALL_PLATFORM == palletScope) {
             // 全平台商品：通过 facade 获取全部 spu 数据
             return queryAllPlatformGoods(req, channelId);
         } else {
@@ -169,7 +171,8 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
     private Page<GoodsRelationListVO> queryBindMarketGoods(MarketGoodsPageQuery req, Long channelId) {
         // 1. 查询渠道商绑定的市场
         BindMarketListReq bindReq = new BindMarketListReq();
-        bindReq.setUserId(channelId);
+        bindReq.setBindAccountId(channelId);
+        bindReq.setBindIdentity(AccountEnum.Identity.CHANNEL);
         List<BindMarketVO> bindMarkets = marketRepository.queryBindMarket(bindReq);
 
         if (CollUtil.isEmpty(bindMarkets)) {
@@ -180,12 +183,12 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
         List<Long> allSpuIds = new ArrayList<>();
         for (BindMarketVO market : bindMarkets) {
             GoodsRelationQueryDTO query = new GoodsRelationQueryDTO();
-            query.setMarketId(market.getMarketId());
+            query.setMarketId(market.getId());
             query.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_GOODS);
             List<MarketGoodsRelationDTO> goodsList = goodsRelationRepository.queryGoodsRelationListByDTO(query);
             allSpuIds.addAll(goodsList.stream()
                     .map(MarketGoodsRelationDTO::getGoodsId)
-                    .collect(Collectors.toList()));
+                    .toList());
         }
 
         // 去重

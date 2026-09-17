@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.market.domain.adapt.api;
 
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PalletScopeEnum;
+
 /**
  * 财务配置出站端口（market 域调用 finance 域）
  *
@@ -16,5 +18,5 @@ public interface FinanceApi {
      * @param channelId 渠道商ID
      * @return 选品范围: 1=全平台商品, 2=绑定的市场商品; 未配置返回 1
      */
-    Integer getPalletScope(Long channelId);
+    PalletScopeEnum.Scope getPalletScope(Long channelId);
 }

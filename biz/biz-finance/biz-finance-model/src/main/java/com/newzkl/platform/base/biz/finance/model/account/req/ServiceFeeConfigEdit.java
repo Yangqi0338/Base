@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.finance.model.account.req;
 
 import com.newzkl.platform.base.biz.finance.model.account.vo.ServiceFeeConfigVO;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PalletScopeEnum;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
@@ -26,4 +27,9 @@ public class ServiceFeeConfigEdit {
      */
     @NotNull
     private ServiceFeeConfigVO serviceFeeConfigVO;
+
+    /**
+     * 选品范围
+     */
+    private PalletScopeEnum.Scope palletScope;
 }

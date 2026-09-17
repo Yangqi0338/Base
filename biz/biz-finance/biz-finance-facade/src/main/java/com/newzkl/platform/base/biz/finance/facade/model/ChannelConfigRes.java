@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.finance.facade.model;
 
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PalletScopeEnum;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -36,10 +37,8 @@ public class ChannelConfigRes {
 
     /**
      * 选品范围
-     * 1 = 全平台商品
-     * 2 = 绑定的市场商品
      */
-    private Integer palletScope;
+    private PalletScopeEnum.Scope palletScope;
 
     /**
      * 更新时间
@@ -58,7 +57,7 @@ public class ChannelConfigRes {
         this.operatorConfig = "{}";
         this.platformNowValue = 0.0;
         this.operatorNowValue = 0.0;
-        this.palletScope = 1; // 默认全平台商品
+        this.palletScope = PalletScopeEnum.Scope.ALL_PLATFORM;
         this.alterTime = LocalDateTime.now();
     }
 }

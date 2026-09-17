@@ -4,6 +4,7 @@ import com.newzkl.platform.base.biz.finance.facade.AccountConfigFacade;
 import com.newzkl.platform.base.biz.finance.facade.model.ChannelConfigRes;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.FinanceApi;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PalletScopeEnum;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -20,13 +21,13 @@ public class FinanceApiImpl implements FinanceApi {
     private AccountConfigFacade accountConfigFacade;
 
     @Override
-    public Integer getPalletScope(Long channelId) {
+    public PalletScopeEnum.Scope getPalletScope(Long channelId) {
         if (channelId == null) {
-            return 1; // 默认全平台商品
+            return PalletScopeEnum.Scope.BIND_MARKET;
         }
         ChannelConfigRes config = accountConfigFacade.queryChannelConfig(channelId);
         if (config == null || config.getPalletScope() == null) {
-            return 1; // 默认全平台商品
+            return PalletScopeEnum.Scope.BIND_MARKET;
         }
         return config.getPalletScope();
     }
