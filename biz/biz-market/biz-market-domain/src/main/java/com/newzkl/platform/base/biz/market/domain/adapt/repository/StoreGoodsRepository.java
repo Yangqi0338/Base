@@ -143,6 +143,15 @@ public interface StoreGoodsRepository {
     Long queryChannelSkuIsExist(Long skuId, Long channelId, Long storeId);
 
     /**
+     * 批量查询渠道商已铺货的商品id集合
+     *
+     * @param channelId 渠道商账号ID
+     * @param goodsIds  候选商品id(spuId)集合
+     * @return 在铺货表中存在记录的商品id集合, 恒非 null
+     */
+    List<Long> queryChannelExistGoodsIds(Long channelId, List<Long> goodsIds);
+
+    /**
      * 更新渠道商商品售价
      *
      * @param sellPrice 售价 (Money, 落库 BIGINT 分)
