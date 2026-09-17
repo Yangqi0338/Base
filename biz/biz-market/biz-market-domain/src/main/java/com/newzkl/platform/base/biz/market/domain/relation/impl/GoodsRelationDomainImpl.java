@@ -185,7 +185,7 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
         List<Long> allSpuIds = new ArrayList<>();
         for (BindMarketVO market : bindMarkets) {
             GoodsRelationQueryDTO query = new GoodsRelationQueryDTO();
-            query.setMarketId(market.getId());
+            query.setMarketId(market.getMarketId());
             query.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_GOODS);
             List<MarketGoodsRelationDTO> goodsList = goodsRelationRepository.queryGoodsRelationListByDTO(query);
             allSpuIds.addAll(goodsList.stream()
