@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.ai.domain.shopping;
 
 import com.newzkl.platform.base.biz.ai.model.shopping.ShoppingGuideReq;
 import com.newzkl.platform.base.biz.ai.model.shopping.ShoppingGuideRes;
+
 import com.newzkl.platform.base.common.core.ai.model.AiChatChunk;
 import reactor.core.publisher.Flux;
 

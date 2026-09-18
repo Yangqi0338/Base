@@ -5,6 +5,7 @@ import com.newzkl.platform.base.common.core.ai.model.AiChatChunk;
 import com.newzkl.platform.base.common.core.ai.model.AiChatMessage;
 import com.newzkl.platform.base.common.core.ai.model.AiChatRequest;
 import com.newzkl.platform.base.common.core.ai.model.AiChatRole;
+import com.newzkl.platform.base.common.core.ai.model.AiTokenUsage;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
@@ -14,10 +15,10 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.Prompt;
 import reactor.core.publisher.Flux;
-import reactor.core.publisher.Mono;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Spring AI 原生实现的 AiChatGateway（OpenAI 兼容协议，适配百炼 DashScope）
@@ -40,14 +41,22 @@ public class SpringAiChatGateway implements AiChatGateway {
     public Flux<AiChatChunk> stream(AiChatRequest request) {
         List<Message> messages = toSpringAiMessages(request.messages());
         Prompt prompt = new Prompt(messages);
+        AtomicReference<AiTokenUsage> usageRef = new AtomicReference<>();
 
         return chatModel.stream(prompt)
                 .map(response -> {
+                    // 开启 streamUsage 后，末 chunk 的 metadata 携带 usage（计费用）
+                    if (response.getMetadata().getUsage() != null) {
+                        var u = response.getMetadata().getUsage();
+                        usageRef.set(new AiTokenUsage(
+                                u.getPromptTokens() != null ? u.getPromptTokens().longValue() : null,
+                                u.getCompletionTokens() != null ? u.getCompletionTokens().longValue() : null,
+                                u.getTotalTokens() != null ? u.getTotalTokens().longValue() : null));
+                    }
                     String content = extractContent(response);
-                    log.debug("AI 流式内容: content='{}'", content);
-                    return new AiChatChunk(content != null ? content : "", null);
+                    return new AiChatChunk(content, null);
                 })
-                .concatWithValues(new AiChatChunk("", "STOP"));
+                .concatWithValues(new AiChatChunk("", "STOP", usageRef.get()));
     }
 
     @Override
@@ -82,8 +91,7 @@ public class SpringAiChatGateway implements AiChatGateway {
             switch (msg.role()) {
                 case SYSTEM -> result.add(new SystemMessage(msg.content()));
                 case USER -> result.add(new UserMessage(msg.content()));
-                case ASSISTANT -> result.add(new AssistantMessage(msg.content()));
-                case TOOL -> result.add(new AssistantMessage(msg.content()));
+                case ASSISTANT, TOOL -> result.add(new AssistantMessage(msg.content()));
             }
         }
         return result;
