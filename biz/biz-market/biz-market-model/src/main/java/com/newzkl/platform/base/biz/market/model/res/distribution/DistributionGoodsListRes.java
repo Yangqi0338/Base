@@ -1,6 +1,8 @@
 package com.newzkl.platform.base.biz.market.model.res.distribution;
 
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -59,9 +61,9 @@ public class DistributionGoodsListRes {
     private Integer virtualSaleNum;
 
     /**
-     * 商品状态 0:下架  1：上架  -1：平台下架
+     * 商品状态 0:上架  1：下架  -1：平台下架  2：待上架  3平台门店下架
      */
-    private Integer goodsState;
+    private StoreGoodsEnum.State goodsState;
 
     /**
      * 自营为0
@@ -74,9 +76,9 @@ public class DistributionGoodsListRes {
     private LocalDateTime time;
 
     /**
-     * 商品状态 2:上架中 3:待上架
+     * 商品状态 -1:初始化 0:仓库中 1:平台下架  2:上架中  3:供应商下架
      */
-    private Integer state;
+    private SpuEnum.State state;
 
     /**
      * 商品信息

@@ -164,8 +164,8 @@ public class DistributionDomainImpl implements StoreGoodsDomain {
         storeGoodsList.add(buildStoreGoods(distributionGoodsInfoVO, channelId, goodsId));
         // 查询商品对应的sku信息
         List<DistributionGoodsInfoVO> distributionGoodsInfos = storeGoodsRepository.queryGoodsDistributionSku(goodsId);
-        distributionGoodsInfos.forEach(x->{
-            storeGoodsList.add(buildStoreGoods(x,channelId, goodsId));
+        distributionGoodsInfos.forEach(x -> {
+            storeGoodsList.add(buildStoreGoods(x, channelId, goodsId));
         });
         // 过滤已铺货数据, 避免重复保存
         List<StoreGoodsDTO> newStoreGoodsList = filterDuplicated(storeGoodsList, channelId, goodsId);
@@ -218,9 +218,9 @@ public class DistributionDomainImpl implements StoreGoodsDomain {
         StoreGoodsQuery query = new StoreGoodsQuery();
         query.setChannelId(channelId);
         query.setGoodsId(goodsId);
-        if(isSpu){
+        if (isSpu) {
             query.setDataType(0);
-        }else {
+        } else {
             query.setDataType(1);
         }
         return storeGoodsRepository.queryDistributionsList(query);
@@ -228,14 +228,16 @@ public class DistributionDomainImpl implements StoreGoodsDomain {
 
     @Override
     public void alterGoodsState(GoodsStateAlterReq req) {
-        storeGoodsRepository.updateDistributions(TransferUtils.transfer(req, StoreGoodsDTO::new));
+        storeGoodsRepository.updateDistributions(TransferUtils.transfer(req, StoreGoodsDTO::new, (s, d) -> {
+            d.setGoodsState(StoreGoodsEnum.State.getState(s.getState()));
+        }));
     }
 
-    private StoreGoodsDTO buildStoreGoods(DistributionGoodsInfoVO distributionGoodsInfoVO, Long channelId, Long goodsId){
+    private StoreGoodsDTO buildStoreGoods(DistributionGoodsInfoVO distributionGoodsInfoVO, Long channelId, Long goodsId) {
         StoreGoodsDTO storeGoods = TransferUtils.transfer(distributionGoodsInfoVO, StoreGoodsDTO::new);
         storeGoods.setGoodsId(goodsId);
         storeGoods.setMarketId(distributionGoodsInfoVO.getMarketId() == null ? 0 : distributionGoodsInfoVO.getMarketId());
-        storeGoods.setDataType(distributionGoodsInfoVO.getSkuId() == 0 ? 0: 1);
+        storeGoods.setDataType(distributionGoodsInfoVO.getSkuId() == 0 ? 0 : 1);
         storeGoods.setStoreId(channelId);
         storeGoods.setChannelId(channelId);
         storeGoods.setGoodsState(StoreGoodsEnum.State.PENDING_LISTING);
@@ -246,7 +248,7 @@ public class DistributionDomainImpl implements StoreGoodsDomain {
 
     @Override
     public void delGoods(Long goodsId) {
-        storeGoodsRepository.delGoods(goodsId,SecurityUtils.getAccountId());
+        storeGoodsRepository.delGoods(goodsId, SecurityUtils.getAccountId());
     }
 
     @Override
@@ -491,11 +493,11 @@ public class DistributionDomainImpl implements StoreGoodsDomain {
     @Override
     public DistributionGoodsDetailRes getDistributionGoodsDetail(Long channelId, Long goodsId) {
         List<StoreGoodsDTO> distributionDetailList = getDistributionDetailList(channelId, goodsId, true);
-        if(CollectionUtil.isEmpty(distributionDetailList)){
+        if (CollectionUtil.isEmpty(distributionDetailList)) {
             return null;
         }
         DistributionGoodsDetailRes response = TransferUtils.transfer(distributionDetailList.get(0), DistributionGoodsDetailRes::new);
-        if(response != null) {
+        if (response != null) {
             //查询spu详情
             ApiSpuVO apiSpuVO = goodsApi.spu(goodsId);
             if (apiSpuVO != null) {

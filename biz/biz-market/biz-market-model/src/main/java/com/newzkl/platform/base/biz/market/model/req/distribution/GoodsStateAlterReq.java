@@ -20,7 +20,7 @@ public class GoodsStateAlterReq {
     /**
      * 更新商品状态
      *
-     * @ext 0：下架 1：上架
+     * @ext 0：上架 1：下架
      */
     private Integer state;
 

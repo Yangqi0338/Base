@@ -58,7 +58,7 @@
     <select id="queryDistributionsChannel"
             resultType="com.newzkl.platform.base.biz.market.model.res.distribution.DistributionGoodsListRes">
         select sd.goods_id as goodsId,sd.sell_price as sellPrice,sd.sell_num as sellNum,sd.goods_state as
-        goodsState,sd.supplier_price,sd.goods_info,sd.need_update,sd.up_time,
+        goodsState, sp.state as state, sd.supplier_price,sd.goods_info,sd.need_update,sd.up_time,
         sd.market_id as marketId,sd.id,sp.deliver_time_type as deliverTimeType,sp.max_deliver_day as maxDeliverDay,
         sp.name as goodsName,sp.img as goodsPicture,sp.title,sd.unit_price as unitPrice,sd.supplier_price as
         supplierPrice,sd.create_time as createTime, sp.market_price, sp.virtual_sale_num
