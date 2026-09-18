@@ -80,11 +80,6 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
     }
 
     @Override
-    public void updateDistributions(StoreGoodsDTO storeGoodsDTO) {
-        storeGoodsDAO.updateById(toDO(storeGoodsDTO));
-    }
-
-    @Override
     public Page<DistributionGoodsListRes> queryDistributionsChannel(DistributionsQuery req) {
         translateSort(req);
         return storeGoodsDAO.queryDistributionsChannel(RepositorySupport.page(req), req);

@@ -37,11 +37,6 @@ public interface StoreGoodsRepository {
     void batchUpdateDistributions(List<StoreGoodsDTO> storeGoodsList);
 
     /**
-     * 修改铺货
-     */
-    void updateDistributions(StoreGoodsDTO storeGoodsDTO);
-
-    /**
      * 查询铺货列表-渠道商
      */
     Page<DistributionGoodsListRes> queryDistributionsChannel(DistributionsQuery req);

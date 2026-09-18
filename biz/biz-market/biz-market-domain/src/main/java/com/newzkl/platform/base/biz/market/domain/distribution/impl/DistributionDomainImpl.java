@@ -228,9 +228,19 @@ public class DistributionDomainImpl implements StoreGoodsDomain {
 
     @Override
     public void alterGoodsState(GoodsStateAlterReq req) {
-        storeGoodsRepository.updateDistributions(TransferUtils.transfer(req, StoreGoodsDTO::new, (s, d) -> {
-            d.setGoodsState(StoreGoodsEnum.State.getState(s.getState()));
-        }));
+        // 仅更新上下架状态: goods_id + channel_id(必) + store_id(可选, 空则全部门店) 条件更新
+        StoreGoodsEnum.State goodsState = StoreGoodsEnum.State.getState(req.getState());
+        if (goodsState == null) {
+            // 非法状态码不产生任何更新, 避免空 SET 子句的非法 SQL
+            return;
+        }
+        StoreGoodsQuery query = new StoreGoodsQuery();
+        query.setGoodsId(req.getGoodsId());
+        query.setChannelId(req.getChannelId());
+        query.setStoreId(req.getStoreId());
+        StoreGoodsDTO dto = new StoreGoodsDTO();
+        dto.setGoodsState(goodsState);
+        storeGoodsRepository.update(dto, query);
     }
 
     private StoreGoodsDTO buildStoreGoods(DistributionGoodsInfoVO distributionGoodsInfoVO, Long channelId, Long goodsId) {
