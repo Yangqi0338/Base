@@ -1,0 +1,26 @@
+-- AI 调用日志表（biz-ai · 每次 AI 调用逐条计量）
+CREATE TABLE IF NOT EXISTS `ai_call_log` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `account_id` bigint NULL COMMENT '账号ID（租户隔离）',
+  `identity` varchar(32) NULL COMMENT '身份（SUPPLIER/CHANNEL/MEMBER/ADMIN）',
+  `client` varchar(32) NULL COMMENT '端（ADMIN/PARTNER/CHANNEL/SUPPLIER/MMT）',
+  `agent_type` varchar(32) NULL COMMENT 'Agent类型（BI_ASSISTANT/SELECTION/SHOPPING_GUIDE/LISTING/GENERAL_ASSISTANT）',
+  `call_type` varchar(16) NULL COMMENT '调用类型（CHAT/EMBEDDING/IMAGE/VIDEO）',
+  `model_name` varchar(64) NULL COMMENT '模型名',
+  `session_id` varchar(64) NULL COMMENT '会话ID（开场白接口分配）',
+  `input_tokens` bigint NULL COMMENT '输入token数',
+  `output_tokens` bigint NULL COMMENT '输出token数',
+  `total_tokens` bigint NULL COMMENT '总token数',
+  `duration_ms` bigint NULL COMMENT '耗时（毫秒）',
+  `success` tinyint(1) NULL DEFAULT 1 COMMENT '是否成功',
+  `error_message` varchar(512) NULL COMMENT '错误信息（失败时）',
+  `executor` json NULL COMMENT '操作人信息',
+  `creator_id` bigint NULL COMMENT '创建人id',
+  `create_time` datetime NULL COMMENT '创建时间',
+  `update_time` datetime NULL COMMENT '更新时间',
+  `del_flag` int NULL DEFAULT 0 COMMENT '逻辑删除标记(正常 0, 删除为 NULL)',
+  PRIMARY KEY (`id`),
+  KEY `idx_account_id` (`account_id`),
+  KEY `idx_session_id` (`session_id`),
+  KEY `idx_create_time` (`create_time`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = 'AI 调用日志表';

@@ -23,6 +23,7 @@ import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.biz.finance.facade.model.InitFinanceReq;
+import com.newzkl.platform.base.common.ddd.facade.AccountPurseRpcQuery;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -157,22 +158,21 @@ public class PurseFacadeImpl implements PurseFacade {
     }
 
     @Override
-    public List<PurseBalanceRpcVO> queryAccountPurse(Long accountId, AccountEnum.Identity identity,
-                                                     Collection<PurseEnum.Type> purseTypeList) {
-        PurseEnum.User purseUser = PurseEnum.User.getByRole(identity);
-        if (accountId == null || purseUser == null) {
+    public List<PurseBalanceRpcVO> queryAccountPurse(AccountPurseRpcQuery rpcQuery) {
+        List<Long> accountIdList = rpcQuery.getAccountIdList();
+        PurseEnum.User purseUser = PurseEnum.User.getByRole(rpcQuery.getIdentity());
+        if (CollUtil.isEmpty(accountIdList) || purseUser == null) {
             return new ArrayList<>();
         }
         AccountPurseQuery query = new AccountPurseQuery();
-        query.setAccountId(accountId);
+        query.setAccountIdList(accountIdList);
         query.setAccountType(purseUser);
+        query.setPurseTypeList(rpcQuery.getPurseTypeList());
+        query.resetQueryList();
         List<AccountPurseVO> purseList = accountPurseDomain.queryAccountPurse(query);
 
         List<PurseBalanceRpcVO> result = new ArrayList<>();
         for (AccountPurseVO purse : purseList) {
-            if (CollUtil.isNotEmpty(purseTypeList) && !purseTypeList.contains(purse.getPurseType())) {
-                continue;
-            }
             PurseBalanceRpcVO vo = new PurseBalanceRpcVO();
             vo.setAccountId(purse.getAccountId());
             vo.setPurseType(purse.getPurseType());

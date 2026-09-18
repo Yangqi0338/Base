@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.ai.domain.shopping;
 
 import com.newzkl.platform.base.biz.ai.model.shopping.ShoppingGuideReq;
 import com.newzkl.platform.base.biz.ai.model.shopping.ShoppingGuideRes;
+import com.newzkl.platform.base.common.core.ai.model.AiChatChunk;
 import reactor.core.publisher.Flux;
 
 /**
@@ -12,9 +13,9 @@ import reactor.core.publisher.Flux;
 public interface ShoppingGuideDomain {
 
     /**
-     * 流式对话（SSE 场景）
+     * 流式对话（SSE 场景；返回原始 chunk 以保留 usage 计量信息）
      */
-    Flux<String> chatStream(ShoppingGuideReq req);
+    Flux<AiChatChunk> chatStream(ShoppingGuideReq req);
 
     /**
      * 非流式对话

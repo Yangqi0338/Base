@@ -4,7 +4,16 @@ import cn.hutool.core.bean.copier.CopyOptions;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.account.domain.adapt.api.ChannelApi;
+import com.newzkl.platform.base.biz.account.domain.adapt.api.FinanceConfigApi;
+import com.newzkl.platform.base.biz.account.domain.adapt.api.PurseAmountRes;
+import com.newzkl.platform.base.biz.account.domain.adapt.api.PurseApi;
+import com.newzkl.platform.base.biz.account.model.vo.ChannelMiniFinanceVO;
+import com.newzkl.platform.base.common.ddd.facade.AccountPurseRpcQuery;
+import com.newzkl.platform.base.common.ddd.facade.ChannelNowServiceFeeRes;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.BIEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import com.newzkl.platform.base.common.ddd.model.vo.EditColumnVO;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
@@ -39,6 +48,9 @@ public class ChannelClientDomainImpl extends IdentityAccountSupport implements C
     private final ChannelRepository channelRepository;
     private final ChannelAssembler channelAssembler;
     private final AccountDomain accountDomain;
+    private final ChannelApi channelApi;
+    private final FinanceConfigApi financeConfigApi;
+    private final PurseApi purseApi;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -139,5 +151,33 @@ public class ChannelClientDomainImpl extends IdentityAccountSupport implements C
         CollUtil.addAll(accountIdList, channelQuery.getIdList());
         channelQuery.setIdList(accountIdList);
         return channelRepository.pageList(channelQuery);
+    }
+
+    @Override
+    public ChannelMiniFinanceVO channelMiniFinanceVO(BIOperatorQuery query) {
+        Long accountId = query.getAccountId();
+        BIEnum.Dimension dimension = query.getDimension();
+        if (dimension == null) {
+            throw new PlatformException(BaseErrorCode.PARAM, "获取不到维度");
+        }
+
+        ChannelMiniFinanceVO miniFinanceVO = new ChannelMiniFinanceVO();
+        miniFinanceVO.setAccountId(accountId);
+        miniFinanceVO.setDimension(dimension.getValue());
+
+        ChannelNowServiceFeeRes channelNowServiceFeeRes = financeConfigApi.queryChannelNowServiceFee(accountId);
+        miniFinanceVO.setServiceRatio(channelNowServiceFeeRes.getPlatformNowValue());
+
+        AccountPurseRpcQuery accountPurseRpcQuery = new AccountPurseRpcQuery();
+        accountPurseRpcQuery.setAccountId(accountId);
+        accountPurseRpcQuery.setIdentity(AccountEnum.Identity.CHANNEL);
+        accountPurseRpcQuery.setPurseType(PurseEnum.Type.GOODS_INCOME);
+
+        PurseAmountRes purseAmountRes = purseApi.queryPurse(accountPurseRpcQuery);
+
+        miniFinanceVO.setIncomeAmount(purseAmountRes.getAmount());
+        // 收益减去扣减金额为利润结算
+        miniFinanceVO.setProfitSettleAmount(miniFinanceVO.getIncomeAmount());
+        return miniFinanceVO;
     }
 }

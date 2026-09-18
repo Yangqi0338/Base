@@ -1,6 +1,6 @@
 package com.newzkl.platform.base.biz.goods.domain.adapt.api;
 
-import com.newzkl.platform.base.common.ddd.facade.AccountPurseReq;
+import com.newzkl.platform.base.common.ddd.facade.AccountPurseRpcQuery;
 
 import java.util.List;
 
@@ -20,5 +20,5 @@ public interface PurseApi {
      * @param req 钱包查询入参
      * @return 钱包额度列表, 无则空集合
      */
-    List<PurseAmountRes> queryPurse(AccountPurseReq req);
+    List<PurseAmountRes> queryPurse(AccountPurseRpcQuery req);
 }

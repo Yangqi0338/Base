@@ -21,10 +21,11 @@ public interface AiAssistantStrategy {
      *
      * @param sse       平台 SSE 发射器
      * @param message   用户消息
+     * @param sessionId 会话 ID（/ai/opening 分配，前端透传；用于计量/日志关联）
      * @param accountId 当前账号 ID
      * @param identity  当前身份枚举
      * @param client    当前端枚举
      */
-    void stream(AiSseEmitter sse, String message, Long accountId,
+    void stream(AiSseEmitter sse, String message, String sessionId, Long accountId,
                 AccountEnum.Identity identity, AccountEnum.Client client) throws Exception;
 }

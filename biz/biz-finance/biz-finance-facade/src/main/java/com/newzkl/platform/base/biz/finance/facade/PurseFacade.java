@@ -1,15 +1,12 @@
 package com.newzkl.platform.base.biz.finance.facade;
 
 
-
 import com.newzkl.platform.base.biz.finance.facade.model.AccountTripartitePurseRpcVO;
 import com.newzkl.platform.base.biz.finance.facade.model.InitFinanceReq;
 import com.newzkl.platform.base.biz.finance.facade.model.PurseBalanceRpcVO;
 import com.newzkl.platform.base.common.core.model.money.Money;
-import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
+import com.newzkl.platform.base.common.ddd.facade.AccountPurseRpcQuery;
 
-import java.util.Collection;
 import java.util.List;
 
 /**
@@ -75,12 +72,8 @@ public interface PurseFacade {
      * <p>按账户与身份查其名下钱包科目余额; 科目列表为空时返回该账户全部科目。
      * 金额为 Money(元), {amount} 为当前余额, {totalAmount} 为累计额度</p>
      *
-     * @param accountId     账户ID
-     * @param identity      账户身份(如供应商/渠道商等)
-     * @param purseTypeList 需查询的钱包科目, 空集则查全部
      * @return 钱包余额快照列表(账户或身份非法时为全空科目返回空列表)
      */
-    List<PurseBalanceRpcVO> queryAccountPurse(Long accountId, AccountEnum.Identity identity,
-                                              Collection<PurseEnum.Type> purseTypeList);
+    List<PurseBalanceRpcVO> queryAccountPurse(AccountPurseRpcQuery req);
 
 }

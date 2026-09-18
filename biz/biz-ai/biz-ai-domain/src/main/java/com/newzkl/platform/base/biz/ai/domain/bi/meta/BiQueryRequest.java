@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.domain.bi.meta;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -23,8 +24,8 @@ public record BiQueryRequest(
         List<String> groupByFields,
         List<OrderBy> orderBy,
         Integer limit,
-        String dateFrom,
-        String dateTo
+        LocalDateTime dateFrom,
+        LocalDateTime dateTo
 ) {
 
     public record Condition(String field, String op, Object value) {}

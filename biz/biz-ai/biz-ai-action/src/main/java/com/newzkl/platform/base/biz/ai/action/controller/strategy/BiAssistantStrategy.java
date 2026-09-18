@@ -1,6 +1,8 @@
 package com.newzkl.platform.base.biz.ai.action.controller.strategy;
 
+import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiTokenApi;
 import com.newzkl.platform.base.biz.ai.domain.bi.BiDomain;
+import com.newzkl.platform.base.biz.ai.domain.metering.AiMeteringDomain;
 import com.newzkl.platform.base.biz.ai.model.bi.BiChatReq;
 import com.newzkl.platform.base.biz.ai.model.bi.BiChatRes;
 import com.newzkl.platform.base.biz.ai.model.enums.AiAgentType;
@@ -20,8 +22,9 @@ public class BiAssistantStrategy extends AbsAiAssistantStrategy {
 
     private final BiDomain biDomain;
 
-    public BiAssistantStrategy(AiChatGateway chatGateway, BiDomain biDomain) {
-        super(chatGateway);
+    public BiAssistantStrategy(AiChatGateway chatGateway, BiDomain biDomain,
+                               AiTokenApi aiTokenApi, AiMeteringDomain meteringDomain) {
+        super(chatGateway, aiTokenApi, meteringDomain);
         this.biDomain = biDomain;
     }
 
@@ -31,8 +34,9 @@ public class BiAssistantStrategy extends AbsAiAssistantStrategy {
     }
 
     @Override
-    protected void doChat(AiSseEmitter sse, String message, Long accountId,
+    protected void doChat(AiSseEmitter sse, String message, String sessionId, Long accountId,
                           AccountEnum.Identity identity, AccountEnum.Client client) throws Exception {
+        long start = System.currentTimeMillis();
         BiChatReq biReq = new BiChatReq(message, identity, accountId, client);
         BiChatRes result = biDomain.chat(biReq);
 
@@ -67,6 +71,9 @@ public class BiAssistantStrategy extends AbsAiAssistantStrategy {
 
         sse.sendMarkdown(md.toString());
         sse.sendDone();
+        // BI 走查库不走 LLM 流式，token 未知（null），只落调用日志不扣费
+        meter(sessionId, accountId, identity, client, null,
+                System.currentTimeMillis() - start, true, null);
     }
 
     private String mdCell(Object val) {

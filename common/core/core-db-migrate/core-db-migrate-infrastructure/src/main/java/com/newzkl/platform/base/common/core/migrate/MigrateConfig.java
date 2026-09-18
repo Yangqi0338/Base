@@ -1,11 +1,5 @@
 package com.newzkl.platform.base.common.core.migrate;
 
-import cn.hutool.core.util.StrUtil;
-import com.baomidou.mybatisplus.annotation.DbType;
-import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;
-import com.baomidou.mybatisplus.extension.plugins.inner.DynamicTableNameInnerInterceptor;
-import com.baomidou.mybatisplus.extension.plugins.inner.PaginationInnerInterceptor;
-import com.newzkl.platform.base.common.core.mybatis.SqlPrintInterceptor;
 import com.newzkl.platform.base.common.core.utils.common.FeiShuMessageSendUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.dromara.autotable.core.AutoTableMetadataAdapter;
@@ -14,7 +8,6 @@ import org.flywaydb.core.api.FlywayException;
 import org.springframework.boot.autoconfigure.flyway.FlywayMigrationStrategy;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.DependsOn;
 import org.springframework.context.annotation.Primary;
 
 import java.util.List;

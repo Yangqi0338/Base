@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.ai.action.controller.strategy;
 
+import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiTokenApi;
+import com.newzkl.platform.base.biz.ai.domain.metering.AiMeteringDomain;
 import com.newzkl.platform.base.biz.ai.domain.selection.SelectionDomain;
 import com.newzkl.platform.base.biz.ai.model.enums.AiAgentType;
 import com.newzkl.platform.base.biz.ai.model.selection.SelectionChatReq;
@@ -18,8 +20,9 @@ public class SelectionStrategy extends AbsAiAssistantStrategy {
 
     private final SelectionDomain selectionDomain;
 
-    public SelectionStrategy(AiChatGateway chatGateway, SelectionDomain selectionDomain) {
-        super(chatGateway);
+    public SelectionStrategy(AiChatGateway chatGateway, SelectionDomain selectionDomain,
+                             AiTokenApi aiTokenApi, AiMeteringDomain meteringDomain) {
+        super(chatGateway, aiTokenApi, meteringDomain);
         this.selectionDomain = selectionDomain;
     }
 
@@ -29,7 +32,7 @@ public class SelectionStrategy extends AbsAiAssistantStrategy {
     }
 
     @Override
-    protected void doChat(AiSseEmitter sse, String message, Long accountId,
+    protected void doChat(AiSseEmitter sse, String message, String sessionId, Long accountId,
                           AccountEnum.Identity identity, AccountEnum.Client client) throws Exception {
         // 构建选品请求（接入 domain 的向量检索 + LLM 推荐流程）
         SelectionChatReq req = new SelectionChatReq();
@@ -47,7 +50,7 @@ public class SelectionStrategy extends AbsAiAssistantStrategy {
                         message
                 )
         );
-        streamMarkdown(sse, messages);
+        streamMarkdown(sse, messages, sessionId, accountId, identity, client);
     }
 
     @Override

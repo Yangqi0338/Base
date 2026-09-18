@@ -11,51 +11,47 @@ import java.util.Map;
 public interface VectorStoreGateway {
 
     /**
-     * 存储文档向量
+     * 存储文档（自动 Embedding 后入库，内部用 collection 绑定的 EmbeddingModel）
      *
-     * @param collection 集合名（如 spu_posts）
-     * @param texts      文本列表（将被 Embedding 为向量）
-     * @param metadata   元数据（每条文档共享）
-     * @param ids        文档 ID 列表（与 texts 一一对应）
+     * @param collection 集合名
+     * @param texts      文本列表
+     * @param metadata   元数据
+     * @param ids        文档 ID 列表
      */
     void add(String collection, List<String> texts, Map<String, Object> metadata, List<String> ids);
 
     /**
-     * 相似性检索
+     * 存储图片（多模态模型 Embedding 后入库，与 collection 内的文本向量同空间，支持以文搜图）
+     *
+     * @param collection 集合名（其绑定模型必须是多模态模型，如 spu_posts → qwen2.5-vl-embedding）
+     * @param imageUrls  图片 URL 列表（需公网可访问）
+     * @param metadata   元数据
+     * @param ids        文档 ID 列表
+     */
+    void addImages(String collection, List<String> imageUrls, Map<String, Object> metadata, List<String> ids);
+
+    /**
+     * 相似性检索（自动 Embedding 查询文本，用 collection 绑定的 EmbeddingModel）
      *
      * @param collection 集合名
      * @param query      查询文本
      * @param topK       返回数量
-     * @return 匹配结果（content + score + metadata）
+     * @return 匹配结果
      */
     List<VectorSearchResult> search(String collection, String query, int topK);
 
     /**
      * 带过滤的相似性检索
-     *
-     * @param collection 集合名
-     * @param query      查询文本
-     * @param topK       返回数量
-     * @param filter     过滤条件（key-value，Qdrant payload 过滤）
-     * @return 匹配结果
      */
     List<VectorSearchResult> search(String collection, String query, int topK, Map<String, Object> filter);
 
     /**
      * 删除文档
-     *
-     * @param collection 集合名
-     * @param ids        文档 ID 列表
      */
     void delete(String collection, List<String> ids);
 
     /**
      * 向量检索结果
-     *
-     * @param id       文档 ID
-     * @param content  文本内容
-     * @param score    相似度分数（0~1，越高越相似）
-     * @param metadata 元数据
      */
     record VectorSearchResult(String id, String content, double score, Map<String, Object> metadata) {}
 }

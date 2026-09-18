@@ -57,7 +57,7 @@ public class AccountPurseRepositoryImpl extends RepositorySupport implements Acc
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void addAccountPurse(List<AddAccountPurseReq> req) {
-        List<AccountPurseVO> entityList = accountPurseAssembler.addReq2VOList(req);
+        List<AccountPurseVO> entityList = accountPurseAssembler.req2VO(req);
         accountPurseDAO.insert(TransferUtils.transfers(entityList, AccountPurseDO.class));
     }
 

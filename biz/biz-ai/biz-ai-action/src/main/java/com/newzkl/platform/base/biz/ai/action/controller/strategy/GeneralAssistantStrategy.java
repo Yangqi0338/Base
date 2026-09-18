@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.ai.action.controller.strategy;
 
+import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiTokenApi;
+import com.newzkl.platform.base.biz.ai.domain.metering.AiMeteringDomain;
 import com.newzkl.platform.base.biz.ai.model.enums.AiAgentType;
 import com.newzkl.platform.base.common.core.ai.gateway.AiChatGateway;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
@@ -13,8 +15,9 @@ import org.springframework.stereotype.Component;
 @Component
 public class GeneralAssistantStrategy extends AbsAiAssistantStrategy {
 
-    public GeneralAssistantStrategy(AiChatGateway chatGateway) {
-        super(chatGateway);
+    public GeneralAssistantStrategy(AiChatGateway chatGateway,
+                                    AiTokenApi aiTokenApi, AiMeteringDomain meteringDomain) {
+        super(chatGateway, aiTokenApi, meteringDomain);
     }
 
     @Override

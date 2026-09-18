@@ -16,12 +16,12 @@ public class SeatPackageChannelRes implements Serializable {
     /**
      * 总席位 (数量)
      */
-    private Integer totalSeatNum;
+    private Long totalSeatNum;
 
     /**
      * 已用席位 (数量)
      */
-    private Integer usedSeatNum;
+    private Long usedSeatNum;
 
     /**
      * 席位列表

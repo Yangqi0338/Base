@@ -5,6 +5,7 @@ import com.newzkl.platform.base.common.core.ai.model.AiChatChunk;
 import com.newzkl.platform.base.common.core.ai.model.AiChatMessage;
 import com.newzkl.platform.base.common.core.ai.model.AiChatRequest;
 import com.newzkl.platform.base.common.core.ai.model.AiChatRole;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.SystemMessage;
@@ -13,16 +14,20 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.Prompt;
 import reactor.core.publisher.Flux;
-import reactor.core.publisher.Sinks;
+import reactor.core.publisher.Mono;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Spring AI 原生实现的 AiChatGateway（OpenAI 兼容协议，适配中转站）
+ * Spring AI 原生实现的 AiChatGateway（OpenAI 兼容协议，适配百炼 DashScope）
+ *
+ * <p>流式实现直接变换 chatModel.stream() 返回的 Flux，不做 Flux.create() 桥接，
+ * 避免异步 subscribe 导致的时序问题（SseEmitter 提前关闭）。</p>
  *
  * @author KC
  */
+@Slf4j
 public class SpringAiChatGateway implements AiChatGateway {
 
     private final ChatModel chatModel;
@@ -33,40 +38,42 @@ public class SpringAiChatGateway implements AiChatGateway {
 
     @Override
     public Flux<AiChatChunk> stream(AiChatRequest request) {
-        Sinks.Many<AiChatChunk> sink = Sinks.many().unicast().onBackpressureBuffer();
-
         List<Message> messages = toSpringAiMessages(request.messages());
         Prompt prompt = new Prompt(messages);
 
-        chatModel.stream(prompt)
-                .subscribe(
-                        response -> {
-                            String content = response.getResult() != null && response.getResult().getOutput() != null
-                                    ? response.getResult().getOutput().getText()
-                                    : "";
-                            if (content != null && !content.isEmpty()) {
-                                sink.tryEmitNext(new AiChatChunk(content, null));
-                            }
-                        },
-                        sink::tryEmitError,
-                        () -> {
-                            sink.tryEmitNext(new AiChatChunk("", "STOP"));
-                            sink.tryEmitComplete();
-                        }
-                );
-
-        return sink.asFlux();
+        return chatModel.stream(prompt)
+                .map(response -> {
+                    String content = extractContent(response);
+                    log.debug("AI 流式内容: content='{}'", content);
+                    return new AiChatChunk(content != null ? content : "", null);
+                })
+                .concatWithValues(new AiChatChunk("", "STOP"));
     }
 
     @Override
     public String complete(AiChatRequest request) {
         List<Message> messages = toSpringAiMessages(request.messages());
         Prompt prompt = new Prompt(messages);
-
         ChatResponse response = chatModel.call(prompt);
-        return response.getResult() != null && response.getResult().getOutput() != null
-                ? response.getResult().getOutput().getText()
-                : "";
+        return extractContent(response);
+    }
+
+    private String extractContent(ChatResponse response) {
+        if (response == null) return "";
+        // 路径1: 标准路径
+        if (response.getResult() != null && response.getResult().getOutput() != null) {
+            String text = response.getResult().getOutput().getText();
+            if (text != null && !text.isEmpty()) return text;
+        }
+        // 路径2: AssistantMessage 的 getText
+        if (response.getResult() != null) {
+            var output = response.getResult().getOutput();
+            if (output instanceof AssistantMessage am) {
+                String text = am.getText();
+                if (text != null && !text.isEmpty()) return text;
+            }
+        }
+        return "";
     }
 
     private List<Message> toSpringAiMessages(List<AiChatMessage> messages) {

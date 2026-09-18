@@ -1,6 +1,8 @@
 package com.newzkl.platform.base.biz.account.domain.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.account.model.req.BIOperatorQuery;
+import com.newzkl.platform.base.biz.account.model.vo.ChannelMiniFinanceVO;
 import com.newzkl.platform.base.common.ddd.model.vo.EditColumnVO;
 import com.newzkl.platform.base.biz.account.model.dto.ChannelDTO;
 import com.newzkl.platform.base.biz.account.model.req.ChannelCustomSaveReq;
@@ -71,4 +73,5 @@ public interface ChannelClientDomain {
 
     Page<ChannelVO> channelPageList(ChannelQuery channelQuery);
 
+    ChannelMiniFinanceVO channelMiniFinanceVO(BIOperatorQuery query);
 }

@@ -8,20 +8,29 @@ import com.newzkl.platform.base.common.core.ai.gateway.VectorStoreGateway;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.embedding.EmbeddingModel;
+import org.springframework.ai.openai.OpenAiChatModel;
+import org.springframework.ai.openai.OpenAiEmbeddingModel;
+import org.springframework.ai.openai.api.OpenAiApi;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.util.Map;
+
 /**
- * core-ai 装配：chat（OpenAI/中转站）+ embedding（DashScope/百炼）+ Qdrant 向量存储
+ * core-ai 装配（全部手动创建）
  *
- * <p>当 spring-ai-openai 和 spring-ai-alibaba-starter-dashscope 同时存在时，
- * 会产出 2 个 ChatModel + 2 个 EmbeddingModel。本配置用 @Qualifier 指定：
- * - chat 走 OpenAI ChatModel（中转站）
- * - embedding 走 DashScope EmbeddingModel（百炼 text-embedding-v3）</p>
+ * <ul>
+ *   <li>Chat：Kimi（OpenAI 兼容端点）</li>
+ *   <li>文本 Embedding：qwen3.7-text-embedding-flash（百炼，OpenAI 兼容端点）</li>
+ *   <li>图片 Embedding：qwen2.5-vl-embedding（百炼，DashScope 原生 API，支持图片 URL 输入）→ spu_posts</li>
+ *   <li>向量存储：Qdrant（spu_posts 用多模态模型，user_think_posts 用文本模型）</li>
+ * </ul>
+ *
+ * <p>starter 自动装配已在 Nacos 通过 {@code spring.ai.model.*=none} 关闭。
  *
  * @author KC
  */
@@ -30,36 +39,71 @@ import org.springframework.context.annotation.Configuration;
 @EnableConfigurationProperties(QdrantProperties.class)
 public class AiAutoConfiguration {
 
-    // ==================== Chat（OpenAI ChatModel，走中转站）====================
+    // ==================== Chat（Kimi，OpenAI 兼容端点）====================
 
-    /**
-     * AiChatGateway：用 OpenAI ChatModel（中转站）
-     * <p>Spring AI OpenAI 自动装配的 ChatModel bean 名为 "openAiChatModel"</p>
-     */
     @Bean
-    @ConditionalOnBean(ChatModel.class)
     @ConditionalOnMissingBean
     public AiChatGateway aiChatGateway(
-            @Qualifier("openAiChatModel") ChatModel chatModel
+            @Value("${platform.ai.chat.base-url:https://api.moonshot.cn}") String baseUrl,
+            @Value("${platform.ai.chat.api-key:}") String apiKey,
+            @Value("${platform.ai.chat.model:kimi-k2-0905-preview}") String model
     ) {
-        log.info("AiChatGateway 装配：ChatModel = {}", chatModel.getClass().getSimpleName());
+        log.info("AiChatGateway 装配：model={}, baseUrl={}", model, baseUrl);
+        OpenAiApi api = OpenAiApi.builder().baseUrl(baseUrl).apiKey(apiKey).build();
+        ChatModel chatModel = OpenAiChatModel.builder()
+                .openAiApi(api)
+                .defaultOptions(org.springframework.ai.openai.OpenAiChatOptions.builder()
+                        .model(model)
+                        // 流式末 chunk 返回 usage 元数据（计费用）
+                        .streamUsage(true)
+                        .build())
+                .build();
         return new SpringAiChatGateway(chatModel);
     }
 
-    // ==================== Embedding（DashScope EmbeddingModel，走百炼）====================
+    // ==================== 文本 Embedding（qwen3.7-text-embedding-flash）====================
 
-    /**
-     * AiEmbeddingGateway：用 DashScope EmbeddingModel（百炼 text-embedding-v3）
-     * <p>Spring AI Alibaba 自动装配的 EmbeddingModel bean 名为 "dashScopeEmbeddingModel"</p>
-     */
+    @Bean("textEmbeddingModel")
+    @ConditionalOnMissingBean(name = "textEmbeddingModel")
+    public EmbeddingModel textEmbeddingModel(
+            @Value("${platform.ai.embedding.base-url:https://ws-knxwhe2v1l43a0yb.cn-beijing.maas.aliyuncs.com/compatible-mode}") String baseUrl,
+            @Value("${platform.ai.embedding.api-key:}") String apiKey,
+            @Value("${platform.ai.embedding.model:qwen3.7-text-embedding-flash}") String model,
+            @Value("${platform.ai.embedding.dimension:1024}") int dimension
+    ) {
+        log.info("textEmbeddingModel 装配：model={}, baseUrl={}, dimension={}", model, baseUrl, dimension);
+        OpenAiApi api = OpenAiApi.builder().baseUrl(baseUrl).apiKey(apiKey).build();
+        var options = org.springframework.ai.openai.OpenAiEmbeddingOptions.builder()
+                .model(model)
+                .dimensions(dimension)
+                .build();
+        OpenAiEmbeddingModel raw = new OpenAiEmbeddingModel(api, org.springframework.ai.document.MetadataMode.EMBED, options);
+        return new DimensionAwareEmbeddingModel(raw, dimension);
+    }
+
+    // ==================== 图片 Embedding（qwen2.5-vl-embedding，DashScope 原生 API，支持图片 URL）====================
+
+    @Bean("imageEmbeddingModel")
+    @ConditionalOnMissingBean(name = "imageEmbeddingModel")
+    public DashScopeMultimodalEmbeddingModel imageEmbeddingModel(
+            @Value("${platform.ai.embedding-image.base-url:https://ws-knxwhe2v1l43a0yb.cn-beijing.maas.aliyuncs.com/api/v1}") String baseUrl,
+            @Value("${platform.ai.embedding-image.api-key:}") String apiKey,
+            @Value("${platform.ai.embedding-image.model:qwen2.5-vl-embedding}") String model,
+            @Value("${platform.ai.embedding-image.dimension:1024}") int dimension
+    ) {
+        log.info("imageEmbeddingModel 装配（DashScope 原生多模态 API）：model={}, baseUrl={}, dimension={}", model, baseUrl, dimension);
+        return new DashScopeMultimodalEmbeddingModel(baseUrl, apiKey, model, dimension);
+    }
+
+    // ==================== AiEmbeddingGateway（对外 SPI，文本走文本模型，图片走多模态模型）====================
+
     @Bean
-    @ConditionalOnBean(EmbeddingModel.class)
     @ConditionalOnMissingBean
     public AiEmbeddingGateway aiEmbeddingGateway(
-            @Qualifier("dashScopeEmbeddingModel") EmbeddingModel embeddingModel
+            @Qualifier("textEmbeddingModel") EmbeddingModel textModel,
+            @Qualifier("imageEmbeddingModel") DashScopeMultimodalEmbeddingModel imageModel
     ) {
-        log.info("AiEmbeddingGateway 装配：EmbeddingModel = {}", embeddingModel.getClass().getSimpleName());
-        return new SpringAiEmbeddingGateway(embeddingModel);
+        return new SpringAiEmbeddingGateway(textModel, imageModel);
     }
 
     // ==================== Image（占位，走蜂鸟 AI）====================
@@ -70,17 +114,21 @@ public class AiAutoConfiguration {
         return new NoopImageGateway();
     }
 
-    // ==================== 向量存储（Qdrant）====================
+    // ==================== 向量存储（Qdrant，spu_posts→多模态模型，user_think_posts→文本模型）====================
 
     @Bean
-    @ConditionalOnBean(EmbeddingModel.class)
     @ConditionalOnMissingBean
     public VectorStoreGateway vectorStoreGateway(
-            @Qualifier("dashScopeEmbeddingModel") EmbeddingModel embeddingModel,
+            @Qualifier("textEmbeddingModel") EmbeddingModel textModel,
+            @Qualifier("imageEmbeddingModel") DashScopeMultimodalEmbeddingModel imageModel,
             QdrantProperties properties
     ) {
-        log.info("VectorStoreGateway 装配：Qdrant={}:{}, collections=[user_think_posts, spu_posts]",
+        Map<String, EmbeddingModel> collectionModels = Map.of(
+                "spu_posts", imageModel,
+                "user_think_posts", textModel
+        );
+        log.info("VectorStoreGateway 装配：Qdrant={}:{}, routes={{spu_posts→imageEmbeddingModel, user_think_posts→textEmbeddingModel}}",
                 properties.host(), properties.grpcPort());
-        return new QdrantVectorStoreGateway(properties, embeddingModel);
+        return new QdrantVectorStoreGateway(properties, textModel, collectionModels, imageModel);
     }
 }

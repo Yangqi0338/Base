@@ -32,6 +32,9 @@ public class AiCallLogDO extends BaseDO {
     /** Agent 类型（BI_ASSISTANT/SELECTION/SHOPPING_GUIDE/LISTING/GENERAL_ASSISTANT） */
     private String agentType;
 
+    /** 会话 ID（开场白接口分配） */
+    private String sessionId;
+
     /** 调用类型（CHAT/EMBEDDING/IMAGE/VIDEO） */
     private String callType;
 

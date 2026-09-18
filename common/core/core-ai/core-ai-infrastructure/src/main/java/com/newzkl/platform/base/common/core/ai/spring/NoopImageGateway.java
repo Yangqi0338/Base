@@ -5,6 +5,8 @@ import com.newzkl.platform.base.common.core.ai.gateway.AiImageGateway;
 /**
  * 生图网关占位实现（生图走第三方 API，不走 Spring AI）
  *
+ * <p>由 {@link AiAutoConfiguration#aiImageGateway} 手动装配，不要加 {@code @Component}。
+ *
  * @author KC
  */
 public class NoopImageGateway implements AiImageGateway {

@@ -15,4 +15,11 @@ public interface AiTokenRepository {
     void addAmount(Long accountId, Long amount);
 
     void subAmount(Long accountId, Long amount);
+
+    /**
+     * 写动账日志（ai_token_log）
+     *
+     * @param action PURCHASE / CHAT / EMBEDDING / IMAGE / VIDEO
+     */
+    void insertLog(Long accountId, Long amount, String action, String remark);
 }

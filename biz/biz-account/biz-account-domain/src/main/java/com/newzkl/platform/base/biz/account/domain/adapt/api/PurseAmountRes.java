@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.account.domain.adapt.api;
 
+import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -24,20 +26,15 @@ public class PurseAmountRes implements Serializable {
     /**
      * 钱包类型
      */
-    private Integer purseType;
+    private PurseEnum.Type purseType;
 
     /**
-     * 账户类型
+     * 账户余额
      */
-    private Integer accountType;
+    private Money amount;
 
     /**
-     * 账户余额 (分)
+     * 账户总额
      */
-    private Integer amount;
-
-    /**
-     * 创建时间
-     */
-    private LocalDateTime createTime;
+    private Money totalAmount;
 }

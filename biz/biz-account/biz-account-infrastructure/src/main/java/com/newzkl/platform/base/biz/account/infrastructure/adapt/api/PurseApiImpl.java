@@ -1,7 +1,10 @@
 package com.newzkl.platform.base.biz.account.infrastructure.adapt.api;
 
+import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.biz.finance.facade.PurseFacade;
-import com.newzkl.platform.base.common.ddd.facade.AccountPurseReq;
+import com.newzkl.platform.base.biz.finance.facade.model.PurseBalanceRpcVO;
+import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.ddd.facade.AccountPurseRpcQuery;
 import com.newzkl.platform.base.biz.account.domain.adapt.api.PurseApi;
 import com.newzkl.platform.base.biz.finance.facade.model.InitFinanceReq;
 import com.newzkl.platform.base.biz.account.domain.adapt.api.PurseAmountRes;
@@ -35,8 +38,8 @@ public class PurseApiImpl implements PurseApi {
     }
 
     @Override
-    public List<PurseAmountRes> queryPurse(AccountPurseReq req) {
-        // TODO[cross-service]: 远程 finance 钱包查询, 默认空集合
-        return List.of();
+    public PurseAmountRes queryPurse(AccountPurseRpcQuery req) {
+        List<PurseBalanceRpcVO> purseBalanceRpcVOS = purseFacade.queryAccountPurse(req);
+        return TransferUtils.transfer(CollUtil.getFirst(purseBalanceRpcVOS), PurseAmountRes.class);
     }
 }

@@ -4,9 +4,11 @@ import com.newzkl.platform.base.biz.account.application.service.AccountService;
 import com.newzkl.platform.base.biz.account.domain.service.ChannelClientDomain;
 import com.newzkl.platform.base.biz.account.model.dto.ChannelDTO;
 import com.newzkl.platform.base.biz.account.model.req.AdminRegisterIdentityReq;
+import com.newzkl.platform.base.biz.account.model.req.BIOperatorQuery;
 import com.newzkl.platform.base.biz.account.model.req.ChannelRegisterReq;
 import com.newzkl.platform.base.biz.account.model.req.ChannelReq;
 import com.newzkl.platform.base.biz.account.model.res.ChannelRes;
+import com.newzkl.platform.base.biz.account.model.vo.ChannelMiniFinanceVO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
@@ -109,5 +111,19 @@ public class ChannelController {
     public PlatformResult<ChannelRes> channel(@RequestParam(value = "id", required = false) Long id) {
         Long channelId = id == null ? SecurityUtils.getAccountId() : id;
         return PlatformResult.success(channelClientDomain.channel(channelId));
+    }
+
+    /**
+     * 小程序的财务汇总
+     *
+     * @return
+     */
+    @PostMapping("/miniFinanceVO")
+    public PlatformResult<ChannelMiniFinanceVO> channelMiniFinanceVO(@Validated @RequestBody BIOperatorQuery query) {
+        query.setAccountId(SecurityUtils.getAccountId());
+
+
+        ChannelMiniFinanceVO miniFinanceVO = channelClientDomain.channelMiniFinanceVO(query);
+        return PlatformResult.success(miniFinanceVO);
     }
 }

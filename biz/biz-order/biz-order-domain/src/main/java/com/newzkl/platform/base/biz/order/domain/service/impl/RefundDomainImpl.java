@@ -302,7 +302,7 @@ public class RefundDomainImpl implements RefundDomain {
         } else {
             ThrowsException.exception(BaseErrorCode.PARAM);
         }
-        refundRepository.updateState(null, refundId, refund.getOrderType(), refund.getRefundState(), nextState, refund.getChannelId());
+        refundRepository.updateState(refund, refundId, refund.getOrderType(), refund.getRefundState(), nextState, refund.getChannelId());
         if(refundPass){
             skuOrderEditForRefundPass(refund.getSpuOrderId(), refund.getItem());
             // 供货商品销售减项(BI): 退款通过 → 该供应商该商品销量/销售额 -
@@ -321,7 +321,7 @@ public class RefundDomainImpl implements RefundDomain {
         if(RefundEnum.State.RECEIVE_WAIT != refund.getRefundState()){
             ThrowsException.exception(BaseErrorCode.PARAM, "当前售后单状态, 无法确认收货");
         }
-        refundRepository.updateState(null, refundId, refund.getOrderType(), refund.getRefundState(), RefundEnum.State.MONEY_ING, refund.getChannelId());
+        refundRepository.updateState(refund, refundId, refund.getOrderType(), refund.getRefundState(), RefundEnum.State.MONEY_ING, refund.getChannelId());
         for (RefundItemVO refundItemVO : refund.getItem()) {
             skuOrderNoList.add(refundItemVO.getSkuOrderNo());
         }
@@ -397,7 +397,7 @@ public class RefundDomainImpl implements RefundDomain {
     @Transactional(rollbackFor = Exception.class)
     public void stopAudit(AccountEnum.Identity identity, Long accountId, Long refundId) {
         RefundDTO refund = refundRepository.refund(refundId);
-        refundRepository.updateState(null, refund.getId(), refund.getOrderType(), refund.getRefundState(), RefundEnum.State.CLOSE, refund.getChannelId());
+        refundRepository.updateState(refund, refund.getId(), refund.getOrderType(), refund.getRefundState(), RefundEnum.State.CLOSE, refund.getChannelId());
 
         skuOrderEditForRefundClose(refund.getSpuOrderId(), refund.getItem());
 
