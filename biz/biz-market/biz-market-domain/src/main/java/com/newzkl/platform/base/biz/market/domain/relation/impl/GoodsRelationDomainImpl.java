@@ -265,8 +265,13 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
 
     @Override
     public void channelCancelSelected(Long id) {
-        // 取消选品 = 删除 store_goods 铺货记录, id 为铺货记录主键, 归属渠道商取当前登录账号
-        storeGoodsRepository.cancelSelected(id, SecurityUtils.getAccountId());
+        Long channelId = SecurityUtils.getAccountId();
+        // 前端传铺货记录主键, 先定位 goods_id, 再按 goods_id + channel_id 删除全部(SPU+SKU)铺货记录
+        Long goodsId = storeGoodsRepository.queryGoodsIdById(id, channelId);
+        if (goodsId == null) {
+            return;
+        }
+        storeGoodsRepository.cancelSelected(goodsId, channelId);
     }
 
     @Override

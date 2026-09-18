@@ -29,8 +29,8 @@ public class MessageApiImpl implements MessageApi {
     }
 
     @Override
-    public void publishChannelIncome(Long accountId, BigDecimal amount) {
-        ChannelIncomeEvent event = new ChannelIncomeEvent(accountId, amount, LocalDateTime.now());
+    public void publishChannelIncome(Long accountId, Long settleOrderNo, BigDecimal amount) {
+        ChannelIncomeEvent event = new ChannelIncomeEvent(accountId, settleOrderNo, amount, LocalDateTime.now());
         MQUtil.send(MQ.Tag.FINANCE_CHANNEL_INCOME, event);
     }
 }

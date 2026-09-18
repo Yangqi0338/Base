@@ -34,6 +34,16 @@ public class SupplyGoodsSoldEvent implements Serializable {
      */
     private Long spuId;
     /**
+     * 订单主键(售出事件填, 事实单据 = 订单)
+     * @ext 退款事件为 null; 早期消息无此字段, 下游按 null 兼容
+     */
+    private Long orderId;
+    /**
+     * 售后单主键(退款事件填, 事实单据 = 售后单)
+     * @ext 售出事件为 null; 早期消息无此字段, 下游按 null 兼容
+     */
+    private Long refundId;
+    /**
      * 件数(正数; 方向由 tag 决定)
      */
     private Integer count;

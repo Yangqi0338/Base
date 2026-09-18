@@ -37,11 +37,6 @@ public interface StoreGoodsRepository {
     void batchUpdateDistributions(List<StoreGoodsDTO> storeGoodsList);
 
     /**
-     * 修改铺货
-     */
-    void updateDistributions(StoreGoodsDTO storeGoodsDTO);
-
-    /**
      * 查询铺货列表-渠道商
      */
     Page<DistributionGoodsListRes> queryDistributionsChannel(DistributionsQuery req);
@@ -81,14 +76,23 @@ public interface StoreGoodsRepository {
     void delGoods(Long goodsId,Long accountId);
 
     /**
-     * 渠道商取消选品
-     *
-     * <p>按铺货记录主键逻辑删除, 无商品状态与销量限制, 限定渠道商归属防止跨渠道误删</p>
+     * 按铺货记录主键查商品ID
      *
      * @param id        铺货记录ID
+     * @param channelId 渠道商账号ID, 限定归属
+     * @return 商品ID, 未命中返回 null
+     */
+    Long queryGoodsIdById(Long id, Long channelId);
+
+    /**
+     * 渠道商取消选品
+     *
+     * <p>按商品ID + 渠道商逻辑删除该商品的全部铺货记录(含SPU与SKU级), 无状态与销量限制</p>
+     *
+     * @param goodsId   商品ID
      * @param channelId 渠道商账号ID
      */
-    void cancelSelected(Long id, Long channelId);
+    void cancelSelected(Long goodsId, Long channelId);
 
     /**
      * 恢复逻辑删除的铺货商品
