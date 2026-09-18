@@ -229,15 +229,20 @@ public class DistributionDomainImpl implements StoreGoodsDomain {
     @Override
     public void alterGoodsState(GoodsStateAlterReq req) {
         // 仅更新上下架状态: goods_id + channel_id(必) + store_id(可选, 空则全部门店) 条件更新
+        StoreGoodsQuery query = new StoreGoodsQuery();
+        query.setGoodsId(req.getGoodsId());
+        query.setChannelId(req.getChannelId());
+        query.setStoreId(req.getStoreId());
+        // 更新前校验商品存在, 查不到提示前端
+        StoreGoodsDTO exist = storeGoodsRepository.queryOneDistributions(query);
+        if (exist == null) {
+            throw new PlatformException(BaseErrorCode.NODATA, "商品不存在");
+        }
         StoreGoodsEnum.State goodsState = StoreGoodsEnum.State.getState(req.getState());
         if (goodsState == null) {
             // 非法状态码不产生任何更新, 避免空 SET 子句的非法 SQL
             return;
         }
-        StoreGoodsQuery query = new StoreGoodsQuery();
-        query.setGoodsId(req.getGoodsId());
-        query.setChannelId(req.getChannelId());
-        query.setStoreId(req.getStoreId());
         StoreGoodsDTO dto = new StoreGoodsDTO();
         dto.setGoodsState(goodsState);
         storeGoodsRepository.update(dto, query);
