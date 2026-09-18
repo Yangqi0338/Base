@@ -143,7 +143,7 @@ public class MarketGoodsController {
     /**
      * 渠道商取消选品
      *
-     * @param id 商品关系ID
+     * @param id 铺货记录ID
      * @return 操作结果
      */
     @PostMapping("/channelCancelSelected/{id}")

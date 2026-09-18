@@ -162,12 +162,6 @@ public class GoodsRelationRepositoryImpl implements GoodsRelationRepository {
     }
 
     @Override
-    public void channelCancelSelected(Long id) {
-        // 取消选品 = 逻辑删除该条关系记录
-        marketGoodsRelationDAO.deleteById(id);
-    }
-
-    @Override
     public Page<ApiChannelSpuRelationVO> channelSpuRelationList(GoodsListPageQuery query) {
         return marketGoodsRelationDAO.channelSpuRelationList(RepositorySupport.page(query), query);
     }
