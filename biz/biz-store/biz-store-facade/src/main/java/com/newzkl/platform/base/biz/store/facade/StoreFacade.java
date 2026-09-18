@@ -25,4 +25,14 @@ public interface StoreFacade {
      */
     List<StoreInfoRpcVO> batchQueryStoreInfo(List<Long> storeIdList);
 
+    /**
+     * 按渠道商查门店
+     *
+     * <p>对等旧 {@code IStoreFacade#storeByChannelId}, 供跨域判断渠道商是否已开店并取门店基础信息</p>
+     *
+     * @param channelId 渠道商ID
+     * @return 门店基础信息, 无门店返回 null
+     */
+    StoreInfoRpcVO storeByChannelId(Long channelId);
+
 }

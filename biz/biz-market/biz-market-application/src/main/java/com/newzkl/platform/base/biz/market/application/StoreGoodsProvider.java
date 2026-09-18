@@ -7,14 +7,17 @@ import com.newzkl.platform.base.biz.market.facade.StoreGoodsFacade;
 import com.newzkl.platform.base.biz.market.facade.model.UpDownReq;
 import com.newzkl.platform.base.biz.market.model.dto.distribution.StoreGoodsDTO;
 import com.newzkl.platform.base.biz.market.model.query.distribution.StoreGoodsQuery;
+import com.newzkl.platform.base.biz.market.model.rpc.distribution.DistributionRandomRPCVO;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.ApiSkuVO;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
+import com.newzkl.platform.base.common.ddd.facade.DistributionRandomRpcVO;
 import com.newzkl.platform.base.common.ddd.facade.StoreGoodsDetailRpcVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -126,5 +129,21 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
         query.setDataType(1);
         StoreGoodsDTO storeGoods = distributionDomain.queryDistributionsByCondition(query);
         return storeGoods == null ? null : TransferUtils.transfer(storeGoods, StoreGoodsDetailRpcVO.class);
+    }
+
+    @Override
+    public Map<Long, List<DistributionRandomRpcVO>> queryRandomDistributionByStoreIdList(List<Long> storeIdList, Integer limitNum) {
+        if (CollUtil.isEmpty(storeIdList) || limitNum == null) {
+            return Collections.emptyMap();
+        }
+        Map<Long, List<DistributionRandomRPCVO>> sourceMap =
+                distributionDomain.queryRandomDistributionByStoreIdList(storeIdList, limitNum);
+        if (CollUtil.isEmpty(sourceMap)) {
+            return Collections.emptyMap();
+        }
+        Map<Long, List<DistributionRandomRpcVO>> result = new HashMap<>(sourceMap.size());
+        sourceMap.forEach((storeId, list) ->
+                result.put(storeId, TransferUtils.transfers(list, DistributionRandomRpcVO.class)));
+        return result;
     }
 }

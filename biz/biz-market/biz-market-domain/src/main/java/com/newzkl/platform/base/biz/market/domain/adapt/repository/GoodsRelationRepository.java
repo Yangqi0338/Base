@@ -50,8 +50,6 @@ public interface GoodsRelationRepository {
 
     Page<GoodsRelationListVO> channelMarketNotSelectedGoodsList(PlatformQueryMarketNotAddGoodsReq req);
 
-    void channelCancelSelected(Long id);
-
     Page<ApiChannelSpuRelationVO> channelSpuRelationList(GoodsListPageQuery query);
 
     void updateMarketGoodsLabel(UpdateGoodsRelationReq req);

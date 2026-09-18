@@ -2,7 +2,6 @@ package com.newzkl.platform.base.biz.account.infrastructure.adapt.api;
 
 import com.newzkl.platform.base.biz.account.domain.adapt.api.GoodsStoreApi;
 import com.newzkl.platform.base.biz.account.domain.adapt.api.StoreAccountCreateReq;
-import com.newzkl.platform.base.biz.account.domain.adapt.api.StoreRPCVO;
 import org.springframework.stereotype.Component;
 
 /**
@@ -15,12 +14,6 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class GoodsStoreApiDefaultImpl implements GoodsStoreApi {
-
-    @Override
-    public StoreRPCVO storeByChannelId(Long channelId) {
-        // TODO[cross-service]: 远程 goods 按渠道商查门店, 默认 null
-        return null;
-    }
 
     @Override
     public void createStoreAccount(StoreAccountCreateReq req) {

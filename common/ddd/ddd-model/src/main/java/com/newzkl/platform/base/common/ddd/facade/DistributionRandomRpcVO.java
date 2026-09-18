@@ -1,19 +1,18 @@
-package com.newzkl.platform.base.biz.account.domain.adapt.api;
+package com.newzkl.platform.base.common.ddd.facade;
 
 import lombok.Data;
 
 import java.io.Serializable;
 
 /**
- * 铺货商品
+ * 门店随机铺货商品 RPC 出参
  *
- * <p>迁移: 跨域 market 结构 {@code com.zkl.scm.market.rpc.model.DistributionRandomRPCVO}
- * 降级为 account 本地端口 DTO, 只保留旧 {@code getUserHomePage} 用到的字段。</p>
+ * <p>只保留个人主页商品卡渲染所需字段</p>
  *
  * @author KC
  */
 @Data
-public class DistributionRandomInfo implements Serializable {
+public class DistributionRandomRpcVO implements Serializable {
 
     /**
      * 铺货ID
@@ -22,6 +21,7 @@ public class DistributionRandomInfo implements Serializable {
 
     /**
      * 商品ID
+     * @ext 关联 SPU
      */
     private Long goodsId;
 
@@ -37,6 +37,7 @@ public class DistributionRandomInfo implements Serializable {
 
     /**
      * 销售价
+     * @ext 渠道商铺货价, 单位分
      */
     private Integer sellPrice;
 }

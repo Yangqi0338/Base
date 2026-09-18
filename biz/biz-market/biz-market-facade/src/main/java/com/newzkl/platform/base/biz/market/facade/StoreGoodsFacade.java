@@ -2,9 +2,11 @@ package com.newzkl.platform.base.biz.market.facade;
 
 
 import com.newzkl.platform.base.biz.market.facade.model.UpDownReq;
+import com.newzkl.platform.base.common.ddd.facade.DistributionRandomRpcVO;
 import com.newzkl.platform.base.common.ddd.facade.StoreGoodsDetailRpcVO;
 
 import java.util.List;
+import java.util.Map;
 
 public interface StoreGoodsFacade {
     void upDownEvent(UpDownReq event);
@@ -23,4 +25,15 @@ public interface StoreGoodsFacade {
      *         spu/sku 富化字段不做, 需要时参照 {@link #listByIdList} 补
      */
     StoreGoodsDetailRpcVO selectBySkuId(Long channelId, Long storeId, Long skuId);
+
+    /**
+     * 按门店列表随机取 N 条铺货商品
+     *
+     * <p>对等旧 {@code IDistributionRpcFacade#queryRandomDistributionByStoreIdList}, 供跨域渲染门店商品卡</p>
+     *
+     * @param storeIdList 门店ID列表
+     * @param limitNum 每门店取几条
+     * @return 门店ID到铺货商品列表的映射, 无数据返回空映射
+     */
+    Map<Long, List<DistributionRandomRpcVO>> queryRandomDistributionByStoreIdList(List<Long> storeIdList, Integer limitNum);
 }

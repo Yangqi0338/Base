@@ -154,6 +154,16 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
     }
 
     @Override
+    public void cancelSelected(Long id, Long channelId) {
+        // 取消选品 = 按铺货主键逻辑删除, 无状态与销量限制, 限定渠道商归属防止跨渠道误删
+        storeGoodsDAO.delete(
+                new LambdaQueryWrapper<StoreGoodsDO>()
+                        .eq(StoreGoodsDO::getId, id)
+                        .eq(StoreGoodsDO::getChannelId, channelId)
+        );
+    }
+
+    @Override
     public Long countDeletableGoods(List<Long> uniqueGoodsIdList, Long accountId) {
         if (CollectionUtils.isEmpty(uniqueGoodsIdList)) {
             return 0L;
@@ -255,6 +265,7 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
                 new LambdaQueryWrapper<StoreGoodsDO>()
                         .select(StoreGoodsDO::getGoodsId)
                         .eq(StoreGoodsDO::getChannelId, channelId)
+                        .isNotNull(StoreGoodsDO::getDelFlag)
                         .in(StoreGoodsDO::getGoodsId, goodsIds)
         ).stream().map(StoreGoodsDO::getGoodsId).distinct().collect(Collectors.toList());
     }
@@ -360,10 +371,10 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
     /**
      * 按渠道商与门店范围查铺货id
      *
-     * @param field   商品维度字段(goodsId 或 skuId)
-     * @param value   字段值
+     * @param field     商品维度字段(goodsId 或 skuId)
+     * @param value     字段值
      * @param channelId 渠道商id, 为空则不参与过滤
-     * @param storeId 门店id, 为空则不参与过滤
+     * @param storeId   门店id, 为空则不参与过滤
      * @return 铺货id, 不存在时返回 null
      */
     private Long findIdByChannelScope(

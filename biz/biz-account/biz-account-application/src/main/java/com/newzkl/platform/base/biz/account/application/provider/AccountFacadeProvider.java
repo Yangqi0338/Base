@@ -10,6 +10,7 @@ import com.newzkl.platform.base.biz.account.domain.service.ChannelClientDomain;
 import com.newzkl.platform.base.biz.account.domain.service.UserClientDomain;
 import com.newzkl.platform.base.biz.account.facade.AccountFacade;
 import com.newzkl.platform.base.biz.account.facade.model.AccountRpcQuery;
+import com.newzkl.platform.base.biz.account.facade.model.MemberBriefRpcVO;
 import com.newzkl.platform.base.biz.account.model.auth.req.IdentityCustomSaveReq;
 import com.newzkl.platform.base.biz.account.model.req.AccountQuery;
 import com.newzkl.platform.base.biz.account.model.req.AccountReq;
@@ -209,5 +210,22 @@ public class AccountFacadeProvider implements AccountFacade {
             return channel == null ? null : channel.getOpenId();
         }
         return null;
+    }
+
+    @Override
+    public MemberBriefRpcVO memberBrief(Long accountId) {
+        if (accountId == null) {
+            return null;
+        }
+        MemberVO member = userDomain.member(accountId);
+        if (member == null) {
+            return null;
+        }
+        MemberBriefRpcVO rpcVO = new MemberBriefRpcVO();
+        rpcVO.setAccountId(accountId);
+        rpcVO.setNickname(member.getNickname());
+        rpcVO.setHead(member.getHead());
+        rpcVO.setBackgroundImg(member.getBackgroundImg());
+        return rpcVO;
     }
 }

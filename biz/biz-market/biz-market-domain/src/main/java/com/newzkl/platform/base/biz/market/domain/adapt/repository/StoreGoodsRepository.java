@@ -81,6 +81,16 @@ public interface StoreGoodsRepository {
     void delGoods(Long goodsId,Long accountId);
 
     /**
+     * 渠道商取消选品
+     *
+     * <p>按铺货记录主键逻辑删除, 无商品状态与销量限制, 限定渠道商归属防止跨渠道误删</p>
+     *
+     * @param id        铺货记录ID
+     * @param channelId 渠道商账号ID
+     */
+    void cancelSelected(Long id, Long channelId);
+
+    /**
      * 恢复逻辑删除的铺货商品
      *
      * @param goodsId   商品ID
