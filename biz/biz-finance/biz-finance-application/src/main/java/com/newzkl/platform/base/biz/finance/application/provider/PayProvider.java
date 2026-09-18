@@ -128,8 +128,9 @@ public class PayProvider implements PayFacade {
         recordReq.setJoinRecordId(req.getJoinSettleOrderNo());
         recordReq.setAlterType(PurseEnum.AlterType.CHANNEL_SETTLE);
         purseDomain.addAmount(recordReq);
-        // 结算分润入账后发布渠道商分润收益事件(occurredAt 由 infra 打戳)
-        messageApi.publishChannelIncome(recordReq.getAccountId(), req.getSettleAmount().getAmount());
+        // 结算分润入账后发布渠道商分润收益事件(occurredAt 由 infra 打戳; settleOrderNo=结算单据标识供下游溯源)
+        messageApi.publishChannelIncome(recordReq.getAccountId(), req.getJoinSettleOrderNo(),
+                req.getSettleAmount().getAmount());
     }
 
     /**
