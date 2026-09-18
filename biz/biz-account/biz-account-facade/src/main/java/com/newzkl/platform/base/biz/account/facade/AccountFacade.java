@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.account.facade;
 
 import com.newzkl.platform.base.biz.account.facade.model.AccountRpcQuery;
+import com.newzkl.platform.base.biz.account.facade.model.MemberBriefRpcVO;
 import com.newzkl.platform.base.common.ddd.facade.AccountGroupVO;
 import com.newzkl.platform.base.common.ddd.facade.AccountRpcVO;
 import com.newzkl.platform.base.common.ddd.facade.ChannelRegisterReq;
@@ -76,4 +77,14 @@ public interface AccountFacade {
      * @return openId, 无则 null
      */
     String queryWxOpenId(Long accountId, AccountEnum.Identity identity);
+
+    /**
+     * 按账号查会员展示资料
+     *
+     * <p>供个人主页等跨域渲染场景取昵称/头像/背景图, 只回展示字段</p>
+     *
+     * @param accountId 账号ID (与身份表主键同值)
+     * @return 会员展示资料, 不存在或非会员身份返回 null
+     */
+    MemberBriefRpcVO memberBrief(Long accountId);
 }
