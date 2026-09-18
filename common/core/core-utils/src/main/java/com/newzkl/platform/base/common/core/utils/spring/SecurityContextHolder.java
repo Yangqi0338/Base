@@ -24,7 +24,7 @@ public class SecurityContextHolder {
     private static Environment environment;
 
     public static boolean isLocal() {
-        return ArrayUtil.contains(environment.getActiveProfiles(), "local");
+        return environment != null && ArrayUtil.contains(environment.getActiveProfiles(), "local");
     }
 
     /* 环境不为空或不为prod则为dev */
