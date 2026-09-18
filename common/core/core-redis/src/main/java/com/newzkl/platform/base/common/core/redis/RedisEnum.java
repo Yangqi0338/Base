@@ -136,32 +136,28 @@ public class RedisEnum {
         SMS_CODE_HASH(ModuleEnum.COMMON, "SMS:", "短信验证码存储 Hash 大 key"),
 
         /* ============ BI 统计缓存 ============ */
-        /** 首页实时概况缓存 */
-        BI_OVERVIEW(ModuleEnum.COMMON, "bi:overview:", "首页实时概况缓存"),
-        /** 首页待办缓存 */
-        BI_TODO(ModuleEnum.COMMON, "bi:todo:", "首页待办缓存"),
-        /** 商品中心缓存 */
-        BI_PRODUCT(ModuleEnum.COMMON, "bi:product:", "商品中心缓存"),
-        /** 会员中心缓存 */
-        BI_MEMBER(ModuleEnum.COMMON, "bi:member:", "会员中心缓存"),
-        /** 月度GMV趋势缓存 */
-        BI_MONTH_GMV(ModuleEnum.COMMON, "bi:monthGmv:", "月度GMV趋势缓存"),
-        /** 品类占比缓存 */
-        BI_CATEGORY(ModuleEnum.COMMON, "bi:category:", "品类占比缓存"),
-        /** 门店管理缓存 */
-        BI_STORE(ModuleEnum.COMMON, "bi:store:", "门店管理缓存"),
-        /** 财务结算缓存 */
-        BI_FINANCE(ModuleEnum.COMMON, "bi:finance:", "财务结算缓存"),
-        /** 知链存证缓存 */
-        BI_EVIDENCE(ModuleEnum.COMMON, "bi:evidence:", "知链存证缓存"),
-        /** 供应商管理缓存 */
-        BI_SUPPLIER(ModuleEnum.COMMON, "bi:supplier:", "供应商管理缓存"),
-        /** 支付中心缓存 */
-        BI_PAYMENT(ModuleEnum.COMMON, "bi:payment:", "支付中心缓存"),
-        /** 商品排行缓存 */
-        BI_RANK_GOODS(ModuleEnum.COMMON, "bi:rank:goods:", "商品排行缓存"),
-        /** 店铺排行缓存 */
-        BI_RANK_STORE(ModuleEnum.COMMON, "bi:rank:store:", "店铺排行缓存"),
+        /** 平台/管理员后台首页概览缓存 */
+        BI_ADMIN_OVERVIEW(ModuleEnum.COMMON, "bi:admin:overview", "平台/管理员后台首页概览缓存"),
+        /** 平台近7日交易趋势缓存 */
+        BI_ADMIN_TREND(ModuleEnum.COMMON, "bi:admin:overview:trend", "平台近7日交易趋势缓存"),
+        /** 平台本月累计缓存 */
+        BI_ADMIN_MONTH_SUMMARY(ModuleEnum.COMMON, "bi:admin:overview:month", "平台本月累计缓存"),
+        /** 供应商首页概览缓存(%s=账号ID) */
+        BI_SUPPLIER_OVERVIEW(ModuleEnum.COMMON, "bi:supplier:overview:%s", "供应商首页概览缓存(按账号)"),
+        /** 供应商待办总览缓存(%s=账号ID) */
+        BI_SUPPLIER_TODO(ModuleEnum.COMMON, "bi:supplier:todo:%s", "供应商待办总览缓存(按账号)"),
+        /** 供应商供货结算趋势缓存(%s=%s账号ID:%s起:%s止) */
+        BI_SUPPLIER_SETTLE_TREND(ModuleEnum.COMMON, "bi:supplier:settle:trend:%s:%s:%s", "供应商供货结算趋势缓存(账号+起止)"),
+        /** 供应商商品销售排行缓存(%s=%s账号ID:%s排序) */
+        BI_SUPPLIER_GOODS_RANK(ModuleEnum.COMMON, "bi:supplier:goods:rank:%s:%s", "供应商商品销售排行缓存(账号+排序)"),
+        /** 渠道商首页概览缓存(%s=账号ID) */
+        BI_CHANNEL_HOME(ModuleEnum.COMMON, "bi:channel:overview:home:%s", "渠道商首页概览缓存(按账号)"),
+        /** 渠道商本周交易走势缓存(%s=账号ID) */
+        BI_CHANNEL_WEEK(ModuleEnum.COMMON, "bi:channel:overview:week:%s", "渠道商本周交易走势缓存(按账号)"),
+        /** 渠道商本月交易走势缓存(%s=账号ID) */
+        BI_CHANNEL_MONTH(ModuleEnum.COMMON, "bi:channel:overview:month:%s", "渠道商本月交易走势缓存(按账号)"),
+        /** 服务商首页概览缓存 */
+        BI_PARTNER_OVERVIEW(ModuleEnum.COMMON, "bi:partner:overview", "服务商首页概览缓存"),
 
         EMPTY(ModuleEnum.COMMON, "", ""),
         UN_PERMISSION_KEY_PREFIX(ModuleEnum.COMMON, "gateway:un_permission:", ""),
