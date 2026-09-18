@@ -44,7 +44,7 @@ public class SecurityUtils {
 
     public static Long getUpId() {
         String s = SecurityContextHolder.get(TokenConstants.DETAILS_UP_ID, String.class);
-        return Long.parseLong(s);
+        return !StrUtil.isBlankOrUndefined(s) ? NumberUtil.parseLong(s) : 0L;
     }
 
     public static AccountEnum.Client doGetRequestClient() {

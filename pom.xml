@@ -299,6 +299,13 @@
                 <groupId>com.huaweicloud.sdk</groupId>
                 <artifactId>huaweicloud-sdk-ocr</artifactId>
                 <version>${huaweicloud.version}</version>
+                <exclusions>
+                    <!-- 排掉 bcprov: jar:nested: 协议下 JCE 无法校验 BC 签名导致启动失败; 项目未用国密, HmacSHA256 由 JDK 自带 -->
+                    <exclusion>
+                        <groupId>org.bouncycastle</groupId>
+                        <artifactId>bcprov-jdk18on</artifactId>
+                    </exclusion>
+                </exclusions>
             </dependency>
             <dependency>
                 <groupId>com.google.zxing</groupId>

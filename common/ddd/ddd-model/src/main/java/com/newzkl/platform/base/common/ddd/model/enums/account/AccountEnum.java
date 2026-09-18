@@ -45,8 +45,6 @@ public class AccountEnum {
     public enum Client implements IEnum<String> {
         /** 平台端 */
         ADMIN("admin", "平台端", 2L),
-        /** 后台端 */
-        USER("user", "用户端", 1000L),
         /** 服务商端 */
         PARTNER("partner", "服务商端",1003L),
         /** 渠道商端 */
@@ -55,6 +53,8 @@ public class AccountEnum {
         SUPPLIER("supplier", "供应商端", 1001L),
         /** 脉脉通渠道商端 */
         MMT_CHANNEL("mmt_channel", "脉脉通渠道商端", 1004L),
+        /** 后台端 */
+        USER("user", "用户端", 1000L),
         ;
 
         @EnumValue
