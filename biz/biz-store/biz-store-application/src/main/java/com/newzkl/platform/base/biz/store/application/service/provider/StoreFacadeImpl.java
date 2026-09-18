@@ -66,4 +66,20 @@ public class StoreFacadeImpl implements StoreFacade {
                 })
                 .collect(Collectors.toList());
     }
+
+    @Override
+    public StoreInfoRpcVO storeByChannelId(Long channelId) {
+        if (channelId == null) {
+            return null;
+        }
+        Store store = storeDomain.getStoreByChannelId(channelId);
+        if (store == null) {
+            return null;
+        }
+        StoreInfoRpcVO vo = new StoreInfoRpcVO();
+        vo.setId(store.getId());
+        vo.setName(store.getName());
+        vo.setLogo(store.getLogo());
+        return vo;
+    }
 }

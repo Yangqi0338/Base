@@ -11,14 +11,6 @@ package com.newzkl.platform.base.biz.account.domain.adapt.api;
 public interface GoodsStoreApi {
 
     /**
-     * 按渠道商查询门店
-     *
-     * @param channelId 渠道商ID
-     * @return 门店, 无则 null
-     */
-    StoreRPCVO storeByChannelId(Long channelId);
-
-    /**
      * 建立门店与账号的关联
      *
      * @param req 关联入参

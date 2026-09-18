@@ -3,12 +3,14 @@ package com.newzkl.platform.base.biz.user.infrastructure.adapt.api;
 import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.biz.market.facade.StoreGoodsFacade;
 import com.newzkl.platform.base.biz.user.domain.adapt.api.StoreGoodsApi;
+import com.newzkl.platform.base.common.ddd.facade.DistributionRandomRpcVO;
 import com.newzkl.platform.base.common.ddd.facade.StoreGoodsDetailRpcVO;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * {@link StoreGoodsApi} 的跨域实现
@@ -41,5 +43,13 @@ public class StoreGoodsApiImpl implements StoreGoodsApi {
             return List.of();
         }
         return storeGoodsFacade.listByIdList(storeGoodsIdList);
+    }
+
+    @Override
+    public Map<Long, List<DistributionRandomRpcVO>> queryRandomDistributionByStoreIdList(List<Long> storeIdList, Integer limitNum) {
+        if (CollUtil.isEmpty(storeIdList)) {
+            return Map.of();
+        }
+        return storeGoodsFacade.queryRandomDistributionByStoreIdList(storeIdList, limitNum);
     }
 }
