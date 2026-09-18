@@ -154,11 +154,22 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
     }
 
     @Override
-    public void cancelSelected(Long id, Long channelId) {
-        // 取消选品 = 按铺货主键逻辑删除, 无状态与销量限制, 限定渠道商归属防止跨渠道误删
+    public Long queryGoodsIdById(Long id, Long channelId) {
+        return storeGoodsDAO.selectList(
+                new LambdaQueryWrapper<StoreGoodsDO>()
+                        .select(StoreGoodsDO::getGoodsId)
+                        .eq(StoreGoodsDO::getId, id)
+                        .eq(StoreGoodsDO::getChannelId, channelId)
+                        .last("limit 1")
+        ).stream().findFirst().map(StoreGoodsDO::getGoodsId).orElse(null);
+    }
+
+    @Override
+    public void cancelSelected(Long goodsId, Long channelId) {
+        // 取消选品 = 逻辑删除该渠道商该商品的全部铺货记录(SPU+SKU), 无状态与销量限制
         storeGoodsDAO.delete(
                 new LambdaQueryWrapper<StoreGoodsDO>()
-                        .eq(StoreGoodsDO::getId, id)
+                        .eq(StoreGoodsDO::getGoodsId, goodsId)
                         .eq(StoreGoodsDO::getChannelId, channelId)
         );
     }
