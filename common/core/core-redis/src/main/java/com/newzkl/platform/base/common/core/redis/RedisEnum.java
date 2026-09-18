@@ -146,8 +146,8 @@ public class RedisEnum {
         BI_SUPPLIER_OVERVIEW(ModuleEnum.COMMON, "bi:supplier:overview:%s", "供应商首页概览缓存(按账号)"),
         /** 供应商待办总览缓存(%s=账号ID) */
         BI_SUPPLIER_TODO(ModuleEnum.COMMON, "bi:supplier:todo:%s", "供应商待办总览缓存(按账号)"),
-        /** 供应商供货结算趋势缓存(%s=%s账号ID:%s起:%s止) */
-        BI_SUPPLIER_SETTLE_TREND(ModuleEnum.COMMON, "bi:supplier:settle:trend:%s:%s:%s", "供应商供货结算趋势缓存(账号+起止)"),
+        /** 供应商供货结算趋势缓存(%s=账号ID; 区间固定近 12 个自然月) */
+        BI_SUPPLIER_SETTLE_TREND(ModuleEnum.COMMON, "bi:supplier:settle:trend:%s", "供应商供货结算趋势缓存(按账号, 区间固定)"),
         /** 供应商商品销售排行缓存(%s=%s账号ID:%s排序) */
         BI_SUPPLIER_GOODS_RANK(ModuleEnum.COMMON, "bi:supplier:goods:rank:%s:%s", "供应商商品销售排行缓存(账号+排序)"),
         /** 渠道商首页概览缓存(%s=账号ID) */
