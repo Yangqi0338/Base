@@ -93,7 +93,7 @@ public class LocalMessageApiImpl implements LocalMessageApi {
     }
 
     @Override
-    public void publishSupplyGoodsSold(List<SkuOrderDTO> skuOrderList, LocalDateTime occurredAt) {
+    public void publishSupplyGoodsSold(Long orderId, List<SkuOrderDTO> skuOrderList, LocalDateTime occurredAt) {
         if (CollUtil.isEmpty(skuOrderList)) {
             return;
         }
@@ -113,10 +113,12 @@ public class LocalMessageApiImpl implements LocalMessageApi {
             if (acc[0] == 0 && acc[1] == 0) {
                 return;
             }
+            // 售出事件的事实单据 = 订单(聚合输入为单订单 SKU 行); refundId 仅退款事件填
             MQUtil.send(MQ.Tag.ORDER_SUPPLY_SOLD,
-                    new SupplyGoodsSoldEvent(key.supplierId(), key.spuId(), (int) acc[0], acc[1], eventTime));
-            log.info("供货商品售出事件已投递 tag={} supplierId={} spuId={} count={} salesCent={}",
-                    MQ.Tag.ORDER_SUPPLY_SOLD, key.supplierId(), key.spuId(), acc[0], acc[1]);
+                    new SupplyGoodsSoldEvent(key.supplierId(), key.spuId(), orderId, null,
+                            (int) acc[0], acc[1], eventTime));
+            log.info("供货商品售出事件已投递 tag={} orderId={} supplierId={} spuId={} count={} salesCent={}",
+                    MQ.Tag.ORDER_SUPPLY_SOLD, orderId, key.supplierId(), key.spuId(), acc[0], acc[1]);
         });
     }
 
@@ -140,10 +142,12 @@ public class LocalMessageApiImpl implements LocalMessageApi {
             if (acc[0] == 0 && acc[1] == 0) {
                 return;
             }
+            // 退款事件的事实单据 = 售后单(RefundDTO.id); orderId 仅售出事件填
             MQUtil.send(MQ.Tag.ORDER_SUPPLY_SOLD_REFUND,
-                    new SupplyGoodsSoldEvent(refund.getSupplierId(), spuId, (int) acc[0], acc[1], eventTime));
-            log.info("供货商品退款事件已投递 tag={} supplierId={} spuId={} count={} salesCent={}",
-                    MQ.Tag.ORDER_SUPPLY_SOLD_REFUND, refund.getSupplierId(), spuId, acc[0], acc[1]);
+                    new SupplyGoodsSoldEvent(refund.getSupplierId(), spuId, null, refund.getId(),
+                            (int) acc[0], acc[1], eventTime));
+            log.info("供货商品退款事件已投递 tag={} refundId={} supplierId={} spuId={} count={} salesCent={}",
+                    MQ.Tag.ORDER_SUPPLY_SOLD_REFUND, refund.getId(), refund.getSupplierId(), spuId, acc[0], acc[1]);
         });
     }
 

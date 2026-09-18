@@ -170,10 +170,11 @@ public interface LocalMessageApi {
      * <p>订单全部支付成功后, 按"供应商 × SPU"投影: 同一 SPU 的多个 SKU 行**聚合件数与供货额**后
      * 投一条消息(语义 = 该供应商该商品销量/销售额 +)。非 BI 口径的订单(无供应商/无 SPU)自动跳过</p>
      *
+     * @param orderId      订单主键(聚合输入为单订单 SKU 行, 每条事件的全部行同属该订单, 供下游明细溯源)
      * @param skuOrderList 本次支付涉及的 SKU 行(含 supplierId/spuId/count/supplierAmount)
      * @param occurredAt   业务真实发生时间(支付成功时刻)
      */
-    void publishSupplyGoodsSold(List<SkuOrderDTO> skuOrderList, LocalDateTime occurredAt);
+    void publishSupplyGoodsSold(Long orderId, List<SkuOrderDTO> skuOrderList, LocalDateTime occurredAt);
 
     /**
      * 发布供货商品退款事件
