@@ -102,6 +102,8 @@ public class CoursePurchaseRecordDomainImpl implements CoursePurchaseRecordDomai
             record.setPayState(sellCent == 0
                     ? CourseEnum.PurchasePayStateEnum.SUCCESS : CourseEnum.PurchasePayStateEnum.PENDING);
 
+            // 小程序支付拉起报文, 仅随本次下单响应返回, 不落库
+            String payInfo = null;
             if (sellCent != 0) {
                 OrderPayCommand command = new OrderPayCommand();
                 command.setConsumeType(OrderPayCommand.CONSUME_TYPE_COURSE);
@@ -114,9 +116,13 @@ public class CoursePurchaseRecordDomainImpl implements CoursePurchaseRecordDomai
                 command.setPayType(req.getPayType());
 
                 PayResultDTO payResult = orderPayApi.orderPay(command);
-                ThrowsException.isTrue(payResult == null || payResult.getQrCode() == null,
+                // 微信=小程序支付返 payInfo, 扫码返 qrCode, 二选一非空即拉起成功
+                ThrowsException.isTrue(payResult == null
+                                || (payResult.getQrCode() == null && payResult.getPayInfo() == null),
                         BaseErrorCode.REMOTE, "创建支付订单");
+                // payInfo 为短时效拉起报文且超长, 不落库, 走响应带出; payUrl 仅存可回放的扫码二维码
                 record.setPayUrl(payResult.getQrCode());
+                payInfo = payResult.getPayInfo();
             }
 
             CoursePurchaseRecord saved = coursePurchaseRecordRepository.saveRecord(record);
@@ -125,7 +131,7 @@ public class CoursePurchaseRecordDomainImpl implements CoursePurchaseRecordDomai
                 courseDomain.addPurchaseCount(course.getId());
             }
             log.info("创建课程购买记录成功, 订单号: {}", saved.getOrderNo());
-            return toCreateRes(saved, course.getTitle());
+            return toCreateRes(saved, course.getTitle(), payInfo);
         } finally {
         }
     }
@@ -231,11 +237,13 @@ public class CoursePurchaseRecordDomainImpl implements CoursePurchaseRecordDomai
      *
      * @param record      购买记录实体
      * @param courseTitle 课程标题
+     * @param payInfo     小程序支付拉起参数, 扫码场景为 null
      * @return 下单出参
      */
-    private CoursePurchaseCreateRes toCreateRes(CoursePurchaseRecord record, String courseTitle) {
+    private CoursePurchaseCreateRes toCreateRes(CoursePurchaseRecord record, String courseTitle, String payInfo) {
         CoursePurchaseCreateRes res = TransferUtils.transfer(record, CoursePurchaseCreateRes::new);
         res.setCourseTitle(courseTitle);
+        res.setPayInfo(payInfo);
         return res;
     }
 

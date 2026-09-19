@@ -27,7 +27,7 @@ public class CoursePurchaseCreateRes implements Serializable {
     /**
      * 订单编号(唯一)
      */
-    private Long orderNo;
+    private String orderNo;
 
     /**
      * 课程ID
@@ -106,6 +106,15 @@ public class CoursePurchaseCreateRes implements Serializable {
 
     /**
      * 支付链接/二维码(创建订单后返回, 用于前端调起支付)
+     *
+     * <p>扫码支付场景; 微信小程序场景为 null</p>
      */
     private String payUrl;
+
+    /**
+     * 小程序支付拉起参数(仅下单响应返回, 不落库)
+     *
+     * <p>微信小程序场景前端取此报文调 wx.requestPayment, 短时效, 过期需重新下单拉起</p>
+     */
+    private String payInfo;
 }
