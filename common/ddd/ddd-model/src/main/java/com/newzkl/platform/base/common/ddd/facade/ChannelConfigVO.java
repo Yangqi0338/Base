@@ -57,7 +57,7 @@ public class ChannelConfigVO implements Serializable {
      * 提现手续费
      * 千分制：15 = 0.015 (比率, 非金额)
      */
-    private Integer withdrawalFee;
+    private Long withdrawalFee;
 
     /**
      * 单日提现最高金额

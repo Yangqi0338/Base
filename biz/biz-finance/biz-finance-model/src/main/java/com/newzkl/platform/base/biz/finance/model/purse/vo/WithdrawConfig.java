@@ -33,7 +33,7 @@ public class WithdrawConfig implements Serializable {
     /**
      * 提现手续费
      */
-    private Money withdrawalFee;
+    private Long withdrawalFee;
 
     /**
      * 最大提现金额
@@ -44,7 +44,7 @@ public class WithdrawConfig implements Serializable {
         this.minAmount = Money.ZERO;
         this.ratio = 0.0;
         this.scoreRatio = 0.0;
-        this.withdrawalFee = Money.ZERO;
+        this.withdrawalFee= 0L;
         this.maxAmount = Money.ZERO;
         return this;
     }

@@ -57,7 +57,7 @@ public class DictApiImpl implements DictApi {
             channelConfigVO.setMinimumRechargeAmount(Money.ZERO);
             channelConfigVO.setMinimumWithdrawalAmount(Money.ZERO);
             channelConfigVO.setMaximumDailyWithdrawalAmount(Money.ZERO);
-            channelConfigVO.setWithdrawalFee(0);
+            channelConfigVO.setWithdrawalFee(0L);
         }
         return channelConfigVO;
     }

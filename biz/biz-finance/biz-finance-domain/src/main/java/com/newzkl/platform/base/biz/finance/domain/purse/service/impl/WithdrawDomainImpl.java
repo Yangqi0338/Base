@@ -154,9 +154,7 @@ public class WithdrawDomainImpl implements WithdrawDomain {
                 config.setMinAmount(channelConfig.getMinimumWithdrawalAmount());
                 config.setMaxAmount(channelConfig.getMaximumDailyWithdrawalAmount());
                 // withdrawalFee 千分制整数原值存入, 折算口径见 checkRollOutApply (/10)
-                config.setWithdrawalFee(channelConfig.getWithdrawalFee() == null
-                        ? Money.ZERO
-                        : Money.of(channelConfig.getWithdrawalFee()));
+                config.setWithdrawalFee(channelConfig.getWithdrawalFee() );
             }
         }
         return config;
