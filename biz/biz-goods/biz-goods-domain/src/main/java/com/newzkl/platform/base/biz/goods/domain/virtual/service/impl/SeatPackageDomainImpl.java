@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessCodeUtil;
+import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.biz.goods.model.goods.entity.virtual.SeatPackage;
 import com.newzkl.platform.base.biz.goods.model.goods.req.virtual.SeatPackageCreateReq;
 import com.newzkl.platform.base.biz.goods.model.goods.query.virtual.SeatPackageQuery;
@@ -46,6 +48,10 @@ public class SeatPackageDomainImpl implements SeatPackageDomain {
 
     @Override
     public SeatPackageRes detail(Long id) {
-        return seatPackageRepository.detail(id);
+        SeatPackageRes res = seatPackageRepository.detail(id);
+        if (res == null) {
+            throw new PlatformException(BaseErrorCode.NODATA, "席位套餐");
+        }
+        return res;
     }
 }

@@ -3,20 +3,20 @@ package com.newzkl.platform.base.biz.goods.action.controller;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.application.goods.service.virtual.SeatPackageService;
 import com.newzkl.platform.base.biz.goods.domain.virtual.service.SeatPackageDomain;
-import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
-import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
-import com.newzkl.platform.base.biz.goods.model.goods.req.virtual.SeatPackageCreateReq;
 import com.newzkl.platform.base.biz.goods.model.goods.query.virtual.SeatPackageQuery;
+import com.newzkl.platform.base.biz.goods.model.goods.req.virtual.SeatPackageCreateReq;
 import com.newzkl.platform.base.biz.goods.model.goods.req.virtual.SeatPackageUpdateReq;
 import com.newzkl.platform.base.biz.goods.model.goods.res.virtual.SeatPackageChannelRes;
 import com.newzkl.platform.base.biz.goods.model.goods.res.virtual.SeatPackageRes;
-import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
+import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
+import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -66,6 +66,17 @@ public class SeatPackageController {
     public PlatformResult<SeatPackageChannelRes> seatPackageStoreVO() {
         Long accountId = SecurityUtils.getAccountId();
         return PlatformResult.success(seatPackageService.seatPackageStoreVO(accountId));
+    }
+
+    /**
+     * 平台席位套餐详情
+     *
+     * @param id 席位套餐id
+     * @return 席位套餐详情 (套餐名称/描述/席位数量/套餐价格)
+     */
+    @GetMapping("/detail")
+    public PlatformResult<SeatPackageRes> detail(@RequestParam("id") Long id) {
+        return PlatformResult.success(seatPackageDomain.detail(id));
     }
 
     /**

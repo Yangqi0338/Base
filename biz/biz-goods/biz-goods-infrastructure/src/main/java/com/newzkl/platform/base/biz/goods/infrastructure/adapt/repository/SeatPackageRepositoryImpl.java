@@ -12,6 +12,7 @@ import com.newzkl.platform.base.biz.goods.domain.virtual.repository.SeatPackageR
 import com.newzkl.platform.base.biz.goods.infrastructure.dao.SeatPackageDAO;
 import com.newzkl.platform.base.biz.goods.infrastructure.entity.SeatPackageDO;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.ddd.model.dto.ExecutorDTO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
 
@@ -40,7 +41,7 @@ public class SeatPackageRepositoryImpl extends ServiceImpl<SeatPackageDAO, SeatP
     @Override
     public SeatPackageRes detail(Long id) {
         SeatPackageDO entity = this.getById(id);
-        return TransferUtils.transfer(entity, SeatPackageRes::new);
+        return convertRes(entity);
     }
 
     @Override
@@ -66,7 +67,7 @@ public class SeatPackageRepositoryImpl extends ServiceImpl<SeatPackageDAO, SeatP
 
         // 转换为响应对象列表
         List<SeatPackageRes> responseList = page.getRecords().stream()
-                .map(x -> TransferUtils.transfer(x, SeatPackageRes::new)).collect(Collectors.toList());
+                .map(this::convertRes).collect(Collectors.toList());
 
         // 构建新的 Page 对象
         Page<SeatPackageRes> resultPage = new Page<>();
@@ -99,6 +100,28 @@ public class SeatPackageRepositoryImpl extends ServiceImpl<SeatPackageDAO, SeatP
 
         // 转换为响应对象列表
         return list.stream()
-                .map(x -> TransferUtils.transfer(x, SeatPackageRes::new)).collect(Collectors.toList());
+                .map(this::convertRes).collect(Collectors.toList());
+    }
+
+    /**
+     * 席位套餐DO转出参, 平展创建人信息
+     *
+     * <p>创建人名存于 {@code executor} JSON 列 ({@link ExecutorDTO}), 与出参的
+     * {@code createId}/{@code createName} 字段名不一致, 需手动平展</p>
+     *
+     * @param seatPackageDO 席位套餐DO
+     * @return 席位套餐出参
+     */
+    private SeatPackageRes convertRes(SeatPackageDO seatPackageDO) {
+        SeatPackageRes res = TransferUtils.transfer(seatPackageDO, SeatPackageRes::new);
+        if (res == null) {
+            return null;
+        }
+        res.setCreateId(seatPackageDO.getCreatorId());
+        ExecutorDTO executor = seatPackageDO.getExecutor();
+        if (executor != null) {
+            res.setCreateName(executor.getCreatorName());
+        }
+        return res;
     }
 }
