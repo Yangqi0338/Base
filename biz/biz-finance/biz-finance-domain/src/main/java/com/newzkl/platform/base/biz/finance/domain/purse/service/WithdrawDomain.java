@@ -98,8 +98,12 @@ public interface WithdrawDomain {
 
     /**
      * 查询提现金额
-     * @param role
-     * @param accountId
+     *
+     * <p>余额按角色映射钱包汇总, 冻结金额取审核中转出申请合计</p>
+     *
+     * @param identity 登录角色
+     * @param accountId 客户id
+     * @return 提现金额 (余额/冻结/提现配置)
      */
     WithdrawAmountVO queryWithdrawAmount(AccountEnum.Identity identity, Long accountId);
 }
