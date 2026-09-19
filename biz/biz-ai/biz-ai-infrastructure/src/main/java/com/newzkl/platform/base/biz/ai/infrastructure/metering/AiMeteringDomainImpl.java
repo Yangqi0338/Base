@@ -22,7 +22,7 @@ public class AiMeteringDomainImpl implements AiMeteringDomain {
     private final AiCallLogDAO aiCallLogDAO;
 
     @Override
-    public void recordChat(Long accountId, String identity, String client, String agentType, String sessionId,
+    public void recordChat(Long accountId, String identity, String client, String agentType, String callId, String sessionId,
                            Long promptTokens, Long outputTokens, long durationMs, boolean success, String errorMessage) {
         long total = (promptTokens != null ? promptTokens : 0L) + (outputTokens != null ? outputTokens : 0L);
         try {
@@ -32,6 +32,7 @@ public class AiMeteringDomainImpl implements AiMeteringDomain {
             callLog.setClient(client);
             callLog.setAgentType(agentType);
             callLog.setSessionId(sessionId);
+            callLog.setCallId(callId);
             callLog.setCallType("CHAT");
             callLog.setInputTokens(promptTokens);
             callLog.setOutputTokens(outputTokens);

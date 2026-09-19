@@ -1,6 +1,8 @@
 package com.newzkl.platform.base.common.core.ai.sse;
 
 import cn.hutool.json.JSONUtil;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -16,6 +18,7 @@ import java.util.concurrent.Executors;
  *
  * <h3>协议格式</h3>
  * <pre>
+ * data: {"type":"session","sessionId":"会话ID"}      ← 会话分配（先于任何 delta 与 LLM 调用下发）
  * data: {"type":"delta","content":"增量文本"}       ← 流式增量
  * data: {"type":"markdown","content":"完整markdown"} ← 完整结果
  * data: {"type":"error","message":"错误描述"}        ← 错误
@@ -48,6 +51,17 @@ public class AiSseEmitter extends SseEmitter {
             log.error("AI SSE 错误", e);
             doComplete();
         });
+    }
+
+    /**
+     * 发送会话 ID（首帧，必须先于任何增量下发）
+     */
+    public AiSseEmitter sendSession(String sessionId) {
+        if (done || sessionId == null || sessionId.isEmpty()) return this;
+        try {
+            sendEvent(new SessionEvent(sessionId));
+        } catch (IOException ignored) {}
+        return this;
     }
 
     /**
@@ -119,24 +133,69 @@ public class AiSseEmitter extends SseEmitter {
     }
 
     // ==================== SSE 事件对象 ====================
+    // 普通类 + getter（hutool JSONUtil 依赖 getter 序列化，record 无 getXxx 会序列化为空对象）
 
-    /** 流式增量 */
-    public record DeltaEvent(String type, String content) {
-        public DeltaEvent(String content) { this("delta", content); }
+    /** 会话分配（首帧）
+     */
+    @Getter
+    @RequiredArgsConstructor
+    public static class SessionEvent {
+        private final String type;
+        private final String sessionId;
+
+        public SessionEvent(String sessionId) {
+            this("session", sessionId);
+        }
     }
 
-    /** 完整 markdown */
-    public record MarkdownEvent(String type, String content) {
-        public MarkdownEvent(String content) { this("markdown", content); }
+    /** 流式增量
+     */
+    @Getter
+    @RequiredArgsConstructor
+    public static class DeltaEvent {
+        private final String type;
+        private final String content;
+
+        public DeltaEvent(String content) {
+            this("delta", content);
+        }
     }
 
-    /** 错误 */
-    public record ErrorEvent(String type, String message) {
-        public ErrorEvent(String message) { this("error", message); }
+    /** 完整 markdown
+     */
+    @Getter
+    @RequiredArgsConstructor
+    public static class MarkdownEvent {
+        private final String type;
+        private final String content;
+
+        public MarkdownEvent(String content) {
+            this("markdown", content);
+        }
     }
 
-    /** 完成 */
-    public record DoneEvent(String type) {
-        public DoneEvent() { this("done"); }
+    /** 错误
+     */
+    @Getter
+    @RequiredArgsConstructor
+    public static class ErrorEvent {
+        private final String type;
+        private final String message;
+
+        public ErrorEvent(String message) {
+            this("error", message);
+        }
+    }
+
+    /** 完成
+     */
+    @Getter
+    @RequiredArgsConstructor
+    public static class DoneEvent {
+        private final String type;
+
+        public DoneEvent() {
+            this("done");
+        }
     }
 }

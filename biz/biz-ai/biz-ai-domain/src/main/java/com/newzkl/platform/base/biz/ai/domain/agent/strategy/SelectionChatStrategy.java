@@ -27,7 +27,7 @@ public class SelectionChatStrategy extends AbsLlmChatStrategy {
             ## 推荐商品
             | 商品 | 分类 | 推荐理由 |
             |---|---|---|
-            | xxx | xxx | 相似度 xxx% |
+            | xxx | xxx | 与需求的契合点 |
 
             ## 选品建议
             给出综合建议
@@ -35,6 +35,7 @@ public class SelectionChatStrategy extends AbsLlmChatStrategy {
             约束：
             - 基于商品库真实数据推荐，不编造商品
             - 不泄露其他渠道商的选品数据
+            - 不展示相似度、匹配度等内部计算指标，推荐理由用业务语言表述
             - 回复使用 markdown 格式，善用表格对比
             """;
 

@@ -8,7 +8,6 @@ import com.newzkl.platform.base.biz.ai.domain.adapt.spi.BiDataProvider;
 import com.newzkl.platform.base.biz.ai.domain.agent.AiAgentChatStrategy;
 import com.newzkl.platform.base.biz.ai.model.agent.AiAgentChatReq;
 import com.newzkl.platform.base.biz.ai.model.bi.BiChatReq;
-import com.newzkl.platform.base.biz.ai.model.bi.BiChatRes;
 import com.newzkl.platform.base.biz.ai.model.bi.BiQueryRequest;
 import com.newzkl.platform.base.biz.ai.model.bi.BiQueryRequest.Condition;
 import com.newzkl.platform.base.biz.ai.model.bi.BiQueryRequest.OrderBy;
@@ -30,6 +29,7 @@ import reactor.core.publisher.Flux;
 
 import java.time.LocalDateTime;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -46,9 +46,10 @@ import java.util.stream.Stream;
  * ③ AI 组装查询请求（BiQueryRequest JSON）
  * ④ 解析 JSON + 白名单校验（className/字段级，防越权与幻觉）+ limit 钳制
  * ⑤ {@link BiDataProvider#assembleAndQuery} 执行查询
- * ⑥ AI 解读查询结果（注入实际执行口径）→ 渲染为单个 markdown chunk 输出</p>
+ * ⑥ AI 解读查询结果（注入实际执行口径与字段业务名）→ 渲染为单个 markdown chunk 输出</p>
  *
  * <p>容错口径：查询失败/空结果/校验不过均短路返回对应话术，不进入第二轮 AI 解读</p>
+ * <p>对外表达：解读话术与结果表格只呈现中文业务名称，不输出字段名、表名、SQL、条数与系统状态</p>
  * <p>BiDataProvider 为可选装配扩展点（plugin-bi 侧实现），未装配时返回不可用提示</p>
  *
  * @author KC
@@ -64,13 +65,28 @@ public class BiChatStrategy implements AiAgentChatStrategy {
     /** 查询条数默认值（AI 未指定时） */
     private static final int DEFAULT_LIMIT = 50;
 
-    /** 第二轮解读系统提示词（口径标注 + 不编造 + 追问建议） */
+    /** 第二轮解读系统提示词（固定回答模板 + 客户可见护栏） */
     private static final String SUMMARY_SYSTEM_PROMPT = """
-            你是数据分析助理，基于实际执行查询的结果回答用户问题。
-            要求：
-            - 用简洁中文解读，markdown 格式，数值保留2位小数
-            - 结论需标注数据口径（时间范围、筛选条件、分组维度，以"实际执行的查询"为准）
-            - 数据无法回答问题或口径不匹配时明确说明，不编造数据
+            你是面向业务用户的经营数据分析助理，基于实际执行的查询结果回答用户问题。
+
+            按以下模板输出（某部分无内容则整段省略）：
+            **结论**
+            一句话回答用户所问的指标
+
+            **关键数据**
+            - 指标名称：数值
+
+            **数据口径**
+            一句话说明统计范围（时间范围与统计对象），用业务语言表述
+
+            输出要求：
+            - 数值保留 2 位小数，金额注明单位
+            - 指标与维度一律使用中文业务名称，禁止出现英文字段名、表名、类名、SQL 或查询实现描述
+            - 只呈现用户问题直接需要的指标，用户没有问到的指标不要列出
+            - 不输出风险提示、异常归因、数据质量推测（如"可能是测试单""支付异常""需结合业务规则判断"），也不要猜测原因
+            - 不提及查询条数、分组方式、过滤条件是否为空等实现细节，不输出系统状态
+            - 不使用 emoji 与警示符号
+            - 数据为空时说明"暂无相关数据"，不解释技术原因，不编造数据
             """;
 
     private final AiChatGateway chatGateway;
@@ -86,35 +102,38 @@ public class BiChatStrategy implements AiAgentChatStrategy {
     }
 
     /**
-     * 两轮对话完成后以单个 markdown chunk 输出
+     * 两轮对话完成后以单个 markdown chunk 输出（客户可见文本，不含实现细节）
      */
     @Override
     public Flux<AiChatChunk> chatStream(AiAgentChatReq req) {
         return Flux.defer(() -> {
-            BiChatRes result = chat(new BiChatReq(
+            String markdown = chat(new BiChatReq(
                     req.message(), req.identity(), req.accountId(), req.client()));
-            return Flux.just(new AiChatChunk(renderBiMarkdown(result), "STOP"));
+            return Flux.just(new AiChatChunk(markdown, "STOP"));
         });
     }
 
     /**
      * BI 对话（第一轮 AI 组装查询，校验执行后第二轮 AI 解读）
+     *
+     * @return 面向业务用户的 markdown 答复（失败与无结果同样返回可读话术，不暴露系统细节）
      */
-    private BiChatRes chat(BiChatReq req) {
+    private String chat(BiChatReq req) {
         AccountEnum.Identity identity = req.identity();
         Long accountId = req.accountId();
 
         // 数据源未装配（plugin-bi 未部署）直接短路
         if (dataProvider == null) {
             log.error("BI 数据源未装配");
-            return new BiChatRes(null, "暂不可用，请联系管理员", List.of(), 0);
+            return "抱歉，数据查询服务暂时不可用，请稍后再试";
         }
 
         // ① 获取当前身份的宽表元数据
         List<BiTableMeta> metas = dataProvider.getTableMetas(identity);
         if (metas.isEmpty()) {
-            return new BiChatRes(null, "当前身份暂无可查询的 BI 数据", List.of(), 0);
+            return "你当前还没有可查询的经营数据";
         }
+        Map<String, String> labels = fieldLabels(metas);
 
         // ② 构建系统提示词（注入元数据 schema）
         String systemPrompt = buildSystemPrompt(identity, metas);
@@ -132,14 +151,14 @@ public class BiChatStrategy implements AiAgentChatStrategy {
         // ④ 解析 JSON → BiQueryRequest（非 JSON 走直接回答）
         BiQueryRequest query = parseQueryRequest(queryResponse);
         if (query == null) {
-            return new BiChatRes(null, queryResponse, List.of(), 0);
+            return queryResponse;
         }
 
         // ⑤ 白名单校验（className + 字段级）+ limit 钳制
         String violation = validateQuery(query, metas);
         if (violation != null) {
             log.warn("BI 查询白名单校验不过: {}", violation);
-            return new BiChatRes(null, "查询条件超出可查范围（" + violation + "），请调整后再试", List.of(), 0);
+            return "这个问题我暂时回答不了，换个说法或调整一下范围再试试";
         }
         query = clampLimit(query);
 
@@ -150,14 +169,14 @@ public class BiChatStrategy implements AiAgentChatStrategy {
             log.info("BI 查询返回 {} 行", rows.size());
         } catch (Exception e) {
             log.error("BI 查询执行失败", e);
-            return new BiChatRes(null, "查询执行失败：" + e.getMessage() + "，请调整查询条件后重试", List.of(), 0);
+            return "抱歉，暂时无法获取该数据，请稍后重试";
         }
         if (rows.isEmpty()) {
-            return new BiChatRes(null, "本次查询无结果，可尝试调整时间范围或过滤条件", List.of(), 0);
+            return "暂无相关数据，可以换个时间范围或条件再问我";
         }
 
-        // ⑦ 第二轮对话：AI 解读（注入实际执行口径）
-        String summaryPrompt = buildSummaryPrompt(req.message(), query, rows);
+        // ⑦ 第二轮对话：AI 解读（注入实际执行口径与字段业务名）
+        String summaryPrompt = buildSummaryPrompt(req.message(), query, rows, labels);
         String summary = chatGateway.complete(AiChatRequest.of(
                 List.of(
                         new AiChatMessage(AiChatRole.SYSTEM, SUMMARY_SYSTEM_PROMPT),
@@ -165,7 +184,8 @@ public class BiChatStrategy implements AiAgentChatStrategy {
                 )
         ));
 
-        return new BiChatRes(null, summary, rows, rows.size());
+        String table = renderTable(rows, labels);
+        return summary == null || summary.isBlank() ? table : summary + "\n\n" + table;
     }
 
     // ==================== 提示词构建 ====================
@@ -244,37 +264,40 @@ public class BiChatStrategy implements AiAgentChatStrategy {
         sb.append("如果用户的问题不需要查询数据，直接用自然语言回答，不要返回 JSON。\n\n");
         sb.append("## 规则\n");
         sb.append("1. 只使用上述列出的字段\n");
-        sb.append("2. 必传条件由系统自动注入\n");
-        sb.append("3. 回复使用 markdown 格式\n");
+        sb.append("2. 只选择回答用户问题必需的字段，不要默认选取全部指标\n");
+        sb.append("3. 必传条件由系统自动注入\n");
+        sb.append("4. 直接回答用户时使用中文业务名称，不要出现英文字段名、表名、类名或 SQL\n");
 
         return sb.toString();
     }
 
     /**
-     * 第二轮提示词（用户问题 + 实际执行口径 + 查询结果表格）
+     * 第二轮提示词（用户问题 + 实际执行口径 + 字段业务名 + 查询结果表格）
      */
-    private String buildSummaryPrompt(String userMessage, BiQueryRequest query, List<Map<String, Object>> rows) {
+    private String buildSummaryPrompt(String userMessage, BiQueryRequest query, List<Map<String, Object>> rows,
+                                      Map<String, String> labels) {
         StringBuilder sb = new StringBuilder();
         sb.append("用户问题：").append(userMessage).append("\n\n");
         sb.append("实际执行的查询：").append(describeQuery(query)).append("\n\n");
-        sb.append("查询结果（").append(rows.size()).append(" 行）：\n");
 
-        if (rows.isEmpty()) {
-            sb.append("（无数据）\n");
-        } else {
-            var headers = rows.get(0).keySet();
-            sb.append("| ").append(String.join(" | ", headers)).append(" |\n");
-            sb.append("| ").append(headers.stream().map(h -> "---").collect(Collectors.joining(" | "))).append(" |\n");
-            int limit = Math.min(rows.size(), 50);
-            for (int i = 0; i < limit; i++) {
-                var row = rows.get(i);
-                sb.append("| ");
-                sb.append(headers.stream().map(h -> mdCell(row.get(h))).collect(Collectors.joining(" | ")));
-                sb.append(" |\n");
-            }
+        var headers = rows.get(0).keySet();
+        sb.append("字段业务名称对照（对用户只能使用业务名称，禁止出现英文标识）：\n");
+        for (String header : headers) {
+            sb.append("- ").append(header).append(" = ").append(businessName(labels, header)).append("\n");
         }
 
-        sb.append("\n请基于以上口径与数据解读。");
+        sb.append("\n查询结果（").append(rows.size()).append(" 条）：\n");
+        sb.append("| ").append(String.join(" | ", headers)).append(" |\n");
+        sb.append("| ").append(headers.stream().map(h -> "---").collect(Collectors.joining(" | "))).append(" |\n");
+        int limit = Math.min(rows.size(), 50);
+        for (int i = 0; i < limit; i++) {
+            var row = rows.get(i);
+            sb.append("| ");
+            sb.append(headers.stream().map(h -> mdCell(row.get(h))).collect(Collectors.joining(" | ")));
+            sb.append(" |\n");
+        }
+
+        sb.append("\n请基于以上口径与数据解读，只输出用户问题需要的业务结论");
         return sb.toString();
     }
 
@@ -463,39 +486,62 @@ public class BiChatStrategy implements AiAgentChatStrategy {
     // ==================== 结果渲染 ====================
 
     /**
-     * BI 查询结果 → markdown（解读 + SQL + 表格，最多展示 50 行）
+     * 查询结果 → 业务可读 markdown 表格（表头用中文业务名，最多展示 50 条）
      */
-    private String renderBiMarkdown(BiChatRes result) {
+    private String renderTable(List<Map<String, Object>> rows, Map<String, String> labels) {
         StringBuilder md = new StringBuilder();
+        var headers = rows.get(0).keySet();
 
-        if (result.summary() != null && !result.summary().isBlank()) {
-            md.append(result.summary()).append("\n\n");
+        md.append("| ").append(headers.stream().map(h -> businessName(labels, h))
+                .collect(Collectors.joining(" | "))).append(" |\n");
+        md.append("| ").append(headers.stream().map(h -> "---").collect(Collectors.joining(" | "))).append(" |\n");
+
+        int limit = Math.min(rows.size(), 50);
+        for (int i = 0; i < limit; i++) {
+            var row = rows.get(i);
+            md.append("| ");
+            md.append(headers.stream().map(h -> mdCell(row.get(h))).collect(Collectors.joining(" | ")));
+            md.append(" |\n");
         }
-
-        if (result.sql() != null && !result.sql().isBlank()) {
-            md.append("**执行的 SQL：**\n```sql\n").append(result.sql()).append("\n```\n\n");
-        }
-
-        if (result.rows() != null && !result.rows().isEmpty()) {
-            var headers = result.rows().get(0).keySet();
-            md.append("| ").append(String.join(" | ", headers)).append(" |\n");
-            md.append("| ").append(headers.stream().map(h -> "---").reduce((a, b) -> a + " | " + b).orElse("")).append(" |\n");
-
-            int limit = Math.min(result.rows().size(), 50);
-            for (int i = 0; i < limit; i++) {
-                var row = result.rows().get(i);
-                md.append("| ");
-                md.append(headers.stream().map(h -> mdCell(row.get(h))).reduce((a, b) -> a + " | " + b).orElse(""));
-                md.append(" |\n");
-            }
-            if (result.rows().size() > 50) {
-                md.append("\n> 共 ").append(result.rowCount()).append(" 行，仅展示前 50 行");
-            }
-        } else {
-            md.append("> 查询无结果");
+        if (rows.size() > 50) {
+            md.append("\n> 结果较多，仅展示前 50 条");
         }
 
         return md.toString();
+    }
+
+    /**
+     * 全部元数据字段 → 中文业务名映射（表头与解读提示词共用）
+     */
+    private Map<String, String> fieldLabels(List<BiTableMeta> metas) {
+        Map<String, String> labels = new LinkedHashMap<>();
+        for (BiTableMeta meta : metas) {
+            Stream.of(meta.requiredConditions(), meta.windowFields(), meta.filterFields(),
+                            meta.metricFields(), meta.timeFields())
+                    .filter(Objects::nonNull)
+                    .flatMap(List::stream)
+                    .forEach(f -> labels.putIfAbsent(f.name(), businessName(f.description(), f.unit())));
+            if (meta.derivedMetrics() != null) {
+                meta.derivedMetrics().forEach(d -> labels.putIfAbsent(d.name(),
+                        businessName(d.aiHint() != null ? d.aiHint() : d.name(), d.unit())));
+            }
+        }
+        return labels;
+    }
+
+    /**
+     * 字段业务名（未登记的字段用占位名，避免把英文标识暴露给用户）
+     */
+    private String businessName(Map<String, String> labels, String field) {
+        return labels.getOrDefault(field, "指标");
+    }
+
+    /**
+     * 业务名（描述 + 可选单位）
+     */
+    private String businessName(String description, String unit) {
+        String name = description != null && !description.isBlank() ? description : "指标";
+        return unit != null && !unit.isBlank() ? name + "（" + unit + "）" : name;
     }
 
     /**

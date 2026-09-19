@@ -21,6 +21,17 @@ import java.util.List;
  */
 public abstract class AbsLlmChatStrategy implements AiAgentChatStrategy {
 
+    /** 对外表达规范（所有纯 LLM 助手共用，防止暴露实现细节与系统消极信息） */
+    private static final String CLIENT_GUARDRAIL = """
+
+            对外表达规范（必须遵守）：
+            - 只输出面向业务用户的结论，不出现英文字段名、表名、类名、接口名、SQL、缓存或会话标识等技术细节
+            - 不描述系统内部实现（数据来源、检索与匹配方式、模型、装配情况、日志与报错原文）
+            - 不输出风险提示、异常归因、数据质量推测或"需人工核实"类措辞
+            - 不提及服务异常、限流、超时等系统状态，无法回答时一句话致歉并给出可行的替代建议
+            - 不使用 emoji 与警示符号
+            """;
+
     protected final AiChatGateway chatGateway;
 
     protected AbsLlmChatStrategy(AiChatGateway chatGateway) {
@@ -28,12 +39,12 @@ public abstract class AbsLlmChatStrategy implements AiAgentChatStrategy {
     }
 
     /**
-     * 流式对话（子类提示词 + 用户消息，直连 LLM）
+     * 流式对话（子类提示词 + 对外表达规范 + 用户消息，直连 LLM）
      */
     @Override
     public Flux<AiChatChunk> chatStream(AiAgentChatReq req) {
         List<AiChatMessage> messages = List.of(
-                new AiChatMessage(AiChatRole.SYSTEM, systemPrompt()),
+                new AiChatMessage(AiChatRole.SYSTEM, systemPrompt() + CLIENT_GUARDRAIL),
                 new AiChatMessage(AiChatRole.USER, req.message())
         );
         return chatGateway.stream(AiChatRequest.of(messages));

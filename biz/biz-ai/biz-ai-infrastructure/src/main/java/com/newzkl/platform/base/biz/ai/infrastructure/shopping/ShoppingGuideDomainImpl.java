@@ -124,12 +124,14 @@ public class ShoppingGuideDomainImpl implements ShoppingGuideDomain {
                 约束：
                 - 只推荐平台在售商品，不编造
                 - 不泄露供应商/渠道商内部价格体系
-                - 回复使用 markdown 格式，善用列表、加粗
-                - 答不出时坦诚告知
+                - 不向用户展示相似度、匹配度等内部计算指标，推荐理由用业务语言表述
+                - 只输出面向消费者的结论，不出现字段名、表名、类名、接口名、SQL 等技术细节，不描述检索与匹配实现
+                - 不输出风险提示与数据质量推测，不提及服务异常、超时等系统状态，无法回答时一句话致歉并给替代建议
+                - 回复使用 markdown 格式，善用列表、加粗，不使用 emoji 与警示符号
                 """);
 
         if (!products.isEmpty()) {
-            systemPrompt.append("\n\n**当前可推荐的商品（从商品库检索）：**\n");
+            systemPrompt.append("\n\n**可推荐商品（内部检索结果，仅供你判断，不得向用户展示分数）：**\n");
             for (int i = 0; i < products.size(); i++) {
                 var r = products.get(i);
                 String category = r.metadata().get("category") != null ? r.metadata().get("category").toString() : "";

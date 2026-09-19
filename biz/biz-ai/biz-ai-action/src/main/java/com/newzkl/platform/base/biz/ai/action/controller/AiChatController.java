@@ -1,15 +1,17 @@
 package com.newzkl.platform.base.biz.ai.action.controller;
 
 import com.newzkl.platform.base.biz.ai.domain.agent.AiAgentChatDomain;
+import com.newzkl.platform.base.biz.ai.domain.agent.AiSessionDomain;
 import com.newzkl.platform.base.biz.ai.model.agent.AiAgentChatReq;
 import com.newzkl.platform.base.biz.ai.model.bi.AiChatReq;
 import com.newzkl.platform.base.biz.ai.model.enums.AiAgentType;
 import com.newzkl.platform.base.biz.ai.model.opening.AiOpeningReq;
 import com.newzkl.platform.base.biz.ai.model.opening.AiOpeningRes;
+import com.newzkl.platform.base.biz.ai.model.session.AiSession;
 import com.newzkl.platform.base.common.core.ai.model.AiChatChunk;
 import com.newzkl.platform.base.common.core.ai.sse.AiSseEmitter;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
-import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
 import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
@@ -34,13 +36,16 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 @RequestMapping("/ai")
 public class AiChatController {
 
+    private static final String FALLBACK_ERROR = "回答生成失败，请稍后重试";
+
     private final AiAgentChatDomain agentChatDomain;
+    private final AiSessionDomain sessionDomain;
 
     /**
      * AI 开场白 + 会话分配（不调 AI，零 token 消耗）
      *
-     * <p>进入对话页时调用：分配 sessionId（雪花，无状态，仅作计量/日志关联），
-     * 返回该 Agent 的静态开场白。</p>
+     * <p>进入对话页时调用：按账号+Agent+端分配会话（已有则幂等复用），
+     * 返回该 Agent 的静态开场白；未登录时不建会话</p>
      */
     @PostMapping("/opening")
     public PlatformResult<AiOpeningRes> opening(@Valid @RequestBody AiOpeningReq req) {
@@ -48,8 +53,10 @@ public class AiChatController {
         if (type == null) {
             type = AiAgentType.GENERAL_ASSISTANT;
         }
+        AiSession session = sessionDomain.resolve(
+                SecurityUtils.getAccountId(), type, SecurityUtils.getClient(), null);
         return PlatformResult.success(new AiOpeningRes(
-                String.valueOf(SnowflakeGenerator.getSnowflakeId()),
+                session != null ? session.sessionId() : null,
                 type.getPathPrefix(),
                 type.getOpening()
         ));
@@ -87,7 +94,7 @@ public class AiChatController {
     }
 
     /**
-     * SSE 接线：订阅领域服务的增量流，转发为 delta/markdown/done 事件
+     * SSE 接线：解析会话并下发首帧，再订阅领域服务的增量流，转发为 delta/markdown/done 事件
      */
     private AiSseEmitter doStream(AiAgentType type, AiChatReq req) {
         AiSseEmitter sse = new AiSseEmitter(120_000L);
@@ -103,13 +110,16 @@ public class AiChatController {
                     sse.sendDone();
                     return;
                 }
+                AiSession session = sessionDomain.resolve(accountId, type, client, req.sessionId());
+                sse.sendSession(session.sessionId());
                 agentChatDomain.chatStream(new AiAgentChatReq(
-                                type, req.message(), req.sessionId(), accountId, identity, client))
+                                type, req.message(), session.sessionId(), accountId, identity, client))
                         .subscribe(
                                 chunk -> sendDelta(sse, chunk),
                                 e -> {
+                                    log.error("AI 流式对话失败: agentType={}", type, e);
                                     try {
-                                        sse.sendError(e.getMessage());
+                                        sse.sendError(clientMessage(e));
                                     } catch (Exception ignored) {
                                     }
                                     sse.sendDone();
@@ -125,7 +135,7 @@ public class AiChatController {
             } catch (Exception e) {
                 log.error("SSE 流式对话异常: agentType={}", type, e);
                 try {
-                    sse.sendError(e.getMessage());
+                    sse.sendError(FALLBACK_ERROR);
                 } catch (Exception ignored) {
                 }
                 sse.sendDone();
@@ -133,6 +143,13 @@ public class AiChatController {
         });
 
         return sse;
+    }
+
+    /**
+     * 错误帧文案（仅业务异常透出原文，其余统一兜底，避免暴露系统内部信息）
+     */
+    private String clientMessage(Throwable e) {
+        return e instanceof BusinessException ? e.getMessage() : FALLBACK_ERROR;
     }
 
     /**

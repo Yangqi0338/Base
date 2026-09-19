@@ -8,7 +8,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
  *
  * @param agentType Agent 类型
  * @param message   用户消息
- * @param sessionId 会话 ID（/ai/opening 分配，前端透传，用于计量/日志关联）
+ * @param sessionId 会话 ID（服务端解析后的权威会话，用于占用与计量关联）
  * @param accountId 当前账号 ID
  * @param identity  当前身份枚举
  * @param client    当前端枚举

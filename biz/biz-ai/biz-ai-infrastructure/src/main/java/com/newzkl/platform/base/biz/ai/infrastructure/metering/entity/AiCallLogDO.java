@@ -32,8 +32,14 @@ public class AiCallLogDO extends BaseDO {
     /** Agent 类型（BI_ASSISTANT/SELECTION/SHOPPING_GUIDE/LISTING/GENERAL_ASSISTANT） */
     private String agentType;
 
-    /** 会话 ID（开场白接口分配） */
+    /** 会话 ID（内存会话，服务重启后失效更换） */
     private String sessionId;
+
+    /**
+     * 单次调用 ID
+     * @ext 每次 AI 调用生成一个雪花，用于区分同一会话内的多次调用
+     */
+    private String callId;
 
     /** 调用类型（CHAT/EMBEDDING/IMAGE/VIDEO） */
     private String callType;
