@@ -1,6 +1,6 @@
 package com.newzkl.platform.base.biz.ai.domain.agent.strategy;
 
-import com.newzkl.platform.base.biz.ai.domain.adapt.api.BiDataProvider;
+import com.newzkl.platform.base.biz.ai.domain.adapt.spi.BiDataProvider;
 import com.newzkl.platform.base.biz.ai.domain.agent.AiAgentChatStrategy;
 import com.newzkl.platform.base.biz.ai.model.agent.AiAgentChatReq;
 import com.newzkl.platform.base.biz.ai.model.bi.BiChatReq;
@@ -34,7 +34,7 @@ import java.util.stream.Collectors;
  * ④ {@link BiDataProvider#assembleAndQuery} 执行查询
  * ⑤ AI 解读查询结果 → 渲染为单个 markdown chunk 输出</p>
  *
- * <p>BiDataProvider 为可选装配端口（plugin-bi 侧实现），未装配时返回不可用提示</p>
+ * <p>BiDataProvider 为可选装配扩展点（plugin-bi 侧实现），未装配时返回不可用提示</p>
  *
  * @author KC
  */
@@ -45,7 +45,7 @@ public class BiChatStrategy implements AiAgentChatStrategy {
 
     private final AiChatGateway chatGateway;
 
-    /** BI 数据来源端口（plugin-bi 侧实现，可选装配） */
+    /** BI 数据来源扩展点（plugin-bi 侧实现，可选装配） */
     @Lazy
     @Autowired(required = false)
     private BiDataProvider dataProvider;
