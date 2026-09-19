@@ -82,7 +82,8 @@ public class BiChatStrategy implements AiAgentChatStrategy {
             输出要求：
             - 数值保留 2 位小数，金额注明单位
             - 指标与维度一律使用中文业务名称，禁止出现英文字段名、表名、类名、SQL 或查询实现描述
-            - 只呈现用户问题直接需要的指标，用户没有问到的指标不要列出
+            - 关键数据只列用户问到的指标，查询结果里存在但用户没问的指标一律不列
+            - 不要自己输出表格或整行明细，只需给出结论、关键数据与口径，明细表格由系统统一呈现
             - 不输出风险提示、异常归因、数据质量推测（如"可能是测试单""支付异常""需结合业务规则判断"），也不要猜测原因
             - 不提及查询条数、分组方式、过滤条件是否为空等实现细节，不输出系统状态
             - 不使用 emoji 与警示符号
@@ -184,8 +185,11 @@ public class BiChatStrategy implements AiAgentChatStrategy {
                 )
         ));
 
-        String table = renderTable(rows, labels);
-        return summary == null || summary.isBlank() ? table : summary + "\n\n" + table;
+        String table = renderTable(rows, labels, query);
+        if (summary == null || summary.isBlank()) {
+            return table.isBlank() ? "暂无相关数据" : table;
+        }
+        return table.isBlank() ? summary : summary + "\n\n" + table;
     }
 
     // ==================== 提示词构建 ====================
@@ -264,7 +268,7 @@ public class BiChatStrategy implements AiAgentChatStrategy {
         sb.append("如果用户的问题不需要查询数据，直接用自然语言回答，不要返回 JSON。\n\n");
         sb.append("## 规则\n");
         sb.append("1. 只使用上述列出的字段\n");
-        sb.append("2. 只选择回答用户问题必需的字段，不要默认选取全部指标\n");
+        sb.append("2. selectFields 只放回答该问题必需的字段：只问一个指标就只选该指标，严禁顺带选取其他指标或整表字段\n");
         sb.append("3. 必传条件由系统自动注入\n");
         sb.append("4. 直接回答用户时使用中文业务名称，不要出现英文字段名、表名、类名或 SQL\n");
 
@@ -487,8 +491,16 @@ public class BiChatStrategy implements AiAgentChatStrategy {
 
     /**
      * 查询结果 → 业务可读 markdown 表格（表头用中文业务名，最多展示 50 条）
+     *
+     * <p>单行且无分组维度属于汇总类提问，指标已由解读话术承载，不再铺整行宽表</p>
+     *
+     * @return 无需呈现表格时返回空串
      */
-    private String renderTable(List<Map<String, Object>> rows, Map<String, String> labels) {
+    private String renderTable(List<Map<String, Object>> rows, Map<String, String> labels, BiQueryRequest query) {
+        if (rows.size() == 1 && query.groupByFields().isEmpty()) {
+            return "";
+        }
+
         StringBuilder md = new StringBuilder();
         var headers = rows.get(0).keySet();
 
