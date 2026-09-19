@@ -1,7 +1,6 @@
 package com.newzkl.platform.base.biz.ai.action.controller;
 
 import com.newzkl.platform.base.biz.ai.action.controller.strategy.AiAssistantStrategy;
-import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiTokenApi;
 import com.newzkl.platform.base.biz.ai.model.bi.AiChatReq;
 import com.newzkl.platform.base.biz.ai.model.enums.AiAgentType;
 import com.newzkl.platform.base.biz.ai.model.opening.AiOpeningReq;
@@ -36,36 +35,28 @@ import java.util.stream.Collectors;
 public class AiChatController {
 
     private final Map<AiAgentType, AiAssistantStrategy> strategyMap;
-    private final AiTokenApi aiTokenApi;
 
-    public AiChatController(List<AiAssistantStrategy> strategies, AiTokenApi aiTokenApi) {
+    public AiChatController(List<AiAssistantStrategy> strategies) {
         this.strategyMap = strategies.stream()
                 .collect(Collectors.toMap(AiAssistantStrategy::agentType, Function.identity()));
-        this.aiTokenApi = aiTokenApi;
     }
 
     /**
      * AI 开场白 + 会话分配（不调 AI，零 token 消耗）
      *
      * <p>进入对话页时调用：分配 sessionId（雪花，无状态，仅作计量/日志关联），
-     * 返回该 Agent 的静态开场白和当前剩余算力。余额 ≤ 0 时返回失败，前端拦截进聊。</p>
+     * 返回该 Agent 的静态开场白。</p>
      */
     @PostMapping("/opening")
     public PlatformResult<AiOpeningRes> opening(@Valid @RequestBody AiOpeningReq req) {
-        Long accountId = SecurityUtils.getAccountId();
         AiAgentType type = AiAgentType.getByPrefix(req.agentType());
         if (type == null) {
             type = AiAgentType.GENERAL_ASSISTANT;
         }
-        Long remaining = aiTokenApi.getRemaining(accountId);
-        if (remaining == null || remaining <= 0) {
-            return PlatformResult.fail("AI 算力不足，请先充值后再使用");
-        }
         return PlatformResult.success(new AiOpeningRes(
                 String.valueOf(SnowflakeGenerator.getSnowflakeId()),
                 type.getPathPrefix(),
-                type.getOpening(),
-                remaining
+                type.getOpening()
         ));
     }
 

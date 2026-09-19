@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.ai.action.controller.strategy;
 
-import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiTokenApi;
 import com.newzkl.platform.base.biz.ai.domain.bi.BiDomain;
 import com.newzkl.platform.base.biz.ai.domain.metering.AiMeteringDomain;
 import com.newzkl.platform.base.biz.ai.model.bi.BiChatReq;
@@ -22,9 +21,8 @@ public class BiAssistantStrategy extends AbsAiAssistantStrategy {
 
     private final BiDomain biDomain;
 
-    public BiAssistantStrategy(AiChatGateway chatGateway, BiDomain biDomain,
-                               AiTokenApi aiTokenApi, AiMeteringDomain meteringDomain) {
-        super(chatGateway, aiTokenApi, meteringDomain);
+    public BiAssistantStrategy(AiChatGateway chatGateway, BiDomain biDomain, AiMeteringDomain meteringDomain) {
+        super(chatGateway, meteringDomain);
         this.biDomain = biDomain;
     }
 

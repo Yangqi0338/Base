@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.ai.action.controller.strategy;
 
-import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiTokenApi;
 import com.newzkl.platform.base.biz.ai.domain.fengniao.FengniaoGateway;
 import com.newzkl.platform.base.biz.ai.domain.metering.AiMeteringDomain;
 import com.newzkl.platform.base.biz.ai.model.enums.AiAgentType;
@@ -18,9 +17,8 @@ public class ListingStrategy extends AbsAiAssistantStrategy {
 
     private final FengniaoGateway fengniaoGateway;
 
-    public ListingStrategy(AiChatGateway chatGateway, FengniaoGateway fengniaoGateway,
-                           AiTokenApi aiTokenApi, AiMeteringDomain meteringDomain) {
-        super(chatGateway, aiTokenApi, meteringDomain);
+    public ListingStrategy(AiChatGateway chatGateway, FengniaoGateway fengniaoGateway, AiMeteringDomain meteringDomain) {
+        super(chatGateway, meteringDomain);
         this.fengniaoGateway = fengniaoGateway;
     }
 

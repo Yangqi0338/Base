@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.ai.infrastructure.metering;
 
-import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiTokenApi;
 import com.newzkl.platform.base.biz.ai.domain.metering.AiMeteringDomain;
 import com.newzkl.platform.base.biz.ai.infrastructure.metering.dao.AiCallLogDAO;
 import com.newzkl.platform.base.biz.ai.infrastructure.metering.entity.AiCallLogDO;
@@ -9,9 +8,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
- * AI 调用计量实现：先落 ai_call_log，再按 totalTokens 扣 AiToken
+ * AI 调用计量实现：落 ai_call_log
  *
- * <p>计量/扣费失败只打日志，不影响主流程（宁可漏扣，不可断聊）。</p>
+ * <p>计量失败只打日志，不影响主流程。</p>
  *
  * @author KC
  */
@@ -21,7 +20,6 @@ import org.springframework.stereotype.Service;
 public class AiMeteringDomainImpl implements AiMeteringDomain {
 
     private final AiCallLogDAO aiCallLogDAO;
-    private final AiTokenApi aiTokenApi;
 
     @Override
     public void recordChat(Long accountId, String identity, String client, String agentType, String sessionId,
@@ -45,11 +43,6 @@ public class AiMeteringDomainImpl implements AiMeteringDomain {
             aiCallLogDAO.insert(callLog);
         } catch (Exception e) {
             log.warn("AI 调用日志落库失败: accountId={} agentType={}, {}", accountId, agentType, e.getMessage());
-        }
-
-        if (success && total > 0) {
-            aiTokenApi.consume(accountId, total, "CHAT",
-                    agentType + (sessionId != null ? ":" + sessionId : ""));
         }
     }
 }

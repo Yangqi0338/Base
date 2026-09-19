@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.ai.action.controller.strategy;
 
-import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiTokenApi;
 import com.newzkl.platform.base.biz.ai.domain.metering.AiMeteringDomain;
 import com.newzkl.platform.base.biz.ai.domain.selection.SelectionDomain;
 import com.newzkl.platform.base.biz.ai.model.enums.AiAgentType;
@@ -20,9 +19,8 @@ public class SelectionStrategy extends AbsAiAssistantStrategy {
 
     private final SelectionDomain selectionDomain;
 
-    public SelectionStrategy(AiChatGateway chatGateway, SelectionDomain selectionDomain,
-                             AiTokenApi aiTokenApi, AiMeteringDomain meteringDomain) {
-        super(chatGateway, aiTokenApi, meteringDomain);
+    public SelectionStrategy(AiChatGateway chatGateway, SelectionDomain selectionDomain, AiMeteringDomain meteringDomain) {
+        super(chatGateway, meteringDomain);
         this.selectionDomain = selectionDomain;
     }
 

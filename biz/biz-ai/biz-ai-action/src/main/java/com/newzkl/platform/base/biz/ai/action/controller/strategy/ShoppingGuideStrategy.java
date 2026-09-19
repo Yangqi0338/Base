@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.ai.action.controller.strategy;
 
-import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiTokenApi;
 import com.newzkl.platform.base.biz.ai.domain.metering.AiMeteringDomain;
 import com.newzkl.platform.base.biz.ai.domain.shopping.ShoppingGuideDomain;
 import com.newzkl.platform.base.biz.ai.model.enums.AiAgentType;
@@ -34,8 +33,8 @@ public class ShoppingGuideStrategy extends AbsAiAssistantStrategy {
     private final ShoppingGuideDomain shoppingGuideDomain;
 
     public ShoppingGuideStrategy(AiChatGateway chatGateway, ShoppingGuideDomain shoppingGuideDomain,
-                                 AiTokenApi aiTokenApi, AiMeteringDomain meteringDomain) {
-        super(chatGateway, aiTokenApi, meteringDomain);
+                                 AiMeteringDomain meteringDomain) {
+        super(chatGateway, meteringDomain);
         this.shoppingGuideDomain = shoppingGuideDomain;
     }
 

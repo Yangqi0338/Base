@@ -1,14 +1,14 @@
 package com.newzkl.platform.base.biz.ai.domain.metering;
 
 /**
- * AI 调用计量 Domain（落 ai_call_log + 扣 AiToken）
+ * AI 调用计量 Domain（落 ai_call_log）
  *
  * @author KC
  */
 public interface AiMeteringDomain {
 
     /**
-     * 计量一次 chat 调用（写调用日志 + 按 totalTokens 扣减 AiToken，允许透支）
+     * 计量一次 chat 调用（写调用日志）
      *
      * @param accountId     账号 ID
      * @param identity      身份
