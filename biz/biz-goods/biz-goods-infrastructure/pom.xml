@@ -46,6 +46,11 @@
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>biz-finance-facade</artifactId>
         </dependency>
+        <!-- 跨域出站: DictApi 经 IDictFacade 调系统域字典能力 (只依赖 facade 契约, 不碰 biz-sys 内部) -->
+        <dependency>
+            <groupId>com.newzkl.platform.Base</groupId>
+            <artifactId>biz-sys-facade</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
