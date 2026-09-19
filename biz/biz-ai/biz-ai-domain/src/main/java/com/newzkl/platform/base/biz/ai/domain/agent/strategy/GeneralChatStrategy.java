@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.ai.domain.agent.strategy;
 
 import com.newzkl.platform.base.biz.ai.model.enums.AiAgentType;
 import com.newzkl.platform.base.common.core.ai.gateway.AiChatGateway;
+import com.newzkl.platform.base.common.core.ai.memory.AiChatMemory;
 import org.springframework.stereotype.Component;
 
 /**
@@ -26,8 +27,8 @@ public class GeneralChatStrategy extends AbsLlmChatStrategy {
             - 不泄露其他用户或租户的数据
             """;
 
-    public GeneralChatStrategy(AiChatGateway chatGateway) {
-        super(chatGateway);
+    public GeneralChatStrategy(AiChatGateway chatGateway, AiChatMemory chatMemory) {
+        super(chatGateway, chatMemory);
     }
 
     @Override

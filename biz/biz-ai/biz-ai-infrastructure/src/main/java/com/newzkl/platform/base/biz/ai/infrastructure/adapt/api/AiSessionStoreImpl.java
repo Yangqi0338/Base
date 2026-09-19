@@ -6,6 +6,7 @@ import com.github.benmanes.caffeine.cache.RemovalCause;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiSessionStore;
 import com.newzkl.platform.base.biz.ai.model.enums.AiAgentType;
 import com.newzkl.platform.base.biz.ai.model.session.AiSession;
+import com.newzkl.platform.base.common.core.ai.memory.AiChatMemory;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -20,6 +21,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * <p>按 sessionId 主存、按账号+Agent+端建二级索引，两者使用同一淘汰与过期口径
  * <p>服务启动时确定一个启动纪元并写入会话 ID，重启后旧 ID 因纪元不符直接判为失效
  * <p>回答并发以会话持有对象内的标记实现，超过流式超时仍未释放视为可抢占
+ * <p>会话被淘汰或主动丢弃时同步释放其对话记忆，避免记忆残留
  *
  * @author Reach
  */
@@ -53,12 +55,19 @@ public class AiSessionStoreImpl implements AiSessionStore {
     /** 复合键索引：账号+Agent+端 → sessionId */
     private final Cache<String, String> keyIndexCache;
 
-    public AiSessionStoreImpl() {
+    /** 对话记忆（会话淘汰或丢弃时同步释放） */
+    private final AiChatMemory chatMemory;
+
+    public AiSessionStoreImpl(AiChatMemory chatMemory) {
+        this.chatMemory = chatMemory;
+
         this.sessionCache = Caffeine.newBuilder()
                 .maximumSize(MAX_SESSIONS)
                 .expireAfterAccess(Duration.ofMinutes(TTL_MINUTES))
-                .removalListener((Object key, Object value, RemovalCause cause) ->
-                        log.debug("会话移除: sessionId={}, cause={}", key, cause))
+                .removalListener((Object key, Object value, RemovalCause cause) -> {
+                    log.debug("会话移除: sessionId={}, cause={}", key, cause);
+                    clearMemory((String) key);
+                })
                 .build();
 
         this.keyIndexCache = Caffeine.newBuilder()
@@ -114,11 +123,31 @@ public class AiSessionStoreImpl implements AiSessionStore {
     }
 
     @Override
+    public void invalidate(String sessionId) {
+        if (sessionId == null || sessionId.isBlank()) {
+            return;
+        }
+        // 主动失效会触发移除回调，记忆在回调里统一释放
+        sessionCache.invalidate(sessionId);
+    }
+
+    @Override
     public String bootEpoch() {
         return bootEpoch;
     }
 
     // ==================== 内部 ====================
+
+    /**
+     * 释放会话对应的对话记忆（失败不影响缓存维护线程）
+     */
+    private void clearMemory(String sessionId) {
+        try {
+            chatMemory.clear(sessionId);
+        } catch (Exception e) {
+            log.warn("会话记忆清理失败: sessionId={}, {}", sessionId, e.getMessage());
+        }
+    }
 
     /**
      * 取会话持有对象（含纪元校验）

@@ -5,6 +5,7 @@ import com.newzkl.platform.base.common.core.ai.gateway.AiChatGateway;
 import com.newzkl.platform.base.common.core.ai.gateway.AiEmbeddingGateway;
 import com.newzkl.platform.base.common.core.ai.gateway.AiImageGateway;
 import com.newzkl.platform.base.common.core.ai.gateway.VectorStoreGateway;
+import com.newzkl.platform.base.common.core.ai.memory.AiChatMemory;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.embedding.EmbeddingModel;
@@ -59,6 +60,15 @@ public class AiAutoConfiguration {
                         .build())
                 .build();
         return new SpringAiChatGateway(chatModel);
+    }
+
+    // ==================== 对话记忆（内存窗口，随会话失效清理）====================
+
+    @Bean
+    @ConditionalOnMissingBean
+    public AiChatMemory aiChatMemory() {
+        log.info("AiChatMemory 装配：内存窗口记忆");
+        return new InMemoryAiChatMemory();
     }
 
     // ==================== 文本 Embedding（qwen3.7-text-embedding-flash）====================

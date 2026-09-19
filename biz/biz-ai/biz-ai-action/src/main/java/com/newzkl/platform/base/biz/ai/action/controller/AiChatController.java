@@ -62,6 +62,29 @@ public class AiChatController {
         ));
     }
 
+    /**
+     * 清空对话（清空当前账号、当前 Agent、当前端的历史记忆并重建会话）
+     *
+     * <p>供前端"新对话"使用：返回新会话 ID 与该 Agent 的静态开场白</p>
+     */
+    @PostMapping("/chat/clear")
+    public PlatformResult<AiOpeningRes> clear(@Valid @RequestBody AiOpeningReq req) {
+        AiAgentType type = AiAgentType.getByPrefix(req.agentType());
+        if (type == null) {
+            type = AiAgentType.GENERAL_ASSISTANT;
+        }
+        AiSession session = sessionDomain.reset(
+                SecurityUtils.getAccountId(), type, SecurityUtils.getClient());
+        if (session == null) {
+            return PlatformResult.fail("请先登录");
+        }
+        return PlatformResult.success(new AiOpeningRes(
+                session.sessionId(),
+                type.getPathPrefix(),
+                type.getOpening()
+        ));
+    }
+
     /** BI 助理 */
     @RoleLimit(value = {AccountEnum.Identity.PLATFORM, AccountEnum.Identity.EMP, AccountEnum.Identity.CHANNEL, AccountEnum.Identity.SUPPLIER})
     @PostMapping(value = "/bi/chat/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)

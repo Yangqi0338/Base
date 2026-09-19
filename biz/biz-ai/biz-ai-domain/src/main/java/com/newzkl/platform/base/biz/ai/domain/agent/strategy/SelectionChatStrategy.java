@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.ai.domain.agent.strategy;
 
 import com.newzkl.platform.base.biz.ai.model.enums.AiAgentType;
 import com.newzkl.platform.base.common.core.ai.gateway.AiChatGateway;
+import com.newzkl.platform.base.common.core.ai.memory.AiChatMemory;
 import org.springframework.stereotype.Component;
 
 /**
@@ -39,8 +40,8 @@ public class SelectionChatStrategy extends AbsLlmChatStrategy {
             - 回复使用 markdown 格式，善用表格对比
             """;
 
-    public SelectionChatStrategy(AiChatGateway chatGateway) {
-        super(chatGateway);
+    public SelectionChatStrategy(AiChatGateway chatGateway, AiChatMemory chatMemory) {
+        super(chatGateway, chatMemory);
     }
 
     @Override

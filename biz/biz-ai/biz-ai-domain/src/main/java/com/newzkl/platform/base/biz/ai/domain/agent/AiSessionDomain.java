@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.ai.domain.agent;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiSessionStore;
 import com.newzkl.platform.base.biz.ai.model.enums.AiAgentType;
 import com.newzkl.platform.base.biz.ai.model.session.AiSession;
+import com.newzkl.platform.base.common.core.ai.memory.AiChatMemory;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
@@ -24,6 +25,7 @@ import org.springframework.stereotype.Service;
 public class AiSessionDomain {
 
     private final AiSessionStore sessionStore;
+    private final AiChatMemory chatMemory;
 
     /**
      * 解析会话（有则复用，无则新建）
@@ -46,6 +48,27 @@ public class AiSessionDomain {
             session = sessionStore.create(accountId, agentType, client);
         }
         return session;
+    }
+
+    /**
+     * 重置会话（清空该账号、Agent、端的对话记忆并新建会话）
+     *
+     * @param accountId 账号 ID（为空视为未登录，返回 null）
+     * @param agentType Agent 类型
+     * @param client    端
+     * @return 新建的会话快照，未登录时返回 null
+     */
+    public AiSession reset(Long accountId, AiAgentType agentType, AccountEnum.Client client) {
+        if (accountId == null) {
+            return null;
+        }
+        AiSession current = sessionStore.findByKey(accountId, agentType, client);
+        if (current != null) {
+            chatMemory.clear(current.sessionId());
+            sessionStore.invalidate(current.sessionId());
+            log.debug("会话重置: accountId={}, agentType={}, 旧sessionId={}", accountId, agentType, current.sessionId());
+        }
+        return sessionStore.create(accountId, agentType, client);
     }
 
     /**
