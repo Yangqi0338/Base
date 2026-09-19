@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.common.ddd.model.enums.course;
 
+import com.baomidou.mybatisplus.annotation.EnumValue;
+import com.fasterxml.jackson.annotation.JsonValue;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
@@ -38,6 +40,8 @@ public class CourseEnum {
         /**
          * 状态码
          */
+        @EnumValue
+        @JsonValue
         private final Integer code;
 
         /**

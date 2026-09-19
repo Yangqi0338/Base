@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessCode;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
+import com.newzkl.platform.base.common.ddd.model.enums.course.CourseEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -61,7 +62,7 @@ public class CoursePurchaseRecordDO extends BaseDO {
      * 支付状态
      * @ext 0-待支付, 1-支付成功, 2-支付失败
      */
-    private Integer payState;
+    private CourseEnum.PurchasePayStateEnum payState;
 
     /**
      * 支付完成时间

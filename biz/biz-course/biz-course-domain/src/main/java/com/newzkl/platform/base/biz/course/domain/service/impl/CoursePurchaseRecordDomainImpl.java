@@ -93,6 +93,7 @@ public class CoursePurchaseRecordDomainImpl implements CoursePurchaseRecordDomai
 
             long sellCent = centOf(course.getSellPrice());
             CoursePurchaseRecord record = new CoursePurchaseRecord();
+            record.setOrderNo(SnowflakeGenerator.getSnowflakeId().toString());
             record.setCourseId(course.getId());
             record.setCourseNo(course.getCourseNo());
             record.setUserId(req.getUserId());
@@ -114,6 +115,7 @@ public class CoursePurchaseRecordDomainImpl implements CoursePurchaseRecordDomai
                 command.setAccountId(SecurityUtils.getAccountId());
                 command.setAccountName(SecurityUtils.getUsername());
                 command.setPayType(req.getPayType());
+                command.setOrderNo(Long.valueOf(record.getOrderNo()));
 
                 PayResultDTO payResult = orderPayApi.orderPay(command);
                 // 微信=小程序支付返 payInfo, 扫码返 qrCode, 二选一非空即拉起成功
