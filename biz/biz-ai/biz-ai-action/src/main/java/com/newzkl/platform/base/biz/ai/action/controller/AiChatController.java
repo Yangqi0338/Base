@@ -10,6 +10,7 @@ import com.newzkl.platform.base.common.core.ai.model.AiChatChunk;
 import com.newzkl.platform.base.common.core.ai.sse.AiSseEmitter;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
+import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import jakarta.validation.Valid;
@@ -55,6 +56,7 @@ public class AiChatController {
     }
 
     /** BI 助理 */
+    @RoleLimit(value = {AccountEnum.Identity.PLATFORM, AccountEnum.Identity.EMP, AccountEnum.Identity.CHANNEL, AccountEnum.Identity.SUPPLIER})
     @PostMapping(value = "/bi/chat/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter biStream(@Valid @RequestBody AiChatReq req) {
         return doStream(AiAgentType.BI_ASSISTANT, req);
