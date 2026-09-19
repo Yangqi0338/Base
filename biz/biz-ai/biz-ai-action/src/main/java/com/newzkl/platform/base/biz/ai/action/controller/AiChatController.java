@@ -1,16 +1,19 @@
 package com.newzkl.platform.base.biz.ai.action.controller;
 
-import com.newzkl.platform.base.biz.ai.action.controller.strategy.AiAssistantStrategy;
+import com.newzkl.platform.base.biz.ai.domain.agent.AiAgentChatDomain;
+import com.newzkl.platform.base.biz.ai.model.agent.AiAgentChatReq;
 import com.newzkl.platform.base.biz.ai.model.bi.AiChatReq;
 import com.newzkl.platform.base.biz.ai.model.enums.AiAgentType;
 import com.newzkl.platform.base.biz.ai.model.opening.AiOpeningReq;
 import com.newzkl.platform.base.biz.ai.model.opening.AiOpeningRes;
+import com.newzkl.platform.base.common.core.ai.model.AiChatChunk;
 import com.newzkl.platform.base.common.core.ai.sse.AiSseEmitter;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -19,27 +22,18 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
-import java.util.List;
-import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
-
 /**
- * AI 对话 SSE 端点（按 AgentType 拆分独立入口）
+ * AI 对话 SSE 端点（按 AgentType 拆分独立入口，仅做登录校验与 SSE 接线）
  *
  * @author KC
  */
 @Slf4j
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/ai")
 public class AiChatController {
 
-    private final Map<AiAgentType, AiAssistantStrategy> strategyMap;
-
-    public AiChatController(List<AiAssistantStrategy> strategies) {
-        this.strategyMap = strategies.stream()
-                .collect(Collectors.toMap(AiAssistantStrategy::agentType, Function.identity()));
-    }
+    private final AiAgentChatDomain agentChatDomain;
 
     /**
      * AI 开场白 + 会话分配（不调 AI，零 token 消耗）
@@ -90,32 +84,66 @@ public class AiChatController {
         return doStream(AiAgentType.GENERAL_ASSISTANT, req);
     }
 
+    /**
+     * SSE 接线：订阅领域服务的增量流，转发为 delta/markdown/done 事件
+     */
     private AiSseEmitter doStream(AiAgentType type, AiChatReq req) {
         AiSseEmitter sse = new AiSseEmitter(120_000L);
-
-        AiAssistantStrategy strategy = strategyMap.get(type);
-        if (strategy == null) {
-            try {
-                sse.sendError("未注册的 AgentType: " + type);
-                sse.sendDone();
-            } catch (Exception ignored) {}
-            return sse;
-        }
 
         Long accountId = SecurityUtils.getAccountId();
         AccountEnum.Identity identity = SecurityUtils.getIdentity();
         AccountEnum.Client client = SecurityUtils.getClient();
 
-        try {
-            strategy.stream(sse, req.message(), req.sessionId(), accountId, identity, client);
-        } catch (Exception e) {
-            log.error("SSE 流式对话异常: agentType={}", type, e);
+        sse.submit(() -> {
             try {
-                sse.sendError(e.getMessage());
+                if (accountId == null) {
+                    sse.sendError("请先登录");
+                    sse.sendDone();
+                    return;
+                }
+                agentChatDomain.chatStream(new AiAgentChatReq(
+                                type, req.message(), req.sessionId(), accountId, identity, client))
+                        .subscribe(
+                                chunk -> sendDelta(sse, chunk),
+                                e -> {
+                                    try {
+                                        sse.sendError(e.getMessage());
+                                    } catch (Exception ignored) {
+                                    }
+                                    sse.sendDone();
+                                },
+                                () -> {
+                                    try {
+                                        sse.sendMarkdown(sse.getAccumulated());
+                                    } catch (Exception ignored) {
+                                    }
+                                    sse.sendDone();
+                                }
+                        );
+            } catch (Exception e) {
+                log.error("SSE 流式对话异常: agentType={}", type, e);
+                try {
+                    sse.sendError(e.getMessage());
+                } catch (Exception ignored) {
+                }
                 sse.sendDone();
-            } catch (Exception ignored) {}
-        }
+            }
+        });
 
         return sse;
+    }
+
+    /**
+     * 转发单个增量（空内容跳过）
+     */
+    private void sendDelta(AiSseEmitter sse, AiChatChunk chunk) {
+        try {
+            String content = chunk.content() != null ? chunk.content() : "";
+            if (!content.isEmpty()) {
+                sse.sendDelta(content);
+            }
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
     }
 }
