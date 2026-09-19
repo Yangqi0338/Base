@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseConfigDomain;
 import com.newzkl.platform.base.biz.finance.domain.adapt.repository.WithdrawRepository;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
+import com.newzkl.platform.base.biz.finance.domain.purse.service.TripartitePurseDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.WithdrawDomain;
 import com.newzkl.platform.base.biz.finance.model.assembler.AccountPurseRollOutAssembler;
 import com.newzkl.platform.base.biz.finance.model.purse.req.*;
@@ -34,6 +35,7 @@ public class WithdrawDomainImpl implements WithdrawDomain {
     private final AccountPurseRollOutAssembler rollOutAssembler;
     private final AccountPurseDomain accountPurseDomain;
     private final AccountPurseConfigDomain accountPurseConfigDomain;
+    private final TripartitePurseDomain tripartitePurseDomain;
 
     @Override
     public void rollOutApply(RollOutApplyReq req) {
@@ -116,6 +118,12 @@ public class WithdrawDomainImpl implements WithdrawDomain {
 
         // 3、提现配置
         vo.setConfig(buildWithdrawConfig(accountType));
+
+        // 4、汇付开户状态 (未开户/无记录时为 null)
+        AccountTripartitePurseVO tripartitePurse = tripartitePurseDomain.detail(accountId);
+        if (tripartitePurse != null) {
+            vo.setUserStatus(tripartitePurse.getUserStatus());
+        }
         return vo;
     }
 

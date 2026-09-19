@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.finance.model.purse.vo;
 
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import lombok.Data;
 
 /**
@@ -39,4 +40,11 @@ public class WithdrawAmountVO {
      * 提现配置
      */
     private WithdrawConfig config;
+
+    /**
+     * 汇付开户状态
+     *
+     * @ext 取自 account_tripartite_purse.user_status, 未开户时为 null
+     */
+    private PurseEnum.TripartitePurchaseStatus userStatus;
 }
