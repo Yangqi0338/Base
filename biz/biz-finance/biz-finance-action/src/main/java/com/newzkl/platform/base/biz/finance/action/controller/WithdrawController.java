@@ -14,6 +14,8 @@ import com.newzkl.platform.base.biz.finance.model.purse.vo.WithdrawRecordVO;
 import com.newzkl.platform.base.common.core.model.req.IdCommand;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
+import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -56,6 +58,7 @@ public class WithdrawController {
     @FuncPermission("转出申请")
     @PostMapping("/rollOutApply")
     public PlatformResult<Boolean> rollOutApply(@RequestBody @Valid RollOutApplyReq req) {
+        req.setAccountType(PurseEnum.User.getByRole(SecurityUtils.getIdentity()));
         withdrawService.rollOutApply(req);
         return PlatformResult.success();
     }
