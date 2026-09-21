@@ -175,9 +175,7 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
     @Override
     public Page<SkuOrderDTO> skuOrderList(SkuOrderQuery orderQuery) {
         Page<SkuOrderDO> page = skuOrderDAO.selectPage(RepositorySupport.page(orderQuery), skuOrderDAO.getLw(orderQuery));
-        Page<SkuOrderDTO> result = TransferUtils.transferPage(page,SkuOrderDTO.class);
-        result.setRecords(page.getRecords().stream().map(OrderRepositoryImpl::toDTO).collect(Collectors.toList()));
-        return result;
+        return TransferUtils.transferPage(page, OrderRepositoryImpl::toDTO);
     }
 
     @Override
