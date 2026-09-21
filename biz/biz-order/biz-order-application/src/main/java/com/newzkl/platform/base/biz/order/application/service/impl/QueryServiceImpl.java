@@ -19,8 +19,6 @@ import com.newzkl.platform.base.biz.order.model.req.query.SkuOrderQuery;
 import com.newzkl.platform.base.biz.order.model.support.api.StoreRPCVO;
 import com.newzkl.platform.base.biz.order.model.vo.*;
 import com.newzkl.platform.base.common.core.model.money.Money;
-import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.AccountGroupVO;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
@@ -178,6 +176,12 @@ public class QueryServiceImpl implements QueryService {
             // 5.1 基础信息填充
             aggVO.setOrderVO(orderVO);
             aggVO.setSkuOrderList(skuOrderMapByOrderNo.getOrDefault(orderVO.getOrderNo(), new ArrayList<>()));
+
+            // 5.1.1 渠道类型取自SKU订单: 商品维度字段已下沉 sku_order, 交易单本体不再冗余
+            List<SkuOrderVO> skuOrders = aggVO.getSkuOrderList();
+            if (CollUtil.isNotEmpty(skuOrders)) {
+                orderVO.setSpuChannelType(skuOrders.get(0).getSpuChannelType());
+            }
 
             // 5.2 处理交易单扩展信息
             OrderExt orderExt = Optional.ofNullable(orderVO.getOrderExt()).orElseGet(OrderExt::new);
