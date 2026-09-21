@@ -7,6 +7,8 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import lombok.Data;
 
+import java.io.Serializable;
+
 /**
  * @author muc_fang
  * @Description:
@@ -38,5 +40,31 @@ public class OrderCmd {
          */
         @NotEmpty
         private Integer type;
+    }
+
+    /**
+     * 物流轨迹查询入参 (自 biz-sys {@code SysCmd.DeliverQueryReq} 迁入)
+     *
+     * <p>字段名逐字沿用旧命名, 前端契约不变</p>
+     *
+     * @author KC
+     */
+    @Data
+    public static class DeliverQueryReq implements Serializable {
+
+        /**
+         * 快递公司类型编码, 不传时由三方自动识别
+         */
+        private String type;
+
+        /**
+         * 快递单号
+         */
+        private String number;
+
+        /**
+         * 收件人手机号
+         */
+        private String mobile;
     }
 }

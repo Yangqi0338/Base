@@ -44,7 +44,7 @@ public class DeliverController {
     /**
      * 发货创建
      *
-     * <p>{@code expressCompanyName} 值域为快递公司编码表 (见 {@code /admin/common/logisticsCompanies}),
+     * <p>{@code expressCompanyName} 值域为快递公司编码表 (见 {@code /sale/order/logisticsCompanies}),
      * 落库前归一到官方名称, 识别不出直接报错 —— 存了识别不出的公司名等于轨迹永远查不到</p>
      *
      * @param deliverCommand 发货入参

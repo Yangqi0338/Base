@@ -31,32 +31,6 @@ public class SysCmd {
     }
 
     /**
-     * 物流轨迹查询入参 (旧 {@code CommonCmd.DeliverQueryReq})
-     *
-     * <p>字段名逐字沿用旧命名, 前端契约不变</p>
-     *
-     * @author KC
-     */
-    @Data
-    public static class DeliverQueryReq implements Serializable {
-
-        /**
-         * 快递公司类型编码, 不传时由三方自动识别
-         */
-        private String type;
-
-        /**
-         * 快递单号
-         */
-        private String number;
-
-        /**
-         * 收件人手机号
-         */
-        private String mobile;
-    }
-
-    /**
      * 单字符串入参 (旧 {@code com.zkl.scm.model.web.StringObj})
      *
      * <p>字段名 {@code string} 逐字沿用旧命名, 前端契约不变。用于 {@code /ocrIdentify}
