@@ -4,10 +4,6 @@ import com.newzkl.platform.base.biz.ai.facade.model.AiCompletionReq;
 import com.newzkl.platform.base.biz.ai.facade.model.AiCompletionRes;
 import com.newzkl.platform.base.biz.ai.facade.model.BiQueryFacadeReq;
 import com.newzkl.platform.base.biz.ai.facade.model.BiQueryFacadeRes;
-import com.newzkl.platform.base.biz.ai.facade.model.VectorSearchReq;
-import com.newzkl.platform.base.biz.ai.facade.model.VectorSearchRes;
-
-import java.util.List;
 
 /**
  * AI 域对外契约（inbound provider）
@@ -34,12 +30,4 @@ public interface AiFacade {
      * @return 查询结果
      */
     BiQueryFacadeRes biQuery(BiQueryFacadeReq req);
-
-    /**
-     * 商品向量检索（跨域调用，用于选品推荐 / 相似商品等场景）
-     *
-     * @param req 查询文本 + topK + 可选过滤条件
-     * @return 匹配结果（商品 ID + 相似度 + 元数据）
-     */
-    List<VectorSearchRes> vectorSearch(VectorSearchReq req);
 }

@@ -13,6 +13,8 @@ import io.qdrant.client.grpc.Points;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.vectorstore.SearchRequest;
+import org.springframework.ai.vectorstore.filter.Filter;
+import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
 import org.springframework.ai.vectorstore.qdrant.QdrantVectorStore;
 
 import java.nio.charset.StandardCharsets;
@@ -161,11 +163,13 @@ public class QdrantVectorStoreGateway implements VectorStoreGateway {
     @Override
     public List<VectorSearchResult> search(String collection, String query, int topK, Map<String, Object> filter) {
         QdrantVectorStore store = getStore(collection);
-        SearchRequest request = SearchRequest.builder()
+        SearchRequest.Builder builder = SearchRequest.builder()
                 .query(query)
-                .topK(topK)
-                .build();
-        List<Document> results = store.similaritySearch(request);
+                .topK(topK);
+        if (filter != null && !filter.isEmpty()) {
+            builder.filterExpression(buildFilterExpression(filter));
+        }
+        List<Document> results = store.similaritySearch(builder.build());
         return results.stream()
                 .map(doc -> new VectorSearchResult(
                         // 优先返回 payload 里的业务 id（_id），退化到 Qdrant point id（派生 UUID）
@@ -175,6 +179,53 @@ public class QdrantVectorStoreGateway implements VectorStoreGateway {
                         doc.getMetadata()
                 ))
                 .toList();
+    }
+
+    /**
+     * 过滤协议转 Filter 表达式（key = payload 字段名，多 key AND 组合）
+     *
+     * <p>value 三种形态：普通值→等值；Map（$gte/$lte/$gt/$lt/$ne）→范围与不等；Collection→in</p>
+     */
+    private Filter.Expression buildFilterExpression(Map<String, Object> filter) {
+        FilterExpressionBuilder b = new FilterExpressionBuilder();
+        FilterExpressionBuilder.Op root = null;
+        for (Map.Entry<String, Object> entry : filter.entrySet()) {
+            FilterExpressionBuilder.Op cond = toCondition(b, entry.getKey(), entry.getValue());
+            if (cond == null) continue;
+            root = root == null ? cond : b.and(root, cond);
+        }
+        if (root == null) {
+            throw new IllegalArgumentException("过滤条件全部无效: " + filter);
+        }
+        return root.build();
+    }
+
+    /**
+     * 单个过滤项 → 条件表达式（形态见 {@link #buildFilterExpression}，无法识别返回 null）
+     */
+    private FilterExpressionBuilder.Op toCondition(FilterExpressionBuilder b, String key, Object value) {
+        if (value == null) return null;
+        if (value instanceof Map<?, ?> ops) {
+            FilterExpressionBuilder.Op op = null;
+            for (Map.Entry<?, ?> e : ops.entrySet()) {
+                FilterExpressionBuilder.Op single = switch (String.valueOf(e.getKey())) {
+                    case "$gte" -> b.gte(key, e.getValue());
+                    case "$lte" -> b.lte(key, e.getValue());
+                    case "$gt" -> b.gt(key, e.getValue());
+                    case "$lt" -> b.lt(key, e.getValue());
+                    case "$ne" -> b.ne(key, e.getValue());
+                    default -> null;
+                };
+                if (single == null) continue;
+                op = op == null ? single : b.and(op, single);
+            }
+            return op;
+        }
+        if (value instanceof Collection<?> coll) {
+            // Builder 只收 Object.../List<Object>，Collection 统一转 List
+            return b.in(key, new ArrayList<Object>(coll));
+        }
+        return b.eq(key, value);
     }
 
     @Override

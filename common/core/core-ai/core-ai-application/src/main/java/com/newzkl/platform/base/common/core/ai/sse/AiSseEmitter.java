@@ -7,6 +7,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -21,6 +23,7 @@ import java.util.concurrent.Executors;
  * data: {"type":"session","sessionId":"会话ID"}      ← 会话分配（先于任何 delta 与 LLM 调用下发）
  * data: {"type":"delta","content":"增量文本"}       ← 流式增量
  * data: {"type":"markdown","content":"完整markdown"} ← 完整结果
+ * data: {"type":"products","products":[{...}]}      ← 结构化商品卡片（选品检索轮）
  * data: {"type":"error","message":"错误描述"}        ← 错误
  * data: {"type":"done"}                              ← 结束
  * </pre>
@@ -80,6 +83,15 @@ public class AiSseEmitter extends SseEmitter {
     public AiSseEmitter sendMarkdown(String markdown) throws IOException {
         if (done) return this;
         sendEvent(new MarkdownEvent(markdown));
+        return this;
+    }
+
+    /**
+     * 发送结构化商品卡片列表（独立于 markdown 流，前端按卡片渲染）
+     */
+    public AiSseEmitter sendProducts(List<Map<String, Object>> products) throws IOException {
+        if (done || products == null || products.isEmpty()) return this;
+        sendEvent(new ProductsEvent(products));
         return this;
     }
 
@@ -171,6 +183,19 @@ public class AiSseEmitter extends SseEmitter {
 
         public MarkdownEvent(String content) {
             this("markdown", content);
+        }
+    }
+
+    /** 结构化商品卡片列表
+     */
+    @Getter
+    @RequiredArgsConstructor
+    public static class ProductsEvent {
+        private final String type;
+        private final List<Map<String, Object>> products;
+
+        public ProductsEvent(List<Map<String, Object>> products) {
+            this("products", products);
         }
     }
 

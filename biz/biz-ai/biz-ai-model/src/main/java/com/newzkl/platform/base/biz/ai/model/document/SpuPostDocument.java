@@ -81,6 +81,8 @@ public record SpuPostDocument(
         meta.put("spuId", spuId);
         meta.put("supplierAccountId", supplierAccountId);
         meta.put("categoryId", categoryId);
+        if (spuName != null) meta.put("spuName", spuName);
+        if (categoryName != null) meta.put("categoryName", categoryName);
         if (brandName != null) meta.put("brandName", brandName);
         if (salePriceCent != null) meta.put("salePriceCent", salePriceCent);
         if (auditPassTime != null) meta.put("auditPassTime", auditPassTime.toString());
