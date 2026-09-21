@@ -33,6 +33,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.query.TimeQuery;
 import com.newzkl.platform.base.common.ddd.model.res.GroupCountRes;
+import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.ibatis.executor.BatchResult;
@@ -149,14 +150,14 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
 
     @Override
     public OrderDTO order(String orderNo) {
-        OrderDO orderDO = getOne(orderDAO,orderDAO.getKeyLw(orderNo));
+        OrderDO orderDO = getOne(orderDAO, orderDAO.getKeyLw(orderNo));
         return TransferUtils.transfer(orderDO, OrderDTO.class);
     }
 
     @Override
     public Page<OrderDTO> orderList(OrderQuery orderQuery) {
         Page<OrderDO> page = orderDAO.selectPage(RepositorySupport.page(orderQuery), orderDAO.getLw(orderQuery).orderByDesc(OrderDO::getId));
-        return TransferUtils.transferPage(page,OrderDTO.class);
+        return TransferUtils.transferPage(page, OrderDTO.class);
     }
 
     @Override
@@ -165,8 +166,8 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
         List<Map<String, Object>> countMap = orderDAO.countMapWithOrderByQuery(orderDAO.getLw(orderQuery).unwrapAlias(), orderQuery);
         Map<OrderEnum.State, Integer> resultMap = new HashMap<>();
         countMap.forEach(map -> {
-            Integer count = BizCountMap.getIntCount(map,0);
-            Integer state = BizCountMap.getIntCount(map,1);
+            Integer count = BizCountMap.getIntCount(map, 0);
+            Integer state = BizCountMap.getIntCount(map, 1);
             resultMap.put(OrderEnum.State.getByCode(state), count);
         });
         return resultMap;
@@ -220,7 +221,7 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
     }
 
     @Override
-    public int batchUpdateOrderState(List<String> orderNoList,  OrderEnum.State sourceState,  OrderEnum.State toState, OrderExt orderExt) {
+    public int batchUpdateOrderState(List<String> orderNoList, OrderEnum.State sourceState, OrderEnum.State toState, OrderExt orderExt) {
         OrderDO orderDO = new OrderDO();
         if (toState == OrderEnum.State.CLOSE) {
             orderDO.setCloseTime(LocalDateTime.now());
@@ -232,7 +233,7 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
                 .notEmptySet(OrderDO::getCloseTime, orderDO.getCloseTime())
                 .notEmptySet(OrderDO::getOrderExt, orderExt)
                 .append(OrderDO::getOrderStateLog, toState)
-                .set(OrderDO::getOrderState,toState)
+                .set(OrderDO::getOrderState, toState)
         );
     }
 
@@ -250,9 +251,9 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
         query.setOrderState(from);
         return skuOrderDAO.update(skuOrderDAO.getLw(query).toUpdate()
                 .notEmptySet(SkuOrderDO::getDeliveredTime, skuOrderCommand.getDeliveredTime())
-                .notEmptySet(SkuOrderDO::getReceiveTime,skuOrderCommand.getReceiveTime())
+                .notEmptySet(SkuOrderDO::getReceiveTime, skuOrderCommand.getReceiveTime())
                 .append(SkuOrderDO::getOrderStateLog, to)
-                .set(SkuOrderDO::getOrderState,to)
+                .set(SkuOrderDO::getOrderState, to)
         );
     }
 
@@ -263,7 +264,7 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
         query.setOrderState(sourceState);
         return skuOrderDAO.update(skuOrderDAO.getLw(query).toUpdate()
                 .append(SkuOrderDO::getOrderStateLog, toState)
-                .set(SkuOrderDO::getOrderState,toState)
+                .set(SkuOrderDO::getOrderState, toState)
         );
     }
 
@@ -314,7 +315,7 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
         SkuOrderQuery query = new SkuOrderQuery();
         query.setSkuOrderNoList(skuOrderNoList);
         return skuOrderDAO.update(skuOrderDAO.getLw(query).toUpdate()
-                .set(SkuOrderDO::getRefundingCount,0)
+                .set(SkuOrderDO::getRefundingCount, 0)
         );
     }
 
@@ -323,7 +324,7 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
         SkuOrderDO skuOrderDO = toDO(skuOrderDTO);
         if (skuOrderQuery != null) {
             return skuOrderDAO.update(skuOrderDO, skuOrderDAO.getLw(skuOrderQuery));
-        }else {
+        } else {
             return skuOrderDAO.insert(skuOrderDO);
         }
     }
@@ -439,12 +440,12 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
     }
 
     @Override
-    public void updateOrderShip(String orderNo, com.newzkl.platform.base.common.ddd.model.vo.ShipVO shipVo) {
+    public void updateOrderShip(String orderNo, ShipVO shipVo) {
+        // shipVO 为 @JsonSerializable JSON 列, 须走实体更新触发 autofill 序列化;
+        // wrapper.set 不经过 MetaObjectHandler, POJO 会被驱动按二进制序列化导致 JSON 列写入报错
         OrderDO orderDO = new OrderDO();
-        // FIXME
-        orderDO.setOrderNo(orderNo);
         orderDO.setShipVO(shipVo);
-        orderDAO.updateById(orderDO);
+        orderDAO.update(orderDO, orderDAO.getKeyLw(orderNo));
     }
 
     @Override
@@ -461,7 +462,7 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
     @Override
     public List<DeliverVO> deliverListByQuery(DeliverQuery deliverQuery) {
         List<DeliverDO> list = deliverDAO.selectList(deliverDAO.getLw(deliverQuery));
-        return TransferUtils.transfers(list,DeliverVO.class);
+        return TransferUtils.transfers(list, DeliverVO.class);
     }
 
     @Override
@@ -488,7 +489,7 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
             // 2. 删除错误的缓存数据（避免重复报错）
             RedisUtil.del(cacheKey);
             // 3. 抛业务异常，上层统一处理
-            throw new PlatformException(OrderErrorCode.NOT_EXISTS,"预支付订单缓存数据异常，请重新生成订单");
+            throw new PlatformException(OrderErrorCode.NOT_EXISTS, "预支付订单缓存数据异常，请重新生成订单");
         }
     }
 
@@ -503,19 +504,19 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
         return RedisUtil.getRemainingTime(prePayOrderKey, TimeUnit.SECONDS);
     }
 
-    private String getPrePayOrderKey(MemberOrderCreateCommand memberOrderCreateCommand){
+    private String getPrePayOrderKey(MemberOrderCreateCommand memberOrderCreateCommand) {
         String key = RedisEnum.Key.PRE_PAY_ORDER.getCode(memberOrderCreateCommand.getStoreId(), memberOrderCreateCommand.getAccountId());
-        log.info("预订单的key:{}",key);
+        log.info("预订单的key:{}", key);
         return key;
     }
 
     @Override
     public OrderStateRecordEntity createStateRecord(OrderStateRecordEntity record) {
         OrderStateRecordDO orderStateRecordDO = TransferUtils.transfer(record, OrderStateRecordDO.class);
-        if (record.getId() == null){
+        if (record.getId() == null) {
             orderStateRecordDAO.insert(orderStateRecordDO);
             record.setId(orderStateRecordDO.getId());
-        }else {
+        } else {
             orderStateRecordDAO.updateById(orderStateRecordDO);
         }
         return record;
@@ -523,8 +524,8 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
 
     @Override
     public Page<OrderStateRecordEntity> recordPage(OrderStateRecordQuery query) {
-        Page<OrderStateRecordDO> page = orderStateRecordDAO.selectPage(RepositorySupport.page(query),orderStateRecordDAO.getLw(query));
-        return TransferUtils.transferPage(page,OrderStateRecordEntity.class);
+        Page<OrderStateRecordDO> page = orderStateRecordDAO.selectPage(RepositorySupport.page(query), orderStateRecordDAO.getLw(query));
+        return TransferUtils.transferPage(page, OrderStateRecordEntity.class);
     }
 
     @Override
