@@ -19,10 +19,6 @@
         </dependency>
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
-            <artifactId>biz-ai-facade</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>core-ai-domain</artifactId>
         </dependency>
         <dependency>

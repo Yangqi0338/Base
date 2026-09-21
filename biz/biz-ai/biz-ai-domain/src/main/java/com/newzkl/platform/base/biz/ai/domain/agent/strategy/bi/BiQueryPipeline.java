@@ -1,0 +1,114 @@
+package com.newzkl.platform.base.biz.ai.domain.agent.strategy.bi;
+
+import com.newzkl.platform.base.biz.ai.domain.adapt.spi.BiDataProvider;
+import com.newzkl.platform.base.biz.ai.model.agent.AiAgentChatReq;
+import com.newzkl.platform.base.biz.ai.model.bi.BiQueryRequest;
+import com.newzkl.platform.base.biz.ai.model.bi.BiTableMeta;
+import com.newzkl.platform.base.common.core.ai.gateway.AiChatGateway;
+import com.newzkl.platform.base.common.core.ai.model.AiChatRequest;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * BI 查询管线（元数据 → 组装查询 → 校验 → 执行 → 解读 → 渲染）
+ *
+ * <p>数据来源为可选装配扩展点，未装配时直接返回不可用话术</p>
+ * <p>容错口径：数据表为空、校验不过、查询异常、结果为空均短路返回可读话术，
+ * 不进入解读环节，也不暴露实现细节</p>
+ *
+ * @author KC
+ */
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class BiQueryPipeline {
+
+    /** 数据来源未装配话术
+     */
+    private static final String DATA_UNAVAILABLE_REPLY = "抱歉，数据查询服务暂时不可用，请稍后再试";
+
+    /** 无可查数据话术
+     */
+    private static final String NO_DATA_REPLY = "你当前还没有可查询的经营数据";
+
+    /** 校验不过话术
+     */
+    private static final String REJECT_REPLY = "这个问题我暂时回答不了，换个说法或调整一下范围再试试";
+
+    /** 查询失败话术
+     */
+    private static final String QUERY_FAIL_REPLY = "抱歉，暂时无法获取该数据，请稍后重试";
+
+    /** 查询空结果话术
+     */
+    private static final String EMPTY_RESULT_REPLY = "暂无相关数据，可以换个时间范围或条件再问我";
+
+    private final AiChatGateway chatGateway;
+    private final BiPromptBuilder promptBuilder;
+    private final BiQueryValidator queryValidator;
+    private final BiResultRenderer resultRenderer;
+
+    /** BI 数据来源扩展点（plugin-bi 侧实现，可选装配） */
+    private final ObjectProvider<BiDataProvider> dataProviderProvider;
+
+    /**
+     * 回答经营数据提问（组装查询 → 校验 → 执行 → 解读并渲染）
+     *
+     * @param req 对话请求
+     * @return 面向业务用户的 markdown 答复（失败与无结果同样返回可读话术）
+     */
+    public String answer(AiAgentChatReq req) {
+        BiDataProvider dataProvider = dataProviderProvider.getIfAvailable();
+        if (dataProvider == null) {
+            log.error("BI 数据源未装配");
+            return DATA_UNAVAILABLE_REPLY;
+        }
+
+        List<BiTableMeta> metas = dataProvider.getTableMetas(req.identity());
+        if (metas.isEmpty()) {
+            return NO_DATA_REPLY;
+        }
+        Map<String, String> labels = resultRenderer.fieldLabels(metas);
+
+        String queryResponse = chatGateway.complete(AiChatRequest.of(
+                promptBuilder.queryMessages(req.identity(), metas, req.message())));
+        log.info("BI 第一轮 AI 返回: {}", queryResponse);
+
+        BiQueryRequest query = queryValidator.parse(queryResponse);
+        if (query == null) {
+            return queryResponse;
+        }
+
+        String violation = queryValidator.validate(query, metas);
+        if (violation != null) {
+            log.warn("BI 查询白名单校验不过: {}", violation);
+            return REJECT_REPLY;
+        }
+        query = queryValidator.clampLimit(query);
+
+        List<Map<String, Object>> rows;
+        try {
+            rows = dataProvider.assembleAndQuery(query.className(), req.identity(), req.accountId(), query);
+            log.info("BI 查询返回 {} 行", rows.size());
+        } catch (Exception e) {
+            log.error("BI 查询执行失败", e);
+            return QUERY_FAIL_REPLY;
+        }
+        if (rows.isEmpty()) {
+            return EMPTY_RESULT_REPLY;
+        }
+
+        String summary = chatGateway.complete(AiChatRequest.of(
+                promptBuilder.summaryMessages(req.message(), query, rows, labels)));
+        String table = resultRenderer.renderTable(rows, labels, query);
+        if (summary == null || summary.isBlank()) {
+            return table.isBlank() ? "暂无相关数据" : table;
+        }
+        return table.isBlank() ? summary : summary + "\n\n" + table;
+    }
+}

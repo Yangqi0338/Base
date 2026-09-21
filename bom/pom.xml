@@ -527,11 +527,6 @@
             </dependency>
             <dependency>
                 <groupId>com.newzkl.platform.Base</groupId>
-                <artifactId>biz-ai-facade</artifactId>
-                <version>${base.revision}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.newzkl.platform.Base</groupId>
                 <artifactId>biz-ai-domain</artifactId>
                 <version>${base.revision}</version>
             </dependency>

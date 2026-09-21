@@ -1,9 +1,9 @@
 package com.newzkl.platform.base.biz.ai.action.controller;
 
-import com.newzkl.platform.base.biz.ai.domain.agent.AiAgentChatDomain;
+import com.newzkl.platform.base.biz.ai.application.agent.service.AgentChatService;
 import com.newzkl.platform.base.biz.ai.domain.agent.AiSessionDomain;
 import com.newzkl.platform.base.biz.ai.model.agent.AiAgentChatReq;
-import com.newzkl.platform.base.biz.ai.model.bi.AiChatReq;
+import com.newzkl.platform.base.biz.ai.model.chat.AiChatReq;
 import com.newzkl.platform.base.biz.ai.model.enums.AiAgentType;
 import com.newzkl.platform.base.biz.ai.model.opening.AiOpeningReq;
 import com.newzkl.platform.base.biz.ai.model.opening.AiOpeningRes;
@@ -38,7 +38,7 @@ public class AiChatController {
 
     private static final String FALLBACK_ERROR = "回答生成失败，请稍后重试";
 
-    private final AiAgentChatDomain agentChatDomain;
+    private final AgentChatService agentChatService;
     private final AiSessionDomain sessionDomain;
 
     /**
@@ -117,7 +117,7 @@ public class AiChatController {
     }
 
     /**
-     * SSE 接线：解析会话并下发首帧，再订阅领域服务的增量流，转发为 delta/markdown/done 事件
+     * SSE 接线：解析会话并下发首帧，再订阅对话用例的增量流，转发为 delta/markdown/products/done 事件
      */
     private AiSseEmitter doStream(AiAgentType type, AiChatReq req) {
         AiSseEmitter sse = new AiSseEmitter(120_000L);
@@ -135,7 +135,7 @@ public class AiChatController {
                 }
                 AiSession session = sessionDomain.resolve(accountId, type, client, req.sessionId());
                 sse.sendSession(session.sessionId());
-                agentChatDomain.chatStream(new AiAgentChatReq(
+                agentChatService.chatStream(new AiAgentChatReq(
                                 type, req.message(), session.sessionId(), accountId, identity, client))
                         .subscribe(
                                 chunk -> sendDelta(sse, chunk),
