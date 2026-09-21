@@ -176,10 +176,13 @@ public class AiChatController {
     }
 
     /**
-     * 转发单个增量（空内容跳过）
+     * 转发单个增量（商品卡片优先下发，空文本跳过）
      */
     private void sendDelta(AiSseEmitter sse, AiChatChunk chunk) {
         try {
+            if (chunk.products() != null && !chunk.products().isEmpty()) {
+                sse.sendProducts(chunk.products());
+            }
             String content = chunk.content() != null ? chunk.content() : "";
             if (!content.isEmpty()) {
                 sse.sendDelta(content);
