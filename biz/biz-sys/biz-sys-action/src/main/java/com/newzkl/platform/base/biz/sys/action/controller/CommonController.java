@@ -17,9 +17,6 @@ import com.newzkl.platform.base.biz.sys.model.appversion.query.AppVersionQuery;
 import com.newzkl.platform.base.biz.sys.model.appversion.vo.AppVersionVO;
 import com.newzkl.platform.base.biz.sys.model.region.req.RegionReq;
 import com.newzkl.platform.base.biz.sys.model.region.vo.Area;
-import com.newzkl.platform.base.common.core.logistics.LogisticsCompany;
-import com.newzkl.platform.base.common.core.logistics.LogisticsMethod;
-import com.newzkl.platform.base.common.core.logistics.LogisticsTrack;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
@@ -35,13 +32,15 @@ import org.springframework.web.bind.annotation.*;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.Base64;
-import java.util.Collections;
 import java.util.List;
 
 /**
  * 平台-公共控制器
  *
- * <p>迁移说明: 源 {@code CommonController} 共 12 个端点, 已迁入 11 个。仍未迁部分及原因:</p>
+ * <p>迁移说明: 源 {@code CommonController} 共 12 个端点, 已迁入 11 个; 其中
+ * {@code /queryLogistics} 与 {@code /logisticsCompanies} 两个物流端点于 2026-09-21
+ * 迁往 biz-order {@code OrderController} ({@code /sale/order/queryLogistics} /
+ * {@code /sale/order/logisticsCompanies}), 契约不变。仍未迁部分及原因:</p>
  * <ul>
  *   <li>{@code /generateQrCode} — 依赖 zxing (hutool QrCodeUtil 的可选依赖), Base 未引入。</li>
  *   <li>{@code /getRegionByCode} — 源已标 {@code @Deprecated} (前端零引用), 按规则不迁。</li>
@@ -71,7 +70,8 @@ import java.util.List;
  *   <li>{@code /queryLogistics} — 三方由阿里云极速快递换成快递100, 调用收敛至
  *       {@code core-logistics} 的 {@code LogisticsMethod} 门面 (签名/缓存/编码表都在门面内),
  *       biz 侧不再自建出站端口。出参由原始报文串改结构化 {@code LogisticsTrack},
- *       详见端点上的契约变更说明。</li>
+ *       详见端点上的契约变更说明。(该端点后于 2026-09-21 连同 {@code /logisticsCompanies}
+ *       迁往 biz-order {@code OrderController})</li>
  * </ul>
  *
  * <p>{@code exportExcelError} (Excel 导入异常明细回传下载) 随本轮导出能力整体移除, 不再暴露</p>
@@ -146,62 +146,6 @@ public class CommonController {
     @GetMapping("/pictureUpToken")
     public PlatformResult<Object> pictureUpToken() {
         return PlatformResult.success(ossTokenApi.uploadToken());
-    }
-
-    /**
-     * 查询物流信息
-     *
-     * <p>⚠️ 出参契约变更: 旧实现直返三方 (阿里云极速快递) 原始报文串由前端自行解析,
-     * 本轮三方换成快递100, 原始报文结构已完全不同, 旧解析代码无论如何都失效,
-     * 故索性改返结构化 {@code LogisticsTrack} (公司/单号/状态/节点列表)。
-     * <b>前端 3 处调用 {@code getDeliveryInfoReq} 需改按 {@code data.nodes} 渲染</b>:
-     * {@code platform-admin/src/http/common.ts}、{@code platform-admin/src/http/order.ts}、
-     * {@code gys-admin/src/http/order.ts}</p>
-     *
-     * <p>入参 {@code type} (快递公司编码或中文名) 可空, 空时由快递100 按单号自动识别;
-     * {@code mobile} 旧三方用于顺丰等隐私单号校验, 快递100 免费版不需要, 未使用</p>
-     *
-     * <p>出参公司与单号字段与发货单同口径: {@code expressCompanyName} / {@code expressCompanyCode} / {@code expressNo}</p>
-     *
-     * @param req 物流查询入参
-     * @return 物流轨迹
-     */
-    @PostMapping("/queryLogistics")
-    public PlatformResult<LogisticsTrack> queryLogistics(@RequestBody SysCmd.DeliverQueryReq req) {
-        return PlatformResult.success(LogisticsMethod.queryTrack(req.getType(), req.getNumber()));
-    }
-
-    /**
-     * 查询快递公司列表
-     *
-     * <p>数据源为快递100 官方编码表 (classpath {@code kuaidi100com.csv}, 1421 家),
-     * 进程内存懒加载不落库; 顺序与编码表一致, 国内主流快递在前。
-     * 全量条数偏多故分页返回, 前端下拉框可直接搜关键字</p>
-     *
-     * <p>出参字段 {@code expressCompanyName} / {@code expressCompanyCode} 与发货接口入参同名:
-     * 下拉选中后原样回传 {@code deliverCreate} / {@code deliverEdit} 即可, 前端无需字段映射。
-     * 发货侧会按本编码表校验公司名, 故发货表单的公司应从本接口取, 不要让用户自由输入</p>
-     *
-     * @param keyword  名称或编码关键字, 可空, 空则返回全量
-     * @param pageNo   页码, 从 1 开始
-     * @param pageSize 每页条数
-     * @return 快递公司分页
-     */
-    @GetMapping("/logisticsCompanies")
-    public PlatformResult<Page<LogisticsCompany>> getLogisticsCompanies(
-            @RequestParam(required = false) String keyword,
-            @RequestParam(defaultValue = "1") long pageNo,
-            @RequestParam(defaultValue = "20") long pageSize) {
-        List<LogisticsCompany> all = LogisticsMethod.companies(keyword);
-        Page<LogisticsCompany> page = new Page<>(pageNo, pageSize, all.size());
-        int from = (int) ((pageNo - 1) * pageSize);
-        if (from < 0 || from >= all.size()) {
-            page.setRecords(Collections.emptyList());
-            return PlatformResult.success(page);
-        }
-        int to = (int) Math.min(from + pageSize, all.size());
-        page.setRecords(all.subList(from, to));
-        return PlatformResult.success(page);
     }
 
     /**
