@@ -15,6 +15,7 @@ import com.newzkl.platform.base.common.core.ai.model.AiChatChunk;
 import com.newzkl.platform.base.common.core.ai.model.AiChatMessage;
 import com.newzkl.platform.base.common.core.ai.model.AiChatRequest;
 import com.newzkl.platform.base.common.core.ai.model.AiChatRole;
+import com.newzkl.platform.base.common.core.ai.model.enums.AiCollectionEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PalletScopeEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -48,9 +49,6 @@ import java.util.stream.Collectors;
 @Component
 @RequiredArgsConstructor
 public class SelectionChatStrategy implements AiAgentChatStrategy {
-
-    /** 商品向量集合 */
-    private static final String COLLECTION = "spu_posts";
 
     /** 检索条数 */
     private static final int TOP_K = 10;
@@ -185,7 +183,7 @@ public class SelectionChatStrategy implements AiAgentChatStrategy {
 
         List<VectorStoreGateway.VectorSearchResult> results;
         try {
-            results = vectorStoreGateway.search(COLLECTION, buildSearchText(slots),
+            results = vectorStoreGateway.search(AiCollectionEnum.SPU_POSTS.getCode(), buildSearchText(slots),
                     TOP_K, buildFilter(slots, scope));
         } catch (Exception e) {
             log.warn("选品向量检索失败: {}", e.getMessage());

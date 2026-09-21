@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.ai.model.document;
 
+import com.newzkl.platform.base.common.core.ai.model.enums.AiCollectionEnum;
+
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -101,6 +103,6 @@ public record SpuPostDocument(
      * 所属 collection 名
      */
     public String collection() {
-        return "spu_posts";
+        return AiCollectionEnum.SPU_POSTS.getCode();
     }
 }

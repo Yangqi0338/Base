@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.ai.model.document;
 
+import com.newzkl.platform.base.common.core.ai.model.enums.AiCollectionEnum;
+
 import java.time.LocalDateTime;
 
 /**
@@ -67,5 +69,5 @@ public record UserThinkPostDocument(
     }
 
     public String pointId() { return String.valueOf(accountId); }
-    public String collection() { return "user_think_posts"; }
+    public String collection() { return AiCollectionEnum.USER_THINK_POSTS.getCode(); }
 }

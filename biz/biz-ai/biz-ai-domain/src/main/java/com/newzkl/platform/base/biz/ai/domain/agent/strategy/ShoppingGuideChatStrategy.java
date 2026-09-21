@@ -13,6 +13,7 @@ import com.newzkl.platform.base.common.core.ai.model.AiChatChunk;
 import com.newzkl.platform.base.common.core.ai.model.AiChatMessage;
 import com.newzkl.platform.base.common.core.ai.model.AiChatRequest;
 import com.newzkl.platform.base.common.core.ai.model.AiChatRole;
+import com.newzkl.platform.base.common.core.ai.model.enums.AiCollectionEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -45,9 +46,6 @@ import java.util.stream.Collectors;
 @Component
 @RequiredArgsConstructor
 public class ShoppingGuideChatStrategy implements AiAgentChatStrategy {
-
-    /** 商品向量集合 */
-    private static final String SPU_COLLECTION = "spu_posts";
 
     /** 检索条数 */
     private static final int TOP_K = 10;
@@ -171,7 +169,7 @@ public class ShoppingGuideChatStrategy implements AiAgentChatStrategy {
 
         List<VectorStoreGateway.VectorSearchResult> results;
         try {
-            results = vectorStoreGateway.search(SPU_COLLECTION, buildSearchText(slots),
+            results = vectorStoreGateway.search(AiCollectionEnum.SPU_POSTS.getCode(), buildSearchText(slots),
                     TOP_K, buildFilter(slots));
         } catch (Exception e) {
             log.warn("导购向量检索失败: {}", e.getMessage());

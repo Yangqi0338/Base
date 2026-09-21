@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.ai.infrastructure.index;
 import com.newzkl.platform.base.biz.ai.domain.index.ProductIndexDomain;
 import com.newzkl.platform.base.biz.ai.model.document.SpuPostDocument;
 import com.newzkl.platform.base.common.core.ai.gateway.VectorStoreGateway;
+import com.newzkl.platform.base.common.core.ai.model.enums.AiCollectionEnum;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
 import com.newzkl.platform.base.biz.goods.facade.ISpuFacade;
 import com.newzkl.platform.base.common.ddd.facade.SpuQuery;
@@ -67,7 +68,7 @@ public class ProductIndexDomainImpl implements ProductIndexDomain {
 
     @Override
     public void removeProduct(Long spuId) {
-        vectorStoreGateway.delete("spu_posts", List.of(String.valueOf(spuId)));
+        vectorStoreGateway.delete(AiCollectionEnum.SPU_POSTS.getCode(), List.of(String.valueOf(spuId)));
         log.info("商品索引已删除 spuId={}", spuId);
     }
 

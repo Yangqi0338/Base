@@ -6,6 +6,7 @@ import com.newzkl.platform.base.common.core.ai.gateway.AiEmbeddingGateway;
 import com.newzkl.platform.base.common.core.ai.gateway.AiImageGateway;
 import com.newzkl.platform.base.common.core.ai.gateway.VectorStoreGateway;
 import com.newzkl.platform.base.common.core.ai.memory.AiChatMemory;
+import com.newzkl.platform.base.common.core.ai.model.enums.AiCollectionEnum;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.embedding.EmbeddingModel;
@@ -134,11 +135,12 @@ public class AiAutoConfiguration {
             QdrantProperties properties
     ) {
         Map<String, EmbeddingModel> collectionModels = Map.of(
-                "spu_posts", imageModel,
-                "user_think_posts", textModel
+                AiCollectionEnum.SPU_POSTS.getCode(), imageModel,
+                AiCollectionEnum.USER_THINK_POSTS.getCode(), textModel
         );
-        log.info("VectorStoreGateway 装配：Qdrant={}:{}, routes={{spu_posts→imageEmbeddingModel, user_think_posts→textEmbeddingModel}}",
-                properties.host(), properties.grpcPort());
+        log.info("VectorStoreGateway 装配：Qdrant={}:{}, 路由: {}→imageEmbeddingModel, {}→textEmbeddingModel",
+                properties.host(), properties.grpcPort(),
+                AiCollectionEnum.SPU_POSTS.getCode(), AiCollectionEnum.USER_THINK_POSTS.getCode());
         return new QdrantVectorStoreGateway(properties, textModel, collectionModels, imageModel);
     }
 }
