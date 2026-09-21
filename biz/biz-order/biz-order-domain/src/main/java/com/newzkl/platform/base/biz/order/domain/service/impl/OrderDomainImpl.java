@@ -48,6 +48,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.facade.ChannelNowServiceFeeRes;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
+import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -648,7 +649,7 @@ public class OrderDomainImpl implements OrderDomain {
      * 数据库层更新收货地址（封装，便于复用）
      */
     @Override
-    public void updateOrderShipDb(String orderNo, com.newzkl.platform.base.common.ddd.model.vo.ShipVO shipVOJson) {
+    public void updateOrderShipDb(String orderNo, ShipVO shipVOJson) {
         orderRepository.updateOrderShip(orderNo, shipVOJson);
     }
 

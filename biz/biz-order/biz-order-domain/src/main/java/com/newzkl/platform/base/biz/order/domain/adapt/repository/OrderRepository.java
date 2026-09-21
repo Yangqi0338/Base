@@ -20,6 +20,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.query.TimeQuery;
 import com.newzkl.platform.base.common.ddd.model.res.GroupCountRes;
+import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
 
 
 import java.time.LocalDateTime;
@@ -182,7 +183,7 @@ public interface OrderRepository {
 
     EarningsEnum.SettleType settleOrderType(Long supplierId);
 
-    void updateOrderShip(String orderNo, com.newzkl.platform.base.common.ddd.model.vo.ShipVO shipVo);
+    void updateOrderShip(String orderNo, ShipVO shipVo);
 
     List<OrderDTO> listDOByOrderStateAndUpdateTimeLessThan(OrderEnum.State orderState, LocalDateTime updateTime);
 
