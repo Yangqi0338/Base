@@ -1,6 +1,6 @@
 package com.newzkl.platform.base.biz.ai.action.mq;
 
-import com.newzkl.platform.base.biz.ai.domain.index.ProductIndexDomain;
+import com.newzkl.platform.base.biz.ai.domain.adapt.api.SpuIndexApi;
 import com.newzkl.platform.base.biz.goods.model.goods.event.SpuAuditEvent;
 import com.newzkl.platform.base.common.core.mq.infrastructure.annotation.MQConsumer;
 import com.newzkl.platform.base.common.core.mq.infrastructure.consumer.AbstractMessageMQPushConsumer;
@@ -22,7 +22,7 @@ import java.util.Map;
 public class ProductIndexConsumer extends AbstractMessageMQPushConsumer<SpuAuditEvent> {
 
     @Autowired
-    private ProductIndexDomain productIndexDomain;
+    private SpuIndexApi spuIndexApi;
 
     /**
      * 处理商品审核通过事件，索引该商品到向量库
@@ -34,7 +34,7 @@ public class ProductIndexConsumer extends AbstractMessageMQPushConsumer<SpuAudit
     public void remoteProcess(SpuAuditEvent event, Map<String, Object> extMap) {
         log.info("收到商品审核通过事件 spuId={} accountId={}", event.getSpuId(), event.getAccountId());
         try {
-            productIndexDomain.indexProduct(event.getSpuId());
+            spuIndexApi.indexProduct(event.getSpuId());
         } catch (Exception e) {
             log.error("商品索引失败 spuId={}", event.getSpuId(), e);
             // 不抛异常，避免 MQ 重试（索引失败不影响主流程）

@@ -1,0 +1,299 @@
+package com.newzkl.platform.base.biz.ai.domain.agent.strategy;
+
+import cn.hutool.json.JSONObject;
+import com.newzkl.platform.base.biz.ai.domain.agent.AiAgentChatStrategy;
+import com.newzkl.platform.base.biz.ai.domain.agent.support.DemandSlots;
+import com.newzkl.platform.base.biz.ai.domain.agent.support.DemandSupport;
+import com.newzkl.platform.base.biz.ai.domain.agent.support.LlmJsonSupport;
+import com.newzkl.platform.base.biz.ai.domain.agent.support.ProductCardSupport;
+import com.newzkl.platform.base.biz.ai.domain.agent.support.TurnResult;
+import com.newzkl.platform.base.biz.ai.model.agent.AiAgentChatReq;
+import com.newzkl.platform.base.biz.ai.model.selection.SelectionScope;
+import com.newzkl.platform.base.common.core.ai.gateway.AiChatGateway;
+import com.newzkl.platform.base.common.core.ai.gateway.VectorStoreGateway;
+import com.newzkl.platform.base.common.core.ai.memory.AiChatMemory;
+import com.newzkl.platform.base.common.core.ai.model.AiChatChunk;
+import com.newzkl.platform.base.common.core.ai.model.AiChatMessage;
+import com.newzkl.platform.base.common.core.ai.model.AiChatRequest;
+import com.newzkl.platform.base.common.core.ai.model.AiChatRole;
+import com.newzkl.platform.base.common.core.ai.model.enums.AiCollectionEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PalletScopeEnum;
+import lombok.extern.slf4j.Slf4j;
+import reactor.core.publisher.Flux;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * 检索类 Agent 对话模板（需求判定 → 检索 → 商品卡片 + 整体话术）
+ *
+ * <p>固定流程：
+ * ① 每轮先执行前置动作（可空），再取会话历史与当轮消息做一轮判定，输出需求槽位与动作
+ * ② 动作为追问或待确认 → 直接回文本，本轮结束
+ * ③ 动作为检索 → 解析检索范围并校验 → 按槽位检索候选商品 → 生成整体话术
+ * ④ 检索轮下发商品卡片与话术两帧，并成对写入会话记忆</p>
+ *
+ * <p>差异全部通过钩子表达：提示词、动作集合、槽位键名、范围与过滤条件、前置动作、容错话术；
+ * 新增同类 Agent 只需新增子类与提示词常量</p>
+ *
+ * <p>容错口径：前置动作失败静默；判定解析失败、范围查询失败、检索异常、空结果、话术生成为空
+ * 均短路或降级，不向上抛异常</p>
+ *
+ * @author KC
+ */
+@Slf4j
+public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
+
+    /** 检索条数
+     */
+    protected static final int TOP_K = 10;
+
+    /** 判定失败统一话术（各 Agent 共用）
+     */
+    protected static final String TURN_FAIL_REPLY = "回答生成失败，请稍后再试";
+
+    protected final AiChatGateway chatGateway;
+    protected final AiChatMemory chatMemory;
+    protected final VectorStoreGateway vectorStoreGateway;
+
+    protected AbsRetrievalChatStrategy(AiChatGateway chatGateway, AiChatMemory chatMemory,
+                                       VectorStoreGateway vectorStoreGateway) {
+        this.chatGateway = chatGateway;
+        this.chatMemory = chatMemory;
+        this.vectorStoreGateway = vectorStoreGateway;
+    }
+
+    // ==================== 子类差异（钩子）====================
+
+    /** 日志标识（如 选品 / 导购） */
+    protected abstract String logTag();
+
+    /** 一轮判定系统提示词 */
+    protected abstract String turnPrompt();
+
+    /** 二轮整体话术系统提示词 */
+    protected abstract String advicePrompt();
+
+    /** 二轮提示词末尾指令（如 请输出整体选品建议） */
+    protected abstract String adviceInstruction();
+
+    /** 触发检索的动作名 */
+    protected abstract String searchAction();
+
+    /** 合法动作白名单（不在白名单的判定视为解析失败） */
+    protected abstract Set<String> allowedActions();
+
+    /** 判定 JSON 的槽位字段 → 需求槽位 */
+    protected abstract DemandSlots toSlots(JSONObject slots);
+
+    /** 需求描述中的价格文案（如 价位 / 预算） */
+    protected abstract String priceLabel();
+
+    /** 判定解析失败话术 */
+    protected abstract String parseFailReply();
+
+    /** 检索异常话术 */
+    protected abstract String searchFailReply();
+
+    /** 检索空结果话术 */
+    protected abstract String emptyResultReply();
+
+    /** 二轮话术失败或空白时的降级引导语 */
+    protected abstract String fallbackAdvice();
+
+    /** 每轮进入判定前的动作（默认无，可做意图沉淀等副作用） */
+    protected void beforeTurn(AiAgentChatReq req) {
+    }
+
+    /** 检索范围（默认无范围限制，返回 null 表示不限制） */
+    protected SelectionScope resolveScope(Long accountId) {
+        return null;
+    }
+
+    /** 范围查询失败话术（默认与空结果话术同） */
+    protected String scopeFailReply() {
+        return emptyResultReply();
+    }
+
+    /** 范围为空短路话术（返回 null 表示不短路，继续检索） */
+    protected String emptyScopeReply() {
+        return null;
+    }
+
+    /** 检索前动作（默认无） */
+    protected void beforeRetrieve(AiAgentChatReq req, DemandSlots slots) {
+    }
+
+    /** 槽位与范围 → 检索过滤条件（默认仅价格区间，全空返回空 Map 不过滤） */
+    protected Map<String, Object> buildFilter(DemandSlots slots, SelectionScope scope) {
+        Map<String, Object> range = ProductCardSupport.priceRange(slots.priceMin(), slots.priceMax());
+        return range.isEmpty() ? Map.of() : Map.of("salePriceCent", range);
+    }
+
+    // ==================== 模板流程 ====================
+
+    /**
+     * 状态机对话（非流式判定，输出商品卡片帧与话术帧，或单文本帧）
+     */
+    @Override
+    public Flux<AiChatChunk> chatStream(AiAgentChatReq req) {
+        return Flux.defer(() -> Flux.fromIterable(
+                chat(req, chatMemory.history(req.sessionId()), req.sessionId())));
+    }
+
+    /**
+     * 单轮对话：前置动作 → 判定 → 按动作分支（追问回文本，检索走检索）
+     */
+    private List<AiChatChunk> chat(AiAgentChatReq req, List<AiChatMessage> history, String sessionId) {
+        AiChatMessage userMessage = new AiChatMessage(AiChatRole.USER, req.message());
+        beforeTurn(req);
+
+        String response;
+        try {
+            response = chatGateway.complete(AiChatRequest.of(buildTurnMessages(history, userMessage)));
+        } catch (Exception e) {
+            log.error("{}判定失败: sessionId={}", logTag(), sessionId, e);
+            return finish(sessionId, userMessage, TURN_FAIL_REPLY);
+        }
+
+        TurnResult turn = parseTurn(response);
+        if (turn == null) {
+            log.warn("{}判定解析失败: {}", logTag(), response);
+            return finish(sessionId, userMessage, parseFailReply());
+        }
+
+        return searchAction().equals(turn.action())
+                ? doRetrieve(req, sessionId, userMessage, turn)
+                : finish(sessionId, userMessage, turn.reply());
+    }
+
+    /**
+     * 检索执行：范围校验 → 候选检索 → 整体话术 → 卡片帧 + 话术帧
+     */
+    private List<AiChatChunk> doRetrieve(AiAgentChatReq req, String sessionId,
+                                         AiChatMessage user, TurnResult turn) {
+        DemandSlots slots = turn.slots();
+        beforeRetrieve(req, slots);
+
+        SelectionScope scope;
+        try {
+            scope = resolveScope(req.accountId());
+        } catch (Exception e) {
+            log.warn("{}范围查询失败: {}", logTag(), e.getMessage());
+            return finish(sessionId, user, scopeFailReply());
+        }
+        if (isScopeEmpty(scope)) {
+            String emptyReply = emptyScopeReply();
+            if (emptyReply != null) {
+                return finish(sessionId, user, emptyReply);
+            }
+        }
+
+        List<VectorStoreGateway.VectorSearchResult> results;
+        try {
+            results = vectorStoreGateway.search(AiCollectionEnum.SPU_POSTS.getCode(),
+                    DemandSupport.retrievalText(slots), TOP_K, buildFilter(slots, scope));
+        } catch (Exception e) {
+            log.warn("{}检索失败: {}", logTag(), e.getMessage());
+            return finish(sessionId, user, searchFailReply());
+        }
+        if (results.isEmpty()) {
+            return finish(sessionId, user, emptyResultReply());
+        }
+
+        String advice;
+        try {
+            advice = chatGateway.complete(AiChatRequest.of(buildAdviceMessages(turn, results)));
+        } catch (Exception e) {
+            log.warn("{}整体话术生成失败: {}", logTag(), e.getMessage());
+            advice = null;
+        }
+        if (advice == null || advice.isBlank()) {
+            advice = fallbackAdvice();
+        }
+
+        chatMemory.append(sessionId, List.of(user,
+                new AiChatMessage(AiChatRole.ASSISTANT, advice + ProductCardSupport.recommendedSummary(results))));
+
+        return List.of(
+                new AiChatChunk("", null, null, ProductCardSupport.toCards(results)),
+                new AiChatChunk(advice, "STOP")
+        );
+    }
+
+    // ==================== 消息构建与解析 ====================
+
+    /**
+     * 一轮消息：判定提示词 + 会话历史 + 当轮用户消息
+     */
+    private List<AiChatMessage> buildTurnMessages(List<AiChatMessage> history, AiChatMessage user) {
+        List<AiChatMessage> messages = new ArrayList<>();
+        messages.add(new AiChatMessage(AiChatRole.SYSTEM, turnPrompt()));
+        messages.addAll(history);
+        messages.add(user);
+        return messages;
+    }
+
+    /**
+     * 二轮消息：整体话术提示词 + 需求描述与候选商品摘要
+     */
+    private List<AiChatMessage> buildAdviceMessages(TurnResult turn,
+                                                    List<VectorStoreGateway.VectorSearchResult> results) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("用户需求：").append(DemandSupport.describe(turn.slots(), priceLabel())).append("\n\n");
+        sb.append("系统检索出的匹配商品：\n");
+        for (int i = 0; i < results.size(); i++) {
+            var r = results.get(i);
+            sb.append(i + 1).append(". ").append(ProductCardSupport.titleOf(r))
+                    .append(" | ").append(LlmJsonSupport.str(r.metadata().get("categoryName")))
+                    .append(" | ").append(LlmJsonSupport.str(r.metadata().get("brandName")))
+                    .append(" | ").append(ProductCardSupport.priceYuan(r.metadata().get("salePriceCent"))).append("元\n");
+        }
+        sb.append("\n").append(adviceInstruction());
+        return List.of(
+                new AiChatMessage(AiChatRole.SYSTEM, advicePrompt()),
+                new AiChatMessage(AiChatRole.USER, sb.toString())
+        );
+    }
+
+    /**
+     * AI 输出 → 单轮判定（提取或解析失败、动作不在白名单、槽位解析异常均返回 null）
+     */
+    private TurnResult parseTurn(String response) {
+        JSONObject obj = LlmJsonSupport.parseObj(response);
+        if (obj == null) {
+            return null;
+        }
+        String action = obj.getStr("action");
+        if (!allowedActions().contains(action)) {
+            return null;
+        }
+        try {
+            JSONObject slots = obj.getJSONObject("slots");
+            return new TurnResult(action, toSlots(slots),
+                    LlmJsonSupport.strList(obj.getJSONArray("missing")), obj.getStr("reply"));
+        } catch (Exception e) {
+            log.warn("{}槽位解析失败: {}", logTag(), response, e);
+            return null;
+        }
+    }
+
+    // ==================== 通用工具 ====================
+
+    /**
+     * 单文本轮收口：成对写记忆 + 单 markdown 帧
+     */
+    protected List<AiChatChunk> finish(String sessionId, AiChatMessage user, String reply) {
+        chatMemory.append(sessionId, List.of(user, new AiChatMessage(AiChatRole.ASSISTANT, reply)));
+        return List.of(new AiChatChunk(reply, "STOP"));
+    }
+
+    /**
+     * 范围是否为空（绑定市场但无可选商品）
+     */
+    private boolean isScopeEmpty(SelectionScope scope) {
+        return scope != null && scope.scope() == PalletScopeEnum.Scope.BIND_MARKET && scope.spuIds().isEmpty();
+    }
+}
