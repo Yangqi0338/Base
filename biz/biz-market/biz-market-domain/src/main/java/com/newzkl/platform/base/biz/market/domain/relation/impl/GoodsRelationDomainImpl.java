@@ -10,6 +10,7 @@ import com.newzkl.platform.base.biz.market.domain.adapt.repository.GoodsRelation
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.MarketRepository;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.StoreGoodsRepository;
 import com.newzkl.platform.base.biz.market.domain.relation.GoodsRelationDomain;
+import com.newzkl.platform.base.biz.market.model.dto.relation.ChannelSelectionScopeDTO;
 import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsRelationQueryDTO;
 import com.newzkl.platform.base.biz.market.model.dto.relation.MarketGoodsRelationDTO;
 import com.newzkl.platform.base.biz.market.model.query.relation.GoodsListPageQuery;
@@ -303,6 +304,21 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
     @Override
     public List<Long> channelIdListBySpuId(Long spuId) {
         return goodsRelationRepository.channelIdListBySpuId(spuId);
+    }
+
+    @Override
+    public ChannelSelectionScopeDTO channelSelectionScope(Long channelId) {
+        ChannelSelectionScopeDTO dto = new ChannelSelectionScopeDTO();
+        // 范围口径与 channelQuerySelectGoodsList 一致: 财务配置 palletScope, null 默认全平台
+        PalletScopeEnum.Scope scope = financeApi.getPalletScope(channelId);
+        dto.setScope(scope != null ? scope : PalletScopeEnum.Scope.ALL_PLATFORM);
+        // 全平台 = 商品库全量, 不附商品集; 绑定市场 = 一条 join 取可选商品并集
+        if (dto.getScope() == PalletScopeEnum.Scope.BIND_MARKET) {
+            dto.setSpuIds(goodsRelationRepository.channelSelectionSpuIds(channelId));
+        } else {
+            dto.setSpuIds(List.of());
+        }
+        return dto;
     }
 
 }

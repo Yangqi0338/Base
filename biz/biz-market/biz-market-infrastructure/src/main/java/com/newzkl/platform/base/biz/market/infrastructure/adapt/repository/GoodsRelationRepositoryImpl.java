@@ -59,6 +59,14 @@ public class GoodsRelationRepositoryImpl implements GoodsRelationRepository {
     }
 
     @Override
+    public List<Long> channelSelectionSpuIds(Long channelId) {
+        if (channelId == null) {
+            return new ArrayList<>();
+        }
+        return marketGoodsRelationDAO.channelSelectionSpuIds(channelId);
+    }
+
+    @Override
     public Page<MarketGoodsRelationDTO> queryGoodsRelationPage(GoodsRelationQueryDTO query) {
         Page<MarketGoodsRelationDO> page = marketGoodsRelationDAO.selectPage(
                 RepositorySupport.page(query),
