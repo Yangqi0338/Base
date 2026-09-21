@@ -5,14 +5,11 @@ import com.newzkl.platform.base.biz.order.facade.model.order.RefundOperationReco
 import com.newzkl.platform.base.biz.order.model.dto.RefundOperationRecordDTO;
 import com.newzkl.platform.base.common.core.mq.infrastructure.annotation.MQConsumer;
 import com.newzkl.platform.base.common.core.mq.infrastructure.consumer.AbstractMessageMQPushConsumer;
-
-
 import com.newzkl.platform.base.common.core.mq.model.constant.MQ;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 
-
-import java.io.Serializable;
 import java.util.Map;
 
 /**
@@ -22,6 +19,7 @@ import java.util.Map;
 @Slf4j
 @MQConsumer(consumerGroup = MQ.Tag.REFUND_OPERATION_RECORD_MESSAGE, tag = MQ.Tag.REFUND_OPERATION_RECORD_EVENT)
 public class RefundOperationRecordConsumer extends AbstractMessageMQPushConsumer<RefundOperationRecordRPC> {
+    @Autowired
     private RefundOperationRecordRepository refundOperationRecordRepository;
     @Override
     public void remoteProcess(RefundOperationRecordRPC message, Map<String, Object> extMap) {
