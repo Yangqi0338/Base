@@ -57,6 +57,8 @@ public class SpuIndexSourceApiImpl implements SpuIndexSourceApi {
                 spu.getCategoryId(),
                 spu.getBrandName(),
                 spu.getSalePrice() != null ? spu.getSalePrice().getCent() : null,
+                // 主图（单张，进 payload 供卡片渲染，另以图片向量单独建点）
+                spu.getImg(),
                 null, // auditPassTime（后续从事件流取）
                 LocalDateTime.now()  // indexedAt
         );

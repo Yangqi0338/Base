@@ -55,6 +55,9 @@ public record SpuPostDocument(
         @MetaField("销售价，单位：分")
         Long salePriceCent,
 
+        @MetaField("商品主图 URL，单张主图")
+        String mainImageUrl,
+
         @MetaField("审核通过时间")
         LocalDateTime auditPassTime,
 
@@ -87,6 +90,7 @@ public record SpuPostDocument(
         if (categoryName != null) meta.put("categoryName", categoryName);
         if (brandName != null) meta.put("brandName", brandName);
         if (salePriceCent != null) meta.put("salePriceCent", salePriceCent);
+        if (mainImageUrl != null && !mainImageUrl.isBlank()) meta.put("mainImageUrl", mainImageUrl);
         if (auditPassTime != null) meta.put("auditPassTime", auditPassTime.toString());
         if (indexedAt != null) meta.put("indexedAt", indexedAt.toString());
         return meta;
@@ -97,6 +101,25 @@ public record SpuPostDocument(
      */
     public String pointId() {
         return String.valueOf(spuId);
+    }
+
+    /**
+     * 主图 point ID（与文本点 ID 区分，避免派生 UUID 相同覆盖文本向量）
+     *
+     * @return 主图 point 标识
+     */
+    public String imagePointId() {
+        return imagePointIdOf(spuId);
+    }
+
+    /**
+     * 按商品 ID 计算主图 point 标识（供按 ID 删除等无实体场景复用）
+     *
+     * @param spuId 商品 ID
+     * @return 主图 point 标识
+     */
+    public static String imagePointIdOf(Long spuId) {
+        return spuId + "#img";
     }
 
     /**

@@ -50,6 +50,7 @@ public final class ProductCardSupport {
             card.put("categoryName", metadata.get("categoryName"));
             card.put("brandName", metadata.get("brandName"));
             card.put("salePriceCent", metadata.get("salePriceCent"));
+            card.put("mainImageUrl", metadata.get("mainImageUrl"));
             return card;
         }).toList();
     }

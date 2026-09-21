@@ -6,6 +6,7 @@ import com.newzkl.platform.base.biz.ai.domain.agent.support.DemandSlots;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.DemandSupport;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.LlmJsonSupport;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.ProductCardSupport;
+import com.newzkl.platform.base.biz.ai.domain.agent.support.RetrievalSupport;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.TurnResult;
 import com.newzkl.platform.base.biz.ai.model.agent.AiAgentChatReq;
 import com.newzkl.platform.base.biz.ai.model.selection.SelectionScope;
@@ -49,6 +50,10 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
     /** 检索条数
      */
     protected static final int TOP_K = 10;
+
+    /** 候选过采样倍数（单个商品最多一个文本点与一个主图点，2 倍足以保证去重后凑满条数）
+     */
+    private static final int CANDIDATE_FACTOR = 2;
 
     /** 判定失败统一话术（各 Agent 共用）
      */
@@ -126,6 +131,11 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
     protected void beforeRetrieve(AiAgentChatReq req, DemandSlots slots) {
     }
 
+    /** 检索所在集合（默认商品集合，可切换版本或分库） */
+    protected String collection() {
+        return AiCollectionEnum.SPU_POSTS.getCode();
+    }
+
     /** 槽位与范围 → 检索过滤条件（默认仅价格区间，全空返回空 Map 不过滤） */
     protected Map<String, Object> buildFilter(DemandSlots slots, SelectionScope scope) {
         Map<String, Object> range = ProductCardSupport.priceRange(slots.priceMin(), slots.priceMax());
@@ -193,8 +203,8 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
 
         List<VectorStoreGateway.VectorSearchResult> results;
         try {
-            results = vectorStoreGateway.search(AiCollectionEnum.SPU_POSTS.getCode(),
-                    DemandSupport.retrievalText(slots), TOP_K, buildFilter(slots, scope));
+            results = vectorStoreGateway.search(collection(),
+                    DemandSupport.retrievalText(slots), TOP_K * CANDIDATE_FACTOR, buildFilter(slots, scope));
         } catch (Exception e) {
             log.warn("{}检索失败: {}", logTag(), e.getMessage());
             return finish(sessionId, user, searchFailReply());
@@ -203,9 +213,12 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
             return finish(sessionId, user, emptyResultReply());
         }
 
+        // 同一商品可能同时命中文本点与主图点，去重后仍按分数截断，避免单个商品占用多个展示位
+        List<VectorStoreGateway.VectorSearchResult> hits = RetrievalSupport.dedupBySpu(results, TOP_K);
+
         String advice;
         try {
-            advice = chatGateway.complete(AiChatRequest.of(buildAdviceMessages(turn, results)));
+            advice = chatGateway.complete(AiChatRequest.of(buildAdviceMessages(turn, hits)));
         } catch (Exception e) {
             log.warn("{}整体话术生成失败: {}", logTag(), e.getMessage());
             advice = null;
@@ -215,10 +228,10 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
         }
 
         chatMemory.append(sessionId, List.of(user,
-                new AiChatMessage(AiChatRole.ASSISTANT, advice + ProductCardSupport.recommendedSummary(results))));
+                new AiChatMessage(AiChatRole.ASSISTANT, advice + ProductCardSupport.recommendedSummary(hits))));
 
         return List.of(
-                new AiChatChunk("", null, null, ProductCardSupport.toCards(results)),
+                new AiChatChunk("", null, null, ProductCardSupport.toCards(hits)),
                 new AiChatChunk(advice, "STOP")
         );
     }
