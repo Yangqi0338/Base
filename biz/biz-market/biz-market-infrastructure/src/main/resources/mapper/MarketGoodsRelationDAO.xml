@@ -244,4 +244,16 @@
         ${req.sortSQL}
     </select>
 
+    <!-- 渠道商绑定市场的可选商品 ID 并集 (市场有效绑定 ⋈ 市场有效商品, 供选品助手范围过滤) -->
+    <select id="channelSelectionSpuIds" resultType="java.lang.Long">
+        select distinct mgry.goods_id
+        from market_bind mb
+            inner join market_goods_relation mgry on mb.market_id = mgry.market_id
+                and mgry.relation_type = 2 and mgry.state = 1
+        where mb.user_id = #{channelId}
+            and mb.state = 1
+            <!-- 1002 = AccountEnum.Identity.CHANNEL, 本查询只服务渠道商选品 -->
+            and mb.bind_type = 1002
+    </select>
+
 </mapper>

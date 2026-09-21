@@ -65,4 +65,14 @@ public interface GoodsRelationRepository {
      * @return 渠道商账户ID列表 无订阅返回空列表
      */
     List<Long> channelIdListBySpuId(Long spuId);
+
+    /**
+     * 渠道商绑定市场的可选商品 ID 并集
+     *
+     * <p>一条 join: market_bind(渠道商有效市场绑定) ⋈ market_goods_relation(市场有效商品), distinct goods_id</p>
+     *
+     * @param channelId 渠道商账号 ID
+     * @return 商品 ID 并集 无绑定或市场无商品返回空列表
+     */
+    List<Long> channelSelectionSpuIds(Long channelId);
 }

@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.market.domain.relation;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.market.model.dto.relation.ChannelSelectionScopeDTO;
 import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsRelationQueryDTO;
 import com.newzkl.platform.base.biz.market.model.dto.relation.MarketGoodsRelationDTO;
 import com.newzkl.platform.base.biz.market.model.query.relation.GoodsListPageQuery;
@@ -93,4 +94,12 @@ public interface GoodsRelationDomain {
      * @return 渠道商账户ID列表 无订阅返回空列表
      */
     List<Long> channelIdListBySpuId(Long spuId);
+
+    /**
+     * 渠道商选品范围（全平台直返范围标记，绑定市场时附可选商品 ID 并集）
+     *
+     * @param channelId 渠道商账号 ID
+     * @return 范围标记 + 绑定市场时可选商品 ID 并集（ALL_PLATFORM 时商品集为空列表）
+     */
+    ChannelSelectionScopeDTO channelSelectionScope(Long channelId);
 }

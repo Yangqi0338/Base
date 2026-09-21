@@ -32,6 +32,13 @@ public interface MarketGoodsRelationDAO extends BaseMapper<MarketGoodsRelationDO
      */
     List<SpuRelevancyMarketVO> getSpuRelevancyMarketNum(@Param("spuIdList") List<Long> spuIdList);
 
+    /**
+     * 渠道商绑定市场的可选商品 ID 并集（一条 join: 市场绑定 ⋈ 市场商品关系）
+     * @param channelId 渠道商账号 ID
+     * @return 商品 ID 并集 无绑定或市场无商品返回空列表
+     */
+    List<Long> channelSelectionSpuIds(@Param("channelId") Long channelId);
+
     Page<GoodsRelationListVO> queryGoodsRelationList(Page<?> page, @Param("req") GoodsListPageQuery req);
 
     Page<GoodsRelationListVO> queryClientBindMarketGoodsRelationList(Page<?> page, @Param("req") GoodsListPageQuery req);

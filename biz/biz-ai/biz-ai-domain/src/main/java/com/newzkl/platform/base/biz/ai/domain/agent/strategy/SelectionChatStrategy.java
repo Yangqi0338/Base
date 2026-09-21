@@ -4,8 +4,10 @@ import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.ai.domain.agent.AiAgentChatStrategy;
+import com.newzkl.platform.base.biz.ai.domain.adapt.api.SelectionScopeApi;
 import com.newzkl.platform.base.biz.ai.model.agent.AiAgentChatReq;
 import com.newzkl.platform.base.biz.ai.model.enums.AiAgentType;
+import com.newzkl.platform.base.biz.ai.model.selection.SelectionScope;
 import com.newzkl.platform.base.common.core.ai.gateway.AiChatGateway;
 import com.newzkl.platform.base.common.core.ai.gateway.VectorStoreGateway;
 import com.newzkl.platform.base.common.core.ai.memory.AiChatMemory;
@@ -13,6 +15,7 @@ import com.newzkl.platform.base.common.core.ai.model.AiChatChunk;
 import com.newzkl.platform.base.common.core.ai.model.AiChatMessage;
 import com.newzkl.platform.base.common.core.ai.model.AiChatRequest;
 import com.newzkl.platform.base.common.core.ai.model.AiChatRole;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PalletScopeEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -34,7 +37,9 @@ import java.util.stream.Collectors;
  * ④ 检索结果转商品卡片（products chunk，前端卡片渲染）+ 第二轮 LLM 输出整体推荐建议（markdown chunk）</p>
  *
  * <p>无状态设计：槽位不落存储，每轮由 LLM 从完整历史重放推断，重启换实例不丢上下文</p>
- * <p>容错口径：JSON 解析失败/检索异常/空结果均短路返回对应话术，不进第二轮 AI</p>
+ * <p>范围硬约束：检索前实时查渠道商选品范围（与选品列表页同口径），绑定市场渠道商用
+ * 可选商品 ID 并集作向量检索前置过滤，绝无范围外推荐</p>
+ * <p>容错口径：JSON 解析失败/范围查询失败/空范围/检索异常/空结果均短路返回对应话术，不进第二轮 AI</p>
  * <p>对外表达：AI 文本不复述商品明细（卡片由系统呈现），不出现相似度、字段名等内部信息</p>
  *
  * @author KC
@@ -88,9 +93,13 @@ public class SelectionChatStrategy implements AiAgentChatStrategy {
     /** 第二轮建议失败/空白时的降级引导语 */
     private static final String FALLBACK_ADVICE = "以上是为您匹配的商品，想调整价位、品类或风格，直接告诉我";
 
+    /** 绑定市场但无可选商品时的短路话术 */
+    private static final String EMPTY_SCOPE_REPLY = "当前没有可选商品，请先在选品中心绑定市场，或联系运营开通全平台选品";
+
     private final AiChatGateway chatGateway;
     private final AiChatMemory chatMemory;
     private final VectorStoreGateway vectorStoreGateway;
+    private final SelectionScopeApi selectionScopeApi;
 
     /** 单轮槽位判定结果（LLM JSON 输出解析产物，仅策略内部使用）
      *
@@ -150,22 +159,34 @@ public class SelectionChatStrategy implements AiAgentChatStrategy {
 
         return switch (turn.action()) {
             case "ASK", "SUMMARIZE" -> finish(sessionId, userMessage, turn.reply());
-            case "SEARCH" -> doSearch(sessionId, userMessage, turn);
+            case "SEARCH" -> doSearch(sessionId, req.accountId(), userMessage, turn);
             // action 非白名单已被 parseTurn 拦截，此分支仅为穷举兜底
             default -> finish(sessionId, userMessage, "好的，我们先明确一下需求：" + turn.reply());
         };
     }
 
     /**
-     * SEARCH 执行：向量检索 → 商品卡片 + 第二轮推荐建议
+     * SEARCH 执行：范围硬过滤 + 向量检索 → 商品卡片 + 第二轮推荐建议
      */
-    private List<AiChatChunk> doSearch(String sessionId, AiChatMessage user, SelectionTurn turn) {
+    private List<AiChatChunk> doSearch(String sessionId, Long accountId, AiChatMessage user, SelectionTurn turn) {
         SelectionSlots slots = turn.slots();
+
+        // 范围硬约束：与选品列表页同口径实时查（全平台不限制，绑定市场用可选商品并集前置过滤）
+        SelectionScope scope;
+        try {
+            scope = selectionScopeApi.querySelectionScope(accountId);
+        } catch (Exception e) {
+            log.warn("选品范围查询失败: {}", e.getMessage());
+            return finish(sessionId, user, "选品范围暂时查不到，请稍后再试");
+        }
+        if (scope.scope() == PalletScopeEnum.Scope.BIND_MARKET && scope.spuIds().isEmpty()) {
+            return finish(sessionId, user, EMPTY_SCOPE_REPLY);
+        }
 
         List<VectorStoreGateway.VectorSearchResult> results;
         try {
             results = vectorStoreGateway.search(COLLECTION, buildSearchText(slots),
-                    TOP_K, buildPriceFilter(slots));
+                    TOP_K, buildFilter(slots, scope));
         } catch (Exception e) {
             log.warn("选品向量检索失败: {}", e.getMessage());
             return finish(sessionId, user, "商品检索暂时不太顺畅，请稍后再试");
@@ -277,14 +298,20 @@ public class SelectionChatStrategy implements AiAgentChatStrategy {
     }
 
     /**
-     * 价格槽位 → 分级范围过滤（元 ×100 转 payload 分；单边只留一边；都空不过滤）
+     * 槽位 + 范围 → 过滤条件（绑定市场附 spuId in，价格转分 range，多 key AND；都空返回空 Map 不过滤）
      */
-    private Map<String, Object> buildPriceFilter(SelectionSlots s) {
+    private Map<String, Object> buildFilter(SelectionSlots s, SelectionScope scope) {
+        Map<String, Object> filter = new LinkedHashMap<>();
+        if (scope.scope() == PalletScopeEnum.Scope.BIND_MARKET) {
+            filter.put("spuId", scope.spuIds());
+        }
         Map<String, Object> range = new LinkedHashMap<>();
         if (s.priceMin() != null) range.put("$gte", s.priceMin() * PRICE_UNIT);
         if (s.priceMax() != null) range.put("$lte", s.priceMax() * PRICE_UNIT);
-        if (range.isEmpty()) return Map.of();
-        return Map.of("salePriceCent", range);
+        if (!range.isEmpty()) {
+            filter.put("salePriceCent", range);
+        }
+        return filter;
     }
 
     // ==================== 结果映射 ====================
