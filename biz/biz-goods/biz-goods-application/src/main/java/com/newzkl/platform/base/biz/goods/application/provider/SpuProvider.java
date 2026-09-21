@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.application.provider;
 
+import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.biz.goods.domain.spu.service.SpuDomain;
 import com.newzkl.platform.base.biz.goods.facade.ISpuFacade;
 import com.newzkl.platform.base.biz.goods.facade.model.SkuQuery;
@@ -43,6 +44,18 @@ public class SpuProvider implements ISpuFacade {
         spuQuery.resetQueryList();
         List<SpuVO> spuVOList = spuDomain.querySpuPage(spuQuery).getRecords();
         return TransferUtils.transfers(spuVOList, this::spuVO2SpuApiVO);
+    }
+
+    @Override
+    public List<ApiSpuVO> spuListByIds(List<Long> spuIdList) {
+        if (CollUtil.isEmpty(spuIdList)) {
+            return List.of();
+        }
+        SpuQuery spuQuery = new SpuQuery();
+        spuQuery.setIdList(spuIdList);
+        spuQuery.resetQueryList();
+        // 走 listSelect: 不触碰登录身份, 供 MQ/定时任务等无登录态调用方取数
+        return TransferUtils.transfers(spuDomain.listSelect(spuQuery), this::spuVO2SpuApiVO);
     }
 
     private ApiSpuVO spuVO2SpuApiVO(SpuVO spuVO) {

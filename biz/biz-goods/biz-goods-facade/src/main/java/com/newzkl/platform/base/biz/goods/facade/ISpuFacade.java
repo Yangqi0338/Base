@@ -19,4 +19,14 @@ public interface ISpuFacade {
     List<ApiSkuVO> skuVOList(SkuQuery skuQuery);
 
     List<ApiSpuVO> spu(SpuQuery spuQuery);
+
+    /**
+     * 按 SPU 主键批量查询商品（系统级取数，供无登录态调用方使用）
+     *
+     * <p>出参与 {@link #spu(SpuQuery)} 同为 SPU 级契约, 但不含按当前登录身份装配的字段</p>
+     *
+     * @param spuIdList SPU 主键列表
+     * @return 商品契约列表，无匹配返回空列表
+     */
+    List<ApiSpuVO> spuListByIds(List<Long> spuIdList);
 }
