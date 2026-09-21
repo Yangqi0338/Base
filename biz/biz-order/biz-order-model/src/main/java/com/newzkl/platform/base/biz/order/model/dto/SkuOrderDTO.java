@@ -5,7 +5,6 @@ import com.newzkl.platform.base.common.core.model.money.Money;
 import cn.hutool.core.util.NumberUtil;
 import com.newzkl.platform.base.biz.order.model.req.OrderItemCommand;
 
-import com.newzkl.platform.base.biz.order.model.support.api.EarningsConfigRpcVO;
 import com.newzkl.platform.base.biz.order.model.support.api.SkuSaleInfo;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
