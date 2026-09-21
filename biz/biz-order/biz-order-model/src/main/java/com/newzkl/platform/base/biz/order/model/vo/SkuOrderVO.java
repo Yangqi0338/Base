@@ -5,6 +5,7 @@ import com.newzkl.platform.base.common.core.model.money.Money;
 
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import lombok.Data;
@@ -174,4 +175,9 @@ public class SkuOrderVO extends BaseRes {
      * 物流信息
      */
      private List<DeliverVO> deliverVOList;
+
+    /**
+     * 渠道类型 0 供货商品 1 自营商品
+     */
+    private SpuEnum.ChannelType spuChannelType;
 }
