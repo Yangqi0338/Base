@@ -237,7 +237,7 @@ public class OrderDomainImpl implements OrderDomain {
         List<Long> waitSettlementOrderId = new ArrayList<>();
         List<SkuOrderDTO> waitSettlementOrder = new ArrayList<>();
         SkuOrderQuery skuOrderQuery = new SkuOrderQuery();
-        skuOrderQuery.setOrderNoList(skuOrderNoList);
+        skuOrderQuery.setSkuOrderNoList(skuOrderNoList);
         List<SkuOrderDTO> skuOrderVOList = orderRepository.skuOrderList(skuOrderQuery).getRecords();
         // SpuOrder 层折叠: 渠道类型原落 spu_order, 现落 sku_order, 取首个 sku 判定
         if (ObjectUtil.isNotEmpty(skuOrderVOList) && SpuEnum.ChannelType.SELECTION == skuOrderVOList.get(0).getSpuChannelType()) {
@@ -289,7 +289,7 @@ public class OrderDomainImpl implements OrderDomain {
         List<SkuOrderDTO> waitSettlementOrder = new ArrayList<>();
         EarningsEnum.SettleType settleType = null;
         SkuOrderQuery skuOrderQuery = new SkuOrderQuery();
-        skuOrderQuery.setOrderNoList(skuOrderNoList);
+        skuOrderQuery.setSkuOrderNoList(skuOrderNoList);
         List<SkuOrderDTO> skuOrderVOList = orderRepository.skuOrderList(skuOrderQuery).getRecords();
         // SpuOrder 层折叠: 渠道类型原落 spu_order, 现落 sku_order, 取首个 sku 判定
         if (ObjectUtil.isNotEmpty(skuOrderVOList) && SpuEnum.ChannelType.SELECTION == skuOrderVOList.get(0).getSpuChannelType()) {

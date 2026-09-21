@@ -374,7 +374,7 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
         SkuOrderQuery skuOrderQuery = new SkuOrderQuery();
         skuOrderQuery.setOrderNo(orderNo);
         skuOrderQuery.setSkuIdList(skuIdList);
-        return listOneField(skuOrderDAO, skuOrderDAO.getLw(skuOrderQuery), SkuOrderDO::getOrderNo);
+        return listOneField(skuOrderDAO, skuOrderDAO.getLw(skuOrderQuery), SkuOrderDO::getSkuOrderNo);
     }
 
     @Override
