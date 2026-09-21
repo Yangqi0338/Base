@@ -97,6 +97,22 @@ public interface CourseDomain {
     IPage<AppCourseRes> appPageQuery(CourseQuery query);
 
     /**
+     * 按主键查课程(C 端), 回填当前用户是否已购买
+     *
+     * @param id 课程主键
+     * @return 课程视图
+     */
+    CourseRes appGetById(Long id);
+
+    /**
+     * 按课程编码查课程(C 端), 回填当前用户是否已购买
+     *
+     * @param courseNo 课程编码
+     * @return 课程视图
+     */
+    CourseRes appGetByCourseNo(String courseNo);
+
+    /**
      * 按分类查课程列表
      *
      * @param categoryId 课程分类主键

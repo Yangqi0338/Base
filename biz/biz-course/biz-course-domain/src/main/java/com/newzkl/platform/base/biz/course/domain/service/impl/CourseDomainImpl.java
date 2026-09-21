@@ -6,6 +6,7 @@ import com.newzkl.platform.base.biz.course.domain.adapt.api.AccountApi;
 import com.newzkl.platform.base.biz.course.domain.adapt.repository.CourseCategoryRepository;
 import com.newzkl.platform.base.biz.course.domain.adapt.repository.CourseChapterRepository;
 import com.newzkl.platform.base.biz.course.domain.adapt.repository.CourseChapterWatchRecordRepository;
+import com.newzkl.platform.base.biz.course.domain.adapt.repository.CoursePurchaseRecordRepository;
 import com.newzkl.platform.base.biz.course.domain.adapt.repository.CourseRepository;
 import com.newzkl.platform.base.biz.course.domain.service.CourseChapterWatchRecordDomain;
 import com.newzkl.platform.base.biz.course.domain.service.CourseDomain;
@@ -21,6 +22,7 @@ import com.newzkl.platform.base.biz.course.model.course.req.CourseDetailReq;
 import com.newzkl.platform.base.biz.course.model.course.req.CourseReq;
 import com.newzkl.platform.base.biz.course.model.course.res.AppCourseRes;
 import com.newzkl.platform.base.biz.course.model.course.res.CourseRes;
+import com.newzkl.platform.base.biz.course.model.purchase.entity.CoursePurchaseRecord;
 import com.newzkl.platform.base.biz.course.model.watch.res.CourseWatchStatisticRes;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
@@ -28,6 +30,7 @@ import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessCodeUtil;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
+import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -60,6 +63,8 @@ public class CourseDomainImpl implements CourseDomain {
     private final CourseChapterRepository courseChapterRepository;
 
     private final CourseChapterWatchRecordRepository courseChapterWatchRecordRepository;
+
+    private final CoursePurchaseRecordRepository coursePurchaseRecordRepository;
 
     private final CourseChapterWatchRecordDomain courseChapterWatchRecordDomain;
 
@@ -133,6 +138,16 @@ public class CourseDomainImpl implements CourseDomain {
         List<AppCourseRes> records = TransferUtils.transfers(source.getRecords(), AppCourseRes::new);
         target.setRecords(fillWatchCount(records));
         return target;
+    }
+
+    @Override
+    public CourseRes appGetById(Long id) {
+        return fillIsPay(getById(id));
+    }
+
+    @Override
+    public CourseRes appGetByCourseNo(String courseNo) {
+        return fillIsPay(getByCourseNo(courseNo));
     }
 
     @Override
@@ -215,6 +230,26 @@ public class CourseDomainImpl implements CourseDomain {
                 item.getWatchedChapterCount() == null ? 0 : item.getWatchedChapterCount()));
         records.forEach(item -> item.setWatchCount(statMap.getOrDefault(item.getId(), 0)));
         return records;
+    }
+
+    /**
+     * 回填当前用户是否已购买课程
+     *
+     * <p>取登录用户查支付成功的购买记录(course_purchase_record), 无登录态按未购买处理;
+     * 管理端查询不经此装配, isPay 保持默认 0</p>
+     *
+     * @param res 课程视图
+     * @return 课程视图
+     */
+    private CourseRes fillIsPay(CourseRes res) {
+        if (res == null) {
+            return null;
+        }
+        Long userId = SecurityUtils.getAccountId();
+        CoursePurchaseRecord record = userId == null ? null
+                : coursePurchaseRecordRepository.findSuccessByUserIdAndCourseId(userId, res.getId());
+        res.setIsPay(record == null ? 0 : 1);
+        return res;
     }
 
     /**

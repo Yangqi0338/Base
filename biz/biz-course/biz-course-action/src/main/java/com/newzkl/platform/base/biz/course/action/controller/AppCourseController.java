@@ -45,22 +45,22 @@ public class AppCourseController {
      * 按主键查课程
      *
      * @param id 课程主键
-     * @return 课程视图
+     * @return 课程视图, isPay 为当前用户是否已购买
      */
     @GetMapping("/get/{id}")
     public PlatformResult<CourseRes> get(@PathVariable("id") Long id) {
-        return PlatformResult.success(courseDomain.getById(id));
+        return PlatformResult.success(courseDomain.appGetById(id));
     }
 
     /**
      * 按课程编号查课程
      *
      * @param courseNo 课程编号
-     * @return 课程视图
+     * @return 课程视图, isPay 为当前用户是否已购买
      */
     @GetMapping("/getByNo/{courseNo}")
     public PlatformResult<CourseRes> getByNum(@PathVariable("courseNo") String courseNo) {
-        return PlatformResult.success(courseDomain.getByCourseNo(courseNo));
+        return PlatformResult.success(courseDomain.appGetByCourseNo(courseNo));
     }
 
     /**
