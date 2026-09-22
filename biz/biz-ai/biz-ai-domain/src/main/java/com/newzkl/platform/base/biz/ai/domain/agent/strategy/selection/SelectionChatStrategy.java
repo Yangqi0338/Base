@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.ai.domain.agent.strategy.selection;
 import cn.hutool.json.JSONObject;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.SelectionScopeApi;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.DemandSlots;
+import com.newzkl.platform.base.biz.ai.domain.agent.support.LlmJsonSupport;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.PriceView;
 import com.newzkl.platform.base.biz.ai.domain.agent.strategy.AbsRetrievalChatStrategy;
 import com.newzkl.platform.base.biz.ai.model.enums.AiAgentType;
@@ -99,9 +100,20 @@ public class SelectionChatStrategy extends AbsRetrievalChatStrategy {
         if (slots == null) {
             return new DemandSlots(null, null, null, null, null, null);
         }
+        Long priceMin = slots.getLong("priceMin");
+        Long priceMax = slots.getLong("priceMax");
+        // 模型给了价格却解析不出数值（如 "100元"）：交模板追问，不静默丢价
+        if ((priceMin == null && LlmJsonSupport.hasValue(slots, "priceMin"))
+                || (priceMax == null && LlmJsonSupport.hasValue(slots, "priceMax"))) {
+            return null;
+        }
         // 选品只采集商品品类与价格区间，人群/场景/风格暂不参与
-        return new DemandSlots(slots.getStr("category"), slots.getLong("priceMin"), slots.getLong("priceMax"),
-                null, null, null);
+        return new DemandSlots(slots.getStr("category"), priceMin, priceMax, null, null, null);
+    }
+
+    @Override
+    protected String priceParseFailReply() {
+        return SelectionPrompts.PRICE_PARSE_FAIL_REPLY;
     }
 
     @Override

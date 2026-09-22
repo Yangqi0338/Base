@@ -54,6 +54,10 @@ final class SelectionPrompts {
      */
     static final String PARSE_FAIL_REPLY = "抱歉，刚才没跟上，方便再说一次选品需求吗？";
 
+    /** 价格无法解析为数值时的追问话术
+     */
+    static final String PRICE_PARSE_FAIL_REPLY = "价格这块没太看明白，方便说个大概区间吗？比如「50元以内」或「100到200元」";
+
     /** 选品范围查询失败话术
      */
     static final String SCOPE_FAIL_REPLY = "选品范围暂时查不到，请稍后再试";

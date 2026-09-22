@@ -60,6 +60,12 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
      */
     protected static final String TURN_FAIL_REPLY = "回答生成失败，请稍后再试";
 
+    /** 追问动作名（价格解析失败时回到追问） */
+    protected static final String ACTION_ASK = "ASK";
+
+    /** 价格缺失项名（回到追问时提示缺失价格区间） */
+    private static final String PRICE_MISSING_NAME = "priceRange";
+
     protected final AiChatGateway chatGateway;
     protected final AiChatMemory chatMemory;
     protected final VectorStoreGateway vectorStoreGateway;
@@ -91,7 +97,10 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
     /** 合法动作白名单（不在白名单的判定视为解析失败） */
     protected abstract Set<String> allowedActions();
 
-    /** 判定 JSON 的槽位字段 → 需求槽位 */
+    /** 判定 JSON 的槽位字段 → 需求槽位
+     *
+     * <p>返回 null 表示模型给出的价格无法解析为数值，模板会改为追问价位而非静默丢弃价格
+     */
     protected abstract DemandSlots toSlots(JSONObject slots);
 
     /** 需求描述中的价格文案（如 价位 / 预算） */
@@ -102,6 +111,11 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
 
     /** 判定解析失败话术 */
     protected abstract String parseFailReply();
+
+    /** 价格无法解析为数值时的追问话术（默认沿用判定失败话术） */
+    protected String priceParseFailReply() {
+        return parseFailReply();
+    }
 
     /** 检索异常话术 */
     protected abstract String searchFailReply();
@@ -287,13 +301,35 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
             return null;
         }
         try {
-            JSONObject slots = obj.getJSONObject("slots");
-            return new TurnResult(action, toSlots(slots),
+            DemandSlots slots = toSlots(obj.getJSONObject("slots"));
+            if (slots == null) {
+                // 模型给出了价格却解析不出数值：不静默丢弃价格，改为回到追问
+                log.warn("{}价格解析失败，改为追问价位: {}", logTag(), response);
+                return new TurnResult(ACTION_ASK, null, List.of(PRICE_MISSING_NAME), priceParseFailReply());
+            }
+            return new TurnResult(action, normalizeSlots(slots),
                     LlmJsonSupport.strList(obj.getJSONArray("missing")), obj.getStr("reply"));
         } catch (Exception e) {
             log.warn("{}槽位解析失败: {}", logTag(), response, e);
             return null;
         }
+    }
+
+    /**
+     * 槽位归一（价格区间上下限颠倒时交换，避免生成永不相交的过滤条件）
+     *
+     * @param slots 原始槽位
+     * @return 归一后的槽位
+     */
+    private DemandSlots normalizeSlots(DemandSlots slots) {
+        Long priceMin = slots.priceMin();
+        Long priceMax = slots.priceMax();
+        if (priceMin != null && priceMax != null && priceMin > priceMax) {
+            log.warn("{}价格区间上下限颠倒，已交换: min={}, max={}", logTag(), priceMin, priceMax);
+            return new DemandSlots(slots.category(), priceMax, priceMin,
+                    slots.audience(), slots.scenario(), slots.style());
+        }
+        return slots;
     }
 
     // ==================== 通用工具 ====================
