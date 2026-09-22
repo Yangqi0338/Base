@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.market.application;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.market.domain.distribution.StoreGoodsDomain;
 import com.newzkl.platform.base.biz.market.facade.StoreGoodsFacade;
@@ -108,6 +109,8 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
                             .map(attr -> attr.getName() + ":" + attr.getValue())
                             .collect(Collectors.joining(", "));
                     detail.setSaleAttribute(saleAttr);
+                    // 落库口径: JSON 数组串, 供订单侧 sku_order.sku_sale_attribute (json 列) 直存
+                    detail.setSaleAttributeJson(JSONUtil.toJsonStr(sku.getSaleAttribute()));
                 }
             }
 
