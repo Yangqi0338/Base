@@ -8,9 +8,9 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * 检索结果到商品卡片的映射支撑（卡片字段、标题取值、价格换算与区间条件）
+ * 检索结果到展示单元与商品卡片的映射支撑（卡片字段、标题取值、价格换算与区间条件）
  *
- * <p>卡片字段与前端渲染约定一致，价格在对外展示用元、检索过滤用分
+ * <p>卡片字段与前端渲染约定一致，价格在对外展示用元、检索过滤用分</p>
  *
  * @author KC
  */
@@ -36,27 +36,54 @@ public final class ProductCardSupport {
     }
 
     /**
-     * 检索结果 → 商品卡片（价格按口径裁剪，仅输出该口径的区间与标签）
+     * 检索结果 → 商品卡片（默认一对一，价格按口径裁剪，仅输出该口径的区间与标签）
      *
-     * @param results 检索结果（非空）
+     * @param results   检索结果（非空）
      * @param priceView 价格口径
      * @return 卡片列表（商品 ID / 名称 / 品类 / 品牌 / 主图 / 价格区间）
      */
     public static List<Map<String, Object>> toCards(List<VectorStoreGateway.VectorSearchResult> results,
                                                     PriceView priceView) {
-        return results.stream().map(r -> {
-            Map<String, Object> metadata = r.metadata();
-            Map<String, Object> card = new LinkedHashMap<>();
-            card.put("spuId", metadata.get("spuId"));
-            card.put("spuName", titleOf(r));
-            card.put("categoryName", metadata.get("categoryName"));
-            card.put("brandName", metadata.get("brandName"));
-            card.put("priceMinCent", metadata.get(priceView.minField()));
-            card.put("priceMaxCent", metadata.get(priceView.maxField()));
-            card.put("priceLabel", priceView.cardLabel());
-            card.put("mainImageUrl", metadata.get("mainImageUrl"));
-            return card;
-        }).toList();
+        return results.stream().map(result -> toCard(result, priceView)).toList();
+    }
+
+    /**
+     * 检索结果 → 展示单元（默认一个命中一条展示，价格按口径输出区间）
+     *
+     * @param results   检索结果（非空）
+     * @param priceView 价格口径
+     * @return 展示单元列表，顺序与入参一致
+     */
+    public static List<DisplayProduct> toDisplayProducts(List<VectorStoreGateway.VectorSearchResult> results,
+                                                         PriceView priceView) {
+        return results.stream().map(result -> new DisplayProduct(
+                titleOf(result),
+                LlmJsonSupport.str(result.metadata().get("categoryName")),
+                LlmJsonSupport.str(result.metadata().get("brandName")),
+                priceRangeText(result.metadata(), priceView),
+                toCard(result, priceView)
+        )).toList();
+    }
+
+    /**
+     * 单个检索结果 → 商品卡片
+     *
+     * @param result    检索结果
+     * @param priceView 价格口径
+     * @return 卡片（商品 ID / 名称 / 品类 / 品牌 / 主图 / 价格区间）
+     */
+    public static Map<String, Object> toCard(VectorStoreGateway.VectorSearchResult result, PriceView priceView) {
+        Map<String, Object> metadata = result.metadata();
+        Map<String, Object> card = new LinkedHashMap<>();
+        card.put("spuId", metadata.get("spuId"));
+        card.put("spuName", titleOf(result));
+        card.put("categoryName", metadata.get("categoryName"));
+        card.put("brandName", metadata.get("brandName"));
+        card.put("priceMinCent", metadata.get(priceView.minField()));
+        card.put("priceMaxCent", metadata.get(priceView.maxField()));
+        card.put("priceLabel", priceView.cardLabel());
+        card.put("mainImageUrl", metadata.get("mainImageUrl"));
+        return card;
     }
 
     /**
@@ -75,13 +102,14 @@ public final class ProductCardSupport {
     }
 
     /**
-     * 已推荐商品摘要（供下一轮 LLM 感知上轮结果）
+     * 已推荐商品摘要（供下一轮 LLM 感知上轮结果，同一标题只出现一次）
      *
-     * @param results 检索结果（非空）
+     * @param items 展示单元（非空）
      * @return 标题顿号拼接文本，带"已推荐"前缀
      */
-    public static String recommendedSummary(List<VectorStoreGateway.VectorSearchResult> results) {
-        return RECOMMENDED_PREFIX + results.stream().map(ProductCardSupport::titleOf)
+    public static String recommendedSummaryOf(List<DisplayProduct> items) {
+        return RECOMMENDED_PREFIX + items.stream().map(DisplayProduct::title)
+                .distinct()
                 .collect(Collectors.joining(RECOMMENDED_JOINER));
     }
 

@@ -5,7 +5,9 @@ import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.market.domain.distribution.StoreGoodsDomain;
 import com.newzkl.platform.base.biz.market.facade.StoreGoodsFacade;
+import com.newzkl.platform.base.biz.market.facade.model.ChannelGoodsRecordVO;
 import com.newzkl.platform.base.biz.market.facade.model.UpDownReq;
+import com.newzkl.platform.base.biz.market.model.dto.distribution.ChannelGoodsRecordDTO;
 import com.newzkl.platform.base.biz.market.model.dto.distribution.StoreGoodsDTO;
 import com.newzkl.platform.base.biz.market.model.query.distribution.StoreGoodsQuery;
 import com.newzkl.platform.base.biz.market.model.rpc.distribution.DistributionRandomRPCVO;
@@ -22,11 +24,22 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class StoreGoodsProvider implements StoreGoodsFacade {
+
+    /**
+     * 批量查询的分批条数
+     */
+    private static final int BATCH_SIZE = 200;
+
+    /**
+     * 单次查询返回条数上限
+     */
+    private static final int MAX_QUERY_LIMIT = 200;
 
     private final StoreGoodsDomain distributionDomain;
     private final GoodsApi goodsApi;
@@ -148,5 +161,63 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
         sourceMap.forEach((storeId, list) ->
                 result.put(storeId, TransferUtils.transfers(list, DistributionRandomRpcVO.class)));
         return result;
+    }
+
+    @Override
+    public List<Long> listListedSpuIds(List<Long> spuIds) {
+        if (CollUtil.isEmpty(spuIds)) {
+            return new ArrayList<>();
+        }
+        List<Long> distinctList = distinct(spuIds);
+        List<Long> listedSpuIds = new ArrayList<>();
+        for (int i = 0; i < distinctList.size(); i += BATCH_SIZE) {
+            List<Long> batch = distinctList.subList(i, Math.min(i + BATCH_SIZE, distinctList.size()));
+            listedSpuIds.addAll(distributionDomain.listListedSpuIds(batch));
+        }
+        return listedSpuIds.stream().distinct().collect(Collectors.toList());
+    }
+
+    @Override
+    public List<ChannelGoodsRecordVO> listListedRecords(List<Long> spuIds, Integer limit) {
+        if (CollUtil.isEmpty(spuIds)) {
+            return new ArrayList<>();
+        }
+        List<Long> distinctList = distinct(spuIds);
+        int safeLimit = safeLimit(limit);
+        List<ChannelGoodsRecordVO> result = new ArrayList<>();
+        for (int i = 0; i < distinctList.size(); i += BATCH_SIZE) {
+            List<Long> batch = distinctList.subList(i, Math.min(i + BATCH_SIZE, distinctList.size()));
+            List<ChannelGoodsRecordDTO> records = distributionDomain.listListedRecords(batch, safeLimit);
+            if (CollUtil.isNotEmpty(records)) {
+                result.addAll(TransferUtils.transfers(records, ChannelGoodsRecordVO.class));
+            }
+        }
+        return result;
+    }
+
+    @Override
+    public List<Long> pageGoodsIdsWithDistribution(Long lastGoodsId, Integer size) {
+        return distributionDomain.pageGoodsIdsWithDistribution(
+                lastGoodsId == null ? 0L : lastGoodsId, safeLimit(size));
+    }
+
+    /**
+     * 入参去空去重
+     *
+     * @param spuIds 商品 ID 列表
+     * @return 去重后的非空商品 ID
+     */
+    private static List<Long> distinct(List<Long> spuIds) {
+        return spuIds.stream().filter(Objects::nonNull).distinct().collect(Collectors.toList());
+    }
+
+    /**
+     * 条数钳制（空值或超出上限时取上限）
+     *
+     * @param limit 原始条数
+     * @return 钳制后的条数
+     */
+    private static int safeLimit(Integer limit) {
+        return (limit == null || limit <= 0 || limit > MAX_QUERY_LIMIT) ? MAX_QUERY_LIMIT : limit;
     }
 }

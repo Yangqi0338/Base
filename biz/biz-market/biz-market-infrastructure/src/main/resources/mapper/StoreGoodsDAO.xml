@@ -276,4 +276,46 @@
         WHERE t.rn &lt;= #{limitNum}
     </select>
 
+<!-- 批量查询处于已上架状态的商品 ID (口径同 App 端商品列表: 商品级 + 已上架 + 未删除) -->
+    <select id="queryListedSpuIds" resultType="java.lang.Long">
+        select distinct sd.goods_id
+        from store_goods sd
+        where sd.data_type = 0
+          and sd.goods_state = 0
+          and sd.del_flag = 0
+          and sd.goods_id in
+        <foreach collection="spuIds" item="spuId" open="(" separator="," close=")">
+            #{spuId}
+        </foreach>
+    </select>
+
+    <!-- 批量查询已上架铺货记录明细 (供下游按商品展开在售来源, 同商品内按售价升序) -->
+    <select id="queryListedRecords"
+            resultType="com.newzkl.platform.base.biz.market.model.dto.distribution.ChannelGoodsRecordDTO">
+        select sd.id          as storeGoodsId,
+               sd.goods_id    as spuId,
+               sd.channel_id  as channelId,
+               sd.store_id    as storeId,
+               sd.sell_price  as sellPriceCent
+        from store_goods sd
+        where sd.data_type = 0
+          and sd.goods_state = 0
+          and sd.del_flag = 0
+          and sd.goods_id in
+        <foreach collection="spuIds" item="spuId" open="(" separator="," close=")">
+            #{spuId}
+        </foreach>
+        order by sd.goods_id asc, sd.sell_price asc
+        limit #{limit}
+    </select>
+
+    <!-- 游标分页取有铺货记录的商品 ID (刻意不过滤 del_flag, 使下游能纠正已取消选品/已删除铺货的残留) -->
+    <select id="pageGoodsIdsWithDistribution" resultType="java.lang.Long">
+        select distinct sd.goods_id
+        from store_goods sd
+        where sd.goods_id &gt; #{lastGoodsId}
+        order by sd.goods_id asc
+        limit #{size}
+    </select>
+
 </mapper>

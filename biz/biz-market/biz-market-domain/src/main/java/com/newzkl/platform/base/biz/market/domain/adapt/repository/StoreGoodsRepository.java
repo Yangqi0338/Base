@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.market.domain.adapt.repository;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.market.model.dto.distribution.ChannelGoodsRecordDTO;
 import com.newzkl.platform.base.biz.market.model.dto.distribution.StoreGoodsDTO;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.biz.market.model.query.distribution.DistributionRandomPageQuery;
@@ -206,4 +207,29 @@ public interface StoreGoodsRepository {
      */
     List<StoreGoodsDTO> getByIds(List<Long> ids);
 
+    /**
+     * 批量查询处于已上架状态的商品 ID（未上架商品不返回）
+     *
+     * @param spuIds 商品 ID 列表
+     * @return 已上架的商品 ID，无命中的返回空列表
+     */
+    List<Long> queryListedSpuIds(List<Long> spuIds);
+
+    /**
+     * 批量查询已上架铺货记录明细（未上架记录不返回）
+     *
+     * @param spuIds 商品 ID 列表
+     * @param limit  返回条数上限
+     * @return 铺货记录明细，按商品 ID 升序、同商品内按售价升序
+     */
+    List<ChannelGoodsRecordDTO> queryListedRecords(List<Long> spuIds, Integer limit);
+
+    /**
+     * 游标分页取有铺货记录的商品 ID（不过滤逻辑删除，供下游纠正历史残留）
+     *
+     * @param lastGoodsId 上一页最后一个商品 ID，首页传 0
+     * @param size        单页条数
+     * @return 商品 ID 列表，无更多数据返回空列表
+     */
+    List<Long> pageGoodsIdsWithDistribution(Long lastGoodsId, Integer size);
 }

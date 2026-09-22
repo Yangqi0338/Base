@@ -1,16 +1,22 @@
 package com.newzkl.platform.base.biz.ai.infrastructure.adapt.api;
 
+import com.newzkl.platform.base.biz.ai.domain.adapt.api.ClientVisibleGoodsApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.SpuIndexApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.SpuIndexSourceApi;
 import com.newzkl.platform.base.biz.ai.infrastructure.support.QiniuImageSupport;
 import com.newzkl.platform.base.biz.ai.model.document.SpuPostDocument;
 import com.newzkl.platform.base.common.core.ai.gateway.VectorStoreGateway;
 import com.newzkl.platform.base.common.core.ai.model.enums.AiCollectionEnum;
+import cn.hutool.core.collection.CollUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 
 /**
  * 商品向量索引端口实现（文档实体定义即索引口径，从字段驱动索引）
@@ -25,8 +31,14 @@ import java.util.List;
 @RequiredArgsConstructor
 public class SpuIndexApiImpl implements SpuIndexApi {
 
+    /**
+     * 批量刷新时的分批条数
+     */
+    private static final int BATCH_SIZE = 200;
+
     private final VectorStoreGateway vectorStoreGateway;
     private final SpuIndexSourceApi spuIndexSourceApi;
+    private final ClientVisibleGoodsApi clientVisibleGoodsApi;
 
     @Override
     public void indexProduct(Long spuId) {
@@ -35,7 +47,8 @@ public class SpuIndexApiImpl implements SpuIndexApi {
             log.warn("商品不存在，跳过索引 spuId={}", spuId);
             return;
         }
-        SpuPostDocument doc = docList.get(0);
+        // 首次索引即带上可见开关，避免新审核通过的商品要等一次刷新才对
+        SpuPostDocument doc = docList.get(0).withClientVisible(isClientVisible(spuId));
 
         // 按 @EmbedField 字段拼接 Embedding 文本
         String embedText = doc.toEmbeddingText();
@@ -95,5 +108,50 @@ public class SpuIndexApiImpl implements SpuIndexApi {
         vectorStoreGateway.delete(AiCollectionEnum.SPU_POSTS.getCode(),
                 List.of(String.valueOf(spuId), SpuPostDocument.imagePointIdOf(spuId)));
         log.info("商品索引已删除 spuId={}", spuId);
+    }
+
+    @Override
+    public void refreshClientPayload(List<Long> spuIds) {
+        if (CollUtil.isEmpty(spuIds)) {
+            return;
+        }
+        String collection = AiCollectionEnum.SPU_POSTS.getCode();
+        List<Long> distinctList = spuIds.stream().filter(Objects::nonNull).distinct().toList();
+        for (int i = 0; i < distinctList.size(); i += BATCH_SIZE) {
+            List<Long> batch = distinctList.subList(i, Math.min(i + BATCH_SIZE, distinctList.size()));
+            Set<Long> visibleIds;
+            try {
+                visibleIds = new HashSet<>(clientVisibleGoodsApi.queryVisibleSpuIds(batch));
+            } catch (Exception e) {
+                log.warn("商品可见性查询失败，跳过本批 spuIds={}, {}", batch, e.getMessage());
+                continue;
+            }
+            for (Long spuId : batch) {
+                try {
+                    // 文本点与主图点共享元数据，两个点必须同时打补丁
+                    vectorStoreGateway.updateMetadata(collection,
+                            List.of(String.valueOf(spuId), SpuPostDocument.imagePointIdOf(spuId)),
+                            Map.of("clientVisible", visibleIds.contains(spuId)));
+                } catch (Exception e) {
+                    log.warn("商品可见开关刷新失败 spuId={}, {}", spuId, e.getMessage());
+                }
+            }
+        }
+        log.info("商品可见开关刷新完成 spuIdCount={}", distinctList.size());
+    }
+
+    /**
+     * 单个商品的 C 端可见判定
+     *
+     * @param spuId 商品 ID
+     * @return 是否对 C 端可见，查询失败按不可见处理
+     */
+    private boolean isClientVisible(Long spuId) {
+        try {
+            return clientVisibleGoodsApi.queryVisibleSpuIds(List.of(spuId)).contains(spuId);
+        } catch (Exception e) {
+            log.warn("商品可见性查询失败，按不可见处理 spuId={}, {}", spuId, e.getMessage());
+            return false;
+        }
     }
 }

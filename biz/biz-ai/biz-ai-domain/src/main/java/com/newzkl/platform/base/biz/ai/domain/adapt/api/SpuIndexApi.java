@@ -29,4 +29,11 @@ public interface SpuIndexApi {
      * @param spuId 商品 ID
      */
     void removeProduct(Long spuId);
+
+    /**
+     * 刷新商品的 C 端可见开关元数据（不重算向量）
+     *
+     * @param spuIds 商品 ID 列表
+     */
+    void refreshClientPayload(List<Long> spuIds);
 }

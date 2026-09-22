@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.StoreGoodsRepository;
 import com.newzkl.platform.base.biz.market.infrastructure.dao.StoreGoodsDAO;
 import com.newzkl.platform.base.biz.market.infrastructure.entity.StoreGoodsDO;
+import com.newzkl.platform.base.biz.market.model.dto.distribution.ChannelGoodsRecordDTO;
 import com.newzkl.platform.base.biz.market.model.dto.distribution.StoreGoodsDTO;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
@@ -352,6 +353,27 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
             return new ArrayList<>();
         }
         return toDTOList(storeGoodsDAO.selectByIds(ids));
+    }
+
+    @Override
+    public List<Long> queryListedSpuIds(List<Long> spuIds) {
+        if (CollectionUtils.isEmpty(spuIds)) {
+            return new ArrayList<>();
+        }
+        return storeGoodsDAO.queryListedSpuIds(spuIds);
+    }
+
+    @Override
+    public List<ChannelGoodsRecordDTO> queryListedRecords(List<Long> spuIds, Integer limit) {
+        if (CollectionUtils.isEmpty(spuIds)) {
+            return new ArrayList<>();
+        }
+        return storeGoodsDAO.queryListedRecords(spuIds, limit);
+    }
+
+    @Override
+    public List<Long> pageGoodsIdsWithDistribution(Long lastGoodsId, Integer size) {
+        return storeGoodsDAO.pageGoodsIdsWithDistribution(lastGoodsId, size);
     }
 
     /**

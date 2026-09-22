@@ -4,6 +4,7 @@ import cn.hutool.json.JSONObject;
 import com.newzkl.platform.base.biz.ai.domain.agent.AiAgentChatStrategy;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.DemandSlots;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.DemandSupport;
+import com.newzkl.platform.base.biz.ai.domain.agent.support.DisplayProduct;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.LlmJsonSupport;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.PriceView;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.ProductCardSupport;
@@ -159,6 +160,21 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
         return ProductCardSupport.priceRangeFilter(priceView(), slots.priceMin(), slots.priceMax());
     }
 
+    /** 检索命中 → 对外展示单元（默认一个命中一条，子类可展开为同一商品的多个在售来源） */
+    protected List<DisplayProduct> expand(List<VectorStoreGateway.VectorSearchResult> hits, DemandSlots slots) {
+        return ProductCardSupport.toDisplayProducts(hits, priceView());
+    }
+
+    /** 候选过采样倍数（价格过滤在展示单元阶段执行的子类需要放大候选） */
+    protected int candidateFactor() {
+        return CANDIDATE_FACTOR;
+    }
+
+    /** 单轮下发卡片上限 */
+    protected int cardLimit() {
+        return TOP_K;
+    }
+
     // ==================== 模板流程 ====================
 
     /**
@@ -221,7 +237,7 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
         List<VectorStoreGateway.VectorSearchResult> results;
         try {
             results = vectorStoreGateway.search(collection(),
-                    DemandSupport.retrievalText(slots), TOP_K * CANDIDATE_FACTOR, buildFilter(slots, scope));
+                    DemandSupport.retrievalText(slots), TOP_K * candidateFactor(), buildFilter(slots, scope));
         } catch (Exception e) {
             log.warn("{}检索失败: {}", logTag(), e.getMessage());
             return finish(sessionId, user, searchFailReply());
@@ -233,9 +249,24 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
         // 同一商品可能同时命中文本点与主图点，去重后仍按分数截断，避免单个商品占用多个展示位
         List<VectorStoreGateway.VectorSearchResult> hits = RetrievalSupport.dedupBySpu(results, TOP_K);
 
+        List<DisplayProduct> items;
+        try {
+            items = expand(hits, slots);
+        } catch (Exception e) {
+            log.warn("{}展示单元展开失败: {}", logTag(), e.getMessage());
+            return finish(sessionId, user, searchFailReply());
+        }
+        // 命中但展开阶段被过滤光（如价格全部超预算）同样按空结果收口
+        if (items.isEmpty()) {
+            return finish(sessionId, user, emptyResultReply());
+        }
+        if (items.size() > cardLimit()) {
+            items = items.subList(0, cardLimit());
+        }
+
         String advice;
         try {
-            advice = chatGateway.complete(AiChatRequest.of(buildAdviceMessages(turn, hits)));
+            advice = chatGateway.complete(AiChatRequest.of(buildAdviceMessages(turn, items)));
         } catch (Exception e) {
             log.warn("{}整体话术生成失败: {}", logTag(), e.getMessage());
             advice = null;
@@ -245,10 +276,10 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
         }
 
         chatMemory.append(sessionId, List.of(user,
-                new AiChatMessage(AiChatRole.ASSISTANT, advice + ProductCardSupport.recommendedSummary(hits))));
+                new AiChatMessage(AiChatRole.ASSISTANT, advice + ProductCardSupport.recommendedSummaryOf(items))));
 
         return List.of(
-                new AiChatChunk("", null, null, ProductCardSupport.toCards(hits, priceView())),
+                new AiChatChunk("", null, null, items.stream().map(DisplayProduct::card).toList()),
                 new AiChatChunk(advice, "STOP")
         );
     }
@@ -267,19 +298,18 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
     }
 
     /**
-     * 二轮消息：整体话术提示词 + 需求描述与候选商品摘要
+     * 二轮消息：整体话术提示词 + 需求描述与展示商品摘要
      */
-    private List<AiChatMessage> buildAdviceMessages(TurnResult turn,
-                                                    List<VectorStoreGateway.VectorSearchResult> results) {
+    private List<AiChatMessage> buildAdviceMessages(TurnResult turn, List<DisplayProduct> items) {
         StringBuilder sb = new StringBuilder();
         sb.append("用户需求：").append(DemandSupport.describe(turn.slots(), priceLabel())).append("\n\n");
         sb.append("系统检索出的匹配商品：\n");
-        for (int i = 0; i < results.size(); i++) {
-            var r = results.get(i);
-            sb.append(i + 1).append(". ").append(ProductCardSupport.titleOf(r))
-                    .append(" | ").append(LlmJsonSupport.str(r.metadata().get("categoryName")))
-                    .append(" | ").append(LlmJsonSupport.str(r.metadata().get("brandName")))
-                    .append(" | ").append(ProductCardSupport.priceRangeText(r.metadata(), priceView())).append("元\n");
+        for (int i = 0; i < items.size(); i++) {
+            DisplayProduct item = items.get(i);
+            sb.append(i + 1).append(". ").append(item.title())
+                    .append(" | ").append(item.categoryName())
+                    .append(" | ").append(item.brandName())
+                    .append(" | ").append(item.priceText()).append("元\n");
         }
         sb.append("\n").append(adviceInstruction());
         return List.of(
