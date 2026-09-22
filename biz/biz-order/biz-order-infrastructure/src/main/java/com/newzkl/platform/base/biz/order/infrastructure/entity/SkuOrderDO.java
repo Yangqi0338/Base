@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.order.infrastructure.entity;
 
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.newzkl.platform.base.common.core.model.money.Money;
 
 import com.newzkl.platform.base.biz.order.model.vo.OrderSkuInfo;
@@ -13,7 +14,9 @@ import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import org.dromara.autotable.annotation.ColumnType;
 import org.dromara.autotable.annotation.Index;
+import org.dromara.autotable.annotation.mysql.MysqlTypeConstant;
 import org.dromara.mpe.autofill.annotation.JsonSerializable;
 
 import java.time.LocalDateTime;
@@ -25,7 +28,7 @@ import java.time.LocalDateTime;
  */
 @EqualsAndHashCode(callSuper = true)
 @Data
-@TableName
+@TableName(autoResultMap = true)
 public class SkuOrderDO extends BaseDO {
 
     /**
@@ -99,8 +102,12 @@ public class SkuOrderDO extends BaseDO {
     private String spuName;
     /**
      * 内嵌SPU/SKU信息(下沉自SpuOrder)
+     *
+     * @ext JSON 快照长度不定, 用 TEXT 避免 AutoTable 收窄 varchar(255) 时被已有数据撑爆
      */
+    @JsonUnwrapped
     @JsonSerializable
+    @ColumnType(value = MysqlTypeConstant.TEXT)
     private OrderSkuInfo orderSkuInfo;
     /**
      * 购买数量

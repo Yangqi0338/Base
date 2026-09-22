@@ -11,6 +11,7 @@ import com.newzkl.platform.base.biz.course.model.follow.res.UserFollowRes;
 import com.newzkl.platform.base.biz.course.model.lecturer.res.LecturerRes;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
+import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -63,7 +64,10 @@ public class UserLecturerFollowDomainImpl implements UserLecturerFollowDomain {
 
     @Override
     public IPage<UserFollowRes> pageQueryFollowList(UserFollowQuery query) {
-        ThrowsException.isNull(query.getUserId(), BaseErrorCode.USER_NOT_LOGIN, "关注列表");
+        // userId 不传查当前登录人, 传了按参数查(后台代查场景)
+        if (query.getUserId() == null) {
+            query.setUserId(SecurityUtils.getAccountId());
+        }
         Page<UserFollowRes> page = userLecturerFollowRepository.pageList(query);
         return page;
     }
