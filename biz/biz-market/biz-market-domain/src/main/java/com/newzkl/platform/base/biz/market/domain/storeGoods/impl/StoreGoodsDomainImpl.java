@@ -6,7 +6,10 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.StoreApi;
+import com.newzkl.platform.base.biz.market.domain.adapt.api.StoreGoodsEventApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.StoreGoodsRepository;
+import com.newzkl.platform.base.biz.market.domain.distribution.StoreGoodsDomain;
+import com.newzkl.platform.base.biz.market.model.dto.distribution.ChannelGoodsRecordDTO;
 import com.newzkl.platform.base.biz.market.domain.storeGoods.StoreGoodsDomain;
 import com.newzkl.platform.base.biz.market.facade.model.UpDownReq;
 import com.newzkl.platform.base.biz.market.model.dto.distribution.StateNotifyDTO;
@@ -57,6 +60,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     private final StoreGoodsRepository storeGoodsRepository;
     private final GoodsApi goodsApi;
     private final StoreApi storeApi;
+    private final StoreGoodsEventApi storeGoodsEventApi;
 
     @Override
     public void upDownEvent(UpDownReq upDownReq) {
@@ -69,6 +73,8 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         storeGoodsQuery.setStateNot(state);
         storeGoodsQuery.setGoodsIds(upDownReq.getSpuIdList());
         int effectRows = storeGoodsRepository.update(storeGoodsDTO, storeGoodsQuery);
+        // 平台强制上下架会改变商品对 C 端的可见性, 通知下游刷新
+        storeGoodsEventApi.publishListedChange(upDownReq.getSpuIdList());
     }
 
     @Override
@@ -104,6 +110,8 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             stateNotifyDTO.setDistributionId(spuDistribution.getId());
             stateNotifyDTO.setGoodsId(spuDistribution.getGoodsId());
             stateNotifyDTO.setGoodsState(goodsState);
+            // 上架与下架两条分支都改变可见性, 统一在分支外投递
+            storeGoodsEventApi.publishListedChange(List.of(spuDistribution.getGoodsId()));
             return stateNotifyDTO;
         }
         return null;
@@ -172,6 +180,8 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         if (CollUtil.isNotEmpty(newStoreGoodsList)) {
             // 批量保存铺货数据
             storeGoodsRepository.batchSave(newStoreGoodsList);
+            // 重复铺货时可能已存在上架记录, 统一通知下游刷新
+            storeGoodsEventApi.publishListedChange(List.of(goodsId));
         }
     }
 
@@ -246,6 +256,23 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         StoreGoodsDTO dto = new StoreGoodsDTO();
         dto.setGoodsState(goodsState);
         storeGoodsRepository.update(dto, query);
+        // 状态变更改变商品对 C 端的可见性, 通知下游刷新
+        storeGoodsEventApi.publishListedChange(List.of(req.getGoodsId()));
+    }
+
+    @Override
+    public List<Long> listListedSpuIds(List<Long> spuIds) {
+        return storeGoodsRepository.queryListedSpuIds(spuIds);
+    }
+
+    @Override
+    public List<ChannelGoodsRecordDTO> listListedRecords(List<Long> spuIds, Integer limit) {
+        return storeGoodsRepository.queryListedRecords(spuIds, limit);
+    }
+
+    @Override
+    public List<Long> pageGoodsIdsWithDistribution(Long lastGoodsId, Integer size) {
+        return storeGoodsRepository.pageGoodsIdsWithDistribution(lastGoodsId, size);
     }
 
     private StoreGoodsDTO buildStoreGoods(DistributionGoodsInfoVO distributionGoodsInfoVO, Long channelId, Long goodsId) {
@@ -271,6 +298,15 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     @Override
     public void delGoods(Long goodsId) {
         storeGoodsRepository.delGoods(goodsId, SecurityUtils.getAccountId());
+        // 删除铺货后可能不再有在架记录, 通知下游刷新
+        storeGoodsEventApi.publishListedChange(List.of(goodsId));
+    }
+
+    @Override
+    public void recoverGoods(Long goodsId) {
+        storeGoodsRepository.recoverGoods(goodsId, SecurityUtils.getAccountId());
+        // 恢复铺货后可能重新可见, 通知下游刷新
+        storeGoodsEventApi.publishListedChange(List.of(goodsId));
     }
 
     @Override
@@ -295,7 +331,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         uniqueGoodsIdList.forEach(goodsId -> {
             storeGoodsRepository.delGoods(goodsId, accountId);
         });
-
+        storeGoodsEventApi.publishListedChange(uniqueGoodsIdList);
     }
 
     @Override
@@ -342,11 +378,29 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     @Override
     public void platformStoreListed(Long id) {
         storeGoodsRepository.platformStoreListed(id);
+        publishListedChangeByDistributionId(id);
     }
 
     @Override
     public void platformStoreUnlisted(Long id) {
         storeGoodsRepository.platformStoreUnlisted(id);
+        publishListedChangeByDistributionId(id);
+    }
+
+    /**
+     * 按铺货记录 ID 反查商品 ID 后投递可见性变更
+     *
+     * @param distributionId 铺货记录 ID
+     */
+    private void publishListedChangeByDistributionId(Long distributionId) {
+        List<StoreGoodsDTO> storeGoodsList = storeGoodsRepository.getByIds(List.of(distributionId));
+        if (CollUtil.isEmpty(storeGoodsList)) {
+            return;
+        }
+        storeGoodsEventApi.publishListedChange(storeGoodsList.stream()
+                .map(StoreGoodsDTO::getGoodsId)
+                .filter(Objects::nonNull)
+                .toList());
     }
 
     @Override

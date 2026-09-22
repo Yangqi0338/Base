@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
 import com.baomidou.mybatisplus.core.toolkit.StringUtils;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.infrastructure.entity.StoreGoodsDO;
+import com.newzkl.platform.base.biz.market.model.dto.distribution.ChannelGoodsRecordDTO;
 import com.newzkl.platform.base.biz.market.model.query.distribution.DistributionRandomPageQuery;
 import com.newzkl.platform.base.biz.market.model.query.distribution.DistributionsPageQuery;
 import com.newzkl.platform.base.biz.market.model.query.distribution.DistributionsQuery;
@@ -85,6 +86,32 @@ public interface StoreGoodsDAO extends BaseMapper<StoreGoodsDO> {
      * 根据门店ID列表随机查询铺货信息
      */
     List<DistributionRandomRPCVO> queryRandomDistributionByStoreIdList(@Param("storeIdList") List<Long> storeIdList, @Param("limitNum") Integer limitNum);
+
+    /**
+     * 批量查询处于已上架状态的商品 ID
+     *
+     * @param spuIds 商品 ID 列表
+     * @return 已上架的商品 ID
+     */
+    List<Long> queryListedSpuIds(@Param("spuIds") List<Long> spuIds);
+
+    /**
+     * 批量查询已上架铺货记录明细
+     *
+     * @param spuIds 商品 ID 列表
+     * @param limit  返回条数上限
+     * @return 铺货记录明细
+     */
+    List<ChannelGoodsRecordDTO> queryListedRecords(@Param("spuIds") List<Long> spuIds, @Param("limit") Integer limit);
+
+    /**
+     * 游标分页取有铺货记录的商品 ID
+     *
+     * @param lastGoodsId 上一页最后一个商品 ID
+     * @param size        单页条数
+     * @return 商品 ID 列表
+     */
+    List<Long> pageGoodsIdsWithDistribution(@Param("lastGoodsId") Long lastGoodsId, @Param("size") Integer size);
 
     /**
      * 构建 StoreGoods 查询条件的 QueryWrapper

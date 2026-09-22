@@ -41,7 +41,11 @@ public class BizCountMap extends ArrayList<Map<String, Object>> implements Seria
         this.forEach((map)-> {
             map.forEach((k,v)-> {
                 if (!StrUtil.containsIgnoreCase(k,"count")) {
-                    MapUtil.renameKey(map, k, StrUtil.toCamelCase(k));
+                    String camelKey = StrUtil.toCamelCase(k);
+                    // 已经是目标驼峰形式(如 gmv/amount/income)无需重命名, 否则 Hutool 视目标键已存在而抛异常
+                    if (!k.equals(camelKey) && !map.containsKey(camelKey)) {
+                        MapUtil.renameKey(map, k, camelKey);
+                    }
                 }
             });
         });
