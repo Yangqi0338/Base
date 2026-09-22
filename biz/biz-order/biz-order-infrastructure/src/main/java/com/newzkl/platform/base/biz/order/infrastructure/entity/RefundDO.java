@@ -10,6 +10,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum;
 import lombok.Data;
 import org.dromara.autotable.annotation.Index;
 import org.dromara.autotable.annotation.OldColumnName;
@@ -53,6 +54,11 @@ public class RefundDO extends BaseDO {
      * 渠道类型
      */
     private SpuEnum.ChannelType spuChannelType;
+    /**
+     * 外部平台来源
+     * @ext 三方单来源, 非外部单为 null
+     */
+    private ThirdPartyOrderEnum.PlatformTypeEnum platformType;
     /**
      * 门店ID
      */

@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.ai.domain.agent.strategy.shopping;
 
 import cn.hutool.json.JSONObject;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.DemandSlots;
+import com.newzkl.platform.base.biz.ai.domain.agent.support.PriceView;
 import com.newzkl.platform.base.biz.ai.domain.agent.strategy.AbsRetrievalChatStrategy;
 import com.newzkl.platform.base.biz.ai.model.agent.AiAgentChatReq;
 import com.newzkl.platform.base.biz.ai.model.document.UserThinkPostDocument;
@@ -74,6 +75,14 @@ public class ShoppingGuideChatStrategy extends AbsRetrievalChatStrategy {
     @Override
     protected String priceLabel() {
         return ShoppingGuidePrompts.PRICE_LABEL;
+    }
+
+    /**
+     * 价格口径：消费者只看销售价，供货价不得下发
+     */
+    @Override
+    protected PriceView priceView() {
+        return PriceView.sale();
     }
 
     @Override

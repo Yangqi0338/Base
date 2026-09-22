@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.ai.infrastructure.adapt.api;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.SpuIndexSourceApi;
 import com.newzkl.platform.base.biz.ai.model.document.SpuPostDocument;
 import com.newzkl.platform.base.biz.goods.facade.ISpuFacade;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -56,11 +57,22 @@ public class SpuIndexSourceApiImpl implements SpuIndexSourceApi {
                 spu.getAccountId(),
                 spu.getCategoryId(),
                 spu.getBrandName(),
-                spu.getSalePrice() != null ? spu.getSalePrice().getCent() : null,
+                // 价格区间（审核通过时写入的权威聚合值，分单位）
+                cent(spu.getSalePriceBegan()),
+                cent(spu.getSalePriceEnd()),
+                cent(spu.getSupplierPriceBegan()),
+                cent(spu.getSupplierPriceEnd()),
                 // 主图（单张，进 payload 供卡片渲染，另以图片向量单独建点）
                 spu.getImg(),
                 null, // auditPassTime（后续从事件流取）
                 LocalDateTime.now()  // indexedAt
         );
+    }
+
+    /**
+     * 金额 → 分（未设置返回 null）
+     */
+    private static Long cent(Money money) {
+        return money == null || money.isNull() ? null : money.getCent();
     }
 }

@@ -135,6 +135,24 @@ public class ApiSpuVO implements Serializable {
      * 冗余: 供货价起始
      */
     private Money supplierPriceBegan;
+
+    /**
+     * 供货价区间上限
+     * @ext 由审核通过时的 SKU 供货价聚合得出
+     */
+    private Money supplierPriceEnd;
+
+    /**
+     * 销售价区间下限
+     * @ext 由审核通过时的 SKU 销售价聚合得出
+     */
+    private Money salePriceBegan;
+
+    /**
+     * 销售价区间上限
+     * @ext 由审核通过时的 SKU 销售价聚合得出
+     */
+    private Money salePriceEnd;
     /**
      * 运费模板id (查询)
      */

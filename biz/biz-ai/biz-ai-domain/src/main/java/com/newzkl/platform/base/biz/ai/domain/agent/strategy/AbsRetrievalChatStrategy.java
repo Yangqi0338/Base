@@ -5,6 +5,7 @@ import com.newzkl.platform.base.biz.ai.domain.agent.AiAgentChatStrategy;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.DemandSlots;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.DemandSupport;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.LlmJsonSupport;
+import com.newzkl.platform.base.biz.ai.domain.agent.support.PriceView;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.ProductCardSupport;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.RetrievalSupport;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.TurnResult;
@@ -59,6 +60,12 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
      */
     protected static final String TURN_FAIL_REPLY = "回答生成失败，请稍后再试";
 
+    /** 追问动作名（价格解析失败时回到追问） */
+    protected static final String ACTION_ASK = "ASK";
+
+    /** 价格缺失项名（回到追问时提示缺失价格区间） */
+    private static final String PRICE_MISSING_NAME = "priceRange";
+
     protected final AiChatGateway chatGateway;
     protected final AiChatMemory chatMemory;
     protected final VectorStoreGateway vectorStoreGateway;
@@ -90,14 +97,25 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
     /** 合法动作白名单（不在白名单的判定视为解析失败） */
     protected abstract Set<String> allowedActions();
 
-    /** 判定 JSON 的槽位字段 → 需求槽位 */
+    /** 判定 JSON 的槽位字段 → 需求槽位
+     *
+     * <p>返回 null 表示模型给出的价格无法解析为数值，模板会改为追问价位而非静默丢弃价格
+     */
     protected abstract DemandSlots toSlots(JSONObject slots);
 
     /** 需求描述中的价格文案（如 价位 / 预算） */
     protected abstract String priceLabel();
 
+    /** 价格口径（决定价格过滤字段与卡片价格标签，不同身份可见价格不同） */
+    protected abstract PriceView priceView();
+
     /** 判定解析失败话术 */
     protected abstract String parseFailReply();
+
+    /** 价格无法解析为数值时的追问话术（默认沿用判定失败话术） */
+    protected String priceParseFailReply() {
+        return parseFailReply();
+    }
 
     /** 检索异常话术 */
     protected abstract String searchFailReply();
@@ -136,10 +154,9 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
         return AiCollectionEnum.SPU_POSTS.getCode();
     }
 
-    /** 槽位与范围 → 检索过滤条件（默认仅价格区间，全空返回空 Map 不过滤） */
+    /** 槽位与范围 → 检索过滤条件（默认仅价格区间相交，全空返回空 Map 不过滤） */
     protected Map<String, Object> buildFilter(DemandSlots slots, SelectionScope scope) {
-        Map<String, Object> range = ProductCardSupport.priceRange(slots.priceMin(), slots.priceMax());
-        return range.isEmpty() ? Map.of() : Map.of("salePriceCent", range);
+        return ProductCardSupport.priceRangeFilter(priceView(), slots.priceMin(), slots.priceMax());
     }
 
     // ==================== 模板流程 ====================
@@ -231,7 +248,7 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
                 new AiChatMessage(AiChatRole.ASSISTANT, advice + ProductCardSupport.recommendedSummary(hits))));
 
         return List.of(
-                new AiChatChunk("", null, null, ProductCardSupport.toCards(hits)),
+                new AiChatChunk("", null, null, ProductCardSupport.toCards(hits, priceView())),
                 new AiChatChunk(advice, "STOP")
         );
     }
@@ -262,7 +279,7 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
             sb.append(i + 1).append(". ").append(ProductCardSupport.titleOf(r))
                     .append(" | ").append(LlmJsonSupport.str(r.metadata().get("categoryName")))
                     .append(" | ").append(LlmJsonSupport.str(r.metadata().get("brandName")))
-                    .append(" | ").append(ProductCardSupport.priceYuan(r.metadata().get("salePriceCent"))).append("元\n");
+                    .append(" | ").append(ProductCardSupport.priceRangeText(r.metadata(), priceView())).append("元\n");
         }
         sb.append("\n").append(adviceInstruction());
         return List.of(
@@ -284,13 +301,35 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
             return null;
         }
         try {
-            JSONObject slots = obj.getJSONObject("slots");
-            return new TurnResult(action, toSlots(slots),
+            DemandSlots slots = toSlots(obj.getJSONObject("slots"));
+            if (slots == null) {
+                // 模型给出了价格却解析不出数值：不静默丢弃价格，改为回到追问
+                log.warn("{}价格解析失败，改为追问价位: {}", logTag(), response);
+                return new TurnResult(ACTION_ASK, null, List.of(PRICE_MISSING_NAME), priceParseFailReply());
+            }
+            return new TurnResult(action, normalizeSlots(slots),
                     LlmJsonSupport.strList(obj.getJSONArray("missing")), obj.getStr("reply"));
         } catch (Exception e) {
             log.warn("{}槽位解析失败: {}", logTag(), response, e);
             return null;
         }
+    }
+
+    /**
+     * 槽位归一（价格区间上下限颠倒时交换，避免生成永不相交的过滤条件）
+     *
+     * @param slots 原始槽位
+     * @return 归一后的槽位
+     */
+    private DemandSlots normalizeSlots(DemandSlots slots) {
+        Long priceMin = slots.priceMin();
+        Long priceMax = slots.priceMax();
+        if (priceMin != null && priceMax != null && priceMin > priceMax) {
+            log.warn("{}价格区间上下限颠倒，已交换: min={}, max={}", logTag(), priceMin, priceMax);
+            return new DemandSlots(slots.category(), priceMax, priceMin,
+                    slots.audience(), slots.scenario(), slots.style());
+        }
+        return slots;
     }
 
     // ==================== 通用工具 ====================

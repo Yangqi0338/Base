@@ -895,7 +895,8 @@ public class OrderDomainImpl implements OrderDomain {
         skuOrder.setCount(orderGoodsInfoVO.getBugNum());
         skuOrder.setSpuName(orderGoodsInfoVO.getSpuName());
         skuOrder.setSpuImg(orderGoodsInfoVO.getSpuImg());
-        skuOrder.setSkuSaleAttribute(orderGoodsInfoVO.getSaleAttribute());
+        // 落库走 JSON 数组串 (json 列), saleAttribute 是展示拼接串, 直落会被 RawJsonStringTypeHandler quote
+        skuOrder.setSkuSaleAttribute(orderGoodsInfoVO.getSaleAttributeJson());
         skuOrder.setSpuName(orderGoodsInfoVO.getSpuName());
         skuOrder.setSkuSalePrice(orderGoodsInfoVO.getSupplierPrice());
         skuOrder.setSkuSupplierPrice(orderGoodsInfoVO.getSkuSupplyPrice());

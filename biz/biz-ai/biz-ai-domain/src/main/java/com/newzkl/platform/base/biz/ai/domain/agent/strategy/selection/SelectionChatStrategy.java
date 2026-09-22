@@ -3,6 +3,8 @@ package com.newzkl.platform.base.biz.ai.domain.agent.strategy.selection;
 import cn.hutool.json.JSONObject;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.SelectionScopeApi;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.DemandSlots;
+import com.newzkl.platform.base.biz.ai.domain.agent.support.LlmJsonSupport;
+import com.newzkl.platform.base.biz.ai.domain.agent.support.PriceView;
 import com.newzkl.platform.base.biz.ai.domain.agent.strategy.AbsRetrievalChatStrategy;
 import com.newzkl.platform.base.biz.ai.model.enums.AiAgentType;
 import com.newzkl.platform.base.biz.ai.model.selection.SelectionScope;
@@ -19,7 +21,7 @@ import java.util.Set;
 /**
  * 选品助手策略（渠道商，需求澄清 → 确认 → 范围内检索）
  *
- * <p>必要信息为品类、价格区间、人群或场景，缺则追问、齐则复述待确认、确认后检索</p>
+ * <p>必要信息为商品品类与价格区间，缺则追问、齐则复述待确认、确认后检索</p>
  * <p>范围硬约束：检索前实时查渠道商选品范围，绑定市场时以可选商品作前置过滤，
  * 无范围限制时按全量商品池检索</p>
  * <p>容错口径：范围查询失败、范围为空、检索异常、空结果均短路返回对应话术</p>
@@ -75,6 +77,14 @@ public class SelectionChatStrategy extends AbsRetrievalChatStrategy {
         return SelectionPrompts.PRICE_LABEL;
     }
 
+    /**
+     * 价格口径：渠道商看平台设置的供货价
+     */
+    @Override
+    protected PriceView priceView() {
+        return PriceView.supply();
+    }
+
     @Override
     protected String searchAction() {
         return ACTION_SEARCH;
@@ -90,8 +100,20 @@ public class SelectionChatStrategy extends AbsRetrievalChatStrategy {
         if (slots == null) {
             return new DemandSlots(null, null, null, null, null, null);
         }
-        return new DemandSlots(slots.getStr("category"), slots.getLong("priceMin"), slots.getLong("priceMax"),
-                slots.getStr("audience"), slots.getStr("scenario"), slots.getStr("style"));
+        Long priceMin = slots.getLong("priceMin");
+        Long priceMax = slots.getLong("priceMax");
+        // 模型给了价格却解析不出数值（如 "100元"）：交模板追问，不静默丢价
+        if ((priceMin == null && LlmJsonSupport.hasValue(slots, "priceMin"))
+                || (priceMax == null && LlmJsonSupport.hasValue(slots, "priceMax"))) {
+            return null;
+        }
+        // 选品只采集商品品类与价格区间，人群/场景/风格暂不参与
+        return new DemandSlots(slots.getStr("category"), priceMin, priceMax, null, null, null);
+    }
+
+    @Override
+    protected String priceParseFailReply() {
+        return SelectionPrompts.PRICE_PARSE_FAIL_REPLY;
     }
 
     @Override

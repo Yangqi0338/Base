@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.model.goods.entity.virtual;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.Data;
 
@@ -44,9 +45,9 @@ public class SeatPackage {
     private String packageDescribe;
 
     /**
-     * 状态：0 禁用,1 启用
+     * 状态
      */
-    private Integer state;
+    private CommonEnum.YesOrNo state;
 
     /**
      * 状态：0 正常,1 已删除
