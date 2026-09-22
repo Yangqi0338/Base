@@ -16,7 +16,7 @@ import java.util.List;
 /**
  * LLM 流式对话策略基类（系统提示词 + 会话历史 + 用户消息 → LLM 增量流）
  *
- * <p>通用/选品/上品等纯 LLM 对话 Agent 继承本类，
+ * <p>纯 LLM 对话 Agent 继承本类，
  * 只需提供 {@link #agentType()} 与 {@link #systemPrompt()}</p>
  *
  * @author KC

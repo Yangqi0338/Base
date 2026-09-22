@@ -27,10 +27,13 @@ import java.util.*;
  * - spu_posts → 多模态向量模型（qwen2.5-vl-embedding，文本和图片同一向量空间，支持以文搜图）
  * - user_think_posts → 文本向量模型（qwen3.7-text-embedding-flash）
  *
- * <p>图片入库（{@link #addImages}）绕开 Spring AI 的 QdrantVectorStore（只接受文本），
- * 用多模态模型算出向量后经 QdrantClient 原生 upsert；point id 与 Spring AI 一致
- * 使用 {@code UUID.nameUUIDFromBytes} 由业务 id 派生，payload 带 {@code _id} 与
- * {@code doc_content}（存图片 URL）对齐文本点的结构。
+ * <p>文本与图片入库均绕开 Spring AI 的 QdrantVectorStore，用 collection 绑定的模型算出向量后
+ * 经 QdrantClient 原生 upsert：一是 Spring AI 只接受文本、无法入库图片，
+ * 二是它把 Long 元数据写成字符串，会让文本点与图片点的数值字段类型不一致，
+ * 导致范围/IN 过滤对文本点失效
+ *
+ * <p>两类点共用同一套口径：point id 用 {@code UUID.nameUUIDFromBytes} 由业务 id 派生，
+ * payload 带 {@code _id}（业务 id）与 {@code doc_content}（文本原文或图片 URL）
  *
  * @author KC
  */
@@ -90,15 +93,35 @@ public class QdrantVectorStoreGateway implements VectorStoreGateway {
 
     @Override
     public void add(String collection, List<String> texts, Map<String, Object> metadata, List<String> ids) {
-        QdrantVectorStore store = getStore(collection);
-        List<Document> documents = new ArrayList<>();
-        for (int i = 0; i < texts.size(); i++) {
+        if (texts.size() != ids.size()) {
+            throw new IllegalArgumentException("texts 与 ids 数量不一致");
+        }
+        // 绕开 Spring AI 的 QdrantVectorStore：它把 Long 元数据写成字符串，
+        // 会导致同一采集内文本点与图片点类型不一致，数值过滤（范围/IN）对文本点失效
+        List<float[]> vectors = embedTexts(collection, texts);
+        List<Points.PointStruct> points = new ArrayList<>();
+        for (int i = 0; i < ids.size(); i++) {
             Map<String, Object> meta = new HashMap<>(metadata);
             meta.put("_id", ids.get(i));
-            // QdrantVectorStore 要求 Document id 为 UUID 格式，业务 id 派生 UUID 后与 addImages 的 point id 规则一致
-            documents.add(new Document(toUuidString(ids.get(i)), texts.get(i), meta));
+            meta.put("doc_content", texts.get(i));
+            points.add(Points.PointStruct.newBuilder()
+                    .setId(PointIdFactory.id(UUID.nameUUIDFromBytes(ids.get(i).getBytes(StandardCharsets.UTF_8))))
+                    .setVectors(VectorsFactory.vectors(VectorFactory.vector(toFloatList(vectors.get(i)))))
+                    .putAllPayload(toPayload(meta))
+                    .build());
         }
-        store.add(documents);
+        try {
+            qdrantClient.upsertAsync(collection, points).get();
+        } catch (Exception e) {
+            throw new IllegalStateException("Qdrant 文本向量入库失败: collection=" + collection + ", " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * 文本转向量（用 collection 绑定的 EmbeddingModel，与检索侧同一模型）
+     */
+    private List<float[]> embedTexts(String collection, List<String> texts) {
+        return getModelForCollection(collection).embed(texts);
     }
 
     @Override

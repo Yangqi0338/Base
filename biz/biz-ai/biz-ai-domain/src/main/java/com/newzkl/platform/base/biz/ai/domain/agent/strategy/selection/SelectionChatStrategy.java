@@ -20,7 +20,7 @@ import java.util.Set;
 /**
  * 选品助手策略（渠道商，需求澄清 → 确认 → 范围内检索）
  *
- * <p>必要信息为品类、价格区间、人群或场景，缺则追问、齐则复述待确认、确认后检索</p>
+ * <p>必要信息为商品品类与价格区间，缺则追问、齐则复述待确认、确认后检索</p>
  * <p>范围硬约束：检索前实时查渠道商选品范围，绑定市场时以可选商品作前置过滤，
  * 无范围限制时按全量商品池检索</p>
  * <p>容错口径：范围查询失败、范围为空、检索异常、空结果均短路返回对应话术</p>
@@ -99,8 +99,9 @@ public class SelectionChatStrategy extends AbsRetrievalChatStrategy {
         if (slots == null) {
             return new DemandSlots(null, null, null, null, null, null);
         }
+        // 选品只采集商品品类与价格区间，人群/场景/风格暂不参与
         return new DemandSlots(slots.getStr("category"), slots.getLong("priceMin"), slots.getLong("priceMax"),
-                slots.getStr("audience"), slots.getStr("scenario"), slots.getStr("style"));
+                null, null, null);
     }
 
     @Override

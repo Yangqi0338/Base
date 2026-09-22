@@ -32,15 +32,28 @@ public final class RetrievalSupport {
         if (results == null || results.isEmpty() || limit <= 0) {
             return List.of();
         }
-        Map<Object, VectorStoreGateway.VectorSearchResult> bestPerSpu = new LinkedHashMap<>();
+        Map<String, VectorStoreGateway.VectorSearchResult> bestPerSpu = new LinkedHashMap<>();
         for (VectorStoreGateway.VectorSearchResult result : results) {
-            Object key = result.metadata().getOrDefault("spuId", result.id());
-            bestPerSpu.merge(key, result,
+            bestPerSpu.merge(spuKey(result), result,
                     (exist, candidate) -> exist.score() >= candidate.score() ? exist : candidate);
         }
         return bestPerSpu.values().stream()
                 .sorted(Comparator.comparingDouble(VectorStoreGateway.VectorSearchResult::score).reversed())
                 .limit(limit)
                 .toList();
+    }
+
+    /**
+     * 商品去重键（统一转文本：同一数值在不同写入路径下可能落地为数字或字符串）
+     *
+     * @param result 检索结果
+     * @return 去重键，商品标识缺失时退化为结果自身标识
+     */
+    private static String spuKey(VectorStoreGateway.VectorSearchResult result) {
+        Object spuId = result.metadata().get("spuId");
+        if (spuId instanceof Number number) {
+            return String.valueOf(number.longValue());
+        }
+        return spuId != null ? String.valueOf(spuId) : result.id();
     }
 }
