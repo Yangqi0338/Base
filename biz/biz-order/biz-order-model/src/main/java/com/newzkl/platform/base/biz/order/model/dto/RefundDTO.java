@@ -10,6 +10,7 @@ import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.Data;
 
@@ -50,6 +51,11 @@ public class RefundDTO extends BaseDTO {
 	 * 渠道类型 0 供货商品 1 自营商品
 	 */
 	private SpuEnum.ChannelType spuChannelType;
+	/**
+	 * 外部平台来源
+	 * @ext 三方单来源, 非外部单为 null
+	 */
+	private ThirdPartyOrderEnum.PlatformTypeEnum platformType;
 	/**
 	 * 门店ID
 	 */
@@ -204,8 +210,8 @@ public class RefundDTO extends BaseDTO {
 				refundItem.setCount(refundItemCommand.getCount());
 			}
 			refundItem.setOutSkuId(orderItemVO.getOutSkuId());
-			refundItem.setSpuName(orderVO.getSpuName());
-			refundItem.setSpuImg(orderVO.getSpuImg());
+			refundItem.setSpuName(orderItemVO.getSpuName());
+			refundItem.setSpuImg(orderItemVO.getSkuImg());
 			refundItem.setSkuSaleAttribute(orderItemVO.getSkuSaleAttribute());
             // 售后金额 = 铺货金额 + 运费 - 优惠 (金额可能为 null, null 按 0 处理)
             refundItem.setRefundAmount((orderItemVO.getStoreAmount() == null ? Money.ZERO : orderItemVO.getStoreAmount())
@@ -224,6 +230,7 @@ public class RefundDTO extends BaseDTO {
 		}
 		this.orderType = orderVO.getOrderType();
 		this.spuChannelType = orderVO.getSpuChannelType();
+		this.platformType = orderVO.getPlatformType();
 		this.storeId = orderVO.getStoreId();
 		this.memberId = orderVO.getMemberId();
 		this.setOrderNo(orderVO.getOrderNo());

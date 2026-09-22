@@ -41,6 +41,7 @@ import com.newzkl.platform.base.common.ddd.model.constant.RefundErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.sys.DictEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -103,6 +104,11 @@ public class RefundDomainImpl implements RefundDomain {
         if(OrderEnum.State.SUCCESS == orderVO.getOrderState()
             || OrderEnum.State.CLOSE == orderVO.getOrderState()){
             ThrowsException.exception(RefundErrorCode.ORDER_STATE_CANNOT);
+        }
+        //会订货平台订单进入派发中及之后的状态不允许申请售后
+        if(ThirdPartyOrderEnum.PlatformTypeEnum.HUI_DING_HUO == orderVO.getPlatformType()
+            && orderVO.getOrderState().getCode() >= OrderEnum.State.SENDING.getCode()){
+            ThrowsException.exception(RefundErrorCode.ORDER_STATE_CANNOT, "会订货订单派发货后, 不能申请售后");
         }
         //SKU订单售后信息查询
         List<SkuRefundDTO> skuRefundResList = orderRepository.skuRefundResList(orderVO.getOrderNo(), null);

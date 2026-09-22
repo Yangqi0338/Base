@@ -6,6 +6,7 @@ import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
 import lombok.Data;
@@ -34,6 +35,11 @@ public class OrderVO extends BaseRes {
       * 外部订单号
       */
      private String outOrderNo;
+     /**
+      * 外部平台来源
+      * @ext 三方单来源, 非外部单为 null
+      */
+     private ThirdPartyOrderEnum.PlatformTypeEnum platformType;
      /**
      * 收货信息值对象
      */
