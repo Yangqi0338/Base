@@ -30,6 +30,7 @@ import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.GoodsCountVO;
 import com.newzkl.platform.base.common.ddd.facade.GoodsVO;
 import com.newzkl.platform.base.common.ddd.facade.SpuQuery;
+import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -64,6 +65,10 @@ import java.util.List;
 @Repository
 @RequiredArgsConstructor
 public class SpuRepositoryImpl extends RepositorySupport implements SpuRepository {
+
+    /** 游标分页单页最大条数（防止调用方传入超大 limit）
+     */
+    private static final int PAGE_LIMIT_MAX = 200;
 
     private final SpuDAO spuDAO;
     private final SkuDAO skuDAO;
@@ -133,6 +138,19 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
     @Override
     public List<SpuDTO> listSelect(SpuQuery spuQuery) {
         return TransferUtils.transfers(spuDAO.selectList(spuDAO.getLw(spuQuery)), SpuDTO.class);
+    }
+
+    @Override
+    public List<Long> pageSuccAuditSpuIds(Long lastSpuId, Integer size) {
+        int limit = size == null || size <= 0 ? PAGE_LIMIT_MAX : Math.min(size, PAGE_LIMIT_MAX);
+        BaseLambdaQueryWrapper<SpuDO> wrapper = new BaseLambdaQueryWrapper<>(SpuDO.class);
+        // 商品池口径: 只取审核通过的商品, 其余商品不会有向量点
+        wrapper.notEmptyEq(SpuDO::getAuditState, AuditEnum.State.SUCCESS);
+        // 游标按主键升序, 首页传 0
+        wrapper.gt(SpuDO::getId, lastSpuId == null ? 0L : lastSpuId);
+        wrapper.orderByAsc(SpuDO::getId);
+        wrapper.last("limit " + limit);
+        return listOneField(spuDAO, wrapper, SpuDO::getId);
     }
 
     @Override

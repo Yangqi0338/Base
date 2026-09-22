@@ -26,7 +26,10 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 /**
- * AI 对话 SSE 端点（按 AgentType 拆分独立入口，仅做登录校验与 SSE 接线）
+ * AI 对话 SSE 端点（按 AgentType 拆分独立入口，做身份限制与 SSE 接线）
+ *
+ * <p>身份规则由 {@link RoleLimit} 声明：有明确身份语义的入口只放行对应身份，
+ * 未声明身份规则的入口只做登录校验</p>
  *
  * @author KC
  */
@@ -93,18 +96,21 @@ public class AiChatController {
     }
 
     /** 选品助手（渠道商） */
+    @RoleLimit(value = {AccountEnum.Identity.CHANNEL})
     @PostMapping(value = "/selection/chat/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter selectionStream(@Valid @RequestBody AiChatReq req) {
         return doStream(AiAgentType.SELECTION, req);
     }
 
     /** 购物导购（会员消费者） */
+    @RoleLimit(value = {AccountEnum.Identity.MEMBER})
     @PostMapping(value = "/shopping/chat/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter shoppingStream(@Valid @RequestBody AiChatReq req) {
         return doStream(AiAgentType.SHOPPING_GUIDE, req);
     }
 
     /** 上品助手（供应商） */
+    @RoleLimit(value = {AccountEnum.Identity.SUPPLIER})
     @PostMapping(value = "/listing/chat/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter listingStream(@Valid @RequestBody AiChatReq req) {
         return doStream(AiAgentType.LISTING, req);

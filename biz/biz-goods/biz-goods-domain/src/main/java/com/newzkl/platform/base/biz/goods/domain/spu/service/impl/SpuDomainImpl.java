@@ -486,6 +486,11 @@ public class SpuDomainImpl implements SpuDomain {
     }
 
     @Override
+    public List<Long> pageSuccAuditSpuIds(Long lastSpuId, Integer size) {
+        return spuRepository.pageSuccAuditSpuIds(lastSpuId, size);
+    }
+
+    @Override
     public GoodsCountVO goodsCountVO(Long supplierId) {
         return spuRepository.goodsCountVO(supplierId);
     }

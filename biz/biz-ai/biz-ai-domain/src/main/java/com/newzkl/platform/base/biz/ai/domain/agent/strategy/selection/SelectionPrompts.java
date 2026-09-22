@@ -66,6 +66,10 @@ final class SelectionPrompts {
      */
     static final String EMPTY_SCOPE_REPLY = "当前没有可选商品，请先在选品中心绑定市场，或联系运营开通全平台选品";
 
+    /** 绑定市场可选商品过多时的收敛引导话术
+     */
+    static final String SCOPE_TOO_LARGE_REPLY = "这个市场的可选商品有点多，补一个商品品类或价位，我帮你缩小范围";
+
     /** 检索异常话术
      */
     static final String SEARCH_FAIL_REPLY = "商品检索暂时不太顺畅，请稍后再试";
