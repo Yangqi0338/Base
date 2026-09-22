@@ -12,6 +12,7 @@ public enum RefundErrorCode implements ErrorCode {
 
     ORDER_STATE_CANNOT(2201, "订单非可售后状态, 无法售后"),
     OUT_ADDRESS_NOT_REFUND(2202, "请先申请售后，再获取退货地址"),
+    OUTER_ORDER_SENDING_CANNOT(2203, "外部订单派单后不允许处理售后"),
     /**
      * 一般异常 999
      */

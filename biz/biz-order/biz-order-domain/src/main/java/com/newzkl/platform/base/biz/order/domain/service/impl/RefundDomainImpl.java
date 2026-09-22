@@ -108,7 +108,7 @@ public class RefundDomainImpl implements RefundDomain {
         //会订货平台订单进入派发中及之后的状态不允许申请售后
         if(ThirdPartyOrderEnum.PlatformTypeEnum.HUI_DING_HUO == orderVO.getPlatformType()
             && orderVO.getOrderState().getCode() >= OrderEnum.State.SENDING.getCode()){
-            ThrowsException.exception(RefundErrorCode.ORDER_STATE_CANNOT, "会订货订单派发货后, 不能申请售后");
+            ThrowsException.exception(RefundErrorCode.OUTER_ORDER_SENDING_CANNOT);
         }
         //SKU订单售后信息查询
         List<SkuRefundDTO> skuRefundResList = orderRepository.skuRefundResList(orderVO.getOrderNo(), null);
