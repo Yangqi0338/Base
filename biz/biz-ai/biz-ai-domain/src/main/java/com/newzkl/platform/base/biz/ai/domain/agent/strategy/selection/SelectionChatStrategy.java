@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.ai.domain.agent.strategy.selection;
 import cn.hutool.json.JSONObject;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.SelectionScopeApi;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.DemandSlots;
+import com.newzkl.platform.base.biz.ai.domain.agent.support.PriceView;
 import com.newzkl.platform.base.biz.ai.domain.agent.strategy.AbsRetrievalChatStrategy;
 import com.newzkl.platform.base.biz.ai.model.enums.AiAgentType;
 import com.newzkl.platform.base.biz.ai.model.selection.SelectionScope;
@@ -73,6 +74,14 @@ public class SelectionChatStrategy extends AbsRetrievalChatStrategy {
     @Override
     protected String priceLabel() {
         return SelectionPrompts.PRICE_LABEL;
+    }
+
+    /**
+     * 价格口径：渠道商看平台设置的供货价
+     */
+    @Override
+    protected PriceView priceView() {
+        return PriceView.supply();
     }
 
     @Override

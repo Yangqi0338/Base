@@ -5,6 +5,7 @@ import com.newzkl.platform.base.biz.ai.domain.agent.AiAgentChatStrategy;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.DemandSlots;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.DemandSupport;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.LlmJsonSupport;
+import com.newzkl.platform.base.biz.ai.domain.agent.support.PriceView;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.ProductCardSupport;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.RetrievalSupport;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.TurnResult;
@@ -96,6 +97,9 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
     /** 需求描述中的价格文案（如 价位 / 预算） */
     protected abstract String priceLabel();
 
+    /** 价格口径（决定价格过滤字段与卡片价格标签，不同身份可见价格不同） */
+    protected abstract PriceView priceView();
+
     /** 判定解析失败话术 */
     protected abstract String parseFailReply();
 
@@ -136,10 +140,9 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
         return AiCollectionEnum.SPU_POSTS.getCode();
     }
 
-    /** 槽位与范围 → 检索过滤条件（默认仅价格区间，全空返回空 Map 不过滤） */
+    /** 槽位与范围 → 检索过滤条件（默认仅价格区间相交，全空返回空 Map 不过滤） */
     protected Map<String, Object> buildFilter(DemandSlots slots, SelectionScope scope) {
-        Map<String, Object> range = ProductCardSupport.priceRange(slots.priceMin(), slots.priceMax());
-        return range.isEmpty() ? Map.of() : Map.of("salePriceCent", range);
+        return ProductCardSupport.priceRangeFilter(priceView(), slots.priceMin(), slots.priceMax());
     }
 
     // ==================== 模板流程 ====================
@@ -231,7 +234,7 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
                 new AiChatMessage(AiChatRole.ASSISTANT, advice + ProductCardSupport.recommendedSummary(hits))));
 
         return List.of(
-                new AiChatChunk("", null, null, ProductCardSupport.toCards(hits)),
+                new AiChatChunk("", null, null, ProductCardSupport.toCards(hits, priceView())),
                 new AiChatChunk(advice, "STOP")
         );
     }
@@ -262,7 +265,7 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
             sb.append(i + 1).append(". ").append(ProductCardSupport.titleOf(r))
                     .append(" | ").append(LlmJsonSupport.str(r.metadata().get("categoryName")))
                     .append(" | ").append(LlmJsonSupport.str(r.metadata().get("brandName")))
-                    .append(" | ").append(ProductCardSupport.priceYuan(r.metadata().get("salePriceCent"))).append("元\n");
+                    .append(" | ").append(ProductCardSupport.priceRangeText(r.metadata(), priceView())).append("元\n");
         }
         sb.append("\n").append(adviceInstruction());
         return List.of(

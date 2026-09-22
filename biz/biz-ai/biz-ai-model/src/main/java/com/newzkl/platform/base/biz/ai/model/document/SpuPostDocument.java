@@ -52,8 +52,17 @@ public record SpuPostDocument(
         @MetaField("品牌名")
         String brandName,
 
-        @MetaField("销售价，单位：分")
-        Long salePriceCent,
+        @MetaField("销售价区间下限，单位：分")
+        Long salePriceMinCent,
+
+        @MetaField("销售价区间上限，单位：分")
+        Long salePriceMaxCent,
+
+        @MetaField("供货价区间下限，单位：分")
+        Long supplyPriceMinCent,
+
+        @MetaField("供货价区间上限，单位：分")
+        Long supplyPriceMaxCent,
 
         @MetaField("商品主图 URL，单张主图")
         String mainImageUrl,
@@ -89,7 +98,10 @@ public record SpuPostDocument(
         if (spuName != null) meta.put("spuName", spuName);
         if (categoryName != null) meta.put("categoryName", categoryName);
         if (brandName != null) meta.put("brandName", brandName);
-        if (salePriceCent != null) meta.put("salePriceCent", salePriceCent);
+        if (salePriceMinCent != null) meta.put("salePriceMinCent", salePriceMinCent);
+        if (salePriceMaxCent != null) meta.put("salePriceMaxCent", salePriceMaxCent);
+        if (supplyPriceMinCent != null) meta.put("supplyPriceMinCent", supplyPriceMinCent);
+        if (supplyPriceMaxCent != null) meta.put("supplyPriceMaxCent", supplyPriceMaxCent);
         if (mainImageUrl != null && !mainImageUrl.isBlank()) meta.put("mainImageUrl", mainImageUrl);
         if (auditPassTime != null) meta.put("auditPassTime", auditPassTime.toString());
         if (indexedAt != null) meta.put("indexedAt", indexedAt.toString());
