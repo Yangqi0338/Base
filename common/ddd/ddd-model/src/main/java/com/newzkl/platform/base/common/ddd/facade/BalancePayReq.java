@@ -46,17 +46,12 @@ public class BalancePayReq implements Serializable {
     /**
      * 订单号
      */
-    private Long orderNo;
+    private String orderNo;
 
     /**
      * 订单信息
      */
     private String orderInfo;
-
-    /**
-     * 运营商id (仅客户类型为渠道商时传入)
-     */
-    private Long operatorId;
 
     /**
      * 用户id

@@ -78,17 +78,16 @@ public interface RefundDomain {
 
     /**
      * 售后关闭修改订单
-     * @param spuOrderId spu订单id
      * @param item 售后数据
      */
-    void skuOrderEditForRefundClose(Long spuOrderId, List<RefundItemVO> item);
+    void skuOrderEditForRefundClose(List<RefundItemVO> item);
 
     /**
      * 售后完成修改订单
-     * @param spuOrderId spu订单id
+     * @param orderId spu订单id
      * @param item 售后数据
      */
-    void skuOrderEditForRefundPass(Long spuOrderId, List<RefundItemVO> item);
+    void skuOrderEditForRefundPass(Long orderId, List<RefundItemVO> item);
 
     /**
      * 售后已打款通知

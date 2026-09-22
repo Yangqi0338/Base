@@ -30,6 +30,8 @@ public enum BusinessType {
     ORDER_REFUND_RETURN("ORR", "售后订单", new SnowflakeGenerator()),
     ORDER_DELIVERY("OD", "发货单", new SnowflakeGenerator()),
     ORDER_COURSE("OC", "课程订单", new SnowflakeGenerator()),
+    SETTLE_RECORD("SR", "结算单", new SnowflakeGenerator()),
+    ROLL_OUT_APPLY("ROA", "转出申请单", new SnowflakeGenerator()),
     /* 课程 */
     COURSE_CATEGORY("CC", "课程分类"),
     COURSE("C", "课程"),

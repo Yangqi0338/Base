@@ -1,6 +1,8 @@
 package com.newzkl.platform.base.biz.finance.model.purse.req;
 
+import com.newzkl.platform.base.biz.finance.model.purse.vo.WithdrawConfigVO;
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import lombok.Data;
 
@@ -21,14 +23,9 @@ public class AccountWithdrawRecordReq extends BaseRes {
     private Money amount;
 
     /**
-     * 提货积分
-     */
-    private Integer goodsPoints;
-
-    /**
      * 配置
      */
-    private String config;
+    private WithdrawConfigVO config;
 
     /**
      * 提现时间
@@ -42,7 +39,6 @@ public class AccountWithdrawRecordReq extends BaseRes {
 
     /**
      * 提现状态
-     * @ext 编码值; 保留 Integer
      */
-    private Integer state;
+    private AuditEnum.WithdrawSate state;
 }

@@ -57,14 +57,14 @@ public class CourseChapterWatchRecordRepositoryImpl implements CourseChapterWatc
                 new BaseLambdaQueryWrapper<CourseChapterWatchRecordDO>()
                         .notNullEq(CourseChapterWatchRecordDO::getUserId, userId)
                         .notNullEq(CourseChapterWatchRecordDO::getCourseChapterId, courseChapterId);
-        return toRes(courseChapterWatchRecordDAO.selectOne(wrapper.last("limit 1")));
+        return TransferUtils.transfer(courseChapterWatchRecordDAO.selectOne(wrapper.last("limit 1")), CourseChapterWatchRecordRes::new);
     }
 
     @Override
     public Page<CourseChapterWatchRecordRes> pageList(CourseChapterWatchRecordQuery query) {
         Page<CourseChapterWatchRecordDO> page = courseChapterWatchRecordDAO.selectPage(
                 RepositorySupport.page(query), courseChapterWatchRecordDAO.getLw(query));
-        return TransferUtils.transferPage(page, this::toRes);
+        return TransferUtils.transferPage(page, CourseChapterWatchRecordRes.class);
     }
 
     @Override
@@ -74,7 +74,7 @@ public class CourseChapterWatchRecordRepositoryImpl implements CourseChapterWatc
                         .notNullEq(CourseChapterWatchRecordDO::getUserId, userId)
                         .notNullEq(CourseChapterWatchRecordDO::getCourseId, courseId)
                         .notNullEq(CourseChapterWatchRecordDO::getIsWatched, 1);
-        return TransferUtils.transfers(courseChapterWatchRecordDAO.selectList(wrapper), this::toRes);
+        return TransferUtils.transfers(courseChapterWatchRecordDAO.selectList(wrapper), CourseChapterWatchRecordRes.class);
     }
 
     @Override
@@ -89,20 +89,5 @@ public class CourseChapterWatchRecordRepositoryImpl implements CourseChapterWatc
     @Transactional(rollbackFor = Exception.class)
     public boolean delete(List<Long> idList) {
         return courseChapterWatchRecordDAO.deleteByIds(idList) > 0;
-    }
-
-    /**
-     * DO 转 Res, 观看状态描述在此填充
-     *
-     * @param recordDO 观看记录数据对象
-     * @return 观看记录视图, 入参为空返回 null
-     */
-    private CourseChapterWatchRecordRes toRes(CourseChapterWatchRecordDO recordDO) {
-        if (recordDO == null) {
-            return null;
-        }
-        CourseChapterWatchRecordRes res = TransferUtils.transfer(recordDO, CourseChapterWatchRecordRes::new);
-        res.setIsWatchedDesc(recordDO.getIsWatched() == CommonEnum.YesOrNo.YES ? "已观看" : "未观看");
-        return res;
     }
 }

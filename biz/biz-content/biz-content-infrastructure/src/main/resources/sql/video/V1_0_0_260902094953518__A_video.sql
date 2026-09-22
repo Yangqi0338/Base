@@ -1,5 +1,5 @@
 ALTER TABLE
-  `video` MODIFY COLUMN `id` bigint NOT NULL COMMENT 'id',
+  `videoDTO` MODIFY COLUMN `id` bigint NOT NULL COMMENT 'id',
   MODIFY COLUMN `name` varchar(255) NULL COMMENT 'name',
   MODIFY COLUMN `category_id` bigint NULL COMMENT 'categoryId',
   MODIFY COLUMN `is_visible` int NULL COMMENT 'isVisible[1是,0否]',

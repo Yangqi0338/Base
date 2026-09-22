@@ -87,6 +87,7 @@ public interface OrderDomain {
     /**
      * 获取C端用户预支付单
      * @param memberOrderCreateCommand
+     *
      * @return
      */
     OrderCreateRes getPrePayOrder(MemberOrderCreateCommand memberOrderCreateCommand);
@@ -127,13 +128,6 @@ public interface OrderDomain {
      * @return
      */
     Boolean changeOrderShip(OrderShipCommand command);
-
-    /**
-     * 订单-实体
-     * @param orderId
-     * @return
-     */
-    OrderDTO order(Long orderId);
 
     /**
      * 订单聚合

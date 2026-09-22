@@ -69,7 +69,7 @@ public class SupplierRes extends SupplierDTO {
     /**
      * 上级甄选师ID, 取 account.invite_account_id
      */
-    private Long inviteId;
+    private Long inviteAccountId;
 
 
     /**

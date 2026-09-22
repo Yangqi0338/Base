@@ -2,8 +2,8 @@ package com.newzkl.platform.base.biz.finance.action.controller;
 
 import cn.hutool.core.lang.Opt;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.finance.application.pay.service.CashPayService;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
-import com.newzkl.platform.base.biz.finance.domain.purse.service.GoodsSeatDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.WithdrawDomain;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
@@ -12,8 +12,7 @@ import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.req.BatchAccountPurseQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseGoodsSeatReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.ChannelPurchaseGoodsSeatReq;
-import com.newzkl.platform.base.biz.finance.application.pay.service.GoodsSeatChannelService;
-import com.newzkl.platform.base.biz.finance.application.pay.service.GoodsSeatSupplierService;
+import com.newzkl.platform.base.biz.finance.application.purse.service.GoodsSeatService;
 import com.newzkl.platform.base.common.ddd.facade.PayBaseResult;
 import com.newzkl.platform.base.biz.finance.model.purse.res.BatchQueryAccountPurseRes;
 import com.newzkl.platform.base.biz.finance.model.purse.res.TotalSupplierSettleDataRes;
@@ -55,9 +54,8 @@ public class PurseController {
 
     private final AccountPurseDomain accountPurseDomain;
     private final WithdrawDomain withdrawDomain;
-    private final GoodsSeatDomain goodsSeatDomain;
-    private final GoodsSeatChannelService goodsSeatChannelService;
-    private final GoodsSeatSupplierService goodsSeatSupplierService;
+    private final GoodsSeatService goodsSeatService;
+    private final CashPayService cashPayService;
 
     /**
      * 查询客户账户
@@ -201,7 +199,7 @@ public class PurseController {
     @PostMapping("/supplierPurchaseGoodsSeat")
     public PlatformResult<PayBaseResult> supplierPurchaseGoodsSeat(@RequestBody SupplierPurchaseGoodsSeatReq req) {
         req.setSupplierId(SecurityUtils.getAccountId());
-        return PlatformResult.success(goodsSeatSupplierService.supplierPurchaseGoodsSeat(req));
+        return PlatformResult.success(cashPayService.supplierPurchaseGoodsSeat(req));
     }
 
     /**
@@ -215,7 +213,7 @@ public class PurseController {
     @FuncPermission("平台赠送商品位")
     @PostMapping("/platformGiftGoodsSeat")
     public PlatformResult<Void> platformGiftGoodsSeat(@RequestBody SupplierPurchaseGoodsSeatReq req) {
-        goodsSeatDomain.platformGiftGoodsSeat(req);
+        goodsSeatService.platformGiftGoodsSeat(req);
         return PlatformResult.success();
     }
 
@@ -236,6 +234,6 @@ public class PurseController {
     @PostMapping("/channelPurchaseGoodsSeat")
     public PlatformResult<PayBaseResult> channelPurchaseGoodsSeat(@RequestBody ChannelPurchaseGoodsSeatReq req) {
         req.setChannelId(SecurityUtils.getAccountId());
-        return PlatformResult.success(goodsSeatChannelService.channelPurchaseGoodsSeat(req));
+        return PlatformResult.success(cashPayService.channelPurchaseGoodsSeat(req));
     }
 }

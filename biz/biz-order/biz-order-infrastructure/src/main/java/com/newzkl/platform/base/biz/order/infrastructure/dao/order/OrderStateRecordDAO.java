@@ -19,7 +19,6 @@ public interface OrderStateRecordDAO extends BaseMapper<OrderStateRecordDO> {
     default BaseLambdaQueryWrapper<OrderStateRecordDO> getLw(OrderStateRecordQuery query){
         return new BaseLambdaQueryWrapper<OrderStateRecordDO>()
                 .notEmptyEq(OrderStateRecordDO::getOrderNo,query.getOrderNo())
-                .notEmptyEq(OrderStateRecordDO::getSpuOrderId,query.getSpuOrderId())
                 ;
     }
 

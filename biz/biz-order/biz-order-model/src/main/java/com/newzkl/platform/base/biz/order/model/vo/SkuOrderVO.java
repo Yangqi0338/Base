@@ -68,14 +68,6 @@ public class SkuOrderVO extends BaseRes {
       */
      private Long supplierId;
      /**
-      * 交易师ID
-      */
-     private Long dealerId;
-     /**
-      * 运营商ID
-      */
-     private Long operatorId;
-     /**
       * 结算配置
       */
      private String settlementConfigVO;
@@ -159,14 +151,6 @@ public class SkuOrderVO extends BaseRes {
       * 总服务费
       */
      private Money totalServiceChange;
-     /**
-      * 运营商服务费
-      */
-     private Integer operatorServiceChange;
-     /**
-      * 运营商实际服务比例
-      */
-     private Double operatorRealRatio;
      /**
       * 结算发送状态
       */

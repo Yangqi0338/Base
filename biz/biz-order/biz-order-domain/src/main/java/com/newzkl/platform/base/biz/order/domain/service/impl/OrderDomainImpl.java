@@ -17,37 +17,30 @@ import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.OrderStateRecordQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SkuOrderQuery;
 import com.newzkl.platform.base.biz.order.model.res.*;
-
-import com.newzkl.platform.base.biz.order.model.support.api.EarningsConfigRpcVO;
 import com.newzkl.platform.base.biz.order.model.support.api.StoreRPCVO;
-import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
-import com.newzkl.platform.base.biz.order.model.support.api.order.*;
-import com.newzkl.platform.base.common.ddd.facade.*;
+import com.newzkl.platform.base.biz.order.model.support.api.order.OrderGoodsCheckV2Res;
+import com.newzkl.platform.base.biz.order.model.support.api.order.OrderGoodsInfoVO;
 import com.newzkl.platform.base.biz.order.model.vo.*;
-import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.logistics.LogisticsMethod;
 import com.newzkl.platform.base.common.core.logistics.LogisticsTrack;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
-import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
-import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
+import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessCodeUtil;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
-import com.newzkl.platform.base.common.ddd.facade.AccountGroupVO;
-import com.newzkl.platform.base.common.ddd.facade.ChannelSettleReq;
-import com.newzkl.platform.base.common.ddd.facade.MemberRefundRes;
-import com.newzkl.platform.base.common.ddd.facade.SellAfterRefundReq;
+import com.newzkl.platform.base.common.ddd.facade.*;
+import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.constant.DeliverErrorCode;
 import com.newzkl.platform.base.common.ddd.model.constant.OrderErrorCode;
-import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
-import com.newzkl.platform.base.common.ddd.facade.ChannelNowServiceFeeRes;
-import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
@@ -113,37 +106,35 @@ public class OrderDomainImpl implements OrderDomain {
         // 快递公司名归一到编码表官方名称: deliverCreate / fullDeliver / splitDeliver 三条入口都过这里,
         // 落库前拦住简称与别名, 否则 orderTrack 只能靠单号识别兜底, 识别不出整条轨迹就查不到
         deliverCommand.setExpressCompanyName(LogisticsMethod.normalizeCompanyName(deliverCommand.getExpressCompanyName()));
-        OrderDTO order = orderRepository.order(deliverCommand.getSpuOrderId());
-        OrderVO orderVO = TransferUtils.transfer(order, OrderVO.class);
-        if (order.getShipVO() != null) {
+        String orderNo = deliverCommand.getOrderNo();
+        OrderDTO order = orderRepository.order(orderNo);
+        if(order.getShipVO() != null){
             deliverCommand.setExpressMobile(order.getShipVO().getShipPhone());
         }
         DeliverRes deliverRes = new DeliverRes();
         //订单检查
-        if (OrderEnum.State.WAIT_DELIVERY != order.getOrderState()) {
-            ThrowsException.exception(DeliverErrorCode.ORDER_STATE_CANNOT, deliverCommand.getSpuOrderId());
+        if(OrderEnum.State.WAIT_DELIVERY != order.getOrderState()){
+            ThrowsException.exception(DeliverErrorCode.ORDER_STATE_CANNOT, orderNo);
         }
+
         //已发货信息查询
-        List<AlreadyDeliverRes> alreadyDeliverResList = null;
-        Map<Long, AlreadyDeliverRes> alreadyDeliverResMap = null;
-        if (ObjectUtil.isEmpty(deliverCommand.getDeliverItemCommandList())) {
+        List<AlreadyDeliverRes> alreadyDeliverResList;
+        Map<Long, AlreadyDeliverRes> alreadyDeliverResMap;
+        if(ObjectUtil.isEmpty(deliverCommand.getDeliverItemCommandList())){
             //整单发货, 订单发货信息查询. 发货参数赋值为指定发货参数
-            alreadyDeliverResList = orderRepository.getAlreadyDeliverResList(orderVO.getOrderNo(), null);
-            List<DeliverItemCommand> deliverItemList = TransferUtils.transfers(alreadyDeliverResList, new Function<AlreadyDeliverRes, DeliverItemCommand>() {
-                @Override
-                public DeliverItemCommand apply(AlreadyDeliverRes alreadyDeliverRes) {
-                    DeliverItemCommand deliverItemCommand = new DeliverItemCommand();
-                    deliverItemCommand.setSkuId(alreadyDeliverRes.getSkuId());
-                    deliverItemCommand.setCount(alreadyDeliverRes.getCount() - alreadyDeliverRes.getDeliverCount());
-                    return deliverItemCommand;
-                }
+            alreadyDeliverResList = orderRepository.getAlreadyDeliverResList(orderNo, null);
+            List<DeliverItemCommand> deliverItemList = TransferUtils.transfers(alreadyDeliverResList, alreadyDeliverRes -> {
+                DeliverItemCommand deliverItemCommand = new DeliverItemCommand();
+                deliverItemCommand.setSkuId(alreadyDeliverRes.getSkuId());
+                deliverItemCommand.setCount(alreadyDeliverRes.getCount() - alreadyDeliverRes.getDeliverCount());
+                return deliverItemCommand;
             });
             deliverCommand.setDeliverItemCommandList(deliverItemList);
             alreadyDeliverResMap = alreadyDeliverResList.stream().collect(Collectors.toMap(AlreadyDeliverRes::getSkuId, Function.identity()));
         } else {
             //拆单发货
             List<Long> skuIds = deliverCommand.getDeliverItemCommandList().stream().map(DeliverItemCommand::getSkuId).collect(Collectors.toList());
-            alreadyDeliverResList = orderRepository.getAlreadyDeliverResList(orderVO.getOrderNo(), skuIds);
+            alreadyDeliverResList = orderRepository.getAlreadyDeliverResList(orderNo, skuIds);
             alreadyDeliverResMap = alreadyDeliverResList.stream().collect(Collectors.toMap(AlreadyDeliverRes::getSkuId, Function.identity()));
         }
         //商品检查
@@ -165,12 +156,12 @@ public class OrderDomainImpl implements OrderDomain {
         }
         //初始化发货单聚合
         Deliver deliver = new Deliver();
-        deliver.init(deliverCommand, orderVO);
+        deliver.init(deliverCommand, orderNo);
         //持久化发货单聚合
         orderRepository.deliverSave(deliver);
         List<DeliverItemVO> deliverItemList = deliver.getItem();
         for (DeliverItemVO deliverItem : deliverItemList) {
-            int count = orderRepository.updateSkuDeliverCount(orderVO.getOrderNo(), deliverItem);
+            int count = orderRepository.updateSkuDeliverCount(orderNo, deliverItem);
             if (count != 1) {
                 ThrowsException.exception(DeliverErrorCode.UPDATE_DELIVER_NUM);
             }
@@ -178,18 +169,18 @@ public class OrderDomainImpl implements OrderDomain {
         //状态修改
         if (ObjectUtil.isNotEmpty(deliverSuccessSkuIdList)) {
             //修改已发货完成的SKU订单状态
-            List<String> deliverSuccessSkuOrderNoList = orderRepository.querySkuOrderNoList(orderVO.getOrderNo(), deliverSuccessSkuIdList);
+            List<String> deliverSuccessSkuOrderNoList = orderRepository.querySkuOrderNoList(orderNo, deliverSuccessSkuIdList);
             SkuOrderCommand skuOrderCommand = new SkuOrderCommand();
             skuOrderCommand.setDeliveredTime(DateUtil.toLocalDateTime(new Date()));
             orderRepository.batchUpdateSkuOrderState(deliverSuccessSkuOrderNoList, OrderEnum.State.WAIT_DELIVERY, OrderEnum.State.WAIT_RECEIVE, skuOrderCommand);
             //触发订单状态同步
-            tripOrderChange(null, deliverSuccessSkuOrderNoList);
+            tripOrderChange(List.of(orderNo), deliverSuccessSkuOrderNoList);
             // 等待发货 -1: 本次发货完成的 SKU 行所属供应商, 若在该订单已无待发货行则由端口投清零事件
-            localMessageApi.publishSupplyDeliveredIfCleared(orderVO.getId(), orderVO.getOrderNo(),
+            localMessageApi.publishSupplyDeliveredIfCleared(order.getId(), orderNo,
                     supplierIdsOfSkuOrders(deliverSuccessSkuOrderNoList), LocalDateTime.now());
         }
         //返回设置
-        deliverRes.setOrderVO(orderVO);
+        deliverRes.setOrderVO(TransferUtils.transfer(order, OrderVO.class));
         return deliverRes;
     }
 
@@ -267,11 +258,11 @@ public class OrderDomainImpl implements OrderDomain {
             }
         }
         // 3 触发订单状态同步
-        tripOrderChange(null, skuOrderNoList);
-        if (Objects.isNull(SecurityUtils.getAccountId())) {
-            localMessageApi.sendOrderNewRecordEvent(Collections.singletonList(order), order.getOrderState(), OrderEnum.State.DOWN_RECEIVE, AccountEnum.Identity.PLATFORM.getCode(), AccountEnum.Identity.PLATFORM);
-        } else {
-            localMessageApi.sendOrderNewRecordEvent(Collections.singletonList(order), order.getOrderState(), OrderEnum.State.DOWN_RECEIVE, SecurityUtils.getAccountId(), SecurityUtils.getIdentity());
+        tripOrderChange(List.of(orderNo), skuOrderNoList);
+        if (Objects.isNull(SecurityUtils.getAccountId())){
+            localMessageApi.sendOrderNewRecordEvent(Collections.singletonList(order), order.getOrderState(),OrderEnum.State.DOWN_RECEIVE, AccountEnum.Identity.PLATFORM.getCode(), AccountEnum.Identity.PLATFORM);
+        }else {
+            localMessageApi.sendOrderNewRecordEvent(Collections.singletonList(order), order.getOrderState(),OrderEnum.State.DOWN_RECEIVE,SecurityUtils.getAccountId(),SecurityUtils.getIdentity());
         }
 
         return new ReceiveSkuOrderRes(waitSettlementOrderId, TransferUtils.transfers(waitSettlementOrder, SkuOrderVO.class));
@@ -326,16 +317,16 @@ public class OrderDomainImpl implements OrderDomain {
         // 将订单收益转到渠道商收益账户
         ChannelSettleReq settleReq = new ChannelSettleReq();
         settleReq.setAccountId(order.getChannelId());
-        settleReq.setSettleAmount(order.getMemberAmount());
-        settleReq.setJoinSettleOrderNo(order.getId());
+        settleReq.setSettleAmount(order.getPayAmount());
+        settleReq.setJoinSettleOrderNo(order.getOrderNo());
         balancePayApi.channelSettle(settleReq);
 
         // 3 触发订单状态同步
-        tripOrderChange(null, skuOrderNoList);
-        if (Objects.isNull(SecurityUtils.getAccountId())) {
-            localMessageApi.sendOrderNewRecordEvent(Collections.singletonList(order), order.getOrderState(), OrderEnum.State.SUCCESS, AccountEnum.Identity.PLATFORM.getCode(), AccountEnum.Identity.PLATFORM);
-        } else {
-            localMessageApi.sendOrderNewRecordEvent(Collections.singletonList(order), order.getOrderState(), OrderEnum.State.SUCCESS, SecurityUtils.getAccountId(), SecurityUtils.getIdentity());
+        tripOrderChange(List.of(orderNo), skuOrderNoList);
+        if (Objects.isNull(SecurityUtils.getAccountId())){
+            localMessageApi.sendOrderNewRecordEvent(Collections.singletonList(order), order.getOrderState(),OrderEnum.State.SUCCESS, AccountEnum.Identity.PLATFORM.getCode(), AccountEnum.Identity.PLATFORM);
+        }else {
+            localMessageApi.sendOrderNewRecordEvent(Collections.singletonList(order), order.getOrderState(),OrderEnum.State.SUCCESS,SecurityUtils.getAccountId(),SecurityUtils.getIdentity());
         }
 
         return new CompleteSkuOrderRes(waitSettlementOrderId, waitSettlementOrder, settleType);
@@ -399,7 +390,7 @@ public class OrderDomainImpl implements OrderDomain {
         batchUpdateOrderState(Collections.singletonList(orderNo), orderAggVO.getOrderVO().getOrderState(), OrderEnum.State.CLOSE, updateOrderExt);
         if (orderAggVO.getOrderVO().getOrderState() == OrderEnum.State.CHANNEL_WAIT_PAY) {
             SellAfterRefundReq sellAfterRefundReq = new SellAfterRefundReq();
-            sellAfterRefundReq.setOrderId(orderAggVO.getOrderVO().getId());
+            sellAfterRefundReq.setOrderNo(orderAggVO.getOrderVO().getOrderNo());
             // FIXME
 //            sellAfterRefundReq.setSellAfterOrderNo(orderNo);
             MemberRefundRes memberRefundRes = balancePayApi.sellAfterRefund(sellAfterRefundReq);
@@ -429,13 +420,7 @@ public class OrderDomainImpl implements OrderDomain {
     @Transactional(rollbackFor = Exception.class)
     public TripOrderChangeRes tripOrderChange(List<String> orderNoList, List<String> skuOrderNoList) {
         TripOrderChangeRes tripOrderChangeRes = new TripOrderChangeRes();
-        if (ObjectUtil.isEmpty(orderNoList)) {
-            orderNoList = new ArrayList<>();
-        }
-        if (ObjectUtil.isNotEmpty(skuOrderNoList)) {
-            orderNoList.addAll(orderRepository.orderNoBySkuOrderNo(skuOrderNoList));
-        }
-        if (orderNoList.isEmpty()) {
+        if(orderNoList.isEmpty()){
             return tripOrderChangeRes;
         }
         List<OrderStateCheckDTO> orderStateCheckRes = orderRepository.checkOrderState(orderNoList);
@@ -446,7 +431,6 @@ public class OrderDomainImpl implements OrderDomain {
                 tripOrderChangeRes.getOrderStateChange().add(new TripOrderChangeRes.Item(state.getId(), state.getCurrentState(), state.getToState()));
                 // 订单状态业务事件 订阅方自行决定是否通知开发者
                 localMessageApi.publishOrderState(state.getOrderType(), state.getChannelId(), state.getOutOrderNo(), state.getCurrentState(), state.getToState());
-                //确认收货通知怡亚通
             }
         }
         return tripOrderChangeRes;
@@ -467,7 +451,7 @@ public class OrderDomainImpl implements OrderDomain {
      *
      * <p>SpuOrder 层折叠: 原填 SpuOrderDTO, 现填 OrderDTO。商品维度字段(spuChannelType/spuSaleType/
      * supplierId/dealerId/spuName/spuImg/settleSendState)下沉 sku_order, 门店与下单人展示字段进 orderExt,
-     * memberAmount 由 {@code OrderDTO#init} 统一汇总</p>
+     * payAmount 由 {@code OrderDTO#init} 统一汇总</p>
      */
     private void fillIn(OrderDTO order, OrderCreateCommand orderCreateCommand,
                         MemberOrderCreateCommand memberOrderCreateCommand, SkuOrderDTO skuOrder) {
@@ -479,7 +463,7 @@ public class OrderDomainImpl implements OrderDomain {
         order.setOrderState(OrderEnum.State.NEW);
         order.setShipVO(orderCreateCommand.getShipVO());
         order.setRemark(orderCreateCommand.getRemark());
-        order.setOrderStateLog(OrderEnum.State.NEW.toString());
+        order.setOrderStateLog(OrderEnum.State.NEW.getCodeStr());
         order.setStoreId(memberOrderCreateCommand.getStoreId());
         order.setAccountId(memberOrderCreateCommand.getAccountId());
         order.setMemberId(memberOrderCreateCommand.getAccountId());
@@ -493,55 +477,6 @@ public class OrderDomainImpl implements OrderDomain {
         orderExt.setNickName(memberOrderCreateCommand.getNickName());
         orderExt.setMemberId(memberOrderCreateCommand.getAccountId());
         order.setOrderExt(orderExt);
-    }
-
-    private SkuOrderDTO buildSkuOrder(OrderGoodsInfoVO orderGoodsInfoVO, String orderNo,
-                                      ChannelNowServiceFeeRes channelNowServiceFee,
-                                      EarningsConfigRpcVO earningsConfigRpcVO, EarningsEnum.SettleType settleOrderType, LocalDateTime time) {
-
-        SkuOrderDTO skuOrder = new SkuOrderDTO();
-        skuOrder.setFreightAmount(Money.ZERO);
-        skuOrder.setDiscountAmount(Money.ZERO);
-        skuOrder.setId(SnowflakeGenerator.getSnowflakeId());
-        skuOrder.setOrderNo(orderNo);
-        skuOrder.setSkuOrderNo(BusinessCodeUtil.generate(BusinessType.ORDER_SKU));
-        skuOrder.setSpuId(orderGoodsInfoVO.getSpuId());
-        skuOrder.setSkuImg(orderGoodsInfoVO.getImg());
-        skuOrder.setSpuChannelType(orderGoodsInfoVO.getSpuChannelType());
-        //计算订单金额
-        skuOrder.setGoodsAmount(orderGoodsInfoVO.getSalePrice().multiply(orderGoodsInfoVO.getNum()));
-        skuOrder.setSupplierAmount(orderGoodsInfoVO.getSupplyPrice().multiply(orderGoodsInfoVO.getNum()));
-        skuOrder.setStoreAmount(orderGoodsInfoVO.getStorePrice().multiply(orderGoodsInfoVO.getNum()));
-
-        skuOrder.buildServiceChange(channelNowServiceFee);
-
-        skuOrder.setOrderState(OrderEnum.State.NEW);
-        skuOrder.setOrderStateLog(OrderEnum.State.NEW.toString());
-        skuOrder.setSupplierId(orderGoodsInfoVO.getSupplierId());
-        if (StrUtil.isEmpty(orderGoodsInfoVO.getOutSkuId())) {
-            skuOrder.setOutSkuId("0");
-        } else {
-            skuOrder.setOutSkuId(orderGoodsInfoVO.getOutSkuId());
-        }
-        skuOrder.setSkuId(orderGoodsInfoVO.getSkuId());
-        skuOrder.setStoreSkuId(orderGoodsInfoVO.getStoreSkuId());
-        skuOrder.setStoreSpuId(orderGoodsInfoVO.getStoreSpuId());
-        skuOrder.setCount(orderGoodsInfoVO.getNum());
-        skuOrder.setSpuName(orderGoodsInfoVO.getSpuName());
-        skuOrder.setSpuImg(orderGoodsInfoVO.getSpuImg());
-        skuOrder.setSkuSaleAttribute(orderGoodsInfoVO.getSaleAttributeJson());
-        skuOrder.setSpuName(orderGoodsInfoVO.getSpuName());
-        skuOrder.setSkuWeight(orderGoodsInfoVO.getWeight().doubleValue());
-        skuOrder.setSkuVolume(orderGoodsInfoVO.getVolume().doubleValue());
-        skuOrder.setSkuSalePrice(orderGoodsInfoVO.getSalePrice());
-        skuOrder.setSkuSupplierPrice(orderGoodsInfoVO.getSupplyPrice());
-        skuOrder.setSkuStorePrice(orderGoodsInfoVO.getStorePrice() == null ? Money.ZERO : orderGoodsInfoVO.getStorePrice());
-        skuOrder.setDeliverCount(0);
-        skuOrder.setRefundedCount(0);
-        skuOrder.setRefundingCount(0);
-        skuOrder.setSettleOrderType(settleOrderType);
-        skuOrder.setCreateTime(time);
-        return skuOrder;
     }
 
     @Override
@@ -670,12 +605,6 @@ public class OrderDomainImpl implements OrderDomain {
         updateOrderShipDb(command.getOrderNo(), command.getShipVO());
 
         return Boolean.TRUE;
-    }
-
-
-    @Override
-    public OrderDTO order(Long orderId) {
-        return orderRepository.order(orderId);
     }
 
     @Override
@@ -860,7 +789,7 @@ public class OrderDomainImpl implements OrderDomain {
             orderCreateCommand.setOutOrderNo(orderId.toString());
         }
         for (StoreGoodsDetailRpcVO orderGoodsInfoVO : goodsInfo) {
-            Long spuId = orderGoodsInfoVO.getGoodsId();
+            Long spuId = orderGoodsInfoVO.getSpuId();
             // 迁移(Q2): settleOrderType 缓存移交 infra(@Cacheable), domain 直调 repository
             EarningsEnum.SettleType settleOrderType = orderRepository.settleOrderType(orderGoodsInfoVO.getSupplierId());
             SkuOrderDTO skuOrder = buildSkuOrder(orderGoodsInfoVO, orderNo, channelNowServiceFee, settleOrderType, now);
@@ -874,15 +803,19 @@ public class OrderDomainImpl implements OrderDomain {
         order.init(orderCreateCommand, orderId, skuOrderList);
         order.setOrderNo(orderNo);
         fillIn(order, orderCreateCommand, skuOrderList.get(0));
-        OrderSnapVO orderSnapVO = new OrderSnapVO();
-        orderSnapVO.setLocalGoods(data.getLocalGoods());
-        orderSnapVO.setOutGoods(data.getOutGoods());
-        order.setOrderSnapVO(orderSnapVO);
+        // 快照数据写入 orderExt (合并原 orderSnapVO)
+        OrderExt orderExt = order.getOrderExt();
+        if (orderExt == null) {
+            orderExt = new OrderExt();
+            order.setOrderExt(orderExt);
+        }
+        orderExt.setLocalGoods(data.getLocalGoods());
+        orderExt.setOutGoods(data.getOutGoods());
         order.setOrderState(OrderEnum.State.NEW);
         order.setStoreId(goodsInfo.get(0).getStoreId());
         order.setMemberId(SecurityUtils.getAccountId());
-        orderSnapVO.setUsername(SecurityUtils.getUsername());
-        orderSnapVO.setNickname(SecurityUtils.getNickName());
+        orderExt.setUserName(SecurityUtils.getUsername());
+        orderExt.setNickName(SecurityUtils.getNickName());
         order.setCreateTime(now);
         //组装交易单聚合
         OrderAgg orderAgg = new OrderAgg();
@@ -932,10 +865,10 @@ public class OrderDomainImpl implements OrderDomain {
         SkuOrderDTO skuOrder = new SkuOrderDTO();
         skuOrder.setFreightAmount(Money.ZERO);
         skuOrder.setDiscountAmount(Money.ZERO);
-        skuOrder.setId(SnowflakeGenerator.getSnowflakeId());
         skuOrder.setOrderNo(orderNo);
-        skuOrder.setSkuOrderNo(BusinessCodeUtil.generate(BusinessType.ORDER_SKU));
         skuOrder.setSpuId(orderGoodsInfoVO.getGoodsId());
+        // 门店铺货所指 SPU: 取铺货表 goodsId (dataType=1 SKU 时=选品 SPU id, 0 时与 spuId 同值)
+        skuOrder.setStoreSpuId(orderGoodsInfoVO.getGoodsId());
         skuOrder.setSkuImg(orderGoodsInfoVO.getSkuImg());
         skuOrder.setSpuChannelType(orderGoodsInfoVO.getChannelType());
         skuOrder.setStoreId(orderGoodsInfoVO.getStoreId());
@@ -947,16 +880,18 @@ public class OrderDomainImpl implements OrderDomain {
         skuOrder.buildServiceChange(channelNowServiceFee);
 
         skuOrder.setOrderState(OrderEnum.State.NEW);
-        skuOrder.setOrderStateLog(OrderEnum.State.NEW.toString());
-        skuOrder.setSupplierId(orderGoodsInfoVO.getSupplierId());
-        if (StrUtil.isEmpty(orderGoodsInfoVO.getOutSkuId())) {
+        skuOrder.setOrderStateLog(OrderEnum.State.NEW.getCodeStr());
+        // supplierId: 优先取 spu.account_id, 货盘数据为空时兜底为 2(hdh)
+        skuOrder.setSupplierId(orderGoodsInfoVO.getSupplierId() != null
+                ? orderGoodsInfoVO.getSupplierId() : 2L);
+        if(StrUtil.isEmpty(orderGoodsInfoVO.getOutSkuId())){
             skuOrder.setOutSkuId("0");
         } else {
             skuOrder.setOutSkuId(orderGoodsInfoVO.getOutSkuId());
         }
         skuOrder.setSkuId(orderGoodsInfoVO.getSkuId());
         skuOrder.setStoreSkuId(orderGoodsInfoVO.getId());
-//        skuOrder.setStoreSpuId(orderGoodsInfoVO.getGoodsId());
+        skuOrder.setStoreSpuId(orderGoodsInfoVO.getGoodsId());
         skuOrder.setCount(orderGoodsInfoVO.getBugNum());
         skuOrder.setSpuName(orderGoodsInfoVO.getSpuName());
         skuOrder.setSpuImg(orderGoodsInfoVO.getSpuImg());
@@ -989,7 +924,7 @@ public class OrderDomainImpl implements OrderDomain {
         order.setOrderState(OrderEnum.State.NEW);
         order.setShipVO(orderCreateCommand.getShipVO());
         order.setRemark(orderCreateCommand.getRemark());
-        order.setOrderStateLog(OrderEnum.State.NEW.toString());
+        order.setOrderStateLog(OrderEnum.State.NEW.getCodeStr());
 
         order.setAccountId(SecurityUtils.getAccountId());
         order.setMemberId(SecurityUtils.getAccountId());

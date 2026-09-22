@@ -2,10 +2,8 @@ package com.newzkl.platform.base.biz.goods.infrastructure.adapt.repository;
 
 import cn.hutool.core.bean.copier.CopyOptions;
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.date.DateUtil;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.goods.domain.adapt.api.DistributionApi;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuRepository;
 import com.newzkl.platform.base.biz.goods.infrastructure.goods.dao.SkuDAO;
 import com.newzkl.platform.base.biz.goods.infrastructure.goods.dao.SpuAttributeDAO;
@@ -13,50 +11,32 @@ import com.newzkl.platform.base.biz.goods.infrastructure.goods.dao.SpuDAO;
 import com.newzkl.platform.base.biz.goods.infrastructure.goods.entity.SkuDO;
 import com.newzkl.platform.base.biz.goods.infrastructure.goods.entity.SpuAttributeDO;
 import com.newzkl.platform.base.biz.goods.infrastructure.goods.entity.SpuDO;
-import com.newzkl.platform.base.biz.goods.model.assembler.SkuAssembler;
-import com.newzkl.platform.base.biz.goods.model.assembler.SpuAssembler;
 import com.newzkl.platform.base.biz.goods.model.assembler.SpuAttributeAssembler;
-import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SkuDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuAttributeDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.query.spu.SpuAttributeQuery;
-import com.newzkl.platform.base.biz.goods.model.goods.res.spu.IndexCountRes;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.SpuCategoryVO;
-import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SkuVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuAttributeVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuExpandVO;
-import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuStateVO;
-import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuVO;
-import com.newzkl.platform.base.common.ddd.facade.GoodsCountVO;
-import com.newzkl.platform.base.common.ddd.facade.GoodsVO;
 import com.newzkl.platform.base.biz.goods.rpc.model.order.OrderGoodsInfoVO;
 import com.newzkl.platform.base.biz.goods.rpc.model.spu.SkuQuery;
-import com.newzkl.platform.base.common.ddd.facade.SpuQuery;
-import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
-import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
-import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
-import com.newzkl.platform.base.common.ddd.model.query.TimeQuery;
-import com.newzkl.platform.base.common.ddd.model.res.GroupCountRes;
+import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.ddd.facade.GoodsCountVO;
+import com.newzkl.platform.base.common.ddd.facade.GoodsVO;
+import com.newzkl.platform.base.common.ddd.facade.SpuQuery;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
-import java.util.Date;
 import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 /**
  * SPU 仓储实现
@@ -88,12 +68,9 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
     private final SpuDAO spuDAO;
     private final SkuDAO skuDAO;
     private final SpuAttributeDAO spuAttributeDAO;
-    private final SpuAssembler spuAssembler;
-    private final SkuAssembler skuAssembler;
     private final SpuAttributeAssembler spuAttributeAssembler;
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public Long spuSave(SpuDTO spu) {
         SpuDO spuDO = TransferUtils.transfer(spu, SpuDO::new);
         spuDO.preInsert();
@@ -102,7 +79,6 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public void spuDelete(Long id) {
         spuDAO.deleteById(id);
     }
@@ -145,7 +121,6 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public void deleteByQuery(SpuQuery spuQuery) {
         spuDAO.delete(spuDAO.getLw(spuQuery));
     }
@@ -179,7 +154,6 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public int editStateById(SpuEnum.State state, List<Long> spuIdList) {
         if (CollUtil.isEmpty(spuIdList)) {
             return 0;
@@ -190,48 +164,36 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
     }
 
     @Override
-    public Page<SkuVO> querySkuPage(SkuQuery skuQuery) {
+    public Page<SkuDTO> querySkuPage(SkuQuery skuQuery) {
         Page<SkuDO> page = skuDAO.selectPage(page(skuQuery), skuDAO.getLw(skuQuery));
-        return TransferUtils.transferPage(page,
-                skuDO -> skuAssembler.req2VO(TransferUtils.transfer(skuDO, SkuDTO.class)));
+        return TransferUtils.transferPage(page, SkuDTO.class);
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public void skuUpdate(SkuDTO skuDTO) {
         skuDAO.updateById(TransferUtils.transfer(skuDTO, SkuDO::new));
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
-    public void skuSave(SkuDTO skuDTO) {
-        skuDAO.insert(TransferUtils.transfer(skuDTO, SkuDO::new));
-    }
-
-    @Override
-    @Transactional(rollbackFor = Exception.class)
     public void skuListSave(List<SkuDTO> skuDTOList) {
         if (CollUtil.isEmpty(skuDTOList)) {
             return;
         }
-        skuDAO.insert(TransferUtils.transfers(skuDTOList,
-                dto -> TransferUtils.transfer(dto, SkuDO::new)));
+        List<SkuDO> entityList = TransferUtils.transfers(skuDTOList, SkuDO.class);
+        entityList.forEach(entity-> {
+            if (Money.isNull(entity.getUnitPrice())) {
+                entity.setUnitPrice(entity.getMarketPrice());
+            }
+        });
+        skuDAO.insert(entityList);
     }
 
     @Override
-    public List<SkuVO> skuVOList(SkuQuery skuQuery) {
-        return TransferUtils.transfers(skuDAO.selectList(skuDAO.getLw(skuQuery)),
-                skuDO -> skuAssembler.req2VO(TransferUtils.transfer(skuDO, SkuDTO.class)));
-    }
-
-    @Override
-    @Transactional(rollbackFor = Exception.class)
     public void skuDeleteByQuery(SkuQuery skuDelete) {
         skuDAO.delete(skuDAO.getLw(skuDelete));
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public void skuDeleteBySpuId(Long spuId) {
         if (spuId == null) {
             throw new PlatformException(BaseErrorCode.PARAM, "spuId 不能为空");
@@ -240,29 +202,6 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
     }
 
     @Override
-    public SkuVO skuVO(Long skuId) {
-        return skuAssembler.req2VO(TransferUtils.transfer(skuDAO.selectById(skuId), SkuDTO.class));
-    }
-
-    @Override
-    public SkuVO skuVO(Long spuId, String outSkuId) {
-        SkuDO skuDO = getOne(skuDAO, new BaseLambdaQueryWrapper<SkuDO>()
-                .notEmptyEq(SkuDO::getSpuId, spuId)
-                .notEmptyEq(SkuDO::getOutSkuId, outSkuId));
-        return skuAssembler.req2VO(TransferUtils.transfer(skuDO, SkuDTO.class));
-    }
-
-    @Override
-    public float maxSalePriceRate(Long spuId) {
-        List<SkuDO> list = skuDAO.selectList(new BaseLambdaQueryWrapper<SkuDO>()
-                .select(SkuDO::getSalePriceRate)
-                .eq(SkuDO::getSpuId, spuId));
-        return (float) list.stream().map(SkuDO::getSalePriceRate).filter(Objects::nonNull)
-                .mapToDouble(Float::doubleValue).max().orElse(0D);
-    }
-
-    @Override
-    @Transactional(rollbackFor = Exception.class)
     public void spuAttributeListSave(List<SpuAttributeDTO> spuAttributeDTOList) {
         if (CollUtil.isEmpty(spuAttributeDTOList)) {
             return;
@@ -272,13 +211,11 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public void attributeDeleteByQuery(SpuAttributeQuery spuAttributeQuery) {
         spuAttributeDAO.delete(spuAttributeDAO.getLw(spuAttributeQuery));
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public void spuAttributeDeleteBySpuId(Long spuId) {
         if (spuId == null) {
             throw new PlatformException(BaseErrorCode.PARAM, "spuId 不能为空");
@@ -332,15 +269,6 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
     public OrderGoodsInfoVO queryOrderSkuInfoVOList(Long skuId) {
         // 接口为单 SKU 查询, DAO 为批量签名: 单元素列表适配取首条 (迁移自 new-scm 同名实现), 无命中返 null
         return CollUtil.getFirst(skuDAO.queryOrderSkuInfoVOList(Collections.singletonList(skuId)));
-    }
-
-    @Override
-    public void refreshSalePriceRate(Set<Long> skuIdList) {
-        // 空集合短路: XML 用 foreach 拼 IN, 空集合会生成 `IN ()` 语法错
-        if (CollUtil.isEmpty(skuIdList)) {
-            return;
-        }
-        skuDAO.refreshSalePriceRate(skuIdList);
     }
 
 }

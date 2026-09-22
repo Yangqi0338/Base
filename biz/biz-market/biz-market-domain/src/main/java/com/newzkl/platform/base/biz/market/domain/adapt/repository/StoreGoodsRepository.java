@@ -13,9 +13,7 @@ import com.newzkl.platform.base.biz.market.model.vo.market.DistributionCategoryV
 import com.newzkl.platform.base.biz.market.model.vo.market.DistributionGoodsInfoVO;
 import com.newzkl.platform.base.biz.market.model.vo.market.DistributionGoodsListOPVO;
 import com.newzkl.platform.base.biz.market.model.vo.market.DistributionRandomVO;
-import com.newzkl.platform.base.common.ddd.facade.DistributionDetailVO;
 import com.newzkl.platform.base.biz.market.model.rpc.distribution.DistributionRandomRPCVO;
-import com.newzkl.platform.base.common.ddd.facade.GoodsSellNumVO;
 
 import java.util.List;
 import java.util.Map;
@@ -95,14 +93,6 @@ public interface StoreGoodsRepository {
     void cancelSelected(Long goodsId, Long channelId);
 
     /**
-     * 恢复逻辑删除的铺货商品
-     *
-     * @param goodsId   商品ID
-     * @param accountId 渠道商账号ID
-     */
-    void recoverGoods(Long goodsId, Long accountId);
-
-    /**
      * 统计可删除的铺货商品数量（下架/待上架且销量为0的商品级记录）
      */
     Long countDeletableGoods(List<Long> uniqueGoodsIdList, Long accountId);
@@ -149,12 +139,7 @@ public interface StoreGoodsRepository {
     /**
      * 查询渠道商商品是否存在
      */
-    Long queryChannelGoodsIsExist(Long goodsId, Long channelId, Long storeId);
-
-    /**
-     * 查询渠道商商品是否存在
-     */
-    Long queryChannelSkuIsExist(Long skuId, Long channelId, Long storeId);
+    Long queryChannelGoodsIsExist(Long spuId, Long skuId, Long storeId);
 
     /**
      * 批量查询渠道商已铺货的商品id集合
@@ -180,21 +165,6 @@ public interface StoreGoodsRepository {
     void alterChannelSkuSellPrice(Long skuId, Long channelId, Long storeId, Money sellPrice);
 
     void increaseSellNum(Long id, Integer num);
-
-    /**
-     * 门店单个商品总销量（门店商品真实销量+商品的虚拟销量）
-     */
-    Integer getStoreGoodsTotalSellNum(Long distributionId);
-
-    /**
-     * 批量查询商品总销量
-     */
-    List<GoodsSellNumVO> queryGoodsSellNum(List<Long> distributionIds);
-
-    /**
-     * 门店总销量（门店所有商品真实销量+商品的虚拟销量）
-     */
-    Integer getStoreTotalSellNum(Long storeId);
 
     /**
      * 批量随机查询指定数量的门店下的铺货商品

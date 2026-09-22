@@ -24,10 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class PurseServiceImpl implements PurseService {
 
     private final AccountPurseDomain accountPurseService;
-
     private final AccountPurseConfigDomain accountPurseConfigDomain;
-
-    private final AccountApi accountFacade;
 
 
     @Override
@@ -59,7 +56,7 @@ public class PurseServiceImpl implements PurseService {
         req.setAccountType(accountType);
         req.setAlterType(alterType);
         req.setAmount(amount);
-        req.setJoinRecordId(distributionReq.getOfflineRecordRemark());
+        req.setJoinRecordKey(distributionReq.getOfflineRecordRemark());
         return req;
     }
 }

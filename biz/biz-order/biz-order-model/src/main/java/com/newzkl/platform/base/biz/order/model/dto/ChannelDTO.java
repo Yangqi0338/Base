@@ -1,8 +1,11 @@
 package com.newzkl.platform.base.biz.order.model.dto;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 
+import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -16,45 +19,27 @@ import java.io.Serializable;
  * @author KC
  */
 @Data
-public class ChannelDTO implements Serializable {
-
-    /** ID。 */
-    private Long id;
-    /** 上级交易师ID。 */
-    private Long upDealerId;
-    /** 上级运营商ID。 */
-    private Long upOperatorId;
-    /** 角色ID。 */
-    private AccountEnum.Identity identity;
-    /** 主体类型 (查询)。 */
-    private Integer bodyType;
+public class ChannelDTO extends BaseDTO {
     /** 状态 (查询)。 */
     private AccountEnum.State state;
     /** 登录名称(手机号) (查询)。 */
     private String username;
-    /** 角色名称。 */
-    private String roleName;
     /** 渠道商名称 (查询) channel_name。 */
     private String name;
     /** 头像。 */
     private String headImg;
     /** 企业信息。 */
     private String companyInfo;
-    /** 实名认证信息。 */
-    private String nameAuthInfo;
     /** 审批状态。 */
-    private Integer auditState;
+    private AuditEnum.State auditState;
     /** 审批拒绝原因。 */
     private String auditRefuseReason;
     /** 服务费配置。 */
     private String serviceFeeConfigVO;
-    /** 交易师收益。 */
-    private Money dealerEarnings;
-    /** 市场数量。 */
     /** 营业执照。 */
     private String license;
     /** 数字门店权限。 */
-    private Integer storePermission;
+    private CommonEnum.YesOrNo storePermission;
     /** 店铺地址，省CODE, 6位。 */
     private Integer shipProvinceCode;
     /** 店铺地址，市CODE, 6位。 */
@@ -67,7 +52,6 @@ public class ChannelDTO implements Serializable {
     private String storeName;
     /** 总订单笔数。 */
     private Integer totalOrderNumber;
-    /** 总订单金额。 */
     /** 总售后笔数。 */
     private Integer totalRefundNumber;
     /** 总售后金额。 */
@@ -76,7 +60,6 @@ public class ChannelDTO implements Serializable {
     private Money contributeAmount;
     /** 层级贡献金额。 */
     private String contributeAmountStr;
-    /** 客户总数。 */
     /** 联系方式。 */
     private String contactsWay;
     /** 渠道商类型。 */

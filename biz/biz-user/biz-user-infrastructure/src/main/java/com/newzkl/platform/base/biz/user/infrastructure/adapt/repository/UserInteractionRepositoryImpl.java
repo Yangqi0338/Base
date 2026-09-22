@@ -5,14 +5,13 @@ import com.newzkl.platform.base.biz.user.domain.adapt.repository.UserInteraction
 import com.newzkl.platform.base.biz.user.infrastructure.dao.UserInteractionDAO;
 import com.newzkl.platform.base.biz.user.infrastructure.entity.UserInteractionDO;
 import com.newzkl.platform.base.biz.user.model.interaction.query.InteractionQuery;
-import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.ddd.model.enums.interaction.InteractionEnum.ActionTypeEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.interaction.InteractionEnum.TargetTypeEnum;
 import com.newzkl.platform.base.biz.user.model.interaction.query.BatchInteractionQuery;
 import com.newzkl.platform.base.biz.user.model.interaction.req.InteractionBatchItem;
 import com.newzkl.platform.base.biz.user.model.interaction.res.BatchInteractionResult;
-import com.newzkl.platform.base.biz.user.model.interaction.vo.InteractionRPCVO;
+import com.newzkl.platform.base.biz.user.model.interaction.vo.InteractionRPCRes;
 import com.newzkl.platform.base.biz.user.model.relation.res.InteractionCountRes;
 import com.newzkl.platform.base.biz.user.model.relation.res.InteractionRes;
 import com.newzkl.platform.base.biz.user.model.relation.dto.UserInteractionDTO;
@@ -78,9 +77,9 @@ public class UserInteractionRepositoryImpl extends RepositorySupport implements 
     }
 
     @Override
-    public Page<InteractionRPCVO> queryByUserPage(InteractionQuery query) {
+    public Page<InteractionRPCRes> queryByUserPage(InteractionQuery query) {
         Page<UserInteractionDO> interactionPage = userInteractionDAO.selectPage(RepositorySupport.page(query), userInteractionDAO.getLw(query));
-        return TransferUtils.transferPage(interactionPage, InteractionRPCVO.class);
+        return TransferUtils.transferPage(interactionPage, InteractionRPCRes.class);
     }
 
     @Override

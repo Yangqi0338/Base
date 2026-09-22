@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.common.ddd.facade;
 
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import lombok.Data;
@@ -15,7 +16,7 @@ public class PackGoodsInfo extends BaseRes {
     /**
      * 订单金额
      */
-    private Integer amount;
+    private Money amount;
     /**
      * 礼包等级
      */

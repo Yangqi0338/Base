@@ -47,18 +47,10 @@ public class MarketChannelRelationServiceImpl implements MarketChannelRelationSe
         // 1. 分页查询渠道商列表(跨域出站)
         Page<ChannelDTO> channelPage = channelApi.channelPage(query.getUserIds(), query.getChannelName(),
                 query.getPageNo(), query.getPageSize());
-        Page<MarketChannelRelationVO> relationPage =
-                new Page<>(channelPage.getCurrent(), channelPage.getSize(), channelPage.getTotal());
-        // 2. 取本页渠道商在该市场的绑定关系
-        List<ChannelDTO> channels = channelPage.getRecords();
-        if (CollUtil.isEmpty(channels)) {
-            return relationPage;
-        }
-        Map<Long, MarketUserVO> bindMap = this.marketBindMap(query, channels);
+
+        Map<Long, MarketUserVO> bindMap = this.marketBindMap(query, channelPage.getRecords());
         // 3. 组合: 分页骨架沿用渠道商分页, 逐行补绑定信息
-        relationPage.setRecords(TransferUtils.transfers(channels,
-                channel -> this.toRelationVO(channel, bindMap.get(channel.getId()))));
-        return relationPage;
+        return TransferUtils.transferPage(channelPage, channel -> this.toRelationVO(channel, bindMap.get(channel.getId())));
     }
 
     /**

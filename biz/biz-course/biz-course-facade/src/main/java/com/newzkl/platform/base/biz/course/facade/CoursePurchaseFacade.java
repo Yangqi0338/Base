@@ -16,8 +16,9 @@ public interface CoursePurchaseFacade {
     /**
      * 课程订单支付成功回调
      *
-     * @param orderNo 订单编号
-     * @param payNo   第三方支付流水号
+     * @param courseId 课程ID
+     * @param accountId 账号ID
+     * @param courseNo 课程编号
      */
-    void paySuccess(Long orderNo, String payNo);
+    void paySuccess(Long courseId, Long accountId, String courseNo);
 }

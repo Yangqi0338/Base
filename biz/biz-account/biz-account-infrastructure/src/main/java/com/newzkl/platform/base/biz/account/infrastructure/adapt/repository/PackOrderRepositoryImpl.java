@@ -3,13 +3,14 @@ package com.newzkl.platform.base.biz.account.infrastructure.adapt.repository;
 import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.account.domain.repository.PackOrderRepository;
-import com.newzkl.platform.base.biz.account.domain.pack.entity.PackOrder;
+import com.newzkl.platform.base.biz.account.model.dto.PackOrderDTO;
 import com.newzkl.platform.base.biz.account.infrastructure.dao.PackOrderDAO;
 import com.newzkl.platform.base.biz.account.infrastructure.entity.PackOrderDO;
 import com.newzkl.platform.base.biz.account.model.pack.query.PackOrderQuery;
 import com.newzkl.platform.base.biz.account.model.pack.res.PackOrderRes;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
+import com.newzkl.platform.base.common.ddd.model.enums.account.PackEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,7 +34,7 @@ public class PackOrderRepositoryImpl implements PackOrderRepository {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Long packOrderSave(PackOrder packOrder) {
+    public Long packOrderSave(PackOrderDTO packOrder) {
         PackOrderDO doObj = TransferUtils.transfer(packOrder, PackOrderDO::new);
         if (doObj.getId() == null || doObj.getId() == 0) {
             packOrderDAO.insert(doObj);
@@ -45,15 +46,15 @@ public class PackOrderRepositoryImpl implements PackOrderRepository {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Long packOrderCreate(PackOrder packOrder) {
+    public Long packOrderCreate(PackOrderDTO packOrder) {
         PackOrderDO doObj = TransferUtils.transfer(packOrder, PackOrderDO::new);
         packOrderDAO.insert(doObj);
         return doObj.getId();
     }
 
     @Override
-    public PackOrder packOrder(Long packOrderId) {
-        return TransferUtils.transfer(packOrderDAO.selectById(packOrderId), PackOrder::new);
+    public PackOrderDTO packOrder(Long packOrderId) {
+        return TransferUtils.transfer(packOrderDAO.selectById(packOrderId), PackOrderDTO::new);
     }
 
     @Override
@@ -70,7 +71,7 @@ public class PackOrderRepositoryImpl implements PackOrderRepository {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public int updateState(List<Long> idList, Integer fromState, Integer toState) {
+    public int updateState(List<Long> idList, PackEnum.PackOrderStateEnum fromState, PackEnum.PackOrderStateEnum toState) {
         if (ObjectUtil.isEmpty(idList)) {
             return 0;
         }

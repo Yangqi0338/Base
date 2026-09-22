@@ -58,7 +58,7 @@ public class ChannelClientDomainImpl extends IdentityAccountSupport implements C
         if (customSaveReq.getId() == null) {
             throw new PlatformException(BaseErrorCode.PARAM, "账号ID不能为空");
         }
-        ChannelVO item = TransferUtils.transfer(customSaveReq, ChannelVO::new);
+        ChannelVO item = channelAssembler.customSaveReq2VO(customSaveReq);
         item.setIdentity(AccountEnum.Identity.CHANNEL);
         item.setState(ChannelEnum.State.APPLY);
         item.setAuditState(AuditEnum.State.SUCCESS);

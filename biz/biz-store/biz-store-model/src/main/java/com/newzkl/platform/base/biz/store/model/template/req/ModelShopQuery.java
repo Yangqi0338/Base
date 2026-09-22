@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.store.model.template.req;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
 import lombok.Data;
@@ -26,7 +27,7 @@ public class ModelShopQuery extends BizPageQuery {
      * 状态
      * @ext 取值范围: 0=禁用, 1=启用
      */
-    private Integer state;
+    private CommonEnum.YesOrNo state;
 
     /**
      * 样式code
@@ -46,10 +47,6 @@ public class ModelShopQuery extends BizPageQuery {
      * 渠道商id
      */
     private Long channelId;
-    /**
-     * 运营商id
-     */
-    private Long operatorId;
 
     /**
      * 创建人名

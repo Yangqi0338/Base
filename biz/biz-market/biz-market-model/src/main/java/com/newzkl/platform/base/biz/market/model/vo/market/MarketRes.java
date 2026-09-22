@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.market.model.vo.market;
 
 
+import com.newzkl.platform.base.common.core.model.annotation.JsonTranslate;
 import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
 import com.newzkl.platform.base.common.ddd.model.enums.market.MarketEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
@@ -52,19 +53,13 @@ public class MarketRes extends BaseDTO {
     private Integer sellNum;
 
     /**
-     * 销售额 (Money, 落库 BIGINT 分)
+     * 销售额
      */
     private Money sellAmount;
 
     /**
-     * 市场类型  {@code com.newzkl.platform.base.common.ddd.model.enums.market.MarketEnum.MarketTypeEnum}
-     * GENERAL-普通市场，SPECIAL-专区市场
+     * 市场类型
      */
-    private String marketType;
-
-
-    public String getMarketTypeDesc() {
-        return MarketEnum.MarketTypeEnum.getByCode(marketType);
-    }
-
+    @JsonTranslate
+    private MarketEnum.MarketTypeEnum marketType;
 }

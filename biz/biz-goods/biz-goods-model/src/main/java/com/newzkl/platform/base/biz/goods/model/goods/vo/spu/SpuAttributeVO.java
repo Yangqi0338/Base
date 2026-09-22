@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.model.goods.vo.spu;
 
+import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import jakarta.validation.constraints.NotEmpty;
 import lombok.Data;
@@ -21,7 +22,7 @@ public class SpuAttributeVO extends BaseRes {
      /**
      * 类型 0:销售属性 1:参数属性 (查询)
      */
-     private Integer type;
+     private SpuEnum.SpuAttributeType type;
      /**
      * 名称
      */

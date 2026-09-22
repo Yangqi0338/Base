@@ -37,13 +37,13 @@ public class OrderPayApiImpl implements OrderPayApi {
         OrderPayReq req = new OrderPayReq();
         req.setOrderNo(command.getOrderNo());
         req.setConsumeType(EarningsEnum.ConsumeType.COURSE);
-        req.setOrderAmount(Money.of(command.getOrderAmount()));
-        req.setPayAmount(Money.of(command.getPayAmount()));
+        req.setOrderAmount(command.getOrderAmount());
+        req.setPayAmount(command.getPayAmount());
         req.setOrderInfo(command.getOrderInfo());
         req.setGoodsInfo(command.getGoodsInfo());
         req.setAccountId(command.getAccountId());
         req.setAccountName(command.getAccountName());
-        req.setPayType(mapPayType(command.getPayType()));
+        req.setPayType(command.getPayType());
 
         PayBaseResult result = payFacade.orderPay(req);
 
@@ -54,19 +54,5 @@ public class OrderPayApiImpl implements OrderPayApi {
         log.info("课程订单支付拉起, orderNo={}, qrCode={}, payInfo={}",
                 command.getOrderNo(), res.getQrCode(), res.getPayInfo());
         return res;
-    }
-
-    /**
-     * 出站入参支付方式编码转 finance 支付枚举
-     *
-     * @param code 1-微信 2-支付宝
-     * @return 对应枚举
-     */
-    private static PaymentEnum.PayType mapPayType(Integer code) {
-        return switch (code) {
-            case 1 -> PaymentEnum.PayType.WX;
-            case 2 -> PaymentEnum.PayType.ALIPAY;
-            default -> null;
-        };
     }
 }

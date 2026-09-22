@@ -2,7 +2,6 @@ package com.newzkl.platform.base.biz.course.action.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.newzkl.platform.base.biz.course.domain.service.CourseDomain;
-import com.newzkl.platform.base.biz.course.domain.service.CoursePurchaseRecordDomain;
 import com.newzkl.platform.base.biz.course.model.course.query.CourseQuery;
 import com.newzkl.platform.base.biz.course.model.course.res.AppCourseRes;
 import com.newzkl.platform.base.biz.course.model.course.res.CourseRes;
@@ -39,8 +38,6 @@ public class AppCourseController {
 
     private final CourseDomain courseDomain;
 
-    private final CoursePurchaseRecordDomain coursePurchaseRecordDomain;
-
     /**
      * 按主键查课程
      *
@@ -48,7 +45,7 @@ public class AppCourseController {
      * @return 课程视图, isPay 为当前用户是否已购买
      */
     @GetMapping("/get/{id}")
-    public PlatformResult<CourseRes> get(@PathVariable("id") Long id) {
+    public PlatformResult<AppCourseRes> get(@PathVariable("id") Long id) {
         return PlatformResult.success(courseDomain.appGetById(id));
     }
 
@@ -87,7 +84,7 @@ public class AppCourseController {
     @FuncPermission("课程购买下单")
     public PlatformResult<CoursePurchaseCreateRes> create(@Valid @RequestBody CoursePurchaseReq req) {
         req.setUserId(SecurityUtils.getAccountId());
-        return PlatformResult.success(coursePurchaseRecordDomain.createCoursePurchaseRecord(req));
+        return PlatformResult.success(courseDomain.createCoursePurchaseRecord(req));
     }
 
     /**
@@ -101,6 +98,6 @@ public class AppCourseController {
     @PostMapping("/pageUserPurchased")
     public PlatformResult<IPage<UserPurchasedCourseRes>> pageUserPurchased(@RequestBody UserPurchasedCoursePageReq req) {
         req.setUserId(SecurityUtils.getAccountId());
-        return PlatformResult.success(coursePurchaseRecordDomain.pageUserPurchasedCourse(req));
+        return PlatformResult.success(courseDomain.pageUserPurchasedCourse(req));
     }
 }

@@ -41,7 +41,7 @@ public class SeatPackageRepositoryImpl extends ServiceImpl<SeatPackageDAO, SeatP
     @Override
     public SeatPackageRes detail(Long id) {
         SeatPackageDO entity = this.getById(id);
-        return convertRes(entity);
+        return TransferUtils.transfer(entity, SeatPackageRes.class);
     }
 
     @Override
@@ -64,20 +64,7 @@ public class SeatPackageRepositoryImpl extends ServiceImpl<SeatPackageDAO, SeatP
 
         // 执行分页查询
         Page<SeatPackageDO> page = this.page(queryPage, wrapper);
-
-        // 转换为响应对象列表
-        List<SeatPackageRes> responseList = page.getRecords().stream()
-                .map(this::convertRes).collect(Collectors.toList());
-
-        // 构建新的 Page 对象
-        Page<SeatPackageRes> resultPage = new Page<>();
-        resultPage.setRecords(responseList);
-        resultPage.setTotal(page.getTotal());
-        resultPage.setSize(page.getSize());
-        resultPage.setCurrent(page.getCurrent());
-        resultPage.setPages(page.getPages());
-
-        return resultPage;
+        return TransferUtils.transferPage(page, SeatPackageRes.class);
     }
 
     @Override
@@ -99,29 +86,6 @@ public class SeatPackageRepositoryImpl extends ServiceImpl<SeatPackageDAO, SeatP
         List<SeatPackageDO> list = this.list(wrapper);
 
         // 转换为响应对象列表
-        return list.stream()
-                .map(this::convertRes).collect(Collectors.toList());
-    }
-
-    /**
-     * 席位套餐DO转出参, 平展创建人信息
-     *
-     * <p>创建人名存于 {@code executor} JSON 列 ({@link ExecutorDTO}), 与出参的
-     * {@code createId}/{@code createName} 字段名不一致, 需手动平展</p>
-     *
-     * @param seatPackageDO 席位套餐DO
-     * @return 席位套餐出参
-     */
-    private SeatPackageRes convertRes(SeatPackageDO seatPackageDO) {
-        SeatPackageRes res = TransferUtils.transfer(seatPackageDO, SeatPackageRes::new);
-        if (res == null) {
-            return null;
-        }
-        res.setCreateId(seatPackageDO.getCreatorId());
-        ExecutorDTO executor = seatPackageDO.getExecutor();
-        if (executor != null) {
-            res.setCreateName(executor.getCreatorName());
-        }
-        return res;
+        return TransferUtils.transfers(list, SeatPackageRes.class);
     }
 }

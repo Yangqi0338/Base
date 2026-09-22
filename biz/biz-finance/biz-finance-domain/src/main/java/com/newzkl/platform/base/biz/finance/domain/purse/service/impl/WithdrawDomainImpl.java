@@ -146,8 +146,8 @@ public class WithdrawDomainImpl implements WithdrawDomain {
     /**
      * 提现配置: 渠道商映射渠道提现配置, 其余返回零值兜底
      */
-    private WithdrawConfig buildWithdrawConfig(PurseEnum.User accountType) {
-        WithdrawConfig config = new WithdrawConfig().init();
+    private WithdrawConfigVO buildWithdrawConfig(PurseEnum.User accountType) {
+        WithdrawConfigVO config = new WithdrawConfigVO().init();
         if (accountType == PurseEnum.User.CHANNEL) {
             ChannelConfigVO channelConfig = accountPurseConfigDomain.defaultChannelConfig();
             if (channelConfig != null) {

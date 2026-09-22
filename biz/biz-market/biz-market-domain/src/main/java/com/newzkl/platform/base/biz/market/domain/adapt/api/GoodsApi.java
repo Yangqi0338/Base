@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.market.domain.adapt.api;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.common.ddd.facade.ApiSkuVO;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
 import com.newzkl.platform.base.common.ddd.facade.SpuQuery;
@@ -35,6 +36,14 @@ public interface GoodsApi {
      * @return SPU 列表
      */
     List<ApiSpuVO> spuQuery(SpuQuery spuQuery);
+
+    /**
+     * 按条件查询 SPU 列表（分页）
+     *
+     * @param spuQuery 查询条件（含分页、名称过滤等）
+     * @return SPU 列表
+     */
+    Page<ApiSpuVO> spuPage(SpuQuery spuQuery);
 
     /**
      * 批量查询 SKU

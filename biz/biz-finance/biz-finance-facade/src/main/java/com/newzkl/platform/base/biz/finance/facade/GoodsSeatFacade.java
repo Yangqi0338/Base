@@ -3,7 +3,9 @@ package com.newzkl.platform.base.biz.finance.facade;
 /**
  * 商品位对外契约
  *
- * <p>供plugin-audit跨域调用，扣减供应商提交SPU审核时的商品位</p>
+ * <p>供plugin-audit跨域调用，扣减/返还供应商SPU审核的商品位。
+ * 变动记录以 {@code joinRecordKey=spuCode} 关联商品 —— 关联数据保留,
+ * 但账户流水只认字符串业务键, 不认跨域数值主键</p>
  *
  * @author KC
  */
@@ -13,14 +15,15 @@ public interface GoodsSeatFacade {
      * 供应商提交SPU审核时扣减1个商品位
      *
      * @param supplierId 供应商ID
-     * @param spuId SPU主键
+     * @param spuCode SPU编码
      */
-    void supplierSubmitSubGoodsSeat(Long supplierId, Long spuId);
+    void supplierSubmitSubGoodsSeat(Long supplierId, String spuCode);
 
     /**
      * SPU审核未通过或终止审核时返还1个商品位
      *
      * @param supplierId 供应商ID
+     * @param spuCode SPU编码
      */
-    void goodsAuditFailAddGoodsSeat(Long supplierId);
+    void goodsAuditFailAddGoodsSeat(Long supplierId, String spuCode);
 }

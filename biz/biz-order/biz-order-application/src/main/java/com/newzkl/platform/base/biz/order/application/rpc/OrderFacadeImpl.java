@@ -98,10 +98,10 @@ public class OrderFacadeImpl implements OrderFacade {
     @Override
     public Page<ApiOrderVO> apiList(Long accountId, ApiOrderReq apiOrderReq) {
         //参数转换
-        OrderQuery spuOrderQuery = TransferUtils.transfer(apiOrderReq, OrderQuery.class);
+        OrderQuery orderQuery = TransferUtils.transfer(apiOrderReq, OrderQuery.class);
         //分页查询
-        Page<OrderVO> apiSpuOrderPageVOPage = queryService.orderVOList(spuOrderQuery);
-        return TransferUtils.transferPage(apiSpuOrderPageVOPage,ApiOrderVO.class);
+        Page<OrderVO> apiOrderPageVOPage = queryService.orderVOList(orderQuery);
+        return TransferUtils.transferPage(apiOrderPageVOPage,ApiOrderVO.class);
     }
 
     @Override
@@ -338,17 +338,17 @@ public class OrderFacadeImpl implements OrderFacade {
      */
     private void orderDeliver(List<String> outSkuIdList, OrderDTO order, String expressCompanyName, String expressNo,
                               List<ItemInfo> itemList) {
-        Long orderId = order == null ? null : order.getId();
-        if (CollUtil.isEmpty(outSkuIdList) || orderId == null || StrUtil.isBlank(expressNo)
+        String orderNo = order == null ? null : order.getOrderNo();
+        if (CollUtil.isEmpty(outSkuIdList) || orderNo == null || StrUtil.isBlank(expressNo)
                 || CollUtil.isEmpty(itemList)) {
-            log.warn("发货参数不完整，订单ID：{}，外部SKU列表：{}，快递单号：{}，商品信息：{}", orderId, outSkuIdList, expressNo, itemList);
+            log.warn("发货参数不完整，订单ID：{}，外部SKU列表：{}，快递单号：{}，商品信息：{}", orderNo, outSkuIdList, expressNo, itemList);
             return;
         }
 
         // 外部SKU → 内部SKU 映射 (经 domain 端口, 跨域走 GoodsApi)
         List<ApiSkuVO> apiSkuVOList = goodsApi.querySkuIdListByOutId(outSkuIdList);
         if (CollUtil.isEmpty(apiSkuVOList)) {
-            log.warn("未查询到外部SKU对应的内部信息，外部SKU列表：{}，订单ID：{}", outSkuIdList, orderId);
+            log.warn("未查询到外部SKU对应的内部信息，外部SKU列表：{}，订单ID：{}", outSkuIdList, orderNo);
             return;
         }
         Map<Long, String> innerIdToOutSkuMap = apiSkuVOList.stream()
@@ -374,12 +374,12 @@ public class OrderFacadeImpl implements OrderFacade {
         skuOrderQuery.setSkuIdList(innerSkuIdList);
         List<SkuOrderVO> skuOrderVOList = queryService.skuOrderVOList(skuOrderQuery).getRecords();
         if (CollUtil.isEmpty(skuOrderVOList)) {
-            log.warn("订单下无匹配的SKU信息，订单ID：{}，内部SKU列表：{}", orderId, innerSkuIdList);
+            log.warn("订单下无匹配的SKU信息，订单ID：{}，内部SKU列表：{}", orderNo, innerSkuIdList);
             return;
         }
 
         DeliverCommand deliverCommand = new DeliverCommand();
-        deliverCommand.setSpuOrderId(orderId);
+        deliverCommand.setOrderNo(orderNo);
         deliverCommand.setExpressCompanyName(expressCompanyName);
         deliverCommand.setExpressNo(expressNo);
         deliverCommand.setExpressMobile("");
@@ -388,12 +388,12 @@ public class OrderFacadeImpl implements OrderFacade {
             Long innerSkuId = skuOrder.getSkuId();
             String outSkuId = innerIdToOutSkuMap.get(innerSkuId);
             if (StrUtil.isBlank(outSkuId)) {
-                log.warn("内部SKU未找到对应外部SKU，跳过发货。内部SKU：{}，订单ID：{}", innerSkuId, orderId);
+                log.warn("内部SKU未找到对应外部SKU，跳过发货。内部SKU：{}，订单ID：{}", innerSkuId, orderNo);
                 return null;
             }
             Integer deliverNum = outSkuToNumberMap.get(outSkuId);
             if (deliverNum == null || deliverNum <= 0) {
-                log.warn("外部SKU未找到有效发货数量，跳过发货。外部SKU：{}，内部SKU：{}，订单ID：{}", outSkuId, innerSkuId, orderId);
+                log.warn("外部SKU未找到有效发货数量，跳过发货。外部SKU：{}，内部SKU：{}，订单ID：{}", outSkuId, innerSkuId, orderNo);
                 return null;
             }
             DeliverItemCommand itemCommand = new DeliverItemCommand();
@@ -405,9 +405,9 @@ public class OrderFacadeImpl implements OrderFacade {
         if (!CollUtil.isEmpty(deliverItemList)) {
             deliverCommand.setDeliverItemCommandList(deliverItemList);
             orderDomain.deliverCreate(deliverCommand);
-            log.info("订单发货命令已提交，订单ID：{}，快递单号：{}，发货商品数：{}", orderId, expressNo, deliverItemList.size());
+            log.info("订单发货命令已提交，订单ID：{}，快递单号：{}，发货商品数：{}", orderNo, expressNo, deliverItemList.size());
         } else {
-            log.warn("订单无有效发货商品，跳过发货。订单ID：{}", orderId);
+            log.warn("订单无有效发货商品，跳过发货。订单ID：{}", orderNo);
         }
     }
 }

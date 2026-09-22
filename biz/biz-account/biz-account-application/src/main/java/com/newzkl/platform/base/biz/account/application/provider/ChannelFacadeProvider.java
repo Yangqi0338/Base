@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.account.application.provider;
 
-import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.account.domain.service.ChannelClientDomain;
 import com.newzkl.platform.base.biz.account.facade.ChannelFacade;
@@ -8,6 +7,7 @@ import com.newzkl.platform.base.biz.account.facade.model.ChannelBaseVO;
 import com.newzkl.platform.base.biz.account.facade.model.ChannelOutVO;
 import com.newzkl.platform.base.biz.account.facade.model.ChannelPageRpcVO;
 import com.newzkl.platform.base.biz.account.facade.model.ChannelRpcQuery;
+import com.newzkl.platform.base.biz.account.model.assembler.identity.ChannelAssembler;
 import com.newzkl.platform.base.biz.account.model.dto.ChannelDTO;
 import com.newzkl.platform.base.biz.account.model.req.ChannelQuery;
 import com.newzkl.platform.base.biz.account.model.vo.ChannelVO;
@@ -38,27 +38,26 @@ public class ChannelFacadeProvider implements ChannelFacade {
 
     @Override
     public List<ChannelOutVO> channelList(ChannelRpcQuery query) {
-        ChannelQuery channelQuery = BeanUtil.copyProperties(query, ChannelQuery.class);
+        ChannelQuery channelQuery = TransferUtils.transfer(query, ChannelQuery.class);
         channelQuery.resetQueryList();
         List<ChannelVO> channelVOS = channelClientDomain.channelPageList(channelQuery).getRecords();
-        return TransferUtils.transfers(channelVOS, ChannelOutVO::new);
+        return TransferUtils.transfers(channelVOS, ChannelOutVO.class);
     }
 
 
     @Override
     public ChannelBaseVO channelBase(Long channelId) {
         ChannelDTO channelDTO = channelClientDomain.channelBase(channelId);
-        return TransferUtils.transfer(channelDTO, ChannelBaseVO::new);
+        return TransferUtils.transfer(channelDTO, ChannelBaseVO.class);
     }
 
     @Override
     public ChannelPageRpcVO channelPage(ChannelRpcQuery query) {
-        ChannelQuery channelQuery = BeanUtil.copyProperties(query, ChannelQuery.class);
+        ChannelQuery channelQuery = TransferUtils.transfer(query, ChannelQuery.class);
         Page<ChannelVO> channelPage = channelClientDomain.channelPageList(channelQuery);
         ChannelPageRpcVO page = new ChannelPageRpcVO();
-        page.setTotal(channelPage == null ? 0L : channelPage.getTotal());
-        page.setRecords(TransferUtils.transfers(
-                channelPage == null ? null : channelPage.getRecords(), ChannelOutVO::new));
+        page.setTotal(channelPage.getTotal());
+        page.setRecords(TransferUtils.transfers(channelPage.getRecords(), ChannelOutVO.class));
         return page;
     }
 }

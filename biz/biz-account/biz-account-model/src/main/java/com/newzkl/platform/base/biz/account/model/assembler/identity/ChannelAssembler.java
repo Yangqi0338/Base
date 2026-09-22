@@ -1,14 +1,14 @@
 package com.newzkl.platform.base.biz.account.model.assembler.identity;
 
-import com.newzkl.platform.base.common.ddd.model.BaseAssembler;
-import com.newzkl.platform.base.common.ddd.model.BaseConvert;
 import com.newzkl.platform.base.biz.account.model.dto.ChannelDTO;
+import com.newzkl.platform.base.biz.account.model.req.ChannelCustomSaveReq;
 import com.newzkl.platform.base.biz.account.model.req.ChannelQuery;
 import com.newzkl.platform.base.biz.account.model.req.ChannelReq;
 import com.newzkl.platform.base.biz.account.model.req.IdentityAccountQuery;
 import com.newzkl.platform.base.biz.account.model.res.ChannelRes;
-import com.newzkl.platform.base.common.ddd.facade.ChannelOutRes;
 import com.newzkl.platform.base.biz.account.model.vo.ChannelVO;
+import com.newzkl.platform.base.common.ddd.model.BaseAssembler;
+import com.newzkl.platform.base.common.ddd.model.BaseConvert;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
@@ -19,8 +19,6 @@ import org.mapstruct.Mapping;
  */
 @Mapper(componentModel = "spring", uses = {BaseConvert.class})
 public interface ChannelAssembler extends BaseAssembler<ChannelReq, ChannelVO> {
-
-    ChannelOutRes vo2OutRes(ChannelVO identityVO);
 
     IdentityAccountQuery query2IdentityQuery(ChannelQuery channelQuery);
 
@@ -46,4 +44,11 @@ public interface ChannelAssembler extends BaseAssembler<ChannelReq, ChannelVO> {
     @Mapping(target = "tripartiteAccountPermission", ignore = true)
     ChannelRes vo2Res(ChannelVO channelVO);
 
+    /**
+     * 渠道商自定义保存请求转视图
+     *
+     * @param req 渠道商自定义保存请求
+     * @return 渠道商视图
+     */
+    ChannelVO customSaveReq2VO(ChannelCustomSaveReq req);
 }

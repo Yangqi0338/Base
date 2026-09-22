@@ -39,11 +39,6 @@ public class OrderQuery extends BizPageQuery {
      */
     private List<Long> channelIdList;
     /**
-     * 商户ID
-     */
-    private Long merchantId;
-
-    /**
      * 会员ID
      */
     private Long memberId;
@@ -119,10 +114,6 @@ public class OrderQuery extends BizPageQuery {
      */
     private Long storeId;
     /**
-     * 交易师ID
-     */
-    private Long dealerId;
-    /**
      * 订单ID集合
      */
     private List<Long> orderIdList;
@@ -190,7 +181,7 @@ public class OrderQuery extends BizPageQuery {
      * 订单价格区间
      * @ext 二元数组 [最小值, 最大值], 单位分
      */
-    private Integer[] memberAmount;
+    private Integer[] payAmount;
     /**
      * 购买方式
      * @ext 0 激活, 1 自购; 无对应枚举, 保留 String

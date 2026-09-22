@@ -17,21 +17,7 @@ import org.mapstruct.Mappings;
 public interface AccountPurseAlterRecordAssembler extends BaseAssembler<AccountPurseAlterRecordReq, AccountPurseAlterRecordVO> {
 
     @Mappings({
-            @Mapping(target = "amount", source = "payAmount"),
-            @Mapping(target = "joinRecordId", source = "orderNo"),
-    })
-    AccountPurseAlterRecordReq payReq2Req(BalancePayReq payReq);
-
-    @Mappings({
             @Mapping(target = "accountId", source = "supplierId"),
     })
     AccountPurseAlterRecordReq goodsSeatReq2Req(SupplierPurchaseGoodsSeatReq goodsSeatReq);
-
-    @Mappings({
-            @Mapping(target = "amount", source = "refundAmount"),
-            @Mapping(target = "joinRecordId", source = "sellAfterOrderNo"),
-    })
-    AccountPurseAlterRecordReq refundReq2Req(SellAfterRefundReq refundReq);
-
-    AccountPurseAlterRecordReq settleReq2Req(SupplierSettleReq settleReq);
 }

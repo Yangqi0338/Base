@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.goods.application.provider;
 
 import cn.hutool.core.collection.CollUtil;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.domain.spu.service.SpuDomain;
 import com.newzkl.platform.base.biz.goods.facade.ISpuFacade;
 import com.newzkl.platform.base.biz.goods.facade.model.SkuQuery;
@@ -47,6 +48,12 @@ public class SpuProvider implements ISpuFacade {
     }
 
     @Override
+    public Page<ApiSpuVO> spuPage(SpuQuery spuQuery) {
+        Page<SpuVO> spuVOList = spuDomain.querySpuPage(spuQuery);
+        return TransferUtils.transferPage(spuVOList, this::spuVO2SpuApiVO);
+    }
+
+    @Override
     public List<ApiSpuVO> spuListByIds(List<Long> spuIdList) {
         if (CollUtil.isEmpty(spuIdList)) {
             return List.of();
@@ -59,68 +66,16 @@ public class SpuProvider implements ISpuFacade {
     }
 
     private ApiSpuVO spuVO2SpuApiVO(SpuVO spuVO) {
-        ApiSpuVO apiSpuVO = new ApiSpuVO();
-        apiSpuVO.setId(spuVO.getId());
-        apiSpuVO.setState(spuVO.getState());
-        apiSpuVO.setAccountId(spuVO.getAccountId());
-        apiSpuVO.setCode(spuVO.getCode());
-        apiSpuVO.setName(spuVO.getName());
-        apiSpuVO.setTitle(spuVO.getTitle());
-        apiSpuVO.setScrollImg(spuVO.getScrollImg());
-        apiSpuVO.setImg(spuVO.getImg());
-        apiSpuVO.setVideo(spuVO.getVideo());
-        apiSpuVO.setDetail(spuVO.getDetail());
-        apiSpuVO.setGoodsType(spuVO.getGoodsType());
-        apiSpuVO.setCategoryId(spuVO.getCategoryId());
-        apiSpuVO.setCategoryName(spuVO.getExpand().getCategoryName());
-        apiSpuVO.setBrandId(spuVO.getBrandId());
-        apiSpuVO.setBrandName(spuVO.getExpand().getBrandName());
-        apiSpuVO.setFreePost(spuVO.getFreePost());
-        apiSpuVO.setUnitPrice(spuVO.getUnitPrice());
-        apiSpuVO.setDiscountRate(spuVO.getDiscountRate());
-        apiSpuVO.setChannelType(spuVO.getChannelType());
-        apiSpuVO.setSupplierPriceBegan(spuVO.getExpand().getSupplierPriceBegan());
-        apiSpuVO.setSalePrice(spuVO.getSalePrice());
-        apiSpuVO.setSaleNum(spuVO.getSaleNum());
-        apiSpuVO.setGoodsInfo(TransferUtils.transfer(spuVO.getGoodsInfo(),ApiSpuVO.MarketGoodsInfoVO::new));
-        apiSpuVO.setFreightTemplateId(spuVO.getFreightTemplateId());
-        apiSpuVO.setFreightTemplateName(spuVO.getFreightTemplateName());
-        apiSpuVO.setDeliverTimeType(spuVO.getDeliverTimeType());
-        apiSpuVO.setMaxDeliverDay(spuVO.getMaxDeliverDay());
-        apiSpuVO.setVirtualSaleNum(spuVO.getVirtualSaleNum());
-        apiSpuVO.setSaleAttributeList(TransferUtils.transfers(spuVO.getSpuSaleAttributeList(), spuAttributeVO -> {
-            ApiSpuAttributeVO apiSpuAttributeVO = new ApiSpuAttributeVO();
-            apiSpuAttributeVO.setName(spuAttributeVO.getName());
-            apiSpuAttributeVO.setValue(spuAttributeVO.getValue());
-            return apiSpuAttributeVO;
-        }));
-        apiSpuVO.setParamAttributeList(TransferUtils.transfers(spuVO.getSpuParamAttributeList(), spuAttributeVO -> {
-            ApiSpuAttributeVO apiSpuAttributeVO = new ApiSpuAttributeVO();
-            apiSpuAttributeVO.setName(spuAttributeVO.getName());
-            apiSpuAttributeVO.setValue(spuAttributeVO.getValue());
-            return apiSpuAttributeVO;
-        }));
+        ApiSpuVO apiSpuVO = TransferUtils.transfer(spuVO.getExpand(), ApiSpuVO.class);
+        TransferUtils.transfer(spuVO, apiSpuVO);
+        apiSpuVO.setSaleNum(0);
         apiSpuVO.setSaleState(CommonEnum.YesOrNo.getByBool(SpuEnum.State.SALE == spuVO.getState()));
         return apiSpuVO;
     }
 
     private ApiSkuVO skuVO2SkuApiVO(SkuVO skuVO) {
-        ApiSkuVO apiSkuVO = new ApiSkuVO();
-        apiSkuVO.setId(skuVO.getId());
-        apiSkuVO.setImg(skuVO.getImg());
-        apiSkuVO.setName(skuVO.getName());
-        apiSkuVO.setSaleAttribute(TransferUtils.transfers(skuVO.getSaleAttribute(), skuSaleAttributeVO -> {
-            ApiSkuSaleAttributeVO apiSkuSaleAttributeVO = new ApiSkuSaleAttributeVO();
-            apiSkuSaleAttributeVO.setName(skuSaleAttributeVO.getName());
-            apiSkuSaleAttributeVO.setValue(skuSaleAttributeVO.getValue());
-            return apiSkuSaleAttributeVO;
-        }));
-        apiSkuVO.setSpuId(skuVO.getSpuId());
-        apiSkuVO.setMarketPrice(skuVO.getMarketPrice());
-        apiSkuVO.setSalePrice(skuVO.getSalePrice());
-        apiSkuVO.setBuyStartQty(skuVO.getBuyStartQty());
-        apiSkuVO.setSupplyPrice(skuVO.getSupplyPrice());
-        apiSkuVO.setUnitPrice(skuVO.getUnitPrice());
+        ApiSkuVO apiSkuVO = TransferUtils.transfer(skuVO.getExpand(), ApiSkuVO.class);
+        TransferUtils.transfer(skuVO, apiSkuVO);
         return apiSkuVO;
     }
 }

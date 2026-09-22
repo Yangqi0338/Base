@@ -12,25 +12,15 @@ import java.io.Serializable;
  */
 @Data
 public class SettlementConfigOutVO implements Serializable {
+    private static final long serialVersionUID = -3404910633098886916L;
+
+    /**
+     * 供应商id
+     */
     private Long id;
+
     /**
-     * 可结算节点:
+     * 配置
      */
-    private EarningsEnum.SettleType orderType;
-    /**
-     * 结算周期类型:
-     */
-    private EarningsEnum.DataType dataType;
-    /**
-     * 每月固定天数
-     */
-    private String dataOne;
-    /**
-     * 商品审核完成天数
-     */
-    private String dataTow;
-    /**
-     * 订单完成后N天结算
-     */
-    private Integer orderTypeDay;
+    private SettlementConfigVO config;
 }

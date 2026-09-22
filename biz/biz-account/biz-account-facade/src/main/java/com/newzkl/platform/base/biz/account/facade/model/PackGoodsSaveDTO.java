@@ -1,5 +1,8 @@
 package com.newzkl.platform.base.biz.account.facade.model;
 
+import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -13,17 +16,12 @@ import java.io.Serializable;
  * @author KC
  */
 @Data
-public class PackGoodsSaveDTO implements Serializable {
+public class PackGoodsSaveDTO extends BaseDTO {
 
     /**
-     * 礼包商品 ID (新建时为空)
+     * 类型
      */
-    private Long id;
-
-    /**
-     * 类型 (角色 ID)
-     */
-    private Integer type;
+    private AccountEnum.Identity type;
 
     /**
      * 礼包对应等级值
@@ -36,9 +34,9 @@ public class PackGoodsSaveDTO implements Serializable {
     private String img;
 
     /**
-     * 礼包金额 (分)
+     * 礼包金额
      */
-    private Integer amount;
+    private Money amount;
 
     /**
      * 礼包名称

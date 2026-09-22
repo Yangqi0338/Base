@@ -1,14 +1,10 @@
 package com.newzkl.platform.base.biz.user.application.service;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.user.domain.service.UserFollowDomain;
 import com.newzkl.platform.base.biz.user.domain.service.UserInteractionDomain;
 import com.newzkl.platform.base.biz.user.facade.InteractionFacade;
-import com.newzkl.platform.base.biz.user.model.interaction.query.BatchInteractionQuery;
 import com.newzkl.platform.base.biz.user.model.interaction.query.InteractionQuery;
-import com.newzkl.platform.base.biz.user.model.interaction.vo.InteractionRPCVO;
-import com.newzkl.platform.base.biz.user.model.relation.res.InteractionCountRes;
+import com.newzkl.platform.base.biz.user.model.interaction.vo.InteractionRPCRes;
 import com.newzkl.platform.base.biz.user.model.relation.res.UserFollowRes;
 import com.newzkl.platform.base.common.ddd.model.enums.interaction.InteractionEnum;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,9 +46,9 @@ public class InteractionProvider implements InteractionFacade {
         query.setTargetType(InteractionEnum.TargetTypeEnum.USER_VIDEO);
         query.setUserId(followerId);
         query.resetQueryList();
-        List<InteractionRPCVO> res = userInteractionDomain.getUserInteractionsPage(query).getRecords();
+        List<InteractionRPCRes> res = userInteractionDomain.getUserInteractionsPage(query).getRecords();
         return res.stream()
-                .map(InteractionRPCVO::getTargetId)
+                .map(InteractionRPCRes::getTargetId)
                 .collect(Collectors.toSet());
     }
 }

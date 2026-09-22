@@ -40,11 +40,6 @@ public class AccountApiImpl implements AccountApi {
     }
 
     @Override
-    public void addGoodsPoints(Long accountId, Integer goodsPoints) {
-        // TODO[cross-service]: 远程 user 提货积分增加, 默认空操作
-    }
-
-    @Override
     public Integer limitAmount(Long accountId) {
         return 0;
     }

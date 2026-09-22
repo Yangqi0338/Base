@@ -3,7 +3,7 @@ package com.newzkl.platform.base.biz.market.action.controller;
 import cn.hutool.core.lang.Opt;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.application.service.StoreGoodsService;
-import com.newzkl.platform.base.biz.market.domain.distribution.StoreGoodsDomain;
+import com.newzkl.platform.base.biz.market.domain.storeGoods.StoreGoodsDomain;
 import com.newzkl.platform.base.biz.market.model.query.distribution.DistributionRandomPageQuery;
 import com.newzkl.platform.base.biz.market.model.query.distribution.DistributionsPageQuery;
 import com.newzkl.platform.base.biz.market.model.query.distribution.DistributionsQuery;
@@ -150,19 +150,6 @@ public class StoreGoodsController {
     @FuncPermission("删除商品")
     public PlatformResult<Void> delGoods(@PathVariable Long goodsId) {
         storeGoodsDomain.delGoods(goodsId);
-        return PlatformResult.success();
-    }
-
-    /**
-     * 恢复商品
-     *
-     * @param goodsId 商品ID
-     * @return 操作结果
-     */
-    @PostMapping("/recoverGoods/{goodsId}")
-    @FuncPermission("恢复商品")
-    public PlatformResult<Void> recoverGoods(@PathVariable Long goodsId) {
-        storeGoodsDomain.recoverGoods(goodsId);
         return PlatformResult.success();
     }
 

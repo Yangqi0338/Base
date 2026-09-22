@@ -127,7 +127,6 @@ public class MarketDomainImpl implements MarketDomain {
     public List<MarketRpcVO> queryAccountBindMarket(Long accountId) {
         BindMarketListReq req = new BindMarketListReq();
         req.setBindAccountId(accountId);
-        req.setBindIdentity(AccountEnum.Identity.CHANNEL);
         List<BindMarketVO> list = queryBindMarket(req);
         return TransferUtils.transfers(list, MarketRpcVO.class);
     }

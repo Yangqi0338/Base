@@ -11,7 +11,6 @@ import org.apache.ibatis.annotations.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
-import java.util.Set;
 
 /**
 * sku
@@ -29,13 +28,6 @@ public interface SkuDAO extends BaseMapper<SkuDO> {
     List<OrderGoodsInfoVO> queryOrderGoodsInfoVOList(@Param("list") List<GoodsVO> goods, @Param("channelId")Long channelId, @Param("storeId")Long storeId);
 
     List<OrderGoodsInfoVO> queryOrderSkuInfoVOList(@Param("skuIdList") List<Long> skuIdList);
-
-    /**
-     * 刷新加价比例: sale_price_rate = ROUND(sale_price / supply_price, 2) (迁移自 new-scm SkuDAO.xml 同名语句)
-     *
-     * @param skuIdList 待刷新 SKU 主键集合, 空调用方已短路
-     */
-    void refreshSalePriceRate(@Param("skuIdList") Set<Long> skuIdList);
 
     /**
      * 构建 SKU 通用条件包装器

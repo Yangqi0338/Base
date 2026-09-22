@@ -56,14 +56,6 @@ public class MerchantSpuVO extends BaseRes implements Serializable {
      */
     private String accountName;
     /**
-     * 总销量
-     */
-    private Integer saleNum;
-    /**
-     * 虚拟销量
-     */
-    private Integer virtualSaleNum;
-    /**
      * 冗余: 供货价
      */
     private Integer supplyPrice;
@@ -71,6 +63,10 @@ public class MerchantSpuVO extends BaseRes implements Serializable {
      * 冗余: 销售价
      */
     private Integer salePrice;
+    /**
+     * 虚拟销量
+     */
+    private Integer virtualSaleNum;
     /**
      * 冗余: 是否上传了视频
      */

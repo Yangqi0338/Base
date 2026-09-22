@@ -1,6 +1,6 @@
 package com.newzkl.platform.base.biz.finance.application.provider;
 
-import com.newzkl.platform.base.biz.finance.domain.purse.service.GoodsSeatDomain;
+import com.newzkl.platform.base.biz.finance.application.purse.service.GoodsSeatService;
 import com.newzkl.platform.base.biz.finance.facade.GoodsSeatFacade;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -14,15 +14,15 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class GoodsSeatProvider implements GoodsSeatFacade {
 
-    private final GoodsSeatDomain goodsSeatDomain;
+    private final GoodsSeatService goodsSeatService;
 
     @Override
-    public void supplierSubmitSubGoodsSeat(Long supplierId, Long spuId) {
-        goodsSeatDomain.supplierSubmitSubGoodsSeat(supplierId, spuId);
+    public void supplierSubmitSubGoodsSeat(Long supplierId, String spuCode) {
+        goodsSeatService.supplierSubmitSubGoodsSeat(supplierId, spuCode);
     }
 
     @Override
-    public void goodsAuditFailAddGoodsSeat(Long supplierId) {
-        goodsSeatDomain.goodsAuditFailAddGoodsSeat(supplierId);
+    public void goodsAuditFailAddGoodsSeat(Long supplierId, String spuCode) {
+        goodsSeatService.goodsAuditFailAddGoodsSeat(supplierId, spuCode);
     }
 }

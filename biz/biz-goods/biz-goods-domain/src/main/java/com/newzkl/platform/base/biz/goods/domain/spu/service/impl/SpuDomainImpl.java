@@ -274,12 +274,12 @@ public class SpuDomainImpl implements SpuDomain {
         }
         SkuQuery skuQuery = new SkuQuery();
         skuQuery.setSpuId(spuId);
-        List<SkuVO> skuVOList = spuRepository.skuVOList(skuQuery);
+        List<SkuDTO> skuVOList = spuRepository.skuVOList(skuQuery);
         if (CollUtil.isEmpty(skuVOList)) {
             log.info("SPU 无 SKU, 不投递在架集合变更事件: spuId={}, onShelf={}", spuId, onShelf);
             return;
         }
-        List<Long> skuIdList = skuVOList.stream().map(SkuVO::getId).collect(Collectors.toList());
+        List<Long> skuIdList = skuVOList.stream().map(SkuDTO::getId).collect(Collectors.toList());
         if (onShelf) {
             eventApi.publishSkuAdd(spuId, accountId, skuIdList);
         } else {
@@ -372,7 +372,7 @@ public class SpuDomainImpl implements SpuDomain {
 
     @Override
     public List<SkuVO> skuVOList(SkuQuery skuQuery) {
-        return spuRepository.skuVOList(skuQuery);
+        return TransferUtils.transfers(spuRepository.skuVOList(skuQuery), SkuVO.class);
     }
 
     @Override
@@ -445,9 +445,6 @@ public class SpuDomainImpl implements SpuDomain {
         
         // 执行修改
         spuRepository.spuUpdate(spuUpdate);
-        
-        // 刷新加价比例
-        spuRepository.refreshSalePriceRate(outSpuEditCommand.getSkuSalePrice().keySet());
     }
 
     @Override
@@ -470,7 +467,7 @@ public class SpuDomainImpl implements SpuDomain {
 
     @Override
     public Page<SkuVO> querySkuPage(SkuQuery skuQuery) {
-        return spuRepository.querySkuPage(skuQuery);
+        return TransferUtils.transferPage(spuRepository.querySkuPage(skuQuery), SkuVO.class);
     }
 
     @Override
@@ -491,11 +488,6 @@ public class SpuDomainImpl implements SpuDomain {
     @Override
     public GoodsCountVO goodsCountVO(Long supplierId) {
         return spuRepository.goodsCountVO(supplierId);
-    }
-
-    @Override
-    public SkuVO skuVO(Long skuId) {
-        return spuRepository.skuVO(skuId);
     }
 
     @Override
@@ -637,6 +629,17 @@ public class SpuDomainImpl implements SpuDomain {
             v.setSaleAttribute(TransferUtils.transfers(c.getSaleAttribute(), SkuSaleAttributeVO::new));
             // 设置默认SKU图片
             v.setImg(StrUtil.isNotEmpty(c.getImg()) ? c.getImg() : spuDTO.getImg());
+            // 价格兜底: salePrice 空→supplyPrice; unitPrice 空→marketPrice
+            if (v.getSalePrice() == null || v.getSalePrice().isNull()) {
+                v.setSalePrice(v.getSupplyPrice());
+            }
+            if (v.getUnitPrice() == null || v.getUnitPrice().isNull()) {
+                v.setUnitPrice(v.getMarketPrice());
+            }
+            // 起购数量默认 1
+            if (v.getBuyStartQty() == null || v.getBuyStartQty() < 1) {
+                v.setBuyStartQty(1);
+            }
         });
     }
 
@@ -650,6 +653,11 @@ public class SpuDomainImpl implements SpuDomain {
                 v.setId(spuDTO.getId());
             } else {
                 v.setId(SnowflakeGenerator.getSnowflakeId());
+            }
+
+            // 虚拟销量: 新建时随机 0~10000
+            if (v.getVirtualSaleNum() == null) {
+                v.setVirtualSaleNum(new Random().nextInt(10001));
             }
 
             // 设置审核状态
@@ -928,7 +936,7 @@ public class SpuDomainImpl implements SpuDomain {
     private void handleAttributeValueChange(Long spuId, SpuAttributeDiffRes diffRes, SpuUpdateRes spuUpdateRes) {
         SkuQuery skuQuery = new SkuQuery();
         skuQuery.setSpuId(spuId);
-        List<SkuVO> skuList = spuRepository.skuVOList(skuQuery);
+        List<SkuDTO> skuList = spuRepository.skuVOList(skuQuery);
 
         List<Long> deleteSkuIdList = getDeleteSkuIdList(skuList, diffRes.getDeleteSpuSaleAttributeValue());
         if (ObjectUtil.isNotEmpty(deleteSkuIdList)) {
@@ -965,18 +973,18 @@ public class SpuDomainImpl implements SpuDomain {
      * @param deleteSpuSaleAttributeValue 待删除的销售属性: 属性名 → 属性值集合
      * @return 待删除的 SKU 主键列表
      */
-    private List<Long> getDeleteSkuIdList(List<SkuVO> skuList, Map<String, Set<String>> deleteSpuSaleAttributeValue) {
+    private List<Long> getDeleteSkuIdList(List<SkuDTO> skuList, Map<String, Set<String>> deleteSpuSaleAttributeValue) {
         List<Long> deleteSkuIdList = new ArrayList<>();
-        for (SkuVO skuVO : skuList) {
-            if (CollUtil.isEmpty(skuVO.getSaleAttribute())) {
+        for (SkuDTO skuDTO : skuList) {
+            if (CollUtil.isEmpty(skuDTO.getSaleAttribute())) {
                 continue;
             }
-            boolean hit = skuVO.getSaleAttribute().stream().anyMatch(attribute -> {
+            boolean hit = skuDTO.getSaleAttribute().stream().anyMatch(attribute -> {
                 Set<String> deleteValues = deleteSpuSaleAttributeValue.get(attribute.getName());
                 return deleteValues != null && deleteValues.contains(attribute.getValue());
             });
             if (hit) {
-                deleteSkuIdList.add(skuVO.getId());
+                deleteSkuIdList.add(skuDTO.getId());
             }
         }
         return deleteSkuIdList;
@@ -1028,7 +1036,7 @@ public class SpuDomainImpl implements SpuDomain {
         }
         SkuQuery skuQuery = new SkuQuery();
         skuQuery.setSpuId(spuDTO.getId());
-        List<SkuVO> existSkuList = spuRepository.skuVOList(skuQuery);
+        List<SkuDTO> existSkuList = spuRepository.skuVOList(skuQuery);
 
         int nextSeq = maxSkuCodeSeq(existSkuList) + 1;
         Set<Long> retainIdList = new HashSet<>();
@@ -1055,7 +1063,7 @@ public class SpuDomainImpl implements SpuDomain {
 
         // 前台未回传的现存SKU视为删除
         List<Long> deleteIdList = existSkuList.stream()
-                .map(SkuVO::getId)
+                .map(SkuDTO::getId)
                 .filter(id -> !retainIdList.contains(id))
                 .collect(Collectors.toList());
         if (ObjectUtil.isNotEmpty(deleteIdList)) {
@@ -1072,9 +1080,9 @@ public class SpuDomainImpl implements SpuDomain {
      * @param skuList 现存 SKU 列表
      * @return 最大序号, 无有效编码时返回 0
      */
-    private int maxSkuCodeSeq(List<SkuVO> skuList) {
+    private int maxSkuCodeSeq(List<SkuDTO> skuList) {
         int maxSeq = 0;
-        for (SkuVO sku : skuList) {
+        for (SkuDTO sku : skuList) {
             if (StrUtil.isEmpty(sku.getCode())) {
                 continue;
             }

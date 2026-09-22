@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.order.application.service.impl;
 
-import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 
@@ -12,7 +11,6 @@ import com.newzkl.platform.base.biz.order.domain.adapt.repository.RefundReposito
 import com.newzkl.platform.base.biz.order.domain.service.*;
 import com.newzkl.platform.base.biz.order.model.dto.RefundDTO;
 import com.newzkl.platform.base.biz.order.model.req.RefundCommand;
-import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
 import com.newzkl.platform.base.biz.order.model.res.RefundAuditRes;
 import com.newzkl.platform.base.biz.order.model.res.RefundCreateRes;
 import com.newzkl.platform.base.biz.order.model.vo.RefundItemVO;
@@ -175,8 +173,8 @@ public class RefundServiceImpl implements RefundService {
         sellAfterRefundReq.setAccountId(refund.getChannelId());
         sellAfterRefundReq.setRefundAmount(refund.getRefundAmount());
         sellAfterRefundReq.setServiceAmount(refund.getServiceAmount());
-        sellAfterRefundReq.setSellAfterOrderNo(refund.getId());
-        sellAfterRefundReq.setOrderId(refund.getSpuOrderId());
+        sellAfterRefundReq.setSellAfterOrderNo(refund.getCode());
+        sellAfterRefundReq.setOrderNo(refund.getOrderNo());
         MemberRefundRes memberRefundRes = balancePayApi.sellAfterRefund(sellAfterRefundReq);
         if (StrUtil.isNotBlank(memberRefundRes.getRefundWarnMsg())) {
             throw new PlatformException(OrderErrorCode.REFUND_FAIL, memberRefundRes.getRefundWarnMsg());
@@ -187,7 +185,7 @@ public class RefundServiceImpl implements RefundService {
         localMessageApi.sendRefundPassMessage(refund, LocalDateTime.now());
         //SKU订单售后通过通知订单
         if(ObjectUtil.isNotEmpty(refundAuditRes.getSkuOrderNoList())){
-            orderDomain.tripOrderChange(null, refundAuditRes.getSkuOrderNoList());
+            orderDomain.tripOrderChange(List.of(refund.getOrderNo()), refundAuditRes.getSkuOrderNoList());
         }
         //处理待结算记录
         Map<String, List<RefundItemVO>> refundItemMap = refund.getItem().stream().collect(Collectors.groupingBy(RefundItemVO::getSkuOrderNo));
@@ -222,8 +220,8 @@ public class RefundServiceImpl implements RefundService {
         sellAfterRefundReq.setAccountId(refund.getChannelId());
         sellAfterRefundReq.setRefundAmount(refund.getRefundAmount());
         sellAfterRefundReq.setServiceAmount(refund.getServiceAmount());
-        sellAfterRefundReq.setSellAfterOrderNo(refund.getId());
-        sellAfterRefundReq.setOrderId(refund.getSpuOrderId());
+        sellAfterRefundReq.setSellAfterOrderNo(refund.getCode());
+        sellAfterRefundReq.setOrderNo(refund.getOrderNo());
         MemberRefundRes memberRefundRes = balancePayApi.sellAfterRefund(sellAfterRefundReq);
         if (StrUtil.isNotBlank(memberRefundRes.getRefundWarnMsg())) {
             throw new PlatformException(OrderErrorCode.REFUND_FAIL, memberRefundRes.getRefundWarnMsg());
@@ -236,7 +234,7 @@ public class RefundServiceImpl implements RefundService {
 //        localMessageFacade.sendMessage(Tag.REFUND_PASS, refundPassEvent, RefundPassEvent.class.getCanonicalName());
         //SKU订单售后通过通知订单
         if(ObjectUtil.isNotEmpty(refundAuditRes.getSkuOrderNoList())){
-            orderDomain.tripOrderChange(null, refundAuditRes.getSkuOrderNoList());
+            orderDomain.tripOrderChange(List.of(refund.getOrderNo()), refundAuditRes.getSkuOrderNoList());
         }
     }
     @Override

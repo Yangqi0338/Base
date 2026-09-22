@@ -44,11 +44,6 @@ public class BindMarketGoodsRes extends BaseRes {
     private Integer sellNum;
 
     /**
-     * 客户销量
-     */
-    private Integer clientSellNum;
-
-    /**
      * 时间
      */
     private LocalDateTime time;
@@ -92,11 +87,6 @@ public class BindMarketGoodsRes extends BaseRes {
      */
     private int supplierPriceEnd;
 
-    /**
-     * 让利比例
-     */
-    private Integer discountRate;
-
     /** 是否选中 */
-    private Boolean choose= false;
+    private Boolean choose = false;
 }

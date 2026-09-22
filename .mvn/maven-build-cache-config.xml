@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cache xmlns="http://maven.apache.org/BUILD-CACHE-CONFIG/1.0.0"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://maven.apache.org/BUILD-CACHE-CONFIG/1.0.0 https://maven.apache.org/xsd/build-cache-config-1.0.0.xsd">
+    <configuration>
+        <enabled>true</enabled>
+    </configuration>
+    <executionControl>
+        <!-- flatten 必须真跑: 把 ${base.revision} 替换进 pom; install/deploy 必须真跑: 缓存命中时扩展自己的
+             安装路径会装出未扁平化的原始 pom, 强制 install/deploy 执行才能装上 flatten 后的 pom -->
+        <runAlways>
+            <plugins>
+                <plugin groupId="org.codehaus.mojo" artifactId="flatten-maven-plugin"/>
+                <plugin groupId="org.apache.maven.plugins" artifactId="maven-install-plugin"/>
+                <plugin groupId="org.apache.maven.plugins" artifactId="maven-deploy-plugin"/>
+            </plugins>
+        </runAlways>
+    </executionControl>
+    <input>
+        <global>
+            <!-- 哈希输入: 源码 + 资源 (本项目把 .java 当资源打进 jar, 已覆盖) -->
+            <glob>{*.java,*.xml,*.properties,*.yml,*.yaml,*.sql,*.json}</glob>
+        </global>
+    </input>
+</cache>

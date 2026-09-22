@@ -20,14 +20,4 @@ public interface MarketGoodsService {
      * @param req 保存商品关系请求
      */
     void saveMarketGoodsRelation(SaveGoodsRelationReq req);
-
-    /**
-     * 渠道商市场选品
-     *
-     * <p>前置校验商品尚未被选品, 再落选品关系({@code SELECT_GOODS})。</p>
-     *
-     * @param req       保存商品关系请求
-     * @param accountId 当前渠道商账号ID
-     */
-    void saveMarketGoodsSelectRelation(SaveGoodsRelationReq req, Long accountId);
 }

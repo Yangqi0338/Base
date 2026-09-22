@@ -6,7 +6,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.interaction.InteractionEn
 import com.newzkl.platform.base.common.ddd.model.enums.interaction.InteractionEnum.TargetTypeEnum;
 import com.newzkl.platform.base.biz.user.model.interaction.query.BatchInteractionQuery;
 import com.newzkl.platform.base.biz.user.model.interaction.res.BatchInteractionResult;
-import com.newzkl.platform.base.biz.user.model.interaction.vo.InteractionRPCVO;
+import com.newzkl.platform.base.biz.user.model.interaction.vo.InteractionRPCRes;
 import com.newzkl.platform.base.biz.user.model.relation.res.InteractionCountRes;
 import com.newzkl.platform.base.biz.user.model.relation.res.InteractionRes;
 import com.newzkl.platform.base.biz.user.model.relation.dto.UserInteractionDTO;
@@ -74,7 +74,7 @@ public interface UserInteractionRepository {
      * @param query 分页查询参数
      * @return 互动记录分页
      */
-    Page<InteractionRPCVO> queryByUserPage(InteractionQuery query);
+    Page<InteractionRPCRes> queryByUserPage(InteractionQuery query);
 
     /**
      * 批量判断是否存在重复操作

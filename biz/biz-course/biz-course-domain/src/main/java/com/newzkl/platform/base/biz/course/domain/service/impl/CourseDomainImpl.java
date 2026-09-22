@@ -3,11 +3,10 @@ package com.newzkl.platform.base.biz.course.domain.service.impl;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.course.domain.adapt.api.AccountApi;
-import com.newzkl.platform.base.biz.course.domain.adapt.repository.CourseCategoryRepository;
-import com.newzkl.platform.base.biz.course.domain.adapt.repository.CourseChapterRepository;
-import com.newzkl.platform.base.biz.course.domain.adapt.repository.CourseChapterWatchRecordRepository;
-import com.newzkl.platform.base.biz.course.domain.adapt.repository.CoursePurchaseRecordRepository;
-import com.newzkl.platform.base.biz.course.domain.adapt.repository.CourseRepository;
+import com.newzkl.platform.base.biz.course.domain.adapt.api.OrderPayApi;
+import com.newzkl.platform.base.biz.course.domain.adapt.api.OrderPayCommand;
+import com.newzkl.platform.base.biz.course.domain.adapt.api.PayResultDTO;
+import com.newzkl.platform.base.biz.course.domain.adapt.repository.*;
 import com.newzkl.platform.base.biz.course.domain.service.CourseChapterWatchRecordDomain;
 import com.newzkl.platform.base.biz.course.domain.service.CourseDomain;
 import com.newzkl.platform.base.biz.course.model.category.query.CourseCategoryQuery;
@@ -22,24 +21,27 @@ import com.newzkl.platform.base.biz.course.model.course.req.CourseDetailReq;
 import com.newzkl.platform.base.biz.course.model.course.req.CourseReq;
 import com.newzkl.platform.base.biz.course.model.course.res.AppCourseRes;
 import com.newzkl.platform.base.biz.course.model.course.res.CourseRes;
-import com.newzkl.platform.base.biz.course.model.purchase.entity.CoursePurchaseRecord;
+import com.newzkl.platform.base.biz.course.model.purchase.query.UserPurchasedCoursePageReq;
+import com.newzkl.platform.base.biz.course.model.purchase.req.CoursePurchaseReq;
+import com.newzkl.platform.base.biz.course.model.purchase.res.CoursePurchaseCreateRes;
+import com.newzkl.platform.base.biz.course.model.purchase.res.UserPurchasedCourseRes;
 import com.newzkl.platform.base.biz.course.model.watch.res.CourseWatchStatisticRes;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
+import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.core.redis.aspect.DistributedLock;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessCodeUtil;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * 课程领域服务实现
@@ -52,23 +54,19 @@ import java.util.Map;
  *
  * @author KC
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class CourseDomainImpl implements CourseDomain {
 
     private final CourseRepository courseRepository;
-
     private final CourseCategoryRepository courseCategoryRepository;
-
     private final CourseChapterRepository courseChapterRepository;
-
     private final CourseChapterWatchRecordRepository courseChapterWatchRecordRepository;
-
-    private final CoursePurchaseRecordRepository coursePurchaseRecordRepository;
-
     private final CourseChapterWatchRecordDomain courseChapterWatchRecordDomain;
-
+    private final CourseAccountRelationRepository courseAccountRelationRepository;
     private final AccountApi accountApi;
+    private final OrderPayApi orderPayApi;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -136,18 +134,23 @@ public class CourseDomainImpl implements CourseDomain {
         Page<CourseRes> source = courseRepository.pageList(query);
         Page<AppCourseRes> target = new Page<>(source.getCurrent(), source.getSize(), source.getTotal());
         List<AppCourseRes> records = TransferUtils.transfers(source.getRecords(), AppCourseRes::new);
+        fillIsPay(records);
         target.setRecords(fillWatchCount(records));
         return target;
     }
 
     @Override
-    public CourseRes appGetById(Long id) {
-        return fillIsPay(getById(id));
+    public AppCourseRes appGetById(Long id) {
+        AppCourseRes detail = TransferUtils.transfer(getById(id), AppCourseRes.class);
+        fillIsPay(fillWatchCount(List.of(detail)));
+        return detail;
     }
 
     @Override
     public CourseRes appGetByCourseNo(String courseNo) {
-        return fillIsPay(getByCourseNo(courseNo));
+        AppCourseRes detail = TransferUtils.transfer(getByCourseNo(courseNo), AppCourseRes.class);
+        fillIsPay(fillWatchCount(List.of(detail)));
+        return detail;
     }
 
     @Override
@@ -210,7 +213,7 @@ public class CourseDomainImpl implements CourseDomain {
      *
      * <p>当前用户取不到时(未登录/兜底实现)统一回填 0, 不阻断列表查询。</p>
      *
-     * @param records C 端课程列表
+     * @param records C 端课程列�?
      * @return 回填后的课程列表
      */
     private List<AppCourseRes> fillWatchCount(List<AppCourseRes> records) {
@@ -238,18 +241,22 @@ public class CourseDomainImpl implements CourseDomain {
      * <p>取登录用户查支付成功的购买记录(course_purchase_record), 无登录态按未购买处理;
      * 管理端查询不经此装配, isPay 保持默认 0</p>
      *
-     * @param res 课程视图
+     * @param records 课程视图
      * @return 课程视图
      */
-    private CourseRes fillIsPay(CourseRes res) {
-        if (res == null) {
-            return null;
+    private void fillIsPay(List<AppCourseRes> records) {
+        // 填充当前用户是否已购课程
+        Long accountId = SecurityUtils.getAccountId();
+        if (accountId != null && !records.isEmpty()) {
+            List<Long> courseIds = records.stream().map(AppCourseRes::getId).toList();
+            List<Long> ownedIds = courseAccountRelationRepository.findOwnedCourseIds(accountId, courseIds);
+            Set<Long> ownedSet = new HashSet<>(ownedIds);
+            records.forEach(r -> {
+                if (ownedSet.contains(r.getId())) {
+                    r.setIsPay(1);
+                }
+            });
         }
-        Long userId = SecurityUtils.getAccountId();
-        CoursePurchaseRecord record = userId == null ? null
-                : coursePurchaseRecordRepository.findSuccessByUserIdAndCourseId(userId, res.getId());
-        res.setIsPay(record == null ? 0 : 1);
-        return res;
     }
 
     /**
@@ -264,10 +271,10 @@ public class CourseDomainImpl implements CourseDomain {
     }
 
     /**
-     * 校验存在后更新启用状态
+     * 校验存在后更新启用状�?
      *
      * @param id        课程主键
-     * @param isEnabled 启用状态 1-启用 0-禁用
+     * @param isEnabled 启用状�?1-启用 0-禁用
      * @return 是否成功
      */
     private boolean updateEnabled(Long id, CommonEnum.YesOrNo isEnabled) {
@@ -484,6 +491,148 @@ public class CourseDomainImpl implements CourseDomain {
         return recovered;
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    @DistributedLock(key = "'coursePurchase:' + #req.userId + ':' + #req.courseId")
+    public CoursePurchaseCreateRes createCoursePurchaseRecord(CoursePurchaseReq req) {
+        log.info("创建课程购买记录, 请求参数: {}", req);
+        ThrowsException.isTrue(req.getCourseId() == null || req.getUserId() == null,
+                BaseErrorCode.PARAM, "课程ID和用户ID");
+        ThrowsException.isTrue(req.getPayType() == null, BaseErrorCode.PARAM, "支付方式仅支持微信(1)和支付宝(2)");
+
+        Long accountId = SecurityUtils.getAccountId();
+
+        // 检查是否已购买
+        boolean alreadyOwned = courseAccountRelationRepository.existsByCourseIdAndAccountId(req.getCourseId(), accountId);
+        ThrowsException.isTrue(alreadyOwned, BaseErrorCode.REPEAT, "");
+
+        CourseRes course = getById(req.getCourseId());
+        Money sellPrice = course.getSellPrice();
+
+        if (sellPrice.isZero()) {
+            // 免费课: 直接写入拥有关系
+            courseAccountRelationRepository.insert(course.getId(), accountId, course.getCourseNo());
+            addPurchaseCount(course.getId());
+            log.info("免费课程购买成功, courseId={}", course.getId());
+            return buildCreateRes(null, course.getTitle(), null);
+        }
+
+        // 付费课: 调用 finance Payment
+        OrderPayCommand command = new OrderPayCommand();
+        command.setConsumeType(EarningsEnum.ConsumeType.COURSE);
+        command.setOrderAmount(sellPrice);
+        command.setPayAmount(sellPrice);
+        command.setOrderInfo("购买课程：" + course.getTitle());
+        command.setGoodsInfo("课程购买");
+        command.setAccountId(accountId);
+        command.setAccountName(SecurityUtils.getUsername());
+        command.setPayType(req.getPayType());
+
+        PayResultDTO payResult = orderPayApi.orderPay(command);
+        ThrowsException.isTrue(payResult == null || payResult.getQrCode() == null,
+                BaseErrorCode.REMOTE, "创建支付订单");
+
+        log.info("课程购买支付已发起, courseId={}, qrCode={}", course.getId(), payResult.getQrCode());
+        return buildCreateRes(null, course.getTitle(), payResult.getQrCode());
+    }
+
+    @Override
+    public IPage<UserPurchasedCourseRes> pageUserPurchasedCourse(UserPurchasedCoursePageReq req) {
+        ThrowsException.isNull(req.getUserId(), BaseErrorCode.PARAM, "用户ID");
+
+        // 从中间表查用户拥有的课程ID
+        List<Long> ownedCourseIds = courseAccountRelationRepository.findAllOwnedCourseIds(req.getUserId());
+        if (ownedCourseIds.isEmpty()) {
+            return new Page<>(req.getPageNo(), req.getPageSize(), 0);
+        }
+
+        // 按课程标题/分类过滤
+        List<Long> courseIdFilter = null;
+        boolean needFilter = (req.getCourseTitle() != null && !req.getCourseTitle().isBlank())
+                || req.getCategoryId() != null;
+        if (needFilter) {
+            courseIdFilter = courseRepository.listIdsByTitleAndCategory(req.getCourseTitle(), req.getCategoryId());
+            if (courseIdFilter.isEmpty()) {
+                return new Page<>(req.getPageNo(), req.getPageSize(), 0);
+            }
+            // 取交集
+            ownedCourseIds.retainAll(courseIdFilter);
+            if (ownedCourseIds.isEmpty()) {
+                return new Page<>(req.getPageNo(), req.getPageSize(), 0);
+            }
+        }
+
+        // 分页查课程 (从课程表取详细信息)
+        // 这里简化处理: 不分页, 直接返回全部已购课程装配结果
+        // TODO: 后续可优化为真正的分页查询
+        List<UserPurchasedCourseRes> records = assemble(req.getUserId(), ownedCourseIds);
+        Page<UserPurchasedCourseRes> result = new Page<>(req.getPageNo(), req.getPageSize(), records.size());
+        result.setRecords(records);
+        return result;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void paySuccess(Long courseId, Long accountId, String courseNo) {
+        // 写入拥有关系
+        courseAccountRelationRepository.insert(courseId, accountId, courseNo);
+        addPurchaseCount(courseId);
+        log.info("课程购买成功, courseId={}, accountId={}", courseId, accountId);
+    }
+
+    /**
+     * 装配已购课程列表 (课程/讲师/分类/观看统计)
+     */
+    private List<UserPurchasedCourseRes> assemble(Long userId, List<Long> courseIds) {
+        if (courseIds == null || courseIds.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        // 批量查观看统计
+        List<CourseWatchStatisticRes> watchStatList =
+                courseChapterWatchRecordRepository.batchStatWatchedChapter(userId, courseIds);
+        Map<Long, Integer> watchMap = new HashMap<>(watchStatList.size());
+        watchStatList.forEach(item -> watchMap.put(item.getCourseId(),
+                item.getWatchedChapterCount() == null ? 0 : item.getWatchedChapterCount()));
+
+        List<UserPurchasedCourseRes> list = new ArrayList<>(courseIds.size());
+        for (Long courseId : courseIds) {
+            UserPurchasedCourseRes res = new UserPurchasedCourseRes();
+            res.setCourseId(courseId);
+            res.setWatchCount(watchMap.getOrDefault(courseId, 0));
+            fillCourseFields(res, courseId);
+            list.add(res);
+        }
+        return list;
+    }
+
+    /**
+     * 回填课程/讲师/分类字段, 课程视图缺失时(已删)静默跳过
+     */
+    private void fillCourseFields(UserPurchasedCourseRes res, Long courseId) {
+        CourseRes course;
+        try {
+            course = getById(courseId);
+        } catch (RuntimeException e) {
+            return;
+        }
+        res.setLecturerId(course.getLecturerId());
+        res.setCourseTitle(course.getTitle());
+        res.setCategoryId(course.getCategoryId());
+        res.setCoverImage(course.getCoverImage());
+        res.setTotalDurationCentisecond(course.getTotalDurationCentisecond());
+        res.setTotalDurationSeconds(course.getTotalDurationSeconds());
+        res.setChapterCount(course.getChapterCount());
+        res.setIntro(course.getIntro());
+    }
+
+    private CoursePurchaseCreateRes buildCreateRes(Long id, String courseTitle, String qrCode) {
+        CoursePurchaseCreateRes res = new CoursePurchaseCreateRes();
+        res.setCourseTitle(courseTitle);
+        res.setPayUrl(qrCode);
+        return res;
+    }
+
     /**
      * 取存在的章节, 不存在抛业务异常
      *
@@ -497,7 +646,7 @@ public class CourseDomainImpl implements CourseDomain {
     }
 
     /**
-     * 校验所属课程存在
+     * 校验所属课程存�?
      *
      * @param courseId 课程主键
      */

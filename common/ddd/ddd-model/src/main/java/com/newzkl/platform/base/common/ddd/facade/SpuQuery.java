@@ -165,16 +165,13 @@ public class SpuQuery extends BizPageQuery implements Serializable {
      * 最小计价数
      */
     private Double minPricingNum;
+
     @AllArgsConstructor
     @Getter
     public enum SpuSortType implements SortField {
-        /**
-         * 默认
-         */
+        /** 默认 */
         DEFAULT(1, "id"),
-        /**
-         * 销量
-         */
+        /** 销量 */
         SALE_NUM(2, "(sale_num + virtual_sale_num)"),
         /** 供应商价格 */
         SUPPLIER_PRICE(3, "supplier_price_began"),

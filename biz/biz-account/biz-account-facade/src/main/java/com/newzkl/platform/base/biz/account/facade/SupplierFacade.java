@@ -1,10 +1,8 @@
 package com.newzkl.platform.base.biz.account.facade;
 
 
-import com.newzkl.platform.base.common.ddd.facade.SettlementConfigOutVO;
 import com.newzkl.platform.base.biz.account.facade.model.SupplierRpcQuery;
-import com.newzkl.platform.base.biz.account.facade.model.SupplierRefundVO;
-import com.newzkl.platform.base.biz.account.facade.model.SupplierRelationVO;
+import com.newzkl.platform.base.common.ddd.facade.SettlementConfigOutVO;
 import com.newzkl.platform.base.common.ddd.facade.SupplierOutVO;
 
 import java.util.List;

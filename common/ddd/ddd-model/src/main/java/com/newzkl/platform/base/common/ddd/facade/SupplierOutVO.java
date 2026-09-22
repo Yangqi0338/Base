@@ -1,6 +1,8 @@
 package com.newzkl.platform.base.common.ddd.facade;
 
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.SupplierEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
@@ -15,15 +17,6 @@ import java.time.LocalDateTime;
  */
 @Data
 public class SupplierOutVO extends BaseRes {
-
-     /**
-     * 角色ID
-     */
-     private Long roleId;
-     /**
-     * 角色名称
-     */
-     private String roleName;
      /**
      * 账号名称 (查询)
      */
@@ -41,25 +34,21 @@ public class SupplierOutVO extends BaseRes {
      */
      private AuditEnum.State auditState;
      /**
-     * 企业信息
-     */
-     private String companyInfo;
-     /**
      * 是否缴纳保证金 (查询)
      */
-     private Integer promisePayState;
+     private CommonEnum.YesOrNo promisePayState;
      /**
      * 保证金金额
      */
-     private Integer promisePayAmount;
+     private Money promisePayAmount;
      /**
      * 保证金审批状态 (0,"待用户提交";1,"待审核";2,"通过",3,"未通过")
      */
-     private Integer promisePayAuditState;
+     private AuditEnum.State promisePayAuditState;
      /**
      * 是否设置账期 (查询)
      */
-     private Integer periodSetState;
+     private CommonEnum.YesOrNo periodSetState;
      /**
      * 账期配置JSON
      */
@@ -67,16 +56,12 @@ public class SupplierOutVO extends BaseRes {
      /**
      * 应付保证金金额
      */
-     private Integer shouldPromisePayAmount;
+     private Money shouldPromisePayAmount;
      /**
       * 保证金缴纳配置 promise_pay_config
       * 0 即时 1 延迟
       */
      private SupplierEnum.PromisePayConfig promisePayConfig;
-     /**
-     * 主体类型 (查询)
-     */
-     private Integer bodyType;
      /**
      * 审批拒绝原因
      */
@@ -88,7 +73,7 @@ public class SupplierOutVO extends BaseRes {
      /**
      * 上级甄选师ID
      */
-     private Long inviteId;
+     private Long inviteAccountId;
      /**
      * 商品总数
      */
@@ -100,7 +85,7 @@ public class SupplierOutVO extends BaseRes {
      /**
      * 总金额
      */
-     private Integer goodsSaleAmount;
+     private Money goodsSaleAmount;
      /**
      * 总销量
      */
@@ -113,10 +98,6 @@ public class SupplierOutVO extends BaseRes {
      * 待售卖的商品
      */
      private Integer goodsNotSaleCount;
-     /**
-     * 结算配置
-     */
-     private String settlementConfigVO;
      /**
      * 收货地址
      */

@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.user.model.relation.res;
 
+import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -125,8 +126,7 @@ public class UserHomePageRes implements Serializable {
 
         /**
          * 销售价
-         * @ext 渠道商铺货价, 单位分
          */
-        private Integer sellPrice;
+        private Money sellPrice;
     }
 }

@@ -1,10 +1,12 @@
 package com.newzkl.platform.base.biz.account.model.pack.res;
 
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import lombok.Data;
 
 import java.io.Serializable;
+import java.util.List;
 
 /**
  * 入会礼包订单预创建出参
@@ -17,14 +19,14 @@ import java.io.Serializable;
 public class PackOrderPreRes extends BaseRes {
 
     /**
-     * 订单金额（分）
+     * 订单金额
      */
     private Money amount;
 
     /**
-     * 订单明细 JSON（结构：List&lt;PackGoodsRes&gt;）
+     * 订单明细
      */
-    private String packOrderItemList;
+    private List<PackGoodsRes> packOrderItemList;
 
     /**
      * 礼包等级
@@ -34,7 +36,7 @@ public class PackOrderPreRes extends BaseRes {
     /**
      * 礼包类型（角色 ID）
      */
-    private Integer packType;
+    private AccountEnum.Identity packType;
 
     /**
      * 礼包名称

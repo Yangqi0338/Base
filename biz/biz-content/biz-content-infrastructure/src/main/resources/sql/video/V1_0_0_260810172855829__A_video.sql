@@ -1,5 +1,5 @@
 ALTER TABLE
-  `video` DROP COLUMN `creator_name`,
+  `videoDTO` DROP COLUMN `creator_name`,
   DROP COLUMN `shares_num`,
   DROP COLUMN `issuer`,
   MODIFY COLUMN `id` bigint NOT NULL COMMENT '主键ID',

@@ -51,4 +51,9 @@ public class SupplierPurchaseGoodsSeatReq implements Serializable {
      * 购买数量
      */
     private Integer purchaseNum;
+
+    /**
+     * 关联支付单号 (落支付单后回填的 tradeNo), 随动账记入变动记录
+     */
+    private String joinRecordKey;
 }

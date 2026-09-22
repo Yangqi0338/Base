@@ -1,5 +1,8 @@
 package com.newzkl.platform.base.biz.account.model.pack.res;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -19,7 +22,7 @@ public class PackGoodsRes extends BaseRes {
     /**
      * 类型（角色 ID）
      */
-    private Integer type;
+    private AccountEnum.Identity type;
 
     /**
      * 礼包等级
@@ -27,9 +30,9 @@ public class PackGoodsRes extends BaseRes {
     private Integer level;
 
     /**
-     * 礼包金额（分）
+     * 礼包金额
      */
-    private Integer amount;
+    private Money amount;
 
     /**
      * 礼包名称
@@ -49,7 +52,7 @@ public class PackGoodsRes extends BaseRes {
     /**
      * 状态 0 下架 1 上架
      */
-    private Integer state;
+    private CommonEnum.YesOrNo state;
 
     /**
      * 能否购买

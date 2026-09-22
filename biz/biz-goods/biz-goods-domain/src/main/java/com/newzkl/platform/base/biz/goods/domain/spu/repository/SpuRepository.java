@@ -40,7 +40,11 @@ public interface SpuRepository {
     /**
      * spu实体
      */
-    SpuDTO detail(Long id);
+    default SpuDTO detail(Long id) {
+        SpuQuery spuQuery = new SpuQuery();
+        spuQuery.setId(id);
+        return detail(spuQuery);
+    }
 
     /**
      * spu修改
@@ -70,7 +74,7 @@ public interface SpuRepository {
     /**
      * sku分页查询
      */
-    Page<SkuVO> querySkuPage(SkuQuery skuQuery);
+    Page<SkuDTO> querySkuPage(SkuQuery skuQuery);
 
     /**
      * sku修改
@@ -80,7 +84,9 @@ public interface SpuRepository {
     /**
      * sku保存
      */
-    void skuSave(SkuDTO skuDTO);
+    default void skuSave(SkuDTO skuDTO) {
+        skuListSave(List.of(skuDTO));
+    }
     /**
      * sku批量保存
      */
@@ -88,8 +94,9 @@ public interface SpuRepository {
     /**
      * sku集合查询
      */
-    List<SkuVO> skuVOList(SkuQuery skuQuery);
-
+    default List<SkuDTO> skuVOList(SkuQuery skuQuery) {
+        return querySkuPage(skuQuery.resetQueryList()).getRecords();
+    }
     /**
      * sku批量删除
      */
@@ -99,11 +106,6 @@ public interface SpuRepository {
      * sku删除
      */
     void skuDeleteBySpuId(Long spuId);
-
-    /**
-     * sku查询
-     */
-    SkuVO skuVO(Long skuId);
 
     /**
      * spuAttribute批量保存
@@ -146,20 +148,6 @@ public interface SpuRepository {
     int editStateById(SpuEnum.State state, List<Long> spuIdList);
 
     OrderGoodsInfoVO queryOrderSkuInfoVOList(Long skuId);
-
-    /**
-     * 刷新加价比例
-     * @param skuIdList
-     */
-    void refreshSalePriceRate(Set<Long> skuIdList);
-    /**
-     * 获取SPU下SKU最大加价比例
-     * @param spuId
-     * @return
-     */
-    float maxSalePriceRate(Long spuId);
-
-    SkuVO skuVO(Long spuId, String outSkuId);
 
     /**
      * 商品统计

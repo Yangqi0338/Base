@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.newzkl.platform.base.biz.account.infrastructure.entity.PackOrderDO;
 import com.newzkl.platform.base.biz.account.model.pack.query.PackOrderQuery;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
+import com.newzkl.platform.base.common.ddd.model.enums.account.PackEnum;
 import org.apache.ibatis.annotations.Mapper;
 
 import java.util.List;
@@ -46,7 +47,7 @@ public interface PackOrderDAO extends BaseMapper<PackOrderDO> {
      * @param toState   目标状态
      * @return 更新条数
      */
-    default int updateState(List<Long> idList, Integer fromState, Integer toState) {
+    default int updateState(List<Long> idList, PackEnum.PackOrderStateEnum fromState, PackEnum.PackOrderStateEnum toState) {
         LambdaUpdateWrapper<PackOrderDO> uw = Wrappers.<PackOrderDO>lambdaUpdate()
                 .set(PackOrderDO::getState, toState)
                 .in(PackOrderDO::getId, idList)

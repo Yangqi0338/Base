@@ -15,11 +15,6 @@ import java.time.LocalDateTime;
  * 主数据 channel 自有列、副数据 account 列、暂无数据源的旧契约字段。只需渠道商自有列时改走
  * {@code GET /user/channel/base}(出参 {@code ChannelDTO}), 少一次 account 查询</p>
  *
- * <p><b>合并来源</b>: 由旧出参 {@code ChannelVO} 与本类原有字段合并。已<b>删除</b>本类 6 个全仓
- * 无数据源的自有字段 —— {@code upDealerId} / {@code upOperatorId}(上级交易师与运营商链) /
- * {@code bodyType} / {@code roleName} / {@code dealerEarnings} / {@code channelType}(自营渠道已废弃)。
- * 前两个 yys-admin 有引用(如 {@code channelDetails.vue:450} 查上级交易师), 属能力缺失待业务
- * 确认存废, 不是改名</p>
  *
  * <p>⚠️ <b>对前端的契约变更</b>(2026-07-30 用户裁决: 后端不做兼容映射, 由前端改):</p>
  * <ul>

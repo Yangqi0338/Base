@@ -240,7 +240,7 @@ public class AccountServiceImpl implements AccountService {
         }
 
         // 落 account: 登录账号缺省用手机号, 拿回自增 id
-        IdentityRegisterRpcReq rpcReq = TransferUtils.transfer(req,IdentityRegisterRpcReq.class);
+        IdentityRegisterRpcReq rpcReq = accountAssembler.register2RpcReq(req);
         rpcReq.setIdentity(identity);
         rpcReq.setClient(identity.getClient());
         rpcReq.setUsername(StrUtil.blankToDefault(req.getUsername(), req.getPhone()));
@@ -248,7 +248,7 @@ public class AccountServiceImpl implements AccountService {
 
         // 角色初始化: 组装身份初始化参数并分发到对应角色策略(含账号-角色绑定)
         // req 无 id, 需回填注册拿到的 account id 供策略消费
-        IdentityCustomSaveReq saveReq = TransferUtils.transfer(req, IdentityCustomSaveReq.class);
+        IdentityCustomSaveReq saveReq = accountAssembler.register2CustomSaveReq(req);
         saveReq.setId(account.getId());
         IdentityRegisterRes registerRes = AbsIdentityPolicySupport.getPolicy(identity)
                 .customRegister(saveReq);
@@ -309,7 +309,7 @@ public class AccountServiceImpl implements AccountService {
 
         // 组 RPC: identity 继承主账号(主账号 identityList 首个身份)
         Identity identity = resolveMainIdentity(main);
-        IdentityRegisterRpcReq rpc = TransferUtils.transfer(req, IdentityRegisterRpcReq.class);
+        IdentityRegisterRpcReq rpc = accountAssembler.subSave2RpcReq(req);
         rpc.setClient(client);
         rpc.setIdentity(identity);
         rpc.setUsername(username);
@@ -353,7 +353,7 @@ public class AccountServiceImpl implements AccountService {
         AccountEnum.Client client = SecurityUtils.getClient();
         Long mainId = SecurityUtils.getAccountId();
 
-        AccountQuery q = TransferUtils.transfer(query, AccountQuery.class);
+        AccountQuery q = accountAssembler.subQuery2Query(query);
         q.setClient(client);
         q.setPid(mainId);
 
@@ -361,7 +361,7 @@ public class AccountServiceImpl implements AccountService {
         Map<Long, List<Long>> roleMap = permissionApi.findRoleByAccountIdList(
                 client, CollUtil.map(page.getRecords(), AccountVO::getId, true));
         return TransferUtils.transferPage(page, vo -> {
-            SubAccountDetailRes r = TransferUtils.transfer(vo, SubAccountDetailRes::new);
+            SubAccountDetailRes r = accountAssembler.vo2SubDetailRes(vo);
             r.setRoleIds(roleMap.getOrDefault(vo.getId(), new ArrayList<>()));
             return r;
         });
@@ -380,7 +380,6 @@ public class AccountServiceImpl implements AccountService {
     @Override
     public AppAccountRes appDetail(Long accountId, AccountEnum.Client client) {
         AccountVO account = accountDomain.account(client, accountId);
-        AppAccountRes res = TransferUtils.transfer(account, AppAccountRes.class);
         List<Long> idList = List.of(accountId);
         List<Identity> identityList = List.of(Identity.CHANNEL, Identity.MEMBER);
         Map<Identity, Map<Long, Object>> identityMaps = loadIdentityMaps(identityList, idList);

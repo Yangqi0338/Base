@@ -17,11 +17,6 @@ public class BindMarketListReq {
     private Long bindAccountId;
 
     /**
-     * 绑定身份类型
-     */
-    private AccountEnum.Identity bindIdentity;
-
-    /**
      * 市场名称
      */
     private String marketName;

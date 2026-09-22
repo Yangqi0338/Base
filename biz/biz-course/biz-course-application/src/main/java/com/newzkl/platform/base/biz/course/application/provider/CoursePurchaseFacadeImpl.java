@@ -1,15 +1,14 @@
 package com.newzkl.platform.base.biz.course.application.provider;
 
-import com.newzkl.platform.base.biz.course.domain.service.CoursePurchaseRecordDomain;
+import com.newzkl.platform.base.biz.course.domain.service.CourseDomain;
 import com.newzkl.platform.base.biz.course.facade.CoursePurchaseFacade;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * 课程购买对外契约实现 (inbound provider)
+ * 课程购买回调实现
  *
- * <p>{@link CoursePurchaseFacade} 的 provider 侧实现, 落编排层。消费方 = biz-finance
- * 支付回调, 透传领域服务支付成功回写。</p>
+ * <p>消费方 = biz-finance 支付回调, 写入课程-用户拥有关系。</p>
  *
  * @author KC
  */
@@ -17,10 +16,10 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class CoursePurchaseFacadeImpl implements CoursePurchaseFacade {
 
-    private final CoursePurchaseRecordDomain coursePurchaseRecordDomain;
+    private final CourseDomain courseDomain;
 
     @Override
-    public void paySuccess(Long orderNo, String payNo) {
-        coursePurchaseRecordDomain.paySuccess(orderNo, payNo);
+    public void paySuccess(Long courseId, Long accountId, String courseNo) {
+        courseDomain.paySuccess(courseId, accountId, courseNo);
     }
 }

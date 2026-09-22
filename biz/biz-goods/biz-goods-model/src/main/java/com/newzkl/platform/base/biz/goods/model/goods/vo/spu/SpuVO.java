@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.goods.model.goods.vo.spu;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.core.utils.common.PatternUtil;
@@ -104,14 +105,6 @@ public class SpuVO extends BaseRes implements Serializable {
      */
     private Integer outState;
     /**
-     * 总销量
-     */
-    private Integer saleNum;
-    /**
-     * 虚拟销量
-     */
-    private Integer virtualSaleNum;
-    /**
      * 选品数量
      */
     private Integer selectionNum;
@@ -182,13 +175,17 @@ public class SpuVO extends BaseRes implements Serializable {
      */
     private Money unitPrice;
     /**
+     * 虚拟销量
+     */
+    private Integer virtualSaleNum;
+    /**
      * 冗余: 毛利率
      */
     private Integer profit;
     /**
      * 冗余:审批状态 (0,"待用户提交";1,"待审核";2,"通过",3,"未通过",4,"终止")
      */
-    private Integer auditState;
+    private AuditEnum.State auditState;
     /**
      * 冗余:最后拒绝原因: 状态变更未待用户提交前的最后一次拒绝原因
      */
@@ -223,10 +220,6 @@ public class SpuVO extends BaseRes implements Serializable {
     /** 是否选中 */
     private Boolean choose = false;
     /**
-     * 商品信息
-     */
-    private MarketGoodsInfoVO goodsInfo;
-    /**
      * 市场数量
      */
     private Integer marketNum;
@@ -254,29 +247,6 @@ public class SpuVO extends BaseRes implements Serializable {
             expand = new SpuExpandVO();
         }
         return expand;
-    }
-
-    /**
-     * 市场商品关系表中的商品信息
-     */
-    @Data
-    public static class MarketGoodsInfoVO implements Serializable{
-
-        /**
-         * 赠送LT积分
-         */
-        private Integer giftLTPoints;
-
-        /**
-         * 商品标签
-         */
-        private String label;
-
-        /**
-         * 任务红包比例
-         */
-        private Integer taskRedPacketRatio;
-
     }
 
     public void doDesensitized() {

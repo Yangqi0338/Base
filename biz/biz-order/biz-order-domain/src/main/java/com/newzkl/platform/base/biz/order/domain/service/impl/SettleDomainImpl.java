@@ -26,8 +26,9 @@ import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.core.utils.generator.BusinessCodeUtil;
+import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
-import com.newzkl.platform.base.common.ddd.facade.SettlementConfigOutVO;
 import com.newzkl.platform.base.common.ddd.facade.SettlementConfigVO;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
@@ -62,8 +63,9 @@ public class SettleDomainImpl implements SettleDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public ExecuteSettleRes executeSettle(Long supplierId, SettlementConfigVO settlementConfigRpcVO, List<SettleGoodsVO> settleGoodsVOList, LocalDateTime settleTime) {
+        ExecuteSettleRes res = new ExecuteSettleRes();
         if (settlementConfigRpcVO.getOrderType().getCode() > 1){
-            return null;
+            return res;
         }
         Long settleRecordId = SnowflakeGenerator.getSnowflakeId();
         // 准备数据
@@ -91,7 +93,7 @@ public class SettleDomainImpl implements SettleDomain {
                     ThrowsException.exception(BaseErrorCode.PARAM, "供应商商品结算配置不存在:supplierId:"+supplierId+":spuId:"+spuId);
                 }
             }
-            return null;
+            return res;
         }
         // 组装待结算商品信息
         Map<Long, Money> spuMoney = new HashMap<>();
@@ -179,6 +181,7 @@ public class SettleDomainImpl implements SettleDomain {
         // 追加结算记录
         SettleRecordDTO settleRecord = new SettleRecordDTO();
         settleRecord.setId(settleRecordId);
+        settleRecord.setCode(BusinessCodeUtil.generate(BusinessType.SETTLE_RECORD));
         settleRecord.setSupplierId(supplierId);
         settleRecord.setSettleTime(settleTime);
         settleRecord.setSettleMoney(settleMoneyTotal);
@@ -190,7 +193,9 @@ public class SettleDomainImpl implements SettleDomain {
         settleRepository.settleRecordAggCreate(settleRecordAgg);
         // BI: 结算完成事件(逐供应商一条, 金额单位=分), 供"本月结算金额"按增量累加
         localMessageApi.publishSettleDone(settleRecord.getId(), supplierId, settleMoneyTotal.getCent(), settleTime);
-        return new ExecuteSettleRes(settleRecord.getId(), settleMoneyTotal);
+        res.setSettleRecordCode(settleRecord.getCode());
+        res.setSettleMoneyTotal(settleMoneyTotal);
+        return res;
     }
 
     @Override
@@ -271,6 +276,7 @@ public class SettleDomainImpl implements SettleDomain {
         // 追加结算记录
         SettleRecordDTO settleRecord = new SettleRecordDTO();
         settleRecord.setId(settleRecordId);
+        settleRecord.setCode(BusinessCodeUtil.generate(BusinessType.SETTLE_RECORD));
         settleRecord.setSupplierId(supplierId);
         settleRecord.setSettleTime(settleTime);
         settleRecord.setSettleMoney(settleMoneyTotal);
@@ -281,7 +287,7 @@ public class SettleDomainImpl implements SettleDomain {
         settleRepository.settleRecordAggCreate(settleRecordAgg);
         // BI: 结算完成事件(逐供应商一条, 金额单位=分), 供"本月结算金额"按增量累加
         localMessageApi.publishSettleDone(settleRecord.getId(), supplierId, settleMoneyTotal.getCent(), settleTime);
-        return new ExecuteSettleRes(settleRecord.getId(), settleMoneyTotal);
+        return new ExecuteSettleRes(settleRecord.getCode(), settleMoneyTotal);
     }
 
     private LocalDateTime getNextSettleTime(SettleGoodsVO settleGoodsVO, SettlementConfigVO settlementConfigRpcVO) {

@@ -1,5 +1,8 @@
 package com.newzkl.platform.base.biz.course.domain.adapt.api;
 
+import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -18,14 +21,6 @@ public class OrderPayCommand implements Serializable {
     private static final long serialVersionUID = 1L;
 
     /**
-     * 课程消费类型编码
-     *
-     * <p>对应源 {@code EarningsEnum.ConsumeType.COURSE} 的 code(9)。该枚举归 finance/account 域,
-     * 跨域禁引, 本域以常量固化避免物理耦合。</p>
-     */
-    public static final Integer CONSUME_TYPE_COURSE = 9;
-
-    /**
      * 订单号
      */
     private Long orderNo;
@@ -33,17 +28,17 @@ public class OrderPayCommand implements Serializable {
     /**
      * 消费类型编码
      */
-    private Integer consumeType;
+    private EarningsEnum.ConsumeType consumeType;
 
     /**
      * 订单金额(分)
      */
-    private Integer orderAmount;
+    private Money orderAmount;
 
     /**
      * 实付金额(分)
      */
-    private Integer payAmount;
+    private Money payAmount;
 
     /**
      * 订单描述
@@ -68,5 +63,5 @@ public class OrderPayCommand implements Serializable {
     /**
      * 支付方式 1-微信支付 2-支付宝支付
      */
-    private Integer payType;
+    private PaymentEnum.PayType payType;
 }

@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.finance.model.pay.req.huifu;
 
+import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.Data;
 
 /**
@@ -19,7 +20,7 @@ public class HuiFuWithdrawReq {
     /**
      * 提现金额
      */
-    private Integer withdrawAmount;
+    private Money withdrawAmount;
 
     /**
      * 取现卡序列

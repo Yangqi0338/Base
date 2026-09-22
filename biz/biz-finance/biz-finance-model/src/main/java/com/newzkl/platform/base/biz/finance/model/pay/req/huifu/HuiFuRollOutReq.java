@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.finance.model.pay.req.huifu;
 
+import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.Data;
 
 /**
@@ -14,7 +15,7 @@ public class HuiFuRollOutReq {
     /**
      * 申请金额
      */
-    private Integer applyAmount;
+    private Money applyAmount;
 
     /**
      * 接受方汇付ID

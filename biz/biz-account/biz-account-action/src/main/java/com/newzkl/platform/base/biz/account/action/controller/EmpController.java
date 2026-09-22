@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.account.action.controller;
 
 import com.newzkl.platform.base.biz.account.application.service.AccountService;
 import com.newzkl.platform.base.biz.account.domain.service.AdminClientDomain;
+import com.newzkl.platform.base.biz.account.model.assembler.RegisterAssembler;
 import com.newzkl.platform.base.biz.account.model.dto.EmpDTO;
 import com.newzkl.platform.base.biz.account.model.req.AdminRegisterIdentityReq;
 import com.newzkl.platform.base.biz.account.model.req.EmpRegisterReq;
@@ -9,7 +10,6 @@ import com.newzkl.platform.base.biz.account.model.req.EmpSaveCommand;
 import com.newzkl.platform.base.biz.account.model.res.EmpRes;
 import com.newzkl.platform.base.common.core.model.check.UpdateCommand;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
-import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
 import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
@@ -45,6 +45,7 @@ public class EmpController {
 
     private final AccountService accountService;
     private final AdminClientDomain adminClientDomain;
+    private final RegisterAssembler registerAssembler;
 
     /**
      * 员工新增
@@ -59,7 +60,7 @@ public class EmpController {
     @FuncPermission("新建员工")
     public PlatformResult<Long> create(@RequestBody @Validated EmpRegisterReq req) {
         log.info("新增员工");
-        AdminRegisterIdentityReq registerReq = TransferUtils.transfer(req, AdminRegisterIdentityReq.class);
+        AdminRegisterIdentityReq registerReq = registerAssembler.empReq2AdminReq(req);
         registerReq.setIdentity(AccountEnum.Identity.EMP);
         return PlatformResult.success(accountService.identityCreate(registerReq));
     }

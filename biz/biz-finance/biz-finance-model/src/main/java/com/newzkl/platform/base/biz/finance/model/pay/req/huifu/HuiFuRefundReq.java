@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.finance.model.pay.req.huifu;
 
+import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -16,12 +17,12 @@ public class HuiFuRefundReq {
     /**
      * 售后单号
      */
-    private Long sellAfterOrderNo;
+    private String sellAfterOrderNo;
 
     /**
      * 退款金额
      */
-    private Integer refundAmount;
+    private Money refundAmount;
 
     /**
      * 原交易单号

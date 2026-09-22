@@ -1,8 +1,11 @@
 package com.newzkl.platform.base.biz.finance.infrastructure.entity;
 
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.core.utils.generator.BusinessCode;
+import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import lombok.Data;
@@ -31,6 +34,12 @@ public class AccountPurseRollOutDO extends BaseDO {
     private String accountName;
 
     /**
+     * 转出申请号
+     */
+    @BusinessCode(BusinessType.ROLL_OUT_APPLY)
+    private String code;
+
+    /**
      * 客户类型
      */
     @Index
@@ -55,7 +64,7 @@ public class AccountPurseRollOutDO extends BaseDO {
     /**
      * 三方交易状态
      */
-    private AuditEnum.Action tripartiteTradeState;
+    private CommonEnum.YesOrNo tripartiteTradeState;
 
     /**
      * 三方用户id

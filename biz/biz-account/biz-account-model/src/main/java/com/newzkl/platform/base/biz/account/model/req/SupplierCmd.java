@@ -14,20 +14,6 @@ import java.util.List;
  */
 public class SupplierCmd {
     @Data
-    public static class ID {
-        /** 供应商ID */
-        @NotNull(message = "id?")
-        private Long supplierId;
-    }
-
-    @Data
-    public static class IDList {
-        /** 供应商ID列表 */
-        @NotEmpty
-        private List<Long> supplierIdList;
-    }
-
-    @Data
     public static class PeriodSet {
         /**
          * 账户ID
@@ -71,19 +57,5 @@ public class SupplierCmd {
          */
         @NotNull
         private List<Long> industryId;
-    }
-
-    @Data
-    public static class SelectorInviteIdEdit {
-        /**
-         * 账户ID
-         */
-        @NotNull
-        private Long id;
-        /**
-         * 上级ID
-         */
-        @NotNull
-        private Long inviteId;
     }
 }

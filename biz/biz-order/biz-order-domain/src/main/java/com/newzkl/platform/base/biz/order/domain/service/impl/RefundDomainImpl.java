@@ -3,7 +3,6 @@ package com.newzkl.platform.base.biz.order.domain.service.impl;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
-import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.google.common.cache.CacheBuilder;
 import com.google.common.cache.CacheLoader;
@@ -36,6 +35,8 @@ import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.core.utils.generator.BusinessCodeUtil;
+import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
 import com.newzkl.platform.base.common.ddd.facade.AccountGroupVO;
 import com.newzkl.platform.base.common.ddd.model.constant.RefundErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
@@ -175,6 +176,8 @@ public class RefundDomainImpl implements RefundDomain {
         }
         refund.setFreightExt(freightExt);
         refund.setStoreAutoTime(calculateStoreAutoTime());
+        //售后单号: 落库时生成, 财务退款流水以此关联 (joinRecordKey)
+        refund.setCode(BusinessCodeUtil.generate(BusinessType.ORDER_REFUND_RETURN));
         //持久化售后单
         Long refundId = refundRepository.refundSave(refund);
         refundCreateRes.setRefundId(refundId);
@@ -189,7 +192,7 @@ public class RefundDomainImpl implements RefundDomain {
             }
         }
         //进行中售后单 +1: 售后单已落库, 供 BI 按供应商统计「售后单数量」
-        localMessageApi.publishRefundApply(refundId, refund.getSpuOrderId(), refund.getSupplierId(),
+        localMessageApi.publishRefundApply(refundId, refund.getOrderId(), refund.getSupplierId(),
                 LocalDateTime.now());
         return refundCreateRes;
     }
@@ -221,7 +224,7 @@ public class RefundDomainImpl implements RefundDomain {
         refundEdit.setStoreAutoTime(calculateStoreAutoTime());
         refundRepository.updateState(refundEdit, refundId, refund.getOrderType(), refund.getRefundState(), RefundEnum.State.REFUSE, refund.getChannelId());
 
-        skuOrderEditForRefundClose(refund.getSpuOrderId(), refund.getItem());
+        skuOrderEditForRefundClose(refund.getItem());
 
         //进入终态(已拒绝) → 进行中售后单 -1
         publishRefundFinish(refund, RefundEnum.State.REFUSE);
@@ -304,7 +307,7 @@ public class RefundDomainImpl implements RefundDomain {
         }
         refundRepository.updateState(refund, refundId, refund.getOrderType(), refund.getRefundState(), nextState, refund.getChannelId());
         if(refundPass){
-            skuOrderEditForRefundPass(refund.getSpuOrderId(), refund.getItem());
+            skuOrderEditForRefundPass(refund.getOrderId(), refund.getItem());
             // 供货商品销售减项(BI): 退款通过 → 该供应商该商品销量/销售额 -
             localMessageApi.publishSupplyGoodsSoldRefund(refund, LocalDateTime.now());
         }
@@ -327,7 +330,7 @@ public class RefundDomainImpl implements RefundDomain {
         }
         RefundAuditRes refundAuditRes = new RefundAuditRes(true, skuOrderNoList, refund,RefundEnum.State.MONEY_ING);
 
-        skuOrderEditForRefundPass(refund.getSpuOrderId(), refund.getItem());
+        skuOrderEditForRefundPass(refund.getOrderId(), refund.getItem());
         // 供货商品销售减项(BI): 确认收货即售后成立 → 该供应商该商品销量/销售额 -
         localMessageApi.publishSupplyGoodsSoldRefund(refund, LocalDateTime.now());
 
@@ -399,7 +402,7 @@ public class RefundDomainImpl implements RefundDomain {
         RefundDTO refund = refundRepository.refund(refundId);
         refundRepository.updateState(refund, refund.getId(), refund.getOrderType(), refund.getRefundState(), RefundEnum.State.CLOSE, refund.getChannelId());
 
-        skuOrderEditForRefundClose(refund.getSpuOrderId(), refund.getItem());
+        skuOrderEditForRefundClose(refund.getItem());
 
         if(SpuEnum.ChannelType.OUT == refund.getSpuChannelType()){
 //            refundRepository.yytRefundCancel(refund);
@@ -442,21 +445,21 @@ public class RefundDomainImpl implements RefundDomain {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void skuOrderEditForRefundClose(Long spuOrderId, List<RefundItemVO> item) {
+    public void skuOrderEditForRefundClose(List<RefundItemVO> item) {
         List<String> skuOrderNoList = item.stream().map(RefundItemVO::getSkuOrderNo).toList();
         orderRepository.skuOrderEditForRefundClose(skuOrderNoList);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void skuOrderEditForRefundPass(Long spuOrderId, List<RefundItemVO> item) {
+    public void skuOrderEditForRefundPass(Long orderId, List<RefundItemVO> item) {
         List<String> skuOrderNoList = item.stream().map(RefundItemVO::getSkuOrderNo).toList();
         // 关闭前先读这些 SKU 行的订单号与供应商: 关闭后它们不再是"待发货", 需要判是否已清零
         List<SkuOrderDTO> skuOrders = skuOrders(skuOrderNoList);
         orderRepository.skuOrderEditForRefundPass(skuOrderNoList);
         // 未发货行被退款关闭 → 该供应商在该订单可能已无待发货行, 由出站端口判定后投"等待发货 -1"
         if (CollUtil.isNotEmpty(skuOrders)) {
-            localMessageApi.publishSupplyDeliveredIfCleared(spuOrderId, skuOrders.get(0).getOrderNo(),
+            localMessageApi.publishSupplyDeliveredIfCleared(orderId, skuOrders.get(0).getOrderNo(),
                     skuOrders.stream().map(SkuOrderDTO::getSupplierId).toList(), LocalDateTime.now());
         }
     }
@@ -490,7 +493,7 @@ public class RefundDomainImpl implements RefundDomain {
      * <p>只在终态调用, 中间态(待审核/待退货/退款中)不得调用, 否则口径会提前扣减</p>
      */
     private void publishRefundFinish(RefundDTO refund, RefundEnum.State state) {
-        localMessageApi.publishRefundFinish(refund.getId(), refund.getSpuOrderId(), refund.getSupplierId(),
+        localMessageApi.publishRefundFinish(refund.getId(), refund.getOrderId(), refund.getSupplierId(),
                 state.getCode(), LocalDateTime.now());
     }
 

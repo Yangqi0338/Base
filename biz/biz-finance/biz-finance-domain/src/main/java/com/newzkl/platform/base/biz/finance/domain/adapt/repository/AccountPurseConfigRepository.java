@@ -11,20 +11,6 @@ import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
 public interface AccountPurseConfigRepository {
 
     /**
-     * 保存运营商杠杆配置
-     *
-     * @param accountId
-     * @param radio
-     */
-
-    /**
-     * 查询运营商杠杆配置
-     *
-     * @param operatorId
-     * @return
-     */
-
-    /**
      * 查询供应商配置/
      *
      * @return

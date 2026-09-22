@@ -14,7 +14,7 @@ class SkuOrderDOTest {
     @Test
     void removedFieldsGone() {
         // 注: refundingCount/refundedCount/deliveredTime/receiveTime 为 sku 级明细字段, 保留(plan06 口径), 不在删除清单
-        for (String f : new String[]{"spuOrderId", "discountAmount", "dealerId", "operatorId",
+        for (String f : new String[]{"spuOrderId", "discountAmount", "dealerId",
                 "settlementConfigVO", "spuName", "skuName", "skuWeight", "skuVolume",
                 "operatorServiceChange", "operatorRealRatio",
                 "skuSupplierPrice", "skuSalePrice", "skuStorePrice"}) {

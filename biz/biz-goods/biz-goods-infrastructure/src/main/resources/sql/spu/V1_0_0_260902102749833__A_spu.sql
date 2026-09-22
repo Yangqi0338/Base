@@ -5,7 +5,7 @@ ALTER TABLE
   MODIFY COLUMN `scroll_img` text NULL COMMENT '轮播图',
   MODIFY COLUMN `search_key` varchar(255) NULL COMMENT '搜索关键字(逗号隔开)',
   MODIFY COLUMN `img` varchar(255) NULL COMMENT '图片',
-  MODIFY COLUMN `video` varchar(255) NULL COMMENT '视频',
+  MODIFY COLUMN `videoDTO` varchar(255) NULL COMMENT '视频',
   MODIFY COLUMN `detail` text NULL COMMENT '详情',
   MODIFY COLUMN `account_id` bigint NULL COMMENT '账号ID',
   MODIFY COLUMN `category_id` bigint NULL COMMENT '所属平台分类',

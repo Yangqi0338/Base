@@ -51,9 +51,14 @@ public class AccountPurseAlterRecordVO extends BaseRes {
     private Money amount;
 
     /**
-     * 关联记录id
+     * 关联记录id (数值主键, 如 spuId)
      */
     private Long joinRecordId;
+
+    /**
+     * 字符串关联键 (如支付单号 tradeNo), 与 joinRecordId 互补
+     */
+    private String joinRecordKey;
 
     /**
      * 备注或记录

@@ -31,8 +31,8 @@ public class StoreGoodsEnum {
         ;
         @EnumValue
         @JsonValue
-        private Integer code;
-        private String value;
+        private final Integer code;
+        private final String value;
 
         public static State getState(Integer code) {
             for (State state : State.values()) {
@@ -61,8 +61,25 @@ public class StoreGoodsEnum {
         ;
         @EnumValue
         @JsonValue
-        private Long code;
-        private String value;
+        private final Long code;
+        private final String value;
+    }
+
+    /**
+     * 类型
+     */
+    @Getter
+    @AllArgsConstructor
+    public enum Type implements IEnum<Long> {
+        /** spu */
+        SPU(0L, "spu"),
+        /** sku */
+        SKU(1L, "sku"),
+        ;
+        @EnumValue
+        @JsonValue
+        private final Long code;
+        private final String value;
     }
 
 }

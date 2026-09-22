@@ -4,14 +4,15 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateField;
 import cn.hutool.core.date.DateUtil;
 import com.newzkl.platform.base.biz.account.application.pack.service.PackOrderService;
-import com.newzkl.platform.base.biz.account.domain.adapt.api.PackUpCheckCommand;
+import com.newzkl.platform.base.biz.account.model.req.cmd.PackUpCheckCommand;
 import com.newzkl.platform.base.biz.account.domain.adapt.api.PayApi;
 import com.newzkl.platform.base.biz.account.domain.adapt.api.PayResultDTO;
-import com.newzkl.platform.base.biz.account.domain.pack.entity.PackOrder;
+import com.newzkl.platform.base.biz.account.model.dto.PackOrderDTO;
 import com.newzkl.platform.base.biz.account.domain.service.AccountDomain;
 import com.newzkl.platform.base.biz.account.domain.service.LevelDomain;
 import com.newzkl.platform.base.biz.account.domain.service.PackGoodsDomain;
 import com.newzkl.platform.base.biz.account.domain.service.PackOrderDomain;
+import com.newzkl.platform.base.biz.account.model.assembler.PackAssembler;
 import com.newzkl.platform.base.biz.account.model.vo.AccountVO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.PackEnum;
@@ -25,7 +26,6 @@ import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.redis.RedisEnum;
 import com.newzkl.platform.base.common.core.redis.utils.RedisUtil;
-import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.OrderPayReq;
 import com.newzkl.platform.base.common.ddd.model.constant.PackOrderErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
@@ -78,6 +78,8 @@ public class PackOrderServiceImpl implements PackOrderService {
 
     private final PayApi payApi;
 
+    private final PackAssembler packAssembler;
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public PackOrderPreRes packOrderCreate(PackOrderCommand command) {
@@ -88,12 +90,8 @@ public class PackOrderServiceImpl implements PackOrderService {
         }
 
         // 升级校验（出站端口，默认放行）
-        PackUpCheckCommand checkCommand = new PackUpCheckCommand();
-        checkCommand.setAccountId(SecurityUtils.getAccountId());
+        PackUpCheckCommand checkCommand = packAssembler.res2CheckCommand(packGoods);
         checkCommand.setPackGoodsId(packGoods.getId());
-        checkCommand.setAmount(packGoods.getAmount());
-        checkCommand.setLevel(packGoods.getLevel());
-        checkCommand.setType(packGoods.getType());
         Integer checkState = levelDomain.packUpCheck(checkCommand);
         if (checkState != null && checkState == -1) {
             throw new PlatformException(PackOrderErrorCode.ALREADY_LEVEL);
@@ -112,20 +110,20 @@ public class PackOrderServiceImpl implements PackOrderService {
             query.resetQuerySingle();
             PackOrderRes exist = CollUtil.getFirst(packOrderDomain.packOrderVOList(query).getRecords());
             if (exist != null) {
-                return TransferUtils.transfer(exist, PackOrderPreRes::new);
+                return packAssembler.orderRes2PreRes(exist);
             }
         }
 
         // 组装预单（收货同源逻辑传空，源亦仅 new 空 ShipAddressOutVO）
-        PackOrder packOrder = packOrderDomain.packOrderCreate(command, null, CollUtil.newArrayList(packGoods));
+        PackOrderDTO packOrder = packOrderDomain.packOrderCreate(command, null, CollUtil.newArrayList(packGoods));
         RedisUtil.set(RedisEnum.Key.PACK_ORDER_PRE_CACHE.getCode(packOrder.getId()), packOrder, 30L, TimeUnit.MINUTES);
-        return TransferUtils.transfer(packOrder, PackOrderPreRes::new);
+        return packAssembler.packOrder2PreRes(packOrder);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long packOrderSubmit(Long orderId) {
-        PackOrder packOrder = RedisUtil.get(RedisEnum.Key.PACK_ORDER_PRE_CACHE.getCode(orderId));
+        PackOrderDTO packOrder = RedisUtil.get(RedisEnum.Key.PACK_ORDER_PRE_CACHE.getCode(orderId));
         if (packOrder == null) {
             throw new PlatformException(PackOrderErrorCode.ORDER_TIME_OUT);
         }
@@ -140,7 +138,7 @@ public class PackOrderServiceImpl implements PackOrderService {
         Long orderId = payReq.getOrderId();
         Money amount;
         Integer packLevel;
-        Integer packType;
+        AccountEnum.Identity packType;
         String levelName;
         Long accountId;
         if (orderId == null) {
@@ -173,8 +171,7 @@ public class PackOrderServiceImpl implements PackOrderService {
         apiPayReq.setConsumeType(EarningsEnum.ConsumeType.PICK_PACK);
         apiPayReq.setOrderAmount(amount);
         apiPayReq.setPayAmount(amount);
-        AccountEnum.Identity companyRole = packType == null ? null : AccountEnum.Identity.getByCode(packType.longValue());
-        apiPayReq.setOrderInfo((companyRole == null ? "" : companyRole.getValue()) + "礼包");
+        apiPayReq.setOrderInfo(packType.getValue() + "礼包");
         apiPayReq.setGoodsInfo(String.format("等级: %s, 名称:%s", packLevel, levelName));
         apiPayReq.setAccountId(accountId);
         if (accountInfo != null) {

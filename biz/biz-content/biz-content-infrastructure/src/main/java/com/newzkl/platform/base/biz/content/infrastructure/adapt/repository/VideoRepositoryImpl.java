@@ -5,7 +5,7 @@ import com.newzkl.platform.base.biz.content.domain.adapt.repository.VideoReposit
 import com.newzkl.platform.base.biz.content.infrastructure.dao.ContentVideoDAO;
 import com.newzkl.platform.base.biz.content.infrastructure.entity.VideoDO;
 import com.newzkl.platform.base.biz.content.model.enums.RecommendGroupEnum;
-import com.newzkl.platform.base.biz.content.model.video.entity.Video;
+import com.newzkl.platform.base.biz.content.model.video.entity.VideoDTO;
 import com.newzkl.platform.base.biz.content.model.video.query.VideoPageQuery;
 import com.newzkl.platform.base.biz.content.model.video.query.VideoQuery;
 import com.newzkl.platform.base.biz.content.model.video.req.VideoReq;
@@ -81,9 +81,9 @@ public class VideoRepositoryImpl implements VideoRepository {
     }
 
     @Override
-    public List<Video> getVideoList(VideoQuery query) {
+    public List<VideoDTO> getVideoList(VideoQuery query) {
         // 旧: buildLikeNumAndSharesNum 填充点赞/分享数(跨域降级, 暂不填充)
-        return TransferUtils.transfers(contentVideoDAO.selectList(buildListWrapper(query)), Video::new);
+        return TransferUtils.transfers(contentVideoDAO.selectList(buildListWrapper(query)), VideoDTO::new);
     }
 
     @Override
@@ -131,12 +131,12 @@ public class VideoRepositoryImpl implements VideoRepository {
     }
 
     @Override
-    public Video getById(Long id) {
-        return TransferUtils.transfer(contentVideoDAO.selectById(id), Video::new);
+    public VideoDTO getById(Long id) {
+        return TransferUtils.transfer(contentVideoDAO.selectById(id), VideoDTO::new);
     }
 
     @Override
-    public Video getVideoByIdForView(Long id) {
+    public VideoDTO getVideoByIdForView(Long id) {
         // 旧 domain 层: C端角色(MEMBER)访问不可见视频抛异常, 角色判断下沉至此
         boolean isVisibleHack = AccountEnum.Identity.MEMBER.equals(SecurityUtils.getIdentity());
         VideoDO videoDO = contentVideoDAO.selectById(id);
@@ -144,7 +144,7 @@ public class VideoRepositoryImpl implements VideoRepository {
         if (videoDO == null || (isVisibleHack && Integer.valueOf(0).equals(videoDO.getIsVisible()))) {
             ThrowsException.exception(BaseErrorCode.NODATA, "视频");
         }
-        return TransferUtils.transfer(videoDO, Video::new);
+        return TransferUtils.transfer(videoDO, VideoDTO::new);
     }
 
     @Override

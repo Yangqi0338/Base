@@ -35,31 +35,6 @@ public interface AccountApi {
     UpIdRes upId(AccountEnum.Client client, Long accountId);
 
     /**
-     * 增加账户提货积分
-     *
-     * <p>提现到账回调后按提现记录的 {@code goodsPoints} 回补积分,
-     * 迁移自旧 {@code IAccountFacade#addGoodsPoints}。</p>
-     *
-     * @param accountId   账户ID
-     * @param goodsPoints 提货积分增量
-     */
-    void addGoodsPoints(Long accountId, Integer goodsPoints);
-
-    /**
-     * 保存运营商杠杆配置
-     *
-     * @param accountId 账户ID
-     * @param radio     杠杆比例
-     */
-
-    /**
-     * 查询运营商杠杆
-     *
-     * @param operatorId 运营商ID
-     * @return 杠杆值
-     */
-
-    /**
      * 查询供应商提现限额
      *
      * @param accountId 供应商账户 id

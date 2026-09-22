@@ -7,52 +7,6 @@
            resetUserOrderCount 的目标列 Base 全部不存在, 退化为 no-op, 见 findings -->
 <mapper namespace="com.newzkl.platform.base.biz.account.infrastructure.dao.SupplierDAO">
 
-    <!-- listSelectorSupplierVOByQuery 共享条件, 字段按 Base SupplierQuery 实有展开 -->
-    <sql id="selectorWhere">
-        <if test="query.idList != null and query.idList.size() > 0">
-            and t.id in
-            <foreach collection="query.idList" item="item" separator="," close=")" open="(">
-                #{item}
-            </foreach>
-        </if>
-        <if test="query.stateList != null and query.stateList.size() > 0">
-            and t.state in
-            <foreach collection="query.stateList" item="item" separator="," close=")" open="(">
-                #{item}
-            </foreach>
-        </if>
-        <if test="query.auditState != null">
-            and t.`audit_state` = #{query.auditState}
-        </if>
-        <if test="query.promisePayState != null">
-            and t.`promise_pay_state` = #{query.promisePayState}
-        </if>
-        <if test="query.periodSetState != null">
-            and t.`period_set_state` = #{query.periodSetState}
-        </if>
-        <if test="query.companyName != null and query.companyName != ''" >
-            and t.`name`  like CONCAT('%',#{query.companyName},'%')
-        </if>
-        <if test="query.username != null and query.username != ''">
-            and a.`username`  like CONCAT('%',#{query.username},'%')
-        </if>
-        <if test="query.inviteId != null">
-            and a.`invite_account_id` = #{query.inviteId}
-        </if>
-        <if test="query.industryId != null">
-            and t.`industry_id_list` like CONCAT('%',#{query.industryId},'%')
-        </if>
-        <if test="query.companyAreaCode != null">
-            and t.`company_area_code` = #{query.companyAreaCode}
-        </if>
-        <if test="query.createStartTime != null">
-            and t.`create_time` &gt;= #{query.createStartTime}
-        </if>
-        <if test="query.createEndTime != null">
-            and t.`create_time` &lt; #{query.createEndTime}
-        </if>
-    </sql>
-
     <update id="changeColumn">
         update supplier set
         `${toColumn}` = `${fromColumn}`

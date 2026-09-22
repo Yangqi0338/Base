@@ -249,7 +249,11 @@ public class OrderController {
     public PlatformResult<List<OrderStateCountVO>> countOrderState() {
         // 获取当前渠道商ID
         OrderQuery orderQuery = new OrderQuery();
-        orderQuery.setChannelId(SecurityUtils.getAccountId());
+        if (SecurityUtils.getClient() == AccountEnum.Client.CHANNEL) {
+            orderQuery.setChannelId(SecurityUtils.getAccountId());
+        }else if (SecurityUtils.getClient() == AccountEnum.Client.SUPPLIER) {
+            orderQuery.setSupplierId(SecurityUtils.getAccountId());
+        }
         List<OrderStateCountVO> stateCountList = orderService.countOrderState(orderQuery);
         return PlatformResult.success(stateCountList);
     }

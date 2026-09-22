@@ -8,7 +8,7 @@ import com.newzkl.platform.base.biz.content.domain.adapt.api.InteractionApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.VideoCategoryRepository;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.VideoRepository;
 import com.newzkl.platform.base.biz.content.domain.service.VideoDomain;
-import com.newzkl.platform.base.biz.content.model.video.entity.Video;
+import com.newzkl.platform.base.biz.content.model.video.entity.VideoDTO;
 import com.newzkl.platform.base.biz.content.model.video.query.VideoPageQuery;
 import com.newzkl.platform.base.biz.content.model.video.query.VideoQuery;
 import com.newzkl.platform.base.biz.content.model.video.req.VideoReq;
@@ -22,13 +22,11 @@ import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.ddd.facade.AccountGroupVO;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
-import com.newzkl.platform.base.common.ddd.model.enums.interaction.InteractionEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -82,13 +80,13 @@ public class VideoDomainImpl implements VideoDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateVideo(VideoReq req) {
-        Video oldVideo = videoRepository.getById(req.getId());
+        VideoDTO oldVideoDTO = videoRepository.getById(req.getId());
 
         videoRepository.update(req);
 
-        if (req.getCategoryId() != null && !ObjectUtil.equal(oldVideo.getCategoryId(), req.getCategoryId())) {
+        if (req.getCategoryId() != null && !ObjectUtil.equal(oldVideoDTO.getCategoryId(), req.getCategoryId())) {
             // 更新分类视频数量
-            videoCategoryRepository.updateVideoCount(oldVideo.getCategoryId(), -1);
+            videoCategoryRepository.updateVideoCount(oldVideoDTO.getCategoryId(), -1);
             videoCategoryRepository.updateVideoCount(req.getCategoryId(), 1);
         }
     }
@@ -96,10 +94,10 @@ public class VideoDomainImpl implements VideoDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteVideo(Long id) {
-        Video oldVideo = videoRepository.getById(id);
+        VideoDTO oldVideoDTO = videoRepository.getById(id);
         videoRepository.deleteById(id);
         // 更新分类视频数量
-        videoCategoryRepository.updateVideoCount(oldVideo.getCategoryId(), -1);
+        videoCategoryRepository.updateVideoCount(oldVideoDTO.getCategoryId(), -1);
     }
 
     @Override
@@ -173,8 +171,8 @@ public class VideoDomainImpl implements VideoDomain {
     @Override
     public VideoRes getVideoById(Long id) {
         // 旧 domain 层角色可见性校验下沉至仓储 getVideoByIdForView
-        Video video = videoRepository.getVideoByIdForView(id);
-        VideoRes videoRes = BeanUtil.copyProperties(video, VideoRes.class);
+        VideoDTO videoDTO = videoRepository.getVideoByIdForView(id);
+        VideoRes videoRes = BeanUtil.copyProperties(videoDTO, VideoRes.class);
         VideoCategory category = videoCategoryRepository.getById(videoRes.getCategoryId());
         if (category != null) {
             videoRes.setCategoryName(category.getName());
@@ -207,7 +205,7 @@ public class VideoDomainImpl implements VideoDomain {
                 .collect(Collectors.toMap(VideoCategoryWeightVO::getId, videoCategoryWeight -> videoCategoryWeight));
 
         // 从每个分类中随机获取对应数量的视频
-        List<Video> allVideos = new ArrayList<>();
+        List<VideoDTO> allVideoDTOS = new ArrayList<>();
         for (VideoCategoryRes category : categoryList) {
             VideoQuery query = new VideoQuery();
             query.setCategoryId(category.getId());
@@ -215,20 +213,20 @@ public class VideoDomainImpl implements VideoDomain {
             query.setRandom(true); // 随机获取
             query.setIsVisible(1);
             query.setOneself(false);
-            List<Video> videos = videoRepository.getVideoList(query);
-            allVideos.addAll(videos);
+            List<VideoDTO> videoDTOS = videoRepository.getVideoList(query);
+            allVideoDTOS.addAll(videoDTOS);
         }
 
         // 如果没有视频, 直接返回空列表
-        if (allVideos.isEmpty()) {
+        if (allVideoDTOS.isEmpty()) {
             return new ArrayList<>();
         }
 
         // 随机排序所有选中的视频
-        Collections.shuffle(allVideos);
+        Collections.shuffle(allVideoDTOS);
 
         // 转换为 RecommendVideoVO
-        List<RecommendVideoVO> recommendList = BeanUtil.copyToList(allVideos, RecommendVideoVO.class);
+        List<RecommendVideoVO> recommendList = BeanUtil.copyToList(allVideoDTOS, RecommendVideoVO.class);
 
         // 填充发布人昵称头像(参考 getVideoPage, 旧 fillIssuerNicknameForRecommend)
         Map<Long, AccountGroupVO> accountMap = listAccountMap(recommendList.stream()

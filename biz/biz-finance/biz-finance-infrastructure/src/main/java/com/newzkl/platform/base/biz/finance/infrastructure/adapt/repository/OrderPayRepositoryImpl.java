@@ -75,7 +75,7 @@ public class OrderPayRepositoryImpl extends RepositorySupport implements OrderPa
     }
 
     @Override
-    public TradeOrderInfoRes tradeOrderQueryByOrderNo(Long orderNo) {
+    public TradeOrderInfoRes tradeOrderQueryByOrderNo(String orderNo) {
         PaymentDO payment = paymentDAO.selectOne(new LambdaQueryWrapper<PaymentDO>().eq(PaymentDO::getOrderNo, orderNo).orderByDesc(PaymentDO::getId));
         return TransferUtils.transfer(payment, TradeOrderInfoRes::new);
     }

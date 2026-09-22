@@ -26,5 +26,5 @@ public class SupplierSettleReq implements Serializable {
     /**
      * 关联结算单号
      */
-    private Long joinSettleOrderNo;
+    private String joinSettleOrderNo;
 }

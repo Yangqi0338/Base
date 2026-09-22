@@ -1,6 +1,6 @@
 package com.newzkl.platform.base.biz.market.model.req.relation;
 
-import com.newzkl.platform.base.biz.market.model.vo.relation.MarketGoodsInfoVO;
+import com.newzkl.platform.base.biz.market.model.vo.relation.MarketRelationExpand;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.GoodsRelationEnum;
 import lombok.Data;
 
@@ -30,17 +30,7 @@ public class SaveGoodsRelationReq {
     private GoodsRelationEnum.GoodsRelation relationType;
 
     /**
-     * 业务用户id
+     * 扩展信息 (label 等)
      */
-    private Long userId;
-
-    /**
-     * 让利比例
-     */
-    private Integer discountRate;
-
-    /**
-     * 商品信息
-     */
-    private MarketGoodsInfoVO goodsInfoVO;
+    private MarketRelationExpand expand;
 }

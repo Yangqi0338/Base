@@ -42,9 +42,9 @@ public class OrderPayVO {
      */
     private Money totalAmount;
     /**
-     * C端待支付金额
+     * 会员支付金额
      */
-    private Money memberAmount;
+    private Money payAmount;
     /**
      * 商品信息
      */

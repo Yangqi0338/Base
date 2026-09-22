@@ -90,6 +90,14 @@ public class Money extends cn.hutool.core.math.Money implements JSONString {
     }
 
     /**
+     * 判定是否未设置
+     */
+    public static boolean isNull(Money money) {
+        return money == null || money == NULL;
+    }
+
+
+    /**
      * 判定是否已设置
      */
     public boolean nonNull() {

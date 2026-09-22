@@ -6,10 +6,11 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.MarketRepository;
-import com.newzkl.platform.base.biz.market.infrastructure.dao.MarketBindDAO;
+import com.newzkl.platform.base.biz.market.infrastructure.dao.MarketRelationDAO;
 import com.newzkl.platform.base.biz.market.infrastructure.dao.MarketDAO;
-import com.newzkl.platform.base.biz.market.infrastructure.entity.MarketBindDO;
+import com.newzkl.platform.base.biz.market.infrastructure.entity.MarketRelationDO;
 import com.newzkl.platform.base.biz.market.infrastructure.entity.MarketDO;
+import com.newzkl.platform.base.biz.market.model.vo.relation.MarketRelationExpand;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.biz.market.model.dto.market.MarketBindDTO;
 import com.newzkl.platform.base.biz.market.model.dto.market.MarketDTO;
@@ -20,6 +21,8 @@ import com.newzkl.platform.base.biz.market.model.req.market.ClientBindMarketReq;
 import com.newzkl.platform.base.biz.market.model.req.market.MarketUserReq;
 import com.newzkl.platform.base.biz.market.model.req.market.UpdateMarketDataReq;
 import com.newzkl.platform.base.biz.market.model.vo.market.*;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.GoodsRelationEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.market.MarketEnum;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.RequiredArgsConstructor;
@@ -37,12 +40,12 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class MarketRepositoryImpl implements MarketRepository {
 
-    private final MarketBindDAO marketBindDAO;
+    private final MarketRelationDAO marketRelationDAO;
     private final MarketDAO marketDAO;
 
     @Override
     public Page<BindMarketGoodsRes> queryMarketGoods(AppBindMarketGoodsPageQuery query) {
-        return marketBindDAO.queryMarketGoods(RepositorySupport.page(query), query);
+        return marketRelationDAO.queryMarketGoods(RepositorySupport.page(query), query);
     }
 
     @Override
@@ -74,34 +77,61 @@ public class MarketRepositoryImpl implements MarketRepository {
 
     @Override
     public MarketBindDTO queryAccountIsBindMarket(ClientBindMarketReq req) {
-        return marketBindDAO.selectList(
-                        new LambdaQueryWrapper<MarketBindDO>()
-                                .eq(MarketBindDO::getMarketId, req.getMarketId())
-                                .eq(MarketBindDO::getBindType, req.getBindType())
-                                .eq(MarketBindDO::getUserId, req.getUserId())
+        return marketRelationDAO.selectList(
+                        new LambdaQueryWrapper<MarketRelationDO>()
+                                .eq(MarketRelationDO::getMarketId, req.getMarketId())
+                                .eq(MarketRelationDO::getRelationType, GoodsRelationEnum.GoodsRelation.MARKET_CHANNEL)
+                                .eq(MarketRelationDO::getTargetId, req.getUserId())
                 ).stream().findFirst()
-                .map(bind -> TransferUtils.transfer(bind, MarketBindDTO::new))
+                .map(this::bind2DTO)
                 .orElse(null);
     }
 
     @Override
     public MarketBindDTO queryMarketBind(Long id) {
-        return TransferUtils.transfer(marketBindDAO.selectById(id), MarketBindDTO::new);
+        return bind2DTO(marketRelationDAO.selectById(id));
+    }
+
+    /**
+     * MarketRelationDO → MarketBindDTO (bind 已整合进 relation: targetId=渠道商id, userName 存 expand)
+     */
+    private MarketBindDTO bind2DTO(MarketRelationDO bind) {
+        if (bind == null) {
+            return null;
+        }
+        MarketBindDTO dto = TransferUtils.transfer(bind, MarketBindDTO::new);
+        dto.setUserId(bind.getTargetId());
+        dto.setBindType(AccountEnum.Identity.CHANNEL);
+        dto.setUserName(bind.getExpand() == null ? null : bind.getExpand().getUserName());
+        return dto;
     }
 
     @Override
     public void updateMarketBind(MarketBindDTO marketBindDTO) {
-        marketBindDAO.update(new LambdaUpdateWrapper<MarketBindDO>()
-                .eq(MarketBindDO::getId, marketBindDTO.getId())
-                .set(MarketBindDO::getState, marketBindDTO.getState())
-                .set(MarketBindDO::getDebindTime, null)
-                .set(marketBindDTO.getUserName() != null,
-                        MarketBindDO::getUserName, marketBindDTO.getUserName()));
+        MarketRelationDO bind = marketRelationDAO.selectById(marketBindDTO.getId());
+        if (bind == null) {
+            return;
+        }
+        MarketRelationExpand expand = bind.getExpand() == null ? new MarketRelationExpand() : bind.getExpand();
+        if (marketBindDTO.getUserName() != null) {
+            expand.setUserName(marketBindDTO.getUserName());
+        }
+        bind.setExpand(expand);
+        marketRelationDAO.updateById(bind);
     }
 
     @Override
     public void createMarketBind(MarketBindDTO marketBindDTO) {
-        marketBindDAO.insert(TransferUtils.transfer(marketBindDTO, MarketBindDO::new));
+        MarketRelationDO bind = new MarketRelationDO();
+        bind.setMarketId(marketBindDTO.getMarketId());
+        bind.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_CHANNEL);
+        bind.setTargetId(marketBindDTO.getUserId());
+        if (marketBindDTO.getUserName() != null) {
+            MarketRelationExpand expand = new MarketRelationExpand();
+            expand.setUserName(marketBindDTO.getUserName());
+            bind.setExpand(expand);
+        }
+        marketRelationDAO.insert(bind);
     }
 
     @Override
@@ -120,28 +150,24 @@ public class MarketRepositoryImpl implements MarketRepository {
 
     @Override
     public void deBindMarket(Long id) {
-        MarketBindDO marketBind = new MarketBindDO();
-        marketBind.setId(id);
-        marketBind.setState(CommonEnum.YesOrNo.NO);
-        marketBind.setDebindTime(LocalDateTime.now());
-        marketBindDAO.updateById(marketBind);
+        // 整合后无 state/debindTime 列: 解绑 = 删行
+        marketRelationDAO.deleteById(id);
     }
 
     @Override
     public List<BindMarketVO> queryBindMarket(BindMarketListReq req) {
         // 1. 查询符合条件的绑定记录，获取 market_id 列表
-        List<MarketBindDO> binds = marketBindDAO.selectList(
-                new LambdaQueryWrapper<MarketBindDO>()
-                        .eq(MarketBindDO::getUserId, req.getBindAccountId())
-                        .eq(MarketBindDO::getState, CommonEnum.YesOrNo.YES)
-                        .eq(req.getBindIdentity() != null, MarketBindDO::getBindType, req.getBindIdentity())
+        List<MarketRelationDO> binds = marketRelationDAO.selectList(
+                new LambdaQueryWrapper<MarketRelationDO>()
+                        .eq(MarketRelationDO::getTargetId, req.getBindAccountId())
+                        .eq(MarketRelationDO::getRelationType, GoodsRelationEnum.GoodsRelation.MARKET_CHANNEL)
         );
         if (CollectionUtils.isEmpty(binds)) {
             return Collections.emptyList();
         }
         // market_id -> bind_id 映射（用于返回 id = mb.market_id）
         Map<Long, Long> marketIdToBindId = binds.stream()
-                .collect(Collectors.toMap(MarketBindDO::getMarketId, MarketBindDO::getId, (a, b) -> a));
+                .collect(Collectors.toMap(MarketRelationDO::getMarketId, MarketRelationDO::getId, (a, b) -> a));
 
         // 2. 根据 market_id 查询市场信息，支持名称和分类过滤
         MarketQuery marketQuery = new MarketQuery();
@@ -187,18 +213,17 @@ public class MarketRepositoryImpl implements MarketRepository {
 
     @Override
     public List<MarketUserVO> queryMarketUser(MarketUserReq req) {
-        return marketBindDAO.selectList(
-                new LambdaQueryWrapper<MarketBindDO>()
-                        .eq(MarketBindDO::getMarketId, req.getMarketId())
-                        .eq(req.getBindType() != null, MarketBindDO::getBindType, req.getBindType())
-                        .eq(MarketBindDO::getState, CommonEnum.YesOrNo.YES)
-                        .in(!CollectionUtils.isEmpty(req.getUserIds()), MarketBindDO::getUserId, req.getUserIds())
-                        .orderByDesc(MarketBindDO::getId)
+        return marketRelationDAO.selectList(
+                new LambdaQueryWrapper<MarketRelationDO>()
+                        .eq(MarketRelationDO::getMarketId, req.getMarketId())
+                        .eq(MarketRelationDO::getRelationType, GoodsRelationEnum.GoodsRelation.MARKET_CHANNEL)
+                        .in(!CollectionUtils.isEmpty(req.getUserIds()), MarketRelationDO::getTargetId, req.getUserIds())
+                        .orderByDesc(MarketRelationDO::getId)
         ).stream().map(bind -> {
             MarketUserVO vo = new MarketUserVO();
             vo.setId(bind.getId());
-            vo.setClientId(bind.getUserId());
-            vo.setUserName(bind.getUserName());
+            vo.setClientId(bind.getTargetId());
+            vo.setUserName(bind.getExpand() == null ? null : bind.getExpand().getUserName());
             vo.setBindTime(bind.getCreateTime());
             return vo;
         }).collect(Collectors.toList());

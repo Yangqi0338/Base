@@ -5,6 +5,7 @@ import cn.hutool.core.date.DateTime;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.BIEnum;
@@ -212,7 +213,7 @@ public class ModelShopDomainImpl implements ModelShopDomain {
         // 添加已上线的样板店
         ModelShopQuery query = new ModelShopQuery();
         query.setAuditState(AuditEnum.State.SUCCESS);
-        query.setState(1);
+        query.setState(CommonEnum.YesOrNo.YES);
         List<ModelShopDTO> modelShops = modelShopRepository.queryByModelShopList(query);
         if (CollectionUtil.isNotEmpty(modelShops)) {
             modelShopStyleVOList.addAll(TransferUtils.transfers(modelShops, ModelShopStyleRes::new));

@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.account.model.pack.query.PackGoodsQuery;
 import com.newzkl.platform.base.biz.account.model.pack.req.PackGoodsCommand;
 import com.newzkl.platform.base.biz.account.model.pack.res.PackGoodsRes;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 
 import java.util.List;
 
@@ -54,5 +55,5 @@ public interface PackGoodsDomain {
      * @param level 礼包等级
      * @return 礼包出参，不存在返回 null
      */
-    PackGoodsRes findByTypeAndLevel(Integer type, Integer level);
+    PackGoodsRes findByTypeAndLevel(AccountEnum.Identity type, Integer level);
 }

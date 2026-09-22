@@ -14,12 +14,4 @@ public class ModelShopOrderDataVO {
      */
     private Long storeId;
 
-    /**
-     * 总支付金额 (Money; XML SUM(amount) 分 → MoneyTypeHandler 还原)
-     */
-
-    /**
-     * 总支付笔数
-     */
-
 }

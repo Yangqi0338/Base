@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.account.action.controller;
 
 import com.newzkl.platform.base.biz.account.application.service.AccountService;
 import com.newzkl.platform.base.biz.account.domain.service.UserClientDomain;
+import com.newzkl.platform.base.biz.account.model.assembler.RegisterAssembler;
 import com.newzkl.platform.base.biz.account.model.dto.MemberDTO;
 import com.newzkl.platform.base.biz.account.model.req.AdminRegisterIdentityReq;
 import com.newzkl.platform.base.biz.account.model.req.MemberRegisterReq;
@@ -11,7 +12,6 @@ import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.newzkl.platform.base.common.core.model.check.UpdateCommand;
 import com.newzkl.platform.base.common.core.model.exception.EasyExcelErrorVO;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
-import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
 import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
@@ -41,6 +41,7 @@ public class MemberController {
 
     private final AccountService accountService;
     private final UserClientDomain userClientDomain;
+    private final RegisterAssembler registerAssembler;
 
     /**
      * 添加会员
@@ -56,7 +57,7 @@ public class MemberController {
     public PlatformResult<Object> add(@RequestBody MemberRegisterReq req) {
         CommonUtil.validate(req);
         log.info("添加会员");
-        AdminRegisterIdentityReq registerReq = TransferUtils.transfer(req, AdminRegisterIdentityReq.class);
+        AdminRegisterIdentityReq registerReq = registerAssembler.req2VO(req);
         registerReq.setIdentity(AccountEnum.Identity.MEMBER);
         accountService.identityCreate(registerReq);
         return PlatformResult.success();

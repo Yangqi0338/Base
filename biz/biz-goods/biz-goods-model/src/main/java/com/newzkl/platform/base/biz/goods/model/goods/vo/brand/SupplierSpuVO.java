@@ -24,11 +24,6 @@ public class SupplierSpuVO implements Serializable {
     private String img;
 
     /**
-     * 总销量
-     */
-    private Integer saleNum;
-
-    /**
      * 供应商id
      */
     private String accountId;

@@ -43,10 +43,6 @@ public class OrderVO extends BaseRes {
      */
      private Integer goodsType;
      /**
-      * 运营商ID
-      */
-     private Long operatorId;
-     /**
      * 渠道商ID 查询
      */
      private Long channelId;
@@ -83,16 +79,20 @@ public class OrderVO extends BaseRes {
       */
      private Money serviceAmount;
      /**
-      * 渠道商待支付金额
+      * 渠道商支付金额 = goodsAmount + serviceAmount
+      */
+     private Money channelPayAmount;
+     /**
+      * 订单金额(会员显示) = storeAmount + freightAmount - discountAmount
       */
      private Money totalAmount;
      /**
-      * C端待支付金额
+      * 会员支付金额
       */
-     private Money memberAmount;
+     private Money payAmount;
      /**
-     * 支付时间
-     */
+      * 支付时间
+      */
      private LocalDateTime payTime;
      private Integer payType;
      /**
@@ -218,7 +218,7 @@ public class OrderVO extends BaseRes {
     /**
      * 是否可以发起售后
      */
-    private Boolean refund;
+    private CommonEnum.YesOrNo refund;
     /**
      * 售后状态 当产生售后时有效
      */
@@ -233,16 +233,7 @@ public class OrderVO extends BaseRes {
     private Long remainTime;
 
     /**
-     * 实际支付
-     *
-     * <p>由数据反推, 不一定准, 待落库 TODO</p>
-     * @return 实际支付金额 = 铺货 - 优惠 + 运费
-     */
-    public Money getPayAmount() {
-        return this.storeAmount
-                .subtract(null== this.discountAmount?Money.ZERO:this.discountAmount)
-                .add(this.freightAmount);
-    }
+
 
     /**
      * 渠道商需扣减金额
@@ -266,5 +257,16 @@ public class OrderVO extends BaseRes {
             isSkuCountEqualRefunding = skuCount.equals(refundingCount);
         }
         return !isOrderStateForbid && !isSkuCountEqualRefunding;
+    }
+
+    /**
+     * 会员支付金额 (旧出参字段名 memberAmount, 已对接前端, 兼容保留)
+     *
+     * @return 同 {@link #payAmount}
+     * @deprecated 字段已改名 payAmount, 出参侧仅为旧契约保留
+     */
+    @Deprecated
+    public Money getMemberAmount() {
+        return this.getPayAmount();
     }
 }

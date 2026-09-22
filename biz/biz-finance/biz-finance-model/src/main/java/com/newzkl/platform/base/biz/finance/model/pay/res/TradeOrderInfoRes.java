@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.finance.model.pay.res;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -45,6 +46,11 @@ public class TradeOrderInfoRes implements Serializable {
      * 订单号
      */
     private Long orderNo;
+
+    /**
+     * 客户id
+     */
+    private PaymentEnum.PayType payType;
 
     /**
      * 支付金额

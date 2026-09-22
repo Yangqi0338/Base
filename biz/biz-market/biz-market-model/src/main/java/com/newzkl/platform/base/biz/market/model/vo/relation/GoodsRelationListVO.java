@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.market.model.vo.relation;
 
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -58,11 +59,6 @@ public class GoodsRelationListVO {
     private Integer sellNum;
 
     /**
-     * 客户销量
-     */
-    private Integer clientSellNum;
-
-    /**
      * 时间
      */
     private LocalDateTime time;
@@ -70,7 +66,7 @@ public class GoodsRelationListVO {
     /**
      * 商品状态 2:上架中 3:待上架
      */
-    private Integer state;
+    private SpuEnum.State state;
 
     /**
      * 选品量
@@ -97,11 +93,6 @@ public class GoodsRelationListVO {
     private Integer maxProfit;
 
     /**
-     * 让利比例
-     */
-    private Integer discountRate;
-
-    /**
      * 冗余: 供货价起始
      */
     private int supplierPriceBegan;
@@ -116,9 +107,9 @@ public class GoodsRelationListVO {
      */
     private Money unitPrice;
     /**
-     * 商品信息
+     * 扩展信息
      */
-    private String goodsInfo;
+    private String expand;
 
     /** 是否选中 */
     private Boolean choose= false;

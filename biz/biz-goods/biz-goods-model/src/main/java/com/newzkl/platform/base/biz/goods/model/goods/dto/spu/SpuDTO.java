@@ -100,14 +100,6 @@ public class SpuDTO extends BaseDTO {
      */
     private SpuEnum.State state;
     /**
-     * 销量
-     */
-    private Integer saleNum;
-    /**
-     * 虚拟销量
-     */
-    private Integer virtualSaleNum;
-    /**
      * sku列表
      */
     @NotEmpty(message = "skuList?")
@@ -157,6 +149,10 @@ public class SpuDTO extends BaseDTO {
      * 冗余: 建议零售价(to c) (Money, 落库 BIGINT 分)
      */
     private Money unitPrice;
+    /**
+     * 虚拟销量(创建时随机 0~10000)
+     */
+    private Integer virtualSaleNum;
     /**
      * 规格类型
      * @see SpuEnum.SpecType

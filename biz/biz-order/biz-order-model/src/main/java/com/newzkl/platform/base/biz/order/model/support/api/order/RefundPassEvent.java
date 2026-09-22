@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.order.model.support.api.order;
 
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -22,13 +23,9 @@ public class RefundPassEvent implements Serializable {
      */
     private Long id;
     /**
-     * 订单ID
+     * 订单号
      */
-    private Long orderId;
-    /**
-     * SPU订单ID
-     */
-    private Long spuOrderId;
+    private String orderNo;
     /**
      * 渠道商ID
      */
@@ -48,23 +45,23 @@ public class RefundPassEvent implements Serializable {
     /**
      * 售后运费金额
      */
-    private Integer freightAmount;
+    private Money freightAmount;
     /**
      * 售后金额
      */
-    private Integer refundAmount;
+    private Money refundAmount;
     /**
      * 货款金额
      */
-    private Integer supplierAmount;
+    private Money supplierAmount;
     /**
      * 选品金额
      */
-    private Integer goodsAmount;
+    private Money goodsAmount;
     /**
      * 铺货金额
      */
-    private Integer storeAmount;
+    private Money storeAmount;
     /**
      * 售后原因
      */

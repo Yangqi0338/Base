@@ -70,7 +70,7 @@ public class SupplierClientDomainImpl implements SupplierClientDomain {
         if (req.getId() == null) {
             throw new PlatformException(BaseErrorCode.PARAM, "账号ID不能为空");
         }
-        SupplierVO item = TransferUtils.transfer(req, SupplierVO::new);
+        SupplierVO item = supplierAssembler.customSaveReq2VO(req);
         item.setState(SupplierEnum.State.INIT);
         item.setAuditState(AuditEnum.State.CUSTOM);
         item.setPromisePayState(CommonEnum.YesOrNo.NO);
@@ -129,7 +129,7 @@ public class SupplierClientDomainImpl implements SupplierClientDomain {
         res.setYqm(account.getYqm());
         res.setAccountState(account.getState());
         res.setLastLoginTime(account.getLastLoginTime());
-        res.setInviteId(account.getInviteAccountId());
+        res.setInviteAccountId(account.getInviteAccountId());
         return res;
     }
 
@@ -261,7 +261,7 @@ public class SupplierClientDomainImpl implements SupplierClientDomain {
     @Override
     public Page<SupplierAuditRes> supplierAuditPage(SupplierQuery supplierQuery) {
         Page<SupplierAccountVO> supplierPageList = supplierRepository.pageListWithAccount(supplierQuery);
-        return TransferUtils.transferPage(supplierPageList, SupplierAuditRes.class);
+        return TransferUtils.transferPage(supplierPageList, supplierAssembler::accountVO2AuditRes);
     }
 
     @Override
@@ -270,7 +270,7 @@ public class SupplierClientDomainImpl implements SupplierClientDomain {
         if (supplier == null) {
             return null;
         }
-        return TransferUtils.transfer(supplier, SupplierAuditRes.class);
+        return supplierAssembler.vo2AuditRes(supplier);
     }
 
     @Override

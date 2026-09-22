@@ -23,7 +23,7 @@ public class ChannelIncomeEvent implements Serializable {
     /** 结算单据标识(该笔分润来源的结算单, 供下游明细溯源)
      *
      */
-    private Long settleOrderNo;
+    private String settleOrderNo;
 
     /** 分润金额(元, 结算入账额) */
     private BigDecimal amount;

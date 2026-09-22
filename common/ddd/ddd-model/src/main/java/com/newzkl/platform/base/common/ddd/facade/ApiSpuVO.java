@@ -162,27 +162,5 @@ public class ApiSpuVO implements Serializable {
      */
     private MarketGoodsInfoVO goodsInfo;
 
-    /**
-     * 市场商品关系表中的商品信息
-     */
-    @Data
-    public static class MarketGoodsInfoVO implements Serializable{
-
-        /**
-         * 赠送LT积分
-         */
-        private Integer giftLTPoints;
-
-        /**
-         * 商品标签
-         */
-        private String label;
-
-        /**
-         * 任务红包比例
-         */
-        private Integer taskRedPacketRatio;
-
-    }
 
 }

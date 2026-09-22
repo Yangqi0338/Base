@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.market.model.dto.market;
 
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import lombok.Data;
 
@@ -12,9 +13,7 @@ import java.time.LocalDateTime;
  * 市场绑定
  */
 @Data
-public class MarketBindDTO implements Serializable {
-    private static final long serialVersionUID = 1L;
-    private Long id;
+public class MarketBindDTO extends BaseDTO {
     /**
      * 市场id
      */
@@ -39,8 +38,4 @@ public class MarketBindDTO implements Serializable {
      * 解除绑定时间
      */
     private LocalDateTime debindTime;
-    /**
-     * 绑定时间
-     */
-    private LocalDateTime createTime;
 }

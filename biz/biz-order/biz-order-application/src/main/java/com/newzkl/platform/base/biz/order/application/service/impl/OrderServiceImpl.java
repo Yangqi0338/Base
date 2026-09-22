@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.exceptions.ExceptionUtil;
 import cn.hutool.core.util.BooleanUtil;
 import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSONObject;
 import com.newzkl.platform.base.biz.order.application.service.OrderService;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.*;
@@ -157,9 +158,9 @@ public class OrderServiceImpl implements OrderService {
         DeliverRes deliverRes = orderDomain.deliverCreate(deliverCommand);
         OrderVO orderVO = deliverRes.getOrderVO();
         //发货开发者通知
-        List<SkuCountDTO> skuCountDTOList = TransferUtils.transfers(deliverCommand.getDeliverItemCommandList(), SkuCountDTO.class);
-        localMessageApi.publishOrderDelivery(orderVO.getOrderType(), orderVO.getChannelId(), orderVO.getOutOrderNo(),
-                skuCountDTOList, deliverCommand.getExpressCompanyName(), deliverCommand.getExpressNo());
+        if (StrUtil.isNotBlank(orderVO.getOutOrderNo())) {
+            localMessageApi.orderDelivery(orderVO, deliverCommand);
+        }
         //结算运费
         if(CommonEnum.YesOrNo.NO == orderVO.getSettleSendState() && orderVO.getSupplierId() != null && orderVO.getSupplierId() > 100L){
             FreightSettleOrderWaitCommand freightSettleOrderWaitCommand = new FreightSettleOrderWaitCommand();
@@ -167,7 +168,7 @@ public class OrderServiceImpl implements OrderService {
             freightSettleOrderWaitCommand.setSpuId(orderVO.getSpuId());
             freightSettleOrderWaitCommand.setSupplierId(orderVO.getSupplierId());
             freightSettleOrderWaitCommand.setAmount(orderVO.getFreightAmount());
-            if(!freightSettleOrderWaitCommand.getAmount().equals(0)){
+            if(!freightSettleOrderWaitCommand.getAmount().isZero()){
                 settleDomain.freightSettleOrderWaitSave(Collections.singletonList(freightSettleOrderWaitCommand),
                         orderRepository.settleOrderType(orderVO.getSupplierId()));
             }
@@ -188,16 +189,13 @@ public class OrderServiceImpl implements OrderService {
         for (int i = 0; i < lst.size(); i++) {
             FullDeliverExcelVO fullDeliverExcelVO = lst.get(i);
             try{
-                DeliverCommand deliverCommand = TransferUtils.transfer(fullDeliverExcelVO, new Function<FullDeliverExcelVO, DeliverCommand>() {
-                    @Override
-                    public DeliverCommand apply(FullDeliverExcelVO fullDeliverExcelVO) {
-                        DeliverCommand deliverCommand = new DeliverCommand();
-                        deliverCommand.setSpuOrderId(Long.valueOf(fullDeliverExcelVO.getSpuOrderId()));
-                        deliverCommand.setExpressCompanyName(fullDeliverExcelVO.getExpressCompanyName());
-                        deliverCommand.setExpressNo(fullDeliverExcelVO.getExpressNo());
-                        deliverCommand.setDeliverItemCommandList(null);
-                        return deliverCommand;
-                    }
+                DeliverCommand deliverCommand = TransferUtils.transfer(fullDeliverExcelVO, fullDeliverExcelVO1 -> {
+                    DeliverCommand deliverCommand1 = new DeliverCommand();
+                    deliverCommand1.setOrderNo(fullDeliverExcelVO1.getOrderNo());
+                    deliverCommand1.setExpressCompanyName(fullDeliverExcelVO1.getExpressCompanyName());
+                    deliverCommand1.setExpressNo(fullDeliverExcelVO1.getExpressNo());
+                    deliverCommand1.setDeliverItemCommandList(null);
+                    return deliverCommand1;
                 });
                 deliverCreate(deliverCommand);
             }catch (PlatformException e){
@@ -217,18 +215,15 @@ public class OrderServiceImpl implements OrderService {
         for (int i = 0; i < lst.size(); i++) {
             SplitDeliverExcelVO splitDeliverExcelVO = lst.get(i);
             try{
-                DeliverCommand deliverCommand = TransferUtils.transfer(splitDeliverExcelVO, new Function<SplitDeliverExcelVO, DeliverCommand>() {
-                    @Override
-                    public DeliverCommand apply(SplitDeliverExcelVO item) {
-                        DeliverCommand deliverCommand = new DeliverCommand();
-                        deliverCommand.setSpuOrderId(Long.valueOf(item.getSpuOrderId()));
-                        deliverCommand.setExpressCompanyName(item.getExpressCompanyName());
-                        deliverCommand.setExpressNo(item.getExpressNo());
-                        DeliverItemCommand deliverItemCommand = new DeliverItemCommand();
-                        deliverItemCommand.setSkuId(Long.valueOf(item.getSkuId()));
-                        deliverCommand.setDeliverItemCommandList(Collections.singletonList(deliverItemCommand));
-                        return deliverCommand;
-                    }
+                DeliverCommand deliverCommand = TransferUtils.transfer(splitDeliverExcelVO, item -> {
+                    DeliverCommand deliverCommand1 = new DeliverCommand();
+                    deliverCommand1.setOrderNo(item.getOrderNo());
+                    deliverCommand1.setExpressCompanyName(item.getExpressCompanyName());
+                    deliverCommand1.setExpressNo(item.getExpressNo());
+                    DeliverItemCommand deliverItemCommand = new DeliverItemCommand();
+                    deliverItemCommand.setSkuId(Long.valueOf(item.getSkuId()));
+                    deliverCommand1.setDeliverItemCommandList(Collections.singletonList(deliverItemCommand));
+                    return deliverCommand1;
                 });
                 deliverCreate(deliverCommand);
             }catch (PlatformException e){
@@ -344,14 +339,11 @@ public class OrderServiceImpl implements OrderService {
         LocalDateTime paidAt = LocalDateTime.now();
         if(orderAgg.isInit()){
             order.setOrderState(OrderEnum.State.SENDING);
-            order.setOrderStateLog(OrderEnum.State.SENDING.toString());
+            order.setOrderStateLog(OrderEnum.State.SENDING.getCodeStr());
             order.setPayTime(paidAt);
-            OrderSnapVO orderSnapVO = new OrderSnapVO();
-            orderSnapVO.setOrderId(order.getId());
-            order.setOrderSnapVO(orderSnapVO);
             for (SkuOrderDTO skuOrder : orderAgg.getSkuOrderList()) {
                 skuOrder.setOrderState(OrderEnum.State.SENDING);
-                skuOrder.setOrderStateLog(OrderEnum.State.SENDING.toString());
+                skuOrder.setOrderStateLog(OrderEnum.State.SENDING.getCodeStr());
             }
         }else {
             OrderDTO orderEdit = new OrderDTO();
@@ -365,10 +357,10 @@ public class OrderServiceImpl implements OrderService {
 
             orderRepository.batchUpdateSkuOrderState(Arrays.asList(orderNo), OrderEnum.State.CHANNEL_WAIT_PAY, OrderEnum.State.SENDING);
             // 1、扣减库存
-            OrderSnapVO orderSnapVO = order.getOrderSnapVO();
+            OrderExt orderExt = order.getOrderExt();
 
             // 2、请求第三方下单
-            List<OrderSkuVO> outGoods = orderSnapVO.getOutGoods();
+            List<OrderSkuVO> outGoods = orderExt != null ? orderExt.getOutGoods() : null;
             if (!CollUtil.isEmpty(outGoods)) {
                 // 执行下单
                 ThirdPartyOrderResult result = ThirdPartyOrderProcessor.find().create(outGoods, order);
@@ -413,7 +405,7 @@ public class OrderServiceImpl implements OrderService {
         balancePayReq.setPurseType(PurseEnum.Type.PURCHASE);
         balancePayReq.setPayAmount(order.getTotalAmount());
         balancePayReq.setGoodsAmount(order.getGoodsAmount());
-        balancePayReq.setOrderNo(order.getId());
+        balancePayReq.setOrderNo(order.getOrderNo());
         balancePayReq.setOrderInfo("交易单信息:" + JSONObject.toJSONString(order));
         return balancePayReq;
     }

@@ -2,6 +2,8 @@ package com.newzkl.platform.base.biz.finance.model.pay.vo;
 
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import lombok.Data;
 
@@ -18,7 +20,7 @@ public class PaymentVO extends BaseRes {
     /**
      * 订单号
      */
-    private Long orderNo;
+    private String orderNo;
 
     /**
      * 客户id
@@ -48,12 +50,22 @@ public class PaymentVO extends BaseRes {
     /**
      * 消费类型
      */
-    private Integer consumeType;
+    private EarningsEnum.ConsumeType consumeType;
+
+    /**
+     * 支付方式
+     */
+    private PaymentEnum.PayType payType;
+
+    /**
+     * 支付凭证
+     */
+    private String payInfo;
 
     /**
      * 支付状态 ，0，待支付，1，支付成功，2，支付失败
      */
-    private Integer payState;
+    private PaymentEnum.PayState payState;
 
     /**
      * 三方交易单号

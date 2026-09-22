@@ -16,9 +16,7 @@ import com.newzkl.platform.base.biz.market.model.query.distribution.Distribution
 import com.newzkl.platform.base.biz.market.model.query.distribution.StoreGoodsQuery;
 import com.newzkl.platform.base.biz.market.model.res.distribution.DistributionGoodsDetailRes;
 import com.newzkl.platform.base.biz.market.model.res.distribution.DistributionGoodsListRes;
-import com.newzkl.platform.base.common.ddd.facade.DistributionDetailVO;
 import com.newzkl.platform.base.biz.market.model.rpc.distribution.DistributionRandomRPCVO;
-import com.newzkl.platform.base.common.ddd.facade.GoodsSellNumVO;
 import com.newzkl.platform.base.biz.market.model.vo.market.DistributionCategoryVO;
 import com.newzkl.platform.base.biz.market.model.vo.market.DistributionGoodsInfoVO;
 import com.newzkl.platform.base.biz.market.model.vo.market.DistributionGoodsListOPVO;
@@ -71,12 +69,7 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
 
     @Override
     public void batchUpdateDistributions(List<StoreGoodsDTO> storeGoodsList) {
-        if (CollectionUtils.isEmpty(storeGoodsList)) {
-            return;
-        }
-        for (StoreGoodsDTO dto : storeGoodsList) {
-            storeGoodsDAO.updateById(toDO(dto));
-        }
+        storeGoodsDAO.updateById(TransferUtils.transfers(storeGoodsList, StoreGoodsDO.class));
     }
 
     @Override
@@ -92,27 +85,20 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
 
     @Override
     public List<StoreGoodsDTO> queryDistributionsList(StoreGoodsQuery query) {
-        return toDTOList(storeGoodsDAO.selectList(storeGoodsDAO.getLw(query)));
+        return TransferUtils.transfers(storeGoodsDAO.selectList(storeGoodsDAO.getLw(query)), StoreGoodsDTO.class);
     }
 
     @Override
     public StoreGoodsDTO queryOneDistributions(StoreGoodsQuery query) {
-        List<StoreGoodsDO> list = storeGoodsDAO.selectList(
-                storeGoodsDAO.getLw(query).last("limit 1")
-        );
-        if (CollectionUtils.isEmpty(list)) {
-            return null;
-        }
-        return toDTO(list.get(0));
+        StoreGoodsDO entity = getOne(storeGoodsDAO, storeGoodsDAO.getLw(query));
+        return TransferUtils.transfer(entity, StoreGoodsDTO.class);
     }
 
     @Override
     public List<Long> getSpuIdsBySkuId(Long skuId) {
-        return storeGoodsDAO.selectList(
-                new LambdaQueryWrapper<StoreGoodsDO>()
-                        .select(StoreGoodsDO::getGoodsId)
-                        .eq(StoreGoodsDO::getSkuId, skuId)
-        ).stream().map(StoreGoodsDO::getGoodsId).distinct().collect(Collectors.toList());
+        StoreGoodsQuery storeGoodsQuery = new StoreGoodsQuery();
+        storeGoodsQuery.setSkuId(skuId);
+        return listOneField(storeGoodsDAO, storeGoodsDAO.getLw(storeGoodsQuery),StoreGoodsDO::getSpuId);
     }
 
     @Override
@@ -127,75 +113,50 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
 
     @Override
     public void batchSave(List<StoreGoodsDTO> storeGoodsList) {
-        if (CollectionUtils.isEmpty(storeGoodsList)) {
-            return;
-        }
-        for (StoreGoodsDTO dto : storeGoodsList) {
-            storeGoodsDAO.insert(toDO(dto));
-        }
+        storeGoodsDAO.insert(TransferUtils.transfers(storeGoodsList, StoreGoodsDO.class));
     }
 
     @Override
-    public void delGoods(Long goodsId, Long accountId) {
-        // 渠道商删除选品铺货 = 逻辑删除, 仅「下架(1)/待上架(2)且销量为 0」的商品级记录可删
-        storeGoodsDAO.delete(
-                new LambdaQueryWrapper<StoreGoodsDO>()
-                        .eq(StoreGoodsDO::getChannelId, accountId)
-                        .eq(StoreGoodsDO::getGoodsId, goodsId)
-                        .in(StoreGoodsDO::getGoodsState,
-                                StoreGoodsEnum.State.UNLISTED, StoreGoodsEnum.State.PENDING_LISTING)
-                        .eq(StoreGoodsDO::getSellNum, 0)
-        );
+    public void delGoods(Long goodsId, Long storeId) {
+        StoreGoodsQuery query = new StoreGoodsQuery();
+        query.setStateList(List.of(StoreGoodsEnum.State.UNLISTED, StoreGoodsEnum.State.PENDING_LISTING));
+        query.setStoreId(storeId);
+        query.setGoodsId(goodsId);
+        query.setSellNum(0);
+
+        storeGoodsDAO.delete(storeGoodsDAO.getLw(query));
     }
 
     @Override
     public Long queryGoodsIdById(Long id, Long channelId) {
-        return storeGoodsDAO.selectList(
-                new LambdaQueryWrapper<StoreGoodsDO>()
-                        .select(StoreGoodsDO::getGoodsId)
-                        .eq(StoreGoodsDO::getId, id)
-                        .eq(StoreGoodsDO::getChannelId, channelId)
-                        .last("limit 1")
-        ).stream().findFirst().map(StoreGoodsDO::getGoodsId).orElse(null);
+        StoreGoodsQuery query = new StoreGoodsQuery();
+        query.setId(id);
+        query.setChannelId(channelId);
+        return findOneField(storeGoodsDAO, storeGoodsDAO.getLw(query), StoreGoodsDO::getGoodsId);
     }
 
     @Override
     public void cancelSelected(Long goodsId, Long channelId) {
+        StoreGoodsQuery query = new StoreGoodsQuery();
+        query.setGoodsId(goodsId);
+        query.setChannelId(channelId);
         // 取消选品 = 逻辑删除该渠道商该商品的全部铺货记录(SPU+SKU), 无状态与销量限制
-        storeGoodsDAO.delete(
-                new LambdaQueryWrapper<StoreGoodsDO>()
-                        .eq(StoreGoodsDO::getGoodsId, goodsId)
-                        .eq(StoreGoodsDO::getChannelId, channelId)
-        );
+        storeGoodsDAO.delete(storeGoodsDAO.getLw(query));
     }
 
     @Override
-    public Long countDeletableGoods(List<Long> uniqueGoodsIdList, Long accountId) {
+    public Long countDeletableGoods(List<Long> uniqueGoodsIdList, Long storeId) {
         if (CollectionUtils.isEmpty(uniqueGoodsIdList)) {
             return 0L;
         }
+        StoreGoodsQuery query = new StoreGoodsQuery();
+        query.setDataType(StoreGoodsEnum.Type.SPU);
+        query.setStateList(List.of(StoreGoodsEnum.State.UNLISTED, StoreGoodsEnum.State.PENDING_LISTING));
+        query.setStoreId(storeId);
+        query.setGoodsIds(uniqueGoodsIdList);
+        query.setSellNum(0);
         // 对齐 new-scm countDeletableGoods: 仅统计 data_type=0 且符合删除条件的商品级记录数
-        return storeGoodsDAO.selectCount(
-                new LambdaQueryWrapper<StoreGoodsDO>()
-                        .eq(StoreGoodsDO::getChannelId, accountId)
-                        .eq(StoreGoodsDO::getStoreId, accountId)
-                        .eq(StoreGoodsDO::getDataType, 0)
-                        .in(StoreGoodsDO::getGoodsId, uniqueGoodsIdList)
-                        .in(StoreGoodsDO::getGoodsState,
-                                StoreGoodsEnum.State.UNLISTED, StoreGoodsEnum.State.PENDING_LISTING)
-                        .eq(StoreGoodsDO::getSellNum, 0)
-        );
-    }
-
-    @Override
-    public void recoverGoods(Long goodsId, Long accountId) {
-        // 逻辑删除恢复: del_flag NULL -> 0 (setSql 绕过 @TableLogic 字段识别)
-        storeGoodsDAO.update(
-                new LambdaUpdateWrapper<StoreGoodsDO>()
-                        .eq(StoreGoodsDO::getChannelId, accountId)
-                        .eq(StoreGoodsDO::getGoodsId, goodsId)
-                        .setSql("del_flag = 0")
-        );
+        return storeGoodsDAO.selectCount(storeGoodsDAO.getLw(query));
     }
 
     @Override
@@ -253,16 +214,6 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
     }
 
     @Override
-    public Long queryChannelGoodsIsExist(Long goodsId, Long channelId, Long storeId) {
-        return findIdByChannelScope(StoreGoodsDO::getGoodsId, goodsId, channelId, storeId);
-    }
-
-    @Override
-    public Long queryChannelSkuIsExist(Long skuId, Long channelId, Long storeId) {
-        return findIdByChannelScope(StoreGoodsDO::getSkuId, skuId, channelId, storeId);
-    }
-
-    @Override
     public List<Long> queryChannelExistGoodsIds(Long channelId, List<Long> goodsIds) {
         if (channelId == null || CollectionUtils.isEmpty(goodsIds)) {
             return new ArrayList<>();
@@ -271,7 +222,7 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
                 new LambdaQueryWrapper<StoreGoodsDO>()
                         .select(StoreGoodsDO::getGoodsId)
                         .eq(StoreGoodsDO::getChannelId, channelId)
-                        .isNotNull(StoreGoodsDO::getDelFlag)
+                        .eq(StoreGoodsDO::getDataType, StoreGoodsEnum.Type.SPU)
                         .in(StoreGoodsDO::getGoodsId, goodsIds)
         ).stream().map(StoreGoodsDO::getGoodsId).distinct().collect(Collectors.toList());
     }
@@ -283,8 +234,7 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
                         .eq(StoreGoodsDO::getGoodsId, goodsId)
                         .eq(channelId != null, StoreGoodsDO::getChannelId, channelId)
                         .eq(storeId != null, StoreGoodsDO::getStoreId, storeId)
-                        // sell_price 列 BIGINT 分, MyBatis-Plus set 走裸值, 传分整数
-                        .set(StoreGoodsDO::getSellPrice, sellPrice == null ? null : sellPrice.getCent())
+                        .set(StoreGoodsDO::getSellPrice, sellPrice)
         );
     }
 
@@ -295,39 +245,17 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
                         .eq(StoreGoodsDO::getSkuId, skuId)
                         .eq(channelId != null, StoreGoodsDO::getChannelId, channelId)
                         .eq(storeId != null, StoreGoodsDO::getStoreId, storeId)
-                        // sell_price 列 BIGINT 分, MyBatis-Plus set 走裸值, 传分整数
-                        .set(StoreGoodsDO::getSellPrice, sellPrice == null ? null : sellPrice.getCent())
+                        .set(StoreGoodsDO::getSellPrice, sellPrice)
         );
     }
 
     @Override
     public void increaseSellNum(Long id, Integer num) {
-        if (num == null) {
-            return;
-        }
         storeGoodsDAO.update(
                 new LambdaUpdateWrapper<StoreGoodsDO>()
                         .eq(StoreGoodsDO::getId, id)
-                        .setSql("sell_num = sell_num + " + num)
+                        .setIncrBy(StoreGoodsDO::getSellNum , num)
         );
-    }
-
-    @Override
-    public Integer getStoreGoodsTotalSellNum(Long distributionId) {
-        return storeGoodsDAO.getStoreGoodsTotalSellNum(distributionId);
-    }
-
-    @Override
-    public List<GoodsSellNumVO> queryGoodsSellNum(List<Long> distributionIds) {
-        if (CollectionUtils.isEmpty(distributionIds)) {
-            return new ArrayList<>();
-        }
-        return storeGoodsDAO.queryGoodsSellNum(distributionIds);
-    }
-
-    @Override
-    public Integer getStoreTotalSellNum(Long storeId) {
-        return storeGoodsDAO.getStoreTotalSellNum(storeId);
     }
 
     @Override
@@ -351,7 +279,7 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
         if (CollectionUtils.isEmpty(ids)) {
             return new ArrayList<>();
         }
-        return toDTOList(storeGoodsDAO.selectByIds(ids));
+        return TransferUtils.transfers(storeGoodsDAO.selectByIds(ids), StoreGoodsDTO.class);
     }
 
     /**
@@ -369,7 +297,7 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
         }
         List<String> translated = sortFields.stream()
                 .map(StoreGoodsDAO.SortFieldEnum::translateSort)
-                .collect(Collectors.toList());
+                .toList();
         sortFields.clear();
         sortFields.addAll(translated);
     }
@@ -377,95 +305,19 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
     /**
      * 按渠道商与门店范围查铺货id
      *
-     * @param field     商品维度字段(goodsId 或 skuId)
-     * @param value     字段值
-     * @param channelId 渠道商id, 为空则不参与过滤
+     * @param spuId     spuId
+     * @param skuId     skuId
      * @param storeId   门店id, 为空则不参与过滤
      * @return 铺货id, 不存在时返回 null
      */
-    private Long findIdByChannelScope(
-            SFunction<StoreGoodsDO, Long> field, Long value, Long channelId, Long storeId) {
-        return storeGoodsDAO.selectList(
-                new LambdaQueryWrapper<StoreGoodsDO>()
-                        .select(StoreGoodsDO::getId)
-                        .eq(field, value)
-                        .eq(channelId != null, StoreGoodsDO::getChannelId, channelId)
-                        .eq(storeId != null, StoreGoodsDO::getStoreId, storeId)
-                        .last("limit 1")
-        ).stream().findFirst().map(StoreGoodsDO::getId).orElse(null);
+    @Override
+    public Long queryChannelGoodsIsExist(Long spuId, Long skuId, Long storeId) {
+        StoreGoodsQuery query = new StoreGoodsQuery();
+        query.setStoreId(storeId);
+        query.setSpuId(spuId);
+        query.setSkuId(skuId);
+        query.setDataType(skuId == null ? StoreGoodsEnum.Type.SKU : StoreGoodsEnum.Type.SPU);
+        return getId(storeGoodsDAO, storeGoodsDAO.getLw(query));
     }
 
-    /**
-     * DO 集合转 DTO 集合
-     *
-     * @param list DO 集合
-     * @return DTO 集合, 恒非 null
-     */
-    private List<StoreGoodsDTO> toDTOList(List<StoreGoodsDO> list) {
-        List<StoreGoodsDTO> result = new ArrayList<>();
-        if (CollectionUtils.isEmpty(list)) {
-            return result;
-        }
-        for (StoreGoodsDO distributionDO : list) {
-            result.add(toDTO(distributionDO));
-        }
-        return result;
-    }
-
-    /**
-     * DO 转 DTO
-     *
-     * <p>逐字段手工映射: goodsState 两侧类型不同(DO 为枚举, DTO 为 code),
-     * 且 DTO 的 upTime 在本表无对应列, 不做映射。</p>
-     *
-     * @param distributionDO 铺货 DO
-     * @return 铺货 DTO
-     */
-    private StoreGoodsDTO toDTO(StoreGoodsDO distributionDO) {
-        StoreGoodsDTO dto = new StoreGoodsDTO();
-        dto.setId(distributionDO.getId());
-        dto.setGoodsId(distributionDO.getGoodsId());
-        dto.setSkuId(distributionDO.getSkuId());
-        dto.setMarketId(distributionDO.getMarketId());
-        dto.setDataType(distributionDO.getDataType());
-        dto.setSellPrice(distributionDO.getSellPrice());
-        dto.setSellNum(distributionDO.getSellNum());
-        dto.setStoreId(distributionDO.getStoreId());
-        dto.setGoodsState(distributionDO.getGoodsState() == null ? null : distributionDO.getGoodsState());
-        dto.setChannelId(distributionDO.getChannelId());
-        dto.setCreateTime(distributionDO.getCreateTime());
-        dto.setUnitPrice(distributionDO.getUnitPrice());
-        dto.setSupplierPrice(distributionDO.getSupplierPrice());
-        dto.setGoodsInfo(distributionDO.getGoodsInfo());
-        dto.setNeedUpdate(distributionDO.getNeedUpdate());
-        return dto;
-    }
-
-    /**
-     * DTO 转 DO
-     *
-     * <p>goodsState 由 code 反查枚举; DTO 的 upTime 在本表无对应列, 不参与映射。</p>
-     *
-     * @param dto 铺货 DTO
-     * @return 铺货 DO
-     */
-    private StoreGoodsDO toDO(StoreGoodsDTO dto) {
-        StoreGoodsDO distributionDO = new StoreGoodsDO();
-        distributionDO.setId(dto.getId());
-        distributionDO.setGoodsId(dto.getGoodsId());
-        distributionDO.setSkuId(dto.getSkuId());
-        distributionDO.setMarketId(dto.getMarketId());
-        distributionDO.setDataType(dto.getDataType());
-        distributionDO.setSellPrice(dto.getSellPrice());
-        distributionDO.setSellNum(dto.getSellNum());
-        distributionDO.setStoreId(dto.getStoreId());
-        distributionDO.setGoodsState(
-                dto.getGoodsState() == null ? null : dto.getGoodsState());
-        distributionDO.setChannelId(dto.getChannelId());
-        distributionDO.setUnitPrice(dto.getUnitPrice());
-        distributionDO.setSupplierPrice(dto.getSupplierPrice());
-        distributionDO.setGoodsInfo(dto.getGoodsInfo());
-        distributionDO.setNeedUpdate(dto.getNeedUpdate());
-        return distributionDO;
-    }
 }

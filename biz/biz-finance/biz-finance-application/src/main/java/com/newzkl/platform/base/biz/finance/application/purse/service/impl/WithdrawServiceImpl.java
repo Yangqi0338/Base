@@ -45,8 +45,7 @@ public class WithdrawServiceImpl implements WithdrawService {
 
     private static HuiFuRollOutReq buildRollOutReq(RollOutApplyVO rollOutApplyVO) {
         HuiFuRollOutReq rollOutReq = new HuiFuRollOutReq();
-        // HuiFu 边界: Money → 分 Integer
-        rollOutReq.setApplyAmount((int) rollOutApplyVO.getApplyAmount().getCent());
+        rollOutReq.setApplyAmount(rollOutApplyVO.getApplyAmount());
         rollOutReq.setHuifuId(rollOutApplyVO.getTripartiteAccountId());
         rollOutReq.setRollOutId(rollOutApplyVO.getId());
         return rollOutReq;
@@ -61,7 +60,7 @@ public class WithdrawServiceImpl implements WithdrawService {
         }
         RollOutApplyVO rollOutApplyVO = withdrawDomain.rollOutApplyDetail(req.getRollOutApplyId());
         // 2、审核失败后，退回收益余额
-        if (req.getAuditSate() == 2) {
+        if (req.getAuditSate() == AuditEnum.State.SUCCESS) {
             AccountPurseAlterRecordReq recordReq = buildAccountPurseAlterRecord(rollOutApplyVO);
             accountPurseService.refundAddAmount(recordReq);
             return new HuiFuRollOutRes();
@@ -125,7 +124,7 @@ public class WithdrawServiceImpl implements WithdrawService {
         req.setAccountType(rollOutApplyVO.getAccountType());
         req.setAlterType(PurseEnum.AlterType.ROLL_OUT_REFUSE);
         req.setAmount(rollOutApplyVO.getApplyAmount());
-        req.setJoinRecordId(rollOutApplyVO.getId());
+        req.setJoinRecordKey(rollOutApplyVO.getCode());
         return req;
     }
 

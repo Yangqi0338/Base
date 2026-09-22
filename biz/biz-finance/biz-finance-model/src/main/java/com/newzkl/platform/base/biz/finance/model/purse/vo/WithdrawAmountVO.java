@@ -39,7 +39,7 @@ public class WithdrawAmountVO {
     /**
      * 提现配置
      */
-    private WithdrawConfig config;
+    private WithdrawConfigVO config;
 
     /**
      * 汇付开户状态

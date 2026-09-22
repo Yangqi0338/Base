@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.course.model.purchase.req;
 
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
@@ -15,23 +16,19 @@ import lombok.Data;
 public class CoursePurchaseReq {
 
     /**
-     * 课程ID(必填)
+     * 课程ID
      */
-    @NotNull(message = "课程ID不能为空")
+    @NotNull
     private Long courseId;
 
     /**
      * 支付方式
-     *
-     * @ext 1-微信支付, 2-支付宝支付
      */
-    @NotNull(message = "支付方式不能为空")
-    private Integer payType;
+    @NotNull
+    private PaymentEnum.PayType payType;
 
     /**
      * 用户ID
-     *
-     * @ext 非必填, 前端未传由登录态覆写
      */
     private Long userId;
 }

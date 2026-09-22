@@ -18,17 +18,17 @@ public abstract class TripartiteBaseRes implements Serializable {
     /**
      * 请求状态描述
      */
-    private String reqDesc;
+    private String respDesc;
 
     /**
      * 请求状态编码
      */
-    private String reqCode;
+    private String respCode;
 
     /**
      * 请求状态 (1 成功 0 失败)
      */
-    private CommonEnum.YesOrNo reqState;
+    private CommonEnum.YesOrNo respState;
 
     /**
      * 请求日期
@@ -36,8 +36,8 @@ public abstract class TripartiteBaseRes implements Serializable {
     private String reqDate;
 
     public <T extends TripartiteBaseRes> T build() {
-        if (reqState == null) {
-            this.reqState = CommonEnum.YesOrNo.getByBool(HuifuEnum.isSuccess(this.reqCode));
+        if (respState == null) {
+            this.respState = CommonEnum.YesOrNo.getByBool(HuifuEnum.isSuccess(this.respCode));
         }
         if (reqDate == null) {
             this.reqDate = DateUtil.date().toString("yyyyMMdd");
@@ -46,7 +46,7 @@ public abstract class TripartiteBaseRes implements Serializable {
     }
 
     public boolean isSuccess() {
-        return CommonEnum.YesOrNo.YES == reqState;
+        return CommonEnum.YesOrNo.YES == respState;
     }
 
 }

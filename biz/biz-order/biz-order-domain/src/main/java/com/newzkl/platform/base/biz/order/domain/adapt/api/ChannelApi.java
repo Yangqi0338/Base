@@ -2,7 +2,6 @@ package com.newzkl.platform.base.biz.order.domain.adapt.api;
 
 
 import com.newzkl.platform.base.biz.order.model.dto.ChannelDTO;
-import com.newzkl.platform.base.biz.order.model.support.api.EarningsConfigRpcVO;
 import com.newzkl.platform.base.common.ddd.facade.ChannelNowServiceFeeRes;
 
 import java.util.List;

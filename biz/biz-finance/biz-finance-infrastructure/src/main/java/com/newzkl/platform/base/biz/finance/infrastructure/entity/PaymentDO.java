@@ -34,7 +34,7 @@ public class PaymentDO extends BaseDO {
      * 订单号
      */
     @Index
-    private Long orderNo;
+    private String orderNo;
 
     /**
      * 客户id
@@ -67,6 +67,17 @@ public class PaymentDO extends BaseDO {
      */
     @Index
     private EarningsEnum.ConsumeType consumeType;
+
+    /**
+     * 支付方式
+     */
+    private PaymentEnum.PayType payType;
+
+    /**
+     * 支付凭证
+     */
+    @JsonSerializable(typeHandler = RawJsonStringTypeHandler.class)
+    private String payInfo;
 
     /**
      * 支付状态

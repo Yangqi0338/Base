@@ -54,7 +54,7 @@ public interface OrderPayRepository {
      * @param orderNo 订单号
      * @return 交易单信息
      */
-    TradeOrderInfoRes tradeOrderQueryByOrderNo(Long orderNo);
+    TradeOrderInfoRes tradeOrderQueryByOrderNo(String orderNo);
 
     /**
      * 交易单信息分页查询

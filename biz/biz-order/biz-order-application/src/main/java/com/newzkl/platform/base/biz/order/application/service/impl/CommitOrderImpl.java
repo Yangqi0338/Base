@@ -106,56 +106,6 @@ public class CommitOrderImpl implements CommitOrder {
         return doMemberPrePayOrder(orderCreateCommand, memberOrderCreateCommand);
     }
 
-    /**
-     * 构建SKU订单（保留核心逻辑，简化冗余setter，优化空值处理）
-     */
-    private SkuOrderDTO buildSkuOrder(OrderGoodsInfoVO goodsInfo, Long spuOrderId, String orderNo, LocalDateTime createTime) {
-        SkuOrderDTO skuOrder = new SkuOrderDTO();
-        // 基础字段批量赋值（减少冗余行）
-        skuOrder.setId(SnowflakeGenerator.getSnowflakeId());
-        skuOrder.setOrderNo(orderNo);
-        skuOrder.setSpuId(goodsInfo.getSpuId());
-        skuOrder.setSkuId(goodsInfo.getSkuId());
-        skuOrder.setCount(goodsInfo.getNum());
-        skuOrder.setCreateTime(createTime);
-        // 空值兜底简化
-        skuOrder.setOutSkuId(StrUtil.isEmpty(goodsInfo.getOutSkuId()) ? "0" : goodsInfo.getOutSkuId());
-
-        // 金额计算：简化条件判断，语义化常量
-        SpuEnum.ChannelType channelType = goodsInfo.getSpuChannelType();
-        if (SpuEnum.ChannelType.SELECTION == channelType
-                || SpuEnum.ChannelType.OUT == channelType) {
-            skuOrder.setGoodsAmount(goodsInfo.getSalePrice().multiply(goodsInfo.getNum()));
-            skuOrder.setSupplierAmount(goodsInfo.getSupplyPrice().multiply(goodsInfo.getNum()));
-            skuOrder.setStoreAmount(goodsInfo.getStorePrice().multiply(goodsInfo.getNum()));
-        } else {
-            ThrowsException.exception(BaseErrorCode.PARAM);
-        }
-
-        // 固定值字段集中赋值
-        skuOrder.setFreightAmount(Money.ZERO);
-        skuOrder.setDiscountAmount(Money.ZERO);
-        skuOrder.setOrderState(OrderEnum.State.NEW);
-        skuOrder.setOrderStateLog(OrderEnum.State.NEW.toString());
-        skuOrder.setSupplierId(goodsInfo.getSupplierId());
-        skuOrder.setDeliverCount(0);
-        skuOrder.setRefundedCount(0);
-        skuOrder.setRefundingCount(0);
-
-        // 商品信息字段赋值
-        skuOrder.setSkuImg(goodsInfo.getImg());
-        skuOrder.setSpuChannelType(channelType);
-        skuOrder.setSpuName(goodsInfo.getSpuName());
-        skuOrder.setSpuImg(goodsInfo.getSpuImg());
-        skuOrder.setSkuSaleAttribute(goodsInfo.getSaleAttributeJson());
-        skuOrder.setSkuWeight(goodsInfo.getWeight().doubleValue());
-        skuOrder.setSkuVolume(goodsInfo.getVolume().doubleValue());
-        skuOrder.setSkuSalePrice(goodsInfo.getSalePrice());
-        skuOrder.setSkuSupplierPrice(goodsInfo.getSupplyPrice());
-        skuOrder.setSkuStorePrice(goodsInfo.getStorePrice());
-        return skuOrder;
-    }
-
     @Override
     public OrderCreateRes getOrderCreateResByRedis(MemberOrderCreateCommand memberOrderCreateCommand) {
         return orderDomain.getPrePayOrder(
@@ -359,7 +309,7 @@ public class CommitOrderImpl implements CommitOrder {
         orderPayReq.setOrderNo(order.getId());
         orderPayReq.setConsumeType(EarningsEnum.ConsumeType.GOODS);
         orderPayReq.setOrderAmount(order.getStoreAmount());
-        orderPayReq.setPayAmount(order.getMemberAmount());
+        orderPayReq.setPayAmount(order.getPayAmount());
         orderPayReq.setOrderInfo(order.getRemark());
         orderPayReq.setGoodsInfo("订单号:" + order.getId());
         orderPayReq.setAccountId(SecurityUtils.getAccountId());

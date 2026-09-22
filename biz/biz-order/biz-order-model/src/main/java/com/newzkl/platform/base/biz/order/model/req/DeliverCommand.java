@@ -16,10 +16,10 @@ public class DeliverCommand {
 
     private Long id;
     /**
-     * SPU订单ID
+     * 订单号
      */
     @NotNull
-    private Long spuOrderId;
+    private String orderNo;
     /**
      * 快递公司名称
      *

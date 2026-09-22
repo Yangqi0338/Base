@@ -1,9 +1,10 @@
 package com.newzkl.platform.base.biz.account.domain.repository;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.account.domain.pack.entity.PackOrder;
+import com.newzkl.platform.base.biz.account.model.dto.PackOrderDTO;
 import com.newzkl.platform.base.biz.account.model.pack.query.PackOrderQuery;
 import com.newzkl.platform.base.biz.account.model.pack.res.PackOrderRes;
+import com.newzkl.platform.base.common.ddd.model.enums.account.PackEnum;
 
 import java.util.List;
 
@@ -22,7 +23,7 @@ public interface PackOrderRepository {
      * @param packOrder 域内订单实体
      * @return 订单ID
      */
-    Long packOrderSave(PackOrder packOrder);
+    Long packOrderSave(PackOrderDTO packOrder);
 
     /**
      * 新增礼包订单
@@ -30,7 +31,7 @@ public interface PackOrderRepository {
      * @param packOrder 域内订单实体
      * @return 订单ID
      */
-    Long packOrderCreate(PackOrder packOrder);
+    Long packOrderCreate(PackOrderDTO packOrder);
 
     /**
      * 按ID查询域内订单实体
@@ -38,7 +39,7 @@ public interface PackOrderRepository {
      * @param packOrderId 订单ID
      * @return 域内订单实体，不存在返回 null
      */
-    PackOrder packOrder(Long packOrderId);
+    PackOrderDTO packOrder(Long packOrderId);
 
     /**
      * 按ID查询订单出参
@@ -64,7 +65,7 @@ public interface PackOrderRepository {
      * @param toState   目标状态
      * @return 更新条数
      */
-    int updateState(List<Long> idList, Integer fromState, Integer toState);
+    int updateState(List<Long> idList, PackEnum.PackOrderStateEnum fromState, PackEnum.PackOrderStateEnum toState);
 
     /**
      * 按条件查询订单ID集合

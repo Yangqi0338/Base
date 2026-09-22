@@ -1,7 +1,7 @@
 package com.newzkl.platform.base.biz.account.domain.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.account.domain.pack.entity.PackOrder;
+import com.newzkl.platform.base.biz.account.model.dto.PackOrderDTO;
 import com.newzkl.platform.base.biz.account.model.pack.query.PackOrderQuery;
 import com.newzkl.platform.base.biz.account.model.pack.req.PackOrderCommand;
 import com.newzkl.platform.base.biz.account.model.pack.req.PackOrderDeliverCommand;
@@ -28,14 +28,14 @@ public interface PackOrderDomain {
      * @param packGoodsList 礼包明细
      * @return 组装后的域实体
      */
-    PackOrder packOrderCreate(PackOrderCommand command, PackShipVO shipAddressVO, List<PackGoodsRes> packGoodsList);
+    PackOrderDTO packOrderCreate(PackOrderCommand command, PackShipVO shipAddressVO, List<PackGoodsRes> packGoodsList);
 
     /**
      * 落库礼包订单
      *
      * @param packOrder 域实体
      */
-    void packOrderCreate(PackOrder packOrder);
+    void packOrderCreate(PackOrderDTO packOrder);
 
     /**
      * 按ID查询订单出参

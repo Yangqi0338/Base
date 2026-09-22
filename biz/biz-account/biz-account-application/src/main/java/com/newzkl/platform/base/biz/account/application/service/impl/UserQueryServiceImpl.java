@@ -26,8 +26,6 @@ import java.util.*;
 @Service
 public class UserQueryServiceImpl implements UserQueryService {
 
-    private final AccountRepository accountRepository;
-
     private final SupplierClientDomain supplierClientDomain;
     private final UserClientDomain userDomain;
 
@@ -47,30 +45,6 @@ public class UserQueryServiceImpl implements UserQueryService {
         MemberVO memberVO = userDomain.member(memberId);
         return memberVO;
     }
-
-    @Override
-    public ChannelEarningsConfigVO serviceFeeConfigVO(Long channelId) {
-//        return channelDAO.serviceFeeConfigVO(channelId);
-        return null;
-    }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     @Override
     public SupplierVO supplierVO(Long supplierId) {
