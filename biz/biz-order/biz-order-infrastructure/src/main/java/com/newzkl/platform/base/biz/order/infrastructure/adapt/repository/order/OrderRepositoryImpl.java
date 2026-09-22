@@ -8,26 +8,33 @@ import com.newzkl.platform.base.biz.order.domain.adapt.api.SupplierApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
 import com.newzkl.platform.base.biz.order.facade.model.order.OrderRelationVO;
 import com.newzkl.platform.base.biz.order.facade.model.order.OrderStateVO;
-import com.newzkl.platform.base.biz.order.infrastructure.dao.order.*;
-import com.newzkl.platform.base.biz.order.infrastructure.entity.*;
+import com.newzkl.platform.base.biz.order.infrastructure.dao.order.DeliverDAO;
+import com.newzkl.platform.base.biz.order.infrastructure.dao.order.OrderDAO;
+import com.newzkl.platform.base.biz.order.infrastructure.dao.order.OrderStateRecordDAO;
+import com.newzkl.platform.base.biz.order.infrastructure.dao.order.SkuOrderDAO;
+import com.newzkl.platform.base.biz.order.infrastructure.entity.DeliverDO;
+import com.newzkl.platform.base.biz.order.infrastructure.entity.OrderDO;
+import com.newzkl.platform.base.biz.order.infrastructure.entity.OrderStateRecordDO;
+import com.newzkl.platform.base.biz.order.infrastructure.entity.SkuOrderDO;
 import com.newzkl.platform.base.biz.order.model.dto.*;
 import com.newzkl.platform.base.biz.order.model.req.MemberOrderCreateCommand;
 import com.newzkl.platform.base.biz.order.model.req.SkuOrderCommand;
-import com.newzkl.platform.base.biz.order.model.req.query.*;
+import com.newzkl.platform.base.biz.order.model.req.query.DeliverQuery;
+import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
+import com.newzkl.platform.base.biz.order.model.req.query.OrderStateRecordQuery;
+import com.newzkl.platform.base.biz.order.model.req.query.SkuOrderQuery;
 import com.newzkl.platform.base.biz.order.model.res.AlreadyDeliverRes;
 import com.newzkl.platform.base.biz.order.model.res.OrderCreateRes;
-import com.newzkl.platform.base.biz.order.model.support.api.EarningsConfigRpcVO;
-
 import com.newzkl.platform.base.biz.order.model.vo.*;
-import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
+import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.redis.RedisEnum;
 import com.newzkl.platform.base.common.core.redis.utils.RedisUtil;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.SettlementConfigOutVO;
 import com.newzkl.platform.base.common.ddd.infrastructure.mybatis.model.BizCountMap;
-import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.ddd.model.constant.OrderErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
@@ -76,9 +83,6 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
             return null;
         }
         SkuOrderDO skuOrderDO = TransferUtils.transfer(skuOrderDTO, SkuOrderDO.class);
-        skuOrderDO.setSupplierPrice(skuOrderDTO.getSkuSupplierPrice());
-        skuOrderDO.setSalePrice(skuOrderDTO.getSkuSalePrice());
-        skuOrderDO.setStorePrice(skuOrderDTO.getSkuStorePrice());
         // 部分更新场景(如只改 settleSendState)快照字段全 null, 此时不可 set 空对象, 否则 JSON 列被刷成 {}
         if (skuOrderDTO.getSpuId() != null || skuOrderDTO.getSkuId() != null
                 || skuOrderDTO.getSpuName() != null || skuOrderDTO.getSkuName() != null) {
@@ -88,8 +92,13 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
             orderSkuInfo.setSpuImg(skuOrderDTO.getSpuImg());
             orderSkuInfo.setSkuId(skuOrderDTO.getSkuId());
             orderSkuInfo.setSkuName(skuOrderDTO.getSkuName());
+            orderSkuInfo.setSkuImg(skuOrderDTO.getSkuImg());
+            orderSkuInfo.setSkuSaleAttribute(skuOrderDTO.getSkuSaleAttribute());
             orderSkuInfo.setSkuWeight(skuOrderDTO.getSkuWeight());
             orderSkuInfo.setSkuVolume(skuOrderDTO.getSkuVolume());
+            orderSkuInfo.setSupplierPrice(skuOrderDTO.getSkuSupplierPrice());
+            orderSkuInfo.setSalePrice(skuOrderDTO.getSkuSalePrice());
+            orderSkuInfo.setStorePrice(skuOrderDTO.getSkuStorePrice());
             skuOrderDO.setOrderSkuInfo(orderSkuInfo);
         }
         return skuOrderDO;
@@ -105,16 +114,18 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
             return null;
         }
         SkuOrderDTO skuOrderDTO = TransferUtils.transfer(skuOrderDO, SkuOrderDTO.class);
-        skuOrderDTO.setSkuSupplierPrice(skuOrderDO.getSupplierPrice());
-        skuOrderDTO.setSkuSalePrice(skuOrderDO.getSalePrice());
-        skuOrderDTO.setSkuStorePrice(skuOrderDO.getStorePrice());
         OrderSkuInfo orderSkuInfo = skuOrderDO.getOrderSkuInfo();
         if (orderSkuInfo != null) {
             skuOrderDTO.setSpuName(orderSkuInfo.getSpuName());
             skuOrderDTO.setSpuImg(orderSkuInfo.getSpuImg());
             skuOrderDTO.setSkuName(orderSkuInfo.getSkuName());
+            skuOrderDTO.setSkuImg(orderSkuInfo.getSkuImg());
+            skuOrderDTO.setSkuSaleAttribute(orderSkuInfo.getSkuSaleAttribute());
             skuOrderDTO.setSkuWeight(orderSkuInfo.getSkuWeight());
             skuOrderDTO.setSkuVolume(orderSkuInfo.getSkuVolume());
+            skuOrderDTO.setSkuSupplierPrice(orderSkuInfo.getSupplierPrice());
+            skuOrderDTO.setSkuSalePrice(orderSkuInfo.getSalePrice());
+            skuOrderDTO.setSkuStorePrice(orderSkuInfo.getStorePrice());
         }
         return skuOrderDTO;
     }
@@ -129,15 +140,17 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
             return null;
         }
         SkuOrderVO skuOrderVO = TransferUtils.transfer(skuOrderDO, SkuOrderVO.class);
-        skuOrderVO.setSkuSupplierPrice(skuOrderDO.getSupplierPrice());
-        skuOrderVO.setSkuSalePrice(skuOrderDO.getSalePrice());
-        skuOrderVO.setSkuStorePrice(skuOrderDO.getStorePrice());
         OrderSkuInfo orderSkuInfo = skuOrderDO.getOrderSkuInfo();
         if (orderSkuInfo != null) {
             skuOrderVO.setSpuName(orderSkuInfo.getSpuName());
             skuOrderVO.setSkuName(orderSkuInfo.getSkuName());
+            skuOrderVO.setSkuImg(orderSkuInfo.getSkuImg());
+            skuOrderVO.setSkuSaleAttribute(orderSkuInfo.getSkuSaleAttribute());
             skuOrderVO.setSkuWeight(orderSkuInfo.getSkuWeight());
             skuOrderVO.setSkuVolume(orderSkuInfo.getSkuVolume());
+            skuOrderVO.setSkuSupplierPrice(orderSkuInfo.getSupplierPrice());
+            skuOrderVO.setSkuSalePrice(orderSkuInfo.getSalePrice());
+            skuOrderVO.setSkuStorePrice(orderSkuInfo.getStorePrice());
         }
         return skuOrderVO;
     }

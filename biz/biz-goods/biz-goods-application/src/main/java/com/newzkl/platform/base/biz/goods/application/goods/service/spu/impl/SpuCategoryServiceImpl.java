@@ -5,6 +5,7 @@ import com.newzkl.platform.base.biz.goods.application.goods.service.spu.SpuCateg
 import com.newzkl.platform.base.biz.goods.domain.brand.repository.IndustryRepository;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuCategoryRepository;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuRepository;
+import com.newzkl.platform.base.biz.goods.model.assembler.CategoryAssembler;
 import com.newzkl.platform.base.biz.goods.model.goods.query.spu.SpuCategoryQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.req.brand.IndustryReq;
 import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuCategoryReq;
@@ -15,8 +16,6 @@ import com.newzkl.platform.base.common.ddd.facade.ApiCategoryVO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.utils.BizUtil;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
-import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
-import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -63,6 +62,7 @@ public class SpuCategoryServiceImpl implements SpuCategoryService {
     private final IndustryRepository industryRepository;
     private final SpuCategoryRepository spuCategoryRepository;
     private final SpuRepository spuRepository;
+    private final CategoryAssembler categoryAssembler;
 
     /**
      * 按分类分组统计 SPU 数并回填 {@code spuNum}
@@ -102,7 +102,7 @@ public class SpuCategoryServiceImpl implements SpuCategoryService {
         String newIdList = bind
                 ? BizUtil.addIdString(industry.getCategoryIdList(), categoryId)
                 : BizUtil.cutIdString(industry.getCategoryIdList(), categoryId);
-        IndustryReq industryReq = TransferUtils.transfer(industry, IndustryReq::new);
+        IndustryReq industryReq = categoryAssembler.vo2Req(industry);
         industryReq.setCategoryIdList(newIdList);
         industryRepository.industryEdit(industryReq);
     }
@@ -165,16 +165,5 @@ public class SpuCategoryServiceImpl implements SpuCategoryService {
     public List<SpuCategoryVO> appCategoryList(SpuCategoryQuery categoryQuery) {
         categoryQuery.setAccountId(0L);
         return fillSpuNum(spuCategoryRepository.categoryList(categoryQuery));
-    }
-
-    /**
-     * SpuCategoryVO 递归转 ApiCategoryVO
-     */
-    private ApiCategoryVO toApiCategoryVO(CategoryLayerVO src) {
-        ApiCategoryVO vo = TransferUtils.transfer(src, ApiCategoryVO::new);
-        if (CollUtil.isNotEmpty(src.getChildren())) {
-            vo.setChildren(TransferUtils.transfers(src.getChildren(), this::toApiCategoryVO));
-        }
-        return vo;
     }
 }

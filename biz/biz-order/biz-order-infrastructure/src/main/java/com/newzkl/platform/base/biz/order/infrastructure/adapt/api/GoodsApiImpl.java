@@ -10,13 +10,11 @@ import com.newzkl.platform.base.biz.order.model.pallet.FreightGoodsData;
 import com.newzkl.platform.base.biz.order.model.pallet.FreightShipAreaInfo;
 import com.newzkl.platform.base.biz.order.model.support.api.StoreRPCVO;
 import com.newzkl.platform.base.biz.order.model.support.api.order.OrderGoodsCheckV2Res;
-import com.newzkl.platform.base.biz.order.model.support.api.order.OrderGoodsInfoVO;
 import com.newzkl.platform.base.biz.order.model.support.api.order.OrderSkuVO;
 import com.newzkl.platform.base.biz.store.facade.StoreFacade;
 import com.newzkl.platform.base.biz.store.facade.model.StoreInfoRpcVO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
-import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.*;
@@ -72,11 +70,6 @@ public class GoodsApiImpl implements GoodsApi {
         return spuFacade.spu(spuQuery);
     }
 
-    @Override
-    public List<DistributionDetailVO> queryDistributionDetailByIds(List<Long> distributionIds) {
-        return List.of();
-    }
-
     /**
      * 按 SKU 查铺货 (2026-09-15 接通: 经 biz-market StoreGoodsFacade#selectBySkuId,
      * RPC 出参 Money/枚举 转 分/码值, 对齐 OutVO 旧契约)
@@ -109,7 +102,6 @@ public class GoodsApiImpl implements GoodsApi {
         out.setVolume(rpc.getVolume());
         out.setSkuSupplyPrice(rpc.getSkuSupplyPrice());
         out.setOutSkuId(rpc.getOutSkuId());
-        out.setSalePriceRate(rpc.getSalePriceRate());
         out.setBuyStartQty(rpc.getBuyStartQty());
         out.setSkuUnitPrice(rpc.getSkuUnitPrice());
         out.setSaleAttribute(rpc.getSaleAttribute());

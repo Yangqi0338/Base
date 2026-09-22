@@ -373,7 +373,7 @@ public class AccountLoginServiceImpl implements AccountLoginService {
             if (supplier != null) {
                 loginRes.setSupplierState(supplier.getState());
                 // 非强制业务态
-                loginRes.setPromisePayAuditState(AuditEnum.State.getByCode(supplier.getPromisePayAuditState()));
+                loginRes.setPromisePayAuditState(supplier.getPromisePayAuditState());
             }
         }
     }

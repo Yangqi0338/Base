@@ -2,12 +2,15 @@ package com.newzkl.platform.base.biz.account.model.pack.res;
 
 import com.newzkl.platform.base.biz.account.model.pack.vo.PackShipVO;
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.account.PackEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 入会礼包订单出参
@@ -47,9 +50,9 @@ public class PackOrderRes extends BaseRes {
     private String freightCode;
 
     /**
-     * 订单明细 JSON（结构：List&lt;PackGoodsRes&gt;）
+     * 订单明细
      */
-    private String packOrderItemList;
+    private List<PackGoodsRes> packOrderItemList;
 
     /**
      * 发货时间
@@ -59,7 +62,7 @@ public class PackOrderRes extends BaseRes {
     /**
      * 订单状态
      */
-    private OrderEnum.State state;
+    private PackEnum.PackOrderStateEnum state;
 
     /**
      * 礼包商品ID
@@ -69,7 +72,7 @@ public class PackOrderRes extends BaseRes {
     /**
      * 礼包类型（角色 ID）
      */
-    private Integer packType;
+    private AccountEnum.Identity packType;
 
     /**
      * 礼包等级

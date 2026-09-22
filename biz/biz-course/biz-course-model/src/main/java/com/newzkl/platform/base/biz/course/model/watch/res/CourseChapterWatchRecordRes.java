@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.course.model.watch.res;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -45,12 +46,7 @@ public class CourseChapterWatchRecordRes extends BaseRes {
     /**
      * 是否观看过: 1-是, 0-否
      */
-    private Integer isWatched;
-
-    /**
-     * 观看状态描述: 已观看/未观看
-     */
-    private String isWatchedDesc;
+    private CommonEnum.YesOrNo isWatched;
 
     /**
      * 累计观看次数

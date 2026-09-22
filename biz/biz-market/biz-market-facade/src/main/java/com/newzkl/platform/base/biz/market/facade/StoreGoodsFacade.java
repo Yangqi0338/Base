@@ -3,7 +3,7 @@ package com.newzkl.platform.base.biz.market.facade;
 
 import com.newzkl.platform.base.biz.market.facade.model.ChannelGoodsRecordVO;
 import com.newzkl.platform.base.biz.market.facade.model.UpDownReq;
-import com.newzkl.platform.base.common.ddd.facade.DistributionRandomRpcVO;
+import com.newzkl.platform.base.common.ddd.facade.StoreGoodsRandomRpcRes;
 import com.newzkl.platform.base.common.ddd.facade.StoreGoodsDetailRpcVO;
 
 import java.util.List;
@@ -36,7 +36,7 @@ public interface StoreGoodsFacade {
      * @param limitNum 每门店取几条
      * @return 门店ID到铺货商品列表的映射, 无数据返回空映射
      */
-    Map<Long, List<DistributionRandomRpcVO>> queryRandomDistributionByStoreIdList(List<Long> storeIdList, Integer limitNum);
+    Map<Long, List<StoreGoodsRandomRpcRes>> queryRandomDistributionByStoreIdList(List<Long> storeIdList, Integer limitNum);
 
     /**
      * 批量查询处于已上架状态的商品 ID

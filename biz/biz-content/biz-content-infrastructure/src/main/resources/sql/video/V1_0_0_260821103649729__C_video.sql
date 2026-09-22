@@ -1,4 +1,4 @@
-CREATE TABLE `video` (
+CREATE TABLE `videoDTO` (
   `id` bigint NOT NULL COMMENT '主键ID',
   `name` varchar(255) NULL COMMENT '视频名称',
   `category_id` bigint NULL COMMENT '分类ID',

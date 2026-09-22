@@ -47,11 +47,6 @@ public class ApiChannelSpuRelationVO implements Serializable {
     private String createTime;
 
     /**
-     * 让利比例
-     */
-    private Integer discountRate;
-
-    /**
      * 市场类型：GENERAL-普通市场，SPECIAL-专区市场
      */
     private String marketType;
@@ -68,42 +63,13 @@ public class ApiChannelSpuRelationVO implements Serializable {
     private Double minPricingNum;
 
     /**
-     * 商品信息
+     * 扩展信息 (label / goodsCode 等, market_relation.expand JSON)
      */
-    private String goodsInfo;
-
-    /**
-     * 商品信息
-     */
-    private MarketGoodsInfoVO marketGoodsInfoVO;
+    private String expand;
 
     /**
      * 金价更新时间
      */
     private String goldPriceUpdateTime;
-
-    /**
-     * 市场商品关系表中的商品信息
-     */
-    @Data
-    public static class MarketGoodsInfoVO implements Serializable{
-        private static final long serialVersionUID = 2L;
-
-        /**
-         * 赠送LT积分
-         */
-        private Integer giftLTPoints;
-
-        /**
-         * 商品标签
-         */
-        private String label;
-
-        /**
-         * 任务红包比例
-         */
-        private Integer taskRedPacketRatio;
-
-    }
     
 }

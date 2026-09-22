@@ -1,13 +1,18 @@
 package com.newzkl.platform.base.biz.market.infrastructure.entity;
 
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.newzkl.platform.base.biz.market.model.vo.relation.StoreGoodsInfoVO;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.core.mybatis.entity.BaseCreatorDO;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.dromara.autotable.annotation.ColumnDefault;
 import org.dromara.autotable.annotation.Index;
+import org.dromara.mpe.autofill.annotation.JsonSerializable;
+
 import java.time.LocalDateTime;
 
 /**
@@ -19,27 +24,26 @@ import java.time.LocalDateTime;
 @TableName(autoResultMap = true)
 public class StoreGoodsDO extends BaseDO {
     /**
-     * 商品id
+     * 铺货表SPU ID
      */
     @Index
     private Long goodsId;
+    /**
+     * spu.id
+     */
+    @Index
+    private Long spuId;
     /**
      * skuId
      */
     @Index
     private Long skuId;
     /**
-     * 来源
-     * @see StoreGoodsEnum.Source
-     */
-    @Index
-    private Long marketId;
-    /**
      * 数据类型
      *
      * @ext 0：商品  1：sku
      */
-    private Integer dataType;
+    private StoreGoodsEnum.Type dataType;
     /**
      * 销售价
      *
@@ -68,26 +72,21 @@ public class StoreGoodsDO extends BaseDO {
     private Long channelId;
     /**
      * 零售价
-     *
-     * @ext Money，落库 BIGINT 分
      */
     private Money unitPrice;
     /**
      * 供货价
-     *
-     * @ext Money，落库 BIGINT 分
      */
     private Money supplierPrice;
     /**
      * 商品信息
      */
-    private String goodsInfo;
+    @JsonSerializable
+    private StoreGoodsInfoVO goodsInfo;
     /**
      * 是否需要更新
-     *
-     * @ext 0不需要，1需要
      */
-    private Integer needUpdate;
+    private CommonEnum.YesOrNo needUpdate;
     /**
      * 推荐时间
      */

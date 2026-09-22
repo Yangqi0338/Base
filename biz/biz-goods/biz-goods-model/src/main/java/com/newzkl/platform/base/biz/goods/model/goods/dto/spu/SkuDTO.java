@@ -68,13 +68,21 @@ public class SkuDTO extends BaseDTO {
       */
      private String outSkuId;
      /**
-      * 销售价加价比例
+      * 完整展示名 = spuName + '-' + name (计算字段, 不落库)
       */
-     private Float salePriceRate;
+     private String fullName;
      /**
       * 起购数量
       */
      private Integer buyStartQty;
+     /**
+      * 账号ID(归属供应商)
+      */
+     private Long accountId;
+     /**
+      * 归属身份
+      */
+     private String identity;
 
     /**
      * 追加: 扩展字段

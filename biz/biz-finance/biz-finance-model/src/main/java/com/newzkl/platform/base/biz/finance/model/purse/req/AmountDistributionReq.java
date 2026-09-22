@@ -25,7 +25,7 @@ public class AmountDistributionReq {
     /**
      * 线下打款凭证编号，可不传，默认为0
      */
-    private Long offlineRecordRemark = 0L;
+    private String offlineRecordRemark = "";
 
 
 }

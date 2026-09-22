@@ -26,7 +26,7 @@ public class SellAfterRefundReq implements Serializable {
     /**
      * 售后单号
      */
-    private Long sellAfterOrderNo;
+    private String sellAfterOrderNo;
 
     /**
      * 服务费 (分)
@@ -34,9 +34,9 @@ public class SellAfterRefundReq implements Serializable {
     private Money serviceAmount;
 
     /**
-     * 订单主键(资金流水 join_record_id 关联键, 沿用 id 口径)
+     * 订单号
      */
-    private Long orderId;
+    private String orderNo;
 
     /**
      * 变动类型码

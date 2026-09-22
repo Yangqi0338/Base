@@ -2,7 +2,6 @@ package com.newzkl.platform.base.biz.market.domain.relation.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.collection.CollectionUtil;
-import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.FinanceApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.GoodsApi;
@@ -12,31 +11,29 @@ import com.newzkl.platform.base.biz.market.domain.adapt.repository.MarketReposit
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.StoreGoodsRepository;
 import com.newzkl.platform.base.biz.market.domain.relation.GoodsRelationDomain;
 import com.newzkl.platform.base.biz.market.model.dto.relation.ChannelSelectionScopeDTO;
-import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsRelationQueryDTO;
+import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsRelationQuery;
 import com.newzkl.platform.base.biz.market.model.dto.relation.MarketGoodsRelationDTO;
 import com.newzkl.platform.base.biz.market.model.query.relation.GoodsListPageQuery;
 import com.newzkl.platform.base.biz.market.model.query.relation.MarketGoodsPageQuery;
 import com.newzkl.platform.base.biz.market.model.req.market.BindMarketListReq;
 import com.newzkl.platform.base.biz.market.model.req.relation.PlatformQueryMarketNotAddGoodsReq;
 import com.newzkl.platform.base.biz.market.model.req.relation.SaveGoodsRelationReq;
-import com.newzkl.platform.base.biz.market.model.req.relation.UpdateGoodsRelationReq;
 import com.newzkl.platform.base.biz.market.model.vo.market.BindMarketVO;
 import com.newzkl.platform.base.biz.market.model.vo.relation.GoodsRelationListVO;
-import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.biz.market.model.vo.relation.MarketRelationExpand;
 import com.newzkl.platform.base.common.ddd.facade.ApiChannelSpuRelationVO;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
 import com.newzkl.platform.base.common.ddd.facade.SpuQuery;
 import com.newzkl.platform.base.common.ddd.facade.SpuRelevancyMarketVO;
-import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.GoodsRelationEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PalletScopeEnum;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -63,41 +60,21 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
     @Transactional(rollbackFor = Exception.class)
     public List<Long> saveGoodsRelation(SaveGoodsRelationReq req) {
         List<MarketGoodsRelationDTO> marketGoodsRelations = new ArrayList<>();
-        LocalDateTime now = LocalDateTime.now();
-        req.getGoodsIds().forEach(x->{
-            GoodsRelationQueryDTO query = new GoodsRelationQueryDTO();
-            query.setUserId(req.getUserId());
+        req.getGoodsIds().forEach(x -> {
+            GoodsRelationQuery query = new GoodsRelationQuery();
             query.setMarketId(req.getMarketId());
             query.setRelationType(req.getRelationType());
             query.setGoodsId(x);
-            if (CollUtil.isEmpty(goodsRelationRepository.queryGoodsRelationListByDTO(query))){
+            if (CollUtil.isEmpty(goodsRelationRepository.queryGoodsRelationListByDTO(query))) {
                 MarketGoodsRelationDTO marketGoodsRelation = new MarketGoodsRelationDTO();
                 marketGoodsRelation.setGoodsId(x);
                 marketGoodsRelation.setMarketId(req.getMarketId());
                 marketGoodsRelation.setRelationType(req.getRelationType());
-                marketGoodsRelation.setUserId(req.getUserId());
-                marketGoodsRelation.setCreateTime(now);
-                marketGoodsRelation.setDiscountRate(req.getDiscountRate());
-                marketGoodsRelation.setState(CommonEnum.YesOrNo.YES.getCode());
-                if (req.getRelationType() == GoodsRelationEnum.GoodsRelation.MARKET_GOODS){
-                    marketGoodsRelation.setGoodsInfo(JSONUtil.toJsonStr(req.getGoodsInfoVO()));
-                }
-                if(req.getRelationType() == GoodsRelationEnum.GoodsRelation.SELECT_GOODS){
-                    //补充商品信息
-                    GoodsRelationQueryDTO goodsRelation = new GoodsRelationQueryDTO();
-                    goodsRelation.setMarketId(req.getMarketId());
-                    goodsRelation.setGoodsId(x);
-                    goodsRelation.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_GOODS);
-                    List<MarketGoodsRelationDTO> dtoList = goodsRelationRepository.queryGoodsRelationListByDTO(goodsRelation);
-                    if(CollectionUtil.isNotEmpty(dtoList)) {
-                        marketGoodsRelation.setGoodsInfo(dtoList.get(0).getGoodsInfo());
-                    }
-
-                }
+                marketGoodsRelation.setExpand(req.getExpand());
                 marketGoodsRelations.add(marketGoodsRelation);
             }
         });
-        if (CollectionUtil.isNotEmpty(marketGoodsRelations)){
+        if (CollectionUtil.isNotEmpty(marketGoodsRelations)) {
             goodsRelationRepository.batchSaveGoodsRelation(marketGoodsRelations);
         }
 
@@ -105,12 +82,12 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
     }
 
     @Override
-    public Page<MarketGoodsRelationDTO> queryGoodsRelationPage(GoodsRelationQueryDTO query) {
+    public Page<MarketGoodsRelationDTO> queryGoodsRelationPage(GoodsRelationQuery query) {
         return goodsRelationRepository.queryGoodsRelationPage(query);
     }
 
     @Override
-    public List<MarketGoodsRelationDTO> queryGoodsRelationListByDTO(GoodsRelationQueryDTO query) {
+    public List<MarketGoodsRelationDTO> queryGoodsRelationListByDTO(GoodsRelationQuery query) {
         return goodsRelationRepository.queryGoodsRelationListByDTO(query);
     }
 
@@ -131,105 +108,62 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
         // 1. 查询渠道商配置
         PalletScopeEnum.Scope palletScope = financeApi.getPalletScope(channelId);
 
-        if (PalletScopeEnum.Scope.ALL_PLATFORM == palletScope) {
-            // 全平台商品：通过 facade 获取全部 spu 数据
-            return queryAllPlatformGoods(req, channelId);
-        } else {
+        SpuQuery spuQuery = new SpuQuery().reset(req);
+        spuQuery.setName(req.getGoodsName());
+        if (PalletScopeEnum.Scope.BIND_MARKET == palletScope) {
             // 绑定的市场商品：查询绑定了什么市场，市场有什么商品
-            return queryBindMarketGoods(req, channelId);
+            List<MarketGoodsRelationDTO> relationList = queryBindMarketGoods(req, channelId);
+            List<Long> allSpuIds = relationList.stream().map(MarketGoodsRelationDTO::getGoodsId).distinct().toList();
+            spuQuery.setIdList(allSpuIds);
         }
+
+        // 全平台商品：通过 facade 获取全部 spu 数据
+        Page<GoodsRelationListVO> spuPage = queryAllPlatformGoods(req);
+
+        // 批量回填选品标记
+        fillChoose(spuPage.getRecords(), channelId);
+        return spuPage;
     }
 
     /**
      * 全平台商品：通过 facade 获取全部 spu 数据
      */
-    private Page<GoodsRelationListVO> queryAllPlatformGoods(MarketGoodsPageQuery req, Long channelId) {
+    private Page<GoodsRelationListVO> queryAllPlatformGoods(MarketGoodsPageQuery req) {
         // 通过 goodsApi 查询全部 SPU
-        SpuQuery spuQuery = new SpuQuery();
-        spuQuery.setPageNo(req.getPageNo());
-        spuQuery.setPageSize(req.getPageSize());
+        SpuQuery spuQuery = new SpuQuery().reset(req);
         spuQuery.setName(req.getGoodsName());
+        spuQuery.setState(SpuEnum.State.SALE);
 
-        List<ApiSpuVO> spuList = goodsApi.spuQuery(spuQuery);
+        Page<ApiSpuVO> spuPage = goodsApi.spuPage(spuQuery);
 
         // 转换为 GoodsRelationListVO
-        Page<GoodsRelationListVO> page = new Page<>(req.getPageNo(), req.getPageSize());
-        List<GoodsRelationListVO> voList = spuList.stream().map(spu -> {
-            GoodsRelationListVO vo = new GoodsRelationListVO();
+        return TransferUtils.transferPage(spuPage, (spu)-> {
+            GoodsRelationListVO vo = TransferUtils.transfer(spu, GoodsRelationListVO.class);
             vo.setGoodsId(spu.getId());
             vo.setGoodsName(spu.getName());
             vo.setGoodsPicture(spu.getImg());
-            vo.setState(spu.getState() != null ? spu.getState().getCode() : null);
+            vo.setState(spu.getState());
             return vo;
-        }).collect(Collectors.toList());
-
-        // 批量回填选品标记
-        fillChoose(voList, channelId);
-
-        page.setRecords(voList);
-        page.setTotal(spuList.size());
-        return page;
+        });
     }
 
     /**
      * 绑定的市场商品：查询绑定了什么市场，市场有什么商品，将并集的 spu id 传入 spu facade
      */
-    private Page<GoodsRelationListVO> queryBindMarketGoods(MarketGoodsPageQuery req, Long channelId) {
+    private List<MarketGoodsRelationDTO> queryBindMarketGoods(MarketGoodsPageQuery req, Long channelId) {
         // 1. 查询渠道商绑定的市场
         BindMarketListReq bindReq = new BindMarketListReq();
         bindReq.setBindAccountId(channelId);
-        bindReq.setBindIdentity(AccountEnum.Identity.CHANNEL);
         List<BindMarketVO> bindMarkets = marketRepository.queryBindMarket(bindReq);
 
         if (CollUtil.isEmpty(bindMarkets)) {
-            return new Page<>(req.getPageNo(), req.getPageSize());
+            return new ArrayList<>();
         }
 
         // 2. 查询这些市场的商品，取并集的 spuId
-        List<Long> allSpuIds = new ArrayList<>();
-        for (BindMarketVO market : bindMarkets) {
-            GoodsRelationQueryDTO query = new GoodsRelationQueryDTO();
-            query.setMarketId(market.getMarketId());
-            query.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_GOODS);
-            List<MarketGoodsRelationDTO> goodsList = goodsRelationRepository.queryGoodsRelationListByDTO(query);
-            allSpuIds.addAll(goodsList.stream()
-                    .map(MarketGoodsRelationDTO::getGoodsId)
-                    .toList());
-        }
-
-        // 去重
-        allSpuIds = allSpuIds.stream().distinct().collect(Collectors.toList());
-
-        if (CollUtil.isEmpty(allSpuIds)) {
-            return new Page<>(req.getPageNo(), req.getPageSize());
-        }
-
-        // 3. 通过 goodsApi 获取 SPU 数据
-        SpuQuery spuQuery = new SpuQuery();
-        spuQuery.setIdList(allSpuIds);
-        spuQuery.setPageNo(req.getPageNo());
-        spuQuery.setPageSize(req.getPageSize());
-        spuQuery.setName(req.getGoodsName());
-
-        List<ApiSpuVO> spuList = goodsApi.spuQuery(spuQuery);
-
-        // 4. 组装数据
-        Page<GoodsRelationListVO> page = new Page<>(req.getPageNo(), req.getPageSize());
-        List<GoodsRelationListVO> voList = spuList.stream().map(spu -> {
-            GoodsRelationListVO vo = new GoodsRelationListVO();
-            vo.setGoodsId(spu.getId());
-            vo.setGoodsName(spu.getName());
-            vo.setGoodsPicture(spu.getImg());
-            vo.setState(spu.getState() != null ? spu.getState().getCode() : null);
-            return vo;
-        }).collect(Collectors.toList());
-
-        // 批量回填选品标记
-        fillChoose(voList, channelId);
-
-        page.setRecords(voList);
-        page.setTotal(spuList.size());
-        return page;
+        GoodsRelationQuery query = new GoodsRelationQuery().reset(req);
+        query.setMarketIdList(bindMarkets.stream().map(BindMarketVO::getMarketId).toList());
+        return goodsRelationRepository.queryGoodsRelationPage(query).getRecords();
     }
 
     /**
@@ -285,24 +219,18 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
     }
 
     @Override
-    public void updateMarketGoodsLabel(UpdateGoodsRelationReq req) {
-        goodsRelationRepository.updateMarketGoodsLabel(req);
-    }
-
-    @Override
-    public void updateMarketGoodsLabel(Long accountId, Long goodsId, String productLabel) {
-        GoodsRelationQueryDTO query = new GoodsRelationQueryDTO();
-        query.setUserId(accountId);
+    public void updateMarketGoodsLabel(Long accountId, Long goodsId, String label) {
+        // 整合后 MARKET_GOODS 行为市场×商品粒度, 无渠道维度, 不按 accountId 过滤
+        GoodsRelationQuery query = new GoodsRelationQuery();
         query.setGoodsId(goodsId);
-        query.setRelationType(GoodsRelationEnum.GoodsRelation.SELECT_GOODS);
+        query.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_GOODS);
         List<MarketGoodsRelationDTO> list = queryGoodsRelationListByDTO(query);
-        if (list == null || list.isEmpty()) {
-            return;
-        }
-        UpdateGoodsRelationReq req = new UpdateGoodsRelationReq();
-        req.setId(list.get(0).getId());
-        req.setGoodsInfo(productLabel);
-        updateMarketGoodsLabel(req);
+
+        list.forEach(relation -> {
+            MarketRelationExpand expand = new MarketRelationExpand();
+            expand.setLabel(label);
+            goodsRelationRepository.updateMarketGoodsLabel(relation.getId(), expand);
+        });
     }
 
     @Override

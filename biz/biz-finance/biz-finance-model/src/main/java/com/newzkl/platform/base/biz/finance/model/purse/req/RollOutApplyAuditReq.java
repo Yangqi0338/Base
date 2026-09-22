@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.finance.model.purse.req;
 
+import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import lombok.Data;
 
 /**
@@ -18,9 +19,8 @@ public class RollOutApplyAuditReq {
 
     /**
      * 审核状态
-     * @ext 1 审核成功 2 审核失败; 无对应枚举, 保留 Integer
      */
-    private Integer auditSate;
+    private AuditEnum.State auditSate;
 
     /**
      * 备注

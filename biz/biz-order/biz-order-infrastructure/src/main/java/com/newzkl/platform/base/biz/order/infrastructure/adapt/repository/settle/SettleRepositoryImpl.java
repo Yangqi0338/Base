@@ -223,6 +223,6 @@ public class SettleRepositoryImpl implements SettleRepository {
     @Override
     public Integer querySupplierSettleConfig(Long supplierId) {
         SettlementConfigOutVO config = CollUtil.getFirst(supplierFacade.settlementConfigBatch(CollUtil.newArrayList(supplierId)));
-        return config == null ? null : config.getOrderTypeDay();
+        return config == null ? null : config.getConfig().getOrderTypeDay();
     }
 }

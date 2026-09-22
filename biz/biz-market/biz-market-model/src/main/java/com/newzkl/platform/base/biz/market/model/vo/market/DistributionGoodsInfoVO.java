@@ -39,9 +39,11 @@ public class DistributionGoodsInfoVO {
      */
     private Money unitPrice;
 
-    /**
-     * 来源
-     */
     private String source;
+
+    /**
+     * 虚拟销量 (spu.virtual_sale_num, 铺货时快照进 goodsInfo)
+     */
+    private Integer virtualSaleNum;
 
 }

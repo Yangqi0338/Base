@@ -1,0 +1,23 @@
+CREATE TABLE `ai_call_log` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'id',
+  `account_id` bigint NULL COMMENT '账号 ID（租户隔离）',
+  `identity` varchar(255) NULL COMMENT '身份（SUPPLIER/CHANNEL/MEMBER/ADMIN 等）',
+  `client` varchar(255) NULL COMMENT '端（ADMIN/PARTNER/CHANNEL/SUPPLIER/MMT）',
+  `agent_type` varchar(255) NULL COMMENT 'Agent 类型（BI_ASSISTANT/SELECTION/SHOPPING_GUIDE/LISTING/GENERAL_ASSISTANT）',
+  `session_id` varchar(255) NULL COMMENT '会话 ID（内存会话，服务重启后失效更换）',
+  `call_id` varchar(255) NULL COMMENT '单次调用 ID(每次 AI 调用生成一个雪花，用于区分同一会话内的多次调用)',
+  `call_type` varchar(255) NULL COMMENT '调用类型（CHAT/EMBEDDING/IMAGE/VIDEO）',
+  `model_name` varchar(255) NULL COMMENT '模型名（deepseek-v3 / text-embedding-v3 / 等）',
+  `input_tokens` bigint NULL COMMENT '输入 token 数',
+  `output_tokens` bigint NULL COMMENT '输出 token 数',
+  `total_tokens` bigint NULL COMMENT '总 token 数',
+  `duration_ms` bigint NULL COMMENT '耗时（毫秒）',
+  `success` bit(1) NULL COMMENT '是否成功',
+  `error_message` varchar(255) NULL COMMENT '错误信息（失败时）',
+  `executor` json NULL COMMENT '操作人信息',
+  `update_time` datetime NULL COMMENT '更新时间',
+  `del_flag` int NULL DEFAULT 0 COMMENT '逻辑删除标记(正常 0, 删除为 NULL(确保唯一索引生效))',
+  `creator_id` bigint NULL COMMENT '创建人id',
+  `create_time` datetime NULL COMMENT '创建时间',
+  PRIMARY KEY (`id`)
+) COMMENT = 'AI 调用日志 DO（每次 AI 调用自动记录 token 消耗）';

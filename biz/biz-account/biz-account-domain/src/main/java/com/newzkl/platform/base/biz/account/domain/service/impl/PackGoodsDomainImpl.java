@@ -6,9 +6,11 @@ import com.newzkl.platform.base.biz.account.domain.service.PackGoodsDomain;
 import com.newzkl.platform.base.biz.account.model.pack.query.PackGoodsQuery;
 import com.newzkl.platform.base.biz.account.model.pack.req.PackGoodsCommand;
 import com.newzkl.platform.base.biz.account.model.pack.res.PackGoodsRes;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -45,7 +47,7 @@ public class PackGoodsDomainImpl implements PackGoodsDomain {
         PackGoodsRes res = TransferUtils.transfer(command, PackGoodsRes::new);
         if (command.getId() == null) {
             if (res.getState() == null) {
-                res.setState(0);
+                res.setState(CommonEnum.YesOrNo.NO);
             }
             PackGoodsRes saved = packGoodsRepository.save(res);
             log.info("新增入会礼包商品成功，ID：{}", saved.getId());
@@ -85,7 +87,7 @@ public class PackGoodsDomainImpl implements PackGoodsDomain {
     }
 
     @Override
-    public PackGoodsRes findByTypeAndLevel(Integer type, Integer level) {
+    public PackGoodsRes findByTypeAndLevel(AccountEnum.Identity type, Integer level) {
         PackGoodsQuery query = new PackGoodsQuery();
         query.setType(type);
         query.setLevel(level);

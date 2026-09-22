@@ -19,7 +19,7 @@ import com.newzkl.platform.base.biz.market.model.vo.market.DistributionGoodsInfo
 import com.newzkl.platform.base.biz.market.model.vo.market.DistributionGoodsListOPVO;
 import com.newzkl.platform.base.biz.market.model.vo.market.DistributionRandomVO;
 import com.newzkl.platform.base.biz.market.model.rpc.distribution.DistributionRandomRPCVO;
-import com.newzkl.platform.base.common.ddd.facade.GoodsSellNumVO;
+import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import org.apache.ibatis.annotations.Mapper;
@@ -83,21 +83,6 @@ public interface StoreGoodsDAO extends BaseMapper<StoreGoodsDO> {
     List<DistributionGoodsDetailRes> queryRecommendationStores(@Param("limitNum") Integer limitNum);
 
     /**
-     * 门店单个商品总销量（门店商品真实销量+商品的虚拟销量）
-     */
-    Integer getStoreGoodsTotalSellNum(@Param("distributionId") Long distributionId);
-
-    /**
-     * 查询商品总销量
-     */
-    List<GoodsSellNumVO> queryGoodsSellNum(@Param("ids") List<Long> ids);
-
-    /**
-     * 门店总销量（门店所有商品真实销量+商品的虚拟销量）
-     */
-    Integer getStoreTotalSellNum(@Param("storeId") Long storeId);
-
-    /**
      * 根据门店ID列表随机查询铺货信息
      */
     List<DistributionRandomRPCVO> queryRandomDistributionByStoreIdList(@Param("storeIdList") List<Long> storeIdList, @Param("limitNum") Integer limitNum);
@@ -131,48 +116,21 @@ public interface StoreGoodsDAO extends BaseMapper<StoreGoodsDO> {
     /**
      * 构建 StoreGoods 查询条件的 QueryWrapper
      */
-    default QueryWrapper<StoreGoodsDO> getLw(StoreGoodsQuery query) {
-        QueryWrapper<StoreGoodsDO> wrapper = new QueryWrapper<>();
-
-        // goods_state 条件
-        wrapper.eq(query.getState() != null, "goods_state", query.getState());
-
-        // goods_state 排除条件
-        wrapper.ne(query.getStateNot() != null, "goods_state", query.getStateNot());
-
-        // goodsName 模糊查询（通过 goods_info 字段）
-        wrapper.like(StringUtils.isNotBlank(query.getGoodsName()), "goods_info", query.getGoodsName());
-
-        // goodsId 条件
-        wrapper.eq(query.getGoodsId() != null, "goods_id", query.getGoodsId());
-
-        // goodsIds 条件
-        wrapper.in(CollectionUtils.isNotEmpty(query.getGoodsIds()), "goods_id", query.getGoodsIds());
-
-        // storeId 条件
-        wrapper.eq(query.getStoreId() != null, "store_id", query.getStoreId());
-
-        // storeIds 条件
-        wrapper.in(CollectionUtils.isNotEmpty(query.getStoreIds()), "store_id", query.getStoreIds());
-
-        // skuId 条件
-        wrapper.eq(query.getSkuId() != null, "sku_id", query.getSkuId());
-
-        // channelId 条件
-        wrapper.eq(query.getChannelId() != null, "channel_id", query.getChannelId());
-
-        // dataType 条件（0 商品 / 1 sku）
-        wrapper.eq(query.getDataType() != null, "data_type", query.getDataType());
-
-        // unit_price 零售价区间
-        wrapper.ge(query.getSellPriceL() != null, "unit_price", query.getSellPriceL());
-        wrapper.le(query.getSellPriceR() != null, "unit_price", query.getSellPriceR());
-
-        // up_time 上架时间区间
-        wrapper.ge(StringUtils.isNotBlank(query.getUpTimeL()), "up_time", query.getUpTimeL());
-        wrapper.le(StringUtils.isNotBlank(query.getUpTimeR()), "up_time", query.getUpTimeR());
-
-        return wrapper;
+    default BaseLambdaQueryWrapper<StoreGoodsDO> getLw(StoreGoodsQuery query) {
+        return new BaseLambdaQueryWrapper<StoreGoodsDO>()
+                .notEmptyIn(StoreGoodsDO::getGoodsState, query.getStateList())
+                .notNullNe(StoreGoodsDO::getGoodsState, query.getStateNot())
+//                .jsonLike(StoreGoodsDO::getGoodsInfo, Store, query.getGoodsName())
+                .notEmptyIn(StoreGoodsDO::getGoodsId, query.getGoodsIds())
+                .notEmptyEq(StoreGoodsDO::getSpuId, query.getSpuId())
+                .notEmptyIn(StoreGoodsDO::getStoreId, query.getStoreIds())
+                .notEmptyEq(StoreGoodsDO::getSkuId, query.getSkuId())
+                .notEmptyEq(StoreGoodsDO::getChannelId, query.getChannelId())
+                .notEmptyEq(StoreGoodsDO::getDataType, query.getDataType())
+                .between(StoreGoodsDO::getSellPrice, query.getSellPriceL(), query.getSellPriceR())
+                .between(StoreGoodsDO::getUpTime, query.getUpTimeL(), query.getUpTimeR())
+                .notEmptyEq(StoreGoodsDO::getSellNum, query.getSellNum())
+                ;
     }
 
     /**

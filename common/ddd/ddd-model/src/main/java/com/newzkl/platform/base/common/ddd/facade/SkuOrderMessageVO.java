@@ -2,11 +2,10 @@ package com.newzkl.platform.base.common.ddd.facade;
 
 import com.newzkl.platform.base.common.core.model.money.Money;
 
+import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import lombok.Data;
-
-import java.io.Serializable;
 
 /**
  * SKU 订单分润消息载体
@@ -17,12 +16,8 @@ import java.io.Serializable;
  * @author muc_fang
  */
 @Data
-public class SkuOrderMessageVO implements Serializable {
+public class SkuOrderMessageVO extends BaseDTO {
 
-    /**
-     * SKU订单ID
-     */
-    private Long id;
 
     /**
      * 渠道类型 0 供货商品 1 自营商品 2 外部商品
@@ -53,16 +48,6 @@ public class SkuOrderMessageVO implements Serializable {
      * 供应商ID
      */
     private Long supplierId;
-
-    /**
-     * 交易师ID
-     */
-    private Long dealerId;
-
-    /**
-     * 运营商ID
-     */
-    private Long operatorId;
 
     /**
      * SPU_ID
@@ -108,14 +93,4 @@ public class SkuOrderMessageVO implements Serializable {
      * 总服务费
      */
     private Money totalServiceChange;
-
-    /**
-     * 运营商服务费
-     */
-    private Integer operatorServiceChange;
-
-    /**
-     * 运营商实际服务比例
-     */
-    private Double operatorRealRatio;
 }

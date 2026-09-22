@@ -1,14 +1,13 @@
 package com.newzkl.platform.base.biz.account.infrastructure.dao;
-import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 
 import com.baomidou.mybatisplus.core.conditions.AbstractWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.toolkit.Constants;
-import com.newzkl.platform.base.common.ddd.model.vo.EditColumnVO;
 import com.newzkl.platform.base.biz.account.infrastructure.entity.ChannelDO;
 import com.newzkl.platform.base.biz.account.model.req.ChannelQuery;
 import com.newzkl.platform.base.biz.account.model.res.UpIdRes;
-import com.newzkl.platform.base.biz.account.model.vo.ChannelEarningsConfigVO;
+import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
+import com.newzkl.platform.base.common.ddd.model.vo.EditColumnVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -32,8 +31,6 @@ public interface ChannelDAO extends BaseMapper<ChannelDO> {
                 .notEmptyEq(ChannelDO::getName, query.getChannelName())
                 ;
     }
-
-    ChannelEarningsConfigVO serviceFeeConfigVO(@Param("accountId") Long accountId);
 
     UpIdRes channelUpId(@Param("accountId") Long accountId);
 

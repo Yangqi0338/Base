@@ -18,6 +18,11 @@ import java.time.LocalDateTime;
 @TableName
 public class SettleRecordDO extends BaseDO {
 	/**
+	 * 结算单号
+	 */
+    @Index
+	private String code;
+	/**
 	 * 供应商ID
 	 */
     @Index

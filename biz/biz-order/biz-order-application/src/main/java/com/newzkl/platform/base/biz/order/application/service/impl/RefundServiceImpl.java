@@ -175,8 +175,8 @@ public class RefundServiceImpl implements RefundService {
         sellAfterRefundReq.setAccountId(refund.getChannelId());
         sellAfterRefundReq.setRefundAmount(refund.getRefundAmount());
         sellAfterRefundReq.setServiceAmount(refund.getServiceAmount());
-        sellAfterRefundReq.setSellAfterOrderNo(refund.getId());
-        sellAfterRefundReq.setOrderId(refund.getSpuOrderId());
+        sellAfterRefundReq.setSellAfterOrderNo(refund.getCode());
+        sellAfterRefundReq.setOrderNo(refund.getOrderNo());
         MemberRefundRes memberRefundRes = balancePayApi.sellAfterRefund(sellAfterRefundReq);
         if (StrUtil.isNotBlank(memberRefundRes.getRefundWarnMsg())) {
             throw new PlatformException(OrderErrorCode.REFUND_FAIL, memberRefundRes.getRefundWarnMsg());
@@ -186,8 +186,8 @@ public class RefundServiceImpl implements RefundService {
         //售后完成消息(occurredAt=退款通过时刻, 供 BI 宽表 eventTime 使用)
         localMessageApi.sendRefundPassMessage(refund, LocalDateTime.now());
         //SKU订单售后通过通知订单
-        if (ObjectUtil.isNotEmpty(refundAuditRes.getSkuOrderNoList())) {
-            orderDomain.tripOrderChange(null, refundAuditRes.getSkuOrderNoList());
+        if(ObjectUtil.isNotEmpty(refundAuditRes.getSkuOrderNoList())){
+            orderDomain.tripOrderChange(List.of(refund.getOrderNo()), refundAuditRes.getSkuOrderNoList());
         }
         //处理待结算记录
         Map<String, List<RefundItemVO>> refundItemMap = refund.getItem().stream().collect(Collectors.groupingBy(RefundItemVO::getSkuOrderNo));
@@ -223,8 +223,8 @@ public class RefundServiceImpl implements RefundService {
         sellAfterRefundReq.setAccountId(refund.getChannelId());
         sellAfterRefundReq.setRefundAmount(refund.getRefundAmount());
         sellAfterRefundReq.setServiceAmount(refund.getServiceAmount());
-        sellAfterRefundReq.setSellAfterOrderNo(refund.getId());
-        sellAfterRefundReq.setOrderId(refund.getSpuOrderId());
+        sellAfterRefundReq.setSellAfterOrderNo(refund.getCode());
+        sellAfterRefundReq.setOrderNo(refund.getOrderNo());
         MemberRefundRes memberRefundRes = balancePayApi.sellAfterRefund(sellAfterRefundReq);
         if (StrUtil.isNotBlank(memberRefundRes.getRefundWarnMsg())) {
             throw new PlatformException(OrderErrorCode.REFUND_FAIL, memberRefundRes.getRefundWarnMsg());
@@ -236,8 +236,8 @@ public class RefundServiceImpl implements RefundService {
 //        RefundPassEvent refundPassEvent =  RefundUtil.refund2RefundPassEvent(refundAuditRes.getRefund());
 //        localMessageFacade.sendMessage(Tag.REFUND_PASS, refundPassEvent, RefundPassEvent.class.getCanonicalName());
         //SKU订单售后通过通知订单
-        if (ObjectUtil.isNotEmpty(refundAuditRes.getSkuOrderNoList())) {
-            orderDomain.tripOrderChange(null, refundAuditRes.getSkuOrderNoList());
+        if(ObjectUtil.isNotEmpty(refundAuditRes.getSkuOrderNoList())){
+            orderDomain.tripOrderChange(List.of(refund.getOrderNo()), refundAuditRes.getSkuOrderNoList());
         }
     }
 

@@ -12,7 +12,7 @@ public class CourseApiImpl implements CourseApi {
     private CoursePurchaseFacade coursePurchaseFacade;
 
     @Override
-    public void paySuccess(Long orderNo, String thirdOrderNo) {
-        coursePurchaseFacade.paySuccess(orderNo,thirdOrderNo);
+    public void paySuccess(Long courseId, Long accountId, String courseNo) {
+        coursePurchaseFacade.paySuccess(courseId, accountId, courseNo);
     }
 }

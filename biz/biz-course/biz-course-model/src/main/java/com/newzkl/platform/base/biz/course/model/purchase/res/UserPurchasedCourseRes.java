@@ -3,6 +3,8 @@ package com.newzkl.platform.base.biz.course.model.purchase.res;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.newzkl.platform.base.biz.course.model.course.vo.CourseExpandVO;
 import com.newzkl.platform.base.common.ddd.model.enums.course.CourseEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
+import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -18,9 +20,7 @@ import java.time.LocalDateTime;
  * @author KC
  */
 @Data
-public class UserPurchasedCourseRes implements Serializable {
-
-    private static final long serialVersionUID = 1L;
+public class UserPurchasedCourseRes extends BaseRes {
 
     /**
      * 订单编号
@@ -55,12 +55,7 @@ public class UserPurchasedCourseRes implements Serializable {
     /**
      * 支付方式: 1-微信支付, 2-支付宝支付
      */
-    private Integer payType;
-
-    /**
-     * 下单时间
-     */
-    private LocalDateTime createTime;
+    private PaymentEnum.PayType payType;
 
     /**
      * 讲师ID

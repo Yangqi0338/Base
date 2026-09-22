@@ -14,10 +14,6 @@ import java.util.List;
 @Data
 public class SkuVO extends BaseRes {
      /**
-     * ID (查询)
-     */
-     private Long id;
-     /**
       * 编码
       */
      private String code;
@@ -64,13 +60,9 @@ public class SkuVO extends BaseRes {
       */
      private Long freightTemplateId;
      /**
-      * 追加: 账号ID (供应商)
+      * 完整展示名 = spuName + '-' + name
       */
-     private Long accountId;
-     /**
-      * 销售价加价比例
-      */
-     private Float salePriceRate;
+     private String fullName;
      /**
       * 外部SkuId
       */
@@ -79,7 +71,14 @@ public class SkuVO extends BaseRes {
       * 起购数量
       */
      private Integer buyStartQty;
-
+     /**
+      * 账号ID(归属供应商)
+      */
+     private Long accountId;
+     /**
+      * 归属身份
+      */
+     private String identity;
      /**
       * 追加: 扩展字段
       */

@@ -1,6 +1,9 @@
 package com.newzkl.platform.base.biz.content.model.videocategory.res;
 
 import com.newzkl.platform.base.biz.content.model.enums.RecommendGroupEnum;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.ddd.model.req.BaseReq;
+import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -15,12 +18,7 @@ import java.time.LocalDateTime;
  * @author KC
  */
 @Data
-public class VideoCategoryRes implements Serializable {
-
-    /**
-     * 主键ID
-     */
-    private Long id;
+public class VideoCategoryRes extends BaseRes {
 
     /**
      * 分类名称
@@ -31,15 +29,12 @@ public class VideoCategoryRes implements Serializable {
      * 排序值(小于100)
      */
     private Integer sort;
-    /**
-     * 创建时间
-     */
-    private LocalDateTime createTime;
+
 
     /**
      * 是否启用(0-禁用, 1-启用)
      */
-    private Integer isEnabled;
+    private CommonEnum.YesOrNo isEnabled;
 
     /**
      * 推荐人群(逗号分隔)

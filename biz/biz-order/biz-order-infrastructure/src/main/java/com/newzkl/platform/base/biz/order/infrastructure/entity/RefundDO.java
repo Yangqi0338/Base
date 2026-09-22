@@ -12,6 +12,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum;
 import lombok.Data;
+import org.dromara.autotable.annotation.Index;
 import org.dromara.autotable.annotation.OldColumnName;
 import org.dromara.mpe.autofill.annotation.JsonSerializable;
 
@@ -27,6 +28,11 @@ import java.util.List;
 @TableName(autoResultMap = true)
 public class RefundDO extends BaseDO {
 
+    /**
+     * 售后单号
+     */
+    @Index
+    private String code;
     /**
      * 交易单号
      */

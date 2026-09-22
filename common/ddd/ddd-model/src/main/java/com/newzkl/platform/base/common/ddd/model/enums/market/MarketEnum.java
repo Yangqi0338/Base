@@ -30,18 +30,8 @@ public class MarketEnum {
 
         @EnumValue
         @JsonValue
-        private final Integer type;
-        private final String info;
-
-        @Override
-        public Integer getCode() {
-            return type;
-        }
-
-        @Override
-        public String getValue() {
-            return info;
-        }
+        private final Integer code;
+        private final String value;
     }
 
     /**
@@ -50,41 +40,17 @@ public class MarketEnum {
     @Getter
     @AllArgsConstructor
     public enum MarketTypeEnum implements IEnum<String> {
-
-        /**
-         * 普通市场
-         */
+        /** 普通市场 */
         GENERAL("GENERAL", "普通市场"),
-
-        /**
-         * 专区市场
-         */
+        /** 专区市场 */
         SPECIAL("SPECIAL", "专区市场"),
-
-        /**
-         * 黄金专区
-         */
+        /** 黄金专区 */
         GOLD_ZONE("GOLD_ZONE", "黄金专区"),
         ;
 
         @EnumValue
         @JsonValue
         private final String code;
-
-        private final String desc;
-
-        @Override
-        public String getValue() {
-            return desc;
-        }
-
-        public static String getByCode(String code) {
-            for (MarketTypeEnum typeEnum : values()) {
-                if (typeEnum.getCode().equals(code)) {
-                    return typeEnum.getDesc();
-                }
-            }
-            return null;
-        }
+        private final String value;
     }
 }

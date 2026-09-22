@@ -3,7 +3,7 @@ package com.newzkl.platform.base.biz.market.application;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.GoodsApi;
-import com.newzkl.platform.base.biz.market.domain.distribution.StoreGoodsDomain;
+import com.newzkl.platform.base.biz.market.domain.storeGoods.StoreGoodsDomain;
 import com.newzkl.platform.base.biz.market.facade.StoreGoodsFacade;
 import com.newzkl.platform.base.biz.market.facade.model.ChannelGoodsRecordVO;
 import com.newzkl.platform.base.biz.market.facade.model.UpDownReq;
@@ -14,8 +14,9 @@ import com.newzkl.platform.base.biz.market.model.rpc.distribution.DistributionRa
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.ApiSkuVO;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
-import com.newzkl.platform.base.common.ddd.facade.DistributionRandomRpcVO;
+import com.newzkl.platform.base.common.ddd.facade.StoreGoodsRandomRpcRes;
 import com.newzkl.platform.base.common.ddd.facade.StoreGoodsDetailRpcVO;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -142,13 +143,13 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
         query.setChannelId(channelId);
         query.setStoreId(storeId);
         query.setSkuId(skuId);
-        query.setDataType(1);
+        query.setDataType(StoreGoodsEnum.Type.SKU);
         StoreGoodsDTO storeGoods = distributionDomain.queryDistributionsByCondition(query);
         return storeGoods == null ? null : TransferUtils.transfer(storeGoods, StoreGoodsDetailRpcVO.class);
     }
 
     @Override
-    public Map<Long, List<DistributionRandomRpcVO>> queryRandomDistributionByStoreIdList(List<Long> storeIdList, Integer limitNum) {
+    public Map<Long, List<StoreGoodsRandomRpcRes>> queryRandomDistributionByStoreIdList(List<Long> storeIdList, Integer limitNum) {
         if (CollUtil.isEmpty(storeIdList) || limitNum == null) {
             return Collections.emptyMap();
         }
@@ -157,9 +158,9 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
         if (CollUtil.isEmpty(sourceMap)) {
             return Collections.emptyMap();
         }
-        Map<Long, List<DistributionRandomRpcVO>> result = new HashMap<>(sourceMap.size());
+        Map<Long, List<StoreGoodsRandomRpcRes>> result = new HashMap<>(sourceMap.size());
         sourceMap.forEach((storeId, list) ->
-                result.put(storeId, TransferUtils.transfers(list, DistributionRandomRpcVO.class)));
+                result.put(storeId, TransferUtils.transfers(list, StoreGoodsRandomRpcRes.class)));
         return result;
     }
 

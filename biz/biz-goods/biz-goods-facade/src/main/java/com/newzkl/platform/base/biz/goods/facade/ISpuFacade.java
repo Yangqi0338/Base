@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.facade;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.facade.model.SkuQuery;
 import com.newzkl.platform.base.common.ddd.facade.*;
 
@@ -19,6 +20,8 @@ public interface ISpuFacade {
     List<ApiSkuVO> skuVOList(SkuQuery skuQuery);
 
     List<ApiSpuVO> spu(SpuQuery spuQuery);
+
+    Page<ApiSpuVO> spuPage(SpuQuery spuQuery);
 
     /**
      * 按 SPU 主键批量查询商品（系统级取数，供无登录态调用方使用）

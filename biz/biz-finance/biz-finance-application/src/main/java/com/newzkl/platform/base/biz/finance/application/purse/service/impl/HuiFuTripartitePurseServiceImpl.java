@@ -18,7 +18,6 @@ import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
-import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -54,8 +53,8 @@ public class HuiFuTripartitePurseServiceImpl implements TripartitePurseService {
 
         // 开户
         OpenAccountRes openAccountRes = HuiFuMethod.entOpenAccount(accountReq);
-        if (openAccountRes.isSuccess()) {
-            throw new PlatformException(openAccountRes.getReqCode(), openAccountRes.getReqDesc());
+        if (!openAccountRes.isSuccess()) {
+            throw new PlatformException(openAccountRes.getRespCode(), openAccountRes.getRespDesc());
         }
 
         // 开户成功才能绑卡
@@ -71,7 +70,7 @@ public class HuiFuTripartitePurseServiceImpl implements TripartitePurseService {
         AccountBindSyncRes syncRes = HuiFuMethod.userBindCard(cardReq);
 
         if (!syncRes.isSuccess()) {
-            throw new PlatformException(BaseErrorCode.PARAM_JSON.getCode(), syncRes.getReqDesc());
+            throw new PlatformException(BaseErrorCode.PARAM_JSON.getCode(), syncRes.getRespDesc());
         }
 
         String tokenNo = syncRes.getTokenNo();
@@ -117,7 +116,7 @@ public class HuiFuTripartitePurseServiceImpl implements TripartitePurseService {
         // 开户
         OpenAccountRes openAccountRes = HuiFuMethod.userOpenAccount(accountReq);
         if (!openAccountRes.isSuccess()) {
-            throw new PlatformException(BaseErrorCode.PARAM_JSON.getCode(), openAccountRes.getReqDesc());
+            throw new PlatformException(BaseErrorCode.PARAM_JSON.getCode(), openAccountRes.getRespDesc());
         }
 
         huifuId = openAccountRes.getHuifuId();
@@ -132,7 +131,7 @@ public class HuiFuTripartitePurseServiceImpl implements TripartitePurseService {
         AccountBindSyncRes syncRes = HuiFuMethod.userBindCard(cardReq);
 
         if (!syncRes.isSuccess()) {
-            throw new PlatformException(BaseErrorCode.PARAM_JSON.getCode(), syncRes.getReqDesc());
+            throw new PlatformException(BaseErrorCode.PARAM_JSON.getCode(), syncRes.getRespDesc());
         }
 
         String tokenNo = syncRes.getTokenNo();

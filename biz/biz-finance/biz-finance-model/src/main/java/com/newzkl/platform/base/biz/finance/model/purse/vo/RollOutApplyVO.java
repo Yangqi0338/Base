@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.finance.model.purse.vo;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
@@ -17,14 +18,19 @@ import java.time.LocalDateTime;
 public class RollOutApplyVO extends BaseRes {
 
     /**
+     * 客户名称
+     */
+    private String accountName;
+
+    /**
      * 客户id
      */
     private Long accountId;
 
     /**
-     * 客户名称
+     * 转出申请号
      */
-    private String accountName;
+    private String code;
 
     /**
      * 客户类型
@@ -49,7 +55,7 @@ public class RollOutApplyVO extends BaseRes {
     /**
      * 三方交易状态 0：未成功  1：成功
      */
-    private Integer tripartiteTradeState;
+    private CommonEnum.YesOrNo tripartiteTradeState;
 
     /**
      * 三方用户id

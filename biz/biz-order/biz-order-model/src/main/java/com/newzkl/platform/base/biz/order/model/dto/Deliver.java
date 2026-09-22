@@ -24,9 +24,9 @@ public class Deliver {
      */
     private Long id;
     /**
-     * SPU订单号
+     * 订单号
      */
-    private Long spuOrderId;
+    private String orderNo;
     /**
      * 发货人账号
      */
@@ -49,19 +49,19 @@ public class Deliver {
      * 初始化发货实体
      *
      * @param deliverCommand 发货命令
-     * @param orderVO 交易单
+     * @param orderNo 订单号
      */
-    public void init(DeliverCommand deliverCommand, OrderVO orderVO) {
+    public void init(DeliverCommand deliverCommand, String orderNo) {
         this.setId(SnowflakeGenerator.getSnowflakeId());
         this.setExpressCompanyName(deliverCommand.getExpressCompanyName());
         this.setExpressNo(deliverCommand.getExpressNo());
-        this.setSpuOrderId(orderVO.getId());
+        this.setDeliverUsername(orderNo);
         this.setDeliverUsername(SecurityUtils.getUsername());
         this.item = new ArrayList<>();
         for (DeliverItemCommand deliverItemCommand : deliverCommand.getDeliverItemCommandList()) {
             DeliverItemVO deliverItem = new DeliverItemVO();
             deliverItem.setId(SnowflakeGenerator.getSnowflakeId());
-            deliverItem.setSpuOrderId(orderVO.getId());
+            deliverItem.setOrderNo(orderNo);
             deliverItem.setDeliverId(this.getId());
             deliverItem.setSkuId(deliverItemCommand.getSkuId());
             deliverItem.setCount(deliverItemCommand.getCount());

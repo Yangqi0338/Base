@@ -28,16 +28,10 @@ public class OrderStateRecordDO extends BaseDO {
     private String orderNo;
 
     /**
-     * SPU订单ID
+     * SKU订单号
      */
     @Index
-    private Long spuOrderId;
-
-    /**
-     * SKU订单ID
-     */
-    @Index
-    private Long skuOrderId;
+    private String skuOrderNo;
 
     /**
      * 变更前订单状态

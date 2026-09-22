@@ -1,20 +1,18 @@
 package com.newzkl.platform.base.biz.order.model.dto;
 
-import com.newzkl.platform.base.common.core.model.money.Money;
-
 import cn.hutool.core.util.NumberUtil;
 import com.newzkl.platform.base.biz.order.model.req.OrderItemCommand;
 
 import com.newzkl.platform.base.biz.order.model.support.api.SkuSaleInfo;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
 import com.newzkl.platform.base.common.ddd.facade.ChannelNowServiceFeeRes;
 import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
-import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
-
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import lombok.Data;
 
@@ -99,6 +97,10 @@ public class SkuOrderDTO extends BaseDTO {
      */
     private String outSkuId;
     /**
+     * 外部SpuId
+     */
+    private String outSpuId;
+    /**
      * 购买数量
      */
     private Integer count;
@@ -179,6 +181,10 @@ public class SkuOrderDTO extends BaseDTO {
      */
     private Double operatorRealRatio;
     /**
+     * 总金额 = storeAmount + freightAmount - discountAmount
+     */
+    private Money totalAmount;
+    /**
      * 结算发送状态
      */
     private CommonEnum.YesOrNo settleSendState;
@@ -242,7 +248,7 @@ public class SkuOrderDTO extends BaseDTO {
         buildServiceChange(channelNowServiceFee);
 
         this.orderState = OrderEnum.State.NEW;
-        this.orderStateLog = OrderEnum.State.NEW.getCode().toString();
+        this.orderStateLog = OrderEnum.State.NEW.getCodeStr();
         this.supplierId = skuVO.getSupplierId();
         this.skuId = orderItemCommand.getSkuId();
         this.storeSkuId = orderItemCommand.getStoreGoodsId();

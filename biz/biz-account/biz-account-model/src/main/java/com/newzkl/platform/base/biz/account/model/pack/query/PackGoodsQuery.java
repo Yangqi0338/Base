@@ -1,6 +1,9 @@
 package com.newzkl.platform.base.biz.account.model.pack.query;
 
 import cn.hutool.core.collection.CollUtil;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
 import com.newzkl.platform.base.common.ddd.model.query.PageQuery;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -17,23 +20,16 @@ import java.util.List;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class PackGoodsQuery extends PageQuery {
-
-    /**
-     * 礼包商品 ID
-     */
-    private Long id;
-
-    /**
-     * 类型
-     * @ext 角色 ID
-     */
-    private Integer type;
+public class PackGoodsQuery extends BizPageQuery {
 
     /**
      * 类型列表
      */
-    private List<Integer> typeList;
+    private List<AccountEnum.Identity> typeList;
+
+    public void setType(AccountEnum.Identity type) {
+        this.typeList = doWrapperList(typeList, type);
+    }
 
     /**
      * 礼包等级
@@ -46,15 +42,10 @@ public class PackGoodsQuery extends PageQuery {
     private String name;
 
     /**
-     * ID 集合
-     */
-    private List<Long> idList;
-
-    /**
      * 状态
      * @ext 0 下架 1 上架
      */
-    private Integer state;
+    private CommonEnum.YesOrNo state;
 
     /**
      * 是否初始化查询

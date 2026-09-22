@@ -1,14 +1,9 @@
 package com.newzkl.platform.base.biz.order.domain.adapt.api;
 
-import com.newzkl.platform.base.common.ddd.facade.DistributionDetailVO;
 import com.newzkl.platform.base.biz.order.model.support.api.StoreRPCVO;
-import com.newzkl.platform.base.common.ddd.facade.ApiSkuVO;
-import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
-import com.newzkl.platform.base.common.ddd.facade.GoodsVO;
-import com.newzkl.platform.base.common.ddd.facade.OrderGoodsCheckReq;
 import com.newzkl.platform.base.biz.order.model.support.api.order.OrderGoodsCheckV2Res;
-import com.newzkl.platform.base.common.ddd.facade.StoreGoodsDetailOutVO;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
+import com.newzkl.platform.base.common.ddd.facade.*;
 
 import java.util.List;
 
@@ -32,14 +27,6 @@ public interface GoodsApi {
      * @return 商品信息列表
      */
     List<ApiSpuVO> apiSpuVOList(Long accountId, List<Long> spuIdList);
-
-    /**
-     * 按铺货ID批量查询铺货详情
-     *
-     * @param distributionIds 铺货ID列表
-     * @return 铺货详情列表, 恒非 null
-     */
-    List<DistributionDetailVO> queryDistributionDetailByIds(List<Long> distributionIds);
 
     StoreGoodsDetailOutVO selectBySkuId(Long channelId, Long storeId, Long skuId);
 

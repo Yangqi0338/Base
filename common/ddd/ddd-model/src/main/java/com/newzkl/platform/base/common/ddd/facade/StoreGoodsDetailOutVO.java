@@ -14,8 +14,10 @@ import java.math.BigDecimal;
 public class StoreGoodsDetailOutVO implements Serializable {
     /** 铺货表ID */
     private Long id;
-    /** spu.id */
+    /** 铺货表SPU ID */
     private Long goodsId;
+    /** spu.id (原 goodsId 语义) */
+    private Long spuId;
     /** sku.id */
     private Long skuId;
     /** 市场id 0：自营 >0：市场id */
@@ -55,8 +57,6 @@ public class StoreGoodsDetailOutVO implements Serializable {
     private Money skuSupplyPrice;
     /** sku.out_sku_id */
     private String outSkuId;
-    /** sku.sale_price_rate */
-    private Float salePriceRate;
     /** sku.buy_start_qty */
     private Integer buyStartQty;
     /** sku.unit_price */

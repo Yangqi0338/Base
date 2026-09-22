@@ -5,7 +5,7 @@ import com.newzkl.platform.base.biz.user.domain.service.UserInteractionDomain;
 import com.newzkl.platform.base.biz.user.model.interaction.query.BatchInteractionQuery;
 import com.newzkl.platform.base.biz.user.model.interaction.query.InteractionQuery;
 import com.newzkl.platform.base.biz.user.model.interaction.res.BatchInteractionResult;
-import com.newzkl.platform.base.biz.user.model.interaction.vo.InteractionRPCVO;
+import com.newzkl.platform.base.biz.user.model.interaction.vo.InteractionRPCRes;
 import com.newzkl.platform.base.biz.user.model.relation.req.InteractionAddReq;
 import com.newzkl.platform.base.biz.user.model.relation.res.InteractionCountRes;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
@@ -87,7 +87,7 @@ public class UserInteractionController {
      * @return 互动记录分页
      */
     @PostMapping("/page")
-    public PlatformResult<Page<InteractionRPCVO>> getUserInteractionsPage(@Validated @RequestBody InteractionQuery query) {
+    public PlatformResult<Page<InteractionRPCRes>> getUserInteractionsPage(@Validated @RequestBody InteractionQuery query) {
         Long currentUserId = SecurityUtils.getAccountId();
         log.info("分页查询用户互动: userId={}, actionType={}, pageNo={}, pageSize={}",
                 currentUserId, query.getActionType(), query.getPageNo(), query.getPageSize());

@@ -2,6 +2,7 @@ package com.newzkl.platform.base.common.ddd.model.enums.account;
 
 import com.baomidou.mybatisplus.annotation.EnumValue;
 import com.fasterxml.jackson.annotation.JsonValue;
+import com.newzkl.platform.base.common.core.model.enums.IEnum;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.Getter;
@@ -17,9 +18,9 @@ public class ChannelEnum {
      */
     @Getter
     @AllArgsConstructor
-    public enum State {
+    public enum State implements IEnum<Integer> {
         /** 已注销 */
-        DESTORY(-1, "已注销"),
+        DESTROY(-1, "已注销"),
         /** 申请中 */
         APPLY(0, "申请中"),
         /** 已入驻 */

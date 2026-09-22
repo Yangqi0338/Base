@@ -139,8 +139,8 @@ public class AccountPurseRepositoryImpl extends RepositorySupport implements Acc
 
         LambdaUpdateWrapper<AccountPurseDO> uw = accountPurseDAO.getLw(query)
                 .toUpdate()
-                .setSql("amount = COALESCE(amount,0) + {0}", amount.getCent())
-                .setSql("total_amount = COALESCE(total_amount,0) + {0}", amount.getCent());
+                .setIncrBy(AccountPurseDO::getAmount, amount)
+                .setIncrBy(AccountPurseDO::getTotalAmount, amount);
         return accountPurseDAO.update(uw);
     }
 

@@ -6,14 +6,14 @@ import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.biz.order.model.vo.OrderSkuInfo;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
-import com.newzkl.platform.base.common.core.mybatis.handler.RawJsonStringTypeHandler;
+import com.newzkl.platform.base.common.core.utils.generator.BusinessCode;
+import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.dromara.autotable.annotation.Index;
-import org.dromara.autotable.annotation.OldColumnName;
 import org.dromara.mpe.autofill.annotation.JsonSerializable;
 
 import java.time.LocalDateTime;
@@ -38,6 +38,7 @@ public class SkuOrderDO extends BaseDO {
      * SKU订单号
      */
     @Index
+    @BusinessCode(BusinessType.ORDER_SKU)
     private String skuOrderNo;
     /**
      * 选品金额
@@ -106,20 +107,6 @@ public class SkuOrderDO extends BaseDO {
      */
     private Integer count;
     /**
-     * sku图片
-     */
-    private String skuImg;
-    /**
-     * sku销售属性
-     */
-    @JsonSerializable(typeHandler = RawJsonStringTypeHandler.class)
-    private String skuSaleAttribute;
-    /**
-     * sku供货价
-     */
-//    @OldColumnName("sku_supplier_price")
-    private Money supplierPrice;
-    /**
      * 门店SPU ID(store_goods 表, dataType=0)
      */
     private Long storeSpuId;
@@ -127,16 +114,6 @@ public class SkuOrderDO extends BaseDO {
      * 门店SKU ID(store_goods 表, dataType=1)
      */
     private Long storeSkuId;
-    /**
-     * sku采购价
-     */
-//    @OldColumnName("sku_sale_price")
-    private Money salePrice;
-    /**
-     * sku铺货价
-     */
-//    @OldColumnName("sku_store_price")
-    private Money storePrice;
     /**
      * 发货数量
      */

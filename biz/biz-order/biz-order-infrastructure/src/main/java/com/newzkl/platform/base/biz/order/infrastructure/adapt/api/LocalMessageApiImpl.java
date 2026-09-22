@@ -13,8 +13,10 @@ import com.newzkl.platform.base.biz.order.model.dto.RefundDTO;
 import com.newzkl.platform.base.biz.order.model.dto.SkuCountDTO;
 import com.newzkl.platform.base.biz.order.model.dto.SkuOrderDTO;
 import com.newzkl.platform.base.biz.order.model.event.*;
+import com.newzkl.platform.base.biz.order.model.req.DeliverCommand;
 import com.newzkl.platform.base.biz.order.model.req.query.SkuOrderQuery;
 import com.newzkl.platform.base.biz.order.model.support.api.order.RefundPassEvent;
+import com.newzkl.platform.base.biz.order.model.vo.OrderVO;
 import com.newzkl.platform.base.biz.order.model.vo.RefundItemVO;
 import com.newzkl.platform.base.common.core.mq.infrastructure.utils.MQUtil;
 import com.newzkl.platform.base.common.core.mq.model.constant.MQ;
@@ -69,7 +71,7 @@ public class LocalMessageApiImpl implements LocalMessageApi {
         // RefundDTO 关联键已改 String orderNo, 与事件的 Long orderId 不同名故不会自动映射;
         // 下游 BI 事实表(FactRefundDO/FactOrderDO/FactPaymentDO)统一按订单主键 Long 建外键,
         // 层折叠后 spuOrderId 即 order 主键(RefundDTO:228 setSpuOrderId(orderVO.getId())), 直接取用
-        refundPassEvent.setOrderId(refund.getSpuOrderId());
+        refundPassEvent.setOrderNo(refund.getOrderNo());
         // 业务真实发生时间(BI 宽表 eventTime 口径): RefundDTO 无同名属性, 需手动透传
         refundPassEvent.setOccurredAt(occurredAt);
         MQUtil.send(MQ.Tag.REFUND_PASS, refundPassEvent);
@@ -196,8 +198,10 @@ public class LocalMessageApiImpl implements LocalMessageApi {
     }
 
     @Override
-    public void publishOrderDelivery(OrderEnum.OrderType orderType, Long channelId, String outOrderNo, List<SkuCountDTO> skuDeliverList, String expressName, String expressNo) {
-        MQUtil.send(MQ.Tag.ORDER_DELIVERY_EVENT, new OrderDeliveryEvent(outOrderNo, channelId, orderType, skuDeliverList, expressName, expressNo));
+    public void orderDelivery(OrderVO orderVO, DeliverCommand deliverCommand) {
+        List<SkuCountDTO> skuCountDTOList = TransferUtils.transfers(deliverCommand.getDeliverItemCommandList(), SkuCountDTO.class);
+        MQUtil.send(MQ.Tag.ORDER_DELIVERY_EVENT, new OrderDeliveryEvent(orderVO.getOutOrderNo(), orderVO.getChannelId(), orderVO.getOrderType(),
+                skuCountDTOList, deliverCommand.getExpressCompanyName(), deliverCommand.getExpressNo()));
     }
 
     @Override
@@ -271,7 +275,7 @@ public class LocalMessageApiImpl implements LocalMessageApi {
                                                                    RefundEnum.State afterState, String operationContent, com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum operationType) {
         RefundOperationRecordRPC recordRPC = new RefundOperationRecordRPC();
         // 基础订单/售后单信息
-        recordRPC.setSpuOrderId(refund.getSpuOrderId());
+        recordRPC.setSpuOrderId(refund.getOrderId());
         recordRPC.setRefundId(refund.getId());
         // 操作人信息（封装重复的SecurityUtils调用）
         fillOperatorInfo(recordRPC);

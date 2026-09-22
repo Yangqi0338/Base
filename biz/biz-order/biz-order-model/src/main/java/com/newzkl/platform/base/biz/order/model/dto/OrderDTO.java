@@ -32,10 +32,6 @@ public class OrderDTO extends BaseDTO {
 	 */
 	private OrderEnum.OrderType orderType;
 	/**
-	 * 运营商ID
-	 */
-	private Long operatorId;
-	/**
 	 * 渠道商ID
 	 */
 	private Long channelId;
@@ -91,13 +87,17 @@ public class OrderDTO extends BaseDTO {
 	 */
 	private Money discountAmount;
 	/**
-	 * 渠道商待支付金额
+	 * 渠道商支付金额 = goodsAmount + serviceAmount
+	 */
+	private Money channelPayAmount;
+	/**
+	 * 订单金额(会员显示) = storeAmount + freightAmount - discountAmount
 	 */
 	private Money totalAmount;
 	/**
-	 * C端待支付金额
+	 * 会员支付金额
 	 */
-	private Money memberAmount;
+	private Money payAmount;
 	/**
 	 * 订单状态  (0, "新订单"),(1,"C端待付款"),(2,"渠道商待付款"),(3,"运营商待付款"),(4, "派发中"),(6,"待发货"),(8,"待收货"),(10,"已收货"),(12,"已完成"),(99,"已关闭"),
 	 */
@@ -145,6 +145,11 @@ public class OrderDTO extends BaseDTO {
      * 门店SKU ID集合(逗号分隔)
      */
     private String storeSkuId;
+
+    /**
+     * 门店SPU ID集合(逗号分隔, store_goods dataType=0)
+     */
+    private String storeGoodsId;
 
     /**
      * spuId
@@ -223,14 +228,24 @@ public class OrderDTO extends BaseDTO {
 				ThrowsException.exception(BaseErrorCode.PARAM);
 			}
 		}
-		// 渠道商待付 = 选品 + 运费 + 服务费 - 优惠; C端待付 = 铺货 + 运费 - 优惠
-		this.totalAmount = this.goodsAmount.add(this.freightAmount).add(this.serviceAmount).subtract(this.discountAmount);
-		this.memberAmount = this.storeAmount.add(this.freightAmount).subtract(this.discountAmount);
+		// 渠道商支付 = 选品 + 服务费; 订单金额(会员显示) = 铺货 + 运费 - 优惠; 会员支付 = 铺货 + 运费 - 优惠
+		this.channelPayAmount = this.goodsAmount.add(this.serviceAmount);
+		this.totalAmount = this.storeAmount.add(this.freightAmount).subtract(this.discountAmount);
+		this.payAmount = this.storeAmount.add(this.freightAmount).subtract(this.discountAmount);
 		this.orderState = OrderEnum.State.NEW;
+		this.memberPayState = CommonEnum.YesOrNo.NO;
+		this.channelPayState = CommonEnum.YesOrNo.NO;
 
 		// 聚合门店SKU ID集合(逗号分隔)
 		this.storeSkuId = skuOrderAmount.stream()
 				.map(SkuOrderDTO::getStoreSkuId)
+				.filter(Objects::nonNull)
+				.map(String::valueOf)
+				.distinct()
+				.collect(java.util.stream.Collectors.joining(","));
+		// 聚合门店SPU(store_goods dataType=0) ID集合(逗号分隔)
+		this.storeGoodsId = skuOrderAmount.stream()
+				.map(SkuOrderDTO::getStoreSpuId)
 				.filter(Objects::nonNull)
 				.map(String::valueOf)
 				.distinct()

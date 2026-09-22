@@ -1,13 +1,11 @@
 package com.newzkl.platform.base.biz.order.action.task;
 
 import cn.hutool.core.date.DateUtil;
-import com.alibaba.fastjson.JSONObject;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.SupplierApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.PayApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.SettleRepository;
 import com.newzkl.platform.base.biz.order.domain.service.SettleDomain;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleGoodsQuery;
-import com.newzkl.platform.base.common.ddd.facade.SettlementConfigOutVO;
 import com.newzkl.platform.base.biz.order.model.vo.ExecuteSettleRes;
 import com.newzkl.platform.base.biz.order.model.vo.SettleGoodsVO;
 import com.newzkl.platform.base.biz.order.model.vo.SettleOrderWaitVO;
@@ -130,7 +128,7 @@ public class SettleTaskJobHandler {
                 SupplierSettleReq supplierSettleReq = new SupplierSettleReq();
                 supplierSettleReq.setAccountId(supplierId);
                 supplierSettleReq.setSettleAmount(executeSettleRes.getSettleMoneyTotal());
-                supplierSettleReq.setJoinSettleOrderNo(executeSettleRes.getSettleRecordId());
+                supplierSettleReq.setJoinSettleOrderNo(executeSettleRes.getSettleRecordCode());
                 balancePayApi.supplierSettle(supplierSettleReq);
             }
         }
@@ -146,7 +144,7 @@ public class SettleTaskJobHandler {
                 SupplierSettleReq supplierSettleReq = new SupplierSettleReq();
                 supplierSettleReq.setAccountId(supplierId);
                 supplierSettleReq.setSettleAmount(executeSettleRes.getSettleMoneyTotal());
-                supplierSettleReq.setJoinSettleOrderNo(executeSettleRes.getSettleRecordId());
+                supplierSettleReq.setJoinSettleOrderNo(executeSettleRes.getSettleRecordCode());
                 balancePayApi.supplierSettle(supplierSettleReq);
             }
         }

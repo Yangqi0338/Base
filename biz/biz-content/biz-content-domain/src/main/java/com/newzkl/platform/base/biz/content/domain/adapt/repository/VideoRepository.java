@@ -2,7 +2,7 @@ package com.newzkl.platform.base.biz.content.domain.adapt.repository;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.model.enums.RecommendGroupEnum;
-import com.newzkl.platform.base.biz.content.model.video.entity.Video;
+import com.newzkl.platform.base.biz.content.model.video.entity.VideoDTO;
 import com.newzkl.platform.base.biz.content.model.video.query.VideoPageQuery;
 import com.newzkl.platform.base.biz.content.model.video.query.VideoQuery;
 import com.newzkl.platform.base.biz.content.model.video.req.VideoReq;
@@ -57,7 +57,7 @@ public interface VideoRepository {
      * @param query 列表查询条件
      * @return 视频领域实体列表
      */
-    List<Video> getVideoList(VideoQuery query);
+    List<VideoDTO> getVideoList(VideoQuery query);
 
     /**
      * 查询视频出参列表(按当前登录角色施加可见性)
@@ -78,7 +78,7 @@ public interface VideoRepository {
      * @param id 主键ID
      * @return 视频领域实体
      */
-    Video getById(Long id);
+    VideoDTO getById(Long id);
 
     /**
      * 按主键查询视频(按当前登录角色施加可见性校验)
@@ -89,7 +89,7 @@ public interface VideoRepository {
      * @param id 主键ID
      * @return 视频领域实体
      */
-    Video getVideoByIdForView(Long id);
+    VideoDTO getVideoByIdForView(Long id);
 
     /**
      * 取当前登录角色对应的推荐人群集合

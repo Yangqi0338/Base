@@ -33,8 +33,6 @@ public interface UserQueryService {
 
     SupplierVO supplierVO(Long supplierId);
 
-    ChannelEarningsConfigVO serviceFeeConfigVO(Long channelId);
-
     /**
      * 运营商供应商分页
      */

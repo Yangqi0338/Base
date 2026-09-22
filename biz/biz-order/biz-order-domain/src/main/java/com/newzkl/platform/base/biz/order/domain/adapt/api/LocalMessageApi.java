@@ -1,11 +1,10 @@
 package com.newzkl.platform.base.biz.order.domain.adapt.api;
 
-import com.newzkl.platform.base.biz.order.model.dto.OrderAgg;
 import com.newzkl.platform.base.biz.order.model.dto.RefundDTO;
-import com.newzkl.platform.base.biz.order.model.dto.SkuCountDTO;
 import com.newzkl.platform.base.biz.order.model.dto.SkuOrderDTO;
 import com.newzkl.platform.base.biz.order.model.dto.OrderDTO;
-import com.newzkl.platform.base.biz.order.model.support.api.order.OrderSyncHandleVO;
+import com.newzkl.platform.base.biz.order.model.req.DeliverCommand;
+import com.newzkl.platform.base.biz.order.model.vo.OrderVO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
@@ -126,18 +125,10 @@ public interface LocalMessageApi {
 
     /**
      * 发布订单发货业务事件
-     *
-     * <p>无条件发布 不做订单类型过滤: 由订阅方自行判定是否关心。原 {@code deliverNotify}
-     * 直接发 openapi 专用通知信封, 已废弃</p>
-     *
-     * @param orderType      订单类型
-     * @param channelId      下单主体账户ID
-     * @param outOrderNo     外部订单号
-     * @param skuDeliverList 本次发货的SKU与数量
-     * @param expressName    快递公司名称
-     * @param expressNo      快递单号
+     * @param orderVO
+     * @param deliverCommand
      */
-    void publishOrderDelivery(OrderEnum.OrderType orderType, Long channelId, String outOrderNo, List<SkuCountDTO> skuDeliverList, String expressName, String expressNo);
+    void orderDelivery(OrderVO orderVO, DeliverCommand deliverCommand);
 
     /**
      * 发布供货订单支付成功事件

@@ -76,9 +76,9 @@ public class SupplierVO extends BaseRes {
      */
     private String industryIdList;
     /**
-     * 上级甄选师ID
+     * 上级ID
      */
-    private Long inviteId;
+    private Long inviteAccountId;
     /**
      * 商品总数
      */
@@ -112,10 +112,6 @@ public class SupplierVO extends BaseRes {
      */
     private Integer goodsNotSaleCount;
     /**
-     * 结算配置
-     */
-    private String settlementConfigVO;
-    /**
      * 收货地址
      */
     private String receiveAddress;
@@ -123,10 +119,6 @@ public class SupplierVO extends BaseRes {
      * 入驻时间
      */
     private LocalDateTime inTime;
-    /**
-     * 联表:实名认证信息 : 格式:NameAuthVO
-     */
-    private String nameAuthVO;
     /**
      * 联表:邀请码
      */
@@ -151,9 +143,6 @@ public class SupplierVO extends BaseRes {
      * 总售后笔数
      */
     private Integer totalRefundNumber;
-    /**
-     * 总订单金额 (Money, 落库 BIGINT 分)
-     */
     /**
      * 总售后金额 (Money, 落库 BIGINT 分)
      */

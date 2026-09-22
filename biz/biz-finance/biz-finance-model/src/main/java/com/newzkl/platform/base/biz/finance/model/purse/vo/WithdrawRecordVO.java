@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.finance.model.purse.vo;
 
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import lombok.Data;
 
@@ -23,14 +24,9 @@ public class WithdrawRecordVO extends BaseRes {
     private Money amount;
 
     /**
-     * 提货积分
-     */
-    private Integer goodsPoints;
-
-    /**
      * 配置
      */
-    private String config;
+    private WithdrawConfigVO config;
 
     /**
      * 提现时间
@@ -45,6 +41,6 @@ public class WithdrawRecordVO extends BaseRes {
     /**
      * 状态
      */
-    private Integer state;
+    private AuditEnum.WithdrawSate state;
 
 }

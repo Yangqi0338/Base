@@ -112,12 +112,8 @@ public class SpuDO extends BaseDO {
      */
     private Money unitPrice;
 	/**
-	 * 总销量
+	 * 虚拟销量(创建时随机 0~10000)
 	 */
-	private Integer saleNum;
-    /**
-     * 虚拟销量
-     */
     private Integer virtualSaleNum;
 	/**
 	 * 渠道类型

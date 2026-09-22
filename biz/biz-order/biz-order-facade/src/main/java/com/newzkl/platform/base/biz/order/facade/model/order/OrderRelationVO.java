@@ -20,12 +20,4 @@ public class OrderRelationVO {
      * 供应商ID supplier_id
      */
     private Long supplierId;
-    /**
-     * 交易师ID dealer_id
-     */
-    private Long dealerId;
-    /**
-     * 运营商ID operator_id
-     */
-    private Long operatorId;
 }

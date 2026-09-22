@@ -21,14 +21,13 @@ public interface PackGoodsDAO extends BaseMapper<PackGoodsDO> {
      * @return 条件构造器
      */
     default BaseLambdaQueryWrapper<PackGoodsDO> getLw(PackGoodsQuery query) {
-        BaseLambdaQueryWrapper<PackGoodsDO> lw = new BaseLambdaQueryWrapper<>();
-        lw.notNullEq(PackGoodsDO::getId, query.getId())
-                .notNullEq(PackGoodsDO::getType, query.getType())
+        BaseLambdaQueryWrapper<PackGoodsDO> lw = new BaseLambdaQueryWrapper<PackGoodsDO>()
+                .notEmptyIn(PackGoodsDO::getType, query.getTypeList())
                 .notNullEq(PackGoodsDO::getLevel, query.getLevel())
                 .notNullEq(PackGoodsDO::getState, query.getState())
-                .notEmptyLike(PackGoodsDO::getName, query.getName());
-        lw.notEmptyIn(PackGoodsDO::getType, query.getTypeList());
-        lw.notEmptyIn(PackGoodsDO::getId, query.getIdList());
+                .notEmptyLike(PackGoodsDO::getName, query.getName())
+                .notEmptyIn(PackGoodsDO::getId, query.getIdList())
+        ;
         lw.orderBy(query);
         return lw;
     }

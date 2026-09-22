@@ -14,6 +14,10 @@ import java.time.LocalDateTime;
 @Data
 public class SettleRecordDTO extends BaseDTO {
 	/**
+	 * 结算单号
+	 */
+	private String code;
+	/**
 	 * 供应商ID
 	 */
 	private Long supplierId;

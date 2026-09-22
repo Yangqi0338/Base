@@ -190,14 +190,14 @@ public abstract class RepositorySupport {
     public <R, T extends BaseIdDO, M extends BaseMapper<T>> List<R> listOneField(M mapper, LambdaQueryWrapper<T> wrapper, SFunction<T, R> function) {
         return mapper.selectList(wrapper.clone()
 //                .select(function)
-        ).stream().map(function).collect(Collectors.toList());
+        ).stream().map(function).distinct().collect(Collectors.toList());
     }
 
     public <R, T extends BaseIdDO, M extends BaseMapper<T>> List<R> listOneField(M mapper, QueryWrapper<T> wrapper, SFunction<T, R> function) {
         LambdaMeta extract = LambdaUtils.extract(function);
         // TODO
         String implMethodName = extract.getImplMethodName();
-        return mapper.selectList(wrapper.clone().select(implMethodName)).stream().map(function).collect(Collectors.toList());
+        return mapper.selectList(wrapper.clone().select(implMethodName)).stream().map(function).distinct().collect(Collectors.toList());
     }
 
     public <R, T extends BaseIdDO, M extends BaseMapper<T>> List<R> listByIds2OneField(M mapper, List<Long> ids, SFunction<T, R> function) {

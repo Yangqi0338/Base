@@ -1,8 +1,15 @@
 package com.newzkl.platform.base.biz.account.model.assembler.identity;
 
+import com.newzkl.platform.base.common.ddd.facade.SettlementConfigOutVO;
+import com.newzkl.platform.base.common.ddd.facade.SettlementConfigVO;
+import com.newzkl.platform.base.common.ddd.facade.SupplierOutVO;
 import com.newzkl.platform.base.common.ddd.model.BaseAssembler;
+import com.newzkl.platform.base.common.ddd.model.BaseConvert;
 import com.newzkl.platform.base.biz.account.model.dto.SupplierDTO;
+import com.newzkl.platform.base.biz.account.model.req.SupplierCustomSaveReq;
+import com.newzkl.platform.base.biz.account.model.req.SupplierQuery;
 import com.newzkl.platform.base.biz.account.model.req.SupplierReq;
+import com.newzkl.platform.base.biz.account.model.res.SupplierAuditRes;
 import com.newzkl.platform.base.biz.account.model.res.SupplierRes;
 import com.newzkl.platform.base.biz.account.model.vo.SupplierAccountVO;
 import com.newzkl.platform.base.biz.account.model.vo.SupplierVO;
@@ -15,7 +22,7 @@ import org.mapstruct.Mappings;
  *
  * @author fang
  */
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", uses = {BaseConvert.class})
 public interface SupplierAssembler extends BaseAssembler<SupplierReq, SupplierVO> {
 
     @Override
@@ -55,4 +62,44 @@ public interface SupplierAssembler extends BaseAssembler<SupplierReq, SupplierVO
      * @ext 主数据 supplier, 副数据 account
      */
     SupplierRes vo2Res(SupplierVO supplierVO);
+
+    /**
+     * 供应商自定义保存请求转视图
+     *
+     * @param req 供应商自定义保存请求
+     * @return 供应商视图
+     */
+    SupplierVO customSaveReq2VO(SupplierCustomSaveReq req);
+
+    /**
+     * 供应商视图转对外出参
+     *
+     * @param vo 供应商视图
+     * @return 对外出参
+     */
+    SupplierOutVO vo2OutVO(SupplierVO vo);
+
+    /**
+     * 供应商联表视图转审核出参
+     *
+     * @param vo 供应商联表视图
+     * @return 审核出参
+     */
+    SupplierAuditRes accountVO2AuditRes(SupplierAccountVO vo);
+
+    /**
+     * 供应商视图转审核出参
+     *
+     * @param vo 供应商视图
+     * @return 审核出参
+     */
+    SupplierAuditRes vo2AuditRes(SupplierVO vo);
+
+    /**
+     * 结算配置视图转对外出参
+     *
+     * @param config 结算配置视图
+     * @return 对外出参
+     */
+    SettlementConfigOutVO config2OutVO(SettlementConfigVO config);
 }

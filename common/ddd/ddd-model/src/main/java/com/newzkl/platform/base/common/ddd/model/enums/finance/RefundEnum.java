@@ -2,6 +2,7 @@ package com.newzkl.platform.base.common.ddd.model.enums.finance;
 
 import com.baomidou.mybatisplus.annotation.EnumValue;
 import com.fasterxml.jackson.annotation.JsonValue;
+import com.newzkl.platform.base.common.core.model.enums.IEnum;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
@@ -14,7 +15,7 @@ public class RefundEnum {
 
     @AllArgsConstructor
     @Getter
-    public enum RefundType {
+    public enum RefundType implements IEnum<Integer> {
         /**
          * 仅退款
          */
@@ -25,7 +26,7 @@ public class RefundEnum {
         @EnumValue
         @JsonValue
         private final Integer code;
-        private final String info;
+        private final String value;
 
         public static RefundType getByCode(Integer code) {
             if (code == null) {
@@ -46,7 +47,7 @@ public class RefundEnum {
      */
     @Getter
     @AllArgsConstructor
-    public enum State {
+    public enum State implements IEnum<Integer> {
         /** 待渠道商审核 */
         CHANNEL_WAIT(0, "待渠道商审核"),
         /** 待供应商审核 */
@@ -72,7 +73,7 @@ public class RefundEnum {
         @EnumValue
         @JsonValue
         private final Integer code;
-        private final String info;
+        private final String value;
 
         public static State getByCode(Integer code) {
             if (code == null) {

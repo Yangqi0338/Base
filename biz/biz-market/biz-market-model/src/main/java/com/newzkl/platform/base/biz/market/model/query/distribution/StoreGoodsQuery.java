@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.market.model.query.distribution;
 
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
 import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
 import lombok.Data;
@@ -19,7 +20,11 @@ public class StoreGoodsQuery extends BizPageQuery {
      *
      * @ext 0：下架 1：上架
      */
-    private StoreGoodsEnum.State state;
+    private List<StoreGoodsEnum.State> stateList;
+
+    public void setState(StoreGoodsEnum.State state){
+        this.stateList = doWrapperList(stateList, state);
+    }
 
     /**
      * 状态 (排除)
@@ -28,13 +33,12 @@ public class StoreGoodsQuery extends BizPageQuery {
      */
     private StoreGoodsEnum.State stateNot;
 
-
     /**
      * 数据类型
      *
      * @ext 0：商品 1：sku
      */
-    private Integer dataType;
+    private StoreGoodsEnum.Type dataType;
 
     /**
      * 商品名称
@@ -42,9 +46,9 @@ public class StoreGoodsQuery extends BizPageQuery {
     private String goodsName;
 
     /**
-     * 商品id
+     * spu.id (原 goodsId 语义)
      */
-    private Long goodsId;
+    private Long spuId;
 
     /**
      * 渠道商id
@@ -52,19 +56,14 @@ public class StoreGoodsQuery extends BizPageQuery {
     private Long channelId;
 
     /**
-     * 门店id
-     */
-    private Long storeId;
-
-    /**
      * 零售价左
      */
-    private Integer sellPriceL;
+    private Money sellPriceL;
 
     /**
      * 零售价右
      */
-    private Integer sellPriceR;
+    private Money sellPriceR;
 
     /**
      * 门店名称
@@ -91,10 +90,18 @@ public class StoreGoodsQuery extends BizPageQuery {
      */
     private List<Long> goodsIds;
 
+    public void setGoodsId(Long goodsId){
+        this.goodsIds = doWrapperList(goodsIds, goodsId);
+    }
+
     /**
      * 门店id集合
      */
     private List<Long> storeIds;
+
+    public void setStoreId(Long storeId){
+        this.storeIds = doWrapperList(storeIds, storeId);
+    }
 
     /**
      * 分类id
@@ -104,5 +111,9 @@ public class StoreGoodsQuery extends BizPageQuery {
      * 是否推荐
      */
     private Boolean isRecommended;
+    /**
+     * 销量
+     */
+    private Integer sellNum;
 
 }

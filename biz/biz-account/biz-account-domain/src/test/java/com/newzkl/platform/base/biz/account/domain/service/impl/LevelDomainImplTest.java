@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.account.domain.service.impl;
 import com.newzkl.platform.base.biz.account.domain.repository.LevelRepository;
 import com.newzkl.platform.base.biz.account.domain.service.PackGoodsDomain;
 import com.newzkl.platform.base.biz.account.model.assembler.LevelAssembler;
+import com.newzkl.platform.base.biz.account.model.assembler.PackAssembler;
 import com.newzkl.platform.base.biz.account.model.pack.req.PackGoodsCommand;
 import com.newzkl.platform.base.biz.account.model.pack.res.PackGoodsRes;
 import com.newzkl.platform.base.biz.account.model.level.req.LevelQuery;
@@ -16,6 +17,7 @@ import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.ddd.facade.LevelRpcVO;
 import com.newzkl.platform.base.common.ddd.facade.PackGoodsInfo;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import org.junit.jupiter.api.BeforeEach;
@@ -63,26 +65,15 @@ class LevelDomainImplTest {
     /**
      * 以真实转换语义替代 MapStruct 生成实现, 避免测试依赖注解处理器产物
      */
-    private final LevelAssembler assembler = new LevelAssembler() {
-        @Override
-        public LevelVO req2VO(LevelReq entity) {
-            return TransferUtils.transfer(entity, LevelVO::new);
-        }
+    @Mock
+    private LevelAssembler levelAssembler;
 
-        @Override
-        public List<LevelVO> req2VO(List<LevelReq> entity) {
-            return TransferUtils.transfers(entity, LevelVO::new);
-        }
-
-        @Override
-        public LevelRes vo2Res(LevelVO it) {
-            return TransferUtils.transfer(it, LevelRes::new);
-        }
-    };
+    @Mock
+    private PackAssembler packAssembler;
 
     @BeforeEach
     void setUp() {
-        levelDomain = new LevelDomainImpl(levelRepository, assembler, packGoodsDomain);
+        levelDomain = new LevelDomainImpl(levelRepository, levelAssembler, packGoodsDomain, packAssembler);
     }
 
     /**
@@ -222,9 +213,9 @@ class LevelDomainImplTest {
     void levelPackShouldQueryByRoleAndFirstLevel() {
         when(packGoodsDomain.findByTypeAndLevel(any(), any())).thenReturn(null);
 
-        assertNull(levelDomain.levelPack(1002));
+        assertNull(levelDomain.levelPack(AccountEnum.Identity.CHANNEL));
 
-        verify(packGoodsDomain).findByTypeAndLevel(1002, 1);
+        verify(packGoodsDomain).findByTypeAndLevel(AccountEnum.Identity.CHANNEL, 1);
     }
 
     @Test
@@ -232,12 +223,12 @@ class LevelDomainImplTest {
     void levelPackShouldMapDomainResult() {
         PackGoodsRes res = new PackGoodsRes();
         res.setId(PACK_GOODS_ID);
-        res.setAmount(199);
+        res.setAmount(Money.of(199));
         res.setLevel(1);
-        res.setType(1002);
+        res.setType(AccountEnum.Identity.CHANNEL);
         when(packGoodsDomain.findByTypeAndLevel(any(), any())).thenReturn(res);
 
-        PackGoodsInfo info = levelDomain.levelPack(1002);
+        PackGoodsInfo info = levelDomain.levelPack(AccountEnum.Identity.CHANNEL);
         assertEquals(PACK_GOODS_ID, info.getId());
         assertEquals(199, info.getAmount());
         assertEquals(1, info.getLevel());

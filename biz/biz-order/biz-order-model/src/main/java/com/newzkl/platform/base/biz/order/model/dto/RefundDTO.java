@@ -7,6 +7,7 @@ import com.newzkl.platform.base.biz.order.model.req.RefundItemCommand;
 import com.newzkl.platform.base.biz.order.model.vo.*;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
 import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
@@ -28,6 +29,10 @@ import java.util.stream.Collectors;
 @Data
 public class RefundDTO extends BaseDTO {
 	/**
+	 * 售后单号
+	 */
+	private String code;
+	/**
 	 * 外部售后单号
 	 */
 	private String outRefundId;
@@ -36,13 +41,13 @@ public class RefundDTO extends BaseDTO {
 	 */
 	private String orderNo;
 	/**
-	 * SPU订单ID
+	 * 订单id
 	 */
-	private Long spuOrderId;
+	private Long orderId;
 	/**
 	 * 申请人角色
 	 */
-	private Long createRole;
+	private AccountEnum.Identity createRole;
 	/**
 	 * 订单类型 : 0 渠道商选品下单, 1 c端铺货下单
 	 */
@@ -234,7 +239,7 @@ public class RefundDTO extends BaseDTO {
 		this.storeId = orderVO.getStoreId();
 		this.memberId = orderVO.getMemberId();
 		this.setOrderNo(orderVO.getOrderNo());
-		this.setSpuOrderId(orderVO.getId());
+		this.setOrderId(orderVO.getId());
 		this.setSupplierId(orderVO.getSupplierId());
 		this.setChannelId(orderVO.getChannelId());
 		this.setSupplierAmount(supplierAmount);
@@ -245,7 +250,7 @@ public class RefundDTO extends BaseDTO {
         this.setServiceAmount(orderVO.getServiceAmount());
 		this.setFreightAmount(freightAmount);
 		this.setRefundState(RefundEnum.State.CHANNEL_WAIT);
-		this.setRefundStateLog(RefundEnum.State.CHANNEL_WAIT.getCode().toString());
+		this.setRefundStateLog(RefundEnum.State.CHANNEL_WAIT.getCodeStr());
 		this.setItem(refundItemList);
 	}
 }

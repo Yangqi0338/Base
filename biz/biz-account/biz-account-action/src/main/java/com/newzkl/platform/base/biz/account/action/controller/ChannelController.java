@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.account.action.controller;
 
 import com.newzkl.platform.base.biz.account.application.service.AccountService;
 import com.newzkl.platform.base.biz.account.domain.service.ChannelClientDomain;
+import com.newzkl.platform.base.biz.account.model.assembler.RegisterAssembler;
 import com.newzkl.platform.base.biz.account.model.dto.ChannelDTO;
 import com.newzkl.platform.base.biz.account.model.req.AdminRegisterIdentityReq;
 import com.newzkl.platform.base.biz.account.model.req.BIOperatorQuery;
@@ -12,7 +13,6 @@ import com.newzkl.platform.base.biz.account.model.vo.ChannelMiniFinanceVO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
-import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
 import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
@@ -42,6 +42,7 @@ public class ChannelController {
 
     private final ChannelClientDomain channelClientDomain;
     private final AccountService accountService;
+    private final RegisterAssembler registerAssembler;
 
     /**
      * 渠道商新增
@@ -58,7 +59,7 @@ public class ChannelController {
     @FuncPermission("新建渠道商")
     public PlatformResult<Long> create(@RequestBody @Validated ChannelRegisterReq req) {
         log.info("新增渠道商");
-        AdminRegisterIdentityReq registerReq = TransferUtils.transfer(req, AdminRegisterIdentityReq.class);
+        AdminRegisterIdentityReq registerReq = registerAssembler.channelReq2AdminReq(req);
         registerReq.setIdentity(AccountEnum.Identity.CHANNEL);
         return PlatformResult.success(accountService.identityCreate(registerReq));
     }
@@ -71,7 +72,7 @@ public class ChannelController {
      * @param req 渠道商修改请求
      * @return 空结果
      */
-    @RoleLimit({AccountEnum.Identity.PLATFORM, AccountEnum.Identity.CHANNEL, AccountEnum.Identity.MMT_CHANNEL})
+    @RoleLimit(client = {AccountEnum.Client.ADMIN, AccountEnum.Client.CHANNEL, AccountEnum.Client.MMT_CHANNEL})
     @PostMapping("/channelEdit")
     @FuncPermission("渠道商修改")
     public PlatformResult<Void> channelEdit(@Validated @RequestBody ChannelReq req) {

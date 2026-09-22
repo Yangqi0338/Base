@@ -30,12 +30,6 @@ import lombok.Data;
  *       属业务口径, 未在本仓推定</li>
  * </ul>
  *
- * <p><b>本仓无对应字段(能力缺失, 非改名)</b>: {@code upDealerId} / {@code upDealerName} /
- * {@code upDealerUsername} / {@code upOperatorId}(上级交易师与上级运营商链)、
- * {@code jfLicense} / {@code jfPermission} / {@code mkPermission} / {@code wxMpConfig}
- * (后四个前端 0 引用)。前者 yys-admin 有引用(如 {@code channelDetails.vue:450}
- * 用 {@code upDealerId} 查上级交易师), 需业务确认该链路存废。</p>
- *
  * <p>另: 旧 {@code creator} / {@code updater} 已由 {@code ExecutorDTO} 的
  * {@code creatorId}/{@code creatorName}/{@code updaterId}/{@code updaterName} 取代,
  * 属全仓统一改造; 实测 6 个前端仓对 {@code .creator}/{@code .updater} 零引用, 无需处理。</p>

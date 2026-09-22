@@ -106,14 +106,17 @@ public class OrderDO extends BaseDO {
     private Money serviceAmount;
     
     /**
-     * 渠道商待支付金额
+     * 渠道商支付金额 = goodsAmount + serviceAmount
+     */
+    private Money channelPayAmount;
+    /**
+     * 订单金额(会员显示) = storeAmount + freightAmount - discountAmount
      */
     private Money totalAmount;
-    
     /**
-     * C端待支付金额
+     * 会员支付金额
      */
-    private Money memberAmount;
+    private Money payAmount;
     
     /**
      * 订单状态
@@ -150,7 +153,9 @@ public class OrderDO extends BaseDO {
 
     /**
      * 订单快照
+     * @deprecated 已合并进 {@link OrderExt}, 保留兼容旧数据
      */
+    @Deprecated
     @JsonSerializable
     private OrderSnapVO orderSnapVO;
 

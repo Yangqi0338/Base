@@ -1,36 +1,36 @@
 package com.newzkl.platform.base.biz.finance.application.pay.service.impl;
 
-import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.finance.application.pay.service.CashPayService;
-import com.newzkl.platform.base.biz.finance.application.pay.service.PurchaseRecordService;
 import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseConfigDomain;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.*;
+import com.newzkl.platform.base.biz.finance.application.purse.service.GoodsSeatService;
 import com.newzkl.platform.base.biz.finance.domain.hf.HuiFuMethod;
-import com.newzkl.platform.base.biz.finance.domain.pay.service.OrderPayDomain;
+import com.newzkl.platform.base.biz.finance.domain.pay.service.PaymentDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
-import com.newzkl.platform.base.biz.finance.model.pay.req.PurchaseRecordReq;
 import com.newzkl.platform.base.biz.finance.model.pay.req.huifu.HuiFuPayReq;
+import com.newzkl.platform.base.biz.finance.model.pay.res.CourseOrderInfo;
+import com.newzkl.platform.base.biz.finance.model.pay.res.SeatPackageOrderInfo;
 import com.newzkl.platform.base.biz.finance.model.pay.res.StoreOrderInfo;
 import com.newzkl.platform.base.biz.finance.model.pay.res.TradeOrderInfoRes;
 import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuPayRes;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordReq;
+import com.newzkl.platform.base.biz.finance.model.purse.req.ChannelPurchaseGoodsSeatReq;
+import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseGoodsSeatReq;
+import com.newzkl.platform.base.biz.finance.model.purse.res.BalancePayRes;
 import com.newzkl.platform.base.common.core.model.enums.CacheKey;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.redis.RedisEnum;
 import com.newzkl.platform.base.common.core.redis.utils.RedisUtil;
-import com.newzkl.platform.base.common.ddd.facade.ChannelRegisterReq;
-import com.newzkl.platform.base.common.ddd.facade.OrderPayReq;
-import com.newzkl.platform.base.common.ddd.facade.PackOrderRpcVO;
+import com.newzkl.platform.base.common.ddd.facade.*;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.HuifuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -57,10 +57,10 @@ public class CashPayServiceImpl implements CashPayService {
      * 支付结果缓存过期分钟数
      */
     private static final long PAY_CACHE_EXPIRE_MINUTES = 60L;
-    private final OrderPayDomain orderPayService;
+    private final PaymentDomain orderPayService;
     private final AccountPurseDomain accountPurseService;
     private final AccountPurseConfigDomain accountPurseConfigService;
-    private final PurchaseRecordService purchaseRecordAction;
+    private final GoodsSeatService goodsSeatService;
     private final NotifyApi notifyApi;
     private final CourseApi courseApi;
     private final AccountApi accountApi;
@@ -118,12 +118,13 @@ public class CashPayServiceImpl implements CashPayService {
                 case DIVIDEND_BONUS:
                     break;
                 case GOODS_SEAT:
-                    PurchaseRecordReq saveCommand = new PurchaseRecordReq();
-                    saveCommand.setPayState(OrderEnum.State.SUCCESS);
-                    saveCommand.setTradeNo(tradeOrder.getTradeNo());
-                    saveCommand.setTripartiteTradeNo(thirdOrderNo);
-                    saveCommand.setIdentity(tradeOrder.getIdentity());
-                    purchaseRecordAction.seatPackageSaveOrUpdate(saveCommand);
+                    // 回调场景: 三方支付已完成, 只需增加商品位额度
+                    SeatPackageOrderInfo seatInfo = JSONUtil.toBean(tradeOrder.getOrderInfo(), SeatPackageOrderInfo.class);
+                    if (seatInfo != null && seatInfo.getPurchaseNum() > 0) {
+                        goodsSeatService.channelPurchaseGoodsSeat(accountId, seatInfo.getPurchaseNum(),
+                                tradeOrder.getPayAmount(), tradeOrder.getPayType(), tradeOrder.getIdentity(),
+                                tradeOrder.getTradeNo());
+                    }
                     break;
                 case STORE:
                     StoreOrderInfo storeOrderInfo = JSONUtil.toBean(tradeOrder.getOrderInfo(), StoreOrderInfo.class);
@@ -151,7 +152,11 @@ public class CashPayServiceImpl implements CashPayService {
                     storeApi.openStore(accountId, storeType, storeName, address);
                     break;
                 case COURSE:
-                    courseApi.paySuccess(orderId, thirdOrderNo);
+                    // 解析课程订单信息, 写入课程-用户拥有关系
+                    CourseOrderInfo courseOrderInfo = JSONUtil.toBean(tradeOrder.getOrderInfo(), CourseOrderInfo.class);
+                    if (courseOrderInfo != null && courseOrderInfo.getCourseId() != null) {
+                        courseApi.paySuccess(courseOrderInfo.getCourseId(), accountId, courseOrderInfo.getCourseNum());
+                    }
                     break;
                 default:
                     break;
@@ -187,6 +192,29 @@ public class CashPayServiceImpl implements CashPayService {
         return payRes;
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public PayBaseResult supplierPurchaseGoodsSeat(SupplierPurchaseGoodsSeatReq req) {
+        OrderPayReq orderPayReq = goodsSeatService.supplierPurchaseGoodsSeat(req);
+        if (orderPayReq == null) {
+            BalancePayResult payBaseResult = new BalancePayResult();
+            payBaseResult.setPayState(true);
+            return payBaseResult;
+        }
+        return orderPay(orderPayReq);
+    }
+
+    @Override
+    public PayBaseResult channelPurchaseGoodsSeat(ChannelPurchaseGoodsSeatReq req) {
+        OrderPayReq orderPayReq = goodsSeatService.channelPurchaseGoodsSeat(req);
+        if (orderPayReq == null) {
+            BalancePayResult payBaseResult = new BalancePayResult();
+            payBaseResult.setPayState(true);
+            return payBaseResult;
+        }
+        return orderPay(orderPayReq);
+    }
+
     /**
      * 组装汇付支付入参
      *
@@ -196,8 +224,7 @@ public class CashPayServiceImpl implements CashPayService {
         HuiFuPayReq huiFuPayReq = new HuiFuPayReq();
         huiFuPayReq.setTradeNo(tradeNo);
         huiFuPayReq.setGoodsInfo(req.getGoodsInfo());
-        // HuiFu 边界: Money → 分 Integer
-        huiFuPayReq.setPayAmount((int) req.getPayAmount().getCent());
+        huiFuPayReq.setPayAmount(req.getPayAmount());
         huiFuPayReq.setTradeType(switch (req.getPayType()) {
             case WX -> HuifuEnum.HuiFuTradeType.T_MINIAPP;
             case ALIPAY -> HuifuEnum.HuiFuTradeType.A_NATIVE;
@@ -222,7 +249,7 @@ public class CashPayServiceImpl implements CashPayService {
         req.setAccountType(accountType);
         req.setAlterType(alterType);
         req.setAmount(tradeOrder.getPayAmount());
-        req.setJoinRecordId(tradeOrder.getId());
+        req.setJoinRecordKey(tradeOrder.getTradeNo());
         req.setRemark(JSONUtil.toJsonStr(tradeOrder));
         return req;
     }

@@ -37,9 +37,8 @@ public class RefundOperationRecordDTO extends BaseDTO {
 
     /**
      * 操作方客户端类型
-     * @ext 对应 CommonEnum.Client 的 code(user/supplier/channel/admin)
      */
-    private String operatorClient;
+    private AccountEnum.Client operatorClient;
 
     /**
      * 操作方名称

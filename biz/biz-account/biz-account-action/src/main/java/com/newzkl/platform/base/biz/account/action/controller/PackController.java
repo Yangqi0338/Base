@@ -141,8 +141,6 @@ public class PackController {
     @PostMapping("order/page")
     public PlatformResult<Page<PackOrderRes>> packOrderPage(@RequestBody PackOrderQuery query) {
         AccountEnum.Identity identity = SecurityUtils.getIdentity();
-//        if (RoleEnum.CompanyRole.SELECTOR == role) {
-//            query.setAccountId(SecurityUtils.getAccountId());
         if (AccountEnum.Identity.PLATFORM != identity) {
             throw new PlatformException(BaseErrorCode.NOT_SERVICE);
         }

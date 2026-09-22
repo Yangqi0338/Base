@@ -5,9 +5,9 @@ import lombok.Data;
 @Data
 public class FullDeliverExcelVO {
     /**
-     * SPU订单ID
+     * 订单号
      */
-    private String spuOrderId;
+    private String orderNo;
     /**
      * 快递公司名称
      *

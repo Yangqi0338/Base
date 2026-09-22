@@ -67,7 +67,6 @@ public interface SpuDAO extends BaseMapper<SpuDO> {
                 .notEmptyEq(SpuDO::getOutSpuId, query.getOutSpuId())
                 .between(SpuDO::getSupplyPrice, query.getSupplyPriceStart(), query.getSupplyPriceEnd())
                 .between(SpuDO::getSalePrice, query.getSalePriceStart(), query.getSalePriceEnd())
-                .between(SpuDO::getSaleNum, query.getSaleNumStart(), query.getSaleNumEnd())
                 .between(SpuDO::getCreateTime, query.getCreateTime());
     }
 }

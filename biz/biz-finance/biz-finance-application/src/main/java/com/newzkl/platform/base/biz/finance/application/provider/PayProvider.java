@@ -1,13 +1,17 @@
 package com.newzkl.platform.base.biz.finance.application.provider;
 
+import cn.hutool.core.date.DateUtil;
+import cn.hutool.core.util.NumberUtil;
 import com.newzkl.platform.base.biz.finance.application.pay.service.CashPayService;
 import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseConfigDomain;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.MessageApi;
-import com.newzkl.platform.base.biz.finance.domain.pay.service.OrderPayDomain;
+import com.newzkl.platform.base.biz.finance.domain.hf.HuiFuMethod;
+import com.newzkl.platform.base.biz.finance.domain.pay.service.PaymentDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
 import com.newzkl.platform.base.biz.finance.facade.PayFacade;
 import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigSupplierVO;
-import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuPayRes;
+import com.newzkl.platform.base.biz.finance.model.pay.req.huifu.HuiFuRefundReq;
+import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuRefundRes;
 import com.newzkl.platform.base.common.ddd.facade.*;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
@@ -21,6 +25,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.RoundingMode;
+import java.time.LocalDateTime;
+
 /**
  * @author niu
  * @description: 余额支付api
@@ -31,7 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class PayProvider implements PayFacade {
 
-    private final OrderPayDomain orderPayDomain;
+    private final PaymentDomain paymentDomain;
     private final AccountPurseDomain purseDomain;
     private final AccountPurseConfigDomain purseConfigDomain;
     private final CashPayService cashPayService;
@@ -70,7 +77,7 @@ public class PayProvider implements PayFacade {
         subRecordReq.setPurseType(req.getPurseType());
         subRecordReq.setAmount(subTotalAmount);
         subRecordReq.setAlterType(PurseEnum.AlterType.ORDER_PAY);
-        subRecordReq.setJoinRecordId(req.getOrderNo());
+        subRecordReq.setJoinRecordKey(req.getOrderNo());
         try {
             purseDomain.subAmount(subRecordReq);
         }catch (Exception e) {
@@ -84,16 +91,16 @@ public class PayProvider implements PayFacade {
     @Transactional(rollbackFor = Exception.class)
     public MemberRefundRes sellAfterRefund(SellAfterRefundReq req) {
         MemberRefundRes refundRes = new MemberRefundRes();
-        TradeOrderInfoRes tradeOrderInfoRes = orderPayDomain.tradeOrderQueryByOrderNo(req.getOrderId());
+        TradeOrderInfoRes tradeOrderInfoRes = paymentDomain.tradeOrderQueryByOrderNo(req.getOrderNo());
         if (tradeOrderInfoRes != null) {
             // 客户退款 同步即可
             refundRes.setRefundNo(tradeOrderInfoRes.getTradeNo());
             try {
-//                HuiFuRefundRes huiFuRefundRes = memberRefund(req, tradeOrderInfoRes.getTradeNo(), tradeOrderInfoRes.getPayTime());
-//                refundRes.setThirdTradeNo(huiFuRefundRes.getHf_seq_id());
-//                if (!huiFuRefundRes.isSuccess()) {
-//                    refundRes.setRefundWarnMsg(huiFuRefundRes.getResp_desc());
-//                }
+                HuiFuRefundRes huiFuRefundRes = refund(req, tradeOrderInfoRes.getTradeNo(), tradeOrderInfoRes.getPayTime());
+                refundRes.setThirdTradeNo(huiFuRefundRes.getTripartiteNo());
+                if (!huiFuRefundRes.isSuccess()) {
+                    refundRes.setRefundWarnMsg(huiFuRefundRes.getRespDesc());
+                }
             } catch (Exception e) {
                 refundRes.setRefundWarnMsg(e.getMessage());
                 return refundRes;
@@ -108,12 +115,22 @@ public class PayProvider implements PayFacade {
             recordReq.setAccountType(PurseEnum.User.CHANNEL);
             recordReq.setPurseType(PurseEnum.Type.PURCHASE);
             recordReq.setAmount(req.getRefundAmount());
-            recordReq.setJoinRecordId(req.getOrderId());
+            recordReq.setJoinRecordKey(req.getSellAfterOrderNo());
             recordReq.setAlterType(PurseEnum.AlterType.SELL_AFTER);
             purseDomain.addAmount(recordReq);
         }
 
         return refundRes;
+    }
+
+    public HuiFuRefundRes refund(SellAfterRefundReq req, String tradeNo, LocalDateTime tradeDate) {
+        // C端原路退款 场景大多数是审核|定时任务,同步请求即可
+        HuiFuRefundReq refundReq = new HuiFuRefundReq();
+        refundReq.setSellAfterOrderNo(String.valueOf(req.getSellAfterOrderNo()));
+        refundReq.setTradeNo(tradeNo);
+        refundReq.setTradeDate(tradeDate);
+        refundReq.setRefundAmount(req.getRefundAmount());
+        return HuiFuMethod.refund(refundReq);
     }
 
     @Override
@@ -123,7 +140,7 @@ public class PayProvider implements PayFacade {
         recordReq.setAccountType(PurseEnum.User.CHANNEL);
         recordReq.setPurseType(PurseEnum.Type.GOODS_INCOME);
         recordReq.setAmount(req.getSettleAmount());
-        recordReq.setJoinRecordId(req.getJoinSettleOrderNo());
+        recordReq.setJoinRecordKey(req.getJoinSettleOrderNo());
         recordReq.setAlterType(PurseEnum.AlterType.CHANNEL_SETTLE);
         purseDomain.addAmount(recordReq);
         // 结算分润入账后发布渠道商分润收益事件(occurredAt 由 infra 打戳; settleOrderNo=结算单据标识供下游溯源)
@@ -154,7 +171,7 @@ public class PayProvider implements PayFacade {
         AccountPurseAlterRecordReq recordReq = TransferUtils.transfer(req, AccountPurseAlterRecordReq.class);
         // 关键字段全部显式 set: TransferUtils 是同名浅拷贝, 不匹配静默丢弃, 不可依赖
         recordReq.setAccountType(PurseEnum.User.SUPPLIER);
-        recordReq.setJoinRecordId(req.getJoinSettleOrderNo());
+        recordReq.setJoinRecordKey(req.getJoinSettleOrderNo());
         recordReq.setAlterType(PurseEnum.AlterType.SUPPLIER_SETTLE);
         if (supplierConfigVO.getDepositSettleSub() > 0) {
             // 按全局比例抽一部分结算款补充保证金账户

@@ -2,6 +2,7 @@ package com.newzkl.platform.base.common.ddd.facade;
 
 import com.newzkl.platform.base.common.core.model.money.Money;
 
+import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import lombok.Data;
 
@@ -15,12 +16,7 @@ import java.io.Serializable;
  * @author muc_fang
  */
 @Data
-public class OrderMessageVO implements Serializable {
-
-    /**
-     * 交易单ID
-     */
-    private Long id;
+public class OrderMessageVO extends BaseDTO {
 
     /**
      * 订单状态
@@ -33,19 +29,9 @@ public class OrderMessageVO implements Serializable {
     private Long supplierId;
 
     /**
-     * 交易师ID
-     */
-    private Long dealerId;
-
-    /**
      * 渠道商ID
      */
     private Long channelId;
-
-    /**
-     * 运营商ID
-     */
-    private Long operatorId;
 
     /**
      * SPU_ID

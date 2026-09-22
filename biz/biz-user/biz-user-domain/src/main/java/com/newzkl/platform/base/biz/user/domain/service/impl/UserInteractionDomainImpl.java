@@ -9,7 +9,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.interaction.InteractionEn
 import com.newzkl.platform.base.biz.user.model.interaction.query.BatchInteractionQuery;
 import com.newzkl.platform.base.biz.user.model.interaction.query.InteractionQuery;
 import com.newzkl.platform.base.biz.user.model.interaction.res.BatchInteractionResult;
-import com.newzkl.platform.base.biz.user.model.interaction.vo.InteractionRPCVO;
+import com.newzkl.platform.base.biz.user.model.interaction.vo.InteractionRPCRes;
 import com.newzkl.platform.base.biz.user.model.relation.req.InteractionAddReq;
 import com.newzkl.platform.base.biz.user.model.relation.res.InteractionCountRes;
 import com.newzkl.platform.base.biz.user.model.relation.dto.UserInteractionDTO;
@@ -72,7 +72,7 @@ public class UserInteractionDomainImpl implements UserInteractionDomain {
     }
 
     @Override
-    public Page<InteractionRPCVO> getUserInteractionsPage(InteractionQuery query) {
+    public Page<InteractionRPCRes> getUserInteractionsPage(InteractionQuery query) {
         return userInteractionRepository.queryByUserPage(query);
     }
 

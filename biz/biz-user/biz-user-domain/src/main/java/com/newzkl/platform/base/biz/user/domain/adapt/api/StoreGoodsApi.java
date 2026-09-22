@@ -1,6 +1,6 @@
 package com.newzkl.platform.base.biz.user.domain.adapt.api;
 
-import com.newzkl.platform.base.common.ddd.facade.DistributionRandomRpcVO;
+import com.newzkl.platform.base.common.ddd.facade.StoreGoodsRandomRpcRes;
 import com.newzkl.platform.base.common.ddd.facade.StoreGoodsDetailRpcVO;
 
 import java.util.List;
@@ -43,5 +43,5 @@ public interface StoreGoodsApi {
      * @param limitNum 每门店取几条
      * @return 门店ID到铺货商品列表的映射, 无数据返回空映射
      */
-    Map<Long, List<DistributionRandomRpcVO>> queryRandomDistributionByStoreIdList(List<Long> storeIdList, Integer limitNum);
+    Map<Long, List<StoreGoodsRandomRpcRes>> queryRandomDistributionByStoreIdList(List<Long> storeIdList, Integer limitNum);
 }

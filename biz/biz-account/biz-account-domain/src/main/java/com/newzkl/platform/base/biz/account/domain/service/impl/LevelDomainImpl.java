@@ -1,11 +1,12 @@
 package com.newzkl.platform.base.biz.account.domain.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
-import com.newzkl.platform.base.biz.account.domain.adapt.api.PackUpCheckCommand;
+import com.newzkl.platform.base.biz.account.model.req.cmd.PackUpCheckCommand;
 import com.newzkl.platform.base.biz.account.domain.repository.LevelRepository;
 import com.newzkl.platform.base.biz.account.domain.service.LevelDomain;
 import com.newzkl.platform.base.biz.account.domain.service.PackGoodsDomain;
 import com.newzkl.platform.base.biz.account.model.assembler.LevelAssembler;
+import com.newzkl.platform.base.biz.account.model.assembler.PackAssembler;
 import com.newzkl.platform.base.biz.account.model.level.req.LevelQuery;
 import com.newzkl.platform.base.biz.account.model.level.req.LevelReq;
 import com.newzkl.platform.base.biz.account.model.level.res.LevelRes;
@@ -47,6 +48,7 @@ public class LevelDomainImpl implements LevelDomain {
     private final LevelRepository levelRepository;
     private final LevelAssembler assembler;
     private final PackGoodsDomain packGoodsDomain;
+    private final PackAssembler packAssembler;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -87,12 +89,12 @@ public class LevelDomainImpl implements LevelDomain {
 
     @Override
     public List<LevelRes> pageList(LevelQuery query) {
-        return toResList(levelRepository.pageList(query).getRecords());
+        return TransferUtils.transfers(levelRepository.pageList(query).getRecords(), assembler::vo2Res);
     }
 
     @Override
     public List<LevelRes> list(LevelQuery query) {
-        return toResList(levelRepository.list(query));
+        return TransferUtils.transfers(levelRepository.list(query), assembler::vo2Res);
     }
 
     @Override
@@ -102,34 +104,13 @@ public class LevelDomainImpl implements LevelDomain {
     }
 
     @Override
-    public PackGoodsInfo levelPack(Integer roleId) {
-        PackGoodsRes res = packGoodsDomain.findByTypeAndLevel(roleId, DEFAULT_LEVEL_VALUE);
-        if (res == null) {
-            return null;
-        }
-        PackGoodsInfo info = new PackGoodsInfo();
-        info.setId(res.getId());
-        info.setAmount(res.getAmount());
-        info.setLevel(res.getLevel());
-        info.setType(res.getType() == null ? null : AccountEnum.Identity.getByCode(res.getType().longValue()));
-        return info;
+    public PackGoodsInfo levelPack(AccountEnum.Identity identity) {
+        PackGoodsRes res = packGoodsDomain.findByTypeAndLevel(identity, DEFAULT_LEVEL_VALUE);
+        return packAssembler.res2Info(res);
     }
 
     @Override
     public Integer packUpCheck(PackUpCheckCommand checkCommand) {
         return 0;
-    }
-
-    /**
-     * 领域视图列表转出参列表 (空集合而非 null)
-     *
-     * @param levelList 等级领域视图列表
-     * @return 等级出参列表
-     */
-    private List<LevelRes> toResList(List<LevelVO> levelList) {
-        if (CollUtil.isEmpty(levelList)) {
-            return new ArrayList<>();
-        }
-        return TransferUtils.transfers(levelList, assembler::vo2Res);
     }
 }

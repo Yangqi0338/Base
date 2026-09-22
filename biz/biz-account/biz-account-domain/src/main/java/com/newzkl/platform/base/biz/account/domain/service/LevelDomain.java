@@ -1,10 +1,11 @@
 package com.newzkl.platform.base.biz.account.domain.service;
 
-import com.newzkl.platform.base.biz.account.domain.adapt.api.PackUpCheckCommand;
+import com.newzkl.platform.base.biz.account.model.req.cmd.PackUpCheckCommand;
 import com.newzkl.platform.base.biz.account.model.level.req.LevelQuery;
 import com.newzkl.platform.base.biz.account.model.level.req.LevelReq;
 import com.newzkl.platform.base.biz.account.model.level.res.LevelRes;
 import com.newzkl.platform.base.common.ddd.facade.PackGoodsInfo;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 
 import java.util.List;
 
@@ -65,10 +66,10 @@ public interface LevelDomain {
     /**
      * 查询指定角色的一级入会礼包
      *
-     * @param roleId 角色 ID
+     * @param type 类型
      * @return 礼包商品信息, 端口未接线时返回 null
      */
-    PackGoodsInfo levelPack(Integer roleId);
+    PackGoodsInfo levelPack(AccountEnum.Identity type);
 
 	Integer packUpCheck(PackUpCheckCommand checkCommand);
 }

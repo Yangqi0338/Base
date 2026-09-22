@@ -16,9 +16,4 @@ public class BalancePayRes implements PayBaseRes {
      */
     private boolean payState;
 
-    /**
-     * 运营商支付状态
-     */
-    private boolean operatorPayState;
-
 }

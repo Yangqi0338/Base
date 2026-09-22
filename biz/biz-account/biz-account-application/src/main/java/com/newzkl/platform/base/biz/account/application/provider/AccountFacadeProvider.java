@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.account.application.provider;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.StrUtil;
 import com.newzkl.platform.base.biz.account.domain.policy.AbsIdentityPolicy;
 import com.newzkl.platform.base.biz.account.domain.policy.AbsIdentityPolicySupport;
 import com.newzkl.platform.base.biz.account.domain.repository.AccountRepository;
@@ -12,22 +13,20 @@ import com.newzkl.platform.base.biz.account.facade.AccountFacade;
 import com.newzkl.platform.base.biz.account.facade.model.AccountRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.MemberBriefRpcVO;
 import com.newzkl.platform.base.biz.account.model.auth.req.IdentityCustomSaveReq;
+import com.newzkl.platform.base.biz.account.model.dto.ChannelDTO;
 import com.newzkl.platform.base.biz.account.model.req.AccountQuery;
 import com.newzkl.platform.base.biz.account.model.req.AccountReq;
-import com.newzkl.platform.base.biz.account.model.dto.ChannelDTO;
 import com.newzkl.platform.base.biz.account.model.req.ChannelReq;
-import com.newzkl.platform.base.biz.account.model.req.IdentityRegisterRes;
-import com.newzkl.platform.base.biz.account.model.vo.MemberVO;
-import com.newzkl.platform.base.common.ddd.facade.AccountGroupVO;
 import com.newzkl.platform.base.biz.account.model.vo.AccountVO;
-import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.biz.account.model.vo.MemberVO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.ddd.facade.AccountGroupVO;
 import com.newzkl.platform.base.common.ddd.facade.AccountRpcVO;
 import com.newzkl.platform.base.common.ddd.facade.ChannelRegisterReq;
 import com.newzkl.platform.base.common.ddd.facade.IdentityRegisterRpcReq;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
-import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -122,14 +121,14 @@ public class AccountFacadeProvider implements AccountFacade {
 
     @Override
     public AccountRpcVO accountInfo(AccountRpcQuery query) {
-        AccountVO account = accountRepository.account(TransferUtils.transfer(query, AccountQuery::new));
-        return TransferUtils.transfer(account, AccountRpcVO::new);
+        AccountVO account = accountRepository.account(TransferUtils.transfer(query, AccountQuery.class));
+        return TransferUtils.transfer(account, AccountRpcVO.class);
     }
 
     @Override
     public List<AccountRpcVO> accountInfoList(AccountRpcQuery query) {
-        List<AccountVO> accountList = accountRepository.accountList(TransferUtils.transfer(query, AccountQuery::new));
-        return TransferUtils.transfers(accountList, AccountRpcVO::new);
+        List<AccountVO> accountList = accountRepository.accountList(TransferUtils.transfer(query, AccountQuery.class));
+        return TransferUtils.transfers(accountList, AccountRpcVO.class);
     }
 
     @Override

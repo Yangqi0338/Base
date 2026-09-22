@@ -2,13 +2,12 @@ package com.newzkl.platform.base.biz.market.domain.relation;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.model.dto.relation.ChannelSelectionScopeDTO;
-import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsRelationQueryDTO;
+import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsRelationQuery;
 import com.newzkl.platform.base.biz.market.model.dto.relation.MarketGoodsRelationDTO;
 import com.newzkl.platform.base.biz.market.model.query.relation.GoodsListPageQuery;
 import com.newzkl.platform.base.biz.market.model.query.relation.MarketGoodsPageQuery;
 import com.newzkl.platform.base.biz.market.model.req.relation.PlatformQueryMarketNotAddGoodsReq;
 import com.newzkl.platform.base.biz.market.model.req.relation.SaveGoodsRelationReq;
-import com.newzkl.platform.base.biz.market.model.req.relation.UpdateGoodsRelationReq;
 import com.newzkl.platform.base.biz.market.model.vo.relation.GoodsRelationListVO;
 import com.newzkl.platform.base.common.ddd.facade.ApiChannelSpuRelationVO;
 import com.newzkl.platform.base.common.ddd.facade.SpuRelevancyMarketVO;
@@ -35,12 +34,12 @@ public interface GoodsRelationDomain {
     /**
      * 分页查询商品关系列表
      */
-    Page<MarketGoodsRelationDTO> queryGoodsRelationPage(GoodsRelationQueryDTO query);
+    Page<MarketGoodsRelationDTO> queryGoodsRelationPage(GoodsRelationQuery query);
 
     /**
      * 不分页查询商品关系列表
      */
-    List<MarketGoodsRelationDTO> queryGoodsRelationListByDTO(GoodsRelationQueryDTO query);
+    List<MarketGoodsRelationDTO> queryGoodsRelationListByDTO(GoodsRelationQuery query);
 
     /**
      * 平台查询市场商品
@@ -76,8 +75,6 @@ public interface GoodsRelationDomain {
      */
     Page<ApiChannelSpuRelationVO> channelSpuRelationList(GoodsListPageQuery query);
 
-    void updateMarketGoodsLabel(UpdateGoodsRelationReq updateGoodsRelationReq);
-
     /**
      * 更新市场商品标签 (按账号+商品查询)
      */
@@ -86,9 +83,8 @@ public interface GoodsRelationDomain {
     /**
      * 反查订阅指定 SPU 的渠道商账户ID列表
      *
-     * <p>覆盖两条订阅路径并去重: 市场选品(relation_type=SELECT_GOODS 取 user_id)、
-     * 专区绑定(relation_type=MARKET_GOODS 取 market_id 再查 market_bind 中 bind_type=CHANNEL
-     * 且 state=YES 的 user_id)</p>
+     * <p>整合后单表: MARKET_GOODS 行取 market_id, 再查同表 MARKET_CHANNEL 行
+     * (target_id=渠道商id)</p>
      *
      * @param spuId SPU 主键
      * @return 渠道商账户ID列表 无订阅返回空列表

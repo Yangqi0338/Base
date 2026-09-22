@@ -1,0 +1,285 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.newzkl.platform.base.biz.market.infrastructure.dao.MarketRelationDAO">
+
+    <!-- 市场关系列表映射: target_id 别名为 goods_id 保展示层 VO 契约; sale_num->sellNum(spu), create_time->time -->
+    <resultMap id="GoodsRelationListResultMap"
+               type="com.newzkl.platform.base.biz.market.model.vo.relation.GoodsRelationListVO">
+        <id column="id" jdbcType="BIGINT" property="id"/>
+        <result column="goods_id" jdbcType="BIGINT" property="goodsId"/>
+        <result column="sale_num" jdbcType="INTEGER" property="sellNum"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="time"/>
+        <result column="name" jdbcType="VARCHAR" property="goodsName"/>
+        <result column="img" jdbcType="VARCHAR" property="goodsPicture"/>
+        <result column="state" jdbcType="INTEGER" property="state"/>
+        <result column="market_price" property="marketPrice"/>
+        <result column="market_name" jdbcType="VARCHAR" property="marketName"/>
+        <result column="market_id" jdbcType="BIGINT" property="marketId"/>
+        <result column="unit_price" property="unitPrice"/>
+        <result column="expand" jdbcType="LONGVARCHAR" property="expand"/>
+    </resultMap>
+
+    <!-- 统计SPU关联的市场数量 (迁移自 new-scm MarketGoodsRelationDAO.xml 的 getSpuRelevancyMarketNum) -->
+    <select id="getSpuRelevancyMarketNum"
+            resultType="com.newzkl.platform.base.common.ddd.facade.SpuRelevancyMarketVO">
+        SELECT
+            a.target_id as spuId,
+            COUNT(DISTINCT a.market_id) as marketNum
+        FROM
+            market_relation a
+        WHERE
+            a.relation_type = 2
+            <if test="spuIdList != null and spuIdList.size() > 0">
+                AND a.target_id IN
+                <foreach collection="spuIdList" item="item" separator="," close=")" open="(">
+                    #{item}
+                </foreach>
+            </if>
+        GROUP BY
+            a.target_id
+    </select>
+
+    <!-- 市场商品关系列表 (迁移自 new-scm MarketGoodsRelationDAO.xml 的 queryGoodsRelationList) -->
+    <!-- 源侧为裸参数, Base 签名是 @Param("req"), 全部加 req. 前缀 -->
+    <select id="queryGoodsRelationList" resultMap="GoodsRelationListResultMap">
+        select mgr.id, mgr.target_id as goods_id,mgr.create_time,mgr.market_id,mgr.expand,sp.`name`,sp.img,sp.state,sp.market_price,
+               mt.market_name,(sp.unit_price - sp.sale_price) as max_profit,sp.unit_price, sp.virtual_sale_num as sale_num
+        from market_relation mgr,spu sp,market mt
+        <where>
+            mgr.relation_type = 2
+            and mgr.target_id = sp.id
+            and mgr.market_id = mt.id
+            <if test="req.relationType != null">
+                and mgr.relation_type = #{req.relationType}
+            </if>
+            <if test="req.marketId != null">
+                and mgr.market_id = #{req.marketId}
+            </if>
+            <if test="req.goodsId != null">
+                and mgr.target_id = #{req.goodsId}
+            </if>
+            <if test="req.goodsName != null and req.goodsName.trim() != ''">
+                and sp.`name` like CONCAT('%',#{req.goodsName},'%')
+            </if>
+            <if test="req.categoryId != null">
+                and sp.`category_id` = #{req.categoryId}
+            </if>
+            <if test="req.salePriceL!=null">
+                <![CDATA[ AND sale_price >= #{req.salePriceL} ]]>
+            </if>
+            <if test="req.salePriceR!=null">
+                <![CDATA[ AND sale_price <= #{req.salePriceR} ]]>
+            </if>
+            <if test="req.spuState!=null">
+                and sp.`state` = #{req.spuState}
+            </if>
+            <if test="req.goodsIdList != null and req.goodsIdList.size() > 0">
+                and mgr.target_id  in
+                <foreach collection="req.goodsIdList" item="item" separator="," close=")" open="(">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+
+        order by mgr.create_time desc
+    </select>
+
+    <!-- 渠道商已绑定市场的商品关系列表 (迁移自 new-scm MarketGoodsRelationDAO.xml 的 queryClientBindMarketGoodsRelationList) -->
+    <!-- market_bind 并入: mb = market_relation 的 MARKET_CHANNEL(1) 行, target_id=渠道商id -->
+    <select id="queryClientBindMarketGoodsRelationList" resultMap="GoodsRelationListResultMap">
+        select mgr.id, mgr.target_id as goods_id,mgr.create_time,sp.virtual_sale_num as sale_num,sp.`name`,sp.img,sp.state,sp.market_price
+        from market_relation mb,market_relation mgr,spu sp
+        <where>
+            mb.market_id = mgr.market_id
+            and mb.relation_type = 1
+            and mgr.relation_type = 2
+            and mgr.target_id = sp.id
+            and mb.target_id = #{req.userId}
+            <if test="req.relationType != null">
+                and mgr.relation_type = #{req.relationType}
+            </if>
+            <if test="req.marketId != null">
+                and mb.market_id = #{req.marketId}
+            </if>
+            <if test="req.goodsName != null and req.goodsName.trim()!='' ">
+                and sp.`name` like CONCAT('%',#{req.goodsName},'%')
+            </if>
+            <if test="req.goodsId != null">
+                and mgr.target_id = #{req.goodsId}
+            </if>
+            <if test="req.categoryId != null">
+                and sp.category_id = #{req.categoryId}
+            </if>
+        </where>
+        <if test="req.timeSort != null">
+            <if test="req.timeSort == 1">
+                order by mgr.create_time desc
+            </if>
+            <if test="req.timeSort == 2">
+                order by mgr.create_time asc
+            </if>
+        </if>
+        <if test="req.priceSort != null">
+            <if test="req.priceSort == 1">
+                order by sp.sale_price desc
+            </if>
+            <if test="req.priceSort == 2">
+                order by sp.sale_price asc
+            </if>
+        </if>
+        <if test="req.profitSort != null">
+            <if test="req.profitSort == 1">
+                order by sp.max_profit desc
+            </if>
+            <if test="req.profitSort == 2">
+                order by sp.max_profit asc
+            </if>
+        </if>
+        <if test="req.timeSort == null and req.priceSort == null  and req.profitSort == null">
+            order by mgr.create_time desc
+        </if>
+    </select>
+
+    <!-- 平台添加市场商品-查询未添加商品 (迁移自 new-scm MarketGoodsRelationDAO.xml 的 platformQueryMarketNotAddGoodsList) -->
+    <select id="platformQueryMarketNotAddGoodsList" resultMap="GoodsRelationListResultMap">
+        select sp.id as goods_id,sp.`name`,sp.img,sp.virtual_sale_num as sale_num,mgr.id,sp.state,sp.market_price
+        from spu sp
+        left join market_relation mgr on sp.id = mgr.target_id and mgr.market_id = #{req.marketId} and mgr.relation_type = 2
+        where sp.audit_state = 2
+        <if test="req.goodsName != null">
+            and sp.name like CONCAT('%',#{req.goodsName},'%')
+        </if>
+        order by sp.create_time desc
+    </select>
+
+    <!-- 渠道商市场未选商品列表 (迁移自 new-scm MarketGoodsRelationDAO.xml 的 channelMarketGoodsList) -->
+    <!-- SELECT_GOODS(选品行)消亡: mgrn join 移除, choose 恒 0; mb = MARKET_CHANNEL(1) 行 -->
+    <select id="channelMarketNotSelectedGoodsList"
+            resultType="com.newzkl.platform.base.biz.market.model.vo.relation.GoodsRelationListVO">
+        select mgry.id,
+        mgry.market_id,
+        sp.`name` as goodsName,sp.img as goodsPicture,
+        sp.sale_price,sp.state,sp.unit_price,
+        0 as choose,
+        sp.create_time as time,
+
+        <!-- 排序字段 -->
+        sp.virtual_sale_num as sellNum,
+        (sp.unit_price - sp.sale_price) as maxProfit,
+        sp.market_price as marketPrice,
+        sp.sale_price as salePriceBegan,
+        sp.create_time as createTime
+    from market_relation mb
+        inner join market_relation mgry on mb.market_id = mgry.market_id and mgry.relation_type = 2
+        inner join spu sp on mgry.target_id = sp.id
+    where
+        mb.target_id = #{req.accountId}
+        and mb.relation_type = 1
+        and mb.market_id = #{req.marketId}
+        ${req.buildInSQL('marketIdList','mb.market_id')}
+        <if test="req.goodsName != null">
+            and sp.name like CONCAT('%',#{req.goodsName},'%')
+        </if>
+        <if test="req.categoryId != null">
+            and sp.category_id = #{req.categoryId}
+        </if>
+        <if test="req.salePriceL != null and req.salePriceR != null">
+            and (sp.sale_price between #{req.salePriceL} and #{req.salePriceR} or sp.sale_price between
+            #{req.salePriceL} and #{req.salePriceR})
+        </if>
+        ${req.buildBetweenSQL('sp.unit_price','unitPriceL','unitPriceR')}
+        ${req.buildBetweenSQL('(sp.unit_price - sp.sale_price)','maxProfitL','maxProfitR')}
+        ${req.buildBetweenSQL('sp.virtual_sale_num','sellNumL','sellNumR')}
+        ${req.sortSQL}
+    </select>
+
+    <!-- 开放API-渠道商SPU关系列表 (迁移自 new-scm MarketGoodsRelationDAO.xml 的 selectList) -->
+    <!-- mgr.user_id 并入 target_id (渠道商id); expand 替代原 goods_info -->
+    <select id="channelSpuRelationList"
+            resultType="com.newzkl.platform.base.common.ddd.facade.ApiChannelSpuRelationVO">
+        select mgr.id,mt.market_type,sp.id as spu_id,sp.`name`,sp.img,sp.state as spu_state,sp.unit_price,mgr.expand
+        from market_relation mgr,spu sp,market mt
+        <where>
+            mgr.target_id = sp.id
+            and mgr.market_id = mt.id
+            and mgr.relation_type = #{req.relationType}
+            <if test="req.marketId != null">
+                and mgr.market_id = #{req.marketId}
+            </if>
+            <if test="req.goodsName != null and req.goodsName != ''">
+                and sp.`name` like CONCAT('%',#{req.goodsName},'%')
+            </if>
+            <if test="req.categoryId != null">
+                and sp.`category_id` = #{req.categoryId}
+            </if>
+            <if test="req.spuState != null">
+                and sp.`state` = #{req.spuState}
+            </if>
+            <if test="req.goodsIdList != null and req.goodsIdList.size() > 0">
+                and mgr.target_id  in
+                <foreach collection="req.goodsIdList" item="item" separator="," close=")" open="(">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+        ${req.sortSQL}
+    </select>
+
+    <!-- 绑定市场商品分页 (迁移自 new-scm MarketBindDAO.xml 的 queryMarketGoods;
+         mb = market_relation 的 MARKET_CHANNEL(1) 行, mgr = MARKET_GOODS(2) 行) -->
+    <select id="queryMarketGoods"
+            resultType="com.newzkl.platform.base.biz.market.model.vo.market.BindMarketGoodsRes">
+        SELECT
+            mgr.id,
+            mgr.target_id as goods_id,
+            mgr.create_time,
+            mgr.market_id,
+            sp.virtual_sale_num as sale_num,
+            sp.`name`,
+            sp.img,
+            sp.state,
+            sp.market_price,
+            m.market_name
+        FROM
+        market_relation mb
+        LEFT JOIN market m ON mb.market_id = m.id
+        LEFT JOIN market_relation mgr ON mgr.market_id = m.id AND mgr.relation_type = 2
+        LEFT JOIN spu sp ON mgr.target_id = sp.id
+        <where>
+            mb.relation_type = 1
+            <if test="query.userId != null">
+                and mb.target_id = #{query.userId}
+            </if>
+            <if test="query.marketId != null">
+                and mgr.market_id = #{query.marketId}
+            </if>
+            <if test="query.relationType != null">
+                and mgr.relation_type = #{query.relationType}
+            </if>
+            <if test="query.goodsId != null">
+                and mgr.target_id = #{query.goodsId}
+            </if>
+            ${query.buildInSQL('goodsIdList', 'mgr.target_id')}
+            <if test="query.goodsName != null and query.goodsName != ''">
+                and sp.`name` like CONCAT('%',#{query.goodsName},'%')
+            </if>
+            <if test="query.categoryId != null">
+                and sp.category_id = #{query.categoryId}
+            </if>
+            <if test="query.spuState != null and query.spuState != ''">
+                and sp.`state` = #{query.spuState}
+            </if>
+        </where>
+        ${query.sortSQL}
+    </select>
+
+    <!-- 渠道商绑定市场的可选商品 ID 并集 (市场有效绑定 ⋈ 市场有效商品, 供选品助手范围过滤) -->
+    <select id="channelSelectionSpuIds" resultType="java.lang.Long">
+        select distinct mrc.target_id
+        from market_relation mrg
+        left join market_relation mrc on mrg.market_id = mrc.market_id
+        and mrc.relation_type = 2
+        where mrg.target_id = #{channelId}
+        and mrg.relation_type = 1
+    </select>
+</mapper>

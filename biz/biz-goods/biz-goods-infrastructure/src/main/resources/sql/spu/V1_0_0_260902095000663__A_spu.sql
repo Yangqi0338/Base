@@ -5,7 +5,7 @@ ALTER TABLE
   MODIFY COLUMN `scroll_img` text NULL COMMENT 'scrollImg',
   MODIFY COLUMN `search_key` varchar(255) NULL COMMENT 'searchKey',
   MODIFY COLUMN `img` varchar(255) NULL COMMENT 'img',
-  MODIFY COLUMN `video` varchar(255) NULL COMMENT 'video',
+  MODIFY COLUMN `videoDTO` varchar(255) NULL COMMENT 'videoDTO',
   MODIFY COLUMN `detail` text NULL COMMENT 'detail',
   MODIFY COLUMN `account_id` bigint NULL COMMENT 'accountId',
   MODIFY COLUMN `category_id` bigint NULL COMMENT 'categoryId',

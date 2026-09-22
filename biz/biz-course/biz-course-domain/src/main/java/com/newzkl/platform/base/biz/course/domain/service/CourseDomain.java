@@ -13,6 +13,10 @@ import com.newzkl.platform.base.biz.course.model.course.req.CourseDetailReq;
 import com.newzkl.platform.base.biz.course.model.course.req.CourseReq;
 import com.newzkl.platform.base.biz.course.model.course.res.AppCourseRes;
 import com.newzkl.platform.base.biz.course.model.course.res.CourseRes;
+import com.newzkl.platform.base.biz.course.model.purchase.query.UserPurchasedCoursePageReq;
+import com.newzkl.platform.base.biz.course.model.purchase.req.CoursePurchaseReq;
+import com.newzkl.platform.base.biz.course.model.purchase.res.CoursePurchaseCreateRes;
+import com.newzkl.platform.base.biz.course.model.purchase.res.UserPurchasedCourseRes;
 
 import java.util.List;
 import java.util.Map;
@@ -102,7 +106,7 @@ public interface CourseDomain {
      * @param id 课程主键
      * @return 课程视图
      */
-    CourseRes appGetById(Long id);
+    AppCourseRes appGetById(Long id);
 
     /**
      * 按课程编码查课程(C 端), 回填当前用户是否已购买
@@ -346,4 +350,32 @@ public interface CourseDomain {
      * @return 是否成功
      */
     boolean recoverChapter(Long id);
+
+    /**
+     * 课程购买下单
+     *
+     * <p>先检查是否已购买, 再调用 finance Payment 发起支付。
+     * 售价为 0 直接置支付成功并写入拥有关系, 否则返回支付二维码。</p>
+     *
+     * @param req 购买入参(userId 由登录态覆写)
+     * @return 下单出参(含支付二维码)
+     */
+    CoursePurchaseCreateRes createCoursePurchaseRecord(CoursePurchaseReq req);
+
+    /**
+     * 分页查用户已购课程 (装配课程/讲师/分类/观看统计)
+     *
+     * @param req 分页查询条件
+     * @return 分页结果
+     */
+    IPage<UserPurchasedCourseRes> pageUserPurchasedCourse(UserPurchasedCoursePageReq req);
+
+    /**
+     * 支付成功回调 → 写入课程-用户拥有关系
+     *
+     * @param courseId 课程ID
+     * @param accountId 账号ID
+     * @param courseNo 课程编号
+     */
+    void paySuccess(Long courseId, Long accountId, String courseNo);
 }

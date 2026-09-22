@@ -17,6 +17,7 @@ import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.utils.spring.SecurityContextHolder;
 import com.newzkl.platform.base.common.ddd.facade.SettlementConfigOutVO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.ddd.facade.SettlementConfigVO;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.xxl.job.core.biz.model.ReturnT;
@@ -62,22 +63,22 @@ public class OrderRepairJobHandler {
         List<SkuOrderDTO> skuOrderVOList = orderRepository.skuOrderList(skuOrderQuery).getRecords();
         List<Long> supplierIdList = skuOrderVOList.stream().map(SkuOrderDTO::getSupplierId).distinct().collect(Collectors.toList());
         List<SettlementConfigOutVO> settleList = orderRepository.settlementConfigBatch(supplierIdList);
-        Map<Long, SettlementConfigOutVO> settleMap = settleList.stream().collect(Collectors.toMap(SettlementConfigOutVO::getId, Function.identity()));
+        Map<Long, SettlementConfigVO> settleMap = settleList.stream().collect(Collectors.toMap(SettlementConfigOutVO::getId, SettlementConfigOutVO::getConfig));
         for (SkuOrderDTO skuOrder : skuOrderVOList) {
             if(skuOrder.getSupplierId() < 1000000
                 ||CommonEnum.YesOrNo.YES == skuOrder.getSettleSendState()){
                 continue;
             }
-            SettlementConfigOutVO settlementConfigRpcVO = settleMap.get(skuOrder.getSupplierId());
-            if(settlementConfigRpcVO == null){
+            SettlementConfigVO settlementConfigVO = settleMap.get(skuOrder.getSupplierId());
+            if(settlementConfigVO == null){
                 ThrowsException.exception(BaseErrorCode.PARAM, "供应商结算配置异常");
             }
-            if(EarningsEnum.SettleType.ORDER_SUCCESS == settlementConfigRpcVO.getOrderType()){
-                if(Collections.singletonList(OrderEnum.State.SUCCESS).contains(skuOrder.getOrderState())){
+            if(EarningsEnum.SettleType.ORDER_SUCCESS == settlementConfigVO.getOrderType()){
+                if(OrderEnum.State.SUCCESS  == skuOrder.getOrderState()){
                     waitSettlementOrder.add(skuOrder);
                     waitSettlementOrderId.add(skuOrder.getId());
                 }
-            }else if(EarningsEnum.SettleType.RECEIVE == settlementConfigRpcVO.getOrderType()){
+            }else if(EarningsEnum.SettleType.RECEIVE == settlementConfigVO.getOrderType()){
                 if(Arrays.asList(OrderEnum.State.DOWN_RECEIVE, OrderEnum.State.SUCCESS).contains(skuOrder.getOrderState())){
                     waitSettlementOrder.add(skuOrder);
                     waitSettlementOrderId.add(skuOrder.getId());
@@ -114,11 +115,11 @@ public class OrderRepairJobHandler {
         List<SkuOrderDTO> waitSettlementOrder = new ArrayList<>();
         List<Long> supplierIdList = skuOrderVOList.stream().map(SkuOrderDTO::getSupplierId).distinct().collect(Collectors.toList());
         List<SettlementConfigOutVO> settlementConfigList = orderRepository.settlementConfigBatch(supplierIdList);
-        Map<Long, SettlementConfigOutVO> settlementConfigMap = settlementConfigList.stream().collect(Collectors.toMap(SettlementConfigOutVO::getId, Function.identity()));
+        Map<Long, SettlementConfigVO> settlementConfigMap = settlementConfigList.stream().collect(Collectors.toMap(SettlementConfigOutVO::getId, SettlementConfigOutVO::getConfig));
         for (SkuOrderDTO skuOrderVO : skuOrderVOList) {
-            SettlementConfigOutVO settlementConfigVO = settlementConfigMap.get(skuOrderVO.getSupplierId());
+            SettlementConfigVO settlementConfigVO = settlementConfigMap.get(skuOrderVO.getSupplierId());
             if(settlementConfigVO == null) {
-                //ThrowsException.exception(BaseErrorCode.PARAM, "供应商结算配置异常");
+                ThrowsException.exception(BaseErrorCode.PARAM, "供应商结算配置异常");
                 continue;
             }
             if(EarningsEnum.SettleType.RECEIVE == settlementConfigVO.getOrderType()){

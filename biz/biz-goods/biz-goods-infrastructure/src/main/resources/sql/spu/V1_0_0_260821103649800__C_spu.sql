@@ -4,7 +4,7 @@ CREATE TABLE `spu` (
   `title` varchar(255) NULL COMMENT '标题(查询)',
   `scroll_img` text NULL COMMENT '轮播图',
   `img` varchar(255) NULL COMMENT '图片',
-  `video` varchar(255) NULL COMMENT '视频',
+  `videoDTO` varchar(255) NULL COMMENT '视频',
   `detail` text NULL COMMENT '详情',
   `account_id` bigint NULL COMMENT '账号ID',
   `category_id` bigint NULL COMMENT '所属平台分类',

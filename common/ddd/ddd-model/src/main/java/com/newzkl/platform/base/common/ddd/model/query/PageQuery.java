@@ -59,6 +59,13 @@ public class PageQuery extends QuerySupport {
         return (T) this;
     }
 
+    /* 赋值 */
+    public <T extends PageQuery> T reset(PageQuery pageQuery) {
+        this.pageNo = pageQuery.getPageNo();
+        this.pageSize = pageQuery.getPageSize();
+        return (T) this;
+    }
+
     @AssertTrue(message = "分页参数错误")
     public boolean isParamsValid() {
         if (nonPaged) {

@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.market.infrastructure.adapt.api;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.facade.ISpuFacade;
 import com.newzkl.platform.base.biz.goods.facade.model.SkuQuery;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.GoodsApi;
@@ -62,6 +63,14 @@ public class GoodsApiImpl implements GoodsApi {
             return new ArrayList<>();
         }
         return spuFacade.spu(spuQuery);
+    }
+
+    @Override
+    public Page<ApiSpuVO> spuPage(SpuQuery spuQuery) {
+        if (spuQuery == null) {
+            return new Page<>();
+        }
+        return spuFacade.spuPage(spuQuery);
     }
 
     @Override

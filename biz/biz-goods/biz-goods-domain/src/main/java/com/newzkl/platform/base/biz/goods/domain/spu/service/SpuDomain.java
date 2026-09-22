@@ -133,11 +133,6 @@ public interface SpuDomain {
     GoodsCountVO goodsCountVO(Long supplierId);
 
     /**
-     * sku查询
-     */
-    SkuVO skuVO(Long skuId);
-
-    /**
      * spuAttribute查询
      */
     SpuAttributeVO spuAttributeById(Long spuAttributeId);

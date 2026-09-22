@@ -13,14 +13,6 @@ import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
  */
 public interface LevelFacade {
     /**
-     * 甄选师等级配置值对象
-     *
-     * @param level 甄选师等级
-     * @return
-     */
-    LevelRpcVO selectorLevelVO(Integer level);
-
-    /**
      * 等级计算 : null 表示不满足任何等级
      *
      * @param conditionCommand

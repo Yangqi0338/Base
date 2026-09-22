@@ -90,15 +90,4 @@
         </foreach>
     </select>
 
-    <!-- 刷新加价比例 (迁移自 new-scm SkuDAO.xml 的 refreshSalePriceRate;
-         sale_price/supply_price 以分存储, 比值无量纲不受单位影响) -->
-    <update id="refreshSalePriceRate">
-        update sku set
-            sale_price_rate = ROUND(sale_price / supply_price, 2)
-        where id in
-        <foreach collection="skuIdList" item="item" separator="," close=")" open="(">
-            #{item}
-        </foreach>
-    </update>
-
 </mapper>

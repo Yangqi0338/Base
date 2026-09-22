@@ -1,5 +1,5 @@
 ALTER TABLE
-  `video` MODIFY COLUMN `id` bigint NOT NULL COMMENT '主键ID',
+  `videoDTO` MODIFY COLUMN `id` bigint NOT NULL COMMENT '主键ID',
   MODIFY COLUMN `name` varchar(255) NULL COMMENT '视频名称',
   MODIFY COLUMN `category_id` bigint NULL COMMENT '分类ID',
   MODIFY COLUMN `is_visible` int NULL COMMENT '是否显示(0-不显示, 1-显示)[1是,0否]',

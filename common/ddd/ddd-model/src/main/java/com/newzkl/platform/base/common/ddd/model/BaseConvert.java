@@ -68,4 +68,39 @@ public class BaseConvert {
         return JSONUtil.toBean(shipJson, Map.class);
     }
 
+    /**
+     * Integer code → IEnum 枚举实例
+     *
+     * <p>MapStruct {@code @Named} 方法: 源字段为 Integer code, 目标字段为 IEnum 枚举时引用。
+     * 用法: {@code @Mapping(target="xxx", qualifiedByName="code2Enum")}</p>
+     *
+     * @param code  枚举 code (Integer)
+     * @param clazz 目标枚举类 (必须实现 IEnum&lt;Integer&gt;)
+     * @return 枚举实例, code 为 null 或无法识别时返回 null
+     */
+    @Named("code2Enum")
+    public <E extends Enum<?> & com.newzkl.platform.base.common.core.model.enums.IEnum<Integer>> E code2Enum(Integer code, Class<E> clazz) {
+        if (code == null) return null;
+        for (E constant : clazz.getEnumConstants()) {
+            if (code.equals(constant.getCode())) {
+                return constant;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * IEnum 枚举实例 → Integer code
+     *
+     * <p>MapStruct {@code @Named} 方法: 源字段为 IEnum 枚举, 目标字段为 Integer 时引用。
+     * 用法: {@code @Mapping(target="xxx", qualifiedByName="enum2Code")}</p>
+     *
+     * @param enumVal 枚举实例
+     * @return code, null 则返回 null
+     */
+    @Named("enum2Code")
+    public Integer enum2Code(com.newzkl.platform.base.common.core.model.enums.IEnum<?> enumVal) {
+        return enumVal == null ? null : (Integer) enumVal.getCode();
+    }
+
 }

@@ -23,11 +23,11 @@ public class FinanceApiImpl implements FinanceApi {
     @Override
     public PalletScopeEnum.Scope getPalletScope(Long channelId) {
         if (channelId == null) {
-            return PalletScopeEnum.Scope.BIND_MARKET;
+            return PalletScopeEnum.Scope.ALL_PLATFORM;
         }
         ChannelConfigRes config = accountConfigFacade.queryChannelConfig(channelId);
         if (config == null || config.getPalletScope() == null) {
-            return PalletScopeEnum.Scope.BIND_MARKET;
+            return PalletScopeEnum.Scope.ALL_PLATFORM;
         }
         return config.getPalletScope();
     }

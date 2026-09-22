@@ -6,7 +6,7 @@ import com.newzkl.platform.base.biz.user.domain.adapt.api.*;
 import com.newzkl.platform.base.biz.user.domain.adapt.repository.UserFollowRepository;
 import com.newzkl.platform.base.biz.user.domain.adapt.repository.UserInteractionRepository;
 import com.newzkl.platform.base.biz.user.model.relation.res.UserHomePageRes;
-import com.newzkl.platform.base.common.ddd.facade.DistributionRandomRpcVO;
+import com.newzkl.platform.base.common.ddd.facade.StoreGoodsRandomRpcRes;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -80,7 +80,7 @@ public class UserHomePageServiceImpl implements UserHomePageService {
         storeInfo.setStoreName(store.getName());
         storeInfo.setStoreLogo(store.getLogo());
 
-        List<DistributionRandomRpcVO> goods = storeGoodsApi
+        List<StoreGoodsRandomRpcRes> goods = storeGoodsApi
                 .queryRandomDistributionByStoreIdList(List.of(store.getId()), GOODS_LIMIT)
                 .get(store.getId());
         if (CollUtil.isNotEmpty(goods)) {

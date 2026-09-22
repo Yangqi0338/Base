@@ -58,25 +58,6 @@ public class MarketGoodsController {
     }
 
     /**
-     * 渠道商市场选品
-     *
-     * <p>行为差异: 旧 application 层落库后另调 user 域 {@code ChannelFacade#editMarketCount}
-     * 累加渠道商选品计数, 并按 {@code RedisEnum.Key.CHANNEL_RELATION} 删除该渠道商的选品缓存;
-     * 两者均属跨域出站, Base 侧 market 域无对应端口 (补则须为 biz-market-infrastructure
-     * 增加 {@code biz-account-facade} 依赖), 故计数与缓存清理未接线, 与同类
-     * {@code operatorBindOneMarket} / {@code saveTwoLevelMarket} 的处理一致。</p>
-     *
-     * @param req 保存商品关系请求
-     * @return 操作结果
-     */
-    @PostMapping("/saveMarketGoodsSelectRelation")
-    @FuncPermission("渠道商市场选品")
-    public PlatformResult<Object> saveMarketGoodsSelectRelation(@RequestBody SaveGoodsRelationReq req) {
-        marketGoodsService.saveMarketGoodsSelectRelation(req, SecurityUtils.getAccountId());
-        return PlatformResult.success();
-    }
-
-    /**
      * 平台查询市场商品
      *
      * @param req 查询条件

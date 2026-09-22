@@ -52,10 +52,16 @@ public class AccountPurseAlterRecordDO extends BaseDO {
     private Money amount;
 
     /**
-     * 关联记录id
+     * 关联记录id (数值主键, 如 spuId)
      */
     @Index
     private Long joinRecordId;
+
+    /**
+     * 关联记录键
+     */
+    @Index
+    private String joinRecordKey;
 
     /**
      * 备注或记录

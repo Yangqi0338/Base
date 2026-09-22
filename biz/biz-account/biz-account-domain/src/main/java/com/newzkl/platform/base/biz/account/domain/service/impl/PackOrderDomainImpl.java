@@ -2,7 +2,7 @@ package com.newzkl.platform.base.biz.account.domain.service.impl;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.account.domain.repository.PackOrderRepository;
-import com.newzkl.platform.base.biz.account.domain.pack.entity.PackOrder;
+import com.newzkl.platform.base.biz.account.model.dto.PackOrderDTO;
 import com.newzkl.platform.base.biz.account.domain.service.PackOrderDomain;
 import com.newzkl.platform.base.common.ddd.model.enums.account.PackEnum;
 import com.newzkl.platform.base.biz.account.model.pack.query.PackOrderQuery;
@@ -37,15 +37,15 @@ public class PackOrderDomainImpl implements PackOrderDomain {
     private final PackOrderRepository packOrderRepository;
 
     @Override
-    public PackOrder packOrderCreate(PackOrderCommand command, PackShipVO shipAddressVO, List<PackGoodsRes> packGoodsList) {
-        PackOrder packOrder = TransferUtils.transfer(command, PackOrder::new);
+    public PackOrderDTO packOrderCreate(PackOrderCommand command, PackShipVO shipAddressVO, List<PackGoodsRes> packGoodsList) {
+        PackOrderDTO packOrder = TransferUtils.transfer(command, PackOrderDTO::new);
         packOrder.init(command, shipAddressVO, packGoodsList);
         return packOrder;
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void packOrderCreate(PackOrder packOrder) {
+    public void packOrderCreate(PackOrderDTO packOrder) {
         packOrderRepository.packOrderCreate(packOrder);
     }
 
@@ -66,14 +66,14 @@ public class PackOrderDomainImpl implements PackOrderDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void packOrderDeliver(PackOrderDeliverCommand command) {
-        PackOrder packOrder = packOrderRepository.packOrder(command.getPackOrderId());
+        PackOrderDTO packOrder = packOrderRepository.packOrder(command.getPackOrderId());
         if (packOrder == null) {
             throw new PlatformException(BaseErrorCode.NODATA, "礼包订单");
         }
-        Integer state = packOrder.getState();
-        if (Objects.equals(PackEnum.PackOrderStateEnum.SUCCESS.getCode(), state)
-                || Objects.equals(PackEnum.PackOrderStateEnum.DOWN_RECEIVE.getCode(), state)
-                || Objects.equals(PackEnum.PackOrderStateEnum.WAIT_RECEIVE.getCode(), state)) {
+        PackEnum.PackOrderStateEnum state = packOrder.getState();
+        if (Objects.equals(PackEnum.PackOrderStateEnum.SUCCESS, state)
+                || Objects.equals(PackEnum.PackOrderStateEnum.DOWN_RECEIVE, state)
+                || Objects.equals(PackEnum.PackOrderStateEnum.WAIT_RECEIVE, state)) {
             packOrder.setFreightCompany(command.getFreightCompany());
             packOrder.setFreightCode(command.getFreightCode());
         } else {
@@ -86,14 +86,14 @@ public class PackOrderDomainImpl implements PackOrderDomain {
     @Transactional(rollbackFor = Exception.class)
     public void paySuccess(Long orderId) {
         packOrderRepository.updateState(Collections.singletonList(orderId),
-                PackEnum.PackOrderStateEnum.WAIT_PAY.getCode(), PackEnum.PackOrderStateEnum.WAIT_DELIVERY.getCode());
+                PackEnum.PackOrderStateEnum.WAIT_PAY, PackEnum.PackOrderStateEnum.WAIT_DELIVERY);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void payTimeOut(List<Long> idList) {
         packOrderRepository.updateState(idList,
-                PackEnum.PackOrderStateEnum.WAIT_PAY.getCode(), PackEnum.PackOrderStateEnum.CLOSE.getCode());
+                PackEnum.PackOrderStateEnum.WAIT_PAY, PackEnum.PackOrderStateEnum.CLOSE);
     }
 
     @Override

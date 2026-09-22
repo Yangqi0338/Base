@@ -25,6 +25,7 @@ import com.newzkl.platform.base.biz.finance.model.purse.res.huifu.AccountBindSyn
 import com.newzkl.platform.base.biz.finance.model.purse.res.huifu.OpenAccountRes;
 import com.newzkl.platform.base.biz.finance.model.purse.res.huifu.TripartiteAccountBaseRes;
 import com.newzkl.platform.base.biz.finance.model.support.TripartiteBaseRes;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.HuifuEnum;
 import com.newzkl.platform.base.common.ddd.model.properties.FinanceProperties;
 import com.newzkl.platform.base.common.ddd.model.properties.FinanceProperties.HuiFuNotifyEnum;
@@ -138,7 +139,7 @@ public class HuiFuMethod {
         log.info("请求原始数据:{}", JSONUtil.toJsonStr(request));
         // 转化内部类
         RefundReq req = new RefundReq();
-        req.setReq_seq_id(idStr(request.getSellAfterOrderNo()));
+        req.setReq_seq_id(request.getSellAfterOrderNo());
         req.setOrg_req_seq_id(request.getTradeNo());
         String reqDate = dateStr(request.getTradeDate());
         req.setOrg_req_date(reqDate);
@@ -150,6 +151,7 @@ public class HuiFuMethod {
         // 转化业务类
         HuiFuRefundRes huiFuRefundRes = buildTradeRes(res, HuiFuRefundRes.class);
         huiFuRefundRes.setTradeDate(reqDate);
+        huiFuRefundRes.setTripartiteNo(res.getThirdTradeNo());
         huiFuRefundRes.setActualRefundAmount(amountDecimal(res.getActual_ref_amt()));
         huiFuRefundRes.setTradeAmount(amountDecimal(res.getOrd_amt()));
         huiFuRefundRes.setTradeFinishTime(res.getTrans_finish_time());
@@ -394,8 +396,8 @@ public class HuiFuMethod {
     /**
      * 装饰金额
      */
-    public static String decorateAmount(Integer cents) {
-        BigDecimal amount = BizUtil.percent(cents, 2, RoundingMode.FLOOR);
+    public static String decorateAmount(Money money) {
+        BigDecimal amount = money.getAmount();
         // 非生产走逻辑
         if (SecurityContextHolder.isDev()) {
             // 阶梯下降,直到小于1元 (判断价格是否正确)
