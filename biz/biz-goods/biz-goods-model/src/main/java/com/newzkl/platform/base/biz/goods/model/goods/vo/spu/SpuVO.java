@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.model.goods.vo.spu;
 
+import cn.hutool.core.util.NumberUtil;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
@@ -10,6 +11,7 @@ import com.newzkl.platform.base.common.core.utils.common.PatternUtil;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
+import org.springframework.util.NumberUtils;
 
 import java.io.Serializable;
 import java.util.List;
@@ -183,7 +185,7 @@ public class SpuVO extends BaseRes implements Serializable {
      */
     private Integer virtualSaleNum;
     public Integer getSellNum() {
-        return this.virtualSaleNum + this.saleNum;
+        return NumberUtil.add(this.virtualSaleNum, this.saleNum).intValue();
     }
     /**
      * 冗余: 毛利率
