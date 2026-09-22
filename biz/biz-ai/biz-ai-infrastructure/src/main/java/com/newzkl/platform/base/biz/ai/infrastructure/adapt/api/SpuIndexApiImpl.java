@@ -47,8 +47,8 @@ public class SpuIndexApiImpl implements SpuIndexApi {
             log.warn("商品不存在，跳过索引 spuId={}", spuId);
             return;
         }
-        // 首次索引即带上可见开关，避免新审核通过的商品要等一次刷新才对
-        SpuPostDocument doc = docList.get(0).withClientVisible(isClientVisible(spuId));
+        // 首次索引即带上可见性开关，避免新审核通过的商品要等一次刷新才对
+        SpuPostDocument doc = docList.get(0).withVisibility(isClientVisible(spuId), isSpuSaleable(spuId));
 
         // 按 @EmbedField 字段拼接 Embedding 文本
         String embedText = doc.toEmbeddingText();
@@ -120,8 +120,10 @@ public class SpuIndexApiImpl implements SpuIndexApi {
         for (int i = 0; i < distinctList.size(); i += BATCH_SIZE) {
             List<Long> batch = distinctList.subList(i, Math.min(i + BATCH_SIZE, distinctList.size()));
             Set<Long> visibleIds;
+            Set<Long> saleableIds;
             try {
                 visibleIds = new HashSet<>(clientVisibleGoodsApi.queryVisibleSpuIds(batch));
+                saleableIds = new HashSet<>(clientVisibleGoodsApi.querySaleableSpuIds(batch));
             } catch (Exception e) {
                 log.warn("商品可见性查询失败，跳过本批 spuIds={}, {}", batch, e.getMessage());
                 continue;
@@ -131,7 +133,8 @@ public class SpuIndexApiImpl implements SpuIndexApi {
                     // 文本点与主图点共享元数据，两个点必须同时打补丁
                     vectorStoreGateway.updateMetadata(collection,
                             List.of(String.valueOf(spuId), SpuPostDocument.imagePointIdOf(spuId)),
-                            Map.of("clientVisible", visibleIds.contains(spuId)));
+                            Map.of("clientVisible", visibleIds.contains(spuId),
+                                    "spuSaleable", saleableIds.contains(spuId)));
                 } catch (Exception e) {
                     log.warn("商品可见开关刷新失败 spuId={}, {}", spuId, e.getMessage());
                 }
@@ -151,6 +154,21 @@ public class SpuIndexApiImpl implements SpuIndexApi {
             return clientVisibleGoodsApi.queryVisibleSpuIds(List.of(spuId)).contains(spuId);
         } catch (Exception e) {
             log.warn("商品可见性查询失败，按不可见处理 spuId={}, {}", spuId, e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * 单个商品的未下架判定
+     *
+     * @param spuId 商品 ID
+     * @return 是否未被下架，查询失败按已下架处理
+     */
+    private boolean isSpuSaleable(Long spuId) {
+        try {
+            return clientVisibleGoodsApi.querySaleableSpuIds(List.of(spuId)).contains(spuId);
+        } catch (Exception e) {
+            log.warn("商品在售状态查询失败，按已下架处理 spuId={}, {}", spuId, e.getMessage());
             return false;
         }
     }

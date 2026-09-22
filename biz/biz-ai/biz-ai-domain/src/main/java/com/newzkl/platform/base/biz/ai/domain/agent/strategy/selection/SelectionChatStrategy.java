@@ -23,7 +23,7 @@ import java.util.Set;
  *
  * <p>必要信息为商品品类与价格区间，缺则追问、齐则复述待确认、确认后检索</p>
  * <p>范围硬约束：检索前实时查渠道商选品范围，绑定市场时以可选商品作前置过滤，
- * 无范围限制时按全量商品池检索</p>
+ * 无范围限制时按全量商品池检索；两条路径都只检索未被下架的商品</p>
  * <p>容错口径：范围查询失败、范围为空、检索异常、空结果均短路返回对应话术</p>
  *
  * @author KC
@@ -152,11 +152,13 @@ public class SelectionChatStrategy extends AbsRetrievalChatStrategy {
     }
 
     /**
-     * 槽位与范围 → 过滤条件（绑定市场附可选商品范围，价格区间按元转分）
+     * 槽位与范围 → 过滤条件（仅未下架商品 + 绑定市场附可选商品范围，价格区间按元转分）
      */
     @Override
     protected Map<String, Object> buildFilter(DemandSlots slots, SelectionScope scope) {
         Map<String, Object> filter = new LinkedHashMap<>();
+        // 已下架商品不进入选品池；存量缺该字段的点不命中，等同不可选
+        filter.put("spuSaleable", true);
         if (scope != null && scope.scope() == PalletScopeEnum.Scope.BIND_MARKET) {
             filter.put("spuId", scope.spuIds());
         }

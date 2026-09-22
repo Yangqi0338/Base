@@ -41,21 +41,39 @@ public class ClientVisibleGoodsApiImpl implements ClientVisibleGoodsApi {
         if (CollUtil.isEmpty(listedSpuIds)) {
             return new ArrayList<>();
         }
-        List<ApiSpuVO> spuList = spuFacade.spuListByIds(listedSpuIds);
-        if (CollUtil.isEmpty(spuList)) {
+        return filterSaleable(listedSpuIds);
+    }
+
+    @Override
+    public List<Long> querySaleableSpuIds(List<Long> spuIds) {
+        if (CollUtil.isEmpty(spuIds)) {
             return new ArrayList<>();
         }
-        List<Long> visibleSpuIds = new ArrayList<>();
-        for (ApiSpuVO spu : spuList) {
-            if (spu.getId() != null && VISIBLE_STATES.contains(spu.getState())) {
-                visibleSpuIds.add(spu.getId());
-            }
-        }
-        return visibleSpuIds;
+        return filterSaleable(spuIds);
     }
 
     @Override
     public List<Long> pageStockedSpuIds(Long lastSpuId, Integer size) {
         return storeGoodsFacade.pageGoodsIdsWithDistribution(lastSpuId, size);
+    }
+
+    /**
+     * 按未下架白名单过滤商品 ID
+     *
+     * @param spuIds 商品 ID 列表
+     * @return 未被下架的商品 ID，查询不到的商品不出现
+     */
+    private List<Long> filterSaleable(List<Long> spuIds) {
+        List<ApiSpuVO> spuList = spuFacade.spuListByIds(spuIds);
+        if (CollUtil.isEmpty(spuList)) {
+            return new ArrayList<>();
+        }
+        List<Long> saleableSpuIds = new ArrayList<>();
+        for (ApiSpuVO spu : spuList) {
+            if (spu.getId() != null && VISIBLE_STATES.contains(spu.getState())) {
+                saleableSpuIds.add(spu.getId());
+            }
+        }
+        return saleableSpuIds;
     }
 }

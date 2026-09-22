@@ -186,6 +186,14 @@ public interface MQ {
          */
         String GOODS_SPU_STATE_AI_INDEX_MESSAGE = "goods-spu-state-ai-index-message";
         /**
+         * AI 消费组: SPU 审核拒绝 → 摘除向量索引
+         */
+        String GOODS_SPU_AUDIT_REFUSE_AI_INDEX_MESSAGE = "goods-spu-audit-refuse-ai-index-message";
+        /**
+         * AI 消费组: SPU 审核终止 → 摘除向量索引
+         */
+        String GOODS_SPU_AUDIT_STOP_AI_INDEX_MESSAGE = "goods-spu-audit-stop-ai-index-message";
+        /**
          * 商品:SKU 变更(仅规格更新, 新增/删除各自独立 tag)
          */
         String GOODS_SKU_EDIT_EVENT = "goods:sku:edit";

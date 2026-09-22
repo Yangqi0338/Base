@@ -74,7 +74,10 @@ public record SpuPostDocument(
         LocalDateTime indexedAt,
 
         @MetaField("C 端是否可见（存在渠道商已上架且商品未下架）")
-        Boolean clientVisible
+        Boolean clientVisible,
+
+        @MetaField("商品是否未下架（未被平台或供应商下架）")
+        Boolean spuSaleable
 ) {
 
     /**
@@ -110,20 +113,22 @@ public record SpuPostDocument(
         if (indexedAt != null) meta.put("indexedAt", indexedAt.toString());
         // 可见开关恒写：存量点缺该字段时不会被过滤命中，语义等同不可见
         meta.put("clientVisible", clientVisible != null && clientVisible);
+        meta.put("spuSaleable", spuSaleable != null && spuSaleable);
         return meta;
     }
 
     /**
-     * 补充 C 端可见开关（商品自身字段不变时使用，避免调用方重建整份文档）
+     * 补充可见性开关（商品自身字段不变时使用，避免调用方重建整份文档）
      *
      * @param clientVisible 是否对 C 端可见
+     * @param spuSaleable   商品是否未下架
      * @return 补充后的商品文档
      */
-    public SpuPostDocument withClientVisible(Boolean clientVisible) {
+    public SpuPostDocument withVisibility(Boolean clientVisible, Boolean spuSaleable) {
         return new SpuPostDocument(spuName, spuDescription, sellingPoints, categoryName, parameterSummary,
                 spuId, supplierAccountId, categoryId, brandName,
                 salePriceMinCent, salePriceMaxCent, supplyPriceMinCent, supplyPriceMaxCent,
-                mainImageUrl, auditPassTime, indexedAt, clientVisible);
+                mainImageUrl, auditPassTime, indexedAt, clientVisible, spuSaleable);
     }
 
     /**

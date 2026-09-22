@@ -66,7 +66,8 @@ public class SpuIndexSourceApiImpl implements SpuIndexSourceApi {
                 spu.getImg(),
                 null, // auditPassTime（后续从事件流取）
                 LocalDateTime.now(), // indexedAt
-                false // clientVisible（真实值由 SpuIndexApiImpl 按铺货与商品状态补齐）
+                false, // clientVisible（真实值由 SpuIndexApiImpl 按铺货与商品状态补齐）
+                false // spuSaleable（同上）
         );
     }
 

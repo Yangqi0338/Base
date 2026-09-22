@@ -20,6 +20,16 @@ public interface ClientVisibleGoodsApi {
     List<Long> queryVisibleSpuIds(List<Long> spuIds);
 
     /**
+     * 批量查询未被下架的商品 ID
+     *
+     * <p>在售口径: 商品未被平台或供应商下架, 与铺货无关</p>
+     *
+     * @param spuIds 商品 ID 列表
+     * @return 入参中未被下架的商品 ID, 已下架的不出现
+     */
+    List<Long> querySaleableSpuIds(List<Long> spuIds);
+
+    /**
      * 游标分页取有铺货记录的商品 ID（供全量回填与兜底对齐遍历）
      *
      * @param lastSpuId 上一页最后一个商品 ID, 首页传 0
