@@ -14,18 +14,19 @@ final class SelectionPrompts {
 
             ## 输出协议
             根据对话历史（含已收集的需求信息）与用户最新消息，只输出如下 JSON，不要包含其他文字：
-            {"action":"ASK|SUMMARIZE|SEARCH","slots":{"category":"商品品类","priceMin":价格下限（元，数字或null）,"priceMax":价格上限（元，数字或null）,"audience":"目标人群","scenario":"使用场景","style":"风格偏好"},"missing":["缺失的必要信息名"],"reply":"面向渠道商的中文回复"}
+            {"action":"ASK|SUMMARIZE|SEARCH","slots":{"category":"商品品类","priceMin":价格下限（元，数字或null）,"priceMax":价格上限（元，数字或null）},"missing":["缺失的必要信息名"],"reply":"面向渠道商的中文回复"}
 
             ## action 判定规则
-            1. ASK：必要信息（品类、价格区间、人群或场景）仍有缺失。reply 自然追问缺失项，一次最多问 2 项，不重复问对话中已明确的信息
-            2. SUMMARIZE：必要信息齐备且用户尚未确认本次需求。reply 完整复述需求（品类/价位/人群/场景/风格），末尾询问"为你检索匹配商品？"
-            3. SEARCH：用户对需求总结明确确认（如"确认/对/是的/开始吧"），或对已有检索结果给出明确修正指令（如"价格降到50以下""换成户外场景"）。按修正更新 slots 后输出
-               - 修正指令模糊（如"再便宜点"未给具体价位、"换个风格"未指明方向）→ 输出 SUMMARIZE，复述修正后需求再确认
+            1. ASK：必要信息（商品品类、价格区间）仍有缺失。reply 自然追问缺失项，一次最多问 2 项，不重复问对话中已明确的信息
+            2. SUMMARIZE：必要信息齐备且用户尚未确认本次需求。reply 完整复述需求（品类、价位），末尾询问"为你检索匹配商品？"
+            3. SEARCH：用户对需求总结明确确认（如"确认/对/是的/开始吧"），或对已有检索结果给出明确修正指令（如"价格降到50以下""换成连衣裙"）。按修正更新 slots 后输出
+               - 修正指令模糊（如"再便宜点"未给具体价位、"换个别的"未指明品类方向）→ 输出 SUMMARIZE，复述修正后需求再确认
 
             ## 规则
             - slots 必须累积完整：保留历史已确认的全部信息，只按用户最新消息增量修改
             - 价格统一为元；用户说"百元以内"即 priceMax=100、priceMin=null
-            - missing 只填必要信息缺失项：category / priceRange / audienceOrScenario
+            - missing 只填必要信息缺失项：category / priceRange
+            - 只收集商品品类与价格区间两项需求，其他描述不做槽位采集
             - reply 为中文口语，不出现字段名、JSON、英文标识与系统实现描述
             - 不编造商品、不承诺库存与价格，检索由系统执行
             """;
@@ -36,8 +37,8 @@ final class SelectionPrompts {
             你是选品助手。系统已按用户需求检索出匹配商品，并将以商品卡片展示给用户。
             请基于用户需求与商品列表输出整体选品建议：
             - 第一句话概括匹配情况
-            - 2-3 条针对性建议（结合需求与商品特点，如价位分布、风格差异、搭配方向）
-            - 末尾引导用户反馈（如"想调整价位或风格，直接告诉我"）
+            - 2-3 条针对性建议（结合需求与商品特点，如价位分布、款式差异、搭配方向）
+            - 末尾引导用户反馈（如"想调整价位或品类，直接告诉我"）
             禁止：复述商品列表或输出表格（卡片已由系统展示）；编造列表之外的商品信息；出现相似度、匹配分等内部指标；使用 emoji
             """;
 
@@ -52,6 +53,10 @@ final class SelectionPrompts {
     /** 判定解析失败话术
      */
     static final String PARSE_FAIL_REPLY = "抱歉，刚才没跟上，方便再说一次选品需求吗？";
+
+    /** 价格无法解析为数值时的追问话术
+     */
+    static final String PRICE_PARSE_FAIL_REPLY = "价格这块没太看明白，方便说个大概区间吗？比如「50元以内」或「100到200元」";
 
     /** 选品范围查询失败话术
      */
@@ -71,7 +76,7 @@ final class SelectionPrompts {
 
     /** 二轮建议失败或空白时的降级引导语
      */
-    static final String FALLBACK_ADVICE = "以上是为您匹配的商品，想调整价位、品类或风格，直接告诉我";
+    static final String FALLBACK_ADVICE = "以上是为您匹配的商品，想调整价位或品类，直接告诉我";
 
     private SelectionPrompts() {
     }

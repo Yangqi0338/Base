@@ -81,6 +81,21 @@ public final class LlmJsonSupport {
     }
 
     /**
+     * 是否存在有效值（JSON null 与空白文本视为无值）
+     *
+     * @param obj JSON 对象（可为空）
+     * @param key 字段名
+     * @return true 表示该字段有非空值
+     */
+    public static boolean hasValue(JSONObject obj, String key) {
+        if (obj == null || !obj.containsKey(key)) {
+            return false;
+        }
+        Object value = obj.get(key);
+        return value != null && !String.valueOf(value).isBlank();
+    }
+
+    /**
      * null 安全字符串（空值转占位横杠）
      *
      * @param val 原始值（可为空）

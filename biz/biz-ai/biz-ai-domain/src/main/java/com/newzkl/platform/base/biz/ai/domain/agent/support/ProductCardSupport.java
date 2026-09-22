@@ -36,12 +36,14 @@ public final class ProductCardSupport {
     }
 
     /**
-     * 检索结果 → 商品卡片
+     * 检索结果 → 商品卡片（价格按口径裁剪，仅输出该口径的区间与标签）
      *
      * @param results 检索结果（非空）
-     * @return 卡片列表（商品 ID / 名称 / 品类 / 品牌 / 售价分）
+     * @param priceView 价格口径
+     * @return 卡片列表（商品 ID / 名称 / 品类 / 品牌 / 主图 / 价格区间）
      */
-    public static List<Map<String, Object>> toCards(List<VectorStoreGateway.VectorSearchResult> results) {
+    public static List<Map<String, Object>> toCards(List<VectorStoreGateway.VectorSearchResult> results,
+                                                    PriceView priceView) {
         return results.stream().map(r -> {
             Map<String, Object> metadata = r.metadata();
             Map<String, Object> card = new LinkedHashMap<>();
@@ -49,7 +51,9 @@ public final class ProductCardSupport {
             card.put("spuName", titleOf(r));
             card.put("categoryName", metadata.get("categoryName"));
             card.put("brandName", metadata.get("brandName"));
-            card.put("salePriceCent", metadata.get("salePriceCent"));
+            card.put("priceMinCent", metadata.get(priceView.minField()));
+            card.put("priceMaxCent", metadata.get(priceView.maxField()));
+            card.put("priceLabel", priceView.cardLabel());
             card.put("mainImageUrl", metadata.get("mainImageUrl"));
             return card;
         }).toList();
@@ -82,21 +86,43 @@ public final class ProductCardSupport {
     }
 
     /**
-     * 价格区间条件（元 → 分，返回检索过滤所需的上下界）
+     * 价格过滤条件（区间相交：商品价格区间与用户价格区间有交集即命中）
      *
-     * @param minYuan 价格下限（元，可为空）
-     * @param maxYuan 价格上限（元，可为空）
-     * @return 区间条件，全空时返回空 Map 表示不过滤
+     * @param priceView 价格口径
+     * @param minYuan   用户价格下限（元，可为空）
+     * @param maxYuan   用户价格上限（元，可为空）
+     * @return 过滤条件，用户未给价格时返回空 Map 表示不过滤
      */
-    public static Map<String, Object> priceRange(Long minYuan, Long maxYuan) {
-        Map<String, Object> range = new LinkedHashMap<>();
+    public static Map<String, Object> priceRangeFilter(PriceView priceView, Long minYuan, Long maxYuan) {
+        Map<String, Object> filter = new LinkedHashMap<>();
         if (minYuan != null) {
-            range.put("$gte", minYuan * PRICE_UNIT);
+            // 商品区间上限不低于用户下限，才可能与用户区间相交
+            filter.put(priceView.maxField(), Map.of("$gte", minYuan * PRICE_UNIT));
         }
         if (maxYuan != null) {
-            range.put("$lte", maxYuan * PRICE_UNIT);
+            // 商品区间下限不高于用户上限，才可能与用户区间相交
+            filter.put(priceView.minField(), Map.of("$lte", maxYuan * PRICE_UNIT));
         }
-        return range;
+        return filter;
+    }
+
+    /**
+     * 价格区间展示文本（分 → 元，单值不展示区间，缺值退化为横杠）
+     *
+     * @param metadata  检索元数据
+     * @param priceView 价格口径
+     * @return 展示文本，如 30-80 或 50
+     */
+    public static String priceRangeText(Map<String, Object> metadata, PriceView priceView) {
+        String min = priceYuan(metadata.get(priceView.minField()));
+        String max = priceYuan(metadata.get(priceView.maxField()));
+        if ("-".equals(min)) {
+            return max;
+        }
+        if ("-".equals(max)) {
+            return min;
+        }
+        return min.equals(max) ? min : min + "-" + max;
     }
 
     /**

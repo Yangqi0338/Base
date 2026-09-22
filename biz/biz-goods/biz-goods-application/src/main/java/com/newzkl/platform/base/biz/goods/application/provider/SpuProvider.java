@@ -79,7 +79,11 @@ public class SpuProvider implements ISpuFacade {
         apiSpuVO.setUnitPrice(spuVO.getUnitPrice());
         apiSpuVO.setDiscountRate(spuVO.getDiscountRate());
         apiSpuVO.setChannelType(spuVO.getChannelType());
+        // 价格区间: 审核通过时按 SKU 价格聚合写入 expand, 此处原样透出
         apiSpuVO.setSupplierPriceBegan(spuVO.getExpand().getSupplierPriceBegan());
+        apiSpuVO.setSupplierPriceEnd(spuVO.getExpand().getSupplierPriceEnd());
+        apiSpuVO.setSalePriceBegan(spuVO.getExpand().getSalePriceBegan());
+        apiSpuVO.setSalePriceEnd(spuVO.getExpand().getSalePriceEnd());
         apiSpuVO.setSalePrice(spuVO.getSalePrice());
         apiSpuVO.setSaleNum(spuVO.getSaleNum());
         apiSpuVO.setGoodsInfo(TransferUtils.transfer(spuVO.getGoodsInfo(),ApiSpuVO.MarketGoodsInfoVO::new));
