@@ -8,10 +8,9 @@ import com.newzkl.platform.base.biz.market.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.StoreApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.StoreGoodsEventApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.StoreGoodsRepository;
-import com.newzkl.platform.base.biz.market.domain.distribution.StoreGoodsDomain;
-import com.newzkl.platform.base.biz.market.model.dto.distribution.ChannelGoodsRecordDTO;
 import com.newzkl.platform.base.biz.market.domain.storeGoods.StoreGoodsDomain;
 import com.newzkl.platform.base.biz.market.facade.model.UpDownReq;
+import com.newzkl.platform.base.biz.market.model.dto.distribution.ChannelGoodsRecordDTO;
 import com.newzkl.platform.base.biz.market.model.dto.distribution.StateNotifyDTO;
 import com.newzkl.platform.base.biz.market.model.dto.distribution.StoreGoodsDTO;
 import com.newzkl.platform.base.biz.market.model.query.distribution.DistributionRandomPageQuery;
@@ -303,13 +302,6 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     }
 
     @Override
-    public void recoverGoods(Long goodsId) {
-        storeGoodsRepository.recoverGoods(goodsId, SecurityUtils.getAccountId());
-        // 恢复铺货后可能重新可见, 通知下游刷新
-        storeGoodsEventApi.publishListedChange(List.of(goodsId));
-    }
-
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public void batchDelGoods(List<Long> goodsIdList) {
         if (CollUtil.isEmpty(goodsIdList)) {
@@ -597,8 +589,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
                 response.setSkuId(apiSpuVO.getId());
                 response.setScrollImg(apiSpuVO.getScrollImg());
                 response.setDealNum(apiSpuVO.getDealNum());
-                response.setSaleNum(apiSpuVO.getSaleNum());
-                response.setVirtualSaleNum(apiSpuVO.getVirtualSaleNum());
+                response.setSellNum(apiSpuVO.getSellNum());
 
                 //查询sku详情
                 List<ApiSkuVO> apiSkuVOS = goodsApi.skuList(goodsId);
