@@ -177,7 +177,14 @@ public class SpuVO extends BaseRes implements Serializable {
     /**
      * 虚拟销量
      */
+    private Integer saleNum;
+    /**
+     * 虚拟销量
+     */
     private Integer virtualSaleNum;
+    public Integer getSellNum() {
+        return this.virtualSaleNum + this.saleNum;
+    }
     /**
      * 冗余: 毛利率
      */

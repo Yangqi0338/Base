@@ -117,16 +117,10 @@ public class ApiSpuVO implements Serializable {
      * 参数属性: 附加的 kv 描述数据
      */
     private List<ApiSpuAttributeVO> paramAttributeList;
-
     /**
      * 总销量
      */
-    private Integer saleNum;
-    /**
-     * 虚拟销量
-     */
-    private Integer virtualSaleNum;
-
+    private Integer sellNum;
     /**
      * 状态
      */
