@@ -67,6 +67,15 @@ public interface SpuRepository {
     List<SpuDTO> listSelect(SpuQuery spuQuery);
 
     /**
+     * 游标分页查询审核通过的商品 ID（供无登录态的系统调用方遍历商品池）
+     *
+     * @param lastSpuId 上一页最后一个商品 ID，首页传 0
+     * @param size      单页条数，超过 200 按 200 处理
+     * @return 商品 ID 列表，无更多数据返回空列表
+     */
+    List<Long> pageSuccAuditSpuIds(Long lastSpuId, Integer size);
+
+    /**
      * spu分页查询
      */
     Page<SpuDTO> querySpuPage(SpuQuery spuQuery);

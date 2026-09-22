@@ -5,6 +5,7 @@ import com.newzkl.platform.base.biz.ai.domain.adapt.api.SpuIndexApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.SpuIndexSourceApi;
 import com.newzkl.platform.base.biz.ai.infrastructure.support.QiniuImageSupport;
 import com.newzkl.platform.base.biz.ai.model.document.SpuPostDocument;
+import com.newzkl.platform.base.biz.ai.model.visibility.SpuVisibility;
 import com.newzkl.platform.base.common.core.ai.gateway.VectorStoreGateway;
 import com.newzkl.platform.base.common.core.ai.model.enums.AiCollectionEnum;
 import cn.hutool.core.collection.CollUtil;
@@ -12,11 +13,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.util.HashSet;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 
 /**
  * 商品向量索引端口实现（文档实体定义即索引口径，从字段驱动索引）
@@ -36,6 +37,11 @@ public class SpuIndexApiImpl implements SpuIndexApi {
      */
     private static final int BATCH_SIZE = 200;
 
+    /**
+     * 查不到可见开关时的兜底值（不可见且不可售）
+     */
+    private static final SpuVisibility INVISIBLE = new SpuVisibility(false, false);
+
     private final VectorStoreGateway vectorStoreGateway;
     private final SpuIndexSourceApi spuIndexSourceApi;
     private final ClientVisibleGoodsApi clientVisibleGoodsApi;
@@ -48,7 +54,8 @@ public class SpuIndexApiImpl implements SpuIndexApi {
             return;
         }
         // 首次索引即带上可见性开关，避免新审核通过的商品要等一次刷新才对
-        SpuPostDocument doc = docList.get(0).withVisibility(isClientVisible(spuId), isSpuSaleable(spuId));
+        SpuVisibility visibility = resolveVisibility(spuId);
+        SpuPostDocument doc = docList.get(0).withVisibility(visibility.clientVisible(), visibility.saleable());
 
         // 按 @EmbedField 字段拼接 Embedding 文本
         String embedText = doc.toEmbeddingText();
@@ -119,57 +126,54 @@ public class SpuIndexApiImpl implements SpuIndexApi {
         List<Long> distinctList = spuIds.stream().filter(Objects::nonNull).distinct().toList();
         for (int i = 0; i < distinctList.size(); i += BATCH_SIZE) {
             List<Long> batch = distinctList.subList(i, Math.min(i + BATCH_SIZE, distinctList.size()));
-            Set<Long> visibleIds;
-            Set<Long> saleableIds;
+            Map<Long, SpuVisibility> visibilityMap;
             try {
-                visibleIds = new HashSet<>(clientVisibleGoodsApi.queryVisibleSpuIds(batch));
-                saleableIds = new HashSet<>(clientVisibleGoodsApi.querySaleableSpuIds(batch));
+                visibilityMap = clientVisibleGoodsApi.queryVisibility(batch);
             } catch (Exception e) {
                 log.warn("商品可见性查询失败，跳过本批 spuIds={}, {}", batch, e.getMessage());
                 continue;
             }
+            // 文本点与主图点共享元数据，同一开关组合的点合并成一次补丁下发
+            Map<SpuVisibility, List<String>> groupedPointIds = new LinkedHashMap<>();
             for (Long spuId : batch) {
-                try {
-                    // 文本点与主图点共享元数据，两个点必须同时打补丁
-                    vectorStoreGateway.updateMetadata(collection,
-                            List.of(String.valueOf(spuId), SpuPostDocument.imagePointIdOf(spuId)),
-                            Map.of("clientVisible", visibleIds.contains(spuId),
-                                    "spuSaleable", saleableIds.contains(spuId)));
-                } catch (Exception e) {
-                    log.warn("商品可见开关刷新失败 spuId={}, {}", spuId, e.getMessage());
-                }
+                SpuVisibility visibility = visibilityMap.getOrDefault(spuId, INVISIBLE);
+                groupedPointIds.computeIfAbsent(visibility, key -> new ArrayList<>())
+                        .addAll(List.of(String.valueOf(spuId), SpuPostDocument.imagePointIdOf(spuId)));
             }
+            groupedPointIds.forEach((visibility, pointIds) -> patchVisibility(collection, visibility, pointIds));
         }
         log.info("商品可见开关刷新完成 spuIdCount={}", distinctList.size());
     }
 
     /**
-     * 单个商品的 C 端可见判定
+     * 单个商品的可见开关（查询失败按不可见处理，不阻断索引）
      *
      * @param spuId 商品 ID
-     * @return 是否对 C 端可见，查询失败按不可见处理
+     * @return 可见开关，查询不到或查询失败返回不可见且不可售
      */
-    private boolean isClientVisible(Long spuId) {
+    private SpuVisibility resolveVisibility(Long spuId) {
         try {
-            return clientVisibleGoodsApi.queryVisibleSpuIds(List.of(spuId)).contains(spuId);
+            return clientVisibleGoodsApi.queryVisibility(List.of(spuId)).getOrDefault(spuId, INVISIBLE);
         } catch (Exception e) {
             log.warn("商品可见性查询失败，按不可见处理 spuId={}, {}", spuId, e.getMessage());
-            return false;
+            return INVISIBLE;
         }
     }
 
     /**
-     * 单个商品的未下架判定
+     * 下发一组可见开关（同一组合的商品与文本、主图点共用一次补丁）
      *
-     * @param spuId 商品 ID
-     * @return 是否未被下架，查询失败按已下架处理
+     * @param collection 集合名
+     * @param visibility 可见开关
+     * @param pointIds   本组点标识，文本点与主图点各一
      */
-    private boolean isSpuSaleable(Long spuId) {
+    private void patchVisibility(String collection, SpuVisibility visibility, List<String> pointIds) {
         try {
-            return clientVisibleGoodsApi.querySaleableSpuIds(List.of(spuId)).contains(spuId);
+            vectorStoreGateway.updateMetadata(collection, pointIds, Map.of(
+                    "clientVisible", visibility.clientVisible(),
+                    "spuSaleable", visibility.saleable()));
         } catch (Exception e) {
-            log.warn("商品在售状态查询失败，按已下架处理 spuId={}, {}", spuId, e.getMessage());
-            return false;
+            log.warn("商品可见开关刷新失败 spuCount={}, {}", pointIds.size() / 2, e.getMessage());
         }
     }
 }

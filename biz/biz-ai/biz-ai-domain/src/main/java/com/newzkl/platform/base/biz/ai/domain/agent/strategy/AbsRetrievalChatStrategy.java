@@ -146,6 +146,18 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
         return null;
     }
 
+    /**
+     * 范围规模闸门（默认不熔断）
+     *
+     * <p>范围过大时子类可改为回收敛话术，返回 null 表示继续检索</p>
+     *
+     * @param scope 检索范围
+     * @return 熔断话术，返回 null 表示继续检索
+     */
+    protected String scopeGuardReply(SelectionScope scope) {
+        return null;
+    }
+
     /** 检索前动作（默认无） */
     protected void beforeRetrieve(AiAgentChatReq req, DemandSlots slots) {
     }
@@ -232,6 +244,10 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
             if (emptyReply != null) {
                 return finish(sessionId, user, emptyReply);
             }
+        }
+        String guardReply = scopeGuardReply(scope);
+        if (guardReply != null) {
+            return finish(sessionId, user, guardReply);
         }
 
         List<VectorStoreGateway.VectorSearchResult> results;

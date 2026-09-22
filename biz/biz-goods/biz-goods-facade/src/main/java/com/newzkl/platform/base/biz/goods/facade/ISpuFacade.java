@@ -32,4 +32,15 @@ public interface ISpuFacade {
      * @return 商品契约列表，无匹配返回空列表
      */
     List<ApiSpuVO> spuListByIds(List<Long> spuIdList);
+
+    /**
+     * 游标分页取审核通过的商品 ID（系统级取数，供无登录态调用方遍历商品池）
+     *
+     * <p>与铺货无关：返回的是平台商品池，不由任何渠道商的上架状态决定</p>
+     *
+     * @param lastSpuId 上一页最后一个商品 ID，首页传 0
+     * @param size      单页条数，超过 200 按 200 处理
+     * @return 商品 ID 列表，无更多数据返回空列表
+     */
+    List<Long> pageSuccAuditSpuIds(Long lastSpuId, Integer size);
 }

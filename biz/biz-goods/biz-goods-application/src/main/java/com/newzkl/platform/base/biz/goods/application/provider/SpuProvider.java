@@ -65,6 +65,11 @@ public class SpuProvider implements ISpuFacade {
         return TransferUtils.transfers(spuDomain.listSelect(spuQuery), this::spuVO2SpuApiVO);
     }
 
+    @Override
+    public List<Long> pageSuccAuditSpuIds(Long lastSpuId, Integer size) {
+        return spuDomain.pageSuccAuditSpuIds(lastSpuId, size);
+    }
+
     private ApiSpuVO spuVO2SpuApiVO(SpuVO spuVO) {
         ApiSpuVO apiSpuVO = TransferUtils.transfer(spuVO.getExpand(), ApiSpuVO.class);
         TransferUtils.transfer(spuVO, apiSpuVO);

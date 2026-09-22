@@ -128,6 +128,15 @@ public interface SpuDomain {
     List<SpuVO> listSelect(SpuQuery spuQuery);
 
     /**
+     * 游标分页查询审核通过的商品 ID（供无登录态的系统调用方遍历商品池）
+     *
+     * @param lastSpuId 上一页最后一个商品 ID，首页传 0
+     * @param size      单页条数，超过 200 按 200 处理
+     * @return 商品 ID 列表，无更多数据返回空列表
+     */
+    List<Long> pageSuccAuditSpuIds(Long lastSpuId, Integer size);
+
+    /**
      * 商品统计
      */
     GoodsCountVO goodsCountVO(Long supplierId);
