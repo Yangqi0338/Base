@@ -5,6 +5,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
+import java.util.List;
 
 /**
  * 订单商品售出明细行(SKU 订单行)
@@ -126,4 +127,9 @@ public class OrderGoodsSoldItem implements Serializable {
 
     /** 规格销售属性 */
     private String skuSaleAttribute;
+
+    /** 归属市场主键列表
+     * @ext 该行商品当前关联的市场快照(多市场全部携带); 未关联市场或反查失败时为空
+     */
+    private List<Long> marketIdList;
 }

@@ -34,7 +34,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * @author muc_fang
@@ -150,7 +152,36 @@ public class ChannelClientDomainImpl extends IdentityAccountSupport implements C
         List<Long> accountIdList = this.findIdByQuery(AccountEnum.Client.CHANNEL, identityAccountQuery);
         CollUtil.addAll(accountIdList, channelQuery.getIdList());
         channelQuery.setIdList(accountIdList);
-        return channelRepository.pageList(channelQuery);
+        Page<ChannelVO> channelPage = channelRepository.pageList(channelQuery);
+        this.fillAccountFields(channelPage.getRecords());
+        return channelPage;
+    }
+
+    /**
+     * 回填账号侧展示字段
+     *
+     * <p>username/headImg 随建模迁到 account 表(channel 表建表脚本已 DROP 两列), channel 行查不出,
+     * 按渠道商ID(即账号ID)批量补齐, 跨表组装按方言上移 domain 编排。</p>
+     *
+     * @param channels 本页渠道商行
+     */
+    private void fillAccountFields(List<ChannelVO> channels) {
+        if (CollUtil.isEmpty(channels)) {
+            return;
+        }
+        AccountQuery accountQuery = new AccountQuery();
+        accountQuery.setIdList(CollUtil.map(channels, ChannelVO::getId, true));
+        Map<Long, AccountVO> accountMap = new HashMap<>();
+        for (AccountVO account : accountDomain.accountList(accountQuery)) {
+            accountMap.put(account.getId(), account);
+        }
+        channels.forEach(channel -> {
+            AccountVO account = accountMap.get(channel.getId());
+            if (account != null) {
+                channel.setUsername(account.getUsername());
+                channel.setHeadImg(account.getHead());
+            }
+        });
     }
 
     @Override

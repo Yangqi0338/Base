@@ -43,6 +43,13 @@ public class GoodsListPageQuery extends PageQuery {
      */
     private List<Long> goodsIdList;
 
+    /**
+     * 关系类型
+     *
+     * @ext 2：市场商品 3：市场选品商品
+     */
+    private Integer relationType;
+
     /** 绑定身份类型 */
     private AccountEnum.Identity bindType;
     /**

@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.LocalMessageApi;
+import com.newzkl.platform.base.biz.order.domain.adapt.api.MarketApi;
 import com.newzkl.platform.base.biz.order.facade.model.order.OrderStateRecordRPC;
 import com.newzkl.platform.base.biz.order.facade.model.order.RefundOperationRecordRPC;
 import com.newzkl.platform.base.biz.order.infrastructure.dao.order.SkuOrderDAO;
@@ -54,6 +55,9 @@ public class LocalMessageApiImpl implements LocalMessageApi {
 
     /** SKU 订单(清零判定只读 sku_order 状态, 调用方无需跨领域反查) */
     private final SkuOrderDAO skuOrderDAO;
+
+    /** 市场关系出站端口: 售出事件携带商品归属市场快照 */
+    private final MarketApi marketApi;
 
     @Override
     public void publishOrderCreated(Long orderId, BigDecimal amount, LocalDateTime occurredAt) {
@@ -124,10 +128,42 @@ public class LocalMessageApiImpl implements LocalMessageApi {
         event.setOccurredAt(occurredAt != null ? occurredAt : LocalDateTime.now());
         event.setOrderItemList(orderAgg.getSkuOrderList() == null ? null
                 : orderAgg.getSkuOrderList().stream().map(LocalMessageApiImpl::toSoldItem).toList());
+        fillMarketIds(event.getOrderItemList());
         MQUtil.send(MQ.Tag.ORDER_GOODS_SOLD, event);
         log.info("订单商品售出事件已投递 tag={} orderId={} orderNo={} itemCount={} occurredAt={}",
                 MQ.Tag.ORDER_GOODS_SOLD, order.getId(), order.getOrderNo(),
                 CollUtil.size(event.getOrderItemList()), event.getOccurredAt());
+    }
+
+    /**
+     * 给售出行回填商品归属市场快照
+     *
+     * <p>整单按商品去重后一次反查(而非逐行查询), 再按行分发; 反查异常只告警不阻断 —— 缺市场快照只会少写市场维度, 不影响商品与供货维度</p>
+     *
+     * @param itemList 售出明细行
+     */
+    private void fillMarketIds(List<OrderGoodsSoldItem> itemList) {
+        if (CollUtil.isEmpty(itemList)) {
+            return;
+        }
+        List<Long> spuIds = itemList.stream()
+                .map(OrderGoodsSoldItem::getSpuId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        if (CollUtil.isEmpty(spuIds)) {
+            return;
+        }
+        try {
+            Map<Long, List<Long>> marketIdMap = marketApi.queryMarketIdsBySpuIds(spuIds);
+            if (marketIdMap == null || marketIdMap.isEmpty()) {
+                return;
+            }
+            itemList.forEach(item -> item.setMarketIdList(
+                    item.getSpuId() == null ? null : marketIdMap.get(item.getSpuId())));
+        } catch (Exception e) {
+            log.error("订单商品售出事件: 商品归属市场反查失败, 市场维度本次不投递, spuCount={}", spuIds.size(), e);
+        }
     }
 
     /**
