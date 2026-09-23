@@ -7,7 +7,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.StoreApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.StoreGoodsRepository;
-import com.newzkl.platform.base.biz.market.domain.adapt.spi.ChannelGoodsSalesProvider;
+import com.newzkl.platform.base.biz.market.domain.adapt.spi.GoodsSalesProvider;
 import com.newzkl.platform.base.biz.market.domain.storeGoods.StoreGoodsDomain;
 import com.newzkl.platform.base.biz.market.facade.model.UpDownReq;
 import com.newzkl.platform.base.biz.market.model.dto.distribution.ChannelGoodsRecordDTO;
@@ -63,8 +63,8 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     private final GoodsApi goodsApi;
     private final StoreApi storeApi;
 
-    /** 铺货商品销量提供方(反向扩展点): 未装配时跳过销量回填 */
-    private final ObjectProvider<ChannelGoodsSalesProvider> goodsSalesProvider;
+    /** 商品销量提供方(反向扩展点): 未装配时跳过销量回填 */
+    private final ObjectProvider<GoodsSalesProvider> goodsSalesProvider;
 
     @Override
     public void upDownEvent(UpDownReq upDownReq) {
@@ -149,9 +149,9 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             log.warn("[market][distribution] 铺货列表缺少渠道商账号, 跳过销量回填");
             return;
         }
-        ChannelGoodsSalesProvider provider = goodsSalesProvider.getIfAvailable();
+        GoodsSalesProvider provider = goodsSalesProvider.getIfAvailable();
         if (provider == null) {
-            log.warn("[market][distribution] 销量提供方未装配, 跳过铺货商品销量回填");
+            log.warn("[market][distribution] 商品销量提供方未装配, 跳过铺货商品销量回填");
             return;
         }
         List<Long> spuIds = records.stream()
