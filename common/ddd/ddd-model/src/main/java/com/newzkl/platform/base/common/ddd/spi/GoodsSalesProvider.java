@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.common.ddd.spi;
 
+import com.newzkl.platform.base.common.ddd.facade.GoodsSalesSummary;
+
 import java.util.Collection;
 import java.util.Map;
 
@@ -27,4 +29,12 @@ public interface GoodsSalesProvider {
      * @return 商品主键 → 累计销量(件); 无成交的商品不出现在 Map 中, 永不为 null
      */
     Map<Long, Integer> queryChannelGoodsSales(Long channelId, Collection<Long> spuIds);
+
+    /**
+     * 按市场批量取商品的销量与销售额(市场为归属维度, 商品跨市场重复计)
+     *
+     * @param marketIds 市场主键集合
+     * @return 市场主键 → 该市场的销量与销售额汇总; 无成交的市场不出现在 Map 中, 永不为 null
+     */
+    Map<Long, GoodsSalesSummary> queryMarketGoodsSales(Collection<Long> marketIds);
 }
