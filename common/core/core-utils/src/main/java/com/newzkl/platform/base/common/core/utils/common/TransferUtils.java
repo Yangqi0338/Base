@@ -38,7 +38,7 @@ public class TransferUtils {
     }
 
     public static <S, D> D transfer(S s, D obj) {
-        return transfer(s, () -> obj, null, null);
+        return transfer(s, () -> obj, null, new CopyOptions().ignoreNullValue());
     }
 
     public static <S, D> D transfer(S s, D obj, CopyOptions copyOptions) {

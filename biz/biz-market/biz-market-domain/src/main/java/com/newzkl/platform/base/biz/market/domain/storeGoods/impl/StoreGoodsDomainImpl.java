@@ -77,14 +77,22 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public StateNotifyDTO batchUpdateDistributions(DistributionsBatchUpdateReq req) {
         List<StoreGoodsDTO> distributions = TransferUtils.transfers(req.getUpdateReqs(), StoreGoodsDTO::new, (source, target) -> {
             target.setNeedUpdate(CommonEnum.YesOrNo.NO.getCode());
         });
         if (CollUtil.isNotEmpty(distributions)) {
-            StoreGoodsDTO spuDistribution = CollUtil.getFirst(distributions);
-            StoreGoodsEnum.State goodsState = spuDistribution.getGoodsState();
+            StoreGoodsDTO newSpuDistribution = CollUtil.getFirst(distributions);
+            StoreGoodsDTO spuDistribution = CollUtil.getFirst(
+                    storeGoodsRepository.getByIds(List.of(CollUtil.getFirst(distributions).getId()))
+            );
+            if (spuDistribution == null || spuDistribution.getGoodsState() == StoreGoodsEnum.State.PLATFORM_UNLISTED) {
+                    throw new PlatformException(BaseErrorCode.PARAM, "选品无效或错误的状态");
+            }
+            TransferUtils.transfer(newSpuDistribution, spuDistribution);
 
+            StoreGoodsEnum.State goodsState = spuDistribution.getGoodsState();
             if (StoreGoodsEnum.State.LISTED == goodsState) {
                 // 售价 (Money 分); spu 售价为空或非正时, 取子项中最大售价兜底
                 Money sellPrice = spuDistribution.getSellPrice();
@@ -107,10 +115,10 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             StateNotifyDTO stateNotifyDTO = new StateNotifyDTO();
             stateNotifyDTO.setChannelId(req.getChannelId());
             stateNotifyDTO.setDistributionId(spuDistribution.getId());
-            stateNotifyDTO.setGoodsId(spuDistribution.getGoodsId());
+            stateNotifyDTO.setGoodsId(spuDistribution.getSpuId());
             stateNotifyDTO.setGoodsState(goodsState);
             // 上架与下架两条分支都改变可见性, 统一在分支外投递
-            storeGoodsEventApi.publishListedChange(List.of(spuDistribution.getGoodsId()));
+            storeGoodsEventApi.publishListedChange(List.of(spuDistribution.getSpuId()));
             return stateNotifyDTO;
         }
         return null;

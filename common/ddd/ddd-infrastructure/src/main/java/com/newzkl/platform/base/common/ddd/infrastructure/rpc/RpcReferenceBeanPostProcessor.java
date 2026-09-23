@@ -11,6 +11,7 @@ import org.springframework.util.ReflectionUtils;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 
@@ -135,7 +136,11 @@ public class RpcReferenceBeanPostProcessor implements BeanPostProcessor, Applica
             if (method.getDeclaringClass() == Object.class) {
                 return method.invoke(this, args);
             }
-            return method.invoke(resolveOnce(), args);
+            try {
+                return method.invoke(resolveOnce(), args);
+            } catch (InvocationTargetException e) {
+                throw e.getTargetException();
+            }
         }
 
         /**
