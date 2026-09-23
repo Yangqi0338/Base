@@ -43,6 +43,6 @@ public class SeatPackageFacadeProvider implements SeatPackageFacade {
         }
         // facade 契约 packagePrice 保持 Integer 分 (防腐, 跨域消费方未迁 Money); 内部 Money → getCent 降回分
         return TransferUtils.transfer(detail, SeatPackageFacadeVO::new,
-                (c, v) -> v.setPackagePrice(c.getPackagePrice() == null ? null : (int) c.getPackagePrice().getCent()));
+                (c, v) -> v.setPackagePrice(c.getPackagePrice() == null ? null : c.getPackagePrice().getCent()));
     }
 }
