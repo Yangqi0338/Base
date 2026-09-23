@@ -79,8 +79,8 @@ public class OrderServiceImpl implements OrderService {
         // 收货
         ReceiveSkuOrderRes receiveSkuOrderRes = orderDomain.receiveSkuOrder(orderNo, skuOrderNoList);
         // 结算
-        if(ObjectUtil.isNotEmpty(receiveSkuOrderRes.getWaitSettlementOrder())){
-            List<SettleOrderWaitCommand> commandList = TransferUtils.transfers(receiveSkuOrderRes.getWaitSettlementOrder(), SettleOrderWaitCommand::new, (c, v)->{
+        if (ObjectUtil.isNotEmpty(receiveSkuOrderRes.getWaitSettlementOrder())) {
+            List<SettleOrderWaitCommand> commandList = TransferUtils.transfers(receiveSkuOrderRes.getWaitSettlementOrder(), SettleOrderWaitCommand::new, (c, v) -> {
                 v.setSkuOrderId(c.getId());
                 v.setOrderMoney(c.getSupplierAmount());
                 v.setSkuCount(c.getCount());
@@ -89,23 +89,25 @@ public class OrderServiceImpl implements OrderService {
             settleDomain.settleOrderWaitSave(commandList, EarningsEnum.SettleType.ORDER_SUCCESS);
         }
     }
+
     @Override
     public void completeSkuOrder(String orderNo, List<String> skuOrderNoList) {
         // 完成
         CompleteSkuOrderRes completeSkuOrderRes = orderDomain.completeSkuOrder(orderNo, skuOrderNoList);
         // 结算
         if (ObjectUtil.isNotEmpty(completeSkuOrderRes.getWaitSettlementOrder())) {
-            List<SettleOrderWaitCommand> commandList = TransferUtils.transfers(completeSkuOrderRes.getWaitSettlementOrder(), SettleOrderWaitCommand::new, (c,v)->{
+            List<SettleOrderWaitCommand> commandList = TransferUtils.transfers(completeSkuOrderRes.getWaitSettlementOrder(), SettleOrderWaitCommand::new, (c, v) -> {
                 v.setSkuOrderId(c.getId());
                 v.setOrderMoney(c.getSupplierAmount());
                 v.setSkuCount(c.getCount());
                 v.setType(0);
             });
-            settleDomain.settleOrderWaitSave(commandList,completeSkuOrderRes.getSettleType());
+            settleDomain.settleOrderWaitSave(commandList, completeSkuOrderRes.getSettleType());
         }
     }
+
     @Override
-    public Long channelRealOrderFreight(OrderCreateCommand orderCreateCommand){
+    public Long channelRealOrderFreight(OrderCreateCommand orderCreateCommand) {
         // 1、获取用户信息 包含渠道商id、运营商id
         // 2、获取商品信息、校验商品状态、库存并返回运费
         List<OrderItemCommand> orderGoodsList = orderCreateCommand.getOrderGoodsList();
@@ -115,9 +117,9 @@ public class OrderServiceImpl implements OrderService {
         return goodsFreight.values().stream().mapToLong(Money::getCent).sum();
     }
 
-    public List<GoodsVO> buildGoodsVO(List<OrderItemCommand> orderGoodsList){
+    public List<GoodsVO> buildGoodsVO(List<OrderItemCommand> orderGoodsList) {
         List<GoodsVO> goodsList = new ArrayList<>();
-        orderGoodsList.forEach(x->{
+        orderGoodsList.forEach(x -> {
             GoodsVO goodsVO = new GoodsVO();
             goodsVO.setSkuId(x.getSkuId());
             goodsVO.setNum(x.getCount());
@@ -160,13 +162,13 @@ public class OrderServiceImpl implements OrderService {
             localMessageApi.orderDelivery(orderVO, deliverCommand);
         }
         //结算运费
-        if(CommonEnum.YesOrNo.NO == orderVO.getSettleSendState() && orderVO.getSupplierId() != null && orderVO.getSupplierId() > 100L){
+        if (CommonEnum.YesOrNo.NO == orderVO.getSettleSendState() && orderVO.getSupplierId() != null && orderVO.getSupplierId() > 100L) {
             FreightSettleOrderWaitCommand freightSettleOrderWaitCommand = new FreightSettleOrderWaitCommand();
             freightSettleOrderWaitCommand.setOrderNo(orderVO.getOrderNo());
             freightSettleOrderWaitCommand.setSpuId(orderVO.getSpuId());
             freightSettleOrderWaitCommand.setSupplierId(orderVO.getSupplierId());
             freightSettleOrderWaitCommand.setAmount(orderVO.getFreightAmount());
-            if(!freightSettleOrderWaitCommand.getAmount().isZero()){
+            if (!freightSettleOrderWaitCommand.getAmount().isZero()) {
                 settleDomain.freightSettleOrderWaitSave(Collections.singletonList(freightSettleOrderWaitCommand),
                         orderRepository.settleOrderType(orderVO.getSupplierId()));
             }
@@ -178,7 +180,7 @@ public class OrderServiceImpl implements OrderService {
             orderRepository.skuOrderSave(skuEdit, skuOrderQuery);
         }
         OrderDTO order = TransferUtils.transfer(orderVO, OrderDTO.class);
-        localMessageApi.sendOrderNewRecordEvent(Collections.singletonList(order), order.getOrderState(),OrderEnum.State.WAIT_RECEIVE, SecurityUtils.getAccountId(),SecurityUtils.getIdentity());
+        localMessageApi.sendOrderNewRecordEvent(Collections.singletonList(order), order.getOrderState(), OrderEnum.State.WAIT_RECEIVE, SecurityUtils.getAccountId(), SecurityUtils.getIdentity());
     }
 
     @Override
@@ -186,7 +188,7 @@ public class OrderServiceImpl implements OrderService {
         ExcelErrorVO errorVO = new ExcelErrorVO(lst.size());
         for (int i = 0; i < lst.size(); i++) {
             FullDeliverExcelVO fullDeliverExcelVO = lst.get(i);
-            try{
+            try {
                 DeliverCommand deliverCommand = TransferUtils.transfer(fullDeliverExcelVO, fullDeliverExcelVO1 -> {
                     DeliverCommand deliverCommand1 = new DeliverCommand();
                     deliverCommand1.setOrderNo(fullDeliverExcelVO1.getOrderNo());
@@ -196,11 +198,11 @@ public class OrderServiceImpl implements OrderService {
                     return deliverCommand1;
                 });
                 deliverCreate(deliverCommand);
-            }catch (PlatformException e){
+            } catch (PlatformException e) {
                 errorVO.addError(i + 2, e.getMessage());
-            }catch (NumberFormatException e1){
+            } catch (NumberFormatException e1) {
                 errorVO.addError(i + 2, "存在格式错误, 需为数字");
-            }catch (Exception e2){
+            } catch (Exception e2) {
                 errorVO.addError(i + 2, ExceptionUtil.getMessage(e2));
             }
         }
@@ -212,7 +214,7 @@ public class OrderServiceImpl implements OrderService {
         ExcelErrorVO errorVO = new ExcelErrorVO(lst.size());
         for (int i = 0; i < lst.size(); i++) {
             SplitDeliverExcelVO splitDeliverExcelVO = lst.get(i);
-            try{
+            try {
                 DeliverCommand deliverCommand = TransferUtils.transfer(splitDeliverExcelVO, item -> {
                     DeliverCommand deliverCommand1 = new DeliverCommand();
                     deliverCommand1.setOrderNo(item.getOrderNo());
@@ -224,11 +226,11 @@ public class OrderServiceImpl implements OrderService {
                     return deliverCommand1;
                 });
                 deliverCreate(deliverCommand);
-            }catch (PlatformException e){
+            } catch (PlatformException e) {
                 errorVO.addError(i + 2, e.getMessage());
-            }catch (NumberFormatException e1){
+            } catch (NumberFormatException e1) {
                 errorVO.addError(i + 2, "存在格式错误, 需为数字");
-            }catch (Exception e2){
+            } catch (Exception e2) {
                 errorVO.addError(i + 2, ExceptionUtil.getMessage(e2));
             }
         }
@@ -239,14 +241,14 @@ public class OrderServiceImpl implements OrderService {
     public void closeOrder(String orderNo) {
         OrderAgg orderAgg = orderDomain.orderAgg(orderNo);
         OrderDTO order = orderAgg.getOrder();
-        if (Objects.isNull(order)){
-            log.error("超时关单，发现订单不存在:{}",orderNo);
+        if (Objects.isNull(order)) {
+            log.error("超时关单，发现订单不存在:{}", orderNo);
             return;
         }
         Set<OrderEnum.State> allowModifyStates = OrderEnum.State.getMemberCancelOrderStates();
-        if(!allowModifyStates.contains(order.getOrderState())){
-            log.info("超时关单，订单状态已流转，不允许修改:{}",orderNo);
-           return;
+        if (!allowModifyStates.contains(order.getOrderState())) {
+            log.info("超时关单，订单状态已流转，不允许修改:{}", orderNo);
+            return;
         }
         //关闭原因, SpuOrder 层折叠后直接落交易单扩展
         OrderExt orderExt = Optional.ofNullable(order.getOrderExt()).orElseGet(OrderExt::new);
@@ -257,18 +259,18 @@ public class OrderServiceImpl implements OrderService {
     }
 
     public void doMemberPaySuccess(OrderAgg orderAgg) {
-        if(orderAgg.getOrder().getGoodsAmount().greaterThanZero()){
+        if (orderAgg.getOrder().getGoodsAmount().greaterThanZero()) {
             //如果选品金额大于0则进行渠道商支付
             OrderDTO order = orderAgg.getOrder();
             BalancePayReq balancePayReq = getBalancePayReq(order);
             BalancePayResult balancePayResult = payApi.balancePay(balancePayReq);
-            if(BooleanUtil.isTrue(balancePayResult.isPayState())) {
+            if (BooleanUtil.isTrue(balancePayResult.isPayState())) {
                 // 迁移: 原聚合根方法 orderAgg.channelPaySuccess(localMessageFacade, orderRepository) 平展到 application(去聚合根)
                 channelPaySuccess(orderAgg);
-            }else {
+            } else {
                 ThrowsException.exception(OrderErrorCode.AMOUNT_LESS, "支付失败");
             }
-        }else {
+        } else {
             //支付成功
             allPaySuccess(orderAgg);
         }
@@ -276,7 +278,7 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void orderBalancePay(String... orderNoList) {
+    public void orderBalancePay(AccountEnum.Identity identity, String... orderNoList) {
         for (String orderNo : orderNoList) {
             OrderAgg orderAgg = orderDomain.orderAgg(orderNo);
             //检查状态
@@ -284,6 +286,8 @@ public class OrderServiceImpl implements OrderService {
             recalculateServiceAmount(orderAgg);
             //扣减余额
             BalancePayReq balancePayReq = getBalancePayReq(orderAgg.getOrder());
+            PurseEnum.User user = PurseEnum.User.getByRole(identity);
+            balancePayReq.setAccountType(user);
             BalancePayResult balancePayResult = payApi.balancePay(balancePayReq);
             if (BooleanUtil.isTrue(balancePayResult.isPayState())) {
                 allPaySuccess(orderAgg);
@@ -295,7 +299,7 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void orderBalancePay(Long... orderIdList) {
+    public void orderBalancePay(AccountEnum.Identity identity, Long... orderIdList) {
         for (Long orderId : orderIdList) {
             OrderAgg orderAgg = orderDomain.orderAgg(orderId);
             //检查状态
@@ -303,6 +307,8 @@ public class OrderServiceImpl implements OrderService {
             recalculateServiceAmount(orderAgg);
             //扣减余额
             BalancePayReq balancePayReq = getBalancePayReq(orderAgg.getOrder());
+            PurseEnum.User user = PurseEnum.User.getByRole(identity);
+            balancePayReq.setAccountType(user);
             BalancePayResult balancePayResult = payApi.balancePay(balancePayReq);
             if (BooleanUtil.isTrue(balancePayResult.isPayState())) {
                 allPaySuccess(orderAgg);
@@ -320,7 +326,7 @@ public class OrderServiceImpl implements OrderService {
         ChannelNowServiceFeeRes channelNowServiceFee = channelApi.queryNowServiceFee(order.getChannelId());
         skuOrderList.forEach(skuOrder -> skuOrder.buildServiceChange(channelNowServiceFee));
 
-        Money newServiceAmount = skuOrderList.stream().map(SkuOrderDTO::getTotalServiceChange).reduce(Money.ZERO,Money::add);
+        Money newServiceAmount = skuOrderList.stream().map(SkuOrderDTO::getTotalServiceChange).reduce(Money.ZERO, Money::add);
         Money diffAmount = order.getServiceAmount().subtract(newServiceAmount);
         order.setServiceAmount(newServiceAmount);
         order.setTotalAmount(Money.of(Math.max(0, order.getTotalAmount().subtract(diffAmount).getCent())));
@@ -337,7 +343,7 @@ public class OrderServiceImpl implements OrderService {
         String orderNo = order.getOrderNo();
         // 支付时刻: 同一时刻既落 payTime 也作事件业务时间, 保证月/日归档归属一致
         LocalDateTime paidAt = LocalDateTime.now();
-        if(orderAgg.isInit()){
+        if (orderAgg.isInit()) {
             order.setOrderState(OrderEnum.State.SENDING);
             order.setOrderStateLog(OrderEnum.State.SENDING.getCodeStr());
             order.setPayTime(paidAt);
@@ -345,13 +351,13 @@ public class OrderServiceImpl implements OrderService {
                 skuOrder.setOrderState(OrderEnum.State.SENDING);
                 skuOrder.setOrderStateLog(OrderEnum.State.SENDING.getCodeStr());
             }
-        }else {
+        } else {
             OrderDTO orderEdit = new OrderDTO();
             orderEdit.setId(order.getId());
             orderEdit.setPayTime(paidAt);
             orderRepository.orderSave(orderEdit);
             int count = orderRepository.batchUpdateOrderState(Arrays.asList(orderNo), OrderEnum.State.CHANNEL_WAIT_PAY, OrderEnum.State.SENDING, null);
-            if (count < 1){
+            if (count < 1) {
                 ThrowsException.exception(BaseErrorCode.REPEAT);
             }
 
@@ -390,7 +396,7 @@ public class OrderServiceImpl implements OrderService {
         OrderDTO order = orderAgg.getOrder();
         // 状态修改
         int count = orderRepository.batchUpdateOrderState(Collections.singletonList(order.getOrderNo()), OrderEnum.State.CHANNEL_WAIT_PAY, OrderEnum.State.SENDING, null);
-        if (count < 1){
+        if (count < 1) {
             ThrowsException.exception(BaseErrorCode.REPEAT);
         }
         orderRepository.batchUpdateSkuOrderState(Collections.singletonList(order.getOrderNo()), null, OrderEnum.State.SENDING);

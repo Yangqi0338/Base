@@ -29,6 +29,7 @@ import java.util.*;
 
 /**
  * 交易-订单
+ *
  * @author fang
  */
 @RestController
@@ -49,6 +50,7 @@ public class OrderController {
 
     /**
      * C端下单
+     *
      * @param orderCreate
      * @return
      */
@@ -116,6 +118,7 @@ public class OrderController {
 
     /**
      * C端取消订单
+     *
      * @param command SPU订单ID
      * @return
      */
@@ -125,8 +128,10 @@ public class OrderController {
         orderDomain.cancelOrder(command.getOrderNo(), command.getCancelReason());
         return PlatformResult.success();
     }
+
     /**
      * C端确认收货
+     *
      * @param orderNo SPU订单ID
      * @return
      */
@@ -139,6 +144,7 @@ public class OrderController {
 
     /**
      * C端再来一单
+     *
      * @param command SPU订单ID
      * @return
      */
@@ -150,18 +156,20 @@ public class OrderController {
 
     /**
      * 渠道商取消交易单
+     *
      * @param command 交易单ID
      * @return
      */
     @PostMapping("channelCancelOrder")
     @FuncPermission("渠道商取消交易单")
     public PlatformResult<Void> channelCancelOrder(@Validated @RequestBody CodeCommand command) {
-        orderDomain.channelCancelOrder(command.getCode(),"门店主动取消订单" );
+        orderDomain.channelCancelOrder(command.getCode(), "门店主动取消订单");
         return PlatformResult.success();
     }
 
     /**
      * 交易单分页
+     *
      * @param orderQuery 交易单查询条件
      * @return 交易单聚合分页
      */
@@ -177,6 +185,7 @@ public class OrderController {
 
     /**
      * 交易单详情
+     *
      * @param orderNo 交易单号
      * @return 交易单聚合
      */
@@ -195,8 +204,9 @@ public class OrderController {
     @PostMapping("orderBalancePay")
     @FuncPermission("交易单余额支付")
     public PlatformResult<Void> orderBalancePay(@RequestBody CodeCommand command) {
-        if (AccountEnum.Identity.CHANNEL == SecurityUtils.getIdentity()) {
-            orderService.orderBalancePay(command.getCodeList().toArray(new String[0]));
+        if (AccountEnum.Identity.CHANNEL == SecurityUtils.getIdentity()
+                || AccountEnum.Identity.MMT_CHANNEL == SecurityUtils.getIdentity()) {
+            orderService.orderBalancePay(SecurityUtils.getIdentity(), command.getCodeList().toArray(new String[0]));
         }
         return PlatformResult.success();
     }
@@ -218,7 +228,7 @@ public class OrderController {
         AccountEnum.Identity identity = SecurityUtils.getIdentity();
         if (AccountEnum.Identity.CHANNEL == identity) {
             orderQuery.setChannelId(accountId);
-            if(OrderEnum.OrderType.MEMBER == orderQuery.getOrderType() && orderQuery.getStoreId() == null){
+            if (OrderEnum.OrderType.MEMBER == orderQuery.getOrderType() && orderQuery.getStoreId() == null) {
                 orderQuery.setStoreId(accountId);
             }
         } else if (AccountEnum.Identity.PLATFORM == identity) {
@@ -242,6 +252,7 @@ public class OrderController {
 
     /**
      * 统计渠道商所有订单状态数量
+     *
      * @return 订单状态统计列表
      */
     @GetMapping("/countOrderState")
@@ -251,7 +262,7 @@ public class OrderController {
         if (SecurityUtils.getClient() == AccountEnum.Client.CHANNEL) {
             orderQuery.setChannelId(SecurityUtils.getAccountId());
             orderQuery.setStoreId(SecurityUtils.getAccountId());
-        }else if (SecurityUtils.getClient() == AccountEnum.Client.SUPPLIER) {
+        } else if (SecurityUtils.getClient() == AccountEnum.Client.SUPPLIER) {
             orderQuery.setSupplierId(SecurityUtils.getAccountId());
         }
         List<OrderStateCountVO> stateCountList = orderService.countOrderState(orderQuery);
@@ -260,6 +271,7 @@ public class OrderController {
 
     /**
      * 统计消费者所有订单状态数量
+     *
      * @return 订单状态统计列表
      */
     @GetMapping("/countState")

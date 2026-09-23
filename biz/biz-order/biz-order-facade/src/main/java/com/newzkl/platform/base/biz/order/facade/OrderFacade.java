@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.facade.model.api.order.*;
 import com.newzkl.platform.base.biz.order.facade.model.hdh.OrderCallbackRequest;
 import com.newzkl.platform.base.biz.order.facade.model.order.*;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 
@@ -72,9 +73,13 @@ public interface OrderFacade {
 
      /**
       * 订单渠道商支付
+      *
+      * <p>钱包扣减主体按 identity 区分渠道商(CHANNEL)/脉脉通渠道商(MMT_CHANNEL)</p>
+      *
+      * @param identity 支付单身份(余额扣减钱包主体)
       * @param orderNo
       */
-     void orderChannelPay(String orderNo);
+     void orderChannelPay(AccountEnum.Identity identity, String orderNo);
 
     /**
      * 批量修改订单状态

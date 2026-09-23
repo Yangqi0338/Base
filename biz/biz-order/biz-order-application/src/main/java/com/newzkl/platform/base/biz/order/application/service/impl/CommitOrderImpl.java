@@ -31,6 +31,7 @@ import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.redis.aspect.DistributedLock;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.store.StoreStyleEnum;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
@@ -73,7 +74,7 @@ public class CommitOrderImpl implements CommitOrder {
     private final LocalMessageApi localMessageApi;
 
     @Override
-    public OrderCreateRes commitOrder(OrderCreateCommand orderCreateCommand,
+    public OrderCreateRes commitOrder(AccountEnum.Identity identity, OrderCreateCommand orderCreateCommand,
                                       MemberOrderCreateCommand memberOrderCreateCommand) {
         // 1、获取用户信息 包含渠道商id、运营商id
         // 2、获取商品信息、校验商品状态、库存并返回运费
@@ -94,7 +95,7 @@ public class CommitOrderImpl implements CommitOrder {
         }else if (OrderEnum.OrderType.CHANNEL == orderCreateCommand.getOrderType()){
             orderDomain.orderAggSave(order.getOrderAgg());
             // 7、后续扣减库存、扣减采购金、外部供应链订单请求创建订单放在支付后的异步处理中
-            orderService.orderBalancePay(order.getOrderNo());
+            orderService.orderBalancePay(identity, order.getOrderNo());
         }
         return order;
     }
