@@ -7,7 +7,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.StoreApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.StoreGoodsRepository;
-import com.newzkl.platform.base.biz.market.domain.adapt.spi.GoodsSalesProvider;
+import com.newzkl.platform.base.common.ddd.spi.GoodsSalesProvider;
 import com.newzkl.platform.base.biz.market.domain.storeGoods.StoreGoodsDomain;
 import com.newzkl.platform.base.biz.market.facade.model.UpDownReq;
 import com.newzkl.platform.base.biz.market.model.dto.distribution.ChannelGoodsRecordDTO;

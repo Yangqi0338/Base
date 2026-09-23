@@ -1,13 +1,13 @@
-package com.newzkl.platform.base.biz.market.domain.adapt.spi;
+package com.newzkl.platform.base.common.ddd.spi;
 
 import java.util.Collection;
 import java.util.Map;
 
 /**
- * 商品销量提供方(反向扩展点)
+ * 商品销量提供方(公共反向扩展点)
  *
- * <p>销量事实由统计侧能力承载, 本域只在使用处按一批商品批量取数: 实现由外部能力模块装配,
- * 未装配时调用方跳过回填而不是报错</p>
+ * <p>销量事实由统计侧能力承载, 业务域只在使用处按一批商品批量取数。契约放公共域是因为多个业务域
+ * (铺货/选品/商品)都要用, 避免业务域之间互相依赖; 实现由外部能力模块装配, 未装配时调用方跳过回填而不是报错</p>
  */
 public interface GoodsSalesProvider {
 
