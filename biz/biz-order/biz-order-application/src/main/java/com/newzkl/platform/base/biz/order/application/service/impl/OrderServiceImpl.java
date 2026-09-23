@@ -275,6 +275,7 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void orderBalancePay(String... orderNoList) {
         for (String orderNo : orderNoList) {
             OrderAgg orderAgg = orderDomain.orderAgg(orderNo);
@@ -293,6 +294,7 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void orderBalancePay(Long... orderIdList) {
         for (Long orderId : orderIdList) {
             OrderAgg orderAgg = orderDomain.orderAgg(orderId);

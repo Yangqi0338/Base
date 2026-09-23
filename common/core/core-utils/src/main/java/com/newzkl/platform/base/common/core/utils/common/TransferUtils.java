@@ -38,7 +38,7 @@ public class TransferUtils {
     }
 
     public static <S, D> D transfer(S s, D obj) {
-        return transfer(s, () -> obj, null, null);
+        return transfer(s, () -> obj, null, new CopyOptions().ignoreNullValue());
     }
 
     public static <S, D> D transfer(S s, D obj, CopyOptions copyOptions) {
@@ -66,13 +66,15 @@ public class TransferUtils {
     }
 
     public static <S, D> D transfer(S s, Supplier<D> supplier, BiConsumer<S, D> biConsumer, CopyOptions copyOptions) {
-        if (s == null) {
+        if (supplier == null) {
             return null;
         }
         D d = supplier.get();
-        BeanUtil.copyProperties(s, d, copyOptions);
-        if (biConsumer != null) {
-            biConsumer.accept(s, d);
+        if (s != null) {
+            BeanUtil.copyProperties(s, d, copyOptions);
+            if (biConsumer != null) {
+                biConsumer.accept(s, d);
+            }
         }
         return d;
     }

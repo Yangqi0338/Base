@@ -17,9 +17,7 @@ public class StoreGoodsEnum {
     @Getter
     @AllArgsConstructor
     public enum State implements IEnum<Integer> {
-        /**
-         * 上架
-         */
+        /** 上架 */
         LISTED(0, "上架"),
         /** 下架 */
         UNLISTED(1, "下架"),
@@ -27,6 +25,7 @@ public class StoreGoodsEnum {
         PLATFORM_UNLISTED(-1, "平台下架"),
         /** 待上架 */
         PENDING_LISTING(2, "待上架"),
+        /** 平台门店下架 */
         PLATFORM_STORE_UNLISTED(3, "平台门店下架"),
         ;
         @EnumValue

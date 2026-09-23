@@ -391,6 +391,7 @@ public class OrderDomainImpl implements OrderDomain {
         if (orderAggVO.getOrderVO().getOrderState() == OrderEnum.State.CHANNEL_WAIT_PAY) {
             SellAfterRefundReq sellAfterRefundReq = new SellAfterRefundReq();
             sellAfterRefundReq.setOrderNo(orderAggVO.getOrderVO().getOrderNo());
+            sellAfterRefundReq.setRefundAmount(Money.ZERO);
             // FIXME
 //            sellAfterRefundReq.setSellAfterOrderNo(orderNo);
             MemberRefundRes memberRefundRes = balancePayApi.sellAfterRefund(sellAfterRefundReq);
