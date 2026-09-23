@@ -189,6 +189,16 @@ public class OrderDTO extends BaseDTO {
      */
     private OrderExt orderExt;
 
+    /**
+     * 会员支付金额 (旧出参字段名 memberAmount, 已对接前端, 兼容保留)
+     *
+     * @return 同 {@link #payAmount}
+     * @deprecated 字段已改名 payAmount, 出参侧仅为旧契约保留
+     */
+    @Deprecated
+    public Money getMemberAmount() {
+        return this.getPayAmount();
+    }
 
 	/**
 	 * 初始化
