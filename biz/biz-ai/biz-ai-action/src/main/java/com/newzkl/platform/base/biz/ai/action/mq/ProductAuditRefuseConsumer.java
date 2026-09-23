@@ -8,6 +8,7 @@ import com.newzkl.platform.base.common.core.mq.model.constant.MQ;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -36,7 +37,7 @@ public class ProductAuditRefuseConsumer extends AbstractMessageMQPushConsumer<Sp
     public void remoteProcess(SpuAuditEvent event, Map<String, Object> extMap) {
         log.info("收到商品审核拒绝事件，摘除向量索引 spuId={}", event.getSpuId());
         try {
-            spuIndexApi.removeProduct(event.getSpuId());
+            spuIndexApi.removeProducts(List.of(event.getSpuId()));
         } catch (Exception e) {
             log.error("商品向量索引摘除失败 spuId={}", event.getSpuId(), e);
         }

@@ -8,6 +8,7 @@ import com.newzkl.platform.base.common.core.mq.model.constant.MQ;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -34,7 +35,7 @@ public class ProductIndexConsumer extends AbstractMessageMQPushConsumer<SpuAudit
     public void remoteProcess(SpuAuditEvent event, Map<String, Object> extMap) {
         log.info("收到商品审核通过事件 spuId={} accountId={}", event.getSpuId(), event.getAccountId());
         try {
-            spuIndexApi.indexProduct(event.getSpuId());
+            spuIndexApi.indexProducts(List.of(event.getSpuId()));
         } catch (Exception e) {
             log.error("商品索引失败 spuId={}", event.getSpuId(), e);
             // 不抛异常，避免 MQ 重试（索引失败不影响主流程）

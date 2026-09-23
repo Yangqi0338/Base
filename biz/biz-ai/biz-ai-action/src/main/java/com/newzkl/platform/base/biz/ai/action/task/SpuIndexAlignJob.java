@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.ai.action.task;
 import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.GoodsCatalogApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.SpuIndexApi;
+import com.newzkl.platform.base.biz.ai.model.goods.SpuSnapshot;
 import com.xxl.job.core.biz.model.ReturnT;
 import com.xxl.job.core.handler.annotation.XxlJob;
 import lombok.RequiredArgsConstructor;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * 商品向量索引对齐任务（存量重建与事件丢失兜底共用同一实现）
@@ -83,9 +85,12 @@ public class SpuIndexAlignJob {
     private void alignBatch(List<Long> spuIds) {
         Set<Long> onShelfIds;
         try {
-            onShelfIds = goodsCatalogApi.onShelfSpuIds(spuIds);
+            onShelfIds = goodsCatalogApi.listSnapshots(spuIds).stream()
+                    .filter(SpuSnapshot::onShelf)
+                    .map(snapshot -> snapshot.indexSource().spuId())
+                    .collect(Collectors.toSet());
         } catch (Exception e) {
-            log.error("商品在架判定失败，跳过本页 spuIdCount={}, {}", spuIds.size(), e.getMessage());
+            log.error("商品快照取数失败，跳过本页 spuIdCount={}, {}", spuIds.size(), e.getMessage());
             return;
         }
         List<Long> onShelfList = new ArrayList<>();
