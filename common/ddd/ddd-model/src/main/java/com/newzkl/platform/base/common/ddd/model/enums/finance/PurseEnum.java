@@ -187,28 +187,6 @@ public class PurseEnum implements Serializable {
     }
 
     /**
-     * 购买类型
-     */
-    @Getter
-    @AllArgsConstructor
-    public enum PurchaseRecordType implements IEnum<Integer> {
-        /** 门店 */
-        MERCHANT(0, "门店"),
-        /** 席位 */
-        SEAT_PACKAGE(1, "席位"),
-        /**
-         * 课程
-         */
-        COURSE(1, "课程"),
-        ;
-
-        @EnumValue
-        @JsonValue
-        private final Integer code;
-        private final String value;
-    }
-
-    /**
      * 三方账号状态
      */
     @Getter
