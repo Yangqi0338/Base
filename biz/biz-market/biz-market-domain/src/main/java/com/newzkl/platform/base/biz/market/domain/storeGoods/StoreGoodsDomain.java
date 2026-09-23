@@ -167,14 +167,6 @@ public interface StoreGoodsDomain {
     List<StoreGoodsDTO> getByIds(List<Long> ids);
 
     /**
-     * 批量查询处于已上架状态的商品 ID（未上架商品不返回）
-     *
-     * @param spuIds 商品 ID 列表
-     * @return 已上架的商品 ID，无命中的返回空列表
-     */
-    List<Long> listListedSpuIds(List<Long> spuIds);
-
-    /**
      * 批量查询已上架铺货记录明细（未上架记录不返回）
      *
      * @param spuIds 商品 ID 列表
@@ -182,15 +174,6 @@ public interface StoreGoodsDomain {
      * @return 铺货记录明细，按商品 ID 升序、同商品内按售价升序
      */
     List<ChannelGoodsRecordDTO> listListedRecords(List<Long> spuIds, Integer limit);
-
-    /**
-     * 游标分页取有铺货记录的商品 ID（供下游全量对齐遍历）
-     *
-     * @param lastGoodsId 上一页最后一个商品 ID，首页传 0
-     * @param size        单页条数
-     * @return 商品 ID 列表，无更多数据返回空列表
-     */
-    List<Long> pageGoodsIdsWithDistribution(Long lastGoodsId, Integer size);
 
     DistributionGoodsDetailRes getDistributionGoodsDetail(Long accountId, Long goodsId);
 }

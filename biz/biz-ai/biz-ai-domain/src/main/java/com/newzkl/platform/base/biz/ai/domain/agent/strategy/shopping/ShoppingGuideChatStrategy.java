@@ -2,12 +2,13 @@ package com.newzkl.platform.base.biz.ai.domain.agent.strategy.shopping;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.json.JSONObject;
-import com.newzkl.platform.base.biz.ai.domain.adapt.api.ChannelGoodsApi;
+import com.newzkl.platform.base.biz.ai.domain.adapt.api.MarketGoodsApi;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.DemandSlots;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.DisplayProduct;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.LlmJsonSupport;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.PriceView;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.ProductCardSupport;
+import com.newzkl.platform.base.biz.ai.domain.agent.support.RetrievalSupport;
 import com.newzkl.platform.base.biz.ai.domain.agent.strategy.AbsRetrievalChatStrategy;
 import com.newzkl.platform.base.biz.ai.model.agent.AiAgentChatReq;
 import com.newzkl.platform.base.biz.ai.model.document.UserThinkPostDocument;
@@ -32,7 +33,8 @@ import java.util.Set;
  *
  * <p>轻量化口径（对比选品助手）：无必要槽位，未提预算不做价格过滤，无总结确认环节，反馈即迭代重新推荐，
  * 且完全无方向时最多追问一轮（靠对话历史重放判定）</p>
- * <p>C 端可见口径：仅检索存在渠道商已上架且商品未下架的商品，可见开关由向量元数据承载</p>
+ * <p>C 端可见口径：向量库只承载平台审核通过且在架的商品，不判 C 端可见；
+ * 召回后回查渠道商已上架铺货记录做筛选，无在架记录的商品不出卡</p>
  * <p>展示口径：命中商品后按渠道商铺货记录展开，同一商品最多 2 个在售来源，价格取各记录的渠道商售价，
  * 预算过滤作用于记录价，供货价不得下发</p>
  * <p>每轮先把用户原话沉淀为意图数据，沉淀失败不影响主流程</p>
@@ -71,12 +73,12 @@ public class ShoppingGuideChatStrategy extends AbsRetrievalChatStrategy {
      */
     private static final long CENT_PER_YUAN = 100L;
 
-    private final ChannelGoodsApi channelGoodsApi;
+    private final MarketGoodsApi marketGoodsApi;
 
     public ShoppingGuideChatStrategy(AiChatGateway chatGateway, AiChatMemory chatMemory,
-                                     VectorStoreGateway vectorStoreGateway, ChannelGoodsApi channelGoodsApi) {
+                                     VectorStoreGateway vectorStoreGateway, MarketGoodsApi marketGoodsApi) {
         super(chatGateway, chatMemory, vectorStoreGateway);
-        this.channelGoodsApi = channelGoodsApi;
+        this.marketGoodsApi = marketGoodsApi;
     }
 
     @Override
@@ -137,12 +139,11 @@ public class ShoppingGuideChatStrategy extends AbsRetrievalChatStrategy {
     }
 
     /**
-     * 槽位 → 过滤条件（仅 C 端可见，价格改为展开后按记录售价过滤）
+     * 槽位 → 过滤条件（向量侧不过滤；预算在展开阶段按铺货记录售价过滤）
      */
     @Override
     protected Map<String, Object> buildFilter(DemandSlots slots, SelectionScope scope) {
-        // 存量缺该字段的点不命中，语义等同不可见
-        return Map.of("clientVisible", true);
+        return Map.of();
     }
 
     @Override
@@ -157,7 +158,7 @@ public class ShoppingGuideChatStrategy extends AbsRetrievalChatStrategy {
     protected List<DisplayProduct> expand(List<VectorStoreGateway.VectorSearchResult> hits, DemandSlots slots) {
         Map<Long, VectorStoreGateway.VectorSearchResult> hitMap = new LinkedHashMap<>();
         for (VectorStoreGateway.VectorSearchResult hit : hits) {
-            Long spuId = spuIdOf(hit);
+            Long spuId = RetrievalSupport.spuIdOf(hit);
             if (spuId != null) {
                 hitMap.putIfAbsent(spuId, hit);
             }
@@ -167,7 +168,7 @@ public class ShoppingGuideChatStrategy extends AbsRetrievalChatStrategy {
         }
         List<ChannelGoodsRecord> records;
         try {
-            records = channelGoodsApi.listListedRecords(new ArrayList<>(hitMap.keySet()), RECORD_QUERY_LIMIT);
+            records = marketGoodsApi.listListedRecords(new ArrayList<>(hitMap.keySet()), RECORD_QUERY_LIMIT);
         } catch (Exception e) {
             log.warn("导购在售来源查询失败: {}", e.getMessage());
             return new ArrayList<>();
@@ -280,23 +281,5 @@ public class ShoppingGuideChatStrategy extends AbsRetrievalChatStrategy {
         card.put("mainImageUrl", hit.metadata().get("mainImageUrl"));
         return new DisplayProduct(title, LlmJsonSupport.str(categoryName), LlmJsonSupport.str(brandName),
                 ProductCardSupport.priceYuan(record.sellPriceCent()), card);
-    }
-
-    /**
-     * 命中结果的商品 ID（优先取元数据，缺失时退化解析业务点 ID）
-     *
-     * @param hit 检索命中
-     * @return 商品 ID，无法解析返回 null
-     */
-    private static Long spuIdOf(VectorStoreGateway.VectorSearchResult hit) {
-        Object value = hit.metadata().get("spuId");
-        if (value instanceof Number number) {
-            return number.longValue();
-        }
-        try {
-            return Long.valueOf(hit.id());
-        } catch (NumberFormatException e) {
-            return null;
-        }
     }
 }

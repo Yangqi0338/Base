@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.ai.action.mq;
 
+import cn.hutool.core.collection.CollUtil;
+import com.newzkl.platform.base.biz.ai.domain.adapt.api.GoodsCatalogApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.SpuIndexApi;
 import com.newzkl.platform.base.biz.goods.model.goods.event.GoodsSaleStateEvent;
 import com.newzkl.platform.base.common.core.mq.infrastructure.annotation.MQConsumer;
@@ -8,13 +10,17 @@ import com.newzkl.platform.base.common.core.mq.model.constant.MQ;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 商品售卖状态变更 MQ 消费者
  *
- * <p>监听商品上下架事件，重算相关商品的 C 端可见开关并改写向量元数据；
- * 失败仅记录日志不重试，正确性由兜底任务保证</p>
+ * <p>监听商品上下架事件，按商品实时在架状态维护向量索引：在架重建索引，非在架摘除索引；
+ * 以在架判定结果为准而非事件携带的新状态，避免在架口径分散在多处；
+ * 失败仅记录日志不重试，正确性由索引对齐任务兜底</p>
  *
  * @author KC
  */
@@ -25,19 +31,33 @@ public class ProductStateChangeConsumer extends AbstractMessageMQPushConsumer<Go
     @Autowired
     private SpuIndexApi spuIndexApi;
 
+    @Autowired
+    private GoodsCatalogApi goodsCatalogApi;
+
     /**
-     * 处理商品售卖状态变更事件，刷新相关商品的 C 端可见开关
+     * 处理商品售卖状态变更事件，按在架状态维护向量索引
      *
      * @param event  商品售卖状态变更事件
      * @param extMap 消息扩展参数
      */
     @Override
     public void remoteProcess(GoodsSaleStateEvent event, Map<String, Object> extMap) {
-        log.info("收到商品售卖状态变更事件 spuIdList={} newState={}", event.getSpuIdList(), event.getNewState());
+        List<Long> spuIdList = event.getSpuIdList();
+        if (CollUtil.isEmpty(spuIdList)) {
+            return;
+        }
+        log.info("收到商品售卖状态变更事件 spuIdCount={} newState={}", spuIdList.size(), event.getNewState());
         try {
-            spuIndexApi.refreshClientPayload(event.getSpuIdList());
+            Set<Long> onShelfIds = goodsCatalogApi.onShelfSpuIds(spuIdList);
+            List<Long> onShelfList = new ArrayList<>();
+            List<Long> offShelfList = new ArrayList<>();
+            for (Long spuId : spuIdList) {
+                (onShelfIds.contains(spuId) ? onShelfList : offShelfList).add(spuId);
+            }
+            spuIndexApi.indexProducts(onShelfList);
+            spuIndexApi.removeProducts(offShelfList);
         } catch (Exception e) {
-            log.error("商品可见开关刷新失败 spuIdList={}", event.getSpuIdList(), e);
+            log.error("商品向量索引维护失败 spuIdList={}", spuIdList, e);
         }
     }
 }

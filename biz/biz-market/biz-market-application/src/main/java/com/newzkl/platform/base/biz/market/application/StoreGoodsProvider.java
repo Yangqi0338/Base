@@ -165,20 +165,6 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
     }
 
     @Override
-    public List<Long> listListedSpuIds(List<Long> spuIds) {
-        if (CollUtil.isEmpty(spuIds)) {
-            return new ArrayList<>();
-        }
-        List<Long> distinctList = distinct(spuIds);
-        List<Long> listedSpuIds = new ArrayList<>();
-        for (int i = 0; i < distinctList.size(); i += BATCH_SIZE) {
-            List<Long> batch = distinctList.subList(i, Math.min(i + BATCH_SIZE, distinctList.size()));
-            listedSpuIds.addAll(distributionDomain.listListedSpuIds(batch));
-        }
-        return listedSpuIds.stream().distinct().collect(Collectors.toList());
-    }
-
-    @Override
     public List<ChannelGoodsRecordVO> listListedRecords(List<Long> spuIds, Integer limit) {
         if (CollUtil.isEmpty(spuIds)) {
             return new ArrayList<>();
@@ -194,12 +180,6 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
             }
         }
         return result;
-    }
-
-    @Override
-    public List<Long> pageGoodsIdsWithDistribution(Long lastGoodsId, Integer size) {
-        return distributionDomain.pageGoodsIdsWithDistribution(
-                lastGoodsId == null ? 0L : lastGoodsId, safeLimit(size));
     }
 
     /**
