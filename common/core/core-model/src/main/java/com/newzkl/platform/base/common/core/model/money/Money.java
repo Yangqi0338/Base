@@ -154,7 +154,7 @@ public class Money extends cn.hutool.core.math.Money implements JSONString {
      * 加法
      */
     public Money add(Money money) {
-        return wrap(super.add(money));
+        return wrap(super.add(Money.isNull(money) ? ZERO : money));
     }
 
     /**
