@@ -18,7 +18,6 @@ import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
 import org.springframework.ai.vectorstore.qdrant.QdrantVectorStore;
 
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.util.*;
 
 /**
@@ -39,10 +38,6 @@ import java.util.*;
  * @author KC
  */
 public class QdrantVectorStoreGateway implements VectorStoreGateway {
-
-    /** Qdrant 写操作超时
-     */
-    private static final Duration API_TIMEOUT = Duration.ofSeconds(30);
 
     private final Map<String, QdrantVectorStore> storeMap = new HashMap<>();
     private final Map<String, EmbeddingModel> collectionModelMap = new HashMap<>();
@@ -153,46 +148,6 @@ public class QdrantVectorStoreGateway implements VectorStoreGateway {
             qdrantClient.upsertAsync(collection, points).get();
         } catch (Exception e) {
             throw new IllegalStateException("Qdrant 图片向量入库失败: collection=" + collection + ", " + e.getMessage(), e);
-        }
-    }
-
-    /**
-     * 改写已有文档的元数据（用 Qdrant setPayload 覆盖指定键，null 值走 deletePayload 清键）
-     *
-     * <p>点 ID 派生口径与文本、图片入库完全一致，否则补丁会落到不存在的点上且静默无效果</p>
-     *
-     * @param collection 集合名
-     * @param ids        文档 ID 列表（业务 ID 口径）
-     * @param metadata   待改写或删除的元数据
-     */
-    @Override
-    public void updateMetadata(String collection, List<String> ids, Map<String, Object> metadata) {
-        if (ids == null || ids.isEmpty() || metadata == null || metadata.isEmpty()) {
-            return;
-        }
-        List<Points.PointId> pointIds = ids.stream()
-                .map(id -> PointIdFactory.id(UUID.nameUUIDFromBytes(id.getBytes(StandardCharsets.UTF_8))))
-                .toList();
-        Map<String, JsonWithInt.Value> patch = new HashMap<>();
-        List<String> deleteKeys = new ArrayList<>();
-        metadata.forEach((key, value) -> {
-            if (value == null) {
-                deleteKeys.add(key);
-            } else {
-                patch.put(key, toPayloadValue(value));
-            }
-        });
-        try {
-            if (!patch.isEmpty()) {
-                qdrantClient.setPayloadAsync(collection, patch, pointIds, true,
-                        Points.WriteOrderingType.Strong, API_TIMEOUT).get();
-            }
-            if (!deleteKeys.isEmpty()) {
-                qdrantClient.deletePayloadAsync(collection, deleteKeys, pointIds, true,
-                        Points.WriteOrderingType.Strong, API_TIMEOUT).get();
-            }
-        } catch (Exception e) {
-            throw new IllegalStateException("Qdrant 元数据改写失败: collection=" + collection + ", " + e.getMessage(), e);
         }
     }
 

@@ -179,8 +179,9 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
         List<Map<String, Object>> countMap = orderDAO.countMapWithOrderByQuery(orderDAO.getLw(orderQuery).unwrapAlias(), orderQuery);
         Map<OrderEnum.State, Integer> resultMap = new HashMap<>();
         countMap.forEach(map -> {
-            Integer count = BizCountMap.getIntCount(map, 0);
-            Integer state = BizCountMap.getIntCount(map, 1);
+            // fieldSQL 顺序: group 字段在前(order_state AS count0), count(*) 追加在后(AS count1)
+            Integer state = BizCountMap.getIntCount(map, 0);
+            Integer count = BizCountMap.getIntCount(map, 1);
             resultMap.put(OrderEnum.State.getByCode(state), count);
         });
         return resultMap;

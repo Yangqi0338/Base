@@ -174,15 +174,7 @@ public interface MQ {
          */
         String GOODS_SPU_AUDIT_PASS_AI_INDEX_MESSAGE = "goods-spu-audit-pass-ai-index-message";
         /**
-         * 铺货:上架可见性变更(上架/下架/取消选品/删除/恢复后触发下游刷新)
-         */
-        String GOODS_SPU_LISTED_CHANGE = "goods:spu:listed:change";
-        /**
-         * AI 消费组: 铺货上架可见性变更 → 刷新商品可见开关
-         */
-        String GOODS_SPU_LISTED_CHANGE_AI_INDEX_MESSAGE = "goods-spu-listed-change-ai-index-message";
-        /**
-         * AI 消费组: SPU 上下架 → 刷新商品可见开关(复用 GOODS_SPU_STATE_EVENT tag)
+         * AI 消费组: SPU 上下架 → 维护商品向量索引(在架建点, 非在架摘点, 复用 GOODS_SPU_STATE_EVENT tag)
          */
         String GOODS_SPU_STATE_AI_INDEX_MESSAGE = "goods-spu-state-ai-index-message";
         /**

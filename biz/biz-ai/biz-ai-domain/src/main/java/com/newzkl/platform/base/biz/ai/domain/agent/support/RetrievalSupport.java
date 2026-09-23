@@ -44,16 +44,34 @@ public final class RetrievalSupport {
     }
 
     /**
-     * 商品去重键（统一转文本：同一数值在不同写入路径下可能落地为数字或字符串）
+     * 命中结果的商品 ID（统一转数值：同一数值在不同写入路径下可能落地为数字或字符串）
      *
      * @param result 检索结果
-     * @return 去重键，商品标识缺失时退化为结果自身标识
+     * @return 商品 ID，缺失或无法解析返回 null
      */
-    private static String spuKey(VectorStoreGateway.VectorSearchResult result) {
+    public static Long spuIdOf(VectorStoreGateway.VectorSearchResult result) {
         Object spuId = result.metadata().get("spuId");
         if (spuId instanceof Number number) {
-            return String.valueOf(number.longValue());
+            return number.longValue();
         }
+        if (spuId == null) {
+            return null;
+        }
+        try {
+            return Long.valueOf(String.valueOf(spuId));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /**
+     * 商品去重键（商品标识缺失时退化为结果自身标识）
+     *
+     * @param result 检索结果
+     * @return 去重键
+     */
+    private static String spuKey(VectorStoreGateway.VectorSearchResult result) {
+        Long spuId = spuIdOf(result);
         return spuId != null ? String.valueOf(spuId) : result.id();
     }
 }

@@ -1,10 +1,11 @@
 package com.newzkl.platform.base.biz.ai.domain.agent.strategy.selection;
 
 import cn.hutool.json.JSONObject;
-import com.newzkl.platform.base.biz.ai.domain.adapt.api.SelectionScopeApi;
+import com.newzkl.platform.base.biz.ai.domain.adapt.api.MarketGoodsApi;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.DemandSlots;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.LlmJsonSupport;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.PriceView;
+import com.newzkl.platform.base.biz.ai.domain.agent.support.RetrievalSupport;
 import com.newzkl.platform.base.biz.ai.domain.agent.strategy.AbsRetrievalChatStrategy;
 import com.newzkl.platform.base.biz.ai.model.enums.AiAgentType;
 import com.newzkl.platform.base.biz.ai.model.selection.SelectionScope;
@@ -12,25 +13,22 @@ import com.newzkl.platform.base.common.core.ai.gateway.AiChatGateway;
 import com.newzkl.platform.base.common.core.ai.gateway.VectorStoreGateway;
 import com.newzkl.platform.base.common.core.ai.memory.AiChatMemory;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PalletScopeEnum;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
- * 选品助手策略（渠道商，需求澄清 → 确认 → 范围内检索）
+ * 选品助手策略（渠道商，需求澄清 → 确认 → 全平台召回 + 绑定市场回筛）
  *
  * <p>必要信息为商品品类与价格区间，缺则追问、齐则复述待确认、确认后检索</p>
- * <p>范围硬约束：检索前实时查渠道商选品范围，绑定市场时以可选商品作前置过滤，
- * 无范围限制时按全量商品池检索；两条路径都只检索未被下架的商品</p>
- * <p>范围规模：绑定市场的可选商品数超告警阈值只留痕，超熔断阈值直接回收敛话术，不下发检索</p>
+ * <p>检索口径：向量库只承载平台审核通过且在架的商品，故向量侧只带价格条件；
+ * 范围硬约束改在召回后执行——绑定市场时用可选商品集合筛掉非绑定市场商品，全平台时不过滤</p>
  * <p>容错口径：范围查询失败、范围为空、检索异常、空结果均短路返回对应话术</p>
  *
  * @author KC
  */
-@Slf4j
 @Component
 public class SelectionChatStrategy extends AbsRetrievalChatStrategy {
 
@@ -42,20 +40,16 @@ public class SelectionChatStrategy extends AbsRetrievalChatStrategy {
      */
     private static final Set<String> ALLOWED_ACTIONS = Set.of("ASK", "SUMMARIZE", ACTION_SEARCH);
 
-    /** 范围规模告警阈值（超过只告警，检索照常）
+    /** 候选过采样倍数（价格与市场归属两重条件都在召回后生效，需放大候选量）
      */
-    private static final int SCOPE_WARN_SIZE = 2000;
+    private static final int CANDIDATE_FACTOR = 5;
 
-    /** 范围规模熔断阈值（超过不下发检索，直接回收敛话术）
-     */
-    private static final int SCOPE_GUARD_SIZE = 20000;
-
-    private final SelectionScopeApi selectionScopeApi;
+    private final MarketGoodsApi marketGoodsApi;
 
     public SelectionChatStrategy(AiChatGateway chatGateway, AiChatMemory chatMemory,
-                                 VectorStoreGateway vectorStoreGateway, SelectionScopeApi selectionScopeApi) {
+                                 VectorStoreGateway vectorStoreGateway, MarketGoodsApi marketGoodsApi) {
         super(chatGateway, chatMemory, vectorStoreGateway);
-        this.selectionScopeApi = selectionScopeApi;
+        this.marketGoodsApi = marketGoodsApi;
     }
 
     @Override
@@ -128,37 +122,18 @@ public class SelectionChatStrategy extends AbsRetrievalChatStrategy {
     }
 
     @Override
+    protected int candidateFactor() {
+        return CANDIDATE_FACTOR;
+    }
+
+    @Override
     protected SelectionScope resolveScope(Long accountId) {
-        return selectionScopeApi.querySelectionScope(accountId);
+        return marketGoodsApi.querySelectionScope(accountId);
     }
 
     @Override
     protected String emptyScopeReply() {
         return SelectionPrompts.EMPTY_SCOPE_REPLY;
-    }
-
-    /**
-     * 绑定市场商品过多时收敛提示（全平台范围无商品集，不参与判断）
-     *
-     * <p>告警阈值只留痕，熔断阈值直接回收敛话术且不下发检索</p>
-     *
-     * @param scope 检索范围
-     * @return 熔断话术，返回 null 表示继续检索
-     */
-    @Override
-    protected String scopeGuardReply(SelectionScope scope) {
-        if (scope == null || scope.scope() != PalletScopeEnum.Scope.BIND_MARKET) {
-            return null;
-        }
-        int size = scope.spuIds().size();
-        if (size >= SCOPE_GUARD_SIZE) {
-            log.error("选品范围过大已熔断 size={} guard={}", size, SCOPE_GUARD_SIZE);
-            return SelectionPrompts.SCOPE_TOO_LARGE_REPLY;
-        }
-        if (size >= SCOPE_WARN_SIZE) {
-            log.warn("选品范围偏大 size={} warn={}", size, SCOPE_WARN_SIZE);
-        }
-        return null;
     }
 
     @Override
@@ -187,17 +162,22 @@ public class SelectionChatStrategy extends AbsRetrievalChatStrategy {
     }
 
     /**
-     * 槽位与范围 → 过滤条件（仅未下架商品 + 绑定市场附可选商品范围，价格区间按元转分）
+     * 召回结果 → 可选商品（绑定市场时筛掉非绑定市场商品，全平台时原样返回）
+     *
+     * @param hits  去重后的召回结果
+     * @param slots 需求槽位
+     * @param scope 检索范围
+     * @return 绑定市场内可选的召回结果
      */
     @Override
-    protected Map<String, Object> buildFilter(DemandSlots slots, SelectionScope scope) {
-        Map<String, Object> filter = new LinkedHashMap<>();
-        // 已下架商品不进入选品池；存量缺该字段的点不命中，等同不可选
-        filter.put("spuSaleable", true);
-        if (scope != null && scope.scope() == PalletScopeEnum.Scope.BIND_MARKET) {
-            filter.put("spuId", scope.spuIds());
+    protected List<VectorStoreGateway.VectorSearchResult> postRecallFilter(
+            List<VectorStoreGateway.VectorSearchResult> hits, DemandSlots slots, SelectionScope scope) {
+        if (scope == null || scope.scope() != PalletScopeEnum.Scope.BIND_MARKET) {
+            return hits;
         }
-        filter.putAll(super.buildFilter(slots, scope));
-        return filter;
+        Set<Long> selectableIds = new HashSet<>(scope.spuIds());
+        return hits.stream()
+                .filter(hit -> selectableIds.contains(RetrievalSupport.spuIdOf(hit)))
+                .toList();
     }
 }

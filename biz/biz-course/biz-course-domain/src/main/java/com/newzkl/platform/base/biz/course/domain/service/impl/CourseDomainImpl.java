@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.course.domain.service.impl;
 
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.course.domain.adapt.api.AccountApi;
@@ -514,7 +515,7 @@ public class CourseDomainImpl implements CourseDomain {
             courseAccountRelationRepository.insert(course.getId(), accountId, course.getCourseNo());
             addPurchaseCount(course.getId());
             log.info("免费课程购买成功, courseId={}", course.getId());
-            return buildCreateRes(null, course.getTitle(), null);
+            return buildCreateRes(course.getTitle(), null, 0L, null, null);
         }
 
         // 付费课: 调用 finance Payment
@@ -529,11 +530,15 @@ public class CourseDomainImpl implements CourseDomain {
         command.setPayType(req.getPayType());
 
         PayResultDTO payResult = orderPayApi.orderPay(command);
-        ThrowsException.isTrue(payResult == null || payResult.getQrCode() == null,
+        // 微信小程序返 payInfo、扫码返 qrCode, 二者都空才算支付创建失败
+        ThrowsException.isTrue(payResult == null
+                        || (StrUtil.isBlank(payResult.getQrCode()) && StrUtil.isBlank(payResult.getPayInfo())),
                 BaseErrorCode.REMOTE, "创建支付订单");
 
-        log.info("课程购买支付已发起, courseId={}, qrCode={}", course.getId(), payResult.getQrCode());
-        return buildCreateRes(null, course.getTitle(), payResult.getQrCode());
+        log.info("课程购买支付已发起, courseId={}, qrCode={}, payInfo={}",
+                course.getId(), payResult.getQrCode(), payResult.getPayInfo());
+        return buildCreateRes(course.getTitle(), req.getPayType().getCode(), sellPrice.getCent(),
+                payResult.getQrCode(), payResult.getPayInfo());
     }
 
     @Override
@@ -626,10 +631,13 @@ public class CourseDomainImpl implements CourseDomain {
         res.setIntro(course.getIntro());
     }
 
-    private CoursePurchaseCreateRes buildCreateRes(Long id, String courseTitle, String qrCode) {
+    private CoursePurchaseCreateRes buildCreateRes(String courseTitle, Integer payType, Long payPrice, String qrCode, String payInfo) {
         CoursePurchaseCreateRes res = new CoursePurchaseCreateRes();
         res.setCourseTitle(courseTitle);
+        res.setPayType(payType);
+        res.setPayPrice(payPrice);
         res.setPayUrl(qrCode);
+        res.setPayInfo(payInfo);
         return res;
     }
 

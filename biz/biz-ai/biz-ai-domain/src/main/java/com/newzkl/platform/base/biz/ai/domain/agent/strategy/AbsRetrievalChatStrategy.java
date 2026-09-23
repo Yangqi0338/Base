@@ -35,7 +35,7 @@ import java.util.Set;
  * <p>固定流程：
  * ① 每轮先执行前置动作（可空），再取会话历史与当轮消息做一轮判定，输出需求槽位与动作
  * ② 动作为追问或待确认 → 直接回文本，本轮结束
- * ③ 动作为检索 → 解析检索范围并校验 → 按槽位检索候选商品 → 生成整体话术
+ * ③ 动作为检索 → 解析检索范围并校验 → 按槽位检索候选商品 → 召回后按范围与展示口径筛选 → 生成整体话术
  * ④ 检索轮下发商品卡片与话术两帧，并成对写入会话记忆</p>
  *
  * <p>差异全部通过钩子表达：提示词、动作集合、槽位键名、范围与过滤条件、前置动作、容错话术；
@@ -146,18 +146,6 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
         return null;
     }
 
-    /**
-     * 范围规模闸门（默认不熔断）
-     *
-     * <p>范围过大时子类可改为回收敛话术，返回 null 表示继续检索</p>
-     *
-     * @param scope 检索范围
-     * @return 熔断话术，返回 null 表示继续检索
-     */
-    protected String scopeGuardReply(SelectionScope scope) {
-        return null;
-    }
-
     /** 检索前动作（默认无） */
     protected void beforeRetrieve(AiAgentChatReq req, DemandSlots slots) {
     }
@@ -170,6 +158,21 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
     /** 槽位与范围 → 检索过滤条件（默认仅价格区间相交，全空返回空 Map 不过滤） */
     protected Map<String, Object> buildFilter(DemandSlots slots, SelectionScope scope) {
         return ProductCardSupport.priceRangeFilter(priceView(), slots.priceMin(), slots.priceMax());
+    }
+
+    /**
+     * 召回结果 → 召回结果（默认可视作不过滤）
+     *
+     * <p>可见性与归属类条件不在向量侧过滤，改在召回后按业务数据判定</p>
+     *
+     * @param hits  去重后的召回结果
+     * @param slots 需求槽位
+     * @param scope 检索范围
+     * @return 过滤后的召回结果
+     */
+    protected List<VectorStoreGateway.VectorSearchResult> postRecallFilter(
+            List<VectorStoreGateway.VectorSearchResult> hits, DemandSlots slots, SelectionScope scope) {
+        return hits;
     }
 
     /** 检索命中 → 对外展示单元（默认一个命中一条，子类可展开为同一商品的多个在售来源） */
@@ -225,7 +228,7 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
     }
 
     /**
-     * 检索执行：范围校验 → 候选检索 → 整体话术 → 卡片帧 + 话术帧
+     * 检索执行：范围校验 → 候选检索 → 召回后筛选与展开 → 整体话术 → 卡片帧 + 话术帧
      */
     private List<AiChatChunk> doRetrieve(AiAgentChatReq req, String sessionId,
                                          AiChatMessage user, TurnResult turn) {
@@ -245,10 +248,6 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
                 return finish(sessionId, user, emptyReply);
             }
         }
-        String guardReply = scopeGuardReply(scope);
-        if (guardReply != null) {
-            return finish(sessionId, user, guardReply);
-        }
 
         List<VectorStoreGateway.VectorSearchResult> results;
         try {
@@ -262,8 +261,20 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
             return finish(sessionId, user, emptyResultReply());
         }
 
-        // 同一商品可能同时命中文本点与主图点，去重后仍按分数截断，避免单个商品占用多个展示位
-        List<VectorStoreGateway.VectorSearchResult> hits = RetrievalSupport.dedupBySpu(results, TOP_K);
+        // 同一商品可能同时命中文本点与主图点，去重后按分数截断，避免单个商品占用多个展示位；
+        // 截断放宽到候选量，给召回后的范围过滤留余量，最终条数由卡片上限收口
+        List<VectorStoreGateway.VectorSearchResult> hits =
+                RetrievalSupport.dedupBySpu(results, TOP_K * candidateFactor());
+        try {
+            hits = postRecallFilter(hits, slots, scope);
+        } catch (Exception e) {
+            log.warn("{}召回后筛选失败: {}", logTag(), e.getMessage());
+            return finish(sessionId, user, searchFailReply());
+        }
+        // 召回命中但全被范围条件筛掉，同样按空结果收口
+        if (hits.isEmpty()) {
+            return finish(sessionId, user, emptyResultReply());
+        }
 
         List<DisplayProduct> items;
         try {

@@ -3,13 +3,12 @@ package com.newzkl.platform.base.biz.ai.model.document;
 import com.newzkl.platform.base.common.core.ai.model.enums.AiCollectionEnum;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 /**
  * 商品 SPU 文档实体（Qdrant collection: spu_posts）
  *
- * <p>商品审核通过后，异步将商品维度数据 Embedding 入向量库，供选品助手向量检索。
- * 仿 ES @Document 风格：实体字段定义即 schema，索引逻辑从字段驱动。</p>
+ * <p>只承载平台审核通过且在架的 SPU，商品对 C 端的可见性与市场归属由业务库在检索后判定，
+ * 不写入向量元数据。仿 ES @Document 风格：实体字段定义即 schema，索引逻辑从字段驱动。</p>
  *
  * <p>字段分两类：</p>
  * <ul>
@@ -67,21 +66,14 @@ public record SpuPostDocument(
         @MetaField("商品主图 URL，单张主图")
         String mainImageUrl,
 
-        @MetaField("审核通过时间")
-        LocalDateTime auditPassTime,
-
         @MetaField("索引入库时间")
-        LocalDateTime indexedAt,
-
-        @MetaField("C 端是否可见（存在渠道商已上架且商品未下架）")
-        Boolean clientVisible,
-
-        @MetaField("商品是否未下架（未被平台或供应商下架）")
-        Boolean spuSaleable
+        LocalDateTime indexedAt
 ) {
 
     /**
      * 拼接所有 @EmbedField 字段文本（用于生成 Embedding 向量）
+     *
+     * @return embedding 文本
      */
     public String toEmbeddingText() {
         StringBuilder sb = new StringBuilder();
@@ -95,6 +87,8 @@ public record SpuPostDocument(
 
     /**
      * 提取 @MetaField 字段作为 Qdrant payload（不过 Embedding，用于过滤/展示）
+     *
+     * @return 元数据键值
      */
     public java.util.Map<String, Object> toMetadata() {
         var meta = new java.util.LinkedHashMap<String, Object>();
@@ -109,30 +103,14 @@ public record SpuPostDocument(
         if (supplyPriceMinCent != null) meta.put("supplyPriceMinCent", supplyPriceMinCent);
         if (supplyPriceMaxCent != null) meta.put("supplyPriceMaxCent", supplyPriceMaxCent);
         if (mainImageUrl != null && !mainImageUrl.isBlank()) meta.put("mainImageUrl", mainImageUrl);
-        if (auditPassTime != null) meta.put("auditPassTime", auditPassTime.toString());
         if (indexedAt != null) meta.put("indexedAt", indexedAt.toString());
-        // 可见开关恒写：存量点缺该字段时不会被过滤命中，语义等同不可见
-        meta.put("clientVisible", clientVisible != null && clientVisible);
-        meta.put("spuSaleable", spuSaleable != null && spuSaleable);
         return meta;
     }
 
     /**
-     * 补充可见性开关（商品自身字段不变时使用，避免调用方重建整份文档）
-     *
-     * @param clientVisible 是否对 C 端可见
-     * @param spuSaleable   商品是否未下架
-     * @return 补充后的商品文档
-     */
-    public SpuPostDocument withVisibility(Boolean clientVisible, Boolean spuSaleable) {
-        return new SpuPostDocument(spuName, spuDescription, sellingPoints, categoryName, parameterSummary,
-                spuId, supplierAccountId, categoryId, brandName,
-                salePriceMinCent, salePriceMaxCent, supplyPriceMinCent, supplyPriceMaxCent,
-                mainImageUrl, auditPassTime, indexedAt, clientVisible, spuSaleable);
-    }
-
-    /**
      * Qdrant point ID（用 spuId 字符串）
+     *
+     * @return 文本点标识
      */
     public String pointId() {
         return String.valueOf(spuId);
@@ -159,6 +137,8 @@ public record SpuPostDocument(
 
     /**
      * 所属 collection 名
+     *
+     * @return collection 名
      */
     public String collection() {
         return AiCollectionEnum.SPU_POSTS.getCode();

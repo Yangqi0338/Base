@@ -5,7 +5,6 @@ import cn.hutool.core.collection.CollectionUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.FinanceApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.GoodsApi;
-import com.newzkl.platform.base.biz.market.domain.adapt.api.StoreGoodsEventApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.GoodsRelationRepository;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.MarketRepository;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.StoreGoodsRepository;
@@ -54,7 +53,6 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
     private final StoreGoodsRepository storeGoodsRepository;
     private final FinanceApi financeApi;
     private final GoodsApi goodsApi;
-    private final StoreGoodsEventApi storeGoodsEventApi;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -209,8 +207,6 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
             return;
         }
         storeGoodsRepository.cancelSelected(goodsId, channelId);
-        // 取消选品会逻辑删除铺货记录, 通知下游刷新可见性
-        storeGoodsEventApi.publishListedChange(List.of(goodsId));
     }
 
     @Override

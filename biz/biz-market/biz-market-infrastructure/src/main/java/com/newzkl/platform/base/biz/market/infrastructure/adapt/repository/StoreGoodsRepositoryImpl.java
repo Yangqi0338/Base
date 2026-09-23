@@ -284,24 +284,11 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
     }
 
     @Override
-    public List<Long> queryListedSpuIds(List<Long> spuIds) {
-        if (CollectionUtils.isEmpty(spuIds)) {
-            return new ArrayList<>();
-        }
-        return storeGoodsDAO.queryListedSpuIds(spuIds);
-    }
-
-    @Override
     public List<ChannelGoodsRecordDTO> queryListedRecords(List<Long> spuIds, Integer limit) {
         if (CollectionUtils.isEmpty(spuIds)) {
             return new ArrayList<>();
         }
         return storeGoodsDAO.queryListedRecords(spuIds, limit);
-    }
-
-    @Override
-    public List<Long> pageGoodsIdsWithDistribution(Long lastGoodsId, Integer size) {
-        return storeGoodsDAO.pageGoodsIdsWithDistribution(lastGoodsId, size);
     }
 
     /**

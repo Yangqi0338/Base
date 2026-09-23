@@ -88,14 +88,6 @@ public interface StoreGoodsDAO extends BaseMapper<StoreGoodsDO> {
     List<DistributionRandomRPCVO> queryRandomDistributionByStoreIdList(@Param("storeIdList") List<Long> storeIdList, @Param("limitNum") Integer limitNum);
 
     /**
-     * 批量查询处于已上架状态的商品 ID
-     *
-     * @param spuIds 商品 ID 列表
-     * @return 已上架的商品 ID
-     */
-    List<Long> queryListedSpuIds(@Param("spuIds") List<Long> spuIds);
-
-    /**
      * 批量查询已上架铺货记录明细
      *
      * @param spuIds 商品 ID 列表
@@ -103,15 +95,6 @@ public interface StoreGoodsDAO extends BaseMapper<StoreGoodsDO> {
      * @return 铺货记录明细
      */
     List<ChannelGoodsRecordDTO> queryListedRecords(@Param("spuIds") List<Long> spuIds, @Param("limit") Integer limit);
-
-    /**
-     * 游标分页取有铺货记录的商品 ID
-     *
-     * @param lastGoodsId 上一页最后一个商品 ID
-     * @param size        单页条数
-     * @return 商品 ID 列表
-     */
-    List<Long> pageGoodsIdsWithDistribution(@Param("lastGoodsId") Long lastGoodsId, @Param("size") Integer size);
 
     /**
      * 构建 StoreGoods 查询条件的 QueryWrapper

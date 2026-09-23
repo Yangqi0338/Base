@@ -19,7 +19,6 @@ import com.newzkl.platform.base.biz.order.model.req.query.SkuOrderQuery;
 import com.newzkl.platform.base.biz.order.model.res.CompleteSkuOrderRes;
 import com.newzkl.platform.base.biz.order.model.res.DeliverRes;
 import com.newzkl.platform.base.biz.order.model.res.ReceiveSkuOrderRes;
-import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.newzkl.platform.base.common.ddd.facade.GoodsVO;
 import com.newzkl.platform.base.common.ddd.facade.OrderGoodsCheckReq;
 import com.newzkl.platform.base.biz.order.model.support.api.order.OrderGoodsCheckV2Res;
@@ -50,7 +49,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.*;
-import java.util.function.Function;
 
 /**
  * @author muc_fang
@@ -414,21 +412,18 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public List<OrderStateCountVO> countOrderState(OrderQuery orderQuery) {
-        Map<OrderEnum.State, Integer> countMap = Arrays.stream(OrderEnum.State.values())
-                .collect(CommonUtil.groupingSingleBy(Function.identity(), (it)-> 0));
+        // 各状态数量: 库内状态计数 + 退款中(退款表单独统计) 并入
+        Map<OrderEnum.State, Integer> countMap = orderRepository.stateCountMap(orderQuery);
+        countMap.put(OrderEnum.State.REFUNDING, refundRepository.countTotalRefunding(orderQuery));
 
-        Map<OrderEnum.State, Integer> stateMap = orderRepository.stateCountMap(orderQuery);
-        Integer refundingCount = refundRepository.countTotalRefunding(orderQuery);
-        stateMap.put(OrderEnum.State.REFUNDING, refundingCount);
-
-        List<OrderStateCountVO> orderStateCountList = new ArrayList<>();
-        countMap.forEach((state, count) -> {
-            OrderStateCountVO orderStateCountVO = new OrderStateCountVO();
-            orderStateCountVO.setOrderState(state);
-            orderStateCountVO.setCount(count);
-            orderStateCountList.add(orderStateCountVO);
-        });
-
-        return orderStateCountList;
+        // 按枚举全量输出, 未命中的状态兜底 0
+        return Arrays.stream(OrderEnum.State.values())
+                .map(state -> {
+                    OrderStateCountVO orderStateCountVO = new OrderStateCountVO();
+                    orderStateCountVO.setOrderState(state);
+                    orderStateCountVO.setCount(countMap.getOrDefault(state, 0));
+                    return orderStateCountVO;
+                })
+                .toList();
     }
 }

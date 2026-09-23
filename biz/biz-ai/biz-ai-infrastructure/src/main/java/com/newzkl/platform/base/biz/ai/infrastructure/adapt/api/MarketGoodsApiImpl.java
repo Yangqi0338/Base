@@ -1,10 +1,13 @@
 package com.newzkl.platform.base.biz.ai.infrastructure.adapt.api;
 
 import cn.hutool.core.collection.CollUtil;
-import com.newzkl.platform.base.biz.ai.domain.adapt.api.ChannelGoodsApi;
+import com.newzkl.platform.base.biz.ai.domain.adapt.api.MarketGoodsApi;
 import com.newzkl.platform.base.biz.ai.model.goods.ChannelGoodsRecord;
+import com.newzkl.platform.base.biz.ai.model.selection.SelectionScope;
+import com.newzkl.platform.base.biz.market.facade.GoodsRelationFacade;
 import com.newzkl.platform.base.biz.market.facade.StoreGoodsFacade;
 import com.newzkl.platform.base.biz.market.facade.model.ChannelGoodsRecordVO;
+import com.newzkl.platform.base.biz.market.facade.model.ChannelSelectionScopeVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -12,15 +15,23 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 渠道商在售铺货记录端口实现（跨域调用 biz-market 铺货契约，唯一跨域触碰点）
+ * 市场商品能力端口实现（跨域调用 biz-market 选品关系与铺货两份契约，唯一触碰市场域 facade 的位置）
  *
- * @author KC
+ * @author Reach
  */
 @Component
 @RequiredArgsConstructor
-public class ChannelGoodsApiImpl implements ChannelGoodsApi {
+public class MarketGoodsApiImpl implements MarketGoodsApi {
+
+    private final GoodsRelationFacade goodsRelationFacade;
 
     private final StoreGoodsFacade storeGoodsFacade;
+
+    @Override
+    public SelectionScope querySelectionScope(Long channelId) {
+        ChannelSelectionScopeVO vo = goodsRelationFacade.channelSelectionScope(channelId);
+        return new SelectionScope(vo.getScope(), vo.getSpuIds() != null ? vo.getSpuIds() : List.of());
+    }
 
     @Override
     public List<ChannelGoodsRecord> listListedRecords(List<Long> spuIds, Integer limit) {

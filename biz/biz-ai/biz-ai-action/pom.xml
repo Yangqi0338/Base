@@ -52,12 +52,7 @@
             <groupId>com.newzkl.platform.Base.core</groupId>
             <artifactId>core-mq-infrastructure</artifactId>
         </dependency>
-        <!-- 铺货可见性变更事件负载 -->
-        <dependency>
-            <groupId>com.newzkl.platform.Base</groupId>
-            <artifactId>biz-market-model</artifactId>
-        </dependency>
-        <!-- C 端可见开关的存量回填与兜底对齐任务 -->
+        <!-- 商品向量索引对齐任务 -->
         <dependency>
             <groupId>com.newzkl.platform.Base.core</groupId>
             <artifactId>core-job-infrastructure</artifactId>
