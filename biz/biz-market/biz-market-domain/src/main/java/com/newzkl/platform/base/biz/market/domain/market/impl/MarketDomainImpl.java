@@ -59,9 +59,10 @@ public class MarketDomainImpl implements MarketDomain {
     }
 
     /**
-     * 渠道商绑定市场
+     * 渠道商绑定市场, 新建绑定关系时累加市场 sub_bind_num
      *
-     * <p>仅供 {@link #appChannelBindMarket} 内部复用, 事务由外层方法保证</p>
+     * <p>解绑为删行, 绑定记录存在即绑定中, 重复绑定只更新不重复累加;
+     * 仅供 {@link #appChannelBindMarket} 内部复用, 事务由外层方法保证</p>
      */
     private Long bindMarket(ClientBindMarketReq req) {
         MarketBindDTO exist = marketRepository.queryAccountIsBindMarket(req);
@@ -75,10 +76,6 @@ public class MarketDomainImpl implements MarketDomain {
         } else {
             marketBindDTO.setId(exist.getId());
             marketRepository.updateMarketBind(marketBindDTO);
-            if (CommonEnum.YesOrNo.YES != exist.getState()) {
-                marketRepository.alterMarketData(UpdateMarketDataReq.buildUpdateMarketDataReq(
-                        req.getMarketId(), MarketEnum.NumType.SUB_BIND_NUM, 1));
-            }
         }
         return marketBindDTO.getId();
     }
