@@ -49,9 +49,6 @@
             mgr.relation_type = 2
             and mgr.target_id = sp.id
             and mgr.market_id = mt.id
-            <if test="req.relationType != null">
-                and mgr.relation_type = #{req.relationType}
-            </if>
             <if test="req.marketId != null">
                 and mgr.market_id = #{req.marketId}
             </if>
