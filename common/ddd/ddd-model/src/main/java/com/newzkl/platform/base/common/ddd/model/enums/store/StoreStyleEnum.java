@@ -1,5 +1,8 @@
 package com.newzkl.platform.base.common.ddd.model.enums.store;
 
+import com.baomidou.mybatisplus.annotation.EnumValue;
+import com.fasterxml.jackson.annotation.JsonValue;
+import com.newzkl.platform.base.common.core.model.enums.IEnum;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.Getter;
@@ -13,21 +16,26 @@ public class StoreStyleEnum {
     //类型
     @Getter
     @AllArgsConstructor
-    public enum Type {
+    public enum Type implements IEnum<Integer> {
         OTHERS(0,"其它"),
         DEFAULT(1,"默认"),
         ;
-        private Integer code;
-        private String value;
+        @JsonValue
+        @EnumValue
+        private final Integer code;
+        private final String value;
     }
 
     //页面类型
     @Getter
     @AllArgsConstructor
-    public enum PageType {
-        HOME_PAGE("首页"),
+    public enum PageType implements IEnum<String> {
+        HOME_PAGE("HOME_PAGE","首页"),
         ;
-        private String value;
+        @JsonValue
+        @EnumValue
+        private final String code;
+        private final String value;
     }
 
     /**

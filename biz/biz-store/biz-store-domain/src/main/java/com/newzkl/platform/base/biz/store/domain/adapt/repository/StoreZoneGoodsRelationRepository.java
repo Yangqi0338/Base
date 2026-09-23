@@ -1,4 +1,4 @@
-package com.newzkl.platform.base.biz.store.domain.store.repository;
+package com.newzkl.platform.base.biz.store.domain.adapt.repository;
 
 import com.newzkl.platform.base.biz.store.model.store.entity.StoreZoneGoodsRelation;
 

@@ -3,21 +3,19 @@ package com.newzkl.platform.base.biz.store.action.controller;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.store.action.cmd.StoreCmd;
 import com.newzkl.platform.base.biz.store.application.service.StoreService;
-import com.newzkl.platform.base.biz.store.model.store.req.StoreOrderPayReq;
-import com.newzkl.platform.base.biz.store.model.store.req.StoreOrderPayRes;
 import com.newzkl.platform.base.biz.store.domain.store.service.StoreDomain;
 import com.newzkl.platform.base.biz.store.model.store.query.StoreQuery;
+import com.newzkl.platform.base.biz.store.model.store.req.StoreOrderPayReq;
+import com.newzkl.platform.base.biz.store.model.store.req.StoreOrderPayRes;
 import com.newzkl.platform.base.biz.store.model.store.res.StoreRes;
 import com.newzkl.platform.base.biz.store.model.store.res.StoreSearchRes;
-import com.newzkl.platform.base.biz.store.model.store.res.StoreStyleRes;
-import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
+import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -75,24 +73,24 @@ public class StoreController {
     }
 
     /**
-     * 脉脉通商城页面获取门店样式
-     *
-     * @return 门店样式
+     * 门店分页
+     * @param query
+     * @return
      */
-    @GetMapping("/getModelShopStyle")
-    public PlatformResult<StoreStyleRes> getModelShopStyle() {
-        return PlatformResult.success(storeService.getModelShopStyle());
+    @PostMapping("storePage")
+    public PlatformResult<Page<StoreRes>> storePage(@RequestBody StoreQuery query) {
+        return PlatformResult.success(storeDomain.storePage(query));
     }
 
     /**
      * 脉脉通门店分页搜索
      *
-     * @param storeQueryReq 查询入参
+     * @param query 查询入参
      * @return 门店搜索分页
      */
     @PostMapping("storeSearchPage")
-    public PlatformResult<Page<StoreSearchRes>> storeSearchPage(@RequestBody StoreQuery storeQueryReq) {
-        return PlatformResult.success(storeDomain.storeSearchPage(storeQueryReq));
+    public PlatformResult<Page<StoreSearchRes>> storeSearchPage(@RequestBody StoreQuery query) {
+        return PlatformResult.success(storeDomain.storeSearchPage(query));
     }
 
     /**

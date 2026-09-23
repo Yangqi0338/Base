@@ -28,13 +28,4 @@ public interface DistributionApi {
      * @return 累计销量, 无则 0
      */
     Integer getStoreTotalSellNum(Long storeId);
-
-    /**
-     * 批量复制分销商品到目标账户
-     *
-     * @param sourceChannelId 源渠道ID
-     * @param targetAccountId 目标账户ID
-     * @param goodsIdList     商品ID集合
-     */
-    void batchCopyDistribution(Long sourceChannelId, Long targetAccountId, java.util.Set<Long> goodsIdList);
 }

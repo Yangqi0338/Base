@@ -12,7 +12,7 @@ import com.newzkl.platform.base.biz.store.model.store.entity.Store;
 import com.newzkl.platform.base.biz.store.model.store.query.StoreQuery;
 import com.newzkl.platform.base.biz.store.model.store.res.StoreSearchRes;
 import com.newzkl.platform.base.biz.store.model.store.res.StoreRes;
-import com.newzkl.platform.base.biz.store.domain.store.repository.StoreRepository;
+import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreRepository;
 import com.newzkl.platform.base.biz.store.infrastructure.dao.StoreDAO;
 import com.newzkl.platform.base.biz.store.infrastructure.entity.StoreDO;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.UserFollowApi;
@@ -54,24 +54,8 @@ public class StoreRepositoryImpl implements StoreRepository {
     }
 
     @Override
-    public int storeDelete(List<Long> storeIdList) {
-        return storeDAO.deleteByIds(storeIdList);
-    }
-
-    @Override
     public Store store(Long storeId) {
         return transferStore(storeDAO.selectById(storeId));
-    }
-
-    @Override
-    public Map<String, Integer> countStoreByStyleCodes(List<String> styleCodes) {
-        if (CollUtil.isEmpty(styleCodes)) {
-            return Map.of();
-        }
-        List<StoreDO> storeDOList = storeDAO.selectList(
-                new LambdaQueryWrapper<StoreDO>().in(StoreDO::getStyleCode, styleCodes));
-        return storeDOList.stream().collect(Collectors.groupingBy(
-                StoreDO::getStyleCode, Collectors.summingInt(x -> 1)));
     }
 
     @Override

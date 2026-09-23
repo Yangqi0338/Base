@@ -16,10 +16,6 @@ import java.util.List;
 @Data
 public class StoreSearchRes extends BaseRes {
     /**
-     * 主键
-     */
-    private Long id;
-    /**
      * 门店名称
      */
     private String name;

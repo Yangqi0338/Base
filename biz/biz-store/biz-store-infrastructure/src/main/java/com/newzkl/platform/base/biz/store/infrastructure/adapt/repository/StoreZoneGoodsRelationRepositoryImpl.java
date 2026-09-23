@@ -2,7 +2,7 @@ package com.newzkl.platform.base.biz.store.infrastructure.adapt.repository;
 
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.newzkl.platform.base.biz.store.model.store.entity.StoreZoneGoodsRelation;
-import com.newzkl.platform.base.biz.store.domain.store.repository.StoreZoneGoodsRelationRepository;
+import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreZoneGoodsRelationRepository;
 import com.newzkl.platform.base.biz.store.infrastructure.dao.StoreZoneGoodsRelationDAO;
 import com.newzkl.platform.base.biz.store.infrastructure.entity.StoreZoneGoodsRelationDO;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;

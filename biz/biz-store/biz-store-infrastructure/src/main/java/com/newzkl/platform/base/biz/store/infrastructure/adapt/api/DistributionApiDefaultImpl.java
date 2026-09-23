@@ -29,9 +29,4 @@ public class DistributionApiDefaultImpl implements DistributionApi {
         // TODO[cross-service]: 远程 market 门店销量查询, 默认 0
         return 0;
     }
-
-    @Override
-    public void batchCopyDistribution(Long sourceChannelId, Long targetAccountId, java.util.Set<Long> goodsIdList) {
-        // TODO[cross-service]: 远程 market 批量复制分销, 默认空操作
-    }
 }

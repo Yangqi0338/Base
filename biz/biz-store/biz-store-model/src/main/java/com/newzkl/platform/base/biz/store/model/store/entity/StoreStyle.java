@@ -1,21 +1,17 @@
 package com.newzkl.platform.base.biz.store.model.store.entity;
 
+import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
 import com.newzkl.platform.base.common.ddd.model.enums.store.StoreStyleEnum;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import lombok.Data;
 
 import jakarta.validation.constraints.NotNull;
-import java.time.LocalDateTime;
 
 /**
  * 门店样式领域对象
  */
 @Data
-public class StoreStyle {
-    /**
-     * 主键
-     */
-    private Long id;
-    
+public class StoreStyle extends BaseDTO {
     /**
      * 样式code
      */
@@ -37,11 +33,6 @@ public class StoreStyle {
     private String auxiliaryColor;
     
     /**
-     * 使用门店数
-     */
-    private Integer useStoreNum;
-    
-    /**
      * 描述
      */
     private String packageDescribe;
@@ -50,64 +41,22 @@ public class StoreStyle {
      * 类型：1 默认
      */
     private Integer type;
-    
-    /**
-     * 状态：0 禁用,1 启用
-     */
-    private Integer state;
-    
-    /**
-     * 状态：0 正常,1 已删除
-     */
-    private Integer deleted;
-    
-    /**
-     * 创建人id
-     */
-    private Long createId;
-    
-    /**
-     * 创建人名
-     */
-    private String createName;
-    
-    /**
-     * 创建时间
-     */
-    private LocalDateTime createTime;
 
     /**
-     * 修改人id
+     * 是否为样板店样式
      */
-    private Long menderId;
-
+    private CommonEnum.YesOrNo isModelShop;
+    
     /**
-     * 修改人名
+     * 状态
      */
-    private String menderName;
-
-    /**
-     * 更新时间
-     */
-    private LocalDateTime updateTime;
-
-    /**
-     * 来源模板code
-     */
-    private String sourceCode;
-
-    /**
-     * 来源模板名称
-     */
-    private String sourceName;
+    private CommonEnum.YesOrNo state;
 
     /**
      * 页面类型：HOME_PAGE首页
-     *
-     * @see StoreStyleEnum.PageType
      */
     @NotNull
-    private String pageType;
+    private StoreStyleEnum.PageType pageType;
 
     /**
      * 样式内容

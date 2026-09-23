@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.common.ddd.model.dto;
 
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -15,6 +16,12 @@ import java.io.Serializable;
 public class ExecutorDTO implements Serializable {
 
     private static final long serialVersionUID = 1L;
+
+
+    /**
+     * 创建人端
+     */
+    private AccountEnum.Client creatorClient;
 
     /**
      * 创建人名称

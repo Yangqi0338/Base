@@ -3,6 +3,10 @@ package com.newzkl.platform.base.biz.store.domain.store.service.impl;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.lang.Opt;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreRepository;
+import com.newzkl.platform.base.biz.store.domain.adapt.spi.StoreStyleSpi;
+import com.newzkl.platform.base.biz.store.domain.store.service.StoreCategoryDomain;
+import com.newzkl.platform.base.biz.store.domain.store.service.StoreDomain;
 import com.newzkl.platform.base.biz.store.model.store.entity.Store;
 import com.newzkl.platform.base.biz.store.model.store.entity.StoreCategory;
 import com.newzkl.platform.base.biz.store.model.store.entity.StoreStyle;
@@ -10,14 +14,10 @@ import com.newzkl.platform.base.biz.store.model.store.query.StoreCategoryQuery;
 import com.newzkl.platform.base.biz.store.model.store.query.StoreQuery;
 import com.newzkl.platform.base.biz.store.model.store.req.StoreSaveReq;
 import com.newzkl.platform.base.biz.store.model.store.res.StoreCategoryRes;
-import com.newzkl.platform.base.biz.store.model.store.res.StoreSearchRes;
 import com.newzkl.platform.base.biz.store.model.store.res.StoreRes;
-import com.newzkl.platform.base.biz.store.domain.store.repository.StoreRepository;
-import com.newzkl.platform.base.biz.store.domain.store.repository.StoreStyleRepository;
-import com.newzkl.platform.base.biz.store.domain.store.service.StoreCategoryDomain;
-import com.newzkl.platform.base.biz.store.domain.store.service.StoreDomain;
-import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
+import com.newzkl.platform.base.biz.store.model.store.res.StoreSearchRes;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -39,7 +39,7 @@ public class StoreDomainImpl implements StoreDomain {
     @Autowired
     private StoreRepository storeRepository;
     @Autowired
-    private StoreStyleRepository storeStyleRepository;
+    private StoreStyleSpi storeStyleSpi;
     @Autowired
     @Lazy
     private StoreCategoryDomain storeCategoryDomain;
@@ -58,7 +58,7 @@ public class StoreDomainImpl implements StoreDomain {
             v.setLogo("https://zztp.zzxyg88.com/stores/storeLogo.png");
         });
         // 新建默认模板
-        StoreStyle storeStyle = storeStyleRepository.copyStyle(null);
+        StoreStyle storeStyle = storeStyleSpi.copyStyle(null);
         //插入新增的模板id
         item.setStyleCode(storeStyle.getStyleCode());
         return storeRepository.storeSave(item);
@@ -90,16 +90,6 @@ public class StoreDomainImpl implements StoreDomain {
     @Override
     public Page<StoreSearchRes> storeSearchPage(StoreQuery storeQueryReq) {
         return storeRepository.storeSearchPage(storeQueryReq);
-    }
-
-    @Override
-    public List<Store> getStoreList(Store store) {
-        return storeRepository.getStoreList(store);
-    }
-
-    @Override
-    public int storeDelete(List<Long> storeIdList) {
-        return storeRepository.storeDelete(storeIdList);
     }
 
     @Override

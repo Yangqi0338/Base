@@ -10,7 +10,7 @@ import com.newzkl.platform.base.biz.store.model.store.query.StoreCategoryQuery;
 import com.newzkl.platform.base.biz.store.model.store.query.StoreQuery;
 import com.newzkl.platform.base.biz.store.model.store.res.StoreCategoryRes;
 import com.newzkl.platform.base.biz.store.model.store.res.StoreSearchRes;
-import com.newzkl.platform.base.biz.store.domain.store.repository.StoreCategoryRepository;
+import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreCategoryRepository;
 import com.newzkl.platform.base.biz.store.domain.store.service.StoreCategoryDomain;
 import com.newzkl.platform.base.biz.store.domain.store.service.StoreDomain;
 import lombok.RequiredArgsConstructor;

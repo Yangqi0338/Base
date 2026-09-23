@@ -2,43 +2,31 @@ package com.newzkl.platform.base.biz.store.application.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.json.JSONUtil;
+import com.newzkl.platform.base.biz.store.application.service.StoreService;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.*;
+import com.newzkl.platform.base.biz.store.domain.store.service.StoreAccountDomain;
+import com.newzkl.platform.base.biz.store.domain.store.service.StoreDomain;
 import com.newzkl.platform.base.biz.store.model.store.entity.ChannelVO;
 import com.newzkl.platform.base.biz.store.model.store.entity.StoreOrderInfo;
 import com.newzkl.platform.base.biz.store.model.store.req.StoreOrderPayReq;
 import com.newzkl.platform.base.biz.store.model.store.req.StoreOrderPayRes;
+import com.newzkl.platform.base.biz.store.model.store.res.StoreRes;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.money.Money;
-import com.newzkl.platform.base.common.core.model.properties.SysProperties;
+import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.OrderPayReq;
-import com.newzkl.platform.base.common.ddd.facade.PayBaseResult;
-import com.newzkl.platform.base.common.ddd.model.dto.AccountVO;
-import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
-import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
-import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
-import com.newzkl.platform.base.biz.store.application.service.StoreService;
-import com.newzkl.platform.base.common.ddd.facade.ChannelStoreVO;
-import com.newzkl.platform.base.biz.store.domain.store.service.StoreAccountDomain;
-import com.newzkl.platform.base.biz.store.domain.store.service.StoreDomain;
-import com.newzkl.platform.base.biz.store.domain.store.service.StoreStyleDomain;
-import com.newzkl.platform.base.biz.store.domain.template.service.ModelShopDomain;
-import com.newzkl.platform.base.biz.store.model.store.entity.Store;
-import com.newzkl.platform.base.biz.store.model.store.entity.StoreStyle;
-import com.newzkl.platform.base.biz.store.model.store.res.StoreStyleRes;
-import com.newzkl.platform.base.biz.store.model.store.res.StoreRes;
-import com.newzkl.platform.base.biz.store.model.template.dto.ModelShopDTO;
-import com.newzkl.platform.base.common.ddd.model.enums.sys.DictEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
-import static com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum.*;
+import static com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum.Identity;
 
 /**
  * 门店应用服务实现
@@ -50,46 +38,12 @@ import static com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnu
 public class StoreServiceImpl implements StoreService {
 
     private final StoreDomain storeDomain;
-    private final ModelShopDomain modelShopDomain;
-    private final StoreStyleDomain storeStyleDomain;
     private final StoreAccountDomain storeAccountDomain;
     private final AccountApi accountApi;
     private final ChannelApi channelApi;
     private final UserFollowApi userFollowApi;
     private final DistributionApi distributionApi;
     private final PayApi payApi;
-
-    @Override
-    public StoreStyleRes getModelShopStyle() {
-        // 1. 查询当前用户信息
-        AccountBaseInfo accountInfo = accountApi.accountInfo(SecurityUtils.getAccountId());
-        if (accountInfo == null) {
-            return null;
-        }
-
-        Store store;
-        Long defultStoreId = storeAccountDomain.getDefultStoreId(accountInfo.getId());
-        if (defultStoreId != null) {
-            store = storeDomain.store(defultStoreId);
-        } else {
-            // 查询默认门店样式 TODO
-            store = storeDomain.store(SysProperties.officialChannelId);
-        }
-
-        StoreStyleRes storeStyleVO = TransferUtils.transfer(store, StoreStyleRes::new);
-
-        // 样板店
-        if (store.getModelShopId() != null) {
-            ModelShopDTO modelShop = modelShopDomain.queryById(store.getModelShopId());
-            storeStyleVO.setModelShopName(modelShop.getModelShopName());
-            storeStyleVO.setModelDescription(modelShop.getModelDescription());
-        }
-        // 样式
-        StoreStyle style = storeStyleDomain.getByStyleCode(store.getStyleCode());
-        storeStyleVO.setGoodsIdListStr(style.getGoodsIdListStr());
-        storeStyleVO.setStyleContent(style.getStyleContent());
-        return storeStyleVO;
-    }
 
     @Override
     public StoreRes store(Long storeId) {

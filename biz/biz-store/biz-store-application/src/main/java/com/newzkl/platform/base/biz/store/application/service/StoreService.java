@@ -2,7 +2,6 @@ package com.newzkl.platform.base.biz.store.application.service;
 
 import com.newzkl.platform.base.biz.store.model.store.req.StoreOrderPayReq;
 import com.newzkl.platform.base.biz.store.model.store.req.StoreOrderPayRes;
-import com.newzkl.platform.base.biz.store.model.store.res.StoreStyleRes;
 import com.newzkl.platform.base.biz.store.model.store.res.StoreRes;
 
 /**
@@ -11,11 +10,6 @@ import com.newzkl.platform.base.biz.store.model.store.res.StoreRes;
  * @author KC
  */
 public interface StoreService {
-
-    /**
-     * 获取门店样式
-     */
-    StoreStyleRes getModelShopStyle();
 
     /**
      * 查询门店

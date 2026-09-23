@@ -17,7 +17,6 @@ public interface StoreDomain {
 
     Long storeSave(StoreSaveReq storeSaveReq);
     int storeEdit(Long id, StoreSaveReq storeSaveReq);
-    int storeDelete(List<Long> storeIdList);
     Store store(Long storeId);
 
     Page<StoreRes> storePage(StoreQuery storeQueryReq);
@@ -31,6 +30,4 @@ public interface StoreDomain {
     List<Store> storeList(List<Long> storeIdList);
 
     Page<StoreSearchRes> storeSearchPage(StoreQuery storeQueryReq);
-
-    List<Store> getStoreList(Store store);
 }

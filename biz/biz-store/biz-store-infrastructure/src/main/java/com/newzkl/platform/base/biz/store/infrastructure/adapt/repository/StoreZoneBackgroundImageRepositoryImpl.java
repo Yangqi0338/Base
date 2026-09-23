@@ -2,7 +2,7 @@ package com.newzkl.platform.base.biz.store.infrastructure.adapt.repository;
 
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.newzkl.platform.base.biz.store.model.store.entity.StoreZoneBackgroundImage;
-import com.newzkl.platform.base.biz.store.domain.store.repository.StoreZoneBackgroundImageRepository;
+import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreZoneBackgroundImageRepository;
 import com.newzkl.platform.base.biz.store.infrastructure.dao.StoreZoneBackgroundImageDAO;
 import com.newzkl.platform.base.biz.store.infrastructure.entity.StoreZoneBackgroundImageDO;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;

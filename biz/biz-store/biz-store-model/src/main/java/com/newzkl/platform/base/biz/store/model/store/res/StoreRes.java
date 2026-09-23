@@ -9,10 +9,7 @@ import lombok.Data;
  */
 @Data
 public class StoreRes extends BaseRes {
-     /**
-     * 主键
-     */
-     private Long id;
+
      /**
      * 门店名称
      */

@@ -8,7 +8,7 @@ import cn.hutool.core.util.StrUtil;
 import com.newzkl.platform.base.biz.store.model.store.entity.StoreZone;
 import com.newzkl.platform.base.biz.store.model.store.query.StoreZoneQuery;
 import com.newzkl.platform.base.biz.store.model.store.res.StoreZoneRes;
-import com.newzkl.platform.base.biz.store.domain.store.repository.StoreZoneRepository;
+import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreZoneRepository;
 import com.newzkl.platform.base.biz.store.infrastructure.dao.StoreZoneDAO;
 import com.newzkl.platform.base.biz.store.infrastructure.entity.StoreZoneDO;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;

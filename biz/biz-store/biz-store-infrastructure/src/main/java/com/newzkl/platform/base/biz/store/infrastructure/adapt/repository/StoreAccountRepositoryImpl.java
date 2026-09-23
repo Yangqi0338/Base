@@ -15,7 +15,7 @@ import com.newzkl.platform.base.common.core.redis.utils.RedisUtil;
 import com.newzkl.platform.base.biz.store.model.store.entity.StoreAccount;
 import com.newzkl.platform.base.biz.store.model.store.query.StoreAccountQuery;
 import com.newzkl.platform.base.biz.store.model.store.res.StoreAccountRes;
-import com.newzkl.platform.base.biz.store.domain.store.repository.StoreAccountRepository;
+import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreAccountRepository;
 import com.newzkl.platform.base.biz.store.infrastructure.dao.StoreAccountDAO;
 import com.newzkl.platform.base.biz.store.infrastructure.dao.StoreDAO;
 import com.newzkl.platform.base.biz.store.infrastructure.entity.StoreAccountDO;
