@@ -71,14 +71,14 @@ public class SpuProvider implements ISpuFacade {
     }
 
     private ApiSpuVO spuVO2SpuApiVO(SpuVO spuVO) {
-        ApiSpuVO apiSpuVO = TransferUtils.transfer(spuVO.getExpand(), ApiSpuVO.class);
+        ApiSpuVO apiSpuVO = TransferUtils.transfer(spuVO.getExpand(), ApiSpuVO::new);
         TransferUtils.transfer(spuVO, apiSpuVO);
         apiSpuVO.setSaleState(CommonEnum.YesOrNo.getByBool(SpuEnum.State.SALE == spuVO.getState()));
         return apiSpuVO;
     }
 
     private ApiSkuVO skuVO2SkuApiVO(SkuVO skuVO) {
-        ApiSkuVO apiSkuVO = TransferUtils.transfer(skuVO.getExpand(), ApiSkuVO.class);
+        ApiSkuVO apiSkuVO = TransferUtils.transfer(skuVO.getExpand(), ApiSkuVO::new);
         TransferUtils.transfer(skuVO, apiSkuVO);
         return apiSkuVO;
     }
