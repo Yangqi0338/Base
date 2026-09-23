@@ -174,7 +174,7 @@ public class SpuQuery extends BizPageQuery implements Serializable {
         /** 销量 */
         SALE_NUM(2, "(sale_num + virtual_sale_num)"),
         /** 供应商价格 */
-        SUPPLIER_PRICE(3, "supplier_price_began"),
+        SUPPLIER_PRICE(3, "supply_price"),
         /** 利润 */
         PROFIT(4, "(unit_price - sale_price)"),
         ;
