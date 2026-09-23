@@ -99,7 +99,7 @@ public class SpuDomainImpl implements SpuDomain {
             spuRepository.skuListSave(skuDTOList);
         }
 
-        return spu.getId();
+        return spuId;
     }
 
     @Override
@@ -126,7 +126,7 @@ public class SpuDomainImpl implements SpuDomain {
         if (ObjectUtil.isNotEmpty(skuDTOList)) {
             spuRepository.skuListSave(skuDTOList);
         }
-        return spu.getId();
+        return spuId;
     }
 
     /**
