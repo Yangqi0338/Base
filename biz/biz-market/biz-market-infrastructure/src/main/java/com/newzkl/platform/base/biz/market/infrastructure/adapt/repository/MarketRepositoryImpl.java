@@ -141,10 +141,11 @@ public class MarketRepositoryImpl implements MarketRepository {
         marketDAO.update(
                 new LambdaUpdateWrapper<MarketDO>()
                         .eq(MarketDO::getId, req.getMarketId())
-                        .setSql(type == MarketEnum.NumType.SUB_BIND_NUM, "sub_bind_num = sub_bind_num + " + alterNum)
-                        .setSql(type == MarketEnum.NumType.SELL_NUM, "sell_num = sell_num + " + alterNum)
-                        .setSql(type == MarketEnum.NumType.SELL_AMOUNT, "sell_amount = sell_amount + " + alterNum)
-                        .setSql(type == MarketEnum.NumType.GOODS_NUM, "goods_num = goods_num + " + alterNum)
+                        // IFNULL 自愈存量 NULL 行: NULL + n 在 MySQL 中仍为 NULL, 会表现为计数不累加
+                        .setSql(type == MarketEnum.NumType.SUB_BIND_NUM, "sub_bind_num = IFNULL(sub_bind_num, 0) + " + alterNum)
+                        .setSql(type == MarketEnum.NumType.SELL_NUM, "sell_num = IFNULL(sell_num, 0) + " + alterNum)
+                        .setSql(type == MarketEnum.NumType.SELL_AMOUNT, "sell_amount = IFNULL(sell_amount, 0) + " + alterNum)
+                        .setSql(type == MarketEnum.NumType.GOODS_NUM, "goods_num = IFNULL(goods_num, 0) + " + alterNum)
         );
     }
 
