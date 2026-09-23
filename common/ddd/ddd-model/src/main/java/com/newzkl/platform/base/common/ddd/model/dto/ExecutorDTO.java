@@ -17,12 +17,6 @@ public class ExecutorDTO implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-
-    /**
-     * 创建人端
-     */
-    private AccountEnum.Client creatorClient;
-
     /**
      * 创建人名称
      */

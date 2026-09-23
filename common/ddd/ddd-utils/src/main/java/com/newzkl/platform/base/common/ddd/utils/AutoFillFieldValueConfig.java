@@ -72,7 +72,6 @@ public class AutoFillFieldValueConfig implements MetaObjectHandler {
         ExecutorDTO executor = executorObj instanceof ExecutorDTO dto ? dto : new ExecutorDTO();
         if (insert) {
             executor.setCreatorName(SecurityUtils.getNickName());
-            executor.setCreatorClient(SecurityUtils.getClient());
         } else {
             executor.setUpdater(SecurityUtils.getAccountId());
             executor.setUpdaterName(SecurityUtils.getNickName());
