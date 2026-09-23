@@ -113,8 +113,6 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             stateNotifyDTO.setDistributionId(spuDistribution.getId());
             stateNotifyDTO.setGoodsId(spuDistribution.getSpuId());
             stateNotifyDTO.setGoodsState(goodsState);
-            // 上架与下架两条分支都改变可见性, 统一在分支外投递
-            storeGoodsEventApi.publishListedChange(List.of(spuDistribution.getSpuId()));
             return stateNotifyDTO;
         }
         return null;
