@@ -374,18 +374,8 @@ public class OrderServiceImpl implements OrderService {
             }
         }
 
-        // 供货订单支付成功事件: 按"订单 × 供应商"去重投递(同一供应商多 SKU 只投一条 → 订阅方 +1 即一单)
-        if (CollUtil.isNotEmpty(orderAgg.getSkuOrderList())) {
-            orderAgg.getSkuOrderList().stream()
-                    .map(SkuOrderDTO::getSupplierId)
-                    .filter(supplierId -> supplierId != null)
-                    .distinct()
-                    .forEach(supplierId ->
-                            localMessageApi.publishSupplyOrderPaid(order.getId(), supplierId, paidAt));
-
-            // 供货商品售出事件: 按"供应商 × SPU"投影(件数/供货额), 供 BI 统计商品销量与销售额
-            localMessageApi.publishSupplyGoodsSold(order.getId(), orderAgg.getSkuOrderList(), paidAt);
-        }
+        // 订单商品售出事件: 整单一条消息(订单头 + 全部 SKU 行), 维度取值交订阅方自行归集
+        localMessageApi.publishOrderGoodsSold(orderAgg, paidAt);
     }
 
     /**

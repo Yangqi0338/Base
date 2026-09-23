@@ -1,0 +1,30 @@
+package com.newzkl.platform.base.biz.market.domain.adapt.spi;
+
+import java.util.Collection;
+import java.util.Map;
+
+/**
+ * 商品销量提供方(反向扩展点)
+ *
+ * <p>销量事实由统计侧能力承载, 本域只在使用处按一批商品批量取数: 实现由外部能力模块装配,
+ * 未装配时调用方跳过回填而不是报错</p>
+ */
+public interface GoodsSalesProvider {
+
+    /**
+     * 按商品批量取累计销量(平台口径, 不区分售卖主体)
+     *
+     * @param spuIds 商品(SPU)主键集合
+     * @return 商品主键 → 累计销量(件); 无成交的商品不出现在 Map 中, 永不为 null
+     */
+    Map<Long, Integer> queryGoodsSales(Collection<Long> spuIds);
+
+    /**
+     * 按渠道商批量取商品累计销量
+     *
+     * @param channelId 渠道商账号
+     * @param spuIds    商品(SPU)主键集合
+     * @return 商品主键 → 累计销量(件); 无成交的商品不出现在 Map 中, 永不为 null
+     */
+    Map<Long, Integer> queryChannelGoodsSales(Long channelId, Collection<Long> spuIds);
+}

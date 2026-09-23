@@ -204,25 +204,20 @@ public interface MQ {
          */
         String GOODS_SKU_PRICE_EVENT = "goods:sku:price";
         /**
-         * 订单:供货订单支付成功(订单全部支付成功, 按"订单 × 供应商"逐条投递)
+         * 订单:商品售出(订单全部支付成功, 整单一条消息: 订单头 + 全部 SKU 行)
+         *
+         * <p>语义 = 该单成交的 SKU 销量(件)/货款额/C 端付款额 +, 并可派生出"某供应商本月供货订单 +1"。
+         * 负载尽量自包含(订单头 + 每行 SKU 原子字段), 订阅方按需取维度自行归集, 生产端不按端做筛选或聚合</p>
          */
-        String ORDER_SUPPLY_PAID = "order:supply:paid";
-        String ORDER_SUPPLY_PAID_BI_MESSAGE = "order-supply-paid-bi-message";
+        String ORDER_GOODS_SOLD = "order:goods:sold";
+        String ORDER_GOODS_SOLD_BI_MESSAGE = "order-goods-sold-bi-message";
         /**
          * 订单:供货发货完成(该订单该供应商已无待发货 SKU 行, 逐供应商投递)
          *
-         * <p>与 {@code ORDER_SUPPLY_PAID} 成对: 支付 +1 / 发货清零 -1, 粒度同为"订单 × 供应商"</p>
+         * <p>与 {@code ORDER_GOODS_SOLD} 的"供货订单"口径成对: 支付 +1 / 发货清零 -1, 粒度同为"订单 × 供应商"</p>
          */
         String ORDER_SUPPLY_DELIVERED = "order:supply:delivered";
         String ORDER_SUPPLY_DELIVERED_BI_MESSAGE = "order-supply-delivered-bi-message";
-        /**
-         * 订单:供货商品售出(订单全部支付成功, 按"供应商 × SPU"逐条投递)
-         *
-         * <p>语义 = 该供应商该商品的销量/销售额 +; 与 {@code ORDER_SUPPLY_SOLD_REFUND} 成对。
-         * 一条消息 = 一个供应商的一个 SPU(同一 SPU 多 SKU 行在投递前已按 SPU 聚合)</p>
-         */
-        String ORDER_SUPPLY_SOLD = "order:supply:sold";
-        String ORDER_SUPPLY_SOLD_BI_MESSAGE = "order-supply-sold-bi-message";
         /**
          * 订单:供货商品退款(退款通过, 按"供应商 × SPU"逐条投递)
          *
