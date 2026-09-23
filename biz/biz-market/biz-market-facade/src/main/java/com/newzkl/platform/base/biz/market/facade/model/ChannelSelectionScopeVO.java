@@ -6,7 +6,9 @@ import lombok.Data;
 import java.util.List;
 
 /**
- * 渠道商选品范围（对外契约）
+ * 渠道商选品范围回筛结果（对外契约）
+ *
+ * <p>面向入参候选商品集判定，不承载市场全量可选商品</p>
  *
  * @author KC
  */
@@ -18,8 +20,8 @@ public class ChannelSelectionScopeVO {
      */
     private PalletScopeEnum.Scope scope;
 
-    /** 绑定市场下的可选商品 ID 并集
-     * @ext ALL_PLATFORM 时为空列表(代表不限制)
+    /** 候选中属于选品范围的商品 ID 子集
+     * @ext ALL_PLATFORM 时等同入参候选集
      */
     private List<Long> spuIds;
 }

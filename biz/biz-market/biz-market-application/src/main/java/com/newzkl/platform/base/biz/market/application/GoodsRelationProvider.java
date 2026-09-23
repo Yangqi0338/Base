@@ -7,6 +7,8 @@ import com.newzkl.platform.base.biz.market.model.dto.relation.ChannelSelectionSc
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 /**
  * 商品关系域对外契约实现（inbound provider）
  *
@@ -19,8 +21,8 @@ public class GoodsRelationProvider implements GoodsRelationFacade {
     private final GoodsRelationDomain goodsRelationDomain;
 
     @Override
-    public ChannelSelectionScopeVO channelSelectionScope(Long channelId) {
-        ChannelSelectionScopeDTO dto = goodsRelationDomain.channelSelectionScope(channelId);
+    public ChannelSelectionScopeVO filterSelectionScope(Long channelId, List<Long> spuIds) {
+        ChannelSelectionScopeDTO dto = goodsRelationDomain.filterSelectionScope(channelId, spuIds);
         ChannelSelectionScopeVO vo = new ChannelSelectionScopeVO();
         vo.setScope(dto.getScope());
         vo.setSpuIds(dto.getSpuIds());

@@ -56,11 +56,15 @@ public interface MarketRelationDAO extends BaseMapper<MarketRelationDO> {
     Page<ApiChannelSpuRelationVO> channelSpuRelationList(Page<?> page, @Param("req") GoodsListPageQuery req);
 
     /**
-     * 渠道商绑定市场的可选商品 ID 并集（一条 join: 市场绑定 ⋈ 市场商品关系）
+     * 候选中属于渠道商绑定市场的可选商品 ID（一条 join: 市场绑定 ⋈ 市场商品关系）
+     *
+     * <p>只判定入参这批候选商品，不返回市场全量可选商品</p>
+     *
      * @param channelId 渠道商账号 ID
-     * @return 商品 ID 并集 无绑定或市场无商品返回空列表
+     * @param spuIds 候选商品 ID 列表
+     * @return 候选中可选的商品 ID 子集 无绑定或市场无该商品返回空列表
      */
-    List<Long> channelSelectionSpuIds(@Param("channelId") Long channelId);
+    List<Long> channelSelectableSpuIds(@Param("channelId") Long channelId, @Param("spuIds") List<Long> spuIds);
 
 
     /**

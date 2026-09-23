@@ -28,8 +28,11 @@ public class MarketGoodsApiImpl implements MarketGoodsApi {
     private final StoreGoodsFacade storeGoodsFacade;
 
     @Override
-    public SelectionScope querySelectionScope(Long channelId) {
-        ChannelSelectionScopeVO vo = goodsRelationFacade.channelSelectionScope(channelId);
+    public SelectionScope filterBySelectionScope(Long channelId, List<Long> candidateSpuIds) {
+        if (CollUtil.isEmpty(candidateSpuIds)) {
+            return new SelectionScope(null, List.of());
+        }
+        ChannelSelectionScopeVO vo = goodsRelationFacade.filterSelectionScope(channelId, candidateSpuIds);
         return new SelectionScope(vo.getScope(), vo.getSpuIds() != null ? vo.getSpuIds() : List.of());
     }
 

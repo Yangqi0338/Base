@@ -8,20 +8,23 @@ import java.util.List;
 /**
  * 市场商品能力出站端口（biz-ai 对市场域批量取数的统一依赖）
  *
- * <p>按外部域能力划分而非按上层业务划分：选品范围与在售铺货记录都由市场域一个端口承载，
+ * <p>按外部域能力划分而非按上层业务划分：选品回筛与在售铺货记录都由市场域一个端口承载，
  * 选品助手与导购助手共用，不再一个业务一个端口</p>
  *
- * @author Reach
+ * @author KC
  */
 public interface MarketGoodsApi {
 
     /**
-     * 查询渠道商选品范围
+     * 按渠道商选品范围回筛候选商品
+     *
+     * <p>只判定入参这批候选商品，不拉取市场全量可选商品</p>
      *
      * @param channelId 渠道商账号 ID
-     * @return 范围标记 + 绑定市场时可选商品 ID 并集（全平台时商品集为空列表）
+     * @param candidateSpuIds 候选商品 ID
+     * @return 范围标记 + 候选中属于选品范围的商品 ID 子集（全平台时等同入参）
      */
-    SelectionScope querySelectionScope(Long channelId);
+    SelectionScope filterBySelectionScope(Long channelId, List<Long> candidateSpuIds);
 
     /**
      * 批量查询商品的已上架铺货记录

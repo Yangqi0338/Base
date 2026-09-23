@@ -14,7 +14,6 @@ import com.newzkl.platform.base.biz.ai.model.agent.AiAgentChatReq;
 import com.newzkl.platform.base.biz.ai.model.document.UserThinkPostDocument;
 import com.newzkl.platform.base.biz.ai.model.enums.AiAgentType;
 import com.newzkl.platform.base.biz.ai.model.goods.ChannelGoodsRecord;
-import com.newzkl.platform.base.biz.ai.model.selection.SelectionScope;
 import com.newzkl.platform.base.common.core.ai.gateway.AiChatGateway;
 import com.newzkl.platform.base.common.core.ai.gateway.VectorStoreGateway;
 import com.newzkl.platform.base.common.core.ai.memory.AiChatMemory;
@@ -139,10 +138,10 @@ public class ShoppingGuideChatStrategy extends AbsRetrievalChatStrategy {
     }
 
     /**
-     * 槽位 → 过滤条件（向量侧不过滤；预算在展开阶段按铺货记录售价过滤）
+     * 槽位 → 向量过滤条件（向量侧不过滤；预算在召回后按铺货记录售价过滤）
      */
     @Override
-    protected Map<String, Object> buildFilter(DemandSlots slots, SelectionScope scope) {
+    protected Map<String, Object> buildFilter(DemandSlots slots) {
         return Map.of();
     }
 
