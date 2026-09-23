@@ -10,8 +10,8 @@ import java.time.LocalDateTime;
 /**
  * 供货发货完成事件
  *
- * <p>语义 = 该供应商在该订单上的「等待发货」结束: 订单全部支付成功后按"订单 × 供应商"投递过
- * {@link SupplyOrderPaidEvent}(+1), 本事件在同一粒度上投 -1。触发点有两处(都是"该订单该供应商已无
+ * <p>语义 = 该供应商在该订单上的「等待发货」结束: 订单全部支付成功后的 {@link OrderGoodsSoldEvent} 承接了
+ * "订单 × 供应商"的 +1 侧, 本事件在同一粒度上投 -1。触发点有两处(都是"该订单该供应商已无
  * 待发货 SKU 行"):
  * ① 平台发货完成({@code OrderDomainImpl#deliverCreate}, 内部发货页与三方回调共用);
  * ② 退款通过把未发货 SKU 行关闭({@code RefundDomainImpl#skuOrderEditForRefundPass})。</p>

@@ -1,7 +1,7 @@
 package com.newzkl.platform.base.biz.order.domain.adapt.api;
 
+import com.newzkl.platform.base.biz.order.model.dto.OrderAgg;
 import com.newzkl.platform.base.biz.order.model.dto.RefundDTO;
-import com.newzkl.platform.base.biz.order.model.dto.SkuOrderDTO;
 import com.newzkl.platform.base.biz.order.model.dto.OrderDTO;
 import com.newzkl.platform.base.biz.order.model.req.DeliverCommand;
 import com.newzkl.platform.base.biz.order.model.vo.OrderVO;
@@ -131,21 +131,21 @@ public interface LocalMessageApi {
     void orderDelivery(OrderVO orderVO, DeliverCommand deliverCommand);
 
     /**
-     * 发布供货订单支付成功事件
+     * 发布订单商品售出事件
      *
-     * <p>订单全部支付成功后按"订单 × 供应商"逐条投递: 同一订单含某供应商多件商品只投一条,
-     * 语义 = 该供应商本月供货订单 +1。不承载收件人概念, 订阅方按 supplierId 归集</p>
+     * <p>订单全部支付成功后的唯一投递入口: 整单一条消息(订单头 + 全部 SKU 行), 只做投影不做筛选或聚合,
+     * 订阅方按需取维度自行归集(商品维/供应商维/渠道维均可还原)。也承载"该供应商本月供货订单 +1"
+     * 的口径 —— 订阅方按负载里的 supplierId 去重即一单一次</p>
      *
-     * @param orderId    订单主键
-     * @param supplierId 归属供应商账号(取自 sku_order.supplier_id)
+     * @param orderAgg   订单聚合(交易单 + SKU 订单行, 取自支付成功上下文)
      * @param occurredAt 订单支付成功时刻(业务真实发生时间)
      */
-    void publishSupplyOrderPaid(Long orderId, Long supplierId, LocalDateTime occurredAt);
+    void publishOrderGoodsSold(OrderAgg orderAgg, LocalDateTime occurredAt);
 
     /**
      * 发布供货发货完成事件(单个供应商)
      *
-     * <p>与 {@link #publishSupplyOrderPaid} 同粒度("订单 × 供应商")的 -1 事件。调用方需自行确认
+     * <p>与 {@link #publishOrderGoodsSold} 的"供货订单"口径同粒度("订单 × 供应商")的 -1 事件。调用方需自行确认
      * 该供应商在该订单已无待发货行；「清零判定」通常直接用
      * {@link #publishSupplyDeliveredIfCleared} 更省事</p>
      *
@@ -154,18 +154,6 @@ public interface LocalMessageApi {
      * @param occurredAt 业务真实发生时间(发货完成时刻 / 退款通过时刻)
      */
     void publishSupplyOrderDelivered(Long orderId, Long supplierId, LocalDateTime occurredAt);
-
-    /**
-     * 发布供货商品售出事件
-     *
-     * <p>订单全部支付成功后, 按"供应商 × SPU"投影: 同一 SPU 的多个 SKU 行**聚合件数与供货额**后
-     * 投一条消息(语义 = 该供应商该商品销量/销售额 +)。非 BI 口径的订单(无供应商/无 SPU)自动跳过</p>
-     *
-     * @param orderId      订单主键(聚合输入为单订单 SKU 行, 每条事件的全部行同属该订单, 供下游明细溯源)
-     * @param skuOrderList 本次支付涉及的 SKU 行(含 supplierId/spuId/count/supplierAmount)
-     * @param occurredAt   业务真实发生时间(支付成功时刻)
-     */
-    void publishSupplyGoodsSold(Long orderId, List<SkuOrderDTO> skuOrderList, LocalDateTime occurredAt);
 
     /**
      * 发布供货商品退款事件
@@ -182,7 +170,7 @@ public interface LocalMessageApi {
      * 供货发货清零投递(生产端投影)
      *
      * <p>「等待发货」的 -1 侧: 该订单在这些供应商下**已无待发货 SKU 行**时, 逐供应商投
-     * {@link #publishSupplyOrderDelivered}(与 {@code order:supply:paid} 的 +1 同粒度: 订单 × 供应商)。
+     * {@link #publishSupplyOrderDelivered}(与 {@code order:goods:sold} 的"供货订单 +1"同粒度: 订单 × 供应商)。
      * 平台发货完成与未发货行被退款关闭两处共用同一入口, "是否已清零"的判定只有一份; 清零判定内部
      * 只读 sku_order 状态, 调用方无需为跨领域做任何反查</p>
      *
