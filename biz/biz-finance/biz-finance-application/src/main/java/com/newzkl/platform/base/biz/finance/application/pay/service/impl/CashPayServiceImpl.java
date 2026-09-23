@@ -250,7 +250,6 @@ public class CashPayServiceImpl implements CashPayService {
         req.setAlterType(alterType);
         req.setAmount(tradeOrder.getPayAmount());
         req.setJoinRecordKey(tradeOrder.getTradeNo());
-        req.setRemark(JSONUtil.toJsonStr(tradeOrder));
         return req;
     }
 }
