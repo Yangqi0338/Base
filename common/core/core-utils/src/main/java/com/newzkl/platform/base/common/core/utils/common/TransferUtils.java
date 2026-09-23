@@ -54,11 +54,18 @@ public class TransferUtils {
     }
 
     public static <S, D> D transfer(S s, Class<D> clazz, BiConsumer<S, D> biConsumer) {
-        return transfer(s, () -> ReflectUtil.newInstance(clazz), biConsumer);
+        return transfer(s, clazz, biConsumer, null);
     }
 
     public static <S, D> D transfer(S s, Class<D> clazz, BiConsumer<S, D> biConsumer, CopyOptions copyOptions) {
-        return transfer(s, () -> ReflectUtil.newInstance(clazz), biConsumer, copyOptions);
+        if (s == null) {
+            return null;
+        }
+        D d = BeanUtil.toBean(s, clazz, copyOptions);
+        if (biConsumer != null) {
+            biConsumer.accept(s, d);
+        }
+        return d;
     }
 
     public static <S, D> D transfer(S s, Supplier<D> supplier, BiConsumer<S, D> biConsumer) {
