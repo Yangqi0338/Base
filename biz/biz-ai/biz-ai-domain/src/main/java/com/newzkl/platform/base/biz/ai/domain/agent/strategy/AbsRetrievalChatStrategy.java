@@ -27,6 +27,7 @@ import reactor.core.publisher.Flux;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -35,13 +36,13 @@ import java.util.Set;
  * <p>固定流程：
  * ① 每轮先执行前置动作（可空），再取会话历史与当轮消息做一轮判定，输出需求槽位与动作
  * ② 动作为追问或待确认 → 直接回文本，本轮结束
- * ③ 动作为检索 → 解析检索范围并校验 → 按槽位检索候选商品 → 召回后按范围与展示口径筛选 → 生成整体话术
+ * ③ 动作为检索 → 向量库按槽位召回候选商品 → 带账户与召回商品集合回查业务库筛选 → 展开展示单元 → 生成整体话术
  * ④ 检索轮下发商品卡片与话术两帧，并成对写入会话记忆</p>
  *
  * <p>差异全部通过钩子表达：提示词、动作集合、槽位键名、范围与过滤条件、前置动作、容错话术；
  * 新增同类 Agent 只需新增子类与提示词常量</p>
  *
- * <p>容错口径：前置动作失败静默；判定解析失败、范围查询失败、检索异常、空结果、话术生成为空
+ * <p>容错口径：前置动作失败静默；判定解析失败、范围回筛失败、检索异常、空结果、话术生成为空
  * 均短路或降级，不向上抛异常</p>
  *
  * @author KC
@@ -131,19 +132,19 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
     protected void beforeTurn(AiAgentChatReq req) {
     }
 
-    /** 检索范围（默认无范围限制，返回 null 表示不限制） */
-    protected SelectionScope resolveScope(Long accountId) {
+    /** 回筛范围（默认无范围限制，返回 null 表示不限制；入参为召回命中的商品 ID，只回查这批商品的归属） */
+    protected SelectionScope resolveScope(Long accountId, List<Long> recalledSpuIds) {
         return null;
     }
 
-    /** 范围查询失败话术（默认与空结果话术同） */
+    /** 范围回筛失败话术（默认与空结果话术同，失败时不降级为不过滤，避免越权放量） */
     protected String scopeFailReply() {
         return emptyResultReply();
     }
 
-    /** 范围为空短路话术（返回 null 表示不短路，继续检索） */
+    /** 绑定市场下召回结果被筛空时的话术（默认与空结果话术同） */
     protected String emptyScopeReply() {
-        return null;
+        return emptyResultReply();
     }
 
     /** 检索前动作（默认无） */
@@ -155,8 +156,11 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
         return AiCollectionEnum.SPU_POSTS.getCode();
     }
 
-    /** 槽位与范围 → 检索过滤条件（默认仅价格区间相交，全空返回空 Map 不过滤） */
-    protected Map<String, Object> buildFilter(DemandSlots slots, SelectionScope scope) {
+    /** 槽位 → 向量检索过滤条件（默认仅价格区间相交，全空返回空 Map 不过滤）
+     *
+     * <p>可见性与归属类条件不在向量侧过滤，故不接收范围，改由 {@link #postRecallFilter} 处理
+     */
+    protected Map<String, Object> buildFilter(DemandSlots slots) {
         return ProductCardSupport.priceRangeFilter(priceView(), slots.priceMin(), slots.priceMax());
     }
 
@@ -228,31 +232,18 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
     }
 
     /**
-     * 检索执行：范围校验 → 候选检索 → 召回后筛选与展开 → 整体话术 → 卡片帧 + 话术帧
+     * 检索执行：向量召回 → 回查业务库筛选与展开 → 整体话术 → 卡片帧 + 话术帧
      */
     private List<AiChatChunk> doRetrieve(AiAgentChatReq req, String sessionId,
                                          AiChatMessage user, TurnResult turn) {
         DemandSlots slots = turn.slots();
         beforeRetrieve(req, slots);
 
-        SelectionScope scope;
-        try {
-            scope = resolveScope(req.accountId());
-        } catch (Exception e) {
-            log.warn("{}范围查询失败: {}", logTag(), e.getMessage());
-            return finish(sessionId, user, scopeFailReply());
-        }
-        if (isScopeEmpty(scope)) {
-            String emptyReply = emptyScopeReply();
-            if (emptyReply != null) {
-                return finish(sessionId, user, emptyReply);
-            }
-        }
-
+        // ① 先向量召回（向量库只承载在架商品，可见性与归属类条件不在向量侧过滤）
         List<VectorStoreGateway.VectorSearchResult> results;
         try {
             results = vectorStoreGateway.search(collection(),
-                    DemandSupport.retrievalText(slots), TOP_K * candidateFactor(), buildFilter(slots, scope));
+                    DemandSupport.retrievalText(slots), TOP_K * candidateFactor(), buildFilter(slots));
         } catch (Exception e) {
             log.warn("{}检索失败: {}", logTag(), e.getMessage());
             return finish(sessionId, user, searchFailReply());
@@ -260,22 +251,36 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
         if (results.isEmpty()) {
             return finish(sessionId, user, emptyResultReply());
         }
-
         // 同一商品可能同时命中文本点与主图点，去重后按分数截断，避免单个商品占用多个展示位；
-        // 截断放宽到候选量，给召回后的范围过滤留余量，最终条数由卡片上限收口
+        // 截断放宽到候选量，给召回后的业务筛选留余量，最终条数由卡片上限收口
         List<VectorStoreGateway.VectorSearchResult> hits =
                 RetrievalSupport.dedupBySpu(results, TOP_K * candidateFactor());
+
+        // ② 再回查业务库筛选：带账户与召回的 spu 集合做定向回筛（选品为绑定市场）
+        List<Long> recalledSpuIds = hits.stream()
+                .map(RetrievalSupport::spuIdOf)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        SelectionScope scope;
+        try {
+            scope = resolveScope(req.accountId(), recalledSpuIds);
+        } catch (Exception e) {
+            log.warn("{}范围回筛失败: {}", logTag(), e.getMessage());
+            return finish(sessionId, user, scopeFailReply());
+        }
         try {
             hits = postRecallFilter(hits, slots, scope);
         } catch (Exception e) {
             log.warn("{}召回后筛选失败: {}", logTag(), e.getMessage());
             return finish(sessionId, user, searchFailReply());
         }
-        // 召回命中但全被范围条件筛掉，同样按空结果收口
+        // 召回命中但全被业务条件筛掉：绑定市场给范围引导，其余按通用空结果收口
         if (hits.isEmpty()) {
-            return finish(sessionId, user, emptyResultReply());
+            return finish(sessionId, user, isBindMarket(scope) ? emptyScopeReply() : emptyResultReply());
         }
 
+        // ③ 展开展示单元
         List<DisplayProduct> items;
         try {
             items = expand(hits, slots);
@@ -400,9 +405,9 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
     }
 
     /**
-     * 范围是否为空（绑定市场但无可选商品）
+     * 是否为绑定市场范围（绑定市场时召回结果被筛空要走范围引导话术）
      */
-    private boolean isScopeEmpty(SelectionScope scope) {
-        return scope != null && scope.scope() == PalletScopeEnum.Scope.BIND_MARKET && scope.spuIds().isEmpty();
+    private boolean isBindMarket(SelectionScope scope) {
+        return scope != null && scope.scope() == PalletScopeEnum.Scope.BIND_MARKET;
     }
 }

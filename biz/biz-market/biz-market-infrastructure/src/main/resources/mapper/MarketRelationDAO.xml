@@ -273,13 +273,17 @@
         ${query.sortSQL}
     </select>
 
-    <!-- 渠道商绑定市场的可选商品 ID 并集 (市场有效绑定 ⋈ 市场有效商品, 供选品助手范围过滤) -->
-    <select id="channelSelectionSpuIds" resultType="java.lang.Long">
+    <!-- 候选中属于渠道商绑定市场的可选商品 ID 子集 (市场有效绑定 ⋈ 市场有效商品, 只判定候选不拉全量) -->
+    <select id="channelSelectableSpuIds" resultType="java.lang.Long">
         select distinct mrc.target_id
         from market_relation mrg
-        left join market_relation mrc on mrg.market_id = mrc.market_id
+        inner join market_relation mrc on mrg.market_id = mrc.market_id
         and mrc.relation_type = 2
         where mrg.target_id = #{channelId}
         and mrg.relation_type = 1
+        and mrc.target_id in
+        <foreach collection="spuIds" item="spuId" open="(" separator="," close=")">
+            #{spuId}
+        </foreach>
     </select>
 </mapper>

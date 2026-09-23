@@ -24,8 +24,8 @@ import java.util.Set;
  *
  * <p>必要信息为商品品类与价格区间，缺则追问、齐则复述待确认、确认后检索</p>
  * <p>检索口径：向量库只承载平台审核通过且在架的商品，故向量侧只带价格条件；
- * 范围硬约束改在召回后执行——绑定市场时用可选商品集合筛掉非绑定市场商品，全平台时不过滤</p>
- * <p>容错口径：范围查询失败、范围为空、检索异常、空结果均短路返回对应话术</p>
+ * 范围硬约束改在召回后执行——带账户与召回命中的商品集合做定向回筛，排除非绑定市场商品，全平台时不过滤</p>
+ * <p>容错口径：范围回筛失败、检索异常、空结果均短路返回对应话术</p>
  *
  * @author KC
  */
@@ -127,8 +127,8 @@ public class SelectionChatStrategy extends AbsRetrievalChatStrategy {
     }
 
     @Override
-    protected SelectionScope resolveScope(Long accountId) {
-        return marketGoodsApi.querySelectionScope(accountId);
+    protected SelectionScope resolveScope(Long accountId, List<Long> recalledSpuIds) {
+        return marketGoodsApi.filterBySelectionScope(accountId, recalledSpuIds);
     }
 
     @Override
@@ -162,12 +162,12 @@ public class SelectionChatStrategy extends AbsRetrievalChatStrategy {
     }
 
     /**
-     * 召回结果 → 可选商品（绑定市场时筛掉非绑定市场商品，全平台时原样返回）
+     * 召回结果 → 可选商品（绑定市场时按回筛出的可选子集过滤，全平台时原样返回）
      *
      * @param hits  去重后的召回结果
      * @param slots 需求槽位
-     * @param scope 检索范围
-     * @return 绑定市场内可选的召回结果
+     * @param scope 范围回筛结果，spuIds 为候选中可选的子集
+     * @return 属于选品范围的召回结果
      */
     @Override
     protected List<VectorStoreGateway.VectorSearchResult> postRecallFilter(

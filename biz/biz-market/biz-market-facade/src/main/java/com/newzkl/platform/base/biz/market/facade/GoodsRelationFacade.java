@@ -2,6 +2,8 @@ package com.newzkl.platform.base.biz.market.facade;
 
 import com.newzkl.platform.base.biz.market.facade.model.ChannelSelectionScopeVO;
 
+import java.util.List;
+
 /**
  * 商品关系域对外契约（inbound provider）
  *
@@ -10,10 +12,11 @@ import com.newzkl.platform.base.biz.market.facade.model.ChannelSelectionScopeVO;
 public interface GoodsRelationFacade {
 
     /**
-     * 渠道商选品范围（范围标记与可选商品集原子返回，避免调用方两次取数口径漂移）
+     * 按渠道商选品范围回筛候选商品（一次返回范围标记与可选子集，避免调用方两次取数口径漂移）
      *
      * @param channelId 渠道商账号 ID
-     * @return 范围标记 + 绑定市场时可选商品 ID 并集
+     * @param spuIds 候选商品 ID 列表
+     * @return 范围标记 + 候选中属于选品范围的商品 ID 子集（ALL_PLATFORM 时商品集等同入参）
      */
-    ChannelSelectionScopeVO channelSelectionScope(Long channelId);
+    ChannelSelectionScopeVO filterSelectionScope(Long channelId, List<Long> spuIds);
 }

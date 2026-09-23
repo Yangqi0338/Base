@@ -39,9 +39,9 @@ public class SeatPackageFacadeVO implements Serializable {
     private Integer seatNum;
 
     /**
-     * 套餐价格
+     * 套餐价格 (Money, 落库 BIGINT 分)
      */
-    private Integer packagePrice;
+    private Long packagePrice;
 
     /**
      * 描述

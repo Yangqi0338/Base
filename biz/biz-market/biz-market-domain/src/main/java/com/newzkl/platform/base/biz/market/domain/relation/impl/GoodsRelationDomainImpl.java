@@ -235,16 +235,16 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
     }
 
     @Override
-    public ChannelSelectionScopeDTO channelSelectionScope(Long channelId) {
+    public ChannelSelectionScopeDTO filterSelectionScope(Long channelId, List<Long> spuIds) {
         ChannelSelectionScopeDTO dto = new ChannelSelectionScopeDTO();
         // 范围口径与 channelQuerySelectGoodsList 一致: 财务配置 palletScope, null 默认全平台
         PalletScopeEnum.Scope scope = financeApi.getPalletScope(channelId);
         dto.setScope(scope != null ? scope : PalletScopeEnum.Scope.ALL_PLATFORM);
-        // 全平台 = 商品库全量, 不附商品集; 绑定市场 = 一条 join 取可选商品并集
+        // 全平台 = 候选全部可选; 绑定市场 = 只判定候选这批商品是否落在绑定市场内
         if (dto.getScope() == PalletScopeEnum.Scope.BIND_MARKET) {
-            dto.setSpuIds(goodsRelationRepository.channelSelectionSpuIds(channelId));
+            dto.setSpuIds(goodsRelationRepository.channelSelectableSpuIds(channelId, spuIds));
         } else {
-            dto.setSpuIds(List.of());
+            dto.setSpuIds(spuIds != null ? spuIds : List.of());
         }
         return dto;
     }

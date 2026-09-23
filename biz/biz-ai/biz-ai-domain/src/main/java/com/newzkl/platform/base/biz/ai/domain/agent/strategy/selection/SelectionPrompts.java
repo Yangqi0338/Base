@@ -58,13 +58,13 @@ final class SelectionPrompts {
      */
     static final String PRICE_PARSE_FAIL_REPLY = "价格这块没太看明白，方便说个大概区间吗？比如「50元以内」或「100到200元」";
 
-    /** 选品范围查询失败话术
+    /** 选品范围回筛失败话术
      */
     static final String SCOPE_FAIL_REPLY = "选品范围暂时查不到，请稍后再试";
 
-    /** 绑定市场但无可选商品时的短路话术
+    /** 绑定市场下召回商品全被范围筛掉时的引导话术
      */
-    static final String EMPTY_SCOPE_REPLY = "当前没有可选商品，请先在选品中心绑定市场，或联系运营开通全平台选品";
+    static final String EMPTY_SCOPE_REPLY = "在你绑定的市场里没有匹配的可选商品，可以调整品类或价位，或先到选品中心确认可选范围";
 
     /** 检索异常话术
      */

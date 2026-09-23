@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.ai.infrastructure.adapt.api;
 import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.GoodsCatalogApi;
 import com.newzkl.platform.base.biz.ai.model.document.SpuPostDocument;
+import com.newzkl.platform.base.biz.ai.model.goods.SpuSnapshot;
 import com.newzkl.platform.base.biz.goods.facade.ISpuFacade;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
@@ -11,7 +12,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
-import java.util.HashSet;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -33,15 +35,15 @@ public class GoodsCatalogApiImpl implements GoodsCatalogApi {
     private final ISpuFacade spuFacade;
 
     @Override
-    public List<SpuPostDocument> listIndexSource(List<Long> spuIds) {
+    public List<SpuSnapshot> listSnapshots(Collection<Long> spuIds) {
         if (CollUtil.isEmpty(spuIds)) {
             return List.of();
         }
-        List<ApiSpuVO> spuList = spuFacade.spuListByIds(spuIds);
+        List<ApiSpuVO> spuList = spuFacade.spuListByIds(new ArrayList<>(spuIds));
         if (CollUtil.isEmpty(spuList)) {
             return List.of();
         }
-        return spuList.stream().map(GoodsCatalogApiImpl::toDocument).toList();
+        return spuList.stream().map(GoodsCatalogApiImpl::toSnapshot).toList();
     }
 
     @Override
@@ -49,22 +51,15 @@ public class GoodsCatalogApiImpl implements GoodsCatalogApi {
         return spuFacade.pageSuccAuditSpuIds(lastSpuId, size);
     }
 
-    @Override
-    public Set<Long> onShelfSpuIds(List<Long> spuIds) {
-        if (CollUtil.isEmpty(spuIds)) {
-            return Set.of();
-        }
-        List<ApiSpuVO> spuList = spuFacade.spuListByIds(spuIds);
-        if (CollUtil.isEmpty(spuList)) {
-            return Set.of();
-        }
-        Set<Long> onShelfIds = new HashSet<>();
-        for (ApiSpuVO spu : spuList) {
-            if (spu.getId() != null && ON_SHELF_STATES.contains(spu.getState())) {
-                onShelfIds.add(spu.getId());
-            }
-        }
-        return onShelfIds;
+    /**
+     * ApiSpuVO → 商品快照（实时在架标记 + 索引源文档）
+     *
+     * @param spu 商品契约
+     * @return 商品快照
+     */
+    private static SpuSnapshot toSnapshot(ApiSpuVO spu) {
+        boolean onShelf = spu.getId() != null && ON_SHELF_STATES.contains(spu.getState());
+        return new SpuSnapshot(onShelf, toDocument(spu));
     }
 
     /**

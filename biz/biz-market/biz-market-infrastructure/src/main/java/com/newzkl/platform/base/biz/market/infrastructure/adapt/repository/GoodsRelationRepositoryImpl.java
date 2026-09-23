@@ -52,11 +52,11 @@ public class GoodsRelationRepositoryImpl implements GoodsRelationRepository {
     }
 
     @Override
-    public List<Long> channelSelectionSpuIds(Long channelId) {
-        if (channelId == null) {
+    public List<Long> channelSelectableSpuIds(Long channelId, List<Long> spuIds) {
+        if (channelId == null || CollectionUtils.isEmpty(spuIds)) {
             return new ArrayList<>();
         }
-        return marketRelationDAO.channelSelectionSpuIds(channelId);
+        return marketRelationDAO.channelSelectableSpuIds(channelId, spuIds);
     }
 
     @Override
