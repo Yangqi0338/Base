@@ -306,7 +306,7 @@ public class CommitOrderImpl implements CommitOrder {
     // 订单支付请求构建方法
     private OrderPayReq buildOrderPayReq(OrderDTO order, PaymentEnum.PayType payType) {
         OrderPayReq orderPayReq = new OrderPayReq();
-        orderPayReq.setOrderNo(order.getId());
+        orderPayReq.setOrderNo(order.getOrderNo());
         orderPayReq.setConsumeType(EarningsEnum.ConsumeType.GOODS);
         orderPayReq.setOrderAmount(order.getStoreAmount());
         orderPayReq.setPayAmount(order.getPayAmount());

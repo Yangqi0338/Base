@@ -75,18 +75,20 @@ public class CashPayServiceImpl implements CashPayService {
         boolean flag = orderPayService.alterPayState(tradeNo, thirdOrderNo);
         if (flag) {
             TradeOrderInfoRes tradeOrder = orderPayService.tradeOrderQuery(tradeNo);
-            // TODO 实际是id，落表有问题
-            Long orderId = tradeOrder.getOrderNo();
+            // 支付单业务单号(payment.order_no): GOODS=order 表 order_no, PICK_PACK=pack 订单 id 数字串, 其余类型仅落表
+            String orderNo = tradeOrder.getOrderNo();
             Long accountId = tradeOrder.getAccountId();
             EarningsEnum.ConsumeType consumeType = tradeOrder.getConsumeType();
             switch (consumeType) {
                 case PICK_PACK:
-                    log.info("查询订单信息 :" + orderId);
-                    PackOrderRpcVO packOrderRpcVO = packOrderApi.packOrderVO(orderId);
+                    // 礼包无独立业务单号, order_no 存 pack 订单 id
+                    Long packOrderId = Long.valueOf(orderNo);
+                    log.info("查询订单信息 :" + packOrderId);
+                    PackOrderRpcVO packOrderRpcVO = packOrderApi.packOrderVO(packOrderId);
                     // 修正为账号升级判断
                     log.info("账号升级判断: " + accountId + ":" + packOrderRpcVO.getPackLevel());
-                    log.info("通知礼包订单:" + orderId);
-                    packOrderApi.paySuccess(orderId);
+                    log.info("通知礼包订单:" + packOrderId);
+                    packOrderApi.paySuccess(packOrderId);
                     break;
                 case RECHARGE:
                     // 2、增加账户余额 + 变动记录修改
@@ -103,6 +105,7 @@ public class CashPayServiceImpl implements CashPayService {
                 case GOODS:
                     // 2、其他消费支付成功后发送mq消息(occurredAt=交易单支付时间, 供 BI 宽表 eventTime 使用);
                     //    channelId=该订单渠道分销来源(Biz-order 支付成功态反查), 供 BI 渠道商订单归属
+                    Long orderId = orderApi.orderIdByOrderNo(orderNo);
                     Long payOrderChannelId = orderApi.orderMemberPay(orderId);
                     notifyApi.orderPaySuccess(orderId, tradeOrder.getPayAmount().getAmount(),
                             payOrderChannelId, tradeOrder.getPayTime());

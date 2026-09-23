@@ -1,0 +1,16 @@
+ALTER TABLE
+  `store_style` MODIFY COLUMN `style_code` varchar(255) NULL COMMENT '样式code',
+  MODIFY COLUMN `style_name` varchar(255) NULL COMMENT '样式名称',
+  MODIFY COLUMN `essential_colour` varchar(255) NULL COMMENT '主色',
+  MODIFY COLUMN `auxiliary_color` varchar(255) NULL COMMENT '辅色',
+  MODIFY COLUMN `use_store_num` int NULL COMMENT '使用门店数',
+  MODIFY COLUMN `package_describe` varchar(255) NULL COMMENT '描述',
+  MODIFY COLUMN `type` int NULL COMMENT '类型：1 默认',
+  MODIFY COLUMN `state` int NULL COMMENT '状态：0 禁用,1 启用',
+  MODIFY COLUMN `source_code` varchar(255) NULL COMMENT '来源模板code',
+  MODIFY COLUMN `source_name` varchar(255) NULL COMMENT '来源模板名称',
+  MODIFY COLUMN `page_type` varchar(255) NULL COMMENT '页面类型',
+  MODIFY COLUMN `style_content` text NULL COMMENT '样式内容',
+  MODIFY COLUMN `goods_id_list_str` varchar(255) NULL COMMENT '商品id集合',
+  MODIFY COLUMN `preview_image` varchar(255) NULL COMMENT '预览图',
+  COMMENT = '门店样式领域对象';

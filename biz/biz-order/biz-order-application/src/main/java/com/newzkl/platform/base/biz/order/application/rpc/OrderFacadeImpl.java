@@ -287,6 +287,15 @@ public class OrderFacadeImpl implements OrderFacade {
     }
 
     @Override
+    public Map<String, Long> getOrderId(List<String> orderNo) {
+        OrderQuery orderQuery = new OrderQuery();
+        orderQuery.setOrderNoList(orderNo);
+        orderQuery.resetQueryList();
+        Map<String, Long> collect = orderDomain.orderPage(orderQuery).getRecords().stream().collect(CommonUtil.toMap(OrderVO::getOrderNo, OrderVO::getId));
+        return new HashMap<>(collect);
+    }
+
+    @Override
     public Map<Long, Long> getOrderChannelId(List<Long> orderId) {
         OrderQuery orderQuery = new OrderQuery();
         orderQuery.setIdList(orderId);

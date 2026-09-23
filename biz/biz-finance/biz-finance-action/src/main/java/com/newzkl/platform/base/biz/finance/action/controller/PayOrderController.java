@@ -110,7 +110,7 @@ public class PayOrderController {
      */
     private OrderPayReq buildOrderPayReq(EarningsEnum.ConsumeType consumeType, Money amount, Integer payType) {
         OrderPayReq req = new OrderPayReq();
-        req.setOrderNo(SnowflakeGenerator.getSnowflakeId());
+        req.setOrderNo(String.valueOf(SnowflakeGenerator.getSnowflakeId()));
         req.setConsumeType(consumeType);
         req.setOrderAmount(amount);
         req.setPayAmount(amount);

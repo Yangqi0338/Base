@@ -43,9 +43,9 @@ public class TradeOrderInfoRes implements Serializable {
     private AccountEnum.Identity identity;
 
     /**
-     * 订单号
+     * 订单号 (payment 表 order_no, String; GOODS=order 表 order_no, PICK_PACK=pack 订单 id 数字串)
      */
-    private Long orderNo;
+    private String orderNo;
 
     /**
      * 客户id

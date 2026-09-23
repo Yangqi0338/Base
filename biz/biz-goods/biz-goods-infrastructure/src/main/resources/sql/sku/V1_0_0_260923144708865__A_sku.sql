@@ -1,0 +1,17 @@
+ALTER TABLE
+  `sku` MODIFY COLUMN `code` varchar(255) NULL COMMENT '编码',
+  MODIFY COLUMN `img` varchar(255) NULL COMMENT '图片',
+  MODIFY COLUMN `name` varchar(255) NULL COMMENT '名称',
+  MODIFY COLUMN `spu_id` bigint NULL COMMENT 'spuId(查询)',
+  MODIFY COLUMN `market_price` bigint NULL COMMENT '市场价',
+  MODIFY COLUMN `supply_price` bigint NULL COMMENT '供货价',
+  MODIFY COLUMN `sale_price` bigint NULL COMMENT '销售价(to channel)',
+  MODIFY COLUMN `unit_price` bigint NULL COMMENT '销售价(to c)',
+  MODIFY COLUMN `sale_attribute` json NULL COMMENT '商品销售属性(JSON 列, 对象直传)',
+  MODIFY COLUMN `out_sku_id` varchar(255) NULL COMMENT '外部SkuId',
+  MODIFY COLUMN `full_name` varchar(255) NULL COMMENT '完整展示名 = spuName + ''-'' + name',
+  MODIFY COLUMN `buy_start_qty` int NULL COMMENT '起购数量',
+  MODIFY COLUMN `account_id` bigint NULL COMMENT '账号ID(归属供应商)',
+  MODIFY COLUMN `identity` varchar(255) NULL COMMENT '归属身份',
+  MODIFY COLUMN `expand` json NULL COMMENT '追加: 扩展字段(JSON 列, 对象直传)',
+  COMMENT = 'sku';

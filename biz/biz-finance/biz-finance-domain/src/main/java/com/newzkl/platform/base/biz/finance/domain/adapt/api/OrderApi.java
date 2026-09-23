@@ -20,4 +20,12 @@ public interface OrderApi {
      * @return 该订单归属渠道商账号(渠道分销来源), 无渠道来源为 null; BI 支付事件按此归属
      */
     Long orderMemberPay(Long orderId);
+
+    /**
+     * 按交易单号反查订单主键
+     *
+     * @param orderNo 交易单号 (order 表 order_no)
+     * @return 订单主键, 未命中返回 null
+     */
+    Long orderIdByOrderNo(String orderNo);
 }

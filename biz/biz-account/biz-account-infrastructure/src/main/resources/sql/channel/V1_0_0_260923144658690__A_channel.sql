@@ -1,0 +1,15 @@
+ALTER TABLE
+  `channel` MODIFY COLUMN `name` varchar(255) NULL COMMENT '名称(源 account.realname)',
+  MODIFY COLUMN `state` int NULL COMMENT '状态[-1已注销,0申请中,1已入驻,2已开通]',
+  MODIFY COLUMN `company_info` varchar(255) NULL COMMENT '企业信息',
+  MODIFY COLUMN `audit_refuse_reason` varchar(255) NULL COMMENT '审批拒绝原因',
+  MODIFY COLUMN `store_permission` int NULL COMMENT '数字门店权限[1是|启用,0否|禁用]',
+  MODIFY COLUMN `ship_province_code` int NULL COMMENT '店铺地址, 省 CODE, 6 位',
+  MODIFY COLUMN `ship_city_code` int NULL COMMENT '店铺地址, 市 CODE, 6 位',
+  MODIFY COLUMN `ship_area_code` int NULL COMMENT '店铺地址, 区 CODE, 6 位',
+  MODIFY COLUMN `contacts_way` varchar(255) NULL COMMENT '联系方式',
+  MODIFY COLUMN `contacts_name` varchar(255) NULL COMMENT '联系人名称',
+  MODIFY COLUMN `store_name` varchar(255) NULL COMMENT '店铺名称',
+  MODIFY COLUMN `open_id` varchar(255) NULL COMMENT '微信 openId',
+  MODIFY COLUMN `union_id` varchar(255) NULL COMMENT '微信 unionId',
+  COMMENT = '渠道商';

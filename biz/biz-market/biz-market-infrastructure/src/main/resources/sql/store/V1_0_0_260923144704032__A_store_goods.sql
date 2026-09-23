@@ -1,0 +1,15 @@
+ALTER TABLE
+  `store_goods` MODIFY COLUMN `goods_id` bigint NULL COMMENT '铺货表SPU ID',
+  MODIFY COLUMN `spu_id` bigint NULL COMMENT 'spu.id',
+  MODIFY COLUMN `data_type` int NULL COMMENT '数据类型(0：商品  1：sku)[0spu,1sku]',
+  MODIFY COLUMN `sell_price` bigint NULL COMMENT '销售价(Money，落库 BIGINT 分)',
+  MODIFY COLUMN `sell_num` int NULL DEFAULT 0 COMMENT '销量',
+  MODIFY COLUMN `store_id` bigint NULL COMMENT '门店id',
+  MODIFY COLUMN `goods_state` int NULL COMMENT '商品状态[0上架,1下架,-1平台下架,2待上架,3平台门店下架]',
+  MODIFY COLUMN `channel_id` bigint NULL COMMENT '渠道商id',
+  MODIFY COLUMN `unit_price` bigint NULL COMMENT '零售价',
+  MODIFY COLUMN `supplier_price` bigint NULL COMMENT '供货价',
+  MODIFY COLUMN `goods_info` json NULL COMMENT '商品信息',
+  MODIFY COLUMN `need_update` int NULL COMMENT '是否需要更新[1是|启用,0否|禁用]',
+  MODIFY COLUMN `recommendation_time` datetime NULL COMMENT '推荐时间',
+  MODIFY COLUMN `up_time` datetime NULL COMMENT '上架时间';

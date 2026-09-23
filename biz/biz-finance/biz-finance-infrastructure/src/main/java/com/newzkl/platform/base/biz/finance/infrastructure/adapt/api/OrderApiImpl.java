@@ -26,4 +26,9 @@ public class OrderApiImpl implements OrderApi {
         orderFacade.orderMemberPay(CollUtil.newArrayList(orderNoMap.values()));
         return orderFacade.getOrderChannelId(List.of(orderId)).get(orderId);
     }
+
+    @Override
+    public Long orderIdByOrderNo(String orderNo) {
+        return orderFacade.getOrderId(List.of(orderNo)).get(orderNo);
+    }
 }

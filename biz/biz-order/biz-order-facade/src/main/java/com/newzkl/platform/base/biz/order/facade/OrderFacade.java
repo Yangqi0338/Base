@@ -106,6 +106,14 @@ public interface OrderFacade {
     Map<Long, String> getOrderNo(List<Long> orderId);
 
     /**
+     * 按交易单号反查订单主键
+     *
+     * @param orderNo 交易单号集合 (order 表 order_no)
+     * @return orderNo → 订单主键, 未命中的单号不出现在结果中
+     */
+    Map<String, Long> getOrderId(List<String> orderNo);
+
+    /**
      * 批量查询订单归属渠道商
      *
      * @param orderId 订单主键集合

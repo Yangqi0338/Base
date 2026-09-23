@@ -1,0 +1,15 @@
+ALTER TABLE
+  `user_collection` MODIFY COLUMN `user_id` bigint NULL COMMENT '用户ID',
+  MODIFY COLUMN `user_name` varchar(255) NULL COMMENT '用户名称',
+  MODIFY COLUMN `store_id` bigint NULL COMMENT '门店ID',
+  MODIFY COLUMN `store_name` varchar(255) NULL COMMENT '门店名称',
+  MODIFY COLUMN `store_goods_id` bigint NULL COMMENT '铺货表ID',
+  MODIFY COLUMN `spu_id` bigint NULL COMMENT 'SPU ID',
+  MODIFY COLUMN `spu_name` varchar(255) NULL COMMENT 'SPU 名称(快照)',
+  MODIFY COLUMN `sku_id` bigint NULL COMMENT 'SKU ID',
+  MODIFY COLUMN `sku_name` varchar(255) NULL COMMENT 'SKU 名称(快照)',
+  MODIFY COLUMN `price` bigint NULL COMMENT '商品价格(快照)',
+  MODIFY COLUMN `main_image` varchar(255) NULL COMMENT '商品主图URL(快照)',
+  MODIFY COLUMN `collection_time` datetime NULL COMMENT '收藏时间',
+  MODIFY COLUMN `is_valid` int NULL COMMENT '是否有效[1是|启用,0否|禁用]',
+  COMMENT = '用户商品收藏持久化对象';
