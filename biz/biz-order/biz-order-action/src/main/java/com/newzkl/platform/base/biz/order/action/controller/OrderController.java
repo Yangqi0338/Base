@@ -250,6 +250,7 @@ public class OrderController {
         OrderQuery orderQuery = new OrderQuery();
         if (SecurityUtils.getClient() == AccountEnum.Client.CHANNEL) {
             orderQuery.setChannelId(SecurityUtils.getAccountId());
+            orderQuery.setStoreId(SecurityUtils.getAccountId());
         }else if (SecurityUtils.getClient() == AccountEnum.Client.SUPPLIER) {
             orderQuery.setSupplierId(SecurityUtils.getAccountId());
         }
