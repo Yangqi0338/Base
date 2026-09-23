@@ -80,6 +80,31 @@ public class AiProperties {
      */
     private Map<String, String> prompts;
 
+    // ==================== Compute（算力消耗）====================
+
+    /**
+     * 算力消耗配置
+     * @ext 非敏感配置; 单价调整走 Nacos 热更, 新任务按新值预扣, 在途动账按落账时点快照核销
+     */
+    private Compute compute = new Compute();
+
+    /**
+     * 算力消耗配置项
+     */
+    @Data
+    public static class Compute {
+
+        /** 生图单任务消耗算力
+         * @ext 整数算力; 预扣时随任务冻结快照, 调价后存量任务不按新值重算
+         */
+        private Integer imageCost = 4;
+
+        /** 生视频单任务消耗算力
+         * @ext 整数算力; 与 imageCost 同口径热更
+         */
+        private Integer videoCost = 16;
+    }
+
     /**
      * 获取指定 agentType 的提示词（Nacos 热更新友好）
      */

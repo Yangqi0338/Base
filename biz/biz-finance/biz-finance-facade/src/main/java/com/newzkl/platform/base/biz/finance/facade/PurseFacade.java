@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.finance.facade;
 
 import com.newzkl.platform.base.biz.finance.facade.model.AccountTripartitePurseRpcVO;
 import com.newzkl.platform.base.biz.finance.facade.model.InitFinanceReq;
+import com.newzkl.platform.base.biz.finance.facade.model.PurseAlterRpcReq;
 import com.newzkl.platform.base.biz.finance.facade.model.PurseBalanceRpcVO;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.AccountPurseRpcQuery;
@@ -75,5 +76,35 @@ public interface PurseFacade {
      * @return 钱包余额快照列表(账户或身份非法时为全空科目返回空列表)
      */
     List<PurseBalanceRpcVO> queryAccountPurse(AccountPurseRpcQuery req);
+
+    /**
+     * 钱包科目出账扣减
+     *
+     * <p>按余额条件原子扣减指定科目并落一条动账记录, 余额不足抛业务异常不落账。
+     * 科目不存在时自动补建零余额科目(覆盖存量账户); 同幂等键同类型动账已存在时拒绝</p>
+     *
+     * @param req 钱包动账请求(账号 / 客户类型 / 科目 / 金额 / 动账类型 / 幂等键)
+     */
+    void purseSubAmount(PurseAlterRpcReq req);
+
+    /**
+     * 钱包科目入账
+     *
+     * <p>指定科目增额并计累计额度, 落一条动账记录; 科目不存在时自动补建。
+     * 同幂等键同类型动账已存在时拒绝</p>
+     *
+     * @param req 钱包动账请求(账号 / 客户类型 / 科目 / 金额 / 动账类型 / 幂等键)
+     */
+    void purseAddAmount(PurseAlterRpcReq req);
+
+    /**
+     * 钱包科目返还入账
+     *
+     * <p>指定科目增额不计累计额度(返还原账口径), 落一条动账记录; 科目不存在时自动补建。
+     * 同幂等键同类型动账已存在时幂等跳过, 不重复入账</p>
+     *
+     * @param req 钱包动账请求(账号 / 客户类型 / 科目 / 金额 / 动账类型 / 幂等键)
+     */
+    void purseRefundAddAmount(PurseAlterRpcReq req);
 
 }
