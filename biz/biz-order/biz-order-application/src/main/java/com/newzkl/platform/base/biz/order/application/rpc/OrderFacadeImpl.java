@@ -40,6 +40,7 @@ import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.domain.utils.COrderStateMachine;
 import com.newzkl.platform.base.common.ddd.facade.ApiSkuVO;
+import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
@@ -87,7 +88,7 @@ public class OrderFacadeImpl implements OrderFacade {
         }));
         orderCreateCommand.setRemark(orderReq.getRemark());
         orderCreateCommand.setOutOrderNo(orderReq.getOutOrderNo());
-        OrderCreateRes orderCreateRes = commitOrder.commitOrder(orderCreateCommand, new MemberOrderCreateCommand());
+        OrderCreateRes orderCreateRes = commitOrder.commitOrder(SecurityUtils.getIdentity(), orderCreateCommand, new MemberOrderCreateCommand());
         return TransferUtils.transfer(orderCreateRes, orderCreateRes1 -> {
             ApiOrderRes apiOrderRes = new ApiOrderRes();
             apiOrderRes.setPayState(CommonEnum.YesOrNo.YES);
@@ -183,8 +184,8 @@ public class OrderFacadeImpl implements OrderFacade {
     }
 
     @Override
-    public void orderChannelPay(String orderNo) {
-        orderService.orderBalancePay(orderNo);
+    public void orderChannelPay(AccountEnum.Identity identity, String orderNo) {
+        orderService.orderBalancePay(identity, orderNo);
     }
 
     @Override

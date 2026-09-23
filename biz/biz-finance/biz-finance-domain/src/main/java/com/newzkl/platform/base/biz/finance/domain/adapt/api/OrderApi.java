@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.finance.domain.adapt.api;
 
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+
 /**
  * 账户域跨服务出站端口 (outbound port)
  *
@@ -11,7 +13,7 @@ package com.newzkl.platform.base.biz.finance.domain.adapt.api;
 public interface OrderApi {
 
 
-    void orderChannelPay(String orderNo);
+    void orderChannelPay(AccountEnum.Identity identity, String orderNo);
 
     /**
      * 会订货订单支付成功处理
@@ -27,5 +29,5 @@ public interface OrderApi {
      * @param orderNo 交易单号 (order 表 order_no)
      * @return 订单主键, 未命中返回 null
      */
-    Long orderIdByOrderNo(String orderNo);
+    Long orderIdByOrderNo(AccountEnum.Identity identity,String orderNo);
 }
