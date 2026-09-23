@@ -239,8 +239,8 @@ public class RefundDomainImpl implements RefundDomain {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public RefundAuditRes agreeAuditV2(Long refundId, AccountEnum.Identity identity) {
-
         log.info("开始执行售后审核通过操作，refundId: {}, role: {}", refundId, identity);
         boolean refundPass = false;
         List<String> skuOrderNoList = new ArrayList<>();
@@ -550,6 +550,8 @@ public class RefundDomainImpl implements RefundDomain {
 
     @Override
     public Page<RefundVO> refundPage(RefundQuery refundQuery) {
+        // 默认按创建时间倒序, 前端显式传 sortField 时不覆盖
+        refundQuery.initSortField("create_time", true);
         Page<RefundDTO> refundVO = refundRepository.refundPage(refundQuery);
 
         List<Long> storeIds = refundVO.getRecords().stream().map(RefundDTO::getStoreId).distinct().collect(Collectors.toList());

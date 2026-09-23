@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.StoreApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.StoreGoodsRepository;
+import com.newzkl.platform.base.common.ddd.spi.GoodsSalesProvider;
 import com.newzkl.platform.base.biz.market.domain.storeGoods.StoreGoodsDomain;
 import com.newzkl.platform.base.biz.market.facade.model.UpDownReq;
 import com.newzkl.platform.base.biz.market.model.dto.distribution.ChannelGoodsRecordDTO;
@@ -40,6 +41,8 @@ import com.newzkl.platform.base.common.ddd.model.constant.MarketErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -52,12 +55,16 @@ import java.util.*;
  * @date 2024/4/2 14:01
  */
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class StoreGoodsDomainImpl implements StoreGoodsDomain {
 
     private final StoreGoodsRepository storeGoodsRepository;
     private final GoodsApi goodsApi;
     private final StoreApi storeApi;
+
+    /** 商品销量提供方(反向扩展点): 未装配时跳过销量回填 */
+    private final ObjectProvider<GoodsSalesProvider> goodsSalesProvider;
 
     @Override
     public void upDownEvent(UpDownReq upDownReq) {
@@ -120,7 +127,57 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
 
     @Override
     public Page<DistributionGoodsListRes> queryDistributionsChannel(DistributionsQuery req) {
-        return storeGoodsRepository.queryDistributionsChannel(req);
+        Page<DistributionGoodsListRes> page = storeGoodsRepository.queryDistributionsChannel(req);
+        fillSellNum(req.getChannelId(), page.getRecords());
+        return page;
+    }
+
+    /**
+     * 回填铺货商品销量
+     *
+     * <p>销量事实由外部能力模块(销量提供方)承载, 本域按"渠道商 + 本页商品"一次批量取数后覆盖库内冗余值:
+     * 未装配实现、渠道商账号缺失或取数异常时均保持原值(不伪装成 0), 只有确实无成交才落 0</p>
+     *
+     * @param channelId 渠道商账号
+     * @param records   当前页铺货商品
+     */
+    private void fillSellNum(Long channelId, List<DistributionGoodsListRes> records) {
+        if (CollUtil.isEmpty(records)) {
+            return;
+        }
+        if (channelId == null) {
+            log.warn("[market][distribution] 铺货列表缺少渠道商账号, 跳过销量回填");
+            return;
+        }
+        GoodsSalesProvider provider = goodsSalesProvider.getIfAvailable();
+        if (provider == null) {
+            log.warn("[market][distribution] 商品销量提供方未装配, 跳过铺货商品销量回填");
+            return;
+        }
+        List<Long> spuIds = records.stream()
+                .map(DistributionGoodsListRes::getGoodsId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(java.util.stream.Collectors.toList());
+        if (CollUtil.isEmpty(spuIds)) {
+            return;
+        }
+        Map<Long, Integer> sellNumMap;
+        try {
+            sellNumMap = provider.queryChannelGoodsSales(channelId, spuIds);
+        } catch (Exception e) {
+            log.error("[market][distribution] 铺货商品销量取数失败, 保持原值: channelId={}, spuCount={}",
+                    channelId, spuIds.size(), e);
+            return;
+        }
+        if (sellNumMap == null) {
+            return;
+        }
+        records.forEach(record -> {
+            if (record.getGoodsId() != null) {
+                record.setSellNum(sellNumMap.getOrDefault(record.getGoodsId(), 0));
+            }
+        });
     }
 
     @Override

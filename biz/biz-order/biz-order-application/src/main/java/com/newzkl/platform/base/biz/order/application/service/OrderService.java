@@ -1,7 +1,6 @@
 package com.newzkl.platform.base.biz.order.application.service;
 
 
-
 import com.newzkl.platform.base.biz.order.model.dto.ExcelErrorVO;
 import com.newzkl.platform.base.biz.order.model.req.DeliverCommand;
 import com.newzkl.platform.base.biz.order.model.req.OrderCreateCommand;
@@ -9,6 +8,7 @@ import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
 import com.newzkl.platform.base.biz.order.model.vo.FullDeliverExcelVO;
 import com.newzkl.platform.base.biz.order.model.vo.OrderStateCountVO;
 import com.newzkl.platform.base.biz.order.model.vo.SplitDeliverExcelVO;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 
 import java.util.List;
@@ -25,9 +25,9 @@ public interface OrderService {
 
     void completeSkuOrder(String orderNo, List<String> skuOrderNoList);
 
-    void orderBalancePay(String... orderNo);
+    void orderBalancePay(AccountEnum.Identity identity, String... orderNo);
 
-    void orderBalancePay(Long... orderId);
+    void orderBalancePay(AccountEnum.Identity identity, Long... orderId);
 
     Long channelRealOrderFreight(OrderCreateCommand orderCreateCommand);
 

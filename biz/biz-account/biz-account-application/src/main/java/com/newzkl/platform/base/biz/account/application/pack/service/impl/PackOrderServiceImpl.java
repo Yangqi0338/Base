@@ -167,7 +167,8 @@ public class PackOrderServiceImpl implements PackOrderService {
         AccountVO accountInfo = accountDomain.account(null,accountId);
 
         OrderPayReq apiPayReq = new OrderPayReq();
-        apiPayReq.setOrderNo(orderId);
+        // 礼包无 order 表业务单号, order_no 存 pack 订单 id (回调侧 Long.valueOf 解析)
+        apiPayReq.setOrderNo(String.valueOf(orderId));
         apiPayReq.setConsumeType(EarningsEnum.ConsumeType.PICK_PACK);
         apiPayReq.setOrderAmount(amount);
         apiPayReq.setPayAmount(amount);

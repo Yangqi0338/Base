@@ -1,0 +1,17 @@
+ALTER TABLE
+  `payment` MODIFY COLUMN `trade_no` varchar(255) NULL COMMENT '交易单号',
+  MODIFY COLUMN `order_no` varchar(255) NULL COMMENT '订单号',
+  MODIFY COLUMN `account_id` bigint NULL COMMENT '客户id',
+  MODIFY COLUMN `account_name` varchar(255) NULL COMMENT '客户名称',
+  MODIFY COLUMN `identity` int NULL COMMENT '下单账号身份 (回调侧据此区分渠道商/脉脉通渠道商动账)[1平台管理员,2平台员工,1000会员,1001供应商,1002渠道商,1003服务商,1004脉脉通渠道商]',
+  MODIFY COLUMN `pay_amount` bigint NULL COMMENT '支付金额',
+  MODIFY COLUMN `goods_amount` bigint NULL COMMENT '商品金额',
+  MODIFY COLUMN `consume_type` int NULL COMMENT '消费类型[1礼包,2渠道商充值,3商品,5供应商运营账户充值,6分红,7商品席位,8数智门店,9课程]',
+  MODIFY COLUMN `pay_type` int NULL COMMENT '支付方式[0直接,1微信,2支付宝,3采购金,4兑换码]',
+  MODIFY COLUMN `pay_info` json NULL COMMENT '支付凭证',
+  MODIFY COLUMN `pay_state` int NULL COMMENT '支付状态[0待支付,1支付成功,2支付失败]',
+  MODIFY COLUMN `tripartite_trade_no` varchar(255) NULL COMMENT '三方交易单号',
+  MODIFY COLUMN `order_info` json NULL COMMENT '订单信息',
+  MODIFY COLUMN `payee_info` json NULL COMMENT '收款方信息(嵌套 Money 由 MoneyCentJsonSerializer 按分存取)',
+  MODIFY COLUMN `pay_time` datetime NULL COMMENT '支付时间',
+  COMMENT = '支付单';

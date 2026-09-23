@@ -20,7 +20,7 @@ public class OrderPayReq implements Serializable {
     /**
      * 订单号
      */
-    private Long orderNo;
+    private String orderNo;
     private AccountEnum.Identity identity;
 
     /**

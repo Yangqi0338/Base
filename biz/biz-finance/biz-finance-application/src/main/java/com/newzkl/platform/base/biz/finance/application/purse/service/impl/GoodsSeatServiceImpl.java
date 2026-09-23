@@ -254,7 +254,7 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
                                          String orderInfo, String goodsInfo,
                                          PaymentEnum.PayType payType, EarningsEnum.ConsumeType consumeType) {
         OrderPayReq req = new OrderPayReq();
-        req.setOrderNo(SnowflakeGenerator.getSnowflakeId());
+        req.setOrderNo(String.valueOf(SnowflakeGenerator.getSnowflakeId()));
         req.setConsumeType(consumeType);
         req.setOrderAmount(goodsAmount);
         req.setPayAmount(payAmount);

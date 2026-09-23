@@ -234,7 +234,8 @@ public class RefundDTO extends BaseDTO {
 			refundItemList.add(refundItem);
 		}
 		this.orderType = orderVO.getOrderType();
-		this.spuChannelType = orderVO.getSpuChannelType();
+		// SpuOrder 层折叠: order 表已不冗余 spu_channel_type, 改从 sku 订单取(售后单为单 SPU, 各 sku 一致)
+		this.spuChannelType = orderAggVO.getSkuOrderList().get(0).getSpuChannelType();
 		this.platformType = orderVO.getPlatformType();
 		this.storeId = orderVO.getStoreId();
 		this.memberId = orderVO.getMemberId();

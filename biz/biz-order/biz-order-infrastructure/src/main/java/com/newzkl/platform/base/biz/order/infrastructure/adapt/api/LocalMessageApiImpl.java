@@ -8,6 +8,7 @@ import com.newzkl.platform.base.biz.order.facade.model.order.OrderStateRecordRPC
 import com.newzkl.platform.base.biz.order.facade.model.order.RefundOperationRecordRPC;
 import com.newzkl.platform.base.biz.order.infrastructure.dao.order.SkuOrderDAO;
 import com.newzkl.platform.base.biz.order.infrastructure.entity.SkuOrderDO;
+import com.newzkl.platform.base.biz.order.model.dto.OrderAgg;
 import com.newzkl.platform.base.biz.order.model.dto.OrderDTO;
 import com.newzkl.platform.base.biz.order.model.dto.RefundDTO;
 import com.newzkl.platform.base.biz.order.model.dto.SkuCountDTO;
@@ -18,6 +19,7 @@ import com.newzkl.platform.base.biz.order.model.req.query.SkuOrderQuery;
 import com.newzkl.platform.base.biz.order.model.support.api.order.RefundPassEvent;
 import com.newzkl.platform.base.biz.order.model.vo.OrderVO;
 import com.newzkl.platform.base.biz.order.model.vo.RefundItemVO;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mq.infrastructure.utils.MQUtil;
 import com.newzkl.platform.base.common.core.mq.model.constant.MQ;
 import com.newzkl.platform.base.common.core.mq.model.enums.MQEnum;
@@ -95,33 +97,84 @@ public class LocalMessageApiImpl implements LocalMessageApi {
     }
 
     @Override
-    public void publishSupplyGoodsSold(Long orderId, List<SkuOrderDTO> skuOrderList, LocalDateTime occurredAt) {
-        if (CollUtil.isEmpty(skuOrderList)) {
+    public void publishOrderGoodsSold(OrderAgg orderAgg, LocalDateTime occurredAt) {
+        if (orderAgg == null || orderAgg.getOrder() == null) {
             return;
         }
-        // 按"供应商 × SPU"聚合: 同一 SPU 的多个 SKU 行合并成一条消息(一条 = 一个供应商的一个商品)
-        Map<SoldKey, long[]> grouped = new LinkedHashMap<>();
-        for (SkuOrderDTO skuOrder : skuOrderList) {
-            if (skuOrder.getSupplierId() == null || skuOrder.getSpuId() == null) {
-                continue;
-            }
-            long[] acc = grouped.computeIfAbsent(new SoldKey(skuOrder.getSupplierId(), skuOrder.getSpuId()),
-                    key -> new long[2]);
-            acc[0] += skuOrder.getCount() == null ? 0 : skuOrder.getCount();
-            acc[1] += skuOrder.getSupplierAmount() == null ? 0L : skuOrder.getSupplierAmount().getCent();
-        }
-        LocalDateTime eventTime = occurredAt != null ? occurredAt : LocalDateTime.now();
-        grouped.forEach((key, acc) -> {
-            if (acc[0] == 0 && acc[1] == 0) {
-                return;
-            }
-            // 售出事件的事实单据 = 订单(聚合输入为单订单 SKU 行); refundId 仅退款事件填
-            MQUtil.send(MQ.Tag.ORDER_SUPPLY_SOLD,
-                    new SupplyGoodsSoldEvent(key.supplierId(), key.spuId(), orderId, null,
-                            (int) acc[0], acc[1], eventTime));
-            log.info("供货商品售出事件已投递 tag={} orderId={} supplierId={} spuId={} count={} salesCent={}",
-                    MQ.Tag.ORDER_SUPPLY_SOLD, orderId, key.supplierId(), key.spuId(), acc[0], acc[1]);
-        });
+        // 整单一条消息: 订单头 + 全部 SKU 行(仅投影, 不筛选不聚合), 维度取值交订阅方自行归集
+        OrderDTO order = orderAgg.getOrder();
+        OrderGoodsSoldEvent event = new OrderGoodsSoldEvent();
+        event.setOrderId(order.getId());
+        event.setOrderNo(order.getOrderNo());
+        event.setChannelId(order.getChannelId());
+        event.setMemberId(order.getMemberId());
+        event.setStoreId(order.getStoreId());
+        event.setOrderType(order.getOrderType() == null ? null : order.getOrderType().getCode());
+        event.setOrderState(order.getOrderState() == null ? null : order.getOrderState().getCode());
+        event.setTotalAmountCent(cent(order.getTotalAmount()));
+        event.setGoodsAmountCent(cent(order.getGoodsAmount()));
+        event.setSupplierAmountCent(cent(order.getSupplierAmount()));
+        event.setStoreAmountCent(cent(order.getStoreAmount()));
+        event.setServiceAmountCent(cent(order.getServiceAmount()));
+        event.setFreightAmountCent(cent(order.getFreightAmount()));
+        event.setDiscountAmountCent(cent(order.getDiscountAmount()));
+        event.setChannelPayAmountCent(cent(order.getChannelPayAmount()));
+        event.setPayAmountCent(cent(order.getPayAmount()));
+        event.setPayTime(order.getPayTime());
+        event.setOccurredAt(occurredAt != null ? occurredAt : LocalDateTime.now());
+        event.setOrderItemList(orderAgg.getSkuOrderList() == null ? null
+                : orderAgg.getSkuOrderList().stream().map(LocalMessageApiImpl::toSoldItem).toList());
+        MQUtil.send(MQ.Tag.ORDER_GOODS_SOLD, event);
+        log.info("订单商品售出事件已投递 tag={} orderId={} orderNo={} itemCount={} occurredAt={}",
+                MQ.Tag.ORDER_GOODS_SOLD, order.getId(), order.getOrderNo(),
+                CollUtil.size(event.getOrderItemList()), event.getOccurredAt());
+    }
+
+    /**
+     * SKU 订单行 → 售出明细行(金额转分, 枚举转 code; 字段同名者不足以覆盖, 故显式投影)
+     */
+    private static OrderGoodsSoldItem toSoldItem(SkuOrderDTO skuOrder) {
+        OrderGoodsSoldItem item = new OrderGoodsSoldItem();
+        item.setSkuOrderId(skuOrder.getId());
+        item.setSkuOrderNo(skuOrder.getSkuOrderNo());
+        item.setSpuId(skuOrder.getSpuId());
+        item.setSkuId(skuOrder.getSkuId());
+        item.setStoreSpuId(skuOrder.getStoreSpuId());
+        item.setStoreSkuId(skuOrder.getStoreSkuId());
+        item.setOutSpuId(skuOrder.getOutSpuId());
+        item.setOutSkuId(skuOrder.getOutSkuId());
+        item.setSupplierId(skuOrder.getSupplierId());
+        item.setStoreId(skuOrder.getStoreId());
+        item.setCount(skuOrder.getCount());
+        item.setDeliverCount(skuOrder.getDeliverCount());
+        item.setRefundingCount(skuOrder.getRefundingCount());
+        item.setRefundedCount(skuOrder.getRefundedCount());
+        item.setOrderState(skuOrder.getOrderState() == null ? null : skuOrder.getOrderState().getCode());
+        item.setSpuChannelType(skuOrder.getSpuChannelType() == null ? null : skuOrder.getSpuChannelType().getCode());
+        item.setSpuSaleType(skuOrder.getSpuSaleType());
+        item.setSkuSupplierPriceCent(cent(skuOrder.getSkuSupplierPrice()));
+        item.setSkuSalePriceCent(cent(skuOrder.getSkuSalePrice()));
+        item.setSkuStorePriceCent(cent(skuOrder.getSkuStorePrice()));
+        item.setSupplierAmountCent(cent(skuOrder.getSupplierAmount()));
+        item.setGoodsAmountCent(cent(skuOrder.getGoodsAmount()));
+        item.setStoreAmountCent(cent(skuOrder.getStoreAmount()));
+        item.setFreightAmountCent(cent(skuOrder.getFreightAmount()));
+        item.setDiscountAmountCent(cent(skuOrder.getDiscountAmount()));
+        item.setTotalAmountCent(cent(skuOrder.getTotalAmount()));
+        item.setTotalServiceChangeCent(cent(skuOrder.getTotalServiceChange()));
+        item.setSpuName(skuOrder.getSpuName());
+        item.setSpuImg(skuOrder.getSpuImg());
+        item.setSkuName(skuOrder.getSkuName());
+        item.setSkuImg(skuOrder.getSkuImg());
+        item.setSkuSaleAttribute(skuOrder.getSkuSaleAttribute());
+        return item;
+    }
+
+    /**
+     * 金额对象 → 分(null 安全)
+     */
+    private static Long cent(Money money) {
+        return money == null ? null : money.getCent();
     }
 
     @Override
@@ -151,12 +204,6 @@ public class LocalMessageApiImpl implements LocalMessageApi {
             log.info("供货商品退款事件已投递 tag={} refundId={} supplierId={} spuId={} count={} salesCent={}",
                     MQ.Tag.ORDER_SUPPLY_SOLD_REFUND, refund.getId(), refund.getSupplierId(), spuId, acc[0], acc[1]);
         });
-    }
-
-    /**
-     * 供货销售聚合键: 供应商 × SPU
-     */
-    private record SoldKey(Long supplierId, Long spuId) {
     }
 
     @Override
@@ -202,14 +249,6 @@ public class LocalMessageApiImpl implements LocalMessageApi {
         List<SkuCountDTO> skuCountDTOList = TransferUtils.transfers(deliverCommand.getDeliverItemCommandList(), SkuCountDTO.class);
         MQUtil.send(MQ.Tag.ORDER_DELIVERY_EVENT, new OrderDeliveryEvent(orderVO.getOutOrderNo(), orderVO.getChannelId(), orderVO.getOrderType(),
                 skuCountDTOList, deliverCommand.getExpressCompanyName(), deliverCommand.getExpressNo()));
-    }
-
-    @Override
-    public void publishSupplyOrderPaid(Long orderId, Long supplierId, LocalDateTime occurredAt) {
-        // 支付时刻由调用方(订单支付成功流程)提供, 本层不再打戳: 月/日归档按业务时间路由
-        MQUtil.send(MQ.Tag.ORDER_SUPPLY_PAID, new SupplyOrderPaidEvent(orderId, supplierId, occurredAt));
-        log.info("供货订单支付成功事件已投递 tag={} orderId={} supplierId={}",
-                MQ.Tag.ORDER_SUPPLY_PAID, orderId, supplierId);
     }
 
     @Override

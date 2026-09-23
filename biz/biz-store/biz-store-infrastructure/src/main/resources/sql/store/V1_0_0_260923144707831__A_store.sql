@@ -1,0 +1,17 @@
+ALTER TABLE
+  `store` MODIFY COLUMN `name` varchar(255) NULL COMMENT '门店名称',
+  MODIFY COLUMN `logo` varchar(255) NULL COMMENT '门店logo',
+  MODIFY COLUMN `address` varchar(255) NULL COMMENT '地址',
+  MODIFY COLUMN `channel_id` bigint NULL COMMENT '渠道商ID',
+  MODIFY COLUMN `model_shop_id` bigint NULL COMMENT '样板店ID',
+  MODIFY COLUMN `is_model_shop` int NULL COMMENT '是否是样板店',
+  MODIFY COLUMN `style_code` varchar(255) NULL COMMENT '样式code',
+  MODIFY COLUMN `category_id` bigint NULL COMMENT '门店类型',
+  MODIFY COLUMN `category_name` varchar(255) NULL COMMENT '门店类型名称',
+  MODIFY COLUMN `style_content` varchar(255) NULL COMMENT '样式内容',
+  MODIFY COLUMN `goods_id_list_str` varchar(255) NULL COMMENT '商品id集合',
+  MODIFY COLUMN `preview_image` varchar(255) NULL COMMENT '预览图',
+  MODIFY COLUMN `style_name` varchar(255) NULL COMMENT '样式名称',
+  MODIFY COLUMN `contact_name` varchar(255) NULL COMMENT '负责人名称',
+  MODIFY COLUMN `contact_phone` varchar(255) NULL COMMENT '联系方式',
+  COMMENT = '门店';

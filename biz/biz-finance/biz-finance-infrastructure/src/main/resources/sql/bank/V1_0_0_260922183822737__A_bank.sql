@@ -1,0 +1,2 @@
+ALTER TABLE
+  `bank` MODIFY COLUMN `id` bigint NOT NULL COMMENT '主键ID';

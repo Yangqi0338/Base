@@ -21,9 +21,9 @@ public class OrderPayCommand implements Serializable {
     private static final long serialVersionUID = 1L;
 
     /**
-     * 订单号
+     * 订单号 (课程无独立业务单, 不传则 finance 侧 payment.order_no 为空)
      */
-    private Long orderNo;
+    private String orderNo;
 
     /**
      * 消费类型编码

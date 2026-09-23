@@ -15,7 +15,7 @@ import org.apache.ibatis.annotations.Mapper;
 public interface RefundDAO extends BaseMapper<RefundDO> {
 
     default BaseLambdaQueryWrapper<RefundDO> getLw(RefundQuery query){
-        return new BaseLambdaQueryWrapper<RefundDO>()
+        BaseLambdaQueryWrapper<RefundDO> lw = new BaseLambdaQueryWrapper<RefundDO>()
                 .notEmptyIn(RefundDO::getId, query.getIdList())
                 .notEmptyEq(RefundDO::getOrderNo, query.getOrderNo())
                 .notEmptyEq(RefundDO::getSpuOrderId, query.getSpuOrderId())
@@ -30,6 +30,9 @@ public interface RefundDAO extends BaseMapper<RefundDO> {
                 .between(RefundDO::getCreateTime, query.getCreateTime())
                 .jsonLike(RefundDO::getItem, "spuName",query.getSpuName())
                 .jsonEq(RefundDO::getItem, "spuId",query.getSpuId())
+                // 排序由查询对象 sortField/sortMode 携带(空则不拼 order by)
                 ;
+        lw.orderBy(query);
+        return lw;
     }
 }
