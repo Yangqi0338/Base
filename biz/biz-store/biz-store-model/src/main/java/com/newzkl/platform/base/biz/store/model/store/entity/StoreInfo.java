@@ -1,19 +1,14 @@
 package com.newzkl.platform.base.biz.store.model.store.entity;
 
+import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
 import lombok.Data;
-
-import java.time.LocalDateTime;
 
 /**
 * 门店
 * @author fang
 */
 @Data
-public class Store{
-    /**
-     * 主键
-     */
-    private Long id;
+public class StoreInfo extends BaseDTO {
     /**
      * 门店名称
      */
@@ -31,10 +26,6 @@ public class Store{
      */
     private Long channelId;
     /**
-     * 商户ID
-     */
-    private Long merchantId;
-    /**
      * 样板店ID
      */
     private Long modelShopId;
@@ -47,11 +38,6 @@ public class Store{
      * 样式code
      */
     private String styleCode;
-
-    /**
-     * 门店类型
-     */
-    private Long type;
 
     /**
      * 门店类型名称
@@ -78,6 +64,8 @@ public class Store{
      */
     private String styleName;
 
+
+
     /**
      * 负责人名称
      */
@@ -87,9 +75,4 @@ public class Store{
      * 联系方式
      */
     private String contactPhone;
-
-    /**
-     * 创建时间
-     */
-    private LocalDateTime createTime;
 }

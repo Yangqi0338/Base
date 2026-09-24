@@ -87,12 +87,8 @@ public class SaTokenConfigure {
                 })
                 // 前置函数: 每次认证函数之前执行
                 .setBeforeAuth(obj -> {
-                    SaHolder.getResponse()
-                            // 允许跨域访问
-                            .setHeader("Access-Control-Allow-Origin", "*")
-                            .setHeader("Access-Control-Allow-Methods", "*")
-                            .setHeader("Access-Control-Allow-Headers", "*")
-                            .setHeader("Access-Control-Max-Age", "3600");
+                    // CORS 统一由网关 CorsWebFilter 处理, 此处不再写跨域响应头
+                    // (网关回显 Origin + 此处 "*" 会叠加成两个 Access-Control-Allow-Origin 值, 浏览器拒收)
                     // 预检请求立即返回
                     SaRouter.match(SaHttpMethod.OPTIONS)
                             .free(r -> log.debug("OPTIONS 预检请求, 不做处理"))

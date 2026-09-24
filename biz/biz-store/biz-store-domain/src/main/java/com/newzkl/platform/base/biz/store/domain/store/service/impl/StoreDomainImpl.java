@@ -7,9 +7,10 @@ import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreRepositor
 import com.newzkl.platform.base.biz.store.domain.adapt.spi.StoreStyleSpi;
 import com.newzkl.platform.base.biz.store.domain.store.service.StoreCategoryDomain;
 import com.newzkl.platform.base.biz.store.domain.store.service.StoreDomain;
-import com.newzkl.platform.base.biz.store.model.store.entity.Store;
+import com.newzkl.platform.base.biz.store.model.store.entity.StoreDTO;
 import com.newzkl.platform.base.biz.store.model.store.entity.StoreCategory;
 import com.newzkl.platform.base.biz.store.model.store.entity.StoreStyle;
+import com.newzkl.platform.base.biz.store.model.store.entity.StoreStyleInfo;
 import com.newzkl.platform.base.biz.store.model.store.query.StoreCategoryQuery;
 import com.newzkl.platform.base.biz.store.model.store.query.StoreQuery;
 import com.newzkl.platform.base.biz.store.model.store.req.StoreSaveReq;
@@ -47,12 +48,10 @@ public class StoreDomainImpl implements StoreDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long storeSave(StoreSaveReq storeSaveReq) {
-        Store item = TransferUtils.transfer(storeSaveReq, Store::new, (c, v)->{
+        StoreDTO item = TransferUtils.transfer(storeSaveReq, StoreDTO::new, (c, v)->{
             if(c.getId() == null){
                 v.setId(SnowflakeGenerator.getSnowflakeId());
             }else {
-                //主营门店将ID赋值给商户ID
-                v.setMerchantId(c.getId());
                 v.setChannelId(c.getId());
             }
             v.setLogo("https://zztp.zzxyg88.com/stores/storeLogo.png");
@@ -66,24 +65,24 @@ public class StoreDomainImpl implements StoreDomain {
 
     @Override
     public int storeEdit(Long id, StoreSaveReq storeSaveReq) {
-        Store item = TransferUtils.transfer(storeSaveReq, Store::new, (c, v)->{
+        StoreDTO item = TransferUtils.transfer(storeSaveReq, StoreDTO::new, (c, v)->{
             v.setId(id);
         });
         return storeRepository.storeEdit(item);
     }
 
     @Override
-    public int storeUpdate(Store store) {
-        return storeRepository.storeEdit(store);
+    public int storeUpdate(StoreDTO storeDTO) {
+        return storeRepository.storeEdit(storeDTO);
     }
 
     @Override
-    public Store getStoreByChannelId(Long channelId) {
+    public StoreDTO getStoreByChannelId(Long channelId) {
         return storeRepository.storeByChannelId(channelId);
     }
 
     @Override
-    public List<Store> storeList(List<Long> storeIdList) {
+    public List<StoreDTO> storeList(List<Long> storeIdList) {
         return storeRepository.storeList(storeIdList);
     }
 
@@ -93,13 +92,15 @@ public class StoreDomainImpl implements StoreDomain {
     }
 
     @Override
-    public Store store(Long storeId) {
-        Store store = storeRepository.store(storeId);
-        if(store != null) {
-            StoreCategory detail = storeCategoryDomain.detail(store.getType());
-            store.setTypeName(Opt.ofNullable(detail).map(StoreCategory::getName).orElse(""));
+    public StoreDTO store(Long storeId) {
+        StoreDTO storeDTO = storeRepository.store(storeId);
+        if(storeDTO != null) {
+            StoreStyle storeStyle = storeStyleSpi.selectByCode(storeDTO.getStyleCode());
+            if (storeStyle != null) {
+                storeDTO.setStyleInfo(TransferUtils.transfer(storeStyle, StoreStyleInfo.class));
+            }
         }
-        return store;
+        return storeDTO;
     }
 
 

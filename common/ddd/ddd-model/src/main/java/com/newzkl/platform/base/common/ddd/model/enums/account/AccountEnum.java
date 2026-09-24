@@ -93,7 +93,6 @@ public class AccountEnum {
         PARTNER(1003L, "服务商", Client.PARTNER),
         /** 脉脉通渠道商 */
         MMT_CHANNEL(1004L, "脉脉通渠道商", Client.MMT_CHANNEL),
-
         ;
 
         @JsonValue

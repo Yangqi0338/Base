@@ -39,6 +39,23 @@ public class StoreStyleEnum {
     }
 
     /**
+     * 门店样式状态
+     */
+    @Getter
+    @AllArgsConstructor
+    public enum State implements IEnum<String> {
+        DEFAULT("default", "默认"),
+        DISABLE("disable", "禁用"),
+        ENABLE("enable", "启用"),
+        ACTIVE("active", "激活"),
+        ;
+        @JsonValue
+        @EnumValue
+        private final String code;
+        private final String value;
+    }
+
+    /**
      * 样板店订单类型
      */
     public enum ModeShopOrderType {

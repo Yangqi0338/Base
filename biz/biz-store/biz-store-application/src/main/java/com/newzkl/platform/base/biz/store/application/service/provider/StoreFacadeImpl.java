@@ -6,7 +6,7 @@ import com.newzkl.platform.base.biz.store.domain.store.service.StoreDomain;
 import com.newzkl.platform.base.biz.store.facade.StoreFacade;
 import com.newzkl.platform.base.biz.store.facade.model.StoreInfoRpcVO;
 import com.newzkl.platform.base.biz.store.facade.model.StoreRegisterReq;
-import com.newzkl.platform.base.biz.store.model.store.entity.Store;
+import com.newzkl.platform.base.biz.store.model.store.entity.StoreDTO;
 import com.newzkl.platform.base.biz.store.model.store.req.StoreSaveReq;
 
 import com.newzkl.platform.base.common.core.model.constants.TokenConstants;
@@ -35,7 +35,7 @@ public class StoreFacadeImpl implements StoreFacade {
     @Override
     public boolean openStore(StoreRegisterReq req) {
         Long accountId = req.getChannelId();
-        Store store = storeDomain.store(accountId);
+        StoreDTO storeDTO = storeDomain.store(accountId);
 
         StoreSaveReq storeSaveReq = new StoreSaveReq();
         storeSaveReq.setId(accountId);
@@ -43,7 +43,7 @@ public class StoreFacadeImpl implements StoreFacade {
         storeSaveReq.setAddress(req.getAddress());
         storeSaveReq.setType(req.getStoreType());
 
-        if (store == null) {
+        if (storeDTO == null) {
             SecurityContextHolder.set(TokenConstants.DETAILS_ACCOUNT_ID, accountId + "");
             return storeDomain.storeSave(storeSaveReq) > 0;
         } else {
@@ -72,14 +72,14 @@ public class StoreFacadeImpl implements StoreFacade {
         if (channelId == null) {
             return null;
         }
-        Store store = storeDomain.getStoreByChannelId(channelId);
-        if (store == null) {
+        StoreDTO storeDTO = storeDomain.getStoreByChannelId(channelId);
+        if (storeDTO == null) {
             return null;
         }
         StoreInfoRpcVO vo = new StoreInfoRpcVO();
-        vo.setId(store.getId());
-        vo.setName(store.getName());
-        vo.setLogo(store.getLogo());
+        vo.setId(storeDTO.getId());
+        vo.setName(storeDTO.getName());
+        vo.setLogo(storeDTO.getLogo());
         return vo;
     }
 }

@@ -372,4 +372,10 @@ public class AutoTableAdapter extends CustomAutoTableMetadataAdapter implements 
         }
         return declaredAnnotation;
     }
+
+    @Override
+    public <A extends Annotation> boolean exist(Class<?> clazz, Class<A> annotationClass) {
+
+        return AutoTableAnnotationFinder.super.exist(clazz, annotationClass);
+    }
 }

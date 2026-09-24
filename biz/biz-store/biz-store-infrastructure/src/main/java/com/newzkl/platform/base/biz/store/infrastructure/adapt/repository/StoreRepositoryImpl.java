@@ -8,7 +8,7 @@ import com.newzkl.platform.base.biz.store.domain.adapt.api.DistributionApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.DistributionRandomInfo;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaUpdateWrapper;
-import com.newzkl.platform.base.biz.store.model.store.entity.Store;
+import com.newzkl.platform.base.biz.store.model.store.entity.StoreDTO;
 import com.newzkl.platform.base.biz.store.model.store.query.StoreQuery;
 import com.newzkl.platform.base.biz.store.model.store.res.StoreSearchRes;
 import com.newzkl.platform.base.biz.store.model.store.res.StoreRes;
@@ -36,35 +36,35 @@ public class StoreRepositoryImpl implements StoreRepository {
     private final DistributionApi distributionApi;
     private final UserFollowApi userFollowApi;
     @Override
-    public Long storeSave(Store store) {
-        StoreDO storeDO = TransferUtils.transfer(store, StoreDO::new);
+    public Long storeSave(StoreDTO storeDTO) {
+        StoreDO storeDO = TransferUtils.transfer(storeDTO, StoreDO::new);
         // StoreDO 字段为 categoryId, 与 Store.type 字段名不一致, 拷贝不到, 手动映射
-        storeDO.setCategoryId(store.getType());
+        storeDO.setCategoryId(storeDTO.getType());
         storeDAO.insert(storeDO);
         return storeDO.getId();
     }
     @Override
-    public int storeEdit(Store store) {
+    public int storeEdit(StoreDTO storeDTO) {
         // 不能修改门店类型
-        store.setType(null);
-        return storeDAO.update(TransferUtils.transfer(store, StoreDO::new), new BaseLambdaQueryWrapper<StoreDO>()
-                .notEmptyEq(StoreDO::getId, store.getId())
-                .notEmptyEq(StoreDO::getChannelId, store.getChannelId())
+        storeDTO.setType(null);
+        return storeDAO.update(TransferUtils.transfer(storeDTO, StoreDO::new), new BaseLambdaQueryWrapper<StoreDO>()
+                .notEmptyEq(StoreDO::getId, storeDTO.getId())
+                .notEmptyEq(StoreDO::getChannelId, storeDTO.getChannelId())
         );
     }
 
     @Override
-    public Store store(Long storeId) {
+    public StoreDTO store(Long storeId) {
         return transferStore(storeDAO.selectById(storeId));
     }
 
     @Override
-    public List<Store> storeList(List<Long> storeIdList) {
+    public List<StoreDTO> storeList(List<Long> storeIdList) {
         return TransferUtils.transfers(storeDAO.selectByIds(storeIdList), this::transferStore);
     }
 
     @Override
-    public Store storeByChannelId(Long channelId) {
+    public StoreDTO storeByChannelId(Long channelId) {
         return transferStore(storeDAO.selectOne(new LambdaQueryWrapper<StoreDO>().eq(StoreDO::getChannelId, channelId)));
     }
 
@@ -103,15 +103,15 @@ public class StoreRepositoryImpl implements StoreRepository {
     }
 
     @Override
-    public List<Store> getStoreList(Store store) {
+    public List<StoreDTO> getStoreList(StoreDTO storeDTO) {
         BaseLambdaQueryWrapper<StoreDO> wrapper = new BaseLambdaQueryWrapper<StoreDO>()
-                .notEmptyEq(StoreDO::getId, store.getId())
-                .notEmptyEq(StoreDO::getName, store.getName())
-                .notEmptyEq(StoreDO::getChannelId, store.getChannelId())
-                .notEmptyEq(StoreDO::getModelShopId, store.getModelShopId())
+                .notEmptyEq(StoreDO::getId, storeDTO.getId())
+                .notEmptyEq(StoreDO::getName, storeDTO.getName())
+                .notEmptyEq(StoreDO::getChannelId, storeDTO.getChannelId())
+//                .notEmptyEq(StoreDO::getModelShopId, storeDTO.getModelShopId())
 //                .notEmptyEq(StoreDO::getCategoryId, store.getType())
-                .notEmptyEq(StoreDO::getIsModelShop, store.getIsModelShop())
-                .notEmptyEq(StoreDO::getStyleCode, store.getStyleCode());
+//                .notEmptyEq(StoreDO::getIsModelShop, storeDTO.getIsModelShop())
+                .notEmptyEq(StoreDO::getStyleCode, storeDTO.getStyleCode());
         return TransferUtils.transfers(storeDAO.selectList(wrapper), this::transferStore);
     }
 
@@ -121,11 +121,11 @@ public class StoreRepositoryImpl implements StoreRepository {
      * <p>StoreDO 的分类字段为 categoryId, 与 Store.type 字段名不一致,
      * TransferUtils 按字段名拷贝会丢失, 此处统一手动映射。</p>
      */
-    private Store transferStore(StoreDO storeDO) {
-        Store store = TransferUtils.transfer(storeDO, Store::new);
+    private StoreDTO transferStore(StoreDO storeDO) {
+        StoreDTO storeDTO = TransferUtils.transfer(storeDO, StoreDTO::new);
         if (storeDO != null) {
-            store.setType(storeDO.getCategoryId());
+            storeDTO.setType(storeDO.getCategoryId());
         }
-        return store;
+        return storeDTO;
     }
 }
