@@ -23,7 +23,7 @@ public interface AiChatGateway {
      * 非流式对话（查询器 / 内部调用用）
      *
      * @param request 对话请求
-     * @return 完整回复文本
+     * @return 单帧结果，content 为完整回复文本，usage 为本次调用的 token 用量
      */
-    String complete(AiChatRequest request);
+    AiChatChunk complete(AiChatRequest request);
 }

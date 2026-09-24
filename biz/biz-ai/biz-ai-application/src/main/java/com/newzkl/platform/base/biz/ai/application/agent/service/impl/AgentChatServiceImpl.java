@@ -47,13 +47,15 @@ public class AgentChatServiceImpl implements AgentChatService {
 
     /**
      * 计量包装（完成或失败自动落调用日志）
+     *
+     * <p>一轮对话可能包含多次 LLM 调用（判定 + 话术等），用量按轮累加后落一条记录
      */
     private Flux<AiChatChunk> metered(AiAgentChatReq req, Flux<AiChatChunk> flux, long start, String callId) {
         AtomicReference<AiTokenUsage> usageRef = new AtomicReference<>();
         return flux
                 .doOnNext(chunk -> {
                     if (chunk.usage() != null) {
-                        usageRef.set(chunk.usage());
+                        usageRef.updateAndGet(current -> AiTokenUsage.sum(current, chunk.usage()));
                     }
                 })
                 .doOnComplete(() -> meter(req, callId, usageRef.get(),
@@ -67,6 +69,9 @@ public class AgentChatServiceImpl implements AgentChatService {
      */
     private void meter(AiAgentChatReq req, String callId, AiTokenUsage usage, long durationMs,
                        boolean success, String errorMessage) {
+        if (usage == null) {
+            log.warn("AI 计量缺少 token 用量: agentType={}, callId={}", req.agentType(), callId);
+        }
         try {
             callLogRepository.save(new AiCallRecord(
                     req.accountId(),
