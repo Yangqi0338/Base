@@ -18,8 +18,8 @@ import java.util.stream.Collectors;
 /**
  * 商品向量索引对齐任务（存量重建与事件丢失兜底共用同一实现）
  *
- * <p>商品池游标翻页，逐页按实时在架状态二分：在架商品重建索引（同时补齐从未建点的商品），
- * 非在架商品摘除索引（清理下架后残留的点）；单页失败不中断，重活勿挂高频 cron</p>
+ * <p>商品池游标翻页，逐页按实时在架状态二分：在架商品补齐缺失的索引，非在架商品摘除已有的索引；
+ * 建点与摘点均先判索引是否已存在，已存在的不重建、不存在的不删除；单页失败不中断，重活勿挂高频 cron</p>
  *
  * @author Reach
  */
@@ -78,7 +78,7 @@ public class SpuIndexAlignJob {
     }
 
     /**
-     * 单页对齐（在架重建、非在架摘除，单页失败只记日志）
+     * 单页对齐（在架补齐缺失索引、非在架摘除已有索引，单页失败只记日志）
      *
      * @param spuIds 本页商品 ID
      */
@@ -98,8 +98,8 @@ public class SpuIndexAlignJob {
         for (Long spuId : spuIds) {
             (onShelfIds.contains(spuId) ? onShelfList : offShelfList).add(spuId);
         }
-        spuIndexApi.indexProducts(onShelfList);
-        spuIndexApi.removeProducts(offShelfList);
+        spuIndexApi.indexIfAbsent(onShelfList);
+        spuIndexApi.removeIfExists(offShelfList);
         log.info("索引对齐本页完成 size={} onShelf={} offShelf={}", spuIds.size(), onShelfList.size(), offShelfList.size());
     }
 }

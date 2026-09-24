@@ -1,7 +1,9 @@
 package com.newzkl.platform.base.common.core.ai.gateway;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 向量存储网关 SPI（biz 层只依赖此接口，不 import Qdrant/Spring AI）
@@ -44,6 +46,15 @@ public interface VectorStoreGateway {
      * 带过滤的相似性检索
      */
     List<VectorSearchResult> search(String collection, String query, int topK, Map<String, Object> filter);
+
+    /**
+     * 批量判定文档是否存在（只回标识不回内容，供入库前查重）
+     *
+     * @param collection 集合名
+     * @param ids        待判定的文档 ID 列表
+     * @return 已存在的文档 ID 子集，入参为空返回空集合
+     */
+    Set<String> existingIds(String collection, Collection<String> ids);
 
     /**
      * 删除文档
