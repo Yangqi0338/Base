@@ -7,6 +7,7 @@ import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.goods.domain.adapt.api.AccountBriefApi;
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.DistributionApi;
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.EventApi;
 import com.newzkl.platform.base.biz.goods.domain.brand.repository.BrandRepository;
@@ -70,6 +71,7 @@ public class SpuDomainImpl implements SpuDomain {
     private final BrandRepository brandRepository;
     private final EventApi eventApi;
     private final DistributionApi distributionApi;
+    private final AccountBriefApi accountBriefApi;
 
     /** 商品销量提供方(公共反向扩展点): 未装配时跳过销量回填 */
     private final ObjectProvider<GoodsSalesProvider> goodsSalesProvider;
@@ -320,7 +322,7 @@ public class SpuDomainImpl implements SpuDomain {
 
         parseAndCollectSkuPrices(spuCommand.getSkuList(), skuSalePriceMap,
                 skuUpdateList, salePriceList, supplyPriceList);
-        
+
         // 构建SPU更新对象并设置价格区间
         SpuDTO spu = buildSpuForAuditSuccess(spuCommand.getId(),
                 skuUpdateList, salePriceList, supplyPriceList);
@@ -427,12 +429,12 @@ public class SpuDomainImpl implements SpuDomain {
         SpuQuery spuDelete = new SpuQuery();
         spuDelete.setIdList(spuIdList);
         spuRepository.deleteByQuery(spuDelete);
-        
+
         // 删除SKU
         SkuQuery skuDelete = new SkuQuery();
         skuDelete.setSpuIdList(spuIdList);
         spuRepository.skuDeleteByQuery(skuDelete);
-        
+
         // 删除属性
         SpuAttributeQuery spuAttributeQuery = new SpuAttributeQuery();
         spuAttributeQuery.setSpuIdList(spuIdList);
@@ -443,11 +445,11 @@ public class SpuDomainImpl implements SpuDomain {
     public void outSpuEdit(OutSpuEditCommand outSpuEditCommand) {
         // 组装SPU修改参数
         SpuDTO spuUpdate = buildSpuUpdateCommand(outSpuEditCommand);
-        
+
         // 组装SKU修改参数
         Map<Long, SkuDTO> skuUpdateMap = buildSkuUpdateMap(outSpuEditCommand);
         spuUpdate.setSkuList(CollUtil.newArrayList(skuUpdateMap.values()));
-        
+
         // 执行修改
         spuRepository.spuUpdate(spuUpdate);
     }
@@ -513,7 +515,23 @@ public class SpuDomainImpl implements SpuDomain {
 
     @Override
     public Page<SpuAuditRes> spuAuditPage(SpuQuery spuQuery) {
-        return TransferUtils.transferPage(spuRepository.querySpuPage(spuQuery), SpuAuditRes.class);
+        Page<SpuAuditRes> page = TransferUtils.transferPage(
+                spuRepository.querySpuPage(spuQuery), SpuAuditRes.class);
+        // 供应商名称跨域富化: 按本页账号一次批量取 nickname, 回填 expand.accountName(@JsonUnwrapped 平铺)
+        List<Long> accountIdList = page.getRecords().stream()
+                .map(SpuAuditRes::getAccountId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+        Map<Long, String> nameMap = accountBriefApi.accountNameByIds(accountIdList);
+        if (CollUtil.isNotEmpty(nameMap)) {
+            page.getRecords().forEach(res -> {
+                if (res.getAccountId() != null && res.getExpand() != null) {
+                    res.getExpand().setAccountName(nameMap.get(res.getAccountId()));
+                }
+            });
+        }
+        return page;
     }
 
     @Override
@@ -621,7 +639,7 @@ public class SpuDomainImpl implements SpuDomain {
         if (SpuEnum.State.SALE != targetState) {
             distributionApi.down(spuIdList);
         }
-        
+
         return result;
     }
 
@@ -649,7 +667,7 @@ public class SpuDomainImpl implements SpuDomain {
      */
     private Map<Long, SkuDTO> buildSkuUpdateMap(OutSpuEditCommand outSpuEditCommand) {
         Map<Long, SkuDTO> skuUpdateMap = new HashMap<>();
-        
+
         // 处理销售价 (Command 入参为分 Integer, 显式 Money.of(分) 升为值对象)
         Map<Long, Integer> skuSalePrice = outSpuEditCommand.getSkuSalePrice();
         if (skuSalePrice != null) {
@@ -673,7 +691,7 @@ public class SpuDomainImpl implements SpuDomain {
                 }
             });
         }
-        
+
         return skuUpdateMap;
     }
 
