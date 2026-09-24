@@ -1,0 +1,49 @@
+package com.newzkl.platform.base.biz.goods.infrastructure.adapt.api;
+
+import cn.hutool.core.collection.CollUtil;
+import com.newzkl.platform.base.biz.account.facade.AccountFacade;
+import com.newzkl.platform.base.biz.goods.domain.adapt.api.AccountBriefApi;
+import com.newzkl.platform.base.common.ddd.facade.AccountGroupVO;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * {@code AccountBriefApi} 的跨域实现
+ *
+ * <p>经 {@link AccountFacade} 调 biz-account 账号能力。Base 当前为单体, facade 实现与本类
+ * 同上下文, 直接按接口注入即可; 将来拆服务时改为远程 consumer, 本类与领域层零改动</p>
+ *
+ * @author guozr
+ */
+@Component("goodsAccountBriefApi")
+@RequiredArgsConstructor
+public class AccountBriefApiImpl implements AccountBriefApi {
+
+    private final AccountFacade accountFacade;
+
+    @Override
+    public Map<Long, String> accountNameByIds(List<Long> accountIdList) {
+        if (CollUtil.isEmpty(accountIdList)) {
+            return Collections.emptyMap();
+        }
+        // spu.accountId 均为供应商身份账号, 按供应商端批量查
+        List<AccountGroupVO> accountList = accountFacade.listAccountByIds(
+                AccountEnum.Client.SUPPLIER, accountIdList);
+        if (CollUtil.isEmpty(accountList)) {
+            return Collections.emptyMap();
+        }
+        Map<Long, String> nameMap = new HashMap<>();
+        for (AccountGroupVO vo : accountList) {
+            if (vo.getId() != null) {
+                nameMap.put(vo.getId(), vo.getNickname());
+            }
+        }
+        return nameMap;
+    }
+}
