@@ -60,7 +60,7 @@ public class LocalMessageApiImpl implements LocalMessageApi {
     private final MarketApi marketApi;
 
     @Override
-    public void publishOrderCreated(Long orderId, BigDecimal amount, LocalDateTime occurredAt) {
+    public void publishOrderCreated(Long orderId, Money amount, LocalDateTime occurredAt) {
         MQUtil.send(MQ.Tag.ORDER_CREATE, new OrderCreateEvent(orderId, amount, occurredAt));
         log.info("订单创建(下单)事件已投递 tag={} orderId={} amount={} occurredAt={}",
                 MQ.Tag.ORDER_CREATE, orderId, amount, occurredAt);
@@ -115,15 +115,15 @@ public class LocalMessageApiImpl implements LocalMessageApi {
         event.setStoreId(order.getStoreId());
         event.setOrderType(order.getOrderType() == null ? null : order.getOrderType().getCode());
         event.setOrderState(order.getOrderState() == null ? null : order.getOrderState().getCode());
-        event.setTotalAmountCent(cent(order.getTotalAmount()));
-        event.setGoodsAmountCent(cent(order.getGoodsAmount()));
-        event.setSupplierAmountCent(cent(order.getSupplierAmount()));
-        event.setStoreAmountCent(cent(order.getStoreAmount()));
-        event.setServiceAmountCent(cent(order.getServiceAmount()));
-        event.setFreightAmountCent(cent(order.getFreightAmount()));
-        event.setDiscountAmountCent(cent(order.getDiscountAmount()));
-        event.setChannelPayAmountCent(cent(order.getChannelPayAmount()));
-        event.setPayAmountCent(cent(order.getPayAmount()));
+        event.setTotalAmount(order.getTotalAmount());
+        event.setGoodsAmount(order.getGoodsAmount());
+        event.setSupplierAmount(order.getSupplierAmount());
+        event.setStoreAmount(order.getStoreAmount());
+        event.setServiceAmount(order.getServiceAmount());
+        event.setFreightAmount(order.getFreightAmount());
+        event.setDiscountAmount(order.getDiscountAmount());
+        event.setChannelPayAmount(order.getChannelPayAmount());
+        event.setPayAmount(order.getPayAmount());
         event.setPayTime(order.getPayTime());
         event.setOccurredAt(occurredAt != null ? occurredAt : LocalDateTime.now());
         event.setOrderItemList(orderAgg.getSkuOrderList() == null ? null
@@ -167,7 +167,7 @@ public class LocalMessageApiImpl implements LocalMessageApi {
     }
 
     /**
-     * SKU 订单行 → 售出明细行(金额转分, 枚举转 code; 字段同名者不足以覆盖, 故显式投影)
+     * SKU 订单行 → 售出明细行(枚举转 code; 字段同名者不足以覆盖, 故显式投影)
      */
     private static OrderGoodsSoldItem toSoldItem(SkuOrderDTO skuOrder) {
         OrderGoodsSoldItem item = new OrderGoodsSoldItem();
@@ -188,16 +188,16 @@ public class LocalMessageApiImpl implements LocalMessageApi {
         item.setOrderState(skuOrder.getOrderState() == null ? null : skuOrder.getOrderState().getCode());
         item.setSpuChannelType(skuOrder.getSpuChannelType() == null ? null : skuOrder.getSpuChannelType().getCode());
         item.setSpuSaleType(skuOrder.getSpuSaleType());
-        item.setSkuSupplierPriceCent(cent(skuOrder.getSkuSupplierPrice()));
-        item.setSkuSalePriceCent(cent(skuOrder.getSkuSalePrice()));
-        item.setSkuStorePriceCent(cent(skuOrder.getSkuStorePrice()));
-        item.setSupplierAmountCent(cent(skuOrder.getSupplierAmount()));
-        item.setGoodsAmountCent(cent(skuOrder.getGoodsAmount()));
-        item.setStoreAmountCent(cent(skuOrder.getStoreAmount()));
-        item.setFreightAmountCent(cent(skuOrder.getFreightAmount()));
-        item.setDiscountAmountCent(cent(skuOrder.getDiscountAmount()));
-        item.setTotalAmountCent(cent(skuOrder.getTotalAmount()));
-        item.setTotalServiceChangeCent(cent(skuOrder.getTotalServiceChange()));
+        item.setSkuSupplierPrice(skuOrder.getSkuSupplierPrice());
+        item.setSkuSalePrice(skuOrder.getSkuSalePrice());
+        item.setSkuStorePrice(skuOrder.getSkuStorePrice());
+        item.setSupplierAmount(skuOrder.getSupplierAmount());
+        item.setGoodsAmount(skuOrder.getGoodsAmount());
+        item.setStoreAmount(skuOrder.getStoreAmount());
+        item.setFreightAmount(skuOrder.getFreightAmount());
+        item.setDiscountAmount(skuOrder.getDiscountAmount());
+        item.setTotalAmount(skuOrder.getTotalAmount());
+        item.setTotalServiceChange(skuOrder.getTotalServiceChange());
         item.setSpuName(skuOrder.getSpuName());
         item.setSpuImg(skuOrder.getSpuImg());
         item.setSkuName(skuOrder.getSkuName());
@@ -206,39 +206,35 @@ public class LocalMessageApiImpl implements LocalMessageApi {
         return item;
     }
 
-    /**
-     * 金额对象 → 分(null 安全)
-     */
-    private static Long cent(Money money) {
-        return money == null ? null : money.getCent();
-    }
-
     @Override
     public void publishSupplyGoodsSoldRefund(RefundDTO refund, LocalDateTime occurredAt) {
         if (refund == null || refund.getSupplierId() == null || CollUtil.isEmpty(refund.getItem())) {
             return;
         }
         // 按 SPU 聚合退款明细: 一条 = 该供应商该商品本次退掉的件数与供货额
-        Map<Long, long[]> grouped = new LinkedHashMap<>();
+        Map<Long, Integer> countBySpu = new LinkedHashMap<>();
+        Map<Long, Money> amountBySpu = new LinkedHashMap<>();
         for (RefundItemVO item : refund.getItem()) {
             if (item.getSpuId() == null) {
                 continue;
             }
-            long[] acc = grouped.computeIfAbsent(item.getSpuId(), key -> new long[2]);
-            acc[0] += item.getCount() == null ? 0 : item.getCount();
-            acc[1] += item.getSupplierAmount() == null ? 0L : item.getSupplierAmount().getCent();
+            countBySpu.merge(item.getSpuId(), item.getCount() == null ? 0 : item.getCount(), Integer::sum);
+            if (item.getSupplierAmount() != null) {
+                amountBySpu.merge(item.getSpuId(), item.getSupplierAmount(), Money::add);
+            }
         }
         LocalDateTime eventTime = occurredAt != null ? occurredAt : LocalDateTime.now();
-        grouped.forEach((spuId, acc) -> {
-            if (acc[0] == 0 && acc[1] == 0) {
+        countBySpu.forEach((spuId, count) -> {
+            Money salesAmount = amountBySpu.get(spuId);
+            if (count == 0 && (salesAmount == null || salesAmount.getCent() == 0L)) {
                 return;
             }
             // 退款事件的事实单据 = 售后单(RefundDTO.id); orderId 仅售出事件填
             MQUtil.send(MQ.Tag.ORDER_SUPPLY_SOLD_REFUND,
                     new SupplyGoodsSoldEvent(refund.getSupplierId(), spuId, null, refund.getId(),
-                            (int) acc[0], acc[1], eventTime));
-            log.info("供货商品退款事件已投递 tag={} refundId={} supplierId={} spuId={} count={} salesCent={}",
-                    MQ.Tag.ORDER_SUPPLY_SOLD_REFUND, refund.getId(), refund.getSupplierId(), spuId, acc[0], acc[1]);
+                            count, salesAmount, eventTime));
+            log.info("供货商品退款事件已投递 tag={} refundId={} supplierId={} spuId={} count={} salesAmount={}",
+                    MQ.Tag.ORDER_SUPPLY_SOLD_REFUND, refund.getId(), refund.getSupplierId(), spuId, count, salesAmount);
         });
     }
 
@@ -319,12 +315,12 @@ public class LocalMessageApiImpl implements LocalMessageApi {
     }
 
     @Override
-    public void publishSettleDone(Long settleRecordId, Long supplierId, Long settleCent, LocalDateTime occurredAt) {
+    public void publishSettleDone(Long settleRecordId, Long supplierId, Money settleAmount, LocalDateTime occurredAt) {
         // 结算时刻由结算流程提供(结算单上的 settleTime), 本层不再打戳
         MQUtil.send(MQ.Tag.ORDER_SETTLE_DONE,
-                new SettleDoneEvent(settleRecordId, supplierId, settleCent, occurredAt));
-        log.info("结算完成事件已投递 tag={} settleRecordId={} supplierId={} settleCent={}",
-                MQ.Tag.ORDER_SETTLE_DONE, settleRecordId, supplierId, settleCent);
+                new SettleDoneEvent(settleRecordId, supplierId, settleAmount, occurredAt));
+        log.info("结算完成事件已投递 tag={} settleRecordId={} supplierId={} settleAmount={}",
+                MQ.Tag.ORDER_SETTLE_DONE, settleRecordId, supplierId, settleAmount);
     }
 
     @Override

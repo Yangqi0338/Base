@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.order.model.event;
 
+import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -11,7 +12,7 @@ import java.util.List;
  * 订单商品售出明细行(SKU 订单行)
  *
  * <p>一行 = 一个 SKU 订单行, 即订单里最小成交单元: 商品(SPU/SKU)、归属供应商、归属渠道商(取订单头)、
- * 数量与各项金额(分)。金额与数量恒为正, 方向由事件语义决定</p>
+ * 数量与各项金额(Money)。金额与数量恒为正, 方向由事件语义决定</p>
  *
  * @author KC
  */
@@ -77,41 +78,41 @@ public class OrderGoodsSoldItem implements Serializable {
      */
     private Integer spuSaleType;
 
-    /** 供货单价(分) */
-    private Long skuSupplierPriceCent;
+    /** 供货单价 */
+    private Money skuSupplierPrice;
 
-    /** 销售单价(分) */
-    private Long skuSalePriceCent;
+    /** 销售单价 */
+    private Money skuSalePrice;
 
-    /** 铺货单价(分) */
-    private Long skuStorePriceCent;
+    /** 铺货单价 */
+    private Money skuStorePrice;
 
-    /** 货款额(分)
+    /** 货款额
      * @ext 该行供货方口径金额(供货额)
      */
-    private Long supplierAmountCent;
+    private Money supplierAmount;
 
-    /** C 端付款金额(分)
+    /** C 端付款金额
      * @ext 该行 C 端成交额口径金额(销售单价 × 件数), 取 sku_order.goods_amount
      */
-    private Long goodsAmountCent;
+    private Money goodsAmount;
 
-    /** 铺货额(分) */
-    private Long storeAmountCent;
+    /** 铺货额 */
+    private Money storeAmount;
 
-    /** 运费(分) */
-    private Long freightAmountCent;
+    /** 运费 */
+    private Money freightAmount;
 
-    /** 优惠额(分) */
-    private Long discountAmountCent;
+    /** 优惠额 */
+    private Money discountAmount;
 
-    /** 行总额(分)
+    /** 行总额
      * @ext 下单流程未赋值(调试确认), 不作为 C 端付款金额口径
      */
-    private Long totalAmountCent;
+    private Money totalAmount;
 
-    /** 服务费合计(分) */
-    private Long totalServiceChangeCent;
+    /** 服务费合计 */
+    private Money totalServiceChange;
 
     /** 商品名称 */
     private String spuName;

@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.order.model.event;
 
+import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -30,9 +31,9 @@ public class SettleDoneEvent implements Serializable {
     private Long supplierId;
     /**
      * 结算金额
-     * @ext 单位=分(Money 原生单位, 无损); 订阅方按需换算为元/万元
+     * @ext 订阅方按需累加/换算
      */
-    private Long settleCent;
+    private Money settleAmount;
     /**
      * 业务真实发生时间(结算单生成时刻)
      */

@@ -1,13 +1,13 @@
 package com.newzkl.platform.base.common.ddd.facade;
 
 
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -25,14 +25,13 @@ public class GoodsPaySuccessEvent implements Serializable {
      */
     private Long orderId;
     /**
-     * 交易额(元)
-     *
-     * <p>BI OverviewDO(首页实时概况) gmv 增量, 由支付侧携带。</p>
+     * 交易额
+     * <p>由支付侧携带</p>
      */
-    private BigDecimal amount;
+    private Money amount;
     /**
      * 归属渠道商账号(该订单的渠道分销来源), 无渠道来源为 null
-     * @ext 支付成功后由订单渠道来源携带; BI 渠道商订单金额/订单数按此归属
+     * @ext 支付成功后由订单渠道来源携带
      */
     private Long channelId;
     /**

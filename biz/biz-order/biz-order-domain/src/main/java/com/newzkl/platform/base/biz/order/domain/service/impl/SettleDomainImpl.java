@@ -191,8 +191,8 @@ public class SettleDomainImpl implements SettleDomain {
         settleRecord.setRefundAmount(settleRefundTotal);
         SettleRecordAgg settleRecordAgg = new SettleRecordAgg(settleRecord, settleRecordItems);
         settleRepository.settleRecordAggCreate(settleRecordAgg);
-        // BI: 结算完成事件(逐供应商一条, 金额单位=分), 供"本月结算金额"按增量累加
-        localMessageApi.publishSettleDone(settleRecord.getId(), supplierId, settleMoneyTotal.getCent(), settleTime);
+        // BI: 结算完成事件(逐供应商一条), 供"本月结算金额"按增量累加
+        localMessageApi.publishSettleDone(settleRecord.getId(), supplierId, settleMoneyTotal, settleTime);
         res.setSettleRecordCode(settleRecord.getCode());
         res.setSettleMoneyTotal(settleMoneyTotal);
         return res;
@@ -285,8 +285,8 @@ public class SettleDomainImpl implements SettleDomain {
         settleRecord.setFreightAmount(settleFreightTotal);
         SettleRecordAgg settleRecordAgg = new SettleRecordAgg(settleRecord, settleRecordItems);
         settleRepository.settleRecordAggCreate(settleRecordAgg);
-        // BI: 结算完成事件(逐供应商一条, 金额单位=分), 供"本月结算金额"按增量累加
-        localMessageApi.publishSettleDone(settleRecord.getId(), supplierId, settleMoneyTotal.getCent(), settleTime);
+        // BI: 结算完成事件(逐供应商一条), 供"本月结算金额"按增量累加
+        localMessageApi.publishSettleDone(settleRecord.getId(), supplierId, settleMoneyTotal, settleTime);
         return new ExecuteSettleRes(settleRecord.getCode(), settleMoneyTotal);
     }
 

@@ -5,11 +5,11 @@ import com.newzkl.platform.base.biz.order.model.dto.RefundDTO;
 import com.newzkl.platform.base.biz.order.model.dto.OrderDTO;
 import com.newzkl.platform.base.biz.order.model.req.DeliverCommand;
 import com.newzkl.platform.base.biz.order.model.vo.OrderVO;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -29,13 +29,13 @@ public interface LocalMessageApi {
      * 发布订单创建(下单)事件
      *
      * <p>语义 = 平台「订单数」+1, 仅增不减。订单状态为 NEW(**非已支付**), 由下单汇聚点
-     * {@code OrderDomainImpl.createOrder} 调用。admin 首页实时概况 OverviewDO.orderCount 消费。</p>
+     * {@code OrderDomainImpl.createOrder} 调用。</p>
      *
      * @param orderId    订单主键
-     * @param amount    订单交易额(元, 下单时)
+     * @param amount     订单交易额(下单时)
      * @param occurredAt 下单时刻(业务真实发生时间)
      */
-    void publishOrderCreated(Long orderId, BigDecimal amount, LocalDateTime occurredAt);
+    void publishOrderCreated(Long orderId, Money amount, LocalDateTime occurredAt);
 
     /**
      * 发送消息 (默认主题 {@code scm_main})
@@ -185,13 +185,13 @@ public interface LocalMessageApi {
     /**
      * 发布结算完成事件
      *
-     * <p>按供应商生成结算单后逐条投递: 语义 = 该供应商本月结算金额 +settleCent,
-     * 金额单位为**分**(与 Money 原生单位一致, 无损; 订阅方自行换算元/万元)</p>
+     * <p>按供应商生成结算单后逐条投递: 语义 = 该供应商本月结算金额 +结算金额,
+     * 订阅方按需累加/换算</p>
      *
      * @param settleRecordId 结算单主键
      * @param supplierId     归属供应商账号
-     * @param settleCent     结算金额(分)
+     * @param settleAmount   结算金额
      * @param occurredAt     业务真实发生时间(结算单生成时刻)
      */
-    void publishSettleDone(Long settleRecordId, Long supplierId, Long settleCent, LocalDateTime occurredAt);
+    void publishSettleDone(Long settleRecordId, Long supplierId, Money settleAmount, LocalDateTime occurredAt);
 }

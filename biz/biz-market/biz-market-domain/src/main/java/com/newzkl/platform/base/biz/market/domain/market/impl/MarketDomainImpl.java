@@ -29,7 +29,6 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -99,8 +98,8 @@ public class MarketDomainImpl implements MarketDomain {
             }
             GoodsSalesSummary summary = summaryMap.get(record.getId());
             record.setSellNum(summary == null || summary.getSalesCount() == null ? 0 : summary.getSalesCount());
-            record.setSellAmount(Money.of(summary == null || summary.getSalesAmount() == null
-                    ? BigDecimal.ZERO : summary.getSalesAmount()));
+            record.setSellAmount(summary == null || summary.getSalesAmount() == null
+                    ? Money.ZERO : summary.getSalesAmount());
         });
     }
 

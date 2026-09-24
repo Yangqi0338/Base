@@ -1,8 +1,8 @@
 package com.newzkl.platform.base.biz.finance.domain.adapt.api;
 
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
@@ -20,9 +20,9 @@ public interface NotifyApi {
      *
      * @param identity   支付单身份(余额扣减钱包主体), 存量单无身份沿用 CHANNEL
      * @param orderId    订单id
-     * @param amount     交易额(元), BI OverviewDO gmv 增量
-     * @param channelId  归属渠道商账号(该订单的渠道分销来源), 无渠道来源为 null; BI 渠道商订单按此归属
+     * @param amount     交易额
+     * @param channelId  归属渠道商账号(该订单的渠道分销来源), 无渠道来源为 null
      * @param occurredAt 业务真实发生时间(支付成功时刻)
      */
-    void orderPaySuccess(AccountEnum.Identity identity, Long orderId, BigDecimal amount, Long channelId, LocalDateTime occurredAt);
+    void orderPaySuccess(AccountEnum.Identity identity, Long orderId, Money amount, Long channelId, LocalDateTime occurredAt);
 }

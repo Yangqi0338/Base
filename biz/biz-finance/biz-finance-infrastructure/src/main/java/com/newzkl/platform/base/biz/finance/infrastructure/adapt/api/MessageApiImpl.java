@@ -2,12 +2,12 @@ package com.newzkl.platform.base.biz.finance.infrastructure.adapt.api;
 
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.MessageApi;
 import com.newzkl.platform.base.biz.finance.model.event.ChannelIncomeEvent;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mq.infrastructure.utils.MQUtil;
 import com.newzkl.platform.base.common.core.mq.model.constant.MQ;
 import com.newzkl.platform.base.common.ddd.facade.GoodsPaySuccessEvent;
 import org.springframework.stereotype.Service;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
@@ -21,7 +21,7 @@ import java.time.LocalDateTime;
 public class MessageApiImpl implements MessageApi {
 
     @Override
-    public void publishChannelIncome(Long accountId, String settleOrderNo, BigDecimal amount) {
+    public void publishChannelIncome(Long accountId, String settleOrderNo, Money amount) {
         ChannelIncomeEvent event = new ChannelIncomeEvent(accountId, settleOrderNo, amount, LocalDateTime.now());
         MQUtil.send(MQ.Tag.FINANCE_CHANNEL_INCOME, event);
     }
