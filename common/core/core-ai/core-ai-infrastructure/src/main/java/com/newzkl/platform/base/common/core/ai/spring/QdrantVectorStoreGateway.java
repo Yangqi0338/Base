@@ -252,6 +252,35 @@ public class QdrantVectorStoreGateway implements VectorStoreGateway {
     }
 
     @Override
+    public Set<String> existingIds(String collection, Collection<String> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Set.of();
+        }
+        // 业务 ID → 派生 UUID，点存在时按 UUID 反查回业务 ID，无需回读 payload
+        Map<String, String> uuidToBusinessId = new HashMap<>();
+        List<Points.PointId> pointIds = new ArrayList<>();
+        for (String id : ids) {
+            UUID uuid = UUID.nameUUIDFromBytes(id.getBytes(StandardCharsets.UTF_8));
+            uuidToBusinessId.put(uuid.toString(), id);
+            pointIds.add(PointIdFactory.id(uuid));
+        }
+        try {
+            List<Points.RetrievedPoint> points =
+                    qdrantClient.retrieveAsync(collection, pointIds, false, false, null).get();
+            Set<String> existing = new HashSet<>();
+            for (Points.RetrievedPoint point : points) {
+                String businessId = uuidToBusinessId.get(point.getId().getUuid());
+                if (businessId != null) {
+                    existing.add(businessId);
+                }
+            }
+            return existing;
+        } catch (Exception e) {
+            throw new IllegalStateException("Qdrant 向量存在性判定失败: collection=" + collection + ", " + e.getMessage(), e);
+        }
+    }
+
+    @Override
     public void delete(String collection, List<String> ids) {
         QdrantVectorStore store = getStore(collection);
         store.delete(ids.stream().map(QdrantVectorStoreGateway::toUuidString).toList());

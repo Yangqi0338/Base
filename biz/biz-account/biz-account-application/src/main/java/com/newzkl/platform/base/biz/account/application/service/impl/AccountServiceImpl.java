@@ -6,6 +6,8 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.account.application.service.AccountService;
 import com.newzkl.platform.base.biz.account.domain.adapt.api.PermissionApi;
+import com.newzkl.platform.base.biz.account.domain.adapt.api.StoreApi;
+import com.newzkl.platform.base.biz.account.domain.adapt.api.StoreBriefVO;
 import com.newzkl.platform.base.biz.account.domain.policy.AbsIdentityPolicySupport;
 import com.newzkl.platform.base.biz.account.domain.repository.AccountRepository;
 import com.newzkl.platform.base.biz.account.domain.repository.ChannelRepository;
@@ -58,6 +60,7 @@ public class AccountServiceImpl implements AccountService {
     private final EmpRepository empRepository;
     private final SupplierRepository supplierRepository;
     private final ChannelRepository channelRepository;
+    private final StoreApi storeApi;
 
 
     @Override
@@ -385,6 +388,16 @@ public class AccountServiceImpl implements AccountService {
         Map<Identity, Map<Long, Object>> identityMaps = loadIdentityMaps(identityList, idList);
         AccountAggRes accountAggRes = assembleAgg(identityList, account, identityMaps,
                 new ArrayList<>());
+        // 渠道商店铺名/门店地址以 store 表为准(store.id 与渠道商账号 id 同值),
+        // 覆写 channel 表冗余的 store_name, LOGO 作为数字门店地址 storeUrl 透传
+        ChannelVO channel = accountAggRes.getChannel();
+        if (channel != null) {
+            StoreBriefVO store = storeApi.storeBriefByChannelId(accountId);
+            if (store != null) {
+                channel.setStoreName(store.getName());
+                channel.setStoreUrl(store.getLogo());
+            }
+        }
         return TransferUtils.transfer(accountAggRes, AppAccountRes.class);
     }
 

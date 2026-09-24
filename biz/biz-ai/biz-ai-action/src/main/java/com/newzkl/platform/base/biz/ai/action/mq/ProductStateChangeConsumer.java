@@ -20,8 +20,9 @@ import java.util.stream.Collectors;
 /**
  * 商品售卖状态变更 MQ 消费者
  *
- * <p>监听商品上下架事件，按商品实时在架状态维护向量索引：在架重建索引，非在架摘除索引；
+ * <p>监听商品上下架事件，按商品实时在架状态维护向量索引：在架补齐缺失的索引，非在架摘除已有索引；
  * 以在架判定结果为准而非事件携带的新状态，避免在架口径分散在多处；
+ * 索引的建与删均由索引端口先判存在再动作，重复事件不重复消耗 Embedding；
  * 失败仅记录日志不重试，正确性由索引对齐任务兜底</p>
  *
  * @author KC
@@ -59,8 +60,8 @@ public class ProductStateChangeConsumer extends AbstractMessageMQPushConsumer<Go
             for (Long spuId : spuIdList) {
                 (onShelfIds.contains(spuId) ? onShelfList : offShelfList).add(spuId);
             }
-            spuIndexApi.indexProducts(onShelfList);
-            spuIndexApi.removeProducts(offShelfList);
+            spuIndexApi.indexIfAbsent(onShelfList);
+            spuIndexApi.removeIfExists(offShelfList);
         } catch (Exception e) {
             log.error("商品向量索引维护失败 spuIdList={}", spuIdList, e);
         }

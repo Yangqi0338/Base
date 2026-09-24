@@ -170,21 +170,9 @@ public interface MQ {
          */
         String GOODS_SPU_AUDIT_FINISH_BI_MESSAGE = "goods-spu-audit-finish-bi-message";
         /**
-         * AI 消费组: SPU 审核通过 → 向量索引
-         */
-        String GOODS_SPU_AUDIT_PASS_AI_INDEX_MESSAGE = "goods-spu-audit-pass-ai-index-message";
-        /**
-         * AI 消费组: SPU 上下架 → 维护商品向量索引(在架建点, 非在架摘点, 复用 GOODS_SPU_STATE_EVENT tag)
+         * AI 消费组: SPU 上下架 → 维护商品向量索引(在架补点, 非在架摘点, 复用 GOODS_SPU_STATE_EVENT tag)
          */
         String GOODS_SPU_STATE_AI_INDEX_MESSAGE = "goods-spu-state-ai-index-message";
-        /**
-         * AI 消费组: SPU 审核拒绝 → 摘除向量索引
-         */
-        String GOODS_SPU_AUDIT_REFUSE_AI_INDEX_MESSAGE = "goods-spu-audit-refuse-ai-index-message";
-        /**
-         * AI 消费组: SPU 审核终止 → 摘除向量索引
-         */
-        String GOODS_SPU_AUDIT_STOP_AI_INDEX_MESSAGE = "goods-spu-audit-stop-ai-index-message";
         /**
          * 商品:SKU 变更(仅规格更新, 新增/删除各自独立 tag)
          */
