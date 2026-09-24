@@ -43,15 +43,15 @@ public class StoreStyleEnum {
      */
     @Getter
     @AllArgsConstructor
-    public enum State implements IEnum<String> {
-        DEFAULT("default", "默认"),
-        DISABLE("disable", "禁用"),
-        ENABLE("enable", "启用"),
-        ACTIVE("active", "激活"),
+    public enum State implements IEnum<Integer> {
+        DEFAULT(-1, "默认"),
+        DISABLE(0, "禁用"),
+        ENABLE(1, "启用"),
+        ACTIVE(2, "激活"),
         ;
         @JsonValue
         @EnumValue
-        private final String code;
+        private final Integer code;
         private final String value;
     }
 
