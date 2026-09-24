@@ -36,7 +36,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 @Slf4j
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/ai")
+@RequestMapping("/ai/chat")
 public class AiChatController {
 
     private static final String FALLBACK_ERROR = "回答生成失败，请稍后重试";
@@ -70,7 +70,7 @@ public class AiChatController {
      *
      * <p>供前端"新对话"使用：返回新会话 ID 与该 Agent 的静态开场白</p>
      */
-    @PostMapping("/chat/clear")
+    @PostMapping("/clear")
     public PlatformResult<AiOpeningRes> clear(@Valid @RequestBody AiOpeningReq req) {
         AiAgentType type = AiAgentType.getByPrefix(req.agentType());
         if (type == null) {
@@ -90,37 +90,37 @@ public class AiChatController {
 
     /** BI 助理 */
     @RoleLimit(value = {AccountEnum.Identity.PLATFORM, AccountEnum.Identity.EMP, AccountEnum.Identity.CHANNEL, AccountEnum.Identity.SUPPLIER})
-    @PostMapping(value = "/bi/chat/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    @PostMapping(value = "/bi", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter biStream(@Valid @RequestBody AiChatReq req) {
         return doStream(AiAgentType.BI_ASSISTANT, req);
     }
 
     /** 选品助手（渠道商） */
     @RoleLimit(value = {AccountEnum.Identity.CHANNEL})
-    @PostMapping(value = "/selection/chat/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    @PostMapping(value = "/selection", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter selectionStream(@Valid @RequestBody AiChatReq req) {
         return doStream(AiAgentType.SELECTION, req);
     }
 
     /** 购物导购（会员消费者） */
     @RoleLimit(value = {AccountEnum.Identity.MEMBER})
-    @PostMapping(value = "/shopping/chat/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    @PostMapping(value = "/shopping", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter shoppingStream(@Valid @RequestBody AiChatReq req) {
         return doStream(AiAgentType.SHOPPING_GUIDE, req);
     }
-
-    /** 上品助手（供应商） */
-    @RoleLimit(value = {AccountEnum.Identity.SUPPLIER})
-    @PostMapping(value = "/listing/chat/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public SseEmitter listingStream(@Valid @RequestBody AiChatReq req) {
-        return doStream(AiAgentType.LISTING, req);
-    }
-
-    /** 通用助理（兜底） */
-    @PostMapping(value = "/assistant/chat/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public SseEmitter assistantStream(@Valid @RequestBody AiChatReq req) {
-        return doStream(AiAgentType.GENERAL_ASSISTANT, req);
-    }
+//
+//    /** 上品助手（供应商） */
+//    @RoleLimit(value = {AccountEnum.Identity.SUPPLIER})
+//    @PostMapping(value = "/listing", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+//    public SseEmitter listingStream(@Valid @RequestBody AiChatReq req) {
+//        return doStream(AiAgentType.LISTING, req);
+//    }
+//
+//    /** 通用助理（兜底） */
+//    @PostMapping(value = "/assistant", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+//    public SseEmitter assistantStream(@Valid @RequestBody AiChatReq req) {
+//        return doStream(AiAgentType.GENERAL_ASSISTANT, req);
+//    }
 
     /**
      * SSE 接线：解析会话并下发首帧，再订阅对话用例的增量流，转发为 delta/markdown/products/done 事件
