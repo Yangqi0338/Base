@@ -1,0 +1,23 @@
+CREATE TABLE `content_template` (
+  `id` bigint NOT NULL COMMENT '主键ID',
+  `template_code` varchar(64) NOT NULL COMMENT '模板编码(创建后保持不变，用于稳定引用模板)',
+  `type` varchar(64) NOT NULL COMMENT '模板类型(IMAGE_PROMPT 生图提示词，VIDEO_PROMPT 生视频提示词，COPYWRITING 文案)',
+  `category` varchar(64) NOT NULL COMMENT '使用场景代码(一条模板对应一个场景，未指定时使用 GENERAL)',
+  `name` varchar(128) NOT NULL COMMENT '运营展示名称',
+  `content` text NOT NULL COMMENT '模板正文',
+  `status` tinyint NOT NULL DEFAULT 0 COMMENT '启用状态(0 停用，1 启用)',
+  `sort` int NOT NULL DEFAULT 0 COMMENT '排序值(值越小越靠前)',
+  `ext` json NULL COMMENT '类型差异化扩展配置',
+  `remark` varchar(255) NULL COMMENT '运营备注',
+  `version` int NOT NULL DEFAULT 1 COMMENT '编辑版本',
+  `executor` json NULL COMMENT '操作人信息',
+  `update_time` datetime NULL COMMENT '更新时间',
+  `del_flag` int NULL DEFAULT 0 COMMENT '逻辑删除标记(正常 0, 删除为 NULL(确保唯一索引生效))',
+  `creator_id` bigint NULL COMMENT '创建人id',
+  `create_time` datetime NULL COMMENT '创建时间',
+  PRIMARY KEY (`id`),
+  INDEX `auto_idx_type_category_status`(`type`, `category`, `status`, `del_flag`),
+  INDEX `auto_idx_type_status_sort`(`type`, `status`, `del_flag`, `sort`, `id`),
+  UNIQUE INDEX `auto_idx_code`(`template_code`),
+  UNIQUE INDEX `auto_idx_type_category_name`(`type`, `category`, `name`, `del_flag`)
+) COMMENT = '通用内容模板数据实体';
