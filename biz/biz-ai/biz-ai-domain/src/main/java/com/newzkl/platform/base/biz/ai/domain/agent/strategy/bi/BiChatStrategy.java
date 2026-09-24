@@ -27,10 +27,10 @@ public class BiChatStrategy implements AiAgentChatStrategy {
     }
 
     /**
-     * 两轮对话完成后以单个 markdown 增量输出
+     * 两轮对话完成后以单个 markdown 增量输出（用量随帧带出，供上层统一计量）
      */
     @Override
     public Flux<AiChatChunk> chatStream(AiAgentChatReq req) {
-        return Flux.defer(() -> Flux.just(new AiChatChunk(queryPipeline.answer(req), "STOP")));
+        return Flux.defer(() -> Flux.just(queryPipeline.answer(req)));
     }
 }

@@ -117,15 +117,17 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
 
         SpuQuery spuQuery = new SpuQuery().reset(req);
         spuQuery.setName(req.getGoodsName());
+        spuQuery.setSortField(req.getSortField());
+        spuQuery.setSortMode(req.getSortMode());
         if (PalletScopeEnum.Scope.BIND_MARKET == palletScope) {
-            // 绑定的市场商品：查询绑定了什么市场，市场有什么商品
+            // 绑定的市场商品：查询绑定了什么市场，市场有什么商品，将并集的 spu id 传入 spu facade
             List<MarketGoodsRelationDTO> relationList = queryBindMarketGoods(req, channelId);
             List<Long> allSpuIds = relationList.stream().map(MarketGoodsRelationDTO::getGoodsId).distinct().toList();
             spuQuery.setIdList(allSpuIds);
         }
 
-        // 全平台商品：通过 facade 获取全部 spu 数据
-        Page<GoodsRelationListVO> spuPage = queryAllPlatformGoods(req);
+        // 全平台商品：通过 facade 获取全部 spu 数据(BIND_MARKET 时由 idList 收敛为绑定市场商品)
+        Page<GoodsRelationListVO> spuPage = queryAllPlatformGoods(spuQuery);
 
         // 批量回填选品标记
         fillChoose(spuPage.getRecords(), channelId);
@@ -178,13 +180,13 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
 
     /**
      * 全平台商品：通过 facade 获取全部 spu 数据
+     *
+     * <p>查询条件由调用方构建(含 palletScope 范围收敛), 此处仅追加在售状态过滤</p>
+     *
+     * @param spuQuery SPU 查询条件
      */
-    private Page<GoodsRelationListVO> queryAllPlatformGoods(MarketGoodsPageQuery req) {
-        // 通过 goodsApi 查询全部 SPU
-        SpuQuery spuQuery = new SpuQuery().reset(req);
-        spuQuery.setName(req.getGoodsName());
+    private Page<GoodsRelationListVO> queryAllPlatformGoods(SpuQuery spuQuery) {
         spuQuery.setState(SpuEnum.State.SALE);
-
         Page<ApiSpuVO> spuPage = goodsApi.spuPage(spuQuery);
 
         // 转换为 GoodsRelationListVO

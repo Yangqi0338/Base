@@ -15,6 +15,7 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.Prompt;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -45,26 +46,36 @@ public class SpringAiChatGateway implements AiChatGateway {
 
         return chatModel.stream(prompt)
                 .map(response -> {
-                    // 开启 streamUsage 后，末 chunk 的 metadata 携带 usage（计费用）
-                    if (response.getMetadata().getUsage() != null) {
-                        var u = response.getMetadata().getUsage();
-                        usageRef.set(new AiTokenUsage(
-                                u.getPromptTokens() != null ? u.getPromptTokens().longValue() : null,
-                                u.getCompletionTokens() != null ? u.getCompletionTokens().longValue() : null,
-                                u.getTotalTokens() != null ? u.getTotalTokens().longValue() : null));
+                    AiTokenUsage usage = extractUsage(response);
+                    if (usage != null) {
+                        usageRef.set(usage);
                     }
-                    String content = extractContent(response);
-                    return new AiChatChunk(content, null);
+                    return new AiChatChunk(extractContent(response), null);
                 })
-                .concatWithValues(new AiChatChunk("", "STOP", usageRef.get()));
+                // 末帧需惰性构造：用量在流结束后才就绪，提前构造会取到空值
+                .concatWith(Mono.fromSupplier(() -> new AiChatChunk("", "STOP", usageRef.get())));
     }
 
     @Override
-    public String complete(AiChatRequest request) {
+    public AiChatChunk complete(AiChatRequest request) {
         List<Message> messages = toSpringAiMessages(request.messages());
         Prompt prompt = new Prompt(messages);
         ChatResponse response = chatModel.call(prompt);
-        return extractContent(response);
+        return new AiChatChunk(extractContent(response), "STOP", extractUsage(response));
+    }
+
+    /**
+     * 提取本次响应的 token 用量（无用量信息返回 null）
+     */
+    private AiTokenUsage extractUsage(ChatResponse response) {
+        if (response == null || response.getMetadata() == null || response.getMetadata().getUsage() == null) {
+            return null;
+        }
+        var usage = response.getMetadata().getUsage();
+        return new AiTokenUsage(
+                usage.getPromptTokens() != null ? usage.getPromptTokens().longValue() : null,
+                usage.getCompletionTokens() != null ? usage.getCompletionTokens().longValue() : null,
+                usage.getTotalTokens() != null ? usage.getTotalTokens().longValue() : null);
     }
 
     private String extractContent(ChatResponse response) {

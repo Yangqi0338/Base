@@ -19,6 +19,7 @@ import com.newzkl.platform.base.common.core.ai.model.AiChatChunk;
 import com.newzkl.platform.base.common.core.ai.model.AiChatMessage;
 import com.newzkl.platform.base.common.core.ai.model.AiChatRequest;
 import com.newzkl.platform.base.common.core.ai.model.AiChatRole;
+import com.newzkl.platform.base.common.core.ai.model.AiTokenUsage;
 import com.newzkl.platform.base.common.core.ai.model.enums.AiCollectionEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PalletScopeEnum;
 import lombok.extern.slf4j.Slf4j;
@@ -207,35 +208,37 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
 
     /**
      * 单轮对话：前置动作 → 判定 → 按动作分支（追问回文本，检索走检索）
+     *
+     * <p>每轮内的判定与话术各是一次 LLM 调用，用量随最终下发的帧带出，供上层统一计量
      */
     private List<AiChatChunk> chat(AiAgentChatReq req, List<AiChatMessage> history, String sessionId) {
         AiChatMessage userMessage = new AiChatMessage(AiChatRole.USER, req.message());
         beforeTurn(req);
 
-        String response;
+        AiChatChunk turnChunk;
         try {
-            response = chatGateway.complete(AiChatRequest.of(buildTurnMessages(history, userMessage)));
+            turnChunk = chatGateway.complete(AiChatRequest.of(buildTurnMessages(history, userMessage)));
         } catch (Exception e) {
             log.error("{}判定失败: sessionId={}", logTag(), sessionId, e);
-            return finish(sessionId, userMessage, TURN_FAIL_REPLY);
+            return finish(sessionId, userMessage, TURN_FAIL_REPLY, null);
         }
 
-        TurnResult turn = parseTurn(response);
+        TurnResult turn = parseTurn(turnChunk.content());
         if (turn == null) {
-            log.warn("{}判定解析失败: {}", logTag(), response);
-            return finish(sessionId, userMessage, parseFailReply());
+            log.warn("{}判定解析失败: {}", logTag(), turnChunk.content());
+            return finish(sessionId, userMessage, parseFailReply(), turnChunk.usage());
         }
 
         return searchAction().equals(turn.action())
-                ? doRetrieve(req, sessionId, userMessage, turn)
-                : finish(sessionId, userMessage, turn.reply());
+                ? doRetrieve(req, sessionId, userMessage, turn, turnChunk.usage())
+                : finish(sessionId, userMessage, turn.reply(), turnChunk.usage());
     }
 
     /**
      * 检索执行：向量召回 → 回查业务库筛选与展开 → 整体话术 → 卡片帧 + 话术帧
      */
     private List<AiChatChunk> doRetrieve(AiAgentChatReq req, String sessionId,
-                                         AiChatMessage user, TurnResult turn) {
+                                         AiChatMessage user, TurnResult turn, AiTokenUsage turnUsage) {
         DemandSlots slots = turn.slots();
         beforeRetrieve(req, slots);
 
@@ -246,10 +249,10 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
                     DemandSupport.retrievalText(slots), TOP_K * candidateFactor(), buildFilter(slots));
         } catch (Exception e) {
             log.warn("{}检索失败: {}", logTag(), e.getMessage());
-            return finish(sessionId, user, searchFailReply());
+            return finish(sessionId, user, searchFailReply(), turnUsage);
         }
         if (results.isEmpty()) {
-            return finish(sessionId, user, emptyResultReply());
+            return finish(sessionId, user, emptyResultReply(), turnUsage);
         }
         // 同一商品可能同时命中文本点与主图点，去重后按分数截断，避免单个商品占用多个展示位；
         // 截断放宽到候选量，给召回后的业务筛选留余量，最终条数由卡片上限收口
@@ -267,17 +270,17 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
             scope = resolveScope(req.accountId(), recalledSpuIds);
         } catch (Exception e) {
             log.warn("{}范围回筛失败: {}", logTag(), e.getMessage());
-            return finish(sessionId, user, scopeFailReply());
+            return finish(sessionId, user, scopeFailReply(), turnUsage);
         }
         try {
             hits = postRecallFilter(hits, slots, scope);
         } catch (Exception e) {
             log.warn("{}召回后筛选失败: {}", logTag(), e.getMessage());
-            return finish(sessionId, user, searchFailReply());
+            return finish(sessionId, user, searchFailReply(), turnUsage);
         }
         // 召回命中但全被业务条件筛掉：绑定市场给范围引导，其余按通用空结果收口
         if (hits.isEmpty()) {
-            return finish(sessionId, user, isBindMarket(scope) ? emptyScopeReply() : emptyResultReply());
+            return finish(sessionId, user, isBindMarket(scope) ? emptyScopeReply() : emptyResultReply(), turnUsage);
         }
 
         // ③ 展开展示单元
@@ -286,33 +289,34 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
             items = expand(hits, slots);
         } catch (Exception e) {
             log.warn("{}展示单元展开失败: {}", logTag(), e.getMessage());
-            return finish(sessionId, user, searchFailReply());
+            return finish(sessionId, user, searchFailReply(), turnUsage);
         }
         // 命中但展开阶段被过滤光（如价格全部超预算）同样按空结果收口
         if (items.isEmpty()) {
-            return finish(sessionId, user, emptyResultReply());
+            return finish(sessionId, user, emptyResultReply(), turnUsage);
         }
         if (items.size() > cardLimit()) {
             items = items.subList(0, cardLimit());
         }
 
-        String advice;
+        AiChatChunk adviceChunk = null;
         try {
-            advice = chatGateway.complete(AiChatRequest.of(buildAdviceMessages(turn, items)));
+            adviceChunk = chatGateway.complete(AiChatRequest.of(buildAdviceMessages(turn, items)));
         } catch (Exception e) {
             log.warn("{}整体话术生成失败: {}", logTag(), e.getMessage());
-            advice = null;
         }
+        String advice = adviceChunk != null ? adviceChunk.content() : null;
         if (advice == null || advice.isBlank()) {
             advice = fallbackAdvice();
         }
+        AiTokenUsage usage = AiTokenUsage.sum(turnUsage, adviceChunk != null ? adviceChunk.usage() : null);
 
         chatMemory.append(sessionId, List.of(user,
                 new AiChatMessage(AiChatRole.ASSISTANT, advice + ProductCardSupport.recommendedSummaryOf(items))));
 
         return List.of(
                 new AiChatChunk("", null, null, items.stream().map(DisplayProduct::card).toList()),
-                new AiChatChunk(advice, "STOP")
+                new AiChatChunk(advice, "STOP", usage)
         );
     }
 
@@ -398,10 +402,16 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
 
     /**
      * 单文本轮收口：成对写记忆 + 单 markdown 帧
+     *
+     * @param sessionId 会话 ID
+     * @param user      当轮用户消息
+     * @param reply     下发文本
+     * @param usage     本轮已消耗的 token 用量，无则为空
+     * @return 单帧增量
      */
-    protected List<AiChatChunk> finish(String sessionId, AiChatMessage user, String reply) {
+    protected List<AiChatChunk> finish(String sessionId, AiChatMessage user, String reply, AiTokenUsage usage) {
         chatMemory.append(sessionId, List.of(user, new AiChatMessage(AiChatRole.ASSISTANT, reply)));
-        return List.of(new AiChatChunk(reply, "STOP"));
+        return List.of(new AiChatChunk(reply, "STOP", usage));
     }
 
     /**

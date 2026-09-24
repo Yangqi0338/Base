@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.market.domain.market.impl;
 
+import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.MarketRepository;
 import com.newzkl.platform.base.biz.market.domain.market.MarketDomain;
@@ -16,22 +17,34 @@ import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.facade.GoodsSalesSummary;
 import com.newzkl.platform.base.common.ddd.facade.MarketRpcVO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.market.MarketEnum;
+import com.newzkl.platform.base.common.ddd.spi.GoodsSalesProvider;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class MarketDomainImpl implements MarketDomain {
 
     private final MarketRepository marketRepository;
+
+    /** 商品销量提供方(公共反向扩展点): 未装配时跳过销量回填 */
+    private final ObjectProvider<GoodsSalesProvider> goodsSalesProvider;
 
     @Override
     public Page<BindMarketGoodsRes> queryMarketGoods(AppBindMarketGoodsPageQuery query) {
@@ -40,7 +53,55 @@ public class MarketDomainImpl implements MarketDomain {
 
     @Override
     public Page<MarketRes> queryMarketList(MarketQuery query) {
-        return marketRepository.queryMarketList(query);
+        Page<MarketRes> page = marketRepository.queryMarketList(query);
+        fillSales(page.getRecords());
+        return page;
+    }
+
+    /**
+     * 回填市场销量与销售额
+     *
+     * <p>销量事实由外部能力模块承载, 本域按"本页市场"一次批量取数: 未装配实现或取数异常时保持原值(不伪装成 0),
+     * 只有确实无成交才落 0</p>
+     *
+     * @param records 当前页市场
+     */
+    private void fillSales(List<MarketRes> records) {
+        if (CollUtil.isEmpty(records)) {
+            return;
+        }
+        GoodsSalesProvider provider = goodsSalesProvider.getIfAvailable();
+        if (provider == null) {
+            log.warn("[market][market] 商品销量提供方未装配, 跳过市场销量回填");
+            return;
+        }
+        List<Long> marketIds = records.stream()
+                .map(MarketRes::getId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+        if (CollUtil.isEmpty(marketIds)) {
+            return;
+        }
+        Map<Long, GoodsSalesSummary> summaryMap;
+        try {
+            summaryMap = provider.queryMarketGoodsSales(marketIds);
+        } catch (Exception e) {
+            log.error("[market][market] 市场销量取数失败, 保持原值: marketCount={}", marketIds.size(), e);
+            return;
+        }
+        if (summaryMap == null) {
+            return;
+        }
+        records.forEach(record -> {
+            if (record.getId() == null) {
+                return;
+            }
+            GoodsSalesSummary summary = summaryMap.get(record.getId());
+            record.setSellNum(summary == null || summary.getSalesCount() == null ? 0 : summary.getSalesCount());
+            record.setSellAmount(Money.of(summary == null || summary.getSalesAmount() == null
+                    ? BigDecimal.ZERO : summary.getSalesAmount()));
+        });
     }
 
     @Override

@@ -41,7 +41,8 @@ public interface SpuDAO extends BaseMapper<SpuDO> {
      * 构建 SPU 通用条件包装器
      *
      * <p>accountIdList 承接旧口径的 supplierIdList (同一列 account_id)。
-     * marketId / relationType / type / profit 区间涉及市场关联表, 不在本包装器覆盖范围</p>
+     * marketId / relationType / type / profit 区间涉及市场关联表, 不在本包装器覆盖范围。
+     * 排序沿用中台 {@code BaseLambdaQueryWrapper.orderBy(QuerySupport)}, 由查询对象携带排序字段</p>
      *
      * @param query SPU 查询, 可为 null
      * @return 条件包装器, 恒非 null
@@ -51,7 +52,7 @@ public interface SpuDAO extends BaseMapper<SpuDO> {
         if (query == null) {
             return wrapper;
         }
-        return wrapper.notEmptyIn(SpuDO::getId, query.getIdList())
+        wrapper.notEmptyIn(SpuDO::getId, query.getIdList())
                 .notEmptyIn(SpuDO::getAccountId, query.getAccountIdList())
                 .notEmptyIn(SpuDO::getCode, query.getCodeList())
                 .notEmptyIn(SpuDO::getCategoryId, query.getCategoryIdList())
@@ -68,5 +69,8 @@ public interface SpuDAO extends BaseMapper<SpuDO> {
                 .between(SpuDO::getSupplyPrice, query.getSupplyPriceStart(), query.getSupplyPriceEnd())
                 .between(SpuDO::getSalePrice, query.getSalePriceStart(), query.getSalePriceEnd())
                 .between(SpuDO::getCreateTime, query.getCreateTime());
+        // 排序由查询对象携带 sortField/sortMode, 不参与条件链(返回值类型不同)
+        wrapper.orderBy(query);
+        return wrapper;
     }
 }
