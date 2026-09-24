@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 /**
- * AI 对话 SSE 端点（按 AgentType 拆分独立入口，做身份限制与 SSE 接线）
+ * AI文本对话
  *
  * <p>身份规则由 {@link RoleLimit} 声明：有明确身份语义的入口只放行对应身份，
  * 未声明身份规则的入口只做登录校验</p>
@@ -88,7 +88,7 @@ public class AiChatController {
         ));
     }
 
-    /** BI 助理 */
+    /** 经营 助理 */
     @RoleLimit(value = {AccountEnum.Identity.PLATFORM, AccountEnum.Identity.EMP, AccountEnum.Identity.CHANNEL, AccountEnum.Identity.SUPPLIER})
     @PostMapping(value = "/bi", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter biStream(@Valid @RequestBody AiChatReq req) {
