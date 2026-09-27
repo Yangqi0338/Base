@@ -8,11 +8,9 @@ import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDom
 import com.newzkl.platform.base.biz.finance.domain.purse.service.TripartitePurseDomain;
 import com.newzkl.platform.base.biz.finance.facade.PurseFacade;
 import com.newzkl.platform.base.biz.finance.facade.model.AccountTripartitePurseRpcVO;
-import com.newzkl.platform.base.biz.finance.facade.model.PurseAlterRpcReq;
 import com.newzkl.platform.base.biz.finance.facade.model.PurseBalanceRpcVO;
 import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigSupplierVO;
 import com.newzkl.platform.base.biz.finance.model.pay.vo.CommitInfoExt;
-import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AddAccountPurseReq;
@@ -23,7 +21,6 @@ import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
-import cn.hutool.core.util.StrUtil;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.biz.finance.facade.model.InitFinanceReq;
 import com.newzkl.platform.base.common.ddd.facade.AccountPurseRpcQuery;
@@ -69,7 +66,6 @@ public class PurseFacadeImpl implements PurseFacade {
             addAccountPurseReqs.add(buildAddAccountPurseReq(req, PurseEnum.Type.SUPPLIER_INCOME));
             addAccountPurseReqs.add(buildAddAccountPurseReq(req, PurseEnum.Type.MARKETING));
             addAccountPurseReqs.add(buildAddAccountPurseReq(req, PurseEnum.Type.GOODS_SEAT));
-            addAccountPurseReqs.add(buildAddAccountPurseReq(req, PurseEnum.Type.AI_TOKEN));
         }
 
         if (req.getPurseUser() == PurseEnum.User.CHANNEL || req.getPurseUser() == PurseEnum.User.MMT_CHANNEL) {
@@ -197,105 +193,6 @@ public class PurseFacadeImpl implements PurseFacade {
         TransferUtils.transfer(initFinanceReq, req);
         req.setPurseType(type);
         req.setAccountType(initFinanceReq.getPurseUser());
-        return req;
-    }
-
-    /**
-     * 钱包科目出账扣减
-     *
-     * <p>余额条件原子扣减 + 动账一体落库; 幂等键同类型动账已存在时直接拒绝</p>
-     */
-    @Override
-    public void purseSubAmount(PurseAlterRpcReq req) {
-        ensurePurse(req);
-        // TODO P1 动账记录 joinRecordKey 升级为唯一索引, 以 DB 约束兜底并发重复提交
-        if (existsAlterRecord(req)) {
-            throw new PlatformException(BaseErrorCode.CUSTOM, "重复的钱包扣减请求: " + req.getBizNo());
-        }
-        accountPurseDomain.subAmount(buildPurseAlterRecordReq(req));
-    }
-
-    /**
-     * 钱包科目入账
-     *
-     * <p>增额计累计 + 动账一体落库; 幂等键同类型动账已存在时直接拒绝</p>
-     */
-    @Override
-    public void purseAddAmount(PurseAlterRpcReq req) {
-        ensurePurse(req);
-        if (existsAlterRecord(req)) {
-            throw new PlatformException(BaseErrorCode.CUSTOM, "重复的钱包入账请求: " + req.getBizNo());
-        }
-        accountPurseDomain.addAmount(buildPurseAlterRecordReq(req));
-    }
-
-    /**
-     * 钱包科目返还入账
-     *
-     * <p>增额不计累计(返还原账口径); 幂等键同类型动账已存在时幂等跳过, 不重复入账</p>
-     */
-    @Override
-    public void purseRefundAddAmount(PurseAlterRpcReq req) {
-        ensurePurse(req);
-        if (existsAlterRecord(req)) {
-            return;
-        }
-        accountPurseDomain.refundAddAmount(buildPurseAlterRecordReq(req));
-    }
-
-    /**
-     * 确保动账科目存在
-     *
-     * <p>存量账户开户早于科目上线的场景, 动账前懒建零余额科目(先查后建, 与 initFinance 同模式),
-     * 否则条件更新命中 0 行导致动账失败</p>
-     */
-    private void ensurePurse(PurseAlterRpcReq req) {
-        if (req.getAccountId() == null || req.getAccountType() == null || req.getPurseType() == null) {
-            throw new PlatformException(BaseErrorCode.PARAM, "钱包动账作用域不完整");
-        }
-        AccountPurseQuery query = new AccountPurseQuery();
-        query.setAccountId(req.getAccountId());
-        query.setAccountType(req.getAccountType());
-        query.setPurseType(req.getPurseType());
-        List<AccountPurseVO> purseList = accountPurseDomain.queryAccountPurse(query);
-        if (CollUtil.isNotEmpty(purseList)) {
-            return;
-        }
-        AddAccountPurseReq addReq = new AddAccountPurseReq();
-        addReq.setAccountId(req.getAccountId());
-        addReq.setAccountType(req.getAccountType());
-        addReq.setPurseType(req.getPurseType());
-        accountPurseDomain.addAccountPurse(List.of(addReq));
-    }
-
-    /**
-     * 按幂等键查同类型动账记录是否存在
-     */
-    private boolean existsAlterRecord(PurseAlterRpcReq req) {
-        if (StrUtil.isBlank(req.getBizNo())) {
-            throw new PlatformException(BaseErrorCode.PARAM, "业务幂等键不能为空");
-        }
-        AccountPurseAlterRecordQuery query = new AccountPurseAlterRecordQuery();
-        query.setAccountId(req.getAccountId());
-        query.setAccountType(req.getAccountType());
-        query.setPurseType(req.getPurseType());
-        query.setAlterType(req.getAlterType());
-        query.setJoinRecordKey(req.getBizNo());
-        return CollUtil.isNotEmpty(accountPurseDomain.queryAccountPurseAlterRecords(query).getRecords());
-    }
-
-    /**
-     * 通用钱包动账请求 → 动账明细入参
-     */
-    private AccountPurseAlterRecordReq buildPurseAlterRecordReq(PurseAlterRpcReq rpcReq) {
-        AccountPurseAlterRecordReq req = new AccountPurseAlterRecordReq();
-        req.setAccountId(rpcReq.getAccountId());
-        req.setAccountType(rpcReq.getAccountType());
-        req.setPurseType(rpcReq.getPurseType());
-        req.setAmount(rpcReq.getAmount());
-        req.setAlterType(rpcReq.getAlterType());
-        req.setJoinRecordKey(rpcReq.getBizNo());
-        req.setRemark(rpcReq.getRemark());
         return req;
     }
 }

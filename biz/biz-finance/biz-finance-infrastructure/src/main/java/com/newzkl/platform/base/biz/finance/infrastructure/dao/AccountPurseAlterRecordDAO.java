@@ -24,7 +24,6 @@ public interface AccountPurseAlterRecordDAO extends BaseMapper<AccountPurseAlter
                 .notEmptyEq(AccountPurseAlterRecordDO::getPurseType, query.getPurseType())
                 .notEmptyIn(AccountPurseAlterRecordDO::getAlterType, query.getAlterTypeList())
                 .notEmptyEq(AccountPurseAlterRecordDO::getEarningAlterType, query.getEarningAlterType())
-                .notEmptyEq(AccountPurseAlterRecordDO::getJoinRecordKey, query.getJoinRecordKey())
                 .between(AccountPurseAlterRecordDO::getCreateTime, query.getCreateTime())
                 .eq(AccountPurseAlterRecordDO::getAccountType, query.getAccountType())
                 .orderByDesc(AccountPurseAlterRecordDO::getId);
