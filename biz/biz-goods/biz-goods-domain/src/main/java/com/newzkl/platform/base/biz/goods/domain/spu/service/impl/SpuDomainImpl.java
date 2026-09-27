@@ -465,6 +465,8 @@ public class SpuDomainImpl implements SpuDomain {
         }
         // 真实销量回填
         fillSaleNum(spuPage.getRecords());
+        // 供应商名称回填
+        fillAccountName(spuPage.getRecords());
 
         return spuPage;
     }
@@ -509,6 +511,35 @@ public class SpuDomainImpl implements SpuDomain {
         records.forEach(vo -> {
             if (vo.getId() != null) {
                 vo.setSaleNum(saleNumMap.getOrDefault(vo.getId(), 0));
+            }
+        });
+    }
+
+    /**
+     * 回填商品供应商名称
+     *
+     * <p>口径与审核列表 {@link #spuAuditPage} 一致: 按本页账号一次批量取 nickname, 回填
+     * expand.accountName({@code @JsonUnwrapped} 平铺)。名称事实以 biz-account 实时数据为准,
+     * 不落 spu.expand 快照, 无命中账号保持原值</p>
+     *
+     * @param records 当前页商品
+     */
+    private void fillAccountName(List<SpuVO> records) {
+        if (CollUtil.isEmpty(records)) {
+            return;
+        }
+        List<Long> accountIdList = records.stream()
+                .map(SpuVO::getAccountId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+        Map<Long, String> nameMap = accountBriefApi.accountNameByIds(accountIdList);
+        if (CollUtil.isEmpty(nameMap)) {
+            return;
+        }
+        records.forEach(vo -> {
+            if (vo.getAccountId() != null) {
+                vo.getExpand().setAccountName(nameMap.get(vo.getAccountId()));
             }
         });
     }
