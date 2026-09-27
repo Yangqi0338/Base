@@ -71,6 +71,9 @@ public class AiProperties {
     /** A+图单张成本（元） */
     private String imageAplusUnitCost = "0.40";
 
+    /** 生图未出图判定超时的秒数（超过则置失败并返还营销金） */
+    private long imageTimeoutSeconds = 1800;
+
     // ==================== Embedding（向量化）====================
 
     /** Embedding 默认模型名（与 spring.ai.openai.embedding.options.model 同步，供业务层读取） */

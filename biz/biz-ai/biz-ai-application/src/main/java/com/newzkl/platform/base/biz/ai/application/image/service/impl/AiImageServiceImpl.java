@@ -65,6 +65,11 @@ public class AiImageServiceImpl implements AiImageService {
     }
 
     @Override
+    public int pollUnfinished(int limit) {
+        return aiImageDomain.pollUnfinished(limit, aiProperties.getImageTimeoutSeconds());
+    }
+
+    @Override
     public Page<AiImageTaskRes> page(Long accountId, AiTaskQuery query) {
         return aiImageDomain.page(accountId, query);
     }

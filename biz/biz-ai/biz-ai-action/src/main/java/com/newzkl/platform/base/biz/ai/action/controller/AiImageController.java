@@ -2,19 +2,12 @@ package com.newzkl.platform.base.biz.ai.action.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.application.image.service.AiImageService;
-import com.newzkl.platform.base.biz.ai.model.image.AiImageGenerateRes;
-import com.newzkl.platform.base.biz.ai.model.image.AiImageSceneGenerateReq;
-import com.newzkl.platform.base.biz.ai.model.image.AiImageSuitGenerateReq;
-import com.newzkl.platform.base.biz.ai.model.image.AiImageTaskRes;
-import com.newzkl.platform.base.biz.ai.model.image.AiImageTaskResultReq;
-import com.newzkl.platform.base.biz.ai.model.image.AiImageWalletRes;
+import com.newzkl.platform.base.biz.ai.model.image.*;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskQuery;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
-import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
-import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -32,7 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequiredArgsConstructor
-@RoleLimit(value = {AccountEnum.Identity.SUPPLIER})
+//@RoleLimit(value = {AccountEnum.Identity.SUPPLIER})
 @RequestMapping("/ai/image")
 public class AiImageController {
 
@@ -71,7 +64,7 @@ public class AiImageController {
     }
 
     /**
-     * 查询生图任务结果（生成中回源供应商, 失败自动返还营销金）
+     * 查询生图任务结果（只读本地任务表, 生成中任务的终态由服务端轮询推进）
      *
      * @param req 任务号
      * @return 任务结果

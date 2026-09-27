@@ -70,6 +70,17 @@ public interface AiTaskRepository {
                        String detailJson, String errorMsg);
 
     /**
+     * 捡取未完成任务
+     *
+     * <p>未完成 = 待生成或生成中; 供服务端轮询逐步推进到终态, 按主键升序取前 limit 条</p>
+     *
+     * @param bizType 业务类型
+     * @param limit   单次最多处理条数
+     * @return 未完成任务列表
+     */
+    List<AiTaskDTO> listUnfinished(AiTaskBizType bizType, int limit);
+
+    /**
      * 分页查询账号下某类型的任务
      *
      * @param bizType   业务类型

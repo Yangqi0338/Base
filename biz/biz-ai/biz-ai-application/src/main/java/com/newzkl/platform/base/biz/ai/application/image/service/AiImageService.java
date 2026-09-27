@@ -51,6 +51,14 @@ public interface AiImageService {
     AiImageTaskRes result(Long accountId, String taskNo);
 
     /**
+     * 推进未完成生图任务（服务端轮询入口, 由调度任务调用）
+     *
+     * @param limit 单轮最多处理条数
+     * @return 本轮进入终态的任务数
+     */
+    int pollUnfinished(int limit);
+
+    /**
      * 分页查询生图历史
      *
      * @param accountId 账号 ID

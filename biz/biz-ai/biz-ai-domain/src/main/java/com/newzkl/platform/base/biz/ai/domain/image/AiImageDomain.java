@@ -73,6 +73,11 @@ public class AiImageDomain {
     private static final String MESSAGE_SUBMIT_FAILED = "模型调用失败，营销金已退回";
 
     /**
+     * 生成超时提示
+     */
+    private static final String MESSAGE_TIMEOUT = "生成超时，营销金已退回";
+
+    /**
      * 生图模型/接口名(日志展示)
      * @ext TODO 生视频接入后按业务类型分别取模型名
      */
@@ -155,41 +160,114 @@ public class AiImageDomain {
     /**
      * 查询任务结果
      *
-     * <p>终态任务直接返回; 生成中则回源供应商: 成功落图, 失败/审核不通过置失败并返还营销金(仅一次);
-     * 终态流转成功时才补一条终态调用日志, 与失败尝试日志共同构成完整调用流水</p>
+     * <p>只读本地任务表, 不直连供应商; 生成中任务的终态由轮询任务推进</p>
      *
      * @param accountId 账号 ID
      * @param taskNo    本平台任务号
      * @return 任务结果
      */
     public AiImageTaskRes queryResult(Long accountId, String taskNo) {
-        AiTaskDTO task = requireTask(accountId, taskNo);
-        if (task.getStatus().isTerminal() || task.getProviderTaskId() == null) {
-            return toRes(task);
-        }
+        return toRes(requireTask(accountId, taskNo));
+    }
 
+    /**
+     * 推进未完成任务
+     *
+     * <p>服务端主动轮询入口: 逐条回源供应商收敛终态; 仍未出图且已超过阈值判为超时, 置失败并返还营销金。
+     * 单条异常只记日志, 不影响整批, 交由下一轮重试</p>
+     *
+     * @param limit          单轮最多处理条数
+     * @param timeoutSeconds 未出图判定超时的秒数
+     * @return 本轮进入终态的任务数
+     */
+    public int pollUnfinished(int limit, long timeoutSeconds) {
+        List<AiTaskDTO> tasks = taskRepository.listUnfinished(BIZ_TYPE, limit);
+        int finished = 0;
+        for (AiTaskDTO task : tasks) {
+            try {
+                if (advance(task, timeoutSeconds)) {
+                    finished++;
+                }
+            } catch (Exception e) {
+                log.warn("生图任务推进失败 taskNo={}, {}", task.getTaskNo(), e.getMessage());
+            }
+        }
+        return finished;
+    }
+
+    /**
+     * 推进单条任务到下一步
+     *
+     * @param task           任务
+     * @param timeoutSeconds 超时阈值(秒)
+     * @return 是否已进入终态
+     */
+    private boolean advance(AiTaskDTO task, long timeoutSeconds) {
+        // 已扣款但未提交成功(极端窗口): 无供应商任务号可回源, 超时即返还
+        if (task.getProviderTaskId() == null) {
+            return failWithTimeout(task, timeoutSeconds, null);
+        }
         AiImageDrawResult result;
         try {
             result = providerApi.query(task.getProviderTaskId());
         } catch (Exception e) {
-            log.warn("生图结果回源失败 taskNo={}, {}", taskNo, e.getMessage());
-            return toRes(task);
+            log.warn("生图结果回源失败 taskNo={}, {}", task.getTaskNo(), e.getMessage());
+            return false;
         }
-
         if (result.status() == AiImageDrawStatus.SUCCESS) {
             // TODO 存储平台 OSS 并加隐形水印 + 产出内容复审(过审才可上架): 当前直接回用供应商图片地址
-            if (taskRepository.updateFinished(taskNo, AiTaskStatus.SUCCESS, result.imageUrls(),
+            if (taskRepository.updateFinished(task.getTaskNo(), AiTaskStatus.SUCCESS, result.imageUrls(),
                     result.detailJson(), null) > 0) {
                 recordFinal(task, AiTaskCallLogStatus.SUCCESS, null);
             }
-        } else if (result.status() != AiImageDrawStatus.GENERATING) {
-            if (taskRepository.updateFinished(taskNo, AiTaskStatus.FAILED, null,
+            return true;
+        }
+        if (result.status() != AiImageDrawStatus.GENERATING) {
+            if (taskRepository.updateFinished(task.getTaskNo(), AiTaskStatus.FAILED, null,
                     result.detailJson(), failMessage(result)) > 0) {
-                walletApi.refund(accountId, task.getCost(), taskNo, REMARK_REFUND);
+                walletApi.refund(task.getAccountId(), task.getCost(), task.getTaskNo(), REMARK_REFUND);
                 recordFinal(task, logStatus(result.status()), failMessage(result));
             }
+            return true;
         }
-        return toRes(requireTask(accountId, taskNo));
+        // 供应商仍在生成: 超过阈值判超时, 否则留待下一轮
+        return failWithTimeout(task, timeoutSeconds, null);
+    }
+
+    /**
+     * 超时收尾: 置失败 + 返还营销金(仅一次) + 落超时日志
+     *
+     * @param task           任务
+     * @param timeoutSeconds 超时阈值(秒)
+     * @param errorMsg       失败原因, 为空取默认文案
+     * @return 是否已进入终态
+     */
+    private boolean failWithTimeout(AiTaskDTO task, long timeoutSeconds, String errorMsg) {
+        if (!timedOut(task, timeoutSeconds)) {
+            return false;
+        }
+        String message = errorMsg != null ? errorMsg : MESSAGE_TIMEOUT;
+        if (taskRepository.updateFinished(task.getTaskNo(), AiTaskStatus.FAILED, null, null, message) <= 0) {
+            // 已被并发流转抢先, 视为终态不再重复返还
+            return true;
+        }
+        walletApi.refund(task.getAccountId(), task.getCost(), task.getTaskNo(), REMARK_REFUND);
+        recordFinal(task, AiTaskCallLogStatus.TIMEOUT, message);
+        log.warn("生图任务超时已返还 taskNo={} accountId={} cost={}",
+                task.getTaskNo(), task.getAccountId(), task.getCost());
+        return true;
+    }
+
+    /**
+     * 任务是否超过未出图阈值
+     *
+     * @param task           任务
+     * @param timeoutSeconds 超时阈值(秒)
+     * @return 超过阈值返回 true
+     */
+    private static boolean timedOut(AiTaskDTO task, long timeoutSeconds) {
+        return task.getCreateTime() != null
+                && Duration.between(task.getCreateTime(), LocalDateTime.now()).getSeconds() >= timeoutSeconds;
     }
 
     /**

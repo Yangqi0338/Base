@@ -82,6 +82,18 @@ public class AiTaskRepositoryImpl implements AiTaskRepository {
     }
 
     @Override
+    public List<AiTaskDTO> listUnfinished(AiTaskBizType bizType, int limit) {
+        // searchCount=false: 轮询只取数据不要总数, 避免多一次 count
+        Page<AiTaskDO> doPage = dao.selectPage(new Page<>(1, limit, false),
+                new BaseLambdaQueryWrapper<AiTaskDO>()
+                        .eq(bizType != null, AiTaskDO::getBizType, bizType != null ? bizType.name() : null)
+                        .in(AiTaskDO::getStatus,
+                                List.of(AiTaskStatus.PENDING.getCode(), AiTaskStatus.GENERATING.getCode()))
+                        .orderByAsc(AiTaskDO::getId));
+        return doPage.getRecords().stream().map(AiTaskRepositoryImpl::toDTO).toList();
+    }
+
+    @Override
     public Page<AiTaskDTO> page(AiTaskBizType bizType, Long accountId, AiTaskQuery query) {
         Page<AiTaskDO> doPage = dao.selectPage(RepositorySupport.page(query),
                 new BaseLambdaQueryWrapper<AiTaskDO>()
