@@ -185,9 +185,9 @@ public class BiPromptBuilder {
         sb.append("## 查询协议\n\n");
         sb.append("当你需要查询数据时，返回如下 JSON 格式（不要包含其他文字）：\n");
         sb.append("```json\n");
-        sb.append("{\"className\":\"com.newzkl.platform.plugin.bi.infrastructure.entity.supplier.SupplierGoodsSalesDO\",");
-        sb.append("\"selectFields\":[\"spuId\",\"spuName\",\"salesCount\",\"salesAmount\"],");
-        sb.append("\"groupByFields\":[\"spuId\",\"spuName\"],");
+        sb.append("{\"className\":\"supplier_goods_sales\",");
+        sb.append("\"selectFields\":[\"spuId\",\"salesCount\",\"salesAmount\"],");
+        sb.append("\"groupByFields\":[\"spuId\"],");
         sb.append("\"orderBy\":[{\"field\":\"salesAmount\",\"direction\":\"desc\"}],");
         sb.append("\"limit\":10}\n```\n\n");
         sb.append("如果用户的问题不需要查询数据，直接用自然语言回答，不要返回 JSON。\n\n");
