@@ -50,7 +50,7 @@ public class StoreStyle extends BaseDTO {
     /**
      * 状态
      */
-    private CommonEnum.YesOrNo state;
+    private StoreStyleEnum.State state;
 
     /**
      * 页面类型：HOME_PAGE首页
