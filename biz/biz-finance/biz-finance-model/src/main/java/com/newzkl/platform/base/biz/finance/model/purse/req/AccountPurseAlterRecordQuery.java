@@ -38,6 +38,12 @@ public class AccountPurseAlterRecordQuery extends BizPageQuery {
     private List<PurseEnum.AlterType> alterTypeList;
 
     /**
+     * 业务单号关联键
+     * @ext 动账幂等查重按此键匹配
+     */
+    private String joinRecordKey;
+
+    /**
      * 分组维度
      */
     private Integer groupDimension;

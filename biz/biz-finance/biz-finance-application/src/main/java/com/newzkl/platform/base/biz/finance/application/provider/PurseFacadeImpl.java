@@ -13,6 +13,7 @@ import com.newzkl.platform.base.biz.finance.facade.model.PurseAlterRpcReq;
 import com.newzkl.platform.base.biz.finance.facade.model.PurseBalanceRpcVO;
 import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigSupplierVO;
 import com.newzkl.platform.base.biz.finance.model.pay.vo.CommitInfoExt;
+import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AddAccountPurseReq;
@@ -26,6 +27,7 @@ import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.AccountPurseRpcQuery;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -33,6 +35,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+@Slf4j
 @Service
 public class PurseFacadeImpl implements PurseFacade {
 
@@ -197,13 +200,50 @@ public class PurseFacadeImpl implements PurseFacade {
 
     @Override
     public void purseDeduct(PurseAlterRpcReq rpcReq) {
+        // 幂等: 同业务单号同类型的出账只允许一次, 兜住重放与重复提交
+        if (existsAlterRecord(rpcReq)) {
+            throw new PlatformException(BaseErrorCode.REPEAT, "重复的动账请求: " + rpcReq.getBizNo());
+        }
         accountPurseDomain.subAmount(toAlterRecordReq(rpcReq));
     }
 
     @Override
     public void purseRefund(PurseAlterRpcReq rpcReq) {
+        // 幂等: 同业务单号同类型的返还只入账一次, 兜住重放/人工补单/事务重试, 防重复加钱
+        if (rpcReq.getBizNo() != null && !rpcReq.getBizNo().isBlank() && existsAlterRecord(rpcReq)) {
+            log.warn("钱包返还重复请求已跳过 bizNo={} alterType={}", rpcReq.getBizNo(), rpcReq.getAlterType());
+            return;
+        }
         // 返还走 refundAddAmount: 加回余额但不计入累计额度, 与出账成对无痕
         accountPurseDomain.refundAddAmount(toAlterRecordReq(rpcReq));
+    }
+
+    /**
+     * 判断同业务单号同类型的变动记录是否已存在
+     *
+     * <p>资金安全第二道防线: 业务侧的条件更新之外, 再按 {@code bizNo + alterType} 查重。
+     * 未带业务单号时无法查重, 返回 false 交由上游条件更新兜底</p>
+     *
+     * @param rpcReq 动账入参
+     * @return 已存在返回 true
+     */
+    private boolean existsAlterRecord(PurseAlterRpcReq rpcReq) {
+        if (rpcReq.getBizNo() == null || rpcReq.getBizNo().isBlank()) {
+            return false;
+        }
+        PurseEnum.User purseUser = PurseEnum.User.getByRole(rpcReq.getIdentity());
+        if (purseUser == null) {
+            return false;
+        }
+        AccountPurseAlterRecordQuery query = new AccountPurseAlterRecordQuery();
+        query.setAccountId(rpcReq.getAccountId());
+        // accountType 在 DAO 里是无条件等值条件, 必须显式带上, 否则过滤不出任何记录
+        query.setAccountType(purseUser);
+        query.setPurseType(rpcReq.getPurseType());
+        query.setAlterType(rpcReq.getAlterType());
+        query.setJoinRecordKey(rpcReq.getBizNo());
+        query.resetQuerySingle();
+        return CollUtil.isNotEmpty(accountPurseDomain.queryAccountPurseAlterRecords(query).getRecords());
     }
 
     /**

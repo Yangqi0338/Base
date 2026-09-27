@@ -97,11 +97,12 @@ public class AiTaskRepositoryImpl implements AiTaskRepository {
     public Page<AiTaskDTO> page(AiTaskBizType bizType, Long accountId, AiTaskQuery query) {
         Page<AiTaskDO> doPage = dao.selectPage(RepositorySupport.page(query),
                 new BaseLambdaQueryWrapper<AiTaskDO>()
+                        // Base 扩展方法必须写在继承方法之前: 链式经过 eq/in 后会退化为 LambdaQueryWrapper, 再调 notEmptyEq 会编译不过
+                        .notEmptyEq(AiTaskDO::getScene, query.getScene())
                         .eq(AiTaskDO::getAccountId, accountId)
                         .eq(bizType != null, AiTaskDO::getBizType, bizType != null ? bizType.name() : null)
                         .eq(query.getStatus() != null, AiTaskDO::getStatus,
                                 query.getStatus() != null ? query.getStatus().getCode() : null)
-                        .eq(StrUtil.isNotBlank(query.getScene()), AiTaskDO::getScene, query.getScene())
                         .orderByDesc(AiTaskDO::getId));
         Page<AiTaskDTO> dtoPage = new Page<>(doPage.getCurrent(), doPage.getSize(), doPage.getTotal());
         dtoPage.setRecords(doPage.getRecords().stream().map(AiTaskRepositoryImpl::toDTO).toList());

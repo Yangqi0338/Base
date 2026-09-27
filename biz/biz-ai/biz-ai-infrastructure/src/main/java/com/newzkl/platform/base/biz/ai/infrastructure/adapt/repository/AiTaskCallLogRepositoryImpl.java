@@ -34,13 +34,14 @@ public class AiTaskCallLogRepositoryImpl implements AiTaskCallLogRepository {
     public Page<AiTaskCallLogDTO> page(AiTaskCallLogQuery query) {
         Page<AiTaskCallLogDO> doPage = dao.selectPage(RepositorySupport.page(query),
                 new BaseLambdaQueryWrapper<AiTaskCallLogDO>()
+                        // Base 扩展方法必须写在继承方法之前: 链式经过 eq 后会退化为 LambdaQueryWrapper, 再调 notEmptyEq 会编译不过
+                        .notEmptyEq(AiTaskCallLogDO::getModel, query.getModel())
+                        .notEmptyEq(AiTaskCallLogDO::getScene, query.getScene())
                         .eq(query.getBizType() != null, AiTaskCallLogDO::getBizType,
                                 query.getBizType() != null ? query.getBizType().name() : null)
                         .eq(query.getAccountId() != null, AiTaskCallLogDO::getAccountId, query.getAccountId())
                         .eq(query.getStatus() != null, AiTaskCallLogDO::getStatus,
                                 query.getStatus() != null ? query.getStatus().getCode() : null)
-                        .eq(StrUtil.isNotBlank(query.getModel()), AiTaskCallLogDO::getModel, query.getModel())
-                        .eq(StrUtil.isNotBlank(query.getScene()), AiTaskCallLogDO::getScene, query.getScene())
                         .ge(query.getBeginTime() != null, AiTaskCallLogDO::getCreateTime, query.getBeginTime())
                         .le(query.getEndTime() != null, AiTaskCallLogDO::getCreateTime, query.getEndTime())
                         .orderByDesc(AiTaskCallLogDO::getId));

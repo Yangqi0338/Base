@@ -29,7 +29,6 @@ import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -58,16 +57,6 @@ public class AiImageDomain {
     private static final AiTaskBizType BIZ_TYPE = AiTaskBizType.IMAGE;
 
     /**
-     * 扣减动账备注
-     */
-    private static final String REMARK_DEDUCT = "AI生图扣减";
-
-    /**
-     * 返还动账备注
-     */
-    private static final String REMARK_REFUND = "AI生图失败返还";
-
-    /**
      * 提交失败提示
      */
     private static final String MESSAGE_SUBMIT_FAILED = "模型调用失败，营销金已退回";
@@ -93,6 +82,7 @@ public class AiImageDomain {
     private final AiImageSceneStrategyFactory strategyFactory;
     private final AiWalletApi walletApi;
     private final AiImageProviderApi providerApi;
+    private final AiImageSettlementDomain settlement;
     private final AiTaskCallLogDomain callLogDomain;
 
     /**
@@ -116,7 +106,6 @@ public class AiImageDomain {
      * @param pricing   各档单张定价(营收 + 模型成本)
      * @return 发起结果
      */
-    @Transactional(rollbackFor = Exception.class)
     public AiImageGenerateRes create(Long accountId, AiImageDrawRequest req, AiImagePricing pricing) {
         AiTaskDTO exist = taskRepository.getByIdempotentKey(BIZ_TYPE, accountId, req.idempotentKey());
         if (exist != null) {
@@ -139,19 +128,23 @@ public class AiImageDomain {
 
         // TODO 生成前内容审核: 提示词模板 + 上传商品图一起过审, 先审后调, 不过审不扣费不调模型
         String taskNo = String.valueOf(SnowflakeGenerator.getSnowflakeId());
-        taskRepository.save(buildTask(accountId, taskNo, req, command, quote));
-        walletApi.deduct(accountId, quote.revenue(), taskNo, REMARK_DEDUCT);
-
-        SubmitOutcome outcome = submitWithRetry(command, accountId, taskNo, quote);
+        AiTaskDTO task = buildTask(accountId, taskNo, req, command, quote);
+        // 1) 落任务 + 预扣: 同一事务
+        settlement.reserve(task, quote.revenue());
+        // 2) 调供应商: 必须在事务外, 否则后续任何回滚都会吞掉供应商已受理的任务, 平台白付模型成本
+        SubmitOutcome outcome = submit(command, accountId, taskNo, quote);
         if (outcome.providerTaskId() == null) {
-            taskRepository.updateFinished(taskNo, AiTaskStatus.FAILED, null, null, MESSAGE_SUBMIT_FAILED);
-            walletApi.refund(accountId, quote.revenue(), taskNo, REMARK_REFUND);
+            // 3) 置失败 + 返还: 同一事务, 且条件更新命中才返还
+            settlement.failAndRefund(task, AiTaskStatus.FAILED, null, null, MESSAGE_SUBMIT_FAILED);
             return new AiImageGenerateRes(taskNo, AiTaskStatus.FAILED,
                     statusName(AiTaskStatus.FAILED), quote.revenue(), walletApi.marketingBalance(accountId),
                     MESSAGE_SUBMIT_FAILED);
         }
-
-        taskRepository.updateProviderSubmitted(taskNo, outcome.providerTaskId(), outcome.attempts());
+        if (!settlement.markGenerating(taskNo, outcome.providerTaskId(), outcome.attempts())) {
+            // 供应商已受理但本地未落上供应商任务号: 该任务会被轮询判超时后返还, 平台损失一次模型成本
+            log.error("生图任务提交后状态落库失败, 需人工核对 taskNo={} providerTaskId={}",
+                    taskNo, outcome.providerTaskId());
+        }
         return new AiImageGenerateRes(taskNo, AiTaskStatus.GENERATING,
                 statusName(AiTaskStatus.GENERATING), quote.revenue(),
                 walletApi.marketingBalance(accountId), null);
@@ -205,7 +198,7 @@ public class AiImageDomain {
     private boolean advance(AiTaskDTO task, long timeoutSeconds) {
         // 已扣款但未提交成功(极端窗口): 无供应商任务号可回源, 超时即返还
         if (task.getProviderTaskId() == null) {
-            return failWithTimeout(task, timeoutSeconds, null);
+            return failWithTimeout(task, timeoutSeconds);
         }
         AiImageDrawResult result;
         try {
@@ -223,15 +216,14 @@ public class AiImageDomain {
             return true;
         }
         if (result.status() != AiImageDrawStatus.GENERATING) {
-            if (taskRepository.updateFinished(task.getTaskNo(), AiTaskStatus.FAILED, null,
-                    result.detailJson(), failMessage(result)) > 0) {
-                walletApi.refund(task.getAccountId(), task.getCost(), task.getTaskNo(), REMARK_REFUND);
-                recordFinal(task, logStatus(result.status()), failMessage(result));
+            String message = failMessage(result);
+            if (settlement.failAndRefund(task, AiTaskStatus.FAILED, null, result.detailJson(), message)) {
+                recordFinal(task, logStatus(result.status()), message);
             }
             return true;
         }
         // 供应商仍在生成: 超过阈值判超时, 否则留待下一轮
-        return failWithTimeout(task, timeoutSeconds, null);
+        return failWithTimeout(task, timeoutSeconds);
     }
 
     /**
@@ -239,20 +231,17 @@ public class AiImageDomain {
      *
      * @param task           任务
      * @param timeoutSeconds 超时阈值(秒)
-     * @param errorMsg       失败原因, 为空取默认文案
      * @return 是否已进入终态
      */
-    private boolean failWithTimeout(AiTaskDTO task, long timeoutSeconds, String errorMsg) {
+    private boolean failWithTimeout(AiTaskDTO task, long timeoutSeconds) {
         if (!timedOut(task, timeoutSeconds)) {
             return false;
         }
-        String message = errorMsg != null ? errorMsg : MESSAGE_TIMEOUT;
-        if (taskRepository.updateFinished(task.getTaskNo(), AiTaskStatus.FAILED, null, null, message) <= 0) {
-            // 已被并发流转抢先, 视为终态不再重复返还
+        if (!settlement.failAndRefund(task, AiTaskStatus.FAILED, null, null, MESSAGE_TIMEOUT)) {
+            // 已被并发流转抢先, 视为终态, 不重复返还
             return true;
         }
-        walletApi.refund(task.getAccountId(), task.getCost(), task.getTaskNo(), REMARK_REFUND);
-        recordFinal(task, AiTaskCallLogStatus.TIMEOUT, message);
+        recordFinal(task, AiTaskCallLogStatus.TIMEOUT, MESSAGE_TIMEOUT);
         log.warn("生图任务超时已返还 taskNo={} accountId={} cost={}",
                 task.getTaskNo(), task.getAccountId(), task.getCost());
         return true;
@@ -300,7 +289,10 @@ public class AiImageDomain {
     }
 
     /**
-     * 提交供应商, 失败自动重试; 每次失败尝试落一条调用日志
+     * 提交供应商
+     *
+     * <p>只在供应商明确拒绝(可确认未创建任务)时重试; 传输层异常(超时/连接)结果未知,
+     * 重试会在供应商侧产生孤儿任务让平台白付成本, 故直接判失败</p>
      *
      * @param command   绘制指令
      * @param accountId 账号 ID
@@ -308,25 +300,59 @@ public class AiImageDomain {
      * @param quote     任务定价快照
      * @return 提交结果(供应商任务号 + 尝试次数)
      */
-    private SubmitOutcome submitWithRetry(AiImageDrawCommand command, Long accountId, String taskNo,
-                                         AiImagePrice quote) {
+    private SubmitOutcome submit(AiImageDrawCommand command, Long accountId, String taskNo, AiImagePrice quote) {
         AiTaskCallLogContext logContext = attemptContext(command, accountId, taskNo, quote);
-        String lastError = "供应商未返回任务号";
-        for (int attempt = 1; attempt <= SUBMIT_MAX_ATTEMPTS; attempt++) {
+        int attempt = 0;
+        while (attempt < SUBMIT_MAX_ATTEMPTS) {
+            attempt++;
             long startMs = System.currentTimeMillis();
+            Long providerTaskId = null;
+            String errorMsg = null;
+            boolean providerRejected = false;
             try {
-                Long providerTaskId = providerApi.submit(command);
-                if (providerTaskId != null) {
-                    return new SubmitOutcome(providerTaskId, attempt);
+                providerTaskId = providerApi.submit(command);
+                if (providerTaskId == null) {
+                    errorMsg = "供应商未返回任务号";
+                    providerRejected = true;
                 }
-                log.warn("生图提交未返回供应商任务号 taskNo={} attempt={}", taskNo, attempt);
+            } catch (BusinessException e) {
+                // 供应商明确拒绝: 未创建任务, 可安全重试
+                errorMsg = e.getMessage();
+                providerRejected = true;
             } catch (Exception e) {
-                lastError = e.getMessage();
-                log.warn("生图提交失败 taskNo={} attempt={}, {}", taskNo, attempt, e.getMessage());
+                // 结果未知: 可能已被受理并计费, 不可重试
+                errorMsg = e.getMessage();
             }
-            callLogDomain.recordAttempt(logContext, attempt, System.currentTimeMillis() - startMs, lastError);
+            if (providerTaskId != null) {
+                return new SubmitOutcome(providerTaskId, attempt);
+            }
+            log.warn("生图提交失败 taskNo={} attempt={} providerRejected={}, {}",
+                    taskNo, attempt, providerRejected, errorMsg);
+            recordAttempt(logContext, attempt, System.currentTimeMillis() - startMs, errorMsg);
+            if (!providerRejected) {
+                log.warn("生图提交结果未知, 停止重试以避孤儿任务 taskNo={}", taskNo);
+                break;
+            }
         }
-        return new SubmitOutcome(null, SUBMIT_MAX_ATTEMPTS);
+        return new SubmitOutcome(null, attempt);
+    }
+
+    /**
+     * 落一条调用尝试日志
+     *
+     * <p>日志属旁路审计, 落库失败只记日志, 不得影响资金链路</p>
+     *
+     * @param context    日志上下文
+     * @param attempt    第几次尝试
+     * @param durationMs 耗时
+     * @param errorMsg   失败原因
+     */
+    private void recordAttempt(AiTaskCallLogContext context, int attempt, long durationMs, String errorMsg) {
+        try {
+            callLogDomain.recordAttempt(context, attempt, durationMs, errorMsg);
+        } catch (Exception e) {
+            log.warn("生图调用日志落库失败 taskNo={}, {}", context.taskNo(), e.getMessage());
+        }
     }
 
     /**
