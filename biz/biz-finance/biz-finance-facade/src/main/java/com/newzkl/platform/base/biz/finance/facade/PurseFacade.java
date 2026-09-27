@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.finance.facade;
 
 import com.newzkl.platform.base.biz.finance.facade.model.AccountTripartitePurseRpcVO;
 import com.newzkl.platform.base.biz.finance.facade.model.InitFinanceReq;
+import com.newzkl.platform.base.biz.finance.facade.model.PurseAlterRpcReq;
 import com.newzkl.platform.base.biz.finance.facade.model.PurseBalanceRpcVO;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.AccountPurseRpcQuery;
@@ -75,5 +76,25 @@ public interface PurseFacade {
      * @return 钱包余额快照列表(账户或身份非法时为全空科目返回空列表)
      */
     List<PurseBalanceRpcVO> queryAccountPurse(AccountPurseRpcQuery req);
+
+    /**
+     * 钱包出账扣减
+     *
+     * <p>按账户+身份+科目原子扣减余额并落一条出账变动记录, 余额不足由 DB 条件更新拦截。
+     * 供跨域 AI 任务等先扣后调的消费场景复用, 不承载任何业务状态的流转</p>
+     *
+     * @param req 动账入参(账户/身份/科目/金额/类型/业务单号)
+     */
+    void purseDeduct(PurseAlterRpcReq req);
+
+    /**
+     * 钱包失败返还
+     *
+     * <p>把先前出账的金额无痕退回原科目并落一条返还变动记录, 不计入累计额度。
+     * 返回额一律取调用方冻结快照, 不重读实时定价</p>
+     *
+     * @param req 动账入参(账户/身份/科目/退还额/类型/业务单号)
+     */
+    void purseRefund(PurseAlterRpcReq req);
 
 }

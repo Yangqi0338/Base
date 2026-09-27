@@ -45,6 +45,32 @@ public class AiProperties {
     /** 蜂鸟 AI API Key（敏感，放 Nacos） */
     private String fengniaoApiKey;
 
+    // ==================== Image（生图，走绘蛙/阿里云市场）====================
+
+    /** 绘蛙生图 base-url */
+    private String huiwaBaseUrl = "https://genimage.market.alicloudapi.com";
+
+    /** 绘蛙 APPCODE（敏感，放 Nacos） */
+    private String huiwaAppCode;
+
+    /** 场景图单张售价（元） */
+    private String imageSceneUnitPrice = "0.60";
+
+    /** 场景图单张成本（元） */
+    private String imageSceneUnitCost = "0.30";
+
+    /** 套图非A+图单张售价（元） */
+    private String imageSuitUnitPrice = "0.60";
+
+    /** 套图非A+图单张成本（元） */
+    private String imageSuitUnitCost = "0.30";
+
+    /** A+图单张售价（元） */
+    private String imageAplusUnitPrice = "0.80";
+
+    /** A+图单张成本（元） */
+    private String imageAplusUnitCost = "0.40";
+
     // ==================== Embedding（向量化）====================
 
     /** Embedding 默认模型名（与 spring.ai.openai.embedding.options.model 同步，供业务层读取） */

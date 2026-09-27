@@ -8,6 +8,8 @@ import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDom
 import com.newzkl.platform.base.biz.finance.domain.purse.service.TripartitePurseDomain;
 import com.newzkl.platform.base.biz.finance.facade.PurseFacade;
 import com.newzkl.platform.base.biz.finance.facade.model.AccountTripartitePurseRpcVO;
+import com.newzkl.platform.base.biz.finance.facade.model.InitFinanceReq;
+import com.newzkl.platform.base.biz.finance.facade.model.PurseAlterRpcReq;
 import com.newzkl.platform.base.biz.finance.facade.model.PurseBalanceRpcVO;
 import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigSupplierVO;
 import com.newzkl.platform.base.biz.finance.model.pay.vo.CommitInfoExt;
@@ -22,15 +24,12 @@ import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
-import com.newzkl.platform.base.biz.finance.facade.model.InitFinanceReq;
 import com.newzkl.platform.base.common.ddd.facade.AccountPurseRpcQuery;
-import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 
@@ -193,6 +192,47 @@ public class PurseFacadeImpl implements PurseFacade {
         TransferUtils.transfer(initFinanceReq, req);
         req.setPurseType(type);
         req.setAccountType(initFinanceReq.getPurseUser());
+        return req;
+    }
+
+    @Override
+    public void purseDeduct(PurseAlterRpcReq rpcReq) {
+        accountPurseDomain.subAmount(toAlterRecordReq(rpcReq));
+    }
+
+    @Override
+    public void purseRefund(PurseAlterRpcReq rpcReq) {
+        // 返还走 refundAddAmount: 加回余额但不计入累计额度, 与出账成对无痕
+        accountPurseDomain.refundAddAmount(toAlterRecordReq(rpcReq));
+    }
+
+    /**
+     * 通用动账入参 → 落库变动记录请求
+     *
+     * <p>身份经 {@code PurseEnum.User} 转为客户类型; 作用域三要素(账户/客户类型/科目)缺一不可,
+     * 否则仓储会拼出无 WHERE 的 UPDATE, 故在此前置拦截</p>
+     *
+     * @param rpcReq 通用动账入参
+     * @return 变动记录请求
+     */
+    private AccountPurseAlterRecordReq toAlterRecordReq(PurseAlterRpcReq rpcReq) {
+        if (rpcReq == null || rpcReq.getAccountId() == null || rpcReq.getIdentity() == null
+                || rpcReq.getPurseType() == null || Money.isNull(rpcReq.getAmount())
+                || rpcReq.getAlterType() == null) {
+            throw new PlatformException(BaseErrorCode.PARAM, "钱包动账参数不完整");
+        }
+        PurseEnum.User purseUser = PurseEnum.User.getByRole(rpcReq.getIdentity());
+        if (purseUser == null) {
+            throw new PlatformException(BaseErrorCode.PARAM, "不支持的账户身份: " + rpcReq.getIdentity());
+        }
+        AccountPurseAlterRecordReq req = new AccountPurseAlterRecordReq();
+        req.setAccountId(rpcReq.getAccountId());
+        req.setAccountType(purseUser);
+        req.setPurseType(rpcReq.getPurseType());
+        req.setAmount(rpcReq.getAmount());
+        req.setAlterType(rpcReq.getAlterType());
+        req.setJoinRecordKey(rpcReq.getBizNo());
+        req.setRemark(rpcReq.getRemark());
         return req;
     }
 }

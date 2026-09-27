@@ -25,6 +25,11 @@
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>core-utils</artifactId>
         </dependency>
+        <!-- AI 生图单价等配置（AiProperties） -->
+        <dependency>
+            <groupId>com.newzkl.platform.Base</groupId>
+            <artifactId>core-ai-application</artifactId>
+        </dependency>
         <!-- Reactor（用例编排用 Flux 返回类型） -->
         <dependency>
             <groupId>io.projectreactor</groupId>

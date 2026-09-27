@@ -49,7 +49,8 @@ public class AiCallLogDO extends BaseDO {
     private String callId;
 
     /** 调用类型
-     * @ext CHAT/EMBEDDING/IMAGE/VIDEO
+     * @ext 本表仅承载 token 计量类调用（对话/嵌入），当前恒为 CHAT
+     * @ext 按次计费的任务类调用（生图/生视频）落 ai_task_call_log，不写本表
      */
     private String callType;
 

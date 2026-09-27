@@ -149,6 +149,10 @@ public class PurseEnum implements Serializable {
         /** 转出审核拒绝 */
         ROLL_OUT_REFUSE(21, "转出审核拒绝"),
         CHANNEL_SETTLE(22, "渠道商订单结算"),
+        /** AI 任务扣减 */
+        AI_TASK_DEDUCT(23, "AI任务扣减"),
+        /** AI 任务失败返还 */
+        AI_TASK_REFUND(24, "AI任务失败返还"),
         ;
 
         @EnumValue

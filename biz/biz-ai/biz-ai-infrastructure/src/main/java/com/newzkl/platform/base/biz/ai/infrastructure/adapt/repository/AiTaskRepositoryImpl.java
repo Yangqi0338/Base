@@ -1,0 +1,161 @@
+package com.newzkl.platform.base.biz.ai.infrastructure.adapt.repository;
+
+import cn.hutool.core.util.StrUtil;
+import cn.hutool.json.JSONUtil;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiTaskRepository;
+import com.newzkl.platform.base.biz.ai.infrastructure.dao.AiTaskDAO;
+import com.newzkl.platform.base.biz.ai.infrastructure.entity.AiTaskDO;
+import com.newzkl.platform.base.biz.ai.model.task.AiTaskBizType;
+import com.newzkl.platform.base.biz.ai.model.task.AiTaskDTO;
+import com.newzkl.platform.base.biz.ai.model.task.AiTaskQuery;
+import com.newzkl.platform.base.biz.ai.model.task.AiTaskStatus;
+import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
+import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
+import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.stereotype.Repository;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+/**
+ * AI 生成任务仓储实现（生图/生视频共用）
+ */
+@Repository
+@RequiredArgsConstructor
+public class AiTaskRepositoryImpl implements AiTaskRepository {
+
+    private final AiTaskDAO dao;
+
+    @Override
+    public Long save(AiTaskDTO task) {
+        AiTaskDO entity = toDO(task);
+        try {
+            dao.insert(entity);
+        } catch (DuplicateKeyException e) {
+            throw new BusinessException(BaseErrorCode.REPEAT, "请勿重复提交");
+        }
+        return entity.getId();
+    }
+
+    @Override
+    public AiTaskDTO getByTaskNo(Long accountId, String taskNo) {
+        return toDTO(dao.selectOne(new BaseLambdaQueryWrapper<AiTaskDO>()
+                .eq(AiTaskDO::getAccountId, accountId)
+                .eq(AiTaskDO::getTaskNo, taskNo)));
+    }
+
+    @Override
+    public AiTaskDTO getByIdempotentKey(AiTaskBizType bizType, Long accountId, String idempotentKey) {
+        return toDTO(dao.selectOne(new BaseLambdaQueryWrapper<AiTaskDO>()
+                .eq(AiTaskDO::getAccountId, accountId)
+                .eq(bizType != null, AiTaskDO::getBizType, bizType != null ? bizType.name() : null)
+                .eq(AiTaskDO::getIdempotentKey, idempotentKey)));
+    }
+
+    @Override
+    public int updateProviderSubmitted(String taskNo, Long providerTaskId, Integer attemptCount) {
+        return dao.update(null, Wrappers.<AiTaskDO>lambdaUpdate()
+                .set(AiTaskDO::getProviderTaskId, providerTaskId)
+                .set(AiTaskDO::getAttemptCount, attemptCount)
+                .set(AiTaskDO::getStatus, AiTaskStatus.GENERATING.getCode())
+                .eq(AiTaskDO::getTaskNo, taskNo)
+                .eq(AiTaskDO::getStatus, AiTaskStatus.PENDING.getCode()));
+    }
+
+    @Override
+    public int updateFinished(String taskNo, AiTaskStatus status, List<String> resultUrls,
+                              String detailJson, String errorMsg) {
+        return dao.update(null, Wrappers.<AiTaskDO>lambdaUpdate()
+                .set(AiTaskDO::getStatus, status.getCode())
+                .set(AiTaskDO::getResultUrls, resultUrls == null ? null : JSONUtil.toJsonStr(resultUrls))
+                .set(AiTaskDO::getResultDetail, detailJson)
+                .set(AiTaskDO::getErrorMsg, errorMsg)
+                .set(AiTaskDO::getFinishTime, LocalDateTime.now())
+                .eq(AiTaskDO::getTaskNo, taskNo)
+                .in(AiTaskDO::getStatus,
+                        List.of(AiTaskStatus.PENDING.getCode(), AiTaskStatus.GENERATING.getCode())));
+    }
+
+    @Override
+    public Page<AiTaskDTO> page(AiTaskBizType bizType, Long accountId, AiTaskQuery query) {
+        Page<AiTaskDO> doPage = dao.selectPage(RepositorySupport.page(query),
+                new BaseLambdaQueryWrapper<AiTaskDO>()
+                        .eq(AiTaskDO::getAccountId, accountId)
+                        .eq(bizType != null, AiTaskDO::getBizType, bizType != null ? bizType.name() : null)
+                        .eq(query.getStatus() != null, AiTaskDO::getStatus,
+                                query.getStatus() != null ? query.getStatus().getCode() : null)
+                        .eq(StrUtil.isNotBlank(query.getScene()), AiTaskDO::getScene, query.getScene())
+                        .orderByDesc(AiTaskDO::getId));
+        Page<AiTaskDTO> dtoPage = new Page<>(doPage.getCurrent(), doPage.getSize(), doPage.getTotal());
+        dtoPage.setRecords(doPage.getRecords().stream().map(AiTaskRepositoryImpl::toDTO).toList());
+        return dtoPage;
+    }
+
+    /**
+     * 任务 → 持久化数据
+     *
+     * @param dto 任务
+     * @return 持久化数据
+     */
+    private static AiTaskDO toDO(AiTaskDTO dto) {
+        AiTaskDO entity = new AiTaskDO();
+        entity.setTaskNo(dto.getTaskNo());
+        entity.setBizType(dto.getBizType() != null ? dto.getBizType().name() : null);
+        entity.setAccountId(dto.getAccountId());
+        entity.setScene(dto.getScene());
+        entity.setStatus(dto.getStatus() != null ? dto.getStatus().getCode() : null);
+        entity.setProviderTaskId(dto.getProviderTaskId());
+        entity.setProviderStatus(dto.getProviderStatus());
+        entity.setCost(dto.getCost());
+        entity.setModelCost(dto.getModelCost());
+        entity.setQuantity(dto.getQuantity());
+        entity.setAttemptCount(dto.getAttemptCount());
+        entity.setRequestParams(dto.getRequestParams());
+        entity.setResultUrls(dto.getResultUrls() == null ? null : JSONUtil.toJsonStr(dto.getResultUrls()));
+        entity.setResultDetail(dto.getResultDetail());
+        entity.setErrorMsg(dto.getErrorMsg());
+        entity.setIdempotentKey(dto.getIdempotentKey());
+        entity.setFinishTime(dto.getFinishTime());
+        return entity;
+    }
+
+    /**
+     * 持久化数据 → 任务
+     *
+     * @param entity 持久化数据
+     * @return 任务, 入参为空返回 null
+     */
+    private static AiTaskDTO toDTO(AiTaskDO entity) {
+        if (entity == null) {
+            return null;
+        }
+        AiTaskDTO dto = new AiTaskDTO();
+        dto.setId(entity.getId());
+        dto.setTaskNo(entity.getTaskNo());
+        dto.setBizType(StrUtil.isBlank(entity.getBizType()) ? null : AiTaskBizType.valueOf(entity.getBizType()));
+        dto.setAccountId(entity.getAccountId());
+        dto.setScene(entity.getScene());
+        dto.setStatus(AiTaskStatus.getByCode(entity.getStatus()));
+        dto.setProviderTaskId(entity.getProviderTaskId());
+        dto.setProviderStatus(entity.getProviderStatus());
+        dto.setCost(entity.getCost());
+        dto.setModelCost(entity.getModelCost());
+        dto.setQuantity(entity.getQuantity());
+        dto.setAttemptCount(entity.getAttemptCount());
+        dto.setRequestParams(entity.getRequestParams());
+        dto.setResultUrls(StrUtil.isBlank(entity.getResultUrls())
+                ? null : JSONUtil.toList(entity.getResultUrls(), String.class));
+        dto.setResultDetail(entity.getResultDetail());
+        dto.setErrorMsg(entity.getErrorMsg());
+        dto.setIdempotentKey(entity.getIdempotentKey());
+        dto.setFinishTime(entity.getFinishTime());
+        dto.setCreateTime(entity.getCreateTime());
+        dto.setUpdateTime(entity.getUpdateTime());
+        return dto;
+    }
+}
