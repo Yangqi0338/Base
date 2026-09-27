@@ -35,7 +35,7 @@ public class AppAccountRes extends AccountRes {
     };
 
     /**
-     * 是否是供应商
+     * 是否是渠道商
      */
     public boolean isHasChannel() {
         return channel != null;
