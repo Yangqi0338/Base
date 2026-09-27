@@ -49,7 +49,7 @@ public class AiImageDomain {
     /**
      * 提交供应商的最大尝试次数(1 次重试)
      */
-    private static final int SUBMIT_MAX_ATTEMPTS = 2;
+    private static final int SUBMIT_MAX_ATTEMPTS = 1;
 
     /**
      * 生图业务类型
