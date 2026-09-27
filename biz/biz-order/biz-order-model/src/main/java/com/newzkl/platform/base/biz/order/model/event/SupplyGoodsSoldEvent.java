@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.order.model.event;
 
+import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -48,10 +49,10 @@ public class SupplyGoodsSoldEvent implements Serializable {
      */
     private Integer count;
     /**
-     * 供货额(分, 正数; 方向由 tag 决定)
-     * @ext 取自 sku_order.supplier_amount / refund.item[].supplierAmount, 与 Money 原生单位一致
+     * 供货额(正数; 方向由 tag 决定)
+     * @ext 取自 sku_order.supplier_amount / refund.item[].supplierAmount
      */
-    private Long salesCent;
+    private Money salesAmount;
     /**
      * 业务真实发生时间(支付成功时刻 / 退款通过时刻, 由生产方携带)
      */

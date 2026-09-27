@@ -1,18 +1,18 @@
 package com.newzkl.platform.base.biz.order.model.event;
 
+import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
  * 订单创建(下单)事件
  *
  * <p>订单构建即投递(订单状态 NEW, 非已支付), 语义 = 平台「订单数」+1, 仅增不减,
- * 见 LocalMessageApi#publishOrderCreated。admin 首页实时概况 OverviewDO.orderCount 消费。</p>
+ * 见 LocalMessageApi#publishOrderCreated。</p>
  *
  * @author KC
  */
@@ -25,9 +25,9 @@ public class OrderCreateEvent implements Serializable {
      */
     private Long orderId;
     /**
-     * 订单交易额(元, 下单时, 由调用方携带)
+     * 订单交易额(下单时, 由调用方携带)
      */
-    private BigDecimal amount;
+    private Money amount;
     /**
      * 业务真实发生时间(下单时刻, 由生产方携带)
      */

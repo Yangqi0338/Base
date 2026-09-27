@@ -1,11 +1,11 @@
 package com.newzkl.platform.base.biz.finance.model.event;
 
+import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
@@ -25,8 +25,8 @@ public class ChannelIncomeEvent implements Serializable {
      */
     private String settleOrderNo;
 
-    /** 分润金额(元, 结算入账额) */
-    private BigDecimal amount;
+    /** 分润金额(结算入账额) */
+    private Money amount;
 
     /** 业务真实发生时间(分润入账时刻, 由生产方携带) */
     private LocalDateTime occurredAt;

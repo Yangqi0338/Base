@@ -110,7 +110,7 @@ public class CashPayServiceImpl implements CashPayService {
                             ? tradeOrder.getIdentity() : AccountEnum.Identity.CHANNEL;
                     Long orderId = orderApi.orderIdByOrderNo(identity, orderNo);
                     Long payOrderChannelId = orderApi.orderMemberPay(orderId);
-                    notifyApi.orderPaySuccess(identity, orderId, tradeOrder.getPayAmount().getAmount(),
+                    notifyApi.orderPaySuccess(identity, orderId, tradeOrder.getPayAmount(),
                             payOrderChannelId, tradeOrder.getPayTime());
                     break;
                 case SUPPLIER_RECHARGE:
