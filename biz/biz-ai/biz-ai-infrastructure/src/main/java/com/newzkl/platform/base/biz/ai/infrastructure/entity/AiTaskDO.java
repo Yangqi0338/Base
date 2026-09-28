@@ -111,11 +111,18 @@ public class AiTaskDO extends BaseDO {
     private String requestParams;
 
     /**
-     * 产出地址列表
-     * @ext JSON 数组字符串; 图片为多张, 视频为单条
+     * 供应商原始产出地址
+     * @ext JSON 数组字符串; 出图成功即落库, 转存完成前不对外展示
      */
     @ColumnType(value = MysqlTypeConstant.TEXT)
-    private String resultUrls;
+    private String providerUrls;
+
+    /**
+     * 我方存储产出地址
+     * @ext JSON 数组字符串; 全部转存成功后才落库, 对外展示一律取此值
+     */
+    @ColumnType(value = MysqlTypeConstant.TEXT)
+    private String ossUrls;
 
     /**
      * 结果明细

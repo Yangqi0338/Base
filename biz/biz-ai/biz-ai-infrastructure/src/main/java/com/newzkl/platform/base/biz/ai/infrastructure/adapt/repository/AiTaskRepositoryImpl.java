@@ -20,6 +20,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -68,27 +69,46 @@ public class AiTaskRepositoryImpl implements AiTaskRepository {
     }
 
     @Override
-    public int updateFinished(String taskNo, AiTaskStatus status, List<String> resultUrls,
-                              String detailJson, String errorMsg) {
+    public int updateGenerated(String taskNo, List<String> providerUrls, String detailJson) {
         return dao.update(null, Wrappers.<AiTaskDO>lambdaUpdate()
-                .set(AiTaskDO::getStatus, status.getCode())
-                .set(AiTaskDO::getResultUrls, resultUrls == null ? null : JSONUtil.toJsonStr(resultUrls))
+                .set(AiTaskDO::getProviderUrls, providerUrls == null ? null : JSONUtil.toJsonStr(providerUrls))
                 .set(AiTaskDO::getResultDetail, detailJson)
-                .set(AiTaskDO::getErrorMsg, errorMsg)
-                .set(AiTaskDO::getFinishTime, LocalDateTime.now())
+                .set(AiTaskDO::getStatus, AiTaskStatus.STORING.getCode())
                 .eq(AiTaskDO::getTaskNo, taskNo)
                 .in(AiTaskDO::getStatus,
                         List.of(AiTaskStatus.PENDING.getCode(), AiTaskStatus.GENERATING.getCode())));
     }
 
     @Override
-    public List<AiTaskDTO> listUnfinished(AiTaskBizType bizType, int limit) {
+    public int updateStored(String taskNo, List<String> ossUrls) {
+        return dao.update(null, Wrappers.<AiTaskDO>lambdaUpdate()
+                .set(AiTaskDO::getOssUrls, ossUrls == null ? null : JSONUtil.toJsonStr(ossUrls))
+                .set(AiTaskDO::getStatus, AiTaskStatus.SUCCESS.getCode())
+                .set(AiTaskDO::getFinishTime, LocalDateTime.now())
+                .eq(AiTaskDO::getTaskNo, taskNo)
+                .eq(AiTaskDO::getStatus, AiTaskStatus.STORING.getCode()));
+    }
+
+    @Override
+    public int updateFailed(String taskNo, String detailJson, String errorMsg) {
+        return dao.update(null, Wrappers.<AiTaskDO>lambdaUpdate()
+                .set(AiTaskDO::getResultDetail, detailJson)
+                .set(AiTaskDO::getErrorMsg, errorMsg)
+                .set(AiTaskDO::getStatus, AiTaskStatus.FAILED.getCode())
+                .set(AiTaskDO::getFinishTime, LocalDateTime.now())
+                .eq(AiTaskDO::getTaskNo, taskNo)
+                .in(AiTaskDO::getStatus,
+                        List.of(AiTaskStatus.PENDING.getCode(), AiTaskStatus.GENERATING.getCode(),
+                                AiTaskStatus.STORING.getCode())));
+    }
+
+    @Override
+    public List<AiTaskDTO> listUnfinished(AiTaskBizType bizType, Collection<AiTaskStatus> statuses, int limit) {
         // searchCount=false: 轮询只取数据不要总数, 避免多一次 count
         Page<AiTaskDO> doPage = dao.selectPage(new Page<>(1, limit, false),
                 new BaseLambdaQueryWrapper<AiTaskDO>()
                         .eq(bizType != null, AiTaskDO::getBizType, bizType != null ? bizType.name() : null)
-                        .in(AiTaskDO::getStatus,
-                                List.of(AiTaskStatus.PENDING.getCode(), AiTaskStatus.GENERATING.getCode()))
+                        .in(AiTaskDO::getStatus, statuses.stream().map(AiTaskStatus::getCode).toList())
                         .orderByAsc(AiTaskDO::getId));
         return doPage.getRecords().stream().map(AiTaskRepositoryImpl::toDTO).toList();
     }
@@ -129,7 +149,8 @@ public class AiTaskRepositoryImpl implements AiTaskRepository {
         entity.setQuantity(dto.getQuantity());
         entity.setAttemptCount(dto.getAttemptCount());
         entity.setRequestParams(dto.getRequestParams());
-        entity.setResultUrls(dto.getResultUrls() == null ? null : JSONUtil.toJsonStr(dto.getResultUrls()));
+        entity.setProviderUrls(dto.getProviderUrls() == null ? null : JSONUtil.toJsonStr(dto.getProviderUrls()));
+        entity.setOssUrls(dto.getOssUrls() == null ? null : JSONUtil.toJsonStr(dto.getOssUrls()));
         entity.setResultDetail(dto.getResultDetail());
         entity.setErrorMsg(dto.getErrorMsg());
         entity.setIdempotentKey(dto.getIdempotentKey());
@@ -161,8 +182,10 @@ public class AiTaskRepositoryImpl implements AiTaskRepository {
         dto.setQuantity(entity.getQuantity());
         dto.setAttemptCount(entity.getAttemptCount());
         dto.setRequestParams(entity.getRequestParams());
-        dto.setResultUrls(StrUtil.isBlank(entity.getResultUrls())
-                ? null : JSONUtil.toList(entity.getResultUrls(), String.class));
+        dto.setProviderUrls(StrUtil.isBlank(entity.getProviderUrls())
+                ? null : JSONUtil.toList(entity.getProviderUrls(), String.class));
+        dto.setOssUrls(StrUtil.isBlank(entity.getOssUrls())
+                ? null : JSONUtil.toList(entity.getOssUrls(), String.class));
         dto.setResultDetail(entity.getResultDetail());
         dto.setErrorMsg(entity.getErrorMsg());
         dto.setIdempotentKey(entity.getIdempotentKey());

@@ -21,6 +21,8 @@ public enum AiTaskStatus implements IEnum<Integer> {
     PENDING(0, "待生成"),
     /** 已扣减并提交供应商, 生成中 */
     GENERATING(1, "生成中"),
+    /** 已出图待转存我方存储 */
+    STORING(4, "转存中"),
     /** 生成成功 */
     SUCCESS(2, "生成成功"),
     /** 生成失败(含审核不通过与超时) */

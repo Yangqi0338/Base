@@ -28,7 +28,7 @@ public record AiImageTaskRes(
         String statusName,
         /**
          * 生成图片地址列表
-         * @ext 生成中/失败为空
+         * @ext 取转存后的我方存储地址; 生成中/转存中/失败为空
          */
         List<String> imageUrls,
         /**

@@ -3,14 +3,11 @@ package com.newzkl.platform.base.biz.ai.domain.image;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiWalletApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiTaskRepository;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskDTO;
-import com.newzkl.platform.base.biz.ai.model.task.AiTaskStatus;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 /**
  * 生图任务结算领域服务
@@ -64,22 +61,19 @@ public class AiImageSettlementDomain {
     }
 
     /**
-     * 落终态并返还营销金
+     * 置失败并返还营销金
      *
      * <p>同一事务, 且只在本轮条件更新命中(即本次才进入终态)时返还; 返还失败则整体回滚,
      * 任务退回非终态由轮询下一轮重试 —— 既不重复返还, 也不让用户白扣</p>
      *
      * @param task       任务快照
-     * @param status     终态
-     * @param resultUrls 产出地址
      * @param detailJson 供应商原始结果
      * @param errorMsg   失败原因
      * @return 是否由本次流转进入终态, false 表示已被并发抢先
      */
     @Transactional(rollbackFor = Exception.class)
-    public boolean failAndRefund(AiTaskDTO task, AiTaskStatus status, List<String> resultUrls,
-                                 String detailJson, String errorMsg) {
-        if (taskRepository.updateFinished(task.getTaskNo(), status, resultUrls, detailJson, errorMsg) <= 0) {
+    public boolean failAndRefund(AiTaskDTO task, String detailJson, String errorMsg) {
+        if (taskRepository.updateFailed(task.getTaskNo(), detailJson, errorMsg) <= 0) {
             return false;
         }
         walletApi.refund(task.getAccountId(), task.getCost(), task.getTaskNo(), REMARK_REFUND);

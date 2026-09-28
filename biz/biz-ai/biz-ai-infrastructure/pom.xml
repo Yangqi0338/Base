@@ -65,6 +65,17 @@
             <artifactId>forest-spring-boot3-starter</artifactId>
             <version>1.7.6</version>
         </dependency>
+        <!-- 七牛对象存储 SDK（AI 产出转存我方 OSS，版本由 Base 父 pom 管理） -->
+        <dependency>
+            <groupId>com.qiniu</groupId>
+            <artifactId>qiniu-java-sdk</artifactId>
+        </dependency>
+        <!-- 单测: junit5 + mockito（spring-boot-dependencies 管控版本） -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>

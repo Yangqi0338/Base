@@ -4,6 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiImageProviderApi;
+import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiImageStorageApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiWalletApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiTaskRepository;
 import com.newzkl.platform.base.biz.ai.domain.calllog.AiTaskCallLogContext;
@@ -57,9 +58,25 @@ public class AiImageDomain {
     private static final AiTaskBizType BIZ_TYPE = AiTaskBizType.IMAGE;
 
     /**
+     * 供应商生成类状态: 需回源供应商推进
+     */
+    private static final List<AiTaskStatus> POLLING_STATUSES =
+            List.of(AiTaskStatus.PENDING, AiTaskStatus.GENERATING);
+
+    /**
+     * 待转存状态: 不查供应商, 只推进我方存储
+     */
+    private static final List<AiTaskStatus> STORING_STATUSES = List.of(AiTaskStatus.STORING);
+
+    /**
      * 提交失败提示
      */
     private static final String MESSAGE_SUBMIT_FAILED = "模型调用失败，营销金已退回";
+
+    /**
+     * 出图结果为空提示
+     */
+    private static final String MESSAGE_EMPTY_IMAGE = "供应商出图结果为空，营销金已退回";
 
     /**
      * 生成超时提示
@@ -82,6 +99,7 @@ public class AiImageDomain {
     private final AiImageSceneStrategyFactory strategyFactory;
     private final AiWalletApi walletApi;
     private final AiImageProviderApi providerApi;
+    private final AiImageStorageApi storageApi;
     private final AiImageSettlementDomain settlement;
     private final AiTaskCallLogDomain callLogDomain;
 
@@ -135,7 +153,7 @@ public class AiImageDomain {
         SubmitOutcome outcome = submit(command, accountId, taskNo, quote);
         if (outcome.providerTaskId() == null) {
             // 3) 置失败 + 返还: 同一事务, 且条件更新命中才返还
-            settlement.failAndRefund(task, AiTaskStatus.FAILED, null, null, MESSAGE_SUBMIT_FAILED);
+            settlement.failAndRefund(task, null, MESSAGE_SUBMIT_FAILED);
             return new AiImageGenerateRes(taskNo, AiTaskStatus.FAILED,
                     statusName(AiTaskStatus.FAILED), quote.revenue(), walletApi.marketingBalance(accountId),
                     MESSAGE_SUBMIT_FAILED);
@@ -174,7 +192,23 @@ public class AiImageDomain {
      * @return 本轮进入终态的任务数
      */
     public int pollUnfinished(int limit, long timeoutSeconds) {
-        List<AiTaskDTO> tasks = taskRepository.listUnfinished(BIZ_TYPE, limit);
+        // 分两批捡取: 生成类任务会被超时收尾, 转存类任务只重试存储;
+        // 混在一批里会让积压的转存任务挤占额度, 导致生成中的任务迟迟不能推进
+        int finished = advanceBatch(taskRepository.listUnfinished(BIZ_TYPE, POLLING_STATUSES, limit), timeoutSeconds);
+        finished += advanceBatch(taskRepository.listUnfinished(BIZ_TYPE, STORING_STATUSES, limit), timeoutSeconds);
+        return finished;
+    }
+
+    /**
+     * 批量推进同状态的一批任务
+     *
+     * <p>单条异常只记日志, 不影响整批</p>
+     *
+     * @param tasks          待推进任务
+     * @param timeoutSeconds 超时阈值(秒)
+     * @return 本轮进入终态的任务数
+     */
+    private int advanceBatch(List<AiTaskDTO> tasks, long timeoutSeconds) {
         int finished = 0;
         for (AiTaskDTO task : tasks) {
             try {
@@ -196,6 +230,10 @@ public class AiImageDomain {
      * @return 是否已进入终态
      */
     private boolean advance(AiTaskDTO task, long timeoutSeconds) {
+        // 已出图待转存: 不查供应商, 直接推进我方存储
+        if (task.getStatus() == AiTaskStatus.STORING) {
+            return transferToStorage(task);
+        }
         // 已扣款但未提交成功(极端窗口): 无供应商任务号可回源, 超时即返还
         if (task.getProviderTaskId() == null) {
             return failWithTimeout(task, timeoutSeconds);
@@ -208,22 +246,57 @@ public class AiImageDomain {
             return false;
         }
         if (result.status() == AiImageDrawStatus.SUCCESS) {
-            // TODO 存储平台 OSS 并加隐形水印 + 产出内容复审(过审才可上架): 当前直接回用供应商图片地址
-            if (taskRepository.updateFinished(task.getTaskNo(), AiTaskStatus.SUCCESS, result.imageUrls(),
-                    result.detailJson(), null) > 0) {
+            // 先落供应商原始链接并置转存中, 实际转存交给下一轮, 避免本轮回源批次阻塞在网络下载上
+            if (taskRepository.updateGenerated(task.getTaskNo(), result.imageUrls(), result.detailJson()) > 0) {
                 recordFinal(task, AiTaskCallLogStatus.SUCCESS, null);
             }
-            return true;
+            return false;
         }
         if (result.status() != AiImageDrawStatus.GENERATING) {
             String message = failMessage(result);
-            if (settlement.failAndRefund(task, AiTaskStatus.FAILED, null, result.detailJson(), message)) {
+            if (settlement.failAndRefund(task, result.detailJson(), message)) {
                 recordFinal(task, logStatus(result.status()), message);
             }
             return true;
         }
         // 供应商仍在生成: 超过阈值判超时, 否则留待下一轮
         return failWithTimeout(task, timeoutSeconds);
+    }
+
+    /**
+     * 转存供应商图片到我方存储并置成功
+     *
+     * <p>下载与上传都是远程调用, 不能用数据库事务包住(远程写入无法随事务回滚);
+     * 一致性由「转存中状态 + 按任务号固定的对象键」达成: 整批成功才落库对外可见,
+     * 任一图片失败则整体不落库, 任务留在转存中由下一轮重试, 原始链接已在库不丢图;
+     * 重试覆盖同一对象键, 不会产生多余文件</p>
+     *
+     * @param task 任务
+     * @return 是否已进入终态
+     */
+    private boolean transferToStorage(AiTaskDTO task) {
+        List<String> providerUrls = task.getProviderUrls();
+        if (providerUrls == null || providerUrls.isEmpty()) {
+            // 出图成功却没有图片: 无法对外展示, 按失败收尾并返还
+            if (settlement.failAndRefund(task, null, MESSAGE_EMPTY_IMAGE)) {
+                recordFinal(task, AiTaskCallLogStatus.FAILED, MESSAGE_EMPTY_IMAGE);
+            }
+            return true;
+        }
+        List<String> ossUrls;
+        try {
+            ossUrls = storageApi.transfer(task.getTaskNo(), providerUrls);
+        } catch (Exception e) {
+            // 保留转存中状态待下一轮重试; 图片已生成, 不返还也不置失败
+            log.error("生图转存失败待重试 taskNo={} count={}, {}", task.getTaskNo(), providerUrls.size(), e.getMessage());
+            return false;
+        }
+        if (taskRepository.updateStored(task.getTaskNo(), ossUrls) <= 0) {
+            // 并发下已被其它轮次置成功, 视为完成
+            log.warn("生图转存落库未命中 taskNo={}", task.getTaskNo());
+        }
+        log.info("生图转存完成 taskNo={} count={}", task.getTaskNo(), ossUrls.size());
+        return true;
     }
 
     /**
@@ -237,7 +310,7 @@ public class AiImageDomain {
         if (!timedOut(task, timeoutSeconds)) {
             return false;
         }
-        if (!settlement.failAndRefund(task, AiTaskStatus.FAILED, null, null, MESSAGE_TIMEOUT)) {
+        if (!settlement.failAndRefund(task, null, MESSAGE_TIMEOUT)) {
             // 已被并发流转抢先, 视为终态, 不重复返还
             return true;
         }
@@ -495,9 +568,10 @@ public class AiImageDomain {
      * @return 任务结果
      */
     private static AiImageTaskRes toRes(AiTaskDTO task) {
-        List<String> resultUrls = task.getResultUrls();
+        // 对外只暴露我方存储地址: 转存完成前为空, 供应商临时地址不外泄
+        List<String> ossUrls = task.getOssUrls();
         return new AiImageTaskRes(task.getTaskNo(), sceneOf(task.getScene()), task.getStatus(),
-                statusName(task.getStatus()), resultUrls, task.getErrorMsg(), task.getCost(), task.getCreateTime());
+                statusName(task.getStatus()), ossUrls, task.getErrorMsg(), task.getCost(), task.getCreateTime());
     }
 
     /**

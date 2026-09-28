@@ -33,8 +33,9 @@ public class QiniuProperties {
 
     /**
      * 访问域名
+     * @ext 必须绑定到 bucket 对应空间，上传成功不代表其他域名可以访问该对象
      */
-    public static String domain = "https://oss.jiufucloud.com";
+    public static String domain = "https://zztp.zzxyg88.com";
 
     /**
      * 签名过期时间
