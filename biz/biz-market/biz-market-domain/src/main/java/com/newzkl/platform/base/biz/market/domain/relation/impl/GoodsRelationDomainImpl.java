@@ -71,7 +71,7 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
         List<Long> goodsIds = req.getGoodsIds().stream()
                 .filter(Objects::nonNull)
                 .distinct()
-                .collect(Collectors.toList());
+                .toList();
         goodsIds.forEach(x -> {
             GoodsRelationQuery query = new GoodsRelationQuery();
             query.setMarketId(req.getMarketId());
