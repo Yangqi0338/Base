@@ -67,7 +67,12 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
     @Transactional(rollbackFor = Exception.class)
     public List<Long> saveGoodsRelation(SaveGoodsRelationReq req) {
         List<MarketGoodsRelationDTO> marketGoodsRelations = new ArrayList<>();
-        req.getGoodsIds().forEach(x -> {
+        // 同批去重去空: 请求内重复 id 会在落库前检查中双双通过, 造成重复关系与计数虚增
+        List<Long> goodsIds = req.getGoodsIds().stream()
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+        goodsIds.forEach(x -> {
             GoodsRelationQuery query = new GoodsRelationQuery();
             query.setMarketId(req.getMarketId());
             query.setRelationType(req.getRelationType());
