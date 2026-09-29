@@ -25,13 +25,21 @@ public class SuitImageStrategy implements AiImageSceneStrategy {
     private static final String DEFAULT_RATIO = "1:1";
     private static final String DEFAULT_RESOLUTION = "2K";
     private static final String DEFAULT_LANGUAGE = "en";
-    /** 主图(场景图)默认张数 */
+    /**
+     * 主图(场景图)默认张数
+     */
     private static final int DEFAULT_SCENE_COUNT = 1;
-    /** 详情图默认张数 */
+    /**
+     * 详情图默认张数
+     */
     private static final int DEFAULT_DETAIL_COUNT = 2;
-    /** 卖点图默认张数 */
+    /**
+     * 卖点图默认张数
+     */
     private static final int DEFAULT_SELL_POINT_COUNT = 1;
-    /** A+ 图默认张数(不生成) */
+    /**
+     * A+ 图默认张数(不生成)
+     */
     private static final int DEFAULT_APLUS_COUNT = 0;
 
     @Override
@@ -64,7 +72,7 @@ public class SuitImageStrategy implements AiImageSceneStrategy {
                 input != null ? input.aplusRefImageUrls() : null,
                 StrUtil.blankToDefault(input != null ? input.outputLanguage() : null, DEFAULT_LANGUAGE));
         return new AiImageDrawCommand(
-                AiImageScene.SUIT,
+                req.modelId(), AiImageScene.SUIT,
                 req.imageUrls(),
                 req.itemTitle(),
                 itemDescription,

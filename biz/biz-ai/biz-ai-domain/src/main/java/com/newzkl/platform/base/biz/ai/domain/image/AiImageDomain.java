@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiImageProviderApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiImageStorageApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiWalletApi;
+import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiModelConfigApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiTaskRepository;
 import com.newzkl.platform.base.biz.ai.domain.calllog.AiTaskCallLogContext;
 import com.newzkl.platform.base.biz.ai.domain.calllog.AiTaskCallLogDomain;
@@ -39,8 +40,8 @@ import java.util.List;
  * AI 做图领域服务
  *
  * <p>编排生图主流程: 余额判断 → 预扣 → 提交供应商 → 落任务态 → 轮询结果/失败返还;
- * 每次模型调用尝试同步落一条调用日志供运营查询。任务落 {@code ai_task}(bizType=IMAGE),
- * 与生视频共用一套状态机。先审后调的内容审核与平台 OSS 存储(含水印)见方法内 TODO</p>
+ * 每次模型调用尝试同步落一条调用日志供运营查询; 任务落 {@code ai_task}(bizType=IMAGE),
+ * 与生视频共用一套状态机; 先审后调的内容审核与平台 OSS 存储(含水印)见方法内 TODO</p>
  */
 @Slf4j
 @Service
@@ -102,6 +103,7 @@ public class AiImageDomain {
     private final AiImageStorageApi storageApi;
     private final AiImageSettlementDomain settlement;
     private final AiTaskCallLogDomain callLogDomain;
+    private final AiModelConfigApi modelConfigApi;
 
     /**
      * 查询营销金余额
@@ -117,7 +119,7 @@ public class AiImageDomain {
      * 发起生图任务
      *
      * <p>先判余额(不足直接引导充值, 不落任务不扣费) → 落任务 → 预扣营销金 → 提交供应商(失败重试 1 次,
-     * 仍失败返还并置失败)。同账号同幂等键复用已有任务, 不重复扣费</p>
+     * 仍失败返还并置失败); 同账号同幂等键复用已有任务, 不重复扣费</p>
      *
      * @param accountId 账号 ID
      * @param req       发起请求
@@ -131,9 +133,13 @@ public class AiImageDomain {
                     exist.getCost(), walletApi.marketingBalance(accountId), "请勿重复提交");
         }
 
+        com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO sceneConfig =
+                modelConfigApi.requireImageScene(req.modelId(), req.scene().name());
         AiImageSceneStrategy strategy = strategyFactory.get(req.scene());
         String itemDescription = promptResolver.resolve(req.scene(), req.itemDescription());
         AiImageDrawCommand command = strategy.build(req, itemDescription);
+        command = applySceneDefaults(command, req, sceneConfig);
+        validateSceneConfig(command, sceneConfig);
         AiImagePrice quote = AiImagePricingRule.quote(command, pricing);
         if (!quote.positive()) {
             throw new BusinessException(BaseErrorCode.PARAM, "生图单价未配置或出图张数为0");
@@ -169,6 +175,60 @@ public class AiImageDomain {
     }
 
     /**
+     * 按模型场景配置补齐绘图指令的默认出图参数
+     *
+     * @param command 场景策略装配的原始绘图指令
+     * @param request 生图统一入参
+     * @param config  模型场景配置
+     * @return 补齐默认值后的绘图指令
+     */
+    private static AiImageDrawCommand applySceneDefaults(AiImageDrawCommand command,
+                                                          AiImageDrawRequest request,
+                                                          com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO config) {
+        String ratio = StrUtil.isBlank(request.ratio()) && config.getRatios() != null
+                && !config.getRatios().isEmpty() ? config.getRatios().get(0) : command.ratio();
+        String resolution = StrUtil.isBlank(request.resolution()) && config.getResolutions() != null
+                && !config.getResolutions().isEmpty() ? config.getResolutions().get(0) : command.resolution();
+        Integer count = command.count();
+        if (command.scene() == AiImageScene.SCENE && request.count() == null
+                && config.getOutputCountLimit() != null && config.getOutputCountLimit() > 0) {
+            count = Math.min(1, config.getOutputCountLimit());
+        }
+        return new AiImageDrawCommand(command.modelId(), command.scene(), command.imageUrls(), command.itemTitle(),
+                command.itemDescription(), count, command.suit(), ratio, resolution);
+    }
+
+    /**
+     * 校验绘图指令参数是否超出模型场景能力范围
+     *
+     * @param command 补齐默认值后的绘图指令
+     * @param config  模型场景配置
+     */
+    private static void validateSceneConfig(AiImageDrawCommand command,
+                                            com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO config) {
+        if (config.getInputImageCount() != null && command.imageUrls() != null
+                && command.imageUrls().size() > config.getInputImageCount()) {
+            throw new BusinessException(BaseErrorCode.PARAM, "商品图数量超过模型场景限制");
+        }
+        if (config.getDescriptionLimit() != null && command.itemDescription() != null
+                && command.itemDescription().length() > config.getDescriptionLimit()) {
+            throw new BusinessException(BaseErrorCode.PARAM, "商品描述超过模型场景限制");
+        }
+        if (config.getRatios() != null && !config.getRatios().isEmpty()
+                && command.ratio() != null && !config.getRatios().contains(command.ratio())) {
+            throw new BusinessException(BaseErrorCode.PARAM, "图片比例不在模型场景支持范围");
+        }
+        if (config.getResolutions() != null && !config.getResolutions().isEmpty()
+                && command.resolution() != null && !config.getResolutions().contains(command.resolution())) {
+            throw new BusinessException(BaseErrorCode.PARAM, "图片分辨率不在模型场景支持范围");
+        }
+        if (config.getOutputCountLimit() != null
+                && AiImagePricingRule.quantity(command) > config.getOutputCountLimit()) {
+            throw new BusinessException(BaseErrorCode.PARAM, "输出数量超过模型场景限制");
+        }
+    }
+
+    /**
      * 查询任务结果
      *
      * <p>只读本地任务表, 不直连供应商; 生成中任务的终态由轮询任务推进</p>
@@ -184,7 +244,7 @@ public class AiImageDomain {
     /**
      * 推进未完成任务
      *
-     * <p>服务端主动轮询入口: 逐条回源供应商收敛终态; 仍未出图且已超过阈值判为超时, 置失败并返还营销金。
+     * <p>服务端主动轮询入口: 逐条回源供应商收敛终态; 仍未出图且已超过阈值判为超时, 置失败并返还营销金;
      * 单条异常只记日志, 不影响整批, 交由下一轮重试</p>
      *
      * @param limit          单轮最多处理条数
@@ -495,6 +555,7 @@ public class AiImageDomain {
         task.setTaskNo(taskNo);
         task.setBizType(BIZ_TYPE);
         task.setAccountId(accountId);
+        task.setModelId(req.modelId());
         task.setScene(req.scene().name());
         task.setStatus(AiTaskStatus.PENDING);
         task.setCost(quote.revenue());

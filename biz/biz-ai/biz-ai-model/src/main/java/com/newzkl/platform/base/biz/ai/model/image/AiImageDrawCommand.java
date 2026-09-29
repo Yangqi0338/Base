@@ -8,6 +8,7 @@ import java.util.List;
  * <p>领域按场景装配出的供应商无关指令, 由供应商通道翻译为具体协议;
  * 各类型张数决定按张计费的合计</p>
  *
+ * @param modelId         使用的模型 ID
  * @param scene           场景卡片
  * @param imageUrls       商品图地址列表
  * @param itemTitle       商品名称(套图使用)
@@ -18,6 +19,7 @@ import java.util.List;
  * @param resolution      生成图分辨率
  */
 public record AiImageDrawCommand(
+        Long modelId,
         AiImageScene scene,
         List<String> imageUrls,
         String itemTitle,

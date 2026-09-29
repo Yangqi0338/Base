@@ -36,6 +36,11 @@ public class AiTaskDTO {
     private Long accountId;
 
     /**
+     * 使用的模型 ID
+     */
+    private Long modelId;
+
+    /**
      * 场景代码
      * @ext 生图取场景枚举名, 生视频取视频场景码
      */

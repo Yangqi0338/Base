@@ -42,7 +42,7 @@ public class AiImageServiceImpl implements AiImageService {
 
     @Override
     public AiImageGenerateRes generateScene(Long accountId, AiImageSceneGenerateReq req) {
-        AiImageDrawRequest drawRequest = new AiImageDrawRequest(AiImageScene.SCENE, req.imageUrls(), null,
+        AiImageDrawRequest drawRequest = new AiImageDrawRequest(req.modelId(), AiImageScene.SCENE, req.imageUrls(), null,
                 req.itemDescription(), req.count(), null,
                 req.ratio(), req.resolution(), req.idempotentKey());
         return aiImageDomain.create(accountId, drawRequest, pricing());
@@ -54,7 +54,7 @@ public class AiImageServiceImpl implements AiImageService {
                 req.detailImgNonWhiteBgCount(), req.detailImgWhiteBgCount(), req.aplusNum(), req.aplusProNum(),
                 req.aplusProGenMobile(), req.sceneRefImageUrls(), req.aplusRefImageUrls(),
                 req.outputLanguage() != null ? req.outputLanguage().getCode() : null);
-        AiImageDrawRequest drawRequest = new AiImageDrawRequest(AiImageScene.SUIT, req.imageUrls(), req.itemTitle(),
+        AiImageDrawRequest drawRequest = new AiImageDrawRequest(req.modelId(), AiImageScene.SUIT, req.imageUrls(), req.itemTitle(),
                 req.itemDescription(), null, suit, req.ratio(), req.resolution(), req.idempotentKey());
         return aiImageDomain.create(accountId, drawRequest, pricing());
     }

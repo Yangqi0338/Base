@@ -1,0 +1,54 @@
+package com.newzkl.platform.base.biz.ai.model.model;
+
+import lombok.Data;
+
+import java.util.List;
+
+/**
+ * 模型及场景配置响应
+ */
+@Data
+public class AiModelConfigRes {
+
+    /**
+     * 模型 ID
+     */
+    private Long id;
+
+    /**
+     * 模型编码
+     */
+    private String modelCode;
+
+    /**
+     * 模型名称
+     */
+    private String modelName;
+
+    /**
+     * 供应商代码
+     * @ext 模型归属的供应商通道标识
+     */
+    private String providerCode;
+
+    /**
+     * 模型能力类型
+     */
+    private AiModelType modelType;
+
+    /**
+     * 模型运行状态
+     * @ext 取 AiModelStatus 状态码
+     */
+    private Integer status;
+
+    /**
+     * 模型图标
+     */
+    private String icon;
+
+    /**
+     * 场景配置列表
+     */
+    private List<AiModelSceneDTO> scenes;
+}
