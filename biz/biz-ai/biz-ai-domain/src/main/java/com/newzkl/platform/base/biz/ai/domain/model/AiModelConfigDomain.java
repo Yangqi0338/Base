@@ -60,13 +60,13 @@ public class AiModelConfigDomain {
      */
     public Long save(AiModelSaveReq req) {
         // 保存不接受客户端主键, 一律按编码定位: 命中转更新, 未命中新增
-        Long modelId = repository.findByCode(req.modelCode()).map(AiModelDTO::getId).orElse(null);
+        Long modelId = repository.findByCode(req.getModelCode()).map(AiModelDTO::getId).orElse(null);
         AiModelDTO.AiModelDTOBuilder builder = AiModelDTO.builder()
-                .id(modelId).modelCode(req.modelCode()).modelName(req.modelName())
-                .providerCode(req.providerCode()).modelType(req.modelType()).icon(req.icon());
-        AiModelDTO model = builder.scenes(req.scenes().stream().map(scene -> {
+                .id(modelId).modelCode(req.getModelCode()).modelName(req.getModelName())
+                .providerCode(req.getProviderCode()).modelType(req.getModelType()).icon(req.getIcon());
+        AiModelDTO model = builder.scenes(req.getScenes().stream().map(scene -> {
             AiModelSceneCode code = parseScene(scene.sceneCode());
-            if (code.getModelType() != req.modelType()) {
+            if (code.getModelType() != req.getModelType()) {
                 throw new BusinessException(BaseErrorCode.PARAM, "模型类型与场景不匹配");
             }
             if (scene.minDuration() != null && scene.maxDuration() != null
