@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.ai.model.template;
 import lombok.Data;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 平台内容模板查询结果
@@ -25,7 +26,7 @@ public class ContentTemplateRes {
     /**
      * 单个使用场景代码
      */
-    private String category;
+    private List<String> sceneCodes;
     /**
      * 运营展示名称
      */

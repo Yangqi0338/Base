@@ -17,13 +17,13 @@ import org.dromara.autotable.annotation.mysql.MysqlTypeConstant;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-@TableName("content_template")
+@TableName("ai_prompt_template")
 @TableIndexes({
         @TableIndex(name = "code", type = IndexTypeEnum.UNIQUE, fields = {"templateCode"}),
-        @TableIndex(name = "type_category_name", type = IndexTypeEnum.UNIQUE,
-                fields = {"type", "category", "name", "delFlag"}),
+        @TableIndex(name = "type_name", type = IndexTypeEnum.UNIQUE,
+                fields = {"type", "name", "delFlag"}),
         @TableIndex(name = "type_status_sort", fields = {"type", "status", "delFlag", "sort", "id"}),
-        @TableIndex(name = "type_category_status", fields = {"type", "category", "status", "delFlag"})
+        @TableIndex(name = "type_status", fields = {"type", "status", "delFlag"})
 })
 public class ContentTemplateDO extends BaseDO {
 
@@ -44,18 +44,10 @@ public class ContentTemplateDO extends BaseDO {
     private String type;
 
     /**
-     * 使用场景代码
-     * @ext 一条模板对应一个场景，未指定时使用 GENERAL
-     */
-    @ColumnNotNull(true)
-    @ColumnType(length = 64)
-    private String category;
-
-    /**
      * 运营展示名称
      */
     @ColumnNotNull(true)
-    @ColumnType(length = 128)
+    @ColumnType(length = 15)
     private String name;
 
     /**
