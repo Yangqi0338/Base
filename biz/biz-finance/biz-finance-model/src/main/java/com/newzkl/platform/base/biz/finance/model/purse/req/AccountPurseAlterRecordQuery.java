@@ -38,8 +38,8 @@ public class AccountPurseAlterRecordQuery extends BizPageQuery {
     private List<PurseEnum.AlterType> alterTypeList;
 
     /**
-     * 字符串关联键精确过滤
-     * @ext 承载动账幂等键(如 AI 任务号/赠送单号), 用于同键动账存在性判定
+     * 业务单号关联键
+     * @ext 动账幂等查重按此键匹配
      */
     private String joinRecordKey;
 

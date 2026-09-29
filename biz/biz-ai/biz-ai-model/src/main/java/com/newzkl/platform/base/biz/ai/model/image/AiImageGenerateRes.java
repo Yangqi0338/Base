@@ -1,19 +1,23 @@
 package com.newzkl.platform.base.biz.ai.model.image;
 
+import com.newzkl.platform.base.biz.ai.model.task.AiTaskStatus;
+import com.newzkl.platform.base.common.core.model.money.Money;
+
 /**
- * AI 生图受理结果
+ * AI 生图发起结果
  *
- * @author Reach
+ * @param taskNo     本平台任务号
+ * @param status     任务状态
+ * @param statusName 状态展示名
+ * @param cost       本次冻结消耗
+ * @param balance    扣减后营销金余额
+ * @param message    附加提示(失败原因等)
  */
 public record AiImageGenerateRes(
-        /** 业务幂等键(即任务关联的动账幂等键) */
-        String bizNo,
-        /** 是否受理成功 */
-        Boolean accepted,
-        /** 已预扣算力是否已返还(提交异常同步返还时为 true) */
-        Boolean refunded,
-        /** 受理后算力余额 */
-        Integer balance,
-        /** 结果说明 */
+        String taskNo,
+        AiTaskStatus status,
+        String statusName,
+        Money cost,
+        Money balance,
         String message) {
 }

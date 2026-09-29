@@ -45,10 +45,15 @@
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>biz-market-facade</artifactId>
         </dependency>
-        <!-- 算力钱包端口实现（跨域调用财务契约） -->
+        <!-- AI 做图消耗走财务域营销金账户（跨域仅在此触碰 PurseFacade） -->
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>biz-finance-facade</artifactId>
+        </dependency>
+        <!-- 调用日志回填供应商名称（跨域仅在此触碰 AccountFacade） -->
+        <dependency>
+            <groupId>com.newzkl.platform.Base</groupId>
+            <artifactId>biz-account-facade</artifactId>
         </dependency>
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
@@ -59,6 +64,17 @@
             <groupId>com.dtflys.forest</groupId>
             <artifactId>forest-spring-boot3-starter</artifactId>
             <version>1.7.6</version>
+        </dependency>
+        <!-- 七牛对象存储 SDK（AI 产出转存我方 OSS，版本由 Base 父 pom 管理） -->
+        <dependency>
+            <groupId>com.qiniu</groupId>
+            <artifactId>qiniu-java-sdk</artifactId>
+        </dependency>
+        <!-- 单测: junit5 + mockito（spring-boot-dependencies 管控版本） -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>org.projectlombok</groupId>

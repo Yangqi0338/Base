@@ -120,7 +120,11 @@ public class GoodsRelationRepositoryImpl implements GoodsRelationRepository {
 
     @Override
     public void batchSaveGoodsRelation(List<MarketGoodsRelationDTO> marketGoodsRelations) {
-        marketRelationDAO.insert(TransferUtils.transfers(marketGoodsRelations, MarketRelationDO.class));
+        List<MarketRelationDO> relationList = TransferUtils.transfers(marketGoodsRelations, MarketRelationDO.class,
+                (s, t) -> {
+                    t.setTargetId(s.getGoodsId());
+                });
+        marketRelationDAO.insert(relationList);
     }
 
     @Override

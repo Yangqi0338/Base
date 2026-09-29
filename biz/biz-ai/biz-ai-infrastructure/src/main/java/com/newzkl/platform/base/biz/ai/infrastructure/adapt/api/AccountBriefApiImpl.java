@@ -1,0 +1,49 @@
+package com.newzkl.platform.base.biz.ai.infrastructure.adapt.api;
+
+import cn.hutool.core.collection.CollUtil;
+import com.newzkl.platform.base.biz.account.facade.AccountFacade;
+import com.newzkl.platform.base.biz.ai.domain.adapt.api.AccountBriefApi;
+import com.newzkl.platform.base.common.ddd.facade.AccountGroupVO;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 账号基础信息端口实现
+ *
+ * <p>经 {@link AccountFacade} 调 biz-account 账号能力; Base 当前为单体, facade 实现同上下文,
+ * 直接按接口注入即可, 将来拆服务时改远程 consumer, 本类与领域层零改动</p>
+ *
+ * @author Reach
+ */
+@Component("aiAccountBriefApi")
+@RequiredArgsConstructor
+public class AccountBriefApiImpl implements AccountBriefApi {
+
+    private final AccountFacade accountFacade;
+
+    @Override
+    public Map<Long, String> accountNameByIds(List<Long> accountIdList) {
+        if (CollUtil.isEmpty(accountIdList)) {
+            return Collections.emptyMap();
+        }
+        // AI 做图账号均为供应商, 按供应商端批量查
+        List<AccountGroupVO> accountList = accountFacade.listAccountByIds(
+                AccountEnum.Client.SUPPLIER, accountIdList);
+        if (CollUtil.isEmpty(accountList)) {
+            return Collections.emptyMap();
+        }
+        Map<Long, String> nameMap = new HashMap<>();
+        for (AccountGroupVO vo : accountList) {
+            if (vo.getId() != null) {
+                nameMap.put(vo.getId(), vo.getNickname());
+            }
+        }
+        return nameMap;
+    }
+}

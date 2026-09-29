@@ -111,11 +111,17 @@ public class PurseController {
      * {@code gys-admin/src/views/finance/financeList.vue:229} 是
      * {@code result.list.forEach(...)} 无可选链, 不改会抛 TypeError 整页白屏</p>
      *
+     * <p>数据隔离: 非平台端 (ADMIN 之外) 强制只查当前登录账户的记录, 入参 accountId 不生效</p>
+     *
      * @param req 变动记录查询
      * @return 变动记录分页
      */
     @PostMapping("/queryAccountPurseAlterRecords")
     public PlatformResult<Page<AccountPurseAlterRecordVO>> queryAccountPurseAlterRecords(@RequestBody @Valid AccountPurseAlterRecordQuery req) {
+        // 数据隔离: 非平台端强制只查当前登录账户, 入参 accountId 不生效 (对齐 queryAccountPurse 口径)
+        if (SecurityUtils.getClient() != AccountEnum.Client.ADMIN) {
+            req.setAccountId(SecurityUtils.getAccountId());
+        }
         if (req.getAccountType() == null) {
             req.setAccountType(PurseEnum.User.getByRole(SecurityUtils.getIdentity()));
         }

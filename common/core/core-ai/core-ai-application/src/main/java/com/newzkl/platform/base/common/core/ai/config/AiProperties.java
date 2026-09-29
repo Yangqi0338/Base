@@ -45,6 +45,35 @@ public class AiProperties {
     /** 蜂鸟 AI API Key（敏感，放 Nacos） */
     private String fengniaoApiKey;
 
+    // ==================== Image（生图，走绘蛙/阿里云市场）====================
+
+    /** 绘蛙生图 base-url */
+    private String huiwaBaseUrl = "https://genimage.market.alicloudapi.com";
+
+    /** 绘蛙 APPCODE（敏感，放 Nacos） */
+    private String huiwaAppCode;
+
+    /** 场景图单张售价（元） */
+    private String imageSceneUnitPrice = "0.60";
+
+    /** 场景图单张成本（元） */
+    private String imageSceneUnitCost = "0.30";
+
+    /** 套图非A+图单张售价（元） */
+    private String imageSuitUnitPrice = "0.60";
+
+    /** 套图非A+图单张成本（元） */
+    private String imageSuitUnitCost = "0.30";
+
+    /** A+图单张售价（元） */
+    private String imageAplusUnitPrice = "0.80";
+
+    /** A+图单张成本（元） */
+    private String imageAplusUnitCost = "0.40";
+
+    /** 生图未出图判定超时的秒数（超过则置失败并返还营销金） */
+    private long imageTimeoutSeconds = 1800;
+
     // ==================== Embedding（向量化）====================
 
     /** Embedding 默认模型名（与 spring.ai.openai.embedding.options.model 同步，供业务层读取） */
@@ -79,31 +108,6 @@ public class AiProperties {
      * 运营可在 Nacos 热更新提示词内容
      */
     private Map<String, String> prompts;
-
-    // ==================== Compute（算力消耗）====================
-
-    /**
-     * 算力消耗配置
-     * @ext 非敏感配置; 单价调整走 Nacos 热更, 新任务按新值预扣, 在途动账按落账时点快照核销
-     */
-    private Compute compute = new Compute();
-
-    /**
-     * 算力消耗配置项
-     */
-    @Data
-    public static class Compute {
-
-        /** 生图单任务消耗算力
-         * @ext 整数算力; 预扣时随任务冻结快照, 调价后存量任务不按新值重算
-         */
-        private Integer imageCost = 4;
-
-        /** 生视频单任务消耗算力
-         * @ext 整数算力; 与 imageCost 同口径热更
-         */
-        private Integer videoCost = 16;
-    }
 
     /**
      * 获取指定 agentType 的提示词（Nacos 热更新友好）

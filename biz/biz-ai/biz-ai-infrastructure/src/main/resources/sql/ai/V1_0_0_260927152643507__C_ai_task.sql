@@ -1,0 +1,31 @@
+CREATE TABLE `ai_task` (
+  `id` bigint NOT NULL COMMENT '主键ID',
+  `task_no` varchar(64) NOT NULL COMMENT '本平台任务号(兼作钱包动账的业务单号)',
+  `biz_type` varchar(32) NOT NULL COMMENT '业务类型(取 AiTaskBizType 枚举名)',
+  `account_id` bigint NOT NULL COMMENT '账号 ID',
+  `scene` varchar(32) NOT NULL COMMENT '场景代码(生图取场景枚举名, 生视频取视频场景码)',
+  `status` tinyint NOT NULL COMMENT '任务状态(取 AiTaskStatus 状态码)',
+  `provider_task_id` bigint NULL COMMENT '供应商任务号',
+  `provider_status` int NULL COMMENT '供应商任务状态快照',
+  `cost` bigint NOT NULL COMMENT '冻结消耗(落库为分; 返还与核销一律读此快照)',
+  `model_cost` bigint NULL COMMENT '模型成本(落库为分; 平台成本冻结快照, 仅用于调用日志计费展示)',
+  `quantity` int NULL COMMENT '计费张数(按张计费的产出张数快照)',
+  `attempt_count` int NULL COMMENT '供应商提交尝试次数(用于日志判定是否重试后达成)',
+  `request_params` text NULL COMMENT '请求参数快照(JSON 字符串)',
+  `result_urls` text NULL COMMENT '产出地址列表(JSON 数组字符串; 图片为多张, 视频为单条)',
+  `result_detail` text NULL COMMENT '结果明细(供应商返回的完整结果 JSON, 承载介质专属字段(时长/尺寸))',
+  `error_msg` varchar(500) NULL COMMENT '失败原因',
+  `idempotent_key` varchar(64) NULL COMMENT '幂等键(与账号、业务类型组成唯一索引)',
+  `finish_time` datetime NULL COMMENT '完成时间',
+  `executor` json NULL COMMENT '操作人信息',
+  `update_time` datetime NULL COMMENT '更新时间',
+  `del_flag` int NULL DEFAULT 0 COMMENT '逻辑删除标记(正常 0, 删除为 NULL(确保唯一索引生效))',
+  `creator_id` bigint NULL COMMENT '创建人id',
+  `create_time` datetime NULL COMMENT '创建时间',
+  PRIMARY KEY (`id`),
+  INDEX `auto_idx_account_type_status`(`account_id`, `biz_type`, `status`, `del_flag`, `id`),
+  UNIQUE INDEX `auto_idx_account_type_idempotent`(`account_id`, `biz_type`, `idempotent_key`),
+  UNIQUE INDEX `auto_idx_task_no`(`task_no`)
+) COMMENT = 'AI 生成任务数据实体
+
+<p>生图/生视频共用一张任务表, 差异只在产出载体与供应商通道</p>';

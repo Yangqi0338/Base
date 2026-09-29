@@ -8,6 +8,7 @@ import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDom
 import com.newzkl.platform.base.biz.finance.domain.purse.service.TripartitePurseDomain;
 import com.newzkl.platform.base.biz.finance.facade.PurseFacade;
 import com.newzkl.platform.base.biz.finance.facade.model.AccountTripartitePurseRpcVO;
+import com.newzkl.platform.base.biz.finance.facade.model.InitFinanceReq;
 import com.newzkl.platform.base.biz.finance.facade.model.PurseAlterRpcReq;
 import com.newzkl.platform.base.biz.finance.facade.model.PurseBalanceRpcVO;
 import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigSupplierVO;
@@ -23,20 +24,18 @@ import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
-import cn.hutool.core.util.StrUtil;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
-import com.newzkl.platform.base.biz.finance.facade.model.InitFinanceReq;
 import com.newzkl.platform.base.common.ddd.facade.AccountPurseRpcQuery;
-import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 
+@Slf4j
 @Service
 public class PurseFacadeImpl implements PurseFacade {
 
@@ -69,7 +68,6 @@ public class PurseFacadeImpl implements PurseFacade {
             addAccountPurseReqs.add(buildAddAccountPurseReq(req, PurseEnum.Type.SUPPLIER_INCOME));
             addAccountPurseReqs.add(buildAddAccountPurseReq(req, PurseEnum.Type.MARKETING));
             addAccountPurseReqs.add(buildAddAccountPurseReq(req, PurseEnum.Type.GOODS_SEAT));
-            addAccountPurseReqs.add(buildAddAccountPurseReq(req, PurseEnum.Type.AI_TOKEN));
         }
 
         if (req.getPurseUser() == PurseEnum.User.CHANNEL || req.getPurseUser() == PurseEnum.User.MMT_CHANNEL) {
@@ -200,97 +198,76 @@ public class PurseFacadeImpl implements PurseFacade {
         return req;
     }
 
-    /**
-     * 钱包科目出账扣减
-     *
-     * <p>余额条件原子扣减 + 动账一体落库; 幂等键同类型动账已存在时直接拒绝</p>
-     */
     @Override
-    public void purseSubAmount(PurseAlterRpcReq req) {
-        ensurePurse(req);
-        // TODO P1 动账记录 joinRecordKey 升级为唯一索引, 以 DB 约束兜底并发重复提交
-        if (existsAlterRecord(req)) {
-            throw new PlatformException(BaseErrorCode.CUSTOM, "重复的钱包扣减请求: " + req.getBizNo());
+    public void purseDeduct(PurseAlterRpcReq rpcReq) {
+        // 幂等: 同业务单号同类型的出账只允许一次, 兜住重放与重复提交
+        if (existsAlterRecord(rpcReq)) {
+            throw new PlatformException(BaseErrorCode.REPEAT, "重复的动账请求: " + rpcReq.getBizNo());
         }
-        accountPurseDomain.subAmount(buildPurseAlterRecordReq(req));
+        accountPurseDomain.subAmount(toAlterRecordReq(rpcReq));
     }
 
-    /**
-     * 钱包科目入账
-     *
-     * <p>增额计累计 + 动账一体落库; 幂等键同类型动账已存在时直接拒绝</p>
-     */
     @Override
-    public void purseAddAmount(PurseAlterRpcReq req) {
-        ensurePurse(req);
-        if (existsAlterRecord(req)) {
-            throw new PlatformException(BaseErrorCode.CUSTOM, "重复的钱包入账请求: " + req.getBizNo());
-        }
-        accountPurseDomain.addAmount(buildPurseAlterRecordReq(req));
-    }
-
-    /**
-     * 钱包科目返还入账
-     *
-     * <p>增额不计累计(返还原账口径); 幂等键同类型动账已存在时幂等跳过, 不重复入账</p>
-     */
-    @Override
-    public void purseRefundAddAmount(PurseAlterRpcReq req) {
-        ensurePurse(req);
-        if (existsAlterRecord(req)) {
+    public void purseRefund(PurseAlterRpcReq rpcReq) {
+        // 幂等: 同业务单号同类型的返还只入账一次, 兜住重放/人工补单/事务重试, 防重复加钱
+        if (rpcReq.getBizNo() != null && !rpcReq.getBizNo().isBlank() && existsAlterRecord(rpcReq)) {
+            log.warn("钱包返还重复请求已跳过 bizNo={} alterType={}", rpcReq.getBizNo(), rpcReq.getAlterType());
             return;
         }
-        accountPurseDomain.refundAddAmount(buildPurseAlterRecordReq(req));
+        // 返还走 refundAddAmount: 加回余额但不计入累计额度, 与出账成对无痕
+        accountPurseDomain.refundAddAmount(toAlterRecordReq(rpcReq));
     }
 
     /**
-     * 确保动账科目存在
+     * 判断同业务单号同类型的变动记录是否已存在
      *
-     * <p>存量账户开户早于科目上线的场景, 动账前懒建零余额科目(先查后建, 与 initFinance 同模式),
-     * 否则条件更新命中 0 行导致动账失败</p>
+     * <p>资金安全第二道防线: 业务侧的条件更新之外, 再按 {@code bizNo + alterType} 查重。
+     * 未带业务单号时无法查重, 返回 false 交由上游条件更新兜底</p>
+     *
+     * @param rpcReq 动账入参
+     * @return 已存在返回 true
      */
-    private void ensurePurse(PurseAlterRpcReq req) {
-        if (req.getAccountId() == null || req.getAccountType() == null || req.getPurseType() == null) {
-            throw new PlatformException(BaseErrorCode.PARAM, "钱包动账作用域不完整");
+    private boolean existsAlterRecord(PurseAlterRpcReq rpcReq) {
+        if (rpcReq.getBizNo() == null || rpcReq.getBizNo().isBlank()) {
+            return false;
         }
-        AccountPurseQuery query = new AccountPurseQuery();
-        query.setAccountId(req.getAccountId());
-        query.setAccountType(req.getAccountType());
-        query.setPurseType(req.getPurseType());
-        List<AccountPurseVO> purseList = accountPurseDomain.queryAccountPurse(query);
-        if (CollUtil.isNotEmpty(purseList)) {
-            return;
-        }
-        AddAccountPurseReq addReq = new AddAccountPurseReq();
-        addReq.setAccountId(req.getAccountId());
-        addReq.setAccountType(req.getAccountType());
-        addReq.setPurseType(req.getPurseType());
-        accountPurseDomain.addAccountPurse(List.of(addReq));
-    }
-
-    /**
-     * 按幂等键查同类型动账记录是否存在
-     */
-    private boolean existsAlterRecord(PurseAlterRpcReq req) {
-        if (StrUtil.isBlank(req.getBizNo())) {
-            throw new PlatformException(BaseErrorCode.PARAM, "业务幂等键不能为空");
+        PurseEnum.User purseUser = PurseEnum.User.getByRole(rpcReq.getIdentity());
+        if (purseUser == null) {
+            return false;
         }
         AccountPurseAlterRecordQuery query = new AccountPurseAlterRecordQuery();
-        query.setAccountId(req.getAccountId());
-        query.setAccountType(req.getAccountType());
-        query.setPurseType(req.getPurseType());
-        query.setAlterType(req.getAlterType());
-        query.setJoinRecordKey(req.getBizNo());
+        query.setAccountId(rpcReq.getAccountId());
+        // accountType 在 DAO 里是无条件等值条件, 必须显式带上, 否则过滤不出任何记录
+        query.setAccountType(purseUser);
+        query.setPurseType(rpcReq.getPurseType());
+        query.setAlterType(rpcReq.getAlterType());
+        query.setJoinRecordKey(rpcReq.getBizNo());
+        query.resetQuerySingle();
         return CollUtil.isNotEmpty(accountPurseDomain.queryAccountPurseAlterRecords(query).getRecords());
     }
 
     /**
-     * 通用钱包动账请求 → 动账明细入参
+     * 通用动账入参 → 落库变动记录请求
+     *
+     * <p>身份经 {@code PurseEnum.User} 转为客户类型; 作用域三要素(账户/客户类型/科目)缺一不可,
+     * 否则仓储会拼出无 WHERE 的 UPDATE, 故在此前置拦截</p>
+     *
+     * @param rpcReq 通用动账入参
+     * @return 变动记录请求
      */
-    private AccountPurseAlterRecordReq buildPurseAlterRecordReq(PurseAlterRpcReq rpcReq) {
+    private AccountPurseAlterRecordReq toAlterRecordReq(PurseAlterRpcReq rpcReq) {
+        if (rpcReq == null || rpcReq.getAccountId() == null || rpcReq.getIdentity() == null
+                || rpcReq.getPurseType() == null || Money.isNull(rpcReq.getAmount())
+                || rpcReq.getAlterType() == null) {
+            throw new PlatformException(BaseErrorCode.PARAM, "钱包动账参数不完整");
+        }
+        PurseEnum.User purseUser = PurseEnum.User.getByRole(rpcReq.getIdentity());
+        if (purseUser == null) {
+            throw new PlatformException(BaseErrorCode.PARAM, "不支持的账户身份: " + rpcReq.getIdentity());
+        }
         AccountPurseAlterRecordReq req = new AccountPurseAlterRecordReq();
         req.setAccountId(rpcReq.getAccountId());
-        req.setAccountType(rpcReq.getAccountType());
+        req.setAccountType(purseUser);
         req.setPurseType(rpcReq.getPurseType());
         req.setAmount(rpcReq.getAmount());
         req.setAlterType(rpcReq.getAlterType());

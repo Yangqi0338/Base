@@ -78,33 +78,23 @@ public interface PurseFacade {
     List<PurseBalanceRpcVO> queryAccountPurse(AccountPurseRpcQuery req);
 
     /**
-     * 钱包科目出账扣减
+     * 钱包出账扣减
      *
-     * <p>按余额条件原子扣减指定科目并落一条动账记录, 余额不足抛业务异常不落账。
-     * 科目不存在时自动补建零余额科目(覆盖存量账户); 同幂等键同类型动账已存在时拒绝</p>
+     * <p>按账户+身份+科目原子扣减余额并落一条出账变动记录, 余额不足由 DB 条件更新拦截。
+     * 供跨域 AI 任务等先扣后调的消费场景复用, 不承载任何业务状态的流转</p>
      *
-     * @param req 钱包动账请求(账号 / 客户类型 / 科目 / 金额 / 动账类型 / 幂等键)
+     * @param req 动账入参(账户/身份/科目/金额/类型/业务单号)
      */
-    void purseSubAmount(PurseAlterRpcReq req);
+    void purseDeduct(PurseAlterRpcReq req);
 
     /**
-     * 钱包科目入账
+     * 钱包失败返还
      *
-     * <p>指定科目增额并计累计额度, 落一条动账记录; 科目不存在时自动补建。
-     * 同幂等键同类型动账已存在时拒绝</p>
+     * <p>把先前出账的金额无痕退回原科目并落一条返还变动记录, 不计入累计额度。
+     * 返回额一律取调用方冻结快照, 不重读实时定价</p>
      *
-     * @param req 钱包动账请求(账号 / 客户类型 / 科目 / 金额 / 动账类型 / 幂等键)
+     * @param req 动账入参(账户/身份/科目/退还额/类型/业务单号)
      */
-    void purseAddAmount(PurseAlterRpcReq req);
-
-    /**
-     * 钱包科目返还入账
-     *
-     * <p>指定科目增额不计累计额度(返还原账口径), 落一条动账记录; 科目不存在时自动补建。
-     * 同幂等键同类型动账已存在时幂等跳过, 不重复入账</p>
-     *
-     * @param req 钱包动账请求(账号 / 客户类型 / 科目 / 金额 / 动账类型 / 幂等键)
-     */
-    void purseRefundAddAmount(PurseAlterRpcReq req);
+    void purseRefund(PurseAlterRpcReq req);
 
 }

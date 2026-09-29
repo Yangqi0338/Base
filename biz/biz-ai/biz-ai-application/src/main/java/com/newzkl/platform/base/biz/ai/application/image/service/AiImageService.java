@@ -1,33 +1,69 @@
 package com.newzkl.platform.base.biz.ai.application.image.service;
 
-import com.newzkl.platform.base.biz.ai.model.compute.AiComputeWalletRes;
-import com.newzkl.platform.base.biz.ai.model.image.AiImageGenerateReq;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageGenerateRes;
+import com.newzkl.platform.base.biz.ai.model.image.AiImageSceneGenerateReq;
+import com.newzkl.platform.base.biz.ai.model.image.AiImageSuitGenerateReq;
+import com.newzkl.platform.base.biz.ai.model.image.AiImageTaskRes;
+import com.newzkl.platform.base.biz.ai.model.image.AiImageWalletRes;
+import com.newzkl.platform.base.biz.ai.model.task.AiTaskQuery;
 
 /**
- * AI 生图用例（余额判断、算力预扣与提交异常返还的编排）
+ * AI 做图用例
  *
- * @author Reach
+ * <p>对外表达供应商做图页所需的四个动作: 看钱包、发起生成、查结果、翻历史</p>
  */
 public interface AiImageService {
 
     /**
-     * 查询当前供应商算力钱包
+     * 查做图钱包概览
      *
-     * <p>返回余额与当前生图/生视频单价, 供做图页展示与余额预警</p>
-     *
-     * @return 算力钱包展示出参
+     * @param accountId 账号 ID
+     * @return 营销金余额与各场景单价
      */
-    AiComputeWalletRes wallet();
+    AiImageWalletRes wallet(Long accountId);
 
     /**
-     * 发起 AI 生图
+     * 发起场景图任务
      *
-     * <p>主流程: 余额判断 → 算力预扣 → 调用生图服务 → 提交异常同步返还。
-     * 余额不足抛业务异常引导充值, 不预扣不调模型</p>
-     *
-     * @param req 生图请求(幂等键 / 商品图 / 场景)
-     * @return 受理结果(含受理后余额与返还标记)
+     * @param accountId 账号 ID
+     * @param req       场景图请求
+     * @return 发起结果
      */
-    AiImageGenerateRes generate(AiImageGenerateReq req);
+    AiImageGenerateRes generateScene(Long accountId, AiImageSceneGenerateReq req);
+
+    /**
+     * 发起商品套图任务
+     *
+     * @param accountId 账号 ID
+     * @param req       套图请求
+     * @return 发起结果
+     */
+    AiImageGenerateRes generateSuit(Long accountId, AiImageSuitGenerateReq req);
+
+    /**
+     * 查询生图任务结果
+     *
+     * @param accountId 账号 ID
+     * @param taskNo    本平台任务号
+     * @return 任务结果
+     */
+    AiImageTaskRes result(Long accountId, String taskNo);
+
+    /**
+     * 推进未完成生图任务（服务端轮询入口, 由调度任务调用）
+     *
+     * @param limit 单轮最多处理条数
+     * @return 本轮进入终态的任务数
+     */
+    int pollUnfinished(int limit);
+
+    /**
+     * 分页查询生图历史
+     *
+     * @param accountId 账号 ID
+     * @param query     查询条件
+     * @return 任务分页
+     */
+    Page<AiImageTaskRes> page(Long accountId, AiTaskQuery query);
 }

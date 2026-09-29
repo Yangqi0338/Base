@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.infrastructure.adapt.repository;
 
+import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.ContentTemplateRepository;
 import com.newzkl.platform.base.biz.ai.infrastructure.dao.ContentTemplateDAO;
@@ -15,12 +16,19 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Repository;
 
+import java.util.Optional;
+
 /**
  * 内容模板仓储实现
  */
 @Repository
 @RequiredArgsConstructor
 public class ContentTemplateRepositoryImpl implements ContentTemplateRepository {
+
+    /**
+     * 启用状态值
+     */
+    private static final int ENABLED_STATUS = 1;
 
     private final ContentTemplateDAO dao;
 
@@ -45,5 +53,17 @@ public class ContentTemplateRepositoryImpl implements ContentTemplateRepository 
                         .eq(query.getStatus() != null, ContentTemplateDO::getStatus, query.getStatus())
                         .orderByAsc(ContentTemplateDO::getSort, ContentTemplateDO::getId));
         return TransferUtils.transferPage(page, ContentTemplateDTO.class);
+    }
+
+    @Override
+    public Optional<ContentTemplateDTO> findEnabled(String type, String category) {
+        ContentTemplateDO entity = CollUtil.getFirst(dao.selectList(
+                new BaseLambdaQueryWrapper<ContentTemplateDO>()
+                        .eq(ContentTemplateDO::getType, type)
+                        .eq(ContentTemplateDO::getCategory, category)
+                        .eq(ContentTemplateDO::getStatus, ENABLED_STATUS)
+                        .orderByAsc(ContentTemplateDO::getSort, ContentTemplateDO::getId)
+                        .last("limit 1")));
+        return Optional.ofNullable(TransferUtils.transfer(entity, ContentTemplateDTO.class));
     }
 }

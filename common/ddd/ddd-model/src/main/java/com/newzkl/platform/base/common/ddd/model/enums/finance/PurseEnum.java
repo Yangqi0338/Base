@@ -70,8 +70,6 @@ public class PurseEnum implements Serializable {
         MARKETING(4, false, "营销账户"),
         /** 商品位 */
         GOODS_SEAT(5, false, "商品位"),
-        /** 算力账户 */
-        AI_TOKEN(6, false, "算力账户"),
         ;
 
         @EnumValue
@@ -151,14 +149,10 @@ public class PurseEnum implements Serializable {
         /** 转出审核拒绝 */
         ROLL_OUT_REFUSE(21, "转出审核拒绝"),
         CHANNEL_SETTLE(22, "渠道商订单结算"),
-        /** 算力充值 */
-        AI_COMPUTE_RECHARGE(23, "算力充值"),
-        /** 平台赠送算力 */
-        AI_COMPUTE_GIFT(24, "平台赠送算力"),
-        /** AI任务算力扣减 */
-        AI_COMPUTE_DEDUCT(25, "AI任务算力扣减"),
-        /** AI任务算力返还 */
-        AI_COMPUTE_REFUND(26, "AI任务算力返还"),
+        /** AI 任务扣减 */
+        AI_TASK_DEDUCT(23, "AI任务扣减"),
+        /** AI 任务失败返还 */
+        AI_TASK_REFUND(24, "AI任务失败返还"),
         ;
 
         @EnumValue
