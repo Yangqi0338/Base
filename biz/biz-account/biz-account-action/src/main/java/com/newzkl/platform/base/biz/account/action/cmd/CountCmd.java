@@ -2,13 +2,9 @@ package com.newzkl.platform.base.biz.account.action.cmd;
 
 import com.newzkl.platform.base.common.ddd.model.auth.OauthUserId;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.BIEnum;
 import com.newzkl.platform.base.common.ddd.model.req.BaseReq;
-import jakarta.validation.constraints.NotEmpty;
-import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
-import java.io.Serializable;
 import java.util.List;
 
 /**

@@ -184,57 +184,37 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
-    public ExcelErrorVO fullDeliver(List<FullDeliverExcelVO> lst) {
-        ExcelErrorVO errorVO = new ExcelErrorVO(lst.size());
-        for (int i = 0; i < lst.size(); i++) {
-            FullDeliverExcelVO fullDeliverExcelVO = lst.get(i);
-            try {
-                DeliverCommand deliverCommand = TransferUtils.transfer(fullDeliverExcelVO, fullDeliverExcelVO1 -> {
-                    DeliverCommand deliverCommand1 = new DeliverCommand();
-                    deliverCommand1.setOrderNo(fullDeliverExcelVO1.getOrderNo());
-                    deliverCommand1.setExpressCompanyName(fullDeliverExcelVO1.getExpressCompanyName());
-                    deliverCommand1.setExpressNo(fullDeliverExcelVO1.getExpressNo());
-                    deliverCommand1.setDeliverItemCommandList(null);
-                    return deliverCommand1;
-                });
-                deliverCreate(deliverCommand);
-            } catch (PlatformException e) {
-                errorVO.addError(i + 2, e.getMessage());
-            } catch (NumberFormatException e1) {
-                errorVO.addError(i + 2, "存在格式错误, 需为数字");
-            } catch (Exception e2) {
-                errorVO.addError(i + 2, ExceptionUtil.getMessage(e2));
-            }
+    @Transactional(rollbackFor = Exception.class)
+    public void fullDeliver(List<FullDeliverExcelVO> lst) {
+        for (FullDeliverExcelVO fullDeliverExcelVO : lst) {
+            DeliverCommand deliverCommand = TransferUtils.transfer(fullDeliverExcelVO, fullDeliverExcelVO1 -> {
+                DeliverCommand deliverCommand1 = new DeliverCommand();
+                deliverCommand1.setOrderNo(fullDeliverExcelVO1.getOrderNo());
+                deliverCommand1.setExpressCompanyName(fullDeliverExcelVO1.getExpressCompanyName());
+                deliverCommand1.setExpressNo(fullDeliverExcelVO1.getExpressNo());
+                deliverCommand1.setDeliverItemCommandList(null);
+                return deliverCommand1;
+            });
+            deliverCreate(deliverCommand);
         }
-        return errorVO;
     }
 
     @Override
-    public ExcelErrorVO splitDeliver(List<SplitDeliverExcelVO> lst) {
-        ExcelErrorVO errorVO = new ExcelErrorVO(lst.size());
-        for (int i = 0; i < lst.size(); i++) {
-            SplitDeliverExcelVO splitDeliverExcelVO = lst.get(i);
-            try {
-                DeliverCommand deliverCommand = TransferUtils.transfer(splitDeliverExcelVO, item -> {
-                    DeliverCommand deliverCommand1 = new DeliverCommand();
-                    deliverCommand1.setOrderNo(item.getOrderNo());
-                    deliverCommand1.setExpressCompanyName(item.getExpressCompanyName());
-                    deliverCommand1.setExpressNo(item.getExpressNo());
-                    DeliverItemCommand deliverItemCommand = new DeliverItemCommand();
-                    deliverItemCommand.setSkuId(Long.valueOf(item.getSkuId()));
-                    deliverCommand1.setDeliverItemCommandList(Collections.singletonList(deliverItemCommand));
-                    return deliverCommand1;
-                });
-                deliverCreate(deliverCommand);
-            } catch (PlatformException e) {
-                errorVO.addError(i + 2, e.getMessage());
-            } catch (NumberFormatException e1) {
-                errorVO.addError(i + 2, "存在格式错误, 需为数字");
-            } catch (Exception e2) {
-                errorVO.addError(i + 2, ExceptionUtil.getMessage(e2));
-            }
+    @Transactional(rollbackFor = Exception.class)
+    public void splitDeliver(List<SplitDeliverExcelVO> lst) {
+        for (SplitDeliverExcelVO splitDeliverExcelVO : lst) {
+            DeliverCommand deliverCommand = TransferUtils.transfer(splitDeliverExcelVO, item -> {
+                DeliverCommand deliverCommand1 = new DeliverCommand();
+                deliverCommand1.setOrderNo(item.getOrderNo());
+                deliverCommand1.setExpressCompanyName(item.getExpressCompanyName());
+                deliverCommand1.setExpressNo(item.getExpressNo());
+                DeliverItemCommand deliverItemCommand = new DeliverItemCommand();
+                deliverItemCommand.setSkuId(Long.valueOf(item.getSkuId()));
+                deliverCommand1.setDeliverItemCommandList(Collections.singletonList(deliverItemCommand));
+                return deliverCommand1;
+            });
+            deliverCreate(deliverCommand);
         }
-        return errorVO;
     }
 
     @Override

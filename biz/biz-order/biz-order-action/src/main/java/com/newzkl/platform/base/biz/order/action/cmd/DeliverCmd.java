@@ -11,7 +11,7 @@ public class DeliverCmd {
     @Data
     public static class OrderDeliverReq {
         /**
-         * SPU订单ID
+         * 订单ID
          */
         private String orderNo;
     }

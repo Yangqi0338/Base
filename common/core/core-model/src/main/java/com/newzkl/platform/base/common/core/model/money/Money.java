@@ -5,10 +5,12 @@ import cn.hutool.core.convert.ConverterRegistry;
 import cn.hutool.core.lang.Opt;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONString;
+import com.fasterxml.jackson.annotation.JsonCreator;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Currency;
 
@@ -154,7 +156,17 @@ public class Money extends cn.hutool.core.math.Money implements JSONString {
      * 加法
      */
     public Money add(Money money) {
-        return wrap(super.add(Money.isNull(money) ? ZERO : money));
+        if (Money.isNull(money)) return this;
+        return wrap(super.add(money));
+    }
+
+    /**
+     * 加法
+     */
+    public static Money add(Money... money) {
+        long cent = Arrays.stream(money).filter(it -> !Money.isNull(it)).mapToLong(Money::getCent)
+                .sum();
+        return of(cent);
     }
 
     /**

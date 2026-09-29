@@ -119,7 +119,7 @@ public class OrderController {
     /**
      * C端取消订单
      *
-     * @param command SPU订单ID
+     * @param command 订单ID
      * @return
      */
     @PostMapping("memberCancelOrder")
@@ -132,7 +132,7 @@ public class OrderController {
     /**
      * C端确认收货
      *
-     * @param orderNo SPU订单ID
+     * @param orderNo 订单ID
      * @return
      */
     @PostMapping("memberConfirmOrder")
@@ -145,7 +145,7 @@ public class OrderController {
     /**
      * C端再来一单
      *
-     * @param command SPU订单ID
+     * @param command 订单ID
      * @return
      */
     @PostMapping("createOrderAgain")

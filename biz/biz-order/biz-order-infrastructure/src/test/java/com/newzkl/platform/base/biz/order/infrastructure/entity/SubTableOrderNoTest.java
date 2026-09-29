@@ -47,13 +47,13 @@ class SubTableOrderNoTest {
      * settle_order_wait 的 spu_order_id 列改名 order_no
      */
     @Test
-    void settleOrderWaitOrderNoRenamedFromSpuOrderId() throws Exception {
+    void settleOrderWaitOrderNoRenamedFromOrderId() throws Exception {
         Field f = SettleOrderWaitDO.class.getDeclaredField("orderNo");
         assertEquals(String.class, f.getType(), "SettleOrderWaitDO.orderNo 应为 String");
         assertEquals("spu_order_id", f.getAnnotation(OldColumnName.class).value(),
                 "SettleOrderWaitDO.orderNo 应挂 @OldColumnName(\"spu_order_id\")");
-        assertThrows(NoSuchFieldException.class, () -> SettleOrderWaitDO.class.getDeclaredField("spuOrderId"),
-                "SettleOrderWaitDO.spuOrderId 应已改名");
+        assertThrows(NoSuchFieldException.class, () -> SettleOrderWaitDO.class.getDeclaredField("orderId"),
+                "SettleOrderWaitDO.orderId 应已改名");
     }
 
     /**

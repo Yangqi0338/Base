@@ -73,10 +73,10 @@ public class TransferUtils {
     }
 
     public static <S, D> D transfer(S s, Supplier<D> supplier, BiConsumer<S, D> biConsumer, CopyOptions copyOptions) {
-        if (supplier == null) {
+        D d = supplier.get();
+        if (d == null) {
             return null;
         }
-        D d = supplier.get();
         if (s != null) {
             BeanUtil.copyProperties(s, d, copyOptions);
             if (biConsumer != null) {

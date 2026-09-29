@@ -10,6 +10,10 @@ import lombok.Data;
 @Data
 @OauthUserInjection
 public class PageQuery extends QuerySupport {
+    public PageQuery() {
+        resetQueryList();
+    }
+
     /**
      * 当前页
      */

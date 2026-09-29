@@ -1,19 +1,18 @@
 package com.newzkl.platform.base.biz.order.action.controller;
 
-import com.alibaba.excel.EasyExcel;
 import com.newzkl.platform.base.biz.order.action.cmd.DeliverCmd;
 import com.newzkl.platform.base.biz.order.application.service.OrderService;
 import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
-import com.newzkl.platform.base.biz.order.model.dto.ExcelErrorVO;
 import com.newzkl.platform.base.biz.order.model.req.DeliverCodeCommand;
 import com.newzkl.platform.base.biz.order.model.req.DeliverCommand;
 import com.newzkl.platform.base.biz.order.model.vo.DeliverVO;
 import com.newzkl.platform.base.biz.order.model.vo.FullDeliverExcelVO;
 import com.newzkl.platform.base.biz.order.model.vo.SplitDeliverExcelVO;
 import com.newzkl.platform.base.common.core.logistics.LogisticsTrack;
+import com.newzkl.platform.base.common.core.model.exception.EasyExcelErrorVO;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
+import com.newzkl.platform.base.common.core.office.EasyExcelUtil;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -57,14 +56,14 @@ public class DeliverController {
         return PlatformResult.success();
     }
     /**
-     * SPU订单发货信息
+     * 订单发货信息
      */
     @PostMapping("orderDeliverInfo")
     public PlatformResult<Map<Long, List<DeliverVO>>> orderDeliverInfo(@Validated @RequestBody DeliverCmd.OrderDeliverReq deliverInfoReq) {
         return PlatformResult.success(orderDomain.orderDeliverInfo(deliverInfoReq.getOrderNo()));
     }
     /**
-     * SPU订单物流轨迹
+     * 订单物流轨迹
      *
      * <p>拆单发货的订单一个包裹一条轨迹, 故返回列表。出参公司与单号字段同发货单口径
      * ({@code expressCompanyName} / {@code expressCompanyCode} / {@code expressNo}), 节点列表在 {@code nodes}</p>
@@ -92,24 +91,16 @@ public class DeliverController {
      * */
     @PostMapping(value = "/fullDeliver")
     @FuncPermission("整单发货")
-    public PlatformResult<ExcelErrorVO> fullDeliver(MultipartFile file){
-        ExcelErrorVO errorVO = null;
+    public PlatformResult<EasyExcelErrorVO> fullDeliver(MultipartFile file){
         try {
             //获取文件的输入流
             InputStream inputStream = file.getInputStream();
-            List<FullDeliverExcelVO> lst = EasyExcel.read(inputStream) //调用read方法
-                //注册自定义监听器，字段校验可以在监听器内实现
-                //.registerReadListener(new UserListener())
-                .head(FullDeliverExcelVO.class) //对应导入的实体类
-                .sheet(0) //导入数据的sheet页编号，0代表第一个sheet页，如果不填，则会导入所有sheet页的数据
-                .headRowNumber(1) //列表头行数，1代表列表头有1行，第二行开始为数据行
-                .doReadSync(); //开始读Excel，返回一个List<T>集合，继续后续入库操作
             //发货
-            errorVO = orderService.fullDeliver(lst);
+            EasyExcelErrorVO easyExcelErrorVO = EasyExcelUtil.importBiz(inputStream, FullDeliverExcelVO.class, orderService::fullDeliver);
+            return PlatformResult.success(easyExcelErrorVO);
         }catch (IOException exception){
             throw new  RuntimeException(exception);
         }
-        return PlatformResult.success(errorVO);
     }
     /**
      * 拆单发货
@@ -118,23 +109,15 @@ public class DeliverController {
      * */
     @PostMapping(value = "/splitDeliver")
     @FuncPermission("拆单发货")
-    public PlatformResult<ExcelErrorVO> splitDeliver(MultipartFile file){
-        ExcelErrorVO errorVO;
+    public PlatformResult<EasyExcelErrorVO> splitDeliver(MultipartFile file){
         try {
             //获取文件的输入流
             InputStream inputStream = file.getInputStream();
-            List<SplitDeliverExcelVO> lst = EasyExcel.read(inputStream) //调用read方法
-                //注册自定义监听器，字段校验可以在监听器内实现
-                //.registerReadListener(new UserListener())
-                .head(SplitDeliverExcelVO.class) //对应导入的实体类
-                .sheet(0) //导入数据的sheet页编号，0代表第一个sheet页，如果不填，则会导入所有sheet页的数据
-                .headRowNumber(1) //列表头行数，1代表列表头有1行，第二行开始为数据行
-                .doReadSync(); //开始读Excel，返回一个List<T>集合，继续后续入库操作
             //发货
-            errorVO = orderService.splitDeliver(lst);
+            EasyExcelErrorVO easyExcelErrorVO = EasyExcelUtil.importBiz(inputStream, SplitDeliverExcelVO.class, orderService::splitDeliver);
+            return PlatformResult.success(easyExcelErrorVO);
         }catch (IOException exception){
             throw new  RuntimeException(exception);
         }
-        return PlatformResult.success(errorVO);
     }
 }

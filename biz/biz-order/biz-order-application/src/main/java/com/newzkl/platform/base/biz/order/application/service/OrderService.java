@@ -1,7 +1,6 @@
 package com.newzkl.platform.base.biz.order.application.service;
 
 
-import com.newzkl.platform.base.biz.order.model.dto.ExcelErrorVO;
 import com.newzkl.platform.base.biz.order.model.req.DeliverCommand;
 import com.newzkl.platform.base.biz.order.model.req.OrderCreateCommand;
 import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
@@ -9,10 +8,8 @@ import com.newzkl.platform.base.biz.order.model.vo.FullDeliverExcelVO;
 import com.newzkl.platform.base.biz.order.model.vo.OrderStateCountVO;
 import com.newzkl.platform.base.biz.order.model.vo.SplitDeliverExcelVO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * @author muc_fang
@@ -35,9 +32,9 @@ public interface OrderService {
 
     void deliverCreate(DeliverCommand deliverCommand);
 
-    ExcelErrorVO fullDeliver(List<FullDeliverExcelVO> lst);
+    void fullDeliver(List<FullDeliverExcelVO> lst);
 
-    ExcelErrorVO splitDeliver(List<SplitDeliverExcelVO> lst);
+    void splitDeliver(List<SplitDeliverExcelVO> lst);
 
     /**
      * 超时关闭订单

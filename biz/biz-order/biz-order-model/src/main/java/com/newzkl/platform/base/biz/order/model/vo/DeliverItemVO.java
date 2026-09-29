@@ -14,7 +14,7 @@ public class DeliverItemVO extends BaseRes {
      */
      private Long id;
      /**
-     * SPU订单号
+     * 订单号
      */
      private String orderNo;
      /**

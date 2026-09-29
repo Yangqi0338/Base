@@ -20,7 +20,7 @@ public class DeliverDO extends BaseDO implements Serializable {
 
 
     /**
-     * SPU订单ID
+     * 订单ID
      */
     private String orderNo;
 

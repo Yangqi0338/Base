@@ -14,13 +14,9 @@ import java.util.List;
 @Data
 public class OrderExt implements Serializable {
 
-    private Long storeId;
-
     private String storeName;
 
     private String storeHead;
-
-    private Long memberId;
 
     private String userName;
 
@@ -37,16 +33,6 @@ public class OrderExt implements Serializable {
      * 订单关闭原因
      */
     private String closeReason;
-
-    /**
-     * 平台服务费
-     */
-    private Money platformServiceChange;
-
-    /**
-     * 运营商服务费
-     */
-    private Money operatorServiceChange;
 
     /**
      * 本地商品快照

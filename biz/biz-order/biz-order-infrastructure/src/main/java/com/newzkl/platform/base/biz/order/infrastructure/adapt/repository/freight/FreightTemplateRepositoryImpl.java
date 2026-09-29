@@ -47,7 +47,7 @@ public class FreightTemplateRepositoryImpl extends RepositorySupport implements 
 
     @Override
     public void deleteByIds(List<Long> idList) {
-        freightTemplateDAO.deleteBatchIds(idList);
+        freightTemplateDAO.deleteByIds(idList);
     }
 
     @Override
