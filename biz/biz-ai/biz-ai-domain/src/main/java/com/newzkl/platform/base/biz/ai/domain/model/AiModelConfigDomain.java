@@ -65,21 +65,21 @@ public class AiModelConfigDomain {
                 .id(modelId).modelCode(req.getModelCode()).modelName(req.getModelName())
                 .providerCode(req.getProviderCode()).modelType(req.getModelType()).icon(req.getIcon());
         AiModelDTO model = builder.scenes(req.getScenes().stream().map(scene -> {
-            AiModelSceneCode code = parseScene(scene.sceneCode());
+            AiModelSceneCode code = parseScene(scene.getSceneCode());
             if (code.getModelType() != req.getModelType()) {
                 throw new BusinessException(BaseErrorCode.PARAM, "模型类型与场景不匹配");
             }
-            if (scene.minDuration() != null && scene.maxDuration() != null
-                    && scene.minDuration() > scene.maxDuration()) {
+            if (scene.getMinDuration() != null && scene.getMaxDuration() != null
+                    && scene.getMinDuration() > scene.getMaxDuration()) {
                 throw new BusinessException(BaseErrorCode.PARAM, "视频时长范围无效");
             }
-            return AiModelSceneDTO.builder().sceneCode(code.name()).sceneName(scene.sceneName())
-                    .enabled(Boolean.TRUE.equals(scene.enabled()) ? 1 : 0)
-                    .inputImageCount(scene.inputImageCount()).inputImageSizeMb(scene.inputImageSizeMb())
-                    .supportedFormats(scene.supportedFormats()).descriptionLimit(scene.descriptionLimit())
-                    .ratios(scene.ratios()).resolutions(scene.resolutions())
-                    .outputCountLimit(scene.outputCountLimit()).minDuration(scene.minDuration())
-                    .maxDuration(scene.maxDuration()).ext(scene.ext()).build();
+            return AiModelSceneDTO.builder().sceneCode(code.name()).sceneName(scene.getSceneName())
+                    .enabled(Boolean.TRUE.equals(scene.getEnabled()) ? 1 : 0)
+                    .inputImageCount(scene.getInputImageCount()).inputImageSizeMb(scene.getInputImageSizeMb())
+                    .supportedFormats(scene.getSupportedFormats()).descriptionLimit(scene.getDescriptionLimit())
+                    .ratios(scene.getRatios()).resolutions(scene.getResolutions())
+                    .outputCountLimit(scene.getOutputCountLimit()).minDuration(scene.getMinDuration())
+                    .maxDuration(scene.getMaxDuration()).ext(scene.getExt()).build();
         }).toList()).build();
         return repository.save(model);
     }
