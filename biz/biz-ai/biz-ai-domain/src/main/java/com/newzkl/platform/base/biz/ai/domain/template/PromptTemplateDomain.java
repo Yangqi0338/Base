@@ -1,15 +1,15 @@
 package com.newzkl.platform.base.biz.ai.domain.template;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.ai.domain.adapt.repository.ContentTemplateRepository;
+import com.newzkl.platform.base.biz.ai.domain.adapt.repository.PromptTemplateRepository;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneCode;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelType;
-import com.newzkl.platform.base.biz.ai.model.template.ContentTemplateCreateReq;
-import com.newzkl.platform.base.biz.ai.model.template.ContentTemplateDTO;
-import com.newzkl.platform.base.biz.ai.model.template.ContentTemplatePageQuery;
-import com.newzkl.platform.base.biz.ai.model.template.ContentTemplateRecommendQuery;
-import com.newzkl.platform.base.biz.ai.model.template.ContentTemplateRes;
-import com.newzkl.platform.base.biz.ai.model.template.ContentTemplateStatusReq;
+import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateCreateReq;
+import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateDTO;
+import com.newzkl.platform.base.biz.ai.model.template.PromptTemplatePageQuery;
+import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateRecommendQuery;
+import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateRes;
+import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateStatusReq;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
@@ -24,12 +24,12 @@ import java.util.List;
  */
 @Service
 @RequiredArgsConstructor
-public class ContentTemplateDomain {
+public class PromptTemplateDomain {
 
     private static final String IMAGE_PROMPT = "IMAGE_PROMPT";
     private static final String VIDEO_PROMPT = "VIDEO_PROMPT";
 
-    private final ContentTemplateRepository repository;
+    private final PromptTemplateRepository repository;
 
     /**
      * 新增或编辑 AI 提示词模板
@@ -38,12 +38,12 @@ public class ContentTemplateDomain {
      * @return 模板主键
      */
     @Transactional
-    public Long save(ContentTemplateCreateReq req) {
+    public Long save(PromptTemplateCreateReq req) {
         validate(req.getType(), req.getSceneCodes());
         if (req.getSceneCodes().stream().distinct().count() != req.getSceneCodes().size()) {
             throw new BusinessException(BaseErrorCode.PARAM, "AI 使用场景不可重复");
         }
-        ContentTemplateDTO template = ContentTemplateDTO.builder()
+        PromptTemplateDTO template = PromptTemplateDTO.builder()
                 .id(req.getId())
                 .templateCode(req.getTemplateCode())
                 .type(req.getType())
@@ -68,8 +68,8 @@ public class ContentTemplateDomain {
      * @param query 筛选与分页条件
      * @return 模板分页
      */
-    public Page<ContentTemplateRes> page(ContentTemplatePageQuery query) {
-        return TransferUtils.transferPage(repository.page(query), ContentTemplateRes.class);
+    public Page<PromptTemplateRes> page(PromptTemplatePageQuery query) {
+        return TransferUtils.transferPage(repository.page(query), PromptTemplateRes.class);
     }
 
     /**
@@ -78,10 +78,10 @@ public class ContentTemplateDomain {
      * @param query 推荐条件
      * @return 推荐模板
      */
-    public List<ContentTemplateRes> recommend(ContentTemplateRecommendQuery query) {
+    public List<PromptTemplateRes> recommend(PromptTemplateRecommendQuery query) {
         validate(query.getType(), List.of(query.getSceneCode()));
         return repository.findRecommendations(query.getType(), query.getSceneCode()).stream()
-                .map(item -> TransferUtils.transfer(item, ContentTemplateRes.class)).toList();
+                .map(item -> TransferUtils.transfer(item, PromptTemplateRes.class)).toList();
     }
 
     /**
@@ -89,7 +89,7 @@ public class ContentTemplateDomain {
      *
      * @param req 模板主键
      */
-    public void enable(ContentTemplateStatusReq req) {
+    public void enable(PromptTemplateStatusReq req) {
         repository.updateStatus(req.getId(), 1);
     }
 
@@ -98,7 +98,7 @@ public class ContentTemplateDomain {
      *
      * @param req 模板主键
      */
-    public void disable(ContentTemplateStatusReq req) {
+    public void disable(PromptTemplateStatusReq req) {
         repository.updateStatus(req.getId(), 0);
     }
 
@@ -107,7 +107,7 @@ public class ContentTemplateDomain {
      *
      * @param req 模板主键
      */
-    public void delete(ContentTemplateStatusReq req) {
+    public void delete(PromptTemplateStatusReq req) {
         repository.delete(req.getId());
     }
 

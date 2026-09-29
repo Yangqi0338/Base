@@ -11,7 +11,7 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class ContentTemplateStatusReq {
+public class PromptTemplateStatusReq {
 
     /**
      * 模板主键

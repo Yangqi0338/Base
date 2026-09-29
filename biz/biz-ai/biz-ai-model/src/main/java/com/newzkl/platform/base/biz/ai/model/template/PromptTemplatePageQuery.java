@@ -10,11 +10,11 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 /**
- * 平台内容模板分页查询条件
+ * 平台提示词模板分页查询条件
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class ContentTemplatePageQuery extends PageQuery {
+public class PromptTemplatePageQuery extends PageQuery {
 
     /**
      * 模板类型

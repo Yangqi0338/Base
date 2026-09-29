@@ -1,38 +1,38 @@
 package com.newzkl.platform.base.biz.ai.domain.adapt.repository;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.ai.model.template.ContentTemplateDTO;
-import com.newzkl.platform.base.biz.ai.model.template.ContentTemplatePageQuery;
+import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateDTO;
+import com.newzkl.platform.base.biz.ai.model.template.PromptTemplatePageQuery;
 
 import java.util.List;
 
 /**
- * 内容模板持久化端口
+ * 提示词模板持久化端口
  */
-public interface ContentTemplateRepository {
+public interface PromptTemplateRepository {
 
     /**
-     * 保存内容模板
+     * 保存提示词模板
      *
      * @param template 待保存的模板
      * @return 模板主键
      */
-    Long save(ContentTemplateDTO template);
+    Long save(PromptTemplateDTO template);
 
     /**
      * 保存模板与 AI 使用场景关联
      *
      * @param template 模板
      */
-    void replaceScenes(ContentTemplateDTO template);
+    void replaceScenes(PromptTemplateDTO template);
 
     /**
-     * 分页查询内容模板
+     * 分页查询提示词模板
      *
      * @param query 查询条件
      * @return 模板分页
      */
-    Page<ContentTemplateDTO> page(ContentTemplatePageQuery query);
+    Page<PromptTemplateDTO> page(PromptTemplatePageQuery query);
 
     /**
      * 查启用的单条模板
@@ -43,14 +43,14 @@ public interface ContentTemplateRepository {
      * @param sceneCode 使用场景代码
      * @return 启用模板, 无则空
      */
-    List<ContentTemplateDTO> findRecommendations(String type, String sceneCode);
+    List<PromptTemplateDTO> findRecommendations(String type, String sceneCode);
 
     /**
      * 更新模板
      *
      * @param template 模板
      */
-    void update(ContentTemplateDTO template);
+    void update(PromptTemplateDTO template);
 
     /**
      * 修改模板状态

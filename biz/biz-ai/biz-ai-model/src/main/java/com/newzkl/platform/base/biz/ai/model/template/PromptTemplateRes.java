@@ -6,10 +6,10 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * 平台内容模板查询结果
+ * 平台提示词模板查询结果
  */
 @Data
-public class ContentTemplateRes {
+public class PromptTemplateRes {
 
     /**
      * 模板主键

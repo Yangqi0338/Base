@@ -11,7 +11,7 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class ContentTemplateRecommendQuery {
+public class PromptTemplateRecommendQuery {
 
     /**
      * 模板类型

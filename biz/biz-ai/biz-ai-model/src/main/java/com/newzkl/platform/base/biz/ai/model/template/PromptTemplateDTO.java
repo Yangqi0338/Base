@@ -9,13 +9,13 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * 内容模板持久化数据
+ * 提示词模板持久化数据
  */
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class ContentTemplateDTO {
+public class PromptTemplateDTO {
 
     private Long id;
     private String templateCode;

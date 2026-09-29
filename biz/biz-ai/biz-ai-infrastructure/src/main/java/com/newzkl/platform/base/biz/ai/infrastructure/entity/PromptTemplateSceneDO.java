@@ -21,7 +21,7 @@ import org.dromara.autotable.annotation.enums.IndexTypeEnum;
                 fields = {"templateId", "sceneCode", "delFlag"}),
         @TableIndex(name = "scene", fields = {"sceneCode", "delFlag"})
 })
-public class ContentTemplateSceneDO extends BaseDO {
+public class PromptTemplateSceneDO extends BaseDO {
 
     /**
      * 提示词模板主键

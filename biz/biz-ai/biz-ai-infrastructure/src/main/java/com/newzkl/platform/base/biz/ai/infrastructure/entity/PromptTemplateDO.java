@@ -13,7 +13,7 @@ import org.dromara.autotable.annotation.enums.IndexTypeEnum;
 import org.dromara.autotable.annotation.mysql.MysqlTypeConstant;
 
 /**
- * 通用内容模板数据实体
+ * 通用提示词模板数据实体
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
@@ -25,7 +25,7 @@ import org.dromara.autotable.annotation.mysql.MysqlTypeConstant;
         @TableIndex(name = "type_status_sort", fields = {"type", "status", "delFlag", "sort", "id"}),
         @TableIndex(name = "type_status", fields = {"type", "status", "delFlag"})
 })
-public class ContentTemplateDO extends BaseDO {
+public class PromptTemplateDO extends BaseDO {
 
     /**
      * 模板编码

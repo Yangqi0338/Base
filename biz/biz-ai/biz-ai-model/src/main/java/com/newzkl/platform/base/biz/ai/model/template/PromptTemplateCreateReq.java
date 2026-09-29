@@ -11,12 +11,12 @@ import lombok.NoArgsConstructor;
 import java.util.List;
 
 /**
- * 平台新增内容模板请求
+ * 平台新增提示词模板请求
  */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class ContentTemplateCreateReq {
+public class PromptTemplateCreateReq {
 
     /**
      * 模板主键
