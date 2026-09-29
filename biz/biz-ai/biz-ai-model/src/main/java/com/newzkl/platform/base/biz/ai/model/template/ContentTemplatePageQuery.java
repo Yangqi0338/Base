@@ -28,7 +28,7 @@ public class ContentTemplatePageQuery extends PageQuery {
      */
     @Size(max = 64)
     @Pattern(regexp = "[A-Z0-9_]*")
-    private String category;
+    private String sceneCode;
 
     /**
      * 展示名称关键字

@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 内容模板持久化数据
@@ -19,7 +20,7 @@ public class ContentTemplateDTO {
     private Long id;
     private String templateCode;
     private String type;
-    private String category;
+    private List<String> sceneCodes;
     private String name;
     private String content;
     private Integer status;
