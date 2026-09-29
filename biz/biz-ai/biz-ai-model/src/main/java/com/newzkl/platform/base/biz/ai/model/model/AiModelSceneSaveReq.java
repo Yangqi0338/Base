@@ -35,6 +35,7 @@ public class AiModelSceneSaveReq {
 
     /**
      * 是否启用
+     * @ext 传 false 停用, 停用后不参与生成
      */
     @NotNull
     private Boolean enabled;

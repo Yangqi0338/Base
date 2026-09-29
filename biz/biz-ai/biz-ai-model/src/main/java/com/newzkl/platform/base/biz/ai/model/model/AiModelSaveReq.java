@@ -13,7 +13,8 @@ import java.util.List;
 /**
  * 平台保存模型及场景配置请求
  *
- * <p>模型与其场景配置一次整存, 以模型编码为幂等键: 命中已有记录转更新, 未命中新增; 场景编码须与模型能力类型匹配</p>
+ * <p>以模型编码为幂等键: 命中已有记录转更新, 未命中新增; 场景按编码逐条合并, 有则更新无则插入,
+ * 未提交的场景保持不变, 停用场景传 enabled=false; 场景编码须与模型能力类型匹配</p>
  */
 @Data
 @AllArgsConstructor
@@ -54,7 +55,7 @@ public class AiModelSaveReq {
 
     /**
      * 场景配置列表
-     * @ext 至少一个, 编码须与模型能力类型匹配
+     * @ext 至少一个; 按场景编码逐条合并, 未提交的场景不处理; 编码须与模型能力类型匹配
      */
     @NotEmpty
     private List<@Valid AiModelSceneSaveReq> scenes;

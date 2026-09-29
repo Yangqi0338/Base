@@ -54,6 +54,8 @@ public class AiModelController {
     /**
      * 保存模型及场景配置
      *
+     * <p>按模型编码合并保存: 场景逐条合并, 未提交的场景保持不变, 停用场景传 enabled=false</p>
+     *
      * @param req 保存请求
      * @return 模型 ID
      */

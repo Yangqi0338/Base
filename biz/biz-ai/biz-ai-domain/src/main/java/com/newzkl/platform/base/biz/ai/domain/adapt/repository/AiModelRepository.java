@@ -60,6 +60,8 @@ public interface AiModelRepository {
     /**
      * 保存模型及场景配置
      *
+     * <p>场景按编码逐条合并, 未提交的场景保持不变</p>
+     *
      * @param model 模型及场景配置
      * @return 模型 ID
      */
