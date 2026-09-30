@@ -2,7 +2,6 @@ package com.newzkl.platform.base.common.ddd.infrastructure.mybatis.model;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.map.MapUtil;
-import cn.hutool.core.util.StrUtil;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -35,21 +34,6 @@ public class BizCountMap extends ArrayList<Map<String, Object>> implements Seria
 
     public static Integer getIntCount(Map<String, Object> map, int row) {
         return MapUtil.getInt(map, COUNT + row, 0);
-    }
-
-    public BizCountMap camelKeyCountMap(){
-        this.forEach((map)-> {
-            map.forEach((k,v)-> {
-                if (!StrUtil.containsIgnoreCase(k,"count")) {
-                    String camelKey = StrUtil.toCamelCase(k);
-                    // 已经是目标驼峰形式(如 gmv/amount/income)无需重命名, 否则 Hutool 视目标键已存在而抛异常
-                    if (!k.equals(camelKey) && !map.containsKey(camelKey)) {
-                        MapUtil.renameKey(map, k, camelKey);
-                    }
-                }
-            });
-        });
-        return this;
     }
 
     public <T> List<T> toList(Class<T> clazz){
