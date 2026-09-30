@@ -1,0 +1,96 @@
+package com.newzkl.platform.base.biz.ai.domain.model;
+
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiModelRepository;
+import com.newzkl.platform.base.biz.ai.model.model.AiModelConfigRes;
+import com.newzkl.platform.base.biz.ai.model.model.AiModelDTO;
+import com.newzkl.platform.base.biz.ai.model.model.AiModelPageQuery;
+import com.newzkl.platform.base.biz.ai.model.model.AiModelSaveReq;
+import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneCode;
+import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO;
+import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.util.Arrays;
+
+/**
+ * AI 模型及场景配置领域服务
+ *
+ * <p>平台侧维护模型主数据与场景能力参数, 供生图/生视频发起时取用</p>
+ */
+@Service
+@RequiredArgsConstructor
+public class AiModelConfigDomain {
+
+    private final AiModelRepository repository;
+
+    /**
+     * 分页查询模型及场景配置
+     *
+     * @param query 查询条件
+     * @return 模型分页
+     */
+    public Page<AiModelConfigRes> page(AiModelPageQuery query) {
+        return TransferUtils.transferPage(repository.page(query), AiModelConfigRes.class);
+    }
+
+    /**
+     * 查询模型详情
+     *
+     * @param modelId 模型 ID
+     * @return 模型及场景配置
+     */
+    public AiModelConfigRes detail(Long modelId) {
+        return repository.findById(modelId)
+                .map(dto -> TransferUtils.transfer(dto, AiModelConfigRes.class))
+                .orElseThrow(() -> new BusinessException(BaseErrorCode.NODATA, "模型"));
+    }
+
+    /**
+     * 保存模型及其场景配置
+     *
+     * <p>以模型编码为幂等键: 命中已有记录转更新, 未命中新增, 支撑配置反复导入;
+     * 场景按编码逐条合并, 未提交的场景保持不变; 保存前校验场景编码与模型能力类型匹配、视频时长区间有效</p>
+     *
+     * @param req 保存请求
+     * @return 模型 ID
+     */
+    public Long save(AiModelSaveReq req) {
+        // 保存不接受客户端主键, 一律按编码定位: 命中转更新, 未命中新增
+        Long modelId = repository.findByCode(req.getModelCode()).map(AiModelDTO::getId).orElse(null);
+        AiModelDTO.AiModelDTOBuilder builder = AiModelDTO.builder()
+                .id(modelId).modelCode(req.getModelCode()).modelName(req.getModelName())
+                .providerCode(req.getProviderCode()).modelType(req.getModelType()).icon(req.getIcon());
+        AiModelDTO model = builder.scenes(req.getScenes().stream().map(scene -> {
+            AiModelSceneCode code = parseScene(scene.getSceneCode());
+            if (code.getModelType() != req.getModelType()) {
+                throw new BusinessException(BaseErrorCode.PARAM, "模型类型与场景不匹配");
+            }
+            if (scene.getMinDuration() != null && scene.getMaxDuration() != null
+                    && scene.getMinDuration() > scene.getMaxDuration()) {
+                throw new BusinessException(BaseErrorCode.PARAM, "视频时长范围无效");
+            }
+            return AiModelSceneDTO.builder().sceneCode(code.name()).sceneName(scene.getSceneName())
+                    .enabled(Boolean.TRUE.equals(scene.getEnabled()) ? 1 : 0)
+                    .inputImageCount(scene.getInputImageCount()).inputImageSizeMb(scene.getInputImageSizeMb())
+                    .supportedFormats(scene.getSupportedFormats()).descriptionLimit(scene.getDescriptionLimit())
+                    .ratios(scene.getRatios()).resolutions(scene.getResolutions())
+                    .outputCountLimit(scene.getOutputCountLimit()).minDuration(scene.getMinDuration())
+                    .maxDuration(scene.getMaxDuration()).ext(scene.getExt()).build();
+        }).toList()).build();
+        return repository.save(model);
+    }
+
+    private AiModelSceneCode parseScene(String code) {
+        try {
+            return Arrays.stream(AiModelSceneCode.values())
+                    .filter(item -> item.name().equals(code))
+                    .findFirst().orElseThrow(() -> new IllegalArgumentException());
+        } catch (IllegalArgumentException e) {
+            throw new BusinessException(BaseErrorCode.PARAM, "不支持的模型场景");
+        }
+    }
+}

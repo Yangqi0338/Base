@@ -140,6 +140,7 @@ public class AiTaskRepositoryImpl implements AiTaskRepository {
         entity.setTaskNo(dto.getTaskNo());
         entity.setBizType(dto.getBizType() != null ? dto.getBizType().name() : null);
         entity.setAccountId(dto.getAccountId());
+        entity.setModelId(dto.getModelId());
         entity.setScene(dto.getScene());
         entity.setStatus(dto.getStatus() != null ? dto.getStatus().getCode() : null);
         entity.setProviderTaskId(dto.getProviderTaskId());
@@ -173,6 +174,7 @@ public class AiTaskRepositoryImpl implements AiTaskRepository {
         dto.setTaskNo(entity.getTaskNo());
         dto.setBizType(StrUtil.isBlank(entity.getBizType()) ? null : AiTaskBizType.valueOf(entity.getBizType()));
         dto.setAccountId(entity.getAccountId());
+        dto.setModelId(entity.getModelId());
         dto.setScene(entity.getScene());
         dto.setStatus(AiTaskStatus.getByCode(entity.getStatus()));
         dto.setProviderTaskId(entity.getProviderTaskId());

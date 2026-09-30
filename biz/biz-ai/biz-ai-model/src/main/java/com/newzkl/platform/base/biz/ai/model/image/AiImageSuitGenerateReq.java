@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.ai.model.image;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -15,6 +16,10 @@ import java.util.List;
  * 按张计费: 普通图一档单张售价, A+ 图另一档</p>
  */
 public record AiImageSuitGenerateReq(
+        /**
+         * 使用的模型 ID
+         */
+        @NotNull Long modelId,
         /**
          * 商品图 URL 列表
          * @ext 同一商品, 1-5 张, 图生图保真底图

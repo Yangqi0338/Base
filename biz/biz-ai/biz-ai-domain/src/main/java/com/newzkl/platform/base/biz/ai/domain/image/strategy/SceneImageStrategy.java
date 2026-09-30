@@ -33,7 +33,7 @@ public class SceneImageStrategy implements AiImageSceneStrategy {
             throw new BusinessException(BaseErrorCode.PARAM, "商品描述不能为空");
         }
         return new AiImageDrawCommand(
-                AiImageScene.SCENE,
+                req.modelId(), AiImageScene.SCENE,
                 req.imageUrls(),
                 null,
                 itemDescription,
