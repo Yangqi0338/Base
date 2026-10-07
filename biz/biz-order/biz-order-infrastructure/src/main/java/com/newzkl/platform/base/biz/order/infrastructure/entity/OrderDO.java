@@ -7,6 +7,7 @@ import com.newzkl.platform.base.biz.order.model.vo.OrderExt;
 import com.newzkl.platform.base.biz.order.model.vo.OrderSnapVO;
 import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.core.model.enums.EvidenceStateEnum;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
@@ -196,4 +197,22 @@ public class OrderDO extends BaseDO {
      * 门店SPU ID集合(逗号分隔)
      */
     private String storeGoodsId;
+
+    /**
+     * 链上存证状态
+     * @ext 与存证记录表 evidence_state 同值域, 见 {@link EvidenceStateEnum} (2=已上链终态); null=排队中/未上链
+     */
+    private EvidenceStateEnum evidenceState;
+
+    /**
+     * 链上存证编号
+     * @ext 上链成功后回填, 格式 CKC-{yyyyMMdd}-{雪花36进制}
+     */
+    private String evidenceNo;
+
+    /**
+     * 链上交易 hash
+     * @ext 伪存证为 null, 真链由存证平台返回
+     */
+    private String chainTxHash;
 }

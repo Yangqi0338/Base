@@ -26,6 +26,7 @@ import com.newzkl.platform.base.biz.order.model.req.query.SkuOrderQuery;
 import com.newzkl.platform.base.biz.order.model.res.AlreadyDeliverRes;
 import com.newzkl.platform.base.biz.order.model.res.OrderCreateRes;
 import com.newzkl.platform.base.biz.order.model.vo.*;
+import com.newzkl.platform.base.common.core.model.enums.EvidenceStateEnum;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
@@ -556,5 +557,16 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
         return orderDAO.selectList(orderDAO.getLw(orderQuery)).stream()
                 .map(OrderDO::getOrderNo)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public int markEvidence(Long orderId, EvidenceStateEnum state, String evidenceNo, String chainTxHash) {
+        OrderQuery query = new OrderQuery();
+        query.setOrderIdList(List.of(orderId));
+        return orderDAO.update(orderDAO.getLw(query).toUpdate()
+                .set(OrderDO::getEvidenceState, state)
+                .set(OrderDO::getEvidenceNo, evidenceNo)
+                .set(OrderDO::getChainTxHash, chainTxHash)
+        );
     }
 }
