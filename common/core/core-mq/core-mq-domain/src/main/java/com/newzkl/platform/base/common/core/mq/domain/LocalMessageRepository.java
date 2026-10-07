@@ -48,16 +48,6 @@ public interface LocalMessageRepository {
     List<LocalMessageDTO> list(LocalMessageDTO dto, Integer limit);
 
     /**
-     * 消息消费修改 (CAS)
-     * @ext 仅当当前 consumeState = WAIT 时才更新, 用于抢占幂等
-     *
-     * @param id      本地消息 id
-     * @param toState 目标消费状态 code
-     * @return 是否抢占成功 (受影响行数 &gt; 0)
-     */
-    boolean messageConsumeUpdate(Long id, MQEnum.ConsumeState toState, String errorMsg);
-
-    /**
      * 消息发送状态修改
      *
      * @param id        本地消息 id

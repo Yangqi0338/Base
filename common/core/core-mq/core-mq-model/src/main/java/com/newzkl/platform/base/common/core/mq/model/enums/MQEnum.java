@@ -51,6 +51,8 @@ public class MQEnum {
     public enum ConsumeState implements IEnum<Integer> {
         /** 待消费 */
         WAIT(0, "待消费"),
+        /** 消费处理中 */
+        PROCESSING(4, "消费处理中"),
         /** 消费成功 */
         SUCCESS(1, "消费成功"),
         /** 消费失败 */

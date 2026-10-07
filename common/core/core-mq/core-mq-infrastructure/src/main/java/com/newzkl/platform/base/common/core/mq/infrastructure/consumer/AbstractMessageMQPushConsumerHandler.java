@@ -64,13 +64,14 @@ public class AbstractMessageMQPushConsumerHandler {
             return false;
         }
         // 本地消费抢占 (CAS)
-        boolean consumeState = localMessageDomain.consume(localMessageId);
+        boolean consumeState = localMessageDomain.claim(localMessageId, consumer.getConsumerGroup());
         if (!consumeState) {
             log.warn("MQ异常: 重复的消息: localMessageId : {}", localMessageId);
             return true;
         }
         // 远程消费
         consumer.remoteProcess(message, extMap);
+        localMessageDomain.consumeSuccess(localMessageId, consumer.getConsumerGroup());
         return true;
     }
 }

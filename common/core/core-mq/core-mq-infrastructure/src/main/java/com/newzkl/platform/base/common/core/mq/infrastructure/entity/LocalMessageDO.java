@@ -77,14 +77,6 @@ public class LocalMessageDO extends BaseDO {
     private String messageId;
 
     /**
-     * 消费状态
-     * @ext 0-待消费, 1-消费成功, 2-消费失败, 3-异常
-     */
-    @NotNull
-    @Index
-    private MQEnum.ConsumeState consumeState;
-
-    /**
      * 可消费标识
      * @ext 0-不可消费, 1-可消费
      */
@@ -104,22 +96,4 @@ public class LocalMessageDO extends BaseDO {
      */
     private LocalDateTime sendTime;
 
-    /**
-     * 消费时间
-     */
-    @Index
-    private LocalDateTime consumeTime;
-
-    /**
-     * 消费异常信息
-     */
-    @ColumnType(value = MysqlTypeConstant.TEXT)
-    private String consumeErrorMsg;
-
-    /**
-     * 消费异常次数
-     */
-    @DefaultValue("0")
-    @NotNull
-    private Integer consumeErrorCount;
 }
