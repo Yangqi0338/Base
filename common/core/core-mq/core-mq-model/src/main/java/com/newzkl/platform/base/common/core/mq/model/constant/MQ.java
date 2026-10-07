@@ -218,5 +218,11 @@ public interface MQ {
          */
         String ORDER_SETTLE_DONE = "order:settle:done";
         String ORDER_SETTLE_DONE_BI_MESSAGE = "order-settle-done-bi-message";
+        /**
+         * 证书中心:证书签发(六类证书模板统一投递, 负载含证书编号 certNo)
+         *
+         * <p>预留 tag: 证书业务落地后由签发动作投递, 上链存证节点已按此 tag 预埋</p>
+         */
+        String CERTIFICATE_ISSUED = "certificate:issued";
     }
 }
