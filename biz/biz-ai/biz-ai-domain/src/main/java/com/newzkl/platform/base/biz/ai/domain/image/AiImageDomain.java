@@ -670,6 +670,22 @@ public class AiImageDomain {
      * @param providerTaskId 供应商任务号, 全失败为空
      * @param attempts       提交尝试次数
      */
-    private record SubmitOutcome(Long providerTaskId, int attempts) {
+    private static final class SubmitOutcome {
+
+        private final Long providerTaskId;
+        private final int attempts;
+
+        private SubmitOutcome(Long providerTaskId, int attempts) {
+            this.providerTaskId = providerTaskId;
+            this.attempts = attempts;
+        }
+
+        private Long providerTaskId() {
+            return providerTaskId;
+        }
+
+        private int attempts() {
+            return attempts;
+        }
     }
 }

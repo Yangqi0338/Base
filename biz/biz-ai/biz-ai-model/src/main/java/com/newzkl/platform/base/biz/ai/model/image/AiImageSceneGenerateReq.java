@@ -23,7 +23,7 @@ public record AiImageSceneGenerateReq(
          * 商品图 URL 列表
          * @ext 同一商品, 1-4 张, 图生图保真底图
          */
-        @Size(min = 1, max = 4) List<@NotBlank @Size(max = 1024) String> imageUrls,
+        @NotNull @Size(min = 1, max = 4) List<@NotBlank @Size(max = 1024) String> imageUrls,
         /**
          * 商品描述
          * @ext 提示词, 空则取运营配置的提示词模板; 供应商侧上限 1000 字符

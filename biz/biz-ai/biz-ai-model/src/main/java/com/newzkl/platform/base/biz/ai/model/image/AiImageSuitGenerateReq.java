@@ -24,7 +24,7 @@ public record AiImageSuitGenerateReq(
          * 商品图 URL 列表
          * @ext 同一商品, 1-5 张, 图生图保真底图
          */
-        @Size(min = 1, max = 5) List<@NotBlank @Size(max = 1024) String> imageUrls,
+        @NotNull @Size(min = 1, max = 5) List<@NotBlank @Size(max = 1024) String> imageUrls,
         /**
          * 商品名称
          * @ext 卖点图文案来源, 可空, 上限 1000 字符
