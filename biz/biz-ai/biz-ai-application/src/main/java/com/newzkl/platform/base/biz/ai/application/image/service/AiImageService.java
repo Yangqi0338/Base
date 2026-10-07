@@ -33,6 +33,15 @@ public interface AiImageService {
     AiImageGenerateRes generateScene(Long accountId, AiImageSceneGenerateReq req);
 
     /**
+     * 发起白底图任务
+     *
+     * @param accountId 账号 ID
+     * @param req       白底图请求
+     * @return 发起结果
+     */
+    AiImageGenerateRes generateWhiteBackground(Long accountId, AiImageSceneGenerateReq req);
+
+    /**
      * 发起商品套图任务
      *
      * @param accountId 账号 ID

@@ -55,7 +55,7 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
     public Long submit(AiImageDrawCommand command) {
         String itemImages = toItemImagesJson(command.imageUrls());
         HuiwaImageRes.SubmitResponse res = switch (command.scene()) {
-            case SCENE -> huiwaImageClient.submitSceneImage(nonce(), itemImages, command.itemDescription(),
+            case SCENE, WHITE_BG -> huiwaImageClient.submitSceneImage(nonce(), itemImages, command.itemDescription(),
                     command.count(), command.ratio(), command.resolution());
             case SUIT -> submitSuit(command, itemImages);
             default -> throw new BusinessException(BaseErrorCode.PARAM, command.scene().getValue() + "场景暂未开放");

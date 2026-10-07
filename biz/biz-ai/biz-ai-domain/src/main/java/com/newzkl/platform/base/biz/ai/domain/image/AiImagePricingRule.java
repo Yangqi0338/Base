@@ -28,11 +28,9 @@ public final class AiImagePricingRule {
      */
     public static AiImagePrice quote(AiImageDrawCommand command, AiImagePricing pricing) {
         return switch (command.scene()) {
-            case SCENE -> pricing.scene().price().times(count(command.count()));
+            case SCENE, WHITE_BG -> pricing.scene().price().times(count(command.count()));
             case SUIT -> pricing.suit().price().times(normalCount(command))
                     .plus(pricing.aplus().price().times(aplusCount(command)));
-            case WHITE_BG -> throw new BusinessException(BaseErrorCode.PARAM,
-                    AiImageScene.WHITE_BG.getValue() + "场景暂未开放");
         };
     }
 
@@ -44,9 +42,8 @@ public final class AiImagePricingRule {
      */
     public static int quantity(AiImageDrawCommand command) {
         return switch (command.scene()) {
-            case SCENE -> count(command.count());
+            case SCENE, WHITE_BG -> count(command.count());
             case SUIT -> normalCount(command) + aplusCount(command);
-            case WHITE_BG -> 0;
         };
     }
 

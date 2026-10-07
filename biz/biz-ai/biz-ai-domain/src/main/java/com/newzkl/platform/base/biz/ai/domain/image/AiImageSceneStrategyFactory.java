@@ -12,7 +12,7 @@ import java.util.Map;
 /**
  * 生图场景策略工厂
  *
- * <p>按场景卡片路由到对应策略; 未开放场景(如白底主图)在此统一拦截</p>
+ * <p>按场景卡片路由到对应策略</p>
  */
 @Component
 public class AiImageSceneStrategyFactory {
