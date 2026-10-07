@@ -26,8 +26,6 @@ public interface LocalMessageDAO extends BaseMapper<LocalMessageDO> {
         return new BaseLambdaQueryWrapper<LocalMessageDO>()
                 .notEmptyEq(LocalMessageDO::getSendState, dto.getSendState())
                 .notEmptyEq(LocalMessageDO::getCanConsume, dto.getCanConsume())
-                .notEmptyEq(LocalMessageDO::getConsumeState, dto.getConsumeState())
-                .notEmptyLt(LocalMessageDO::getConsumeTime, dto.getConsumeTime())
                 .notEmptyEq(LocalMessageDO::getOutKey, dto.getOutKey())
                 .notEmptyEq(LocalMessageDO::getTopic, dto.getTopic())
                 .notEmptyLike(LocalMessageDO::getTag, dto.getTag())

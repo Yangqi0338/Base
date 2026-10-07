@@ -47,22 +47,6 @@ public class LocalMessageJob {
     }
 
     /**
-     * 失败消息重发
-     * @ext 发送成功但消费待处理超时的消息
-     */
-    @XxlJob("reSendMessage")
-    public void reSendMessage() {
-        List<LocalMessageDTO> list = localMessageDomain.listSendFail();
-        int success = 0;
-        for (LocalMessageDTO m : list) {
-            if (resend(m)) {
-                success++;
-            }
-        }
-        log.info("reSendMessage 完成 total={} success={}", list.size(), success);
-    }
-
-    /**
      * 重发单条本地消息, 由生产者内部复用本地消息 id 落库并回写发送状态
      *
      * @param m 本地消息

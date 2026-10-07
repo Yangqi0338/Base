@@ -7,6 +7,8 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.spring.SpringUtil;
 import com.newzkl.platform.base.common.core.mq.domain.LocalMessageDomain;
 import com.newzkl.platform.base.common.core.mq.model.enums.MQEnum;
+import lombok.Getter;
+import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.Map;
@@ -23,6 +25,13 @@ import java.util.Map;
  */
 @Slf4j
 public abstract class AbstractMessageMQPushConsumer<T> extends AbstractMQPushConsumer<T> {
+
+    /**
+     * RocketMQ 消费组
+     */
+    @Getter
+    @Setter
+    private String consumerGroup;
 
     /**
      * 懒加载获取本地幂等 Handler
@@ -48,7 +57,7 @@ public abstract class AbstractMessageMQPushConsumer<T> extends AbstractMQPushCon
             log.error("消费异常", e);
             if (messageId != null) {
                 SpringUtil.getBean(LocalMessageDomain.class)
-                        .consumeFail(messageId, ExceptionUtil.stacktraceToString(e));
+                        .consumeFail(messageId, consumerGroup, ExceptionUtil.stacktraceToString(e));
             }
             throw e;
         }
