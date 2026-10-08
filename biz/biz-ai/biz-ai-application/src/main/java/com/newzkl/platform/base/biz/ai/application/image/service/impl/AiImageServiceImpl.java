@@ -55,26 +55,23 @@ public class AiImageServiceImpl implements AiImageService {
     public AiImageGenerateRes generateWhiteBackground(Long accountId, AiImageWhiteBackgroundGenerateReq req) {
         AiImageBackgroundSpec background = new AiImageBackgroundSpec(req.getClassifyId(), req.getPrompt());
         AiImageDrawRequest drawRequest = new AiImageDrawRequest(req.getModelId(), AiImageScene.WHITE_BG,
-                List.of(req.getImageUrl()), null, null, req.getCount(), null, background, null, null,
+                List.of(req.getImageUrl()), null, req.getCount(), null, background, null, null,
                 req.getIdempotentKey());
         return aiImageDomain.create(accountId, drawRequest, pricing(AiImageScene.WHITE_BG));
     }
 
     private AiImageGenerateRes generateSingleScene(Long accountId, AiImageSceneGenerateReq req,
                                                     AiImageScene scene) {
-        AiImageDrawRequest drawRequest = new AiImageDrawRequest(req.modelId(), scene, req.imageUrls(), null,
+        AiImageDrawRequest drawRequest = new AiImageDrawRequest(req.modelId(), scene, req.imageUrls(),
                 req.itemDescription(), req.count(), null, null, req.ratio(), req.resolution(), req.idempotentKey());
         return aiImageDomain.create(accountId, drawRequest, pricing(scene));
     }
 
     @Override
     public AiImageGenerateRes generateSuit(Long accountId, AiImageSuitGenerateReq req) {
-        AiImageSuitSpec suit = new AiImageSuitSpec(req.sceneImgCount(), req.sellPointImgCount(),
-                req.detailImgNonWhiteBgCount(), req.detailImgWhiteBgCount(), req.aplusNum(), req.aplusProNum(),
-                req.aplusProGenMobile(), req.sceneRefImageUrls(), req.aplusRefImageUrls(),
-                req.outputLanguage() != null ? req.outputLanguage().getCode() : null);
-        AiImageDrawRequest drawRequest = new AiImageDrawRequest(req.modelId(), AiImageScene.SUIT, req.imageUrls(), req.itemTitle(),
-                req.itemDescription(), null, suit, null, req.ratio(), req.resolution(), req.idempotentKey());
+        AiImageSuitSpec suit = new AiImageSuitSpec(req.getImageContentType(), req.getTaskQuality());
+        AiImageDrawRequest drawRequest = new AiImageDrawRequest(req.getModelId(), AiImageScene.SUIT, req.getImageUrls(),
+                req.getProductFeatures(), req.getCount(), suit, null, req.getRatio(), null, req.getIdempotentKey());
         return aiImageDomain.create(accountId, drawRequest, pricing(AiImageScene.SUIT));
     }
 

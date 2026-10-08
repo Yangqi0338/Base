@@ -34,12 +34,6 @@ public class AiImageDrawRequest {
     private List<String> imageUrls;
 
     /**
-     * 商品名称
-     * @ext 套图使用
-     */
-    private String itemTitle;
-
-    /**
      * 商品描述/提示词
      * @ext 场景图与套图使用
      */
@@ -47,7 +41,7 @@ public class AiImageDrawRequest {
 
     /**
      * 出图张数
-     * @ext 场景图与换背景使用
+     * @ext 场景图、套图与换背景使用
      */
     private Integer count;
 
@@ -65,13 +59,13 @@ public class AiImageDrawRequest {
 
     /**
      * 生成图比例
-     * @ext 换背景不支持, 输出跟随原图尺寸
+     * @ext 换背景与套图不支持
      */
     private String ratio;
 
     /**
      * 生成图分辨率
-     * @ext 换背景不支持, 输出跟随原图尺寸
+     * @ext 换背景与套图不支持
      */
     private String resolution;
 

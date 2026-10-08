@@ -65,9 +65,9 @@ public class AiImageController {
     }
 
     /**
-     * 发起商品套图任务（余额不足时引导充值, 不调用模型）
+     * 发起商品详情页（商详套图）任务（余额不足时引导充值, 不调用模型）
      *
-     * @param req 套图请求
+     * @param req 商详套图请求
      * @return 任务发起结果
      */
     @PostMapping("/suit/generate")

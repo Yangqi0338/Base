@@ -43,10 +43,10 @@ public interface AiImageService {
     AiImageGenerateRes generateWhiteBackground(Long accountId, AiImageWhiteBackgroundGenerateReq req);
 
     /**
-     * 发起商品套图任务
+     * 发起商品详情页（商详套图）任务
      *
      * @param accountId 账号 ID
-     * @param req       套图请求
+     * @param req       商详套图请求
      * @return 发起结果
      */
     AiImageGenerateRes generateSuit(Long accountId, AiImageSuitGenerateReq req);

@@ -187,8 +187,8 @@ public class AiImageDomain {
                                                           com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO config) {
         String ratio = command.getRatio();
         String resolution = command.getResolution();
-        // 商品换背景输出跟随商品原图尺寸, 无比例/分辨率概念, 不参与模型场景兜底
-        if (command.getScene() != AiImageScene.WHITE_BG) {
+        // 比例/分辨率兜底仅场景图: 换背景输出跟随原图, 商详套图比例由请求可选提供、不发送分辨率
+        if (command.getScene() == AiImageScene.SCENE) {
             ratio = StrUtil.isBlank(request.getRatio()) && config.getRatios() != null
                     && !config.getRatios().isEmpty() ? config.getRatios().get(0) : ratio;
             resolution = StrUtil.isBlank(request.getResolution()) && config.getResolutions() != null
@@ -200,7 +200,7 @@ public class AiImageDomain {
             count = Math.min(1, config.getOutputCountLimit());
         }
         return new AiImageDrawCommand(command.getModelId(), command.getScene(), command.getImageUrls(),
-                command.getItemTitle(), command.getItemDescription(), count, command.getSuit(),
+                command.getItemDescription(), count, command.getSuit(),
                 command.getBackground(), ratio, resolution);
     }
 

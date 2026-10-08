@@ -32,6 +32,6 @@ public class WhiteBackgroundImageStrategy implements AiImageSceneStrategy {
             throw new BusinessException(BaseErrorCode.PARAM, "商品换背景参数缺失");
         }
         return new AiImageDrawCommand(req.getModelId(), AiImageScene.WHITE_BG, req.getImageUrls(), null,
-                null, req.getCount() != null ? req.getCount() : DEFAULT_COUNT, null, background, null, null);
+                req.getCount() != null ? req.getCount() : DEFAULT_COUNT, null, background, null, null);
     }
 }

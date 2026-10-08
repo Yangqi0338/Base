@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.ai.infrastructure.adapt.api;
 
-import cn.hutool.core.collection.CollUtil;
 import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
@@ -8,6 +7,7 @@ import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiImageProviderApi;
 import com.newzkl.platform.base.biz.ai.infrastructure.huiwa.HuiwaImageClient;
 import com.newzkl.platform.base.biz.ai.infrastructure.huiwa.HuiwaImageRes;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageBackgroundSpec;
+import com.newzkl.platform.base.biz.ai.model.image.AiImageClassify;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawCommand;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawResult;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawStatus;
@@ -24,9 +24,8 @@ import java.util.UUID;
 /**
  * 生图绘制端口实现（对接绘蛙/阿里云市场）
  *
- * <p>场景卡片 → 绘蛙接口的映射只在此收敛: 场景图走 scene-image, 商品套图走 suite-imgs, 结果统一走 query-images</p>
- *
- * <p>TODO 联调确认可选参数的省略语义: 参考图列表为空时传 null, 需确认绘蛙侧按"未传"而非"空列表"处理</p>
+ * <p>场景卡片 → 绘蛙接口的映射只在此收敛: 场景图走 scene-image, 白底图走 item-replcae-background,
+ * 商详套图走 item-detail-pics, 结果统一走 query-images</p>
  *
  * @author Reach
  */
@@ -50,6 +49,11 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
      */
     private static final int STATUS_REVIEW_REJECTED = -2;
 
+    /**
+     * 出图类型: 商详套图
+     */
+    private static final int IMAGE_TYPE_DETAIL_SUIT = 5;
+
     private final HuiwaImageClient huiwaImageClient;
 
     @Override
@@ -58,7 +62,7 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
             case SCENE -> huiwaImageClient.submitSceneImage(nonce(), toItemImagesJson(command.getImageUrls()),
                     command.getItemDescription(), command.getCount(), command.getRatio(), command.getResolution());
             case WHITE_BG -> submitItemReplaceBackground(command);
-            case SUIT -> submitSuit(command, toItemImagesJson(command.getImageUrls()));
+            case SUIT -> submitSuit(command);
             default -> throw new BusinessException(BaseErrorCode.PARAM, command.getScene().getValue() + "场景暂未开放");
         };
         if (res == null || !Boolean.TRUE.equals(res.getSuccess()) || res.getTaskId() == null) {
@@ -101,23 +105,23 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
     }
 
     /**
-     * 提交商品套图任务
+     * 提交生成商品详情页任务（商详套图）
      *
-     * @param command    绘制指令
-     * @param itemImages 商品图列表 JSON 字符串
+     * <p>只接入必填参数、商详套图类型与可选比例: 商品类目随商品图下发, 出图张数即商详套图张数</p>
+     *
+     * @param command 绘制指令
      * @return 提交响应
      */
-    private HuiwaImageRes.SubmitResponse submitSuit(AiImageDrawCommand command, String itemImages) {
+    private HuiwaImageRes.SubmitResponse submitSuit(AiImageDrawCommand command) {
         AiImageSuitSpec suit = command.getSuit();
-        if (suit == null) {
-            throw new BusinessException(BaseErrorCode.PARAM, "商品套图参数缺失");
+        if (suit == null || suit.getImageContentType() == null) {
+            throw new BusinessException(BaseErrorCode.PARAM, "商品类目缺失");
         }
-        return huiwaImageClient.submitSuiteImages(nonce(), itemImages, toScenesJson(suit.sceneRefImageUrls()),
-                command.getItemTitle(), command.getItemDescription(), suit.outputLanguage(),
-                command.getRatio(), command.getResolution(), suit.sceneImgCount(), suit.sellPointImgCount(),
-                suit.detailImgNonWhiteBgCount(), suit.detailImgWhiteBgCount(),
-                suit.aplusNum(), suit.aplusProNum(), suit.aplusProGenMobile(),
-                toScenesJson(suit.aplusRefImageUrls()));
+        Integer taskQuality = suit.getTaskQuality() != null ? suit.getTaskQuality().getCode() : null;
+        return huiwaImageClient.submitItemDetailPics(nonce(),
+                toDetailItemImagesJson(command.getImageUrls(), suit.getImageContentType()),
+                command.getItemDescription(), taskQuality,
+                toDetailPageImageTypeConfigsJson(command.getCount()), command.getRatio());
     }
 
     /**
@@ -157,6 +161,41 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
     }
 
     /**
+     * 组装绘蛙商详套图商品图列表 JSON
+     *
+     * <p>每项带商品类目编码, 供供应商按类目匹配生成策略</p>
+     *
+     * @param imageUrls        商品图地址列表
+     * @param imageContentType 商品类目
+     * @return JSON 数组字符串
+     */
+    private static String toDetailItemImagesJson(List<String> imageUrls, AiImageClassify imageContentType) {
+        JSONArray array = new JSONArray();
+        for (String imageUrl : imageUrls) {
+            array.add(new JSONObject()
+                    .set("originalImageUrl", imageUrl)
+                    .set("imageContentType", imageContentType.getCode()));
+        }
+        return array.toString();
+    }
+
+    /**
+     * 组装绘蛙出图类型配置列表 JSON
+     *
+     * <p>本次仅接入商详套图类型, 出图张数取任务张数</p>
+     *
+     * @param outputSize 商详套图出图张数
+     * @return JSON 数组字符串
+     */
+    private static String toDetailPageImageTypeConfigsJson(Integer outputSize) {
+        JSONArray array = new JSONArray();
+        array.add(new JSONObject()
+                .set("imageType", IMAGE_TYPE_DETAIL_SUIT)
+                .set("outputSize", outputSize));
+        return array.toString();
+    }
+
+    /**
      * 组装绘蛙商品换背景参考图列表 JSON
      *
      * <p>只允许 1 个元素, 背景来源为文生背景提示词</p>
@@ -167,23 +206,6 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
     private static String toBackgroundScenesJson(AiImageBackgroundSpec background) {
         JSONArray array = new JSONArray();
         array.add(new JSONObject().set("prompt", background.getPrompt()));
-        return array.toString();
-    }
-
-    /**
-     * 组装绘蛙参考图列表 JSON
-     *
-     * @param imageUrls 参考图地址列表
-     * @return JSON 数组字符串, 空列表返回 null 以便省略该参数
-     */
-    private static String toScenesJson(List<String> imageUrls) {
-        if (CollUtil.isEmpty(imageUrls)) {
-            return null;
-        }
-        JSONArray array = new JSONArray();
-        for (String imageUrl : imageUrls) {
-            array.add(new JSONObject().set("imageUrl", imageUrl));
-        }
         return array.toString();
     }
 

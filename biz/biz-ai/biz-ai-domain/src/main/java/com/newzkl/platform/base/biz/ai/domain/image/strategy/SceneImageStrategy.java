@@ -35,7 +35,6 @@ public class SceneImageStrategy implements AiImageSceneStrategy {
         return new AiImageDrawCommand(
                 req.getModelId(), AiImageScene.SCENE,
                 req.getImageUrls(),
-                null,
                 itemDescription,
                 req.getCount() != null ? req.getCount() : DEFAULT_COUNT,
                 null,
