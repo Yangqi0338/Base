@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.application.image.service.AiImageService;
 import com.newzkl.platform.base.biz.ai.domain.image.AiImageDomain;
 import com.newzkl.platform.base.biz.ai.domain.pricing.AiMediaPriceDomain;
+import com.newzkl.platform.base.biz.ai.model.image.AiImageBackgroundSpec;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawRequest;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageGenerateRes;
 import com.newzkl.platform.base.biz.ai.model.image.AiImagePricing;
@@ -14,12 +15,15 @@ import com.newzkl.platform.base.biz.ai.model.image.AiImageSuitSpec;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageTaskRes;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageUnitPrice;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageWalletRes;
+import com.newzkl.platform.base.biz.ai.model.image.AiImageWhiteBackgroundGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskQuery;
 import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceCode;
 import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceDTO;
 import com.newzkl.platform.base.common.core.ai.config.AiProperties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 /**
  * AI 做图用例实现
@@ -48,14 +52,18 @@ public class AiImageServiceImpl implements AiImageService {
     }
 
     @Override
-    public AiImageGenerateRes generateWhiteBackground(Long accountId, AiImageSceneGenerateReq req) {
-        return generateSingleScene(accountId, req, AiImageScene.WHITE_BG);
+    public AiImageGenerateRes generateWhiteBackground(Long accountId, AiImageWhiteBackgroundGenerateReq req) {
+        AiImageBackgroundSpec background = new AiImageBackgroundSpec(req.getClassifyId(), req.getPrompt());
+        AiImageDrawRequest drawRequest = new AiImageDrawRequest(req.getModelId(), AiImageScene.WHITE_BG,
+                List.of(req.getImageUrl()), null, null, req.getCount(), null, background, null, null,
+                req.getIdempotentKey());
+        return aiImageDomain.create(accountId, drawRequest, pricing(AiImageScene.WHITE_BG));
     }
 
     private AiImageGenerateRes generateSingleScene(Long accountId, AiImageSceneGenerateReq req,
                                                     AiImageScene scene) {
         AiImageDrawRequest drawRequest = new AiImageDrawRequest(req.modelId(), scene, req.imageUrls(), null,
-                req.itemDescription(), req.count(), null, req.ratio(), req.resolution(), req.idempotentKey());
+                req.itemDescription(), req.count(), null, null, req.ratio(), req.resolution(), req.idempotentKey());
         return aiImageDomain.create(accountId, drawRequest, pricing(scene));
     }
 
@@ -66,7 +74,7 @@ public class AiImageServiceImpl implements AiImageService {
                 req.aplusProGenMobile(), req.sceneRefImageUrls(), req.aplusRefImageUrls(),
                 req.outputLanguage() != null ? req.outputLanguage().getCode() : null);
         AiImageDrawRequest drawRequest = new AiImageDrawRequest(req.modelId(), AiImageScene.SUIT, req.imageUrls(), req.itemTitle(),
-                req.itemDescription(), null, suit, req.ratio(), req.resolution(), req.idempotentKey());
+                req.itemDescription(), null, suit, null, req.ratio(), req.resolution(), req.idempotentKey());
         return aiImageDomain.create(accountId, drawRequest, pricing(AiImageScene.SUIT));
     }
 

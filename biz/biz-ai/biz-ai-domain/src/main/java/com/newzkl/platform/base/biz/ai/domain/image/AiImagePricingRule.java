@@ -27,8 +27,8 @@ public final class AiImagePricingRule {
      * @return 任务定价快照
      */
     public static AiImagePrice quote(AiImageDrawCommand command, AiImagePricing pricing) {
-        return switch (command.scene()) {
-            case SCENE, WHITE_BG -> pricing.scene().price().times(count(command.count()));
+        return switch (command.getScene()) {
+            case SCENE, WHITE_BG -> pricing.scene().price().times(count(command.getCount()));
             case SUIT -> pricing.suit().price().times(normalCount(command))
                     .plus(pricing.aplus().price().times(aplusCount(command)));
         };
@@ -41,8 +41,8 @@ public final class AiImagePricingRule {
      * @return 该任务实际产出并计费的图片张数
      */
     public static int quantity(AiImageDrawCommand command) {
-        return switch (command.scene()) {
-            case SCENE, WHITE_BG -> count(command.count());
+        return switch (command.getScene()) {
+            case SCENE, WHITE_BG -> count(command.getCount());
             case SUIT -> normalCount(command) + aplusCount(command);
         };
     }
@@ -54,7 +54,7 @@ public final class AiImagePricingRule {
      * @return 普通图张数
      */
     private static int normalCount(AiImageDrawCommand command) {
-        AiImageSuitSpec suit = command.suit();
+        AiImageSuitSpec suit = command.getSuit();
         if (suit == null) {
             return 0;
         }
@@ -73,7 +73,7 @@ public final class AiImagePricingRule {
      * @return A+ 图张数
      */
     private static int aplusCount(AiImageDrawCommand command) {
-        AiImageSuitSpec suit = command.suit();
+        AiImageSuitSpec suit = command.getSuit();
         if (suit == null) {
             return 0;
         }

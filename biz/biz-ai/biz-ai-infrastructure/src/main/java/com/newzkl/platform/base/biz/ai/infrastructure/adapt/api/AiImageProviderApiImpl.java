@@ -7,6 +7,7 @@ import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiImageProviderApi;
 import com.newzkl.platform.base.biz.ai.infrastructure.huiwa.HuiwaImageClient;
 import com.newzkl.platform.base.biz.ai.infrastructure.huiwa.HuiwaImageRes;
+import com.newzkl.platform.base.biz.ai.model.image.AiImageBackgroundSpec;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawCommand;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawResult;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawStatus;
@@ -53,18 +54,18 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
 
     @Override
     public Long submit(AiImageDrawCommand command) {
-        String itemImages = toItemImagesJson(command.imageUrls());
-        HuiwaImageRes.SubmitResponse res = switch (command.scene()) {
-            case SCENE, WHITE_BG -> huiwaImageClient.submitSceneImage(nonce(), itemImages, command.itemDescription(),
-                    command.count(), command.ratio(), command.resolution());
-            case SUIT -> submitSuit(command, itemImages);
-            default -> throw new BusinessException(BaseErrorCode.PARAM, command.scene().getValue() + "场景暂未开放");
+        HuiwaImageRes.SubmitResponse res = switch (command.getScene()) {
+            case SCENE -> huiwaImageClient.submitSceneImage(nonce(), toItemImagesJson(command.getImageUrls()),
+                    command.getItemDescription(), command.getCount(), command.getRatio(), command.getResolution());
+            case WHITE_BG -> submitItemReplaceBackground(command);
+            case SUIT -> submitSuit(command, toItemImagesJson(command.getImageUrls()));
+            default -> throw new BusinessException(BaseErrorCode.PARAM, command.getScene().getValue() + "场景暂未开放");
         };
         if (res == null || !Boolean.TRUE.equals(res.getSuccess()) || res.getTaskId() == null) {
             throw new BusinessException(BaseErrorCode.REMOTE,
                     "生图任务提交失败: " + (res != null ? res.getErrorMsg() : null));
         }
-        log.info("绘蛙生图提交成功 scene={} providerTaskId={}", command.scene(), res.getTaskId());
+        log.info("绘蛙生图提交成功 scene={} providerTaskId={}", command.getScene(), res.getTaskId());
         return res.getTaskId();
     }
 
@@ -84,6 +85,22 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
     }
 
     /**
+     * 提交商品换背景任务
+     *
+     * @param command 绘制指令
+     * @return 提交响应
+     */
+    private HuiwaImageRes.SubmitResponse submitItemReplaceBackground(AiImageDrawCommand command) {
+        AiImageBackgroundSpec background = command.getBackground();
+        if (background == null) {
+            throw new BusinessException(BaseErrorCode.PARAM, "商品换背景参数缺失");
+        }
+        Integer classifyId = background.getClassifyId() != null ? background.getClassifyId().getCode() : null;
+        return huiwaImageClient.submitItemReplaceBackground(nonce(), toItemImagesJson(command.getImageUrls()),
+                classifyId, command.getCount(), toBackgroundScenesJson(background));
+    }
+
+    /**
      * 提交商品套图任务
      *
      * @param command    绘制指令
@@ -91,13 +108,13 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
      * @return 提交响应
      */
     private HuiwaImageRes.SubmitResponse submitSuit(AiImageDrawCommand command, String itemImages) {
-        AiImageSuitSpec suit = command.suit();
+        AiImageSuitSpec suit = command.getSuit();
         if (suit == null) {
             throw new BusinessException(BaseErrorCode.PARAM, "商品套图参数缺失");
         }
         return huiwaImageClient.submitSuiteImages(nonce(), itemImages, toScenesJson(suit.sceneRefImageUrls()),
-                command.itemTitle(), command.itemDescription(), suit.outputLanguage(),
-                command.ratio(), command.resolution(), suit.sceneImgCount(), suit.sellPointImgCount(),
+                command.getItemTitle(), command.getItemDescription(), suit.outputLanguage(),
+                command.getRatio(), command.getResolution(), suit.sceneImgCount(), suit.sellPointImgCount(),
                 suit.detailImgNonWhiteBgCount(), suit.detailImgWhiteBgCount(),
                 suit.aplusNum(), suit.aplusProNum(), suit.aplusProGenMobile(),
                 toScenesJson(suit.aplusRefImageUrls()));
@@ -136,6 +153,20 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
         for (String imageUrl : imageUrls) {
             array.add(new JSONObject().set("originalImageUrl", imageUrl));
         }
+        return array.toString();
+    }
+
+    /**
+     * 组装绘蛙商品换背景参考图列表 JSON
+     *
+     * <p>只允许 1 个元素, 背景来源为文生背景提示词</p>
+     *
+     * @param background 换背景专属参数
+     * @return JSON 数组字符串
+     */
+    private static String toBackgroundScenesJson(AiImageBackgroundSpec background) {
+        JSONArray array = new JSONArray();
+        array.add(new JSONObject().set("prompt", background.getPrompt()));
         return array.toString();
     }
 

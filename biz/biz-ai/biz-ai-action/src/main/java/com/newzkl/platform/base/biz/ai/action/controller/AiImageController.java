@@ -53,14 +53,14 @@ public class AiImageController {
     }
 
     /**
-     * 发起白底图任务
+     * 发起白底图（商品换背景）任务
      *
      * @param req 白底图请求
      * @return 任务发起结果
      */
     @PostMapping("/white-background/generate")
     public PlatformResult<AiImageGenerateRes> generateWhiteBackground(
-            @Valid @RequestBody AiImageSceneGenerateReq req) {
+            @Valid @RequestBody AiImageWhiteBackgroundGenerateReq req) {
         return PlatformResult.success(aiImageService.generateWhiteBackground(requireAccountId(), req));
     }
 

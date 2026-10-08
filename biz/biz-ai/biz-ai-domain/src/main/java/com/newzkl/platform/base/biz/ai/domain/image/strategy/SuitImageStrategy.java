@@ -52,7 +52,7 @@ public class SuitImageStrategy implements AiImageSceneStrategy {
         if (StrUtil.isBlank(itemDescription)) {
             throw new BusinessException(BaseErrorCode.PARAM, "商品描述不能为空");
         }
-        AiImageSuitSpec input = req.suit();
+        AiImageSuitSpec input = req.getSuit();
         int sellPointCount = orDefault(input != null ? input.sellPointImgCount() : null, DEFAULT_SELL_POINT_COUNT);
         // 卖点图参考图数量必须与卖点图张数一致, 否则供应商直接拒绝
         List<String> sceneRefImages = input != null ? input.sceneRefImageUrls() : null;
@@ -72,14 +72,15 @@ public class SuitImageStrategy implements AiImageSceneStrategy {
                 input != null ? input.aplusRefImageUrls() : null,
                 StrUtil.blankToDefault(input != null ? input.outputLanguage() : null, DEFAULT_LANGUAGE));
         return new AiImageDrawCommand(
-                req.modelId(), AiImageScene.SUIT,
-                req.imageUrls(),
-                req.itemTitle(),
+                req.getModelId(), AiImageScene.SUIT,
+                req.getImageUrls(),
+                req.getItemTitle(),
                 itemDescription,
                 null,
                 spec,
-                StrUtil.blankToDefault(req.ratio(), DEFAULT_RATIO),
-                StrUtil.blankToDefault(req.resolution(), DEFAULT_RESOLUTION));
+                null,
+                StrUtil.blankToDefault(req.getRatio(), DEFAULT_RATIO),
+                StrUtil.blankToDefault(req.getResolution(), DEFAULT_RESOLUTION));
     }
 
     /**

@@ -51,6 +51,26 @@ public interface HuiwaImageClient {
             @Body("resolution") String resolution);
 
     /**
+     * 提交商品换背景任务
+     *
+     * <p>结果复用 {@link #queryImages} 查询; 接口路径以供应商文档为准(原文拼写为 replcae)</p>
+     *
+     * @param nonce      防重放随机串
+     * @param itemImages 商品图列表 JSON 字符串(仅 1 张)
+     * @param classifyId 商品类目编码
+     * @param count      出图张数
+     * @param scenes     背景参考图列表 JSON 字符串(仅 1 个, 参考图 ID/参考图 URL/文生背景提示词三选一)
+     * @return 提交响应
+     */
+    @Post("/aliyun/marketplace/api/item-replcae-background")
+    HuiwaImageRes.SubmitResponse submitItemReplaceBackground(
+            @Header("X-Ca-Nonce") String nonce,
+            @Body("itemImages") String itemImages,
+            @Body("classifyId") Integer classifyId,
+            @Body("count") Integer count,
+            @Body("scenes") String scenes);
+
+    /**
      * 提交商品套图任务
      *
      * @param nonce                    防重放随机串
