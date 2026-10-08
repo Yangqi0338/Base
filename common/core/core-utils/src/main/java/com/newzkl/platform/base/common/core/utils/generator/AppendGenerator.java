@@ -2,6 +2,7 @@ package com.newzkl.platform.base.common.core.utils.generator;
 
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.text.StrJoiner;
+import cn.hutool.core.util.ArrayUtil;
 
 /**
  * 拼接式编码生成器
@@ -35,13 +36,12 @@ public class AppendGenerator implements Generator {
      * @return 拼接后的编码, 无段时返回空串
      */
     @Override
-    public String nextUUID(Object entity) {
-        if (entity == null) {
+    public String nextUUID(Object... entity) {
+        if (ArrayUtil.isEmpty(entity)) {
             return "";
         }
-        Object[] segments = entity instanceof Object[] ? (Object[]) entity : new Object[]{entity};
         StrJoiner code = StrJoiner.of(SEPARATOR);
-        for (Object segment : segments) {
+        for (Object segment : entity) {
             if (segment == null) {
                 continue;
             }

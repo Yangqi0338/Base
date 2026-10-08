@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.store.domain.store.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.store.model.store.res.StoreRes;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.biz.store.model.store.command.StoreCategorySaveCommand;
@@ -86,10 +87,10 @@ public class StoreCategoryDomainImpl implements StoreCategoryDomain {
     @Override
     public void del(Long id) {
         // 判断门店是否关联了该分类
-        StoreQuery storeQueryReq = new StoreQuery();
-        storeQueryReq.setCategoryId(id);
-        storeQueryReq.resetQuerySingle();
-        Page<StoreSearchRes> page = storeDomain.storeSearchPage(storeQueryReq);
+        StoreQuery query = new StoreQuery();
+        query.setCategoryId(id);
+        query.resetOnlyPage();
+        Page<StoreRes> page = storeDomain.storePage(query);
         boolean hasStore = page.getTotal() > 0;
         if (hasStore) {
             throw new PlatformException(BaseErrorCode.CUSTOM, "门店分类下存在门店，不允许删除");

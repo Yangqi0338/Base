@@ -41,7 +41,7 @@ public abstract class PropertiesRandomGenerator implements Generator {
     }
 
     @Override
-    public String nextUUID(Object entity) {
+    public String nextUUID(Object... entity) {
         return getRandomElement(getDataList());
     }
 }

@@ -40,4 +40,12 @@ public class BaseDTO implements Serializable {
      * 更新时间
      */
     protected LocalDateTime updateTime;
+
+    public void clear(){
+        this.id = null;
+        this.creatorId = null;
+        this.executor = null;
+        this.createTime = null;
+        this.updateTime = null;
+    }
 }

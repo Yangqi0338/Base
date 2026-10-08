@@ -7,7 +7,8 @@ import com.newzkl.platform.base.biz.market.domain.adapt.api.FinanceApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.GoodsRelationRepository;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.MarketRepository;
-import com.newzkl.platform.base.biz.market.domain.adapt.repository.StoreGoodsRepository;
+import com.newzkl.platform.base.biz.market.domain.adapt.api.StoreGoodsApi;
+import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
 import com.newzkl.platform.base.common.ddd.spi.GoodsSalesProvider;
 import com.newzkl.platform.base.biz.market.domain.relation.GoodsRelationDomain;
 import com.newzkl.platform.base.biz.market.model.dto.relation.ChannelSelectionScopeDTO;
@@ -26,7 +27,6 @@ import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
 import com.newzkl.platform.base.common.ddd.facade.SpuQuery;
 import com.newzkl.platform.base.common.ddd.facade.SpuRelevancyMarketVO;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.GoodsRelationEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.PalletScopeEnum;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
@@ -56,7 +56,7 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
 
     private final GoodsRelationRepository goodsRelationRepository;
     private final MarketRepository marketRepository;
-    private final StoreGoodsRepository storeGoodsRepository;
+    private final StoreGoodsApi storeGoodsApi;
     private final FinanceApi financeApi;
     private final GoodsApi goodsApi;
 
@@ -118,13 +118,13 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
         Long channelId = SecurityUtils.getAccountId();
 
         // 1. 查询渠道商配置
-        PalletScopeEnum.Scope palletScope = financeApi.getPalletScope(channelId);
+        ChannelEnum.Scope palletScope = financeApi.getPalletScope(channelId);
 
         SpuQuery spuQuery = new SpuQuery().reset(req);
         spuQuery.setName(req.getGoodsName());
         spuQuery.setSortField(req.getSortField());
         spuQuery.setSortMode(req.getSortMode());
-        if (PalletScopeEnum.Scope.BIND_MARKET == palletScope) {
+        if (ChannelEnum.Scope.BIND_MARKET == palletScope) {
             // 绑定的市场商品：查询绑定了什么市场，市场有什么商品，将并集的 spu id 传入 spu facade
             List<MarketGoodsRelationDTO> relationList = queryBindMarketGoods(req, channelId);
             List<Long> allSpuIds = relationList.stream().map(MarketGoodsRelationDTO::getGoodsId).distinct().toList();
@@ -239,7 +239,7 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
         }
         List<Long> goodsIds = voList.stream().map(GoodsRelationListVO::getGoodsId).toList();
         Set<Long> existGoodsIds = new HashSet<>(
-                storeGoodsRepository.queryChannelExistGoodsIds(channelId, goodsIds));
+                storeGoodsApi.queryChannelExistGoodsIds(channelId, goodsIds));
         voList.forEach(vo -> vo.setChoose(existGoodsIds.contains(vo.getGoodsId())));
     }
 
@@ -262,11 +262,11 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
     public void channelCancelSelected(Long id) {
         Long channelId = SecurityUtils.getAccountId();
         // 前端传铺货记录主键, 先定位 goods_id, 再按 goods_id + channel_id 删除全部(SPU+SKU)铺货记录
-        Long goodsId = storeGoodsRepository.queryGoodsIdById(id, channelId);
+        Long goodsId = storeGoodsApi.queryGoodsIdById(id, channelId);
         if (goodsId == null) {
             return;
         }
-        storeGoodsRepository.cancelSelected(goodsId, channelId);
+        storeGoodsApi.cancelSelected(goodsId, channelId);
     }
 
     @Override
@@ -298,10 +298,10 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
     public ChannelSelectionScopeDTO filterSelectionScope(Long channelId, List<Long> spuIds) {
         ChannelSelectionScopeDTO dto = new ChannelSelectionScopeDTO();
         // 范围口径与 channelQuerySelectGoodsList 一致: 财务配置 palletScope, null 默认全平台
-        PalletScopeEnum.Scope scope = financeApi.getPalletScope(channelId);
-        dto.setScope(scope != null ? scope : PalletScopeEnum.Scope.ALL_PLATFORM);
+        ChannelEnum.Scope scope = financeApi.getPalletScope(channelId);
+        dto.setScope(scope != null ? scope : ChannelEnum.Scope.ALL_PLATFORM);
         // 全平台 = 候选全部可选; 绑定市场 = 只判定候选这批商品是否落在绑定市场内
-        if (dto.getScope() == PalletScopeEnum.Scope.BIND_MARKET) {
+        if (dto.getScope() == ChannelEnum.Scope.BIND_MARKET) {
             dto.setSpuIds(goodsRelationRepository.channelSelectableSpuIds(channelId, spuIds));
         } else {
             dto.setSpuIds(spuIds != null ? spuIds : List.of());

@@ -1,6 +1,6 @@
 package com.newzkl.platform.base.biz.ai.model.selection;
 
-import com.newzkl.platform.base.common.ddd.model.enums.finance.PalletScopeEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
 
 import java.util.List;
 
@@ -13,5 +13,5 @@ import java.util.List;
  * @param spuIds 候选中属于选品范围的商品 ID 子集（全平台时等同候选集）
  * @author KC
  */
-public record SelectionScope(PalletScopeEnum.Scope scope, List<Long> spuIds) {
+public record SelectionScope(ChannelEnum.Scope scope, List<Long> spuIds) {
 }

@@ -95,6 +95,7 @@ public class ChannelController {
      * @ext 主数据 channel (无副数据)
      */
     @GetMapping("/base")
+    @Deprecated(since = "2026-09-30")
     public PlatformResult<ChannelDTO> channelBase(@RequestParam(value = "id", required = false) Long id) {
         Long channelId = id == null ? SecurityUtils.getAccountId() : id;
         return PlatformResult.success(channelClientDomain.channelBase(channelId));

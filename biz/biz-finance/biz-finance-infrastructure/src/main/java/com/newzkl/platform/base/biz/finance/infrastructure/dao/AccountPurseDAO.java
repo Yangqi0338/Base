@@ -24,11 +24,4 @@ public interface AccountPurseDAO extends BaseMapper<AccountPurseDO> {
                 ;
     }
 
-    default LambdaQueryWrapper<AccountPurseDO> getBatchQueryAccountEarningLw(BatchAccountPurseQuery req) {
-        return new BaseLambdaQueryWrapper<AccountPurseDO>()
-                .eq(AccountPurseDO::getAccountId, req.getAccountId())
-                .eq(AccountPurseDO::getAccountType, req.getAccountType())
-                .eq(AccountPurseDO::getPurseType, 0);
-    }
-
 }

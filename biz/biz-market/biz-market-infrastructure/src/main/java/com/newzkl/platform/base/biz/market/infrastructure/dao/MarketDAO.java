@@ -1,12 +1,7 @@
 package com.newzkl.platform.base.biz.market.infrastructure.dao;
 
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
-import com.baomidou.mybatisplus.core.toolkit.StringUtils;
 import com.newzkl.platform.base.biz.market.infrastructure.entity.MarketDO;
-import com.newzkl.platform.base.biz.market.infrastructure.entity.StoreGoodsDO;
-import com.newzkl.platform.base.biz.market.model.query.distribution.StoreGoodsQuery;
 import com.newzkl.platform.base.biz.market.model.query.market.MarketQuery;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import org.apache.ibatis.annotations.Mapper;

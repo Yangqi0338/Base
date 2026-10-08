@@ -37,6 +37,7 @@ public class StoreZoneController {
      * @return 成功结果
      */
     @PostMapping("/create")
+    @Deprecated(since = "2026-09-29")
     @FuncPermission("新增专区")
     public PlatformResult<Void> create(@Validated @RequestBody StoreZoneCreateReq req) {
         storeZoneDomain.create(req);
@@ -50,6 +51,7 @@ public class StoreZoneController {
      * @return 成功结果
      */
     @PostMapping("/update")
+    @Deprecated(since = "2026-09-29")
     @FuncPermission("修改专区")
     public PlatformResult<Void> update(@Validated @RequestBody StoreZoneUpdateReq req) {
         storeZoneDomain.update(req);

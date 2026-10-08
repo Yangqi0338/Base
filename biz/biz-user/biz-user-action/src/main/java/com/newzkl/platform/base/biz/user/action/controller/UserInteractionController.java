@@ -87,6 +87,7 @@ public class UserInteractionController {
      * @return 互动记录分页
      */
     @PostMapping("/page")
+    @Deprecated(since = "2026-09-30")
     public PlatformResult<Page<InteractionRPCRes>> getUserInteractionsPage(@Validated @RequestBody InteractionQuery query) {
         Long currentUserId = SecurityUtils.getAccountId();
         log.info("分页查询用户互动: userId={}, actionType={}, pageNo={}, pageSize={}",
@@ -133,6 +134,7 @@ public class UserInteractionController {
      * @return 批量检查结果
      */
     @PostMapping("/batchCheck")
+    @Deprecated(since = "2026-09-30")
     public PlatformResult<List<BatchInteractionResult>> batchCheckIsInteracted(@Validated @RequestBody BatchInteractionQuery query) {
         return PlatformResult.success(userInteractionDomain.batchCheckIsInteracted(query));
     }

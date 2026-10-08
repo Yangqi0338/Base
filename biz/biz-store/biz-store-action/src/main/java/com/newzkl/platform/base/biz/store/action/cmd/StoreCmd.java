@@ -1,6 +1,6 @@
 package com.newzkl.platform.base.biz.store.action.cmd;
 
-import com.newzkl.platform.base.biz.store.model.store.req.StoreSaveReq;
+import com.newzkl.platform.base.biz.store.model.store.req.StoreReq;
 import lombok.Data;
 
 import jakarta.validation.constraints.NotEmpty;
@@ -24,16 +24,6 @@ public class StoreCmd {
     }
 
     /**
-     * 门店 ID 列表命令
-     */
-    @Data
-    public static class IDList {
-        /** 门店ID列表 */
-        @NotEmpty
-        private List<Long> storeIdList;
-    }
-
-    /**
      * 门店编辑命令
      */
     @Data
@@ -42,6 +32,6 @@ public class StoreCmd {
         @NotNull(message = "ID不能为空")
         private Long id;
         /** 门店保存请求 */
-        private StoreSaveReq storeSaveReq;
+        private StoreReq storeReq;
     }
 }

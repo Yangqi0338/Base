@@ -65,6 +65,7 @@ public class MemberController {
      */
     @PostMapping("/edit")
     @FuncPermission("编辑会员")
+    @Deprecated(since = "2026-09-30")
     public PlatformResult<Void> edit(@Validated(UpdateCommand.class) @RequestBody MemberReq req) {
         userClientDomain.memberEdit(req.getId(), req);
         return PlatformResult.success();
@@ -80,6 +81,7 @@ public class MemberController {
      * @ext 主数据 member (无副数据)
      */
     @GetMapping("/base")
+    @Deprecated(since = "2026-09-30")
     public PlatformResult<MemberDTO> base(@RequestParam("id") Long id) {
         return PlatformResult.success(userClientDomain.memberBase(id));
     }

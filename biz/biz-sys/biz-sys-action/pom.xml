@@ -50,8 +50,7 @@
             <groupId>cn.hutool</groupId>
             <artifactId>hutool-all</artifactId>
         </dependency>
-        <!-- 迁移补充: CommonController#generateQrCode 走 hutool QrCodeUtil, 其底层二维码渲染依赖 zxing;
-             hutool 将 zxing 声明为 optional 不传递, 故显式引入。版本由根 pom dependencyManagement 统一管理 -->
+        <!-- QrCodeUtil, 其底层二维码渲染依赖 zxing -->
         <dependency>
             <groupId>com.google.zxing</groupId>
             <artifactId>core</artifactId>

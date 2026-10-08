@@ -90,6 +90,7 @@ public class EmpController {
      * @ext 主数据 emp (无副数据)
      */
     @GetMapping("/base")
+    @Deprecated(since = "2026-09-30")
     public PlatformResult<EmpDTO> base(@RequestParam("id") Long id) {
         return PlatformResult.success(adminClientDomain.empBase(id));
     }
@@ -103,6 +104,7 @@ public class EmpController {
      *      {@code AccountController.identityDetail}(主 account / 副身份) 相反, 两者不可互相替代
      */
     @GetMapping("/detail")
+    @Deprecated(since = "2026-09-30")
     public PlatformResult<EmpRes> detail(@RequestParam("id") Long id) {
         return PlatformResult.success(adminClientDomain.empDetail(id));
     }

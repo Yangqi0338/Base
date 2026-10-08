@@ -16,7 +16,7 @@ import java.util.List;
  * 沿用旧分层 (application), 因含"查已删记录 → 复活 or 新建"多步编排。</p>
  *
  * <p>跨域富化已接线 (2026-09-15, planning 57): 经 biz-user 出站端口
- * {@code StoreGoodsApi}(domain adapt/api) → biz-market {@code StoreGoodsFacade}:</p>
+ * {@code StoreGoodsApi}(domain adapt/api) → biz-store {@code StoreGoodsFacade}:</p>
  * <ul>
  *   <li>collect 前校验铺货有效性并回填 storeId/spuId/skuId/price (对等旧
  *       {@code IDistributionRpcFacade.selectById})。</li>

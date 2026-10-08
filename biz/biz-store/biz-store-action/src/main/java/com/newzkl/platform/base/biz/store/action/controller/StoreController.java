@@ -7,6 +7,7 @@ import com.newzkl.platform.base.biz.store.domain.store.service.StoreDomain;
 import com.newzkl.platform.base.biz.store.model.store.query.StoreQuery;
 import com.newzkl.platform.base.biz.store.model.store.req.StoreOrderPayReq;
 import com.newzkl.platform.base.biz.store.model.store.req.StoreOrderPayRes;
+import com.newzkl.platform.base.biz.store.model.store.req.StoreReq;
 import com.newzkl.platform.base.biz.store.model.store.res.StoreRes;
 import com.newzkl.platform.base.biz.store.model.store.res.StoreSearchRes;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
@@ -50,10 +51,9 @@ public class StoreController {
     @PostMapping("storeEdit")
     @FuncPermission("门店修改")
     public PlatformResult<Void> storeEdit(@Validated @RequestBody StoreCmd.Edit edit) {
-        if (edit.getId() == null) {
-            edit.setId(SecurityUtils.getAccountId());
-        }
-        storeDomain.storeEdit(edit.getId(), edit.getStoreSaveReq());
+        StoreReq storeReq = edit.getStoreReq();
+        storeReq.setId(edit.getId());
+        storeDomain.storeEdit(storeReq);
         return PlatformResult.success();
     }
 
@@ -78,6 +78,7 @@ public class StoreController {
      * @return
      */
     @PostMapping("storePage")
+    @Deprecated(since = "2026-09-29")
     public PlatformResult<Page<StoreRes>> storePage(@RequestBody StoreQuery query) {
         return PlatformResult.success(storeDomain.storePage(query));
     }

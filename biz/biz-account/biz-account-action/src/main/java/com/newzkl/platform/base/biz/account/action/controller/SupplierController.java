@@ -73,6 +73,7 @@ public class SupplierController {
      * @ext 主数据 supplier (无副数据)
      */
     @GetMapping("/base")
+    @Deprecated(since = "2026-09-30")
     public PlatformResult<SupplierDTO> supplierBase(@RequestParam(value = "id", required = false) Long id) {
         return PlatformResult.success(supplierClientDomain.supplierBase(id == null ? SecurityUtils.getAccountId() : id));
     }
@@ -172,6 +173,7 @@ public class SupplierController {
      */
     @PostMapping("/addIndustry")
     @FuncPermission("添加供应商行业")
+    @Deprecated(since = "2026-09-30")
     public PlatformResult<Void> addIndustry(@Validated @RequestBody SupplierCmd.AddIndustry addIndustry) {
         if (addIndustry.getAccountId() == null) {
             addIndustry.setAccountId(SecurityUtils.getAccountId());

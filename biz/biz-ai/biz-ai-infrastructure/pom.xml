@@ -45,6 +45,10 @@
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>biz-market-facade</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.newzkl.platform.Base</groupId>
+            <artifactId>biz-store-facade</artifactId>
+        </dependency>
         <!-- AI 做图消耗走财务域营销金账户（跨域仅在此触碰 PurseFacade） -->
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>

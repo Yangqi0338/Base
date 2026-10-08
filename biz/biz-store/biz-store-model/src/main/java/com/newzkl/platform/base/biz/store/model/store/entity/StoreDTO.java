@@ -4,8 +4,6 @@ import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
 import lombok.Data;
 
-import java.time.LocalDateTime;
-
 /**
 * 门店
 * @author fang
@@ -24,6 +22,7 @@ public class StoreDTO extends BaseDTO {
      * 地址
      */
     private String address;
+
     /**
      * 渠道商ID
      */
@@ -35,18 +34,12 @@ public class StoreDTO extends BaseDTO {
     private String styleCode;
 
     /**
-     * 门店类型
+     * 门店分类
      */
-    private Long type;
+    private Long categoryId;
 
     /**
-     * 商品id集合
+     * 额外信息
      */
-    @JsonUnwrapped
-    private StoreStyleInfo styleInfo;
-
-    /**
-     * 信息
-     */
-    private StoreInfo info;
+    private StoreExtInfo extInfo;
 }

@@ -4,10 +4,11 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.store.application.service.StoreService;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.*;
-import com.newzkl.platform.base.biz.store.domain.store.service.StoreAccountDomain;
+import com.newzkl.platform.base.biz.store.domain.adapt.spi.StoreStyleSpi;
 import com.newzkl.platform.base.biz.store.domain.store.service.StoreDomain;
 import com.newzkl.platform.base.biz.store.model.store.entity.ChannelVO;
 import com.newzkl.platform.base.biz.store.model.store.entity.StoreOrderInfo;
+import com.newzkl.platform.base.biz.store.model.store.entity.StoreStyleInfo;
 import com.newzkl.platform.base.biz.store.model.store.req.StoreOrderPayReq;
 import com.newzkl.platform.base.biz.store.model.store.req.StoreOrderPayRes;
 import com.newzkl.platform.base.biz.store.model.store.res.StoreRes;
@@ -21,7 +22,9 @@ import com.newzkl.platform.base.common.ddd.facade.OrderPayReq;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
+import com.newzkl.platform.base.common.ddd.utils.BizUtil;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -38,17 +41,20 @@ import static com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnu
 public class StoreServiceImpl implements StoreService {
 
     private final StoreDomain storeDomain;
-    private final StoreAccountDomain storeAccountDomain;
-    private final AccountApi accountApi;
     private final ChannelApi channelApi;
     private final UserFollowApi userFollowApi;
     private final DistributionApi distributionApi;
     private final PayApi payApi;
+    private final ObjectProvider<StoreStyleSpi> storeStyleSpi;
 
     @Override
     public StoreRes store(Long storeId) {
         StoreRes storeVO = TransferUtils.transfer(storeDomain.store(storeId), StoreRes::new);
         if (storeVO != null) {
+            BizUtil.doProvider(storeStyleSpi, (spi)-> {
+                StoreStyleInfo storeStyle = spi.selectByCode(storeVO.getStyleCode());
+                storeVO.setStyleInfo(TransferUtils.transfer(storeStyle, StoreStyleInfo.class));
+            });
             storeVO.setFanNumber(userFollowApi.countFollower(storeId));
             storeVO.setStoreSaleNum(distributionApi.getStoreTotalSellNum(storeId));
         }

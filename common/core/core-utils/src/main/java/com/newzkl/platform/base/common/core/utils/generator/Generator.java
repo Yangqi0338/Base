@@ -1,5 +1,9 @@
 package com.newzkl.platform.base.common.core.utils.generator;
 
+import cn.hutool.core.util.ArrayUtil;
+import cn.hutool.core.util.NumberUtil;
+import cn.hutool.core.util.StrUtil;
+
 /**
  * 编码 / ID 生成器接口
  *
@@ -20,6 +24,10 @@ public interface Generator {
      * @param entity 上下文参数
      * @return 生成的编码
      */
-    String nextUUID(Object entity);
+    String nextUUID(Object... entity);
+
+    default Integer getLength(Object... entity) {
+        return NumberUtil.parseInt(StrUtil.toStringOrNull(ArrayUtil.get(entity, 0)));
+    }
 
 }

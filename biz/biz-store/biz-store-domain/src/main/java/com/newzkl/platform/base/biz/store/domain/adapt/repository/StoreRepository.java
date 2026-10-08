@@ -16,16 +16,6 @@ public interface StoreRepository {
 
     Long storeSave(StoreDTO storeDTO);
     int storeEdit(StoreDTO storeDTO);
-    StoreDTO store(Long storeId);
-    List<StoreDTO> storeList(List<Long> storeIdList);
-
-    StoreDTO storeByChannelId(Long accountId);
-
-    Page<StoreRes> storePage(StoreQuery storeQueryReq);
-
-    void cancelModelShop();
-
-    Page<StoreSearchRes> storeSearchPage(StoreQuery storeQueryReq);
-
-    List<StoreDTO> getStoreList(StoreDTO storeDTO);
+    StoreDTO store(StoreQuery query);
+    Page<StoreDTO> storePage(StoreQuery storeQueryReq);
 }

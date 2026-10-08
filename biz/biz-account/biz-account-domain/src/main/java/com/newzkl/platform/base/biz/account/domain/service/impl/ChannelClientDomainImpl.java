@@ -8,28 +8,27 @@ import com.newzkl.platform.base.biz.account.domain.adapt.api.ChannelApi;
 import com.newzkl.platform.base.biz.account.domain.adapt.api.FinanceConfigApi;
 import com.newzkl.platform.base.biz.account.domain.adapt.api.PurseAmountRes;
 import com.newzkl.platform.base.biz.account.domain.adapt.api.PurseApi;
-import com.newzkl.platform.base.biz.account.model.vo.ChannelMiniFinanceVO;
-import com.newzkl.platform.base.common.ddd.facade.AccountPurseRpcQuery;
-import com.newzkl.platform.base.common.ddd.facade.ChannelNowServiceFeeRes;
-import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.BIEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
-import com.newzkl.platform.base.common.ddd.model.vo.EditColumnVO;
-import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
-import com.newzkl.platform.base.common.ddd.model.constant.AccountErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.biz.account.domain.repository.ChannelRepository;
 import com.newzkl.platform.base.biz.account.domain.service.AccountDomain;
 import com.newzkl.platform.base.biz.account.domain.service.ChannelClientDomain;
+import com.newzkl.platform.base.biz.account.model.assembler.identity.ChannelAssembler;
 import com.newzkl.platform.base.biz.account.model.dto.ChannelDTO;
 import com.newzkl.platform.base.biz.account.model.req.*;
 import com.newzkl.platform.base.biz.account.model.res.ChannelRes;
 import com.newzkl.platform.base.biz.account.model.vo.AccountVO;
+import com.newzkl.platform.base.biz.account.model.vo.ChannelMiniFinanceVO;
 import com.newzkl.platform.base.biz.account.model.vo.ChannelVO;
-import com.newzkl.platform.base.biz.account.model.assembler.identity.ChannelAssembler;
+import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.ddd.facade.AccountPurseRpcQuery;
+import com.newzkl.platform.base.common.ddd.facade.ChannelNowServiceFeeRes;
+import com.newzkl.platform.base.common.ddd.model.constant.AccountErrorCode;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
+import com.newzkl.platform.base.common.ddd.model.vo.EditColumnVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -187,14 +186,14 @@ public class ChannelClientDomainImpl extends IdentityAccountSupport implements C
     @Override
     public ChannelMiniFinanceVO channelMiniFinanceVO(BIOperatorQuery query) {
         Long accountId = query.getAccountId();
-        BIEnum.Dimension dimension = query.getDimension();
-        if (dimension == null) {
-            throw new PlatformException(BaseErrorCode.PARAM, "获取不到维度");
-        }
+//        BIEnum.Dimension dimension = query.getDimension();
+//        if (dimension == null) {
+//            throw new PlatformException(BaseErrorCode.PARAM, "获取不到维度");
+//        }
 
         ChannelMiniFinanceVO miniFinanceVO = new ChannelMiniFinanceVO();
         miniFinanceVO.setAccountId(accountId);
-        miniFinanceVO.setDimension(dimension.getValue());
+//        miniFinanceVO.setDimension(dimension.getValue());
 
         ChannelNowServiceFeeRes channelNowServiceFeeRes = financeConfigApi.queryChannelNowServiceFee(accountId);
         miniFinanceVO.setServiceRatio(channelNowServiceFeeRes.getPlatformNowValue());

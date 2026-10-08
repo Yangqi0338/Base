@@ -21,7 +21,7 @@ import com.newzkl.platform.base.common.core.ai.model.AiChatRequest;
 import com.newzkl.platform.base.common.core.ai.model.AiChatRole;
 import com.newzkl.platform.base.common.core.ai.model.AiTokenUsage;
 import com.newzkl.platform.base.common.core.ai.model.enums.AiCollectionEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.PalletScopeEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
 import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Flux;
 
@@ -418,6 +418,6 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
      * 是否为绑定市场范围（绑定市场时召回结果被筛空要走范围引导话术）
      */
     private boolean isBindMarket(SelectionScope scope) {
-        return scope != null && scope.scope() == PalletScopeEnum.Scope.BIND_MARKET;
+        return scope != null && scope.scope() == ChannelEnum.Scope.BIND_MARKET;
     }
 }

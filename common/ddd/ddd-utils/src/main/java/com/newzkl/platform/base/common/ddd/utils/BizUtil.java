@@ -23,6 +23,7 @@ import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.newzkl.platform.base.common.core.utils.common.IgnoreStrJoiner;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 import java.io.File;
@@ -607,5 +608,24 @@ public class BizUtil {
         Class<T> clazz = (Class<T>) obj.getClass();
         T bean = SpringUtil.getBean(clazz);
         return function.apply(bean);
+    }
+
+    public static <SPI, R> R doProvider(ObjectProvider<SPI> provider, Function<SPI, R> function) {
+        return doProvider(provider, function, null);
+    }
+
+    public static <SPI> void doProvider(ObjectProvider<SPI> provider, Consumer<SPI> function) {
+        SPI spi = provider.getIfAvailable();
+        if (spi != null) {
+            function.accept(spi);
+        }
+    }
+
+    public static <SPI, R> R doProvider(ObjectProvider<SPI> provider, Function<SPI, R> function, R defaultRes) {
+        SPI spi = provider.getIfAvailable();
+        if (spi != null) {
+            return function.apply(spi);
+        }
+        return defaultRes;
     }
 }

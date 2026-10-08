@@ -1,5 +1,8 @@
 package com.newzkl.platform.base.biz.store.model.store.res;
 
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
+import com.newzkl.platform.base.biz.store.model.store.entity.StoreExtInfo;
+import com.newzkl.platform.base.biz.store.model.store.entity.StoreStyleInfo;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import lombok.Data;
 
@@ -26,37 +29,11 @@ public class StoreRes extends BaseRes {
      * 渠道商ID
      */
      private Long channelId;
-     /**
-      * 商户ID
-      */
-     private Long merchantId;
-     /**
-      * 模板ID
-      */
-     private Long templateId;
-     /**
-      * 样板店ID
-      */
-     private Long modelShopId;
-     /**
-      * 是否是样板店
-      */
-     private Integer isModelShop;
-
-    /**
-     * 门店ID
-     */
-    private String storeId;
 
     /**
      * 门店分类id
      */
-    private Long type;
-
-    /**
-     * 门店分类名称
-     */
-    private String typeName;
+    private Long categoryId;
 
     /**
      * 总客户数
@@ -79,24 +56,16 @@ public class StoreRes extends BaseRes {
     private String styleCode;
 
     /**
-     * 样式内容
+     * 样式信息
      */
-    private String styleContent;
+    @JsonUnwrapped
+    private StoreStyleInfo styleInfo;
 
     /**
-     * 商品id集合
+     * 额外信息
      */
-    private String goodsIdListStr;
-
-    /**
-     * 负责人名称
-     */
-    private String contactName;
-
-    /**
-     * 联系方式
-     */
-    private String contactPhone;
+    @JsonUnwrapped
+    private StoreExtInfo extInfo;
 
     /**
      * 粉丝数量（门店账户的粉丝）
@@ -108,9 +77,12 @@ public class StoreRes extends BaseRes {
      */
     private Integer storeSaleNum;
 
-    /**
-     * 预览图
-     */
-    private String previewImage;
+    public Long getType(){
+        return categoryId;
+    }
+
+    public String getTypeName(){
+        return extInfo.getCategoryName();
+    }
 
 }

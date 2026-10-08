@@ -39,6 +39,7 @@ public class LevelController {
      */
     @PostMapping("save")
     @FuncPermission("等级保存")
+    @Deprecated(since = "2026-09-30")
     public PlatformResult<Void> save(@Validated @RequestBody LevelReq levelReq) {
         levelDomain.save(levelReq);
         return PlatformResult.success();
@@ -54,6 +55,7 @@ public class LevelController {
      * @return 等级列表
      */
     @PostMapping("levelList")
+    @Deprecated(since = "2026-09-30")
     public PlatformResult<List<LevelRes>> levelList(@RequestBody LevelQuery levelQuery) {
         return PlatformResult.success(levelDomain.pageList(levelQuery));
     }

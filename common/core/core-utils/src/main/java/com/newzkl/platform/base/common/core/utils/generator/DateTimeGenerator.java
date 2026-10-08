@@ -72,15 +72,12 @@ public class DateTimeGenerator extends AtomicLong implements Generator {
      * 不支持截断。序列号长度非正时按 {@link #DEFAULT_SEQUENCE_LENGTH} 补零
      */
     @Override
-    public String nextUUID(Object entity) {
+    public String nextUUID(Object... entity) {
         int length = DEFAULT_SEQUENCE_LENGTH;
-        if (entity != null) {
-            int specifyLength = NumberUtil.parseInt(StrUtil.toStringOrNull(entity));
-            if (specifyLength > 0) {
-                length = specifyLength;
-            }
+        int specifyLength = getLength(entity);
+        if (specifyLength > 0) {
+            length = specifyLength;
         }
-
         return getPrefix() + String.format("%0" + length + "d", nextId(entity));
     }
 }

@@ -34,4 +34,33 @@ public class ChannelEnum {
         private final String value;
     }
 
+    /**
+     * 选品范围
+     */
+    @Getter
+    @AllArgsConstructor
+    public enum Scope implements IEnum<Integer> {
+        /** 全平台商品 */
+        ALL_PLATFORM(1, "全平台商品"),
+        /** 绑定的市场商品 */
+        BIND_MARKET(2, "绑定的市场商品"),
+        ;
+
+        @EnumValue
+        @JsonValue
+        private final Integer code;
+        private final String value;
+
+        public static Scope findByCode(Integer code) {
+            if (code == null) {
+                return ALL_PLATFORM;
+            }
+            for (Scope scope : values()) {
+                if (scope.getCode().equals(code)) {
+                    return scope;
+                }
+            }
+            return ALL_PLATFORM;
+        }
+    }
 }

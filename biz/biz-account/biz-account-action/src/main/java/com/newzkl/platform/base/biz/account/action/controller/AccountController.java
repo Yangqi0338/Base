@@ -180,6 +180,7 @@ public class AccountController {
      */
     @PostMapping("/destroyAccount")
     @FuncPermission("注销账号")
+    @Deprecated(since = "2026-09-30")
     public PlatformResult<Void> destroyAccount(@Validated @RequestBody IdCommand idCommand) {
         if (AccountEnum.Client.USER == SecurityUtils.getClient()) {
             ThrowsException.exception(BaseErrorCode.PARAM, "会员注销请走 cancelAccount");
@@ -274,3 +275,4 @@ public class AccountController {
         return PlatformResult.success();
     }
 }
+

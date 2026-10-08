@@ -1,7 +1,7 @@
 package com.newzkl.platform.base.biz.user.infrastructure.adapt.api;
 
 import cn.hutool.core.collection.CollUtil;
-import com.newzkl.platform.base.biz.market.facade.StoreGoodsFacade;
+import com.newzkl.platform.base.biz.store.facade.StoreGoodsFacade;
 import com.newzkl.platform.base.biz.user.domain.adapt.api.StoreGoodsApi;
 import com.newzkl.platform.base.common.ddd.facade.StoreGoodsRandomRpcRes;
 import com.newzkl.platform.base.common.ddd.facade.StoreGoodsDetailRpcVO;
@@ -15,7 +15,7 @@ import java.util.Map;
 /**
  * {@link StoreGoodsApi} 的跨域实现
  *
- * <p>经 {@code StoreGoodsFacade} 调 biz-market 的铺货能力。对等旧
+ * <p>经 {@code StoreGoodsFacade} 调 biz-store 的铺货能力。对等旧
  * {@code @DubboReference IDistributionRpcFacade}: Base 当前为单体, facade 实现
  * 与本类同上下文, 直接按接口注入即可; 将来拆服务时改为远程 consumer, 本类与领域层零改动。</p>
  *

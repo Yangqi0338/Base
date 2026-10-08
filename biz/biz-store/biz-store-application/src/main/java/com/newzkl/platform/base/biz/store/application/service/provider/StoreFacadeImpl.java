@@ -1,15 +1,16 @@
 package com.newzkl.platform.base.biz.store.application.service.provider;
 
-import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.lang.Opt;
 import com.newzkl.platform.base.biz.store.domain.store.service.StoreDomain;
 import com.newzkl.platform.base.biz.store.facade.StoreFacade;
 import com.newzkl.platform.base.biz.store.facade.model.StoreInfoRpcVO;
 import com.newzkl.platform.base.biz.store.facade.model.StoreRegisterReq;
 import com.newzkl.platform.base.biz.store.model.store.entity.StoreDTO;
-import com.newzkl.platform.base.biz.store.model.store.req.StoreSaveReq;
+import com.newzkl.platform.base.biz.store.model.store.query.StoreQuery;
+import com.newzkl.platform.base.biz.store.model.store.req.StoreReq;
 
 import com.newzkl.platform.base.common.core.model.constants.TokenConstants;
+import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.utils.spring.SecurityContextHolder;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
@@ -17,7 +18,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * @author muc_fang
@@ -35,36 +35,24 @@ public class StoreFacadeImpl implements StoreFacade {
     @Override
     public boolean openStore(StoreRegisterReq req) {
         Long accountId = req.getChannelId();
-        StoreDTO storeDTO = storeDomain.store(accountId);
 
-        StoreSaveReq storeSaveReq = new StoreSaveReq();
-        storeSaveReq.setId(accountId);
-        storeSaveReq.setName(Opt.ofNullable(req.getStoreName()).orElse("主营门店"));
-        storeSaveReq.setAddress(req.getAddress());
-        storeSaveReq.setType(req.getStoreType());
+        StoreReq storeReq = new StoreReq();
+        storeReq.setId(accountId);
+        storeReq.setChannelId(accountId);
+        storeReq.setName(Opt.ofNullable(req.getStoreName()).orElse("主营门店"));
+        storeReq.setAddress(req.getAddress());
+        storeReq.setType(req.getStoreType());
+        storeReq.setLogo("https://zztp.zzxyg88.com/stores/storeLogo.png");
 
-        if (storeDTO == null) {
-            SecurityContextHolder.set(TokenConstants.DETAILS_ACCOUNT_ID, accountId + "");
-            return storeDomain.storeSave(storeSaveReq) > 0;
-        } else {
-            return storeDomain.storeEdit(accountId, storeSaveReq) > 0;
-        }
+        return storeDomain.storeSave(storeReq) > 0;
     }
 
     @Override
     public List<StoreInfoRpcVO> batchQueryStoreInfo(List<Long> storeIdList) {
-        if (CollUtil.isEmpty(storeIdList)) {
-            return List.of();
-        }
-        return storeDomain.storeList(storeIdList).stream()
-                .map(store -> {
-                    StoreInfoRpcVO vo = new StoreInfoRpcVO();
-                    vo.setId(store.getId());
-                    vo.setName(store.getName());
-                    vo.setLogo(store.getLogo());
-                    return vo;
-                })
-                .collect(Collectors.toList());
+        StoreQuery storeQuery = new StoreQuery();
+        storeQuery.setIdList(storeIdList);
+        storeQuery.resetQueryList();
+        return TransferUtils.transfers(storeDomain.storePage(storeQuery).getRecords(), StoreInfoRpcVO.class);
     }
 
     @Override

@@ -34,7 +34,7 @@ public class WithdrawAmountVO {
     /**
      * 冻结金额
      */
-    private String blockAmount;
+    private Money blockAmount;
 
     /**
      * 提现配置

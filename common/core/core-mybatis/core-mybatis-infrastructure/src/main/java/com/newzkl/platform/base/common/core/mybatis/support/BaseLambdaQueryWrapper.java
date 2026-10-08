@@ -323,7 +323,8 @@ public class BaseLambdaQueryWrapper<T> extends LambdaQueryWrapper<T> {
      * @param val
      * @return
      */
-    public <R> BaseLambdaQueryWrapper<T> likeList(String val, SFunction<T, R>... columns) {
+    @SafeVarargs
+    public final <R> BaseLambdaQueryWrapper<T> likeList(String val, SFunction<T, R>... columns) {
         if (columns.length <= 0 || StrUtil.isEmpty(val)) {
             return this;
         }

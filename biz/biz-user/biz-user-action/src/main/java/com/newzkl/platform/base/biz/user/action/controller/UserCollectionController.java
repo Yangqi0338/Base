@@ -28,7 +28,7 @@ import java.util.List;
  *
  * <p>迁移说明: 旧 page 回 {@code PageInfo<UserCollectionVO>}, 本仓保留 {@code Page} 分页壳直返;
  * 旧出参 {@code UserCollectionVO} 归并为 {@code UserCollection}(sellNum 已补,
- * 跨域富化经 {@code StoreGoodsApi} → biz-market {@code StoreGoodsFacade} 已接线, 2026-09-15)。
+ * 跨域富化经 {@code StoreGoodsApi} → biz-store {@code StoreGoodsFacade} 已接线, 2026-09-15)。
  * <b>前端契约变</b> (出参 list → records; price 为 Money 元字符串口径,
  * collection.vue 旧的 {@code parseInt(price)/100} 需删除)。</p>
  *
@@ -81,6 +81,7 @@ public class UserCollectionController {
      */
     @PostMapping("/uncollectedInvalidProduct")
     @FuncPermission("取消全部失效收藏")
+    @Deprecated(since = "2026-09-30")
     public PlatformResult<Boolean> uncollectedInvalidProduct() {
         return PlatformResult.success(userCollectionService.uncollectedInvalidProduct());
     }
@@ -91,6 +92,7 @@ public class UserCollectionController {
      * @return 收藏列表
      */
     @PostMapping("/list")
+    @Deprecated(since = "2026-09-30")
     public PlatformResult<List<UserCollectionDTO>> getUserCollections() {
         Long userId = SecurityUtils.getAccountId();
         log.info("查询用户收藏列表: userId={}", userId);

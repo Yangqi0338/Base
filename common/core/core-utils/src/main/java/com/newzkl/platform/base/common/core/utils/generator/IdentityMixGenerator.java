@@ -1,12 +1,18 @@
 package com.newzkl.platform.base.common.core.utils.generator;
 
-import cn.hutool.core.util.HashUtil;
-import cn.hutool.core.util.NumberUtil;
-import cn.hutool.core.util.StrUtil;
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.text.StrJoiner;
+import cn.hutool.core.util.*;
+import com.newzkl.platform.base.common.core.model.enums.IEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import lombok.NoArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * 身份混入编码生成器
@@ -20,7 +26,15 @@ import java.nio.charset.StandardCharsets;
  *
  * @author KC
  */
+@Slf4j
+@NoArgsConstructor
 public class IdentityMixGenerator extends DateTimeGenerator {
+
+    public final List<String> fieldList = new ArrayList<>();
+
+    public IdentityMixGenerator(String... fieldList) {
+        this.fieldList.addAll(Arrays.asList(fieldList));
+    }
 
     /**
      * 混入码位数(base36)
@@ -32,9 +46,7 @@ public class IdentityMixGenerator extends DateTimeGenerator {
      */
     private static final long MIX_SPACE = (long) Math.pow(36, MIX_LENGTH);
 
-    private static final String DEFAULT_SALT = "newzkl";
-
-    private static String SALT = DEFAULT_SALT;
+    private static String SALT = "newzkl";
 
     /**
      * 配置混入盐值, 由启动方从配置注入; 未注入时用内置默认值
@@ -46,22 +58,15 @@ public class IdentityMixGenerator extends DateTimeGenerator {
     }
 
     /**
-     * 身份参数
-     *
-     * @param creatorId  创建人 id
-     * @param clientCode 客户端 code, 见 AccountEnum.Client
-     */
-    public record MixIdentity(Long creatorId, String clientCode) {
-    }
-
-    /**
      * 生成带身份混入码的编码
      *
-     * @param entity {@link MixIdentity} 或 Object[]{creatorId, clientCode}
+     * @param entity
      */
     @Override
-    public String nextUUID(Object entity) {
-        return super.nextUUID(null) + mixCode(entity);
+    public String nextUUID(Object... entity) {
+        List<Object> objects = CollUtil.newArrayList(entity);
+        Object length = objects.removeFirst();
+        return super.nextUUID(length) + mixCode(objects);
     }
 
     /**
@@ -74,27 +79,41 @@ public class IdentityMixGenerator extends DateTimeGenerator {
      * @param clientCode 客户端 code
      * @return 尾巴与重算结果一致为 true
      */
-    public static boolean verify(String code, Long creatorId, String clientCode) {
+    public boolean verify(String code, Long creatorId, String clientCode) {
         return StrUtil.isNotBlank(code)
-                && code.endsWith(mixCode(new MixIdentity(creatorId, clientCode)));
+                && code.endsWith(mixCode(List.of(creatorId,clientCode)));
     }
 
-    private static String mixCode(Object entity) {
-        MixIdentity identity = parseIdentity(entity);
-        String source = identity.creatorId() + "|" + identity.clientCode() + "|" + SALT;
+    private String mixCode(List<Object> mixList) {
+        List<String> mixCodeList = parseIdentity(mixList);
+        String source = StrJoiner.of("|")
+                .append(mixCodeList)
+                .append(SALT)
+                .toString();
         long hash = Integer.toUnsignedLong(HashUtil.murmur32(source.getBytes(StandardCharsets.UTF_8)));
         return StrUtil.padPre(Long.toString(hash % MIX_SPACE, 36), MIX_LENGTH, '0');
     }
 
-    private static MixIdentity parseIdentity(Object entity) {
-        if (entity instanceof MixIdentity identity) {
-            return identity;
+    private List<String> parseIdentity(List<Object> mixList) {
+        if (CollUtil.isEmpty(this.fieldList)) {
+            return mixList.stream().map(StrUtil::toStringOrNull).toList();
+        }else {
+            Object entity = mixList.getFirst();
+            List<String> mixCodeList = new ArrayList<>();
+            if (entity != null) {
+                for (String field : fieldList) {
+                    Object fieldValue = ReflectUtil.getFieldValue(entity, field);
+                    if (fieldValue instanceof IEnum<?> iEnum) {
+                        mixCodeList.add(iEnum.getCodeStr());
+                    }else {
+                        mixCodeList.add(StrUtil.toStringOrNull(fieldValue));
+                    }
+                }
+            }
+            if (mixCodeList.size() < this.fieldList.size()) {
+                log.warn("!!IdentityMixGenerator 参数缺失!!");
+            }
+            return mixCodeList;
         }
-        if (entity instanceof Object[] args && args.length >= 2) {
-            return new MixIdentity(
-                    NumberUtil.parseLong(StrUtil.toStringOrNull(args[0])),
-                    StrUtil.toStringOrNull(args[1]));
-        }
-        throw new PlatformException(BaseErrorCode.CUSTOM, "!!IdentityMixGenerator 需要创建人id与客户端code!!");
     }
 }

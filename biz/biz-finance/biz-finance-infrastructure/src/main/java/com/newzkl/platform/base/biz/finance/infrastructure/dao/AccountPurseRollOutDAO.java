@@ -20,37 +20,13 @@ public interface AccountPurseRollOutDAO extends BaseMapper<AccountPurseRollOutDO
 
     default LambdaQueryWrapper<AccountPurseRollOutDO> getLw(RollOutApplyQuery query) {
         LambdaQueryWrapper<AccountPurseRollOutDO> queryWrapper = new BaseLambdaQueryWrapper<AccountPurseRollOutDO>()
-                .notEmptyEq(AccountPurseRollOutDO::getAccountId, query.getAccountId())
+                .notEmptyEq(AccountPurseRollOutDO::getCreatorId, query.getAccountId())
                 .notEmptyEq(AccountPurseRollOutDO::getAccountType, query.getAccountType())
                 .notEmptyEq(AccountPurseRollOutDO::getPurseType, query.getPurseType())
                 .notEmptyIn(AccountPurseRollOutDO::getAuditState, query.getAuditStateList())
                 .notEmptyEq(AccountPurseRollOutDO::getId, query.getId());
         return queryWrapper;
     }
-
-    /**
-     * 查询fro update
-     *
-     * @param id
-     * @return
-     */
-    AccountPurseRollOutDO selectForUpdateById(@Param("id") Long id);
-
-    /**
-     * 更新转出申请主键流水号 三方打款余额不足时使用
-     *
-     * @param id
-     * @param newId
-     */
-    void alterRollOutApplyId(@Param("id") Long id, @Param("newId") Long newId);
-
-    /**
-     * 查询转出申请
-     *
-     * @param query
-     * @return
-     */
-    List<RollOutApplyVO> queryWithdrawRecords(RollOutApplyQuery query);
 
     /**
      * 更新转出申请三方到账结果

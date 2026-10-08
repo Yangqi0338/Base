@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.common.ddd.infrastructure.mybatis.generator;
 
+import cn.hutool.core.util.ArrayUtil;
 import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -64,9 +65,9 @@ public class SegmentIdGenerator implements Generator {
      * @return 生成的编码
      */
     @Override
-    public String nextUUID(Object entity) {
+    public String nextUUID(Object... entity) {
         String result = String.valueOf(nextId(entity).longValue());
-        int len = NumberUtil.parseInt(StrUtil.toString(entity));
+        int len = getLength(entity);
         if (len > 0) {
             result = result.substring(0, Math.min(len, result.length()));
         }

@@ -16,28 +16,6 @@ import java.util.stream.Stream;
 public class SpuEnum {
     @Getter
     @AllArgsConstructor
-    public enum SaleType implements IEnum<Integer> {
-        /**
-         * 实物
-         */
-        REAL(0, "实物"),
-        /** 课程 */
-        COURSE(1, "课程"),
-        /** 服务 */
-        SERVICE(2, "服务"),
-        /** 次卡 */
-        NUMBER(3, "次卡"),
-        /** 虚拟其他 */
-        UNREAL(99, "虚拟其他"),
-        ;
-        @EnumValue
-        @JsonValue
-        private final Integer code;
-        private final String value;
-    }
-
-    @Getter
-    @AllArgsConstructor
     public enum SpuAttributeType implements IEnum<Integer> {
         /** 销售属性 */
         SALE(0, "销售属性"),

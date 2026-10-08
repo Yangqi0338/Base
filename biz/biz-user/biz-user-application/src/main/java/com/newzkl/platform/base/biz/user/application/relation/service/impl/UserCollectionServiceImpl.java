@@ -34,7 +34,7 @@ import java.util.stream.Collectors;
  * 用户收藏应用服务实现
  *
  * <p>编排"查已删记录 → 复活 or 新建"(取消收藏为物理删, 实际只走新建)。跨域富化经
- * {@link StoreGoodsApi} 端口调 biz-market {@code StoreGoodsFacade} 已接线:
+ * {@link StoreGoodsApi} 端口调 biz-store {@code StoreGoodsFacade} 已接线:
  * collect 回填铺货快照(storeId/spuId/skuId/price), list/page 富化实时
  * price/sellNum/spuName/mainImage/storeId, 对等旧 {@code ISpuFacade} +
  * {@code IDistributionRpcFacade} 的富化逻辑。</p>

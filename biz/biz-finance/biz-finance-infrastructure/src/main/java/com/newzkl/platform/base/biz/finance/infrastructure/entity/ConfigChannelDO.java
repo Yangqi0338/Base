@@ -3,7 +3,7 @@ package com.newzkl.platform.base.biz.finance.infrastructure.entity;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import com.newzkl.platform.base.common.core.mybatis.handler.RawJsonStringTypeHandler;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.PalletScopeEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.dromara.autotable.annotation.Index;
@@ -48,7 +48,7 @@ public class ConfigChannelDO extends BaseDO {
 
     /**
      * 选品范围
-     * @see PalletScopeEnum.Scope
+     * @see ChannelEnum.Scope
      */
-    private PalletScopeEnum.Scope palletScope;
+    private ChannelEnum.Scope palletScope;
 }

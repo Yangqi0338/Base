@@ -1,6 +1,6 @@
 package com.newzkl.platform.base.biz.market.facade.model;
 
-import com.newzkl.platform.base.common.ddd.model.enums.finance.PalletScopeEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
 import lombok.Data;
 
 import java.util.List;
@@ -18,7 +18,7 @@ public class ChannelSelectionScopeVO {
     /** 选品范围类型（全平台 / 绑定市场）
      * @ext 取自财务配置 palletScope, null 时按 ALL_PLATFORM 处理
      */
-    private PalletScopeEnum.Scope scope;
+    private ChannelEnum.Scope scope;
 
     /** 候选中属于选品范围的商品 ID 子集
      * @ext ALL_PLATFORM 时等同入参候选集

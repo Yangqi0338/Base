@@ -32,21 +32,6 @@ public interface AccountPurseAlterRecordDAO extends BaseMapper<AccountPurseAlter
     }
 
     /**
-     * 保存客户账户变动记录
-     *
-     * @param accountPurseAlterRecords
-     */
-    void saveAccountPurseAlterRecord(@Param("list") List<AccountPurseAlterRecordVO> accountPurseAlterRecords);
-
-    /**
-     * 查询客户账户变动记录
-     *
-     * @param req
-     * @return
-     */
-    List<AccountPurseAlterRecordVO> queryAccountPurseAlterRecords(AccountPurseAlterRecordQuery req);
-
-    /**
      * 查询供应商结算数据
      *
      * @param remark

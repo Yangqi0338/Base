@@ -45,7 +45,7 @@ public class SnowflakeGenerator implements IdentifierGenerator, Generator {
     }
 
     @Override
-    public String nextUUID(Object entity) {
+    public String nextUUID(Object... entity) {
         String result = String.valueOf(nextId(entity));
         if (entity != null) {
             int len = NumberUtil.parseInt(StrUtil.toString(entity));

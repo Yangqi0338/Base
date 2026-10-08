@@ -67,7 +67,7 @@ public class UserNameGenerator extends PropertiesRandomGenerator {
     }
 
     @Override
-    public String nextUUID(Object entity) {
+    public String nextUUID(Object... entity) {
         return generateRandomNickname();
     }
 }

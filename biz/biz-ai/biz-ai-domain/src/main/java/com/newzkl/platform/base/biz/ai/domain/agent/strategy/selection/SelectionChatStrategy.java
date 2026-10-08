@@ -12,7 +12,7 @@ import com.newzkl.platform.base.biz.ai.model.selection.SelectionScope;
 import com.newzkl.platform.base.common.core.ai.gateway.AiChatGateway;
 import com.newzkl.platform.base.common.core.ai.gateway.VectorStoreGateway;
 import com.newzkl.platform.base.common.core.ai.memory.AiChatMemory;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.PalletScopeEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
 import org.springframework.stereotype.Component;
 
 import java.util.HashSet;
@@ -172,7 +172,7 @@ public class SelectionChatStrategy extends AbsRetrievalChatStrategy {
     @Override
     protected List<VectorStoreGateway.VectorSearchResult> postRecallFilter(
             List<VectorStoreGateway.VectorSearchResult> hits, DemandSlots slots, SelectionScope scope) {
-        if (scope == null || scope.scope() != PalletScopeEnum.Scope.BIND_MARKET) {
+        if (scope == null || scope.scope() != ChannelEnum.Scope.BIND_MARKET) {
             return hits;
         }
         Set<Long> selectableIds = new HashSet<>(scope.spuIds());
