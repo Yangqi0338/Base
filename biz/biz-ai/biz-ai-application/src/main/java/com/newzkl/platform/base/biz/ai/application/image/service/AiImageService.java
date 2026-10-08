@@ -6,6 +6,7 @@ import com.newzkl.platform.base.biz.ai.model.image.AiImageSceneGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageSuitGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageTaskRes;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageWalletRes;
+import com.newzkl.platform.base.biz.ai.model.image.AiImageWhiteBackgroundGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskQuery;
 
 /**
@@ -33,10 +34,19 @@ public interface AiImageService {
     AiImageGenerateRes generateScene(Long accountId, AiImageSceneGenerateReq req);
 
     /**
-     * 发起商品套图任务
+     * 发起白底图（商品换背景）任务
      *
      * @param accountId 账号 ID
-     * @param req       套图请求
+     * @param req       白底图请求
+     * @return 发起结果
+     */
+    AiImageGenerateRes generateWhiteBackground(Long accountId, AiImageWhiteBackgroundGenerateReq req);
+
+    /**
+     * 发起商品详情页（商详套图）任务
+     *
+     * @param accountId 账号 ID
+     * @param req       商详套图请求
      * @return 发起结果
      */
     AiImageGenerateRes generateSuit(Long accountId, AiImageSuitGenerateReq req);

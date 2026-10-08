@@ -3,7 +3,6 @@ package com.newzkl.platform.base.common.core.mq.domain;
 import com.newzkl.platform.base.common.core.mq.model.dto.LocalMessageDTO;
 import com.newzkl.platform.base.common.core.mq.model.enums.MQEnum;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -24,20 +23,30 @@ public interface LocalMessageDomain {
     boolean exists(Long localMessageId);
 
     /**
-     * 消费抢占 (CAS): WAIT → SUCCESS
+     * 消费组抢占
      *
      * @param localMessageId 本地消息 id
+     * @param consumerGroup 消费组
      * @return 是否抢占成功
      */
-    boolean consume(Long localMessageId);
+    boolean claim(Long localMessageId, String consumerGroup);
 
     /**
-     * 消费失败落库
+     * 消费组成功落库
      *
      * @param localMessageId 本地消息 id
+     * @param consumerGroup 消费组
+     */
+    void consumeSuccess(Long localMessageId, String consumerGroup);
+
+    /**
+     * 消费组失败落库
+     *
+     * @param localMessageId 本地消息 id
+     * @param consumerGroup 消费组
      * @param errorMsg       异常信息
      */
-    void consumeFail(Long localMessageId, String errorMsg);
+    void consumeFail(Long localMessageId, String consumerGroup, String errorMsg);
 
     /**
      * 创建本地消息
@@ -55,13 +64,6 @@ public interface LocalMessageDomain {
      * @return 消息列表
      */
     List<LocalMessageDTO> listBySendState(MQEnum.SendState sendState, int limit);
-
-    /**
-     * 拉取待重发的消息列表
-     *
-     * @return 待重发列表
-     */
-    List<LocalMessageDTO> listSendFail();
 
     /**
      * 更新发送状态

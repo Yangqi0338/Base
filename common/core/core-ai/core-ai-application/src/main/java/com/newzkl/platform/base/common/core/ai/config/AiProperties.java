@@ -53,24 +53,6 @@ public class AiProperties {
     /** 绘蛙 APPCODE（敏感，放 Nacos） */
     private String huiwaAppCode;
 
-    /** 场景图单张售价（元） */
-    private String imageSceneUnitPrice = "0.60";
-
-    /** 场景图单张成本（元） */
-    private String imageSceneUnitCost = "0.30";
-
-    /** 套图非A+图单张售价（元） */
-    private String imageSuitUnitPrice = "0.60";
-
-    /** 套图非A+图单张成本（元） */
-    private String imageSuitUnitCost = "0.30";
-
-    /** A+图单张售价（元） */
-    private String imageAplusUnitPrice = "0.80";
-
-    /** A+图单张成本（元） */
-    private String imageAplusUnitCost = "0.40";
-
     /** 生图未出图判定超时的秒数（超过则置失败并返还营销金） */
     private long imageTimeoutSeconds = 1800;
 

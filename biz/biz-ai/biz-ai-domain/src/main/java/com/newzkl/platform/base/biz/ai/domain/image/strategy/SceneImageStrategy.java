@@ -33,13 +33,13 @@ public class SceneImageStrategy implements AiImageSceneStrategy {
             throw new BusinessException(BaseErrorCode.PARAM, "商品描述不能为空");
         }
         return new AiImageDrawCommand(
-                req.modelId(), AiImageScene.SCENE,
-                req.imageUrls(),
-                null,
+                req.getModelId(), AiImageScene.SCENE,
+                req.getImageUrls(),
                 itemDescription,
-                req.count() != null ? req.count() : DEFAULT_COUNT,
+                req.getCount() != null ? req.getCount() : DEFAULT_COUNT,
                 null,
-                StrUtil.blankToDefault(req.ratio(), DEFAULT_RATIO),
-                StrUtil.blankToDefault(req.resolution(), DEFAULT_RESOLUTION));
+                null,
+                StrUtil.blankToDefault(req.getRatio(), DEFAULT_RATIO),
+                StrUtil.blankToDefault(req.getResolution(), DEFAULT_RESOLUTION));
     }
 }

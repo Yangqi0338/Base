@@ -53,9 +53,21 @@ public class AiImageController {
     }
 
     /**
-     * 发起商品套图任务（余额不足时引导充值, 不调用模型）
+     * 发起白底图（商品换背景）任务
      *
-     * @param req 套图请求
+     * @param req 白底图请求
+     * @return 任务发起结果
+     */
+    @PostMapping("/white-background/generate")
+    public PlatformResult<AiImageGenerateRes> generateWhiteBackground(
+            @Valid @RequestBody AiImageWhiteBackgroundGenerateReq req) {
+        return PlatformResult.success(aiImageService.generateWhiteBackground(requireAccountId(), req));
+    }
+
+    /**
+     * 发起商品详情页（商详套图）任务（余额不足时引导充值, 不调用模型）
+     *
+     * @param req 商详套图请求
      * @return 任务发起结果
      */
     @PostMapping("/suit/generate")

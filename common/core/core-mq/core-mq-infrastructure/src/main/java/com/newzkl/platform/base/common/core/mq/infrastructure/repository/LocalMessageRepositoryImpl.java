@@ -1,9 +1,7 @@
 package com.newzkl.platform.base.common.core.mq.infrastructure.repository;
 
 import cn.hutool.core.lang.Opt;
-import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.newzkl.platform.base.common.core.mq.domain.LocalMessageRepository;
 import com.newzkl.platform.base.common.core.mq.infrastructure.dao.LocalMessageDAO;
 import com.newzkl.platform.base.common.core.mq.model.dto.LocalMessageDTO;
@@ -20,8 +18,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.List;
+import java.time.LocalDateTime;
 
 /**
  * 本地消息仓储实现
@@ -61,19 +59,6 @@ public class LocalMessageRepositoryImpl extends RepositorySupport implements Loc
         List<LocalMessageDO> list = localMessageDAO.selectPage(page(1, Opt.ofNullable(limit).orElse(Integer.MAX_VALUE))
                 ,localMessageDAO.getLw(dto)).getRecords();
         return TransferUtils.transfers(list, LocalMessageDTO.class);
-    }
-
-    @Override
-    public boolean messageConsumeUpdate(Long id, MQEnum.ConsumeState toState, String errorMsg) {
-        LambdaUpdateWrapper<LocalMessageDO> wrapper = new BaseLambdaUpdateWrapper<LocalMessageDO>()
-                .setIncrBy(StrUtil.isNotBlank(errorMsg), LocalMessageDO::getConsumeErrorCount, 1)
-                .notEmptySet(LocalMessageDO::getConsumeState, toState)
-                .set(MQEnum.ConsumeState.WAIT != toState, LocalMessageDO::getConsumeTime, LocalDateTime.now())
-                .eq(LocalMessageDO::getId, id)
-                .eq(LocalMessageDO::getConsumeState, MQEnum.ConsumeState.WAIT)
-                .eq(LocalMessageDO::getCanConsume, CommonEnum.YesOrNo.YES)
-                ;
-        return localMessageDAO.update(wrapper) > 0;
     }
 
     @Override

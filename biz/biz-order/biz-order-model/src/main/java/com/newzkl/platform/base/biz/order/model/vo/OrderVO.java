@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.order.model.vo;
 import com.newzkl.platform.base.common.core.model.money.Money;
 
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.core.model.enums.EvidenceStateEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
@@ -237,6 +238,22 @@ public class OrderVO extends BaseRes {
      * 支付倒计时 前端展示用
      */
     private Long remainTime;
+
+    /**
+     * 链上存证状态
+     * @ext 与存证记录表 evidence_state 同值域, 见 {@link EvidenceStateEnum} (2=已上链终态); null=排队中/未上链
+     */
+    private EvidenceStateEnum evidenceState;
+    /**
+     * 链上存证编号
+     * @ext 上链成功后回填, 格式 CKC-{yyyyMMdd}-{雪花36进制}
+     */
+    private String evidenceNo;
+    /**
+     * 链上交易 hash
+     * @ext 伪存证为 null, 真链由存证平台返回
+     */
+    private String chainTxHash;
 
     /**
 

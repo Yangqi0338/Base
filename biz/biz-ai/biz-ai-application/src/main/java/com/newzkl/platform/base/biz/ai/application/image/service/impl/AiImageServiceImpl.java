@@ -3,6 +3,8 @@ package com.newzkl.platform.base.biz.ai.application.image.service.impl;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.application.image.service.AiImageService;
 import com.newzkl.platform.base.biz.ai.domain.image.AiImageDomain;
+import com.newzkl.platform.base.biz.ai.domain.pricing.AiMediaPriceDomain;
+import com.newzkl.platform.base.biz.ai.model.image.AiImageBackgroundSpec;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawRequest;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageGenerateRes;
 import com.newzkl.platform.base.biz.ai.model.image.AiImagePricing;
@@ -13,13 +15,15 @@ import com.newzkl.platform.base.biz.ai.model.image.AiImageSuitSpec;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageTaskRes;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageUnitPrice;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageWalletRes;
+import com.newzkl.platform.base.biz.ai.model.image.AiImageWhiteBackgroundGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskQuery;
+import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceCode;
+import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceDTO;
 import com.newzkl.platform.base.common.core.ai.config.AiProperties;
-import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.BusinessException;
-import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 /**
  * AI 做图用例实现
@@ -32,31 +36,43 @@ public class AiImageServiceImpl implements AiImageService {
 
     private final AiImageDomain aiImageDomain;
     private final AiProperties aiProperties;
+    private final AiMediaPriceDomain priceDomain;
 
     @Override
     public AiImageWalletRes wallet(Long accountId) {
-        AiImagePricing pricing = pricing();
+        AiImagePricing pricing = pricing(AiImageScene.SCENE);
         return new AiImageWalletRes(aiImageDomain.marketingBalance(accountId),
-                pricing.scene().revenue(), pricing.suit().revenue(), pricing.aplus().revenue());
+                pricing.scene().revenue(), pricing.suit().revenue(), pricing.aplus().revenue(),
+                priceDomain.requireConfigured(AiMediaPriceCode.WHITE_BG).getUnitPrice());
     }
 
     @Override
     public AiImageGenerateRes generateScene(Long accountId, AiImageSceneGenerateReq req) {
-        AiImageDrawRequest drawRequest = new AiImageDrawRequest(req.modelId(), AiImageScene.SCENE, req.imageUrls(), null,
-                req.itemDescription(), req.count(), null,
-                req.ratio(), req.resolution(), req.idempotentKey());
-        return aiImageDomain.create(accountId, drawRequest, pricing());
+        return generateSingleScene(accountId, req, AiImageScene.SCENE);
+    }
+
+    @Override
+    public AiImageGenerateRes generateWhiteBackground(Long accountId, AiImageWhiteBackgroundGenerateReq req) {
+        AiImageBackgroundSpec background = new AiImageBackgroundSpec(req.getClassifyId(), req.getPrompt());
+        AiImageDrawRequest drawRequest = new AiImageDrawRequest(req.getModelId(), AiImageScene.WHITE_BG,
+                List.of(req.getImageUrl()), null, req.getCount(), null, background, null, null,
+                req.getIdempotentKey());
+        return aiImageDomain.create(accountId, drawRequest, pricing(AiImageScene.WHITE_BG));
+    }
+
+    private AiImageGenerateRes generateSingleScene(Long accountId, AiImageSceneGenerateReq req,
+                                                    AiImageScene scene) {
+        AiImageDrawRequest drawRequest = new AiImageDrawRequest(req.modelId(), scene, req.imageUrls(),
+                req.itemDescription(), req.count(), null, null, req.ratio(), req.resolution(), req.idempotentKey());
+        return aiImageDomain.create(accountId, drawRequest, pricing(scene));
     }
 
     @Override
     public AiImageGenerateRes generateSuit(Long accountId, AiImageSuitGenerateReq req) {
-        AiImageSuitSpec suit = new AiImageSuitSpec(req.sceneImgCount(), req.sellPointImgCount(),
-                req.detailImgNonWhiteBgCount(), req.detailImgWhiteBgCount(), req.aplusNum(), req.aplusProNum(),
-                req.aplusProGenMobile(), req.sceneRefImageUrls(), req.aplusRefImageUrls(),
-                req.outputLanguage() != null ? req.outputLanguage().getCode() : null);
-        AiImageDrawRequest drawRequest = new AiImageDrawRequest(req.modelId(), AiImageScene.SUIT, req.imageUrls(), req.itemTitle(),
-                req.itemDescription(), null, suit, req.ratio(), req.resolution(), req.idempotentKey());
-        return aiImageDomain.create(accountId, drawRequest, pricing());
+        AiImageSuitSpec suit = new AiImageSuitSpec(req.getImageContentType(), req.getTaskQuality());
+        AiImageDrawRequest drawRequest = new AiImageDrawRequest(req.getModelId(), AiImageScene.SUIT, req.getImageUrls(),
+                req.getProductFeatures(), req.getCount(), suit, null, req.getRatio(), null, req.getIdempotentKey());
+        return aiImageDomain.create(accountId, drawRequest, pricing(AiImageScene.SUIT));
     }
 
     @Override
@@ -75,22 +91,20 @@ public class AiImageServiceImpl implements AiImageService {
     }
 
     /**
-     * 读各档单张定价(营收 + 模型成本)
+     * 读取各档单张定价
      *
+     * @param scene 当前业务场景
      * @return 生图定价
-     * @throws BusinessException 售价未配置时抛出, 避免零价空跑
      */
-    private AiImagePricing pricing() {
-        AiImagePricing pricing = new AiImagePricing(
-                new AiImageUnitPrice(Money.of(aiProperties.getImageSceneUnitPrice()),
-                        Money.of(aiProperties.getImageSceneUnitCost())),
-                new AiImageUnitPrice(Money.of(aiProperties.getImageSuitUnitPrice()),
-                        Money.of(aiProperties.getImageSuitUnitCost())),
-                new AiImageUnitPrice(Money.of(aiProperties.getImageAplusUnitPrice()),
-                        Money.of(aiProperties.getImageAplusUnitCost())));
-        if (!pricing.scene().revenue().greaterThanZero() || !pricing.suit().revenue().greaterThanZero()) {
-            throw new BusinessException(BaseErrorCode.SERVER, "生图单价未配置");
-        }
-        return pricing;
+    private AiImagePricing pricing(AiImageScene scene) {
+        AiMediaPriceCode sceneCode = scene == AiImageScene.WHITE_BG
+                ? AiMediaPriceCode.WHITE_BG : AiMediaPriceCode.SCENE;
+        AiMediaPriceDTO scenePrice = priceDomain.requireConfigured(sceneCode);
+        AiMediaPriceDTO suitPrice = priceDomain.requireConfigured(AiMediaPriceCode.DETAIL_BALANCED);
+        AiMediaPriceDTO aplusPrice = priceDomain.requireConfigured(AiMediaPriceCode.DETAIL_PRO);
+        return new AiImagePricing(
+                new AiImageUnitPrice(scenePrice.getUnitPrice(), scenePrice.getModelCost()),
+                new AiImageUnitPrice(suitPrice.getUnitPrice(), suitPrice.getModelCost()),
+                new AiImageUnitPrice(aplusPrice.getUnitPrice(), aplusPrice.getModelCost()));
     }
 }

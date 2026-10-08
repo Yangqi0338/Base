@@ -56,12 +56,6 @@ public class LocalMessageDTO extends BaseDTO {
     private String messageId;
 
     /**
-     * 消费状态
-     * @ext 0-待消费, 1-消费成功, 2-消费失败, 3-异常
-     */
-    private MQEnum.ConsumeState consumeState;
-
-    /**
      * 可消费标识
      * @ext 0-不可消费, 1-可消费
      */
@@ -76,21 +70,6 @@ public class LocalMessageDTO extends BaseDTO {
      * 发送时间
      */
     private LocalDateTime sendTime;
-
-    /**
-     * 消费时间
-     */
-    private LocalDateTime consumeTime;
-
-    /**
-     * 消费异常信息
-     */
-    private String consumeErrorMsg;
-
-    /**
-     * 消费异常次数
-     */
-    private Integer consumeErrorCount;
 
     /**
      * RocketMQ 延迟级别 (1-18, 见 {@link MQEnum.DelayTimeLevel})

@@ -3,6 +3,7 @@ package com.newzkl.platform.base.common.core.mq.infrastructure.config;
 import com.newzkl.platform.base.common.core.mq.model.enums.MQEnum;
 import com.newzkl.platform.base.common.core.mq.infrastructure.annotation.MQConsumer;
 import com.newzkl.platform.base.common.core.mq.infrastructure.consumer.AbstractMQPushConsumer;
+import com.newzkl.platform.base.common.core.mq.infrastructure.consumer.AbstractMessageMQPushConsumer;
 import com.newzkl.platform.base.common.core.mq.model.constant.OnsTraceConstants;
 import com.newzkl.platform.base.common.core.mq.infrastructure.trace.dispatch.impl.AsyncTraceAppender;
 import com.newzkl.platform.base.common.core.mq.infrastructure.trace.dispatch.impl.AsyncTraceDispatcher;
@@ -117,6 +118,9 @@ public class MQConsumerAutoConfiguration extends MQBaseAutoConfiguration impleme
         consumer.setInstanceName(UUID.randomUUID().toString());
         consumer.setVipChannelEnabled(mqProperties.getVipChannelEnabled());
         AbstractMQPushConsumer abstractMQPushConsumer = (AbstractMQPushConsumer) bean;
+        if (abstractMQPushConsumer instanceof AbstractMessageMQPushConsumer<?> localMessageConsumer) {
+            localMessageConsumer.setConsumerGroup(consumerGroup);
+        }
         if (MQEnum.ConsumeMode.CONCURRENTLY == mqConsumer.consumeMode()) {
             consumer.registerMessageListener((List<MessageExt> list, ConsumeConcurrentlyContext consumeConcurrentlyContext) ->
                     abstractMQPushConsumer.dealMessage(list, consumeConcurrentlyContext));

@@ -127,16 +127,16 @@ public class AiImageDomain {
      * @return 发起结果
      */
     public AiImageGenerateRes create(Long accountId, AiImageDrawRequest req, AiImagePricing pricing) {
-        AiTaskDTO exist = taskRepository.getByIdempotentKey(BIZ_TYPE, accountId, req.idempotentKey());
+        AiTaskDTO exist = taskRepository.getByIdempotentKey(BIZ_TYPE, accountId, req.getIdempotentKey());
         if (exist != null) {
             return new AiImageGenerateRes(exist.getTaskNo(), exist.getStatus(), statusName(exist.getStatus()),
                     exist.getCost(), walletApi.marketingBalance(accountId), "请勿重复提交");
         }
 
         com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO sceneConfig =
-                modelConfigApi.requireImageScene(req.modelId(), req.scene().name());
-        AiImageSceneStrategy strategy = strategyFactory.get(req.scene());
-        String itemDescription = promptResolver.resolve(req.scene(), req.itemDescription());
+                modelConfigApi.requireImageScene(req.getModelId(), req.getScene().name());
+        AiImageSceneStrategy strategy = strategyFactory.get(req.getScene());
+        String itemDescription = promptResolver.resolve(req.getScene(), req.getItemDescription());
         AiImageDrawCommand command = strategy.build(req, itemDescription);
         command = applySceneDefaults(command, req, sceneConfig);
         validateSceneConfig(command, sceneConfig);
@@ -185,17 +185,23 @@ public class AiImageDomain {
     private static AiImageDrawCommand applySceneDefaults(AiImageDrawCommand command,
                                                           AiImageDrawRequest request,
                                                           com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO config) {
-        String ratio = StrUtil.isBlank(request.ratio()) && config.getRatios() != null
-                && !config.getRatios().isEmpty() ? config.getRatios().get(0) : command.ratio();
-        String resolution = StrUtil.isBlank(request.resolution()) && config.getResolutions() != null
-                && !config.getResolutions().isEmpty() ? config.getResolutions().get(0) : command.resolution();
-        Integer count = command.count();
-        if (command.scene() == AiImageScene.SCENE && request.count() == null
+        String ratio = command.getRatio();
+        String resolution = command.getResolution();
+        // 比例/分辨率兜底仅场景图: 换背景输出跟随原图, 商详套图比例由请求可选提供、不发送分辨率
+        if (command.getScene() == AiImageScene.SCENE) {
+            ratio = StrUtil.isBlank(request.getRatio()) && config.getRatios() != null
+                    && !config.getRatios().isEmpty() ? config.getRatios().get(0) : ratio;
+            resolution = StrUtil.isBlank(request.getResolution()) && config.getResolutions() != null
+                    && !config.getResolutions().isEmpty() ? config.getResolutions().get(0) : resolution;
+        }
+        Integer count = command.getCount();
+        if (command.getScene() == AiImageScene.SCENE && request.getCount() == null
                 && config.getOutputCountLimit() != null && config.getOutputCountLimit() > 0) {
             count = Math.min(1, config.getOutputCountLimit());
         }
-        return new AiImageDrawCommand(command.modelId(), command.scene(), command.imageUrls(), command.itemTitle(),
-                command.itemDescription(), count, command.suit(), ratio, resolution);
+        return new AiImageDrawCommand(command.getModelId(), command.getScene(), command.getImageUrls(),
+                command.getItemDescription(), count, command.getSuit(),
+                command.getBackground(), ratio, resolution);
     }
 
     /**
@@ -206,20 +212,20 @@ public class AiImageDomain {
      */
     private static void validateSceneConfig(AiImageDrawCommand command,
                                             com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO config) {
-        if (config.getInputImageCount() != null && command.imageUrls() != null
-                && command.imageUrls().size() > config.getInputImageCount()) {
+        if (config.getInputImageCount() != null && command.getImageUrls() != null
+                && command.getImageUrls().size() > config.getInputImageCount()) {
             throw new BusinessException(BaseErrorCode.PARAM, "商品图数量超过模型场景限制");
         }
-        if (config.getDescriptionLimit() != null && command.itemDescription() != null
-                && command.itemDescription().length() > config.getDescriptionLimit()) {
+        if (config.getDescriptionLimit() != null && command.getItemDescription() != null
+                && command.getItemDescription().length() > config.getDescriptionLimit()) {
             throw new BusinessException(BaseErrorCode.PARAM, "商品描述超过模型场景限制");
         }
         if (config.getRatios() != null && !config.getRatios().isEmpty()
-                && command.ratio() != null && !config.getRatios().contains(command.ratio())) {
+                && command.getRatio() != null && !config.getRatios().contains(command.getRatio())) {
             throw new BusinessException(BaseErrorCode.PARAM, "图片比例不在模型场景支持范围");
         }
         if (config.getResolutions() != null && !config.getResolutions().isEmpty()
-                && command.resolution() != null && !config.getResolutions().contains(command.resolution())) {
+                && command.getResolution() != null && !config.getResolutions().contains(command.getResolution())) {
             throw new BusinessException(BaseErrorCode.PARAM, "图片分辨率不在模型场景支持范围");
         }
         if (config.getOutputCountLimit() != null
@@ -512,7 +518,7 @@ public class AiImageDomain {
     private static AiTaskCallLogContext attemptContext(AiImageDrawCommand command, Long accountId,
                                                       String taskNo, AiImagePrice quote) {
         return new AiTaskCallLogContext(BIZ_TYPE, accountId, taskNo,
-                command.scene().name(), command.scene().getValue(), MODEL_IMAGE_API,
+                command.getScene().name(), command.getScene().getValue(), MODEL_IMAGE_API,
                 quote.modelCost(), quote.revenue(), AiImagePricingRule.quantity(command), null, summaryOf(command));
     }
 
@@ -555,14 +561,14 @@ public class AiImageDomain {
         task.setTaskNo(taskNo);
         task.setBizType(BIZ_TYPE);
         task.setAccountId(accountId);
-        task.setModelId(req.modelId());
-        task.setScene(req.scene().name());
+        task.setModelId(req.getModelId());
+        task.setScene(req.getScene().name());
         task.setStatus(AiTaskStatus.PENDING);
         task.setCost(quote.revenue());
         task.setModelCost(quote.modelCost());
         task.setQuantity(AiImagePricingRule.quantity(command));
         task.setRequestParams(JSONUtil.toJsonStr(command));
-        task.setIdempotentKey(req.idempotentKey());
+        task.setIdempotentKey(req.getIdempotentKey());
         return task;
     }
 
@@ -588,8 +594,12 @@ public class AiImageDomain {
      * @return 摘要文本
      */
     private static String summaryOf(AiImageDrawCommand command) {
-        return StrUtil.format("{}|{}", command.scene().getValue(),
-                StrUtil.maxLength(command.itemDescription(), SUMMARY_MAX_LENGTH));
+        String text = command.getItemDescription();
+        if (command.getScene() == AiImageScene.WHITE_BG && command.getBackground() != null) {
+            text = command.getBackground().getPrompt();
+        }
+        return StrUtil.format("{}|{}", command.getScene().getValue(),
+                StrUtil.maxLength(text, SUMMARY_MAX_LENGTH));
     }
 
     /**
@@ -670,6 +680,22 @@ public class AiImageDomain {
      * @param providerTaskId 供应商任务号, 全失败为空
      * @param attempts       提交尝试次数
      */
-    private record SubmitOutcome(Long providerTaskId, int attempts) {
+    private static final class SubmitOutcome {
+
+        private final Long providerTaskId;
+        private final int attempts;
+
+        private SubmitOutcome(Long providerTaskId, int attempts) {
+            this.providerTaskId = providerTaskId;
+            this.attempts = attempts;
+        }
+
+        private Long providerTaskId() {
+            return providerTaskId;
+        }
+
+        private int attempts() {
+            return attempts;
+        }
     }
 }

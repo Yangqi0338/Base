@@ -1,7 +1,9 @@
 package com.newzkl.platform.base.common.core.mq.domain.impl;
 
 import com.newzkl.platform.base.common.core.mq.domain.LocalMessageDomain;
+import com.newzkl.platform.base.common.core.mq.domain.LocalMessageConsumerRepository;
 import com.newzkl.platform.base.common.core.mq.domain.LocalMessageRepository;
+import com.newzkl.platform.base.common.core.mq.model.dto.LocalMessageConsumerDTO;
 import com.newzkl.platform.base.common.core.mq.model.dto.LocalMessageDTO;
 import com.newzkl.platform.base.common.core.mq.model.enums.MQEnum;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
@@ -24,6 +26,7 @@ import java.util.List;
 public class LocalMessageDomainImpl implements LocalMessageDomain {
 
     private final LocalMessageRepository localMessageRepository;
+    private final LocalMessageConsumerRepository localMessageConsumerRepository;
 
     @Override
     public boolean exists(Long localMessageId) {
@@ -31,23 +34,33 @@ public class LocalMessageDomainImpl implements LocalMessageDomain {
     }
 
     @Override
-    public boolean consume(Long localMessageId) {
-        return localMessageRepository.messageConsumeUpdate(localMessageId, MQEnum.ConsumeState.SUCCESS, null);
+    public boolean claim(Long localMessageId, String consumerGroup) {
+        return localMessageConsumerRepository.claim(localMessageId, consumerGroup,
+                LocalDateTime.now().minusMinutes(15));
     }
 
     @Override
-    public void consumeFail(Long localMessageId, String errorMsg) {
-        localMessageRepository.messageConsumeUpdate(localMessageId, MQEnum.ConsumeState.FAIL, errorMsg);
+    public void consumeSuccess(Long localMessageId, String consumerGroup) {
+        LocalMessageConsumerDTO record = localMessageConsumerRepository.get(localMessageId, consumerGroup);
+        if (record != null) {
+            localMessageConsumerRepository.markSuccess(record.getId());
+        }
+    }
+
+    @Override
+    public void consumeFail(Long localMessageId, String consumerGroup, String errorMsg) {
+        LocalMessageConsumerDTO record = localMessageConsumerRepository.get(localMessageId, consumerGroup);
+        if (record != null) {
+            localMessageConsumerRepository.markFail(record.getId(), errorMsg);
+        }
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long preSave(LocalMessageDTO dto) {
         dto.setSendState(MQEnum.SendState.WAIT);
-        dto.setConsumeState(MQEnum.ConsumeState.WAIT);
         dto.setCanConsume(CommonEnum.YesOrNo.NO);
         dto.setSendCount(0);
-        dto.setConsumeErrorCount(0);
         return localMessageRepository.create(dto);
     }
 
@@ -57,16 +70,6 @@ public class LocalMessageDomainImpl implements LocalMessageDomain {
         localMessageDTO.setSendState(sendState);
         localMessageDTO.setCanConsume(CommonEnum.YesOrNo.YES);
         return localMessageRepository.list(localMessageDTO, limit);
-    }
-
-    @Override
-    public List<LocalMessageDTO> listSendFail() {
-        LocalMessageDTO localMessageDTO = new LocalMessageDTO();
-        localMessageDTO.setSendState(MQEnum.SendState.SUCCESS);
-        localMessageDTO.setConsumeState(MQEnum.ConsumeState.WAIT);
-        localMessageDTO.setCanConsume(CommonEnum.YesOrNo.YES);
-        localMessageDTO.setSendTime(LocalDateTime.now().minusMinutes(15));
-        return localMessageRepository.list(localMessageDTO, null);
     }
 
     @Override
