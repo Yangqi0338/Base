@@ -10,16 +10,19 @@ import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiModelConfigApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiTaskRepository;
 import com.newzkl.platform.base.biz.ai.domain.calllog.AiTaskCallLogContext;
 import com.newzkl.platform.base.biz.ai.domain.calllog.AiTaskCallLogDomain;
+import com.newzkl.platform.base.biz.ai.domain.pricing.AiMediaPriceDomain;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawCommand;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawRequest;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawResult;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawStatus;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageGenerateRes;
 import com.newzkl.platform.base.biz.ai.model.image.AiImagePrice;
-import com.newzkl.platform.base.biz.ai.model.image.AiImagePricing;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageScene;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageTaskRes;
+import com.newzkl.platform.base.biz.ai.model.image.AiImageWalletRes;
 import com.newzkl.platform.base.biz.ai.model.calllog.AiTaskCallLogStatus;
+import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceCode;
+import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceDTO;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskBizType;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskDTO;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskQuery;
@@ -104,6 +107,21 @@ public class AiImageDomain {
     private final AiImageSettlementDomain settlement;
     private final AiTaskCallLogDomain callLogDomain;
     private final AiModelConfigApi modelConfigApi;
+    private final AiMediaPriceDomain mediaPriceDomain;
+
+    /**
+     * 查做图钱包概览
+     *
+     * @param accountId 账号 ID
+     * @return 营销金余额与各场景单张售价
+     */
+    public AiImageWalletRes wallet(Long accountId) {
+        return new AiImageWalletRes(marketingBalance(accountId),
+                unitPrice(AiMediaPriceCode.SCENE),
+                unitPrice(AiMediaPriceCode.WHITE_BG),
+                unitPrice(AiMediaPriceCode.SUIT_BALANCED),
+                unitPrice(AiMediaPriceCode.SUIT_PRO));
+    }
 
     /**
      * 查询营销金余额
@@ -111,8 +129,18 @@ public class AiImageDomain {
      * @param accountId 账号 ID
      * @return 余额
      */
-    public Money marketingBalance(Long accountId) {
+    private Money marketingBalance(Long accountId) {
         return walletApi.marketingBalance(accountId);
+    }
+
+    /**
+     * 取某价格档的单张售价
+     *
+     * @param code 价格档位
+     * @return 单张售价(营收)
+     */
+    private Money unitPrice(AiMediaPriceCode code) {
+        return mediaPriceDomain.requireConfigured(code).getUnitPrice();
     }
 
     /**
@@ -123,10 +151,9 @@ public class AiImageDomain {
      *
      * @param accountId 账号 ID
      * @param req       发起请求
-     * @param pricing   各档单张定价(营收 + 模型成本)
      * @return 发起结果
      */
-    public AiImageGenerateRes create(Long accountId, AiImageDrawRequest req, AiImagePricing pricing) {
+    public AiImageGenerateRes create(Long accountId, AiImageDrawRequest req) {
         AiTaskDTO exist = taskRepository.getByIdempotentKey(BIZ_TYPE, accountId, req.getIdempotentKey());
         if (exist != null) {
             return new AiImageGenerateRes(exist.getTaskNo(), exist.getStatus(), statusName(exist.getStatus()),
@@ -140,13 +167,13 @@ public class AiImageDomain {
         AiImageDrawCommand command = strategy.build(req, itemDescription);
         command = applySceneDefaults(command, req, sceneConfig);
         validateSceneConfig(command, sceneConfig);
-        AiImagePrice quote = AiImagePricingRule.quote(command, pricing);
+        AiImagePrice quote = quote(command);
         if (!quote.positive()) {
             throw new BusinessException(BaseErrorCode.PARAM, "生图单价未配置或出图张数为0");
         }
 
         // TODO 商品图有效性校验(格式 jpg/png/webp、大小与分辨率下限): 上传走平台通用通道, 此处暂只校验非空
-        if (walletApi.marketingBalance(accountId).smallerThan(quote.revenue())) {
+        if (walletApi.marketingBalance(accountId).smallerThan(quote.getRevenue())) {
             throw new BusinessException(BaseErrorCode.PARAM, "营销金余额不足，请先充值");
         }
 
@@ -154,14 +181,14 @@ public class AiImageDomain {
         String taskNo = String.valueOf(SnowflakeGenerator.getSnowflakeId());
         AiTaskDTO task = buildTask(accountId, taskNo, req, command, quote);
         // 1) 落任务 + 预扣: 同一事务
-        settlement.reserve(task, quote.revenue());
+        settlement.reserve(task, quote.getRevenue());
         // 2) 调供应商: 必须在事务外, 否则后续任何回滚都会吞掉供应商已受理的任务, 平台白付模型成本
         SubmitOutcome outcome = submit(command, accountId, taskNo, quote);
         if (outcome.providerTaskId() == null) {
             // 3) 置失败 + 返还: 同一事务, 且条件更新命中才返还
             settlement.failAndRefund(task, null, MESSAGE_SUBMIT_FAILED);
             return new AiImageGenerateRes(taskNo, AiTaskStatus.FAILED,
-                    statusName(AiTaskStatus.FAILED), quote.revenue(), walletApi.marketingBalance(accountId),
+                    statusName(AiTaskStatus.FAILED), quote.getRevenue(), walletApi.marketingBalance(accountId),
                     MESSAGE_SUBMIT_FAILED);
         }
         if (!settlement.markGenerating(taskNo, outcome.providerTaskId(), outcome.attempts())) {
@@ -170,8 +197,19 @@ public class AiImageDomain {
                     taskNo, outcome.providerTaskId());
         }
         return new AiImageGenerateRes(taskNo, AiTaskStatus.GENERATING,
-                statusName(AiTaskStatus.GENERATING), quote.revenue(),
+                statusName(AiTaskStatus.GENERATING), quote.getRevenue(),
                 walletApi.marketingBalance(accountId), null);
+    }
+
+    /**
+     * 按场景与参数解析价格档并合计任务定价
+     *
+     * @param command 绘制指令(已完成默认值补齐与校验)
+     * @return 任务定价快照
+     */
+    private AiImagePrice quote(AiImageDrawCommand command) {
+        AiMediaPriceDTO price = mediaPriceDomain.requireConfigured(AiImagePricingRule.priceCode(command));
+        return AiImagePricingRule.quote(new AiImagePrice(price.getUnitPrice(), price.getModelCost()), command);
     }
 
     /**
@@ -519,7 +557,7 @@ public class AiImageDomain {
                                                       String taskNo, AiImagePrice quote) {
         return new AiTaskCallLogContext(BIZ_TYPE, accountId, taskNo,
                 command.getScene().name(), command.getScene().getValue(), MODEL_IMAGE_API,
-                quote.modelCost(), quote.revenue(), AiImagePricingRule.quantity(command), null, summaryOf(command));
+                quote.getModelCost(), quote.getRevenue(), AiImagePricingRule.quantity(command), null, summaryOf(command));
     }
 
     /**
@@ -564,8 +602,8 @@ public class AiImageDomain {
         task.setModelId(req.getModelId());
         task.setScene(req.getScene().name());
         task.setStatus(AiTaskStatus.PENDING);
-        task.setCost(quote.revenue());
-        task.setModelCost(quote.modelCost());
+        task.setCost(quote.getRevenue());
+        task.setModelCost(quote.getModelCost());
         task.setQuantity(AiImagePricingRule.quantity(command));
         task.setRequestParams(JSONUtil.toJsonStr(command));
         task.setIdempotentKey(req.getIdempotentKey());
