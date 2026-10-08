@@ -49,8 +49,12 @@ public class StoreStyle extends BaseDTO {
     
     /**
      * 状态
+     *
+     * <p>与 plugin-rule-template 侧 StoreStyleDO/StoreStyleDTO 保持同一枚举，
+     * 禁用 YesOrNo：State 含 DEFAULT(-1)/ACTIVE(2)，YesOrNo 无法表达，
+     * 且按名拷贝时 valueOf("ENABLE") 会抛 IllegalArgumentException</p>
      */
-    private CommonEnum.YesOrNo state;
+    private StoreStyleEnum.State state;
 
     /**
      * 页面类型：HOME_PAGE首页
