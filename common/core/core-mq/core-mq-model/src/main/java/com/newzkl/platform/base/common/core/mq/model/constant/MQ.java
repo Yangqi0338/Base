@@ -135,11 +135,6 @@ public interface MQ {
          */
         String GOODS_SPU_EDIT_EVENT = "goods:spu:edit";
         /**
-         * 商品:SPU 提交审核(供应商提交, 进入待审核)
-         */
-        String GOODS_SPU_AUDIT_SUBMIT = "goods:spu:audit:submit";
-        String GOODS_SPU_AUDIT_SUBMIT_BI_MESSAGE = "goods-spu-audit-submit-bi-message";
-        /**
          * 商品:SPU 审核通过
          */
         String GOODS_SPU_AUDIT_PASS = "goods:spu:audit:pass";
@@ -166,7 +161,9 @@ public interface MQ {
         String AUDIT_WORKTABLE_FINISH = "audit:worktable:finish";
         String AUDIT_WORKTABLE_FINISH_BI_MESSAGE = "audit-worktable-finish-bi-message";
         /**
-         * BI 消费组: SPU 审核完成(通过/拒绝/终止 三 tag 共用同负载, 增量同为 -1)
+         * BI 商品审核完成统计消费组
+         *
+         * <p>通过/拒绝/终止三个 tag 共用负载，仅通过时增加平台商品数</p>
          */
         String GOODS_SPU_AUDIT_FINISH_BI_MESSAGE = "goods-spu-audit-finish-bi-message";
         /**

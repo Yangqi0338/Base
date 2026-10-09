@@ -24,6 +24,16 @@ public interface ISpuFacade {
     Page<ApiSpuVO> spuPage(SpuQuery spuQuery);
 
     /**
+     * 按条件统计 SPU 数量
+     *
+     * <p>仅支持商品本表过滤条件，不支持市场关联条件，不按登录态追加查询条件</p>
+     *
+     * @param spuQuery SPU 查询条件，必须包含非空账号范围
+     * @return SPU 数量
+     */
+    long countSpu(SpuQuery spuQuery);
+
+    /**
      * 按 SPU 主键批量查询商品（系统级取数，供无登录态调用方使用）
      *
      * <p>出参与 {@link #spu(SpuQuery)} 同为 SPU 级契约, 但不含按当前登录身份装配的字段</p>

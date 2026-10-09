@@ -54,6 +54,11 @@ public class SpuProvider implements ISpuFacade {
     }
 
     @Override
+    public long countSpu(SpuQuery spuQuery) {
+        return spuDomain.countSpu(spuQuery);
+    }
+
+    @Override
     public List<ApiSpuVO> spuListByIds(List<Long> spuIdList) {
         if (CollUtil.isEmpty(spuIdList)) {
             return List.of();
