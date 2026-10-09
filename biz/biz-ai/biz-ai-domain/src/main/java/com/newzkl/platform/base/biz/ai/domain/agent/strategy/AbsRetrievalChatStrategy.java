@@ -162,7 +162,7 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
      * <p>可见性与归属类条件不在向量侧过滤，故不接收范围，改由 {@link #postRecallFilter} 处理
      */
     protected Map<String, Object> buildFilter(DemandSlots slots) {
-        return ProductCardSupport.priceRangeFilter(priceView(), slots.priceMin(), slots.priceMax());
+        return ProductCardSupport.priceRangeFilter(priceView(), slots.getPriceMin(), slots.getPriceMax());
     }
 
     /**
@@ -203,7 +203,7 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
     @Override
     public Flux<AiChatChunk> chatStream(AiAgentChatReq req) {
         return Flux.defer(() -> Flux.fromIterable(
-                chat(req, chatMemory.history(req.sessionId()), req.sessionId())));
+                chat(req, chatMemory.history(req.getSessionId()), req.getSessionId())));
     }
 
     /**
@@ -212,7 +212,7 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
      * <p>每轮内的判定与话术各是一次 LLM 调用，用量随最终下发的帧带出，供上层统一计量
      */
     private List<AiChatChunk> chat(AiAgentChatReq req, List<AiChatMessage> history, String sessionId) {
-        AiChatMessage userMessage = new AiChatMessage(AiChatRole.USER, req.message());
+        AiChatMessage userMessage = new AiChatMessage(AiChatRole.USER, req.getMessage());
         beforeTurn(req);
 
         AiChatChunk turnChunk;
@@ -229,9 +229,9 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
             return finish(sessionId, userMessage, parseFailReply(), turnChunk.usage());
         }
 
-        return searchAction().equals(turn.action())
+        return searchAction().equals(turn.getAction())
                 ? doRetrieve(req, sessionId, userMessage, turn, turnChunk.usage())
-                : finish(sessionId, userMessage, turn.reply(), turnChunk.usage());
+                : finish(sessionId, userMessage, turn.getReply(), turnChunk.usage());
     }
 
     /**
@@ -239,7 +239,7 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
      */
     private List<AiChatChunk> doRetrieve(AiAgentChatReq req, String sessionId,
                                          AiChatMessage user, TurnResult turn, AiTokenUsage turnUsage) {
-        DemandSlots slots = turn.slots();
+        DemandSlots slots = turn.getSlots();
         beforeRetrieve(req, slots);
 
         // ① 先向量召回（向量库只承载在架商品，可见性与归属类条件不在向量侧过滤）
@@ -267,7 +267,7 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
                 .toList();
         SelectionScope scope;
         try {
-            scope = resolveScope(req.accountId(), recalledSpuIds);
+            scope = resolveScope(req.getAccountId(), recalledSpuIds);
         } catch (Exception e) {
             log.warn("{}范围回筛失败: {}", logTag(), e.getMessage());
             return finish(sessionId, user, scopeFailReply(), turnUsage);
@@ -315,7 +315,7 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
                 new AiChatMessage(AiChatRole.ASSISTANT, advice + ProductCardSupport.recommendedSummaryOf(items))));
 
         return List.of(
-                new AiChatChunk("", null, null, items.stream().map(DisplayProduct::card).toList()),
+                new AiChatChunk("", null, null, items.stream().map(DisplayProduct::getCard).toList()),
                 new AiChatChunk(advice, "STOP", usage)
         );
     }
@@ -338,14 +338,14 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
      */
     private List<AiChatMessage> buildAdviceMessages(TurnResult turn, List<DisplayProduct> items) {
         StringBuilder sb = new StringBuilder();
-        sb.append("用户需求：").append(DemandSupport.describe(turn.slots(), priceLabel())).append("\n\n");
+        sb.append("用户需求：").append(DemandSupport.describe(turn.getSlots(), priceLabel())).append("\n\n");
         sb.append("系统检索出的匹配商品：\n");
         for (int i = 0; i < items.size(); i++) {
             DisplayProduct item = items.get(i);
-            sb.append(i + 1).append(". ").append(item.title())
-                    .append(" | ").append(item.categoryName())
-                    .append(" | ").append(item.brandName())
-                    .append(" | ").append(item.priceText()).append("元\n");
+            sb.append(i + 1).append(". ").append(item.getTitle())
+                    .append(" | ").append(item.getCategoryName())
+                    .append(" | ").append(item.getBrandName())
+                    .append(" | ").append(item.getPriceText()).append("元\n");
         }
         sb.append("\n").append(adviceInstruction());
         return List.of(
@@ -388,12 +388,12 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
      * @return 归一后的槽位
      */
     private DemandSlots normalizeSlots(DemandSlots slots) {
-        Long priceMin = slots.priceMin();
-        Long priceMax = slots.priceMax();
+        Long priceMin = slots.getPriceMin();
+        Long priceMax = slots.getPriceMax();
         if (priceMin != null && priceMax != null && priceMin > priceMax) {
             log.warn("{}价格区间上下限颠倒，已交换: min={}, max={}", logTag(), priceMin, priceMax);
-            return new DemandSlots(slots.category(), priceMax, priceMin,
-                    slots.audience(), slots.scenario(), slots.style());
+            return new DemandSlots(slots.getCategory(), priceMax, priceMin,
+                    slots.getAudience(), slots.getScenario(), slots.getStyle());
         }
         return slots;
     }
@@ -418,6 +418,6 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
      * 是否为绑定市场范围（绑定市场时召回结果被筛空要走范围引导话术）
      */
     private boolean isBindMarket(SelectionScope scope) {
-        return scope != null && scope.scope() == PalletScopeEnum.Scope.BIND_MARKET;
+        return scope != null && scope.getScope() == PalletScopeEnum.Scope.BIND_MARKET;
     }
 }

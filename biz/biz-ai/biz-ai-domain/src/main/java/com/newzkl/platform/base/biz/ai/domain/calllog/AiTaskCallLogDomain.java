@@ -70,22 +70,22 @@ public class AiTaskCallLogDomain {
         AiTaskCallLogDTO log = new AiTaskCallLogDTO();
         log.setCallNo(String.valueOf(SnowflakeGenerator.getSnowflakeId()));
         log.setCreateTime(LocalDateTime.now());
-        log.setBizType(context.bizType());
-        log.setAccountId(context.accountId());
-        log.setTaskNo(context.taskNo());
-        log.setScene(context.scene());
-        log.setSceneName(context.sceneName());
-        log.setModel(context.model());
+        log.setBizType(context.getBizType());
+        log.setAccountId(context.getAccountId());
+        log.setTaskNo(context.getTaskNo());
+        log.setScene(context.getScene());
+        log.setSceneName(context.getSceneName());
+        log.setModel(context.getModel());
         log.setStatus(status);
         log.setAttempt(attempt);
         log.setRetried(attempt > 1);
         log.setDurationMs(durationMs);
-        log.setModelCost(context.modelCost());
-        log.setRevenue(context.revenue());
-        log.setQuantity(context.quantity());
-        log.setProviderTaskId(context.providerTaskId());
+        log.setModelCost(context.getModelCost());
+        log.setRevenue(context.getRevenue());
+        log.setQuantity(context.getQuantity());
+        log.setProviderTaskId(context.getProviderTaskId());
         log.setErrorMsg(errorMsg);
-        log.setRequestSummary(context.requestSummary());
+        log.setRequestSummary(context.getRequestSummary());
         repository.save(log);
     }
 

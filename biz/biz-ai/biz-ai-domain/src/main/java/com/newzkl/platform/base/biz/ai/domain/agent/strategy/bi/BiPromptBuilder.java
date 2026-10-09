@@ -112,69 +112,69 @@ public class BiPromptBuilder {
         sb.append("## 可查询的数据表\n\n");
 
         for (BiTableMeta meta : metas) {
-            sb.append("### ").append(meta.description()).append("（className: `").append(meta.className()).append("`）\n\n");
+            sb.append("### ").append(meta.getDescription()).append("（className: `").append(meta.getClassName()).append("`）\n\n");
 
-            if (!meta.metricFields().isEmpty()) {
+            if (!meta.getMetricFields().isEmpty()) {
                 sb.append("**可查询指标：**\n");
-                for (var f : meta.metricFields()) {
-                    sb.append("- `").append(f.name()).append("`（").append(f.description());
-                    if (f.unit() != null) {
-                        sb.append("，单位：").append(f.unit());
+                for (var f : meta.getMetricFields()) {
+                    sb.append("- `").append(f.getName()).append("`（").append(f.getDescription());
+                    if (f.getUnit() != null) {
+                        sb.append("，单位：").append(f.getUnit());
                     }
                     sb.append("）");
-                    if (f.aiHint() != null) {
-                        sb.append(" — ").append(f.aiHint());
+                    if (f.getAiHint() != null) {
+                        sb.append(" — ").append(f.getAiHint());
                     }
                     sb.append("\n");
                 }
             }
 
-            if (!meta.windowFields().isEmpty()) {
+            if (!meta.getWindowFields().isEmpty()) {
                 sb.append("**可分组维度：**\n");
-                for (var f : meta.windowFields()) {
-                    sb.append("- `").append(f.name()).append("`（").append(f.description());
-                    if (f.aiHint() != null) {
-                        sb.append(" — ").append(f.aiHint());
+                for (var f : meta.getWindowFields()) {
+                    sb.append("- `").append(f.getName()).append("`（").append(f.getDescription());
+                    if (f.getAiHint() != null) {
+                        sb.append(" — ").append(f.getAiHint());
                     }
                     sb.append("）\n");
                 }
             }
 
-            if (meta.filterFields() != null && !meta.filterFields().isEmpty()) {
+            if (meta.getFilterFields() != null && !meta.getFilterFields().isEmpty()) {
                 sb.append("**可过滤条件：**\n");
-                for (var f : meta.filterFields()) {
-                    sb.append("- `").append(f.name()).append("`（").append(f.description());
-                    if (f.aiHint() != null) {
-                        sb.append(" — ").append(f.aiHint());
+                for (var f : meta.getFilterFields()) {
+                    sb.append("- `").append(f.getName()).append("`（").append(f.getDescription());
+                    if (f.getAiHint() != null) {
+                        sb.append(" — ").append(f.getAiHint());
                     }
                     sb.append("）\n");
                 }
             }
 
-            if (!meta.timeFields().isEmpty()) {
+            if (!meta.getTimeFields().isEmpty()) {
                 sb.append("**时间范围：**\n");
-                for (var f : meta.timeFields()) {
-                    sb.append("- `").append(f.name()).append("`（").append(f.description());
-                    if (f.defaultValue() != null) {
-                        sb.append("，默认：").append(f.defaultValue());
+                for (var f : meta.getTimeFields()) {
+                    sb.append("- `").append(f.getName()).append("`（").append(f.getDescription());
+                    if (f.getDefaultValue() != null) {
+                        sb.append("，默认：").append(f.getDefaultValue());
                     }
                     sb.append("）");
-                    if (f.aiHint() != null) {
-                        sb.append(" — ").append(f.aiHint());
+                    if (f.getAiHint() != null) {
+                        sb.append(" — ").append(f.getAiHint());
                     }
                     sb.append("\n");
                 }
             }
 
-            if (!meta.derivedMetrics().isEmpty()) {
+            if (!meta.getDerivedMetrics().isEmpty()) {
                 sb.append("**派生指标（自动计算）：**\n");
-                for (var d : meta.derivedMetrics()) {
-                    sb.append("- `").append(d.name()).append("` = `").append(d.formula()).append("`");
-                    if (d.unit() != null) {
-                        sb.append("（").append(d.unit()).append("）");
+                for (var d : meta.getDerivedMetrics()) {
+                    sb.append("- `").append(d.getName()).append("` = `").append(d.getFormula()).append("`");
+                    if (d.getUnit() != null) {
+                        sb.append("（").append(d.getUnit()).append("）");
                     }
-                    if (d.aiHint() != null) {
-                        sb.append(" — ").append(d.aiHint());
+                    if (d.getAiHint() != null) {
+                        sb.append(" — ").append(d.getAiHint());
                     }
                     sb.append("\n");
                 }
@@ -205,23 +205,23 @@ public class BiPromptBuilder {
      */
     private String describeQuery(BiQueryRequest q) {
         StringBuilder sb = new StringBuilder();
-        sb.append("select ").append(q.selectFields().isEmpty() ? "*" : String.join(", ", q.selectFields()));
-        if (!q.conditions().isEmpty()) {
-            sb.append(" where ").append(q.conditions().stream()
-                    .map(c -> c.field() + " " + c.op() + " " + c.value())
+        sb.append("select ").append(q.getSelectFields().isEmpty() ? "*" : String.join(", ", q.getSelectFields()));
+        if (!q.getConditions().isEmpty()) {
+            sb.append(" where ").append(q.getConditions().stream()
+                    .map(c -> c.getField() + " " + c.getOp() + " " + c.getValue())
                     .collect(Collectors.joining(" and ")));
         }
-        if (!q.groupByFields().isEmpty()) {
-            sb.append(" group by ").append(String.join(", ", q.groupByFields()));
+        if (!q.getGroupByFields().isEmpty()) {
+            sb.append(" group by ").append(String.join(", ", q.getGroupByFields()));
         }
-        if (!q.orderBy().isEmpty()) {
-            sb.append(" order by ").append(q.orderBy().stream()
-                    .map(o -> o.field() + " " + o.direction())
+        if (!q.getOrderBy().isEmpty()) {
+            sb.append(" order by ").append(q.getOrderBy().stream()
+                    .map(o -> o.getField() + " " + o.getDirection())
                     .collect(Collectors.joining(", ")));
         }
-        sb.append(" limit ").append(q.limit());
-        if (q.dateFrom() != null || q.dateTo() != null) {
-            sb.append("，时间范围 [").append(q.dateFrom()).append(" ~ ").append(q.dateTo()).append("]");
+        sb.append(" limit ").append(q.getLimit());
+        if (q.getDateFrom() != null || q.getDateTo() != null) {
+            sb.append("，时间范围 [").append(q.getDateFrom()).append(" ~ ").append(q.getDateTo()).append("]");
         }
         return sb.toString();
     }

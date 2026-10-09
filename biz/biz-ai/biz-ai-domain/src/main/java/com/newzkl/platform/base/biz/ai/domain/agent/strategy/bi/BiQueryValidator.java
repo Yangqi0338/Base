@@ -82,32 +82,32 @@ public class BiQueryValidator {
      */
     public String validate(BiQueryRequest query, List<BiTableMeta> metas) {
         BiTableMeta meta = metas.stream()
-                .filter(m -> m.className().equals(query.className()))
+                .filter(m -> m.getClassName().equals(query.getClassName()))
                 .findFirst()
                 .orElse(null);
         if (meta == null) {
-            return "不支持的数据表 " + query.className();
+            return "不支持的数据表 " + query.getClassName();
         }
 
         Set<String> allowed = allowedFields(meta);
-        for (String f : query.selectFields()) {
+        for (String f : query.getSelectFields()) {
             if (!allowed.contains(f)) {
                 return "查询字段 " + f + " 不在可查范围";
             }
         }
-        for (String f : query.groupByFields()) {
+        for (String f : query.getGroupByFields()) {
             if (!allowed.contains(f)) {
                 return "分组字段 " + f + " 不在可查范围";
             }
         }
-        for (Condition c : query.conditions()) {
-            if (!allowed.contains(c.field())) {
-                return "过滤字段 " + c.field() + " 不在可查范围";
+        for (Condition c : query.getConditions()) {
+            if (!allowed.contains(c.getField())) {
+                return "过滤字段 " + c.getField() + " 不在可查范围";
             }
         }
-        for (OrderBy o : query.orderBy()) {
-            if (!allowed.contains(o.field())) {
-                return "排序字段 " + o.field() + " 不在可查范围";
+        for (OrderBy o : query.getOrderBy()) {
+            if (!allowed.contains(o.getField())) {
+                return "排序字段 " + o.getField() + " 不在可查范围";
             }
         }
         return null;
@@ -120,14 +120,14 @@ public class BiQueryValidator {
      * @return 钳制后的查询请求
      */
     public BiQueryRequest clampLimit(BiQueryRequest query) {
-        Integer limit = query.limit();
+        Integer limit = query.getLimit();
         if (limit == null || limit <= 0) {
             limit = DEFAULT_LIMIT;
         } else if (limit > MAX_LIMIT) {
             limit = MAX_LIMIT;
         }
-        return new BiQueryRequest(query.className(), query.selectFields(), query.conditions(),
-                query.groupByFields(), query.orderBy(), limit, query.dateFrom(), query.dateTo());
+        return new BiQueryRequest(query.getClassName(), query.getSelectFields(), query.getConditions(),
+                query.getGroupByFields(), query.getOrderBy(), limit, query.getDateFrom(), query.getDateTo());
     }
 
     // ==================== 内部 ====================
@@ -137,14 +137,14 @@ public class BiQueryValidator {
      */
     private Set<String> allowedFields(BiTableMeta meta) {
         Set<String> fields = new HashSet<>();
-        Stream.of(meta.requiredConditions(), meta.windowFields(), meta.filterFields(),
-                        meta.metricFields(), meta.timeFields())
+        Stream.of(meta.getRequiredConditions(), meta.getWindowFields(), meta.getFilterFields(),
+                        meta.getMetricFields(), meta.getTimeFields())
                 .filter(Objects::nonNull)
                 .flatMap(List::stream)
-                .map(FieldMeta::name)
+                .map(FieldMeta::getName)
                 .forEach(fields::add);
-        if (meta.derivedMetrics() != null) {
-            meta.derivedMetrics().forEach(d -> fields.add(d.name()));
+        if (meta.getDerivedMetrics() != null) {
+            meta.getDerivedMetrics().forEach(d -> fields.add(d.getName()));
         }
         return fields;
     }

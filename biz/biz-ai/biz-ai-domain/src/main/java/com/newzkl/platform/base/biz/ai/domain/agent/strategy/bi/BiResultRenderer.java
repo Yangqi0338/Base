@@ -36,7 +36,7 @@ public class BiResultRenderer {
      * @return markdown 表格，无需呈现时返回空串
      */
     public String renderTable(List<Map<String, Object>> rows, Map<String, String> labels, BiQueryRequest query) {
-        if (rows.size() == 1 && query.groupByFields().isEmpty()) {
+        if (rows.size() == 1 && query.getGroupByFields().isEmpty()) {
             return "";
         }
 
@@ -70,14 +70,14 @@ public class BiResultRenderer {
     public Map<String, String> fieldLabels(List<BiTableMeta> metas) {
         Map<String, String> labels = new LinkedHashMap<>();
         for (BiTableMeta meta : metas) {
-            Stream.of(meta.requiredConditions(), meta.windowFields(), meta.filterFields(),
-                            meta.metricFields(), meta.timeFields())
+            Stream.of(meta.getRequiredConditions(), meta.getWindowFields(), meta.getFilterFields(),
+                            meta.getMetricFields(), meta.getTimeFields())
                     .filter(Objects::nonNull)
                     .flatMap(List::stream)
-                    .forEach(f -> labels.putIfAbsent(f.name(), businessName(f.description(), f.unit())));
-            if (meta.derivedMetrics() != null) {
-                meta.derivedMetrics().forEach(d -> labels.putIfAbsent(d.name(),
-                        businessName(d.aiHint() != null ? d.aiHint() : d.name(), d.unit())));
+                    .forEach(f -> labels.putIfAbsent(f.getName(), businessName(f.getDescription(), f.getUnit())));
+            if (meta.getDerivedMetrics() != null) {
+                meta.getDerivedMetrics().forEach(d -> labels.putIfAbsent(d.getName(),
+                        businessName(d.getAiHint() != null ? d.getAiHint() : d.getName(), d.getUnit())));
             }
         }
         return labels;

@@ -36,12 +36,12 @@ public class AgentChatServiceImpl implements AgentChatService {
     @Override
     public Flux<AiChatChunk> chatStream(AiAgentChatReq req) {
         return Flux.defer(() -> {
-            sessionDomain.occupy(req.sessionId());
-            sessionDomain.activate(req.sessionId());
+            sessionDomain.occupy(req.getSessionId());
+            sessionDomain.activate(req.getSessionId());
             long start = System.currentTimeMillis();
             String callId = String.valueOf(SnowflakeGenerator.getSnowflakeId());
-            return metered(req, strategyFactory.getStrategy(req.agentType()).chatStream(req), start, callId)
-                    .doFinally(signal -> sessionDomain.release(req.sessionId()));
+            return metered(req, strategyFactory.getStrategy(req.getAgentType()).chatStream(req), start, callId)
+                    .doFinally(signal -> sessionDomain.release(req.getSessionId()));
         });
     }
 
@@ -70,19 +70,19 @@ public class AgentChatServiceImpl implements AgentChatService {
     private void meter(AiAgentChatReq req, String callId, AiTokenUsage usage, long durationMs,
                        boolean success, String errorMessage) {
         if (usage == null) {
-            log.warn("AI 计量缺少 token 用量: agentType={}, callId={}", req.agentType(), callId);
+            log.warn("AI 计量缺少 token 用量: agentType={}, callId={}", req.getAgentType(), callId);
         }
         try {
             callLogRepository.save(new AiCallRecord(
-                    req.accountId(),
-                    req.identity() != null ? req.identity().name() : null,
-                    req.client() != null ? req.client().name() : null,
-                    req.agentType().name(), callId, req.sessionId(),
+                    req.getAccountId(),
+                    req.getIdentity() != null ? req.getIdentity().name() : null,
+                    req.getClient() != null ? req.getClient().name() : null,
+                    req.getAgentType().name(), callId, req.getSessionId(),
                     usage != null ? usage.promptTokens() : null,
                     usage != null ? usage.completionTokens() : null,
                     durationMs, success, errorMessage));
         } catch (Exception e) {
-            log.warn("AI 计量失败（不影响主流程）: agentType={}, {}", req.agentType(), e.getMessage());
+            log.warn("AI 计量失败（不影响主流程）: agentType={}, {}", req.getAgentType(), e.getMessage());
         }
     }
 }

@@ -52,14 +52,14 @@ public class AiChatController {
      */
     @PostMapping("/opening")
     public PlatformResult<AiOpeningRes> opening(@Valid @RequestBody AiOpeningReq req) {
-        AiAgentType type = AiAgentType.getByPrefix(req.agentType());
+        AiAgentType type = AiAgentType.getByPrefix(req.getAgentType());
         if (type == null) {
             type = AiAgentType.GENERAL_ASSISTANT;
         }
         AiSession session = sessionDomain.resolve(
                 SecurityUtils.getAccountId(), type, SecurityUtils.getClient(), null);
         return PlatformResult.success(new AiOpeningRes(
-                session != null ? session.sessionId() : null,
+                session != null ? session.getSessionId() : null,
                 type.getPathPrefix(),
                 type.getOpening()
         ));
@@ -72,7 +72,7 @@ public class AiChatController {
      */
     @PostMapping("/clear")
     public PlatformResult<AiOpeningRes> clear(@Valid @RequestBody AiOpeningReq req) {
-        AiAgentType type = AiAgentType.getByPrefix(req.agentType());
+        AiAgentType type = AiAgentType.getByPrefix(req.getAgentType());
         if (type == null) {
             type = AiAgentType.GENERAL_ASSISTANT;
         }
@@ -82,7 +82,7 @@ public class AiChatController {
             return PlatformResult.fail("请先登录");
         }
         return PlatformResult.success(new AiOpeningRes(
-                session.sessionId(),
+                session.getSessionId(),
                 type.getPathPrefix(),
                 type.getOpening()
         ));
@@ -139,10 +139,10 @@ public class AiChatController {
                     sse.sendDone();
                     return;
                 }
-                AiSession session = sessionDomain.resolve(accountId, type, client, req.sessionId());
-                sse.sendSession(session.sessionId());
+                AiSession session = sessionDomain.resolve(accountId, type, client, req.getSessionId());
+                sse.sendSession(session.getSessionId());
                 agentChatService.chatStream(new AiAgentChatReq(
-                                type, req.message(), session.sessionId(), accountId, identity, client))
+                                type, req.getMessage(), session.getSessionId(), accountId, identity, client))
                         .subscribe(
                                 chunk -> sendDelta(sse, chunk),
                                 e -> {

@@ -1,6 +1,9 @@
 package com.newzkl.platform.base.biz.ai.model.document;
 
 import com.newzkl.platform.base.common.core.ai.model.enums.AiCollectionEnum;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
@@ -18,57 +21,111 @@ import java.time.LocalDateTime;
  *
  * @author KC
  */
-public record SpuPostDocument(
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class SpuPostDocument {
 
-        // ==================== 向量检索字段（@EmbedField）====================
+    // ==================== 向量检索字段（@EmbedField）====================
 
-        @EmbedField("商品标题")
-        String spuName,
+    /**
+     * 商品标题
+     */
+    @EmbedField("商品标题")
+    private String spuName;
 
-        @EmbedField("商品简介")
-        String spuDescription,
+    /**
+     * 商品简介
+     */
+    @EmbedField("商品简介")
+    private String spuDescription;
 
-        @EmbedField("商品卖点，逗号分隔")
-        String sellingPoints,
+    /**
+     * 商品卖点，逗号分隔
+     */
+    @EmbedField("商品卖点，逗号分隔")
+    private String sellingPoints;
 
-        @EmbedField("商品类目名，用于语义匹配")
-        String categoryName,
+    /**
+     * 商品类目名
+     * @ext 用于语义匹配
+     */
+    @EmbedField("商品类目名，用于语义匹配")
+    private String categoryName;
 
-        @EmbedField("商品参数摘要，规格/材质/尺寸拼接文本")
-        String parameterSummary,
+    /**
+     * 商品参数摘要
+     * @ext 规格/材质/尺寸拼接文本
+     */
+    @EmbedField("商品参数摘要，规格/材质/尺寸拼接文本")
+    private String parameterSummary;
 
-        // ==================== 元数据字段（@MetaField）====================
+    // ==================== 元数据字段（@MetaField）====================
 
-        @MetaField(value = "SPU ID，主键，也用作 Qdrant point ID", id = true)
-        Long spuId,
+    /**
+     * SPU ID，主键
+     * @ext 也用作 Qdrant point ID
+     */
+    @MetaField(value = "SPU ID，主键，也用作 Qdrant point ID", id = true)
+    private Long spuId;
 
-        @MetaField("供应商账号 ID")
-        Long supplierAccountId,
+    /**
+     * 供应商账号 ID
+     */
+    @MetaField("供应商账号 ID")
+    private Long supplierAccountId;
 
-        @MetaField("类目 ID")
-        Long categoryId,
+    /**
+     * 类目 ID
+     */
+    @MetaField("类目 ID")
+    private Long categoryId;
 
-        @MetaField("品牌名")
-        String brandName,
+    /**
+     * 品牌名
+     */
+    @MetaField("品牌名")
+    private String brandName;
 
-        @MetaField("销售价区间下限，单位：分")
-        Long salePriceMinCent,
+    /**
+     * 销售价区间下限
+     * @ext 单位分
+     */
+    @MetaField("销售价区间下限，单位：分")
+    private Long salePriceMinCent;
 
-        @MetaField("销售价区间上限，单位：分")
-        Long salePriceMaxCent,
+    /**
+     * 销售价区间上限
+     * @ext 单位分
+     */
+    @MetaField("销售价区间上限，单位：分")
+    private Long salePriceMaxCent;
 
-        @MetaField("供货价区间下限，单位：分")
-        Long supplyPriceMinCent,
+    /**
+     * 供货价区间下限
+     * @ext 单位分
+     */
+    @MetaField("供货价区间下限，单位：分")
+    private Long supplyPriceMinCent;
 
-        @MetaField("供货价区间上限，单位：分")
-        Long supplyPriceMaxCent,
+    /**
+     * 供货价区间上限
+     * @ext 单位分
+     */
+    @MetaField("供货价区间上限，单位：分")
+    private Long supplyPriceMaxCent;
 
-        @MetaField("商品主图 URL，单张主图")
-        String mainImageUrl,
+    /**
+     * 商品主图 URL，单张主图
+     */
+    @MetaField("商品主图 URL，单张主图")
+    private String mainImageUrl;
 
-        @MetaField("索引入库时间")
-        LocalDateTime indexedAt
-) {
+    /**
+     * 索引入库时间
+     */
+    @MetaField("索引入库时间")
+    private LocalDateTime indexedAt;
 
     /**
      * 拼接所有 @EmbedField 字段文本（用于生成 Embedding 向量）

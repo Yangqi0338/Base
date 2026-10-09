@@ -39,9 +39,9 @@ public class AiImageServiceImpl implements AiImageService {
 
     @Override
     public AiImageGenerateRes generateScene(Long accountId, AiImageSceneGenerateReq req) {
-        AiImageDrawRequest drawRequest = new AiImageDrawRequest(req.modelId(), AiImageScene.SCENE,
-                req.imageUrls(), req.itemDescription(), req.count(), null, null,
-                req.ratio(), req.resolution(), req.idempotentKey());
+        AiImageDrawRequest drawRequest = new AiImageDrawRequest(req.getModelId(), AiImageScene.SCENE,
+                req.getImageUrls(), req.getItemDescription(), req.getCount(), null, null,
+                req.getRatio(), req.getResolution(), req.getIdempotentKey());
         return aiImageDomain.create(accountId, drawRequest);
     }
 

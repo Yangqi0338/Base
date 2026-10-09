@@ -83,7 +83,7 @@ public class AiImageController {
      */
     @PostMapping("/result")
     public PlatformResult<AiImageTaskRes> result(@Valid @RequestBody AiImageTaskResultReq req) {
-        return PlatformResult.success(aiImageService.result(requireAccountId(), req.taskNo()));
+        return PlatformResult.success(aiImageService.result(requireAccountId(), req.getTaskNo()));
     }
 
     /**

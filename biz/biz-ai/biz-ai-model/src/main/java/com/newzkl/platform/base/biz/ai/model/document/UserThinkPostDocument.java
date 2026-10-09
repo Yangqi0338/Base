@@ -1,6 +1,9 @@
 package com.newzkl.platform.base.biz.ai.model.document;
 
 import com.newzkl.platform.base.common.core.ai.model.enums.AiCollectionEnum;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
@@ -11,43 +14,85 @@ import java.time.LocalDateTime;
  *
  * @author KC
  */
-public record UserThinkPostDocument(
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class UserThinkPostDocument {
 
-        // ==================== @EmbedField（向量检索字段）====================
+    // ==================== @EmbedField（向量检索字段）====================
 
-        @EmbedField("用户搜索/浏览的关键词原文")
-        String searchText,
+    /**
+     * 用户搜索/浏览的关键词原文
+     */
+    @EmbedField("用户搜索/浏览的关键词原文")
+    private String searchText;
 
-        @EmbedField("用户偏好描述，由 AI 从行为数据聚合生成")
-        String preferenceSummary,
+    /**
+     * 用户偏好描述
+     * @ext 由 AI 从行为数据聚合生成
+     */
+    @EmbedField("用户偏好描述，由 AI 从行为数据聚合生成")
+    private String preferenceSummary;
 
-        @EmbedField("关注的品类名，逗号分隔")
-        String interestedCategories,
+    /**
+     * 关注的品类名，逗号分隔
+     */
+    @EmbedField("关注的品类名，逗号分隔")
+    private String interestedCategories;
 
-        @EmbedField("关注的品牌名，逗号分隔")
-        String interestedBrands,
+    /**
+     * 关注的品牌名，逗号分隔
+     */
+    @EmbedField("关注的品牌名，逗号分隔")
+    private String interestedBrands;
 
-        // ==================== @MetaField（元数据字段）====================
+    // ==================== @MetaField（元数据字段）====================
 
-        @MetaField(value = "账号 ID，主键，也用作 Qdrant point ID", id = true)
-        Long accountId,
+    /**
+     * 账号 ID，主键
+     * @ext 也用作 Qdrant point ID
+     */
+    @MetaField(value = "账号 ID，主键，也用作 Qdrant point ID", id = true)
+    private Long accountId;
 
-        @MetaField("身份（MEMBER/CHANNEL/SUPPLIER 等）")
-        String identity,
+    /**
+     * 身份
+     * @ext 取值 MEMBER/CHANNEL/SUPPLIER 等
+     */
+    @MetaField("身份（MEMBER/CHANNEL/SUPPLIER 等）")
+    private String identity;
 
-        @MetaField("端（ADMIN/PARTNER/CHANNEL/SUPPLIER/MMT）")
-        String client,
+    /**
+     * 端
+     * @ext 取值 ADMIN/PARTNER/CHANNEL/SUPPLIER/MMT
+     */
+    @MetaField("端（ADMIN/PARTNER/CHANNEL/SUPPLIER/MMT）")
+    private String client;
 
-        @MetaField("搜索次数，权重因子")
-        Integer searchCount,
+    /**
+     * 搜索次数
+     * @ext 权重因子
+     */
+    @MetaField("搜索次数，权重因子")
+    private Integer searchCount;
 
-        @MetaField("最近活跃时间")
-        LocalDateTime lastActiveTime,
+    /**
+     * 最近活跃时间
+     */
+    @MetaField("最近活跃时间")
+    private LocalDateTime lastActiveTime;
 
-        @MetaField("索引入库时间")
-        LocalDateTime indexedAt
-) {
+    /**
+     * 索引入库时间
+     */
+    @MetaField("索引入库时间")
+    private LocalDateTime indexedAt;
 
+    /**
+     * 拼接所有 @EmbedField 字段文本（用于生成 Embedding 向量）
+     *
+     * @return embedding 文本
+     */
     public String toEmbeddingText() {
         StringBuilder sb = new StringBuilder();
         if (searchText != null) sb.append(searchText).append(" ");
@@ -57,6 +102,11 @@ public record UserThinkPostDocument(
         return sb.toString().trim();
     }
 
+    /**
+     * 提取 @MetaField 字段作为 Qdrant payload（不过 Embedding，用于过滤/展示）
+     *
+     * @return 元数据键值
+     */
     public java.util.Map<String, Object> toMetadata() {
         var meta = new java.util.LinkedHashMap<String, Object>();
         meta.put("accountId", accountId);
@@ -68,6 +118,21 @@ public record UserThinkPostDocument(
         return meta;
     }
 
-    public String pointId() { return String.valueOf(accountId); }
-    public String collection() { return AiCollectionEnum.USER_THINK_POSTS.getCode(); }
+    /**
+     * Qdrant point ID（用 accountId 字符串）
+     *
+     * @return 文本点标识
+     */
+    public String pointId() {
+        return String.valueOf(accountId);
+    }
+
+    /**
+     * 所属 collection 名
+     *
+     * @return collection 名
+     */
+    public String collection() {
+        return AiCollectionEnum.USER_THINK_POSTS.getCode();
+    }
 }

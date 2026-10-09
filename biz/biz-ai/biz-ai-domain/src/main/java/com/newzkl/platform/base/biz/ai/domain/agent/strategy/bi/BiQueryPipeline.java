@@ -73,14 +73,14 @@ public class BiQueryPipeline {
             return stop(DATA_UNAVAILABLE_REPLY, null);
         }
 
-        List<BiTableMeta> metas = dataProvider.getTableMetas(req.identity());
+        List<BiTableMeta> metas = dataProvider.getTableMetas(req.getIdentity());
         if (metas.isEmpty()) {
             return stop(NO_DATA_REPLY, null);
         }
         Map<String, String> labels = resultRenderer.fieldLabels(metas);
 
         AiChatChunk queryChunk = chatGateway.complete(AiChatRequest.of(
-                promptBuilder.queryMessages(req.identity(), metas, req.message())));
+                promptBuilder.queryMessages(req.getIdentity(), metas, req.getMessage())));
         log.info("BI 第一轮 AI 返回: {}", queryChunk.content());
 
         BiQueryRequest query = queryValidator.parse(queryChunk.content());
@@ -97,7 +97,7 @@ public class BiQueryPipeline {
 
         List<Map<String, Object>> rows;
         try {
-            rows = dataProvider.assembleAndQuery(query.className(), req.identity(), req.accountId(), query);
+            rows = dataProvider.assembleAndQuery(query.getClassName(), req.getIdentity(), req.getAccountId(), query);
             log.info("BI 查询返回 {} 行", rows.size());
         } catch (Exception e) {
             log.error("BI 查询执行失败", e);
@@ -108,7 +108,7 @@ public class BiQueryPipeline {
         }
 
         AiChatChunk summaryChunk = chatGateway.complete(AiChatRequest.of(
-                promptBuilder.summaryMessages(req.message(), query, rows, labels)));
+                promptBuilder.summaryMessages(req.getMessage(), query, rows, labels)));
         String summary = summaryChunk.content();
         String table = resultRenderer.renderTable(rows, labels, query);
         AiTokenUsage usage = AiTokenUsage.sum(queryChunk.usage(), summaryChunk.usage());

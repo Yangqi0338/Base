@@ -349,17 +349,17 @@ public class AiImageDomain {
             log.warn("生图结果回源失败 taskNo={}, {}", task.getTaskNo(), e.getMessage());
             return false;
         }
-        if (result.status() == AiImageDrawStatus.SUCCESS) {
+        if (result.getStatus() == AiImageDrawStatus.SUCCESS) {
             // 先落供应商原始链接并置转存中, 实际转存交给下一轮, 避免本轮回源批次阻塞在网络下载上
-            if (taskRepository.updateGenerated(task.getTaskNo(), result.imageUrls(), result.detailJson()) > 0) {
+            if (taskRepository.updateGenerated(task.getTaskNo(), result.getImageUrls(), result.getDetailJson()) > 0) {
                 recordFinal(task, AiTaskCallLogStatus.SUCCESS, null);
             }
             return false;
         }
-        if (result.status() != AiImageDrawStatus.GENERATING) {
+        if (result.getStatus() != AiImageDrawStatus.GENERATING) {
             String message = failMessage(result);
-            if (settlement.failAndRefund(task, result.detailJson(), message)) {
-                recordFinal(task, logStatus(result.status()), message);
+            if (settlement.failAndRefund(task, result.getDetailJson(), message)) {
+                recordFinal(task, logStatus(result.getStatus()), message);
             }
             return true;
         }
@@ -528,7 +528,7 @@ public class AiImageDomain {
         try {
             callLogDomain.recordAttempt(context, attempt, durationMs, errorMsg);
         } catch (Exception e) {
-            log.warn("生图调用日志落库失败 taskNo={}, {}", context.taskNo(), e.getMessage());
+            log.warn("生图调用日志落库失败 taskNo={}, {}", context.getTaskNo(), e.getMessage());
         }
     }
 
@@ -657,7 +657,7 @@ public class AiImageDomain {
      * @return 展示文案
      */
     private String failMessage(AiImageDrawResult result) {
-        return result.errorMsg() != null ? result.errorMsg() : result.status().getValue();
+        return result.getErrorMsg() != null ? result.getErrorMsg() : result.getStatus().getValue();
     }
 
     /**

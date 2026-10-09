@@ -18,17 +18,17 @@ public final class DemandSupport {
      */
     public static String retrievalText(DemandSlots slots) {
         StringBuilder sb = new StringBuilder();
-        if (slots.category() != null) {
-            sb.append(slots.category()).append(" ");
+        if (slots.getCategory() != null) {
+            sb.append(slots.getCategory()).append(" ");
         }
-        if (slots.audience() != null) {
-            sb.append(slots.audience()).append(" ");
+        if (slots.getAudience() != null) {
+            sb.append(slots.getAudience()).append(" ");
         }
-        if (slots.scenario() != null) {
-            sb.append(slots.scenario()).append(" ");
+        if (slots.getScenario() != null) {
+            sb.append(slots.getScenario()).append(" ");
         }
-        if (slots.style() != null) {
-            sb.append(slots.style());
+        if (slots.getStyle() != null) {
+            sb.append(slots.getStyle());
         }
         return sb.toString().trim();
     }
@@ -42,27 +42,27 @@ public final class DemandSupport {
      */
     public static String describe(DemandSlots slots, String priceLabel) {
         StringBuilder sb = new StringBuilder();
-        if (slots.category() != null) {
-            sb.append("品类 ").append(slots.category());
+        if (slots.getCategory() != null) {
+            sb.append("品类 ").append(slots.getCategory());
         }
-        if (slots.priceMin() != null || slots.priceMax() != null) {
+        if (slots.getPriceMin() != null || slots.getPriceMax() != null) {
             sb.append("，").append(priceLabel).append(" ");
-            if (slots.priceMin() != null && slots.priceMax() != null) {
-                sb.append(slots.priceMin()).append("-").append(slots.priceMax()).append("元");
-            } else if (slots.priceMin() != null) {
-                sb.append(slots.priceMin()).append("元以上");
+            if (slots.getPriceMin() != null && slots.getPriceMax() != null) {
+                sb.append(slots.getPriceMin()).append("-").append(slots.getPriceMax()).append("元");
+            } else if (slots.getPriceMin() != null) {
+                sb.append(slots.getPriceMin()).append("元以上");
             } else {
-                sb.append(slots.priceMax()).append("元以内");
+                sb.append(slots.getPriceMax()).append("元以内");
             }
         }
-        if (slots.audience() != null) {
-            sb.append("，人群 ").append(slots.audience());
+        if (slots.getAudience() != null) {
+            sb.append("，人群 ").append(slots.getAudience());
         }
-        if (slots.scenario() != null) {
-            sb.append("，场景 ").append(slots.scenario());
+        if (slots.getScenario() != null) {
+            sb.append("，场景 ").append(slots.getScenario());
         }
-        if (slots.style() != null) {
-            sb.append("，风格 ").append(slots.style());
+        if (slots.getStyle() != null) {
+            sb.append("，风格 ").append(slots.getStyle());
         }
         return sb.toString();
     }

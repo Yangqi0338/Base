@@ -1,20 +1,41 @@
 package com.newzkl.platform.base.biz.ai.model.image;
 
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
 import java.util.List;
 
 /**
  * 生图供应商查询结果
- *
- * @param status         供应商任务状态
- * @param imageUrls      生成图片地址列表
- * @param providerStatus 供应商原始状态值
- * @param detailJson     供应商原始结果 JSON
- * @param errorMsg       失败原因
  */
-public record AiImageDrawResult(
-        AiImageDrawStatus status,
-        List<String> imageUrls,
-        Integer providerStatus,
-        String detailJson,
-        String errorMsg) {
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class AiImageDrawResult {
+
+    /**
+     * 供应商任务状态
+     */
+    private AiImageDrawStatus status;
+
+    /**
+     * 生成图片地址列表
+     */
+    private List<String> imageUrls;
+
+    /**
+     * 供应商原始状态值
+     */
+    private Integer providerStatus;
+
+    /**
+     * 供应商原始结果 JSON
+     */
+    private String detailJson;
+
+    /**
+     * 失败原因
+     */
+    private String errorMsg;
 }
