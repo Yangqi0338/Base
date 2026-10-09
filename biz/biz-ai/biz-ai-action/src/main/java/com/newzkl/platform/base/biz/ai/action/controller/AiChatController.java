@@ -46,7 +46,7 @@ public class AiChatController {
     private final AiSessionDomain sessionDomain;
 
     /**
-     * AI 开场白 + 会话分配（不调 AI，零 token 消耗）
+     * AI 开场白 + 会话分配
      *
      * <p>进入对话页时调用：按账号+Agent+端分配会话（已有则幂等复用），
      * 返回该 Agent 的静态开场白；未登录时不建会话</p>
