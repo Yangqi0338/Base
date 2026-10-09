@@ -17,7 +17,7 @@ public class AiOpeningReq {
 
     /**
      * Agent 类型前缀
-     * @ext 取值 bi/selection/shopping/listing/assistant, 缺省 assistant
+     * @ext 取值 bi/selection/shopping
      */
     @NotBlank(message = "agentType 不能为空")
     private String agentType;

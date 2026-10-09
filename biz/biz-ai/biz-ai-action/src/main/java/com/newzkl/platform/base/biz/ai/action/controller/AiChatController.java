@@ -10,6 +10,7 @@ import com.newzkl.platform.base.biz.ai.model.opening.AiOpeningRes;
 import com.newzkl.platform.base.biz.ai.model.session.AiSession;
 import com.newzkl.platform.base.common.core.ai.model.AiChatChunk;
 import com.newzkl.platform.base.common.core.ai.sse.AiSseEmitter;
+import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
@@ -54,7 +55,7 @@ public class AiChatController {
     public PlatformResult<AiOpeningRes> opening(@Valid @RequestBody AiOpeningReq req) {
         AiAgentType type = AiAgentType.getByPrefix(req.getAgentType());
         if (type == null) {
-            type = AiAgentType.GENERAL_ASSISTANT;
+            throw new BusinessException(BaseErrorCode.PARAM, "不支持的 Agent 类型");
         }
         AiSession session = sessionDomain.resolve(
                 SecurityUtils.getAccountId(), type, SecurityUtils.getClient(), null);
@@ -74,7 +75,7 @@ public class AiChatController {
     public PlatformResult<AiOpeningRes> clear(@Valid @RequestBody AiOpeningReq req) {
         AiAgentType type = AiAgentType.getByPrefix(req.getAgentType());
         if (type == null) {
-            type = AiAgentType.GENERAL_ASSISTANT;
+            throw new BusinessException(BaseErrorCode.PARAM, "不支持的 Agent 类型");
         }
         AiSession session = sessionDomain.reset(
                 SecurityUtils.getAccountId(), type, SecurityUtils.getClient());
@@ -88,7 +89,7 @@ public class AiChatController {
         ));
     }
 
-    /** 经营 助理 */
+    /** 经营助手（各身份通用） */
     @RoleLimit(value = {AccountEnum.Identity.PLATFORM, AccountEnum.Identity.EMP, AccountEnum.Identity.CHANNEL, AccountEnum.Identity.SUPPLIER})
     @PostMapping(value = "/bi", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter biStream(@Valid @RequestBody AiChatReq req) {
@@ -108,19 +109,6 @@ public class AiChatController {
     public SseEmitter shoppingStream(@Valid @RequestBody AiChatReq req) {
         return doStream(AiAgentType.SHOPPING_GUIDE, req);
     }
-//
-//    /** 上品助手（供应商） */
-//    @RoleLimit(value = {AccountEnum.Identity.SUPPLIER})
-//    @PostMapping(value = "/listing", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-//    public SseEmitter listingStream(@Valid @RequestBody AiChatReq req) {
-//        return doStream(AiAgentType.LISTING, req);
-//    }
-//
-//    /** 通用助理（兜底） */
-//    @PostMapping(value = "/assistant", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-//    public SseEmitter assistantStream(@Valid @RequestBody AiChatReq req) {
-//        return doStream(AiAgentType.GENERAL_ASSISTANT, req);
-//    }
 
     /**
      * SSE 接线：解析会话并下发首帧，再订阅对话用例的增量流，转发为 delta/markdown/products/done 事件
