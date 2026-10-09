@@ -25,6 +25,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+import reactor.core.publisher.BaseSubscriber;
 
 /**
  * AI文本对话
@@ -129,26 +130,14 @@ public class AiChatController {
                 }
                 AiSession session = sessionDomain.resolve(accountId, type, client, req.getSessionId());
                 sse.sendSession(session.getSessionId());
+                BaseSubscriber<AiChatChunk> subscriber = streamSubscriber(sse, type);
+                sse.bindSubscription(subscriber);
+                if (subscriber.isDisposed()) {
+                    return;
+                }
                 agentChatService.chatStream(new AiAgentChatReq(
                                 type, req.getMessage(), session.getSessionId(), accountId, identity, client))
-                        .subscribe(
-                                chunk -> sendDelta(sse, chunk),
-                                e -> {
-                                    log.error("AI 流式对话失败: agentType={}", type, e);
-                                    try {
-                                        sse.sendError(clientMessage(e));
-                                    } catch (Exception ignored) {
-                                    }
-                                    sse.sendDone();
-                                },
-                                () -> {
-                                    try {
-                                        sse.sendMarkdown(sse.getAccumulated());
-                                    } catch (Exception ignored) {
-                                    }
-                                    sse.sendDone();
-                                }
-                        );
+                        .subscribe(subscriber);
             } catch (Exception e) {
                 log.error("SSE 流式对话异常: agentType={}", type, e);
                 try {
@@ -160,6 +149,34 @@ public class AiChatController {
         });
 
         return sse;
+    }
+
+    private BaseSubscriber<AiChatChunk> streamSubscriber(AiSseEmitter sse, AiAgentType type) {
+        return new BaseSubscriber<>() {
+            @Override
+            protected void hookOnNext(AiChatChunk chunk) {
+                sendDelta(sse, chunk);
+            }
+
+            @Override
+            protected void hookOnError(Throwable error) {
+                log.error("AI 流式对话失败: agentType={}", type, error);
+                try {
+                    sse.sendError(clientMessage(error));
+                } catch (Exception ignored) {
+                }
+                sse.sendDone();
+            }
+
+            @Override
+            protected void hookOnComplete() {
+                try {
+                    sse.sendMarkdown(sse.getAccumulated());
+                } catch (Exception ignored) {
+                }
+                sse.sendDone();
+            }
+        };
     }
 
     /**

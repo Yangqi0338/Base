@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
+import reactor.core.publisher.Flux;
 
 import java.util.List;
 import java.util.Map;
@@ -59,14 +60,18 @@ public class BiQueryPipeline {
     private final ObjectProvider<BiDataProvider> dataProviderProvider;
 
     /**
-     * 回答经营数据提问（组装查询 → 校验 → 执行 → 解读并渲染）
+     * 回答经营数据提问
      *
-     * <p>两轮 LLM 调用的 token 用量在本轮合计后随帧带出，供上层统一计量
+     * <p>查询完整解析与执行后增量生成解读，最后追加业务表格，两轮用量分别带出</p>
      *
      * @param req 对话请求
-     * @return 面向业务用户的 markdown 结果帧（失败与无结果同样返回可读话术）
+     * @return 面向业务用户的回答增量，短路分支直接返回可读话术
      */
-    public AiChatChunk answer(AiAgentChatReq req) {
+    public Flux<AiChatChunk> answer(AiAgentChatReq req) {
+        return Flux.defer(() -> prepareAnswer(req));
+    }
+
+    private Flux<AiChatChunk> prepareAnswer(AiAgentChatReq req) {
         BiDataProvider dataProvider = dataProviderProvider.getIfAvailable();
         if (dataProvider == null) {
             log.error("BI 数据源未装配");
@@ -83,15 +88,21 @@ public class BiQueryPipeline {
                 promptBuilder.queryMessages(req.getIdentity(), metas, req.getMessage())));
         log.info("BI 第一轮 AI 返回: {}", queryChunk.content());
 
-        BiQueryRequest query = queryValidator.parse(queryChunk.content());
+        return Flux.just(new AiChatChunk("", null, queryChunk.usage()))
+                .concatWith(Flux.defer(() -> executeQuery(req, dataProvider, metas, labels, queryChunk.content())));
+    }
+
+    private Flux<AiChatChunk> executeQuery(AiAgentChatReq req, BiDataProvider dataProvider,
+                                           List<BiTableMeta> metas, Map<String, String> labels, String content) {
+        BiQueryRequest query = queryValidator.parse(content);
         if (query == null) {
-            return stop(queryChunk.content(), queryChunk.usage());
+            return stop(content, null);
         }
 
         String violation = queryValidator.validate(query, metas);
         if (violation != null) {
             log.warn("BI 查询白名单校验不过: {}", violation);
-            return stop(REJECT_REPLY, queryChunk.usage());
+            return stop(REJECT_REPLY, null);
         }
         query = queryValidator.clampLimit(query);
 
@@ -101,21 +112,29 @@ public class BiQueryPipeline {
             log.info("BI 查询返回 {} 行", rows.size());
         } catch (Exception e) {
             log.error("BI 查询执行失败", e);
-            return stop(QUERY_FAIL_REPLY, queryChunk.usage());
+            return stop(QUERY_FAIL_REPLY, null);
         }
         if (rows.isEmpty()) {
-            return stop(EMPTY_RESULT_REPLY, queryChunk.usage());
+            return stop(EMPTY_RESULT_REPLY, null);
         }
 
-        AiChatChunk summaryChunk = chatGateway.complete(AiChatRequest.of(
-                promptBuilder.summaryMessages(req.getMessage(), query, rows, labels)));
-        String summary = summaryChunk.content();
         String table = resultRenderer.renderTable(rows, labels, query);
-        AiTokenUsage usage = AiTokenUsage.sum(queryChunk.usage(), summaryChunk.usage());
-        if (summary == null || summary.isBlank()) {
-            return stop(table.isBlank() ? "暂无相关数据" : table, usage);
-        }
-        return stop(table.isBlank() ? summary : summary + "\n\n" + table, usage);
+        AiChatRequest summaryRequest = AiChatRequest.of(
+                promptBuilder.summaryMessages(req.getMessage(), query, rows, labels));
+        StringBuilder summary = new StringBuilder();
+        return Flux.defer(() -> chatGateway.stream(summaryRequest))
+                .map(chunk -> new AiChatChunk(chunk.content(), null, chunk.usage()))
+                .doOnNext(chunk -> {
+                    if (chunk.content() != null) {
+                        summary.append(chunk.content());
+                    }
+                })
+                .concatWith(Flux.defer(() -> {
+                    String ending = summary.toString().isBlank()
+                            ? (table.isBlank() ? "暂无相关数据" : table)
+                            : (table.isBlank() ? "" : "\n\n" + table);
+                    return stop(ending, null);
+                }));
     }
 
     /**
@@ -123,9 +142,9 @@ public class BiQueryPipeline {
      *
      * @param content 下发文本
      * @param usage   本轮 token 用量，无则为空
-     * @return 结束帧
+     * @return 结束增量
      */
-    private AiChatChunk stop(String content, AiTokenUsage usage) {
-        return new AiChatChunk(content, "STOP", usage);
+    private Flux<AiChatChunk> stop(String content, AiTokenUsage usage) {
+        return Flux.just(new AiChatChunk(content, "STOP", usage));
     }
 }

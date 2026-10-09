@@ -14,13 +14,14 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * AI Agent 对话用例实现（会话占用、策略路由与调用计量）
  *
  * <p>按 Agent 类型路由到对应策略实现，新增或替换 Agent 无需改动本类</p>
- * <p>计量口径：订阅时开始计时，完成或失败自动落调用日志，计量失败不影响对话</p>
+ * <p>计量口径：订阅时开始计时，完成、失败或取消自动落调用日志，计量失败不影响对话</p>
  *
  * @author KC
  */
@@ -37,31 +38,45 @@ public class AgentChatServiceImpl implements AgentChatService {
     public Flux<AiChatChunk> chatStream(AiAgentChatReq req) {
         return Flux.defer(() -> {
             sessionDomain.occupy(req.getSessionId());
-            sessionDomain.activate(req.getSessionId());
             long start = System.currentTimeMillis();
             String callId = String.valueOf(SnowflakeGenerator.getSnowflakeId());
-            return metered(req, strategyFactory.getStrategy(req.getAgentType()).chatStream(req), start, callId)
+            return metered(req, Flux.defer(() -> {
+                        sessionDomain.activate(req.getSessionId());
+                        return strategyFactory.getStrategy(req.getAgentType()).chatStream(req);
+                    }), start, callId)
                     .doFinally(signal -> sessionDomain.release(req.getSessionId()));
         });
     }
 
     /**
-     * 计量包装（完成或失败自动落调用日志）
+     * 记录本轮回答的实际消耗
      *
      * <p>一轮对话可能包含多次 LLM 调用（判定 + 话术等），用量按轮累加后落一条记录
      */
     private Flux<AiChatChunk> metered(AiAgentChatReq req, Flux<AiChatChunk> flux, long start, String callId) {
         AtomicReference<AiTokenUsage> usageRef = new AtomicReference<>();
+        AtomicBoolean terminated = new AtomicBoolean();
         return flux
                 .doOnNext(chunk -> {
                     if (chunk.usage() != null) {
                         usageRef.updateAndGet(current -> AiTokenUsage.sum(current, chunk.usage()));
                     }
                 })
-                .doOnComplete(() -> meter(req, callId, usageRef.get(),
-                        System.currentTimeMillis() - start, true, null))
-                .doOnError(e -> meter(req, callId, usageRef.get(),
-                        System.currentTimeMillis() - start, false, e.getMessage()));
+                .doOnComplete(() -> {
+                    if (terminated.compareAndSet(false, true)) {
+                        meter(req, callId, usageRef.get(), System.currentTimeMillis() - start, true, null);
+                    }
+                })
+                .doOnError(error -> {
+                    if (terminated.compareAndSet(false, true)) {
+                        meter(req, callId, usageRef.get(), System.currentTimeMillis() - start, false, error.getMessage());
+                    }
+                })
+                .doOnCancel(() -> {
+                    if (terminated.compareAndSet(false, true)) {
+                        meter(req, callId, usageRef.get(), System.currentTimeMillis() - start, false, "对话已取消");
+                    }
+                });
     }
 
     /**

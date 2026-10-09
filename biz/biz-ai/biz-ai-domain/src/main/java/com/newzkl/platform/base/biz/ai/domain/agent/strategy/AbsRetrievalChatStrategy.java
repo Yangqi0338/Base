@@ -38,13 +38,13 @@ import java.util.Set;
  * ① 每轮先执行前置动作（可空），再取会话历史与当轮消息做一轮判定，输出需求槽位与动作
  * ② 动作为追问或待确认 → 直接回文本，本轮结束
  * ③ 动作为检索 → 向量库按槽位召回候选商品 → 带账户与召回商品集合回查业务库筛选 → 展开展示单元 → 生成整体话术
- * ④ 检索轮下发商品卡片与话术两帧，并成对写入会话记忆</p>
+ * ④ 检索轮先下发商品卡片，再增量生成话术，正常完成后成对写入会话记忆</p>
  *
  * <p>差异全部通过钩子表达：提示词、动作集合、槽位键名、范围与过滤条件、前置动作、容错话术；
  * 新增同类 Agent 只需新增子类与提示词常量</p>
  *
  * <p>容错口径：前置动作失败静默；判定解析失败、范围回筛失败、检索异常、空结果、话术生成为空
- * 均短路或降级，不向上抛异常</p>
+ * 均短路或降级，话术已部分下发后失败则上报异常，不写入半轮记忆</p>
  *
  * @author KC
  */
@@ -198,20 +198,21 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
     // ==================== 模板流程 ====================
 
     /**
-     * 状态机对话（非流式判定，输出商品卡片帧与话术帧，或单文本帧）
+     * 按用户需求生成推荐回答
+     *
+     * <p>首轮判定完整解析，检索成功后先发卡片，第二轮话术按模型生成增量下发</p>
      */
     @Override
     public Flux<AiChatChunk> chatStream(AiAgentChatReq req) {
-        return Flux.defer(() -> Flux.fromIterable(
-                chat(req, chatMemory.history(req.getSessionId()), req.getSessionId())));
+        return Flux.defer(() -> chat(req, chatMemory.history(req.getSessionId()), req.getSessionId()));
     }
 
     /**
      * 单轮对话：前置动作 → 判定 → 按动作分支（追问回文本，检索走检索）
      *
-     * <p>每轮内的判定与话术各是一次 LLM 调用，用量随最终下发的帧带出，供上层统一计量
+     * <p>判定与话术的用量分别带出，第二轮失败或取消也保留首轮已知消耗</p>
      */
-    private List<AiChatChunk> chat(AiAgentChatReq req, List<AiChatMessage> history, String sessionId) {
+    private Flux<AiChatChunk> chat(AiAgentChatReq req, List<AiChatMessage> history, String sessionId) {
         AiChatMessage userMessage = new AiChatMessage(AiChatRole.USER, req.getMessage());
         beforeTurn(req);
 
@@ -229,16 +230,18 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
             return finish(sessionId, userMessage, parseFailReply(), turnChunk.usage());
         }
 
-        return searchAction().equals(turn.getAction())
-                ? doRetrieve(req, sessionId, userMessage, turn, turnChunk.usage())
-                : finish(sessionId, userMessage, turn.getReply(), turnChunk.usage());
+        if (!searchAction().equals(turn.getAction())) {
+            return finish(sessionId, userMessage, turn.getReply(), turnChunk.usage());
+        }
+        return Flux.just(new AiChatChunk("", null, turnChunk.usage()))
+                .concatWith(Flux.defer(() -> doRetrieve(req, sessionId, userMessage, turn)));
     }
 
     /**
-     * 检索执行：向量召回 → 回查业务库筛选与展开 → 整体话术 → 卡片帧 + 话术帧
+     * 为用户检索并推荐可见商品
      */
-    private List<AiChatChunk> doRetrieve(AiAgentChatReq req, String sessionId,
-                                         AiChatMessage user, TurnResult turn, AiTokenUsage turnUsage) {
+    private Flux<AiChatChunk> doRetrieve(AiAgentChatReq req, String sessionId,
+                                         AiChatMessage user, TurnResult turn) {
         DemandSlots slots = turn.getSlots();
         beforeRetrieve(req, slots);
 
@@ -249,10 +252,10 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
                     DemandSupport.retrievalText(slots), TOP_K * candidateFactor(), buildFilter(slots));
         } catch (Exception e) {
             log.warn("{}检索失败: {}", logTag(), e.getMessage());
-            return finish(sessionId, user, searchFailReply(), turnUsage);
+            return finish(sessionId, user, searchFailReply(), null);
         }
         if (results.isEmpty()) {
-            return finish(sessionId, user, emptyResultReply(), turnUsage);
+            return finish(sessionId, user, emptyResultReply(), null);
         }
         // 同一商品可能同时命中文本点与主图点，去重后按分数截断，避免单个商品占用多个展示位；
         // 截断放宽到候选量，给召回后的业务筛选留余量，最终条数由卡片上限收口
@@ -270,17 +273,17 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
             scope = resolveScope(req.getAccountId(), recalledSpuIds);
         } catch (Exception e) {
             log.warn("{}范围回筛失败: {}", logTag(), e.getMessage());
-            return finish(sessionId, user, scopeFailReply(), turnUsage);
+            return finish(sessionId, user, scopeFailReply(), null);
         }
         try {
             hits = postRecallFilter(hits, slots, scope);
         } catch (Exception e) {
             log.warn("{}召回后筛选失败: {}", logTag(), e.getMessage());
-            return finish(sessionId, user, searchFailReply(), turnUsage);
+            return finish(sessionId, user, searchFailReply(), null);
         }
         // 召回命中但全被业务条件筛掉：绑定市场给范围引导，其余按通用空结果收口
         if (hits.isEmpty()) {
-            return finish(sessionId, user, isBindMarket(scope) ? emptyScopeReply() : emptyResultReply(), turnUsage);
+            return finish(sessionId, user, isBindMarket(scope) ? emptyScopeReply() : emptyResultReply(), null);
         }
 
         // ③ 展开展示单元
@@ -289,35 +292,43 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
             items = expand(hits, slots);
         } catch (Exception e) {
             log.warn("{}展示单元展开失败: {}", logTag(), e.getMessage());
-            return finish(sessionId, user, searchFailReply(), turnUsage);
+            return finish(sessionId, user, searchFailReply(), null);
         }
         // 命中但展开阶段被过滤光（如价格全部超预算）同样按空结果收口
         if (items.isEmpty()) {
-            return finish(sessionId, user, emptyResultReply(), turnUsage);
+            return finish(sessionId, user, emptyResultReply(), null);
         }
         if (items.size() > cardLimit()) {
             items = items.subList(0, cardLimit());
         }
 
-        AiChatChunk adviceChunk = null;
-        try {
-            adviceChunk = chatGateway.complete(AiChatRequest.of(buildAdviceMessages(turn, items)));
-        } catch (Exception e) {
-            log.warn("{}整体话术生成失败: {}", logTag(), e.getMessage());
-        }
-        String advice = adviceChunk != null ? adviceChunk.content() : null;
-        if (advice == null || advice.isBlank()) {
-            advice = fallbackAdvice();
-        }
-        AiTokenUsage usage = AiTokenUsage.sum(turnUsage, adviceChunk != null ? adviceChunk.usage() : null);
+        List<DisplayProduct> displayed = List.copyOf(items);
+        return Flux.just(new AiChatChunk("", null, null, displayed.stream().map(DisplayProduct::getCard).toList()))
+                .concatWith(Flux.defer(() -> streamAdvice(sessionId, user, turn, displayed)));
+    }
 
-        chatMemory.append(sessionId, List.of(user,
-                new AiChatMessage(AiChatRole.ASSISTANT, advice + ProductCardSupport.recommendedSummaryOf(items))));
-
-        return List.of(
-                new AiChatChunk("", null, null, items.stream().map(DisplayProduct::getCard).toList()),
-                new AiChatChunk(advice, "STOP", usage)
-        );
+    private Flux<AiChatChunk> streamAdvice(String sessionId, AiChatMessage user,
+                                          TurnResult turn, List<DisplayProduct> items) {
+        StringBuilder answer = new StringBuilder();
+        return Flux.defer(() -> chatGateway.stream(AiChatRequest.of(buildAdviceMessages(turn, items))))
+                .map(chunk -> new AiChatChunk(chunk.content(), null, chunk.usage()))
+                .doOnNext(chunk -> {
+                    if (chunk.content() != null) {
+                        answer.append(chunk.content());
+                    }
+                })
+                .onErrorResume(error -> {
+                    log.warn("{}整体话术生成失败: {}", logTag(), error.getMessage());
+                    return answer.toString().isBlank() ? Flux.empty() : Flux.error(error);
+                })
+                .concatWith(Flux.defer(() -> {
+                    String ending = answer.toString().isBlank() ? fallbackAdvice() : "";
+                    answer.append(ending);
+                    return Flux.just(new AiChatChunk(ending, "STOP"));
+                }))
+                .doOnComplete(() -> chatMemory.append(sessionId, List.of(user,
+                        new AiChatMessage(AiChatRole.ASSISTANT,
+                                answer + ProductCardSupport.recommendedSummaryOf(items)))));
     }
 
     // ==================== 消息构建与解析 ====================
@@ -409,9 +420,10 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
      * @param usage     本轮已消耗的 token 用量，无则为空
      * @return 单帧增量
      */
-    protected List<AiChatChunk> finish(String sessionId, AiChatMessage user, String reply, AiTokenUsage usage) {
-        chatMemory.append(sessionId, List.of(user, new AiChatMessage(AiChatRole.ASSISTANT, reply)));
-        return List.of(new AiChatChunk(reply, "STOP", usage));
+    protected Flux<AiChatChunk> finish(String sessionId, AiChatMessage user, String reply, AiTokenUsage usage) {
+        return Flux.just(new AiChatChunk(reply, "STOP", usage))
+                .doOnComplete(() -> chatMemory.append(sessionId,
+                        List.of(user, new AiChatMessage(AiChatRole.ASSISTANT, reply))));
     }
 
     /**

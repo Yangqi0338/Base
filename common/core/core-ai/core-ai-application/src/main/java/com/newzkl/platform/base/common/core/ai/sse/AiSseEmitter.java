@@ -5,12 +5,15 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+import reactor.core.Disposable;
+import reactor.core.Disposables;
 
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * AI SSE 流式发射器（平台封装，继承 SseEmitter）
@@ -38,7 +41,8 @@ public class AiSseEmitter extends SseEmitter {
     private static final ExecutorService EXECUTOR = Executors.newVirtualThreadPerTaskExecutor();
 
     private final StringBuilder buffer = new StringBuilder();
-    private volatile boolean done = false;
+    private final AtomicBoolean done = new AtomicBoolean();
+    private final Disposable.Swap subscription = Disposables.swap();
 
     public AiSseEmitter() {
         this(DEFAULT_TIMEOUT);
@@ -54,13 +58,25 @@ public class AiSseEmitter extends SseEmitter {
             log.error("AI SSE 错误", e);
             doComplete();
         });
+        this.onCompletion(this::doComplete);
+    }
+
+    /**
+     * 关联本次回答的生成任务
+     *
+     * <p>连接关闭时取消任务，若连接已关闭则立即取消，避免注册与断连的竞态</p>
+     *
+     * @param subscription 可取消的回答订阅
+     */
+    public void bindSubscription(Disposable subscription) {
+        this.subscription.update(subscription);
     }
 
     /**
      * 发送会话 ID（首帧，必须先于任何增量下发）
      */
     public AiSseEmitter sendSession(String sessionId) {
-        if (done || sessionId == null || sessionId.isEmpty()) return this;
+        if (done.get() || sessionId == null || sessionId.isEmpty()) return this;
         try {
             sendEvent(new SessionEvent(sessionId));
         } catch (IOException ignored) {}
@@ -71,7 +87,7 @@ public class AiSseEmitter extends SseEmitter {
      * 发送 markdown 流式增量（前端逐步渲染）
      */
     public AiSseEmitter sendDelta(String delta) throws IOException {
-        if (done || delta == null || delta.isEmpty()) return this;
+        if (done.get() || delta == null || delta.isEmpty()) return this;
         buffer.append(delta);
         sendEvent(new DeltaEvent(delta));
         return this;
@@ -81,7 +97,7 @@ public class AiSseEmitter extends SseEmitter {
      * 发送完整 markdown（前端可用于最终渲染/保存）
      */
     public AiSseEmitter sendMarkdown(String markdown) throws IOException {
-        if (done) return this;
+        if (done.get()) return this;
         sendEvent(new MarkdownEvent(markdown));
         return this;
     }
@@ -90,7 +106,7 @@ public class AiSseEmitter extends SseEmitter {
      * 发送结构化商品卡片列表（独立于 markdown 流，前端按卡片渲染）
      */
     public AiSseEmitter sendProducts(List<Map<String, Object>> products) throws IOException {
-        if (done || products == null || products.isEmpty()) return this;
+        if (done.get() || products == null || products.isEmpty()) return this;
         sendEvent(new ProductsEvent(products));
         return this;
     }
@@ -99,7 +115,7 @@ public class AiSseEmitter extends SseEmitter {
      * 发送错误
      */
     public AiSseEmitter sendError(String message) throws IOException {
-        if (done) return this;
+        if (done.get()) return this;
         sendEvent(new ErrorEvent(message));
         return this;
     }
@@ -108,11 +124,14 @@ public class AiSseEmitter extends SseEmitter {
      * 发送完成信号并关闭连接
      */
     public AiSseEmitter sendDone() {
-        if (done) return this;
-        try {
-            sendEvent(new DoneEvent());
-        } catch (IOException ignored) {}
-        doComplete();
+        if (done.compareAndSet(false, true)) {
+            try {
+                sendEvent(new DoneEvent());
+            } catch (IOException ignored) {
+            } finally {
+                closeSubscription();
+            }
+        }
         return this;
     }
 
@@ -138,8 +157,15 @@ public class AiSseEmitter extends SseEmitter {
     }
 
     private void doComplete() {
-        if (!done) {
-            done = true;
+        if (done.compareAndSet(false, true)) {
+            closeSubscription();
+        }
+    }
+
+    private void closeSubscription() {
+        try {
+            subscription.dispose();
+        } finally {
             super.complete();
         }
     }
