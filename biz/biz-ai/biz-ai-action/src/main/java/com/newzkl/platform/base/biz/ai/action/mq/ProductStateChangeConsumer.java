@@ -52,8 +52,8 @@ public class ProductStateChangeConsumer extends AbstractMessageMQPushConsumer<Go
         log.info("收到商品售卖状态变更事件 spuIdCount={} newState={}", spuIdList.size(), event.getNewState());
         try {
             Set<Long> onShelfIds = goodsCatalogApi.listSnapshots(spuIdList).stream()
-                    .filter(SpuSnapshot::onShelf)
-                    .map(snapshot -> snapshot.indexSource().spuId())
+                    .filter(SpuSnapshot::isOnShelf)
+                    .map(snapshot -> snapshot.getIndexSource().getSpuId())
                     .collect(Collectors.toSet());
             List<Long> onShelfList = new ArrayList<>();
             List<Long> offShelfList = new ArrayList<>();

@@ -10,6 +10,7 @@ import com.newzkl.platform.base.biz.ai.model.opening.AiOpeningRes;
 import com.newzkl.platform.base.biz.ai.model.session.AiSession;
 import com.newzkl.platform.base.common.core.ai.model.AiChatChunk;
 import com.newzkl.platform.base.common.core.ai.sse.AiSseEmitter;
+import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
@@ -24,6 +25,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+import reactor.core.publisher.BaseSubscriber;
 
 /**
  * AI文本对话
@@ -45,21 +47,21 @@ public class AiChatController {
     private final AiSessionDomain sessionDomain;
 
     /**
-     * AI 开场白 + 会话分配（不调 AI，零 token 消耗）
+     * AI 开场白 + 会话分配
      *
      * <p>进入对话页时调用：按账号+Agent+端分配会话（已有则幂等复用），
      * 返回该 Agent 的静态开场白；未登录时不建会话</p>
      */
     @PostMapping("/opening")
     public PlatformResult<AiOpeningRes> opening(@Valid @RequestBody AiOpeningReq req) {
-        AiAgentType type = AiAgentType.getByPrefix(req.agentType());
+        AiAgentType type = AiAgentType.getByPrefix(req.getAgentType());
         if (type == null) {
-            type = AiAgentType.GENERAL_ASSISTANT;
+            throw new BusinessException(BaseErrorCode.PARAM, "不支持的 Agent 类型");
         }
         AiSession session = sessionDomain.resolve(
                 SecurityUtils.getAccountId(), type, SecurityUtils.getClient(), null);
         return PlatformResult.success(new AiOpeningRes(
-                session != null ? session.sessionId() : null,
+                session != null ? session.getSessionId() : null,
                 type.getPathPrefix(),
                 type.getOpening()
         ));
@@ -72,9 +74,9 @@ public class AiChatController {
      */
     @PostMapping("/clear")
     public PlatformResult<AiOpeningRes> clear(@Valid @RequestBody AiOpeningReq req) {
-        AiAgentType type = AiAgentType.getByPrefix(req.agentType());
+        AiAgentType type = AiAgentType.getByPrefix(req.getAgentType());
         if (type == null) {
-            type = AiAgentType.GENERAL_ASSISTANT;
+            throw new BusinessException(BaseErrorCode.PARAM, "不支持的 Agent 类型");
         }
         AiSession session = sessionDomain.reset(
                 SecurityUtils.getAccountId(), type, SecurityUtils.getClient());
@@ -82,13 +84,13 @@ public class AiChatController {
             return PlatformResult.fail("请先登录");
         }
         return PlatformResult.success(new AiOpeningRes(
-                session.sessionId(),
+                session.getSessionId(),
                 type.getPathPrefix(),
                 type.getOpening()
         ));
     }
 
-    /** 经营 助理 */
+    /** 经营助手（各身份通用） */
     @RoleLimit(value = {AccountEnum.Identity.PLATFORM, AccountEnum.Identity.EMP, AccountEnum.Identity.CHANNEL, AccountEnum.Identity.SUPPLIER})
     @PostMapping(value = "/bi", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter biStream(@Valid @RequestBody AiChatReq req) {
@@ -108,19 +110,6 @@ public class AiChatController {
     public SseEmitter shoppingStream(@Valid @RequestBody AiChatReq req) {
         return doStream(AiAgentType.SHOPPING_GUIDE, req);
     }
-//
-//    /** 上品助手（供应商） */
-//    @RoleLimit(value = {AccountEnum.Identity.SUPPLIER})
-//    @PostMapping(value = "/listing", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-//    public SseEmitter listingStream(@Valid @RequestBody AiChatReq req) {
-//        return doStream(AiAgentType.LISTING, req);
-//    }
-//
-//    /** 通用助理（兜底） */
-//    @PostMapping(value = "/assistant", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-//    public SseEmitter assistantStream(@Valid @RequestBody AiChatReq req) {
-//        return doStream(AiAgentType.GENERAL_ASSISTANT, req);
-//    }
 
     /**
      * SSE 接线：解析会话并下发首帧，再订阅对话用例的增量流，转发为 delta/markdown/products/done 事件
@@ -139,28 +128,16 @@ public class AiChatController {
                     sse.sendDone();
                     return;
                 }
-                AiSession session = sessionDomain.resolve(accountId, type, client, req.sessionId());
-                sse.sendSession(session.sessionId());
+                AiSession session = sessionDomain.resolve(accountId, type, client, req.getSessionId());
+                sse.sendSession(session.getSessionId());
+                BaseSubscriber<AiChatChunk> subscriber = streamSubscriber(sse, type);
+                sse.bindSubscription(subscriber);
+                if (subscriber.isDisposed()) {
+                    return;
+                }
                 agentChatService.chatStream(new AiAgentChatReq(
-                                type, req.message(), session.sessionId(), accountId, identity, client))
-                        .subscribe(
-                                chunk -> sendDelta(sse, chunk),
-                                e -> {
-                                    log.error("AI 流式对话失败: agentType={}", type, e);
-                                    try {
-                                        sse.sendError(clientMessage(e));
-                                    } catch (Exception ignored) {
-                                    }
-                                    sse.sendDone();
-                                },
-                                () -> {
-                                    try {
-                                        sse.sendMarkdown(sse.getAccumulated());
-                                    } catch (Exception ignored) {
-                                    }
-                                    sse.sendDone();
-                                }
-                        );
+                                type, req.getMessage(), session.getSessionId(), accountId, identity, client))
+                        .subscribe(subscriber);
             } catch (Exception e) {
                 log.error("SSE 流式对话异常: agentType={}", type, e);
                 try {
@@ -172,6 +149,34 @@ public class AiChatController {
         });
 
         return sse;
+    }
+
+    private BaseSubscriber<AiChatChunk> streamSubscriber(AiSseEmitter sse, AiAgentType type) {
+        return new BaseSubscriber<>() {
+            @Override
+            protected void hookOnNext(AiChatChunk chunk) {
+                sendDelta(sse, chunk);
+            }
+
+            @Override
+            protected void hookOnError(Throwable error) {
+                log.error("AI 流式对话失败: agentType={}", type, error);
+                try {
+                    sse.sendError(clientMessage(error));
+                } catch (Exception ignored) {
+                }
+                sse.sendDone();
+            }
+
+            @Override
+            protected void hookOnComplete() {
+                try {
+                    sse.sendMarkdown(sse.getAccumulated());
+                } catch (Exception ignored) {
+                }
+                sse.sendDone();
+            }
+        };
     }
 
     /**

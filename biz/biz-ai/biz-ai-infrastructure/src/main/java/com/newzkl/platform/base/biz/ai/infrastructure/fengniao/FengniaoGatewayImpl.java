@@ -49,7 +49,7 @@ public class FengniaoGatewayImpl implements FengniaoGateway {
     public String createVideoTranslate(String videoUrl, String sourceLang, String targetLang) {
         log.info("蜂鸟 AI 视频翻译: videoUrl={}, {}→{}", videoUrl, sourceLang, targetLang);
         var res = api.videoTranslateCreate(new FengniaoReq.VideoTranslateCreate(videoUrl, sourceLang, targetLang));
-        return res != null && res.data() != null ? res.data().taskId() : null;
+        return res != null && res.getData() != null ? res.getData().getTaskId() : null;
     }
 
     @Override
@@ -68,17 +68,17 @@ public class FengniaoGatewayImpl implements FengniaoGateway {
     @Override
     public long getBalance() {
         var res = api.balance();
-        return res != null && res.data() != null && res.data().balance() != null ? res.data().balance() : 0;
+        return res != null && res.getData() != null && res.getData().getBalance() != null ? res.getData().getBalance() : 0;
     }
 
     /**
      * 从蜂鸟响应中提取图片 URL（通用：artifacts 列表第一个 url）
      */
     private String extractImageUrl(FengniaoRes.ApiResponse<FengniaoRes.ImageResult> res, String action) {
-        if (res == null || res.data() == null || res.data().artifacts() == null || res.data().artifacts().isEmpty()) {
-            log.warn("蜂鸟 AI {} 返回空: code={} message={}", action, res != null ? res.code() : "null", res != null ? res.message() : "null");
+        if (res == null || res.getData() == null || res.getData().getArtifacts() == null || res.getData().getArtifacts().isEmpty()) {
+            log.warn("蜂鸟 AI {} 返回空: code={} message={}", action, res != null ? res.getCode() : "null", res != null ? res.getMessage() : "null");
             return null;
         }
-        return res.data().artifacts().get(0).url();
+        return res.getData().getArtifacts().get(0).getUrl();
     }
 }

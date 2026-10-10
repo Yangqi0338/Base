@@ -10,8 +10,7 @@ import java.time.LocalDateTime;
 /**
  * SPU 审核事件
  *
- * <p>提交 / 通过 / 拒绝 / 终止四个 tag 共用本负载 动作由 tag 区分
- * 见 GoodsMessageApi#publishSpuAuditSubmit / Pass / Refuse / Stop</p>
+ * <p>通过、拒绝、终止三个 tag 共用本负载，动作由 tag 区分</p>
  *
  * @author KC
  */

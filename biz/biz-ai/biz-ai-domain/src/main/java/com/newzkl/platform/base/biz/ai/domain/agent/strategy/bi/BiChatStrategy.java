@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
 
 /**
- * BI 助理策略（元数据驱动两轮对话，以单个 markdown 结果输出）
+ * BI 助理策略
  *
  * <p>数据查询与解读流程由 {@link BiQueryPipeline} 承载，本类只负责 Agent 类型的接入</p>
  *
@@ -27,10 +27,12 @@ public class BiChatStrategy implements AiAgentChatStrategy {
     }
 
     /**
-     * 两轮对话完成后以单个 markdown 增量输出（用量随帧带出，供上层统一计量）
+     * 回答经营问题
+     *
+     * <p>查询完整判定后增量解读，用量随各轮帧带出供上层计量</p>
      */
     @Override
     public Flux<AiChatChunk> chatStream(AiAgentChatReq req) {
-        return Flux.defer(() -> Flux.just(queryPipeline.answer(req)));
+        return queryPipeline.answer(req);
     }
 }

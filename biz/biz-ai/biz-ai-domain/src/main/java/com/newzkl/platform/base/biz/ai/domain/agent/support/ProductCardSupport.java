@@ -79,9 +79,9 @@ public final class ProductCardSupport {
         card.put("spuName", titleOf(result));
         card.put("categoryName", metadata.get("categoryName"));
         card.put("brandName", metadata.get("brandName"));
-        card.put("priceMinCent", metadata.get(priceView.minField()));
-        card.put("priceMaxCent", metadata.get(priceView.maxField()));
-        card.put("priceLabel", priceView.cardLabel());
+        card.put("priceMinCent", metadata.get(priceView.getMinField()));
+        card.put("priceMaxCent", metadata.get(priceView.getMaxField()));
+        card.put("priceLabel", priceView.getCardLabel());
         card.put("mainImageUrl", metadata.get("mainImageUrl"));
         return card;
     }
@@ -108,7 +108,7 @@ public final class ProductCardSupport {
      * @return 标题顿号拼接文本，带"已推荐"前缀
      */
     public static String recommendedSummaryOf(List<DisplayProduct> items) {
-        return RECOMMENDED_PREFIX + items.stream().map(DisplayProduct::title)
+        return RECOMMENDED_PREFIX + items.stream().map(DisplayProduct::getTitle)
                 .distinct()
                 .collect(Collectors.joining(RECOMMENDED_JOINER));
     }
@@ -125,11 +125,11 @@ public final class ProductCardSupport {
         Map<String, Object> filter = new LinkedHashMap<>();
         if (minYuan != null) {
             // 商品区间上限不低于用户下限，才可能与用户区间相交
-            filter.put(priceView.maxField(), Map.of("$gte", minYuan * PRICE_UNIT));
+            filter.put(priceView.getMaxField(), Map.of("$gte", minYuan * PRICE_UNIT));
         }
         if (maxYuan != null) {
             // 商品区间下限不高于用户上限，才可能与用户区间相交
-            filter.put(priceView.minField(), Map.of("$lte", maxYuan * PRICE_UNIT));
+            filter.put(priceView.getMinField(), Map.of("$lte", maxYuan * PRICE_UNIT));
         }
         return filter;
     }
@@ -142,8 +142,8 @@ public final class ProductCardSupport {
      * @return 展示文本，如 30-80 或 50
      */
     public static String priceRangeText(Map<String, Object> metadata, PriceView priceView) {
-        String min = priceYuan(metadata.get(priceView.minField()));
-        String max = priceYuan(metadata.get(priceView.maxField()));
+        String min = priceYuan(metadata.get(priceView.getMinField()));
+        String max = priceYuan(metadata.get(priceView.getMaxField()));
         if ("-".equals(min)) {
             return max;
         }

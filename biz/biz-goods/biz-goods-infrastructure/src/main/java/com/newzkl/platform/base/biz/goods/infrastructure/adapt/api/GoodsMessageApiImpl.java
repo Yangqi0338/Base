@@ -85,11 +85,6 @@ public class GoodsMessageApiImpl implements EventApi {
     }
 
     @Override
-    public void publishSpuAuditSubmit(Long spuId, Long accountId) {
-        sendSpuAudit(MQ.Tag.GOODS_SPU_AUDIT_SUBMIT, spuId, accountId, AuditEnum.State.AUDITING);
-    }
-
-    @Override
     public void publishSpuAuditPass(Long spuId, Long accountId) {
         sendSpuAudit(MQ.Tag.GOODS_SPU_AUDIT_PASS, spuId, accountId, AuditEnum.State.SUCCESS);
     }
@@ -105,7 +100,9 @@ public class GoodsMessageApiImpl implements EventApi {
     }
 
     /**
-     * 投递 SPU 审核事件(四个动作同负载, 动作由 tag 区分)
+     * 投递 SPU 审核完成事件
+     *
+     * <p>通过、拒绝、终止三个动作共用负载，动作由 tag 区分</p>
      *
      * @param tag       审核动作 tag
      * @param auditState 审核后状态, 落到负载供订阅方判读

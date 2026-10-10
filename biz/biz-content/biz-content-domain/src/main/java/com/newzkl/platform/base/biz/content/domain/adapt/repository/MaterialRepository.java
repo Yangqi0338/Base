@@ -1,0 +1,74 @@
+package com.newzkl.platform.base.biz.content.domain.adapt.repository;
+
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.content.model.material.MaterialDTO;
+import com.newzkl.platform.base.biz.content.model.material.MaterialQuery;
+
+import java.util.List;
+
+/**
+ * 素材持久化端口
+ *
+ * <p>读写一律以账号为条件, 不支持跨账号访问</p>
+ *
+ * @author Reach
+ */
+public interface MaterialRepository {
+
+    /**
+     * 保存素材
+     *
+     * @param material 待保存素材
+     * @return 素材主键
+     */
+    Long save(MaterialDTO material);
+
+    /**
+     * 分页查询素材
+     *
+     * @param accountId 账号 ID
+     * @param query     媒体类型与分页条件
+     * @return 素材分页
+     */
+    Page<MaterialDTO> page(Long accountId, MaterialQuery query);
+
+    /**
+     * 统计账号素材条数
+     *
+     * <p>已逻辑删除的素材不计数, 删后额度自然释放</p>
+     *
+     * @param accountId 账号 ID
+     * @return 素材条数
+     */
+    int countByAccount(Long accountId);
+
+    /**
+     * 查账号下已存在的展示名
+     *
+     * <p>用于同账号重名时追加后缀</p>
+     *
+     * @param accountId 账号 ID
+     * @return 展示名集合
+     */
+    List<String> listDisplayNames(Long accountId);
+
+    /**
+     * 查账号下已存在的素材地址
+     *
+     * <p>用于上传前幂等去重, 避免重复登记同一条素材</p>
+     *
+     * @param accountId 账号 ID
+     * @param urls      待校验地址
+     * @return 已存在的地址集合
+     */
+    List<String> existsUrls(Long accountId, List<String> urls);
+
+    /**
+     * 逻辑删除素材
+     *
+     * @param accountId  账号 ID
+     * @param materialNo 素材业务号
+     * @return 影响行数, 0 表示不存在或非本账号素材
+     */
+    int markDeleted(Long accountId, String materialNo);
+}

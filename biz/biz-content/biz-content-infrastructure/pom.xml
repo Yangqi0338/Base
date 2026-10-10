@@ -35,5 +35,19 @@
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>biz-user-facade</artifactId>
         </dependency>
+        <!-- 本域对外发布契约: 素材文件回读经 MaterialFileFacade 供他域消费 -->
+        <dependency>
+            <groupId>com.newzkl.platform.Base</groupId>
+            <artifactId>biz-content-facade</artifactId>
+        </dependency>
+        <!-- 素材文件回读校验: 七牛对象存储 SDK (版本由 Base 父 pom 管理) -->
+        <dependency>
+            <groupId>com.qiniu</groupId>
+            <artifactId>qiniu-java-sdk</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>cn.hutool</groupId>
+            <artifactId>hutool-all</artifactId>
+        </dependency>
     </dependencies>
 </project>

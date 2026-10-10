@@ -12,6 +12,7 @@ import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawCommand;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawResult;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawStatus;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageSuitSpec;
+import com.newzkl.platform.base.biz.ai.model.image.AiImageSubmitResult;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
@@ -57,7 +58,7 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
     private final HuiwaImageClient huiwaImageClient;
 
     @Override
-    public Long submit(AiImageDrawCommand command) {
+    public AiImageSubmitResult submit(AiImageDrawCommand command) {
         HuiwaImageRes.SubmitResponse res = switch (command.getScene()) {
             case SCENE -> huiwaImageClient.submitSceneImage(nonce(), toItemImagesJson(command.getImageUrls()),
                     command.getItemDescription(), command.getCount(), command.getRatio(), command.getResolution());
@@ -69,8 +70,9 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
             throw new BusinessException(BaseErrorCode.REMOTE,
                     "生图任务提交失败: " + (res != null ? res.getErrorMsg() : null));
         }
-        log.info("绘蛙生图提交成功 scene={} providerTaskId={}", command.getScene(), res.getTaskId());
-        return res.getTaskId();
+        log.info("绘蛙生图提交成功 scene={} providerTaskId={} traceId={}",
+                command.getScene(), res.getTaskId(), res.getTraceId());
+        return new AiImageSubmitResult(res.getTaskId(), res.getTraceId());
     }
 
     @Override

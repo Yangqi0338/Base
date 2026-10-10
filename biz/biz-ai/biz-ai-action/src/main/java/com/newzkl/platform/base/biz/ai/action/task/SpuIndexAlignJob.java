@@ -86,8 +86,8 @@ public class SpuIndexAlignJob {
         Set<Long> onShelfIds;
         try {
             onShelfIds = goodsCatalogApi.listSnapshots(spuIds).stream()
-                    .filter(SpuSnapshot::onShelf)
-                    .map(snapshot -> snapshot.indexSource().spuId())
+                    .filter(SpuSnapshot::isOnShelf)
+                    .map(snapshot -> snapshot.getIndexSource().getSpuId())
                     .collect(Collectors.toSet());
         } catch (Exception e) {
             log.error("商品快照取数失败，跳过本页 spuIdCount={}, {}", spuIds.size(), e.getMessage());

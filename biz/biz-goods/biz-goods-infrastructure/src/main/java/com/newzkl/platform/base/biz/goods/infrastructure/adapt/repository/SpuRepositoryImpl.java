@@ -160,6 +160,11 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
     }
 
     @Override
+    public long countSpu(SpuQuery spuQuery) {
+        return spuDAO.selectCount(spuDAO.getLw(spuQuery));
+    }
+
+    @Override
     public <T> List<T> spuList(SpuQuery spuQuery, Class<T> clazz) {
         return list(spuDAO, spuDAO.getLw(spuQuery), clazz);
     }

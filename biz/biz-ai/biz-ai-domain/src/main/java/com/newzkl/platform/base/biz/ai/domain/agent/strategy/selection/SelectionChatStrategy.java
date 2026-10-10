@@ -172,10 +172,10 @@ public class SelectionChatStrategy extends AbsRetrievalChatStrategy {
     @Override
     protected List<VectorStoreGateway.VectorSearchResult> postRecallFilter(
             List<VectorStoreGateway.VectorSearchResult> hits, DemandSlots slots, SelectionScope scope) {
-        if (scope == null || scope.scope() != ChannelEnum.Scope.BIND_MARKET) {
+        if (scope == null || scope.getScope() != ChannelEnum.Scope.BIND_MARKET) {
             return hits;
         }
-        Set<Long> selectableIds = new HashSet<>(scope.spuIds());
+        Set<Long> selectableIds = new HashSet<>(scope.getSpuIds());
         return hits.stream()
                 .filter(hit -> selectableIds.contains(RetrievalSupport.spuIdOf(hit)))
                 .toList();

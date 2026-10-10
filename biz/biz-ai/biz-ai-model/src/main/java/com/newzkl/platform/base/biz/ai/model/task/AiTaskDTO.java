@@ -127,6 +127,37 @@ public class AiTaskDTO {
     private LocalDateTime finishTime;
 
     /**
+     * 视频并发版本
+     */
+    private Long videoVersion;
+
+    /**
+     * 视频最终提交参数
+     * @ext 已补齐模型默认值的 JSON 快照
+     */
+    private String videoSubmitParams;
+
+    /**
+     * 下次推进时间
+     */
+    private LocalDateTime nextActionAt;
+
+    /**
+     * 供应商提交开始时间
+     */
+    private LocalDateTime providerSubmittedAt;
+
+    /**
+     * 供应商结果有效截止时间
+     */
+    private LocalDateTime hardDeadline;
+
+    /**
+     * 供应商追踪号
+     */
+    private String providerTraceId;
+
+    /**
      * 创建时间
      */
     private LocalDateTime createTime;

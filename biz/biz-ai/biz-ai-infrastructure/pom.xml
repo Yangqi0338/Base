@@ -59,6 +59,11 @@
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>biz-account-facade</artifactId>
         </dependency>
+        <!-- 平台存储文件回读（素材库迁出后经 content 域 MaterialFileFacade 消费） -->
+        <dependency>
+            <groupId>com.newzkl.platform.Base</groupId>
+            <artifactId>biz-content-facade</artifactId>
+        </dependency>
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>core-redis</artifactId>

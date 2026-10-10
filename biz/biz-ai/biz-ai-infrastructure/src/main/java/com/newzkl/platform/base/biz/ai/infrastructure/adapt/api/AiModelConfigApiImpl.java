@@ -46,4 +46,15 @@ public class AiModelConfigApiImpl implements AiModelConfigApi {
         return repository.findEnabledScene(modelId, code)
                 .orElseThrow(() -> new BusinessException(BaseErrorCode.PARAM, "生图场景未启用"));
     }
+
+    @Override
+    public AiModelSceneDTO requireVideoScene(Long modelId) {
+        com.newzkl.platform.base.biz.ai.model.model.AiModelDTO model = repository.findById(modelId)
+                .orElseThrow(() -> new BusinessException(BaseErrorCode.PARAM, "视频模型不存在"));
+        if (model.getModelType() != AiModelType.VIDEO) {
+            throw new BusinessException(BaseErrorCode.PARAM, "模型不是视频模型");
+        }
+        return repository.findEnabledScene(modelId, AiModelSceneCode.VIDEO_GENERATE)
+                .orElseThrow(() -> new BusinessException(BaseErrorCode.PARAM, "生视频场景未启用"));
+    }
 }

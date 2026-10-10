@@ -32,27 +32,27 @@ public class AiCallLogRepositoryImpl implements AiCallLogRepository {
 
     @Override
     public void save(AiCallRecord record) {
-        long total = (record.promptTokens() != null ? record.promptTokens() : 0L)
-                + (record.outputTokens() != null ? record.outputTokens() : 0L);
+        long total = (record.getPromptTokens() != null ? record.getPromptTokens() : 0L)
+                + (record.getOutputTokens() != null ? record.getOutputTokens() : 0L);
         try {
             AiCallLogDO callLog = new AiCallLogDO();
-            callLog.setAccountId(record.accountId());
-            callLog.setIdentity(record.identity());
-            callLog.setClient(record.client());
-            callLog.setAgentType(record.agentType());
-            callLog.setSessionId(record.sessionId());
-            callLog.setCallId(record.callId());
+            callLog.setAccountId(record.getAccountId());
+            callLog.setIdentity(record.getIdentity());
+            callLog.setClient(record.getClient());
+            callLog.setAgentType(record.getAgentType());
+            callLog.setSessionId(record.getSessionId());
+            callLog.setCallId(record.getCallId());
             callLog.setCallType(CALL_TYPE_CHAT);
-            callLog.setInputTokens(record.promptTokens());
-            callLog.setOutputTokens(record.outputTokens());
+            callLog.setInputTokens(record.getPromptTokens());
+            callLog.setOutputTokens(record.getOutputTokens());
             callLog.setTotalTokens(total);
-            callLog.setDurationMs(record.durationMs());
-            callLog.setSuccess(record.success());
-            callLog.setErrorMessage(truncateError(record.errorMessage()));
+            callLog.setDurationMs(record.getDurationMs());
+            callLog.setSuccess(record.isSuccess());
+            callLog.setErrorMessage(truncateError(record.getErrorMessage()));
             aiCallLogDAO.insert(callLog);
         } catch (Exception e) {
             log.warn("AI 调用日志落库失败: accountId={} agentType={}, {}",
-                    record.accountId(), record.agentType(), e.getMessage());
+                    record.getAccountId(), record.getAgentType(), e.getMessage());
         }
     }
 

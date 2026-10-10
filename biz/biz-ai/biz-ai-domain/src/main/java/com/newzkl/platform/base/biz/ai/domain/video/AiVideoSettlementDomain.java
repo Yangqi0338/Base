@@ -1,0 +1,89 @@
+package com.newzkl.platform.base.biz.ai.domain.video;
+
+import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiWalletApi;
+import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiTaskRepository;
+import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiVideoQuotaRepository;
+import com.newzkl.platform.base.biz.ai.model.task.*;
+import com.newzkl.platform.base.biz.ai.model.video.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+
+/**
+ * 视频任务结算与额度流转
+ */
+@Service
+@RequiredArgsConstructor
+public class AiVideoSettlementDomain {
+    private final AiTaskRepository tasks;
+    private final AiVideoQuotaRepository quota;
+    private final AiWalletApi wallet;
+
+    /**
+     * 创建并预扣视频任务
+     * @param task 待创建任务
+     * @param config 运行参数
+     * @return 已创建任务或额度满时为空
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public AiTaskDTO reserve(AiTaskDTO task, AiVideoRuntimeConfigDTO config) {
+        AiTaskDTO existing = tasks.getByIdempotentKey(AiTaskBizType.VIDEO, task.getAccountId(), task.getIdempotentKey());
+        if (existing != null) { return existing; }
+        if (!quota.hold(task.getTaskNo())) { return null; }
+        tasks.save(task);
+        wallet.deduct(task.getAccountId(), task.getCost(), task.getTaskNo(), "AI生视频预扣");
+        return task;
+    }
+
+    /**
+     * 条件保存视频状态
+     * @param task 新任务数据
+     * @param expected 原状态
+     * @return 是否由本次更新
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public boolean update(AiTaskDTO task, AiTaskStatus expected) {
+        AiVideoTaskUpdateCommand command = new AiVideoTaskUpdateCommand();
+        command.setTask(task);
+        command.setExpectedStatus(expected);
+        command.setExpectedVersion(task.getVideoVersion());
+        if (tasks.updateVideo(command) == 0) { return false; }
+        task.setVideoVersion((task.getVideoVersion() == null ? 0L : task.getVideoVersion()) + 1);
+        return true;
+    }
+
+    /**
+     * 保存生成产物并释放生成额度
+     * @param task 已生成任务数据
+     * @return 是否由本次更新
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public boolean recordGenerated(AiTaskDTO task) {
+        task.setStatus(AiTaskStatus.STORING);
+        task.setNextActionAt(LocalDateTime.now());
+        if (!update(task, AiTaskStatus.GENERATING)) { return false; }
+        quota.release(task.getTaskNo());
+        return true;
+    }
+
+    /**
+     * 对明确失败退款
+     * @param task 明确拒绝或生成失败任务
+     * @return 是否首次退款
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public boolean failAndRefund(AiTaskDTO task) {
+        AiTaskStatus expected = task.getStatus();
+        if (expected != AiTaskStatus.SUBMITTING && expected != AiTaskStatus.GENERATING) {
+            throw new IllegalStateException("只有明确失败的视频任务可以自动退款");
+        }
+        task.setStatus(AiTaskStatus.FAILED);
+        task.setFinishTime(LocalDateTime.now());
+        if (!update(task, expected)) { return false; }
+        wallet.refund(task.getAccountId(), task.getCost(), task.getTaskNo(), "AI生视频明确失败返还");
+        quota.release(task.getTaskNo());
+        return true;
+    }
+}

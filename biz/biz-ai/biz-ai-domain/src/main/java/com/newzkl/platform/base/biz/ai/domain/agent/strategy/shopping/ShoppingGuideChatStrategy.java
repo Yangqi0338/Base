@@ -178,7 +178,7 @@ public class ShoppingGuideChatStrategy extends AbsRetrievalChatStrategy {
         // 查询结果已按商品升序、同商品按售价升序，分组时直接截断到每个商品的上限
         Map<Long, List<ChannelGoodsRecord>> recordMap = new LinkedHashMap<>();
         for (ChannelGoodsRecord record : records) {
-            List<ChannelGoodsRecord> spuRecords = recordMap.computeIfAbsent(record.spuId(), key -> new ArrayList<>());
+            List<ChannelGoodsRecord> spuRecords = recordMap.computeIfAbsent(record.getSpuId(), key -> new ArrayList<>());
             if (spuRecords.size() < MAX_SOURCE_PER_SPU) {
                 spuRecords.add(record);
             }
@@ -191,7 +191,7 @@ public class ShoppingGuideChatStrategy extends AbsRetrievalChatStrategy {
                 continue;
             }
             for (ChannelGoodsRecord record : spuRecords) {
-                if (withinBudget(slots, record.sellPriceCent())) {
+                if (withinBudget(slots, record.getSellPriceCent())) {
                     items.add(toDisplayProduct(entry.getValue(), record));
                 }
             }
@@ -226,7 +226,7 @@ public class ShoppingGuideChatStrategy extends AbsRetrievalChatStrategy {
     protected void beforeTurn(AiAgentChatReq req) {
         try {
             UserThinkPostDocument doc = new UserThinkPostDocument(
-                    req.message(), null, null, null, req.accountId(), null, null,
+                    req.getMessage(), null, null, null, req.getAccountId(), null, null,
                     INTENT_WEIGHT, LocalDateTime.now(), LocalDateTime.now());
             vectorStoreGateway.add(doc.collection(), List.of(doc.toEmbeddingText()),
                     doc.toMetadata(), List.of(doc.pointId()));
@@ -246,10 +246,10 @@ public class ShoppingGuideChatStrategy extends AbsRetrievalChatStrategy {
         if (sellPriceCent == null) {
             return false;
         }
-        if (slots.priceMin() != null && sellPriceCent < slots.priceMin() * CENT_PER_YUAN) {
+        if (slots.getPriceMin() != null && sellPriceCent < slots.getPriceMin() * CENT_PER_YUAN) {
             return false;
         }
-        return slots.priceMax() == null || sellPriceCent <= slots.priceMax() * CENT_PER_YUAN;
+        return slots.getPriceMax() == null || sellPriceCent <= slots.getPriceMax() * CENT_PER_YUAN;
     }
 
     /**
@@ -266,19 +266,19 @@ public class ShoppingGuideChatStrategy extends AbsRetrievalChatStrategy {
         Object brandName = hit.metadata().get("brandName");
         Map<String, Object> card = new LinkedHashMap<>();
         // 铺货记录 ID 是同商品多卡的唯一键，渠道商与门店供前端区分来源
-        card.put("storeGoodsId", record.storeGoodsId());
-        card.put("spuId", record.spuId());
+        card.put("storeGoodsId", record.getStoreGoodsId());
+        card.put("spuId", record.getSpuId());
         card.put("spuName", title);
-        card.put("channelId", record.channelId());
-        card.put("storeId", record.storeId());
+        card.put("channelId", record.getChannelId());
+        card.put("storeId", record.getStoreId());
         card.put("categoryName", categoryName);
         card.put("brandName", brandName);
         // 记录级单一售价：两侧同填，前端按区间读取不会失效
-        card.put("priceMinCent", record.sellPriceCent());
-        card.put("priceMaxCent", record.sellPriceCent());
+        card.put("priceMinCent", record.getSellPriceCent());
+        card.put("priceMaxCent", record.getSellPriceCent());
         card.put("priceLabel", "售价");
         card.put("mainImageUrl", hit.metadata().get("mainImageUrl"));
         return new DisplayProduct(title, LlmJsonSupport.str(categoryName), LlmJsonSupport.str(brandName),
-                ProductCardSupport.priceYuan(record.sellPriceCent()), card);
+                ProductCardSupport.priceYuan(record.getSellPriceCent()), card);
     }
 }

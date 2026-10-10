@@ -50,14 +50,15 @@ public class AiImageSettlementDomain {
     /**
      * 标记已提交供应商
      *
-     * @param taskNo         本平台任务号
-     * @param providerTaskId 供应商任务号
-     * @param attemptCount   提交尝试次数
+     * @param taskNo          本平台任务号
+     * @param providerTaskId  供应商任务号
+     * @param providerTraceId 供应商调用追踪号
+     * @param attemptCount    提交尝试次数
      * @return 是否写入成功, false 表示任务不在待生成态(异常)
      */
     @Transactional(rollbackFor = Exception.class)
-    public boolean markGenerating(String taskNo, Long providerTaskId, Integer attemptCount) {
-        return taskRepository.updateProviderSubmitted(taskNo, providerTaskId, attemptCount) > 0;
+    public boolean markGenerating(String taskNo, Long providerTaskId, String providerTraceId, Integer attemptCount) {
+        return taskRepository.updateProviderSubmitted(taskNo, providerTaskId, providerTraceId, attemptCount) > 0;
     }
 
     /**

@@ -64,9 +64,9 @@ public class AiSessionDomain {
         }
         AiSession current = sessionStore.findByKey(accountId, agentType, client);
         if (current != null) {
-            chatMemory.clear(current.sessionId());
-            sessionStore.invalidate(current.sessionId());
-            log.debug("会话重置: accountId={}, agentType={}, 旧sessionId={}", accountId, agentType, current.sessionId());
+            chatMemory.clear(current.getSessionId());
+            sessionStore.invalidate(current.getSessionId());
+            log.debug("会话重置: accountId={}, agentType={}, 旧sessionId={}", accountId, agentType, current.getSessionId());
         }
         return sessionStore.create(accountId, agentType, client);
     }

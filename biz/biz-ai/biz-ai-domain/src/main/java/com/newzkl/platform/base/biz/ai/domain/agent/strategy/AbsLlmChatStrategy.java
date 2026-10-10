@@ -52,11 +52,11 @@ public abstract class AbsLlmChatStrategy implements AiAgentChatStrategy {
      */
     @Override
     public Flux<AiChatChunk> chatStream(AiAgentChatReq req) {
-        AiChatMessage userMessage = new AiChatMessage(AiChatRole.USER, req.message());
+        AiChatMessage userMessage = new AiChatMessage(AiChatRole.USER, req.getMessage());
 
         List<AiChatMessage> messages = new ArrayList<>();
         messages.add(new AiChatMessage(AiChatRole.SYSTEM, systemPrompt() + CLIENT_GUARDRAIL));
-        messages.addAll(chatMemory.history(req.sessionId()));
+        messages.addAll(chatMemory.history(req.getSessionId()));
         messages.add(userMessage);
 
         StringBuilder answer = new StringBuilder();
@@ -68,7 +68,7 @@ public abstract class AbsLlmChatStrategy implements AiAgentChatStrategy {
                 })
                 .doOnComplete(() -> {
                     if (!answer.isEmpty()) {
-                        chatMemory.append(req.sessionId(), List.of(userMessage,
+                        chatMemory.append(req.getSessionId(), List.of(userMessage,
                                 new AiChatMessage(AiChatRole.ASSISTANT, answer.toString())));
                     }
                 });

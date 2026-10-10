@@ -63,9 +63,9 @@ public class SpuIndexApiImpl implements SpuIndexApi {
         }
         for (SpuSnapshot snapshot : snapshots) {
             try {
-                indexDocument(snapshot.indexSource());
+                indexDocument(snapshot.getIndexSource());
             } catch (Exception e) {
-                log.error("商品索引失败 spuId={}", snapshot.indexSource().spuId(), e);
+                log.error("商品索引失败 spuId={}", snapshot.getIndexSource().getSpuId(), e);
             }
         }
     }
@@ -125,7 +125,7 @@ public class SpuIndexApiImpl implements SpuIndexApi {
         String collection = doc.collection();
 
         vectorStoreGateway.add(collection, List.of(embedText), metadata, List.of(pointId));
-        log.info("商品索引完成 spuId={} textLength={}", doc.spuId(), embedText.length());
+        log.info("商品索引完成 spuId={} textLength={}", doc.getSpuId(), embedText.length());
 
         indexMainImage(doc);
     }
@@ -139,9 +139,9 @@ public class SpuIndexApiImpl implements SpuIndexApi {
      */
     private void indexMainImage(SpuPostDocument doc) {
         String collection = doc.collection();
-        Long spuId = doc.spuId();
+        Long spuId = doc.getSpuId();
         try {
-            String mainImageUrl = doc.mainImageUrl();
+            String mainImageUrl = doc.getMainImageUrl();
             if (mainImageUrl == null || mainImageUrl.isBlank()) {
                 vectorStoreGateway.delete(collection, List.of(doc.imagePointId()));
                 return;

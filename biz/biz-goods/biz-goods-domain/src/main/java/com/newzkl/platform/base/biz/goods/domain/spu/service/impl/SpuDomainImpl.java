@@ -402,9 +402,6 @@ public class SpuDomainImpl implements SpuDomain {
         spuUpdate.setId(spuId);
         spuUpdate.setAuditState(AuditEnum.State.AUDITING);
         spuRepository.spuUpdate(spuUpdate);
-        // 提交审核: 待审核 +1; 入口只传主键, 故生产端反查一次归属账号
-        SpuDTO spu = spuRepository.detail(spuId);
-        eventApi.publishSpuAuditSubmit(spuId, spu == null ? null : spu.getAccountId());
     }
 
     @Override
@@ -469,6 +466,15 @@ public class SpuDomainImpl implements SpuDomain {
         fillAccountName(spuPage.getRecords());
 
         return spuPage;
+    }
+
+    @Override
+    public long countSpu(SpuQuery spuQuery) {
+        if (spuQuery == null || CollUtil.isEmpty(spuQuery.getAccountIdList())
+                || spuQuery.getAccountIdList().stream().anyMatch(java.util.Objects::isNull)) {
+            throw new PlatformException(BaseErrorCode.PARAM, "SPU 计数必须指定非空账号范围");
+        }
+        return spuRepository.countSpu(spuQuery);
     }
 
     /**

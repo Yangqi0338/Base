@@ -81,6 +81,14 @@ public interface SpuRepository {
     Page<SpuDTO> querySpuPage(SpuQuery spuQuery);
 
     /**
+     * 按条件统计 SPU 数量
+     *
+     * @param spuQuery SPU 查询条件
+     * @return SPU 数量
+     */
+    long countSpu(SpuQuery spuQuery);
+
+    /**
      * sku分页查询
      */
     Page<SkuDTO> querySkuPage(SkuQuery skuQuery);

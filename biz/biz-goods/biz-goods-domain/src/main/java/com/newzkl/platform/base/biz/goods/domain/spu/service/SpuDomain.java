@@ -98,6 +98,14 @@ public interface SpuDomain {
     Page<SpuVO> querySpuPage(SpuQuery spuQuery);
 
     /**
+     * 按条件统计 SPU 数量
+     *
+     * @param spuQuery SPU 查询条件，必须包含非空账号范围
+     * @return SPU 数量
+     */
+    long countSpu(SpuQuery spuQuery);
+
+    /**
      * spu审核分页查询
      *
      * <p>复用 {@link #querySpuPage} 的查询链, 出参收窄为审核决策必需字段</p>

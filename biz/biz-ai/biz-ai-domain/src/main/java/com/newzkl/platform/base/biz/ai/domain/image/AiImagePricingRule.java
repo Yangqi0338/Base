@@ -2,12 +2,13 @@ package com.newzkl.platform.base.biz.ai.domain.image;
 
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawCommand;
 import com.newzkl.platform.base.biz.ai.model.image.AiImagePrice;
-import com.newzkl.platform.base.biz.ai.model.image.AiImagePricing;
+import com.newzkl.platform.base.biz.ai.model.image.AiImageTaskQuality;
+import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceCode;
 
 /**
  * 生图按张计费规则
  *
- * <p>场景图与白底图按出图张数计费; 商品详情页(商详套图)按商详套图单价 × 张数计费。
+ * <p>先按场景与质量档解析出价格档位, 再以该档单张价 × 出图张数合计;
  * 合计与计费张数同源, 保证日志、对账与扣费口径一致</p>
  */
 public final class AiImagePricingRule {
@@ -16,17 +17,32 @@ public final class AiImagePricingRule {
     }
 
     /**
+     * 按场景与参数解析价格档位
+     *
+     * <p>场景图与白底图单档; 商详套图按质量档取均衡或专业, 未指定按专业</p>
+     *
+     * @param command 绘制指令
+     * @return 价格档位编码
+     */
+    public static AiMediaPriceCode priceCode(AiImageDrawCommand command) {
+        return switch (command.getScene()) {
+            case SCENE -> AiMediaPriceCode.SCENE;
+            case WHITE_BG -> AiMediaPriceCode.WHITE_BG;
+            case SUIT -> command.getSuit() != null
+                    && command.getSuit().getTaskQuality() == AiImageTaskQuality.BALANCED
+                    ? AiMediaPriceCode.SUIT_BALANCED : AiMediaPriceCode.SUIT_PRO;
+        };
+    }
+
+    /**
      * 合计任务定价
      *
-     * @param command 绘制指令(携带出图张数)
-     * @param pricing 各档单张定价
+     * @param unitPrice 该档单张定价
+     * @param command   绘制指令(携带出图张数)
      * @return 任务定价快照
      */
-    public static AiImagePrice quote(AiImageDrawCommand command, AiImagePricing pricing) {
-        return switch (command.getScene()) {
-            case SCENE, WHITE_BG -> pricing.scene().price().times(count(command.getCount()));
-            case SUIT -> pricing.suit().price().times(count(command.getCount()));
-        };
+    public static AiImagePrice quote(AiImagePrice unitPrice, AiImageDrawCommand command) {
+        return unitPrice.times(quantity(command));
     }
 
     /**
