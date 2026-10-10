@@ -53,7 +53,8 @@ public class AiModelConfigDomain {
      * 保存模型及其场景配置
      *
      * <p>以模型编码为幂等键: 命中已有记录转更新, 未命中新增, 支撑配置反复导入;
-     * 场景按编码逐条合并, 未提交的场景保持不变; 保存前校验场景编码与模型能力类型匹配、视频时长区间有效</p>
+     * 场景按编码逐条合并, 未提交的场景保持不变; 保存前校验场景编码与模型能力类型匹配、视频时长区间有效,
+     * 并按绘蛙 API 允许范围校验生图场景能力参数, 越界即拒</p>
      *
      * @param req 保存请求
      * @return 模型 ID
@@ -73,12 +74,14 @@ public class AiModelConfigDomain {
                     && scene.getMinDuration() > scene.getMaxDuration()) {
                 throw new BusinessException(BaseErrorCode.PARAM, "视频时长范围无效");
             }
+            AiModelSceneConfigValidator.validate(code, scene);
             return AiModelSceneDTO.builder().sceneCode(code.name()).sceneName(scene.getSceneName())
                     .enabled(Boolean.TRUE.equals(scene.getEnabled()) ? 1 : 0)
                     .inputImageCount(scene.getInputImageCount()).inputImageSizeMb(scene.getInputImageSizeMb())
                     .supportedFormats(scene.getSupportedFormats()).descriptionLimit(scene.getDescriptionLimit())
                     .ratios(scene.getRatios()).resolutions(scene.getResolutions())
-                    .outputCountLimit(scene.getOutputCountLimit()).minDuration(scene.getMinDuration())
+                    .outputCountLimit(scene.getOutputCountLimit())
+                    .minDuration(scene.getMinDuration())
                     .maxDuration(scene.getMaxDuration()).ext(scene.getExt()).build();
         }).toList()).build();
         return repository.save(model);

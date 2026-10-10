@@ -13,13 +13,13 @@ import org.springframework.stereotype.Component;
  * 场景图策略
  *
  * <p>商品主体自动提取 + 场景匹配融合, 商品图(1-4 张)生成置于真实/创意场景的高质量图;
- * 系统默认注入 1:1、2K、1 张, 供应商可覆盖比例/分辨率/张数; 按张数计费</p>
+ * 系统默认注入 1:1、4K、1 张, 模型场景配置与供应商可覆盖比例/分辨率/张数; 按张数计费</p>
  */
 @Component
 public class SceneImageStrategy implements AiImageSceneStrategy {
 
     private static final String DEFAULT_RATIO = "1:1";
-    private static final String DEFAULT_RESOLUTION = "2K";
+    private static final String DEFAULT_RESOLUTION = "4K";
     private static final int DEFAULT_COUNT = 1;
 
     @Override

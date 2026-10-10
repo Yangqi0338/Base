@@ -1,0 +1,129 @@
+package com.newzkl.platform.base.biz.ai.model.model;
+
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * 绘蛙各生图场景的 API 允许范围
+ *
+ * <p>平台保存场景配置时据此校验, 防止配置越出供应商接口能力; 常量口径取绘蛙图片 API 文档</p>
+ */
+public final class AiModelSceneCapability {
+
+    /**
+     * 允许的输入图格式
+     * @ext 三场景统一 jpg/jpeg/png
+     */
+    public static final Set<String> FORMATS = Set.of("jpg", "jpeg", "png");
+
+    /**
+     * 单张输入图大小上限
+     * @ext 单位 MB, 三场景统一 15
+     */
+    public static final int IMAGE_SIZE_MB_MAX = 15;
+
+    /**
+     * 允许的生图质量档
+     * @ext 1 均衡, 2 效果更优; 商品套图使用
+     */
+    public static final Set<Integer> TASK_QUALITIES = Set.of(1, 2);
+
+    /**
+     * 允许的商详套图出图类型
+     * @ext 1 商品首图, 2 模特上身图, 3 服装平铺图, 4 服装细节图, 5 商详套图, 6 卖点详解图
+     */
+    public static final Set<Integer> DETAIL_IMAGE_TYPES = Set.of(1, 2, 3, 4, 5, 6);
+
+    /**
+     * 各场景允许的出图比例
+     * @ext 缺该场景表示不支持比例
+     */
+    private static final Map<AiModelSceneCode, Set<String>> RATIOS = Map.of(
+            AiModelSceneCode.SCENE, Set.of("1:1", "3:4", "4:3", "9:16", "16:9"),
+            AiModelSceneCode.SUIT, Set.of("1:1", "3:4", "4:3", "9:16", "16:9"));
+
+    /**
+     * 各场景允许的出图分辨率
+     * @ext 缺该场景表示不支持分辨率
+     */
+    private static final Map<AiModelSceneCode, Set<String>> RESOLUTIONS = Map.of(
+            AiModelSceneCode.SCENE, Set.of("4K", "2K", "1K"));
+
+    /**
+     * 各场景输入商品图数量上限
+     */
+    private static final Map<AiModelSceneCode, Integer> INPUT_IMAGE_COUNT_MAX = Map.of(
+            AiModelSceneCode.WHITE_BG, 1,
+            AiModelSceneCode.SCENE, 4,
+            AiModelSceneCode.SUIT, 5);
+
+    /**
+     * 各场景文本内容字符数上限
+     * @ext 白底图=背景提示词 500; 场景图=商品描述 1000; 商品套图=商品信息 2500
+     */
+    private static final Map<AiModelSceneCode, Integer> TEXT_LIMIT_MAX = Map.of(
+            AiModelSceneCode.WHITE_BG, 500,
+            AiModelSceneCode.SCENE, 1000,
+            AiModelSceneCode.SUIT, 2500);
+
+    /**
+     * 各场景单次出图数量上限
+     */
+    private static final Map<AiModelSceneCode, Integer> OUTPUT_COUNT_MAX = Map.of(
+            AiModelSceneCode.WHITE_BG, 8,
+            AiModelSceneCode.SCENE, 4,
+            AiModelSceneCode.SUIT, 8);
+
+    private AiModelSceneCapability() {
+    }
+
+    /**
+     * 取场景允许的出图比例
+     *
+     * @param code 场景编码
+     * @return 允许集合, 空集合表示该场景不支持比例
+     */
+    public static Set<String> ratios(AiModelSceneCode code) {
+        return RATIOS.getOrDefault(code, Set.of());
+    }
+
+    /**
+     * 取场景允许的出图分辨率
+     *
+     * @param code 场景编码
+     * @return 允许集合, 空集合表示该场景不支持分辨率
+     */
+    public static Set<String> resolutions(AiModelSceneCode code) {
+        return RESOLUTIONS.getOrDefault(code, Set.of());
+    }
+
+    /**
+     * 取场景输入商品图数量上限
+     *
+     * @param code 场景编码
+     * @return 数量上限, 无配置返回 0
+     */
+    public static int inputImageCountMax(AiModelSceneCode code) {
+        return INPUT_IMAGE_COUNT_MAX.getOrDefault(code, 0);
+    }
+
+    /**
+     * 取场景文本内容字符数上限
+     *
+     * @param code 场景编码
+     * @return 字符数上限, 无配置返回 0
+     */
+    public static int textLimitMax(AiModelSceneCode code) {
+        return TEXT_LIMIT_MAX.getOrDefault(code, 0);
+    }
+
+    /**
+     * 取场景单次出图数量上限
+     *
+     * @param code 场景编码
+     * @return 数量上限, 无配置返回 0
+     */
+    public static int outputCountMax(AiModelSceneCode code) {
+        return OUTPUT_COUNT_MAX.getOrDefault(code, 0);
+    }
+}
