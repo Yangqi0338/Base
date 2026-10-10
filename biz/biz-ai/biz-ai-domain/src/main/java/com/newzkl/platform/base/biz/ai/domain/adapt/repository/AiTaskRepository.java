@@ -60,14 +60,15 @@ public interface AiTaskRepository {
     /**
      * 标记已提交供应商
      *
-     * <p>仅当任务仍为待生成时可写入, 供应商任务号与尝试次数一旦落库不再变更</p>
+     * <p>仅当任务仍为待生成时可写入, 供应商任务号、追踪号与尝试次数一旦落库不再变更</p>
      *
-     * @param taskNo         本平台任务号
-     * @param providerTaskId 供应商任务号
-     * @param attemptCount   提交尝试次数
+     * @param taskNo          本平台任务号
+     * @param providerTaskId  供应商任务号
+     * @param providerTraceId 供应商调用追踪号
+     * @param attemptCount    提交尝试次数
      * @return 影响行数
      */
-    int updateProviderSubmitted(String taskNo, Long providerTaskId, Integer attemptCount);
+    int updateProviderSubmitted(String taskNo, Long providerTaskId, String providerTraceId, Integer attemptCount);
 
     /**
      * 落供应商原始产出并置转存中

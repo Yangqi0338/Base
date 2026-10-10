@@ -18,6 +18,7 @@ import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawStatus;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageGenerateRes;
 import com.newzkl.platform.base.biz.ai.model.image.AiImagePrice;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageScene;
+import com.newzkl.platform.base.biz.ai.model.image.AiImageSubmitResult;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageTaskRes;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageWalletRes;
 import com.newzkl.platform.base.biz.ai.model.calllog.AiTaskCallLogStatus;
@@ -184,17 +185,18 @@ public class AiImageDomain {
         settlement.reserve(task, quote.getRevenue());
         // 2) 调供应商: 必须在事务外, 否则后续任何回滚都会吞掉供应商已受理的任务, 平台白付模型成本
         SubmitOutcome outcome = submit(command, accountId, taskNo, quote);
-        if (outcome.providerTaskId() == null) {
+        if (outcome.getProviderTaskId() == null) {
             // 3) 置失败 + 返还: 同一事务, 且条件更新命中才返还
             settlement.failAndRefund(task, null, MESSAGE_SUBMIT_FAILED);
             return new AiImageGenerateRes(taskNo, AiTaskStatus.FAILED,
                     statusName(AiTaskStatus.FAILED), quote.getRevenue(), walletApi.marketingBalance(accountId),
                     MESSAGE_SUBMIT_FAILED);
         }
-        if (!settlement.markGenerating(taskNo, outcome.providerTaskId(), outcome.attempts())) {
+        if (!settlement.markGenerating(taskNo, outcome.getProviderTaskId(), outcome.getProviderTraceId(),
+                outcome.getAttempts())) {
             // 供应商已受理但本地未落上供应商任务号: 该任务会被轮询判超时后返还, 平台损失一次模型成本
             log.error("生图任务提交后状态落库失败, 需人工核对 taskNo={} providerTaskId={}",
-                    taskNo, outcome.providerTaskId());
+                    taskNo, outcome.getProviderTaskId());
         }
         return new AiImageGenerateRes(taskNo, AiTaskStatus.GENERATING,
                 statusName(AiTaskStatus.GENERATING), quote.getRevenue(),
@@ -475,7 +477,7 @@ public class AiImageDomain {
      * @param accountId 账号 ID
      * @param taskNo    本平台任务号
      * @param quote     任务定价快照
-     * @return 提交结果(供应商任务号 + 尝试次数)
+     * @return 提交结果(供应商任务号、调用追踪号 + 尝试次数)
      */
     private SubmitOutcome submit(AiImageDrawCommand command, Long accountId, String taskNo, AiImagePrice quote) {
         AiTaskCallLogContext logContext = attemptContext(command, accountId, taskNo, quote);
@@ -483,12 +485,12 @@ public class AiImageDomain {
         while (attempt < SUBMIT_MAX_ATTEMPTS) {
             attempt++;
             long startMs = System.currentTimeMillis();
-            Long providerTaskId = null;
+            AiImageSubmitResult submitted = null;
             String errorMsg = null;
             boolean providerRejected = false;
             try {
-                providerTaskId = providerApi.submit(command);
-                if (providerTaskId == null) {
+                submitted = providerApi.submit(command);
+                if (submitted == null || submitted.getProviderTaskId() == null) {
                     errorMsg = "供应商未返回任务号";
                     providerRejected = true;
                 }
@@ -500,8 +502,8 @@ public class AiImageDomain {
                 // 结果未知: 可能已被受理并计费, 不可重试
                 errorMsg = e.getMessage();
             }
-            if (providerTaskId != null) {
-                return new SubmitOutcome(providerTaskId, attempt);
+            if (submitted != null && submitted.getProviderTaskId() != null) {
+                return new SubmitOutcome(submitted.getProviderTaskId(), submitted.getTraceId(), attempt);
             }
             log.warn("生图提交失败 taskNo={} attempt={} providerRejected={}, {}",
                     taskNo, attempt, providerRejected, errorMsg);
@@ -511,7 +513,7 @@ public class AiImageDomain {
                 break;
             }
         }
-        return new SubmitOutcome(null, attempt);
+        return new SubmitOutcome(null, null, attempt);
     }
 
     /**
@@ -715,24 +717,31 @@ public class AiImageDomain {
     /**
      * 提交结果
      *
-     * @param providerTaskId 供应商任务号, 全失败为空
-     * @param attempts       提交尝试次数
+     * @param providerTaskId  供应商任务号, 全失败为空
+     * @param providerTraceId 供应商调用追踪号, 全失败为空
+     * @param attempts        提交尝试次数
      */
     private static final class SubmitOutcome {
 
         private final Long providerTaskId;
+        private final String providerTraceId;
         private final int attempts;
 
-        private SubmitOutcome(Long providerTaskId, int attempts) {
+        private SubmitOutcome(Long providerTaskId, String providerTraceId, int attempts) {
             this.providerTaskId = providerTaskId;
+            this.providerTraceId = providerTraceId;
             this.attempts = attempts;
         }
 
-        private Long providerTaskId() {
+        private Long getProviderTaskId() {
             return providerTaskId;
         }
 
-        private int attempts() {
+        private String getProviderTraceId() {
+            return providerTraceId;
+        }
+
+        private int getAttempts() {
             return attempts;
         }
     }

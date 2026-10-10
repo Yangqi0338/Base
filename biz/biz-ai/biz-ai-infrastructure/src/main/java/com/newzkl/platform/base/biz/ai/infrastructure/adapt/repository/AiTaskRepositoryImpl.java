@@ -95,9 +95,11 @@ public class AiTaskRepositoryImpl implements AiTaskRepository {
     }
 
     @Override
-    public int updateProviderSubmitted(String taskNo, Long providerTaskId, Integer attemptCount) {
+    public int updateProviderSubmitted(String taskNo, Long providerTaskId, String providerTraceId,
+                                       Integer attemptCount) {
         return dao.update(null, Wrappers.<AiTaskDO>lambdaUpdate()
                 .set(AiTaskDO::getProviderTaskId, providerTaskId)
+                .set(AiTaskDO::getProviderTraceId, providerTraceId)
                 .set(AiTaskDO::getAttemptCount, attemptCount)
                 .set(AiTaskDO::getStatus, AiTaskStatus.GENERATING.getCode())
                 .eq(AiTaskDO::getTaskNo, taskNo)
