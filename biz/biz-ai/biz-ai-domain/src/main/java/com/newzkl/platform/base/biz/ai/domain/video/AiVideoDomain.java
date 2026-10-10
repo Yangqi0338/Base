@@ -5,7 +5,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiModelConfigApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiVideoProviderApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiVideoStorageApi;
-import com.newzkl.platform.base.biz.ai.domain.adapt.api.MaterialFileApi;
+import com.newzkl.platform.base.biz.ai.domain.adapt.api.PlatformFileApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiTaskRepository;
 import com.newzkl.platform.base.biz.ai.domain.pricing.AiMediaPriceDomain;
 import com.newzkl.platform.base.biz.ai.model.task.*;
@@ -38,7 +38,7 @@ public class AiVideoDomain {
     private final AiVideoStorageApi storage;
     private final AiModelConfigApi modelConfig;
     private final AiMediaPriceDomain prices;
-    private final MaterialFileApi files;
+    private final PlatformFileApi files;
 
     /**
      * 创建视频任务
@@ -86,7 +86,7 @@ public class AiVideoDomain {
             if (url == null || !url.startsWith("https://")) {
                 throw new BusinessException(BaseErrorCode.PARAM, "商品图片必须使用平台 HTTPS 地址");
             }
-            com.newzkl.platform.base.biz.ai.model.material.MaterialFileMeta meta = files.verify(url);
+            com.newzkl.platform.base.biz.ai.model.storage.PlatformFileMeta meta = files.verify(url);
             long maximum = (scene.getInputImageSizeMb() == null ? 10 : scene.getInputImageSizeMb()) * 1024L * 1024L;
             if (meta == null || meta.getSizeBytes() == null || meta.getSizeBytes() <= 0 || meta.getSizeBytes() > maximum) {
                 throw new BusinessException(BaseErrorCode.PARAM, "商品图片大小不符合要求");
