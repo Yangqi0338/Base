@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 供应商素材库入口（图片库 / 视频库）
+ * 供应商素材库入口
  *
  * <p>素材为供应商私有资源: 前端直传平台存储后提交素材地址, 后端回读校验后按账号隔离登记;
  * 查询与删除只作用于当前账号的素材, 下载直接使用素材地址</p>

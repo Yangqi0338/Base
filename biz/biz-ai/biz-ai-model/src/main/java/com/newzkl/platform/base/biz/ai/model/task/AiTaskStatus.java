@@ -27,6 +27,12 @@ public enum AiTaskStatus implements IEnum<Integer> {
     SUCCESS(2, "生成成功"),
     /** 生成失败(含审核不通过与超时) */
     FAILED(3, "生成失败"),
+    /** 视频已领取首次提交权 */
+    SUBMITTING(5, "提交中"),
+    /** 视频受理状态待核对 */
+    ACCEPTANCE_UNKNOWN(6, "受理待核对"),
+    /** 视频交付需要人工复核 */
+    DELIVERY_REVIEW(7, "交付待核对"),
     ;
 
     @EnumValue

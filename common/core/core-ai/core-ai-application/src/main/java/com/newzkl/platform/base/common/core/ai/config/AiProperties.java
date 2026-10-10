@@ -56,6 +56,21 @@ public class AiProperties {
     /** 生图未出图判定超时的秒数（超过则置失败并返还营销金） */
     private long imageTimeoutSeconds = 1800;
 
+    /**
+     * 视频供应商查询间隔
+     */
+    private int videoPollSeconds = 30;
+
+    /**
+     * 视频首次提交租约时长
+     */
+    private int videoLeaseSeconds = 900;
+
+    /**
+     * 视频轮询批次
+     */
+    private int videoBatchSize = 20;
+
     // ==================== Embedding（向量化）====================
 
     /** Embedding 默认模型名（与 spring.ai.openai.embedding.options.model 同步，供业务层读取） */

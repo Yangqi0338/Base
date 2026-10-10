@@ -11,6 +11,12 @@ import java.util.List;
  * <p>面向生图/生视频发起链路提供模型与场景能力口径</p>
  */
 public interface AiModelConfigApi {
+    /**
+     * 取可用图生视频场景
+     * @param modelId 模型标识
+     * @return 视频场景配置
+     */
+    AiModelSceneDTO requireVideoScene(Long modelId);
 
     /**
      * 查询可用的生图模型, 含各已启用场景

@@ -33,6 +33,42 @@ public class AiTaskRepositoryImpl implements AiTaskRepository {
     private final AiTaskDAO dao;
 
     @Override
+    public int updateVideo(com.newzkl.platform.base.biz.ai.model.video.AiVideoTaskUpdateCommand command) {
+        AiTaskDTO task = command.getTask();
+        return dao.update(null, Wrappers.<AiTaskDO>lambdaUpdate()
+                .eq(AiTaskDO::getTaskNo, task.getTaskNo())
+                .eq(AiTaskDO::getBizType, AiTaskBizType.VIDEO.name())
+                .eq(AiTaskDO::getStatus, command.getExpectedStatus().getCode())
+                .eq(AiTaskDO::getVideoVersion, command.getExpectedVersion())
+                .set(AiTaskDO::getVideoVersion, command.getExpectedVersion() + 1)
+                .set(AiTaskDO::getStatus, task.getStatus().getCode())
+                .set(AiTaskDO::getAttemptCount, task.getAttemptCount())
+                .set(AiTaskDO::getProviderTaskId, task.getProviderTaskId())
+                .set(AiTaskDO::getProviderStatus, task.getProviderStatus())
+                .set(AiTaskDO::getProviderTraceId, task.getProviderTraceId())
+                .set(AiTaskDO::getProviderSubmittedAt, task.getProviderSubmittedAt())
+                .set(AiTaskDO::getHardDeadline, task.getHardDeadline())
+                .set(AiTaskDO::getNextActionAt, task.getNextActionAt())
+                .set(AiTaskDO::getProviderUrls, task.getProviderUrls() == null ? null : JSONUtil.toJsonStr(task.getProviderUrls()))
+                .set(AiTaskDO::getOssUrls, task.getOssUrls() == null ? null : JSONUtil.toJsonStr(task.getOssUrls()))
+                .set(AiTaskDO::getResultDetail, task.getResultDetail())
+                .set(AiTaskDO::getErrorMsg, task.getErrorMsg())
+                .set(AiTaskDO::getFinishTime, task.getFinishTime()));
+    }
+
+    @Override
+    public List<AiTaskDTO> scanVideo(com.newzkl.platform.base.biz.ai.model.video.AiVideoTaskScanQuery query) {
+        return dao.selectPage(new Page<AiTaskDO>(1, query.getLimit(), false),
+                new BaseLambdaQueryWrapper<AiTaskDO>()
+                        .eq(AiTaskDO::getBizType, AiTaskBizType.VIDEO.name())
+                        .in(AiTaskDO::getStatus, query.getStatuses().stream().map(AiTaskStatus::getCode).toList())
+                        .and(condition -> condition.isNull(AiTaskDO::getNextActionAt)
+                                .or().le(AiTaskDO::getNextActionAt, query.getDueTime()))
+                        .orderByAsc(AiTaskDO::getNextActionAt))
+                .getRecords().stream().map(AiTaskRepositoryImpl::toDTO).toList();
+    }
+
+    @Override
     public Long save(AiTaskDTO task) {
         AiTaskDO entity = toDO(task);
         try {
@@ -156,6 +192,12 @@ public class AiTaskRepositoryImpl implements AiTaskRepository {
         entity.setErrorMsg(dto.getErrorMsg());
         entity.setIdempotentKey(dto.getIdempotentKey());
         entity.setFinishTime(dto.getFinishTime());
+        entity.setVideoVersion(dto.getVideoVersion());
+        entity.setVideoSubmitParams(dto.getVideoSubmitParams());
+        entity.setNextActionAt(dto.getNextActionAt());
+        entity.setProviderSubmittedAt(dto.getProviderSubmittedAt());
+        entity.setHardDeadline(dto.getHardDeadline());
+        entity.setProviderTraceId(dto.getProviderTraceId());
         return entity;
     }
 
@@ -192,6 +234,12 @@ public class AiTaskRepositoryImpl implements AiTaskRepository {
         dto.setErrorMsg(entity.getErrorMsg());
         dto.setIdempotentKey(entity.getIdempotentKey());
         dto.setFinishTime(entity.getFinishTime());
+        dto.setVideoVersion(entity.getVideoVersion());
+        dto.setVideoSubmitParams(entity.getVideoSubmitParams());
+        dto.setNextActionAt(entity.getNextActionAt());
+        dto.setProviderSubmittedAt(entity.getProviderSubmittedAt());
+        dto.setHardDeadline(entity.getHardDeadline());
+        dto.setProviderTraceId(entity.getProviderTraceId());
         dto.setCreateTime(entity.getCreateTime());
         dto.setUpdateTime(entity.getUpdateTime());
         return dto;

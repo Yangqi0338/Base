@@ -17,6 +17,20 @@ import java.util.List;
 public interface AiTaskRepository {
 
     /**
+     * 条件更新视频任务
+     * @param command 更新条件和数据
+     * @return 实际更新行数
+     */
+    int updateVideo(com.newzkl.platform.base.biz.ai.model.video.AiVideoTaskUpdateCommand command);
+
+    /**
+     * 查询到期的视频任务
+     * @param query 状态和到期条件
+     * @return 待推进任务
+     */
+    java.util.List<AiTaskDTO> scanVideo(com.newzkl.platform.base.biz.ai.model.video.AiVideoTaskScanQuery query);
+
+    /**
      * 保存任务
      *
      * @param task 待保存任务

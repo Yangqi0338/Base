@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.application.image.service.AiImageService;
 import com.newzkl.platform.base.biz.ai.model.image.*;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskQuery;
+import com.newzkl.platform.base.biz.ai.model.task.AiTaskResultReq;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
@@ -82,7 +83,7 @@ public class AiImageController {
      * @return 任务结果
      */
     @PostMapping("/result")
-    public PlatformResult<AiImageTaskRes> result(@Valid @RequestBody AiImageTaskResultReq req) {
+    public PlatformResult<AiImageTaskRes> result(@Valid @RequestBody AiTaskResultReq req) {
         return PlatformResult.success(aiImageService.result(requireAccountId(), req.getTaskNo()));
     }
 

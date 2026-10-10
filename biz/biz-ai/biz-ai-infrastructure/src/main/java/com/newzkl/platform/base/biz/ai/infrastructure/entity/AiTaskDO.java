@@ -26,7 +26,8 @@ import java.time.LocalDateTime;
         @TableIndex(name = "task_no", type = IndexTypeEnum.UNIQUE, fields = {"taskNo"}),
         @TableIndex(name = "account_type_idempotent", type = IndexTypeEnum.UNIQUE,
                 fields = {"accountId", "bizType", "idempotentKey"}),
-        @TableIndex(name = "account_type_status", fields = {"accountId", "bizType", "status", "delFlag", "id"})
+        @TableIndex(name = "account_type_status", fields = {"accountId", "bizType", "status", "delFlag", "id"}),
+        @TableIndex(name = "video_due", fields = {"bizType", "status", "nextActionAt", "delFlag", "id"})
 })
 public class AiTaskDO extends BaseDO {
 
@@ -153,4 +154,36 @@ public class AiTaskDO extends BaseDO {
      * 完成时间
      */
     private LocalDateTime finishTime;
+
+    /**
+     * 视频并发版本
+     */
+    private Long videoVersion;
+
+    /**
+     * 视频最终提交参数
+     * @ext 已补齐模型默认值的 JSON 快照
+     */
+    @ColumnType(value = MysqlTypeConstant.TEXT)
+    private String videoSubmitParams;
+
+    /**
+     * 下次推进时间
+     */
+    private LocalDateTime nextActionAt;
+
+    /**
+     * 供应商提交开始时间
+     */
+    private LocalDateTime providerSubmittedAt;
+
+    /**
+     * 供应商结果有效截止时间
+     */
+    private LocalDateTime hardDeadline;
+
+    /**
+     * 供应商追踪号
+     */
+    private String providerTraceId;
 }
