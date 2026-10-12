@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.common.ddd.model.dto;
 
 
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -29,6 +30,7 @@ public class BaseDTO implements Serializable {
     /**
      * 操作人信息
      */
+    @JsonUnwrapped
     protected ExecutorDTO executor;
 
     /**
