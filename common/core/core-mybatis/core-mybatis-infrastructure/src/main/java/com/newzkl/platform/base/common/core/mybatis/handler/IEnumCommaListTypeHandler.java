@@ -6,7 +6,6 @@ import com.baomidou.mybatisplus.core.handlers.IJsonTypeHandler;
 import java.lang.reflect.Field;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
-import java.util.List;
 
 /**
  * List<枚举(IEnum)> ↔ 逗号拼接字符串列 的抽象 TypeHandler

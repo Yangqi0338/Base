@@ -57,6 +57,11 @@ public class JsonMergePatchInnerInterceptor implements InnerInterceptor {
             return;
         }
 
+        // 逻辑删除虽由 MyBatis-Plus 生成 UPDATE，但没有实体参数；不应进入 JSON 合并改写。
+        if (isLogicDelete(mappedStatement, entityType)) {
+            return;
+        }
+
         Set<String> jsonColumns = getJsonColumns(entityType);
         if (jsonColumns.isEmpty()) {
             return;
@@ -76,6 +81,15 @@ public class JsonMergePatchInnerInterceptor implements InnerInterceptor {
         } catch (JSQLParserException e) {
             throw new IllegalStateException("无法解析 JSON 字段更新 SQL: " + mappedStatement.getId(), e);
         }
+    }
+
+    private boolean isLogicDelete(MappedStatement mappedStatement, Class<?> entityType) {
+        TableInfo tableInfo = TableInfoHelper.getTableInfo(entityType);
+        if (tableInfo == null || !tableInfo.isWithLogicDelete()) {
+            return false;
+        }
+        String statementId = mappedStatement.getId();
+        return statementId.endsWith(".delete");
     }
 
     private Class<?> resolveEntityType(MappedStatement mappedStatement, Object parameterObject) {
