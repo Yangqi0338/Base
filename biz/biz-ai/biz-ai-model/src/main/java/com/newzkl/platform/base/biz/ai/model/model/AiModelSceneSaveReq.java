@@ -56,6 +56,27 @@ public class AiModelSceneSaveReq {
     private Integer inputImageSizeMb;
 
     /**
+     * 单张输入图大小下限
+     * @ext 单位 KB; 三场景统一不小于 20KB
+     */
+    @Min(1)
+    private Integer inputImageSizeMinKb;
+
+    /**
+     * 输入图宽度下限
+     * @ext 三场景统一大于 400 像素
+     */
+    @Min(1)
+    private Integer inputImageWidthMin;
+
+    /**
+     * 输入图高度下限
+     * @ext 三场景统一大于 400 像素
+     */
+    @Min(1)
+    private Integer inputImageHeightMin;
+
+    /**
      * 支持的输入图格式
      * @ext 三场景统一 jpg/jpeg/png; 创建任务时校验实际格式
      */

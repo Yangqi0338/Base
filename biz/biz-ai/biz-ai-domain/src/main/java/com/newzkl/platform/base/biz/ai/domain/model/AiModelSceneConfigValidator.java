@@ -70,6 +70,13 @@ public final class AiModelSceneConfigValidator {
             reject(code, "单张图大小上限不得超过 " + AiModelSceneCapability.IMAGE_SIZE_MB_MAX + " MB");
         }
         checkLowerLimit(code, "单张图大小上限", scene.getInputImageSizeMb());
+        checkLowerLimit(code, "单张图大小下限", scene.getInputImageSizeMinKb());
+        checkLowerLimit(code, "输入图宽度下限", scene.getInputImageWidthMin());
+        checkLowerLimit(code, "输入图高度下限", scene.getInputImageHeightMin());
+        if (scene.getInputImageSizeMinKb() != null && scene.getInputImageSizeMb() != null
+                && scene.getInputImageSizeMinKb() >= scene.getInputImageSizeMb() * 1024) {
+            reject(code, "单张图大小下限必须小于上限");
+        }
         checkFormats(code, scene.getSupportedFormats());
         Set<String> allowedRatios = AiModelSceneCapability.ratios(code);
         checkOptions(code, "出图比例", scene.getRatios(), allowedRatios);

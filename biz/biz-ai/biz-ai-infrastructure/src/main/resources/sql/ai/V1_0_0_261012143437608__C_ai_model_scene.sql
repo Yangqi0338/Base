@@ -1,0 +1,30 @@
+CREATE TABLE `ai_model_scene` (
+  `id` bigint NOT NULL COMMENT '主键ID',
+  `model_id` bigint NOT NULL COMMENT '所属模型 ID',
+  `scene_code` varchar(32) NOT NULL COMMENT '场景编码(取 AiModelSceneCode 枚举名)',
+  `scene_name` varchar(64) NOT NULL COMMENT '场景名称',
+  `enabled` tinyint NOT NULL COMMENT '是否启用(1 启用, 0 停用)',
+  `input_image_count` int NULL COMMENT '输入商品图数量上限(白底图恒为1; 场景图上限4; 商品套图上限5; 对应绘蛙 itemImages 上传数量)',
+  `input_image_size_mb` int NULL COMMENT '单张输入图大小下限(单位 MB; 三场景统一单图 20KB~15MB, 且分辨率大于 400*400, 此处仅存上限)',
+  `input_image_size_min_kb` int NULL COMMENT 'inputImageSizeMinKb',
+  `input_image_width_min` int NULL COMMENT '输入图宽度下限(单位像素)',
+  `input_image_height_min` int NULL COMMENT '输入图高度下限(单位像素)',
+  `supported_formats` json NULL COMMENT '支持的输入图格式(JSON 数组字符串; 三场景统一 jpg/jpeg/png)',
+  `description_limit` int NULL COMMENT '文本内容字符数上限(白底图=背景提示词上限500; 场景图=itemDescription 上限1000; 商品套图=productFeatures 上限2500)',
+  `ratios` json NULL COMMENT '支持的出图比例(JSON 数组字符串; 场景图与商品套图支持, 白底图不支持; 列表首项即默认比例)',
+  `resolutions` json NULL COMMENT '支持的出图分辨率(JSON 数组字符串; 仅场景图支持, 白底图与商品套图不支持; 列表首项即默认分辨率)',
+  `output_count_limit` int NULL COMMENT '单次出图数量上限(场景图上限4; 白底图上限8; 商品套图对应 detailPageImageTypeConfigs[].outputSize 上限8)',
+  `min_duration` int NULL COMMENT '最短时长(单位秒, 生视频场景使用)',
+  `max_duration` int NULL COMMENT '最长时长(单位秒, 生视频场景使用)',
+  `ext` json NULL COMMENT '场景专有扩展配置(JSON 对象字符串; 白底图 {"supportedCategories":[2000,3000]} 取 AiImageClassify 枚举编码, 空表示不限; 商品套图 {"supportedTaskQualities":[2,1],"imageTypes":[{"type":5,"outputSizeMax":8}]}; 场景图留空)',
+  `executor` json NULL COMMENT '操作人信息',
+  `update_time` datetime NULL COMMENT '更新时间',
+  `del_flag` int NULL DEFAULT 0 COMMENT '逻辑删除标记(正常 0, 删除为 NULL(确保唯一索引生效))',
+  `creator_id` bigint NULL COMMENT '创建人id',
+  `create_time` datetime NULL COMMENT '创建时间',
+  PRIMARY KEY (`id`),
+  INDEX `auto_idx_model_enabled`(`model_id`, `enabled`, `del_flag`),
+  UNIQUE INDEX `auto_idx_model_scene`(`model_id`, `scene_code`, `del_flag`)
+) COMMENT = 'AI 模型场景能力配置
+
+<p>一个模型按业务场景各存一条能力参数, 供平台配置与任务发起时按场景取用</p>';

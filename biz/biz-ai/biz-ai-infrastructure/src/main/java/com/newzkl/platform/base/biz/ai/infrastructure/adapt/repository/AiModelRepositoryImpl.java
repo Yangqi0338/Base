@@ -141,6 +141,9 @@ public class AiModelRepositoryImpl implements AiModelRepository {
                 .id(entity.getId()).modelId(entity.getModelId()).sceneCode(entity.getSceneCode())
                 .sceneName(entity.getSceneName()).enabled(entity.getEnabled())
                 .inputImageCount(entity.getInputImageCount()).inputImageSizeMb(entity.getInputImageSizeMb())
+                .inputImageSizeMinKb(entity.getInputImageSizeMinKb())
+                .inputImageWidthMin(entity.getInputImageWidthMin())
+                .inputImageHeightMin(entity.getInputImageHeightMin())
                 .supportedFormats(parseList(entity.getSupportedFormats())).descriptionLimit(entity.getDescriptionLimit())
                 .ratios(parseList(entity.getRatios())).resolutions(parseList(entity.getResolutions()))
                 .outputCountLimit(entity.getOutputCountLimit())
@@ -156,6 +159,9 @@ public class AiModelRepositoryImpl implements AiModelRepository {
         entity.setEnabled(dto.getEnabled());
         entity.setInputImageCount(dto.getInputImageCount());
         entity.setInputImageSizeMb(dto.getInputImageSizeMb());
+        entity.setInputImageSizeMinKb(dto.getInputImageSizeMinKb());
+        entity.setInputImageWidthMin(dto.getInputImageWidthMin());
+        entity.setInputImageHeightMin(dto.getInputImageHeightMin());
         entity.setSupportedFormats(JSONUtil.toJsonStr(dto.getSupportedFormats()));
         entity.setDescriptionLimit(dto.getDescriptionLimit());
         entity.setRatios(JSONUtil.toJsonStr(dto.getRatios()));

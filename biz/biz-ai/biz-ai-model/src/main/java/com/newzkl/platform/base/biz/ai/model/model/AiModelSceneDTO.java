@@ -49,7 +49,26 @@ public class AiModelSceneDTO {
      * 单张输入图大小上限
      * @ext 单位 MB; 三场景统一单图 20KB~15MB, 且分辨率大于 400*400, 此处仅存上限
      */
+
+    /**
+     * 单张输入图大小下限
+     * @ext 单位 KB
+     */
     private Integer inputImageSizeMb;
+
+    private Integer inputImageSizeMinKb;
+
+    /**
+     * 输入图宽度下限
+     * @ext 单位像素
+     */
+    private Integer inputImageWidthMin;
+
+    /**
+     * 输入图高度下限
+     * @ext 单位像素
+     */
+    private Integer inputImageHeightMin;
 
     /**
      * 支持的输入图格式
