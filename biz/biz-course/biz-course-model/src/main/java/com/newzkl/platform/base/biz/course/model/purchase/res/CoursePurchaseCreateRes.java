@@ -112,7 +112,7 @@ public class CoursePurchaseCreateRes implements Serializable {
     private String payUrl;
 
     /**
-     * 小程序支付拉起参数(仅下单响应返回, 不落库)
+     * 小程序支付拉起参数(仅下单响应返回)
      *
      * <p>微信小程序场景前端取此报文调 wx.requestPayment, 短时效, 过期需重新下单拉起</p>
      */

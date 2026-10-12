@@ -48,13 +48,6 @@ public interface WithdrawDomain {
     RollOutApplyVO rollOutApplyDetail(Long id);
 
     /**
-     * 更新转出申请主键流水号 三方打款余额不足时使用
-     *
-     * @param id
-     */
-    void alterRollOutApplyId(Long id);
-
-    /**
      * 更新转出申请三方到账结果
      *
      * @param applyId
@@ -87,14 +80,6 @@ public interface WithdrawDomain {
      * @return 提现记录分页
      */
     Page<WithdrawRecordVO> queryTripartiteWithdrawRecordList(TripartiteWithdrawRecordQuery req);
-
-    /**
-     * 查询转出申请
-     *
-     * @param req
-     * @return
-     */
-    List<RollOutApplyVO> queryWithdrawRecords(RollOutApplyQuery req);
 
     /**
      * 查询提现金额

@@ -42,14 +42,13 @@ import com.newzkl.platform.base.common.ddd.domain.utils.COrderStateMachine;
 import com.newzkl.platform.base.common.ddd.facade.ApiSkuVO;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import java.util.function.Function;
@@ -109,11 +108,7 @@ public class OrderFacadeImpl implements OrderFacade {
     public ApiOrderAggVO apiDetail(Long accountId, String outOrderNo) {
         OrderQuery orderQuery = new OrderQuery();
         orderQuery.setOutOrderNo(outOrderNo);
-        List<String> orderNoList = queryService.orderNoList(orderQuery);
-        if(ObjectUtil.isEmpty(orderNoList)){
-            ThrowsException.exception(BaseErrorCode.PARAM, "外部订单号错误");
-        }
-        OrderAgg orderAgg = orderDomain.orderAgg(orderNoList.get(0));
+        OrderAgg orderAgg = orderDomain.orderAgg(orderQuery);
         ApiOrderAggVO apiOrderAggVO = new ApiOrderAggVO();
         apiOrderAggVO.setOrder(TransferUtils.transfer(orderAgg.getOrder(), ApiOrderVO.class));
         apiOrderAggVO.setOrderItem(TransferUtils.transfers(orderAgg.getSkuOrderList(), ApiSkuOrderVO.class));
@@ -171,16 +166,16 @@ public class OrderFacadeImpl implements OrderFacade {
     public List<OrderStateVO> apiOrderState(Long accountId, List<String> outOrderNoList) {
         OrderQuery orderQuery = new OrderQuery();
         orderQuery.setOutOrderNoList(outOrderNoList);
-        List<Long> orderIdList = queryService.orderIdList(orderQuery);
-        if(ObjectUtil.isEmpty(orderIdList)){
+        List<String> orderNoList = queryService.orderNoList(orderQuery);
+        if(ObjectUtil.isEmpty(orderNoList)){
             ThrowsException.exception(BaseErrorCode.PARAM, "外部订单号错误");
         }
-        return queryService.accountOrderState(accountId, orderIdList);
+        return queryService.accountOrderState(accountId, orderNoList);
     }
 
     @Override
-    public OrderRelationVO orderRelation(Long orderId, Long spuId) {
-        return queryService.orderRelation(orderId, spuId);
+    public OrderRelationVO orderRelation(String orderNo, Long spuId) {
+        return queryService.orderRelation(orderNo, spuId);
     }
 
     @Override
@@ -192,7 +187,9 @@ public class OrderFacadeImpl implements OrderFacade {
     public void orderMemberPay(List<String> orderNoList) {
         orderDomain.batchUpdateOrderState(orderNoList, OrderEnum.State.MEMBER_WAIT_PAY, OrderEnum.State.CHANNEL_WAIT_PAY, null);
         orderNoList.forEach(orderNo -> {
-            OrderDTO orderDTO = orderDomain.orderAgg(orderNo).getOrder();
+            OrderQuery query = new OrderQuery();
+            query.setOrderNo(orderNo);
+            OrderDTO orderDTO = orderDomain.orderAgg(query).getOrder();
             localMessageApi.sendOrderNewRecordEvent(Collections.singletonList(orderDTO), OrderEnum.State.MEMBER_WAIT_PAY, OrderEnum.State.CHANNEL_WAIT_PAY, AccountEnum.Identity.PLATFORM.getCode(), AccountEnum.Identity.PLATFORM);
         });
     }
@@ -230,7 +227,9 @@ public class OrderFacadeImpl implements OrderFacade {
         }
 
         // 2. 查询订单（确保存在）—— 经 domain 聚合读, 不直连 repository
-        OrderAgg orderAgg = orderDomain.orderAgg(userOrderNum);
+        OrderQuery query = new OrderQuery();
+        query.setOrderNo(userOrderNum);
+        OrderAgg orderAgg = orderDomain.orderAgg(query);
         OrderDTO orderDTO = orderAgg == null ? null : orderAgg.getOrder();
         if (orderDTO == null) {
             log.warn("未查询到订单，外部订单号：{}", userOrderNum);

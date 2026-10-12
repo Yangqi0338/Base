@@ -18,7 +18,7 @@ import java.io.Serializable;
 public class PackCondition implements Serializable {
 
     /**
-     * 礼包价格 (Money, 落库 BIGINT 分)
+     * 礼包价格
      */
     private Money amount;
 

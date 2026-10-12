@@ -65,7 +65,7 @@ public interface StoreGoodsRepository {
     /**
      * 查询铺货商品信息
      */
-    DistributionGoodsInfoVO queryGoodsDistribution(Long goodsId, boolean proprietary, Long channelId);
+    DistributionGoodsInfoVO queryGoodsDistribution(Long goodsId, Long channelId);
 
     /**
      * 查询铺货商品sku信息
@@ -147,8 +147,6 @@ public interface StoreGoodsRepository {
      * @return 在铺货表中存在记录的商品id集合, 恒非 null
      */
     List<Long> queryChannelExistGoodsIds(Long channelId, List<Long> goodsIds);
-
-    void increaseSellNum(Long id, Integer num);
 
     /**
      * 批量随机查询指定数量的门店下的铺货商品

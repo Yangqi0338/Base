@@ -9,9 +9,6 @@ import java.io.Serializable;
 /**
  * SKU订单待分润数据
  *
- * <p>迁移自旧 {@code com.zkl.scm.message.rpc.model.sale.SkuOrderWaitEarningVO},
- * 作 {@code SettleSkuOrderEarningsConsumer} 消息载体</p>
- *
  * @author KC
  */
 @Data

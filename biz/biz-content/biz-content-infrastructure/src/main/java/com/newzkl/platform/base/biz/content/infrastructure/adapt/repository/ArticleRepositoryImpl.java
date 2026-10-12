@@ -2,7 +2,7 @@ package com.newzkl.platform.base.biz.content.infrastructure.adapt.repository;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.ArticleRepository;
-import com.newzkl.platform.base.biz.content.infrastructure.dao.ContentArticleDAO;
+import com.newzkl.platform.base.biz.content.infrastructure.dao.ArticleDAO;
 import com.newzkl.platform.base.biz.content.infrastructure.entity.ArticleDO;
 import com.newzkl.platform.base.biz.content.model.article.query.ArticlePageQuery;
 import com.newzkl.platform.base.biz.content.model.article.query.ArticleQuery;
@@ -31,7 +31,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ArticleRepositoryImpl implements ArticleRepository {
 
-    private final ContentArticleDAO contentArticleDAO;
+    private final ArticleDAO articleDAO;
 
     @Override
     public void save(ArticleReq req) {
@@ -40,12 +40,12 @@ public class ArticleRepositoryImpl implements ArticleRepository {
         accountVO.setId(req.getIssuerId());
         accountVO.setName(req.getIssuerName());
         articleDO.setIssuer(accountVO);
-        contentArticleDAO.insert(articleDO);
+        articleDAO.insert(articleDO);
     }
 
     @Override
     public void deleteById(Long id) {
-        contentArticleDAO.deleteById(id);
+        articleDAO.deleteById(id);
     }
 
     @Override
@@ -55,12 +55,12 @@ public class ArticleRepositoryImpl implements ArticleRepository {
         accountVO.setId(req.getIssuerId());
         accountVO.setName(req.getIssuerName());
         articleDO.setIssuer(accountVO);
-        contentArticleDAO.updateById(articleDO);
+        articleDAO.updateById(articleDO);
     }
 
     @Override
     public Page<ArticleRes> getArticlePage(ArticlePageQuery query) {
-        Page<ArticleDO> page = contentArticleDAO.selectPage(RepositorySupport.page(query),
+        Page<ArticleDO> page = articleDAO.selectPage(RepositorySupport.page(query),
                 new BaseLambdaQueryWrapper<ArticleDO>()
                         .notEmptyLike(ArticleDO::getTitle, query.getTitle())
                         .notEmptyEq(ArticleDO::getCategoryId, query.getCategoryId())
@@ -72,7 +72,7 @@ public class ArticleRepositoryImpl implements ArticleRepository {
 
     @Override
     public List<ArticleVO> getArticleList(ArticleQuery query) {
-        return TransferUtils.transfers(contentArticleDAO.selectList(new BaseLambdaQueryWrapper<ArticleDO>()
+        return TransferUtils.transfers(articleDAO.selectList(new BaseLambdaQueryWrapper<ArticleDO>()
                 .notEmptyLike(ArticleDO::getTitle, query.getTitle())
                 .notEmptyEq(ArticleDO::getCategoryId, query.getCategoryId())
                 .eq(ArticleDO::getIsVisible, 1)
@@ -81,18 +81,18 @@ public class ArticleRepositoryImpl implements ArticleRepository {
 
     @Override
     public ArticleRes getArticleById(Long id) {
-        return TransferUtils.transfer(contentArticleDAO.selectById(id), ArticleRes::new);
+        return TransferUtils.transfer(articleDAO.selectById(id), ArticleRes::new);
     }
 
     @Override
     public long countVisibleArticles() {
-        return contentArticleDAO.selectCount(new BaseLambdaQueryWrapper<ArticleDO>()
+        return articleDAO.selectCount(new BaseLambdaQueryWrapper<ArticleDO>()
                 .eq(ArticleDO::getIsVisible, 1));
     }
 
     @Override
     public List<ArticleVO> getRandomArticles(int limit) {
-        return TransferUtils.transfers(contentArticleDAO.selectList(new BaseLambdaQueryWrapper<ArticleDO>()
+        return TransferUtils.transfers(articleDAO.selectList(new BaseLambdaQueryWrapper<ArticleDO>()
                 .select(ArticleDO::getId, ArticleDO::getTitle)
                 .eq(ArticleDO::getIsVisible, 1)
                 .last("ORDER BY RAND() LIMIT " + limit)), ArticleVO::new);

@@ -7,6 +7,7 @@ import com.newzkl.platform.base.biz.content.model.project.query.ProjectQuery;
 import com.newzkl.platform.base.biz.content.model.project.req.ProjectSaveReq;
 import com.newzkl.platform.base.biz.content.model.project.res.ProjectListRes;
 import com.newzkl.platform.base.biz.content.model.project.res.ProjectRes;
+import com.newzkl.platform.base.biz.content.model.project.res.ProjectVideoRes;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
@@ -35,6 +36,8 @@ public class ProjectDomainImpl implements ProjectDomain {
     public ProjectRes detail(Long id) {
         ProjectRes projectRes = projectRepository.detail(SecurityUtils.getAccountId(), id);
         ThrowsException.isNull(projectRes, BaseErrorCode.NODATA, "项目");
+        List<ProjectVideoRes> videoList = projectRepository.queryProjectVideos(id);
+        projectRes.setVideoList(videoList);
         return projectRes;
     }
 

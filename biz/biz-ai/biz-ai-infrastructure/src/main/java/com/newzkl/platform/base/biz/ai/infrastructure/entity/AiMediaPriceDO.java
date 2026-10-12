@@ -29,14 +29,14 @@ public class AiMediaPriceDO extends BaseDO {
 
     /**
      * 模型成本
-     * @ext 落库单位分
+     * @ext 金额(分)
      */
     @ColumnNotNull(true)
     private Money modelCost;
 
     /**
      * 平台售价
-     * @ext 落库单位分
+     * @ext 金额(分)
      */
     @ColumnNotNull(true)
     private Money unitPrice;

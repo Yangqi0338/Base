@@ -130,23 +130,18 @@
     <select id="queryGoodsDistribution"
             resultType="com.newzkl.platform.base.biz.store.model.vo.distribution.DistributionGoodsInfoVO">
         select sp.sale_price as sellPrice,sp.unit_price as unitPrice,
-        sp.name,sp.img,sp.virtual_sale_num as virtualSaleNum
-        <if test="!proprietary">
-            ,mgr.market_id as marketId,sp.category_id as categoryId
-        </if>
+        sp.name,sp.img, mgr.market_id, sp.category_id as categoryId
         from spu sp
-        <if test="!proprietary">
-            left join market_goods_relation mgr on sp.id = mgr.goods_id and mgr.user_id = #{channelId} and mgr.relation_type = 3
-        </if>
-        where sp.id = #{goodsId}
+        left join market_relation mgr on mgr.target_id = sp.id and relation_type = 2
+        where spu.id = #{goodsId} and
+            exists(select 1 from market_relation where target_id =  #{channelId} and market_id = mgr.market_id and relation_type = 1)
         limit 1
     </select>
 
     <!-- 查询铺货商品sku信息 (迁移自 new-scm StoreDistributionDAO.xml 的 queryGoodsDistributionSku) -->
     <select id="queryGoodsDistributionSku"
             resultType="com.newzkl.platform.base.biz.store.model.vo.distribution.DistributionGoodsInfoVO">
-        select s.id as skuId,s.sale_price as sellPrice,s.unit_price,sp.name,sp.img,
-        sp.virtual_sale_num as virtualSaleNum
+        select s.id as skuId,s.sale_price as sellPrice,s.unit_price,sp.name,sp.img
         from sku s left join spu sp on s.spu_id = sp.id
         where s.spu_id = #{goodsId}
     </select>

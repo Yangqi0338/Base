@@ -12,7 +12,6 @@ import com.newzkl.platform.base.biz.order.infrastructure.dao.order.SkuOrderDAO;
 import com.newzkl.platform.base.biz.order.infrastructure.dao.refund.RefundDAO;
 import com.newzkl.platform.base.biz.order.infrastructure.entity.RefundDO;
 import com.newzkl.platform.base.biz.order.model.dto.RefundDTO;
-import com.newzkl.platform.base.biz.order.model.dto.SkuRefundDTO;
 import com.newzkl.platform.base.biz.order.model.req.query.RefundQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SkuOrderQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
@@ -20,7 +19,7 @@ import com.newzkl.platform.base.biz.order.model.res.OrderRefundRes;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -91,7 +90,7 @@ public class RefundRepositoryImpl extends RepositorySupport implements RefundRep
                 .notEmptySet(RefundDO::getStateTime, refundEdit.getStateTime())
                 .notEmptySet(RefundDO::getOutRefundId, refundEdit.getOutRefundId())
                 .notEmptySet(RefundDO::getStoreAutoTime, refundEdit.getStoreAutoTime())
-                .notEmptySet(RefundDO::getFreightExt, refundEdit.getFreightExt())
+                .notEmptySet(RefundDO::getRefundExt, refundEdit.getRefundExt())
                 .set(RefundDO::getRefundState, toState)
         );
         if(i > 0) {
@@ -124,14 +123,6 @@ public class RefundRepositoryImpl extends RepositorySupport implements RefundRep
     }
 
     @Override
-    public List<SkuRefundDTO> skuRefundResList(String orderNo, List<Long> skuIds) {
-        SkuOrderQuery query = new SkuOrderQuery();
-        query.setOrderNo(orderNo);
-        query.setSkuIdList(skuIds);
-        return skuOrderDAO.skuRefundResList(skuOrderDAO.getLw(query).unwrap("t"));
-    }
-
-    @Override
     public List<OrderRefundRes> orderRefundResList(String orderNo, List<Long> spuIds) {
         SkuOrderQuery query = new SkuOrderQuery();
         query.setOrderNo(orderNo);
@@ -148,7 +139,7 @@ public class RefundRepositoryImpl extends RepositorySupport implements RefundRep
     @Override
     public ApiRefundFreightAddressVO getOutRefundAddress(Long orderId, Long spuId) {
         RefundQuery query = new RefundQuery();
-        query.setSpuOrderId(orderId);
+        query.setOrderId(orderId);
         query.setSpuId(spuId);
         String outRefundAddress = findOneField(refundDAO, refundDAO.getLw(query), RefundDO::getOutRefundAddress);
         return JSONUtil.toBean(outRefundAddress, ApiRefundFreightAddressVO.class);
@@ -157,7 +148,7 @@ public class RefundRepositoryImpl extends RepositorySupport implements RefundRep
     @Override
     public Integer countTotalRefunding(OrderQuery orderQuery) {
         RefundQuery query = RefundQuery.builder()
-                .memberId(orderQuery.getMemberId())
+                .memberId(CollUtil.getFirst(orderQuery.getMemberIdList()))
                 .storeId(orderQuery.getStoreId())
                 .refundStateList(CollUtil.newArrayList(
                         RefundEnum.State.CHANNEL_WAIT, RefundEnum.State.SUPPLIER_WAIT,

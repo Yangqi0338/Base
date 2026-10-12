@@ -9,9 +9,6 @@ import java.io.Serializable;
 /**
  * 账户升级成功事件
  *
- * <p>迁移自旧 {@code com.zkl.scm.message.rpc.model.user.LevelUpSuccessEvent},
- * 作 {@code LevelUpSuccessConsumer} 消息载体</p>
- *
  * @author KC
  */
 @Data

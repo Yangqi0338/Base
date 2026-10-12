@@ -4,8 +4,8 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.ProjectRepository;
-import com.newzkl.platform.base.biz.content.infrastructure.dao.ContentProjectDAO;
-import com.newzkl.platform.base.biz.content.infrastructure.dao.ContentProjectVideoDAO;
+import com.newzkl.platform.base.biz.content.infrastructure.dao.ProjectDAO;
+import com.newzkl.platform.base.biz.content.infrastructure.dao.ProjectVideoDAO;
 import com.newzkl.platform.base.biz.content.infrastructure.entity.ProjectDO;
 import com.newzkl.platform.base.biz.content.infrastructure.entity.ProjectVideoDO;
 import com.newzkl.platform.base.common.core.model.enums.CacheKey;
@@ -46,8 +46,8 @@ public class ProjectRepositoryImpl implements ProjectRepository {
      */
     private static final Integer INTEREST_ON = 1;
 
-    private final ContentProjectDAO projectDAO;
-    private final ContentProjectVideoDAO projectVideoDAO;
+    private final ProjectDAO projectDAO;
+    private final ProjectVideoDAO projectVideoDAO;
 
     @Override
     public ProjectRes detail(Long accountId, Long id) {
@@ -58,9 +58,13 @@ public class ProjectRepositoryImpl implements ProjectRepository {
         ProjectRes projectRes = TransferUtils.transfer(projectDO, ProjectRes::new);
         projectRes.setFlags(str2List(projectDO.getFlags()));
         projectRes.setIsInterest(isInterest(accountId, id));
-        projectRes.setVideoList(TransferUtils.transfers(
-                projectVideoDAO.selectList(projectVideoDAO.getLwByProjectId(id)), ProjectVideoRes::new));
         return projectRes;
+    }
+
+    @Override
+    public List<ProjectVideoRes> queryProjectVideos(Long projectId) {
+        return TransferUtils.transfers(
+                projectVideoDAO.selectList(projectVideoDAO.getLwByProjectId(projectId)), ProjectVideoRes::new);
     }
 
     @Override

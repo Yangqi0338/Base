@@ -191,6 +191,22 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    public void channelSubGoodsSeat(Long channelId, Integer num, String joinRecordKey) {
+        if (channelId == null || num == null || num <= 0) {
+            return;
+        }
+        // 额度不足(命中 0 行)对齐 supplierSubmitSubGoodsSeat 语义, 换成业务可读提示
+        try {
+            accountPurseDomain.subAmount(buildRecordReq(channelId, PurseEnum.User.CHANNEL,
+                    PurseEnum.Type.GOODS_SEAT, Money.of(num),
+                    PurseEnum.AlterType.GOODS_POSITION_SUB, joinRecordKey));
+        } catch (PlatformException e) {
+            throw new PlatformException(BaseErrorCode.PARAM, "剩余商品位不足，请充值");
+        }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
     public void goodsAuditFailAddGoodsSeat(Long supplierId, String spuCode) {
         // 审核未通过返还席位 = 退回增加, 与扣减成对无痕 (同 spuCode 关联)
         accountPurseDomain.refundAddAmount(buildRecordReq(supplierId, PurseEnum.User.SUPPLIER,

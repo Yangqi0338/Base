@@ -7,7 +7,7 @@ import lombok.Data;
 import java.time.LocalDateTime;
 
 /**
- * AI 调用日志持久化数据
+ * AI 调用日志数据
  *
  * <p>追加写入, 一行 = 一次模型调用尝试; 重试产生多行</p>
  */

@@ -17,9 +17,9 @@ public class DeliverRes {
      */
     private boolean result = true;
     /**
-     * 发货完成spu订单id集合
+     * 发货完成订单id集合
      */
-    private List<Long> completeSpuOrderIdList;
+    private List<Long> completeOrderIdList;
     /**
      * 发货完成sku订单id集合
      */

@@ -9,8 +9,8 @@ import lombok.EqualsAndHashCode;
  * 入会礼包订单收货信息
  *
  * <p>收货地址主体随 {@code ShipAddressController} 整体并入订单域(biz-order), 而 biz-account 不依赖
- * biz-order, 故礼包侧另立本类承接 {@code pack_order.ship} JSON 列与 {@code PackOrderRes.shipVO} 出参。
- * 字段名与订单域 {@code ShipAddressVO} 逐一对齐, 已落库 JSON 与前端出参结构不变</p>
+ * biz-order, 故礼包侧另立本类承接礼包订单收货地址与 {@code PackOrderRes.shipVO} 出参。
+ * 字段名与订单域 {@code ShipAddressVO} 逐一对齐, 保持前端出参结构稳定</p>
  *
  * <p>礼包下单链路 {@code PackOrderServiceImpl} 沿旧逻辑恒传空地址, 本类实际取值恒为 null,
  * 仅为保持列/出参结构存在</p>

@@ -97,7 +97,7 @@ public class PaymentDO extends BaseDO {
 
     /**
      * 收款方信息
-     * @ext 嵌套 Money 由 MoneyCentJsonSerializer 按分存取
+     * @ext 金额(分)
      */
     @JsonSerializable
     private List<OrderPayeeInfoVO> payeeInfo;

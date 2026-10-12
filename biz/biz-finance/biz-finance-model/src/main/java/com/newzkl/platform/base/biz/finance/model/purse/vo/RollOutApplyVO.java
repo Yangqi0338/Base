@@ -18,16 +18,6 @@ import java.time.LocalDateTime;
 public class RollOutApplyVO extends BaseRes {
 
     /**
-     * 客户名称
-     */
-    private String accountName;
-
-    /**
-     * 客户id
-     */
-    private Long accountId;
-
-    /**
      * 转出申请号
      */
     private String code;

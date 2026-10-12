@@ -37,7 +37,7 @@ public class ArticleCategoryReq extends BaseReq {
     /**
      * 推荐人群
      *
-     * @ext 逗号分隔存储, 候选枚举 {@link RecommendGroupEnum}
+     * @ext 逗号分隔的枚举值, 候选值见 {@link RecommendGroupEnum}
      * @see RecommendGroupEnum
      */
     private String recommendGroups;

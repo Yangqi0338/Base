@@ -430,6 +430,6 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
      * 是否为绑定市场范围（绑定市场时召回结果被筛空要走范围引导话术）
      */
     private boolean isBindMarket(SelectionScope scope) {
-        return scope != null && scope.getScope() == ChannelEnum.Scope.BIND_MARKET;
+        return scope != null && scope.getPalletScope() == ChannelEnum.PalletScope.BIND_MARKET;
     }
 }

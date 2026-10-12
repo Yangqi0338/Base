@@ -42,8 +42,8 @@
     </select>
 
     <!-- 查询供应商结算数据 (迁移自 new-scm AccountPurseAlterRecordDAO.xml 的 querySupplierSettleData) -->
-    <select id="querySupplierSettleData" resultType="java.lang.Integer">
-        SELECT SUM(amount)
+    <select id="querySupplierSettleData" resultType="com.newzkl.platform.base.common.core.model.money.Money">
+        SELECT CAST(COALESCE(SUM(amount), 0) AS SIGNED)
         FROM account_purse_alter_record
         where account_type = 1
         and remark = #{remark}
@@ -88,15 +88,15 @@
         </where>
         union all
         select
-        id, account_id, account_type, purse_type, 2 as alter_type, apply_amount as amount,
+        id, creator_id as account_id, account_type, purse_type, 2 as alter_type, apply_amount as amount,
         tripartite_trade_no as join_record_id, -1 as remark,
-        apply_time as create_time
+        create_time
         from account_purse_roll_out
         <where>
             audit_state = 0
             and account_type = #{query.accountType}
             <if test="query.accountId != null and query.accountId > 0">
-                and account_id = #{query.accountId}
+                and creator_id = #{query.accountId}
             </if>
             <if test="query.purseType != null">
                 and purse_type = #{query.purseType}
@@ -108,10 +108,10 @@
                 </foreach>
             </if>
             <if test="query.createStartTime != null">
-                and apply_time >= #{query.createStartTime}
+                and create_time >= #{query.createStartTime}
             </if>
             <if test="query.createEndTime != null">
-                and apply_time &lt; #{query.createEndTime}
+                and create_time &lt; #{query.createEndTime}
             </if>
         </where>
         ) as t

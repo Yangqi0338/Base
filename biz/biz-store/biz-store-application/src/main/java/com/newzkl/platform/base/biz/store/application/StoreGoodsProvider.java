@@ -19,6 +19,7 @@ import com.newzkl.platform.base.common.ddd.facade.StoreGoodsDetailRpcVO;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -203,8 +204,19 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
     }
 
     @Override
-    public int copyModelShopGoods(Long modelShopChannelId, Long channelId, List<Long> goodsIdList) {
-        return distributionDomain.copyModelShopGoods(modelShopChannelId, channelId, goodsIdList);
+    @Transactional(rollbackFor = Exception.class)
+    public void selectStyleGoods(Long channelId, List<Long> goodsIdList) {
+        if (CollUtil.isEmpty(goodsIdList)) {
+            return;
+        }
+        for (Long goodsId : distinct(goodsIdList)) {
+            distributionDomain.goodsDistribution(channelId, goodsId);
+        }
+    }
+
+    @Override
+    public int syncModelShopGoods(Long modelShopChannelId, Long channelId, List<Long> goodsIdList) {
+        return distributionDomain.syncModelShopGoods(modelShopChannelId, channelId, goodsIdList);
     }
 
     @Override

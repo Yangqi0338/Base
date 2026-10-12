@@ -28,7 +28,7 @@ public class DistributionsUpdateReq {
     private String goodsInfo;
 
     /**
-     * 零售价 (Money, 落库 BIGINT 分)
+     * 零售价
      */
     private Money sellPrice;
 

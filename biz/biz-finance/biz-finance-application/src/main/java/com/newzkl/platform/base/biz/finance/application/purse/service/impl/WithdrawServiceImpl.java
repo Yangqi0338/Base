@@ -119,7 +119,7 @@ public class WithdrawServiceImpl implements WithdrawService {
 
     private AccountPurseAlterRecordReq buildAccountPurseAlterRecord(RollOutApplyVO rollOutApplyVO) {
         AccountPurseAlterRecordReq req = new AccountPurseAlterRecordReq();
-        req.setAccountId(rollOutApplyVO.getAccountId());
+        req.setAccountId(rollOutApplyVO.getCreatorId());
         req.setPurseType(rollOutApplyVO.getPurseType());
         req.setAccountType(rollOutApplyVO.getAccountType());
         req.setAlterType(PurseEnum.AlterType.ROLL_OUT_REFUSE);
@@ -143,7 +143,8 @@ public class WithdrawServiceImpl implements WithdrawService {
             rollOutApplyReq.setApplyTimeL(DateUtil.beginOfDay(DateUtil.date()).toLocalDateTime());
             rollOutApplyReq.setApplyTimeR(DateUtil.endOfDay(DateUtil.date()).toLocalDateTime());
             rollOutApplyReq.setAuditStateList(Arrays.asList(AuditEnum.WithdrawSate.AUDITING, AuditEnum.WithdrawSate.SUCCESS));
-            List<RollOutApplyVO> rollOutApplyVOS = withdrawDomain.queryWithdrawRecords(rollOutApplyReq);
+            rollOutApplyReq.resetQueryList();
+            List<RollOutApplyVO> rollOutApplyVOS = withdrawDomain.queryRollOutApplyPage(rollOutApplyReq).getRecords();
             //单日申请提现总金额 (分累加)
             long countApplyAmount = rollOutApplyVOS.stream()
                     .mapToLong(v -> v.getApplyAmount().getCent())

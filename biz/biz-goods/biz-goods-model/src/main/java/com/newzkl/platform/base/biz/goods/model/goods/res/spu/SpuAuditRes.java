@@ -14,8 +14,7 @@ import lombok.EqualsAndHashCode;
  * <p>SPU 审核列表专用瘦出参, 仅透出审核决策必需字段, 去掉 {@code SpuVO} 的销量/销售额/售后量/
  * 选品数/SKU 列表/属性列表/视频列表等分析与详情类冗余。id 与 createTime 继承自 {@link BaseRes};
  * 分类名/品牌名/账号名与价格区间由 {@link SpuExpandVO} 承载并经 {@code @JsonUnwrapped} 平展输出,
- * 与 {@code SpuVO} 对外字段口径一致; 金额字段为 {@link Money}, 经全局 Jackson 序列化器输出元为
- * 单位两位小数字符串</p>
+ * 与 {@code SpuVO} 对外字段口径一致; 金额以元为单位, 输出为两位小数字符串</p>
  *
  * @author KC
  */

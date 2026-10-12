@@ -1,26 +1,29 @@
 package com.newzkl.platform.base.biz.order.infrastructure.entity;
 
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.newzkl.platform.base.common.core.model.money.Money;
-
 import com.newzkl.platform.base.biz.order.model.vo.OrderExt;
-import com.newzkl.platform.base.biz.order.model.vo.OrderSnapVO;
-import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
+import com.newzkl.platform.base.biz.order.model.vo.OrderSpuInfo;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.enums.EvidenceStateEnum;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
+import com.newzkl.platform.base.common.core.mybatis.handler.IEnumCommaListTypeHandler;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum;
+import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.dromara.autotable.annotation.Index;
+import org.dromara.autotable.annotation.OldColumnName;
 import org.dromara.autotable.annotation.TableIndex;
 import org.dromara.autotable.annotation.TableIndexes;
 import org.dromara.autotable.annotation.enums.IndexTypeEnum;
 import org.dromara.mpe.autofill.annotation.JsonSerializable;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 交易单数据对象
@@ -65,6 +68,11 @@ public class OrderDO extends BaseDO {
     private Long channelId;
 
     /**
+     * 供应商ID
+     */
+    private Long supplierId;
+
+    /**
      * spuId
      * @ext String 冗余, 为多 spu 下单兼容 (当前仅单 spu)
      */
@@ -85,27 +93,26 @@ public class OrderDO extends BaseDO {
      * 货款金额
      */
     private Money supplierAmount;
-    
     /**
      * 选品金额
      */
     private Money goodsAmount;
-    
     /**
      * 铺货金额
      */
     private Money storeAmount;
-    
-    /**
-     * 选品运费
-     */
-    private Money freightAmount;
-
     /**
      * 服务费: 渠道商应付
      */
     private Money serviceAmount;
-    
+    /**
+     * 选品运费
+     */
+    private Money freightAmount;
+    /**
+     * 优惠金额
+     */
+    private Money discountAmount;
     /**
      * 渠道商支付金额 = goodsAmount + serviceAmount
      */
@@ -117,8 +124,9 @@ public class OrderDO extends BaseDO {
     /**
      * 会员支付金额
      */
+    @OldColumnName("memberAmount")
     private Money payAmount;
-    
+
     /**
      * 订单状态
      */
@@ -148,17 +156,10 @@ public class OrderDO extends BaseDO {
 
     /**
      * 订单状态流转日志
-     * @ext 逗号分隔
+     * @ext 逗号分隔, 元素 name/code 双兼容解析
      */
-    private String orderStateLog;
-
-    /**
-     * 订单快照
-     * @deprecated 已合并进 {@link OrderExt}, 保留兼容旧数据
-     */
-    @Deprecated
-    @JsonSerializable
-    private OrderSnapVO orderSnapVO;
+    @TableField(typeHandler = IEnumCommaListTypeHandler.class)
+    private List<OrderEnum.State> orderStateLog;
 
     /**
      * 门店ID
@@ -183,10 +184,17 @@ public class OrderDO extends BaseDO {
     private CommonEnum.YesOrNo refund;
 
     /**
-     * 订单拓展信息(承接原 spu_order.spu_order_ext, 含取消/关闭原因与门店会员快照)
+     * 订单拓展信息
      */
     @JsonSerializable
     private OrderExt orderExt;
+
+    /**
+     * SPU快照信息
+     */
+    @JsonSerializable
+    @TableField
+    private List<OrderSpuInfo> spuInfoList;
 
     /**
      * 门店SKU ID集合(逗号分隔)
@@ -196,7 +204,7 @@ public class OrderDO extends BaseDO {
     /**
      * 门店SPU ID集合(逗号分隔)
      */
-    private String storeGoodsId;
+    private String storeSpuId;
 
     /**
      * 链上存证状态

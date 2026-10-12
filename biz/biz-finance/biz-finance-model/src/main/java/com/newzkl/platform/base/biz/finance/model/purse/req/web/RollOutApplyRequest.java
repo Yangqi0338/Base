@@ -22,7 +22,7 @@ public class RollOutApplyRequest {
     /**
      * 转出金额
      *
-     * <p>为正的校验落业务层 (Money 非 Number, 不能用 @Positive)</p>
+     * <p>正数由业务层校验</p>
      */
     @NotNull(message = "转出金额不能为空")
     private Money amount;

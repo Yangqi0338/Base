@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.course.action.controller;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.newzkl.platform.base.biz.course.domain.service.LecturerDomain;
@@ -71,6 +72,7 @@ public class LecturerCategoryController {
      */
     @PostMapping("/enable/{id}")
     @FuncPermission("启用讲师分类")
+    @ApiPending
     public PlatformResult<Boolean> enable(@PathVariable("id") Long id) {
         return PlatformResult.success(lecturerDomain.enableCategory(id));
     }
@@ -83,6 +85,7 @@ public class LecturerCategoryController {
      */
     @PostMapping("/disable/{id}")
     @FuncPermission("禁用讲师分类")
+    @ApiPending
     public PlatformResult<Boolean> disable(@PathVariable("id") Long id) {
         return PlatformResult.success(lecturerDomain.disableCategory(id));
     }
@@ -94,6 +97,7 @@ public class LecturerCategoryController {
      * @return 分类视图
      */
     @GetMapping("/get/{id}")
+    @ApiPending
     public PlatformResult<LecturerCategoryRes> get(@PathVariable("id") Long id) {
         return PlatformResult.success(lecturerDomain.getCategoryById(id));
     }

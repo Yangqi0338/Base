@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.order.model.dto;
 
 import com.newzkl.platform.base.common.core.model.money.Money;
 
+import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -11,11 +12,7 @@ import java.time.LocalDateTime;
 * @author fang
 */
 @Data
-public class SettleGoods{
-	/**
-	 * ID
-	 */
-	private Long id;
+public class SettleGoods extends BaseDTO {
 	/**
 	 * 供应商ID
 	 */

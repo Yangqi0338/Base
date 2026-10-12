@@ -19,5 +19,5 @@ public class OrderRelationVO {
     /**
      * 供应商ID supplier_id
      */
-    private Long supplierId;
+    private Long accountId;
 }

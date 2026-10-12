@@ -59,14 +59,8 @@ public class WithdrawRepositoryImpl implements WithdrawRepository {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public RollOutApplyVO rollOutApplyDetail(Long id) {
-        AccountPurseRollOutDO accountPurseRollOut = rollOutDAO.selectForUpdateById(id);
+        AccountPurseRollOutDO accountPurseRollOut = rollOutDAO.selectById(id);
         return TransferUtils.transfer(accountPurseRollOut, RollOutApplyVO::new);
-    }
-
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public void alterRollOutApplyId(Long id) {
-        rollOutDAO.alterRollOutApplyId(id, SnowflakeGenerator.getSnowflakeId());
     }
 
     @Override
@@ -102,11 +96,6 @@ public class WithdrawRepositoryImpl implements WithdrawRepository {
                 accountWithdrawRecordDAO.getLw(query).orderBy(query)
         );
         return TransferUtils.transferPage(pageList, WithdrawRecordVO.class);
-    }
-
-    @Override
-    public List<RollOutApplyVO> queryWithdrawRecords(RollOutApplyQuery req) {
-        return rollOutDAO.queryWithdrawRecords(req);
     }
 
 }

@@ -43,7 +43,7 @@ public class SupplierVO extends BaseRes {
      */
     private CommonEnum.YesOrNo promisePayState;
     /**
-     * 保证金金额 (Money, 落库 BIGINT 分)
+     * 保证金金额
      */
     private Money promisePayAmount;
     /**
@@ -64,7 +64,7 @@ public class SupplierVO extends BaseRes {
      */
     private SettlementConfigVO periodSetConfig;
     /**
-     * 应付保证金金额 (Money, 落库 BIGINT 分)
+     * 应付保证金金额
      */
     private Money shouldPromisePayAmount;
     /**
@@ -88,11 +88,11 @@ public class SupplierVO extends BaseRes {
      */
     private Integer goodsOnSaleCount;
     /**
-     * 总金额 (Money, 落库 BIGINT 分)
+     * 总金额
      */
     private Money goodsSaleAmount;
     /**
-     * 月金额 (Money, 落库 BIGINT 分)
+     * 月金额
      */
     private Money monthGoodsSaleAmount;
     /**
@@ -144,7 +144,7 @@ public class SupplierVO extends BaseRes {
      */
     private Integer totalRefundNumber;
     /**
-     * 总售后金额 (Money, 落库 BIGINT 分)
+     * 总售后金额
      */
     private Money totalRefundAmount;
 

@@ -60,7 +60,7 @@ public class CourseChapterReq extends BaseReq {
     /**
      * 视频时长
      *
-     * @ext 单位秒(保留2位小数), 落库转百分秒整数
+     * @ext 单位秒(保留2位小数)
      */
     @NotNull(message = "时长")
     private Double durationCentisecond;

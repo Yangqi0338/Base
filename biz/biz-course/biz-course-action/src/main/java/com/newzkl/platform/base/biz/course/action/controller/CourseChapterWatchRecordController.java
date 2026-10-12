@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.course.action.controller;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.newzkl.platform.base.biz.course.domain.service.CourseChapterWatchRecordDomain;
@@ -41,6 +42,7 @@ public class CourseChapterWatchRecordController {
      */
     @PostMapping("/saveOrUpdate")
     @FuncPermission("保存或更新当前用户观看记录")
+    @ApiPending
     public PlatformResult<CourseChapterWatchRecordRes> saveOrUpdate(
             @Validated @RequestBody CourseChapterWatchRecordReq req) {
         req.setUserId(SecurityUtils.getAccountId());
@@ -55,6 +57,7 @@ public class CourseChapterWatchRecordController {
      * @return 观看记录视图
      */
     @GetMapping("/getByUserIdAndChapterId")
+    @ApiPending
     public PlatformResult<CourseChapterWatchRecordRes> getByUserIdAndChapterId(
             @RequestParam("userId") Long userId,
             @RequestParam("courseChapterId") Long courseChapterId) {
@@ -69,6 +72,7 @@ public class CourseChapterWatchRecordController {
      * @return 分页结果
      */
     @PostMapping("/page")
+    @ApiPending
     public PlatformResult<IPage<CourseChapterWatchRecordRes>> page(
             @RequestBody CourseChapterWatchRecordQuery query) {
         return PlatformResult.success(courseChapterWatchRecordDomain.pageQuery(query));
@@ -82,6 +86,7 @@ public class CourseChapterWatchRecordController {
      * @return 观看记录列表
      */
     @GetMapping("/listWatchedByUserIdAndCourseId")
+    @ApiPending
     public PlatformResult<List<CourseChapterWatchRecordRes>> listWatchedByUserIdAndCourseId(
             @RequestParam("userId") Long userId,
             @RequestParam("courseId") Long courseId) {
@@ -97,6 +102,7 @@ public class CourseChapterWatchRecordController {
      */
     @PostMapping("/delete/{id}")
     @FuncPermission("删除观看记录")
+    @ApiPending
     public PlatformResult<Boolean> delete(@org.springframework.web.bind.annotation.PathVariable("id") Long id) {
         return PlatformResult.success(courseChapterWatchRecordDomain.delete(id));
     }
@@ -109,6 +115,7 @@ public class CourseChapterWatchRecordController {
      */
     @PostMapping("/batchDelete")
     @FuncPermission("批量删除观看记录")
+    @ApiPending
     public PlatformResult<Boolean> batchDelete(@Validated @RequestBody IdCommand idListCommand) {
         return PlatformResult.success(courseChapterWatchRecordDomain.batchDelete(idListCommand.getIdList()));
     }

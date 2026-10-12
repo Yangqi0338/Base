@@ -61,7 +61,7 @@ public class SupplierAccountVO extends BaseRes {
      */
     private CommonEnum.YesOrNo promisePayState;
     /**
-     * 保证金金额 (Money, 落库 BIGINT 分)
+     * 保证金金额
      */
     private Money promisePayAmount;
     /**
@@ -86,7 +86,7 @@ public class SupplierAccountVO extends BaseRes {
      */
     private SettlementConfigVO periodSetConfig;
     /**
-     * 应付保证金金额 (Money, 落库 BIGINT 分)
+     * 应付保证金金额
      */
     private Money shouldPromisePayAmount;
     /**

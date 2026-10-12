@@ -87,13 +87,9 @@ public class QueryServiceImpl implements QueryService {
         List<AccountGroupVO> accountGroupVOS =CollUtil.isNotEmpty(memberIds)? accountApi.listAccountByIds(memberIds):Collections.emptyList();
         if (CollUtil.isNotEmpty(accountGroupVOS)){
             Map<Long, AccountGroupVO> accountMap = accountGroupVOS.stream().collect(Collectors.toMap(AccountGroupVO::getId, v -> v));
-            AccountGroupVO memberAccount = accountMap.get(orderVO.getAccountId());
+            AccountGroupVO memberAccount = accountMap.get(orderVO.getSupplierId());
             if (memberAccount != null){
-                orderExt.setUserName(memberAccount.getPhone());
-                orderExt.setNickName(memberAccount.getNickname());
-                orderExt.setMemberHead(memberAccount.getHead());
-                orderVO.setUsername(memberAccount.getPhone());
-                orderVO.setNickname(memberAccount.getNickname());
+                fillMemberInfo(orderVO, orderExt, memberAccount);
             }
         }
 
@@ -157,8 +153,9 @@ public class QueryServiceImpl implements QueryService {
 
         // 4.2 查询物流信息并构建映射
         Map<String, Map<Long, List<DeliverVO>>> deliverMap = this.orderDeliverInfo(orderNoLis);
-        List<OrderVO> orderVOList = TransferUtils.transfers(orderPage.getRecords(), OrderVO.class);
-        List<Long> memberIds = orderVOList.stream().map(OrderVO::getAccountId).collect(Collectors.toList());
+        List<OrderVO> orderVOList = TransferUtils.transfers(orderPage.getRecords(), OrderVO.class,
+                (dto, vo) -> vo.setSpuInfo(dto.getSpuInfoList()));
+        List<Long> memberIds = orderVOList.stream().map(OrderVO::getSupplierId).collect(Collectors.toList());
         List<Long> storeIds = orderVOList.stream().map(OrderVO::getChannelId).distinct().collect(Collectors.toList());
         memberIds.addAll(storeIds);
         memberIds = memberIds.stream().distinct().collect(Collectors.toList());
@@ -169,19 +166,15 @@ public class QueryServiceImpl implements QueryService {
         // ========== 5. 组装交易单聚合VO列表 ==========
         List<OrderAggVO> aggVOList = new ArrayList<>();
         for (OrderVO orderVO : orderVOList) {
-            orderVO.setDiscountAmount(Money.ZERO);
+            if (orderVO.getAmount() != null) {
+                orderVO.getAmount().setDiscountAmount(Money.ZERO);
+            }
             String orderNo = orderVO.getOrderNo();
             OrderAggVO aggVO = new OrderAggVO();
 
             // 5.1 基础信息填充
             aggVO.setOrderVO(orderVO);
             aggVO.setSkuOrderList(skuOrderMapByOrderNo.getOrDefault(orderVO.getOrderNo(), new ArrayList<>()));
-
-            // 5.1.1 渠道类型取自SKU订单: 商品维度字段已下沉 sku_order, 交易单本体不再冗余
-            List<SkuOrderVO> skuOrders = aggVO.getSkuOrderList();
-            if (CollUtil.isNotEmpty(skuOrders)) {
-                orderVO.setSpuChannelType(skuOrders.get(0).getSpuChannelType());
-            }
 
             // 5.2 处理交易单扩展信息
             OrderExt orderExt = Optional.ofNullable(orderVO.getOrderExt()).orElseGet(OrderExt::new);
@@ -192,13 +185,9 @@ public class QueryServiceImpl implements QueryService {
                 orderExt.setStoreName(storeRPCVO.getName());
                 orderExt.setStoreHead(storeRPCVO.getLogo());
             }
-            AccountGroupVO memberAccount = accountMap.get(orderVO.getAccountId());
+            AccountGroupVO memberAccount = accountMap.get(orderVO.getSupplierId());
             if (memberAccount != null){
-                orderExt.setUserName(memberAccount.getPhone());
-                orderExt.setNickName(memberAccount.getNickname());
-                orderExt.setMemberHead(memberAccount.getHead());
-                orderVO.setUsername(memberAccount.getPhone());
-                orderVO.setNickname(memberAccount.getNickname());
+                fillMemberInfo(orderVO, orderExt, memberAccount);
             }
             orderVO.setOrderExt(orderExt);
             // 5.3 处理退款状态
@@ -234,21 +223,17 @@ public class QueryServiceImpl implements QueryService {
         return resultPage;
     }
     @Override
-    public List<Long> orderIdList(OrderQuery orderQuery) {
-        return orderRepository.orderIdList(orderQuery);
-    }
-    @Override
     public List<String> orderNoList(OrderQuery orderQuery) {
         return orderRepository.orderNoList(orderQuery);
     }
     @Override
-    public List<OrderStateVO> accountOrderState(Long accountId, List<Long> orderIdList) {
-        return orderRepository.accountOrderState(accountId, orderIdList);
+    public List<OrderStateVO> accountOrderState(Long accountId, List<String> orderNoList) {
+        return orderRepository.accountOrderState(accountId, orderNoList);
     }
 
     @Override
-    public OrderRelationVO orderRelation(Long orderId, Long spuId) {
-        return orderRepository.orderRelation(orderId, spuId);
+    public OrderRelationVO orderRelation(String orderNo, Long spuId) {
+        return orderRepository.orderRelation(orderNo, spuId);
     }
 
     @Override
@@ -320,5 +305,19 @@ public class QueryServiceImpl implements QueryService {
                 }
             }
         }
+    }
+
+    /**
+     * 会员展示信息填充: orderExt 快照 + OrderVO.member 值对象(平铺出参 memberName/memberImg/memberPhone)
+     */
+    private void fillMemberInfo(OrderVO orderVO, OrderExt orderExt, AccountGroupVO memberAccount) {
+        orderExt.setUserName(memberAccount.getPhone());
+        orderExt.setNickName(memberAccount.getNickname());
+        orderExt.setMemberHead(memberAccount.getHead());
+        OrderAccountInfo member = new OrderAccountInfo();
+        member.setName(memberAccount.getNickname());
+        member.setImg(memberAccount.getHead());
+        member.setPhone(memberAccount.getPhone());
+        orderVO.setMember(member);
     }
 }

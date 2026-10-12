@@ -44,7 +44,7 @@ public class SupplierDO extends BaseDO {
     private CommonEnum.YesOrNo promisePayState;
     /**
      * 保证金金额
-     * @ext Money, 落库 BIGINT 分
+     * @ext 金额(分)
      */
     private Money promisePayAmount;
     /**
@@ -67,7 +67,7 @@ public class SupplierDO extends BaseDO {
     private SettlementConfigVO periodSetConfig;
     /**
      * 应付保证金金额
-     * @ext Money, 落库 BIGINT 分
+     * @ext 金额(分)
      */
     private Money shouldPromisePayAmount;
     /**

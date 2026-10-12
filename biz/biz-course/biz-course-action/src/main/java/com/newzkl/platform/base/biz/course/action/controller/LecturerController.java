@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.course.action.controller;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.newzkl.platform.base.biz.course.domain.service.LecturerDomain;
@@ -71,6 +72,7 @@ public class LecturerController {
      */
     @PostMapping("/enable/{id}")
     @FuncPermission("启用讲师")
+    @ApiPending
     public PlatformResult<Boolean> enable(@PathVariable("id") Long id) {
         return PlatformResult.success(lecturerDomain.enable(id));
     }
@@ -83,6 +85,7 @@ public class LecturerController {
      */
     @PostMapping("/disable/{id}")
     @FuncPermission("禁用讲师")
+    @ApiPending
     public PlatformResult<Boolean> disable(@PathVariable("id") Long id) {
         return PlatformResult.success(lecturerDomain.disable(id));
     }
@@ -94,6 +97,7 @@ public class LecturerController {
      * @return 讲师视图
      */
     @GetMapping("/get/{id}")
+    @ApiPending
     public PlatformResult<LecturerRes> get(@PathVariable("id") Long id) {
         return PlatformResult.success(lecturerDomain.getById(id));
     }
@@ -126,6 +130,7 @@ public class LecturerController {
      * @return 讲师视图
      */
     @GetMapping("/getByMainAccountId/{mainAccountId}")
+    @ApiPending
     public PlatformResult<LecturerRes> getByMainAccountId(@PathVariable("mainAccountId") Long mainAccountId) {
         return PlatformResult.success(lecturerDomain.getByMainAccountId(mainAccountId));
     }
@@ -138,6 +143,7 @@ public class LecturerController {
      */
     @PostMapping("/delete/{id}")
     @FuncPermission("删除讲师")
+    @ApiPending
     public PlatformResult<Boolean> delete(@PathVariable("id") Long id) {
         return PlatformResult.success(lecturerDomain.delete(id));
     }

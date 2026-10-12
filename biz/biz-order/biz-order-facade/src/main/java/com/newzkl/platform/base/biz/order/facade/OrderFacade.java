@@ -8,7 +8,7 @@ import com.newzkl.platform.base.biz.order.facade.model.api.order.*;
 import com.newzkl.platform.base.biz.order.facade.model.hdh.OrderCallbackRequest;
 import com.newzkl.platform.base.biz.order.facade.model.order.*;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 
 import java.util.Collection;
@@ -65,11 +65,11 @@ public interface OrderFacade {
      /**
       * 交易单关系
       *
-      * @param orderId
+      * @param orderNo
       * @param spuId
       * @return
       */
-     OrderRelationVO orderRelation(Long orderId, Long spuId);
+     OrderRelationVO orderRelation(String orderNo, Long spuId);
 
      /**
       * 订单渠道商支付

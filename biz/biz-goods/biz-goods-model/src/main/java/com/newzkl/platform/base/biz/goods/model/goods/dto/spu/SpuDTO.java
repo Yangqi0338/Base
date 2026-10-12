@@ -134,25 +134,21 @@ public class SpuDTO extends BaseDTO {
      */
     private String lastRefuseReason;
     /**
-     * 冗余: 市场价 (Money, 落库 BIGINT 分)
+     * 冗余: 市场价
      */
     private Money marketPrice;
     /**
-     * 冗余: 供货价 (Money, 落库 BIGINT 分)
+     * 冗余: 供货价
      */
     private Money supplyPrice;
     /**
-     * 冗余: 销售价(to channel) (Money, 落库 BIGINT 分)
+     * 冗余: 销售价(to channel)
      */
     private Money salePrice;
     /**
-     * 冗余: 建议零售价(to c) (Money, 落库 BIGINT 分)
+     * 冗余: 建议零售价(to c)
      */
     private Money unitPrice;
-    /**
-     * 虚拟销量(创建时随机 0~10000)
-     */
-    private Integer virtualSaleNum;
     /**
      * 规格类型
      * @see SpuEnum.SpecType
@@ -167,7 +163,7 @@ public class SpuDTO extends BaseDTO {
      */
     private Boolean refresh;
     /**
-     * 最大利润 (Money, 落库 BIGINT 分)
+     * 最大利润
      */
     private Money maxProfit;
     /**
@@ -175,7 +171,7 @@ public class SpuDTO extends BaseDTO {
      */
     private Long supplierId;
     /**
-     * 扩展字段 (对应 spu.expand JSON 列, 对象直传)
+     * 扩展字段 (对象直传)
      */
     private SpuExpandVO expand;
 

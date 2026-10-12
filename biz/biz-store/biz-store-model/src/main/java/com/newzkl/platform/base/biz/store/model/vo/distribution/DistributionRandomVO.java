@@ -22,7 +22,7 @@ public class DistributionRandomVO {
     private Long goodsId;
 
     /**
-     * 销售价 (Money, 落库 BIGINT 分)
+     * 销售价
      */
     private Money sellPrice;
 

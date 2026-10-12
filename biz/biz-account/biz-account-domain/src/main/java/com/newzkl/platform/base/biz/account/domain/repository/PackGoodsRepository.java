@@ -32,7 +32,7 @@ public interface PackGoodsRepository {
      * @param res 礼包数据
      * @return 更新后的礼包
      */
-    PackGoodsRes updateById(PackGoodsRes res);
+    boolean updateById(PackGoodsRes res);
 
     /**
      * 按ID批量物理删除礼包商品

@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /** {@link StoreGoodsApi} 的 RPC 适配器。 */
-@Component
+@Component("marketStoreGoodsApi")
 public class StoreGoodsApiImpl implements StoreGoodsApi {
 
     @RpcReference

@@ -29,4 +29,9 @@ public class StoreInfoRpcVO implements Serializable {
      * 门店LOGO
      */
     private String logo;
+
+    /**
+     * 已发布样式编码
+     */
+    private String styleCode;
 }

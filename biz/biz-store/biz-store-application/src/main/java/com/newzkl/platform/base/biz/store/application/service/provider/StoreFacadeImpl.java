@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.store.application.service.provider;
 
 import cn.hutool.core.lang.Opt;
 import com.newzkl.platform.base.biz.store.domain.store.service.StoreDomain;
+import com.newzkl.platform.base.biz.store.domain.store.service.StoreAccountDomain;
 import com.newzkl.platform.base.biz.store.facade.StoreFacade;
 import com.newzkl.platform.base.biz.store.facade.model.StoreInfoRpcVO;
 import com.newzkl.platform.base.biz.store.facade.model.StoreRegisterReq;
@@ -31,6 +32,9 @@ public class StoreFacadeImpl implements StoreFacade {
 
     @Autowired
     private StoreDomain storeDomain;
+
+    @Autowired
+    private StoreAccountDomain storeAccountDomain;
 
     @Override
     public boolean openStore(StoreRegisterReq req) {
@@ -68,6 +72,28 @@ public class StoreFacadeImpl implements StoreFacade {
         vo.setId(storeDTO.getId());
         vo.setName(storeDTO.getName());
         vo.setLogo(storeDTO.getLogo());
+        vo.setStyleCode(storeDTO.getStyleCode());
         return vo;
+    }
+
+    @Override
+    public StoreInfoRpcVO storeById(Long storeId) {
+        if (storeId == null) {
+            return null;
+        }
+        return TransferUtils.transfer(storeDomain.store(storeId), StoreInfoRpcVO::new);
+    }
+
+    @Override
+    public Long defaultStoreId(Long accountId) {
+        return storeAccountDomain.getDefultStoreId(accountId);
+    }
+
+    @Override
+    public void updateStyleCode(Long storeId, String styleCode) {
+        StoreReq req = new StoreReq();
+        req.setId(storeId);
+        req.setStyleCode(styleCode);
+        storeDomain.storeSave(req);
     }
 }

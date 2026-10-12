@@ -68,7 +68,7 @@ public class StoreAccountRes implements Serializable {
      */
 
     /**
-     * 支付金额 (Money, 落库 BIGINT 分)
+     * 支付金额
      */
 
     /**
@@ -86,7 +86,7 @@ public class StoreAccountRes implements Serializable {
     private LocalDateTime lastPayTime;
 
     /**
-     * 最后支付金额 (Money, 落库 BIGINT 分)
+     * 最后支付金额
      */
     private Money lastPayAmount;
 

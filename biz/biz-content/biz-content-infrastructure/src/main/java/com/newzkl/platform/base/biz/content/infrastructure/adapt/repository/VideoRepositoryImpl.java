@@ -2,7 +2,7 @@ package com.newzkl.platform.base.biz.content.infrastructure.adapt.repository;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.VideoRepository;
-import com.newzkl.platform.base.biz.content.infrastructure.dao.ContentVideoDAO;
+import com.newzkl.platform.base.biz.content.infrastructure.dao.VideoDAO;
 import com.newzkl.platform.base.biz.content.infrastructure.entity.VideoDO;
 import com.newzkl.platform.base.biz.content.model.enums.RecommendGroupEnum;
 import com.newzkl.platform.base.biz.content.model.video.entity.VideoDTO;
@@ -45,29 +45,29 @@ import java.util.List;
 @RequiredArgsConstructor
 public class VideoRepositoryImpl implements VideoRepository {
 
-    private final ContentVideoDAO contentVideoDAO;
+    private final VideoDAO videoDAO;
 
     @Override
     public void save(VideoReq req) {
         VideoDO videoDO = TransferUtils.transfer(req, VideoDO::new);
         videoDO.setIsVisible(CommonEnum.YesOrNo.YES);
-        contentVideoDAO.insert(videoDO);
+        videoDAO.insert(videoDO);
     }
 
     @Override
     public void deleteById(Long id) {
-        contentVideoDAO.deleteById(id);
+        videoDAO.deleteById(id);
     }
 
     @Override
     public void update(VideoReq req) {
-        contentVideoDAO.updateById(TransferUtils.transfer(req, VideoDO::new));
+        videoDAO.updateById(TransferUtils.transfer(req, VideoDO::new));
     }
 
     @Override
     public Page<VideoRes> getVideoPage(VideoPageQuery query) {
         // 旧: videoDAO.selectVideoPage 跨库 JOIN 取互动数, Base 分库不可用, 改纯条件重写; 互动数走跨域降级
-        Page<VideoDO> page = contentVideoDAO.selectPage(RepositorySupport.page(query),
+        Page<VideoDO> page = videoDAO.selectPage(RepositorySupport.page(query),
                 new BaseLambdaQueryWrapper<VideoDO>()
                         .notEmptyLike(VideoDO::getName, query.getName())
                         .notEmptyEq(VideoDO::getIsVisible, query.getIsVisible())
@@ -83,7 +83,7 @@ public class VideoRepositoryImpl implements VideoRepository {
     @Override
     public List<VideoDTO> getVideoList(VideoQuery query) {
         // 旧: buildLikeNumAndSharesNum 填充点赞/分享数(跨域降级, 暂不填充)
-        return TransferUtils.transfers(contentVideoDAO.selectList(buildListWrapper(query)), VideoDTO::new);
+        return TransferUtils.transfers(videoDAO.selectList(buildListWrapper(query)), VideoDTO::new);
     }
 
     @Override
@@ -93,7 +93,7 @@ public class VideoRepositoryImpl implements VideoRepository {
             query.setIsVisible(1);
         }
         // 旧: buildLikeNumAndSharesNum 填充点赞/分享数(跨域降级, 暂不填充)
-        return TransferUtils.transfers(contentVideoDAO.selectList(buildListWrapper(query)), VideoRes::new);
+        return TransferUtils.transfers(videoDAO.selectList(buildListWrapper(query)), VideoRes::new);
     }
 
     /**
@@ -132,14 +132,14 @@ public class VideoRepositoryImpl implements VideoRepository {
 
     @Override
     public VideoDTO getById(Long id) {
-        return TransferUtils.transfer(contentVideoDAO.selectById(id), VideoDTO::new);
+        return TransferUtils.transfer(videoDAO.selectById(id), VideoDTO::new);
     }
 
     @Override
     public VideoDTO getVideoByIdForView(Long id) {
         // 旧 domain 层: C端角色(MEMBER)访问不可见视频抛异常, 角色判断下沉至此
         boolean isVisibleHack = AccountEnum.Identity.MEMBER.equals(SecurityUtils.getIdentity());
-        VideoDO videoDO = contentVideoDAO.selectById(id);
+        VideoDO videoDO = videoDAO.selectById(id);
         // 旧: CommonEnum.Switch.OFF.getCode() 判不可见, Base 无 CommonEnum.Switch, 用字面量 0
         if (videoDO == null || (isVisibleHack && Integer.valueOf(0).equals(videoDO.getIsVisible()))) {
             ThrowsException.exception(BaseErrorCode.NODATA, "视频");
@@ -166,7 +166,7 @@ public class VideoRepositoryImpl implements VideoRepository {
     public List<VideoRes> userIssueVideoList(VideoPageQuery query) {
         // 旧: selectVideoPage 跨库 JOIN, 改纯条件分页; 只查可见视频
         query.setIsVisible(1);
-        Page<VideoDO> page = contentVideoDAO.selectPage(RepositorySupport.page(query),
+        Page<VideoDO> page = videoDAO.selectPage(RepositorySupport.page(query),
                 new BaseLambdaQueryWrapper<VideoDO>()
                         .notEmptyLike(VideoDO::getName, query.getName())
                         .notEmptyEq(VideoDO::getIsVisible, query.getIsVisible())

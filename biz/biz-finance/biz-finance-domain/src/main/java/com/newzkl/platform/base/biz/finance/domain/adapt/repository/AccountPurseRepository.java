@@ -45,10 +45,10 @@ public interface AccountPurseRepository {
     /**
      * 批量查询客户收益
      *
-     * @param req
+     * @param query
      * @return
      */
-    List<BatchQueryAccountPurseRes> batchQueryAccountEarning(BatchAccountPurseQuery req);
+    List<BatchQueryAccountPurseRes> batchQueryAccountEarning(AccountPurseQuery query);
 
 
     /**
@@ -128,7 +128,9 @@ public interface AccountPurseRepository {
      *
      * @return
      */
-    TotalSupplierSettleDataRes querySupplierSettleData();
+    Money querySupplierTotalSettle();
+
+    Money querySupplierSellAfter();
 
 
 }

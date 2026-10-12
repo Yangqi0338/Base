@@ -1,0 +1,78 @@
+package com.newzkl.platform.base.biz.order.model.vo;
+
+import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum;
+import lombok.Data;
+
+import java.io.Serializable;
+import java.util.List;
+
+/**
+ * 订单 SPU 快照信息
+ * <p>
+ * SpuOrder 层裁撤后, 商品(SPU)/规格(SKU)冗余信息内嵌进 SkuOrder
+ */
+@Data
+public class OrderSpuInfo implements Serializable {
+
+    /**
+     * id
+     */
+    private String id;
+
+    /**
+     * 名称
+     */
+    private String name;
+
+    /**
+     * 供应商ID
+     */
+    private Long supplierId;
+
+    /**
+     * 供应商名称
+     */
+    private String supplierName;
+
+    /**
+     * 主图
+     */
+    private String img;
+
+    /**
+     * 销售属性
+     */
+    private List<String> saleAttribute;
+
+    /**
+     * 供货价
+     */
+    private Money supplierPrice;
+
+    /**
+     * 采购价
+     */
+    private Money salePrice;
+
+    /**
+     * 铺货价
+     */
+    private Money storePrice;
+
+    /**
+     * 渠道类型
+     */
+    private SpuEnum.ChannelType channelType;
+
+    /**
+     * 订单来源平台
+     */
+    private ThirdPartyOrderEnum.PlatformTypeEnum platformType;
+
+    /**
+     * 外部Id
+     */
+    private String outId;
+}

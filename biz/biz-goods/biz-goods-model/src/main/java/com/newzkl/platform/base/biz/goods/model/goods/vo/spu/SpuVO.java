@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.goods.model.goods.vo.spu;
 
-import cn.hutool.core.util.NumberUtil;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
@@ -66,10 +65,6 @@ public class SpuVO extends BaseRes implements Serializable {
      */
     private String outSpuId;
     /**
-     * 商品类型 0:实物商品 1:课程 2:服务 (查询)
-     */
-    private Integer goodsType;
-    /**
      * 账号ID (查询) 0 平台 1 怡亚通
      */
     private Long accountId;
@@ -111,15 +106,15 @@ public class SpuVO extends BaseRes implements Serializable {
      */
     private Integer selectionNum;
     /**
-     * 平台销售额 (Money, 落库 BIGINT 分)
+     * 平台销售额
      */
     private Money adminSaleAmount;
     /**
-     * 渠道商销售额 (Money, 落库 BIGINT 分)
+     * 渠道商销售额
      */
     private Money channelSaleAmount;
     /**
-     * 销售金额 (Money, 落库 BIGINT 分)
+     * 销售金额
      */
     private Money saleAmount;
     /**
@@ -145,48 +140,41 @@ public class SpuVO extends BaseRes implements Serializable {
      */
     private AccountEnum.Identity identity;
     /**
-     * 供应商销售金额 (Money, 落库 BIGINT 分)
+     * 供应商销售金额
      */
     private Money supplierSaleAmount;
     /**
-     * 最大利润 (Money, 落库 BIGINT 分)
+     * 最大利润
      */
     private Money maxProfit;
     /**
-     * 冗余: 市场价 (Money, 落库 BIGINT 分)
+     * 冗余: 市场价
      */
     private Money marketPrice;
     /**
-     * 冗余: 供货价 (Money, 落库 BIGINT 分)
+     * 冗余: 供货价
      */
     private Money supplyPrice;
     /**
-     * 冗余: 供货价起始 (Money, 落库 BIGINT 分)
+     * 冗余: 供货价起始
      */
     private Money supplyPriceBegan;
     /**
-     * 冗余: 供货价结束 (Money, 落库 BIGINT 分)
+     * 冗余: 供货价结束
      */
     private Money supplyPriceEnd;
     /**
-     * 冗余: 销售价 (Money, 落库 BIGINT 分)
+     * 冗余: 销售价
      */
     private Money salePrice;
     /**
-     * 冗余: 建议零售价 (Money, 落库 BIGINT 分)
+     * 冗余: 建议零售价
      */
     private Money unitPrice;
     /**
-     * 虚拟销量
+     * 销量
      */
-    private Integer saleNum;
-    /**
-     * 虚拟销量
-     */
-    private Integer virtualSaleNum;
-    public Integer getSellNum() {
-        return NumberUtil.add(this.virtualSaleNum, this.saleNum).intValue();
-    }
+    private Integer sellNum;
     /**
      * 冗余: 毛利率
      */
@@ -239,7 +227,7 @@ public class SpuVO extends BaseRes implements Serializable {
     private String industryName;
 
     /**
-     * 扩展字段 (对应 spu.expand JSON 列, 由 {@code @JsonUnwrapped} 平展输出, 对外契约不变)
+     * 扩展字段 (由 {@code @JsonUnwrapped} 平展输出, 对外契约不变)
      */
     @JsonUnwrapped
     private SpuExpandVO expand;

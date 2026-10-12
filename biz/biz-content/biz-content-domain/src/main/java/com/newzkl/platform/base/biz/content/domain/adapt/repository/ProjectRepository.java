@@ -5,6 +5,7 @@ import com.newzkl.platform.base.biz.content.model.project.query.ProjectQuery;
 import com.newzkl.platform.base.biz.content.model.project.req.ProjectSaveReq;
 import com.newzkl.platform.base.biz.content.model.project.res.ProjectListRes;
 import com.newzkl.platform.base.biz.content.model.project.res.ProjectRes;
+import com.newzkl.platform.base.biz.content.model.project.res.ProjectVideoRes;
 
 import java.util.List;
 
@@ -16,13 +17,21 @@ import java.util.List;
 public interface ProjectRepository {
 
     /**
-     * 项目详情 (含视频列表与当前账号意向态)
+     * 项目详情 (含当前账号意向态)
      *
      * @param accountId 当前登录账号 id, 为空时意向态返回 false
      * @param id        项目主键
      * @return 项目详情, 不存在时返回 null
      */
     ProjectRes detail(Long accountId, Long id);
+
+    /**
+     * 查询项目视频列表。
+     *
+     * @param projectId 项目主键
+     * @return 视频列表
+     */
+    List<ProjectVideoRes> queryProjectVideos(Long projectId);
 
     /**
      * 项目列表 (不分页)

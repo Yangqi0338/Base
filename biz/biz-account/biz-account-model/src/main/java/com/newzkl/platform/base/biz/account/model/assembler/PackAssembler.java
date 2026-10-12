@@ -36,7 +36,7 @@ public interface PackAssembler {
      * 礼包订单出参 → 预单出参
      *
      * <p>id / packLevel / packType / levelName / accountId 同名映射;
-     * amount (Money) 由 {@code @AfterMapping} 从 Integer 分转换入</p>
+     * amount 由 {@code @AfterMapping} 从分值转换入</p>
      */
     PackOrderPreRes orderRes2PreRes(PackOrderRes res);
 
@@ -44,7 +44,7 @@ public interface PackAssembler {
      * 礼包订单领域实体 → 预单出参
      *
      * <p>id / packLevel / packType / levelName / accountId 同名映射;
-     * amount (Integer→Money) 由 {@code @AfterMapping} 分转换入</p>
+     * amount 由 {@code @AfterMapping} 从分值转换入</p>
      */
     PackOrderPreRes packOrder2PreRes(PackOrderDTO packOrder);
 

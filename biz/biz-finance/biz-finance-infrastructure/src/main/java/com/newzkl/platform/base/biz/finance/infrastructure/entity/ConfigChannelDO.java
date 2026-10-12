@@ -48,7 +48,7 @@ public class ConfigChannelDO extends BaseDO {
 
     /**
      * 选品范围
-     * @see ChannelEnum.Scope
+     * @see ChannelEnum.PalletScope
      */
-    private ChannelEnum.Scope palletScope;
+    private ChannelEnum.PalletScope palletScope;
 }

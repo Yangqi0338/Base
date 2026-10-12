@@ -25,4 +25,9 @@ public class GoodsSeatProvider implements GoodsSeatFacade {
     public void goodsAuditFailAddGoodsSeat(Long supplierId, String spuCode) {
         goodsSeatService.goodsAuditFailAddGoodsSeat(supplierId, spuCode);
     }
+
+    @Override
+    public void channelSubGoodsSeat(Long channelId, Integer num, String joinRecordKey) {
+        goodsSeatService.channelSubGoodsSeat(channelId, num, joinRecordKey);
+    }
 }

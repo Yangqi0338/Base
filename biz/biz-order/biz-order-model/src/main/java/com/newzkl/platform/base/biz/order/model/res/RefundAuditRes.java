@@ -1,7 +1,7 @@
 package com.newzkl.platform.base.biz.order.model.res;
 
 import com.newzkl.platform.base.biz.order.model.dto.RefundDTO;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 

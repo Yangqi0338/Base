@@ -112,10 +112,6 @@ public class SpuDO extends BaseDO {
      */
     private Money unitPrice;
 	/**
-	 * 虚拟销量(创建时随机 0~10000)
-	 */
-    private Integer virtualSaleNum;
-	/**
 	 * 渠道类型
 	 */
     private SpuEnum.ChannelType channelType;

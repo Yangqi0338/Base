@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.course.action.controller;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.newzkl.platform.base.biz.course.domain.service.CourseDomain;
@@ -45,6 +46,7 @@ public class AppCourseController {
      * @return 课程视图, isPay 为当前用户是否已购买
      */
     @GetMapping("/get/{id}")
+    @ApiPending
     public PlatformResult<AppCourseRes> get(@PathVariable("id") Long id) {
         return PlatformResult.success(courseDomain.appGetById(id));
     }
@@ -56,6 +58,7 @@ public class AppCourseController {
      * @return 课程视图, isPay 为当前用户是否已购买
      */
     @GetMapping("/getByNo/{courseNo}")
+    @ApiPending
     public PlatformResult<CourseRes> getByNum(@PathVariable("courseNo") String courseNo) {
         return PlatformResult.success(courseDomain.appGetByCourseNo(courseNo));
     }

@@ -70,7 +70,7 @@ public class CourseChapterRes extends BaseRes {
     private LocalDateTime publishTime;
 
     /**
-     * 视频时长, 单位秒(由库中百分秒换算)
+     * 视频时长, 单位秒
      */
     private Double durationCentisecond;
 

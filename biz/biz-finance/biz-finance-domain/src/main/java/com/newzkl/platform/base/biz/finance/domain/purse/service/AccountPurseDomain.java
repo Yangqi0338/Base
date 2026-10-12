@@ -46,10 +46,10 @@ public interface AccountPurseDomain {
     /**
      * 批量查询客户收益
      *
-     * @param req
+     * @param query
      * @return
      */
-    List<BatchQueryAccountPurseRes> batchQueryAccountEarning(BatchAccountPurseQuery req);
+    List<BatchQueryAccountPurseRes> batchQueryAccountEarning(AccountPurseQuery query);
 
     /**
      * 增加账户金额 + 变动记录

@@ -118,13 +118,13 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
         Long channelId = SecurityUtils.getAccountId();
 
         // 1. 查询渠道商配置
-        ChannelEnum.Scope palletScope = financeApi.getPalletScope(channelId);
+        ChannelEnum.PalletScope palletScope = financeApi.getPalletScope(channelId);
 
         SpuQuery spuQuery = new SpuQuery().reset(req);
         spuQuery.setName(req.getGoodsName());
         spuQuery.setSortField(req.getSortField());
         spuQuery.setSortMode(req.getSortMode());
-        if (ChannelEnum.Scope.BIND_MARKET == palletScope) {
+        if (ChannelEnum.PalletScope.BIND_MARKET == palletScope) {
             // 绑定的市场商品：查询绑定了什么市场，市场有什么商品，将并集的 spu id 传入 spu facade
             List<MarketGoodsRelationDTO> relationList = queryBindMarketGoods(req, channelId);
             List<Long> allSpuIds = relationList.stream().map(MarketGoodsRelationDTO::getGoodsId).distinct().toList();
@@ -298,10 +298,10 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
     public ChannelSelectionScopeDTO filterSelectionScope(Long channelId, List<Long> spuIds) {
         ChannelSelectionScopeDTO dto = new ChannelSelectionScopeDTO();
         // 范围口径与 channelQuerySelectGoodsList 一致: 财务配置 palletScope, null 默认全平台
-        ChannelEnum.Scope scope = financeApi.getPalletScope(channelId);
-        dto.setScope(scope != null ? scope : ChannelEnum.Scope.ALL_PLATFORM);
+        ChannelEnum.PalletScope palletScope = financeApi.getPalletScope(channelId);
+        dto.setPalletScope(palletScope != null ? palletScope : ChannelEnum.PalletScope.ALL_PLATFORM);
         // 全平台 = 候选全部可选; 绑定市场 = 只判定候选这批商品是否落在绑定市场内
-        if (dto.getScope() == ChannelEnum.Scope.BIND_MARKET) {
+        if (dto.getPalletScope() == ChannelEnum.PalletScope.BIND_MARKET) {
             dto.setSpuIds(goodsRelationRepository.channelSelectableSpuIds(channelId, spuIds));
         } else {
             dto.setSpuIds(spuIds != null ? spuIds : List.of());

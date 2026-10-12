@@ -2,11 +2,11 @@ package com.newzkl.platform.base.biz.store.domain.storeGoods.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.collection.CollectionUtil;
+import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreGoodsRepository;
-import com.newzkl.platform.base.common.ddd.spi.GoodsSalesProvider;
 import com.newzkl.platform.base.biz.store.domain.storeGoods.StoreGoodsDomain;
 import com.newzkl.platform.base.biz.store.model.dto.distribution.ChannelGoodsRecordDTO;
 import com.newzkl.platform.base.biz.store.model.dto.distribution.StateNotifyDTO;
@@ -20,11 +20,7 @@ import com.newzkl.platform.base.biz.store.model.req.distribution.GoodsStateAlter
 import com.newzkl.platform.base.biz.store.model.res.distribution.DistributionGoodsDetailRes;
 import com.newzkl.platform.base.biz.store.model.res.distribution.DistributionGoodsListRes;
 import com.newzkl.platform.base.biz.store.model.rpc.distribution.DistributionRandomRPCVO;
-import com.newzkl.platform.base.biz.store.model.vo.distribution.DistributionCategoryVO;
-import com.newzkl.platform.base.biz.store.model.vo.distribution.DistributionGoodsInfoVO;
-import com.newzkl.platform.base.biz.store.model.vo.distribution.DistributionGoodsListOPVO;
-import com.newzkl.platform.base.biz.store.model.vo.distribution.DistributionRandomVO;
-import com.newzkl.platform.base.biz.store.model.vo.distribution.StoreGoodsInfoVO;
+import com.newzkl.platform.base.biz.store.model.vo.distribution.*;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
@@ -33,11 +29,11 @@ import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.ApiSkuVO;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
-import com.newzkl.platform.base.common.ddd.facade.GoodsSellNumVO;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.constant.MarketErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
+import com.newzkl.platform.base.common.ddd.spi.GoodsSalesProvider;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
@@ -216,9 +212,9 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     }
 
     @Override
-    public void goodsDistribution(Long channelId, Long goodsId, boolean proprietary) {
+    public void goodsDistribution(Long channelId, Long goodsId) {
         // 查询商品信息，若不是自营商品，必须有选品数据支持,若查不到市场id则判定为未选品
-        DistributionGoodsInfoVO distributionGoodsInfoVO = storeGoodsRepository.queryGoodsDistribution(goodsId, proprietary, channelId);
+        DistributionGoodsInfoVO distributionGoodsInfoVO = storeGoodsRepository.queryGoodsDistribution(goodsId, channelId);
         if (distributionGoodsInfoVO == null) {
             throw new PlatformException(MarketErrorCode.NOT_EXIST_OR_STATE_ERROR);
         }
@@ -327,7 +323,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         goodsInfo.setName(distributionGoodsInfoVO.getName());
         goodsInfo.setImg(distributionGoodsInfoVO.getImg());
         storeGoods.setGoodsInfo(goodsInfo);
-        storeGoods.setVirtualSaleNum(distributionGoodsInfoVO.getVirtualSaleNum());
+        storeGoods.setVirtualSaleNum(RandomUtil.randomInt(0, 1001));
         storeGoods.setMarketId(distributionGoodsInfoVO.getMarketId());
         storeGoods.setDataType(distributionGoodsInfoVO.getSkuId() == 0 ? StoreGoodsEnum.Type.SPU : StoreGoodsEnum.Type.SKU);
         storeGoods.setStoreId(channelId);
@@ -483,48 +479,6 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     }
 
     @Override
-    public Integer getStoreGoodsTotalSellNum(Long distributionId) {
-        StoreGoodsDTO dto = CollUtil.getFirst(storeGoodsRepository.getByIds(List.of(distributionId)));
-        if (dto == null || StoreGoodsEnum.State.LISTED != dto.getGoodsState()) {
-            return null;
-        }
-        return totalSellNum(dto);
-    }
-
-    @Override
-    public List<GoodsSellNumVO> queryGoodsSellNum(List<Long> distributionIds) {
-        // 通用查询出 sellNum + goodsInfo, 内存与虚拟销量求和 (原 join spu SQL 已删)
-        return storeGoodsRepository.getByIds(distributionIds).stream()
-                .filter(dto -> StoreGoodsEnum.State.LISTED == dto.getGoodsState())
-                .map(dto -> {
-                    GoodsSellNumVO vo = new GoodsSellNumVO();
-                    vo.setId(dto.getId());
-                    vo.setNum(totalSellNum(dto));
-                    return vo;
-                })
-                .toList();
-    }
-
-    @Override
-    public Integer getStoreTotalSellNum(Long storeId) {
-        StoreGoodsQuery query = new StoreGoodsQuery();
-        query.setStoreId(storeId);
-        query.setState(StoreGoodsEnum.State.LISTED);
-        return storeGoodsRepository.queryDistributionsList(query).stream()
-                .mapToInt(this::totalSellNum)
-                .sum();
-    }
-
-    /**
-     * 行总销量 = sell_num + virtual_sale_num (铺货行 sell_num 可空, null→0)
-     */
-    private int totalSellNum(StoreGoodsDTO dto) {
-        int sellNum = dto.getSellNum() == null ? 0 : dto.getSellNum();
-        int virtualSaleNum = dto.getVirtualSaleNum() == null ? 0 : dto.getVirtualSaleNum();
-        return sellNum + virtualSaleNum;
-    }
-
-    @Override
     public StoreGoodsDTO queryDistributionsByCondition(StoreGoodsQuery query) {
         return storeGoodsRepository.queryOneDistributions(query);
     }
@@ -621,40 +575,46 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public int copyModelShopGoods(Long modelShopChannelId, Long channelId, List<Long> goodsIdList) {
+    public int syncModelShopGoods(Long modelShopChannelId, Long channelId, List<Long> goodsIdList) {
         if (modelShopChannelId == null || channelId == null || CollUtil.isEmpty(goodsIdList)) {
             return 0;
         }
-        // 防御性再过滤一次目标已有铺货
-        List<Long> waitCopy = filterNotDistributedGoodsIds(channelId, goodsIdList);
-        if (CollUtil.isEmpty(waitCopy)) {
-            return 0;
-        }
-        // 取样板店渠道商的铺货源行(SPU+SKU 级)
+        List<Long> spuIds = goodsIdList.stream().filter(Objects::nonNull).distinct().toList();
         StoreGoodsQuery query = new StoreGoodsQuery();
         query.resetQueryList();
         query.setChannelId(modelShopChannelId);
         query.setStoreId(modelShopChannelId);
-        query.setGoodsIds(waitCopy);
+        query.setGoodsIds(spuIds);
+        query.setDataType(StoreGoodsEnum.Type.SPU);
         List<StoreGoodsDTO> sourceList = storeGoodsRepository.queryDistributionsList(query);
         if (CollUtil.isEmpty(sourceList)) {
             return 0;
         }
+        List<StoreGoodsDTO> allSource = new ArrayList<>();
+        for (Long spuId : spuIds) {
+            StoreGoodsQuery sourceQuery = new StoreGoodsQuery();
+            sourceQuery.setChannelId(modelShopChannelId);
+            sourceQuery.setStoreId(modelShopChannelId);
+            sourceQuery.setSpuId(spuId);
+            sourceQuery.resetQueryList();
+            allSource.addAll(storeGoodsRepository.queryDistributionsList(sourceQuery));
+            storeGoodsRepository.cancelSelected(spuId, channelId);
+        }
+        if (CollUtil.isEmpty(allSource)) {
+            return 0;
+        }
         LocalDateTime now = LocalDateTime.now();
-        sourceList.forEach(item -> {
+        allSource.forEach(item -> {
             item.setId(null);
             item.setChannelId(channelId);
             item.setStoreId(channelId);
-            // 直接上架
-            item.setGoodsState(StoreGoodsEnum.State.LISTED);
-            item.setUpTime(now);
-            // 新渠道商销量从零起算, 不带样板店旧销量
+            item.setGoodsState(StoreGoodsEnum.State.PENDING_LISTING);
+            item.setUpTime(null);
             item.setSellNum(0);
-            // 来源标记(当前 store_goods 无 market_id 列, 仅 DTO 层语义)
-            item.setMarketId(StoreGoodsEnum.Source.MODEL_SHOP.getCode());
+            item.setVirtualSaleNum(RandomUtil.randomInt(0, 1001));
         });
-        storeGoodsRepository.batchSave(sourceList);
-        return sourceList.size();
+        storeGoodsRepository.batchSave(allSource);
+        return allSource.size();
     }
 
 }

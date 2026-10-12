@@ -2,18 +2,18 @@ package com.newzkl.platform.base.biz.order.infrastructure.entity;
 
 import com.newzkl.platform.base.common.core.model.money.Money;
 
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.newzkl.platform.base.biz.order.model.vo.FreightExt;
+import com.newzkl.platform.base.biz.order.model.vo.RefundExt;
 import com.newzkl.platform.base.biz.order.model.vo.RefundItemVO;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum;
 import lombok.Data;
 import org.dromara.autotable.annotation.Index;
-import org.dromara.autotable.annotation.OldColumnName;
 import org.dromara.mpe.autofill.annotation.JsonSerializable;
 
 import java.time.LocalDateTime;
@@ -68,9 +68,9 @@ public class RefundDO extends BaseDO {
      */
     private Long memberId;
     /**
-     * SPU订单ID
+     * 订单ID
      */
-    private Long spuOrderId;
+    private Long orderId;
     /**
      * 渠道商ID
      */
@@ -137,12 +137,10 @@ public class RefundDO extends BaseDO {
     private String freightNo;
     /**
      * 收货状态
-     * @ext 源列 take_delivery_state, 取值 0/1
      */
     private Integer takeDeliveryState;
     /**
      * 退款支付状态
-     * @ext 源列 pay_state, 取值 0/1
      */
     private Integer payState;
     /**
@@ -190,5 +188,6 @@ public class RefundDO extends BaseDO {
      * 运费扩展信息
      */
     @JsonSerializable
-    private FreightExt freightExt;
+    @TableField("freight_ext")
+    private RefundExt refundExt;
 }

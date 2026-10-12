@@ -7,7 +7,7 @@ import java.io.Serializable;
 import java.util.List;
 
 /**
- * 等级权限值对象 (DB 以 JSON 列存储)
+ * 等级权限值对象
  *
  * <p>迁移自旧 {@code com.zkl.scm.user.domain.level.model.vo.PermissionVO}。</p>
  *

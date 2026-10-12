@@ -8,8 +8,7 @@ import java.io.Serializable;
 /**
  * spu 扩展字段
  *
- * <p>对应 {@code spu.expand} JSON 列, 承载由分类/品牌/账号/SKU 聚合而来的冗余字段
- * 全链 (DO/DTO/VO) 统一持本对象直传, 不做 String 与对象之间的手写互转</p>
+ * <p>承载由分类/品牌/账号/SKU 聚合而来的扩展字段</p>
  *
  * @author KC
  */

@@ -29,7 +29,7 @@ public class SeatPackageChannelRes implements Serializable {
     private List<SeatPackageRes> seatPackageList;
 
     /**
-     * 席位原价 (Money)
+     * 席位原价
      */
     private Money seatOriginalPrice;
 

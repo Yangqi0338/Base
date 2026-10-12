@@ -37,7 +37,6 @@ import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessCodeUtil;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
-import com.newzkl.platform.base.common.ddd.facade.GoodsCountVO;
 import com.newzkl.platform.base.common.ddd.facade.SpuQuery;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.constant.SpuErrorCode;
@@ -502,21 +501,21 @@ public class SpuDomainImpl implements SpuDomain {
         if (CollUtil.isEmpty(spuIds)) {
             return;
         }
-        Map<Long, Integer> saleNumMap;
+        Map<Long, Integer> sellNumMap;
         try {
-            saleNumMap = SecurityUtils.getClient() == AccountEnum.Client.CHANNEL
+            sellNumMap = SecurityUtils.getClient() == AccountEnum.Client.CHANNEL
                     ? provider.queryChannelGoodsSales(SecurityUtils.getAccountId(), spuIds)
                     : provider.queryGoodsSales(spuIds);
         } catch (Exception e) {
             log.error("[goods][spu] 商品销量取数失败, 保持原值: spuCount={}", spuIds.size(), e);
             return;
         }
-        if (saleNumMap == null) {
+        if (sellNumMap == null) {
             return;
         }
         records.forEach(vo -> {
             if (vo.getId() != null) {
-                vo.setSaleNum(saleNumMap.getOrDefault(vo.getId(), 0));
+                vo.setSellNum(sellNumMap.getOrDefault(vo.getId(), 0));
             }
         });
     }
@@ -594,21 +593,6 @@ public class SpuDomainImpl implements SpuDomain {
     @Override
     public List<Long> pageSuccAuditSpuIds(Long lastSpuId, Integer size) {
         return spuRepository.pageSuccAuditSpuIds(lastSpuId, size);
-    }
-
-    @Override
-    public GoodsCountVO goodsCountVO(Long supplierId) {
-        return spuRepository.goodsCountVO(supplierId);
-    }
-
-    @Override
-    public SpuAttributeVO spuAttributeById(Long spuAttributeId) {
-        return spuRepository.spuAttributeById(spuAttributeId);
-    }
-
-    @Override
-    public Page<SpuAttributeVO> querySpuAttributePage(SpuAttributeQuery spuAttributeQuery) {
-        return spuRepository.querySpuAttributePage(spuAttributeQuery);
     }
 
     /**
@@ -764,11 +748,6 @@ public class SpuDomainImpl implements SpuDomain {
                 v.setId(spuDTO.getId());
             } else {
                 v.setId(SnowflakeGenerator.getSnowflakeId());
-            }
-
-            // 虚拟销量: 新建时随机 0~10000
-            if (v.getVirtualSaleNum() == null) {
-                v.setVirtualSaleNum(new Random().nextInt(10001));
             }
 
             // 设置审核状态

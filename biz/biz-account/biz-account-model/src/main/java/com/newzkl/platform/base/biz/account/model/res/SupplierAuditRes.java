@@ -16,8 +16,7 @@ import lombok.EqualsAndHashCode;
  *
  * <p>供应商审核列表/详情专用瘦出参, 仅透出审核决策必需字段, 去掉 {@code SupplierRes}/{@code SupplierVO}
  * 的销量/结算/收货地址等分析类冗余。id 与 createTime 继承自 {@link BaseRes};
- * companyInfo 为 {@link CompanyInfoVO} 结构对象; 金额字段为 {@link Money},
- * 经全局 Jackson 序列化器输出元为单位两位小数字符串</p>
+ * companyInfo 为 {@link CompanyInfoVO} 结构对象; 金额以元为单位, 输出为两位小数字符串</p>
  *
  * @author KC
  */

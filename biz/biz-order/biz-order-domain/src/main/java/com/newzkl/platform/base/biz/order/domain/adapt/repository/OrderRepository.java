@@ -19,8 +19,6 @@ import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.SettlementConfigOutVO;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
-import com.newzkl.platform.base.common.ddd.model.query.TimeQuery;
-import com.newzkl.platform.base.common.ddd.model.res.GroupCountRes;
 import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
 
 import java.time.LocalDateTime;
@@ -34,16 +32,10 @@ import java.util.Map;
 public interface OrderRepository {
     /**
      * 订单-实体
-     * @param orderId
+     * @param query
      * @return
      */
-    OrderDTO order(Long orderId);
-    /**
-     * 订单-实体
-     * @param orderNo
-     * @return
-     */
-    OrderDTO order(String orderNo);
+    OrderDTO order(OrderQuery query);
     /**
      * 订单-列表
      * @param orderQuery
@@ -103,20 +95,12 @@ public interface OrderRepository {
      */
     int batchUpdateSkuOrderState(List<String> skuOrderNoList, OrderEnum.State sourceState, OrderEnum.State toState, SkuOrderCommand skuOrderCommand);
     int batchUpdateSkuOrderState(List<String> orderNoList, OrderEnum.State sourceState, OrderEnum.State toState);
-    /**
-     * 订单ID-列表
-     * @param orderQuery
-     * @return
-     */
-    List<Long> orderIdList(OrderQuery orderQuery);
 
-    List<OrderStateVO> accountOrderState(Long accountId, List<Long> orderIdList);
+    List<OrderStateVO> accountOrderState(Long accountId, List<String> orderNoList);
 
-    OrderRelationVO orderRelation(Long orderId, Long spuId);
+    OrderRelationVO orderRelation(String orderNo, Long spuId);
 
     List<OrderStateCheckDTO> checkOrderState(List<String> orderNoList);
-
-    List<String> orderNoBySkuOrderNo(List<String> skuOrderNoList);
 
     int skuOrderEditForRefundPass(List<String> skuOrderNoList);
 
@@ -125,8 +109,6 @@ public interface OrderRepository {
     int skuOrderSave(SkuOrderDTO sku, SkuOrderQuery skuQuery);
 
     int skuOrderSave(List<SkuOrderDTO> spuList);
-
-    List<SettlementConfigOutVO> settlementConfigBatch(List<Long> supplierIdList);
 
     List<AlreadyDeliverRes> getAlreadyDeliverResList(String orderNo, List<Long> skuIds);
 
@@ -140,8 +122,6 @@ public interface OrderRepository {
      * @return 影响行数
      */
     int updateSkuDeliverCount(String orderNo, DeliverItemVO deliverItem);
-
-    List<Long> querySkuOrderIdList(String orderNo, List<Long> skuIdList);
 
     List<String> querySkuOrderNoList(String orderNo, List<Long> skuIdList);
 
@@ -176,27 +156,9 @@ public interface OrderRepository {
 
     void deliverDelete(Long l);
 
-    // FIXME[outorder-removed]: 三方履约订单持久化(OutOrderDO/DAO)已删, 此声明待后期以新履约模型替换
-    // void outOrderSave(List<OutOrder> outOrderList);
-
-    List<SkuOrderVO> querySkuOrderByOrderId(Long orderId, List<Long> skuIdList);
-
-    EarningsEnum.SettleType settleOrderType(Long supplierId);
-
     void updateOrderShip(String orderNo, ShipVO shipVo);
 
     List<OrderDTO> listDOByOrderStateAndUpdateTimeLessThan(OrderEnum.State orderState, LocalDateTime updateTime);
-
-    /**
-     * 订单交易额时间切片统计(已补全空白区间)
-     *
-     * <p>迁移: 原 domain 直连 spuOrderDAO.orderCount + ScmUtil.groupCountRes2Complete(依赖 new-scm),
-     * 切片补全下沉 infra
-     *
-     * @param timeQuery 时间查询(起止/分组类型/分组数)
-     * @return 按时间切片补全后的统计列表
-     */
-    List<GroupCountRes> orderCountComplete(TimeQuery timeQuery);
 
     /**
      * 交易单数量统计
@@ -205,14 +167,6 @@ public interface OrderRepository {
      * @return 订单数量
      */
     Integer orderCount(OrderQuery orderQuery);
-
-    /**
-     * 交易单金额求和
-     *
-     * @param orderQuery 查询条件
-     * @return 订单金额合计
-     */
-    Money orderSumAmount(OrderQuery orderQuery);
 
     /**
      * 按交易单ID查物流列表

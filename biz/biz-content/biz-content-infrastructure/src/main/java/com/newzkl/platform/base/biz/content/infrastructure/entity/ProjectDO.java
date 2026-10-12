@@ -50,7 +50,7 @@ public class ProjectDO extends BaseDO {
     /**
      * 合作金额
      *
-     * @ext Money 类型, 落库 BIGINT 分
+     * @ext 金额(分)
      */
     private Money basicAmount;
 

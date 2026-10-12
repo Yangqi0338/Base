@@ -69,7 +69,7 @@ public class BindMarketGoodsRes extends BaseRes {
     private String marketName;
 
     /**
-     * 市场价 (Money, 落库 BIGINT 分)
+     * 市场价
      */
     private Money marketPrice;
     /**

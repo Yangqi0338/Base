@@ -26,5 +26,5 @@ public interface RefundFacade {
 
     Page<ApiRefundVO> apiList(Long accountId, ApiRefundReq apiRefundReq);
 
-    ApiRefundAggVO apiDetail(Long accountId, Long refundId);
+    ApiRefundRes apiDetail(Long accountId, Long refundId);
 }

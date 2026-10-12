@@ -12,9 +12,8 @@ import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.SpuCategoryVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SkuVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuAttributeVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuVO;
-import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
-import com.newzkl.platform.base.common.ddd.facade.GoodsCountVO;
 import com.newzkl.platform.base.biz.goods.rpc.model.spu.SkuQuery;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.facade.SpuQuery;
 
 import java.util.List;
@@ -143,21 +142,6 @@ public interface SpuDomain {
      * @return 商品 ID 列表，无更多数据返回空列表
      */
     List<Long> pageSuccAuditSpuIds(Long lastSpuId, Integer size);
-
-    /**
-     * 商品统计
-     */
-    GoodsCountVO goodsCountVO(Long supplierId);
-
-    /**
-     * spuAttribute查询
-     */
-    SpuAttributeVO spuAttributeById(Long spuAttributeId);
-
-    /**
-     * spuAttribute分页查询
-     */
-    Page<SpuAttributeVO> querySpuAttributePage(SpuAttributeQuery spuAttributeQuery);
 
     /**
      * 分类保存

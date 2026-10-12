@@ -8,7 +8,6 @@ import com.newzkl.platform.base.biz.order.infrastructure.dao.order.OrderDAO;
 import com.newzkl.platform.base.biz.order.infrastructure.entity.OrderDO;
 import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
 import com.newzkl.platform.base.biz.order.model.vo.OrderExt;
-import com.newzkl.platform.base.biz.order.model.vo.OrderSnapVO;
 import com.newzkl.platform.base.common.core.model.enums.EvidenceStateEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.handler.MoneyTypeHandler;
@@ -56,7 +55,6 @@ class OrderRepositoryImplTest {
         MybatisConfiguration configuration = new MybatisConfiguration();
         configuration.getTypeHandlerRegistry().register(Money.class, MoneyTypeHandler.class);
         configuration.getTypeHandlerRegistry().register(ShipVO.class, CustomJacksonTypeHandler.class);
-        configuration.getTypeHandlerRegistry().register(OrderSnapVO.class, CustomJacksonTypeHandler.class);
         configuration.getTypeHandlerRegistry().register(OrderExt.class, CustomJacksonTypeHandler.class);
         configuration.getTypeHandlerRegistry().register(ExecutorDTO.class, CustomJacksonTypeHandler.class);
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(configuration, ""), OrderDO.class);

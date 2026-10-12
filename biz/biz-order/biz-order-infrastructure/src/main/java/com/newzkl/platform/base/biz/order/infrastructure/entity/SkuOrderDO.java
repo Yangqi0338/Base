@@ -1,17 +1,21 @@
 package com.newzkl.platform.base.biz.order.infrastructure.entity;
 
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
+import com.newzkl.platform.base.biz.order.model.vo.OrderSpuInfo;
 import com.newzkl.platform.base.common.core.model.money.Money;
 
 import com.newzkl.platform.base.biz.order.model.vo.OrderSkuInfo;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
+import com.newzkl.platform.base.common.core.mybatis.handler.IEnumCommaListTypeHandler;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessCode;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.dromara.autotable.annotation.ColumnType;
@@ -20,6 +24,7 @@ import org.dromara.autotable.annotation.mysql.MysqlTypeConstant;
 import org.dromara.mpe.autofill.annotation.JsonSerializable;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * @author muc_fang
@@ -56,13 +61,29 @@ public class SkuOrderDO extends BaseDO {
      */
     private Money freightAmount;
     /**
+     * 货款金额
+     */
+    private Money supplierAmount;
+    /**
+     * 优惠金额
+     */
+    private Money discountAmount;
+    /**
+     * 服务费: 渠道商应付
+     */
+    private Money serviceAmount;
+    /**
+     * 渠道商支付金额 = goodsAmount + serviceAmount
+     */
+    private Money channelPayAmount;
+    /**
      * 总金额
      */
     private Money totalAmount;
     /**
-     * 货款金额
+     * 会员支付金额
      */
-    private Money supplierAmount;
+    private Money payAmount;
     /**
      * 订单状态
      */
@@ -72,7 +93,11 @@ public class SkuOrderDO extends BaseDO {
      * 供应商ID
      */
     @Index
-    private Long supplierId;
+    private Long accountId;
+    /**
+     * 订单来源平台(null=内部单, 三方单必有值)
+     */
+    private ThirdPartyOrderEnum.PlatformTypeEnum platformType;
     /**
      * spuID
      */
@@ -84,31 +109,26 @@ public class SkuOrderDO extends BaseDO {
     @Index
     private Long skuId;
     /**
-     * 外部SkuId
-     */
-    private String outSkuId;
-    /**
-     * 外部SpuId
-     */
-    private String outSpuId;
-    /**
      * SPU渠道类型
      */
     @Index
     private SpuEnum.ChannelType spuChannelType;
     /**
-     * spu名称(独立列, 与 orderSkuInfo JSON 内快照同源)
+     * spu名称
      */
     private String spuName;
     /**
-     * 内嵌SPU/SKU信息(下沉自SpuOrder)
-     *
-     * @ext JSON 快照长度不定, 用 TEXT 避免 AutoTable 收窄 varchar(255) 时被已有数据撑爆
+     * SKU信息
      */
-    @JsonUnwrapped
     @JsonSerializable
-    @ColumnType(value = MysqlTypeConstant.TEXT)
-    private OrderSkuInfo orderSkuInfo;
+    @TableField(value = "order_sku_info")
+    private OrderSkuInfo skuInfo;
+    /**
+     * SPU信息
+     */
+    @JsonSerializable
+    @TableField(value = "order_spu_info")
+    private OrderSpuInfo spuInfo;
     /**
      * 购买数量
      */
@@ -143,9 +163,10 @@ public class SkuOrderDO extends BaseDO {
     private LocalDateTime receiveTime;
     /**
      * 订单状态流转日志
-     * @ext 逗号隔开
+     * @ext 逗号隔开, 元素 name/code 双兼容解析
      */
-    private String orderStateLog;
+    @TableField(typeHandler = IEnumCommaListTypeHandler.class)
+    private List<OrderEnum.State> orderStateLog;
     /**
      * 结算节点
      */
@@ -154,8 +175,4 @@ public class SkuOrderDO extends BaseDO {
      * 结算发送状态
      */
     private CommonEnum.YesOrNo settleSendState;
-    /**
-     * 总服务费
-     */
-    private Money totalServiceChange;
 }

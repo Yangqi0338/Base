@@ -26,9 +26,9 @@ public class OrderStateRecordVO {
     private String orderNo;
 
     /**
-     * SPU订单ID
+     * 订单ID
      */
-    private Long spuOrderId;
+    private Long orderId;
 
     /**
      * SKU订单ID

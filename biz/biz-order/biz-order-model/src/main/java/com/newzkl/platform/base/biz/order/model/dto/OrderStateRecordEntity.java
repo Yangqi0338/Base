@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.order.model.dto;
 
+import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import lombok.Data;
@@ -11,11 +12,7 @@ import java.time.LocalDateTime;
  * @author sijiwang
  */
 @Data
-public class OrderStateRecordEntity {
-    /**
-     * 主键ID
-     */
-    private Long id;
+public class OrderStateRecordEntity extends BaseDTO {
 
     /**
      * 交易单号（关联订单表）
@@ -23,9 +20,9 @@ public class OrderStateRecordEntity {
     private String orderNo;
 
     /**
-     * SPU订单ID（关联SPU订单表）
+     * 订单ID（关联订单表）
      */
-    private Long spuOrderId;
+    private Long orderId;
 
     /**
      * SKU订单ID（关联SKU订单表）
@@ -38,19 +35,9 @@ public class OrderStateRecordEntity {
     private OrderEnum.State beforeOrderState;
 
     /**
-     * 变更前订单状态描述（如：新订单、待发货、已完成）
-     */
-    private String beforeStateDesc;
-
-    /**
      * 变更后订单状态
      */
     private OrderEnum.State afterOrderState;
-
-    /**
-     * 变更后订单状态描述（如：新订单、待发货、已完成）
-     */
-    private String afterStateDesc;
 
     /**
      * 下单人ID（关联用户表，匿名订单可为null）
@@ -78,17 +65,7 @@ public class OrderStateRecordEntity {
     private LocalDateTime operateTime;
 
     /**
-     * 拓展字段（JSON格式存储额外信息：如操作备注、客户端类型、操作IP等）
+     * 拓展信息：如操作备注、客户端类型、操作 IP 等
      */
     private String ext;
-
-    /**
-     * 记录创建时间
-     */
-    private LocalDateTime createTime;
-
-    /**
-     * 记录更新时间
-     */
-    private LocalDateTime updateTime;
 }

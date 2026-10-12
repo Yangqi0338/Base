@@ -11,21 +11,6 @@
         and `count` &gt;= `deliver_count` + #{count}
     </update>
     <!-- SpuOrder 层折叠: 去 spu_order 联表, spu_name/spu_img 已下沉入 order_sku_info JSON(SkuRefundDTO 不再用), supplier_id 直取 sku_order -->
-    <select id="skuRefundResList" resultType="com.newzkl.platform.base.biz.order.model.dto.SkuRefundDTO">
-        select
-            t.sku_id,
-            t.spu_id,
-            t.count as order_count,
-            t.sku_order_no as sku_order_no,
-            t.refunding_count,
-            t.refunded_count,
-            t.deliver_count,
-            t.order_state as sku_order_state,
-            t.supplier_id
-        from sku_order t
-        ${ew.customSqlSegment}
-    </select>
-
     <!-- 迁移自旧 SpuOrderDAO.spuRefundResList: 去 spu_order, 按 order_no + spu_id 聚合 sku_order, 运费取交易单 -->
     <select id="orderRefundResList" resultType="com.newzkl.platform.base.biz.order.model.res.OrderRefundRes">
         select

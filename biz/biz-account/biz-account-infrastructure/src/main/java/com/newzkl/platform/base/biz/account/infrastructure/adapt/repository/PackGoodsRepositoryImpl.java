@@ -40,11 +40,10 @@ public class PackGoodsRepositoryImpl implements PackGoodsRepository {
     }
 
     @Override
-    public PackGoodsRes updateById(PackGoodsRes res) {
+    public boolean updateById(PackGoodsRes res) {
         PackGoodsDO doObj = TransferUtils.transfer(res, PackGoodsDO::new);
         doObj.setDesc(res.getDesc());
-        packGoodsDAO.updateById(doObj);
-        return getById(doObj.getId());
+        return packGoodsDAO.updateById(doObj) > 0;
     }
 
     @Override

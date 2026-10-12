@@ -84,7 +84,7 @@ public interface RefundDomain {
 
     /**
      * 售后完成修改订单
-     * @param orderId spu订单id
+     * @param orderId 订单id
      * @param item 售后数据
      */
     void skuOrderEditForRefundPass(Long orderId, List<RefundItemVO> item);
@@ -96,11 +96,11 @@ public interface RefundDomain {
      */
     void sellAfterRefundNotify(Long refundId, Long channelId, String outRefundId);
 
-	RefundVO refundVO(Long refundId);
+	RefundRes refundVO(Long refundId);
 
-    RefundVO refundVoByOrderNo(String orderNo);
+    RefundRes refundVoByOrderNo(String orderNo);
 
-    Page<RefundVO> refundPage(RefundQuery refundQuery);
+    Page<RefundRes> refundPage(RefundQuery refundQuery);
 
     /**
      * 新增售后操作记录（含领域规则校验）

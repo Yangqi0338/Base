@@ -5,10 +5,7 @@ import java.util.Arrays;
 /**
  * 内容域推荐人群枚举
  *
- * <p>迁移说明: 旧实现直接引用 {@code com.zkl.scm.model.constants.finance.FinanceEnum.FinanceUser}
- * 的 {@code CHANNEL} / {@code C_CLIENT} 两个枚举名作为 {@code recommend_groups} 列的存储值。
- * Base 侧 {@code FinanceEnum} 落在 {@code biz-store-model}, 内容域不得反向依赖门店域,
- * 故在本域重新声明同名枚举项, <b>枚举名必须与旧库存量数据逐字一致</b>。</p>
+ * <p>内容域独立声明 {@code CHANNEL} / {@code C_CLIENT} 两个枚举项, 避免依赖门店域。</p>
  *
  * @author KC
  */

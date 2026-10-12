@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * 提示词模板持久化数据
+ * 提示词模板数据
  */
 @Data
 @Builder

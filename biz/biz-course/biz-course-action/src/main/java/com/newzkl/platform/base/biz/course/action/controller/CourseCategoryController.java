@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.course.action.controller;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.newzkl.platform.base.biz.course.domain.service.CourseDomain;
@@ -72,6 +73,7 @@ public class CourseCategoryController {
      */
     @PostMapping("/enable/{id}")
     @FuncPermission("启用课程分类")
+    @ApiPending
     public PlatformResult<Boolean> enable(@PathVariable("id") Long id) {
         return PlatformResult.success(courseDomain.enableCategory(id));
     }
@@ -84,6 +86,7 @@ public class CourseCategoryController {
      */
     @PostMapping("/disable/{id}")
     @FuncPermission("禁用课程分类")
+    @ApiPending
     public PlatformResult<Boolean> disable(@PathVariable("id") Long id) {
         return PlatformResult.success(courseDomain.disableCategory(id));
     }
@@ -95,6 +98,7 @@ public class CourseCategoryController {
      * @return 分类视图
      */
     @GetMapping("/get/{id}")
+    @ApiPending
     public PlatformResult<CourseCategoryRes> get(@PathVariable("id") Long id) {
         return PlatformResult.success(courseDomain.getCategoryById(id));
     }
@@ -128,6 +132,7 @@ public class CourseCategoryController {
      */
     @PostMapping("/delete/{id}")
     @FuncPermission("删除课程分类")
+    @ApiPending
     public PlatformResult<Boolean> delete(@PathVariable("id") Long id) {
         return PlatformResult.success(courseDomain.deleteCategory(id));
     }
@@ -152,6 +157,7 @@ public class CourseCategoryController {
      */
     @PostMapping("/recover/{id}")
     @FuncPermission("恢复已删除分类")
+    @ApiPending
     public PlatformResult<Boolean> recover(@PathVariable("id") Long id) {
         return PlatformResult.success(courseDomain.recoverCategory(id));
     }

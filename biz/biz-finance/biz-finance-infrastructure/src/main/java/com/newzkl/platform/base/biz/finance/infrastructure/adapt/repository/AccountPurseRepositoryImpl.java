@@ -18,13 +18,10 @@ import com.newzkl.platform.base.biz.finance.infrastructure.entity.AccountTripart
 import com.newzkl.platform.base.biz.finance.model.assembler.AccountPurseAssembler;
 import com.newzkl.platform.base.biz.finance.model.purse.req.*;
 import com.newzkl.platform.base.biz.finance.model.purse.res.BatchQueryAccountPurseRes;
-import com.newzkl.platform.base.biz.finance.model.purse.res.TotalSupplierSettleDataRes;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseAlterRecordVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountTripartitePurseVO;
 import com.newzkl.platform.base.common.core.model.money.Money;
-import com.newzkl.platform.base.common.core.redis.utils.RedisUtil;
-import com.newzkl.platform.base.common.core.redis.RedisEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.AccountApi;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
@@ -34,7 +31,6 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 /**
  * @author niu
@@ -86,8 +82,8 @@ public class AccountPurseRepositoryImpl extends RepositorySupport implements Acc
 
 
     @Override
-    public List<BatchQueryAccountPurseRes> batchQueryAccountEarning(BatchAccountPurseQuery req) {
-        LambdaQueryWrapper<AccountPurseDO> queryWrapper = accountPurseDAO.getBatchQueryAccountEarningLw(req);
+    public List<BatchQueryAccountPurseRes> batchQueryAccountEarning(AccountPurseQuery query) {
+        LambdaQueryWrapper<AccountPurseDO> queryWrapper = accountPurseDAO.getLw(query);
         List<AccountPurseDO> entityList = accountPurseDAO.selectList(queryWrapper);
         return accountPurseAssembler.do2BatchResList(TransferUtils.transfers(entityList, AccountPurseVO.class));
     }
@@ -182,17 +178,12 @@ public class AccountPurseRepositoryImpl extends RepositorySupport implements Acc
     }
 
     @Override
-    public TotalSupplierSettleDataRes querySupplierSettleData() {
-        String key = RedisEnum.Key.SUPPLIER_SETTLE_DATA_CACHE.getCode();
-        TotalSupplierSettleDataRes data = RedisUtil.get(key);
-        if (data != null) {
-            return data;
-        }
-        data = new TotalSupplierSettleDataRes();
-        // DAO 返回分 Integer, 包成 Money
-        data.setTotalSettle(Money.of(accountPurseAlterRecordDAO.querySupplierSettleData(PurseEnum.AlterType.SUPPLIER_SETTLE.getCode())));
-        data.setSellAfter(Money.of(accountPurseAlterRecordDAO.querySupplierSettleData(PurseEnum.AlterType.SELL_AFTER.getCode())));
-        RedisUtil.set(key, data, 5L, TimeUnit.MINUTES);
-        return data;
+    public Money querySupplierTotalSettle() {
+        return accountPurseAlterRecordDAO.querySupplierSettleData(PurseEnum.AlterType.SUPPLIER_SETTLE.getCode());
+    }
+
+    @Override
+    public Money querySupplierSellAfter() {
+        return accountPurseAlterRecordDAO.querySupplierSettleData(PurseEnum.AlterType.SELL_AFTER.getCode());
     }
 }

@@ -1,7 +1,7 @@
 package com.newzkl.platform.base.biz.finance.model.account.vo;
 
 import com.newzkl.platform.base.common.ddd.facade.AmountRateDTO;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.PalletScopeEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
 import lombok.Data;
 
 import java.util.List;
@@ -26,5 +26,5 @@ public class ServiceFeeConfigVO {
     /**
      * 选品范围
      */
-    private PalletScopeEnum.Scope palletScope;
+    private ChannelEnum.PalletScope palletScope;
 }

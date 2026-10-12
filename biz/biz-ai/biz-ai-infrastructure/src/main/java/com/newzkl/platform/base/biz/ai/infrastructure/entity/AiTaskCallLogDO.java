@@ -99,13 +99,13 @@ public class AiTaskCallLogDO extends BaseDO {
 
     /**
      * 模型成本
-     * @ext 落库为分
+     * @ext 金额(分)
      */
     private Money modelCost;
 
     /**
      * 营收
-     * @ext 落库为分
+     * @ext 金额(分)
      */
     private Money revenue;
 

@@ -42,7 +42,7 @@ public class MemberDTO extends BaseRes {
     /**
      * 常住地
      *
-     * @ext 省份, 城市, 区县, 逗号分隔单列存储
+     * @ext 省份、城市、区县逗号分隔
      */
     private String residence;
     /**

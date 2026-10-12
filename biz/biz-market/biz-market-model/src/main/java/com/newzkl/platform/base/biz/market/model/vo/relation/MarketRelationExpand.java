@@ -3,7 +3,7 @@ package com.newzkl.platform.base.biz.market.model.vo.relation;
 import lombok.Data;
 
 /**
- * 市场关系扩展信息 (market_relation.expand JSON 列)
+ * 市场关系扩展信息
  *
  * <p>由 MarketGoodsInfoVO 改名而来: goodsCode 对应 spu.code; userName 收编原
  * market_bind.user_name (bind 整合进 relation 后随 expand 走)</p>

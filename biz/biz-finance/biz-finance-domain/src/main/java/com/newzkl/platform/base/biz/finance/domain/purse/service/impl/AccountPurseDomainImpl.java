@@ -61,8 +61,8 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
     }
 
     @Override
-    public List<BatchQueryAccountPurseRes> batchQueryAccountEarning(BatchAccountPurseQuery req) {
-        return accountPurseRepository.batchQueryAccountEarning(req);
+    public List<BatchQueryAccountPurseRes> batchQueryAccountEarning(AccountPurseQuery query) {
+        return accountPurseRepository.batchQueryAccountEarning(query);
     }
 
     @Override
@@ -181,6 +181,9 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
 
     @Override
     public TotalSupplierSettleDataRes querySupplierSettleData() {
-        return accountPurseRepository.querySupplierSettleData();
+        TotalSupplierSettleDataRes data = new TotalSupplierSettleDataRes();
+        data.setTotalSettle(accountPurseRepository.querySupplierTotalSettle());
+        data.setSellAfter(accountPurseRepository.querySupplierSellAfter());
+        return data;
     }
 }

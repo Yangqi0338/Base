@@ -38,17 +38,17 @@ public class ProjectQuery extends BizPageQuery {
     private Integer area;
 
     /**
-     * 合作金额区间起点 (含, Money)
+     * 合作金额区间起点 (含)
      */
     private Money basicStartAmount;
 
     /**
-     * 合作金额区间终点 (含, Money)
+     * 合作金额区间终点 (含)
      */
     private Money basicEndAmount;
 
     /**
-     * 标签 (模糊匹配逗号分隔串)
+     * 标签模糊匹配
      */
     private String flags;
 

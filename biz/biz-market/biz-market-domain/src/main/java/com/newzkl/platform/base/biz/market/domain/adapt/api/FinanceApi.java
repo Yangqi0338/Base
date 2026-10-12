@@ -18,5 +18,5 @@ public interface FinanceApi {
      * @param channelId 渠道商ID
      * @return 选品范围: 1=全平台商品, 2=绑定的市场商品; 未配置返回 1
      */
-    ChannelEnum.Scope getPalletScope(Long channelId);
+    ChannelEnum.PalletScope getPalletScope(Long channelId);
 }

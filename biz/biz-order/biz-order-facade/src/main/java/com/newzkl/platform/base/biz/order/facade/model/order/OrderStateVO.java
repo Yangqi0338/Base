@@ -6,7 +6,7 @@ import lombok.Data;
 import java.io.Serializable;
 
 /**
-* SPU订单
+* 订单
 * @author fang
 */
 @Data

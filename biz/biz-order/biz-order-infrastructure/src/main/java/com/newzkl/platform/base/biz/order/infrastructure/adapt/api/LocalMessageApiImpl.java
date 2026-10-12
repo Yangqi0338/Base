@@ -18,6 +18,9 @@ import com.newzkl.platform.base.biz.order.model.event.*;
 import com.newzkl.platform.base.biz.order.model.req.DeliverCommand;
 import com.newzkl.platform.base.biz.order.model.req.query.SkuOrderQuery;
 import com.newzkl.platform.base.biz.order.model.support.api.order.RefundPassEvent;
+import com.newzkl.platform.base.biz.order.model.vo.OrderAmountVO;
+import com.newzkl.platform.base.biz.order.model.vo.OrderSkuInfo;
+import com.newzkl.platform.base.biz.order.model.vo.OrderSpuInfo;
 import com.newzkl.platform.base.biz.order.model.vo.OrderVO;
 import com.newzkl.platform.base.biz.order.model.vo.RefundItemVO;
 import com.newzkl.platform.base.common.core.model.money.Money;
@@ -27,13 +30,12 @@ import com.newzkl.platform.base.common.core.mq.model.enums.MQEnum;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -115,15 +117,16 @@ public class LocalMessageApiImpl implements LocalMessageApi {
         event.setStoreId(order.getStoreId());
         event.setOrderType(order.getOrderType() == null ? null : order.getOrderType().getCode());
         event.setOrderState(order.getOrderState() == null ? null : order.getOrderState().getCode());
-        event.setTotalAmount(order.getTotalAmount());
-        event.setGoodsAmount(order.getGoodsAmount());
-        event.setSupplierAmount(order.getSupplierAmount());
-        event.setStoreAmount(order.getStoreAmount());
-        event.setServiceAmount(order.getServiceAmount());
-        event.setFreightAmount(order.getFreightAmount());
-        event.setDiscountAmount(order.getDiscountAmount());
-        event.setChannelPayAmount(order.getChannelPayAmount());
-        event.setPayAmount(order.getPayAmount());
+        OrderAmountVO orderAmount = order.getAmount();
+        event.setTotalAmount(orderAmount == null ? null : orderAmount.getTotalAmount());
+        event.setGoodsAmount(orderAmount == null ? null : orderAmount.getGoodsAmount());
+        event.setSupplierAmount(orderAmount == null ? null : orderAmount.getSupplierAmount());
+        event.setStoreAmount(orderAmount == null ? null : orderAmount.getStoreAmount());
+        event.setServiceAmount(orderAmount == null ? null : orderAmount.getServiceAmount());
+        event.setFreightAmount(orderAmount == null ? null : orderAmount.getFreightAmount());
+        event.setDiscountAmount(orderAmount == null ? null : orderAmount.getDiscountAmount());
+        event.setChannelPayAmount(orderAmount == null ? null : orderAmount.getChannelPayAmount());
+        event.setPayAmount(orderAmount == null ? null : orderAmount.getPayAmount());
         event.setPayTime(order.getPayTime());
         event.setOccurredAt(occurredAt != null ? occurredAt : LocalDateTime.now());
         event.setOrderItemList(orderAgg.getSkuOrderList() == null ? null
@@ -177,8 +180,11 @@ public class LocalMessageApiImpl implements LocalMessageApi {
         item.setSkuId(skuOrder.getSkuId());
         item.setStoreSpuId(skuOrder.getStoreSpuId());
         item.setStoreSkuId(skuOrder.getStoreSkuId());
-        item.setOutSpuId(skuOrder.getOutSpuId());
-        item.setOutSkuId(skuOrder.getOutSkuId());
+        OrderSkuInfo skuInfo = skuOrder.getSkuInfo();
+        OrderSpuInfo spuInfo = skuOrder.getSpuInfo();
+        OrderAmountVO amount = skuOrder.getAmount();
+        item.setOutSpuId(spuInfo == null ? null : spuInfo.getOutId());
+        item.setOutSkuId(skuInfo == null ? null : skuInfo.getOutId());
         item.setSupplierId(skuOrder.getSupplierId());
         item.setStoreId(skuOrder.getStoreId());
         item.setCount(skuOrder.getCount());
@@ -186,23 +192,22 @@ public class LocalMessageApiImpl implements LocalMessageApi {
         item.setRefundingCount(skuOrder.getRefundingCount());
         item.setRefundedCount(skuOrder.getRefundedCount());
         item.setOrderState(skuOrder.getOrderState() == null ? null : skuOrder.getOrderState().getCode());
-        item.setSpuChannelType(skuOrder.getSpuChannelType() == null ? null : skuOrder.getSpuChannelType().getCode());
-        item.setSpuSaleType(skuOrder.getSpuSaleType());
-        item.setSkuSupplierPrice(skuOrder.getSkuSupplierPrice());
-        item.setSkuSalePrice(skuOrder.getSkuSalePrice());
-        item.setSkuStorePrice(skuOrder.getSkuStorePrice());
-        item.setSupplierAmount(skuOrder.getSupplierAmount());
-        item.setGoodsAmount(skuOrder.getGoodsAmount());
-        item.setStoreAmount(skuOrder.getStoreAmount());
-        item.setFreightAmount(skuOrder.getFreightAmount());
-        item.setDiscountAmount(skuOrder.getDiscountAmount());
-        item.setTotalAmount(skuOrder.getTotalAmount());
-        item.setTotalServiceChange(skuOrder.getTotalServiceChange());
-        item.setSpuName(skuOrder.getSpuName());
-        item.setSpuImg(skuOrder.getSpuImg());
-        item.setSkuName(skuOrder.getSkuName());
-        item.setSkuImg(skuOrder.getSkuImg());
-        item.setSkuSaleAttribute(skuOrder.getSkuSaleAttribute());
+        item.setSpuChannelType(spuInfo == null || spuInfo.getChannelType() == null ? null : spuInfo.getChannelType().getCode());
+        item.setSkuSupplierPrice(skuInfo == null ? null : skuInfo.getSupplierPrice());
+        item.setSkuSalePrice(skuInfo == null ? null : skuInfo.getSalePrice());
+        item.setSkuStorePrice(skuInfo == null ? null : skuInfo.getStorePrice());
+        item.setSupplierAmount(amount == null ? null : amount.getSupplierAmount());
+        item.setGoodsAmount(amount == null ? null : amount.getGoodsAmount());
+        item.setStoreAmount(amount == null ? null : amount.getStoreAmount());
+        item.setFreightAmount(amount == null ? null : amount.getFreightAmount());
+        item.setDiscountAmount(amount == null ? null : amount.getDiscountAmount());
+        item.setTotalAmount(amount == null ? null : amount.getTotalAmount());
+        item.setTotalServiceChange(amount == null ? null : amount.getServiceAmount());
+        item.setSpuName(spuInfo == null ? null : spuInfo.getName());
+        item.setSpuImg(spuInfo == null ? null : spuInfo.getImg());
+        item.setSkuName(skuInfo == null ? null : skuInfo.getName());
+        item.setSkuImg(skuInfo == null ? null : skuInfo.getImg());
+        item.setSkuSaleAttribute(skuInfo == null ? null : skuInfo.getSaleAttribute());
         return item;
     }
 
@@ -220,7 +225,7 @@ public class LocalMessageApiImpl implements LocalMessageApi {
             }
             countBySpu.merge(item.getSpuId(), item.getCount() == null ? 0 : item.getCount(), Integer::sum);
             if (item.getSupplierAmount() != null) {
-                amountBySpu.merge(item.getSpuId(), item.getSupplierAmount(), Money::add);
+                amountBySpu.merge(item.getSpuId(), item.getSupplierAmount(), (a, b) -> a.add(b));
             }
         }
         LocalDateTime eventTime = occurredAt != null ? occurredAt : LocalDateTime.now();
@@ -249,7 +254,7 @@ public class LocalMessageApiImpl implements LocalMessageApi {
             OrderStateRecordRPC orderStateRecordRPC = new OrderStateRecordRPC();
             orderStateRecordRPC.setOrderNo(order.getOrderNo());
             // SpuOrder 层折叠: spu_order_id 列名保留(归 slug26), 值同 orderId
-            orderStateRecordRPC.setSpuOrderId(order.getId());
+            orderStateRecordRPC.setOrderId(order.getId());
             orderStateRecordRPC.setBeforeOrderState(beforeOrderState);
             orderStateRecordRPC.setBeforeStateDesc(beforeOrderState.getValue());
             orderStateRecordRPC.setAfterOrderState(afterOrderState);
@@ -302,7 +307,7 @@ public class LocalMessageApiImpl implements LocalMessageApi {
         pendingQuery.setOrderNo(orderNo);
         pendingQuery.setOrderState(OrderEnum.State.WAIT_DELIVERY);
         Set<Long> pendingSupplierIds = skuOrderDAO.selectList(skuOrderDAO.getLw(pendingQuery)).stream()
-                .map(SkuOrderDO::getSupplierId)
+                .map(SkuOrderDO::getAccountId)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
         LocalDateTime eventTime = occurredAt != null ? occurredAt : LocalDateTime.now();
@@ -324,7 +329,7 @@ public class LocalMessageApiImpl implements LocalMessageApi {
     }
 
     @Override
-    public void sendRefundOperationRecord(RefundDTO refund, RefundEnum.State from, RefundEnum.State to, com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum refundOperateTypeEnum) {
+    public void sendRefundOperationRecord(RefundDTO refund, RefundEnum.State from, RefundEnum.State to, RefundEnum.RefundOperateTypeEnum refundOperateTypeEnum) {
         try {
             String operationContent = refundOperateTypeEnum.getDesc();
             // 1. 组装消息对象（封装所有重复的参数赋值逻辑）
@@ -343,10 +348,10 @@ public class LocalMessageApiImpl implements LocalMessageApi {
      * 构建售后操作记录消息对象（核心封装）
      */
     private RefundOperationRecordRPC buildRefundOperationRecordRPC(RefundDTO refund, RefundEnum.State beforeState,
-                                                                   RefundEnum.State afterState, String operationContent, com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum operationType) {
+                                                                   RefundEnum.State afterState, String operationContent, RefundEnum.RefundOperateTypeEnum operationType) {
         RefundOperationRecordRPC recordRPC = new RefundOperationRecordRPC();
         // 基础订单/售后单信息
-        recordRPC.setSpuOrderId(refund.getOrderId());
+        recordRPC.setOrderId(refund.getOrderId());
         recordRPC.setRefundId(refund.getId());
         // 操作人信息（封装重复的SecurityUtils调用）
         fillOperatorInfo(recordRPC);

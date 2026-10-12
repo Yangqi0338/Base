@@ -33,7 +33,7 @@ public class MarketGoodsApiImpl implements MarketGoodsApi {
             return new SelectionScope(null, List.of());
         }
         ChannelSelectionScopeVO vo = goodsRelationFacade.filterSelectionScope(channelId, candidateSpuIds);
-        return new SelectionScope(vo.getScope(), vo.getSpuIds() != null ? vo.getSpuIds() : List.of());
+        return new SelectionScope(vo.getPalletScope(), vo.getSpuIds() != null ? vo.getSpuIds() : List.of());
     }
 
     @Override

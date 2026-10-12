@@ -7,7 +7,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * AI 生成任务持久化数据
+ * AI 生成任务数据
  *
  * <p>生图/生视频共用一张任务表, 差异只在产出载体与供应商通道</p>
  */
@@ -94,13 +94,13 @@ public class AiTaskDTO {
 
     /**
      * 供应商原始产出地址
-     * @ext JSON 数组字符串; 出图成功即落库, 转存完成前不对外展示
+     * @ext 转存完成前不对外展示
      */
     private List<String> providerUrls;
 
     /**
      * 我方存储产出地址
-     * @ext JSON 数组字符串; 全部转存成功后才落库, 对外展示一律取此值
+     * @ext 对外展示一律取此值
      */
     private List<String> ossUrls;
 

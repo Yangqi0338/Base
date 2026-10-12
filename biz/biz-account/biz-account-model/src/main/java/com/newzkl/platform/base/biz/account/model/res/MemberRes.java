@@ -77,7 +77,7 @@ public class MemberRes extends MemberDTO {
      */
     private Integer countDealNumber;
     /**
-     * 统计：成交金额 (Money, 落库 BIGINT 分)
+     * 统计：成交金额
      */
     private Money countDealAmount;
 }

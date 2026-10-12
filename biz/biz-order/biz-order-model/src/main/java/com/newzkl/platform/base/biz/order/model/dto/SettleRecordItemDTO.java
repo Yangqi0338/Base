@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.order.model.dto;
 
 import com.newzkl.platform.base.common.core.model.money.Money;
 
+import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
 import lombok.Data;
 
 /**
@@ -9,11 +10,7 @@ import lombok.Data;
 * @author fang
 */
 @Data
-public class SettleRecordItemDTO {
-	/**
-	 * ID
-	 */
-	private Long id;
+public class SettleRecordItemDTO extends BaseDTO {
 
 	/**
 	 * 结算记录ID

@@ -58,7 +58,7 @@ public class StoreSearchRes extends BaseRes {
          */
         private String img;
         /**
-         * 销售价 (Money, 落库 BIGINT 分)
+         * 销售价
          */
         private Money sellPrice;
     }

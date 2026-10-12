@@ -36,19 +36,19 @@ public class SkuVO extends BaseRes {
      */
      private Long spuId;
      /**
-     * 市场价 (Money, 落库 BIGINT 分)
+     * 市场价
      */
      private Money marketPrice;
      /**
-     * 供货价 (Money, 落库 BIGINT 分)
+     * 供货价
      */
      private Money supplyPrice;
     /**
-     * 销售价(to channel) (Money, 落库 BIGINT 分)
+     * 销售价(to channel)
      */
     private Money salePrice;
     /**
-     * 销售价(to c) (Money, 落库 BIGINT 分)
+     * 销售价(to c)
      */
     private Money unitPrice;
      /**

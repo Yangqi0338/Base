@@ -39,7 +39,6 @@ public class ArticleReq implements Serializable {
     /**
      * 海报轮播图URL列表
      *
-     * @ext 持久化为 JSON 数组
      */
     private List<String> posterImages;
 

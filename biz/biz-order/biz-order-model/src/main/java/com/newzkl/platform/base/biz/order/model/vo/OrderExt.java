@@ -8,7 +8,7 @@ import java.io.Serializable;
 import java.util.List;
 
 /**
- * 订单拓展信息(替 SpuOrderExt + OrderSnapVO, SpuOrder 层折叠后)
+ * 订单拓展信息
  * @author sijiwang
  */
 @Data

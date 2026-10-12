@@ -57,6 +57,14 @@ public interface StoreGoodsFacade {
     List<Long> filterNotDistributedGoodsIds(Long channelId, List<Long> goodsIdList);
 
     /**
+     * 普通样式选品，沿用常规铺货语义；商品位由调用方扣减。
+     *
+     * @param channelId 目标渠道商账号ID
+     * @param goodsIdList 商品ID集合
+     */
+    void selectStyleGoods(Long channelId, List<Long> goodsIdList);
+
+    /**
      * 样板店商品复制上架(slug 71 useStyle 选品, 语义参照旧 batchCopyDistribution, 直接上架)
      *
      * @param modelShopChannelId 样板店所属渠道商账号ID
@@ -64,7 +72,7 @@ public interface StoreGoodsFacade {
      * @param goodsIdList        商品id集合(内部会再过滤目标已有铺货)
      * @return 实际新增条数(SPU+SKU 行数)
      */
-    int copyModelShopGoods(Long modelShopChannelId, Long channelId, List<Long> goodsIdList);
+    int syncModelShopGoods(Long modelShopChannelId, Long channelId, List<Long> goodsIdList);
 
     List<Long> queryChannelExistGoodsIds(Long channelId, List<Long> goodsIdList);
 

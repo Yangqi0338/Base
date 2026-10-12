@@ -22,7 +22,7 @@ public class PurseAlterRpcReq implements Serializable {
 
     /**
      * 账户身份
-     * @ext 决定落库的客户类型(PurseEnum.User)
+     * @ext 客户类型(PurseEnum.User)
      */
     private AccountEnum.Identity identity;
 

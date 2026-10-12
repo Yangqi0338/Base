@@ -27,7 +27,7 @@ public class SeatPackageCreateReq implements Serializable {
     private Integer seatNum;
 
     /**
-     * 套餐价格 (Money, 落库 BIGINT 分)
+     * 套餐价格
      */
     private Money packagePrice;
 

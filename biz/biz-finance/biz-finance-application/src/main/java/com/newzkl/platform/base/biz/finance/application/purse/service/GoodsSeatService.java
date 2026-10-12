@@ -93,4 +93,16 @@ public interface GoodsSeatService {
     Boolean channelPurchaseGoodsSeat(Long channelId, Integer purchaseNum, Money totalFee,
                                      PaymentEnum.PayType payMode, AccountEnum.Identity identity,
                                      String joinRecordKey);
+
+    /**
+     * 渠道商使用样板店样式时扣减商品位 (slug 71 useStyle 选品直接上架)
+     *
+     * <p>从渠道商商品位额度扣 num, 记一条 GOODS_POSITION_SUB 变动, joinRecordKey 关联样式编码;
+     * 额度不足(命中 0 行)抛 PARAM「剩余商品位不足，请充值」, 供调用方同事务整体回滚</p>
+     *
+     * @param channelId     渠道商账号ID
+     * @param num           扣减数量(实际新增上架商品条数)
+     * @param joinRecordKey 关联业务键(样式编码)
+     */
+    void channelSubGoodsSeat(Long channelId, Integer num, String joinRecordKey);
 }

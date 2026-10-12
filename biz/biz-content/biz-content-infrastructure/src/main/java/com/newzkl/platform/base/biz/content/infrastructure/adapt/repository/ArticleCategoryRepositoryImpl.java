@@ -1,17 +1,14 @@
 package com.newzkl.platform.base.biz.content.infrastructure.adapt.repository;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.ArticleCategoryRepository;
-import com.newzkl.platform.base.biz.content.infrastructure.dao.ContentArticleCategoryDAO;
+import com.newzkl.platform.base.biz.content.infrastructure.dao.ArticleCategoryDAO;
 import com.newzkl.platform.base.biz.content.infrastructure.entity.ArticleCategoryDO;
 import com.newzkl.platform.base.biz.content.model.articlecategory.entity.ArticleCategory;
 import com.newzkl.platform.base.biz.content.model.articlecategory.query.ArticleCategoryPageQuery;
 import com.newzkl.platform.base.biz.content.model.articlecategory.req.ArticleCategoryReq;
 import com.newzkl.platform.base.biz.content.model.articlecategory.res.ArticleCategoryRes;
-import com.newzkl.platform.base.biz.content.model.enums.RecommendGroupEnum;
-import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
@@ -31,11 +28,11 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ArticleCategoryRepositoryImpl implements ArticleCategoryRepository {
 
-    private final ContentArticleCategoryDAO contentArticleCategoryDAO;
+    private final ArticleCategoryDAO articleCategoryDAO;
 
     @Override
     public Page<ArticleCategoryRes> getCategoryPage(ArticleCategoryPageQuery query) {
-        Page<ArticleCategoryDO> page = contentArticleCategoryDAO.selectPage(RepositorySupport.page(query),
+        Page<ArticleCategoryDO> page = articleCategoryDAO.selectPage(RepositorySupport.page(query),
                 new BaseLambdaQueryWrapper<ArticleCategoryDO>()
                         .notEmptyLike(ArticleCategoryDO::getName, query.getName())
                         .likeList(ArticleCategoryDO::getRecommendGroups, query.getRecommendGroups())
@@ -46,37 +43,37 @@ public class ArticleCategoryRepositoryImpl implements ArticleCategoryRepository 
 
     @Override
     public ArticleCategory getById(Long id) {
-        return TransferUtils.transfer(contentArticleCategoryDAO.selectById(id), ArticleCategory::new);
+        return TransferUtils.transfer(articleCategoryDAO.selectById(id), ArticleCategory::new);
     }
 
     @Override
     public ArticleCategoryRes getResById(Long id) {
-        return TransferUtils.transfer(contentArticleCategoryDAO.selectById(id), ArticleCategoryRes::new);
+        return TransferUtils.transfer(articleCategoryDAO.selectById(id), ArticleCategoryRes::new);
     }
 
     @Override
     public List<ArticleCategory> getByIdList(List<Long> idList) {
-        return TransferUtils.transfers(contentArticleCategoryDAO.selectByIds(idList), ArticleCategory::new);
+        return TransferUtils.transfers(articleCategoryDAO.selectByIds(idList), ArticleCategory::new);
     }
 
     @Override
     public void save(ArticleCategoryReq req) {
-        contentArticleCategoryDAO.insert(TransferUtils.transfer(req, ArticleCategoryDO::new));
+        articleCategoryDAO.insert(TransferUtils.transfer(req, ArticleCategoryDO::new));
     }
 
     @Override
     public void update(ArticleCategoryReq req) {
-        contentArticleCategoryDAO.updateById(TransferUtils.transfer(req, ArticleCategoryDO::new));
+        articleCategoryDAO.updateById(TransferUtils.transfer(req, ArticleCategoryDO::new));
     }
 
     @Override
     public void delete(Long id) {
-        contentArticleCategoryDAO.deleteById(id);
+        articleCategoryDAO.deleteById(id);
     }
 
     @Override
     public void updateArticleCount(Long id, Integer num) {
-        contentArticleCategoryDAO.update(new LambdaUpdateWrapper<ArticleCategoryDO>()
+        articleCategoryDAO.update(new LambdaUpdateWrapper<ArticleCategoryDO>()
                 .setSql(" article_count = article_count + (" + num + ")")
                 .eq(ArticleCategoryDO::getId, id));
     }

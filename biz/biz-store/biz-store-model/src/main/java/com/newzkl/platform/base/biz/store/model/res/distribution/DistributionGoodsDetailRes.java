@@ -69,7 +69,7 @@ public class DistributionGoodsDetailRes implements Serializable {
     private Integer dataType;
 
     /**
-     * 销售价 (Money, 落库 BIGINT 分)
+     * 销售价
      */
     private Money sellPrice;
 
@@ -107,12 +107,12 @@ public class DistributionGoodsDetailRes implements Serializable {
     private LocalDateTime createTime;
 
     /**
-     * 供货价 (Money, 落库 BIGINT 分)
+     * 供货价
      */
     private Money unitPrice;
 
     /**
-     * 供货价 (Money, 落库 BIGINT 分)
+     * 供货价
      */
     private Money supplierPrice;
 
@@ -245,11 +245,11 @@ public class DistributionGoodsDetailRes implements Serializable {
          */
         private Long spuId;
         /**
-         * 市场价 (Money, 落库 BIGINT 分)
+         * 市场价
          */
         private Money marketPrice;
         /**
-         * 采购价 (Money, 落库 BIGINT 分)
+         * 采购价
          */
         private Money salePrice;
         /**
@@ -258,12 +258,12 @@ public class DistributionGoodsDetailRes implements Serializable {
         private Integer buyStartQty;
 
         /**
-         * 供货价 (Money, 落库 BIGINT 分)
+         * 供货价
          */
         private Money supplyPrice;
 
         /**
-         * 冗余: 建议零售价(to c) (Money, 落库 BIGINT 分)
+         * 冗余: 建议零售价(to c)
          */
         private Money unitPrice;
 

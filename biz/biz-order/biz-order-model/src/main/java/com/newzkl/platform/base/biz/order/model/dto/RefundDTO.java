@@ -8,7 +8,7 @@ import com.newzkl.platform.base.biz.order.model.vo.*;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
 import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum;
@@ -182,8 +182,12 @@ public class RefundDTO extends BaseDTO {
 	 * 拒绝原因
 	 */
 	private String refuseReason;
+	/**
+	 * 外部售后地址
+	 */
+	private String outRefundAddress;
 
-    private FreightExt freightExt;
+    private RefundExt refundExt;
 
 	/**
 	 * 初始化售后单
@@ -214,29 +218,34 @@ public class RefundDTO extends BaseDTO {
 			}else {
 				refundItem.setCount(refundItemCommand.getCount());
 			}
-			refundItem.setOutSkuId(orderItemVO.getOutSkuId());
-			refundItem.setSpuName(orderItemVO.getSpuName());
-			refundItem.setSpuImg(orderItemVO.getSkuImg());
-			refundItem.setSkuSaleAttribute(orderItemVO.getSkuSaleAttribute());
+			OrderSkuInfo skuInfo = orderItemVO.getSkuInfo();
+			OrderSpuInfo spuInfo = orderItemVO.getSpuInfo();
+			OrderAmountVO skuAmount = orderItemVO.getAmount();
+			refundItem.setOutSkuId(skuInfo == null ? null : skuInfo.getOutId());
+			refundItem.setSpuName(spuInfo == null ? null : spuInfo.getName());
+			refundItem.setSpuImg(skuInfo == null ? null : skuInfo.getImg());
+			refundItem.setSkuSaleAttribute(skuInfo == null ? null : skuInfo.getSaleAttribute());
             // 售后金额 = 铺货金额 + 运费 - 优惠 (金额可能为 null, null 按 0 处理)
-            refundItem.setRefundAmount((orderItemVO.getStoreAmount() == null ? Money.ZERO : orderItemVO.getStoreAmount())
-                    .add(orderItemVO.getFreightAmount() == null ? Money.ZERO : orderItemVO.getFreightAmount())
-                    .subtract(orderItemVO.getDiscountAmount() == null ? Money.ZERO : orderItemVO.getDiscountAmount()));
-            refundItem.setSkuStorePrice(orderItemVO.getSkuStorePrice());
-			refundItem.setSupplierAmount(orderItemVO.getSupplierAmount());
+            Money storeAmountItem = skuAmount == null || skuAmount.getStoreAmount() == null ? Money.ZERO : skuAmount.getStoreAmount();
+            Money freightAmountItem = skuAmount == null || skuAmount.getFreightAmount() == null ? Money.ZERO : skuAmount.getFreightAmount();
+            Money discountAmount = skuAmount == null || skuAmount.getDiscountAmount() == null ? Money.ZERO : skuAmount.getDiscountAmount();
+            refundItem.setRefundAmount(storeAmountItem.add(freightAmountItem).subtract(discountAmount));
+            refundItem.setSkuStorePrice(skuInfo == null ? null : skuInfo.getStorePrice());
+			Money supplierAmountItem = skuAmount == null ? null : skuAmount.getSupplierAmount();
+			refundItem.setSupplierAmount(supplierAmountItem);
 			refundItem.setSkuOrderNo(skuRefundRes.getSkuOrderNo());
 			refundItem.setRefundedCount(skuRefundRes.getRefundedCount());
 			refundItem.setOrderCount(skuRefundRes.getOrderCount());
 			refundAmount = refundAmount.add(refundItem.getRefundAmount());
-			supplierAmount = supplierAmount.add(orderItemVO.getSupplierAmount() == null ? Money.ZERO : orderItemVO.getSupplierAmount());
-			goodsAmount = goodsAmount.add(orderItemVO.getGoodsAmount() == null ? Money.ZERO : orderItemVO.getGoodsAmount());
-			storeAmount = storeAmount.add(orderItemVO.getStoreAmount() == null ? Money.ZERO : orderItemVO.getStoreAmount());
+			supplierAmount = supplierAmount.add(supplierAmountItem == null ? Money.ZERO : supplierAmountItem);
+			goodsAmount = goodsAmount.add(skuAmount == null || skuAmount.getGoodsAmount() == null ? Money.ZERO : skuAmount.getGoodsAmount());
+			storeAmount = storeAmount.add(storeAmountItem);
 			refundItemList.add(refundItem);
 		}
 		this.orderType = orderVO.getOrderType();
 		// SpuOrder 层折叠: order 表已不冗余 spu_channel_type, 改从 sku 订单取(售后单为单 SPU, 各 sku 一致)
 		this.spuChannelType = orderAggVO.getSkuOrderList().get(0).getSpuChannelType();
-		this.platformType = orderVO.getPlatformType();
+		this.platformType = orderVO.getMainSpuInfo() == null ? null : orderVO.getMainSpuInfo().getPlatformType();
 		this.storeId = orderVO.getStoreId();
 		this.memberId = orderVO.getMemberId();
 		this.setOrderNo(orderVO.getOrderNo());
@@ -248,7 +257,7 @@ public class RefundDTO extends BaseDTO {
 		this.setStoreAmount(storeAmount);
         // 售后总额 = 各明细售后金额 + 运费 (freightAmount 为 Integer 分入参)
         this.setRefundAmount(refundAmount.add(freightAmount));
-        this.setServiceAmount(orderVO.getServiceAmount());
+        this.setServiceAmount(orderVO.getAmount() == null ? null : orderVO.getAmount().getServiceAmount());
 		this.setFreightAmount(freightAmount);
 		this.setRefundState(RefundEnum.State.CHANNEL_WAIT);
 		this.setRefundStateLog(RefundEnum.State.CHANNEL_WAIT.getCodeStr());

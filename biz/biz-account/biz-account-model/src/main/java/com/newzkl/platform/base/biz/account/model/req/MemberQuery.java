@@ -49,7 +49,6 @@ public class MemberQuery extends BizPageQuery {
     private Integer countDealNumber;
     /**
      * 统计：成交金额
-     * @ext Money, 落库 BIGINT 分
      */
     private Money countDealAmount;
     /**

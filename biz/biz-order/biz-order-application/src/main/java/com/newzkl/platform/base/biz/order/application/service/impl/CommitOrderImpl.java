@@ -1,47 +1,41 @@
 package com.newzkl.platform.base.biz.order.application.service.impl;
-import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
-import com.newzkl.platform.base.common.ddd.facade.StoreGoodsDetailRpcVO;
-import com.newzkl.platform.base.biz.order.application.service.OrderService;
-import com.newzkl.platform.base.common.ddd.facade.HuiFuPurseInfo;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.newzkl.platform.base.biz.order.application.service.CommitOrder;
+import com.newzkl.platform.base.biz.order.application.service.OrderService;
 import com.newzkl.platform.base.biz.order.application.service.QueryService;
-import com.newzkl.platform.base.biz.order.domain.adapt.api.*;
+import com.newzkl.platform.base.biz.order.domain.adapt.api.GoodsApi;
+import com.newzkl.platform.base.biz.order.domain.adapt.api.LocalMessageApi;
+import com.newzkl.platform.base.biz.order.domain.adapt.api.PayApi;
+import com.newzkl.platform.base.biz.order.domain.adapt.api.PurseApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
 import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
 import com.newzkl.platform.base.biz.order.domain.service.ShipAddressDomain;
 import com.newzkl.platform.base.biz.order.model.dto.OrderAgg;
 import com.newzkl.platform.base.biz.order.model.dto.OrderDTO;
-import com.newzkl.platform.base.biz.order.model.dto.SkuOrderDTO;
 import com.newzkl.platform.base.biz.order.model.req.*;
+import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
 import com.newzkl.platform.base.biz.order.model.res.OrderCreateRes;
 import com.newzkl.platform.base.biz.order.model.res.ShipAddressRes;
-import com.newzkl.platform.base.common.ddd.facade.OrderPayReq;
-import com.newzkl.platform.base.common.ddd.facade.PayBaseResult;
-import com.newzkl.platform.base.biz.order.model.support.api.order.*;
-import com.newzkl.platform.base.common.ddd.facade.*;
+import com.newzkl.platform.base.biz.order.model.support.api.order.OrderGoodsCheckV2Res;
 import com.newzkl.platform.base.biz.order.model.vo.OrderAggVO;
 import com.newzkl.platform.base.biz.order.model.vo.OrderVO;
-import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
 import com.newzkl.platform.base.biz.order.model.vo.SkuOrderVO;
-import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
-import com.newzkl.platform.base.common.core.redis.aspect.DistributedLock;
-import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.store.StoreStyleEnum;
-import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
-import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
-import com.newzkl.platform.base.common.ddd.facade.ModelShopOutVO;
-import com.newzkl.platform.base.common.ddd.facade.StoreGoodsDetailOutVO;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
+import com.newzkl.platform.base.common.core.redis.aspect.DistributedLock;
+import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.ddd.facade.*;
+import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
+import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
@@ -226,18 +220,15 @@ public class CommitOrderImpl implements CommitOrder {
         orderRepository.delPrePayOrder(
                 new MemberOrderCreateCommand(consumerPaymentCommand.getStoreId(), consumerPaymentCommand.getAccountId()));
         // 落库发下单消息
-        ModelShopOutVO modelShopDataDTO = new ModelShopOutVO();
-        modelShopDataDTO.setStoreId(consumerPaymentCommand.getStoreId());
-        modelShopDataDTO.setAmount(order.getOrderAgg().getOrder().getGoodsAmount());
-        modelShopDataDTO.setType(StoreStyleEnum.ModeShopOrderType.ORDER);
-//        localMessageApi.sendModelShopMessage(modelShopDataDTO);
         localMessageApi.orderExpireClose(order.getOrderAgg().getOrder().getOrderNo());
         return order.getOrderAgg();
     }
 
     @Override
     public PayBaseResult memberPayOrder(PayMemberOrderCommand command) {
-        OrderAgg orderAgg = orderDomain.orderAgg(command.getOrderNo());
+        OrderQuery query = new OrderQuery();
+        query.setOrderNo(command.getOrderNo());
+        OrderAgg orderAgg = orderDomain.orderAgg(query);
         OrderDTO order = orderAgg.getOrder();
         if (Objects.isNull(order)) {
             throw new PlatformException(BaseErrorCode.NODATA);
@@ -245,12 +236,6 @@ public class CommitOrderImpl implements CommitOrder {
 
         // 组装支付对象
         OrderPayReq orderPayReq = buildOrderPayReq(order, command.getPaymentType());
-        //拉起支付，发支付消息
-        ModelShopOutVO modelShopDataDTO = new ModelShopOutVO();
-        modelShopDataDTO.setStoreId(order.getStoreId());
-        modelShopDataDTO.setAmount(order.getGoodsAmount());
-        modelShopDataDTO.setType(StoreStyleEnum.ModeShopOrderType.PAY);
-//        localMessageApi.sendModelShopMessage(modelShopDataDTO);
         // 调用支付API
         WxMiniPayResult payBaseResult = orderPayApi.orderPay(orderPayReq);
         orderDomain.batchUpdateOrderState(Collections.singletonList(order.getOrderNo()), OrderEnum.State.NEW, OrderEnum.State.MEMBER_WAIT_PAY, null);
@@ -309,8 +294,8 @@ public class CommitOrderImpl implements CommitOrder {
         OrderPayReq orderPayReq = new OrderPayReq();
         orderPayReq.setOrderNo(order.getOrderNo());
         orderPayReq.setConsumeType(EarningsEnum.ConsumeType.GOODS);
-        orderPayReq.setOrderAmount(order.getStoreAmount());
-        orderPayReq.setPayAmount(order.getPayAmount());
+        orderPayReq.setOrderAmount(order.getAmount().getStoreAmount());
+        orderPayReq.setPayAmount(order.getAmount().getPayAmount());
         orderPayReq.setOrderInfo(order.getRemark());
         orderPayReq.setGoodsInfo("订单号:" + order.getId());
         orderPayReq.setAccountId(SecurityUtils.getAccountId());

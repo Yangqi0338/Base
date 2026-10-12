@@ -1,6 +1,6 @@
 package com.newzkl.platform.base.biz.finance.model.account.vo;
 
-import com.newzkl.platform.base.common.ddd.model.enums.finance.PalletScopeEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -39,7 +39,7 @@ public class ConfigChannelVO {
     /**
      * 选品范围
      */
-    private PalletScopeEnum.Scope palletScope;
+    private ChannelEnum.PalletScope palletScope;
 
     /**
      * 更新时间

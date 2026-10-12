@@ -3,7 +3,7 @@ package com.newzkl.platform.base.biz.order.infrastructure.adapt.api;
 import com.newzkl.platform.base.biz.goods.facade.ISpuFacade;
 import com.newzkl.platform.base.biz.goods.facade.model.SkuQuery;
 
-import com.newzkl.platform.base.biz.market.facade.StoreGoodsFacade;
+import com.newzkl.platform.base.biz.store.facade.StoreGoodsFacade;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.order.model.pallet.FreightCalcCommand;
 import com.newzkl.platform.base.biz.order.model.pallet.FreightGoodsData;
@@ -71,7 +71,7 @@ public class GoodsApiImpl implements GoodsApi {
     }
 
     /**
-     * 按 SKU 查铺货 (2026-09-15 接通: 经 biz-market StoreGoodsFacade#selectBySkuId,
+     * 按 SKU 查铺货 (2026-09-15 接通: 经 biz-store StoreGoodsFacade#selectBySkuId,
      * RPC 出参 Money/枚举 转 分/码值, 对齐 OutVO 旧契约)
      */
     @Override

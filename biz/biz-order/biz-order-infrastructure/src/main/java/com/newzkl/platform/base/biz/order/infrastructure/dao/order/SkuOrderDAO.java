@@ -6,7 +6,6 @@ import com.baomidou.mybatisplus.core.toolkit.Constants;
 import com.newzkl.platform.base.biz.order.infrastructure.entity.SkuOrderDO;
 
 import com.newzkl.platform.base.biz.order.model.req.query.SkuOrderQuery;
-import com.newzkl.platform.base.biz.order.model.dto.SkuRefundDTO;
 import com.newzkl.platform.base.biz.order.model.res.OrderRefundRes;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
@@ -31,12 +30,6 @@ public interface SkuOrderDAO extends BaseMapper<SkuOrderDO> {
      * @return
      */
     int updateSkuDeliverCount(@Param("orderNo") String orderNo, @Param("skuId") Long skuId, @Param("count") Integer count);
-    /**
-     * 获取已售后数量信息
-     * @param wrapper
-     * @return
-     */
-    List<SkuRefundDTO> skuRefundResList(@Param(Constants.WRAPPER) AbstractWrapper<?, ?, ?> wrapper);
 
     /**
      * SPU 维度售后统计

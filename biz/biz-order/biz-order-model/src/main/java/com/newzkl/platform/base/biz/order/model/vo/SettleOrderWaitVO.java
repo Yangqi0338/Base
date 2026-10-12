@@ -2,7 +2,7 @@ package com.newzkl.platform.base.biz.order.model.vo;
 
 import com.newzkl.platform.base.common.core.model.money.Money;
 
-import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import lombok.Data;
 

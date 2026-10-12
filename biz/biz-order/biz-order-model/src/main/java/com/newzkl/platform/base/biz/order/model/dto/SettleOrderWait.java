@@ -3,7 +3,8 @@ package com.newzkl.platform.base.biz.order.model.dto;
 import com.newzkl.platform.base.common.core.model.money.Money;
 
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
+import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
+import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -13,11 +14,7 @@ import java.time.LocalDateTime;
 * @author fang
 */
 @Data
-public class SettleOrderWait{
-	/**
-	 * ID
-	 */
-	private Long id;
+public class SettleOrderWait extends BaseDTO {
 	/**
 	 * 供应商ID
 	 */

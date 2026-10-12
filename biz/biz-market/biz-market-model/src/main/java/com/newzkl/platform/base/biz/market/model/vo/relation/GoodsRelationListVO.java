@@ -38,7 +38,7 @@ public class GoodsRelationListVO {
     private String sellPrice;
 
     /**
-     * 销售价 (Money, 落库 BIGINT 分)
+     * 销售价
      */
     private Money salePrice;
 
@@ -84,7 +84,7 @@ public class GoodsRelationListVO {
     private String marketName;
 
     /**
-     * 市场价 (Money, 落库 BIGINT 分)
+     * 市场价
      */
     private Money marketPrice;
     /**
@@ -103,7 +103,7 @@ public class GoodsRelationListVO {
     private int supplierPriceEnd;
 
     /**
-     * 零售价 (Money, 落库 BIGINT 分)
+     * 零售价
      */
     private Money unitPrice;
     /**

@@ -1,6 +1,6 @@
 package com.newzkl.platform.base.biz.order.facade.model.api.refund;
 
-import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import lombok.Data;
 
 import jakarta.validation.constraints.NotNull;

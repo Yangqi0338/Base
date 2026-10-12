@@ -40,8 +40,7 @@ public class WithdrawDomainImpl implements WithdrawDomain {
     @Override
     public void rollOutApply(RollOutApplyReq req) {
         RollOutApplyVO rollOutApplyVO = rollOutAssembler.req2VO(req);
-        rollOutApplyVO.setAccountId(SecurityUtils.getAccountId());
-        rollOutApplyVO.setAccountName(SecurityUtils.getUsername());
+        rollOutApplyVO.setCreatorId(SecurityUtils.getAccountId());
         withdrawRepository.rollOutApply(rollOutApplyVO);
     }
 
@@ -58,11 +57,6 @@ public class WithdrawDomainImpl implements WithdrawDomain {
     @Override
     public RollOutApplyVO rollOutApplyDetail(Long id) {
         return withdrawRepository.rollOutApplyDetail(id);
-    }
-
-    @Override
-    public void alterRollOutApplyId(Long id) {
-        withdrawRepository.alterRollOutApplyId(id);
     }
 
     @Override
@@ -86,11 +80,6 @@ public class WithdrawDomainImpl implements WithdrawDomain {
     }
 
     @Override
-    public List<RollOutApplyVO> queryWithdrawRecords(RollOutApplyQuery req) {
-        return withdrawRepository.queryWithdrawRecords(req);
-    }
-
-    @Override
     public WithdrawAmountVO queryWithdrawAmount(AccountEnum.Identity identity, Long accountId) {
         PurseEnum.User accountType = PurseEnum.User.getByRole(identity);
         WithdrawAmountVO vo = new WithdrawAmountVO();
@@ -111,10 +100,9 @@ public class WithdrawDomainImpl implements WithdrawDomain {
         rollOutQuery.setAccountId(accountId);
         rollOutQuery.setAccountType(accountType);
         rollOutQuery.setAuditStateList(List.of(AuditEnum.WithdrawSate.AUDITING));
-        long frozenCent = withdrawRepository.queryWithdrawRecords(rollOutQuery).stream()
-                .mapToLong(v -> v.getApplyAmount().getCent())
-                .sum();
-        vo.setBlockAmount(BizUtil.toYuanStr((int) frozenCent));
+        List<RollOutApplyVO> rollOutApplyList = withdrawRepository.queryRollOutApplyPage(rollOutQuery).getRecords();
+        Money frozenAmount = Money.sumBy(rollOutApplyList, RollOutApplyVO::getApplyAmount);
+        vo.setBlockAmount(frozenAmount);
 
         // 3、提现配置
         vo.setConfig(buildWithdrawConfig(accountType));

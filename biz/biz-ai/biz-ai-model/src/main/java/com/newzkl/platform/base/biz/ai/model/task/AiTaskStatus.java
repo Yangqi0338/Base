@@ -17,7 +17,7 @@ import java.util.Arrays;
 @AllArgsConstructor
 public enum AiTaskStatus implements IEnum<Integer> {
 
-    /** 已落库待扣减/提交 */
+    /** 待扣减/提交 */
     PENDING(0, "待生成"),
     /** 已扣减并提交供应商, 生成中 */
     GENERATING(1, "生成中"),

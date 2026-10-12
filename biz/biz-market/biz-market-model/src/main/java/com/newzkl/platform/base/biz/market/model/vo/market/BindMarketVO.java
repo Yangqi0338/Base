@@ -52,7 +52,7 @@ public class BindMarketVO {
     private Integer sellNum;
 
     /**
-     * 销售额 (Money, 落库 BIGINT 分)
+     * 销售额
      */
     private Money sellAmount;
 

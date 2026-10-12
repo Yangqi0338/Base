@@ -33,7 +33,7 @@ public class GoodsRelationProvider implements GoodsRelationFacade {
     public ChannelSelectionScopeVO filterSelectionScope(Long channelId, List<Long> spuIds) {
         ChannelSelectionScopeDTO dto = goodsRelationDomain.filterSelectionScope(channelId, spuIds);
         ChannelSelectionScopeVO vo = new ChannelSelectionScopeVO();
-        vo.setScope(dto.getScope());
+        vo.setPalletScope(dto.getPalletScope());
         vo.setSpuIds(dto.getSpuIds());
         return vo;
     }

@@ -17,7 +17,7 @@ public class DeliverCodeCommand {
      * 快递公司名称
      *
      * <p>值域为快递公司编码表 (见 {@code /sale/order/logisticsCompanies}), 也允许直接传编码;
-     * 落库前由 domain 归一到编码表官方名称, 识别不出的名称直接报错</p>
+     * 由 domain 归一到编码表官方名称, 识别不出的名称直接报错</p>
      */
     @NotNull
     private String expressCompanyName;

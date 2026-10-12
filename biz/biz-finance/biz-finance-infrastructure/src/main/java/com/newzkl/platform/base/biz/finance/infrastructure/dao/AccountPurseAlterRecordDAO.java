@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.finance.infrastructure.entity.AccountPurseAlterRecordDO;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseAlterRecordVO;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -37,7 +38,7 @@ public interface AccountPurseAlterRecordDAO extends BaseMapper<AccountPurseAlter
      * @param remark
      * @return
      */
-    Integer querySupplierSettleData(@Param("remark") Integer remark);
+    Money querySupplierSettleData(@Param("remark") Integer remark);
 
     /**
      * 查询渠道商提现记录

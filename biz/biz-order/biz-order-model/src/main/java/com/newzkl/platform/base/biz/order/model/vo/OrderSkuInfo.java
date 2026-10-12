@@ -6,57 +6,47 @@ import lombok.Data;
 import java.io.Serializable;
 
 /**
- * SKU 下单快照信息
+ * 订单 SKU 快照信息
  * <p>
- * SpuOrder 层裁撤后, 商品(SPU)/规格(SKU)冗余信息内嵌进 SkuOrder, 以 JSON 列持久化
+ * SpuOrder 层裁撤后, 商品(SPU)/规格(SKU)冗余信息内嵌进 SkuOrder
  */
 @Data
 public class OrderSkuInfo implements Serializable {
 
     /**
-     * SPU id
-     */
-    private Long spuId;
-
-    /**
-     * SPU 名称
-     */
-    private String spuName;
-
-    /**
-     * SPU 主图
-     */
-    private String spuImg;
-
-    /**
      * SKU id
      */
-    private Long skuId;
+    private Long id;
 
     /**
      * SKU 名称
      */
-    private String skuName;
+    private String name;
+
+    /**
+     * 供应商名称
+     */
+    private String supplierName;
 
     /**
      * SKU 图片
      */
-    private String skuImg;
+    private String img;
 
     /**
      * SKU 销售属性(JSON)
      */
-    private String skuSaleAttribute;
+    private String saleAttribute;
 
     /**
      * SKU 重量(千克)
      */
-    private Double skuWeight;
+    private Double weight;
 
     /**
      * SKU 体积(m3)
      */
-    private Double skuVolume;
+    private Double volume;
 
     /**
      * SKU 供货价
@@ -72,4 +62,9 @@ public class OrderSkuInfo implements Serializable {
      * SKU 铺货价
      */
     private Money storePrice;
+
+    /**
+     * 外部Id
+     */
+    private String outId;
 }

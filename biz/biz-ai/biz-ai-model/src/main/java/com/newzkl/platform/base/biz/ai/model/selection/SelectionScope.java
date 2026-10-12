@@ -23,7 +23,7 @@ public class SelectionScope {
      * 范围类型
      * @ext 全平台 / 绑定市场
      */
-    private ChannelEnum.Scope scope;
+    private ChannelEnum.PalletScope palletScope;
 
     /**
      * 候选中属于选品范围的商品 ID 子集

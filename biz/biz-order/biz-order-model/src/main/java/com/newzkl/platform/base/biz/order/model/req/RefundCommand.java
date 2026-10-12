@@ -1,7 +1,7 @@
 package com.newzkl.platform.base.biz.order.model.req;
 
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import lombok.Data;
 
 import jakarta.validation.Valid;

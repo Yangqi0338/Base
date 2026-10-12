@@ -86,14 +86,14 @@ public class AiTaskDO extends BaseDO {
 
     /**
      * 冻结消耗
-     * @ext 落库为分; 返还与核销一律读此快照
+     * @ext 金额(分); 返还与核销一律读此快照
      */
     @ColumnNotNull(true)
     private Money cost;
 
     /**
      * 模型成本
-     * @ext 落库为分; 平台成本冻结快照, 仅用于调用日志计费展示
+     * @ext 金额(分); 平台成本冻结快照, 仅用于调用日志计费展示
      */
     private Money modelCost;
 

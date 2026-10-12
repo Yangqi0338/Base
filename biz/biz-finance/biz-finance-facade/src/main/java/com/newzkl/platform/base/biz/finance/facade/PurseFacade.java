@@ -27,7 +27,7 @@ public interface PurseFacade {
     /**
      * 供应商保证金账户充值
      *
-     * <p>保证金审核通过后给供应商保证金账户增额并落一条保证金充值动账记录, 增额与流水落库一体。
+     * <p>保证金审核通过后给供应商保证金账户增额并同步记录保证金充值动账。
      * 供 plugin-audit 保证金审核编排跨域调用</p>
      *
      * @param supplierId 供应商账号ID
@@ -71,7 +71,7 @@ public interface PurseFacade {
      * 查询账户钱包余额快照
      *
      * <p>按账户与身份查其名下钱包科目余额; 科目列表为空时返回该账户全部科目。
-     * 金额为 Money(元), {amount} 为当前余额, {totalAmount} 为累计额度</p>
+     * 金额单位为元, {amount} 为当前余额, {totalAmount} 为累计额度</p>
      *
      * @return 钱包余额快照列表(账户或身份非法时为全空科目返回空列表)
      */

@@ -28,7 +28,7 @@ public class DistributionGoodsInfoVO {
     private Long spuId;
 
     /**
-     * 销售价格 (Money, 落库 BIGINT 分)
+     * 销售价格
      */
     private Money sellPrice;
 
@@ -41,13 +41,10 @@ public class DistributionGoodsInfoVO {
     private Long categoryId;
 
     /**
-     * 零售价(渠道商的供货价) (Money, 落库 BIGINT 分)
+     * 零售价(渠道商的供货价)
      */
     private Money unitPrice;
 
     private String source;
-
-    /** Source SPU value copied to StoreGoods.virtualSaleNum during distribution. */
-    private Integer virtualSaleNum;
 
 }

@@ -131,17 +131,10 @@ public interface OrderDomain {
 
     /**
      * 订单聚合
-     * @param orderId 交易单主键
+     * @param query
      * @return
      */
-    OrderAgg orderAgg(Long orderId);
-
-    /**
-     * 订单聚合
-     * @param orderNo
-     * @return
-     */
-    OrderAgg orderAgg(String orderNo);
+    OrderAgg orderAgg(OrderQuery query);
 
     /**
      * 交易单-列表

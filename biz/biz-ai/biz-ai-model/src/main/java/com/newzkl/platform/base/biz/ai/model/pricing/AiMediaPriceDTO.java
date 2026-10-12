@@ -23,7 +23,7 @@ public class AiMediaPriceDTO {
 
     /**
      * 模型成本
-     * @ext 单位元，落库单位分
+     * @ext 单位元
      */
     @NotNull
     @MoneyDigits(min = 0)
@@ -31,7 +31,7 @@ public class AiMediaPriceDTO {
 
     /**
      * 平台售价
-     * @ext 单位元，落库单位分
+     * @ext 单位元
      */
     @NotNull
     @MoneyDigits(min = 0)

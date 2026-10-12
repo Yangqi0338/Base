@@ -53,7 +53,7 @@ public class MemberVO extends BaseRes {
     /**
      * 常住地
      *
-     * @ext 省份, 城市, 区县, 逗号分隔单列存储
+     * @ext 省份、城市、区县逗号分隔
      */
     private String residence;
 
@@ -74,7 +74,7 @@ public class MemberVO extends BaseRes {
      */
     private Integer countDealNumber;
     /**
-     * 统计：成交金额 (Money, 落库 BIGINT 分)
+     * 统计：成交金额
      */
     private Money countDealAmount;
     /**

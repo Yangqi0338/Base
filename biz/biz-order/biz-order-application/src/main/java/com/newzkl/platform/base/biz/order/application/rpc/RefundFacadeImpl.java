@@ -110,22 +110,22 @@ public class RefundFacadeImpl implements RefundFacade {
     public ApiRefundFreightAddressVO apiFreightAddress(Long accountId, ApiFreightAddressReq refundAddressInfoReq) {
         OrderQuery orderQuery = new OrderQuery();
         orderQuery.setOutOrderNo(refundAddressInfoReq.getOutOrderNo());
-        List<Long> orderIdList = queryService.orderIdList(orderQuery);
-        if(ObjectUtil.isEmpty(orderIdList)){
+        List<String> orderNoList = queryService.orderNoList(orderQuery);
+        if(ObjectUtil.isEmpty(orderNoList)){
             ThrowsException.exception(BaseErrorCode.PARAM, "外部订单号不存在");
         }
-        OrderRelationVO orderRelationVO = orderFacade.orderRelation(orderIdList.get(0), refundAddressInfoReq.getSpuId());
+        OrderRelationVO orderRelationVO = orderFacade.orderRelation(orderNoList.get(0), refundAddressInfoReq.getSpuId());
         if(orderRelationVO == null){
             ThrowsException.exception(BaseErrorCode.PARAM, "SPU_ID错误");
         }
-        if(orderRelationVO.getSupplierId().intValue() == 1){
+        if(orderRelationVO.getAccountId().intValue() == 1){
             ApiRefundFreightAddressVO outRefundAddress = refundRepository.getOutRefundAddress(orderRelationVO.getId(), refundAddressInfoReq.getSpuId());
             if(outRefundAddress == null){
                 ThrowsException.exception(RefundErrorCode.OUT_ADDRESS_NOT_REFUND);
             }
             return outRefundAddress;
         }else {
-            SupplierRefundVO supplierRefundVO = supplierApi.supplierRefundVO(orderRelationVO.getSupplierId());
+            SupplierRefundVO supplierRefundVO = supplierApi.supplierRefundVO(orderRelationVO.getAccountId());
             return TransferUtils.transfer(supplierRefundVO.getReceiveAddressVO(), new Function<ReceiveAddressOutVO, ApiRefundFreightAddressVO>() {
                 @Override
                 public ApiRefundFreightAddressVO apply(ReceiveAddressOutVO receiveAddressVO) {
@@ -168,15 +168,15 @@ public class RefundFacadeImpl implements RefundFacade {
     }
 
     @Override
-    public ApiRefundAggVO apiDetail(Long accountId, Long refundId) {
+    public ApiRefundRes apiDetail(Long accountId, Long refundId) {
         RefundDTO refundDTO = refundRepository.refund(refundId);
         if(refundDTO == null){
             ThrowsException.exception(BaseErrorCode.PARAM, "refundId");
         }
-        ApiRefundAggVO apiRefundAggVO = new ApiRefundAggVO();
-        apiRefundAggVO.setRefund(TransferUtils.transfer(refundDTO, ApiRefundVO.class));
+        ApiRefundRes apiRefundRes = new ApiRefundRes();
+        apiRefundRes.setRefund(TransferUtils.transfer(refundDTO, ApiRefundVO.class));
         List<RefundItemVO> refundItemVOList = refundDTO.getItem();
-        apiRefundAggVO.setRefundItem(TransferUtils.transfers(refundItemVOList, ApiRefundItemVO.class));
-        return apiRefundAggVO;
+        apiRefundRes.setRefundItem(TransferUtils.transfers(refundItemVOList, ApiRefundItemVO.class));
+        return apiRefundRes;
     }
 }

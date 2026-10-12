@@ -56,9 +56,9 @@ public class PackGoodsDomainImpl implements PackGoodsDomain {
         if (packGoodsRepository.getById(command.getId()) == null) {
             throw new PlatformException(BaseErrorCode.NODATA, "入会礼包商品");
         }
-        PackGoodsRes updated = packGoodsRepository.updateById(res);
-        log.info("修改入会礼包商品成功，ID：{}", updated.getId());
-        return updated.getId();
+        packGoodsRepository.updateById(res);
+        log.info("修改入会礼包商品成功，ID：{}", res.getId());
+        return res.getId();
     }
 
     @Override

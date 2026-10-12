@@ -27,14 +27,12 @@ import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
-import com.newzkl.platform.base.common.ddd.facade.GoodsCountVO;
 import com.newzkl.platform.base.common.ddd.facade.GoodsVO;
 import com.newzkl.platform.base.common.ddd.facade.SpuQuery;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collections;
 import java.util.List;
@@ -248,20 +246,6 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
     }
 
     @Override
-    public SpuAttributeVO spuAttributeById(Long spuAttributeId) {
-        return spuAttributeAssembler.req2VO(
-                TransferUtils.transfer(spuAttributeDAO.selectById(spuAttributeId), SpuAttributeDTO.class));
-    }
-
-    @Override
-    public Page<SpuAttributeVO> querySpuAttributePage(SpuAttributeQuery spuAttributeQuery) {
-        Page<SpuAttributeDO> page = spuAttributeDAO.selectPage(
-                page(spuAttributeQuery), spuAttributeDAO.getLw(spuAttributeQuery));
-        return TransferUtils.transferPage(page, attributeDO -> spuAttributeAssembler.req2VO(
-                TransferUtils.transfer(attributeDO, SpuAttributeDTO.class)));
-    }
-
-    @Override
     public List<SpuAttributeVO> querySpuAttributeList(SpuAttributeQuery spuAttributeQuery) {
         return TransferUtils.transfers(
                 spuAttributeDAO.selectList(spuAttributeDAO.getLw(spuAttributeQuery)),
@@ -276,11 +260,6 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
             return List.of();
         }
         return spuDAO.countSpuByCategory(categoryIdList);
-    }
-
-    @Override
-    public GoodsCountVO goodsCountVO(Long supplierId) {
-        return spuDAO.goodsCountVO(supplierId);
     }
 
     @Override

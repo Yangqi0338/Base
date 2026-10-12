@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.course.action.controller;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.newzkl.platform.base.biz.course.domain.service.CourseDomain;
@@ -88,6 +89,7 @@ public class CourseController {
      */
     @PostMapping("/enable/{id}")
     @FuncPermission("上架课程")
+    @ApiPending
     public PlatformResult<Boolean> enable(@PathVariable("id") Long id) {
         return PlatformResult.success(courseDomain.enable(id));
     }
@@ -100,6 +102,7 @@ public class CourseController {
      */
     @PostMapping("/disable/{id}")
     @FuncPermission("下架课程")
+    @ApiPending
     public PlatformResult<Boolean> disable(@PathVariable("id") Long id) {
         return PlatformResult.success(courseDomain.disable(id));
     }
@@ -111,6 +114,7 @@ public class CourseController {
      * @return 课程视图
      */
     @GetMapping("/get/{id}")
+    @ApiPending
     public PlatformResult<CourseRes> get(@PathVariable("id") Long id) {
         return PlatformResult.success(courseDomain.getById(id));
     }
@@ -144,6 +148,7 @@ public class CourseController {
      * @return 课程列表
      */
     @GetMapping("/listByCategory/{categoryId}")
+    @ApiPending
     public PlatformResult<List<CourseRes>> listByCategory(@PathVariable("categoryId") Long categoryId) {
         return PlatformResult.success(courseDomain.listByCategoryId(categoryId));
     }
@@ -156,6 +161,7 @@ public class CourseController {
      */
     @PostMapping("/delete/{id}")
     @FuncPermission("删除课程")
+    @ApiPending
     public PlatformResult<Boolean> delete(@PathVariable("id") Long id) {
         return PlatformResult.success(courseDomain.delete(id));
     }
@@ -180,6 +186,7 @@ public class CourseController {
      */
     @PostMapping("/recover/{id}")
     @FuncPermission("恢复已删除课程")
+    @ApiPending
     public PlatformResult<Boolean> recover(@PathVariable("id") Long id) {
         return PlatformResult.success(courseDomain.recover(id));
     }

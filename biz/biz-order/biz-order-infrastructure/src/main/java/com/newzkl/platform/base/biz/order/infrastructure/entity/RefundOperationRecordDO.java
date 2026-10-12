@@ -6,7 +6,7 @@ import com.baomidou.mybatisplus.annotation.*;
 import com.newzkl.platform.base.biz.order.model.vo.RefundOperationRecordExt;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import lombok.Data;
 import org.dromara.mpe.autofill.annotation.JsonSerializable;
 
@@ -21,9 +21,9 @@ import org.dromara.mpe.autofill.annotation.JsonSerializable;
 public class RefundOperationRecordDO extends BaseDO {
 
     /**
-     * spu订单id
+     * 订单id
      */
-    private Long spuOrderId;
+    private Long orderId;
 
     /**
      * 售后单refund表的主键
@@ -63,7 +63,7 @@ public class RefundOperationRecordDO extends BaseDO {
     /**
      * 操作类型
      */
-    private com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum operationType;
+    private RefundEnum.RefundOperateTypeEnum operationType;
 
     /**
      * 操作内容描述
@@ -72,7 +72,7 @@ public class RefundOperationRecordDO extends BaseDO {
 
     /**
      * 本次操作涉及的退款金额
-     * @ext 落库 BIGINT 分, 与 refund 表口径一致
+     * @ext 金额(分)
      */
     private Money refundAmount;
 

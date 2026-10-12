@@ -12,7 +12,7 @@ import java.util.List;
  * 订单商品售出明细行(SKU 订单行)
  *
  * <p>一行 = 一个 SKU 订单行, 即订单里最小成交单元: 商品(SPU/SKU)、归属供应商、归属渠道商(取订单头)、
- * 数量与各项金额(Money)。金额与数量恒为正, 方向由事件语义决定</p>
+ * 数量与各项金额。金额与数量恒为正, 方向由事件语义决定</p>
  *
  * @author KC
  */
@@ -72,11 +72,6 @@ public class OrderGoodsSoldItem implements Serializable {
      * @ext 取 {@code SpuEnum.ChannelType#getCode()}
      */
     private Integer spuChannelType;
-
-    /** 商品销售类型
-     * @ext 取 {@code SpuEnum.SaleType#getCode()}
-     */
-    private Integer spuSaleType;
 
     /** 供货单价 */
     private Money skuSupplierPrice;

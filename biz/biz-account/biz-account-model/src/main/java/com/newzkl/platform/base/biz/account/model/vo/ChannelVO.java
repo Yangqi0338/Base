@@ -124,7 +124,7 @@ public class ChannelVO extends BaseRes {
      */
     private Integer totalRefundNumber;
     /**
-     * 总售后金额 (Money, 落库 BIGINT 分)
+     * 总售后金额
      */
     private Money totalRefundAmount;
     /**
@@ -154,7 +154,7 @@ public class ChannelVO extends BaseRes {
      */
     private Integer balanceType;
     /**
-     * 渠道商贡献金额 (Money, 落库 BIGINT 分)
+     * 渠道商贡献金额
      */
     private Money earningContribute;
     /**

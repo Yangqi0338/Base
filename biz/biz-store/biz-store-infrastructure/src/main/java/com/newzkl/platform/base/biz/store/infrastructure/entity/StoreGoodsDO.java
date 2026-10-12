@@ -47,7 +47,7 @@ public class StoreGoodsDO extends BaseDO {
     /**
      * 销售价
      *
-     * @ext Money，落库 BIGINT 分
+     * @ext 金额(分)
      */
     private Money sellPrice;
     /**
@@ -55,7 +55,7 @@ public class StoreGoodsDO extends BaseDO {
      */
     @ColumnDefault("0")
     private Integer sellNum;
-    /** 虚拟销量快照 */
+    /** 虚拟销量，创建时随机初始化为 0~1000 */
     private Integer virtualSaleNum;
     /**
      * 门店id

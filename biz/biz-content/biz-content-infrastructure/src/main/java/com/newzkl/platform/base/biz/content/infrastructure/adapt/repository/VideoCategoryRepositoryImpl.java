@@ -4,7 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.VideoCategoryRepository;
-import com.newzkl.platform.base.biz.content.infrastructure.dao.ContentVideoCategoryDAO;
+import com.newzkl.platform.base.biz.content.infrastructure.dao.VideoCategoryDAO;
 import com.newzkl.platform.base.biz.content.infrastructure.entity.VideoCategoryDO;
 import com.newzkl.platform.base.biz.content.model.enums.RecommendGroupEnum;
 import com.newzkl.platform.base.biz.content.model.videocategory.entity.VideoCategory;
@@ -36,11 +36,11 @@ import java.util.stream.IntStream;
 @RequiredArgsConstructor
 public class VideoCategoryRepositoryImpl implements VideoCategoryRepository {
 
-    private final ContentVideoCategoryDAO contentVideoCategoryDAO;
+    private final VideoCategoryDAO videoCategoryDAO;
 
     @Override
     public Page<VideoCategoryRes> getCategoryPage(VideoCategoryPageQuery query) {
-        Page<VideoCategoryDO> page = contentVideoCategoryDAO.selectPage(RepositorySupport.page(query),
+        Page<VideoCategoryDO> page = videoCategoryDAO.selectPage(RepositorySupport.page(query),
                 new BaseLambdaQueryWrapper<VideoCategoryDO>()
                         .notEmptyLike(VideoCategoryDO::getName, query.getName())
                         .orderByAsc(VideoCategoryDO::getSort)
@@ -50,37 +50,37 @@ public class VideoCategoryRepositoryImpl implements VideoCategoryRepository {
 
     @Override
     public VideoCategory getById(Long id) {
-        return TransferUtils.transfer(contentVideoCategoryDAO.selectById(id), VideoCategory::new);
+        return TransferUtils.transfer(videoCategoryDAO.selectById(id), VideoCategory::new);
     }
 
     @Override
     public VideoCategoryRes getResById(Long id) {
-        return TransferUtils.transfer(contentVideoCategoryDAO.selectById(id), VideoCategoryRes::new);
+        return TransferUtils.transfer(videoCategoryDAO.selectById(id), VideoCategoryRes::new);
     }
 
     @Override
     public List<VideoCategory> getByIdList(List<Long> idList) {
-        return TransferUtils.transfers(contentVideoCategoryDAO.selectByIds(idList), VideoCategory::new);
+        return TransferUtils.transfers(videoCategoryDAO.selectByIds(idList), VideoCategory::new);
     }
 
     @Override
     public void save(VideoCategoryReq req) {
-        contentVideoCategoryDAO.insert(TransferUtils.transfer(req, VideoCategoryDO::new));
+        videoCategoryDAO.insert(TransferUtils.transfer(req, VideoCategoryDO::new));
     }
 
     @Override
     public void update(VideoCategoryReq req) {
-        contentVideoCategoryDAO.updateById(TransferUtils.transfer(req, VideoCategoryDO::new));
+        videoCategoryDAO.updateById(TransferUtils.transfer(req, VideoCategoryDO::new));
     }
 
     @Override
     public void delete(Long id) {
-        contentVideoCategoryDAO.deleteById(id);
+        videoCategoryDAO.deleteById(id);
     }
 
     @Override
     public void updateVideoCount(Long id, Integer num) {
-        contentVideoCategoryDAO.update(new LambdaUpdateWrapper<VideoCategoryDO>()
+        videoCategoryDAO.update(new LambdaUpdateWrapper<VideoCategoryDO>()
                 .setSql(" video_count = video_count + (" + num + ")")
                 .eq(VideoCategoryDO::getId, id));
     }
@@ -92,12 +92,12 @@ public class VideoCategoryRepositoryImpl implements VideoCategoryRepository {
         queryWrapper.eq(VideoCategoryDO::getIsEnabled, 1)
                 .orderByAsc(VideoCategoryDO::getSort)
                 .orderByDesc(VideoCategoryDO::getCreateTime);
-        return TransferUtils.transfers(contentVideoCategoryDAO.selectList(queryWrapper), VideoCategoryRes::new);
+        return TransferUtils.transfers(videoCategoryDAO.selectList(queryWrapper), VideoCategoryRes::new);
     }
 
     @Override
     public List<VideoCategoryWeightVO> getCategoryWeightList() {
-        List<VideoCategoryDO> list = contentVideoCategoryDAO.selectList(
+        List<VideoCategoryDO> list = videoCategoryDAO.selectList(
                 new BaseLambdaQueryWrapper<VideoCategoryDO>().eq(VideoCategoryDO::getIsEnabled, 1));
         List<VideoCategoryWeightVO> batchItems = list.stream()
                 .map(videoCategoryDO -> new VideoCategoryWeightVO(videoCategoryDO.getId(), videoCategoryDO.getWeight()))

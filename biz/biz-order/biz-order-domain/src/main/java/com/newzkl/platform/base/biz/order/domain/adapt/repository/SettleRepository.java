@@ -5,7 +5,7 @@ package com.newzkl.platform.base.biz.order.domain.adapt.repository;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.model.dto.SettleGoods;
 import com.newzkl.platform.base.biz.order.model.dto.SettleOrderWait;
-import com.newzkl.platform.base.biz.order.model.dto.SettleRecordAgg;
+import com.newzkl.platform.base.biz.order.model.dto.SettleRecordDTO;
 import com.newzkl.platform.base.biz.order.model.dto.SettleRecordItemDTO;
 import com.newzkl.platform.base.biz.order.model.req.*;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleGoodsQuery;
@@ -85,7 +85,9 @@ public interface SettleRepository {
      * 结算记录聚合保存
      * @param settleRecord
      */
-    void settleRecordAggCreate(SettleRecordAgg settleRecord);
+    void settleRecordSave(SettleRecordDTO settleRecord);
+
+    void settleRecordItemSaveBatch(List<SettleRecordItemDTO> settleRecordItemList);
 
     /**
      * 待结算订单信息表-批量创建
@@ -106,9 +108,6 @@ public interface SettleRepository {
     Page<SettleRecordItemDTO> settleRecordItemPage(SettleRecordItemQuery settleRecordItemQuery);
 
     Integer closeSettleOrder(String skuOrderNo, Long refundId);
-
-    // TODO 上层没了检查一下
-    void editSettleRecord(SettleRecordEditReq settleRecordEditReq);
 
     List<SettleOrderWaitVO> settleTypeList(SettleTypeListReq settleTypeList);
 

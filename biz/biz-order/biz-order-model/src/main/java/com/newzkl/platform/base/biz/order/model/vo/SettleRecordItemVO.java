@@ -14,10 +14,6 @@ import java.time.LocalDateTime;
 @Data
 public class SettleRecordItemVO extends BaseRes {
      /**
-     * ID
-     */
-     private Long id;
-     /**
      * 结算记录ID
      */
      private Long settleRecordId;

@@ -16,37 +16,23 @@ import java.util.List;
 @Data
 public class OrderQuery extends BizPageQuery {
     /**
-     * 渠道类型查询
-     * @ext 0 API; 无对应枚举, 保留 Integer
-     */
-    private Integer channelType;
-    /**
      * 订单类型查询
-     * @ext 前端传数字 code, Jackson 经 OrderEnum.OrderType 的 @JsonValue 反序列化为枚举
      */
     private OrderEnum.OrderType orderType;
     /**
-     * 商品类型查询
-     * @ext 0 实物 1 课程 2 服务; 无对应枚举, 保留 Integer
-     */
-    private Integer goodsType;
-    /**
-    * 渠道商ID 查询
-    */
-    private Long channelId;
-    /**
-     * 渠道商ID集合 查询
+     * 渠道商ID
      */
     private List<Long> channelIdList;
+    public void setChannelId(Long channelId) {
+        this.channelIdList = doWrapperList(this.channelIdList, channelId);
+    }
     /**
      * 会员ID
      */
-    private Long memberId;
-
-    /**
-     * 会员ID集合
-     */
     private List<Long> memberIdList;
+    public void setMemberId(Long memberId) {
+        this.memberIdList = doWrapperList(this.memberIdList, memberId);
+    }
 
     /**
      * 昵称
@@ -173,20 +159,10 @@ public class OrderQuery extends BizPageQuery {
      */
     private String shipPhone;
     /**
-     * 运营类型
-     * @ext 0 机构 1 行业 2 区域; 无对应枚举, 保留 Integer
-     */
-    private Integer type;
-    /**
      * 订单价格区间
      * @ext 二元数组 [最小值, 最大值], 单位分
      */
     private Integer[] payAmount;
-    /**
-     * 购买方式
-     * @ext 0 激活, 1 自购; 无对应枚举, 保留 String
-     */
-    private String buyMode;
     /**
      * 支付时间区间
      * @ext 二元数组 [开始, 结束]

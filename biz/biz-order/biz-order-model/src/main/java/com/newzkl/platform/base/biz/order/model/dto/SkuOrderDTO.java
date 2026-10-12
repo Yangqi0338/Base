@@ -1,23 +1,23 @@
 package com.newzkl.platform.base.biz.order.model.dto;
 
 import cn.hutool.core.util.NumberUtil;
-import com.newzkl.platform.base.biz.order.model.req.OrderItemCommand;
 
-import com.newzkl.platform.base.biz.order.model.support.api.SkuSaleInfo;
+import com.newzkl.platform.base.biz.order.model.vo.OrderAmountVO;
+import com.newzkl.platform.base.biz.order.model.vo.OrderSkuInfo;
+import com.newzkl.platform.base.biz.order.model.vo.OrderSpuInfo;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
-import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.model.money.Money;
-import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
 import com.newzkl.platform.base.common.ddd.facade.ChannelNowServiceFeeRes;
+import com.newzkl.platform.base.common.ddd.facade.SettlementConfigVO;
 import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum;
 import lombok.Data;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * @author muc_fang
@@ -41,27 +41,7 @@ public class SkuOrderDTO extends BaseDTO {
      */
     private Long storeId;
     /**
-     * 货款金额
-     */
-    private Money supplierAmount;
-    /**
-     * 商品金额
-     */
-    private Money goodsAmount;
-    /**
-     * 铺货金额
-     */
-    private Money storeAmount;
-    /**
-     * 运费金额
-     */
-    private Money freightAmount;
-    /**
-     * 优惠金额
-     */
-    private Money discountAmount;
-    /**
-     * 订单状态 (0, "新订单"),(1,"C端待付款"),(2,"渠道商待付款"),(3,"运营商待付款"),(4, "派发中"),(6,"待发货"),(8,"待收货"),(10,"已收货"),(12,"已完成"),(99,"已关闭"),
+     * 订单状态
      */
     private OrderEnum.State orderState;
     /**
@@ -75,7 +55,11 @@ public class SkuOrderDTO extends BaseDTO {
     /**
      * 结算配置
      */
-    private String settlementConfigVO;
+    private SettlementConfigVO settlementConfigVO;
+    /**
+     * 订单来源平台(null=内部单, 三方单必有值)
+     */
+    private ThirdPartyOrderEnum.PlatformTypeEnum platformType;
     /**
      * SPU_ID
      */
@@ -93,53 +77,9 @@ public class SkuOrderDTO extends BaseDTO {
      */
     private Long storeSpuId;
     /**
-     * 外部SkuId
-     */
-    private String outSkuId;
-    /**
-     * 外部SpuId
-     */
-    private String outSpuId;
-    /**
      * 购买数量
      */
     private Integer count;
-    /**
-     * spu名称
-     */
-    private String spuName;
-    /**
-     * sku图片
-     */
-    private String skuImg;
-    /**
-     * sku销售属性
-     */
-    private String skuSaleAttribute;
-    /**
-     * sku名称
-     */
-    private String skuName;
-    /**
-     * sku供货价
-     */
-    private Money skuSupplierPrice;
-    /**
-     * sku采购价
-     */
-    private Money skuSalePrice;
-    /**
-     * sku铺货价
-     */
-    private Money skuStorePrice;
-    /**
-     * sku重量(千克)
-     */
-    private Double skuWeight;
-    /**
-     * sku体积(m3)
-     */
-    private Double skuVolume;
     /**
      * 发货数量
      */
@@ -155,7 +95,7 @@ public class SkuOrderDTO extends BaseDTO {
     /**
      * 订单状态流转日志,逗号隔开
      */
-    private String orderStateLog;
+    private List<OrderEnum.State> orderStateLog;
     /**
      * 发货完成时间
      */
@@ -169,44 +109,27 @@ public class SkuOrderDTO extends BaseDTO {
      */
     private EarningsEnum.SettleType settleOrderType;
     /**
-     * 总服务费 : 渠道商应付
-     */
-    private Money totalServiceChange;
-    /**
-     * 运营商服务费: 渠道商应付的部分
-     */
-    private Money operatorServiceChange;
-    /**
-     * 运营商实际服务比例
-     */
-    private Double operatorRealRatio;
-    /**
-     * 总金额 = storeAmount + freightAmount - discountAmount
-     */
-    private Money totalAmount;
-    /**
      * 结算发送状态
      */
     private CommonEnum.YesOrNo settleSendState;
-
     /**
-     * 渠道类型 0 供货商品 1 自营商品
+     * sku信息
      */
-    private SpuEnum.ChannelType spuChannelType;
-
+    private OrderSkuInfo skuInfo;
     /**
-     * spu销售类型 0 实物
+     * spu信息
      */
-    private Integer spuSaleType;
-
+    private OrderSpuInfo spuInfo;
     /**
-     * spu图片
+     * 金额
      */
-    private String spuImg;
+    private OrderAmountVO amount;
+
+    private static final BigDecimal BIG_100 = new BigDecimal(100);
 
     /**
-     * 按比例(百分数)计算金额 , ratio 为百分数 (如 5 表示 5%)
-     * @ext value(分) * ratio / 100, 分制运算后包回 Money
+     * 按比例(百分数)计算金额, ratio 为百分数 (如 5 表示 5%)
+     * @ext ratio 为百分数(如 5 表示 5%), 返回计算后的金额
      */
     public static Money percent(Money value, Double ratio){
         if (value == null || value.isNull() || ratio == null) {
@@ -216,78 +139,12 @@ public class SkuOrderDTO extends BaseDTO {
     }
 
     /**
-     * 初始化
-     *
-     * <p>SpuOrder 层折叠: 原 spuOrderId 参数删除, 子层唯一为 sku_order</p>
-     *
-     * @param orderItemCommand
-     * @param orderNo 交易单号
-     * @param freightAmount 运费金额
-     */
-    public void init(OrderItemCommand orderItemCommand, String orderNo, SkuSaleInfo skuVO,
-                     Integer freightAmount, ChannelNowServiceFeeRes channelNowServiceFee) {
-        this.id = SnowflakeGenerator.getSnowflakeId();
-        this.orderNo = orderNo;
-        this.spuId = skuVO.getSpuId();
-        this.skuImg = skuVO.getImg();
-        //计算订单金额 (skuVO 价格为 Integer 分, 乘数量后包 Money)
-        this.supplierAmount = Money.ZERO;
-        this.goodsAmount = Money.ZERO;
-        this.storeAmount = Money.ZERO;
-        if(SpuEnum.ChannelType.SELECTION == skuVO.getSpuChannelType()){
-            this.supplierAmount = Money.of(skuVO.getSupplyPrice()).multiply(orderItemCommand.getCount());
-            this.goodsAmount = Money.of(skuVO.getSalePrice()).multiply(orderItemCommand.getCount());
-            Money storePrice = Money.of(skuVO.getStorePrice());
-            this.storeAmount = storePrice.multiply(orderItemCommand.getCount());
-        }else {
-            ThrowsException.exception(BaseErrorCode.PARAM);
-        }
-        this.freightAmount = Money.ZERO;
-        this.discountAmount = Money.ZERO;
-
-        buildServiceChange(channelNowServiceFee);
-
-        this.orderState = OrderEnum.State.NEW;
-        this.orderStateLog = OrderEnum.State.NEW.getCodeStr();
-        this.supplierId = skuVO.getSupplierId();
-        this.skuId = orderItemCommand.getSkuId();
-        this.storeSkuId = orderItemCommand.getStoreGoodsId();
-        this.count = orderItemCommand.getCount();
-        this.spuName = skuVO.getSpuName();
-        this.skuImg = skuVO.getImg();
-        this.skuSaleAttribute = skuVO.getSaleAttributeJson();
-        this.spuName = skuVO.getSpuName();
-        this.skuWeight = skuVO.getWeight();
-        this.skuVolume = skuVO.getVolume();
-        this.skuSalePrice = Money.of(skuVO.getSalePrice());
-        this.skuSupplierPrice = Money.of(skuVO.getSupplyPrice());
-        this.skuStorePrice = Money.of(skuVO.getStorePrice());
-        this.deliverCount = 0;
-        this.refundingCount = 0;
-        this.refundedCount = 0;
-    }
-
-    private static final BigDecimal BIG_100 = new BigDecimal(100);
-
-    /**
-     * 根据服务费配置构建订单服务费
+     * 根据服务费配置构建订单服务费(落 amount.serviceAmount)
      */
     public void buildServiceChange(ChannelNowServiceFeeRes channelNowServiceFee) {
-//        Double operatorNowValue = channelNowServiceFee.getOperatorNowValue();
-        Double platformNowValue = channelNowServiceFee.getPlatformNowValue();
-
-        // 运营商服务费
-//        Money operatorServiceChange = percent(this.goodsAmount, channelNowServiceFee.getOperatorNowValue());
-        // 平台服务费
-
-        // 总服务费 (若有运营商服务费,则等于运营商服务费)
-        this.totalServiceChange = percent(this.goodsAmount, channelNowServiceFee.getPlatformNowValue());
-
-        // 运营商服务费(总服务费-平台服务费), 不小于 0
-//        Money operatorDiff = this.totalServiceChange.subtract(platformServiceChange);
-//        this.operatorServiceChange = operatorDiff.smallerThanZero() ? Money.ZERO : operatorDiff;
-
-        // 运营商真实服务费比例
-        this.operatorRealRatio = platformNowValue;
+        if (this.amount == null) {
+            this.amount = OrderAmountVO.init();
+        }
+        this.amount.setServiceAmount(percent(this.amount.getGoodsAmount(), channelNowServiceFee.getPlatformNowValue()));
     }
 }

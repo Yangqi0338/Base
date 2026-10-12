@@ -13,7 +13,7 @@ import lombok.EqualsAndHashCode;
  * 课程出参
  *
  * <p>迁移自 {@code com.zkl.scm.user.domain.course.model.res.CourseRes}。
- * 价格出参单位为元({@code Double}), 由库中分值换算, 与旧实现一致。</p>
+ * 价格出参单位为元</p>
  *
  * @author KC
  */
@@ -47,12 +47,12 @@ public class CourseRes extends BaseRes {
     private Long categoryId;
 
     /**
-     * 原价 (Money; JSON 出参按元字符串序列化)
+     * 原价
      */
     private Money originalPrice;
 
     /**
-     * 售价 (Money; JSON 出参按元字符串序列化)
+     * 售价
      */
     private Money sellPrice;
 

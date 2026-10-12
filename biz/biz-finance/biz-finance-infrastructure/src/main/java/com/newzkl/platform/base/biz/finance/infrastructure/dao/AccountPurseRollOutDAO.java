@@ -24,7 +24,9 @@ public interface AccountPurseRollOutDAO extends BaseMapper<AccountPurseRollOutDO
                 .notEmptyEq(AccountPurseRollOutDO::getAccountType, query.getAccountType())
                 .notEmptyEq(AccountPurseRollOutDO::getPurseType, query.getPurseType())
                 .notEmptyIn(AccountPurseRollOutDO::getAuditState, query.getAuditStateList())
-                .notEmptyEq(AccountPurseRollOutDO::getId, query.getId());
+                .notEmptyEq(AccountPurseRollOutDO::getId, query.getId())
+                .notEmptyGe(AccountPurseRollOutDO::getCreateTime, query.getApplyTimeL())
+                .notEmptyLe(AccountPurseRollOutDO::getCreateTime, query.getApplyTimeR());
         return queryWrapper;
     }
 

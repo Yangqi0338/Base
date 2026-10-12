@@ -20,9 +20,9 @@ public class OrderStateRecordQuery extends BizPageQuery {
     private String orderNo;
 
     /**
-     * SPU订单ID
+     * 订单ID
      */
-    private Long spuOrderId;
+    private Long orderId;
 
     /**
      * 变更后订单状态

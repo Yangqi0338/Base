@@ -73,6 +73,7 @@ public class OrderServiceImpl implements OrderService {
     private final LocalMessageApi localMessageApi;
 
     private final GoodsApi goodsApi;
+    private final SupplierApi supplierApi;
 
     @Override
     public void receiveSkuOrder(String orderNo, List<String> skuOrderNoList) {
@@ -82,7 +83,7 @@ public class OrderServiceImpl implements OrderService {
         if (ObjectUtil.isNotEmpty(receiveSkuOrderRes.getWaitSettlementOrder())) {
             List<SettleOrderWaitCommand> commandList = TransferUtils.transfers(receiveSkuOrderRes.getWaitSettlementOrder(), SettleOrderWaitCommand::new, (c, v) -> {
                 v.setSkuOrderId(c.getId());
-                v.setOrderMoney(c.getSupplierAmount());
+                v.setOrderMoney(c.getAmount() == null ? null : c.getAmount().getSupplierAmount());
                 v.setSkuCount(c.getCount());
                 v.setType(0);
             });
@@ -98,7 +99,7 @@ public class OrderServiceImpl implements OrderService {
         if (ObjectUtil.isNotEmpty(completeSkuOrderRes.getWaitSettlementOrder())) {
             List<SettleOrderWaitCommand> commandList = TransferUtils.transfers(completeSkuOrderRes.getWaitSettlementOrder(), SettleOrderWaitCommand::new, (c, v) -> {
                 v.setSkuOrderId(c.getId());
-                v.setOrderMoney(c.getSupplierAmount());
+                v.setOrderMoney(c.getAmount() == null ? null : c.getAmount().getSupplierAmount());
                 v.setSkuCount(c.getCount());
                 v.setType(0);
             });
@@ -142,7 +143,9 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public void orderDirectPay(String orderNo) {
-        OrderAgg orderAgg = orderDomain.orderAgg(orderNo);
+        OrderQuery query = new OrderQuery();
+        query.setOrderNo(orderNo);
+        OrderAgg orderAgg = orderDomain.orderAgg(query);
         // 仅 C 端待付款订单可直接支付
         BizUtil.checkInState(Collections.singletonList(OrderEnum.State.MEMBER_WAIT_PAY.getCode()), orderAgg.getOrder().getOrderState().getCode(), OrderErrorCode.STATE_ERROR);
         if (OrderEnum.OrderType.MEMBER != orderAgg.getOrder().getOrderType()) {
@@ -167,10 +170,10 @@ public class OrderServiceImpl implements OrderService {
             freightSettleOrderWaitCommand.setOrderNo(orderVO.getOrderNo());
             freightSettleOrderWaitCommand.setSpuId(orderVO.getSpuId());
             freightSettleOrderWaitCommand.setSupplierId(orderVO.getSupplierId());
-            freightSettleOrderWaitCommand.setAmount(orderVO.getFreightAmount());
-            if (!freightSettleOrderWaitCommand.getAmount().isZero()) {
+            freightSettleOrderWaitCommand.setAmount(orderVO.getAmount() == null ? null : orderVO.getAmount().getFreightAmount());
+            if (freightSettleOrderWaitCommand.getAmount() != null && !freightSettleOrderWaitCommand.getAmount().isZero()) {
                 settleDomain.freightSettleOrderWaitSave(Collections.singletonList(freightSettleOrderWaitCommand),
-                        orderRepository.settleOrderType(orderVO.getSupplierId()));
+                        supplierApi.settleOrderType(orderVO.getSupplierId()));
             }
             // SpuOrder 层折叠: 结算发送状态下沉到 sku 级, 按交易单批量置位
             SkuOrderQuery skuOrderQuery = new SkuOrderQuery();
@@ -219,7 +222,9 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public void closeOrder(String orderNo) {
-        OrderAgg orderAgg = orderDomain.orderAgg(orderNo);
+        OrderQuery query = new OrderQuery();
+        query.setOrderNo(orderNo);
+        OrderAgg orderAgg = orderDomain.orderAgg(query);
         OrderDTO order = orderAgg.getOrder();
         if (Objects.isNull(order)) {
             log.error("超时关单，发现订单不存在:{}", orderNo);
@@ -239,7 +244,7 @@ public class OrderServiceImpl implements OrderService {
     }
 
     public void doMemberPaySuccess(OrderAgg orderAgg) {
-        if (orderAgg.getOrder().getGoodsAmount().greaterThanZero()) {
+        if (orderAgg.getOrder().getAmount().getGoodsAmount().greaterThanZero()) {
             //如果选品金额大于0则进行渠道商支付
             OrderDTO order = orderAgg.getOrder();
             BalancePayReq balancePayReq = getBalancePayReq(order);
@@ -260,7 +265,9 @@ public class OrderServiceImpl implements OrderService {
     @Transactional(rollbackFor = Exception.class)
     public void orderBalancePay(AccountEnum.Identity identity, String... orderNoList) {
         for (String orderNo : orderNoList) {
-            OrderAgg orderAgg = orderDomain.orderAgg(orderNo);
+            OrderQuery query = new OrderQuery();
+            query.setOrderNo(orderNo);
+            OrderAgg orderAgg = orderDomain.orderAgg(query);
             //检查状态
             BizUtil.checkInState(Collections.singletonList(OrderEnum.State.CHANNEL_WAIT_PAY.getCode()), orderAgg.getOrder().getOrderState().getCode(), OrderErrorCode.STATE_ERROR);
             recalculateServiceAmount(orderAgg);
@@ -281,7 +288,9 @@ public class OrderServiceImpl implements OrderService {
     @Transactional(rollbackFor = Exception.class)
     public void orderBalancePay(AccountEnum.Identity identity, Long... orderIdList) {
         for (Long orderId : orderIdList) {
-            OrderAgg orderAgg = orderDomain.orderAgg(orderId);
+            OrderQuery query = new OrderQuery();
+            query.setId(orderId);
+            OrderAgg orderAgg = orderDomain.orderAgg(query);
             //检查状态
             BizUtil.checkInState(Collections.singletonList(OrderEnum.State.CHANNEL_WAIT_PAY.getCode()), orderAgg.getOrder().getOrderState().getCode(), OrderErrorCode.STATE_ERROR);
             recalculateServiceAmount(orderAgg);
@@ -306,10 +315,14 @@ public class OrderServiceImpl implements OrderService {
         ChannelNowServiceFeeRes channelNowServiceFee = channelApi.queryNowServiceFee(order.getChannelId());
         skuOrderList.forEach(skuOrder -> skuOrder.buildServiceChange(channelNowServiceFee));
 
-        Money newServiceAmount = skuOrderList.stream().map(SkuOrderDTO::getTotalServiceChange).reduce(Money.ZERO, Money::add);
-        Money diffAmount = order.getServiceAmount().subtract(newServiceAmount);
-        order.setServiceAmount(newServiceAmount);
-        order.setTotalAmount(Money.of(Math.max(0, order.getTotalAmount().subtract(diffAmount).getCent())));
+        Money newServiceAmount = skuOrderList.stream()
+                .map(it -> it.getAmount() == null || it.getAmount().getServiceAmount() == null
+                        ? Money.ZERO : it.getAmount().getServiceAmount())
+                .reduce(Money.ZERO, (a, b) -> a.add(b));
+        OrderAmountVO orderAmount = order.getAmount();
+        Money diffAmount = orderAmount.getServiceAmount().subtract(newServiceAmount);
+        orderAmount.setServiceAmount(newServiceAmount);
+        orderAmount.setTotalAmount(Money.of(Math.max(0, orderAmount.getTotalAmount().subtract(diffAmount).getCent())));
 
         orderDomain.orderAggSave(orderAgg);
     }
@@ -325,11 +338,11 @@ public class OrderServiceImpl implements OrderService {
         LocalDateTime paidAt = LocalDateTime.now();
         if (orderAgg.isInit()) {
             order.setOrderState(OrderEnum.State.SENDING);
-            order.setOrderStateLog(OrderEnum.State.SENDING.getCodeStr());
+            order.setOrderStateLog(List.of(OrderEnum.State.SENDING));
             order.setPayTime(paidAt);
             for (SkuOrderDTO skuOrder : orderAgg.getSkuOrderList()) {
                 skuOrder.setOrderState(OrderEnum.State.SENDING);
-                skuOrder.setOrderStateLog(OrderEnum.State.SENDING.getCodeStr());
+                skuOrder.setOrderStateLog(List.of(OrderEnum.State.SENDING));
             }
         } else {
             OrderDTO orderEdit = new OrderDTO();
@@ -379,8 +392,8 @@ public class OrderServiceImpl implements OrderService {
         balancePayReq.setAccountType(PurseEnum.User.CHANNEL);
         // 渠道商下单扣采购金, 科目必须显式传(BalancePayReq 已撤销默认值)
         balancePayReq.setPurseType(PurseEnum.Type.PURCHASE);
-        balancePayReq.setPayAmount(order.getTotalAmount());
-        balancePayReq.setGoodsAmount(order.getGoodsAmount());
+        balancePayReq.setPayAmount(order.getAmount().getTotalAmount());
+        balancePayReq.setGoodsAmount(order.getAmount().getGoodsAmount());
         balancePayReq.setOrderNo(order.getOrderNo());
         balancePayReq.setOrderInfo("交易单信息:" + JSONObject.toJSONString(order));
         return balancePayReq;

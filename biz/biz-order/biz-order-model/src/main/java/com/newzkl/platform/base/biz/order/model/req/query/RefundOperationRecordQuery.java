@@ -14,9 +14,9 @@ import lombok.Data;
 public class RefundOperationRecordQuery extends BizPageQuery {
 
     /**
-     * spu订单id
+     * 订单id
      */
-    private Long spuOrderId;
+    private Long orderId;
 
     /**
      * 售后单refund表的主键

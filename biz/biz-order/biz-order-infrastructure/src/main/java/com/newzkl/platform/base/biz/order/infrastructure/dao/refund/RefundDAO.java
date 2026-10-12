@@ -18,7 +18,7 @@ public interface RefundDAO extends BaseMapper<RefundDO> {
         BaseLambdaQueryWrapper<RefundDO> lw = new BaseLambdaQueryWrapper<RefundDO>()
                 .notEmptyIn(RefundDO::getId, query.getIdList())
                 .notEmptyEq(RefundDO::getOrderNo, query.getOrderNo())
-                .notEmptyEq(RefundDO::getSpuOrderId, query.getSpuOrderId())
+                .notEmptyEq(RefundDO::getOrderId, query.getOrderId())
                 .notEmptyEq(RefundDO::getMemberId, query.getMemberId())
                 .notEmptyEq(RefundDO::getOrderType, query.getOrderType())
                 .notEmptyEq(RefundDO::getRefundType, query.getRefundType())

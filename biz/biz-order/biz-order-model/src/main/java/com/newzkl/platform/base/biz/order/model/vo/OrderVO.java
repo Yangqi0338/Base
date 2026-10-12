@@ -1,18 +1,19 @@
 package com.newzkl.platform.base.biz.order.model.vo;
 
-import com.newzkl.platform.base.common.core.model.money.Money;
+import cn.hutool.core.collection.CollUtil;
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
 
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.enums.EvidenceStateEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
 import lombok.Data;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 交易单(SpuOrder 层折叠后, 合并原 SpuOrderVO 字段, 语义 order 级)
@@ -21,15 +22,11 @@ import java.time.LocalDateTime;
 @Data
 public class OrderVO extends BaseRes {
      /**
-     * 交易单ID
-     */
-     private Long id;
-     /**
       * 交易单号
       */
      private String orderNo;
      /**
-      * 订单类型 : 0 渠道商选品下单, 1 c端铺货下单
+      * 订单类型
       */
      private OrderEnum.OrderType orderType;
      /**
@@ -37,18 +34,9 @@ public class OrderVO extends BaseRes {
       */
      private String outOrderNo;
      /**
-      * 外部平台来源
-      * @ext 三方单来源, 非外部单为 null
-      */
-     private ThirdPartyOrderEnum.PlatformTypeEnum platformType;
-     /**
      * 收货信息值对象
      */
      private ShipVO shipVO;
-     /**
-     * 商品类型 (0:实物 1:课程 2:服务) 查询
-     */
-     private Integer goodsType;
      /**
      * 渠道商ID 查询
      */
@@ -60,84 +48,31 @@ public class OrderVO extends BaseRes {
      /**
       * 货款金额
       */
-     private Money supplierAmount;
-     /**
-      * 选品金额
-      */
-     private Money goodsAmount;
-     /**
-      * 铺货金额
-      */
-     private Money storeAmount;
-     /**
-      * 选品运费
-      */
-     private Money freightAmount;
-     /**
-      * 自营运费
-      */
-     private Money customFreightAmount;
-     /**
-      * 优惠金额
-      */
-     private Money discountAmount;
-     /**
-      * 服务费: 渠道商应付
-      */
-     private Money serviceAmount;
-     /**
-      * 渠道商支付金额 = goodsAmount + serviceAmount
-      */
-     private Money channelPayAmount;
-     /**
-      * 订单金额(会员显示) = storeAmount + freightAmount - discountAmount
-      */
-     private Money totalAmount;
-     /**
-      * 会员支付金额
-      */
-     private Money payAmount;
+     @JsonUnwrapped
+     private OrderAmountVO amount;
      /**
       * 支付时间
       */
      private LocalDateTime payTime;
-     private Integer payType;
      /**
-      * 订单状态 (0, "新订单"),(1,"C端待付款"),(2,"渠道商待付款"),(3,"运营商待付款"),(4, "派发中"),(6,"待发货"),(8,"待收货"),(10,"已收货"),(12,"已完成"),(99,"已关闭"),
+      * 支付方式
+      */
+     private PaymentEnum.PayType payType;
+     /**
+      * 订单状态
       */
      private OrderEnum.State orderState;
      /**
       * 订单状态流转日志,逗号隔开
       */
-     private String orderStateLog;
+     private List<OrderEnum.State> orderStateLog;
+
      /**
-      * 支付流水
+      * 会员信息
       */
-     private String payFlow;
+     @JsonUnwrapped(prefix = "member")
+     private OrderAccountInfo member;
 
-    /**
-     * 购买方式
-     */
-    private String buyMode;
-
-    /**
-     * 用户名
-     */
-    private String nickname;
-
-    // ===== SpuOrder 层折叠合并字段(语义 order 级) =====
-    /**
-     * 商品业务类型 (0:实物 1:虚拟 2:课程 3:服务)
-     */
-    private Integer spuSaleType;
-    /**
-     * 渠道类型 0 供货商品 1 自营商品
-     */
-    private SpuEnum.ChannelType spuChannelType;
-    /**
-     * 交易单ID(折叠后与 id 同值, 兼容原 SpuOrderVO.orderId 消费)
-     */
-    private Long orderId;
     /**
      * 门店ID
      */
@@ -146,10 +81,6 @@ public class OrderVO extends BaseRes {
      * C端ID
      */
     private Long memberId;
-    /**
-     * 商户ID
-     */
-    private Long merchantId;
     /**
      * 供应商ID
      */
@@ -167,13 +98,15 @@ public class OrderVO extends BaseRes {
      */
     private Long spuId;
     /**
-     * SPU名称
+     * SPU信息
      */
-    private String spuName;
-    /**
-     * SPU图片
-     */
-    private String spuImg;
+    private List<OrderSpuInfo> spuInfo;
+
+    @JsonUnwrapped(prefix = "spu")
+    public OrderSpuInfo getMainSpuInfo(){
+        return CollUtil.getFirst(spuInfo);
+    }
+
     /**
      * 运费结算发送状态
      */
@@ -198,14 +131,6 @@ public class OrderVO extends BaseRes {
      * 收货人手机号
      */
     private String shipPhone;
-    /**
-     * 用户账号/手机号
-     */
-    private String username;
-    /**
-     * 账号id
-     */
-    private Long accountId;
     /**
      * 下单时间
      */
@@ -256,19 +181,6 @@ public class OrderVO extends BaseRes {
     private String chainTxHash;
 
     /**
-
-
-    /**
-     * 渠道商需扣减金额
-     *
-     * <p>由数据反推, 不一定准, 待落库 TODO</p>
-     * @return 选品 + 运费 + 服务费
-     */
-    public Money getChannelDeductAmount() {
-        return this.goodsAmount.add(this.freightAmount).add(this.serviceAmount);
-    }
-
-    /**
      * 是否可发起售后
      *
      * @return 订单状态非完成/关闭 且 售后中数量未覆盖全部 sku 时为 true
@@ -280,16 +192,5 @@ public class OrderVO extends BaseRes {
             isSkuCountEqualRefunding = skuCount.equals(refundingCount);
         }
         return !isOrderStateForbid && !isSkuCountEqualRefunding;
-    }
-
-    /**
-     * 会员支付金额 (旧出参字段名 memberAmount, 已对接前端, 兼容保留)
-     *
-     * @return 同 {@link #payAmount}
-     * @deprecated 字段已改名 payAmount, 出参侧仅为旧契约保留
-     */
-    @Deprecated
-    public Money getMemberAmount() {
-        return this.getPayAmount();
     }
 }

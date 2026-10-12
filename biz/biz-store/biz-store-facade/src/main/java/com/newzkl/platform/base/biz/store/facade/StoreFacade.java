@@ -35,4 +35,13 @@ public interface StoreFacade {
      */
     StoreInfoRpcVO storeByChannelId(Long channelId);
 
+    /** 按门店ID查询基础信息，无门店返回 null。 */
+    StoreInfoRpcVO storeById(Long storeId);
+
+    /** 获取账号的默认门店ID。 */
+    Long defaultStoreId(Long accountId);
+
+    /** 更新门店已发布样式编码。 */
+    void updateStyleCode(Long storeId, String styleCode);
+
 }

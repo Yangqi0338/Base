@@ -16,9 +16,8 @@ import com.newzkl.platform.base.biz.order.infrastructure.entity.SettleRecordDO;
 import com.newzkl.platform.base.biz.order.infrastructure.entity.SettleRecordItemDO;
 import com.newzkl.platform.base.biz.order.model.dto.SettleGoods;
 import com.newzkl.platform.base.biz.order.model.dto.SettleOrderWait;
-import com.newzkl.platform.base.biz.order.model.dto.SettleRecordAgg;
+import com.newzkl.platform.base.biz.order.model.dto.SettleRecordDTO;
 import com.newzkl.platform.base.biz.order.model.dto.SettleRecordItemDTO;
-import com.newzkl.platform.base.biz.order.model.req.SettleRecordEditReq;
 import com.newzkl.platform.base.biz.order.model.req.SettleTypeListReq;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleGoodsQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleOrderWaitQuery;
@@ -26,11 +25,11 @@ import com.newzkl.platform.base.biz.order.model.req.query.SettleRecordItemQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleRecordQuery;
 import com.newzkl.platform.base.biz.order.model.vo.*;
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
 import com.newzkl.platform.base.common.core.utils.spring.SecurityContextHolder;
 import com.newzkl.platform.base.common.ddd.facade.SettlementConfigOutVO;
-import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
@@ -140,15 +139,14 @@ public class SettleRepositoryImpl implements SettleRepository {
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
-    public void settleRecordAggCreate(SettleRecordAgg settleRecord) {
-        SettleRecordDO settleRecordDO = TransferUtils.transfer(settleRecord.getSettleRecord(), SettleRecordDO.class);
+    public void settleRecordSave(SettleRecordDTO settleRecord) {
+        SettleRecordDO settleRecordDO = TransferUtils.transfer(settleRecord, SettleRecordDO.class);
         settleRecordDAO.insert(settleRecordDO);
+    }
 
-        List<SettleRecordItemDO> settleRecordItemDOList = TransferUtils.transfers(settleRecord.getSettleRecordItemList(), SettleRecordItemDO.class);
-        settleRecordItemDOList.forEach(settleRecordItemDO -> {
-            settleRecordItemDO.setSettleRecordId(settleRecordDO.getId());
-        });
+    @Override
+    public void settleRecordItemSaveBatch(List<SettleRecordItemDTO> settleRecordItemList) {
+        List<SettleRecordItemDO> settleRecordItemDOList = TransferUtils.transfers(settleRecordItemList, SettleRecordItemDO.class);
         if(ObjectUtil.isNotEmpty(settleRecordItemDOList)){
             settleRecordItemDAO.insert(settleRecordItemDOList);
         }
@@ -207,12 +205,6 @@ public class SettleRepositoryImpl implements SettleRepository {
                     .set(SettleOrderWaitDO::getRefundId, refundId)
             );
         }
-    }
-
-    @Override
-    public void editSettleRecord(SettleRecordEditReq settleRecordEditReq) {
-        SettleRecordDO recordDO = TransferUtils.transfer(settleRecordEditReq, SettleRecordDO.class);
-        settleRecordDAO.updateById(recordDO);
     }
 
     @Override

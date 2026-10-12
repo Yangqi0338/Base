@@ -64,10 +64,6 @@ public class MerchantSpuVO extends BaseRes implements Serializable {
      */
     private Integer salePrice;
     /**
-     * 虚拟销量
-     */
-    private Integer virtualSaleNum;
-    /**
      * 冗余: 是否上传了视频
      */
     private Integer uploadVideoFlag;

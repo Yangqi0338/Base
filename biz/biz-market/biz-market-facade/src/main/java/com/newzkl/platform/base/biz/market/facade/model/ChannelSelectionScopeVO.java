@@ -18,7 +18,7 @@ public class ChannelSelectionScopeVO {
     /** 选品范围类型（全平台 / 绑定市场）
      * @ext 取自财务配置 palletScope, null 时按 ALL_PLATFORM 处理
      */
-    private ChannelEnum.Scope scope;
+    private ChannelEnum.PalletScope palletScope;
 
     /** 候选中属于选品范围的商品 ID 子集
      * @ext ALL_PLATFORM 时等同入参候选集

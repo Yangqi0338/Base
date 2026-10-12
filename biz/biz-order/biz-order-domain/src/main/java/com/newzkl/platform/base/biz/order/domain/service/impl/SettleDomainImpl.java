@@ -31,7 +31,7 @@ import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
 import com.newzkl.platform.base.common.ddd.facade.SettlementConfigVO;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -125,7 +125,7 @@ public class SettleDomainImpl implements SettleDomain {
                         List<SettleOrderWaitVO> skuOrders = skuOrderMap.get(skuId);
                         Map<String,Object> skuSettleInfo = new HashMap<>();
                         int skuNum = skuOrders.stream().mapToInt(SettleOrderWaitVO::getSkuCount).sum();
-                        Money skuAmount = skuOrders.stream().map(SettleOrderWaitVO::getOrderMoney).reduce(Money.ZERO,Money::add);
+                        Money skuAmount = Money.sumBy(skuOrders, SettleOrderWaitVO::getOrderMoney);
                         String skuName = skuOrders.get(0).getSkuName();
                         skuSettleInfo.put("skuName",skuName);
                         skuSettleInfo.put("skuNum",skuNum);
@@ -140,7 +140,7 @@ public class SettleDomainImpl implements SettleDomain {
             //处理 freight
             Money spuFreightAmount = Money.ZERO;
             if (freight != null && freight.size() > 0){
-                spuFreightAmount = freight.stream().map(SettleOrderWaitVO::getOrderMoney).reduce(Money.ZERO,Money::add);
+                spuFreightAmount = Money.sumBy(freight, SettleOrderWaitVO::getOrderMoney);
             }
             //聚合
             SettleOrderWaitVO settleOrderWaitVO1 = spuSettleOrderWaitVOList.get(0);
@@ -163,7 +163,7 @@ public class SettleDomainImpl implements SettleDomain {
         }
         //处理售后冲正
         if(ObjectUtils.isNotEmpty(refundSettleOrderWaitList)){
-            settleRefundTotal = refundSettleOrderWaitList.stream().map(SettleOrderWaitVO::getOrderMoney).reduce(Money.ZERO,Money::add);
+            settleRefundTotal = Money.sumBy(refundSettleOrderWaitList, SettleOrderWaitVO::getOrderMoney);
             settleMoneyTotal = settleMoneyTotal.subtract(settleRefundTotal);
         }
         // 更新结算商品信息表
@@ -189,8 +189,8 @@ public class SettleDomainImpl implements SettleDomain {
         settleRecord.setGoodsAmount(settleGoodsTotal);
         settleRecord.setFreightAmount(settleFreightTotal);
         settleRecord.setRefundAmount(settleRefundTotal);
-        SettleRecordAgg settleRecordAgg = new SettleRecordAgg(settleRecord, settleRecordItems);
-        settleRepository.settleRecordAggCreate(settleRecordAgg);
+        settleRepository.settleRecordSave(settleRecord);
+        settleRepository.settleRecordItemSaveBatch(settleRecordItems);
         // BI: 结算完成事件(逐供应商一条), 供"本月结算金额"按增量累加
         localMessageApi.publishSettleDone(settleRecord.getId(), supplierId, settleMoneyTotal, settleTime);
         res.setSettleRecordCode(settleRecord.getCode());
@@ -235,7 +235,7 @@ public class SettleDomainImpl implements SettleDomain {
                         List<SettleOrderWaitVO> skuOrders = skuOrderMap.get(skuId);
                         Map<String,Object> skuSettleInfo = new HashMap<>();
                         int skuNum = skuOrders.stream().mapToInt(SettleOrderWaitVO::getSkuCount).sum();
-                        Money skuAmount = skuOrders.stream().map(SettleOrderWaitVO::getOrderMoney).reduce(Money.ZERO,Money::add);
+                        Money skuAmount = Money.sumBy(skuOrders, SettleOrderWaitVO::getOrderMoney);
                         String skuName = skuOrders.get(0).getSkuName();
                         skuSettleInfo.put("skuName",skuName);
                         skuSettleInfo.put("skuNum",skuNum);
@@ -250,7 +250,7 @@ public class SettleDomainImpl implements SettleDomain {
             //处理 freight
             Money spuFreightAmount = Money.ZERO;
             if (freight != null && freight.size() > 0){
-                spuFreightAmount = freight.stream().map(SettleOrderWaitVO::getOrderMoney).reduce(Money.ZERO,Money::add);
+                spuFreightAmount = Money.sumBy(freight, SettleOrderWaitVO::getOrderMoney);
             }
             //聚合
             SettleOrderWaitVO settleOrderWaitVO1 = spuSettleOrderWaitVOList.get(0);
@@ -283,8 +283,8 @@ public class SettleDomainImpl implements SettleDomain {
         settleRecord.setSettleGoodsNum(settleSkuCountTotal);
         settleRecord.setGoodsAmount(settleGoodsTotal);
         settleRecord.setFreightAmount(settleFreightTotal);
-        SettleRecordAgg settleRecordAgg = new SettleRecordAgg(settleRecord, settleRecordItems);
-        settleRepository.settleRecordAggCreate(settleRecordAgg);
+        settleRepository.settleRecordSave(settleRecord);
+        settleRepository.settleRecordItemSaveBatch(settleRecordItems);
         // BI: 结算完成事件(逐供应商一条), 供"本月结算金额"按增量累加
         localMessageApi.publishSettleDone(settleRecord.getId(), supplierId, settleMoneyTotal, settleTime);
         return new ExecuteSettleRes(settleRecord.getCode(), settleMoneyTotal);

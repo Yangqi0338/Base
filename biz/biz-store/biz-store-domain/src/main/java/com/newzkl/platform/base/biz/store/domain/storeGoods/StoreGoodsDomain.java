@@ -12,11 +12,10 @@ import com.newzkl.platform.base.biz.store.model.req.distribution.DistributionsBa
 import com.newzkl.platform.base.biz.store.model.req.distribution.GoodsStateAlterReq;
 import com.newzkl.platform.base.biz.store.model.res.distribution.DistributionGoodsDetailRes;
 import com.newzkl.platform.base.biz.store.model.res.distribution.DistributionGoodsListRes;
+import com.newzkl.platform.base.biz.store.model.rpc.distribution.DistributionRandomRPCVO;
 import com.newzkl.platform.base.biz.store.model.vo.distribution.DistributionCategoryVO;
 import com.newzkl.platform.base.biz.store.model.vo.distribution.DistributionGoodsListOPVO;
 import com.newzkl.platform.base.biz.store.model.vo.distribution.DistributionRandomVO;
-import com.newzkl.platform.base.biz.store.model.rpc.distribution.DistributionRandomRPCVO;
-import com.newzkl.platform.base.common.ddd.facade.GoodsSellNumVO;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 
 import java.util.List;
@@ -57,7 +56,7 @@ public interface StoreGoodsDomain {
     /**
      * 铺货
      */
-    void goodsDistribution(Long channelId, Long goodsId, boolean proprietary);
+    void goodsDistribution(Long channelId, Long goodsId);
 
     /**
      * 查询铺货商品信息集合
@@ -127,21 +126,6 @@ public interface StoreGoodsDomain {
     Map<Long, List<DistributionRandomRPCVO>> queryRandomDistributionByStoreIdList(List<Long> storeIdList, Integer limitNum);
 
     /**
-     * 门店单个商品总销量 (sellNum + virtualSaleNum, 通用查询内存求和)
-     */
-    Integer getStoreGoodsTotalSellNum(Long distributionId);
-
-    /**
-     * 批量查询商品总销量 (sellNum + virtualSaleNum, 通用查询内存求和)
-     */
-    List<GoodsSellNumVO> queryGoodsSellNum(List<Long> distributionIds);
-
-    /**
-     * 门店总销量 (sellNum + virtualSaleNum, 通用查询内存求和)
-     */
-    Integer getStoreTotalSellNum(Long storeId);
-
-    /**
      * 查询铺货表数据
      */
     StoreGoodsDTO queryDistributionsByCondition(StoreGoodsQuery query);
@@ -190,5 +174,5 @@ public interface StoreGoodsDomain {
      * @param goodsIdList        商品id集合(调用方应已过 {@link #filterNotDistributedGoodsIds})
      * @return 实际新增条数(SPU+SKU 行数)
      */
-    int copyModelShopGoods(Long modelShopChannelId, Long channelId, List<Long> goodsIdList);
+    int syncModelShopGoods(Long modelShopChannelId, Long channelId, List<Long> goodsIdList);
 }

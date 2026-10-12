@@ -23,17 +23,6 @@ import java.time.LocalDateTime;
 public class AccountPurseRollOutDO extends BaseDO {
 
     /**
-     * 客户id
-     */
-    @Index
-    private Long accountId;
-
-    /**
-     * 客户名称
-     */
-    private String accountName;
-
-    /**
      * 转出申请号
      */
     @BusinessCode(BusinessType.ROLL_OUT_APPLY)
@@ -91,10 +80,5 @@ public class AccountPurseRollOutDO extends BaseDO {
      * 手续费
      */
     private Money handlingFee;
-
-    /**
-     * 申请时间
-     */
-    private LocalDateTime applyTime;
 
 }

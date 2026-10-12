@@ -19,7 +19,7 @@ public interface RefundOperationRecordDAO extends BaseMapper<RefundOperationReco
     default BaseLambdaQueryWrapper<RefundOperationRecordDO> getLw(RefundOperationRecordQuery query){
         return new BaseLambdaQueryWrapper<RefundOperationRecordDO>()
                 .notEmptyEq(RefundOperationRecordDO::getRefundId, query.getRefundId())
-                .notEmptyEq(RefundOperationRecordDO::getSpuOrderId, query.getSpuOrderId())
+                .notEmptyEq(RefundOperationRecordDO::getOrderId, query.getOrderId())
                 .notEmptyEq(RefundOperationRecordDO::getOperatorId, query.getOperatorId())
                 .notEmptyEq(RefundOperationRecordDO::getOperatorRoleCode, query.getOperatorRoleCode())
                 ;

@@ -39,7 +39,7 @@ public class LecturerRes extends BaseRes {
     private Long lecturerCategoryId;
 
     /**
-     * 讲师分类名称, 冗余存储
+     * 讲师分类名称
      */
     private String lecturerCategoryName;
 

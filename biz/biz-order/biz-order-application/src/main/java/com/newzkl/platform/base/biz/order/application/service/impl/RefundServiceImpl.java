@@ -26,7 +26,7 @@ import com.newzkl.platform.base.common.ddd.model.constant.OrderErrorCode;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.constant.RefundErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -67,7 +67,7 @@ public class RefundServiceImpl implements RefundService {
         RefundCreateRes refundCreateRes = refundDomain.refundCreate(refundCommand, orderAggVO);
         RefundDTO refund = refundCreateRes.getRefund();
         // 发送协商记录
-        localMessageApi.sendRefundOperationRecord(refund, RefundEnum.State.CHANNEL_WAIT, RefundEnum.State.CHANNEL_WAIT, com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum.LAUNCH_REFUND);
+        localMessageApi.sendRefundOperationRecord(refund, RefundEnum.State.CHANNEL_WAIT, RefundEnum.State.CHANNEL_WAIT, RefundEnum.RefundOperateTypeEnum.LAUNCH_REFUND);
 //        refundOperationRecordRPC.setOperationType(Tag.OperationType.CREATE);
         //如果是派发中订单, 售后自动通过
         if (OrderEnum.State.SENDING == orderAggVO.getOrderVO().getOrderState()) {
@@ -105,7 +105,7 @@ public class RefundServiceImpl implements RefundService {
         RefundCreateRes refundCreateRes = refundDomain.refundCreate(refundCommand, orderAggVO);
         RefundDTO refund = refundCreateRes.getRefund();
         // 发送协商记录
-        localMessageApi.sendRefundOperationRecord(refund, RefundEnum.State.CHANNEL_WAIT, RefundEnum.State.CHANNEL_WAIT, com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum.LAUNCH_REFUND);
+        localMessageApi.sendRefundOperationRecord(refund, RefundEnum.State.CHANNEL_WAIT, RefundEnum.State.CHANNEL_WAIT, RefundEnum.RefundOperateTypeEnum.LAUNCH_REFUND);
 //        refundOperationRecordRPC.setOperationType(Tag.OperationType.CREATE);
         //如果是派发中订单, 售后自动通过
         if (OrderEnum.State.SENDING == orderAggVO.getOrderVO().getOrderState()) {
@@ -133,15 +133,15 @@ public class RefundServiceImpl implements RefundService {
         RefundAuditRes refundAuditRes = null;
         if (CommonEnum.YesOrNo.YES == execute) {
             refundAuditRes = refundDomain.agreeAuditV2(refundId, identity);
-            com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum refundOperateTypeEnum = AccountEnum.Identity.SUPPLIER == identity
-                    ? (isAudit ? com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum.SUPPLIER_TIMEOUT_AGREE : com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum.SUPPLIER_AGREE)
-                    : (isAudit ? com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum.CHANNEL_TIMEOUT_AGREE : com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum.CHANNEL_AGREE);
+            RefundEnum.RefundOperateTypeEnum refundOperateTypeEnum = AccountEnum.Identity.SUPPLIER == identity
+                    ? (isAudit ? RefundEnum.RefundOperateTypeEnum.SUPPLIER_TIMEOUT_AGREE : RefundEnum.RefundOperateTypeEnum.SUPPLIER_AGREE)
+                    : (isAudit ? RefundEnum.RefundOperateTypeEnum.CHANNEL_TIMEOUT_AGREE : RefundEnum.RefundOperateTypeEnum.CHANNEL_AGREE);
             localMessageApi.sendRefundOperationRecord(refundAuditRes.getRefund(), refund.getRefundState(), refundAuditRes.getNextState(), refundOperateTypeEnum);
         } else {
             refundAuditRes = refundDomain.refuseAudit(refundId, identity, reason);
-            com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum refuseOperateTypeEnum = AccountEnum.Identity.SUPPLIER == identity
-                    ? com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum.SUPPLIER_REFUSE
-                    : com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum.CHANNEL_REFUSE;
+            RefundEnum.RefundOperateTypeEnum refuseOperateTypeEnum = AccountEnum.Identity.SUPPLIER == identity
+                    ? RefundEnum.RefundOperateTypeEnum.SUPPLIER_REFUSE
+                    : RefundEnum.RefundOperateTypeEnum.CHANNEL_REFUSE;
             localMessageApi.sendRefundOperationRecord(refundAuditRes.getRefund(), refund.getRefundState(), refundAuditRes.getNextState(), refuseOperateTypeEnum);
         }
 
@@ -158,7 +158,7 @@ public class RefundServiceImpl implements RefundService {
                     ThrowsException.exception(RefundErrorCode.OUTER_ORDER_SENDING_CANNOT);
                 }
             }
-            com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum refundOperateTypeEnum = isAudit ? com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum.REFUND_MONEY_TIMEOUT_SUCCESS : com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum.REFUND_MONEY_SUCCESS;
+            RefundEnum.RefundOperateTypeEnum refundOperateTypeEnum = isAudit ? RefundEnum.RefundOperateTypeEnum.REFUND_MONEY_TIMEOUT_SUCCESS : RefundEnum.RefundOperateTypeEnum.REFUND_MONEY_SUCCESS;
             localMessageApi.sendRefundOperationRecord(refundAuditRes.getRefund(), refundAuditRes.getNextState(), RefundEnum.State.SUCCESS, refundOperateTypeEnum);
         }
     }
@@ -252,6 +252,6 @@ public class RefundServiceImpl implements RefundService {
             doRefundPassForChannel(refundAuditRes);
         }
         RefundDTO refund = refundAuditRes.getRefund();
-        localMessageApi.sendRefundOperationRecord(refund, RefundEnum.State.RECEIVE_WAIT, refund.getRefundState(), com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum.SUPPLIER_CONFIRM_RECEIPT);
+        localMessageApi.sendRefundOperationRecord(refund, RefundEnum.State.RECEIVE_WAIT, refund.getRefundState(), RefundEnum.RefundOperateTypeEnum.SUPPLIER_CONFIRM_RECEIPT);
     }
 }

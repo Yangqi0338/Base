@@ -82,7 +82,7 @@ public class ProjectSaveReq {
     /**
      * 是否意向
      *
-     * <p>源命令携带此字段但落库不使用 (意向态存缓存, 由 interest 端点维护)。</p>
+     * <p>意向态由 interest 端点维护。</p>
      */
     private Boolean isInterest;
 

@@ -1,12 +1,12 @@
 package com.newzkl.platform.base.biz.order.model.vo;
 
-import com.newzkl.platform.base.common.core.model.money.Money;
-
-
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.ddd.facade.SettlementConfigVO;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import lombok.Data;
 
@@ -20,13 +20,9 @@ import java.util.List;
 @Data
 public class SkuOrderVO extends BaseRes {
      /**
-     * 订单ID
-     */
-     private Long id;
-     /**
-      * SPU订单ID
+      * 订单ID
       */
-     private Long spuOrderId;
+     private Long orderId;
      /**
       * 交易单号
       */
@@ -36,27 +32,12 @@ public class SkuOrderVO extends BaseRes {
       */
      private String skuOrderNo;
      /**
-     * 商品金额
+     * 金额
      */
-     private Money goodsAmount;
+     @JsonUnwrapped
+     private OrderAmountVO amount;
      /**
-      * 铺货金额
-      */
-     private Money storeAmount;
-     /**
-     * 运费金额
-     */
-     private Money freightAmount;
-     /**
-     * 优惠金额
-     */
-     private Money discountAmount;
-     /**
-      * 货款金额
-      */
-     private Money supplierAmount;
-     /**
-     * 订单状态 (0, "新订单"),(1,"C端待付款"),(2,"渠道商待付款"),(3,"运营商待付款"),(4, "派发中"),(6,"待发货"),(8,"待收货"),(10,"已收货"),(12,"已完成"),(99,"已关闭"),
+     * 订单状态
      */
      private OrderEnum.State orderState;
      /**
@@ -66,59 +47,33 @@ public class SkuOrderVO extends BaseRes {
      /**
       * 供应商ID
       */
-     private Long supplierId;
+     private Long accountId;
+     /**
+      * 订单来源平台(null=内部单, 三方单必有值)
+      */
+     private ThirdPartyOrderEnum.PlatformTypeEnum platformType;
      /**
       * 结算配置
       */
-     private String settlementConfigVO;
+     private SettlementConfigVO settlementConfigVO;
      /**
       * skuID
       */
      private Long skuId;
      /**
-      * 外部SkuId
-      */
-     private String outSkuId;
-     /**
       * 购买数量
       */
      private Integer count;
      /**
-      * spu名称
+      * spu信息
       */
-     private String spuName;
+     @JsonUnwrapped(prefix = "spu")
+     private OrderSpuInfo spuInfo;
      /**
-      * sku图片
+      * sku信息
       */
-     private String skuImg;
-     /**
-      * sku销售属性
-      */
-     private String skuSaleAttribute;
-     /**
-      * sku名称
-      */
-     private String skuName;
-     /**
-      * sku重量(千克)
-      */
-     private Double skuWeight;
-     /**
-      * sku体积(m3)
-      */
-     private Double skuVolume;
-     /**
-      * sku供货价
-      */
-     private Money skuSupplierPrice;
-     /**
-      * sku采购价
-      */
-     private Money skuSalePrice;
-     /**
-      * sku铺货价
-      */
-     private Money skuStorePrice;
+     @JsonUnwrapped(prefix = "sku")
+     private OrderSkuInfo skuInfo;
      /**
       * 发货数量
       */
@@ -134,7 +89,7 @@ public class SkuOrderVO extends BaseRes {
      /**
       * 订单状态流转日志,逗号隔开
       */
-     private String orderStateLog;
+     private List<OrderEnum.State> orderStateLog;
      /**
       * 发货完成时间
       */
@@ -148,10 +103,6 @@ public class SkuOrderVO extends BaseRes {
       */
      private EarningsEnum.SettleType settleOrderType;
      /**
-      * 总服务费
-      */
-     private Money totalServiceChange;
-     /**
       * 结算发送状态
       */
      private CommonEnum.YesOrNo settleSendState;
@@ -164,4 +115,8 @@ public class SkuOrderVO extends BaseRes {
      * 渠道类型 0 供货商品 1 自营商品
      */
     private SpuEnum.ChannelType spuChannelType;
+
+    public Long getSupplierId() {
+        return accountId;
+    }
 }

@@ -11,7 +11,7 @@ import java.util.List;
  * 项目详情视图对象
  *
  * <p>迁移说明: 对应源 {@code Project}(领域实体兼出参)。省/市/区名称三字段由
- * action 层用区域数据回填, 不落库。</p>
+ * action 层用区域数据回填。</p>
  *
  * @author KC
  */
@@ -60,12 +60,12 @@ public class ProjectRes extends BaseRes {
     private String areaName;
 
     /**
-     * 合作金额 (Money, 落库 BIGINT 分)
+     * 合作金额
      */
     private Money basicAmount;
 
     /**
-     * 标签列表 (落库为逗号分隔串)
+     * 标签列表
      */
     private List<String> flags;
 

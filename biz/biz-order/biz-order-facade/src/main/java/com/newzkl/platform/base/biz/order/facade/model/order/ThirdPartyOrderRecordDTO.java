@@ -39,12 +39,12 @@ public class ThirdPartyOrderRecordDTO extends BaseDTO {
     private String interfaceName;
     
     /**
-     * 请求参数JSON 调用第三方接口时，发送的请求体（Request Body）内容，以JSON字符串形式存储。
+     * 请求参数JSON 调用第三方接口时发送的请求体（Request Body）内容，以 JSON 字符串表示。
      */
     private String requestJson;
     
     /**
-     * 响应结果JSON 第三方接口返回的响应体（Response Body）内容，以JSON字符串形式存储。 在请求成功或失败时都可能被填充，用于问题排查。
+     * 响应结果JSON 第三方接口返回的响应体（Response Body）内容，以 JSON 字符串表示，用于问题排查。
      */
     private String responseJson;
     

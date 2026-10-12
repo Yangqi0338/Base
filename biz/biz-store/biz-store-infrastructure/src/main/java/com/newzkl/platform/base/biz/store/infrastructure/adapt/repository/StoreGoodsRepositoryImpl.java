@@ -116,8 +116,8 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
     }
 
     @Override
-    public DistributionGoodsInfoVO queryGoodsDistribution(Long goodsId, boolean proprietary, Long channelId) {
-        return storeGoodsDAO.queryGoodsDistribution(goodsId, proprietary, channelId);
+    public DistributionGoodsInfoVO queryGoodsDistribution(Long goodsId, Long channelId) {
+        return storeGoodsDAO.queryGoodsDistribution(goodsId, channelId);
     }
 
     @Override
@@ -237,15 +237,6 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
         query.setDataType(StoreGoodsEnum.Type.SPU);
         query.setGoodsIds(goodsIds);
         return listOneField(storeGoodsDAO, storeGoodsDAO.getLw(query), StoreGoodsDO::getGoodsId);
-    }
-
-    @Override
-    public void increaseSellNum(Long id, Integer num) {
-        storeGoodsDAO.update(
-                new LambdaUpdateWrapper<StoreGoodsDO>()
-                        .eq(StoreGoodsDO::getId, id)
-                        .setIncrBy(StoreGoodsDO::getSellNum , num)
-        );
     }
 
     @Override

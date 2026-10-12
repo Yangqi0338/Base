@@ -33,24 +33,23 @@ public interface QueryService {
     /**
      * 交易单用户关系信息
      *
-     * @param orderId
+     * @param orderNo
      * @param spuId
      * @return
      */
-    OrderRelationVO orderRelation(Long orderId, Long spuId);
+    OrderRelationVO orderRelation(String orderNo, Long spuId);
     /**
      * 用户订单状态
      * @param accountId
-     * @param orderIdList
+     * @param orderNoList
      * @return
      */
-    List<OrderStateVO> accountOrderState(Long accountId, List<Long> orderIdList);
+    List<OrderStateVO> accountOrderState(Long accountId, List<String> orderNoList);
     /**
-     * 订单ID列表
+     * 订单号列表
      * @param orderQuery
      * @return
      */
-    List<Long> orderIdList(OrderQuery orderQuery);
     List<String> orderNoList(OrderQuery orderQuery);
     /**
      * 订单列表

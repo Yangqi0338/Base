@@ -12,7 +12,7 @@ import jakarta.validation.constraints.Size;
  * 课程基础信息新增/编辑入参
  *
  * <p>迁移自 {@code com.zkl.scm.user.domain.course.model.req.CourseBaseAddReq}。
- * 价格入参单位为元({@code Double}), 落库转为分({@code Long}), 与旧实现一致。</p>
+ * 价格入参单位为元</p>
  *
  * @author KC
  */
@@ -57,14 +57,14 @@ public class CourseReq extends BaseReq {
     /**
      * 原价
      *
-     * @ext Money; JSON 入参数字/字符串按元反序列化
+     * @ext JSON 入参按元解析
      */
     private Money originalPrice;
 
     /**
      * 售价
      *
-     * @ext Money; JSON 入参数字/字符串按元反序列化
+     * @ext JSON 入参按元解析
      */
     private Money sellPrice;
 

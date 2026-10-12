@@ -25,9 +25,9 @@ public class OrderStateRecordRPC implements Serializable {
     private String orderNo;
 
     /**
-     * SPU订单ID（关联SPU订单表）
+     * 订单ID（关联订单表）
      */
-    private Long spuOrderId;
+    private Long orderId;
 
     /**
      * SKU订单ID（关联SKU订单表）

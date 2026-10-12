@@ -28,6 +28,7 @@ import com.newzkl.platform.base.biz.order.model.res.OrderRefundRes;
 import com.newzkl.platform.base.biz.order.model.support.api.StoreRPCVO;
 import com.newzkl.platform.base.biz.order.model.support.api.SupplierRefundVO;
 import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
+import com.newzkl.platform.base.common.ddd.facade.SupplierOutVO;
 import com.newzkl.platform.base.biz.order.model.vo.*;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
@@ -39,7 +40,7 @@ import com.newzkl.platform.base.common.core.utils.generator.BusinessCodeUtil;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
 import com.newzkl.platform.base.common.ddd.facade.AccountGroupVO;
 import com.newzkl.platform.base.common.ddd.model.constant.RefundErrorCode;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum;
@@ -107,7 +108,8 @@ public class RefundDomainImpl implements RefundDomain {
             ThrowsException.exception(RefundErrorCode.ORDER_STATE_CANNOT);
         }
         //会订货平台订单进入派发中及之后的状态不允许申请售后
-        if(ThirdPartyOrderEnum.PlatformTypeEnum.HUI_DING_HUO == orderVO.getPlatformType()
+        OrderSpuInfo mainSpuInfo = orderVO.getMainSpuInfo();
+        if(mainSpuInfo != null && ThirdPartyOrderEnum.PlatformTypeEnum.HUI_DING_HUO == mainSpuInfo.getPlatformType()
             && orderVO.getOrderState().getCode() >= OrderEnum.State.SENDING.getCode()){
             ThrowsException.exception(RefundErrorCode.OUTER_ORDER_SENDING_CANNOT);
         }
@@ -162,25 +164,30 @@ public class RefundDomainImpl implements RefundDomain {
         //初始化售后单 supplierDomain.supplier(edit.getId())
         RefundDTO refund = new RefundDTO();
         refund.init(refundCommand, orderAggVO, skuRefundResMap, freightAmount);
-        refund.setRefundState(getRefundInitState(refundCommand.getIdentity(), orderVO.getSpuChannelType()));
+        refund.setRefundState(getRefundInitState(refundCommand.getIdentity(),
+                mainSpuInfo == null ? null : mainSpuInfo.getChannelType()));
         refund.setFromOrderState(orderVO.getOrderState());
 
         // 补充拓展信息
-        FreightExt freightExt = new FreightExt();
+        RefundExt refundExt = new RefundExt();
         if (orderVO.getOrderExt() != null){
             OrderExt orderExt = orderVO.getOrderExt();
-            freightExt.setStoreName(orderExt.getStoreName());
-            freightExt.setStoreHead(orderExt.getStoreHead());
+            refundExt.setStoreName(orderExt.getStoreName());
+            refundExt.setStoreHead(orderExt.getStoreHead());
         }
-        if (StrUtil.isAllBlank(freightExt.getStoreName(),freightExt.getStoreHead())) {
+        if (StrUtil.isAllBlank(refundExt.getStoreName(),refundExt.getStoreHead())) {
             List<StoreRPCVO> storeList = goodsApi.batchQueryStoreInfo(Collections.singletonList(orderVO.getStoreId()));
             if (CollUtil.isNotEmpty(storeList)) {
                 StoreRPCVO store = storeList.get(0);
-                freightExt.setStoreName(store.getName());
-                freightExt.setStoreHead(store.getLogo());
+                refundExt.setStoreName(store.getName());
+                refundExt.setStoreHead(store.getLogo());
             }
         }
-        refund.setFreightExt(freightExt);
+        SupplierOutVO supplier = supplierApi.getSupplierVO(refund.getSupplierId());
+        if (supplier != null) {
+            refundExt.setSupplierName(supplier.getName());
+        }
+        refund.setRefundExt(refundExt);
         refund.setStoreAutoTime(calculateStoreAutoTime());
         //售后单号: 落库时生成, 财务退款流水以此关联 (joinRecordKey)
         refund.setCode(BusinessCodeUtil.generate(BusinessType.ORDER_REFUND_RETURN));
@@ -356,16 +363,15 @@ public class RefundDomainImpl implements RefundDomain {
         //修改数量
         refund.setFreightCompanyName(refundFreightVO.getFreightCompanyName());
         refund.setFreightNo(refundFreightVO.getFreightNo());
+        refund.setImages(refundFreightVO.getImages());
         refund.setRefundState(RefundEnum.State.RECEIVE_WAIT);
-        FreightExt freightExt = refund.getFreightExt();
-        if (Objects.isNull(refund.getFreightExt())){
-            freightExt = new FreightExt();
+        RefundExt refundExt = refund.getRefundExt();
+        if (Objects.isNull(refundExt)){
+            refundExt = new RefundExt();
         }
-        freightExt.setFreightCompanyName(refundFreightVO.getFreightCompanyName());
-        freightExt.setFreightNo(refundFreightVO.getFreightNo());
-        freightExt.setImages(refundFreightVO.getImages());
-        freightExt.setRemark(refundFreightVO.getRemark());
-        refund.setFreightExt(freightExt);
+        refundExt.setFreightCompanyName(refundFreightVO.getFreightCompanyName());
+        refundExt.setRemark(refundFreightVO.getRemark());
+        refund.setRefundExt(refundExt);
         refund.setStoreAutoTime(calculateStoreAutoTime());
 
         refundRepository.refundUpdate(refund);
@@ -373,7 +379,7 @@ public class RefundDomainImpl implements RefundDomain {
 //            refundRepository.yytSubmitRefundFreight(refund);
         }
 
-        localMessageApi.sendRefundOperationRecord(refund, RefundEnum.State.FREIGHT_WAIT, RefundEnum.State.RECEIVE_WAIT, com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum.BUYER_RETURN_GOODS);
+        localMessageApi.sendRefundOperationRecord(refund, RefundEnum.State.FREIGHT_WAIT, RefundEnum.State.RECEIVE_WAIT, RefundEnum.RefundOperateTypeEnum.BUYER_RETURN_GOODS);
     }
 
     private LocalDateTime calculateStoreAutoTime() {
@@ -397,7 +403,7 @@ public class RefundDomainImpl implements RefundDomain {
         RefundDTO refund = refundRepository.refund(refundId);
         // todo 和 产品 确认 拒绝
         refundRepository.updateStateWithFrom(refund.getOrderType(), refundId, RefundEnum.State.RECEIVE_WAIT, RefundEnum.State.REFUSE, refund.getChannelId());
-        localMessageApi.sendRefundOperationRecord(refund, refund.getRefundState(), RefundEnum.State.REFUSE, com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum.SUPPLIER_REFUSE_RECEIPT);
+        localMessageApi.sendRefundOperationRecord(refund, refund.getRefundState(), RefundEnum.State.REFUSE, RefundEnum.RefundOperateTypeEnum.SUPPLIER_REFUSE_RECEIPT);
         //进入终态(已拒绝) → 进行中售后单 -1
         publishRefundFinish(refund, RefundEnum.State.REFUSE);
     }
@@ -413,8 +419,8 @@ public class RefundDomainImpl implements RefundDomain {
         if(SpuEnum.ChannelType.OUT == refund.getSpuChannelType()){
 //            refundRepository.yytRefundCancel(refund);
         }
-        com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum refundOperateTypeEnum = SecurityUtils.getClient() == AccountEnum.Client.CHANNEL
-                ? com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum.CHANNEL_CANCEL_REFUND : com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum.MEMBER_CANCEL_REFUND;
+        RefundEnum.RefundOperateTypeEnum refundOperateTypeEnum = SecurityUtils.getClient() == AccountEnum.Client.CHANNEL
+                ? RefundEnum.RefundOperateTypeEnum.CHANNEL_CANCEL_REFUND : RefundEnum.RefundOperateTypeEnum.MEMBER_CANCEL_REFUND;
         localMessageApi.sendRefundOperationRecord(refund, refund.getRefundState(), RefundEnum.State.CLOSE, refundOperateTypeEnum);
         //进入终态(已关闭) → 进行中售后单 -1
         publishRefundFinish(refund, RefundEnum.State.CLOSE);
@@ -428,7 +434,7 @@ public class RefundDomainImpl implements RefundDomain {
             ThrowsException.exception(BaseErrorCode.PARAM, "售后单不存在！");
         }
         refundRepository.updateStateWithFrom(refund.getOrderType(), applyPlatformCommand.getRefundId(), refund.getRefundState(), RefundEnum.State.PLATFORM_ING, refund.getChannelId());
-        localMessageApi.sendRefundOperationRecord(refund, refund.getRefundState(), RefundEnum.State.PLATFORM_ING, com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum.PLATFORM_WAIT);
+        localMessageApi.sendRefundOperationRecord(refund, refund.getRefundState(), RefundEnum.State.PLATFORM_ING, RefundEnum.RefundOperateTypeEnum.PLATFORM_WAIT);
     }
 
     @Override
@@ -442,7 +448,7 @@ public class RefundDomainImpl implements RefundDomain {
         // TODO[platform-execute] 裁决后状态流转与退款/驳回扣款编排待定, 当前仅落操作记录
         RefundEnum.State toState = execute != null && execute == 1 ? RefundEnum.State.MONEY_ING : RefundEnum.State.REFUSE;
         refundRepository.updateStateWithFrom(refund.getOrderType(), refundId, refund.getRefundState(), toState, refund.getChannelId());
-        localMessageApi.sendRefundOperationRecord(refund, refund.getRefundState(), toState, com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum.PLATFORM_ING);
+        localMessageApi.sendRefundOperationRecord(refund, refund.getRefundState(), toState, RefundEnum.RefundOperateTypeEnum.PLATFORM_ING);
         //平台介入驳回(已拒绝)属终态 → 进行中售后单 -1; 通过则转入退款中(中间态), 不减
         if (RefundEnum.State.REFUSE == toState) {
             publishRefundFinish(refund, toState);
@@ -504,12 +510,13 @@ public class RefundDomainImpl implements RefundDomain {
     }
 
     @Override
-    public RefundVO refundVO(Long refundId) {
+    public RefundRes refundVO(Long refundId) {
         RefundDTO refund = refundRepository.refund(refundId);
         if (refund == null){
             ThrowsException.exception(BaseErrorCode.CUSTOM,"售后单id错误。当前数据不存在");
         }
-        RefundVO refundVO = TransferUtils.transfer(refund, RefundVO.class);
+        RefundRes refundVO = TransferUtils.transfer(refund, RefundRes.class);
+        populateRefundExt(refundVO, refund);
         if (refundVO.getRefundType() == RefundEnum.RefundType.MONEY_GOODS){
             SupplierRefundVO supplierRefundVO = supplierApi.supplierRefundVO(refund.getSupplierId());
             if(supplierRefundVO != null){
@@ -520,10 +527,10 @@ public class RefundDomainImpl implements RefundDomain {
         List<Long> storeIds = new ArrayList<>();
         storeIds.add(refundVO.getStoreId());
         List<StoreRPCVO> storeRPCVOS = goodsApi.batchQueryStoreInfo(storeIds);
-        if (refundVO.getFreightExt()!=null&& CollUtil.isNotEmpty(storeRPCVOS)){
+        if (refundVO.getRefundExt()!=null&& CollUtil.isNotEmpty(storeRPCVOS)){
             StoreRPCVO storeRPCVO = storeRPCVOS.get(0);
-            refundVO.getFreightExt().setStoreName(storeRPCVO.getName());
-            refundVO.getFreightExt().setStoreHead(storeRPCVO.getLogo());
+            refundVO.getRefundExt().setStoreName(storeRPCVO.getName());
+            refundVO.getRefundExt().setStoreHead(storeRPCVO.getLogo());
         }
 
         List<Long> memberIds = new ArrayList<>();
@@ -543,13 +550,15 @@ public class RefundDomainImpl implements RefundDomain {
     }
 
     @Override
-    public RefundVO refundVoByOrderNo(String orderNo) {
+    public RefundRes refundVoByOrderNo(String orderNo) {
         RefundDTO refundDTO = refundRepository.refundByOrderNo(orderNo);
-        return TransferUtils.transfer(refundDTO, RefundVO.class);
+        RefundRes refundVO = TransferUtils.transfer(refundDTO, RefundRes.class);
+        populateRefundExt(refundVO, refundDTO);
+        return refundVO;
     }
 
     @Override
-    public Page<RefundVO> refundPage(RefundQuery refundQuery) {
+    public Page<RefundRes> refundPage(RefundQuery refundQuery) {
         // 默认按创建时间倒序, 前端显式传 sortField 时不覆盖
         refundQuery.initSortField("create_time", true);
         Page<RefundDTO> refundVO = refundRepository.refundPage(refundQuery);
@@ -567,17 +576,20 @@ public class RefundDomainImpl implements RefundDomain {
         if (CollUtil.isNotEmpty(memberIds)){
             accounts.addAll(accountApi.listAccountByIds(memberIds));
         }
-        Page<RefundVO> refundVOPage = TransferUtils.transferPage(refundVO, RefundVO.class);
+        Page<RefundRes> refundVOPage = TransferUtils.transferPage(refundVO, RefundRes.class);
+        for (int i = 0; i < refundVOPage.getRecords().size(); i++) {
+            populateRefundExt(refundVOPage.getRecords().get(i), refundVO.getRecords().get(i));
+        }
         if (CollUtil.isNotEmpty(storeRPCVOS)){
             Map<Long, StoreRPCVO> collect = storeRPCVOS.stream().collect(Collectors.toMap(StoreRPCVO::getId, v -> v));
             Map<Long, AccountGroupVO> accountGroupVOMap = accounts.stream().collect(Collectors.toMap(AccountGroupVO::getId, v -> v));
             refundVOPage.getRecords().forEach(v -> {
-                FreightExt freightExt  = v.getFreightExt();
-                if (freightExt !=null && v.getStoreId() != null ){
+                RefundExt refundExt  = v.getRefundExt();
+                if (refundExt !=null && v.getStoreId() != null ){
                     StoreRPCVO storeRPCVO = collect.get(v.getStoreId());
                     if (Objects.nonNull(storeRPCVO)){
-                        freightExt.setStoreName(storeRPCVO.getName());
-                        freightExt.setStoreHead(storeRPCVO.getLogo());
+                        refundExt.setStoreName(storeRPCVO.getName());
+                        refundExt.setStoreHead(storeRPCVO.getLogo());
                     }
                 }
                 if (v.getMemberId() != null){
@@ -586,10 +598,21 @@ public class RefundDomainImpl implements RefundDomain {
                         v.setNickname(member.getNickname());
                     }
                 }
-                v.setFreightExt(freightExt);
+                v.setRefundExt(refundExt);
             });
         }
         return refundVOPage;
+    }
+
+    private void populateRefundExt(RefundRes refundVO, RefundDTO refund) {
+        RefundExt refundExt = refundVO.getRefundExt();
+        if (refundExt == null) {
+            refundExt = new RefundExt();
+        }
+        refundExt.setOutRefundAddress(refund.getOutRefundAddress());
+        refundExt.setRefuseReason(refund.getRefuseReason());
+        refundExt.setFromOrderState(refund.getFromOrderState());
+        refundVO.setRefundExt(refundExt);
     }
 
 

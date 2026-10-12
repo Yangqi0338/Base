@@ -69,10 +69,6 @@ public class SkuSaleInfo implements Serializable {
      */
     private String spuName;
     /**
-     * spu销售类型 0 实物
-     */
-    private Integer spuSaleType;
-    /**
      * 渠道类型 0 供货商品 1 自营商品
      */
     private Integer spuChannelType;

@@ -51,7 +51,7 @@ public interface StoreGoodsDAO extends BaseMapper<StoreGoodsDO> {
     /**
      * 查询铺货商品信息
      */
-    DistributionGoodsInfoVO queryGoodsDistribution(@Param("goodsId") Long goodsId, @Param("proprietary") boolean proprietary, @Param("channelId")Long channelId);
+    DistributionGoodsInfoVO queryGoodsDistribution(@Param("goodsId") Long goodsId, @Param("channelId")Long channelId);
 
     /**
      * 查询铺货商品sku信息

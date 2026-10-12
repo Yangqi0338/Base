@@ -41,12 +41,12 @@ public class DistributionGoodsListRes {
     private String goodsPicture;
 
     /**
-     * 售价 (Money, 落库 BIGINT 分)
+     * 售价
      */
     private Money sellPrice;
 
     /**
-     * 市场价 (Money, 落库 BIGINT 分)
+     * 市场价
      */
     private Money marketPrice;
 
@@ -86,7 +86,7 @@ public class DistributionGoodsListRes {
     private String goodsInfo;
 
     /**
-     * 零售价 (Money, 落库 BIGINT 分)
+     * 零售价
      */
     private Money unitPrice;
 
@@ -105,7 +105,7 @@ public class DistributionGoodsListRes {
      */
     private Integer maxDeliverDay;
     /**
-     * 供货价 (Money, 落库 BIGINT 分)
+     * 供货价
      */
     private Money supplierPrice;
 
@@ -135,7 +135,7 @@ public class DistributionGoodsListRes {
     private String storeId;
 
     /**
-     * 成交金额 (Money, 落库 BIGINT 分)
+     * 成交金额
      */
     private Money transactionAmount;
 

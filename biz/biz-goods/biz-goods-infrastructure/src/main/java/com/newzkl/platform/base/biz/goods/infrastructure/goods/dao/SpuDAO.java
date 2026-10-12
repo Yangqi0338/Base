@@ -8,10 +8,7 @@ import com.newzkl.platform.base.biz.goods.infrastructure.goods.entity.SpuDO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.SpuCategoryVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuVO;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
-import com.newzkl.platform.base.common.ddd.facade.GoodsCountVO;
 import com.newzkl.platform.base.common.ddd.facade.SpuQuery;
-import com.newzkl.platform.base.common.ddd.model.query.TimeQuery;
-import com.newzkl.platform.base.common.ddd.model.res.GroupCountRes;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.springframework.stereotype.Repository;
@@ -28,10 +25,6 @@ import java.util.List;
 public interface SpuDAO extends BaseMapper<SpuDO> {
 
     List<SpuCategoryVO> countSpuByCategory(@Param("categoryIdList") List<Long> categoryIdList);
-
-    List<GroupCountRes> spuCount(@Param("query") TimeQuery timeQuery);
-
-    GoodsCountVO goodsCountVO(@Param("supplierId") Long supplierId);
 
     List<SpuDO> listQuery(@Param("ew") QueryWrapper<SpuDO> queryWrapper);
 

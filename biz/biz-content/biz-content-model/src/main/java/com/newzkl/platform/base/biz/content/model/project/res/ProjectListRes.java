@@ -61,12 +61,12 @@ public class ProjectListRes extends BaseRes {
     private String areaName;
 
     /**
-     * 合作金额 (Money, 落库 BIGINT 分)
+     * 合作金额
      */
     private Money basicAmount;
 
     /**
-     * 标签列表 (落库为逗号分隔串)
+     * 标签列表
      */
     private List<String> flags;
 

@@ -1,9 +1,8 @@
 package com.newzkl.platform.base.biz.order.model.req.query;
 
-import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
-import com.newzkl.platform.base.common.ddd.model.query.PageQuery;
 import lombok.*;
 
 import java.time.LocalDateTime;
@@ -20,9 +19,9 @@ import java.util.List;
 @AllArgsConstructor
 public class RefundQuery extends BizPageQuery {
     /**
-     * SPU订单号
+     * 订单号
      */
-    private Long spuOrderId;
+    private Long orderId;
     /**
      * 交易单号
      */
