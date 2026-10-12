@@ -39,12 +39,12 @@ public class ExecuteLogQuery extends PageQuery {
     private LocalDateTime createTimeEnd;
     /**
      * 用户名
-     * @ext 模糊, 前端入参; app 层转 userIds 落库
+     * @ext 模糊, 前端入参; app 层解析为 userIds
      */
     private String userNickname;
     /**
      * 手机号
-     * @ext 模糊, 前端入参; app 层转 userIds 落库
+     * @ext 模糊, 前端入参; app 层解析为 userIds
      */
     private String userPhone;
     /**

@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.account.action.controller;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.newzkl.platform.base.biz.account.application.service.AccountService;
 import com.newzkl.platform.base.biz.account.domain.service.ChannelClientDomain;
@@ -95,7 +96,7 @@ public class ChannelController {
      * @ext 主数据 channel (无副数据)
      */
     @GetMapping("/base")
-    @Deprecated(since = "2026-09-30")
+    @ApiPending
     public PlatformResult<ChannelDTO> channelBase(@RequestParam(value = "id", required = false) Long id) {
         Long channelId = id == null ? SecurityUtils.getAccountId() : id;
         return PlatformResult.success(channelClientDomain.channelBase(channelId));

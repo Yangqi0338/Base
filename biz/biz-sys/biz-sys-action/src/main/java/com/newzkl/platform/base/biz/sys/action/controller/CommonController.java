@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.sys.action.controller;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import cn.hutool.core.img.ColorUtil;
 import cn.hutool.core.lang.Pair;
@@ -99,6 +100,7 @@ public class CommonController {
      * @return 空结果
      */
     @GetMapping("/enumInfo")
+    @ApiPending
     public PlatformResult<Void> enumInfo() {
         return PlatformResult.success();
     }
@@ -229,6 +231,7 @@ public class CommonController {
      * @return app 版本分页
      */
     @PostMapping("/queryAppVersionList")
+    @ApiPending
     public PlatformResult<Page<AppVersionVO>> queryAppVersionList(@RequestBody AppVersionQuery req) {
         return PlatformResult.success(appVersionDomain.queryAppVersionList(req));
     }
@@ -244,6 +247,7 @@ public class CommonController {
      */
     @PostMapping("/saveAppVersion")
     @FuncPermission("保存app版本")
+    @ApiPending
     public PlatformResult<Void> saveAppVersion(@RequestBody AppVersionVO appVersion) {
         appVersionDomain.saveAppVersion(appVersion);
         return PlatformResult.success();
@@ -259,6 +263,7 @@ public class CommonController {
      * @return app 版本视图对象
      */
     @PostMapping("/queryAppNewVersion/{appName}")
+    @ApiPending
     public PlatformResult<AppVersionVO> queryAppNewVersion(@PathVariable String appName) {
         return PlatformResult.success(appVersionDomain.queryAppNewVersion(appName));
     }

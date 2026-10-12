@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.goods.action.controller;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.newzkl.platform.base.biz.goods.action.cmd.CategoryCmd;
 import com.newzkl.platform.base.biz.goods.application.goods.service.spu.SpuCategoryService;
@@ -95,6 +96,7 @@ public class CategoryController {
      * @return 分类树
      */
     @PostMapping("appCategoryList")
+    @ApiPending
     public PlatformResult<List<SpuCategoryVO>> appCategoryList(@RequestBody SpuCategoryQuery categoryQuery) {
         return PlatformResult.success(BizUtil.listToTree(spuCategoryService.appCategoryList(categoryQuery)));
     }

@@ -10,6 +10,7 @@ import com.baomidou.mybatisplus.extension.plugins.inner.DynamicTableNameInnerInt
 import com.baomidou.mybatisplus.extension.plugins.inner.PaginationInnerInterceptor;
 import com.newzkl.platform.base.common.core.mybatis.handler.JsonColumnObjectMapper;
 import com.newzkl.platform.base.common.core.mybatis.handler.MoneyTypeHandler;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -65,6 +66,9 @@ public class MybatisPlusConfig implements InitializingBean {
 
         interceptor.addInnerInterceptor(paginationInterceptor);
 
+        // @JsonSerializable JSON 列更新默认使用 JSON_MERGE_PATCH
+        interceptor.addInnerInterceptor(new JsonMergePatchInnerInterceptor());
+
         // 防全表更新删除
         interceptor.addInnerInterceptor(new BlockAttackInnerInterceptor());
 
@@ -88,7 +92,7 @@ public class MybatisPlusConfig implements InitializingBean {
      */
     @Bean
     public ConfigurationCustomizer moneyTypeHandlerCustomizer() {
-        return configuration -> configuration.getTypeHandlerRegistry().register(MoneyTypeHandler.class);
+        return configuration -> configuration.getTypeHandlerRegistry().register(Money.class, MoneyTypeHandler.class);
     }
 
     /**

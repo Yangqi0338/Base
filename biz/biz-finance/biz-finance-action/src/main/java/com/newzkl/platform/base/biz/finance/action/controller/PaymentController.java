@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.finance.action.controller;
 
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.finance.domain.pay.service.PaymentDomain;
 import com.newzkl.platform.base.biz.finance.model.pay.req.PaymentQuery;
@@ -33,6 +34,7 @@ public class PaymentController {
      * @return 支付记录分页
      */
     @PostMapping("/paymentList")
+    @ApiPending
     public PlatformResult<Page<PaymentVO>> paymentList(@RequestBody PaymentQuery query) {
         if (AccountEnum.Identity.PLATFORM != SecurityUtils.getIdentity()) {
             query.setAccountId(SecurityUtils.getAccountId());

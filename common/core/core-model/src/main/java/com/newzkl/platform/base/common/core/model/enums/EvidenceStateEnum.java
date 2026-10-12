@@ -26,7 +26,7 @@ public enum EvidenceStateEnum implements IEnum<Integer> {
     WAIT(1, "待上链"),
 
     /**
-     * 链上存证成功且节点后置(业务表冗余)已同事务落库, 存证全流程终态
+     * 链上存证成功且节点后置状态已完成, 存证全流程终态
      */
     SUCCESS(2, "已上链"),
 
@@ -36,9 +36,9 @@ public enum EvidenceStateEnum implements IEnum<Integer> {
     FAIL(3, "存证失败");
 
     /**
-     * 状态码(落库值)
+     * 状态码
      *
-     * @ext @EnumValue 落数值码而非枚举名; @JsonValue 序列化为数值码
+     * @ext 序列化为数值码而非枚举名
      */
     @EnumValue
     @JsonValue

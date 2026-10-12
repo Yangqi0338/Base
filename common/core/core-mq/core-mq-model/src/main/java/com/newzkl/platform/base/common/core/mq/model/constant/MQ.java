@@ -221,5 +221,9 @@ public interface MQ {
          * <p>预留 tag: 证书业务落地后由签发动作投递, 上链存证节点已按此 tag 预埋</p>
          */
         String CERTIFICATE_ISSUED = "certificate:issued";
+        String STORE_STYLE_TEMPLATE_CREATE = "store-style-template:create";
+        String STORE_STYLE_TEMPLATE_USE = "store-style-template:use";
+        String STORE_STYLE_TEMPLATE_CREATE_MESSAGE = "store-style-template-create-message";
+        String STORE_STYLE_TEMPLATE_USE_MESSAGE = "store-style-template-use-message";
     }
 }

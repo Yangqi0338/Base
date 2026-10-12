@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.finance.action.controller;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.BankService;
@@ -41,7 +42,7 @@ public class BankController {
      *   待删: 若项目完成后仍未被接线调用, 则删除本方法。详见
      *   docs/planning/dead-endpoint-audit/README.md。
      */
-    @Deprecated
+    @ApiPending
     @GetMapping("/{id}")
     public PlatformResult<BankVO> detail(@PathVariable Long id) {
         return PlatformResult.success(bankService.detail(id));

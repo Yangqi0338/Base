@@ -92,7 +92,7 @@ public class RefundEnum {
 
     /**
      * 售后操作类型枚举
-     * @ext 定义售后流程中所有核心操作类型, 每个类型对应唯一数字 code, 便于数据库存储和业务判断
+     * @ext 定义售后流程中所有核心操作类型, 每个类型对应唯一数字 code, 便于接口传输和业务判断
      *
      * @author sijiwang
      */
@@ -135,7 +135,7 @@ public class RefundEnum {
 
         /**
          * 操作类型编码
-         * @ext 落库/接口传输值, MP 按此 code 持久化
+         * @ext 接口传输值
          */
         @EnumValue
         @JsonValue

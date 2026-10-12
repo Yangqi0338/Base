@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.sys.action.controller;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.newzkl.platform.base.biz.sys.domain.service.DictDomain;
 import com.newzkl.platform.base.biz.sys.domain.service.DictItemDomain;
@@ -51,6 +52,7 @@ public class DictController {
      */
     @PostMapping("dictSave")
     @FuncPermission("字典保存")
+    @ApiPending
     public PlatformResult<Void> dictSave(@RequestBody DictReq dictReq) {
         if (dictReq.getId() == null) {
             ThrowsException.exception(BaseErrorCode.PARAM);
@@ -80,7 +82,7 @@ public class DictController {
      */
     @PostMapping("dictItemSave")
     @FuncPermission("字典条目保存")
-    @Deprecated
+    @ApiPending
     public PlatformResult<Long> dictItemSave(@Validated({UpdateCommand.class, Default.class}) @RequestBody DictItemReq req) {
         return PlatformResult.success(dictItemDomain.itemSave(req));
     }
@@ -92,7 +94,7 @@ public class DictController {
      * @return 条目列表
      */
     @GetMapping("dictItemList")
-    @Deprecated
+    @ApiPending
     public PlatformResult<List<DictItemRes>> dictItemList(@RequestParam("dictId") Long dictId) {
         return PlatformResult.success(dictItemDomain.itemList(dictId));
     }
@@ -105,7 +107,7 @@ public class DictController {
      */
     @PostMapping("dictItemDelete")
     @FuncPermission("字典条目删除")
-    @Deprecated
+    @ApiPending
     public PlatformResult<Void> dictItemDelete(@Validated @RequestBody IdCommand idList) {
         dictItemDomain.itemDelete(idList.getIdList());
         return PlatformResult.success();

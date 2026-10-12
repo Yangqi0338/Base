@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.action.controller;
 
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.action.cmd.SpuCmd;
 import com.newzkl.platform.base.biz.goods.application.goods.service.goods.GoodsQueryService;
@@ -57,6 +58,7 @@ public class SpuController {
      */
     @PostMapping("spuSalePriceEdit")
     @FuncPermission("外部商品价格修改")
+    @ApiPending
     public PlatformResult<Long> outSpuEdit(@Validated @RequestBody OutSpuEditCommand outSpuEditCommand) {
         spuDomain.outSpuEdit(outSpuEditCommand);
         return PlatformResult.success();
@@ -211,6 +213,7 @@ public class SpuController {
      * @return SKU 列表
      */
     @PostMapping("skuList")
+    @ApiPending
     public PlatformResult<List<SkuVO>> skuPageVOList(@RequestBody SkuQuery skuQuery) {
         return PlatformResult.success(spuDomain.skuVOList(skuQuery));
     }
@@ -221,6 +224,7 @@ public class SpuController {
      * @return 黄金实时价格
      */
     @GetMapping("/getGoldRealTimePrice")
+    @ApiPending
     public PlatformResult<GoldVO> getGoldRealTimePrice() {
         GoldVO goldVO = new GoldVO();
         goldVO.setRealTimePrice(RedisUtil.get(RedisEnum.Key.GOLD_REAL_TIME_PRICE.getCode()));
@@ -281,6 +285,7 @@ public class SpuController {
      * @return 带统计字段的商品分页
      */
     @PostMapping("spuCount")
+    @ApiPending
     public PlatformResult<Page<SpuVO>> spuCount(@RequestBody SpuQuery spuQuery) {
         AccountEnum.Identity identity = SecurityUtils.getIdentity();
         if (AccountEnum.Identity.SUPPLIER == identity) {

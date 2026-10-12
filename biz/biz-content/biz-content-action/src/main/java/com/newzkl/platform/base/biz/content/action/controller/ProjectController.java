@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.content.action.controller;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -61,6 +62,7 @@ public class ProjectController {
      * @return 单条数据
      */
     @GetMapping("/{id}")
+    @ApiPending
     public PlatformResult<ProjectRes> detail(@PathVariable Long id) {
         ProjectRes res = projectDomain.detail(id);
         res.setProvinceName(findNameByCode(null, TOP_PARENT_CODE, res.getProvince()));
@@ -78,6 +80,7 @@ public class ProjectController {
      */
     @PostMapping("/{id}/{interest}")
     @FuncPermission("感兴趣")
+    @ApiPending
     public PlatformResult<Void> interest(@PathVariable Long id, @PathVariable Integer interest) {
         projectDomain.interest(id, interest);
         return PlatformResult.success();
@@ -117,6 +120,7 @@ public class ProjectController {
      */
     @DeleteMapping("/del/{id}")
     @FuncPermission("删除项目")
+    @ApiPending
     public PlatformResult<Void> del(@PathVariable Long id) {
         projectDomain.del(id);
         return PlatformResult.success();
@@ -129,6 +133,7 @@ public class ProjectController {
      * @return 列表
      */
     @PostMapping("/queryList")
+    @ApiPending
     public PlatformResult<List<ProjectListRes>> queryList(@RequestBody ProjectQuery query) {
         query.setAccountId(SecurityUtils.getAccountId());
         return PlatformResult.success(fillRegionName(projectDomain.queryList(query)));

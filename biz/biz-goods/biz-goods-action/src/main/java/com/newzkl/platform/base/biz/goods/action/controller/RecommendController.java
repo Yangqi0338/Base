@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.goods.action.controller;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.newzkl.platform.base.biz.goods.action.cmd.RecommendCmd;
 import com.newzkl.platform.base.biz.goods.domain.recommend.service.RecommendDomain;

@@ -69,7 +69,7 @@ public class UserCollectionCreateReq {
 
     /**
      * 商品价格快照
-     * @ext Money, 入参 JSON 元 → Money, 落库 BIGINT 分
+     * @ext 单位元
      */
     private Money price;
 

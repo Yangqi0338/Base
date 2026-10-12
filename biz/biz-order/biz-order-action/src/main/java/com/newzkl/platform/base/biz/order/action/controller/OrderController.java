@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.order.action.controller;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.action.cmd.OrderCmd;
@@ -216,6 +217,7 @@ public class OrderController {
      */
     @PostMapping("orderDirectPay")
     @FuncPermission("交易单直接支付")
+    @ApiPending
     public PlatformResult<Void> orderDirectPay(@RequestBody CodeCommand command) {
         if (AccountEnum.Identity.CHANNEL == SecurityUtils.getIdentity()) {
             orderService.orderDirectPay(command.getCode());

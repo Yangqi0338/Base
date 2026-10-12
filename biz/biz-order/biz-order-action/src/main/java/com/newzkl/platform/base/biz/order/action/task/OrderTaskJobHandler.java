@@ -22,11 +22,11 @@ import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.RefundQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SkuOrderQuery;
 import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
-import com.newzkl.platform.base.biz.order.model.vo.FreightExt;
+import com.newzkl.platform.base.biz.order.model.vo.RefundExt;
 import com.newzkl.platform.base.biz.order.model.vo.SkuOrderVO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.RefundEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.sys.DictEnum;
 import com.xxl.job.core.biz.model.ReturnT;
@@ -217,7 +217,7 @@ public class OrderTaskJobHandler {
                 refundService.audit(AccountEnum.Identity.SUPPLIER, refundVO.getId(), null, CommonEnum.YesOrNo.YES, null, true);
             }else if(RefundEnum.State.RECEIVE_WAIT == refundVO.getRefundState()){
                 refundDomain.confirmRefundFreight(refundVO.getId());
-                localMessageApi.sendRefundOperationRecord(refundVO, RefundEnum.State.RECEIVE_WAIT, RefundEnum.State.RECEIVE_WAIT, com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum.SUPPLIER_CONFIRM_RECEIPT);
+                localMessageApi.sendRefundOperationRecord(refundVO, RefundEnum.State.RECEIVE_WAIT, RefundEnum.State.RECEIVE_WAIT, RefundEnum.RefundOperateTypeEnum.SUPPLIER_CONFIRM_RECEIPT);
             }
         }
         log.info("自动售后同意");
@@ -248,15 +248,15 @@ public class OrderTaskJobHandler {
         List<RefundDTO> refundVOList = refundRepository.page(refundQuery).getRecords();
         for (RefundDTO refundVO : refundVOList) {
             RefundDTO refundEdit = new RefundDTO();
-            FreightExt freightExt =refundVO.getFreightExt();
-            if (Objects.isNull(freightExt)){
-                freightExt = new FreightExt();
+            RefundExt refundExt =refundVO.getRefundExt();
+            if (Objects.isNull(refundExt)){
+                refundExt = new RefundExt();
             }
-            freightExt.setCloseReason("超时系统自动关闭");
-            refundEdit.setFreightExt(freightExt);
+            refundExt.setCloseReason("超时系统自动关闭");
+            refundEdit.setRefundExt(refundExt);
             refundRepository.updateState(refundEdit, refundVO.getId(), refundVO.getOrderType(), refundVO.getRefundState(), RefundEnum.State.CLOSE, refundVO.getChannelId());
             refundDomain.skuOrderEditForRefundClose(refundVO.getItem());
-            localMessageApi.sendRefundOperationRecord(refundVO, RefundEnum.State.CHANNEL_WAIT, RefundEnum.State.CHANNEL_WAIT, com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum.RefundOperateTypeEnum.BUYER_TIMEOUT_CLOSE);
+            localMessageApi.sendRefundOperationRecord(refundVO, RefundEnum.State.CHANNEL_WAIT, RefundEnum.State.CHANNEL_WAIT, RefundEnum.RefundOperateTypeEnum.BUYER_TIMEOUT_CLOSE);
             log.info("当前售后单（商家拒绝）超时自动关闭：{}",refundVO.getId());
         }
 

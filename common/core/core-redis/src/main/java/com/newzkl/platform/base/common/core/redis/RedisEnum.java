@@ -46,6 +46,8 @@ public class RedisEnum {
         SKU(ModuleEnum.GOODS, "sku:%s", "商品信息, s = SKU ID"),
         /** 渠道商商品关系, s = 渠道商ID */
         CHANNEL_RELATION(ModuleEnum.GOODS, "relation:%s", "渠道商商品关系, s = 渠道商ID"),
+        /** 样式选品事务锁, s = 渠道商ID */
+        STYLE_GOODS_SELECTION_LOCK(ModuleEnum.COMMON, "style:selection:lock:%s", "样式选品事务锁, s = 渠道商ID"),
         /** 三方商品销售范围检查结果 */
         OUT_SKU_CHECK(ModuleEnum.GOODS, "out_sku:check:%s", "三方商品销售范围检查结果"),
         /** 运费模板, s = 运费模板ID */

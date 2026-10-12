@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.order.action.controller;
 
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 import com.newzkl.platform.base.biz.order.action.cmd.DeliverCmd;
 import com.newzkl.platform.base.biz.order.application.service.OrderService;
 import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
@@ -59,6 +60,7 @@ public class DeliverController {
      * 订单发货信息
      */
     @PostMapping("orderDeliverInfo")
+    @ApiPending
     public PlatformResult<Map<Long, List<DeliverVO>>> orderDeliverInfo(@Validated @RequestBody DeliverCmd.OrderDeliverReq deliverInfoReq) {
         return PlatformResult.success(orderDomain.orderDeliverInfo(deliverInfoReq.getOrderNo()));
     }

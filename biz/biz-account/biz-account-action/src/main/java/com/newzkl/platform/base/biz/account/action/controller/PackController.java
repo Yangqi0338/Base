@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.account.action.controller;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.account.application.pack.service.PackOrderService;
@@ -58,7 +59,7 @@ public class PackController {
      */
     @PostMapping("/goods/save")
     @FuncPermission("礼包商品保存(新增/修改)")
-    @Deprecated(since = "2026-09-30")
+    @ApiPending
     public PlatformResult<Long> packGoodsSave(@Valid @RequestBody PackGoodsCommand command) {
         return PlatformResult.success(packGoodsDomain.packGoodsSave(command));
     }
@@ -71,7 +72,7 @@ public class PackController {
      */
     @PostMapping("/goods/delete")
     @FuncPermission("礼包商品删除")
-    @Deprecated(since = "2026-09-30")
+    @ApiPending
     public PlatformResult<Void> packGoodsDelete(@Valid @RequestBody IdCommand idListCommand) {
         packGoodsDomain.packGoodsDelete(idListCommand.getIdList());
         return PlatformResult.success();
@@ -84,7 +85,7 @@ public class PackController {
      * @return 礼包出参
      */
     @GetMapping("/goods")
-    @Deprecated(since = "2026-09-30")
+    @ApiPending
     public PlatformResult<PackGoodsRes> packGoods(@RequestParam("id") Long id) {
         return PlatformResult.success(packGoodsDomain.packGoodsVO(id));
     }
@@ -96,7 +97,7 @@ public class PackController {
      * @return 礼包分页
      */
     @PostMapping("/goods/page")
-    @Deprecated(since = "2026-09-30")
+    @ApiPending
     public PlatformResult<Page<PackGoodsRes>> packGoodsPage(@RequestBody PackGoodsQuery query) {
         return PlatformResult.success(packGoodsDomain.packGoodsVOList(query));
     }
@@ -109,7 +110,7 @@ public class PackController {
      */
     @PostMapping("order/pre")
     @FuncPermission("礼包订单预创建")
-    @Deprecated(since = "2026-09-30")
+    @ApiPending
     public PlatformResult<PackOrderPreRes> packOrderPreSave(@Valid @RequestBody PackOrderCommand command) {
         return PlatformResult.success(packOrderService.packOrderCreate(command));
     }
@@ -122,7 +123,7 @@ public class PackController {
      */
     @PostMapping("order/submit")
     @FuncPermission("礼包订单提交")
-    @Deprecated(since = "2026-09-30")
+    @ApiPending
     public PlatformResult<Long> packOrderSubmit(@Valid @RequestBody IdCommand idListCommand) {
         return PlatformResult.success(packOrderService.packOrderSubmit(idListCommand.getId()));
     }
@@ -134,7 +135,7 @@ public class PackController {
      * @return 订单出参
      */
     @GetMapping("order")
-    @Deprecated(since = "2026-09-30")
+    @ApiPending
     public PlatformResult<PackOrderRes> packOrder(@RequestParam("id") Long id) {
         return PlatformResult.success(packOrderDomain.packOrderVO(id));
     }
@@ -146,7 +147,7 @@ public class PackController {
      * @return 订单分页
      */
     @PostMapping("order/page")
-    @Deprecated(since = "2026-09-30")
+    @ApiPending
     public PlatformResult<Page<PackOrderRes>> packOrderPage(@RequestBody PackOrderQuery query) {
         AccountEnum.Identity identity = SecurityUtils.getIdentity();
         if (AccountEnum.Identity.PLATFORM != identity) {
@@ -163,7 +164,7 @@ public class PackController {
      */
     @PostMapping("order/deliver")
     @FuncPermission("礼包订单发货")
-    @Deprecated(since = "2026-09-30")
+    @ApiPending
     public PlatformResult<Void> packOrderDeliver(@Valid @RequestBody PackOrderDeliverCommand command) {
         packOrderDomain.packOrderDeliver(command);
         return PlatformResult.success();
@@ -177,7 +178,7 @@ public class PackController {
      */
     @PostMapping("order/pay")
     @FuncPermission("礼包订单支付")
-    @Deprecated(since = "2026-09-30")
+    @ApiPending
     public PlatformResult<PayResultDTO> packOrderPay(@Valid @RequestBody PackOrderPayReq payReq) {
         return PlatformResult.success(packOrderService.packOrderPay(payReq));
     }

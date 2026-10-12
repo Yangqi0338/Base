@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.store.action.controller;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.store.action.cmd.StoreCmd;
@@ -78,7 +79,7 @@ public class StoreController {
      * @return
      */
     @PostMapping("storePage")
-    @Deprecated(since = "2026-09-29")
+    @ApiPending
     public PlatformResult<Page<StoreRes>> storePage(@RequestBody StoreQuery query) {
         return PlatformResult.success(storeDomain.storePage(query));
     }

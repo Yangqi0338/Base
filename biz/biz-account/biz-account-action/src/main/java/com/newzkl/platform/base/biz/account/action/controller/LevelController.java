@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.account.action.controller;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.newzkl.platform.base.biz.account.domain.service.LevelDomain;
 import com.newzkl.platform.base.biz.account.model.level.req.LevelQuery;
@@ -39,7 +40,7 @@ public class LevelController {
      */
     @PostMapping("save")
     @FuncPermission("等级保存")
-    @Deprecated(since = "2026-09-30")
+    @ApiPending
     public PlatformResult<Void> save(@Validated @RequestBody LevelReq levelReq) {
         levelDomain.save(levelReq);
         return PlatformResult.success();
@@ -55,7 +56,7 @@ public class LevelController {
      * @return 等级列表
      */
     @PostMapping("levelList")
-    @Deprecated(since = "2026-09-30")
+    @ApiPending
     public PlatformResult<List<LevelRes>> levelList(@RequestBody LevelQuery levelQuery) {
         return PlatformResult.success(levelDomain.pageList(levelQuery));
     }

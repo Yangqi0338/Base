@@ -22,7 +22,7 @@ import java.util.Map;
  * @author KC
  */
 @Slf4j
-@Component
+@Component("userStoreGoodsApi")
 public class StoreGoodsApiImpl implements StoreGoodsApi {
 
     @RpcReference

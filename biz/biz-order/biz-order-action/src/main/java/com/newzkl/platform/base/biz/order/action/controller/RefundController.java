@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.order.action.controller;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -11,7 +12,7 @@ import com.newzkl.platform.base.biz.order.model.req.query.RefundOperationRecordQ
 import com.newzkl.platform.base.biz.order.model.req.query.RefundQuery;
 import com.newzkl.platform.base.biz.order.model.vo.RefundFreightVO;
 import com.newzkl.platform.base.biz.order.model.vo.RefundOperationRecordVO;
-import com.newzkl.platform.base.biz.order.model.vo.RefundVO;
+import com.newzkl.platform.base.biz.order.model.vo.RefundRes;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
@@ -117,6 +118,7 @@ public class RefundController {
      */
     @PostMapping("applyPlatform")
     @FuncPermission("申请平台介入")
+    @ApiPending
     public PlatformResult<Void> applyPlatform(@Validated @RequestBody ApplyPlatformCommand applyPlatformCommand) {
         refundDomain.applyPlatform(applyPlatformCommand);
         return PlatformResult.success();
@@ -128,6 +130,7 @@ public class RefundController {
      */
     @PostMapping("platformExecute")
     @FuncPermission("平台介入处理")
+    @ApiPending
     public PlatformResult<Void> platformExecute(@Validated @RequestBody RefundCmd.PlatformExecute platformExecute) {
         refundDomain.platformExecute(platformExecute.getRefundId(), platformExecute.getExecute());
         return PlatformResult.success();
@@ -147,8 +150,8 @@ public class RefundController {
      * @return
      */
     @GetMapping("refund")
-    public PlatformResult<RefundVO> refund(@RequestParam("id") Long refundId) {
-        RefundVO refund = refundDomain.refundVO(refundId);
+    public PlatformResult<RefundRes> refund(@RequestParam("id") Long refundId) {
+        RefundRes refund = refundDomain.refundVO(refundId);
         return PlatformResult.success(refund);
     }
 
@@ -158,8 +161,9 @@ public class RefundController {
      * @return
      */
     @GetMapping("refundByOrderNo")
-    public PlatformResult<RefundVO> refundVoByOrderNo(@RequestParam("orderNo") String orderNo) {
-        RefundVO refund = refundDomain.refundVoByOrderNo(orderNo);
+    @ApiPending
+    public PlatformResult<RefundRes> refundVoByOrderNo(@RequestParam("orderNo") String orderNo) {
+        RefundRes refund = refundDomain.refundVoByOrderNo(orderNo);
         return PlatformResult.success(refund);
     }
 
@@ -184,9 +188,9 @@ public class RefundController {
      * @return
      */
     @PostMapping("refundPage")
-    public PlatformResult<Page<RefundVO>> refundPage(@RequestBody RefundQuery refundQuery) {
+    public PlatformResult<Page<RefundRes>> refundPage(@RequestBody RefundQuery refundQuery) {
         appendRefundQuery(refundQuery);
-        Page<RefundVO> listRefund = refundDomain.refundPage(refundQuery);
+        Page<RefundRes> listRefund = refundDomain.refundPage(refundQuery);
         return PlatformResult.success(listRefund);
     }
 

@@ -65,7 +65,7 @@ public class UserCollectionDTO extends BaseDTO {
     private String skuName;
 
     /**
-     * 商品价格快照 (Money, 落库 BIGINT 分)
+     * 商品价格快照
      */
     private Money price;
 

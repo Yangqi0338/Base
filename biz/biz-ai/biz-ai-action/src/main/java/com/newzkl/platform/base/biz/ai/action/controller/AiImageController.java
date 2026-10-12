@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.ai.action.controller;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.application.image.service.AiImageService;
@@ -38,6 +39,7 @@ public class AiImageController {
      * @return 钱包概览
      */
     @PostMapping("/wallet")
+    @ApiPending
     public PlatformResult<AiImageWalletRes> wallet() {
         return PlatformResult.success(aiImageService.wallet(requireAccountId()));
     }
@@ -49,6 +51,7 @@ public class AiImageController {
      * @return 任务发起结果
      */
     @PostMapping("/scene/generate")
+    @ApiPending
     public PlatformResult<AiImageGenerateRes> generateScene(@Valid @RequestBody AiImageSceneGenerateReq req) {
         return PlatformResult.success(aiImageService.generateScene(requireAccountId(), req));
     }
@@ -72,6 +75,7 @@ public class AiImageController {
      * @return 任务发起结果
      */
     @PostMapping("/suit/generate")
+    @ApiPending
     public PlatformResult<AiImageGenerateRes> generateSuit(@Valid @RequestBody AiImageSuitGenerateReq req) {
         return PlatformResult.success(aiImageService.generateSuit(requireAccountId(), req));
     }
@@ -94,6 +98,7 @@ public class AiImageController {
      * @return 任务分页
      */
     @PostMapping("/page")
+    @ApiPending
     public PlatformResult<Page<AiImageTaskRes>> page(@Valid @RequestBody AiTaskQuery query) {
         return PlatformResult.success(aiImageService.page(requireAccountId(), query));
     }

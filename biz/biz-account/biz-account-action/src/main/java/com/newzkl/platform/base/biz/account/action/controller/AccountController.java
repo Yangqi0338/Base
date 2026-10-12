@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.account.action.controller;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import cn.hutool.core.lang.Opt;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -180,7 +181,7 @@ public class AccountController {
      */
     @PostMapping("/destroyAccount")
     @FuncPermission("注销账号")
-    @Deprecated(since = "2026-09-30")
+    @ApiPending
     public PlatformResult<Void> destroyAccount(@Validated @RequestBody IdCommand idCommand) {
         if (AccountEnum.Client.USER == SecurityUtils.getClient()) {
             ThrowsException.exception(BaseErrorCode.PARAM, "会员注销请走 cancelAccount");
@@ -270,6 +271,7 @@ public class AccountController {
      */
     @PostMapping("/sub/{id}/delete")
     @FuncPermission("删除子账号")
+    @ApiPending
     public PlatformResult<Void> subDelete(@PathVariable Long id) {
         accountService.subDelete(id);
         return PlatformResult.success();

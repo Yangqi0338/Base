@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.user.action.controller;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.user.application.relation.service.UserCollectionService;
@@ -81,7 +82,7 @@ public class UserCollectionController {
      */
     @PostMapping("/uncollectedInvalidProduct")
     @FuncPermission("取消全部失效收藏")
-    @Deprecated(since = "2026-09-30")
+    @ApiPending
     public PlatformResult<Boolean> uncollectedInvalidProduct() {
         return PlatformResult.success(userCollectionService.uncollectedInvalidProduct());
     }
@@ -92,7 +93,7 @@ public class UserCollectionController {
      * @return 收藏列表
      */
     @PostMapping("/list")
-    @Deprecated(since = "2026-09-30")
+    @ApiPending
     public PlatformResult<List<UserCollectionDTO>> getUserCollections() {
         Long userId = SecurityUtils.getAccountId();
         log.info("查询用户收藏列表: userId={}", userId);

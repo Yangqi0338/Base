@@ -105,7 +105,7 @@ public class StoreGoodsController {
     @PostMapping("/goodsDistribution/{goodsId}")
     @FuncPermission("铺货")
     public PlatformResult<Object> goodsDistribution(@PathVariable Long goodsId) {
-        storeGoodsDomain.goodsDistribution(SecurityUtils.getAccountId(), goodsId, false);
+        storeGoodsDomain.goodsDistribution(SecurityUtils.getAccountId(), goodsId);
         return PlatformResult.success();
     }
 
@@ -268,9 +268,3 @@ public class StoreGoodsController {
         return PlatformResult.success(storeGoodsDomain.queryRecommendationStores());
     }
 }
-    @Deprecated(since = "2026-09-30")
-    @Deprecated(since = "2026-09-30")
-    @Deprecated(since = "2026-09-30")
-    @Deprecated(since = "2026-09-30")
-    @Deprecated(since = "2026-09-30")
-    @Deprecated(since = "2026-09-30")

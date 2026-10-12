@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.market.action.controller;
 
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.application.service.MarketGoodsService;
 import com.newzkl.platform.base.biz.market.domain.relation.GoodsRelationDomain;
@@ -75,6 +76,7 @@ public class MarketGoodsController {
      * @return 市场商品列表
      */
     @PostMapping("/queryClientBindMarketGoodsRelationList")
+    @ApiPending
     public PlatformResult<Page<GoodsRelationListVO>> queryClientBindMarketGoodsRelationList(@RequestBody GoodsListPageQuery req) {
         if (req.getUserId() == null) {
             req.setUserId(SecurityUtils.getAccountId());
@@ -90,6 +92,7 @@ public class MarketGoodsController {
      * @return 商品列表
      */
     @PostMapping("/platformQueryMarketNotAddGoodsList")
+    @ApiPending
     public PlatformResult<Page<GoodsRelationListVO>> platformQueryMarketNotAddGoodsList(@RequestBody PlatformQueryMarketNotAddGoodsReq req) {
         req.setAccountId(SecurityUtils.getAccountId());
         return PlatformResult.success(goodsRelationDomain.platformQueryMarketNotAddGoodsList(req));
@@ -105,6 +108,7 @@ public class MarketGoodsController {
      * @return 商品列表
      */
     @PostMapping("/channelMarketNotSelectedGoodsList")
+    @ApiPending
     public PlatformResult<Page<GoodsRelationListVO>> channelMarketNotSelectedGoodsList(@RequestBody PlatformQueryMarketNotAddGoodsReq req) {
         req.setAccountId(SecurityUtils.getAccountId());
         return PlatformResult.success(goodsRelationDomain.channelMarketNotSelectedGoodsList(req));
@@ -129,6 +133,7 @@ public class MarketGoodsController {
      */
     @PostMapping("/channelCancelSelected/{id}")
     @FuncPermission("渠道商取消选品")
+    @ApiPending
     public PlatformResult<Object> channelCancelSelected(@PathVariable Long id) {
         goodsRelationDomain.channelCancelSelected(id);
         return PlatformResult.success();

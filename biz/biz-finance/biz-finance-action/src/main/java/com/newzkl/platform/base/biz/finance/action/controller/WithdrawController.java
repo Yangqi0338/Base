@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.finance.action.controller;
 
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.finance.application.purse.service.WithdrawService;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.WithdrawDomain;
@@ -118,21 +119,9 @@ public class WithdrawController {
      * @return 转出申请分页
      */
     @PostMapping("/queryClientWithdrawRecords")
+    @ApiPending
     public PlatformResult<Page<RollOutApplyVO>> queryClientWithdrawRecords(@RequestBody @Valid RollOutApplyQuery req) {
         return PlatformResult.success(withdrawDomain.queryRollOutApplyPage(req));
-    }
-
-    /**
-     * 因打款余额不足, 可更新转出 ID 重新发起
-     *
-     * @param id 转出申请主键
-     * @return 成功结果
-     */
-    @FuncPermission("因打款余额不足, 可更新转出 ID 重新发起")
-    @PostMapping("/alterRollOutApplyId/{id}")
-    public PlatformResult<Boolean> alterRollOutApplyId(@PathVariable Long id) {
-        withdrawDomain.alterRollOutApplyId(id);
-        return PlatformResult.success();
     }
 
     /**
@@ -143,6 +132,7 @@ public class WithdrawController {
      */
     @FuncPermission("客户三方账户提现")
     @PostMapping("/accountTripartiteWithdraw")
+    @ApiPending
     public PlatformResult<Boolean> accountTripartiteWithdraw(@RequestBody AccountWithdrawReq req) {
         return withdrawService.accountTripartiteWithdraw(req);
     }

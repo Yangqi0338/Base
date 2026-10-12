@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.action.controller;
 
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.domain.template.PromptTemplateDomain;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateCreateReq;
@@ -37,6 +38,7 @@ public class PromptTemplateController {
      * @return 新模板主键
      */
     @PostMapping("/save")
+    @ApiPending
     public PlatformResult<Long> save(@Valid @RequestBody PromptTemplateCreateReq req) {
         return PlatformResult.success(domain.save(req));
     }
@@ -48,6 +50,7 @@ public class PromptTemplateController {
      * @return 模板分页
      */
     @PostMapping("/page")
+    @ApiPending
     public PlatformResult<Page<PromptTemplateRes>> page(@Valid @RequestBody PromptTemplatePageQuery query) {
         return PlatformResult.success(domain.page(query));
     }
@@ -58,6 +61,7 @@ public class PromptTemplateController {
      * @param req 模板主键
      */
     @PostMapping("/enable")
+    @ApiPending
     public PlatformResult<Void> enable(@Valid @RequestBody PromptTemplateStatusReq req) {
         domain.enable(req);
         return PlatformResult.success();
@@ -69,6 +73,7 @@ public class PromptTemplateController {
      * @param req 模板主键
      */
     @PostMapping("/disable")
+    @ApiPending
     public PlatformResult<Void> disable(@Valid @RequestBody PromptTemplateStatusReq req) {
         domain.disable(req);
         return PlatformResult.success();
@@ -80,6 +85,7 @@ public class PromptTemplateController {
      * @param req 模板主键
      */
     @PostMapping("/delete")
+    @ApiPending
     public PlatformResult<Void> delete(@Valid @RequestBody PromptTemplateStatusReq req) {
         domain.delete(req);
         return PlatformResult.success();
@@ -93,6 +99,7 @@ public class PromptTemplateController {
      */
     @RoleLimit(value = {AccountEnum.Identity.SUPPLIER})
     @PostMapping("/recommend")
+    @ApiPending
     public PlatformResult<List<PromptTemplateRes>> recommend(@Valid @RequestBody PromptTemplateRecommendQuery query) {
         return PlatformResult.success(domain.recommend(query));
     }

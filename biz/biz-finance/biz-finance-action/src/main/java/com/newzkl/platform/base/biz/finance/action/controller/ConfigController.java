@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.finance.action.controller;
 
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseConfigDomain;
 import com.newzkl.platform.base.biz.finance.model.account.req.BatchQueryConfigChannelQuery;
 import com.newzkl.platform.base.biz.finance.model.account.req.ServiceFeeConfigEdit;
@@ -51,6 +52,7 @@ public class ConfigController {
      * @return 渠道商配置列表
      */
     @PostMapping("/batchQueryChannelConfig")
+    @ApiPending
     public PlatformResult<List<BatchQueryConfigChannelRes>> batchQueryChannelConfig(@RequestBody BatchQueryConfigChannelQuery req) {
         if (req.getAccountId() != null && req.getAccountId().size() > 0) {
             return PlatformResult.success(accountPurseConfigDomain.batchQueryChannelConfig(req));

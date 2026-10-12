@@ -99,7 +99,7 @@ public class PurseEnum implements Serializable {
     }
 
     /**
-     * 账户变动记录类型 (实际上是存储到remark)
+     * 账户变动记录类型
      */
     @Getter
     @AllArgsConstructor

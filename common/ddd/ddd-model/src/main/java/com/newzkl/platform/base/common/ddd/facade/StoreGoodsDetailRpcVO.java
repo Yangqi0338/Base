@@ -66,10 +66,9 @@ public class StoreGoodsDetailRpcVO implements Serializable {
     private String saleAttribute;
 
     /**
-     * 销售属性 JSON 数组串 (落库口径)
+     * 销售属性 JSON 数组串
      *
-     * <p>订单侧 {@code sku_order.sku_sale_attribute} 为 json 列, 非法 JSON 会被
-     * {@code RawJsonStringTypeHandler} quote 成字符串标量, 落库须传本字段而非 {@code saleAttribute}</p>
+     * <p>订单侧销售属性使用本字段承载 JSON 数组串</p>
      */
     private String saleAttributeJson;
 

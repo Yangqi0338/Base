@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.order.action.controller;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
@@ -33,6 +34,7 @@ public class OrderStateRecordController {
      * @return 订单状态记录列表
      */
     @GetMapping("listByOrderNo")
+    @ApiPending
     public PlatformResult<List<OrderStateRecordVO>> listByOrderNo(@RequestParam("orderNo") @NotNull(message = "orderNo不能为空") String orderNo) {
         List<OrderStateRecordVO> result = orderDomain.recordListByOrderNo(orderNo);
         return PlatformResult.success(result);
@@ -45,6 +47,7 @@ public class OrderStateRecordController {
      * @return 分页结果（视图对象）
      */
     @PostMapping("pageQuery")
+    @ApiPending
     public PlatformResult<IPage<OrderStateRecordVO>> pageQuery(@Validated @RequestBody OrderStateRecordQuery req) {
         IPage<OrderStateRecordVO> result = orderDomain.recordPage(req);
         return PlatformResult.success(result);

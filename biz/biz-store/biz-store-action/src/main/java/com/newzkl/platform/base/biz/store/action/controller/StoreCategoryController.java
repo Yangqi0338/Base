@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.store.action.controller;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.store.domain.store.service.StoreCategoryDomain;
@@ -50,6 +51,7 @@ public class StoreCategoryController {
      * @return 单条数据
      */
     @GetMapping("/{id}")
+    @ApiPending
     public PlatformResult<StoreCategory> detail(@PathVariable Long id) {
         StoreCategory dto = storeCategoryDomain.detail(id);
         return PlatformResult.success(dto);
@@ -90,6 +92,7 @@ public class StoreCategoryController {
      */
     @DeleteMapping("/del/{id}")
     @FuncPermission("删除门店分类")
+    @ApiPending
     public PlatformResult<Void> del(@PathVariable Long id) {
         storeCategoryDomain.del(id);
         return PlatformResult.success();

@@ -23,7 +23,14 @@ public class DictDomainImpl implements DictDomain {
 
     @Override
     public Long dictSave(DictReq req) {
-        return dictRepository.dictSave(toVO(req));
+        DictRes dict = toVO(req);
+        if (dict.getId() == null && dict.getCode() != null) {
+            DictRes existing = dictRepository.dictVOByCode(dict.getCode());
+            if (existing != null) {
+                dict.setId(existing.getId());
+            }
+        }
+        return dictRepository.dictSave(dict);
     }
 
     @Override
@@ -53,6 +60,7 @@ public class DictDomainImpl implements DictDomain {
         DictReq dict = new DictReq();
         dict.setCode(code);
         dict.setValue(value);
+        dict.setId(dictRes == null ? null : dictRes.getId());
         dictRepository.dictSave(toVO(dict));
         return value;
     }

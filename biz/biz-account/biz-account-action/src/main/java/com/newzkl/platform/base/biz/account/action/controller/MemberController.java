@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.account.action.controller;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.newzkl.platform.base.biz.account.application.service.AccountService;
 import com.newzkl.platform.base.biz.account.domain.service.UserClientDomain;
@@ -65,7 +66,7 @@ public class MemberController {
      */
     @PostMapping("/edit")
     @FuncPermission("编辑会员")
-    @Deprecated(since = "2026-09-30")
+    @ApiPending
     public PlatformResult<Void> edit(@Validated(UpdateCommand.class) @RequestBody MemberReq req) {
         userClientDomain.memberEdit(req.getId(), req);
         return PlatformResult.success();
@@ -81,7 +82,7 @@ public class MemberController {
      * @ext 主数据 member (无副数据)
      */
     @GetMapping("/base")
-    @Deprecated(since = "2026-09-30")
+    @ApiPending
     public PlatformResult<MemberDTO> base(@RequestParam("id") Long id) {
         return PlatformResult.success(userClientDomain.memberBase(id));
     }

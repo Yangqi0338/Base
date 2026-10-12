@@ -31,6 +31,7 @@ public class StoreStyleEnum {
     @AllArgsConstructor
     public enum PageType implements IEnum<String> {
         HOME_PAGE("HOME_PAGE","首页"),
+        ACTIVE("ACTIVE","活动页"),
         ;
         @JsonValue
         @EnumValue
@@ -44,7 +45,6 @@ public class StoreStyleEnum {
     @Getter
     @AllArgsConstructor
     public enum State implements IEnum<Integer> {
-        DEFAULT(-1, "默认"),
         DISABLE(0, "禁用"),
         ENABLE(1, "启用"),
         ACTIVE(2, "激活"),
@@ -68,5 +68,29 @@ public class StoreStyleEnum {
         ModeShopOrderType(String desc) {
             this.desc = desc;
         }
+    }
+
+    /**
+     * 模板状态
+     */
+    @Getter
+    @AllArgsConstructor
+    public enum TemplateState implements IEnum<Integer> {
+        DEFAULT(-1, "默认"),
+        DISABLE(0, "禁用"),
+        ENABLE(1, "启用"),
+        AUDITING(2, "待审核");
+
+        /**
+         * 状态编码
+         */
+        @JsonValue
+        @EnumValue
+        private final Integer code;
+
+        /**
+         * 状态名称
+         */
+        private final String value;
     }
 }

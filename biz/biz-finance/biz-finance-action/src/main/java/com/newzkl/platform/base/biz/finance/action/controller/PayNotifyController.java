@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.finance.action.controller;
 
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 import cn.hutool.core.lang.Opt;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
@@ -61,6 +62,7 @@ public class PayNotifyController {
      * @throws IOException 读取请求体失败
      */
     @PostMapping("/consumeNotify")
+    @ApiPending
     public String consumeNotify(HttpServletRequest request) throws IOException {
         HuiFuAsyncRes huiFuRes = getHuiFuRes(request);
         HuiFuPayNotifyRes res = JSONUtil.toBean(huiFuRes.getData(), HuiFuPayNotifyRes.class);
@@ -94,6 +96,7 @@ public class PayNotifyController {
      * @return 成功返回 {@code Success}; 缺少 {@code data} 或验签失败返回 {@code null}
      */
     @PostMapping("/huifuBindCard")
+    @ApiPending
     public String huifuBindCard(HttpServletRequest request) {
         String data = request.getParameter("data");
         if (data == null) {
@@ -118,6 +121,7 @@ public class PayNotifyController {
      * @return 固定返回 {@code null}
      */
     @PostMapping("/rollOutNotify")
+    @ApiPending
     public String rollOutNotify() {
         log.warn("/notify/rollOutNotify 命中未实现的路径壳, 已忽略");
         return null;
@@ -132,6 +136,7 @@ public class PayNotifyController {
      * @return 固定返回 {@code null}
      */
     @PostMapping("/withdrawOutNotify")
+    @ApiPending
     public String withdrawOutNotify() {
         log.warn("/notify/withdrawOutNotify 命中未实现的路径壳, 已忽略");
         return null;

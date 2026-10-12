@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.content.action.controller;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.domain.service.VideoDomain;
@@ -105,6 +106,7 @@ public class VideoController {
      * @return 视频出参列表
      */
     @PostMapping("/list")
+    @ApiPending
     public PlatformResult<List<VideoRes>> getVideoList(@RequestBody VideoQuery query) {
         return PlatformResult.success(videoDomain.getVideoList(query));
     }

@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.finance.action.controller;
 
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.finance.application.pay.service.CashPayService;
 import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseConfigDomain;
@@ -63,6 +64,7 @@ public class PayOrderController {
      */
     @FuncPermission("渠道商充值采购金")
     @PostMapping("/channelRecharge/{amount}/{payMethod}")
+    @ApiPending
     public PlatformResult<HuiFuPayRes> channelRecharge(@PathVariable("amount") BigDecimal rechargeAmount,
                                                   @PathVariable("payMethod") Integer payMethod) {
         ChannelConfigVO channelConfig = accountPurseConfigDomain.defaultChannelConfig();
@@ -91,6 +93,7 @@ public class PayOrderController {
      */
     @FuncPermission("供应商充值运营账户")
     @PostMapping("/supplierRecharge/{rechargeAmount}/{payType}")
+    @ApiPending
     public PlatformResult<HuiFuPayRes> supplierRecharge(@PathVariable("rechargeAmount") BigDecimal rechargeAmount,
                                                    @PathVariable("payType") Integer payType) {
         Money amount = Money.of(rechargeAmount);

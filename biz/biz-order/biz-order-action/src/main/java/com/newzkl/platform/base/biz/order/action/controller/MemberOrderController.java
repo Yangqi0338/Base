@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.order.action.controller;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.newzkl.platform.base.biz.order.application.service.CommitOrder;
 import com.newzkl.platform.base.biz.order.model.req.PayMemberOrderCommand;
@@ -33,6 +34,7 @@ public class MemberOrderController {
      */
     @PostMapping("pay")
     @FuncPermission("支付")
+    @ApiPending
     public PlatformResult<PayBaseResult> consumerPayment(@RequestBody @Validated PayMemberOrderCommand command) {
         return PlatformResult.success(commitOrder.memberPayOrder(command));
     }

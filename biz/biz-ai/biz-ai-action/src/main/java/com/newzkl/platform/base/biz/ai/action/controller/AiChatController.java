@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.ai.action.controller;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.newzkl.platform.base.biz.ai.application.agent.service.AgentChatService;
 import com.newzkl.platform.base.biz.ai.domain.agent.AiSessionDomain;
@@ -53,6 +54,7 @@ public class AiChatController {
      * 返回该 Agent 的静态开场白；未登录时不建会话</p>
      */
     @PostMapping("/opening")
+    @ApiPending
     public PlatformResult<AiOpeningRes> opening(@Valid @RequestBody AiOpeningReq req) {
         AiAgentType type = AiAgentType.getByPrefix(req.getAgentType());
         if (type == null) {
@@ -73,6 +75,7 @@ public class AiChatController {
      * <p>供前端"新对话"使用：返回新会话 ID 与该 Agent 的静态开场白</p>
      */
     @PostMapping("/clear")
+    @ApiPending
     public PlatformResult<AiOpeningRes> clear(@Valid @RequestBody AiOpeningReq req) {
         AiAgentType type = AiAgentType.getByPrefix(req.getAgentType());
         if (type == null) {
@@ -93,6 +96,7 @@ public class AiChatController {
     /** 经营助手（各身份通用） */
     @RoleLimit(value = {AccountEnum.Identity.PLATFORM, AccountEnum.Identity.EMP, AccountEnum.Identity.CHANNEL, AccountEnum.Identity.SUPPLIER})
     @PostMapping(value = "/bi", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    @ApiPending
     public SseEmitter biStream(@Valid @RequestBody AiChatReq req) {
         return doStream(AiAgentType.BI_ASSISTANT, req);
     }
@@ -100,6 +104,7 @@ public class AiChatController {
     /** 选品助手（渠道商） */
     @RoleLimit(value = {AccountEnum.Identity.CHANNEL})
     @PostMapping(value = "/selection", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    @ApiPending
     public SseEmitter selectionStream(@Valid @RequestBody AiChatReq req) {
         return doStream(AiAgentType.SELECTION, req);
     }
@@ -107,6 +112,7 @@ public class AiChatController {
     /** 购物导购（会员消费者） */
     @RoleLimit(value = {AccountEnum.Identity.MEMBER})
     @PostMapping(value = "/shopping", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    @ApiPending
     public SseEmitter shoppingStream(@Valid @RequestBody AiChatReq req) {
         return doStream(AiAgentType.SHOPPING_GUIDE, req);
     }

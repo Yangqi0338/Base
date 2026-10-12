@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.action.controller;
 
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.domain.model.AiModelConfigDomain;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelConfigRes;
@@ -36,6 +37,7 @@ public class AiModelController {
      * @return 模型分页
      */
     @PostMapping("/page")
+    @ApiPending
     public PlatformResult<Page<AiModelConfigRes>> page(@Valid @RequestBody AiModelPageQuery query) {
         return PlatformResult.success(domain.page(query));
     }
@@ -60,6 +62,7 @@ public class AiModelController {
      * @return 模型 ID
      */
     @PostMapping("/save")
+    @ApiPending
     public PlatformResult<Long> save(@Valid @RequestBody AiModelSaveReq req) {
         return PlatformResult.success(domain.save(req));
     }

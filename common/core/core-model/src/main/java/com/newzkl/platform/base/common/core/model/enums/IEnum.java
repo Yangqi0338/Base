@@ -22,7 +22,6 @@ public interface IEnum<T> extends EnumItem<IEnum<T>> {
 
     /**
      * 获取枚举编码
-     * @ext 持久化值
      * @return 枚举编码
      */
     T getCode();

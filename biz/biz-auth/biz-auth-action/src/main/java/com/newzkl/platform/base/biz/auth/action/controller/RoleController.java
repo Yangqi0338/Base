@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.auth.action.controller;
 
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.auth.action.cmd.AssignPermissionCommand;
 import com.newzkl.platform.base.biz.auth.action.cmd.BindAccountCommand;
@@ -65,6 +66,7 @@ public class RoleController {
      * @return 角色详情
      */
     @GetMapping("/detail/{id}")
+    @ApiPending
     public PlatformResult<RoleRes> detail(@PathVariable Long id) {
         return PlatformResult.success(roleDomain.detail(id));
     }
@@ -98,6 +100,7 @@ public class RoleController {
      */
     @PostMapping("/delete/{id}")
     @FuncPermission("删除角色")
+    @ApiPending
     public PlatformResult<Object> delete(@PathVariable Long id) {
         roleDomain.delete(id);
         return PlatformResult.success();
@@ -112,6 +115,7 @@ public class RoleController {
      */
     @PostMapping("/assignPermissions/{id}")
     @FuncPermission("分配权限")
+    @ApiPending
     public PlatformResult<Object> assignPermissions(@PathVariable Long id, @RequestBody AssignPermissionCommand cmd) {
         roleDomain.assignPermissions(id, cmd.permissionIds());
         return PlatformResult.success();
@@ -126,6 +130,7 @@ public class RoleController {
      */
     @PostMapping("/bindAccounts/{id}")
     @FuncPermission("绑定账号")
+    @ApiPending
     public PlatformResult<Object> bindAccounts(@PathVariable Long id, @RequestBody BindAccountCommand cmd) {
         roleDomain.bindAccounts(SecurityUtils.getClient(), id, cmd.accountIds());
         return PlatformResult.success();
@@ -143,6 +148,7 @@ public class RoleController {
      */
     @PostMapping("/{id}/bindRoles")
     @FuncPermission("绑定角色")
+    @ApiPending
     public PlatformResult<Void> bindRoles(@PathVariable Long id, @RequestBody BindRoleCommand cmd) {
         roleDomain.bindRoles(SecurityUtils.getClient(), id, cmd.roleIds());
         return PlatformResult.success();

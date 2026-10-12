@@ -39,7 +39,7 @@ public class ChannelEnum {
      */
     @Getter
     @AllArgsConstructor
-    public enum Scope implements IEnum<Integer> {
+    public enum PalletScope implements IEnum<Integer> {
         /** 全平台商品 */
         ALL_PLATFORM(1, "全平台商品"),
         /** 绑定的市场商品 */
@@ -51,13 +51,13 @@ public class ChannelEnum {
         private final Integer code;
         private final String value;
 
-        public static Scope findByCode(Integer code) {
+        public static PalletScope findByCode(Integer code) {
             if (code == null) {
                 return ALL_PLATFORM;
             }
-            for (Scope scope : values()) {
-                if (scope.getCode().equals(code)) {
-                    return scope;
+            for (PalletScope palletScope : values()) {
+                if (palletScope.getCode().equals(code)) {
+                    return palletScope;
                 }
             }
             return ALL_PLATFORM;

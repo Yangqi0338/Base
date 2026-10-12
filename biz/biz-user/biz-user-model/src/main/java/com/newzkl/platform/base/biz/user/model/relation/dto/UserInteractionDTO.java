@@ -5,7 +5,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.interaction.InteractionEn
 import lombok.Data;
 
 /**
- * 用户互动操作领域实体（存储点赞、转发记录）
+ * 用户互动操作领域模型
  *
  * <p>物理删除：取消操作时直接删除记录。</p>
  *

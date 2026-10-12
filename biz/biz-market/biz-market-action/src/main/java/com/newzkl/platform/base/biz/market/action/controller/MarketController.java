@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.market.action.controller;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.application.service.MarketChannelRelationService;
@@ -61,6 +62,7 @@ public class MarketController {
      * @return 绑定市场列表
      */
     @PostMapping("/queryBindMarketList")
+    @ApiPending
     public PlatformResult<Page<MarketRes>> queryChannelBindMarketList(@RequestBody MarketQuery query) {
         query.setBindAccountId(SecurityUtils.getAccountId());
         query.setBindIdentity(SecurityUtils.getIdentity());
@@ -74,6 +76,7 @@ public class MarketController {
      * @return 绑定市场商品列表
      */
     @PostMapping("/queryMarketGoodsList")
+    @ApiPending
     public PlatformResult<Page<BindMarketGoodsRes>> queryMarketGoodsList(@RequestBody AppBindMarketGoodsPageQuery query) {
         return PlatformResult.success(marketDomain.queryMarketGoods(query));
     }
@@ -97,6 +100,7 @@ public class MarketController {
      * @return 市场详情
      */
     @PostMapping("/queryMarket/{marketId}")
+    @ApiPending
     public PlatformResult<MarketRes> queryMarket(@PathVariable Long marketId) {
         return PlatformResult.success(marketDomain.queryMarket(marketId));
     }
@@ -136,6 +140,7 @@ public class MarketController {
      */
     @PostMapping("/deBindMarket/{id}")
     @FuncPermission("解除绑定市场")
+    @ApiPending
     public PlatformResult<Object> deBindMarket(@PathVariable Long id) {
         marketDomain.deBindMarket(id, SecurityUtils.getAccountId());
         return PlatformResult.success();
@@ -148,6 +153,7 @@ public class MarketController {
      * @return 绑定市场列表
      */
     @PostMapping("/queryBindMarket")
+    @ApiPending
     public PlatformResult<List<BindMarketVO>> queryBindMarket(@RequestBody BindMarketListReq req) {
         if (req.getBindAccountId() == null) {
             req.setBindAccountId(SecurityUtils.getAccountId());

@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.user.action.controller;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.user.domain.service.UserInteractionDomain;
@@ -87,7 +88,7 @@ public class UserInteractionController {
      * @return 互动记录分页
      */
     @PostMapping("/page")
-    @Deprecated(since = "2026-09-30")
+    @ApiPending
     public PlatformResult<Page<InteractionRPCRes>> getUserInteractionsPage(@Validated @RequestBody InteractionQuery query) {
         Long currentUserId = SecurityUtils.getAccountId();
         log.info("分页查询用户互动: userId={}, actionType={}, pageNo={}, pageSize={}",
@@ -134,7 +135,7 @@ public class UserInteractionController {
      * @return 批量检查结果
      */
     @PostMapping("/batchCheck")
-    @Deprecated(since = "2026-09-30")
+    @ApiPending
     public PlatformResult<List<BatchInteractionResult>> batchCheckIsInteracted(@Validated @RequestBody BatchInteractionQuery query) {
         return PlatformResult.success(userInteractionDomain.batchCheckIsInteracted(query));
     }

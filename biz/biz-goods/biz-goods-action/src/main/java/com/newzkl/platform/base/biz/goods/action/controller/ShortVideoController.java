@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.action.controller;
 
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.domain.video.service.ShortVideoDomain;
 import com.newzkl.platform.base.biz.goods.model.goods.query.video.ShortVideoQuery;
@@ -52,6 +53,7 @@ public class ShortVideoController {
      * @return 短视频详情
      */
     @GetMapping("/{id}")
+    @ApiPending
     public PlatformResult<ShortVideoVO> detail(@PathVariable Long id) {
         return PlatformResult.success(shortVideoDomain.detail(id));
     }
@@ -77,6 +79,7 @@ public class ShortVideoController {
      */
     @DeleteMapping("/del/{id}")
     @FuncPermission("删除短视频")
+    @ApiPending
     public PlatformResult<Void> del(@PathVariable Long id) {
         shortVideoDomain.del(id);
         return PlatformResult.success();

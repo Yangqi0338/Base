@@ -1,13 +1,11 @@
 package com.newzkl.platform.base.biz.sys.infrastructure.gateway;
 
 
-import com.newzkl.platform.base.biz.sys.domain.adapt.repository.DictRepository;
+import com.newzkl.platform.base.biz.sys.domain.service.DictDomain;
 import com.newzkl.platform.base.biz.sys.facade.IDictFacade;
-import com.newzkl.platform.base.biz.sys.infrastructure.dao.DictDAO;
+import com.newzkl.platform.base.biz.sys.model.dict.req.DictReq;
 import com.newzkl.platform.base.biz.sys.model.dict.res.DictRes;
 import lombok.RequiredArgsConstructor;
-import lombok.Setter;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -19,11 +17,11 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class DictFacadeImpl implements IDictFacade {
 
-    private final DictRepository dictRepository;
+    private final DictDomain dictDomain;
 
     @Override
     public String get(Long code) {
-        DictRes dictRes = dictRepository.dictVOByCode(code);
+        DictRes dictRes = dictDomain.dictVOByCode(code);
         if(dictRes == null){
             return null;
         }
@@ -32,9 +30,9 @@ public class DictFacadeImpl implements IDictFacade {
 
     @Override
     public void set(Long code, String value) {
-        DictRes dictRes = new DictRes();
-        dictRes.setCode(code);
-        dictRes.setValue(value);
-        dictRepository.dictSave(dictRes);
+        DictReq dictReq = new DictReq();
+        dictReq.setCode(code);
+        dictReq.setValue(value);
+        dictDomain.dictSave(dictReq);
     }
 }

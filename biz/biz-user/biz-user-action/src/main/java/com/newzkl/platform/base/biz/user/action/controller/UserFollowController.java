@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.user.action.controller;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.user.domain.service.UserFollowDomain;
@@ -86,7 +87,7 @@ public class UserFollowController {
      * @return 关注列表
      */
     @PostMapping("/followingList")
-    @Deprecated(since = "2026-09-30")
+    @ApiPending
     public PlatformResult<List<UserFollowRes>> getFollowingList() {
         Long userId = SecurityUtils.getAccountId();
         log.info("查询用户{}的关注列表", userId);
@@ -107,7 +108,7 @@ public class UserFollowController {
      * @return 关注分页
      */
     @PostMapping("/followingPage")
-    @Deprecated(since = "2026-09-30")
+    @ApiPending
     public PlatformResult<Page<UserFollowRes>> getFollowingPage(@RequestBody UserFollowQuery query) {
         query.setUserId(SecurityUtils.getAccountId());
         log.info("分页查询用户{}的关注列表，pageNo={}, pageSize={}", query.getUserId(), query.getPageNo(), query.getPageSize());
@@ -120,7 +121,7 @@ public class UserFollowController {
      * @return 粉丝列表
      */
     @PostMapping("/followerList")
-    @Deprecated(since = "2026-09-30")
+    @ApiPending
     public PlatformResult<List<UserFollowRes>> getFollowerList() {
         Long userId = SecurityUtils.getAccountId();
         log.info("查询用户{}的粉丝列表", userId);
@@ -141,7 +142,7 @@ public class UserFollowController {
      * @return 粉丝分页
      */
     @PostMapping("/followerPage")
-    @Deprecated(since = "2026-09-30")
+    @ApiPending
     public PlatformResult<Page<UserFollowRes>> getFollowerPage(@RequestBody UserFollowQuery query) {
         query.setUserId(SecurityUtils.getAccountId());
         log.info("分页查询用户{}的粉丝列表，pageNo={}, pageSize={}", query.getUserId(), query.getPageNo(), query.getPageSize());
@@ -155,7 +156,7 @@ public class UserFollowController {
      * @return 关注数
      */
     @GetMapping("/followingCount")
-    @Deprecated(since = "2026-09-30")
+    @ApiPending
     public PlatformResult<Integer> getFollowingCount(@RequestParam(required = false) Long userId) {
         Long queryUserId = userId != null ? userId : SecurityUtils.getAccountId();
         return PlatformResult.success(userFollowDomain.getFollowingCount(queryUserId));
@@ -168,7 +169,7 @@ public class UserFollowController {
      * @return 粉丝数
      */
     @GetMapping("/followerCount")
-    @Deprecated(since = "2026-09-30")
+    @ApiPending
     public PlatformResult<Integer> getFollowerCount(@RequestParam(required = false) Long userId) {
         Long queryUserId = userId != null ? userId : SecurityUtils.getAccountId();
         return PlatformResult.success(userFollowDomain.getFollowerCount(queryUserId));

@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.finance.action.controller;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import cn.hutool.core.lang.Opt;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -91,12 +92,14 @@ public class PurseController {
     /**
      * 批量查询客户收益
      *
-     * @param req 批量客户账户查询
+     * @param query 批量客户账户查询
      * @return 批量收益列表
      */
     @PostMapping("/batchQueryAccountEarning")
-    public PlatformResult<List<BatchQueryAccountPurseRes>> batchQueryAccountEarning(@RequestBody BatchAccountPurseQuery req) {
-        return PlatformResult.success(accountPurseDomain.batchQueryAccountEarning(req));
+    @ApiPending
+    public PlatformResult<List<BatchQueryAccountPurseRes>> batchQueryAccountEarning(@RequestBody AccountPurseQuery query) {
+        query.setPurseType(PurseEnum.Type.TOTAL);
+        return PlatformResult.success(accountPurseDomain.batchQueryAccountEarning(query));
     }
 
     /**

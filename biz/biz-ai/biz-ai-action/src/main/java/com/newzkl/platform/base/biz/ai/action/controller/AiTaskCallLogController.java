@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.ai.action.controller;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.domain.calllog.AiTaskCallLogDomain;
@@ -36,6 +37,7 @@ public class AiTaskCallLogController {
      * @return 日志分页
      */
     @PostMapping("/page")
+    @ApiPending
     public PlatformResult<Page<AiTaskCallLogRes>> page(@Valid @RequestBody AiTaskCallLogQuery query) {
         return PlatformResult.success(callLogDomain.page(query));
     }

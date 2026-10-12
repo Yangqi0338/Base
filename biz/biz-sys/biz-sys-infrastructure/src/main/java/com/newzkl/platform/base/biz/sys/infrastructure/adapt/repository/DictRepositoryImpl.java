@@ -11,7 +11,6 @@ import com.newzkl.platform.base.biz.sys.model.dict.res.DictRes;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -29,30 +28,18 @@ public class DictRepositoryImpl implements DictRepository {
     private final DictDAO dictDAO;
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public Long dictSave(DictRes dict) {
         DictDO dictDO = TransferUtils.transfer(dict, DictDO::new);
-        // id 缺省而 code 存在时, 按业务键 code 定位既有行(实现 code 与物理主键解耦):
-        // 命中则复用其 id 更新, 否则新增(id 由雪花生成)
-        if (dictDO.getId() == null && dictDO.getCode() != null) {
-            DictDO exist = dictDAO.selectOne(new BaseLambdaQueryWrapper<DictDO>()
-                    .eq(DictDO::getCode, dictDO.getCode()));
-            if (exist != null) {
-                dictDO.setId(exist.getId());
-            }
-        }
         dictDAO.insertOrUpdate(dictDO);
         return dictDO.getId();
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public void dictDelete(List<Long> idList) {
         dictDAO.deleteByIds(idList);
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public void dictUpdate(DictRes dict) {
         dictDAO.updateById(TransferUtils.transfer(dict, DictDO::new));
     }
