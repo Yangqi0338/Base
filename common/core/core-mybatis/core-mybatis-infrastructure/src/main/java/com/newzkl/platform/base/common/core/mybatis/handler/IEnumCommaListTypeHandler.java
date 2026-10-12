@@ -92,16 +92,4 @@ public class IEnumCommaListTypeHandler extends AbstractCommaListTypeHandler<IEnu
         }
         return null;
     }
-
-    /**
-     * MyBatis 参数绑定构造器；属性类型通常是 {@code List.class}，不包含元素枚举信息。
-     *
-     * @param propertyType 属性擦除类型，字段映射时通常为 {@code List.class}
-     */
-    public IEnumCommaListTypeHandler(Class<?> propertyType) {
-        this.enumType = propertyType != null && propertyType.isEnum()
-                && IEnum.class.isAssignableFrom(propertyType)
-                ? propertyType.asSubclass(Enum.class)
-                : null;
-    }
 }
