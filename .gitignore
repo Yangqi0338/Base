@@ -81,3 +81,5 @@ app-test/
 **/**/src/main/resources/rebel.xml
 **/src/main/resources/rebel.xml
 src/main/resources/rebel.xml
+
+SPEC.md
