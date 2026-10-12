@@ -143,7 +143,8 @@ public class AiModelRepositoryImpl implements AiModelRepository {
                 .inputImageCount(entity.getInputImageCount()).inputImageSizeMb(entity.getInputImageSizeMb())
                 .supportedFormats(parseList(entity.getSupportedFormats())).descriptionLimit(entity.getDescriptionLimit())
                 .ratios(parseList(entity.getRatios())).resolutions(parseList(entity.getResolutions()))
-                .outputCountLimit(entity.getOutputCountLimit()).minDuration(entity.getMinDuration())
+                .outputCountLimit(entity.getOutputCountLimit())
+                .minDuration(entity.getMinDuration())
                 .maxDuration(entity.getMaxDuration()).ext(entity.getExt()).build();
     }
 

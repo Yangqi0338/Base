@@ -58,7 +58,7 @@ public class AiImageSceneGenerateReq {
 
     /**
      * 生成图分辨率
-     * @ext 空取默认值 2K
+     * @ext 空取默认值 4K
      */
     @Pattern(regexp = "1K|2K|4K")
     private String resolution;

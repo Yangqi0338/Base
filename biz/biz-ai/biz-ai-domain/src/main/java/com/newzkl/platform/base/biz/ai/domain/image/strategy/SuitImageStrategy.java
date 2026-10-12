@@ -15,13 +15,14 @@ import org.springframework.stereotype.Component;
  * 商品详情页（商详套图）策略
  *
  * <p>基于商品图与商品信息批量产出商详套图, 商品类目决定场景匹配, 质量档位决定生成效果;
- * 系统默认注入「效果更优」质量档位, 出图张数由请求决定并按张计费</p>
+ * 质量档缺省优先取场景扩展配置, 均未指定时回退「效果更优」; 出图张数由请求决定并按张计费</p>
  */
 @Component
 public class SuitImageStrategy implements AiImageSceneStrategy {
 
     /**
-     * 生图质量默认档位
+     * 生图质量兜底档位
+     * @ext 场景扩展配置未指定质量档时回退
      */
     private static final AiImageTaskQuality DEFAULT_TASK_QUALITY = AiImageTaskQuality.PRO;
 

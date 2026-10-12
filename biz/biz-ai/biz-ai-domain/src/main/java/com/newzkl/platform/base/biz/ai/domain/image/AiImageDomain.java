@@ -1,8 +1,11 @@
 package com.newzkl.platform.base.biz.ai.domain.image;
 
+import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiImageMetaApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiImageProviderApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiImageStorageApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiWalletApi;
@@ -16,9 +19,11 @@ import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawRequest;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawResult;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawStatus;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageGenerateRes;
+import com.newzkl.platform.base.biz.ai.model.image.AiImageMeta;
 import com.newzkl.platform.base.biz.ai.model.image.AiImagePrice;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageScene;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageSubmitResult;
+import com.newzkl.platform.base.biz.ai.model.image.AiImageTaskQuality;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageTaskRes;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageWalletRes;
 import com.newzkl.platform.base.biz.ai.model.calllog.AiTaskCallLogStatus;
@@ -99,6 +104,17 @@ public class AiImageDomain {
      */
     private static final int SUMMARY_MAX_LENGTH = 200;
 
+    /**
+     * 输入图每边最小像素
+     * @ext 供应商要求分辨率大于 400*400
+     */
+    private static final int IMAGE_MIN_SIDE_PIXEL = 400;
+
+    /**
+     * 单 MB 字节数
+     */
+    private static final long BYTES_PER_MB = 1024L * 1024L;
+
     private final AiTaskRepository taskRepository;
     private final AiImagePromptResolver promptResolver;
     private final AiImageSceneStrategyFactory strategyFactory;
@@ -109,6 +125,7 @@ public class AiImageDomain {
     private final AiTaskCallLogDomain callLogDomain;
     private final AiModelConfigApi modelConfigApi;
     private final AiMediaPriceDomain mediaPriceDomain;
+    private final AiImageMetaApi imageMetaApi;
 
     /**
      * 查做图钱包概览
@@ -168,6 +185,7 @@ public class AiImageDomain {
         AiImageDrawCommand command = strategy.build(req, itemDescription);
         command = applySceneDefaults(command, req, sceneConfig);
         validateSceneConfig(command, sceneConfig);
+        validateImageMeta(command, sceneConfig);
         AiImagePrice quote = quote(command);
         if (!quote.positive()) {
             throw new BusinessException(BaseErrorCode.PARAM, "生图单价未配置或出图张数为0");
@@ -227,7 +245,7 @@ public class AiImageDomain {
                                                           com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO config) {
         String ratio = command.getRatio();
         String resolution = command.getResolution();
-        // 比例/分辨率兜底仅场景图: 换背景输出跟随原图, 商详套图比例由请求可选提供、不发送分辨率
+        // 默认值不落库: 请求未传时取各支持列表首项, 仅场景图适用(换背景输出跟随原图, 商详套图不支持分辨率)
         if (command.getScene() == AiImageScene.SCENE) {
             ratio = StrUtil.isBlank(request.getRatio()) && config.getRatios() != null
                     && !config.getRatios().isEmpty() ? config.getRatios().get(0) : ratio;
@@ -239,9 +257,113 @@ public class AiImageDomain {
                 && config.getOutputCountLimit() != null && config.getOutputCountLimit() > 0) {
             count = Math.min(1, config.getOutputCountLimit());
         }
-        return new AiImageDrawCommand(command.getModelId(), command.getScene(), command.getImageUrls(),
-                command.getItemDescription(), count, command.getSuit(),
+        AiImageDrawCommand result = new AiImageDrawCommand(command.getModelId(), command.getScene(),
+                command.getImageUrls(), command.getItemDescription(), count, command.getSuit(),
                 command.getBackground(), ratio, resolution);
+        applySuitQualityDefault(result, request, config);
+        return result;
+    }
+
+    /**
+     * 商品套图质量档缺省由场景扩展配置驱动
+     *
+     * <p>默认值不落库: 取支持质量档列表首项</p>
+     *
+     * @param command 绘图指令
+     * @param request 生图统一入参
+     * @param config  模型场景配置
+     */
+    private static void applySuitQualityDefault(AiImageDrawCommand command, AiImageDrawRequest request,
+                                                com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO config) {
+        if (command.getScene() != AiImageScene.SUIT || request.getSuit() == null
+                || request.getSuit().getTaskQuality() != null || command.getSuit() == null) {
+            return;
+        }
+        AiImageTaskQuality quality = extSuitQualityDefault(config.getExt());
+        if (quality != null) {
+            command.getSuit().setTaskQuality(quality);
+        }
+    }
+
+    /**
+     * 从场景扩展配置取缺省质量档(支持质量档列表首项)
+     *
+     * @param ext 扩展配置 JSON
+     * @return 质量档, 未配置或非法返回 null
+     */
+    private static AiImageTaskQuality extSuitQualityDefault(String ext) {
+        List<Integer> qualities = extIntList(ext, "supportedTaskQualities");
+        return qualities.isEmpty() ? null : AiImageTaskQuality.getByCode(qualities.get(0));
+    }
+
+    /**
+     * 从场景扩展配置取整数列表
+     *
+     * @param ext 扩展配置 JSON
+     * @param key 字段名
+     * @return 整数列表, 未配置或非法返回空列表
+     */
+    private static List<Integer> extIntList(String ext, String key) {
+        if (StrUtil.isBlank(ext)) {
+            return List.of();
+        }
+        try {
+            JSONArray array = JSONUtil.parseObj(ext).getJSONArray(key);
+            return array == null ? List.of() : array.toList(Integer.class);
+        } catch (Exception e) {
+            return List.of();
+        }
+    }
+
+    /**
+     * 校验输入图元信息(大小/格式/分辨率)是否在场景能力范围内
+     *
+     * <p>经图片地址取元信息, 取不到则跳过该图校验并记日志, 不阻塞生成</p>
+     *
+     * @param command 绘图指令
+     * @param config  模型场景配置
+     */
+    private void validateImageMeta(AiImageDrawCommand command,
+                                   com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO config) {
+        List<String> imageUrls = command.getImageUrls();
+        if (imageUrls == null || imageUrls.isEmpty()) {
+            return;
+        }
+        Integer sizeLimitMb = config.getInputImageSizeMb();
+        List<String> formats = config.getSupportedFormats();
+        for (String imageUrl : imageUrls) {
+            AiImageMeta meta = imageMetaApi.query(imageUrl);
+            if (meta == null) {
+                log.warn("输入图元信息取不到, 跳过大小/格式/分辨率校验 url={}", imageUrl);
+                continue;
+            }
+            if (sizeLimitMb != null && meta.getSizeBytes() != null
+                    && meta.getSizeBytes() > sizeLimitMb * BYTES_PER_MB) {
+                throw new BusinessException(BaseErrorCode.PARAM, "输入图大小超过模型场景限制");
+            }
+            if (formats != null && !formats.isEmpty()) {
+                String format = StrUtil.isBlank(meta.getFormat()) ? formatOf(imageUrl) : meta.getFormat();
+                if (format != null && formats.stream().noneMatch(item -> item.equalsIgnoreCase(format))) {
+                    throw new BusinessException(BaseErrorCode.PARAM, "输入图格式不在模型场景支持范围");
+                }
+            }
+            if (meta.getWidth() != null && meta.getHeight() != null
+                    && (meta.getWidth() <= IMAGE_MIN_SIDE_PIXEL || meta.getHeight() <= IMAGE_MIN_SIDE_PIXEL)) {
+                throw new BusinessException(BaseErrorCode.PARAM, "输入图分辨率需大于 400*400");
+            }
+        }
+    }
+
+    /**
+     * 从图片地址推断小写扩展名
+     *
+     * @param imageUrl 图片地址
+     * @return 扩展名, 取不到返回 null
+     */
+    private static String formatOf(String imageUrl) {
+        String name = FileUtil.getName(StrUtil.subBefore(imageUrl, '?', false));
+        String ext = FileUtil.extName(name);
+        return StrUtil.isBlank(ext) ? null : ext.toLowerCase();
     }
 
     /**
@@ -271,6 +393,47 @@ public class AiImageDomain {
         if (config.getOutputCountLimit() != null
                 && AiImagePricingRule.quantity(command) > config.getOutputCountLimit()) {
             throw new BusinessException(BaseErrorCode.PARAM, "输出数量超过模型场景限制");
+        }
+        validateBackground(command, config);
+    }
+
+    /**
+     * 校验白底图专属参数
+     *
+     * <p>背景提示词长度按场景 descriptionLimit 校验; 商品类目按场景扩展配置 supportedCategories 校验</p>
+     *
+     * @param command 绘图指令
+     * @param config  模型场景配置
+     */
+    private static void validateBackground(AiImageDrawCommand command,
+                                          com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO config) {
+        if (command.getScene() != AiImageScene.WHITE_BG || command.getBackground() == null) {
+            return;
+        }
+        String prompt = command.getBackground().getPrompt();
+        if (config.getDescriptionLimit() != null && prompt != null
+                && prompt.length() > config.getDescriptionLimit()) {
+            throw new BusinessException(BaseErrorCode.PARAM, "背景提示词超过模型场景限制");
+        }
+        validateBackgroundClassify(command, config);
+    }
+
+    /**
+     * 校验白底图商品类目是否在场景支持范围内
+     *
+     * <p>类目白名单取场景扩展配置 supportedCategories(取 AiImageClassify 枚举编码), 为空表示不限</p>
+     *
+     * @param command 绘图指令
+     * @param config  模型场景配置
+     */
+    private static void validateBackgroundClassify(AiImageDrawCommand command,
+                                                   com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO config) {
+        if (command.getBackground().getClassifyId() == null) {
+            return;
+        }
+        List<Integer> allowed = extIntList(config.getExt(), "supportedCategories");
+        if (!allowed.isEmpty() && !allowed.contains(command.getBackground().getClassifyId().getCode())) {
+            throw new BusinessException(BaseErrorCode.PARAM, "商品类目不在模型场景支持范围");
         }
     }
 
