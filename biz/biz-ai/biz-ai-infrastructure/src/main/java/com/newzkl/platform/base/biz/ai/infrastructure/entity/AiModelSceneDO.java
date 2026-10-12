@@ -62,15 +62,14 @@ public class AiModelSceneDO extends BaseDO {
 
     /**
      * 单张输入图大小上限
-     * @ext 单位 MB; 三场景统一单图 20KB~15MB, 且分辨率大于 400*400, 此处仅存上限
+     * @ext 单位 KB; 三场景统一单图 20KB~15360KB, 且分辨率大于 400*400, 此处仅存上限
      */
+    private Integer inputImageSizeMaxKb;
 
     /**
      * 单张输入图大小下限
-     * @ext 单位 KB
+     * @ext 单位 KB; 三场景统一不小于 20KB
      */
-    private Integer inputImageSizeMb;
-
     private Integer inputImageSizeMinKb;
 
     /**

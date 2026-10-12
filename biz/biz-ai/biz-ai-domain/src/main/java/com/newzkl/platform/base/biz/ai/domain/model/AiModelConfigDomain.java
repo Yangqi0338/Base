@@ -90,7 +90,7 @@ public class AiModelConfigDomain {
             AiModelSceneConfigValidator.validate(code, scene);
             return AiModelSceneDTO.builder().sceneCode(code.name()).sceneName(scene.getSceneName())
                     .enabled(Boolean.TRUE.equals(scene.getEnabled()) ? 1 : 0)
-                    .inputImageCount(scene.getInputImageCount()).inputImageSizeMb(scene.getInputImageSizeMb())
+                    .inputImageCount(scene.getInputImageCount()).inputImageSizeMaxKb(scene.getInputImageSizeMaxKb())
                     .inputImageSizeMinKb(scene.getInputImageSizeMinKb())
                     .inputImageWidthMin(scene.getInputImageWidthMin())
                     .inputImageHeightMin(scene.getInputImageHeightMin())

@@ -49,11 +49,11 @@ public class AiModelSceneSaveReq {
 
     /**
      * 单张输入图大小上限
-     * @ext 单位 MB; 三场景统一单图 20KB~15MB, 且分辨率大于 400*400, 此处仅存上限
+     * @ext 单位 KB; 三场景统一单图 20KB~15360KB, 且分辨率大于 400*400, 此处仅存上限
      */
     @Min(1)
-    @Max(15)
-    private Integer inputImageSizeMb;
+    @Max(15360)
+    private Integer inputImageSizeMaxKb;
 
     /**
      * 单张输入图大小下限

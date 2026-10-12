@@ -87,7 +87,7 @@ public class AiVideoDomain {
                 throw new BusinessException(BaseErrorCode.PARAM, "商品图片必须使用平台 HTTPS 地址");
             }
             com.newzkl.platform.base.biz.ai.model.storage.PlatformFileMeta meta = files.verify(url);
-            long maximum = (scene.getInputImageSizeMb() == null ? 10 : scene.getInputImageSizeMb()) * 1024L * 1024L;
+            long maximum = (scene.getInputImageSizeMaxKb() == null ? 10 * 1024 : scene.getInputImageSizeMaxKb()) * 1024L;
             if (meta == null || meta.getSizeBytes() == null || meta.getSizeBytes() <= 0 || meta.getSizeBytes() > maximum) {
                 throw new BusinessException(BaseErrorCode.PARAM, "商品图片大小不符合要求");
             }

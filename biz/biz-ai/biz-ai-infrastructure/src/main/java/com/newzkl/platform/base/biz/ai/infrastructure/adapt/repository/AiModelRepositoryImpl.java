@@ -140,7 +140,7 @@ public class AiModelRepositoryImpl implements AiModelRepository {
         return AiModelSceneDTO.builder()
                 .id(entity.getId()).modelId(entity.getModelId()).sceneCode(entity.getSceneCode())
                 .sceneName(entity.getSceneName()).enabled(entity.getEnabled())
-                .inputImageCount(entity.getInputImageCount()).inputImageSizeMb(entity.getInputImageSizeMb())
+                .inputImageCount(entity.getInputImageCount()).inputImageSizeMaxKb(entity.getInputImageSizeMaxKb())
                 .inputImageSizeMinKb(entity.getInputImageSizeMinKb())
                 .inputImageWidthMin(entity.getInputImageWidthMin())
                 .inputImageHeightMin(entity.getInputImageHeightMin())
@@ -158,7 +158,7 @@ public class AiModelRepositoryImpl implements AiModelRepository {
         entity.setSceneName(dto.getSceneName());
         entity.setEnabled(dto.getEnabled());
         entity.setInputImageCount(dto.getInputImageCount());
-        entity.setInputImageSizeMb(dto.getInputImageSizeMb());
+        entity.setInputImageSizeMaxKb(dto.getInputImageSizeMaxKb());
         entity.setInputImageSizeMinKb(dto.getInputImageSizeMinKb());
         entity.setInputImageWidthMin(dto.getInputImageWidthMin());
         entity.setInputImageHeightMin(dto.getInputImageHeightMin());

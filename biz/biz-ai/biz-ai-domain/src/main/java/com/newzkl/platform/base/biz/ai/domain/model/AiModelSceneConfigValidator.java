@@ -65,16 +65,16 @@ public final class AiModelSceneConfigValidator {
         checkUpperLimit(code, "出图数量上限", scene.getOutputCountLimit(),
                 AiModelSceneCapability.outputCountMax(code));
         checkLowerLimit(code, "出图数量上限", scene.getOutputCountLimit());
-        if (scene.getInputImageSizeMb() != null
-                && scene.getInputImageSizeMb() > AiModelSceneCapability.IMAGE_SIZE_MB_MAX) {
-            reject(code, "单张图大小上限不得超过 " + AiModelSceneCapability.IMAGE_SIZE_MB_MAX + " MB");
+        if (scene.getInputImageSizeMaxKb() != null
+                && scene.getInputImageSizeMaxKb() > AiModelSceneCapability.IMAGE_SIZE_KB_MAX) {
+            reject(code, "单张图大小上限不得超过 " + AiModelSceneCapability.IMAGE_SIZE_KB_MAX + " KB");
         }
-        checkLowerLimit(code, "单张图大小上限", scene.getInputImageSizeMb());
+        checkLowerLimit(code, "单张图大小上限", scene.getInputImageSizeMaxKb());
         checkLowerLimit(code, "单张图大小下限", scene.getInputImageSizeMinKb());
         checkLowerLimit(code, "输入图宽度下限", scene.getInputImageWidthMin());
         checkLowerLimit(code, "输入图高度下限", scene.getInputImageHeightMin());
-        if (scene.getInputImageSizeMinKb() != null && scene.getInputImageSizeMb() != null
-                && scene.getInputImageSizeMinKb() >= scene.getInputImageSizeMb() * 1024) {
+        if (scene.getInputImageSizeMinKb() != null && scene.getInputImageSizeMaxKb() != null
+                && scene.getInputImageSizeMinKb() >= scene.getInputImageSizeMaxKb()) {
             reject(code, "单张图大小下限必须小于上限");
         }
         checkFormats(code, scene.getSupportedFormats());

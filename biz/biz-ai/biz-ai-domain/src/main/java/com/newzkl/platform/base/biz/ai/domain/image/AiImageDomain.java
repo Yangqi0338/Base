@@ -108,12 +108,6 @@ public class AiImageDomain {
      * 输入图每边最小像素
      * @ext 供应商要求分辨率大于 400*400
      */
-
-    /**
-     * 单 MB 字节数
-     */
-    private static final long BYTES_PER_MB = 1024L * 1024L;
-
     private static final long BYTES_PER_KB = 1024L;
 
     private final AiTaskRepository taskRepository;
@@ -330,7 +324,7 @@ public class AiImageDomain {
         if (imageUrls == null || imageUrls.isEmpty()) {
             return;
         }
-        Integer sizeLimitMb = config.getInputImageSizeMb();
+        Integer sizeLimitKb = config.getInputImageSizeMaxKb();
         long minSizeBytes = (config.getInputImageSizeMinKb() == null ? 20 : config.getInputImageSizeMinKb()) * BYTES_PER_KB;
         int minWidth = config.getInputImageWidthMin() == null ? 400 : config.getInputImageWidthMin();
         int minHeight = config.getInputImageHeightMin() == null ? 400 : config.getInputImageHeightMin();
@@ -341,8 +335,8 @@ public class AiImageDomain {
                 log.warn("输入图元信息取不到, 跳过大小/格式/分辨率校验 url={}", imageUrl);
                 continue;
             }
-            if (sizeLimitMb != null && meta.getSizeBytes() != null
-                    && meta.getSizeBytes() > sizeLimitMb * BYTES_PER_MB) {
+            if (sizeLimitKb != null && meta.getSizeBytes() != null
+                    && meta.getSizeBytes() > sizeLimitKb * BYTES_PER_KB) {
                 throw new BusinessException(BaseErrorCode.PARAM, "输入图大小超过模型场景限制");
             }
             if (meta.getSizeBytes() != null && meta.getSizeBytes() < minSizeBytes) {

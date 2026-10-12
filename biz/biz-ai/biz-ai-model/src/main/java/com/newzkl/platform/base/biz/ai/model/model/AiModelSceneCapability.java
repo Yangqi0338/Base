@@ -18,9 +18,9 @@ public final class AiModelSceneCapability {
 
     /**
      * 单张输入图大小上限
-     * @ext 单位 MB, 三场景统一 15
+     * @ext 单位 KB, 三场景统一 15360
      */
-    public static final int IMAGE_SIZE_MB_MAX = 15;
+    public static final int IMAGE_SIZE_KB_MAX = 15 * 1024;
 
     /**
      * 允许的生图质量档
