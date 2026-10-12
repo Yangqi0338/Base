@@ -58,5 +58,6 @@ public class AiModelSaveReq {
      * @ext 至少一个; 按场景编码逐条合并, 未提交的场景不处理; 编码须与模型能力类型匹配
      */
     @NotEmpty
-    private List<@Valid AiModelSceneSaveReq> scenes;
+    @Valid
+    private List<AiModelSceneSaveReq> scenes;
 }

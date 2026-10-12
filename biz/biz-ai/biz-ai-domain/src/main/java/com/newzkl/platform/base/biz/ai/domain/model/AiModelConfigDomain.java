@@ -8,6 +8,7 @@ import com.newzkl.platform.base.biz.ai.model.model.AiModelPageQuery;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSaveReq;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneCode;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO;
+import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneRes;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
@@ -15,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * AI 模型及场景配置领域服务
@@ -47,6 +49,17 @@ public class AiModelConfigDomain {
         return repository.findById(modelId)
                 .map(dto -> TransferUtils.transfer(dto, AiModelConfigRes.class))
                 .orElseThrow(() -> new BusinessException(BaseErrorCode.NODATA, "模型"));
+    }
+
+    /**
+     * 查询全部 AI 使用场景
+     *
+     * @return 场景字典, 取场景编码枚举全集, 与保存校验口径一致
+     */
+    public List<AiModelSceneRes> sceneList() {
+        return Arrays.stream(AiModelSceneCode.values())
+                .map(code -> new AiModelSceneRes(code.name(), code.getValue(), code.getModelType()))
+                .toList();
     }
 
     /**
