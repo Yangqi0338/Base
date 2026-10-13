@@ -1,18 +1,19 @@
 package com.newzkl.platform.base.biz.order.domain.service;
 
 
-
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.order.model.dto.*;
+import com.newzkl.platform.base.biz.order.model.dto.OrderDTO;
+import com.newzkl.platform.base.biz.order.model.dto.OrderStateRecordEntity;
 import com.newzkl.platform.base.biz.order.model.req.*;
 import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.OrderStateRecordQuery;
 import com.newzkl.platform.base.biz.order.model.res.*;
 import com.newzkl.platform.base.biz.order.model.support.api.order.OrderGoodsCheckV2Res;
 import com.newzkl.platform.base.biz.order.model.vo.*;
-import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.logistics.LogisticsTrack;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
+import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -27,9 +28,9 @@ public interface OrderDomain {
 
     /**
      * 订单聚合保存
-     * @param orderAgg
+     * @param orderRes
      */
-    void orderAggSave(OrderAgg orderAgg);
+    void orderAggSave(OrderRes orderRes);
     /**
      * 派发订单
      * @param orderNoList
@@ -97,11 +98,11 @@ public interface OrderDomain {
     /**
      * 订单收货地址修改 - 核心校验（整合所有前置校验逻辑，返回运费校验结果）
      *
-     * @param orderAgg 订单聚合对象
+     * @param orderRes 订单聚合对象
      * @param shipVO
      * @return 各SPU对应的最新运费（用于对比是否变动）
      */
-    Map<Long, Money> validateOrderShipChange(OrderAgg orderAgg, com.newzkl.platform.base.common.ddd.model.vo.ShipVO shipVO);
+    Map<Long, Money> validateOrderShipChange(OrderRes orderRes, ShipVO shipVO);
 
     /**
      * 校验运费是否变动（独立封装，便于两处调用）
@@ -109,17 +110,17 @@ public interface OrderDomain {
      * <p>SpuOrder 层折叠: 原收 {@code List<SpuOrderDTO>}, 折叠后按 sku 侧 spuId 分组比对运费和
      * (运费只落同 spu 首个 sku, 分组和 = 原 spu 级运费)</p>
      *
-     * @param orderAgg 订单聚合
+     * @param orderRes 订单聚合
      * @param goodsFreight 最新运费信息
      */
-    void validateFreightUnchanged(OrderAgg orderAgg, Map<Long, Money> goodsFreight);
+    void validateFreightUnchanged(OrderRes orderRes, Map<Long, Money> goodsFreight);
 
     /**
      * 数据库层修改订单收货地址（最终执行更新）
      * @param orderNo 订单ID
      * @param shipVOJson 收货地址JSON串
      */
-    void updateOrderShipDb(String orderNo, com.newzkl.platform.base.common.ddd.model.vo.ShipVO shipVOJson);
+    void updateOrderShipDb(String orderNo, ShipVO shipVOJson);
 
 
     /**
@@ -130,11 +131,28 @@ public interface OrderDomain {
     Boolean changeOrderShip(OrderShipCommand command);
 
     /**
-     * 订单聚合
-     * @param query
-     * @return
+     * 查询并组装单笔订单聚合视图。
+     *
+     * @param orderNo 交易单号
+     * @return 订单聚合视图
      */
-    OrderAgg orderAgg(OrderQuery query);
+    OrderRes orderAggVO(String orderNo);
+
+    /**
+     * 查询并组装单笔订单聚合视图。
+     *
+     * @param query 交易单号
+     * @return 订单聚合视图
+     */
+    OrderRes orderAggVO(OrderQuery query);
+
+    /**
+     * 分页查询并组装订单聚合视图。
+     *
+     * @param query 订单查询条件
+     * @return 订单聚合分页
+     */
+    Page<OrderRes> orderAggVOList(OrderQuery query);
 
     /**
      * 交易单-列表

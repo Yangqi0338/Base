@@ -1,14 +1,13 @@
 package com.newzkl.platform.base.biz.order.domain.adapt.api;
 
-import com.newzkl.platform.base.biz.order.model.dto.OrderAgg;
 import com.newzkl.platform.base.biz.order.model.dto.RefundDTO;
-import com.newzkl.platform.base.biz.order.model.dto.OrderDTO;
 import com.newzkl.platform.base.biz.order.model.req.DeliverCommand;
+import com.newzkl.platform.base.biz.order.model.vo.OrderRes;
 import com.newzkl.platform.base.biz.order.model.vo.OrderVO;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 
 import java.time.LocalDateTime;
 import java.util.Collection;
@@ -87,7 +86,7 @@ public interface LocalMessageApi {
      */
     void wakeUpEarningMessage(Long skuOrderId);
 
-    void sendOrderNewRecordEvent(List<OrderDTO> orderList, OrderEnum.State beforeOrderState, OrderEnum.State afterOrderState, Long operatorId, AccountEnum.Identity operatorRoleId);
+    void sendOrderNewRecordEvent(List<OrderVO> orderList, OrderEnum.State beforeOrderState, OrderEnum.State afterOrderState, Long operatorId, AccountEnum.Identity operatorRoleId);
 
     void sendRefundOperationRecord(RefundDTO refundVO, RefundEnum.State from, RefundEnum.State to, RefundEnum.RefundOperateTypeEnum refundOperateTypeEnum);
 
@@ -137,10 +136,10 @@ public interface LocalMessageApi {
      * 订阅方按需取维度自行归集(商品维/供应商维/渠道维均可还原)。也承载"该供应商本月供货订单 +1"
      * 的口径 —— 订阅方按负载里的 supplierId 去重即一单一次</p>
      *
-     * @param orderAgg   订单聚合(交易单 + SKU 订单行, 取自支付成功上下文)
+     * @param orderRes   订单聚合(交易单 + SKU 订单行, 取自支付成功上下文)
      * @param occurredAt 订单支付成功时刻(业务真实发生时间)
      */
-    void publishOrderGoodsSold(OrderAgg orderAgg, LocalDateTime occurredAt);
+    void publishOrderGoodsSold(OrderRes orderRes, LocalDateTime occurredAt);
 
     /**
      * 发布供货发货完成事件(单个供应商)

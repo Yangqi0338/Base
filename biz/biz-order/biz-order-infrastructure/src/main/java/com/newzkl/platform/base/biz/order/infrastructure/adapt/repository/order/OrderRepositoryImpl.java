@@ -101,22 +101,6 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
     }
 
     /**
-     * SkuOrderDO 转 VO
-     *
-     * <p>模型收敛: 与 {@link #toDTO} 同口径, 出参经 @JsonUnwrapped 平铺保持前端契约</p>
-     */
-    private static SkuOrderVO toVO(SkuOrderDO skuOrderDO) {
-        if (skuOrderDO == null) {
-            return null;
-        }
-        SkuOrderVO skuOrderVO = TransferUtils.transfer(skuOrderDO, SkuOrderVO.class, null,
-                new CopyOptions().setIgnoreError(true));
-        skuOrderVO.setAmount(TransferUtils.transfer(skuOrderDO, OrderAmountVO.class));
-        skuOrderVO.setSpuInfo(spuInfoOf(skuOrderDO));
-        return skuOrderVO;
-    }
-
-    /**
      * SPU 快照取值: JSON 列优先, 旧行无快照则以 DO 独立列(spuId/spuName/spuChannelType)兜底
      */
     private static OrderSpuInfo spuInfoOf(SkuOrderDO skuOrderDO) {
@@ -156,15 +140,6 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
         OrderDTO orderDTO = TransferUtils.transfer(orderDO, OrderDTO.class);
         orderDTO.setAmount(TransferUtils.transfer(orderDO, OrderAmountVO.class));
         return orderDTO;
-    }
-
-    /**
-     * OrderDO 转 VO: 同 {@link #orderToDTO} 口径, SPU 快照挂 spuInfo
-     */
-    private static OrderVO orderToVO(OrderDO orderDO) {
-        OrderVO orderVO = TransferUtils.transfer(orderDO, OrderVO.class);
-        orderVO.setAmount(TransferUtils.transfer(orderDO, OrderAmountVO.class));
-        return orderVO;
     }
 
     @Override
@@ -234,23 +209,6 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
                     return dto;
                 })
                 .collect(Collectors.toList());
-    }
-
-    @Override
-    public OrderAggVO orderAggVO(String orderNo) {
-        OrderAggVO orderAggVO = new OrderAggVO();
-        OrderDO orderDO = getOne(orderDAO, orderDAO.getKeyLw(orderNo));
-        orderAggVO.setOrderVO(orderToVO(orderDO));
-        // 子表关联键为 order_no, 交易单不存在时不可放行空条件查询(否则捞全表 sku_order)
-        if (orderDO == null) {
-            orderAggVO.setSkuOrderList(Collections.emptyList());
-            return orderAggVO;
-        }
-        SkuOrderQuery skuOrderQuery = new SkuOrderQuery();
-        skuOrderQuery.setOrderNo(orderDO.getOrderNo());
-        List<SkuOrderDO> skuOrderDOS = skuOrderDAO.selectList(skuOrderDAO.getLw(skuOrderQuery));
-        orderAggVO.setSkuOrderList(skuOrderDOS.stream().map(OrderRepositoryImpl::toVO).collect(Collectors.toList()));
-        return orderAggVO;
     }
 
     @Override

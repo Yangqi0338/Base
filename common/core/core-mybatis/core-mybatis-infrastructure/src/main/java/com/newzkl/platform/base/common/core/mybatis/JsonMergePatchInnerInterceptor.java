@@ -18,6 +18,7 @@ import net.sf.jsqlparser.schema.Column;
 import net.sf.jsqlparser.statement.Statement;
 import net.sf.jsqlparser.statement.update.Update;
 import net.sf.jsqlparser.statement.update.UpdateSet;
+import org.apache.ibatis.binding.BindingException;
 import org.apache.ibatis.executor.statement.StatementHandler;
 import org.apache.ibatis.mapping.MappedStatement;
 import org.apache.ibatis.mapping.SqlCommandType;
@@ -93,34 +94,29 @@ public class JsonMergePatchInnerInterceptor implements InnerInterceptor {
     }
 
     private Class<?> resolveEntityType(MappedStatement mappedStatement, Object parameterObject) {
-        if (parameterObject instanceof Map<?, ?> parameterMap) {
-            Object entity = parameterMap.get(Constants.ENTITY);
-            if (entity != null) {
-                return entity.getClass();
-            }
-
-            Object wrapper = parameterMap.get(Constants.WRAPPER);
-            if (wrapper instanceof AbstractWrapper<?, ?, ?> abstractWrapper
-                    && abstractWrapper.getEntityClass() != null) {
-                return abstractWrapper.getEntityClass();
-            }
-        } else if (parameterObject != null && TableInfoHelper.getTableInfo(parameterObject.getClass()) != null) {
-            return parameterObject.getClass();
-        }
-
-        String statementId = mappedStatement.getId();
-        int methodSeparator = statementId.lastIndexOf('.');
-        if (methodSeparator < 0) {
-            return null;
-        }
-
-        String mapperName = statementId.substring(0, methodSeparator);
         try {
+            if (parameterObject instanceof Map<?, ?> parameterMap) {
+                Object entity = parameterMap.get(Constants.ENTITY);
+                if (entity != null) {
+                    return entity.getClass();
+                }
+
+                Object wrapper = parameterMap.get(Constants.WRAPPER);
+                if (wrapper instanceof AbstractWrapper<?, ?, ?> abstractWrapper
+                        && abstractWrapper.getEntityClass() != null) {
+                    return abstractWrapper.getEntityClass();
+                }
+            } else if (parameterObject != null && TableInfoHelper.getTableInfo(parameterObject.getClass()) != null) {
+                return parameterObject.getClass();
+            }
+
+            String statementId = mappedStatement.getId();
+            int methodSeparator = statementId.lastIndexOf('.');
+
+            String mapperName = statementId.substring(0, methodSeparator);
+
             Class<?> mapperType = Class.forName(mapperName, false,
                     Thread.currentThread().getContextClassLoader());
-            if (!BaseMapper.class.isAssignableFrom(mapperType)) {
-                return null;
-            }
             Class<?> entityType = ReflectionKit.getSuperClassGenericType(mapperType, BaseMapper.class, 0);
             return entityType == Object.class ? null : entityType;
         } catch (ClassNotFoundException | RuntimeException ignored) {

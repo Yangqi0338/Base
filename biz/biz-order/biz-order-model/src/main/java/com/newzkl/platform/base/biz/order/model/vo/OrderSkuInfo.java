@@ -4,6 +4,7 @@ import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.Data;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 
 /**
  * 订单 SKU 快照信息
@@ -41,12 +42,12 @@ public class OrderSkuInfo implements Serializable {
     /**
      * SKU 重量(千克)
      */
-    private Double weight;
+    private BigDecimal weight;
 
     /**
      * SKU 体积(m3)
      */
-    private Double volume;
+    private BigDecimal volume;
 
     /**
      * SKU 供货价

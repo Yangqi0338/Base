@@ -1,6 +1,8 @@
 package com.newzkl.platform.base.biz.order.model.event;
 
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -64,14 +66,12 @@ public class OrderGoodsSoldItem implements Serializable {
     private Integer refundedCount;
 
     /** SKU 订单行状态
-     * @ext 取 {@code OrderEnum.State#getCode()}
      */
-    private Integer orderState;
+    private OrderEnum.State orderState;
 
     /** 商品渠道类型
-     * @ext 取 {@code SpuEnum.ChannelType#getCode()}
      */
-    private Integer spuChannelType;
+    private SpuEnum.ChannelType spuChannelType;
 
     /** 供货单价 */
     private Money skuSupplierPrice;

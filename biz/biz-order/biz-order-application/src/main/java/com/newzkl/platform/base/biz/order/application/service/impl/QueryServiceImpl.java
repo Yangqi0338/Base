@@ -10,6 +10,7 @@ import com.newzkl.platform.base.biz.order.domain.adapt.api.ChannelApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.RefundRepository;
+import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
 import com.newzkl.platform.base.biz.order.facade.model.order.OrderRelationVO;
 import com.newzkl.platform.base.biz.order.facade.model.order.OrderStateVO;
 import com.newzkl.platform.base.biz.order.model.dto.*;
@@ -18,7 +19,6 @@ import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SkuOrderQuery;
 import com.newzkl.platform.base.biz.order.model.support.api.StoreRPCVO;
 import com.newzkl.platform.base.biz.order.model.vo.*;
-import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.AccountGroupVO;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
@@ -41,6 +41,7 @@ import static com.newzkl.platform.base.common.core.utils.spring.SecurityContextH
 public class QueryServiceImpl implements QueryService {
 
     private final OrderRepository orderRepository;
+    private final OrderDomain orderDomain;
     private final ChannelApi channelApi;
     private final RefundRepository refundRepository;
     private final AccountApi accountApi;
@@ -58,23 +59,22 @@ public class QueryServiceImpl implements QueryService {
         return TransferUtils.transferPage(skuOrderDTOPage, SkuOrderVO.class);
     }
     @Override
-    public OrderAggVO orderAggVO(String orderNo) {
-        OrderAggVO orderAggVO = orderRepository.orderAggVO(orderNo);
+    public OrderRes orderAggVO(String orderNo) {
+        OrderRes orderRes = orderDomain.orderAggVO(orderNo);
         //物流信息
         Map<Long, List<DeliverVO>> deliverMap = this.orderDeliverInfo(orderNo);
-        this.buildDeliver(deliverMap, orderAggVO);
-        OrderVO orderVO = orderAggVO.getOrderVO();
-        OrderExt orderExt = Optional.ofNullable(orderVO.getOrderExt()).orElseGet(OrderExt::new);
-        Long memberId = orderVO.getMemberId();
-        Long channelId = orderVO.getChannelId();
+        this.buildDeliver(deliverMap, orderRes);
+        OrderExt orderExt = Optional.ofNullable(orderRes.getOrderExt()).orElseGet(OrderExt::new);
+        Long memberId = orderRes.getMemberId();
+        Long channelId = orderRes.getChannelId();
 
         List<Long> storeIds = Collections.singletonList(channelId);
         List<StoreRPCVO> storeRPCVOS =CollUtil.isNotEmpty(storeIds)? goodsApi.batchQueryStoreInfo(storeIds):Collections.emptyList();
         if (CollUtil.isNotEmpty(storeRPCVOS)){
             StoreRPCVO storeRPCVO = storeRPCVOS.get(0);
             if (storeRPCVO != null){
-                orderVO.setStoreName(storeRPCVO.getName());
-                orderVO.setStoreHead(storeRPCVO.getLogo());
+                orderRes.setStoreName(storeRPCVO.getName());
+                orderRes.setStoreHead(storeRPCVO.getLogo());
                 orderExt.setStoreName(storeRPCVO.getName());
                 orderExt.setStoreHead(storeRPCVO.getLogo());
             }
@@ -87,35 +87,35 @@ public class QueryServiceImpl implements QueryService {
         List<AccountGroupVO> accountGroupVOS =CollUtil.isNotEmpty(memberIds)? accountApi.listAccountByIds(memberIds):Collections.emptyList();
         if (CollUtil.isNotEmpty(accountGroupVOS)){
             Map<Long, AccountGroupVO> accountMap = accountGroupVOS.stream().collect(Collectors.toMap(AccountGroupVO::getId, v -> v));
-            AccountGroupVO memberAccount = accountMap.get(orderVO.getSupplierId());
+            AccountGroupVO memberAccount = accountMap.get(orderRes.getSupplierId());
             if (memberAccount != null){
-                fillMemberInfo(orderVO, orderExt, memberAccount);
+                fillMemberInfo(orderRes, orderExt, memberAccount);
             }
         }
 
-        orderVO.setOrderExt(orderExt);
-        if (orderVO.getRefundingCount() != null && orderVO.getRefundingCount() > 0) {
+        orderRes.setOrderExt(orderExt);
+        if (orderRes.getRefundingCount() != null && orderRes.getRefundingCount() > 0) {
             RefundDTO refundDTO = refundRepository.refundByOrderNo(orderNo);
-            orderVO.setRefundState(refundDTO.getRefundState());
-            orderVO.setRefundType(refundDTO.getRefundType());
+            orderRes.setRefundState(refundDTO.getRefundState());
+            orderRes.setRefundType(refundDTO.getRefundType());
         }
-        if (orderVO.getOrderState() == OrderEnum.State.MEMBER_WAIT_PAY) {
-            long remainTime = orderVO.getCreateTime().plusMinutes(30).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
-            orderVO.setRemainTime(remainTime);
-        }else if (orderVO.getOrderState() == OrderEnum.State.CHANNEL_WAIT_PAY){
+        if (orderRes.getOrderState() == OrderEnum.State.MEMBER_WAIT_PAY) {
+            long remainTime = orderRes.getCreateTime().plusMinutes(30).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+            orderRes.setRemainTime(remainTime);
+        }else if (orderRes.getOrderState() == OrderEnum.State.CHANNEL_WAIT_PAY){
             long remainTime;
             if(isDev()){//测试环境7分钟
-                remainTime = orderVO.getUpdateTime().plusMinutes(7).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+                remainTime = orderRes.getUpdateTime().plusMinutes(7).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
             }else {//生产环境5天
-                remainTime = orderVO.getUpdateTime().plusDays(5).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+                remainTime = orderRes.getUpdateTime().plusDays(5).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
             }
-            orderVO.setRemainTime(remainTime);
+            orderRes.setRemainTime(remainTime);
         }
-        return orderAggVO;
+        return orderRes;
     }
 
     @Override
-    public Page<OrderAggVO> orderAggVOList(OrderQuery orderQuery) {
+    public Page<OrderRes> orderAggVOList(OrderQuery orderQuery) {
         // ========== 1. 处理渠道名称查询：转换为渠道ID列表 ==========
         String channelName = orderQuery.getChannelName();
         if (StrUtil.isNotBlank(channelName)) {
@@ -136,90 +136,64 @@ public class QueryServiceImpl implements QueryService {
             orderQuery.setMemberIdList(longs);
         }
         
-        // ========== 3. 查询交易单分页数据 ==========
-        Page<OrderDTO> orderPage = orderRepository.orderList(orderQuery);
-        List<String> orderNoLis = orderPage.getRecords().stream().map(OrderDTO::getOrderNo).collect(Collectors.toList());
+        // Domain 负责订单与 SKU 的基础聚合，application 继续补充跨域展示信息。
+        Page<OrderRes> resultPage = orderDomain.orderAggVOList(orderQuery);
+        List<OrderRes> aggVOList = resultPage.getRecords();
 
-        // 交易单为空则返回空分页
-        if (CollUtil.isEmpty(orderNoLis)) {
-            return new Page<>(orderPage.getCurrent(), orderPage.getSize(), orderPage.getTotal());
-        }
-
-        // ========== 4. 查询SKU订单+物流信息，并构建分组映射 ==========
-        // 4.1 按交易单号集合查SKU订单(不分页)并按交易单号分组(子表关联键为 order_no)
-        List<SkuOrderVO> skuOrderList = TransferUtils.transfers(orderRepository.skuOrderListByOrderNos(orderNoLis), SkuOrderVO.class);
-        Map<String, List<SkuOrderVO>> skuOrderMapByOrderNo =
-            skuOrderList.stream().collect(Collectors.groupingBy(SkuOrderVO::getOrderNo));
-
-        // 4.2 查询物流信息并构建映射
-        Map<String, Map<Long, List<DeliverVO>>> deliverMap = this.orderDeliverInfo(orderNoLis);
-        List<OrderVO> orderVOList = TransferUtils.transfers(orderPage.getRecords(), OrderVO.class,
-                (dto, vo) -> vo.setSpuInfo(dto.getSpuInfoList()));
-        List<Long> memberIds = orderVOList.stream().map(OrderVO::getSupplierId).collect(Collectors.toList());
-        List<Long> storeIds = orderVOList.stream().map(OrderVO::getChannelId).distinct().collect(Collectors.toList());
+        List<String> orderNoList = aggVOList.stream().map(OrderRes::getOrderNo).collect(Collectors.toList());
+        Map<String, Map<Long, List<DeliverVO>>> deliverMap = this.orderDeliverInfo(orderNoList);
+        List<Long> memberIds = aggVOList.stream().map(OrderRes::getSupplierId).collect(Collectors.toList());
+        List<Long> storeIds = aggVOList.stream().map(OrderRes::getChannelId).distinct().collect(Collectors.toList());
         memberIds.addAll(storeIds);
         memberIds = memberIds.stream().distinct().collect(Collectors.toList());
         List<AccountGroupVO> accountGroupVOS =CollUtil.isNotEmpty(memberIds)? accountApi.listAccountByIds(memberIds):Collections.emptyList();
         Map<Long, AccountGroupVO> accountMap = accountGroupVOS.stream().collect(Collectors.toMap(AccountGroupVO::getId, v -> v));
         List<StoreRPCVO> storeRPCVOS =CollUtil.isNotEmpty(storeIds)? goodsApi.batchQueryStoreInfo(storeIds):Collections.emptyList();
         Map<Long, StoreRPCVO> storeMap = storeRPCVOS.stream().collect(Collectors.toMap(StoreRPCVO::getId, v -> v));
-        // ========== 5. 组装交易单聚合VO列表 ==========
-        List<OrderAggVO> aggVOList = new ArrayList<>();
-        for (OrderVO orderVO : orderVOList) {
-            if (orderVO.getAmount() != null) {
-                orderVO.getAmount().setDiscountAmount(Money.ZERO);
-            }
-            String orderNo = orderVO.getOrderNo();
-            OrderAggVO aggVO = new OrderAggVO();
-
-            // 5.1 基础信息填充
-            aggVO.setOrderVO(orderVO);
-            aggVO.setSkuOrderList(skuOrderMapByOrderNo.getOrDefault(orderVO.getOrderNo(), new ArrayList<>()));
+        // ========== 5. 处理交易单聚合的跨域展示信息 ==========
+        for (OrderRes aggVO : aggVOList) {
+            String orderNo = aggVO.getOrderNo();
 
             // 5.2 处理交易单扩展信息
-            OrderExt orderExt = Optional.ofNullable(orderVO.getOrderExt()).orElseGet(OrderExt::new);
-            StoreRPCVO storeRPCVO = storeMap.get(orderVO.getChannelId());
+            OrderExt orderExt = Optional.ofNullable(aggVO.getOrderExt()).orElseGet(OrderExt::new);
+            StoreRPCVO storeRPCVO = storeMap.get(aggVO.getChannelId());
             if (storeRPCVO != null){
-                orderVO.setStoreName(storeRPCVO.getName());
-                orderVO.setStoreHead(storeRPCVO.getLogo());
+                aggVO.setStoreName(storeRPCVO.getName());
+                aggVO.setStoreHead(storeRPCVO.getLogo());
                 orderExt.setStoreName(storeRPCVO.getName());
                 orderExt.setStoreHead(storeRPCVO.getLogo());
             }
-            AccountGroupVO memberAccount = accountMap.get(orderVO.getSupplierId());
+            AccountGroupVO memberAccount = accountMap.get(aggVO.getSupplierId());
             if (memberAccount != null){
-                fillMemberInfo(orderVO, orderExt, memberAccount);
+                fillMemberInfo(aggVO, orderExt, memberAccount);
             }
-            orderVO.setOrderExt(orderExt);
+            aggVO.setOrderExt(orderExt);
             // 5.3 处理退款状态
-            if (orderVO.getRefundingCount() != null && orderVO.getRefundingCount() > 0) {
+            if (aggVO.getRefundingCount() != null && aggVO.getRefundingCount() > 0) {
                 RefundDTO refundDTO = refundRepository.refundByOrderNo(orderNo);
-                orderVO.setRefundState(refundDTO.getRefundState());
-                orderVO.setRefundType(refundDTO.getRefundType());
+                aggVO.setRefundState(refundDTO.getRefundState());
+                aggVO.setRefundType(refundDTO.getRefundType());
             }
             
             // 5.4 填充物流信息
             buildDeliver(deliverMap.get(orderNo), aggVO);
 
             // 5.5 处理待支付订单剩余时间
-            if (Objects.equals(orderVO.getOrderState(), OrderEnum.State.MEMBER_WAIT_PAY)) {
-                long remainTime = orderVO.getCreateTime().plusMinutes(30).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
-                orderVO.setRemainTime(remainTime);
-            }else if (Objects.equals(orderVO.getOrderState(), OrderEnum.State.CHANNEL_WAIT_PAY)){
+            if (Objects.equals(aggVO.getOrderState(), OrderEnum.State.MEMBER_WAIT_PAY)) {
+                long remainTime = aggVO.getCreateTime().plusMinutes(30).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+                aggVO.setRemainTime(remainTime);
+            }else if (Objects.equals(aggVO.getOrderState(), OrderEnum.State.CHANNEL_WAIT_PAY)){
                 long remainTime;
                 if(isDev()){//测试环境7分钟
-                    remainTime = orderVO.getUpdateTime().plusMinutes(7).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+                    remainTime = aggVO.getUpdateTime().plusMinutes(7).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
                 }else {//生产环境5天
-                    remainTime = orderVO.getUpdateTime().plusDays(5).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+                    remainTime = aggVO.getUpdateTime().plusDays(5).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
                 }
-                orderVO.setRemainTime(remainTime);
+                aggVO.setRemainTime(remainTime);
             }
 
-            aggVOList.add(aggVO);
         }
 
-        // ========== 6. 转换分页返回 ==========
-        Page<OrderAggVO> resultPage = new Page<>(orderPage.getCurrent(), orderPage.getSize(), orderPage.getTotal());
-        resultPage.setRecords(aggVOList);
         return resultPage;
     }
     @Override
@@ -296,9 +270,9 @@ public class QueryServiceImpl implements QueryService {
     /**
      * 填充物流信息
      */
-    private void buildDeliver(Map<Long, List<DeliverVO>> map, OrderAggVO orderAggVO) {
+    private void buildDeliver(Map<Long, List<DeliverVO>> map, OrderRes orderRes) {
         if(map != null) {
-            for (SkuOrderVO skuOrderVO : orderAggVO.getSkuOrderList()) {
+            for (SkuOrderVO skuOrderVO : orderRes.getSkuOrderList()) {
                 List<DeliverVO> deliverList = map.get(skuOrderVO.getSkuId());
                 if (deliverList != null) {
                     skuOrderVO.setDeliverVOList(deliverList);

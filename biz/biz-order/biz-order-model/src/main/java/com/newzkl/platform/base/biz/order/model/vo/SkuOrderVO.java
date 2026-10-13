@@ -2,12 +2,14 @@ package com.newzkl.platform.base.biz.order.model.vo;
 
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.ddd.facade.ChannelNowServiceFeeRes;
 import com.newzkl.platform.base.common.ddd.facade.SettlementConfigVO;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
+import com.newzkl.platform.base.common.ddd.utils.BizUtil;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -47,7 +49,7 @@ public class SkuOrderVO extends BaseRes {
      /**
       * 供应商ID
       */
-     private Long accountId;
+     private Long supplierId;
      /**
       * 订单来源平台(null=内部单, 三方单必有值)
       */
@@ -112,11 +114,26 @@ public class SkuOrderVO extends BaseRes {
      private List<DeliverVO> deliverVOList;
 
     /**
-     * 渠道类型 0 供货商品 1 自营商品
+     * 门店SKU ID(store_goods 表, dataType=1)
      */
-    private SpuEnum.ChannelType spuChannelType;
+    private Long storeSkuId;
+    /**
+     * 门店SPU ID(store_goods 表, dataType=0)
+     */
+    private Long storeSpuId;
 
-    public Long getSupplierId() {
-        return accountId;
+    /**
+     * 门店id 传参用
+     */
+    private Long storeId;
+
+    /**
+     * 根据服务费配置构建订单服务费(落 amount.serviceAmount)
+     */
+    public void buildServiceChange(ChannelNowServiceFeeRes channelNowServiceFee) {
+        if (this.amount == null) {
+            this.amount = OrderAmountVO.init();
+        }
+        this.amount.setServiceAmount(BizUtil.percent(this.amount.getGoodsAmount(), channelNowServiceFee.getPlatformNowValue(), 2));
     }
 }

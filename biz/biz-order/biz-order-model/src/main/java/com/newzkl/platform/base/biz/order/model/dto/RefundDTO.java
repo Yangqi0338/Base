@@ -193,15 +193,14 @@ public class RefundDTO extends BaseDTO {
 	 * 初始化售后单
 	 *
 	 * @param refundCommand 售后命令
-	 * @param orderAggVO 交易单聚合
+	 * @param orderRes 交易单聚合
 	 * @param skuRefundResMap sku 售后信息映射
 	 * @param freightAmount 售后运费
 	 */
-	public void init(RefundCommand refundCommand, OrderAggVO orderAggVO, Map<Long, SkuRefundDTO> skuRefundResMap, Money freightAmount) {
+	public void init(RefundCommand refundCommand, OrderRes orderRes, Map<Long, SkuRefundDTO> skuRefundResMap, Money freightAmount) {
 		TransferUtils.transfer(refundCommand, this);
 		this.setId(SnowflakeGenerator.getSnowflakeId());
-		OrderVO orderVO = orderAggVO.getOrderVO();
-		Map<Long, SkuOrderVO> orderItemVOMap = orderAggVO.getSkuOrderList().stream().collect(Collectors.toMap(SkuOrderVO::getSkuId, Function.identity()));
+		Map<Long, SkuOrderVO> orderItemVOMap = orderRes.getSkuOrderList().stream().collect(Collectors.toMap(SkuOrderVO::getSkuId, Function.identity()));
 		Money refundAmount = Money.ZERO;
 		Money supplierAmount = Money.ZERO;
 		Money goodsAmount = Money.ZERO;
@@ -242,22 +241,22 @@ public class RefundDTO extends BaseDTO {
 			storeAmount = storeAmount.add(storeAmountItem);
 			refundItemList.add(refundItem);
 		}
-		this.orderType = orderVO.getOrderType();
+		this.orderType = orderRes.getOrderType();
 		// SpuOrder 层折叠: order 表已不冗余 spu_channel_type, 改从 sku 订单取(售后单为单 SPU, 各 sku 一致)
-		this.spuChannelType = orderAggVO.getSkuOrderList().get(0).getSpuChannelType();
-		this.platformType = orderVO.getMainSpuInfo() == null ? null : orderVO.getMainSpuInfo().getPlatformType();
-		this.storeId = orderVO.getStoreId();
-		this.memberId = orderVO.getMemberId();
-		this.setOrderNo(orderVO.getOrderNo());
-		this.setOrderId(orderVO.getId());
-		this.setSupplierId(orderVO.getSupplierId());
-		this.setChannelId(orderVO.getChannelId());
+		this.spuChannelType = orderRes.getSkuOrderList().get(0).getSpuInfo().getChannelType();
+		this.platformType = orderRes.getMainSpuInfo() == null ? null : orderRes.getMainSpuInfo().getPlatformType();
+		this.storeId = orderRes.getStoreId();
+		this.memberId = orderRes.getMemberId();
+		this.setOrderNo(orderRes.getOrderNo());
+		this.setOrderId(orderRes.getId());
+		this.setSupplierId(orderRes.getSupplierId());
+		this.setChannelId(orderRes.getChannelId());
 		this.setSupplierAmount(supplierAmount);
 		this.setGoodsAmount(goodsAmount);
 		this.setStoreAmount(storeAmount);
         // 售后总额 = 各明细售后金额 + 运费 (freightAmount 为 Integer 分入参)
         this.setRefundAmount(refundAmount.add(freightAmount));
-        this.setServiceAmount(orderVO.getAmount() == null ? null : orderVO.getAmount().getServiceAmount());
+        this.setServiceAmount(orderRes.getAmount().getServiceAmount());
 		this.setFreightAmount(freightAmount);
 		this.setRefundState(RefundEnum.State.CHANNEL_WAIT);
 		this.setRefundStateLog(RefundEnum.State.CHANNEL_WAIT.getCodeStr());

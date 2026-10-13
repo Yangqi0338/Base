@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.order.model.event;
 
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -40,14 +41,12 @@ public class OrderGoodsSoldEvent implements Serializable {
     private Long storeId;
 
     /** 订单类型
-     * @ext 取 {@code OrderEnum.OrderType#getCode()}
      */
-    private Integer orderType;
+    private OrderEnum.OrderType orderType;
 
     /** 订单状态
-     * @ext 取 {@code OrderEnum.State#getCode()}; 支付成功事件恒为"待发货"侧状态
      */
-    private Integer orderState;
+    private OrderEnum.State orderState;
 
     /** 订单总额 */
     private Money totalAmount;

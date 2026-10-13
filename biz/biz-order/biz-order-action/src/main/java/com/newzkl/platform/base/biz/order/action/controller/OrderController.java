@@ -1,5 +1,4 @@
 package com.newzkl.platform.base.biz.order.action.controller;
-import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.action.cmd.OrderCmd;
@@ -7,26 +6,30 @@ import com.newzkl.platform.base.biz.order.application.service.CommitOrder;
 import com.newzkl.platform.base.biz.order.application.service.OrderService;
 import com.newzkl.platform.base.biz.order.application.service.QueryService;
 import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
-import com.newzkl.platform.base.biz.order.model.dto.OrderAgg;
 import com.newzkl.platform.base.biz.order.model.req.*;
 import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
 import com.newzkl.platform.base.biz.order.model.res.OrderCreateRes;
-import com.newzkl.platform.base.common.core.model.req.CodeCommand;
-import com.newzkl.platform.base.common.ddd.facade.PayBaseResult;
-import com.newzkl.platform.base.biz.order.model.vo.*;
-import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
-import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
+import com.newzkl.platform.base.biz.order.model.vo.OrderRes;
+import com.newzkl.platform.base.biz.order.model.vo.OrderStateCountVO;
 import com.newzkl.platform.base.common.core.logistics.LogisticsCompany;
 import com.newzkl.platform.base.common.core.logistics.LogisticsMethod;
 import com.newzkl.platform.base.common.core.logistics.LogisticsTrack;
+import com.newzkl.platform.base.common.core.model.req.CodeCommand;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
+import com.newzkl.platform.base.common.ddd.facade.PayBaseResult;
+import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.*;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
 
 /**
  * 交易-订单
@@ -85,7 +88,7 @@ public class OrderController {
      */
     @PostMapping("commitMemberPayment")
     @FuncPermission("提交订单")
-    public PlatformResult<OrderAgg> commitMemberPrePayOrder(@RequestBody @Validated CommitMemberOrderCommand command) {
+    public PlatformResult<OrderRes> commitMemberPrePayOrder(@RequestBody @Validated CommitMemberOrderCommand command) {
         command.setAccountId(SecurityUtils.getAccountId());
         return PlatformResult.success(commitOrder.commitMemberPrePayOrder(command));
     }
@@ -175,12 +178,12 @@ public class OrderController {
      * @return 交易单聚合分页
      */
     @PostMapping("orderPage")
-    public PlatformResult<Page<OrderAggVO>> orderPage(@RequestBody OrderQuery orderQuery) {
+    public PlatformResult<Page<OrderRes>> orderPage(@RequestBody OrderQuery orderQuery) {
         boolean b = appendOrderQuery(orderQuery);
         if (!b) {
             return PlatformResult.success(new Page<>());
         }
-        Page<OrderAggVO> listOrder = queryService.orderAggVOList(orderQuery);
+        Page<OrderRes> listOrder = queryService.orderAggVOList(orderQuery);
         return PlatformResult.success(listOrder);
     }
 
@@ -191,9 +194,9 @@ public class OrderController {
      * @return 交易单聚合
      */
     @GetMapping("orderVO")
-    public PlatformResult<OrderAggVO> orderVO(@RequestParam("orderNo") String orderNo) {
-        OrderAggVO orderAggVO = queryService.orderAggVO(orderNo);
-        return PlatformResult.success(orderAggVO);
+    public PlatformResult<OrderRes> orderVO(@RequestParam("orderNo") String orderNo) {
+        OrderRes orderRes = queryService.orderAggVO(orderNo);
+        return PlatformResult.success(orderRes);
     }
 
     /**

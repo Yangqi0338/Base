@@ -95,29 +95,25 @@ public class RefundDomainImpl implements RefundDomain {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public RefundCreateRes refundCreate(RefundCommand refundCommand, OrderAggVO orderAggVO) {
+    public RefundCreateRes refundCreate(RefundCommand refundCommand, OrderRes orderRes) {
         RefundCreateRes refundCreateRes = new RefundCreateRes();
         List<String> skuOrderNoList = new ArrayList<>();
-        //订单
-        OrderVO orderVO = orderAggVO.getOrderVO();
-        //skuId
-        List<Long> skuIds = refundCommand.getRefundItemCommandList().stream().map(RefundItemCommand::getSkuId).toList();
         //订单检查
-        if(OrderEnum.State.SUCCESS == orderVO.getOrderState()
-            || OrderEnum.State.CLOSE == orderVO.getOrderState()){
+        if(OrderEnum.State.SUCCESS == orderRes.getOrderState()
+            || OrderEnum.State.CLOSE == orderRes.getOrderState()){
             ThrowsException.exception(RefundErrorCode.ORDER_STATE_CANNOT);
         }
         //会订货平台订单进入派发中及之后的状态不允许申请售后
-        OrderSpuInfo mainSpuInfo = orderVO.getMainSpuInfo();
+        OrderSpuInfo mainSpuInfo = orderRes.getMainSpuInfo();
         if(mainSpuInfo != null && ThirdPartyOrderEnum.PlatformTypeEnum.HUI_DING_HUO == mainSpuInfo.getPlatformType()
-            && orderVO.getOrderState().getCode() >= OrderEnum.State.SENDING.getCode()){
+            && orderRes.getOrderState().getCode() >= OrderEnum.State.SENDING.getCode()){
             ThrowsException.exception(RefundErrorCode.OUTER_ORDER_SENDING_CANNOT);
         }
         //SKU订单售后信息查询
-        List<SkuRefundDTO> skuRefundResList = orderRepository.skuRefundResList(orderVO.getOrderNo(), null);
+        List<SkuRefundDTO> skuRefundResList = orderRepository.skuRefundResList(orderRes.getOrderNo(), null);
         Map<Long, SkuRefundDTO> skuRefundResMap = skuRefundResList.stream().collect(Collectors.toMap(SkuRefundDTO::getSkuId, Function.identity()));
         //SPU维度售后信息查询(SpuOrder 层折叠后按 order + spu 聚合)
-        List<OrderRefundRes> spuRefundResList = refundRepository.orderRefundResList(orderVO.getOrderNo(), null);
+        List<OrderRefundRes> spuRefundResList = refundRepository.orderRefundResList(orderRes.getOrderNo(), null);
         Map<Long, OrderRefundRes> spuRefundResMap = spuRefundResList.stream().collect(Collectors.toMap(OrderRefundRes::getSpuId, Function.identity()));
         //运费金额
         Money freightAmount = Money.ZERO;
@@ -163,20 +159,20 @@ public class RefundDomainImpl implements RefundDomain {
         }
         //初始化售后单 supplierDomain.supplier(edit.getId())
         RefundDTO refund = new RefundDTO();
-        refund.init(refundCommand, orderAggVO, skuRefundResMap, freightAmount);
+        refund.init(refundCommand, orderRes, skuRefundResMap, freightAmount);
         refund.setRefundState(getRefundInitState(refundCommand.getIdentity(),
                 mainSpuInfo == null ? null : mainSpuInfo.getChannelType()));
-        refund.setFromOrderState(orderVO.getOrderState());
+        refund.setFromOrderState(orderRes.getOrderState());
 
         // 补充拓展信息
         RefundExt refundExt = new RefundExt();
-        if (orderVO.getOrderExt() != null){
-            OrderExt orderExt = orderVO.getOrderExt();
+        OrderExt orderExt = orderRes.getOrderExt();
+        if (orderExt != null){
             refundExt.setStoreName(orderExt.getStoreName());
             refundExt.setStoreHead(orderExt.getStoreHead());
         }
         if (StrUtil.isAllBlank(refundExt.getStoreName(),refundExt.getStoreHead())) {
-            List<StoreRPCVO> storeList = goodsApi.batchQueryStoreInfo(Collections.singletonList(orderVO.getStoreId()));
+            List<StoreRPCVO> storeList = goodsApi.batchQueryStoreInfo(Collections.singletonList(orderRes.getStoreId()));
             if (CollUtil.isNotEmpty(storeList)) {
                 StoreRPCVO store = storeList.get(0);
                 refundExt.setStoreName(store.getName());

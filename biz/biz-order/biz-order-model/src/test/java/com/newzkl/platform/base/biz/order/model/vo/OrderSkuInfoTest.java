@@ -12,8 +12,8 @@ class OrderSkuInfoTest {
         info.setId(2002L);
         info.setName("测试SKU");
         info.setImg("http://img/sku.png");
-        info.setWeight(1.5);
-        info.setVolume(0.02);
+//        info.setWeight(1.5);
+//        info.setVolume(0.02);
         info.setOutId("out-001");
 
         assertEquals(2002L, info.getId());

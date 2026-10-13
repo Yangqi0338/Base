@@ -9,20 +9,13 @@ import com.newzkl.platform.base.biz.order.facade.model.order.OrderStateRecordRPC
 import com.newzkl.platform.base.biz.order.facade.model.order.RefundOperationRecordRPC;
 import com.newzkl.platform.base.biz.order.infrastructure.dao.order.SkuOrderDAO;
 import com.newzkl.platform.base.biz.order.infrastructure.entity.SkuOrderDO;
-import com.newzkl.platform.base.biz.order.model.dto.OrderAgg;
-import com.newzkl.platform.base.biz.order.model.dto.OrderDTO;
 import com.newzkl.platform.base.biz.order.model.dto.RefundDTO;
 import com.newzkl.platform.base.biz.order.model.dto.SkuCountDTO;
-import com.newzkl.platform.base.biz.order.model.dto.SkuOrderDTO;
 import com.newzkl.platform.base.biz.order.model.event.*;
 import com.newzkl.platform.base.biz.order.model.req.DeliverCommand;
 import com.newzkl.platform.base.biz.order.model.req.query.SkuOrderQuery;
 import com.newzkl.platform.base.biz.order.model.support.api.order.RefundPassEvent;
-import com.newzkl.platform.base.biz.order.model.vo.OrderAmountVO;
-import com.newzkl.platform.base.biz.order.model.vo.OrderSkuInfo;
-import com.newzkl.platform.base.biz.order.model.vo.OrderSpuInfo;
-import com.newzkl.platform.base.biz.order.model.vo.OrderVO;
-import com.newzkl.platform.base.biz.order.model.vo.RefundItemVO;
+import com.newzkl.platform.base.biz.order.model.vo.*;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mq.infrastructure.utils.MQUtil;
 import com.newzkl.platform.base.common.core.mq.model.constant.MQ;
@@ -30,8 +23,8 @@ import com.newzkl.platform.base.common.core.mq.model.enums.MQEnum;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -103,38 +96,36 @@ public class LocalMessageApiImpl implements LocalMessageApi {
     }
 
     @Override
-    public void publishOrderGoodsSold(OrderAgg orderAgg, LocalDateTime occurredAt) {
-        if (orderAgg == null || orderAgg.getOrder() == null) {
+    public void publishOrderGoodsSold(OrderRes orderRes, LocalDateTime occurredAt) {
+        if (orderRes == null) {
             return;
         }
         // 整单一条消息: 订单头 + 全部 SKU 行(仅投影, 不筛选不聚合), 维度取值交订阅方自行归集
-        OrderDTO order = orderAgg.getOrder();
         OrderGoodsSoldEvent event = new OrderGoodsSoldEvent();
-        event.setOrderId(order.getId());
-        event.setOrderNo(order.getOrderNo());
-        event.setChannelId(order.getChannelId());
-        event.setMemberId(order.getMemberId());
-        event.setStoreId(order.getStoreId());
-        event.setOrderType(order.getOrderType() == null ? null : order.getOrderType().getCode());
-        event.setOrderState(order.getOrderState() == null ? null : order.getOrderState().getCode());
-        OrderAmountVO orderAmount = order.getAmount();
-        event.setTotalAmount(orderAmount == null ? null : orderAmount.getTotalAmount());
-        event.setGoodsAmount(orderAmount == null ? null : orderAmount.getGoodsAmount());
-        event.setSupplierAmount(orderAmount == null ? null : orderAmount.getSupplierAmount());
-        event.setStoreAmount(orderAmount == null ? null : orderAmount.getStoreAmount());
-        event.setServiceAmount(orderAmount == null ? null : orderAmount.getServiceAmount());
-        event.setFreightAmount(orderAmount == null ? null : orderAmount.getFreightAmount());
-        event.setDiscountAmount(orderAmount == null ? null : orderAmount.getDiscountAmount());
-        event.setChannelPayAmount(orderAmount == null ? null : orderAmount.getChannelPayAmount());
-        event.setPayAmount(orderAmount == null ? null : orderAmount.getPayAmount());
-        event.setPayTime(order.getPayTime());
+        event.setOrderId(orderRes.getId());
+        event.setOrderNo(orderRes.getOrderNo());
+        event.setChannelId(orderRes.getChannelId());
+        event.setMemberId(orderRes.getMemberId());
+        event.setStoreId(orderRes.getStoreId());
+        event.setOrderType(orderRes.getOrderType());
+        event.setOrderState(orderRes.getOrderState());
+        OrderAmountVO orderAmount = orderRes.getAmount();
+        event.setTotalAmount(orderAmount.getTotalAmount());
+        event.setGoodsAmount(orderAmount.getGoodsAmount());
+        event.setSupplierAmount(orderAmount.getSupplierAmount());
+        event.setStoreAmount(orderAmount.getStoreAmount());
+        event.setServiceAmount(orderAmount.getServiceAmount());
+        event.setFreightAmount(orderAmount.getFreightAmount());
+        event.setDiscountAmount(orderAmount.getDiscountAmount());
+        event.setChannelPayAmount(orderAmount.getChannelPayAmount());
+        event.setPayAmount(orderAmount.getPayAmount());
+        event.setPayTime(orderRes.getPayTime());
         event.setOccurredAt(occurredAt != null ? occurredAt : LocalDateTime.now());
-        event.setOrderItemList(orderAgg.getSkuOrderList() == null ? null
-                : orderAgg.getSkuOrderList().stream().map(LocalMessageApiImpl::toSoldItem).toList());
+        event.setOrderItemList(orderRes.getSkuOrderList().stream().map(LocalMessageApiImpl::toSoldItem).toList());
         fillMarketIds(event.getOrderItemList());
         MQUtil.send(MQ.Tag.ORDER_GOODS_SOLD, event);
         log.info("订单商品售出事件已投递 tag={} orderId={} orderNo={} itemCount={} occurredAt={}",
-                MQ.Tag.ORDER_GOODS_SOLD, order.getId(), order.getOrderNo(),
+                MQ.Tag.ORDER_GOODS_SOLD, orderRes.getId(), orderRes.getOrderNo(),
                 CollUtil.size(event.getOrderItemList()), event.getOccurredAt());
     }
 
@@ -172,7 +163,7 @@ public class LocalMessageApiImpl implements LocalMessageApi {
     /**
      * SKU 订单行 → 售出明细行(枚举转 code; 字段同名者不足以覆盖, 故显式投影)
      */
-    private static OrderGoodsSoldItem toSoldItem(SkuOrderDTO skuOrder) {
+    private static OrderGoodsSoldItem toSoldItem(SkuOrderVO skuOrder) {
         OrderGoodsSoldItem item = new OrderGoodsSoldItem();
         item.setSkuOrderId(skuOrder.getId());
         item.setSkuOrderNo(skuOrder.getSkuOrderNo());
@@ -183,31 +174,31 @@ public class LocalMessageApiImpl implements LocalMessageApi {
         OrderSkuInfo skuInfo = skuOrder.getSkuInfo();
         OrderSpuInfo spuInfo = skuOrder.getSpuInfo();
         OrderAmountVO amount = skuOrder.getAmount();
-        item.setOutSpuId(spuInfo == null ? null : spuInfo.getOutId());
-        item.setOutSkuId(skuInfo == null ? null : skuInfo.getOutId());
+        item.setOutSpuId(spuInfo.getOutId());
+        item.setOutSkuId(skuInfo.getOutId());
         item.setSupplierId(skuOrder.getSupplierId());
         item.setStoreId(skuOrder.getStoreId());
         item.setCount(skuOrder.getCount());
         item.setDeliverCount(skuOrder.getDeliverCount());
         item.setRefundingCount(skuOrder.getRefundingCount());
         item.setRefundedCount(skuOrder.getRefundedCount());
-        item.setOrderState(skuOrder.getOrderState() == null ? null : skuOrder.getOrderState().getCode());
-        item.setSpuChannelType(spuInfo == null || spuInfo.getChannelType() == null ? null : spuInfo.getChannelType().getCode());
-        item.setSkuSupplierPrice(skuInfo == null ? null : skuInfo.getSupplierPrice());
-        item.setSkuSalePrice(skuInfo == null ? null : skuInfo.getSalePrice());
-        item.setSkuStorePrice(skuInfo == null ? null : skuInfo.getStorePrice());
-        item.setSupplierAmount(amount == null ? null : amount.getSupplierAmount());
-        item.setGoodsAmount(amount == null ? null : amount.getGoodsAmount());
-        item.setStoreAmount(amount == null ? null : amount.getStoreAmount());
-        item.setFreightAmount(amount == null ? null : amount.getFreightAmount());
-        item.setDiscountAmount(amount == null ? null : amount.getDiscountAmount());
-        item.setTotalAmount(amount == null ? null : amount.getTotalAmount());
-        item.setTotalServiceChange(amount == null ? null : amount.getServiceAmount());
-        item.setSpuName(spuInfo == null ? null : spuInfo.getName());
-        item.setSpuImg(spuInfo == null ? null : spuInfo.getImg());
-        item.setSkuName(skuInfo == null ? null : skuInfo.getName());
-        item.setSkuImg(skuInfo == null ? null : skuInfo.getImg());
-        item.setSkuSaleAttribute(skuInfo == null ? null : skuInfo.getSaleAttribute());
+        item.setOrderState(skuOrder.getOrderState());
+        item.setSpuChannelType(spuInfo.getChannelType());
+        item.setSkuSupplierPrice(skuInfo.getSupplierPrice());
+        item.setSkuSalePrice(skuInfo.getSalePrice());
+        item.setSkuStorePrice(skuInfo.getStorePrice());
+        item.setSupplierAmount(amount.getSupplierAmount());
+        item.setGoodsAmount(amount.getGoodsAmount());
+        item.setStoreAmount(amount.getStoreAmount());
+        item.setFreightAmount(amount.getFreightAmount());
+        item.setDiscountAmount(amount.getDiscountAmount());
+        item.setTotalAmount(amount.getTotalAmount());
+        item.setTotalServiceChange(amount.getServiceAmount());
+        item.setSpuName(spuInfo.getName());
+        item.setSpuImg(spuInfo.getImg());
+        item.setSkuName(skuInfo.getName());
+        item.setSkuImg(skuInfo.getImg());
+        item.setSkuSaleAttribute(skuInfo.getSaleAttribute());
         return item;
     }
 
@@ -249,7 +240,7 @@ public class LocalMessageApiImpl implements LocalMessageApi {
     }
 
     @Override
-    public void sendOrderNewRecordEvent(List<OrderDTO> orderList, OrderEnum.State beforeOrderState, OrderEnum.State afterOrderState, Long operatorId, AccountEnum.Identity operatorRoleId) {
+    public void sendOrderNewRecordEvent(List<OrderVO> orderList, OrderEnum.State beforeOrderState, OrderEnum.State afterOrderState, Long operatorId, AccountEnum.Identity operatorRoleId) {
         orderList.forEach(order -> {
             OrderStateRecordRPC orderStateRecordRPC = new OrderStateRecordRPC();
             orderStateRecordRPC.setOrderNo(order.getOrderNo());
@@ -259,7 +250,7 @@ public class LocalMessageApiImpl implements LocalMessageApi {
             orderStateRecordRPC.setBeforeStateDesc(beforeOrderState.getValue());
             orderStateRecordRPC.setAfterOrderState(afterOrderState);
             orderStateRecordRPC.setAfterStateDesc(afterOrderState.getValue());
-            orderStateRecordRPC.setOrdererId(order.getAccountId());
+            orderStateRecordRPC.setOrdererId(order.getMemberId());
             orderStateRecordRPC.setOperatorId(operatorId);
             orderStateRecordRPC.setOperatorRoleId(operatorRoleId);
             orderStateRecordRPC.setRoleDesc(operatorRoleId.getValue());

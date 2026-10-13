@@ -1,6 +1,6 @@
 package com.newzkl.platform.base.biz.order.model.res;
 
-import com.newzkl.platform.base.biz.order.model.dto.OrderAgg;
+import com.newzkl.platform.base.biz.order.model.vo.OrderRes;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -28,7 +28,7 @@ public class OrderCreateRes implements Serializable {
     /**
      * 交易单聚合
      */
-    private OrderAgg orderAgg;
+    private OrderRes orderAgg;
 
     /**
      * 支付倒计时
@@ -36,7 +36,7 @@ public class OrderCreateRes implements Serializable {
     private Long remainTime;
 
 
-    public OrderCreateRes(Long orderId, String orderNo, OrderEnum.State orderState, OrderAgg orderAgg) {
+    public OrderCreateRes(Long orderId, String orderNo, OrderEnum.State orderState, OrderRes orderAgg) {
         this.orderId = orderId;
         this.orderNo = orderNo;
         this.orderState = orderState;

@@ -114,6 +114,13 @@ public class Money extends cn.hutool.core.math.Money implements JSONString {
     }
 
     /**
+     * 判定是否为零
+     */
+    public static boolean isZero(Money money) {
+        return isNull(money) && money.equals(ZERO);
+    }
+
+    /**
      * 父类返回 hutool Money, 取 cent 重新包装为子类
      */
     private static Money wrap(cn.hutool.core.math.Money m) {

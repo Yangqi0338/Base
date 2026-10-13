@@ -169,20 +169,6 @@ public class SettleRepositoryImpl implements SettleRepository {
     }
 
     @Override
-    public SettleRecordDetailVO settleRecordDetailVO(Long id) {
-        SettleRecordDetailVO settleRecordDetailVO = new SettleRecordDetailVO();
-        SettleRecordDO settleRecordDO = settleRecordDAO.selectById(id);
-
-        SettleRecordItemQuery settleRecordItemQuery = new SettleRecordItemQuery();
-        settleRecordItemQuery.setSettleRecordId(id);
-        List<SettleRecordItemDO> settleRecordItemDOS = settleRecordItemDAO.selectList(settleRecordItemDAO.getLw(settleRecordItemQuery));
-        List<SettleRecordItemVO> settleRecordItemVOS = TransferUtils.transfers(settleRecordItemDOS, SettleRecordItemVO.class);
-        settleRecordDetailVO.setSettleRecordVO(TransferUtils.transfer(settleRecordDO, SettleRecordVO.class));
-        settleRecordDetailVO.setSettleRecordItemVOList(settleRecordItemVOS);
-        return settleRecordDetailVO;
-    }
-
-    @Override
     public Page<SettleRecordItemDTO> settleRecordItemPage(SettleRecordItemQuery query) {
         Page<SettleRecordItemDO> doPage = settleRecordItemDAO.selectPage(RepositorySupport.page(query), settleRecordItemDAO.getLw(query));
         return TransferUtils.transferPage(doPage, SettleRecordItemDTO.class);

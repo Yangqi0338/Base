@@ -1,7 +1,6 @@
 package com.newzkl.platform.base.biz.order.model.vo;
 
 import cn.hutool.core.util.DesensitizedUtil;
-import cn.hutool.json.JSONUtil;
 
 import com.newzkl.platform.base.common.core.utils.common.PatternUtil;
 import lombok.Data;
@@ -13,11 +12,8 @@ import java.util.List;
  * @author KC
  */
 @Data
-public class OrderAggVO {
-    /**
-     * 交易单
-     */
-    private OrderVO orderVO;
+public class OrderRes extends OrderVO {
+
     /**
      * sku 订单
      */
@@ -27,8 +23,8 @@ public class OrderAggVO {
      * 收货信息脱敏
      */
     public void doDesensitized() {
-        String phone = DesensitizedUtil.mobilePhone(orderVO.getShipPhone());
-        orderVO.setShipPhone(phone);
-        orderVO.setChannelName(PatternUtil.desensitized(orderVO.getChannelName(), 3, 2));
+        String phone = DesensitizedUtil.mobilePhone(this.getShipPhone());
+        this.setShipPhone(phone);
+        this.setChannelName(PatternUtil.desensitized(this.getChannelName(), 3, 2));
     }
 }

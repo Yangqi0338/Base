@@ -539,6 +539,18 @@ public class BizUtil {
     }
 
     /**
+     * 按比例(百分数)计算金额, ratio 为百分数 (如 5 表示 5%)
+     * @ext ratio 为百分数(如 5 表示 5%), 返回计算后的金额
+     */
+    public static Money percent(Money value, Double ratio, int scale){
+        if (Money.isZero(value) || ratio == null) {
+            return Money.ZERO;
+        }
+
+        return value.radioMul(BigDecimal.valueOf(ratio).divide(BIG_100, scale, RoundingMode.HALF_UP));
+    }
+
+    /**
      * 根据分转换为元，默认使用2位小数，不足的用0补齐，向下取整
      *
      * @param value 分

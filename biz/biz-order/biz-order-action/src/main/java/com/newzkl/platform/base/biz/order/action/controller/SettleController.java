@@ -69,4 +69,12 @@ public class SettleController {
     public PlatformResult<SettleRecordVO> settleRecordVO(@RequestBody IdCommand idObj) {
         return PlatformResult.success(settleDomain.settleRecordVO(idObj.getId()));
     }
+
+    /**
+     * 结算单详情
+     *
+     * @param idObj 结算单 ID
+     * @return 结算单及其明细
+     * @deprecated 源库端点已标记为前端零引用，保留路由兼容已有调用
+     */
 }

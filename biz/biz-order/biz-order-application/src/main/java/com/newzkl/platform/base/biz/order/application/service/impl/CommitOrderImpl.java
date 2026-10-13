@@ -12,15 +12,12 @@ import com.newzkl.platform.base.biz.order.domain.adapt.api.PurseApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
 import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
 import com.newzkl.platform.base.biz.order.domain.service.ShipAddressDomain;
-import com.newzkl.platform.base.biz.order.model.dto.OrderAgg;
 import com.newzkl.platform.base.biz.order.model.dto.OrderDTO;
 import com.newzkl.platform.base.biz.order.model.req.*;
-import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
 import com.newzkl.platform.base.biz.order.model.res.OrderCreateRes;
 import com.newzkl.platform.base.biz.order.model.res.ShipAddressRes;
 import com.newzkl.platform.base.biz.order.model.support.api.order.OrderGoodsCheckV2Res;
-import com.newzkl.platform.base.biz.order.model.vo.OrderAggVO;
-import com.newzkl.platform.base.biz.order.model.vo.OrderVO;
+import com.newzkl.platform.base.biz.order.model.vo.OrderRes;
 import com.newzkl.platform.base.biz.order.model.vo.SkuOrderVO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
@@ -111,24 +108,23 @@ public class CommitOrderImpl implements CommitOrder {
     @Transactional(rollbackFor = Exception.class)
     public OrderCreateRes createOrderAgain(List<String> orderNoList) {
         for (String orderNo : orderNoList) {
-            OrderAggVO orderAggVO = queryService.orderAggVO(orderNo);
-            OrderVO orderVO = orderAggVO.getOrderVO();
-            List<SkuOrderVO> skuOrderList = orderAggVO.getSkuOrderList();
-            if (orderVO == null){
+            OrderRes orderRes = queryService.orderAggVO(orderNo);
+            if (orderRes == null){
                 ThrowsException.exception(BaseErrorCode.NODATA);
             }
+            List<SkuOrderVO> skuOrderList = orderRes.getSkuOrderList();
             OrderCreateCommand orderCreateCommand = new OrderCreateCommand();
-            orderCreateCommand.setOrderType(orderVO.getOrderType());
-            orderCreateCommand.setShipVO(orderVO.getShipVO());
-            orderCreateCommand.setChannelId(orderVO.getChannelId());
+            orderCreateCommand.setOrderType(orderRes.getOrderType());
+            orderCreateCommand.setShipVO(orderRes.getShipVO());
+            orderCreateCommand.setChannelId(orderRes.getChannelId());
             List<OrderItemCommand> orderGoodsList = new ArrayList<>();
             skuOrderList.forEach(skuOrder -> {
-                StoreGoodsDetailOutVO storeGoodsRpcVO = goodsApi.selectBySkuId(orderVO.getChannelId(), orderVO.getStoreId(), skuOrder.getSkuId());
+                StoreGoodsDetailOutVO storeGoodsRpcVO = goodsApi.selectBySkuId(orderRes.getChannelId(), orderRes.getStoreId(), skuOrder.getSkuId());
                 orderGoodsList.add(new OrderItemCommand(storeGoodsRpcVO.getId(), skuOrder.getSkuId(), skuOrder.getCount()));
             });
             orderCreateCommand.setOrderGoodsList(orderGoodsList);
             MemberOrderCreateCommand memberOrderCreateCommand = new MemberOrderCreateCommand();
-            memberOrderCreateCommand.setStoreId(orderVO.getStoreId());
+            memberOrderCreateCommand.setStoreId(orderRes.getStoreId());
             memberOrderCreateCommand.setAccountId(SecurityUtils.getAccountId());
             memberOrderCreateCommand.setUserName(SecurityUtils.getUsername());
             memberOrderCreateCommand.setNickName(SecurityUtils.getNickName());
@@ -203,7 +199,7 @@ public class CommitOrderImpl implements CommitOrder {
 
     @Override
     @DistributedLock("'memberRefund:' + #consumerPaymentCommand.accountId + ':' + #consumerPaymentCommand.storeId")
-    public OrderAgg commitMemberPrePayOrder(CommitMemberOrderCommand consumerPaymentCommand) {
+    public OrderRes commitMemberPrePayOrder(CommitMemberOrderCommand consumerPaymentCommand) {
 
         // 查缓存
         OrderCreateRes order = orderDomain.getPrePayOrder(
@@ -220,31 +216,28 @@ public class CommitOrderImpl implements CommitOrder {
         orderRepository.delPrePayOrder(
                 new MemberOrderCreateCommand(consumerPaymentCommand.getStoreId(), consumerPaymentCommand.getAccountId()));
         // 落库发下单消息
-        localMessageApi.orderExpireClose(order.getOrderAgg().getOrder().getOrderNo());
+        localMessageApi.orderExpireClose(order.getOrderAgg().getOrderNo());
         return order.getOrderAgg();
     }
 
     @Override
     public PayBaseResult memberPayOrder(PayMemberOrderCommand command) {
-        OrderQuery query = new OrderQuery();
-        query.setOrderNo(command.getOrderNo());
-        OrderAgg orderAgg = orderDomain.orderAgg(query);
-        OrderDTO order = orderAgg.getOrder();
-        if (Objects.isNull(order)) {
+        OrderRes orderRes = orderDomain.orderAggVO(command.getOrderNo());
+        if (Objects.isNull(orderRes)) {
             throw new PlatformException(BaseErrorCode.NODATA);
         }
 
         // 组装支付对象
-        OrderPayReq orderPayReq = buildOrderPayReq(order, command.getPaymentType());
+        OrderPayReq orderPayReq = buildOrderPayReq(orderRes, command.getPaymentType());
         // 调用支付API
         WxMiniPayResult payBaseResult = orderPayApi.orderPay(orderPayReq);
-        orderDomain.batchUpdateOrderState(Collections.singletonList(order.getOrderNo()), OrderEnum.State.NEW, OrderEnum.State.MEMBER_WAIT_PAY, null);
+        orderDomain.batchUpdateOrderState(Collections.singletonList(orderRes.getOrderNo()), OrderEnum.State.NEW, OrderEnum.State.MEMBER_WAIT_PAY, null);
         OrderDTO orderUpdate = new OrderDTO();
-        orderUpdate.setId(order.getId());
+        orderUpdate.setId(orderRes.getId());
         orderUpdate.setPayTime(LocalDateTime.now());
         orderUpdate.setPayType(command.getPaymentType());
         orderDomain.orderEdit(orderUpdate);
-        localMessageApi.sendOrderNewRecordEvent(Collections.singletonList(order), OrderEnum.State.NEW,OrderEnum.State.MEMBER_WAIT_PAY,SecurityUtils.getAccountId(),SecurityUtils.getIdentity());
+        localMessageApi.sendOrderNewRecordEvent(Collections.singletonList(orderRes), OrderEnum.State.NEW, OrderEnum.State.MEMBER_WAIT_PAY,SecurityUtils.getAccountId(),SecurityUtils.getIdentity());
 
         return payBaseResult;
     }
@@ -267,9 +260,9 @@ public class CommitOrderImpl implements CommitOrder {
 
             if (Objects.nonNull(orderCreateRes) && Objects.nonNull(orderCreateRes.getOrderAgg())) {
                 // 缓存逻辑：复用领域层核心校验
-                OrderAgg orderAgg = orderCreateRes.getOrderAgg();
-                Map<Long, Money> goodsFreight = orderDomain.validateOrderShipChange(orderAgg, shipVO);
-                orderDomain.validateFreightUnchanged(orderAgg, goodsFreight);
+                OrderRes orderRes = orderCreateRes.getOrderAgg();
+                Map<Long, Money> goodsFreight = orderDomain.validateOrderShipChange(orderRes, shipVO);
+                orderDomain.validateFreightUnchanged(orderRes, goodsFreight);
 
                 // 线程安全更新缓存地址
                 OrderCreateRes newOrder = copyAndUpdateShipInfo(orderCreateRes,shipVO);
@@ -290,7 +283,7 @@ public class CommitOrderImpl implements CommitOrder {
     }
 
     // 订单支付请求构建方法
-    private OrderPayReq buildOrderPayReq(OrderDTO order, PaymentEnum.PayType payType) {
+    private OrderPayReq buildOrderPayReq(OrderRes order, PaymentEnum.PayType payType) {
         OrderPayReq orderPayReq = new OrderPayReq();
         orderPayReq.setOrderNo(order.getOrderNo());
         orderPayReq.setConsumeType(EarningsEnum.ConsumeType.GOODS);
@@ -334,18 +327,12 @@ public class CommitOrderImpl implements CommitOrder {
      * 复制对象并更新收货地址（解决线程安全问题）
      */
     private OrderCreateRes copyAndUpdateShipInfo(OrderCreateRes original, ShipVO shipVO) {
-        // 建议使用BeanUtils.copyProperties或自定义拷贝，避免浅拷贝
         OrderCreateRes copy = new OrderCreateRes();
-        // 拷贝原有属性
-        copy.setOrderAgg(original.getOrderAgg());
 
-        // 深拷贝订单对象，修改收货地址
-        OrderAgg orderAgg = copy.getOrderAgg();
-        OrderDTO order = orderAgg.getOrder();
-        OrderDTO newOrder = new OrderDTO();
-        BeanUtils.copyProperties(order, newOrder);
-        newOrder.setShipVO(shipVO);
-        orderAgg.setOrder(newOrder);
+        // 拷贝原有属性
+        OrderRes orderRes = TransferUtils.transfer(original.getOrderAgg(), OrderRes.class);
+        orderRes.setShipVO(shipVO);
+        copy.setOrderAgg(orderRes);
 
         return copy;
     }

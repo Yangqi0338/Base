@@ -23,13 +23,13 @@ public interface QueryService {
      * @param orderNo
      * @return
      */
-    OrderAggVO orderAggVO(String orderNo);
+    OrderRes orderAggVO(String orderNo);
     /**
      * 交易单聚合分页
      * @param orderQuery
      * @return
      */
-    Page<OrderAggVO> orderAggVOList(OrderQuery orderQuery);
+    Page<OrderRes> orderAggVOList(OrderQuery orderQuery);
     /**
      * 交易单用户关系信息
      *

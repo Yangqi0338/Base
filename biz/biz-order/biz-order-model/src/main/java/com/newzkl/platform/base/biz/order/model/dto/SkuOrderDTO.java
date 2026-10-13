@@ -7,12 +7,14 @@ import com.newzkl.platform.base.biz.order.model.vo.OrderSkuInfo;
 import com.newzkl.platform.base.biz.order.model.vo.OrderSpuInfo;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.newzkl.platform.base.common.ddd.facade.ChannelNowServiceFeeRes;
 import com.newzkl.platform.base.common.ddd.facade.SettlementConfigVO;
 import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum;
+import com.newzkl.platform.base.common.ddd.utils.BizUtil;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -128,23 +130,12 @@ public class SkuOrderDTO extends BaseDTO {
     private static final BigDecimal BIG_100 = new BigDecimal(100);
 
     /**
-     * 按比例(百分数)计算金额, ratio 为百分数 (如 5 表示 5%)
-     * @ext ratio 为百分数(如 5 表示 5%), 返回计算后的金额
-     */
-    public static Money percent(Money value, Double ratio){
-        if (value == null || value.isNull() || ratio == null) {
-            return Money.ZERO;
-        }
-        return Money.of(NumberUtil.div(NumberUtil.mul(BigDecimal.valueOf(ratio), BigDecimal.valueOf(value.getCent())), BIG_100).longValue());
-    }
-
-    /**
      * 根据服务费配置构建订单服务费(落 amount.serviceAmount)
      */
     public void buildServiceChange(ChannelNowServiceFeeRes channelNowServiceFee) {
         if (this.amount == null) {
             this.amount = OrderAmountVO.init();
         }
-        this.amount.setServiceAmount(percent(this.amount.getGoodsAmount(), channelNowServiceFee.getPlatformNowValue()));
+        this.amount.setServiceAmount(BizUtil.percent(this.amount.getGoodsAmount(), channelNowServiceFee.getPlatformNowValue(), 2));
     }
 }

@@ -103,8 +103,6 @@ public interface SettleRepository {
      */
     void alterWaitSettleFreightTimeNode(String orderNo, Long settleNodeTime);
 
-    SettleRecordDetailVO settleRecordDetailVO(Long id);
-
     Page<SettleRecordItemDTO> settleRecordItemPage(SettleRecordItemQuery settleRecordItemQuery);
 
     Integer closeSettleOrder(String skuOrderNo, Long refundId);

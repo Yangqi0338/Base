@@ -17,34 +17,31 @@ import com.newzkl.platform.base.biz.order.facade.model.api.order.*;
 import com.newzkl.platform.base.biz.order.facade.model.hdh.ItemInfo;
 import com.newzkl.platform.base.biz.order.facade.model.hdh.OrderCallbackRequest;
 import com.newzkl.platform.base.biz.order.facade.model.hdh.PkgInfo;
-import com.newzkl.platform.base.biz.order.facade.model.order.*;
-import com.newzkl.platform.base.biz.order.model.dto.OrderAgg;
-import com.newzkl.platform.base.biz.order.model.dto.OrderDTO;
+import com.newzkl.platform.base.biz.order.facade.model.order.OrderRelationVO;
+import com.newzkl.platform.base.biz.order.facade.model.order.OrderStateRecordRPC;
+import com.newzkl.platform.base.biz.order.facade.model.order.OrderStateVO;
 import com.newzkl.platform.base.biz.order.model.dto.OrderStateRecordEntity;
-import com.newzkl.platform.base.biz.order.model.req.DeliverCommand;
-import com.newzkl.platform.base.biz.order.model.req.DeliverItemCommand;
-import com.newzkl.platform.base.biz.order.model.req.MemberOrderCreateCommand;
-import com.newzkl.platform.base.biz.order.model.req.OrderCreateCommand;
-import com.newzkl.platform.base.biz.order.model.req.OrderItemCommand;
+import com.newzkl.platform.base.biz.order.model.req.*;
 import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.RefundQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SkuOrderQuery;
 import com.newzkl.platform.base.biz.order.model.res.OrderCreateRes;
+import com.newzkl.platform.base.biz.order.model.vo.OrderRes;
 import com.newzkl.platform.base.biz.order.model.vo.OrderVO;
-import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
-import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
 import com.newzkl.platform.base.biz.order.model.vo.SkuOrderVO;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
+import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
-import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.domain.utils.COrderStateMachine;
 import com.newzkl.platform.base.common.ddd.facade.ApiSkuVO;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum;
+import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
@@ -108,10 +105,10 @@ public class OrderFacadeImpl implements OrderFacade {
     public ApiOrderAggVO apiDetail(Long accountId, String outOrderNo) {
         OrderQuery orderQuery = new OrderQuery();
         orderQuery.setOutOrderNo(outOrderNo);
-        OrderAgg orderAgg = orderDomain.orderAgg(orderQuery);
+        OrderRes orderRes = orderDomain.orderAggVO(orderQuery);
         ApiOrderAggVO apiOrderAggVO = new ApiOrderAggVO();
-        apiOrderAggVO.setOrder(TransferUtils.transfer(orderAgg.getOrder(), ApiOrderVO.class));
-        apiOrderAggVO.setOrderItem(TransferUtils.transfers(orderAgg.getSkuOrderList(), ApiSkuOrderVO.class));
+        apiOrderAggVO.setOrder(TransferUtils.transfer(orderRes, ApiOrderVO.class));
+        apiOrderAggVO.setOrderItem(TransferUtils.transfers(orderRes.getSkuOrderList(), ApiSkuOrderVO.class));
         return apiOrderAggVO;
     }
 
@@ -189,8 +186,8 @@ public class OrderFacadeImpl implements OrderFacade {
         orderNoList.forEach(orderNo -> {
             OrderQuery query = new OrderQuery();
             query.setOrderNo(orderNo);
-            OrderDTO orderDTO = orderDomain.orderAgg(query).getOrder();
-            localMessageApi.sendOrderNewRecordEvent(Collections.singletonList(orderDTO), OrderEnum.State.MEMBER_WAIT_PAY, OrderEnum.State.CHANNEL_WAIT_PAY, AccountEnum.Identity.PLATFORM.getCode(), AccountEnum.Identity.PLATFORM);
+            OrderRes orderRes = orderDomain.orderAggVO(orderNo);
+            localMessageApi.sendOrderNewRecordEvent(Collections.singletonList(orderRes), OrderEnum.State.MEMBER_WAIT_PAY, OrderEnum.State.CHANNEL_WAIT_PAY, AccountEnum.Identity.PLATFORM.getCode(), AccountEnum.Identity.PLATFORM);
         });
     }
 
@@ -229,30 +226,29 @@ public class OrderFacadeImpl implements OrderFacade {
         // 2. 查询订单（确保存在）—— 经 domain 聚合读, 不直连 repository
         OrderQuery query = new OrderQuery();
         query.setOrderNo(userOrderNum);
-        OrderAgg orderAgg = orderDomain.orderAgg(query);
-        OrderDTO orderDTO = orderAgg == null ? null : orderAgg.getOrder();
-        if (orderDTO == null) {
+        OrderRes orderRes = orderDomain.orderAggVO(userOrderNum);
+        if (orderRes == null) {
             log.warn("未查询到订单，外部订单号：{}", userOrderNum);
             return false;
         }
-        log.info("查询到订单，ID：{}，当前状态：{}", orderDTO.getId(), orderDTO.getOrderState());
+        log.info("查询到订单，ID：{}，当前状态：{}", orderRes.getId(), orderRes.getOrderState());
 
         // 3. 三方状态码映射为我方状态码
         Integer thirdPartyCode = callbackRequest.getOrderStatusCode();
         OrderEnum.State ourCode = ThirdPartyOrderEnum.ThirdPartyStateMapping.getOurCodeByThirdPartyCode(thirdPartyCode);
         if (ourCode == null) {
-            log.warn("三方状态码映射失败，三方码：{}，订单ID：{}", thirdPartyCode, orderDTO.getId());
+            log.warn("三方状态码映射失败，三方码：{}，订单ID：{}", thirdPartyCode, orderRes.getId());
             return false;
         }
 
         // 4. 状态机校验转换合法性
-        OrderEnum.State currentState = orderDTO.getOrderState();
+        OrderEnum.State currentState = orderRes.getOrderState();
         if (currentState == null) {
-            log.warn("状态解析失败，当前状态码：{}，目标状态码：{}，订单ID：{}", null, ourCode, orderDTO.getId());
+            log.warn("状态解析失败，当前状态码：{}，目标状态码：{}，订单ID：{}", null, ourCode, orderRes.getId());
             return false;
         }
         if (currentState == ourCode) {
-            log.info("订单状态未变更，无需处理，订单ID：{}，状态：{}", orderDTO.getId(), currentState.getValue());
+            log.info("订单状态未变更，无需处理，订单ID：{}，状态：{}", orderRes.getId(), currentState.getValue());
             return true;
         }
         OrderEnum.State validatedTarget;
@@ -260,7 +256,7 @@ public class OrderFacadeImpl implements OrderFacade {
             validatedTarget = COrderStateMachine.transition(currentState, ourCode);
         } catch (IllegalArgumentException e) {
             log.error("状态转换非法，订单ID：{}，当前状态：{}，目标状态：{}，原因：{}",
-                    orderDTO.getId(), currentState.getValue(), ourCode.getValue(), e.getMessage());
+                    orderRes.getId(), currentState.getValue(), ourCode.getValue(), e.getMessage());
             return false;
         }
         if (ourCode == OrderEnum.State.WAIT_RECEIVE) {
@@ -270,10 +266,10 @@ public class OrderFacadeImpl implements OrderFacade {
                 String expressCompany = pkgInfo.getExpressCompany();
                 List<ItemInfo> itemList = pkgInfo.getItemList();
                 List<String> skuIdList = itemList.stream().map(ItemInfo::getSkuId).collect(Collectors.toList());
-                orderDeliver(skuIdList, orderDTO, expressCompany, expressNum, itemList);
+                orderDeliver(skuIdList, orderRes, expressCompany, expressNum, itemList);
             });
         }
-        log.info("订单状态更新成功，订单ID：{}，{}→{}", orderDTO.getId(), currentState.getValue(), validatedTarget.getValue());
+        log.info("订单状态更新成功，订单ID：{}，{}→{}", orderRes.getId(), currentState.getValue(), validatedTarget.getValue());
         return true;
     }
 
@@ -345,7 +341,7 @@ public class OrderFacadeImpl implements OrderFacade {
      * @param expressNo          快递单号
      * @param itemList           回调商品信息列表 (含外部SKU + 发货数量)
      */
-    private void orderDeliver(List<String> outSkuIdList, OrderDTO order, String expressCompanyName, String expressNo,
+    private void orderDeliver(List<String> outSkuIdList, OrderRes order, String expressCompanyName, String expressNo,
                               List<ItemInfo> itemList) {
         String orderNo = order == null ? null : order.getOrderNo();
         if (CollUtil.isEmpty(outSkuIdList) || orderNo == null || StrUtil.isBlank(expressNo)

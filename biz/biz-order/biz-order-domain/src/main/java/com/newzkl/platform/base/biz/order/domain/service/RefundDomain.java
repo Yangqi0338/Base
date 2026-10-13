@@ -23,10 +23,10 @@ public interface RefundDomain {
     /**
      * 创建
      * @param refundCommand
-     * @param orderAggVO
+     * @param orderRes
      * @return
      */
-    RefundCreateRes refundCreate(RefundCommand refundCommand, OrderAggVO orderAggVO);
+    RefundCreateRes refundCreate(RefundCommand refundCommand, OrderRes orderRes);
     /**
      * 拒绝售后 api接口用
      * @param refundId

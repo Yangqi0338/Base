@@ -14,8 +14,7 @@ import com.newzkl.platform.base.biz.order.model.req.RefundCommand;
 import com.newzkl.platform.base.biz.order.model.res.RefundAuditRes;
 import com.newzkl.platform.base.biz.order.model.res.RefundCreateRes;
 import com.newzkl.platform.base.biz.order.model.vo.RefundItemVO;
-import com.newzkl.platform.base.biz.order.model.vo.OrderAggVO;
-import com.newzkl.platform.base.biz.order.model.vo.OrderVO;
+import com.newzkl.platform.base.biz.order.model.vo.OrderRes;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
@@ -62,15 +61,15 @@ public class RefundServiceImpl implements RefundService {
             ThrowsException.exception(BaseErrorCode.PARAM, "售后单备注不能超过300字！");
         }
         //查询订单
-        OrderAggVO orderAggVO = queryService.orderAggVO(refundCommand.getOrderNo());
+        OrderRes orderRes = queryService.orderAggVO(refundCommand.getOrderNo());
         //售后单创建
-        RefundCreateRes refundCreateRes = refundDomain.refundCreate(refundCommand, orderAggVO);
+        RefundCreateRes refundCreateRes = refundDomain.refundCreate(refundCommand, orderRes);
         RefundDTO refund = refundCreateRes.getRefund();
         // 发送协商记录
         localMessageApi.sendRefundOperationRecord(refund, RefundEnum.State.CHANNEL_WAIT, RefundEnum.State.CHANNEL_WAIT, RefundEnum.RefundOperateTypeEnum.LAUNCH_REFUND);
 //        refundOperationRecordRPC.setOperationType(Tag.OperationType.CREATE);
         //如果是派发中订单, 售后自动通过
-        if (OrderEnum.State.SENDING == orderAggVO.getOrderVO().getOrderState()) {
+        if (OrderEnum.State.SENDING == orderRes.getOrderState()) {
             audit(AccountEnum.Identity.SUPPLIER, refundCreateRes.getRefundId(), null, CommonEnum.YesOrNo.YES, null, false);
         }
         return refundCreateRes.getRefundId();
@@ -83,32 +82,31 @@ public class RefundServiceImpl implements RefundService {
             ThrowsException.exception(BaseErrorCode.PARAM, "售后单备注不能超过300字！");
         }
         //查询订单
-        OrderAggVO orderAggVO = queryService.orderAggVO(refundCommand.getOrderNo());
-        OrderVO orderVO = orderAggVO.getOrderVO();
-        if (Objects.isNull(orderVO)) {
+        OrderRes orderRes = queryService.orderAggVO(refundCommand.getOrderNo());
+        if (Objects.isNull(orderRes)) {
             ThrowsException.exception(OrderErrorCode.NOT_EXISTS, "订单不存在！");
         }
         if (refundCommand.getRefundType() == RefundEnum.RefundType.MONEY) {
             Set<OrderEnum.State> moneyOrderStates = OrderEnum.State.getMoneyOrderStates();
-            if (!moneyOrderStates.contains(orderVO.getOrderState())) {
+            if (!moneyOrderStates.contains(orderRes.getOrderState())) {
                 ThrowsException.exception(BaseErrorCode.CUSTOM, "当前状态不能发起仅退款！");
             }
         } else if (refundCommand.getRefundType() == RefundEnum.RefundType.MONEY_GOODS) {
             Set<OrderEnum.State> moneyGoodsOrderStates = OrderEnum.State.getMoneyGoodsOrderStates();
-            if (!moneyGoodsOrderStates.contains(orderVO.getOrderState())) {
+            if (!moneyGoodsOrderStates.contains(orderRes.getOrderState())) {
                 ThrowsException.exception(BaseErrorCode.CUSTOM, "当前状态不能发起退货退款！");
             }
         } else {
             ThrowsException.exception(OrderErrorCode.REFUND_FAIL, "售后单类型错误！");
         }
         //售后单创建
-        RefundCreateRes refundCreateRes = refundDomain.refundCreate(refundCommand, orderAggVO);
+        RefundCreateRes refundCreateRes = refundDomain.refundCreate(refundCommand, orderRes);
         RefundDTO refund = refundCreateRes.getRefund();
         // 发送协商记录
         localMessageApi.sendRefundOperationRecord(refund, RefundEnum.State.CHANNEL_WAIT, RefundEnum.State.CHANNEL_WAIT, RefundEnum.RefundOperateTypeEnum.LAUNCH_REFUND);
 //        refundOperationRecordRPC.setOperationType(Tag.OperationType.CREATE);
         //如果是派发中订单, 售后自动通过
-        if (OrderEnum.State.SENDING == orderAggVO.getOrderVO().getOrderState()) {
+        if (OrderEnum.State.SENDING == orderRes.getOrderState()) {
             audit(AccountEnum.Identity.SUPPLIER, refundCreateRes.getRefundId(), null, CommonEnum.YesOrNo.YES, null, false);
         }
         return refundCreateRes.getRefundId();

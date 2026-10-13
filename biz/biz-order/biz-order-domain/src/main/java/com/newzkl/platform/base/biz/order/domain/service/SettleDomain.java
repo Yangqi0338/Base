@@ -104,4 +104,5 @@ public interface SettleDomain {
      * @return 结算单值对象
      */
     SettleRecordVO settleRecordVO(Long settleRecordId);
+
 }

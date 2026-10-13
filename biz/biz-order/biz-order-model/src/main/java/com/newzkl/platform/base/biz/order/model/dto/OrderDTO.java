@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.order.model.dto;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.newzkl.platform.base.biz.order.model.vo.OrderAmountVO;
 import com.newzkl.platform.base.biz.order.model.vo.OrderSpuInfo;
+import com.newzkl.platform.base.biz.order.model.vo.SkuOrderVO;
 import com.newzkl.platform.base.common.core.model.money.Money;
 
 
@@ -149,7 +150,6 @@ public class OrderDTO extends BaseDTO {
     /**
      * SPU快照信息
      */
-    @JsonSerializable
     private List<OrderSpuInfo> spuInfoList;
 
 	/**
@@ -158,7 +158,7 @@ public class OrderDTO extends BaseDTO {
      * @param orderId 交易单ID
      * @param skuOrderAmount sku 订单明细(SpuOrder 层折叠后金额汇总源改 sku 级)
      */
-	public void init(OrderCreateCommand orderCreateCommand, Long orderId, List<SkuOrderDTO> skuOrderAmount) {
+	public void init(OrderCreateCommand orderCreateCommand, Long orderId, List<SkuOrderVO> skuOrderAmount) {
 		this.id = orderId;
 		this.outOrderNo = orderCreateCommand.getOutOrderNo();
 		this.shipVO = orderCreateCommand.getShipVO();
@@ -171,7 +171,7 @@ public class OrderDTO extends BaseDTO {
 
 		// 金额汇总: sku 级金额值对象逐项累加, 再算派生金额
 		OrderAmountVO amount = OrderAmountVO.buildAmount(
-				skuOrderAmount.stream().map(SkuOrderDTO::getAmount).collect(java.util.stream.Collectors.toList()));
+				skuOrderAmount.stream().map(SkuOrderVO::getAmount).collect(java.util.stream.Collectors.toList()));
 		// 渠道商支付 = 选品 + 服务费; 订单金额(会员显示) = 会员支付 = 铺货 + 运费 - 优惠
 		amount.setChannelPayAmount(amount.getGoodsAmount().add(amount.getServiceAmount()));
 		amount.setTotalAmount(amount.getStoreAmount().add(amount.getFreightAmount()).subtract(amount.getDiscountAmount()));
@@ -186,7 +186,7 @@ public class OrderDTO extends BaseDTO {
 		this.spuInfoList = List.of(orderSpuInfo);
 
 		this.storeSkuId = skuOrderAmount.stream()
-                .map(SkuOrderDTO::getStoreSkuId)
+                .map(SkuOrderVO::getStoreSkuId)
                 .filter(Objects::nonNull)
                 .map(String::valueOf)
                 .distinct()
@@ -194,7 +194,7 @@ public class OrderDTO extends BaseDTO {
 
         // 聚合门店SPU(store_goods dataType=0) ID集合(逗号分隔)
 		this.storeSpuId = skuOrderAmount.stream()
-				.map(SkuOrderDTO::getStoreSpuId)
+				.map(SkuOrderVO::getStoreSpuId)
 				.filter(Objects::nonNull)
 				.map(String::valueOf)
 				.distinct()

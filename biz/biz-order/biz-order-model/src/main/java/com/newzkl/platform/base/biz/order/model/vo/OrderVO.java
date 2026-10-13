@@ -100,11 +100,11 @@ public class OrderVO extends BaseRes {
     /**
      * SPU信息
      */
-    private List<OrderSpuInfo> spuInfo;
+    private List<OrderSpuInfo> spuInfoList;
 
     @JsonUnwrapped(prefix = "spu")
     public OrderSpuInfo getMainSpuInfo(){
-        return CollUtil.getFirst(spuInfo);
+        return CollUtil.getFirst(spuInfoList);
     }
 
     /**

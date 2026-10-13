@@ -1,9 +1,9 @@
 package com.newzkl.platform.base.biz.order.application.service;
 
 
-import com.newzkl.platform.base.biz.order.model.dto.OrderAgg;
 import com.newzkl.platform.base.biz.order.model.req.*;
 import com.newzkl.platform.base.biz.order.model.res.OrderCreateRes;
+import com.newzkl.platform.base.biz.order.model.vo.OrderRes;
 import com.newzkl.platform.base.common.ddd.facade.PayBaseResult;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 
@@ -48,7 +48,7 @@ public interface CommitOrder {
      * @param consumerPaymentCommand
      * @return
      */
-    OrderAgg commitMemberPrePayOrder(CommitMemberOrderCommand consumerPaymentCommand);
+    OrderRes commitMemberPrePayOrder(CommitMemberOrderCommand consumerPaymentCommand);
 
     /**
      * 支付

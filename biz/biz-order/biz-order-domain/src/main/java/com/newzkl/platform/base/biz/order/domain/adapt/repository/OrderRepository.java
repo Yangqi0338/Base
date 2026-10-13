@@ -73,7 +73,6 @@ public interface OrderRepository {
      * @param orderNO 交易单号
      * @return 交易单聚合
      */
-    OrderAggVO orderAggVO(String orderNO);
     /**
      * 批量修改订单状态
      *
