@@ -16,8 +16,8 @@ import java.util.List;
 /**
  * 生成商品详情页（商详套图）请求
  *
- * <p>基于商品图与商品信息批量产出商详套图, 商品类目决定场景匹配, 质量档位决定生成效果;
- * 按张计费, 出图张数为本场景的商详套图张数</p>
+ * <p>基于商品图与商品信息产出商品首图与商详套图两类素材, 商品类目决定场景匹配, 质量档位决定生成效果;
+ * 按出图类型分别选张数, 至少选一类, 按两类张数合计计费</p>
  */
 @Data
 @NoArgsConstructor
@@ -54,13 +54,20 @@ public class AiImageSuitGenerateReq {
     private AiEnum.ImageClassify imageContentType;
 
     /**
-     * 出图张数
-     * @ext 商详套图张数, 1-8, 按张计费
+     * 商品首图张数
+     * @ext 可选; 对应出图类型 imageType=1, 1-8, 与商详套图张数至少填一项
      */
-    @NotNull
     @Min(1)
     @Max(8)
-    private Integer count;
+    private Integer coverCount;
+
+    /**
+     * 商详套图张数
+     * @ext 可选; 对应出图类型 imageType=5, 1-8, 与商品首图张数至少填一项
+     */
+    @Min(1)
+    @Max(8)
+    private Integer detailCount;
 
     /**
      * 生图质量档位
@@ -70,7 +77,7 @@ public class AiImageSuitGenerateReq {
 
     /**
      * 生成图比例
-     * @ext 可选, 空取供应商默认 3:4
+     * @ext 可选, 空取模型场景配置支持比例首项
      */
     @Pattern(regexp = "1:1|3:4|4:3|9:16|16:9")
     private String ratio;

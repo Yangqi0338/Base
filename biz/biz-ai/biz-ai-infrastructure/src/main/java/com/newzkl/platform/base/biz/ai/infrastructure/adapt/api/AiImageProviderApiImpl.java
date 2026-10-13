@@ -50,6 +50,11 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
     private static final int STATUS_REVIEW_REJECTED = -2;
 
     /**
+     * 出图类型: 商品首图
+     */
+    private static final int IMAGE_TYPE_COVER = 1;
+
+    /**
      * 出图类型: 商详套图
      */
     private static final int IMAGE_TYPE_DETAIL_SUIT = 5;
@@ -108,7 +113,7 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
     /**
      * 提交生成商品详情页任务（商详套图）
      *
-     * <p>只接入必填参数、商详套图类型与可选比例: 商品类目随商品图下发, 出图张数即商详套图张数</p>
+     * <p>只接入必填参数、出图类型配置与可选比例: 商品类目随商品图下发, 出图张数按类型分别下发</p>
      *
      * @param command 绘制指令
      * @return 提交响应
@@ -122,7 +127,7 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
         return huiwaImageClient.submitItemDetailPics(nonce(),
                 toDetailItemImagesJson(command.getImageUrls(), suit.getImageContentType()),
                 command.getItemDescription(), taskQuality,
-                toDetailPageImageTypeConfigsJson(command.getCount()), command.getRatio());
+                toDetailPageImageTypeConfigsJson(suit), command.getRatio());
     }
 
     /**
@@ -183,17 +188,32 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
     /**
      * 组装绘蛙出图类型配置列表 JSON
      *
-     * <p>本次仅接入商详套图类型, 出图张数取任务张数</p>
+     * <p>按请求的出图类型张数组装, 计数为空或非正的类型不下发</p>
      *
-     * @param outputSize 商详套图出图张数
+     * @param suit 商详套图专属参数(含商品首图与商详套图张数)
      * @return JSON 数组字符串
      */
-    private static String toDetailPageImageTypeConfigsJson(Integer outputSize) {
+    private static String toDetailPageImageTypeConfigsJson(AiImageSuitSpec suit) {
         JSONArray array = new JSONArray();
-        array.add(new JSONObject()
-                .set("imageType", IMAGE_TYPE_DETAIL_SUIT)
-                .set("outputSize", outputSize));
+        addDetailPageImageType(array, IMAGE_TYPE_COVER, suit.getCoverCount());
+        addDetailPageImageType(array, IMAGE_TYPE_DETAIL_SUIT, suit.getDetailCount());
         return array.toString();
+    }
+
+    /**
+     * 追加一个出图类型配置项
+     *
+     * @param array 出图类型配置列表
+     * @param type  出图类型码
+     * @param count 出图张数, 空或非正跳过
+     */
+    private static void addDetailPageImageType(JSONArray array, int type, Integer count) {
+        if (count == null || count <= 0) {
+            return;
+        }
+        array.add(new JSONObject()
+                .set("imageType", type)
+                .set("outputSize", count));
     }
 
     /**

@@ -60,9 +60,10 @@ public class AiImageServiceImpl implements AiImageService {
 
     @Override
     public AiImageGenerateRes generateSuit(Long accountId, AiImageSuitGenerateReq req) {
-        AiImageSuitSpec suit = new AiImageSuitSpec(req.getImageContentType(), req.getTaskQuality());
+        AiImageSuitSpec suit = new AiImageSuitSpec(req.getImageContentType(), req.getTaskQuality(),
+                req.getCoverCount(), req.getDetailCount());
         AiImageDrawRequest drawRequest = new AiImageDrawRequest(req.getModelId(), AiEnum.ImageScene.SUIT, req.getImageUrls(),
-                req.getProductFeatures(), req.getCount(), suit, null, req.getRatio(), null, req.getIdempotentKey());
+                req.getProductFeatures(), null, suit, null, req.getRatio(), null, req.getIdempotentKey());
         return aiImageDomain.create(accountId, drawRequest);
     }
 

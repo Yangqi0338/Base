@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.ai.domain.image;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawCommand;
 import com.newzkl.platform.base.biz.ai.model.image.AiImagePrice;
+import com.newzkl.platform.base.biz.ai.model.image.AiImageSuitSpec;
 
 /**
  * 生图按张计费规则
@@ -47,13 +48,26 @@ public final class AiImagePricingRule {
     /**
      * 计费张数
      *
+     * <p>商详套图按出图类型的张数合计, 其余场景取通用出图张数</p>
+     *
      * @param command 绘制指令
      * @return 该任务实际产出并计费的图片张数
      */
     public static int quantity(AiImageDrawCommand command) {
         return switch (command.getScene()) {
-            case SCENE, WHITE_BG, SUIT -> count(command.getCount());
+            case SCENE, WHITE_BG -> count(command.getCount());
+            case SUIT -> suitCount(command.getSuit());
         };
+    }
+
+    /**
+     * 商详套图计费张数(商品首图 + 商详套图)
+     *
+     * @param suit 套图专属参数
+     * @return 两类型张数之和, 参数缺失按 0
+     */
+    private static int suitCount(AiImageSuitSpec suit) {
+        return suit == null ? 0 : count(suit.getCoverCount()) + count(suit.getDetailCount());
     }
 
     /**

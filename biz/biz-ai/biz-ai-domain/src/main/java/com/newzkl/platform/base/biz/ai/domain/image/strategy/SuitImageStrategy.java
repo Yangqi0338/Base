@@ -13,8 +13,8 @@ import org.springframework.stereotype.Component;
 /**
  * 商品详情页（商详套图）策略
  *
- * <p>基于商品图与商品信息批量产出商详套图, 商品类目决定场景匹配, 质量档位决定生成效果;
- * 质量档缺省优先取场景扩展配置, 均未指定时回退「效果更优」; 出图张数由请求决定并按张计费</p>
+ * <p>基于商品图与商品信息产出商品首图与商详套图, 商品类目决定场景匹配, 质量档位决定生成效果;
+ * 质量档缺省优先取场景扩展配置, 均未指定时回退「效果更优」; 出图张数按类型分别指定并按张计费</p>
  */
 @Component
 public class SuitImageStrategy implements AiImageSceneStrategy {
@@ -39,10 +39,25 @@ public class SuitImageStrategy implements AiImageSceneStrategy {
         if (input == null || input.getImageContentType() == null) {
             throw new PlatformException(BaseErrorCode.PARAM.getCode(), "商品类目不能为空");
         }
+        // 两类出图类型至少选一类, 否则无可产出素材且计费张数为 0
+        if (!positive(input.getCoverCount()) && !positive(input.getDetailCount())) {
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "商品首图与商详套图张数至少填一项");
+        }
         AiEnum.ImageTaskQuality taskQuality = input.getTaskQuality() != null
                 ? input.getTaskQuality() : DEFAULT_TASK_QUALITY;
-        AiImageSuitSpec spec = new AiImageSuitSpec(input.getImageContentType(), taskQuality);
+        AiImageSuitSpec spec = new AiImageSuitSpec(input.getImageContentType(), taskQuality,
+                input.getCoverCount(), input.getDetailCount());
         return new AiImageDrawCommand(req.getModelId(), AiEnum.ImageScene.SUIT, req.getImageUrls(),
-                itemDescription, req.getCount(), spec, null, req.getRatio(), null);
+                itemDescription, null, spec, null, req.getRatio(), null);
+    }
+
+    /**
+     * 张数是否为正
+     *
+     * @param count 张数
+     * @return 非空且大于 0 返回 true
+     */
+    private static boolean positive(Integer count) {
+        return count != null && count > 0;
     }
 }

@@ -41,7 +41,7 @@ public class AiImageDrawCommand {
 
     /**
      * 出图张数
-     * @ext 场景图、套图与换背景使用
+     * @ext 场景图与换背景使用; 套图按类型张数走 suit
      */
     private Integer count;
 

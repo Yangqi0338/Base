@@ -4,6 +4,7 @@ import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONArray;
+import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiImageMetaApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiImageProviderApi;
@@ -35,7 +36,9 @@ import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * AI 做图领域服务
@@ -95,6 +98,18 @@ public class AiImageDomain {
      * 输入摘要长度上限
      */
     private static final int SUMMARY_MAX_LENGTH = 200;
+
+    /**
+     * 商详套图出图类型码: 商品首图
+     * @ext 对应绘蛙出图类型, 与场景扩展配置 ext.imageTypes[].type 同口径
+     */
+    private static final int TYPE_COVER = 1;
+
+    /**
+     * 商详套图出图类型码: 商详套图
+     * @ext 对应绘蛙出图类型, 与场景扩展配置 ext.imageTypes[].type 同口径
+     */
+    private static final int TYPE_DETAIL_SUIT = 5;
 
     /**
      * 输入图每边最小像素
@@ -244,10 +259,12 @@ public class AiImageDomain {
                                                           com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO config) {
         String ratio = command.getRatio();
         String resolution = command.getResolution();
-        // 默认值不落库: 请求未传时取各支持列表首项, 仅场景图适用(换背景输出跟随原图, 商详套图不支持分辨率)
-        if (command.getScene() == AiEnum.ImageScene.SCENE) {
+        // 默认值不落库: 请求未传时取各支持列表首项, 场景图与套图适用比例(换背景输出跟随原图, 套图不支持分辨率)
+        if (command.getScene() == AiEnum.ImageScene.SCENE || command.getScene() == AiEnum.ImageScene.SUIT) {
             ratio = StrUtil.isBlank(request.getRatio()) && config.getRatios() != null
                     && !config.getRatios().isEmpty() ? config.getRatios().get(0) : ratio;
+        }
+        if (command.getScene() == AiEnum.ImageScene.SCENE) {
             resolution = StrUtil.isBlank(request.getResolution()) && config.getResolutions() != null
                     && !config.getResolutions().isEmpty() ? config.getResolutions().get(0) : resolution;
         }
@@ -401,6 +418,83 @@ public class AiImageDomain {
         }
         validateBackground(command, config);
         validateSuitQuality(command, config);
+        validateSuitOutputTypes(command, config);
+    }
+
+    /**
+     * 校验商详套图各出图类型的张数是否在场景扩展配置范围内
+     *
+     * <p>扩展配置未声明出图类型时不限制; 类型须在配置列表内, 张数不超过该类型出图张数上限</p>
+     *
+     * @param command 绘图指令
+     * @param config  模型场景配置
+     */
+    private static void validateSuitOutputTypes(AiImageDrawCommand command,
+                                               com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO config) {
+        if (command.getScene() != AiEnum.ImageScene.SUIT || command.getSuit() == null) {
+            return;
+        }
+        Map<Integer, Integer> allowed = extImageTypeMax(config.getExt());
+        if (allowed.isEmpty()) {
+            return;
+        }
+        checkSuitTypeCount(command.getSuit().getCoverCount(), TYPE_COVER, allowed, "商品首图");
+        checkSuitTypeCount(command.getSuit().getDetailCount(), TYPE_DETAIL_SUIT, allowed, "商详套图");
+    }
+
+    /**
+     * 校验单个出图类型的张数
+     *
+     * @param count   该类型张数, 空表示不产出该类型
+     * @param type    出图类型码
+     * @param allowed 配置允许的出图类型码 → 出图张数上限
+     * @param label   类型展示名
+     */
+    private static void checkSuitTypeCount(Integer count, int type, Map<Integer, Integer> allowed, String label) {
+        if (count == null) {
+            return;
+        }
+        if (count <= 0) {
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), label + "张数须大于0");
+        }
+        Integer max = allowed.get(type);
+        if (max == null) {
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), label + "出图类型不在模型场景支持范围");
+        }
+        if (count > max) {
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), label + "张数超过模型场景限制");
+        }
+    }
+
+    /**
+     * 从场景扩展配置取出图类型码 → 出图张数上限
+     *
+     * @param ext 扩展配置 JSON
+     * @return 类型码映射, 未配置或非法返回空映射
+     */
+    private static Map<Integer, Integer> extImageTypeMax(String ext) {
+        if (StrUtil.isBlank(ext)) {
+            return Map.of();
+        }
+        try {
+            JSONArray array = JSONUtil.parseObj(ext).getJSONArray("imageTypes");
+            if (array == null) {
+                return Map.of();
+            }
+            Map<Integer, Integer> max = new LinkedHashMap<>();
+            for (Object item : array) {
+                if (item instanceof JSONObject type) {
+                    Integer code = type.getInt("type");
+                    Integer outputSizeMax = type.getInt("outputSizeMax");
+                    if (code != null && outputSizeMax != null) {
+                        max.put(code, outputSizeMax);
+                    }
+                }
+            }
+            return max;
+        } catch (Exception e) {
+            return Map.of();
+        }
     }
 
     /**
