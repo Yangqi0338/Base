@@ -32,7 +32,7 @@ public class PromptTemplateController {
     private final PromptTemplateDomain domain;
 
     /**
-     * 新增提示词模板
+     * 新增或编辑提示词模板
      *
      * @param req 模板内容
      * @return 新模板主键

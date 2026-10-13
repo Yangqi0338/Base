@@ -58,18 +58,30 @@ public final class AiModelSceneConfigValidator {
         }
         checkUpperLimit(code, "商品图数量上限", scene.getInputImageCount(),
                 AiModelSceneCapability.inputImageCountMax(code));
-        checkLowerLimit(code, "商品图数量上限", scene.getInputImageCount());
+        checkLowerLimit(code, "商品图数量上限", scene.getInputImageCount(), 1);
         checkUpperLimit(code, "描述字符数上限", scene.getDescriptionLimit(),
                 AiModelSceneCapability.textLimitMax(code));
-        checkLowerLimit(code, "描述字符数上限", scene.getDescriptionLimit());
+        checkLowerLimit(code, "描述字符数上限", scene.getDescriptionLimit(), 1);
         checkUpperLimit(code, "出图数量上限", scene.getOutputCountLimit(),
                 AiModelSceneCapability.outputCountMax(code));
-        checkLowerLimit(code, "出图数量上限", scene.getOutputCountLimit());
-        if (scene.getInputImageSizeMb() != null
-                && scene.getInputImageSizeMb() > AiModelSceneCapability.IMAGE_SIZE_MB_MAX) {
-            reject(code, "单张图大小上限不得超过 " + AiModelSceneCapability.IMAGE_SIZE_MB_MAX + " MB");
+        checkLowerLimit(code, "出图数量上限", scene.getOutputCountLimit(), 1);
+        if (scene.getInputImageSizeMaxKb() != null
+                && scene.getInputImageSizeMaxKb() > AiModelSceneCapability.IMAGE_SIZE_KB_MAX) {
+            reject(code, "单张图大小上限不得超过 " + AiModelSceneCapability.IMAGE_SIZE_KB_MAX + " KB");
         }
-        checkLowerLimit(code, "单张图大小上限", scene.getInputImageSizeMb());
+        checkLowerLimit(code, "单张图大小上限", scene.getInputImageSizeMaxKb(), 1);
+        // 大小下限是绘蛙硬约束(不小于 20KB), 配置值低于 20 即等于放开该约束, 故下限取 20
+        checkLowerLimit(code, "单张图大小下限", scene.getInputImageSizeMinKb(),
+                AiModelSceneCapability.IMAGE_SIZE_KB_MIN);
+        // 宽高下限是绘蛙硬约束(须大于 400), 配置值等于 400 即等于放开该约束, 故下界取 401
+        checkLowerLimit(code, "输入图宽度下限", scene.getInputImageWidthMin(),
+                AiModelSceneCapability.IMAGE_PIXEL_MIN);
+        checkLowerLimit(code, "输入图高度下限", scene.getInputImageHeightMin(),
+                AiModelSceneCapability.IMAGE_PIXEL_MIN);
+        if (scene.getInputImageSizeMinKb() != null && scene.getInputImageSizeMaxKb() != null
+                && scene.getInputImageSizeMinKb() >= scene.getInputImageSizeMaxKb()) {
+            reject(code, "单张图大小下限必须小于上限");
+        }
         checkFormats(code, scene.getSupportedFormats());
         Set<String> allowedRatios = AiModelSceneCapability.ratios(code);
         checkOptions(code, "出图比例", scene.getRatios(), allowedRatios);
@@ -85,10 +97,10 @@ public final class AiModelSceneConfigValidator {
         }
     }
 
-    // 数值下限: 为空跳过, 小于 1 拒绝(领域侧兜底, 不单靠 Bean Validation)
-    private static void checkLowerLimit(AiModelSceneCode code, String label, Integer value) {
-        if (value != null && value < 1) {
-            reject(code, label + "不得小于 1");
+    // 数值下限: 为空跳过, 低于 min 拒绝(领域侧兜底, 不单靠 Bean Validation)
+    private static void checkLowerLimit(AiModelSceneCode code, String label, Integer value, int min) {
+        if (value != null && value < min) {
+            reject(code, label + "不得小于 " + min);
         }
     }
 
@@ -152,6 +164,7 @@ public final class AiModelSceneConfigValidator {
                 if (typeCode == null || !AiModelSceneCapability.DETAIL_IMAGE_TYPES.contains(typeCode)) {
                     reject(code, "出图类型仅支持 " + AiModelSceneCapability.DETAIL_IMAGE_TYPES);
                 }
+                checkOutputSizeMax(code, type.get("outputSizeMax"));
             }
         }
     }
@@ -164,6 +177,21 @@ public final class AiModelSceneConfigValidator {
         List<Integer> values = array.toList(Integer.class);
         if (!allowed.containsAll(values)) {
             reject(code, label + "仅支持 " + allowed);
+        }
+    }
+
+    // 套图出图张数上限: 未配置跳过, 非数字或超出 1~上限拒绝
+    private static void checkOutputSizeMax(AiModelSceneCode code, Object value) {
+        if (value == null) {
+            return;
+        }
+        if (!(value instanceof Number number)) {
+            reject(code, "出图张数上限须为 1~" + AiModelSceneCapability.DETAIL_IMAGE_OUTPUT_SIZE_MAX);
+            return;
+        }
+        int outputSizeMax = number.intValue();
+        if (outputSizeMax < 1 || outputSizeMax > AiModelSceneCapability.DETAIL_IMAGE_OUTPUT_SIZE_MAX) {
+            reject(code, "出图张数上限须为 1~" + AiModelSceneCapability.DETAIL_IMAGE_OUTPUT_SIZE_MAX);
         }
     }
 

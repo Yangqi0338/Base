@@ -49,11 +49,32 @@ public class AiModelSceneSaveReq {
 
     /**
      * 单张输入图大小上限
-     * @ext 单位 MB; 三场景统一单图 20KB~15MB, 且分辨率大于 400*400, 此处仅存上限
+     * @ext 单位 KB; 三场景统一单图 20KB~15360KB, 且分辨率大于 400*400, 此处仅存上限
      */
     @Min(1)
-    @Max(15)
-    private Integer inputImageSizeMb;
+    @Max(15360)
+    private Integer inputImageSizeMaxKb;
+
+    /**
+     * 单张输入图大小下限
+     * @ext 单位 KB; 三场景统一不小于 20KB, 配置值不得低于 20, 低于该值视为放开绘蛙硬约束
+     */
+    @Min(20)
+    private Integer inputImageSizeMinKb;
+
+    /**
+     * 输入图宽度下限
+     * @ext 三场景统一大于 400 像素, 配置值须大于 400, 等于或低于 400 视为放开绘蛙硬约束
+     */
+    @Min(401)
+    private Integer inputImageWidthMin;
+
+    /**
+     * 输入图高度下限
+     * @ext 三场景统一大于 400 像素, 配置值须大于 400, 等于或低于 400 视为放开绘蛙硬约束
+     */
+    @Min(401)
+    private Integer inputImageHeightMin;
 
     /**
      * 支持的输入图格式
@@ -103,7 +124,7 @@ public class AiModelSceneSaveReq {
 
     /**
      * 场景专有扩展配置
-     * @ext JSON 对象字符串; 白底图 {"supportedCategories":[2000,3000]} 取 AiImageClassify 枚举编码, 空表示不限, 生成时据此校验 classifyId; 商品套图 {"supportedTaskQualities":[2,1],"imageTypes":[{"type":5,"outputSizeMax":8}]} 质量档列表首项即默认; 场景图留空
+     * @ext JSON 对象字符串; 白底图 {"supportedCategories":[2000,3000]} 取 AiImageClassify 枚举编码, 空表示不限, 生成时据此校验 classifyId; 商品套图 {"supportedTaskQualities":[2,1],"imageTypes":[{"type":5,"outputSizeMax":8}]} 质量档列表首项即默认, outputSizeMax 取值 1~8; 场景图留空
      */
     private String ext;
 }

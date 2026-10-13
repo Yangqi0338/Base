@@ -26,7 +26,7 @@ import java.util.List;
  */
 @Repository
 @RequiredArgsConstructor
-public class PromptTemplateRepositoryImpl implements PromptTemplateRepository {
+public class PromptTemplateRepositoryImpl extends RepositorySupport implements PromptTemplateRepository {
 
     private static final int ENABLED_STATUS = 1;
 
@@ -50,8 +50,8 @@ public class PromptTemplateRepositoryImpl implements PromptTemplateRepository {
     @Override
     @Transactional
     public void replaceScenes(PromptTemplateDTO template) {
-        sceneDAO.delete(new BaseLambdaQueryWrapper<PromptTemplateSceneDO>()
-                .eq(PromptTemplateSceneDO::getTemplateId, template.getId()));
+        physicalDeleteQWrap(new BaseLambdaQueryWrapper<PromptTemplateSceneDO>()
+                .eq(PromptTemplateSceneDO::getTemplateId, template.getId()), PromptTemplateSceneDO.class);
         if (template.getSceneCodes() == null) {
             return;
         }
@@ -110,7 +110,9 @@ public class PromptTemplateRepositoryImpl implements PromptTemplateRepository {
             throw new BusinessException(BaseErrorCode.PARAM, "模板编码不可修改");
         }
         try {
-            if (dao.updateById(toEntity(template)) == 0) {
+            PromptTemplateDO entity = toEntity(template);
+            entity.setVersion(current.getVersion() == null ? 1 : current.getVersion() + 1);
+            if (dao.updateById(entity) == 0) {
                 throw new BusinessException(BaseErrorCode.NODATA, "提示词模板不存在");
             }
         } catch (DuplicateKeyException e) {
@@ -135,8 +137,8 @@ public class PromptTemplateRepositoryImpl implements PromptTemplateRepository {
         if (dao.deleteById(id) == 0) {
             throw new BusinessException(BaseErrorCode.NODATA, "提示词模板不存在");
         }
-        sceneDAO.delete(new BaseLambdaQueryWrapper<PromptTemplateSceneDO>()
-                .eq(PromptTemplateSceneDO::getTemplateId, id));
+        physicalDeleteQWrap(new BaseLambdaQueryWrapper<PromptTemplateSceneDO>()
+                .eq(PromptTemplateSceneDO::getTemplateId, id), PromptTemplateSceneDO.class);
     }
 
     private void fillScenes(PromptTemplateDTO template) {

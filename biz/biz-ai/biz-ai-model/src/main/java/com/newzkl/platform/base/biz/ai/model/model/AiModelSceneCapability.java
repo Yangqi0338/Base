@@ -18,9 +18,27 @@ public final class AiModelSceneCapability {
 
     /**
      * 单张输入图大小上限
-     * @ext 单位 MB, 三场景统一 15
+     * @ext 单位 KB, 三场景统一 15360
      */
-    public static final int IMAGE_SIZE_MB_MAX = 15;
+    public static final int IMAGE_SIZE_KB_MAX = 15 * 1024;
+
+    /**
+     * 单张输入图大小下限
+     * @ext 单位 KB, 三场景统一 20
+     */
+    public static final int IMAGE_SIZE_KB_MIN = 20;
+
+    /**
+     * 输入图宽高下限配置的最小值
+     * @ext 单位像素, 三场景统一须大于 400, 故配置下界取 401
+     */
+    public static final int IMAGE_PIXEL_MIN = 401;
+
+    /**
+     * 商详套图单个出图类型的出图张数上限
+     * @ext 对应商品套图 ext.imageTypes[].outputSizeMax
+     */
+    public static final int DETAIL_IMAGE_OUTPUT_SIZE_MAX = 8;
 
     /**
      * 允许的生图质量档

@@ -108,12 +108,7 @@ public class AiImageDomain {
      * 输入图每边最小像素
      * @ext 供应商要求分辨率大于 400*400
      */
-    private static final int IMAGE_MIN_SIDE_PIXEL = 400;
-
-    /**
-     * 单 MB 字节数
-     */
-    private static final long BYTES_PER_MB = 1024L * 1024L;
+    private static final long BYTES_PER_KB = 1024L;
 
     private final AiTaskRepository taskRepository;
     private final AiImagePromptResolver promptResolver;
@@ -329,7 +324,10 @@ public class AiImageDomain {
         if (imageUrls == null || imageUrls.isEmpty()) {
             return;
         }
-        Integer sizeLimitMb = config.getInputImageSizeMb();
+        Integer sizeLimitKb = config.getInputImageSizeMaxKb();
+        long minSizeBytes = (config.getInputImageSizeMinKb() == null ? 20 : config.getInputImageSizeMinKb()) * BYTES_PER_KB;
+        int minWidth = config.getInputImageWidthMin() == null ? 400 : config.getInputImageWidthMin();
+        int minHeight = config.getInputImageHeightMin() == null ? 400 : config.getInputImageHeightMin();
         List<String> formats = config.getSupportedFormats();
         for (String imageUrl : imageUrls) {
             AiImageMeta meta = imageMetaApi.query(imageUrl);
@@ -337,9 +335,12 @@ public class AiImageDomain {
                 log.warn("输入图元信息取不到, 跳过大小/格式/分辨率校验 url={}", imageUrl);
                 continue;
             }
-            if (sizeLimitMb != null && meta.getSizeBytes() != null
-                    && meta.getSizeBytes() > sizeLimitMb * BYTES_PER_MB) {
+            if (sizeLimitKb != null && meta.getSizeBytes() != null
+                    && meta.getSizeBytes() > sizeLimitKb * BYTES_PER_KB) {
                 throw new BusinessException(BaseErrorCode.PARAM, "输入图大小超过模型场景限制");
+            }
+            if (meta.getSizeBytes() != null && meta.getSizeBytes() < minSizeBytes) {
+                throw new BusinessException(BaseErrorCode.PARAM, "input image size below model scene limit");
             }
             if (formats != null && !formats.isEmpty()) {
                 String format = StrUtil.isBlank(meta.getFormat()) ? formatOf(imageUrl) : meta.getFormat();
@@ -348,7 +349,7 @@ public class AiImageDomain {
                 }
             }
             if (meta.getWidth() != null && meta.getHeight() != null
-                    && (meta.getWidth() <= IMAGE_MIN_SIDE_PIXEL || meta.getHeight() <= IMAGE_MIN_SIDE_PIXEL)) {
+                    && (meta.getWidth() <= minWidth || meta.getHeight() <= minHeight)) {
                 throw new BusinessException(BaseErrorCode.PARAM, "输入图分辨率需大于 400*400");
             }
         }
