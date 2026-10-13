@@ -3,6 +3,7 @@ import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.newzkl.platform.base.biz.ai.application.image.service.AiImageService;
 import com.newzkl.platform.base.biz.ai.model.image.*;
+import com.newzkl.platform.base.biz.ai.model.model.AiModelConfigRes;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
@@ -15,6 +16,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 /**
  * AI 智能做图入口（供应商工作台）
@@ -31,6 +34,21 @@ import org.springframework.web.bind.annotation.RestController;
 public class AiImageController {
 
     private final AiImageService aiImageService;
+
+    /**
+     * 查做图页可用模型与场景配置
+     *
+     * <p>做图页下拉取数口径: 模型按场景取用, 场景能力参数含出图比例、分辨率、出图数量上限、
+     * 文本内容上限, 扩展配置含白底图可用类目与商详套图质量档、出图类型;
+     * 无可用模型时返回空列表, 前端按场景显示暂无数据并置灰生成按钮</p>
+     *
+     * @return 可用模型列表
+     */
+    @PostMapping("/model/list")
+    @ApiPending
+    public PlatformResult<List<AiModelConfigRes>> modelList() {
+        return PlatformResult.success(aiImageService.modelList());
+    }
 
     /**
      * 查做图钱包概览（余额 + 各场景单价）

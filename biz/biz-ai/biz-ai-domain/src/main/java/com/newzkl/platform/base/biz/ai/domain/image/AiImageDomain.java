@@ -22,6 +22,7 @@ import com.newzkl.platform.base.biz.ai.model.image.AiImageMeta;
 import com.newzkl.platform.base.biz.ai.model.image.AiImagePrice;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageSubmitResult;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageWalletRes;
+import com.newzkl.platform.base.biz.ai.model.model.AiModelConfigRes;
 import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceDTO;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskDTO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
@@ -149,6 +150,17 @@ public class AiImageDomain {
     }
 
     /**
+     * 查做图页可用模型及各场景能力参数
+     *
+     * <p>只含运行中模型与其已启用场景, 供前端按场景取模型与出图参数</p>
+     *
+     * @return 可用模型列表, 无可用模型返回空列表
+     */
+    public List<AiModelConfigRes> availableModels() {
+        return modelConfigApi.availableImageModels();
+    }
+
+    /**
      * 发起生图任务
      *
      * <p>先判余额(不足直接引导充值, 不落任务不扣费) → 落任务 → 预扣营销金 → 提交供应商(失败重试 1 次,
@@ -240,9 +252,9 @@ public class AiImageDomain {
                     && !config.getResolutions().isEmpty() ? config.getResolutions().get(0) : resolution;
         }
         Integer count = command.getCount();
-        if (command.getScene() == AiEnum.ImageScene.SCENE && request.getCount() == null
-                && config.getOutputCountLimit() != null && config.getOutputCountLimit() > 0) {
-            count = Math.min(1, config.getOutputCountLimit());
+        // 默认值不落库: 场景图请求未传张数时取 1 张, 场景出图上限由 validateSceneConfig 校验
+        if (command.getScene() == AiEnum.ImageScene.SCENE && request.getCount() == null) {
+            count = 1;
         }
         AiImageDrawCommand result = new AiImageDrawCommand(command.getModelId(), command.getScene(),
                 command.getImageUrls(), command.getItemDescription(), count, command.getSuit(),
@@ -305,7 +317,7 @@ public class AiImageDomain {
     /**
      * 校验输入图元信息(大小/格式/分辨率)是否在场景能力范围内
      *
-     * <p>经图片地址取元信息, 取不到则跳过该图校验并记日志, 不阻塞生成</p>
+     * <p>经图片地址取元信息, 取不到即拒绝, 避免绕过大小/格式/分辨率校验</p>
      *
      * @param command 绘图指令
      * @param config  模型场景配置
@@ -324,8 +336,8 @@ public class AiImageDomain {
         for (String imageUrl : imageUrls) {
             AiImageMeta meta = imageMetaApi.query(imageUrl);
             if (meta == null) {
-                log.warn("输入图元信息取不到, 跳过大小/格式/分辨率校验 url={}", imageUrl);
-                continue;
+                log.warn("输入图元信息取不到, 拒绝生成 url={}", imageUrl);
+                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "输入图元信息读取失败, 请检查图片地址");
             }
             if (sizeLimitKb != null && meta.getSizeBytes() != null
                     && meta.getSizeBytes() > sizeLimitKb * BYTES_PER_KB) {
@@ -388,6 +400,30 @@ public class AiImageDomain {
             throw new PlatformException(BaseErrorCode.PARAM.getCode(), "输出数量超过模型场景限制");
         }
         validateBackground(command, config);
+        validateSuitQuality(command, config);
+    }
+
+    /**
+     * 校验商详套图质量档是否在场景扩展配置支持范围内
+     *
+     * <p>扩展配置未声明支持质量档时不限制</p>
+     *
+     * @param command 绘图指令
+     * @param config  模型场景配置
+     */
+    private static void validateSuitQuality(AiImageDrawCommand command,
+                                           com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO config) {
+        if (command.getScene() != AiEnum.ImageScene.SUIT || command.getSuit() == null
+                || command.getSuit().getTaskQuality() == null) {
+            return;
+        }
+        List<Integer> supported = extIntList(config.getExt(), "supportedTaskQualities");
+        if (supported.isEmpty()) {
+            return;
+        }
+        if (!supported.contains(command.getSuit().getTaskQuality().getCode())) {
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "生图质量档不在模型场景支持范围");
+        }
     }
 
     /**

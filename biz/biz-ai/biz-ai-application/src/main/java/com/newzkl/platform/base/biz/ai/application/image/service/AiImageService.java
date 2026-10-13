@@ -5,6 +5,9 @@ import com.newzkl.platform.base.biz.ai.model.image.AiImageSceneGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageSuitGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageWalletRes;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageWhiteBackgroundGenerateReq;
+import com.newzkl.platform.base.biz.ai.model.model.AiModelConfigRes;
+
+import java.util.List;
 
 /**
  * AI 做图用例
@@ -12,6 +15,13 @@ import com.newzkl.platform.base.biz.ai.model.image.AiImageWhiteBackgroundGenerat
  * <p>对外表达供应商做图页所需的四个动作: 看钱包、发起三种场景生成</p>
  */
 public interface AiImageService {
+
+    /**
+     * 查做图页可用模型与场景配置
+     *
+     * @return 可用模型列表, 含各已启用场景的出图参数与扩展配置
+     */
+    List<AiModelConfigRes> modelList();
 
     /**
      * 查做图钱包概览

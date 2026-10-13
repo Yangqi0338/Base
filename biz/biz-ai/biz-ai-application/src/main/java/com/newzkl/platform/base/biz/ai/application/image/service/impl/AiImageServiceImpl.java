@@ -11,6 +11,7 @@ import com.newzkl.platform.base.biz.ai.model.image.AiImageSuitGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageSuitSpec;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageWalletRes;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageWhiteBackgroundGenerateReq;
+import com.newzkl.platform.base.biz.ai.model.model.AiModelConfigRes;
 import com.newzkl.platform.base.common.core.ai.config.AiProperties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -32,6 +33,11 @@ public class AiImageServiceImpl implements AiImageService {
     @Override
     public AiImageWalletRes wallet(Long accountId) {
         return aiImageDomain.wallet(accountId);
+    }
+
+    @Override
+    public List<AiModelConfigRes> modelList() {
+        return aiImageDomain.availableModels();
     }
 
     @Override
