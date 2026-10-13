@@ -6,6 +6,8 @@ import com.newzkl.platform.base.biz.ai.model.model.AiModelDTO;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelPageQuery;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -55,6 +57,16 @@ public interface AiModelRepository {
      * @return 模型分页
      */
     Page<AiModelDTO> findRunningByType(AiEnum.ModelType type);
+
+    /**
+     * 按 ID 集合批量查询模型
+     *
+     * <p>只回模型主体字段, 不装载场景配置</p>
+     *
+     * @param ids 模型 ID 集合
+     * @return 命中的模型列表, 空集合直接返回空列表
+     */
+    List<AiModelDTO> listByIds(Collection<Long> ids);
 
     /**
      * 保存模型及场景配置

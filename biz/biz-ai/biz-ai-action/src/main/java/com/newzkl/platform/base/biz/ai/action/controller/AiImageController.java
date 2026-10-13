@@ -1,15 +1,14 @@
 package com.newzkl.platform.base.biz.ai.action.controller;
 import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.application.image.service.AiImageService;
 import com.newzkl.platform.base.biz.ai.model.image.*;
-import com.newzkl.platform.base.biz.ai.model.task.AiTaskQuery;
-import com.newzkl.platform.base.biz.ai.model.task.AiTaskResultReq;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
+import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -20,14 +19,14 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * AI 智能做图入口（供应商工作台）
  *
- * <p>主链路: 查钱包 → 传商品图+选场景发起生成 → 轮询结果 → 一键上架(复用既有上架链路)。
+ * <p>主链路: 查钱包 → 传商品图+选场景发起生成; 生图结果与历史统一由创作记录入口提供。
  * 消耗统一走营销金账户; 内容审核与平台 OSS 存储待接入</p>
  *
  * @author Reach
  */
 @RestController
 @RequiredArgsConstructor
-//@RoleLimit(value = {AccountEnum.Identity.SUPPLIER})
+@RoleLimit(value = {AccountEnum.Identity.SUPPLIER})
 @RequestMapping("/ai/image")
 public class AiImageController {
 
@@ -78,29 +77,6 @@ public class AiImageController {
     @ApiPending
     public PlatformResult<AiImageGenerateRes> generateSuit(@Valid @RequestBody AiImageSuitGenerateReq req) {
         return PlatformResult.success(aiImageService.generateSuit(requireAccountId(), req));
-    }
-
-    /**
-     * 查询生图任务结果（只读本地任务表, 生成中任务的终态由服务端轮询推进）
-     *
-     * @param req 任务号
-     * @return 任务结果
-     */
-    @PostMapping("/result")
-    public PlatformResult<AiImageTaskRes> result(@Valid @RequestBody AiTaskResultReq req) {
-        return PlatformResult.success(aiImageService.result(requireAccountId(), req.getTaskNo()));
-    }
-
-    /**
-     * 分页查询生图历史
-     *
-     * @param query 查询条件
-     * @return 任务分页
-     */
-    @PostMapping("/page")
-    @ApiPending
-    public PlatformResult<Page<AiImageTaskRes>> page(@Valid @RequestBody AiTaskQuery query) {
-        return PlatformResult.success(aiImageService.page(requireAccountId(), query));
     }
 
     /**

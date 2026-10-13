@@ -17,6 +17,7 @@ import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -89,6 +90,17 @@ public class AiModelRepositoryImpl implements AiModelRepository {
         query.setPageSize(100);
         query.setModelType(type);
         return page(query);
+    }
+
+    @Override
+    public List<AiModelDTO> listByIds(Collection<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return List.of();
+        }
+        return modelDAO.selectList(new BaseLambdaQueryWrapper<AiModelDO>()
+                        .in(AiModelDO::getId, ids)).stream()
+                .map(this::toDTO)
+                .toList();
     }
 
     @Override

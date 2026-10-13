@@ -50,6 +50,19 @@ public class MaterialController {
     }
 
     /**
+     * 导入 AI 生成素材（创作记录转入）
+     *
+     * <p>与上传口径一致, 来源固定登记为 AI 生成</p>
+     *
+     * @param req 导入请求
+     * @return 成功与失败明细
+     */
+    @PostMapping("/import")
+    public PlatformResult<MaterialUploadRes> importAi(@Valid @RequestBody MaterialUploadReq req) {
+        return PlatformResult.success(materialService.importAi(requireAccountId(), req));
+    }
+
+    /**
      * 分页查询素材
      *
      * @param query 媒体类型与分页条件

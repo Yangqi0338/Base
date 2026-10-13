@@ -3,7 +3,9 @@ package com.newzkl.platform.base.biz.ai.domain.adapt.api;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelConfigRes;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 /**
  * AI 模型场景配置查询端口
@@ -24,6 +26,14 @@ public interface AiModelConfigApi {
      * @return 可用模型列表
      */
     List<AiModelConfigRes> availableImageModels();
+
+    /**
+     * 按模型 ID 批量取模型名称
+     *
+     * @param ids 模型 ID 集合
+     * @return 模型 ID 到名称的映射, 空入参返回空映射
+     */
+    Map<Long, String> modelNames(Collection<Long> ids);
 
     /**
      * 取生图场景配置, 模型与场景均需可用

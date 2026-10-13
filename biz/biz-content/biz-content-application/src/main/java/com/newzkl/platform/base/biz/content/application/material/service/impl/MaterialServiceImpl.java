@@ -31,6 +31,11 @@ public class MaterialServiceImpl implements MaterialService {
     }
 
     @Override
+    public MaterialUploadRes importAi(Long accountId, MaterialUploadReq req) {
+        return materialDomain.importAi(accountId, req, materialProperties.toLimits());
+    }
+
+    @Override
     public Page<MaterialRes> page(Long accountId, MaterialQuery query) {
         return materialDomain.page(accountId, query);
     }

@@ -67,11 +67,7 @@ public class MaterialDomain {
     private final MaterialFileApi fileApi;
 
     /**
-     * 上传素材
-     *
-     * <p>批量与容量超限整批拒绝; 单条校验失败只影响该条, 其余继续入库</p>
-     *
-     * <p>不加事务: 单条失败需被吞下并继续处理后续条目, 事务会把异常标记为回滚</p>
+     * 上传素材（供应商本地上传）
      *
      * @param accountId 账号 ID
      * @param req       上传请求
@@ -80,6 +76,40 @@ public class MaterialDomain {
      * @throws BusinessException 媒体类型非法、批量超限或容量已满时抛出
      */
     public MaterialUploadRes upload(Long accountId, MaterialUploadReq req, MaterialLimits limits) {
+        return save(accountId, req, limits, MaterialSource.LOCAL);
+    }
+
+    /**
+     * 导入 AI 生成素材
+     *
+     * <p>与本地共享全部校验、容量与幂等口径, 仅来源标记不同</p>
+     *
+     * @param accountId 账号 ID
+     * @param req       导入请求
+     * @param limits    平台限制参数
+     * @return 成功与失败明细
+     * @throws BusinessException 媒体类型非法、批量超限或容量已满时抛出
+     */
+    public MaterialUploadRes importAi(Long accountId, MaterialUploadReq req, MaterialLimits limits) {
+        return save(accountId, req, limits, MaterialSource.AI);
+    }
+
+    /**
+     * 登记素材, 来源由调用方指定
+     *
+     * <p>批量与容量超限整批拒绝; 单条校验失败只影响该条, 其余继续入库</p>
+     *
+     * <p>不加事务: 单条失败需被吞下并继续处理后续条目, 事务会把异常标记为回滚</p>
+     *
+     * @param accountId 账号 ID
+     * @param req       登记请求
+     * @param limits    平台限制参数
+     * @param source    素材来源
+     * @return 成功与失败明细
+     * @throws BusinessException 媒体类型非法、批量超限或容量已满时抛出
+     */
+    private MaterialUploadRes save(Long accountId, MaterialUploadReq req, MaterialLimits limits,
+                                   MaterialSource source) {
         MaterialMediaType mediaType = req.getMediaType();
         List<MaterialUploadItemReq> items = req.getItems();
         int batchMax = batchMax(mediaType, limits);
@@ -104,7 +134,7 @@ public class MaterialDomain {
                 continue;
             }
             try {
-                materials.add(saveOne(accountId, mediaType, item, limits, displayNames));
+                materials.add(saveOne(accountId, mediaType, item, limits, displayNames, source));
             } catch (BusinessException e) {
                 failures.add(new MaterialUploadRes.Failure(url, e.getMessage()));
             } catch (DuplicateKeyException e) {
@@ -149,10 +179,11 @@ public class MaterialDomain {
      * @param item         上传条目
      * @param limits       平台限制参数
      * @param displayNames 账号下已占用的展示名, 命中后追加后缀
+     * @param source       素材来源
      * @return 入库后的素材
      */
     private MaterialRes saveOne(Long accountId, MaterialMediaType mediaType, MaterialUploadItemReq item,
-                                MaterialLimits limits, Set<String> displayNames) {
+                                MaterialLimits limits, Set<String> displayNames, MaterialSource source) {
         MaterialFileMeta meta = fileApi.verify(item.getUrl());
         String format = resolveFormat(meta, item);
         long sizeBytes = meta.getSizeBytes() != null ? meta.getSizeBytes()
@@ -167,7 +198,7 @@ public class MaterialDomain {
                 .materialNo(String.valueOf(SnowflakeGenerator.getSnowflakeId()))
                 .accountId(accountId)
                 .mediaType(mediaType)
-                .source(MaterialSource.LOCAL)
+                .source(source)
                 .name(resolveName(item, meta, displayNames))
                 .url(item.getUrl())
                 .format(format)

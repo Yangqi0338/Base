@@ -1,0 +1,233 @@
+package com.newzkl.platform.base.biz.ai.domain.creation;
+
+import cn.hutool.core.util.StrUtil;
+import cn.hutool.json.JSONObject;
+import cn.hutool.json.JSONUtil;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiModelConfigApi;
+import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiTaskRepository;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
+import com.newzkl.platform.base.biz.ai.model.task.AiCreationRecordRes;
+import com.newzkl.platform.base.biz.ai.model.task.AiTaskDTO;
+import com.newzkl.platform.base.biz.ai.model.task.AiTaskQuery;
+import com.newzkl.platform.base.biz.ai.model.video.AiVideoResultDTO;
+import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/**
+ * AI 创作记录领域服务
+ *
+ * <p>把生图与生视频任务装配为同一展示模型: 模型名批量回填、提示词按业务类型解析、视频结果扁平化集中此处;
+ * 只读任务表, 不触发供应商调用, 不改动任务的资金与状态链路</p>
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class AiCreationDomain {
+
+    /**
+     * 视频任务场景展示名
+     */
+    private static final String VIDEO_SCENE_NAME = AiEnum.ModelSceneCode.VIDEO_GENERATE.getValue();
+
+    /**
+     * 请求快照中的商品描述字段
+     */
+    private static final String FIELD_ITEM_DESCRIPTION = "itemDescription";
+
+    /**
+     * 请求快照中的白底图背景结构
+     */
+    private static final String FIELD_BACKGROUND = "background";
+
+    /**
+     * 背景结构中的提示词字段
+     */
+    private static final String FIELD_PROMPT = "prompt";
+
+    private final AiTaskRepository taskRepository;
+    private final AiModelConfigApi modelConfigApi;
+
+    /**
+     * 分页查询创作记录
+     *
+     * <p>业务类型为空即混排生图与生视频, 按创建顺序倒序</p>
+     *
+     * @param accountId 账号 ID
+     * @param query     查询条件
+     * @return 创作记录分页
+     */
+    public Page<AiCreationRecordRes> page(Long accountId, AiTaskQuery query) {
+        Page<AiTaskDTO> dtoPage = taskRepository.page(query.getBizType(), accountId, query);
+        Page<AiCreationRecordRes> resPage = new Page<>(dtoPage.getCurrent(), dtoPage.getSize(), dtoPage.getTotal());
+        resPage.setRecords(assemble(dtoPage.getRecords()));
+        return resPage;
+    }
+
+    /**
+     * 按任务号查询单条创作记录
+     *
+     * @param accountId 账号 ID
+     * @param taskNo    本平台任务号
+     * @return 创作记录
+     * @throws PlatformException 任务不存在或不属于当前账号时抛出
+     */
+    public AiCreationRecordRes result(Long accountId, String taskNo) {
+        AiTaskDTO task = taskRepository.getByTaskNo(accountId, taskNo);
+        if (task == null) {
+            throw new PlatformException(BaseErrorCode.NODATA.getCode(), "创作任务不存在");
+        }
+        return toRes(task, modelNameOf(task));
+    }
+
+    /**
+     * 批量装配创作记录, 模型名一次回填
+     *
+     * @param tasks 任务列表
+     * @return 创作记录列表
+     */
+    private List<AiCreationRecordRes> assemble(List<AiTaskDTO> tasks) {
+        if (tasks == null || tasks.isEmpty()) {
+            return List.of();
+        }
+        Set<Long> modelIds = tasks.stream().map(AiTaskDTO::getModelId).filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Map<Long, String> modelNames = modelConfigApi.modelNames(modelIds);
+        return tasks.stream().map(task -> toRes(task, modelNames.get(task.getModelId()))).toList();
+    }
+
+    /**
+     * 取单条任务的模型名
+     *
+     * @param task 任务
+     * @return 模型名, 未命中返回空串
+     */
+    private String modelNameOf(AiTaskDTO task) {
+        if (task.getModelId() == null) {
+            return "";
+        }
+        return modelConfigApi.modelNames(List.of(task.getModelId())).getOrDefault(task.getModelId(), "");
+    }
+
+    /**
+     * 任务实体 → 创作记录出参
+     *
+     * @param task      任务
+     * @param modelName 模型名
+     * @return 创作记录
+     */
+    private static AiCreationRecordRes toRes(AiTaskDTO task, String modelName) {
+        AiCreationRecordRes res = new AiCreationRecordRes();
+        res.setTaskNo(task.getTaskNo());
+        res.setBizType(task.getBizType());
+        res.setScene(task.getScene());
+        res.setSceneName(sceneNameOf(task));
+        res.setModelName(modelName == null ? "" : modelName);
+        res.setPrompt(promptOf(task));
+        res.setStatus(task.getStatus());
+        res.setStatusName(task.getStatus() == null ? null : task.getStatus().getValue());
+        boolean video = task.getBizType() == AiEnum.TaskBizType.VIDEO;
+        // 对外只暴露我方存储地址: 转存完成前为空, 供应商临时地址不外泄
+        res.setImageUrls(video ? List.of() : nullToEmpty(task.getOssUrls()));
+        if (video) {
+            fillVideo(task, res);
+        }
+        res.setErrorMsg(task.getErrorMsg());
+        res.setCost(task.getCost());
+        res.setCreateTime(task.getCreateTime());
+        return res;
+    }
+
+    /**
+     * 填充视频产出, 仅成功任务解析结果快照
+     *
+     * @param task 任务
+     * @param res  创作记录
+     */
+    private static void fillVideo(AiTaskDTO task, AiCreationRecordRes res) {
+        if (task.getStatus() != AiEnum.TaskStatus.SUCCESS || StrUtil.isBlank(task.getResultDetail())) {
+            return;
+        }
+        try {
+            List<AiVideoResultDTO> results = JSONUtil.toList(task.getResultDetail(), AiVideoResultDTO.class);
+            if (results.isEmpty()) {
+                return;
+            }
+            AiVideoResultDTO first = results.get(0);
+            res.setVideoUrl(first.getVideoUrl());
+            res.setCoverUrl(first.getCoverUrl());
+            res.setDuration(first.getDuration());
+        } catch (Exception e) {
+            log.warn("视频创作记录结果解析失败 taskNo={}, {}", task.getTaskNo(), e.getMessage());
+        }
+    }
+
+    /**
+     * 从请求快照解析提示词
+     *
+     * <p>生图取商品描述, 白底图改取背景提示词; 生视频取商品描述; 解析失败或缺失降级为空串</p>
+     *
+     * @param task 任务
+     * @return 提示词
+     */
+    private static String promptOf(AiTaskDTO task) {
+        if (StrUtil.isBlank(task.getRequestParams())) {
+            return "";
+        }
+        try {
+            JSONObject params = JSONUtil.parseObj(task.getRequestParams());
+            if (task.getBizType() == AiEnum.TaskBizType.VIDEO) {
+                return StrUtil.nullToEmpty(params.getStr(FIELD_ITEM_DESCRIPTION));
+            }
+            if (AiEnum.ImageScene.WHITE_BG.name().equals(task.getScene())) {
+                JSONObject background = params.getJSONObject(FIELD_BACKGROUND);
+                return background == null ? "" : StrUtil.nullToEmpty(background.getStr(FIELD_PROMPT));
+            }
+            return StrUtil.nullToEmpty(params.getStr(FIELD_ITEM_DESCRIPTION));
+        } catch (Exception e) {
+            log.warn("创作记录提示词解析失败 taskNo={}, {}", task.getTaskNo(), e.getMessage());
+            return "";
+        }
+    }
+
+    /**
+     * 取场景展示名
+     *
+     * @param task 任务
+     * @return 场景展示名, 未知场景码返回原码
+     */
+    private static String sceneNameOf(AiTaskDTO task) {
+        String scene = task.getScene();
+        if (StrUtil.isBlank(scene)) {
+            return "";
+        }
+        if (task.getBizType() == AiEnum.TaskBizType.VIDEO) {
+            return VIDEO_SCENE_NAME;
+        }
+        for (AiEnum.ImageScene it : AiEnum.ImageScene.values()) {
+            if (it.name().equals(scene)) {
+                return it.getValue();
+            }
+        }
+        return scene;
+    }
+
+    /**
+     * 空列表兜底
+     *
+     * @param urls 地址列表
+     * @return 非空列表
+     */
+    private static List<String> nullToEmpty(List<String> urls) {
+        return urls == null ? List.of() : urls;
+    }
+}

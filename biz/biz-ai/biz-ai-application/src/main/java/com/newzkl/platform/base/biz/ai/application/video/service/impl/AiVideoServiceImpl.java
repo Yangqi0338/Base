@@ -1,13 +1,10 @@
 package com.newzkl.platform.base.biz.ai.application.video.service.impl;
 
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.application.video.service.AiVideoService;
 import com.newzkl.platform.base.biz.ai.domain.video.AiVideoDomain;
-import com.newzkl.platform.base.biz.ai.model.task.AiTaskQuery;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoGenerateRes;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoRuntimeConfigDTO;
-import com.newzkl.platform.base.biz.ai.model.video.AiVideoTaskRes;
 import com.newzkl.platform.base.common.core.ai.config.AiProperties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -24,16 +21,6 @@ public class AiVideoServiceImpl implements AiVideoService {
     @Override
     public AiVideoGenerateRes generate(Long accountId, AiVideoGenerateReq req) {
         return domain.create(accountId, req, runtime());
-    }
-
-    @Override
-    public AiVideoTaskRes result(Long accountId, String taskNo) {
-        return domain.queryResult(accountId, taskNo);
-    }
-
-    @Override
-    public Page<AiVideoTaskRes> page(Long accountId, AiTaskQuery query) {
-        return domain.page(accountId, query);
     }
 
     @Override

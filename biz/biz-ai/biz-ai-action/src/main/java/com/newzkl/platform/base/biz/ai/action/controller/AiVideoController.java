@@ -1,12 +1,8 @@
 package com.newzkl.platform.base.biz.ai.action.controller;
 
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.application.video.service.AiVideoService;
-import com.newzkl.platform.base.biz.ai.model.task.AiTaskQuery;
-import com.newzkl.platform.base.biz.ai.model.task.AiTaskResultReq;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoGenerateRes;
-import com.newzkl.platform.base.biz.ai.model.video.AiVideoTaskRes;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
@@ -22,6 +18,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * AI 生成视频接口
+ *
+ * <p>只负责视频任务发起; 视频结果与历史统一由创作记录入口提供</p>
  */
 @RestController
 @RequiredArgsConstructor
@@ -43,28 +41,6 @@ public class AiVideoController {
             return PlatformResult.fail(result, result.getMessage());
         }
         return PlatformResult.success(result);
-    }
-
-    /**
-     * 查询视频任务结果
-     *
-     * @param req 平台任务号
-     * @return 当前账号的视频任务结果
-     */
-    @PostMapping("/result")
-    public PlatformResult<AiVideoTaskRes> result(@Valid @RequestBody AiTaskResultReq req) {
-        return PlatformResult.success(service.result(requireAccountId(), req.getTaskNo()));
-    }
-
-    /**
-     * 分页查询视频任务
-     *
-     * @param query 分页条件
-     * @return 当前账号的视频任务分页
-     */
-    @PostMapping("/page")
-    public PlatformResult<Page<AiVideoTaskRes>> page(@Valid @RequestBody AiTaskQuery query) {
-        return PlatformResult.success(service.page(requireAccountId(), query));
     }
 
     private Long requireAccountId() {

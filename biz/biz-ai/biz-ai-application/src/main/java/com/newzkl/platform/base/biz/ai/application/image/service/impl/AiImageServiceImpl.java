@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.ai.application.image.service.impl;
 
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.application.image.service.AiImageService;
 import com.newzkl.platform.base.biz.ai.domain.image.AiImageDomain;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
@@ -10,10 +9,8 @@ import com.newzkl.platform.base.biz.ai.model.image.AiImageGenerateRes;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageSceneGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageSuitGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageSuitSpec;
-import com.newzkl.platform.base.biz.ai.model.image.AiImageTaskRes;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageWalletRes;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageWhiteBackgroundGenerateReq;
-import com.newzkl.platform.base.biz.ai.model.task.AiTaskQuery;
 import com.newzkl.platform.base.common.core.ai.config.AiProperties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -64,17 +61,7 @@ public class AiImageServiceImpl implements AiImageService {
     }
 
     @Override
-    public AiImageTaskRes result(Long accountId, String taskNo) {
-        return aiImageDomain.queryResult(accountId, taskNo);
-    }
-
-    @Override
     public int pollUnfinished(int limit) {
         return aiImageDomain.pollUnfinished(limit, aiProperties.getImageTimeoutSeconds());
-    }
-
-    @Override
-    public Page<AiImageTaskRes> page(Long accountId, AiTaskQuery query) {
-        return aiImageDomain.page(accountId, query);
     }
 }

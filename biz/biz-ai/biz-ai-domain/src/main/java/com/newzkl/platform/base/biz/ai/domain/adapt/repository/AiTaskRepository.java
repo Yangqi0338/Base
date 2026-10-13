@@ -118,9 +118,11 @@ public interface AiTaskRepository {
     List<AiTaskDTO> listUnfinished(AiEnum.TaskBizType bizType, Collection<AiEnum.TaskStatus> statuses, int limit);
 
     /**
-     * 分页查询账号下某类型的任务
+     * 分页查询账号下的任务
      *
-     * @param bizType   业务类型
+     * <p>业务类型为空表示不按类型过滤, 用于生图与生视频混排的创作记录</p>
+     *
+     * @param bizType   业务类型, 空表示不限类型
      * @param accountId 账号 ID
      * @param query     查询条件
      * @return 任务分页

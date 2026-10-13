@@ -9,10 +9,18 @@ import lombok.EqualsAndHashCode;
 
 /**
  * AI 生成任务分页查询条件
+ *
+ * <p>既服务创作记录混排查询, 也服务按业务类型单独的过滤查询</p>
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
 public class AiTaskQuery extends PageQuery {
+
+    /**
+     * 业务类型
+     * @ext 空表示不限类型, 混排生图与生视频
+     */
+    private AiEnum.TaskBizType bizType;
 
     /**
      * 任务状态

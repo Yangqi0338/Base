@@ -5,7 +5,6 @@ import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONUtil;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiImageMetaApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiImageProviderApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiImageStorageApi;
@@ -22,11 +21,9 @@ import com.newzkl.platform.base.biz.ai.model.image.AiImageGenerateRes;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageMeta;
 import com.newzkl.platform.base.biz.ai.model.image.AiImagePrice;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageSubmitResult;
-import com.newzkl.platform.base.biz.ai.model.image.AiImageTaskRes;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageWalletRes;
 import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceDTO;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskDTO;
-import com.newzkl.platform.base.biz.ai.model.task.AiTaskQuery;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.money.Money;
@@ -414,19 +411,6 @@ public class AiImageDomain {
     }
 
     /**
-     * 查询任务结果
-     *
-     * <p>只读本地任务表, 不直连供应商; 生成中任务的终态由轮询任务推进</p>
-     *
-     * @param accountId 账号 ID
-     * @param taskNo    本平台任务号
-     * @return 任务结果
-     */
-    public AiImageTaskRes queryResult(Long accountId, String taskNo) {
-        return toRes(requireTask(accountId, taskNo));
-    }
-
-    /**
      * 推进未完成任务
      *
      * <p>服务端主动轮询入口: 逐条回源供应商收敛终态; 仍未出图且已超过阈值判为超时, 置失败并返还营销金;
@@ -575,35 +559,6 @@ public class AiImageDomain {
     private static boolean timedOut(AiTaskDTO task, long timeoutSeconds) {
         return task.getCreateTime() != null
                 && Duration.between(task.getCreateTime(), LocalDateTime.now()).getSeconds() >= timeoutSeconds;
-    }
-
-    /**
-     * 分页查询生图任务
-     *
-     * @param accountId 账号 ID
-     * @param query     查询条件
-     * @return 任务分页
-     */
-    public Page<AiImageTaskRes> page(Long accountId, AiTaskQuery query) {
-        Page<AiTaskDTO> dtoPage = taskRepository.page(BIZ_TYPE, accountId, query);
-        Page<AiImageTaskRes> resPage = new Page<>(dtoPage.getCurrent(), dtoPage.getSize(), dtoPage.getTotal());
-        resPage.setRecords(dtoPage.getRecords().stream().map(AiImageDomain::toRes).toList());
-        return resPage;
-    }
-
-    /**
-     * 按任务号查任务, 不存在即抛业务异常
-     *
-     * @param accountId 账号 ID
-     * @param taskNo    本平台任务号
-     * @return 任务
-     */
-    private AiTaskDTO requireTask(Long accountId, String taskNo) {
-        AiTaskDTO task = taskRepository.getByTaskNo(accountId, taskNo);
-        if (task == null) {
-            throw new PlatformException(BaseErrorCode.NODATA.getCode(), "生图任务不存在");
-        }
-        return task;
     }
 
     /**
@@ -809,19 +764,6 @@ public class AiImageDomain {
      */
     private static String statusName(AiEnum.TaskStatus status) {
         return status != null ? status.getValue() : null;
-    }
-
-    /**
-     * 任务实体 → 生图出参
-     *
-     * @param task 任务实体
-     * @return 任务结果
-     */
-    private static AiImageTaskRes toRes(AiTaskDTO task) {
-        // 对外只暴露我方存储地址: 转存完成前为空, 供应商临时地址不外泄
-        List<String> ossUrls = task.getOssUrls();
-        return new AiImageTaskRes(task.getTaskNo(), sceneOf(task.getScene()), task.getStatus(),
-                statusName(task.getStatus()), ossUrls, task.getErrorMsg(), task.getCost(), task.getCreateTime());
     }
 
     /**

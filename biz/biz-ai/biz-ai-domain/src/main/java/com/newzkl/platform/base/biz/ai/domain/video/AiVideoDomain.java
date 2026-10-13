@@ -2,7 +2,6 @@ package com.newzkl.platform.base.biz.ai.domain.video;
 
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import cn.hutool.json.JSONUtil;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiModelConfigApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiVideoProviderApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiVideoStorageApi;
@@ -318,27 +317,6 @@ public class AiVideoDomain {
     }
 
     /**
-     * 查询视频任务结果
-     * @param accountId 登录账号
-     * @param taskNo 平台任务号
-     * @return 任务结果
-     */
-    public AiVideoTaskRes queryResult(Long accountId, String taskNo) {
-        AiTaskDTO task = tasks.getByTaskNo(accountId, taskNo);
-        if (task == null || task.getBizType() != AiEnum.TaskBizType.VIDEO) {
-            throw new PlatformException(BaseErrorCode.NODATA.getCode(), "视频任务不存在");
-        }
-        AiVideoTaskRes result = new AiVideoTaskRes();
-        result.setTaskNo(task.getTaskNo());
-        result.setStatus(task.getStatus());
-        result.setCost(task.getCost());
-        result.setMessage(task.getStatus() == AiEnum.TaskStatus.STORING ? "视频转存中" : task.getStatus().getValue());
-        result.setCreateTime(task.getCreateTime());
-        result.setResults(publicResults(task));
-        return result;
-    }
-
-    /**
      * 扫描并推进视频任务
      * @param config 运行参数
      * @return 进入终态或转存阶段的数量
@@ -382,42 +360,6 @@ public class AiVideoDomain {
             }
         }
         return count;
-    }
-
-    /**
-     * 查询视频任务分页
-     * @param accountId 登录账号
-     * @param query 查询条件
-     * @return 分页结果
-     */
-    public Page<AiVideoTaskRes> page(Long accountId, AiTaskQuery query) {
-        Page<AiTaskDTO> source = tasks.page(AiEnum.TaskBizType.VIDEO, accountId, query);
-        Page<AiVideoTaskRes> result = new Page<>(source.getCurrent(), source.getSize(), source.getTotal());
-        result.setRecords(source.getRecords().stream().map(this::toResult).toList());
-        return result;
-    }
-
-    private AiVideoTaskRes toResult(AiTaskDTO task) {
-        AiVideoTaskRes result = new AiVideoTaskRes();
-        result.setTaskNo(task.getTaskNo());
-        result.setStatus(task.getStatus());
-        result.setCost(task.getCost());
-        result.setCreateTime(task.getCreateTime());
-        result.setResults(publicResults(task));
-        return result;
-    }
-
-    private List<AiVideoResultDTO> publicResults(AiTaskDTO task) {
-        if (task.getStatus() != AiEnum.TaskStatus.SUCCESS || task.getResultDetail() == null) {
-            return List.of();
-        }
-        return JSONUtil.toList(task.getResultDetail(), AiVideoResultDTO.class).stream().map(item -> {
-            AiVideoResultDTO result = new AiVideoResultDTO();
-            result.setVideoUrl(item.getVideoUrl());
-            result.setCoverUrl(item.getCoverUrl());
-            result.setDuration(item.getDuration());
-            return result;
-        }).toList();
     }
 
     private void requireSameRequest(AiTaskDTO task, AiVideoGenerateReq req) {
