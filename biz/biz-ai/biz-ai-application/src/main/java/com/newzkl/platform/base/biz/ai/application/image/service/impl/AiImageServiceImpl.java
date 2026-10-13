@@ -3,11 +3,10 @@ package com.newzkl.platform.base.biz.ai.application.image.service.impl;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.application.image.service.AiImageService;
 import com.newzkl.platform.base.biz.ai.domain.image.AiImageDomain;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageBackgroundSpec;
-import com.newzkl.platform.base.biz.ai.model.image.AiImageClassify;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawRequest;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageGenerateRes;
-import com.newzkl.platform.base.biz.ai.model.image.AiImageScene;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageSceneGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageSuitGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageSuitSpec;
@@ -40,7 +39,7 @@ public class AiImageServiceImpl implements AiImageService {
 
     @Override
     public AiImageGenerateRes generateScene(Long accountId, AiImageSceneGenerateReq req) {
-        AiImageDrawRequest drawRequest = new AiImageDrawRequest(req.getModelId(), AiImageScene.SCENE,
+        AiImageDrawRequest drawRequest = new AiImageDrawRequest(req.getModelId(), AiEnum.ImageScene.SCENE,
                 req.getImageUrls(), req.getItemDescription(), req.getCount(), null, null,
                 req.getRatio(), req.getResolution(), req.getIdempotentKey());
         return aiImageDomain.create(accountId, drawRequest);
@@ -49,8 +48,8 @@ public class AiImageServiceImpl implements AiImageService {
     @Override
     public AiImageGenerateRes generateWhiteBackground(Long accountId, AiImageWhiteBackgroundGenerateReq req) {
         // 商品类目暂不由前端指定, 服务端固定取 OTHER
-        AiImageBackgroundSpec background = new AiImageBackgroundSpec(AiImageClassify.OTHER, req.getPrompt());
-        AiImageDrawRequest drawRequest = new AiImageDrawRequest(req.getModelId(), AiImageScene.WHITE_BG,
+        AiImageBackgroundSpec background = new AiImageBackgroundSpec(AiEnum.ImageClassify.OTHER, req.getPrompt());
+        AiImageDrawRequest drawRequest = new AiImageDrawRequest(req.getModelId(), AiEnum.ImageScene.WHITE_BG,
                 List.of(req.getImageUrl()), null, req.getCount(), null, background, null, null,
                 req.getIdempotentKey());
         return aiImageDomain.create(accountId, drawRequest);
@@ -59,7 +58,7 @@ public class AiImageServiceImpl implements AiImageService {
     @Override
     public AiImageGenerateRes generateSuit(Long accountId, AiImageSuitGenerateReq req) {
         AiImageSuitSpec suit = new AiImageSuitSpec(req.getImageContentType(), req.getTaskQuality());
-        AiImageDrawRequest drawRequest = new AiImageDrawRequest(req.getModelId(), AiImageScene.SUIT, req.getImageUrls(),
+        AiImageDrawRequest drawRequest = new AiImageDrawRequest(req.getModelId(), AiEnum.ImageScene.SUIT, req.getImageUrls(),
                 req.getProductFeatures(), req.getCount(), suit, null, req.getRatio(), null, req.getIdempotentKey());
         return aiImageDomain.create(accountId, drawRequest);
     }

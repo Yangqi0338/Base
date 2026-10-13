@@ -1,11 +1,12 @@
 package com.newzkl.platform.base.biz.ai.action.controller;
+
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.newzkl.platform.base.biz.ai.application.agent.service.AgentChatService;
 import com.newzkl.platform.base.biz.ai.domain.agent.AiSessionDomain;
 import com.newzkl.platform.base.biz.ai.model.agent.AiAgentChatReq;
 import com.newzkl.platform.base.biz.ai.model.chat.AiChatReq;
-import com.newzkl.platform.base.biz.ai.model.enums.AiAgentType;
 import com.newzkl.platform.base.biz.ai.model.opening.AiOpeningReq;
 import com.newzkl.platform.base.biz.ai.model.opening.AiOpeningRes;
 import com.newzkl.platform.base.biz.ai.model.session.AiSession;
@@ -56,7 +57,7 @@ public class AiChatController {
     @PostMapping("/opening")
     @ApiPending
     public PlatformResult<AiOpeningRes> opening(@Valid @RequestBody AiOpeningReq req) {
-        AiAgentType type = AiAgentType.getByPrefix(req.getAgentType());
+        AiEnum.AgentType type = AiEnum.AgentType.getByPrefix(req.getAgentType());
         if (type == null) {
             throw new PlatformException(BaseErrorCode.PARAM.getCode(), "不支持的 Agent 类型");
         }
@@ -77,7 +78,7 @@ public class AiChatController {
     @PostMapping("/clear")
     @ApiPending
     public PlatformResult<AiOpeningRes> clear(@Valid @RequestBody AiOpeningReq req) {
-        AiAgentType type = AiAgentType.getByPrefix(req.getAgentType());
+        AiEnum.AgentType type = AiEnum.AgentType.getByPrefix(req.getAgentType());
         if (type == null) {
             throw new PlatformException(BaseErrorCode.PARAM.getCode(), "不支持的 Agent 类型");
         }
@@ -98,7 +99,7 @@ public class AiChatController {
     @PostMapping(value = "/bi", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     @ApiPending
     public SseEmitter biStream(@Valid @RequestBody AiChatReq req) {
-        return doStream(AiAgentType.BI_ASSISTANT, req);
+        return doStream(AiEnum.AgentType.BI_ASSISTANT, req);
     }
 
     /** 选品助手（渠道商） */
@@ -106,7 +107,7 @@ public class AiChatController {
     @PostMapping(value = "/selection", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     @ApiPending
     public SseEmitter selectionStream(@Valid @RequestBody AiChatReq req) {
-        return doStream(AiAgentType.SELECTION, req);
+        return doStream(AiEnum.AgentType.SELECTION, req);
     }
 
     /** 购物导购（会员消费者） */
@@ -114,13 +115,13 @@ public class AiChatController {
     @PostMapping(value = "/shopping", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     @ApiPending
     public SseEmitter shoppingStream(@Valid @RequestBody AiChatReq req) {
-        return doStream(AiAgentType.SHOPPING_GUIDE, req);
+        return doStream(AiEnum.AgentType.SHOPPING_GUIDE, req);
     }
 
     /**
      * SSE 接线：解析会话并下发首帧，再订阅对话用例的增量流，转发为 delta/markdown/products/done 事件
      */
-    private AiSseEmitter doStream(AiAgentType type, AiChatReq req) {
+    private AiSseEmitter doStream(AiEnum.AgentType type, AiChatReq req) {
         AiSseEmitter sse = new AiSseEmitter(120_000L);
 
         Long accountId = SecurityUtils.getAccountId();
@@ -157,7 +158,7 @@ public class AiChatController {
         return sse;
     }
 
-    private BaseSubscriber<AiChatChunk> streamSubscriber(AiSseEmitter sse, AiAgentType type) {
+    private BaseSubscriber<AiChatChunk> streamSubscriber(AiSseEmitter sse, AiEnum.AgentType type) {
         return new BaseSubscriber<>() {
             @Override
             protected void hookOnNext(AiChatChunk chunk) {

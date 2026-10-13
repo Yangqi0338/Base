@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.infrastructure.adapt.api;
 
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
@@ -7,10 +8,8 @@ import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiImageProviderApi;
 import com.newzkl.platform.base.biz.ai.infrastructure.huiwa.HuiwaImageClient;
 import com.newzkl.platform.base.biz.ai.infrastructure.huiwa.HuiwaImageRes;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageBackgroundSpec;
-import com.newzkl.platform.base.biz.ai.model.image.AiImageClassify;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawCommand;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawResult;
-import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawStatus;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageSuitSpec;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageSubmitResult;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
@@ -79,11 +78,11 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
     public AiImageDrawResult query(Long providerTaskId) {
         HuiwaImageRes.QueryResponse res = huiwaImageClient.queryImages(nonce(), providerTaskId);
         if (res == null) {
-            return new AiImageDrawResult(AiImageDrawStatus.GENERATING, null, null, null, "生图结果查询无响应");
+            return new AiImageDrawResult(AiEnum.ImageDrawStatus.GENERATING, null, null, null, "生图结果查询无响应");
         }
         String detail = JSONUtil.toJsonStr(res);
         if (!Boolean.TRUE.equals(res.getSuccess())) {
-            return new AiImageDrawResult(AiImageDrawStatus.FAILED, null, res.getStatusValue(),
+            return new AiImageDrawResult(AiEnum.ImageDrawStatus.FAILED, null, res.getStatusValue(),
                     detail, res.getErrorMsg());
         }
         return new AiImageDrawResult(mapStatus(res.getStatusValue()), res.getImageUrls(),
@@ -132,20 +131,20 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
      * @param statusValue 供应商状态值
      * @return 领域状态, 为空视为生成中
      */
-    private static AiImageDrawStatus mapStatus(Integer statusValue) {
+    private static AiEnum.ImageDrawStatus mapStatus(Integer statusValue) {
         if (statusValue == null) {
-            return AiImageDrawStatus.GENERATING;
+            return AiEnum.ImageDrawStatus.GENERATING;
         }
         if (statusValue == STATUS_SUCCESS) {
-            return AiImageDrawStatus.SUCCESS;
+            return AiEnum.ImageDrawStatus.SUCCESS;
         }
         if (statusValue == STATUS_GENERATING) {
-            return AiImageDrawStatus.GENERATING;
+            return AiEnum.ImageDrawStatus.GENERATING;
         }
         if (statusValue == STATUS_REVIEW_REJECTED) {
-            return AiImageDrawStatus.REVIEW_REJECTED;
+            return AiEnum.ImageDrawStatus.REVIEW_REJECTED;
         }
-        return AiImageDrawStatus.FAILED;
+        return AiEnum.ImageDrawStatus.FAILED;
     }
 
     /**
@@ -171,7 +170,7 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
      * @param imageContentType 商品类目
      * @return JSON 数组字符串
      */
-    private static String toDetailItemImagesJson(List<String> imageUrls, AiImageClassify imageContentType) {
+    private static String toDetailItemImagesJson(List<String> imageUrls, AiEnum.ImageClassify imageContentType) {
         JSONArray array = new JSONArray();
         for (String imageUrl : imageUrls) {
             array.add(new JSONObject()

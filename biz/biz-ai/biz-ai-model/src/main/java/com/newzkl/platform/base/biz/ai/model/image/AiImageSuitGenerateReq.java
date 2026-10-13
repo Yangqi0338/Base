@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.model.image;
 
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -50,7 +51,7 @@ public class AiImageSuitGenerateReq {
      * @ext 供应商按类目匹配生成策略
      */
     @NotNull
-    private AiImageClassify imageContentType;
+    private AiEnum.ImageClassify imageContentType;
 
     /**
      * 出图张数
@@ -65,7 +66,7 @@ public class AiImageSuitGenerateReq {
      * 生图质量档位
      * @ext 空取默认效果更优
      */
-    private AiImageTaskQuality taskQuality;
+    private AiEnum.ImageTaskQuality taskQuality;
 
     /**
      * 生成图比例

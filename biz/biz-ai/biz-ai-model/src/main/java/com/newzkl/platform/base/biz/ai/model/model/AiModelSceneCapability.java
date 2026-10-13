@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.model.model;
 
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import java.util.Map;
 import java.util.Set;
 
@@ -56,41 +57,41 @@ public final class AiModelSceneCapability {
      * 各场景允许的出图比例
      * @ext 缺该场景表示不支持比例
      */
-    private static final Map<AiModelSceneCode, Set<String>> RATIOS = Map.of(
-            AiModelSceneCode.SCENE, Set.of("1:1", "3:4", "4:3", "9:16", "16:9"),
-            AiModelSceneCode.SUIT, Set.of("1:1", "3:4", "4:3", "9:16", "16:9"));
+    private static final Map<AiEnum.ModelSceneCode, Set<String>> RATIOS = Map.of(
+            AiEnum.ModelSceneCode.SCENE, Set.of("1:1", "3:4", "4:3", "9:16", "16:9"),
+            AiEnum.ModelSceneCode.SUIT, Set.of("1:1", "3:4", "4:3", "9:16", "16:9"));
 
     /**
      * 各场景允许的出图分辨率
      * @ext 缺该场景表示不支持分辨率
      */
-    private static final Map<AiModelSceneCode, Set<String>> RESOLUTIONS = Map.of(
-            AiModelSceneCode.SCENE, Set.of("4K", "2K", "1K"));
+    private static final Map<AiEnum.ModelSceneCode, Set<String>> RESOLUTIONS = Map.of(
+            AiEnum.ModelSceneCode.SCENE, Set.of("4K", "2K", "1K"));
 
     /**
      * 各场景输入商品图数量上限
      */
-    private static final Map<AiModelSceneCode, Integer> INPUT_IMAGE_COUNT_MAX = Map.of(
-            AiModelSceneCode.WHITE_BG, 1,
-            AiModelSceneCode.SCENE, 4,
-            AiModelSceneCode.SUIT, 5);
+    private static final Map<AiEnum.ModelSceneCode, Integer> INPUT_IMAGE_COUNT_MAX = Map.of(
+            AiEnum.ModelSceneCode.WHITE_BG, 1,
+            AiEnum.ModelSceneCode.SCENE, 4,
+            AiEnum.ModelSceneCode.SUIT, 5);
 
     /**
      * 各场景文本内容字符数上限
      * @ext 白底图=背景提示词 500; 场景图=商品描述 1000; 商品套图=商品信息 2500
      */
-    private static final Map<AiModelSceneCode, Integer> TEXT_LIMIT_MAX = Map.of(
-            AiModelSceneCode.WHITE_BG, 500,
-            AiModelSceneCode.SCENE, 1000,
-            AiModelSceneCode.SUIT, 2500);
+    private static final Map<AiEnum.ModelSceneCode, Integer> TEXT_LIMIT_MAX = Map.of(
+            AiEnum.ModelSceneCode.WHITE_BG, 500,
+            AiEnum.ModelSceneCode.SCENE, 1000,
+            AiEnum.ModelSceneCode.SUIT, 2500);
 
     /**
      * 各场景单次出图数量上限
      */
-    private static final Map<AiModelSceneCode, Integer> OUTPUT_COUNT_MAX = Map.of(
-            AiModelSceneCode.WHITE_BG, 8,
-            AiModelSceneCode.SCENE, 4,
-            AiModelSceneCode.SUIT, 8);
+    private static final Map<AiEnum.ModelSceneCode, Integer> OUTPUT_COUNT_MAX = Map.of(
+            AiEnum.ModelSceneCode.WHITE_BG, 8,
+            AiEnum.ModelSceneCode.SCENE, 4,
+            AiEnum.ModelSceneCode.SUIT, 8);
 
     private AiModelSceneCapability() {
     }
@@ -101,7 +102,7 @@ public final class AiModelSceneCapability {
      * @param code 场景编码
      * @return 允许集合, 空集合表示该场景不支持比例
      */
-    public static Set<String> ratios(AiModelSceneCode code) {
+    public static Set<String> ratios(AiEnum.ModelSceneCode code) {
         return RATIOS.getOrDefault(code, Set.of());
     }
 
@@ -111,7 +112,7 @@ public final class AiModelSceneCapability {
      * @param code 场景编码
      * @return 允许集合, 空集合表示该场景不支持分辨率
      */
-    public static Set<String> resolutions(AiModelSceneCode code) {
+    public static Set<String> resolutions(AiEnum.ModelSceneCode code) {
         return RESOLUTIONS.getOrDefault(code, Set.of());
     }
 
@@ -121,7 +122,7 @@ public final class AiModelSceneCapability {
      * @param code 场景编码
      * @return 数量上限, 无配置返回 0
      */
-    public static int inputImageCountMax(AiModelSceneCode code) {
+    public static int inputImageCountMax(AiEnum.ModelSceneCode code) {
         return INPUT_IMAGE_COUNT_MAX.getOrDefault(code, 0);
     }
 
@@ -131,7 +132,7 @@ public final class AiModelSceneCapability {
      * @param code 场景编码
      * @return 字符数上限, 无配置返回 0
      */
-    public static int textLimitMax(AiModelSceneCode code) {
+    public static int textLimitMax(AiEnum.ModelSceneCode code) {
         return TEXT_LIMIT_MAX.getOrDefault(code, 0);
     }
 
@@ -141,7 +142,7 @@ public final class AiModelSceneCapability {
      * @param code 场景编码
      * @return 数量上限, 无配置返回 0
      */
-    public static int outputCountMax(AiModelSceneCode code) {
+    public static int outputCountMax(AiEnum.ModelSceneCode code) {
         return OUTPUT_COUNT_MAX.getOrDefault(code, 0);
     }
 }

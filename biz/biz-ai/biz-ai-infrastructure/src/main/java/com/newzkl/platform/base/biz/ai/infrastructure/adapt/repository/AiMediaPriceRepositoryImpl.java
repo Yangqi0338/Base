@@ -3,7 +3,7 @@ package com.newzkl.platform.base.biz.ai.infrastructure.adapt.repository;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiMediaPriceRepository;
 import com.newzkl.platform.base.biz.ai.infrastructure.dao.AiMediaPriceDAO;
 import com.newzkl.platform.base.biz.ai.infrastructure.entity.AiMediaPriceDO;
-import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceCode;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceDTO;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
@@ -24,11 +24,11 @@ public class AiMediaPriceRepositoryImpl implements AiMediaPriceRepository {
 
     @Override
     public List<AiMediaPriceDTO> list() {
-        return Arrays.stream(AiMediaPriceCode.values()).map(this::find).toList();
+        return Arrays.stream(AiEnum.MediaPriceCode.values()).map(this::find).toList();
     }
 
     @Override
-    public AiMediaPriceDTO find(AiMediaPriceCode code) {
+    public AiMediaPriceDTO find(AiEnum.MediaPriceCode code) {
         AiMediaPriceDO entity = dao.selectOne(new BaseLambdaQueryWrapper<AiMediaPriceDO>()
                 .eq(AiMediaPriceDO::getPriceCode, code.name()));
         if (entity == null) {
@@ -59,7 +59,7 @@ public class AiMediaPriceRepositoryImpl implements AiMediaPriceRepository {
     }
 
     private AiMediaPriceDTO toDTO(AiMediaPriceDO entity) {
-        return new AiMediaPriceDTO(AiMediaPriceCode.valueOf(entity.getPriceCode()),
+        return new AiMediaPriceDTO(AiEnum.MediaPriceCode.valueOf(entity.getPriceCode()),
                 entity.getModelCost(), entity.getUnitPrice());
     }
 }

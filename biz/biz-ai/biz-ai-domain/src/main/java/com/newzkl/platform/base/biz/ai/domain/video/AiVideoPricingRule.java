@@ -1,6 +1,6 @@
 package com.newzkl.platform.base.biz.ai.domain.video;
 
-import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceCode;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
@@ -15,13 +15,13 @@ public final class AiVideoPricingRule {
      * @param resolution 分辨率
      * @return 每秒计费档
      */
-    public static AiMediaPriceCode code(String resolution) {
+    public static AiEnum.MediaPriceCode code(String resolution) {
         if (resolution == null) {
             throw new PlatformException(BaseErrorCode.PARAM.getCode(), "视频分辨率尚未配置");
         }
         return switch (resolution) {
-            case "720" -> AiMediaPriceCode.VIDEO_720P;
-            case "1080" -> AiMediaPriceCode.VIDEO_1080P;
+            case "720" -> AiEnum.MediaPriceCode.VIDEO_720P;
+            case "1080" -> AiEnum.MediaPriceCode.VIDEO_1080P;
             default -> throw new PlatformException(BaseErrorCode.PARAM.getCode(), "视频分辨率仅支持720和1080");
         };
     }

@@ -1,6 +1,6 @@
 package com.newzkl.platform.base.biz.ai.model.agent;
 
-import com.newzkl.platform.base.biz.ai.model.enums.AiAgentType;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -19,7 +19,7 @@ public class AiAgentChatReq {
     /**
      * Agent 类型
      */
-    private AiAgentType agentType;
+    private AiEnum.AgentType agentType;
 
     /**
      * 用户消息

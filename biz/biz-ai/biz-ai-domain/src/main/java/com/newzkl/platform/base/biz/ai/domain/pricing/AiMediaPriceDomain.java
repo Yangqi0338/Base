@@ -1,7 +1,7 @@
 package com.newzkl.platform.base.biz.ai.domain.pricing;
 
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiMediaPriceRepository;
-import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceCode;
 import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceDTO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
@@ -51,7 +51,7 @@ public class AiMediaPriceDomain {
      * @param code 档位编码
      * @return 价格配置
      */
-    public AiMediaPriceDTO requireConfigured(AiMediaPriceCode code) {
+    public AiMediaPriceDTO requireConfigured(AiEnum.MediaPriceCode code) {
         AiMediaPriceDTO price = repository.find(code);
         if (price == null || Money.isNull(price.getUnitPrice()) || Money.isNull(price.getModelCost())) {
             throw new PlatformException(BaseErrorCode.SERVER.getCode(), "价格档位未配置: " + code);

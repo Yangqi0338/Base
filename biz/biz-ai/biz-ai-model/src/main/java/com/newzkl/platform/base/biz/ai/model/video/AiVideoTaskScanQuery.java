@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.ai.model.video;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import lombok.Data;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -12,7 +13,7 @@ public class AiVideoTaskScanQuery {
     /**
      * 待扫描状态
      */
-    private List<AiTaskStatus> statuses;
+    private List<AiEnum.TaskStatus> statuses;
     /**
      * 到期时间
      */

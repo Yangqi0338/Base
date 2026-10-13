@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.model.model;
 
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import lombok.Builder;
 import lombok.Data;
 
@@ -24,7 +25,7 @@ public class AiModelSceneDTO {
 
     /**
      * 场景编码
-     * @ext 取 AiModelSceneCode 枚举名
+     * @ext 取 AiEnum.ModelSceneCode 枚举名
      */
     private String sceneCode;
 
@@ -113,7 +114,7 @@ public class AiModelSceneDTO {
 
     /**
      * 场景专有扩展配置
-     * @ext JSON 对象字符串; 白底图 {"supportedCategories":[2000,3000]} 取 AiImageClassify 枚举编码, 空表示不限; 商品套图 {"supportedTaskQualities":[2,1],"imageTypes":[{"type":5,"outputSizeMax":8}]} 质量档列表首项即默认; 场景图留空
+     * @ext JSON 对象字符串; 白底图 {"supportedCategories":[2000,3000]} 取 AiEnum.ImageClassify 枚举编码, 空表示不限; 商品套图 {"supportedTaskQualities":[2,1],"imageTypes":[{"type":5,"outputSizeMax":8}]} 质量档列表首项即默认; 场景图留空
      */
     private String ext;
 }

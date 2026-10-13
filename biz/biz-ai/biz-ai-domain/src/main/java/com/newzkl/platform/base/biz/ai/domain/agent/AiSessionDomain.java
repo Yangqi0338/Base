@@ -1,7 +1,7 @@
 package com.newzkl.platform.base.biz.ai.domain.agent;
 
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiSessionStore;
-import com.newzkl.platform.base.biz.ai.model.enums.AiAgentType;
 import com.newzkl.platform.base.biz.ai.model.session.AiSession;
 import com.newzkl.platform.base.common.core.ai.memory.AiChatMemory;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
@@ -36,7 +36,7 @@ public class AiSessionDomain {
      * @param sessionId 客户端携带的会话 ID（可为空或已失效）
      * @return 有效会话快照，未登录时返回 null
      */
-    public AiSession resolve(Long accountId, AiAgentType agentType, AccountEnum.Client client, String sessionId) {
+    public AiSession resolve(Long accountId, AiEnum.AgentType agentType, AccountEnum.Client client, String sessionId) {
         if (accountId == null) {
             return null;
         }
@@ -58,7 +58,7 @@ public class AiSessionDomain {
      * @param client    端
      * @return 新建的会话快照，未登录时返回 null
      */
-    public AiSession reset(Long accountId, AiAgentType agentType, AccountEnum.Client client) {
+    public AiSession reset(Long accountId, AiEnum.AgentType agentType, AccountEnum.Client client) {
         if (accountId == null) {
             return null;
         }

@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.model.task;
 
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.Data;
 
@@ -28,7 +29,7 @@ public class AiTaskDTO {
     /**
      * 业务类型
      */
-    private AiTaskBizType bizType;
+    private AiEnum.TaskBizType bizType;
 
     /**
      * 账号 ID
@@ -49,7 +50,7 @@ public class AiTaskDTO {
     /**
      * 任务状态
      */
-    private AiTaskStatus status;
+    private AiEnum.TaskStatus status;
 
     /**
      * 供应商任务号

@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.model.image;
 
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -17,10 +18,10 @@ public class AiImageSuitSpec {
     /**
      * 商品类目
      */
-    private AiImageClassify imageContentType;
+    private AiEnum.ImageClassify imageContentType;
 
     /**
      * 生图质量档位
      */
-    private AiImageTaskQuality taskQuality;
+    private AiEnum.ImageTaskQuality taskQuality;
 }

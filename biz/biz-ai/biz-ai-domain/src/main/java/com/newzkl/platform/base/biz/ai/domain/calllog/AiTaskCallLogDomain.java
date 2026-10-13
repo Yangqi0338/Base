@@ -7,7 +7,7 @@ import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiTaskCallLogRepo
 import com.newzkl.platform.base.biz.ai.model.calllog.AiTaskCallLogDTO;
 import com.newzkl.platform.base.biz.ai.model.calllog.AiTaskCallLogQuery;
 import com.newzkl.platform.base.biz.ai.model.calllog.AiTaskCallLogRes;
-import com.newzkl.platform.base.biz.ai.model.calllog.AiTaskCallLogStatus;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -39,7 +39,7 @@ public class AiTaskCallLogDomain {
      * @param errorMsg   失败原因
      */
     public void recordAttempt(AiTaskCallLogContext context, int attempt, long durationMs, String errorMsg) {
-        record(context, AiTaskCallLogStatus.FAILED, attempt, durationMs, errorMsg);
+        record(context, AiEnum.TaskCallLogStatus.FAILED, attempt, durationMs, errorMsg);
     }
 
     /**
@@ -51,7 +51,7 @@ public class AiTaskCallLogDomain {
      * @param durationMs 总耗时(毫秒)
      * @param errorMsg   失败原因
      */
-    public void recordFinal(AiTaskCallLogContext context, AiTaskCallLogStatus status, int attempt,
+    public void recordFinal(AiTaskCallLogContext context, AiEnum.TaskCallLogStatus status, int attempt,
                             long durationMs, String errorMsg) {
         record(context, status, attempt, durationMs, errorMsg);
     }
@@ -65,7 +65,7 @@ public class AiTaskCallLogDomain {
      * @param durationMs 耗时
      * @param errorMsg   失败原因
      */
-    private void record(AiTaskCallLogContext context, AiTaskCallLogStatus status, int attempt,
+    private void record(AiTaskCallLogContext context, AiEnum.TaskCallLogStatus status, int attempt,
                         long durationMs, String errorMsg) {
         AiTaskCallLogDTO log = new AiTaskCallLogDTO();
         log.setCallNo(String.valueOf(SnowflakeGenerator.getSnowflakeId()));

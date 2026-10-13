@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.model.model;
 
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
@@ -45,7 +46,7 @@ public class AiModelSaveReq {
      * 模型能力类型
      */
     @NotNull
-    private AiModelType modelType;
+    private AiEnum.ModelType modelType;
 
     /**
      * 模型图标

@@ -4,7 +4,7 @@ import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.github.benmanes.caffeine.cache.RemovalCause;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiSessionStore;
-import com.newzkl.platform.base.biz.ai.model.enums.AiAgentType;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.session.AiSession;
 import com.newzkl.platform.base.common.core.ai.memory.AiChatMemory;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
@@ -83,13 +83,13 @@ public class AiSessionStoreImpl implements AiSessionStore {
     }
 
     @Override
-    public AiSession findByKey(Long accountId, AiAgentType agentType, AccountEnum.Client client) {
+    public AiSession findByKey(Long accountId, AiEnum.AgentType agentType, AccountEnum.Client client) {
         String sessionId = keyIndexCache.getIfPresent(key(accountId, agentType, client));
         return sessionId == null ? null : find(sessionId);
     }
 
     @Override
-    public AiSession create(Long accountId, AiAgentType agentType, AccountEnum.Client client) {
+    public AiSession create(Long accountId, AiEnum.AgentType agentType, AccountEnum.Client client) {
         String sessionId = ID_PREFIX + bootEpoch + ID_SEPARATOR + sequence.incrementAndGet();
         SessionHolder holder = new SessionHolder(accountId, agentType, client);
         sessionCache.put(sessionId, holder);
@@ -177,7 +177,7 @@ public class AiSessionStoreImpl implements AiSessionStore {
     /**
      * 复合键（账号+Agent+端）
      */
-    private String key(Long accountId, AiAgentType agentType, AccountEnum.Client client) {
+    private String key(Long accountId, AiEnum.AgentType agentType, AccountEnum.Client client) {
         return accountId + KEY_SEPARATOR + agentType.name() + KEY_SEPARATOR
                 + (client != null ? client.name() : UNKNOWN_CLIENT);
     }
@@ -188,7 +188,7 @@ public class AiSessionStoreImpl implements AiSessionStore {
     private static final class SessionHolder {
 
         private final Long accountId;
-        private final AiAgentType agentType;
+        private final AiEnum.AgentType agentType;
         private final AccountEnum.Client client;
         private final LocalDateTime createdAt;
 
@@ -197,7 +197,7 @@ public class AiSessionStoreImpl implements AiSessionStore {
         private volatile boolean answering;
         private volatile long answerStartAt;
 
-        SessionHolder(Long accountId, AiAgentType agentType, AccountEnum.Client client) {
+        SessionHolder(Long accountId, AiEnum.AgentType agentType, AccountEnum.Client client) {
             this.accountId = accountId;
             this.agentType = agentType;
             this.client = client;

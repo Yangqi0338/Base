@@ -1,6 +1,6 @@
 package com.newzkl.platform.base.biz.ai.domain.adapt.api;
 
-import com.newzkl.platform.base.biz.ai.model.enums.AiAgentType;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.session.AiSession;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 
@@ -29,7 +29,7 @@ public interface AiSessionStore {
      * @param client    端（为 null 时按未知端处理）
      * @return 命中返回会话快照，未命中返回 null
      */
-    AiSession findByKey(Long accountId, AiAgentType agentType, AccountEnum.Client client);
+    AiSession findByKey(Long accountId, AiEnum.AgentType agentType, AccountEnum.Client client);
 
     /**
      * 新建会话（同一账号、Agent、端的旧会话被替换）
@@ -39,7 +39,7 @@ public interface AiSessionStore {
      * @param client    端（为 null 时按未知端处理）
      * @return 新建的会话快照
      */
-    AiSession create(Long accountId, AiAgentType agentType, AccountEnum.Client client);
+    AiSession create(Long accountId, AiEnum.AgentType agentType, AccountEnum.Client client);
 
     /**
      * 会话续期（刷新活跃时间并累加对话轮次）

@@ -1,8 +1,8 @@
 package com.newzkl.platform.base.biz.ai.domain.image;
 
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawCommand;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawRequest;
-import com.newzkl.platform.base.biz.ai.model.image.AiImageScene;
 
 /**
  * 生图场景策略
@@ -16,7 +16,7 @@ public interface AiImageSceneStrategy {
      *
      * @return 场景
      */
-    AiImageScene scene();
+    AiEnum.ImageScene scene();
 
     /**
      * 装配绘制指令

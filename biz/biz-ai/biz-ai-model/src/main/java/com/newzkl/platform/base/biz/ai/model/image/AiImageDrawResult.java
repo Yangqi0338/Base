@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.model.image;
 
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -17,7 +18,7 @@ public class AiImageDrawResult {
     /**
      * 供应商任务状态
      */
-    private AiImageDrawStatus status;
+    private AiEnum.ImageDrawStatus status;
 
     /**
      * 生成图片地址列表

@@ -1,7 +1,7 @@
 package com.newzkl.platform.base.biz.ai.domain.image;
 
 import cn.hutool.core.util.StrUtil;
-import com.newzkl.platform.base.biz.ai.model.image.AiImageScene;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import org.springframework.stereotype.Component;
 
 /**
@@ -19,7 +19,7 @@ public class AiImagePromptResolver {
      * @param supplied 供应商填写的描述
      * @return 用户最终提交的提示词, 为空返回 null
      */
-    public String resolve(AiImageScene scene, String supplied) {
+    public String resolve(AiEnum.ImageScene scene, String supplied) {
         if (StrUtil.isNotBlank(supplied)) {
             return supplied;
         }

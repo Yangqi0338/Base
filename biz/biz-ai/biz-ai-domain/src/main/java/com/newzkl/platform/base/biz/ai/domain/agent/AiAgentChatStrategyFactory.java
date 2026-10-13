@@ -1,6 +1,6 @@
 package com.newzkl.platform.base.biz.ai.domain.agent;
 
-import com.newzkl.platform.base.biz.ai.model.enums.AiAgentType;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import org.springframework.stereotype.Component;
@@ -11,7 +11,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * AI Agent 对话策略工厂（按 {@link AiAgentType} 路由到对应策略实现）
+ * AI Agent 对话策略工厂（按 {@link AiEnum.AgentType} 路由到对应策略实现）
  *
  * <p>Spring 注入全部策略实现自动建索引，新增 Agent 只需新增策略类，
  * 工厂核心代码无需改动（开闭原则）；未注册类型直接抛业务异常</p>
@@ -21,7 +21,7 @@ import java.util.stream.Collectors;
 @Component
 public class AiAgentChatStrategyFactory {
 
-    private final Map<AiAgentType, AiAgentChatStrategy> strategyMap;
+    private final Map<AiEnum.AgentType, AiAgentChatStrategy> strategyMap;
 
     public AiAgentChatStrategyFactory(List<AiAgentChatStrategy> strategies) {
         this.strategyMap = strategies.stream()
@@ -35,7 +35,7 @@ public class AiAgentChatStrategyFactory {
      * @return 该类型对应的策略
      * @throws PlatformException 类型未注册策略时抛出
      */
-    public AiAgentChatStrategy getStrategy(AiAgentType agentType) {
+    public AiAgentChatStrategy getStrategy(AiEnum.AgentType agentType) {
         AiAgentChatStrategy strategy = strategyMap.get(agentType);
         if (strategy == null) {
             throw new PlatformException(BaseErrorCode.PARAM.getCode(), "不支持的 Agent 类型");

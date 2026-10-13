@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.domain.image;
 
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONArray;
@@ -17,22 +18,15 @@ import com.newzkl.platform.base.biz.ai.domain.pricing.AiMediaPriceDomain;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawCommand;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawRequest;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawResult;
-import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawStatus;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageGenerateRes;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageMeta;
 import com.newzkl.platform.base.biz.ai.model.image.AiImagePrice;
-import com.newzkl.platform.base.biz.ai.model.image.AiImageScene;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageSubmitResult;
-import com.newzkl.platform.base.biz.ai.model.image.AiImageTaskQuality;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageTaskRes;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageWalletRes;
-import com.newzkl.platform.base.biz.ai.model.calllog.AiTaskCallLogStatus;
-import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceCode;
 import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceDTO;
-import com.newzkl.platform.base.biz.ai.model.task.AiTaskBizType;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskDTO;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskQuery;
-import com.newzkl.platform.base.biz.ai.model.task.AiTaskStatus;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.money.Money;
@@ -65,18 +59,18 @@ public class AiImageDomain {
     /**
      * 生图业务类型
      */
-    private static final AiTaskBizType BIZ_TYPE = AiTaskBizType.IMAGE;
+    private static final AiEnum.TaskBizType BIZ_TYPE = AiEnum.TaskBizType.IMAGE;
 
     /**
      * 供应商生成类状态: 需回源供应商推进
      */
-    private static final List<AiTaskStatus> POLLING_STATUSES =
-            List.of(AiTaskStatus.PENDING, AiTaskStatus.GENERATING);
+    private static final List<AiEnum.TaskStatus> POLLING_STATUSES =
+            List.of(AiEnum.TaskStatus.PENDING, AiEnum.TaskStatus.GENERATING);
 
     /**
      * 待转存状态: 不查供应商, 只推进我方存储
      */
-    private static final List<AiTaskStatus> STORING_STATUSES = List.of(AiTaskStatus.STORING);
+    private static final List<AiEnum.TaskStatus> STORING_STATUSES = List.of(AiEnum.TaskStatus.STORING);
 
     /**
      * 提交失败提示
@@ -130,10 +124,10 @@ public class AiImageDomain {
      */
     public AiImageWalletRes wallet(Long accountId) {
         return new AiImageWalletRes(marketingBalance(accountId),
-                unitPrice(AiMediaPriceCode.SCENE),
-                unitPrice(AiMediaPriceCode.WHITE_BG),
-                unitPrice(AiMediaPriceCode.SUIT_BALANCED),
-                unitPrice(AiMediaPriceCode.SUIT_PRO));
+                unitPrice(AiEnum.MediaPriceCode.SCENE),
+                unitPrice(AiEnum.MediaPriceCode.WHITE_BG),
+                unitPrice(AiEnum.MediaPriceCode.SUIT_BALANCED),
+                unitPrice(AiEnum.MediaPriceCode.SUIT_PRO));
     }
 
     /**
@@ -152,7 +146,7 @@ public class AiImageDomain {
      * @param code 价格档位
      * @return 单张售价(营收)
      */
-    private Money unitPrice(AiMediaPriceCode code) {
+    private Money unitPrice(AiEnum.MediaPriceCode code) {
         return mediaPriceDomain.requireConfigured(code).getUnitPrice();
     }
 
@@ -201,8 +195,8 @@ public class AiImageDomain {
         if (outcome.getProviderTaskId() == null) {
             // 3) 置失败 + 返还: 同一事务, 且条件更新命中才返还
             settlement.failAndRefund(task, null, MESSAGE_SUBMIT_FAILED);
-            return new AiImageGenerateRes(taskNo, AiTaskStatus.FAILED,
-                    statusName(AiTaskStatus.FAILED), quote.getRevenue(), walletApi.marketingBalance(accountId),
+            return new AiImageGenerateRes(taskNo, AiEnum.TaskStatus.FAILED,
+                    statusName(AiEnum.TaskStatus.FAILED), quote.getRevenue(), walletApi.marketingBalance(accountId),
                     MESSAGE_SUBMIT_FAILED);
         }
         if (!settlement.markGenerating(taskNo, outcome.getProviderTaskId(), outcome.getProviderTraceId(),
@@ -211,8 +205,8 @@ public class AiImageDomain {
             log.error("生图任务提交后状态落库失败, 需人工核对 taskNo={} providerTaskId={}",
                     taskNo, outcome.getProviderTaskId());
         }
-        return new AiImageGenerateRes(taskNo, AiTaskStatus.GENERATING,
-                statusName(AiTaskStatus.GENERATING), quote.getRevenue(),
+        return new AiImageGenerateRes(taskNo, AiEnum.TaskStatus.GENERATING,
+                statusName(AiEnum.TaskStatus.GENERATING), quote.getRevenue(),
                 walletApi.marketingBalance(accountId), null);
     }
 
@@ -241,14 +235,14 @@ public class AiImageDomain {
         String ratio = command.getRatio();
         String resolution = command.getResolution();
         // 默认值不落库: 请求未传时取各支持列表首项, 仅场景图适用(换背景输出跟随原图, 商详套图不支持分辨率)
-        if (command.getScene() == AiImageScene.SCENE) {
+        if (command.getScene() == AiEnum.ImageScene.SCENE) {
             ratio = StrUtil.isBlank(request.getRatio()) && config.getRatios() != null
                     && !config.getRatios().isEmpty() ? config.getRatios().get(0) : ratio;
             resolution = StrUtil.isBlank(request.getResolution()) && config.getResolutions() != null
                     && !config.getResolutions().isEmpty() ? config.getResolutions().get(0) : resolution;
         }
         Integer count = command.getCount();
-        if (command.getScene() == AiImageScene.SCENE && request.getCount() == null
+        if (command.getScene() == AiEnum.ImageScene.SCENE && request.getCount() == null
                 && config.getOutputCountLimit() != null && config.getOutputCountLimit() > 0) {
             count = Math.min(1, config.getOutputCountLimit());
         }
@@ -270,11 +264,11 @@ public class AiImageDomain {
      */
     private static void applySuitQualityDefault(AiImageDrawCommand command, AiImageDrawRequest request,
                                                 com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO config) {
-        if (command.getScene() != AiImageScene.SUIT || request.getSuit() == null
+        if (command.getScene() != AiEnum.ImageScene.SUIT || request.getSuit() == null
                 || request.getSuit().getTaskQuality() != null || command.getSuit() == null) {
             return;
         }
-        AiImageTaskQuality quality = extSuitQualityDefault(config.getExt());
+        AiEnum.ImageTaskQuality quality = extSuitQualityDefault(config.getExt());
         if (quality != null) {
             command.getSuit().setTaskQuality(quality);
         }
@@ -286,9 +280,9 @@ public class AiImageDomain {
      * @param ext 扩展配置 JSON
      * @return 质量档, 未配置或非法返回 null
      */
-    private static AiImageTaskQuality extSuitQualityDefault(String ext) {
+    private static AiEnum.ImageTaskQuality extSuitQualityDefault(String ext) {
         List<Integer> qualities = extIntList(ext, "supportedTaskQualities");
-        return qualities.isEmpty() ? null : AiImageTaskQuality.getByCode(qualities.get(0));
+        return qualities.isEmpty() ? null : AiEnum.ImageTaskQuality.getByCode(qualities.get(0));
     }
 
     /**
@@ -408,7 +402,7 @@ public class AiImageDomain {
      */
     private static void validateBackground(AiImageDrawCommand command,
                                           com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO config) {
-        if (command.getScene() != AiImageScene.WHITE_BG || command.getBackground() == null) {
+        if (command.getScene() != AiEnum.ImageScene.WHITE_BG || command.getBackground() == null) {
             return;
         }
         String prompt = command.getBackground().getPrompt();
@@ -481,7 +475,7 @@ public class AiImageDomain {
      */
     private boolean advance(AiTaskDTO task, long timeoutSeconds) {
         // 已出图待转存: 不查供应商, 直接推进我方存储
-        if (task.getStatus() == AiTaskStatus.STORING) {
+        if (task.getStatus() == AiEnum.TaskStatus.STORING) {
             return transferToStorage(task);
         }
         // 已扣款但未提交成功(极端窗口): 无供应商任务号可回源, 超时即返还
@@ -495,14 +489,14 @@ public class AiImageDomain {
             log.warn("生图结果回源失败 taskNo={}, {}", task.getTaskNo(), e.getMessage());
             return false;
         }
-        if (result.getStatus() == AiImageDrawStatus.SUCCESS) {
+        if (result.getStatus() == AiEnum.ImageDrawStatus.SUCCESS) {
             // 先落供应商原始链接并置转存中, 实际转存交给下一轮, 避免本轮回源批次阻塞在网络下载上
             if (taskRepository.updateGenerated(task.getTaskNo(), result.getImageUrls(), result.getDetailJson()) > 0) {
-                recordFinal(task, AiTaskCallLogStatus.SUCCESS, null);
+                recordFinal(task, AiEnum.TaskCallLogStatus.SUCCESS, null);
             }
             return false;
         }
-        if (result.getStatus() != AiImageDrawStatus.GENERATING) {
+        if (result.getStatus() != AiEnum.ImageDrawStatus.GENERATING) {
             String message = failMessage(result);
             if (settlement.failAndRefund(task, result.getDetailJson(), message)) {
                 recordFinal(task, logStatus(result.getStatus()), message);
@@ -529,7 +523,7 @@ public class AiImageDomain {
         if (providerUrls == null || providerUrls.isEmpty()) {
             // 出图成功却没有图片: 无法对外展示, 按失败收尾并返还
             if (settlement.failAndRefund(task, null, MESSAGE_EMPTY_IMAGE)) {
-                recordFinal(task, AiTaskCallLogStatus.FAILED, MESSAGE_EMPTY_IMAGE);
+                recordFinal(task, AiEnum.TaskCallLogStatus.FAILED, MESSAGE_EMPTY_IMAGE);
             }
             return true;
         }
@@ -564,7 +558,7 @@ public class AiImageDomain {
             // 已被并发流转抢先, 视为终态, 不重复返还
             return true;
         }
-        recordFinal(task, AiTaskCallLogStatus.TIMEOUT, MESSAGE_TIMEOUT);
+        recordFinal(task, AiEnum.TaskCallLogStatus.TIMEOUT, MESSAGE_TIMEOUT);
         log.warn("生图任务超时已返还 taskNo={} accountId={} cost={}",
                 task.getTaskNo(), task.getAccountId(), task.getCost());
         return true;
@@ -685,7 +679,7 @@ public class AiImageDomain {
      * @param status   日志状态
      * @param errorMsg 失败原因
      */
-    private void recordFinal(AiTaskDTO task, AiTaskCallLogStatus status, String errorMsg) {
+    private void recordFinal(AiTaskDTO task, AiEnum.TaskCallLogStatus status, String errorMsg) {
         callLogDomain.recordFinal(finalContext(task), status, attemptOf(task),
                 elapsedMs(task.getCreateTime()), errorMsg);
     }
@@ -747,7 +741,7 @@ public class AiImageDomain {
         task.setAccountId(accountId);
         task.setModelId(req.getModelId());
         task.setScene(req.getScene().name());
-        task.setStatus(AiTaskStatus.PENDING);
+        task.setStatus(AiEnum.TaskStatus.PENDING);
         task.setCost(quote.getRevenue());
         task.setModelCost(quote.getModelCost());
         task.setQuantity(AiImagePricingRule.quantity(command));
@@ -762,12 +756,12 @@ public class AiImageDomain {
      * @param status 供应商任务状态
      * @return 日志状态
      */
-    private static AiTaskCallLogStatus logStatus(AiImageDrawStatus status) {
+    private static AiEnum.TaskCallLogStatus logStatus(AiEnum.ImageDrawStatus status) {
         return switch (status) {
-            case REVIEW_REJECTED -> AiTaskCallLogStatus.REVIEW_BLOCKED;
-            case SUCCESS -> AiTaskCallLogStatus.SUCCESS;
+            case REVIEW_REJECTED -> AiEnum.TaskCallLogStatus.REVIEW_BLOCKED;
+            case SUCCESS -> AiEnum.TaskCallLogStatus.SUCCESS;
             case GENERATING -> null;
-            default -> AiTaskCallLogStatus.FAILED;
+            default -> AiEnum.TaskCallLogStatus.FAILED;
         };
     }
 
@@ -779,7 +773,7 @@ public class AiImageDomain {
      */
     private static String summaryOf(AiImageDrawCommand command) {
         String text = command.getItemDescription();
-        if (command.getScene() == AiImageScene.WHITE_BG && command.getBackground() != null) {
+        if (command.getScene() == AiEnum.ImageScene.WHITE_BG && command.getBackground() != null) {
             text = command.getBackground().getPrompt();
         }
         return StrUtil.format("{}|{}", command.getScene().getValue(),
@@ -812,7 +806,7 @@ public class AiImageDomain {
      * @param status 任务状态
      * @return 展示名
      */
-    private static String statusName(AiTaskStatus status) {
+    private static String statusName(AiEnum.TaskStatus status) {
         return status != null ? status.getValue() : null;
     }
 
@@ -835,11 +829,11 @@ public class AiImageDomain {
      * @param sceneCode 场景代码
      * @return 生图场景, 非生图场景码返回 null
      */
-    private static AiImageScene sceneOf(String sceneCode) {
+    private static AiEnum.ImageScene sceneOf(String sceneCode) {
         if (StrUtil.isBlank(sceneCode)) {
             return null;
         }
-        for (AiImageScene it : AiImageScene.values()) {
+        for (AiEnum.ImageScene it : AiEnum.ImageScene.values()) {
             if (it.name().equals(sceneCode)) {
                 return it;
             }
@@ -854,7 +848,7 @@ public class AiImageDomain {
      * @return 展示名, 非生图场景码返回原代码
      */
     private static String sceneValue(String sceneCode) {
-        AiImageScene scene = sceneOf(sceneCode);
+        AiEnum.ImageScene scene = sceneOf(sceneCode);
         return scene != null ? scene.getValue() : sceneCode;
     }
 

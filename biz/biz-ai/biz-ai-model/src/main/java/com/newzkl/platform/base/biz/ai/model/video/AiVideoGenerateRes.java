@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.ai.model.video;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import lombok.Data;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.biz.ai.model.task.*;
@@ -15,7 +16,7 @@ public class AiVideoGenerateRes {
     /**
      * 任务状态
      */
-    private AiTaskStatus status;
+    private AiEnum.TaskStatus status;
     /**
      * 预扣金额
      */

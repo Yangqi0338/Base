@@ -1,10 +1,9 @@
 package com.newzkl.platform.base.biz.ai.domain.adapt.repository;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.ai.model.task.AiTaskBizType;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskDTO;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskQuery;
-import com.newzkl.platform.base.biz.ai.model.task.AiTaskStatus;
 
 import java.util.Collection;
 import java.util.List;
@@ -55,7 +54,7 @@ public interface AiTaskRepository {
      * @param idempotentKey 幂等键
      * @return 任务, 不存在返回 null
      */
-    AiTaskDTO getByIdempotentKey(AiTaskBizType bizType, Long accountId, String idempotentKey);
+    AiTaskDTO getByIdempotentKey(AiEnum.TaskBizType bizType, Long accountId, String idempotentKey);
 
     /**
      * 标记已提交供应商
@@ -116,7 +115,7 @@ public interface AiTaskRepository {
      * @param limit    单次最多处理条数
      * @return 未完成任务列表
      */
-    List<AiTaskDTO> listUnfinished(AiTaskBizType bizType, Collection<AiTaskStatus> statuses, int limit);
+    List<AiTaskDTO> listUnfinished(AiEnum.TaskBizType bizType, Collection<AiEnum.TaskStatus> statuses, int limit);
 
     /**
      * 分页查询账号下某类型的任务
@@ -126,5 +125,5 @@ public interface AiTaskRepository {
      * @param query     查询条件
      * @return 任务分页
      */
-    Page<AiTaskDTO> page(AiTaskBizType bizType, Long accountId, AiTaskQuery query);
+    Page<AiTaskDTO> page(AiEnum.TaskBizType bizType, Long accountId, AiTaskQuery query);
 }

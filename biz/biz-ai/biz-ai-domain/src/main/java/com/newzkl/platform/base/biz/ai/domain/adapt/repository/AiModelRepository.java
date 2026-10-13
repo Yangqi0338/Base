@@ -1,11 +1,10 @@
 package com.newzkl.platform.base.biz.ai.domain.adapt.repository;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelDTO;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelPageQuery;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO;
-import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneCode;
-import com.newzkl.platform.base.biz.ai.model.model.AiModelType;
 
 import java.util.Optional;
 
@@ -47,7 +46,7 @@ public interface AiModelRepository {
      * @param sceneCode 场景编码
      * @return 场景配置, 模型非运行中或场景未启用时为空
      */
-    Optional<AiModelSceneDTO> findEnabledScene(Long modelId, AiModelSceneCode sceneCode);
+    Optional<AiModelSceneDTO> findEnabledScene(Long modelId, AiEnum.ModelSceneCode sceneCode);
 
     /**
      * 按能力类型查询运行中的模型
@@ -55,7 +54,7 @@ public interface AiModelRepository {
      * @param type 模型能力类型
      * @return 模型分页
      */
-    Page<AiModelDTO> findRunningByType(AiModelType type);
+    Page<AiModelDTO> findRunningByType(AiEnum.ModelType type);
 
     /**
      * 保存模型及场景配置

@@ -1,6 +1,6 @@
 package com.newzkl.platform.base.biz.ai.domain.image;
 
-import com.newzkl.platform.base.biz.ai.model.image.AiImageScene;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import org.springframework.stereotype.Component;
@@ -17,7 +17,7 @@ import java.util.Map;
 @Component
 public class AiImageSceneStrategyFactory {
 
-    private final Map<AiImageScene, AiImageSceneStrategy> strategyMap = new EnumMap<>(AiImageScene.class);
+    private final Map<AiEnum.ImageScene, AiImageSceneStrategy> strategyMap = new EnumMap<>(AiEnum.ImageScene.class);
 
     public AiImageSceneStrategyFactory(List<AiImageSceneStrategy> strategies) {
         for (AiImageSceneStrategy strategy : strategies) {
@@ -32,7 +32,7 @@ public class AiImageSceneStrategyFactory {
      * @return 场景策略
      * @throws PlatformException 场景未开放时抛出
      */
-    public AiImageSceneStrategy get(AiImageScene scene) {
+    public AiImageSceneStrategy get(AiEnum.ImageScene scene) {
         AiImageSceneStrategy strategy = strategyMap.get(scene);
         if (strategy == null) {
             throw new PlatformException(BaseErrorCode.PARAM.getCode(), scene.getValue() + "场景暂未开放");

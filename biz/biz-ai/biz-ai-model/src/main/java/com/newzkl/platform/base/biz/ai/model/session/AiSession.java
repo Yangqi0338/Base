@@ -1,6 +1,6 @@
 package com.newzkl.platform.base.biz.ai.model.session;
 
-import com.newzkl.platform.base.biz.ai.model.enums.AiAgentType;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -33,7 +33,7 @@ public class AiSession {
     /**
      * Agent 类型
      */
-    private AiAgentType agentType;
+    private AiEnum.AgentType agentType;
 
     /**
      * 端
