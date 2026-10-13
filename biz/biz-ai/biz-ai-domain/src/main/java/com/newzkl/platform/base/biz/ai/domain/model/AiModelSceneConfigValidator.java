@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
 /**
  * 场景配置 API 允许范围校验
  *
- * <p>保存/修改场景配置时按绘蛙接口能力逐项校验, 越界即拒; 仅对生图场景生效, 生视频沿用时长区间校验</p>
+ * <p>保存/修改场景配置时按绘蛙接口能力逐项校验, 越界即拒; 生图按图片接口校验能力参数, 生视频按视频接口校验图像约束、比例分辨率与时长区间</p>
  */
 public final class AiModelSceneConfigValidator {
 
@@ -45,24 +45,24 @@ public final class AiModelSceneConfigValidator {
     /**
      * 校验场景配置是否落在绘蛙 API 允许范围内
      *
+     * <p>生图场景按绘蛙图片接口校验能力参数, 生视频场景按绘蛙视频接口校验图像约束、比例分辨率与时长区间</p>
+     *
      * @param code  场景编码
      * @param scene 待保存的场景配置
      * @throws PlatformException 配置越界
      */
     public static void validate(AiEnum.ModelSceneCode code, AiModelSceneSaveReq scene) {
-        if (code.getModelType() != AiEnum.ModelType.IMAGE) {
-            // 生视频场景沿用既有视频时长区间校验, 不套用生图能力范围
+        checkInputImage(code, scene);
+        checkFormats(code, scene.getSupportedFormats());
+        if (code.getModelType() == AiEnum.ModelType.VIDEO) {
+            checkVideoScene(code, scene);
             return;
         }
-        checkUpperLimit(code, "商品图数量上限", scene.getInputImageCount(),
-                AiModelSceneCapability.inputImageCountMax(code));
-        checkLowerLimit(code, "商品图数量上限", scene.getInputImageCount(), 1);
-        checkUpperLimit(code, "描述字符数上限", scene.getDescriptionLimit(),
-                AiModelSceneCapability.textLimitMax(code));
-        checkLowerLimit(code, "描述字符数上限", scene.getDescriptionLimit(), 1);
-        checkUpperLimit(code, "出图数量上限", scene.getOutputCountLimit(),
-                AiModelSceneCapability.outputCountMax(code));
-        checkLowerLimit(code, "出图数量上限", scene.getOutputCountLimit(), 1);
+        checkImageScene(code, scene);
+    }
+
+    // 生图与生视频共用的输入图约束: 单图大小与输入分辨率下限
+    private static void checkInputImage(AiEnum.ModelSceneCode code, AiModelSceneSaveReq scene) {
         if (scene.getInputImageSizeMaxKb() != null
                 && scene.getInputImageSizeMaxKb() > AiModelSceneCapability.IMAGE_SIZE_KB_MAX) {
             reject(code, "单张图大小上限不得超过 " + AiModelSceneCapability.IMAGE_SIZE_KB_MAX + " KB");
@@ -80,12 +80,54 @@ public final class AiModelSceneConfigValidator {
                 && scene.getInputImageSizeMinKb() >= scene.getInputImageSizeMaxKb()) {
             reject(code, "单张图大小下限必须小于上限");
         }
-        checkFormats(code, scene.getSupportedFormats());
-        Set<String> allowedRatios = AiModelSceneCapability.ratios(code);
-        checkOptions(code, "出图比例", scene.getRatios(), allowedRatios);
-        Set<String> allowedResolutions = AiModelSceneCapability.resolutions(code);
-        checkOptions(code, "出图分辨率", scene.getResolutions(), allowedResolutions);
+    }
+
+    // 生图场景专有: 出图数量上限、比例分辨率子集、扩展配置
+    private static void checkImageScene(AiEnum.ModelSceneCode code, AiModelSceneSaveReq scene) {
+        checkSceneQuantity(code, scene);
+        checkUpperLimit(code, "出图数量上限", scene.getOutputCountLimit(),
+                AiModelSceneCapability.outputCountMax(code));
+        checkLowerLimit(code, "出图数量上限", scene.getOutputCountLimit(), 1);
+        checkOptions(code, "出图比例", scene.getRatios(), AiModelSceneCapability.ratios(code));
+        checkOptions(code, "出图分辨率", scene.getResolutions(), AiModelSceneCapability.resolutions(code));
         checkExt(code, scene.getExt());
+    }
+
+    // 生视频场景专有: 比例分辨率子集、时长区间; 单次仅出一条视频, 不支持出图数量与扩展配置
+    private static void checkVideoScene(AiEnum.ModelSceneCode code, AiModelSceneSaveReq scene) {
+        checkSceneQuantity(code, scene);
+        checkOptions(code, "出视频比例", scene.getRatios(), AiModelSceneCapability.ratios(code));
+        checkOptions(code, "出视频分辨率", scene.getResolutions(), AiModelSceneCapability.resolutions(code));
+        checkDuration(code, "视频时长下限", scene.getMinDuration());
+        checkDuration(code, "视频时长上限", scene.getMaxDuration());
+        if (scene.getOutputCountLimit() != null) {
+            reject(code, "生视频场景不支持出图数量上限");
+        }
+        if (StrUtil.isNotBlank(scene.getExt())) {
+            reject(code, "生视频场景不支持扩展配置");
+        }
+    }
+
+    // 数量与文本上限: 生图与生视频同口径
+    private static void checkSceneQuantity(AiEnum.ModelSceneCode code, AiModelSceneSaveReq scene) {
+        checkUpperLimit(code, "商品图数量上限", scene.getInputImageCount(),
+                AiModelSceneCapability.inputImageCountMax(code));
+        checkLowerLimit(code, "商品图数量上限", scene.getInputImageCount(), 1);
+        checkUpperLimit(code, "描述字符数上限", scene.getDescriptionLimit(),
+                AiModelSceneCapability.textLimitMax(code));
+        checkLowerLimit(code, "描述字符数上限", scene.getDescriptionLimit(), 1);
+    }
+
+    // 视频时长须落在绘蛙视频接口允许区间
+    private static void checkDuration(AiEnum.ModelSceneCode code, String label, Integer seconds) {
+        if (seconds == null) {
+            return;
+        }
+        if (seconds < AiModelSceneCapability.VIDEO_DURATION_MIN
+                || seconds > AiModelSceneCapability.VIDEO_DURATION_MAX) {
+            reject(code, label + "须为 " + AiModelSceneCapability.VIDEO_DURATION_MIN
+                    + "~" + AiModelSceneCapability.VIDEO_DURATION_MAX + " 秒");
+        }
     }
 
     // 数值上限: 为空跳过, 超上限拒绝
