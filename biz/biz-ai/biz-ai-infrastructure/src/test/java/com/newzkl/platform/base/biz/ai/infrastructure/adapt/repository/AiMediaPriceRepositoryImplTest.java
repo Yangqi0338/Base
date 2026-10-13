@@ -6,31 +6,61 @@ import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceDTO;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class AiMediaPriceRepositoryImplTest {
 
     @Test
-    void initializesOnlyPrototypePriceRows() {
+    void listReturnsZeroForUnconfiguredTiersWithoutInserting() {
         AiMediaPriceDAO dao = mock(AiMediaPriceDAO.class);
         AiMediaPriceRepositoryImpl repository = new AiMediaPriceRepositoryImpl(dao);
 
         List<AiMediaPriceDTO> prices = repository.list();
 
-        assertEquals(6, prices.size());
+        assertEquals(AiEnum.MediaPriceCode.values().length, prices.size());
         assertEquals(AiEnum.MediaPriceCode.SCENE, prices.getFirst().getCode());
-        assertEquals(Money.of("0.30"), prices.getFirst().getModelCost());
-        assertEquals(Money.of("0.60"), prices.getFirst().getUnitPrice());
-        ArgumentCaptor<AiMediaPriceDO> captor = ArgumentCaptor.forClass(AiMediaPriceDO.class);
-        verify(dao, times(6)).insert(captor.capture());
-        assertEquals(6, captor.getAllValues().size());
+        for (AiMediaPriceDTO price : prices) {
+            assertEquals(Money.ZERO, price.getModelCost());
+            assertEquals(Money.ZERO, price.getUnitPrice());
+        }
+        verify(dao, never()).insert(any(AiMediaPriceDO.class));
+    }
+
+    @Test
+    void findReturnsNullWhenUnconfigured() {
+        AiMediaPriceDAO dao = mock(AiMediaPriceDAO.class);
+        AiMediaPriceRepositoryImpl repository = new AiMediaPriceRepositoryImpl(dao);
+
+        assertNull(repository.find(AiEnum.MediaPriceCode.SCENE));
+        verify(dao, never()).insert(any(AiMediaPriceDO.class));
+    }
+
+    @Test
+    void saveInsertsWhenUnconfiguredAndUpdatesWhenConfigured() {
+        AiMediaPriceDAO dao = mock(AiMediaPriceDAO.class);
+        AiMediaPriceRepositoryImpl repository = new AiMediaPriceRepositoryImpl(dao);
+        AiMediaPriceDTO price = new AiMediaPriceDTO(AiEnum.MediaPriceCode.SCENE,
+                Money.of("1.00"), Money.of("2.00"));
+
+        when(dao.selectOne(any())).thenReturn(null);
+        when(dao.insert(any(AiMediaPriceDO.class))).thenReturn(1);
+        assertEquals(1, repository.save(price));
+        verify(dao).insert(any(AiMediaPriceDO.class));
+
+        AiMediaPriceDO existing = new AiMediaPriceDO();
+        existing.setPriceCode(AiEnum.MediaPriceCode.SCENE.name());
+        when(dao.selectOne(any())).thenReturn(existing);
+        when(dao.update(any(AiMediaPriceDO.class), any())).thenReturn(1);
+        assertEquals(1, repository.save(price));
+        verify(dao).update(any(AiMediaPriceDO.class), any());
     }
 }

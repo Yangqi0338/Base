@@ -26,11 +26,13 @@ public interface AiMediaPriceRepository {
     AiMediaPriceDTO find(AiEnum.MediaPriceCode code);
 
     /**
-     * 更新指定价格档位
+     * 保存指定价格档位
+     *
+     * <p>按档位编码 upsert: 未配置新增, 已配置覆盖</p>
      *
      * @param price 价格配置
-     * @return 更新行数
+     * @return 影响行数
      */
-    int update(AiMediaPriceDTO price);
+    int save(AiMediaPriceDTO price);
 
 }

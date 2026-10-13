@@ -8,6 +8,8 @@ import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.util.List;
 
 /**
@@ -20,28 +22,43 @@ public class AiMediaPriceDomain {
     private final AiMediaPriceRepository repository;
 
     /**
-     * 查询全部价格配置
+     * 查询全部价格档位
      *
-     * @return 各档价格
+     * @return 各档价格, 库中未配置的档位以 0 返回
      */
     public List<AiMediaPriceDTO> list() {
         return repository.list();
     }
 
     /**
-     * 保存一个价格档位
+     * 查询指定价格档位
      *
-     * @param price 待保存配置
+     * @param code 档位编码
+     * @return 价格配置, 库中未配置返回 null
      */
-    public void save(AiMediaPriceDTO price) {
-        if (price == null || price.getCode() == null
-                || Money.isNull(price.getModelCost()) || Money.isNull(price.getUnitPrice())
-                || price.getModelCost().smallerThanZero() || price.getUnitPrice().smallerThanZero()) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "价格配置无效");
+    public AiMediaPriceDTO query(AiEnum.MediaPriceCode code) {
+        return repository.find(code);
+    }
+
+    /**
+     * 保存价格档位
+     *
+     * <p>按档位编码逐条 upsert, 库中未配置新增, 已配置覆盖; 任一档位校验不通过则整批不保存</p>
+     *
+     * @param prices 待保存配置
+     */
+    @Transactional
+    public void save(List<AiMediaPriceDTO> prices) {
+        if (prices == null || prices.isEmpty()) {
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "价格配置不能为空");
         }
-        requireConfigured(price.getCode());
-        if (repository.update(price) != 1) {
-            throw new PlatformException(BaseErrorCode.NODATA.getCode(), "价格档位");
+        for (AiMediaPriceDTO price : prices) {
+            validate(price);
+        }
+        for (AiMediaPriceDTO price : prices) {
+            if (repository.save(price) != 1) {
+                throw new PlatformException(BaseErrorCode.NODATA.getCode(), "价格档位");
+            }
         }
     }
 
@@ -57,5 +74,18 @@ public class AiMediaPriceDomain {
             throw new PlatformException(BaseErrorCode.SERVER.getCode(), "价格档位未配置: " + code);
         }
         return price;
+    }
+
+    /**
+     * 校验价格配置
+     *
+     * @param price 价格配置
+     */
+    private void validate(AiMediaPriceDTO price) {
+        if (price == null || price.getCode() == null
+                || Money.isNull(price.getModelCost()) || Money.isNull(price.getUnitPrice())
+                || price.getModelCost().smallerThanZero() || price.getUnitPrice().smallerThanZero()) {
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "价格配置无效");
+        }
     }
 }

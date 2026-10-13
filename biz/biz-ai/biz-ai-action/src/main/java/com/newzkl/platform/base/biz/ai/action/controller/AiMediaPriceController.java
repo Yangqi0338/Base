@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.ai.action.controller;
 
 import com.newzkl.platform.base.biz.ai.domain.pricing.AiMediaPriceDomain;
 import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceDTO;
+import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceSaveReq;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
@@ -36,14 +37,16 @@ public class AiMediaPriceController {
     }
 
     /**
-     * 保存一个价格档位
+     * 保存价格档位
      *
-     * @param price 价格配置
-     * @return 更新结果
+     * <p>一次可提交多个档位, 按价格档位编码逐条 upsert</p>
+     *
+     * @param req 价格配置列表
+     * @return 保存结果
      */
     @PostMapping("/save")
-    public PlatformResult<Void> save(@Valid @RequestBody AiMediaPriceDTO price) {
-        domain.save(price);
+    public PlatformResult<Void> save(@Valid @RequestBody AiMediaPriceSaveReq req) {
+        domain.save(req.getPrices());
         return PlatformResult.success(null);
     }
 }

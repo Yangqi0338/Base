@@ -144,10 +144,11 @@ public class AiImageDomain {
      * 取某价格档的单张售价
      *
      * @param code 价格档位
-     * @return 单张售价(营收)
+     * @return 单张售价(营收), 未配置返回 0
      */
     private Money unitPrice(AiEnum.MediaPriceCode code) {
-        return mediaPriceDomain.requireConfigured(code).getUnitPrice();
+        AiMediaPriceDTO price = mediaPriceDomain.query(code);
+        return price == null || Money.isNull(price.getUnitPrice()) ? Money.ZERO : price.getUnitPrice();
     }
 
     /**

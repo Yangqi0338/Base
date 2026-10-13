@@ -3,7 +3,6 @@ package com.newzkl.platform.base.biz.ai.model.enums;
 import com.baomidou.mybatisplus.annotation.EnumValue;
 import com.fasterxml.jackson.annotation.JsonValue;
 import com.newzkl.platform.base.common.core.model.enums.IEnum;
-import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
@@ -397,37 +396,21 @@ public class AiEnum {
     /**
      * AI 图片与视频价格档位
      *
-     * <p>场景图与白底图为单档固定价, 仅商详套图分均衡/专业两档</p>
+     * <p>仅作档位标识, 具体模型成本与平台售价以价格配置表为准</p>
      */
-    @Getter
     public enum MediaPriceCode {
 
         /** 场景图 */
-        SCENE("0.30", "0.60"),
+        SCENE,
         /** 白底图（商品换背景） */
-        WHITE_BG("0.30", "0.60"),
+        WHITE_BG,
         /** 商详套图: 均衡档 */
-        SUIT_BALANCED("0.40", "0.60"),
+        SUIT_BALANCED,
         /** 商详套图: 专业档 */
-        SUIT_PRO("1.60", "2.00"),
+        SUIT_PRO,
         /** 图生视频: 720P */
-        VIDEO_720P("1.30", "2.00"),
+        VIDEO_720P,
         /** 图生视频: 1080P */
-        VIDEO_1080P("1.50", "2.00");
-
-        /**
-         * 初始模型成本
-         */
-        private final Money initialModelCost;
-
-        /**
-         * 初始平台售价
-         */
-        private final Money initialUnitPrice;
-
-        MediaPriceCode(String modelCost, String unitPrice) {
-            this.initialModelCost = Money.of(modelCost);
-            this.initialUnitPrice = Money.of(unitPrice);
-        }
+        VIDEO_1080P;
     }
 }
