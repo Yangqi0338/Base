@@ -7,7 +7,7 @@ import lombok.Getter;
 /**
  * 商品类目
  *
- * <p>供应商按类目匹配背景风格; 编码为绘蛙接口约定值, 供白底图生成请求 classifyId 与场景配置 supportedCategories 白名单共用</p>
+ * <p>供应商按类目匹配背景风格; 编码为绘蛙接口约定值, 白底图生成当前固定取 OTHER</p>
  */
 @Getter
 @AllArgsConstructor

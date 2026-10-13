@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.application.image.service.AiImageService;
 import com.newzkl.platform.base.biz.ai.domain.image.AiImageDomain;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageBackgroundSpec;
+import com.newzkl.platform.base.biz.ai.model.image.AiImageClassify;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawRequest;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageGenerateRes;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageScene;
@@ -47,7 +48,8 @@ public class AiImageServiceImpl implements AiImageService {
 
     @Override
     public AiImageGenerateRes generateWhiteBackground(Long accountId, AiImageWhiteBackgroundGenerateReq req) {
-        AiImageBackgroundSpec background = new AiImageBackgroundSpec(req.getClassifyId(), req.getPrompt());
+        // 商品类目暂不由前端指定, 服务端固定取 OTHER
+        AiImageBackgroundSpec background = new AiImageBackgroundSpec(AiImageClassify.OTHER, req.getPrompt());
         AiImageDrawRequest drawRequest = new AiImageDrawRequest(req.getModelId(), AiImageScene.WHITE_BG,
                 List.of(req.getImageUrl()), null, req.getCount(), null, background, null, null,
                 req.getIdempotentKey());

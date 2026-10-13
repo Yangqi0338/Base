@@ -401,7 +401,7 @@ public class AiImageDomain {
     /**
      * 校验白底图专属参数
      *
-     * <p>背景提示词长度按场景 descriptionLimit 校验; 商品类目按场景扩展配置 supportedCategories 校验</p>
+     * <p>背景提示词长度按场景 descriptionLimit 校验; 商品类目当前固定取 OTHER, 不做白名单校验</p>
      *
      * @param command 绘图指令
      * @param config  模型场景配置
@@ -415,26 +415,6 @@ public class AiImageDomain {
         if (config.getDescriptionLimit() != null && prompt != null
                 && prompt.length() > config.getDescriptionLimit()) {
             throw new PlatformException(BaseErrorCode.PARAM.getCode(), "背景提示词超过模型场景限制");
-        }
-        validateBackgroundClassify(command, config);
-    }
-
-    /**
-     * 校验白底图商品类目是否在场景支持范围内
-     *
-     * <p>类目白名单取场景扩展配置 supportedCategories(取 AiImageClassify 枚举编码), 为空表示不限</p>
-     *
-     * @param command 绘图指令
-     * @param config  模型场景配置
-     */
-    private static void validateBackgroundClassify(AiImageDrawCommand command,
-                                                   com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO config) {
-        if (command.getBackground().getClassifyId() == null) {
-            return;
-        }
-        List<Integer> allowed = extIntList(config.getExt(), "supportedCategories");
-        if (!allowed.isEmpty() && !allowed.contains(command.getBackground().getClassifyId().getCode())) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "商品类目不在模型场景支持范围");
         }
     }
 
