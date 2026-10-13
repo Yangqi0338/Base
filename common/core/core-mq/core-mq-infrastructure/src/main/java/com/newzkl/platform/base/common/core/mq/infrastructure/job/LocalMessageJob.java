@@ -8,6 +8,7 @@ import com.newzkl.platform.base.common.core.mq.model.enums.MQEnum;
 import com.xxl.job.core.handler.annotation.XxlJob;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.rocketmq.client.producer.SendResult;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -54,8 +55,8 @@ public class LocalMessageJob {
      */
     private boolean resend(LocalMessageDTO m) {
         try {
-            MQUtil.send(m.getTopic(), m.getTag(), m.getId(), m.getMessageContent());
-            return true;
+            SendResult sendResult = MQUtil.send(m.getTopic(), m.getTag(), m.getId(), m.getMessageContent());
+            return sendResult != null;
         } catch (Exception e) {
             log.error("重发本地消息失败, id : {}, tag : {}", m.getId(), m.getTag(), e);
             return false;

@@ -95,5 +95,21 @@ public class MessageBuilder {
         return message;
     }
 
+    /**
+     * 以原始消息体构建消息, 不做 JSON 二次编码
+     *
+     * @param topic 消息主题
+     * @param tag   消息标签
+     * @param body  原始消息体
+     * @return RocketMQ Message
+     */
+    public static Message raw(String topic, String tag, String body) {
+        Message message = new Message(topic, body.getBytes(StandardCharsets.UTF_8));
+        if (!StringUtils.isEmpty(tag)) {
+            message.setTags(tag);
+        }
+        OnsMessageTraceBean.producerTrace(message);
+        return message;
+    }
 
 }

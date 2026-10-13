@@ -174,31 +174,52 @@ public class AbstractMQProducer {
 
     /**
      * 将本地消息 DTO 转换为 RocketMQ Message, 并把本地消息 id 挂到消息附加属性上
-     * (供消费端按 LOCAL_MESSAGE_ID_KEY 做幂等)。
+     * (供消费端按 LOCAL_MESSAGE_ID_KEY 做幂等)
      *
      * @param dto       本地消息 DTO
      * @param messageId 本地消息 id
      * @return RocketMQ Message
      */
     public Message buildMessage(LocalMessageDTO dto, Long messageId) {
-        Object messageEvent = dto.getMessageContent();
-        if (JSONUtil.isTypeJSON(dto.getMessageContent())) {
-            try {
-                messageEvent = JSONUtil.toBean(dto.getMessageContent(), Class.forName(dto.getMessageClass()));
-            } catch (ClassNotFoundException e) {
-                log.error("消息内容反序列化失败, messageClass : {}", dto.getMessageClass(), e);
-                throw new MQException("消息内容反序列化失败, messageClass:" + dto.getMessageClass());
-            }
-        }
-        Message message = MessageBuilder.of(messageEvent)
-                .topic(dto.getTopic())
-                .tag(dto.getTag())
-                .build();
+        Message message = buildMessageBody(dto);
         if (dto.getDelayTimeLevel() != null) {
             message.setDelayTimeLevel(dto.getDelayTimeLevel());
         }
         message.putUserProperty(MQEnum.LOCAL_MESSAGE_ID_KEY, messageId.toString());
         return message;
+    }
+
+    /**
+     * 构建消息体
+     *
+     * <p>有 messageClass 且消息体为 JSON 时反序列化为对象再投递; 消息体为 JSON 但缺少
+     * messageClass 时(重发场景)直接投递原始 JSON, 避免 Class.forName(null) 抛错;
+     * 非 JSON 消息体保持原编码方式</p>
+     *
+     * @param dto 本地消息 DTO
+     * @return RocketMQ Message(不含本地消息 id 属性)
+     */
+    private Message buildMessageBody(LocalMessageDTO dto) {
+        String content = dto.getMessageContent();
+        if (!JSONUtil.isTypeJSON(content)) {
+            return MessageBuilder.of(content)
+                    .topic(dto.getTopic())
+                    .tag(dto.getTag())
+                    .build();
+        }
+        if (StrUtil.isNotBlank(dto.getMessageClass())) {
+            try {
+                Object messageEvent = JSONUtil.toBean(content, Class.forName(dto.getMessageClass()));
+                return MessageBuilder.of(messageEvent)
+                        .topic(dto.getTopic())
+                        .tag(dto.getTag())
+                        .build();
+            } catch (ClassNotFoundException e) {
+                log.error("消息内容反序列化失败, messageClass : {}", dto.getMessageClass(), e);
+                throw new MQException("消息内容反序列化失败, messageClass:" + dto.getMessageClass());
+            }
+        }
+        return MessageBuilder.raw(dto.getTopic(), dto.getTag(), content);
     }
 
     /**

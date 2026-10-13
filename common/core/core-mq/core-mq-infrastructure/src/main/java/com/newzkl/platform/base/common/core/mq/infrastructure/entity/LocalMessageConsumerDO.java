@@ -8,6 +8,9 @@ import jakarta.validation.constraints.Size;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.dromara.autotable.annotation.ColumnType;
+import org.dromara.autotable.annotation.TableIndex;
+import org.dromara.autotable.annotation.TableIndexes;
+import org.dromara.autotable.annotation.enums.IndexTypeEnum;
 import org.dromara.autotable.annotation.mysql.MysqlTypeConstant;
 import org.dromara.mpe.autofill.annotation.DefaultValue;
 
@@ -19,6 +22,9 @@ import java.time.LocalDateTime;
 @Data
 @TableName("local_message_consumer")
 @EqualsAndHashCode(callSuper = true)
+@TableIndexes({
+        @TableIndex(name = "key", type = IndexTypeEnum.UNIQUE, fields = {"localMessageId", "consumerGroup", "delFlag"})
+})
 public class LocalMessageConsumerDO extends BaseDO {
 
     /**
