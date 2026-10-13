@@ -1,13 +1,12 @@
 package com.newzkl.platform.base.biz.ai.infrastructure.adapt.api;
 
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiModelConfigApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiModelRepository;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelConfigRes;
-import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneCode;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO;
-import com.newzkl.platform.base.biz.ai.model.model.AiModelType;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -25,7 +24,7 @@ public class AiModelConfigApiImpl implements AiModelConfigApi {
 
     @Override
     public List<AiModelConfigRes> availableImageModels() {
-        return repository.findRunningByType(AiModelType.IMAGE).getRecords().stream()
+        return repository.findRunningByType(AiEnum.ModelType.IMAGE).getRecords().stream()
                 .map(dto -> {
                     dto.setScenes(dto.getScenes().stream().filter(scene -> scene.getEnabled() == 1).toList());
                     return TransferUtils.transfer(dto, AiModelConfigRes.class);
@@ -34,27 +33,27 @@ public class AiModelConfigApiImpl implements AiModelConfigApi {
 
     @Override
     public AiModelSceneDTO requireImageScene(Long modelId, String sceneCode) {
-        AiModelSceneCode code;
+        AiEnum.ModelSceneCode code;
         try {
-            code = AiModelSceneCode.valueOf(sceneCode);
+            code = AiEnum.ModelSceneCode.valueOf(sceneCode);
         } catch (IllegalArgumentException e) {
-            throw new BusinessException(BaseErrorCode.PARAM, "不支持的生图场景");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "不支持的生图场景");
         }
-        if (code.getModelType() != AiModelType.IMAGE) {
-            throw new BusinessException(BaseErrorCode.PARAM, "模型类型与生图场景不匹配");
+        if (code.getModelType() != AiEnum.ModelType.IMAGE) {
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "模型类型与生图场景不匹配");
         }
         return repository.findEnabledScene(modelId, code)
-                .orElseThrow(() -> new BusinessException(BaseErrorCode.PARAM, "生图场景未启用"));
+                .orElseThrow(() -> new PlatformException(BaseErrorCode.PARAM.getCode(), "生图场景未启用"));
     }
 
     @Override
     public AiModelSceneDTO requireVideoScene(Long modelId) {
         com.newzkl.platform.base.biz.ai.model.model.AiModelDTO model = repository.findById(modelId)
-                .orElseThrow(() -> new BusinessException(BaseErrorCode.PARAM, "视频模型不存在"));
-        if (model.getModelType() != AiModelType.VIDEO) {
-            throw new BusinessException(BaseErrorCode.PARAM, "模型不是视频模型");
+                .orElseThrow(() -> new PlatformException(BaseErrorCode.PARAM.getCode(), "视频模型不存在"));
+        if (model.getModelType() != AiEnum.ModelType.VIDEO) {
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "模型不是视频模型");
         }
-        return repository.findEnabledScene(modelId, AiModelSceneCode.VIDEO_GENERATE)
-                .orElseThrow(() -> new BusinessException(BaseErrorCode.PARAM, "生视频场景未启用"));
+        return repository.findEnabledScene(modelId, AiEnum.ModelSceneCode.VIDEO_GENERATE)
+                .orElseThrow(() -> new PlatformException(BaseErrorCode.PARAM.getCode(), "生视频场景未启用"));
     }
 }

@@ -1,7 +1,7 @@
 package com.newzkl.platform.base.biz.ai.domain.agent;
 
 import com.newzkl.platform.base.biz.ai.model.agent.AiAgentChatReq;
-import com.newzkl.platform.base.biz.ai.model.enums.AiAgentType;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.common.core.ai.model.AiChatChunk;
 import reactor.core.publisher.Flux;
 
@@ -15,7 +15,7 @@ public interface AiAgentChatStrategy {
     /**
      * 支持的 Agent 类型
      */
-    AiAgentType agentType();
+    AiEnum.AgentType agentType();
 
     /**
      * 流式对话（返回 token 增量流，由领域服务统一计量）

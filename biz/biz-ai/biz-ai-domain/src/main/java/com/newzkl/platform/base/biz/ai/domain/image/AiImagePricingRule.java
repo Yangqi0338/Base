@@ -1,9 +1,8 @@
 package com.newzkl.platform.base.biz.ai.domain.image;
 
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawCommand;
 import com.newzkl.platform.base.biz.ai.model.image.AiImagePrice;
-import com.newzkl.platform.base.biz.ai.model.image.AiImageTaskQuality;
-import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceCode;
 
 /**
  * 生图按张计费规则
@@ -24,13 +23,13 @@ public final class AiImagePricingRule {
      * @param command 绘制指令
      * @return 价格档位编码
      */
-    public static AiMediaPriceCode priceCode(AiImageDrawCommand command) {
+    public static AiEnum.MediaPriceCode priceCode(AiImageDrawCommand command) {
         return switch (command.getScene()) {
-            case SCENE -> AiMediaPriceCode.SCENE;
-            case WHITE_BG -> AiMediaPriceCode.WHITE_BG;
+            case SCENE -> AiEnum.MediaPriceCode.SCENE;
+            case WHITE_BG -> AiEnum.MediaPriceCode.WHITE_BG;
             case SUIT -> command.getSuit() != null
-                    && command.getSuit().getTaskQuality() == AiImageTaskQuality.BALANCED
-                    ? AiMediaPriceCode.SUIT_BALANCED : AiMediaPriceCode.SUIT_PRO;
+                    && command.getSuit().getTaskQuality() == AiEnum.ImageTaskQuality.BALANCED
+                    ? AiEnum.MediaPriceCode.SUIT_BALANCED : AiEnum.MediaPriceCode.SUIT_PRO;
         };
     }
 

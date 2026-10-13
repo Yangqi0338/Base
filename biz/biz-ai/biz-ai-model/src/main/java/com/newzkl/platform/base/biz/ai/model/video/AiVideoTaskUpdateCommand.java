@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.ai.model.video;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import lombok.Data;
 import com.newzkl.platform.base.biz.ai.model.task.*;
 
@@ -14,7 +15,7 @@ public class AiVideoTaskUpdateCommand {
     /**
      * 预期状态
      */
-    private AiTaskStatus expectedStatus;
+    private AiEnum.TaskStatus expectedStatus;
     /**
      * 预期并发版本
      */

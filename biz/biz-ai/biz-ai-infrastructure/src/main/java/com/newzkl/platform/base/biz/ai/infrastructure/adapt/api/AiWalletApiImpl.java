@@ -5,7 +5,6 @@ import com.newzkl.platform.base.biz.finance.facade.PurseFacade;
 import com.newzkl.platform.base.biz.finance.facade.model.PurseAlterRpcReq;
 import com.newzkl.platform.base.biz.finance.facade.model.PurseBalanceRpcVO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.AccountPurseRpcQuery;
@@ -58,7 +57,7 @@ public class AiWalletApiImpl implements AiWalletApi {
             purseFacade.purseDeduct(buildReq(accountId, amount, bizNo, remark, PurseEnum.AlterType.AI_TASK_DEDUCT));
         } catch (PlatformException e) {
             // 财务域条件更新命中 0 行 = 科目缺失或余额不足, 统一翻译为可读提示
-            throw new BusinessException(BaseErrorCode.PARAM, "营销金余额不足，请先充值");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "营销金余额不足，请先充值");
         }
     }
 

@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.domain.video;
 
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiModelConfigApi;
@@ -12,7 +13,7 @@ import com.newzkl.platform.base.biz.ai.model.task.*;
 import com.newzkl.platform.base.biz.ai.model.video.*;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
 import lombok.RequiredArgsConstructor;
@@ -49,7 +50,7 @@ public class AiVideoDomain {
      * @return 创建结果或满额提示
      */
     public AiVideoGenerateRes create(Long accountId, AiVideoGenerateReq req, AiVideoRuntimeConfigDTO config) {
-        AiTaskDTO existing = tasks.getByIdempotentKey(AiTaskBizType.VIDEO, accountId, req.getIdempotentKey());
+        AiTaskDTO existing = tasks.getByIdempotentKey(AiEnum.TaskBizType.VIDEO, accountId, req.getIdempotentKey());
         if (existing != null) {
             requireSameRequest(existing, req);
             return result(existing, "请勿重复提交");
@@ -65,41 +66,41 @@ public class AiVideoDomain {
         }
         if (scene.getRatios() != null && !scene.getRatios().isEmpty()
                 && !scene.getRatios().contains(ratio)) {
-            throw new BusinessException(BaseErrorCode.PARAM, "视频比例不在模型场景支持范围");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "视频比例不在模型场景支持范围");
         }
         if (scene.getResolutions() != null && !scene.getResolutions().isEmpty()
                 && !scene.getResolutions().contains(resolution)) {
-            throw new BusinessException(BaseErrorCode.PARAM, "视频分辨率不在模型场景支持范围");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "视频分辨率不在模型场景支持范围");
         }
         int duration = req.getDuration() == null ? 10 : req.getDuration();
         if ((scene.getMinDuration() != null && duration < scene.getMinDuration())
                 || (scene.getMaxDuration() != null && duration > scene.getMaxDuration())) {
-            throw new BusinessException(BaseErrorCode.PARAM, "视频时长不在模型场景支持范围");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "视频时长不在模型场景支持范围");
         }
         if (req.getImageUrls() == null || req.getImageUrls().isEmpty()
                 || req.getImageUrls().size() > Math.min(4, scene.getInputImageCount() == null ? 4 : scene.getInputImageCount())
                 || req.getItemDescription() == null || req.getItemDescription().isBlank()
                 || req.getItemDescription().length() > Math.min(3000, scene.getDescriptionLimit() == null ? 3000 : scene.getDescriptionLimit())) {
-            throw new BusinessException(BaseErrorCode.PARAM, "商品图片或描述不符合视频生成要求");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "商品图片或描述不符合视频生成要求");
         }
         for (String url : req.getImageUrls()) {
             if (url == null || !url.startsWith("https://")) {
-                throw new BusinessException(BaseErrorCode.PARAM, "商品图片必须使用平台 HTTPS 地址");
+                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "商品图片必须使用平台 HTTPS 地址");
             }
             com.newzkl.platform.base.biz.ai.model.storage.PlatformFileMeta meta = files.verify(url);
             long maximum = (scene.getInputImageSizeMaxKb() == null ? 10 * 1024 : scene.getInputImageSizeMaxKb()) * 1024L;
             if (meta == null || meta.getSizeBytes() == null || meta.getSizeBytes() <= 0 || meta.getSizeBytes() > maximum) {
-                throw new BusinessException(BaseErrorCode.PARAM, "商品图片大小不符合要求");
+                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "商品图片大小不符合要求");
             }
             String format = meta.getFormat() == null ? "" : meta.getFormat().toLowerCase(java.util.Locale.ROOT);
             if (!List.of("image/jpeg", "image/png", "image/webp", "jpg", "jpeg", "png", "webp").contains(format)) {
-                throw new BusinessException(BaseErrorCode.PARAM, "商品图片格式不符合要求");
+                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "商品图片格式不符合要求");
             }
         }
         Money price = prices.requireConfigured(AiVideoPricingRule.code(resolution)).getUnitPrice();
         Money cost = AiVideoPricingRule.total(price, duration);
         if (cost == null || cost.smallerThan(Money.of("0.01"))) {
-            throw new BusinessException(BaseErrorCode.PARAM, "视频价格配置无效");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "视频价格配置无效");
         }
         AiVideoSubmitCommand command = new AiVideoSubmitCommand();
         command.setModelId(req.getModelId());
@@ -112,11 +113,11 @@ public class AiVideoDomain {
         command.setEnableSubtitle(Boolean.TRUE.equals(req.getEnableSubtitle()));
         AiTaskDTO task = new AiTaskDTO();
         task.setTaskNo(String.valueOf(SnowflakeGenerator.getSnowflakeId()));
-        task.setBizType(AiTaskBizType.VIDEO);
+        task.setBizType(AiEnum.TaskBizType.VIDEO);
         task.setAccountId(accountId);
         task.setModelId(req.getModelId());
         task.setScene(scene.getSceneCode());
-        task.setStatus(AiTaskStatus.PENDING);
+        task.setStatus(AiEnum.TaskStatus.PENDING);
         task.setVideoVersion(0L);
         task.setCost(cost);
         task.setModelCost(AiVideoPricingRule.total(
@@ -141,15 +142,15 @@ public class AiVideoDomain {
     }
 
     private AiVideoGenerateRes submit(AiTaskDTO task, AiVideoSubmitCommand command, AiVideoRuntimeConfigDTO config) {
-        if (task.getStatus() != AiTaskStatus.PENDING || !Integer.valueOf(0).equals(task.getAttemptCount())) {
+        if (task.getStatus() != AiEnum.TaskStatus.PENDING || !Integer.valueOf(0).equals(task.getAttemptCount())) {
             return result(task, "任务正在处理中，请勿重复提交");
         }
-        task.setStatus(AiTaskStatus.SUBMITTING);
+        task.setStatus(AiEnum.TaskStatus.SUBMITTING);
         task.setAttemptCount(1);
         task.setProviderSubmittedAt(LocalDateTime.now());
         task.setHardDeadline(task.getProviderSubmittedAt().plusHours(48));
         task.setNextActionAt(LocalDateTime.now().plusSeconds(config.getLeaseSeconds()));
-        if (!settlement.update(task, AiTaskStatus.PENDING)) {
+        if (!settlement.update(task, AiEnum.TaskStatus.PENDING)) {
             return result(task, "任务正在处理中，请勿重复提交");
         }
         AiVideoProviderResultDTO submitted;
@@ -166,19 +167,19 @@ public class AiVideoDomain {
             return result(task, MESSAGE_SUBMIT_FAILED);
         }
         if (!submitted.isAccepted() || submitted.getProviderTaskId() == null) {
-            task.setStatus(AiTaskStatus.ACCEPTANCE_UNKNOWN);
+            task.setStatus(AiEnum.TaskStatus.ACCEPTANCE_UNKNOWN);
             task.setErrorMsg(submitted.getErrorCode());
-            settlement.update(task, AiTaskStatus.SUBMITTING);
+            settlement.update(task, AiEnum.TaskStatus.SUBMITTING);
             return result(task, MESSAGE_UNKNOWN);
         }
         task.setProviderTaskId(submitted.getProviderTaskId());
         task.setProviderTraceId(submitted.getTraceId());
-        task.setStatus(AiTaskStatus.GENERATING);
+        task.setStatus(AiEnum.TaskStatus.GENERATING);
         task.setNextActionAt(LocalDateTime.now().plusSeconds(config.getPollSeconds()));
         boolean saved = false;
         for (int attempt = 0; attempt < 3 && !saved; attempt++) {
             try {
-                saved = settlement.update(task, AiTaskStatus.SUBMITTING);
+                saved = settlement.update(task, AiEnum.TaskStatus.SUBMITTING);
             } catch (RuntimeException exception) {
                 log.error("视频已受理但记录失败 taskNo={} providerTaskId={} traceId={}",
                         task.getTaskNo(), task.getProviderTaskId(), task.getProviderTraceId());
@@ -198,10 +199,10 @@ public class AiVideoDomain {
      * @return 是否进入终态或转存阶段
      */
     public boolean advanceTask(AiTaskDTO task, AiVideoRuntimeConfigDTO config) {
-        if (task.getStatus() == AiTaskStatus.ACCEPTANCE_UNKNOWN) {
+        if (task.getStatus() == AiEnum.TaskStatus.ACCEPTANCE_UNKNOWN) {
             return false;
         }
-        AiTaskStatus expected = task.getStatus();
+        AiEnum.TaskStatus expected = task.getStatus();
         if (task.getHardDeadline() != null && task.getHardDeadline().isBefore(LocalDateTime.now().plusHours(2))) {
             log.warn("视频任务进入临期抢救窗口 taskNo={} status={}", task.getTaskNo(), expected);
         }
@@ -209,7 +210,7 @@ public class AiVideoDomain {
         if (!settlement.update(task, expected)) {
             return false;
         }
-        if (task.getStatus() == AiTaskStatus.GENERATING) {
+        if (task.getStatus() == AiEnum.TaskStatus.GENERATING) {
             AiVideoProviderResultDTO result = provider.query(task.getProviderTaskId());
             task.setProviderStatus(result.getStatusValue());
             if (Integer.valueOf(4).equals(result.getStatusValue())) {
@@ -223,14 +224,14 @@ public class AiVideoDomain {
                 return settlement.failAndRefund(task);
             }
             task.setNextActionAt(LocalDateTime.now().plusSeconds(config.getPollSeconds()));
-            settlement.update(task, AiTaskStatus.GENERATING);
+            settlement.update(task, AiEnum.TaskStatus.GENERATING);
         }
-        if (task.getStatus() == AiTaskStatus.STORING || task.getStatus() == AiTaskStatus.DELIVERY_REVIEW) {
+        if (task.getStatus() == AiEnum.TaskStatus.STORING || task.getStatus() == AiEnum.TaskStatus.DELIVERY_REVIEW) {
             try {
                 return store(task, config, expected);
             } catch (RuntimeException exception) {
                 if (task.getHardDeadline() != null && !task.getHardDeadline().isAfter(LocalDateTime.now())) {
-                    task.setStatus(AiTaskStatus.DELIVERY_REVIEW);
+                    task.setStatus(AiEnum.TaskStatus.DELIVERY_REVIEW);
                     task.setErrorMsg("视频转存期限已到，请人工核对，不自动退款");
                     task.setNextActionAt(LocalDateTime.now().plusMinutes(15));
                     settlement.update(task, expected);
@@ -246,7 +247,7 @@ public class AiVideoDomain {
         return false;
     }
 
-    private boolean store(AiTaskDTO task, AiVideoRuntimeConfigDTO config, AiTaskStatus expected) {
+    private boolean store(AiTaskDTO task, AiVideoRuntimeConfigDTO config, AiEnum.TaskStatus expected) {
         List<AiVideoResultDTO> source = task.getResultDetail() == null ? List.of()
                 : JSONUtil.toList(task.getResultDetail(), AiVideoResultDTO.class);
         if (source.isEmpty()) {
@@ -302,7 +303,7 @@ public class AiVideoDomain {
         }
         task.setOssUrls(stored.stream().map(AiVideoResultDTO::getVideoUrl).toList());
         task.setResultDetail(JSONUtil.toJsonStr(stored));
-        task.setStatus(AiTaskStatus.SUCCESS);
+        task.setStatus(AiEnum.TaskStatus.SUCCESS);
         task.setFinishTime(LocalDateTime.now());
         return settlement.update(task, expected);
     }
@@ -324,14 +325,14 @@ public class AiVideoDomain {
      */
     public AiVideoTaskRes queryResult(Long accountId, String taskNo) {
         AiTaskDTO task = tasks.getByTaskNo(accountId, taskNo);
-        if (task == null || task.getBizType() != AiTaskBizType.VIDEO) {
-            throw new BusinessException(BaseErrorCode.NODATA, "视频任务不存在");
+        if (task == null || task.getBizType() != AiEnum.TaskBizType.VIDEO) {
+            throw new PlatformException(BaseErrorCode.NODATA.getCode(), "视频任务不存在");
         }
         AiVideoTaskRes result = new AiVideoTaskRes();
         result.setTaskNo(task.getTaskNo());
         result.setStatus(task.getStatus());
         result.setCost(task.getCost());
-        result.setMessage(task.getStatus() == AiTaskStatus.STORING ? "视频转存中" : task.getStatus().getValue());
+        result.setMessage(task.getStatus() == AiEnum.TaskStatus.STORING ? "视频转存中" : task.getStatus().getValue());
         result.setCreateTime(task.getCreateTime());
         result.setResults(publicResults(task));
         return result;
@@ -343,11 +344,11 @@ public class AiVideoDomain {
      * @return 进入终态或转存阶段的数量
      */
     public int advance(AiVideoRuntimeConfigDTO config) {
-        int count = advanceBatch(config, List.of(AiTaskStatus.PENDING, AiTaskStatus.GENERATING, AiTaskStatus.SUBMITTING));
-        return count + advanceBatch(config, List.of(AiTaskStatus.STORING, AiTaskStatus.DELIVERY_REVIEW));
+        int count = advanceBatch(config, List.of(AiEnum.TaskStatus.PENDING, AiEnum.TaskStatus.GENERATING, AiEnum.TaskStatus.SUBMITTING));
+        return count + advanceBatch(config, List.of(AiEnum.TaskStatus.STORING, AiEnum.TaskStatus.DELIVERY_REVIEW));
     }
 
-    private int advanceBatch(AiVideoRuntimeConfigDTO config, List<AiTaskStatus> statuses) {
+    private int advanceBatch(AiVideoRuntimeConfigDTO config, List<AiEnum.TaskStatus> statuses) {
         AiVideoTaskScanQuery query = new AiVideoTaskScanQuery();
         query.setStatuses(statuses);
         query.setDueTime(LocalDateTime.now());
@@ -355,21 +356,21 @@ public class AiVideoDomain {
         List<AiTaskDTO> list = tasks.scanVideo(query);
         int count = 0;
         for (AiTaskDTO task : list) {
-            AiTaskStatus original = task.getStatus();
+            AiEnum.TaskStatus original = task.getStatus();
             try {
-                if (task.getStatus() == AiTaskStatus.PENDING) {
+                if (task.getStatus() == AiEnum.TaskStatus.PENDING) {
                     AiVideoSubmitCommand command = JSONUtil.toBean(task.getVideoSubmitParams(), AiVideoSubmitCommand.class);
                     submit(task, command, config);
-                } else if (task.getStatus() == AiTaskStatus.SUBMITTING) {
-                    task.setStatus(AiTaskStatus.ACCEPTANCE_UNKNOWN);
+                } else if (task.getStatus() == AiEnum.TaskStatus.SUBMITTING) {
+                    task.setStatus(AiEnum.TaskStatus.ACCEPTANCE_UNKNOWN);
                     task.setErrorMsg("SUBMIT_ACCEPTANCE_UNKNOWN");
-                    settlement.update(task, AiTaskStatus.SUBMITTING);
+                    settlement.update(task, AiEnum.TaskStatus.SUBMITTING);
                 } else if (advanceTask(task, config)) {
                     count++;
                 }
             } catch (RuntimeException exception) {
                 log.error("视频任务推进异常 taskNo={} status={}", task.getTaskNo(), task.getStatus());
-                if (original == AiTaskStatus.GENERATING || original == AiTaskStatus.STORING) {
+                if (original == AiEnum.TaskStatus.GENERATING || original == AiEnum.TaskStatus.STORING) {
                     task.setStatus(original);
                     task.setNextActionAt(LocalDateTime.now().plusSeconds(120));
                     try {
@@ -390,7 +391,7 @@ public class AiVideoDomain {
      * @return 分页结果
      */
     public Page<AiVideoTaskRes> page(Long accountId, AiTaskQuery query) {
-        Page<AiTaskDTO> source = tasks.page(AiTaskBizType.VIDEO, accountId, query);
+        Page<AiTaskDTO> source = tasks.page(AiEnum.TaskBizType.VIDEO, accountId, query);
         Page<AiVideoTaskRes> result = new Page<>(source.getCurrent(), source.getSize(), source.getTotal());
         result.setRecords(source.getRecords().stream().map(this::toResult).toList());
         return result;
@@ -407,7 +408,7 @@ public class AiVideoDomain {
     }
 
     private List<AiVideoResultDTO> publicResults(AiTaskDTO task) {
-        if (task.getStatus() != AiTaskStatus.SUCCESS || task.getResultDetail() == null) {
+        if (task.getStatus() != AiEnum.TaskStatus.SUCCESS || task.getResultDetail() == null) {
             return List.of();
         }
         return JSONUtil.toList(task.getResultDetail(), AiVideoResultDTO.class).stream().map(item -> {
@@ -422,13 +423,13 @@ public class AiVideoDomain {
     private void requireSameRequest(AiTaskDTO task, AiVideoGenerateReq req) {
         if (task.getRequestParams() == null || !JSONUtil.toJsonStr(req).equals(
                 JSONUtil.toJsonStr(JSONUtil.toBean(task.getRequestParams(), AiVideoGenerateReq.class)))) {
-            throw new BusinessException(BaseErrorCode.PARAM, "同一幂等键不能提交不同参数");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "同一幂等键不能提交不同参数");
         }
     }
 
     private void markExpiredMissingResult(AiTaskDTO task) {
         if (task.getHardDeadline() != null && !task.getHardDeadline().isAfter(LocalDateTime.now())) {
-            task.setStatus(AiTaskStatus.DELIVERY_REVIEW);
+            task.setStatus(AiEnum.TaskStatus.DELIVERY_REVIEW);
             task.setNextActionAt(LocalDateTime.now().plusMinutes(15));
             task.setErrorMsg("供应商成功结果缺失，需要人工核对，不自动退款");
             log.error("视频产物缺失需要人工核对 taskNo={}", task.getTaskNo());

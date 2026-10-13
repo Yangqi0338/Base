@@ -12,7 +12,7 @@ import com.newzkl.platform.base.biz.ai.domain.agent.support.RetrievalSupport;
 import com.newzkl.platform.base.biz.ai.domain.agent.strategy.AbsRetrievalChatStrategy;
 import com.newzkl.platform.base.biz.ai.model.agent.AiAgentChatReq;
 import com.newzkl.platform.base.biz.ai.model.document.UserThinkPostDocument;
-import com.newzkl.platform.base.biz.ai.model.enums.AiAgentType;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.goods.ChannelGoodsRecord;
 import com.newzkl.platform.base.common.core.ai.gateway.AiChatGateway;
 import com.newzkl.platform.base.common.core.ai.gateway.VectorStoreGateway;
@@ -81,8 +81,8 @@ public class ShoppingGuideChatStrategy extends AbsRetrievalChatStrategy {
     }
 
     @Override
-    public AiAgentType agentType() {
-        return AiAgentType.SHOPPING_GUIDE;
+    public AiEnum.AgentType agentType() {
+        return AiEnum.AgentType.SHOPPING_GUIDE;
     }
 
     @Override

@@ -7,11 +7,10 @@ import com.newzkl.platform.base.biz.ai.infrastructure.dao.AiModelDAO;
 import com.newzkl.platform.base.biz.ai.infrastructure.dao.AiModelSceneDAO;
 import com.newzkl.platform.base.biz.ai.infrastructure.entity.AiModelDO;
 import com.newzkl.platform.base.biz.ai.infrastructure.entity.AiModelSceneDO;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelDTO;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelPageQuery;
-import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneCode;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO;
-import com.newzkl.platform.base.biz.ai.model.model.AiModelType;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
@@ -70,9 +69,9 @@ public class AiModelRepositoryImpl implements AiModelRepository {
     }
 
     @Override
-    public Optional<AiModelSceneDTO> findEnabledScene(Long modelId, AiModelSceneCode sceneCode) {
+    public Optional<AiModelSceneDTO> findEnabledScene(Long modelId, AiEnum.ModelSceneCode sceneCode) {
         AiModelDO model = modelDAO.selectById(modelId);
-        if (model == null || !AiModelType.valueOf(model.getModelType()).equals(sceneCode.getModelType())
+        if (model == null || !AiEnum.ModelType.valueOf(model.getModelType()).equals(sceneCode.getModelType())
                 || model.getStatus() != RUNNING) {
             return Optional.empty();
         }
@@ -84,7 +83,7 @@ public class AiModelRepositoryImpl implements AiModelRepository {
     }
 
     @Override
-    public Page<AiModelDTO> findRunningByType(AiModelType type) {
+    public Page<AiModelDTO> findRunningByType(AiEnum.ModelType type) {
         AiModelPageQuery query = new AiModelPageQuery();
         query.setPageNo(1);
         query.setPageSize(100);
@@ -129,7 +128,7 @@ public class AiModelRepositoryImpl implements AiModelRepository {
 
     private AiModelDTO toDTO(AiModelDO entity) {
         AiModelDTO dto = TransferUtils.transfer(entity, AiModelDTO.class);
-        dto.setModelType(AiModelType.valueOf(entity.getModelType()));
+        dto.setModelType(AiEnum.ModelType.valueOf(entity.getModelType()));
         return dto;
     }
 

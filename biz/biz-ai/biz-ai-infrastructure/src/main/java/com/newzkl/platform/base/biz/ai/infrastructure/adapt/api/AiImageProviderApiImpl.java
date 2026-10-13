@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.infrastructure.adapt.api;
 
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
@@ -7,14 +8,12 @@ import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiImageProviderApi;
 import com.newzkl.platform.base.biz.ai.infrastructure.huiwa.HuiwaImageClient;
 import com.newzkl.platform.base.biz.ai.infrastructure.huiwa.HuiwaImageRes;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageBackgroundSpec;
-import com.newzkl.platform.base.biz.ai.model.image.AiImageClassify;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawCommand;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawResult;
-import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawStatus;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageSuitSpec;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageSubmitResult;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -64,10 +63,10 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
                     command.getItemDescription(), command.getCount(), command.getRatio(), command.getResolution());
             case WHITE_BG -> submitItemReplaceBackground(command);
             case SUIT -> submitSuit(command);
-            default -> throw new BusinessException(BaseErrorCode.PARAM, command.getScene().getValue() + "场景暂未开放");
+            default -> throw new PlatformException(BaseErrorCode.PARAM.getCode(), command.getScene().getValue() + "场景暂未开放");
         };
         if (res == null || !Boolean.TRUE.equals(res.getSuccess()) || res.getTaskId() == null) {
-            throw new BusinessException(BaseErrorCode.REMOTE,
+            throw new PlatformException(BaseErrorCode.REMOTE.getCode(),
                     "生图任务提交失败: " + (res != null ? res.getErrorMsg() : null));
         }
         log.info("绘蛙生图提交成功 scene={} providerTaskId={} traceId={}",
@@ -79,11 +78,11 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
     public AiImageDrawResult query(Long providerTaskId) {
         HuiwaImageRes.QueryResponse res = huiwaImageClient.queryImages(nonce(), providerTaskId);
         if (res == null) {
-            return new AiImageDrawResult(AiImageDrawStatus.GENERATING, null, null, null, "生图结果查询无响应");
+            return new AiImageDrawResult(AiEnum.ImageDrawStatus.GENERATING, null, null, null, "生图结果查询无响应");
         }
         String detail = JSONUtil.toJsonStr(res);
         if (!Boolean.TRUE.equals(res.getSuccess())) {
-            return new AiImageDrawResult(AiImageDrawStatus.FAILED, null, res.getStatusValue(),
+            return new AiImageDrawResult(AiEnum.ImageDrawStatus.FAILED, null, res.getStatusValue(),
                     detail, res.getErrorMsg());
         }
         return new AiImageDrawResult(mapStatus(res.getStatusValue()), res.getImageUrls(),
@@ -99,7 +98,7 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
     private HuiwaImageRes.SubmitResponse submitItemReplaceBackground(AiImageDrawCommand command) {
         AiImageBackgroundSpec background = command.getBackground();
         if (background == null) {
-            throw new BusinessException(BaseErrorCode.PARAM, "商品换背景参数缺失");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "商品换背景参数缺失");
         }
         Integer classifyId = background.getClassifyId() != null ? background.getClassifyId().getCode() : null;
         return huiwaImageClient.submitItemReplaceBackground(nonce(), toItemImagesJson(command.getImageUrls()),
@@ -117,7 +116,7 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
     private HuiwaImageRes.SubmitResponse submitSuit(AiImageDrawCommand command) {
         AiImageSuitSpec suit = command.getSuit();
         if (suit == null || suit.getImageContentType() == null) {
-            throw new BusinessException(BaseErrorCode.PARAM, "商品类目缺失");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "商品类目缺失");
         }
         Integer taskQuality = suit.getTaskQuality() != null ? suit.getTaskQuality().getCode() : null;
         return huiwaImageClient.submitItemDetailPics(nonce(),
@@ -132,20 +131,20 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
      * @param statusValue 供应商状态值
      * @return 领域状态, 为空视为生成中
      */
-    private static AiImageDrawStatus mapStatus(Integer statusValue) {
+    private static AiEnum.ImageDrawStatus mapStatus(Integer statusValue) {
         if (statusValue == null) {
-            return AiImageDrawStatus.GENERATING;
+            return AiEnum.ImageDrawStatus.GENERATING;
         }
         if (statusValue == STATUS_SUCCESS) {
-            return AiImageDrawStatus.SUCCESS;
+            return AiEnum.ImageDrawStatus.SUCCESS;
         }
         if (statusValue == STATUS_GENERATING) {
-            return AiImageDrawStatus.GENERATING;
+            return AiEnum.ImageDrawStatus.GENERATING;
         }
         if (statusValue == STATUS_REVIEW_REJECTED) {
-            return AiImageDrawStatus.REVIEW_REJECTED;
+            return AiEnum.ImageDrawStatus.REVIEW_REJECTED;
         }
-        return AiImageDrawStatus.FAILED;
+        return AiEnum.ImageDrawStatus.FAILED;
     }
 
     /**
@@ -171,7 +170,7 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
      * @param imageContentType 商品类目
      * @return JSON 数组字符串
      */
-    private static String toDetailItemImagesJson(List<String> imageUrls, AiImageClassify imageContentType) {
+    private static String toDetailItemImagesJson(List<String> imageUrls, AiEnum.ImageClassify imageContentType) {
         JSONArray array = new JSONArray();
         for (String imageUrl : imageUrls) {
             array.add(new JSONObject()

@@ -1,9 +1,8 @@
 package com.newzkl.platform.base.biz.ai.domain.template;
 
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.PromptTemplateRepository;
-import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneCode;
-import com.newzkl.platform.base.biz.ai.model.model.AiModelType;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateCreateReq;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateDTO;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplatePageQuery;
@@ -11,7 +10,7 @@ import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateRecommendQue
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateRes;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateStatusReq;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -41,7 +40,7 @@ public class PromptTemplateDomain {
     public Long save(PromptTemplateCreateReq req) {
         validate(req.getType(), req.getSceneCodes());
         if (req.getSceneCodes().stream().distinct().count() != req.getSceneCodes().size()) {
-            throw new BusinessException(BaseErrorCode.PARAM, "AI 使用场景不可重复");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "AI 使用场景不可重复");
         }
         PromptTemplateDTO template = PromptTemplateDTO.builder()
                 .id(req.getId())
@@ -112,23 +111,23 @@ public class PromptTemplateDomain {
     }
 
     private void validate(String type, List<String> sceneCodes) {
-        AiModelType expectedType = switch (type) {
-            case IMAGE_PROMPT -> AiModelType.IMAGE;
-            case VIDEO_PROMPT -> AiModelType.VIDEO;
-            default -> throw new BusinessException(BaseErrorCode.PARAM, "不支持的提示词模板类型");
+        AiEnum.ModelType expectedType = switch (type) {
+            case IMAGE_PROMPT -> AiEnum.ModelType.IMAGE;
+            case VIDEO_PROMPT -> AiEnum.ModelType.VIDEO;
+            default -> throw new PlatformException(BaseErrorCode.PARAM.getCode(), "不支持的提示词模板类型");
         };
         if (sceneCodes == null || sceneCodes.isEmpty()) {
-            throw new BusinessException(BaseErrorCode.PARAM, "至少关联一个 AI 使用场景");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "至少关联一个 AI 使用场景");
         }
         for (String sceneCode : sceneCodes) {
-            AiModelSceneCode code;
+            AiEnum.ModelSceneCode code;
             try {
-                code = AiModelSceneCode.valueOf(sceneCode);
+                code = AiEnum.ModelSceneCode.valueOf(sceneCode);
             } catch (IllegalArgumentException e) {
-                throw new BusinessException(BaseErrorCode.PARAM, "不支持的 AI 使用场景");
+                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "不支持的 AI 使用场景");
             }
             if (code.getModelType() != expectedType) {
-                throw new BusinessException(BaseErrorCode.PARAM, "提示词类型与 AI 使用场景不匹配");
+                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "提示词类型与 AI 使用场景不匹配");
             }
         }
     }

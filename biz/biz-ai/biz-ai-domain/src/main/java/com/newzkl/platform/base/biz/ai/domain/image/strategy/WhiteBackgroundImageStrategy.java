@@ -1,12 +1,12 @@
 package com.newzkl.platform.base.biz.ai.domain.image.strategy;
 
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.domain.image.AiImageSceneStrategy;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageBackgroundSpec;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawCommand;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawRequest;
-import com.newzkl.platform.base.biz.ai.model.image.AiImageScene;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import org.springframework.stereotype.Component;
 
 /**
@@ -21,17 +21,17 @@ public class WhiteBackgroundImageStrategy implements AiImageSceneStrategy {
     private static final int DEFAULT_COUNT = 1;
 
     @Override
-    public AiImageScene scene() {
-        return AiImageScene.WHITE_BG;
+    public AiEnum.ImageScene scene() {
+        return AiEnum.ImageScene.WHITE_BG;
     }
 
     @Override
     public AiImageDrawCommand build(AiImageDrawRequest req, String itemDescription) {
         AiImageBackgroundSpec background = req.getBackground();
         if (background == null) {
-            throw new BusinessException(BaseErrorCode.PARAM, "商品换背景参数缺失");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "商品换背景参数缺失");
         }
-        return new AiImageDrawCommand(req.getModelId(), AiImageScene.WHITE_BG, req.getImageUrls(), null,
+        return new AiImageDrawCommand(req.getModelId(), AiEnum.ImageScene.WHITE_BG, req.getImageUrls(), null,
                 req.getCount() != null ? req.getCount() : DEFAULT_COUNT, null, background, null, null);
     }
 }

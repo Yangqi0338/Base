@@ -1,16 +1,14 @@
 package com.newzkl.platform.base.biz.ai.domain.model;
 
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
-import com.newzkl.platform.base.biz.ai.model.image.AiImageClassify;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneCapability;
-import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneCode;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneSaveReq;
-import com.newzkl.platform.base.biz.ai.model.model.AiModelType;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 
 import java.util.Arrays;
 import java.util.Collection;
@@ -38,8 +36,8 @@ public final class AiModelSceneConfigValidator {
     /**
      * 白底图商品类目码值全集
      */
-    private static final Set<Integer> CATEGORY_CODES = Arrays.stream(AiImageClassify.values())
-            .map(AiImageClassify::getCode).collect(Collectors.toUnmodifiableSet());
+    private static final Set<Integer> CATEGORY_CODES = Arrays.stream(AiEnum.ImageClassify.values())
+            .map(AiEnum.ImageClassify::getCode).collect(Collectors.toUnmodifiableSet());
 
     private AiModelSceneConfigValidator() {
     }
@@ -49,10 +47,10 @@ public final class AiModelSceneConfigValidator {
      *
      * @param code  场景编码
      * @param scene 待保存的场景配置
-     * @throws BusinessException 配置越界
+     * @throws PlatformException 配置越界
      */
-    public static void validate(AiModelSceneCode code, AiModelSceneSaveReq scene) {
-        if (code.getModelType() != AiModelType.IMAGE) {
+    public static void validate(AiEnum.ModelSceneCode code, AiModelSceneSaveReq scene) {
+        if (code.getModelType() != AiEnum.ModelType.IMAGE) {
             // 生视频场景沿用既有视频时长区间校验, 不套用生图能力范围
             return;
         }
@@ -91,21 +89,21 @@ public final class AiModelSceneConfigValidator {
     }
 
     // 数值上限: 为空跳过, 超上限拒绝
-    private static void checkUpperLimit(AiModelSceneCode code, String label, Integer value, int max) {
+    private static void checkUpperLimit(AiEnum.ModelSceneCode code, String label, Integer value, int max) {
         if (value != null && value > max) {
             reject(code, label + "不得超过 " + max);
         }
     }
 
     // 数值下限: 为空跳过, 低于 min 拒绝(领域侧兜底, 不单靠 Bean Validation)
-    private static void checkLowerLimit(AiModelSceneCode code, String label, Integer value, int min) {
+    private static void checkLowerLimit(AiEnum.ModelSceneCode code, String label, Integer value, int min) {
         if (value != null && value < min) {
             reject(code, label + "不得小于 " + min);
         }
     }
 
     // 格式: 非空时须为允许集合的子集
-    private static void checkFormats(AiModelSceneCode code, Collection<String> formats) {
+    private static void checkFormats(AiEnum.ModelSceneCode code, Collection<String> formats) {
         if (formats == null || formats.isEmpty()) {
             return;
         }
@@ -115,7 +113,7 @@ public final class AiModelSceneConfigValidator {
     }
 
     // 选项集合: 不支持该场景时必须为空, 支持时须为允许集合的子集
-    private static void checkOptions(AiModelSceneCode code, String label,
+    private static void checkOptions(AiEnum.ModelSceneCode code, String label,
                                      Collection<String> values, Set<String> allowed) {
         if (values == null || values.isEmpty()) {
             return;
@@ -129,11 +127,11 @@ public final class AiModelSceneConfigValidator {
     }
 
     // 扩展配置: 按场景校验键与码值
-    private static void checkExt(AiModelSceneCode code, String ext) {
+    private static void checkExt(AiEnum.ModelSceneCode code, String ext) {
         if (StrUtil.isBlank(ext)) {
             return;
         }
-        if (code == AiModelSceneCode.SCENE) {
+        if (code == AiEnum.ModelSceneCode.SCENE) {
             reject(code, "场景图不支持扩展配置");
         }
         JSONObject json;
@@ -143,11 +141,11 @@ public final class AiModelSceneConfigValidator {
             reject(code, "扩展配置不是合法 JSON 对象");
             return;
         }
-        Set<String> allowedKeys = code == AiModelSceneCode.WHITE_BG ? EXT_KEYS_WHITE_BG : EXT_KEYS_SUIT;
+        Set<String> allowedKeys = code == AiEnum.ModelSceneCode.WHITE_BG ? EXT_KEYS_WHITE_BG : EXT_KEYS_SUIT;
         if (!allowedKeys.containsAll(json.keySet())) {
             reject(code, "扩展配置包含不支持的键 " + json.keySet());
         }
-        if (code == AiModelSceneCode.WHITE_BG) {
+        if (code == AiEnum.ModelSceneCode.WHITE_BG) {
             checkCodes(code, "支持类目", json.getJSONArray("supportedCategories"), CATEGORY_CODES);
             return;
         }
@@ -170,7 +168,7 @@ public final class AiModelSceneConfigValidator {
     }
 
     // 校验码值集合是否为允许集合子集
-    private static void checkCodes(AiModelSceneCode code, String label, JSONArray array, Set<Integer> allowed) {
+    private static void checkCodes(AiEnum.ModelSceneCode code, String label, JSONArray array, Set<Integer> allowed) {
         if (array == null) {
             return;
         }
@@ -181,7 +179,7 @@ public final class AiModelSceneConfigValidator {
     }
 
     // 套图出图张数上限: 未配置跳过, 非数字或超出 1~上限拒绝
-    private static void checkOutputSizeMax(AiModelSceneCode code, Object value) {
+    private static void checkOutputSizeMax(AiEnum.ModelSceneCode code, Object value) {
         if (value == null) {
             return;
         }
@@ -196,7 +194,7 @@ public final class AiModelSceneConfigValidator {
     }
 
     // 统一越界异常
-    private static void reject(AiModelSceneCode code, String detail) {
-        throw new BusinessException(BaseErrorCode.PARAM, "场景配置越界: " + code.getValue() + " " + detail);
+    private static void reject(AiEnum.ModelSceneCode code, String detail) {
+        throw new PlatformException(BaseErrorCode.PARAM.getCode(), "场景配置越界: " + code.getValue() + " " + detail);
     }
 }

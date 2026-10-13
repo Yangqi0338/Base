@@ -34,13 +34,6 @@ public class AiImageWhiteBackgroundGenerateReq {
     private String imageUrl;
 
     /**
-     * 商品类目
-     * @ext 取 AiImageClassify 编码
-     */
-    @NotNull
-    private AiImageClassify classifyId;
-
-    /**
      * 出图张数
      * @ext 空取默认值 1, 单次上限 8
      */

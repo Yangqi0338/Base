@@ -1,7 +1,7 @@
 package com.newzkl.platform.base.biz.ai.infrastructure.adapt.api;
 
 import cn.hutool.json.JSONUtil;
-import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.ddd.model.properties.QiniuProperties;
 import com.qiniu.http.Response;
 import com.qiniu.storage.UploadManager;
@@ -140,7 +140,7 @@ class AiImageStorageApiImplUnitTest {
     void rejectsMissingAccessDomainBeforeUploading() {
         QiniuProperties.domain = "";
         try (MockedConstruction<UploadManager> uploads = mockConstruction(UploadManager.class)) {
-            BusinessException error = assertThrows(BusinessException.class,
+            PlatformException error = assertThrows(PlatformException.class,
                     () -> new AiImageStorageApiImpl().transfer("task-1", List.of(sourceUrl + "/image.png")));
             assertTrue(error.getMessage().contains("配置"));
             verifyNoInteractions(uploads.constructed().get(0));
@@ -153,7 +153,7 @@ class AiImageStorageApiImplUnitTest {
     void rejectsMalformedAccessDomainBeforeUploading(String invalidDomain) {
         QiniuProperties.domain = invalidDomain;
         try (MockedConstruction<UploadManager> uploads = mockConstruction(UploadManager.class)) {
-            assertThrows(BusinessException.class,
+            assertThrows(PlatformException.class,
                     () -> new AiImageStorageApiImpl().transfer("task-1", List.of(sourceUrl + "/image.png")));
             verifyNoInteractions(uploads.constructed().get(0));
         }
@@ -162,7 +162,7 @@ class AiImageStorageApiImplUnitTest {
     @Test
     void rejectsFailedDownloadWithoutUploading() {
         try (MockedConstruction<UploadManager> uploads = mockConstruction(UploadManager.class)) {
-            BusinessException error = assertThrows(BusinessException.class,
+            PlatformException error = assertThrows(PlatformException.class,
                     () -> new AiImageStorageApiImpl().transfer("task-1", List.of(sourceUrl + "/missing.png")));
             assertTrue(error.getMessage().contains("404"));
             verifyNoInteractions(uploads.constructed().get(0));
@@ -172,7 +172,7 @@ class AiImageStorageApiImplUnitTest {
     @Test
     void rejectsEmptyDownloadWithoutUploading() {
         try (MockedConstruction<UploadManager> uploads = mockConstruction(UploadManager.class)) {
-            assertThrows(BusinessException.class,
+            assertThrows(PlatformException.class,
                     () -> new AiImageStorageApiImpl().transfer("task-1", List.of(sourceUrl + "/empty.png")));
             verifyNoInteractions(uploads.constructed().get(0));
         }
@@ -186,7 +186,7 @@ class AiImageStorageApiImplUnitTest {
         try (MockedConstruction<UploadManager> uploads = mockConstruction(UploadManager.class,
                 (manager, context) -> when(manager.put(any(InputStream.class), anyString(), anyString(),
                         isNull(), eq("image/png"))).thenReturn(response))) {
-            assertThrows(BusinessException.class,
+            assertThrows(PlatformException.class,
                     () -> new AiImageStorageApiImpl().transfer("task-1", List.of(sourceUrl + "/image.png")));
             verify(response).close();
         }

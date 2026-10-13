@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.ai.domain.video;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiWalletApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiTaskRepository;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiVideoQuotaRepository;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.task.*;
 import com.newzkl.platform.base.biz.ai.model.video.*;
 import lombok.RequiredArgsConstructor;
@@ -29,7 +30,7 @@ public class AiVideoSettlementDomain {
      */
     @Transactional(rollbackFor = Exception.class)
     public AiTaskDTO reserve(AiTaskDTO task, AiVideoRuntimeConfigDTO config) {
-        AiTaskDTO existing = tasks.getByIdempotentKey(AiTaskBizType.VIDEO, task.getAccountId(), task.getIdempotentKey());
+        AiTaskDTO existing = tasks.getByIdempotentKey(AiEnum.TaskBizType.VIDEO, task.getAccountId(), task.getIdempotentKey());
         if (existing != null) { return existing; }
         if (!quota.hold(task.getTaskNo())) { return null; }
         tasks.save(task);
@@ -44,7 +45,7 @@ public class AiVideoSettlementDomain {
      * @return 是否由本次更新
      */
     @Transactional(rollbackFor = Exception.class)
-    public boolean update(AiTaskDTO task, AiTaskStatus expected) {
+    public boolean update(AiTaskDTO task, AiEnum.TaskStatus expected) {
         AiVideoTaskUpdateCommand command = new AiVideoTaskUpdateCommand();
         command.setTask(task);
         command.setExpectedStatus(expected);
@@ -61,9 +62,9 @@ public class AiVideoSettlementDomain {
      */
     @Transactional(rollbackFor = Exception.class)
     public boolean recordGenerated(AiTaskDTO task) {
-        task.setStatus(AiTaskStatus.STORING);
+        task.setStatus(AiEnum.TaskStatus.STORING);
         task.setNextActionAt(LocalDateTime.now());
-        if (!update(task, AiTaskStatus.GENERATING)) { return false; }
+        if (!update(task, AiEnum.TaskStatus.GENERATING)) { return false; }
         quota.release(task.getTaskNo());
         return true;
     }
@@ -75,11 +76,11 @@ public class AiVideoSettlementDomain {
      */
     @Transactional(rollbackFor = Exception.class)
     public boolean failAndRefund(AiTaskDTO task) {
-        AiTaskStatus expected = task.getStatus();
-        if (expected != AiTaskStatus.SUBMITTING && expected != AiTaskStatus.GENERATING) {
+        AiEnum.TaskStatus expected = task.getStatus();
+        if (expected != AiEnum.TaskStatus.SUBMITTING && expected != AiEnum.TaskStatus.GENERATING) {
             throw new IllegalStateException("只有明确失败的视频任务可以自动退款");
         }
-        task.setStatus(AiTaskStatus.FAILED);
+        task.setStatus(AiEnum.TaskStatus.FAILED);
         task.setFinishTime(LocalDateTime.now());
         if (!update(task, expected)) { return false; }
         wallet.refund(task.getAccountId(), task.getCost(), task.getTaskNo(), "AI生视频明确失败返还");

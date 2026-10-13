@@ -8,7 +8,7 @@ import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiImageStorageApi;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.newzkl.platform.base.common.ddd.model.properties.QiniuProperties;
 import com.qiniu.common.QiniuException;
@@ -72,7 +72,7 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
         validateConfig();
         if (StrUtil.isBlank(taskNo) || !taskNo.matches("[A-Za-z0-9_-]+")
                 || providerUrls == null || providerUrls.isEmpty()) {
-            throw new BusinessException(BaseErrorCode.PARAM, "图片转存任务号或图片列表不合法");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "图片转存任务号或图片列表不合法");
         }
         List<String> ossUrls = new ArrayList<>(providerUrls.size());
         for (int index = 0; index < providerUrls.size(); index++) {
@@ -90,7 +90,7 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
     private void validateConfig() {
         if (StrUtil.hasBlank(QiniuProperties.accessKey, QiniuProperties.secretKey,
                 QiniuProperties.bucket, QiniuProperties.domain)) {
-            throw new BusinessException(BaseErrorCode.SERVER, "图片存储配置缺失");
+            throw new PlatformException(BaseErrorCode.SERVER.getCode(), "图片存储配置缺失");
         }
         try {
             URI domain = URI.create(QiniuProperties.domain);
@@ -102,7 +102,7 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
                 throw new IllegalArgumentException("invalid storage domain");
             }
         } catch (IllegalArgumentException e) {
-            throw new BusinessException(BaseErrorCode.SERVER, "图片存储域名配置不合法");
+            throw new PlatformException(BaseErrorCode.SERVER.getCode(), "图片存储域名配置不合法");
         }
     }
 
@@ -116,7 +116,7 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
      */
     private String extOf(String taskNo, int index, String providerUrl) {
         if (StrUtil.isBlank(providerUrl)) {
-            throw new BusinessException(BaseErrorCode.PARAM, "图片地址不能为空");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "图片地址不能为空");
         }
         String fileName = FileUtil.getName(StrUtil.subBefore(providerUrl, '?', false));
         String ext = FileUtil.extName(fileName).toLowerCase();
@@ -127,7 +127,7 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
         }
         if (!CommonUtil.isImage(fileName, false)) {
             log.error("生图转存图片格式不支持 taskNo={} index={} ext={}", taskNo, index, ext);
-            throw new BusinessException(BaseErrorCode.PARAM, "图片格式不支持: " + ext);
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "图片格式不支持: " + ext);
         }
         return ext;
     }
@@ -144,16 +144,16 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
     private String transferStream(String taskNo, int index, String providerUrl, String key) {
         try (HttpResponse source = HttpRequest.get(providerUrl).timeout(DOWNLOAD_TIMEOUT_MILLIS).executeAsync()) {
             if (source.getStatus() != 200) {
-                throw new BusinessException(BaseErrorCode.SERVER, "图片下载失败: HTTP " + source.getStatus());
+                throw new PlatformException(BaseErrorCode.SERVER.getCode(), "图片下载失败: HTTP " + source.getStatus());
             }
             InputStream body = source.bodyStream();
             if (body == null) {
-                throw new BusinessException(BaseErrorCode.SERVER, "下载到空内容");
+                throw new PlatformException(BaseErrorCode.SERVER.getCode(), "下载到空内容");
             }
             try (PushbackInputStream content = new PushbackInputStream(body)) {
                 int firstByte = content.read();
                 if (firstByte < 0) {
-                    throw new BusinessException(BaseErrorCode.SERVER, "下载到空内容");
+                    throw new PlatformException(BaseErrorCode.SERVER.getCode(), "下载到空内容");
                 }
                 content.unread(firstByte);
                 String mime = source.header("Content-Type");
@@ -163,11 +163,11 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
                 }
                 return upload(taskNo, index, key, content, mime);
             }
-        } catch (BusinessException e) {
+        } catch (PlatformException e) {
             throw e;
         } catch (Exception e) {
             log.warn("生图转存下载失败 taskNo={} index={}, {}", taskNo, index, e.getMessage());
-            throw new BusinessException(BaseErrorCode.SERVER, "图片下载失败: " + e.getMessage());
+            throw new PlatformException(BaseErrorCode.SERVER.getCode(), "图片下载失败: " + e.getMessage());
         }
     }
 
@@ -187,7 +187,7 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
         String bucket = QiniuProperties.bucket;
         if (StrUtil.hasBlank(accessKey, secretKey, bucket)) {
             log.error("七牛配置缺失, 请检查 qiniuyun.config 下 access-key/secret-key/bucket");
-            throw new BusinessException(BaseErrorCode.SERVER, "图片存储配置缺失");
+            throw new PlatformException(BaseErrorCode.SERVER.getCode(), "图片存储配置缺失");
         }
         Response response = null;
         try {
@@ -195,16 +195,16 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
             String upToken = Auth.create(accessKey, secretKey).uploadToken(bucket, key);
             response = uploadManager.put(content, key, upToken, null, mime);
             if (!response.isOK()) {
-                throw new BusinessException(BaseErrorCode.SERVER, "图片上传失败: HTTP " + response.statusCode);
+                throw new PlatformException(BaseErrorCode.SERVER.getCode(), "图片上传失败: HTTP " + response.statusCode);
             }
             JSONObject json = JSONUtil.parseObj(response.bodyString());
             if (!key.equals(json.getStr("key"))) {
                 log.warn("生图转存上传对象键不一致 taskNo={} index={} key={} reqId={}",
                         taskNo, index, key, response.reqId);
-                throw new BusinessException(BaseErrorCode.SERVER, "图片上传响应异常");
+                throw new PlatformException(BaseErrorCode.SERVER.getCode(), "图片上传响应异常");
             }
             return json.getStr("key");
-        } catch (BusinessException e) {
+        } catch (PlatformException e) {
             throw e;
         } catch (QiniuException e) {
             // 七牛拒绝原因(配额/存储空间不足、鉴权失败等)原样带出, 保证错误可追溯
@@ -213,10 +213,10 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
                 e.response.close();
             }
             log.error("生图转存上传被拒 taskNo={} index={} key={}, {}", taskNo, index, key, detail);
-            throw new BusinessException(BaseErrorCode.SERVER, "图片上传失败: " + detail);
+            throw new PlatformException(BaseErrorCode.SERVER.getCode(), "图片上传失败: " + detail);
         } catch (Exception e) {
             log.error("生图转存上传异常 taskNo={} index={} key={}, {}", taskNo, index, key, e.getMessage());
-            throw new BusinessException(BaseErrorCode.SERVER, "图片上传失败: " + e.getMessage());
+            throw new PlatformException(BaseErrorCode.SERVER.getCode(), "图片上传失败: " + e.getMessage());
         } finally {
             if (response != null) {
                 response.close();

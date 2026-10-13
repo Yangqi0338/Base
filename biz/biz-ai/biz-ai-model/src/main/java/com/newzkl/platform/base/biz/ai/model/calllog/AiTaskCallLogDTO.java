@@ -1,6 +1,6 @@
 package com.newzkl.platform.base.biz.ai.model.calllog;
 
-import com.newzkl.platform.base.biz.ai.model.task.AiTaskBizType;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.Data;
 
@@ -34,7 +34,7 @@ public class AiTaskCallLogDTO {
     /**
      * 业务类型
      */
-    private AiTaskBizType bizType;
+    private AiEnum.TaskBizType bizType;
 
     /**
      * 账号 ID
@@ -61,7 +61,7 @@ public class AiTaskCallLogDTO {
     /**
      * 调用状态
      */
-    private AiTaskCallLogStatus status;
+    private AiEnum.TaskCallLogStatus status;
 
     /**
      * 是否重试后达成

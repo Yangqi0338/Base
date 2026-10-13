@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.model.model;
 
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import lombok.Data;
 
 import java.util.List;
@@ -34,11 +35,11 @@ public class AiModelConfigRes {
     /**
      * 模型能力类型
      */
-    private AiModelType modelType;
+    private AiEnum.ModelType modelType;
 
     /**
      * 模型运行状态
-     * @ext 取 AiModelStatus 状态码
+     * @ext 取 AiEnum.ModelStatus 状态码
      */
     private Integer status;
 

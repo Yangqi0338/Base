@@ -2,7 +2,7 @@ package com.newzkl.platform.base.biz.ai.infrastructure.adapt.repository;
 
 import com.newzkl.platform.base.biz.ai.infrastructure.dao.AiMediaPriceDAO;
 import com.newzkl.platform.base.biz.ai.infrastructure.entity.AiMediaPriceDO;
-import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceCode;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceDTO;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import org.junit.jupiter.api.Test;
@@ -26,7 +26,7 @@ class AiMediaPriceRepositoryImplTest {
         List<AiMediaPriceDTO> prices = repository.list();
 
         assertEquals(6, prices.size());
-        assertEquals(AiMediaPriceCode.SCENE, prices.getFirst().getCode());
+        assertEquals(AiEnum.MediaPriceCode.SCENE, prices.getFirst().getCode());
         assertEquals(Money.of("0.30"), prices.getFirst().getModelCost());
         assertEquals(Money.of("0.60"), prices.getFirst().getUnitPrice());
         ArgumentCaptor<AiMediaPriceDO> captor = ArgumentCaptor.forClass(AiMediaPriceDO.class);

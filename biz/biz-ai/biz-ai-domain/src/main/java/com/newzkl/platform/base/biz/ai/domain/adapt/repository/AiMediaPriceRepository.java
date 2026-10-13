@@ -1,6 +1,6 @@
 package com.newzkl.platform.base.biz.ai.domain.adapt.repository;
 
-import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceCode;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceDTO;
 
 import java.util.List;
@@ -23,7 +23,7 @@ public interface AiMediaPriceRepository {
      * @param code 档位编码
      * @return 价格配置，缺失时返回 null
      */
-    AiMediaPriceDTO find(AiMediaPriceCode code);
+    AiMediaPriceDTO find(AiEnum.MediaPriceCode code);
 
     /**
      * 更新指定价格档位

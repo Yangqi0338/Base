@@ -1,6 +1,6 @@
 package com.newzkl.platform.base.biz.ai.model.image;
 
-import com.newzkl.platform.base.biz.ai.model.task.AiTaskStatus;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -25,12 +25,12 @@ public class AiImageTaskRes {
     /**
      * 场景卡片
      */
-    private AiImageScene scene;
+    private AiEnum.ImageScene scene;
 
     /**
      * 任务状态
      */
-    private AiTaskStatus status;
+    private AiEnum.TaskStatus status;
 
     /**
      * 状态展示名

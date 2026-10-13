@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.model.model;
 
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -16,7 +17,7 @@ public class AiModelSceneRes {
 
     /**
      * 场景编码
-     * @ext 取 AiModelSceneCode 枚举名, 关联场景时提交该值
+     * @ext 取 AiEnum.ModelSceneCode 枚举名, 关联场景时提交该值
      */
     private String sceneCode;
 
@@ -29,5 +30,5 @@ public class AiModelSceneRes {
      * 场景所属模型能力类型
      * @ext 提示词模板类型须与其匹配: IMAGE_PROMPT 取 IMAGE, VIDEO_PROMPT 取 VIDEO
      */
-    private AiModelType modelType;
+    private AiEnum.ModelType modelType;
 }

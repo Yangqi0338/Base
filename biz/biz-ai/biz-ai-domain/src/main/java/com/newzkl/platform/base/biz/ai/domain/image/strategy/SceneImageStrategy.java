@@ -1,12 +1,12 @@
 package com.newzkl.platform.base.biz.ai.domain.image.strategy;
 
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import cn.hutool.core.util.StrUtil;
 import com.newzkl.platform.base.biz.ai.domain.image.AiImageSceneStrategy;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawCommand;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawRequest;
-import com.newzkl.platform.base.biz.ai.model.image.AiImageScene;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import org.springframework.stereotype.Component;
 
 /**
@@ -23,17 +23,17 @@ public class SceneImageStrategy implements AiImageSceneStrategy {
     private static final int DEFAULT_COUNT = 1;
 
     @Override
-    public AiImageScene scene() {
-        return AiImageScene.SCENE;
+    public AiEnum.ImageScene scene() {
+        return AiEnum.ImageScene.SCENE;
     }
 
     @Override
     public AiImageDrawCommand build(AiImageDrawRequest req, String itemDescription) {
         if (StrUtil.isBlank(itemDescription)) {
-            throw new BusinessException(BaseErrorCode.PARAM, "商品描述不能为空");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "商品描述不能为空");
         }
         return new AiImageDrawCommand(
-                req.getModelId(), AiImageScene.SCENE,
+                req.getModelId(), AiEnum.ImageScene.SCENE,
                 req.getImageUrls(),
                 itemDescription,
                 req.getCount() != null ? req.getCount() : DEFAULT_COUNT,

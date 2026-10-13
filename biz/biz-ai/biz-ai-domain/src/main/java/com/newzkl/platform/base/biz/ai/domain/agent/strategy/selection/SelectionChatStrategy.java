@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.domain.agent.strategy.selection;
 
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import cn.hutool.json.JSONObject;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.MarketGoodsApi;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.DemandSlots;
@@ -7,7 +8,6 @@ import com.newzkl.platform.base.biz.ai.domain.agent.support.LlmJsonSupport;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.PriceView;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.RetrievalSupport;
 import com.newzkl.platform.base.biz.ai.domain.agent.strategy.AbsRetrievalChatStrategy;
-import com.newzkl.platform.base.biz.ai.model.enums.AiAgentType;
 import com.newzkl.platform.base.biz.ai.model.selection.SelectionScope;
 import com.newzkl.platform.base.common.core.ai.gateway.AiChatGateway;
 import com.newzkl.platform.base.common.core.ai.gateway.VectorStoreGateway;
@@ -53,8 +53,8 @@ public class SelectionChatStrategy extends AbsRetrievalChatStrategy {
     }
 
     @Override
-    public AiAgentType agentType() {
-        return AiAgentType.SELECTION;
+    public AiEnum.AgentType agentType() {
+        return AiEnum.AgentType.SELECTION;
     }
 
     @Override

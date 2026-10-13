@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.model.task;
 
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.common.ddd.model.query.PageQuery;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Size;
@@ -16,7 +17,7 @@ public class AiTaskQuery extends PageQuery {
     /**
      * 任务状态
      */
-    private AiTaskStatus status;
+    private AiEnum.TaskStatus status;
 
     /**
      * 场景代码

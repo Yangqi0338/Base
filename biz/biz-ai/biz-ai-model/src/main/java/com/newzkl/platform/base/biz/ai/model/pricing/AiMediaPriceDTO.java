@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.model.pricing;
 
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.money.MoneyDigits;
 import jakarta.validation.constraints.NotNull;
@@ -19,7 +20,7 @@ public class AiMediaPriceDTO {
      * 价格档位
      */
     @NotNull
-    private AiMediaPriceCode code;
+    private AiEnum.MediaPriceCode code;
 
     /**
      * 模型成本

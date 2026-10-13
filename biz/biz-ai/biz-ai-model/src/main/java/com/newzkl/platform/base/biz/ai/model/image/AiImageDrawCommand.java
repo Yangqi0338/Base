@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.model.image;
 
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -25,7 +26,7 @@ public class AiImageDrawCommand {
     /**
      * 场景卡片
      */
-    private AiImageScene scene;
+    private AiEnum.ImageScene scene;
 
     /**
      * 商品图地址列表

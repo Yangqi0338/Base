@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.ai.model.video;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import lombok.Data;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -17,7 +18,7 @@ public class AiVideoTaskRes {
     /**
      * 本地状态
      */
-    private AiTaskStatus status;
+    private AiEnum.TaskStatus status;
     /**
      * 预扣费用
      */

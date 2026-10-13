@@ -10,7 +10,7 @@ import com.newzkl.platform.base.biz.ai.infrastructure.entity.PromptTemplateScene
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateDTO;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplatePageQuery;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
@@ -40,7 +40,7 @@ public class PromptTemplateRepositoryImpl extends RepositorySupport implements P
         try {
             dao.insert(entity);
         } catch (DuplicateKeyException e) {
-            throw new BusinessException(BaseErrorCode.EXIST_DATA, "模板编码或名称已存在");
+            throw new PlatformException(BaseErrorCode.EXIST_DATA.getCode(), "模板编码或名称已存在");
         }
         template.setId(entity.getId());
         replaceScenes(template);
@@ -104,19 +104,19 @@ public class PromptTemplateRepositoryImpl extends RepositorySupport implements P
     public void update(PromptTemplateDTO template) {
         PromptTemplateDO current = dao.selectById(template.getId());
         if (current == null) {
-            throw new BusinessException(BaseErrorCode.NODATA, "提示词模板不存在");
+            throw new PlatformException(BaseErrorCode.NODATA.getCode(), "提示词模板不存在");
         }
         if (!current.getTemplateCode().equals(template.getTemplateCode())) {
-            throw new BusinessException(BaseErrorCode.PARAM, "模板编码不可修改");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "模板编码不可修改");
         }
         try {
             PromptTemplateDO entity = toEntity(template);
             entity.setVersion(current.getVersion() == null ? 1 : current.getVersion() + 1);
             if (dao.updateById(entity) == 0) {
-                throw new BusinessException(BaseErrorCode.NODATA, "提示词模板不存在");
+                throw new PlatformException(BaseErrorCode.NODATA.getCode(), "提示词模板不存在");
             }
         } catch (DuplicateKeyException e) {
-            throw new BusinessException(BaseErrorCode.EXIST_DATA, "模板编码或名称已存在");
+            throw new PlatformException(BaseErrorCode.EXIST_DATA.getCode(), "模板编码或名称已存在");
         }
         replaceScenes(template);
     }
@@ -127,7 +127,7 @@ public class PromptTemplateRepositoryImpl extends RepositorySupport implements P
         entity.setId(id);
         entity.setStatus(status);
         if (dao.updateById(entity) == 0) {
-            throw new BusinessException(BaseErrorCode.NODATA, "提示词模板不存在");
+            throw new PlatformException(BaseErrorCode.NODATA.getCode(), "提示词模板不存在");
         }
     }
 
@@ -135,7 +135,7 @@ public class PromptTemplateRepositoryImpl extends RepositorySupport implements P
     @Transactional
     public void delete(Long id) {
         if (dao.deleteById(id) == 0) {
-            throw new BusinessException(BaseErrorCode.NODATA, "提示词模板不存在");
+            throw new PlatformException(BaseErrorCode.NODATA.getCode(), "提示词模板不存在");
         }
         physicalDeleteQWrap(new BaseLambdaQueryWrapper<PromptTemplateSceneDO>()
                 .eq(PromptTemplateSceneDO::getTemplateId, id), PromptTemplateSceneDO.class);

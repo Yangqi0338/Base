@@ -1,8 +1,8 @@
 package com.newzkl.platform.base.biz.ai.domain.agent.strategy.bi;
 
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.domain.agent.AiAgentChatStrategy;
 import com.newzkl.platform.base.biz.ai.model.agent.AiAgentChatReq;
-import com.newzkl.platform.base.biz.ai.model.enums.AiAgentType;
 import com.newzkl.platform.base.common.core.ai.model.AiChatChunk;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -22,8 +22,8 @@ public class BiChatStrategy implements AiAgentChatStrategy {
     private final BiQueryPipeline queryPipeline;
 
     @Override
-    public AiAgentType agentType() {
-        return AiAgentType.BI_ASSISTANT;
+    public AiEnum.AgentType agentType() {
+        return AiEnum.AgentType.BI_ASSISTANT;
     }
 
     /**
