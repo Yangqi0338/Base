@@ -10,7 +10,7 @@ import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneCode;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneRes;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -48,7 +48,7 @@ public class AiModelConfigDomain {
     public AiModelConfigRes detail(Long modelId) {
         return repository.findById(modelId)
                 .map(dto -> TransferUtils.transfer(dto, AiModelConfigRes.class))
-                .orElseThrow(() -> new BusinessException(BaseErrorCode.NODATA, "模型"));
+                .orElseThrow(() -> new PlatformException(BaseErrorCode.NODATA.getCode(), "模型"));
     }
 
     /**
@@ -81,11 +81,11 @@ public class AiModelConfigDomain {
         AiModelDTO model = builder.scenes(req.getScenes().stream().map(scene -> {
             AiModelSceneCode code = parseScene(scene.getSceneCode());
             if (code.getModelType() != req.getModelType()) {
-                throw new BusinessException(BaseErrorCode.PARAM, "模型类型与场景不匹配");
+                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "模型类型与场景不匹配");
             }
             if (scene.getMinDuration() != null && scene.getMaxDuration() != null
                     && scene.getMinDuration() > scene.getMaxDuration()) {
-                throw new BusinessException(BaseErrorCode.PARAM, "视频时长范围无效");
+                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "视频时长范围无效");
             }
             AiModelSceneConfigValidator.validate(code, scene);
             return AiModelSceneDTO.builder().sceneCode(code.name()).sceneName(scene.getSceneName())
@@ -109,7 +109,7 @@ public class AiModelConfigDomain {
                     .filter(item -> item.name().equals(code))
                     .findFirst().orElseThrow(() -> new IllegalArgumentException());
         } catch (IllegalArgumentException e) {
-            throw new BusinessException(BaseErrorCode.PARAM, "不支持的模型场景");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "不支持的模型场景");
         }
     }
 }

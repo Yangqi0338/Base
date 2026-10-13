@@ -3,7 +3,7 @@ package com.newzkl.platform.base.biz.ai.infrastructure.adapt.api;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.http.HttpUtil;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiImageStorageApi;
-import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.ddd.model.properties.QiniuProperties;
 import com.qiniu.storage.BucketManager;
 import com.qiniu.storage.Configuration;
@@ -145,7 +145,7 @@ class AiImageStorageApiImplTest {
     @Test
     @DisplayName("非图片地址直接拒绝")
     void transferRejectsUnsupportedFormat() {
-        assertThrows(BusinessException.class,
+        assertThrows(PlatformException.class,
                 () -> storageApi.transfer("test-format", List.of("https://example.com/not-image.txt")));
     }
 }

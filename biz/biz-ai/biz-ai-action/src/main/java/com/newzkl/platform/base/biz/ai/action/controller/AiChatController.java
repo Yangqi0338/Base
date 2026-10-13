@@ -12,7 +12,7 @@ import com.newzkl.platform.base.biz.ai.model.session.AiSession;
 import com.newzkl.platform.base.common.core.ai.model.AiChatChunk;
 import com.newzkl.platform.base.common.core.ai.sse.AiSseEmitter;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
@@ -58,7 +58,7 @@ public class AiChatController {
     public PlatformResult<AiOpeningRes> opening(@Valid @RequestBody AiOpeningReq req) {
         AiAgentType type = AiAgentType.getByPrefix(req.getAgentType());
         if (type == null) {
-            throw new BusinessException(BaseErrorCode.PARAM, "不支持的 Agent 类型");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "不支持的 Agent 类型");
         }
         AiSession session = sessionDomain.resolve(
                 SecurityUtils.getAccountId(), type, SecurityUtils.getClient(), null);
@@ -79,7 +79,7 @@ public class AiChatController {
     public PlatformResult<AiOpeningRes> clear(@Valid @RequestBody AiOpeningReq req) {
         AiAgentType type = AiAgentType.getByPrefix(req.getAgentType());
         if (type == null) {
-            throw new BusinessException(BaseErrorCode.PARAM, "不支持的 Agent 类型");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "不支持的 Agent 类型");
         }
         AiSession session = sessionDomain.reset(
                 SecurityUtils.getAccountId(), type, SecurityUtils.getClient());
@@ -189,7 +189,7 @@ public class AiChatController {
      * 错误帧文案（仅业务异常透出原文，其余统一兜底，避免暴露系统内部信息）
      */
     private String clientMessage(Throwable e) {
-        return e instanceof BusinessException ? e.getMessage() : FALLBACK_ERROR;
+        return e instanceof PlatformException ? e.getMessage() : FALLBACK_ERROR;
     }
 
     /**

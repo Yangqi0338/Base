@@ -2,7 +2,7 @@ package com.newzkl.platform.base.biz.ai.domain.agent;
 
 import com.newzkl.platform.base.biz.ai.model.enums.AiAgentType;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -33,12 +33,12 @@ public class AiAgentChatStrategyFactory {
      *
      * @param agentType Agent 类型
      * @return 该类型对应的策略
-     * @throws BusinessException 类型未注册策略时抛出
+     * @throws PlatformException 类型未注册策略时抛出
      */
     public AiAgentChatStrategy getStrategy(AiAgentType agentType) {
         AiAgentChatStrategy strategy = strategyMap.get(agentType);
         if (strategy == null) {
-            throw new BusinessException(BaseErrorCode.PARAM, "不支持的 Agent 类型");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "不支持的 Agent 类型");
         }
         return strategy;
     }

@@ -8,7 +8,7 @@ import com.newzkl.platform.base.biz.ai.model.video.AiVideoGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoGenerateRes;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoTaskRes;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
@@ -70,7 +70,7 @@ public class AiVideoController {
     private Long requireAccountId() {
         Long accountId = SecurityUtils.getAccountId();
         if (accountId == null) {
-            throw new BusinessException(BaseErrorCode.USER_NOT_LOGIN, "请先登录");
+            throw new PlatformException(BaseErrorCode.USER_NOT_LOGIN.getCode(), "请先登录");
         }
         return accountId;
     }

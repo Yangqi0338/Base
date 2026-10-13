@@ -12,7 +12,7 @@ import com.newzkl.platform.base.biz.ai.model.task.AiTaskDTO;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskQuery;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskStatus;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import lombok.RequiredArgsConstructor;
@@ -74,7 +74,7 @@ public class AiTaskRepositoryImpl implements AiTaskRepository {
         try {
             dao.insert(entity);
         } catch (DuplicateKeyException e) {
-            throw new BusinessException(BaseErrorCode.REPEAT, "请勿重复提交");
+            throw new PlatformException(BaseErrorCode.REPEAT.getCode(), "请勿重复提交");
         }
         return entity.getId();
     }

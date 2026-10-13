@@ -12,7 +12,7 @@ import com.newzkl.platform.base.biz.ai.model.task.*;
 import com.newzkl.platform.base.biz.ai.model.video.*;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
 import lombok.RequiredArgsConstructor;
@@ -65,41 +65,41 @@ public class AiVideoDomain {
         }
         if (scene.getRatios() != null && !scene.getRatios().isEmpty()
                 && !scene.getRatios().contains(ratio)) {
-            throw new BusinessException(BaseErrorCode.PARAM, "视频比例不在模型场景支持范围");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "视频比例不在模型场景支持范围");
         }
         if (scene.getResolutions() != null && !scene.getResolutions().isEmpty()
                 && !scene.getResolutions().contains(resolution)) {
-            throw new BusinessException(BaseErrorCode.PARAM, "视频分辨率不在模型场景支持范围");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "视频分辨率不在模型场景支持范围");
         }
         int duration = req.getDuration() == null ? 10 : req.getDuration();
         if ((scene.getMinDuration() != null && duration < scene.getMinDuration())
                 || (scene.getMaxDuration() != null && duration > scene.getMaxDuration())) {
-            throw new BusinessException(BaseErrorCode.PARAM, "视频时长不在模型场景支持范围");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "视频时长不在模型场景支持范围");
         }
         if (req.getImageUrls() == null || req.getImageUrls().isEmpty()
                 || req.getImageUrls().size() > Math.min(4, scene.getInputImageCount() == null ? 4 : scene.getInputImageCount())
                 || req.getItemDescription() == null || req.getItemDescription().isBlank()
                 || req.getItemDescription().length() > Math.min(3000, scene.getDescriptionLimit() == null ? 3000 : scene.getDescriptionLimit())) {
-            throw new BusinessException(BaseErrorCode.PARAM, "商品图片或描述不符合视频生成要求");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "商品图片或描述不符合视频生成要求");
         }
         for (String url : req.getImageUrls()) {
             if (url == null || !url.startsWith("https://")) {
-                throw new BusinessException(BaseErrorCode.PARAM, "商品图片必须使用平台 HTTPS 地址");
+                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "商品图片必须使用平台 HTTPS 地址");
             }
             com.newzkl.platform.base.biz.ai.model.storage.PlatformFileMeta meta = files.verify(url);
             long maximum = (scene.getInputImageSizeMaxKb() == null ? 10 * 1024 : scene.getInputImageSizeMaxKb()) * 1024L;
             if (meta == null || meta.getSizeBytes() == null || meta.getSizeBytes() <= 0 || meta.getSizeBytes() > maximum) {
-                throw new BusinessException(BaseErrorCode.PARAM, "商品图片大小不符合要求");
+                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "商品图片大小不符合要求");
             }
             String format = meta.getFormat() == null ? "" : meta.getFormat().toLowerCase(java.util.Locale.ROOT);
             if (!List.of("image/jpeg", "image/png", "image/webp", "jpg", "jpeg", "png", "webp").contains(format)) {
-                throw new BusinessException(BaseErrorCode.PARAM, "商品图片格式不符合要求");
+                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "商品图片格式不符合要求");
             }
         }
         Money price = prices.requireConfigured(AiVideoPricingRule.code(resolution)).getUnitPrice();
         Money cost = AiVideoPricingRule.total(price, duration);
         if (cost == null || cost.smallerThan(Money.of("0.01"))) {
-            throw new BusinessException(BaseErrorCode.PARAM, "视频价格配置无效");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "视频价格配置无效");
         }
         AiVideoSubmitCommand command = new AiVideoSubmitCommand();
         command.setModelId(req.getModelId());
@@ -325,7 +325,7 @@ public class AiVideoDomain {
     public AiVideoTaskRes queryResult(Long accountId, String taskNo) {
         AiTaskDTO task = tasks.getByTaskNo(accountId, taskNo);
         if (task == null || task.getBizType() != AiTaskBizType.VIDEO) {
-            throw new BusinessException(BaseErrorCode.NODATA, "视频任务不存在");
+            throw new PlatformException(BaseErrorCode.NODATA.getCode(), "视频任务不存在");
         }
         AiVideoTaskRes result = new AiVideoTaskRes();
         result.setTaskNo(task.getTaskNo());
@@ -422,7 +422,7 @@ public class AiVideoDomain {
     private void requireSameRequest(AiTaskDTO task, AiVideoGenerateReq req) {
         if (task.getRequestParams() == null || !JSONUtil.toJsonStr(req).equals(
                 JSONUtil.toJsonStr(JSONUtil.toBean(task.getRequestParams(), AiVideoGenerateReq.class)))) {
-            throw new BusinessException(BaseErrorCode.PARAM, "同一幂等键不能提交不同参数");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "同一幂等键不能提交不同参数");
         }
     }
 

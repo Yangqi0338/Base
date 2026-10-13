@@ -5,7 +5,7 @@ import com.newzkl.platform.base.biz.ai.model.enums.AiAgentType;
 import com.newzkl.platform.base.biz.ai.model.session.AiSession;
 import com.newzkl.platform.base.common.core.ai.memory.AiChatMemory;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -87,14 +87,14 @@ public class AiSessionDomain {
      * 抢占会话的回答权（同一会话同时只允许一轮回答）
      *
      * @param sessionId 会话 ID（为空时跳过）
-     * @throws BusinessException 会话已在回答中
+     * @throws PlatformException 会话已在回答中
      */
     public void occupy(String sessionId) {
         if (isBlank(sessionId)) {
             return;
         }
         if (!sessionStore.occupy(sessionId)) {
-            throw new BusinessException(BaseErrorCode.BUSY, "正在回答中，请稍候");
+            throw new PlatformException(BaseErrorCode.BUSY.getCode(), "正在回答中，请稍候");
         }
     }
 

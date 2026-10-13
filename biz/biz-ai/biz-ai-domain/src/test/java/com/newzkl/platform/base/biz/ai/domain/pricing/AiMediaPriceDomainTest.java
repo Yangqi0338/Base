@@ -3,7 +3,7 @@ package com.newzkl.platform.base.biz.ai.domain.pricing;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiMediaPriceRepository;
 import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceCode;
 import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceDTO;
-import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import org.junit.jupiter.api.Test;
 
@@ -41,12 +41,12 @@ class AiMediaPriceDomainTest {
 
         AiMediaPriceDTO negative = new AiMediaPriceDTO(AiMediaPriceCode.SCENE,
                 Money.of("-0.01"), Money.ZERO);
-        assertThrows(BusinessException.class, () -> domain.save(negative));
+        assertThrows(PlatformException.class, () -> domain.save(negative));
     }
 
     @Test
     void rejectsMissingPrice() {
         AiMediaPriceDomain domain = new AiMediaPriceDomain(mock(AiMediaPriceRepository.class));
-        assertThrows(BusinessException.class, () -> domain.requireConfigured(AiMediaPriceCode.SCENE));
+        assertThrows(PlatformException.class, () -> domain.requireConfigured(AiMediaPriceCode.SCENE));
     }
 }

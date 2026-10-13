@@ -34,7 +34,7 @@ import com.newzkl.platform.base.biz.ai.model.task.AiTaskDTO;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskQuery;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskStatus;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
 import lombok.RequiredArgsConstructor;
@@ -183,12 +183,12 @@ public class AiImageDomain {
         validateImageMeta(command, sceneConfig);
         AiImagePrice quote = quote(command);
         if (!quote.positive()) {
-            throw new BusinessException(BaseErrorCode.PARAM, "生图单价未配置或出图张数为0");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "生图单价未配置或出图张数为0");
         }
 
         // TODO 商品图有效性校验(格式 jpg/png/webp、大小与分辨率下限): 上传走平台通用通道, 此处暂只校验非空
         if (walletApi.marketingBalance(accountId).smallerThan(quote.getRevenue())) {
-            throw new BusinessException(BaseErrorCode.PARAM, "营销金余额不足，请先充值");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "营销金余额不足，请先充值");
         }
 
         // TODO 生成前内容审核: 提示词模板 + 上传商品图一起过审, 先审后调, 不过审不扣费不调模型
@@ -337,20 +337,20 @@ public class AiImageDomain {
             }
             if (sizeLimitKb != null && meta.getSizeBytes() != null
                     && meta.getSizeBytes() > sizeLimitKb * BYTES_PER_KB) {
-                throw new BusinessException(BaseErrorCode.PARAM, "输入图大小超过模型场景限制");
+                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "输入图大小超过模型场景限制");
             }
             if (meta.getSizeBytes() != null && meta.getSizeBytes() < minSizeBytes) {
-                throw new BusinessException(BaseErrorCode.PARAM, "input image size below model scene limit");
+                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "input image size below model scene limit");
             }
             if (formats != null && !formats.isEmpty()) {
                 String format = StrUtil.isBlank(meta.getFormat()) ? formatOf(imageUrl) : meta.getFormat();
                 if (format != null && formats.stream().noneMatch(item -> item.equalsIgnoreCase(format))) {
-                    throw new BusinessException(BaseErrorCode.PARAM, "输入图格式不在模型场景支持范围");
+                    throw new PlatformException(BaseErrorCode.PARAM.getCode(), "输入图格式不在模型场景支持范围");
                 }
             }
             if (meta.getWidth() != null && meta.getHeight() != null
                     && (meta.getWidth() <= minWidth || meta.getHeight() <= minHeight)) {
-                throw new BusinessException(BaseErrorCode.PARAM, "输入图分辨率需大于 400*400");
+                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "输入图分辨率需大于 400*400");
             }
         }
     }
@@ -377,23 +377,23 @@ public class AiImageDomain {
                                             com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO config) {
         if (config.getInputImageCount() != null && command.getImageUrls() != null
                 && command.getImageUrls().size() > config.getInputImageCount()) {
-            throw new BusinessException(BaseErrorCode.PARAM, "商品图数量超过模型场景限制");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "商品图数量超过模型场景限制");
         }
         if (config.getDescriptionLimit() != null && command.getItemDescription() != null
                 && command.getItemDescription().length() > config.getDescriptionLimit()) {
-            throw new BusinessException(BaseErrorCode.PARAM, "商品描述超过模型场景限制");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "商品描述超过模型场景限制");
         }
         if (config.getRatios() != null && !config.getRatios().isEmpty()
                 && command.getRatio() != null && !config.getRatios().contains(command.getRatio())) {
-            throw new BusinessException(BaseErrorCode.PARAM, "图片比例不在模型场景支持范围");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "图片比例不在模型场景支持范围");
         }
         if (config.getResolutions() != null && !config.getResolutions().isEmpty()
                 && command.getResolution() != null && !config.getResolutions().contains(command.getResolution())) {
-            throw new BusinessException(BaseErrorCode.PARAM, "图片分辨率不在模型场景支持范围");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "图片分辨率不在模型场景支持范围");
         }
         if (config.getOutputCountLimit() != null
                 && AiImagePricingRule.quantity(command) > config.getOutputCountLimit()) {
-            throw new BusinessException(BaseErrorCode.PARAM, "输出数量超过模型场景限制");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "输出数量超过模型场景限制");
         }
         validateBackground(command, config);
     }
@@ -414,7 +414,7 @@ public class AiImageDomain {
         String prompt = command.getBackground().getPrompt();
         if (config.getDescriptionLimit() != null && prompt != null
                 && prompt.length() > config.getDescriptionLimit()) {
-            throw new BusinessException(BaseErrorCode.PARAM, "背景提示词超过模型场景限制");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "背景提示词超过模型场景限制");
         }
         validateBackgroundClassify(command, config);
     }
@@ -434,7 +434,7 @@ public class AiImageDomain {
         }
         List<Integer> allowed = extIntList(config.getExt(), "supportedCategories");
         if (!allowed.isEmpty() && !allowed.contains(command.getBackground().getClassifyId().getCode())) {
-            throw new BusinessException(BaseErrorCode.PARAM, "商品类目不在模型场景支持范围");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "商品类目不在模型场景支持范围");
         }
     }
 
@@ -626,7 +626,7 @@ public class AiImageDomain {
     private AiTaskDTO requireTask(Long accountId, String taskNo) {
         AiTaskDTO task = taskRepository.getByTaskNo(accountId, taskNo);
         if (task == null) {
-            throw new BusinessException(BaseErrorCode.NODATA, "生图任务不存在");
+            throw new PlatformException(BaseErrorCode.NODATA.getCode(), "生图任务不存在");
         }
         return task;
     }
@@ -658,7 +658,7 @@ public class AiImageDomain {
                     errorMsg = "供应商未返回任务号";
                     providerRejected = true;
                 }
-            } catch (BusinessException e) {
+            } catch (PlatformException e) {
                 // 供应商明确拒绝: 未创建任务, 可安全重试
                 errorMsg = e.getMessage();
                 providerRejected = true;

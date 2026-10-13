@@ -8,7 +8,7 @@ import com.newzkl.platform.base.biz.ai.model.image.AiImageScene;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageSuitSpec;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageTaskQuality;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import org.springframework.stereotype.Component;
 
 /**
@@ -34,11 +34,11 @@ public class SuitImageStrategy implements AiImageSceneStrategy {
     @Override
     public AiImageDrawCommand build(AiImageDrawRequest req, String itemDescription) {
         if (StrUtil.isBlank(itemDescription)) {
-            throw new BusinessException(BaseErrorCode.PARAM, "商品信息不能为空");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "商品信息不能为空");
         }
         AiImageSuitSpec input = req.getSuit();
         if (input == null || input.getImageContentType() == null) {
-            throw new BusinessException(BaseErrorCode.PARAM, "商品类目不能为空");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "商品类目不能为空");
         }
         AiImageTaskQuality taskQuality = input.getTaskQuality() != null
                 ? input.getTaskQuality() : DEFAULT_TASK_QUALITY;

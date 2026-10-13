@@ -14,7 +14,7 @@ import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawStatus;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageSuitSpec;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageSubmitResult;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -64,10 +64,10 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
                     command.getItemDescription(), command.getCount(), command.getRatio(), command.getResolution());
             case WHITE_BG -> submitItemReplaceBackground(command);
             case SUIT -> submitSuit(command);
-            default -> throw new BusinessException(BaseErrorCode.PARAM, command.getScene().getValue() + "场景暂未开放");
+            default -> throw new PlatformException(BaseErrorCode.PARAM.getCode(), command.getScene().getValue() + "场景暂未开放");
         };
         if (res == null || !Boolean.TRUE.equals(res.getSuccess()) || res.getTaskId() == null) {
-            throw new BusinessException(BaseErrorCode.REMOTE,
+            throw new PlatformException(BaseErrorCode.REMOTE.getCode(),
                     "生图任务提交失败: " + (res != null ? res.getErrorMsg() : null));
         }
         log.info("绘蛙生图提交成功 scene={} providerTaskId={} traceId={}",
@@ -99,7 +99,7 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
     private HuiwaImageRes.SubmitResponse submitItemReplaceBackground(AiImageDrawCommand command) {
         AiImageBackgroundSpec background = command.getBackground();
         if (background == null) {
-            throw new BusinessException(BaseErrorCode.PARAM, "商品换背景参数缺失");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "商品换背景参数缺失");
         }
         Integer classifyId = background.getClassifyId() != null ? background.getClassifyId().getCode() : null;
         return huiwaImageClient.submitItemReplaceBackground(nonce(), toItemImagesJson(command.getImageUrls()),
@@ -117,7 +117,7 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
     private HuiwaImageRes.SubmitResponse submitSuit(AiImageDrawCommand command) {
         AiImageSuitSpec suit = command.getSuit();
         if (suit == null || suit.getImageContentType() == null) {
-            throw new BusinessException(BaseErrorCode.PARAM, "商品类目缺失");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "商品类目缺失");
         }
         Integer taskQuality = suit.getTaskQuality() != null ? suit.getTaskQuality().getCode() : null;
         return huiwaImageClient.submitItemDetailPics(nonce(),

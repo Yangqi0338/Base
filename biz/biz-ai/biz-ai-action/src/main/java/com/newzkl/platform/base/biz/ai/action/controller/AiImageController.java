@@ -7,7 +7,7 @@ import com.newzkl.platform.base.biz.ai.model.image.*;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskQuery;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskResultReq;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import jakarta.validation.Valid;
@@ -111,7 +111,7 @@ public class AiImageController {
     private Long requireAccountId() {
         Long accountId = SecurityUtils.getAccountId();
         if (accountId == null) {
-            throw new BusinessException(BaseErrorCode.USER_NOT_LOGIN, "请先登录");
+            throw new PlatformException(BaseErrorCode.USER_NOT_LOGIN.getCode(), "请先登录");
         }
         return accountId;
     }

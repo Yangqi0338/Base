@@ -4,7 +4,7 @@ import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiMediaPriceRepos
 import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceCode;
 import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceDTO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -37,11 +37,11 @@ public class AiMediaPriceDomain {
         if (price == null || price.getCode() == null
                 || Money.isNull(price.getModelCost()) || Money.isNull(price.getUnitPrice())
                 || price.getModelCost().smallerThanZero() || price.getUnitPrice().smallerThanZero()) {
-            throw new BusinessException(BaseErrorCode.PARAM, "价格配置无效");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "价格配置无效");
         }
         requireConfigured(price.getCode());
         if (repository.update(price) != 1) {
-            throw new BusinessException(BaseErrorCode.NODATA, "价格档位");
+            throw new PlatformException(BaseErrorCode.NODATA.getCode(), "价格档位");
         }
     }
 
@@ -54,7 +54,7 @@ public class AiMediaPriceDomain {
     public AiMediaPriceDTO requireConfigured(AiMediaPriceCode code) {
         AiMediaPriceDTO price = repository.find(code);
         if (price == null || Money.isNull(price.getUnitPrice()) || Money.isNull(price.getModelCost())) {
-            throw new BusinessException(BaseErrorCode.SERVER, "价格档位未配置: " + code);
+            throw new PlatformException(BaseErrorCode.SERVER.getCode(), "价格档位未配置: " + code);
         }
         return price;
     }

@@ -10,7 +10,7 @@ import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneCode;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneSaveReq;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelType;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 
 import java.util.Arrays;
 import java.util.Collection;
@@ -49,7 +49,7 @@ public final class AiModelSceneConfigValidator {
      *
      * @param code  场景编码
      * @param scene 待保存的场景配置
-     * @throws BusinessException 配置越界
+     * @throws PlatformException 配置越界
      */
     public static void validate(AiModelSceneCode code, AiModelSceneSaveReq scene) {
         if (code.getModelType() != AiModelType.IMAGE) {
@@ -197,6 +197,6 @@ public final class AiModelSceneConfigValidator {
 
     // 统一越界异常
     private static void reject(AiModelSceneCode code, String detail) {
-        throw new BusinessException(BaseErrorCode.PARAM, "场景配置越界: " + code.getValue() + " " + detail);
+        throw new PlatformException(BaseErrorCode.PARAM.getCode(), "场景配置越界: " + code.getValue() + " " + detail);
     }
 }
