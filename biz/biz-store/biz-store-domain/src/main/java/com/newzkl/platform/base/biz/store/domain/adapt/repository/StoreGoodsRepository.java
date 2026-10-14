@@ -72,6 +72,14 @@ public interface StoreGoodsRepository {
      */
     List<DistributionGoodsInfoVO> queryGoodsDistributionSku(Long goodsId);
 
+    /**
+     * 保存单条铺货记录并返回数据库生成的主键
+     *
+     * @param storeGoods 铺货记录
+     * @return 保存后的铺货记录
+     */
+    StoreGoodsDTO save(StoreGoodsDTO storeGoods);
+
     void batchSave(List<StoreGoodsDTO> storeGoodsList);
 
     void delGoods(Long goodsId,Long accountId);

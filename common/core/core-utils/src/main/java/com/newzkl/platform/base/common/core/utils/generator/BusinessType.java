@@ -15,7 +15,8 @@ import lombok.Getter;
 public enum BusinessType {
     /* 门店 */
     STORE_SPECIAL_ZONE("STSZ", "门店专区"),
-    STORE_STYLE("STS", "门店样式", new IdentityMixGenerator("creatorId","client")),
+    STORE_STYLE("STS", "门店样式", DateTimeGenerator.simplateDateBuisnessCode()),
+    STORE_STYLE_TEMPLATE("STT", "门店样式模板", new IdentityMixGenerator()),
     /* 席位 */
     SEAT_PACKAGE("SEP", "席位套餐"),
     /* 商品 */

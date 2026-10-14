@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.common.ddd.utils;
 
+import cn.hutool.core.map.MapUtil;
 import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.handlers.MetaObjectHandler;
 
@@ -100,7 +101,7 @@ public class AutoFillFieldValueConfig implements MetaObjectHandler {
                 continue;
             }
             BusinessCode anno = field.getAnnotation(BusinessCode.class);
-            String code = BusinessCodeUtil.generate(anno.value(), anno.length(), entity);
+            String code = BusinessCodeUtil.generateArgs(anno.value(), anno.length(), entity, MapUtil.ofEntries(MapUtil.entry("client", SecurityUtils.getClient())));
             this.setFieldValByName(field.getName(), code, metaObject);
         }
     }

@@ -36,4 +36,27 @@ class BusinessTypeTest {
         assertTrue(skuCode.startsWith("OSK"), "应含前缀 OSK, 实际: " + skuCode);
         System.out.println("ORDER_SKU 单号样例: " + skuCode);
     }
+
+    /**
+     * 门店样式编码使用两位年份且不包含毫秒
+     */
+    @Test
+    void storeStyleCodeUsesCompactDate() {
+        String code = BusinessCodeUtil.generate(BusinessType.STORE_STYLE);
+        assertTrue(code.matches("STS\\d{16}"), "门店样式编码应含紧凑时间与序列号, 实际: " + code);
+    }
+
+    /**
+     * 模板编码必须在业务前缀后放置四位身份混入码，并移除普通序列尾码
+     */
+    @Test
+    void storeStyleTemplateCodeUsesIdentityMixBeforeCompactDate() {
+        String code = BusinessCodeUtil.generate(BusinessType.STORE_STYLE_TEMPLATE, null,
+                new Object() {
+                    public Long getCreatorId() { return 1L; }
+                    public String getClient() { return "CHANNEL"; }
+                });
+        assertTrue(code.matches("STT[a-z0-9]{4}\\d{12}"),
+                "模板编码应为 STT + 4位身份混入码 + 12位短日期时间, 实际: " + code);
+    }
 }

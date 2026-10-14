@@ -126,8 +126,18 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
     }
 
     @Override
+    public StoreGoodsDTO save(StoreGoodsDTO storeGoods) {
+        StoreGoodsDO entity = TransferUtils.transfer(storeGoods, StoreGoodsDO.class);
+        entity.preInsert();
+        storeGoodsDAO.insert(entity);
+        return TransferUtils.transfer(entity, StoreGoodsDTO.class);
+    }
+
+    @Override
     public void batchSave(List<StoreGoodsDTO> storeGoodsList) {
-        storeGoodsDAO.insert(TransferUtils.transfers(storeGoodsList, StoreGoodsDO.class));
+        List<StoreGoodsDO> entities = TransferUtils.transfers(storeGoodsList, StoreGoodsDO.class);
+        entities.forEach(StoreGoodsDO::preInsert);
+        storeGoodsDAO.insert(entities);
     }
 
     @Override

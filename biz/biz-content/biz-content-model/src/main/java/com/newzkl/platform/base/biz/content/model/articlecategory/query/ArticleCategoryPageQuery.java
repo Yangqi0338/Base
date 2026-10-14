@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.content.model.articlecategory.query;
 
 import com.newzkl.platform.base.biz.content.model.enums.RecommendGroupEnum;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.query.PageQuery;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -26,4 +27,9 @@ public class ArticleCategoryPageQuery extends PageQuery implements Serializable 
     private String name;
 
     private List<RecommendGroupEnum> recommendGroups;
+
+    /**
+     * 是否启用(0-禁用, 1-启用)
+     */
+    private CommonEnum.YesOrNo isEnabled;
 }

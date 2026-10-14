@@ -35,6 +35,7 @@ public class ArticleCategoryRepositoryImpl implements ArticleCategoryRepository 
         Page<ArticleCategoryDO> page = articleCategoryDAO.selectPage(RepositorySupport.page(query),
                 new BaseLambdaQueryWrapper<ArticleCategoryDO>()
                         .notEmptyLike(ArticleCategoryDO::getName, query.getName())
+                        .notEmptyEq(ArticleCategoryDO::getIsEnabled, query.getIsEnabled())
                         .likeList(ArticleCategoryDO::getRecommendGroups, query.getRecommendGroups())
                         .orderByAsc(ArticleCategoryDO::getSort)
                         .orderByDesc(ArticleCategoryDO::getCreateTime));

@@ -13,8 +13,10 @@ import com.thoughtworks.qdox.model.JavaField;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Path;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
+import org.springframework.util.ClassUtils;
 import org.springframework.validation.BindException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -76,7 +78,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public PlatformResult<?> handleMethodArgumentNotValid(MethodArgumentNotValidException e) {
         Object target = e.getBindingResult().getTarget();
-        Class<?> targetClass = target == null ? null : target.getClass();
+        Class<?> targetClass = resolveUserClass(target);
         String message = e.getBindingResult().getFieldErrors().stream()
                 .map(fieldError -> prependFieldComment(targetClass, fieldError.getField(), fieldError.getDefaultMessage()))
                 .collect(Collectors.joining(";\n"));
@@ -95,10 +97,10 @@ public class GlobalExceptionHandler {
         Set<ConstraintViolation<?>> violations = e.getConstraintViolations();
         String message = violations.stream()
                 .map(violation -> {
-                    Class<?> rootClass = violation.getRootBeanClass();
-                    String propertyPath = violation.getPropertyPath().toString();
-                    String fieldName = StrUtil.subAfter(propertyPath, ".", true);
-                    return prependFieldComment(rootClass, fieldName, violation.getMessage());
+                    Object leafBean = violation.getLeafBean();
+                    Class<?> targetClass = resolveUserClass(leafBean);
+                    String fieldName = lastPropertyName(violation);
+                    return prependFieldComment(targetClass, fieldName, violation.getMessage());
                 })
                 .collect(Collectors.joining(";\n"));
         log.warn("参数校验失败: {}", message);
@@ -114,7 +116,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BindException.class)
     public PlatformResult<?> handleBindException(BindException e) {
         Object target = e.getBindingResult().getTarget();
-        Class<?> targetClass = target == null ? null : target.getClass();
+        Class<?> targetClass = resolveUserClass(target);
         String message = e.getBindingResult().getFieldErrors().stream()
                 .map(fieldError -> prependFieldComment(targetClass, fieldError.getField(), fieldError.getDefaultMessage()))
                 .collect(Collectors.joining(";\n"));
@@ -182,19 +184,50 @@ public class GlobalExceptionHandler {
      */
     private String prependFieldComment(Class<?> targetClass, String fieldName, String defaultMsg) {
         if (targetClass == null) {
+            log.warn("参数字段 Javadoc 解析跳过: targetClass=null, fieldName={}, reason=校验对象为空", fieldName);
             return defaultMsg;
         }
-        String comment = "";
         try {
             JavaClass javaClass = CommonUtil.findJavaClass(targetClass);
             JavaField javaField = CommonUtil.findJavaField(javaClass, fieldName);
-            if (javaField != null) {
-                comment = firstLine(javaField.getComment());
+            if (javaField == null) {
+                log.warn("参数字段 Javadoc 解析失败: targetClass={}, fieldName={}, reason=字段不存在",
+                        targetClass.getName(), fieldName);
+                return defaultMsg;
             }
-        } catch (Exception ignored) {
-            // 解析失败降级为仅默认文案
+            String comment = firstLine(javaField.getComment());
+            return StrUtil.isBlank(comment) ? defaultMsg : StrUtil.format("[{}]{}", comment, defaultMsg);
+        } catch (Exception ex) {
+            log.warn("参数字段 Javadoc 解析失败: targetClass={}, fieldName={}, reason={}",
+                    targetClass.getName(), fieldName, ex.getMessage(), ex);
+            return defaultMsg;
         }
-        return StrUtil.isBlank(comment) ? defaultMsg : StrUtil.format("[{}]{}", comment, defaultMsg);
+    }
+
+    /**
+     * 取校验对象的用户类, 去除 Spring 代理类影响
+     *
+     * @param target 校验对象
+     * @return 用户类, 对象为空时返回 null
+     */
+    private Class<?> resolveUserClass(Object target) {
+        return target == null ? null : ClassUtils.getUserClass(target);
+    }
+
+    /**
+     * 取约束路径中的最后一个节点名
+     *
+     * @param violation 校验违反信息
+     * @return 最后一个路径节点名
+     */
+    private String lastPropertyName(ConstraintViolation<?> violation) {
+        String fieldName = "";
+        for (Path.Node node : violation.getPropertyPath()) {
+            if (StrUtil.isNotBlank(node.getName())) {
+                fieldName = node.getName();
+            }
+        }
+        return fieldName;
     }
 
     /**

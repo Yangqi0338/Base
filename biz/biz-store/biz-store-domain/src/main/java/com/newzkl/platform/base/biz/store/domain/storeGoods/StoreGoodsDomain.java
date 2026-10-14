@@ -164,9 +164,9 @@ public interface StoreGoodsDomain {
     /**
      * 样板店商品复制上架(slug 71 useStyle 选品)
      *
-     * <p>语义参照 new-scm {@code batchCopyDistribution}: 从样板店渠道商铺货记录整行复制
-     * goodsIdList 指定商品(SPU+SKU 级)给目标渠道商, goodsState 直接置上架;
-     * 与旧版差异: 跳过目标已有的(不再先删后插), sellNum 归零不带旧销量;
+     * <p>从样板店渠道商重建目标渠道选品：SPU、SKU 均生成新选品记录，
+     * SKU 选品的 goodsId 指向新 SPU 选品 ID；spuId、skuId 仍保留基础商品 ID。
+     * 审计字段、主键、销量等不从样板店复制；
      * store_goods 无 market_id 列, Source.MODEL_SHOP 来源标记仅留 DTO 不落库</p>
      *
      * @param modelShopChannelId 样板店所属渠道商账号ID

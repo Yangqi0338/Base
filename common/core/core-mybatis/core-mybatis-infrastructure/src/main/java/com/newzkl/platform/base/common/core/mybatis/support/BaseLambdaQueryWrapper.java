@@ -100,6 +100,18 @@ public class BaseLambdaQueryWrapper<T> extends LambdaQueryWrapper<T> {
         return this;
     }
 
+    /**
+     * 添加左前缀匹配条件。
+     *
+     * @param column 查询字段
+     * @param val 前缀
+     * @return 当前查询包装器
+     */
+    public BaseLambdaQueryWrapper<T> notEmptyLikeRight(SFunction<T, Object> column, Object val) {
+        this.likeRight(!ObjectUtil.isEmpty(val), column, val);
+        return this;
+    }
+
     public <R> BaseLambdaQueryWrapper<T> notEmptyLt(SFunction<T, R> column, R val) {
         this.lt(!ObjectUtil.isEmpty(val), column, val);
         return this;

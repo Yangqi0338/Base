@@ -590,31 +590,107 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         if (CollUtil.isEmpty(sourceList)) {
             return 0;
         }
-        List<StoreGoodsDTO> allSource = new ArrayList<>();
+
+        List<StoreGoodsDTO> sourceSpuList = new ArrayList<>();
+        List<StoreGoodsDTO> sourceSkuList = new ArrayList<>();
         for (Long spuId : spuIds) {
             StoreGoodsQuery sourceQuery = new StoreGoodsQuery();
             sourceQuery.setChannelId(modelShopChannelId);
             sourceQuery.setStoreId(modelShopChannelId);
             sourceQuery.setSpuId(spuId);
             sourceQuery.resetQueryList();
-            allSource.addAll(storeGoodsRepository.queryDistributionsList(sourceQuery));
-            storeGoodsRepository.cancelSelected(spuId, channelId);
+            List<StoreGoodsDTO> sourceGoods = storeGoodsRepository.queryDistributionsList(sourceQuery);
+            sourceSpuList.addAll(sourceGoods.stream()
+                    .filter(item -> item.getDataType() == StoreGoodsEnum.Type.SPU)
+                    .toList());
+            sourceSkuList.addAll(sourceGoods.stream()
+                    .filter(item -> item.getDataType() == StoreGoodsEnum.Type.SKU)
+                    .toList());
         }
-        if (CollUtil.isEmpty(allSource)) {
+        if (CollUtil.isEmpty(sourceSpuList)) {
             return 0;
         }
-        LocalDateTime now = LocalDateTime.now();
-        allSource.forEach(item -> {
-            item.setId(null);
-            item.setChannelId(channelId);
-            item.setStoreId(channelId);
-            item.setGoodsState(StoreGoodsEnum.State.PENDING_LISTING);
-            item.setUpTime(null);
-            item.setSellNum(0);
-            item.setVirtualSaleNum(RandomUtil.randomInt(0, 1001));
-        });
-        storeGoodsRepository.batchSave(allSource);
-        return allSource.size();
+
+        // 新复制链路按 spuId 清理目标侧整组记录，兼容 SKU goodsId 指向旧 SPU 选品 ID 的数据。
+        for (Long spuId : spuIds) {
+            StoreGoodsQuery targetQuery = new StoreGoodsQuery();
+            targetQuery.setChannelId(channelId);
+            targetQuery.setStoreId(channelId);
+            targetQuery.setSpuId(spuId);
+            targetQuery.resetQueryList();
+            storeGoodsRepository.queryDistributionsList(targetQuery).stream()
+                    .map(StoreGoodsDTO::getGoodsId)
+                    .filter(Objects::nonNull)
+                    .distinct()
+                    .forEach(goodsId -> storeGoodsRepository.cancelSelected(goodsId, channelId));
+        }
+
+        Map<Long, Long> sourceSpuSelectionIdToTargetId = new HashMap<>();
+        int copiedCount = 0;
+        for (StoreGoodsDTO sourceSpu : sourceSpuList) {
+            StoreGoodsDTO targetSpu = buildModelShopCopy(sourceSpu, channelId, sourceSpu.getGoodsId());
+            targetSpu.setDataType(StoreGoodsEnum.Type.SPU);
+            targetSpu = storeGoodsRepository.save(targetSpu);
+            if (targetSpu.getId() == null) {
+                throw new PlatformException(BaseErrorCode.PARAM, "复制SPU选品未返回ID");
+            }
+            sourceSpuSelectionIdToTargetId.put(sourceSpu.getId(), targetSpu.getId());
+            if (sourceSpu.getGoodsId() != null) {
+                sourceSpuSelectionIdToTargetId.putIfAbsent(sourceSpu.getGoodsId(), targetSpu.getId());
+            }
+            if (sourceSpu.getSpuId() != null) {
+                sourceSpuSelectionIdToTargetId.putIfAbsent(sourceSpu.getSpuId(), targetSpu.getId());
+            }
+            copiedCount++;
+        }
+
+        List<StoreGoodsDTO> targetSkuList = new ArrayList<>();
+        for (StoreGoodsDTO sourceSku : sourceSkuList) {
+            Long targetSpuSelectionId = sourceSpuSelectionIdToTargetId.get(sourceSku.getGoodsId());
+            if (targetSpuSelectionId == null) {
+                targetSpuSelectionId = sourceSpuSelectionIdToTargetId.get(sourceSku.getSpuId());
+            }
+            if (targetSpuSelectionId == null) {
+                log.warn("样板店 SKU 选品缺少对应 SPU 选品: skuId={}, goodsId={}, spuId={}",
+                        sourceSku.getSkuId(), sourceSku.getGoodsId(), sourceSku.getSpuId());
+                continue;
+            }
+            StoreGoodsDTO targetSku = buildModelShopCopy(sourceSku, channelId, targetSpuSelectionId);
+            targetSku.setDataType(StoreGoodsEnum.Type.SKU);
+            targetSkuList.add(targetSku);
+        }
+        if (CollUtil.isNotEmpty(targetSkuList)) {
+            storeGoodsRepository.batchSave(targetSkuList);
+            copiedCount += targetSkuList.size();
+        }
+        return copiedCount;
+    }
+
+    /**
+     * 重建样板店选品，只保留目标渠道可继续使用的商品业务字段。
+     *
+     * @param source 样板店选品
+     * @param channelId 目标渠道商账号ID
+     * @param goodsId 目标选品关联ID，SPU行保留基础SPU ID，SKU行指向新SPU选品ID
+     * @return 待保存的全新选品记录
+     */
+    private StoreGoodsDTO buildModelShopCopy(StoreGoodsDTO source, Long channelId, Long goodsId) {
+        StoreGoodsDTO target = new StoreGoodsDTO();
+        target.setGoodsId(goodsId);
+        target.setSpuId(source.getSpuId());
+        target.setSkuId(source.getSkuId());
+        target.setDataType(source.getDataType());
+        target.setSellPrice(source.getSellPrice());
+        target.setUnitPrice(source.getUnitPrice());
+        target.setSupplierPrice(source.getSupplierPrice());
+        target.setGoodsInfo(TransferUtils.transfer(source.getGoodsInfo(), StoreGoodsInfoVO::new));
+        target.setStoreId(channelId);
+        target.setChannelId(channelId);
+        target.setGoodsState(StoreGoodsEnum.State.PENDING_LISTING);
+        target.setSellNum(0);
+        target.setVirtualSaleNum(RandomUtil.randomInt(0, 1001));
+        target.setUpTime(null);
+        return target;
     }
 
 }

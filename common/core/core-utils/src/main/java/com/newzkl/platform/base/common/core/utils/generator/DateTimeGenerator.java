@@ -20,17 +20,39 @@ public class DateTimeGenerator extends AtomicLong implements Generator {
 
     private static Integer MODE = 0;
 
+    /**
+     * 是否启用短日期业务编码格式
+     */
+    private final boolean compactDateBusinessCode;
+
     public DateTimeGenerator() {
         super(0);
+        this.compactDateBusinessCode = false;
     }
 
     public DateTimeGenerator(long initialValue) {
         super(initialValue);
+        this.compactDateBusinessCode = false;
     }
 
     public DateTimeGenerator(long initialValue, Integer mode) {
         super(initialValue);
+        this.compactDateBusinessCode = false;
         setMode(mode);
+    }
+
+    protected DateTimeGenerator(boolean compactDateBusinessCode) {
+        super(0);
+        this.compactDateBusinessCode = compactDateBusinessCode;
+    }
+
+    /**
+     * 创建短日期业务编码生成器
+     *
+     * @return 两位年份且不含毫秒的日期时间编码生成器
+     */
+    public static DateTimeGenerator simplateDateBuisnessCode() {
+        return new DateTimeGenerator(true);
     }
 
     public static void setMode(Integer mode) {
@@ -78,6 +100,9 @@ public class DateTimeGenerator extends AtomicLong implements Generator {
         if (specifyLength > 0) {
             length = specifyLength;
         }
-        return getPrefix() + String.format("%0" + length + "d", nextId(entity));
+        String prefix = compactDateBusinessCode
+                ? DateUtil.date().toString("yyMMddHHmmss")
+                : getPrefix();
+        return prefix + String.format("%0" + length + "d", nextId(entity));
     }
 }

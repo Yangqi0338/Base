@@ -117,6 +117,17 @@ public abstract class RepositorySupport {
     }
 
     /**
+     * 构建恒为空的查询条件。
+     *
+     * @param wrapper 查询包装器
+     * @return 恒为空的查询包装器
+     */
+    public static <T, R, Children extends AbstractWrapper<T, R, Children>> AbstractWrapper<T, R, Children> emptyResult(
+            AbstractWrapper<T, R, Children> wrapper) {
+        return wrapper.apply("-1 = 1");
+    }
+
+    /**
      * 字符串id 删除
      */
     public <T extends BaseIdDO, M extends BaseMapper<T>> boolean deleteByIds(M mapper, String ids) {
