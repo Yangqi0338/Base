@@ -9,7 +9,7 @@ import com.newzkl.platform.base.biz.content.model.material.MaterialUploadRes;
 /**
  * 素材库用例
  *
- * <p>对外表达图片库与视频库所需的四个动作: 本地上传、AI 导入、翻页、删除</p>
+ * <p>对外表达图片库与视频库所需的三个动作: 上传、翻页、删除</p>
  *
  * @author Reach
  */
@@ -18,20 +18,13 @@ public interface MaterialService {
     /**
      * 上传素材
      *
+     * <p>请求携带来源业务号即按 AI 生成登记, 否则为本地上传</p>
+     *
      * @param accountId 账号 ID
      * @param req       上传请求
      * @return 成功与失败明细
      */
     MaterialUploadRes upload(Long accountId, MaterialUploadReq req);
-
-    /**
-     * 导入 AI 生成素材
-     *
-     * @param accountId 账号 ID
-     * @param req       导入请求
-     * @return 成功与失败明细
-     */
-    MaterialUploadRes importAi(Long accountId, MaterialUploadReq req);
 
     /**
      * 分页查询素材

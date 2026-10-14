@@ -109,6 +109,16 @@ public class AiTaskCallLogRes {
     private String errorMsg;
 
     /**
+     * 错误码
+     */
+    private String errorCode;
+
+    /**
+     * 链路追踪 ID
+     */
+    private String traceId;
+
+    /**
      * 输入摘要
      */
     private String requestSummary;

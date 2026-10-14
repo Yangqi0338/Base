@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
  * <p>素材为供应商私有资源: 前端直传平台存储后提交素材地址, 后端回读校验后按账号隔离登记;
  * 查询与删除只作用于当前账号的素材, 下载直接使用素材地址</p>
  *
- * <p>迁移自 biz-ai 模块的 {@code MaterialController}, 端点路径与 HTTP 方法逐字保留</p>
+ * <p>上传单一入口覆盖本地与 AI 生成两种来源: 请求携带来源业务号即按 AI 生成登记</p>
  *
  * @author Reach
  */
@@ -41,25 +41,14 @@ public class MaterialController {
     /**
      * 上传素材（图片或视频, 按媒体类型区分）
      *
+     * <p>本地与 AI 生成共用本入口, 来源由请求是否携带来源业务号决定</p>
+     *
      * @param req 上传请求
      * @return 成功与失败明细
      */
     @PostMapping("/upload")
     public PlatformResult<MaterialUploadRes> upload(@Valid @RequestBody MaterialUploadReq req) {
         return PlatformResult.success(materialService.upload(requireAccountId(), req));
-    }
-
-    /**
-     * 导入 AI 生成素材（创作记录转入）
-     *
-     * <p>与上传口径一致, 来源固定登记为 AI 生成</p>
-     *
-     * @param req 导入请求
-     * @return 成功与失败明细
-     */
-    @PostMapping("/import")
-    public PlatformResult<MaterialUploadRes> importAi(@Valid @RequestBody MaterialUploadReq req) {
-        return PlatformResult.success(materialService.importAi(requireAccountId(), req));
     }
 
     /**

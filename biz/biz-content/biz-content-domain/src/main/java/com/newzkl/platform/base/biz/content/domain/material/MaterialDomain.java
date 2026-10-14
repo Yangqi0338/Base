@@ -67,7 +67,9 @@ public class MaterialDomain {
     private final MaterialFileApi fileApi;
 
     /**
-     * 上传素材（供应商本地上传）
+     * 上传素材
+     *
+     * <p>请求携带来源业务号即按 AI 生成登记, 否则为本地上传, 两条口径共享全部校验、容量与幂等规则</p>
      *
      * @param accountId 账号 ID
      * @param req       上传请求
@@ -76,22 +78,7 @@ public class MaterialDomain {
      * @throws BusinessException 媒体类型非法、批量超限或容量已满时抛出
      */
     public MaterialUploadRes upload(Long accountId, MaterialUploadReq req, MaterialLimits limits) {
-        return save(accountId, req, limits, MaterialSource.LOCAL);
-    }
-
-    /**
-     * 导入 AI 生成素材
-     *
-     * <p>与本地共享全部校验、容量与幂等口径, 仅来源标记不同</p>
-     *
-     * @param accountId 账号 ID
-     * @param req       导入请求
-     * @param limits    平台限制参数
-     * @return 成功与失败明细
-     * @throws BusinessException 媒体类型非法、批量超限或容量已满时抛出
-     */
-    public MaterialUploadRes importAi(Long accountId, MaterialUploadReq req, MaterialLimits limits) {
-        return save(accountId, req, limits, MaterialSource.AI);
+        return save(accountId, req, limits, resolveSource(req));
     }
 
     /**
@@ -112,6 +99,7 @@ public class MaterialDomain {
                                    MaterialSource source) {
         MaterialMediaType mediaType = req.getMediaType();
         List<MaterialUploadItemReq> items = req.getItems();
+        String sourceBizNo = source == MaterialSource.AI ? req.getSourceBizNo() : null;
         int batchMax = batchMax(mediaType, limits);
         if (items.size() > batchMax) {
             throw new BusinessException(BaseErrorCode.PARAM,
@@ -134,7 +122,7 @@ public class MaterialDomain {
                 continue;
             }
             try {
-                materials.add(saveOne(accountId, mediaType, item, limits, displayNames, source));
+                materials.add(saveOne(accountId, mediaType, item, limits, displayNames, source, sourceBizNo));
             } catch (BusinessException e) {
                 failures.add(new MaterialUploadRes.Failure(url, e.getMessage()));
             } catch (DuplicateKeyException e) {
@@ -142,6 +130,17 @@ public class MaterialDomain {
             }
         }
         return new MaterialUploadRes(materials, failures);
+    }
+
+    /**
+     * 取请求对应的素材来源
+     *
+     * @param req 上传请求
+     * @return 携带来源业务号为 AI 生成, 否则为本地上传
+     */
+    private MaterialSource resolveSource(MaterialUploadReq req) {
+        String sourceBizNo = req.getSourceBizNo();
+        return sourceBizNo == null || sourceBizNo.isBlank() ? MaterialSource.LOCAL : MaterialSource.AI;
     }
 
     /**
@@ -180,10 +179,12 @@ public class MaterialDomain {
      * @param limits       平台限制参数
      * @param displayNames 账号下已占用的展示名, 命中后追加后缀
      * @param source       素材来源
+     * @param sourceBizNo  来源业务号, 本地上传为空
      * @return 入库后的素材
      */
     private MaterialRes saveOne(Long accountId, MaterialMediaType mediaType, MaterialUploadItemReq item,
-                                MaterialLimits limits, Set<String> displayNames, MaterialSource source) {
+                                MaterialLimits limits, Set<String> displayNames, MaterialSource source,
+                                String sourceBizNo) {
         MaterialFileMeta meta = fileApi.verify(item.getUrl());
         String format = resolveFormat(meta, item);
         long sizeBytes = meta.getSizeBytes() != null ? meta.getSizeBytes()
@@ -207,6 +208,7 @@ public class MaterialDomain {
                 .height(item.getHeight())
                 .durationMs(video ? item.getDurationMs() : null)
                 .coverUrl(video ? item.getCoverUrl() : null)
+                .sourceBizNo(sourceBizNo)
                 .build();
         repository.save(material);
         return toRes(material);

@@ -43,6 +43,18 @@ public class AiTaskCallLogDomain {
     }
 
     /**
+     * 记录一次发起前被拦截
+     *
+     * <p>请求在触达供应商前被参数/配置/余额等校验拦下, 未产生真实调用, 成本与营收均为 0</p>
+     *
+     * @param context  调用日志上下文
+     * @param errorMsg 拦截原因
+     */
+    public void recordRejected(AiTaskCallLogContext context, String errorMsg) {
+        record(context, AiEnum.TaskCallLogStatus.FAILED, 1, 0L, errorMsg);
+    }
+
+    /**
      * 记录调用终态
      *
      * @param context    调用日志上下文
@@ -84,7 +96,9 @@ public class AiTaskCallLogDomain {
         log.setRevenue(context.getRevenue());
         log.setQuantity(context.getQuantity());
         log.setProviderTaskId(context.getProviderTaskId());
+        log.setErrorCode(context.getErrorCode());
         log.setErrorMsg(errorMsg);
+        log.setTraceId(context.getTraceId());
         log.setRequestSummary(context.getRequestSummary());
         repository.save(log);
     }
@@ -151,6 +165,8 @@ public class AiTaskCallLogDomain {
         res.setRevenue(log.getRevenue());
         res.setQuantity(log.getQuantity());
         res.setErrorMsg(log.getErrorMsg());
+        res.setErrorCode(log.getErrorCode());
+        res.setTraceId(log.getTraceId());
         res.setRequestSummary(log.getRequestSummary());
         res.setCreateTime(log.getCreateTime());
         return res;

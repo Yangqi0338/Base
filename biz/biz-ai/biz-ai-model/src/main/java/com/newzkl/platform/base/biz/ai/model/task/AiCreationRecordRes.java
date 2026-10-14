@@ -97,6 +97,12 @@ public class AiCreationRecordRes {
     private Money cost;
 
     /**
+     * 是否已转入素材库
+     * @ext 任务产出中任一地址已登记为 AI 来源素材即为 true, 无产出或未导入为 false
+     */
+    private Boolean materialUploaded;
+
+    /**
      * 创建时间
      */
     private LocalDateTime createTime;
