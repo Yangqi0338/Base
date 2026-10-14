@@ -14,11 +14,11 @@ import org.springframework.stereotype.Component;
 @ForestClient
 @Component
 @BaseRequest(
-        baseURL = "${platform.ai.fengniao.base-url:https://api.fengniaoai.com}",
+        baseURL = "https://api.fengniaoai.com",
         headers = {
                 "Content-Type: application/json",
-                "Project-Id: ${platform.ai.fengniao.project-id:}",
-                "Api-Key: ${platform.ai.fengniao.api-key:}"
+                "Project-Id: #{platform.ai.fengniao.project-id}",
+                "Api-Key: #{platform.ai.fengniao.api-key}"
         }
 )
 interface FengniaoApi {

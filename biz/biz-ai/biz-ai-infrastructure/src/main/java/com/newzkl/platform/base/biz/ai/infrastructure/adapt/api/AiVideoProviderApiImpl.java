@@ -2,7 +2,6 @@ package com.newzkl.platform.base.biz.ai.infrastructure.adapt.api;
 
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
-import com.dtflys.forest.http.ForestResponse;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiVideoProviderApi;
 import com.newzkl.platform.base.biz.ai.infrastructure.config.AiVideoTransportProperties;
 import com.newzkl.platform.base.biz.ai.infrastructure.huiwa.HuiwaVideoClient;
@@ -63,21 +62,13 @@ public class AiVideoProviderApiImpl implements AiVideoProviderApi {
             throw new IllegalStateException("视频供应商配置不可用");
         }
         String nonce = UUID.randomUUID().toString();
-        ForestResponse<String> response = submit
+        return submit
                 ? huiwaVideoClient.submitVideo(nonce, value(parameters, "itemImages"),
                         value(parameters, "itemDescription"), value(parameters, "ratio"),
                         value(parameters, "resolution"), value(parameters, "duration"),
                         value(parameters, "outputLanguage"), value(parameters, "enableVoiceover"),
                         value(parameters, "enableSubtitle"))
                 : huiwaVideoClient.queryVideos(nonce, parameters.get("taskId"));
-        try {
-            if (response == null || !response.isSuccess() || response.getContent() == null) {
-                throw new IllegalStateException("供应商响应不可判定");
-            }
-            return response.getContent();
-        } finally {
-            if (response != null) { response.close(); }
-        }
     }
 
     private String value(Map<String, String> parameters, String name) {

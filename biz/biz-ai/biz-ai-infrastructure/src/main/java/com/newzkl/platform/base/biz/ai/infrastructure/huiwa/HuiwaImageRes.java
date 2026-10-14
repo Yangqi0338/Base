@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.ai.infrastructure.huiwa;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.Data;
 
 import java.util.List;
@@ -8,7 +7,7 @@ import java.util.List;
 /**
  * 绘蛙生图响应模型（强类型，替代 Map 魔法值）
  *
- * <p>供应商可能追加字段, 故对未知属性不敏感</p>
+ * <p>供应商可能追加字段, 解析侧忽略未知属性</p>
  */
 public final class HuiwaImageRes {
 
@@ -19,7 +18,6 @@ public final class HuiwaImageRes {
      * 任务提交响应
      */
     @Data
-    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class SubmitResponse {
 
         /**
@@ -52,7 +50,6 @@ public final class HuiwaImageRes {
      * 结果查询响应
      */
     @Data
-    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class QueryResponse {
 
         /**
@@ -105,7 +102,6 @@ public final class HuiwaImageRes {
      * 单张生成图片信息
      */
     @Data
-    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class ImageResult {
 
         /**
