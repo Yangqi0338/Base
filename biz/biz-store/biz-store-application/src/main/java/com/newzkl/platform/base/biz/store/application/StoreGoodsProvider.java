@@ -38,11 +38,6 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
      */
     private static final int BATCH_SIZE = 200;
 
-    /**
-     * 单次查询返回条数上限
-     */
-    private static final int MAX_QUERY_LIMIT = 200;
-
     private final StoreGoodsDomain distributionDomain;
     private final GoodsApi goodsApi;
 
@@ -161,16 +156,15 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
     }
 
     @Override
-    public List<ChannelGoodsRecordVO> listListedRecords(List<Long> spuIds, Integer limit) {
+    public List<ChannelGoodsRecordVO> listListedRecords(List<Long> spuIds) {
         if (CollUtil.isEmpty(spuIds)) {
             return new ArrayList<>();
         }
         List<Long> distinctList = distinct(spuIds);
-        int safeLimit = safeLimit(limit);
         List<ChannelGoodsRecordVO> result = new ArrayList<>();
         for (int i = 0; i < distinctList.size(); i += BATCH_SIZE) {
             List<Long> batch = distinctList.subList(i, Math.min(i + BATCH_SIZE, distinctList.size()));
-            List<ChannelGoodsRecordDTO> records = distributionDomain.listListedRecords(batch, safeLimit);
+            List<ChannelGoodsRecordDTO> records = distributionDomain.listListedRecords(batch);
             if (CollUtil.isNotEmpty(records)) {
                 result.addAll(TransferUtils.transfers(records, ChannelGoodsRecordVO.class));
             }
@@ -186,16 +180,6 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
      */
     private static List<Long> distinct(List<Long> spuIds) {
         return spuIds.stream().filter(Objects::nonNull).distinct().collect(Collectors.toList());
-    }
-
-    /**
-     * 条数钳制（空值或超出上限时取上限）
-     *
-     * @param limit 原始条数
-     * @return 钳制后的条数
-     */
-    private static int safeLimit(Integer limit) {
-        return (limit == null || limit <= 0 || limit > MAX_QUERY_LIMIT) ? MAX_QUERY_LIMIT : limit;
     }
 
     @Override

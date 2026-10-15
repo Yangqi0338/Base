@@ -308,8 +308,8 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     }
 
     @Override
-    public List<ChannelGoodsRecordDTO> listListedRecords(List<Long> spuIds, Integer limit) {
-        return storeGoodsRepository.queryListedRecords(spuIds, limit);
+    public List<ChannelGoodsRecordDTO> listListedRecords(List<Long> spuIds) {
+        return storeGoodsRepository.queryListedRecords(spuIds);
     }
 
     private StoreGoodsDTO buildStoreGoods(DistributionGoodsInfoVO distributionGoodsInfoVO, Long channelId, Long goodsId) {

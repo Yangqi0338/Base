@@ -88,13 +88,12 @@ public interface StoreGoodsDAO extends BaseMapper<StoreGoodsDO> {
     List<DistributionRandomRPCVO> queryRandomDistributionByStoreIdList(@Param("storeIdList") List<Long> storeIdList, @Param("limitNum") Integer limitNum);
 
     /**
-     * 批量查询已上架铺货记录明细
+     * 批量查询已上架铺货记录明细（每商品仅取售价最低的一条，无售价记录不参与）
      *
      * @param spuIds 商品 ID 列表
-     * @param limit  返回条数上限
      * @return 铺货记录明细
      */
-    List<ChannelGoodsRecordDTO> queryListedRecords(@Param("spuIds") List<Long> spuIds, @Param("limit") Integer limit);
+    List<ChannelGoodsRecordDTO> queryListedRecords(@Param("spuIds") List<Long> spuIds);
 
     /**
      * 构建 StoreGoods 查询条件的 QueryWrapper

@@ -136,13 +136,12 @@ public interface StoreGoodsDomain {
     List<StoreGoodsDTO> getByIds(List<Long> ids);
 
     /**
-     * 批量查询已上架铺货记录明细（未上架记录不返回）
+     * 批量查询已上架铺货记录明细（每商品仅取售价最低的一条，无售价记录不返回）
      *
      * @param spuIds 商品 ID 列表
-     * @param limit  返回条数上限
-     * @return 铺货记录明细，按商品 ID 升序、同商品内按售价升序
+     * @return 铺货记录明细
      */
-    List<ChannelGoodsRecordDTO> listListedRecords(List<Long> spuIds, Integer limit);
+    List<ChannelGoodsRecordDTO> listListedRecords(List<Long> spuIds);
 
     DistributionGoodsDetailRes getDistributionGoodsDetail(Long accountId, Long goodsId);
 

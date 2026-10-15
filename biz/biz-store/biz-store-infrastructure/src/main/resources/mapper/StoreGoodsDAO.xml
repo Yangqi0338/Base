@@ -246,24 +246,28 @@
         WHERE t.rn &lt;= #{limitNum}
     </select>
 
-<!-- 批量查询已上架铺货记录明细 (供下游按商品展开在售来源, 同商品内按售价升序) -->
+<!-- 批量查询已上架铺货记录明细 (每商品仅取售价最低的一条, 无售价记录不参与) -->
     <select id="queryListedRecords"
             resultType="com.newzkl.platform.base.biz.store.model.dto.distribution.ChannelGoodsRecordDTO">
-        select sd.id          as storeGoodsId,
-               sd.goods_id    as spuId,
-               sd.channel_id  as channelId,
-               sd.store_id    as storeId,
-               sd.sell_price  as sellPriceCent
-        from store_goods sd
-        where sd.data_type = 0
-          and sd.goods_state = 0
-          and sd.del_flag = 0
-          and sd.goods_id in
-        <foreach collection="spuIds" item="spuId" open="(" separator="," close=")">
-            #{spuId}
-        </foreach>
-        order by sd.goods_id asc, sd.sell_price asc
-        limit #{limit}
+        select t.id          as storeGoodsId,
+               t.goods_id    as spuId,
+               t.channel_id  as channelId,
+               t.store_id    as storeId,
+               t.sell_price  as sellPriceCent
+        from (
+            select sd.id, sd.goods_id, sd.channel_id, sd.store_id, sd.sell_price,
+                   row_number() over (partition by sd.goods_id order by sd.sell_price asc, sd.id asc) as rn
+            from store_goods sd
+            where sd.data_type = 0
+              and sd.goods_state = 0
+              and sd.del_flag = 0
+              and sd.sell_price is not null
+              and sd.goods_id in
+            <foreach collection="spuIds" item="spuId" open="(" separator="," close=")">
+                #{spuId}
+            </foreach>
+        ) t
+        where t.rn = 1
     </select>
 
 </mapper>

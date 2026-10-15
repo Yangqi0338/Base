@@ -27,11 +27,10 @@ public interface MarketGoodsApi {
     SelectionScope filterBySelectionScope(Long channelId, List<Long> candidateSpuIds);
 
     /**
-     * 批量查询商品的已上架铺货记录
+     * 批量查询商品的已上架铺货记录（每商品仅取售价最低的一条，无售价记录不返回）
      *
      * @param spuIds 商品 ID 列表
-     * @param limit  返回条数上限
-     * @return 铺货记录列表，按商品 ID 升序、同商品内按售价升序；无记录返回空列表
+     * @return 铺货记录列表；无记录返回空列表
      */
-    List<ChannelGoodsRecord> listListedRecords(List<Long> spuIds, Integer limit);
+    List<ChannelGoodsRecord> listListedRecords(List<Long> spuIds);
 }

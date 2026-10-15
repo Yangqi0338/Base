@@ -39,13 +39,12 @@ public interface StoreGoodsFacade {
     Map<Long, List<StoreGoodsRandomRpcRes>> queryRandomDistributionByStoreIdList(List<Long> storeIdList, Integer limitNum);
 
     /**
-     * 批量查询商品的已上架铺货记录明细（供下游按商品展开在售来源）
+     * 批量查询商品的已上架铺货记录明细（每商品仅取售价最低的一条，无售价记录不返回）
      *
      * @param spuIds 商品 ID 列表
-     * @param limit  返回条数上限，超过 200 按 200 处理
-     * @return 铺货记录明细，按商品 ID 升序、同商品内按售价升序；无记录返回空列表
+     * @return 铺货记录明细；无记录返回空列表
      */
-    List<ChannelGoodsRecordVO> listListedRecords(List<Long> spuIds, Integer limit);
+    List<ChannelGoodsRecordVO> listListedRecords(List<Long> spuIds);
 
     /**
      * 过滤出目标渠道商尚未铺货的商品id子集(SPU 级判重, 供 useStyle 选品先算扣位数量)
