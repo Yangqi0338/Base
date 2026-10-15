@@ -7,6 +7,7 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.SharedString;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.segments.MergeSegments;
+import com.baomidou.mybatisplus.core.toolkit.Constants;
 import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
@@ -386,6 +387,14 @@ public class BaseLambdaQueryWrapper<T> extends LambdaQueryWrapper<T> {
 
     public BaseLambdaUpdateWrapper<T> toUpdate() {
         return new BaseLambdaUpdateWrapper<>(this.getEntity(), this.getEntityClass(), paramNameSeq, paramNameValuePairs, expression, lastSql, sqlComment, sqlFirst);
+    }
+
+    public String getPureSqlSegment() {
+        String customSqlSegment = super.getCustomSqlSegment();
+        if (customSqlSegment.startsWith(Constants.WHERE)) {
+            customSqlSegment = StrUtil.replace(customSqlSegment, Constants.WHERE, "");
+        }
+        return customSqlSegment;
     }
 
 }

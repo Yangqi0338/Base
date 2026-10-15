@@ -9,10 +9,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.segments.*;
 import com.baomidou.mybatisplus.core.enums.SqlKeyword;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.baomidou.mybatisplus.core.toolkit.Constants;
-import com.baomidou.mybatisplus.core.toolkit.LambdaUtils;
-import com.baomidou.mybatisplus.core.toolkit.ReflectionKit;
-import com.baomidou.mybatisplus.core.toolkit.StringPool;
+import com.baomidou.mybatisplus.core.toolkit.*;
 import com.baomidou.mybatisplus.core.toolkit.support.ColumnCache;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.Data;
@@ -393,5 +390,13 @@ public class BaseQueryWrapper<T> extends QueryWrapper<T> {
     @Override
     public BaseLambdaQueryWrapper<T> lambda() {
         return new BaseLambdaQueryWrapper<T>(this.getEntity(), this.getEntityClass(), this.getSqlSelect(), this.paramNameSeq, this.paramNameValuePairs, this.expression, this.lastSql, this.sqlComment, this.sqlFirst);
+    }
+
+    public String getPureSqlSegment() {
+        String customSqlSegment = super.getCustomSqlSegment();
+        if (customSqlSegment.startsWith(Constants.WHERE)) {
+            customSqlSegment = StrUtil.replace(customSqlSegment, Constants.WHERE, "");
+        }
+        return customSqlSegment;
     }
 }
