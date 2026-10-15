@@ -4,9 +4,10 @@ import com.newzkl.platform.base.biz.finance.domain.adapt.api.SeatPackageApi;
 import com.newzkl.platform.base.biz.finance.model.support.SeatPackageApiVO;
 import com.newzkl.platform.base.biz.goods.facade.SeatPackageFacade;
 import com.newzkl.platform.base.biz.goods.facade.model.SeatPackageFacadeVO;
+import com.newzkl.platform.base.biz.goods.facade.model.SeatPackageRpcQuery;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
-import lombok.RequiredArgsConstructor;
+import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -22,10 +23,10 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
-@RequiredArgsConstructor
 public class SeatPackageApiImpl implements SeatPackageApi {
 
-    private final SeatPackageFacade seatPackageFacade;
+    @RpcReference
+    private SeatPackageFacade seatPackageFacade;
 
     /**
      * 按 id 查席位套餐
@@ -38,7 +39,7 @@ public class SeatPackageApiImpl implements SeatPackageApi {
      */
     @Override
     public SeatPackageApiVO seatPackageVO(Long seatPackageId) {
-        SeatPackageFacadeVO facadeVO = seatPackageFacade.seatPackageVO(seatPackageId);
+        SeatPackageFacadeVO facadeVO = seatPackageFacade.seatPackageVO(SeatPackageRpcQuery.of(seatPackageId));
         if (facadeVO == null) {
             return null;
         }

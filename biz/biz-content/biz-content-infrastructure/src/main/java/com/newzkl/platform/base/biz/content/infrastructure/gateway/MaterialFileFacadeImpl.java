@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.content.infrastructure.gateway;
 
 import com.newzkl.platform.base.biz.content.domain.adapt.api.MaterialFileApi;
 import com.newzkl.platform.base.biz.content.facade.MaterialFileFacade;
+import com.newzkl.platform.base.biz.content.facade.model.MaterialFileRpcQuery;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialFileVO;
 import com.newzkl.platform.base.biz.content.model.material.MaterialFileMeta;
 import lombok.RequiredArgsConstructor;
@@ -22,7 +23,8 @@ public class MaterialFileFacadeImpl implements MaterialFileFacade {
     private final MaterialFileApi materialFileApi;
 
     @Override
-    public MaterialFileVO verify(String url) {
+    public MaterialFileVO verify(MaterialFileRpcQuery query) {
+        String url = query.getUrl();
         MaterialFileMeta meta = materialFileApi.verify(url);
         return new MaterialFileVO(meta.getKey(), meta.getSizeBytes(), meta.getFormat());
     }

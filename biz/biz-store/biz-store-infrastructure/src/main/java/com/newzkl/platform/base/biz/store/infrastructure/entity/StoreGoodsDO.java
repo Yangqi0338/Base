@@ -1,16 +1,16 @@
 package com.newzkl.platform.base.biz.store.infrastructure.entity;
 
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.newzkl.platform.base.biz.store.model.vo.distribution.StoreGoodsInfoVO;
+import com.newzkl.platform.base.biz.store.model.vo.StoreGoodsInfo;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
-import com.newzkl.platform.base.common.core.mybatis.entity.BaseCreatorDO;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.dromara.autotable.annotation.ColumnDefault;
 import org.dromara.autotable.annotation.Index;
+import org.dromara.autotable.annotation.OldColumnName;
 import org.dromara.mpe.autofill.annotation.JsonSerializable;
 
 import java.time.LocalDateTime;
@@ -40,23 +40,24 @@ public class StoreGoodsDO extends BaseDO {
     private Long skuId;
     /**
      * 数据类型
-     *
-     * @ext 0：商品  1：sku
      */
     private StoreGoodsEnum.Type dataType;
     /**
      * 销售价
-     *
-     * @ext 金额(分)
      */
     private Money sellPrice;
+
     /**
      * 销量
      */
     @ColumnDefault("0")
     private Integer sellNum;
-    /** 虚拟销量，创建时随机初始化为 0~1000 */
+
+    /**
+     * 虚拟销量，创建时随机初始化为 0~1000
+     */
     private Integer virtualSaleNum;
+
     /**
      * 门店id
      */
@@ -66,12 +67,30 @@ public class StoreGoodsDO extends BaseDO {
      * 商品状态
      */
     @Index
-    private StoreGoodsEnum.State goodsState;
+    @OldColumnName("goodsState")
+    private StoreGoodsEnum.State state;
     /**
      * 渠道商id
      */
     @Index
     private Long channelId;
+    /**
+     * 选品所属市场 ID；自营选品为空或 0，市场选品写入对应市场
+     */
+    @Index
+    private Long marketId;
+    /**
+     * 选品来源
+     */
+    private StoreGoodsEnum.Source source;
+    /**
+     * 选品名称
+     */
+    private String name;
+    /**
+     * SPU 分类 ID
+     */
+    private Long spuCategoryId;
     /**
      * 零售价
      */
@@ -84,7 +103,7 @@ public class StoreGoodsDO extends BaseDO {
      * 商品信息
      */
     @JsonSerializable
-    private StoreGoodsInfoVO goodsInfo;
+    private StoreGoodsInfo goodsInfo;
     /**
      * 是否需要更新
      */

@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.auth.infrastructure.adapt.api;
 import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.biz.account.facade.AccountFacade;
 import com.newzkl.platform.base.biz.account.facade.model.AccountRpcQuery;
+import com.newzkl.platform.base.biz.account.facade.model.WxBindRpcReq;
 import com.newzkl.platform.base.biz.auth.domain.adapt.api.AccountApi;
 import com.newzkl.platform.base.common.ddd.facade.IdentityRegisterRpcReq;
 import com.newzkl.platform.base.common.ddd.facade.AccountRpcVO;
@@ -91,6 +92,6 @@ public class AccountApiImpl implements AccountApi {
 
     @Override
     public boolean bindWx(AccountEnum.Identity identity, Long accountId, String openId, String unionId) {
-        return accountFacade.bindWx(identity, accountId, openId, unionId);
+        return accountFacade.bindWx(WxBindRpcReq.of(identity, accountId, openId, unionId));
     }
 }

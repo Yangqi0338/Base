@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.account.application.pack.rpc;
 
 import com.newzkl.platform.base.biz.account.domain.service.PackGoodsDomain;
 import com.newzkl.platform.base.biz.account.facade.PackGoodsFacade;
+import com.newzkl.platform.base.biz.account.facade.model.PackGoodsRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.PackGoodsRpcRes;
 import com.newzkl.platform.base.biz.account.facade.model.PackGoodsSaveDTO;
 import com.newzkl.platform.base.biz.account.model.assembler.PackAssembler;
@@ -34,7 +35,9 @@ public class PackGoodsProvider implements PackGoodsFacade {
     }
 
     @Override
-    public PackGoodsRpcRes findByTypeAndLevel(AccountEnum.Identity type, Integer level) {
+    public PackGoodsRpcRes findByTypeAndLevel(PackGoodsRpcQuery query) {
+        AccountEnum.Identity type = query.getType();
+        Integer level = query.getLevel();
         PackGoodsRes res = packGoodsDomain.findByTypeAndLevel(type, level);
         if (res == null) {
             return null;

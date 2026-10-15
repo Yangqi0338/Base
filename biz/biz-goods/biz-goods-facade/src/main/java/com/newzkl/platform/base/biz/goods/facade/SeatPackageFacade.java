@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.goods.facade;
 
 import com.newzkl.platform.base.biz.goods.facade.model.SeatPackageFacadeVO;
+import com.newzkl.platform.base.biz.goods.facade.model.SeatPackageRpcQuery;
 
 /**
  * 席位套餐域对外契约 (inbound provider)
@@ -16,8 +17,8 @@ public interface SeatPackageFacade {
     /**
      * 按 id 查席位套餐对外投影
      *
-     * @param seatPackageId 席位套餐 id
+     * @param query 席位套餐查询入参
      * @return 席位套餐投影; 不存在时返回 null
      */
-    SeatPackageFacadeVO seatPackageVO(Long seatPackageId);
+    SeatPackageFacadeVO seatPackageVO(SeatPackageRpcQuery query);
 }

@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.user.infrastructure.adapt.api;
 
 import com.newzkl.platform.base.biz.store.facade.StoreFacade;
+import com.newzkl.platform.base.biz.store.facade.model.StoreChannelRpcQuery;
 import com.newzkl.platform.base.biz.store.facade.model.StoreInfoRpcVO;
 import com.newzkl.platform.base.biz.user.domain.adapt.api.StoreBriefApi;
 import com.newzkl.platform.base.biz.user.domain.adapt.api.StoreBriefVO;
@@ -28,7 +29,7 @@ public class StoreBriefApiImpl implements StoreBriefApi {
         if (channelId == null) {
             return null;
         }
-        StoreInfoRpcVO rpcVO = storeFacade.storeByChannelId(channelId);
+        StoreInfoRpcVO rpcVO = storeFacade.storeByChannelId(StoreChannelRpcQuery.of(channelId));
         if (rpcVO == null) {
             return null;
         }

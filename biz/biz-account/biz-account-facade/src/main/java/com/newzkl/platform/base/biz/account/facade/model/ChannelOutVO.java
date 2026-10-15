@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.account.facade.model;
 
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
@@ -49,7 +50,10 @@ public class ChannelOutVO extends BaseRes {
       * 适配
       */
      private String channelName;
-     private Boolean storePermission;
+    /**
+     * 门店权限
+     */
+     private CommonEnum.YesOrNo storePermission;
 
      public String getChannelName(){
           return this.name;

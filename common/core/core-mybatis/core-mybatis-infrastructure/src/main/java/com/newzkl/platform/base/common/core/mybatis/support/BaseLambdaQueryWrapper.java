@@ -8,6 +8,7 @@ import com.baomidou.mybatisplus.core.conditions.SharedString;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.segments.MergeSegments;
 import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
 import lombok.NoArgsConstructor;
@@ -252,7 +253,23 @@ public class BaseLambdaQueryWrapper<T> extends LambdaQueryWrapper<T> {
         return this;
     }
 
+    public <R> BaseLambdaQueryWrapper<T> notNull(SFunction<T, R> column, CommonEnum.YesOrNo condition) {
+        if (CommonEnum.YesOrNo.YES != condition) return this;
+        this.isNotNull(column);
+        this.ne(column, "");
+        return this;
+    }
+
     public <R> BaseLambdaQueryWrapper<T> isNull(SFunction<T, R> column) {
+        // 字符串字段名 <= ''
+        // ✔ 当字段为 NULL → NULL <= '' → 结果为 NULL → 满足条件，命中查询 ✔
+        // ✔ 当字段为 '' → '' <= '' → 结果为 true → 满足条件，命中查询 ✔
+        this.le(column, "");
+        return this;
+    }
+
+    public <R> BaseLambdaQueryWrapper<T> isNull(SFunction<T, R> column, CommonEnum.YesOrNo condition) {
+        if (CommonEnum.YesOrNo.YES != condition) return this;
         // 字符串字段名 <= ''
         // ✔ 当字段为 NULL → NULL <= '' → 结果为 NULL → 满足条件，命中查询 ✔
         // ✔ 当字段为 '' → '' <= '' → 结果为 true → 满足条件，命中查询 ✔

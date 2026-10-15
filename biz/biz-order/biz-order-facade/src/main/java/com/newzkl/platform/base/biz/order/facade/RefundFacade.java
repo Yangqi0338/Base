@@ -14,17 +14,57 @@ import java.util.List;
  */
 public interface RefundFacade {
 
-    Long apiSubmit(Long accountId, ApiRefundSubmitReq refundSubmitReq);
+    /**
+     * API-售后申请
+     *
+     * @param rpcReq 渠道商ID(鉴权上下文) + 售后申请参数
+     * @return 售后单ID
+     */
+    Long apiSubmit(ApiRefundSubmitRpcReq rpcReq);
 
-    void apiStop(Long accountId, Long refundId);
+    /**
+     * API-售后撤销
+     *
+     * @param rpcReq 渠道商ID(鉴权上下文) + 售后单ID
+     */
+    void apiStop(ApiRefundStopRpcReq rpcReq);
 
-    void apiSubmitFreight(Long accountId, ApiRefundFreightReq refundFreightReq);
+    /**
+     * API-提交退货物流
+     *
+     * @param rpcReq 渠道商ID(鉴权上下文) + 退货物流参数
+     */
+    void apiSubmitFreight(ApiRefundFreightRpcReq rpcReq);
 
-    ApiRefundFreightAddressVO apiFreightAddress(Long accountId, ApiFreightAddressReq refundAddressInfoReq);
+    /**
+     * API-退货地址
+     *
+     * @param rpcQuery 渠道商ID(鉴权上下文) + 退货地址查询参数
+     * @return 退货地址
+     */
+    ApiRefundFreightAddressVO apiFreightAddress(ApiRefundFreightAddressRpcQuery rpcQuery);
 
-    List<ApiRefundStateVO> apiRefundState(Long accountId, List<Long> refundIdList);
+    /**
+     * API-售后状态
+     *
+     * @param rpcQuery 渠道商ID(鉴权上下文) + 售后单ID列表
+     * @return 售后状态列表
+     */
+    List<ApiRefundStateVO> apiRefundState(ApiRefundStateRpcQuery rpcQuery);
 
-    Page<ApiRefundVO> apiList(Long accountId, ApiRefundReq apiRefundReq);
+    /**
+     * API-售后列表
+     *
+     * @param rpcQuery 渠道商ID(鉴权上下文) + 售后列表查询参数
+     * @return 售后分页
+     */
+    Page<ApiRefundVO> apiList(ApiRefundListRpcQuery rpcQuery);
 
-    ApiRefundRes apiDetail(Long accountId, Long refundId);
+    /**
+     * API-售后详情
+     *
+     * @param rpcQuery 渠道商ID(鉴权上下文) + 售后单ID
+     * @return 售后详情
+     */
+    ApiRefundRes apiDetail(ApiRefundDetailRpcQuery rpcQuery);
 }

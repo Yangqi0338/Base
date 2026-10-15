@@ -4,6 +4,7 @@ import com.newzkl.platform.base.common.ddd.facade.ChargeConfigChannelReq;
 import com.newzkl.platform.base.biz.account.domain.adapt.api.FinanceConfigApi;
 import com.newzkl.platform.base.biz.finance.facade.AccountConfigFacade;
 import com.newzkl.platform.base.biz.finance.facade.model.ChannelConfigRes;
+import com.newzkl.platform.base.biz.finance.facade.model.ChannelConfigRpcQuery;
 import com.newzkl.platform.base.common.ddd.facade.ChannelNowServiceFeeRes;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import org.springframework.stereotype.Component;
@@ -29,7 +30,7 @@ public class FinanceConfigApiImpl implements FinanceConfigApi {
 
     @Override
     public ChannelNowServiceFeeRes queryChannelNowServiceFee(Long channelId) {
-        ChannelConfigRes channelConfigRes = purseConfigFacade.queryChannelConfig(channelId);
+        ChannelConfigRes channelConfigRes = purseConfigFacade.queryChannelConfig(ChannelConfigRpcQuery.of(channelId));
         return new ChannelNowServiceFeeRes(channelId, channelConfigRes.getPlatformNowValue());
     }
 }

@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.user.infrastructure.adapt.api;
 
 import com.newzkl.platform.base.biz.account.facade.AccountFacade;
+import com.newzkl.platform.base.biz.account.facade.model.MemberBriefRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.MemberBriefRpcVO;
 import com.newzkl.platform.base.biz.user.domain.adapt.api.MemberBriefApi;
 import com.newzkl.platform.base.biz.user.domain.adapt.api.MemberBriefVO;
@@ -28,7 +29,7 @@ public class MemberBriefApiImpl implements MemberBriefApi {
         if (accountId == null) {
             return null;
         }
-        MemberBriefRpcVO rpcVO = accountFacade.memberBrief(accountId);
+        MemberBriefRpcVO rpcVO = accountFacade.memberBrief(MemberBriefRpcQuery.of(accountId));
         if (rpcVO == null) {
             return null;
         }

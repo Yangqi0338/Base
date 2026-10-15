@@ -7,11 +7,9 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.facade.model.api.order.*;
 import com.newzkl.platform.base.biz.order.facade.model.hdh.OrderCallbackRequest;
 import com.newzkl.platform.base.biz.order.facade.model.order.*;
-import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
@@ -23,70 +21,62 @@ import java.util.Map;
 public interface OrderFacade {
      /**
       * API-订单创建
-      * @param accountId
-      * @param orderReq
-      * @return
+      * @param rpcReq 渠道商ID(鉴权上下文) + 下单参数
+      * @return 下单结果
       */
-     ApiOrderRes apiSubmitOrder(Long accountId, ApiOrderSubmitReq orderReq);
+     ApiOrderRes apiSubmitOrder(ApiOrderSubmitRpcReq rpcReq);
      /**
       * API-订单列表
-      * @param accountId
-      * @param spuOrderQuery
-      * @return
+      * @param rpcQuery 渠道商ID(鉴权上下文) + 订单列表查询参数
+      * @return 订单分页
       */
-     Page<ApiOrderVO> apiList(Long accountId, ApiOrderReq spuOrderQuery);
+     Page<ApiOrderVO> apiList(ApiOrderListRpcQuery rpcQuery);
      /**
       * API-订单详情
-      * @param accountId
-      * @param outOrderNo
-      * @return
+      * @param rpcQuery 渠道商ID(鉴权上下文) + 外部订单号
+      * @return 订单详情
       */
-     ApiOrderAggVO apiDetail(Long accountId, String outOrderNo);
+     ApiOrderAggVO apiDetail(ApiOrderDetailRpcQuery rpcQuery);
      /**
       * API-订单确认收货
-      * @param accountId
-      * @param confirmReq
+      * @param rpcReq 渠道商ID(鉴权上下文) + 确认收货参数
       */
-     void apiConfirm(Long accountId, ApiOrderConfirmReq confirmReq);
+     void apiConfirm(ApiOrderConfirmRpcReq rpcReq);
      /**
       * API-订单运费
-      * @param accountId
-      * @param orderReq
-      * @return
+      * @param rpcQuery 渠道商ID(鉴权上下文) + 运费计算参数
+      * @return 运费
       */
-     Long apiFreight(Long accountId, ApiOrderFreightReq orderReq);
+     Long apiFreight(ApiOrderFreightRpcQuery rpcQuery);
      /**
       * API-订单状态
-      * @param accountId
-      * @param outOrderNoList
-      * @return
+      * @param rpcQuery 渠道商ID(鉴权上下文) + 外部订单号列表
+      * @return 订单状态列表
       */
-     List<OrderStateVO> apiOrderState(Long accountId, List<String> outOrderNoList);
+     List<OrderStateVO> apiOrderState(ApiOrderStateRpcQuery rpcQuery);
      /**
       * 交易单关系
       *
-      * @param orderNo
-      * @param spuId
-      * @return
+      * @param rpcQuery 交易单号 + SPU ID
+      * @return 交易单关系
       */
-     OrderRelationVO orderRelation(String orderNo, Long spuId);
+     OrderRelationVO orderRelation(OrderRelationRpcQuery rpcQuery);
 
      /**
       * 订单渠道商支付
       *
       * <p>钱包扣减主体按 identity 区分渠道商(CHANNEL)/脉脉通渠道商(MMT_CHANNEL)</p>
       *
-      * @param identity 支付单身份(余额扣减钱包主体)
-      * @param orderNo
+      * @param rpcReq 支付单身份(余额扣减钱包主体) + 交易单号
       */
-     void orderChannelPay(AccountEnum.Identity identity, String orderNo);
+     void orderChannelPay(OrderChannelPayRpcReq rpcReq);
 
     /**
      * 批量修改订单状态
      *
-     * @param orderNoList
+     * @param rpcReq 交易单号列表
      */
-    void orderMemberPay(List<String> orderNoList);
+    void orderMemberPay(OrderMemberPayRpcReq rpcReq);
 
     /**
      * 保存订单状态记录
@@ -108,23 +98,29 @@ public interface OrderFacade {
      */
     boolean handleStatusCallback(OrderCallbackRequest callbackRequest);
 
-    Map<Long, String> getOrderNo(List<Long> orderId);
+    /**
+     * 按订单主键反查交易单号
+     *
+     * @param rpcQuery 订单主键列表
+     * @return orderId → 交易单号, 未命中的主键不出现在结果中
+     */
+    Map<Long, String> getOrderNo(OrderIdRpcQuery rpcQuery);
 
     /**
      * 按交易单号反查订单主键
      *
-     * @param orderNo 交易单号集合 (order 表 order_no)
+     * @param rpcQuery 交易单号列表
      * @return orderNo → 订单主键, 未命中的单号不出现在结果中
      */
-    Map<String, Long> getOrderId(List<String> orderNo);
+    Map<String, Long> getOrderId(OrderNoRpcQuery rpcQuery);
 
     /**
      * 批量查询订单归属渠道商
      *
-     * @param orderId 订单主键集合
+     * @param rpcQuery 订单主键列表
      * @return orderId → channelId(渠道分销来源), 无渠道来源的订单 value 为 null
      */
-    Map<Long, Long> getOrderChannelId(List<Long> orderId);
+    Map<Long, Long> getOrderChannelId(OrderIdRpcQuery rpcQuery);
 
     /**
      * 按订单状态批量计数(按归属渠道商)
@@ -132,11 +128,10 @@ public interface OrderFacade {
      * <p>一次调用返回各指定状态的订单数, 状态集为空或账号为空时返回空 Map。
      * 未命中的状态计数为 0</p>
      *
-     * @param accountId  归属渠道商账号ID
-     * @param orderStates 需计数的订单状态集
+     * @param rpcQuery 归属渠道商账号ID + 需计数的订单状态集
      * @return 订单状态 → 订单数
      */
-    Map<OrderEnum.State, Long> countOrderByState(Long accountId, Collection<OrderEnum.State> orderStates);
+    Map<OrderEnum.State, Long> countOrderByState(OrderStateCountRpcQuery rpcQuery);
 
     /**
      * 按退款状态批量计数(按归属渠道商)
@@ -144,9 +139,8 @@ public interface OrderFacade {
      * <p>一次调用返回各指定状态的售后单数, 状态集为空或账号为空时返回空 Map。
      * 未命中的状态计数为 0</p>
      *
-     * @param accountId   归属渠道商账号ID
-     * @param refundStates 需计数的退款状态集
+     * @param rpcQuery 归属渠道商账号ID + 需计数的退款状态集
      * @return 退款状态 → 售后单数
      */
-    Map<RefundEnum.State, Long> countRefundByState(Long accountId, Collection<RefundEnum.State> refundStates);
+    Map<RefundEnum.State, Long> countRefundByState(RefundStateCountRpcQuery rpcQuery);
 }

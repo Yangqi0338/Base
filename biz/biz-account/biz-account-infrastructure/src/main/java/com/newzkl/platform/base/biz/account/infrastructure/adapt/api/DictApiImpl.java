@@ -5,7 +5,8 @@ import com.newzkl.platform.base.biz.account.domain.adapt.api.DictApi;
 import com.newzkl.platform.base.biz.sys.facade.IDictFacade;
 import com.newzkl.platform.base.common.ddd.facade.AmountRateDTO;
 import com.newzkl.platform.base.common.ddd.model.enums.sys.DictEnum;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.newzkl.platform.base.biz.sys.facade.model.DictRpcQuery;
+import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -22,12 +23,12 @@ import java.util.TreeMap;
 @Component("accountDictApi")
 public class DictApiImpl implements DictApi {
 
-    @Autowired
+    @RpcReference
     private IDictFacade dictFacade;
 
     @Override
     public TreeMap<Integer, Double> getChannelServiceFee() {
-        String dictOpenStr = dictFacade.get(DictEnum.Key.CHANNEL_SERVICE_FEE.getCode());
+        String dictOpenStr = dictFacade.get(DictRpcQuery.of(DictEnum.Key.CHANNEL_SERVICE_FEE.getCode()));
         List<AmountRateDTO> list = JSONUtil.parseArray(dictOpenStr).toList(AmountRateDTO.class);
         return getTree(list);
     }

@@ -2,10 +2,11 @@ package com.newzkl.platform.base.biz.ai.infrastructure.adapt.api;
 
 import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.biz.account.facade.AccountFacade;
+import com.newzkl.platform.base.biz.account.facade.model.AccountIdListRpcQuery;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AccountBriefApi;
 import com.newzkl.platform.base.common.ddd.facade.AccountGroupVO;
+import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.Collections;
@@ -22,10 +23,10 @@ import java.util.Map;
  * @author Reach
  */
 @Component("aiAccountBriefApi")
-@RequiredArgsConstructor
 public class AccountBriefApiImpl implements AccountBriefApi {
 
-    private final AccountFacade accountFacade;
+    @RpcReference
+    private AccountFacade accountFacade;
 
     @Override
     public Map<Long, String> accountNameByIds(List<Long> accountIdList) {
@@ -34,7 +35,7 @@ public class AccountBriefApiImpl implements AccountBriefApi {
         }
         // AI 做图账号均为供应商, 按供应商端批量查
         List<AccountGroupVO> accountList = accountFacade.listAccountByIds(
-                AccountEnum.Client.SUPPLIER, accountIdList);
+                AccountIdListRpcQuery.of(AccountEnum.Client.SUPPLIER, accountIdList));
         if (CollUtil.isEmpty(accountList)) {
             return Collections.emptyMap();
         }

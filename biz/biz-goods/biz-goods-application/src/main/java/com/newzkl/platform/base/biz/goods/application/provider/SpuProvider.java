@@ -5,6 +5,8 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.domain.spu.service.SpuDomain;
 import com.newzkl.platform.base.biz.goods.facade.ISpuFacade;
 import com.newzkl.platform.base.biz.goods.facade.model.SkuQuery;
+import com.newzkl.platform.base.biz.goods.facade.model.SpuCursorRpcQuery;
+import com.newzkl.platform.base.biz.goods.facade.model.SpuIdRpcQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SkuSaleAttributeVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SkuVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuAttributeVO;
@@ -59,7 +61,8 @@ public class SpuProvider implements ISpuFacade {
     }
 
     @Override
-    public List<ApiSpuVO> spuListByIds(List<Long> spuIdList) {
+    public List<ApiSpuVO> spuListByIds(SpuIdRpcQuery query) {
+        List<Long> spuIdList = query.getSpuIdList();
         if (CollUtil.isEmpty(spuIdList)) {
             return List.of();
         }
@@ -71,8 +74,8 @@ public class SpuProvider implements ISpuFacade {
     }
 
     @Override
-    public List<Long> pageSuccAuditSpuIds(Long lastSpuId, Integer size) {
-        return spuDomain.pageSuccAuditSpuIds(lastSpuId, size);
+    public List<Long> pageSuccAuditSpuIds(SpuCursorRpcQuery query) {
+        return spuDomain.pageSuccAuditSpuIds(query.getLastSpuId(), query.getSize());
     }
 
     private ApiSpuVO spuVO2SpuApiVO(SpuVO spuVO) {

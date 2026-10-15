@@ -8,9 +8,9 @@ import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.AccountPurseRpcQuery;
+import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
@@ -22,7 +22,6 @@ import org.springframework.stereotype.Component;
  * @author Reach
  */
 @Component
-@RequiredArgsConstructor
 public class AiWalletApiImpl implements AiWalletApi {
 
     /**
@@ -35,7 +34,8 @@ public class AiWalletApiImpl implements AiWalletApi {
      */
     private static final AccountEnum.Identity IDENTITY = AccountEnum.Identity.SUPPLIER;
 
-    private final PurseFacade purseFacade;
+    @RpcReference
+    private PurseFacade purseFacade;
 
     @Override
     public Money marketingBalance(Long accountId) {

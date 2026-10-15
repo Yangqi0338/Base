@@ -4,6 +4,8 @@ import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.biz.market.domain.relation.GoodsRelationDomain;
 import com.newzkl.platform.base.biz.market.facade.GoodsRelationFacade;
 import com.newzkl.platform.base.biz.market.facade.model.ChannelSelectionScopeVO;
+import com.newzkl.platform.base.biz.market.facade.model.SelectionScopeRpcQuery;
+import com.newzkl.platform.base.biz.market.facade.model.SpuMarketRpcQuery;
 import com.newzkl.platform.base.biz.market.model.dto.relation.ChannelSelectionScopeDTO;
 import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsRelationQuery;
 import com.newzkl.platform.base.biz.market.model.dto.relation.MarketGoodsRelationDTO;
@@ -30,8 +32,8 @@ public class GoodsRelationProvider implements GoodsRelationFacade {
     private final GoodsRelationDomain goodsRelationDomain;
 
     @Override
-    public ChannelSelectionScopeVO filterSelectionScope(Long channelId, List<Long> spuIds) {
-        ChannelSelectionScopeDTO dto = goodsRelationDomain.filterSelectionScope(channelId, spuIds);
+    public ChannelSelectionScopeVO filterSelectionScope(SelectionScopeRpcQuery query) {
+        ChannelSelectionScopeDTO dto = goodsRelationDomain.filterSelectionScope(query.getChannelId(), query.getSpuIds());
         ChannelSelectionScopeVO vo = new ChannelSelectionScopeVO();
         vo.setPalletScope(dto.getPalletScope());
         vo.setSpuIds(dto.getSpuIds());
@@ -39,7 +41,8 @@ public class GoodsRelationProvider implements GoodsRelationFacade {
     }
 
     @Override
-    public Map<Long, List<Long>> queryMarketIdsBySpuIds(Collection<Long> spuIds) {
+    public Map<Long, List<Long>> queryMarketIdsBySpuIds(SpuMarketRpcQuery rpcQuery) {
+        Collection<Long> spuIds = rpcQuery.getSpuIds();
         Map<Long, List<Long>> spuMarketMap = new HashMap<>();
         if (CollUtil.isEmpty(spuIds)) {
             return spuMarketMap;

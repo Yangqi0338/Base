@@ -1,10 +1,10 @@
 package com.newzkl.platform.base.biz.store.domain.adapt.repository;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.store.model.store.msg.StoreAccountPayMsg;
-import com.newzkl.platform.base.biz.store.model.store.entity.StoreAccount;
-import com.newzkl.platform.base.biz.store.model.store.query.StoreAccountQuery;
-import com.newzkl.platform.base.biz.store.model.store.res.StoreAccountRes;
+import com.newzkl.platform.base.biz.store.model.req.StoreAccountPayMsg;
+import com.newzkl.platform.base.biz.store.model.dto.StoreAccount;
+import com.newzkl.platform.base.biz.store.model.query.StoreAccountQuery;
+import com.newzkl.platform.base.biz.store.model.res.StoreAccountRes;
 
 import java.util.List;
 import java.util.Map;

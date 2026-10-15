@@ -5,6 +5,7 @@ import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.finance.domain.adapt.repository.ConfigChannelRepository;
 import com.newzkl.platform.base.biz.finance.facade.AccountConfigFacade;
 import com.newzkl.platform.base.biz.finance.facade.model.ChannelConfigRes;
+import com.newzkl.platform.base.biz.finance.facade.model.ChannelConfigRpcQuery;
 import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigChannelVO;
 
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
@@ -24,7 +25,8 @@ public class AccountConfigProvider implements AccountConfigFacade {
     private final ConfigChannelRepository configChannelRepository;
 
     @Override
-    public ChannelConfigRes queryChannelConfig(Long channelId) {
+    public ChannelConfigRes queryChannelConfig(ChannelConfigRpcQuery query) {
+        Long channelId = query.getChannelId();
         ConfigChannelVO channelConfigVO = configChannelRepository.queryChannelConfig(channelId);
         return BeanUtil.copyProperties(channelConfigVO, ChannelConfigRes.class);
     }

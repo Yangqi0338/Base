@@ -473,7 +473,7 @@ public class OrderDomainImpl implements OrderDomain {
                 deliver.setExpressMobile(deliverCommand.getExpressMobile());
                 orderRepository.deliverSave(deliver);
             } else {
-                orderRepository.deliverDelete(-deliverCommand.getId());
+                orderRepository.deliverDelete(deliverCommand.getId());
             }
         } else {
             ThrowsException.exception(BaseErrorCode.PARAM, "ID不能为空！");

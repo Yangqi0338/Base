@@ -1,19 +1,18 @@
 package com.newzkl.platform.base.biz.store.action.controller;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.lang.Opt;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.store.application.service.StoreGoodsService;
 import com.newzkl.platform.base.biz.store.domain.storeGoods.StoreGoodsDomain;
-import com.newzkl.platform.base.biz.store.model.query.distribution.DistributionRandomPageQuery;
-import com.newzkl.platform.base.biz.store.model.query.distribution.DistributionsPageQuery;
-import com.newzkl.platform.base.biz.store.model.query.distribution.DistributionsQuery;
-import com.newzkl.platform.base.biz.store.model.req.distribution.DistributionsBatchUpdateReq;
-import com.newzkl.platform.base.biz.store.model.req.distribution.GoodsStateAlterReq;
-import com.newzkl.platform.base.biz.store.model.res.distribution.DistributionGoodsDetailRes;
-import com.newzkl.platform.base.biz.store.model.res.distribution.DistributionGoodsListRes;
-import com.newzkl.platform.base.biz.store.model.vo.distribution.DistributionCategoryVO;
-import com.newzkl.platform.base.biz.store.model.vo.distribution.DistributionGoodsListOPVO;
-import com.newzkl.platform.base.biz.store.model.vo.distribution.DistributionRandomVO;
+import com.newzkl.platform.base.biz.store.model.query.DistributionRandomPageQuery;
+import com.newzkl.platform.base.biz.store.model.query.StoreGoodsQuery;
+import com.newzkl.platform.base.biz.store.model.req.StoreGoodsUpdateAggReq;
+import com.newzkl.platform.base.biz.store.model.req.GoodsStateAlterReq;
+import com.newzkl.platform.base.biz.store.model.res.DistributionGoodsDetailRes;
+import com.newzkl.platform.base.biz.store.model.vo.DistributionCategoryVO;
+import com.newzkl.platform.base.biz.store.model.vo.DistributionRandomVO;
+import com.newzkl.platform.base.biz.store.model.vo.StoreGoodsRes;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
@@ -60,36 +59,22 @@ public class StoreGoodsController {
     /**
      * 查询铺货列表-渠道商
      *
-     * @param req 查询条件
-     * @return 铺货列表
-     */
-    @PostMapping("/queryDistributions")
-    public PlatformResult<Page<DistributionGoodsListRes>> queryDistributions(@RequestBody DistributionsQuery req) {
-        if (SecurityUtils.getIdentity() == AccountEnum.Identity.MEMBER) {
-            req.setChannelId(SecurityUtils.getUpId());
-        } else {
-            if (req.getChannelId() == null) {
-                req.setChannelId(SecurityUtils.getAccountId());
-            }
-            if (req.getChannelId() != null) {
-                req.setStoreId(req.getChannelId());
-            }
-        }
-        if (req.getStoreId() == null) {
-            req.setStoreId(req.getChannelId());
-        }
-        return PlatformResult.success(storeGoodsDomain.queryDistributionsChannel(req));
-    }
-
-    /**
-     * 查询铺货列表-总平台
-     *
      * @param query 查询条件
      * @return 铺货列表
      */
-    @PostMapping("/queryDistributionsOverallPlatform")
-    public PlatformResult<Page<DistributionGoodsListOPVO>> queryDistributionsOverallPlatform(@RequestBody DistributionsPageQuery query) {
-        return PlatformResult.success(storeGoodsDomain.queryDistributionsOverallPlatform(query));
+    @PostMapping("/queryDistributions")
+    public PlatformResult<Page<StoreGoodsRes>> queryDistributions(@RequestBody StoreGoodsQuery query) {
+        if (SecurityUtils.getIdentity() == AccountEnum.Identity.MEMBER) {
+            query.setChannelId(SecurityUtils.getUpId());
+        } else {
+            if (query.getChannelId() == null) {
+                query.setChannelId(SecurityUtils.getAccountId());
+            }
+        }
+        if (CollUtil.isEmpty(query.getStoreIds())) {
+            query.setStoreId(query.getChannelId());
+        }
+        return PlatformResult.success(storeGoodsDomain.queryDistributions(query));
     }
 
     /**
@@ -134,9 +119,9 @@ public class StoreGoodsController {
      */
     @PostMapping("/batchUpdateDistributions")
     @FuncPermission("批量修改商品")
-    public PlatformResult<Void> batchUpdateDistributions(@RequestBody DistributionsBatchUpdateReq req) {
+    public PlatformResult<Void> batchUpdateDistributions(@RequestBody StoreGoodsUpdateAggReq req) {
         req.setChannelId(SecurityUtils.getAccountId());
-        storeGoodsDomain.batchUpdateDistributions(req);
+        storeGoodsDomain.updateAgg(req);
         return PlatformResult.success();
     }
 
@@ -259,12 +244,25 @@ public class StoreGoodsController {
     }
 
     /**
-     * 查询推荐门店列表 (每个门店销量最好的商品, 按销量排序返回10个)
+     *
      *
      * @return 推荐门店列表
      */
     @GetMapping("/queryRecommendationStores")
     public PlatformResult<List<DistributionGoodsDetailRes>> queryRecommendationStores() {
         return PlatformResult.success(storeGoodsDomain.queryRecommendationStores());
+    }
+
+    /**
+     * 查询门店随机商品
+     *
+     * @return 随机商品列表
+     */
+    @GetMapping("/queryRandomDistribution")
+    public PlatformResult<List<StoreGoodsRes>> queryRandomDistribution(@RequestBody StoreGoodsQuery query) {
+        if (CollUtil.isEmpty(query.getStoreIds())) {
+            query.setStoreId(SecurityUtils.getAccountId());
+        }
+        return PlatformResult.success(storeGoodsDomain.queryRandomDistribution(query));
     }
 }

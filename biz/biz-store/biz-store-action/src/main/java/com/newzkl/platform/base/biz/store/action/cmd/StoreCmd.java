@@ -1,11 +1,9 @@
 package com.newzkl.platform.base.biz.store.action.cmd;
 
-import com.newzkl.platform.base.biz.store.model.store.req.StoreReq;
+import com.newzkl.platform.base.biz.store.model.req.StoreReq;
 import lombok.Data;
 
-import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
-import java.util.List;
 
 /**
  * 门店入参命令集合

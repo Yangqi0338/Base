@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.course.application.provider;
 
 import com.newzkl.platform.base.biz.course.domain.service.CourseDomain;
 import com.newzkl.platform.base.biz.course.facade.CoursePurchaseFacade;
+import com.newzkl.platform.base.biz.course.facade.model.CoursePurchaseRpcReq;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -19,7 +20,10 @@ public class CoursePurchaseFacadeImpl implements CoursePurchaseFacade {
     private final CourseDomain courseDomain;
 
     @Override
-    public void paySuccess(Long courseId, Long accountId, String courseNo) {
+    public void paySuccess(CoursePurchaseRpcReq req) {
+        Long courseId = req.getCourseId();
+        Long accountId = req.getAccountId();
+        String courseNo = req.getCourseNo();
         courseDomain.paySuccess(courseId, accountId, courseNo);
     }
 }

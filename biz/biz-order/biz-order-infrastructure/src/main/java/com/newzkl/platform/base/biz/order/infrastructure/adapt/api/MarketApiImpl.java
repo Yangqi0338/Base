@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.order.infrastructure.adapt.api;
 
 import com.newzkl.platform.base.biz.market.facade.GoodsRelationFacade;
+import com.newzkl.platform.base.biz.market.facade.model.SpuMarketRpcQuery;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.MarketApi;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import lombok.extern.slf4j.Slf4j;
@@ -31,7 +32,7 @@ public class MarketApiImpl implements MarketApi {
         if (spuIds == null || spuIds.isEmpty()) {
             return new HashMap<>();
         }
-        Map<Long, List<Long>> marketIds = goodsRelationFacade.queryMarketIdsBySpuIds(spuIds);
+        Map<Long, List<Long>> marketIds = goodsRelationFacade.queryMarketIdsBySpuIds(SpuMarketRpcQuery.of(spuIds));
         return marketIds == null ? new HashMap<>() : marketIds;
     }
 }

@@ -1,30 +1,22 @@
 package com.newzkl.platform.base.biz.store.infrastructure.adapt.repository;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreGoodsRepository;
 import com.newzkl.platform.base.biz.store.infrastructure.dao.StoreGoodsDAO;
 import com.newzkl.platform.base.biz.store.infrastructure.dao.StoreDAO;
 import com.newzkl.platform.base.biz.store.infrastructure.entity.StoreGoodsDO;
 import com.newzkl.platform.base.biz.store.infrastructure.entity.StoreDO;
-import com.newzkl.platform.base.biz.store.model.dto.distribution.ChannelGoodsRecordDTO;
-import com.newzkl.platform.base.biz.store.model.dto.distribution.StoreGoodsDTO;
+import com.newzkl.platform.base.biz.store.model.dto.StoreGoodsDTO;
+import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
-import com.newzkl.platform.base.biz.store.model.query.distribution.DistributionRandomPageQuery;
-import com.newzkl.platform.base.biz.store.model.query.distribution.DistributionsPageQuery;
-import com.newzkl.platform.base.biz.store.model.query.distribution.DistributionsQuery;
-import com.newzkl.platform.base.biz.store.model.query.distribution.StoreGoodsQuery;
-import com.newzkl.platform.base.biz.store.model.res.distribution.DistributionGoodsDetailRes;
-import com.newzkl.platform.base.biz.store.model.res.distribution.DistributionGoodsListRes;
-import com.newzkl.platform.base.biz.store.model.rpc.distribution.DistributionRandomRPCVO;
-import com.newzkl.platform.base.biz.store.model.vo.distribution.DistributionCategoryVO;
-import com.newzkl.platform.base.biz.store.model.vo.distribution.DistributionGoodsInfoVO;
-import com.newzkl.platform.base.biz.store.model.vo.distribution.DistributionGoodsListOPVO;
-import com.newzkl.platform.base.biz.store.model.vo.distribution.DistributionRandomVO;
-import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.biz.store.model.query.DistributionRandomPageQuery;
+import com.newzkl.platform.base.biz.store.model.query.StoreGoodsQuery;
+import com.newzkl.platform.base.biz.store.model.res.DistributionGoodsDetailRes;
+import com.newzkl.platform.base.biz.store.model.vo.DistributionCategoryVO;
+import com.newzkl.platform.base.biz.store.model.vo.DistributionGoodsInfoVO;
+import com.newzkl.platform.base.biz.store.model.vo.DistributionRandomVO;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import lombok.RequiredArgsConstructor;
 import cn.hutool.core.collection.CollUtil;
@@ -32,7 +24,6 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -82,19 +73,14 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
     }
 
     @Override
-    public void batchUpdateDistributions(List<StoreGoodsDTO> storeGoodsList) {
+    public void batchUpdateStoreGoods(List<StoreGoodsDTO> storeGoodsList) {
         storeGoodsDAO.updateById(TransferUtils.transfers(storeGoodsList, StoreGoodsDO.class));
     }
 
     @Override
-    public Page<DistributionGoodsListRes> queryDistributionsChannel(DistributionsQuery req) {
-        translateSort(req);
-        return storeGoodsDAO.queryDistributionsChannel(RepositorySupport.page(req), req);
-    }
-
-    @Override
-    public Page<DistributionGoodsListOPVO> queryDistributionsOverallPlatform(DistributionsPageQuery query) {
-        return storeGoodsDAO.queryDistributionsOverallPlatform(RepositorySupport.page(query), query);
+    public Page<StoreGoodsDTO> page(StoreGoodsQuery query) {
+        Page<StoreGoodsDO> page = storeGoodsDAO.selectPage(RepositorySupport.page(query), storeGoodsDAO.getLw(query));
+        return TransferUtils.transferPage(page,StoreGoodsDTO.class);
     }
 
     @Override
@@ -106,13 +92,6 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
     public StoreGoodsDTO queryOneDistributions(StoreGoodsQuery query) {
         StoreGoodsDO entity = getOne(storeGoodsDAO, storeGoodsDAO.getLw(query));
         return TransferUtils.transfer(entity, StoreGoodsDTO.class);
-    }
-
-    @Override
-    public List<Long> getSpuIdsBySkuId(Long skuId) {
-        StoreGoodsQuery storeGoodsQuery = new StoreGoodsQuery();
-        storeGoodsQuery.setSkuId(skuId);
-        return listOneField(storeGoodsDAO, storeGoodsDAO.getLw(storeGoodsQuery),StoreGoodsDO::getSpuId);
     }
 
     @Override
@@ -215,7 +194,7 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
     public void platformStoreListed(Long id) {
         StoreGoodsDO distributionDO = new StoreGoodsDO();
         distributionDO.setId(id);
-        distributionDO.setGoodsState(StoreGoodsEnum.State.LISTED);
+        distributionDO.setState(StoreGoodsEnum.State.LISTED);
         storeGoodsDAO.updateById(distributionDO);
     }
 
@@ -223,7 +202,7 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
     public void platformStoreUnlisted(Long id) {
         StoreGoodsDO distributionDO = new StoreGoodsDO();
         distributionDO.setId(id);
-        distributionDO.setGoodsState(StoreGoodsEnum.State.PLATFORM_STORE_UNLISTED);
+        distributionDO.setState(StoreGoodsEnum.State.PLATFORM_STORE_UNLISTED);
         storeGoodsDAO.updateById(distributionDO);
     }
 
@@ -250,55 +229,15 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
     }
 
     @Override
-    public Map<Long, List<DistributionRandomRPCVO>> queryRandomDistributionByStoreIdList(
-            List<Long> storeIdList, Integer limitNum) {
-        if (CollUtil.isEmpty(storeIdList)) {
-            return new HashMap<>();
-        }
-        List<DistributionRandomRPCVO> list =
-                storeGoodsDAO.queryRandomDistributionByStoreIdList(storeIdList, limitNum);
-        if (CollUtil.isEmpty(list)) {
-            return new HashMap<>();
-        }
-        return list.stream()
-                .filter(item -> item.getStoreId() != null)
-                .collect(Collectors.groupingBy(DistributionRandomRPCVO::getStoreId));
+    public List<StoreGoodsDTO> queryRandomStoreGoods(StoreGoodsQuery query) {
+        BaseLambdaQueryWrapper<StoreGoodsDO> wrapper = storeGoodsDAO.getLw(query);
+        query.addSortField("RAND()");
+        return TransferUtils.transfers(storeGoodsDAO.selectPage(RepositorySupport.page(query), wrapper).getRecords(), StoreGoodsDTO.class);
     }
 
     @Override
-    public List<StoreGoodsDTO> getByIds(List<Long> ids) {
-        if (CollUtil.isEmpty(ids)) {
-            return new ArrayList<>();
-        }
-        return TransferUtils.transfers(storeGoodsDAO.selectByIds(ids), StoreGoodsDTO.class);
-    }
-
-    @Override
-    public List<ChannelGoodsRecordDTO> queryListedRecords(List<Long> spuIds, Integer limit) {
-        if (CollUtil.isEmpty(spuIds)) {
-            return new ArrayList<>();
-        }
-        return storeGoodsDAO.queryListedRecords(spuIds, limit);
-    }
-
-    /**
-     * 将前端传入的业务排序 code 翻译为真实排序片段
-     *
-     * <p>真实字段映射内包在 {@link StoreGoodsDAO.SortFieldEnum}, model 层不再暴露
-     * SQL 片段; 翻译结果直接覆盖 query.sortField, 交 XML 的 {@code ${query.sortSQL}} 消费。</p>
-     *
-     * @param query 铺货查询
-     */
-    private void translateSort(DistributionsQuery query) {
-        List<String> sortFields = query.getSortField();
-        if (CollUtil.isEmpty(sortFields)) {
-            return;
-        }
-        List<String> translated = sortFields.stream()
-                .map(StoreGoodsDAO.SortFieldEnum::translateSort)
-                .toList();
-        sortFields.clear();
-        sortFields.addAll(translated);
+    public StoreGoodsDTO detail(StoreGoodsQuery query) {
+        return TransferUtils.transfer(getOne(storeGoodsDAO, storeGoodsDAO.getLw(query)), StoreGoodsDTO.class);
     }
 
 }

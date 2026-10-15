@@ -13,6 +13,7 @@ import com.newzkl.platform.base.biz.order.domain.service.RefundDomain;
 import com.newzkl.platform.base.biz.order.facade.OrderFacade;
 import com.newzkl.platform.base.biz.order.facade.RefundFacade;
 import com.newzkl.platform.base.biz.order.facade.model.api.refund.*;
+import com.newzkl.platform.base.biz.order.facade.model.order.OrderRelationRpcQuery;
 import com.newzkl.platform.base.biz.order.facade.model.order.OrderRelationVO;
 import com.newzkl.platform.base.biz.order.model.dto.RefundDTO;
 import com.newzkl.platform.base.biz.order.model.req.RefundCommand;
@@ -26,6 +27,7 @@ import com.newzkl.platform.base.biz.order.model.vo.RefundItemVO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import com.newzkl.platform.base.common.ddd.model.constant.RefundErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import lombok.RequiredArgsConstructor;
@@ -44,13 +46,15 @@ public class RefundFacadeImpl implements RefundFacade {
 
     private final RefundDomain refundDomain;
     private final RefundService refundService;
-    private final OrderFacade orderFacade;
     private final SupplierApi supplierApi;
     private final QueryService queryService;
     private final RefundRepository refundRepository;
+    @RpcReference
+    private OrderFacade orderFacade;
 
     @Override
-    public Long apiSubmit(Long accountId, ApiRefundSubmitReq refundSubmitReq) {
+    public Long apiSubmit(ApiRefundSubmitRpcReq rpcReq) {
+        ApiRefundSubmitReq refundSubmitReq = rpcReq.getReq();
         OrderQuery orderQuery = new OrderQuery();
         orderQuery.setOutOrderNo(refundSubmitReq.getOutOrderNo());
         orderQuery.resetQuerySingle();
@@ -86,12 +90,13 @@ public class RefundFacadeImpl implements RefundFacade {
     }
 
     @Override
-    public void apiStop(Long accountId, Long refundId) {
-        refundDomain.stopAudit(AccountEnum.Identity.CHANNEL, accountId, refundId);
+    public void apiStop(ApiRefundStopRpcReq rpcReq) {
+        refundDomain.stopAudit(AccountEnum.Identity.CHANNEL, rpcReq.getChannelId(), rpcReq.getRefundId());
     }
 
     @Override
-    public void apiSubmitFreight(Long accountId, ApiRefundFreightReq refundFreightReq) {
+    public void apiSubmitFreight(ApiRefundFreightRpcReq rpcReq) {
+        ApiRefundFreightReq refundFreightReq = rpcReq.getReq();
         RefundFreightVO refundFreightVO = TransferUtils.transfer(refundFreightReq, new Function<ApiRefundFreightReq, RefundFreightVO>() {
             @Override
             public RefundFreightVO apply(ApiRefundFreightReq refundFreightReq) {
@@ -107,14 +112,15 @@ public class RefundFacadeImpl implements RefundFacade {
     }
 
     @Override
-    public ApiRefundFreightAddressVO apiFreightAddress(Long accountId, ApiFreightAddressReq refundAddressInfoReq) {
+    public ApiRefundFreightAddressVO apiFreightAddress(ApiRefundFreightAddressRpcQuery rpcQuery) {
+        ApiFreightAddressReq refundAddressInfoReq = rpcQuery.getReq();
         OrderQuery orderQuery = new OrderQuery();
         orderQuery.setOutOrderNo(refundAddressInfoReq.getOutOrderNo());
         List<String> orderNoList = queryService.orderNoList(orderQuery);
         if(ObjectUtil.isEmpty(orderNoList)){
             ThrowsException.exception(BaseErrorCode.PARAM, "外部订单号不存在");
         }
-        OrderRelationVO orderRelationVO = orderFacade.orderRelation(orderNoList.get(0), refundAddressInfoReq.getSpuId());
+        OrderRelationVO orderRelationVO = orderFacade.orderRelation(OrderRelationRpcQuery.of(orderNoList.get(0), refundAddressInfoReq.getSpuId()));
         if(orderRelationVO == null){
             ThrowsException.exception(BaseErrorCode.PARAM, "SPU_ID错误");
         }
@@ -141,12 +147,14 @@ public class RefundFacadeImpl implements RefundFacade {
     }
 
     @Override
-    public List<ApiRefundStateVO> apiRefundState(Long accountId, List<Long> refundIdList) {
-        return refundRepository.accountRefundState(accountId, refundIdList);
+    public List<ApiRefundStateVO> apiRefundState(ApiRefundStateRpcQuery rpcQuery) {
+        return refundRepository.accountRefundState(rpcQuery.getChannelId(), rpcQuery.getRefundIdList());
     }
 
     @Override
-    public Page<ApiRefundVO> apiList(Long accountId, ApiRefundReq apiRefundReq) {
+    public Page<ApiRefundVO> apiList(ApiRefundListRpcQuery rpcQuery) {
+        Long accountId = rpcQuery.getChannelId();
+        ApiRefundReq apiRefundReq = rpcQuery.getReq();
         RefundQuery refundQuery = TransferUtils.transfer(apiRefundReq, new Function<ApiRefundReq, RefundQuery>() {
             @Override
             public RefundQuery apply(ApiRefundReq apiRefundReq) {
@@ -168,7 +176,8 @@ public class RefundFacadeImpl implements RefundFacade {
     }
 
     @Override
-    public ApiRefundRes apiDetail(Long accountId, Long refundId) {
+    public ApiRefundRes apiDetail(ApiRefundDetailRpcQuery rpcQuery) {
+        Long refundId = rpcQuery.getRefundId();
         RefundDTO refundDTO = refundRepository.refund(refundId);
         if(refundDTO == null){
             ThrowsException.exception(BaseErrorCode.PARAM, "refundId");

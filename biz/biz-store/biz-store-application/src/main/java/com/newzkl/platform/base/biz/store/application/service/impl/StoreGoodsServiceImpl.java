@@ -2,7 +2,7 @@ package com.newzkl.platform.base.biz.store.application.service.impl;
 
 import com.newzkl.platform.base.biz.store.application.service.StoreGoodsService;
 import com.newzkl.platform.base.biz.store.domain.storeGoods.StoreGoodsDomain;
-import com.newzkl.platform.base.biz.store.model.res.distribution.DistributionGoodsDetailRes;
+import com.newzkl.platform.base.biz.store.model.res.DistributionGoodsDetailRes;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 

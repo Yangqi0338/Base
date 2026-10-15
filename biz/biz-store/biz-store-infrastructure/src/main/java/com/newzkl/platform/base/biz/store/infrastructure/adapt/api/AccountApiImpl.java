@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.store.infrastructure.adapt.api;
 
 import com.newzkl.platform.base.biz.account.facade.ChannelFacade;
+import com.newzkl.platform.base.biz.account.facade.model.ChannelBaseRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.ChannelBaseVO;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.AccountApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.AccountBaseInfo;
@@ -48,7 +49,7 @@ public class AccountApiImpl implements AccountApi {
     @Override
     public ChannelStoreVO channelStoreInfo(Long accountId) {
         // TODO[cross-service]: 远程 user 渠道门店查询, 默认返回空
-        ChannelBaseVO channelBaseVO = channelFacade.channelBase(accountId);
+        ChannelBaseVO channelBaseVO = channelFacade.channelBase(ChannelBaseRpcQuery.of(accountId));
         return TransferUtils.transfer(channelBaseVO, ChannelStoreVO.class);
     }
 }

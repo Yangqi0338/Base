@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.account.facade;
 
+import com.newzkl.platform.base.biz.account.facade.model.ChannelBaseRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.ChannelBaseVO;
 import com.newzkl.platform.base.biz.account.facade.model.ChannelOutVO;
 import com.newzkl.platform.base.biz.account.facade.model.ChannelPageRpcVO;
@@ -25,7 +26,13 @@ public interface ChannelFacade {
     List<ChannelOutVO> channelList(ChannelRpcQuery query);
 
 
-    ChannelBaseVO channelBase(Long channelId);
+    /**
+     * 查渠道商基础信息
+     *
+     * @param query 查询条件 (渠道商ID)
+     * @return 渠道商基础信息
+     */
+    ChannelBaseVO channelBase(ChannelBaseRpcQuery query);
 
     /**
      * 分页查询渠道商列表

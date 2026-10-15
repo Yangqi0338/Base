@@ -6,9 +6,11 @@ import com.newzkl.platform.base.biz.ai.model.goods.ChannelGoodsRecord;
 import com.newzkl.platform.base.biz.ai.model.selection.SelectionScope;
 import com.newzkl.platform.base.biz.market.facade.GoodsRelationFacade;
 import com.newzkl.platform.base.biz.store.facade.StoreGoodsFacade;
-import com.newzkl.platform.base.biz.store.facade.model.ChannelGoodsRecordVO;
+import com.newzkl.platform.base.biz.store.facade.model.ChannelGoodsRecordRpcVO;
+import com.newzkl.platform.base.biz.store.facade.model.ListedRecordRpcQuery;
 import com.newzkl.platform.base.biz.market.facade.model.ChannelSelectionScopeVO;
-import lombok.RequiredArgsConstructor;
+import com.newzkl.platform.base.biz.market.facade.model.SelectionScopeRpcQuery;
+import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -20,19 +22,20 @@ import java.util.List;
  * @author Reach
  */
 @Component
-@RequiredArgsConstructor
 public class MarketGoodsApiImpl implements MarketGoodsApi {
 
-    private final GoodsRelationFacade goodsRelationFacade;
+    @RpcReference
+    private GoodsRelationFacade goodsRelationFacade;
 
-    private final StoreGoodsFacade storeGoodsFacade;
+    @RpcReference
+    private StoreGoodsFacade storeGoodsFacade;
 
     @Override
     public SelectionScope filterBySelectionScope(Long channelId, List<Long> candidateSpuIds) {
         if (CollUtil.isEmpty(candidateSpuIds)) {
             return new SelectionScope(null, List.of());
         }
-        ChannelSelectionScopeVO vo = goodsRelationFacade.filterSelectionScope(channelId, candidateSpuIds);
+        ChannelSelectionScopeVO vo = goodsRelationFacade.filterSelectionScope(SelectionScopeRpcQuery.of(channelId, candidateSpuIds));
         return new SelectionScope(vo.getPalletScope(), vo.getSpuIds() != null ? vo.getSpuIds() : List.of());
     }
 
@@ -41,14 +44,14 @@ public class MarketGoodsApiImpl implements MarketGoodsApi {
         if (CollUtil.isEmpty(spuIds)) {
             return new ArrayList<>();
         }
-        List<ChannelGoodsRecordVO> recordList = storeGoodsFacade.listListedRecords(spuIds, limit);
+        List<ChannelGoodsRecordRpcVO> recordList = storeGoodsFacade.listListedRecords(ListedRecordRpcQuery.of(spuIds, limit));
         if (CollUtil.isEmpty(recordList)) {
             return new ArrayList<>();
         }
         List<ChannelGoodsRecord> result = new ArrayList<>(recordList.size());
-        for (ChannelGoodsRecordVO vo : recordList) {
-            result.add(new ChannelGoodsRecord(vo.getStoreGoodsId(), vo.getSpuId(), vo.getChannelId(),
-                    vo.getStoreId(), vo.getSellPriceCent()));
+        for (ChannelGoodsRecordRpcVO vo : recordList) {
+            result.add(new ChannelGoodsRecord(vo.getId(), vo.getSpuId(), vo.getChannelId(),
+                    vo.getStoreId(), vo.getSellPrice().getCent()));
         }
         return result;
     }

@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.sys.facade;
 
+import com.newzkl.platform.base.biz.sys.facade.model.RegionRpcQuery;
 import com.newzkl.platform.base.common.ddd.facade.RegionSimpleVO;
 
 import java.util.List;
@@ -17,9 +18,8 @@ public interface RegionFacade {
     /**
      * 获取区域列表(平铺, 仅 code/pid/name)
      *
-     * @param parentCode 父编码, 为 null 时返回全部顶层
-     * @param flatten    是否平铺
+     * @param query 区域查询入参(父编码为 null 时返回全部顶层 + 是否平铺)
      * @return 区域轻量视图列表, 永不为 null
      */
-    List<RegionSimpleVO> getRegionList(Integer parentCode, boolean flatten);
+    List<RegionSimpleVO> getRegionList(RegionRpcQuery query);
 }

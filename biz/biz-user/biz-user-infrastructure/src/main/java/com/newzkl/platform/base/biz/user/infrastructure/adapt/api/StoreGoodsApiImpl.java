@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.user.infrastructure.adapt.api;
 
 import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.biz.store.facade.StoreGoodsFacade;
+import com.newzkl.platform.base.biz.store.facade.model.StoreGoodsIdsRpcQuery;
 import com.newzkl.platform.base.biz.user.domain.adapt.api.StoreGoodsApi;
 import com.newzkl.platform.base.common.ddd.facade.StoreGoodsRandomRpcRes;
 import com.newzkl.platform.base.common.ddd.facade.StoreGoodsDetailRpcVO;
@@ -33,7 +34,7 @@ public class StoreGoodsApiImpl implements StoreGoodsApi {
         if (storeGoodsId == null) {
             return null;
         }
-        List<StoreGoodsDetailRpcVO> list = storeGoodsFacade.listByIdList(List.of(storeGoodsId));
+        List<StoreGoodsDetailRpcVO> list = storeGoodsFacade.listByIdList(StoreGoodsIdsRpcQuery.of(List.of(storeGoodsId)));
         return CollUtil.isEmpty(list) ? null : list.get(0);
     }
 
@@ -42,14 +43,6 @@ public class StoreGoodsApiImpl implements StoreGoodsApi {
         if (CollUtil.isEmpty(storeGoodsIdList)) {
             return List.of();
         }
-        return storeGoodsFacade.listByIdList(storeGoodsIdList);
-    }
-
-    @Override
-    public Map<Long, List<StoreGoodsRandomRpcRes>> queryRandomDistributionByStoreIdList(List<Long> storeIdList, Integer limitNum) {
-        if (CollUtil.isEmpty(storeIdList)) {
-            return Map.of();
-        }
-        return storeGoodsFacade.queryRandomDistributionByStoreIdList(storeIdList, limitNum);
+        return storeGoodsFacade.listByIdList(StoreGoodsIdsRpcQuery.of(storeGoodsIdList));
     }
 }

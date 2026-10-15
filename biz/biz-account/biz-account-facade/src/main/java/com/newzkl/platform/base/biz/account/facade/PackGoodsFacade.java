@@ -1,8 +1,8 @@
 package com.newzkl.platform.base.biz.account.facade;
 
+import com.newzkl.platform.base.biz.account.facade.model.PackGoodsRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.PackGoodsRpcRes;
 import com.newzkl.platform.base.biz.account.facade.model.PackGoodsSaveDTO;
-import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 
 /**
  * 入会礼包商品对外契约 (inbound provider)
@@ -29,9 +29,8 @@ public interface PackGoodsFacade {
     /**
      * 按 (类型, 等级) 查询入会礼包商品
      *
-     * @param type  类型 (角色 ID)
-     * @param level 礼包等级
+     * @param query 查询条件 (礼包类型 + 礼包等级)
      * @return 礼包商品信息, 无则 null
      */
-    PackGoodsRpcRes findByTypeAndLevel(AccountEnum.Identity type, Integer level);
+    PackGoodsRpcRes findByTypeAndLevel(PackGoodsRpcQuery query);
 }

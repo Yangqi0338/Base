@@ -1,27 +1,16 @@
 package com.newzkl.platform.base.biz.store.infrastructure.adapt.repository;
 
-import cn.hutool.core.collection.CollUtil;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
-import com.newzkl.platform.base.biz.store.domain.adapt.api.DistributionApi;
-import com.newzkl.platform.base.biz.store.domain.adapt.api.DistributionRandomInfo;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
-import com.newzkl.platform.base.biz.store.model.store.entity.StoreDTO;
-import com.newzkl.platform.base.biz.store.model.store.query.StoreQuery;
-import com.newzkl.platform.base.biz.store.model.store.res.StoreSearchRes;
-import com.newzkl.platform.base.biz.store.model.store.res.StoreRes;
+import com.newzkl.platform.base.biz.store.model.dto.StoreDTO;
+import com.newzkl.platform.base.biz.store.model.query.StoreQuery;
 import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreRepository;
 import com.newzkl.platform.base.biz.store.infrastructure.dao.StoreDAO;
 import com.newzkl.platform.base.biz.store.infrastructure.entity.StoreDO;
-import com.newzkl.platform.base.biz.store.domain.adapt.api.UserFollowApi;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
-
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
 * 门店

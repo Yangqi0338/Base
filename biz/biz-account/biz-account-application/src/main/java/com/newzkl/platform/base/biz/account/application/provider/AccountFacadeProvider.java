@@ -10,8 +10,14 @@ import com.newzkl.platform.base.biz.account.domain.service.AccountDomain;
 import com.newzkl.platform.base.biz.account.domain.service.ChannelClientDomain;
 import com.newzkl.platform.base.biz.account.domain.service.UserClientDomain;
 import com.newzkl.platform.base.biz.account.facade.AccountFacade;
+import com.newzkl.platform.base.biz.account.facade.model.AccountIdListRpcQuery;
+import com.newzkl.platform.base.biz.account.facade.model.AccountIdRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.AccountRpcQuery;
+import com.newzkl.platform.base.biz.account.facade.model.MemberBriefRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.MemberBriefRpcVO;
+import com.newzkl.platform.base.biz.account.facade.model.MemberNicknameRpcQuery;
+import com.newzkl.platform.base.biz.account.facade.model.WxBindRpcReq;
+import com.newzkl.platform.base.biz.account.facade.model.WxOpenIdRpcQuery;
 import com.newzkl.platform.base.biz.account.model.auth.req.IdentityCustomSaveReq;
 import com.newzkl.platform.base.biz.account.model.dto.ChannelDTO;
 import com.newzkl.platform.base.biz.account.model.req.AccountQuery;
@@ -45,7 +51,9 @@ public class AccountFacadeProvider implements AccountFacade {
     private final UserClientDomain userDomain;
 
     @Override
-    public List<AccountGroupVO> listAccountByIds(AccountEnum.Client client, List<Long> accountIdList) {
+    public List<AccountGroupVO> listAccountByIds(AccountIdListRpcQuery rpcQuery) {
+        AccountEnum.Client client = rpcQuery.getClient();
+        List<Long> accountIdList = rpcQuery.getAccountIdList();
         AccountQuery query = new AccountQuery();
         query.setAccountIdList(accountIdList);
         query.setClient(client);
@@ -54,7 +62,8 @@ public class AccountFacadeProvider implements AccountFacade {
     }
 
     @Override
-    public List<Long> queryMember(String nickname) {
+    public List<Long> queryMember(MemberNicknameRpcQuery rpcQuery) {
+        String nickname = rpcQuery.getNickname();
         AccountQuery query = new AccountQuery();
         query.setNickname(nickname);
         query.setClient(AccountEnum.Client.USER);
@@ -62,7 +71,9 @@ public class AccountFacadeProvider implements AccountFacade {
     }
 
     @Override
-    public AccountGroupVO accountInfo(AccountEnum.Client client, Long id) {
+    public AccountGroupVO accountInfo(AccountIdRpcQuery rpcQuery) {
+        AccountEnum.Client client = rpcQuery.getClient();
+        Long id = rpcQuery.getAccountId();
         AccountVO account = accountRepository.account(client,id);
         if (account == null) {
             return null;
@@ -170,7 +181,11 @@ public class AccountFacadeProvider implements AccountFacade {
     }
 
     @Override
-    public boolean bindWx(AccountEnum.Identity identity, Long accountId, String openId, String unionId) {
+    public boolean bindWx(WxBindRpcReq bindReq) {
+        AccountEnum.Identity identity = bindReq.getIdentity();
+        Long accountId = bindReq.getAccountId();
+        String openId = bindReq.getOpenId();
+        String unionId = bindReq.getUnionId();
         if (identity == null || accountId == null) {
             return false;
         }
@@ -194,7 +209,9 @@ public class AccountFacadeProvider implements AccountFacade {
     }
 
     @Override
-    public String queryWxOpenId(Long accountId, AccountEnum.Identity identity) {
+    public String queryWxOpenId(WxOpenIdRpcQuery query) {
+        Long accountId = query.getAccountId();
+        AccountEnum.Identity identity = query.getIdentity();
         if (accountId == null) {
             return null;
         }
@@ -212,7 +229,8 @@ public class AccountFacadeProvider implements AccountFacade {
     }
 
     @Override
-    public MemberBriefRpcVO memberBrief(Long accountId) {
+    public MemberBriefRpcVO memberBrief(MemberBriefRpcQuery query) {
+        Long accountId = query.getAccountId();
         if (accountId == null) {
             return null;
         }

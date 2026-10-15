@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.user.application.service;
 import com.newzkl.platform.base.biz.user.domain.service.UserFollowDomain;
 import com.newzkl.platform.base.biz.user.domain.service.UserInteractionDomain;
 import com.newzkl.platform.base.biz.user.facade.InteractionFacade;
+import com.newzkl.platform.base.biz.user.facade.model.InteractionRpcQuery;
 import com.newzkl.platform.base.biz.user.model.interaction.query.InteractionQuery;
 import com.newzkl.platform.base.biz.user.model.interaction.vo.InteractionRPCRes;
 import com.newzkl.platform.base.biz.user.model.relation.res.UserFollowRes;
@@ -25,7 +26,8 @@ public class InteractionProvider implements InteractionFacade {
     private UserInteractionDomain userInteractionDomain;
 
     @Override
-    public Set<Long> batchIsFollowed(Long followerId) {
+    public Set<Long> batchIsFollowed(InteractionRpcQuery rpcQuery) {
+        Long followerId = rpcQuery.getFollowerId();
         if (followerId == null) {
             return new HashSet<>();
         }
@@ -37,7 +39,8 @@ public class InteractionProvider implements InteractionFacade {
     }
 
     @Override
-    public Set<Long> batchVideoIsLike(Long followerId) {
+    public Set<Long> batchVideoIsLike(InteractionRpcQuery rpcQuery) {
+        Long followerId = rpcQuery.getFollowerId();
         if (followerId == null) {
             return new HashSet<>();
         }

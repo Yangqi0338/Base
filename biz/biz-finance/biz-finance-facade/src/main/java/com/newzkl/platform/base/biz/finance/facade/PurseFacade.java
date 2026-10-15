@@ -1,11 +1,13 @@
 package com.newzkl.platform.base.biz.finance.facade;
 
 
+import com.newzkl.platform.base.biz.finance.facade.model.AccountTripartitePurseRpcQuery;
 import com.newzkl.platform.base.biz.finance.facade.model.AccountTripartitePurseRpcVO;
+import com.newzkl.platform.base.biz.finance.facade.model.ChannelBalanceSyncRpcReq;
 import com.newzkl.platform.base.biz.finance.facade.model.InitFinanceReq;
 import com.newzkl.platform.base.biz.finance.facade.model.PurseAlterRpcReq;
 import com.newzkl.platform.base.biz.finance.facade.model.PurseBalanceRpcVO;
-import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.biz.finance.facade.model.SupplierPromiseRpcReq;
 import com.newzkl.platform.base.common.ddd.facade.AccountPurseRpcQuery;
 
 import java.util.List;
@@ -30,10 +32,9 @@ public interface PurseFacade {
      * <p>保证金审核通过后给供应商保证金账户增额并同步记录保证金充值动账。
      * 供 plugin-audit 保证金审核编排跨域调用</p>
      *
-     * @param supplierId 供应商账号ID
-     * @param amount     充值金额
+     * @param req 保证金动账入参(供应商账号ID + 充值金额)
      */
-    void promiseRecharge(Long supplierId, Money amount);
+    void promiseRecharge(SupplierPromiseRpcReq req);
 
     /**
      * 查供应商是否跳过保证金审核
@@ -50,10 +51,9 @@ public interface PurseFacade {
      * <p>给渠道商采购金账户增额并落一条下游同步动账记录, 同时按累计充值额刷新渠道服务费档位。
      * 供 plugin-openapi 开放接口跨域调用, 对等旧 {@code IAccountPurseApi.channelSyncByDownStream}</p>
      *
-     * @param accountId 渠道商账号ID
-     * @param amount    同步金额
+     * @param req 同步入参(渠道商账号ID + 同步金额)
      */
-    void channelBalanceSync(Long accountId, Money amount);
+    void channelBalanceSync(ChannelBalanceSyncRpcReq req);
 
     /**
      * 保证金超出部分退回收益账户
@@ -61,11 +61,17 @@ public interface PurseFacade {
      * <p>供应商保证金账户余额超过入驻要求的部分, 可退回收益账户供提现。
      * 当前未实现: 退回阈值与触发时机待产品定稿, 调用即抛异常, 不做静默成功</p>
      *
-     * @param supplierId 供应商账号ID
-     * @param amount     退回金额
+     * @param req 保证金动账入参(供应商账号ID + 退回金额)
      */
-    void refundOverDeposit(Long supplierId, Money amount);
-    AccountTripartitePurseRpcVO queryAccountTripartitePurse(Long accountId);
+    void refundOverDeposit(SupplierPromiseRpcReq req);
+
+    /**
+     * 查询账户三方钱包信息
+     *
+     * @param query 查询入参(账户ID)
+     * @return 三方钱包信息, 无记录时为空对象
+     */
+    AccountTripartitePurseRpcVO queryAccountTripartitePurse(AccountTripartitePurseRpcQuery query);
 
     /**
      * 查询账户钱包余额快照

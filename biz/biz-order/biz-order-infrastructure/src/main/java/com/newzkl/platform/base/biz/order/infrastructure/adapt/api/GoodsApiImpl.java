@@ -4,6 +4,9 @@ import com.newzkl.platform.base.biz.goods.facade.ISpuFacade;
 import com.newzkl.platform.base.biz.goods.facade.model.SkuQuery;
 
 import com.newzkl.platform.base.biz.store.facade.StoreGoodsFacade;
+import com.newzkl.platform.base.biz.store.facade.model.StoreBatchRpcQuery;
+import com.newzkl.platform.base.biz.store.facade.model.StoreGoodsIdsRpcQuery;
+import com.newzkl.platform.base.biz.store.facade.model.StoreGoodsSkuRpcQuery;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.order.model.pallet.FreightCalcCommand;
 import com.newzkl.platform.base.biz.order.model.pallet.FreightGoodsData;
@@ -76,7 +79,7 @@ public class GoodsApiImpl implements GoodsApi {
      */
     @Override
     public StoreGoodsDetailOutVO selectBySkuId(Long channelId, Long storeId, Long skuId) {
-        StoreGoodsDetailRpcVO rpc = storeGoodsFacade.selectBySkuId(channelId, storeId, skuId);
+        StoreGoodsDetailRpcVO rpc = storeGoodsFacade.selectBySkuId(StoreGoodsSkuRpcQuery.of(channelId, storeId, skuId));
         if (rpc == null) {
             return null;
         }
@@ -122,7 +125,7 @@ public class GoodsApiImpl implements GoodsApi {
         log.info("订单商品校验开始orderCheck,请求参数:{}", checkReq);
         Map<Long, Integer> skuNum = goodsList.stream().collect(Collectors.toMap(GoodsVO::getStoreGoodsId, GoodsVO::getNum));
         List<Long> idList = goodsList.stream().map(GoodsVO::getStoreGoodsId).collect(Collectors.toList());
-        List<StoreGoodsDetailRpcVO> storeGoods = storeGoodsFacade.listByIdList(idList);
+        List<StoreGoodsDetailRpcVO> storeGoods = storeGoodsFacade.listByIdList(StoreGoodsIdsRpcQuery.of(idList));
 
         // 校验选品或铺货
         if (goodsList.size() != storeGoods.size()) {
@@ -237,7 +240,7 @@ public class GoodsApiImpl implements GoodsApi {
         if (storeIdList == null || storeIdList.isEmpty()) {
             return List.of();
         }
-        List<StoreInfoRpcVO> list = storeFacade.batchQueryStoreInfo(storeIdList);
+        List<StoreInfoRpcVO> list = storeFacade.batchQueryStoreInfo(StoreBatchRpcQuery.of(storeIdList));
         return TransferUtils.transfers(list, StoreRPCVO.class);
     }
 }

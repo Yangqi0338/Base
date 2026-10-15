@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.account.application.provider;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.account.domain.service.ChannelClientDomain;
 import com.newzkl.platform.base.biz.account.facade.ChannelFacade;
+import com.newzkl.platform.base.biz.account.facade.model.ChannelBaseRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.ChannelBaseVO;
 import com.newzkl.platform.base.biz.account.facade.model.ChannelOutVO;
 import com.newzkl.platform.base.biz.account.facade.model.ChannelPageRpcVO;
@@ -46,7 +47,8 @@ public class ChannelFacadeProvider implements ChannelFacade {
 
 
     @Override
-    public ChannelBaseVO channelBase(Long channelId) {
+    public ChannelBaseVO channelBase(ChannelBaseRpcQuery query) {
+        Long channelId = query.getChannelId();
         ChannelDTO channelDTO = channelClientDomain.channelBase(channelId);
         return TransferUtils.transfer(channelDTO, ChannelBaseVO.class);
     }

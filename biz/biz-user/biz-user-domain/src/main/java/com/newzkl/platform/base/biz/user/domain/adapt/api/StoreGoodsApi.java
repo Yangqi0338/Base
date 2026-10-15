@@ -35,13 +35,4 @@ public interface StoreGoodsApi {
      * @return 铺货详情列表
      */
     List<StoreGoodsDetailRpcVO> listByIds(List<Long> storeGoodsIdList);
-
-    /**
-     * 按门店列表随机取 N 条铺货商品
-     *
-     * @param storeIdList 门店ID列表
-     * @param limitNum 每门店取几条
-     * @return 门店ID到铺货商品列表的映射, 无数据返回空映射
-     */
-    Map<Long, List<StoreGoodsRandomRpcRes>> queryRandomDistributionByStoreIdList(List<Long> storeIdList, Integer limitNum);
 }

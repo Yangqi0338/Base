@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.biz.account.domain.adapt.api.StoreApi;
 import com.newzkl.platform.base.biz.account.domain.adapt.api.StoreBriefVO;
 import com.newzkl.platform.base.biz.store.facade.StoreFacade;
+import com.newzkl.platform.base.biz.store.facade.model.StoreBatchRpcQuery;
 import com.newzkl.platform.base.biz.store.facade.model.StoreInfoRpcVO;
 import com.newzkl.platform.base.biz.store.facade.model.StoreRegisterReq;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
@@ -33,7 +34,7 @@ public class StoreApiImpl implements StoreApi {
             return null;
         }
         // store 表主键与渠道商账号 id 同值, 复用按门店主键的批量查询
-        List<StoreInfoRpcVO> storeList = storeFacade.batchQueryStoreInfo(List.of(channelId));
+        List<StoreInfoRpcVO> storeList = storeFacade.batchQueryStoreInfo(StoreBatchRpcQuery.of(List.of(channelId)));
         if (CollUtil.isEmpty(storeList)) {
             return null;
         }

@@ -57,6 +57,9 @@ public class RpcReferenceBeanPostProcessor implements BeanPostProcessor, Applica
     /**
      * 初始化前注入 {@code @RpcReference} 字段
      *
+     * <p>同时执行 facade 契约启动期校验: facade 字段未标 {@code @RpcReference}、或 facade 入参签名不合规,
+     * 直接抛 {@link IllegalStateException} 阻断启动</p>
+     *
      * @param bean     待处理 bean
      * @param beanName bean 名称
      * @return 原 bean
@@ -64,7 +67,10 @@ public class RpcReferenceBeanPostProcessor implements BeanPostProcessor, Applica
     @Override
     public Object postProcessBeforeInitialization(Object bean, String beanName) throws BeansException {
         Class<?> clazz = bean.getClass();
-        ReflectionUtils.doWithFields(clazz, field -> injectField(bean, field));
+        ReflectionUtils.doWithFields(clazz, field -> {
+            FacadeContractValidator.checkInjection(beanName, field);
+            injectField(bean, field);
+        });
         return bean;
     }
 
@@ -84,6 +90,9 @@ public class RpcReferenceBeanPostProcessor implements BeanPostProcessor, Applica
             return;
         }
         Class<?> type = field.getType();
+        if (FacadeContractValidator.isFacade(type)) {
+            FacadeContractValidator.checkSignature(type);
+        }
         Object proxy = Proxy.newProxyInstance(
                 type.getClassLoader(),
                 new Class<?>[]{type},
@@ -117,7 +126,8 @@ public class RpcReferenceBeanPostProcessor implements BeanPostProcessor, Applica
     /**
      * {@link RpcReference} 惰性代理调用处理器
      *
-     * <p>首次业务方法调用时解析真实目标并缓存; 解析不到时按 {@link RpcReference#required()} 抛异常。
+     * <p>每次业务方法调用前先经 {@link FacadeContractValidator#validateArgs(Object[])} 校验入参; 首次调用时
+     * 解析真实目标并缓存; 解析不到时按 {@link RpcReference#required()} 抛异常。
      * Object 自带方法(toString/hashCode/equals)不触发解析, 避免容器扫描期误解析破坏懒加载。</p>
      */
     private final class LazyRpcInvocationHandler implements InvocationHandler {
@@ -136,6 +146,7 @@ public class RpcReferenceBeanPostProcessor implements BeanPostProcessor, Applica
             if (method.getDeclaringClass() == Object.class) {
                 return method.invoke(this, args);
             }
+            FacadeContractValidator.validateArgs(args);
             try {
                 return method.invoke(resolveOnce(), args);
             } catch (InvocationTargetException e) {

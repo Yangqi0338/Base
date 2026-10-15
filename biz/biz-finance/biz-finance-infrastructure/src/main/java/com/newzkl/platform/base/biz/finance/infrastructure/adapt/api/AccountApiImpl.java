@@ -2,6 +2,9 @@ package com.newzkl.platform.base.biz.finance.infrastructure.adapt.api;
 
 import com.newzkl.platform.base.biz.account.facade.AccountFacade;
 import com.newzkl.platform.base.biz.account.facade.LevelFacade;
+import com.newzkl.platform.base.biz.account.facade.model.AccountIdRpcQuery;
+import com.newzkl.platform.base.biz.account.facade.model.LevelPermissionRpcQuery;
+import com.newzkl.platform.base.biz.account.facade.model.WxOpenIdRpcQuery;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.AccountApi;
 import com.newzkl.platform.base.common.ddd.facade.ChannelRegisterReq;
 import com.newzkl.platform.base.biz.finance.model.support.api.UpIdRes;
@@ -30,7 +33,7 @@ public class AccountApiImpl implements AccountApi {
 
     @Override
     public AccountGroupVO account(AccountEnum.Client client, Long accountId) {
-        return accountFacade.accountInfo(client, accountId);
+        return accountFacade.accountInfo(AccountIdRpcQuery.of(client, accountId));
     }
 
     @Override
@@ -51,11 +54,11 @@ public class AccountApiImpl implements AccountApi {
 
     @Override
     public PermissionRpcVO levelPermissionVO(AccountEnum.Identity identity, Integer level) {
-        return levelFacade.levelPermissionVO(identity, level);
+        return levelFacade.levelPermissionVO(LevelPermissionRpcQuery.of(identity, level));
     }
 
     @Override
     public String queryWxOpenId(Long accountId) {
-        return accountFacade.queryWxOpenId(accountId, null);
+        return accountFacade.queryWxOpenId(WxOpenIdRpcQuery.of(accountId, null));
     }
 }

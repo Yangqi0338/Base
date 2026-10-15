@@ -1,9 +1,9 @@
 package com.newzkl.platform.base.biz.store.domain.adapt.repository;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.store.model.store.entity.StoreCategory;
-import com.newzkl.platform.base.biz.store.model.store.query.StoreCategoryQuery;
-import com.newzkl.platform.base.biz.store.model.store.res.StoreCategoryRes;
+import com.newzkl.platform.base.biz.store.model.dto.StoreCategory;
+import com.newzkl.platform.base.biz.store.model.query.StoreCategoryQuery;
+import com.newzkl.platform.base.biz.store.model.res.StoreCategoryRes;
 
 import java.util.List;
 

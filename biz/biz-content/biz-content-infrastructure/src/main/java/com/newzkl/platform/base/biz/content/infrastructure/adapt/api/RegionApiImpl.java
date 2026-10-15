@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.content.infrastructure.adapt.api;
 
 import com.newzkl.platform.base.biz.content.domain.adapt.api.RegionApi;
 import com.newzkl.platform.base.biz.sys.facade.RegionFacade;
+import com.newzkl.platform.base.biz.sys.facade.model.RegionRpcQuery;
 import com.newzkl.platform.base.common.ddd.facade.RegionSimpleVO;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import org.springframework.stereotype.Component;
@@ -25,6 +26,6 @@ public class RegionApiImpl implements RegionApi {
 
     @Override
     public List<RegionSimpleVO> getRegionList(Integer parentCode, boolean flatten) {
-        return regionFacade.getRegionList(parentCode, flatten);
+        return regionFacade.getRegionList(RegionRpcQuery.of(parentCode, flatten));
     }
 }

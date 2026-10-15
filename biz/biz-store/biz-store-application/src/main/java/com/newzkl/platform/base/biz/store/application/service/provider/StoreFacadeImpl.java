@@ -4,15 +4,18 @@ import cn.hutool.core.lang.Opt;
 import com.newzkl.platform.base.biz.store.domain.store.service.StoreDomain;
 import com.newzkl.platform.base.biz.store.domain.store.service.StoreAccountDomain;
 import com.newzkl.platform.base.biz.store.facade.StoreFacade;
+import com.newzkl.platform.base.biz.store.facade.model.DefaultStoreRpcQuery;
+import com.newzkl.platform.base.biz.store.facade.model.StoreBatchRpcQuery;
+import com.newzkl.platform.base.biz.store.facade.model.StoreChannelRpcQuery;
 import com.newzkl.platform.base.biz.store.facade.model.StoreInfoRpcVO;
 import com.newzkl.platform.base.biz.store.facade.model.StoreRegisterReq;
-import com.newzkl.platform.base.biz.store.model.store.entity.StoreDTO;
-import com.newzkl.platform.base.biz.store.model.store.query.StoreQuery;
-import com.newzkl.platform.base.biz.store.model.store.req.StoreReq;
+import com.newzkl.platform.base.biz.store.facade.model.StoreRpcQuery;
+import com.newzkl.platform.base.biz.store.facade.model.StoreStyleCodeRpcReq;
+import com.newzkl.platform.base.biz.store.model.dto.StoreDTO;
+import com.newzkl.platform.base.biz.store.model.query.StoreQuery;
+import com.newzkl.platform.base.biz.store.model.req.StoreReq;
 
-import com.newzkl.platform.base.common.core.model.constants.TokenConstants;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
-import com.newzkl.platform.base.common.core.utils.spring.SecurityContextHolder;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -52,15 +55,16 @@ public class StoreFacadeImpl implements StoreFacade {
     }
 
     @Override
-    public List<StoreInfoRpcVO> batchQueryStoreInfo(List<Long> storeIdList) {
+    public List<StoreInfoRpcVO> batchQueryStoreInfo(StoreBatchRpcQuery query) {
         StoreQuery storeQuery = new StoreQuery();
-        storeQuery.setIdList(storeIdList);
+        storeQuery.setIdList(query.getStoreIdList());
         storeQuery.resetQueryList();
         return TransferUtils.transfers(storeDomain.storePage(storeQuery).getRecords(), StoreInfoRpcVO.class);
     }
 
     @Override
-    public StoreInfoRpcVO storeByChannelId(Long channelId) {
+    public StoreInfoRpcVO storeByChannelId(StoreChannelRpcQuery query) {
+        Long channelId = query.getChannelId();
         if (channelId == null) {
             return null;
         }
@@ -77,7 +81,8 @@ public class StoreFacadeImpl implements StoreFacade {
     }
 
     @Override
-    public StoreInfoRpcVO storeById(Long storeId) {
+    public StoreInfoRpcVO storeById(StoreRpcQuery query) {
+        Long storeId = query.getStoreId();
         if (storeId == null) {
             return null;
         }
@@ -85,15 +90,15 @@ public class StoreFacadeImpl implements StoreFacade {
     }
 
     @Override
-    public Long defaultStoreId(Long accountId) {
-        return storeAccountDomain.getDefultStoreId(accountId);
+    public Long defaultStoreId(DefaultStoreRpcQuery query) {
+        return storeAccountDomain.getDefultStoreId(query.getAccountId());
     }
 
     @Override
-    public void updateStyleCode(Long storeId, String styleCode) {
+    public void updateStyleCode(StoreStyleCodeRpcReq rpcReq) {
         StoreReq req = new StoreReq();
-        req.setId(storeId);
-        req.setStyleCode(styleCode);
+        req.setId(rpcReq.getStoreId());
+        req.setStyleCode(rpcReq.getStyleCode());
         storeDomain.storeSave(req);
     }
 }

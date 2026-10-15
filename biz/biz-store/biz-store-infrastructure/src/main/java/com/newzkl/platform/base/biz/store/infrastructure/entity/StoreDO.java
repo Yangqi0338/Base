@@ -1,12 +1,10 @@
 package com.newzkl.platform.base.biz.store.infrastructure.entity;
 
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.fasterxml.jackson.annotation.JsonUnwrapped;
-import com.newzkl.platform.base.biz.store.model.store.entity.StoreExtInfo;
+import com.newzkl.platform.base.biz.store.model.dto.StoreExtInfo;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import lombok.Data;
 import org.dromara.autotable.annotation.Index;
-import org.dromara.autotable.annotation.OldColumnName;
 import org.dromara.mpe.autofill.annotation.JsonSerializable;
 
 /**

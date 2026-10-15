@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.account.application.provider;
 
 import com.newzkl.platform.base.biz.account.application.service.UserQueryService;
 import com.newzkl.platform.base.biz.account.facade.SupplierFacade;
+import com.newzkl.platform.base.biz.account.facade.model.SupplierIdRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.SupplierRpcQuery;
 import com.newzkl.platform.base.biz.account.model.assembler.identity.SupplierAssembler;
 import com.newzkl.platform.base.biz.account.model.req.SupplierQuery;
@@ -28,7 +29,8 @@ public class SupplierFacadeImpl implements SupplierFacade {
     private final SupplierAssembler supplierAssembler;
 
     @Override
-    public SupplierOutVO getSupplierVO(Long accountId) {
+    public SupplierOutVO getSupplierVO(SupplierIdRpcQuery query) {
+        Long accountId = query.getAccountId();
         SupplierVO supplierVO = supplierQueryAppService.supplierVO(accountId);
         return supplierAssembler.vo2OutVO(supplierVO);
     }

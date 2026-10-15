@@ -90,43 +90,5 @@ public class UserHomePageRes implements Serializable {
          * 门店LOGO
          */
         private String storeLogo;
-
-        /**
-         * 门店随机铺货商品
-         * @ext 最多 3 条, 无铺货时为 null
-         */
-        private List<GoodsInfo> goodsList;
-    }
-
-    /**
-     * 铺货商品
-     */
-    @Data
-    public static class GoodsInfo implements Serializable {
-
-        /**
-         * 铺货ID
-         */
-        private Long distributionId;
-
-        /**
-         * 商品ID
-         */
-        private Long goodsId;
-
-        /**
-         * 商品名称
-         */
-        private String name;
-
-        /**
-         * 商品图片
-         */
-        private String img;
-
-        /**
-         * 销售价
-         */
-        private Money sellPrice;
     }
 }

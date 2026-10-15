@@ -1,8 +1,8 @@
 package com.newzkl.platform.base.biz.store.application.service;
 
-import com.newzkl.platform.base.biz.store.model.store.req.StoreOrderPayReq;
-import com.newzkl.platform.base.biz.store.model.store.req.StoreOrderPayRes;
-import com.newzkl.platform.base.biz.store.model.store.res.StoreRes;
+import com.newzkl.platform.base.biz.store.model.req.StoreOrderPayReq;
+import com.newzkl.platform.base.biz.store.model.req.StoreOrderPayRes;
+import com.newzkl.platform.base.biz.store.model.res.StoreRes;
 
 /**
  * 门店应用服务

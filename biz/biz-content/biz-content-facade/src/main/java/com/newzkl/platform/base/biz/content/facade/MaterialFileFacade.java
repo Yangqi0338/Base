@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.content.facade;
 
+import com.newzkl.platform.base.biz.content.facade.model.MaterialFileRpcQuery;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialFileVO;
 
 /**
@@ -15,8 +16,8 @@ public interface MaterialFileFacade {
     /**
      * 校验素材地址并回读文件信息
      *
-     * @param url 素材地址
+     * @param query 查询入参(素材地址)
      * @return 服务端认定的对象键、大小与格式
      */
-    MaterialFileVO verify(String url);
+    MaterialFileVO verify(MaterialFileRpcQuery query);
 }

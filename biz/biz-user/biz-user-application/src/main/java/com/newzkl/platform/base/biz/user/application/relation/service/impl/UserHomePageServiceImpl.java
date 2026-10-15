@@ -27,20 +27,11 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class UserHomePageServiceImpl implements UserHomePageService {
 
-    /**
-     * 门店商品卡返回条数
-     */
-    private static final int GOODS_LIMIT = 3;
-
     private final MemberBriefApi memberBriefApi;
 
     private final StoreBriefApi storeBriefApi;
 
-    private final StoreGoodsApi storeGoodsApi;
-
     private final UserFollowRepository userFollowRepository;
-
-    private final UserInteractionRepository userInteractionRepository;
 
     @Override
     public UserHomePageRes getUserHomePage(Long userId, Long currentUserId) {
@@ -79,21 +70,6 @@ public class UserHomePageServiceImpl implements UserHomePageService {
         storeInfo.setStoreId(store.getId());
         storeInfo.setStoreName(store.getName());
         storeInfo.setStoreLogo(store.getLogo());
-
-        List<StoreGoodsRandomRpcRes> goods = storeGoodsApi
-                .queryRandomDistributionByStoreIdList(List.of(store.getId()), GOODS_LIMIT)
-                .get(store.getId());
-        if (CollUtil.isNotEmpty(goods)) {
-            storeInfo.setGoodsList(goods.stream().map(item -> {
-                UserHomePageRes.GoodsInfo info = new UserHomePageRes.GoodsInfo();
-                info.setDistributionId(item.getId());
-                info.setGoodsId(item.getGoodsId());
-                info.setName(item.getName());
-                info.setImg(item.getImg());
-                info.setSellPrice(item.getSellPrice());
-                return info;
-            }).collect(Collectors.toList()));
-        }
         res.setStoreInfo(storeInfo);
         return res;
     }

@@ -8,9 +8,9 @@ import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseQueryWrapper;
-import com.newzkl.platform.base.biz.store.model.store.entity.StoreCategory;
-import com.newzkl.platform.base.biz.store.model.store.query.StoreCategoryQuery;
-import com.newzkl.platform.base.biz.store.model.store.res.StoreCategoryRes;
+import com.newzkl.platform.base.biz.store.model.dto.StoreCategory;
+import com.newzkl.platform.base.biz.store.model.query.StoreCategoryQuery;
+import com.newzkl.platform.base.biz.store.model.res.StoreCategoryRes;
 import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreCategoryRepository;
 
 import com.newzkl.platform.base.biz.store.infrastructure.dao.StoreCategoryDAO;

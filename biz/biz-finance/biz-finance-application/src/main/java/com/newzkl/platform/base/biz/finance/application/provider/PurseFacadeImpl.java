@@ -7,10 +7,13 @@ import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseC
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.TripartitePurseDomain;
 import com.newzkl.platform.base.biz.finance.facade.PurseFacade;
+import com.newzkl.platform.base.biz.finance.facade.model.AccountTripartitePurseRpcQuery;
 import com.newzkl.platform.base.biz.finance.facade.model.AccountTripartitePurseRpcVO;
+import com.newzkl.platform.base.biz.finance.facade.model.ChannelBalanceSyncRpcReq;
 import com.newzkl.platform.base.biz.finance.facade.model.InitFinanceReq;
 import com.newzkl.platform.base.biz.finance.facade.model.PurseAlterRpcReq;
 import com.newzkl.platform.base.biz.finance.facade.model.PurseBalanceRpcVO;
+import com.newzkl.platform.base.biz.finance.facade.model.SupplierPromiseRpcReq;
 import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigSupplierVO;
 import com.newzkl.platform.base.biz.finance.model.pay.vo.CommitInfoExt;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordQuery;
@@ -95,7 +98,9 @@ public class PurseFacadeImpl implements PurseFacade {
     }
 
     @Override
-    public void promiseRecharge(Long supplierId, Money amount) {
+    public void promiseRecharge(SupplierPromiseRpcReq rpcReq) {
+        Long supplierId = rpcReq.getSupplierId();
+        Money amount = rpcReq.getAmount();
         // 等价 new-scm BalancePayApiImpl.promiseRecharge: 增保证金账户余额 + 落保证金充值动账记录, addAmount 一体完成
         AccountPurseAlterRecordReq req = new AccountPurseAlterRecordReq();
         req.setAccountId(supplierId);
@@ -113,7 +118,9 @@ public class PurseFacadeImpl implements PurseFacade {
     }
 
     @Override
-    public void channelBalanceSync(Long accountId, Money amount) {
+    public void channelBalanceSync(ChannelBalanceSyncRpcReq rpcReq) {
+        Long accountId = rpcReq.getAccountId();
+        Money amount = rpcReq.getAmount();
         // 对齐 new-scm AccountPurseApiImpl.channelSyncByDownStream: 身份必填, 金额空或零视为无需同步直接返回
         if (accountId == null) {
             throw new PlatformException(BaseErrorCode.PARAM, "错误的身份信息");
@@ -136,16 +143,16 @@ public class PurseFacadeImpl implements PurseFacade {
      * <p>端点占位: 退回阈值与触发时机待产品定稿。抛异常而非空实现 —— 空方法会让调用方以为退回成功,
      * 保证金没退、账面却按退了走 = 静默资损</p>
      *
-     * @param supplierId 供应商账号ID
-     * @param amount     退回金额
+     * @param rpcReq 保证金动账入参(供应商账号ID + 退回金额)
      */
     @Override
-    public void refundOverDeposit(Long supplierId, Money amount) {
+    public void refundOverDeposit(SupplierPromiseRpcReq rpcReq) {
         throw new PlatformException(BaseErrorCode.CUSTOM, "保证金退回功能尚未实现");
     }
 
     @Override
-    public AccountTripartitePurseRpcVO queryAccountTripartitePurse(Long accountId) {
+    public AccountTripartitePurseRpcVO queryAccountTripartitePurse(AccountTripartitePurseRpcQuery query) {
+        Long accountId = query.getAccountId();
         AccountTripartitePurseVO detail = tripartitePurseDomain.detail(accountId);
         AccountTripartitePurseRpcVO rpcVO = new AccountTripartitePurseRpcVO();
         if (detail != null) {

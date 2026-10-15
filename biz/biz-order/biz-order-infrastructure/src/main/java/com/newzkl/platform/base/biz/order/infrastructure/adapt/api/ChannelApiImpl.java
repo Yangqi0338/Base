@@ -4,6 +4,7 @@ import com.newzkl.platform.base.biz.account.facade.ChannelFacade;
 import com.newzkl.platform.base.biz.account.facade.model.ChannelRpcQuery;
 import com.newzkl.platform.base.biz.finance.facade.AccountConfigFacade;
 import com.newzkl.platform.base.biz.finance.facade.model.ChannelConfigRes;
+import com.newzkl.platform.base.biz.finance.facade.model.ChannelConfigRpcQuery;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.ChannelApi;
 import com.newzkl.platform.base.biz.order.model.dto.ChannelDTO;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
@@ -34,7 +35,7 @@ public class ChannelApiImpl implements ChannelApi {
 
     @Override
     public ChannelNowServiceFeeRes queryNowServiceFee(Long channelId) {
-        ChannelConfigRes channelConfigRes = accountFinanceConfigFacade.queryChannelConfig(channelId);
+        ChannelConfigRes channelConfigRes = accountFinanceConfigFacade.queryChannelConfig(ChannelConfigRpcQuery.of(channelId));
         if (channelConfigRes == null) {
             return new ChannelNowServiceFeeRes(channelId, 0.10d);
         }

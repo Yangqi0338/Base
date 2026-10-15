@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.order.infrastructure.adapt.api;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.finance.facade.PurseFacade;
+import com.newzkl.platform.base.biz.finance.facade.model.AccountTripartitePurseRpcQuery;
 import com.newzkl.platform.base.biz.finance.facade.model.AccountTripartitePurseRpcVO;
 import com.newzkl.platform.base.common.core.utils.spring.SecurityContextHolder;
 import com.newzkl.platform.base.common.ddd.facade.HuiFuPurseInfo;
@@ -19,7 +20,7 @@ public class PurseApiImpl implements PurseApi {
 
     @Override
     public HuiFuPurseInfo queryHuiFuPurse(Long accountId) {
-        AccountTripartitePurseRpcVO tripartitePurseVO = purseFacade.queryAccountTripartitePurse(accountId);
+        AccountTripartitePurseRpcVO tripartitePurseVO = purseFacade.queryAccountTripartitePurse(AccountTripartitePurseRpcQuery.of(accountId));
         String huifuId = tripartitePurseVO.getHuifuId();
 
         HuiFuPurseInfo huiFuPurseInfo = new HuiFuPurseInfo();

@@ -2,6 +2,9 @@ package com.newzkl.platform.base.biz.market.infrastructure.adapt.api;
 
 import com.newzkl.platform.base.biz.market.domain.adapt.api.StoreGoodsApi;
 import com.newzkl.platform.base.biz.store.facade.StoreGoodsFacade;
+import com.newzkl.platform.base.biz.store.facade.model.CancelSelectedRpcReq;
+import com.newzkl.platform.base.biz.store.facade.model.ChannelGoodsRpcQuery;
+import com.newzkl.platform.base.biz.store.facade.model.StoreGoodsRpcQuery;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import org.springframework.stereotype.Component;
 
@@ -16,16 +19,16 @@ public class StoreGoodsApiImpl implements StoreGoodsApi {
 
     @Override
     public List<Long> queryChannelExistGoodsIds(Long channelId, List<Long> goodsIds) {
-        return storeGoodsFacade.queryChannelExistGoodsIds(channelId, goodsIds);
+        return storeGoodsFacade.queryChannelExistGoodsIds(ChannelGoodsRpcQuery.of(channelId, goodsIds));
     }
 
     @Override
     public Long queryGoodsIdById(Long storeGoodsId, Long channelId) {
-        return storeGoodsFacade.queryGoodsIdById(storeGoodsId, channelId);
+        return storeGoodsFacade.queryGoodsIdById(StoreGoodsRpcQuery.of(storeGoodsId, channelId));
     }
 
     @Override
     public void cancelSelected(Long goodsId, Long channelId) {
-        storeGoodsFacade.cancelSelected(goodsId, channelId);
+        storeGoodsFacade.cancelSelected(CancelSelectedRpcReq.of(goodsId, channelId));
     }
 }

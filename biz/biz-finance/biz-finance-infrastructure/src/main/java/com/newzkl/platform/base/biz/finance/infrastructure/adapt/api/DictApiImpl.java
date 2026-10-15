@@ -4,10 +4,12 @@ import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.DictApi;
 import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigSupplierVO;
 import com.newzkl.platform.base.biz.sys.facade.IDictFacade;
+import com.newzkl.platform.base.biz.sys.facade.model.DictRpcQuery;
+import com.newzkl.platform.base.biz.sys.facade.model.DictRpcReq;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
+import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import com.newzkl.platform.base.common.ddd.model.enums.sys.DictEnum;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
@@ -23,14 +25,14 @@ import org.springframework.stereotype.Component;
  * @author KC
  */
 @Component("financeDictApi")
-@RequiredArgsConstructor
 public class DictApiImpl implements DictApi {
 
-    private final IDictFacade dictFacade;
+    @RpcReference
+    private IDictFacade dictFacade;
 
     @Override
     public ConfigSupplierVO querySupplierConfig() {
-        String value = dictFacade.get(DictEnum.Key.SUPPLIER_CONFIG.getCode());
+        String value = dictFacade.get(DictRpcQuery.of(DictEnum.Key.SUPPLIER_CONFIG.getCode()));
         ConfigSupplierVO configSupplierVO = JSONUtil.toBean(value, ConfigSupplierVO.class);
         if (configSupplierVO == null) {
             configSupplierVO = new ConfigSupplierVO();
@@ -44,12 +46,12 @@ public class DictApiImpl implements DictApi {
 
     @Override
     public void saveSupplierConfig(ConfigSupplierVO configSupplierVO) {
-        dictFacade.set(DictEnum.Key.SUPPLIER_CONFIG.getCode(), JSONUtil.toJsonStr(configSupplierVO));
+        dictFacade.set(DictRpcReq.of(DictEnum.Key.SUPPLIER_CONFIG.getCode(), JSONUtil.toJsonStr(configSupplierVO)));
     }
 
     @Override
     public ChannelConfigVO defaultChannelConfig() {
-        String value = dictFacade.get(DictEnum.Key.CHANNEL_CONFIG.getCode());
+        String value = dictFacade.get(DictRpcQuery.of(DictEnum.Key.CHANNEL_CONFIG.getCode()));
         ChannelConfigVO channelConfigVO = JSONUtil.toBean(value, ChannelConfigVO.class);
         if (channelConfigVO == null) {
             // 字典未配置时给出 0 兜底: 调用方对金额阈值做拆箱比较, null 会直接 NPE

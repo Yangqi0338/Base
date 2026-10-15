@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.market.infrastructure.adapt.api;
 
 import com.newzkl.platform.base.biz.finance.facade.AccountConfigFacade;
 import com.newzkl.platform.base.biz.finance.facade.model.ChannelConfigRes;
+import com.newzkl.platform.base.biz.finance.facade.model.ChannelConfigRpcQuery;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.FinanceApi;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
@@ -25,7 +26,7 @@ public class FinanceApiImpl implements FinanceApi {
         if (channelId == null) {
             return ChannelEnum.PalletScope.ALL_PLATFORM;
         }
-        ChannelConfigRes config = accountConfigFacade.queryChannelConfig(channelId);
+        ChannelConfigRes config = accountConfigFacade.queryChannelConfig(ChannelConfigRpcQuery.of(channelId));
         if (config == null || config.getPalletScope() == null) {
             return ChannelEnum.PalletScope.ALL_PLATFORM;
         }

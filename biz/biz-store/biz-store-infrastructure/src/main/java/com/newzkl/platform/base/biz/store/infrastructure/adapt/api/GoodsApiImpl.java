@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.store.infrastructure.adapt.api;
 import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.biz.goods.facade.ISpuFacade;
 import com.newzkl.platform.base.biz.goods.facade.model.SkuQuery;
+import com.newzkl.platform.base.biz.goods.facade.model.SpuIdRpcQuery;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.common.ddd.facade.ApiSkuVO;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
@@ -42,7 +43,7 @@ public class GoodsApiImpl implements GoodsApi {
 
     @Override
     public List<ApiSpuVO> spuList(List<Long> goodsIds) {
-        return CollUtil.isEmpty(goodsIds) ? List.of() : spuFacade.spuListByIds(goodsIds);
+        return CollUtil.isEmpty(goodsIds) ? List.of() : spuFacade.spuListByIds(SpuIdRpcQuery.of(goodsIds));
     }
 
     @Override

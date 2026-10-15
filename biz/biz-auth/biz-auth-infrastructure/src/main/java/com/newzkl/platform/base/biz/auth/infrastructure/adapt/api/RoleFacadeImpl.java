@@ -4,6 +4,9 @@ import com.newzkl.platform.base.biz.auth.domain.adapt.repository.RelationReposit
 import com.newzkl.platform.base.biz.auth.domain.adapt.repository.RoleRepository;
 import com.newzkl.platform.base.biz.auth.domain.service.RoleDomain;
 import com.newzkl.platform.base.biz.auth.facade.RoleFacade;
+import com.newzkl.platform.base.biz.auth.facade.model.RoleAccountRpcQuery;
+import com.newzkl.platform.base.biz.auth.facade.model.RoleBindRpcReq;
+import com.newzkl.platform.base.biz.auth.facade.model.SuperAdminBindRpcReq;
 import com.newzkl.platform.base.biz.auth.model.permission.dto.PermissionRelationDTO;
 import com.newzkl.platform.base.biz.auth.model.permission.dto.RoleDTO;
 import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
@@ -30,7 +33,9 @@ public class RoleFacadeImpl implements RoleFacade {
     private RoleDomain roleDomain;
 
     @Override
-    public Map<Long, List<Long>> findRoleByAccount(AccountEnum.Client client, List<Long> accountIdList) {
+    public Map<Long, List<Long>> findRoleByAccount(RoleAccountRpcQuery query) {
+        AccountEnum.Client client = query.getClient();
+        List<Long> accountIdList = query.getAccountIdList();
         List<String> accountKeys = accountIdList.stream().map(String::valueOf).toList();
         List<PermissionRelationDTO> relationDTOS = relationRepository.listBySource(client, PermissionEnum.RelationType.ACCOUNT_ROLE, accountKeys);
         // relation 角色侧存 code, 对外契约仍返 roleId, 按端全量角色建 code→id 映射反查
@@ -47,7 +52,9 @@ public class RoleFacadeImpl implements RoleFacade {
     }
 
     @Override
-    public Map<Long, List<String>> findRoleCodeByAccount(AccountEnum.Client client, List<Long> accountIdList) {
+    public Map<Long, List<String>> findRoleCodeByAccount(RoleAccountRpcQuery query) {
+        AccountEnum.Client client = query.getClient();
+        List<Long> accountIdList = query.getAccountIdList();
         List<String> accountKeys = accountIdList.stream().map(String::valueOf).toList();
         List<PermissionRelationDTO> relationDTOS = relationRepository.listBySource(client, PermissionEnum.RelationType.ACCOUNT_ROLE, accountKeys);
         // relation 角色侧本就存 code, 直接返 target, 不做 code→id 反查
@@ -60,12 +67,12 @@ public class RoleFacadeImpl implements RoleFacade {
     }
 
     @Override
-    public void bindRoles(AccountEnum.Client client, Long accountId, List<Long> roleIdList) {
-        roleDomain.bindRoles(client, accountId, roleIdList);
+    public void bindRoles(RoleBindRpcReq req) {
+        roleDomain.bindRoles(req.getClient(), req.getAccountId(), req.getRoleIdList());
     }
 
     @Override
-    public void bindSuperAdmin(AccountEnum.Client client, Long accountId) {
-        roleDomain.bindSuperAdmin(client, accountId);
+    public void bindSuperAdmin(SuperAdminBindRpcReq req) {
+        roleDomain.bindSuperAdmin(req.getClient(), req.getAccountId());
     }
 }

@@ -5,10 +5,12 @@ import com.newzkl.platform.base.biz.ai.domain.adapt.api.GoodsCatalogApi;
 import com.newzkl.platform.base.biz.ai.model.document.SpuPostDocument;
 import com.newzkl.platform.base.biz.ai.model.goods.SpuSnapshot;
 import com.newzkl.platform.base.biz.goods.facade.ISpuFacade;
+import com.newzkl.platform.base.biz.goods.facade.model.SpuCursorRpcQuery;
+import com.newzkl.platform.base.biz.goods.facade.model.SpuIdRpcQuery;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
+import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
@@ -24,7 +26,6 @@ import java.util.stream.Collectors;
  * @author Reach
  */
 @Component
-@RequiredArgsConstructor
 public class GoodsCatalogApiImpl implements GoodsCatalogApi {
 
     /**
@@ -32,14 +33,15 @@ public class GoodsCatalogApiImpl implements GoodsCatalogApi {
      */
     private static final Set<SpuEnum.State> ON_SHELF_STATES = Set.of(SpuEnum.State.STORE, SpuEnum.State.SALE);
 
-    private final ISpuFacade spuFacade;
+    @RpcReference
+    private ISpuFacade spuFacade;
 
     @Override
     public List<SpuSnapshot> listSnapshots(Collection<Long> spuIds) {
         if (CollUtil.isEmpty(spuIds)) {
             return List.of();
         }
-        List<ApiSpuVO> spuList = spuFacade.spuListByIds(new ArrayList<>(spuIds));
+        List<ApiSpuVO> spuList = spuFacade.spuListByIds(SpuIdRpcQuery.of(new ArrayList<>(spuIds)));
         if (CollUtil.isEmpty(spuList)) {
             return List.of();
         }
@@ -48,7 +50,7 @@ public class GoodsCatalogApiImpl implements GoodsCatalogApi {
 
     @Override
     public List<Long> pageAuditPassedSpuIds(Long lastSpuId, Integer size) {
-        return spuFacade.pageSuccAuditSpuIds(lastSpuId, size);
+        return spuFacade.pageSuccAuditSpuIds(SpuCursorRpcQuery.of(lastSpuId, size));
     }
 
     /**

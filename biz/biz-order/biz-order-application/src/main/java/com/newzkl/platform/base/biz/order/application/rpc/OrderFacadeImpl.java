@@ -17,9 +17,16 @@ import com.newzkl.platform.base.biz.order.facade.model.api.order.*;
 import com.newzkl.platform.base.biz.order.facade.model.hdh.ItemInfo;
 import com.newzkl.platform.base.biz.order.facade.model.hdh.OrderCallbackRequest;
 import com.newzkl.platform.base.biz.order.facade.model.hdh.PkgInfo;
+import com.newzkl.platform.base.biz.order.facade.model.order.OrderChannelPayRpcReq;
+import com.newzkl.platform.base.biz.order.facade.model.order.OrderIdRpcQuery;
+import com.newzkl.platform.base.biz.order.facade.model.order.OrderMemberPayRpcReq;
+import com.newzkl.platform.base.biz.order.facade.model.order.OrderNoRpcQuery;
+import com.newzkl.platform.base.biz.order.facade.model.order.OrderRelationRpcQuery;
 import com.newzkl.platform.base.biz.order.facade.model.order.OrderRelationVO;
 import com.newzkl.platform.base.biz.order.facade.model.order.OrderStateRecordRPC;
+import com.newzkl.platform.base.biz.order.facade.model.order.OrderStateCountRpcQuery;
 import com.newzkl.platform.base.biz.order.facade.model.order.OrderStateVO;
+import com.newzkl.platform.base.biz.order.facade.model.order.RefundStateCountRpcQuery;
 import com.newzkl.platform.base.biz.order.model.dto.OrderStateRecordEntity;
 import com.newzkl.platform.base.biz.order.model.req.*;
 import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
@@ -69,7 +76,9 @@ public class OrderFacadeImpl implements OrderFacade {
     private final RefundRepository refundRepository;
 
     @Override
-    public ApiOrderRes apiSubmitOrder(Long accountId, ApiOrderSubmitReq orderReq) {
+    public ApiOrderRes apiSubmitOrder(ApiOrderSubmitRpcReq rpcReq) {
+        Long accountId = rpcReq.getChannelId();
+        ApiOrderSubmitReq orderReq = rpcReq.getReq();
         OrderCreateCommand orderCreateCommand = new OrderCreateCommand();
         orderCreateCommand.setChannelId(accountId);
         orderCreateCommand.setOrderType(OrderEnum.OrderType.CHANNEL);
@@ -93,7 +102,8 @@ public class OrderFacadeImpl implements OrderFacade {
     }
 
     @Override
-    public Page<ApiOrderVO> apiList(Long accountId, ApiOrderReq apiOrderReq) {
+    public Page<ApiOrderVO> apiList(ApiOrderListRpcQuery rpcQuery) {
+        ApiOrderReq apiOrderReq = rpcQuery.getReq();
         //参数转换
         OrderQuery orderQuery = TransferUtils.transfer(apiOrderReq, OrderQuery.class);
         //分页查询
@@ -102,7 +112,8 @@ public class OrderFacadeImpl implements OrderFacade {
     }
 
     @Override
-    public ApiOrderAggVO apiDetail(Long accountId, String outOrderNo) {
+    public ApiOrderAggVO apiDetail(ApiOrderDetailRpcQuery rpcQuery) {
+        String outOrderNo = rpcQuery.getOutOrderNo();
         OrderQuery orderQuery = new OrderQuery();
         orderQuery.setOutOrderNo(outOrderNo);
         OrderRes orderRes = orderDomain.orderAggVO(orderQuery);
@@ -113,7 +124,8 @@ public class OrderFacadeImpl implements OrderFacade {
     }
 
     @Override
-    public void apiConfirm(Long accountId, ApiOrderConfirmReq confirmReq) {
+    public void apiConfirm(ApiOrderConfirmRpcReq rpcReq) {
+        ApiOrderConfirmReq confirmReq = rpcReq.getReq();
         OrderQuery orderQuery = new OrderQuery();
         orderQuery.setOutOrderNo(confirmReq.getOutOrderNo());
         orderQuery.resetQuerySingle();
@@ -133,7 +145,9 @@ public class OrderFacadeImpl implements OrderFacade {
     }
 
     @Override
-    public Long apiFreight(Long accountId, ApiOrderFreightReq orderReq) {
+    public Long apiFreight(ApiOrderFreightRpcQuery rpcQuery) {
+        Long accountId = rpcQuery.getChannelId();
+        ApiOrderFreightReq orderReq = rpcQuery.getReq();
         ShipVO shipVO = new ShipVO();
         shipVO.setShipName(orderReq.getShipName());
         shipVO.setShipPhone(orderReq.getShipPhone());
@@ -160,7 +174,9 @@ public class OrderFacadeImpl implements OrderFacade {
     }
 
     @Override
-    public List<OrderStateVO> apiOrderState(Long accountId, List<String> outOrderNoList) {
+    public List<OrderStateVO> apiOrderState(ApiOrderStateRpcQuery rpcQuery) {
+        Long accountId = rpcQuery.getChannelId();
+        List<String> outOrderNoList = rpcQuery.getOutOrderNoList();
         OrderQuery orderQuery = new OrderQuery();
         orderQuery.setOutOrderNoList(outOrderNoList);
         List<String> orderNoList = queryService.orderNoList(orderQuery);
@@ -171,17 +187,18 @@ public class OrderFacadeImpl implements OrderFacade {
     }
 
     @Override
-    public OrderRelationVO orderRelation(String orderNo, Long spuId) {
-        return queryService.orderRelation(orderNo, spuId);
+    public OrderRelationVO orderRelation(OrderRelationRpcQuery rpcQuery) {
+        return queryService.orderRelation(rpcQuery.getOrderNo(), rpcQuery.getSpuId());
     }
 
     @Override
-    public void orderChannelPay(AccountEnum.Identity identity, String orderNo) {
-        orderService.orderBalancePay(identity, orderNo);
+    public void orderChannelPay(OrderChannelPayRpcReq rpcReq) {
+        orderService.orderBalancePay(rpcReq.getIdentity(), rpcReq.getOrderNo());
     }
 
     @Override
-    public void orderMemberPay(List<String> orderNoList) {
+    public void orderMemberPay(OrderMemberPayRpcReq rpcReq) {
+        List<String> orderNoList = rpcReq.getOrderNoList();
         orderDomain.batchUpdateOrderState(orderNoList, OrderEnum.State.MEMBER_WAIT_PAY, OrderEnum.State.CHANNEL_WAIT_PAY, null);
         orderNoList.forEach(orderNo -> {
             OrderQuery query = new OrderQuery();
@@ -274,7 +291,8 @@ public class OrderFacadeImpl implements OrderFacade {
     }
 
     @Override
-    public Map<Long, String> getOrderNo(List<Long> orderId) {
+    public Map<Long, String> getOrderNo(OrderIdRpcQuery rpcQuery) {
+        List<Long> orderId = rpcQuery.getOrderIdList();
         OrderQuery orderQuery = new OrderQuery();
         orderQuery.setIdList(orderId);
         orderQuery.resetQueryList();
@@ -283,7 +301,8 @@ public class OrderFacadeImpl implements OrderFacade {
     }
 
     @Override
-    public Map<String, Long> getOrderId(List<String> orderNo) {
+    public Map<String, Long> getOrderId(OrderNoRpcQuery rpcQuery) {
+        List<String> orderNo = rpcQuery.getOrderNoList();
         OrderQuery orderQuery = new OrderQuery();
         orderQuery.setOrderNoList(orderNo);
         orderQuery.resetQueryList();
@@ -292,7 +311,8 @@ public class OrderFacadeImpl implements OrderFacade {
     }
 
     @Override
-    public Map<Long, Long> getOrderChannelId(List<Long> orderId) {
+    public Map<Long, Long> getOrderChannelId(OrderIdRpcQuery rpcQuery) {
+        List<Long> orderId = rpcQuery.getOrderIdList();
         OrderQuery orderQuery = new OrderQuery();
         orderQuery.setIdList(orderId);
         orderQuery.resetQueryList();
@@ -302,7 +322,9 @@ public class OrderFacadeImpl implements OrderFacade {
     }
 
     @Override
-    public Map<OrderEnum.State, Long> countOrderByState(Long accountId, Collection<OrderEnum.State> orderStates) {
+    public Map<OrderEnum.State, Long> countOrderByState(OrderStateCountRpcQuery rpcQuery) {
+        Long accountId = rpcQuery.getChannelId();
+        Collection<OrderEnum.State> orderStates = rpcQuery.getOrderStates();
         Map<OrderEnum.State, Long> result = new LinkedHashMap<>();
         if (accountId == null || CollUtil.isEmpty(orderStates)) {
             return result;
@@ -318,7 +340,9 @@ public class OrderFacadeImpl implements OrderFacade {
     }
 
     @Override
-    public Map<RefundEnum.State, Long> countRefundByState(Long accountId, Collection<RefundEnum.State> refundStates) {
+    public Map<RefundEnum.State, Long> countRefundByState(RefundStateCountRpcQuery rpcQuery) {
+        Long accountId = rpcQuery.getChannelId();
+        Collection<RefundEnum.State> refundStates = rpcQuery.getRefundStates();
         Map<RefundEnum.State, Long> result = new LinkedHashMap<>();
         if (accountId == null || CollUtil.isEmpty(refundStates)) {
             return result;

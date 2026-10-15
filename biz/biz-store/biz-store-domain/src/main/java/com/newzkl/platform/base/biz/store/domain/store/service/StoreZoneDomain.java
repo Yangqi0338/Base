@@ -1,10 +1,10 @@
 package com.newzkl.platform.base.biz.store.domain.store.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.store.model.store.req.StoreZoneCreateReq;
-import com.newzkl.platform.base.biz.store.model.store.query.StoreZoneQuery;
-import com.newzkl.platform.base.biz.store.model.store.req.StoreZoneUpdateReq;
-import com.newzkl.platform.base.biz.store.model.store.res.StoreZoneRes;
+import com.newzkl.platform.base.biz.store.model.req.StoreZoneCreateReq;
+import com.newzkl.platform.base.biz.store.model.query.StoreZoneQuery;
+import com.newzkl.platform.base.biz.store.model.req.StoreZoneUpdateReq;
+import com.newzkl.platform.base.biz.store.model.res.StoreZoneRes;
 
 /**
  * 门店专区

@@ -6,6 +6,7 @@ import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import org.springframework.stereotype.Component;
 import com.newzkl.platform.base.biz.account.facade.AccountFacade;
+import com.newzkl.platform.base.biz.account.facade.model.AccountIdListRpcQuery;
 
 import java.util.List;
 
@@ -23,6 +24,6 @@ public class AccountApiImpl implements AccountApi {
      */
     @Override
     public List<AccountGroupVO> listAccountByIds(List<Long> accountIdList) {
-        return accountFacade.listAccountByIds(AccountEnum.Client.CHANNEL, accountIdList);
+        return accountFacade.listAccountByIds(AccountIdListRpcQuery.of(AccountEnum.Client.CHANNEL, accountIdList));
     }
 }

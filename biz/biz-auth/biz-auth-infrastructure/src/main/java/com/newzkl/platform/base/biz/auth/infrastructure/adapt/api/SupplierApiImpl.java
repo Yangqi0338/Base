@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.auth.infrastructure.adapt.api;
 
 import com.newzkl.platform.base.biz.account.facade.SupplierFacade;
+import com.newzkl.platform.base.biz.account.facade.model.SupplierIdRpcQuery;
 import com.newzkl.platform.base.biz.auth.domain.adapt.api.SupplierApi;
 import com.newzkl.platform.base.common.ddd.facade.SupplierOutVO;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
@@ -21,6 +22,6 @@ public class SupplierApiImpl implements SupplierApi {
 
     @Override
     public SupplierOutVO supplier(Long accountId) {
-        return supplierFacade.getSupplierVO(accountId);
+        return supplierFacade.getSupplierVO(SupplierIdRpcQuery.of(accountId));
     }
 }

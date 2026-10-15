@@ -2,6 +2,8 @@ package com.newzkl.platform.base.biz.finance.application.provider;
 
 import com.newzkl.platform.base.biz.finance.application.purse.service.GoodsSeatService;
 import com.newzkl.platform.base.biz.finance.facade.GoodsSeatFacade;
+import com.newzkl.platform.base.biz.finance.facade.model.ChannelGoodsSeatRpcReq;
+import com.newzkl.platform.base.biz.finance.facade.model.SupplierGoodsSeatRpcReq;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -17,17 +19,24 @@ public class GoodsSeatProvider implements GoodsSeatFacade {
     private final GoodsSeatService goodsSeatService;
 
     @Override
-    public void supplierSubmitSubGoodsSeat(Long supplierId, String spuCode) {
+    public void supplierSubmitSubGoodsSeat(SupplierGoodsSeatRpcReq req) {
+        Long supplierId = req.getSupplierId();
+        String spuCode = req.getSpuCode();
         goodsSeatService.supplierSubmitSubGoodsSeat(supplierId, spuCode);
     }
 
     @Override
-    public void goodsAuditFailAddGoodsSeat(Long supplierId, String spuCode) {
+    public void goodsAuditFailAddGoodsSeat(SupplierGoodsSeatRpcReq req) {
+        Long supplierId = req.getSupplierId();
+        String spuCode = req.getSpuCode();
         goodsSeatService.goodsAuditFailAddGoodsSeat(supplierId, spuCode);
     }
 
     @Override
-    public void channelSubGoodsSeat(Long channelId, Integer num, String joinRecordKey) {
+    public void channelSubGoodsSeat(ChannelGoodsSeatRpcReq req) {
+        Long channelId = req.getChannelId();
+        Integer num = req.getNum();
+        String joinRecordKey = req.getJoinRecordKey();
         goodsSeatService.channelSubGoodsSeat(channelId, num, joinRecordKey);
     }
 }

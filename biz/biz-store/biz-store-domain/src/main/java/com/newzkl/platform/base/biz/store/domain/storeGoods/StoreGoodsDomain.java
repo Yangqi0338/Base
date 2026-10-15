@@ -1,25 +1,17 @@
 package com.newzkl.platform.base.biz.store.domain.storeGoods;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.store.model.dto.distribution.ChannelGoodsRecordDTO;
-import com.newzkl.platform.base.biz.store.model.dto.distribution.StateNotifyDTO;
-import com.newzkl.platform.base.biz.store.model.dto.distribution.StoreGoodsDTO;
-import com.newzkl.platform.base.biz.store.model.query.distribution.DistributionRandomPageQuery;
-import com.newzkl.platform.base.biz.store.model.query.distribution.DistributionsPageQuery;
-import com.newzkl.platform.base.biz.store.model.query.distribution.DistributionsQuery;
-import com.newzkl.platform.base.biz.store.model.query.distribution.StoreGoodsQuery;
-import com.newzkl.platform.base.biz.store.model.req.distribution.DistributionsBatchUpdateReq;
-import com.newzkl.platform.base.biz.store.model.req.distribution.GoodsStateAlterReq;
-import com.newzkl.platform.base.biz.store.model.res.distribution.DistributionGoodsDetailRes;
-import com.newzkl.platform.base.biz.store.model.res.distribution.DistributionGoodsListRes;
-import com.newzkl.platform.base.biz.store.model.rpc.distribution.DistributionRandomRPCVO;
-import com.newzkl.platform.base.biz.store.model.vo.distribution.DistributionCategoryVO;
-import com.newzkl.platform.base.biz.store.model.vo.distribution.DistributionGoodsListOPVO;
-import com.newzkl.platform.base.biz.store.model.vo.distribution.DistributionRandomVO;
+import com.newzkl.platform.base.biz.store.model.dto.StateNotifyDTO;
+import com.newzkl.platform.base.biz.store.model.dto.StoreGoodsDTO;
+import com.newzkl.platform.base.biz.store.model.query.DistributionRandomPageQuery;
+import com.newzkl.platform.base.biz.store.model.query.StoreGoodsQuery;
+import com.newzkl.platform.base.biz.store.model.req.StoreGoodsUpdateAggReq;
+import com.newzkl.platform.base.biz.store.model.req.GoodsStateAlterReq;
+import com.newzkl.platform.base.biz.store.model.res.DistributionGoodsDetailRes;
+import com.newzkl.platform.base.biz.store.model.vo.*;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * @author niu
@@ -34,24 +26,14 @@ public interface StoreGoodsDomain {
     void upDownEvent(SpuEnum.State enable, List<Long> spuIdList);
 
     /**
-     * 批量修改铺货
+     * SPU和SKU聚合商品修改
      */
-    StateNotifyDTO batchUpdateDistributions(DistributionsBatchUpdateReq req);
+    StateNotifyDTO updateAgg(StoreGoodsUpdateAggReq req);
 
     /**
      * 查询铺货列表-渠道商
      */
-    Page<DistributionGoodsListRes> queryDistributionsChannel(DistributionsQuery req);
-
-    /**
-     * 查询铺货列表-总平台
-     */
-    Page<DistributionGoodsListOPVO> queryDistributionsOverallPlatform(DistributionsPageQuery query);
-
-    /**
-     * 根据skuId查询spuId
-     */
-    List<Long> getSpuIdsBySkuId(Long skuId);
+    Page<StoreGoodsRes> queryDistributions(StoreGoodsQuery query);
 
     /**
      * 铺货
@@ -123,7 +105,7 @@ public interface StoreGoodsDomain {
     /**
      * 批量随机查询指定数量的门店下的铺货商品
      */
-    Map<Long, List<DistributionRandomRPCVO>> queryRandomDistributionByStoreIdList(List<Long> storeIdList, Integer limitNum);
+    List<StoreGoodsRes> queryRandomDistribution(StoreGoodsQuery query);
 
     /**
      * 查询铺货表数据
@@ -131,18 +113,9 @@ public interface StoreGoodsDomain {
     StoreGoodsDTO queryDistributionsByCondition(StoreGoodsQuery query);
 
     /**
-     * 根据id查询铺货信息
+     * 查询门店信息
      */
-    List<StoreGoodsDTO> getByIds(List<Long> ids);
-
-    /**
-     * 批量查询已上架铺货记录明细（未上架记录不返回）
-     *
-     * @param spuIds 商品 ID 列表
-     * @param limit  返回条数上限
-     * @return 铺货记录明细，按商品 ID 升序、同商品内按售价升序
-     */
-    List<ChannelGoodsRecordDTO> listListedRecords(List<Long> spuIds, Integer limit);
+    List<StoreGoodsDTO> list(StoreGoodsQuery query);
 
     DistributionGoodsDetailRes getDistributionGoodsDetail(Long accountId, Long goodsId);
 

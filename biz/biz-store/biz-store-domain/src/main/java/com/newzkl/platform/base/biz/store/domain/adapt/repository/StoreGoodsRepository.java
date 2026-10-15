@@ -1,20 +1,13 @@
 package com.newzkl.platform.base.biz.store.domain.adapt.repository;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.store.model.dto.distribution.ChannelGoodsRecordDTO;
-import com.newzkl.platform.base.biz.store.model.dto.distribution.StoreGoodsDTO;
-import com.newzkl.platform.base.common.core.model.money.Money;
-import com.newzkl.platform.base.biz.store.model.query.distribution.DistributionRandomPageQuery;
-import com.newzkl.platform.base.biz.store.model.query.distribution.DistributionsPageQuery;
-import com.newzkl.platform.base.biz.store.model.query.distribution.DistributionsQuery;
-import com.newzkl.platform.base.biz.store.model.query.distribution.StoreGoodsQuery;
-import com.newzkl.platform.base.biz.store.model.res.distribution.DistributionGoodsDetailRes;
-import com.newzkl.platform.base.biz.store.model.res.distribution.DistributionGoodsListRes;
-import com.newzkl.platform.base.biz.store.model.vo.distribution.DistributionCategoryVO;
-import com.newzkl.platform.base.biz.store.model.vo.distribution.DistributionGoodsInfoVO;
-import com.newzkl.platform.base.biz.store.model.vo.distribution.DistributionGoodsListOPVO;
-import com.newzkl.platform.base.biz.store.model.vo.distribution.DistributionRandomVO;
-import com.newzkl.platform.base.biz.store.model.rpc.distribution.DistributionRandomRPCVO;
+import com.newzkl.platform.base.biz.store.model.dto.StoreGoodsDTO;
+import com.newzkl.platform.base.biz.store.model.query.DistributionRandomPageQuery;
+import com.newzkl.platform.base.biz.store.model.query.StoreGoodsQuery;
+import com.newzkl.platform.base.biz.store.model.res.DistributionGoodsDetailRes;
+import com.newzkl.platform.base.biz.store.model.vo.DistributionCategoryVO;
+import com.newzkl.platform.base.biz.store.model.vo.DistributionGoodsInfoVO;
+import com.newzkl.platform.base.biz.store.model.vo.DistributionRandomVO;
 
 import java.util.List;
 import java.util.Map;
@@ -35,17 +28,12 @@ public interface StoreGoodsRepository {
     /**
      * 批量修改铺货
      */
-    void batchUpdateDistributions(List<StoreGoodsDTO> storeGoodsList);
+    void batchUpdateStoreGoods(List<StoreGoodsDTO> storeGoodsList);
 
     /**
-     * 查询铺货列表-渠道商
+     * 查询铺货列表
      */
-    Page<DistributionGoodsListRes> queryDistributionsChannel(DistributionsQuery req);
-
-    /**
-     * 查询铺货列表-总平台
-     */
-    Page<DistributionGoodsListOPVO> queryDistributionsOverallPlatform(DistributionsPageQuery query);
+    Page<StoreGoodsDTO> page(StoreGoodsQuery query);
 
     /**
      * 查询铺货列表
@@ -56,11 +44,6 @@ public interface StoreGoodsRepository {
      * 查询铺货表数据
      */
     StoreGoodsDTO queryOneDistributions(StoreGoodsQuery query);
-
-    /**
-     * 根据skuId查询spuId
-     */
-    List<Long> getSpuIdsBySkuId(Long skuId);
 
     /**
      * 查询铺货商品信息
@@ -159,19 +142,10 @@ public interface StoreGoodsRepository {
     /**
      * 批量随机查询指定数量的门店下的铺货商品
      */
-    Map<Long, List<DistributionRandomRPCVO>> queryRandomDistributionByStoreIdList(List<Long> storeIdList, Integer limitNum);
+    List<StoreGoodsDTO> queryRandomStoreGoods(StoreGoodsQuery query);
 
     /**
-     * 根据id查询铺货信息
+     * 详情
      */
-    List<StoreGoodsDTO> getByIds(List<Long> ids);
-
-    /**
-     * 批量查询已上架铺货记录明细（未上架记录不返回）
-     *
-     * @param spuIds 商品 ID 列表
-     * @param limit  返回条数上限
-     * @return 铺货记录明细，按商品 ID 升序、同商品内按售价升序
-     */
-    List<ChannelGoodsRecordDTO> queryListedRecords(List<Long> spuIds, Integer limit);
+    StoreGoodsDTO detail(StoreGoodsQuery query);
 }

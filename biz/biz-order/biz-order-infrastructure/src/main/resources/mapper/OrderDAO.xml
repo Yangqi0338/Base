@@ -29,7 +29,7 @@
         select
         ${query.fieldSQL}
         from `order` t
-        ${ew.customSqlSegment}
+        ${ew.customSqlSegment} and t.del_flag = 0
         ${query.groupSQL}
     </select>
 

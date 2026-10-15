@@ -2,6 +2,8 @@ package com.newzkl.platform.base.biz.goods.facade;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.facade.model.SkuQuery;
+import com.newzkl.platform.base.biz.goods.facade.model.SpuCursorRpcQuery;
+import com.newzkl.platform.base.biz.goods.facade.model.SpuIdRpcQuery;
 import com.newzkl.platform.base.common.ddd.facade.*;
 
 import java.util.List;
@@ -38,19 +40,18 @@ public interface ISpuFacade {
      *
      * <p>出参与 {@link #spu(SpuQuery)} 同为 SPU 级契约, 但不含按当前登录身份装配的字段</p>
      *
-     * @param spuIdList SPU 主键列表
+     * @param query SPU 主键批量查询入参
      * @return 商品契约列表，无匹配返回空列表
      */
-    List<ApiSpuVO> spuListByIds(List<Long> spuIdList);
+    List<ApiSpuVO> spuListByIds(SpuIdRpcQuery query);
 
     /**
      * 游标分页取审核通过的商品 ID（系统级取数，供无登录态调用方遍历商品池）
      *
      * <p>与铺货无关：返回的是平台商品池，不由任何渠道商的上架状态决定</p>
      *
-     * @param lastSpuId 上一页最后一个商品 ID，首页传 0
-     * @param size      单页条数，超过 200 按 200 处理
+     * @param query 游标分页查询入参 (lastSpuId 首页传 0; size 超过 200 按 200 处理)
      * @return 商品 ID 列表，无更多数据返回空列表
      */
-    List<Long> pageSuccAuditSpuIds(Long lastSpuId, Integer size);
+    List<Long> pageSuccAuditSpuIds(SpuCursorRpcQuery query);
 }

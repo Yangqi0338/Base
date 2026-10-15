@@ -1,9 +1,9 @@
 package com.newzkl.platform.base.biz.store.domain.adapt.repository;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.store.model.store.entity.StoreZone;
-import com.newzkl.platform.base.biz.store.model.store.query.StoreZoneQuery;
-import com.newzkl.platform.base.biz.store.model.store.res.StoreZoneRes;
+import com.newzkl.platform.base.biz.store.model.dto.StoreZone;
+import com.newzkl.platform.base.biz.store.model.query.StoreZoneQuery;
+import com.newzkl.platform.base.biz.store.model.res.StoreZoneRes;
 
 /**
  * 门店专区仓储接口

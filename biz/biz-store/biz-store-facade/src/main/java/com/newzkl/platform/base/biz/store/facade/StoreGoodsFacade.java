@@ -1,82 +1,99 @@
 package com.newzkl.platform.base.biz.store.facade;
 
 
-import com.newzkl.platform.base.biz.store.facade.model.ChannelGoodsRecordVO;
+import com.newzkl.platform.base.biz.store.facade.model.CancelSelectedRpcReq;
+import com.newzkl.platform.base.biz.store.facade.model.ChannelGoodsRecordRpcVO;
+import com.newzkl.platform.base.biz.store.facade.model.ChannelGoodsRpcQuery;
+import com.newzkl.platform.base.biz.store.facade.model.DistributedGoodsRpcQuery;
+import com.newzkl.platform.base.biz.store.facade.model.ListedRecordRpcQuery;
+import com.newzkl.platform.base.biz.store.facade.model.ModelShopSyncRpcReq;
+import com.newzkl.platform.base.biz.store.facade.model.StoreGoodsIdsRpcQuery;
+import com.newzkl.platform.base.biz.store.facade.model.StoreGoodsRpcQuery;
+import com.newzkl.platform.base.biz.store.facade.model.StoreGoodsSkuRpcQuery;
 import com.newzkl.platform.base.biz.store.facade.model.UpDownReq;
-import com.newzkl.platform.base.common.ddd.facade.StoreGoodsRandomRpcRes;
 import com.newzkl.platform.base.common.ddd.facade.StoreGoodsDetailRpcVO;
 
 import java.util.List;
-import java.util.Map;
 
 public interface StoreGoodsFacade {
     void upDownEvent(UpDownReq event);
 
-	List<Long> getDistributedGoodsIdList(Long channelId);
+    /**
+     * 查询渠道商已铺货的商品ID列表 (SPU 级)
+     *
+     * @param query 渠道商ID
+     * @return 已铺货商品ID列表
+     */
+    List<Long> getDistributedGoodsIdList(DistributedGoodsRpcQuery query);
 
-    List<StoreGoodsDetailRpcVO> listByIdList(List<Long> idList);
+    /**
+     * 按铺货记录ID批量查铺货明细 (含 spu/sku 富化字段)
+     *
+     * @param query 铺货记录ID列表
+     * @return 铺货明细列表, 入参为空返回空列表
+     */
+    List<StoreGoodsDetailRpcVO> listByIdList(StoreGoodsIdsRpcQuery query);
 
     /**
      * 按 SKU 查铺货明细 (渠道商 + 门店 + skuId 唯一定位一条 SKU 级铺货)
      *
-     * @param channelId 渠道商ID
-     * @param storeId 门店ID
-     * @param skuId skuId
+     * @param query 渠道商ID + 门店ID + skuId
      * @return 铺货明细, 不存在返回 null; 当前仅基础字段 (供 biz-order 再来一单取铺货ID),
      *         spu/sku 富化字段不做, 需要时参照 {@link #listByIdList} 补
      */
-    StoreGoodsDetailRpcVO selectBySkuId(Long channelId, Long storeId, Long skuId);
-
-    /**
-     * 按门店列表随机取 N 条铺货商品
-     *
-     * <p>对等旧 {@code IDistributionRpcFacade#queryRandomDistributionByStoreIdList}, 供跨域渲染门店商品卡</p>
-     *
-     * @param storeIdList 门店ID列表
-     * @param limitNum 每门店取几条
-     * @return 门店ID到铺货商品列表的映射, 无数据返回空映射
-     */
-    Map<Long, List<StoreGoodsRandomRpcRes>> queryRandomDistributionByStoreIdList(List<Long> storeIdList, Integer limitNum);
+    StoreGoodsDetailRpcVO selectBySkuId(StoreGoodsSkuRpcQuery query);
 
     /**
      * 批量查询商品的已上架铺货记录明细（供下游按商品展开在售来源）
      *
-     * @param spuIds 商品 ID 列表
-     * @param limit  返回条数上限，超过 200 按 200 处理
+     * @param query 商品 ID 列表与返回条数上限 (超过 200 按 200 处理)
      * @return 铺货记录明细，按商品 ID 升序、同商品内按售价升序；无记录返回空列表
      */
-    List<ChannelGoodsRecordVO> listListedRecords(List<Long> spuIds, Integer limit);
+    List<ChannelGoodsRecordRpcVO> listListedRecords(ListedRecordRpcQuery query);
 
     /**
      * 过滤出目标渠道商尚未铺货的商品id子集(SPU 级判重, 供 useStyle 选品先算扣位数量)
      *
-     * @param channelId   目标渠道商账号ID
-     * @param goodsIdList 候选商品id集合
+     * @param query 目标渠道商账号ID与候选商品id集合
      * @return 未铺货的商品id子集, 恒非 null
      */
-    List<Long> filterNotDistributedGoodsIds(Long channelId, List<Long> goodsIdList);
+    List<Long> filterNotDistributedGoodsIds(ChannelGoodsRpcQuery query);
 
     /**
      * 普通样式选品，沿用常规铺货语义；商品位由调用方扣减。
      *
-     * @param channelId 目标渠道商账号ID
-     * @param goodsIdList 商品ID集合
+     * @param query 目标渠道商账号ID与商品ID集合
      */
-    void selectStyleGoods(Long channelId, List<Long> goodsIdList);
+    void selectStyleGoods(ChannelGoodsRpcQuery query);
 
     /**
      * 样板店商品复制上架(slug 71 useStyle 选品, 语义参照旧 batchCopyDistribution, 直接上架)
      *
-     * @param modelShopChannelId 样板店所属渠道商账号ID
-     * @param channelId          目标渠道商账号ID
-     * @param goodsIdList        商品id集合(内部会再过滤目标已有铺货)
+     * @param req 样板店所属渠道商账号ID、目标渠道商账号ID与商品id集合(内部会再过滤目标已有铺货)
      * @return 实际新增条数(SPU+SKU 行数)
      */
-    int syncModelShopGoods(Long modelShopChannelId, Long channelId, List<Long> goodsIdList);
+    int syncModelShopGoods(ModelShopSyncRpcReq req);
 
-    List<Long> queryChannelExistGoodsIds(Long channelId, List<Long> goodsIdList);
+    /**
+     * 查询渠道商已铺货的商品ID子集 (SPU 级)
+     *
+     * @param query 渠道商ID与候选商品ID集合
+     * @return 已铺货的商品ID子集
+     */
+    List<Long> queryChannelExistGoodsIds(ChannelGoodsRpcQuery query);
 
-    Long queryGoodsIdById(Long id, Long channelId);
+    /**
+     * 按铺货记录ID查商品ID
+     *
+     * @param query 铺货记录ID与渠道商ID
+     * @return 商品ID, 不存在返回 null
+     */
+    Long queryGoodsIdById(StoreGoodsRpcQuery query);
 
-    void cancelSelected(Long goodsId, Long channelId);
+    /**
+     * 取消选品 (删除该渠道商该商品的全部 SPU+SKU 铺货记录)
+     *
+     * @param req 商品ID与渠道商ID
+     */
+    void cancelSelected(CancelSelectedRpcReq req);
 }

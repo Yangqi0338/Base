@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.goods.application.provider;
 import com.newzkl.platform.base.biz.goods.domain.virtual.service.SeatPackageDomain;
 import com.newzkl.platform.base.biz.goods.facade.SeatPackageFacade;
 import com.newzkl.platform.base.biz.goods.facade.model.SeatPackageFacadeVO;
+import com.newzkl.platform.base.biz.goods.facade.model.SeatPackageRpcQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.res.virtual.SeatPackageRes;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.RequiredArgsConstructor;
@@ -29,11 +30,12 @@ public class SeatPackageFacadeProvider implements SeatPackageFacade {
     /**
      * 按 id 查席位套餐对外投影
      *
-     * @param seatPackageId 席位套餐 id
+     * @param query 席位套餐查询入参
      * @return 席位套餐投影; id 为空或套餐不存在时返回 null
      */
     @Override
-    public SeatPackageFacadeVO seatPackageVO(Long seatPackageId) {
+    public SeatPackageFacadeVO seatPackageVO(SeatPackageRpcQuery query) {
+        Long seatPackageId = query.getSeatPackageId();
         if (seatPackageId == null) {
             return null;
         }

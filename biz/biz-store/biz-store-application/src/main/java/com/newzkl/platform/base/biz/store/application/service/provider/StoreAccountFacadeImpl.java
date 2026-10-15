@@ -3,7 +3,7 @@ package com.newzkl.platform.base.biz.store.application.service.provider;
 import com.newzkl.platform.base.biz.store.domain.store.service.StoreAccountDomain;
 import com.newzkl.platform.base.biz.store.facade.StoreAccountFacade;
 import com.newzkl.platform.base.biz.store.facade.model.StoreAccountSaveReq;
-import com.newzkl.platform.base.biz.store.model.store.req.StoreAccountCreateReq;
+import com.newzkl.platform.base.biz.store.model.req.StoreAccountCreateReq;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;

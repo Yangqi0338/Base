@@ -7,8 +7,9 @@ import com.newzkl.platform.base.biz.account.facade.model.ChannelOutVO;
 import com.newzkl.platform.base.biz.account.facade.model.ChannelRpcQuery;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.ChannelApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.ChannelContactReq;
-import com.newzkl.platform.base.biz.store.model.store.entity.ChannelVO;
 import com.newzkl.platform.base.biz.sys.facade.IDictFacade;
+import com.newzkl.platform.base.biz.sys.facade.model.DictRpcQuery;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
@@ -34,22 +35,18 @@ public class ChannelApiImpl implements ChannelApi {
     private IDictFacade dictFacade;
 
     @Override
-    public void editContact(List<ChannelContactReq> reqList) {
-        // TODO[cross-service]: 远程 user 渠道联系人更新, 默认空操作
-    }
-
-    @Override
-    public ChannelVO detail(Long accountId) {
+    public CommonEnum.YesOrNo getStorePermission(Long accountId) {
         ChannelRpcQuery query = new ChannelRpcQuery();
         query.setIdList(CollUtil.newArrayList(accountId));
         List<ChannelOutVO> channelList = channelFacade.channelList(query);
         ChannelOutVO channel = CollUtil.getFirst(channelList);
-        return TransferUtils.transfer(channel, ChannelVO.class);
+        if (channel == null) return null;
+        return channel.getStorePermission() == CommonEnum.YesOrNo.YES ? CommonEnum.YesOrNo.YES : CommonEnum.YesOrNo.NO;
     }
 
     @Override
     public ChannelConfigVO getConfig() {
-        String value = dictFacade.get(DictEnum.Key.CHANNEL_CONFIG.getCode());
+        String value = dictFacade.get(DictRpcQuery.of(DictEnum.Key.CHANNEL_CONFIG.getCode()));
         ChannelConfigVO channelConfigVO = JSONUtil.toBean(value, ChannelConfigVO.class);
         if (channelConfigVO == null) {
             // 字典未配置时给出 0 兜底: 调用方对金额阈值做拆箱比较, null 会直接 NPE

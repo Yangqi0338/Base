@@ -52,10 +52,9 @@ public class Deliver {
      * @param orderNo 订单号
      */
     public void init(DeliverCommand deliverCommand, String orderNo) {
-        this.setId(SnowflakeGenerator.getSnowflakeId());
         this.setExpressCompanyName(deliverCommand.getExpressCompanyName());
         this.setExpressNo(deliverCommand.getExpressNo());
-        this.setDeliverUsername(orderNo);
+        this.setOrderNo(orderNo);
         this.setDeliverUsername(SecurityUtils.getUsername());
         this.item = new ArrayList<>();
         for (DeliverItemCommand deliverItemCommand : deliverCommand.getDeliverItemCommandList()) {

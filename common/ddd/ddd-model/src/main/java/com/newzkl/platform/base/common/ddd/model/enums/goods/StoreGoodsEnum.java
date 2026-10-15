@@ -51,8 +51,6 @@ public class StoreGoodsEnum {
     @Getter
     @AllArgsConstructor
     public enum Source implements IEnum<Long> {
-        /** 自营 */
-        SELF_OPERATED(0L, "自营"),
         /** 样板店 */
         MODEL_SHOP(1L, "样板店"),
         /** 商品直铺 */

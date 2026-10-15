@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.finance.facade;
 
 
 import com.newzkl.platform.base.biz.finance.facade.model.ChannelConfigRes;
+import com.newzkl.platform.base.biz.finance.facade.model.ChannelConfigRpcQuery;
 import com.newzkl.platform.base.common.ddd.facade.ChargeConfigChannelReq;
 
 /**
@@ -14,10 +15,11 @@ public interface AccountConfigFacade {
 
     /**
      * 查询渠道商服务费配置
-     * @param channelId
-     * @return
+     *
+     * @param query 查询入参(渠道商账号ID)
+     * @return 渠道商服务费配置, 未配置时为 null
      */
-    ChannelConfigRes queryChannelConfig(Long channelId);
+    ChannelConfigRes queryChannelConfig(ChannelConfigRpcQuery query);
 
     void saveChannelChargeConfig(ChargeConfigChannelReq req);
 }

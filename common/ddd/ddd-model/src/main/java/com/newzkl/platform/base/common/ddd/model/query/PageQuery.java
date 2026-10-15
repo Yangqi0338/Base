@@ -63,6 +63,13 @@ public class PageQuery extends QuerySupport {
         return (T) this;
     }
 
+    /* 不分页 */
+    public <T extends PageQuery> T resetQueryList(Integer pageSize) {
+        this.pageNo = 1;
+        this.pageSize = pageSize;
+        return (T) this;
+    }
+
     /* 赋值 */
     public <T extends PageQuery> T reset(PageQuery pageQuery) {
         this.pageNo = pageQuery.getPageNo();

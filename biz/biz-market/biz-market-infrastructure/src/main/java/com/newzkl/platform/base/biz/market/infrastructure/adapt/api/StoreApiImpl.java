@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.market.infrastructure.adapt.api;
 import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.StoreApi;
 import com.newzkl.platform.base.biz.store.facade.StoreFacade;
+import com.newzkl.platform.base.biz.store.facade.model.StoreBatchRpcQuery;
 import com.newzkl.platform.base.biz.store.facade.model.StoreInfoRpcVO;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import lombok.extern.slf4j.Slf4j;
@@ -34,7 +35,7 @@ public class StoreApiImpl implements StoreApi {
         if (CollUtil.isEmpty(storeIds)) {
             return Map.of();
         }
-        List<StoreInfoRpcVO> stores = storeFacade.batchQueryStoreInfo(List.copyOf(storeIds));
+        List<StoreInfoRpcVO> stores = storeFacade.batchQueryStoreInfo(StoreBatchRpcQuery.of(List.copyOf(storeIds)));
         if (CollUtil.isEmpty(stores)) {
             return Map.of();
         }

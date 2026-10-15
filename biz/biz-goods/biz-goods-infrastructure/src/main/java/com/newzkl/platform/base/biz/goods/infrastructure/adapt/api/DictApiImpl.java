@@ -2,7 +2,8 @@ package com.newzkl.platform.base.biz.goods.infrastructure.adapt.api;
 
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.DictApi;
 import com.newzkl.platform.base.biz.sys.facade.IDictFacade;
-import lombok.RequiredArgsConstructor;
+import com.newzkl.platform.base.biz.sys.facade.model.DictRpcQuery;
+import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import org.springframework.stereotype.Component;
 
 /**
@@ -18,13 +19,13 @@ import org.springframework.stereotype.Component;
  * @author KC
  */
 @Component("goodsDictApi")
-@RequiredArgsConstructor
 public class DictApiImpl implements DictApi {
 
-    private final IDictFacade dictFacade;
+    @RpcReference
+    private IDictFacade dictFacade;
 
     @Override
     public String get(Long code) {
-        return dictFacade.get(code);
+        return dictFacade.get(DictRpcQuery.of(code));
     }
 }

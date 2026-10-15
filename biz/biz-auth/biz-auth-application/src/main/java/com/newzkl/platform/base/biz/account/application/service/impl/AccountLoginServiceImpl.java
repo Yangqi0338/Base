@@ -346,6 +346,7 @@ public class AccountLoginServiceImpl implements AccountLoginService {
                 .setExtra(TokenConstants.DETAILS_IDENTITY, account.getIdentityList())
         );
 
+        loginRes.setClient(List.of(client));
         loginRes.setIdentity(mainIdentity);
         loginRes.setToken(StpUtil.getTokenValue());
         LoginAccountRes accountVO = loginAssembler.vo2LoginRes(account);

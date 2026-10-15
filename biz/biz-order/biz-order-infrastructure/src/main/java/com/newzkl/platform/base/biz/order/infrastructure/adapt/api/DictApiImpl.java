@@ -5,7 +5,9 @@ import com.alibaba.fastjson.JSONObject;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.DictApi;
 import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
 import com.newzkl.platform.base.biz.sys.facade.IDictFacade;
-import lombok.RequiredArgsConstructor;
+import com.newzkl.platform.base.biz.sys.facade.model.DictRpcQuery;
+import com.newzkl.platform.base.biz.sys.facade.model.DictRpcReq;
+import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -23,14 +25,14 @@ import java.util.List;
  */
 @Slf4j
 @Component("orderDictApi")
-@RequiredArgsConstructor
 public class DictApiImpl implements DictApi {
 
-    private final IDictFacade dictFacade;
+    @RpcReference
+    private IDictFacade dictFacade;
 
     @Override
     public OrderConfigVO get(Long id) {
-        String value = dictFacade.get(id);
+        String value = dictFacade.get(DictRpcQuery.of(id));
         if(StrUtil.isEmpty(value)){
             OrderConfigVO orderConfigVO = new OrderConfigVO();
             orderConfigVO.setAutoReceive(7);
@@ -44,6 +46,6 @@ public class DictApiImpl implements DictApi {
 
     @Override
     public void set(Long id, String value) {
-        dictFacade.set(id, value);
+        dictFacade.set(DictRpcReq.of(id, value));
     }
 }

@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.account.application.provider;
 
 import com.newzkl.platform.base.biz.account.domain.service.LevelDomain;
 import com.newzkl.platform.base.biz.account.facade.LevelFacade;
+import com.newzkl.platform.base.biz.account.facade.model.LevelPermissionRpcQuery;
 import com.newzkl.platform.base.biz.account.model.assembler.LevelAssembler;
 import com.newzkl.platform.base.biz.account.model.level.req.LevelQuery;
 import com.newzkl.platform.base.biz.account.model.level.res.LevelRes;
@@ -38,7 +39,9 @@ public class LevelFacadeProvider implements LevelFacade {
     }
 
     @Override
-    public PermissionRpcVO levelPermissionVO(AccountEnum.Identity identity, Integer level) {
+    public PermissionRpcVO levelPermissionVO(LevelPermissionRpcQuery query) {
+        AccountEnum.Identity identity = query.getIdentity();
+        Integer level = query.getLevel();
         return levelVO(identity, level).getPermission();
     }
 }

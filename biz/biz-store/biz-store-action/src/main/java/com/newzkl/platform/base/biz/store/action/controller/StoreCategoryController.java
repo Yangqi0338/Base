@@ -3,10 +3,10 @@ import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.store.domain.store.service.StoreCategoryDomain;
-import com.newzkl.platform.base.biz.store.model.store.command.StoreCategorySaveCommand;
-import com.newzkl.platform.base.biz.store.model.store.entity.StoreCategory;
-import com.newzkl.platform.base.biz.store.model.store.query.StoreCategoryQuery;
-import com.newzkl.platform.base.biz.store.model.store.res.StoreCategoryRes;
+import com.newzkl.platform.base.biz.store.model.req.StoreCategorySaveCommand;
+import com.newzkl.platform.base.biz.store.model.dto.StoreCategory;
+import com.newzkl.platform.base.biz.store.model.query.StoreCategoryQuery;
+import com.newzkl.platform.base.biz.store.model.res.StoreCategoryRes;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;

@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSONObject;
 import com.newzkl.platform.base.biz.account.facade.SupplierFacade;
+import com.newzkl.platform.base.biz.account.facade.model.SupplierIdRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.SupplierRpcQuery;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.SupplierApi;
 import com.newzkl.platform.base.biz.order.model.support.api.ReceiveAddressOutVO;
@@ -26,7 +27,7 @@ public class SupplierApiImpl implements SupplierApi {
 
     @Override
     public SupplierOutVO getSupplierVO(Long accountId) {
-        return supplierFacade.getSupplierVO(accountId);
+        return supplierFacade.getSupplierVO(SupplierIdRpcQuery.of(accountId));
     }
 
     @Override
