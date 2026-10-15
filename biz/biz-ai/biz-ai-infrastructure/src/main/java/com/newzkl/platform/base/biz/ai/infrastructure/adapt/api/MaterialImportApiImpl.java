@@ -2,6 +2,8 @@ package com.newzkl.platform.base.biz.ai.infrastructure.adapt.api;
 
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.MaterialImportApi;
 import com.newzkl.platform.base.biz.content.facade.MaterialFileFacade;
+import com.newzkl.platform.base.biz.content.facade.model.MaterialFileRpcQuery1;
+import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -19,10 +21,11 @@ import java.util.List;
 @RequiredArgsConstructor
 public class MaterialImportApiImpl implements MaterialImportApi {
 
-    private final MaterialFileFacade materialFileFacade;
+    @RpcReference
+    private MaterialFileFacade materialFileFacade;
 
     @Override
     public List<String> importedTaskNos(Long accountId, List<String> taskNos) {
-        return materialFileFacade.registeredSourceBizNos(accountId, taskNos);
+        return materialFileFacade.registeredSourceBizNos(MaterialFileRpcQuery1.of(accountId, taskNos));
     }
 }

@@ -89,6 +89,16 @@ common/
 - 事务默认 domain service；分布式事务上移 application
 - 能力开放走 SPI，biz 自带默认实现；plugin 自由组装，无父子关系
 
+## facade 调用契约（强制，启动期校验，违规应用起不来）
+
+- facade 字段**只准** `@RpcReference` 注入（`common/ddd/ddd-infrastructure` `rpc/RpcReference`），禁 `@Autowired` / `@Resource` / `@RequiredArgsConstructor` 构造注入 final 字段
+- facade 方法入参**只准**实现 `Serializable` 的非基础类对象，或 `Collection<该对象>`；禁原始类型 / 包装类 / `String` / 枚举 / 日期 / `Map` / `Collection<基础类>`；无参方法放行
+- 多参数一律收进一个入参对象（读 `XxxRpcQuery` / 写 `XxxRpcReq`，`@Data` + `implements Serializable`，禁 `@Builder`，可附 `static of(...)`），落 facade 模块自带 `model/`
+- 鉴权上下文值（channelId 等）与 HTTP 绑定的 Req 混合时，新建包装对象持两者，**禁止往被 HTTP 绑定的 Req 加可信字段**（防伪造越权）
+- 入参约束用 jakarta 注解（`@NotNull` 等）；`@RpcReference` 代理每次调用前经 `CommonUtil.validate` 校验，集合逐元素，null 跳过
+- 强制点：`FacadeContractValidator`，由 `RpcReferenceBeanPostProcessor` 启动期执行，违规抛 `IllegalStateException`；building-scm `FacadeContractScanTest` 全 classpath 反射兜底（含无 consumer 的 facade）
+- 示例：`StoreInfoRpcVO storeById(StoreRpcQuery query)`，禁 `storeById(Long storeId)`
+
 ## 版本 / 构建
 
 - Java 21 / Spring Boot 3.2.5 / Spring Cloud 2023.0.1 / Dubbo 3.3.2

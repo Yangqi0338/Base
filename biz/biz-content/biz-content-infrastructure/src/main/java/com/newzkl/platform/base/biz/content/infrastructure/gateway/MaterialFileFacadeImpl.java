@@ -4,6 +4,7 @@ import com.newzkl.platform.base.biz.content.domain.adapt.api.MaterialFileApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRepository;
 import com.newzkl.platform.base.biz.content.facade.MaterialFileFacade;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialFileRpcQuery;
+import com.newzkl.platform.base.biz.content.facade.model.MaterialFileRpcQuery1;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialFileVO;
 import com.newzkl.platform.base.biz.content.model.material.MaterialFileMeta;
 import lombok.RequiredArgsConstructor;
@@ -34,7 +35,7 @@ public class MaterialFileFacadeImpl implements MaterialFileFacade {
     }
 
     @Override
-    public List<String> registeredSourceBizNos(Long accountId, List<String> sourceBizNos) {
-        return materialRepository.existsSourceBizNos(accountId, sourceBizNos);
+    public List<String> registeredSourceBizNos(MaterialFileRpcQuery1 query) {
+        return materialRepository.existsSourceBizNos(query.getAccountId(), query.getSourceBizNos());
     }
 }

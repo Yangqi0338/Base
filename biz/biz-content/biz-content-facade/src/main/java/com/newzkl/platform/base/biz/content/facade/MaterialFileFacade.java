@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.content.facade;
 
 import com.newzkl.platform.base.biz.content.facade.model.MaterialFileRpcQuery;
+import com.newzkl.platform.base.biz.content.facade.model.MaterialFileRpcQuery1;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialFileVO;
 
 import java.util.List;
@@ -26,9 +27,8 @@ public interface MaterialFileFacade {
     /**
      * 批量判定 AI 来源业务号是否已登记为素材
      *
-     * @param accountId    账号 ID
-     * @param sourceBizNos 来源业务号(生成任务号)列表
+     * @param query 查询入参
      * @return 已登记的业务号集合, 去重
      */
-    List<String> registeredSourceBizNos(Long accountId, List<String> sourceBizNos);
+    List<String> registeredSourceBizNos(MaterialFileRpcQuery1 query);
 }
