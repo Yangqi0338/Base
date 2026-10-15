@@ -36,4 +36,11 @@ public class MaterialUploadReq {
     @Size(max = 20)
     @Valid
     private List<MaterialUploadItemReq> items;
+
+    /**
+     * 来源业务号
+     * @ext AI 生成素材上传时填生成任务号, 为空即按本地上传登记
+     */
+    @Size(max = 64)
+    private String sourceBizNo;
 }

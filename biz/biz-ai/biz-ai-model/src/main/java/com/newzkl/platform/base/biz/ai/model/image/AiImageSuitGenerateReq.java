@@ -16,7 +16,7 @@ import java.util.List;
 /**
  * 生成商品详情页（商详套图）请求
  *
- * <p>基于商品图与商品信息产出商品首图与商详套图两类素材, 商品类目决定场景匹配, 质量档位决定生成效果;
+ * <p>基于商品图与商品信息产出商品首图与商详套图两类素材, 质量档位决定生成效果;
  * 按出图类型分别选张数, 至少选一类, 按两类张数合计计费</p>
  */
 @Data
@@ -45,13 +45,6 @@ public class AiImageSuitGenerateReq {
     @NotBlank
     @Size(max = 2500)
     private String productFeatures;
-
-    /**
-     * 商品类目
-     * @ext 供应商按类目匹配生成策略
-     */
-    @NotNull
-    private AiEnum.ImageClassify imageContentType;
 
     /**
      * 商品首图张数

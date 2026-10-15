@@ -74,4 +74,15 @@ public class AiTaskCallLogContext {
      * 输入摘要
      */
     private String requestSummary;
+
+    /**
+     * 错误码
+     * @ext 供应商错误码或平台错误码, 发起前被拦截时取校验错误码
+     */
+    private String errorCode;
+
+    /**
+     * 链路追踪 ID
+     */
+    private String traceId;
 }

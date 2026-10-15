@@ -79,6 +79,18 @@ public class MaterialRepositoryImpl implements MaterialRepository {
     }
 
     @Override
+    public List<String> existsSourceBizNos(Long accountId, List<String> sourceBizNos) {
+        if (sourceBizNos == null || sourceBizNos.isEmpty()) {
+            return List.of();
+        }
+        return dao.selectList(new BaseLambdaQueryWrapper<MaterialDO>()
+                        .eq(MaterialDO::getAccountId, accountId)
+                        .isNotNull(MaterialDO::getSourceBizNo)
+                        .in(MaterialDO::getSourceBizNo, sourceBizNos))
+                .stream().map(MaterialDO::getSourceBizNo).filter(Objects::nonNull).distinct().toList();
+    }
+
+    @Override
     public int markDeleted(Long accountId, String materialNo) {
         return dao.delete(new BaseLambdaQueryWrapper<MaterialDO>()
                 .eq(MaterialDO::getAccountId, accountId)

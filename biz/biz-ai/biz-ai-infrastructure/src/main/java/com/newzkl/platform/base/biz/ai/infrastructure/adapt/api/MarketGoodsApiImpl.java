@@ -40,11 +40,11 @@ public class MarketGoodsApiImpl implements MarketGoodsApi {
     }
 
     @Override
-    public List<ChannelGoodsRecord> listListedRecords(List<Long> spuIds, Integer limit) {
+    public List<ChannelGoodsRecord> listListedRecords(List<Long> spuIds) {
         if (CollUtil.isEmpty(spuIds)) {
             return new ArrayList<>();
         }
-        List<ChannelGoodsRecordRpcVO> recordList = storeGoodsFacade.listListedRecords(ListedRecordRpcQuery.of(spuIds, limit));
+        List<ChannelGoodsRecordRpcVO> recordList = storeGoodsFacade.listListedRecords(ListedRecordRpcQuery.of(spuIds, 1));
         if (CollUtil.isEmpty(recordList)) {
             return new ArrayList<>();
         }

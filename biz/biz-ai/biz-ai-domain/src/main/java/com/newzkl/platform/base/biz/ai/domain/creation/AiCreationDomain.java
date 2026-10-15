@@ -5,6 +5,7 @@ import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiModelConfigApi;
+import com.newzkl.platform.base.biz.ai.domain.adapt.api.MaterialImportApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiTaskRepository;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.task.AiCreationRecordRes;
@@ -17,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -27,6 +29,7 @@ import java.util.stream.Collectors;
  * AI 创作记录领域服务
  *
  * <p>把生图与生视频任务装配为同一展示模型: 模型名批量回填、提示词按业务类型解析、视频结果扁平化集中此处;
+ * 素材库导入状态经本域端口批量回填;
  * 只读任务表, 不触发供应商调用, 不改动任务的资金与状态链路</p>
  */
 @Slf4j
@@ -56,6 +59,7 @@ public class AiCreationDomain {
 
     private final AiTaskRepository taskRepository;
     private final AiModelConfigApi modelConfigApi;
+    private final MaterialImportApi materialImportApi;
 
     /**
      * 分页查询创作记录
@@ -69,7 +73,7 @@ public class AiCreationDomain {
     public Page<AiCreationRecordRes> page(Long accountId, AiTaskQuery query) {
         Page<AiTaskDTO> dtoPage = taskRepository.page(query.getBizType(), accountId, query);
         Page<AiCreationRecordRes> resPage = new Page<>(dtoPage.getCurrent(), dtoPage.getSize(), dtoPage.getTotal());
-        resPage.setRecords(assemble(dtoPage.getRecords()));
+        resPage.setRecords(assemble(accountId, dtoPage.getRecords()));
         return resPage;
     }
 
@@ -86,23 +90,40 @@ public class AiCreationDomain {
         if (task == null) {
             throw new PlatformException(BaseErrorCode.NODATA.getCode(), "创作任务不存在");
         }
-        return toRes(task, modelNameOf(task));
+        return toRes(task, modelNameOf(task), uploadedTaskNos(accountId, List.of(task)));
     }
 
     /**
-     * 批量装配创作记录, 模型名一次回填
+     * 批量装配创作记录, 模型名与素材库导入状态一次回填
      *
-     * @param tasks 任务列表
+     * @param accountId 账号 ID
+     * @param tasks     任务列表
      * @return 创作记录列表
      */
-    private List<AiCreationRecordRes> assemble(List<AiTaskDTO> tasks) {
+    private List<AiCreationRecordRes> assemble(Long accountId, List<AiTaskDTO> tasks) {
         if (tasks == null || tasks.isEmpty()) {
             return List.of();
         }
         Set<Long> modelIds = tasks.stream().map(AiTaskDTO::getModelId).filter(Objects::nonNull)
                 .collect(Collectors.toSet());
         Map<Long, String> modelNames = modelConfigApi.modelNames(modelIds);
-        return tasks.stream().map(task -> toRes(task, modelNames.get(task.getModelId()))).toList();
+        Set<String> uploadedNos = uploadedTaskNos(accountId, tasks);
+        return tasks.stream().map(task -> toRes(task, modelNames.get(task.getModelId()), uploadedNos)).toList();
+    }
+
+    /**
+     * 批量取已转入素材库的任务号
+     *
+     * @param accountId 账号 ID
+     * @param tasks     任务列表
+     * @return 已转入素材库的任务号集合, 无任务号时为空集
+     */
+    private Set<String> uploadedTaskNos(Long accountId, List<AiTaskDTO> tasks) {
+        List<String> taskNos = tasks.stream().map(AiTaskDTO::getTaskNo).filter(StrUtil::isNotBlank).distinct().toList();
+        if (taskNos.isEmpty()) {
+            return Set.of();
+        }
+        return new HashSet<>(materialImportApi.importedTaskNos(accountId, taskNos));
     }
 
     /**
@@ -121,11 +142,12 @@ public class AiCreationDomain {
     /**
      * 任务实体 → 创作记录出参
      *
-     * @param task      任务
-     * @param modelName 模型名
+     * @param task              任务
+     * @param modelName         模型名
+     * @param uploadedTaskNos   已转入素材库的任务号集合
      * @return 创作记录
      */
-    private static AiCreationRecordRes toRes(AiTaskDTO task, String modelName) {
+    private static AiCreationRecordRes toRes(AiTaskDTO task, String modelName, Set<String> uploadedTaskNos) {
         AiCreationRecordRes res = new AiCreationRecordRes();
         res.setTaskNo(task.getTaskNo());
         res.setBizType(task.getBizType());
@@ -143,6 +165,7 @@ public class AiCreationDomain {
         }
         res.setErrorMsg(task.getErrorMsg());
         res.setCost(task.getCost());
+        res.setMaterialUploaded(uploadedTaskNos.contains(task.getTaskNo()));
         res.setCreateTime(task.getCreateTime());
         return res;
     }

@@ -38,12 +38,10 @@ public class AgentChatServiceImpl implements AgentChatService {
     public Flux<AiChatChunk> chatStream(AiAgentChatReq req) {
         return Flux.defer(() -> {
             sessionDomain.occupy(req.getSessionId());
-            long start = System.currentTimeMillis();
-            String callId = String.valueOf(SnowflakeGenerator.getSnowflakeId());
             return metered(req, Flux.defer(() -> {
                         sessionDomain.activate(req.getSessionId());
                         return strategyFactory.getStrategy(req.getAgentType()).chatStream(req);
-                    }), start, callId)
+                    }))
                     .doFinally(signal -> sessionDomain.release(req.getSessionId()));
         });
     }
@@ -51,9 +49,11 @@ public class AgentChatServiceImpl implements AgentChatService {
     /**
      * 记录本轮回答的实际消耗
      *
-     * <p>一轮对话可能包含多次 LLM 调用（判定 + 话术等），用量按轮累加后落一条记录
+     * <p>一轮对话可能包含多次 LLM 调用（判定 + 话术等），用量按轮累加后落一条记录</p>
      */
-    private Flux<AiChatChunk> metered(AiAgentChatReq req, Flux<AiChatChunk> flux, long start, String callId) {
+    private Flux<AiChatChunk> metered(AiAgentChatReq req, Flux<AiChatChunk> flux) {
+        long start = System.currentTimeMillis();
+        String callId = String.valueOf(SnowflakeGenerator.getSnowflakeId());
         AtomicReference<AiTokenUsage> usageRef = new AtomicReference<>();
         AtomicBoolean terminated = new AtomicBoolean();
         return flux

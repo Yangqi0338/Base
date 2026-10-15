@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.ai.domain.agent.strategy.shopping;
 
-import cn.hutool.core.collection.CollUtil;
 import cn.hutool.json.JSONObject;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.MarketGoodsApi;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.DemandSlots;
@@ -34,7 +33,7 @@ import java.util.Set;
  * 且完全无方向时最多追问一轮（靠对话历史重放判定）</p>
  * <p>C 端可见口径：向量库只承载平台审核通过且在架的商品，不判 C 端可见；
  * 召回后回查渠道商已上架铺货记录做筛选，无在架记录的商品不出卡</p>
- * <p>展示口径：命中商品后按渠道商铺货记录展开，同一商品最多 2 个在售来源，价格取各记录的渠道商售价，
+ * <p>展示口径：每商品仅取售价最低的一条在售来源出卡，价格取该记录的渠道商售价，
  * 预算过滤作用于记录价，供货价不得下发</p>
  * <p>每轮先把用户原话沉淀为意图数据，沉淀失败不影响主流程</p>
  *
@@ -59,14 +58,6 @@ public class ShoppingGuideChatStrategy extends AbsRetrievalChatStrategy {
     /** 候选过采样倍数（价格过滤在展开后执行，需要更大候选量）
      */
     private static final int CANDIDATE_FACTOR = 3;
-
-    /** 单个商品最多展开的在售来源数
-     */
-    private static final int MAX_SOURCE_PER_SPU = 2;
-
-    /** 单轮展开查询的条数上限（防止大批量返回）
-     */
-    private static final int RECORD_QUERY_LIMIT = 200;
 
     /** 元到分的换算系数
      */
@@ -151,7 +142,7 @@ public class ShoppingGuideChatStrategy extends AbsRetrievalChatStrategy {
     }
 
     /**
-     * 检索命中 → 展示单元（按渠道商铺货记录展开，同一商品最多 2 条在售来源）
+     * 检索命中 → 展示单元（每商品取售价最低的在售来源出卡，按命中顺序展开保证相似度高的商品排前）
      */
     @Override
     protected List<DisplayProduct> expand(List<VectorStoreGateway.VectorSearchResult> hits, DemandSlots slots) {
@@ -163,37 +154,25 @@ public class ShoppingGuideChatStrategy extends AbsRetrievalChatStrategy {
             }
         }
         if (hitMap.isEmpty()) {
-            return new ArrayList<>();
+            return List.of();
         }
         List<ChannelGoodsRecord> records;
         try {
-            records = marketGoodsApi.listListedRecords(new ArrayList<>(hitMap.keySet()), RECORD_QUERY_LIMIT);
+            records = marketGoodsApi.listListedRecords(new ArrayList<>(hitMap.keySet()));
         } catch (Exception e) {
             log.warn("导购在售来源查询失败: {}", e.getMessage());
-            return new ArrayList<>();
+            return List.of();
         }
-        if (CollUtil.isEmpty(records)) {
-            return new ArrayList<>();
-        }
-        // 查询结果已按商品升序、同商品按售价升序，分组时直接截断到每个商品的上限
-        Map<Long, List<ChannelGoodsRecord>> recordMap = new LinkedHashMap<>();
+        // 端口契约：每商品仅返回售价最低的一条在售记录
+        Map<Long, ChannelGoodsRecord> recordMap = new LinkedHashMap<>();
         for (ChannelGoodsRecord record : records) {
-            List<ChannelGoodsRecord> spuRecords = recordMap.computeIfAbsent(record.getSpuId(), key -> new ArrayList<>());
-            if (spuRecords.size() < MAX_SOURCE_PER_SPU) {
-                spuRecords.add(record);
-            }
+            recordMap.put(record.getSpuId(), record);
         }
-        // 按命中顺序展开，保证相似度高的商品排在前面
         List<DisplayProduct> items = new ArrayList<>();
         for (Map.Entry<Long, VectorStoreGateway.VectorSearchResult> entry : hitMap.entrySet()) {
-            List<ChannelGoodsRecord> spuRecords = recordMap.get(entry.getKey());
-            if (CollUtil.isEmpty(spuRecords)) {
-                continue;
-            }
-            for (ChannelGoodsRecord record : spuRecords) {
-                if (withinBudget(slots, record.getSellPriceCent())) {
-                    items.add(toDisplayProduct(entry.getValue(), record));
-                }
+            ChannelGoodsRecord record = recordMap.get(entry.getKey());
+            if (record != null && withinBudget(slots, record.getSellPriceCent())) {
+                items.add(toDisplayProduct(entry.getValue(), record));
             }
         }
         return items;
@@ -236,16 +215,13 @@ public class ShoppingGuideChatStrategy extends AbsRetrievalChatStrategy {
     }
 
     /**
-     * 记录售价是否落在用户预算内（未给预算时不过滤，售价缺失视为不出卡）
+     * 记录售价是否落在用户预算内（未给预算时不过滤）
      *
      * @param slots         需求槽位
      * @param sellPriceCent 铺货记录售价（分）
      * @return 是否出卡
      */
     private static boolean withinBudget(DemandSlots slots, Long sellPriceCent) {
-        if (sellPriceCent == null) {
-            return false;
-        }
         if (slots.getPriceMin() != null && sellPriceCent < slots.getPriceMin() * CENT_PER_YUAN) {
             return false;
         }
@@ -265,7 +241,7 @@ public class ShoppingGuideChatStrategy extends AbsRetrievalChatStrategy {
         Object categoryName = hit.metadata().get("categoryName");
         Object brandName = hit.metadata().get("brandName");
         Map<String, Object> card = new LinkedHashMap<>();
-        // 铺货记录 ID 是同商品多卡的唯一键，渠道商与门店供前端区分来源
+        // 铺货记录 ID 作为卡片唯一键，渠道商与门店供前端区分来源
         card.put("storeGoodsId", record.getStoreGoodsId());
         card.put("spuId", record.getSpuId());
         card.put("spuName", title);

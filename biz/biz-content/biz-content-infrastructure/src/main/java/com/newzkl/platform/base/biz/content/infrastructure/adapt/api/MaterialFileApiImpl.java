@@ -21,19 +21,14 @@ import org.springframework.stereotype.Component;
  * <p>前端直传只提交地址, 本类剥离平台存储域名取对象键后向存储侧回读,
  * 非平台存储域或对象不存在一律拒绝, 避免外链或空链入库</p>
  *
- * <p>区域固定华南(z2), 与平台 bucket 一致; 对象键目录前缀 {@code material/} 由前端直传时遵循,
- * 仅告警不拒绝, 归属校验由存储域前缀承担</p>
+ * <p>区域固定华南(z2), 与平台 bucket 一致; 对象归属校验由存储域前缀承担,
+ * 对象键目录前缀不做约定</p>
  *
  * @author Reach
  */
 @Slf4j
 @Component
 public class MaterialFileApiImpl implements MaterialFileApi {
-
-    /**
-     * 素材对象键约定目录前缀
-     */
-    private static final String KEY_PREFIX = "material/";
 
     @Override
     public MaterialFileMeta verify(String url) {
@@ -64,9 +59,6 @@ public class MaterialFileApiImpl implements MaterialFileApi {
         key = StrUtil.removePrefix(key, "/");
         if (StrUtil.isBlank(key)) {
             throw new BusinessException(BaseErrorCode.PARAM, "素材地址不合法");
-        }
-        if (!key.startsWith(KEY_PREFIX)) {
-            log.warn("素材对象键前缀不符合约定, 仍按平台对象登记 key={}", key);
         }
         return key;
     }

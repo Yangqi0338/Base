@@ -64,6 +64,17 @@ public interface MaterialRepository {
     List<String> existsUrls(Long accountId, List<String> urls);
 
     /**
+     * 查账号下已登记 AI 素材的来源业务号
+     *
+     * <p>供他域判定某条生成任务是否已转入素材库</p>
+     *
+     * @param accountId     账号 ID
+     * @param sourceBizNos  来源业务号(生成任务号)列表
+     * @return 已登记的业务号集合, 去重
+     */
+    List<String> existsSourceBizNos(Long accountId, List<String> sourceBizNos);
+
+    /**
      * 逻辑删除素材
      *
      * @param accountId  账号 ID

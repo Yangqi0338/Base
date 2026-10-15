@@ -179,7 +179,8 @@ public class AiImageDomain {
      * 发起生图任务
      *
      * <p>先判余额(不足直接引导充值, 不落任务不扣费) → 落任务 → 预扣营销金 → 提交供应商(失败重试 1 次,
-     * 仍失败返还并置失败); 同账号同幂等键复用已有任务, 不重复扣费</p>
+     * 仍失败返还并置失败); 同账号同幂等键复用已有任务, 不重复扣费; 前置校验被拦(未触达供应商)同样落一条
+     * 0 成本 0 营收调用日志</p>
      *
      * @param accountId 账号 ID
      * @param req       发起请求
@@ -192,22 +193,30 @@ public class AiImageDomain {
                     exist.getCost(), walletApi.marketingBalance(accountId), "请勿重复提交");
         }
 
-        com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO sceneConfig =
-                modelConfigApi.requireImageScene(req.getModelId(), req.getScene().name());
-        AiImageSceneStrategy strategy = strategyFactory.get(req.getScene());
-        String itemDescription = promptResolver.resolve(req.getScene(), req.getItemDescription());
-        AiImageDrawCommand command = strategy.build(req, itemDescription);
-        command = applySceneDefaults(command, req, sceneConfig);
-        validateSceneConfig(command, sceneConfig);
-        validateImageMeta(command, sceneConfig);
-        AiImagePrice quote = quote(command);
-        if (!quote.positive()) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "生图单价未配置或出图张数为0");
-        }
+        AiImageDrawCommand command;
+        AiImagePrice quote;
+        try {
+            com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO sceneConfig =
+                    modelConfigApi.requireImageScene(req.getModelId(), req.getScene().name());
+            AiImageSceneStrategy strategy = strategyFactory.get(req.getScene());
+            String itemDescription = promptResolver.resolve(req.getScene(), req.getItemDescription());
+            command = strategy.build(req, itemDescription);
+            command = applySceneDefaults(command, req, sceneConfig);
+            validateSceneConfig(command, sceneConfig);
+            validateImageMeta(command, sceneConfig);
+            quote = quote(command);
+            if (!quote.positive()) {
+                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "生图单价未配置或出图张数为0");
+            }
 
-        // TODO 商品图有效性校验(格式 jpg/png/webp、大小与分辨率下限): 上传走平台通用通道, 此处暂只校验非空
-        if (walletApi.marketingBalance(accountId).smallerThan(quote.getRevenue())) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "营销金余额不足，请先充值");
+            // TODO 商品图有效性校验(格式 jpg/png/webp、大小与分辨率下限): 上传走平台通用通道, 此处暂只校验非空
+            if (walletApi.marketingBalance(accountId).smallerThan(quote.getRevenue())) {
+                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "营销金余额不足，请先充值");
+            }
+        } catch (PlatformException e) {
+            // 未触达供应商即被拦下: 落一条 0 成本 0 营收日志, 异常照常抛给调用方
+            recordIntercept(accountId, req, e);
+            throw e;
         }
 
         // TODO 生成前内容审核: 提示词模板 + 上传商品图一起过审, 先审后调, 不过审不扣费不调模型
@@ -771,6 +780,41 @@ public class AiImageDomain {
     }
 
     /**
+     * 落一条发起前被拦截的调用日志
+     *
+     * <p>请求在触达供应商前被参数/配置/余额校验拦下, 无任务号, 成本与营收均为 0;
+     * 日志属旁路审计, 落库失败只记日志, 不得改变抛给调用方的校验异常</p>
+     *
+     * @param accountId 账号 ID
+     * @param req       发起请求
+     * @param e         拦截异常
+     */
+    private void recordIntercept(Long accountId, AiImageDrawRequest req, PlatformException e) {
+        try {
+            AiEnum.ImageScene scene = req.getScene();
+            AiTaskCallLogContext context = new AiTaskCallLogContext(BIZ_TYPE, accountId, null,
+                    scene != null ? scene.name() : null, scene != null ? scene.getValue() : null,
+                    MODEL_IMAGE_API, Money.ZERO, Money.ZERO, null, null,
+                    interceptSummary(req), e.getCode(), null);
+            callLogDomain.recordRejected(context, e.getMessage());
+        } catch (Exception ex) {
+            log.warn("生图拦截日志落库失败 accountId={}, {}", accountId, ex.getMessage());
+        }
+    }
+
+    /**
+     * 拦截场景的输入摘要(场景展示名 + 描述截断)
+     *
+     * @param req 发起请求
+     * @return 摘要文本
+     */
+    private static String interceptSummary(AiImageDrawRequest req) {
+        AiEnum.ImageScene scene = req.getScene();
+        return StrUtil.format("{}|{}", scene != null ? scene.getValue() : null,
+                StrUtil.maxLength(req.getItemDescription(), SUMMARY_MAX_LENGTH));
+    }
+
+    /**
      * 提交阶段日志上下文(定价与张数按绘制指令快照)
      *
      * @param command   绘制指令
@@ -783,7 +827,8 @@ public class AiImageDomain {
                                                       String taskNo, AiImagePrice quote) {
         return new AiTaskCallLogContext(BIZ_TYPE, accountId, taskNo,
                 command.getScene().name(), command.getScene().getValue(), MODEL_IMAGE_API,
-                quote.getModelCost(), quote.getRevenue(), AiImagePricingRule.quantity(command), null, summaryOf(command));
+                quote.getModelCost(), quote.getRevenue(), AiImagePricingRule.quantity(command), null, summaryOf(command),
+                null, null);
     }
 
     /**
@@ -796,7 +841,7 @@ public class AiImageDomain {
         return new AiTaskCallLogContext(BIZ_TYPE, task.getAccountId(), task.getTaskNo(),
                 task.getScene(), sceneValue(task.getScene()), MODEL_IMAGE_API,
                 task.getModelCost(), task.getCost(), task.getQuantity(),
-                task.getProviderTaskId(), task.getRequestParams());
+                task.getProviderTaskId(), task.getRequestParams(), null, task.getProviderTraceId());
     }
 
     /**

@@ -26,6 +26,12 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class SpuPostDocument {
 
+    /**
+     * 主图点 ID 后缀
+     * @ext 与文本点 ID（裸 spuId）区分的约定标记
+     */
+    private static final String IMAGE_POINT_SUFFIX = "#img";
+
     // ==================== 向量检索字段（@EmbedField）====================
 
     /**
@@ -189,7 +195,17 @@ public class SpuPostDocument {
      * @return 主图 point 标识
      */
     public static String imagePointIdOf(Long spuId) {
-        return spuId + "#img";
+        return spuId + IMAGE_POINT_SUFFIX;
+    }
+
+    /**
+     * 是否为主图点标识
+     *
+     * @param pointId 点标识
+     * @return true 表示主图点
+     */
+    public static boolean isImagePointId(String pointId) {
+        return pointId != null && pointId.endsWith(IMAGE_POINT_SUFFIX);
     }
 
     /**
