@@ -29,7 +29,8 @@
         select
         ${query.fieldSQL}
         from `order` t
-        where t.del_flag = 0 and ${ew.pureSqlSegment}
+        where t.del_flag = 0
+        ${ew.pureSqlSegment}
         ${query.groupSQL}
     </select>
 

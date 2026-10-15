@@ -395,7 +395,7 @@ public class BaseQueryWrapper<T> extends QueryWrapper<T> {
     public String getPureSqlSegment() {
         String customSqlSegment = super.getCustomSqlSegment();
         if (customSqlSegment.startsWith(Constants.WHERE)) {
-            customSqlSegment = StrUtil.replace(customSqlSegment, Constants.WHERE, "");
+            customSqlSegment = StrUtil.replace(customSqlSegment, Constants.WHERE, Constants.AND);
         }
         return customSqlSegment;
     }
