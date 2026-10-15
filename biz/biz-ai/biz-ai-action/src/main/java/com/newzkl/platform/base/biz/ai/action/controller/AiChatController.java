@@ -57,10 +57,7 @@ public class AiChatController {
     @PostMapping("/opening")
     @ApiPending
     public PlatformResult<AiOpeningRes> opening(@Valid @RequestBody AiOpeningReq req) {
-        AiEnum.AgentType type = AiEnum.AgentType.getByPrefix(req.getAgentType());
-        if (type == null) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "不支持的 Agent 类型");
-        }
+        AiEnum.AgentType type = agentType(req.getAgentType());
         AiSession session = sessionDomain.resolve(
                 SecurityUtils.getAccountId(), type, SecurityUtils.getClient(), null);
         return PlatformResult.success(new AiOpeningRes(
@@ -78,10 +75,7 @@ public class AiChatController {
     @PostMapping("/clear")
     @ApiPending
     public PlatformResult<AiOpeningRes> clear(@Valid @RequestBody AiOpeningReq req) {
-        AiEnum.AgentType type = AiEnum.AgentType.getByPrefix(req.getAgentType());
-        if (type == null) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "不支持的 Agent 类型");
-        }
+        AiEnum.AgentType type = agentType(req.getAgentType());
         AiSession session = sessionDomain.reset(
                 SecurityUtils.getAccountId(), type, SecurityUtils.getClient());
         if (session == null) {
@@ -122,7 +116,7 @@ public class AiChatController {
      * SSE 接线：解析会话并下发首帧，再订阅对话用例的增量流，转发为 delta/markdown/products/done 事件
      */
     private AiSseEmitter doStream(AiEnum.AgentType type, AiChatReq req) {
-        AiSseEmitter sse = new AiSseEmitter(120_000L);
+        AiSseEmitter sse = new AiSseEmitter();
 
         Long accountId = SecurityUtils.getAccountId();
         AccountEnum.Identity identity = SecurityUtils.getIdentity();
@@ -162,14 +156,21 @@ public class AiChatController {
         return new BaseSubscriber<>() {
             @Override
             protected void hookOnNext(AiChatChunk chunk) {
-                sendDelta(sse, chunk);
+                try {
+                    // 商品卡片优先下发，空文本由发射器跳过
+                    sse.sendProducts(chunk.products());
+                    sse.sendDelta(chunk.content());
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
             }
 
             @Override
             protected void hookOnError(Throwable error) {
                 log.error("AI 流式对话失败: agentType={}", type, error);
                 try {
-                    sse.sendError(clientMessage(error));
+                    // 仅业务异常透出原文，其余统一兜底，避免暴露系统内部信息
+                    sse.sendError(error instanceof PlatformException ? error.getMessage() : FALLBACK_ERROR);
                 } catch (Exception ignored) {
                 }
                 sse.sendDone();
@@ -187,26 +188,13 @@ public class AiChatController {
     }
 
     /**
-     * 错误帧文案（仅业务异常透出原文，其余统一兜底，避免暴露系统内部信息）
+     * 请求参数 → Agent 类型（不支持的类型直接拒绝）
      */
-    private String clientMessage(Throwable e) {
-        return e instanceof PlatformException ? e.getMessage() : FALLBACK_ERROR;
-    }
-
-    /**
-     * 转发单个增量（商品卡片优先下发，空文本跳过）
-     */
-    private void sendDelta(AiSseEmitter sse, AiChatChunk chunk) {
-        try {
-            if (chunk.products() != null && !chunk.products().isEmpty()) {
-                sse.sendProducts(chunk.products());
-            }
-            String content = chunk.content() != null ? chunk.content() : "";
-            if (!content.isEmpty()) {
-                sse.sendDelta(content);
-            }
-        } catch (Exception e) {
-            throw new RuntimeException(e);
+    private AiEnum.AgentType agentType(String agentType) {
+        AiEnum.AgentType type = AiEnum.AgentType.getByPrefix(agentType);
+        if (type == null) {
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "不支持的 Agent 类型");
         }
+        return type;
     }
 }

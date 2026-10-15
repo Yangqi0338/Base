@@ -82,18 +82,17 @@ public class BiQueryPipeline {
         if (metas.isEmpty()) {
             return stop(NO_DATA_REPLY, null);
         }
-        Map<String, String> labels = resultRenderer.fieldLabels(metas);
 
         AiChatChunk queryChunk = chatGateway.complete(AiChatRequest.of(
                 promptBuilder.queryMessages(req.getIdentity(), metas, req.getMessage())));
         log.info("BI 第一轮 AI 返回: {}", queryChunk.content());
 
         return Flux.just(new AiChatChunk("", null, queryChunk.usage()))
-                .concatWith(Flux.defer(() -> executeQuery(req, dataProvider, metas, labels, queryChunk.content())));
+                .concatWith(Flux.defer(() -> executeQuery(req, dataProvider, metas, queryChunk.content())));
     }
 
     private Flux<AiChatChunk> executeQuery(AiAgentChatReq req, BiDataProvider dataProvider,
-                                           List<BiTableMeta> metas, Map<String, String> labels, String content) {
+                                           List<BiTableMeta> metas, String content) {
         BiQueryRequest query = queryValidator.parse(content);
         if (query == null) {
             return stop(content, null);
@@ -118,6 +117,7 @@ public class BiQueryPipeline {
             return stop(EMPTY_RESULT_REPLY, null);
         }
 
+        Map<String, String> labels = resultRenderer.fieldLabels(metas);
         String table = resultRenderer.renderTable(rows, labels, query);
         AiChatRequest summaryRequest = AiChatRequest.of(
                 promptBuilder.summaryMessages(req.getMessage(), query, rows, labels));
@@ -130,9 +130,13 @@ public class BiQueryPipeline {
                     }
                 })
                 .concatWith(Flux.defer(() -> {
-                    String ending = summary.toString().isBlank()
-                            ? (table.isBlank() ? "暂无相关数据" : table)
-                            : (table.isBlank() ? "" : "\n\n" + table);
+                    // 解读为空时只发表格（表格也为空给占位话术），否则解读后追加表格
+                    String ending;
+                    if (summary.toString().isBlank()) {
+                        ending = table.isBlank() ? "暂无相关数据" : table;
+                    } else {
+                        ending = table.isBlank() ? "" : "\n\n" + table;
+                    }
                     return stop(ending, null);
                 }));
     }

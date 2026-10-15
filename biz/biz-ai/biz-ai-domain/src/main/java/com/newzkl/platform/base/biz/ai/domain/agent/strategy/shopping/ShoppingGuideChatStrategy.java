@@ -163,17 +163,17 @@ public class ShoppingGuideChatStrategy extends AbsRetrievalChatStrategy {
             }
         }
         if (hitMap.isEmpty()) {
-            return new ArrayList<>();
+            return List.of();
         }
         List<ChannelGoodsRecord> records;
         try {
             records = marketGoodsApi.listListedRecords(new ArrayList<>(hitMap.keySet()), RECORD_QUERY_LIMIT);
         } catch (Exception e) {
             log.warn("导购在售来源查询失败: {}", e.getMessage());
-            return new ArrayList<>();
+            return List.of();
         }
-        if (CollUtil.isEmpty(records)) {
-            return new ArrayList<>();
+        if (records.isEmpty()) {
+            return List.of();
         }
         // 查询结果已按商品升序、同商品按售价升序，分组时直接截断到每个商品的上限
         Map<Long, List<ChannelGoodsRecord>> recordMap = new LinkedHashMap<>();

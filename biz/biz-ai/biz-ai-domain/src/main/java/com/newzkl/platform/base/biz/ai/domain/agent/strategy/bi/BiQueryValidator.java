@@ -59,9 +59,9 @@ public class BiQueryValidator {
             JSONObject obj = JSONUtil.parseObj(json);
             return new BiQueryRequest(
                     obj.getStr("className"),
-                    strList(obj, "selectFields"),
+                    LlmJsonSupport.strList(obj.getJSONArray("selectFields")),
                     parseConditions(obj.getJSONArray("conditions")),
-                    strList(obj, "groupByFields"),
+                    LlmJsonSupport.strList(obj.getJSONArray("groupByFields")),
                     parseOrderBy(obj.getJSONArray("orderBy")),
                     obj.getInt("limit"),
                     parseTime(obj.getStr("dateFrom")),
@@ -175,17 +175,6 @@ public class BiQueryValidator {
                 .map(JSONObject.class::cast)
                 .map(o -> new OrderBy(o.getStr("field"), o.getStr("direction")))
                 .toList();
-    }
-
-    /**
-     * JSON 数组 → 字符串列表
-     */
-    private List<String> strList(JSONObject obj, String key) {
-        JSONArray arr = obj.getJSONArray(key);
-        if (arr == null || arr.isEmpty()) {
-            return List.of();
-        }
-        return arr.toList(String.class);
     }
 
     /**
