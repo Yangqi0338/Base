@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.content.facade.model;
 
-import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -19,13 +20,13 @@ public class MaterialFileRpcQuery1 implements Serializable {
     /**
      * 账号 ID
      */
-    @NotBlank
+    @NotNull
     private Long accountId;
 
     /**
      * 来源业务号(生成任务号)列表
      */
-    @NotBlank
+    @NotEmpty
     private List<String> sourceBizNos;
 
     /**
