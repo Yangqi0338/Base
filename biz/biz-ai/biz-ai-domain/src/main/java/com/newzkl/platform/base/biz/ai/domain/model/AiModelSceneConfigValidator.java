@@ -11,7 +11,6 @@ import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 
 import java.util.Collection;
-import java.util.List;
 import java.util.Set;
 
 /**
@@ -30,12 +29,6 @@ public final class AiModelSceneConfigValidator {
      * 商品套图扩展配置允许的键
      */
     private static final Set<String> EXT_KEYS_SUIT = Set.of("supportedTaskQualities", "imageTypes");
-
-    /**
-     * 白底图商品类目码值全集
-     * @ext 类目枚举已随新 API 移除, 临时置空放行, 待场景配置结构重定义后替换
-     */
-    private static final Set<Integer> CATEGORY_CODES = Set.of();
 
     private AiModelSceneConfigValidator() {
     }
@@ -185,12 +178,6 @@ public final class AiModelSceneConfigValidator {
         if (!allowedKeys.containsAll(json.keySet())) {
             reject(code, "扩展配置包含不支持的键 " + json.keySet());
         }
-        if (code == AiEnum.ModelSceneCode.WHITE_BG) {
-            checkCodes(code, "支持类目", json.getJSONArray("supportedCategories"), CATEGORY_CODES);
-            return;
-        }
-        checkCodes(code, "支持质量档", json.getJSONArray("supportedTaskQualities"),
-                Set.of());
         JSONArray imageTypes = json.getJSONArray("imageTypes");
         if (imageTypes != null) {
             for (Object item : imageTypes) {
@@ -204,17 +191,6 @@ public final class AiModelSceneConfigValidator {
                 }
                 checkOutputSizeMax(code, type.get("outputSizeMax"));
             }
-        }
-    }
-
-    // 校验码值集合是否为允许集合子集
-    private static void checkCodes(AiEnum.ModelSceneCode code, String label, JSONArray array, Set<Integer> allowed) {
-        if (array == null) {
-            return;
-        }
-        List<Integer> values = array.toList(Integer.class);
-        if (!allowed.containsAll(values)) {
-            reject(code, label + "仅支持 " + allowed);
         }
     }
 

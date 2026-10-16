@@ -54,12 +54,6 @@ public final class AiModelSceneCapability {
     public static final int DETAIL_IMAGE_OUTPUT_SIZE_MAX = 8;
 
     /**
-     * 允许的生图质量档
-     * @ext 1 均衡, 2 效果更优; 商品套图使用
-     */
-    public static final Set<Integer> TASK_QUALITIES = Set.of(1, 2);
-
-    /**
      * 允许的商详套图出图类型
      * @ext 1 商品首图, 2 模特上身图, 3 服装平铺图, 4 服装细节图, 5 商详套图, 6 卖点详解图
      */
