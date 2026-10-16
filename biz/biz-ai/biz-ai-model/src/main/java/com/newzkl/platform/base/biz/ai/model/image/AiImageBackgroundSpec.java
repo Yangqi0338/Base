@@ -7,7 +7,7 @@ import lombok.NoArgsConstructor;
 /**
  * 商品换背景专属参数
  *
- * <p>从绘制请求/指令中拆出, 避免换背景的商品类目与背景来源稀释通用字段</p>
+ * <p>从绘制请求/指令中拆出, 避免换背景的广告文案稀释通用字段</p>
  */
 @Data
 @NoArgsConstructor
