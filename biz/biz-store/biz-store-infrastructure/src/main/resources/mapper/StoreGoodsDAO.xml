@@ -2,29 +2,6 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.newzkl.platform.base.biz.store.infrastructure.dao.StoreGoodsDAO">
 
-    <!-- 查询铺货商品信息 (迁移自 new-scm StoreDistributionDAO.xml 的 queryGoodsDistribution) -->
-    <select id="queryGoodsDistribution"
-            resultType="com.newzkl.platform.base.biz.store.model.vo.DistributionGoodsInfoVO">
-        select sp.sale_price as sellPrice,sp.unit_price as unitPrice,
-        sp.name,sp.img, sp.title,sp.deliver_time_type as deliverTimeType,
-        sp.max_deliver_day as maxDeliverDay,mgr.market_id, sp.category_id as categoryId
-        from spu sp
-        left join market_relation mgr on mgr.target_id = sp.id and relation_type = 2
-        where spu.id = #{goodsId} and
-            exists(select 1 from market_relation where target_id =  #{channelId} and market_id = mgr.market_id and relation_type = 1)
-        limit 1
-    </select>
-
-    <!-- 查询铺货商品sku信息 (迁移自 new-scm StoreDistributionDAO.xml 的 queryGoodsDistributionSku) -->
-    <select id="queryGoodsDistributionSku"
-            resultType="com.newzkl.platform.base.biz.store.model.vo.DistributionGoodsInfoVO">
-        select s.id as skuId,s.sale_price as sellPrice,s.unit_price,sp.name,sp.img,sp.title,
-        sp.deliver_time_type as deliverTimeType,sp.max_deliver_day as maxDeliverDay,
-        sp.category_id as categoryId
-        from sku s left join spu sp on s.spu_id = sp.id
-        where s.spu_id = #{goodsId}
-    </select>
-
     <!-- 查询门店铺货商品的分类列表 (迁移自 new-scm StoreDistributionDAO.xml 的 queryDistributionGoodsCategory) -->
     <select id="queryDistributionGoodsCategory"
             resultType="com.newzkl.platform.base.biz.store.model.vo.DistributionCategoryVO">

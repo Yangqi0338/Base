@@ -12,6 +12,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -31,28 +32,28 @@ class FacadeContractValidatorTest {
 
     @Test
     void compliantSignaturePasses() {
-        assertDoesNotThrow(() -> FacadeContractValidator.checkSignature(GoodFacade.class));
+        assertNull(FacadeContractValidator.signatureViolation(GoodFacade.class));
     }
 
     @Test
-    void basicTypeParamsRejectedWithAllViolations() {
-        IllegalStateException e = assertThrows(IllegalStateException.class,
-                () -> FacadeContractValidator.checkSignature(BadFacade.class));
-        assertTrue(e.getMessage().contains("byId#arg0"));
-        assertTrue(e.getMessage().contains("byIds#arg0"));
-        assertTrue(e.getMessage().contains("byState#arg0"));
-        assertTrue(e.getMessage().contains("byPlain#arg0"));
-        assertTrue(e.getMessage().contains("mixed#arg0"));
-        assertFalse(e.getMessage().contains("mixed#arg1"));
+    void basicTypeParamsReportedWithAllViolationsOnce() {
+        String violation = FacadeContractValidator.signatureViolation(BadFacade.class);
+        assertTrue(violation.contains("byId#arg0"));
+        assertTrue(violation.contains("byIds#arg0"));
+        assertTrue(violation.contains("byState#arg0"));
+        assertTrue(violation.contains("byPlain#arg0"));
+        assertTrue(violation.contains("mixed#arg0"));
+        assertFalse(violation.contains("mixed#arg1"));
+        assertNull(FacadeContractValidator.signatureViolation(BadFacade.class));
     }
 
     @Test
-    void injectionWithoutRpcReferenceRejected() throws NoSuchFieldException {
-        assertThrows(IllegalStateException.class, () -> FacadeContractValidator.checkInjection("holder",
-                Holder.class.getDeclaredField("autowired")));
-        assertDoesNotThrow(() -> FacadeContractValidator.checkInjection("holder",
+    void injectionWithoutRpcReferenceReported() throws NoSuchFieldException {
+        assertTrue(FacadeContractValidator.injectionViolation("holder",
+                Holder.class.getDeclaredField("autowired")).contains("必须使用 @RpcReference 注入"));
+        assertNull(FacadeContractValidator.injectionViolation("holder",
                 Holder.class.getDeclaredField("referenced")));
-        assertDoesNotThrow(() -> FacadeContractValidator.checkInjection("holder",
+        assertNull(FacadeContractValidator.injectionViolation("holder",
                 Holder.class.getDeclaredField("other")));
     }
 

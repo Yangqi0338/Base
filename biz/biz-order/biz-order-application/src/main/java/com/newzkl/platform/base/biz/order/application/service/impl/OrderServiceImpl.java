@@ -386,7 +386,6 @@ public class OrderServiceImpl implements OrderService {
     public List<OrderStateCountVO> countOrderState(OrderQuery orderQuery) {
         // 各状态数量: 库内状态计数 + 退款中(退款表单独统计) 并入
         Map<OrderEnum.State, Integer> countMap = orderRepository.stateCountMap(orderQuery);
-        countMap.put(OrderEnum.State.REFUNDING, refundRepository.countTotalRefunding(orderQuery));
 
         // 按枚举全量输出, 未命中的状态兜底 0
         return Arrays.stream(OrderEnum.State.values())

@@ -3,10 +3,14 @@ package com.newzkl.platform.base.biz.market.application;
 import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.biz.market.domain.relation.GoodsRelationDomain;
 import com.newzkl.platform.base.biz.market.facade.GoodsRelationFacade;
+import com.newzkl.platform.base.biz.market.facade.GoodsDistributionFacade;
 import com.newzkl.platform.base.biz.market.facade.model.ChannelSelectionScopeVO;
+import com.newzkl.platform.base.biz.market.facade.model.GoodsDistributionRpcQuery;
+import com.newzkl.platform.base.biz.market.facade.model.GoodsDistributionVO;
 import com.newzkl.platform.base.biz.market.facade.model.SelectionScopeRpcQuery;
 import com.newzkl.platform.base.biz.market.facade.model.SpuMarketRpcQuery;
 import com.newzkl.platform.base.biz.market.model.dto.relation.ChannelSelectionScopeDTO;
+import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsDistributionDTO;
 import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsRelationQuery;
 import com.newzkl.platform.base.biz.market.model.dto.relation.MarketGoodsRelationDTO;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.GoodsRelationEnum;
@@ -27,7 +31,7 @@ import java.util.Map;
  */
 @Service
 @RequiredArgsConstructor
-public class GoodsRelationProvider implements GoodsRelationFacade {
+public class GoodsRelationProvider implements GoodsRelationFacade, GoodsDistributionFacade {
 
     private final GoodsRelationDomain goodsRelationDomain;
 
@@ -64,5 +68,19 @@ public class GoodsRelationProvider implements GoodsRelationFacade {
         }
         grouped.forEach((spuId, marketIds) -> spuMarketMap.put(spuId, new ArrayList<>(marketIds)));
         return spuMarketMap;
+    }
+
+    @Override
+    public GoodsDistributionVO queryGoodsDistribution(GoodsDistributionRpcQuery query) {
+        GoodsDistributionDTO dto = goodsRelationDomain.queryGoodsDistribution(query.getChannelId(), query.getSpuId());
+        if (dto == null) {
+            return null;
+        }
+        GoodsDistributionVO vo = new GoodsDistributionVO();
+        vo.setPalletScope(dto.getPalletScope());
+        vo.setSpu(dto.getSpu());
+        vo.setSkuList(dto.getSkuList());
+        vo.setMarketId(dto.getMarketId());
+        return vo;
     }
 }

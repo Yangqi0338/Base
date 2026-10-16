@@ -6,6 +6,7 @@ import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.GoodsApi;
+import com.newzkl.platform.base.biz.store.domain.adapt.api.MarketApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreGoodsRepository;
 import com.newzkl.platform.base.biz.store.domain.storeGoods.StoreGoodsDomain;
 import com.newzkl.platform.base.biz.store.model.dto.StateNotifyDTO;
@@ -50,6 +51,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
 
     private final StoreGoodsRepository storeGoodsRepository;
     private final GoodsApi goodsApi;
+    private final MarketApi marketApi;
     /** 商品销量提供方(反向扩展点): 未装配时跳过销量回填 */
     private final ObjectProvider<GoodsSalesProvider> goodsSalesProvider;
 
@@ -116,15 +118,12 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     @Override
     public void goodsDistribution(Long channelId, Long goodsId) {
         // 查询商品信息，若不是自营商品，必须有选品数据支持,若查不到市场id则判定为未选品
-        DistributionGoodsInfoVO distributionGoodsInfoVO = storeGoodsRepository.queryGoodsDistribution(goodsId, channelId);
-        if (distributionGoodsInfoVO == null) {
+        List<DistributionGoodsInfoVO> distributionGoodsInfos = marketApi.queryGoodsDistribution(channelId, goodsId);
+        if (CollUtil.isEmpty(distributionGoodsInfos)) {
             throw new PlatformException(MarketErrorCode.NOT_EXIST_OR_STATE_ERROR);
         }
 
         List<StoreGoodsDTO> storeGoodsList = new ArrayList<>();
-        storeGoodsList.add(buildStoreGoods(distributionGoodsInfoVO, channelId, goodsId));
-        // 查询商品对应的sku信息
-        List<DistributionGoodsInfoVO> distributionGoodsInfos = storeGoodsRepository.queryGoodsDistributionSku(goodsId);
         distributionGoodsInfos.forEach(x -> {
             storeGoodsList.add(buildStoreGoods(x, channelId, goodsId));
         });

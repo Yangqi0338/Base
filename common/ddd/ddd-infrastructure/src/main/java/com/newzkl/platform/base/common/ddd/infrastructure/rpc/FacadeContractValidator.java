@@ -20,7 +20,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>三项约束统一入口: ① facade 字段必须 {@link RpcReference} 注入; ② facade 方法入参只准非基础类对象或
  * {@code Collection<非基础类对象>}, 且对象必须实现 {@link Serializable}; ③ 每次调用前用
  * {@link CommonUtil#validate(Object, Class[])} 校验入参。①② 启动期由 {@link RpcReferenceBeanPostProcessor}
- * 触发, 违规直接阻断启动; ③ 由惰性代理在调用期触发, 违规抛参数异常</p>
+ * 调用, 违规只打 ERROR 日志不阻断启动(约定阶段, 见 Base {@code rules/Architecture.md}「facade 调用契约」);
+ * ③ 由惰性代理在调用期触发, 违规抛参数异常</p>
  *
  * <p>基础类判据: 原始类型、数组、枚举、接口、{@code java.*} / {@code javax.*} 下的非集合类型
  * (包装类 / String / BigDecimal / 日期 / Map 等)</p>
@@ -45,7 +46,7 @@ public final class FacadeContractValidator {
     private static final String FACADE_NAME_SUFFIX = "Facade";
 
     /**
-     * 已通过签名校验的 facade 接口, 同一接口多处注入只校验一次
+     * 已做过签名校验的 facade 接口, 同一接口多处注入只校验一次, 避免重复日志
      */
     private static final Map<Class<?>, Boolean> CHECKED = new ConcurrentHashMap<>();
 
@@ -70,29 +71,28 @@ public final class FacadeContractValidator {
      *
      * @param beanName bean 名称
      * @param field    字段
-     * @throws IllegalStateException facade 字段未标 {@link RpcReference}
+     * @return 违规描述, 合规或非 facade 字段返回 null
      */
-    public static void checkInjection(String beanName, Field field) {
+    public static String injectionViolation(String beanName, Field field) {
         if (field.isAnnotationPresent(RpcReference.class) || !isFacade(field.getType())) {
-            return;
+            return null;
         }
-        throw new IllegalStateException(String.format(
-                "facade 引用必须使用 @RpcReference 注入: bean=%s, field=%s.%s(%s)",
-                beanName, field.getDeclaringClass().getName(), field.getName(), field.getType().getName()));
+        return String.format("facade 引用必须使用 @RpcReference 注入: bean=%s, field=%s.%s(%s)",
+                beanName, field.getDeclaringClass().getName(), field.getName(), field.getType().getName());
     }
 
     /**
      * 校验 facade 接口全部方法入参签名
      *
      * <p>无参方法放行; 每个入参须为非基础类对象或 {@code Collection<非基础类对象>}, 对象须实现
-     * {@link Serializable}。违规项一次性汇总抛出, 便于一轮改完</p>
+     * {@link Serializable}。违规项汇总为一条描述, 便于一轮改完; 同一接口只校验一次</p>
      *
      * @param facadeType facade 接口
-     * @throws IllegalStateException 存在违规入参
+     * @return 违规描述, 合规或已校验过返回 null
      */
-    public static void checkSignature(Class<?> facadeType) {
-        if (CHECKED.containsKey(facadeType)) {
-            return;
+    public static String signatureViolation(Class<?> facadeType) {
+        if (CHECKED.putIfAbsent(facadeType, Boolean.TRUE) != null) {
+            return null;
         }
         List<String> violations = new ArrayList<>();
         for (Method method : facadeType.getMethods()) {
@@ -106,12 +106,11 @@ public final class FacadeContractValidator {
                 }
             }
         }
-        if (!violations.isEmpty()) {
-            throw new IllegalStateException(String.format(
-                    "facade 入参必须为实现 Serializable 的非基础类对象或其集合: %s -> %s",
-                    facadeType.getName(), String.join(", ", violations)));
+        if (violations.isEmpty()) {
+            return null;
         }
-        CHECKED.put(facadeType, Boolean.TRUE);
+        return String.format("facade 入参必须为实现 Serializable 的非基础类对象或其集合: %s -> %s",
+                facadeType.getName(), String.join(", ", violations));
     }
 
     /**

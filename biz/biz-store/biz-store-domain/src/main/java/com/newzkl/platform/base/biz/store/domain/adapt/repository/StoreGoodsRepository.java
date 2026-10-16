@@ -6,7 +6,6 @@ import com.newzkl.platform.base.biz.store.model.query.DistributionRandomPageQuer
 import com.newzkl.platform.base.biz.store.model.query.StoreGoodsQuery;
 import com.newzkl.platform.base.biz.store.model.res.DistributionGoodsDetailRes;
 import com.newzkl.platform.base.biz.store.model.vo.DistributionCategoryVO;
-import com.newzkl.platform.base.biz.store.model.vo.DistributionGoodsInfoVO;
 import com.newzkl.platform.base.biz.store.model.vo.DistributionRandomVO;
 
 import java.util.List;
@@ -44,16 +43,6 @@ public interface StoreGoodsRepository {
      * 查询铺货表数据
      */
     StoreGoodsDTO queryOneDistributions(StoreGoodsQuery query);
-
-    /**
-     * 查询铺货商品信息
-     */
-    DistributionGoodsInfoVO queryGoodsDistribution(Long goodsId, Long channelId);
-
-    /**
-     * 查询铺货商品sku信息
-     */
-    List<DistributionGoodsInfoVO> queryGoodsDistributionSku(Long goodsId);
 
     /**
      * 保存单条铺货记录并返回数据库生成的主键

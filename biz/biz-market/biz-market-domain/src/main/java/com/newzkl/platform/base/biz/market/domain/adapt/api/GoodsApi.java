@@ -30,6 +30,11 @@ public interface GoodsApi {
     List<ApiSpuVO> spuList(List<Long> goodsIdList);
 
     /**
+     * 按主键批量查询SPU, 不附加当前登录身份范围
+     */
+    List<ApiSpuVO> spuListByIds(List<Long> goodsIdList);
+
+    /**
      * 按条件查询 SPU 列表（分页）
      *
      * @param spuQuery 查询条件（含分页、名称过滤等）

@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.market.domain.relation;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.model.dto.relation.ChannelSelectionScopeDTO;
+import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsDistributionDTO;
 import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsRelationQuery;
 import com.newzkl.platform.base.biz.market.model.dto.relation.MarketGoodsRelationDTO;
 import com.newzkl.platform.base.biz.market.model.query.relation.GoodsListPageQuery;
@@ -99,4 +100,13 @@ public interface GoodsRelationDomain {
      * @return 范围标记 + 候选中属于选品范围的商品 ID 子集（ALL_PLATFORM 时商品集等同入参）
      */
     ChannelSelectionScopeDTO filterSelectionScope(Long channelId, List<Long> spuIds);
+
+    /**
+     * 查询并校验渠道商铺货商品
+     *
+     * @param channelId 渠道商账号ID
+     * @param spuId SPU主键
+     * @return 当前选品范围内的商品, 不存在或来源失效时返回null
+     */
+    GoodsDistributionDTO queryGoodsDistribution(Long channelId, Long spuId);
 }

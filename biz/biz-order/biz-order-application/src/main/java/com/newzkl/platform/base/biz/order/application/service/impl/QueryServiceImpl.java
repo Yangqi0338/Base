@@ -139,6 +139,9 @@ public class QueryServiceImpl implements QueryService {
         // Domain 负责订单与 SKU 的基础聚合，application 继续补充跨域展示信息。
         Page<OrderRes> resultPage = orderDomain.orderAggVOList(orderQuery);
         List<OrderRes> aggVOList = resultPage.getRecords();
+        if (CollUtil.isEmpty(aggVOList)) {
+            return resultPage;
+        }
 
         List<String> orderNoList = aggVOList.stream().map(OrderRes::getOrderNo).collect(Collectors.toList());
         Map<String, Map<Long, List<DeliverVO>>> deliverMap = this.orderDeliverInfo(orderNoList);
