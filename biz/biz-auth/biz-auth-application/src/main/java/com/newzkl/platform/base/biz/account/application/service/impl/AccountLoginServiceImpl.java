@@ -127,7 +127,10 @@ public class AccountLoginServiceImpl implements AccountLoginService {
                 codeReq.setPhone(loginReq.getUsername());
                 codeReq.setType(SmsEnum.Type.Login);
                 codeReq.setCode(loginReq.getCode());
-                SmsMethod.verificationCode(codeReq);
+                boolean isRight = SmsMethod.verificationCode(codeReq);
+                if (!isRight) {
+                    throw new PlatformException(AccountErrorCode.CODE_ERROR);
+                }
                 return pickByClientOrder(accountList);
             default:
                 throw new PlatformException(AccountErrorCode.PARAM_ERROR, "不支持的登录类型");
@@ -480,7 +483,10 @@ public class AccountLoginServiceImpl implements AccountLoginService {
         codeReq.setPhone(req.getPhone());
         codeReq.setType(SmsEnum.Type.Register);
         codeReq.setCode(req.getCode());
-        SmsMethod.verificationCode(codeReq);
+        boolean isRight = SmsMethod.verificationCode(codeReq);
+        if (!isRight) {
+            throw new PlatformException(AccountErrorCode.CODE_ERROR);
+        }
 
         // 有邀请码但是没有邀请id，去数据库查
         String yqm = req.getYqm();
@@ -567,7 +573,10 @@ public class AccountLoginServiceImpl implements AccountLoginService {
         codeReq.setPhone(account.getPhone());
         codeReq.setCode(req.getCode());
         codeReq.setType(SmsEnum.Type.UpdatePassword);
-        SmsMethod.verificationCode(codeReq);
+        boolean isRight = SmsMethod.verificationCode(codeReq);
+        if (!isRight) {
+            throw new PlatformException(AccountErrorCode.CODE_ERROR);
+        }
 
         //获取新密码
         String newPassword = new BCryptPasswordEncoder().encode(req.getNewPassword());
@@ -602,7 +611,10 @@ public class AccountLoginServiceImpl implements AccountLoginService {
         codeReq.setPhone(phone);
         codeReq.setCode(req.getCode());
         codeReq.setType(SmsEnum.Type.UpdateUsername);
-        SmsMethod.verificationCode(codeReq);
+        boolean isRight = SmsMethod.verificationCode(codeReq);
+        if (!isRight) {
+            throw new PlatformException(AccountErrorCode.CODE_ERROR);
+        }
 
         //持久化
         AccountRpcVO accountUpdate = new AccountRpcVO();
