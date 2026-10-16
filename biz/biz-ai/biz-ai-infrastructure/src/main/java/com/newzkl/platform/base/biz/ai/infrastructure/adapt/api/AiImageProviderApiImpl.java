@@ -67,8 +67,7 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
             case SCENE -> huiwaImageClient.submitSceneImage(nonce(), toItemImagesJson(command.getImageUrls()),
                     command.getItemDescription(), command.getCount(), command.getRatio(), command.getResolution());
             case WHITE_BG -> submitItemReplaceBackground(command);
-            case SUIT -> submitSuit(command);
-            default -> throw new PlatformException(BaseErrorCode.PARAM.getCode(), command.getScene().getValue() + "场景暂未开放");
+            case MAIN_IMAGE_SET, DETAIL_PAGE_SET -> submitSuit(command);
         };
         if (res == null || !Boolean.TRUE.equals(res.getSuccess()) || res.getTaskId() == null) {
             throw new PlatformException(BaseErrorCode.REMOTE.getCode(),
@@ -105,28 +104,27 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
         if (background == null) {
             throw new PlatformException(BaseErrorCode.PARAM.getCode(), "商品换背景参数缺失");
         }
-        Integer classifyId = background.getClassifyId() != null ? background.getClassifyId().getCode() : null;
+        // 商品类目枚举已随新 API 移除, 旧通道类目参数暂传空
         return huiwaImageClient.submitItemReplaceBackground(nonce(), toItemImagesJson(command.getImageUrls()),
-                classifyId, command.getCount(), toBackgroundScenesJson(background));
+                null, command.getCount(), toBackgroundScenesJson(background));
     }
 
     /**
      * 提交生成商品详情页任务（商详套图）
      *
-     * <p>只接入必填参数、出图类型配置与可选比例: 商品类目随商品图下发, 出图张数按类型分别下发</p>
+     * <p>只接入必填参数、出图类型配置与可选比例: 出图张数按类型分别下发</p>
      *
      * @param command 绘制指令
      * @return 提交响应
      */
     private HuiwaImageRes.SubmitResponse submitSuit(AiImageDrawCommand command) {
         AiImageSuitSpec suit = command.getSuit();
-        if (suit == null || suit.getImageContentType() == null) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "商品类目缺失");
+        if (suit == null) {
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "套图参数缺失");
         }
-        Integer taskQuality = suit.getTaskQuality() != null ? suit.getTaskQuality().getCode() : null;
         return huiwaImageClient.submitItemDetailPics(nonce(),
-                toDetailItemImagesJson(command.getImageUrls(), suit.getImageContentType()),
-                command.getItemDescription(), taskQuality,
+                toItemImagesJson(command.getImageUrls()),
+                command.getItemDescription(), null,
                 toDetailPageImageTypeConfigsJson(suit), command.getRatio());
     }
 
@@ -162,25 +160,6 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
         JSONArray array = new JSONArray();
         for (String imageUrl : imageUrls) {
             array.add(new JSONObject().set("originalImageUrl", imageUrl));
-        }
-        return array.toString();
-    }
-
-    /**
-     * 组装绘蛙商详套图商品图列表 JSON
-     *
-     * <p>每项带商品类目编码, 供供应商按类目匹配生成策略</p>
-     *
-     * @param imageUrls        商品图地址列表
-     * @param imageContentType 商品类目
-     * @return JSON 数组字符串
-     */
-    private static String toDetailItemImagesJson(List<String> imageUrls, AiEnum.ImageClassify imageContentType) {
-        JSONArray array = new JSONArray();
-        for (String imageUrl : imageUrls) {
-            array.add(new JSONObject()
-                    .set("originalImageUrl", imageUrl)
-                    .set("imageContentType", imageContentType.getCode()));
         }
         return array.toString();
     }

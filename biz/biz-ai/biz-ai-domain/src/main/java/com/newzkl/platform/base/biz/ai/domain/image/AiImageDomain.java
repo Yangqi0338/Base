@@ -139,8 +139,8 @@ public class AiImageDomain {
         return new AiImageWalletRes(marketingBalance(accountId),
                 unitPrice(AiEnum.MediaPriceCode.SCENE),
                 unitPrice(AiEnum.MediaPriceCode.WHITE_BG),
-                unitPrice(AiEnum.MediaPriceCode.SUIT_BALANCED),
-                unitPrice(AiEnum.MediaPriceCode.SUIT_PRO));
+                unitPrice(AiEnum.MediaPriceCode.MAIN_IMAGE_SET),
+                unitPrice(AiEnum.MediaPriceCode.DETAIL_PAGE_SET));
     }
 
     /**
@@ -269,7 +269,7 @@ public class AiImageDomain {
         String ratio = command.getRatio();
         String resolution = command.getResolution();
         // 默认值不落库: 请求未传时取各支持列表首项, 场景图与套图适用比例(换背景输出跟随原图, 套图不支持分辨率)
-        if (command.getScene() == AiEnum.ImageScene.SCENE || command.getScene() == AiEnum.ImageScene.SUIT) {
+        if (command.getScene() == AiEnum.ImageScene.SCENE || command.getScene() == AiEnum.ImageScene.DETAIL_PAGE_SET) {
             ratio = StrUtil.isBlank(request.getRatio()) && config.getRatios() != null
                     && !config.getRatios().isEmpty() ? config.getRatios().get(0) : ratio;
         }
@@ -285,59 +285,7 @@ public class AiImageDomain {
         AiImageDrawCommand result = new AiImageDrawCommand(command.getModelId(), command.getScene(),
                 command.getImageUrls(), command.getItemDescription(), count, command.getSuit(),
                 command.getBackground(), ratio, resolution);
-        applySuitQualityDefault(result, request, config);
         return result;
-    }
-
-    /**
-     * 商品套图质量档缺省由场景扩展配置驱动
-     *
-     * <p>默认值不落库: 取支持质量档列表首项</p>
-     *
-     * @param command 绘图指令
-     * @param request 生图统一入参
-     * @param config  模型场景配置
-     */
-    private static void applySuitQualityDefault(AiImageDrawCommand command, AiImageDrawRequest request,
-                                                com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO config) {
-        if (command.getScene() != AiEnum.ImageScene.SUIT || request.getSuit() == null
-                || request.getSuit().getTaskQuality() != null || command.getSuit() == null) {
-            return;
-        }
-        AiEnum.ImageTaskQuality quality = extSuitQualityDefault(config.getExt());
-        if (quality != null) {
-            command.getSuit().setTaskQuality(quality);
-        }
-    }
-
-    /**
-     * 从场景扩展配置取缺省质量档(支持质量档列表首项)
-     *
-     * @param ext 扩展配置 JSON
-     * @return 质量档, 未配置或非法返回 null
-     */
-    private static AiEnum.ImageTaskQuality extSuitQualityDefault(String ext) {
-        List<Integer> qualities = extIntList(ext, "supportedTaskQualities");
-        return qualities.isEmpty() ? null : AiEnum.ImageTaskQuality.getByCode(qualities.get(0));
-    }
-
-    /**
-     * 从场景扩展配置取整数列表
-     *
-     * @param ext 扩展配置 JSON
-     * @param key 字段名
-     * @return 整数列表, 未配置或非法返回空列表
-     */
-    private static List<Integer> extIntList(String ext, String key) {
-        if (StrUtil.isBlank(ext)) {
-            return List.of();
-        }
-        try {
-            JSONArray array = JSONUtil.parseObj(ext).getJSONArray(key);
-            return array == null ? List.of() : array.toList(Integer.class);
-        } catch (Exception e) {
-            return List.of();
-        }
     }
 
     /**
@@ -426,7 +374,6 @@ public class AiImageDomain {
             throw new PlatformException(BaseErrorCode.PARAM.getCode(), "输出数量超过模型场景限制");
         }
         validateBackground(command, config);
-        validateSuitQuality(command, config);
         validateSuitOutputTypes(command, config);
     }
 
@@ -440,7 +387,7 @@ public class AiImageDomain {
      */
     private static void validateSuitOutputTypes(AiImageDrawCommand command,
                                                com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO config) {
-        if (command.getScene() != AiEnum.ImageScene.SUIT || command.getSuit() == null) {
+        if (command.getScene() != AiEnum.ImageScene.DETAIL_PAGE_SET || command.getSuit() == null) {
             return;
         }
         Map<Integer, Integer> allowed = extImageTypeMax(config.getExt());
@@ -507,32 +454,9 @@ public class AiImageDomain {
     }
 
     /**
-     * 校验商详套图质量档是否在场景扩展配置支持范围内
-     *
-     * <p>扩展配置未声明支持质量档时不限制</p>
-     *
-     * @param command 绘图指令
-     * @param config  模型场景配置
-     */
-    private static void validateSuitQuality(AiImageDrawCommand command,
-                                           com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO config) {
-        if (command.getScene() != AiEnum.ImageScene.SUIT || command.getSuit() == null
-                || command.getSuit().getTaskQuality() == null) {
-            return;
-        }
-        List<Integer> supported = extIntList(config.getExt(), "supportedTaskQualities");
-        if (supported.isEmpty()) {
-            return;
-        }
-        if (!supported.contains(command.getSuit().getTaskQuality().getCode())) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "生图质量档不在模型场景支持范围");
-        }
-    }
-
-    /**
      * 校验白底图专属参数
      *
-     * <p>背景提示词长度按场景 descriptionLimit 校验; 商品类目当前固定取 OTHER, 不做白名单校验</p>
+     * <p>背景提示词长度按场景 descriptionLimit 校验</p>
      *
      * @param command 绘图指令
      * @param config  模型场景配置

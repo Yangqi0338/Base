@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.ai.model.image;
 
-import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -14,11 +13,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class AiImageBackgroundSpec {
-
-    /**
-     * 商品类目
-     */
-    private AiEnum.ImageClassify classifyId;
 
     /**
      * 文生背景提示词

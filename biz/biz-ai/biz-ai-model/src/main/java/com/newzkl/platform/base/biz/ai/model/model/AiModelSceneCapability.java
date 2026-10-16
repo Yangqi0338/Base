@@ -71,7 +71,8 @@ public final class AiModelSceneCapability {
      */
     private static final Map<AiEnum.ModelSceneCode, Set<String>> RATIOS = Map.of(
             AiEnum.ModelSceneCode.SCENE, Set.of("1:1", "3:4", "4:3", "9:16", "16:9"),
-            AiEnum.ModelSceneCode.SUIT, Set.of("1:1", "3:4", "4:3", "9:16", "16:9"),
+            AiEnum.ModelSceneCode.MAIN_IMAGE_SET, Set.of("1:1", "3:4", "4:3", "9:16", "16:9"),
+            AiEnum.ModelSceneCode.DETAIL_PAGE_SET, Set.of("1:1", "3:4", "4:3", "9:16", "16:9"),
             AiEnum.ModelSceneCode.VIDEO_GENERATE, Set.of("16:9", "9:16", "1:1"));
 
     /**
@@ -89,7 +90,8 @@ public final class AiModelSceneCapability {
     private static final Map<AiEnum.ModelSceneCode, Integer> INPUT_IMAGE_COUNT_MAX = Map.of(
             AiEnum.ModelSceneCode.WHITE_BG, 1,
             AiEnum.ModelSceneCode.SCENE, 4,
-            AiEnum.ModelSceneCode.SUIT, 5,
+            AiEnum.ModelSceneCode.MAIN_IMAGE_SET, 5,
+            AiEnum.ModelSceneCode.DETAIL_PAGE_SET, 5,
             AiEnum.ModelSceneCode.VIDEO_GENERATE, 4);
 
     /**
@@ -99,7 +101,8 @@ public final class AiModelSceneCapability {
     private static final Map<AiEnum.ModelSceneCode, Integer> TEXT_LIMIT_MAX = Map.of(
             AiEnum.ModelSceneCode.WHITE_BG, 500,
             AiEnum.ModelSceneCode.SCENE, 1000,
-            AiEnum.ModelSceneCode.SUIT, 2500,
+            AiEnum.ModelSceneCode.MAIN_IMAGE_SET, 2500,
+            AiEnum.ModelSceneCode.DETAIL_PAGE_SET, 2500,
             AiEnum.ModelSceneCode.VIDEO_GENERATE, 3000);
 
     /**
@@ -109,7 +112,8 @@ public final class AiModelSceneCapability {
     private static final Map<AiEnum.ModelSceneCode, Integer> OUTPUT_COUNT_MAX = Map.of(
             AiEnum.ModelSceneCode.WHITE_BG, 8,
             AiEnum.ModelSceneCode.SCENE, 4,
-            AiEnum.ModelSceneCode.SUIT, 8);
+            AiEnum.ModelSceneCode.MAIN_IMAGE_SET, 8,
+            AiEnum.ModelSceneCode.DETAIL_PAGE_SET, 8);
 
     private AiModelSceneCapability() {
     }

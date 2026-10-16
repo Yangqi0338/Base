@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.ai.model.image;
 
-import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -61,12 +60,6 @@ public class AiImageSuitGenerateReq {
     @Min(1)
     @Max(8)
     private Integer detailCount;
-
-    /**
-     * 生图质量档位
-     * @ext 空取默认效果更优
-     */
-    private AiEnum.ImageTaskQuality taskQuality;
 
     /**
      * 生成图比例

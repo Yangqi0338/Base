@@ -8,7 +8,7 @@ import com.newzkl.platform.base.biz.ai.model.image.AiImageSuitSpec;
 /**
  * 生图按张计费规则
  *
- * <p>先按场景与质量档解析出价格档位, 再以该档单张价 × 出图张数合计;
+ * <p>先按场景解析出价格档位, 再以该档单张价 × 出图张数合计;
  * 合计与计费张数同源, 保证日志、对账与扣费口径一致</p>
  */
 public final class AiImagePricingRule {
@@ -19,7 +19,7 @@ public final class AiImagePricingRule {
     /**
      * 按场景与参数解析价格档位
      *
-     * <p>场景图与白底图单档; 商详套图按质量档取均衡或专业, 未指定按专业</p>
+     * <p>场景图、白底图、商品主图套图与商品详情页套图各一档</p>
      *
      * @param command 绘制指令
      * @return 价格档位编码
@@ -28,9 +28,8 @@ public final class AiImagePricingRule {
         return switch (command.getScene()) {
             case SCENE -> AiEnum.MediaPriceCode.SCENE;
             case WHITE_BG -> AiEnum.MediaPriceCode.WHITE_BG;
-            case SUIT -> command.getSuit() != null
-                    && command.getSuit().getTaskQuality() == AiEnum.ImageTaskQuality.BALANCED
-                    ? AiEnum.MediaPriceCode.SUIT_BALANCED : AiEnum.MediaPriceCode.SUIT_PRO;
+            case MAIN_IMAGE_SET -> AiEnum.MediaPriceCode.MAIN_IMAGE_SET;
+            case DETAIL_PAGE_SET -> AiEnum.MediaPriceCode.DETAIL_PAGE_SET;
         };
     }
 
@@ -48,7 +47,7 @@ public final class AiImagePricingRule {
     /**
      * 计费张数
      *
-     * <p>商详套图按出图类型的张数合计, 其余场景取通用出图张数</p>
+     * <p>商品详情页套图按出图类型的张数合计, 其余场景取通用出图张数</p>
      *
      * @param command 绘制指令
      * @return 该任务实际产出并计费的图片张数
@@ -56,7 +55,7 @@ public final class AiImagePricingRule {
     public static int quantity(AiImageDrawCommand command) {
         return switch (command.getScene()) {
             case SCENE, WHITE_BG -> count(command.getCount());
-            case SUIT -> suitCount(command.getSuit());
+            case MAIN_IMAGE_SET, DETAIL_PAGE_SET -> suitCount(command.getSuit());
         };
     }
 

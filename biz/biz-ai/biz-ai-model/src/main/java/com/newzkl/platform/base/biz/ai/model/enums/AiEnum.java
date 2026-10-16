@@ -117,12 +117,14 @@ public class AiEnum {
     @AllArgsConstructor
     public enum ModelSceneCode {
 
-        /** 白底图: 商品白底主图生成 */
+        /** 白底图: 商品图文广告图生成, 对外保留白底图入口名 */
         WHITE_BG("白底图", ModelType.IMAGE),
-        /** 场景图: 商品置于真实/创意场景 */
+        /** 场景图: 营销广告套图 */
         SCENE("场景图", ModelType.IMAGE),
-        /** 商品套图: 一次任务拆出主图/详情图组合 */
-        SUIT("商品套图", ModelType.IMAGE),
+        /** 商品主图套图: 淘天详情页五张主图 */
+        MAIN_IMAGE_SET("商品主图套图", ModelType.IMAGE),
+        /** 商品详情页套图: 五屏商详长图 */
+        DETAIL_PAGE_SET("商品详情页套图", ModelType.IMAGE),
         /** 图生视频: 商品图生成视频物料 */
         VIDEO_GENERATE("图生视频", ModelType.VIDEO);
 
@@ -252,57 +254,6 @@ public class AiEnum {
     }
 
     /**
-     * 商品类目
-     *
-     * <p>供应商按类目匹配背景风格; 编码为绘蛙接口约定值, 白底图生成当前固定取 OTHER</p>
-     */
-    @Getter
-    @AllArgsConstructor
-    public enum ImageClassify {
-
-        /** 其他 */
-        OTHER(1000, "其他"),
-        /** 服饰 */
-        CLOTHING(2000, "服饰"),
-        /** 箱包 */
-        BAG(3000, "箱包"),
-        /** 鞋品 */
-        SHOES(4000, "鞋品"),
-        /** 婴童用品 */
-        BABY(5000, "婴童用品"),
-        /** 宠物 */
-        PET(6000, "宠物"),
-        /** 家居用品 */
-        HOME(7000, "家居用品"),
-        /** 美妆 */
-        BEAUTY(8000, "美妆"),
-        /** 3C数码 */
-        DIGITAL(9000, "3C数码"),
-        /** 电器 */
-        APPLIANCE(10000, "电器"),
-        /** 家具灯饰 */
-        FURNITURE_LIGHTING(11000, "家具灯饰"),
-        /** 食品厨具 */
-        FOOD_KITCHEN(12000, "食品厨具"),
-        /** 珠宝饰品 */
-        JEWELRY(13000, "珠宝饰品"),
-        /** 工业和农业 */
-        INDUSTRY_AGRICULTURE(14000, "工业和农业"),
-        ;
-
-        /**
-         * 供应商类目编码
-         */
-        @JsonValue
-        private final Integer code;
-
-        /**
-         * 类目展示名
-         */
-        private final String value;
-    }
-
-    /**
      * AI 生图场景
      *
      * <p>对应供应商工作台的场景卡片, 一张商品图按场景产出不同用途的图片物料</p>
@@ -311,12 +262,14 @@ public class AiEnum {
     @AllArgsConstructor
     public enum ImageScene {
 
-        /** 场景图: 商品置于真实/创意场景 */
+        /** 场景图: 营销广告套图 */
         SCENE("场景图"),
-        /** 商品套图: 一次任务拆出主图+详情图组合 */
-        SUIT("商品套图"),
-        /** 白底图: 白底商品图智能替换背景 */
+        /** 白底图: 商品图文广告图生成 */
         WHITE_BG("白底图"),
+        /** 商品主图套图: 淘天详情页五张主图 */
+        MAIN_IMAGE_SET("商品主图套图"),
+        /** 商品详情页套图: 五屏商详长图 */
+        DETAIL_PAGE_SET("商品详情页套图"),
         ;
 
         /**
@@ -351,49 +304,6 @@ public class AiEnum {
     }
 
     /**
-     * 生图质量档位
-     *
-     * <p>供应商按档位匹配生成效果与模型成本, 序列化按供应商质量码</p>
-     */
-    @Getter
-    @AllArgsConstructor
-    public enum ImageTaskQuality {
-
-        /** 均衡 */
-        BALANCED(1, "均衡"),
-        /** 效果更优 */
-        PRO(2, "效果更优"),
-        ;
-
-        /**
-         * 供应商质量码
-         */
-        @JsonValue
-        private final Integer code;
-
-        /**
-         * 档位展示名
-         */
-        private final String value;
-
-        /**
-         * 按质量码取枚举
-         *
-         * @param code 质量码
-         * @return 匹配枚举, 未匹配返回 null
-         */
-        public static ImageTaskQuality getByCode(Integer code) {
-            if (code == null) {
-                return null;
-            }
-            return Arrays.stream(values())
-                    .filter(it -> it.getCode().equals(code))
-                    .findFirst()
-                    .orElse(null);
-        }
-    }
-
-    /**
      * AI 图片与视频价格档位
      *
      * <p>仅作档位标识, 具体模型成本与平台售价以价格配置表为准</p>
@@ -404,10 +314,10 @@ public class AiEnum {
         SCENE,
         /** 白底图（商品换背景） */
         WHITE_BG,
-        /** 商详套图: 均衡档 */
-        SUIT_BALANCED,
-        /** 商详套图: 专业档 */
-        SUIT_PRO,
+        /** 商品主图套图 */
+        MAIN_IMAGE_SET,
+        /** 商品详情页套图 */
+        DETAIL_PAGE_SET,
         /** 图生视频: 720P */
         VIDEO_720P,
         /** 图生视频: 1080P */

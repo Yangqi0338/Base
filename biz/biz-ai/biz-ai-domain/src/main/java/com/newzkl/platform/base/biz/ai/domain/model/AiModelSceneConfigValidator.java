@@ -10,11 +10,9 @@ import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneSaveReq;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * 场景配置 API 允许范围校验
@@ -35,9 +33,9 @@ public final class AiModelSceneConfigValidator {
 
     /**
      * 白底图商品类目码值全集
+     * @ext 类目枚举已随新 API 移除, 临时置空放行, 待场景配置结构重定义后替换
      */
-    private static final Set<Integer> CATEGORY_CODES = Arrays.stream(AiEnum.ImageClassify.values())
-            .map(AiEnum.ImageClassify::getCode).collect(Collectors.toUnmodifiableSet());
+    private static final Set<Integer> CATEGORY_CODES = Set.of();
 
     private AiModelSceneConfigValidator() {
     }
@@ -192,7 +190,7 @@ public final class AiModelSceneConfigValidator {
             return;
         }
         checkCodes(code, "支持质量档", json.getJSONArray("supportedTaskQualities"),
-                AiModelSceneCapability.TASK_QUALITIES);
+                Set.of());
         JSONArray imageTypes = json.getJSONArray("imageTypes");
         if (imageTypes != null) {
             for (Object item : imageTypes) {

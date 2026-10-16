@@ -50,8 +50,7 @@ public class AiImageServiceImpl implements AiImageService {
 
     @Override
     public AiImageGenerateRes generateWhiteBackground(Long accountId, AiImageWhiteBackgroundGenerateReq req) {
-        // 商品类目暂不由前端指定, 服务端固定取 OTHER
-        AiImageBackgroundSpec background = new AiImageBackgroundSpec(AiEnum.ImageClassify.OTHER, req.getPrompt());
+        AiImageBackgroundSpec background = new AiImageBackgroundSpec(req.getPrompt());
         AiImageDrawRequest drawRequest = new AiImageDrawRequest(req.getModelId(), AiEnum.ImageScene.WHITE_BG,
                 List.of(req.getImageUrl()), null, req.getCount(), null, background, null, null,
                 req.getIdempotentKey());
@@ -60,11 +59,10 @@ public class AiImageServiceImpl implements AiImageService {
 
     @Override
     public AiImageGenerateRes generateSuit(Long accountId, AiImageSuitGenerateReq req) {
-        // 商品类目暂不由前端指定, 服务端固定取 OTHER
-        AiImageSuitSpec suit = new AiImageSuitSpec(AiEnum.ImageClassify.OTHER, req.getTaskQuality(),
-                req.getCoverCount(), req.getDetailCount());
-        AiImageDrawRequest drawRequest = new AiImageDrawRequest(req.getModelId(), AiEnum.ImageScene.SUIT, req.getImageUrls(),
-                req.getProductFeatures(), null, suit, null, req.getRatio(), null, req.getIdempotentKey());
+        AiImageSuitSpec suit = new AiImageSuitSpec(req.getCoverCount(), req.getDetailCount());
+        AiImageDrawRequest drawRequest = new AiImageDrawRequest(req.getModelId(), AiEnum.ImageScene.DETAIL_PAGE_SET,
+                req.getImageUrls(), req.getProductFeatures(), null, suit, null, req.getRatio(), null,
+                req.getIdempotentKey());
         return aiImageDomain.create(accountId, drawRequest);
     }
 
