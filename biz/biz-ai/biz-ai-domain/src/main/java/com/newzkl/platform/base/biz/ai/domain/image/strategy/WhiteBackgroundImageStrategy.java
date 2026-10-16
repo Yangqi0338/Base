@@ -1,7 +1,7 @@
 package com.newzkl.platform.base.biz.ai.domain.image.strategy;
 
-import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.domain.image.AiImageSceneStrategy;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageBackgroundSpec;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawCommand;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawRequest;
@@ -10,15 +10,13 @@ import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import org.springframework.stereotype.Component;
 
 /**
- * 白底图策略（商品换背景）
+ * 白底图策略（商品图文广告图）
  *
- * <p>单张白底商品图按商品类目匹配背景, 背景来自参考图 ID/参考图 URL/文生背景提示词三选一;
- * 输出尺寸跟随商品原图, 故不装配比例与分辨率; 系统默认 1 张, 供应商可覆盖张数</p>
+ * <p>单张商品图与广告文案生成单张图文海报, 恒出 1 张按 1 张计费;
+ * 出图宽高由用户显式指定, 无画幅与分辨率概念</p>
  */
 @Component
 public class WhiteBackgroundImageStrategy implements AiImageSceneStrategy {
-
-    private static final int DEFAULT_COUNT = 1;
 
     @Override
     public AiEnum.ImageScene scene() {
@@ -26,12 +24,14 @@ public class WhiteBackgroundImageStrategy implements AiImageSceneStrategy {
     }
 
     @Override
-    public AiImageDrawCommand build(AiImageDrawRequest req, String itemDescription) {
+    public AiImageDrawCommand build(AiImageDrawRequest req) {
         AiImageBackgroundSpec background = req.getBackground();
         if (background == null) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "商品换背景参数缺失");
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "白底图参数缺失");
         }
-        return new AiImageDrawCommand(req.getModelId(), AiEnum.ImageScene.WHITE_BG, req.getImageUrls(), null,
-                req.getCount() != null ? req.getCount() : DEFAULT_COUNT, null, background, null, null);
+        return new AiImageDrawCommand(req.getModelId(), AiEnum.ImageScene.WHITE_BG,
+                req.getImageUrls(), null, 1,
+                req.getWidth(), req.getHeight(), null, null, null,
+                new AiImageBackgroundSpec(background.getPrompt()));
     }
 }

@@ -13,6 +13,7 @@ import com.aliyun.oss.OSSClientBuilder;
 import com.aliyun.oss.OSSException;
 import com.aliyun.oss.model.ObjectMetadata;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiImageStorageApi;
+import com.newzkl.platform.base.biz.ai.infrastructure.config.AiProductimgOssProperties;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
@@ -23,9 +24,7 @@ import com.qiniu.storage.Configuration;
 import com.qiniu.storage.Region;
 import com.qiniu.storage.UploadManager;
 import com.qiniu.util.Auth;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -40,7 +39,7 @@ import java.util.List;
  * AI 图片存储适配
  *
  * <p>供应商图片通过 HTTP 响应流直接上传到平台七牛空间, 密钥/空间/域名复用平台既有的 QiniuProperties;
- * 提交给图像生成供应商前, 把平台图片转存到自有阿里云 OSS, 配置读 Nacos productimg 命名空间</p>
+ * 提交给图像生成供应商前, 把平台图片转存到自有阿里云 OSS, 配置由 AiProductimgOssProperties 承载</p>
  *
  * <p>TODO 待办事项:
  * ① 隐形水印、产出内容复审待接入;
@@ -53,7 +52,6 @@ import java.util.List;
  */
 @Slf4j
 @Component
-@RequiredArgsConstructor
 public class AiImageStorageApiImpl implements AiImageStorageApi {
 
     /**
@@ -75,32 +73,6 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
      * 图片下载连接与读取超时，单位毫秒
      */
     private static final int DOWNLOAD_TIMEOUT_MILLIS = 30_000;
-
-    /**
-     * 阿里云 OSS 端点配置键
-     */
-    private static final String OSS_ENDPOINT_KEY = "platform.ai.productimg.oss.endpoint";
-
-    /**
-     * 阿里云 OSS 访问密钥 ID 配置键
-     */
-    private static final String OSS_ACCESS_KEY_ID_KEY = "platform.ai.productimg.oss.accessKeyId";
-
-    /**
-     * 阿里云 OSS 访问密钥 Secret 配置键
-     */
-    private static final String OSS_ACCESS_KEY_SECRET_KEY = "platform.ai.productimg.oss.accessKeySecret";
-
-    /**
-     * 阿里云 OSS 空间配置键
-     */
-    private static final String OSS_BUCKET_KEY = "platform.ai.productimg.oss.bucket";
-
-    /**
-     * Spring 环境配置
-     * @ext 以精确键读阿里云 OSS 配置, 与 Nacos 配置一字不差
-     */
-    private final Environment environment;
 
     /**
      * 七牛上传管理器
@@ -130,10 +102,10 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
 
     @Override
     public String transferToAliyunOss(String sourceUrl) {
-        String endpoint = environment.getProperty(OSS_ENDPOINT_KEY);
-        String accessKeyId = environment.getProperty(OSS_ACCESS_KEY_ID_KEY);
-        String accessKeySecret = environment.getProperty(OSS_ACCESS_KEY_SECRET_KEY);
-        String bucket = environment.getProperty(OSS_BUCKET_KEY);
+        String endpoint = AiProductimgOssProperties.endpoint;
+        String accessKeyId = AiProductimgOssProperties.accessKeyId;
+        String accessKeySecret = AiProductimgOssProperties.accessKeySecret;
+        String bucket = AiProductimgOssProperties.bucket;
         if (StrUtil.hasBlank(endpoint, accessKeyId, accessKeySecret, bucket)) {
             throw new PlatformException(BaseErrorCode.SERVER.getCode(), "阿里云 OSS 配置缺失");
         }

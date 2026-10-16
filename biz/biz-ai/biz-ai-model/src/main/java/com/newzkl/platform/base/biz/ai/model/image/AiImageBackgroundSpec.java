@@ -5,9 +5,9 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * 商品换背景专属参数
+ * 白底图专属参数
  *
- * <p>从绘制请求/指令中拆出, 避免换背景的广告文案稀释通用字段</p>
+ * <p>从绘制请求/指令中拆出, 避免白底图的广告文案稀释通用字段</p>
  */
 @Data
 @NoArgsConstructor
@@ -15,8 +15,8 @@ import lombok.NoArgsConstructor;
 public class AiImageBackgroundSpec {
 
     /**
-     * 文生背景提示词
-     * @ext 换背景采用的背景描述, 上限 500 字符
+     * 广告文案
+     * @ext 画面中想体现的文案、风格、色调及场景, 上限 500 字符
      */
     private String prompt;
 }

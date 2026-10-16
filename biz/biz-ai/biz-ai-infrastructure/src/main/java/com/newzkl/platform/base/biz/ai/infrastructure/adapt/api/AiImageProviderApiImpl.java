@@ -1,31 +1,27 @@
 package com.newzkl.platform.base.biz.ai.infrastructure.adapt.api;
 
-import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
-import cn.hutool.json.JSONArray;
-import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiImageProviderApi;
-import com.newzkl.platform.base.biz.ai.infrastructure.huiwa.HuiwaImageClient;
-import com.newzkl.platform.base.biz.ai.infrastructure.huiwa.HuiwaImageRes;
-import com.newzkl.platform.base.biz.ai.model.image.AiImageBackgroundSpec;
+import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiImageStorageApi;
+import com.newzkl.platform.base.biz.ai.infrastructure.productimg.ProductimgImageClient;
+import com.newzkl.platform.base.biz.ai.infrastructure.productimg.ProductimgImageRes;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawCommand;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawResult;
-import com.newzkl.platform.base.biz.ai.model.image.AiImageSuitSpec;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageSubmitResult;
-import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 /**
- * 生图绘制端口实现（对接绘蛙/阿里云市场）
+ * 生图供应商通道（电商策略图像生成）
  *
- * <p>场景卡片 → 绘蛙接口的映射只在此收敛: 场景图走 scene-image, 白底图走 item-replcae-background,
- * 商详套图走 item-detail-pics, 结果统一走 query-images</p>
+ * <p>提交前把平台图片逐张转存到供应商可访问的阿里云 OSS, 任一转存失败即整体中断;
+ * 供应商以 genId 为任务号, 查询端点按场景区分, 状态以 genStatus 字符串表达, 在本通道归一为域内状态;
+ * 各场景出参字段互异(单图/套图列表/五屏分图), 在本通道归一为图片地址列表, 拼合长图只进 detailJson</p>
  *
  * @author Reach
  */
@@ -35,186 +31,112 @@ import java.util.UUID;
 public class AiImageProviderApiImpl implements AiImageProviderApi {
 
     /**
-     * 供应商状态值: 生成中
+     * 电商策略图像生成客户端
      */
-    private static final int STATUS_GENERATING = 2;
+    private final ProductimgImageClient productimgImageClient;
 
     /**
-     * 供应商状态值: 生成成功
+     * AI 图片存储端口
      */
-    private static final int STATUS_SUCCESS = 4;
+    private final AiImageStorageApi storageApi;
 
     /**
-     * 供应商状态值: 安全审核不通过
+     * 提交生图任务
+     *
+     * <p>供应商仅认阿里云 OSS 地址, 先把绘制指令内的商品图逐张转存,
+     * 再按场景分发到对应提交端点</p>
+     *
+     * @param command 绘制指令
+     * @return 供应商任务号与调用追踪号
      */
-    private static final int STATUS_REVIEW_REJECTED = -2;
-
-    /**
-     * 出图类型: 商品首图
-     */
-    private static final int IMAGE_TYPE_COVER = 1;
-
-    /**
-     * 出图类型: 商详套图
-     */
-    private static final int IMAGE_TYPE_DETAIL_SUIT = 5;
-
-    private final HuiwaImageClient huiwaImageClient;
-
     @Override
     public AiImageSubmitResult submit(AiImageDrawCommand command) {
-        HuiwaImageRes.SubmitResponse res = switch (command.getScene()) {
-            case SCENE -> huiwaImageClient.submitSceneImage(nonce(), toItemImagesJson(command.getImageUrls()),
-                    command.getItemDescription(), command.getCount(), command.getRatio(), command.getResolution());
-            case WHITE_BG -> submitItemReplaceBackground(command);
-            case MAIN_IMAGE_SET, DETAIL_PAGE_SET -> submitSuit(command);
+        List<String> ossUrls = new ArrayList<>(command.getImageUrls().size());
+        for (String imageUrl : command.getImageUrls()) {
+            ossUrls.add(storageApi.transferToAliyunOss(imageUrl));
+        }
+        Long genId = switch (command.getScene()) {
+            case WHITE_BG -> productimgImageClient.submitImageTextAd(
+                    command.getBackground().getPrompt(), ossUrls.get(0),
+                    command.getWidth(), command.getHeight());
+            case SCENE -> productimgImageClient.submitMarketingAdSet(
+                    command.getUserPrompt(), ossUrls.get(0),
+                    command.getWidth(), command.getHeight(), command.getLen(), command.getPeople());
+            case MAIN_IMAGE_SET -> productimgImageClient.submitMainImageSet(
+                    ossUrls, command.getFormatMode(), command.getUserInput());
+            case DETAIL_PAGE_SET -> productimgImageClient.submitDetailPageSet(
+                    ossUrls.get(0), command.getUserPrompt());
         };
-        if (res == null || !Boolean.TRUE.equals(res.getSuccess()) || res.getTaskId() == null) {
-            throw new PlatformException(BaseErrorCode.REMOTE.getCode(),
-                    "生图任务提交失败: " + (res != null ? res.getErrorMsg() : null));
-        }
-        log.info("绘蛙生图提交成功 scene={} providerTaskId={} traceId={}",
-                command.getScene(), res.getTaskId(), res.getTraceId());
-        return new AiImageSubmitResult(res.getTaskId(), res.getTraceId());
+        return new AiImageSubmitResult(genId, null);
     }
 
+    /**
+     * 查询生图任务结果
+     *
+     * @param scene          场景卡片
+     * @param providerTaskId 供应商任务号(genId)
+     * @return 查询结果
+     */
     @Override
-    public AiImageDrawResult query(Long providerTaskId) {
-        HuiwaImageRes.QueryResponse res = huiwaImageClient.queryImages(nonce(), providerTaskId);
-        if (res == null) {
-            return new AiImageDrawResult(AiEnum.ImageDrawStatus.GENERATING, null, null, null, "生图结果查询无响应");
-        }
-        String detail = JSONUtil.toJsonStr(res);
-        if (!Boolean.TRUE.equals(res.getSuccess())) {
-            return new AiImageDrawResult(AiEnum.ImageDrawStatus.FAILED, null, res.getStatusValue(),
-                    detail, res.getErrorMsg());
-        }
-        return new AiImageDrawResult(mapStatus(res.getStatusValue()), res.getImageUrls(),
-                res.getStatusValue(), detail, res.getErrorMsg());
+    public AiImageDrawResult query(AiEnum.ImageScene scene, Long providerTaskId) {
+        ProductimgImageRes.QueryResponse response =
+                productimgImageClient.query(scenePath(scene), providerTaskId);
+        AiEnum.ImageDrawStatus status = mapStatus(response.getGenStatus());
+        String errorMsg = status == AiEnum.ImageDrawStatus.FAILED ? response.getMessage() : null;
+        return new AiImageDrawResult(status, imageUrls(scene, response), null,
+                JSONUtil.toJsonStr(response.getData()), errorMsg);
     }
 
     /**
-     * 提交商品换背景任务
+     * 归一供应商任务状态
      *
-     * @param command 绘制指令
-     * @return 提交响应
+     * @param genStatus 供应商状态字符串
+     * @return 域内任务状态
      */
-    private HuiwaImageRes.SubmitResponse submitItemReplaceBackground(AiImageDrawCommand command) {
-        AiImageBackgroundSpec background = command.getBackground();
-        if (background == null) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "商品换背景参数缺失");
-        }
-        // 商品类目枚举已随新 API 移除, 旧通道类目参数暂传空
-        return huiwaImageClient.submitItemReplaceBackground(nonce(), toItemImagesJson(command.getImageUrls()),
-                null, command.getCount(), toBackgroundScenesJson(background));
-    }
-
-    /**
-     * 提交生成商品详情页任务（商详套图）
-     *
-     * <p>只接入必填参数、出图类型配置与可选比例: 出图张数按类型分别下发</p>
-     *
-     * @param command 绘制指令
-     * @return 提交响应
-     */
-    private HuiwaImageRes.SubmitResponse submitSuit(AiImageDrawCommand command) {
-        AiImageSuitSpec suit = command.getSuit();
-        if (suit == null) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "套图参数缺失");
-        }
-        return huiwaImageClient.submitItemDetailPics(nonce(),
-                toItemImagesJson(command.getImageUrls()),
-                command.getItemDescription(), null,
-                toDetailPageImageTypeConfigsJson(suit), command.getRatio());
-    }
-
-    /**
-     * 供应商状态值 → 领域状态
-     *
-     * @param statusValue 供应商状态值
-     * @return 领域状态, 为空视为生成中
-     */
-    private static AiEnum.ImageDrawStatus mapStatus(Integer statusValue) {
-        if (statusValue == null) {
-            return AiEnum.ImageDrawStatus.GENERATING;
-        }
-        if (statusValue == STATUS_SUCCESS) {
+    private AiEnum.ImageDrawStatus mapStatus(String genStatus) {
+        if ("success".equalsIgnoreCase(genStatus)) {
             return AiEnum.ImageDrawStatus.SUCCESS;
         }
-        if (statusValue == STATUS_GENERATING) {
-            return AiEnum.ImageDrawStatus.GENERATING;
+        if ("failed".equalsIgnoreCase(genStatus)) {
+            return AiEnum.ImageDrawStatus.FAILED;
         }
-        if (statusValue == STATUS_REVIEW_REJECTED) {
-            return AiEnum.ImageDrawStatus.REVIEW_REJECTED;
+        return AiEnum.ImageDrawStatus.GENERATING;
+    }
+
+    /**
+     * 按场景提取出图地址列表
+     *
+     * <p>详情页套图的拼合长图不计入产出(不计费、不展示), 只进 detailJson</p>
+     *
+     * @param scene    场景卡片
+     * @param response 查询响应
+     * @return 出图地址列表, 执行中无出图返回空列表
+     */
+    private List<String> imageUrls(AiEnum.ImageScene scene, ProductimgImageRes.QueryResponse response) {
+        ProductimgImageRes.QueryData data = response.getData();
+        if (data == null) {
+            return List.of();
         }
-        return AiEnum.ImageDrawStatus.FAILED;
+        return switch (scene) {
+            case WHITE_BG -> data.getImageUrl() == null ? List.of() : List.of(data.getImageUrl());
+            case SCENE -> data.getImgs() == null ? List.of() : data.getImgs();
+            case MAIN_IMAGE_SET -> data.getOutputImages() == null ? List.of() : data.getOutputImages();
+            case DETAIL_PAGE_SET -> data.getImageList() == null ? List.of() : data.getImageList();
+        };
     }
 
     /**
-     * 组装绘蛙商品图列表 JSON
+     * 场景卡片到供应商场景路径
      *
-     * @param imageUrls 商品图地址列表
-     * @return JSON 数组字符串
+     * @param scene 场景卡片
+     * @return 供应商场景路径
      */
-    private static String toItemImagesJson(List<String> imageUrls) {
-        JSONArray array = new JSONArray();
-        for (String imageUrl : imageUrls) {
-            array.add(new JSONObject().set("originalImageUrl", imageUrl));
-        }
-        return array.toString();
-    }
-
-    /**
-     * 组装绘蛙出图类型配置列表 JSON
-     *
-     * <p>按请求的出图类型张数组装, 计数为空或非正的类型不下发</p>
-     *
-     * @param suit 商详套图专属参数(含商品首图与商详套图张数)
-     * @return JSON 数组字符串
-     */
-    private static String toDetailPageImageTypeConfigsJson(AiImageSuitSpec suit) {
-        JSONArray array = new JSONArray();
-        addDetailPageImageType(array, IMAGE_TYPE_COVER, suit.getCoverCount());
-        addDetailPageImageType(array, IMAGE_TYPE_DETAIL_SUIT, suit.getDetailCount());
-        return array.toString();
-    }
-
-    /**
-     * 追加一个出图类型配置项
-     *
-     * @param array 出图类型配置列表
-     * @param type  出图类型码
-     * @param count 出图张数, 空或非正跳过
-     */
-    private static void addDetailPageImageType(JSONArray array, int type, Integer count) {
-        if (count == null || count <= 0) {
-            return;
-        }
-        array.add(new JSONObject()
-                .set("imageType", type)
-                .set("outputSize", count));
-    }
-
-    /**
-     * 组装绘蛙商品换背景参考图列表 JSON
-     *
-     * <p>只允许 1 个元素, 背景来源为文生背景提示词</p>
-     *
-     * @param background 换背景专属参数
-     * @return JSON 数组字符串
-     */
-    private static String toBackgroundScenesJson(AiImageBackgroundSpec background) {
-        JSONArray array = new JSONArray();
-        array.add(new JSONObject().set("prompt", background.getPrompt()));
-        return array.toString();
-    }
-
-    /**
-     * 生成防重放随机串
-     *
-     * @return 随机串
-     */
-    private static String nonce() {
-        return UUID.randomUUID().toString().replace("-", "");
+    private String scenePath(AiEnum.ImageScene scene) {
+        return switch (scene) {
+            case WHITE_BG -> ProductimgImageClient.PATH_IMAGE_TEXT_AD;
+            case SCENE -> ProductimgImageClient.PATH_MARKETING_AD_SET;
+            case MAIN_IMAGE_SET -> ProductimgImageClient.PATH_MAIN_IMAGE_SET;
+            case DETAIL_PAGE_SET -> ProductimgImageClient.PATH_DETAIL_PAGE_SET;
+        };
     }
 }

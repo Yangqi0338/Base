@@ -1,8 +1,9 @@
 package com.newzkl.platform.base.biz.ai.application.image.service;
 
+import com.newzkl.platform.base.biz.ai.model.image.AiImageDetailPageGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageGenerateRes;
+import com.newzkl.platform.base.biz.ai.model.image.AiImageMainImageGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageSceneGenerateReq;
-import com.newzkl.platform.base.biz.ai.model.image.AiImageSuitGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageWalletRes;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageWhiteBackgroundGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelConfigRes;
@@ -12,7 +13,7 @@ import java.util.List;
 /**
  * AI 做图用例
  *
- * <p>对外表达供应商做图页所需的四个动作: 看钱包、发起三种场景生成</p>
+ * <p>对外表达供应商做图页所需的五个动作: 看模型、看钱包、发起四种场景生成</p>
  */
 public interface AiImageService {
 
@@ -32,7 +33,7 @@ public interface AiImageService {
     AiImageWalletRes wallet(Long accountId);
 
     /**
-     * 发起场景图任务
+     * 发起场景图（营销广告套图）任务
      *
      * @param accountId 账号 ID
      * @param req       场景图请求
@@ -41,7 +42,7 @@ public interface AiImageService {
     AiImageGenerateRes generateScene(Long accountId, AiImageSceneGenerateReq req);
 
     /**
-     * 发起白底图（商品换背景）任务
+     * 发起白底图（商品图文广告图）任务
      *
      * @param accountId 账号 ID
      * @param req       白底图请求
@@ -50,13 +51,22 @@ public interface AiImageService {
     AiImageGenerateRes generateWhiteBackground(Long accountId, AiImageWhiteBackgroundGenerateReq req);
 
     /**
-     * 发起商品详情页（商详套图）任务
+     * 发起商品主图套图任务
      *
      * @param accountId 账号 ID
-     * @param req       商详套图请求
+     * @param req       主图套图请求
      * @return 发起结果
      */
-    AiImageGenerateRes generateSuit(Long accountId, AiImageSuitGenerateReq req);
+    AiImageGenerateRes generateMainImage(Long accountId, AiImageMainImageGenerateReq req);
+
+    /**
+     * 发起商品详情页套图任务
+     *
+     * @param accountId 账号 ID
+     * @param req       详情页套图请求
+     * @return 发起结果
+     */
+    AiImageGenerateRes generateDetailPage(Long accountId, AiImageDetailPageGenerateReq req);
 
     /**
      * 推进未完成生图任务（服务端轮询入口, 由调度任务调用）

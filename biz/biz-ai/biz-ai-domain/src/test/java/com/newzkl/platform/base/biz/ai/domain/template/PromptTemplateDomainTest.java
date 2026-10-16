@@ -28,14 +28,14 @@ class PromptTemplateDomainTest {
         PromptTemplateRepository repository = mock(PromptTemplateRepository.class);
         PromptTemplateDomain domain = new PromptTemplateDomain(repository);
         PromptTemplateCreateReq req = new PromptTemplateCreateReq(null, "HOME", "IMAGE_PROMPT",
-                List.of("SCENE", "SUIT"), "家居生活", "商品置于家居环境", null, null);
+                List.of("SCENE", "MAIN_IMAGE_SET"), "家居生活", "商品置于家居环境", null, null);
         when(repository.save(any(PromptTemplateDTO.class))).thenReturn(42L);
 
         assertEquals(42L, domain.save(req));
 
         ArgumentCaptor<PromptTemplateDTO> captor = ArgumentCaptor.forClass(PromptTemplateDTO.class);
         verify(repository).save(captor.capture());
-        assertEquals(List.of("SCENE", "SUIT"), captor.getValue().getSceneCodes());
+        assertEquals(List.of("SCENE", "MAIN_IMAGE_SET"), captor.getValue().getSceneCodes());
         assertEquals(0, captor.getValue().getStatus());
     }
 

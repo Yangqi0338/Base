@@ -5,29 +5,84 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 绘蛙各模型场景的 API 允许范围
+ * 各模型场景的 API 允许范围
  *
- * <p>平台保存场景配置时据此校验, 防止配置越出供应商接口能力; 生图常量口径取绘蛙图片 API 文档, 生视频取绘蛙视频 API 文档</p>
+ * <p>平台保存场景配置时据此校验, 防止配置越出供应商接口能力;
+ * 生图常量口径取电商策略图像生成 API 文档, 生视频沿用绘蛙视频 API 文档</p>
  */
 public final class AiModelSceneCapability {
 
     /**
-     * 允许的输入图格式
-     * @ext 生图三场景与生视频统一 jpg/jpeg/png
+     * 生图允许的输入图格式
+     * @ext 四生图场景统一 jpg/jpeg/png/bmp/webp, 不支持透明道
      */
-    public static final Set<String> FORMATS = Set.of("jpg", "jpeg", "png");
+    public static final Set<String> FORMATS_IMAGE = Set.of("jpg", "jpeg", "png", "bmp", "webp");
 
     /**
-     * 单张输入图大小上限
-     * @ext 单位 KB, 生图四场景 20480(20MB), 生视频沿用 15360, 按场景细分由任务 06 收敛
+     * 生视频允许的输入图格式
+     * @ext 绘蛙视频接口沿用 jpg/jpeg/png
+     */
+    public static final Set<String> FORMATS_VIDEO = Set.of("jpg", "jpeg", "png");
+
+    /**
+     * 生图单张输入图大小上限
+     * @ext 单位 KB, 电商策略图像生成接口 20480(20MB)
      */
     public static final int IMAGE_SIZE_KB_MAX = 20 * 1024;
 
     /**
-     * 输入图宽高下限配置的最小值
-     * @ext 单位像素, 生图四场景下界 240, 生视频须大于 400, 按场景细分由任务 06 收敛
+     * 生视频单张输入图大小上限
+     * @ext 单位 KB, 绘蛙视频接口 15360(15MB)
+     */
+    public static final int VIDEO_IMAGE_SIZE_KB_MAX = 15 * 1024;
+
+    /**
+     * 生图输入图单边像素下限
+     * @ext 单位像素, 电商策略图像生成接口输入图宽高下限 240
      */
     public static final int IMAGE_PIXEL_MIN = 240;
+
+    /**
+     * 生图输入图单边像素上限
+     * @ext 单位像素, 电商策略图像生成接口输入图宽高上限 8000
+     */
+    public static final int IMAGE_PIXEL_MAX = 8000;
+
+    /**
+     * 生视频输入图单边像素下限
+     * @ext 单位像素, 绘蛙视频接口要求输入图大于 400
+     */
+    public static final int VIDEO_IMAGE_PIXEL_MIN = 401;
+
+    /**
+     * 生图出图单边像素上限
+     * @ext 单位像素, 白底图与场景图输出宽高均不超过 2048
+     */
+    public static final int OUTPUT_SIZE_MAX = 2048;
+
+    /**
+     * 场景图出图总像素下限
+     * @ext 营销广告套图总像素须不小于 768*768
+     */
+    public static final int SCENE_OUTPUT_PIXEL_MIN = 768 * 768;
+
+    /**
+     * 生图出图总像素上限
+     * @ext 营销广告套图总像素须不超过 2048*2048
+     */
+    public static final int OUTPUT_PIXEL_MAX = 2048 * 2048;
+
+    /**
+     * 主图套图固定产出张数
+     * @ext 供应商固定一次产出 5 张主图
+     */
+    public static final int MAIN_IMAGE_SET_OUTPUT_COUNT = 5;
+
+    /**
+     * 详情页套图固定产出张数
+     * @ext 供应商固定一次产出 5 屏商详分图, 拼合长图不计
+     */
+    public static final int DETAIL_PAGE_SET_OUTPUT_COUNT = 5;
 
     /**
      * 生视频请求时长下限
@@ -42,75 +97,60 @@ public final class AiModelSceneCapability {
     public static final int VIDEO_DURATION_MAX = 15;
 
     /**
-     * 商详套图单个出图类型的出图张数上限
-     * @ext 对应商品套图 ext.imageTypes[].outputSizeMax
-     */
-    public static final int DETAIL_IMAGE_OUTPUT_SIZE_MAX = 8;
-
-    /**
-     * 允许的商详套图出图类型
-     * @ext 1 商品首图, 2 模特上身图, 3 服装平铺图, 4 服装细节图, 5 商详套图, 6 卖点详解图
-     */
-    public static final Set<Integer> DETAIL_IMAGE_TYPES = Set.of(1, 2, 3, 4, 5, 6);
-
-    /**
-     * 各场景允许的出图比例
-     * @ext 生图场景图与商品套图支持 1:1/3:4/4:3/9:16/16:9, 生视频支持 16:9/9:16/1:1; 缺该场景表示不支持比例
+     * 各场景允许的出图画幅
+     * @ext 主图套图支持 1:1/3:4, 生视频支持 16:9/9:16/1:1; 缺该场景表示不支持画幅
      */
     private static final Map<AiEnum.ModelSceneCode, Set<String>> RATIOS = Map.of(
-            AiEnum.ModelSceneCode.SCENE, Set.of("1:1", "3:4", "4:3", "9:16", "16:9"),
-            AiEnum.ModelSceneCode.MAIN_IMAGE_SET, Set.of("1:1", "3:4", "4:3", "9:16", "16:9"),
-            AiEnum.ModelSceneCode.DETAIL_PAGE_SET, Set.of("1:1", "3:4", "4:3", "9:16", "16:9"),
+            AiEnum.ModelSceneCode.MAIN_IMAGE_SET, Set.of("1:1", "3:4"),
             AiEnum.ModelSceneCode.VIDEO_GENERATE, Set.of("16:9", "9:16", "1:1"));
 
     /**
      * 各场景允许的出图分辨率
-     * @ext 生图仅场景图支持 4K/2K/1K, 生视频支持 720/1080; 缺该场景表示不支持分辨率
+     * @ext 生视频支持 720/1080; 缺该场景表示不支持分辨率
      */
     private static final Map<AiEnum.ModelSceneCode, Set<String>> RESOLUTIONS = Map.of(
-            AiEnum.ModelSceneCode.SCENE, Set.of("4K", "2K", "1K"),
             AiEnum.ModelSceneCode.VIDEO_GENERATE, Set.of("720", "1080"));
 
     /**
      * 各场景输入商品图数量上限
-     * @ext 生视频对应绘蛙 itemImages 上传数量上限 4
+     * @ext 白底图/场景图/详情页套图为单图, 主图套图 1~5 张, 生视频沿用绘蛙 4 张
      */
     private static final Map<AiEnum.ModelSceneCode, Integer> INPUT_IMAGE_COUNT_MAX = Map.of(
             AiEnum.ModelSceneCode.WHITE_BG, 1,
-            AiEnum.ModelSceneCode.SCENE, 4,
+            AiEnum.ModelSceneCode.SCENE, 1,
             AiEnum.ModelSceneCode.MAIN_IMAGE_SET, 5,
-            AiEnum.ModelSceneCode.DETAIL_PAGE_SET, 5,
+            AiEnum.ModelSceneCode.DETAIL_PAGE_SET, 1,
             AiEnum.ModelSceneCode.VIDEO_GENERATE, 4);
 
     /**
      * 各场景文本内容字符数上限
-     * @ext 白底图=背景提示词 500; 场景图=商品描述 1000; 商品套图=商品信息 2500; 生视频=商品描述 3000
+     * @ext 白底图=广告文案 500; 场景图=用户意图 1000; 主图套图=补充要求 1000; 详情页套图=内容要求 2500; 生视频沿用 3000
      */
     private static final Map<AiEnum.ModelSceneCode, Integer> TEXT_LIMIT_MAX = Map.of(
             AiEnum.ModelSceneCode.WHITE_BG, 500,
             AiEnum.ModelSceneCode.SCENE, 1000,
-            AiEnum.ModelSceneCode.MAIN_IMAGE_SET, 2500,
+            AiEnum.ModelSceneCode.MAIN_IMAGE_SET, 1000,
             AiEnum.ModelSceneCode.DETAIL_PAGE_SET, 2500,
             AiEnum.ModelSceneCode.VIDEO_GENERATE, 3000);
 
     /**
      * 各场景单次出图数量上限
-     * @ext 生视频单次产出一条视频, 不适用该上限
+     * @ext 白底图恒 1 张, 场景图 1~5 张, 主图/详情页套图恒 5 张; 生视频单次产出一条视频不适用
      */
     private static final Map<AiEnum.ModelSceneCode, Integer> OUTPUT_COUNT_MAX = Map.of(
-            AiEnum.ModelSceneCode.WHITE_BG, 8,
-            AiEnum.ModelSceneCode.SCENE, 4,
-            AiEnum.ModelSceneCode.MAIN_IMAGE_SET, 8,
-            AiEnum.ModelSceneCode.DETAIL_PAGE_SET, 8);
+            AiEnum.ModelSceneCode.WHITE_BG, 1,
+            AiEnum.ModelSceneCode.SCENE, 5,
+            AiEnum.ModelSceneCode.MAIN_IMAGE_SET, 5,
+            AiEnum.ModelSceneCode.DETAIL_PAGE_SET, 5);
 
     private AiModelSceneCapability() {
     }
 
     /**
-     * 取场景允许的出图比例
+     * 取场景允许的出图画幅
      *
      * @param code 场景编码
-     * @return 允许集合, 空集合表示该场景不支持比例
+     * @return 允许集合, 空集合表示该场景不支持画幅
      */
     public static Set<String> ratios(AiEnum.ModelSceneCode code) {
         return RATIOS.getOrDefault(code, Set.of());

@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.domain.adapt.api;
 
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawCommand;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawResult;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageSubmitResult;
@@ -23,8 +24,11 @@ public interface AiImageProviderApi {
     /**
      * 查询生图任务结果
      *
+     * <p>供应商查询端点按场景区分, 需携带场景路由</p>
+     *
+     * @param scene          场景卡片
      * @param providerTaskId 供应商任务号
      * @return 查询结果
      */
-    AiImageDrawResult query(Long providerTaskId);
+    AiImageDrawResult query(AiEnum.ImageScene scene, Long providerTaskId);
 }

@@ -312,7 +312,7 @@ public class AiEnum {
 
         /** 场景图 */
         SCENE,
-        /** 白底图（商品换背景） */
+        /** 白底图（商品图文广告图） */
         WHITE_BG,
         /** 商品主图套图 */
         MAIN_IMAGE_SET,
