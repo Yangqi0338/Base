@@ -19,21 +19,15 @@ public final class AiModelSceneCapability {
 
     /**
      * 单张输入图大小上限
-     * @ext 单位 KB, 生图三场景与生视频统一 15360
+     * @ext 单位 KB, 生图四场景 20480(20MB), 生视频沿用 15360, 按场景细分由任务 06 收敛
      */
-    public static final int IMAGE_SIZE_KB_MAX = 15 * 1024;
-
-    /**
-     * 单张输入图大小下限
-     * @ext 单位 KB, 生图三场景与生视频统一 20
-     */
-    public static final int IMAGE_SIZE_KB_MIN = 20;
+    public static final int IMAGE_SIZE_KB_MAX = 20 * 1024;
 
     /**
      * 输入图宽高下限配置的最小值
-     * @ext 单位像素, 生图三场景与生视频统一须大于 400, 故配置下界取 401
+     * @ext 单位像素, 生图四场景下界 240, 生视频须大于 400, 按场景细分由任务 06 收敛
      */
-    public static final int IMAGE_PIXEL_MIN = 401;
+    public static final int IMAGE_PIXEL_MIN = 240;
 
     /**
      * 生视频请求时长下限

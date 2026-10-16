@@ -59,18 +59,11 @@ public final class AiModelSceneConfigValidator {
             reject(code, "单张图大小上限不得超过 " + AiModelSceneCapability.IMAGE_SIZE_KB_MAX + " KB");
         }
         checkLowerLimit(code, "单张图大小上限", scene.getInputImageSizeMaxKb(), 1);
-        // 大小下限是绘蛙硬约束(不小于 20KB), 配置值低于 20 即等于放开该约束, 故下限取 20
-        checkLowerLimit(code, "单张图大小下限", scene.getInputImageSizeMinKb(),
-                AiModelSceneCapability.IMAGE_SIZE_KB_MIN);
-        // 宽高下限是绘蛙硬约束(须大于 400), 配置值等于 400 即等于放开该约束, 故下界取 401
+        // 宽高下限是供应商硬约束(生图 240~8000, 生视频须大于 400), 配置值低于硬下限即等于放开该约束
         checkLowerLimit(code, "输入图宽度下限", scene.getInputImageWidthMin(),
                 AiModelSceneCapability.IMAGE_PIXEL_MIN);
         checkLowerLimit(code, "输入图高度下限", scene.getInputImageHeightMin(),
                 AiModelSceneCapability.IMAGE_PIXEL_MIN);
-        if (scene.getInputImageSizeMinKb() != null && scene.getInputImageSizeMaxKb() != null
-                && scene.getInputImageSizeMinKb() >= scene.getInputImageSizeMaxKb()) {
-            reject(code, "单张图大小下限必须小于上限");
-        }
     }
 
     // 生图场景专有: 出图数量上限、比例分辨率子集、扩展配置

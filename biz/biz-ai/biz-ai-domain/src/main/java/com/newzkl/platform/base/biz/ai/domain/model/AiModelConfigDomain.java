@@ -91,12 +91,15 @@ public class AiModelConfigDomain {
             return AiModelSceneDTO.builder().sceneCode(code.name()).sceneName(scene.getSceneName())
                     .enabled(Boolean.TRUE.equals(scene.getEnabled()) ? 1 : 0)
                     .inputImageCount(scene.getInputImageCount()).inputImageSizeMaxKb(scene.getInputImageSizeMaxKb())
-                    .inputImageSizeMinKb(scene.getInputImageSizeMinKb())
                     .inputImageWidthMin(scene.getInputImageWidthMin())
                     .inputImageHeightMin(scene.getInputImageHeightMin())
                     .supportedFormats(scene.getSupportedFormats()).descriptionLimit(scene.getDescriptionLimit())
                     .ratios(scene.getRatios()).resolutions(scene.getResolutions())
                     .outputCountLimit(scene.getOutputCountLimit())
+                    .outputWidthMax(scene.getOutputWidthMax())
+                    .outputHeightMax(scene.getOutputHeightMax())
+                    .outputPixelMin(scene.getOutputPixelMin())
+                    .outputPixelMax(scene.getOutputPixelMax())
                     .minDuration(scene.getMinDuration())
                     .maxDuration(scene.getMaxDuration()).ext(scene.getExt()).build();
         }).toList()).build();

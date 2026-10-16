@@ -112,8 +112,7 @@ public class AiImageDomain {
     private static final int TYPE_DETAIL_SUIT = 5;
 
     /**
-     * 输入图每边最小像素
-     * @ext 供应商要求分辨率大于 400*400
+     * KB → 字节换算
      */
     private static final long BYTES_PER_KB = 1024L;
 
@@ -303,7 +302,6 @@ public class AiImageDomain {
             return;
         }
         Integer sizeLimitKb = config.getInputImageSizeMaxKb();
-        long minSizeBytes = (config.getInputImageSizeMinKb() == null ? 20 : config.getInputImageSizeMinKb()) * BYTES_PER_KB;
         int minWidth = config.getInputImageWidthMin() == null ? 400 : config.getInputImageWidthMin();
         int minHeight = config.getInputImageHeightMin() == null ? 400 : config.getInputImageHeightMin();
         List<String> formats = config.getSupportedFormats();
@@ -316,9 +314,6 @@ public class AiImageDomain {
             if (sizeLimitKb != null && meta.getSizeBytes() != null
                     && meta.getSizeBytes() > sizeLimitKb * BYTES_PER_KB) {
                 throw new PlatformException(BaseErrorCode.PARAM.getCode(), "输入图大小超过模型场景限制");
-            }
-            if (meta.getSizeBytes() != null && meta.getSizeBytes() < minSizeBytes) {
-                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "input image size below model scene limit");
             }
             if (formats != null && !formats.isEmpty()) {
                 String format = StrUtil.isBlank(meta.getFormat()) ? formatOf(imageUrl) : meta.getFormat();

@@ -152,12 +152,15 @@ public class AiModelRepositoryImpl implements AiModelRepository {
                 .id(entity.getId()).modelId(entity.getModelId()).sceneCode(entity.getSceneCode())
                 .sceneName(entity.getSceneName()).enabled(entity.getEnabled())
                 .inputImageCount(entity.getInputImageCount()).inputImageSizeMaxKb(entity.getInputImageSizeMaxKb())
-                .inputImageSizeMinKb(entity.getInputImageSizeMinKb())
                 .inputImageWidthMin(entity.getInputImageWidthMin())
                 .inputImageHeightMin(entity.getInputImageHeightMin())
                 .supportedFormats(parseList(entity.getSupportedFormats())).descriptionLimit(entity.getDescriptionLimit())
                 .ratios(parseList(entity.getRatios())).resolutions(parseList(entity.getResolutions()))
                 .outputCountLimit(entity.getOutputCountLimit())
+                .outputWidthMax(entity.getOutputWidthMax())
+                .outputHeightMax(entity.getOutputHeightMax())
+                .outputPixelMin(entity.getOutputPixelMin())
+                .outputPixelMax(entity.getOutputPixelMax())
                 .minDuration(entity.getMinDuration())
                 .maxDuration(entity.getMaxDuration()).ext(entity.getExt()).build();
     }
@@ -170,7 +173,6 @@ public class AiModelRepositoryImpl implements AiModelRepository {
         entity.setEnabled(dto.getEnabled());
         entity.setInputImageCount(dto.getInputImageCount());
         entity.setInputImageSizeMaxKb(dto.getInputImageSizeMaxKb());
-        entity.setInputImageSizeMinKb(dto.getInputImageSizeMinKb());
         entity.setInputImageWidthMin(dto.getInputImageWidthMin());
         entity.setInputImageHeightMin(dto.getInputImageHeightMin());
         entity.setSupportedFormats(JSONUtil.toJsonStr(dto.getSupportedFormats()));
@@ -178,6 +180,10 @@ public class AiModelRepositoryImpl implements AiModelRepository {
         entity.setRatios(JSONUtil.toJsonStr(dto.getRatios()));
         entity.setResolutions(JSONUtil.toJsonStr(dto.getResolutions()));
         entity.setOutputCountLimit(dto.getOutputCountLimit());
+        entity.setOutputWidthMax(dto.getOutputWidthMax());
+        entity.setOutputHeightMax(dto.getOutputHeightMax());
+        entity.setOutputPixelMin(dto.getOutputPixelMin());
+        entity.setOutputPixelMax(dto.getOutputPixelMax());
         entity.setMinDuration(dto.getMinDuration());
         entity.setMaxDuration(dto.getMaxDuration());
         entity.setExt(dto.getExt());
