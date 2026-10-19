@@ -1,6 +1,6 @@
 # CLAUDE.md — Base 项目规范入口
 
-> Base = 跨域中台底座单仓（common + biz）。**动手前先读 `rules/` 与目标 Maven 子项目根目录 `SKILL.md`；CodeGraph 为代码关系查询首选。**
+> Base = 跨域中台底座单仓（common + biz）。**动手前先读 `rules/` 与目标单元 `SKILL.md`；`common/ddd/**` 统一使用 `common/ddd/SKILL.md`；CodeGraph 为代码关系查询首选。**
 
 ## 规格大前提（@import — 每轮重载，compact 免疫）
 
@@ -34,7 +34,7 @@
 
 - 写 `.java` 走 `ddd-architecture` skill（结构）+ `java-architecture` skill（语言）
 - 操作 Base 子项目先读 `rules/skills.md` 并按路径加载其根目录 `SKILL.md`；不得跳过规则加载
-- 每个 `biz-*`、`ddd-*`、`core-*` 子项目的根目录均维护 `SKILL.md`、`DESIGN.md` 与本单元三份 `rules/` 文件；`Project.md` 只在主管层维护
+- 每个 `biz-*`、`core-*` 子项目的根目录均维护 `SKILL.md`、`DESIGN.md` 与本单元三份 `rules/` 文件；`common/ddd/**` 统一使用 `common/ddd/SKILL.md`、`common/ddd/DESIGN.md` 与 `common/ddd/rules/`；`Project.md` 只在主管层维护
 - CodeGraph 查询前先检查索引状态；存在待同步改动则先同步，再查能力卡片、调用关系与影响范围
 - commit 前 `ddd-commit-guard` 跑 `validate-ddd.js`，三硬线违规 exit2
 - 校验判定源 = `rules/Architecture.md` 的 `uses:`/`arch-mode:`

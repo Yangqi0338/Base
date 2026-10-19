@@ -13,7 +13,7 @@ priority: high
 |---|---|---|
 | `biz/biz-*` | 业务服务域 | 目标 `SKILL.md`、目标 `rules/` 三文件、`ddd-architecture`、`java-architecture` |
 | `Plugin/plugin-*` | 插件扩展域 | 目标 `SKILL.md`、目标 `rules/` 三文件、插件契约与依赖方向 |
-| `common/ddd/ddd-*` | DDD 通用基座 | 目标 `SKILL.md`、目标 `rules/` 三文件、DDD/Java skill |
+| `common/ddd/**` | DDD 通用基座 | 统一读取 `common/ddd/SKILL.md`、`common/ddd/rules/` 三文件、DDD/Java skill |
 | `common/core/core-*` | 技术中间件 | 目标 `SKILL.md`、目标 `rules/` 三文件、Java skill；不得反向依赖 DDD |
 
 ## 通用施工顺序
