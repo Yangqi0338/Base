@@ -74,7 +74,6 @@ public class AiTaskCallLogRepositoryImpl implements AiTaskCallLogRepository {
         entity.setProviderTaskId(log.getProviderTaskId());
         entity.setErrorCode(log.getErrorCode());
         entity.setErrorMsg(log.getErrorMsg());
-        entity.setTraceId(log.getTraceId());
         entity.setRequestSummary(log.getRequestSummary());
         return entity;
     }
@@ -108,7 +107,6 @@ public class AiTaskCallLogRepositoryImpl implements AiTaskCallLogRepository {
         log.setProviderTaskId(entity.getProviderTaskId());
         log.setErrorCode(entity.getErrorCode());
         log.setErrorMsg(entity.getErrorMsg());
-        log.setTraceId(entity.getTraceId());
         log.setRequestSummary(entity.getRequestSummary());
         log.setCreateTime(entity.getCreateTime());
         return log;

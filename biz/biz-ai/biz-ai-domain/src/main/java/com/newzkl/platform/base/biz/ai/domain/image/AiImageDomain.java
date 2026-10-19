@@ -89,7 +89,7 @@ public class AiImageDomain {
      * 生图模型/接口名(日志展示)
      * @ext TODO 生视频接入后按业务类型分别取模型名
      */
-    private static final String MODEL_IMAGE_API = "绘图图片API";
+    private static final String MODEL_IMAGE_API = "电商策略图像生成API";
 
     /**
      * 输入摘要长度上限
@@ -697,7 +697,7 @@ public class AiImageDomain {
             AiTaskCallLogContext context = new AiTaskCallLogContext(BIZ_TYPE, accountId, null,
                     scene != null ? scene.name() : null, scene != null ? scene.getValue() : null,
                     MODEL_IMAGE_API, Money.ZERO, Money.ZERO, null, null,
-                    interceptSummary(req), e.getCode(), null);
+                    interceptSummary(req), e.getCode());
             callLogDomain.recordRejected(context, e.getMessage());
         } catch (Exception ex) {
             log.warn("生图拦截日志落库失败 accountId={}, {}", accountId, ex.getMessage());
@@ -730,7 +730,7 @@ public class AiImageDomain {
         return new AiTaskCallLogContext(BIZ_TYPE, accountId, taskNo,
                 command.getScene().name(), command.getScene().getValue(), MODEL_IMAGE_API,
                 quote.getModelCost(), quote.getRevenue(), AiImagePricingRule.quantity(command), null, summaryOf(command),
-                null, null);
+                null);
     }
 
     /**
@@ -743,7 +743,7 @@ public class AiImageDomain {
         return new AiTaskCallLogContext(BIZ_TYPE, task.getAccountId(), task.getTaskNo(),
                 task.getScene(), sceneValue(task.getScene()), MODEL_IMAGE_API,
                 task.getModelCost(), task.getCost(), task.getQuantity(),
-                task.getProviderTaskId(), task.getRequestParams(), null, task.getProviderTraceId());
+                task.getProviderTaskId(), task.getRequestParams(), null);
     }
 
     /**

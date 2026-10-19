@@ -99,7 +99,8 @@ public class AiTaskCallLogRes {
     private Money revenue;
 
     /**
-     * 计费张数
+     * 计费数量
+     * @ext 图片按张计费取产出张数, 视频按个计费取 1
      */
     private Integer quantity;
 
@@ -112,11 +113,6 @@ public class AiTaskCallLogRes {
      * 错误码
      */
     private String errorCode;
-
-    /**
-     * 链路追踪 ID
-     */
-    private String traceId;
 
     /**
      * 输入摘要

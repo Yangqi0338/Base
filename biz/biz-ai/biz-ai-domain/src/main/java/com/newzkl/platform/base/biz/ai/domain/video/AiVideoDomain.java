@@ -45,7 +45,7 @@ public class AiVideoDomain {
     /**
      * 视频生成模型/接口名(日志展示)
      */
-    private static final String MODEL_VIDEO_API = "生成视频API";
+    private static final String MODEL_VIDEO_API = "电商展示视频API";
 
     /**
      * 输入摘要长度上限
@@ -429,7 +429,7 @@ public class AiVideoDomain {
         try {
             callLogDomain.recordRejected(new AiTaskCallLogContext(AiEnum.TaskBizType.VIDEO, accountId, null,
                     null, null, MODEL_VIDEO_API, Money.ZERO, Money.ZERO, null, null,
-                    reqSummary(req), errorCode, null), errorMsg);
+                    reqSummary(req), errorCode), errorMsg);
         } catch (Exception e) {
             log.warn("视频拦截日志落库失败 accountId={}, {}", accountId, e.getMessage());
         }
@@ -480,7 +480,7 @@ public class AiVideoDomain {
         return new AiTaskCallLogContext(AiEnum.TaskBizType.VIDEO, task.getAccountId(), task.getTaskNo(),
                 task.getScene(), sceneValue(task.getScene()), MODEL_VIDEO_API,
                 task.getModelCost(), task.getCost(), task.getQuantity(),
-                task.getProviderTaskId(), task.getRequestParams(), errorCode, task.getProviderTraceId());
+                task.getProviderTaskId(), task.getRequestParams(), errorCode);
     }
 
     /**

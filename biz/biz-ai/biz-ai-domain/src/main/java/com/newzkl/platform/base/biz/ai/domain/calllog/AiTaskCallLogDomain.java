@@ -98,7 +98,6 @@ public class AiTaskCallLogDomain {
         log.setProviderTaskId(context.getProviderTaskId());
         log.setErrorCode(context.getErrorCode());
         log.setErrorMsg(errorMsg);
-        log.setTraceId(context.getTraceId());
         log.setRequestSummary(context.getRequestSummary());
         repository.save(log);
     }
@@ -166,7 +165,6 @@ public class AiTaskCallLogDomain {
         res.setQuantity(log.getQuantity());
         res.setErrorMsg(log.getErrorMsg());
         res.setErrorCode(log.getErrorCode());
-        res.setTraceId(log.getTraceId());
         res.setRequestSummary(log.getRequestSummary());
         res.setCreateTime(log.getCreateTime());
         return res;

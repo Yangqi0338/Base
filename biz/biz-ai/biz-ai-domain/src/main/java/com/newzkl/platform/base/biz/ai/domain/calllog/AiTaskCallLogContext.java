@@ -61,7 +61,8 @@ public class AiTaskCallLogContext {
     private Money revenue;
 
     /**
-     * 计费张数
+     * 计费数量
+     * @ext 图片按张计费取产出张数, 视频按个计费取 1
      */
     private Integer quantity;
 
@@ -80,9 +81,4 @@ public class AiTaskCallLogContext {
      * @ext 供应商错误码或平台错误码, 发起前被拦截时取校验错误码
      */
     private String errorCode;
-
-    /**
-     * 链路追踪 ID
-     */
-    private String traceId;
 }
