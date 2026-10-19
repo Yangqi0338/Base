@@ -24,6 +24,7 @@ import com.qiniu.storage.Configuration;
 import com.qiniu.storage.Region;
 import com.qiniu.storage.UploadManager;
 import com.qiniu.util.Auth;
+import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -80,6 +81,12 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
      */
     private final UploadManager uploadManager = new UploadManager(new Configuration(Region.region2()));
 
+    /**
+     * 阿里云 OSS 客户端
+     * @ext 懒加载后全局复用; 客户端线程安全且内部持有连接池, 关闭由容器销毁时统一处理
+     */
+    private volatile OSS ossClient;
+
     @Override
     public List<String> transfer(String taskNo, List<String> providerUrls) {
         validateConfig();
@@ -112,7 +119,7 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
         String ext = extOf("oss-submit", 0, sourceUrl);
         // 对象键按源地址哈希固定, 同源重复转存覆盖同一对象, 不产生多余文件
         String key = StrUtil.format("{}/{}.{}", SUBMIT_KEY_PREFIX, SecureUtil.md5(sourceUrl), ext);
-        OSS oss = new OSSClientBuilder().build(endpoint, accessKeyId, accessKeySecret);
+        OSS oss = ossClient();
         try (HttpResponse source = HttpRequest.get(sourceUrl).timeout(DOWNLOAD_TIMEOUT_MILLIS).executeAsync()) {
             if (source.getStatus() != 200) {
                 throw new PlatformException(BaseErrorCode.SERVER.getCode(),
@@ -135,8 +142,38 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
         } catch (IOException e) {
             log.error("平台图片转存阿里云 OSS 读取流失败 source={}", sourceUrl, e);
             throw new PlatformException(BaseErrorCode.SERVER.getCode(), "平台图片转存阿里云 OSS 失败");
-        } finally {
-            oss.shutdown();
+        }
+    }
+
+    /**
+     * 取阿里云 OSS 客户端
+     *
+     * <p>客户端线程安全且内部持有连接池, 全局复用避免每次转存重建连接</p>
+     *
+     * @return OSS 客户端
+     */
+    private OSS ossClient() {
+        OSS client = ossClient;
+        if (client == null) {
+            synchronized (this) {
+                client = ossClient;
+                if (client == null) {
+                    client = new OSSClientBuilder().build(AiProductimgOssProperties.endpoint,
+                            AiProductimgOssProperties.accessKeyId, AiProductimgOssProperties.accessKeySecret);
+                    ossClient = client;
+                }
+            }
+        }
+        return client;
+    }
+
+    /**
+     * 容器销毁时关闭阿里云 OSS 客户端
+     */
+    @PreDestroy
+    public void destroy() {
+        if (ossClient != null) {
+            ossClient.shutdown();
         }
     }
 
