@@ -85,12 +85,6 @@ public final class AiModelSceneCapability {
     public static final int DETAIL_PAGE_SET_OUTPUT_COUNT = 5;
 
     /**
-     * 生视频固定产出时长
-     * @ext 单位秒, 电商展示视频接口广告片固定 15 秒, 计费按单价乘该时长
-     */
-    public static final int AD_DURATION_SECONDS = 15;
-
-    /**
      * 生视频允许的解说语言
      * @ext 电商展示视频接口支持 中文/英文/韩文/日文/泰文
      */

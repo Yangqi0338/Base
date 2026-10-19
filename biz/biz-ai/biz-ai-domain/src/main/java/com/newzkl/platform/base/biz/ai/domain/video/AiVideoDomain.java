@@ -127,11 +127,12 @@ public class AiVideoDomain {
                 throw new PlatformException(BaseErrorCode.PARAM.getCode(), "首帧广告图格式不符合要求");
             }
             AiMediaPriceDTO configured = prices.requireConfigured(AiVideoPricingRule.code(resolution));
-            cost = AiVideoPricingRule.total(configured.getUnitPrice(), AiModelSceneCapability.AD_DURATION_SECONDS);
-            if (cost == null || cost.smallerThan(Money.of("0.01"))) {
+            // 视频按个计价: 单个任务产出 1 条视频, 定价即该档单价, 不随时长换算
+            cost = configured.getUnitPrice();
+            if (cost.smallerThan(Money.of("0.01"))) {
                 throw new PlatformException(BaseErrorCode.PARAM.getCode(), "视频价格配置无效");
             }
-            modelCost = AiVideoPricingRule.total(configured.getModelCost(), AiModelSceneCapability.AD_DURATION_SECONDS);
+            modelCost = configured.getModelCost();
         } catch (PlatformException e) {
             // 未触达供应商即被拦下: 落一条 0 成本 0 营收日志, 异常照常抛给调用方
             recordCreateRejected(accountId, req, e.getCode(), e.getMessage());
