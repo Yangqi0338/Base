@@ -44,32 +44,32 @@ public class AiImageServiceImpl implements AiImageService {
     @Override
     public AiImageGenerateRes generateScene(Long accountId, AiImageSceneGenerateReq req) {
         AiImageDrawRequest request = new AiImageDrawRequest(req.getModelId(), AiEnum.ImageScene.SCENE,
-                req.getImageUrls(), req.getUserPrompt(), req.getLen(), req.getWidth(), req.getHeight(),
-                null, req.getPeople(), null, null, req.getIdempotentKey());
+                req.getImageUrls(), req.getUserPrompt(), req.getLen(), req.getRatio(),
+                req.getPeople(), null, null, req.getIdempotentKey());
         return aiImageDomain.create(accountId, request);
     }
 
     @Override
     public AiImageGenerateRes generateWhiteBackground(Long accountId, AiImageWhiteBackgroundGenerateReq req) {
         AiImageDrawRequest request = new AiImageDrawRequest(req.getModelId(), AiEnum.ImageScene.WHITE_BG,
-                List.of(req.getImageUrl()), null, 1, req.getWidth(), req.getHeight(),
-                null, null, null, new AiImageBackgroundSpec(req.getPrompt()), req.getIdempotentKey());
+                List.of(req.getImageUrl()), null, 1, req.getRatio(),
+                null, null, new AiImageBackgroundSpec(req.getPrompt()), req.getIdempotentKey());
         return aiImageDomain.create(accountId, request);
     }
 
     @Override
     public AiImageGenerateRes generateMainImage(Long accountId, AiImageMainImageGenerateReq req) {
         AiImageDrawRequest request = new AiImageDrawRequest(req.getModelId(), AiEnum.ImageScene.MAIN_IMAGE_SET,
-                req.getImages(), null, 5, null, null,
-                req.getFormatMode(), null, req.getUserInput(), null, req.getIdempotentKey());
+                req.getImages(), null, 5, req.getRatio(),
+                null, req.getUserInput(), null, req.getIdempotentKey());
         return aiImageDomain.create(accountId, request);
     }
 
     @Override
     public AiImageGenerateRes generateDetailPage(Long accountId, AiImageDetailPageGenerateReq req) {
         AiImageDrawRequest request = new AiImageDrawRequest(req.getModelId(), AiEnum.ImageScene.DETAIL_PAGE_SET,
-                List.of(req.getImageUrl()), req.getPrompt(), 5, null, null,
-                null, null, null, null, req.getIdempotentKey());
+                List.of(req.getImageUrl()), req.getPrompt(), 5, null,
+                null, null, null, req.getIdempotentKey());
         return aiImageDomain.create(accountId, request);
     }
 

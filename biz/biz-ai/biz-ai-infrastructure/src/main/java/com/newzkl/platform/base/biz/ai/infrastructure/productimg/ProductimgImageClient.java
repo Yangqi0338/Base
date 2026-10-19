@@ -80,6 +80,12 @@ public class ProductimgImageClient {
     public static final String PATH_DETAIL_PAGE_SET = "detailPageSet";
 
     /**
+     * 任务查询路径
+     * @ext 四场景共用一个查询端点, 与提交端点按场景区分不同
+     */
+    public static final String PATH_QUERY = "query";
+
+    /**
      * Spring 环境配置
      * @ext 以精确键取 APPCODE, 与 Nacos 配置一字不差
      */
@@ -158,17 +164,15 @@ public class ProductimgImageClient {
     /**
      * 查询任务结果, 可轮询, genStatus 为 success 代表生成完成
      *
-     * <p>查询路径按同网关约定 /maigc/api/starlink/product/{scenePath}/query,
-     * 文档未给出查询地址, 以实测为准, 不符只改本方法</p>
+     * <p>四场景共用一个查询端点, 出参字段随场景不同, 由调用方按场景归一</p>
      *
-     * @param scenePath 场景路径, 取本类 PATH_* 常量
-     * @param genId     任务 id
+     * @param genId 任务 id
      * @return 查询响应
      */
-    public ProductimgImageRes.QueryResponse query(String scenePath, Long genId) {
+    public ProductimgImageRes.QueryResponse query(Long genId) {
         Map<String, Object> body = new HashMap<>();
         body.put("genId", genId);
-        String responseBody = execute(HttpRequest.post(baseUrl() + PATH_PREFIX + scenePath + "/query")
+        String responseBody = execute(HttpRequest.post(baseUrl() + PATH_PREFIX + PATH_QUERY)
                 .header("Authorization", "APPCODE " + appCode())
                 .body(JSONUtil.toJsonStr(body))
                 .timeout(TIMEOUT_MILLIS)

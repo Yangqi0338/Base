@@ -2,7 +2,6 @@ package com.newzkl.platform.base.biz.ai.model.image;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -36,11 +35,11 @@ public class AiImageMainImageGenerateReq {
     private List<String> images;
 
     /**
-     * 出图画幅
-     * @ext 仅支持 1:1(1440x1440) 或 3:4(1440x1920); 空时取场景配置 ratios 首项
+     * 出图比例
+     * @ext 取场景配置 ratios 之一(1:1=1440x1440, 3:4=1440x1920), 空时取配置首项
      */
-    @Pattern(regexp = "1:1|3:4")
-    private String formatMode;
+    @Size(max = 16)
+    private String ratio;
 
     /**
      * 补充生成要求

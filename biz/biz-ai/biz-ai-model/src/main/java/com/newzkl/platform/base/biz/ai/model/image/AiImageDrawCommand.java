@@ -11,6 +11,7 @@ import java.util.List;
  * 生图绘制指令
  *
  * <p>领域按场景装配出的供应商无关指令, 由供应商通道翻译为具体协议;
+ * 出图比例统一承载前端意图, 供应商需要的宽高或画幅在通道内换算;
  * 套图张数 len 决定按张计费的合计</p>
  */
 @Data
@@ -46,22 +47,10 @@ public class AiImageDrawCommand {
     private Integer len;
 
     /**
-     * 出图宽度
-     * @ext 单位像素; 白底图与场景图使用
+     * 出图比例
+     * @ext 空表示未取到, 供应商通道按场景换算为宽高或画幅
      */
-    private Integer width;
-
-    /**
-     * 出图高度
-     * @ext 单位像素; 白底图与场景图使用
-     */
-    private Integer height;
-
-    /**
-     * 出图画幅
-     * @ext 主图套图使用, 仅 1:1/3:4
-     */
-    private String formatMode;
+    private String ratio;
 
     /**
      * 人群策略开关
@@ -76,7 +65,7 @@ public class AiImageDrawCommand {
     private String userInput;
 
     /**
-     * 换背景专属参数
+     * 白底图专属参数
      * @ext 白底图使用
      */
     private AiImageBackgroundSpec background;

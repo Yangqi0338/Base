@@ -80,4 +80,20 @@ public class AiImageSettlementDomain {
         walletApi.refund(task.getAccountId(), task.getCost(), task.getTaskNo(), REMARK_REFUND);
         return true;
     }
+
+    /**
+     * 置失败但不返还
+     *
+     * <p>用于「供应商已成功出图、仅我方转存未成」的收尾: 不属生图失败, 模型成本已实际发生,
+     * 故只做终态流转, 不动营销金; 命中判定与返还分支同口径, 保证只流转一次</p>
+     *
+     * @param task       任务快照
+     * @param detailJson 供应商原始结果
+     * @param errorMsg   失败原因
+     * @return 是否由本次流转进入终态, false 表示已被并发抢先
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public boolean failWithoutRefund(AiTaskDTO task, String detailJson, String errorMsg) {
+        return taskRepository.updateFailed(task.getTaskNo(), detailJson, errorMsg) > 0;
+    }
 }

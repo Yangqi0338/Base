@@ -56,7 +56,7 @@ public class AiModelSceneDO extends BaseDO {
 
     /**
      * 输入商品图数量上限
-     * @ext 白底图/场景图/详情页套图恒为1; 商品主图套图上限5; 生视频上限4
+     * @ext 白底图/场景图/详情页套图/生视频恒为1; 商品主图套图上限5
      */
     private Integer inputImageCount;
 
@@ -68,15 +68,33 @@ public class AiModelSceneDO extends BaseDO {
 
     /**
      * 输入图宽度下限
-     * @ext 单位像素; 生图四场景统一 240, 供应商硬上限 8000 由生成侧校验; 生视频沿用大于 400 口径
+     * @ext 单位像素; 生图四场景统一 240; 生视频沿用大于 400 口径
      */
     private Integer inputImageWidthMin;
 
     /**
+     * 输入图宽度上限
+     * @ext 单位像素; 供应商硬上限 8000, 配置值不得超过该上限
+     */
+    private Integer inputImageWidthMax;
+
+    /**
      * 输入图高度下限
-     * @ext 单位像素; 生图四场景统一 240, 供应商硬上限 8000 由生成侧校验; 生视频沿用大于 400 口径
+     * @ext 单位像素; 生图四场景统一 240; 生视频沿用大于 400 口径
      */
     private Integer inputImageHeightMin;
+
+    /**
+     * 输入图高度上限
+     * @ext 单位像素; 供应商硬上限 8000, 配置值不得超过该上限
+     */
+    private Integer inputImageHeightMax;
+
+    /**
+     * 输入图长短边比上限
+     * @ext 供应商要求输入图宽高比落在 1:8~8:1, 两侧对称, 等价于长边与短边之比不超过该值
+     */
+    private Integer inputImageRatioMax;
 
     /**
      * 支持的输入图格式
@@ -87,13 +105,13 @@ public class AiModelSceneDO extends BaseDO {
 
     /**
      * 文本内容字符数上限
-     * @ext 白底图=广告文案 prompt 上限500; 场景图=user_prompt 上限1000; 主图套图=user_input 上限1000; 详情页套图=商详长图 prompt 上限2500; 生视频=itemDescription 上限3000
+     * @ext 白底图=广告文案 prompt 上限500; 场景图=user_prompt 上限1000; 主图套图=user_input 上限1000; 详情页套图=商详长图 prompt 上限2500; 生视频=干预提示词上限3000
      */
     private Integer descriptionLimit;
 
     /**
      * 支持的出图画幅
-     * @ext JSON 数组字符串; 主图套图与详情页套图存 ["1:1","3:4"], 首项即默认画幅; 白底图与场景图不支持(改传宽高)存 null; 生视频 16:9/9:16/1:1
+     * @ext JSON 数组字符串; 白底图与场景图存 ["1:1","3:4","4:3","9:16","16:9"], 主图套图存 ["1:1","3:4"], 首项即默认比例; 详情页套图接口不接收比例存 null; 生视频 16:9/4:3/1:1/3:4/9:16
      */
     @ColumnType(value = MysqlTypeConstant.JSON)
     private String ratios;
@@ -112,40 +130,34 @@ public class AiModelSceneDO extends BaseDO {
     private Integer outputCountLimit;
 
     /**
+     * 输出图宽度下限
+     * @ext 单位像素; 所有生图场景统一适用, 下限 768; 生视频不适用存 null
+     */
+    private Integer outputWidthMin;
+
+    /**
      * 输出图宽度上限
-     * @ext 单位像素; 白底图行 2048; 场景图/主图套图/详情页套图固定尺寸或走像素约束, 不适用存 null
+     * @ext 单位像素; 所有生图场景统一适用, 上限 2048; 生视频不适用存 null
      */
     private Integer outputWidthMax;
 
     /**
+     * 输出图高度下限
+     * @ext 单位像素; 所有生图场景统一适用, 下限 768; 生视频不适用存 null
+     */
+    private Integer outputHeightMin;
+
+    /**
      * 输出图高度上限
-     * @ext 单位像素; 白底图行 2048; 场景图/主图套图/详情页套图固定尺寸或走像素约束, 不适用存 null
+     * @ext 单位像素; 所有生图场景统一适用, 上限 2048; 生视频不适用存 null
      */
     private Integer outputHeightMax;
 
     /**
-     * 输出图总像素下限
-     * @ext 单位像素; 仅场景图行 589824(768*768); 其余生图场景不适用存 null
+     * 出图长短边比上限
+     * @ext 供应商要求出图宽高比落在 1:8~8:1, 两侧对称, 等价于长边与短边之比不超过该值; 生视频不适用存 null
      */
-    private Integer outputPixelMin;
-
-    /**
-     * 输出图总像素上限
-     * @ext 单位像素; 仅场景图行 4194304(2048*2048); 其余生图场景不适用存 null
-     */
-    private Integer outputPixelMax;
-
-    /**
-     * 最短时长
-     * @ext 单位秒, 生视频场景使用, 取值 10~15
-     */
-    private Integer minDuration;
-
-    /**
-     * 最长时长
-     * @ext 单位秒, 生视频场景使用, 取值 10~15
-     */
-    private Integer maxDuration;
+    private Integer outputRatioMax;
 
     /**
      * 场景专有扩展配置

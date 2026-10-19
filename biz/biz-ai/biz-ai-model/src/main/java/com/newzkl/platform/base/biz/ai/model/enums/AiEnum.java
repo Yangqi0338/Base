@@ -304,6 +304,34 @@ public class AiEnum {
     }
 
     /**
+     * 生视频供应商任务状态
+     *
+     * <p>与供应商 genStatus 对齐, 由视频供应商通道归一</p>
+     */
+    @Getter
+    @AllArgsConstructor
+    public enum VideoDrawStatus {
+
+        /** 生成中 */
+        GENERATING(0, "生成中"),
+        /** 生成成功 */
+        SUCCESS(1, "生成成功"),
+        /** 生成失败 */
+        FAILED(2, "生成失败"),
+        ;
+
+        /**
+         * 状态码
+         */
+        private final Integer code;
+
+        /**
+         * 状态展示名
+         */
+        private final String value;
+    }
+
+    /**
      * AI 图片与视频价格档位
      *
      * <p>仅作档位标识, 具体模型成本与平台售价以价格配置表为准</p>

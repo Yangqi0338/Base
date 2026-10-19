@@ -8,7 +8,7 @@ import java.util.Set;
  * 各模型场景的 API 允许范围
  *
  * <p>平台保存场景配置时据此校验, 防止配置越出供应商接口能力;
- * 生图常量口径取电商策略图像生成 API 文档, 生视频沿用绘蛙视频 API 文档</p>
+ * 生图常量口径取电商策略图像生成 API 文档, 生视频取电商展示视频 API 文档</p>
  */
 public final class AiModelSceneCapability {
 
@@ -20,7 +20,7 @@ public final class AiModelSceneCapability {
 
     /**
      * 生视频允许的输入图格式
-     * @ext 绘蛙视频接口沿用 jpg/jpeg/png
+     * @ext 电商展示视频接口沿用 jpg/jpeg/png
      */
     public static final Set<String> FORMATS_VIDEO = Set.of("jpg", "jpeg", "png");
 
@@ -32,7 +32,7 @@ public final class AiModelSceneCapability {
 
     /**
      * 生视频单张输入图大小上限
-     * @ext 单位 KB, 绘蛙视频接口 15360(15MB)
+     * @ext 单位 KB, 电商展示视频接口首帧图尺寸不超过 2048*2048, 平台侧沿用 15360(15MB) 作字节兜底
      */
     public static final int VIDEO_IMAGE_SIZE_KB_MAX = 15 * 1024;
 
@@ -49,28 +49,28 @@ public final class AiModelSceneCapability {
     public static final int IMAGE_PIXEL_MAX = 8000;
 
     /**
+     * 生图输入图与出图的长短边比上限
+     * @ext 供应商要求宽高比落在 1:8~8:1, 两侧对称, 等价于长边与短边之比不超过 8
+     */
+    public static final int IMAGE_RATIO_MAX = 8;
+
+    /**
      * 生视频输入图单边像素下限
-     * @ext 单位像素, 绘蛙视频接口要求输入图大于 400
+     * @ext 单位像素, 电商展示视频接口未明确下限, 沿用 401 口径
      */
     public static final int VIDEO_IMAGE_PIXEL_MIN = 401;
 
     /**
+     * 生图出图单边像素下限
+     * @ext 单位像素, 所有生图场景输出宽高均不小于 768
+     */
+    public static final int OUTPUT_SIZE_MIN = 768;
+
+    /**
      * 生图出图单边像素上限
-     * @ext 单位像素, 白底图与场景图输出宽高均不超过 2048
+     * @ext 单位像素, 所有生图场景输出宽高均不超过 2048
      */
     public static final int OUTPUT_SIZE_MAX = 2048;
-
-    /**
-     * 场景图出图总像素下限
-     * @ext 营销广告套图总像素须不小于 768*768
-     */
-    public static final int SCENE_OUTPUT_PIXEL_MIN = 768 * 768;
-
-    /**
-     * 生图出图总像素上限
-     * @ext 营销广告套图总像素须不超过 2048*2048
-     */
-    public static final int OUTPUT_PIXEL_MAX = 2048 * 2048;
 
     /**
      * 主图套图固定产出张数
@@ -85,24 +85,57 @@ public final class AiModelSceneCapability {
     public static final int DETAIL_PAGE_SET_OUTPUT_COUNT = 5;
 
     /**
-     * 生视频请求时长下限
-     * @ext 单位秒, 绘蛙视频接口 duration 可选 10~15
+     * 生视频允许的解说语言
+     * @ext 电商展示视频接口支持 中文/英文/韩文/日文/泰文
      */
-    public static final int VIDEO_DURATION_MIN = 10;
+    public static final Set<String> LANGUAGES = Set.of("中文", "英文", "韩文", "日文", "泰文");
 
     /**
-     * 生视频请求时长上限
-     * @ext 单位秒, 绘蛙视频接口 duration 可选 10~15
+     * 生视频允许的面向地域
+     * @ext 电商展示视频接口支持 中国/欧美/韩国/日本/泰国
      */
-    public static final int VIDEO_DURATION_MAX = 15;
+    public static final Set<String> AREAS = Set.of("中国", "欧美", "韩国", "日本", "泰国");
 
     /**
-     * 各场景允许的出图画幅
-     * @ext 主图套图支持 1:1/3:4, 生视频支持 16:9/9:16/1:1; 缺该场景表示不支持画幅
+     * 生视频解说语言默认值
+     * @ext 请求未指定时取
+     */
+    public static final String LANGUAGE_DEFAULT = "中文";
+
+    /**
+     * 生视频面向地域默认值
+     * @ext 请求未指定时取
+     */
+    public static final String AREA_DEFAULT = "中国";
+
+    /**
+     * 各场景允许的出图比例
+     * @ext 白底图与场景图支持五种常规比例, 主图套图只支持 1:1/3:4, 生视频支持 16:9/4:3/1:1/3:4/9:16; 详情页套图接口不接收比例故不配置
      */
     private static final Map<AiEnum.ModelSceneCode, Set<String>> RATIOS = Map.of(
+            AiEnum.ModelSceneCode.WHITE_BG, Set.of("1:1", "3:4", "4:3", "9:16", "16:9"),
+            AiEnum.ModelSceneCode.SCENE, Set.of("1:1", "3:4", "4:3", "9:16", "16:9"),
             AiEnum.ModelSceneCode.MAIN_IMAGE_SET, Set.of("1:1", "3:4"),
-            AiEnum.ModelSceneCode.VIDEO_GENERATE, Set.of("16:9", "9:16", "1:1"));
+            AiEnum.ModelSceneCode.VIDEO_GENERATE, Set.of("16:9", "4:3", "1:1", "3:4", "9:16"));
+
+    /**
+     * 白底图与场景图的比例到输出像素
+     * @ext 值按 [宽, 高] 排列; 供应商这两个接口只认宽高, 提交前由本映射换算
+     */
+    private static final Map<String, int[]> PHOTO_RATIO_PIXELS = Map.of(
+            "1:1", new int[]{1000, 1000},
+            "3:4", new int[]{1500, 2000},
+            "4:3", new int[]{2000, 1500},
+            "9:16", new int[]{900, 1600},
+            "16:9", new int[]{1600, 900});
+
+    /**
+     * 主图套图的比例到输出像素
+     * @ext 值按 [宽, 高] 排列, 与供应商 format_mode 对应的固定画幅一致; 套图直接传比例, 该映射用于校验
+     */
+    private static final Map<String, int[]> SUIT_RATIO_PIXELS = Map.of(
+            "1:1", new int[]{1440, 1440},
+            "3:4", new int[]{1440, 1920});
 
     /**
      * 各场景允许的出图分辨率
@@ -113,18 +146,18 @@ public final class AiModelSceneCapability {
 
     /**
      * 各场景输入商品图数量上限
-     * @ext 白底图/场景图/详情页套图为单图, 主图套图 1~5 张, 生视频沿用绘蛙 4 张
+     * @ext 白底图/场景图/详情页套图/生视频为单图, 主图套图 1~5 张
      */
     private static final Map<AiEnum.ModelSceneCode, Integer> INPUT_IMAGE_COUNT_MAX = Map.of(
             AiEnum.ModelSceneCode.WHITE_BG, 1,
             AiEnum.ModelSceneCode.SCENE, 1,
             AiEnum.ModelSceneCode.MAIN_IMAGE_SET, 5,
             AiEnum.ModelSceneCode.DETAIL_PAGE_SET, 1,
-            AiEnum.ModelSceneCode.VIDEO_GENERATE, 4);
+            AiEnum.ModelSceneCode.VIDEO_GENERATE, 1);
 
     /**
      * 各场景文本内容字符数上限
-     * @ext 白底图=广告文案 500; 场景图=用户意图 1000; 主图套图=补充要求 1000; 详情页套图=内容要求 2500; 生视频沿用 3000
+     * @ext 白底图=广告文案 500; 场景图=用户意图 1000; 主图套图=补充要求 1000; 详情页套图=内容要求 2500; 生视频=干预提示词上限 3000
      */
     private static final Map<AiEnum.ModelSceneCode, Integer> TEXT_LIMIT_MAX = Map.of(
             AiEnum.ModelSceneCode.WHITE_BG, 500,
@@ -194,5 +227,23 @@ public final class AiModelSceneCapability {
      */
     public static int outputCountMax(AiEnum.ModelSceneCode code) {
         return OUTPUT_COUNT_MAX.getOrDefault(code, 0);
+    }
+
+    /**
+     * 按场景与出图比例取输出像素
+     *
+     * @param scene 场景卡片
+     * @param ratio 出图比例
+     * @return 宽高数组 [宽, 高], 比例为空或在场景不支持时返回 null
+     */
+    public static int[] ratioPixels(AiEnum.ImageScene scene, String ratio) {
+        if (ratio == null || ratio.isBlank()) {
+            return null;
+        }
+        return switch (scene) {
+            case WHITE_BG, SCENE -> PHOTO_RATIO_PIXELS.get(ratio);
+            case MAIN_IMAGE_SET -> SUIT_RATIO_PIXELS.get(ratio);
+            case DETAIL_PAGE_SET -> null;
+        };
     }
 }

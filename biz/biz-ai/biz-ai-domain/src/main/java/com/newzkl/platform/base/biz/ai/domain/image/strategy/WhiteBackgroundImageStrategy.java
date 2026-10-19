@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
  * 白底图策略（商品图文广告图）
  *
  * <p>单张商品图与广告文案生成单张图文海报, 恒出 1 张按 1 张计费;
- * 出图宽高由用户显式指定, 无画幅与分辨率概念</p>
+ * 出图比例未传时由域内取场景配置默认, 供应商所需宽高由通道按比例换算, 无分辨率概念</p>
  */
 @Component
 public class WhiteBackgroundImageStrategy implements AiImageSceneStrategy {
@@ -31,7 +31,7 @@ public class WhiteBackgroundImageStrategy implements AiImageSceneStrategy {
         }
         return new AiImageDrawCommand(req.getModelId(), AiEnum.ImageScene.WHITE_BG,
                 req.getImageUrls(), null, 1,
-                req.getWidth(), req.getHeight(), null, null, null,
+                req.getRatio(), null, null,
                 new AiImageBackgroundSpec(background.getPrompt()));
     }
 }

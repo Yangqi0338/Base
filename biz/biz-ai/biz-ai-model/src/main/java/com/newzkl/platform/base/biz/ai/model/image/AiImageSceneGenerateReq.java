@@ -44,22 +44,11 @@ public class AiImageSceneGenerateReq {
     private String userPrompt;
 
     /**
-     * 出图宽度
-     * @ext 单位像素, 单边 768~2048, 宽高乘积须在 [589824, 4194304] 内, 由生成侧校验
+     * 出图比例
+     * @ext 取场景配置 ratios 之一, 空时取配置首项; 后端按比例换算供应商所需宽高
      */
-    @NotNull
-    @Min(768)
-    @Max(2048)
-    private Integer width;
-
-    /**
-     * 出图高度
-     * @ext 单位像素, 单边 768~2048, 宽高乘积须在 [589824, 4194304] 内, 由生成侧校验
-     */
-    @NotNull
-    @Min(768)
-    @Max(2048)
-    private Integer height;
+    @Size(max = 16)
+    private String ratio;
 
     /**
      * 套图张数

@@ -93,8 +93,8 @@ public class AiTaskCallLogDTO {
     private Money revenue;
 
     /**
-     * 计费张数
-     * @ext 按张计费的产出张数, 与成本/营收同源
+     * 计费数量
+     * @ext 图片按张计费取产出张数, 视频按个计费取 1; 与成本/营收同源
      */
     private Integer quantity;
 
@@ -112,11 +112,6 @@ public class AiTaskCallLogDTO {
      * 错误信息
      */
     private String errorMsg;
-
-    /**
-     * 链路追踪 ID
-     */
-    private String traceId;
 
     /**
      * 输入摘要

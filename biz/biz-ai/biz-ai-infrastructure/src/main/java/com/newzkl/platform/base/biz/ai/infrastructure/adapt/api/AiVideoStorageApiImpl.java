@@ -4,22 +4,34 @@ import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiVideoStorageApi;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoStoredFileDTO;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoTransferCommand;
 import com.newzkl.platform.base.common.ddd.model.properties.QiniuProperties;
-import com.qiniu.storage.*;
+import com.qiniu.storage.BucketManager;
+import com.qiniu.storage.Configuration;
+import com.qiniu.storage.Region;
+import com.qiniu.storage.UploadManager;
 import com.qiniu.storage.model.FileInfo;
 import com.qiniu.util.Auth;
-import okhttp3.*;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
 import org.springframework.stereotype.Component;
 
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
-import java.io.*;
-import java.net.*;
-import java.nio.file.*;
-import java.util.*;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.InetAddress;
+import java.net.URI;
+import java.net.UnknownHostException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 /**
  * 视频产物转存实现
+ *
+ * <p>供应商返回的单个视频以下载流方式转存到平台七牛空间, 对象键按任务号与序号固定, 重复转存覆盖同一对象</p>
  */
 @Component
 public class AiVideoStorageApiImpl implements AiVideoStorageApi {
@@ -32,7 +44,7 @@ public class AiVideoStorageApiImpl implements AiVideoStorageApi {
 
     @Override
     public AiVideoStoredFileDTO transfer(AiVideoTransferCommand command) {
-        String key = key(command.getTaskNo(), command.getIndex(), command.isCover());
+        String key = key(command.getTaskNo(), command.getIndex());
         if (QiniuProperties.accessKey == null || QiniuProperties.secretKey == null
                 || QiniuProperties.bucket == null || QiniuProperties.domain == null
                 || !QiniuProperties.domain.startsWith("https://")) {
@@ -54,21 +66,11 @@ public class AiVideoStorageApiImpl implements AiVideoStorageApi {
         Path temporary = null;
         try {
             temporary = Files.createTempFile("ai-video-", ".part");
-            download(command.getSourceUrl(), temporary, command.isCover());
-            if (command.isCover()) {
-                BufferedImage image = ImageIO.read(temporary.toFile());
-                if (image == null) {
-                    throw new IllegalStateException("封面不是有效图片");
-                }
-                if (!ImageIO.write(image, "jpg", temporary.toFile())) {
-                    throw new IllegalStateException("封面编码失败");
-                }
-            } else {
-                try (InputStream content = Files.newInputStream(temporary)) {
-                    byte[] header = content.readNBytes(12);
-                    if (header.length < 12 || !"ftyp".equals(new String(header, 4, 4, java.nio.charset.StandardCharsets.US_ASCII))) {
-                        throw new IllegalStateException("视频不是有效MP4容器");
-                    }
+            download(command.getSourceUrl(), temporary);
+            try (InputStream content = Files.newInputStream(temporary)) {
+                byte[] header = content.readNBytes(12);
+                if (header.length < 12 || !"ftyp".equals(new String(header, 4, 4, StandardCharsets.US_ASCII))) {
+                    throw new IllegalStateException("视频不是有效MP4容器");
                 }
             }
             UploadManager uploader = new UploadManager(configuration);
@@ -99,14 +101,13 @@ public class AiVideoStorageApiImpl implements AiVideoStorageApi {
      * 解析固定对象键
      * @param taskNo 平台任务号
      * @param index 产物序号
-     * @param cover 是否封面
      * @return 固定对象键
      */
-    public static String key(String taskNo, int index, boolean cover) {
+    public static String key(String taskNo, int index) {
         if (taskNo == null || !taskNo.matches("[A-Za-z0-9_-]{1,64}") || index < 0) {
             throw new IllegalArgumentException("视频任务号或产物序号不合法");
         }
-        return "ai/video/" + taskNo + "/" + index + "/" + (cover ? "cover.jpg" : "video.mp4");
+        return "ai/video/" + taskNo + "/" + index + "/video.mp4";
     }
 
     /**
@@ -118,12 +119,13 @@ public class AiVideoStorageApiImpl implements AiVideoStorageApi {
         String host = uri.getHost();
         if (!"https".equalsIgnoreCase(uri.getScheme()) || host == null || uri.getUserInfo() != null
                 || (uri.getPort() != -1 && uri.getPort() != 443)
-                || !(host.equals("cloud.video.taobao.com") || host.endsWith(".alicdn.com"))) {
+                || !(host.equals("cloud.video.taobao.com") || host.endsWith(".alicdn.com")
+                || host.endsWith(".aliyuncs.com"))) {
             throw new IllegalArgumentException("非允许的视频源地址");
         }
     }
 
-    private void download(String sourceUrl, Path target, boolean cover) throws IOException {
+    private void download(String sourceUrl, Path target) throws IOException {
         String current = sourceUrl;
         for (int redirect = 0; redirect < 4; redirect++) {
             validateSource(current);
@@ -137,14 +139,13 @@ public class AiVideoStorageApiImpl implements AiVideoStorageApi {
                 if (!response.isSuccessful() || response.body() == null) {
                     throw new IOException("视频源暂不可访问");
                 }
-                long maximum = cover ? 15L * 1024 * 1024 : MAX_VIDEO_BYTES;
                 long bytes = 0;
                 try (InputStream input = response.body().byteStream(); OutputStream output = Files.newOutputStream(target)) {
                     byte[] buffer = new byte[64 * 1024];
                     int count;
                     while ((count = input.read(buffer)) != -1) {
                         bytes += count;
-                        if (bytes > maximum) { throw new IOException("视频产物超出存储限制"); }
+                        if (bytes > MAX_VIDEO_BYTES) { throw new IOException("视频产物超出存储限制"); }
                         output.write(buffer, 0, count);
                     }
                 }

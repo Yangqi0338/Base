@@ -1,7 +1,5 @@
 package com.newzkl.platform.base.biz.ai.model.image;
 
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -42,22 +40,11 @@ public class AiImageWhiteBackgroundGenerateReq {
     private String prompt;
 
     /**
-     * 出图宽度
-     * @ext 单位像素, 取值 240~2048
+     * 出图比例
+     * @ext 取场景配置 ratios 之一, 空时取配置首项; 后端按比例换算供应商所需宽高
      */
-    @NotNull
-    @Min(240)
-    @Max(2048)
-    private Integer width;
-
-    /**
-     * 出图高度
-     * @ext 单位像素, 取值 240~2048
-     */
-    @NotNull
-    @Min(240)
-    @Max(2048)
-    private Integer height;
+    @Size(max = 16)
+    private String ratio;
 
     /**
      * 幂等键

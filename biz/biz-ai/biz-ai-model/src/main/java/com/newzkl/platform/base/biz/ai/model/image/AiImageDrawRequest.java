@@ -11,7 +11,7 @@ import java.util.List;
  * 生图绘制请求（域内统一入参，由各场景接口适配）
  *
  * <p>四场景参数差异较大, 故对外拆分为多个接口; 进入领域后收敛为本统一结构,
- * 场景差异靠画幅、宽高、张数与人群开关等通用字段承载, 换背景专属参数收进
+ * 场景差异靠出图比例、张数与人群开关等通用字段承载, 白底图专属参数收进
  * {@link AiImageBackgroundSpec}, 避免策略接口随场景参数漂移</p>
  */
 @Data
@@ -47,22 +47,10 @@ public class AiImageDrawRequest {
     private Integer len;
 
     /**
-     * 出图宽度
-     * @ext 单位像素; 白底图与场景图使用
+     * 出图比例
+     * @ext 前端统一传比例, 由供应商通道换算为宽高或画幅; 空表示未传, 由域内取场景配置默认
      */
-    private Integer width;
-
-    /**
-     * 出图高度
-     * @ext 单位像素; 白底图与场景图使用
-     */
-    private Integer height;
-
-    /**
-     * 出图画幅
-     * @ext 主图套图使用, 仅 1:1/3:4
-     */
-    private String formatMode;
+    private String ratio;
 
     /**
      * 人群策略开关
@@ -77,7 +65,7 @@ public class AiImageDrawRequest {
     private String userInput;
 
     /**
-     * 换背景专属参数
+     * 白底图专属参数
      * @ext 白底图使用
      */
     private AiImageBackgroundSpec background;

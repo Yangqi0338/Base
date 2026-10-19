@@ -24,7 +24,7 @@ public class AiMediaPriceDTO {
 
     /**
      * 模型成本
-     * @ext 单位元
+     * @ext 单位元; 图片档位按张计价, 视频档位按个计价
      */
     @NotNull
     @MoneyDigits(min = 0)
@@ -32,7 +32,7 @@ public class AiMediaPriceDTO {
 
     /**
      * 平台售价
-     * @ext 单位元
+     * @ext 单位元; 图片档位按张计价, 视频档位按个计价
      */
     @NotNull
     @MoneyDigits(min = 0)

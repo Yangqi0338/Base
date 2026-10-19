@@ -16,7 +16,7 @@ import java.util.Set;
  * 场景配置 API 允许范围校验
  *
  * <p>保存/修改场景配置时按供应商接口能力逐项校验, 越界即拒;
- * 生图按电商策略图像生成接口校验宽高、张数与扩展配置, 生视频按绘蛙视频接口校验图像约束、画幅分辨率与时长区间</p>
+ * 生图按电商策略图像生成接口校验宽高、张数与扩展配置, 生视频按电商展示视频接口校验图像约束与画幅分辨率</p>
  */
 public final class AiModelSceneConfigValidator {
 
@@ -31,7 +31,7 @@ public final class AiModelSceneConfigValidator {
     /**
      * 校验场景配置是否落在供应商 API 允许范围内
      *
-     * <p>生图场景按电商策略图像生成接口校验能力参数, 生视频场景按绘蛙视频接口校验图像约束、画幅分辨率与时长区间</p>
+     * <p>生图场景按电商策略图像生成接口校验能力参数, 生视频场景按电商展示视频接口校验图像约束与画幅分辨率</p>
      *
      * @param code  场景编码
      * @param scene 待保存的场景配置
@@ -65,6 +65,14 @@ public final class AiModelSceneConfigValidator {
         checkLowerLimit(code, "输入图高度下限", scene.getInputImageHeightMin(), pixelMin);
         checkUpperLimit(code, "输入图宽度下限", scene.getInputImageWidthMin(), AiModelSceneCapability.IMAGE_PIXEL_MAX);
         checkUpperLimit(code, "输入图高度下限", scene.getInputImageHeightMin(), AiModelSceneCapability.IMAGE_PIXEL_MAX);
+        checkLowerLimit(code, "输入图宽度上限", scene.getInputImageWidthMax(), 1);
+        checkLowerLimit(code, "输入图高度上限", scene.getInputImageHeightMax(), 1);
+        checkUpperLimit(code, "输入图宽度上限", scene.getInputImageWidthMax(), AiModelSceneCapability.IMAGE_PIXEL_MAX);
+        checkUpperLimit(code, "输入图高度上限", scene.getInputImageHeightMax(), AiModelSceneCapability.IMAGE_PIXEL_MAX);
+        // 供应商要求输入图宽高比落在 1:8~8:1, 配置值大于硬上限即等于放开该约束
+        checkLowerLimit(code, "输入图长短边比上限", scene.getInputImageRatioMax(), 1);
+        checkUpperLimit(code, "输入图长短边比上限", scene.getInputImageRatioMax(),
+                AiModelSceneCapability.IMAGE_RATIO_MAX);
     }
 
     // 数量与文本上限: 生图与生视频同口径
@@ -77,12 +85,10 @@ public final class AiModelSceneConfigValidator {
         checkLowerLimit(code, "描述字符数上限", scene.getDescriptionLimit(), 1);
     }
 
-    // 生视频场景专有: 画幅分辨率子集、时长区间; 单次仅出一条视频, 不支持出图数量与扩展配置
+    // 生视频场景专有: 画幅分辨率子集; 单次仅出一条视频, 不支持出图数量与扩展配置
     private static void checkVideoScene(AiEnum.ModelSceneCode code, AiModelSceneSaveReq scene) {
         checkOptions(code, "出视频画幅", scene.getRatios(), AiModelSceneCapability.ratios(code));
         checkOptions(code, "出视频分辨率", scene.getResolutions(), AiModelSceneCapability.resolutions(code));
-        checkDuration(code, "视频时长下限", scene.getMinDuration());
-        checkDuration(code, "视频时长上限", scene.getMaxDuration());
         if (scene.getOutputCountLimit() != null) {
             reject(code, "生视频场景不支持出图数量上限");
         }
@@ -91,7 +97,7 @@ public final class AiModelSceneConfigValidator {
         }
     }
 
-    // 生图场景专有: 画幅/分辨率/扩展配置通用校验后, 按场景校验出图数量与宽高四列
+    // 生图场景专有: 画幅/分辨率/扩展配置通用校验后, 按场景校验出图数量与宽高
     private static void checkImageScene(AiEnum.ModelSceneCode code, AiModelSceneSaveReq scene) {
         checkOptions(code, "出图画幅", scene.getRatios(), AiModelSceneCapability.ratios(code));
         checkOptions(code, "出图分辨率", scene.getResolutions(), AiModelSceneCapability.resolutions(code));
@@ -104,72 +110,61 @@ public final class AiModelSceneConfigValidator {
             default -> {
             }
         }
+        checkOutputSizeColumns(code, scene);
     }
 
-    // 白底图: 恒出 1 张, 供应商固定, 无画幅概念, 宽高上限走输出宽高列
+    // 白底图: 恒出 1 张, 供应商固定, 无出图数量概念; 接口只认宽高须配出图比例
     private static void checkWhiteBg(AiEnum.ModelSceneCode code, AiModelSceneSaveReq scene) {
         if (scene.getOutputCountLimit() != null) {
             reject(code, "白底图固定产出 1 张, 不支持出图数量上限");
         }
-        checkOutputSizeColumns(code, scene);
+        checkRatioRequired(code, scene);
     }
 
-    // 场景图: 套图张数 1~5, 宽高/总像素列可配且不得越过供应商硬约束, 扩展配置仅人群策略开关
+    // 场景图: 套图张数 1~5, 宽高列可配且不得越过供应商硬约束, 扩展配置仅人群策略开关
     private static void checkSceneImage(AiEnum.ModelSceneCode code, AiModelSceneSaveReq scene) {
         checkUpperLimit(code, "出图数量上限", scene.getOutputCountLimit(),
                 AiModelSceneCapability.outputCountMax(code));
         checkLowerLimit(code, "出图数量上限", scene.getOutputCountLimit(), 1);
-        checkOutputSizeColumns(code, scene);
+        checkRatioRequired(code, scene);
     }
 
-    // 主图套图: 恒出 5 张, 画幅仅 1:1/3:4, 宽高由画幅固定不支持四列
+    // 出图比例必备: 供应商这两个接口只认宽高, 缺比例则提交前无法换算
+    private static void checkRatioRequired(AiEnum.ModelSceneCode code, AiModelSceneSaveReq scene) {
+        if (scene.getRatios() == null || scene.getRatios().isEmpty()) {
+            reject(code, code.getValue() + "须配置出图比例");
+        }
+    }
+
+    // 主图套图: 恒出 5 张, 画幅仅 1:1/3:4
     private static void checkMainImageSet(AiEnum.ModelSceneCode code, AiModelSceneSaveReq scene) {
         if (scene.getOutputCountLimit() != null
                 && scene.getOutputCountLimit() != AiModelSceneCapability.MAIN_IMAGE_SET_OUTPUT_COUNT) {
             reject(code, "主图套图固定产出 5 张");
         }
-        rejectOutputSizeColumns(code, scene);
     }
 
-    // 详情页套图: 恒出 5 屏, 画幅宽高由供应商固定不支持四列
+    // 详情页套图: 恒出 5 屏
     private static void checkDetailPageSet(AiEnum.ModelSceneCode code, AiModelSceneSaveReq scene) {
         if (scene.getOutputCountLimit() != null
                 && scene.getOutputCountLimit() != AiModelSceneCapability.DETAIL_PAGE_SET_OUTPUT_COUNT) {
             reject(code, "详情页套图固定产出 5 张");
         }
-        rejectOutputSizeColumns(code, scene);
     }
 
-    // 输出宽高/总像素列: 白底图与场景图由用户显式指定宽高, 配置须落在供应商允许范围
+    // 输出宽高与比例列: 所有生图场景统一适用, 配置须落在供应商允许范围内
     private static void checkOutputSizeColumns(AiEnum.ModelSceneCode code, AiModelSceneSaveReq scene) {
-        checkLowerLimit(code, "出图宽度上限", scene.getOutputWidthMax(), 1);
+        checkLowerLimit(code, "出图宽度下限", scene.getOutputWidthMin(), AiModelSceneCapability.OUTPUT_SIZE_MIN);
+        checkUpperLimit(code, "出图宽度下限", scene.getOutputWidthMin(), AiModelSceneCapability.OUTPUT_SIZE_MAX);
+        checkLowerLimit(code, "出图宽度上限", scene.getOutputWidthMax(), AiModelSceneCapability.OUTPUT_SIZE_MIN);
         checkUpperLimit(code, "出图宽度上限", scene.getOutputWidthMax(), AiModelSceneCapability.OUTPUT_SIZE_MAX);
-        checkLowerLimit(code, "出图高度上限", scene.getOutputHeightMax(), 1);
+        checkLowerLimit(code, "出图高度下限", scene.getOutputHeightMin(), AiModelSceneCapability.OUTPUT_SIZE_MIN);
+        checkUpperLimit(code, "出图高度下限", scene.getOutputHeightMin(), AiModelSceneCapability.OUTPUT_SIZE_MAX);
+        checkLowerLimit(code, "出图高度上限", scene.getOutputHeightMax(), AiModelSceneCapability.OUTPUT_SIZE_MIN);
         checkUpperLimit(code, "出图高度上限", scene.getOutputHeightMax(), AiModelSceneCapability.OUTPUT_SIZE_MAX);
-        checkLowerLimit(code, "出图总像素下限", scene.getOutputPixelMin(), 1);
-        checkUpperLimit(code, "出图总像素下限", scene.getOutputPixelMin(), AiModelSceneCapability.OUTPUT_PIXEL_MAX);
-        checkLowerLimit(code, "出图总像素上限", scene.getOutputPixelMax(), 1);
-        checkUpperLimit(code, "出图总像素上限", scene.getOutputPixelMax(), AiModelSceneCapability.OUTPUT_PIXEL_MAX);
-    }
-
-    // 固定画幅场景不支持输出宽高/总像素列
-    private static void rejectOutputSizeColumns(AiEnum.ModelSceneCode code, AiModelSceneSaveReq scene) {
-        if (scene.getOutputWidthMax() != null || scene.getOutputHeightMax() != null
-                || scene.getOutputPixelMin() != null || scene.getOutputPixelMax() != null) {
-            reject(code, "该场景画幅由供应商固定, 不支持出图宽高配置");
-        }
-    }
-
-    // 视频时长须落在绘蛙视频接口允许区间
-    private static void checkDuration(AiEnum.ModelSceneCode code, String label, Integer seconds) {
-        if (seconds == null) {
-            return;
-        }
-        if (seconds < AiModelSceneCapability.VIDEO_DURATION_MIN
-                || seconds > AiModelSceneCapability.VIDEO_DURATION_MAX) {
-            reject(code, label + "须为 " + AiModelSceneCapability.VIDEO_DURATION_MIN
-                    + "~" + AiModelSceneCapability.VIDEO_DURATION_MAX + " 秒");
-        }
+        // 供应商要求出图宽高比落在 1:8~8:1, 与输入图同口径
+        checkLowerLimit(code, "出图长短边比上限", scene.getOutputRatioMax(), 1);
+        checkUpperLimit(code, "出图长短边比上限", scene.getOutputRatioMax(), AiModelSceneCapability.IMAGE_RATIO_MAX);
     }
 
     // 数值上限: 为空跳过, 超上限拒绝

@@ -14,4 +14,11 @@ public class UserTenantRes {
      * @ext 取值来自 Nacos 配置 tenant
      */
     private String tenant;
+
+    /**
+     * 小程序 IM 开关
+     *
+     * @ext 取值来自 Nacos 配置 tenant.imSwitch, 未配置时为 false; 关=前端隐藏 IM 功能
+     */
+    private Boolean imSwitch;
 }
