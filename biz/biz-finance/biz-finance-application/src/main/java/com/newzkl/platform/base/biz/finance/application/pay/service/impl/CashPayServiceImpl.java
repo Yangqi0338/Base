@@ -224,7 +224,6 @@ public class CashPayServiceImpl implements CashPayService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public HuiFuPayRes recharge(EarningsEnum.ConsumeType consumeType, PaymentEnum.PayType payType, Money money) {
-        HuiFuMethod.checkRechargeAmount(money);
         ChannelConfigVO channelConfig = accountPurseConfigDomain.defaultChannelConfig();
         if (channelConfig.getMinimumWithdrawalAmount().greaterThan(money)) {
             throw new PlatformException(FinanceErrorCode.LESS_THAN_MINIMUM_RECHARGE_AMOUNT);

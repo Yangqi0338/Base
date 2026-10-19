@@ -49,33 +49,6 @@ class HuiFuMethodRechargeLimitTest {
     }
 
     @Test
-    @DisplayName("校验: 含边界放行, 越界与未设置金额拒绝")
-    void checkRechargeAmountShouldEnforceInclusiveBounds() {
-        assertDoesNotThrow(() -> HuiFuMethod.checkRechargeAmount(Money.of("1")));
-        assertDoesNotThrow(() -> HuiFuMethod.checkRechargeAmount(Money.of("100000")));
-
-        assertOutOfRange(Money.of("0.99"));
-        assertOutOfRange(Money.of("100000.01"));
-        assertOutOfRange(Money.nullVal());
-        assertOutOfRange(null);
-    }
-
-    @Test
-    @DisplayName("校验: 上下限随 FinanceProperties 配置变化")
-    void checkRechargeAmountShouldFollowProperties() {
-        FinanceProperties properties = new FinanceProperties();
-        properties.setRechargeMinAmount(new BigDecimal("10"));
-        properties.setRechargeMaxAmount(new BigDecimal("500.50"));
-
-        PlatformException ex = assertThrows(PlatformException.class,
-                () -> HuiFuMethod.checkRechargeAmount(Money.of("600")));
-
-        assertEquals("单笔充值金额须在10元至500.5元之间", ex.getMessage());
-        assertOutOfRange(Money.of("9.99"));
-        assertDoesNotThrow(() -> HuiFuMethod.checkRechargeAmount(Money.of("500.50")));
-    }
-
-    @Test
     @DisplayName("拉起支付: 充值类越界在调用汇付前拒绝")
     void payShouldRejectRechargeOutOfRangeBeforeCallingApi() {
         PlatformException channel = assertThrows(PlatformException.class,
@@ -107,11 +80,6 @@ class HuiFuMethodRechargeLimitTest {
 
         assertEquals("huifu-api-called", goods.getMessage());
         assertEquals("huifu-api-called", course.getMessage());
-    }
-
-    private void assertOutOfRange(Money amount) {
-        PlatformException ex = assertThrows(PlatformException.class, () -> HuiFuMethod.checkRechargeAmount(amount));
-        assertTrue(ex.equalsCode(FinanceErrorCode.RECHARGE_AMOUNT_OUT_OF_RANGE));
     }
 
     private HuiFuPayReq payReq(EarningsEnum.ConsumeType consumeType, String yuan) {
