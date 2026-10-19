@@ -6,7 +6,6 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.toolkit.Constants;
 import com.newzkl.platform.base.biz.order.infrastructure.entity.OrderDO;
 import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
-import com.newzkl.platform.base.biz.order.model.dto.OrderStateCheckDTO;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.ddd.infrastructure.mybatis.model.BizCountMap;
 import com.newzkl.platform.base.common.ddd.model.query.TimeQuery;
@@ -23,8 +22,6 @@ import java.util.Map;
 */
 @Mapper
 public interface OrderDAO extends BaseMapper<OrderDO> {
-
-    List<OrderStateCheckDTO> checkOrderState(@Param("orderNoList") List<String> orderNoList);
 
     /**
      * 按查询分组统计订单状态数量(SpuOrder 层折叠: 迁自 SpuOrderDAO.countMapWithOrderByQuery, 数据源 spu_order 改 order 表)

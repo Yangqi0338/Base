@@ -157,13 +157,9 @@ public class SpuController {
      */
     @PostMapping("spuDelete")
     @FuncPermission("删除商品")
+    @RoleLimit({AccountEnum.Identity.SUPPLIER})
     public PlatformResult<Void> spuDelete(@RequestBody IdCommand idList) {
-        AccountEnum.Identity identity = SecurityUtils.getIdentity();
-        if (AccountEnum.Identity.SUPPLIER == identity) {
-            spuDomain.spuDelete(idList.getIdList());
-        } else if (AccountEnum.Identity.PLATFORM == identity) {
-            ThrowsException.exception(BaseErrorCode.NOT_SERVICE);
-        }
+        spuDomain.spuDelete(idList.getIdList());
         return PlatformResult.success();
     }
 
@@ -216,20 +212,6 @@ public class SpuController {
     @ApiPending
     public PlatformResult<List<SkuVO>> skuPageVOList(@RequestBody SkuQuery skuQuery) {
         return PlatformResult.success(spuDomain.skuVOList(skuQuery));
-    }
-
-    /**
-     * 获取黄金实时价格
-     *
-     * @return 黄金实时价格
-     */
-    @GetMapping("/getGoldRealTimePrice")
-    @ApiPending
-    public PlatformResult<GoldVO> getGoldRealTimePrice() {
-        GoldVO goldVO = new GoldVO();
-        goldVO.setRealTimePrice(RedisUtil.get(RedisEnum.Key.GOLD_REAL_TIME_PRICE.getCode()));
-        goldVO.setUpdateTime(RedisUtil.get(RedisEnum.Key.GOLD_UPDATE_TIME.getCode()));
-        return PlatformResult.success(goldVO);
     }
 
     /**

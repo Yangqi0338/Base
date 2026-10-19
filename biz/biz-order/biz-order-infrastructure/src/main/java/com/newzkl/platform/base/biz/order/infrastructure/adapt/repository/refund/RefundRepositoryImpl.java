@@ -6,6 +6,7 @@ import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.LocalMessageApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.RefundRepository;
+import com.newzkl.platform.base.biz.order.domain.statemachine.RefundStateMachine;
 import com.newzkl.platform.base.biz.order.facade.model.api.refund.ApiRefundFreightAddressVO;
 import com.newzkl.platform.base.biz.order.facade.model.api.refund.ApiRefundStateVO;
 import com.newzkl.platform.base.biz.order.infrastructure.dao.order.SkuOrderDAO;
@@ -16,6 +17,8 @@ import com.newzkl.platform.base.biz.order.model.req.query.RefundQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SkuOrderQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
 import com.newzkl.platform.base.biz.order.model.res.OrderRefundRes;
+import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
@@ -49,7 +52,32 @@ public class RefundRepositoryImpl extends RepositorySupport implements RefundRep
 
     @Override
     public int refundUpdate(RefundDTO refund) {
-        return refundDAO.updateById(TransferUtils.transfer(refund, RefundDO.class));
+        if (refund == null || refund.getId() == null) {
+            return 0;
+        }
+        RefundDO target = TransferUtils.transfer(refund, RefundDO.class);
+        RefundDO current = refundDAO.selectById(refund.getId());
+        if (current == null) {
+            return 0;
+        }
+        RefundEnum.State from = current.getRefundState();
+        RefundEnum.State to = target.getRefundState();
+        // 未改状态: 普通整行更新, 不过状态机
+        if (to == null || to == from) {
+            return refundDAO.updateById(target);
+        }
+        // 改状态: 状态机守卫 + CAS 限定旧态, 防并发重复流转
+        RefundStateMachine.assertTransit(from, to);
+        RefundQuery query = new RefundQuery();
+        query.setId(refund.getId());
+        query.setRefundState(from);
+        int effectRow = refundDAO.update(target, refundDAO.getLw(query));
+        if (effectRow <= 0) {
+            throw new PlatformException(BaseErrorCode.CUSTOM,
+                    String.format("售后状态更新失败: 旧状态已被并发变更, refundId=%s, 旧状态=%s",
+                            refund.getId(), RefundStateMachine.desc(from)));
+        }
+        return effectRow;
     }
 
     @Override
@@ -80,11 +108,13 @@ public class RefundRepositoryImpl extends RepositorySupport implements RefundRep
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void updateState(RefundDTO refundEdit, Long refundId, OrderEnum.OrderType orderType, RefundEnum.State sourceState, RefundEnum.State toState, Long channelId) {
+    public int updateState(RefundDTO refundEdit, Long refundId, RefundEnum.State sourceState, RefundEnum.State toState) {
+        // 状态机守卫: 非法流转直接拒绝, 避免脏状态落库
+        RefundStateMachine.assertTransit(sourceState, toState);
         RefundQuery query = new RefundQuery();
         query.setId(refundId);
         query.setRefundState(sourceState);
-        int i = refundDAO.update(refundDAO.getLw(query).toUpdate()
+        return refundDAO.update(refundDAO.getLw(query).toUpdate()
                 .append(RefundDO::getRefundStateLog, toState)
                 .notEmptySet(RefundDO::getRefuseReason, refundEdit.getRefuseReason())
                 .notEmptySet(RefundDO::getStateTime, refundEdit.getStateTime())
@@ -93,25 +123,20 @@ public class RefundRepositoryImpl extends RepositorySupport implements RefundRep
                 .notEmptySet(RefundDO::getRefundExt, refundEdit.getRefundExt())
                 .set(RefundDO::getRefundState, toState)
         );
-        if(i > 0) {
-            localMessageApi.publishRefundState(orderType, channelId, refundId, sourceState, toState);
-        }
     }
 
     @Override
-    public void updateStateWithFrom(OrderEnum.OrderType orderType, Long refundId, RefundEnum.State sourceState, RefundEnum.State toState, Long channelId) {
+    public int updateState(Long refundId, RefundEnum.State sourceState, RefundEnum.State toState) {
+        // 状态机守卫: 非法流转直接拒绝
+        RefundStateMachine.assertTransit(sourceState, toState);
         RefundQuery query = new RefundQuery();
         query.setId(refundId);
         query.setRefundState(sourceState);
-        int i = refundDAO.update(refundDAO.getLw(query).toUpdate()
+        return refundDAO.update(refundDAO.getLw(query).toUpdate()
                 .append(RefundDO::getRefundStateLog, toState)
                 .set(RefundDO::getRefundState, toState)
                 .set(RefundDO::getFromOrderState, sourceState)
         );
-        if(i > 0){
-            localMessageApi.publishRefundState(orderType, channelId, refundId, sourceState, toState);
-        }
-
     }
 
     @Override

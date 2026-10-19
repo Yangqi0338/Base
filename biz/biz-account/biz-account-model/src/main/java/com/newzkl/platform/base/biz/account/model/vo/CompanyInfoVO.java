@@ -14,12 +14,6 @@ import java.io.Serializable;
  */
 @Data
 public class CompanyInfoVO implements Serializable {
-
-    /**
-     * 企业主体
-     */
-    private String companyBody;
-
     /**
      * 营业执照
      */

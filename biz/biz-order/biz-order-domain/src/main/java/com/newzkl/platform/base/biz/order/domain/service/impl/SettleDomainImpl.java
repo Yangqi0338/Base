@@ -359,11 +359,6 @@ public class SettleDomainImpl implements SettleDomain {
     }
 
     @Override
-    public Integer closeSettleOrder(String skuOrderNo, Long refundId) {
-        return settleRepository.closeSettleOrder(skuOrderNo, refundId);
-    }
-
-    @Override
     public Page<SettleRecordVO> settleRecordVOList(SettleRecordQuery settleRecordQuery) {
         return settleRepository.settleRecordVOList(settleRecordQuery);
     }

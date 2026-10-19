@@ -26,10 +26,6 @@ public interface SpuDAO extends BaseMapper<SpuDO> {
 
     List<SpuCategoryVO> countSpuByCategory(@Param("categoryIdList") List<Long> categoryIdList);
 
-    List<SpuDO> listQuery(@Param("ew") QueryWrapper<SpuDO> queryWrapper);
-
-    Page<SpuVO> voPageByQuery(Page<?> page, @Param(Constants.WRAPPER) QueryWrapper<SpuDO> queryWrapper);
-
     /**
      * 构建 SPU 通用条件包装器
      *

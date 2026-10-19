@@ -17,6 +17,7 @@ public enum SpuErrorCode implements ErrorCode {
     BUY_START_QTY(1102, "起购数量不足"),
     EXISTS(1103, "商品已存在"),
     NOT_EXIST_OR_STATE_ERROR(1104, "商品不存在或状态错误"),
+    AUDIT_STATE(1105, "商品审核状态不允许该操作"),
     ;
 
     /**

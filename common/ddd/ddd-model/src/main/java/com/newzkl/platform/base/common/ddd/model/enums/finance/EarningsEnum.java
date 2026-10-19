@@ -50,6 +50,17 @@ public class EarningsEnum implements Serializable {
         private final Integer code;
         private final String value;
 
+        /**
+         * 是否充值类消费
+         *
+         * <p>充值类消费受 {@code FinanceProperties} 单笔充值上下限约束</p>
+         *
+         * @return 渠道商充值、供应商运营账户充值返回 true
+         */
+        public boolean isRecharge() {
+            return this == RECHARGE || this == SUPPLIER_RECHARGE;
+        }
+
         public static ConsumeType getByType(Integer consumeType) {
             return Stream.of(ConsumeType.values())
                     .filter(extension -> extension.getCode().equals(consumeType))

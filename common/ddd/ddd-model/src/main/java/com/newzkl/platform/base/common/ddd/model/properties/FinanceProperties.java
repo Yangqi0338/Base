@@ -7,6 +7,7 @@ import lombok.Getter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 
+import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
@@ -28,6 +29,27 @@ import java.util.Properties;
 @Configuration
 @ConfigurationProperties(prefix = "platform.fi")
 public class FinanceProperties {
+
+    /**
+     * 单笔充值最低金额
+     *
+     * @ext 单位元, 含边界; 充值入口与汇付拉起支付前双重校验
+     */
+    public static BigDecimal rechargeMinAmount = new BigDecimal("1");
+    /**
+     * 单笔充值最高金额
+     *
+     * @ext 单位元, 含边界; 充值入口与汇付拉起支付前双重校验
+     */
+    public static BigDecimal rechargeMaxAmount = new BigDecimal("100000");
+
+    public void setRechargeMinAmount(BigDecimal rechargeMinAmount) {
+        FinanceProperties.rechargeMinAmount = rechargeMinAmount;
+    }
+
+    public void setRechargeMaxAmount(BigDecimal rechargeMaxAmount) {
+        FinanceProperties.rechargeMaxAmount = rechargeMaxAmount;
+    }
 
     /**
      * 汇付支付配置

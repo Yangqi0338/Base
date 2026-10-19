@@ -117,7 +117,7 @@ public class PayProvider implements PayFacade {
             recordReq.setAmount(req.getRefundAmount());
             recordReq.setJoinRecordKey(req.getSellAfterOrderNo());
             recordReq.setAlterType(PurseEnum.AlterType.SELL_AFTER);
-            purseDomain.addAmount(recordReq);
+            purseDomain.refundAddAmount(recordReq);
         }
 
         return refundRes;

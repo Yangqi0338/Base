@@ -327,7 +327,10 @@ public class SpuDomainImpl implements SpuDomain {
                 skuUpdateList, salePriceList, supplyPriceList);
 
         // 执行更新
-        spuRepository.spuUpdate(spu);
+        int rows = spuRepository.spuUpdate(spu);
+        if (rows == 0) {
+            throw new PlatformException(SpuErrorCode.AUDIT_STATE);
+        }
 
         Long accountId = spuCommand.getAccountId();
         // 审核通过: 待审核 -1
@@ -389,7 +392,10 @@ public class SpuDomainImpl implements SpuDomain {
         spuUpdate.setId(spuVO.getId());
         spuUpdate.setAuditState(AuditEnum.State.FAIL);
         spuUpdate.setLastRefuseReason(lastRefuseReason);
-        spuRepository.spuUpdate(spuUpdate);
+        int rows = spuRepository.spuUpdate(spuUpdate);
+        if (rows == 0) {
+            throw new PlatformException(SpuErrorCode.AUDIT_STATE);
+        }
         // 审核拒绝: 待审核 -1
         eventApi.publishSpuAuditRefuse(spuVO.getId(), spuVO.getAccountId());
     }
@@ -400,7 +406,10 @@ public class SpuDomainImpl implements SpuDomain {
         SpuDTO spuUpdate = new SpuDTO();
         spuUpdate.setId(spuId);
         spuUpdate.setAuditState(AuditEnum.State.AUDITING);
-        spuRepository.spuUpdate(spuUpdate);
+        int rows = spuRepository.spuUpdate(spuUpdate);
+        if (rows == 0) {
+            throw new PlatformException(SpuErrorCode.AUDIT_STATE);
+        }
     }
 
     @Override
@@ -409,7 +418,10 @@ public class SpuDomainImpl implements SpuDomain {
         SpuDTO spuUpdate = new SpuDTO();
         spuUpdate.setId(spuVO.getId());
         spuUpdate.setAuditState(AuditEnum.State.STOP);
-        spuRepository.spuUpdate(spuUpdate);
+        int rows = spuRepository.spuUpdate(spuUpdate);
+        if (rows == 0) {
+            throw new PlatformException(SpuErrorCode.AUDIT_STATE);
+        }
         // 审核终止: 待审核 -1
         eventApi.publishSpuAuditStop(spuVO.getId(), spuVO.getAccountId());
     }
@@ -419,6 +431,16 @@ public class SpuDomainImpl implements SpuDomain {
     public void spuDelete(List<Long> spuIdList) {
         if (CollUtil.isEmpty(spuIdList)) {
             return;
+        }
+
+        // 仅待提交(CUSTOM)可删: 已提交即占商品位/入审核流, 删除须先走终止/拒绝流程
+        SpuQuery existQuery = new SpuQuery();
+        existQuery.setIdList(spuIdList);
+        List<SpuDTO> existList = spuRepository.spuList(existQuery, SpuDTO.class);
+        boolean hasNonCustom = CollUtil.isNotEmpty(existList) && existList.stream()
+                .anyMatch(it -> AuditEnum.State.CUSTOM != it.getAuditState());
+        if (hasNonCustom) {
+            throw new PlatformException(SpuErrorCode.AUDIT_STATE);
         }
 
         // 删除SPU关联数据

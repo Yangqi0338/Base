@@ -2,9 +2,12 @@ package com.newzkl.platform.base.biz.finance.application.pay.service;
 
 import com.newzkl.platform.base.biz.finance.model.purse.req.ChannelPurchaseGoodsSeatReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseGoodsSeatReq;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.OrderPayReq;
 import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuPayRes;
 import com.newzkl.platform.base.common.ddd.facade.PayBaseResult;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
 
 /**
  * 现金支付编排接口
@@ -35,4 +38,6 @@ public interface CashPayService {
     PayBaseResult supplierPurchaseGoodsSeat(SupplierPurchaseGoodsSeatReq req);
 
     PayBaseResult channelPurchaseGoodsSeat(ChannelPurchaseGoodsSeatReq req);
+
+    HuiFuPayRes recharge(EarningsEnum.ConsumeType consumeType, PaymentEnum.PayType payType, Money money);
 }

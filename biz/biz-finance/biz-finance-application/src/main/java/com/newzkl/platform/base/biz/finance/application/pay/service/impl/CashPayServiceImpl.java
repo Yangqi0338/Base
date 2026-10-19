@@ -10,22 +10,22 @@ import com.newzkl.platform.base.biz.finance.domain.hf.HuiFuMethod;
 import com.newzkl.platform.base.biz.finance.domain.pay.service.PaymentDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
 import com.newzkl.platform.base.biz.finance.model.pay.req.huifu.HuiFuPayReq;
-import com.newzkl.platform.base.biz.finance.model.pay.res.CourseOrderInfo;
-import com.newzkl.platform.base.biz.finance.model.pay.res.SeatPackageOrderInfo;
-import com.newzkl.platform.base.biz.finance.model.pay.res.StoreOrderInfo;
-import com.newzkl.platform.base.biz.finance.model.pay.res.TradeOrderInfoRes;
+import com.newzkl.platform.base.biz.finance.model.pay.res.*;
 import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuPayRes;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.ChannelPurchaseGoodsSeatReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseGoodsSeatReq;
-import com.newzkl.platform.base.biz.finance.model.purse.res.BalancePayRes;
 import com.newzkl.platform.base.common.core.model.enums.CacheKey;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.redis.RedisEnum;
 import com.newzkl.platform.base.common.core.redis.utils.RedisUtil;
+import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
 import com.newzkl.platform.base.common.ddd.facade.*;
+import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
+import com.newzkl.platform.base.common.ddd.model.constant.FinanceErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.HuifuEnum;
@@ -59,7 +59,7 @@ public class CashPayServiceImpl implements CashPayService {
     private static final long PAY_CACHE_EXPIRE_MINUTES = 60L;
     private final PaymentDomain orderPayService;
     private final AccountPurseDomain accountPurseService;
-    private final AccountPurseConfigDomain accountPurseConfigService;
+    private final AccountPurseConfigDomain accountPurseConfigDomain;
     private final GoodsSeatService goodsSeatService;
     private final NotifyApi notifyApi;
     private final CourseApi courseApi;
@@ -100,7 +100,7 @@ public class CashPayServiceImpl implements CashPayService {
                             PurseEnum.AlterType.RECHARGE);
                     accountPurseService.addAmount(recharge);
                     // 3、渠道商采购金充值后，更新服务费
-                    accountPurseConfigService.alterChannelNowChargeConfig(accountId, (int) tradeOrder.getPayAmount().getCent());
+                    accountPurseConfigDomain.alterChannelNowChargeConfig(accountId, (int) tradeOrder.getPayAmount().getCent());
                     break;
                 case GOODS:
                     // 2、其他消费支付成功后发送mq消息(occurredAt=交易单支付时间, 供 BI 宽表 eventTime 使用);
@@ -221,6 +221,44 @@ public class CashPayServiceImpl implements CashPayService {
         return orderPay(orderPayReq);
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public HuiFuPayRes recharge(EarningsEnum.ConsumeType consumeType, PaymentEnum.PayType payType, Money money) {
+        HuiFuMethod.checkRechargeAmount(money);
+        ChannelConfigVO channelConfig = accountPurseConfigDomain.defaultChannelConfig();
+        if (channelConfig.getMinimumWithdrawalAmount().greaterThan(money)) {
+            throw new PlatformException(FinanceErrorCode.LESS_THAN_MINIMUM_RECHARGE_AMOUNT);
+        }
+
+        OrderPayReq req = buildOrderPayReq(money);
+        req.setConsumeType(consumeType);
+        req.setPayType(payType);
+        // 身份落支付单, 回调动账时区分渠道商(CHANNEL)/脉脉通渠道商(MMT_CHANNEL)
+        req.setIdentity(SecurityUtils.getIdentity());
+
+        RechargeOrderInfo orderInfo = new RechargeOrderInfo();
+        orderInfo.setLevel(1);
+        req.setOrderInfo(JSONUtil.toJsonStr(orderInfo));
+        req.setGoodsInfo(consumeType.getValue());
+        return orderPay(req);
+    }
+
+    /**
+     * 组装支付入参的公共部分 (订单号、金额、登录态、支付方式)
+     *
+     * @param amount      金额 (分), 订单金额与支付金额一致
+     * @return 支付入参
+     */
+    private OrderPayReq buildOrderPayReq(Money amount) {
+        OrderPayReq req = new OrderPayReq();
+        req.setOrderNo(String.valueOf(SnowflakeGenerator.getSnowflakeId()));
+        req.setOrderAmount(amount);
+        req.setPayAmount(amount);
+        req.setAccountId(SecurityUtils.getAccountId());
+        req.setAccountName(SecurityUtils.getUsername());
+        return req;
+    }
+
     /**
      * 组装汇付支付入参
      *
@@ -231,6 +269,7 @@ public class CashPayServiceImpl implements CashPayService {
         huiFuPayReq.setTradeNo(tradeNo);
         huiFuPayReq.setGoodsInfo(req.getGoodsInfo());
         huiFuPayReq.setPayAmount(req.getPayAmount());
+        huiFuPayReq.setConsumeType(req.getConsumeType());
         huiFuPayReq.setTradeType(switch (req.getPayType()) {
             case WX -> HuifuEnum.HuiFuTradeType.T_MINIAPP;
             case ALIPAY -> HuifuEnum.HuiFuTradeType.A_NATIVE;

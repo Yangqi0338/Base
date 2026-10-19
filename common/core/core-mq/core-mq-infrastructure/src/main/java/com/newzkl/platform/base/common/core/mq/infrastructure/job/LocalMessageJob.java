@@ -30,6 +30,11 @@ public class LocalMessageJob {
      */
     private static final int BATCH_SIZE = 100;
 
+    /**
+     * 单条消息最大重发次数, 超过则置 FAIL 交人工处理
+     */
+    private static final int MAX_SEND_COUNT = 16;
+
     private final LocalMessageDomain localMessageDomain;
 
     /**
@@ -39,12 +44,21 @@ public class LocalMessageJob {
     public void sendMessage() {
         List<LocalMessageDTO> list = localMessageDomain.listBySendState(MQEnum.SendState.WAIT, BATCH_SIZE);
         int success = 0;
+        int failed = 0;
         for (LocalMessageDTO m : list) {
+            if (!m.canRetry(MAX_SEND_COUNT)) {
+                // 重发次数超限: 置 FAIL 死态并打错误日志(告警), 避免无限重试
+                localMessageDomain.messageSendUpdate(m.getId(), MQEnum.SendState.FAIL);
+                log.error("本地消息重发次数超限, 置失败待人工处理, id : {}, topic : {}, tag : {}, sendCount : {}",
+                        m.getId(), m.getTopic(), m.getTag(), m.getSendCount());
+                failed++;
+                continue;
+            }
             if (resend(m)) {
                 success++;
             }
         }
-        log.info("sendMessage 完成 total={} success={}", list.size(), success);
+        log.info("sendMessage 完成 total={} success={} failed={}", list.size(), success, failed);
     }
 
     /**
@@ -55,7 +69,10 @@ public class LocalMessageJob {
      */
     private boolean resend(LocalMessageDTO m) {
         try {
-            SendResult sendResult = MQUtil.send(m.getTopic(), m.getTag(), m.getId(), m.getMessageContent());
+            // 延迟消息必须按原延迟级别重发, 否则会立即投递导致下游提前执行
+            SendResult sendResult = m.getDelayTimeLevel() == null
+                    ? MQUtil.send(m.getTopic(), m.getTag(), m.getId(), m.getMessageContent())
+                    : MQUtil.sendDelayed(m.getTopic(), m.getTag(), m.getId(), m.getMessageContent(), m.getDelayTimeLevel());
             return sendResult != null;
         } catch (Exception e) {
             log.error("重发本地消息失败, id : {}, tag : {}", m.getId(), m.getTag(), e);

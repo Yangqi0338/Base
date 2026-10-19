@@ -73,8 +73,12 @@ public interface SpuDomain {
      */
     void spuAuditFail(SpuVO spuVO, String lastRefuseReason);
     /**
-     * 商品上传提交成功
-     * @param spuId
+     * 商品上传提交审核
+     *
+     * <p>CAS 流转: 仅 未提交/已拒绝/已终止 态可提交, 否则抛 {@code SpuErrorCode.AUDIT_STATE},
+     * 防连点/并发重复提交 (重复提交会连带商品位重复扣减)</p>
+     *
+     * @param spuId SPU 主键
      */
     void spuSubmit(Long spuId);
     /**
@@ -83,6 +87,14 @@ public interface SpuDomain {
      */
     void spuAuditStop(SpuVO spuVO);
 
+    /**
+     * 删除SPU (连同 SKU 与属性)
+     *
+     * <p>仅审核态为待提交 (CUSTOM) 可删, 已提交 (占商品位/入审核流) 抛
+     * {@code SpuErrorCode.AUDIT_STATE}, 须先经终止/拒绝流程回退</p>
+     *
+     * @param spuIdList SPU 主键列表
+     */
     void spuDelete(List<Long> spuIdList);
 
     /**

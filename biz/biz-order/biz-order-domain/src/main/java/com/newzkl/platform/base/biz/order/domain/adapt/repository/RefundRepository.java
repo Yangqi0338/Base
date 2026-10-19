@@ -10,7 +10,6 @@ import com.newzkl.platform.base.biz.order.model.req.query.RefundQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
 import com.newzkl.platform.base.biz.order.model.res.OrderRefundRes;
 import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 
 import java.util.List;
 
@@ -55,20 +54,18 @@ public interface RefundRepository {
      *
      * @param refundEdit 待修改的售后实体
      * @param refundId
-     * @param orderType
      * @param sourceState
      * @param toState
      * @return
      */
-    void updateState(RefundDTO refundEdit, Long refundId, OrderEnum.OrderType orderType, RefundEnum.State sourceState, RefundEnum.State toState, Long channelId);
+    int updateState(RefundDTO refundEdit, Long refundId, RefundEnum.State sourceState, RefundEnum.State toState);
     /**
      * 售后状态修改 加改来源状态
-     * @param orderType
      * @param refundId
      * @param sourceState
      * @param toState
      */
-    void updateStateWithFrom(OrderEnum.OrderType orderType, Long refundId, RefundEnum.State sourceState, RefundEnum.State toState, Long channelId);
+    int updateState(Long refundId, RefundEnum.State sourceState, RefundEnum.State toState);
     /**
      *
      * @param accountId

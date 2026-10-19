@@ -110,6 +110,25 @@ public interface LocalMessageApi {
     void publishOrderState(OrderEnum.OrderType orderType, Long channelId, String outOrderNo, OrderEnum.State sourceState, OrderEnum.State newState);
 
     /**
+     * 发布 SKU 行状态变更业务事件（每行一条）
+     *
+     * <p>退款通过等导致 SKU 行状态迁移时投递; 无条件发布, 由订阅方自行判定是否关心。
+     * 当前无消费者, 属预留事件</p>
+     *
+     * @param skuOrderNo  SKU 订单号
+     * @param orderNo     交易单号
+     * @param outOrderNo  外部订单号
+     * @param channelId   下单主体账户ID
+     * @param supplierId  归属供应商账户ID
+     * @param orderType   订单类型
+     * @param sourceState 变更前状态
+     * @param newState    变更后状态
+     */
+    void publishSkuOrderState(String skuOrderNo, String orderNo, String outOrderNo, Long channelId,
+                              Long supplierId, OrderEnum.OrderType orderType,
+                              OrderEnum.State sourceState, OrderEnum.State newState);
+
+    /**
      * 发布售后单状态变更业务事件
      *
      * <p>无条件发布 不做订单类型过滤: 由订阅方自行判定是否关心</p>

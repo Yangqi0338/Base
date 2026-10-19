@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.order.model.support.api.openapi;
 
+import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -26,10 +27,10 @@ public class ApiRefundStateEvent implements Serializable {
     /**
      * 原售后单状态
      */
-    private Integer sourceState;
+    private RefundEnum.State sourceState;
 
     /**
      * 新售后单状态
      */
-    private Integer newState;
+    private RefundEnum.State newState;
 }

@@ -34,6 +34,11 @@
             <groupId>com.newzkl.platform.Base.core</groupId>
             <artifactId>core-job-domain</artifactId>
         </dependency>
+        <!-- 事务同步(TransactionSynchronizationManager/afterCommit)与传播级别控制 -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-tx</artifactId>
+        </dependency>
         <!-- @XxlJob 补偿任务 -->
         <dependency>
             <groupId>com.xuxueli</groupId>

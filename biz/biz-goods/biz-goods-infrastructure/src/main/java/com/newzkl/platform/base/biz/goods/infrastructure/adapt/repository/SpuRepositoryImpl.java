@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.goods.infrastructure.adapt.repository;
 
 import cn.hutool.core.bean.copier.CopyOptions;
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuRepository;
@@ -82,22 +83,17 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
     }
 
     @Override
-    public void spuDelete(Long id) {
-        spuDAO.deleteById(id);
-    }
-
-    @Override
     public SpuDTO detail(Long id) {
         SpuDO spuDO = spuDAO.selectById(id);
         return TransferUtils.transfer(spuDO, SpuDTO.class);
     }
 
     @Override
-    public void spuUpdate(SpuDTO spu) {
+    public int spuUpdate(SpuDTO spu) {
         SpuDO spuDO = TransferUtils.transfer(spu, SpuDO::new);
         spuDO.preUpdate();
         spuDO.setExpand(mergeExpand(spu.getId(), spuDO.getExpand()));
-        spuDAO.updateById(spuDO);
+        return spuDAO.updateById(spuDO);
     }
 
     /**
@@ -215,14 +211,6 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
     }
 
     @Override
-    public void skuDeleteBySpuId(Long spuId) {
-        if (spuId == null) {
-            throw new PlatformException(BaseErrorCode.PARAM, "spuId 不能为空");
-        }
-        skuDAO.delete(new BaseLambdaQueryWrapper<SkuDO>().eq(SkuDO::getSpuId, spuId));
-    }
-
-    @Override
     public void spuAttributeListSave(List<SpuAttributeDTO> spuAttributeDTOList) {
         if (CollUtil.isEmpty(spuAttributeDTOList)) {
             return;
@@ -234,15 +222,6 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
     @Override
     public void attributeDeleteByQuery(SpuAttributeQuery spuAttributeQuery) {
         spuAttributeDAO.delete(spuAttributeDAO.getLw(spuAttributeQuery));
-    }
-
-    @Override
-    public void spuAttributeDeleteBySpuId(Long spuId) {
-        if (spuId == null) {
-            throw new PlatformException(BaseErrorCode.PARAM, "spuId 不能为空");
-        }
-        spuAttributeDAO.delete(
-                new BaseLambdaQueryWrapper<SpuAttributeDO>().eq(SpuAttributeDO::getSpuId, spuId));
     }
 
     @Override
@@ -260,17 +239,6 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
             return List.of();
         }
         return spuDAO.countSpuByCategory(categoryIdList);
-    }
-
-    @Override
-    public List<OrderGoodsInfoVO> queryOrderGoodsInfoVOList(List<GoodsVO> goods, Long channelId, Long storeId) {
-        return skuDAO.queryOrderGoodsInfoVOList(goods, channelId, storeId);
-    }
-
-    @Override
-    public OrderGoodsInfoVO queryOrderSkuInfoVOList(Long skuId) {
-        // 接口为单 SKU 查询, DAO 为批量签名: 单元素列表适配取首条 (迁移自 new-scm 同名实现), 无命中返 null
-        return CollUtil.getFirst(skuDAO.queryOrderSkuInfoVOList(Collections.singletonList(skuId)));
     }
 
 }

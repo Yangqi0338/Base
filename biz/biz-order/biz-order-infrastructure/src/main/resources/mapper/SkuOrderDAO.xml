@@ -41,7 +41,7 @@
         update sku_order t set
             t.refunded_count = t.refunded_count + t.refunding_count,
             t.refunding_count = 0,
-            t.order_state = if(t.refunded_count + t.refunding_count = t.buy_num, #{toState}, t.order_state)
+            t.order_state = if(t.refunded_count + t.refunding_count = t.`count`, #{toState}, t.order_state)
         where
             t.`sku_order_no` in
         <foreach collection="skuOrderNo" item="item" separator="," close=")" open="(">

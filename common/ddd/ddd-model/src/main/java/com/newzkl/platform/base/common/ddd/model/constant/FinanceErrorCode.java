@@ -32,6 +32,8 @@ public enum FinanceErrorCode implements ErrorCode {
     GREATER_THAN_MAXIMUM_DAILY_WITHDRAWAL_AMOUNT(4002, "大于单日提现最高金额"),
     /** 小于最小充值金额 (原 ConfigErrorCode.LESS_THAN_MINIMUM_RECHARGE_AMOUNT 4003)。 */
     LESS_THAN_MINIMUM_RECHARGE_AMOUNT(4003, "小于最小充值金额"),
+    /** 单笔充值金额超出上下限 (占位符依次为最低、最高金额, 单位元) */
+    RECHARGE_AMOUNT_OUT_OF_RANGE(4004, "单笔充值金额须在{}元至{}元之间"),
     ;
 
     /**

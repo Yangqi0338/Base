@@ -3,8 +3,9 @@ package com.newzkl.platform.base.biz.order.infrastructure.adapt.repository.order
 import cn.hutool.core.bean.copier.CopyOptions;
 import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.order.domain.adapt.api.SupplierApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
+import com.newzkl.platform.base.biz.order.domain.statemachine.OrderStateMachine;
+import com.newzkl.platform.base.biz.order.domain.statemachine.SkuOrderStateMachine;
 import com.newzkl.platform.base.biz.order.facade.model.order.OrderRelationVO;
 import com.newzkl.platform.base.biz.order.facade.model.order.OrderStateVO;
 import com.newzkl.platform.base.biz.order.infrastructure.assembler.OrderAssembler;
@@ -213,6 +214,8 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
 
     @Override
     public int batchUpdateOrderState(List<String> orderNoList, OrderEnum.State sourceState, OrderEnum.State toState, OrderExt orderExt) {
+        // 状态机守卫: 非法流转直接拒绝, 避免脏状态落库
+        OrderStateMachine.assertTransit(sourceState, toState);
         OrderDO orderDO = new OrderDO();
         if (toState == OrderEnum.State.CLOSE) {
             orderDO.setCloseTime(LocalDateTime.now());
@@ -230,6 +233,8 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
 
     @Override
     public int batchUpdateSkuOrderState(List<String> skuOrderNoList, OrderEnum.State from, OrderEnum.State to, SkuOrderCommand skuOrderCommand) {
+        // 状态机守卫: 非法流转直接拒绝
+        SkuOrderStateMachine.assertTransit(from, to);
         SkuOrderQuery query = new SkuOrderQuery();
         query.setSkuOrderNoList(skuOrderNoList);
         query.setOrderState(from);
@@ -243,6 +248,8 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
 
     @Override
     public int batchUpdateSkuOrderState(List<String> orderNoList, OrderEnum.State sourceState, OrderEnum.State toState) {
+        // 状态机守卫: 非法流转直接拒绝
+        SkuOrderStateMachine.assertTransit(sourceState, toState);
         SkuOrderQuery query = new SkuOrderQuery();
         query.setOrderNoList(orderNoList);
         query.setOrderState(sourceState);
@@ -270,15 +277,12 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
     }
 
     @Override
-    public List<OrderStateCheckDTO> checkOrderState(List<String> orderNoList) {
-        return orderDAO.checkOrderState(orderNoList);
-    }
-
-    @Override
     public int skuOrderEditForRefundPass(List<String> skuOrderNoList) {
         if (CollUtil.isEmpty(skuOrderNoList)) {
             return 0;
         }
+        // 条件 SQL 内部按"是否全退"决定是否置 CLOSE, 源状态不可知, 仅校验目标态合法
+        SkuOrderStateMachine.assertTarget(OrderEnum.State.CLOSE);
         return skuOrderDAO.skuOrderEditForRefundPass(skuOrderNoList, OrderEnum.State.CLOSE);
     }
 
@@ -296,6 +300,10 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
 
     @Override
     public int skuOrderSave(SkuOrderDTO skuOrderDTO, SkuOrderQuery skuOrderQuery) {
+        // 整行写入拿不到源状态, 仅校验目标态合法性
+        if (skuOrderDTO != null && skuOrderDTO.getOrderState() != null) {
+            SkuOrderStateMachine.assertTarget(skuOrderDTO.getOrderState());
+        }
         SkuOrderDO skuOrderDO = orderAssembler.toDO(skuOrderDTO);
         if (skuOrderQuery != null) {
             return skuOrderDAO.update(skuOrderDO, skuOrderDAO.getLw(skuOrderQuery));
@@ -306,6 +314,11 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
 
     @Override
     public int skuOrderSave(List<SkuOrderDTO> skuList) {
+        // 整行写入拿不到源状态, 仅校验目标态合法性
+        skuList.stream()
+                .map(SkuOrderDTO::getOrderState)
+                .filter(Objects::nonNull)
+                .forEach(SkuOrderStateMachine::assertTarget);
         List<SkuOrderDO> skuOrderList = skuList.stream().map(OrderRepositoryImpl::toDO).collect(Collectors.toList());
         List<BatchResult> result = skuOrderDAO.insertOrUpdate(skuOrderList);
         return 1;
@@ -341,6 +354,10 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
 
     @Override
     public boolean orderSave(OrderDTO orderEdit) {
+        // 整行写入拿不到源状态, 仅校验目标态合法性
+        if (orderEdit != null && orderEdit.getOrderState() != null) {
+            OrderStateMachine.assertTarget(orderEdit.getOrderState());
+        }
         OrderDO orderDO = toDO(orderEdit);
         return orderDAO.insertOrUpdate(orderDO);
     }

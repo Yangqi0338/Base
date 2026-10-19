@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.order.domain.service;
 
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.order.model.dto.RefundDTO;
 import com.newzkl.platform.base.biz.order.model.dto.RefundOperationRecordDTO;
 import com.newzkl.platform.base.biz.order.model.req.ApplyPlatformCommand;
 import com.newzkl.platform.base.biz.order.model.req.RefundCommand;
@@ -11,6 +12,7 @@ import com.newzkl.platform.base.biz.order.model.res.RefundAuditRes;
 import com.newzkl.platform.base.biz.order.model.res.RefundCreateRes;
 import com.newzkl.platform.base.biz.order.model.vo.*;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 
 import java.util.List;
 
@@ -77,17 +79,41 @@ public interface RefundDomain {
     void platformExecute(Long refundId, Integer execute);
 
     /**
+     * 售后单状态变更(CAS)并在命中后发布「售后状态变更」事件
+     *
+     * <p>售后状态机流转的唯一写入口: 状态落库与状态事件投递绑定在同一个事务里, 只有 CAS 命中
+     * (影响行数 &gt; 0)才发事件, 并发/重复流转不会再发出与实际状态不符的消息。后续步骤失败回滚时,
+     * 本地消息记录随事务一并回滚 —— 消费端以「本地消息行是否存在」做门禁, 查不到该行即不执行业务,
+     * 因此事件不会落到下游; 代价是该消息在 broker 侧会被重投至死信队列, 需按死信告警处置。</p>
+     *
+     * <p>事件里的订单类型/下单主体账户取自库中当前记录, 调用方无需重复传入。</p>
+     *
+     * @param refundEdit  状态变更附带字段(外部退款单号/拒绝原因/状态时间/售后扩展信息等), 仅非空字段落库
+     * @param refundId    售后单ID
+     * @param sourceState 变更前状态(与库中状态不一致时 CAS 不命中, 不更新也不发事件)
+     * @param toState     变更后状态
+     * @return 实际更新行数; 0 表示状态已被并发流转, 调用方不得再执行后续状态动作
+     */
+    int updateState(RefundDTO refundEdit, Long refundId, RefundEnum.State sourceState, RefundEnum.State toState);
+
+    /**
+     * 售后单状态变更(CAS)并在命中后发布「售后状态变更」事件(无附带字段版本)
+     *
+     * <p>与 {@link #updateState(RefundDTO, Long, RefundEnum.State, RefundEnum.State)} 同语义,
+     * 仅额外回写「变更前状态」到售后单来源订单状态列。</p>
+     *
+     * @param refundId    售后单ID
+     * @param sourceState 变更前状态(与库中状态不一致时 CAS 不命中, 不更新也不发事件)
+     * @param toState     变更后状态
+     * @return 实际更新行数; 0 表示状态已被并发流转, 调用方不得再执行后续状态动作
+     */
+    int updateState(Long refundId, RefundEnum.State sourceState, RefundEnum.State toState);
+
+    /**
      * 售后关闭修改订单
      * @param item 售后数据
      */
     void skuOrderEditForRefundClose(List<RefundItemVO> item);
-
-    /**
-     * 售后完成修改订单
-     * @param orderId 订单id
-     * @param item 售后数据
-     */
-    void skuOrderEditForRefundPass(Long orderId, List<RefundItemVO> item);
 
     /**
      * 售后已打款通知

@@ -12,6 +12,7 @@ import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepositor
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.RefundOperationRecordRepository;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.RefundRepository;
 import com.newzkl.platform.base.biz.order.domain.service.RefundDomain;
+import com.newzkl.platform.base.biz.order.domain.statemachine.RefundStateMachine;
 import com.newzkl.platform.base.biz.order.model.dto.RefundDTO;
 import com.newzkl.platform.base.biz.order.model.dto.RefundOperationRecordDTO;
 import com.newzkl.platform.base.biz.order.model.dto.SkuOrderDTO;
@@ -27,12 +28,14 @@ import com.newzkl.platform.base.biz.order.model.res.RefundCreateRes;
 import com.newzkl.platform.base.biz.order.model.res.OrderRefundRes;
 import com.newzkl.platform.base.biz.order.model.support.api.StoreRPCVO;
 import com.newzkl.platform.base.biz.order.model.support.api.SupplierRefundVO;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.SupplierOutVO;
 import com.newzkl.platform.base.biz.order.model.vo.*;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
+import com.newzkl.platform.base.common.ddd.model.constant.OrderErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
@@ -231,7 +234,9 @@ public class RefundDomainImpl implements RefundDomain {
         RefundDTO refundEdit = new RefundDTO();
         refundEdit.setReason(reason);
         refundEdit.setStoreAutoTime(calculateStoreAutoTime());
-        refundRepository.updateState(refundEdit, refundId, refund.getOrderType(), refund.getRefundState(), RefundEnum.State.REFUSE, refund.getChannelId());
+
+        // 更新售后单状态
+        updateState(refundEdit, refundId, refund.getRefundState(), RefundEnum.State.REFUSE);
 
         skuOrderEditForRefundClose(refund.getItem());
 
@@ -314,9 +319,11 @@ public class RefundDomainImpl implements RefundDomain {
         } else {
             ThrowsException.exception(BaseErrorCode.PARAM);
         }
-        refundRepository.updateState(refund, refundId, refund.getOrderType(), refund.getRefundState(), nextState, refund.getChannelId());
+        // 更新售后单状态
+        updateState(refund, refundId, refund.getRefundState(), nextState);
+
         if(refundPass){
-            skuOrderEditForRefundPass(refund.getOrderId(), refund.getItem());
+            // SKU/主单状态由 OrderDomain#orderRefundUpdateState 统一处理(改 sku + 收敛 + 投状态事件)
             // 供货商品销售减项(BI): 退款通过 → 该供应商该商品销量/销售额 -
             localMessageApi.publishSupplyGoodsSoldRefund(refund, LocalDateTime.now());
         }
@@ -333,13 +340,14 @@ public class RefundDomainImpl implements RefundDomain {
         if(RefundEnum.State.RECEIVE_WAIT != refund.getRefundState()){
             ThrowsException.exception(BaseErrorCode.PARAM, "当前售后单状态, 无法确认收货");
         }
-        refundRepository.updateState(refund, refundId, refund.getOrderType(), refund.getRefundState(), RefundEnum.State.MONEY_ING, refund.getChannelId());
+        // 更新售后单状态
+        updateState(refund, refundId, refund.getRefundState(), RefundEnum.State.MONEY_ING);
         for (RefundItemVO refundItemVO : refund.getItem()) {
             skuOrderNoList.add(refundItemVO.getSkuOrderNo());
         }
         RefundAuditRes refundAuditRes = new RefundAuditRes(true, skuOrderNoList, refund,RefundEnum.State.MONEY_ING);
 
-        skuOrderEditForRefundPass(refund.getOrderId(), refund.getItem());
+        // SKU/主单状态由 OrderDomain#orderRefundUpdateState 统一处理(改 sku + 收敛 + 投状态事件)
         // 供货商品销售减项(BI): 确认收货即售后成立 → 该供应商该商品销量/销售额 -
         localMessageApi.publishSupplyGoodsSoldRefund(refund, LocalDateTime.now());
 
@@ -398,17 +406,20 @@ public class RefundDomainImpl implements RefundDomain {
     public void refuseRefundFreight(Long refundId) {
         RefundDTO refund = refundRepository.refund(refundId);
         // todo 和 产品 确认 拒绝
-        refundRepository.updateStateWithFrom(refund.getOrderType(), refundId, RefundEnum.State.RECEIVE_WAIT, RefundEnum.State.REFUSE, refund.getChannelId());
+        int effectRow = updateState(refundId, RefundEnum.State.RECEIVE_WAIT, RefundEnum.State.REFUSE);
         localMessageApi.sendRefundOperationRecord(refund, refund.getRefundState(), RefundEnum.State.REFUSE, RefundEnum.RefundOperateTypeEnum.SUPPLIER_REFUSE_RECEIPT);
-        //进入终态(已拒绝) → 进行中售后单 -1
-        publishRefundFinish(refund, RefundEnum.State.REFUSE);
+        //进入终态(已拒绝) → 进行中售后单 -1; 仅状态真的流转才发, 重复调用不重复扣减
+        if (effectRow > 0) {
+            publishRefundFinish(refund, RefundEnum.State.REFUSE);
+        }
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void stopAudit(AccountEnum.Identity identity, Long accountId, Long refundId) {
         RefundDTO refund = refundRepository.refund(refundId);
-        refundRepository.updateState(refund, refund.getId(), refund.getOrderType(), refund.getRefundState(), RefundEnum.State.CLOSE, refund.getChannelId());
+        // 更新售后单状态
+        int effectRow = updateState(refund, refund.getId(), refund.getRefundState(), RefundEnum.State.CLOSE);
 
         skuOrderEditForRefundClose(refund.getItem());
 
@@ -418,8 +429,10 @@ public class RefundDomainImpl implements RefundDomain {
         RefundEnum.RefundOperateTypeEnum refundOperateTypeEnum = SecurityUtils.getClient() == AccountEnum.Client.CHANNEL
                 ? RefundEnum.RefundOperateTypeEnum.CHANNEL_CANCEL_REFUND : RefundEnum.RefundOperateTypeEnum.MEMBER_CANCEL_REFUND;
         localMessageApi.sendRefundOperationRecord(refund, refund.getRefundState(), RefundEnum.State.CLOSE, refundOperateTypeEnum);
-        //进入终态(已关闭) → 进行中售后单 -1
-        publishRefundFinish(refund, RefundEnum.State.CLOSE);
+        //进入终态(已关闭) → 进行中售后单 -1; 仅状态真的流转才发, 重复调用不重复扣减
+        if (effectRow > 0) {
+            publishRefundFinish(refund, RefundEnum.State.CLOSE);
+        }
     }
 
     @Override
@@ -429,7 +442,7 @@ public class RefundDomainImpl implements RefundDomain {
         if (Objects.isNull(refund)) {
             ThrowsException.exception(BaseErrorCode.PARAM, "售后单不存在！");
         }
-        refundRepository.updateStateWithFrom(refund.getOrderType(), applyPlatformCommand.getRefundId(), refund.getRefundState(), RefundEnum.State.PLATFORM_ING, refund.getChannelId());
+        updateState(applyPlatformCommand.getRefundId(), refund.getRefundState(), RefundEnum.State.PLATFORM_ING);
         localMessageApi.sendRefundOperationRecord(refund, refund.getRefundState(), RefundEnum.State.PLATFORM_ING, RefundEnum.RefundOperateTypeEnum.PLATFORM_WAIT);
     }
 
@@ -443,12 +456,43 @@ public class RefundDomainImpl implements RefundDomain {
         // 平台介入裁决: 0 渠道商原因(驳回) 1 供应商原因(通过)
         // TODO[platform-execute] 裁决后状态流转与退款/驳回扣款编排待定, 当前仅落操作记录
         RefundEnum.State toState = execute != null && execute == 1 ? RefundEnum.State.MONEY_ING : RefundEnum.State.REFUSE;
-        refundRepository.updateStateWithFrom(refund.getOrderType(), refundId, refund.getRefundState(), toState, refund.getChannelId());
+        int effectRow = updateState(refundId, refund.getRefundState(), toState);
         localMessageApi.sendRefundOperationRecord(refund, refund.getRefundState(), toState, RefundEnum.RefundOperateTypeEnum.PLATFORM_ING);
         //平台介入驳回(已拒绝)属终态 → 进行中售后单 -1; 通过则转入退款中(中间态), 不减
-        if (RefundEnum.State.REFUSE == toState) {
+        if (effectRow > 0 && RefundEnum.State.REFUSE == toState) {
             publishRefundFinish(refund, toState);
         }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int updateState(RefundDTO refundEdit, Long refundId, RefundEnum.State sourceState, RefundEnum.State toState) {
+        // 状态机校验: 非法流转在入口即失败, 与仓储层 CAS 构成双重保险
+        RefundStateMachine.assertTransit(sourceState, toState);
+        // 事件所需的订单类型/下单主体以库中记录为准; 调用方同事务内已读过该售后单则命中一级缓存, 不额外查库
+        RefundDTO refund = refundRepository.refund(refundId);
+        int effectRow = refundRepository.updateState(refundEdit, refundId, sourceState, toState);
+        if (effectRow <= 0) {
+            log.warn("售后状态未变更(已被并发流转或已处于目标态), refundId : {}, {} -> {}", refundId, sourceState, toState);
+            throw new PlatformException(OrderErrorCode.STATE_ERROR);
+        }
+        localMessageApi.publishRefundState(refund.getOrderType(), refund.getChannelId(), refundId, sourceState, toState);
+        return effectRow;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int updateState(Long refundId, RefundEnum.State sourceState, RefundEnum.State toState) {
+        // 状态机校验: 非法流转在入口即失败, 与仓储层 CAS 构成双重保险
+        RefundStateMachine.assertTransit(sourceState, toState);
+        RefundDTO refund = refundRepository.refund(refundId);
+        int effectRow = refundRepository.updateState(refundId, sourceState, toState);
+        if (effectRow <= 0) {
+            log.warn("售后状态未变更(已被并发流转或已处于目标态), refundId : {}, {} -> {}", refundId, sourceState, toState);
+            throw new PlatformException(OrderErrorCode.STATE_ERROR);
+        }
+        localMessageApi.publishRefundState(refund.getOrderType(), refund.getChannelId(), refundId, sourceState, toState);
+        return effectRow;
     }
 
     @Override
@@ -460,39 +504,15 @@ public class RefundDomainImpl implements RefundDomain {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void skuOrderEditForRefundPass(Long orderId, List<RefundItemVO> item) {
-        List<String> skuOrderNoList = item.stream().map(RefundItemVO::getSkuOrderNo).toList();
-        // 关闭前先读这些 SKU 行的订单号与供应商: 关闭后它们不再是"待发货", 需要判是否已清零
-        List<SkuOrderDTO> skuOrders = skuOrders(skuOrderNoList);
-        orderRepository.skuOrderEditForRefundPass(skuOrderNoList);
-        // 未发货行被退款关闭 → 该供应商在该订单可能已无待发货行, 由出站端口判定后投"等待发货 -1"
-        if (CollUtil.isNotEmpty(skuOrders)) {
-            localMessageApi.publishSupplyDeliveredIfCleared(orderId, skuOrders.get(0).getOrderNo(),
-                    skuOrders.stream().map(SkuOrderDTO::getSupplierId).toList(), LocalDateTime.now());
-        }
-    }
-
-    /**
-     * 按 SKU 订单号取 SKU 行(取 orderNo / supplierId 用)
-     */
-    private List<SkuOrderDTO> skuOrders(List<String> skuOrderNoList) {
-        if (CollUtil.isEmpty(skuOrderNoList)) {
-            return Collections.emptyList();
-        }
-        SkuOrderQuery skuOrderQuery = new SkuOrderQuery();
-        skuOrderQuery.setSkuOrderNoList(skuOrderNoList);
-        return orderRepository.skuOrderList(skuOrderQuery).getRecords();
-    }
-
-    @Override
-    @Transactional(rollbackFor = Exception.class)
     public void sellAfterRefundNotify(Long refundId, Long channelId, String outRefundId) {
         RefundDTO refund = refundRepository.refund(refundId);
         RefundDTO refundEdit = new RefundDTO();
         refundEdit.setOutRefundId(outRefundId);
-        refundRepository.updateState(refundEdit, refundId, refund.getOrderType(), RefundEnum.State.MONEY_ING, RefundEnum.State.SUCCESS, channelId);
-        //进入终态(已完成) → 进行中售后单 -1
-        publishRefundFinish(refund, RefundEnum.State.SUCCESS);
+        int effectRow = updateState(refundEdit, refundId, RefundEnum.State.MONEY_ING, RefundEnum.State.SUCCESS);
+        //进入终态(已完成) → 进行中售后单 -1; 仅状态真的流转才发, 重复回调不重复扣减
+        if (effectRow > 0) {
+            publishRefundFinish(refund, RefundEnum.State.SUCCESS);
+        }
     }
 
     /**

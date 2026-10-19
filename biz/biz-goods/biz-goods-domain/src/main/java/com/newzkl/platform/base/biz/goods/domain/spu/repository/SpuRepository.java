@@ -11,6 +11,7 @@ import com.newzkl.platform.base.biz.goods.rpc.model.order.OrderGoodsInfoVO;
 import com.newzkl.platform.base.biz.goods.rpc.model.spu.SkuQuery;
 import com.newzkl.platform.base.common.ddd.facade.GoodsVO;
 import com.newzkl.platform.base.common.ddd.facade.SpuQuery;
+import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 
 import java.util.List;
@@ -27,11 +28,6 @@ public interface SpuRepository {
     Long spuSave(SpuDTO spu);
 
     /**
-     * spu删除
-     */
-    void spuDelete(Long id);
-
-    /**
      * spu实体
      */
     default SpuDTO detail(Long id) {
@@ -43,7 +39,7 @@ public interface SpuRepository {
     /**
      * spu修改
      */
-    void spuUpdate(SpuDTO spu);
+    int spuUpdate(SpuDTO spu);
 
     /**
      * spu批量删除
@@ -114,11 +110,6 @@ public interface SpuRepository {
     void skuDeleteByQuery(SkuQuery skuDelete);
 
     /**
-     * sku删除
-     */
-    void skuDeleteBySpuId(Long spuId);
-
-    /**
      * spuAttribute批量保存
      */
     void spuAttributeListSave(List<SpuAttributeDTO> spuAttributeDTOList);
@@ -130,26 +121,13 @@ public interface SpuRepository {
      * spuAttribute批量查询
      */
     List<SpuAttributeVO> querySpuAttributeList(SpuAttributeQuery spuAttributeQuery);
-    /**
-     * spuAttribute删除
-     */
-    void spuAttributeDeleteBySpuId(Long spuId);
 
     List<SpuCategoryVO> countSpuByCategory(List<Long> categoryIdList);
 
     <T> List<T> spuList(SpuQuery spuQuery, Class<T> clazz);
 
-    /**
-     * 查询订单商品信息
-     * storeId 门店id 0：api接口查选品  >0：门店id，查铺货
-     * @return
-     */
-    List<OrderGoodsInfoVO> queryOrderGoodsInfoVOList(List<GoodsVO> goods, Long channelId, Long storeId);
-
     Long spuId(SpuEnum.ChannelType channelType, String outSpuId);
 
     int editStateById(SpuEnum.State state, List<Long> spuIdList);
-
-    OrderGoodsInfoVO queryOrderSkuInfoVOList(Long skuId);
 
 }

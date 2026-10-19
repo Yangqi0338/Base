@@ -21,15 +21,6 @@ import java.util.List;
 public interface SkuDAO extends BaseMapper<SkuDO> {
 
     /**
-     * 查询订单商品信息
-     * storeId 门店id null：api接口查选品  >0：门店id，查铺货
-     * @return
-     */
-    List<OrderGoodsInfoVO> queryOrderGoodsInfoVOList(@Param("list") List<GoodsVO> goods, @Param("channelId")Long channelId, @Param("storeId")Long storeId);
-
-    List<OrderGoodsInfoVO> queryOrderSkuInfoVOList(@Param("skuIdList") List<Long> skuIdList);
-
-    /**
      * 构建 SKU 通用条件包装器
      *
      * @param query SKU 查询, 可为 null

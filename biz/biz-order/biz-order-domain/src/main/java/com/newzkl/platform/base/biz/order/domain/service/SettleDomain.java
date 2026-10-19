@@ -71,13 +71,6 @@ public interface SettleDomain {
     void freightSettleOrderWaitSave(List<FreightSettleOrderWaitCommand> asList, EarningsEnum.SettleType settleOrderType);
 
     /**
-     * 关闭待结算单
-     * @param skuOrderId
-     * @return null:待结算记录未生成 0 待结算记录关闭失败 1 待结算记录关闭成功
-     */
-    Integer closeSettleOrder(String skuOrderNo, Long refundId);
-
-    /**
      * 结算单分页
      * @param settleRecordQuery 结算单查询
      * @return 结算单值对象分页

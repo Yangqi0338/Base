@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.SharedString;
 import com.baomidou.mybatisplus.core.conditions.segments.MergeSegments;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
+import com.newzkl.platform.base.common.core.model.enums.IEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.NoArgsConstructor;
 
@@ -32,7 +33,7 @@ public class BaseLambdaUpdateWrapper<T> extends LambdaUpdateWrapper<T> {
     }
 
     public <R> BaseLambdaUpdateWrapper<T> notEmptySet(SFunction<T, R> column, R value) {
-        this.set(!ObjectUtil.isNotEmpty(value), column, value);
+        this.set(ObjectUtil.isNotEmpty(value), column, value);
         return this;
     }
 
@@ -45,11 +46,25 @@ public class BaseLambdaUpdateWrapper<T> extends LambdaUpdateWrapper<T> {
         return this.append(column, value,',');
     }
 
+    /**
+     * 在逗号拼接列尾部追加一个值（列空则直接赋值，NULL 安全）
+     *
+     * <p>IEnum 取 {@link IEnum#getCodeStr()} 与 {@code IEnumCommaListTypeHandler} 写入口径一致，
+     * 保证追加后仍可按 code 反序列化；其它类型取 {@link String#valueOf(Object)}</p>
+     *
+     * @param column    逗号列表列
+     * @param value     待追加值
+     * @param separator 分隔符
+     */
     public <R> BaseLambdaUpdateWrapper<T> append(SFunction<T, R> column, R value, Character separator) {
-        boolean condition = !ObjectUtil.isNotEmpty(value);
-        if (condition) {
+        if (ObjectUtil.isNotEmpty(value)) {
             String realColumn = columnToString(column);
-            this.setSql(String.format("CONCAT(%s, '%s', '%s'", realColumn, separator, value));
+            String appendValue = value instanceof IEnum<?> iEnum
+                    ? iEnum.getCodeStr() : String.valueOf(value);
+            appendValue = appendValue.replace("'", "''");
+            this.setSql(String.format(
+                    "IF(%1$s IS NULL OR %1$s = '', '%3$s', CONCAT(%1$s, '%2$s', '%3$s'))",
+                    realColumn, separator, appendValue));
         }
         return this;
     }
@@ -61,6 +76,15 @@ public class BaseLambdaUpdateWrapper<T> extends LambdaUpdateWrapper<T> {
 
     public BaseLambdaUpdateWrapper<T> setIncrBy(SFunction<T, ?> column, Number num) {
         super.setIncrBy(num != null, column, num);
+        return this;
+    }
+
+    public BaseLambdaUpdateWrapper<T> setIncrBy(boolean condition, SFunction<T, ?> column, SFunction<T, ?> otherColumn) {
+        if (condition) {
+            String realColumn = columnToString(column);
+            String otherRealColumn = columnToString(otherColumn);
+            this.setSql(String.format("%s = %s + %s", realColumn, realColumn, otherRealColumn));
+        }
         return this;
     }
 

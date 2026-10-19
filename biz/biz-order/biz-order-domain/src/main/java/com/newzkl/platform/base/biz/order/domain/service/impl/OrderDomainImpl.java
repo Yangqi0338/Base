@@ -436,20 +436,126 @@ public class OrderDomainImpl implements OrderDomain {
     @Transactional(rollbackFor = Exception.class)
     public TripOrderChangeRes tripOrderChange(List<String> orderNoList, List<String> skuOrderNoList) {
         TripOrderChangeRes tripOrderChangeRes = new TripOrderChangeRes();
-        if(orderNoList.isEmpty()){
+        if (CollUtil.isEmpty(orderNoList)) {
             return tripOrderChangeRes;
         }
-        List<OrderStateCheckDTO> orderStateCheckRes = orderRepository.checkOrderState(orderNoList);
-        for (OrderStateCheckDTO state : orderStateCheckRes) {
-            if (!state.getCurrentState().equals(state.getToState())) {
-                //修改交易单状态
-                orderRepository.batchUpdateOrderState(Collections.singletonList(state.getOrderNo()), state.getCurrentState(), state.getToState(), null);
-                tripOrderChangeRes.getOrderStateChange().add(new TripOrderChangeRes.Item(state.getId(), state.getCurrentState(), state.getToState()));
-                // 订单状态业务事件 订阅方自行决定是否通知开发者
-                localMessageApi.publishOrderState(state.getOrderType(), state.getChannelId(), state.getOutOrderNo(), state.getCurrentState(), state.getToState());
+        for (String orderNo : orderNoList) {
+            OrderQuery query = new OrderQuery();
+            query.setOrderNo(orderNo);
+            OrderDTO order = orderRepository.order(query);
+            if (order == null) {
+                continue;
             }
+            // 列表查替代 checkOrderState 的 MIN 聚合: 主单目标态 = min(全部 SKU 行状态)
+            SkuOrderQuery skuQuery = new SkuOrderQuery();
+            skuQuery.setOrderNo(orderNo);
+            OrderEnum.State target = orderRepository.skuOrderList(skuQuery).getRecords().stream()
+                    .map(SkuOrderDTO::getOrderState)
+                    .filter(Objects::nonNull)
+                    .min(Comparator.comparing(OrderEnum.State::getCode))
+                    .orElse(order.getOrderState());
+            if (target == order.getOrderState()) {
+                continue;
+            }
+            // 修改交易单状态: sourceState 作 CAS 条件, 并发下只有一个请求生效
+            int effectRow = orderRepository.batchUpdateOrderState(
+                    List.of(orderNo), order.getOrderState(), target, null);
+            if (effectRow <= 0) {
+                continue;
+            }
+            tripOrderChangeRes.getOrderStateChange()
+                    .add(new TripOrderChangeRes.Item(order.getId(), order.getOrderState(), target));
+            // 订单状态业务事件 订阅方自行决定是否通知开发者
+            localMessageApi.publishOrderState(order.getOrderType(), order.getChannelId(),
+                    order.getOutOrderNo(), order.getOrderState(), target);
         }
         return tripOrderChangeRes;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void orderRefundUpdateState(String orderNo, List<String> skuOrderNoList) {
+        if (CollUtil.isEmpty(skuOrderNoList)) {
+            return;
+        }
+        // 1. 列表查: 主单 + 该单全部 SKU 行(主单 min 收敛需全部行, 与旧 GROUP BY order_no 同语义)
+        OrderQuery orderQuery = new OrderQuery();
+        orderQuery.setOrderNo(orderNo);
+        OrderDTO order = orderRepository.order(orderQuery);
+        if (order == null) {
+            return;
+        }
+        SkuOrderQuery skuQuery = new SkuOrderQuery();
+        skuQuery.setOrderNo(orderNo);
+        List<SkuOrderDTO> allSkus = orderRepository.skuOrderList(skuQuery).getRecords();
+        Map<String, SkuOrderDTO> beforeMap = allSkus.stream()
+                .collect(Collectors.toMap(SkuOrderDTO::getSkuOrderNo, Function.identity(), (a, b) -> a));
+        Set<String> refundSkuNos = new HashSet<>(skuOrderNoList);
+
+        // 2. SKU 退款态: 原子累加 refunded/refunding, 全退行置 CLOSE(部分退保持原态)
+        orderRepository.skuOrderEditForRefundPass(skuOrderNoList);
+
+        // 3. 逐行投 SKU 状态变更(仅状态真变的行; before 取自步骤 1 的改前快照)
+        for (String skuOrderNo : skuOrderNoList) {
+            SkuOrderDTO before = beforeMap.get(skuOrderNo);
+            if (before == null || before.getOrderState() == null) {
+                continue;
+            }
+            OrderEnum.State after = isFullyRefunded(before) ? OrderEnum.State.CLOSE : before.getOrderState();
+            if (after == before.getOrderState()) {
+                continue;
+            }
+            localMessageApi.publishSkuOrderState(skuOrderNo, orderNo, order.getOutOrderNo(),
+                    order.getChannelId(), before.getSupplierId(), order.getOrderType(),
+                    before.getOrderState(), after);
+        }
+
+        // 4. 主单收敛: min(全部 SKU 行的 after 状态)
+        OrderEnum.State target = allSkus.stream()
+                .map(sku -> refundSkuNos.contains(sku.getSkuOrderNo()) && isFullyRefunded(sku)
+                        ? OrderEnum.State.CLOSE : sku.getOrderState())
+                .filter(Objects::nonNull)
+                .min(Comparator.comparing(OrderEnum.State::getCode))
+                .orElse(order.getOrderState());
+
+        // 5. CAS 改主单 + 投 order:state
+        if (target != order.getOrderState()) {
+            int effectRow = orderRepository.batchUpdateOrderState(
+                    List.of(orderNo), order.getOrderState(), target, null);
+            if (effectRow > 0) {
+                localMessageApi.publishOrderState(order.getOrderType(), order.getChannelId(),
+                        order.getOutOrderNo(), order.getOrderState(), target);
+            }
+        }
+
+        // 6. 未发货行被退款关闭 → 供货清零事件(原在 RefundDomainImpl 内的副作用)
+        List<Long> supplierIds = allSkus.stream()
+                .filter(sku -> refundSkuNos.contains(sku.getSkuOrderNo()))
+                .map(SkuOrderDTO::getSupplierId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        localMessageApi.publishSupplyDeliveredIfCleared(order.getId(), orderNo, supplierIds, LocalDateTime.now());
+    }
+
+    /**
+     * 改前计数判是否全退
+     *
+     * <p>与 {@code skuOrderEditForRefundPass} 的 SQL 判定同口径:
+     * 已售后 + 售后中 达到购买数量即整行退款完成</p>
+     *
+     * @param sku SKU 行(须为退款改动前的快照)
+     * @return true=本次退款后整行全退, 状态将被置为 CLOSE
+     */
+    private static boolean isFullyRefunded(SkuOrderDTO sku) {
+        Integer count = sku.getCount();
+        if (count == null || count <= 0) {
+            return false;
+        }
+        int refunded = sku.getRefundedCount() == null ? 0 : sku.getRefundedCount();
+        int refunding = sku.getRefundingCount() == null ? 0 : sku.getRefundingCount();
+        // 与 SQL 的 if(refunded_count + refunding_count = count, ...) 严格同口径
+        return refunded + refunding == count;
     }
 
     @Override

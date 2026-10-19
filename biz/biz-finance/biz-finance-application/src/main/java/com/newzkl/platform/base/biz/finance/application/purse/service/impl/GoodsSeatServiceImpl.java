@@ -101,12 +101,13 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
 
         if (PaymentEnum.PayType.PURCHASE == payType) {
             // 营销金即时结算: 先落支付单拿 tradeNo 作关联键, 再扣营销金 + 加商品位额度
-            req.setJoinRecordKey(paymentDomain.saveOrderPayRecord(orderPayReq, null));
+            String tradeNo = paymentDomain.saveOrderPayRecord(orderPayReq, null);
+            req.setJoinRecordKey(tradeNo);
             if (!deductGoldAndAddSeat(supplierId, PurseEnum.User.SUPPLIER, PurseEnum.Type.MARKETING,
-                    totalFee, req.getPurchaseNum(), req.getJoinRecordKey())) {
+                    totalFee, req.getPurchaseNum(), tradeNo)) {
                 throw new PlatformException(BaseErrorCode.PARAM, "营销金余额不足");
             }
-            return null;
+            channelPurchaseGoodsSeat(supplierId, purchaseNum, totalFee, payType, SecurityUtils.getIdentity(), tradeNo);
         }
         return orderPayReq;
     }

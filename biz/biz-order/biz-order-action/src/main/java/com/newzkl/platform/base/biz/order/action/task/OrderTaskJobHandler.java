@@ -248,16 +248,18 @@ public class OrderTaskJobHandler {
         List<RefundDTO> refundVOList = refundRepository.page(refundQuery).getRecords();
         for (RefundDTO refundVO : refundVOList) {
             RefundDTO refundEdit = new RefundDTO();
-            RefundExt refundExt =refundVO.getRefundExt();
-            if (Objects.isNull(refundExt)){
-                refundExt = new RefundExt();
-            }
+            RefundExt refundExt = new RefundExt();
             refundExt.setCloseReason("超时系统自动关闭");
             refundEdit.setRefundExt(refundExt);
-            refundRepository.updateState(refundEdit, refundVO.getId(), refundVO.getOrderType(), refundVO.getRefundState(), RefundEnum.State.CLOSE, refundVO.getChannelId());
-            refundDomain.skuOrderEditForRefundClose(refundVO.getItem());
-            localMessageApi.sendRefundOperationRecord(refundVO, RefundEnum.State.CHANNEL_WAIT, RefundEnum.State.CHANNEL_WAIT, RefundEnum.RefundOperateTypeEnum.BUYER_TIMEOUT_CLOSE);
-            log.info("当前售后单（商家拒绝）超时自动关闭：{}",refundVO.getId());
+            // 状态变更与退款状态事件统一走领域方法
+            try {
+                refundDomain.updateState(refundEdit, refundVO.getId(), refundVO.getRefundState(), RefundEnum.State.CLOSE);
+                refundDomain.skuOrderEditForRefundClose(refundVO.getItem());
+                localMessageApi.sendRefundOperationRecord(refundVO, RefundEnum.State.CHANNEL_WAIT, RefundEnum.State.CHANNEL_WAIT, RefundEnum.RefundOperateTypeEnum.BUYER_TIMEOUT_CLOSE);
+                log.info("当前售后单（商家拒绝）超时自动关闭：{}",refundVO.getId());
+            }catch (Exception e) {
+                log.error("售后单操作错误{}", e.getMessage());
+            }
         }
 
         return new ReturnT<>(SUCCESS);

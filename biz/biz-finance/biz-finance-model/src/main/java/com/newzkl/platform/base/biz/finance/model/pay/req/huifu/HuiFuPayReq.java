@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.finance.model.pay.req.huifu;
 
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.HuifuEnum;
 import lombok.Data;
 
@@ -32,6 +33,13 @@ public class HuiFuPayReq {
      * 支付金额
      */
     private Money payAmount;
+
+    /**
+     * 消费类型
+     *
+     * @ext 充值类消费在汇付拉起支付前复核单笔充值上下限
+     */
+    private EarningsEnum.ConsumeType consumeType;
 
     /**
      * 微信用户openId

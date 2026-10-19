@@ -13,9 +13,7 @@ import com.newzkl.platform.base.biz.order.model.dto.RefundDTO;
 import com.newzkl.platform.base.biz.order.model.req.RefundCommand;
 import com.newzkl.platform.base.biz.order.model.res.RefundAuditRes;
 import com.newzkl.platform.base.biz.order.model.res.RefundCreateRes;
-import com.newzkl.platform.base.biz.order.model.vo.RefundItemVO;
 import com.newzkl.platform.base.biz.order.model.vo.OrderRes;
-import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
@@ -33,10 +31,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * @author muc_fang
@@ -179,33 +175,13 @@ public class RefundServiceImpl implements RefundService {
         if (StrUtil.isNotBlank(memberRefundRes.getRefundWarnMsg())) {
             throw new PlatformException(OrderErrorCode.REFUND_FAIL, memberRefundRes.getRefundWarnMsg());
         }
-        //售后已打款通知
+        // 售后修改: 回写第三方退款单号 + MONEY_ING→SUCCESS, 并发布状态变更事件(领域方法内 CAS 命中才发)
         refundDomain.sellAfterRefundNotify(refund.getId(), refund.getChannelId(), memberRefundRes.getThirdTradeNo());
         //售后完成消息(occurredAt=退款通过时刻, 供 BI 宽表 eventTime 使用)
         localMessageApi.sendRefundPassMessage(refund, LocalDateTime.now());
-        //SKU订单售后通过通知订单
+        //SKU订单售后通过通知订单: 统一改 SKU/主单状态并投 order/sku 状态事件
         if(ObjectUtil.isNotEmpty(refundAuditRes.getSkuOrderNoList())){
-            orderDomain.tripOrderChange(List.of(refund.getOrderNo()), refundAuditRes.getSkuOrderNoList());
-        }
-        //处理待结算记录
-        Map<String, List<RefundItemVO>> refundItemMap = refund.getItem().stream().collect(Collectors.groupingBy(RefundItemVO::getSkuOrderNo));
-        for (String skuOrderNo : refundAuditRes.getSkuOrderNoList()) {
-            Integer result = settleDomain.closeSettleOrder(skuOrderNo, refund.getId());
-            if (result == null) {
-                //无需操作
-            } else if (result == 0) {
-                Money refundAmount = Money.ZERO;
-                Long spuId = null;
-                List<RefundItemVO> refundItemVOS = refundItemMap.get(skuOrderNo);
-                if (ObjectUtil.isNotEmpty(refundItemVOS)) {
-                    for (RefundItemVO refundItemVO : refundItemVOS) {
-                        refundAmount = refundItemVO.getSupplierAmount();
-                        spuId = refundItemVO.getSpuId();
-                    }
-                }
-            } else if (result == 1) {
-                //无需操作
-            }
+            orderDomain.orderRefundUpdateState(refund.getOrderNo(), refundAuditRes.getSkuOrderNoList());
         }
     }
 
@@ -230,12 +206,10 @@ public class RefundServiceImpl implements RefundService {
         //售后已打款通知
         refundDomain.sellAfterRefundNotify(refundAuditRes.getRefund().getId(), null, memberRefundRes.getThirdTradeNo());
         //售后完成消息
-        // 供货商品需要供应商确认,这里就不发送消息 260129
-//        RefundPassEvent refundPassEvent =  RefundUtil.refund2RefundPassEvent(refundAuditRes.getRefund());
-//        localMessageFacade.sendMessage(Tag.REFUND_PASS, refundPassEvent, RefundPassEvent.class.getCanonicalName());
-        //SKU订单售后通过通知订单
+
+        //SKU订单售后通过通知订单: 统一改 SKU/主单状态并投 order/sku 状态事件
         if(ObjectUtil.isNotEmpty(refundAuditRes.getSkuOrderNoList())){
-            orderDomain.tripOrderChange(List.of(refund.getOrderNo()), refundAuditRes.getSkuOrderNoList());
+            orderDomain.orderRefundUpdateState(refund.getOrderNo(), refundAuditRes.getSkuOrderNoList());
         }
     }
 

@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
  * "订单 × 供应商"的 +1 侧, 本事件在同一粒度上投 -1。触发点有两处(都是"该订单该供应商已无
  * 待发货 SKU 行"):
  * ① 平台发货完成({@code OrderDomainImpl#deliverCreate}, 内部发货页与三方回调共用);
- * ② 退款通过把未发货 SKU 行关闭({@code RefundDomainImpl#skuOrderEditForRefundPass})。</p>
+ * ② 退款通过把未发货 SKU 行关闭({@code OrderDomainImpl#orderRefundUpdateState})。</p>
  *
  * <p>未支付订单的取消/超时关闭不会投本事件 —— 那些入口只允许未支付状态, 不会进入"等待发货"口径</p>
  *

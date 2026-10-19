@@ -86,6 +86,18 @@ public interface OrderDomain {
     TripOrderChangeRes tripOrderChange(List<String> orderNoList, List<String> skuOrderNoList);
 
     /**
+     * 退款通过后的订单状态同步
+     *
+     * <p>统一入口: 列表查交易单与 SKU 行 → SKU 行按退款结果置态(全退 CLOSE, 部分退保持,
+     * 退款计数由原子更新完成) → 主单取 min(SKU 状态) 收敛 → 投 order:state 与逐行
+     * order:sku:state</p>
+     *
+     * @param orderNo        交易单号
+     * @param skuOrderNoList 本次退款涉及的 SKU 订单号
+     */
+    void orderRefundUpdateState(String orderNo, List<String> skuOrderNoList);
+
+    /**
      * 获取C端用户预支付单
      * @param memberOrderCreateCommand
      *

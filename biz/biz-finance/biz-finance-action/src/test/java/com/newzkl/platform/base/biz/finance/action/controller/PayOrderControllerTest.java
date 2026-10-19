@@ -31,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -69,11 +70,58 @@ class PayOrderControllerTest {
     @Test
     @DisplayName("渠道商充值: 金额低于配置阈值直接抛业务异常, 不拉起三方支付")
     void channelRechargeShouldRejectAmountBelowThreshold() {
+        // 阈值 10000 分 = 100 元, 路径金额单位为元
         when(accountPurseConfigDomain.defaultChannelConfig()).thenReturn(channelConfig(10000));
 
-        PlatformException ex = assertThrows(PlatformException.class, () -> payOrderController.channelRecharge(BigDecimal.valueOf(9999), 1));
+        PlatformException ex = assertThrows(PlatformException.class, () -> payOrderController.channelRecharge(BigDecimal.valueOf(99), PaymentEnum.PayType.WX));
 
         assertTrue(ex.equalsCode(FinanceErrorCode.LESS_THAN_MINIMUM_RECHARGE_AMOUNT));
+        verify(cashPayService, never()).orderPay(any());
+    }
+
+    @Test
+    @DisplayName("渠道商充值: 低于单笔下限 1 元先于字典阈值拒绝, 不查配置不拉起支付")
+    void channelRechargeShouldRejectAmountBelowRechargeMin() {
+        PlatformException ex = assertThrows(PlatformException.class,
+                () -> payOrderController.channelRecharge(new BigDecimal("0.99"), PaymentEnum.PayType.WX));
+
+        assertTrue(ex.equalsCode(FinanceErrorCode.RECHARGE_AMOUNT_OUT_OF_RANGE));
+        assertEquals("单笔充值金额须在1元至100000元之间", ex.getMessage());
+        verify(accountPurseConfigDomain, never()).defaultChannelConfig();
+        verify(cashPayService, never()).orderPay(any());
+    }
+
+    @Test
+    @DisplayName("渠道商充值: 高于单笔上限 10 万元拒绝")
+    void channelRechargeShouldRejectAmountAboveRechargeMax() {
+        PlatformException ex = assertThrows(PlatformException.class,
+                () -> payOrderController.channelRecharge(new BigDecimal("100000.01"), PaymentEnum.PayType.WX));
+
+        assertTrue(ex.equalsCode(FinanceErrorCode.RECHARGE_AMOUNT_OUT_OF_RANGE));
+        verify(cashPayService, never()).orderPay(any());
+    }
+
+    @Test
+    @DisplayName("供应商充值: 上下限边界 1 元与 10 万元均放行")
+    void supplierRechargeShouldAcceptBoundaryAmounts() {
+        when(cashPayService.orderPay(any())).thenReturn(new HuiFuPayRes());
+
+        payOrderController.supplierRecharge(new BigDecimal("1"), PaymentEnum.PayType.WX);
+        payOrderController.supplierRecharge(new BigDecimal("100000"), PaymentEnum.PayType.WX);
+
+        verify(cashPayService, times(2)).orderPay(any());
+    }
+
+    @Test
+    @DisplayName("供应商充值: 超出单笔上下限拒绝, 不拉起支付")
+    void supplierRechargeShouldRejectAmountOutOfRange() {
+        PlatformException low = assertThrows(PlatformException.class,
+                () -> payOrderController.supplierRecharge(new BigDecimal("0.5"), PaymentEnum.PayType.WX));
+        PlatformException high = assertThrows(PlatformException.class,
+                () -> payOrderController.supplierRecharge(new BigDecimal("100001"), PaymentEnum.PayType.WX));
+
+        assertTrue(low.equalsCode(FinanceErrorCode.RECHARGE_AMOUNT_OUT_OF_RANGE));
+        assertTrue(high.equalsCode(FinanceErrorCode.RECHARGE_AMOUNT_OUT_OF_RANGE));
         verify(cashPayService, never()).orderPay(any());
     }
 
@@ -83,15 +131,15 @@ class PayOrderControllerTest {
         when(accountPurseConfigDomain.defaultChannelConfig()).thenReturn(channelConfig(10000));
         when(cashPayService.orderPay(any())).thenReturn(new HuiFuPayRes());
 
-        PlatformResult<HuiFuPayRes> result = payOrderController.channelRecharge(BigDecimal.valueOf(10000), 1);
+        PlatformResult<HuiFuPayRes> result = payOrderController.channelRecharge(BigDecimal.valueOf(10000), PaymentEnum.PayType.WX);
 
         assertTrue(result.isSuccess());
         OrderPayReq req = captureOrderPayReq();
         assertNotNull(req.getOrderNo());
         assertEquals(EarningsEnum.ConsumeType.RECHARGE, req.getConsumeType());
-        // orderAmount/payAmount 已 Money; 入参 10000 分, getCent() 取回分值
-        assertEquals(10000, req.getOrderAmount().getCent());
-        assertEquals(10000, req.getPayAmount().getCent());
+        // orderAmount/payAmount 已 Money; 入参 10000 元, getCent() 取回分值
+        assertEquals(1000000, req.getOrderAmount().getCent());
+        assertEquals(1000000, req.getPayAmount().getCent());
         assertEquals(ACCOUNT_ID, req.getAccountId());
         assertEquals(ACCOUNT_NAME, req.getAccountName());
         assertEquals(PaymentEnum.PayType.WX, req.getPayType());
@@ -105,7 +153,7 @@ class PayOrderControllerTest {
         when(accountPurseConfigDomain.defaultChannelConfig()).thenReturn(channelConfig(0));
         when(cashPayService.orderPay(any())).thenReturn(new HuiFuPayRes());
 
-        payOrderController.channelRecharge(BigDecimal.valueOf(500), 2);
+        payOrderController.channelRecharge(BigDecimal.valueOf(500), PaymentEnum.PayType.ALIPAY);
 
         assertEquals(PaymentEnum.PayType.ALIPAY, captureOrderPayReq().getPayType());
     }
@@ -115,7 +163,7 @@ class PayOrderControllerTest {
     void supplierRechargeShouldBuildSupplierRequest() {
         when(cashPayService.orderPay(any())).thenReturn(new HuiFuPayRes());
 
-        PlatformResult<HuiFuPayRes> result = payOrderController.supplierRecharge(BigDecimal.valueOf(2000), 1);
+        PlatformResult<HuiFuPayRes> result = payOrderController.supplierRecharge(BigDecimal.valueOf(2000), PaymentEnum.PayType.WX);
 
         assertTrue(result.isSuccess());
         OrderPayReq req = captureOrderPayReq();

@@ -105,8 +105,6 @@ public interface SettleRepository {
 
     Page<SettleRecordItemDTO> settleRecordItemPage(SettleRecordItemQuery settleRecordItemQuery);
 
-    Integer closeSettleOrder(String skuOrderNo, Long refundId);
-
     List<SettleOrderWaitVO> settleTypeList(SettleTypeListReq settleTypeList);
 
     /**

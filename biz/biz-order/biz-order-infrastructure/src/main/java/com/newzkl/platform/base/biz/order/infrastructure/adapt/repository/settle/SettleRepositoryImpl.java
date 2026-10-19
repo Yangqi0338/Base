@@ -175,25 +175,6 @@ public class SettleRepositoryImpl implements SettleRepository {
     }
 
     @Override
-    public Integer closeSettleOrder(String skuOrderNo, Long refundId) {
-        SettleOrderWaitQuery query = new SettleOrderWaitQuery();
-        query.setSkuOrderNo(skuOrderNo);
-        query.setType(0);
-        SettleOrderWaitDO settleOrderWaitDO = CollUtil.getFirst(settleOrderWaitDAO.selectList(settleOrderWaitDAO.getLw(query)));
-        if(settleOrderWaitDO == null){
-            return null;
-        }else {
-            SettleOrderWaitQuery updateQuery = new SettleOrderWaitQuery();
-            updateQuery.setId(settleOrderWaitDO.getId());
-            updateQuery.setSettleState(0);
-            return settleOrderWaitDAO.update(settleOrderWaitDAO.getLw(updateQuery).toUpdate()
-                    .set(SettleOrderWaitDO::getRefundState, 1)
-                    .set(SettleOrderWaitDO::getRefundId, refundId)
-            );
-        }
-    }
-
-    @Override
     public List<SettleOrderWaitVO> settleTypeList(SettleTypeListReq settleTypeList) {
         return settleRecordDAO.settleTypeList(settleTypeList);
     }

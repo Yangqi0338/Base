@@ -268,6 +268,14 @@ public class LocalMessageApiImpl implements LocalMessageApi {
     }
 
     @Override
+    public void publishSkuOrderState(String skuOrderNo, String orderNo, String outOrderNo, Long channelId,
+                                     Long supplierId, OrderEnum.OrderType orderType,
+                                     OrderEnum.State sourceState, OrderEnum.State newState) {
+        MQUtil.send(MQ.Tag.ORDER_SKU_STATE_EVENT, new SkuOrderStateEvent(skuOrderNo, orderNo, outOrderNo,
+                channelId, supplierId, orderType, sourceState, newState));
+    }
+
+    @Override
     public void publishRefundState(OrderEnum.OrderType orderType, Long channelId, Long refundId, RefundEnum.State sourceState, RefundEnum.State newState) {
         MQUtil.send(MQ.Tag.REFUND_STATE_EVENT, new RefundStateEvent(refundId, channelId, orderType, sourceState, newState));
     }

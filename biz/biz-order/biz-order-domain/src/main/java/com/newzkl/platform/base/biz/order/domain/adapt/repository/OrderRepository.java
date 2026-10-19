@@ -15,9 +15,6 @@ import com.newzkl.platform.base.biz.order.model.res.AlreadyDeliverRes;
 import com.newzkl.platform.base.biz.order.model.res.OrderCreateRes;
 import com.newzkl.platform.base.biz.order.model.vo.*;
 import com.newzkl.platform.base.common.core.model.enums.EvidenceStateEnum;
-import com.newzkl.platform.base.common.core.model.money.Money;
-import com.newzkl.platform.base.common.ddd.facade.SettlementConfigOutVO;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
 
@@ -98,8 +95,6 @@ public interface OrderRepository {
     List<OrderStateVO> accountOrderState(Long accountId, List<String> orderNoList);
 
     OrderRelationVO orderRelation(String orderNo, Long spuId);
-
-    List<OrderStateCheckDTO> checkOrderState(List<String> orderNoList);
 
     int skuOrderEditForRefundPass(List<String> skuOrderNoList);
 
