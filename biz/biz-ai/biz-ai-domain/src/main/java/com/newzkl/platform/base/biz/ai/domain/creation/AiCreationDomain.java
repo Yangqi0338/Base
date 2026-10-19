@@ -43,12 +43,6 @@ public class AiCreationDomain {
     private static final String VIDEO_SCENE_NAME = AiEnum.ModelSceneCode.VIDEO_GENERATE.getValue();
 
     /**
-     * 请求快照中的商品描述字段
-     * @ext 生视频指令保留该字段
-     */
-    private static final String FIELD_ITEM_DESCRIPTION = "itemDescription";
-
-    /**
      * 请求快照中的用户意图字段
      * @ext 生图场景图与详情页套图使用
      */
@@ -66,7 +60,8 @@ public class AiCreationDomain {
     private static final String FIELD_BACKGROUND = "background";
 
     /**
-     * 背景结构中的提示词字段
+     * 请求快照中的提示词字段
+     * @ext 白底图取 background.prompt, 生视频取 prompt
      */
     private static final String FIELD_PROMPT = "prompt";
 
@@ -200,8 +195,6 @@ public class AiCreationDomain {
             }
             AiVideoResultDTO first = results.get(0);
             res.setVideoUrl(first.getVideoUrl());
-            res.setCoverUrl(first.getCoverUrl());
-            res.setDuration(first.getDuration());
         } catch (Exception e) {
             log.warn("视频创作记录结果解析失败 taskNo={}, {}", task.getTaskNo(), e.getMessage());
         }
@@ -211,7 +204,7 @@ public class AiCreationDomain {
      * 从请求快照解析提示词
      *
      * <p>场景图与详情页套图取用户意图, 主图套图取补充生成要求, 白底图取广告文案;
-     * 生视频取商品描述; 解析失败或缺失降级为空串</p>
+     * 生视频取干预提示词; 解析失败或缺失降级为空串</p>
      *
      * @param task 任务
      * @return 提示词
@@ -223,7 +216,7 @@ public class AiCreationDomain {
         try {
             JSONObject params = JSONUtil.parseObj(task.getRequestParams());
             if (task.getBizType() == AiEnum.TaskBizType.VIDEO) {
-                return StrUtil.nullToEmpty(params.getStr(FIELD_ITEM_DESCRIPTION));
+                return StrUtil.nullToEmpty(params.getStr(FIELD_PROMPT));
             }
             if (AiEnum.ImageScene.WHITE_BG.name().equals(task.getScene())) {
                 JSONObject background = params.getJSONObject(FIELD_BACKGROUND);

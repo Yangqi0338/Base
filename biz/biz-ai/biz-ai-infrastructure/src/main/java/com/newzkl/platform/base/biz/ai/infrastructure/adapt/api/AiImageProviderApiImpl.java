@@ -9,6 +9,9 @@ import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawCommand;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawResult;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageSubmitResult;
+import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneCapability;
+import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -43,8 +46,8 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
     /**
      * 提交生图任务
      *
-     * <p>供应商仅认阿里云 OSS 地址, 先把绘制指令内的商品图逐张转存,
-     * 再按场景分发到对应提交端点</p>
+     * <p>供应商仅认阿里云 OSS 地址, 先把绘制指令内的商品图逐张转存, 再按场景分发到对应提交端点;
+     * 白底图与场景图由前端比例换算供应商所需宽高, 两个套图直接把比例作为画幅传入</p>
      *
      * @param command 绘制指令
      * @return 供应商任务号与调用追踪号
@@ -56,18 +59,39 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
             ossUrls.add(storageApi.transferToAliyunOss(imageUrl));
         }
         Long genId = switch (command.getScene()) {
-            case WHITE_BG -> productimgImageClient.submitImageTextAd(
-                    command.getBackground().getPrompt(), ossUrls.get(0),
-                    command.getWidth(), command.getHeight());
-            case SCENE -> productimgImageClient.submitMarketingAdSet(
-                    command.getUserPrompt(), ossUrls.get(0),
-                    command.getWidth(), command.getHeight(), command.getLen(), command.getPeople());
+            case WHITE_BG -> {
+                int[] pixels = requireOutputPixels(command);
+                yield productimgImageClient.submitImageTextAd(
+                        command.getBackground().getPrompt(), ossUrls.get(0), pixels[0], pixels[1]);
+            }
+            case SCENE -> {
+                int[] pixels = requireOutputPixels(command);
+                yield productimgImageClient.submitMarketingAdSet(
+                        command.getUserPrompt(), ossUrls.get(0), pixels[0], pixels[1],
+                        command.getLen(), command.getPeople());
+            }
             case MAIN_IMAGE_SET -> productimgImageClient.submitMainImageSet(
-                    ossUrls, command.getFormatMode(), command.getUserInput());
+                    ossUrls, command.getRatio(), command.getUserInput());
             case DETAIL_PAGE_SET -> productimgImageClient.submitDetailPageSet(
                     ossUrls.get(0), command.getUserPrompt());
         };
         return new AiImageSubmitResult(genId, null);
+    }
+
+    /**
+     * 按比例取供应商所需输出像素
+     *
+     * <p>供应商图文广告图与营销广告套图只认宽高, 由平台统一传比例换算; 比例缺失即拒绝提交</p>
+     *
+     * @param command 绘制指令
+     * @return 宽高数组 [宽, 高]
+     */
+    private static int[] requireOutputPixels(AiImageDrawCommand command) {
+        int[] pixels = AiModelSceneCapability.ratioPixels(command.getScene(), command.getRatio());
+        if (pixels == null) {
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "出图比例缺失或不在支持范围");
+        }
+        return pixels;
     }
 
     /**

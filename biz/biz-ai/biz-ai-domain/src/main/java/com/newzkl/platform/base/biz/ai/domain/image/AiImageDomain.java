@@ -22,6 +22,7 @@ import com.newzkl.platform.base.biz.ai.model.image.AiImagePrice;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageSubmitResult;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageWalletRes;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelConfigRes;
+import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneCapability;
 import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceDTO;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskDTO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
@@ -246,7 +247,7 @@ public class AiImageDomain {
      * 按模型场景配置补齐绘图指令的默认出图参数
      *
      * <p>默认值不落库: 场景图人群开关未传时取场景扩展配置 peopleEnabled,
-     * 主图套图画幅未传时取场景配置 ratios 首项</p>
+     * 出图比例未传时取场景配置 ratios 首项</p>
      *
      * @param command 场景策略装配的原始绘图指令
      * @param config   模型场景配置
@@ -258,14 +259,13 @@ public class AiImageDomain {
         if (command.getScene() == AiEnum.ImageScene.SCENE && people == null) {
             people = extPeopleEnabled(config.getExt());
         }
-        String formatMode = command.getFormatMode();
-        if (command.getScene() == AiEnum.ImageScene.MAIN_IMAGE_SET && StrUtil.isBlank(formatMode)
-                && config.getRatios() != null && !config.getRatios().isEmpty()) {
-            formatMode = config.getRatios().get(0);
+        String ratio = command.getRatio();
+        if (StrUtil.isBlank(ratio) && config.getRatios() != null && !config.getRatios().isEmpty()) {
+            ratio = config.getRatios().get(0);
         }
         return new AiImageDrawCommand(command.getModelId(), command.getScene(), command.getImageUrls(),
-                command.getUserPrompt(), command.getLen(), command.getWidth(), command.getHeight(),
-                formatMode, people, command.getUserInput(), command.getBackground());
+                command.getUserPrompt(), command.getLen(), ratio, people,
+                command.getUserInput(), command.getBackground());
     }
 
     /**
@@ -302,7 +302,11 @@ public class AiImageDomain {
         }
         Integer sizeLimitKb = config.getInputImageSizeMaxKb();
         int minWidth = config.getInputImageWidthMin() == null ? 240 : config.getInputImageWidthMin();
+        int maxWidth = config.getInputImageWidthMax() == null ? IMAGE_PIXEL_MAX : config.getInputImageWidthMax();
         int minHeight = config.getInputImageHeightMin() == null ? 240 : config.getInputImageHeightMin();
+        int maxHeight = config.getInputImageHeightMax() == null ? IMAGE_PIXEL_MAX : config.getInputImageHeightMax();
+        int ratioMax = config.getInputImageRatioMax() == null
+                ? AiModelSceneCapability.IMAGE_RATIO_MAX : config.getInputImageRatioMax();
         List<String> formats = config.getSupportedFormats();
         for (String imageUrl : imageUrls) {
             AiImageMeta meta = imageMetaApi.query(imageUrl);
@@ -322,8 +326,11 @@ public class AiImageDomain {
             }
             if (meta.getWidth() != null && meta.getHeight() != null
                     && (meta.getWidth() < minWidth || meta.getHeight() < minHeight
-                    || meta.getWidth() > IMAGE_PIXEL_MAX || meta.getHeight() > IMAGE_PIXEL_MAX)) {
-                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "输入图分辨率须在 240~8000 像素之间");
+                    || meta.getWidth() > maxWidth || meta.getHeight() > maxHeight)) {
+                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "输入图分辨率不在模型场景支持范围");
+            }
+            if (meta.getWidth() != null && meta.getHeight() != null) {
+                checkAspect(meta.getWidth(), meta.getHeight(), ratioMax, "输入图宽高比不在模型场景支持范围");
             }
         }
     }
@@ -357,9 +364,13 @@ public class AiImageDomain {
                 && description.length() > config.getDescriptionLimit()) {
             throw new PlatformException(BaseErrorCode.PARAM.getCode(), "描述文案超过模型场景限制");
         }
-        if (config.getRatios() != null && !config.getRatios().isEmpty()
-                && command.getFormatMode() != null && !config.getRatios().contains(command.getFormatMode())) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "出图画幅不在模型场景支持范围");
+        if (command.getRatio() != null) {
+            if (config.getRatios() == null || config.getRatios().isEmpty()) {
+                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "该场景不支持出图比例");
+            }
+            if (!config.getRatios().contains(command.getRatio())) {
+                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "出图比例不在模型场景支持范围");
+            }
         }
         if (config.getOutputCountLimit() != null
                 && AiImagePricingRule.quantity(command) > config.getOutputCountLimit()) {
@@ -383,36 +394,60 @@ public class AiImageDomain {
     }
 
     /**
-     * 校验出图宽高是否在场景配置范围
+     * 校验出图比例换算出的像素与宽高比是否在场景配置范围
      *
-     * <p>白底图与场景图由用户显式指定宽高需校验, 主图与详情页套图宽高由供应商固定画幅决定不校验;
-     * 场景图 768~2048 与乘积下限等口径由平台场景配置的宽高/像素四列承载</p>
+     * <p>比例为空或不在场景支持范围时跳过, 由比例校验拦截; 宽高上下限与长短边比上限取自场景配置</p>
      *
      * @param command 绘图指令
      * @param config  模型场景配置
      */
     private static void validateOutputSize(AiImageDrawCommand command,
                                            com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO config) {
-        if (command.getScene() != AiEnum.ImageScene.WHITE_BG && command.getScene() != AiEnum.ImageScene.SCENE) {
+        int[] pixels = AiModelSceneCapability.ratioPixels(command.getScene(), command.getRatio());
+        if (pixels == null) {
             return;
         }
-        if (config.getOutputWidthMax() != null && command.getWidth() != null
-                && command.getWidth() > config.getOutputWidthMax()) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "出图宽度超过模型场景限制");
+        checkOutputWithin(config.getOutputWidthMin(), config.getOutputWidthMax(), pixels[0], "出图宽度");
+        checkOutputWithin(config.getOutputHeightMin(), config.getOutputHeightMax(), pixels[1], "出图高度");
+        checkAspect(pixels[0], pixels[1], config.getOutputRatioMax() == null
+                ? AiModelSceneCapability.IMAGE_RATIO_MAX : config.getOutputRatioMax(), "出图宽高比不在模型场景支持范围");
+    }
+
+    /**
+     * 校验单个方向的像素是否落在配置区间
+     *
+     * @param min   配置下限, 为空跳过
+     * @param max   配置上限, 为空跳过
+     * @param value 实际像素
+     * @param label 方向展示名
+     */
+    private static void checkOutputWithin(Integer min, Integer max, int value, String label) {
+        if (min != null && value < min) {
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), label + "低于模型场景限制");
         }
-        if (config.getOutputHeightMax() != null && command.getHeight() != null
-                && command.getHeight() > config.getOutputHeightMax()) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "出图高度超过模型场景限制");
+        if (max != null && value > max) {
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), label + "超过模型场景限制");
         }
-        if (command.getWidth() == null || command.getHeight() == null) {
+    }
+
+    /**
+     * 校验宽高比是否超过长短边比上限
+     *
+     * <p>供应商要求宽高比落在 1:8~8:1, 两侧对称, 等价于长边不超过短边的上限倍数</p>
+     *
+     * @param width    宽
+     * @param height   高
+     * @param ratioMax 长短边比上限
+     * @param message  越界提示
+     */
+    private static void checkAspect(int width, int height, int ratioMax, String message) {
+        if (width <= 0 || height <= 0) {
             return;
         }
-        long pixels = (long) command.getWidth() * command.getHeight();
-        if (config.getOutputPixelMin() != null && pixels < config.getOutputPixelMin()) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "出图总像素低于模型场景限制");
-        }
-        if (config.getOutputPixelMax() != null && pixels > config.getOutputPixelMax()) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "出图总像素超过模型场景限制");
+        long longSide = Math.max(width, height);
+        long shortSide = Math.min(width, height);
+        if (longSide > shortSide * ratioMax) {
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), message);
         }
     }
 

@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
  * 商品主图套图策略
  *
  * <p>1~5 张同 SKU 商品图一次产出 5 张风格统一、内容互补的非白底主图, 固定按 5 张计费;
- * 画幅支持 1:1/3:4, 未传时由域内取场景配置默认</p>
+ * 比例支持 1:1/3:4, 未传时由域内取场景配置默认, 供应商按比例对应的固定画幅出图</p>
  */
 @Component
 public class MainImageSetImageStrategy implements AiImageSceneStrategy {
@@ -25,7 +25,6 @@ public class MainImageSetImageStrategy implements AiImageSceneStrategy {
     public AiImageDrawCommand build(AiImageDrawRequest req) {
         return new AiImageDrawCommand(req.getModelId(), AiEnum.ImageScene.MAIN_IMAGE_SET,
                 req.getImageUrls(), null, 5,
-                null, null, req.getFormatMode(), null,
-                StrUtil.emptyToNull(req.getUserInput()), null);
+                req.getRatio(), null, StrUtil.emptyToNull(req.getUserInput()), null);
     }
 }
