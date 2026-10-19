@@ -1,6 +1,6 @@
 # CLAUDE.md — Base 项目规范入口
 
-> Base = 跨域中台底座单仓（common + biz）。**动手前先读 `rules/`**。
+> Base = 跨域中台底座单仓（common + biz）。**动手前先读 `rules/` 与目标 Maven 子项目根目录 `SKILL.md`；CodeGraph 为代码关系查询首选。**
 
 ## 规格大前提（@import — 每轮重载，compact 免疫）
 
@@ -10,6 +10,8 @@
 @rules/Constitution.md
 @rules/Architecture.md
 @rules/Project.md
+@rules/FindBugs.md
+@rules/skills.md
 @SPEC.md
 
 ## rules/（长期规范，优先级高→低）
@@ -20,6 +22,8 @@
 | `rules/Constitution.md` | 业务铁律 | 涉及业务逻辑时 |
 | `rules/Project.md` | 项目元信息（模块清单、技术栈） | 需全局背景时 |
 | `rules/DeadEndpoint.md` | 死接口生命周期（@Deprecated 标记/观察/清理，权威清单指向 docs） | 动某 biz 端点前 / 清理死代码时 |
+| `rules/FindBugs.md` | 已发现问题与待处理任务清单 | 涉及已知问题、修复缺陷或新增风险时 |
+| `rules/skills.md` | 子项目施工路由与验证流程 | 操作 `biz-*`、`common/ddd`、`common/core/core-*` 前 |
 
 ## SPEC.md（根目录，当前 feature 动态规格）
 
@@ -29,6 +33,9 @@
 ## 强制校验
 
 - 写 `.java` 走 `ddd-architecture` skill（结构）+ `java-architecture` skill（语言）
+- 操作 Base 子项目先读 `rules/skills.md` 并按路径加载其根目录 `SKILL.md`；不得跳过规则加载
+- 每个 `biz-*`、`ddd-*`、`core-*` 子项目的根目录均维护 `SKILL.md`、`DESIGN.md` 与本单元三份 `rules/` 文件；`Project.md` 只在主管层维护
+- CodeGraph 查询前先检查索引状态；存在待同步改动则先同步，再查能力卡片、调用关系与影响范围
 - commit 前 `ddd-commit-guard` 跑 `validate-ddd.js`，三硬线违规 exit2
 - 校验判定源 = `rules/Architecture.md` 的 `uses:`/`arch-mode:`
 
