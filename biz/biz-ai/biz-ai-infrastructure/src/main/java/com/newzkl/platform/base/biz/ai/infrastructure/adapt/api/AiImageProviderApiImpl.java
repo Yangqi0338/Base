@@ -23,8 +23,9 @@ import java.util.List;
  * 生图供应商通道（电商策略图像生成）
  *
  * <p>提交前把平台图片逐张转存到供应商可访问的阿里云 OSS, 任一转存失败即整体中断;
- * 供应商以 genId 为任务号, 查询端点按场景区分, 状态以 genStatus 字符串表达, 在本通道归一为域内状态;
- * 各场景出参字段互异(单图/套图列表/五屏分图), 在本通道归一为图片地址列表, 拼合长图只进 detailJson</p>
+ * 供应商以 genId 为任务号, 提交端点按场景区分、查询端点四场景共用, 状态以 genStatus 字符串表达,
+ * 在本通道归一为域内状态;
+ * 各场景出参字段互异(单图/套图列表/五屏分图), 在本通道归一为图片地址列表</p>
  *
  * @author Reach
  */
@@ -97,14 +98,15 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
     /**
      * 查询生图任务结果
      *
+     * <p>四场景共用同一查询端点, 场景仅用于出参字段归一</p>
+     *
      * @param scene          场景卡片
      * @param providerTaskId 供应商任务号(genId)
      * @return 查询结果
      */
     @Override
     public AiImageDrawResult query(AiEnum.ImageScene scene, Long providerTaskId) {
-        ProductimgImageRes.QueryResponse response =
-                productimgImageClient.query(scenePath(scene), providerTaskId);
+        ProductimgImageRes.QueryResponse response = productimgImageClient.query(providerTaskId);
         AiEnum.ImageDrawStatus status = mapStatus(response.getGenStatus());
         String errorMsg = status == AiEnum.ImageDrawStatus.FAILED ? response.getMessage() : null;
         return new AiImageDrawResult(status, imageUrls(scene, response), null,
@@ -130,7 +132,8 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
     /**
      * 按场景提取出图地址列表
      *
-     * <p>详情页套图的拼合长图不计入产出(不计费、不展示), 只进 detailJson</p>
+     * <p>详情页套图取 5 屏分图并在末位追加拼合长图: 长图不计费, 但供应商临时链接 24 小时后失效,
+     * 必须与分图一并转存; 其余场景出图与计费张数一一对应</p>
      *
      * @param scene    场景卡片
      * @param response 查询响应
@@ -145,22 +148,21 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
             case WHITE_BG -> data.getImageUrl() == null ? List.of() : List.of(data.getImageUrl());
             case SCENE -> data.getImgs() == null ? List.of() : data.getImgs();
             case MAIN_IMAGE_SET -> data.getOutputImages() == null ? List.of() : data.getOutputImages();
-            case DETAIL_PAGE_SET -> data.getImageList() == null ? List.of() : data.getImageList();
+            case DETAIL_PAGE_SET -> detailPageUrls(data);
         };
     }
 
     /**
-     * 场景卡片到供应商场景路径
+     * 详情页套图的产出地址
      *
-     * @param scene 场景卡片
-     * @return 供应商场景路径
+     * @param data 查询响应对象
+     * @return 5 屏分图在前、拼合长图在末位
      */
-    private String scenePath(AiEnum.ImageScene scene) {
-        return switch (scene) {
-            case WHITE_BG -> ProductimgImageClient.PATH_IMAGE_TEXT_AD;
-            case SCENE -> ProductimgImageClient.PATH_MARKETING_AD_SET;
-            case MAIN_IMAGE_SET -> ProductimgImageClient.PATH_MAIN_IMAGE_SET;
-            case DETAIL_PAGE_SET -> ProductimgImageClient.PATH_DETAIL_PAGE_SET;
-        };
+    private static List<String> detailPageUrls(ProductimgImageRes.QueryData data) {
+        List<String> urls = new ArrayList<>(data.getImageList() == null ? List.of() : data.getImageList());
+        if (data.getLongImage() != null && !data.getLongImage().isBlank()) {
+            urls.add(data.getLongImage());
+        }
+        return urls;
     }
 }

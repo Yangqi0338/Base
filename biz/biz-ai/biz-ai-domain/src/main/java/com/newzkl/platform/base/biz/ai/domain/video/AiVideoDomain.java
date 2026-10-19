@@ -270,6 +270,17 @@ public class AiVideoDomain {
                 }
                 return refunded;
             }
+            if (task.getHardDeadline() != null && !task.getHardDeadline().isAfter(LocalDateTime.now())) {
+                // 供应商始终未给终态: 不属明确失败, 不自动退款, 转人工核对;
+                // 留在待核对状态仍会被扫描, 供应商若补出结果可继续转存
+                task.setStatus(AiEnum.TaskStatus.DELIVERY_REVIEW);
+                task.setErrorMsg("视频生成超期未出图，请人工核对，不自动退款");
+                task.setNextActionAt(LocalDateTime.now().plusMinutes(15));
+                settlement.update(task, expected);
+                recordFinal(task, AiEnum.TaskCallLogStatus.TIMEOUT, task.getErrorMsg());
+                log.error("视频生成超期未出图转人工核对 taskNo={}", task.getTaskNo());
+                return true;
+            }
             task.setNextActionAt(LocalDateTime.now().plusSeconds(config.getPollSeconds()));
             settlement.update(task, AiEnum.TaskStatus.GENERATING);
         }

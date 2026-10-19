@@ -76,14 +76,28 @@ public class AiImageDomain {
     private static final String MESSAGE_SUBMIT_FAILED = "模型调用失败，营销金已退回";
 
     /**
-     * 出图结果为空提示
+     * 提交结果未知提示
+     * @ext 传输层异常时供应商可能已受理并计费, 不属明确失败, 故不返还营销金
      */
-    private static final String MESSAGE_EMPTY_IMAGE = "供应商出图结果为空，营销金已退回";
+    private static final String MESSAGE_SUBMIT_UNKNOWN = "模型调用结果未知";
+
+    /**
+     * 出图结果为空提示
+     * @ext 供应商判成功却无图, 不属明确失败, 故不返还营销金
+     */
+    private static final String MESSAGE_EMPTY_IMAGE = "供应商出图结果为空";
+
+    /**
+     * 转存超时提示
+     * @ext 供应商已出图成功, 仅我方转存未成, 故不返还营销金
+     */
+    private static final String MESSAGE_TRANSFER_TIMEOUT = "图片转存超时";
 
     /**
      * 生成超时提示
+     * @ext 供应商仍在生成未确认失败, 不属明确失败, 故不返还营销金
      */
-    private static final String MESSAGE_TIMEOUT = "生成超时，营销金已退回";
+    private static final String MESSAGE_TIMEOUT = "生成超时";
 
     /**
      * 生图模型/接口名(日志展示)
@@ -215,11 +229,16 @@ public class AiImageDomain {
         // 2) 调供应商: 必须在事务外, 否则后续任何回滚都会吞掉供应商已受理的任务, 平台白付模型成本
         SubmitOutcome outcome = submit(command, accountId, taskNo, quote);
         if (outcome.getProviderTaskId() == null) {
-            // 3) 置失败 + 返还: 同一事务, 且条件更新命中才返还
-            settlement.failAndRefund(task, null, MESSAGE_SUBMIT_FAILED);
+            // 明确拒绝才可确认未创建任务并返还; 结果未知时供应商可能已受理计费, 只置失败告警
+            String message = outcome.isProviderRejected() ? MESSAGE_SUBMIT_FAILED : MESSAGE_SUBMIT_UNKNOWN;
+            if (outcome.isProviderRejected()) {
+                settlement.failAndRefund(task, null, message);
+            } else {
+                settlement.failWithoutRefund(task, null, message);
+            }
             return new AiImageGenerateRes(taskNo, AiEnum.TaskStatus.FAILED,
                     statusName(AiEnum.TaskStatus.FAILED), quote.getRevenue(), walletApi.marketingBalance(accountId),
-                    MESSAGE_SUBMIT_FAILED);
+                    message);
         }
         if (!settlement.markGenerating(taskNo, outcome.getProviderTaskId(), outcome.getProviderTraceId(),
                 outcome.getAttempts())) {
@@ -462,11 +481,15 @@ public class AiImageDomain {
      * @return 本轮进入终态的任务数
      */
     public int pollUnfinished(int limit, long timeoutSeconds) {
-        // 分两批捡取: 生成类任务会被超时收尾, 转存类任务只重试存储;
-        // 混在一批里会让积压的转存任务挤占额度, 导致生成中的任务迟迟不能推进
-        int finished = advanceBatch(taskRepository.listUnfinished(BIZ_TYPE, POLLING_STATUSES, limit), timeoutSeconds);
-        finished += advanceBatch(taskRepository.listUnfinished(BIZ_TYPE, STORING_STATUSES, limit), timeoutSeconds);
-        return finished;
+        // 单轮总量控制在 limit 内: 生成类优先占额(回源最耗时且直接决定任务成败), 残余额度给滞后的转存类;
+        // 生成批占满则本轮只推进生成, 转存批留待后续轮次
+        List<AiTaskDTO> generating = taskRepository.listUnfinished(BIZ_TYPE, POLLING_STATUSES, limit);
+        int finished = advanceBatch(generating, timeoutSeconds);
+        int remain = limit - generating.size();
+        if (remain <= 0) {
+            return finished;
+        }
+        return finished + advanceBatch(taskRepository.listUnfinished(BIZ_TYPE, STORING_STATUSES, remain), timeoutSeconds);
     }
 
     /**
@@ -502,7 +525,7 @@ public class AiImageDomain {
     private boolean advance(AiTaskDTO task, long timeoutSeconds) {
         // 已出图待转存: 不查供应商, 直接推进我方存储
         if (task.getStatus() == AiEnum.TaskStatus.STORING) {
-            return transferToStorage(task);
+            return transferToStorage(task, timeoutSeconds);
         }
         // 已扣款但未提交成功(极端窗口): 无供应商任务号可回源, 超时即返还
         if (task.getProviderTaskId() == null) {
@@ -516,9 +539,13 @@ public class AiImageDomain {
             return false;
         }
         if (result.getStatus() == AiEnum.ImageDrawStatus.SUCCESS) {
+            String shortfall = shortfallMessage(task, result);
+            if (shortfall != null) {
+                log.warn("生图出图张数不足 taskNo={}, {}", task.getTaskNo(), shortfall);
+            }
             // 先落供应商原始链接并置转存中, 实际转存交给下一轮, 避免本轮回源批次阻塞在网络下载上
             if (taskRepository.updateGenerated(task.getTaskNo(), result.getImageUrls(), result.getDetailJson()) > 0) {
-                recordFinal(task, AiEnum.TaskCallLogStatus.SUCCESS, null);
+                recordFinal(task, AiEnum.TaskCallLogStatus.SUCCESS, shortfall);
             }
             return false;
         }
@@ -539,17 +566,20 @@ public class AiImageDomain {
      * <p>下载与上传都是远程调用, 不能用数据库事务包住(远程写入无法随事务回滚);
      * 一致性由「转存中状态 + 按任务号固定的对象键」达成: 整批成功才落库对外可见,
      * 任一图片失败则整体不落库, 任务留在转存中由下一轮重试, 原始链接已在库不丢图;
-     * 重试覆盖同一对象键, 不会产生多余文件</p>
+     * 重试覆盖同一对象键, 不会产生多余文件; 超过阈值仍失败则置失败并告警但不返还
+     * (模型已成功出图, 不属生图失败; 不设上限会永久卡在转存中)</p>
      *
-     * @param task 任务
+     * @param task           任务
+     * @param timeoutSeconds 转存超时阈值(秒)
      * @return 是否已进入终态
      */
-    private boolean transferToStorage(AiTaskDTO task) {
+    private boolean transferToStorage(AiTaskDTO task, long timeoutSeconds) {
         List<String> providerUrls = task.getProviderUrls();
         if (providerUrls == null || providerUrls.isEmpty()) {
-            // 出图成功却没有图片: 无法对外展示, 按失败收尾并返还
-            if (settlement.failAndRefund(task, null, MESSAGE_EMPTY_IMAGE)) {
+            // 出图成功却没有图片: 无法对外展示, 但供应商已判成功不属明确失败, 置失败不返还
+            if (settlement.failWithoutRefund(task, null, MESSAGE_EMPTY_IMAGE)) {
                 recordFinal(task, AiEnum.TaskCallLogStatus.FAILED, MESSAGE_EMPTY_IMAGE);
+                log.warn("生图出图结果为空未返还 taskNo={} accountId={}", task.getTaskNo(), task.getAccountId());
             }
             return true;
         }
@@ -557,6 +587,15 @@ public class AiImageDomain {
         try {
             ossUrls = storageApi.transfer(task.getTaskNo(), providerUrls);
         } catch (Exception e) {
+            if (timedOut(task, timeoutSeconds)) {
+                // 供应商已成功出图, 转存未成不属生图失败: 置失败并告警, 不返还营销金
+                if (settlement.failWithoutRefund(task, task.getResultDetail(), MESSAGE_TRANSFER_TIMEOUT)) {
+                    recordFinal(task, AiEnum.TaskCallLogStatus.TIMEOUT, MESSAGE_TRANSFER_TIMEOUT);
+                    log.warn("生图转存超时未返还 taskNo={} accountId={} cost={} count={}",
+                            task.getTaskNo(), task.getAccountId(), task.getCost(), providerUrls.size());
+                }
+                return true;
+            }
             // 保留转存中状态待下一轮重试; 图片已生成, 不返还也不置失败
             log.error("生图转存失败待重试 taskNo={} count={}, {}", task.getTaskNo(), providerUrls.size(), e.getMessage());
             return false;
@@ -570,6 +609,25 @@ public class AiImageDomain {
     }
 
     /**
+     * 产出张数不足提示
+     *
+     * <p>供应商判成功但回图少于计费张数时, 在调用日志留下痕迹; 金额口径不变(按计费张数快照),
+     * 详情页套图末位的拼合长图属附赠产出, 不计入张数比较</p>
+     *
+     * @param task   任务(携计费张数快照)
+     * @param result 查询结果
+     * @return 不足提示, 张数达标返回 null
+     */
+    private static String shortfallMessage(AiTaskDTO task, AiImageDrawResult result) {
+        int expected = task.getQuantity() == null ? 0 : task.getQuantity();
+        int actual = result.getImageUrls() == null ? 0 : result.getImageUrls().size();
+        if (actual >= expected) {
+            return null;
+        }
+        return StrUtil.format("出图张数不足: 实得 {} 张, 计费 {} 张", actual, expected);
+    }
+
+    /**
      * 超时收尾: 置失败 + 返还营销金(仅一次) + 落超时日志
      *
      * @param task           任务
@@ -580,12 +638,12 @@ public class AiImageDomain {
         if (!timedOut(task, timeoutSeconds)) {
             return false;
         }
-        if (!settlement.failAndRefund(task, null, MESSAGE_TIMEOUT)) {
-            // 已被并发流转抢先, 视为终态, 不重复返还
+        if (!settlement.failWithoutRefund(task, null, MESSAGE_TIMEOUT)) {
+            // 已被并发流转抢先, 视为终态
             return true;
         }
         recordFinal(task, AiEnum.TaskCallLogStatus.TIMEOUT, MESSAGE_TIMEOUT);
-        log.warn("生图任务超时已返还 taskNo={} accountId={} cost={}",
+        log.warn("生图任务生成超时未返还 taskNo={} accountId={} cost={}",
                 task.getTaskNo(), task.getAccountId(), task.getCost());
         return true;
     }
@@ -617,38 +675,39 @@ public class AiImageDomain {
     private SubmitOutcome submit(AiImageDrawCommand command, Long accountId, String taskNo, AiImagePrice quote) {
         AiTaskCallLogContext logContext = attemptContext(command, accountId, taskNo, quote);
         int attempt = 0;
+        // 供应商明确拒绝才可确认未创建任务(可返还); 传输层异常结果未知, 不得按明确失败处理
+        boolean rejected = true;
         while (attempt < SUBMIT_MAX_ATTEMPTS) {
             attempt++;
             long startMs = System.currentTimeMillis();
             AiImageSubmitResult submitted = null;
             String errorMsg = null;
-            boolean providerRejected = false;
+            rejected = false;
             try {
                 submitted = providerApi.submit(command);
                 if (submitted == null || submitted.getProviderTaskId() == null) {
                     errorMsg = "供应商未返回任务号";
-                    providerRejected = true;
+                    rejected = true;
                 }
             } catch (PlatformException e) {
                 // 供应商明确拒绝: 未创建任务, 可安全重试
                 errorMsg = e.getMessage();
-                providerRejected = true;
+                rejected = true;
             } catch (Exception e) {
                 // 结果未知: 可能已被受理并计费, 不可重试
                 errorMsg = e.getMessage();
             }
             if (submitted != null && submitted.getProviderTaskId() != null) {
-                return new SubmitOutcome(submitted.getProviderTaskId(), submitted.getTraceId(), attempt);
+                return new SubmitOutcome(submitted.getProviderTaskId(), submitted.getTraceId(), attempt, false);
             }
-            log.warn("生图提交失败 taskNo={} attempt={} providerRejected={}, {}",
-                    taskNo, attempt, providerRejected, errorMsg);
+            log.warn("生图提交失败 taskNo={} attempt={} rejected={}, {}", taskNo, attempt, rejected, errorMsg);
             recordAttempt(logContext, attempt, System.currentTimeMillis() - startMs, errorMsg);
-            if (!providerRejected) {
+            if (!rejected) {
                 log.warn("生图提交结果未知, 停止重试以避孤儿任务 taskNo={}", taskNo);
                 break;
             }
         }
-        return new SubmitOutcome(null, null, attempt);
+        return new SubmitOutcome(null, null, attempt, rejected);
     }
 
     /**
@@ -874,17 +933,20 @@ public class AiImageDomain {
      * @param providerTaskId  供应商任务号, 全失败为空
      * @param providerTraceId 供应商调用追踪号, 全失败为空
      * @param attempts        提交尝试次数
+     * @param providerRejected 是否供应商明确拒绝(可确认未创建任务)
      */
     private static final class SubmitOutcome {
 
         private final Long providerTaskId;
         private final String providerTraceId;
         private final int attempts;
+        private final boolean providerRejected;
 
-        private SubmitOutcome(Long providerTaskId, String providerTraceId, int attempts) {
+        private SubmitOutcome(Long providerTaskId, String providerTraceId, int attempts, boolean providerRejected) {
             this.providerTaskId = providerTaskId;
             this.providerTraceId = providerTraceId;
             this.attempts = attempts;
+            this.providerRejected = providerRejected;
         }
 
         private Long getProviderTaskId() {
@@ -897,6 +959,15 @@ public class AiImageDomain {
 
         private int getAttempts() {
             return attempts;
+        }
+
+        /**
+         * 是否供应商明确拒绝
+         *
+         * @return 明文拒绝返回 true; 传输层异常导致结果未知返回 false
+         */
+        private boolean isProviderRejected() {
+            return providerRejected;
         }
     }
 }
