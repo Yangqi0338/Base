@@ -16,8 +16,8 @@ import org.springframework.web.bind.annotation.RestController;
  * <p>当前全局一个租户(不分用户), 租户 id 走 Nacos 配置热刷新</p>
  */
 @RestController
-@RequestMapping("/user")
-public class UserTenantController {
+@RequestMapping
+public class TenantController {
 
     /**
      * 查询用户所属租户
@@ -31,6 +31,7 @@ public class UserTenantController {
         }
         UserTenantRes res = new UserTenantRes();
         res.setTenant(TenantConfig.tenant);
+        res.setImSwitch(Boolean.TRUE.equals(TenantConfig.imSwitch));
         return PlatformResult.success(res);
     }
 }
