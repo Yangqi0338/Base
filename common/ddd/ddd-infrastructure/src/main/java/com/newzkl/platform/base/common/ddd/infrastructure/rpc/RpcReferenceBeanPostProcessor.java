@@ -57,8 +57,8 @@ public class RpcReferenceBeanPostProcessor implements BeanPostProcessor, Applica
     /**
      * 初始化前注入 {@code @RpcReference} 字段
      *
-     * <p>同时执行 facade 契约启动期校验: facade 字段未标 {@code @RpcReference}、或 facade 入参签名不合规,
-     * 直接抛 {@link IllegalStateException} 阻断启动</p>
+     * <p>同时做 facade 契约启动期检查: facade 字段未标 {@code @RpcReference}、或 facade 入参签名不合规时
+     * 打 ERROR 日志, 不阻断启动</p>
      *
      * @param bean     待处理 bean
      * @param beanName bean 名称
@@ -68,7 +68,10 @@ public class RpcReferenceBeanPostProcessor implements BeanPostProcessor, Applica
     public Object postProcessBeforeInitialization(Object bean, String beanName) throws BeansException {
         Class<?> clazz = bean.getClass();
         ReflectionUtils.doWithFields(clazz, field -> {
-            FacadeContractValidator.checkInjection(beanName, field);
+            String violation = FacadeContractValidator.injectionViolation(beanName, field);
+            if (violation != null) {
+                log.error("{}", violation);
+            }
             injectField(bean, field);
         });
         return bean;
@@ -91,7 +94,10 @@ public class RpcReferenceBeanPostProcessor implements BeanPostProcessor, Applica
         }
         Class<?> type = field.getType();
         if (FacadeContractValidator.isFacade(type)) {
-            FacadeContractValidator.checkSignature(type);
+            String violation = FacadeContractValidator.signatureViolation(type);
+            if (violation != null) {
+                log.error("{}", violation);
+            }
         }
         Object proxy = Proxy.newProxyInstance(
                 type.getClassLoader(),

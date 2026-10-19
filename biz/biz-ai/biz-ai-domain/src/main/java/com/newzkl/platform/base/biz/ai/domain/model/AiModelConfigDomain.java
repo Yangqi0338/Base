@@ -67,7 +67,7 @@ public class AiModelConfigDomain {
      *
      * <p>以模型编码为幂等键: 命中已有记录转更新, 未命中新增, 支撑配置反复导入;
      * 场景按编码逐条合并, 未提交的场景保持不变; 保存前校验场景编码与模型能力类型匹配、视频时长区间有效,
-     * 并按绘蛙图片/视频 API 允许范围校验场景能力参数, 越界即拒</p>
+     * 并按供应商图片/视频 API 允许范围校验场景能力参数, 越界即拒</p>
      *
      * @param req 保存请求
      * @return 模型 ID
@@ -91,12 +91,15 @@ public class AiModelConfigDomain {
             return AiModelSceneDTO.builder().sceneCode(code.name()).sceneName(scene.getSceneName())
                     .enabled(Boolean.TRUE.equals(scene.getEnabled()) ? 1 : 0)
                     .inputImageCount(scene.getInputImageCount()).inputImageSizeMaxKb(scene.getInputImageSizeMaxKb())
-                    .inputImageSizeMinKb(scene.getInputImageSizeMinKb())
                     .inputImageWidthMin(scene.getInputImageWidthMin())
                     .inputImageHeightMin(scene.getInputImageHeightMin())
                     .supportedFormats(scene.getSupportedFormats()).descriptionLimit(scene.getDescriptionLimit())
                     .ratios(scene.getRatios()).resolutions(scene.getResolutions())
                     .outputCountLimit(scene.getOutputCountLimit())
+                    .outputWidthMax(scene.getOutputWidthMax())
+                    .outputHeightMax(scene.getOutputHeightMax())
+                    .outputPixelMin(scene.getOutputPixelMin())
+                    .outputPixelMax(scene.getOutputPixelMax())
                     .minDuration(scene.getMinDuration())
                     .maxDuration(scene.getMaxDuration()).ext(scene.getExt()).build();
         }).toList()).build();

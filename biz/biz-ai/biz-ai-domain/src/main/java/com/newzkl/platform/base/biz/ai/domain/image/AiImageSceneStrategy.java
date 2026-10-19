@@ -21,9 +21,8 @@ public interface AiImageSceneStrategy {
     /**
      * 装配绘制指令
      *
-     * @param req             绘制请求(含供应商可覆盖的参数)
-     * @param itemDescription 已解析的商品描述/提示词
+     * @param req 绘制请求(含用户提交的场景参数)
      * @return 供应商无关的绘制指令
      */
-    AiImageDrawCommand build(AiImageDrawRequest req, String itemDescription);
+    AiImageDrawCommand build(AiImageDrawRequest req);
 }

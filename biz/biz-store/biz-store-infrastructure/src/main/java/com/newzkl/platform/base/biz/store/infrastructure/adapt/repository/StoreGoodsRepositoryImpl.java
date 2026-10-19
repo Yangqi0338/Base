@@ -15,7 +15,6 @@ import com.newzkl.platform.base.biz.store.model.query.DistributionRandomPageQuer
 import com.newzkl.platform.base.biz.store.model.query.StoreGoodsQuery;
 import com.newzkl.platform.base.biz.store.model.res.DistributionGoodsDetailRes;
 import com.newzkl.platform.base.biz.store.model.vo.DistributionCategoryVO;
-import com.newzkl.platform.base.biz.store.model.vo.DistributionGoodsInfoVO;
 import com.newzkl.platform.base.biz.store.model.vo.DistributionRandomVO;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import lombok.RequiredArgsConstructor;
@@ -92,16 +91,6 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
     public StoreGoodsDTO queryOneDistributions(StoreGoodsQuery query) {
         StoreGoodsDO entity = getOne(storeGoodsDAO, storeGoodsDAO.getLw(query));
         return TransferUtils.transfer(entity, StoreGoodsDTO.class);
-    }
-
-    @Override
-    public DistributionGoodsInfoVO queryGoodsDistribution(Long goodsId, Long channelId) {
-        return storeGoodsDAO.queryGoodsDistribution(goodsId, channelId);
-    }
-
-    @Override
-    public List<DistributionGoodsInfoVO> queryGoodsDistributionSku(Long goodsId) {
-        return storeGoodsDAO.queryGoodsDistributionSku(goodsId);
     }
 
     @Override

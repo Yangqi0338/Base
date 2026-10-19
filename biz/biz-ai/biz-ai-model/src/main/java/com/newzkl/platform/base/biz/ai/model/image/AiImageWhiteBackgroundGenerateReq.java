@@ -10,9 +10,10 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * 生成白底图（商品换背景）请求
+ * 白底图生成请求（图文广告图）
  *
- * <p>按张计费: 白底图一档单张售价; 供应商按商品类目匹配背景风格, 输出尺寸跟随商品原图</p>
+ * <p>输入商品图与广告文案/风格/色调/场景描述, 自动识别商品主体与核心卖点, 生成单张图文海报;
+ * 单次恒出 1 张, 无出图数量参数</p>
  */
 @Data
 @NoArgsConstructor
@@ -26,32 +27,40 @@ public class AiImageWhiteBackgroundGenerateReq {
     private Long modelId;
 
     /**
-     * 商品图 URL
-     * @ext 仅支持 1 张, 图生图保真底图
+     * 商品图地址
      */
     @NotBlank
     @Size(max = 1024)
     private String imageUrl;
 
     /**
-     * 出图张数
-     * @ext 空取默认值 1, 单次上限 8
-     */
-    @Min(1)
-    @Max(8)
-    private Integer count;
-
-    /**
-     * 文生背景提示词
-     * @ext 换背景采用的背景描述, 上限 500 字符
+     * 广告文案
+     * @ext 画面中想体现的文案、风格、色调及场景
      */
     @NotBlank
     @Size(max = 500)
     private String prompt;
 
     /**
+     * 出图宽度
+     * @ext 单位像素, 取值 240~2048
+     */
+    @NotNull
+    @Min(240)
+    @Max(2048)
+    private Integer width;
+
+    /**
+     * 出图高度
+     * @ext 单位像素, 取值 240~2048
+     */
+    @NotNull
+    @Min(240)
+    @Max(2048)
+    private Integer height;
+
+    /**
      * 幂等键
-     * @ext 前端一次点击一个键, 防重复建任务重复扣减
      */
     @NotBlank
     @Size(max = 64)

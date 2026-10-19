@@ -4,7 +4,6 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -13,9 +12,10 @@ import lombok.NoArgsConstructor;
 import java.util.List;
 
 /**
- * 生成场景图请求
+ * 场景图生成请求（营销广告套图）
  *
- * <p>按张计费: 场景图一档单张售价</p>
+ * <p>输入单张商品图与用户意图, 结合商品卖点、人群偏好或热点趋势, 产出 1~5 张营销广告套图;
+ * 是否启用人群策略由 people 开关控制, 空时取场景配置默认</p>
  */
 @Data
 @NoArgsConstructor
@@ -29,44 +29,57 @@ public class AiImageSceneGenerateReq {
     private Long modelId;
 
     /**
-     * 商品图 URL 列表
-     * @ext 同一商品, 1-4 张, 图生图保真底图
+     * 商品图地址列表
+     * @ext 新 API 仅接收单张商品图, 列表长度恒为 1
      */
-    @NotNull @Size(min = 1, max = 4)
-    private List<@NotBlank @Size(max = 1024) String> imageUrls;
+    @NotNull
+    @Size(min = 1, max = 1)
+    private List<String> imageUrls;
 
     /**
-     * 商品描述
-     * @ext 提示词, 空则取运营配置的提示词模板; 供应商侧上限 1000 字符
+     * 用户意图
+     * @ext 用户希望展示的商品卖点及文案信息, 支持风格、色调及生成场景
      */
     @Size(max = 1000)
-    private String itemDescription;
+    private String userPrompt;
 
     /**
-     * 出图张数
-     * @ext 空取默认值 1, 单次上限 4
+     * 出图宽度
+     * @ext 单位像素, 单边 768~2048, 宽高乘积须在 [589824, 4194304] 内, 由生成侧校验
      */
-    @Min(1) @Max(4)
-    private Integer count;
+    @NotNull
+    @Min(768)
+    @Max(2048)
+    private Integer width;
 
     /**
-     * 生成图比例
-     * @ext 空取默认值 1:1
+     * 出图高度
+     * @ext 单位像素, 单边 768~2048, 宽高乘积须在 [589824, 4194304] 内, 由生成侧校验
      */
-    @Pattern(regexp = "1:1|3:4|4:3|9:16|16:9")
-    private String ratio;
+    @NotNull
+    @Min(768)
+    @Max(2048)
+    private Integer height;
 
     /**
-     * 生成图分辨率
-     * @ext 空取默认值 4K
+     * 套图张数
+     * @ext 计费张数按该值计
      */
-    @Pattern(regexp = "1K|2K|4K")
-    private String resolution;
+    @NotNull
+    @Min(1)
+    @Max(5)
+    private Integer len;
+
+    /**
+     * 人群策略开关
+     * @ext 是否使用人群策略指导生成; 空时取场景配置 ext.peopleEnabled
+     */
+    private Boolean people;
 
     /**
      * 幂等键
-     * @ext 前端一次点击一个键, 防重复建任务重复扣减
      */
-    @NotBlank @Size(max = 64)
+    @NotBlank
+    @Size(max = 64)
     private String idempotentKey;
 }

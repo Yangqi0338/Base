@@ -33,7 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequiredArgsConstructor
 @RoleLimit(value = {AccountEnum.Identity.SUPPLIER})
-@RequestMapping("/ai/material")
+@RequestMapping("/material")
 public class MaterialController {
 
     private final MaterialService materialService;

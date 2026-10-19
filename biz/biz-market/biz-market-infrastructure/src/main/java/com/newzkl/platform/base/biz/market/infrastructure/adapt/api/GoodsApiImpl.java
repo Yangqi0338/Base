@@ -58,6 +58,14 @@ public class GoodsApiImpl implements GoodsApi {
     }
 
     @Override
+    public List<ApiSpuVO> spuListByIds(List<Long> goodsIdList) {
+        if (goodsIdList == null || goodsIdList.isEmpty()) {
+            return new ArrayList<>();
+        }
+        return spuFacade.spuListByIds(com.newzkl.platform.base.biz.goods.facade.model.SpuIdRpcQuery.of(goodsIdList));
+    }
+
+    @Override
     public List<ApiSpuVO> spuQuery(SpuQuery spuQuery) {
         if (spuQuery == null) {
             return new ArrayList<>();

@@ -7,7 +7,6 @@ import com.newzkl.platform.base.biz.store.model.query.DistributionRandomPageQuer
 import com.newzkl.platform.base.biz.store.model.query.StoreGoodsQuery;
 import com.newzkl.platform.base.biz.store.model.res.DistributionGoodsDetailRes;
 import com.newzkl.platform.base.biz.store.model.vo.DistributionCategoryVO;
-import com.newzkl.platform.base.biz.store.model.vo.DistributionGoodsInfoVO;
 import com.newzkl.platform.base.biz.store.model.vo.DistributionRandomVO;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import org.apache.ibatis.annotations.Mapper;
@@ -22,16 +21,6 @@ import java.util.List;
 @Mapper
 @Repository
 public interface StoreGoodsDAO extends BaseMapper<StoreGoodsDO> {
-
-    /**
-     * 查询铺货商品信息
-     */
-    DistributionGoodsInfoVO queryGoodsDistribution(@Param("goodsId") Long goodsId, @Param("channelId")Long channelId);
-
-    /**
-     * 查询铺货商品sku信息
-     */
-    List<DistributionGoodsInfoVO> queryGoodsDistributionSku(@Param("goodsId") Long goodsId);
 
     /**
      * 查询门店铺货商品的分类列表

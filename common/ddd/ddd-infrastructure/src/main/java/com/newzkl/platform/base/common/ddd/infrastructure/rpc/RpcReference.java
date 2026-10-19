@@ -13,9 +13,9 @@ import java.lang.annotation.Target;
  * {@link RpcReferenceBeanPostProcessor} 按字段类型注入本地 provider bean; 将来拆微服务时
  * 仅需在处理器内切换为 Dubbo consumer 代理, 业务类零改动</p>
  *
- * <p>facade 门面接口的唯一注入方式: 启动期校验 facade 字段必须标本注解、facade 入参必须为实现
- * {@link java.io.Serializable} 的非基础类对象或其集合; 调用期经 {@code CommonUtil.validate} 校验入参,
- * 见 {@link FacadeContractValidator}</p>
+ * <p>facade 门面接口约定的注入方式(见 Base {@code rules/Architecture.md}「facade 调用契约」), 未遵守时启动期
+ * 打 ERROR 日志不阻断;
+ * 调用期经 {@code CommonUtil.validate} 校验入参, 见 {@link FacadeContractValidator#validateArgs(Object[])}</p>
  *
  * @author KC
  */

@@ -8,7 +8,7 @@ import lombok.NoArgsConstructor;
 /**
  * AI 做图钱包概览
  *
- * <p>余额 + 各场景单张售价; 场景图与白底图单档, 商详套图分均衡/专业两档</p>
+ * <p>余额 + 各场景单张售价; 场景图、白底图、商品主图套图、商品详情页套图各一档</p>
  */
 @Data
 @NoArgsConstructor
@@ -31,12 +31,12 @@ public class AiImageWalletRes {
     private Money whiteBackgroundUnitPrice;
 
     /**
-     * 商详套图均衡档单张售价
+     * 商品主图套图单张售价
      */
-    private Money suitBalancedUnitPrice;
+    private Money mainImageSetUnitPrice;
 
     /**
-     * 商详套图专业档单张售价
+     * 商品详情页套图单张售价
      */
-    private Money suitProUnitPrice;
+    private Money detailPageSetUnitPrice;
 }

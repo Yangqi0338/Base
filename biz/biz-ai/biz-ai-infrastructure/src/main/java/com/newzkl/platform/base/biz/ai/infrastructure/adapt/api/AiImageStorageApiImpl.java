@@ -2,11 +2,18 @@ package com.newzkl.platform.base.biz.ai.infrastructure.adapt.api;
 
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.crypto.SecureUtil;
 import cn.hutool.http.HttpRequest;
 import cn.hutool.http.HttpResponse;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
+import com.aliyun.oss.ClientException;
+import com.aliyun.oss.OSS;
+import com.aliyun.oss.OSSClientBuilder;
+import com.aliyun.oss.OSSException;
+import com.aliyun.oss.model.ObjectMetadata;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiImageStorageApi;
+import com.newzkl.platform.base.biz.ai.infrastructure.config.AiProductimgOssProperties;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
@@ -20,6 +27,7 @@ import com.qiniu.util.Auth;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.PushbackInputStream;
 import java.net.URI;
@@ -28,10 +36,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 供应商图片转存我方存储（七牛云）
+ * AI 图片存储适配
  *
- * <p>供应商图片通过 HTTP 响应流直接上传到平台七牛空间;
- * 密钥/空间/域名复用平台既有的 QiniuProperties</p>
+ * <p>供应商图片通过 HTTP 响应流直接上传到平台七牛空间, 密钥/空间/域名复用平台既有的 QiniuProperties;
+ * 提交给图像生成供应商前, 把平台图片转存到自有阿里云 OSS, 配置由 AiProductimgOssProperties 承载</p>
  *
  * <p>TODO 待办事项:
  * ① 隐形水印、产出内容复审待接入;
@@ -50,6 +58,11 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
      * 对象键目录前缀
      */
     private static final String KEY_PREFIX = "ai/image";
+
+    /**
+     * 提交转存对象键目录前缀
+     */
+    private static final String SUBMIT_KEY_PREFIX = "ai/submit";
 
     /**
      * 供应商未带扩展名时的兜底后缀
@@ -85,6 +98,46 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
             ossUrls.add(accessUrl(storedKey));
         }
         return ossUrls;
+    }
+
+    @Override
+    public String transferToAliyunOss(String sourceUrl) {
+        String endpoint = AiProductimgOssProperties.endpoint;
+        String accessKeyId = AiProductimgOssProperties.accessKeyId;
+        String accessKeySecret = AiProductimgOssProperties.accessKeySecret;
+        String bucket = AiProductimgOssProperties.bucket;
+        if (StrUtil.hasBlank(endpoint, accessKeyId, accessKeySecret, bucket)) {
+            throw new PlatformException(BaseErrorCode.SERVER.getCode(), "阿里云 OSS 配置缺失");
+        }
+        String ext = extOf("oss-submit", 0, sourceUrl);
+        // 对象键按源地址哈希固定, 同源重复转存覆盖同一对象, 不产生多余文件
+        String key = StrUtil.format("{}/{}.{}", SUBMIT_KEY_PREFIX, SecureUtil.md5(sourceUrl), ext);
+        OSS oss = new OSSClientBuilder().build(endpoint, accessKeyId, accessKeySecret);
+        try (HttpResponse source = HttpRequest.get(sourceUrl).timeout(DOWNLOAD_TIMEOUT_MILLIS).executeAsync()) {
+            if (source.getStatus() != 200) {
+                throw new PlatformException(BaseErrorCode.SERVER.getCode(),
+                        "平台图片下载失败: HTTP " + source.getStatus());
+            }
+            try (InputStream body = source.bodyStream()) {
+                PushbackInputStream pushback = new PushbackInputStream(body, 16);
+                ObjectMetadata metadata = new ObjectMetadata();
+                String mime = URLConnection.guessContentTypeFromStream(pushback);
+                metadata.setContentType(mime == null ? "application/octet-stream" : mime);
+                oss.putObject(bucket, key, pushback, metadata);
+            }
+            String host = StrUtil.removePrefix(StrUtil.removePrefix(endpoint, "https://"), "http://");
+            String url = "https://" + bucket + "." + host + "/" + key;
+            log.info("平台图片已转存阿里云 OSS key={} source={}", key, sourceUrl);
+            return url;
+        } catch (OSSException | ClientException e) {
+            log.error("平台图片转存阿里云 OSS 失败 source={}", sourceUrl, e);
+            throw new PlatformException(BaseErrorCode.SERVER.getCode(), "平台图片转存阿里云 OSS 失败");
+        } catch (IOException e) {
+            log.error("平台图片转存阿里云 OSS 读取流失败 source={}", sourceUrl, e);
+            throw new PlatformException(BaseErrorCode.SERVER.getCode(), "平台图片转存阿里云 OSS 失败");
+        } finally {
+            oss.shutdown();
+        }
     }
 
     private void validateConfig() {

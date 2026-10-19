@@ -38,8 +38,8 @@ public class AiImageController {
     /**
      * 查做图页可用模型与场景配置
      *
-     * <p>做图页下拉取数口径: 模型按场景取用, 场景能力参数含出图比例、分辨率、出图数量上限、
-     * 文本内容上限, 扩展配置含白底图可用类目与商详套图质量档、出图类型;
+     * <p>做图页下拉取数口径: 模型按场景取用, 场景能力参数含出图画幅、出图数量上限、出图宽高上限、
+     * 文本内容上限, 扩展配置含场景图人群策略开关;
      * 无可用模型时返回空列表, 前端按场景显示暂无数据并置灰生成按钮</p>
      *
      * @return 可用模型列表
@@ -74,7 +74,7 @@ public class AiImageController {
     }
 
     /**
-     * 发起白底图（商品换背景）任务
+     * 发起白底图（商品图文广告图）任务
      *
      * @param req 白底图请求
      * @return 任务发起结果
@@ -86,15 +86,29 @@ public class AiImageController {
     }
 
     /**
-     * 发起商品详情页（商详套图）任务（余额不足时引导充值, 不调用模型）
+     * 发起商品主图套图任务（余额不足时引导充值, 不调用模型）
      *
-     * @param req 商详套图请求
+     * @param req 主图套图请求
      * @return 任务发起结果
      */
-    @PostMapping("/suit/generate")
+    @PostMapping("/main-image/generate")
     @ApiPending
-    public PlatformResult<AiImageGenerateRes> generateSuit(@Valid @RequestBody AiImageSuitGenerateReq req) {
-        return PlatformResult.success(aiImageService.generateSuit(requireAccountId(), req));
+    public PlatformResult<AiImageGenerateRes> generateMainImage(
+            @Valid @RequestBody AiImageMainImageGenerateReq req) {
+        return PlatformResult.success(aiImageService.generateMainImage(requireAccountId(), req));
+    }
+
+    /**
+     * 发起商品详情页套图任务（余额不足时引导充值, 不调用模型）
+     *
+     * @param req 详情页套图请求
+     * @return 任务发起结果
+     */
+    @PostMapping("/detail-page/generate")
+    @ApiPending
+    public PlatformResult<AiImageGenerateRes> generateDetailPage(
+            @Valid @RequestBody AiImageDetailPageGenerateReq req) {
+        return PlatformResult.success(aiImageService.generateDetailPage(requireAccountId(), req));
     }
 
     /**

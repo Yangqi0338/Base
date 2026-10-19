@@ -11,7 +11,7 @@ import java.util.List;
  * 生图绘制指令
  *
  * <p>领域按场景装配出的供应商无关指令, 由供应商通道翻译为具体协议;
- * 各类型张数决定按张计费的合计</p>
+ * 套图张数 len 决定按张计费的合计</p>
  */
 @Data
 @NoArgsConstructor
@@ -34,38 +34,50 @@ public class AiImageDrawCommand {
     private List<String> imageUrls;
 
     /**
-     * 商品描述/提示词
-     * @ext 场景图与套图使用
+     * 用户意图
+     * @ext 场景图=卖点/文案/风格/场景; 详情页套图=内容要求描述
      */
-    private String itemDescription;
+    private String userPrompt;
 
     /**
-     * 出图张数
-     * @ext 场景图与换背景使用; 套图按类型张数走 suit
+     * 套图张数
+     * @ext 场景图=len 快照, 计费张数按该值计; 主图/详情页套图固定 5 张
      */
-    private Integer count;
+    private Integer len;
 
     /**
-     * 套图专属参数
-     * @ext 套图使用
+     * 出图宽度
+     * @ext 单位像素; 白底图与场景图使用
      */
-    private AiImageSuitSpec suit;
+    private Integer width;
+
+    /**
+     * 出图高度
+     * @ext 单位像素; 白底图与场景图使用
+     */
+    private Integer height;
+
+    /**
+     * 出图画幅
+     * @ext 主图套图使用, 仅 1:1/3:4
+     */
+    private String formatMode;
+
+    /**
+     * 人群策略开关
+     * @ext 场景图使用; 空表示未传, 由域内取场景配置默认
+     */
+    private Boolean people;
+
+    /**
+     * 补充生成要求
+     * @ext 主图套图使用, 商品名/类目/品牌名/商品描述等
+     */
+    private String userInput;
 
     /**
      * 换背景专属参数
-     * @ext 换背景使用
+     * @ext 白底图使用
      */
     private AiImageBackgroundSpec background;
-
-    /**
-     * 生成图比例
-     * @ext 换背景与套图不支持
-     */
-    private String ratio;
-
-    /**
-     * 生成图分辨率
-     * @ext 换背景与套图不支持
-     */
-    private String resolution;
 }

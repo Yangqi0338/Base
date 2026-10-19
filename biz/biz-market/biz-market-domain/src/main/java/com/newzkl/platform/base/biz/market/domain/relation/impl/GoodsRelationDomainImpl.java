@@ -12,6 +12,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
 import com.newzkl.platform.base.common.ddd.spi.GoodsSalesProvider;
 import com.newzkl.platform.base.biz.market.domain.relation.GoodsRelationDomain;
 import com.newzkl.platform.base.biz.market.model.dto.relation.ChannelSelectionScopeDTO;
+import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsDistributionDTO;
 import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsRelationQuery;
 import com.newzkl.platform.base.biz.market.model.dto.relation.MarketGoodsRelationDTO;
 import com.newzkl.platform.base.biz.market.model.query.relation.GoodsListPageQuery;
@@ -307,6 +308,55 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
             dto.setSpuIds(spuIds != null ? spuIds : List.of());
         }
         return dto;
+    }
+
+    @Override
+    public GoodsDistributionDTO queryGoodsDistribution(Long channelId, Long spuId) {
+        if (channelId == null || spuId == null) {
+            return null;
+        }
+        ChannelSelectionScopeDTO scope = filterSelectionScope(channelId, List.of(spuId));
+        if (scope.getPalletScope() == ChannelEnum.PalletScope.BIND_MARKET
+                && CollUtil.isEmpty(scope.getSpuIds())) {
+            return null;
+        }
+
+        List<ApiSpuVO> spus = goodsApi.spuListByIds(List.of(spuId));
+        ApiSpuVO spu = CollUtil.getFirst(spus);
+        if (spu == null) {
+            return null;
+        }
+
+        GoodsRelationQuery relationQuery = new GoodsRelationQuery();
+        relationQuery.setGoodsId(spuId);
+        relationQuery.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_GOODS);
+        if (scope.getPalletScope() == ChannelEnum.PalletScope.BIND_MARKET) {
+            BindMarketListReq bindReq = new BindMarketListReq();
+            bindReq.setBindAccountId(channelId);
+            List<Long> boundMarketIds = marketRepository.queryBindMarket(bindReq).stream()
+                    .map(BindMarketVO::getMarketId)
+                    .filter(Objects::nonNull)
+                    .toList();
+            if (CollUtil.isEmpty(boundMarketIds)) {
+                return null;
+            }
+            relationQuery.setMarketIdList(boundMarketIds);
+        }
+        List<MarketGoodsRelationDTO> relations = goodsRelationRepository.queryGoodsRelationListByDTO(relationQuery);
+        if (CollUtil.isEmpty(relations) && scope.getPalletScope() == ChannelEnum.PalletScope.BIND_MARKET) {
+            return null;
+        }
+
+        GoodsDistributionDTO result = new GoodsDistributionDTO();
+        result.setPalletScope(scope.getPalletScope());
+        result.setSpu(spu);
+        result.setSkuList(goodsApi.skuList(spuId));
+        result.setMarketId(relations.stream()
+                .map(MarketGoodsRelationDTO::getMarketId)
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(null));
+        return result;
     }
 
 }
