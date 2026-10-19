@@ -1,19 +1,22 @@
 package com.newzkl.platform.base.biz.ai.infrastructure.adapt.api;
 
 import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.crypto.SecureUtil;
 import cn.hutool.http.HttpRequest;
 import cn.hutool.http.HttpResponse;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
+import com.aliyun.oss.ClientBuilderConfiguration;
 import com.aliyun.oss.ClientException;
 import com.aliyun.oss.OSS;
 import com.aliyun.oss.OSSClientBuilder;
 import com.aliyun.oss.OSSException;
-import com.aliyun.oss.model.ObjectMetadata;
+import com.aliyun.oss.common.auth.DefaultCredentialProvider;
+import com.aliyun.oss.common.comm.SignVersion;
+import com.aliyun.oss.model.PutObjectRequest;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiImageStorageApi;
-import com.newzkl.platform.base.biz.ai.infrastructure.config.AiProductimgOssProperties;
+import com.newzkl.platform.base.common.core.ai.config.AiProperties;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
@@ -26,6 +29,7 @@ import com.qiniu.storage.UploadManager;
 import com.qiniu.util.Auth;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -33,6 +37,8 @@ import java.io.InputStream;
 import java.io.PushbackInputStream;
 import java.net.URI;
 import java.net.URLConnection;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -40,7 +46,7 @@ import java.util.List;
  * AI 图片存储适配
  *
  * <p>供应商图片通过 HTTP 响应流直接上传到平台七牛空间, 密钥/空间/域名复用平台既有的 QiniuProperties;
- * 提交给图像生成供应商前, 把平台图片转存到自有阿里云 OSS, 配置由 AiProductimgOssProperties 承载</p>
+ * 提交给图像生成供应商前, 把平台自有域名的图片转发到供应商可读的临时阿里云 OSS, 参数统一取平台 AI 配置</p>
  *
  * <p>TODO 待办事项:
  * ① 隐形水印、产出内容复审待接入;
@@ -76,6 +82,13 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
     private static final int DOWNLOAD_TIMEOUT_MILLIS = 30_000;
 
     /**
+     * 平台 AI 配置(提交前转存所需的阿里云 OSS 参数)
+     * @ext 字段注入以保留无参构造, 既有单测可直接 new
+     */
+    @Autowired
+    private AiProperties aiProperties;
+
+    /**
      * 七牛上传管理器
      * @ext 区域取华南(z2): bucket zhongzetp 属华南, 传错区域七牛会返回 incorrect region
      */
@@ -109,46 +122,100 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
 
     @Override
     public String transferToAliyunOss(String sourceUrl) {
-        String endpoint = AiProductimgOssProperties.endpoint;
-        String accessKeyId = AiProductimgOssProperties.accessKeyId;
-        String accessKeySecret = AiProductimgOssProperties.accessKeySecret;
-        String bucket = AiProductimgOssProperties.bucket;
+        String endpoint = aiProperties.getProductimgOssEndpoint();
+        String accessKeyId = aiProperties.getProductimgOssAccessKeyId();
+        String accessKeySecret = aiProperties.getProductimgOssAccessKeySecret();
+        String bucket = aiProperties.getProductimgOssBucket();
         if (StrUtil.hasBlank(endpoint, accessKeyId, accessKeySecret, bucket)) {
             throw new PlatformException(BaseErrorCode.SERVER.getCode(), "阿里云 OSS 配置缺失");
         }
-        String ext = extOf("oss-submit", 0, sourceUrl);
-        // 对象键按源地址哈希固定, 同源重复转存覆盖同一对象, 不产生多余文件
-        String key = StrUtil.format("{}/{}.{}", SUBMIT_KEY_PREFIX, SecureUtil.md5(sourceUrl), ext);
-        OSS oss = ossClient();
+        // 只有平台自有域名的图片需要转发, 其它地址原样交给供应商
+        if (!isPlatformImage(sourceUrl)) {
+            return sourceUrl;
+        }
+        String key = ossKeyOf(sourceUrl);
         try (HttpResponse source = HttpRequest.get(sourceUrl).timeout(DOWNLOAD_TIMEOUT_MILLIS).executeAsync()) {
             if (source.getStatus() != 200) {
                 throw new PlatformException(BaseErrorCode.SERVER.getCode(),
                         "平台图片下载失败: HTTP " + source.getStatus());
             }
             try (InputStream body = source.bodyStream()) {
-                PushbackInputStream pushback = new PushbackInputStream(body, 16);
-                ObjectMetadata metadata = new ObjectMetadata();
-                String mime = URLConnection.guessContentTypeFromStream(pushback);
-                metadata.setContentType(mime == null ? "application/octet-stream" : mime);
-                oss.putObject(bucket, key, pushback, metadata);
+                ossClient().putObject(new PutObjectRequest(bucket, key, body));
             }
-            String host = StrUtil.removePrefix(StrUtil.removePrefix(endpoint, "https://"), "http://");
-            String url = "https://" + bucket + "." + host + "/" + key;
-            log.info("平台图片已转存阿里云 OSS key={} source={}", key, sourceUrl);
+            String url = ossPublicUrl(endpoint, bucket, key);
+            log.info("平台图片已转发阿里云 OSS key={} source={}", key, sourceUrl);
             return url;
-        } catch (OSSException | ClientException e) {
-            log.error("平台图片转存阿里云 OSS 失败 source={}", sourceUrl, e);
-            throw new PlatformException(BaseErrorCode.SERVER.getCode(), "平台图片转存阿里云 OSS 失败");
+        } catch (OSSException e) {
+            log.error("平台图片转发阿里云 OSS 被拒 source={} errorCode={} requestId={}",
+                    sourceUrl, e.getErrorCode(), e.getRequestId(), e);
+            throw new PlatformException(BaseErrorCode.SERVER.getCode(),
+                    "平台图片转发阿里云 OSS 失败: " + e.getErrorMessage());
+        } catch (ClientException e) {
+            log.error("平台图片转发阿里云 OSS 客户端异常 source={}", sourceUrl, e);
+            throw new PlatformException(BaseErrorCode.SERVER.getCode(), "平台图片转发阿里云 OSS 失败");
         } catch (IOException e) {
-            log.error("平台图片转存阿里云 OSS 读取流失败 source={}", sourceUrl, e);
-            throw new PlatformException(BaseErrorCode.SERVER.getCode(), "平台图片转存阿里云 OSS 失败");
+            log.error("平台图片转发阿里云 OSS 读取流失败 source={}", sourceUrl, e);
+            throw new PlatformException(BaseErrorCode.SERVER.getCode(), "平台图片转发阿里云 OSS 失败");
         }
+    }
+
+    /**
+     * 图片是否来自平台自有存储域名
+     *
+     * <p>共享临时空间只为自有图片准备; 已是外部地址的图片原样透传, 不做无谓转发</p>
+     *
+     * @param sourceUrl 图片地址
+     * @return 自有域名返回 true
+     */
+    private static boolean isPlatformImage(String sourceUrl) {
+        if (StrUtil.isBlank(sourceUrl) || StrUtil.isBlank(QiniuProperties.domain)) {
+            return false;
+        }
+        try {
+            String host = URI.create(sourceUrl).getHost();
+            String ownHost = URI.create(QiniuProperties.domain).getHost();
+            return host != null && ownHost != null
+                    && (host.equalsIgnoreCase(ownHost) || host.toLowerCase().endsWith("." + ownHost.toLowerCase()));
+        } catch (IllegalArgumentException e) {
+            log.warn("图片地址非法, 跳过 OSS 转发 url={}", sourceUrl);
+            return false;
+        }
+    }
+
+    /**
+     * 生成转发对象键
+     *
+     * <p>临时空间是多方共用的, 按「目录 + 日期 + 随机串 + 原文件名」命名避免重名,
+     * 文件名中的非法字符统一替换为下划线</p>
+     *
+     * @param sourceUrl 源图片地址
+     * @return 对象键
+     */
+    private static String ossKeyOf(String sourceUrl) {
+        String path = URI.create(sourceUrl).getPath();
+        String fileName = StrUtil.subAfter(path, '/', true);
+        fileName = StrUtil.isBlank(fileName) ? DEFAULT_EXT : fileName.replaceAll("[^A-Za-z0-9._-]", "_");
+        String dateDir = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
+        return StrUtil.format("{}/{}/{}_{}", SUBMIT_KEY_PREFIX, dateDir, IdUtil.fastSimpleUUID(), fileName);
+    }
+
+    /**
+     * 拼接 OSS 公共读直链
+     *
+     * @param endpoint 配置端点, 可带或不带协议
+     * @param bucket   存储空间
+     * @param key      对象键
+     * @return 访问地址
+     */
+    private static String ossPublicUrl(String endpoint, String bucket, String key) {
+        String host = StrUtil.removePrefix(StrUtil.removePrefix(endpoint, "https://"), "http://");
+        return "https://" + bucket + "." + host + "/" + key;
     }
 
     /**
      * 取阿里云 OSS 客户端
      *
-     * <p>客户端线程安全且内部持有连接池, 全局复用避免每次转存重建连接</p>
+     * <p>V4 签名需显式指定地域; 客户端线程安全且内部持有连接池, 全局复用避免每次转发重建连接</p>
      *
      * @return OSS 客户端
      */
@@ -158,13 +225,31 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
             synchronized (this) {
                 client = ossClient;
                 if (client == null) {
-                    client = new OSSClientBuilder().build(AiProductimgOssProperties.endpoint,
-                            AiProductimgOssProperties.accessKeyId, AiProductimgOssProperties.accessKeySecret);
+                    ClientBuilderConfiguration configuration = new ClientBuilderConfiguration();
+                    configuration.setSignatureVersion(SignVersion.V4);
+                    client = OSSClientBuilder.create()
+                            .endpoint(endpointWithScheme(aiProperties.getProductimgOssEndpoint()))
+                            .credentialsProvider(new DefaultCredentialProvider(
+                                    aiProperties.getProductimgOssAccessKeyId(),
+                                    aiProperties.getProductimgOssAccessKeySecret()))
+                            .clientConfiguration(configuration)
+                            .region(aiProperties.getProductimgOssRegion())
+                            .build();
                     ossClient = client;
                 }
             }
         }
         return client;
+    }
+
+    /**
+     * 取带协议的 OSS 端点
+     *
+     * @param endpoint 配置端点, 可带或不带协议
+     * @return 带 https 协议的端点
+     */
+    private static String endpointWithScheme(String endpoint) {
+        return StrUtil.startWithAnyIgnoreCase(endpoint, "http://", "https://") ? endpoint : "https://" + endpoint;
     }
 
     /**

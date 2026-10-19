@@ -45,16 +45,66 @@ public class AiProperties {
     /** 蜂鸟 AI API Key（敏感，放 Nacos） */
     private String fengniaoApiKey;
 
-    // ==================== Image（生图，走绘蛙/阿里云市场）====================
+    // ==================== Image（生图）====================
 
-    /** 绘蛙生图 base-url */
-    private String huiwaBaseUrl = "https://genimage.market.alicloudapi.com";
+    /**
+     * 商品图像生成 base-url
+     */
+    private String productimgBaseUrl = "https://productimg.market.alicloudapi.com";
 
-    /** 绘蛙 APPCODE（敏感，放 Nacos） */
-    private String huiwaAppCode;
+    /**
+     * 商品图像生成 APPCODE
+     * @ext 敏感, 放 Nacos
+     */
+    private String productimgAppCode;
 
-    /** 生图未出图判定超时的秒数（超过则置失败并返还营销金） */
+    /**
+     * 商品图像生成提交前转存所用的阿里云 OSS 端点
+     * @ext 形如 oss-cn-beijing.aliyuncs.com
+     */
+    private String productimgOssEndpoint;
+
+    /**
+     * 商品图像生成转存所用的阿里云 OSS 访问密钥 ID
+     * @ext 敏感, 放 Nacos
+     */
+    private String productimgOssAccessKeyId;
+
+    /**
+     * 商品图像生成转存所用的阿里云 OSS 访问密钥 Secret
+     * @ext 敏感, 放 Nacos
+     */
+    private String productimgOssAccessKeySecret;
+
+    /**
+     * 商品图像生成转存所用的阿里云 OSS 地域
+     * @ext V4 签名必填, 如 cn-beijing
+     */
+    private String productimgOssRegion = "cn-beijing";
+
+    /**
+     * 商品图像生成转存所用的阿里云 OSS 空间名称
+     */
+    private String productimgOssBucket;
+
+    /**
+     * 生图未出图判定超时的秒数
+     * @ext 超过则置失败并告警, 不返还营销金
+     */
     private long imageTimeoutSeconds = 1800;
+
+    // ==================== Video（生视频）====================
+
+    /**
+     * 视频供应商 base-url
+     */
+    private String videoBaseUrl = "https://showvideos.market.alicloudapi.com";
+
+    /**
+     * 视频供应商 APPCODE
+     * @ext 敏感, 放 Nacos
+     */
+    private String videoAppCode;
 
     /**
      * 视频供应商查询间隔

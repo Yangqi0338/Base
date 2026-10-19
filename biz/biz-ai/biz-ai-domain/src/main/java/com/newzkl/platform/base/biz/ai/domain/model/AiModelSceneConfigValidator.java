@@ -105,8 +105,8 @@ public final class AiModelSceneConfigValidator {
         switch (code) {
             case WHITE_BG -> checkWhiteBg(code, scene);
             case SCENE -> checkSceneImage(code, scene);
-            case MAIN_IMAGE_SET -> checkMainImageSet(code, scene);
-            case DETAIL_PAGE_SET -> checkDetailPageSet(code, scene);
+            case MAIN_IMAGE_SET -> checkFixedOutputCount(code, scene, AiModelSceneCapability.MAIN_IMAGE_SET_OUTPUT_COUNT);
+            case DETAIL_PAGE_SET -> checkFixedOutputCount(code, scene, AiModelSceneCapability.DETAIL_PAGE_SET_OUTPUT_COUNT);
             default -> {
             }
         }
@@ -115,8 +115,8 @@ public final class AiModelSceneConfigValidator {
 
     // 白底图: 恒出 1 张, 供应商固定, 无出图数量概念; 接口只认宽高须配出图比例
     private static void checkWhiteBg(AiEnum.ModelSceneCode code, AiModelSceneSaveReq scene) {
-        if (scene.getOutputCountLimit() != null) {
-            reject(code, "白底图固定产出 1 张, 不支持出图数量上限");
+        if (scene.getOutputCountLimit() != null || scene.getOutputCountMin() != null) {
+            reject(code, "白底图固定产出 1 张, 不支持出图数量上下限");
         }
         checkRatioRequired(code, scene);
     }
@@ -126,7 +126,18 @@ public final class AiModelSceneConfigValidator {
         checkUpperLimit(code, "出图数量上限", scene.getOutputCountLimit(),
                 AiModelSceneCapability.outputCountMax(code));
         checkLowerLimit(code, "出图数量上限", scene.getOutputCountLimit(), 1);
+        checkOutputCountMin(code, scene);
         checkRatioRequired(code, scene);
+    }
+
+    // 出图数量下限: 为空跳过, 越界或大于上限即拒
+    private static void checkOutputCountMin(AiEnum.ModelSceneCode code, AiModelSceneSaveReq scene) {
+        checkLowerLimit(code, "出图数量下限", scene.getOutputCountMin(), 1);
+        checkUpperLimit(code, "出图数量下限", scene.getOutputCountMin(), AiModelSceneCapability.outputCountMax(code));
+        if (scene.getOutputCountMin() != null && scene.getOutputCountLimit() != null
+                && scene.getOutputCountMin() > scene.getOutputCountLimit()) {
+            reject(code, "出图数量下限不得大于上限");
+        }
     }
 
     // 出图比例必备: 供应商这两个接口只认宽高, 缺比例则提交前无法换算
@@ -136,19 +147,13 @@ public final class AiModelSceneConfigValidator {
         }
     }
 
-    // 主图套图: 恒出 5 张, 画幅仅 1:1/3:4
-    private static void checkMainImageSet(AiEnum.ModelSceneCode code, AiModelSceneSaveReq scene) {
-        if (scene.getOutputCountLimit() != null
-                && scene.getOutputCountLimit() != AiModelSceneCapability.MAIN_IMAGE_SET_OUTPUT_COUNT) {
-            reject(code, "主图套图固定产出 5 张");
+    // 固定产出场景: 主图套图与详情页套图恒出 5 张, 上下限配了就必须等于固定值
+    private static void checkFixedOutputCount(AiEnum.ModelSceneCode code, AiModelSceneSaveReq scene, int expected) {
+        if (scene.getOutputCountLimit() != null && scene.getOutputCountLimit() != expected) {
+            reject(code, code.getValue() + "固定产出 " + expected + " 张");
         }
-    }
-
-    // 详情页套图: 恒出 5 屏
-    private static void checkDetailPageSet(AiEnum.ModelSceneCode code, AiModelSceneSaveReq scene) {
-        if (scene.getOutputCountLimit() != null
-                && scene.getOutputCountLimit() != AiModelSceneCapability.DETAIL_PAGE_SET_OUTPUT_COUNT) {
-            reject(code, "详情页套图固定产出 5 张");
+        if (scene.getOutputCountMin() != null && scene.getOutputCountMin() != expected) {
+            reject(code, code.getValue() + "固定产出 " + expected + " 张");
         }
     }
 
