@@ -216,9 +216,6 @@ public class RefundDomainImpl implements RefundDomain {
                 ThrowsException.exception(RefundErrorCode.SKU_REFUNDING_COUNT);
             }
         }
-        //进行中售后单 +1: 售后单已落库, 供 BI 按供应商统计「售后单数量」
-        localMessageApi.publishRefundApply(refundId, refund.getOrderId(), refund.getSupplierId(),
-                LocalDateTime.now());
         return refundCreateRes;
     }
 
@@ -284,9 +281,6 @@ public class RefundDomainImpl implements RefundDomain {
         updateState(refundEdit, refundId, refund.getRefundState(), RefundEnum.State.REFUSE);
 
         skuOrderEditForRefundClose(refund.getItem());
-
-        //进入终态(已拒绝) → 进行中售后单 -1
-        publishRefundFinish(refund, RefundEnum.State.REFUSE);
 
         return new RefundAuditRes(false, new ArrayList<>(), refund,RefundEnum.State.REFUSE);
     }
@@ -451,12 +445,8 @@ public class RefundDomainImpl implements RefundDomain {
     public void refuseRefundFreight(Long refundId) {
         RefundDTO refund = refundRepository.refund(refundId);
         // todo 和 产品 确认 拒绝
-        int effectRow = updateState(refundId, RefundEnum.State.RECEIVE_WAIT, RefundEnum.State.REFUSE);
+        updateState(refundId, RefundEnum.State.RECEIVE_WAIT, RefundEnum.State.REFUSE);
         localMessageApi.sendRefundOperationRecord(refund, refund.getRefundState(), RefundEnum.State.REFUSE, RefundEnum.RefundOperateTypeEnum.SUPPLIER_REFUSE_RECEIPT);
-        //进入终态(已拒绝) → 进行中售后单 -1; 仅状态真的流转才发, 重复调用不重复扣减
-        if (effectRow > 0) {
-            publishRefundFinish(refund, RefundEnum.State.REFUSE);
-        }
     }
 
     @Override
@@ -464,7 +454,7 @@ public class RefundDomainImpl implements RefundDomain {
     public void stopAudit(AccountEnum.Identity identity, Long accountId, Long refundId) {
         RefundDTO refund = refundRepository.refund(refundId);
         // 更新售后单状态
-        int effectRow = updateState(refund, refund.getId(), refund.getRefundState(), RefundEnum.State.CLOSE);
+        updateState(refund, refund.getId(), refund.getRefundState(), RefundEnum.State.CLOSE);
 
         skuOrderEditForRefundClose(refund.getItem());
 
@@ -474,10 +464,6 @@ public class RefundDomainImpl implements RefundDomain {
         RefundEnum.RefundOperateTypeEnum refundOperateTypeEnum = SecurityUtils.getClient() == AccountEnum.Client.CHANNEL
                 ? RefundEnum.RefundOperateTypeEnum.CHANNEL_CANCEL_REFUND : RefundEnum.RefundOperateTypeEnum.MEMBER_CANCEL_REFUND;
         localMessageApi.sendRefundOperationRecord(refund, refund.getRefundState(), RefundEnum.State.CLOSE, refundOperateTypeEnum);
-        //进入终态(已关闭) → 进行中售后单 -1; 仅状态真的流转才发, 重复调用不重复扣减
-        if (effectRow > 0) {
-            publishRefundFinish(refund, RefundEnum.State.CLOSE);
-        }
     }
 
     @Override
@@ -501,12 +487,8 @@ public class RefundDomainImpl implements RefundDomain {
         // 平台介入裁决: 0 渠道商原因(驳回) 1 供应商原因(通过)
         // TODO[platform-execute] 裁决后状态流转与退款/驳回扣款编排待定, 当前仅落操作记录
         RefundEnum.State toState = execute != null && execute == 1 ? RefundEnum.State.MONEY_ING : RefundEnum.State.REFUSE;
-        int effectRow = updateState(refundId, refund.getRefundState(), toState);
+        updateState(refundId, refund.getRefundState(), toState);
         localMessageApi.sendRefundOperationRecord(refund, refund.getRefundState(), toState, RefundEnum.RefundOperateTypeEnum.PLATFORM_ING);
-        //平台介入驳回(已拒绝)属终态 → 进行中售后单 -1; 通过则转入退款中(中间态), 不减
-        if (effectRow > 0 && RefundEnum.State.REFUSE == toState) {
-            publishRefundFinish(refund, toState);
-        }
     }
 
     @Override
@@ -550,24 +532,9 @@ public class RefundDomainImpl implements RefundDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void sellAfterRefundNotify(Long refundId, Long channelId, String outRefundId) {
-        RefundDTO refund = refundRepository.refund(refundId);
         RefundDTO refundEdit = new RefundDTO();
         refundEdit.setOutRefundId(outRefundId);
-        int effectRow = updateState(refundEdit, refundId, RefundEnum.State.MONEY_ING, RefundEnum.State.SUCCESS);
-        //进入终态(已完成) → 进行中售后单 -1; 仅状态真的流转才发, 重复回调不重复扣减
-        if (effectRow > 0) {
-            publishRefundFinish(refund, RefundEnum.State.SUCCESS);
-        }
-    }
-
-    /**
-     * 售后进入终态(已完成/已拒绝/已关闭) → 投"售后结束"事件: BI 侧该供应商「进行中售后单」-1
-     *
-     * <p>只在终态调用, 中间态(待审核/待退货/退款中)不得调用, 否则口径会提前扣减</p>
-     */
-    private void publishRefundFinish(RefundDTO refund, RefundEnum.State state) {
-        localMessageApi.publishRefundFinish(refund.getId(), refund.getOrderId(), refund.getSupplierId(),
-                state.getCode(), LocalDateTime.now());
+        updateState(refundEdit, refundId, RefundEnum.State.MONEY_ING, RefundEnum.State.SUCCESS);
     }
 
     @Override

@@ -21,20 +21,6 @@ public interface MQ {
         String REFUND_PASS_MESSAGE = "refund-pass-message";
         String REFUND_PASS_BI_MESSAGE = "refund-pass-bi-message";
         /**
-         * 售后:发起售后申请(买家/渠道商提交售后单, 逐售后单投递)
-         *
-         * <p>语义 = 该供应商「进行中售后单」+1; 与 {@code ORDER_REFUND_FINISH} 成对</p>
-         */
-        String ORDER_REFUND_APPLY = "order:refund:apply";
-        String ORDER_REFUND_APPLY_BI_MESSAGE = "order-refund-apply-bi-message";
-        /**
-         * 售后:售后结束(进入终态: 已完成/已拒绝/已关闭, 逐售后单投递)
-         *
-         * <p>语义 = 该供应商「进行中售后单」-1; 方向与发起相反, 故单独一个 tag</p>
-         */
-        String ORDER_REFUND_FINISH = "order:refund:finish";
-        String ORDER_REFUND_FINISH_BI_MESSAGE = "order-refund-finish-bi-message";
-        /**
          * 财务:分润消息
          */
         String FINANCE_EARNINGS_EXEC = "finance:earningsexec";
@@ -151,20 +137,6 @@ public interface MQ {
          */
         String GOODS_SPU_AUDIT_STOP = "goods:spu:audit:stop";
         /**
-         * 审批:SPU 变更工单提交(商品变更走工单, 逐工单投递)
-         *
-         * <p>语义 = 该供应商「待审核工单」+1; 与 {@code AUDIT_WORKTABLE_FINISH} 成对</p>
-         */
-        String AUDIT_WORKTABLE_SUBMIT = "audit:worktable:submit";
-        String AUDIT_WORKTABLE_SUBMIT_BI_MESSAGE = "audit-worktable-submit-bi-message";
-        /**
-         * 审批:SPU 变更工单审核终结(通过/拒绝/停止三终态, 逐工单投递)
-         *
-         * <p>语义 = 该供应商「待审核工单」-1。三个终态对下游算法一致(均 -1), 故共用一个 tag</p>
-         */
-        String AUDIT_WORKTABLE_FINISH = "audit:worktable:finish";
-        String AUDIT_WORKTABLE_FINISH_BI_MESSAGE = "audit-worktable-finish-bi-message";
-        /**
          * BI 商品审核完成统计消费组
          *
          * <p>通过/拒绝/终止三个 tag 共用负载，仅通过时增加平台商品数</p>
@@ -200,13 +172,6 @@ public interface MQ {
          */
         String ORDER_GOODS_SOLD = "order:goods:sold";
         String ORDER_GOODS_SOLD_BI_MESSAGE = "order-goods-sold-bi-message";
-        /**
-         * 订单:供货发货完成(该订单该供应商已无待发货 SKU 行, 逐供应商投递)
-         *
-         * <p>与 {@code ORDER_GOODS_SOLD} 的"供货订单"口径成对: 支付 +1 / 发货清零 -1, 粒度同为"订单 × 供应商"</p>
-         */
-        String ORDER_SUPPLY_DELIVERED = "order:supply:delivered";
-        String ORDER_SUPPLY_DELIVERED_BI_MESSAGE = "order-supply-delivered-bi-message";
         /**
          * 订单:供货商品退款(退款通过, 按"供应商 × SPU"逐条投递)
          *

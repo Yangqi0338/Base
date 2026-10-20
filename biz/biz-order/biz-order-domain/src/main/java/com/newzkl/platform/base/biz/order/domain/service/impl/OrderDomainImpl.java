@@ -177,9 +177,6 @@ public class OrderDomainImpl implements OrderDomain {
             orderRepository.batchUpdateSkuOrderState(deliverSuccessSkuOrderNoList, OrderEnum.State.WAIT_DELIVERY, OrderEnum.State.WAIT_RECEIVE, skuOrderCommand);
             //触发订单状态同步
             tripOrderChange(List.of(orderNo), deliverSuccessSkuOrderNoList);
-            // 等待发货 -1: 本次发货完成的 SKU 行所属供应商, 若在该订单已无待发货行则由端口投清零事件
-            localMessageApi.publishSupplyDeliveredIfCleared(order.getId(), orderNo,
-                    supplierIdsOfSkuOrders(deliverSuccessSkuOrderNoList), LocalDateTime.now());
         }
         //返回设置
         deliverRes.setOrderVO(TransferUtils.transfer(order, OrderVO.class));
@@ -194,21 +191,6 @@ public class OrderDomainImpl implements OrderDomain {
             return null;
         }
         return skuOrders.get(0).getSpuInfo().getChannelType();
-    }
-
-    /**
-     * SKU 订单号 → 涉及的供应商集合(去重, 跳过无归属的行)
-     */
-    private List<Long> supplierIdsOfSkuOrders(List<String> skuOrderNoList) {        if (CollUtil.isEmpty(skuOrderNoList)) {
-            return Collections.emptyList();
-        }
-        SkuOrderQuery skuOrderQuery = new SkuOrderQuery();
-        skuOrderQuery.setSkuOrderNoList(skuOrderNoList);
-        return orderRepository.skuOrderList(skuOrderQuery).getRecords().stream()
-                .map(SkuOrderDTO::getSupplierId)
-                .filter(Objects::nonNull)
-                .distinct()
-                .collect(Collectors.toList());
     }
 
     @Override
@@ -527,15 +509,6 @@ public class OrderDomainImpl implements OrderDomain {
                         order.getOutOrderNo(), order.getOrderState(), target);
             }
         }
-
-        // 6. 未发货行被退款关闭 → 供货清零事件(原在 RefundDomainImpl 内的副作用)
-        List<Long> supplierIds = allSkus.stream()
-                .filter(sku -> refundSkuNos.contains(sku.getSkuOrderNo()))
-                .map(SkuOrderDTO::getSupplierId)
-                .filter(Objects::nonNull)
-                .distinct()
-                .toList();
-        localMessageApi.publishSupplyDeliveredIfCleared(order.getId(), orderNo, supplierIds, LocalDateTime.now());
     }
 
     /**

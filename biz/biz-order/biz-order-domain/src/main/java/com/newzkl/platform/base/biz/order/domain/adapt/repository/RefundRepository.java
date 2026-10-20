@@ -93,4 +93,14 @@ public interface RefundRepository {
      * @return 售后中订单总数
      */
     Integer countTotalRefunding(OrderQuery orderQuery);
+
+    /**
+     * 售后单-按查询条件计数
+     *
+     * <p>条件可含供应商({@code supplierId})、售后状态集合({@code refundStateList})等</p>
+     *
+     * @param refundQuery 查询条件
+     * @return 命中售后单数
+     */
+    Integer countRefund(RefundQuery refundQuery);
 }
