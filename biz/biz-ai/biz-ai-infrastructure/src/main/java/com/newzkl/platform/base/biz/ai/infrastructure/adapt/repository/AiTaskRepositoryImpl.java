@@ -3,7 +3,6 @@ package com.newzkl.platform.base.biz.ai.infrastructure.adapt.repository;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiTaskRepository;
 import com.newzkl.platform.base.biz.ai.infrastructure.dao.AiTaskDAO;
@@ -12,7 +11,6 @@ import com.newzkl.platform.base.biz.ai.model.task.AiTaskDTO;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskQuery;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
-import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
@@ -27,18 +25,20 @@ import java.util.List;
  */
 @Repository
 @RequiredArgsConstructor
-public class AiTaskRepositoryImpl implements AiTaskRepository {
+public class AiTaskRepositoryImpl extends RepositorySupport implements AiTaskRepository {
 
     private final AiTaskDAO dao;
 
     @Override
     public int updateVideo(com.newzkl.platform.base.biz.ai.model.video.AiVideoTaskUpdateCommand command) {
         AiTaskDTO task = command.getTask();
-        return dao.update(null, Wrappers.<AiTaskDO>lambdaUpdate()
-                .eq(AiTaskDO::getTaskNo, task.getTaskNo())
-                .eq(AiTaskDO::getBizType, AiEnum.TaskBizType.VIDEO.name())
-                .eq(AiTaskDO::getStatus, command.getExpectedStatus().getCode())
-                .eq(AiTaskDO::getVideoVersion, command.getExpectedVersion())
+        AiTaskQuery query = new AiTaskQuery();
+        query.setTaskNo(task.getTaskNo());
+        query.setBizType(AiEnum.TaskBizType.VIDEO);
+        query.setStatus(command.getExpectedStatus());
+        query.setVideoVersion(command.getExpectedVersion());
+        return dao.update(null, dao.getLw(query)
+                .toUpdate()
                 .set(AiTaskDO::getVideoVersion, command.getExpectedVersion() + 1)
                 .set(AiTaskDO::getStatus, task.getStatus().getCode())
                 .set(AiTaskDO::getAttemptCount, task.getAttemptCount())
@@ -57,13 +57,8 @@ public class AiTaskRepositoryImpl implements AiTaskRepository {
 
     @Override
     public List<AiTaskDTO> scanVideo(com.newzkl.platform.base.biz.ai.model.video.AiVideoTaskScanQuery query) {
-        return dao.selectPage(new Page<AiTaskDO>(1, query.getLimit(), false),
-                new BaseLambdaQueryWrapper<AiTaskDO>()
-                        .eq(AiTaskDO::getBizType, AiEnum.TaskBizType.VIDEO.name())
-                        .in(AiTaskDO::getStatus, query.getStatuses().stream().map(AiEnum.TaskStatus::getCode).toList())
-                        .and(condition -> condition.isNull(AiTaskDO::getNextActionAt)
-                                .or().le(AiTaskDO::getNextActionAt, query.getDueTime()))
-                        .orderByAsc(AiTaskDO::getNextActionAt))
+        AiTaskQuery taskQuery = scanQuery(query);
+        return dao.selectPage(new Page<AiTaskDO>(1, query.getLimit(), false), dao.getLw(taskQuery))
                 .getRecords().stream().map(AiTaskRepositoryImpl::toDTO).toList();
     }
 
@@ -80,90 +75,130 @@ public class AiTaskRepositoryImpl implements AiTaskRepository {
 
     @Override
     public AiTaskDTO getByTaskNo(Long accountId, String taskNo) {
-        return toDTO(dao.selectOne(new BaseLambdaQueryWrapper<AiTaskDO>()
-                .eq(AiTaskDO::getAccountId, accountId)
-                .eq(AiTaskDO::getTaskNo, taskNo)));
+        AiTaskQuery query = new AiTaskQuery();
+        query.setAccountId(accountId);
+        query.setTaskNo(taskNo);
+        return toDTO(getOne(dao, dao.getLw(query)));
     }
 
     @Override
     public AiTaskDTO getByIdempotentKey(AiEnum.TaskBizType bizType, Long accountId, String idempotentKey) {
-        return toDTO(dao.selectOne(new BaseLambdaQueryWrapper<AiTaskDO>()
-                .eq(AiTaskDO::getAccountId, accountId)
-                .eq(bizType != null, AiTaskDO::getBizType, bizType != null ? bizType.name() : null)
-                .eq(AiTaskDO::getIdempotentKey, idempotentKey)));
+        AiTaskQuery query = new AiTaskQuery();
+        query.setBizType(bizType);
+        query.setAccountId(accountId);
+        query.setIdempotentKey(idempotentKey);
+        return toDTO(getOne(dao, dao.getLw(query)));
     }
 
     @Override
     public int updateProviderSubmitted(String taskNo, Long providerTaskId, String providerTraceId,
                                        Integer attemptCount) {
-        return dao.update(null, Wrappers.<AiTaskDO>lambdaUpdate()
+        AiTaskQuery query = taskNoStatusQuery(taskNo, AiEnum.TaskStatus.PENDING);
+        return dao.update(null, dao.getLw(query)
+                .toUpdate()
                 .set(AiTaskDO::getProviderTaskId, providerTaskId)
                 .set(AiTaskDO::getProviderTraceId, providerTraceId)
                 .set(AiTaskDO::getAttemptCount, attemptCount)
-                .set(AiTaskDO::getStatus, AiEnum.TaskStatus.GENERATING.getCode())
-                .eq(AiTaskDO::getTaskNo, taskNo)
-                .eq(AiTaskDO::getStatus, AiEnum.TaskStatus.PENDING.getCode()));
+                .set(AiTaskDO::getStatus, AiEnum.TaskStatus.GENERATING.getCode()));
     }
 
     @Override
     public int updateGenerated(String taskNo, List<String> providerUrls, String detailJson) {
-        return dao.update(null, Wrappers.<AiTaskDO>lambdaUpdate()
+        AiTaskQuery query = taskNoStatusesQuery(taskNo,
+                List.of(AiEnum.TaskStatus.PENDING, AiEnum.TaskStatus.GENERATING));
+        return dao.update(null, dao.getLw(query)
+                .toUpdate()
                 .set(AiTaskDO::getProviderUrls, providerUrls == null ? null : JSONUtil.toJsonStr(providerUrls))
                 .set(AiTaskDO::getResultDetail, detailJson)
-                .set(AiTaskDO::getStatus, AiEnum.TaskStatus.STORING.getCode())
-                .eq(AiTaskDO::getTaskNo, taskNo)
-                .in(AiTaskDO::getStatus,
-                        List.of(AiEnum.TaskStatus.PENDING.getCode(), AiEnum.TaskStatus.GENERATING.getCode())));
+                .set(AiTaskDO::getStatus, AiEnum.TaskStatus.STORING.getCode()));
     }
 
     @Override
     public int updateStored(String taskNo, List<String> ossUrls) {
-        return dao.update(null, Wrappers.<AiTaskDO>lambdaUpdate()
+        AiTaskQuery query = taskNoStatusQuery(taskNo, AiEnum.TaskStatus.STORING);
+        return dao.update(null, dao.getLw(query)
+                .toUpdate()
                 .set(AiTaskDO::getOssUrls, ossUrls == null ? null : JSONUtil.toJsonStr(ossUrls))
                 .set(AiTaskDO::getStatus, AiEnum.TaskStatus.SUCCESS.getCode())
-                .set(AiTaskDO::getFinishTime, LocalDateTime.now())
-                .eq(AiTaskDO::getTaskNo, taskNo)
-                .eq(AiTaskDO::getStatus, AiEnum.TaskStatus.STORING.getCode()));
+                .set(AiTaskDO::getFinishTime, LocalDateTime.now()));
     }
 
     @Override
     public int updateFailed(String taskNo, String detailJson, String errorMsg) {
-        return dao.update(null, Wrappers.<AiTaskDO>lambdaUpdate()
+        AiTaskQuery query = taskNoStatusesQuery(taskNo,
+                List.of(AiEnum.TaskStatus.PENDING, AiEnum.TaskStatus.GENERATING, AiEnum.TaskStatus.STORING));
+        return dao.update(null, dao.getLw(query)
+                .toUpdate()
                 .set(AiTaskDO::getResultDetail, detailJson)
                 .set(AiTaskDO::getErrorMsg, errorMsg)
                 .set(AiTaskDO::getStatus, AiEnum.TaskStatus.FAILED.getCode())
-                .set(AiTaskDO::getFinishTime, LocalDateTime.now())
-                .eq(AiTaskDO::getTaskNo, taskNo)
-                .in(AiTaskDO::getStatus,
-                        List.of(AiEnum.TaskStatus.PENDING.getCode(), AiEnum.TaskStatus.GENERATING.getCode(),
-                                AiEnum.TaskStatus.STORING.getCode())));
+                .set(AiTaskDO::getFinishTime, LocalDateTime.now()));
     }
 
     @Override
     public List<AiTaskDTO> listUnfinished(AiEnum.TaskBizType bizType, Collection<AiEnum.TaskStatus> statuses, int limit) {
+        AiTaskQuery query = new AiTaskQuery();
+        query.setBizType(bizType);
+        query.setStatuses(List.copyOf(statuses));
+        query.setOrderByIdAsc(true);
         // searchCount=false: 轮询只取数据不要总数, 避免多一次 count
-        Page<AiTaskDO> doPage = dao.selectPage(new Page<>(1, limit, false),
-                new BaseLambdaQueryWrapper<AiTaskDO>()
-                        .eq(bizType != null, AiTaskDO::getBizType, bizType != null ? bizType.name() : null)
-                        .in(AiTaskDO::getStatus, statuses.stream().map(AiEnum.TaskStatus::getCode).toList())
-                        .orderByAsc(AiTaskDO::getId));
+        Page<AiTaskDO> doPage = dao.selectPage(new Page<>(1, limit, false), dao.getLw(query));
         return doPage.getRecords().stream().map(AiTaskRepositoryImpl::toDTO).toList();
     }
 
     @Override
     public Page<AiTaskDTO> page(AiEnum.TaskBizType bizType, Long accountId, AiTaskQuery query) {
-        Page<AiTaskDO> doPage = dao.selectPage(RepositorySupport.page(query),
-                new BaseLambdaQueryWrapper<AiTaskDO>()
-                        // Base 扩展方法必须写在继承方法之前: 链式经过 eq/in 后会退化为 LambdaQueryWrapper, 再调 notEmptyEq 会编译不过
-                        .notEmptyEq(AiTaskDO::getScene, query.getScene())
-                        .eq(AiTaskDO::getAccountId, accountId)
-                        .eq(bizType != null, AiTaskDO::getBizType, bizType != null ? bizType.name() : null)
-                        .eq(query.getStatus() != null, AiTaskDO::getStatus,
-                                query.getStatus() != null ? query.getStatus().getCode() : null)
-                        .orderByDesc(AiTaskDO::getId));
+        query.setAccountId(accountId);
+        query.setBizType(bizType);
+        // 分页固定按主键倒序, 原 getLw 内排序改由查询对象标记表达
+        query.setOrderByIdDesc(true);
+        Page<AiTaskDO> doPage = dao.selectPage(RepositorySupport.page(query), dao.getLw(query));
         Page<AiTaskDTO> dtoPage = new Page<>(doPage.getCurrent(), doPage.getSize(), doPage.getTotal());
         dtoPage.setRecords(doPage.getRecords().stream().map(AiTaskRepositoryImpl::toDTO).toList());
         return dtoPage;
+    }
+
+    /**
+     * 构造任务号 + 单状态查询条件
+     *
+     * @param taskNo 本平台任务号
+     * @param status 任务状态
+     * @return 查询条件
+     */
+    private static AiTaskQuery taskNoStatusQuery(String taskNo, AiEnum.TaskStatus status) {
+        AiTaskQuery query = new AiTaskQuery();
+        query.setTaskNo(taskNo);
+        query.setStatus(status);
+        return query;
+    }
+
+    /**
+     * 构造任务号 + 状态集合查询条件
+     *
+     * @param taskNo   本平台任务号
+     * @param statuses 任务状态集合
+     * @return 查询条件
+     */
+    private static AiTaskQuery taskNoStatusesQuery(String taskNo, List<AiEnum.TaskStatus> statuses) {
+        AiTaskQuery query = new AiTaskQuery();
+        query.setTaskNo(taskNo);
+        query.setStatuses(statuses);
+        return query;
+    }
+
+    /**
+     * 构造视频任务到期扫描条件
+     *
+     * @param scanQuery 待扫描状态与到期时间
+     * @return 查询条件
+     */
+    private static AiTaskQuery scanQuery(com.newzkl.platform.base.biz.ai.model.video.AiVideoTaskScanQuery scanQuery) {
+        AiTaskQuery query = new AiTaskQuery();
+        query.setBizType(AiEnum.TaskBizType.VIDEO);
+        query.setStatuses(List.copyOf(scanQuery.getStatuses()));
+        query.setNextActionDueTime(scanQuery.getDueTime());
+        query.setOrderByNextActionAtAsc(true);
+        return query;
     }
 
     /**

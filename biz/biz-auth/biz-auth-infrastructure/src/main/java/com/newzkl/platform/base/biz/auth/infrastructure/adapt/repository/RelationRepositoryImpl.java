@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.auth.infrastructure.adapt.repository;
+import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 
 import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.biz.auth.domain.adapt.repository.RelationRepository;
@@ -7,6 +8,7 @@ import com.newzkl.platform.base.biz.auth.infrastructure.entity.PermissionRelatio
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.auth.PermissionEnum;
 import com.newzkl.platform.base.biz.auth.model.permission.dto.PermissionRelationDTO;
+import com.newzkl.platform.base.biz.auth.model.permission.req.PermissionRelationQuery;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -21,7 +23,7 @@ import java.util.List;
  */
 @Repository
 @RequiredArgsConstructor
-public class RelationRepositoryImpl implements RelationRepository {
+public class RelationRepositoryImpl extends RepositorySupport implements RelationRepository {
 
     private final PermissionRelationDAO permissionRelationDAO;
 
@@ -40,7 +42,11 @@ public class RelationRepositoryImpl implements RelationRepository {
         if (CollUtil.isEmpty(sources)) {
             return;
         }
-        permissionRelationDAO.delete(permissionRelationDAO.getLw(client, type, sources));
+        PermissionRelationQuery query = new PermissionRelationQuery();
+        query.setClient(client);
+        query.setType(type);
+        query.setSources(sources);
+        permissionRelationDAO.delete(permissionRelationDAO.getLw(query));
     }
 
     @Override
@@ -48,7 +54,11 @@ public class RelationRepositoryImpl implements RelationRepository {
         if (CollUtil.isEmpty(targets)) {
             return;
         }
-        permissionRelationDAO.delete(permissionRelationDAO.getLwByTarget(client, type, targets));
+        PermissionRelationQuery query = new PermissionRelationQuery();
+        query.setClient(client);
+        query.setType(type);
+        query.setTargets(targets);
+        permissionRelationDAO.delete(permissionRelationDAO.getLw(query));
     }
 
     @Override
@@ -56,7 +66,11 @@ public class RelationRepositoryImpl implements RelationRepository {
         if (CollUtil.isEmpty(sources)) {
             return List.of();
         }
-        List<PermissionRelationDO> list = permissionRelationDAO.selectList(permissionRelationDAO.getLw(client, type, sources));
+        PermissionRelationQuery query = new PermissionRelationQuery();
+        query.setClient(client);
+        query.setType(type);
+        query.setSources(sources);
+        List<PermissionRelationDO> list = permissionRelationDAO.selectList(permissionRelationDAO.getLw(query));
         return TransferUtils.transfers(list, PermissionRelationDTO::new);
     }
 
@@ -65,7 +79,11 @@ public class RelationRepositoryImpl implements RelationRepository {
         if (CollUtil.isEmpty(targets)) {
             return List.of();
         }
-        List<PermissionRelationDO> list = permissionRelationDAO.selectList(permissionRelationDAO.getLwByTarget(client, type, targets));
+        PermissionRelationQuery query = new PermissionRelationQuery();
+        query.setClient(client);
+        query.setType(type);
+        query.setTargets(targets);
+        List<PermissionRelationDO> list = permissionRelationDAO.selectList(permissionRelationDAO.getLw(query));
         return TransferUtils.transfers(list, PermissionRelationDTO::new);
     }
 }

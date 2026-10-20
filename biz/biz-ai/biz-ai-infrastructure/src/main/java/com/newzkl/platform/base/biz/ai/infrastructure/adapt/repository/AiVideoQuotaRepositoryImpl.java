@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.ai.infrastructure.adapt.repository;
+import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiVideoQuotaRepository;
 import com.newzkl.platform.base.biz.ai.infrastructure.dao.AiVideoSlotDAO;
 import com.newzkl.platform.base.biz.ai.infrastructure.entity.AiVideoSlotDO;
@@ -12,7 +13,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  */
 @Repository
 @RequiredArgsConstructor
-public class AiVideoQuotaRepositoryImpl implements AiVideoQuotaRepository {
+public class AiVideoQuotaRepositoryImpl extends RepositorySupport implements AiVideoQuotaRepository {
     private final AiVideoSlotDAO slotDAO;
     @Override
     public int countHeld() { return slotDAO.countHeld(); }

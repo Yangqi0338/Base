@@ -11,12 +11,13 @@ import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelDTO;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelPageQuery;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO;
-import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
+import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneQuery;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -26,7 +27,7 @@ import java.util.Optional;
  */
 @Repository
 @RequiredArgsConstructor
-public class AiModelRepositoryImpl implements AiModelRepository {
+public class AiModelRepositoryImpl extends RepositorySupport implements AiModelRepository {
 
     private static final int RUNNING = 1;
     private static final int ENABLED = 1;
@@ -36,11 +37,9 @@ public class AiModelRepositoryImpl implements AiModelRepository {
 
     @Override
     public Page<AiModelDTO> page(AiModelPageQuery query) {
-        Page<AiModelDO> page = modelDAO.selectPage(RepositorySupport.page(query),
-                new BaseLambdaQueryWrapper<AiModelDO>()
-                        .eq(query.getModelType() != null, AiModelDO::getModelType,
-                                query.getModelType() == null ? null : query.getModelType().name())
-                        .orderByDesc(AiModelDO::getId));
+        // 分页默认按主键倒序, 原 getLw 内固定排序改由查询对象标记表达
+        query.setOrderByIdDesc(true);
+        Page<AiModelDO> page = modelDAO.selectPage(RepositorySupport.page(query), modelDAO.getLw(query));
         Page<AiModelDTO> result = TransferUtils.transferPage(page, AiModelDTO.class);
         result.getRecords().forEach(this::fillScenes);
         return result;
@@ -59,8 +58,9 @@ public class AiModelRepositoryImpl implements AiModelRepository {
 
     @Override
     public Optional<AiModelDTO> findByCode(String modelCode) {
-        AiModelDO entity = modelDAO.selectOne(new BaseLambdaQueryWrapper<AiModelDO>()
-                .eq(AiModelDO::getModelCode, modelCode));
+        AiModelPageQuery query = new AiModelPageQuery();
+        query.setModelCode(modelCode);
+        AiModelDO entity = getOne(modelDAO, modelDAO.getLw(query));
         if (entity == null) {
             return Optional.empty();
         }
@@ -76,10 +76,11 @@ public class AiModelRepositoryImpl implements AiModelRepository {
                 || model.getStatus() != RUNNING) {
             return Optional.empty();
         }
-        AiModelSceneDO entity = sceneDAO.selectOne(new BaseLambdaQueryWrapper<AiModelSceneDO>()
-                .eq(AiModelSceneDO::getModelId, modelId)
-                .eq(AiModelSceneDO::getSceneCode, sceneCode.name())
-                .eq(AiModelSceneDO::getEnabled, ENABLED));
+        AiModelSceneQuery query = new AiModelSceneQuery();
+        query.setModelId(modelId);
+        query.setSceneCode(sceneCode.name());
+        query.setEnabled(ENABLED);
+        AiModelSceneDO entity = getOne(sceneDAO, sceneDAO.getLw(query));
         return Optional.ofNullable(toSceneDTO(entity));
     }
 
@@ -97,8 +98,9 @@ public class AiModelRepositoryImpl implements AiModelRepository {
         if (ids == null || ids.isEmpty()) {
             return List.of();
         }
-        return modelDAO.selectList(new BaseLambdaQueryWrapper<AiModelDO>()
-                        .in(AiModelDO::getId, ids)).stream()
+        AiModelPageQuery query = new AiModelPageQuery();
+        query.setIdList(new ArrayList<>(ids));
+        return modelDAO.selectList(modelDAO.getLw(query)).stream()
                 .map(this::toDTO)
                 .toList();
     }
@@ -117,9 +119,10 @@ public class AiModelRepositoryImpl implements AiModelRepository {
             for (AiModelSceneDTO scene : model.getScenes()) {
                 AiModelSceneDO sceneEntity = toSceneDO(scene);
                 sceneEntity.setModelId(entity.getId());
-                AiModelSceneDO existing = sceneDAO.selectOne(new BaseLambdaQueryWrapper<AiModelSceneDO>()
-                        .eq(AiModelSceneDO::getModelId, entity.getId())
-                        .eq(AiModelSceneDO::getSceneCode, scene.getSceneCode()));
+                AiModelSceneQuery sceneQuery = new AiModelSceneQuery();
+                sceneQuery.setModelId(entity.getId());
+                sceneQuery.setSceneCode(scene.getSceneCode());
+                AiModelSceneDO existing = getOne(sceneDAO, sceneDAO.getLw(sceneQuery));
                 if (existing == null) {
                     sceneDAO.insert(sceneEntity);
                 } else {
@@ -132,9 +135,10 @@ public class AiModelRepositoryImpl implements AiModelRepository {
     }
 
     private void fillScenes(AiModelDTO model) {
-        List<AiModelSceneDO> scenes = sceneDAO.selectList(new BaseLambdaQueryWrapper<AiModelSceneDO>()
-                .eq(AiModelSceneDO::getModelId, model.getId())
-                .orderByAsc(AiModelSceneDO::getId));
+        AiModelSceneQuery query = new AiModelSceneQuery();
+        query.setModelId(model.getId());
+        query.setOrderByIdAsc(true);
+        List<AiModelSceneDO> scenes = sceneDAO.selectList(sceneDAO.getLw(query));
         model.setScenes(scenes.stream().map(this::toSceneDTO).toList());
     }
 

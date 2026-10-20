@@ -1,14 +1,11 @@
 package com.newzkl.platform.base.biz.content.infrastructure.adapt.repository;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRepository;
 import com.newzkl.platform.base.biz.content.infrastructure.dao.MaterialDAO;
 import com.newzkl.platform.base.biz.content.infrastructure.entity.MaterialDO;
 import com.newzkl.platform.base.biz.content.model.material.MaterialDTO;
-import com.newzkl.platform.base.biz.content.model.material.MaterialMediaType;
 import com.newzkl.platform.base.biz.content.model.material.MaterialQuery;
-import com.newzkl.platform.base.biz.content.model.material.MaterialSource;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import lombok.RequiredArgsConstructor;
@@ -20,13 +17,15 @@ import java.util.Objects;
 /**
  * 素材仓储实现
  *
- * <p>媒体类型与来源以码值落库, 出入参枚举与码值之间的转换只在本类收敛</p>
+ * <p>媒体类型与来源直接持枚举, 枚举与码值之间的转换由 {@code @EnumValue} 交给 MyBatis 处理, 本类不做翻译</p>
+ *
+ * <p>查询条件一律由 {@link MaterialDAO} 的 default getLw 方法构建</p>
  *
  * @author Reach
  */
 @Repository
 @RequiredArgsConstructor
-public class MaterialRepositoryImpl implements MaterialRepository {
+public class MaterialRepositoryImpl extends RepositorySupport implements MaterialRepository {
 
     private final MaterialDAO dao;
 
@@ -42,12 +41,10 @@ public class MaterialRepositoryImpl implements MaterialRepository {
 
     @Override
     public Page<MaterialDTO> page(Long accountId, MaterialQuery query) {
-        // 链式经过 MP 的 eq 后会退化为 LambdaQueryWrapper, 用其接收以兼容后续条件
-        LambdaQueryWrapper<MaterialDO> wrapper = new BaseLambdaQueryWrapper<MaterialDO>()
-                .eq(MaterialDO::getAccountId, accountId)
-                .eq(query.getMediaType() != null, MaterialDO::getMediaType, mediaTypeCode(query))
-                .orderByDesc(MaterialDO::getId);
-        Page<MaterialDO> page = dao.selectPage(RepositorySupport.page(query), wrapper);
+        query.setAccountId(accountId);
+        // 素材分页固定按主键倒序, 原 getLwByPage 内排序改由查询对象标记表达
+        query.setOrderByIdDesc(true);
+        Page<MaterialDO> page = dao.selectPage(RepositorySupport.page(query), dao.getLw(query));
         Page<MaterialDTO> result = new Page<>(page.getCurrent(), page.getSize(), page.getTotal());
         result.setRecords(page.getRecords().stream().map(this::toDTO).toList());
         return result;
@@ -55,15 +52,13 @@ public class MaterialRepositoryImpl implements MaterialRepository {
 
     @Override
     public int countByAccount(Long accountId) {
-        Long count = dao.selectCount(new BaseLambdaQueryWrapper<MaterialDO>()
-                .eq(MaterialDO::getAccountId, accountId));
+        Long count = dao.selectCount(dao.getLw(accountQuery(accountId)));
         return count == null ? 0 : count.intValue();
     }
 
     @Override
     public List<String> listDisplayNames(Long accountId) {
-        return dao.selectList(new BaseLambdaQueryWrapper<MaterialDO>()
-                        .eq(MaterialDO::getAccountId, accountId))
+        return dao.selectList(dao.getLw(accountQuery(accountId)))
                 .stream().map(MaterialDO::getName).filter(Objects::nonNull).toList();
     }
 
@@ -72,9 +67,9 @@ public class MaterialRepositoryImpl implements MaterialRepository {
         if (urls == null || urls.isEmpty()) {
             return List.of();
         }
-        return dao.selectList(new BaseLambdaQueryWrapper<MaterialDO>()
-                        .eq(MaterialDO::getAccountId, accountId)
-                        .in(MaterialDO::getUrl, urls))
+        MaterialQuery query = accountQuery(accountId);
+        query.setUrls(urls);
+        return dao.selectList(dao.getLw(query))
                 .stream().map(MaterialDO::getUrl).toList();
     }
 
@@ -83,28 +78,58 @@ public class MaterialRepositoryImpl implements MaterialRepository {
         if (sourceBizNos == null || sourceBizNos.isEmpty()) {
             return List.of();
         }
-        return dao.selectList(new BaseLambdaQueryWrapper<MaterialDO>()
-                        .eq(MaterialDO::getAccountId, accountId)
-                        .isNotNull(MaterialDO::getSourceBizNo)
-                        .in(MaterialDO::getSourceBizNo, sourceBizNos))
+        MaterialQuery query = accountQuery(accountId);
+        query.setSourceBizNos(sourceBizNos);
+        return dao.selectList(dao.getLw(query))
                 .stream().map(MaterialDO::getSourceBizNo).filter(Objects::nonNull).distinct().toList();
     }
 
     @Override
+    public MaterialDTO findByNo(Long accountId, String materialNo) {
+        MaterialQuery query = accountQuery(accountId);
+        query.setMaterialNo(materialNo);
+        MaterialDO entity = getOne(dao, dao.getLw(query));
+        return entity == null ? null : toDTO(entity);
+    }
+
+    @Override
+    public List<MaterialDTO> listByIds(Long accountId, List<Long> idList) {
+        if (idList == null || idList.isEmpty()) {
+            return List.of();
+        }
+        MaterialQuery query = accountQuery(accountId);
+        query.setIdList(idList);
+        return dao.selectList(dao.getLw(query))
+                .stream().map(this::toDTO).toList();
+    }
+
+    @Override
+    public List<MaterialDTO> listByIds(List<Long> idList) {
+        if (idList == null || idList.isEmpty()) {
+            return List.of();
+        }
+        return dao.selectList(new BaseLambdaQueryWrapper<MaterialDO>()
+                        .in(MaterialDO::getId, idList))
+                .stream().map(this::toDTO).toList();
+    }
+
+    @Override
     public int markDeleted(Long accountId, String materialNo) {
-        return dao.delete(new BaseLambdaQueryWrapper<MaterialDO>()
-                .eq(MaterialDO::getAccountId, accountId)
-                .eq(MaterialDO::getMaterialNo, materialNo));
+        MaterialQuery query = accountQuery(accountId);
+        query.setMaterialNo(materialNo);
+        return dao.delete(dao.getLw(query));
     }
 
     /**
-     * 取媒体类型查询码值
+     * 构造账号维度素材查询条件
      *
-     * @param query 查询条件
-     * @return 媒体类型码值, 未指定返回 null
+     * @param accountId 账号 ID
+     * @return 查询条件
      */
-    private Integer mediaTypeCode(MaterialQuery query) {
-        return query.getMediaType() == null ? null : query.getMediaType().getCode();
+    private static MaterialQuery accountQuery(Long accountId) {
+        MaterialQuery query = new MaterialQuery();
+        query.setAccountId(accountId);
+        return query;
     }
 
     /**
@@ -117,8 +142,8 @@ public class MaterialRepositoryImpl implements MaterialRepository {
         MaterialDO entity = new MaterialDO();
         entity.setMaterialNo(material.getMaterialNo());
         entity.setAccountId(material.getAccountId());
-        entity.setMediaType(material.getMediaType() == null ? null : material.getMediaType().getCode());
-        entity.setSource(material.getSource() == null ? null : material.getSource().getCode());
+        entity.setMediaType(material.getMediaType());
+        entity.setSource(material.getSource());
         entity.setName(material.getName());
         entity.setUrl(material.getUrl());
         entity.setFormat(material.getFormat());
@@ -142,8 +167,8 @@ public class MaterialRepositoryImpl implements MaterialRepository {
         material.setId(entity.getId());
         material.setMaterialNo(entity.getMaterialNo());
         material.setAccountId(entity.getAccountId());
-        material.setMediaType(MaterialMediaType.getByCode(entity.getMediaType()));
-        material.setSource(MaterialSource.getByCode(entity.getSource()));
+        material.setMediaType(entity.getMediaType());
+        material.setSource(entity.getSource());
         material.setName(entity.getName());
         material.setUrl(entity.getUrl());
         material.setFormat(entity.getFormat());

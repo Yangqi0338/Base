@@ -1,7 +1,6 @@
 package com.newzkl.platform.base.biz.finance.infrastructure.adapt.repository;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.finance.domain.adapt.repository.WithdrawRepository;
 import com.newzkl.platform.base.biz.finance.infrastructure.dao.AccountPurseRollOutDAO;
@@ -14,7 +13,6 @@ import com.newzkl.platform.base.biz.finance.model.purse.req.RollOutApplyQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.req.TripartiteWithdrawRecordQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.RollOutApplyVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.WithdrawRecordVO;
-import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.RequiredArgsConstructor;
@@ -30,7 +28,7 @@ import java.util.List;
  */
 @Repository
 @RequiredArgsConstructor
-public class WithdrawRepositoryImpl implements WithdrawRepository {
+public class WithdrawRepositoryImpl extends RepositorySupport implements WithdrawRepository {
 
     private final AccountPurseRollOutDAO rollOutDAO;
 
@@ -74,12 +72,17 @@ public class WithdrawRepositoryImpl implements WithdrawRepository {
     public boolean alterWithdrawState(AlterWithdrawStateReq req) {
         // 状态为0的才允许修改
         // 根据id修改完成时间/三方交易单号|状态
-        int affectRows = accountWithdrawRecordDAO.update(new LambdaUpdateWrapper<AccountWithdrawRecordDO>()
-                .set(AccountWithdrawRecordDO::getFinishTime, req.getFinishTime())
-                .set(AccountWithdrawRecordDO::getTripartiteTradeNo, req.getTripartiteTradeNo())
-                .set(AccountWithdrawRecordDO::getState, req.getState())
-                .eq(AccountWithdrawRecordDO::getId, req.getId())
-                .eq(req.getState() != null && req.getState() != AuditEnum.WithdrawSate.SUCCESS, AccountWithdrawRecordDO::getState, AuditEnum.WithdrawSate.AUDITING)
+        if (req.getId() == null) {
+            return false;
+        }
+        TripartiteWithdrawRecordQuery query = new TripartiteWithdrawRecordQuery();
+        query.setWithdrawId(req.getId());
+        query.setState(req.getState());
+        int affectRows = accountWithdrawRecordDAO.update(null,
+                accountWithdrawRecordDAO.getLw(query).toUpdate()
+                        .set(AccountWithdrawRecordDO::getFinishTime, req.getFinishTime())
+                        .set(AccountWithdrawRecordDO::getTripartiteTradeNo, req.getTripartiteTradeNo())
+                        .set(AccountWithdrawRecordDO::getState, req.getState())
         );
         return affectRows == 1;
     }

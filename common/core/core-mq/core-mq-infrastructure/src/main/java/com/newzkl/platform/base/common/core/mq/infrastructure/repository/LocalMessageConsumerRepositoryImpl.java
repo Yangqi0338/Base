@@ -1,12 +1,12 @@
 package com.newzkl.platform.base.common.core.mq.infrastructure.repository;
+import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.newzkl.platform.base.common.core.mq.domain.LocalMessageConsumerRepository;
 import com.newzkl.platform.base.common.core.mq.infrastructure.dao.LocalMessageConsumerDAO;
 import com.newzkl.platform.base.common.core.mq.infrastructure.entity.LocalMessageConsumerDO;
 import com.newzkl.platform.base.common.core.mq.model.dto.LocalMessageConsumerDTO;
 import com.newzkl.platform.base.common.core.mq.model.enums.MQEnum;
+import com.newzkl.platform.base.common.core.mq.model.query.LocalMessageConsumerQuery;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaUpdateWrapper;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.RequiredArgsConstructor;
@@ -20,15 +20,17 @@ import java.time.LocalDateTime;
  */
 @Repository
 @RequiredArgsConstructor
-public class LocalMessageConsumerRepositoryImpl implements LocalMessageConsumerRepository {
+public class LocalMessageConsumerRepositoryImpl extends RepositorySupport implements LocalMessageConsumerRepository {
 
     private final LocalMessageConsumerDAO localMessageConsumerDAO;
 
     @Override
     public LocalMessageConsumerDTO get(Long localMessageId, String consumerGroup) {
-        LocalMessageConsumerDO data = localMessageConsumerDAO.selectOne(new LambdaQueryWrapper<LocalMessageConsumerDO>()
-                .eq(LocalMessageConsumerDO::getLocalMessageId, localMessageId)
-                .eq(LocalMessageConsumerDO::getConsumerGroup, consumerGroup));
+        LocalMessageConsumerQuery query = new LocalMessageConsumerQuery();
+        query.setLocalMessageId(localMessageId);
+        query.setConsumerGroup(consumerGroup);
+        LocalMessageConsumerDO data = getOne(localMessageConsumerDAO,
+                localMessageConsumerDAO.getLw(query));
         return TransferUtils.transfer(data, LocalMessageConsumerDTO.class);
     }
 
@@ -59,35 +61,39 @@ public class LocalMessageConsumerRepositoryImpl implements LocalMessageConsumerR
     }
 
     private boolean claimState(Long id, LocalDateTime staleBefore) {
-        LambdaUpdateWrapper<LocalMessageConsumerDO> wrapper = new BaseLambdaUpdateWrapper<LocalMessageConsumerDO>()
-                .set(LocalMessageConsumerDO::getConsumeState, MQEnum.ConsumeState.PROCESSING)
-                .set(LocalMessageConsumerDO::getConsumeTime, LocalDateTime.now())
-                .eq(LocalMessageConsumerDO::getId, id)
-                .and(condition -> condition
-                        .eq(LocalMessageConsumerDO::getConsumeState, MQEnum.ConsumeState.WAIT)
-                        .or(or -> or.eq(LocalMessageConsumerDO::getConsumeState, MQEnum.ConsumeState.FAIL))
-                        .or(or -> or.eq(LocalMessageConsumerDO::getConsumeState, MQEnum.ConsumeState.PROCESSING)
-                                .lt(LocalMessageConsumerDO::getConsumeTime, staleBefore)));
-        return localMessageConsumerDAO.update(wrapper) > 0;
+        LocalMessageConsumerQuery query = new LocalMessageConsumerQuery();
+        query.setId(id);
+        query.setStaleBefore(staleBefore);
+        BaseLambdaUpdateWrapper<LocalMessageConsumerDO> lw = localMessageConsumerDAO
+                .getLw(query).toUpdate();
+        lw.set(LocalMessageConsumerDO::getConsumeState, MQEnum.ConsumeState.PROCESSING)
+                .set(LocalMessageConsumerDO::getConsumeTime, LocalDateTime.now());
+        return localMessageConsumerDAO.update(lw) > 0;
     }
 
     @Override
     public boolean markSuccess(Long id) {
-        return localMessageConsumerDAO.update(new BaseLambdaUpdateWrapper<LocalMessageConsumerDO>()
-                .set(LocalMessageConsumerDO::getConsumeState, MQEnum.ConsumeState.SUCCESS)
-                .set(LocalMessageConsumerDO::getConsumeTime, LocalDateTime.now())
-                .eq(LocalMessageConsumerDO::getId, id)
-                .eq(LocalMessageConsumerDO::getConsumeState, MQEnum.ConsumeState.PROCESSING)) > 0;
+        LocalMessageConsumerQuery query = new LocalMessageConsumerQuery();
+        query.setId(id);
+        query.setConsumeState(MQEnum.ConsumeState.PROCESSING);
+        BaseLambdaUpdateWrapper<LocalMessageConsumerDO> lw = localMessageConsumerDAO
+                .getLw(query).toUpdate();
+        lw.set(LocalMessageConsumerDO::getConsumeState, MQEnum.ConsumeState.SUCCESS)
+                .set(LocalMessageConsumerDO::getConsumeTime, LocalDateTime.now());
+        return localMessageConsumerDAO.update(lw) > 0;
     }
 
     @Override
     public boolean markFail(Long id, String errorMsg) {
-        return localMessageConsumerDAO.update(new BaseLambdaUpdateWrapper<LocalMessageConsumerDO>()
-                .set(LocalMessageConsumerDO::getConsumeState, MQEnum.ConsumeState.FAIL)
+        LocalMessageConsumerQuery query = new LocalMessageConsumerQuery();
+        query.setId(id);
+        query.setConsumeState(MQEnum.ConsumeState.PROCESSING);
+        BaseLambdaUpdateWrapper<LocalMessageConsumerDO> lw = localMessageConsumerDAO
+                .getLw(query).toUpdate();
+        lw.set(LocalMessageConsumerDO::getConsumeState, MQEnum.ConsumeState.FAIL)
                 .set(LocalMessageConsumerDO::getConsumeTime, LocalDateTime.now())
-                .set(LocalMessageConsumerDO::getConsumeErrorMsg, errorMsg)
-                .setIncrBy(LocalMessageConsumerDO::getConsumeErrorCount, 1)
-                .eq(LocalMessageConsumerDO::getId, id)
-                .eq(LocalMessageConsumerDO::getConsumeState, MQEnum.ConsumeState.PROCESSING)) > 0;
+                .set(LocalMessageConsumerDO::getConsumeErrorMsg, errorMsg);
+        lw.setIncrBy(LocalMessageConsumerDO::getConsumeErrorCount, 1);
+        return localMessageConsumerDAO.update(lw) > 0;
     }
 }

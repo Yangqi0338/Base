@@ -15,7 +15,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 @RequiredArgsConstructor
-public class ThirdPartyOrderRepositoryImpl implements ThirdPartyOrderRepository {
+public class ThirdPartyOrderRepositoryImpl extends RepositorySupport implements ThirdPartyOrderRepository {
 
     private final ThirdPartyOrderRecordDAO recordDAO;
 

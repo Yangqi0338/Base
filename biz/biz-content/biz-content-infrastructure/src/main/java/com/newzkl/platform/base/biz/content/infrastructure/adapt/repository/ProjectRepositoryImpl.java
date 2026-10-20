@@ -3,11 +3,12 @@ package com.newzkl.platform.base.biz.content.infrastructure.adapt.repository;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRelationRepository;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.ProjectRepository;
 import com.newzkl.platform.base.biz.content.infrastructure.dao.ProjectDAO;
-import com.newzkl.platform.base.biz.content.infrastructure.dao.ProjectVideoDAO;
 import com.newzkl.platform.base.biz.content.infrastructure.entity.ProjectDO;
-import com.newzkl.platform.base.biz.content.infrastructure.entity.ProjectVideoDO;
+import com.newzkl.platform.base.biz.content.model.material.MaterialRelationDTO;
+import com.newzkl.platform.base.biz.content.model.material.MaterialRelationType;
 import com.newzkl.platform.base.common.core.model.enums.CacheKey;
 import com.newzkl.platform.base.biz.content.model.project.query.ProjectQuery;
 import com.newzkl.platform.base.biz.content.model.project.req.ProjectSaveReq;
@@ -21,25 +22,18 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * 项目仓储实现
  *
- * <p>迁移说明:</p>
- * <ul>
- *   <li>源用 mapstruct {@code ProjectAssembler} 做 DO↔领域对象转换 (含 flags 的
- *       串/列表互转), 此处按 Base 硬规改 {@code TransferUtils} + 显式 flags 转换。</li>
- *   <li>意向态 (isInterest/interestNum) 仍存 Redis, 键与源 {@code CacheKey} 逐字一致。</li>
- *   <li>分页在本层内部执行 (Page 不外泄), 对领域层降级为 List。</li>
- * </ul>
+ * <p>分页在本层内部执行 (Page 不外泄), 对领域层降级为 List。</p>
  *
  * @author KC
  */
 @Repository
 @RequiredArgsConstructor
-public class ProjectRepositoryImpl implements ProjectRepository {
+public class ProjectRepositoryImpl extends RepositorySupport implements ProjectRepository {
 
     /**
      * 意向开关: 感兴趣
@@ -47,7 +41,7 @@ public class ProjectRepositoryImpl implements ProjectRepository {
     private static final Integer INTEREST_ON = 1;
 
     private final ProjectDAO projectDAO;
-    private final ProjectVideoDAO projectVideoDAO;
+    private final MaterialRelationRepository materialRelationRepository;
 
     @Override
     public ProjectRes detail(Long accountId, Long id) {
@@ -63,8 +57,9 @@ public class ProjectRepositoryImpl implements ProjectRepository {
 
     @Override
     public List<ProjectVideoRes> queryProjectVideos(Long projectId) {
-        return TransferUtils.transfers(
-                projectVideoDAO.selectList(projectVideoDAO.getLwByProjectId(projectId)), ProjectVideoRes::new);
+        return materialRelationRepository.listByBiz(MaterialRelationType.PROJECT_VIDEO, projectId).stream()
+                .map(this::toProjectVideoRes)
+                .toList();
     }
 
     @Override
@@ -92,10 +87,8 @@ public class ProjectRepositoryImpl implements ProjectRepository {
 
     @Override
     public void insertProjectVideos(ProjectSaveReq req, Long projectId) {
-        List<ProjectVideoDO> videoList = buildVideoList(req, projectId);
-        if (CollUtil.isNotEmpty(videoList)) {
-            projectVideoDAO.insert(videoList);
-        }
+        List<MaterialRelationDTO> relationList = buildVideoRelations(req, projectId);
+        materialRelationRepository.insertBatch(relationList);
     }
 
     @Override
@@ -111,23 +104,9 @@ public class ProjectRepositoryImpl implements ProjectRepository {
     }
 
     @Override
-    public List<Long> saveProjectVideos(ProjectSaveReq req, Long projectId) {
-        List<ProjectVideoDO> videoList = buildVideoList(req, projectId);
-        if (CollUtil.isNotEmpty(videoList)) {
-            projectVideoDAO.insertOrUpdate(videoList);
-        }
-        return videoList.stream()
-                .map(ProjectVideoDO::getId).filter(Objects::nonNull).toList();
-    }
-
-    @Override
-    public void deleteStaleVideos(Long projectId, List<Long> keepVideoIds) {
-        if (CollUtil.isEmpty(keepVideoIds)) {
-            projectVideoDAO.delete(projectVideoDAO.getLwByProjectId(projectId));
-        } else {
-            projectVideoDAO.delete(projectVideoDAO.getLwByProjectId(projectId)
-                    .notIn(ProjectVideoDO::getId, keepVideoIds));
-        }
+    public void replaceProjectVideos(ProjectSaveReq req, Long projectId) {
+        materialRelationRepository.deleteByBiz(MaterialRelationType.PROJECT_VIDEO, projectId);
+        materialRelationRepository.insertBatch(buildVideoRelations(req, projectId));
     }
 
     @Override
@@ -137,7 +116,7 @@ public class ProjectRepositoryImpl implements ProjectRepository {
 
     @Override
     public void deleteProjectVideos(Long id) {
-        projectVideoDAO.delete(projectVideoDAO.getLwByProjectId(id));
+        materialRelationRepository.deleteByBiz(MaterialRelationType.PROJECT_VIDEO, id);
     }
 
     @Override
@@ -167,30 +146,48 @@ public class ProjectRepositoryImpl implements ProjectRepository {
         listRes.setFlags(str2List(entity.getFlags()));
         listRes.setInterestNum(interestNum(id));
         listRes.setIsInterest(isInterest(accountId, id));
-        listRes.setCoverVideo(TransferUtils.transfer(
-                projectVideoDAO.selectOne(projectVideoDAO.getLwByProjectId(id).last("limit 1")),
-                ProjectVideoRes::new));
+        MaterialRelationDTO coverRelation = CollUtil.getFirst(
+                materialRelationRepository.listByBiz(MaterialRelationType.PROJECT_VIDEO, id));
+        listRes.setCoverVideo(coverRelation == null ? null : toProjectVideoRes(coverRelation));
         return listRes;
     }
 
     /**
-     * 按入参次序重排视频 index 并绑定项目 id
+     * 按入参次序构建项目视频关联 (只保存外置地址快照, 不落素材主键)
      *
      * @param req       保存请求
      * @param projectId 项目 id
-     * @return 视频数据对象列表, 永不为 null
+     * @return 关联列表, 永不为 null
      */
-    private List<ProjectVideoDO> buildVideoList(ProjectSaveReq req, Long projectId) {
+    private List<MaterialRelationDTO> buildVideoRelations(ProjectSaveReq req, Long projectId) {
         if (CollUtil.isEmpty(req.getVideoList())) {
             return List.of();
         }
         AtomicInteger index = new AtomicInteger(0);
-        return req.getVideoList().stream().map(it -> {
-            ProjectVideoDO videoDO = TransferUtils.transfer(it, ProjectVideoDO::new);
-            videoDO.setIndex(index.getAndIncrement());
-            videoDO.setProjectId(projectId);
-            return videoDO;
-        }).toList();
+        return req.getVideoList().stream().map(it -> MaterialRelationDTO.builder()
+                .bizId(projectId)
+                .type(MaterialRelationType.PROJECT_VIDEO)
+                .name(it.getName())
+                .url(it.getUrl())
+                .extra(it.getExtra())
+                .sort(index.getAndIncrement())
+                .build()).toList();
+    }
+
+    /**
+     * 关联转项目视频视图
+     *
+     * @param relation 素材关联
+     * @return 项目视频视图
+     */
+    private ProjectVideoRes toProjectVideoRes(MaterialRelationDTO relation) {
+        ProjectVideoRes res = new ProjectVideoRes();
+        res.setId(relation.getId());
+        res.setName(relation.getName());
+        res.setUrl(relation.getUrl());
+        res.setIndex(relation.getSort());
+        res.setExtra(relation.getExtra());
+        return res;
     }
 
     /**

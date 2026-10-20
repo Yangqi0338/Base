@@ -2,8 +2,6 @@ package com.newzkl.platform.base.biz.market.infrastructure.adapt.repository;
 import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.MarketRepository;
 import com.newzkl.platform.base.biz.market.infrastructure.dao.MarketRelationDAO;
@@ -14,6 +12,7 @@ import com.newzkl.platform.base.biz.market.model.vo.relation.MarketRelationExpan
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.biz.market.model.dto.market.MarketBindDTO;
 import com.newzkl.platform.base.biz.market.model.dto.market.MarketDTO;
+import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsRelationQuery;
 import com.newzkl.platform.base.biz.market.model.query.market.AppBindMarketGoodsPageQuery;
 import com.newzkl.platform.base.biz.market.model.query.market.MarketQuery;
 import com.newzkl.platform.base.biz.market.model.req.market.BindMarketListReq;
@@ -38,7 +37,7 @@ import java.util.stream.Collectors;
 
 @Repository
 @RequiredArgsConstructor
-public class MarketRepositoryImpl implements MarketRepository {
+public class MarketRepositoryImpl extends RepositorySupport implements MarketRepository {
 
     private final MarketRelationDAO marketRelationDAO;
     private final MarketDAO marketDAO;
@@ -77,12 +76,16 @@ public class MarketRepositoryImpl implements MarketRepository {
 
     @Override
     public MarketBindDTO queryAccountIsBindMarket(ClientBindMarketReq req) {
-        return marketRelationDAO.selectList(
-                        new LambdaQueryWrapper<MarketRelationDO>()
-                                .eq(MarketRelationDO::getMarketId, req.getMarketId())
-                                .eq(MarketRelationDO::getRelationType, GoodsRelationEnum.GoodsRelation.MARKET_CHANNEL)
-                                .eq(MarketRelationDO::getTargetId, req.getUserId())
-                ).stream().findFirst()
+        if (req.getMarketId() == null || req.getUserId() == null) {
+            return null;
+        }
+        GoodsRelationQuery query = new GoodsRelationQuery();
+        query.setMarketId(req.getMarketId());
+        query.setTargetId(req.getUserId());
+        query.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_CHANNEL);
+        // 原按绑定关系查询无排序, 复用 getLw 时关闭默认 id 排序保持旧 SQL
+        query.setIdSortEnabled(false);
+        return marketRelationDAO.selectList(marketRelationDAO.getLw(query)).stream().findFirst()
                 .map(this::bind2DTO)
                 .orElse(null);
     }
@@ -136,11 +139,15 @@ public class MarketRepositoryImpl implements MarketRepository {
 
     @Override
     public void alterMarketData(UpdateMarketDataReq req) {
+        if (req.getMarketId() == null) {
+            return;
+        }
         MarketEnum.NumType type = req.getType();
         Integer alterNum = req.getAlterNum();
-        marketDAO.update(
-                new LambdaUpdateWrapper<MarketDO>()
-                        .eq(MarketDO::getId, req.getMarketId())
+        MarketQuery marketQuery = new MarketQuery();
+        marketQuery.setId(req.getMarketId());
+        marketDAO.update(null,
+                marketDAO.getLw(marketQuery).toUpdate()
                         // IFNULL 自愈存量 NULL 行: NULL + n 在 MySQL 中仍为 NULL, 会表现为计数不累加
                         .setSql(type == MarketEnum.NumType.SUB_BIND_NUM, "sub_bind_num = IFNULL(sub_bind_num, 0) + " + alterNum)
                         .setSql(type == MarketEnum.NumType.SELL_NUM, "sell_num = IFNULL(sell_num, 0) + " + alterNum)
@@ -158,11 +165,15 @@ public class MarketRepositoryImpl implements MarketRepository {
     @Override
     public List<BindMarketVO> queryBindMarket(BindMarketListReq req) {
         // 1. 查询符合条件的绑定记录，获取 market_id 列表
-        List<MarketRelationDO> binds = marketRelationDAO.selectList(
-                new LambdaQueryWrapper<MarketRelationDO>()
-                        .eq(MarketRelationDO::getTargetId, req.getBindAccountId())
-                        .eq(MarketRelationDO::getRelationType, GoodsRelationEnum.GoodsRelation.MARKET_CHANNEL)
-        );
+        if (req.getBindAccountId() == null) {
+            return Collections.emptyList();
+        }
+        GoodsRelationQuery bindQuery = new GoodsRelationQuery();
+        bindQuery.setTargetId(req.getBindAccountId());
+        bindQuery.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_CHANNEL);
+        // 原按绑定账号查询无排序, 复用 getLw 时关闭默认 id 排序保持旧 SQL
+        bindQuery.setIdSortEnabled(false);
+        List<MarketRelationDO> binds = marketRelationDAO.selectList(marketRelationDAO.getLw(bindQuery));
         if (CollectionUtils.isEmpty(binds)) {
             return Collections.emptyList();
         }
@@ -214,13 +225,15 @@ public class MarketRepositoryImpl implements MarketRepository {
 
     @Override
     public List<MarketUserVO> queryMarketUser(MarketUserReq req) {
-        return marketRelationDAO.selectList(
-                new LambdaQueryWrapper<MarketRelationDO>()
-                        .eq(MarketRelationDO::getMarketId, req.getMarketId())
-                        .eq(MarketRelationDO::getRelationType, GoodsRelationEnum.GoodsRelation.MARKET_CHANNEL)
-                        .in(!CollectionUtils.isEmpty(req.getUserIds()), MarketRelationDO::getTargetId, req.getUserIds())
-                        .orderByDesc(MarketRelationDO::getId)
-        ).stream().map(bind -> {
+        if (req.getMarketId() == null) {
+            return Collections.emptyList();
+        }
+        GoodsRelationQuery query = new GoodsRelationQuery();
+        query.setMarketId(req.getMarketId());
+        query.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_CHANNEL);
+        query.setTargetIdList(req.getUserIds());
+        // 与原 getLwByMarketUser 一致: 默认 id 降序
+        return marketRelationDAO.selectList(marketRelationDAO.getLw(query)).stream().map(bind -> {
             MarketUserVO vo = new MarketUserVO();
             vo.setId(bind.getId());
             vo.setClientId(bind.getTargetId());

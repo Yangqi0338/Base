@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.ai.infrastructure.adapt.repository;
+import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiCallLogRepository;
 import com.newzkl.platform.base.biz.ai.infrastructure.dao.AiCallLogDAO;
@@ -18,7 +19,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class AiCallLogRepositoryImpl implements AiCallLogRepository {
+public class AiCallLogRepositoryImpl extends RepositorySupport implements AiCallLogRepository {
 
     /** 错误信息入库长度上限
      */

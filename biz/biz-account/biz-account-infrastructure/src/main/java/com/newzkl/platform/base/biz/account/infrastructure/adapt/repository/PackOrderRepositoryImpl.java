@@ -21,14 +21,11 @@ import java.util.List;
 /**
  * 入会礼包订单仓储实现
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.infrastructure.repository.PackOrderRepositoryImpl}。
- * 旧 Assembler/XML 转换 + PageHelper 分页改为 {@code TransferUtils} + MyBatis-Plus {@code Page}。</p>
- *
  * @author KC
  */
 @Repository
 @RequiredArgsConstructor
-public class PackOrderRepositoryImpl implements PackOrderRepository {
+public class PackOrderRepositoryImpl extends RepositorySupport implements PackOrderRepository {
 
     private final PackOrderDAO packOrderDAO;
 

@@ -8,7 +8,6 @@ import com.newzkl.platform.base.biz.ai.infrastructure.entity.AiTaskCallLogDO;
 import com.newzkl.platform.base.biz.ai.model.calllog.AiTaskCallLogDTO;
 import com.newzkl.platform.base.biz.ai.model.calllog.AiTaskCallLogQuery;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
-import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -18,7 +17,7 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 @RequiredArgsConstructor
-public class AiTaskCallLogRepositoryImpl implements AiTaskCallLogRepository {
+public class AiTaskCallLogRepositoryImpl extends RepositorySupport implements AiTaskCallLogRepository {
 
     private final AiTaskCallLogDAO dao;
 
@@ -31,19 +30,7 @@ public class AiTaskCallLogRepositoryImpl implements AiTaskCallLogRepository {
 
     @Override
     public Page<AiTaskCallLogDTO> page(AiTaskCallLogQuery query) {
-        Page<AiTaskCallLogDO> doPage = dao.selectPage(RepositorySupport.page(query),
-                new BaseLambdaQueryWrapper<AiTaskCallLogDO>()
-                        // Base 扩展方法必须写在继承方法之前: 链式经过 eq 后会退化为 LambdaQueryWrapper, 再调 notEmptyEq 会编译不过
-                        .notEmptyEq(AiTaskCallLogDO::getModel, query.getModel())
-                        .notEmptyEq(AiTaskCallLogDO::getScene, query.getScene())
-                        .eq(query.getBizType() != null, AiTaskCallLogDO::getBizType,
-                                query.getBizType() != null ? query.getBizType().name() : null)
-                        .eq(query.getAccountId() != null, AiTaskCallLogDO::getAccountId, query.getAccountId())
-                        .eq(query.getStatus() != null, AiTaskCallLogDO::getStatus,
-                                query.getStatus() != null ? query.getStatus().getCode() : null)
-                        .ge(query.getBeginTime() != null, AiTaskCallLogDO::getCreateTime, query.getBeginTime())
-                        .le(query.getEndTime() != null, AiTaskCallLogDO::getCreateTime, query.getEndTime())
-                        .orderByDesc(AiTaskCallLogDO::getId));
+        Page<AiTaskCallLogDO> doPage = dao.selectPage(RepositorySupport.page(query), dao.getLw(query));
         Page<AiTaskCallLogDTO> dtoPage = new Page<>(doPage.getCurrent(), doPage.getSize(), doPage.getTotal());
         dtoPage.setRecords(doPage.getRecords().stream().map(AiTaskCallLogRepositoryImpl::toDTO).toList());
         return dtoPage;

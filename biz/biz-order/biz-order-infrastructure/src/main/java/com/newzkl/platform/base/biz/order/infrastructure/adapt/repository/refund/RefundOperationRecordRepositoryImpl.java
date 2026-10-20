@@ -1,7 +1,5 @@
 package com.newzkl.platform.base.biz.order.infrastructure.adapt.repository.refund;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.RefundOperationRecordRepository;
 import com.newzkl.platform.base.biz.order.infrastructure.dao.refund.RefundOperationRecordDAO;
@@ -13,6 +11,7 @@ import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -22,7 +21,7 @@ import java.util.List;
  * @since 2026-01-23
  */
 @Repository
-public class RefundOperationRecordRepositoryImpl implements RefundOperationRecordRepository {
+public class RefundOperationRecordRepositoryImpl extends RepositorySupport implements RefundOperationRecordRepository {
 
     @Autowired
     private RefundOperationRecordDAO refundOperationRecordDAO;
@@ -37,11 +36,15 @@ public class RefundOperationRecordRepositoryImpl implements RefundOperationRecor
 
     @Override
     public List<RefundOperationRecordDTO> listByRefundId(Long refundId) {
-        LambdaQueryWrapper<RefundOperationRecordDO> wrapper = Wrappers.lambdaQuery();
-        wrapper.eq(RefundOperationRecordDO::getRefundId, refundId);
-        
-        List<RefundOperationRecordDO> doList = refundOperationRecordDAO.selectList(wrapper);
-        
+        if (refundId == null) {
+            // 原 eq(refund_id, null) 恒不命中, 保持空列表
+            return Collections.emptyList();
+        }
+        RefundOperationRecordQuery query = new RefundOperationRecordQuery();
+        query.setRefundId(refundId);
+        List<RefundOperationRecordDO> doList = refundOperationRecordDAO.selectList(
+                refundOperationRecordDAO.getLw(query));
+
         return TransferUtils.transfers(doList, RefundOperationRecordDTO.class);
     }
 

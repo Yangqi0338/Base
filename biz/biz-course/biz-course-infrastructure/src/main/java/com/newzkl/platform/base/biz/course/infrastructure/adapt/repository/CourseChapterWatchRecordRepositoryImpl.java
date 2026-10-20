@@ -10,7 +10,6 @@ import com.newzkl.platform.base.biz.course.model.watch.res.CourseChapterWatchRec
 import com.newzkl.platform.base.biz.course.model.watch.res.CourseWatchStatisticRes;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
-import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -27,7 +26,7 @@ import java.util.List;
  */
 @Repository
 @RequiredArgsConstructor
-public class CourseChapterWatchRecordRepositoryImpl implements CourseChapterWatchRecordRepository {
+public class CourseChapterWatchRecordRepositoryImpl extends RepositorySupport implements CourseChapterWatchRecordRepository {
 
     private final CourseChapterWatchRecordDAO courseChapterWatchRecordDAO;
 
@@ -53,11 +52,12 @@ public class CourseChapterWatchRecordRepositoryImpl implements CourseChapterWatc
         if (userId == null || courseChapterId == null) {
             return null;
         }
-        BaseLambdaQueryWrapper<CourseChapterWatchRecordDO> wrapper =
-                new BaseLambdaQueryWrapper<CourseChapterWatchRecordDO>()
-                        .notNullEq(CourseChapterWatchRecordDO::getUserId, userId)
-                        .notNullEq(CourseChapterWatchRecordDO::getCourseChapterId, courseChapterId);
-        return TransferUtils.transfer(courseChapterWatchRecordDAO.selectOne(wrapper.last("limit 1")), CourseChapterWatchRecordRes::new);
+        CourseChapterWatchRecordQuery query = new CourseChapterWatchRecordQuery();
+        query.setUserId(userId);
+        query.setCourseChapterId(courseChapterId);
+        return TransferUtils.transfer(getOne(courseChapterWatchRecordDAO,
+                courseChapterWatchRecordDAO.getLw(query)),
+                CourseChapterWatchRecordRes::new);
     }
 
     @Override
@@ -69,12 +69,13 @@ public class CourseChapterWatchRecordRepositoryImpl implements CourseChapterWatc
 
     @Override
     public List<CourseChapterWatchRecordRes> listWatchedByUserIdAndCourseId(Long userId, Long courseId) {
-        BaseLambdaQueryWrapper<CourseChapterWatchRecordDO> wrapper =
-                new BaseLambdaQueryWrapper<CourseChapterWatchRecordDO>()
-                        .notNullEq(CourseChapterWatchRecordDO::getUserId, userId)
-                        .notNullEq(CourseChapterWatchRecordDO::getCourseId, courseId)
-                        .notNullEq(CourseChapterWatchRecordDO::getIsWatched, 1);
-        return TransferUtils.transfers(courseChapterWatchRecordDAO.selectList(wrapper), CourseChapterWatchRecordRes.class);
+        CourseChapterWatchRecordQuery query = new CourseChapterWatchRecordQuery();
+        query.setUserId(userId);
+        query.setCourseId(courseId);
+        query.setIsWatched(1);
+        return TransferUtils.transfers(
+                courseChapterWatchRecordDAO.selectList(courseChapterWatchRecordDAO.getLw(query)),
+                CourseChapterWatchRecordRes.class);
     }
 
     @Override

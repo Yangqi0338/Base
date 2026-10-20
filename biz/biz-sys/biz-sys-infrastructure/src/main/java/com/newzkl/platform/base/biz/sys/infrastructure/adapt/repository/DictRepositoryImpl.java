@@ -1,5 +1,4 @@
 package com.newzkl.platform.base.biz.sys.infrastructure.adapt.repository;
-import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -23,7 +22,7 @@ import java.util.List;
  */
 @Repository
 @RequiredArgsConstructor
-public class DictRepositoryImpl implements DictRepository {
+public class DictRepositoryImpl extends RepositorySupport implements DictRepository {
 
     private final DictDAO dictDAO;
 
@@ -51,8 +50,9 @@ public class DictRepositoryImpl implements DictRepository {
 
     @Override
     public DictRes dictVOByCode(Long code) {
-        DictDO dictDO = dictDAO.selectOne(new BaseLambdaQueryWrapper<DictDO>()
-                .eq(DictDO::getCode, code));
+        DictQuery query = new DictQuery();
+        query.setCode(code);
+        DictDO dictDO = dictDAO.selectOne(dictDAO.getLw(query));
         return TransferUtils.transfer(dictDO, DictRes::new);
     }
 
@@ -64,17 +64,13 @@ public class DictRepositoryImpl implements DictRepository {
 
     @Override
     public DictRes dictVOLock(Long id) {
-        DictDO dictDO = dictDAO.selectOne(new BaseLambdaQueryWrapper<DictDO>()
-                .eq(DictDO::getId, id)
-                .last("for update"));
+        DictDO dictDO = dictDAO.selectOne(dictDAO.getLwByIdForUpdate(id));
         return TransferUtils.transfer(dictDO, DictRes::new);
     }
 
     @Override
     public DictRes dictVOByCodeLock(Long code) {
-        DictDO dictDO = dictDAO.selectOne(new BaseLambdaQueryWrapper<DictDO>()
-                .eq(DictDO::getCode, code)
-                .last("for update"));
+        DictDO dictDO = dictDAO.selectOne(dictDAO.getLwByCodeForUpdate(code));
         return TransferUtils.transfer(dictDO, DictRes::new);
     }
 }

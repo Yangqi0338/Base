@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.order.infrastructure.adapt.repository.address;
 
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.ShipAddressRepository;
 import com.newzkl.platform.base.biz.order.infrastructure.dao.ShipAddressDAO;
@@ -20,15 +19,11 @@ import java.util.List;
 /**
  * 收货地址仓储实现
  *
- * <p>迁移自旧 {@code com.zkl.scm.user.infrastructure.repository.ShipAddressRepositoryImpl}。
- * 旧 mapper xml 的 {@code setOtherNotDefault} 自定义 SQL 改用 MyBatis-Plus
- * {@code LambdaUpdateWrapper} 表达, 本仓不写 mapper xml。</p>
- *
  * @author KC
  */
 @Repository
 @RequiredArgsConstructor
-public class ShipAddressRepositoryImpl implements ShipAddressRepository {
+public class ShipAddressRepositoryImpl extends RepositorySupport implements ShipAddressRepository {
 
     private final ShipAddressDAO shipAddressDAO;
 
@@ -73,11 +68,11 @@ public class ShipAddressRepositoryImpl implements ShipAddressRepository {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void setOtherNotDefault(AccountEnum.Identity identity, Long accountId, Long shipAddressId) {
-        LambdaUpdateWrapper<ShipAddressDO> updateWrapper = new LambdaUpdateWrapper<>();
-        updateWrapper.set(ShipAddressDO::getIsDefault, CommonEnum.YesOrNo.NO.getCode())
-                .eq(ShipAddressDO::getIdentity, identity)
-                .eq(ShipAddressDO::getAccountId, accountId)
-                .ne(ShipAddressDO::getId, shipAddressId);
-        shipAddressDAO.update(null, updateWrapper);
+        ShipAddressQuery query = new ShipAddressQuery();
+        query.setIdentity(identity);
+        query.setAccountId(accountId);
+        query.setNotId(shipAddressId);
+        shipAddressDAO.update(null, shipAddressDAO.getLw(query).toUpdate()
+                .set(ShipAddressDO::getIsDefault, CommonEnum.YesOrNo.NO));
     }
 }

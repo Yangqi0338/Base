@@ -10,7 +10,6 @@ import com.newzkl.platform.base.biz.auth.model.permission.dto.RoleDTO;
 import com.newzkl.platform.base.biz.auth.model.permission.req.RoleQuery;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -25,7 +24,7 @@ import java.util.List;
  */
 @Repository
 @RequiredArgsConstructor
-public class RoleRepositoryImpl implements RoleRepository {
+public class RoleRepositoryImpl extends RepositorySupport implements RoleRepository {
 
     private final RoleDAO roleDAO;
 
@@ -53,17 +52,18 @@ public class RoleRepositoryImpl implements RoleRepository {
 
     @Override
     public RoleDTO getByCode(AccountEnum.Client client, String code) {
-        RoleDO entity = roleDAO.selectOne(new BaseLambdaQueryWrapper<RoleDO>()
-                .notNullEq(RoleDO::getClient, client)
-                .eq(RoleDO::getCode, code));
+        RoleQuery query = new RoleQuery();
+        query.setClient(client);
+        query.setCodeList(CollUtil.newArrayList(code));
+        RoleDO entity = roleDAO.selectOne(roleDAO.getLw(query));
         return TransferUtils.transfer(entity, RoleDTO::new);
     }
 
     @Override
     public List<RoleDTO> listAll(AccountEnum.Client client) {
-        return TransferUtils.transfers(
-                roleDAO.selectList(new BaseLambdaQueryWrapper<RoleDO>().notNullEq(RoleDO::getClient, client)),
-                RoleDTO::new);
+        RoleQuery query = new RoleQuery();
+        query.setClient(client);
+        return TransferUtils.transfers(roleDAO.selectList(roleDAO.getLw(query)), RoleDTO::new);
     }
 
     @Override

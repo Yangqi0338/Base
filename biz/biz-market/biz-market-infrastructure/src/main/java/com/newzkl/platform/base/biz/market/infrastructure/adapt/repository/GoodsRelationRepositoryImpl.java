@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.market.infrastructure.adapt.repository;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.GoodsRelationRepository;
 import com.newzkl.platform.base.biz.market.infrastructure.dao.MarketRelationDAO;
@@ -39,7 +38,7 @@ import java.util.stream.Collectors;
  */
 @Repository
 @RequiredArgsConstructor
-public class GoodsRelationRepositoryImpl implements GoodsRelationRepository {
+public class GoodsRelationRepositoryImpl extends RepositorySupport implements GoodsRelationRepository {
 
     private final MarketRelationDAO marketRelationDAO;
 
@@ -93,11 +92,12 @@ public class GoodsRelationRepositoryImpl implements GoodsRelationRepository {
         if (spuId == null) {
             return new ArrayList<>();
         }
-        List<MarketRelationDO> relations = marketRelationDAO.selectList(
-                new LambdaQueryWrapper<MarketRelationDO>()
-                        .eq(MarketRelationDO::getTargetId, spuId)
-                        .eq(MarketRelationDO::getRelationType, GoodsRelationEnum.GoodsRelation.MARKET_GOODS)
-        );
+        GoodsRelationQuery targetQuery = new GoodsRelationQuery();
+        targetQuery.setTargetId(spuId);
+        targetQuery.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_GOODS);
+        // 原按 targetId 查询无排序, 复用 getLw 时关闭默认 id 排序保持旧 SQL
+        targetQuery.setIdSortEnabled(false);
+        List<MarketRelationDO> relations = marketRelationDAO.selectList(marketRelationDAO.getLw(targetQuery));
         List<Long> marketIdList = relations.stream()
                 .map(MarketRelationDO::getMarketId)
                 .filter(Objects::nonNull)
@@ -106,11 +106,12 @@ public class GoodsRelationRepositoryImpl implements GoodsRelationRepository {
         if (CollectionUtils.isEmpty(marketIdList)) {
             return new ArrayList<>();
         }
-        List<MarketRelationDO> binds = marketRelationDAO.selectList(
-                new LambdaQueryWrapper<MarketRelationDO>()
-                        .in(MarketRelationDO::getMarketId, marketIdList)
-                        .eq(MarketRelationDO::getRelationType, GoodsRelationEnum.GoodsRelation.MARKET_CHANNEL)
-        );
+        GoodsRelationQuery marketQuery = new GoodsRelationQuery();
+        marketQuery.setMarketIdList(marketIdList);
+        marketQuery.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_CHANNEL);
+        // 原按 marketIdList 查询无排序, 复用 getLw 时关闭默认 id 排序保持旧 SQL
+        marketQuery.setIdSortEnabled(false);
+        List<MarketRelationDO> binds = marketRelationDAO.selectList(marketRelationDAO.getLw(marketQuery));
         return binds.stream()
                 .map(MarketRelationDO::getTargetId)
                 .filter(targetId -> targetId != null && targetId > 0)

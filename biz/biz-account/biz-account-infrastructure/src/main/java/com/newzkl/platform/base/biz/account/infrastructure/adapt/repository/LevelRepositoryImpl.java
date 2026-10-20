@@ -18,15 +18,11 @@ import java.util.List;
 /**
  * 等级仓储实现
  *
- * <p>迁移自旧 {@code com.zkl.scm.user.infrastructure.repository.LevelRepositoryImpl}。
- * 旧实现手工判空后走 insert / updateByPrimaryKeySelective, 本仓统一用
- * MyBatis-Plus {@code insertOrUpdate} 表达同一语义。</p>
- *
  * @author KC
  */
 @Repository("accountLevelRepositoryImpl")
 @RequiredArgsConstructor
-public class LevelRepositoryImpl implements LevelRepository {
+public class LevelRepositoryImpl extends RepositorySupport implements LevelRepository {
 
     private final AccountLevelDAO levelDAO;
 

@@ -1,12 +1,13 @@
 package com.newzkl.platform.base.biz.ai.infrastructure.adapt.repository;
+import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiMediaPriceRepository;
 import com.newzkl.platform.base.biz.ai.infrastructure.dao.AiMediaPriceDAO;
 import com.newzkl.platform.base.biz.ai.infrastructure.entity.AiMediaPriceDO;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceDTO;
+import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceQuery;
 import com.newzkl.platform.base.common.core.model.money.Money;
-import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
@@ -18,7 +19,7 @@ import java.util.List;
  */
 @Repository
 @RequiredArgsConstructor
-public class AiMediaPriceRepositoryImpl implements AiMediaPriceRepository {
+public class AiMediaPriceRepositoryImpl extends RepositorySupport implements AiMediaPriceRepository {
 
     private final AiMediaPriceDAO dao;
 
@@ -34,8 +35,7 @@ public class AiMediaPriceRepositoryImpl implements AiMediaPriceRepository {
 
     @Override
     public AiMediaPriceDTO find(AiEnum.MediaPriceCode code) {
-        AiMediaPriceDO entity = dao.selectOne(new BaseLambdaQueryWrapper<AiMediaPriceDO>()
-                .eq(AiMediaPriceDO::getPriceCode, code.name()));
+        AiMediaPriceDO entity = getOne(dao, dao.getLw(priceCodeQuery(code.name())));
         return entity == null ? null : toDTO(entity);
     }
 
@@ -46,13 +46,24 @@ public class AiMediaPriceRepositoryImpl implements AiMediaPriceRepository {
         entity.setPriceCode(priceCode);
         entity.setModelCost(price.getModelCost());
         entity.setUnitPrice(price.getUnitPrice());
-        boolean exists = dao.selectOne(new BaseLambdaQueryWrapper<AiMediaPriceDO>()
-                .eq(AiMediaPriceDO::getPriceCode, priceCode)) != null;
+        AiMediaPriceQuery query = priceCodeQuery(priceCode);
+        boolean exists = getOne(dao, dao.getLw(query)) != null;
         if (exists) {
-            return dao.update(entity, new BaseLambdaQueryWrapper<AiMediaPriceDO>()
-                    .eq(AiMediaPriceDO::getPriceCode, priceCode));
+            return dao.update(entity, dao.getLw(query));
         }
         return dao.insert(entity);
+    }
+
+    /**
+     * 按价格档位编码构造查询条件
+     *
+     * @param priceCode 价格档位编码
+     * @return 查询条件
+     */
+    private AiMediaPriceQuery priceCodeQuery(String priceCode) {
+        AiMediaPriceQuery query = new AiMediaPriceQuery();
+        query.setPriceCode(priceCode);
+        return query;
     }
 
     private AiMediaPriceDTO toDTO(AiMediaPriceDO entity) {

@@ -13,7 +13,6 @@ import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.auth.PermissionEnum;
 import com.newzkl.platform.base.biz.auth.model.permission.dto.PermissionDTO;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
-import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
@@ -27,7 +26,7 @@ import java.util.List;
  */
 @Repository
 @RequiredArgsConstructor
-public class PermissionRepositoryImpl implements PermissionRepository {
+public class PermissionRepositoryImpl extends RepositorySupport implements PermissionRepository {
 
     private final PermissionDAO permissionDAO;
 
@@ -58,15 +57,19 @@ public class PermissionRepositoryImpl implements PermissionRepository {
 
     @Override
     public PermissionDTO getByCode(AccountEnum.Client client, String code) {
-        PermissionDO entity = permissionDAO.selectOne(new BaseLambdaQueryWrapper<PermissionDO>()
-                .notNullEq(PermissionDO::getClient, client)
-                .eq(PermissionDO::getCode, code));
+        PermissionQuery query = new PermissionQuery();
+        query.setClient(client);
+        query.setCode(code);
+        PermissionDO entity = permissionDAO.selectOne(permissionDAO.getLw(query));
         return TransferUtils.transfer(entity, PermissionDTO::new);
     }
 
     @Override
     public List<PermissionDTO> listByType(AccountEnum.Client client, PermissionEnum.Type type) {
-        List<PermissionDO> list = permissionDAO.selectList(permissionDAO.getLw(client, type));
+        PermissionQuery query = new PermissionQuery();
+        query.setClient(client);
+        query.setType(type);
+        List<PermissionDO> list = permissionDAO.selectList(permissionDAO.getLw(query));
         return TransferUtils.transfers(list, PermissionDTO::new);
     }
 
@@ -83,7 +86,9 @@ public class PermissionRepositoryImpl implements PermissionRepository {
         if (CollUtil.isEmpty(codes)) {
             return List.of();
         }
-        return TransferUtils.transfers(permissionDAO.selectList(permissionDAO.getLwByCodes(codes)), PermissionDTO::new);
+        PermissionQuery query = new PermissionQuery();
+        query.setCodes(codes);
+        return TransferUtils.transfers(permissionDAO.selectList(permissionDAO.getLw(query)), PermissionDTO::new);
     }
 
     @Override

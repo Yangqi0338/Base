@@ -1,6 +1,6 @@
 package com.newzkl.platform.base.biz.user.infrastructure.adapt.repository;
+import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.user.domain.adapt.repository.UserFollowRepository;
 import com.newzkl.platform.base.biz.user.infrastructure.dao.UserFollowDAO;
@@ -22,13 +22,13 @@ import java.util.stream.Collectors;
  * 用户关注仓储实现
  *
  * <p>迁移说明：findFollowingPage/findFollowerPage 保留 Page 分页壳直返，
- * infra 手动 new Page 执行分页。</p>
+ * 分页对象统一由 {@link RepositorySupport#page} 构造。</p>
  *
  * @author sijiwang
  */
 @Repository
 @RequiredArgsConstructor
-public class UserFollowRepositoryImpl implements UserFollowRepository {
+public class UserFollowRepositoryImpl extends RepositorySupport implements UserFollowRepository {
 
     @Resource
     private UserFollowDAO userFollowDAO;
@@ -78,65 +78,70 @@ public class UserFollowRepositoryImpl implements UserFollowRepository {
 
     @Override
     public boolean delete(Long follower, Long following) {
-        int rows = userFollowDAO.delete(new LambdaQueryWrapper<UserFollowDO>()
-                .eq(UserFollowDO::getFollowerId, follower)
-                .eq(UserFollowDO::getFollowingId, following));
-        return rows > 0;
+        UserFollowQuery query = new UserFollowQuery();
+        query.setFollowerId(follower);
+        query.setFollowingId(following);
+        return userFollowDAO.delete(userFollowDAO.getLw(query)) > 0;
     }
 
     @Override
     public boolean isFollowed(Long follower, Long following) {
-        Long count = userFollowDAO.selectCount(new LambdaQueryWrapper<UserFollowDO>()
-                .eq(UserFollowDO::getFollowerId, follower)
-                .eq(UserFollowDO::getFollowingId, following));
+        UserFollowQuery query = new UserFollowQuery();
+        query.setFollowerId(follower);
+        query.setFollowingId(following);
+        Long count = userFollowDAO.selectCount(userFollowDAO.getLw(query));
         return count != null && count > 0;
     }
 
     @Override
     public List<UserFollowDTO> findFollowingList(Long follower) {
-        List<UserFollowDO> doList = userFollowDAO.selectList(new LambdaQueryWrapper<UserFollowDO>()
-                .eq(UserFollowDO::getFollowerId, follower)
-                .orderByDesc(UserFollowDO::getId));
+        UserFollowQuery query = new UserFollowQuery();
+        query.setFollowerId(follower);
+        query.setOrderByIdDesc(Boolean.TRUE);
+        List<UserFollowDO> doList = userFollowDAO.selectList(userFollowDAO.getLw(query));
         return doList.stream().map(this::toDomain).collect(Collectors.toList());
     }
 
     @Override
     public Page<UserFollowDTO> findFollowingPage(UserFollowQuery query) {
-        Page<UserFollowDO> page = new Page<>(query.getPageNo(), query.getPageSize());
-        Page<UserFollowDO> doPage = userFollowDAO.selectPage(page, new LambdaQueryWrapper<UserFollowDO>()
-                .eq(UserFollowDO::getFollowerId, query.getUserId())
-                .orderByDesc(UserFollowDO::getId));
+        query.setFollowerId(query.getUserId());
+        query.setOrderByIdDesc(Boolean.TRUE);
+        Page<UserFollowDO> doPage = userFollowDAO.selectPage(RepositorySupport.page(query),
+                userFollowDAO.getLw(query));
         return TransferUtils.transferPage(doPage, this::toDomain);
     }
 
     @Override
     public List<UserFollowDTO> findFollowerList(Long following) {
-        List<UserFollowDO> doList = userFollowDAO.selectList(new LambdaQueryWrapper<UserFollowDO>()
-                .eq(UserFollowDO::getFollowingId, following)
-                .orderByDesc(UserFollowDO::getId));
+        UserFollowQuery query = new UserFollowQuery();
+        query.setFollowingId(following);
+        query.setOrderByIdDesc(Boolean.TRUE);
+        List<UserFollowDO> doList = userFollowDAO.selectList(userFollowDAO.getLw(query));
         return doList.stream().map(this::toDomain).collect(Collectors.toList());
     }
 
     @Override
     public Page<UserFollowDTO> findFollowerPage(UserFollowQuery query) {
-        Page<UserFollowDO> page = new Page<>(query.getPageNo(), query.getPageSize());
-        Page<UserFollowDO> doPage = userFollowDAO.selectPage(page, new LambdaQueryWrapper<UserFollowDO>()
-                .eq(UserFollowDO::getFollowingId, query.getUserId())
-                .orderByDesc(UserFollowDO::getId));
+        query.setFollowingId(query.getUserId());
+        query.setOrderByIdDesc(Boolean.TRUE);
+        Page<UserFollowDO> doPage = userFollowDAO.selectPage(RepositorySupport.page(query),
+                userFollowDAO.getLw(query));
         return TransferUtils.transferPage(doPage, this::toDomain);
     }
 
     @Override
     public int countFollowing(Long follower) {
-        Long count = userFollowDAO.selectCount(new LambdaQueryWrapper<UserFollowDO>()
-                .eq(UserFollowDO::getFollowerId, follower));
+        UserFollowQuery query = new UserFollowQuery();
+        query.setFollowerId(follower);
+        Long count = userFollowDAO.selectCount(userFollowDAO.getLw(query));
         return count != null ? count.intValue() : 0;
     }
 
     @Override
     public int countFollower(Long following) {
-        Long count = userFollowDAO.selectCount(new LambdaQueryWrapper<UserFollowDO>()
-                .eq(UserFollowDO::getFollowingId, following));
+        UserFollowQuery query = new UserFollowQuery();
+        query.setFollowingId(following);
+        Long count = userFollowDAO.selectCount(userFollowDAO.getLw(query));
         return count != null ? count.intValue() : 0;
     }
 
@@ -145,9 +150,10 @@ public class UserFollowRepositoryImpl implements UserFollowRepository {
         if (followerId == null || followingIds == null || followingIds.isEmpty()) {
             return new HashSet<>();
         }
-        List<UserFollowDO> followList = userFollowDAO.selectList(new LambdaQueryWrapper<UserFollowDO>()
-                .eq(UserFollowDO::getFollowerId, followerId)
-                .in(UserFollowDO::getFollowingId, followingIds));
+        UserFollowQuery query = new UserFollowQuery();
+        query.setFollowerId(followerId);
+        query.setFollowingIds(followingIds);
+        List<UserFollowDO> followList = userFollowDAO.selectList(userFollowDAO.getLw(query));
         return followList.stream()
                 .map(UserFollowDO::getFollowingId)
                 .collect(Collectors.toSet());

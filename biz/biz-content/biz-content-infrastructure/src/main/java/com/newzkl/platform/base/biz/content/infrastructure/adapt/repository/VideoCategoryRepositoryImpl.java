@@ -1,7 +1,6 @@
 package com.newzkl.platform.base.biz.content.infrastructure.adapt.repository;
 
 import cn.hutool.core.collection.CollUtil;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.VideoCategoryRepository;
 import com.newzkl.platform.base.biz.content.infrastructure.dao.VideoCategoryDAO;
@@ -13,7 +12,6 @@ import com.newzkl.platform.base.biz.content.model.videocategory.req.VideoCategor
 import com.newzkl.platform.base.biz.content.model.videocategory.res.VideoCategoryRes;
 import com.newzkl.platform.base.biz.content.model.videocategory.vo.VideoCategoryWeightVO;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
-import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,22 +27,23 @@ import java.util.stream.IntStream;
  *
  * <p>迁移自旧 {@code com.zkl.scm.admin.infrastructure.repository.VideoCategoryRepositoryImpl}</p>
  *
+ * <p>查询条件一律由 {@link VideoCategoryDAO} 的 default getLw 方法构建</p>
+ *
  * @author KC
  */
 @Slf4j
 @Repository
 @RequiredArgsConstructor
-public class VideoCategoryRepositoryImpl implements VideoCategoryRepository {
+public class VideoCategoryRepositoryImpl extends RepositorySupport implements VideoCategoryRepository {
 
     private final VideoCategoryDAO videoCategoryDAO;
 
     @Override
     public Page<VideoCategoryRes> getCategoryPage(VideoCategoryPageQuery query) {
+        // 分页固定按排序值升序、创建时间倒序, 原 getLwByPage 内排序改由查询对象标记表达
+        query.setOrderBySortAndCreateTime(true);
         Page<VideoCategoryDO> page = videoCategoryDAO.selectPage(RepositorySupport.page(query),
-                new BaseLambdaQueryWrapper<VideoCategoryDO>()
-                        .notEmptyLike(VideoCategoryDO::getName, query.getName())
-                        .orderByAsc(VideoCategoryDO::getSort)
-                        .orderByDesc(VideoCategoryDO::getCreateTime));
+                videoCategoryDAO.getLw(query));
         return TransferUtils.transferPage(page, VideoCategoryRes.class);
     }
 
@@ -60,7 +59,10 @@ public class VideoCategoryRepositoryImpl implements VideoCategoryRepository {
 
     @Override
     public List<VideoCategory> getByIdList(List<Long> idList) {
-        return TransferUtils.transfers(videoCategoryDAO.selectByIds(idList), VideoCategory::new);
+        VideoCategoryPageQuery query = new VideoCategoryPageQuery();
+        query.setIdList(idList);
+        return TransferUtils.transfers(videoCategoryDAO.selectList(videoCategoryDAO.getLw(query)),
+                VideoCategory::new);
     }
 
     @Override
@@ -80,25 +82,30 @@ public class VideoCategoryRepositoryImpl implements VideoCategoryRepository {
 
     @Override
     public void updateVideoCount(Long id, Integer num) {
-        videoCategoryDAO.update(new LambdaUpdateWrapper<VideoCategoryDO>()
-                .setSql(" video_count = video_count + (" + num + ")")
-                .eq(VideoCategoryDO::getId, id));
+        VideoCategoryPageQuery query = new VideoCategoryPageQuery();
+        query.setId(id);
+        videoCategoryDAO.update(null, videoCategoryDAO.getLw(query).toUpdate()
+                .setSql(" video_count = video_count + (" + num + ")"));
     }
 
     @Override
     public List<VideoCategoryRes> getCategoryList(List<RecommendGroupEnum> recommendGroups) {
-        BaseLambdaQueryWrapper<VideoCategoryDO> queryWrapper = new BaseLambdaQueryWrapper<VideoCategoryDO>();
-        queryWrapper.likeList(VideoCategoryDO::getRecommendGroups, recommendGroups);
-        queryWrapper.eq(VideoCategoryDO::getIsEnabled, 1)
-                .orderByAsc(VideoCategoryDO::getSort)
-                .orderByDesc(VideoCategoryDO::getCreateTime);
-        return TransferUtils.transfers(videoCategoryDAO.selectList(queryWrapper), VideoCategoryRes::new);
+        VideoCategoryPageQuery query = new VideoCategoryPageQuery();
+        query.setRecommendGroups(recommendGroups);
+        // 原 getLwByRecommendGroups 固定启用条件与排序
+        query.setIsEnabled(1);
+        query.setOrderBySortAndCreateTime(true);
+        return TransferUtils.transfers(
+                videoCategoryDAO.selectList(videoCategoryDAO.getLw(query)),
+                VideoCategoryRes::new);
     }
 
     @Override
     public List<VideoCategoryWeightVO> getCategoryWeightList() {
-        List<VideoCategoryDO> list = videoCategoryDAO.selectList(
-                new BaseLambdaQueryWrapper<VideoCategoryDO>().eq(VideoCategoryDO::getIsEnabled, 1));
+        VideoCategoryPageQuery query = new VideoCategoryPageQuery();
+        // 原 getLwByEnabled 仅固定启用条件, 无排序
+        query.setIsEnabled(1);
+        List<VideoCategoryDO> list = videoCategoryDAO.selectList(videoCategoryDAO.getLw(query));
         List<VideoCategoryWeightVO> batchItems = list.stream()
                 .map(videoCategoryDO -> new VideoCategoryWeightVO(videoCategoryDO.getId(), videoCategoryDO.getWeight()))
                 .collect(Collectors.toList());

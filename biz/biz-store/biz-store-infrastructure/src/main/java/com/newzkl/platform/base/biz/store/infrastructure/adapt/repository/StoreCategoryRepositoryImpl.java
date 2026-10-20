@@ -1,13 +1,11 @@
 package com.newzkl.platform.base.biz.store.infrastructure.adapt.repository;
 
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
-import com.newzkl.platform.base.common.core.mybatis.support.BaseQueryWrapper;
 import com.newzkl.platform.base.biz.store.model.dto.StoreCategory;
 import com.newzkl.platform.base.biz.store.model.query.StoreCategoryQuery;
 import com.newzkl.platform.base.biz.store.model.res.StoreCategoryRes;
@@ -28,22 +26,8 @@ import java.util.List;
  */
 @Repository
 @RequiredArgsConstructor
-public class StoreCategoryRepositoryImpl implements StoreCategoryRepository {
+public class StoreCategoryRepositoryImpl extends RepositorySupport implements StoreCategoryRepository {
     private final StoreCategoryDAO dao;
-
-    /**
-     * 根据query封装LambdaEw
-     *
-     * @param query 查询条件
-     * @return ew
-     */
-    public BaseQueryWrapper<StoreCategoryDO> buildLambdaQw(StoreCategoryQuery query) {
-        BaseLambdaQueryWrapper<StoreCategoryDO> ew = new BaseLambdaQueryWrapper<>();
-        ew.notEmptyIn(StoreCategoryDO::getId, query.getIdList());
-        ew.notEmptyLike(StoreCategoryDO::getName, query.getName());
-        ew.doBetween(StoreCategoryDO::getCreateTime, query.getCreateStartTime(), query.getCreateEndTime());
-        return ew.orderBy(query);
-    }
 
     /**
      * 详情
@@ -65,7 +49,7 @@ public class StoreCategoryRepositoryImpl implements StoreCategoryRepository {
      */
     @Override
     public List<StoreCategoryRes> queryList(StoreCategoryQuery query) {
-        List<StoreCategoryDO> doList = dao.selectList(buildLambdaQw(query));
+        List<StoreCategoryDO> doList = dao.selectList(dao.getLw(query));
         return TransferUtils.transfers(doList, StoreCategoryRes::new);
     }
 
@@ -77,7 +61,7 @@ public class StoreCategoryRepositoryImpl implements StoreCategoryRepository {
      */
     @Override
     public Page<StoreCategoryRes> queryPage(StoreCategoryQuery query) {
-        Page<StoreCategoryDO> doPage = dao.selectPage(RepositorySupport.page(query), buildLambdaQw(query));
+        Page<StoreCategoryDO> doPage = dao.selectPage(RepositorySupport.page(query), dao.getLw(query));
         return TransferUtils.transferPage(doPage, StoreCategoryRes::new);
     }
 
@@ -100,7 +84,7 @@ public class StoreCategoryRepositoryImpl implements StoreCategoryRepository {
      */
     @Override
     public void edit(StoreCategory storeCategory, StoreCategoryQuery query) {
-        QueryWrapper<StoreCategoryDO> ew = buildLambdaQw(query);
+        BaseLambdaQueryWrapper<StoreCategoryDO> ew = dao.getLw(query);
         if (dao.selectCount(ew) == 0) {
             throw new PlatformException(BaseErrorCode.INVALID_UPDATE);
         }

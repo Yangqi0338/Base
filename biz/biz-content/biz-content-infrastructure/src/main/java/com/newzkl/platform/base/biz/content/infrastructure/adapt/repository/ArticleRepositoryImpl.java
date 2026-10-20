@@ -9,7 +9,6 @@ import com.newzkl.platform.base.biz.content.model.article.query.ArticleQuery;
 import com.newzkl.platform.base.biz.content.model.article.req.ArticleReq;
 import com.newzkl.platform.base.biz.content.model.article.res.ArticleRes;
 import com.newzkl.platform.base.biz.content.model.article.vo.ArticleVO;
-import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.model.dto.AccountVO;
@@ -25,11 +24,13 @@ import java.util.List;
  * 旧 {@code query.getPage()} 分页壳换为 {@code RepositorySupport.page(query)},
  * 出参壳换为 {@code ContentPage}。</p>
  *
+ * <p>查询条件一律由 {@link ArticleDAO} 的 default getLw 方法构建</p>
+ *
  * @author KC
  */
 @Repository
 @RequiredArgsConstructor
-public class ArticleRepositoryImpl implements ArticleRepository {
+public class ArticleRepositoryImpl extends RepositorySupport implements ArticleRepository {
 
     private final ArticleDAO articleDAO;
 
@@ -60,23 +61,21 @@ public class ArticleRepositoryImpl implements ArticleRepository {
 
     @Override
     public Page<ArticleRes> getArticlePage(ArticlePageQuery query) {
-        Page<ArticleDO> page = articleDAO.selectPage(RepositorySupport.page(query),
-                new BaseLambdaQueryWrapper<ArticleDO>()
-                        .notEmptyLike(ArticleDO::getTitle, query.getTitle())
-                        .notEmptyEq(ArticleDO::getCategoryId, query.getCategoryId())
-                        .between(query.getCreateTimeL() != null && query.getCreateTimeR() != null,
-                                ArticleDO::getCreateTime, query.getCreateTimeL(), query.getCreateTimeR())
-                        .orderByDesc(ArticleDO::getCreateTime));
+        // 分页固定按创建时间倒序, 原 getLwByPage 内排序改由查询对象标记表达
+        query.setOrderByCreateTimeDesc(true);
+        Page<ArticleDO> page = articleDAO.selectPage(RepositorySupport.page(query), articleDAO.getLw(query));
         return TransferUtils.transferPage(page, ArticleRes.class);
     }
 
     @Override
     public List<ArticleVO> getArticleList(ArticleQuery query) {
-        return TransferUtils.transfers(articleDAO.selectList(new BaseLambdaQueryWrapper<ArticleDO>()
-                .notEmptyLike(ArticleDO::getTitle, query.getTitle())
-                .notEmptyEq(ArticleDO::getCategoryId, query.getCategoryId())
-                .eq(ArticleDO::getIsVisible, 1)
-                .orderByDesc(ArticleDO::getCreateTime)), ArticleVO::new);
+        ArticlePageQuery pageQuery = new ArticlePageQuery();
+        pageQuery.setTitle(query.getTitle());
+        pageQuery.setCategoryId(query.getCategoryId());
+        // 原 getLw(ArticleQuery) 固定只取可见文章并按创建时间倒序
+        pageQuery.setIsVisible(1);
+        pageQuery.setOrderByCreateTimeDesc(true);
+        return TransferUtils.transfers(articleDAO.selectList(articleDAO.getLw(pageQuery)), ArticleVO::new);
     }
 
     @Override
@@ -86,15 +85,14 @@ public class ArticleRepositoryImpl implements ArticleRepository {
 
     @Override
     public long countVisibleArticles() {
-        return articleDAO.selectCount(new BaseLambdaQueryWrapper<ArticleDO>()
-                .eq(ArticleDO::getIsVisible, 1));
+        ArticlePageQuery query = new ArticlePageQuery();
+        // 原 getLwByVisible 仅固定可见条件, 无排序
+        query.setIsVisible(1);
+        return articleDAO.selectCount(articleDAO.getLw(query));
     }
 
     @Override
     public List<ArticleVO> getRandomArticles(int limit) {
-        return TransferUtils.transfers(articleDAO.selectList(new BaseLambdaQueryWrapper<ArticleDO>()
-                .select(ArticleDO::getId, ArticleDO::getTitle)
-                .eq(ArticleDO::getIsVisible, 1)
-                .last("ORDER BY RAND() LIMIT " + limit)), ArticleVO::new);
+        return TransferUtils.transfers(articleDAO.selectList(articleDAO.getLwByRandom(limit)), ArticleVO::new);
     }
 }

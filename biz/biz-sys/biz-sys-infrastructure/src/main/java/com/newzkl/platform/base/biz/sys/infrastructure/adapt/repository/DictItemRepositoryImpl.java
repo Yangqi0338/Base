@@ -1,8 +1,10 @@
 package com.newzkl.platform.base.biz.sys.infrastructure.adapt.repository;
+import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 
 import com.newzkl.platform.base.biz.sys.domain.adapt.repository.DictItemRepository;
 import com.newzkl.platform.base.biz.sys.infrastructure.dao.DictItemDAO;
 import com.newzkl.platform.base.biz.sys.infrastructure.entity.DictItemDO;
+import com.newzkl.platform.base.biz.sys.model.dictitem.query.DictItemQuery;
 import com.newzkl.platform.base.biz.sys.model.dictitem.req.DictItemReq;
 import com.newzkl.platform.base.biz.sys.model.dictitem.res.DictItemRes;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
@@ -19,7 +21,7 @@ import java.util.List;
  */
 @Repository
 @RequiredArgsConstructor
-public class DictItemRepositoryImpl implements DictItemRepository {
+public class DictItemRepositoryImpl extends RepositorySupport implements DictItemRepository {
 
     private final DictItemDAO dictItemDAO;
 
@@ -33,7 +35,9 @@ public class DictItemRepositoryImpl implements DictItemRepository {
 
     @Override
     public List<DictItemRes> itemList(Long dictId) {
-        return TransferUtils.transfers(dictItemDAO.selectList(dictItemDAO.getLwByDictId(dictId)), DictItemRes::new);
+        DictItemQuery query = new DictItemQuery();
+        query.setDictId(dictId);
+        return TransferUtils.transfers(dictItemDAO.selectList(dictItemDAO.getLw(query)), DictItemRes::new);
     }
 
     @Override

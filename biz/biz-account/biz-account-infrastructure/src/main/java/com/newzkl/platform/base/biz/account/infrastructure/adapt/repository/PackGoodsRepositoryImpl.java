@@ -16,18 +16,15 @@ import java.util.List;
 /**
  * 入会礼包商品仓储实现
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.infrastructure.repository.PackGoodsRepositoryImpl}。
- * 旧实现继承 {@code ServiceImpl}，中台改为直接注入 DAO + {@code TransferUtils}。</p>
- *
- * <p>字段映射：前端契约字段 {@code desc}（{@code PackGoodsRes}）↔ DO 字段 {@code intro}
- * （旧列 {@code desc} 为 MySQL 保留字，本仓改名规避）。{@code TransferUtils} 仅自动映射同名字段，
+ * <p>字段映射：前端契约字段 {@code desc}（{@code PackGoodsRes}）↔ DO 字段 {@code intro}。
+ * {@code TransferUtils} 仅自动映射同名字段，
  * {@code desc↔intro} 异名，故本实现显式映射。</p>
  *
  * @author KC
  */
 @Repository
 @RequiredArgsConstructor
-public class PackGoodsRepositoryImpl implements PackGoodsRepository {
+public class PackGoodsRepositoryImpl extends RepositorySupport implements PackGoodsRepository {
 
     private final PackGoodsDAO packGoodsDAO;
 

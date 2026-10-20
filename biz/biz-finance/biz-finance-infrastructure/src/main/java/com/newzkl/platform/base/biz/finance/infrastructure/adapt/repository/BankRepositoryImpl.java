@@ -29,7 +29,7 @@ import java.util.List;
  */
 @Repository
 @RequiredArgsConstructor
-public class BankRepositoryImpl implements BankRepository {
+public class BankRepositoryImpl extends RepositorySupport implements BankRepository {
 
     private final BankDAO bankDAO;
     private final BankBranchDAO branchDAO;

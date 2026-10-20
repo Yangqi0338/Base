@@ -9,7 +9,6 @@ import com.newzkl.platform.base.biz.course.model.lecturercategory.req.LecturerCa
 import com.newzkl.platform.base.biz.course.model.lecturercategory.res.LecturerCategoryRes;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
-import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -24,7 +23,7 @@ import java.util.List;
  */
 @Repository
 @RequiredArgsConstructor
-public class LecturerCategoryRepositoryImpl implements LecturerCategoryRepository {
+public class LecturerCategoryRepositoryImpl extends RepositorySupport implements LecturerCategoryRepository {
 
     private final LecturerCategoryDAO lecturerCategoryDAO;
 
@@ -53,10 +52,10 @@ public class LecturerCategoryRepositoryImpl implements LecturerCategoryRepositor
 
     @Override
     public List<LecturerCategoryRes> listAllEnabled() {
-        BaseLambdaQueryWrapper<LecturerCategoryDO> wrapper = new BaseLambdaQueryWrapper<LecturerCategoryDO>()
-                .notNullEq(LecturerCategoryDO::getIsEnabled, 1);
-        wrapper.orderByDesc(LecturerCategoryDO::getId);
-        return TransferUtils.transfers(lecturerCategoryDAO.selectList(wrapper), LecturerCategoryRes::new);
+        LecturerCategoryQuery query = new LecturerCategoryQuery();
+        query.setIsEnabled(1);
+        return TransferUtils.transfers(lecturerCategoryDAO.selectList(lecturerCategoryDAO.getLw(query)),
+                LecturerCategoryRes::new);
     }
 
     @Override
@@ -73,9 +72,9 @@ public class LecturerCategoryRepositoryImpl implements LecturerCategoryRepositor
         if (categoryName == null || categoryName.isBlank()) {
             return false;
         }
-        BaseLambdaQueryWrapper<LecturerCategoryDO> wrapper = new BaseLambdaQueryWrapper<LecturerCategoryDO>()
-                .notEmptyEq(LecturerCategoryDO::getCategoryName, categoryName)
-                .notNullNe(LecturerCategoryDO::getId, excludeId);
-        return lecturerCategoryDAO.selectCount(wrapper) > 0;
+        LecturerCategoryQuery query = new LecturerCategoryQuery();
+        query.setCategoryNameEq(categoryName);
+        query.setNotId(excludeId);
+        return lecturerCategoryDAO.selectCount(lecturerCategoryDAO.getLw(query)) > 0;
     }
 }

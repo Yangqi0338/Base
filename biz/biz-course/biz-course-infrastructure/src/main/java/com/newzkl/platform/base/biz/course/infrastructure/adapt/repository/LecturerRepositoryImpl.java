@@ -9,7 +9,6 @@ import com.newzkl.platform.base.biz.course.model.lecturer.req.LecturerReq;
 import com.newzkl.platform.base.biz.course.model.lecturer.res.LecturerRes;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
-import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -24,7 +23,7 @@ import java.util.List;
  */
 @Repository
 @RequiredArgsConstructor
-public class LecturerRepositoryImpl implements LecturerRepository {
+public class LecturerRepositoryImpl extends RepositorySupport implements LecturerRepository {
 
     private final LecturerDAO lecturerDAO;
 
@@ -52,11 +51,9 @@ public class LecturerRepositoryImpl implements LecturerRepository {
 
     @Override
     public List<LecturerRes> listAllEnabled() {
-        BaseLambdaQueryWrapper<LecturerDO> wrapper = new BaseLambdaQueryWrapper<LecturerDO>()
-                .notNullEq(LecturerDO::getIsEnabled, 1);
-        wrapper.orderByDesc(LecturerDO::getId);
-        List<LecturerRes> list = TransferUtils.transfers(lecturerDAO.selectList(wrapper), LecturerRes::new);;
-        return list;
+        LecturerQuery query = new LecturerQuery();
+        query.setIsEnabled(CommonEnum.YesOrNo.YES);
+        return TransferUtils.transfers(lecturerDAO.selectList(lecturerDAO.getLw(query)), LecturerRes::new);
     }
 
     @Override
@@ -64,10 +61,9 @@ public class LecturerRepositoryImpl implements LecturerRepository {
         if (mainAccountId == null) {
             return null;
         }
-        BaseLambdaQueryWrapper<LecturerDO> wrapper = new BaseLambdaQueryWrapper<LecturerDO>()
-                .notNullEq(LecturerDO::getMainAccountId, mainAccountId);
-        wrapper.last("LIMIT 1");
-        return TransferUtils.transfer(lecturerDAO.selectOne(wrapper), LecturerRes::new);
+        LecturerQuery query = new LecturerQuery();
+        query.setMainAccountId(mainAccountId);
+        return TransferUtils.transfer(getOne(lecturerDAO, lecturerDAO.getLw(query)), LecturerRes::new);
     }
 
     @Override
@@ -93,10 +89,10 @@ public class LecturerRepositoryImpl implements LecturerRepository {
         if (mainAccountId == null) {
             return false;
         }
-        BaseLambdaQueryWrapper<LecturerDO> wrapper = new BaseLambdaQueryWrapper<LecturerDO>()
-                .notNullEq(LecturerDO::getMainAccountId, mainAccountId)
-                .notNullNe(LecturerDO::getId, excludeId);
-        return lecturerDAO.selectCount(wrapper) > 0;
+        LecturerQuery query = new LecturerQuery();
+        query.setMainAccountId(mainAccountId);
+        query.setNotId(excludeId);
+        return lecturerDAO.selectCount(lecturerDAO.getLw(query)) > 0;
     }
 
     @Override

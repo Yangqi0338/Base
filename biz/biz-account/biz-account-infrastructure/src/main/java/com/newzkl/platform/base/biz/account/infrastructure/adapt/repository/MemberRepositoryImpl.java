@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.account.infrastructure.adapt.repository;
+import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 
 import com.newzkl.platform.base.common.ddd.model.vo.EditColumnVO;
 import com.newzkl.platform.base.biz.account.domain.repository.MemberRepository;
@@ -10,9 +11,7 @@ import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
-import java.util.Collections;
 import java.util.List;
-import java.util.Optional;
 
 /**
  * c端客户
@@ -21,7 +20,7 @@ import java.util.Optional;
  */
 @Repository
 @RequiredArgsConstructor
-public class MemberRepositoryImpl implements MemberRepository {
+public class MemberRepositoryImpl extends RepositorySupport implements MemberRepository {
 
     private final MemberDAO memberDAO;
 
@@ -58,20 +57,16 @@ public class MemberRepositoryImpl implements MemberRepository {
 
     @Override
     public List<MemberVO> selectMemberByAccountId(Long accountId) {
-
-        List<MemberDO> memberVOS =
-                Optional.ofNullable(memberDAO.selectMemberByAccountId(accountId)).orElse(Collections.emptyList());
-
-        return TransferUtils.transfers(memberVOS, MemberVO.class);
+        MemberQuery query = new MemberQuery();
+        query.setId(accountId);
+        List<MemberDO> memberDOList = memberDAO.selectList(memberDAO.getLw(query));
+        return TransferUtils.transfers(memberDOList, MemberVO.class);
     }
 
     @Override
     public List<MemberVO> selectMemberByAccountIdList(List<Long> accountIdList) {
-
-        List<MemberDO> memberVOS =
-                Optional.ofNullable(memberDAO.selectByIds(accountIdList)).orElse(Collections.emptyList());
-
-        return TransferUtils.transfers(memberVOS, MemberVO.class);
+        List<MemberDO> memberDOList = memberDAO.selectByIds(accountIdList);
+        return TransferUtils.transfers(memberDOList, MemberVO.class);
     }
 
 }

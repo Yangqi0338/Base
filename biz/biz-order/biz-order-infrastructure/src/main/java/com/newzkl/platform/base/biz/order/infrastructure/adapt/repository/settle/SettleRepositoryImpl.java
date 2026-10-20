@@ -2,7 +2,6 @@ package com.newzkl.platform.base.biz.order.infrastructure.adapt.repository.settl
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.SupplierApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.SettleRepository;
@@ -24,6 +23,7 @@ import com.newzkl.platform.base.biz.order.model.req.query.SettleOrderWaitQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleRecordItemQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleRecordQuery;
 import com.newzkl.platform.base.biz.order.model.vo.*;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
@@ -45,7 +45,7 @@ import java.util.List;
 @Slf4j
 @Repository
 @RequiredArgsConstructor
-public class SettleRepositoryImpl implements SettleRepository {
+public class SettleRepositoryImpl extends RepositorySupport implements SettleRepository {
 
     private final SettleGoodsDAO settleGoodsDAO;
     private final SettleOrderWaitDAO settleOrderWaitDAO;
@@ -61,7 +61,7 @@ public class SettleRepositoryImpl implements SettleRepository {
     }
     @Override
     public Page<SettleRecordVO> settleRecordVOList(SettleRecordQuery settleRecordQuery) {
-        Page<SettleRecordDO> settleRecordDOPage = settleRecordDAO.selectPage(RepositorySupport.page(settleRecordQuery), new LambdaQueryWrapper<>());
+        Page<SettleRecordDO> settleRecordDOPage = settleRecordDAO.selectPage(RepositorySupport.page(settleRecordQuery), settleRecordDAO.getLw(settleRecordQuery));
         return TransferUtils.transferPage(settleRecordDOPage,SettleRecordVO.class);
     }
 
@@ -128,7 +128,7 @@ public class SettleRepositoryImpl implements SettleRepository {
         ) > 0;
     }
     @Override
-    public int settleOrderWaitEditForExecuteSettle(List<Long> settleOrderWaitIdList, Integer settleState, LocalDateTime settleTime, Long settleRecordId) {
+    public int settleOrderWaitEditForExecuteSettle(List<Long> settleOrderWaitIdList, CommonEnum.YesOrNo settleState, LocalDateTime settleTime, Long settleRecordId) {
         SettleOrderWaitQuery query = new SettleOrderWaitQuery();
         query.setIdList(settleOrderWaitIdList);
         return settleOrderWaitDAO.update(settleOrderWaitDAO.getLw(query).toUpdate()
@@ -183,5 +183,23 @@ public class SettleRepositoryImpl implements SettleRepository {
     public Integer querySupplierSettleConfig(Long supplierId) {
         SettlementConfigOutVO config = CollUtil.getFirst(supplierFacade.settlementConfigBatch(CollUtil.newArrayList(supplierId)));
         return config == null ? null : config.getConfig().getOrderTypeDay();
+    }
+
+    @Override
+    public List<SettleOrderWaitVO> querySettleOrderWait(SettleOrderWaitQuery query) {
+        return TransferUtils.transfers(settleOrderWaitDAO.selectList(settleOrderWaitDAO.getLw(query)), SettleOrderWaitVO.class);
+    }
+
+    @Override
+    public int revokeWaitSettleOrder(List<Long> settleOrderWaitIdList, List<Integer> typeList) {
+        if (ObjectUtil.isEmpty(settleOrderWaitIdList)) {
+            return 0;
+        }
+        SettleOrderWaitQuery query = new SettleOrderWaitQuery();
+        query.setIdList(settleOrderWaitIdList);
+        query.setTypeList(typeList);
+        // 仅撤销未结算行: 已结算 (settle_state=1) 行必须走反向结算单, 不可直接删
+        query.setSettleState(CommonEnum.YesOrNo.NO);
+        return settleOrderWaitDAO.delete(settleOrderWaitDAO.getLw(query));
     }
 }

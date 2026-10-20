@@ -1,91 +1,66 @@
 package com.newzkl.platform.base.biz.goods.infrastructure.adapt.repository;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import cn.hutool.core.util.StrUtil;
-import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.biz.goods.model.goods.entity.virtual.SeatPackage;
+import com.newzkl.platform.base.biz.goods.model.goods.entity.SeatPackageDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.query.virtual.SeatPackageQuery;
-import com.newzkl.platform.base.biz.goods.model.goods.res.virtual.SeatPackageRes;
 import com.newzkl.platform.base.biz.goods.domain.virtual.repository.SeatPackageRepository;
 import com.newzkl.platform.base.biz.goods.infrastructure.dao.SeatPackageDAO;
 import com.newzkl.platform.base.biz.goods.infrastructure.entity.SeatPackageDO;
+import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
-import com.newzkl.platform.base.common.ddd.model.dto.ExecutorDTO;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * 席位套餐仓储实现
  */
 @Slf4j
 @Repository
-public class SeatPackageRepositoryImpl extends ServiceImpl<SeatPackageDAO, SeatPackageDO> implements SeatPackageRepository {
+@RequiredArgsConstructor
+public class SeatPackageRepositoryImpl extends RepositorySupport implements SeatPackageRepository {
+
+    private final SeatPackageDAO seatPackageDAO;
 
     @Override
-    public void create(SeatPackage seatPackage) {
-        SeatPackageDO seatPackageDO = TransferUtils.transfer(seatPackage, SeatPackageDO::new);
-        this.save(seatPackageDO);
+    public void create(SeatPackageDTO seatPackageDTO) {
+        SeatPackageDO seatPackageDO = TransferUtils.transfer(seatPackageDTO, SeatPackageDO::new);
+        seatPackageDAO.insert(seatPackageDO);
     }
 
     @Override
-    public void update(SeatPackage seatPackage) {
-        SeatPackageDO seatPackageDO = TransferUtils.transfer(seatPackage, SeatPackageDO::new);
-        this.updateById(seatPackageDO);
+    public void update(SeatPackageDTO seatPackageDTO) {
+        SeatPackageDO seatPackageDO = TransferUtils.transfer(seatPackageDTO, SeatPackageDO::new);
+        seatPackageDAO.updateById(seatPackageDO);
     }
 
     @Override
-    public SeatPackageRes detail(Long id) {
-        SeatPackageDO entity = this.getById(id);
-        return TransferUtils.transfer(entity, SeatPackageRes.class);
+    public SeatPackageDTO detail(Long id) {
+        SeatPackageDO entity = seatPackageDAO.selectById(id);
+        return TransferUtils.transfer(entity, SeatPackageDTO.class);
     }
 
     @Override
-    public Page<SeatPackageRes> seatPackagePage(SeatPackageQuery req) {
-        // 创建分页对象
-        Page<SeatPackageDO> queryPage = new Page<>(req.getPageNo(), req.getPageSize());
-
-        LambdaQueryWrapper<SeatPackageDO> wrapper = new LambdaQueryWrapper<SeatPackageDO>()
-                .eq(req.getState() != null, SeatPackageDO::getState, req.getState())
-                .orderByAsc(AccountEnum.Identity.PLATFORM != req.getIdentity(), SeatPackageDO::getSeatNum);
-
-        // 多字段模糊查询
-        if (StrUtil.isNotBlank(req.getSearchContent())) {
-            wrapper.and(w -> w
-                    .eq(SeatPackageDO::getSeatPackageCode, req.getSearchContent())
-                    .or()
-                    .like(SeatPackageDO::getSeatPackageName, req.getSearchContent())
-            );
-        }
-
+    public Page<SeatPackageDTO> seatPackagePage(SeatPackageQuery req) {
         // 执行分页查询
-        Page<SeatPackageDO> page = this.page(queryPage, wrapper);
-        return TransferUtils.transferPage(page, SeatPackageRes.class);
+        Page<SeatPackageDO> page = seatPackageDAO.selectPage(RepositorySupport.page(req), seatPackageDAO.getLw(req));
+        return TransferUtils.transferPage(page, SeatPackageDTO.class);
     }
 
     @Override
-    public List<SeatPackageRes> seatPackageList(SeatPackageQuery req) {
-        LambdaQueryWrapper<SeatPackageDO> wrapper = new LambdaQueryWrapper<SeatPackageDO>()
-                .eq(req.getState() != null, SeatPackageDO::getState, req.getState())
-                .orderByDesc(SeatPackageDO::getId);
-
-        // 多字段模糊查询
-        if (StrUtil.isNotBlank(req.getSearchContent())) {
-            wrapper.and(w -> w
-                    .eq(SeatPackageDO::getSeatPackageCode, req.getSearchContent())
-                    .or()
-                    .like(SeatPackageDO::getSeatPackageName, req.getSearchContent())
-            );
-        }
+    public List<SeatPackageDTO> seatPackageList(SeatPackageQuery req) {
+        // 列表口径: 只取状态/搜索条件, 排序按主键倒序
+        SeatPackageQuery query = new SeatPackageQuery();
+        query.setState(req.getState());
+        query.setSearchContent(req.getSearchContent());
+        query.setIdDesc(Boolean.TRUE);
 
         // 执行列表查询
-        List<SeatPackageDO> list = this.list(wrapper);
+        List<SeatPackageDO> list = seatPackageDAO.selectList(seatPackageDAO.getLw(query));
 
         // 转换为响应对象列表
-        return TransferUtils.transfers(list, SeatPackageRes.class);
+        return TransferUtils.transfers(list, SeatPackageDTO.class);
     }
 }

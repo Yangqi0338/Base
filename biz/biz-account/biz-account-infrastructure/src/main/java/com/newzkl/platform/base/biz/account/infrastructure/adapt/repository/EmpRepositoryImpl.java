@@ -20,7 +20,7 @@ import java.util.Optional;
 
 @Repository
 @RequiredArgsConstructor
-public class EmpRepositoryImpl implements EmpRepository {
+public class EmpRepositoryImpl extends RepositorySupport implements EmpRepository {
 
     private final EmpDAO empDAO;
 

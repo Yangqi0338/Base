@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.finance.infrastructure.adapt.repository;
+import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.AccountApi;
@@ -21,7 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Repository
 @RequiredArgsConstructor
-public class AccountPurseConfigRepositoryImpl implements AccountPurseConfigRepository {
+public class AccountPurseConfigRepositoryImpl extends RepositorySupport implements AccountPurseConfigRepository {
 
     private final DictApi dictApi;
     private final AccountApi accountApi;
@@ -35,9 +36,6 @@ public class AccountPurseConfigRepositoryImpl implements AccountPurseConfigRepos
 
     /**
      * 保存供应商配置
-     *
-     * <p>源实现落 {@code config_supplier} 单行表, Base 侧供应商配置统一收敛到字典
-     * {@code DictEnum.Key.SUPPLIER_CONFIG}, 与 {@link AccountPurseConfigRepositoryImpl#querySupplierConfig} 同源。</p>
      *
      * @param configSupplierVO 供应商配置
      */

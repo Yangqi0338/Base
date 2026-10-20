@@ -7,7 +7,6 @@ import com.newzkl.platform.base.biz.course.infrastructure.entity.UserLecturerFol
 import com.newzkl.platform.base.biz.course.model.follow.query.UserFollowQuery;
 import com.newzkl.platform.base.biz.course.model.follow.req.UserFollowReq;
 import com.newzkl.platform.base.biz.course.model.follow.res.UserFollowRes;
-import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -27,7 +26,7 @@ import java.util.List;
  */
 @Repository
 @RequiredArgsConstructor
-public class UserLecturerFollowRepositoryImpl implements UserLecturerFollowRepository {
+public class UserLecturerFollowRepositoryImpl extends RepositorySupport implements UserLecturerFollowRepository {
 
     private final UserLecturerFollowDAO userLecturerFollowDAO;
 
@@ -47,10 +46,10 @@ public class UserLecturerFollowRepositoryImpl implements UserLecturerFollowRepos
         if (userId == null || lecturerId == null) {
             return false;
         }
-        BaseLambdaQueryWrapper<UserLecturerFollowDO> wrapper = new BaseLambdaQueryWrapper<UserLecturerFollowDO>()
-                .notNullEq(UserLecturerFollowDO::getUserId, userId)
-                .notNullEq(UserLecturerFollowDO::getLecturerId, lecturerId);
-        return userLecturerFollowDAO.selectCount(wrapper) > 0;
+        UserFollowQuery query = new UserFollowQuery();
+        query.setUserId(userId);
+        query.setLecturerId(lecturerId);
+        return userLecturerFollowDAO.selectCount(userLecturerFollowDAO.getLw(query)) > 0;
     }
 
     @Override
@@ -59,10 +58,10 @@ public class UserLecturerFollowRepositoryImpl implements UserLecturerFollowRepos
         if (userId == null || lecturerId == null) {
             return false;
         }
-        BaseLambdaQueryWrapper<UserLecturerFollowDO> wrapper = new BaseLambdaQueryWrapper<UserLecturerFollowDO>()
-                .notNullEq(UserLecturerFollowDO::getUserId, userId)
-                .notNullEq(UserLecturerFollowDO::getLecturerId, lecturerId);
-        return userLecturerFollowDAO.delete(wrapper) > 0;
+        UserFollowQuery query = new UserFollowQuery();
+        query.setUserId(userId);
+        query.setLecturerId(lecturerId);
+        return userLecturerFollowDAO.delete(userLecturerFollowDAO.getLw(query)) > 0;
     }
 
     @Override

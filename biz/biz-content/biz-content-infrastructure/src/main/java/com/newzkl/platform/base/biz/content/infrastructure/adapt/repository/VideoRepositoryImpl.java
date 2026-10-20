@@ -17,7 +17,6 @@ import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
-import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -37,13 +36,13 @@ import java.util.List;
  *   <li>{@code buildLikeNumAndSharesNum} 逻辑移除, 出参 {@code likeNum}/{@code shareNum} 不再填充;</li>
  *   <li>{@code likeVideoList} 无法获取用户点赞记录, 返回空列表(保持契约结构)。</li>
  * </ul>
- * <p>旧分页 SQL 的跨库 JOIN 已去除, 改由 {@code BaseLambdaQueryWrapper} 等价条件重写。</p>
+ * <p>旧分页 SQL 的跨库 JOIN 已去除, 改由 {@code VideoDAO} 的 default getLw 方法等价条件重写。</p>
  *
  * @author KC
  */
 @Repository
 @RequiredArgsConstructor
-public class VideoRepositoryImpl implements VideoRepository {
+public class VideoRepositoryImpl extends RepositorySupport implements VideoRepository {
 
     private final VideoDAO videoDAO;
 
@@ -68,22 +67,14 @@ public class VideoRepositoryImpl implements VideoRepository {
     public Page<VideoRes> getVideoPage(VideoPageQuery query) {
         // 旧: videoDAO.selectVideoPage 跨库 JOIN 取互动数, Base 分库不可用, 改纯条件重写; 互动数走跨域降级
         Page<VideoDO> page = videoDAO.selectPage(RepositorySupport.page(query),
-                new BaseLambdaQueryWrapper<VideoDO>()
-                        .notEmptyLike(VideoDO::getName, query.getName())
-                        .notEmptyEq(VideoDO::getIsVisible, query.getIsVisible())
-                        .notEmptyEq(VideoDO::getCategoryId, query.getCategoryId())
-                        .notEmptyEq(VideoDO::getIssuerId, query.getIssuerId())
-                        .notEmptyIn(VideoDO::getIssuerId, query.getIssuerIds())
-                        .between(query.getCreateTimeL() != null && query.getCreateTimeR() != null,
-                                VideoDO::getCreateTime, query.getCreateTimeL(), query.getCreateTimeR())
-                        .orderByDesc(VideoDO::getCreateTime));
+                videoDAO.getLw(toListQuery(query, true)));
         return TransferUtils.transferPage(page, VideoRes.class);
     }
 
     @Override
     public List<VideoDTO> getVideoList(VideoQuery query) {
         // 旧: buildLikeNumAndSharesNum 填充点赞/分享数(跨域降级, 暂不填充)
-        return TransferUtils.transfers(videoDAO.selectList(buildListWrapper(query)), VideoDTO::new);
+        return TransferUtils.transfers(listByQuery(query), VideoDTO::new);
     }
 
     @Override
@@ -93,41 +84,44 @@ public class VideoRepositoryImpl implements VideoRepository {
             query.setIsVisible(1);
         }
         // 旧: buildLikeNumAndSharesNum 填充点赞/分享数(跨域降级, 暂不填充)
-        return TransferUtils.transfers(videoDAO.selectList(buildListWrapper(query)), VideoRes::new);
+        return TransferUtils.transfers(listByQuery(query), VideoRes::new);
     }
 
     /**
-     * 构建视频列表查询条件
+     * 按列表条件查询视频
+     *
+     * <p>{@code oneself} 为 false 时取当前登录账号 ID, 由 DAO 追加排除条件</p>
      *
      * @param query 列表查询条件
-     * @return 查询构造器
+     * @return 视频数据对象列表
      */
-    private BaseLambdaQueryWrapper<VideoDO> buildListWrapper(VideoQuery query) {
-        BaseLambdaQueryWrapper<VideoDO> wrapper = new BaseLambdaQueryWrapper<VideoDO>()
-                .notEmptyLike(VideoDO::getName, query.getName())
-                .notEmptyEq(VideoDO::getIsVisible, query.getIsVisible())
-                .notEmptyEq(VideoDO::getCategoryId, query.getCategoryId())
-                .notEmptyIn(VideoDO::getId, query.getIdList())
-                .notEmptyEq(VideoDO::getIssuerId, query.getIssuerId());
+    private List<VideoDO> listByQuery(VideoQuery query) {
+        query.setAccountId(Boolean.FALSE.equals(query.getOneself()) ? SecurityUtils.getAccountId() : null);
+        return videoDAO.selectList(videoDAO.getLw(query));
+    }
 
-        if (Boolean.FALSE.equals(query.getOneself())) {
-            wrapper.ne(VideoDO::getIssuerId, SecurityUtils.getAccountId());
+    /**
+     * 由分页查询构造列表查询条件
+     *
+     * <p>分页与用户发布列表共用同一套过滤字段, 但用户发布列表原实现不含创建时间区间条件,
+     * 故以 {@code withCreateTime} 区分是否搬运区间字段。</p>
+     *
+     * @param query          分页查询条件
+     * @param withCreateTime 是否搬运创建时间区间
+     * @return 列表查询条件
+     */
+    private static VideoQuery toListQuery(VideoPageQuery query, boolean withCreateTime) {
+        VideoQuery listQuery = new VideoQuery();
+        listQuery.setName(query.getName());
+        listQuery.setIsVisible(query.getIsVisible());
+        listQuery.setCategoryId(query.getCategoryId());
+        listQuery.setIssuerId(query.getIssuerId());
+        listQuery.setIssuerIds(query.getIssuerIds());
+        if (withCreateTime) {
+            listQuery.setCreateTimeL(query.getCreateTimeL());
+            listQuery.setCreateTimeR(query.getCreateTimeR());
         }
-        // 如果需要随机排序, 使用 ORDER BY RAND()
-        if (Boolean.TRUE.equals(query.getRandom())) {
-            wrapper.last("ORDER BY RAND()");
-            // 如果指定了 limit, 则限制查询数量
-            if (query.getLimit() != null && query.getLimit() > 0) {
-                wrapper.last("ORDER BY RAND() LIMIT " + query.getLimit());
-            }
-        } else {
-            wrapper.orderByDesc(VideoDO::getCreateTime);
-            // 如果指定了 limit, 则限制查询数量
-            if (query.getLimit() != null && query.getLimit() > 0) {
-                wrapper.last("LIMIT " + query.getLimit());
-            }
-        }
-        return wrapper;
+        return listQuery;
     }
 
     @Override
@@ -167,13 +161,7 @@ public class VideoRepositoryImpl implements VideoRepository {
         // 旧: selectVideoPage 跨库 JOIN, 改纯条件分页; 只查可见视频
         query.setIsVisible(1);
         Page<VideoDO> page = videoDAO.selectPage(RepositorySupport.page(query),
-                new BaseLambdaQueryWrapper<VideoDO>()
-                        .notEmptyLike(VideoDO::getName, query.getName())
-                        .notEmptyEq(VideoDO::getIsVisible, query.getIsVisible())
-                        .notEmptyEq(VideoDO::getCategoryId, query.getCategoryId())
-                        .notEmptyEq(VideoDO::getIssuerId, query.getIssuerId())
-                        .notEmptyIn(VideoDO::getIssuerId, query.getIssuerIds())
-                        .orderByDesc(VideoDO::getCreateTime));
+                videoDAO.getLw(toListQuery(query, false)));
         // 旧: buildLikeNumAndSharesNum 填充点赞/分享数(跨域降级, 暂不填充)
         return TransferUtils.transfers(page.getRecords(), VideoRes::new);
     }
