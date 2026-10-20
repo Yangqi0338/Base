@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.domain.adapt.api;
 
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelConfigRes;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO;
 
@@ -21,11 +22,12 @@ public interface AiModelConfigApi {
     AiModelSceneDTO requireVideoScene(Long modelId);
 
     /**
-     * 查询可用的生图模型, 含各已启用场景
+     * 查询指定能力类型下运行中的模型, 含各已启用场景
      *
-     * @return 可用模型列表
+     * @param type 模型能力类型(生图/生视频)
+     * @return 可用模型列表, 无可用模型返回空列表
      */
-    List<AiModelConfigRes> availableImageModels();
+    List<AiModelConfigRes> availableModels(AiEnum.ModelType type);
 
     /**
      * 按模型 ID 批量取模型名称

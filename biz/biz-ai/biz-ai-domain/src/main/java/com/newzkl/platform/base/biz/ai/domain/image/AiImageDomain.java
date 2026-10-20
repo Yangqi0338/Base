@@ -175,7 +175,7 @@ public class AiImageDomain {
      * @return 可用模型列表, 无可用模型返回空列表
      */
     public List<AiModelConfigRes> availableModels() {
-        return modelConfigApi.availableImageModels();
+        return modelConfigApi.availableModels(AiEnum.ModelType.IMAGE);
     }
 
     /**

@@ -15,6 +15,7 @@ import com.newzkl.platform.base.biz.ai.domain.pricing.AiMediaPriceDomain;
 import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceDTO;
 import com.newzkl.platform.base.biz.ai.model.task.*;
 import com.newzkl.platform.base.biz.ai.model.video.*;
+import com.newzkl.platform.base.biz.ai.model.model.AiModelConfigRes;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneCapability;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO;
 import com.newzkl.platform.base.biz.ai.model.storage.PlatformFileMeta;
@@ -90,6 +91,17 @@ public class AiVideoDomain {
     private Money unitPrice(AiEnum.MediaPriceCode code) {
         AiMediaPriceDTO price = prices.query(code);
         return price == null || Money.isNull(price.getUnitPrice()) ? Money.ZERO : price.getUnitPrice();
+    }
+
+    /**
+     * 查视频页可用模型与场景配置
+     *
+     * <p>只含运行中视频模型与其已启用场景, 供前端取模型与视频参数</p>
+     *
+     * @return 可用模型列表, 无可用模型返回空列表
+     */
+    public List<AiModelConfigRes> availableModels() {
+        return modelConfig.availableModels(AiEnum.ModelType.VIDEO);
     }
 
     /**

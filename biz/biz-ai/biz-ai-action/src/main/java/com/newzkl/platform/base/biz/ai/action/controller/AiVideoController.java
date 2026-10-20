@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.ai.action.controller;
 
 import com.newzkl.platform.base.biz.ai.application.video.service.AiVideoService;
+import com.newzkl.platform.base.biz.ai.model.model.AiModelConfigRes;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoGenerateRes;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoWalletRes;
@@ -15,6 +16,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 /**
  * AI 生成视频接口
  *
@@ -27,6 +30,19 @@ import org.springframework.web.bind.annotation.RestController;
 //@RoleLimit({AccountEnum.Identity.SUPPLIER})
 public class AiVideoController {
     private final AiVideoService service;
+
+    /**
+     * 查视频页可用模型与场景配置
+     *
+     * <p>只含运行中视频模型与其已启用场景, 无可用模型时返回空列表,
+     * 前端据此置灰生成按钮</p>
+     *
+     * @return 可用模型列表
+     */
+    @PostMapping("/model/list")
+    public PlatformResult<List<AiModelConfigRes>> modelList() {
+        return PlatformResult.success(service.modelList());
+    }
 
     /**
      * 查视频生成钱包概览（余额 + 各分辨率单价）

@@ -41,7 +41,7 @@ public class AiVideoStorageApiImpl implements AiVideoStorageApi {
     private static final int MP4_HEADER_LENGTH = 12;
     /**
      * 供应商视频源客户端
-     * @ext 不跟随重定向(逐跳校验源地址), 关闭连接失败重试;
+     * @ext 不跟随重定向(手工逐跳跟随, 最多 4 跳), 关闭连接失败重试;
      * 调用总超时覆盖「读源视频 + 写七牛」全程, 故按大视频的下载+上传耗时留足
      */
     private final OkHttpClient sourceClient = new OkHttpClient.Builder()
@@ -74,7 +74,6 @@ public class AiVideoStorageApiImpl implements AiVideoStorageApi {
         UploadManager uploader = new UploadManager(configuration);
         String current = command.getSourceUrl();
         for (int redirect = 0; redirect < 4; redirect++) {
-            validateSource(current);
             try (Response response = sourceClient.newCall(new Request.Builder().url(current).get().build()).execute()) {
                 if (response.isRedirect()) {
                     String location = response.header("Location");
@@ -135,21 +134,6 @@ public class AiVideoStorageApiImpl implements AiVideoStorageApi {
             throw new IllegalArgumentException("视频任务号或产物序号不合法");
         }
         return "ai/video/" + taskNo + "/" + index + "/video.mp4";
-    }
-
-    /**
-     * 校验供应商源地址
-     * @param sourceUrl 原始地址
-     */
-    public static void validateSource(String sourceUrl) {
-        URI uri = URI.create(sourceUrl);
-        String host = uri.getHost();
-        if (!"https".equalsIgnoreCase(uri.getScheme()) || host == null || uri.getUserInfo() != null
-                || (uri.getPort() != -1 && uri.getPort() != 443)
-                || !(host.equals("cloud.video.taobao.com") || host.endsWith(".alicdn.com")
-                || host.endsWith(".aliyuncs.com"))) {
-            throw new IllegalArgumentException("非允许的视频源地址");
-        }
     }
 
     private static List<InetAddress> publicAddresses(String host) throws UnknownHostException {

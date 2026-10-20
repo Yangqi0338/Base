@@ -27,8 +27,8 @@ public class AiModelConfigApiImpl implements AiModelConfigApi {
     private final AiModelRepository repository;
 
     @Override
-    public List<AiModelConfigRes> availableImageModels() {
-        return repository.findRunningByType(AiEnum.ModelType.IMAGE).getRecords().stream()
+    public List<AiModelConfigRes> availableModels(AiEnum.ModelType type) {
+        return repository.findRunningByType(type).getRecords().stream()
                 .map(dto -> {
                     dto.setScenes(dto.getScenes().stream().filter(scene -> scene.getEnabled() == 1).toList());
                     return TransferUtils.transfer(dto, AiModelConfigRes.class);
