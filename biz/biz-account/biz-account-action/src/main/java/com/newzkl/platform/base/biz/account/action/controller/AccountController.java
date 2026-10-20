@@ -40,8 +40,7 @@ import org.springframework.web.bind.annotation.*;
 /**
  * 账号
  *
- * <p>按主数据聚合: 一切以 account 为主数据的查询与自助操作统一收此。
- * 收编自旧 {@code AccountController}、旧 {@code AdapterController#userAccount}、旧 {@code ConsumerInfoController}。</p>
+ * <p>按主数据聚合: 一切以 account 为主数据的查询与自助操作统一收此。</p>
  *
  * @author KC
  */
@@ -131,7 +130,7 @@ public class AccountController {
      * 注销账号 (C 端会员)
      *
      * <p>仅注销 account (改 state=DESTROY), 不注销身份 (身份表数据保留)。
-     * 验证码校验与注销落库在领域层完成。收编自旧 {@code ConsumerInfoController#cancelMember}。</p>
+     * 验证码校验与注销落库在领域层完成。</p>
      *
      * @param command 注销命令
      * @return 空结果
@@ -217,7 +216,7 @@ public class AccountController {
     /**
      * 禁用或启用账号
      *
-     * <p>收编自旧 {@code MemberController#disable}。仅处理 account 自身状态 (ENABLE/DISABLE),
+     * <p>仅处理 account 自身状态 (ENABLE/DISABLE),
      * 关联身份实体 (供应商/渠道商等) 状态不受影响。端由请求 client 指定, 未传则取当前登录端。</p>
      *
      * @param req 禁用/启用请求

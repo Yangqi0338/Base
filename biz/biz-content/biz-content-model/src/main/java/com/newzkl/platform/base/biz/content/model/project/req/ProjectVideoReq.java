@@ -7,11 +7,6 @@ import lombok.Data;
 /**
  * 项目视频请求对象
  *
- * <p>迁移说明: 源 {@code ProjectVideoVO} 同时充当入参与出参; 此处按 Base 约定拆为
- * {@code ProjectVideoReq}(入参) 与 {@code ProjectVideoRes}(出参), JSON 字段名保持一致。
- * 源用 {@code org.hibernate.validator.constraints.Length}, Base 未引入 hibernate-validator
- * 私有约束, 改用等价的 jakarta {@code Size}, 校验语义 (最大长度) 与提示文案不变。</p>
- *
  * @author KC
  */
 @Data

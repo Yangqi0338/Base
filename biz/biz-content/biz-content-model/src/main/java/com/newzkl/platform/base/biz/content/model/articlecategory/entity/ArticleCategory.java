@@ -9,8 +9,7 @@ import java.time.LocalDateTime;
 /**
  * 文章分类领域实体
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.domain.contentManage.model.entity.ArticleCategory}。
- * 本域分类为单层平铺结构, 无父子字段。</p>
+ * <p>本域分类为单层平铺结构, 无父子字段。</p>
  *
  * @author KC
  */

@@ -31,14 +31,6 @@ import java.util.List;
 /**
  * 平台-项目控制器
  *
- * <p>迁移说明: 由 biz-sys 迁入 biz-content。省/市/区名称回填改经本域出站端口
- * {@code RegionApi} 调 biz-sys 区域能力(经 {@code RegionFacade}), 返回轻量
- * {@code RegionSimpleVO}(code/pid/name), 不再直接依赖 biz-sys 域的 {@code RegionDomain}/{@code Area}。</p>
- *
- * <p>响应壳变更: {@code queryPage} 旧返回 PageHelper {@code PageInfo<ProjectVO>}
- * ({@code list}/{@code total}/{@code pageNum}), 现返 MyBatis-Plus {@code Page<ProjectListRes>}
- * ({@code records}/{@code total}/{@code current})。<b>前端需改读法</b>, 详见 {@code queryPage} 方法注释</p>
- *
  * @author KC
  */
 @RestController("contentProjectController")

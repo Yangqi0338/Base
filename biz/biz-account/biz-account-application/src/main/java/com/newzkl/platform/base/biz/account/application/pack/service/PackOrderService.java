@@ -8,8 +8,7 @@ import com.newzkl.platform.base.biz.account.model.pack.res.PackOrderPreRes;
 /**
  * 入会礼包订单应用服务（跨域编排）
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.application.service.IPackOrderService}。
- * 编排礼包商品(同域 domain)、账号升级校验/查询(出站端口)、支付(出站端口)、预单缓存(RedisUtil)。</p>
+ * <p>编排礼包商品(同域 domain)、账号升级校验/查询(出站端口)、支付(出站端口)、预单缓存(RedisUtil)。</p>
  *
  * @author KC
  */

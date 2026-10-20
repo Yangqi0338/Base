@@ -24,9 +24,6 @@ import java.util.List;
 /**
  * 平台-视频分类
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.interfaces.controller.VideoCategoryController},
- * 端点路径与 HTTP 方法逐字保留。</p>
- *
  * @author KC
  */
 @Slf4j
@@ -40,8 +37,6 @@ public class VideoCategoryController {
 
     /**
      * 分页查询视频分类列表
-     *
-     * <p>TODO[fe-contract]: 出参壳由旧 {@code Page} 改为 {@code ContentPage}, 字段名一致。</p>
      *
      * @param query 分页查询条件
      * @return 分页结果

@@ -10,6 +10,10 @@ import org.apache.ibatis.annotations.Mapper;
 /**
  * 角色 DAO
  *
+ * <p>原 {@code getLwByClient} 与 {@code getLwByClientAndCode} 两个条件方法已收敛为单个
+ * {@link #getLw(RoleQuery)}: 端由 {@code client} 携带, 编码由 {@code codeList} 携带(单值集合退化为等值);
+ * 排序统一按 {@code sort} 升序、创建时间倒序(原按端/编码查询无排序, 行集不变)。</p>
+ *
  * @author KC
  */
 @Mapper

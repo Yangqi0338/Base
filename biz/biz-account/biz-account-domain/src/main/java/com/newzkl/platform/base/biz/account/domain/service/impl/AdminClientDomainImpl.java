@@ -119,9 +119,6 @@ public class AdminClientDomainImpl implements AdminClientDomain {
     /**
      * 单个员工落库
      *
-     * <p>旧 {@code EmpDomainImpl.empCreate} 一行写完 {@code emp} 表 (自带 username/password/account_id);
-     * Base 拆表后先写 {@code account} 再写同主键的 {@code emp}</p>
-     *
      * @param req           员工新增请求
      * @param parentAccount 主账号
      * @param client        端

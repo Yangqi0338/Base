@@ -25,13 +25,10 @@ import org.springframework.web.bind.annotation.RestController;
  * <p><b>Bean 名显式指定</b>: Base 的 biz-finance 已有同简名 {@code ConfigController}
  * (映射 {@code /config}), 两者若都用默认 bean 名会触发
  * {@code ConflictingBeanDefinitionException}, 故此处显式命名 {@code sysConfigController}。
- * 对外 URL 仍为 {@code /admin/config}, 与源逐字一致。</p>
+ * 对外 URL 仍为 {@code /admin/config}。</p>
  *
  * <p>TODO[auth-defer]: 源各端点带 {@code @Limit(order_goods_set / app / app_order /
  * channel_set, get|set)}, Base 的鉴权切面尚未迁入, 注解整体延后, 暂由网关侧兜住。</p>
- *
- * <p>JSON 处理: 源用 fastjson {@code JSONObject}, 此处改用已在用的 hutool
- * {@code JSONUtil}, 不新增依赖, 序列化结果同构。</p>
  *
  * @author KC
  */
@@ -76,7 +73,7 @@ public class ConfigController {
     /**
      * 数智门店配置修改
      *
-     * @param orderConfigVO 数智门店配置 (源参数名如此, 保留)
+     * @param orderConfigVO 数智门店配置
      * @return 空结果
      */
     @PostMapping("/channelConfigSet")

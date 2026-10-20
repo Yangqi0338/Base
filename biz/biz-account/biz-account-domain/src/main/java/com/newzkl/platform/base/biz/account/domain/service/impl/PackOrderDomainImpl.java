@@ -25,9 +25,6 @@ import java.util.Objects;
 /**
  * 入会礼包订单领域服务实现
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.domain.packorder.service.impl.PackOrderDomainImpl}。
- * 状态机与发货逻辑照源保留，异常换 {@code PlatformException}，状态用 {@code PackOrderStateEnum}。</p>
- *
  * @author KC
  */
 @Service("packOrderDomainImpl")

@@ -8,9 +8,6 @@ import java.io.Serializable;
 /**
  * 视频分类权重
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.domain.contentManage.model.vo.VideoCategoryWeightVO}。
- * 旧类仅有两参构造, 此处补默认构造以支持 bean 拷贝。</p>
- *
  * @author KC
  */
 @Data

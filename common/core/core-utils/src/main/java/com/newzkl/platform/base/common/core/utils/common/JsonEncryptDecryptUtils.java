@@ -13,16 +13,9 @@ import java.util.Base64;
 /**
  * 通用 JSON 加解密工具
  *
- * <p>AES-CBC 对称加密 + JSON 序列化 / 反序列化 + {@code timestamp} 过期校验。
- * 迁移自旧 {@code com.zkl.scm.module.util.JsonEncryptDecryptUtils}, 密钥 / IV / 有效期 /
- * 时间戳字段名逐字沿用, 否则前端已下发的 {@code sign} 全部解不开</p>
+ * <p>AES-CBC 对称加密 + JSON 序列化 / 反序列化 + {@code timestamp} 过期校验</p>
  *
- * <p>安全提示: 密钥与 IV 为源码硬编码 (旧代码原样, 注释已自认「生产环境应从配置中心读取」),
- * 且 IV 固定不随消息变化, 迁移未改动以保契约, 收口方案见迁移报告「顺带发现的缺陷」</p>
- *
- * <p>迁移删减: 旧类挂了无意义的 {@code @Component} (全静态方法, 不需要 bean),
- * 引入了未使用的 fastjson {@code JSONObject}, 并带一个调试用 {@code main},
- * 三者均未迁入</p>
+ * <p>安全提示: 密钥与 IV 为源码硬编码, 且 IV 固定不随消息变化</p>
  *
  * @author sijiwang
  */

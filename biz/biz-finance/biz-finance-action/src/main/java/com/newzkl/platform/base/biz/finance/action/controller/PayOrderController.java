@@ -21,10 +21,6 @@ import java.math.BigDecimal;
 /**
  * 支付订单控制器
  *
- * <p>迁移自 new-scm {@code com.zkl.scm.finance.interfaces.pay.PayOrderController}。
- * 旧实现经 {@code IOrderPayApi} Dubbo 调用, 新实现直接编排 {@code CashPayService};
- * 旧出参 {@code PayBaseResult} 收敛为具体的 {@code HuiFuPayRes} (汇付是当前唯一通道)。</p>
- *
  * @author KC
  */
 @RestController
@@ -38,8 +34,7 @@ public class PayOrderController {
     /**
      * 渠道商充值采购金
      *
-     * <p>鉴权说明: 旧实现带 {@code @RoleLimit(CHANNEL)}。Base 不迁鉴权注解, 角色校验由入口
-     * (网关 / 鉴权基建) 统一承担。</p>
+     * <p>鉴权说明: 角色校验由入口 (网关 / 鉴权基建) 统一承担。</p>
      *
      * <p>注意: 旧实现校验的是配置里的 {@code minimumWithdrawalAmount} (最小提现金额) 而非
      * {@code minimumRechargeAmount}, 此处按旧行为原样迁移, 避免线上字典只配了提现阈值时改变准入。</p>

@@ -10,8 +10,7 @@ import java.io.Serializable;
 /**
  * 视频出参
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.domain.contentManage.model.res.VideoRes}。
- * {@code id} / {@code createTime} 由 {@code BaseRes} 提供。</p>
+ * <p>{@code id} / {@code createTime} 由 {@code BaseRes} 提供。</p>
  *
  * <p><b>跨域降级字段</b>: {@code issuer}/{@code issuerImg}(发布人昵称头像)、
  * {@code isFollowed}(是否关注)、{@code isLike}(是否点赞)、{@code shareNum}/{@code likeNum}

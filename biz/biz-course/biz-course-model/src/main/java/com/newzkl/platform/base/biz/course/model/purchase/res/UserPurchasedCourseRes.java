@@ -13,10 +13,6 @@ import java.time.LocalDateTime;
 /**
  * 用户已购课程列表出参
  *
- * <p>迁移自 {@code com.zkl.scm.user.domain.course.model.res.UserPurchasedCourseRes}。
- * 源经 XML LEFT JOIN course 联表填充课程字段; 本域课程与购买同域, 改由领域层
- * 逐记录调 {@code CourseDomain#getById} + 观看统计装配, 不走联表 SQL。</p>
- *
  * @author KC
  */
 @Data

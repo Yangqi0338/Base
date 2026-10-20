@@ -19,9 +19,6 @@ import java.util.List;
 /**
  * 权限获取工具类
  *
- * <p>迁移说明: 原 {@code getIdentity()} 依赖业务枚举 {@code RoleEnum.CompanyRole}，
- * 已随业务枚举下沉到业务层</p>
- *
  * @author ruoyi
  */
 public class SecurityUtils {

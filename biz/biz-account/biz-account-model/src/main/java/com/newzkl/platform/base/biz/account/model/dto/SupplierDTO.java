@@ -18,9 +18,7 @@ import java.time.LocalDateTime;
  * (校验入驻/审核状态、取账期与保证金配置等), 相比
  * {@link com.newzkl.platform.base.biz.account.model.res.SupplierRes} 少一次 account 查询</p>
  *
- * <p>枚举口径以 {@code SupplierDO} 为准。旧 {@code SupplierRes} 曾把 {@code state} /
- * {@code auditState} / {@code promisePayAuditState} 声明为 {@code Integer}, MapStruct 用
- * {@code ordinal()} 强转, 与枚举 code 不保证一致, 已随本类统一为枚举</p>
+ * <p>枚举口径以 {@code SupplierDO} 为准。</p>
  *
  * @author KC
  * @ext 主数据 supplier (无副数据)

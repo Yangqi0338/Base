@@ -26,12 +26,6 @@ import org.springframework.web.bind.annotation.*;
 /**
  * 用户-渠道商
  *
- * <p>迁移自旧 {@code com.zkl.scm.user.interfaces.controller.ChannelController}。
- * 类级路径与方法级路径逐字沿用旧契约, 含旧代码中不带前导斜杠的写法 (如 {@code channel})。</p>
- *
- * <p>迁出端点: {@code serviceFeeConfigEdit} / {@code queryServiceFeeConfig} 已归位资金域
- * {@code finance.action.controller.ConfigController} ({@code /config/*}), 服务费配置属资金域数据。</p>
- *
  * @author KC
  */
 @Slf4j

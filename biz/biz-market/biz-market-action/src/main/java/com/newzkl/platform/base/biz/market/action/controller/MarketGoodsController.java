@@ -24,14 +24,6 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 市场商品服务控制器
  *
- * <p>迁移自 {@code com.zkl.scm.market.interfaces.relation.MarketGoodsController},
- * 类级与方法级路径、HTTP verb 逐字沿用。</p>
- *
- * <p>旧 {@code appQueryMarketGoodList} / {@code channelDistributionSelectedGoodsList} /
- * {@code channelBatchCancelSelected} 三个端点不迁: 三者在 new-scm 侧均无
- * {@code @Deprecated} 标记, 判死依据是全前端仓无调用方。{@code GoodsRelationDomain}
- * 侧对等能力均已具备, 后续如确认仍需对外暴露可直接补。</p>
- *
  * @author KC
  */
 @RestController
@@ -101,8 +93,7 @@ public class MarketGoodsController {
     /**
      * 渠道商选品查询市场商品
      *
-     * <p>鉴权说明: 旧实现带 {@code @RoleLimit(&#123;RoleEnum.CompanyRole.CHANNEL&#125;)}
-     * 限定仅渠道商可访问。Base 不迁鉴权注解, 角色校验由入口 (网关 / 鉴权基建) 统一承担。</p>
+     * <p>鉴权说明: 限定仅渠道商可访问, 角色校验由入口 (网关 / 鉴权基建) 统一承担。</p>
      *
      * @param req 查询条件
      * @return 商品列表

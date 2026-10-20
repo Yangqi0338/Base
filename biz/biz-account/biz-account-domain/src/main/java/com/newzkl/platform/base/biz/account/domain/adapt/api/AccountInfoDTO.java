@@ -8,8 +8,6 @@ import java.time.LocalDateTime;
 /**
  * 账号信息出站出参
  *
- * <p>字段迁自旧 {@code com.zkl.scm.user.rpc.model.account.AccountInfo} 被用到的字段。</p>
- *
  * @author KC
  */
 @Data

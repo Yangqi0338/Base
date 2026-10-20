@@ -63,16 +63,11 @@ public class IdentitySaveReq extends AccountSaveReq {
 
     /**
      * 运营商标识
-     *
-     * <p>迁移说明: 原 {@code com.zkl.scm.user.domain.account.model.req.CustomSaveReq#operatorMark}
-     * 为 {@code Integer}, 此处按新模型规范改用枚举 {@code CommonEnum.YesOrNo}。</p>
      */
     private CommonEnum.YesOrNo operatorMark;
 
     /**
      * 注册来源域名
-     *
-     * <p>迁移说明: 原 {@code CustomSaveReq#registerDomain}, 类型不变。</p>
      */
     private String registerDomain;
 

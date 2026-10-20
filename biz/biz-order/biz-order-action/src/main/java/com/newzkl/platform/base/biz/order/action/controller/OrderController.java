@@ -290,19 +290,8 @@ public class OrderController {
     /**
      * 查询物流信息
      *
-     * <p>端点自 biz-sys {@code CommonController} 迁入 (2026-09-21), 旧路径
-     * {@code POST /admin/common/queryLogistics} 变更为 {@code POST /sale/order/queryLogistics},
-     * 入参/出参契约不变, 前端调用地址需同步更新</p>
-     *
-     * <p>⚠️ 出参契约变更 (随迁保留): 旧实现直返三方 (阿里云极速快递) 原始报文串由前端自行解析,
-     * 三方换成快递100后原始报文结构已完全不同, 旧解析代码无论如何都失效,
-     * 故改返结构化 {@code LogisticsTrack} (公司/单号/状态/节点列表)。
-     * <b>前端 3 处调用 {@code getDeliveryInfoReq} 需改按 {@code data.nodes} 渲染</b>:
-     * {@code platform-admin/src/http/common.ts}、{@code platform-admin/src/http/order.ts}、
-     * {@code gys-admin/src/http/order.ts}</p>
-     *
      * <p>入参 {@code type} (快递公司编码或中文名) 可空, 空时由快递100 按单号自动识别;
-     * {@code mobile} 旧三方用于顺丰等隐私单号校验, 快递100 免费版不需要, 未使用</p>
+     * {@code mobile} 当前未使用</p>
      *
      * <p>出参公司与单号字段与发货单同口径: {@code expressCompanyName} / {@code expressCompanyCode} / {@code expressNo}</p>
      *
@@ -316,10 +305,6 @@ public class OrderController {
 
     /**
      * 查询快递公司列表
-     *
-     * <p>端点自 biz-sys {@code CommonController} 迁入 (2026-09-21), 旧路径
-     * {@code GET /admin/common/logisticsCompanies} 变更为 {@code GET /sale/order/logisticsCompanies},
-     * 入参/出参契约不变, 前端调用地址需同步更新</p>
      *
      * <p>数据源为快递100 官方编码表 (classpath {@code kuaidi100com.csv}, 1421 家),
      * 进程内存懒加载不落库; 顺序与编码表一致, 国内主流快递在前。

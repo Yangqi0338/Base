@@ -39,10 +39,6 @@ import java.util.function.Function;
 /**
  * 通用业务工具类
  *
- * <p>迁移说明: 原依赖 {@code RoleEnum.CompanyRole} 的角色相关方法
- * (getOptionMapJson / findClientRoleList / getLevelEnumList / clientContainRole 等)
- * 属业务语义，已随业务枚举下沉到业务层，通用层不再保留。</p>
- *
  * @author muc_fang
  */
 @Component
@@ -312,9 +308,6 @@ public class BizUtil {
      * 与 {@link BizUtil#generateDiffCode} 不同, 本方法不依赖 MD5 摘要长度,
      * 因此支持大于 32 的长度 (常用于 openapi secret 等 32 位凭证)。</p>
      *
-     * <p>迁移说明: 原 {@code com.zkl.scm.model.utils.ScmUtil#generateCode(int)},
-     * 行为逐字保留 (含"数字/字母各半"的随机策略)。</p>
-     *
      * @param length 随机码长度
      * @return 随机码
      * @author KC
@@ -382,9 +375,6 @@ public class BizUtil {
      *
      * <p>用于权限功能点归属判定: 平台管理员(角色码 0)对应下级类型 1,
      * 市场管理员(角色码 1)对应下级类型 2, 其余角色对应 0。</p>
-     *
-     * <p>迁移说明: 原实现引用业务枚举 {@code RoleEnum.CompanyRole.PLATFORM/MARKET}，
-     * 因通用层不得依赖业务枚举, 此处内联其角色码字面量 (PLATFORM=0, MARKET=1)。</p>
      *
      * @param code 企业角色码
      * @return 下级类型: 平台=1, 市场=2, 其他=0

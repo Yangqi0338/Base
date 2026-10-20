@@ -10,7 +10,7 @@ import java.util.List;
 /**
  * 项目列表视图对象
  *
- * <p>迁移说明: 对应源 {@code ProjectVO}。与 {@code ProjectRes}(详情) 的差异:
+ * <p>与 {@code ProjectRes}(详情) 的差异:
  * 列表不返回 {@code detail}/{@code videoList}, 改带 {@code interestNum}(意向人数, 取自缓存计数)
  * 与 {@code coverVideo}(封面视频, 取 index 最小的一条)。</p>
  *

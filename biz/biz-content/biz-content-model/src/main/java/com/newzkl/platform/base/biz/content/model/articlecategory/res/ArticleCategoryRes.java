@@ -11,8 +11,7 @@ import java.io.Serializable;
 /**
  * 文章分类出参
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.domain.contentManage.model.res.ArticleCategoryRes}。
- * {@code id} / {@code createTime} 由 {@code BaseRes} 提供。</p>
+ * <p>{@code id} / {@code createTime} 由 {@code BaseRes} 提供。</p>
  *
  * @author KC
  */

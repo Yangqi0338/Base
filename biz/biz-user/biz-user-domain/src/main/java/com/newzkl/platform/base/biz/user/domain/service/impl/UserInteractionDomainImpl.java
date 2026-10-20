@@ -25,9 +25,6 @@ import java.util.List;
 /**
  * 用户互动领域服务实现
  *
- * <p>迁移自旧 {@code UserInteractionServiceImpl}。语义迁移: 旧 {@code IllegalArgumentException}
- * / {@code RuntimeException} 统一改 {@code PlatformException}; 旧 {@code IPage} 出参保留 Page 分页壳直返。</p>
- *
  * <p>TODO[infra-gap] 旧实现的跨域富化在中台缺出站能力, 已省略 (见 {@code UserInteractionDomain} 类注释):
  * goods 计数增量同步、互动汇总数富化。</p>
  *

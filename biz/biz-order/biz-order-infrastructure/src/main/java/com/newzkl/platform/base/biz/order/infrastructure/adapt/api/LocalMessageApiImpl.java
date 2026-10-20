@@ -37,8 +37,7 @@ import java.util.stream.Collectors;
  * {@code LocalMessageApi} 的基础设施实现
  *
  * <p>发送类方法直接经 {@code MQUtil} 投递(内部落本地消息表 + MQ), 唤醒类方法经
- * {@code LocalMessageRepository} 翻转 outKey 可消费标识。对等旧
- * {@code @DubboReference ILocalMessageFacade}: 单体现态同上下文, 端口注入即可,
+ * {@code LocalMessageRepository} 翻转 outKey 可消费标识。单体现态同上下文, 端口注入即可,
  * 拆服务时改为远程 consumer, 上层零改动。</p>
  *
  * @author KC

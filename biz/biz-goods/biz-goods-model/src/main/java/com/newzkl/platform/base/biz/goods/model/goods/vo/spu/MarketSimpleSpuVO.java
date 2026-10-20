@@ -6,8 +6,7 @@ import lombok.EqualsAndHashCode;
 /**
  * 市场全量商品简化视图对象
  *
- * <p>字段与 new-scm {@code MarketSimpleSpuVO} 逐一对齐: 继承 {@code SpuSimpleVO} 的
- * code / name / img, 另附是否已铺货标识。</p>
+ * <p>继承 {@code SpuSimpleVO} 的 code / name / img, 另附是否已铺货标识。</p>
  *
  * @author KC
  */

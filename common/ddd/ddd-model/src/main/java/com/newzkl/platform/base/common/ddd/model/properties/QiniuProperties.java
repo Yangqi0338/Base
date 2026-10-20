@@ -6,10 +6,6 @@ import org.springframework.context.annotation.Configuration;
 /**
  * 七牛云对象存储配置属性
  *
- * <p>迁移说明: 源 {@code com.zkl.scm.admin.interfaces.config.QiConfigProperties}。前缀
- * {@code qiniuyun.config} 与字段名逐字沿用旧配置, 既有 nacos {@code scm-admin.yml} /
- * {@code scm-share-config.yml} 无需改动即可继续生效</p>
- *
  * @author KC
  */
 @Configuration

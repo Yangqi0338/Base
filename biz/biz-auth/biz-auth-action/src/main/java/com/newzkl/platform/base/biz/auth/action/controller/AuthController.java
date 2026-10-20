@@ -17,10 +17,6 @@ import org.springframework.web.bind.annotation.*;
 /**
  * 用户-账号
  *
- * <p>迁移自旧 {@code com.zkl.scm.user.interfaces.controller.AccountController}。
- * 类级路径与方法级路径逐字沿用旧契约: 类级为 {@code /user}, 方法级自带二级段 {@code /account/**}
- * 与 {@code /emp/**}, 不做合并改写。</p>
- *
  * @author KC
  */
 @Slf4j
@@ -108,9 +104,6 @@ public class AuthController {
     /**
      * 修改账号名称
      *
-     * <p>迁移补充: 旧实现按 {@code mainAccountId} 分流主/子账号改名, 中台化后统一由应用层
-     * {@code editUsername} 承担, 新账号名重复校验保留在领域层。</p>
-     *
      * @param codeUpdateUsernameCommand 改名命令
      * @return 空结果
      */
@@ -136,10 +129,6 @@ public class AuthController {
 
     /**
      * 退出登录
-     *
-     * <p>迁移补充: 旧实现直接经 {@code RedisUtil.del} 清网关权限缓存, 属基础设施动作,
-     * action 层不得直连缓存; biz-account 领域暂无登出方法, 故此端点当前仅保留契约与返回结构,
-     * 未执行缓存清理, 见迁移报告「能力缺失」。</p>
      *
      * @return 空结果
      */

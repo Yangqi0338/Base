@@ -14,25 +14,7 @@ import lombok.Data;
 /**
  * 渠道商
  *
- * <p>⚠️ <b>对前端的契约变更清单</b>(2026-07-30 由 {@code tools/out-dto-diff.mjs} 机械比对旧
- * {@code com.zkl.scm.user.domain.role.model.vo.ChannelVO} 得出; 用户裁决 <b>后端不做兼容映射,
- * 由前端改</b>)。本 VO 是 {@code GET /user/channel/channel} 出参, 调用方 yys-admin。</p>
- *
- * <p><b>改名(前端改字段名即可)</b>:</p>
- * <ul>
- *   <li>{@code realname} → {@code realName}</li>
- * </ul>
- *
- * <p><b>结构变更(不是改名, 前端需改读法)</b>:</p>
- * <ul>
- *   <li>旧 {@code roleId}(Long) + {@code roleName}(String) 两字段 → 塌缩成单个
- *       {@code role}({@code RoleEnum.CompanyRole} 枚举)。枚举取值与旧 roleId 的对应关系
- *       属业务口径, 未在本仓推定</li>
- * </ul>
- *
- * <p>另: 旧 {@code creator} / {@code updater} 已由 {@code ExecutorDTO} 的
- * {@code creatorId}/{@code creatorName}/{@code updaterId}/{@code updaterName} 取代,
- * 属全仓统一改造; 实测 6 个前端仓对 {@code .creator}/{@code .updater} 零引用, 无需处理。</p>
+ * <p>本 VO 是 {@code GET /user/channel/channel} 出参, 调用方 yys-admin。</p>
  *
  * @author fang
  */
@@ -41,10 +23,6 @@ public class ChannelVO extends BaseRes {
 
     /**
      * 角色ID
-     *
-     * <p>⚠️ 结构变更: 旧契约是 {@code roleId}(Long) + {@code roleName}(String) 两个字段,
-     * 本仓塌缩为单个枚举。前端 {@code roleId} / {@code roleName} 读法失效 ——
-     * 非改名, 无法靠字段映射兼容, 需按枚举 code 改读</p>
      */
     private AccountEnum.Identity identity;
     /**

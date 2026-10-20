@@ -23,11 +23,10 @@ import org.springframework.transaction.annotation.Transactional;
  * <p><b>缺口清单 (TODO[capability-gap])</b></p>
  * <ul>
  *   <li>{@code supplierSpuStatistics} —— <b>抛异常</b>。需 user 域 {@code supplierFacade#getSupplierVO}
- *       填充供应商主体信息; 且源端点已标注 {@code @Deprecated}</li>
- *   <li>{@code validateSupplierSpu} —— <b>抛异常</b>。new-scm 全仓无对等方法 (Base 新造接口),
- *       语义推测对应源 {@code SpuController#spuCreate} 的供应商校验 (供货价非空 + 退货地址),
- *       后者需 user 域 {@code supplierFacade#supplierRefundRes}</li>
- *   <li>{@code spuUp} —— 平台上下架已实现, 但源在其后<b>通知供应商</b>
+ *       填充供应商主体信息</li>
+ *   <li>{@code validateSupplierSpu} —— <b>抛异常</b>。供应商校验 (供货价非空 + 退货地址)
+ *       需 user 域 {@code supplierFacade#supplierRefundRes}</li>
+ *   <li>{@code spuUp} —— 平台上下架已实现, 但其后<b>通知供应商</b>
  *       ({@code supplierFacade#upDownEvent}) 的跨域副作用缺失, 不影响主流程</li>
  * </ul>
  *

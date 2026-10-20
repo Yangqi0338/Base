@@ -11,10 +11,6 @@ import java.util.List;
 /**
  * 内容域允许推荐人群类型校验工具类
  *
- * <p>迁移自旧 {@code com.zkl.scm.module.util.RecommendGroupsCheckUtil}。
- * 该类依赖业务枚举({@code RecommendGroupEnum} / {@code RoleEnum}), 不属通用工具,
- * 故落在 {@code biz-content-model} 而非 {@code core-utils}。</p>
- *
  * @author KC
  */
 public class RecommendGroupsCheckUtil {

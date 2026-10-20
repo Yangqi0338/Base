@@ -51,9 +51,6 @@ public class PackController {
     /**
      * 礼包商品保存(新增/修改)
      *
-     * <p>合并旧 {@code /goods/save} 与 {@code /goods/update}: 二者原委托同一
-     * {@code packGoodsDomain.packGoodsSave}, 由 command.id 有无自行分流增改, 端点重复, 统一为本端点。</p>
-     *
      * @param command 写入入参(id 为空新增, 非空修改)
      * @return 礼包主键ID
      */

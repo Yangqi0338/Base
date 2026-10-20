@@ -13,9 +13,6 @@ public class CourseEnum {
     /**
      * 课程购买支付状态
      *
-     * <p>迁移自源实现散落的 {@code PaymentEnum.PayState} 引用。源用 finance 侧公共枚举,
-     * 本域按业务概念内聚, 落 biz-course-model 自持一份, 不跨域引用 finance/account 枚举。</p>
-     *
      * @author KC
      */
     @Getter

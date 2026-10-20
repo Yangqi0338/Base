@@ -13,9 +13,6 @@ import java.util.List;
 /**
  * 入会礼包商品分页查询
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.domain.packgoods.model.query.PackGoodsQuery}。
- * 旧分页参数 {@code current}/{@code size} 改为中台 {@code PageQuery} 的 {@code pageNo}/{@code pageSize}。</p>
- *
  * @author KC
  */
 @Data

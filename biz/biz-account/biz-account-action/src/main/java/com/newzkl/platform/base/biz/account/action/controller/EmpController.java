@@ -32,8 +32,6 @@ import org.springframework.web.bind.annotation.RestController;
  * 列表查询已统一到 {@code POST /user/account/aggPage} (identity = EMP), 不再在此维护。
  * 身份与端在控制器内固定 (identity=EMP, client=ADMIN), 前端无需传角色。</p>
  *
- * <p>与旧契约差异: 旧 {@code EmpController} 含登录/Excel 导入, 已由账号中台与批量导入端点承接, 本类不再重复。</p>
- *
  * @author KC
  */
 @Slf4j

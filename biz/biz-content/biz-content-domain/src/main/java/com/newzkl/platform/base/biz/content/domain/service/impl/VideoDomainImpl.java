@@ -32,24 +32,6 @@ import java.util.stream.Collectors;
 /**
  * 视频领域服务实现
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.domain.contentManage.service.impl.IVideoDomainImpl}, 去 I 前缀。</p>
- *
- * <p><b>TODO[cross-domain] 跨域降级</b>: 旧实现注入 3 个 Dubbo facade——
- * {@code IUserFollowFacade}(关注关系)、{@code IAccountFacade}(发布人昵称头像)、
- * {@code IInteractionFacade}(点赞状态)。Base 现无这些 facade 且 {@code biz-content} 不依赖跨域模块, 故:</p>
- * <ul>
- *   <li>发布人昵称头像改由 {@link AccountApi#listAccountByIds} 批量填充(对应旧 {@code IAccountFacade}
- *       的 {@code fillIssuerNickname} 系列), 已在 {@code getVideoPage}/{@code getVideoList}/
- *       {@code getVideoById}/{@code getRecommendList}/{@code userIssueVideoList} 中填充
- *       {@code issuer}/{@code issuerImg};</li>
- *   <li>{@code fillFollowAndLikeStatus}/{@code fillFollowStatusForRecommend} 等关注/点赞填充移除,
- *       出参 {@code isFollowed}/{@code isLike} 不再填充;</li>
- *   <li>{@code getFollowingVideoPage} 经 {@link InteractionApi#batchIsFollowed}(用户域关注 facade)
- *       取关注列表, 再按 {@code issuerIds} 分页查询视频并随机打乱;</li>
- *   <li>{@code likeVideoList} 委托仓储, 仓储已降级返回空列表。</li>
- * </ul>
- * <p>核心 CRUD、分类名填充、推荐分类按权重取数逻辑保留。</p>
- *
  * @author KC
  */
 @Service

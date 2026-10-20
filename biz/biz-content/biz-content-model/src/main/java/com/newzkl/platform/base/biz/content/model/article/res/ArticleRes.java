@@ -15,9 +15,7 @@ import java.util.List;
 /**
  * 文章出参
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.domain.contentManage.model.res.ArticleRes}。
- * {@code id} / {@code createTime} 由 {@code BaseRes} 提供; 旧类无用 import
- * {@code FinanceEnum}/{@code BusinessPageQuery} 未迁移。</p>
+ * <p>{@code id} / {@code createTime} 由 {@code BaseRes} 提供。</p>
  *
  * @author KC
  */

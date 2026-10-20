@@ -9,9 +9,6 @@ import java.lang.annotation.Target;
 
 /**
  * 分布式锁注解
- *
- * <p>迁移说明: 原 {@code prefix()} 默认值引用业务枚举 {@code RedisEnum.Key}，
- * 通用层不承载业务枚举，已移除该属性 (实际切面未使用)。</p>
  */
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)

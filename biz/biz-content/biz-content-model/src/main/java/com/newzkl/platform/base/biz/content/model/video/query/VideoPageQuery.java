@@ -10,9 +10,6 @@ import java.util.List;
 /**
  * 视频分页查询入参
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.domain.contentManage.model.query.VideoPageQuery},
- * 旧父类 {@code BusinessPageQuery} 换为 Base {@code PageQuery}。</p>
- *
  * @author KC
  */
 @EqualsAndHashCode(callSuper = true)

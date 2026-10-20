@@ -34,7 +34,7 @@ public interface SkuOrderDAO extends BaseMapper<SkuOrderDO> {
     /**
      * SPU 维度售后统计
      *
-     * <p>迁移自旧 SpuOrderDAO.spuRefundResList: SpuOrder 层折叠后按 order_no + spu_id 聚合 sku_order,
+     * <p>按 order_no + spu_id 聚合 sku_order,
      * 运费取交易单 freight_amount</p>
      *
      * @param wrapper 查询包装器(别名 t)
@@ -63,8 +63,7 @@ public interface SkuOrderDAO extends BaseMapper<SkuOrderDO> {
     /**
      * 构建 SKU 订单查询条件
      *
-     * <p>迁移自旧 SkuOrderDAO.xml {@code <sql id="where">}: 条件收敛至 LambdaQueryWrapper, 去除 mapper 内 {@code <where>} 标签。
-     * del_flag 由 {@code @TableLogic} 自动追加。</p>
+     * <p>del_flag 由 {@code @TableLogic} 自动追加。</p>
      *
      * @param skuOrderQuery 查询条件
      * @return 查询包装器

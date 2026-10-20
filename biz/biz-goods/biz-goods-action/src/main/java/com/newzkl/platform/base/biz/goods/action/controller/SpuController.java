@@ -281,11 +281,8 @@ public class SpuController {
     /**
      * 查询供应商下所有商品 (供应商审核通过)
      *
-     * <p>迁移自 new-scm {@code SpuController.querySupplierSpuPage}: 仅运营商角色可调, 否则抛
+     * <p>仅运营商角色可调, 否则抛
      * {@code NOT_SERVICE}; 编排走 {@code SpuService#operatorSpuPage} (跨域取运营商可见供应商后分页)。</p>
-     *
-     * <p>⚠️ 出参契约: 旧接口返 PageHelper 的 {@code PageInfo}, 本仓按 {@code rules/Architecture.md}
-     * 改为 MyBatis-Plus {@code Page} ({@code records}/{@code total}/{@code current}/{@code size})。</p>
      *
      * @param spuQuery 商品查询 (type 为必填运营类型)
      * @return 商品分页

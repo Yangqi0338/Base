@@ -7,7 +7,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum
  * 三方/开发者通知补偿器(补偿轴)
  *
  * <p>按 {@code platformType} 派发 与三方下单 {@link ThirdPartyOrderStrategy}(按商品级供货平台派发)
- * 是两条互不相交的轴 对齐 new-scm {@code Compensator} + {@code CompensationStrategyFactory}</p>
+ * 是两条互不相交的轴</p>
  *
  * @author KC
  */

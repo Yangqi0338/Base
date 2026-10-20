@@ -12,10 +12,6 @@ import java.util.List;
 /**
  * 等级领域服务
  *
- * <p>迁移自旧 {@code com.zkl.scm.user.domain.level.service.ILevelDomain}。
- * 旧接口的 {@code executeLevel} (等级升级计算引擎) 依赖大量未迁的条件值对象与团队/业绩统计入参,
- * 其调用方在分润/升级链, 本切片未迁移, 登记为遗留。</p>
- *
  * @author KC
  */
 public interface LevelDomain {

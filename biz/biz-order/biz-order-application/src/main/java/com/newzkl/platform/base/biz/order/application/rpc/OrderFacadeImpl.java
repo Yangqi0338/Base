@@ -221,10 +221,6 @@ public class OrderFacadeImpl implements OrderFacade {
     /**
      * 会订货订单状态回调处理
      *
-     * <p>迁移自 plugin-hdh {@code HdhEvent.handleStatusCallback} —— 原实现直连 biz-order
-     * domain (orderRepository/orderDomain) 违反跨服务域红线。业务逻辑下沉本 facade 实现,
-     * plugin 侧仅经 {@link OrderFacade} 转发, 恢复 slug21 设计原意 (回调经 OrderFacade)。</p>
-     *
      * <p>流程: 解析外部订单号 → 查订单 → 三方状态码映射 → 状态机校验转换 →
      * (到货态)按包裹外部SKU反查内部SKU发货。</p>
      *

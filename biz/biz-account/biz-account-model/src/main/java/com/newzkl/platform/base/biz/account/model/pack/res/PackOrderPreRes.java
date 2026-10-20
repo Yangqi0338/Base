@@ -11,8 +11,6 @@ import java.util.List;
 /**
  * 入会礼包订单预创建出参
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.domain.packorder.model.vo.PackOrderPreVO}。</p>
- *
  * @author KC
  */
 @Data

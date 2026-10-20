@@ -9,8 +9,6 @@ import java.io.Serializable;
 /**
  * 视频分类新增/修改入参
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.domain.contentManage.model.req.VideoCategoryReq}</p>
- *
  * @author KC
  */
 @Data

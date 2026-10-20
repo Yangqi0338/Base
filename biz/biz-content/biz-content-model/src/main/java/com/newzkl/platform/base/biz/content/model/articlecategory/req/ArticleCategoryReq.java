@@ -10,8 +10,6 @@ import java.io.Serializable;
 /**
  * 文章分类新增/修改入参
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.domain.contentManage.model.req.ArticleCategoryReq}</p>
- *
  * @author KC
  */
 @Data

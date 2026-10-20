@@ -9,8 +9,7 @@ import java.util.List;
 /**
  * 文章视图对象
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.domain.contentManage.model.vo.ArticleVO},
- * 用于列表/热榜精简出参。</p>
+ * <p>用于列表/热榜精简出参。</p>
  *
  * @author KC
  */

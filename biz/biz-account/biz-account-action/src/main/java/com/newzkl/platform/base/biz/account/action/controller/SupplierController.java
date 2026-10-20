@@ -28,10 +28,6 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 用户-供应商
  *
- * <p>迁移自旧 {@code com.zkl.scm.user.interfaces.controller.SupplierController}。
- * 类级路径与方法级路径逐字沿用旧契约, 含旧代码中同一控制器内混用前导斜杠的写法
- * (如 {@code supplierBaseEdit} 与 {@code /periodSet})。</p>
- *
  * @author KC
  */
 @RestController
@@ -46,8 +42,7 @@ public class SupplierController {
     /**
      * 供应商修改
      *
-     * <p>保留旧鉴权语义: 供应商端强制改写为当前登录账号。
-     * 旧 {@code @Limit(code=1022, level=set)} 未迁移, 见迁移报告「鉴权降级」。</p>
+     * <p>供应商端强制改写为当前登录账号。</p>
      *
      * @param edit 供应商修改请求
      * @return 空结果
@@ -108,8 +103,6 @@ public class SupplierController {
     /**
      * 设置供应商账期
      *
-     * <p>旧 {@code @Limit(code=1022, level=set)} 未迁移, 见迁移报告「鉴权降级」。</p>
-     *
      * @param periodSet 账期设置入参
      * @return 空结果
      */
@@ -123,7 +116,7 @@ public class SupplierController {
     /**
      * 供应商账期信息
      *
-     * <p>保留旧语义: 未传 ID 时取当前登录账号。</p>
+     * <p>未传 ID 时取当前登录账号。</p>
      *
      * @param idListCommand 供应商ID入参
      * @return 账期配置
@@ -139,8 +132,6 @@ public class SupplierController {
 
     /**
      * 供应商应付金额设置
-     *
-     * <p>旧 {@code @Limit(code=1022, level=set)} 未迁移, 见迁移报告「鉴权降级」。</p>
      *
      * @param set 应付保证金设置入参
      * @return 空结果
@@ -167,8 +158,7 @@ public class SupplierController {
     /**
      * 添加供应商行业
      *
-     * <p>保留旧语义: 未传 {@code accountId} 时取当前登录账号。
-     * 旧 {@code @Limit(code={1022,1024}, level=set)} 未迁移, 见迁移报告「鉴权降级」。</p>
+     * <p>未传 {@code accountId} 时取当前登录账号。</p>
      *
      * @param addIndustry 行业追加入参
      * @return 空结果

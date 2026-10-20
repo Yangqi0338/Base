@@ -24,18 +24,6 @@ import java.util.List;
 /**
  * 平台-视频
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.interfaces.controller.VideoController},
- * 端点路径与 HTTP 方法逐字保留。{@code ScmResult} 换为 {@code PlatformResult},
- * {@code jakarta.validation} 换为 {@code jakarta.validation}。</p>
- *
- * <p><b>契约变更</b>: 旧 {@code getRecommendList} 经 application 层
- * {@code IContentManageService.getRecommendList} 转发, Base 无 application 层,
- * 直接委托 {@code VideoDomain.getRecommendList}, 出参结构不变。</p>
- *
- * <p><b>跨域依赖</b>: {@code getFollowingVideoPage}/{@code likeVideoList} 及各出参的关注/点赞/
- * 发布人昵称字段依赖用户域/商品域 facade, 前者已经 {@code InteractionApi} 接通,
- * 其余详见 {@code VideoDomainImpl} TODO[cross-domain]。</p>
- *
  * @author KC
  */
 @RestController

@@ -12,9 +12,6 @@ import java.time.LocalDateTime;
 /**
  * 视频分类出参
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.domain.contentManage.model.res.VideoCategoryRes}。
- * 旧类未继承基类, 字段自持, 此处保持一致以免出参 JSON 变形。</p>
- *
  * @author KC
  */
 @Data

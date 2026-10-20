@@ -139,8 +139,7 @@ public class RoleController {
     /**
      * 绑定角色到账号
      *
-     * <p>全量替换指定账号的角色集合并重算派生权限。端由当前登录 client 推导, 角色须同端。
-     * 迁移自 adopt-chicken {@code EmpController#bindRoles}, 语义对齐并适配中台多端隔离。</p>
+     * <p>全量替换指定账号的角色集合并重算派生权限。端由当前登录 client 推导, 角色须同端。</p>
      *
      * @param id  账号ID
      * @param cmd 角色ID集合

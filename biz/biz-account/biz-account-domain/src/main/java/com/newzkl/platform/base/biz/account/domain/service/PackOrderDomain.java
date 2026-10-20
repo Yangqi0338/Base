@@ -14,8 +14,6 @@ import java.util.List;
 /**
  * 入会礼包订单领域服务
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.domain.packorder.service.IPackOrderDomain}。</p>
- *
  * @author KC
  */
 public interface PackOrderDomain {

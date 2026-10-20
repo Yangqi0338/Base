@@ -30,9 +30,6 @@ import java.util.List;
 /**
  * 门店分类控制器
  *
- * <p>迁移自旧 {@code com.zkl.scm.terminal.interfaces.controller.StoreCategoryController},
- * 端点路径与 HTTP 方法逐字保留。分页出参由旧 {@code PageInfo} 壳改为 MyBatis-Plus {@code Page}。</p>
- *
  * @author KC
  */
 @RestController

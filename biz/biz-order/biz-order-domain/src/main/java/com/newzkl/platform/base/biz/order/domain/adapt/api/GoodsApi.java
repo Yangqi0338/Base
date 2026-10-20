@@ -19,9 +19,6 @@ public interface GoodsApi {
     /**
      * 按 SPU_ID 批量查询商品信息(含渠道类型)
      *
-     * <p>迁移: 原 domain 直连 {@code @DubboReference IGoodsSpuFacade.apiSpuVOList} 违依赖硬线,
-     * 抽为出站端口, 由 infra 实现(远程调 biz-goods 域)
-     *
      * @param accountId 账户ID(可空, 无渠道上下文时传 null)
      * @param spuIdList SPU_ID 列表
      * @return 商品信息列表

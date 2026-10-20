@@ -25,8 +25,8 @@ public interface ChannelClientDomain {
     /**
      * 渠道商修改
      *
-     * <p>同时落两张表: channel 自有列走 channel 表, {@code username}/{@code headImg} 走 account 表
-     * (建模时已从 channel 表 DROP)。仅在请求带这两个字段时才发起账号更新。</p>
+     * <p>同时落两张表: channel 自有列走 channel 表, {@code username}/{@code headImg} 走 account 表。
+     * 仅在请求带这两个字段时才发起账号更新。</p>
      *
      * <p>{@code state} 不传播到 account —— channel 侧是入驻状态 (APPLY/IN/OPEN),
      * account 侧是启禁用 (DISABLE/ENABLE), 两者不同义</p>

@@ -8,8 +8,7 @@ import lombok.EqualsAndHashCode;
 /**
  * 员工身份视图
  *
- * <p>与 {@code emp} 表对齐。旧 {@code emp} 表是自带 username/password/account_id 的独立登录表,
- * Base 已把登录凭证与父子关系收敛到 {@code account} 表, {@code emp} 只留员工侧的类型与岗位</p>
+ * <p>与 {@code emp} 表对齐。</p>
  *
  * @author fang
  */

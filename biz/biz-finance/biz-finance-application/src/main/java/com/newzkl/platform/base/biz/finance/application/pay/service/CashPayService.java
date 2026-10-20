@@ -27,8 +27,7 @@ public interface CashPayService {
     /**
      * 拉起三方现金支付
      *
-     * <p>迁移自 new-scm {@code OrderPayApiImpl.orderPay}, 去掉 {@code @DubboService} 暴露,
-     * 改为中台内部编排。按订单号加分布式锁 + 结果缓存做幂等, 重复拉起直接返回缓存结果。</p>
+     * <p>按订单号加分布式锁 + 结果缓存做幂等, 重复拉起直接返回缓存结果。</p>
      *
      * @param req 支付入参
      * @return 汇付支付结果 (含二维码)

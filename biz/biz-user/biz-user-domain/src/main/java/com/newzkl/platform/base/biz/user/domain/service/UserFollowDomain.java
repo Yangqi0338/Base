@@ -9,11 +9,7 @@ import java.util.List;
 /**
  * 用户关注领域服务
  *
- * <p>迁移自旧 {@code com.zkl.scm.user.domain.follow.service.UserFollowDomain}。
- * 本域自足, 仅读写关注关系, 不富化被关注者昵称等别域数据。</p>
- *
- * <p>迁移说明: 源 getFollowingPage/getFollowerPage 返回 MyBatis-Plus Page,
- * 本仓按 {@code rules/Architecture.md} 保留 {@code Page} 分页壳直返, total/pages 元数据不丢。</p>
+ * <p>本域自足, 仅读写关注关系, 不富化被关注者昵称等别域数据。</p>
  *
  * @author KC
  */

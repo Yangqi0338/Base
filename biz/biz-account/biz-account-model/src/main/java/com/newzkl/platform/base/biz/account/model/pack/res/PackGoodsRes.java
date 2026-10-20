@@ -10,8 +10,7 @@ import lombok.EqualsAndHashCode;
 /**
  * 入会礼包商品出参
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.domain.packgoods.model.vo.PackGoodsVO}。
- * id/createTime/updateTime 由 {@code BaseRes} 提供。</p>
+ * <p>id/createTime/updateTime 由 {@code BaseRes} 提供。</p>
  *
  * @author KC
  */

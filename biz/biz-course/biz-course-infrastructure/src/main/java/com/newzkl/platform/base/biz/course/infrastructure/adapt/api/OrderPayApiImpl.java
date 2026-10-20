@@ -16,9 +16,7 @@ import org.springframework.stereotype.Component;
 /**
  * {@code OrderPayApi} 的跨域实现
  *
- * <p>经 {@link PayFacade} 调 biz-finance 支付能力, 对等旧
- * {@code @DubboReference IOrderPayApi.orderPay}: Base 当前为单体, facade 实现同上下文,
- * 直接按接口注入即可; 将来拆服务时改为远程 consumer, 本类与领域层零改动</p>
+ * <p>经 {@link PayFacade} 调 biz-finance 支付能力。</p>
  *
  * <p>消费方约定 (见 {@link PayResultDTO}): qrCode/payInfo 按支付场景二选一非空即拉起成功
  * (微信=小程序走 payInfo, 扫码走 qrCode)</p>

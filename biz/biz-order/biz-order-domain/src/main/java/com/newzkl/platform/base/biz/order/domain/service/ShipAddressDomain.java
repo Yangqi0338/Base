@@ -10,9 +10,6 @@ import java.util.List;
 /**
  * 收货地址领域服务
  *
- * <p>迁移自旧 {@code com.zkl.scm.user.domain.address.service.IShipAddressDomain}。
- * 原权限点 {@code @Limit(code = FuncCons.address)} 不在本层迁移, 鉴权切面归入口 starter。</p>
- *
  * @author KC
  */
 public interface ShipAddressDomain {

@@ -9,11 +9,6 @@ import java.util.List;
 /**
  * 入会礼包商品仓储端口
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.domain.packgoods.repository.PackGoodsRepository}。</p>
- *
- * <p>迁移说明：旧接口收发 {@code PackGoodsDO}/{@code PackGoodsVO}，中台按防腐约定收发
- * {@code PackGoodsRes}（域内 DTO）；分页返回 {@code Page} 直返（前端契约 list→records）。</p>
- *
  * @author KC
  */
 public interface PackGoodsRepository {

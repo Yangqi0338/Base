@@ -10,7 +10,7 @@ import java.util.List;
 /**
  * 项目详情视图对象
  *
- * <p>迁移说明: 对应源 {@code Project}(领域实体兼出参)。省/市/区名称三字段由
+ * <p>省/市/区名称三字段由
  * action 层用区域数据回填。</p>
  *
  * @author KC

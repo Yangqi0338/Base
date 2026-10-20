@@ -15,10 +15,6 @@ import java.util.List;
 /**
  * 项目保存请求对象
  *
- * <p>迁移说明: 源 {@code ProjectSaveCommand}, 按 Base 约定改名为 Req 落 model 层。
- * 源用 {@code org.hibernate.validator.constraints.Length} 限长, Base 未引入
- * hibernate-validator 私有约束, 改用等价 jakarta {@code Size}, 提示文案逐字保留。</p>
- *
  * @author KC
  */
 @Data

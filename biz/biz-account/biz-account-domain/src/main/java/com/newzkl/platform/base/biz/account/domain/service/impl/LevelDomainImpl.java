@@ -31,9 +31,6 @@ import java.util.List;
 /**
  * 等级领域服务实现
  *
- * <p>迁移自旧 {@code com.zkl.scm.user.domain.level.service.impl.LevelDomainImpl}。
- * 旧实现直连 {@code @DubboReference IPackGoodsFacade}, PackGoods 迁回本域后直连 {@link PackGoodsDomain}</p>
- *
  * @author KC
  */
 @Service("accountLevelDomainImpl")
@@ -41,7 +38,7 @@ import java.util.List;
 public class LevelDomainImpl implements LevelDomain {
 
     /**
-     * 入会礼包默认等级值 (旧实现硬编码为 1, 保留该语义)
+     * 入会礼包默认等级值
      */
     private static final int DEFAULT_LEVEL_VALUE = 1;
 

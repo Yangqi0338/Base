@@ -18,10 +18,6 @@ public interface AdminClientDomain {
     /**
      * 批量新增员工
      *
-     * <p>旧 {@code emp} 表自带 username/password/account_id, 一行即一员工;
-     * Base 拆成 {@code account} (凭证 + 主子关系) 与 {@code emp} (类型 + 岗位) 两行同主键,
-     * 故一次新增写两表</p>
-     *
      * @param empCreateReqList 员工新增请求列表
      * @param parentAccountId  主账号 ID
      */

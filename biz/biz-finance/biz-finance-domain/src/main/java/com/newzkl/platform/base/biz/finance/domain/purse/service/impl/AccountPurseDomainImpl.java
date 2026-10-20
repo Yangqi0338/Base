@@ -93,17 +93,6 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
     /**
      * 修改账户余额
      *
-     * <p>🔴 2026-07-30 修资金安全缺陷: 原实现 {@code new AccountPurseQuery()} 建出空对象后
-     * **从未从 {@code req} 填** accountId / accountType / purseType 就传给仓储。而
-     * {@code AccountPurseDAO#getLw} 三个条件全是 {@code notEmptyIn/notEmptyEq}(空值跳过),
-     * 拼出的 {@code LambdaUpdateWrapper} 无任何 WHERE 约束 →
-     * {@code UPDATE account_purse SET amount = amount ± ?} **全表动账**。
-     * 现按 req 填三个作用域字段, 并加空作用域断言兜底
-     *
-     * <p>🔴 2026-08-28 修资损: 原实现丢弃仓储返回的影响行数并恒 {@code return true}, 出账守卫拦住后
-     * 调用方仍判定成功(钱没扣、订单照走)。现接住行数, 出账 UPDATE 带 {@code amount >= 扣款额} 守卫
-     * ({@code isNegative} 科目除外, 允许透支为负), 命中 0 行即抛 {@link PlatformException} 让事务回滚</p>
-     *
      * @param relateAward      是否关联账户流水
      * @param earningAlterType 加还是减
      * @param reqs             动账明细, 每条必带 accountId / accountType / purseType

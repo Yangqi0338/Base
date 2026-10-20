@@ -7,10 +7,6 @@ import java.io.Serializable;
 /**
  * 开放平台开发者初始化入参
  *
- * <p>迁移: 跨域 openapi 结构
- * {@code com.zkl.scm.openapi.rpc.model.req.DeveloperInitReq}
- * 降级为 account 本地端口 DTO。</p>
- *
  * @author KC
  */
 @Data

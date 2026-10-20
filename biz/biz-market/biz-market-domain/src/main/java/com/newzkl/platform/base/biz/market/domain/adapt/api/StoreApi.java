@@ -7,8 +7,7 @@ import java.util.Map;
  * 门店出站端口(biz-market → biz-store)
  *
  * <p>按 biz 间调用规范: 端口落 domain {@code adapt/api}, 实现落 infrastructure
- * {@code adapt/api} 以 {@code @RpcReference} 调对端 {@code StoreFacade}。
- * 对等旧 {@code @DubboReference IStoreFacade#batchQueryStoreInfo} 的门店名富化用途。</p>
+ * {@code adapt/api} 以 {@code @RpcReference} 调对端 {@code StoreFacade}。</p>
  *
  * @author KC
  */

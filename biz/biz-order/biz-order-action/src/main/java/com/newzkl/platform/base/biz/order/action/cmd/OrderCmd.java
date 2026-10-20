@@ -43,9 +43,7 @@ public class OrderCmd {
     }
 
     /**
-     * 物流轨迹查询入参 (自 biz-sys {@code SysCmd.DeliverQueryReq} 迁入)
-     *
-     * <p>字段名逐字沿用旧命名, 前端契约不变</p>
+     * 物流轨迹查询入参
      *
      * @author KC
      */

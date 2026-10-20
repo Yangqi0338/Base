@@ -33,17 +33,6 @@ import java.util.List;
 /**
  * 铺货相关控制器
  *
- * <p>迁移自 {@code com.zkl.scm.market.interfaces.distribution.DistributionController},
- * 类级与方法级路径、HTTP verb 逐字沿用。</p>
- *
- * <p>端点迁移说明:</p>
- * <ul>
- *   <li>{@code GET /getDistributionGoodsDetail} 与 {@code GET /getDistributionGoodsDetailByStoreId}
- *       已迁: 经 market 域 {@code GoodsApi} 出站端口 (@RpcReference biz-goods {@code ISpuFacade})
- *       组装 spu/sku 详情; 前者门店 ID 取入参或当前账号, 后者强制取入参 (2026-09-15, planning 57)。</li>
- *   <li>{@code POST /recoverGoods/&#123;goodsId&#125;} 已迁。</li>
- * </ul>
- *
  * @author KC
  */
 @RestController
@@ -79,10 +68,6 @@ public class StoreGoodsController {
 
     /**
      * 铺货
-     *
-     * <p>行为差异: 旧 application 层在铺货成功后取返回的 {@code categoryId} 调
-     * {@code CategoryDomain#syncCategory} 同步商户分类; 新 {@code DistributionDomain#goodsDistribution}
-     * 返回 {@code void}, 无 categoryId 可用, 故分类同步这一步未接线。</p>
      *
      * @param goodsId 商品ID
      * @return 操作结果

@@ -23,14 +23,6 @@ import java.util.List;
 /**
  * 入会礼包订单域内实体
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.domain.packorder.model.entity.PackOrder}。</p>
- *
- * <p>迁移说明：{@code SnowflakeIdAble.getSnowflakeId()} 去除；
- * {@code ThrowsException.exception} 换
- * {@code PlatformException}；{@code SecurityUtils.getAccountId()} 沿用 Base 版；
- * 收货信息由源 {@code ShipAddressOutVO} 改存礼包侧 {@code PackShipVO} 的 JSON；
- * 状态迁移用本域 {@code PackOrderStateEnum}。</p>
- *
  * @author KC
  */
 @Data

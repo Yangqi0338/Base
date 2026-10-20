@@ -13,11 +13,6 @@ import org.springframework.stereotype.Service;
 /**
  * {@code SeatPackageFacade} 的本域实现
  *
- * <p>对等旧 {@code com.zkl.scm.terminal.application.rpc.StoreFacadeImpl} 席位套餐查询部分 ——
- * 旧版是 Dubbo provider ({@code @DubboService}), Base 当前为单体 (全域同一 Spring 上下文),
- * 故以普通 {@code @Service} 暴露, 调用方直接注入接口。将来拆服务时只需在此类加 provider 注解,
- * 调用方零改动</p>
- *
  * @author KC
  */
 @Slf4j

@@ -8,16 +8,12 @@ import java.io.Serializable;
 /**
  * 员工接口入参命令集
  *
- * <p>迁移说明: 旧 {@code excelCreateEmp} 收通用包装类 {@code com.zkl.scm.model.web.StringObj},
- * Base 通用层未提供对等类型, 故在本域 action 层内聚。字段名 {@code string} 逐字沿用,
- * 不改前端契约</p>
- *
  * @author KC
  */
 public class EmpCmd {
 
     /**
-     * Excel 地址入参 (对应旧 {@code StringObj})
+     * Excel 地址入参
      *
      * @author KC
      */

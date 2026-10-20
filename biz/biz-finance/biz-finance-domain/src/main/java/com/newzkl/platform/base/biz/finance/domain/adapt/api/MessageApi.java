@@ -7,8 +7,6 @@ import java.time.LocalDateTime;
 /**
  * 消息发送出站端口 (outbound port)
  *
- * <p>迁移: 原 scm-message 直连 MQ 发送; 中台化后 domain 只依赖端口, 由 infra 经 core-mq 实现</p>
- *
  * @author KC
  */
 public interface MessageApi {

@@ -6,8 +6,7 @@ import com.newzkl.platform.base.biz.goods.facade.model.SeatPackageRpcQuery;
 /**
  * 席位套餐域对外契约 (inbound provider)
  *
- * <p>对等旧 {@code com.zkl.scm.terminal.interfaces.rpc.facede.IStoreFacade} 中被跨域调用的
- * 席位套餐查询能力。供 biz-finance 渠道商/供应商购买席位时按 id 取套餐数量与价格, 避免调用方直连
+ * <p>供 biz-finance 渠道商/供应商购买席位时按 id 取套餐数量与价格, 避免调用方直连
  * biz-goods 内部 domain / model</p>
  *
  * @author KC

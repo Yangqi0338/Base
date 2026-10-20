@@ -21,17 +21,6 @@ import java.util.List;
 /**
  * 入会礼包商品领域服务实现
  *
- * <p>迁移自旧 {@code PackGoodsDomainServiceImpl}。</p>
- *
- * <p>迁移说明：</p>
- * <ul>
- *   <li>旧 {@code packGoodsSaveOrUpdate} 用 {@code saveOrUpdate}，中台按 {@code id} 空否显式分流
- *       {@code save}/{@code updateById}。</li>
- *   <li>{@code TODO[auth-defer]}：旧 {@code packGoodsVOList} 借 {@code RoleEnum.getNextEnumList}/
- *       {@code findClientRoleList} 按当前登录角色分流并回填 {@code canBuy}，Base {@code RoleEnum} 暂无
- *       等价方法，故 {@code canBuy} 暂置 null，待入口 starter 鉴权基建接入后补齐。</li>
- * </ul>
- *
  * @author KC
  */
 @Slf4j

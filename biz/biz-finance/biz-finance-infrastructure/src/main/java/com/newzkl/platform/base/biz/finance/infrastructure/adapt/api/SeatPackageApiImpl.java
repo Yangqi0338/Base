@@ -14,10 +14,7 @@ import org.springframework.stereotype.Component;
 /**
  * {@code SeatPackageApi} 的跨域实现
  *
- * <p>经 {@code SeatPackageFacade} 调 biz-goods 的席位套餐查询能力 (席位套餐属虚拟商品)。对等旧
- * {@code @DubboReference IStoreFacade#seatPackageVO}: Base 当前为单体, facade 实现
- * ({@code SeatPackageFacadeProvider}) 与本类同上下文, 直接按接口注入即可; 将来拆服务时改为
- * 远程 consumer, 本类与领域层零改动</p>
+ * <p>经 {@code SeatPackageFacade} 调 biz-goods 的席位套餐查询能力 (席位套餐属虚拟商品)。</p>
  *
  * @author KC
  */

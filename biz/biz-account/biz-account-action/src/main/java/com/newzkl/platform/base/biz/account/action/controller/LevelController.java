@@ -19,9 +19,6 @@ import java.util.List;
 /**
  * 用户-等级
  *
- * <p>迁移自旧 {@code com.zkl.scm.user.interfaces.controller.LevelController}。
- * 类级路径与方法级路径逐字沿用旧契约, 含旧代码中不带前导斜杠的写法 (如 {@code save} / {@code levelList})。</p>
- *
  * @author KC
  */
 @RestController
@@ -48,9 +45,6 @@ public class LevelController {
 
     /**
      * 等级列表
-     *
-     * <p>迁移补充: 旧实现取 {@code PageInfo.getList()} 回列表, 中台 {@code pageList} 直接回列表,
-     * 出参记录类型改为 {@code LevelRes}。</p>
      *
      * @param levelQuery 等级查询
      * @return 等级列表

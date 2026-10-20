@@ -7,15 +7,13 @@ import java.io.Serializable;
 /**
  * 支付结果出站出参
  *
- * <p>字段迁自旧 {@code com.zkl.scm.finance.rpc.model.res.PayBaseResult}。</p>
- *
  * @author KC
  */
 @Data
 public class PayResultDTO implements Serializable {
 
     /**
-     * 支付二维码（旧 {@code HuiFuPayRes.qr_code}）
+     * 支付二维码
      */
     private String qrCode;
 

@@ -15,8 +15,7 @@ import java.util.List;
 /**
  * 入会礼包订单出参
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.rpc.model.vo.packorder.PackOrderVO}。
- * id/createTime/updateTime 由 {@code BaseRes} 提供。</p>
+ * <p>id/createTime/updateTime 由 {@code BaseRes} 提供。</p>
  *
  * @author KC
  */

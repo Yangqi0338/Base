@@ -9,8 +9,6 @@ public class PackEnum {
     /**
      * 入会礼包订单状态枚举
      *
-     * <p>迁移自旧 {@code com.zkl.scm.model.constants.admin.PackOrderEnum.State}，码值逐字保留。</p>
-     *
      * @author KC
      */
     @Getter

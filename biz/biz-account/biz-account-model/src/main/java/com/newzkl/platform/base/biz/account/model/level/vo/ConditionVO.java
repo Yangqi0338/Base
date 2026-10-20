@@ -7,10 +7,6 @@ import java.io.Serializable;
 /**
  * 等级升级条件值对象
  *
- * <p>迁移自旧 {@code com.zkl.scm.user.domain.level.model.vo.ConditionVO}。
- * 旧类的 amount / goods / team / teamDirect / teamNoDirect 五类条件属等级升级计算引擎,
- * 其调用方在分润/升级链 (slug 11), 本切片仅迁 controller 三端点所需的 pack 条件。</p>
- *
  * @author KC
  */
 @Data

@@ -27,21 +27,6 @@ import java.util.List;
 /**
  * 市场服务控制器
  *
- * <p>迁移自 {@code com.zkl.scm.market.interfaces.market.MarketController},
- * 类级与方法级路径、HTTP verb 逐字沿用。</p>
- *
- * <p>未迁端点: {@code POST /queryMarketUnBindUser} 返回 user 域
- * {@code ChannelOutVO}, 须经 account 域 Dubbo Facade 查询未绑定渠道商,
- * Base 侧 market 域无对应出站端口, 补该端口须为 biz-market-infrastructure
- * 增加 {@code biz-account-facade} 依赖 (pom 改动), 故记阻塞不补。</p>
- *
- * <p>旧 {@code saveMarketCategory} / {@code querySelectorGoodsCategory} 两个端点不迁:
- * 二者在 new-scm 侧均无 {@code @Deprecated} 标记, 判死依据是无存活前端调用方
- * ({@code saveMarketCategory} 仅被 platform-admin 的 {@code marketCategoryList.vue} 引用,
- * 而该文件 import 的 {@code @/api/market} 模块不存在且未挂路由, 属遗留孤儿页)。
- * {@code MarketDomain} 侧对等能力 ({@code saveMarketCategory} /
- * {@code queryMarketGoodsCategory(null, userId)}) 已具备, 后续如确认仍需对外暴露可直接补。</p>
- *
  * @author KC
  */
 @RestController

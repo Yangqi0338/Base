@@ -24,9 +24,6 @@ import java.util.List;
 /**
  * 平台-文章分类
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.interfaces.controller.ArticleCategoryController},
- * 端点路径与 HTTP 方法逐字保留。</p>
- *
  * @author KC
  */
 @RestController

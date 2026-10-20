@@ -23,10 +23,6 @@ import java.util.List;
 /**
  * 平台-文章
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.interfaces.controller.ArticleController},
- * 端点路径与 HTTP 方法逐字保留。{@code ScmResult} 换为 {@code PlatformResult},
- * {@code jakarta.validation} 换为 {@code jakarta.validation}。</p>
- *
  * @author KC
  */
 @RestController

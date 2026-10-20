@@ -9,8 +9,6 @@ import java.io.Serializable;
 /**
  * 礼包升级校验出站入参
  *
- * <p>字段迁自旧 {@code IAccountFacade.packUpCheck(accountId, PackGoodsInfo)} 的 accountId + 礼包信息。</p>
- *
  * @author KC
  */
 @Data

@@ -9,8 +9,7 @@ import java.util.stream.Stream;
 
 /**
  * 角色枚举工具 (account 域)
- * <p>原 {@code com.zkl.scm.util.biz.ScmUtil} 中依赖 {@code RoleEnum} 的方法迁移至此,
- * 避免 common core-utils 反向依赖 account-model 造成循环依赖.</p>
+ * <p>避免 common core-utils 反向依赖 account-model 造成循环依赖.</p>
  *
  * @author KC
  */

@@ -8,11 +8,8 @@ import java.io.Serializable;
 /**
  * 课程章节观看记录新增/更新入参
  *
- * <p>迁移自 {@code com.zkl.scm.user.rpc.model.course.CourseChapterWatchRecordAddReq}
- * (源居 rpc 模块, 按迁移约定 VO 搬进 model)。</p>
- *
- * <p>{@code userId} 在 HTTP 入口由 {@code UserAccountApi#currentUserId()} 覆写为当前登录用户,
- * 旧实现走 {@code SecurityUtils.getAccountId()}; MQ 异步通道则由消息体直接携带。</p>
+ * <p>{@code userId} 在 HTTP 入口由 {@code UserAccountApi#currentUserId()} 覆写为当前登录用户;
+ * MQ 异步通道则由消息体直接携带。</p>
  *
  * @author KC
  */

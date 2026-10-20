@@ -35,8 +35,7 @@ import java.util.stream.Collectors;
 /**
  * {@code OperatorApi} 的跨域实现
  *
- * <p>经 {@code OperatorFacade} 调 biz-account 的运营商能力。对等旧
- * {@code @DubboReference IOperatorFacade}: Base 当前为单体, facade 实现
+ * <p>经 {@code OperatorFacade} 调 biz-account 的运营商能力。Base 当前为单体, facade 实现
  * ({@code OperatorFacadeProvider}) 与本类同上下文, 直接按接口注入即可;
  * 将来拆服务时改为远程 consumer, 本类与领域层零改动。</p>
  *

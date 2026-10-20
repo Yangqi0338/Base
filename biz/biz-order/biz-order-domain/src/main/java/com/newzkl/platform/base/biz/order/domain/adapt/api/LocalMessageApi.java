@@ -16,10 +16,6 @@ import java.util.List;
 /**
  * 本地消息出站端口
  *
- * <p>迁移: 原 {@code @DubboReference ILocalMessageFacade}(new-scm scm-message-rpc) 幻想跨域接口,
- * Base 单体现态下抽为本地端口, 由 infra 实现直接经 {@code MQUtil} 投递(本地消息表 + MQ)。
- * 将来拆服务时改 impl 为远程 consumer, 领域/应用层零改动。</p>
- *
  * @author KC
  */
 public interface LocalMessageApi {

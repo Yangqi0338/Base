@@ -10,9 +10,6 @@ import java.util.Set;
 /**
  * 用户关注仓储接口
  *
- * <p>迁移说明：源 findFollowingPage/findFollowerPage 返回 MyBatis-Plus Page，本仓按
- * {@code rules/Architecture.md} 保留 {@code Page} 分页壳直返，total/pages 元数据不丢。</p>
- *
  * @author sijiwang
  */
 public interface UserFollowRepository {

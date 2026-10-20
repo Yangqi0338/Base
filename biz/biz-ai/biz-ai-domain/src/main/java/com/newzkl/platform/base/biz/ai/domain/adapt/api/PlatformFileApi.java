@@ -5,7 +5,7 @@ import com.newzkl.platform.base.biz.ai.model.storage.PlatformFileMeta;
 /**
  * 平台存储文件回读校验端口
  *
- * <p>素材库已迁出本域, 本端口只保留生成链路所需的能力: 回读并确认地址属于平台存储域</p>
+ * <p>本端口只保留生成链路所需的能力: 回读并确认地址属于平台存储域</p>
  *
  * @author Reach
  */

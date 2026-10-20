@@ -10,9 +10,6 @@ import java.util.List;
 /**
  * 收货地址仓储端口
  *
- * <p>迁移自旧 {@code com.zkl.scm.user.domain.address.repository.IShipAddressRepository}。
- * 旧接口的 {@code shipAddressEdit(List<EditColumnDTO>, Long)} 列自增能力无调用方, 未迁移。</p>
- *
  * @author KC
  */
 public interface ShipAddressRepository {

@@ -14,9 +14,6 @@ import java.util.List;
 /**
  * 用户互动领域服务（点赞/转发/浏览）
  *
- * <p>迁移自旧 {@code com.zkl.scm.user.domain.collection.service.UserInteractionService}。
- * 旧类落 domain 层, 中台沿用同层, 不上移 application。</p>
- *
  * <p>TODO[infra-gap] 旧实现的两处跨域富化在中台缺对应出站能力, 已省略, 不臆造实现:</p>
  * <ul>
  *   <li>{@code IGoodsCountFacade.remoteProcess(StoreTargetInteractionEvent)} — add/cancel 后把
@@ -24,9 +21,6 @@ import java.util.List;
  *   <li>{@code IStoreTargetInteractionFacade.summaryByTargetTypeAndIdList(...)} — 分页出参的
  *       {@code actionTypeCount} 汇总富化。中台无该出站端口, 该字段保持为空。</li>
  * </ul>
- *
- * <p>迁移说明: 源 getUserInteractionsPage 返回 {@code IPage}, 本仓按 {@code rules/Architecture.md}
- * 保留 {@code Page} 分页壳直返, total/pages 元数据不丢。</p>
  *
  * @author KC
  */

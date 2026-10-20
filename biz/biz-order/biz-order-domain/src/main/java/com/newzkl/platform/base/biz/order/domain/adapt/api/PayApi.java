@@ -6,9 +6,6 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * 余额支付出站端口
  *
- * <p>迁移: 原 domain 直连 {@code @DubboReference IBalancePayApi} 违依赖硬线,
- * 抽为出站端口, 由 infra 实现(远程调 finance 域做渠道商结算/售后退款)
- *
  * @author KC
  */
 public interface PayApi {

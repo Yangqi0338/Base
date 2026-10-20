@@ -81,7 +81,7 @@ public interface SupplierClientDomain {
      * 提交供应商审核
      *
      * <p>供应商注册后补充企业资料提交审核: 写入企业信息 JSON 并置审核状态为待审核 (AUDITING)。
-     * 内联替代原 roleApply 审批流的快照发起, 审核数据直接落在 supplier 主数据。</p>
+     * 审核数据直接落在 supplier 主数据。</p>
      *
      * @param accountId   供应商账号ID (与 supplier 主键同值)
      * @param companyInfo 企业资质信息
@@ -92,7 +92,7 @@ public interface SupplierClientDomain {
      * 供应商审核通过
      *
      * <p>从 supplier 主数据读取已提交的企业信息 JSON, 解析经营行业与企业名, 置状态为已入驻 (NORMAL)、
-     * 审核状态为通过 (SUCCESS) 并写入入驻时间。内联替代原审批流终态 MQ 回调。</p>
+     * 审核状态为通过 (SUCCESS) 并写入入驻时间。</p>
      *
      * @param accountId 供应商账号ID
      */
@@ -113,7 +113,7 @@ public interface SupplierClientDomain {
     /**
      * 保证金审核通过后回写供应商主数据
      *
-     * <p>内联替代原审批流终态 MQ 回调 {@code promisePayAuditSuccess}: 幂等保护
+     * <p>幂等保护
      * (已缴纳则直接返回), 置供应商为已入驻、保证金已缴、保证金审核通过并写入实缴金额。
      * 保证金流水与余额充值由 finance 域负责, 本方法只改 account 侧主数据</p>
      *
@@ -160,7 +160,7 @@ public interface SupplierClientDomain {
     /**
      * 设置供应商账期
      *
-     * <p>迁移自旧聚合方法 {@code Supplier#periodSet}: 置 {@code periodSetState=ON} 并写入账期配置,
+     * <p>置 {@code periodSetState=ON} 并写入账期配置,
      * 随后触发入驻判定 (账期已设置 + 保证金已缴或配置为延迟缴纳 ⇒ 状态置入驻)。</p>
      *
      * @param id              供应商账号ID
@@ -171,7 +171,7 @@ public interface SupplierClientDomain {
     /**
      * 设置供应商应付保证金金额
      *
-     * <p>迁移自旧聚合方法 {@code Supplier#shouldPromisePayAmountSet}: 写入应付保证金与缴纳配置,
+     * <p>写入应付保证金与缴纳配置,
      * 随后触发入驻判定, 判定条件与 {@link SupplierClientDomain#periodSet} 一致。</p>
      *
      * @param id                     供应商账号ID
@@ -183,8 +183,8 @@ public interface SupplierClientDomain {
     /**
      * 追加供应商经营行业
      *
-     * <p>迁移自旧聚合方法 {@code Supplier#addIndustry}: 与已有行业并集去重后整列回写。
-     * 保留旧角色分支 —— 供应商本人操作时行业数不得超过
+     * <p>与已有行业并集去重后整列回写。
+     * 供应商本人操作时行业数不得超过
      * {@code SupplierEnum.MAX_INDUSTRY_NUM}, 平台角色不限。</p>
      *
      * @param id             供应商账号ID

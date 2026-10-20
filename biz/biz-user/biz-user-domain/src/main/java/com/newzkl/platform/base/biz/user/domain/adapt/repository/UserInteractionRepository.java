@@ -18,9 +18,6 @@ import java.util.List;
  *
  * <p>定义点赞/转发相关的数据访问方法，由 RepositoryImpl 实现具体逻辑。</p>
  *
- * <p>迁移说明：源 queryByUserPage 返回 MyBatis-Plus Page，本仓按 {@code rules/Architecture.md}
- * 保留 {@code Page} 分页壳直返，total/pages 元数据不丢。</p>
- *
  * @author sijiwang
  */
 public interface UserInteractionRepository {

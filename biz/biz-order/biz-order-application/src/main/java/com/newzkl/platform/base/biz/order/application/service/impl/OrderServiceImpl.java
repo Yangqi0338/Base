@@ -357,7 +357,6 @@ public class OrderServiceImpl implements OrderService {
 
     /**
      * 渠道商支付成功
-     * 迁移: 原 OrderAgg.channelPaySuccess 聚合根方法平展到 application(去聚合根, 贫血模型)
      */
     public void channelPaySuccess(OrderRes orderRes) {
         // 状态修改

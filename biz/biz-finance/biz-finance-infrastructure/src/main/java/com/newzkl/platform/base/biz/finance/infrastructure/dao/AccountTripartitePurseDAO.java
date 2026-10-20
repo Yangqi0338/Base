@@ -9,7 +9,7 @@ import org.apache.ibatis.annotations.Mapper;
 /**
  * AccountTripartitePurseDAO
  *
- * <p>只增不查不维护: 仅依赖 {@link BaseMapper#insert} 落库, 自定义查询/更新/余额增减 SQL 已下线。</p>
+ * <p>只增不查不维护: 仅依赖 {@link BaseMapper#insert} 落库。</p>
  */
 @Mapper
 public interface AccountTripartitePurseDAO extends BaseMapper<AccountTripartitePurseDO> {

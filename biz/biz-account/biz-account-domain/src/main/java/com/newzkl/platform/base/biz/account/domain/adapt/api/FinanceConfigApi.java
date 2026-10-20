@@ -6,8 +6,7 @@ import com.newzkl.platform.base.common.ddd.facade.ChannelNowServiceFeeRes;
 /**
  * 资金域账户配置出站端口 (outbound port)
  *
- * <p>迁移: 原直连 {@code com.zkl.scm.finance.rpc.facade.IAccountPurseConfigFacade};
- * 中台化后跨域只经端口, 由入口 starter 侧远程 consumer 覆盖默认实现。</p>
+ * <p>跨域只经端口, 由入口 starter 侧远程 consumer 覆盖默认实现。</p>
  *
  * @author KC
  */

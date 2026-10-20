@@ -8,9 +8,6 @@ import lombok.EqualsAndHashCode;
 /**
  * 项目分页查询
  *
- * <p>迁移说明: 源 {@code ProjectQuery extends BusinessPageQuery}, Base 对应基类为
- * {@code BizPageQuery}(同样提供 idList/accountId/createTime 区间)。</p>
- *
  * @author KC
  */
 @EqualsAndHashCode(callSuper = true)

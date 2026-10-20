@@ -8,8 +8,6 @@ import java.io.Serializable;
 /**
  * 入会礼包订单支付入参
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.domain.packorder.model.command.PackOrderPayReq}。</p>
- *
  * @author KC
  */
 @Data

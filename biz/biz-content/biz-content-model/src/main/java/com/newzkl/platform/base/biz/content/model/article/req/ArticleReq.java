@@ -8,9 +8,6 @@ import java.util.List;
 /**
  * 文章新增/修改入参
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.domain.contentManage.model.req.ArticleReq}。
- * 旧类无用 import {@code FinanceEnum}/{@code BusinessPageQuery} 未迁移。</p>
- *
  * @author KC
  */
 @Data

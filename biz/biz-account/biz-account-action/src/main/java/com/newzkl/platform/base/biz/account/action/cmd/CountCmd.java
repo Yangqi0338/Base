@@ -10,9 +10,6 @@ import java.util.List;
 /**
  * 统计/适配接口入参命令集
  *
- * <p>迁移自旧 {@code com.zkl.scm.user.interfaces.controller.CountCmd}。字段名一律沿用旧命名
- * ({@code roleId} / {@code accountId} / {@code inviteId}), 以免改动前端契约。</p>
- *
  * @author KC
  */
 public class CountCmd {

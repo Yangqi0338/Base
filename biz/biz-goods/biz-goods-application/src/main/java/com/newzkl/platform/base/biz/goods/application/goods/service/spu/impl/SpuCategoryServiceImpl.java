@@ -67,8 +67,7 @@ public class SpuCategoryServiceImpl implements SpuCategoryService {
     /**
      * 按分类分组统计 SPU 数并回填 {@code spuNum}
      *
-     * <p>源实现在 {@code GoodsQueryServiceImpl#categoryPage}/{@code appCategoryPage} 里做同样的
-     * 二次查询富化: 分类本表无商品数列, 需按分类 ID 批量统计后逐条塞回。统计不到的分类留 null,
+     * <p>分类本表无商品数列, 需按分类 ID 批量统计后逐条塞回。统计不到的分类留 null,
      * 不补 0 —— 「查不到」与「确实 0 个」语义不同。</p>
      *
      * @param list 待回填的分类列表
@@ -113,9 +112,7 @@ public class SpuCategoryServiceImpl implements SpuCategoryService {
      * <p>分类侧以逗号串保存已绑定的品牌 ID 集合, 绑定即追加, 解绑即剔除
      * (与 {@link SpuCategoryServiceImpl#bindIndustry} 同模式)。</p>
      *
-     * <p>迁移说明: {@code spu_category.brand_id_list} 列 (源 category 表已有, Base 建表时曾删)
-     * 已随本端点恢复; {@code SpuCategoryVO}/{@code SpuCategoryReq}/{@code CategoryLayerDO}
-     * 均补 {@code brandIdList} 字段。此处读 VO 取旧串, add/cut 后仅携 {@code id + brandIdList}
+     * <p>此处读 VO 取旧串, add/cut 后仅携 {@code id + brandIdList}
      * 走 {@code categoryEdit}, 其余字段为 null 经 MyBatis-Plus NOT_NULL 策略不参与 update,
      * 不会覆盖分类名/父级等既有列。</p>
      *
@@ -139,7 +136,7 @@ public class SpuCategoryServiceImpl implements SpuCategoryService {
     /**
      * 分类列表
      *
-     * <p>供应商角色下源实现会按供应商所属行业过滤, 该跨域能力缺失, 当前不做行业过滤。</p>
+     * <p>供应商角色下当前不做所属行业过滤 (跨域取供应商行业列表能力缺失)。</p>
      *
      * @param categoryQuery 分类查询条件
      * @return 分类列表

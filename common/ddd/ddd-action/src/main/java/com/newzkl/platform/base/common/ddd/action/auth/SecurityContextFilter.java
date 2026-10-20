@@ -24,9 +24,6 @@ import java.util.Date;
  * <p>从请求头解析 token 并经 sa-token 取出各透传字段, 填充至 {@code SecurityContextHolder}
  * 供后续鉴权切面与业务读取; 请求结束时清理线程上下文。</p>
  *
- * <p>迁移说明: 由 {@code javax.servlet} 迁至 {@code jakarta.servlet} (Spring Boot 3);
- * 删除原调试用 {@code System.out.println}, 改用 SLF4J 日志。</p>
- *
  * @author fang
  */
 @Slf4j

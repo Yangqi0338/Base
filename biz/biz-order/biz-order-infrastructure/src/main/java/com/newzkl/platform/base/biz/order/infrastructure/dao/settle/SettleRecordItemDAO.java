@@ -17,8 +17,7 @@ public interface SettleRecordItemDAO extends BaseMapper<SettleRecordItemDO> {
     /**
      * 构建结算记录明细查询条件
      *
-     * <p>迁移自旧 SettleRecordItemDAO.xml {@code <where>}: 条件收敛至 LambdaQueryWrapper。
-     * del_flag 由 {@code @TableLogic} 自动追加。</p>
+     * <p>del_flag 由 {@code @TableLogic} 自动追加。</p>
      *
      * @param query 查询条件
      * @return 查询包装器

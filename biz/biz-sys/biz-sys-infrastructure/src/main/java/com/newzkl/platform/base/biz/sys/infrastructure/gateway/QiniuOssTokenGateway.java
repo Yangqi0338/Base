@@ -20,21 +20,12 @@ import java.util.Map;
 /**
  * 七牛云上传凭证网关
  *
- * <p>迁移说明: 源 {@code CommonController#pictureUpToken} 直接调 {@code com.qiniu.util.Auth}
- * (qiniu-java-sdk)。该 SDK 在 Base 根 pom 仅有 {@code dependencyManagement} 版本声明,
- * 未被任何模块实际引入; 本次迁移不得改动 pom, 故此处按七牛官方上传凭证算法自行签名,
- * 不引 SDK。算法与 qiniu-java-sdk 7.5.0 {@code Auth#uploadToken(bucket)} 逐步等价:</p>
  * <ol>
  *   <li>{@code deadline = 当前秒 + expires}, 上传策略 {@code {"scope":bucket,"deadline":deadline}}</li>
  *   <li>{@code encodedPolicy = urlsafe-base64(policy)} (URL 安全字母表, 保留 {@code =} 补位, 不换行)</li>
  *   <li>{@code sign = urlsafe-base64(HmacSHA1(secretKey, encodedPolicy))}</li>
  *   <li>{@code token = accessKey + ":" + sign + ":" + encodedPolicy}</li>
  * </ol>
- *
- * <p>与源的唯一差异: 源固定 1 小时有效期 ({@code Auth#uploadToken(bucket)} 内置 3600),
- * 此处优先取配置 {@code qiniuyun.config.expires}, 未配置时回落 3600 秒。既有 nacos 配置
- * 该项为 300, 故上线后凭证有效期由 1 小时收敛为 5 分钟 —— 上传凭证仅用于换取直传许可,
- * 前端每次上传前均重新拉取, 不影响功能</p>
  *
  * @author KC
  */

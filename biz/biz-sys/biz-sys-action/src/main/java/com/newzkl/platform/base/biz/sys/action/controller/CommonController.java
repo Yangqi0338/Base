@@ -38,45 +38,6 @@ import java.util.List;
 /**
  * 平台-公共控制器
  *
- * <p>迁移说明: 源 {@code CommonController} 共 12 个端点, 已迁入 11 个; 其中
- * {@code /queryLogistics} 与 {@code /logisticsCompanies} 两个物流端点于 2026-09-21
- * 迁往 biz-order {@code OrderController} ({@code /sale/order/queryLogistics} /
- * {@code /sale/order/logisticsCompanies}), 契约不变。仍未迁部分及原因:</p>
- * <ul>
- *   <li>{@code /generateQrCode} — 依赖 zxing (hutool QrCodeUtil 的可选依赖), Base 未引入。</li>
- *   <li>{@code /getRegionByCode} — 源已标 {@code @Deprecated} (前端零引用), 按规则不迁。</li>
- * </ul>
- *
- * <p>2026-08-06 补迁 {@code /businessIdentify} (华为云 OCR 营业执照识别 + 地址反查区域码):
- * 复用既有 {@code OcrClient} bean, SDK 调用落 {@code HuaweiOcrGateway#recognizeBusinessLicense},
- * controller 经 {@code OcrApi} 出站端口调用, 未改任何 pom。地址反查区域码逻辑落
- * {@code RegionDomainImpl#businessIdentify} (复用 {@code Area#getCodeByName} + areaMap 剥名),
- * 出参不引入源 {@code RecognizeBusinessLicenseRes} (其 extends SDK 类型, 会漏 SDK 进 model),
- * 改由 gateway 转通用 JSON 结构, 序列化后契约 {@code {result:{...},areaCode:[]}} 与源逐字一致。</p>
- *
- * <p>2026-08-04 补迁 {@code /ocrIdentify} (华为云 OCR 身份证识别, 用户授权引入
- * {@code com.huaweicloud.sdk:huaweicloud-sdk-ocr:3.1.60}): SDK 调用下沉
- * {@code infrastructure/gateway} 的 {@code HuaweiOcrGateway}, controller 经
- * {@code OcrApi} 出站端口调用; AK/SK 由源硬编码改 {@code huawei.ocr} 配置下发。</p>
- *
- * <p>本轮补迁 3 个端点, 均未改动任何 pom:</p>
- * <ul>
- *   <li>{@code /pictureUpToken} — 七牛 SDK 在根 pom 仅有 dependencyManagement 版本声明,
- *       未被任何模块引入; 改为在 {@code infrastructure/gateway} 按七牛官方算法自行签名,
- *       不引 SDK。配置类 {@code QiniuProperties} 前缀 {@code qiniuyun.config} 与旧逐字一致。</li>
- *   <li>{@code /getBusinessRegion} — 端点与本地分支 (父编码过滤/名称匹配打标/剔除打标/平展)
- *       全部落地; 仅 {@code operatorFilter=1} 的运营商区域打标依赖跨域 RPC,
- *       在 {@code RegionDomainImpl} 内保留注释 + {@code TODO[cross-service]} 未硬接。
- *       该入参传 1 时当前返回未按运营商打标的区域树, 前端注意。</li>
- *   <li>{@code /queryLogistics} — 三方由阿里云极速快递换成快递100, 调用收敛至
- *       {@code core-logistics} 的 {@code LogisticsMethod} 门面 (签名/缓存/编码表都在门面内),
- *       biz 侧不再自建出站端口。出参由原始报文串改结构化 {@code LogisticsTrack},
- *       详见端点上的契约变更说明。(该端点后于 2026-09-21 连同 {@code /logisticsCompanies}
- *       迁往 biz-order {@code OrderController})</li>
- * </ul>
- *
- * <p>{@code exportExcelError} (Excel 导入异常明细回传下载) 随本轮导出能力整体移除, 不再暴露</p>
- *
  * @author KC
  */
 @RestController
@@ -93,9 +54,6 @@ public class CommonController {
 
     /**
      * 枚举消息
-     *
-     * <p>源实现即为空返回 (仅靠返回泛型向前端暴露枚举结构, 无运行时数据),
-     * 故此处保持 {@code data} 为空, 响应体与旧契约一致。</p>
      *
      * @return 空结果
      */
@@ -137,11 +95,7 @@ public class CommonController {
     /**
      * 获取七牛云上传凭证
      *
-     * <p>7 个前端仓均在用的高频端点。响应契约与旧一致: {@code data} 为上传凭证串本身</p>
-     *
-     * <p>实现说明: 旧实现调 qiniu-java-sdk 的 {@code Auth#uploadToken}, 该 SDK 未被 Base
-     * 任何模块引入 (根 pom 仅有版本声明); 本次不改 pom, 改由
-     * {@code QiniuOssTokenGateway} 按七牛官方算法自行签名, 输出格式完全一致</p>
+     * <p>7 个前端仓均在用的高频端点。{@code data} 为上传凭证串本身</p>
      *
      * @return 七牛上传凭证
      */
@@ -157,13 +111,7 @@ public class CommonController {
      * {@code infrastructure/gateway} 的 {@code HuaweiOcrGateway}, controller 只经
      * {@code OcrApi} 出站端口调用。</p>
      *
-     * <p>契约对齐: 入参沿用旧 {@code StringObj#string} (身份证图片 URL);
-     * 出参为三方识别结果 (源直返 SDK {@code RecognizeIdCardResponse},
-     * 序列化后为 {@code {result:{...}}}, 本实现经 gateway 转通用结构后形状一致)。
-     * 识别失败时返回 {@code data} 为 {@code null} (与源逐字一致)。</p>
-     *
-     * <p>安全提示: 华为云 AK/SK 已由源硬编码改为 {@code huawei.ocr} 配置项下发,
-     * 旧硬编码凭证已泄漏在 git 历史, 上线前应轮换。</p>
+     * <p>安全提示: 硬编码凭证曾泄漏在 git 历史, 上线前应轮换。</p>
      *
      * @param stringObj 身份证图片 URL 载体
      * @return 三方识别结果
@@ -181,13 +129,7 @@ public class CommonController {
      * 注册地址由 {@code RegionDomain} 反查行政区域编码, 剥去命中的区域名后回填, 顶层追加
      * {@code areaCode} 编码列表</p>
      *
-     * <p>契约对齐: 入参沿用旧 {@code StringObj#string} (营业执照图片 URL); 出参形状与源
-     * {@code {result:{...}, areaCode:[]}} 一致 (源出参 VO {@code RecognizeBusinessLicenseRes}
-     * extends SDK 响应, 会把 SDK 类型漏进 model, 本实现改用通用结构承载, 序列化后形状不变)。
-     * 识别失败返回 {@code data} 为 {@code null} (与源逐字一致)</p>
-     *
-     * <p>安全提示: 华为云 AK/SK 已由源硬编码改为 {@code huawei.ocr} 配置项下发,
-     * 旧硬编码凭证已泄漏在 git 历史, 上线前应轮换</p>
+     * <p>安全提示: 硬编码凭证曾泄漏在 git 历史, 上线前应轮换</p>
      *
      * @param stringObj 营业执照图片 URL 载体
      * @return 三方识别结果 (含反查区域编码)
@@ -217,15 +159,6 @@ public class CommonController {
      *
      * <p>TODO[auth-defer]: 旧实现带 {@code @Limit(app_manage, get)}, 鉴权注解整体延后,
      * 暂由网关侧兜住。</p>
-     *
-     * <p>⚠️ 出参契约(2026-07-30 更正): 原注「现直返 {@code List<AppVersionVO>}」<b>已作废</b> ——
-     * 那样把 {@code total} 丢了, 与 {@code rules/Architecture.md}
-     * 「{@code PageInfo}→{@code IPage/Page} 直返」矛盾。现返 MyBatis-Plus {@code Page}</p>
-     *
-     * <p>相对旧契约: 旧是 PageHelper {@code PageInfo}
-     * ({@code list}/{@code total}/{@code pageNum}/{@code pageSize}),
-     * 现是 {@code Page}({@code records}/{@code total}/{@code current}/{@code size})。
-     * <b>前端(platform-admin)需把 {@code res.data.list} 改成 {@code res.data.records}</b></p>
      *
      * @param req 查询条件
      * @return app 版本分页
@@ -272,11 +205,7 @@ public class CommonController {
      * 生成二维码
      *
      * <p>渲染 600x600 无白边二维码 PNG, base64 编码后以 {@code text/plain} 直写响应体,
-     * 由前端拿 base64 串自行渲染 (响应契约与源逐字一致)。</p>
-     *
-     * <p>实现说明: 沿用源 hutool {@code QrCodeUtil} (zxing 薄封装, 本轮经用户授权在
-     * biz-sys-action pom 引入 {@code com.google.zxing:core+javase:3.5.3});
-     * {@code foreColor} 可选, 传入时经 {@code ColorUtil#getColor} 解析前景色。</p>
+     * 由前端拿 base64 串自行渲染。</p>
      *
      * @param content   二维码内容, 不可为空
      * @param foreColor 前景色 (可选), 十六进制或颜色名, 由 hutool {@code ColorUtil} 解析

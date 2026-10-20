@@ -40,18 +40,6 @@ import java.util.concurrent.TimeUnit;
 /**
  * 入会礼包订单应用服务实现（跨域编排）
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.application.service.impl.PackOrderServiceImpl}。</p>
- *
- * <p>迁移说明：</p>
- * <ul>
- *   <li>收货地址查询：源经 {@code IShipAddressFacade} 跨域，本仓收货同域，此处沿源实际逻辑传空
- *       {@code ShipAddressVO}（源亦注释掉了地址装配，仅 new 空对象）。</li>
- *   <li>账号升级校验/账号查询/支付：经本域出站端口 {@code AccountLevelApi}/{@code AccountQueryApi}/
- *       {@code OrderPayApi}（默认兜底，starter 远程接线）。</li>
- *   <li>预单缓存：源 {@code RedisClient.setCacheObject} 换 {@code RedisUtil.set}（30 分钟 TTL）。</li>
- *   <li>{@code BeanUtil.copyProperties} 换 {@code TransferUtils}。</li>
- * </ul>
- *
  * @author KC
  */
 @Slf4j

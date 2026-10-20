@@ -24,9 +24,6 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 席位套餐控制器
  *
- * <p>迁移自旧 {@code com.zkl.scm.terminal.interfaces.controller.SeatPackageController},
- * 端点路径与 HTTP 方法逐字保留 (含无前导斜杠的 {@code seatPackageStoreVO})。</p>
- *
  * <p>席位套餐属虚拟商品, 故落 biz-goods 而非 biz-store</p>
  *
  * @author KC
@@ -57,8 +54,7 @@ public class SeatPackageController {
     /**
      * 席位套餐门店详情
      *
-     * <p>鉴权说明: 限定渠道商访问, 逐字保留旧实现的 {@code @RoleLimit(CHANNEL)} 标记。
-     * Base 侧拦截切面尚未迁入, 注解当前为语义标记, 强制力待切面接入后生效。</p>
+     * <p>鉴权说明: 限定渠道商访问。</p>
      *
      * @return 渠道商席位套餐详情
      */

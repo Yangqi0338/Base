@@ -9,9 +9,6 @@ import java.util.List;
 /**
  * 等级仓储端口
  *
- * <p>迁移自旧 {@code com.zkl.scm.user.domain.level.repository.ILevelRepository}。
- * 旧 {@code calList} (等级计算列表, 含角色向上兼容合并) 属升级引擎, 未随本切片迁移。</p>
- *
  * @author KC
  */
 public interface LevelRepository {

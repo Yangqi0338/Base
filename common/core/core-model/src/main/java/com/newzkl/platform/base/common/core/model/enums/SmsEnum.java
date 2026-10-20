@@ -10,8 +10,7 @@ import java.util.stream.Stream;
 /**
  * 短信枚举
  *
- * <p>迁移自 new-scm {@code com.zkl.scm.model.constants.message.SmsEnum},
- * code/templateId/signType 逐字保留 (三方模板号为线上契约, 不可改)。</p>
+ * <p>三方模板号为线上契约, code / templateId / signType 不可改。</p>
  *
  * <p>模板号属短信通道技术资产, 故随 core-sms 收拢, 不散落各 biz。</p>
  *

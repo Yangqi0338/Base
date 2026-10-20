@@ -8,7 +8,7 @@ import java.io.Serializable;
  * 资质信息详细字段
  *
  * <p>供应商/渠道商角色申请时提交的企业与经营者资质资料, 纯数据载体, 不含账号标识。
- * 迁移自 {@code com.zkl.scm.user.domain.role.model.vo.CompanyInfoVO}, 结构透出前端契约</p>
+ * 结构透出前端契约</p>
  *
  * @author KC
  */

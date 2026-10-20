@@ -12,8 +12,6 @@ import java.util.List;
 /**
  * 文章领域服务
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.domain.contentManage.service.IArticleDomain}, 去 I 前缀。</p>
- *
  * @author KC
  */
 public interface ArticleDomain {

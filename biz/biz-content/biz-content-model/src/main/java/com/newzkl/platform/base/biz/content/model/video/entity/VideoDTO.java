@@ -10,8 +10,6 @@ import java.time.LocalDateTime;
 /**
  * 视频领域实体
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.domain.contentManage.model.entity.Video}。</p>
- *
  * @author KC
  */
 @Data
