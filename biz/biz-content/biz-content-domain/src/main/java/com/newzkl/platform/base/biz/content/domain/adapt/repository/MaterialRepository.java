@@ -75,6 +75,34 @@ public interface MaterialRepository {
     List<String> existsSourceBizNos(Long accountId, List<String> sourceBizNos);
 
     /**
+     * 按素材业务号查素材
+     *
+     * @param accountId  账号 ID
+     * @param materialNo 素材业务号
+     * @return 素材, 不存在或非本账号素材返回 null
+     */
+    MaterialDTO findByNo(Long accountId, String materialNo);
+
+    /**
+     * 按主键批量查素材
+     *
+     * @param accountId 账号 ID
+     * @param idList    素材主键列表
+     * @return 素材列表, 不存在或非本账号素材不返回
+     */
+    List<MaterialDTO> listByIds(Long accountId, List<Long> idList);
+
+    /**
+     * 按主键批量查素材 (不限账号)
+     *
+     * <p>仅供已通过业务归属校验的关联回显使用, 入口查询仍须带账号</p>
+     *
+     * @param idList 素材主键列表
+     * @return 素材列表
+     */
+    List<MaterialDTO> listByIds(List<Long> idList);
+
+    /**
      * 逻辑删除素材
      *
      * @param accountId  账号 ID

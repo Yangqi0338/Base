@@ -36,7 +36,7 @@ public interface PermissionRepository {
      *
      * @param ids 主键集合
      */
-    void softDeleteByIds(Collection<Long> ids);
+    void softDeleteByIds(List<Long> ids);
 
     /**
      * 按ID查询
@@ -70,7 +70,7 @@ public interface PermissionRepository {
      * @param ids 主键集合
      * @return 权限列表
      */
-    List<PermissionDTO> listByIds(Collection<Long> ids);
+    List<PermissionDTO> listByIds(List<Long> ids);
 
     /**
      * 按编码集合列出
@@ -78,7 +78,7 @@ public interface PermissionRepository {
      * @param codes 编码集合
      * @return 权限列表
      */
-    List<PermissionDTO> listByCodes(Collection<String> codes);
+    List<PermissionDTO> listByCodes(List<String> codes);
 
     Page<PermissionDTO> page(PermissionQuery query);
 }

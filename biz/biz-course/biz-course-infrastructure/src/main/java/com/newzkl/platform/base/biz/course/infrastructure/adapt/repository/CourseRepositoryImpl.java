@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.course.infrastructure.adapt.repository;
 
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.course.domain.adapt.repository.CourseRepository;
 import com.newzkl.platform.base.biz.course.infrastructure.convert.CourseUnitConverter;
@@ -13,6 +12,7 @@ import com.newzkl.platform.base.biz.course.model.course.req.CourseDetailReq;
 import com.newzkl.platform.base.biz.course.model.course.req.CourseReq;
 import com.newzkl.platform.base.biz.course.model.course.res.CourseRes;
 import com.newzkl.platform.base.biz.course.model.course.vo.CourseExpandVO;
+import com.newzkl.platform.base.biz.course.model.lecturer.query.LecturerQuery;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
@@ -21,6 +21,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -75,9 +76,9 @@ public class CourseRepositoryImpl extends RepositorySupport implements CourseRep
         if (courseNo == null || courseNo.isBlank()) {
             return null;
         }
-        BaseLambdaQueryWrapper<CourseDO> wrapper = new BaseLambdaQueryWrapper<CourseDO>()
-                .notEmptyEq(CourseDO::getCourseNo, courseNo);
-        return toRes(courseDAO.selectOne(wrapper.last("limit 1")));
+        CourseQuery query = new CourseQuery();
+        query.setCourseNo(courseNo);
+        return toRes(getOne(courseDAO, courseDAO.getLw(query)));
     }
 
     @Override
@@ -90,35 +91,36 @@ public class CourseRepositoryImpl extends RepositorySupport implements CourseRep
      * 构建课程分页查询条件
      *
      * <p>{@code isTop} 为讲师金牌标识(跨表): 先查命中金牌/非金牌的讲师主键集合,
-     * 再按 {@code lecturer_id in (...)} 过滤课程; 无命中讲师时直接返回空集合条件,
-     * 保证结果为空。</p>
+     * 再按 {@code lecturer_id in (...)} 过滤课程; 无命中讲师时以空集合下传,
+     * 由 DAO 生成主键 {@code -1} 的恒空条件, 保证结果为空。</p>
      *
      * @param query 查询条件
      * @return 查询条件包装
      */
     private BaseLambdaQueryWrapper<CourseDO> getLw(CourseQuery query) {
-        BaseLambdaQueryWrapper<CourseDO> wrapper = courseDAO.getLw(query);
-        if (query.getIsTop() != null) {
-            List<Long> lecturerIds = listOneField(lecturerDAO,
-                    new BaseLambdaQueryWrapper<LecturerDO>()
-                            .notNullEq(LecturerDO::getIsTop, query.getIsTop()),
-                    LecturerDO::getId);
-            if (lecturerIds.isEmpty()) {
-                wrapper.eq(CourseDO::getId, -1L);
-            } else {
-                wrapper.in(CourseDO::getLecturerId, lecturerIds);
-            }
+        if (query.getIsTop() == null) {
+            return courseDAO.getLw(query);
         }
-        return wrapper;
+        CommonEnum.YesOrNo lecturerIsTop = CommonEnum.YesOrNo.getByCode(query.getIsTop());
+        List<Long> lecturerIds;
+        if (lecturerIsTop == null) {
+            // 非法金牌码值: 原 eq(isTop) 条件恒不命中, 以空集合保持结果为空
+            lecturerIds = Collections.emptyList();
+        } else {
+            LecturerQuery lecturerQuery = new LecturerQuery();
+            lecturerQuery.setIsTop(lecturerIsTop);
+            lecturerIds = listOneField(lecturerDAO, lecturerDAO.getLw(lecturerQuery), LecturerDO::getId);
+        }
+        query.setLecturerIds(lecturerIds);
+        return courseDAO.getLw(query);
     }
 
     @Override
     public List<CourseRes> listByCategoryId(Long categoryId) {
-        BaseLambdaQueryWrapper<CourseDO> wrapper = new BaseLambdaQueryWrapper<CourseDO>()
-                .notNullEq(CourseDO::getCategoryId, categoryId)
-                .notNullEq(CourseDO::getIsEnabled, CommonEnum.YesOrNo.YES);
-        wrapper.orderByDesc(CourseDO::getId);
-        return TransferUtils.transfers(courseDAO.selectList(wrapper), this::toRes);
+        CourseQuery query = new CourseQuery();
+        query.setCategoryId(categoryId);
+        query.setIsEnabled(CommonEnum.YesOrNo.YES.getCode());
+        return TransferUtils.transfers(courseDAO.selectList(courseDAO.getLw(query)), this::toRes);
     }
 
     @Override
@@ -133,9 +135,15 @@ public class CourseRepositoryImpl extends RepositorySupport implements CourseRep
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean addPurchaseCount(Long id) {
+        if (id == null) {
+            // 原 eq(主键, null) 恒不命中, 保持 0 行更新返回 false
+            return false;
+        }
+        CourseQuery query = new CourseQuery();
+        query.setId(id);
         // TODO 空值可能+1会报错
-        return courseDAO.update(new LambdaUpdateWrapper<CourseDO>().eq(CourseDO::getId, id)
-                .setIncrBy(CourseDO::getPurchaseCount, 1)) > 0;
+        return courseDAO.update(null,
+                courseDAO.getLw(query).toUpdate().setIncrBy(CourseDO::getPurchaseCount, 1)) > 0;
     }
 
     @Override

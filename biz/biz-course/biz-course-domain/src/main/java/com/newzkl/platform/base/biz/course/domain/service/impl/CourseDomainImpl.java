@@ -240,7 +240,7 @@ public class CourseDomainImpl implements CourseDomain {
      * 回填当前用户是否已购买课程
      *
      * <p>取登录用户查支付成功的购买记录(course_purchase_record), 无登录态按未购买处理;
-     * 管理端查询不经此装配, isPay 保持默认 0</p>
+     * 管理端查询不经此装配, isPay 保持默认 {@link CommonEnum.YesOrNo#NO}</p>
      *
      * @param records 课程视图
      * @return 课程视图
@@ -254,7 +254,7 @@ public class CourseDomainImpl implements CourseDomain {
             Set<Long> ownedSet = new HashSet<>(ownedIds);
             records.forEach(r -> {
                 if (ownedSet.contains(r.getId())) {
-                    r.setIsPay(1);
+                    r.setIsPay(CommonEnum.YesOrNo.YES);
                 }
             });
         }

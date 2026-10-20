@@ -12,7 +12,6 @@ import com.newzkl.platform.base.biz.course.model.chapter.res.CourseChapterRes;
 import com.newzkl.platform.base.biz.course.model.chapter.res.CourseChapterStatRes;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
-import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -73,10 +72,10 @@ public class CourseChapterRepositoryImpl extends RepositorySupport implements Co
 
     @Override
     public List<CourseChapterRes> listByCourseId(Long courseId) {
-        BaseLambdaQueryWrapper<CourseChapterDO> wrapper = new BaseLambdaQueryWrapper<CourseChapterDO>()
-                .notNullEq(CourseChapterDO::getCourseId, courseId);
-        wrapper.orderByAsc(CourseChapterDO::getChapterNum);
-        return TransferUtils.transfers(courseChapterDAO.selectList(wrapper), this::toRes);
+        CourseChapterQuery query = new CourseChapterQuery();
+        query.setCourseId(courseId);
+        return TransferUtils.transfers(courseChapterDAO.selectList(courseChapterDAO.getLw(query)),
+                this::toRes);
     }
 
     @Override
@@ -99,11 +98,11 @@ public class CourseChapterRepositoryImpl extends RepositorySupport implements Co
 
     @Override
     public boolean existsChapterNum(Long courseId, Integer chapterNum, Long excludeId) {
-        BaseLambdaQueryWrapper<CourseChapterDO> wrapper = new BaseLambdaQueryWrapper<CourseChapterDO>()
-                .notNullEq(CourseChapterDO::getCourseId, courseId)
-                .notNullEq(CourseChapterDO::getChapterNum, chapterNum)
-                .notNullNe(CourseChapterDO::getId, excludeId);
-        return courseChapterDAO.selectCount(wrapper) > 0;
+        CourseChapterQuery query = new CourseChapterQuery();
+        query.setCourseId(courseId);
+        query.setChapterNum(chapterNum);
+        query.setNotId(excludeId);
+        return courseChapterDAO.selectCount(courseChapterDAO.getLw(query)) > 0;
     }
 
     @Override

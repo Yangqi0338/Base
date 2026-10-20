@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.order.infrastructure.adapt.repository.freight;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
@@ -52,13 +51,8 @@ public class FreightTemplateRepositoryImpl extends RepositorySupport implements 
 
     @Override
     public Page<FreightTemplateVO> page(FreightTemplateQuery query) {
-        LambdaQueryWrapper<FreightTemplateDO> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(FreightTemplateDO::getDelFlag, 0);
-        wrapper.eq(query.getAccountId() != null, FreightTemplateDO::getAccountId, query.getAccountId());
-        wrapper.like(query.getName() != null, FreightTemplateDO::getName, query.getName());
-        wrapper.orderByDesc(FreightTemplateDO::getCreateTime);
-
-        Page<FreightTemplateDO> page = freightTemplateDAO.selectPage(RepositorySupport.page(query), wrapper);
+        Page<FreightTemplateDO> page = freightTemplateDAO.selectPage(
+                RepositorySupport.page(query), freightTemplateDAO.getLw(query));
         return TransferUtils.transferPage(page, FreightTemplateVO.class);
     }
 }

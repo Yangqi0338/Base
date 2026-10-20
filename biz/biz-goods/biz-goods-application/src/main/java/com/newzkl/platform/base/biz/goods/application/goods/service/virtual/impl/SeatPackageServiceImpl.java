@@ -6,9 +6,11 @@ import com.newzkl.platform.base.biz.goods.domain.adapt.api.DictApi;
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.PurseAmountRes;
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.PurseApi;
 import com.newzkl.platform.base.biz.goods.domain.virtual.repository.SeatPackageRepository;
+import com.newzkl.platform.base.biz.goods.model.goods.entity.SeatPackageDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.query.virtual.SeatPackageQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.res.virtual.SeatPackageChannelRes;
 import com.newzkl.platform.base.biz.goods.model.goods.res.virtual.SeatPackageRes;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.AccountPurseRpcQuery;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
@@ -38,8 +40,8 @@ public class SeatPackageServiceImpl implements SeatPackageService {
         SeatPackageChannelRes channelVO = new SeatPackageChannelRes();
 
         SeatPackageQuery seatPackagePageReq = new SeatPackageQuery();
-        seatPackagePageReq.setState(1);
-        List<SeatPackageRes> seatPackageList = repository.seatPackageList(seatPackagePageReq);
+        seatPackagePageReq.setState(CommonEnum.YesOrNo.YES);
+        List<SeatPackageDTO> seatPackageList = repository.seatPackageList(seatPackagePageReq);
         channelVO.setSeatPackageList(seatPackageList);
 
         // 查询渠道商钱包席位

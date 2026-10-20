@@ -48,9 +48,13 @@ public interface StoreGoodsDAO extends BaseMapper<StoreGoodsDO> {
 
     /**
      * 构建 StoreGoods 查询条件的 QueryWrapper
+     *
+     * <p>主键定位沿用 {@link StoreGoodsQuery#getIdList()}: 原 {@code getLwById} 的
+     * 无条件等值改为非空条件, 单元素仍生成等值条件, 空集合不产生条件。</p>
      */
     default BaseLambdaQueryWrapper<StoreGoodsDO> getLw(StoreGoodsQuery query) {
         BaseLambdaQueryWrapper<StoreGoodsDO> wrapper = new BaseLambdaQueryWrapper<StoreGoodsDO>()
+                .notEmptyIn(StoreGoodsDO::getId, query.getIdList())
                 .notEmptyIn(StoreGoodsDO::getState, query.getStateList())
                 .notNullNe(StoreGoodsDO::getState, query.getStateNot())
                 .notEmptyLike(StoreGoodsDO::getName, query.getName())

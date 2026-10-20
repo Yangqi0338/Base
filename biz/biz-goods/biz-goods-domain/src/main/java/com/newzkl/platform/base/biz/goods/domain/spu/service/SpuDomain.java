@@ -192,4 +192,14 @@ public interface SpuDomain {
      * @return
      */
     List<SpuCategoryVO> categoryTree(SpuCategoryQuery categoryQuery);
+
+    /**
+     * 查询 SPU 关联的短视频列表
+     *
+     * <p>经素材关联表取素材域短视频, 缺失素材自动跳过</p>
+     *
+     * @param spuId SPU 主键
+     * @return 短视频列表, 未绑定返回空列表
+     */
+    List<SpuVO.VideoVO> videoList(Long spuId);
 }

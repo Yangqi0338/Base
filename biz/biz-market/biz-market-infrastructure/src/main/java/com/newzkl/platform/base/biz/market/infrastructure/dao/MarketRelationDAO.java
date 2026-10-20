@@ -68,25 +68,34 @@ public interface MarketRelationDAO extends BaseMapper<MarketRelationDO> {
 
 
     /**
-     * 根据 GoodsRelationQueryDTO 构建查询条件包装器
-     * <p>
-     * 可映射到 market_relation 表的字段：
-     *   targetId / targetIdList -> target_id
-     *   marketId                -> market_id
-     *   relationType            -> relation_type
-     *   timeSort                -> create_time 排序
-     * 不可映射（属于关联商品表，跳过）：
-     *   goodsName / categoryId / spuState / salePriceL / salePriceR / priceSort / profitSort
-     * </p>
+     * 构建市场关系查询条件
+     *
+     * <p>合并原 {@code getLwByTargetId} / {@code getLwByMarketIdList} / {@code getLwByClientBindMarket} /
+     * {@code getLwByBindAccountId} / {@code getLwByMarketUser}:</p>
+     * <ul>
+     *   <li>target_id: {@link GoodsRelationQuery#getGoodsIdList()} (单值用 {@code setGoodsId}/{@code setTargetId})</li>
+     *   <li>market_id: {@link GoodsRelationQuery#getMarketIdList()} (单值用 {@code setMarketId})</li>
+     *   <li>relation_type: {@link GoodsRelationQuery#getRelationType()}; 原 MARKET_CHANNEL 常量由调用方写入</li>
+     * </ul>
+     * <p>可映射到 market_relation 表的字段:
+     * target_id / market_id / relation_type / create_time 排序;
+     * 不可映射（属于关联商品表, 跳过）:
+     * goodsName / categoryId / spuState / salePriceL / salePriceR / priceSort / profitSort</p>
+     *
+     * <p>排序: idSortEnabled 为 false 时不追加排序 (原按字段查询无排序); 否则按 timeSort
+     * (1 升序, 其余降序, 默认降序) 对 id 排序, 与原 getLw 一致。</p>
      *
      * @param query 查询条件 DTO
-     * @return LambdaQueryWrapper
+     * @return 查询条件包装, 恒非 null
      */
     default LambdaQueryWrapper<MarketRelationDO> getLw(GoodsRelationQuery query) {
-        LambdaQueryWrapper<MarketRelationDO> wrapper = new BaseLambdaQueryWrapper<MarketRelationDO>()
-                .notEmptyIn(MarketRelationDO::getTargetId, query.getGoodsIdList())
-                .notEmptyIn(MarketRelationDO::getMarketId, query.getMarketIdList())
-                .notEmptyEq(MarketRelationDO::getRelationType, query.getRelationType());
+        BaseLambdaQueryWrapper<MarketRelationDO> wrapper = new BaseLambdaQueryWrapper<>(MarketRelationDO.class);
+        wrapper.notEmptyIn(MarketRelationDO::getTargetId, query.getGoodsIdList());
+        wrapper.notEmptyIn(MarketRelationDO::getMarketId, query.getMarketIdList());
+        wrapper.notEmptyEq(MarketRelationDO::getRelationType, query.getRelationType());
+        if (Boolean.FALSE.equals(query.getIdSortEnabled())) {
+            return wrapper;
+        }
         // 时间排序：1 升序 2 降序，默认降序
         if (query.getTimeSort() != null && query.getTimeSort() == 1) {
             wrapper.orderByAsc(MarketRelationDO::getId);

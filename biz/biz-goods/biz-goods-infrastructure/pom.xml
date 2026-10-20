@@ -51,6 +51,11 @@
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>biz-sys-facade</artifactId>
         </dependency>
+        <!-- 跨域出站: 商品短视频绑定校验/回显经 MaterialFileFacade 读素材域 (只依赖 facade 契约) -->
+        <dependency>
+            <groupId>com.newzkl.platform.Base</groupId>
+            <artifactId>biz-content-facade</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>

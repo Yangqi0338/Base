@@ -1,21 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.newzkl.platform.base.biz.goods.infrastructure.goods.dao.SpuDAO">
-
-    <!-- 按分类分组统计 SPU 数 (迁移自 new-scm SpuDAO.xml 的 countSpuByCategory) -->
-    <select id="countSpuByCategory"
-            resultType="com.newzkl.platform.base.biz.goods.model.goods.vo.brand.SpuCategoryVO">
-        SELECT
-        t.category_Id as id, COUNT(t.id) as spu_Num
-        FROM
-        spu t
-        WHERE
-        t.category_Id IN
-        <foreach collection="categoryIdList" item="item" separator="," close=")" open="(">
-            #{item}
-        </foreach>
-        GROUP BY
-        t.category_Id
-    </select>
+<mapper namespace="com.newzkl.platform.base.biz.goods.infrastructure.dao.SpuDAO">
 
 </mapper>

@@ -5,7 +5,7 @@ import com.newzkl.platform.base.biz.goods.domain.brand.repository.BrandRepositor
 import com.newzkl.platform.base.biz.goods.domain.brand.service.BrandDomain;
 import com.newzkl.platform.base.biz.goods.model.goods.query.brand.BrandPageQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.req.brand.BrandReq;
-import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.BrandVO;
+import com.newzkl.platform.base.biz.goods.model.goods.entity.BrandDTO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -43,12 +43,12 @@ public class BrandDomainImpl implements BrandDomain {
     }
 
     @Override
-    public BrandVO brandById(Long id) {
+    public BrandDTO brandById(Long id) {
         return brandRepository.brandById(id);
     }
 
     @Override
-    public Page<BrandVO> brandPage(BrandPageQuery brandQuery) {
+    public Page<BrandDTO> brandPage(BrandPageQuery brandQuery) {
         return brandRepository.brandPage(brandQuery);
     }
 }

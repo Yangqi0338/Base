@@ -108,6 +108,10 @@ public class RefundDO extends BaseDO {
      */
     private Money storeAmount;
     /**
+     * 渠道商应返毛利 (分)
+     */
+    private Money channelMarginAmount;
+    /**
      * 服务费
      */
     private Money serviceAmount;

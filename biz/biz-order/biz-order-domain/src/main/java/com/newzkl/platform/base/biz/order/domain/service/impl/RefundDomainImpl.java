@@ -120,6 +120,18 @@ public class RefundDomainImpl implements RefundDomain {
         Map<Long, OrderRefundRes> spuRefundResMap = spuRefundResList.stream().collect(Collectors.toMap(OrderRefundRes::getSpuId, Function.identity()));
         //运费金额
         Money freightAmount = Money.ZERO;
+        //本次售后单已计过运费的 SPU (同一 SPU 多行只计一次)
+        Set<Long> freightSpuIds = new HashSet<>();
+        //各 SPU 运费: 建单时运费只落同 SPU 首个 sku, 同 SPU 累加即该 SPU 运费 (不取 order 头, 避免多 SPU 单整单重复退)
+        Map<Long, Money> spuFreightMap = new HashMap<>();
+        for (SkuOrderVO skuOrder : orderRes.getSkuOrderList()) {
+            if (skuOrder.getSpuId() == null || skuOrder.getAmount() == null
+                    || skuOrder.getAmount().getFreightAmount() == null) {
+                continue;
+            }
+            spuFreightMap.merge(skuOrder.getSpuId(), skuOrder.getAmount().getFreightAmount(),
+                    (existing, added) -> existing.add(added));
+        }
         //商品检查
         for (RefundItemCommand refundItemCommand : refundCommand.getRefundItemCommandList()) {
             SkuRefundDTO skuRefundRes = skuRefundResMap.get(refundItemCommand.getSkuId());
@@ -146,12 +158,13 @@ public class RefundDomainImpl implements RefundDomain {
                 refundCount = refundItemCommand.getCount();
             }
             OrderRefundRes spuRefundRes = spuRefundResMap.get(skuRefundRes.getSpuId());
-            //如果未发货 && 已售后数量 + 当前申请数量 = 购买数量, 则加上运费
-            spuRefundRes.setRefundingCount(spuRefundRes.getRefundingCount() + refundCount);
-            if(spuRefundRes.getDeliverCount() == 0 &&
-                    (spuRefundRes.getRefundingCount() + spuRefundRes.getRefundedCount() == spuRefundRes.getOrderCount())){
-                freightAmount = freightAmount.add(spuRefundRes.getFreightAmount());
+            // 运费一律退: 同一 SPU 只在首次售后时退整单运费, 防止多次退款重复退运费
+            Money itemFreightAmount = resolveFreightRefund(spuRefundRes, freightSpuIds, spuFreightMap);
+            if (spuRefundRes != null) {
+                int refundingCount = spuRefundRes.getRefundingCount() == null ? 0 : spuRefundRes.getRefundingCount();
+                spuRefundRes.setRefundingCount(refundingCount + refundCount);
             }
+            freightAmount = freightAmount.add(itemFreightAmount);
             //售后类型检查
             if(RefundEnum.RefundType.MONEY_GOODS == refundCommand.getRefundType()
                 && skuRefundRes.getDeliverCount() == 0){
@@ -207,6 +220,38 @@ public class RefundDomainImpl implements RefundDomain {
         localMessageApi.publishRefundApply(refundId, refund.getOrderId(), refund.getSupplierId(),
                 LocalDateTime.now());
         return refundCreateRes;
+    }
+
+    /**
+     * 计算本次应退运费: 运费一律退, 但同一 SPU 只在首次售后时退一次
+     *
+     * <p>首次判定取调用前的 refunded/refunding 计数; {@code freightSpuIds} 兼作同单多 SKU 去重,
+     * 避免同一 SPU 的多行在同一售后单内重复计运费。运费取值优先用建单金额快照按 SPU 汇总,
+     * 无快照的历史单回退 {@code spuRefundRes.freightAmount}。</p>
+     *
+     * @param spuRefundRes SPU 维度售后统计, 可为 null
+     * @param freightSpuIds 本售后单已计过运费的 SPU 集合
+     * @param spuFreightMap SPU 维度运费(建单快照汇总)
+     * @return 应退运费, 无则 {@link Money#ZERO}
+     */
+    static Money resolveFreightRefund(OrderRefundRes spuRefundRes, Set<Long> freightSpuIds,
+                                      Map<Long, Money> spuFreightMap) {
+        if (spuRefundRes == null || spuRefundRes.getSpuId() == null) {
+            return Money.ZERO;
+        }
+        int refundedCount = spuRefundRes.getRefundedCount() == null ? 0 : spuRefundRes.getRefundedCount();
+        int refundingCount = spuRefundRes.getRefundingCount() == null ? 0 : spuRefundRes.getRefundingCount();
+        if (refundedCount > 0 || refundingCount > 0) {
+            return Money.ZERO;
+        }
+        if (!freightSpuIds.add(spuRefundRes.getSpuId())) {
+            return Money.ZERO;
+        }
+        Money freight = spuFreightMap == null ? null : spuFreightMap.get(spuRefundRes.getSpuId());
+        if (freight == null) {
+            freight = spuRefundRes.getFreightAmount();
+        }
+        return freight == null ? Money.ZERO : freight;
     }
 
     public static RefundEnum.State getRefundInitState(AccountEnum.Identity createRole, SpuEnum.ChannelType spuBelowType) {

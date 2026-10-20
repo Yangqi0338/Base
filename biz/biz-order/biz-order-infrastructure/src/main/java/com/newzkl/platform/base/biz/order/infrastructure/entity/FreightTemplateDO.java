@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.newzkl.platform.base.biz.order.model.pallet.FreePostConditionVO;
 import com.newzkl.platform.base.biz.order.model.pallet.RegionVO;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -41,10 +42,9 @@ public class FreightTemplateDO extends BaseDO {
      */
     private Integer pricingManner;
     /**
-     * 是否指定条件包邮
-     * @ext 0 否，1 是
+     * 是否指定条件包邮; 落库 0/1, 见 {@link CommonEnum.YesOrNo}
      */
-    private Integer isFreePostCondition;
+    private CommonEnum.YesOrNo isFreePostCondition;
     /**
      * 是否默认模板
      */

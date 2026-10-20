@@ -16,12 +16,21 @@ import org.apache.ibatis.annotations.Mapper;
 @Mapper
 public interface RefundOperationRecordDAO extends BaseMapper<RefundOperationRecordDO> {
 
-    default BaseLambdaQueryWrapper<RefundOperationRecordDO> getLw(RefundOperationRecordQuery query){
+    /**
+     * 构建售后操作记录查询条件
+     *
+     * <p>条件按 Query 字段非空追加, 全部为空时不附加任何过滤: 分页列表与按售后单查
+     * 全部操作记录 (refundId) 均复用本方法。按售后单查询时调用方保证退款单主键非空,
+     * 与原无条件 {@code eq(refund_id)} 语义一致。</p>
+     *
+     * @param query 查询条件
+     * @return 查询条件包装, 恒非 null
+     */
+    default BaseLambdaQueryWrapper<RefundOperationRecordDO> getLw(RefundOperationRecordQuery query) {
         return new BaseLambdaQueryWrapper<RefundOperationRecordDO>()
                 .notEmptyEq(RefundOperationRecordDO::getRefundId, query.getRefundId())
                 .notEmptyEq(RefundOperationRecordDO::getOrderId, query.getOrderId())
                 .notEmptyEq(RefundOperationRecordDO::getOperatorId, query.getOperatorId())
-                .notEmptyEq(RefundOperationRecordDO::getOperatorRoleCode, query.getOperatorRoleCode())
-                ;
+                .notEmptyEq(RefundOperationRecordDO::getOperatorRoleCode, query.getOperatorRoleCode());
     }
 }

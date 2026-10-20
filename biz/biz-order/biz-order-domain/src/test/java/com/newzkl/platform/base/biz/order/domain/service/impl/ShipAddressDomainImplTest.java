@@ -5,6 +5,7 @@ import com.newzkl.platform.base.biz.order.model.req.query.ShipAddressQuery;
 import com.newzkl.platform.base.biz.order.model.req.ShipAddressReq;
 import com.newzkl.platform.base.biz.order.model.res.ShipAddressRes;
 import com.newzkl.platform.base.biz.order.model.vo.ShipAddressVO;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.constants.TokenConstants;
 import com.newzkl.platform.base.common.core.utils.spring.SecurityContextHolder;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
@@ -68,7 +69,7 @@ class ShipAddressDomainImplTest {
         when(shipAddressRepository.edit(any())).thenReturn(1);
         ShipAddressReq req = new ShipAddressReq();
         req.setId(EXIST_ID);
-        req.setIsDefault(1);
+        req.setIsDefault(CommonEnum.YesOrNo.YES);
         req.setIdentity(AccountEnum.Identity.CHANNEL);
         req.setAccountId(ACCOUNT_ID);
 
@@ -86,7 +87,7 @@ class ShipAddressDomainImplTest {
     void saveShouldUseGeneratedIdAndKeepOtherDefault() {
         when(shipAddressRepository.save(any())).thenReturn(NEW_ID);
         ShipAddressReq req = new ShipAddressReq();
-        req.setIsDefault(0);
+        req.setIsDefault(CommonEnum.YesOrNo.NO);
         req.setIdentity(AccountEnum.Identity.CHANNEL);
         req.setAccountId(ACCOUNT_ID);
 
@@ -110,7 +111,7 @@ class ShipAddressDomainImplTest {
         verify(shipAddressRepository).findByQuery(captor.capture());
         assertEquals(AccountEnum.Identity.CHANNEL, captor.getValue().getIdentity());
         assertEquals(ACCOUNT_ID, captor.getValue().getAccountId());
-        assertEquals(1, captor.getValue().getIsDefault());
+        assertEquals(CommonEnum.YesOrNo.YES, captor.getValue().getIsDefault());
     }
 
     @Test

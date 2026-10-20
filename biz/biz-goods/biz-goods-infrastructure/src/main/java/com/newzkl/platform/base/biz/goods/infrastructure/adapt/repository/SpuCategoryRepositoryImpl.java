@@ -3,8 +3,8 @@ import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapp
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuCategoryRepository;
-import com.newzkl.platform.base.biz.goods.infrastructure.goods.entity.SpuCategoryDO;
-import com.newzkl.platform.base.biz.goods.infrastructure.goods.dao.SpuCategoryDAO;
+import com.newzkl.platform.base.biz.goods.infrastructure.entity.SpuCategoryDO;
+import com.newzkl.platform.base.biz.goods.infrastructure.dao.SpuCategoryDAO;
 import com.newzkl.platform.base.biz.goods.model.goods.query.spu.SpuCategoryQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.SpuCategoryVO;
 import com.newzkl.platform.base.biz.goods.infrastructure.support.AbstractLayerCategoryRepository;

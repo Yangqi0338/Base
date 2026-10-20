@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.account.facade.model;
 
 
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
 import lombok.Data;
 
@@ -28,13 +29,13 @@ public class SupplierRpcQuery extends BizPageQuery {
     private List<Long> stateList;
 
     /**
-     * 是否缴纳保证金 (查询)
+     * 是否缴纳保证金
      */
-    private Integer promisePayState;
+    private CommonEnum.YesOrNo promisePayState;
     /**
-     * 是否设置账期 (查询)
+     * 是否设置账期
      */
-    private Integer periodSetState;
+    private CommonEnum.YesOrNo periodSetState;
     /**
      * 账号名称 (查询)
      */

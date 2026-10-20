@@ -11,12 +11,17 @@ import com.newzkl.platform.base.biz.order.domain.adapt.repository.RefundReposito
 import com.newzkl.platform.base.biz.order.domain.service.*;
 import com.newzkl.platform.base.biz.order.model.dto.RefundDTO;
 import com.newzkl.platform.base.biz.order.model.req.RefundCommand;
+import com.newzkl.platform.base.biz.order.model.req.ReverseSettleCommand;
 import com.newzkl.platform.base.biz.order.model.res.RefundAuditRes;
 import com.newzkl.platform.base.biz.order.model.res.RefundCreateRes;
 import com.newzkl.platform.base.biz.order.model.vo.OrderRes;
+import com.newzkl.platform.base.biz.order.model.vo.RefundItemVO;
+import com.newzkl.platform.base.biz.order.model.vo.RefundSettleStateVO;
+import com.newzkl.platform.base.biz.order.model.enums.RefundSettleStateEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.MemberRefundRes;
 import com.newzkl.platform.base.common.ddd.facade.SellAfterRefundReq;
 import com.newzkl.platform.base.common.ddd.model.constant.OrderErrorCode;
@@ -26,6 +31,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,6 +45,7 @@ import java.util.Set;
  * @Description:
  * @date 2023/12/811:16
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class RefundServiceImpl implements RefundService {
@@ -169,6 +176,8 @@ public class RefundServiceImpl implements RefundService {
         sellAfterRefundReq.setAccountId(refund.getChannelId());
         sellAfterRefundReq.setRefundAmount(refund.getRefundAmount());
         sellAfterRefundReq.setServiceAmount(refund.getServiceAmount());
+        // 渠道商按毛利返还 (A3 签字口径), 服务费不退
+        sellAfterRefundReq.setMarginAmount(refund.getChannelMarginAmount());
         sellAfterRefundReq.setSellAfterOrderNo(refund.getCode());
         sellAfterRefundReq.setOrderNo(refund.getOrderNo());
         MemberRefundRes memberRefundRes = balancePayApi.sellAfterRefund(sellAfterRefundReq);
@@ -177,6 +186,8 @@ public class RefundServiceImpl implements RefundService {
         }
         // 售后修改: 回写第三方退款单号 + MONEY_ING→SUCCESS, 并发布状态变更事件(领域方法内 CAS 命中才发)
         refundDomain.sellAfterRefundNotify(refund.getId(), refund.getChannelId(), memberRefundRes.getThirdTradeNo());
+        // 退款成功后联动供应商结算: 无单不动作 / 待结算撤销 / 已结算生成次日反向单
+        handleSettleOnRefundPass(refund);
         //售后完成消息(occurredAt=退款通过时刻, 供 BI 宽表 eventTime 使用)
         localMessageApi.sendRefundPassMessage(refund, LocalDateTime.now());
         //SKU订单售后通过通知订单: 统一改 SKU/主单状态并投 order/sku 状态事件
@@ -197,6 +208,8 @@ public class RefundServiceImpl implements RefundService {
         sellAfterRefundReq.setAccountId(refund.getChannelId());
         sellAfterRefundReq.setRefundAmount(refund.getRefundAmount());
         sellAfterRefundReq.setServiceAmount(refund.getServiceAmount());
+        // 渠道商按毛利返还 (A3 签字口径), 服务费不退
+        sellAfterRefundReq.setMarginAmount(refund.getChannelMarginAmount());
         sellAfterRefundReq.setSellAfterOrderNo(refund.getCode());
         sellAfterRefundReq.setOrderNo(refund.getOrderNo());
         MemberRefundRes memberRefundRes = balancePayApi.sellAfterRefund(sellAfterRefundReq);
@@ -205,12 +218,77 @@ public class RefundServiceImpl implements RefundService {
         }
         //售后已打款通知
         refundDomain.sellAfterRefundNotify(refundAuditRes.getRefund().getId(), null, memberRefundRes.getThirdTradeNo());
+        // 退款成功后联动供应商结算: 无单不动作 / 待结算撤销 / 已结算生成次日反向单
+        handleSettleOnRefundPass(refund);
         //售后完成消息
 
         //SKU订单售后通过通知订单: 统一改 SKU/主单状态并投 order/sku 状态事件
         if(ObjectUtil.isNotEmpty(refundAuditRes.getSkuOrderNoList())){
             orderDomain.orderRefundUpdateState(refund.getOrderNo(), refundAuditRes.getSkuOrderNoList());
         }
+    }
+
+    /**
+     * 售后通过后联动供应商结算
+     *
+     * <p>按 07 签字口径分三支: 无结算单不动作; 待结算撤销待结算行 (提前终止);
+     * 已结算生成次日反向结算单。失败只记日志, 不回滚已完成的 C 端退款,
+     * 由对账/补偿任务按 refundId 幂等重放。</p>
+     *
+     * @param refund 已通过打款的售后单
+     */
+    private void handleSettleOnRefundPass(RefundDTO refund) {
+        if (refund == null || ObjectUtil.isEmpty(refund.getItem())) {
+            return;
+        }
+        for (RefundItemVO item : refund.getItem()) {
+            if (item == null || item.getSkuId() == null) {
+                continue;
+            }
+            try {
+                RefundSettleStateVO settleState = settleDomain.queryRefundSettleState(refund.getOrderNo(), item.getSkuId());
+                if (settleState == null || settleState.getState() == null) {
+                    continue;
+                }
+                if (RefundSettleStateEnum.WAIT_SETTLE == settleState.getState()) {
+                    settleDomain.revokeWaitSettle(refund.getOrderNo(), item.getSkuId());
+                    log.info("售后退款联动结算-撤销待结算 refundId={} skuId={}", refund.getId(), item.getSkuId());
+                } else if (RefundSettleStateEnum.SETTLED == settleState.getState()) {
+                    createReverseSettle(refund, item, settleState);
+                }
+            } catch (Exception e) {
+                log.error("售后退款联动结算失败, 待补偿重放 refundId={}, skuId={}", refund.getId(), item.getSkuId(), e);
+            }
+        }
+    }
+
+    /**
+     * 已结算售后退款生成次日反向结算单
+     *
+     * @param refund      售后单
+     * @param item        售后明细 (含供应商反向金额)
+     * @param settleState 结算状态 (含原结算单 ID)
+     */
+    private void createReverseSettle(RefundDTO refund, RefundItemVO item, RefundSettleStateVO settleState) {
+        Money reverseAmount = item.getSupplierReverseAmount();
+        if (refund.getSupplierId() == null || reverseAmount == null || !reverseAmount.greaterThanZero()) {
+            log.warn("售后退款跳过反向结算 refundId={} skuId={} supplierId={} reverseAmount={}",
+                    refund.getId(), item.getSkuId(), refund.getSupplierId(), reverseAmount);
+            return;
+        }
+        ReverseSettleCommand command = new ReverseSettleCommand();
+        command.setOrderNo(refund.getOrderNo());
+        command.setSupplierId(refund.getSupplierId());
+        command.setSpuId(item.getSpuId());
+        command.setSkuId(item.getSkuId());
+        command.setSkuCount(item.getCount());
+        command.setRefundId(refund.getId());
+        command.setRefundState(RefundEnum.State.SUCCESS);
+        command.setReverseAmount(reverseAmount);
+        command.setSourceSettleRecordId(settleState.getSettleRecordId());
+        settleDomain.createReverseSettle(command);
+        log.info("售后退款联动结算-生成反向结算单 refundId={} skuId={} amount={} sourceRecordId={}",
+                refund.getId(), item.getSkuId(), reverseAmount, settleState.getSettleRecordId());
     }
 
     @Override

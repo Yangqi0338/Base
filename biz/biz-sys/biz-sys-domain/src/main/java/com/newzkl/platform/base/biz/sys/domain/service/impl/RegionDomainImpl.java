@@ -14,6 +14,7 @@ import com.newzkl.platform.base.biz.sys.domain.adapt.api.OcrApi;
 import com.newzkl.platform.base.biz.sys.domain.service.RegionDomain;
 import com.newzkl.platform.base.biz.sys.model.region.req.RegionReq;
 import com.newzkl.platform.base.biz.sys.model.region.vo.Area;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import lombok.Data;
@@ -90,7 +91,7 @@ public class RegionDomainImpl implements RegionDomain {
             source = Area.findPlattenList(source, parentCode);
         }
 
-        Consumer<Area> enableFlagConsumer = area -> area.setFlag(1);
+        Consumer<Area> enableFlagConsumer = area -> area.setFlag(CommonEnum.YesOrNo.YES);
         Map<Integer, Consumer<Area>> doBusinessMap = new HashMap<>();
 
         List<String> matchStrList = req.getMatchStrList();
@@ -100,7 +101,7 @@ public class RegionDomainImpl implements RegionDomain {
         }
         applyBusiness(source, doBusinessMap);
 
-        if (NumberUtil.equals(req.getFlagRemove(), (Integer) 1)) {
+        if (CommonEnum.YesOrNo.YES == req.getFlagRemove()) {
             source = removeFlagAreaList(source);
         }
 
@@ -186,7 +187,7 @@ public class RegionDomainImpl implements RegionDomain {
     private List<Area> removeFlagAreaList(List<Area> areaList) {
         List<Area> newList = new ArrayList<>();
         for (Area area : areaList) {
-            if (NumberUtil.equals(area.getFlag(), (Integer) 1)) {
+            if (CommonEnum.YesOrNo.YES == area.getFlag()) {
                 continue;
             }
             if (CollUtil.isEmpty(area.getChildren())) {

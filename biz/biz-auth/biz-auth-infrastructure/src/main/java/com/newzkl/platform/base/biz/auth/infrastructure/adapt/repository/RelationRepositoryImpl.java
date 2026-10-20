@@ -38,51 +38,51 @@ public class RelationRepositoryImpl extends RepositorySupport implements Relatio
     }
 
     @Override
-    public void deleteBySource(AccountEnum.Client client, PermissionEnum.RelationType type, Collection<String> sources) {
+    public void deleteBySource(AccountEnum.Client client, PermissionEnum.RelationType type, List<String> sources) {
         if (CollUtil.isEmpty(sources)) {
             return;
         }
         PermissionRelationQuery query = new PermissionRelationQuery();
         query.setClient(client);
         query.setType(type);
-        query.setSources(sources);
+        query.setSourceList(sources);
         permissionRelationDAO.delete(permissionRelationDAO.getLw(query));
     }
 
     @Override
-    public void deleteByTarget(AccountEnum.Client client, PermissionEnum.RelationType type, Collection<String> targets) {
+    public void deleteByTarget(AccountEnum.Client client, PermissionEnum.RelationType type, List<String> targets) {
         if (CollUtil.isEmpty(targets)) {
             return;
         }
         PermissionRelationQuery query = new PermissionRelationQuery();
         query.setClient(client);
         query.setType(type);
-        query.setTargets(targets);
+        query.setTargetList(targets);
         permissionRelationDAO.delete(permissionRelationDAO.getLw(query));
     }
 
     @Override
-    public List<PermissionRelationDTO> listBySource(AccountEnum.Client client, PermissionEnum.RelationType type, Collection<String> sources) {
+    public List<PermissionRelationDTO> listBySource(AccountEnum.Client client, PermissionEnum.RelationType type, List<String> sources) {
         if (CollUtil.isEmpty(sources)) {
             return List.of();
         }
         PermissionRelationQuery query = new PermissionRelationQuery();
         query.setClient(client);
         query.setType(type);
-        query.setSources(sources);
+        query.setSourceList(sources);
         List<PermissionRelationDO> list = permissionRelationDAO.selectList(permissionRelationDAO.getLw(query));
         return TransferUtils.transfers(list, PermissionRelationDTO::new);
     }
 
     @Override
-    public List<PermissionRelationDTO> listByTarget(AccountEnum.Client client, PermissionEnum.RelationType type, Collection<String> targets) {
+    public List<PermissionRelationDTO> listByTarget(AccountEnum.Client client, PermissionEnum.RelationType type, List<String> targets) {
         if (CollUtil.isEmpty(targets)) {
             return List.of();
         }
         PermissionRelationQuery query = new PermissionRelationQuery();
         query.setClient(client);
         query.setType(type);
-        query.setTargets(targets);
+        query.setTargetList(targets);
         List<PermissionRelationDO> list = permissionRelationDAO.selectList(permissionRelationDAO.getLw(query));
         return TransferUtils.transfers(list, PermissionRelationDTO::new);
     }

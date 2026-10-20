@@ -39,7 +39,11 @@ public interface SettleOrderWaitDAO extends BaseMapper<SettleOrderWaitDO> {
                 .notNullEq(SettleOrderWaitDO::getSettleState, query.getSettleState())
                 .notNullEq(SettleOrderWaitDO::getSkuOrderId, query.getSkuOrderId())
                 .notNullEq(SettleOrderWaitDO::getType, query.getType())
+                .notEmptyIn(SettleOrderWaitDO::getType, query.getTypeList())
                 .notNullEq(SettleOrderWaitDO::getOrderNo, query.getOrderNo())
+                .notNullEq(SettleOrderWaitDO::getSkuId, query.getSkuId())
+                .notNullEq(SettleOrderWaitDO::getRefundId, query.getRefundId())
+                .notNullEq(SettleOrderWaitDO::getSettleRecordId, query.getSettleRecordId())
                 ;
     }
 }

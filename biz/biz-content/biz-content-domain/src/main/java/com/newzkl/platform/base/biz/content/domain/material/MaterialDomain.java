@@ -65,6 +65,25 @@ public class MaterialDomain {
 
     private final MaterialRepository repository;
     private final MaterialFileApi fileApi;
+    private final MaterialRelationDomain materialRelationDomain;
+
+    /**
+     * 上传商品短视频素材
+     *
+     * <p>媒体类型固定为视频, 来源固定为 {@link MaterialSource#SPU_VIDEO};
+     * 其余校验、容量与幂等规则与普通素材一致</p>
+     *
+     * @param accountId 账号 ID
+     * @param req       上传请求
+     * @param limits    平台限制参数
+     * @return 成功与失败明细
+     * @throws BusinessException 媒体类型非法、批量超限或容量已满时抛出
+     */
+    public MaterialUploadRes uploadSpuVideo(Long accountId, MaterialUploadReq req, MaterialLimits limits) {
+        req.setMediaType(MaterialMediaType.VIDEO);
+        req.setSourceBizNo(null);
+        return save(accountId, req, limits, MaterialSource.SPU_VIDEO);
+    }
 
     /**
      * 上传素材
@@ -165,6 +184,14 @@ public class MaterialDomain {
      * @throws BusinessException 素材不存在或不属于当前账号时抛出
      */
     public void delete(Long accountId, String materialNo) {
+        MaterialDTO material = repository.findByNo(accountId, materialNo);
+        if (material == null) {
+            throw new BusinessException(BaseErrorCode.NODATA, "素材不存在");
+        }
+        // 已被业务对象引用的素材不允许删除, 避免业务侧留下悬挂素材主键
+        if (materialRelationDomain.bound(material.getId())) {
+            throw new BusinessException(BaseErrorCode.BUSY, "该素材已绑定业务，请先解除绑定");
+        }
         if (repository.markDeleted(accountId, materialNo) == 0) {
             throw new BusinessException(BaseErrorCode.NODATA, "素材不存在");
         }
@@ -372,6 +399,7 @@ public class MaterialDomain {
      */
     private MaterialRes toRes(MaterialDTO material) {
         MaterialRes res = new MaterialRes();
+        res.setId(material.getId());
         res.setMaterialNo(material.getMaterialNo());
         res.setMediaType(material.getMediaType());
         res.setSource(material.getSource());

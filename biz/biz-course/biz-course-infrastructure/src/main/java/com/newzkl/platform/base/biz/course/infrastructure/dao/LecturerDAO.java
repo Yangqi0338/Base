@@ -17,10 +17,14 @@ import org.apache.ibatis.annotations.Update;
 public interface LecturerDAO extends BaseMapper<LecturerDO> {
 
     /**
-     * 构建分页查询条件
+     * 构建讲师查询条件
+     *
+     * <p>条件按 Query 字段非空/非空串追加, 全部为空时不附加任何过滤: 分页列表、
+     * 全部启用讲师 (isEnabled)、按主体账号取讲师 (mainAccountId)、主体账号唯一性校验
+     * (mainAccountId + notId)、按金牌标识取讲师 (isTop) 均复用本方法。排序恒为主键倒序。</p>
      *
      * @param query 查询条件
-     * @return 查询条件包装
+     * @return 查询条件包装, 恒非 null
      */
     default BaseLambdaQueryWrapper<LecturerDO> getLw(LecturerQuery query) {
         BaseLambdaQueryWrapper<LecturerDO> wrapper = new BaseLambdaQueryWrapper<LecturerDO>()
@@ -28,9 +32,11 @@ public interface LecturerDAO extends BaseMapper<LecturerDO> {
                 .notEmptyLike(LecturerDO::getLecturerName, query.getLecturerName())
                 .notEmptyLike(LecturerDO::getMainAccount, query.getMainAccount())
                 .notEmptyIn(LecturerDO::getMainAccountId, query.getMainAccountIds())
+                .notNullEq(LecturerDO::getMainAccountId, query.getMainAccountId())
                 .notNullEq(LecturerDO::getLecturerCategoryId, query.getLecturerCategoryId())
                 .notNullEq(LecturerDO::getIsEnabled, query.getIsEnabled())
                 .notNullEq(LecturerDO::getIsTop, query.getIsTop())
+                .notNullNe(LecturerDO::getId, query.getNotId())
                 .between(LecturerDO::getCreateTime, query.getCreateTime());
         wrapper.orderByDesc(LecturerDO::getId);
         return wrapper;

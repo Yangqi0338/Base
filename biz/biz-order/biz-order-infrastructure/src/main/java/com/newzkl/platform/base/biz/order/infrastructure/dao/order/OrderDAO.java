@@ -24,7 +24,7 @@ import java.util.Map;
 public interface OrderDAO extends BaseMapper<OrderDO> {
 
     /**
-     * 按查询分组统计订单状态数量(SpuOrder 层折叠: 迁自 SpuOrderDAO.countMapWithOrderByQuery, 数据源 spu_order 改 order 表)
+     * 按查询分组统计订单状态数量
      *
      * @param wrapper MP 条件包装器
      * @param query   订单查询条件(携带 fieldSQL/groupSQL)
@@ -33,7 +33,7 @@ public interface OrderDAO extends BaseMapper<OrderDO> {
     List<Map<String, Object>> countMapWithOrderByQuery(@Param(Constants.WRAPPER) AbstractWrapper<?, ?, ?> wrapper, @Param("query") OrderQuery query);
 
     /**
-     * 按时间分组统计订单数与金额(SpuOrder 层折叠: 迁自 SpuOrderDAO.orderCount, 数据源 spu_order 改 order 表)
+     * 按时间分组统计订单数与金额
      *
      * @param timeQuery 时间区间查询
      * @return 分组统计
@@ -60,12 +60,6 @@ public interface OrderDAO extends BaseMapper<OrderDO> {
                 .notEmptyIn(OrderDO::getOrderState, orderQuery.getOrderStateList())
                 .between(OrderDO::getCreateTime, orderQuery.getCreateTime())
                 ;
-        return wrapper;
-    }
-
-    default BaseLambdaQueryWrapper<OrderDO> getKeyLw(String orderNo){
-        BaseLambdaQueryWrapper<OrderDO> wrapper = new BaseLambdaQueryWrapper<OrderDO>()
-                .notEmptyEq(OrderDO::getOrderNo, orderNo);
         return wrapper;
     }
 }

@@ -1,17 +1,14 @@
 package com.newzkl.platform.base.biz.goods.infrastructure.adapt.repository;
 
-import cn.hutool.core.bean.copier.CopyOptions;
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.util.StrUtil;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuRepository;
-import com.newzkl.platform.base.biz.goods.infrastructure.goods.dao.SkuDAO;
-import com.newzkl.platform.base.biz.goods.infrastructure.goods.dao.SpuAttributeDAO;
-import com.newzkl.platform.base.biz.goods.infrastructure.goods.dao.SpuDAO;
-import com.newzkl.platform.base.biz.goods.infrastructure.goods.entity.SkuDO;
-import com.newzkl.platform.base.biz.goods.infrastructure.goods.entity.SpuAttributeDO;
-import com.newzkl.platform.base.biz.goods.infrastructure.goods.entity.SpuDO;
+import com.newzkl.platform.base.biz.goods.infrastructure.dao.SkuDAO;
+import com.newzkl.platform.base.biz.goods.infrastructure.dao.SpuAttributeDAO;
+import com.newzkl.platform.base.biz.goods.infrastructure.dao.SpuDAO;
+import com.newzkl.platform.base.biz.goods.infrastructure.entity.SkuDO;
+import com.newzkl.platform.base.biz.goods.infrastructure.entity.SpuAttributeDO;
+import com.newzkl.platform.base.biz.goods.infrastructure.entity.SpuDO;
 import com.newzkl.platform.base.biz.goods.model.assembler.SpuAttributeAssembler;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SkuDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuAttributeDTO;
@@ -19,24 +16,19 @@ import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.query.spu.SpuAttributeQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.SpuCategoryVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuAttributeVO;
-import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuExpandVO;
-import com.newzkl.platform.base.biz.goods.rpc.model.order.OrderGoodsInfoVO;
 import com.newzkl.platform.base.biz.goods.rpc.model.spu.SkuQuery;
-import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
-import com.newzkl.platform.base.common.ddd.facade.GoodsVO;
 import com.newzkl.platform.base.common.ddd.facade.SpuQuery;
-import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
+import com.newzkl.platform.base.common.ddd.infrastructure.mybatis.model.BizCountMap;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
-import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 /**
  * SPU 仓储实现
@@ -52,12 +44,6 @@ import java.util.List;
  * 再由 model 层 MapStruct 装配器按 {@code getCode()} 落成 Integer。
  * 反向 DTO → DO 一律排除 {@code AUDIT_PROPS}: DTO 是 {@code @RequestBody} 绑定对象,
  * 审计字段须由 {@code MetaObjectHandler} 填充, 不接受客户端入参。</p>
- *
- * <p>2026-09-15 存废审计 (slug 56 plans/03): 原 7 个 {@code UnsupportedOperationException} 桩
- * 已清零 —— {@code indexCount}/{@code queryOrderSkuInfoVOList}/{@code refreshSalePriceRate} 按
- * new-scm 口径实装; {@code editColumn}/{@code countByCondition}(${} 拼接注入面且无调用方)、
- * {@code resetSpuOrderCount}(目标统计列已随 schema 收敛下线)、{@code refreshSalePrice}(无调用方)
- * 四个方法连接口带实现删除, 模板留存 new-scm 同名类, 需要时按 R24 逐字迁回。</p>
  *
  * @author KC
  */
@@ -92,31 +78,7 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
     public int spuUpdate(SpuDTO spu) {
         SpuDO spuDO = TransferUtils.transfer(spu, SpuDO::new);
         spuDO.preUpdate();
-        spuDO.setExpand(mergeExpand(spu.getId(), spuDO.getExpand()));
         return spuDAO.updateById(spuDO);
-    }
-
-    /**
-     * 合并 expand
-     *
-     * <p>updateById 是整列覆盖, 局部更新 (如仅刷价格区间) 会把 expand 里未携带的
-     * categoryName/brandName 等冗余字段冲掉, 故先取库中旧值再用新值的非空属性覆写</p>
-     *
-     * @param id     SPU 主键
-     * @param expand 本次要写入的 expand, 无字段时为 null
-     * @return 合并后的 expand, 无需写入时 null
-     */
-    private SpuExpandVO mergeExpand(Long id, SpuExpandVO expand) {
-        if (expand == null || id == null) {
-            return expand;
-        }
-        SpuDO old = spuDAO.selectById(id);
-        if (old == null || old.getExpand() == null) {
-            return expand;
-        }
-        SpuExpandVO merged = old.getExpand();
-        TransferUtils.transfer(expand, merged, CopyOptions.create().setIgnoreNullValue(true));
-        return merged;
     }
 
     @Override
@@ -137,14 +99,7 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
     @Override
     public List<Long> pageSuccAuditSpuIds(Long lastSpuId, Integer size) {
         int limit = size == null || size <= 0 ? PAGE_LIMIT_MAX : Math.min(size, PAGE_LIMIT_MAX);
-        BaseLambdaQueryWrapper<SpuDO> wrapper = new BaseLambdaQueryWrapper<>(SpuDO.class);
-        // 商品池口径: 只取审核通过的商品, 其余商品不会有向量点
-        wrapper.notEmptyEq(SpuDO::getAuditState, AuditEnum.State.SUCCESS);
-        // 游标按主键升序, 首页传 0
-        wrapper.gt(SpuDO::getId, lastSpuId == null ? 0L : lastSpuId);
-        wrapper.orderByAsc(SpuDO::getId);
-        wrapper.last("limit " + limit);
-        return listOneField(spuDAO, wrapper, SpuDO::getId);
+        return listOneField(spuDAO, spuDAO.getLwByPageSuccAuditSpuIds(lastSpuId, limit), SpuDO::getId);
     }
 
     @Override
@@ -165,9 +120,10 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
 
     @Override
     public Long spuId(SpuEnum.ChannelType channelType, String outSpuId) {
-        return getId(spuDAO, new BaseLambdaQueryWrapper<SpuDO>()
-                .notEmptyEq(SpuDO::getChannelType, channelType)
-                .notEmptyEq(SpuDO::getOutSpuId, outSpuId));
+        SpuQuery query = new SpuQuery();
+        query.setChannelType(channelType);
+        query.setOutSpuId(outSpuId);
+        return getId(spuDAO, spuDAO.getLw(query));
     }
 
     @Override
@@ -175,9 +131,10 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
         if (CollUtil.isEmpty(spuIdList)) {
             return 0;
         }
-        LambdaUpdateWrapper<SpuDO> wrapper = new LambdaUpdateWrapper<>();
-        wrapper.set(SpuDO::getState, state).in(SpuDO::getId, spuIdList);
-        return spuDAO.update(null, wrapper);
+        SpuQuery query = new SpuQuery();
+        query.setIdList(spuIdList);
+        BaseLambdaQueryWrapper<SpuDO> wrapper = spuDAO.getLw(query);
+        return spuDAO.update(null, wrapper.toUpdate().set(SpuDO::getState, state));
     }
 
     @Override
@@ -234,12 +191,22 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
 
     @Override
     public List<SpuCategoryVO> countSpuByCategory(List<Long> categoryIdList) {
-        // 空集合直接短路: XML 用 foreach 拼 IN, 空 list 会生成 `IN ()` 语法错
         if (CollUtil.isEmpty(categoryIdList)) {
             return List.of();
         }
-        return spuDAO.countSpuByCategory(categoryIdList);
+        SpuQuery spuQuery = new SpuQuery();
+        spuQuery.setCategoryIdList(categoryIdList);
+        spuQuery.addGroupField(SpuDO::getCategoryId);
+        List<Map<String, Object>> mapList = spuDAO.selectMaps(spuDAO.getLw(spuQuery));
+        BizCountMap countMap = new BizCountMap();
+        countMap.addAll(mapList);
+
+        return countMap.stream().map(it-> {
+            SpuCategoryVO spuCategoryVO = new SpuCategoryVO();
+            spuCategoryVO.setId(BizCountMap.getCount(it, 1));
+            spuCategoryVO.setSpuNum(BizCountMap.getIntCount(it, 0));
+            return spuCategoryVO;
+        }).toList();
     }
 
 }
-

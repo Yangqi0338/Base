@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
 import com.newzkl.platform.base.biz.account.model.level.vo.ConditionVO;
 import com.newzkl.platform.base.biz.account.model.level.vo.PermissionVO;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import com.newzkl.platform.base.common.core.mybatis.handler.RawJsonStringTypeHandler;
 import lombok.Data;
@@ -30,10 +31,9 @@ public class LevelDO extends BaseDO {
     private Long type;
 
     /**
-     * 是否开启
-     * @ext 0 否, 1 是
+     * 是否开启: 是 / 否, 落库 0/1, 见 {@link CommonEnum.YesOrNo}
      */
-    private Integer enable;
+    private CommonEnum.YesOrNo enable;
 
     /**
      * 等级值

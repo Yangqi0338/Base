@@ -2,10 +2,8 @@ package com.newzkl.platform.base.biz.goods.application.goods.service.goods.impl;
 
 import com.newzkl.platform.base.biz.goods.application.goods.service.goods.GoodsQueryService;
 import com.newzkl.platform.base.biz.goods.domain.spu.service.SpuDomain;
-import com.newzkl.platform.base.biz.goods.domain.video.service.ShortVideoDomain;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.biz.goods.model.goods.query.spu.SpuAttributeQuery;
-import com.newzkl.platform.base.biz.goods.model.goods.query.video.ShortVideoQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuAttributeVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuVO;
 import com.newzkl.platform.base.biz.goods.rpc.model.spu.SkuQuery;
@@ -17,13 +15,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.util.Collections;
 import java.util.List;
 
 /**
  * 商品查询应用服务实现
  *
- * <p>SPU 主体 / SKU / 属性组装全部走 {@code SpuDomain}, 商品视频走 {@code ShortVideoDomain},
+ * <p>SPU 主体 / SKU / 属性组装全部走 {@code SpuDomain}, 商品视频经素材关联表取内容域短视频,
  * 本层只做编排与视图拼装。</p>
  *
  * <p><b>缺口清单 (TODO[capability-gap])</b> —— 仅影响 {@code needExtraInfo = true} 的附加字段,
@@ -48,7 +45,6 @@ public class GoodsQueryServiceImpl implements GoodsQueryService {
     private static final String INDUSTRY_NAME_NONE = "暂无";
 
     private final SpuDomain spuDomain;
-    private final ShortVideoDomain shortVideoDomain;
 
     /**
      * 查询 spu 详情
@@ -83,8 +79,12 @@ public class GoodsQueryServiceImpl implements GoodsQueryService {
                     + "(需 user 域 supplierFacade / market 域 distributionRpcFacade), spuId={}", spuId);
         }
 
-        // 填充商品视频
-        spuVO.setVideoList(listVideo(spuId));
+        // 填充商品视频: 经素材关联表取短视频, 缺失素材自动跳过
+        spuVO.setVideoList(spuDomain.videoList(spuId));
+        spuVO.setVideoIds(spuVO.getVideoList().stream()
+                .map(SpuVO.VideoVO::getId)
+                .toList());
+        spuVO.setUploadVideoFlag(spuVO.getVideoList().isEmpty() ? 0 : 1);
         return spuVO;
     }
 
@@ -101,18 +101,5 @@ public class GoodsQueryServiceImpl implements GoodsQueryService {
         spuAttributeQuery.setType(type);
         spuAttributeQuery.resetQueryList();
         return spuDomain.querySpuAttributeList(spuAttributeQuery);
-    }
-
-    /**
-     * 查询 spu 关联视频列表
-     *
-     * @param spuId spu 主键
-     * @return 视频列表
-     */
-    private List<SpuVO.VideoVO> listVideo(Long spuId) {
-        ShortVideoQuery shortVideoQuery = new ShortVideoQuery();
-        shortVideoQuery.setSpuIdList(Collections.singletonList(spuId));
-        shortVideoQuery.resetQueryList();
-        return TransferUtils.transfers(shortVideoDomain.page(shortVideoQuery).getRecords(), SpuVO.VideoVO::new);
     }
 }

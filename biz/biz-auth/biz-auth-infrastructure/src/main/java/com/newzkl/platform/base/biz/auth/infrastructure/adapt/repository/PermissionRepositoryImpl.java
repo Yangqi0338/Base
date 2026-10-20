@@ -43,7 +43,7 @@ public class PermissionRepositoryImpl extends RepositorySupport implements Permi
     }
 
     @Override
-    public void softDeleteByIds(Collection<Long> ids) {
+    public void softDeleteByIds(List<Long> ids) {
         if (CollUtil.isEmpty(ids)) {
             return;
         }
@@ -74,7 +74,7 @@ public class PermissionRepositoryImpl extends RepositorySupport implements Permi
     }
 
     @Override
-    public List<PermissionDTO> listByIds(Collection<Long> ids) {
+    public List<PermissionDTO> listByIds(List<Long> ids) {
         if (CollUtil.isEmpty(ids)) {
             return List.of();
         }
@@ -82,12 +82,12 @@ public class PermissionRepositoryImpl extends RepositorySupport implements Permi
     }
 
     @Override
-    public List<PermissionDTO> listByCodes(Collection<String> codes) {
+    public List<PermissionDTO> listByCodes(List<String> codes) {
         if (CollUtil.isEmpty(codes)) {
             return List.of();
         }
         PermissionQuery query = new PermissionQuery();
-        query.setCodes(codes);
+        query.setCodeList(codes);
         return TransferUtils.transfers(permissionDAO.selectList(permissionDAO.getLw(query)), PermissionDTO::new);
     }
 

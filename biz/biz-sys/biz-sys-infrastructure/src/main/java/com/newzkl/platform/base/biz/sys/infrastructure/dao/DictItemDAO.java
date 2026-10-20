@@ -1,8 +1,8 @@
 package com.newzkl.platform.base.biz.sys.infrastructure.dao;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.newzkl.platform.base.biz.sys.infrastructure.entity.DictItemDO;
+import com.newzkl.platform.base.biz.sys.model.dictitem.query.DictItemQuery;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import org.apache.ibatis.annotations.Mapper;
 
@@ -15,14 +15,18 @@ import org.apache.ibatis.annotations.Mapper;
 public interface DictItemDAO extends BaseMapper<DictItemDO> {
 
     /**
-     * 构建按父字典 id 的查询条件 (按 sort 升序)
+     * 构建字典条目查询条件 (按 sort 升序)
      *
-     * @param dictId 父字典 id
-     * @return 查询条件
+     * <p>原 {@code getLwByDictId} 的父字典 id 条件已并入 {@link DictItemQuery#getDictId()},
+     * 为空时不产生条件; 排序逐字保留为 {@code sort} 升序。</p>
+     *
+     * @param query 查询参数
+     * @return 查询条件, 恒非 null
      */
-    default LambdaQueryWrapper<DictItemDO> getLwByDictId(Long dictId) {
-        return new BaseLambdaQueryWrapper<DictItemDO>()
-                .notNullEq(DictItemDO::getDictId, dictId)
-                .orderByAsc(DictItemDO::getSort);
+    default BaseLambdaQueryWrapper<DictItemDO> getLw(DictItemQuery query) {
+        BaseLambdaQueryWrapper<DictItemDO> lw = new BaseLambdaQueryWrapper<>(DictItemDO.class)
+                .notNullEq(DictItemDO::getDictId, query.getDictId());
+        lw.orderByAsc(DictItemDO::getSort);
+        return lw;
     }
 }

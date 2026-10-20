@@ -2,7 +2,6 @@ package com.newzkl.platform.base.biz.store.infrastructure.adapt.repository;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
-import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.biz.store.model.dto.StoreDTO;
 import com.newzkl.platform.base.biz.store.model.query.StoreQuery;
 import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreRepository;
@@ -33,9 +32,11 @@ public class StoreRepositoryImpl extends RepositorySupport implements StoreRepos
     public int storeEdit(StoreDTO storeDTO) {
         // 不能修改门店类型
         storeDTO.setCategoryId(null);
-        return storeDAO.update(TransferUtils.transfer(storeDTO, StoreDO::new), new BaseLambdaQueryWrapper<StoreDO>()
-                .notEmptyEq(StoreDO::getId, storeDTO.getId())
-                .notEmptyEq(StoreDO::getChannelId, storeDTO.getChannelId())
+        StoreQuery query = new StoreQuery();
+        query.setId(storeDTO.getId());
+        query.setChannelId(storeDTO.getChannelId());
+        return storeDAO.update(TransferUtils.transfer(storeDTO, StoreDO::new),
+                storeDAO.getLw(query)
         );
     }
 

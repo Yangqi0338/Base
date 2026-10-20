@@ -1,21 +1,18 @@
 package com.newzkl.platform.base.biz.goods.infrastructure.adapt.repository;
-import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
-
 
 import cn.hutool.core.collection.CollUtil;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.domain.report.repository.ReportRepository;
-import com.newzkl.platform.base.biz.goods.infrastructure.goods.dao.ReportDAO;
-import com.newzkl.platform.base.biz.goods.infrastructure.goods.dao.SpuDAO;
-import com.newzkl.platform.base.biz.goods.infrastructure.goods.entity.ReportDO;
-import com.newzkl.platform.base.biz.goods.infrastructure.goods.entity.SpuDO;
+import com.newzkl.platform.base.biz.goods.infrastructure.dao.ReportDAO;
+import com.newzkl.platform.base.biz.goods.infrastructure.dao.SpuDAO;
+import com.newzkl.platform.base.biz.goods.infrastructure.entity.ReportDO;
 import com.newzkl.platform.base.biz.goods.model.goods.query.report.ReportQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.res.report.ReportRes;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.report.ReportVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuSimpleVO;
+import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
+import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
-import jakarta.annotation.Resource;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
@@ -29,10 +26,9 @@ import java.util.List;
 @Repository
 @RequiredArgsConstructor
 public class ReportRepositoryImpl extends RepositorySupport implements ReportRepository {
-    @Resource
-    private ReportDAO reportDAO;
-    @Resource
-    private SpuDAO spuDAO;
+
+    private final ReportDAO reportDAO;
+    private final SpuDAO spuDAO;
 
     @Override
     public ReportRes report(Long id) {
@@ -48,20 +44,24 @@ public class ReportRepositoryImpl extends RepositorySupport implements ReportRep
         if (CollUtil.isEmpty(spuIdList)) {
             return List.of();
         }
-        return TransferUtils.transfers(
-                spuDAO.selectList(new LambdaQueryWrapper<SpuDO>().in(SpuDO::getId, spuIdList)),
-                SpuSimpleVO::new);
+        return TransferUtils.transfers(spuDAO.selectByIds(spuIdList), SpuSimpleVO::new);
     }
 
     @Override
     public int countByQuery(ReportQuery query) {
-        return reportDAO.countByQuery(query);
+        return reportDAO.selectCount(reportDAO.getLw(query)).intValue();
     }
 
     @Override
     public int updateByQuery(ReportVO req, ReportQuery query) {
-        ReportDO reportDO = TransferUtils.transfer(req, ReportDO::new);
-        return reportDAO.updateByQuery(reportDO, query);
+        BaseLambdaQueryWrapper<ReportDO> lw = reportDAO.getLw(query);
+        // 空条件守卫: 无条件时一行不更新, 防全表更新
+        if (lw.getExpression().getNormal().isEmpty()) {
+            return 0;
+        }
+        return reportDAO.update(null, lw.toUpdate()
+                .set(ReportDO::getName, req.getName())
+                .set(ReportDO::getPath, req.getPath()));
     }
 
     @Override
@@ -78,11 +78,11 @@ public class ReportRepositoryImpl extends RepositorySupport implements ReportRep
 
     @Override
     public List<ReportVO> queryList(ReportQuery query) {
-        return reportDAO.listByQuery(query);
+        return list(reportDAO, reportDAO.getLw(query), ReportVO.class);
     }
 
     @Override
     public Page<ReportVO> queryPage(ReportQuery query) {
-        return reportDAO.queryPage(RepositorySupport.page(query), query);
+        return page(reportDAO, query, reportDAO.getLw(query), ReportVO.class);
     }
 }

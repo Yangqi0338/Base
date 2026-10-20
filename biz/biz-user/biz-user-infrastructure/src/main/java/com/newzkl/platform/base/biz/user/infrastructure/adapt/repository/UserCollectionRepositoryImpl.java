@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.user.infrastructure.adapt.repository;
 
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.user.domain.adapt.repository.UserCollectionRepository;
 import com.newzkl.platform.base.biz.user.infrastructure.dao.UserCollectionDAO;
@@ -8,6 +7,8 @@ import com.newzkl.platform.base.biz.user.infrastructure.entity.UserCollectionDO;
 import com.newzkl.platform.base.biz.user.model.relation.query.UserCollectionQuery;
 import com.newzkl.platform.base.biz.user.model.relation.dto.UserCollectionDTO;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
+import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaUpdateWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import jakarta.annotation.Resource;
@@ -47,11 +48,13 @@ public class UserCollectionRepositoryImpl extends RepositorySupport implements U
     @Override
     public Boolean validByDistributionId(Long distributionId, Integer isValid) {
         CommonEnum.YesOrNo validValue = CommonEnum.YesOrNo.reverse(isValid);
-        int update = userCollectionMapper.update(new LambdaUpdateWrapper<UserCollectionDO>()
-                .set(UserCollectionDO::getIsValid, CommonEnum.YesOrNo.getByCode(isValid))
-                .eq(UserCollectionDO::getStoreGoodsId, distributionId)
-                .eq(validValue != null, UserCollectionDO::getIsValid, validValue)
-        );
+        UserCollectionQuery query = new UserCollectionQuery();
+        query.setStoreGoodsId(distributionId);
+        query.setIsValid(validValue);
+        BaseLambdaQueryWrapper<UserCollectionDO> lw = userCollectionMapper.getLw(query);
+        BaseLambdaUpdateWrapper<UserCollectionDO> updateWrapper = lw.toUpdate();
+        updateWrapper.set(UserCollectionDO::getIsValid, CommonEnum.YesOrNo.getByCode(isValid));
+        int update = userCollectionMapper.update(null, updateWrapper);
         return update > 0;
     }
 
@@ -84,11 +87,13 @@ public class UserCollectionRepositoryImpl extends RepositorySupport implements U
 
     @Override
     public Boolean uncollectedInvalidProduct(Long accountId) {
-        int effectRows = userCollectionMapper.update(new LambdaUpdateWrapper<UserCollectionDO>()
-                .set(UserCollectionDO::getIsValid, CommonEnum.YesOrNo.NO)
-                .eq(UserCollectionDO::getUserId, accountId)
-                .eq(UserCollectionDO::getIsValid, CommonEnum.YesOrNo.YES)
-        );
+        UserCollectionQuery query = new UserCollectionQuery();
+        query.setUserId(accountId);
+        query.setIsValid(CommonEnum.YesOrNo.YES);
+        BaseLambdaQueryWrapper<UserCollectionDO> lw = userCollectionMapper.getLw(query);
+        BaseLambdaUpdateWrapper<UserCollectionDO> updateWrapper = lw.toUpdate();
+        updateWrapper.set(UserCollectionDO::getIsValid, CommonEnum.YesOrNo.NO);
+        int effectRows = userCollectionMapper.update(null, updateWrapper);
         return effectRows > 0;
     }
 }

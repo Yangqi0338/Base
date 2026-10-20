@@ -47,10 +47,6 @@ public class PayProvider implements PayFacade {
     /**
      * 拉起三方现金支付
      *
-     * <p>2026-08-28 接线: 原实现 {@code PayBaseResult payBaseResult = null} 后立即取值, 任何调用必抛
-     * {@code NullPointerException} —— 消费者下单走汇付这条链完全不通。现纯委派 {@code CashPayService.orderPay},
-     * 后者已含幂等缓存、支付单落库、三方单号回填与状态缓存</p>
-     *
      * <p>外层不加 {@code @Transactional} / {@code @DistributedLock}: 锁与事务边界归内层实现,
      * 外层再套会把「调用汇付」这个外部 IO 圈进事务</p>
      *
@@ -107,14 +103,17 @@ public class PayProvider implements PayFacade {
             }
         }
 
-        // 渠道商退款金额修改为 退款金额+服务费
-        req.setRefundAmount(req.getRefundAmount().add(req.getServiceAmount()));
-        if (req.getRefundAmount().greaterThanZero()) {
+        // 渠道商返还: 2026-10-20 签字口径 (A3) = 毛利(销售价−采购价), 服务费不退。
+        // marginAmount 为 null 表示调用方未升级(存量链路), 回退旧口径 退款金额+服务费 兼容。
+        Money channelRefundAmount = req.getMarginAmount() != null
+                ? req.getMarginAmount()
+                : req.getRefundAmount().add(req.getServiceAmount());
+        if (channelRefundAmount.greaterThanZero()) {
             // 渠道商退款
             AccountPurseAlterRecordReq recordReq = TransferUtils.transfer(req, AccountPurseAlterRecordReq.class);
             recordReq.setAccountType(PurseEnum.User.CHANNEL);
             recordReq.setPurseType(PurseEnum.Type.PURCHASE);
-            recordReq.setAmount(req.getRefundAmount());
+            recordReq.setAmount(channelRefundAmount);
             recordReq.setJoinRecordKey(req.getSellAfterOrderNo());
             recordReq.setAlterType(PurseEnum.AlterType.SELL_AFTER);
             purseDomain.refundAddAmount(recordReq);
@@ -151,11 +150,6 @@ public class PayProvider implements PayFacade {
     /**
      * 供应商结算
      *
-     * <p>🔴 2026-08-28 修资损: 原实现四处错 —— ① PROMISE 入账额误用 {@code settleAmount} 而非按比例算出的
-     * {@code supplierDeposit}(10% 比例下 10 倍入账); ② 紧随其后又对 {@code TOTAL} 做一笔同额**入账**(本意是冲抵,
-     * 方向反了); ③ 结算余额落 {@code TOTAL} 而非收益账户; ④ 余额那笔 alterType 仍是被污染的
-     * {@code SUPPLIER_SETTLE_SUB_DEPOSIT}
-     *
      * <p>现口径: {@code settleAmount × depositSettleSub%} → {@code PROMISE(3)} 保证金,
      * 其余 → {@code SUPPLIER_INCOME(13)} 收益账户。两笔 purseType 均 {@code isTotalRelation() == true},
      * 由 {@code AccountPurseRepositoryImpl} 自动镜像进 {@code TOTAL}(不变式 {@code TOTAL = Σ(totalRelation 科目)}),
@@ -166,12 +160,27 @@ public class PayProvider implements PayFacade {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void supplierSettle(SupplierSettleReq req) {
-        Money supplierDeposit = Money.ZERO;
-        ConfigSupplierVO supplierConfigVO = purseConfigDomain.querySupplierConfig();
+        Money settleAmount = req.getSettleAmount();
+        if (settleAmount == null || settleAmount.isZero()) {
+            return;
+        }
         AccountPurseAlterRecordReq recordReq = TransferUtils.transfer(req, AccountPurseAlterRecordReq.class);
         // 关键字段全部显式 set: TransferUtils 是同名浅拷贝, 不匹配静默丢弃, 不可依赖
         recordReq.setAccountType(PurseEnum.User.SUPPLIER);
         recordReq.setJoinRecordKey(req.getJoinSettleOrderNo());
+        // 反向结算 (已结算后退款冲正): 负数结算额, 从收益账户扣回, 允许透支为负 (负余额即欠款台账,
+        // 后续正向结算自动抵扣); 保证金不在自动流程扣减, 仅作人工兜底。
+        if (settleAmount.smallerThanZero()) {
+            recordReq.setPurseType(PurseEnum.Type.SUPPLIER_INCOME);
+            recordReq.setAmount(Money.ZERO.subtract(settleAmount));
+            recordReq.setAlterType(PurseEnum.AlterType.SUPPLIER_SETTLE_DEDUCT);
+            purseDomain.subAmount(recordReq);
+            log.info("供应商反向结算扣款 accountId={} amount={} settleRecord={}",
+                    req.getAccountId(), settleAmount, req.getJoinSettleOrderNo());
+            return;
+        }
+        Money supplierDeposit = Money.ZERO;
+        ConfigSupplierVO supplierConfigVO = purseConfigDomain.querySupplierConfig();
         recordReq.setAlterType(PurseEnum.AlterType.SUPPLIER_SETTLE);
         if (supplierConfigVO.getDepositSettleSub() > 0) {
             // 按全局比例抽一部分结算款补充保证金账户

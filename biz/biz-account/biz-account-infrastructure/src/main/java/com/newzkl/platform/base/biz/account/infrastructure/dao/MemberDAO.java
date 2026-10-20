@@ -25,7 +25,18 @@ public interface MemberDAO extends BaseMapper<MemberDO> {
 
     MemberDO validByAccountId(@Param("accountId") Long accountId);
 
+    /**
+     * 构建成员查询条件
+     *
+     * <p>原 {@code getLwByAccountId} 已并入: 成员 id 即账号 id, 由 {@link MemberQuery#getId()} 携带,
+     * 为空时不追加该条件; 其余字段当前不参与条件组装。</p>
+     *
+     * @param query 查询条件
+     * @return 查询条件
+     */
     default BaseLambdaQueryWrapper<MemberDO> getLw(MemberQuery query) {
-        return new BaseLambdaQueryWrapper<>();
+        BaseLambdaQueryWrapper<MemberDO> lw = new BaseLambdaQueryWrapper<>(MemberDO.class);
+        lw.notNullEq(MemberDO::getId, query.getId());
+        return lw;
     }
 }

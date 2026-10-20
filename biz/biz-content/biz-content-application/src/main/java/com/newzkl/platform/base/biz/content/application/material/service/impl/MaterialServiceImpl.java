@@ -4,10 +4,12 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.application.material.config.MaterialProperties;
 import com.newzkl.platform.base.biz.content.application.material.service.MaterialService;
 import com.newzkl.platform.base.biz.content.domain.material.MaterialDomain;
+import com.newzkl.platform.base.biz.content.model.material.MaterialMediaType;
 import com.newzkl.platform.base.biz.content.model.material.MaterialQuery;
 import com.newzkl.platform.base.biz.content.model.material.MaterialRes;
 import com.newzkl.platform.base.biz.content.model.material.MaterialUploadReq;
 import com.newzkl.platform.base.biz.content.model.material.MaterialUploadRes;
+import com.newzkl.platform.base.biz.content.model.material.SpuVideoUploadReq;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -28,6 +30,12 @@ public class MaterialServiceImpl implements MaterialService {
     @Override
     public MaterialUploadRes upload(Long accountId, MaterialUploadReq req) {
         return materialDomain.upload(accountId, req, materialProperties.toLimits());
+    }
+
+    @Override
+    public MaterialUploadRes uploadSpuVideo(Long accountId, SpuVideoUploadReq req) {
+        MaterialUploadReq uploadReq = new MaterialUploadReq(MaterialMediaType.VIDEO, req.getItems(), null);
+        return materialDomain.uploadSpuVideo(accountId, uploadReq, materialProperties.toLimits());
     }
 
     @Override

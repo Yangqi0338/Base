@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
+import com.newzkl.platform.base.common.core.utils.generator.BusinessCode;
+import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
 import lombok.Data;
 import org.dromara.autotable.annotation.Index;
 
@@ -18,6 +20,7 @@ public class SeatPackageDO extends BaseDO {
      * 席位套餐code
      */
     @Index
+    @BusinessCode(BusinessType.SEAT_PACKAGE)
     private String seatPackageCode;
 
     /**

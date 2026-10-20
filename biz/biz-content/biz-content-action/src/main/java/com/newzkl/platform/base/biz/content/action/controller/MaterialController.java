@@ -7,6 +7,7 @@ import com.newzkl.platform.base.biz.content.model.material.MaterialQuery;
 import com.newzkl.platform.base.biz.content.model.material.MaterialRes;
 import com.newzkl.platform.base.biz.content.model.material.MaterialUploadReq;
 import com.newzkl.platform.base.biz.content.model.material.MaterialUploadRes;
+import com.newzkl.platform.base.biz.content.model.material.SpuVideoUploadReq;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
@@ -49,6 +50,19 @@ public class MaterialController {
     @PostMapping("/upload")
     public PlatformResult<MaterialUploadRes> upload(@Valid @RequestBody MaterialUploadReq req) {
         return PlatformResult.success(materialService.upload(requireAccountId(), req));
+    }
+
+    /**
+     * 上传商品短视频素材
+     *
+     * <p>媒体类型固定为视频、来源固定为商品短视频; 请求中的 mediaType 与 sourceBizNo 不生效</p>
+     *
+     * @param req 上传请求
+     * @return 成功与失败明细, 成功项含素材主键供 SPU 绑定
+     */
+    @PostMapping("/spuVideo/upload")
+    public PlatformResult<MaterialUploadRes> uploadSpuVideo(@Valid @RequestBody SpuVideoUploadReq req) {
+        return PlatformResult.success(materialService.uploadSpuVideo(requireAccountId(), req));
     }
 
     /**

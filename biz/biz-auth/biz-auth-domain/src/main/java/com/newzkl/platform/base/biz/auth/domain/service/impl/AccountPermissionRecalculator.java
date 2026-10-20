@@ -54,7 +54,7 @@ public class AccountPermissionRecalculator {
                         Collectors.mapping(PermissionRelationDTO::getTarget, Collectors.toList())));
 
         // role(code) → permission(id 字符串): source=roleCode, target=permId
-        Set<String> roleCodes = accRoles.values().stream().flatMap(Collection::stream).collect(Collectors.toSet());
+        List<String> roleCodes = accRoles.values().stream().flatMap(Collection::stream).collect(Collectors.toList());
         Map<String, List<String>> rolePerms = relationRepository
                 .listBySource(client, PermissionEnum.RelationType.ROLE_PERMISSION, roleCodes).stream()
                 .collect(Collectors.groupingBy(PermissionRelationDTO::getSource,

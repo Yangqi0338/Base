@@ -2,11 +2,11 @@ package com.newzkl.platform.base.biz.finance.infrastructure.adapt.repository;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.newzkl.platform.base.biz.finance.domain.adapt.repository.ConfigChannelRepository;
 import com.newzkl.platform.base.biz.finance.infrastructure.dao.ConfigChannelDAO;
 import com.newzkl.platform.base.biz.finance.infrastructure.entity.ConfigChannelDO;
 import com.newzkl.platform.base.biz.finance.model.account.req.BatchQueryConfigChannelQuery;
+import com.newzkl.platform.base.biz.finance.model.account.req.ConfigChannelQuery;
 import com.newzkl.platform.base.biz.finance.model.account.res.BatchQueryConfigChannelRes;
 import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigChannelVO;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
@@ -38,7 +38,9 @@ public class ConfigChannelRepositoryImpl extends RepositorySupport implements Co
         configChannel.setPlatformNowValue(channelConfig.getPlatformNowValue());
         configChannel.setOperatorNowValue(channelConfig.getOperatorNowValue());
 
-        LambdaQueryWrapper<ConfigChannelDO> queryWrapper = configChannelDAO.getLw(channelConfig.getChannelId());
+        ConfigChannelQuery query = new ConfigChannelQuery();
+        query.setChannelId(channelConfig.getChannelId());
+        LambdaQueryWrapper<ConfigChannelDO> queryWrapper = configChannelDAO.getLw(query);
         if (configChannelDAO.exists(queryWrapper)) {
             configChannelDAO.update(configChannel, queryWrapper);
         } else {
@@ -48,27 +50,31 @@ public class ConfigChannelRepositoryImpl extends RepositorySupport implements Co
 
     @Override
     public ConfigChannelVO queryChannelConfig(Long channelId) {
-        LambdaQueryWrapper<ConfigChannelDO> queryWrapper = configChannelDAO.getLw(channelId);
+        ConfigChannelQuery query = new ConfigChannelQuery();
+        query.setChannelId(channelId);
+        LambdaQueryWrapper<ConfigChannelDO> queryWrapper = configChannelDAO.getLw(query);
         ConfigChannelDO configChannel = configChannelDAO.selectOne(queryWrapper);
         return TransferUtils.transfer(configChannel, ConfigChannelVO::new);
     }
 
     @Override
     public List<ConfigChannelVO> queryChannelConfigs(List<Long> channelIds) {
-        LambdaQueryWrapper<ConfigChannelDO> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.in(ConfigChannelDO::getChannelId, channelIds);
-        List<ConfigChannelDO> configChannels = configChannelDAO.selectList(queryWrapper);
+        ConfigChannelQuery query = new ConfigChannelQuery();
+        query.setChannelIdList(channelIds);
+        List<ConfigChannelDO> configChannels = configChannelDAO.selectList(configChannelDAO.getLw(query));
         return TransferUtils.transfers(configChannels, ConfigChannelVO::new);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void alterChannelConfigNowValue(ConfigChannelVO channelConfig) {
-        configChannelDAO.update(new LambdaUpdateWrapper<ConfigChannelDO>()
+        ConfigChannelQuery query = new ConfigChannelQuery();
+        query.setChannelId(channelConfig.getChannelId());
+        configChannelDAO.update(null, configChannelDAO.getLw(query)
+                .toUpdate()
                 .set(ConfigChannelDO::getPlatformNowValue, channelConfig.getPlatformNowValue())
                 .set(ConfigChannelDO::getOperatorNowValue, channelConfig.getOperatorNowValue())
-                .set(ConfigChannelDO::getCreateTime, LocalDateTime.now())
-                .eq(ConfigChannelDO::getChannelId, channelConfig.getChannelId()));
+                .set(ConfigChannelDO::getCreateTime, LocalDateTime.now()));
     }
 
     @Override

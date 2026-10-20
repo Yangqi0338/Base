@@ -378,7 +378,9 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
         // wrapper.set 不经过 MetaObjectHandler, POJO 会被驱动按二进制序列化导致 JSON 列写入报错
         OrderDO orderDO = new OrderDO();
         orderDO.setShipVO(shipVo);
-        orderDAO.update(orderDO, orderDAO.getKeyLw(orderNo));
+        OrderQuery keyQuery = new OrderQuery();
+        keyQuery.setOrderNoList(List.of(orderNo));
+        orderDAO.update(orderDO, orderDAO.getLw(keyQuery));
     }
 
     @Override

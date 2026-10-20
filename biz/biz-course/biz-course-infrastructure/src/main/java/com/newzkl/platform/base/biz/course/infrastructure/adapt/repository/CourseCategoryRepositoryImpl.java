@@ -9,7 +9,6 @@ import com.newzkl.platform.base.biz.course.model.category.req.CourseCategoryReq;
 import com.newzkl.platform.base.biz.course.model.category.res.CourseCategoryRes;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
-import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -53,10 +52,10 @@ public class CourseCategoryRepositoryImpl extends RepositorySupport implements C
 
     @Override
     public List<CourseCategoryRes> listAllEnabled() {
-        BaseLambdaQueryWrapper<CourseCategoryDO> wrapper = new BaseLambdaQueryWrapper<CourseCategoryDO>()
-                .notNullEq(CourseCategoryDO::getIsEnabled, 1);
-        wrapper.orderByAsc(CourseCategoryDO::getSort).orderByDesc(CourseCategoryDO::getId);
-        return TransferUtils.transfers(courseCategoryDAO.selectList(wrapper), CourseCategoryRes::new);
+        CourseCategoryQuery query = new CourseCategoryQuery();
+        query.setIsEnabled(1);
+        return TransferUtils.transfers(courseCategoryDAO.selectList(courseCategoryDAO.getLw(query)),
+                CourseCategoryRes::new);
     }
 
     @Override
@@ -73,10 +72,10 @@ public class CourseCategoryRepositoryImpl extends RepositorySupport implements C
         if (categoryName == null || categoryName.isBlank()) {
             return false;
         }
-        BaseLambdaQueryWrapper<CourseCategoryDO> wrapper = new BaseLambdaQueryWrapper<CourseCategoryDO>()
-                .notEmptyEq(CourseCategoryDO::getCategoryName, categoryName)
-                .notNullNe(CourseCategoryDO::getId, excludeId);
-        return courseCategoryDAO.selectCount(wrapper) > 0;
+        CourseCategoryQuery query = new CourseCategoryQuery();
+        query.setCategoryNameEq(categoryName);
+        query.setNotId(excludeId);
+        return courseCategoryDAO.selectCount(courseCategoryDAO.getLw(query)) > 0;
     }
 
     @Override

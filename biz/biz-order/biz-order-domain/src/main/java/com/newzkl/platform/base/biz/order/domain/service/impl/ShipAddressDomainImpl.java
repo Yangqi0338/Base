@@ -19,12 +19,6 @@ import java.util.List;
 /**
  * 收货地址领域服务实现
  *
- * <p>迁移自旧 {@code com.zkl.scm.user.domain.address.service.impl.ShipAddressDomainImpl}。
- * 旧实现的充血写法 (向实体回塞 repository 引用) 已去除; 旧 {@code SecurityUtils.getIdentity()}</p>
- *
- * <p>并入订单域后 MapStruct assembler 去除, 改用 {@code TransferUtils} 同名字段拷贝, 与
- * biz-order 既有约定一致</p>
- *
  * @author KC
  */
 @Service
@@ -68,7 +62,7 @@ public class ShipAddressDomainImpl implements ShipAddressDomain {
         ShipAddressQuery query = new ShipAddressQuery();
         query.setIdentity(SecurityUtils.getIdentity());
         query.setAccountId(SecurityUtils.getAccountId());
-        query.setIsDefault(CommonEnum.YesOrNo.YES.getCode());
+        query.setIsDefault(CommonEnum.YesOrNo.YES);
         return TransferUtils.transfer(shipAddressRepository.findByQuery(query), ShipAddressRes::new);
     }
 
@@ -83,7 +77,7 @@ public class ShipAddressDomainImpl implements ShipAddressDomain {
      * @param flag 是否默认标记
      * @return true 表示默认地址
      */
-    private boolean isDefault(Integer flag) {
-        return CommonEnum.YesOrNo.YES.getCode().equals(flag);
+    private boolean isDefault(CommonEnum.YesOrNo flag) {
+        return CommonEnum.YesOrNo.YES == flag;
     }
 }

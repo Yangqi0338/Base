@@ -6,7 +6,7 @@ import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessCodeUtil;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
-import com.newzkl.platform.base.biz.goods.model.goods.entity.virtual.SeatPackage;
+import com.newzkl.platform.base.biz.goods.model.goods.entity.SeatPackageDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.req.virtual.SeatPackageCreateReq;
 import com.newzkl.platform.base.biz.goods.model.goods.query.virtual.SeatPackageQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.req.virtual.SeatPackageUpdateReq;
@@ -28,30 +28,27 @@ public class SeatPackageDomainImpl implements SeatPackageDomain {
 
     @Override
     public void create(SeatPackageCreateReq req) {
-        SeatPackage seatPackage = TransferUtils.transfer(req, SeatPackage::new);
-        seatPackage.setCreateId(SecurityUtils.getAccountId());
-        seatPackage.setCreateName(SecurityUtils.getNickName());
-        seatPackage.setSeatPackageCode(BusinessCodeUtil.generate(BusinessType.SEAT_PACKAGE));
-        seatPackageRepository.create(seatPackage);
+        SeatPackageDTO seatPackageDTO = TransferUtils.transfer(req, SeatPackageDTO::new);
+        seatPackageRepository.create(seatPackageDTO);
     }
 
     @Override
     public void update(SeatPackageUpdateReq req) {
-        SeatPackage seatPackage = TransferUtils.transfer(req, SeatPackage::new);
-        seatPackageRepository.update(seatPackage);
+        SeatPackageDTO seatPackageDTO = TransferUtils.transfer(req, SeatPackageDTO::new);
+        seatPackageRepository.update(seatPackageDTO);
     }
 
     @Override
     public Page<SeatPackageRes> seatPackagePage(SeatPackageQuery req) {
-        return seatPackageRepository.seatPackagePage(req);
+        return TransferUtils.transferPage(seatPackageRepository.seatPackagePage(req), SeatPackageRes.class);
     }
 
     @Override
     public SeatPackageRes detail(Long id) {
-        SeatPackageRes res = seatPackageRepository.detail(id);
+        SeatPackageDTO res = seatPackageRepository.detail(id);
         if (res == null) {
             throw new PlatformException(BaseErrorCode.NODATA, "席位套餐");
         }
-        return res;
+        return TransferUtils.transfer(res, SeatPackageRes.class);
     }
 }

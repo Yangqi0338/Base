@@ -1,10 +1,7 @@
 package com.newzkl.platform.base.biz.finance.infrastructure.adapt.repository;
-import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 
 import cn.hutool.core.util.NumberUtil;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.finance.domain.adapt.repository.OrderPayRepository;
 import com.newzkl.platform.base.biz.finance.infrastructure.dao.PaymentDAO;
@@ -49,34 +46,49 @@ public class OrderPayRepositoryImpl extends RepositorySupport implements OrderPa
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean alterPayState(String tradeNo, String tripartiteTradeNo) {
-        return paymentDAO.update(new LambdaUpdateWrapper<PaymentDO>()
+        if (tradeNo == null) {
+            return false;
+        }
+        PaymentQuery query = new PaymentQuery();
+        query.setTradeNo(tradeNo);
+        query.setPayState(PaymentEnum.PayState.PENDING);
+        return paymentDAO.update(null, paymentDAO.getLw(query)
+                .toUpdate()
                 .set(PaymentDO::getPayState, PaymentEnum.PayState.SUCCESS)
                 .set(PaymentDO::getTripartiteTradeNo, tripartiteTradeNo)
-                .set(PaymentDO::getPayTime, LocalDateTime.now())
-                .eq(PaymentDO::getTradeNo, tradeNo)
-                .eq(PaymentDO::getPayState, PaymentEnum.PayState.PENDING)
-        ) > 0;
+                .set(PaymentDO::getPayTime, LocalDateTime.now())) > 0;
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void resetTripartiteTradeNo(String tradeNo, String tripartiteTradeNo) {
-        paymentDAO.update(new LambdaUpdateWrapper<PaymentDO>()
-                .set(PaymentDO::getTripartiteTradeNo, tripartiteTradeNo)
-                .eq(PaymentDO::getTradeNo, tradeNo)
-        );
+        if (tradeNo == null) {
+            return;
+        }
+        PaymentQuery query = new PaymentQuery();
+        query.setTradeNo(tradeNo);
+        paymentDAO.update(null, paymentDAO.getLw(query)
+                .toUpdate()
+                .set(PaymentDO::getTripartiteTradeNo, tripartiteTradeNo));
     }
 
     @Override
     public TradeOrderInfoRes tradeOrderQuery(String tradeNo) {
-        PaymentDO payment = getOne(paymentDAO, new BaseLambdaQueryWrapper<PaymentDO>()
-                .notEmptyEq(PaymentDO::getTradeNo, tradeNo));
+        PaymentQuery query = new PaymentQuery();
+        query.setTradeNo(tradeNo);
+        PaymentDO payment = getOne(paymentDAO, paymentDAO.getLw(query));
         return TransferUtils.transfer(payment, TradeOrderInfoRes::new);
     }
 
     @Override
     public TradeOrderInfoRes tradeOrderQueryByOrderNo(String orderNo) {
-        PaymentDO payment = paymentDAO.selectOne(new LambdaQueryWrapper<PaymentDO>().eq(PaymentDO::getOrderNo, orderNo).orderByDesc(PaymentDO::getId));
+        if (orderNo == null) {
+            return null;
+        }
+        PaymentQuery query = new PaymentQuery();
+        query.setExactOrderNo(orderNo);
+        query.setOrderByIdDesc(true);
+        PaymentDO payment = paymentDAO.selectOne(paymentDAO.getLw(query));
         if (payment == null) {
             return null;
         }
@@ -85,9 +97,8 @@ public class OrderPayRepositoryImpl extends RepositorySupport implements OrderPa
 
     @Override
     public Page<PaymentVO> tradeOrderQuery(PaymentQuery query) {
-        LambdaQueryWrapper<PaymentDO> queryWrapper = paymentDAO.getLw(query)
-                .orderByDesc(PaymentDO::getId);
-        Page<PaymentDO> pageList = paymentDAO.selectPage(RepositorySupport.page(query), queryWrapper);
+        query.setOrderByIdDesc(true);
+        Page<PaymentDO> pageList = paymentDAO.selectPage(RepositorySupport.page(query), paymentDAO.getLw(query));
         return TransferUtils.transferPage(pageList, PaymentVO.class);
     }
 }

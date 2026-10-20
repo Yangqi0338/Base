@@ -3,7 +3,7 @@ package com.newzkl.platform.base.biz.goods.domain.brand.service;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.model.goods.query.brand.BrandPageQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.req.brand.BrandReq;
-import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.BrandVO;
+import com.newzkl.platform.base.biz.goods.model.goods.entity.BrandDTO;
 
 import java.util.List;
 
@@ -42,7 +42,7 @@ public interface BrandDomain {
      * @param id
      * @return
      */
-    BrandVO brandById(Long id);
+    BrandDTO brandById(Long id);
 
     /**
      * 分页
@@ -50,6 +50,6 @@ public interface BrandDomain {
      * @param brandQuery
      * @return
      */
-    Page<BrandVO> brandPage(BrandPageQuery brandQuery);
+    Page<BrandDTO> brandPage(BrandPageQuery brandQuery);
 
 }

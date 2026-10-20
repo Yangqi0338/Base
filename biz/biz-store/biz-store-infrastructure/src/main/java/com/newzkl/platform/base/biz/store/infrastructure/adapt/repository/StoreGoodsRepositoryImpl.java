@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.store.infrastructure.adapt.repository;
 
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreGoodsRepository;
 import com.newzkl.platform.base.biz.store.infrastructure.dao.StoreGoodsDAO;
@@ -171,12 +170,15 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
 
     @Override
     public void cancelRecommendationGoods(Long id) {
+        if (id == null) {
+            return;
+        }
         // 走 update wrapper 显式置 null, updateById 会忽略 null 字段
-        storeGoodsDAO.update(
-                new LambdaUpdateWrapper<StoreGoodsDO>()
-                        .eq(StoreGoodsDO::getId, id)
-                        .set(StoreGoodsDO::getRecommendationTime, null)
-        );
+        StoreGoodsQuery query = new StoreGoodsQuery();
+        query.setId(id);
+        BaseLambdaQueryWrapper<StoreGoodsDO> wrapper = storeGoodsDAO.getLw(query);
+        storeGoodsDAO.update(null, wrapper.toUpdate()
+                .set(StoreGoodsDO::getRecommendationTime, null));
     }
 
     @Override

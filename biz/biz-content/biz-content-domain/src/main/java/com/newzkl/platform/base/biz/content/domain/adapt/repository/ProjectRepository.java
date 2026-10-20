@@ -62,7 +62,7 @@ public interface ProjectRepository {
     Long insertProject(ProjectSaveReq req);
 
     /**
-     * 批量新增项目视频 (project_video 表, 入参空时不落库)
+     * 批量新增项目视频关联 (素材关联表, 入参空时不落库)
      *
      * @param req       保存请求
      * @param projectId 项目主键
@@ -85,21 +85,12 @@ public interface ProjectRepository {
     void updateProject(ProjectSaveReq req);
 
     /**
-     * 批量新增或更新项目视频 (project_video 表, 入参空时不落库)
+     * 全量替换项目视频关联 (素材关联表)
      *
      * @param req       保存请求
      * @param projectId 项目主键
-     * @return 落库后保留的视频主键列表, 永不为 null
      */
-    List<Long> saveProjectVideos(ProjectSaveReq req, Long projectId);
-
-    /**
-     * 删除项目下不在保留列表内的视频 (project_video 表, 保留列表空时删全部)
-     *
-     * @param projectId    项目主键
-     * @param keepVideoIds 保留的视频主键列表
-     */
-    void deleteStaleVideos(Long projectId, List<Long> keepVideoIds);
+    void replaceProjectVideos(ProjectSaveReq req, Long projectId);
 
     /**
      * 删除项目主记录 (project 表)
@@ -109,7 +100,7 @@ public interface ProjectRepository {
     void deleteProject(Long id);
 
     /**
-     * 删除项目下全部视频 (project_video 表)
+     * 删除项目下全部视频关联 (素材关联表)
      *
      * @param id 项目主键
      */

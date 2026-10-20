@@ -11,12 +11,6 @@ import org.apache.ibatis.annotations.Select;
 /**
  * 用户收藏 Mapper 接口
  *
- * <p>迁移说明: 原声明 {@code selectByUserId} / {@code selectByUserIdAndSkuId} /
- * {@code selectPageByUserId} 三个自定义方法但全仓无对应 mapper xml (Base 无 {@code mapper-locations},
- * 走 MyBatis-Plus 默认 {@code classpath*:/mapper/**\/*.xml}), 首次调用必抛
- * {@code BindingException: Invalid bound statement}。已改为纯 MyBatis-Plus {@code getLw} 条件装配,
- * 并移除旧 xml 里 {@code ${query.sortSQL}} 拼接 (注入面)。</p>
- *
  * <p>{@code selectWithDeletedByUserId} 需绕过 {@code @TableLogic} 逻辑删除过滤,
  * MyBatis-Plus 条件构造器无法表达, 故保留注解 SQL。</p>
  *
@@ -37,7 +31,9 @@ public interface UserCollectionDAO extends BaseMapper<UserCollectionDO> {
         BaseLambdaQueryWrapper<UserCollectionDO> lw = new BaseLambdaQueryWrapper<>();
         lw.notNullEq(UserCollectionDO::getUserId, query.getUserId())
                 .notNullEq(UserCollectionDO::getStoreId, query.getStoreId())
-                .notNullEq(UserCollectionDO::getSpuId, query.getSpuId());
+                .notNullEq(UserCollectionDO::getSpuId, query.getSpuId())
+                .notNullEq(UserCollectionDO::getStoreGoodsId, query.getStoreGoodsId())
+                .notNullEq(UserCollectionDO::getIsValid, query.getIsValid());
         lw.orderBy(query);
         return lw;
     }

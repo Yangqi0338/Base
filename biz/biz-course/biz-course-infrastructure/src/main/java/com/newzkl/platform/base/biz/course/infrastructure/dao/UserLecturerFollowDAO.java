@@ -22,17 +22,20 @@ import java.util.List;
 public interface UserLecturerFollowDAO extends BaseMapper<UserLecturerFollowDO> {
 
     /**
-     * 构建分页查询条件
+     * 构建用户关注讲师查询条件
      *
-     * <p>逻辑删除即取关, MyBatis-Plus 默认过滤, 故本条件天然只返回在关注状态的记录。</p>
+     * <p>逻辑删除即取关, MyBatis-Plus 默认过滤, 故本条件天然只返回在关注状态的记录。
+     * 条件按 Query 字段非空追加, 全部为空时不附加任何过滤: 分页列表、按用户与讲师
+     * 判定关注/取关 (userId + lecturerId) 均复用本方法。排序恒为关注时间倒序。</p>
      *
      * @param query 查询条件
-     * @return 查询条件包装
+     * @return 查询条件包装, 恒非 null
      */
     default BaseLambdaQueryWrapper<UserLecturerFollowDO> getLw(UserFollowQuery query) {
         BaseLambdaQueryWrapper<UserLecturerFollowDO> wrapper = new BaseLambdaQueryWrapper<UserLecturerFollowDO>()
                 .notEmptyIn(UserLecturerFollowDO::getId, query.getIdList())
                 .notNullEq(UserLecturerFollowDO::getUserId, query.getUserId())
+                .notNullEq(UserLecturerFollowDO::getLecturerId, query.getLecturerId())
                 .between(UserLecturerFollowDO::getCreateTime, query.getCreateTime());
         wrapper.orderByDesc(UserLecturerFollowDO::getFollowTime);
         return wrapper;

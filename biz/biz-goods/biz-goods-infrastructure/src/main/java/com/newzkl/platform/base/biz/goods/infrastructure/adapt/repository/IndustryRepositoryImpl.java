@@ -3,13 +3,12 @@ package com.newzkl.platform.base.biz.goods.infrastructure.adapt.repository;
 import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.domain.brand.repository.IndustryRepository;
-import com.newzkl.platform.base.biz.goods.infrastructure.goods.dao.IndustryDAO;
-import com.newzkl.platform.base.biz.goods.infrastructure.goods.entity.IndustryDO;
+import com.newzkl.platform.base.biz.goods.infrastructure.dao.IndustryDAO;
+import com.newzkl.platform.base.biz.goods.infrastructure.entity.IndustryDO;
 import com.newzkl.platform.base.biz.goods.model.goods.query.brand.IndustryPageQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.req.brand.IndustryReq;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.IndustryVO;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
-import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -21,15 +20,6 @@ import java.util.stream.Collectors;
 
 /**
  * 行业仓储实现
- *
- * <p>对齐旧 {@code scm-goods} 的 {@code IndustryDAO.xml} where 片段: {@code id} 等值,
- * {@code idList} in, {@code name} 模糊, {@code categoryId} 对 {@code category_id_list}
- * 逗号串做模糊匹配, {@code notIndustryId} 不等, {@code notIndustryIdList} not in。
- * 旧 xml 未随本仓迁移, 分页改由 MyBatis-Plus wrapper 表达, 不调用未绑定的
- * {@link IndustryDAO#queryPage} (无 mapper xml, 调用即 Invalid bound statement)。</p>
- *
- * <p>operatorFilter=1 场景(排除运营商已占用行业)已由 domain 层经 {@code OperatorApi}
- * 出站端口接通账户域 OperatorFacade, 旧 buildPageQuery 桩随之移除</p>
  *
  * @author KC
  */
@@ -71,27 +61,13 @@ public class IndustryRepositoryImpl extends RepositorySupport implements Industr
             // 无入参时不能落到无条件全表查询
             return new ArrayList<>();
         }
-        List<IndustryDO> industryList = industryDAO.selectList(new BaseLambdaQueryWrapper<IndustryDO>()
-                .notEmptyIn(IndustryDO::getId, industryIdList)
-                .select(IndustryDO::getCategoryIdList));
-        return industryList.stream()
-                .map(IndustryDO::getCategoryIdList)
-                .collect(Collectors.toList());
+        return listByIds2OneField(industryDAO, industryIdList, IndustryDO::getCategoryIdList);
     }
 
     @Override
     public Page<IndustryVO> queryPage(IndustryPageQuery industryQuery) {
         Page<IndustryDO> page = industryDAO.selectPage(RepositorySupport.page(industryQuery),
-                new BaseLambdaQueryWrapper<IndustryDO>()
-                        .notNullEq(IndustryDO::getId, industryQuery.getId())
-                        .notEmptyIn(IndustryDO::getId, industryQuery.getIdList())
-                        .notEmptyLike(IndustryDO::getName, industryQuery.getName())
-                        .notEmptyLike(IndustryDO::getCategoryIdList, industryQuery.getCategoryId())
-                        .notNullNe(IndustryDO::getId, industryQuery.getNotIndustryId())
-                        // 不走 notEmptyNotIn: 该 helper 单元素时退化为 eq, 语义与 not in 相反
-                        .notIn(CollUtil.isNotEmpty(industryQuery.getNotIndustryIdList()),
-                                IndustryDO::getId, industryQuery.getNotIndustryIdList())
-                        .orderByDesc(IndustryDO::getId));
+                industryDAO.getLw(industryQuery));
         return TransferUtils.transferPage(page, IndustryVO::new);
     }
 }

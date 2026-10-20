@@ -67,8 +67,7 @@ public class ProjectDomainImpl implements ProjectDomain {
             throw new PlatformException(BaseErrorCode.INVALID_UPDATE);
         }
         projectRepository.updateProject(req);
-        List<Long> keepVideoIds = projectRepository.saveProjectVideos(req, id);
-        projectRepository.deleteStaleVideos(id, keepVideoIds);
+        projectRepository.replaceProjectVideos(req, id);
     }
 
     @Override

@@ -3,7 +3,7 @@ package com.newzkl.platform.base.biz.course.infrastructure.adapt.repository;
 import com.newzkl.platform.base.biz.course.domain.adapt.repository.CourseAccountRelationRepository;
 import com.newzkl.platform.base.biz.course.infrastructure.dao.CourseAccountRelationDAO;
 import com.newzkl.platform.base.biz.course.infrastructure.entity.CourseAccountRelationDO;
-import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
+import com.newzkl.platform.base.biz.course.model.course.query.CourseAccountRelationQuery;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import lombok.RequiredArgsConstructor;
@@ -25,11 +25,11 @@ public class CourseAccountRelationRepositoryImpl extends RepositorySupport imple
 
     @Override
     public boolean existsByCourseIdAndAccountId(Long courseId, Long accountId) {
-        BaseLambdaQueryWrapper<CourseAccountRelationDO> wrapper = new BaseLambdaQueryWrapper<CourseAccountRelationDO>()
-                .notNullEq(CourseAccountRelationDO::getCourseId, courseId)
-                .notNullEq(CourseAccountRelationDO::getAccountId, accountId)
-                .notNullEq(CourseAccountRelationDO::getIdentity, SecurityUtils.getIdentity());
-        return courseAccountRelationDAO.selectCount(wrapper) > 0;
+        CourseAccountRelationQuery query = new CourseAccountRelationQuery();
+        query.setCourseId(courseId);
+        query.setAccountId(accountId);
+        query.setIdentity(SecurityUtils.getIdentity());
+        return courseAccountRelationDAO.selectCount(courseAccountRelationDAO.getLw(query)) > 0;
     }
 
     @Override
@@ -37,27 +37,21 @@ public class CourseAccountRelationRepositoryImpl extends RepositorySupport imple
         if (courseIds == null || courseIds.isEmpty()) {
             return Collections.emptyList();
         }
-        BaseLambdaQueryWrapper<CourseAccountRelationDO> wrapper = new BaseLambdaQueryWrapper<CourseAccountRelationDO>()
-                .notNullEq(CourseAccountRelationDO::getAccountId, accountId)
-                .notNullEq(CourseAccountRelationDO::getIdentity, SecurityUtils.getIdentity())
-                .notEmptyIn(CourseAccountRelationDO::getCourseId, courseIds);
-        return courseAccountRelationDAO.selectList(wrapper)
-                .stream()
-                .map(CourseAccountRelationDO::getCourseId)
-                .distinct()
-                .toList();
+        CourseAccountRelationQuery query = new CourseAccountRelationQuery();
+        query.setAccountId(accountId);
+        query.setIdentity(SecurityUtils.getIdentity());
+        query.setCourseIds(courseIds);
+        return listOneField(courseAccountRelationDAO, courseAccountRelationDAO.getLw(query),
+                CourseAccountRelationDO::getCourseId);
     }
 
     @Override
     public List<Long> findAllOwnedCourseIds(Long accountId) {
-        BaseLambdaQueryWrapper<CourseAccountRelationDO> wrapper = new BaseLambdaQueryWrapper<CourseAccountRelationDO>()
-                .notNullEq(CourseAccountRelationDO::getAccountId, accountId)
-                .notNullEq(CourseAccountRelationDO::getIdentity, SecurityUtils.getIdentity());
-        return courseAccountRelationDAO.selectList(wrapper)
-                .stream()
-                .map(CourseAccountRelationDO::getCourseId)
-                .distinct()
-                .toList();
+        CourseAccountRelationQuery query = new CourseAccountRelationQuery();
+        query.setAccountId(accountId);
+        query.setIdentity(SecurityUtils.getIdentity());
+        return listOneField(courseAccountRelationDAO, courseAccountRelationDAO.getLw(query),
+                CourseAccountRelationDO::getCourseId);
     }
 
     @Override

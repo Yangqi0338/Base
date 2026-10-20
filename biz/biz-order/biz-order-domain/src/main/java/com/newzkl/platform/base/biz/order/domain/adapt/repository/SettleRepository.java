@@ -9,9 +9,11 @@ import com.newzkl.platform.base.biz.order.model.dto.SettleRecordDTO;
 import com.newzkl.platform.base.biz.order.model.dto.SettleRecordItemDTO;
 import com.newzkl.platform.base.biz.order.model.req.*;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleGoodsQuery;
+import com.newzkl.platform.base.biz.order.model.req.query.SettleOrderWaitQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleRecordItemQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleRecordQuery;
 import com.newzkl.platform.base.biz.order.model.vo.*;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 
 import java.time.LocalDateTime;
@@ -80,7 +82,7 @@ public interface SettleRepository {
      * @param settleTime 结算时间
      * @param settleRecordId 结算记录ID
      */
-    int settleOrderWaitEditForExecuteSettle(List<Long> settleOrderWaitIdList, Integer settleState, LocalDateTime settleTime, Long settleRecordId);
+    int settleOrderWaitEditForExecuteSettle(List<Long> settleOrderWaitIdList, CommonEnum.YesOrNo settleState, LocalDateTime settleTime, Long settleRecordId);
     /**
      * 结算记录聚合保存
      * @param settleRecord
@@ -114,4 +116,26 @@ public interface SettleRepository {
      * @return 延迟天数
      */
     Integer querySupplierSettleConfig(Long supplierId);
+
+    /**
+     * 按条件查询待结算订单
+     *
+     * <p>供售后阶段判定 (按 orderNo + skuId) 与反向结算单幂等查重 (按 refundId + skuId + type=2) 使用。</p>
+     *
+     * @param query 查询条件
+     * @return 待结算订单值对象列表, 无匹配返回空列表
+     */
+    List<SettleOrderWaitVO> querySettleOrderWait(SettleOrderWaitQuery query);
+
+    /**
+     * 撤销 (逻辑删除) 待结算订单
+     *
+     * <p>仅删除 still 未结算 (settle_state=0) 且类型在 {@code typeList} 内的行, 幂等:
+     * 行已被删除或已结算时影响行数为 0。已结算行不允许撤销, 应走反向结算单。</p>
+     *
+     * @param settleOrderWaitIdList 待结算订单ID集合
+     * @param typeList              允许撤销的结算类型集合 (0 商品 / 1 运费)
+     * @return 实际撤销行数
+     */
+    int revokeWaitSettleOrder(List<Long> settleOrderWaitIdList, List<Integer> typeList);
 }

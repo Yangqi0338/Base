@@ -5,6 +5,7 @@ import com.newzkl.platform.base.biz.content.model.material.MaterialQuery;
 import com.newzkl.platform.base.biz.content.model.material.MaterialRes;
 import com.newzkl.platform.base.biz.content.model.material.MaterialUploadReq;
 import com.newzkl.platform.base.biz.content.model.material.MaterialUploadRes;
+import com.newzkl.platform.base.biz.content.model.material.SpuVideoUploadReq;
 
 /**
  * 素材库用例
@@ -25,6 +26,17 @@ public interface MaterialService {
      * @return 成功与失败明细
      */
     MaterialUploadRes upload(Long accountId, MaterialUploadReq req);
+
+    /**
+     * 上传商品短视频素材
+     *
+     * <p>媒体类型固定为视频, 来源固定为商品短视频, 供 SPU 绑定选择</p>
+     *
+     * @param accountId 账号 ID
+     * @param req       上传请求
+     * @return 成功与失败明细
+     */
+    MaterialUploadRes uploadSpuVideo(Long accountId, SpuVideoUploadReq req);
 
     /**
      * 分页查询素材

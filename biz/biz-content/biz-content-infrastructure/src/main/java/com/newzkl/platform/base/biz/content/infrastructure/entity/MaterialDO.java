@@ -1,6 +1,8 @@
 package com.newzkl.platform.base.biz.content.infrastructure.entity;
 
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.newzkl.platform.base.biz.content.model.material.MaterialMediaType;
+import com.newzkl.platform.base.biz.content.model.material.MaterialSource;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -45,19 +47,21 @@ public class MaterialDO extends BaseDO {
 
     /**
      * 媒体类型
-     * @ext 取 MaterialMediaType 码值: 0 图片, 1 视频
+     *
+     * <p>图片/视频二分; 落库 TINYINT 码值由 {@link MaterialMediaType} 的 {@code @EnumValue} 映射, 列值不变</p>
      */
     @ColumnNotNull(true)
     @ColumnType(value = MysqlTypeConstant.TINYINT)
-    private Integer mediaType;
+    private MaterialMediaType mediaType;
 
     /**
      * 素材来源
-     * @ext 取 MaterialSource 码值: 0 本地上传, 1 AI 生成
+     *
+     * <p>区分素材进入素材库的业务入口; 落库 TINYINT 码值由 {@link MaterialSource} 的 {@code @EnumValue} 映射, 列值不变</p>
      */
     @ColumnNotNull(true)
     @ColumnType(value = MysqlTypeConstant.TINYINT)
-    private Integer source;
+    private MaterialSource source;
 
     /**
      * 素材展示名

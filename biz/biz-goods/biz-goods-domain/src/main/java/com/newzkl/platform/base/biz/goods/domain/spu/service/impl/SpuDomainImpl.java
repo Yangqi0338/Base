@@ -10,6 +10,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.AccountBriefApi;
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.DistributionApi;
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.EventApi;
+import com.newzkl.platform.base.biz.goods.domain.adapt.api.MaterialVideoApi;
 import com.newzkl.platform.base.biz.goods.domain.brand.repository.BrandRepository;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuCategoryRepository;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuRepository;
@@ -17,6 +18,7 @@ import com.newzkl.platform.base.biz.goods.domain.spu.service.SpuDomain;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SkuDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuAttributeDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuDTO;
+import com.newzkl.platform.base.biz.goods.model.goods.dto.video.MaterialVideoDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.query.spu.SpuAttributeQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.query.spu.SpuCategoryQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.req.spu.OutSpuEditCommand;
@@ -24,7 +26,7 @@ import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuCategoryReq;
 import com.newzkl.platform.base.biz.goods.model.goods.res.spu.SpuAttributeDiffRes;
 import com.newzkl.platform.base.biz.goods.model.goods.res.spu.SpuAuditRes;
 import com.newzkl.platform.base.biz.goods.model.goods.res.spu.SpuUpdateRes;
-import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.BrandVO;
+import com.newzkl.platform.base.biz.goods.model.goods.entity.BrandDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.SpuCategoryVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.*;
 import com.newzkl.platform.base.biz.goods.rpc.model.spu.SkuQuery;
@@ -71,6 +73,7 @@ public class SpuDomainImpl implements SpuDomain {
     private final EventApi eventApi;
     private final DistributionApi distributionApi;
     private final AccountBriefApi accountBriefApi;
+    private final MaterialVideoApi materialVideoApi;
 
     /** 商品销量提供方(公共反向扩展点): 未装配时跳过销量回填 */
     private final ObjectProvider<GoodsSalesProvider> goodsSalesProvider;
@@ -100,6 +103,9 @@ public class SpuDomainImpl implements SpuDomain {
             spuRepository.skuListSave(skuDTOList);
         }
 
+        // 同步短视频绑定 (内容域裁决素材归属与唯一性)
+        syncVideos(spuDTO, spuId);
+
         return spuId;
     }
 
@@ -127,6 +133,10 @@ public class SpuDomainImpl implements SpuDomain {
         if (ObjectUtil.isNotEmpty(skuDTOList)) {
             spuRepository.skuListSave(skuDTOList);
         }
+
+        // 同步短视频绑定 (内容域裁决素材归属与唯一性)
+        syncVideos(spuDTO, spuId);
+
         return spuId;
     }
 
@@ -202,6 +212,9 @@ public class SpuDomainImpl implements SpuDomain {
 
         // 更新SPU基本信息
         spuRepository.spuUpdate(spuDTO);
+
+        // 同步短视频绑定 (内容域裁决素材归属与唯一性)
+        syncVideos(spuDTO, spuDTO.getId());
 
         // 发商品业务事件: 按 SKU 变更结果推断语义类型, 无 SKU 变更则视为 SPU 基础信息变更
         publishSpuUpdateEvent(spuDTO.getId(), spuUpdateRes);
@@ -475,6 +488,14 @@ public class SpuDomainImpl implements SpuDomain {
     @Override
     public Page<SpuVO> querySpuPage(SpuQuery spuQuery) {
         Page<SpuVO> spuPage = TransferUtils.transferPage(spuRepository.querySpuPage(spuQuery), SpuVO.class);
+        // 是否已关联短视频: 列表页仅需标记, 一次批量查关联表
+        List<Long> spuIdList = spuPage.getRecords().stream()
+                .map(SpuVO::getId)
+                .filter(Objects::nonNull)
+                .toList();
+        Set<Long> spuIdsWithVideos = new HashSet<>(materialVideoApi.spuIdsWithVideos(spuIdList));
+        spuPage.getRecords().forEach(vo ->
+                vo.setUploadVideoFlag(spuIdsWithVideos.contains(vo.getId()) ? 1 : 0));
         if (SecurityUtils.getClient() == AccountEnum.Client.CHANNEL) {
             List<Long> goodsIdList = distributionApi.getDistributedGoodsIdList(SecurityUtils.getAccountId());
             spuPage.getRecords().forEach(marketAllSpuVO -> {
@@ -811,7 +832,7 @@ public class SpuDomainImpl implements SpuDomain {
         if (category != null) {
             spu.getExpand().setCategoryName(category.getName());
         }
-        BrandVO brand = brandRepository.brandById(spu.getBrandId());
+        BrandDTO brand = brandRepository.brandById(spu.getBrandId());
         if (brand != null) {
             spu.getExpand().setBrandName(brand.getName());
         }
@@ -1264,6 +1285,42 @@ public class SpuDomainImpl implements SpuDomain {
     @Override
     public List<SpuCategoryVO> categoryTree(SpuCategoryQuery categoryQuery) {
         return BizUtil.listToTree(categoryList(categoryQuery));
+    }
+
+    @Override
+    public List<SpuVO.VideoVO> videoList(Long spuId) {
+        List<MaterialVideoDTO> videos = materialVideoApi.listSpuVideos(spuId);
+        if (CollUtil.isEmpty(videos)) {
+            return List.of();
+        }
+        return videos.stream().map(material -> {
+            SpuVO.VideoVO video = new SpuVO.VideoVO();
+            video.setId(material.getId());
+            video.setSpuId(spuId);
+            video.setPath(material.getUrl());
+            video.setCoverPath(material.getCoverUrl());
+            video.setDurationMs(material.getDurationMs());
+            return video;
+        }).toList();
+    }
+
+    /**
+     * 同步 SPU 短视频绑定
+     *
+     * <p>{@code videoIds} 为 null 表示本次不改动, 空列表表示清空; 素材归属、来源与
+     * 一视频一 SPU 规则由内容域裁决, 本方法只做跨域调用</p>
+     *
+     * @param spuDTO SPU 操作对象
+     * @param spuId  SPU 主键
+     */
+    private void syncVideos(SpuDTO spuDTO, Long spuId) {
+        if (spuDTO.getVideoIds() == null || spuId == null) {
+            return;
+        }
+        // 登录态优先, 防前端伪造 accountId; 无登录态的系统调用才退化用入参
+        Long loginAccountId = SecurityUtils.getAccountId();
+        Long accountId = loginAccountId != null ? loginAccountId : spuDTO.getAccountId();
+        materialVideoApi.syncSpuVideos(accountId, spuId, spuDTO.getVideoIds());
     }
 
 }

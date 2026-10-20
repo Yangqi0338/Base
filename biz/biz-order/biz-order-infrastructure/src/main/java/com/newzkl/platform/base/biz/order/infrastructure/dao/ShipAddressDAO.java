@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.newzkl.platform.base.biz.order.infrastructure.entity.ShipAddressDO;
 import com.newzkl.platform.base.biz.order.model.req.query.ShipAddressQuery;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import org.apache.ibatis.annotations.Mapper;
 
 /**
@@ -27,7 +28,8 @@ public interface ShipAddressDAO extends BaseMapper<ShipAddressDO> {
                 .notEmptyIn(ShipAddressDO::getId, query.getIdList())
                 .notNullEq(ShipAddressDO::getIdentity, query.getIdentity())
                 .notNullEq(ShipAddressDO::getAccountId, query.getAccountId())
-                .notNullEq(ShipAddressDO::getIsDefault, query.getIsDefault());
+                .notNullEq(ShipAddressDO::getIsDefault, query.getIsDefault())
+                .notNullNe(ShipAddressDO::getId, query.getNotId());
         wrapper.orderByDesc(ShipAddressDO::getIsDefault)
                 .orderByDesc(ShipAddressDO::getCreateTime);
         return wrapper;

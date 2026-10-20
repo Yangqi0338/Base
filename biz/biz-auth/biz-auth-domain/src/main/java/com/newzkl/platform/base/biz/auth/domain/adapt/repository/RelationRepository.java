@@ -30,7 +30,7 @@ public interface RelationRepository {
      * @param type      关系类型
      * @param sources 源对象标识集合
      */
-    void deleteBySource(AccountEnum.Client client, PermissionEnum.RelationType type, Collection<String> sources);
+    void deleteBySource(AccountEnum.Client client, PermissionEnum.RelationType type, List<String> sources);
 
     /**
      * 按端、类型与目标对象集合删除关系
@@ -39,7 +39,7 @@ public interface RelationRepository {
      * @param type      关系类型
      * @param targets 目标对象标识集合
      */
-    void deleteByTarget(AccountEnum.Client client, PermissionEnum.RelationType type, Collection<String> targets);
+    void deleteByTarget(AccountEnum.Client client, PermissionEnum.RelationType type, List<String> targets);
 
     /**
      * 按端、类型与源对象集合列出关系
@@ -49,7 +49,7 @@ public interface RelationRepository {
      * @param sources 源对象标识集合
      * @return 关系列表
      */
-    List<PermissionRelationDTO> listBySource(AccountEnum.Client client, PermissionEnum.RelationType type, Collection<String> sources);
+    List<PermissionRelationDTO> listBySource(AccountEnum.Client client, PermissionEnum.RelationType type, List<String> sources);
 
     /**
      * 按端、类型与目标对象集合列出关系
@@ -59,5 +59,5 @@ public interface RelationRepository {
      * @param targets 目标对象标识集合
      * @return 关系列表
      */
-    List<PermissionRelationDTO> listByTarget(AccountEnum.Client client, PermissionEnum.RelationType type, Collection<String> targets);
+    List<PermissionRelationDTO> listByTarget(AccountEnum.Client client, PermissionEnum.RelationType type, List<String> targets);
 }

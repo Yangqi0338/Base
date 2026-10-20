@@ -14,8 +14,17 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface MarketDAO extends BaseMapper<MarketDO> {
 
+    /**
+     * 构建市场查询条件
+     *
+     * <p>主键条件由 {@code MarketQuery#getIdList} 表达 (原 {@code getLwById} 的单主键=单元素集合),
+     * 其余字段为空时不追加条件。</p>
+     *
+     * @param query 查询条件
+     * @return 查询条件, 恒非 null
+     */
     default BaseLambdaQueryWrapper<MarketDO> getLw(MarketQuery query) {
-        BaseLambdaQueryWrapper<MarketDO> wrapper = new BaseLambdaQueryWrapper<MarketDO>()
+        BaseLambdaQueryWrapper<MarketDO> wrapper = new BaseLambdaQueryWrapper<>(MarketDO.class)
                 .notEmptyIn(MarketDO::getId, query.getIdList())
                 .notEmptyIn(MarketDO::getCreatorId, query.getAccountIdList())
                 .notEmptyLike(MarketDO::getMarketName, query.getMarketName())

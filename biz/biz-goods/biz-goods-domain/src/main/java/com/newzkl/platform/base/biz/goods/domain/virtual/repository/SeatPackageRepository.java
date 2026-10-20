@@ -1,7 +1,7 @@
 package com.newzkl.platform.base.biz.goods.domain.virtual.repository;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.goods.model.goods.entity.virtual.SeatPackage;
+import com.newzkl.platform.base.biz.goods.model.goods.entity.SeatPackageDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.query.virtual.SeatPackageQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.res.virtual.SeatPackageRes;
 
@@ -15,16 +15,16 @@ public interface SeatPackageRepository {
     /**
      * 落库新增
      *
-     * @param seatPackage 席位套餐
+     * @param seatPackageDTO 席位套餐
      */
-    void create(SeatPackage seatPackage);
+    void create(SeatPackageDTO seatPackageDTO);
 
     /**
      * 按主键更新
      *
-     * @param seatPackage 席位套餐
+     * @param seatPackageDTO 席位套餐
      */
-    void update(SeatPackage seatPackage);
+    void update(SeatPackageDTO seatPackageDTO);
 
     /**
      * 按主键查详情
@@ -32,7 +32,7 @@ public interface SeatPackageRepository {
      * @param id 主键
      * @return 套餐详情; 不存在时返回 null
      */
-    SeatPackageRes detail(Long id);
+    SeatPackageDTO detail(Long id);
 
     /**
      * 分页查询
@@ -40,7 +40,7 @@ public interface SeatPackageRepository {
      * @param req 查询入参
      * @return 席位套餐分页
      */
-    Page<SeatPackageRes> seatPackagePage(SeatPackageQuery req);
+    Page<SeatPackageDTO> seatPackagePage(SeatPackageQuery req);
 
     /**
      * 列表查询
@@ -48,5 +48,5 @@ public interface SeatPackageRepository {
      * @param req 查询入参
      * @return 席位套餐列表
      */
-    List<SeatPackageRes> seatPackageList(SeatPackageQuery req);
+    List<SeatPackageDTO> seatPackageList(SeatPackageQuery req);
 }

@@ -1,15 +1,15 @@
 package com.newzkl.platform.base.biz.goods.infrastructure.adapt.repository;
-import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 
 
+import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.domain.brand.repository.BrandRepository;
-import com.newzkl.platform.base.biz.goods.infrastructure.goods.dao.BrandDAO;
-import com.newzkl.platform.base.biz.goods.infrastructure.goods.entity.BrandDO;
+import com.newzkl.platform.base.biz.goods.infrastructure.dao.BrandDAO;
+import com.newzkl.platform.base.biz.goods.infrastructure.entity.BrandDO;
 import com.newzkl.platform.base.biz.goods.model.goods.query.brand.BrandPageQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.req.brand.BrandReq;
-import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.BrandVO;
+import com.newzkl.platform.base.biz.goods.model.goods.entity.BrandDTO;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -33,7 +33,12 @@ public class BrandRepositoryImpl extends RepositorySupport implements BrandRepos
 
     @Override
     public void brandDelete(List<Long> idList) {
-    	brandDAO.delete(new BaseLambdaQueryWrapper<BrandDO>().in(BrandDO::getId, idList));
+    	if (CollUtil.isEmpty(idList)) {
+    		return;
+    	}
+    	BrandPageQuery query = new BrandPageQuery();
+    	query.setIdList(idList);
+    	brandDAO.delete(brandDAO.getLw(query));
     }
 
     @Override
@@ -42,21 +47,18 @@ public class BrandRepositoryImpl extends RepositorySupport implements BrandRepos
     }
 
     @Override
-    public BrandVO brandById(Long id) {
-    	return TransferUtils.transfer(brandDAO.selectById(id), BrandVO::new);
+    public BrandDTO brandById(Long id) {
+    	return TransferUtils.transfer(brandDAO.selectById(id), BrandDTO::new);
     }
 
     @Override
     public Integer brandCount(BrandPageQuery brandQuery) {
-        return brandDAO.selectCount(new BaseLambdaQueryWrapper<BrandDO>()
-                .notEmptyIn(BrandDO::getId, brandQuery.getIdList())
-                .notEmptyEq(BrandDO::getId, brandQuery.getId())
-                .notEmptyLike(BrandDO::getName, brandQuery.getName())
-        ).intValue();
+        return brandDAO.selectCount(brandDAO.getLw(brandQuery)).intValue();
     }
 
     @Override
-    public Page<BrandVO> brandPage(BrandPageQuery brandQuery) {
-        return brandDAO.queryPage(RepositorySupport.page(brandQuery), brandQuery);
+    public Page<BrandDTO> brandPage(BrandPageQuery brandQuery) {
+        Page<BrandDO> page = brandDAO.selectPage(RepositorySupport.page(brandQuery), brandDAO.getLw(brandQuery));
+        return TransferUtils.transferPage(page, BrandDTO.class);
     }
 }

@@ -51,9 +51,9 @@ public class StoreAccountDO extends BaseDO {
     private Money lastPayAmount;
 
     /**
-     * 0:未拉黑，1已拉黑
+     * 拉黑状态: 已拉黑 / 未拉黑, 落库 0/1, 见 {@link CommonEnum.YesOrNo}
      */
-    private Integer relationType;
+    private CommonEnum.YesOrNo relationType;
 
     /**
      * 是否默认：1 是
