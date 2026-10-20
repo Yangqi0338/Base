@@ -6,6 +6,7 @@ import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiModelConfigApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiVideoProviderApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiVideoStorageApi;
+import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiWalletApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.PlatformFileApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiTaskRepository;
 import com.newzkl.platform.base.biz.ai.domain.calllog.AiTaskCallLogContext;
@@ -66,6 +67,30 @@ public class AiVideoDomain {
     private final AiMediaPriceDomain prices;
     private final PlatformFileApi files;
     private final AiTaskCallLogDomain callLogDomain;
+    private final AiWalletApi walletApi;
+
+    /**
+     * 查视频生成钱包概览
+     *
+     * @param accountId 账号 ID
+     * @return 营销金余额与各分辨率档单价
+     */
+    public AiVideoWalletRes wallet(Long accountId) {
+        return new AiVideoWalletRes(walletApi.marketingBalance(accountId),
+                unitPrice(AiEnum.MediaPriceCode.VIDEO_720P),
+                unitPrice(AiEnum.MediaPriceCode.VIDEO_1080P));
+    }
+
+    /**
+     * 取某价格档的单价
+     *
+     * @param code 价格档位
+     * @return 单条售价(营收), 未配置返回 0
+     */
+    private Money unitPrice(AiEnum.MediaPriceCode code) {
+        AiMediaPriceDTO price = prices.query(code);
+        return price == null || Money.isNull(price.getUnitPrice()) ? Money.ZERO : price.getUnitPrice();
+    }
 
     /**
      * 创建视频任务
@@ -84,22 +109,12 @@ public class AiVideoDomain {
             return result(existing, "请勿重复提交");
         }
         AiModelSceneDTO scene;
-        String language;
-        String area;
         String ratio;
         String resolution;
         Money cost;
         Money modelCost;
         try {
             scene = modelConfig.requireVideoScene(req.getModelId());
-            language = StrUtil.blankToDefault(req.getLanguage(), AiModelSceneCapability.LANGUAGE_DEFAULT);
-            if (!AiModelSceneCapability.LANGUAGES.contains(language)) {
-                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "解说语言不在支持范围");
-            }
-            area = StrUtil.blankToDefault(req.getArea(), AiModelSceneCapability.AREA_DEFAULT);
-            if (!AiModelSceneCapability.AREAS.contains(area)) {
-                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "面向地域不在支持范围");
-            }
             ratio = req.getRatio();
             if (scene.getRatios() == null || scene.getRatios().isEmpty() || !scene.getRatios().contains(ratio)) {
                 throw new PlatformException(BaseErrorCode.PARAM.getCode(), "视频比例不在模型场景支持范围");
@@ -141,8 +156,8 @@ public class AiVideoDomain {
         AiVideoSubmitCommand command = new AiVideoSubmitCommand();
         command.setImageUrl(req.getImageUrl());
         command.setPrompt(req.getPrompt());
-        command.setLanguage(language);
-        command.setArea(area);
+        command.setLanguage(AiModelSceneCapability.LANGUAGE_DEFAULT);
+        command.setArea(AiModelSceneCapability.AREA_DEFAULT);
         command.setRatio(ratio);
         command.setResolution(resolution);
         AiTaskDTO task = new AiTaskDTO();

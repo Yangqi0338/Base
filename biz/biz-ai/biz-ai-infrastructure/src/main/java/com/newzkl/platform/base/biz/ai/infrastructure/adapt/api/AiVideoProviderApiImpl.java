@@ -29,6 +29,12 @@ import java.util.Map;
 public class AiVideoProviderApiImpl implements AiVideoProviderApi {
 
     /**
+     * 失败原因最大长度
+     * @ext 与任务失败原因列长度一致, 超长按首尾保留截断
+     */
+    private static final int FAIL_REASON_MAX_LENGTH = 500;
+
+    /**
      * 电商展示视频客户端
      */
     private final ShowvideosVideoClient showvideosVideoClient;
@@ -73,7 +79,7 @@ public class AiVideoProviderApiImpl implements AiVideoProviderApi {
         AiVideoProviderResultDTO result = new AiVideoProviderResultDTO();
         result.setProviderTaskId(response.getGenId());
         result.setStatus(mapStatus(response.getGenStatus()));
-        result.setErrorCode(result.getStatus() == AiEnum.VideoDrawStatus.FAILED ? response.getMessage() : null);
+        result.setErrorCode(result.getStatus() == AiEnum.VideoDrawStatus.FAILED ? failReason(response) : null);
         result.setAccepted(true);
         result.setRejected(false);
         if (result.getStatus() == AiEnum.VideoDrawStatus.SUCCESS
@@ -118,6 +124,24 @@ public class AiVideoProviderApiImpl implements AiVideoProviderApi {
         }
         result.setResults(List.of());
         return result;
+    }
+
+    /**
+     * 提取供应商失败原因
+     *
+     * <p>供应商判失败时顶层 message 仍是 success, 真实原因在 data 的 message 与 type 内;
+     * 都取不到时返回 null, 由上层以状态文案兜底</p>
+     *
+     * @param response 查询响应
+     * @return 失败原因, 截断到任务失败原因列上限
+     */
+    private String failReason(ShowvideosVideoRes.QueryResponse response) {
+        ShowvideosVideoRes.QueryData data = response.getData();
+        String detail = data == null ? null : data.getMessage();
+        if (StrUtil.isBlank(detail)) {
+            detail = data == null ? null : data.getType();
+        }
+        return StrUtil.isBlank(detail) ? null : StrUtil.brief(detail, FAIL_REASON_MAX_LENGTH);
     }
 
     /**

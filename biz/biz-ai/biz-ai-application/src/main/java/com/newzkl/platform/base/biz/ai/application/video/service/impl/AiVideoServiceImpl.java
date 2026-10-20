@@ -5,6 +5,7 @@ import com.newzkl.platform.base.biz.ai.domain.video.AiVideoDomain;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoGenerateRes;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoRuntimeConfigDTO;
+import com.newzkl.platform.base.biz.ai.model.video.AiVideoWalletRes;
 import com.newzkl.platform.base.common.core.ai.config.AiProperties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -17,6 +18,11 @@ import org.springframework.stereotype.Service;
 public class AiVideoServiceImpl implements AiVideoService {
     private final AiVideoDomain domain;
     private final AiProperties properties;
+
+    @Override
+    public AiVideoWalletRes wallet(Long accountId) {
+        return domain.wallet(accountId);
+    }
 
     @Override
     public AiVideoGenerateRes generate(Long accountId, AiVideoGenerateReq req) {

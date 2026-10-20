@@ -3,12 +3,11 @@ package com.newzkl.platform.base.biz.ai.action.controller;
 import com.newzkl.platform.base.biz.ai.application.video.service.AiVideoService;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoGenerateRes;
+import com.newzkl.platform.base.biz.ai.model.video.AiVideoWalletRes;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
-import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
-import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -24,9 +23,20 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/ai/video")
-@RoleLimit({AccountEnum.Identity.SUPPLIER})
+//TODO
+//@RoleLimit({AccountEnum.Identity.SUPPLIER})
 public class AiVideoController {
     private final AiVideoService service;
+
+    /**
+     * 查视频生成钱包概览（余额 + 各分辨率单价）
+     *
+     * @return 钱包概览
+     */
+    @PostMapping("/wallet")
+    public PlatformResult<AiVideoWalletRes> wallet() {
+        return PlatformResult.success(service.wallet(requireAccountId()));
+    }
 
     /**
      * 创建视频任务

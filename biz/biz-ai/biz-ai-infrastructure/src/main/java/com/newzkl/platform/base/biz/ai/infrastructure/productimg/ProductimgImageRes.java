@@ -121,5 +121,17 @@ public final class ProductimgImageRes {
          */
         @Alias("image_list")
         private List<String> imageList;
+
+        /**
+         * 失败类型
+         * @ext 供应商判失败时在 data 内给出, 如 openai_llm_query_error
+         */
+        private String type;
+
+        /**
+         * 失败详情
+         * @ext 供应商判失败时在 data 内给出, 顶层 message 恒为 success 不可用于定位
+         */
+        private String message;
     }
 }

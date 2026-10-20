@@ -2,11 +2,21 @@ package com.newzkl.platform.base.biz.ai.application.video.service;
 
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoGenerateRes;
+import com.newzkl.platform.base.biz.ai.model.video.AiVideoWalletRes;
 
 /**
  * AI 生成视频应用服务
  */
 public interface AiVideoService {
+
+    /**
+     * 查视频生成钱包概览
+     *
+     * @param accountId 当前账号
+     * @return 余额与各分辨率档单价
+     */
+    AiVideoWalletRes wallet(Long accountId);
+
     /**
      * 创建视频任务
      *
