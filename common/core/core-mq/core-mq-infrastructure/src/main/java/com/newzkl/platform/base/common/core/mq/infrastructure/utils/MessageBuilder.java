@@ -24,7 +24,7 @@ public class MessageBuilder {
     private String tag;
     private String key;
     private Object message;
-    private Integer delayTimeLevel;
+    private MQEnum.DelayTimeLevel delayTimeLevel;
 
     public static MessageBuilder of(String topic, String tag) {
         MessageBuilder builder = new MessageBuilder();
@@ -55,7 +55,7 @@ public class MessageBuilder {
     }
 
     public MessageBuilder delayTimeLevel(MQEnum.DelayTimeLevel delayTimeLevel) {
-        this.delayTimeLevel = delayTimeLevel.getLevel();
+        this.delayTimeLevel = delayTimeLevel;
         return this;
     }
 
@@ -88,8 +88,8 @@ public class MessageBuilder {
         if (StringUtils.isNotEmpty(messageKey)) {
             message.setKeys(messageKey);
         }
-        if (delayTimeLevel != null && delayTimeLevel > 0 && delayTimeLevel <= DELAY_ARRAY.length) {
-            message.setDelayTimeLevel(delayTimeLevel);
+        if (delayTimeLevel != null && delayTimeLevel.getLevel() > 0 && delayTimeLevel.getLevel() <= DELAY_ARRAY.length) {
+            message.setDelayTimeLevel(delayTimeLevel.getLevel());
         }
         OnsMessageTraceBean.producerTrace(message);
         return message;

@@ -49,6 +49,18 @@ public class SettleRecordDTO extends BaseDTO {
 	 * 标签
 	 */
 	private String label;
+	/**
+	 * 结算单类型
+	 *
+	 * @ext 0 正常结算单 / 1 反向结算单 (售后冲正, 金额为负), 见 SettleRecordTypeEnum
+	 */
+	private Integer recordType;
+	/**
+	 * 原结算单ID
+	 *
+	 * <p>仅反向结算单使用: 指向被冲正的原结算单</p>
+	 */
+	private Long reverseOfRecordId;
 
 	public void init() {
 

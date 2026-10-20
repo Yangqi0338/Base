@@ -6,6 +6,7 @@ import com.newzkl.platform.base.common.core.mq.infrastructure.producer.AbstractM
 import com.newzkl.platform.base.common.core.mq.infrastructure.producer.AbstractMQTransactionProducer;
 import com.newzkl.platform.base.common.core.mq.infrastructure.config.MQProperties;
 import com.newzkl.platform.base.common.core.mq.model.dto.LocalMessageDTO;
+import com.newzkl.platform.base.common.core.mq.model.enums.MQEnum;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.rocketmq.client.producer.SendCallback;
 import org.apache.rocketmq.client.producer.SendResult;
@@ -162,10 +163,26 @@ public class MQUtil {
      * @param tag            消息标签
      * @param localMessageId 本地消息ID
      * @param messageContent 消息内容对象
-     * @param delayTimeLevel 延迟级别（1-18）
+     * @param delayTimeLevel 延迟级别码（1-18）, 无匹配枚举时原样丢弃
      * @return 发送结果(事务内为占位结果)
      */
     public static SendResult sendDelayed(String topic, String tag, Long localMessageId, Object messageContent, int delayTimeLevel) {
+        return sendDelayed(topic, tag, localMessageId, messageContent, MQEnum.DelayTimeLevel.getByLevel(delayTimeLevel));
+    }
+
+    /**
+     * 发送延迟消息（枚举入口, 推荐）
+     *
+     * <p>事务内同样只落库登记, 提交后再以原延迟级别投递; 事务外落库后立即投递。</p>
+     *
+     * @param topic          消息主题
+     * @param tag            消息标签
+     * @param localMessageId 本地消息ID
+     * @param messageContent 消息内容对象
+     * @param delayTimeLevel 延迟级别枚举
+     * @return 发送结果(事务内为占位结果)
+     */
+    public static SendResult sendDelayed(String topic, String tag, Long localMessageId, Object messageContent, MQEnum.DelayTimeLevel delayTimeLevel) {
         if (messageContent == null) {
             log.error("messageContent cannot be null for delayed message");
             return null;

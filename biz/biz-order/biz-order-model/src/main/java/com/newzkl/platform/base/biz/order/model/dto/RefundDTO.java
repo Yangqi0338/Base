@@ -15,6 +15,8 @@ import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.Data;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -110,6 +112,14 @@ public class RefundDTO extends BaseDTO {
 	 */
 	private Money storeAmount;
 	/**
+	 * 渠道商应返毛利 = Σ(销售价 − 采购价) × 退款比例; 服务费不返还
+	 */
+	private Money channelMarginAmount;
+	/**
+	 * 供应商反向金额 = Σ采购价 × 退款比例 (供反向结算使用)
+	 */
+	private Money supplierReverseAmount;
+	/**
 	 * 售后原因
 	 */
 	private String reason;
@@ -192,31 +202,42 @@ public class RefundDTO extends BaseDTO {
 	/**
 	 * 初始化售后单
 	 *
+	 * <p>金额口径 (2026-10-20 签字 A3):</p>
+	 * <ul>
+	 *     <li>C 端退款 = Σ[(铺货金额 − 优惠金额) × 退款数量/下单数量] + 运费; 运费一律退且整单只计一次, 不按数量折算</li>
+	 *     <li>渠道商返毛利 = Σ[(铺货金额 − 选品金额) × 退款数量/下单数量]</li>
+	 *     <li>供应商反向金额 = Σ[选品金额 × 退款数量/下单数量]</li>
+	 *     <li>服务费不返还; 分位尾差落最后一行, 保证明细合计 = 总发生额四舍五入</li>
+	 * </ul>
+	 *
 	 * @param refundCommand 售后命令
 	 * @param orderRes 交易单聚合
 	 * @param skuRefundResMap sku 售后信息映射
-	 * @param freightAmount 售后运费
+	 * @param freightAmount 售后运费 (调用方保证同一 SPU 仅首次退款时传入, 故此处只计一次)
 	 */
 	public void init(RefundCommand refundCommand, OrderRes orderRes, Map<Long, SkuRefundDTO> skuRefundResMap, Money freightAmount) {
 		TransferUtils.transfer(refundCommand, this);
 		this.setId(SnowflakeGenerator.getSnowflakeId());
 		Map<Long, SkuOrderVO> orderItemVOMap = orderRes.getSkuOrderList().stream().collect(Collectors.toMap(SkuOrderVO::getSkuId, Function.identity()));
-		Money refundAmount = Money.ZERO;
-		Money supplierAmount = Money.ZERO;
-		Money goodsAmount = Money.ZERO;
-		Money storeAmount = Money.ZERO;
 		List<RefundItemVO> refundItemList = new ArrayList<>();
+		// 各金额按"退款数量/下单数量"折算, 先保留分位小数, 汇总后再做尾差处理
+		List<BigDecimal> refundCents = new ArrayList<>();
+		List<BigDecimal> storeCents = new ArrayList<>();
+		List<BigDecimal> goodsCents = new ArrayList<>();
+		List<BigDecimal> supplierCents = new ArrayList<>();
+		List<BigDecimal> marginCents = new ArrayList<>();
 		for (RefundItemCommand refundItemCommand : refundCommand.getRefundItemCommandList()) {
 			SkuRefundDTO skuRefundRes = skuRefundResMap.get(refundItemCommand.getSkuId());
 			SkuOrderVO orderItemVO = orderItemVOMap.get(refundItemCommand.getSkuId());
 			RefundItemVO refundItem = new RefundItemVO();
 			refundItem.setSpuId(skuRefundRes.getSpuId());
 			refundItem.setSkuId(refundItemCommand.getSkuId());
-			if(refundItemCommand.getCount() == null || refundItemCommand.getCount() == 0){
-				refundItem.setCount(orderItemVO.getCount());
-			}else {
-				refundItem.setCount(refundItemCommand.getCount());
-			}
+			int orderCount = skuRefundRes.getOrderCount() == null
+					? (orderItemVO.getCount() == null ? 0 : orderItemVO.getCount()) : skuRefundRes.getOrderCount();
+			int refundCount = refundItemCommand.getCount() == null || refundItemCommand.getCount() == 0
+					? orderCount : refundItemCommand.getCount();
+			refundItem.setCount(refundCount);
+			refundItem.setOrderCount(orderCount);
 			OrderSkuInfo skuInfo = orderItemVO.getSkuInfo();
 			OrderSpuInfo spuInfo = orderItemVO.getSpuInfo();
 			OrderAmountVO skuAmount = orderItemVO.getAmount();
@@ -224,22 +245,35 @@ public class RefundDTO extends BaseDTO {
 			refundItem.setSpuName(spuInfo == null ? null : spuInfo.getName());
 			refundItem.setSpuImg(skuInfo == null ? null : skuInfo.getImg());
 			refundItem.setSkuSaleAttribute(skuInfo == null ? null : skuInfo.getSaleAttribute());
-            // 售后金额 = 铺货金额 + 运费 - 优惠 (金额可能为 null, null 按 0 处理)
-            Money storeAmountItem = skuAmount == null || skuAmount.getStoreAmount() == null ? Money.ZERO : skuAmount.getStoreAmount();
-            Money freightAmountItem = skuAmount == null || skuAmount.getFreightAmount() == null ? Money.ZERO : skuAmount.getFreightAmount();
-            Money discountAmount = skuAmount == null || skuAmount.getDiscountAmount() == null ? Money.ZERO : skuAmount.getDiscountAmount();
-            refundItem.setRefundAmount(storeAmountItem.add(freightAmountItem).subtract(discountAmount));
-            refundItem.setSkuStorePrice(skuInfo == null ? null : skuInfo.getStorePrice());
-			Money supplierAmountItem = skuAmount == null ? null : skuAmount.getSupplierAmount();
-			refundItem.setSupplierAmount(supplierAmountItem);
+			refundItem.setSkuStorePrice(skuInfo == null ? null : skuInfo.getStorePrice());
 			refundItem.setSkuOrderNo(skuRefundRes.getSkuOrderNo());
 			refundItem.setRefundedCount(skuRefundRes.getRefundedCount());
-			refundItem.setOrderCount(skuRefundRes.getOrderCount());
-			refundAmount = refundAmount.add(refundItem.getRefundAmount());
-			supplierAmount = supplierAmount.add(supplierAmountItem == null ? Money.ZERO : supplierAmountItem);
-			goodsAmount = goodsAmount.add(skuAmount == null || skuAmount.getGoodsAmount() == null ? Money.ZERO : skuAmount.getGoodsAmount());
-			storeAmount = storeAmount.add(storeAmountItem);
+			BigDecimal ratio = refundRatio(refundCount, orderCount);
+			long storeCent = centOf(skuAmount == null ? null : skuAmount.getStoreAmount());
+			long goodsCent = centOf(skuAmount == null ? null : skuAmount.getGoodsAmount());
+			long supplierCent = centOf(skuAmount == null ? null : skuAmount.getSupplierAmount());
+			long discountCent = centOf(skuAmount == null ? null : skuAmount.getDiscountAmount());
+			storeCents.add(BigDecimal.valueOf(storeCent).multiply(ratio));
+			goodsCents.add(BigDecimal.valueOf(goodsCent).multiply(ratio));
+			supplierCents.add(BigDecimal.valueOf(supplierCent).multiply(ratio));
+			// C 端退款额 = (铺货金额 − 优惠金额) × 比例; 运费在总单层面加一次
+			refundCents.add(BigDecimal.valueOf(storeCent).multiply(ratio)
+					.subtract(BigDecimal.valueOf(discountCent).multiply(ratio)));
+			// 渠道商毛利 = (销售价 − 采购价) × 比例
+			marginCents.add(BigDecimal.valueOf(storeCent - goodsCent).multiply(ratio));
 			refundItemList.add(refundItem);
+		}
+		long[] refundLineCents = roundWithResidue(refundCents);
+		long[] storeLineCents = roundWithResidue(storeCents);
+		long[] goodsLineCents = roundWithResidue(goodsCents);
+		long[] supplierLineCents = roundWithResidue(supplierCents);
+		long[] marginLineCents = roundWithResidue(marginCents);
+		for (int i = 0; i < refundItemList.size(); i++) {
+			RefundItemVO refundItem = refundItemList.get(i);
+			refundItem.setRefundAmount(Money.of(refundLineCents[i]));
+			refundItem.setSupplierAmount(Money.of(supplierLineCents[i]));
+			refundItem.setChannelMarginAmount(Money.of(marginLineCents[i]));
+			refundItem.setSupplierReverseAmount(Money.of(goodsLineCents[i]));
 		}
 		this.orderType = orderRes.getOrderType();
 		// SpuOrder 层折叠: order 表已不冗余 spu_channel_type, 改从 sku 订单取(售后单为单 SPU, 各 sku 一致)
@@ -251,15 +285,84 @@ public class RefundDTO extends BaseDTO {
 		this.setOrderId(orderRes.getId());
 		this.setSupplierId(orderRes.getSupplierId());
 		this.setChannelId(orderRes.getChannelId());
-		this.setSupplierAmount(supplierAmount);
-		this.setGoodsAmount(goodsAmount);
-		this.setStoreAmount(storeAmount);
-        // 售后总额 = 各明细售后金额 + 运费 (freightAmount 为 Integer 分入参)
-        this.setRefundAmount(refundAmount.add(freightAmount));
-        this.setServiceAmount(orderRes.getAmount().getServiceAmount());
-		this.setFreightAmount(freightAmount);
+		// 仓库/金额字段同样按退款比例折算, 与明细口径一致
+		this.setStoreAmount(Money.of(sumCents(storeLineCents)));
+		this.setGoodsAmount(Money.of(sumCents(goodsLineCents)));
+		this.setSupplierAmount(Money.of(sumCents(supplierLineCents)));
+		this.setChannelMarginAmount(Money.of(sumCents(marginLineCents)));
+		this.setSupplierReverseAmount(Money.of(sumCents(goodsLineCents)));
+		Money freight = freightAmount == null ? Money.ZERO : freightAmount;
+		// 售后总额 = 各行实付折算合计 + 运费 (运费整单只计一次)
+		this.setRefundAmount(Money.of(sumCents(refundLineCents)).add(freight));
+		this.setServiceAmount(orderRes.getAmount().getServiceAmount());
+		this.setFreightAmount(freight);
 		this.setRefundState(RefundEnum.State.CHANNEL_WAIT);
 		this.setRefundStateLog(RefundEnum.State.CHANNEL_WAIT.getCodeStr());
 		this.setItem(refundItemList);
+	}
+
+	/**
+	 * 退款比例 = 退款数量 / 下单数量, 保留 10 位小数 (下单数量缺失时按整行退款处理)
+	 *
+	 * @param refundCount 退款数量
+	 * @param orderCount 下单数量
+	 * @return 比例
+	 */
+	private static BigDecimal refundRatio(int refundCount, int orderCount) {
+		if (orderCount <= 0) {
+			return BigDecimal.ONE;
+		}
+		return BigDecimal.valueOf(refundCount).divide(BigDecimal.valueOf(orderCount), 10, RoundingMode.HALF_UP);
+	}
+
+	/**
+	 * 取金额分值, null 按 0 处理
+	 *
+	 * @param money 金额
+	 * @return 分
+	 */
+	private static long centOf(Money money) {
+		return money == null || money.isNull() ? 0L : money.getCent();
+	}
+
+	/**
+	 * 分位四舍五入并对尾差做"末行承担"处理
+	 *
+	 * <p>各行先按 HALF_UP 取整; 再以精确合计的四舍五入值为准, 把差额补到最后一行,
+	 * 保证 Σ行 = 合计且误差不超 1 分。</p>
+	 *
+	 * @param exactCents 各行精确金额(分, 含小数)
+	 * @return 取整后的各行金额(分)
+	 */
+	private static long[] roundWithResidue(List<BigDecimal> exactCents) {
+		long[] lineCents = new long[exactCents.size()];
+		BigDecimal exactTotal = BigDecimal.ZERO;
+		long roundedTotal = 0L;
+		for (int i = 0; i < exactCents.size(); i++) {
+			BigDecimal exact = exactCents.get(i);
+			long line = exact.setScale(0, RoundingMode.HALF_UP).longValueExact();
+			lineCents[i] = line;
+			roundedTotal += line;
+			exactTotal = exactTotal.add(exact);
+		}
+		if (lineCents.length > 0) {
+			long total = exactTotal.setScale(0, RoundingMode.HALF_UP).longValueExact();
+			lineCents[lineCents.length - 1] += total - roundedTotal;
+		}
+		return lineCents;
+	}
+
+	/**
+	 * 汇总各行分值
+	 *
+	 * @param lineCents 各行金额(分)
+	 * @return 合计(分)
+	 */
+	private static long sumCents(long[] lineCents) {
+		long total = 0L;
+		for (long line : lineCents) {
+			total += line;
+		}
+		return total;
 	}
 }

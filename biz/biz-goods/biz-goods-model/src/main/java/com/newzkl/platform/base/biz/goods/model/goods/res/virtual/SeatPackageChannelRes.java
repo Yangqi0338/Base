@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.model.goods.res.virtual;
 
+import com.newzkl.platform.base.biz.goods.model.goods.entity.SeatPackageDTO;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.Data;
 
@@ -26,7 +27,7 @@ public class SeatPackageChannelRes implements Serializable {
     /**
      * 席位列表
      */
-    private List<SeatPackageRes> seatPackageList;
+    private List<SeatPackageDTO> seatPackageList;
 
     /**
      * 席位原价

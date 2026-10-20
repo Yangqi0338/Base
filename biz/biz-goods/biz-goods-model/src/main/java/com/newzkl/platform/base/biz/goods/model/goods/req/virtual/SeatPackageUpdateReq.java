@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.model.goods.req.virtual;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.Data;
 
@@ -38,9 +39,8 @@ public class SeatPackageUpdateReq implements Serializable {
     private String packageDescribe;
 
     /**
-     * 状态
-     * @ext 取值范围: 0=禁用, 1=启用
+     * 状态: 启用 / 禁用, 落库 0/1, 见 {@link CommonEnum.YesOrNo}
      */
-    private Integer state;
+    private CommonEnum.YesOrNo state;
 
 }

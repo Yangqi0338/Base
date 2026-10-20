@@ -35,6 +35,20 @@ public class LecturerQuery extends BizPageQuery {
     private List<Long> mainAccountIds;
 
     /**
+     * 主体账号ID, 精确查询
+     *
+     * <p>按单一主体账号取讲师或做唯一性校验时使用; 为空不参与查询。</p>
+     */
+    private Long mainAccountId;
+
+    /**
+     * 排除的讲师主键
+     *
+     * <p>唯一性校验时排除自身, 为空不排除。</p>
+     */
+    private Long notId;
+
+    /**
      * 讲师分类ID, 精确查询
      */
     private Long lecturerCategoryId;

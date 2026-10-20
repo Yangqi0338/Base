@@ -76,6 +76,14 @@ public class RefundRes extends BaseRes {
      */
      private Money refundAmount;
      /**
+      * 渠道商应返毛利
+      */
+     private Money channelMarginAmount;
+     /**
+      * 供应商反向金额 (供反向结算使用)
+      */
+     private Money supplierReverseAmount;
+     /**
       * 货款金额
       */
      private Money supplierAmount;

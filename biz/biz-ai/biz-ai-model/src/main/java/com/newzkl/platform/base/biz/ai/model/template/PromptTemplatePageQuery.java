@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.ai.model.template;
 
 import com.newzkl.platform.base.common.ddd.model.query.PageQuery;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -8,6 +9,8 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+
+import java.util.Collection;
 
 /**
  * 平台提示词模板分页查询条件
@@ -42,6 +45,12 @@ public class PromptTemplatePageQuery extends PageQuery {
     @Min(0)
     @Max(1)
     private Integer status;
+
+    /**
+     * 场景过滤命中的模板 ID 集合（内部字段，不参与接口绑定）
+     */
+    @JsonIgnore
+    private Collection<Long> templateIds;
 
     @AssertTrue(message = "每页最多查询100条，且必须分页")
     public boolean isBoundedPage() {

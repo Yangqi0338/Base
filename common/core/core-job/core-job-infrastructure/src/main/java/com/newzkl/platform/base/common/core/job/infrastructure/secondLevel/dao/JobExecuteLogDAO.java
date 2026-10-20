@@ -24,6 +24,9 @@ public interface JobExecuteLogDAO extends BaseMapper<ExecuteLogDO> {
     /**
      * 构建执行日志查询条件
      *
+     * <p>原 {@code getLwByIdAndStatus} / {@code getLwByIdsAndStatus} 已并入: 主键与主键集合分别由
+     * {@link ExecuteLogQuery#getId()} / {@link ExecuteLogQuery#getIds()} 携带, 为空时不追加。</p>
+     *
      * @param query 查询条件
      * @return 查询包装器
      */
@@ -34,6 +37,9 @@ public interface JobExecuteLogDAO extends BaseMapper<ExecuteLogDO> {
                 .notEmptyEq(ExecuteLogDO::getJobHandler, query.getJobHandler())
                 .notEmptyEq(ExecuteLogDO::getStatus, query.getStatus())
                 .notEmptyEq(ExecuteLogDO::getSource, query.getSource());
+        lw.notNullEq(ExecuteLogDO::getId, query.getId());
+        lw.in(query.getIds() != null && !query.getIds().isEmpty(),
+                ExecuteLogDO::getId, query.getIds());
         lw.in(query.getUserIds() != null && !query.getUserIds().isEmpty(),
                 ExecuteLogDO::getUserId, query.getUserIds());
         lw.ge(query.getScheduledDateStart() != null, ExecuteLogDO::getScheduledDate, query.getScheduledDateStart());

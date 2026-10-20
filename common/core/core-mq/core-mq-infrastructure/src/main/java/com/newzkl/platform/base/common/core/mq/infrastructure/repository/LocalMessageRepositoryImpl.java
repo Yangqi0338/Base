@@ -1,7 +1,6 @@
 package com.newzkl.platform.base.common.core.mq.infrastructure.repository;
 
 import cn.hutool.core.lang.Opt;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mq.domain.LocalMessageRepository;
 import com.newzkl.platform.base.common.core.mq.infrastructure.dao.LocalMessageDAO;
 import com.newzkl.platform.base.common.core.mq.model.dto.LocalMessageDTO;
@@ -24,7 +23,7 @@ import java.time.LocalDateTime;
 /**
  * 本地消息仓储实现
  *
- * <p>移植自模板 {@code LocalMessageRepositoryImpl}; 用 hutool BeanUtil 完成 DTO&lt;-&gt;DO 转换。</p>
+ * <p>用 hutool BeanUtil 完成 DTO&lt;-&gt;DO 转换。</p>
  *
  * @author sample
  */
@@ -50,8 +49,9 @@ public class LocalMessageRepositoryImpl extends RepositorySupport implements Loc
 
     @Override
     public boolean exists(Long localMessageId) {
-        return localMessageDAO.exists(new LambdaQueryWrapper<LocalMessageDO>()
-                .eq(LocalMessageDO::getId, localMessageId));
+        LocalMessageDTO query = new LocalMessageDTO();
+        query.setId(localMessageId);
+        return localMessageDAO.exists(localMessageDAO.getLw(query));
     }
 
     public List<LocalMessageDTO> list(LocalMessageDTO dto, Integer limit) {
@@ -63,20 +63,24 @@ public class LocalMessageRepositoryImpl extends RepositorySupport implements Loc
 
     @Override
     public void messageSendUpdate(Long id, MQEnum.SendState sendState) {
-        localMessageDAO.update(new BaseLambdaUpdateWrapper<LocalMessageDO>()
-                .setIncrCount(LocalMessageDO::getSendCount)
+        LocalMessageDTO query = new LocalMessageDTO();
+        query.setId(id);
+        BaseLambdaQueryWrapper<LocalMessageDO> lw = localMessageDAO.getLw(query);
+        BaseLambdaUpdateWrapper<LocalMessageDO> updateWrapper = lw.toUpdate();
+        updateWrapper.setIncrCount(LocalMessageDO::getSendCount)
                 .set(LocalMessageDO::getSendState, sendState)
                 .set(LocalMessageDO::getSendTime, LocalDateTime.now())
-                .set(LocalMessageDO::getCanConsume, CommonEnum.YesOrNo.YES)
-                .eq(LocalMessageDO::getId, id)
-        );
+                .set(LocalMessageDO::getCanConsume, CommonEnum.YesOrNo.YES);
+        localMessageDAO.update(updateWrapper);
     }
 
     @Override
     public boolean setCanConsumeByOutKey(CommonEnum.YesOrNo state, String outKey) {
-        return localMessageDAO.update(new BaseLambdaUpdateWrapper<LocalMessageDO>()
-                .set(LocalMessageDO::getCanConsume, state)
-                .eq(LocalMessageDO::getOutKey, outKey)
-        ) > 0;
+        LocalMessageDTO query = new LocalMessageDTO();
+        query.setOutKey(outKey);
+        BaseLambdaQueryWrapper<LocalMessageDO> lw = localMessageDAO.getLw(query);
+        BaseLambdaUpdateWrapper<LocalMessageDO> updateWrapper = lw.toUpdate();
+        updateWrapper.set(LocalMessageDO::getCanConsume, state);
+        return localMessageDAO.update(updateWrapper) > 0;
     }
 }

@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.order.model.req;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.req.BaseReq;
 import lombok.Data;
@@ -8,8 +9,7 @@ import lombok.EqualsAndHashCode;
 /**
  * 收货地址写入入参
  *
- * <p>迁移自旧 {@code com.zkl.scm.user.domain.address.model.req.ShipAddressCommand}。
- * {@code accountId} / {@code roleId} 由领域层按当前登录态回填, 前端传值不生效。</p>
+ * <p>{@code accountId} / {@code roleId} 由领域层按当前登录态回填, 前端传值不生效。</p>
  *
  * @author KC
  */
@@ -63,10 +63,9 @@ public class ShipAddressReq extends BaseReq {
     private Integer shipAreaCode;
 
     /**
-     * 是否默认
-     * @ext 0 否 1 是; 无对应枚举, 保留 Integer
+     * 是否默认地址; 落库 0/1, 见 {@link CommonEnum.YesOrNo}
      */
-    private Integer isDefault;
+    private CommonEnum.YesOrNo isDefault;
 
     /**
      * 角色类型 ID (领域层按登录态回填)

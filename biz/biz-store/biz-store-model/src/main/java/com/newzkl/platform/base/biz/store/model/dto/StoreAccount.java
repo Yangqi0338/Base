@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.store.model.dto;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.Data;
 
@@ -68,13 +69,13 @@ public class StoreAccount {
     private Money lastPayAmount;
 
     /**
-     * 0:未拉黑，1已拉黑
+     * 拉黑状态: 已拉黑 / 未拉黑, 落库 0/1, 见 {@link CommonEnum.YesOrNo}
      */
-    private Integer relationType;
+    private CommonEnum.YesOrNo relationType;
 
     /**
-     * 是否默认：1 是
+     * 是否默认: 是 / 否, 落库 0/1, 见 {@link CommonEnum.YesOrNo}
      */
-    private Integer defult;
+    private CommonEnum.YesOrNo defult;
 
 }

@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.sys.model.region.vo;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import lombok.Data;
 
 import java.util.ArrayList;
@@ -36,9 +37,9 @@ public class Area {
      */
     private Integer pid;
     /**
-     * 标记
+     * 标记: 是否已剔除, 见 {@link CommonEnum.YesOrNo}
      */
-    private Integer flag;
+    private CommonEnum.YesOrNo flag;
 
     /**
      * 将树形区域平铺, 并按父编码过滤

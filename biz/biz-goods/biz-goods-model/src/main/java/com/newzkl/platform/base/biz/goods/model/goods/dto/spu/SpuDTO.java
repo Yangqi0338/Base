@@ -63,6 +63,11 @@ public class SpuDTO extends BaseDTO {
      */
     private String video;
     /**
+     * 关联短视频素材主键列表
+     * @ext 一个 SPU 可绑多条短视频; 传 null 表示不修改, 传空数组表示清空
+     */
+    private List<Long> videoIds;
+    /**
      * 详情
      */
     private String detail;

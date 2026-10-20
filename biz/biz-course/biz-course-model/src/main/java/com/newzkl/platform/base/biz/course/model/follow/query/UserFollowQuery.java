@@ -22,6 +22,13 @@ public class UserFollowQuery extends BizPageQuery {
     private Long userId;
 
     /**
+     * 讲师ID, 精确查询
+     *
+     * <p>按用户与讲师取关注记录时使用; 为空不参与查询。</p>
+     */
+    private Long lecturerId;
+
+    /**
      * 讲师/渠道商名称, 模糊查询
      */
     private String lecturerName;

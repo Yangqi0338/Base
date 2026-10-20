@@ -13,4 +13,9 @@ import lombok.EqualsAndHashCode;
 @Data
 public class DictQuery extends BizPageQuery {
 
+    /**
+     * 字典编码 (查询)
+     */
+    private Long code;
+
 }

@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.order.model.pallet;
 
 import cn.hutool.core.util.ObjectUtil;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import lombok.Data;
 
 import java.util.ArrayList;
@@ -38,9 +39,9 @@ public class FreightTemplate {
      */
     private Integer pricingManner;
     /**
-     * 是否指定条件包邮 0:否 1:是
+     * 是否指定条件包邮; 落库 0/1, 见 {@link CommonEnum.YesOrNo}
      */
-    private Integer isFreePostCondition;
+    private CommonEnum.YesOrNo isFreePostCondition;
     /**
      * 是否默认模板
      */

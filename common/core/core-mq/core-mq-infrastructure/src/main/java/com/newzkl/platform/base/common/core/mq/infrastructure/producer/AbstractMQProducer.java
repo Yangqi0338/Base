@@ -269,7 +269,7 @@ public class AbstractMQProducer {
     private Message buildDirectMessage(LocalMessageDTO dto) {
         Message message = buildMessageBody(dto);
         if (dto.getDelayTimeLevel() != null) {
-            message.setDelayTimeLevel(dto.getDelayTimeLevel());
+            message.setDelayTimeLevel(dto.getDelayTimeLevel().getLevel());
         }
         return message;
     }

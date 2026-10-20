@@ -52,4 +52,14 @@ public class ExecuteLogQuery extends PageQuery {
      * @ext IN 等值, 由 app 层从 userNickname/userPhone 解析填入; 前端无需传
      */
     private List<Long> userIds;
+    /**
+     * 执行日志主键
+     * @ext 汇聚自原 getLwByIdAndStatus, 为空时不追加
+     */
+    private Long id;
+    /**
+     * 执行日志主键集合
+     * @ext 汇聚自原 getLwByIdsAndStatus, 为空时不追加
+     */
+    private List<Long> ids;
 }

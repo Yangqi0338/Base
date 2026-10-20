@@ -153,6 +153,8 @@ public class PurseEnum implements Serializable {
         AI_TASK_DEDUCT(23, "AI任务扣减"),
         /** AI 任务失败返还 */
         AI_TASK_REFUND(24, "AI任务失败返还"),
+        /** 供应商反向结算扣款 (已结算后退款冲正, 收益账户允许负形成欠款) */
+        SUPPLIER_SETTLE_DEDUCT(25, "供应商反向结算扣款"),
         ;
 
         @EnumValue

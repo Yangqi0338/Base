@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.account.model.pack.req;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import jakarta.validation.constraints.NotEmpty;
 import lombok.Data;
 
@@ -7,9 +8,6 @@ import java.io.Serializable;
 
 /**
  * 入会礼包商品写入入参
- *
- * <p>迁移自旧 {@code com.zkl.scm.admin.domain.packgoods.model.command.PackGoodsCommand}。
- * 旧 {@code jakarta.validation} 改 {@code jakarta.validation}。</p>
  *
  * @author KC
  */
@@ -53,7 +51,7 @@ public class PackGoodsCommand implements Serializable {
     private String desc;
 
     /**
-     * 状态 0 下架 1 上架
+     * 状态: 下架/上架, 落库 0/1, 见 {@link CommonEnum.YesOrNo}
      */
-    private Integer state;
+    private CommonEnum.YesOrNo state;
 }

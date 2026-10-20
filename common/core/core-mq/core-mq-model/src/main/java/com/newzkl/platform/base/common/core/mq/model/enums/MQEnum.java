@@ -150,6 +150,23 @@ public class MQEnum {
         HOUR_2(18),
         ;
 
-        private final int level;
+        @EnumValue
+        @JsonValue
+        private final Integer level;
+
+        /**
+         * 按延迟级别取枚举
+         *
+         * @param level RocketMQ 延迟级别, 1-18
+         * @return 匹配枚举, 未匹配返回 null
+         */
+        public static DelayTimeLevel getByLevel(Integer level) {
+            for (DelayTimeLevel delayTimeLevel : values()) {
+                if (delayTimeLevel.level.equals(level)) {
+                    return delayTimeLevel;
+                }
+            }
+            return null;
+        }
     }
 }

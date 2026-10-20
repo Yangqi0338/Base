@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.common.core.job.infrastructure.secondLevel.repository;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.common.core.job.model.dto.ExecuteLogDTO;
 import com.newzkl.platform.base.common.core.job.model.model.ExecuteLogEnum;
@@ -198,9 +197,10 @@ public class ExecuteLogRepositoryImpl extends RepositorySupport implements Execu
 
     @Override
     public boolean deletePendingById(Long id) {
-        return executeLogDAO.delete(new LambdaQueryWrapper<ExecuteLogDO>()
-                .eq(ExecuteLogDO::getId, id)
-                .eq(ExecuteLogDO::getStatus, ExecuteLogEnum.Status.PENDING)) == 1;
+        ExecuteLogQuery query = new ExecuteLogQuery();
+        query.setId(id);
+        query.setStatus(ExecuteLogEnum.Status.PENDING);
+        return executeLogDAO.delete(executeLogDAO.getLw(query)) == 1;
     }
 
     @Override
@@ -211,9 +211,10 @@ public class ExecuteLogRepositoryImpl extends RepositorySupport implements Execu
         if (ids == null || ids.isEmpty()) {
             return 0;
         }
-        return executeLogDAO.delete(new LambdaQueryWrapper<ExecuteLogDO>()
-                .in(ExecuteLogDO::getId, ids)
-                .eq(ExecuteLogDO::getStatus, ExecuteLogEnum.Status.PENDING));
+        ExecuteLogQuery query = new ExecuteLogQuery();
+        query.setIds(ids);
+        query.setStatus(ExecuteLogEnum.Status.PENDING);
+        return executeLogDAO.delete(executeLogDAO.getLw(query));
     }
 
     @Override

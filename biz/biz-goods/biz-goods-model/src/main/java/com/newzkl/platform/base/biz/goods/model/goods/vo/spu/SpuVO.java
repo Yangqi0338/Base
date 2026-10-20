@@ -251,12 +251,22 @@ public class SpuVO extends BaseRes implements Serializable {
     }
 
     /**
+     * 关联短视频素材主键列表
+     */
+    private List<Long> videoIds;
+
+    /**
      * 商品视频
      */
     private List<VideoVO> videoList;
 
     @Data
     public static class VideoVO implements Serializable {
+        /**
+         * 短视频素材主键
+         */
+        private Long id;
+
         /**
          * 视频路径
          */
@@ -270,5 +280,10 @@ public class SpuVO extends BaseRes implements Serializable {
          * 封面路径
          */
         private String coverPath;
+
+        /**
+         * 视频时长(毫秒)
+         */
+        private Integer durationMs;
     }
 }

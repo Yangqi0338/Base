@@ -1,7 +1,8 @@
-package com.newzkl.platform.base.biz.goods.model.goods.entity.virtual;
+package com.newzkl.platform.base.biz.goods.model.goods.entity;
 
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -13,11 +14,7 @@ import java.time.LocalDateTime;
  * 不走 SPU 上下架与下单发货链路</p>
  */
 @Data
-public class SeatPackage {
-    /**
-     * 主键
-     */
-    private Long id;
+public class SeatPackageDTO extends BaseDTO {
 
     /**
      * 席位套餐code
@@ -49,28 +46,4 @@ public class SeatPackage {
      */
     private CommonEnum.YesOrNo state;
 
-    /**
-     * 状态：0 正常,1 已删除
-     */
-    private Integer deleted;
-
-    /**
-     * 创建人id
-     */
-    private Long createId;
-
-    /**
-     * 创建人名
-     */
-    private String createName;
-
-    /**
-     * 创建时间
-     */
-    private LocalDateTime createTime;
-
-    /**
-     * 更新时间
-     */
-    private LocalDateTime updateTime;
 }

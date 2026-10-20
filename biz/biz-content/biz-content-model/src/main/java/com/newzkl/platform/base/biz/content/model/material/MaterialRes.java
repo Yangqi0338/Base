@@ -17,6 +17,12 @@ import java.time.LocalDateTime;
 public class MaterialRes {
 
     /**
+     * 素材主键
+     * @ext 商品短视频绑定到 SPU 时以该主键作为 videoId
+     */
+    private Long id;
+
+    /**
      * 素材业务号
      */
     private String materialNo;

@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.order.model.pallet;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -37,9 +38,9 @@ public class FreightTemplateReq {
     @NotNull(message = "计费方式不能为空")
     private Integer pricingManner;
     /**
-     * 是否指定条件包邮 0:否 1:是
+     * 是否指定条件包邮; 落库 0/1, 见 {@link CommonEnum.YesOrNo}
      */
-    private Integer isFreePostCondition;
+    private CommonEnum.YesOrNo isFreePostCondition;
     /**
      * 是否默认模板
      */

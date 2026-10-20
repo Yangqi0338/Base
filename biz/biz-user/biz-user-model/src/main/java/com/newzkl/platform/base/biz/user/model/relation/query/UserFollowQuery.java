@@ -4,6 +4,8 @@ import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.util.List;
+
 /**
  * 用户关注列表分页查询请求
  *
@@ -34,4 +36,28 @@ public class UserFollowQuery extends BizPageQuery {
      * 讲师分类ID
      */
     private Long categoryId;
+
+    /**
+     * 关注者ID
+     * @ext 汇聚自原 getLwByFollowerId / getLwByFollowerAndFollowing / getLwByFollowerIdAndFollowingIds, 为空时不追加
+     */
+    private Long followerId;
+
+    /**
+     * 被关注者ID
+     * @ext 汇聚自原 getLwByFollowingId / getLwByFollowerAndFollowing, 为空时不追加
+     */
+    private Long followingId;
+
+    /**
+     * 被关注者ID集合
+     * @ext 汇聚自原 getLwByFollowerIdAndFollowingIds, 为空时不追加
+     */
+    private List<Long> followingIds;
+
+    /**
+     * 是否按主键倒序
+     * @ext 汇聚自原两个 OrderByIdDesc 方法, true 时追加 id DESC
+     */
+    private Boolean orderByIdDesc;
 }

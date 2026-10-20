@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.order.model.res;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import lombok.Data;
@@ -55,9 +56,9 @@ public class ShipAddressRes extends BaseRes {
     private Integer shipAreaCode;
 
     /**
-     * 是否默认: 0 否 1 是
+     * 是否默认地址; 落库 0/1, 见 {@link CommonEnum.YesOrNo}
      */
-    private Integer isDefault;
+    private CommonEnum.YesOrNo isDefault;
 
     /**
      * 角色类型 ID

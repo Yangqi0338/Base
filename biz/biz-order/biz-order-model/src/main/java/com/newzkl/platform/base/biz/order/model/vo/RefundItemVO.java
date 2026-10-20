@@ -48,6 +48,14 @@ public class RefundItemVO implements Serializable {
       * 货款金额
       */
      private Money supplierAmount;
+     /**
+      * 渠道商应返毛利 = (销售价 − 采购价) × 退款比例
+      */
+     private Money channelMarginAmount;
+     /**
+      * 供应商反向金额 = 采购价 × 退款比例 (供反向结算使用)
+      */
+     private Money supplierReverseAmount;
 
      /**
       * 铺货金额 门店销售单价

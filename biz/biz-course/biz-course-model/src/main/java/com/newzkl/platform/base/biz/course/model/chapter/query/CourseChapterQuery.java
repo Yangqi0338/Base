@@ -28,6 +28,20 @@ public class CourseChapterQuery extends BizPageQuery {
     private String title;
 
     /**
+     * 章节数, 精确查询
+     *
+     * <p>用于同一课程下章节序号的唯一性校验, 为空不参与查询。</p>
+     */
+    private Integer chapterNum;
+
+    /**
+     * 排除的章节主键
+     *
+     * <p>唯一性校验时排除自身, 为空不排除。</p>
+     */
+    private Long notId;
+
+    /**
      * 是否免费
      *
      * @ext 1-免费, 0-付费; 为空查全部

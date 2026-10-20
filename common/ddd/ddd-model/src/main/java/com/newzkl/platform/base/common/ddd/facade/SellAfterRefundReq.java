@@ -19,9 +19,18 @@ public class SellAfterRefundReq implements Serializable {
     private Long accountId;
 
     /**
-     * 退款金额 (分)
+     * 退款金额 (分) — C 端原路退实付
      */
     private Money refundAmount;
+
+    /**
+     * 渠道商应返毛利 (分)
+     *
+     * <p>2026-10-20 签字口径 (A3): 渠道商返还"销售价 − 采购价"毛利, 服务费不退。
+     * 为 null 表示调用方未升级 (存量链路), {@code PayProvider} 回退旧口径
+     * {@code refundAmount + serviceAmount} 兼容。</p>
+     */
+    private Money marginAmount;
 
     /**
      * 售后单号

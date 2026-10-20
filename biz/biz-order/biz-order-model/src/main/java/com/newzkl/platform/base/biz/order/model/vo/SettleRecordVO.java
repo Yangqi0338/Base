@@ -49,4 +49,16 @@ public class SettleRecordVO extends BaseRes {
       * 标签
       */
      private String label;
+     /**
+      * 结算单类型
+      *
+      * @ext 0 正常结算单 / 1 反向结算单 (售后冲正, 金额为负)
+      */
+     private Integer recordType;
+     /**
+      * 原结算单ID
+      *
+      * <p>仅反向结算单有值: 指向被冲正的原结算单</p>
+      */
+     private Long reverseOfRecordId;
 }

@@ -1,7 +1,10 @@
 package com.newzkl.platform.base.biz.store.model.query;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
 import lombok.Data;
+
+import java.util.List;
 
 /**
  * 渠道商分页查询
@@ -13,6 +16,22 @@ public class StoreAccountQuery extends BizPageQuery {
      * 渠道商ID
      */
     private Long channelId;
+
+    /**
+     * 门店ID (查询)
+     */
+    private Long storeId;
+
+    /**
+     * 门店ID集合 (查询)
+     */
+    private List<Long> storeIdList;
+
+    /**
+     * 是否默认门店
+     * @ext YES 时仅取默认门店, 为空时不限
+     */
+    private CommonEnum.YesOrNo defult;
 
     /**
      * 昵称 (查询)
@@ -50,8 +69,7 @@ public class StoreAccountQuery extends BizPageQuery {
     private String viewTimeR;
 
     /**
-     * 拉黑状态
-     * @ext 取值范围: 0=未拉黑, 1=已拉黑
+     * 拉黑状态, 见 {@link CommonEnum.YesOrNo}
      */
-    private Integer relationType;
+    private CommonEnum.YesOrNo relationType;
 }

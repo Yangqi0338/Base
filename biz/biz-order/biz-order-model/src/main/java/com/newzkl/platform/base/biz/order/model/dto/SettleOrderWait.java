@@ -48,9 +48,9 @@ public class SettleOrderWait extends BaseDTO {
 	 */
 	private Integer skuCount;
 	/**
-	 * 结算状态
+	 * 结算状态: 0 待结算, 1 已结算; 落库 0/1, 见 {@link CommonEnum.YesOrNo}
 	 */
-	private Integer settleState;
+	private CommonEnum.YesOrNo settleState;
 	/**
 	 * 结算时间
 	 */
@@ -64,6 +64,13 @@ public class SettleOrderWait extends BaseDTO {
 	 */
 	private Long settleRecordId;
 	/**
+	 * 原结算单ID
+	 *
+	 * <p>仅 type=2 售后冲正行使用: 记录被冲正的原结算单, 生成反向结算单时回填
+	 * {@code reverse_of_record_id}。正向待结算行为 null。</p>
+	 */
+	private Long sourceSettleRecordId;
+	/**
 	 * 售后状态
 	 */
 	private RefundEnum.State refundState;
@@ -74,7 +81,7 @@ public class SettleOrderWait extends BaseDTO {
 	 */
 	private Long settleTimeNode;
 	public void init() {
-		this.settleState = CommonEnum.YesOrNo.NO.getCode();
+		this.settleState = CommonEnum.YesOrNo.NO;
 		this.refundState = RefundEnum.State.CHANNEL_WAIT;
 	}
 }

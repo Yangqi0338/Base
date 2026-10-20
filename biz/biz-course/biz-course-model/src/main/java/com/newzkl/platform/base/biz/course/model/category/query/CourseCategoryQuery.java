@@ -25,6 +25,20 @@ public class CourseCategoryQuery extends BizPageQuery {
     private String categoryName;
 
     /**
+     * 分类名称, 精确查询
+     *
+     * <p>供唯一性校验使用, 与模糊查询字段 {@link #categoryName} 互斥; 为空不参与查询。</p>
+     */
+    private String categoryNameEq;
+
+    /**
+     * 排除的分类主键
+     *
+     * <p>唯一性校验时排除自身, 为空不排除。</p>
+     */
+    private Long notId;
+
+    /**
      * 是否启用
      *
      * @ext 1-启用, 0-禁用; 为空查全部

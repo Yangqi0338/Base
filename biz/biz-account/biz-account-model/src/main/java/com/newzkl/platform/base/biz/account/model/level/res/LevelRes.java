@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.account.model.level.res;
 
 import com.newzkl.platform.base.biz.account.model.level.vo.ConditionVO;
 import com.newzkl.platform.base.biz.account.model.level.vo.PermissionVO;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -24,9 +25,9 @@ public class LevelRes extends BaseRes {
     private Integer type;
 
     /**
-     * 是否开启: 0 否 1 是
+     * 是否开启: 是 / 否, 见 {@link CommonEnum.YesOrNo}
      */
-    private Integer enable;
+    private CommonEnum.YesOrNo enable;
 
     /**
      * 等级值: 1 2 3 ...

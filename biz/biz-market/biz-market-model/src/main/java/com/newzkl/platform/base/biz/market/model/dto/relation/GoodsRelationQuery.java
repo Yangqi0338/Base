@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.market.model.dto.relation;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.GoodsRelationEnum;
 import com.newzkl.platform.base.common.ddd.model.query.PageQuery;
 import lombok.Data;
@@ -38,6 +39,40 @@ public class GoodsRelationQuery extends PageQuery {
     public void setGoodsId(Long goodsId){
         goodsIdList = doWrapperList(goodsIdList, goodsId);
     }
+
+    /**
+     * 设置目标id (单值)
+     *
+     * <p>MARKET_GOODS 为 spu.id, MARKET_CHANNEL 为渠道商账号id; 写入 {@link #goodsIdList},
+     * 对应 target_id 条件。</p>
+     *
+     * @param targetId 目标id
+     */
+    public void setTargetId(Long targetId) {
+        this.goodsIdList = doWrapperList(this.goodsIdList, targetId);
+    }
+
+    /**
+     * 设置目标id集合
+     *
+     * <p>MARKET_GOODS 为 spu.id 集合, MARKET_CHANNEL 为渠道商账号id集合; 写入 {@link #goodsIdList},
+     * 对应 target_id 条件。</p>
+     *
+     * @param targetIdList 目标id集合
+     */
+    public void setTargetIdList(List<Long> targetIdList) {
+        this.goodsIdList = targetIdList;
+    }
+
+    /**
+     * 是否追加 id 排序
+     *
+     * <p>null / true 时沿用 timeSort 规则 (默认 id 降序); false 时不追加排序,
+     * 供原无排序的按 targetId / marketIdList 查询复用同一 getLw 并保持旧 SQL 一致。
+     * 仅供内部构造查询条件, 不参与接口入参绑定。</p>
+     */
+    @JsonIgnore
+    private Boolean idSortEnabled;
     /**
      * 关系类型
      */

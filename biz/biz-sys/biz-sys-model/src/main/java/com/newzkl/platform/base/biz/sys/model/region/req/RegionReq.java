@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.sys.model.region.req;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.query.PageQuery;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -24,11 +25,9 @@ public class RegionReq extends PageQuery {
     private Integer parentCode;
 
     /**
-     * 是否剔除已打标区域
-     *
-     * @ext 取值: 1=剔除
+     * 是否剔除已打标区域, 见 {@link CommonEnum.YesOrNo}
      */
-    private Integer flagRemove;
+    private CommonEnum.YesOrNo flagRemove;
 
     /**
      * 名称匹配串列表, 命中的区域会被打标

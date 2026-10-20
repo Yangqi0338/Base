@@ -1,14 +1,12 @@
 package com.newzkl.platform.base.biz.account.model.level.vo;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 /**
  * 等级领域视图对象
- *
- * <p>迁移自旧 {@code com.zkl.scm.user.domain.level.model.entity.Level}。
- * 旧 {@code LevelVO} 携带的 {@code isMeet} 等级计算行为属升级引擎, 未随本切片迁移。</p>
  *
  * @author KC
  */
@@ -22,9 +20,9 @@ public class LevelVO extends BaseRes {
     private Integer type;
 
     /**
-     * 是否开启: 0 否 1 是
+     * 是否开启: 是 / 否, 见 {@link CommonEnum.YesOrNo}
      */
-    private Integer enable;
+    private CommonEnum.YesOrNo enable;
 
     /**
      * 等级值: 1 2 3 ...

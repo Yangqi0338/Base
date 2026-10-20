@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.store.model.req;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -31,9 +32,8 @@ public class StoreZoneUpdateReq implements Serializable {
     private String zoneDescribe;
 
     /**
-     * 状态
-     * @ext 取值范围: 0=禁用, 1=启用
+     * 状态: 启用 / 禁用, 见 {@link CommonEnum.YesOrNo}
      */
-    private Integer state;
+    private CommonEnum.YesOrNo state;
 
 }

@@ -72,9 +72,11 @@ public class LocalMessageDTO extends BaseDTO {
     private LocalDateTime sendTime;
 
     /**
-     * RocketMQ 延迟级别 (1-18, 见 {@link MQEnum.DelayTimeLevel})
+     * RocketMQ 延迟级别
+     *
+     * <p>取值见 {@link MQEnum.DelayTimeLevel}, 落库与 JSON 均为 1-18 的级别码</p>
      */
-    private Integer delayTimeLevel;
+    private MQEnum.DelayTimeLevel delayTimeLevel;
 
     /**
      * 是否可以重试

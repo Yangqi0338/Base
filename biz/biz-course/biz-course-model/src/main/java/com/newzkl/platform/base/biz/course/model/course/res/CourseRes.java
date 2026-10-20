@@ -102,9 +102,9 @@ public class CourseRes extends BaseRes {
     private Double totalDurationSeconds;
 
     /**
-     * 是否付费: 1-付费, 0-未付费
+     * 是否已付费: 是 / 否, 见 {@link CommonEnum.YesOrNo}
      */
-    private Integer isPay = 0;
+    private CommonEnum.YesOrNo isPay = CommonEnum.YesOrNo.NO;
 
     /**
      * 是否启用: 1-启用, 0-禁用

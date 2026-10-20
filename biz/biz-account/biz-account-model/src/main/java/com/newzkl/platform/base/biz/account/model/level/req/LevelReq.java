@@ -2,15 +2,13 @@ package com.newzkl.platform.base.biz.account.model.level.req;
 
 import com.newzkl.platform.base.biz.account.model.level.vo.ConditionVO;
 import com.newzkl.platform.base.biz.account.model.level.vo.PermissionVO;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.req.BaseReq;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 /**
  * 等级写入入参
- *
- * <p>迁移自旧 {@code com.zkl.scm.user.domain.level.model.command.LevelCommand}。
- * 旧入参无 {@code value} 字段, 等级值由领域层写死为 1, 此处保持一致。</p>
  *
  * @author KC
  */
@@ -24,10 +22,9 @@ public class LevelReq extends BaseReq {
     private Integer type;
 
     /**
-     * 是否开启
-     * @ext 0 否 1 是; 无对应枚举, 保留 Integer
+     * 是否开启: 是 / 否, 见 {@link CommonEnum.YesOrNo}
      */
-    private Integer enable;
+    private CommonEnum.YesOrNo enable;
 
     /**
      * 等级名称

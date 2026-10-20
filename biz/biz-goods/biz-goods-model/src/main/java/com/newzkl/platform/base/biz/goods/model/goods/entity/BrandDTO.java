@@ -1,4 +1,4 @@
-package com.newzkl.platform.base.biz.goods.model.goods.vo.brand;
+package com.newzkl.platform.base.biz.goods.model.goods.entity;
 
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum.ApprovalStatus;
@@ -9,7 +9,7 @@ import lombok.Data;
  * @author fang
  */
 @Data
-public class BrandVO extends BaseRes {
+public class BrandDTO extends BaseRes {
 
      /**
      * 添加人

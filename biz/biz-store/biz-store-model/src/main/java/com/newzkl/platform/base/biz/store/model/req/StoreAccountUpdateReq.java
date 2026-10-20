@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.store.model.req;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -17,9 +18,8 @@ public class StoreAccountUpdateReq implements Serializable {
     private Long id;
 
     /**
-     * 拉黑状态
-     * @ext 取值范围: 0=未拉黑, 1=已拉黑
+     * 拉黑状态: 已拉黑 / 未拉黑, 见 {@link CommonEnum.YesOrNo}
      */
-    private Integer relationType;
+    private CommonEnum.YesOrNo relationType;
 
 }
