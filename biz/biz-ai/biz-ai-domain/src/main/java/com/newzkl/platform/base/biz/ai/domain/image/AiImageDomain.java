@@ -391,6 +391,10 @@ public class AiImageDomain {
                 throw new PlatformException(BaseErrorCode.PARAM.getCode(), "出图比例不在模型场景支持范围");
             }
         }
+        if (config.getOutputCountMin() != null
+                && AiImagePricingRule.quantity(command) < config.getOutputCountMin()) {
+            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "输出数量低于模型场景限制");
+        }
         if (config.getOutputCountLimit() != null
                 && AiImagePricingRule.quantity(command) > config.getOutputCountLimit()) {
             throw new PlatformException(BaseErrorCode.PARAM.getCode(), "输出数量超过模型场景限制");

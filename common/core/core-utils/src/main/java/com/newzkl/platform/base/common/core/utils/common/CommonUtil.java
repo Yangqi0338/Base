@@ -39,7 +39,7 @@ import java.util.stream.Collectors;
  */
 public class CommonUtil {
 
-    public static final String[] image_accept = {"jpg", "png", "jpeg"};
+    public static final String[] image_accept = {"jpg", "png", "jpeg", "webp"};
 
     public static StringBuilder newStr(JSONObject fieldJson, Object newObj) {
         StringBuilder istr = new StringBuilder();

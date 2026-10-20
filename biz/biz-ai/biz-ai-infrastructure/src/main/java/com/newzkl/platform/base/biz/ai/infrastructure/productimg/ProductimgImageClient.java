@@ -1,13 +1,14 @@
 package com.newzkl.platform.base.biz.ai.infrastructure.productimg;
 
+import cn.hutool.core.net.url.UrlBuilder;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.http.HttpRequest;
 import cn.hutool.http.HttpResponse;
 import cn.hutool.json.JSONUtil;
+import com.newzkl.platform.base.common.core.ai.config.AiProperties;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import lombok.RequiredArgsConstructor;
-import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
@@ -18,6 +19,7 @@ import java.util.Map;
  * 电商策略图像生成 HTTP 客户端(hutool 实现)
  *
  * <p>服务来自阿里云市场, 认证用 APPCODE; 四场景提交与查询均为 JSON POST,
+ * 网关地址与凭证统一由平台 AI 配置承载, 可在 Nacos 热更新;
  * 响应统一反序列化为 {@link ProductimgImageRes} 强类型模型</p>
  *
  * @author Reach
@@ -25,22 +27,6 @@ import java.util.Map;
 @Component
 @RequiredArgsConstructor
 public class ProductimgImageClient {
-
-    /**
-     * 供应商网关默认地址
-     * @ext Nacos platform.ai.productimg.baseUrl 配置优先, 未配置时兜底
-     */
-    private static final String DEFAULT_BASE_URL = "https://productimg.market.alicloudapi.com";
-
-    /**
-     * 供应商网关地址配置键
-     */
-    private static final String BASE_URL_KEY = "platform.ai.productimg.baseUrl";
-
-    /**
-     * 凭证配置键
-     */
-    private static final String APP_CODE_KEY = "platform.ai.productimg.appCode";
 
     /**
      * 连接与读取超时(毫秒)
@@ -86,10 +72,10 @@ public class ProductimgImageClient {
     public static final String PATH_QUERY = "query";
 
     /**
-     * Spring 环境配置
-     * @ext 以精确键取 APPCODE, 与 Nacos 配置一字不差
+     * 平台 AI 配置
+     * @ext 网关地址与 APPCODE 统一由 AiProperties 承载, 可在 Nacos 热更新
      */
-    private final Environment environment;
+    private final AiProperties aiProperties;
 
     /**
      * 提交白底图（商品图文广告图）任务
@@ -164,21 +150,27 @@ public class ProductimgImageClient {
     /**
      * 查询任务结果, 可轮询, genStatus 为 success 代表生成完成
      *
-     * <p>四场景共用一个查询端点, 出参字段随场景不同, 由调用方按场景归一</p>
+     * <p>四场景共用一个查询端点, `data` 内字段随场景不同, 由调用方按场景归一;
+     * 查询为 GET, genId 显式拼进查询串(不依赖 hutool 对 GET 表单参数的转换行为)</p>
      *
      * @param genId 任务 id
      * @return 查询响应
      */
     public ProductimgImageRes.QueryResponse query(Long genId) {
-        Map<String, Object> body = new HashMap<>();
-        body.put("genId", genId);
-        String responseBody = execute(HttpRequest.post(baseUrl() + PATH_PREFIX + PATH_QUERY)
+        String url = UrlBuilder.ofHttp(aiProperties.getProductimgBaseUrl() + PATH_PREFIX + PATH_QUERY)
+                .addQuery("genId", genId)
+                .build();
+        String responseBody = execute(HttpRequest.get(url)
                 .header("Authorization", "APPCODE " + appCode())
-                .body(JSONUtil.toJsonStr(body))
                 .timeout(TIMEOUT_MILLIS)
-                .setChunkedStreamingMode(CHUNK_SIZE)
                 .setFollowRedirects(false));
-        return parse(responseBody, ProductimgImageRes.QueryResponse.class);
+        ProductimgImageRes.QueryResponse response = parse(responseBody, ProductimgImageRes.QueryResponse.class);
+        if (response.getGenStatus() == null && response.getData() == null) {
+            // 响应结构与文档不符(网关拦截、路由错误等): 带出原文便于定位
+            throw new PlatformException(BaseErrorCode.REMOTE.getCode(),
+                    "图像生成查询响应异常: " + StrUtil.brief(responseBody, 200));
+        }
+        return response;
     }
 
     /**
@@ -192,7 +184,7 @@ public class ProductimgImageClient {
      * @return 任务 id
      */
     private Long submit(String scenePath, Map<String, Object> body) {
-        String responseBody = execute(HttpRequest.post(baseUrl() + PATH_PREFIX + scenePath + "/submit")
+        String responseBody = execute(HttpRequest.post(aiProperties.getProductimgBaseUrl() + PATH_PREFIX + scenePath + "/submit")
                 .header("Authorization", "APPCODE " + appCode())
                 .body(JSONUtil.toJsonStr(body))
                 .timeout(TIMEOUT_MILLIS)
@@ -243,16 +235,7 @@ public class ProductimgImageClient {
      * @return APPCODE, 未配置返回空串由供应商拒绝(401)以提示凭证缺失
      */
     private String appCode() {
-        String appCode = environment.getProperty(APP_CODE_KEY);
+        String appCode = aiProperties.getProductimgAppCode();
         return appCode == null ? "" : appCode;
-    }
-
-    /**
-     * 读取供应商网关地址
-     *
-     * @return 网关地址, 未配置返回默认地址
-     */
-    private String baseUrl() {
-        return StrUtil.blankToDefault(environment.getProperty(BASE_URL_KEY), DEFAULT_BASE_URL);
     }
 }

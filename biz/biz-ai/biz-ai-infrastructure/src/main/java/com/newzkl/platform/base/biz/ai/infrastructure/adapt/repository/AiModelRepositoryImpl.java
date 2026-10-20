@@ -162,8 +162,10 @@ public class AiModelRepositoryImpl extends RepositorySupport implements AiModelR
                 .inputImageHeightMax(entity.getInputImageHeightMax())
                 .inputImageRatioMax(entity.getInputImageRatioMax())
                 .supportedFormats(parseList(entity.getSupportedFormats())).descriptionLimit(entity.getDescriptionLimit())
+                .scenePrompt(entity.getScenePrompt())
                 .ratios(parseList(entity.getRatios())).resolutions(parseList(entity.getResolutions()))
                 .outputCountLimit(entity.getOutputCountLimit())
+                .outputCountMin(entity.getOutputCountMin())
                 .outputWidthMin(entity.getOutputWidthMin())
                 .outputWidthMax(entity.getOutputWidthMax())
                 .outputHeightMin(entity.getOutputHeightMin())
@@ -187,9 +189,11 @@ public class AiModelRepositoryImpl extends RepositorySupport implements AiModelR
         entity.setInputImageRatioMax(dto.getInputImageRatioMax());
         entity.setSupportedFormats(JSONUtil.toJsonStr(dto.getSupportedFormats()));
         entity.setDescriptionLimit(dto.getDescriptionLimit());
+        entity.setScenePrompt(dto.getScenePrompt());
         entity.setRatios(JSONUtil.toJsonStr(dto.getRatios()));
         entity.setResolutions(JSONUtil.toJsonStr(dto.getResolutions()));
         entity.setOutputCountLimit(dto.getOutputCountLimit());
+        entity.setOutputCountMin(dto.getOutputCountMin());
         entity.setOutputWidthMin(dto.getOutputWidthMin());
         entity.setOutputWidthMax(dto.getOutputWidthMax());
         entity.setOutputHeightMin(dto.getOutputHeightMin());

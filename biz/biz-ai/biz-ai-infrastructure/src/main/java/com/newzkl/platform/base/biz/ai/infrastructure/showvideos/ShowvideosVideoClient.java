@@ -1,13 +1,14 @@
 package com.newzkl.platform.base.biz.ai.infrastructure.showvideos;
 
+import cn.hutool.core.net.url.UrlBuilder;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.http.HttpRequest;
 import cn.hutool.http.HttpResponse;
 import cn.hutool.json.JSONUtil;
+import com.newzkl.platform.base.common.core.ai.config.AiProperties;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import lombok.RequiredArgsConstructor;
-import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
@@ -15,30 +16,15 @@ import java.util.Map;
 /**
  * 电商展示视频 HTTP 客户端(hutool 实现)
  *
- * <p>服务来自阿里云市场, 认证用 APPCODE; 图生广告片按分辨率分两个提交端点,
- * 查询走统一端点, 提交与查询均为 JSON POST, 响应反序列化为 {@link ShowvideosVideoRes} 强类型模型</p>
+ * <p>服务来自阿里云市场, 认证用 APPCODE; 图生广告片按分辨率分两个提交端点(JSON POST),
+ * 查询走统一端点(GET 带 genId 查询参数), 网关地址与凭证统一由平台 AI 配置承载, 可在 Nacos 热更新;
+ * 响应反序列化为 {@link ShowvideosVideoRes} 强类型模型</p>
  *
  * @author Reach
  */
 @Component
 @RequiredArgsConstructor
 public class ShowvideosVideoClient {
-
-    /**
-     * 供应商网关默认地址
-     * @ext Nacos platform.ai.video.transport.baseUrl 配置优先, 未配置时兜底
-     */
-    private static final String DEFAULT_BASE_URL = "https://showvideos.market.alicloudapi.com";
-
-    /**
-     * 供应商网关地址配置键
-     */
-    private static final String BASE_URL_KEY = "platform.ai.video.transport.baseUrl";
-
-    /**
-     * 凭证配置键
-     */
-    private static final String APP_CODE_KEY = "platform.ai.video.transport.appCode";
 
     /**
      * 连接与读取超时(毫秒)
@@ -73,10 +59,10 @@ public class ShowvideosVideoClient {
     public static final String PATH_QUERY = "query";
 
     /**
-     * Spring 环境配置
-     * @ext 以精确键取 APPCODE, 与 Nacos 配置一字不差
+     * 平台 AI 配置
+     * @ext 网关地址与 APPCODE 统一由 AiProperties 承载, 可在 Nacos 热更新
      */
-    private final Environment environment;
+    private final AiProperties aiProperties;
 
     /**
      * 提交广告片生成任务
@@ -92,11 +78,19 @@ public class ShowvideosVideoClient {
     /**
      * 查询任务结果, 可轮询, genStatus 为 success 代表生成完成
      *
+     * <p>查询为 GET, genId 拼进查询串; 供应商网关对 POST 该路径返回 404</p>
+     *
      * @param genId 任务 id
      * @return 查询响应
      */
     public ShowvideosVideoRes.QueryResponse query(Long genId) {
-        return parse(post(PATH_QUERY, Map.of("genId", genId)), ShowvideosVideoRes.QueryResponse.class);
+        String url = UrlBuilder.ofHttp(aiProperties.getVideoBaseUrl() + PATH_PREFIX + PATH_QUERY)
+                .addQuery("genId", genId)
+                .build();
+        return parse(execute(HttpRequest.get(url)
+                .header("Authorization", "APPCODE " + appCode())
+                .timeout(TIMEOUT_MILLIS)
+                .setFollowRedirects(false)), ShowvideosVideoRes.QueryResponse.class);
     }
 
     /**
@@ -110,7 +104,7 @@ public class ShowvideosVideoClient {
      * @return 响应体字符串
      */
     private String post(String path, Map<String, Object> body) {
-        return execute(HttpRequest.post(baseUrl() + PATH_PREFIX + path)
+        return execute(HttpRequest.post(aiProperties.getVideoBaseUrl() + PATH_PREFIX + path)
                 .header("Authorization", "APPCODE " + appCode())
                 .body(JSONUtil.toJsonStr(body))
                 .timeout(TIMEOUT_MILLIS)
@@ -154,16 +148,7 @@ public class ShowvideosVideoClient {
      * @return APPCODE, 未配置返回空串由供应商拒绝(401)以提示凭证缺失
      */
     private String appCode() {
-        String appCode = environment.getProperty(APP_CODE_KEY);
+        String appCode = aiProperties.getVideoAppCode();
         return appCode == null ? "" : appCode;
-    }
-
-    /**
-     * 读取供应商网关地址
-     *
-     * @return 网关地址, 未配置返回默认地址
-     */
-    private String baseUrl() {
-        return StrUtil.blankToDefault(environment.getProperty(BASE_URL_KEY), DEFAULT_BASE_URL);
     }
 }

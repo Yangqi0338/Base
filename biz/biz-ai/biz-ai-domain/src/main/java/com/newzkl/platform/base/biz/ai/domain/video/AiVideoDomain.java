@@ -394,7 +394,7 @@ public class AiVideoDomain {
                     count++;
                 }
             } catch (RuntimeException exception) {
-                log.error("视频任务推进异常 taskNo={} status={}", task.getTaskNo(), task.getStatus());
+                log.error("视频任务推进异常 taskNo={} status={}", task.getTaskNo(), task.getStatus(), exception);
                 if (original == AiEnum.TaskStatus.GENERATING || original == AiEnum.TaskStatus.STORING) {
                     task.setStatus(original);
                     task.setNextActionAt(LocalDateTime.now().plusSeconds(120));

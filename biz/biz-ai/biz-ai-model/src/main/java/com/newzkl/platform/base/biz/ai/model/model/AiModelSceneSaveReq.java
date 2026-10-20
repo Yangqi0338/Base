@@ -107,6 +107,12 @@ public class AiModelSceneSaveReq {
     private Integer descriptionLimit;
 
     /**
+     * 场景提示
+     * @ext 纯文本, 平台按场景维护的提示词内容, 可空
+     */
+    private String scenePrompt;
+
+    /**
      * 支持的出图画幅
      * @ext 白底图与场景图存 ["1:1","3:4","4:3","9:16","16:9"], 主图套图存 ["1:1","3:4"], 首项即默认比例; 详情页套图接口不接收比例存 null; 生视频 16:9/4:3/1:1/3:4/9:16
      */
@@ -124,6 +130,13 @@ public class AiModelSceneSaveReq {
      */
     @Min(1)
     private Integer outputCountLimit;
+
+    /**
+     * 出图数量下限
+     * @ext 白底图恒 1 张不适用; 场景图=用户可选张数下限; 主图套图/详情页套图固定 5 张时上下限同填 5; 生视频不适用须为空
+     */
+    @Min(1)
+    private Integer outputCountMin;
 
     /**
      * 输出图宽度下限
