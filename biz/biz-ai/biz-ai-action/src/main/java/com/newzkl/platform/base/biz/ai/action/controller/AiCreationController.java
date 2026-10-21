@@ -29,7 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/ai/creation")
-@RoleLimit({AccountEnum.Identity.SUPPLIER})
+@RoleLimit(client = {AccountEnum.Client.SUPPLIER})
 public class AiCreationController {
 
     private final AiCreationService aiCreationService;

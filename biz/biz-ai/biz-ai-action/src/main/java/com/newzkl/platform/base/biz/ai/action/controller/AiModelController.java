@@ -27,7 +27,7 @@ import java.util.List;
  */
 @RestController
 @RequiredArgsConstructor
-@RoleLimit(value = {AccountEnum.Identity.PLATFORM})
+@RoleLimit(client = {AccountEnum.Client.ADMIN})
 @RequestMapping("/ai/model")
 public class AiModelController {
 

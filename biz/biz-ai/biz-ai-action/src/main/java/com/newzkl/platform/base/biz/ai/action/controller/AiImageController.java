@@ -29,7 +29,7 @@ import java.util.List;
  */
 @RestController
 @RequiredArgsConstructor
-@RoleLimit(value = {AccountEnum.Identity.SUPPLIER})
+@RoleLimit(client = {AccountEnum.Client.SUPPLIER})
 @RequestMapping("/ai/image")
 public class AiImageController {
 
