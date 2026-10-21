@@ -42,6 +42,29 @@ import java.util.Objects;
 @Slf4j
 @RequiredArgsConstructor
 public class AiVideoDomain {
+
+    static final String WATERMARK_SUBMITTING = "SUBMITTING";
+
+    /**
+     * 水印提交哨兵超时毫秒数
+     */
+    private static final long WATERMARK_SUBMIT_TIMEOUT_MILLIS = 15 * 60 * 1000L;
+
+    /**
+     * 水印自动重试上限
+     */
+    private static final int WATERMARK_MAX_ATTEMPTS = 3;
+
+    /**
+     * 水印失败重试退避分钟数
+     */
+    private static final long WATERMARK_RETRY_MINUTES = 5L;
+
+    /**
+     * 人工核对任务重扫间隔分钟数
+     */
+    private static final long WATERMARK_REVIEW_MINUTES = 15L;
+
     private static final String MESSAGE_QUOTA_FULL = "当前视频生成任务已满，请稍后再试，本次未扣费";
     private static final String MESSAGE_UNKNOWN = "供应商受理状态暂无法确认，请联系客服核对，平台不会重复提交";
     private static final String MESSAGE_SUBMIT_FAILED = "视频生成提交失败，营销金已退回";
@@ -384,6 +407,62 @@ public class AiVideoDomain {
                     return false;
                 }
             }
+            if (item.getWatermarkedVideoUrl() == null) {
+                boolean watermarkSubmissionUnknown = WATERMARK_SUBMITTING.equals(
+                        item.getWatermarkPersistentId());
+                AiVideoWatermarkProgressDTO watermark = storage.pollWatermark(
+                        task.getTaskNo(), resultIndex,
+                        watermarkSubmissionUnknown ? null : item.getWatermarkPersistentId());
+                if (watermark.isComplete()) {
+                    item.setWatermarkedVideoKey(watermark.getFile().getKey());
+                    item.setWatermarkedVideoUrl(watermark.getFile().getUrl());
+                    task.setResultDetail(JSONUtil.toJsonStr(source));
+                    if (!settlement.update(task, expected)) {
+                        return false;
+                    }
+                } else {
+                    if (watermark.isFailed()) {
+                        if (expired(task) || watermarkAttemptsExhausted(item)) {
+                            return reviewWatermark(task, expected, source, resultIndex);
+                        }
+                        // 失败后先退避再重提, 避免确定性失败在轮询周期内反复转码
+                        item.setWatermarkPersistentId(null);
+                        task.setResultDetail(JSONUtil.toJsonStr(source));
+                        task.setNextActionAt(LocalDateTime.now().plusMinutes(WATERMARK_RETRY_MINUTES));
+                        settlement.update(task, expected);
+                        return false;
+                    }
+                    if (watermarkSubmissionUnknown && watermarkSubmissionTimedOut(item)) {
+                        // 哨兵超时且产物仍未出现: 上次提交实际未发出, 回收后重新提交
+                        item.setWatermarkPersistentId(null);
+                    }
+                    if (item.getWatermarkPersistentId() == null) {
+                        if (expired(task) || watermarkAttemptsExhausted(item)) {
+                            return reviewWatermark(task, expected, source, resultIndex);
+                        }
+                        item.setWatermarkAttempts(item.getWatermarkAttempts() == null
+                                ? 1 : item.getWatermarkAttempts() + 1);
+                        item.setWatermarkPersistentId(WATERMARK_SUBMITTING);
+                        item.setWatermarkSubmittedAt(System.currentTimeMillis());
+                        task.setResultDetail(JSONUtil.toJsonStr(source));
+                        if (!settlement.update(task, expected)) {
+                            return false;
+                        }
+                        item.setWatermarkPersistentId(storage.submitWatermark(task.getTaskNo(), resultIndex));
+                        task.setResultDetail(JSONUtil.toJsonStr(source));
+                        task.setNextActionAt(LocalDateTime.now().plusSeconds(config.getPollSeconds()));
+                        settlement.update(task, expected);
+                        return false;
+                    }
+                    task.setNextActionAt(LocalDateTime.now().plusSeconds(config.getPollSeconds()));
+                    if (expired(task)) {
+                        return reviewWatermark(task, expected, source, resultIndex);
+                    }
+                    task.setResultDetail(JSONUtil.toJsonStr(source));
+                    settlement.update(task, expected);
+                    return false;
+                }
+            }
             stored.add(item);
         }
         task.setOssUrls(stored.stream().map(AiVideoResultDTO::getVideoUrl).toList());
@@ -464,6 +543,54 @@ public class AiVideoDomain {
             task.setErrorMsg("供应商成功结果缺失，需要人工核对，不自动退款");
             log.error("视频产物缺失需要人工核对 taskNo={}", task.getTaskNo());
         }
+    }
+
+    private boolean expired(AiTaskDTO task) {
+        return task.getHardDeadline() != null && !task.getHardDeadline().isAfter(LocalDateTime.now());
+    }
+
+    /**
+     * 水印无法自动完成时转人工核对
+     *
+     * @param task 任务
+     * @param expected 更新前的任务状态
+     * @param source 产物快照
+     * @param index 产物序号
+     * @return 恒为 false
+     */
+    private boolean reviewWatermark(AiTaskDTO task, AiEnum.TaskStatus expected,
+                                    List<AiVideoResultDTO> source, int index) {
+        task.setStatus(AiEnum.TaskStatus.DELIVERY_REVIEW);
+        task.setErrorMsg(expired(task) ? "视频水印处理超期，请人工核对，不自动退款"
+                : "视频水印多次处理失败，请人工核对，不自动退款");
+        task.setNextActionAt(LocalDateTime.now().plusMinutes(WATERMARK_REVIEW_MINUTES));
+        task.setResultDetail(JSONUtil.toJsonStr(source));
+        settlement.update(task, expected);
+        log.error("视频水印处理未完成转人工核对 taskNo={} index={}", task.getTaskNo(), index);
+        return false;
+    }
+
+    /**
+     * 水印自动重试次数是否已用尽
+     *
+     * @param item 产物进度
+     * @return 是否已用尽
+     */
+    private static boolean watermarkAttemptsExhausted(AiVideoResultDTO item) {
+        return item.getWatermarkAttempts() != null && item.getWatermarkAttempts() >= WATERMARK_MAX_ATTEMPTS;
+    }
+
+    /**
+     * 水印提交哨兵是否已超时
+     *
+     * <p>哨兵在提交前落库, 提交未真正发出时产物不会出现, 只能靠超时回收, 否则任务永久卡在转存中</p>
+     *
+     * @param item 产物进度
+     * @return 是否超时, 无提交时间视为超时
+     */
+    private static boolean watermarkSubmissionTimedOut(AiVideoResultDTO item) {
+        return item.getWatermarkSubmittedAt() == null
+                || System.currentTimeMillis() - item.getWatermarkSubmittedAt() >= WATERMARK_SUBMIT_TIMEOUT_MILLIS;
     }
 
     /**
