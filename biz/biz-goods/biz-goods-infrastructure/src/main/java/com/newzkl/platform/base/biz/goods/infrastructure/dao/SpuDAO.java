@@ -23,12 +23,12 @@ public interface SpuDAO extends BaseMapper<SpuDO> {
      * 构建 SPU 通用条件包装器
      *
      * <p>accountIdList 承接旧口径的 supplierIdList (同一列 account_id)。
-     * marketId / relationType / type / customType / specType / minPricingNum / saleNum 区间
-     * 涉及市场关联表或 Base 已删列, 不在本包装器覆盖范围; goodsType 于本任务补列后接线。</p>
+     * Base 已删除的筛选 (marketId / relationType / customType / goodsType / specType /
+     * minPricingNum / saleNum 区间) 连同 {@code SpuQuery} 字段一并清理, 不再拼无效条件。</p>
      *
-     * <p>供应商名称 (accountName) 为读侧富化字段, spu 表无冗余列: 按 biz-account 账号表子查询
-     * {@code id} 后过滤 (facade 无 nickname 反查能力, 阶段内以同库子查询兜底; 拆服务时须改走
-     * account 侧查询接口, 见 06-p1-fixes.md 遗留)。</p>
+     * <p>供应商名称 (accountName) 不做账号表子查询: 名称在创建/修改时快照进
+     * {@code spu.expand.accountName}, 读侧直接回显; 查询条件按 expand JSON 精确匹配兜底
+     * (商品维度筛选入口未在契约中提供 accountName, 故不接线)。</p>
      *
      * <p>排序沿用中台 {@code BaseLambdaQueryWrapper.orderBy(QuerySupport)}, 由查询对象携带排序字段;
      * 调用方未指定排序时按主键倒序兜底, 保证翻页稳定。</p>
@@ -55,18 +55,12 @@ public interface SpuDAO extends BaseMapper<SpuDO> {
                 .notEmptyEq(SpuDO::getDeliverTimeType, query.getDeliverTimeType())
                 .notEmptyEq(SpuDO::getChannelType, query.getChannelType())
                 .notEmptyEq(SpuDO::getIdentity, query.getIdentity())
-                .notEmptyEq(SpuDO::getGoodsType, query.getGoodsType())
                 .notEmptyEq(SpuDO::getBrandId, query.getBrandId())
                 .notEmptyEq(SpuDO::getFreightTemplateId, query.getFreightTemplateId())
                 .notEmptyEq(SpuDO::getOutSpuId, query.getOutSpuId())
                 .between(SpuDO::getSupplyPrice, query.getSupplyPriceStart(), query.getSupplyPriceEnd())
                 .between(SpuDO::getSalePrice, query.getSalePriceStart(), query.getSalePriceEnd())
                 .between(SpuDO::getCreateTime, query.getCreateTime());
-        // 供应商名称子查询 (apply 返回父类 LambdaQueryWrapper, 须链外单独调用)
-        if (StrUtil.isNotBlank(query.getAccountName())) {
-            wrapper.apply("account_id in (select id from account where client = 'supplier' and nickname like concat('%', {0}, '%'))",
-                    query.getAccountName());
-        }
         // 利润区间: 无独立列, 按 (unit_price - sale_price) 计算, 列存分
         if (query.getProfitStart() != null) {
             wrapper.apply("(unit_price - sale_price) >= {0}", query.getProfitStart().getCent());

@@ -82,6 +82,8 @@ public class SpuController {
             skuDTO.setCode(null);
         }
         spuDTO.setCode(null);
+        // 真实销量为只读统计列, 不接受前端入参
+        spuDTO.setSellNum(null);
         spuDTO.setChannelType(SpuEnum.ChannelType.SELECTION);
         spuDTO.setIdentity(identity);
         spuDTO.setAccountId(SecurityUtils.getAccountId());
@@ -117,6 +119,8 @@ public class SpuController {
         spuDTO.setState(null);
         // 编码由后端持有, 不接受入参覆盖
         spuDTO.setCode(null);
+        // 真实销量为只读统计列, 不接受前端入参
+        spuDTO.setSellNum(null);
         if (spuDTO.getSkuList() != null) {
             spuDTO.getSkuList().forEach(skuDTO -> skuDTO.setCode(null));
         }

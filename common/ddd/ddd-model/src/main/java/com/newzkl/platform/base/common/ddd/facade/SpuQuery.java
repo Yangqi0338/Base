@@ -24,19 +24,9 @@ import java.util.List;
 public class SpuQuery extends BizPageQuery implements Serializable {
 
     /**
-     * 市场ID
-     */
-    private Long marketId;
-
-    /**
      * 关联类型
      */
     private AccountEnum.Identity identity;
-
-    /**
-     * 关联类型
-     */
-    private Integer relationType;
 
     /**
      * 编码列表
@@ -56,14 +46,6 @@ public class SpuQuery extends BizPageQuery implements Serializable {
     * 标题 (查询)
     */
     private String title;
-    /**
-    * 自定义类型. 0 供应商商品 (查询)
-    */
-    private Integer customType;
-    /**
-    * 商品类型 0:实物商品 1:课程 2:服务 (查询)
-    */
-    private Integer goodsType;
     /**
      * 发货时效类型
     */
@@ -89,10 +71,6 @@ public class SpuQuery extends BizPageQuery implements Serializable {
      * 渠道类型
      */
     private SpuEnum.ChannelType channelType;
-    /**
-     * 规格类型
-     */
-    private SpuEnum.SpecType specType;
 
     public void setCode(String code) {
         this.codeList = doWrapperList(codeList, code);
@@ -134,14 +112,6 @@ public class SpuQuery extends BizPageQuery implements Serializable {
      * 利润结束
      */
     private Money profitEnd;
-    /**
-     * 销量起始
-     */
-    private Integer saleNumStart;
-    /**
-     * 销量结束
-     */
-    private Integer saleNumEnd;
 
     public void setState(SpuEnum.State state) {
         this.stateList = doWrapperList(stateList, state);
@@ -158,18 +128,20 @@ public class SpuQuery extends BizPageQuery implements Serializable {
     public void setAuditState(AuditEnum.State auditState) {
         this.auditStateList = doWrapperList(auditStateList, auditState);
     }
-    /**
-     * 最小计价数
-     */
-    private Double minPricingNum;
 
     @AllArgsConstructor
     @Getter
     public enum SpuSortType implements SortField {
         /** 默认 */
         DEFAULT(1, "id"),
-        /** 销量 */
-        SALE_NUM(2, "(sale_num + virtual_sale_num)"),
+        /**
+         * 销量 (真实+虚拟)
+         *
+         * <p>真实销量列为 {@code spu.sell_num} (旧迁移 V1_0_0_261008092601000 已由 sale_num 改名);
+         * 虚拟销量在 Base 无独立列, 落 {@code spu.expand} JSON, 故用 JSON 取值叠加。
+         * 旧表达式 {@code (sale_num + virtual_sale_num)} 的两列均已不存在, 直接使用会 SQL 报错。</p>
+         */
+        SALE_NUM(2, "(sell_num + IFNULL(CAST(JSON_UNQUOTE(JSON_EXTRACT(expand, '$.virtualSaleNum')) AS SIGNED), 0))"),
         /** 供应商价格 */
         SUPPLIER_PRICE(3, "supply_price"),
         /** 利润 */

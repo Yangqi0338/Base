@@ -1,6 +1,8 @@
 package com.newzkl.platform.base.biz.goods.domain.spu.service.impl;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.AccountBriefApi;
+import com.newzkl.platform.base.biz.goods.domain.adapt.api.DictApi;
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.DistributionApi;
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.EventApi;
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.MaterialVideoApi;
@@ -9,7 +11,10 @@ import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuCategoryRepos
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuRepository;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuVO;
+import com.newzkl.platform.base.common.core.model.constants.TokenConstants;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.utils.spring.SecurityContextHolder;
+import com.newzkl.platform.base.common.ddd.facade.SpuQuery;
 import com.newzkl.platform.base.common.ddd.model.constant.SpuErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
@@ -75,6 +80,9 @@ class SpuDomainImplTest {
     private MaterialVideoApi materialVideoApi;
 
     @Mock
+    private DictApi dictApi;
+
+    @Mock
     private ObjectProvider<GoodsSalesProvider> goodsSalesProvider;
 
     private SpuDomainImpl spuDomain;
@@ -82,7 +90,7 @@ class SpuDomainImplTest {
     @BeforeEach
     void setUp() {
         spuDomain = new SpuDomainImpl(spuRepository, spuCategoryRepository, brandRepository,
-                eventApi, distributionApi, accountBriefApi, materialVideoApi, goodsSalesProvider);
+                eventApi, distributionApi, accountBriefApi, materialVideoApi, dictApi, goodsSalesProvider);
     }
 
     /**
@@ -204,6 +212,34 @@ class SpuDomainImplTest {
 
         assertTrue(ex.equalsCode(SpuErrorCode.AUDIT_STATE));
         verify(eventApi, never()).publishSpuAuditPass(any(), any());
+    }
+
+    /**
+     * 列表: saleNum = 真实销量(BI) + 虚拟销量(expand 快照)
+     */
+    @Test
+    @DisplayName("商品列表: saleNum 叠加真实与虚拟销量")
+    void querySpuPage_shouldResolveSaleNum() {
+        SpuDTO dto = new SpuDTO();
+        dto.setId(SPU_ID);
+        dto.getExpand().setVirtualSaleNum(5);
+        Page<SpuDTO> page = new Page<>(1, 10, 1);
+        page.setRecords(new ArrayList<>(List.of(dto)));
+        GoodsSalesProvider provider = org.mockito.Mockito.mock(GoodsSalesProvider.class);
+        when(spuRepository.querySpuPage(any())).thenReturn(page);
+        when(goodsSalesProvider.getIfAvailable()).thenReturn(provider);
+        when(provider.queryGoodsSales(any())).thenReturn(Map.of(SPU_ID, 7));
+        when(materialVideoApi.spuIdsWithVideos(any())).thenReturn(List.of());
+        SecurityContextHolder.set(TokenConstants.REQUEST_CLIENT, "admin");
+        try {
+            Page<SpuVO> result = spuDomain.querySpuPage(new SpuQuery());
+
+            SpuVO vo = result.getRecords().get(0);
+            assertEquals(7, vo.getSellNum());
+            assertEquals(12, vo.getSaleNum());
+        } finally {
+            SecurityContextHolder.remove();
+        }
     }
 
     /**

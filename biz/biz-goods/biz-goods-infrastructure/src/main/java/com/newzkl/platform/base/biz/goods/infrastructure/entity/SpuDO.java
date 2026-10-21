@@ -124,10 +124,10 @@ public class SpuDO extends BaseDO {
 //    @OldColumnName("role_id")
     private AccountEnum.Identity identity;
 	/**
-	 * 商品类型 0:实物商品 1:课程 2:服务
-	 * @ext 创建入参 {@code SpuDTO.goodsType} 必填, 原 DO 缺列导致落库丢弃、列表筛选无法生效
+	 * 真实销量 (列 sell_num, 旧迁移 V1_0_0_261008092601000 由 sale_num 改名)
+	 * @ext 只读统计列; 虚拟销量在 {@code expand.virtualSaleNum}, 二者相加为对前端总销量
 	 */
-	private Integer goodsType;
+	private Integer sellNum;
 	/**
 	 * 审批状态
 	 */

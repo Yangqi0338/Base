@@ -2,9 +2,11 @@ package com.newzkl.platform.base.biz.finance.action.controller;
 
 import com.newzkl.platform.base.biz.finance.application.pay.service.CashPayService;
 import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseConfigDomain;
+import com.newzkl.platform.base.biz.finance.domain.adapt.api.DictApi;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.constant.FinanceErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
+import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.OrderPayReq;
 import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuPayRes;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
@@ -24,6 +26,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -37,6 +40,10 @@ import static org.mockito.Mockito.when;
 
 /**
  * {@code PayOrderController} 充值入口测试
+ *
+ * <p>单笔充值上下限已改为从字典 {@code ORDER_CONFIG} 的 {@code rechargeMinAmount}/
+ * {@code rechargeMaxAmount} 读取(单位元, 缺键回退 1/100000), 故本测试 mock
+ * {@link DictApi#queryOrderConfig()} 控制区间, 不再依赖 {@code FinanceProperties} 静态值。</p>
  *
  * @author KC
  */
@@ -53,13 +60,24 @@ class PayOrderControllerTest {
     @Mock
     private AccountPurseConfigDomain accountPurseConfigDomain;
 
+    @Mock
+    private DictApi dictApi;
+
     @InjectMocks
     private PayOrderController payOrderController;
 
+    /**
+     * 本轮读取到的订单配置, 供个别用例改写后再触发校验
+     */
+    private final AtomicReference<OrderConfigVO> orderConfigRef = new AtomicReference<>();
+
     @BeforeEach
-    void setUpLoginState() {
+    void setUp() {
         SecurityContextHolder.set(TokenConstants.DETAILS_ACCOUNT_ID, ACCOUNT_ID.toString());
         SecurityContextHolder.set(TokenConstants.DETAILS_USERNAME, ACCOUNT_NAME);
+        // 默认区间 1~100000 元, 与旧 FinanceProperties 默认一致
+        orderConfigRef.set(orderConfig("1", "100000"));
+        when(dictApi.queryOrderConfig()).thenAnswer(invocation -> orderConfigRef.get());
     }
 
     @AfterEach
@@ -126,6 +144,50 @@ class PayOrderControllerTest {
     }
 
     @Test
+    @DisplayName("渠道商充值: 上下限取字典配置 (100~1000 元), 文案随配置变化")
+    void channelRechargeShouldUseConfiguredRange() {
+        orderConfigRef.set(orderConfig("100", "1000"));
+
+        // 两笔均在字典阈值校验阶段被拒, 不会走到渠道主数据阈值查询
+        PlatformException low = assertThrows(PlatformException.class,
+                () -> payOrderController.channelRecharge(new BigDecimal("99"), PaymentEnum.PayType.WX));
+        PlatformException high = assertThrows(PlatformException.class,
+                () -> payOrderController.channelRecharge(new BigDecimal("1000.01"), PaymentEnum.PayType.WX));
+
+        assertEquals("单笔充值金额须在100元至1000元之间", low.getMessage());
+        assertTrue(high.equalsCode(FinanceErrorCode.RECHARGE_AMOUNT_OUT_OF_RANGE));
+        verify(cashPayService, never()).orderPay(any());
+    }
+
+    @Test
+    @DisplayName("供应商充值: 上下限取字典配置 (10~500 元), 边界放行")
+    void supplierRechargeShouldUseConfiguredRange() {
+        orderConfigRef.set(orderConfig("10", "500"));
+        when(cashPayService.orderPay(any())).thenReturn(new HuiFuPayRes());
+
+        payOrderController.supplierRecharge(new BigDecimal("10"), PaymentEnum.PayType.WX);
+        payOrderController.supplierRecharge(new BigDecimal("500"), PaymentEnum.PayType.WX);
+        assertThrows(PlatformException.class,
+                () -> payOrderController.supplierRecharge(new BigDecimal("9.99"), PaymentEnum.PayType.WX));
+        assertThrows(PlatformException.class,
+                () -> payOrderController.supplierRecharge(new BigDecimal("500.01"), PaymentEnum.PayType.WX));
+
+        verify(cashPayService, times(2)).orderPay(any());
+    }
+
+    @Test
+    @DisplayName("字典缺 recharge 字段: 回退默认 1~100000 元")
+    void rechargeShouldFallbackToDefaultWhenConfigMissing() {
+        orderConfigRef.set(new OrderConfigVO());
+
+        PlatformException ex = assertThrows(PlatformException.class,
+                () -> payOrderController.supplierRecharge(new BigDecimal("0.5"), PaymentEnum.PayType.WX));
+
+        assertEquals("单笔充值金额须在1元至100000元之间", ex.getMessage());
+        verify(cashPayService, never()).orderPay(any());
+    }
+
+    @Test
     @DisplayName("渠道商充值: 达到阈值时按 RECHARGE 类型组装入参并回填登录态")
     void channelRechargeShouldBuildRechargeRequest() {
         when(accountPurseConfigDomain.defaultChannelConfig()).thenReturn(channelConfig(10000));
@@ -159,7 +221,7 @@ class PayOrderControllerTest {
     }
 
     @Test
-    @DisplayName("供应商充值: 不校验阈值, 按 SUPPLIER_RECHARGE 类型组装入参")
+    @DisplayName("供应商充值: 不校验渠道字典阈值, 按 SUPPLIER_RECHARGE 类型组装入参")
     void supplierRechargeShouldBuildSupplierRequest() {
         when(cashPayService.orderPay(any())).thenReturn(new HuiFuPayRes());
 
@@ -184,6 +246,13 @@ class PayOrderControllerTest {
         ChannelConfigVO config = new ChannelConfigVO();
         // 入参为分, Money.of(Integer)=分
         config.setMinimumWithdrawalAmount(Money.of(minimumWithdrawalAmount));
+        return config;
+    }
+
+    private OrderConfigVO orderConfig(String min, String max) {
+        OrderConfigVO config = new OrderConfigVO();
+        config.setRechargeMinAmount(new BigDecimal(min));
+        config.setRechargeMaxAmount(new BigDecimal(max));
         return config;
     }
 }

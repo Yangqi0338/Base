@@ -60,6 +60,7 @@ public class CashPayServiceImpl implements CashPayService {
     private final PaymentDomain orderPayService;
     private final AccountPurseDomain accountPurseService;
     private final AccountPurseConfigDomain accountPurseConfigDomain;
+    private final DictApi dictApi;
     private final GoodsSeatService goodsSeatService;
     private final NotifyApi notifyApi;
     private final CourseApi courseApi;
@@ -230,6 +231,8 @@ public class CashPayServiceImpl implements CashPayService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public HuiFuPayRes recharge(EarningsEnum.ConsumeType consumeType, PaymentEnum.PayType payType, Money money) {
+        // 单笔充值上下限: 字典 ORDER_CONFIG 为准 (缺键回退 1~100000 元), 与 PayOrderController 同口径
+        assertRechargeAmountInRange(consumeType, money);
         ChannelConfigVO channelConfig = accountPurseConfigDomain.defaultChannelConfig();
         if (channelConfig.getMinimumWithdrawalAmount().greaterThan(money)) {
             throw new PlatformException(FinanceErrorCode.LESS_THAN_MINIMUM_RECHARGE_AMOUNT);
@@ -246,6 +249,19 @@ public class CashPayServiceImpl implements CashPayService {
         req.setOrderInfo(JSONUtil.toJsonStr(orderInfo));
         req.setGoodsInfo(consumeType.getValue());
         return orderPay(req);
+    }
+
+    /**
+     * 按字典订单配置校验充值单笔上下限 (元口径, 含边界)
+     *
+     * @param consumeType 充值消费类型
+     * @param money       充值金额
+     * @throws PlatformException 越界抛 RECHARGE_AMOUNT_OUT_OF_RANGE, 文案含当前上下限
+     */
+    private void assertRechargeAmountInRange(EarningsEnum.ConsumeType consumeType, Money money) {
+        OrderConfigVO orderConfig = dictApi.queryOrderConfig();
+        HuiFuMethod.assertRechargeAmountInRange(consumeType, money,
+                orderConfig.getRechargeMinAmount(), orderConfig.getRechargeMaxAmount());
     }
 
     /**
@@ -275,6 +291,12 @@ public class CashPayServiceImpl implements CashPayService {
         huiFuPayReq.setGoodsInfo(req.getGoodsInfo());
         huiFuPayReq.setPayAmount(req.getPayAmount());
         huiFuPayReq.setConsumeType(req.getConsumeType());
+        // 充值类把字典上的单笔上下限透传给 HuiFuMethod, 保证拉起三方前复核与入口校验同一份配置
+        if (req.getConsumeType() != null && req.getConsumeType().isRecharge()) {
+            OrderConfigVO orderConfig = dictApi.queryOrderConfig();
+            huiFuPayReq.setRechargeMinAmount(orderConfig.getRechargeMinAmount());
+            huiFuPayReq.setRechargeMaxAmount(orderConfig.getRechargeMaxAmount());
+        }
         huiFuPayReq.setTradeType(switch (req.getPayType()) {
             case WX -> HuifuEnum.HuiFuTradeType.T_MINIAPP;
             case ALIPAY -> HuifuEnum.HuiFuTradeType.A_NATIVE;

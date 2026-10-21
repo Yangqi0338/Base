@@ -23,9 +23,13 @@ public class SpuExpandVO implements Serializable {
      */
     private String brandName;
     /**
-     * 账号名称
+     * 账号名称 (创建/修改时按 account 快照, 读侧直接回显; 账号改名需重新保存商品才同步)
      */
     private String accountName;
+    /**
+     * 虚拟销量 (创建时按订单配置区间随机生成, 与真实销量相加为对外总销量)
+     */
+    private Integer virtualSaleNum;
     /**
      * 市场价起始
      */

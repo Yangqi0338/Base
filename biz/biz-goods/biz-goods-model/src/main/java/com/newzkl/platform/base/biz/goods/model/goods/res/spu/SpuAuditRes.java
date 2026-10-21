@@ -44,11 +44,6 @@ public class SpuAuditRes extends BaseRes {
     private String img;
 
     /**
-     * 商品类型 (0实物商品/1课程/2服务)
-     */
-    private Integer goodsType;
-
-    /**
      * 渠道类型
      */
     private SpuEnum.ChannelType channelType;

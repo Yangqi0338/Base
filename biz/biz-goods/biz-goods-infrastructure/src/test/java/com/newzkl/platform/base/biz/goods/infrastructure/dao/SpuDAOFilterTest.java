@@ -25,12 +25,11 @@ import static org.mockito.Mockito.mock;
 /**
  * SPU 列表筛选条件测试
  *
- * <p>只校验 {@code SpuDAO.getLw} 拼出的 SQL 片段, 不连库。锁定 P1 修复:</p>
+ * <p>只校验 {@code SpuDAO.getLw} 拼出的 SQL 片段, 不连库。用户裁决 (94) 后锁定:</p>
  * <ol>
- *   <li>{@code goodsType} 原 DO 无列 → 筛选静默失效 (本任务补 {@code spu.goods_type} 列后接线);</li>
- *   <li>{@code accountName} 读侧富化字段, 原未接线 → 商品/审核列表「供应商名称」筛选无效;</li>
- *   <li>利润区间 (unit_price - sale_price) 原未接线;</li>
- *   <li>无排序时分页不稳定 → 补主键倒序兜底。</li>
+ *   <li>goodsType / accountName 子查询等已删筛选不再拼条件 (字段与列均已清理);</li>
+ *   <li>利润区间 (unit_price - sale_price) 仍接线;</li>
+ *   <li>无排序时补主键倒序兜底, 保证翻页稳定; 显式排序不被覆盖。</li>
  * </ol>
  *
  * @author KC
@@ -86,34 +85,13 @@ class SpuDAOFilterTest {
     }
 
     @Test
-    @DisplayName("goodsType 有值: 拼接 goods_type 条件")
-    void getLw_goodsType_shouldEmitCondition() {
-        SpuQuery query = query();
-        query.setGoodsType(0);
+    @DisplayName("已删除筛选: goods_type / account 子查询不再拼接")
+    void getLw_removedFilters_shouldNotEmitCondition() {
+        String sql = sql(dao().getLw(query()));
 
-        String sql = sql(dao().getLw(query));
-
-        assertTrue(sql.contains("goods_type"), "应拼接 goods_type 条件, 实际: " + sql);
-    }
-
-    @Test
-    @DisplayName("accountName 有值: 按账号昵称子查询过滤")
-    void getLw_accountName_shouldFilterByAccountNickname() {
-        SpuQuery query = query();
-        query.setAccountName("杭州");
-
-        String sql = sql(dao().getLw(query));
-
-        assertTrue(sql.contains("account_id in"), "应按 account_id 子查询过滤, 实际: " + sql);
-        assertTrue(sql.contains("nickname"), "子查询应按 nickname 匹配, 实际: " + sql);
-    }
-
-    @Test
-    @DisplayName("accountName 为空: 不拼账号子查询")
-    void getLw_accountNameBlank_shouldNotEmitCondition() {
-        SpuQuery query = query();
-
-        assertFalse(sql(dao().getLw(query)).contains("nickname"));
+        assertFalse(sql.contains("goods_type"), "goodsType 已彻底删除, 不应再拼条件, 实际: " + sql);
+        assertFalse(sql.contains("nickname"), "accountName 子查询已删除, 实际: " + sql);
+        assertFalse(sql.contains(" from account"), "不应再查 account 表, 实际: " + sql);
     }
 
     @Test

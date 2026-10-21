@@ -6,8 +6,6 @@ import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.constant.FinanceErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.HuifuEnum;
-import com.newzkl.platform.base.common.ddd.model.properties.FinanceProperties;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -21,11 +19,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
  * {@code HuiFuMethod} 单笔充值上下限复核测试
+ *
+ * <p>上下限来源已从 {@code FinanceProperties} 静态值改为调用方传入的字典
+ * {@code ORDER_CONFIG} 值 ({@code rechargeMinAmount}/{@code rechargeMaxAmount});
+ * 未传时回退默认 1~100000 元。</p>
  *
  * @author KC
  */
@@ -41,54 +44,98 @@ class HuiFuMethodRechargeLimitTest {
         new HuiFuMethod().setHuiFuApi(api);
     }
 
-    @AfterEach
-    void restoreProperties() {
-        FinanceProperties properties = new FinanceProperties();
-        properties.setRechargeMinAmount(new BigDecimal("1"));
-        properties.setRechargeMaxAmount(new BigDecimal("100000"));
-    }
-
     @Test
-    @DisplayName("拉起支付: 充值类越界在调用汇付前拒绝")
+    @DisplayName("拉起支付: 未透传配置时按默认 1~100000 元复核, 越界在调用汇付前拒绝")
     void payShouldRejectRechargeOutOfRangeBeforeCallingApi() {
         PlatformException channel = assertThrows(PlatformException.class,
-                () -> HuiFuMethod.pay(payReq(EarningsEnum.ConsumeType.RECHARGE, "100001")));
+                () -> HuiFuMethod.pay(payReq(EarningsEnum.ConsumeType.RECHARGE, "100001", null, null)));
         PlatformException supplier = assertThrows(PlatformException.class,
-                () -> HuiFuMethod.pay(payReq(EarningsEnum.ConsumeType.SUPPLIER_RECHARGE, "0.5")));
+                () -> HuiFuMethod.pay(payReq(EarningsEnum.ConsumeType.SUPPLIER_RECHARGE, "0.5", null, null)));
 
         assertTrue(channel.equalsCode(FinanceErrorCode.RECHARGE_AMOUNT_OUT_OF_RANGE));
         assertTrue(supplier.equalsCode(FinanceErrorCode.RECHARGE_AMOUNT_OUT_OF_RANGE));
+        assertEquals("单笔充值金额须在1元至100000元之间", channel.getMessage());
         verify(api, never()).pay(any());
     }
 
     @Test
-    @DisplayName("拉起支付: 充值类在范围内照常调用汇付")
+    @DisplayName("拉起支付: 默认区间内照常调用汇付")
     void payShouldCallApiWhenRechargeInRange() {
         IllegalStateException ex = assertThrows(IllegalStateException.class,
-                () -> HuiFuMethod.pay(payReq(EarningsEnum.ConsumeType.RECHARGE, "100000")));
+                () -> HuiFuMethod.pay(payReq(EarningsEnum.ConsumeType.RECHARGE, "100000", null, null)));
 
         assertEquals("huifu-api-called", ex.getMessage());
+    }
+
+    @Test
+    @DisplayName("拉起支付: 透传字典配置 10~500 元后按新区间复核")
+    void payShouldUsePassedRange() {
+        IllegalStateException inRange = assertThrows(IllegalStateException.class,
+                () -> HuiFuMethod.pay(payReq(EarningsEnum.ConsumeType.RECHARGE, "200", "10", "500")));
+        assertEquals("huifu-api-called", inRange.getMessage());
+
+        PlatformException tooLow = assertThrows(PlatformException.class,
+                () -> HuiFuMethod.pay(payReq(EarningsEnum.ConsumeType.RECHARGE, "9", "10", "500")));
+        PlatformException tooHigh = assertThrows(PlatformException.class,
+                () -> HuiFuMethod.pay(payReq(EarningsEnum.ConsumeType.RECHARGE, "501", "10", "500")));
+
+        assertEquals("单笔充值金额须在10元至500元之间", tooLow.getMessage());
+        assertTrue(tooHigh.equalsCode(FinanceErrorCode.RECHARGE_AMOUNT_OUT_OF_RANGE));
+        // 区间内那笔已放到三方, 越界两笔未触达: 总调用次数仍为 1
+        verify(api, times(1)).pay(any());
     }
 
     @Test
     @DisplayName("拉起支付: 非充值类消费不受充值上下限约束")
     void payShouldNotLimitNonRechargeConsume() {
         IllegalStateException goods = assertThrows(IllegalStateException.class,
-                () -> HuiFuMethod.pay(payReq(EarningsEnum.ConsumeType.GOODS, "200000")));
+                () -> HuiFuMethod.pay(payReq(EarningsEnum.ConsumeType.GOODS, "200000", null, null)));
         IllegalStateException course = assertThrows(IllegalStateException.class,
-                () -> HuiFuMethod.pay(payReq(EarningsEnum.ConsumeType.COURSE, "0.5")));
+                () -> HuiFuMethod.pay(payReq(EarningsEnum.ConsumeType.COURSE, "0.5", null, null)));
 
         assertEquals("huifu-api-called", goods.getMessage());
         assertEquals("huifu-api-called", course.getMessage());
     }
 
-    private HuiFuPayReq payReq(EarningsEnum.ConsumeType consumeType, String yuan) {
+    @Test
+    @DisplayName("直接调用: 空配置回退默认区间")
+    void assertShouldFallbackToDefaultWhenAmountsNull() {
+        assertDoesNotThrow(() -> HuiFuMethod.assertRechargeAmountInRange(
+                EarningsEnum.ConsumeType.RECHARGE, Money.of("100000"), null, null));
+
+        PlatformException ex = assertThrows(PlatformException.class,
+                () -> HuiFuMethod.assertRechargeAmountInRange(
+                        EarningsEnum.ConsumeType.RECHARGE, Money.of("100001"), null, null));
+        assertEquals("单笔充值金额须在1元至100000元之间", ex.getMessage());
+    }
+
+    @Test
+    @DisplayName("直接调用: 配置下界大于上界时回退默认区间, 不锁死充值")
+    void assertShouldFallbackWhenRangeReversed() {
+        assertDoesNotThrow(() -> HuiFuMethod.assertRechargeAmountInRange(
+                EarningsEnum.ConsumeType.RECHARGE, Money.of("100"), new BigDecimal("500"), new BigDecimal("10")));
+
+        PlatformException ex = assertThrows(PlatformException.class,
+                () -> HuiFuMethod.assertRechargeAmountInRange(
+                        EarningsEnum.ConsumeType.RECHARGE, Money.of("100001"),
+                        new BigDecimal("500"), new BigDecimal("10")));
+        assertEquals("单笔充值金额须在1元至100000元之间", ex.getMessage());
+    }
+
+    private HuiFuPayReq payReq(EarningsEnum.ConsumeType consumeType, String yuan,
+                               String min, String max) {
         HuiFuPayReq req = new HuiFuPayReq();
         req.setTradeNo("T001");
         req.setGoodsInfo("测试");
         req.setTradeType(HuifuEnum.HuiFuTradeType.A_NATIVE);
         req.setPayAmount(Money.of(yuan));
         req.setConsumeType(consumeType);
+        if (min != null) {
+            req.setRechargeMinAmount(new BigDecimal(min));
+        }
+        if (max != null) {
+            req.setRechargeMaxAmount(new BigDecimal(max));
+        }
         return req;
     }
 }

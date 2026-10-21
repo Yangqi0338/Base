@@ -3,11 +3,13 @@ package com.newzkl.platform.base.biz.goods.domain.spu.service.impl;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.AccountBriefApi;
+import com.newzkl.platform.base.biz.goods.domain.adapt.api.DictApi;
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.DistributionApi;
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.EventApi;
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.MaterialVideoApi;
@@ -39,12 +41,14 @@ import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessCodeUtil;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
+import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.SpuQuery;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.constant.SpuErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.sys.DictEnum;
 import com.newzkl.platform.base.common.ddd.spi.GoodsSalesProvider;
 import com.newzkl.platform.base.common.ddd.utils.BizUtil;
 import lombok.RequiredArgsConstructor;
@@ -74,6 +78,7 @@ public class SpuDomainImpl implements SpuDomain {
     private final DistributionApi distributionApi;
     private final AccountBriefApi accountBriefApi;
     private final MaterialVideoApi materialVideoApi;
+    private final DictApi dictApi;
 
     /** 商品销量提供方(公共反向扩展点): 未装配时跳过销量回填 */
     private final ObjectProvider<GoodsSalesProvider> goodsSalesProvider;
@@ -209,6 +214,9 @@ public class SpuDomainImpl implements SpuDomain {
 
         // 分类/品牌变更时同步冗余名称
         fillCategoryAndBrandName(spuDTO);
+
+        // 供应商名称快照同步 (用户裁决: 名称落 expand, 读侧直接回显)
+        fillAccountNameSnapshot(spuDTO);
 
         // 更新SPU基本信息
         spuRepository.spuUpdate(spuDTO);
@@ -507,8 +515,7 @@ public class SpuDomainImpl implements SpuDomain {
         }
         // 真实销量回填
         fillSaleNum(spuPage.getRecords());
-        // 供应商名称回填
-        fillAccountName(spuPage.getRecords());
+        // 供应商名称来自 expand.accountName 快照 (创建/修改时写入), 读侧无需再查账号
 
         return spuPage;
     }
@@ -561,59 +568,95 @@ public class SpuDomainImpl implements SpuDomain {
         }
         records.forEach(vo -> {
             if (vo.getId() != null) {
-                vo.setSellNum(sellNumMap.getOrDefault(vo.getId(), 0));
+                int sellNum = sellNumMap.getOrDefault(vo.getId(), 0);
+                vo.setSellNum(sellNum);
+                // 对外展示总销量 = 真实销量 + 虚拟销量 (虚拟销量落 expand JSON 快照)
+                vo.setSaleNum(sellNum + virtualSaleNumOf(vo));
             }
         });
     }
 
     /**
-     * 回填商品供应商名称
+     * 取虚拟销量 (expand JSON 快照, 缺省 0)
      *
-     * <p>口径与审核列表 {@link #spuAuditPage} 一致: 按本页账号一次批量取 nickname, 回填
-     * expand.accountName({@code @JsonUnwrapped} 平铺)。名称事实以 biz-account 实时数据为准,
-     * 不落 spu.expand 快照, 无命中账号保持原值</p>
-     *
-     * @param records 当前页商品
+     * @param vo 商品视图
+     * @return 虚拟销量, 无则 0
      */
-    private void fillAccountName(List<SpuVO> records) {
-        if (CollUtil.isEmpty(records)) {
+    private int virtualSaleNumOf(SpuVO vo) {
+        Integer virtual = vo.getExpand() == null ? null : vo.getExpand().getVirtualSaleNum();
+        return virtual == null ? 0 : virtual;
+    }
+
+    /**
+     * 写入供应商名称快照 (expand.accountName)
+     *
+     * <p>用户裁决: 名称改为创建/修改时快照, 读侧直接回显, 不再实时跨域查询。
+     * 账号 ID 优先取 DTO, 修改场景 DTO 未带时回查库; 账号无命中 / 名称空时保持原值。</p>
+     *
+     * @param spu 待落库 SPU (原地填充 expand)
+     */
+    private void fillAccountNameSnapshot(SpuDTO spu) {
+        Long accountId = spu.getAccountId();
+        if (accountId == null && spu.getId() != null) {
+            SpuDTO current = spuRepository.detail(spu.getId());
+            accountId = current == null ? null : current.getAccountId();
+        }
+        if (accountId == null) {
             return;
         }
-        List<Long> accountIdList = records.stream()
-                .map(SpuVO::getAccountId)
-                .filter(Objects::nonNull)
-                .distinct()
-                .collect(Collectors.toList());
-        Map<Long, String> nameMap = accountBriefApi.accountNameByIds(accountIdList);
-        if (CollUtil.isEmpty(nameMap)) {
+        Map<Long, String> nameMap = accountBriefApi.accountNameByIds(List.of(accountId));
+        String accountName = nameMap == null ? null : nameMap.get(accountId);
+        if (StrUtil.isNotBlank(accountName)) {
+            spu.getExpand().setAccountName(accountName);
+        }
+    }
+
+    /**
+     * 补虚拟销量快照 (expand.virtualSaleNum)
+     *
+     * <p>创建时未显式传值时, 按订单配置区间随机生成 (旧 new-scm 口径); 修改时仅在传入时覆盖。</p>
+     *
+     * @param spu 待落库 SPU (原地填充 expand)
+     */
+    private void fillVirtualSaleNum(SpuDTO spu) {
+        if (spu.getExpand().getVirtualSaleNum() != null) {
             return;
         }
-        records.forEach(vo -> {
-            if (vo.getAccountId() != null) {
-                vo.getExpand().setAccountName(nameMap.get(vo.getAccountId()));
+        spu.getExpand().setVirtualSaleNum(randomVirtualSaleNum());
+    }
+
+    /**
+     * 生成虚拟销量
+     *
+     * <p>区间取字典 {@code ORDER_CONFIG} 的 {@code virtualSalesVolumeMin/Max},
+     * 读取失败或缺省时回落 0~10000。</p>
+     *
+     * @return 虚拟销量
+     */
+    private int randomVirtualSaleNum() {
+        int min = 0;
+        int max = 10000;
+        try {
+            String configJson = dictApi.get(DictEnum.Key.ORDER_CONFIG.getCode());
+            if (StrUtil.isNotBlank(configJson)) {
+                OrderConfigVO config = JSON.parseObject(configJson, OrderConfigVO.class);
+                if (config != null && config.getVirtualSalesVolumeMin() != null
+                        && config.getVirtualSalesVolumeMax() != null
+                        && config.getVirtualSalesVolumeMax() >= config.getVirtualSalesVolumeMin()) {
+                    min = config.getVirtualSalesVolumeMin();
+                    max = config.getVirtualSalesVolumeMax();
+                }
             }
-        });
+        } catch (Exception e) {
+            log.warn("[goods][spu] 读取订单配置虚拟销量区间失败, 使用默认 0~10000: {}", e.getMessage());
+        }
+        return min == max ? min : RandomUtil.randomInt(min, max + 1);
     }
 
     @Override
     public Page<SpuAuditRes> spuAuditPage(SpuQuery spuQuery) {
-        Page<SpuAuditRes> page = TransferUtils.transferPage(
-                spuRepository.querySpuPage(spuQuery), SpuAuditRes.class);
-        // 供应商名称跨域富化: 按本页账号一次批量取 nickname, 回填 expand.accountName(@JsonUnwrapped 平铺)
-        List<Long> accountIdList = page.getRecords().stream()
-                .map(SpuAuditRes::getAccountId)
-                .filter(Objects::nonNull)
-                .distinct()
-                .collect(Collectors.toList());
-        Map<Long, String> nameMap = accountBriefApi.accountNameByIds(accountIdList);
-        if (CollUtil.isNotEmpty(nameMap)) {
-            page.getRecords().forEach(res -> {
-                if (res.getAccountId() != null && res.getExpand() != null) {
-                    res.getExpand().setAccountName(nameMap.get(res.getAccountId()));
-                }
-            });
-        }
-        return page;
+        // 供应商名称不再实时查询: 创建/修改时已快照进 expand.accountName, 随 @JsonUnwrapped 平展下发
+        return TransferUtils.transferPage(spuRepository.querySpuPage(spuQuery), SpuAuditRes.class);
     }
 
     @Override
@@ -799,6 +842,9 @@ public class SpuDomainImpl implements SpuDomain {
             // 设置审核状态
             v.setAuditState(AuditEnum.State.CUSTOM);
 
+            // 真实销量为只读统计列, 创建时强制清空 (不采信入参)
+            v.setSellNum(null);
+
             // 设置商品状态
             setSpuState(v, c, isPreSave);
 
@@ -817,6 +863,10 @@ public class SpuDomainImpl implements SpuDomain {
 
             // 回填分类名/品牌名 (下沉 expand, 供列表与详情平展渲染)
             fillCategoryAndBrandName(v);
+
+            // 供应商名称 / 虚拟销量快照 (用户裁决: 读侧直接回显 expand, 不再实时跨域查询)
+            fillAccountNameSnapshot(v);
+            fillVirtualSaleNum(v);
 
             // 计算并填充SKU统计信息
             calculateSpuStatistics(v, skuDTOList);

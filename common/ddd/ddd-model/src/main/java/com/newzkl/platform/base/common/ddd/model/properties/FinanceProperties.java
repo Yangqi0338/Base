@@ -33,20 +33,38 @@ public class FinanceProperties {
     /**
      * 单笔充值最低金额
      *
-     * @ext 单位元, 含边界; 充值入口与汇付拉起支付前双重校验
+     * <p><b>已不再用于充值校验</b>: 94 裁决后充值上下限改读字典 {@code DictEnum.Key.ORDER_CONFIG}
+     * 的 {@code rechargeMinAmount}/{@code rechargeMaxAmount} (见
+     * {@code OrderConfigVO#rechargeMinAmountOrDefault()}), 本字段仅保留配置兼容, 新代码勿再引用。</p>
+     *
+     * @ext 单位元, 含边界; 历史默认 1 元
+     * @deprecated 改用字典 ORDER_CONFIG 的 rechargeMinAmount
      */
+    @Deprecated
     public static BigDecimal rechargeMinAmount = new BigDecimal("1");
     /**
      * 单笔充值最高金额
      *
-     * @ext 单位元, 含边界; 充值入口与汇付拉起支付前双重校验
+     * <p><b>已不再用于充值校验</b>: 改读字典 {@code ORDER_CONFIG} 的 {@code rechargeMaxAmount}。</p>
+     *
+     * @ext 单位元, 含边界; 历史默认 100000 元
+     * @deprecated 改用字典 ORDER_CONFIG 的 rechargeMaxAmount
      */
+    @Deprecated
     public static BigDecimal rechargeMaxAmount = new BigDecimal("100000");
 
+    /**
+     * @deprecated 充值上下限改读字典 ORDER_CONFIG, 该 setter 仅为历史配置绑定兼容保留
+     */
+    @Deprecated
     public void setRechargeMinAmount(BigDecimal rechargeMinAmount) {
         FinanceProperties.rechargeMinAmount = rechargeMinAmount;
     }
 
+    /**
+     * @deprecated 充值上下限改读字典 ORDER_CONFIG, 该 setter 仅为历史配置绑定兼容保留
+     */
+    @Deprecated
     public void setRechargeMaxAmount(BigDecimal rechargeMaxAmount) {
         FinanceProperties.rechargeMaxAmount = rechargeMaxAmount;
     }

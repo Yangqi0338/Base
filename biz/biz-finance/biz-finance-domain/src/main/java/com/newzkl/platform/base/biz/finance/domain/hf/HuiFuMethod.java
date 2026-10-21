@@ -27,9 +27,9 @@ import com.newzkl.platform.base.biz.finance.model.purse.res.huifu.OpenAccountRes
 import com.newzkl.platform.base.biz.finance.model.purse.res.huifu.TripartiteAccountBaseRes;
 import com.newzkl.platform.base.biz.finance.model.support.TripartiteBaseRes;
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.HuifuEnum;
-import com.newzkl.platform.base.common.ddd.model.properties.FinanceProperties;
 import com.newzkl.platform.base.common.ddd.model.properties.FinanceProperties.HuiFuNotifyEnum;
 import com.newzkl.platform.base.common.ddd.model.properties.FinanceProperties.HuiFuProperties;
 
@@ -87,8 +87,10 @@ public class HuiFuMethod {
      * @throws Exception
      */
     public static HuiFuPayRes pay(HuiFuPayReq request) {
-        // 充值类单笔上下限复核: 入口 (PayOrderController) 已校验, 拉起三方前再兜一次
-        assertRechargeAmountInRange(request.getConsumeType(), request.getPayAmount());
+        // 充值类单笔上下限复核: 入口 (PayOrderController / CashPayService) 已按字典 ORDER_CONFIG 校验,
+        // 拉起三方前用同一份配置再兜一次 (未透传则回退默认 1~100000 元)
+        assertRechargeAmountInRange(request.getConsumeType(), request.getPayAmount(),
+                request.getRechargeMinAmount(), request.getRechargeMaxAmount());
         log.info("请求原始数据:{}", JSONUtil.toJsonStr(request));
         // 转化内部类
         PayReq req = new PayReq();
@@ -116,28 +118,55 @@ public class HuiFuMethod {
     }
 
     /**
-     * 充值类单笔金额上下限校验 (元口径, 含边界)
+     * 充值类单笔金额上下限校验 (元口径, 含边界) — 使用默认上下限
      *
-     * <p>仅约束 {@code RECHARGE}(渠道商采购金) 与 {@code SUPPLIER_RECHARGE}(供应商运营账户),
-     * 其余消费类型 (商品/课程等) 不受充值阈值限制。入口校验由
-     * {@code PayOrderController} 执行, 本方法作为拉起三方支付前的最后一道防线。</p>
+     * <p>等价 {@code assertRechargeAmountInRange(consumeType, payAmount, null, null)},
+     * 默认 1~100000 元; 字典未读到时走此重载</p>
      *
      * @param consumeType 支付用途
      * @param payAmount   支付金额
      * @throws PlatformException 越界抛 RECHARGE_AMOUNT_OUT_OF_RANGE, 文案含当前上下限
      */
     public static void assertRechargeAmountInRange(EarningsEnum.ConsumeType consumeType, Money payAmount) {
+        assertRechargeAmountInRange(consumeType, payAmount, null, null);
+    }
+
+    /**
+     * 充值类单笔金额上下限校验 (元口径, 含边界)
+     *
+     * <p>仅约束 {@code RECHARGE}(渠道商采购金) 与 {@code SUPPLIER_RECHARGE}(供应商运营账户),
+     * 其余消费类型 (商品/课程等) 不受充值阈值限制。上下限由调用方从字典
+     * {@code DictEnum.Key.ORDER_CONFIG} 读取 {@code rechargeMinAmount}/{@code rechargeMaxAmount}
+     * 后传入, 为空回退默认 1 / 100000 元; 配置下界大于上界时按默认值兜底并告警。
+     * 入口校验由 {@code PayOrderController} / {@code CashPayService#recharge} 执行,
+     * 本方法同时作为拉起三方支付前的最后一道防线。</p>
+     *
+     * @param consumeType 支付用途
+     * @param payAmount   支付金额
+     * @param minAmount   单笔最低金额 (元), 可为 null
+     * @param maxAmount   单笔最高金额 (元), 可为 null
+     * @throws PlatformException 越界抛 RECHARGE_AMOUNT_OUT_OF_RANGE, 文案含当前上下限
+     */
+    public static void assertRechargeAmountInRange(EarningsEnum.ConsumeType consumeType, Money payAmount,
+                                                   BigDecimal minAmount, BigDecimal maxAmount) {
         if (payAmount == null || consumeType == null || !consumeType.isRecharge()) {
             return;
         }
+        BigDecimal min = minAmount == null ? OrderConfigVO.DEFAULT_RECHARGE_MIN_AMOUNT : minAmount;
+        BigDecimal max = maxAmount == null ? OrderConfigVO.DEFAULT_RECHARGE_MAX_AMOUNT : maxAmount;
+        if (min.compareTo(max) > 0) {
+            // 配置写反不能把充值整个锁死: 告警并按默认区间兜底
+            log.warn("[finance][recharge] 字典 ORDER_CONFIG 充值上下限配置异常(min={}, max={}), 回退默认 {}~{}",
+                    min, max, OrderConfigVO.DEFAULT_RECHARGE_MIN_AMOUNT, OrderConfigVO.DEFAULT_RECHARGE_MAX_AMOUNT);
+            min = OrderConfigVO.DEFAULT_RECHARGE_MIN_AMOUNT;
+            max = OrderConfigVO.DEFAULT_RECHARGE_MAX_AMOUNT;
+        }
         BigDecimal amountYuan = BigDecimal.valueOf(payAmount.getCent()).movePointLeft(2);
-        if (amountYuan.compareTo(FinanceProperties.rechargeMinAmount) < 0
-                || amountYuan.compareTo(FinanceProperties.rechargeMaxAmount) > 0) {
+        if (amountYuan.compareTo(min) < 0 || amountYuan.compareTo(max) > 0) {
             // 显式格式化: 文案须为「...须在1元至100000元之间」, 不经 ErrorCode varargs 二次包装
             throw new PlatformException(FinanceErrorCode.RECHARGE_AMOUNT_OUT_OF_RANGE.getCode(),
                     StrUtil.format(FinanceErrorCode.RECHARGE_AMOUNT_OUT_OF_RANGE.getMessage(),
-                            plainYuan(FinanceProperties.rechargeMinAmount),
-                            plainYuan(FinanceProperties.rechargeMaxAmount)));
+                            plainYuan(min), plainYuan(max)));
         }
     }
 

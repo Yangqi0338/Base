@@ -4,12 +4,14 @@ import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 import com.newzkl.platform.base.biz.finance.application.pay.service.CashPayService;
 import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseConfigDomain;
+import com.newzkl.platform.base.biz.finance.domain.adapt.api.DictApi;
 import com.newzkl.platform.base.biz.finance.domain.hf.HuiFuMethod;
 import com.newzkl.platform.base.biz.finance.model.pay.res.RechargeOrderInfo;
 import com.newzkl.platform.base.common.ddd.model.constant.FinanceErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
+import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.OrderPayReq;
 import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuPayRes;
 import com.newzkl.platform.base.common.core.model.money.Money;
@@ -30,8 +32,10 @@ import java.math.BigDecimal;
  * 支付订单控制器
  *
  * <p>充值入口职责: 单笔金额上下限校验 (元口径) → 组装 {@link OrderPayReq} → 拉起三方支付。
- * 上下限取 {@code FinanceProperties#rechargeMinAmount/rechargeMaxAmount} (默认 1~100000 元,
- * 含边界), 与 {@link HuiFuMethod#pay} 拉起前的复核共用同一口径。</p>
+ * 上下限取字典 {@code DictEnum.Key.ORDER_CONFIG} 的 {@code rechargeMinAmount}/
+ * {@code rechargeMaxAmount} (单位元, 含边界; 旧字典缺键时回退默认 1~100000 元,
+ * 见 {@link OrderConfigVO#rechargeMinAmountOrDefault()}), 与 {@link HuiFuMethod#pay}
+ * 拉起前的复核共用同一份配置。</p>
  *
  * @author KC
  */
@@ -48,6 +52,7 @@ public class PayOrderController {
 
     private final CashPayService cashPayService;
     private final AccountPurseConfigDomain accountPurseConfigDomain;
+    private final DictApi dictApi;
 
     /**
      * 渠道商充值采购金
@@ -57,7 +62,8 @@ public class PayOrderController {
      * <p>注意: 旧实现校验的是配置里的 {@code minimumWithdrawalAmount} (最小提现金额) 而非
      * {@code minimumRechargeAmount}, 此处按旧行为原样迁移, 避免线上字典只配了提现阈值时改变准入。</p>
      *
-     * <p>先按 {@code FinanceProperties} 单笔充值上下限校验, 汇付拉起支付前再复核一次</p>
+     * <p>先按字典 {@code ORDER_CONFIG} 的单笔充值上下限校验 (单位元, 缺键回退 1~100000),
+     * 汇付拉起支付前再复核一次</p>
      *
      * @param rechargeAmount 充值金额 (元)
      * @param payType        支付方式 1:微信 2:支付宝
@@ -69,8 +75,8 @@ public class PayOrderController {
     public PlatformResult<HuiFuPayRes> channelRecharge(@PathVariable("amount") BigDecimal rechargeAmount,
                                                   @PathVariable("payType") PaymentEnum.PayType payType) {
         Money money = Money.of(rechargeAmount);
-        // 单笔上下限 (先于字典阈值, 与汇付拉起前复核同口径)
-        HuiFuMethod.assertRechargeAmountInRange(EarningsEnum.ConsumeType.RECHARGE, money);
+        // 单笔上下限 (先于渠道字典阈值, 与汇付拉起前复核同口径)
+        assertRechargeAmountInRange(EarningsEnum.ConsumeType.RECHARGE, money);
         // 渠道商字典最小充值阈值 (旧行为沿用 minimumWithdrawalAmount)
         ChannelConfigVO channelConfig = accountPurseConfigDomain.defaultChannelConfig();
         if (channelConfig != null && channelConfig.getMinimumWithdrawalAmount() != null
@@ -89,8 +95,8 @@ public class PayOrderController {
     /**
      * 供应商充值运营账户
      *
-     * <p>按 {@code FinanceProperties} 单笔充值上下限校验, 汇付拉起支付前再复核一次。
-     * orderInfo 沿用旧口径直接存充值金额字符串</p>
+     * <p>按字典 {@code ORDER_CONFIG} 的单笔充值上下限校验 (单位元, 缺键回退 1~100000),
+     * 汇付拉起支付前再复核一次。orderInfo 沿用旧口径直接存充值金额字符串</p>
      *
      * @param rechargeAmount 充值金额 (元)
      * @param payType        支付方式 1:微信 2:支付宝
@@ -102,12 +108,28 @@ public class PayOrderController {
     public PlatformResult<HuiFuPayRes> supplierRecharge(@PathVariable("rechargeAmount") BigDecimal rechargeAmount,
                                                    @PathVariable("payType") PaymentEnum.PayType payType) {
         Money money = Money.of(rechargeAmount);
-        HuiFuMethod.assertRechargeAmountInRange(EarningsEnum.ConsumeType.SUPPLIER_RECHARGE, money);
+        assertRechargeAmountInRange(EarningsEnum.ConsumeType.SUPPLIER_RECHARGE, money);
 
         OrderPayReq orderPayReq = buildOrderPayReq(EarningsEnum.ConsumeType.SUPPLIER_RECHARGE, money, payType);
         orderPayReq.setOrderInfo(rechargeAmount.toPlainString());
         orderPayReq.setGoodsInfo(EarningsEnum.ConsumeType.SUPPLIER_RECHARGE.getValue());
         return PlatformResult.success(cashPayService.orderPay(orderPayReq));
+    }
+
+    /**
+     * 按字典订单配置校验充值单笔上下限
+     *
+     * <p>字典读不到时 {@link DictApi#queryOrderConfig()} 已回填默认值 (1 / 100000 元),
+     * 因此这里不需要再兜空; 校验口径与 {@link HuiFuMethod#pay} 拉起前复核一致</p>
+     *
+     * @param consumeType 充值消费类型
+     * @param money       充值金额
+     * @throws PlatformException 越界抛 RECHARGE_AMOUNT_OUT_OF_RANGE
+     */
+    private void assertRechargeAmountInRange(EarningsEnum.ConsumeType consumeType, Money money) {
+        OrderConfigVO orderConfig = dictApi.queryOrderConfig();
+        HuiFuMethod.assertRechargeAmountInRange(consumeType, money,
+                orderConfig.getRechargeMinAmount(), orderConfig.getRechargeMaxAmount());
     }
 
     /**

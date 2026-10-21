@@ -1,7 +1,6 @@
 package com.newzkl.platform.base.biz.goods.application.goods.service.goods.impl;
 
 import com.newzkl.platform.base.biz.goods.application.goods.service.goods.GoodsQueryService;
-import com.newzkl.platform.base.biz.goods.domain.adapt.api.AccountBriefApi;
 import com.newzkl.platform.base.biz.goods.domain.spu.service.SpuDomain;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.biz.goods.model.goods.query.spu.SpuAttributeQuery;
@@ -11,19 +10,20 @@ import com.newzkl.platform.base.biz.goods.rpc.model.spu.SkuQuery;
 import com.newzkl.platform.base.common.ddd.facade.SpuQuery;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
-import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * 商品查询应用服务实现
  *
  * <p>SPU 主体 / SKU / 属性组装全部走 {@code SpuDomain}, 商品视频经素材关联表取内容域短视频,
  * 本层只做编排与视图拼装。</p>
+ *
+ * <p>供应商名称取 {@code spu.expand.accountName} 快照 (创建/修改时写入), 详情不再跨域实时查询;
+ * 展示销量 = 真实销量 ({@code spu.sell_num}) + 虚拟销量 ({@code expand.virtualSaleNum})。</p>
  *
  * <p><b>缺口清单 (TODO[capability-gap])</b> —— 仅影响 {@code needExtraInfo = true} 的附加字段,
  * 不影响 SPU 主体查询, 故不抛异常:</p>
@@ -47,12 +47,11 @@ public class GoodsQueryServiceImpl implements GoodsQueryService {
     private static final String INDUSTRY_NAME_NONE = "暂无";
 
     private final SpuDomain spuDomain;
-    private final AccountBriefApi accountBriefApi;
 
     /**
      * 查询 spu 详情
      *
-     * <p>组装顺序: SPU 主体 → SKU → 销售属性 → 参数属性 → 商品视频</p>
+     * <p>组装顺序: SPU 主体 → 销量 → SKU → 销售属性 → 参数属性 → 商品视频</p>
      *
      * @param spuId         spu 主键
      * @param needExtraInfo 是否需要额外信息 (行业名称 / 铺货标记, 当前为能力缺口)
@@ -67,9 +66,8 @@ public class GoodsQueryServiceImpl implements GoodsQueryService {
             throw new PlatformException(BaseErrorCode.CUSTOM, "记录不存在:" + spuId);
         }
 
-        // 供应商名称(expand.accountName)与列表同口径回填: 详情路径不经 fillAccountName,
-        // 不补则商品/审核详情的「供应商」列恒空 (审核列表已由 spuAuditPage 回填)
-        fillAccountName(spuVO);
+        // 对前端展示总销量 = 真实销量 (spu.sell_num) + 虚拟销量 (expand 快照)
+        spuVO.setSaleNum(resolveSaleNum(spuVO));
 
         // 组装 sku
         SkuQuery skuQuery = new SkuQuery();
@@ -96,22 +94,15 @@ public class GoodsQueryServiceImpl implements GoodsQueryService {
     }
 
     /**
-     * 回填详情单条的供应商名称
+     * 计算对外展示总销量
      *
-     * <p>与列表 {@code SpuDomainImpl#fillAccountName} 同一口径: 名称事实取 biz-account 实时
-     * nickname, 落 expand.accountName({@code @JsonUnwrapped} 平铺), 无命中保持原值</p>
-     *
-     * @param spuVO 商品视图, 原地填充
+     * @param spuVO 商品视图
+     * @return 真实销量 + 虚拟销量 (两者缺省按 0)
      */
-    private void fillAccountName(SpuVO spuVO) {
-        Long accountId = spuVO.getAccountId();
-        if (accountId == null) {
-            return;
-        }
-        Map<Long, String> nameMap = accountBriefApi.accountNameByIds(List.of(accountId));
-        if (nameMap != null && nameMap.get(accountId) != null) {
-            spuVO.getExpand().setAccountName(nameMap.get(accountId));
-        }
+    private int resolveSaleNum(SpuVO spuVO) {
+        int realSaleNum = spuVO.getSellNum() == null ? 0 : spuVO.getSellNum();
+        Integer virtual = spuVO.getExpand() == null ? null : spuVO.getExpand().getVirtualSaleNum();
+        return realSaleNum + (virtual == null ? 0 : virtual);
     }
 
     /**

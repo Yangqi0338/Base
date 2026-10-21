@@ -35,10 +35,12 @@ public class SpuDTO extends BaseDTO {
      */
     private AccountEnum.Identity identity;
     /**
-     * 商品类型 0:实物商品 1:课程 2:服务 (查询)
+     * 真实销量 (查询回显, 列 spu.sell_num)
+     *
+     * <p>由 DO 透传供详情/列表出参使用, 不接受前端入参覆盖
+     * (写入口在 controller 显式置空)</p>
      */
-    @NotNull(message = "goodsType?")
-    private Integer goodsType;
+    private Integer sellNum;
     @NotNull(message = "name?")
     private String name;
     /**

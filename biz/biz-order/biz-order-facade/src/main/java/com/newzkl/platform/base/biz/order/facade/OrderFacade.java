@@ -72,11 +72,14 @@ public interface OrderFacade {
      void orderChannelPay(OrderChannelPayRpcReq rpcReq);
 
     /**
-     * 批量修改订单状态
+     * 会员支付成功推进订单
+     *
+     * <p>逐单把 C 端待付款流转为渠道商待付款并写状态记录; 处于其他状态(如已关闭)的订单不流转、不写记录</p>
      *
      * @param rpcReq 交易单号列表
+     * @return 全部订单均完成流转返回 {@code true}; 列表为空或任一订单未流转返回 {@code false}
      */
-    void orderMemberPay(OrderMemberPayRpcReq rpcReq);
+    boolean orderMemberPay(OrderMemberPayRpcReq rpcReq);
 
     /**
      * 保存订单状态记录

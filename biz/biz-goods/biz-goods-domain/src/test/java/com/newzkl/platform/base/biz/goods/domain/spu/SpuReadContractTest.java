@@ -89,20 +89,22 @@ class SpuReadContractTest {
     }
 
     @Test
-    @DisplayName("商品列表 SpuVO: 销量同时下发 sellNum 与旧契约 saleNum")
-    void spuVo_shouldExposeSaleNumAlias() throws Exception {
+    @DisplayName("商品列表 SpuVO: 真实销量 sellNum 与总销量 saleNum 双键下发")
+    void spuVo_shouldExposeSaleNum() throws Exception {
         SpuVO vo = new SpuVO();
         vo.setId(2002L);
         vo.setName("测试商品");
         vo.setSellNum(7);
-
-        assertEquals(7, vo.getSaleNum());
+        vo.setSaleNum(12);
+        vo.getExpand().setVirtualSaleNum(5);
 
         JsonNode node = mapper.readTree(mapper.writeValueAsString(vo));
         assertEquals(7, node.get("sellNum").asInt());
-        // 旧 new-scm / 前端商品列表读的是 saleNum, 迁移改名后曾恒空
-        assertTrue(node.has("saleNum"), "出参应兼容旧字段名 saleNum");
-        assertEquals(7, node.get("saleNum").asInt());
+        // 旧 new-scm / 前端商品列表读的是 saleNum; 现为真实字段 = 真实销量 + 虚拟销量
+        assertTrue(node.has("saleNum"), "出参应下发旧字段名 saleNum");
+        assertEquals(12, node.get("saleNum").asInt());
+        // 虚拟销销量随 expand @JsonUnwrapped 平展
+        assertEquals(5, node.get("virtualSaleNum").asInt());
     }
 
     @Test
