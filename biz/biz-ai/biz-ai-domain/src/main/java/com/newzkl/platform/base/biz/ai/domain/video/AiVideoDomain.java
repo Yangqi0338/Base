@@ -47,11 +47,6 @@ public class AiVideoDomain {
     private static final String MESSAGE_SUBMIT_FAILED = "视频生成提交失败，营销金已退回";
 
     /**
-     * 视频生成模型/接口名(日志展示)
-     */
-    private static final String MODEL_VIDEO_API = "电商展示视频API";
-
-    /**
      * 输入摘要长度上限
      */
     private static final int SUMMARY_MAX_LENGTH = 200;
@@ -105,6 +100,19 @@ public class AiVideoDomain {
      */
     public List<AiModelConfigRes> availableModels() {
         return modelConfig.availableModels(AiEnum.ModelType.VIDEO);
+    }
+
+    /**
+     * 取模型名称(日志展示)
+     *
+     * @param modelId 模型 ID
+     * @return 模型名称, 模型不存在返回 null
+     */
+    private String modelName(Long modelId) {
+        if (modelId == null) {
+            return null;
+        }
+        return modelConfig.modelNames(List.of(modelId)).get(modelId);
     }
 
     /**
@@ -472,7 +480,7 @@ public class AiVideoDomain {
     private void recordCreateRejected(Long accountId, AiVideoGenerateReq req, String errorCode, String errorMsg) {
         try {
             callLogDomain.recordRejected(new AiTaskCallLogContext(AiEnum.TaskBizType.VIDEO, accountId, null,
-                    null, null, MODEL_VIDEO_API, Money.ZERO, Money.ZERO, null, null,
+                    null, null, modelName(req.getModelId()), Money.ZERO, Money.ZERO, null, null,
                     reqSummary(req), errorCode), errorMsg);
         } catch (Exception e) {
             log.warn("视频拦截日志落库失败 accountId={}, {}", accountId, e.getMessage());
@@ -520,9 +528,9 @@ public class AiVideoDomain {
      * @param errorCode 错误码
      * @return 日志上下文
      */
-    private static AiTaskCallLogContext taskContext(AiTaskDTO task, String errorCode) {
+    private AiTaskCallLogContext taskContext(AiTaskDTO task, String errorCode) {
         return new AiTaskCallLogContext(AiEnum.TaskBizType.VIDEO, task.getAccountId(), task.getTaskNo(),
-                task.getScene(), sceneValue(task.getScene()), MODEL_VIDEO_API,
+                task.getScene(), sceneValue(task.getScene()), modelName(task.getModelId()),
                 task.getModelCost(), task.getCost(), task.getQuantity(),
                 task.getProviderTaskId(), task.getRequestParams(), errorCode);
     }
