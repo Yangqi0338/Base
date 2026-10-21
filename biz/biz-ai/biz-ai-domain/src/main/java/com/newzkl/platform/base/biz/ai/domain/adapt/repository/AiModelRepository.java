@@ -59,6 +59,14 @@ public interface AiModelRepository {
     Page<AiModelDTO> findRunningByType(AiEnum.ModelType type);
 
     /**
+     * 统计指定能力类型下运行中的模型数量
+     *
+     * @param type 模型能力类型
+     * @return 运行中模型数, 无模型返回 0
+     */
+    int countRunningByType(AiEnum.ModelType type);
+
+    /**
      * 按 ID 集合批量查询模型
      *
      * <p>只回模型主体字段, 不装载场景配置</p>

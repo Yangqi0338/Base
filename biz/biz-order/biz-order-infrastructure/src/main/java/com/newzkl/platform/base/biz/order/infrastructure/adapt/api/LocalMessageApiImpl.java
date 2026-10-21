@@ -2,18 +2,14 @@ package com.newzkl.platform.base.biz.order.infrastructure.adapt.api;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
-import cn.hutool.core.util.StrUtil;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.LocalMessageApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.MarketApi;
 import com.newzkl.platform.base.biz.order.facade.model.order.OrderStateRecordRPC;
 import com.newzkl.platform.base.biz.order.facade.model.order.RefundOperationRecordRPC;
-import com.newzkl.platform.base.biz.order.infrastructure.dao.order.SkuOrderDAO;
-import com.newzkl.platform.base.biz.order.infrastructure.entity.SkuOrderDO;
 import com.newzkl.platform.base.biz.order.model.dto.RefundDTO;
 import com.newzkl.platform.base.biz.order.model.dto.SkuCountDTO;
 import com.newzkl.platform.base.biz.order.model.event.*;
 import com.newzkl.platform.base.biz.order.model.req.DeliverCommand;
-import com.newzkl.platform.base.biz.order.model.req.query.SkuOrderQuery;
 import com.newzkl.platform.base.biz.order.model.support.api.order.RefundPassEvent;
 import com.newzkl.platform.base.biz.order.model.vo.*;
 import com.newzkl.platform.base.common.core.model.money.Money;
@@ -31,7 +27,6 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 import java.util.*;
-import java.util.stream.Collectors;
 
 /**
  * {@code LocalMessageApi} 的基础设施实现
@@ -46,9 +41,6 @@ import java.util.stream.Collectors;
 @Component("orderLocalMessageApi")
 @RequiredArgsConstructor
 public class LocalMessageApiImpl implements LocalMessageApi {
-
-    /** SKU 订单(清零判定只读 sku_order 状态, 调用方无需跨领域反查) */
-    private final SkuOrderDAO skuOrderDAO;
 
     /** 市场关系出站端口: 售出事件携带商品归属市场快照 */
     private final MarketApi marketApi;
@@ -75,23 +67,6 @@ public class LocalMessageApiImpl implements LocalMessageApi {
         // 业务真实发生时间(BI 宽表 eventTime 口径): RefundDTO 无同名属性, 需手动透传
         refundPassEvent.setOccurredAt(occurredAt);
         MQUtil.send(MQ.Tag.REFUND_PASS, refundPassEvent);
-    }
-
-    @Override
-    public void publishRefundApply(Long refundId, Long orderId, Long supplierId, LocalDateTime occurredAt) {
-        // 业务时刻由调用方(售后申请流程)提供, 本层不再打戳: 日归档按业务时间路由
-        MQUtil.send(MQ.Tag.ORDER_REFUND_APPLY, new RefundApplyEvent(refundId, orderId, supplierId, occurredAt));
-        log.info("发起售后申请事件已投递 tag={} refundId={} orderId={} supplierId={}",
-                MQ.Tag.ORDER_REFUND_APPLY, refundId, orderId, supplierId);
-    }
-
-    @Override
-    public void publishRefundFinish(Long refundId, Long orderId, Long supplierId, Integer refundState,
-                                    LocalDateTime occurredAt) {
-        MQUtil.send(MQ.Tag.ORDER_REFUND_FINISH,
-                new RefundFinishEvent(refundId, orderId, supplierId, refundState, occurredAt));
-        log.info("售后结束事件已投递 tag={} refundId={} orderId={} supplierId={} refundState={}",
-                MQ.Tag.ORDER_REFUND_FINISH, refundId, orderId, supplierId, refundState);
     }
 
     @Override
@@ -284,37 +259,6 @@ public class LocalMessageApiImpl implements LocalMessageApi {
         List<SkuCountDTO> skuCountDTOList = TransferUtils.transfers(deliverCommand.getDeliverItemCommandList(), SkuCountDTO.class);
         MQUtil.send(MQ.Tag.ORDER_DELIVERY_EVENT, new OrderDeliveryEvent(orderVO.getOutOrderNo(), orderVO.getChannelId(), orderVO.getOrderType(),
                 skuCountDTOList, deliverCommand.getExpressCompanyName(), deliverCommand.getExpressNo()));
-    }
-
-    @Override
-    public void publishSupplyOrderDelivered(Long orderId, Long supplierId, LocalDateTime occurredAt) {
-        // 业务时刻由调用方(发货完成/退款通过流程)提供, 本层不再打戳: 日归档按业务时间路由
-        MQUtil.send(MQ.Tag.ORDER_SUPPLY_DELIVERED, new SupplyOrderDeliveredEvent(orderId, supplierId, occurredAt));
-        log.info("供货发货完成事件已投递 tag={} orderId={} supplierId={}",
-                MQ.Tag.ORDER_SUPPLY_DELIVERED, orderId, supplierId);
-    }
-
-    @Override
-    public void publishSupplyDeliveredIfCleared(Long orderId, String orderNo, Collection<Long> candidateSupplierIds,
-                                               LocalDateTime occurredAt) {
-        if (orderId == null || StrUtil.isBlank(orderNo) || CollUtil.isEmpty(candidateSupplierIds)) {
-            return;
-        }
-        // 该订单仍处于"待发货"的 SKU 行: 其供应商还没发完, 不能投清零事件(部分发货不算清零)
-        SkuOrderQuery pendingQuery = new SkuOrderQuery();
-        pendingQuery.setOrderNo(orderNo);
-        pendingQuery.setOrderState(OrderEnum.State.WAIT_DELIVERY);
-        Set<Long> pendingSupplierIds = skuOrderDAO.selectList(skuOrderDAO.getLw(pendingQuery)).stream()
-                .map(SkuOrderDO::getAccountId)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-        LocalDateTime eventTime = occurredAt != null ? occurredAt : LocalDateTime.now();
-        for (Long supplierId : new LinkedHashSet<>(candidateSupplierIds)) {
-            if (supplierId == null || pendingSupplierIds.contains(supplierId)) {
-                continue;
-            }
-            publishSupplyOrderDelivered(orderId, supplierId, eventTime);
-        }
     }
 
     @Override

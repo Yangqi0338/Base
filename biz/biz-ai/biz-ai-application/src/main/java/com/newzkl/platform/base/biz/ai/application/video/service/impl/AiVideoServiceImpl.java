@@ -2,12 +2,16 @@ package com.newzkl.platform.base.biz.ai.application.video.service.impl;
 
 import com.newzkl.platform.base.biz.ai.application.video.service.AiVideoService;
 import com.newzkl.platform.base.biz.ai.domain.video.AiVideoDomain;
+import com.newzkl.platform.base.biz.ai.model.model.AiModelConfigRes;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoGenerateRes;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoRuntimeConfigDTO;
+import com.newzkl.platform.base.biz.ai.model.video.AiVideoWalletRes;
 import com.newzkl.platform.base.common.core.ai.config.AiProperties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 /**
  * AI 生成视频应用服务实现
@@ -17,6 +21,16 @@ import org.springframework.stereotype.Service;
 public class AiVideoServiceImpl implements AiVideoService {
     private final AiVideoDomain domain;
     private final AiProperties properties;
+
+    @Override
+    public List<AiModelConfigRes> modelList() {
+        return domain.availableModels();
+    }
+
+    @Override
+    public AiVideoWalletRes wallet(Long accountId) {
+        return domain.wallet(accountId);
+    }
 
     @Override
     public AiVideoGenerateRes generate(Long accountId, AiVideoGenerateReq req) {

@@ -92,5 +92,17 @@ public final class ShowvideosVideoRes {
          */
         @Alias("video_url")
         private String videoUrl;
+
+        /**
+         * 失败类型
+         * @ext 供应商判失败时在 data 内给出, 顶层 message 恒为 success 不可用于定位
+         */
+        private String type;
+
+        /**
+         * 失败详情
+         * @ext 供应商判失败时在 data 内给出
+         */
+        private String message;
     }
 }

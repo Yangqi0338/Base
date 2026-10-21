@@ -182,4 +182,9 @@ public class RefundRepositoryImpl extends RepositorySupport implements RefundRep
                 )).build();
         return refundDAO.selectCount(refundDAO.getLw(query)).intValue();
     }
+
+    @Override
+    public Integer countRefund(RefundQuery refundQuery) {
+        return refundDAO.selectCount(refundDAO.getLw(refundQuery)).intValue();
+    }
 }

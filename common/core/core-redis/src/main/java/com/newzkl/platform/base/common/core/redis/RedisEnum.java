@@ -142,6 +142,8 @@ public class RedisEnum {
         BI_ADMIN_TREND(ModuleEnum.COMMON, "bi:admin:overview:trend", "平台近7日交易趋势缓存"),
         /** 平台本月累计缓存 */
         BI_ADMIN_MONTH_SUMMARY(ModuleEnum.COMMON, "bi:admin:overview:month", "平台本月累计缓存"),
+        /** AI 智能中心概览缓存 */
+        BI_ADMIN_AI_OVERVIEW(ModuleEnum.COMMON, "bi:admin:ai:overview", "AI 智能中心概览缓存"),
         /** 供应商首页概览缓存(%s=账号ID) */
         BI_SUPPLIER_OVERVIEW(ModuleEnum.COMMON, "bi:supplier:overview:%s", "供应商首页概览缓存(按账号)"),
         /** 供应商待办总览缓存(%s=账号ID) */

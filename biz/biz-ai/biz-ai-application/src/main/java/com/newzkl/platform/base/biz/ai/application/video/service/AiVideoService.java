@@ -1,12 +1,32 @@
 package com.newzkl.platform.base.biz.ai.application.video.service;
 
+import com.newzkl.platform.base.biz.ai.model.model.AiModelConfigRes;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoGenerateRes;
+import com.newzkl.platform.base.biz.ai.model.video.AiVideoWalletRes;
+
+import java.util.List;
 
 /**
  * AI 生成视频应用服务
  */
 public interface AiVideoService {
+
+    /**
+     * 查视频页可用模型与场景配置
+     *
+     * @return 可用模型列表, 含已启用场景的视频参数
+     */
+    List<AiModelConfigRes> modelList();
+
+    /**
+     * 查视频生成钱包概览
+     *
+     * @param accountId 当前账号
+     * @return 余额与各分辨率档单价
+     */
+    AiVideoWalletRes wallet(Long accountId);
+
     /**
      * 创建视频任务
      *

@@ -52,6 +52,7 @@ public interface OrderDAO extends BaseMapper<OrderDO> {
                 .notEmptyEq(OrderDO::getOrderType, orderQuery.getOrderType())
                 .notEmptyIn(OrderDO::getSpuId, orderQuery.getSpuIdList())
                 .notEmptyIn(OrderDO::getChannelId, orderQuery.getChannelIdList())
+                .notEmptyIn(OrderDO::getSupplierId, orderQuery.getSupplierIdList())
                 .notEmptyIn(OrderDO::getMemberId, orderQuery.getMemberIdList())
                 .notEmptyIn(OrderDO::getId, orderQuery.getOrderIdList())
                 .notEmptyIn(OrderDO::getOrderNo, orderQuery.getOrderNoList())

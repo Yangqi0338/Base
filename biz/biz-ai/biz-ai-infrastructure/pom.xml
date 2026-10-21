@@ -68,6 +68,11 @@
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>core-redis</artifactId>
         </dependency>
+        <!-- 生图/生视频任务创建后投递 AI 生成事件(MQUtil) -->
+        <dependency>
+            <groupId>com.newzkl.platform.Base.core</groupId>
+            <artifactId>core-mq-infrastructure</artifactId>
+        </dependency>
         <!-- Forest（蜂鸟 AI HTTP 客户端） -->
         <dependency>
             <groupId>com.dtflys.forest</groupId>

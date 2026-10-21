@@ -85,26 +85,14 @@ public final class AiModelSceneCapability {
     public static final int DETAIL_PAGE_SET_OUTPUT_COUNT = 5;
 
     /**
-     * 生视频允许的解说语言
-     * @ext 电商展示视频接口支持 中文/英文/韩文/日文/泰文
-     */
-    public static final Set<String> LANGUAGES = Set.of("中文", "英文", "韩文", "日文", "泰文");
-
-    /**
-     * 生视频允许的面向地域
-     * @ext 电商展示视频接口支持 中国/欧美/韩国/日本/泰国
-     */
-    public static final Set<String> AREAS = Set.of("中国", "欧美", "韩国", "日本", "泰国");
-
-    /**
-     * 生视频解说语言默认值
-     * @ext 请求未指定时取
+     * 生视频解说语言
+     * @ext 客户端不传, 服务端统一取该值; 电商展示视频接口支持 中文/英文/韩文/日文/泰文
      */
     public static final String LANGUAGE_DEFAULT = "中文";
 
     /**
-     * 生视频面向地域默认值
-     * @ext 请求未指定时取
+     * 生视频面向地域
+     * @ext 客户端不传, 服务端统一取该值; 电商展示视频接口支持 中国/欧美/韩国/日本/泰国
      */
     public static final String AREA_DEFAULT = "中国";
 

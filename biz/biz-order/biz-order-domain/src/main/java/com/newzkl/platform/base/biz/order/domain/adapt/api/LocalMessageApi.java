@@ -10,7 +10,6 @@ import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 
 import java.time.LocalDateTime;
-import java.util.Collection;
 import java.util.List;
 
 /**
@@ -48,33 +47,6 @@ public interface LocalMessageApi {
      * @param occurredAt 业务真实发生时间(退款通过时刻)
      */
     void sendRefundPassMessage(RefundDTO refund, LocalDateTime occurredAt);
-
-    /**
-     * 发布发起售后申请事件
-     *
-     * <p>语义 = 该供应商「进行中售后单」+1(一单一消息)。不承载收件人概念, 订阅方按 supplierId 归集</p>
-     *
-     * @param refundId   售后单主键
-     * @param orderId    订单主键(取 {@code refund.spuOrderId}, 值同交易单 id)
-     * @param supplierId 归属供应商账号(取自 refund.supplier_id)
-     * @param occurredAt 售后申请时刻(业务真实发生时间)
-     */
-    void publishRefundApply(Long refundId, Long orderId, Long supplierId, LocalDateTime occurredAt);
-
-    /**
-     * 发布售后结束事件
-     *
-     * <p>语义 = 该供应商「进行中售后单」-1。**只在售后单进入终态时调用**(已完成/已拒绝/已关闭);
-     * 中间态(待审核/待退货/退款中)不得调用, 否则口径会提前扣减</p>
-     *
-     * @param refundId    售后单主键
-     * @param orderId     订单主键(取 {@code refund.spuOrderId}, 值同交易单 id)
-     * @param supplierId  归属供应商账号(取自 refund.supplier_id)
-     * @param refundState 终态 code({@code RefundEnum.State}: 10/-2/-4), 供排查用
-     * @param occurredAt  进入终态时刻(业务真实发生时间)
-     */
-    void publishRefundFinish(Long refundId, Long orderId, Long supplierId, Integer refundState,
-                             LocalDateTime occurredAt);
 
     /**
      * 唤醒分润延迟消息
@@ -157,19 +129,6 @@ public interface LocalMessageApi {
     void publishOrderGoodsSold(OrderRes orderRes, LocalDateTime occurredAt);
 
     /**
-     * 发布供货发货完成事件(单个供应商)
-     *
-     * <p>与 {@link #publishOrderGoodsSold} 的"供货订单"口径同粒度("订单 × 供应商")的 -1 事件。调用方需自行确认
-     * 该供应商在该订单已无待发货行；「清零判定」通常直接用
-     * {@link #publishSupplyDeliveredIfCleared} 更省事</p>
-     *
-     * @param orderId    订单主键
-     * @param supplierId 归属供应商账号(取自 sku_order.supplier_id)
-     * @param occurredAt 业务真实发生时间(发货完成时刻 / 退款通过时刻)
-     */
-    void publishSupplyOrderDelivered(Long orderId, Long supplierId, LocalDateTime occurredAt);
-
-    /**
      * 发布供货商品退款事件
      *
      * <p>退款通过后按 SPU 聚合退款明细并投递(语义 = 该供应商该商品销量/销售额 -)。
@@ -179,22 +138,6 @@ public interface LocalMessageApi {
      * @param occurredAt 业务真实发生时间(退款通过时刻)
      */
     void publishSupplyGoodsSoldRefund(RefundDTO refund, LocalDateTime occurredAt);
-
-    /**
-     * 供货发货清零投递(生产端投影)
-     *
-     * <p>「等待发货」的 -1 侧: 该订单在这些供应商下**已无待发货 SKU 行**时, 逐供应商投
-     * {@link #publishSupplyOrderDelivered}(与 {@code order:goods:sold} 的"供货订单 +1"同粒度: 订单 × 供应商)。
-     * 平台发货完成与未发货行被退款关闭两处共用同一入口, "是否已清零"的判定只有一份; 清零判定内部
-     * 只读 sku_order 状态, 调用方无需为跨领域做任何反查</p>
-     *
-     * @param orderId              订单主键
-     * @param orderNo              交易单号
-     * @param candidateSupplierIds 本次动作涉及的供应商(本次发货完成的 SKU 行 / 被退款关闭的 SKU 行)
-     * @param occurredAt           业务真实发生时间, 为 null 时取当前时间
-     */
-    void publishSupplyDeliveredIfCleared(Long orderId, String orderNo, Collection<Long> candidateSupplierIds,
-                                        LocalDateTime occurredAt);
 
     /**
      * 发布结算完成事件

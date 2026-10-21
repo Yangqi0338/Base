@@ -45,18 +45,6 @@ public class AiVideoGenerateReq {
     private String prompt;
 
     /**
-     * 解说语言
-     * @ext 选填, 空取默认中文, 支持中文/英文/韩文/日文/泰文
-     */
-    private String language;
-
-    /**
-     * 面向地域
-     * @ext 选填, 空取默认中国, 支持中国/欧美/韩国/日本/泰国
-     */
-    private String area;
-
-    /**
      * 视频比例
      * @ext 16:9/4:3/1:1/3:4/9:16
      */

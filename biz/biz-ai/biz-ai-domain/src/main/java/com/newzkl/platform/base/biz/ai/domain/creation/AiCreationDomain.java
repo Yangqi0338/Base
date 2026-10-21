@@ -171,7 +171,7 @@ public class AiCreationDomain {
         if (video) {
             fillVideo(task, res);
         }
-        res.setErrorMsg(task.getErrorMsg());
+        res.setErrorMsg(task.getStatus() == AiEnum.TaskStatus.FAILED ? "当前服务繁忙，本次操作未产生费用，请稍后重试" : null);
         res.setCost(task.getCost());
         res.setMaterialUploaded(uploadedTaskNos.contains(task.getTaskNo()));
         res.setCreateTime(task.getCreateTime());

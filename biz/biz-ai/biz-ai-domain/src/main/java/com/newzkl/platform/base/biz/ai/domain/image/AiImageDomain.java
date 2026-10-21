@@ -8,6 +8,7 @@ import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiImageMetaApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiImageProviderApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiImageStorageApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiWalletApi;
+import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiGenerateEventApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiModelConfigApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiTaskRepository;
 import com.newzkl.platform.base.biz.ai.domain.calllog.AiTaskCallLogContext;
@@ -21,6 +22,7 @@ import com.newzkl.platform.base.biz.ai.model.image.AiImageMeta;
 import com.newzkl.platform.base.biz.ai.model.image.AiImagePrice;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageSubmitResult;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageWalletRes;
+import com.newzkl.platform.base.biz.ai.model.event.AiGenerateEvent;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelConfigRes;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneCapability;
 import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceDTO;
@@ -131,6 +133,7 @@ public class AiImageDomain {
     private final AiModelConfigApi modelConfigApi;
     private final AiMediaPriceDomain mediaPriceDomain;
     private final AiImageMetaApi imageMetaApi;
+    private final AiGenerateEventApi eventApi;
 
     /**
      * 查做图钱包概览
@@ -175,7 +178,7 @@ public class AiImageDomain {
      * @return 可用模型列表, 无可用模型返回空列表
      */
     public List<AiModelConfigRes> availableModels() {
-        return modelConfigApi.availableImageModels();
+        return modelConfigApi.availableModels(AiEnum.ModelType.IMAGE);
     }
 
     /**
@@ -226,6 +229,9 @@ public class AiImageDomain {
         AiTaskDTO task = buildTask(accountId, taskNo, req, command, quote);
         // 1) 落任务 + 预扣: 同一事务
         settlement.reserve(task, quote.getRevenue());
+        // 任务已落库即视为一次调用(后续失败/超时/拦截仍计入), 供 BI 统计
+        eventApi.publish(new AiGenerateEvent(BIZ_TYPE, taskNo, accountId, task.getModelId(), task.getScene(),
+                task.getQuantity(), LocalDateTime.now()));
         // 2) 调供应商: 必须在事务外, 否则后续任何回滚都会吞掉供应商已受理的任务, 平台白付模型成本
         SubmitOutcome outcome = submit(command, accountId, taskNo, quote);
         if (outcome.getProviderTaskId() == null) {

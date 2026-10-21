@@ -18,6 +18,17 @@ import java.time.LocalDateTime;
 @Service
 @RequiredArgsConstructor
 public class AiVideoSettlementDomain {
+
+    /**
+     * 扣减动账备注
+     */
+    private static final String REMARK_DEDUCT = "AI生视频预扣";
+
+    /**
+     * 返还动账备注
+     */
+    private static final String REMARK_REFUND = "AI生视频失败返还";
+
     private final AiTaskRepository tasks;
     private final AiVideoQuotaRepository quota;
     private final AiWalletApi wallet;
@@ -34,7 +45,7 @@ public class AiVideoSettlementDomain {
         if (existing != null) { return existing; }
         if (!quota.hold(task.getTaskNo())) { return null; }
         tasks.save(task);
-        wallet.deduct(task.getAccountId(), task.getCost(), task.getTaskNo(), "AI生视频预扣");
+        wallet.deduct(task.getAccountId(), task.getCost(), task.getTaskNo(), REMARK_DEDUCT);
         return task;
     }
 
@@ -83,7 +94,7 @@ public class AiVideoSettlementDomain {
         task.setStatus(AiEnum.TaskStatus.FAILED);
         task.setFinishTime(LocalDateTime.now());
         if (!update(task, expected)) { return false; }
-        wallet.refund(task.getAccountId(), task.getCost(), task.getTaskNo(), "AI生视频明确失败返还");
+        wallet.refund(task.getAccountId(), task.getCost(), task.getTaskNo(), REMARK_REFUND);
         quota.release(task.getTaskNo());
         return true;
     }
