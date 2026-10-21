@@ -85,8 +85,14 @@ public class RedisEnum {
         SMS_SEND_COUNT_MINUTE(ModuleEnum.COMMON, "sms_limit:minute", "短信分钟发送限制"),
         /** 短信小时发送限制 */
         SMS_SEND_COUNT_HOUR(ModuleEnum.COMMON, "sms_limit:hour", "短信小时发送限制"),
-        /** SMS */
+        /** 短信 IP 分钟发送限制, s = 客户端 IP */
+        SMS_SEND_COUNT_IP_MINUTE(ModuleEnum.COMMON, "sms_limit:ip:minute:%s", "短信 IP 分钟发送限制, s = 客户端 IP"),
+        /** 短信 IP 小时发送限制, s = 客户端 IP */
+        SMS_SEND_COUNT_IP_HOUR(ModuleEnum.COMMON, "sms_limit:ip:hour:%s", "短信 IP 小时发送限制, s = 客户端 IP"),
+        /** SMS (legacy Hash 存储, 已由 SMS_CODE 取代, 保留仅为兼容旧数据) */
         SMS(ModuleEnum.COMMON, "SMS:%s", "SMS"),
+        /** 短信验证码(String + TTL), s1 = 短信类型, s2 = 手机号 */
+        SMS_CODE(ModuleEnum.COMMON, "SMS_CODE:%s:%s", "短信验证码(String + TTL), s1 = 短信类型, s2 = 手机号"),
         /** 账号权限 code 列表缓存, s1 = client, s2 = 账号ID */
         ACCOUNT_PERM(ModuleEnum.COMMON, "perm:account:%s:%s", "账号权限 code 列表缓存, s1 = client, s2 = 账号ID"),
         /** 账号角色 code 列表缓存, s1 = client, s2 = 账号ID */

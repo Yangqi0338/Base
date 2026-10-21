@@ -17,6 +17,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,7 +47,25 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
         if (req.getAccountType() == null) {
             req.setAccountType(PurseEnum.User.getByRole(SecurityUtils.getIdentity()));
         }
-        return accountPurseRepository.queryAccountPurse(req);
+        List<AccountPurseVO> purseList = accountPurseRepository.queryAccountPurse(req);
+        purseList.forEach(this::fillSeatNum);
+        return purseList;
+    }
+
+    /**
+     * 回填商品位个数的整型出参
+     *
+     * <p>商品位账户复用 {@code amount}(Money) 装个数, <b>1 分 = 1 个</b>: 直接取分值作为席位数,
+     * 前端不再根据 Money 自行换算; 非商品位账户保持 null。</p>
+     *
+     * @param purseVO 账户视图, 原地填充
+     */
+    private void fillSeatNum(AccountPurseVO purseVO) {
+        if (purseVO == null || purseVO.getPurseType() != PurseEnum.Type.GOODS_SEAT) {
+            return;
+        }
+        Money amount = purseVO.getAmount();
+        purseVO.setSeatNum(Money.isNull(amount) ? 0 : Math.toIntExact(amount.getCent()));
     }
 
     @Override
@@ -156,12 +175,39 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
 
     @Override
     public Page<AccountPurseAlterRecordVO> queryAccountPurseAlterRecords(AccountPurseAlterRecordQuery req) {
-        return accountPurseRepository.queryAccountPurseAlterRecords(req);
+        Page<AccountPurseAlterRecordVO> page = accountPurseRepository.queryAccountPurseAlterRecords(req);
+        page.getRecords().forEach(this::fillSeatRecordDisplay);
+        return page;
     }
 
     @Override
     public Page<AccountPurseAlterRecordVO> queryChannelRollOutRecords(AccountPurseAlterRecordQuery req) {
-        return accountPurseRepository.queryChannelRollOutRecords(req);
+        Page<AccountPurseAlterRecordVO> page = accountPurseRepository.queryChannelRollOutRecords(req);
+        page.getRecords().forEach(this::fillSeatRecordDisplay);
+        return page;
+    }
+
+    /**
+     * 商品位流水出参口径: amount ×100 展示, 并回填整型席位数
+     *
+     * <p>商品位在库中按 <b>1 席 = 1 分</b> 存储; 展示口径按 "<b>100 分 = 1 席</b>" (1.0 = 1 个),
+     * 故 amount 放大 100 倍 (1 席存 1 分 → 出参 100 分 = "1.00"), 同时 seatNum 保留原始个数。
+     * 非商品位流水 (资金科目) 原样返回; 金额为空语义时 seatNum 记 0, amount 保持空不变。</p>
+     *
+     * @param record 变动记录, 原地填充
+     */
+    private void fillSeatRecordDisplay(AccountPurseAlterRecordVO record) {
+        if (record == null || record.getPurseType() != PurseEnum.Type.GOODS_SEAT) {
+            return;
+        }
+        Money amount = record.getAmount();
+        if (Money.isNull(amount)) {
+            record.setSeatNum(0);
+            return;
+        }
+        long seatCent = amount.getCent();
+        record.setSeatNum(Math.toIntExact(seatCent));
+        record.setAmount(Money.of(seatCent * 100));
     }
 
     @Override

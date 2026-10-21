@@ -24,6 +24,10 @@ import java.time.LocalDateTime;
 @EqualsAndHashCode(callSuper = true)
 @Data
 @TableName
+@TableIndexes({
+        // 手机号查询(注册判重/登录/改绑)恒带端, phone 置最左以命中组合索引并覆盖单列手机号查询
+        @TableIndex(name = "phone_client", fields = {"phone", "client"})
+})
 public class AccountDO extends BaseDO {
     /**
      * 主键ID
@@ -97,8 +101,8 @@ public class AccountDO extends BaseDO {
     private String yqm;
     /**
      * 手机号
+     * @ext 查询走类级组合索引 {@code phone_client}(phone 最左), 不再单列建索引
      */
-    @Index
     private String phone;
     /**
      * 头像

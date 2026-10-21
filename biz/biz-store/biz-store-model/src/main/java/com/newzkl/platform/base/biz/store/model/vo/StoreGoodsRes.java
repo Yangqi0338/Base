@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.store.model.vo;
 
+import cn.hutool.core.util.NumberUtil;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.newzkl.platform.base.common.core.model.money.Money;
@@ -68,7 +69,7 @@ public class StoreGoodsRes extends BaseRes {
      */
     private Integer sellNum;
     public Integer getSellNum() {
-        return sellNum + virtualSaleNum;
+        return NumberUtil.add(sellNum, virtualSaleNum).intValue();
     }
 
     /**

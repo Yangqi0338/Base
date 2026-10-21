@@ -36,5 +36,5 @@ public interface RecommendDomain {
      * @param type      推荐位类型
      * @return 推荐位商品列表
      */
-    List<RecommendGoodsVO> recommendList(Long accountId, RecommendEnum.Type type);
+    List<RecommendGoodsVO> recommendList(RecommendEnum.Type type);
 }

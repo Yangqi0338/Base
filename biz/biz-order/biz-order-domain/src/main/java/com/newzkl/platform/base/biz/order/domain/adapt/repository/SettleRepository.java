@@ -1,141 +1,225 @@
 package com.newzkl.platform.base.biz.order.domain.adapt.repository;
 
-
-
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.order.model.dto.SettleGoods;
-import com.newzkl.platform.base.biz.order.model.dto.SettleOrderWait;
+import com.newzkl.platform.base.biz.order.model.dto.SettleOrder;
+import com.newzkl.platform.base.biz.order.model.dto.SettleOrderItem;
 import com.newzkl.platform.base.biz.order.model.dto.SettleRecordDTO;
 import com.newzkl.platform.base.biz.order.model.dto.SettleRecordItemDTO;
-import com.newzkl.platform.base.biz.order.model.req.*;
-import com.newzkl.platform.base.biz.order.model.req.query.SettleGoodsQuery;
-import com.newzkl.platform.base.biz.order.model.req.query.SettleOrderWaitQuery;
+import com.newzkl.platform.base.biz.order.model.req.query.SettleOrderQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleRecordItemQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleRecordQuery;
-import com.newzkl.platform.base.biz.order.model.vo.*;
-import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
-import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.biz.order.model.vo.SettleRecordVO;
+import com.newzkl.platform.base.common.ddd.facade.SettlementConfigVO;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
 /**
-* 结算商品信息表
-* @author fang
-*/
+ * 结算仓储 (9402 重构后: 结算单 + 待结算订单两支)
+ *
+ * @author KC
+ */
 public interface SettleRepository {
+
+    // ==================== settle_record 结算单 ====================
+
     /**
-     * 结算记录表-值对象
-     * @param settleRecordId
-     * @return
+     * 结算单值对象
+     *
+     * @param settleRecordId 结算单ID
+     * @return 结算单; 无则 null
      */
     SettleRecordVO settleRecordVO(Long settleRecordId);
-    /**
-     * 结算记录表-值对象列表
-     * @param settleRecordQuery
-     * @return
-     */
-    Page<SettleRecordVO> settleRecordVOList(SettleRecordQuery settleRecordQuery);
-
-    List<SettleOrderWaitVO> queryWaitSettleOrderTimeNode(Long settleTimeNode);
 
     /**
-     * 查询商品待结算
-     * @param spuIds
-     * @return
-     */
-    List<SettleOrderWaitVO> queryWaitSettleOrder(List<Long> spuIds);
-    /**
-     * 结算商品信息表-创建
-     * @param settleGoods
-     * @return
-     */
-    Long settleGoodsSave(SettleGoods settleGoods);
-
-    /**
-     * 结算商品信息表-值对象列表
-     * @param settleGoodsQuery
-     * @return
-     */
-    Page<SettleGoodsVO> settleGoodsVOList(SettleGoodsQuery settleGoodsQuery);
-
-    /**
-     * 结算商品表修改 for 执行结算
+     * 按供应商 + 归属日期 + 类型查结算单 (一天一供应商一单)
+     *
      * @param supplierId 供应商ID
-     * @param spuId spuId
-     * @param settleMoney 结算金额
-     * @param settleSkuCount 结算商品数量
-     * @param nextSettlementTime 下次结算时间
+     * @param settleDate 归属结算日
+     * @param recordType 结算单类型 (0 正常 / 1 反向)
+     * @return 结算单; 无则 null
      */
-    boolean settleGoodsEditForExecuteSettle(Long supplierId, Long spuId, Money settleMoney, Integer settleSkuCount, LocalDateTime nextSettlementTime);
+    SettleRecordDTO settleRecordBySupplierAndDate(Long supplierId, LocalDate settleDate, Integer recordType);
+
     /**
-     * 结算商品表修改 for 执行空结算
-     * @param supplierId 供应商ID
-     * @param spuId spuId
-     * @param nextSettlementTime 下次结算时间
+     * 按归属日期 + 类型查全部结算单 (job 结算昨日用)
+     *
+     * @param settleDate 归属结算日
+     * @param recordType 结算单类型
+     * @return 结算单列表, 无则空列表
      */
-    boolean settleGoodsEditForExecuteEmptySettle(Long supplierId, Long spuId, LocalDateTime nextSettlementTime);
+    List<SettleRecordDTO> settleRecordListByDate(LocalDate settleDate, Integer recordType);
+
     /**
-     * 待结算订单修改 for 执行结算
-     * @param settleOrderWaitIdList 待结算订单ID
-     * @param settleState 结算状态
-     * @param settleTime 结算时间
-     * @param settleRecordId 结算记录ID
+     * 结算单分页
+     *
+     * @param query 查询条件
+     * @return 结算单分页
      */
-    int settleOrderWaitEditForExecuteSettle(List<Long> settleOrderWaitIdList, CommonEnum.YesOrNo settleState, LocalDateTime settleTime, Long settleRecordId);
+    Page<SettleRecordVO> settleRecordVOList(SettleRecordQuery query);
+
     /**
-     * 结算记录聚合保存
-     * @param settleRecord
+     * 结算单明细分页
+     *
+     * @param query 查询条件
+     * @return 明细分页
+     */
+    Page<SettleRecordItemDTO> settleRecordItemPage(SettleRecordItemQuery query);
+
+    /**
+     * 新增结算单
+     *
+     * @param settleRecord 结算单
      */
     void settleRecordSave(SettleRecordDTO settleRecord);
 
+    /**
+     * 更新结算单 (按主键)
+     *
+     * @param settleRecord 结算单
+     */
+    void settleRecordEdit(SettleRecordDTO settleRecord);
+
+    /**
+     * 删除结算单下全部明细 (重构前先清空再重建)
+     *
+     * @param settleRecordId 结算单ID
+     */
+    void settleRecordItemDeleteByRecordId(Long settleRecordId);
+
+    /**
+     * 批量保存结算单明细
+     *
+     * @param settleRecordItemList 明细列表
+     */
     void settleRecordItemSaveBatch(List<SettleRecordItemDTO> settleRecordItemList);
 
-    /**
-     * 待结算订单信息表-批量创建
-     * @param settleOrderWaitList
-     */
-    void settleOrderWaitSaveBatch(List<SettleOrderWait> settleOrderWaitList);
+    // ==================== settle_order 待结算订单 ====================
 
     /**
-     * 更新待结算运费时间节点
+     * 按订单 + 场景 + 反向键查待结算订单 (幂等 upsert 查重)
      *
-     * @param orderNo 交易单号
-     * @param settleNodeTime 结算时间节点
+     * @param orderNo     交易单号
+     * @param settleScene 结算场景
+     * @param reverseRef  反向关联键
+     * @return 待结算订单; 无则 null
      */
-    void alterWaitSettleFreightTimeNode(String orderNo, Long settleNodeTime);
-
-    Page<SettleRecordItemDTO> settleRecordItemPage(SettleRecordItemQuery settleRecordItemQuery);
-
-    List<SettleOrderWaitVO> settleTypeList(SettleTypeListReq settleTypeList);
+    SettleOrder settleOrderByOrderScene(String orderNo, Integer settleScene, Long reverseRef);
 
     /**
-     * 查询供应商结算延迟天数(periodSetConfig.orderTypeDay), 用于结算类型2的N天后结算
-     *
-     * @param supplierId 供应商ID
-     * @return 延迟天数
-     */
-    Integer querySupplierSettleConfig(Long supplierId);
-
-    /**
-     * 按条件查询待结算订单
-     *
-     * <p>供售后阶段判定 (按 orderNo + skuId) 与反向结算单幂等查重 (按 refundId + skuId + type=2) 使用。</p>
+     * 按条件查待结算订单
      *
      * @param query 查询条件
-     * @return 待结算订单值对象列表, 无匹配返回空列表
+     * @return 待结算订单列表
      */
-    List<SettleOrderWaitVO> querySettleOrderWait(SettleOrderWaitQuery query);
+    List<SettleOrder> settleOrderList(SettleOrderQuery query);
 
     /**
-     * 撤销 (逻辑删除) 待结算订单
+     * 按供应商 + 归属日期 + 场景查待结算订单
      *
-     * <p>仅删除 still 未结算 (settle_state=0) 且类型在 {@code typeList} 内的行, 幂等:
-     * 行已被删除或已结算时影响行数为 0。已结算行不允许撤销, 应走反向结算单。</p>
-     *
-     * @param settleOrderWaitIdList 待结算订单ID集合
-     * @param typeList              允许撤销的结算类型集合 (0 商品 / 1 运费)
-     * @return 实际撤销行数
+     * @param supplierId  供应商ID
+     * @param settleDate  归属结算日
+     * @param settleScene 结算场景
+     * @return 待结算订单列表
      */
-    int revokeWaitSettleOrder(List<Long> settleOrderWaitIdList, List<Integer> typeList);
+    List<SettleOrder> settleOrderListBySupplierDate(Long supplierId, LocalDate settleDate, Integer settleScene);
+
+    /**
+     * 按交易单号查全部待结算订单 (正向 + 反向)
+     *
+     * @param orderNo 交易单号
+     * @return 待结算订单列表
+     */
+    List<SettleOrder> settleOrderListByOrderNo(String orderNo);
+
+    /**
+     * 保存/更新待结算订单
+     *
+     * @param settleOrder 待结算订单
+     * @return 主键
+     */
+    Long settleOrderSave(SettleOrder settleOrder);
+
+    /**
+     * 回填待结算订单归属日期、结算类型与驱动节点
+     *
+     * @param settleOrderId 待结算订单ID
+     * @param settleDate    归属结算日
+     * @param settleType    结算类型快照
+     * @param triggerNode   驱动节点
+     * @return 影响行数
+     */
+    int settleOrderEditSettleDate(Long settleOrderId, LocalDate settleDate, Integer settleType, Integer triggerNode);
+
+    /**
+     * 批量更新待结算订单结算状态 (CAS: 仅 state=0 可改)
+     *
+     * @param settleOrderIdList 待结算订单ID集合
+     * @param settleState       目标状态
+     * @param settleRecordId    结算单ID
+     * @param settleTime        结算时间
+     * @return 影响行数
+     */
+    int settleOrderEditSettleState(List<Long> settleOrderIdList, Integer settleState, Long settleRecordId, LocalDateTime settleTime);
+
+    /**
+     * 回填待结算订单所属结算单ID (未结算但已 append 到当日结算单时)
+     *
+     * @param settleOrderIdList 待结算订单ID集合
+     * @param settleRecordId    结算单ID
+     * @return 影响行数
+     */
+    int settleOrderEditRecordId(List<Long> settleOrderIdList, Long settleRecordId);
+
+    /**
+     * 批量保存待结算订单明细
+     *
+     * @param settleOrderItemList 明细列表
+     */
+    void settleOrderItemSaveBatch(List<SettleOrderItem> settleOrderItemList);
+
+    /**
+     * 查待结算订单明细
+     *
+     * @param settleOrderId 待结算订单ID
+     * @return 明细列表
+     */
+    List<SettleOrderItem> settleOrderItemList(Long settleOrderId);
+
+    /**
+     * 按交易单号 + SKU 查明细 (售后阶段判定)
+     *
+     * @param orderNo 交易单号
+     * @param skuId   SKU ID
+     * @return 明细列表
+     */
+    List<SettleOrderItem> settleOrderItemListByOrderSku(String orderNo, Long skuId);
+
+    /**
+     * 删除待结算订单下指定 SKU 的明细 (售后未结算撤销)
+     *
+     * @param settleOrderId 待结算订单ID
+     * @param skuId         SKU ID
+     * @return 影响行数
+     */
+    int settleOrderItemDeleteBySku(Long settleOrderId, Long skuId);
+
+    /**
+     * 按来源删除待结算订单明细 (节点重放时先删后建, 保证幂等)
+     *
+     * @param settleOrderId 待结算订单ID
+     * @param itemSource    明细来源 (0 商品 / 1 运费 / 2 售后冲正)
+     * @param refundId      售后单ID (冲正行; 非冲正传 null)
+     * @return 影响行数
+     */
+    int settleOrderItemDeleteBySource(Long settleOrderId, Integer itemSource, Long refundId);
+
+    /**
+     * 查询供应商完整结算配置
+     *
+     * @param supplierId 供应商ID
+     * @return 结算配置; 无则 null
+     */
+    SettlementConfigVO querySupplierSettlementConfig(Long supplierId);
 }

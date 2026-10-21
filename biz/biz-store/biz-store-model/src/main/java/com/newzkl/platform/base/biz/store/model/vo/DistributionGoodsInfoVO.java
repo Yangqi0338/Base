@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.store.model.vo;
 
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
 import lombok.Data;
 
 /**
@@ -52,6 +53,6 @@ public class DistributionGoodsInfoVO {
      */
     private Money unitPrice;
 
-    private String source;
+    private StoreGoodsEnum.Source source;
 
 }

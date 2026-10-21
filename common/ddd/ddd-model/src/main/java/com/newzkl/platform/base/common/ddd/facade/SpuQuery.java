@@ -135,13 +135,14 @@ public class SpuQuery extends BizPageQuery implements Serializable {
         /** 默认 */
         DEFAULT(1, "id"),
         /**
-         * 销量 (真实+虚拟)
+         * 销量 (真实值, 不含虚拟销量)
          *
-         * <p>真实销量列为 {@code spu.sell_num} (旧迁移 V1_0_0_261008092601000 已由 sale_num 改名);
-         * 虚拟销量在 Base 无独立列, 落 {@code spu.expand} JSON, 故用 JSON 取值叠加。
+         * <p>用户裁决 (94): 查询/排序统一按真实销量列 {@code spu.sell_num}
+         * (旧迁移 V1_0_0_261008092601000 已由 sale_num 改名); 虚拟销量仅在出参
+         * {@code SpuVO.getSellNum()} 充血相加, 不参与排序。
          * 旧表达式 {@code (sale_num + virtual_sale_num)} 的两列均已不存在, 直接使用会 SQL 报错。</p>
          */
-        SALE_NUM(2, "(sell_num + IFNULL(CAST(JSON_UNQUOTE(JSON_EXTRACT(expand, '$.virtualSaleNum')) AS SIGNED), 0))"),
+        SALE_NUM(2, "sell_num"),
         /** 供应商价格 */
         SUPPLIER_PRICE(3, "supply_price"),
         /** 利润 */

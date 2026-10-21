@@ -76,8 +76,8 @@ public class RecommendDomainImpl implements RecommendDomain {
     }
 
     @Override
-    public List<RecommendGoodsVO> recommendList(Long accountId, RecommendEnum.Type type) {
-        List<RecommendGoodsDTO> recommendList = recommendRepository.listByAccountAndType(accountId, type);
+    public List<RecommendGoodsVO> recommendList(RecommendEnum.Type type) {
+        List<RecommendGoodsDTO> recommendList = recommendRepository.listByAccountAndType(null, type);
         if (recommendList.isEmpty()) {
             return List.of();
         }

@@ -1,35 +1,35 @@
 package com.newzkl.platform.base.biz.order.domain.service.impl;
 
-
-import cn.hutool.core.date.DateTime;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.toolkit.ObjectUtils;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.LocalMessageApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.SettleRepository;
 import com.newzkl.platform.base.biz.order.domain.service.SettleDomain;
-import com.newzkl.platform.base.biz.order.model.dto.*;
+import com.newzkl.platform.base.biz.order.model.dto.SettleOrder;
+import com.newzkl.platform.base.biz.order.model.dto.SettleOrderItem;
+import com.newzkl.platform.base.biz.order.model.dto.SettleRecordDTO;
+import com.newzkl.platform.base.biz.order.model.dto.SettleRecordItemDTO;
 import com.newzkl.platform.base.biz.order.model.enums.RefundSettleStateEnum;
+import com.newzkl.platform.base.biz.order.model.enums.SettleOrderNodeEnum;
 import com.newzkl.platform.base.biz.order.model.enums.SettleRecordTypeEnum;
-import com.newzkl.platform.base.biz.order.model.req.FreightSettleOrderWaitCommand;
 import com.newzkl.platform.base.biz.order.model.req.ReverseSettleCommand;
-import com.newzkl.platform.base.biz.order.model.req.SettleGoodsCommand;
-import com.newzkl.platform.base.biz.order.model.req.SettleOrderWaitCommand;
-import com.newzkl.platform.base.biz.order.model.req.SettleTypeListReq;
-import com.newzkl.platform.base.biz.order.model.req.query.SettleGoodsQuery;
-import com.newzkl.platform.base.biz.order.model.req.query.SettleOrderWaitQuery;
+import com.newzkl.platform.base.biz.order.model.req.SettleOrderItemCommand;
+import com.newzkl.platform.base.biz.order.model.req.SettleOrderNodeCommand;
+import com.newzkl.platform.base.biz.order.model.req.query.SettleOrderQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleRecordItemQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleRecordQuery;
 import com.newzkl.platform.base.biz.order.model.res.RevokeWaitSettleRes;
 import com.newzkl.platform.base.biz.order.model.res.ReverseSettleRes;
-import com.newzkl.platform.base.biz.order.model.vo.*;
-import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.biz.order.model.vo.ExecuteSettleRes;
+import com.newzkl.platform.base.biz.order.model.vo.RefundSettleStateVO;
+import com.newzkl.platform.base.biz.order.model.vo.SettleOrderItemVO;
+import com.newzkl.platform.base.biz.order.model.vo.SettleRecordItemVO;
+import com.newzkl.platform.base.biz.order.model.vo.SettleRecordVO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
-import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessCodeUtil;
@@ -42,524 +42,195 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.*;
-import java.util.function.Function;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
-* 结算商品信息表
-* @author fang
-*/
+ * 结算领域服务实现 (9402: settle_order/item + 按日结算单)
+ *
+ * <p>口径: 结算单只含货款/运费/退款 (不含服务费/优惠); 运费归供应商 (发货垫付);
+ * 结算类型复用 ORDER_SUCCESS/RECEIVE/COMPLETE_DELAY, 不新增收货后N天档。</p>
+ *
+ * @author KC
+ */
 @Service
 @RequiredArgsConstructor
 public class SettleDomainImpl implements SettleDomain {
 
     /**
-     * 待结算类型: 商品
+     * 结算场景: 正向
      */
-    private static final int SETTLE_WAIT_TYPE_GOODS = 0;
+    private static final int SCENE_FORWARD = 0;
     /**
-     * 待结算类型: 运费
+     * 结算场景: 售后反向
      */
-    private static final int SETTLE_WAIT_TYPE_FREIGHT = 1;
+    private static final int SCENE_REVERSE = 1;
     /**
-     * 待结算类型: 售后冲正 (反向结算)
+     * 结算状态: 待结算
      */
-    private static final int SETTLE_WAIT_TYPE_REVERSE = 2;
+    private static final int STATE_PENDING = 0;
+    /**
+     * 结算状态: 已结算
+     */
+    private static final int STATE_SETTLED = 1;
+    /**
+     * 结算状态: 已撤销
+     */
+    private static final int STATE_REVOKED = 2;
+    /**
+     * 明细来源: 商品
+     */
+    private static final int SOURCE_GOODS = 0;
+    /**
+     * 明细来源: 运费
+     */
+    private static final int SOURCE_FREIGHT = 1;
+    /**
+     * 明细来源: 售后冲正
+     */
+    private static final int SOURCE_REVERSE = 2;
 
     private final SettleRepository settleRepository;
     private final LocalMessageApi localMessageApi;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Long settleGoodsSave(SettleGoodsCommand settleGoodsCommand) {
-        SettleGoods settleGoods = TransferUtils.transfer(settleGoodsCommand, SettleGoods::new);
-        settleGoods.init();
-        return settleRepository.settleGoodsSave(settleGoods);
+    public Long saveSettleOrderOnNode(SettleOrderNodeCommand command) {
+        checkNodeCommand(command);
+        if (SettleOrderNodeEnum.CANCEL == command.getNode()) {
+            revokeSettleOrder(command.getOrderNo(), command.getRemark());
+            SettleOrder canceled = settleRepository.settleOrderByOrderScene(command.getOrderNo(), SCENE_FORWARD, 0L);
+            return canceled == null ? null : canceled.getId();
+        }
+        SettleOrder settleOrder = settleRepository.settleOrderByOrderScene(command.getOrderNo(), SCENE_FORWARD, 0L);
+        boolean isNew = settleOrder == null;
+        if (isNew) {
+            settleOrder = new SettleOrder();
+        }
+        settleOrder.setSupplierId(command.getSupplierId());
+        settleOrder.setOrderNo(command.getOrderNo());
+        settleOrder.setSettleScene(SCENE_FORWARD);
+        settleOrder.setReverseRef(0L);
+        if (isNew) {
+            settleOrder.setSettleState(STATE_PENDING);
+        }
+        // 结算类型: 显式传入 > 存量快照 > 供应商当前配置
+        Integer settleTypeCode = resolveSettleTypeCode(command.getSupplierId(), command.getSettleType(),
+                settleOrder.getSettleType());
+        settleOrder.setSettleType(settleTypeCode);
+        settleOrder.setTriggerNode(command.getNode().getCode());
+        settleOrder.setSettleDate(resolveSettleDate(command, settleOrder, settleTypeCode));
+        if (StrUtil.isNotBlank(command.getRemark())) {
+            settleOrder.setRemark(command.getRemark());
+        }
+        Long settleOrderId = settleRepository.settleOrderSave(settleOrder);
+        settleOrder.setId(settleOrderId);
+        // 明细: 节点重放时按来源先删后建 (幂等)
+        if (ObjectUtils.isNotEmpty(command.getItems())) {
+            replaceOrderItems(settleOrder, command.getItems());
+        }
+        // 汇总金额并由 item 回填订单级金额
+        rebuildOrderAmounts(settleOrder);
+        settleRepository.settleOrderSave(settleOrder);
+        // 已有归属日期 → 追加到对应日期结算单
+        if (settleOrder.getSettleDate() != null) {
+            appendSettlement(settleOrder);
+        }
+        return settleOrderId;
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public ExecuteSettleRes executeSettle(Long supplierId, SettlementConfigVO settlementConfigRpcVO, List<SettleGoodsVO> settleGoodsVOList, LocalDateTime settleTime) {
-        ExecuteSettleRes res = new ExecuteSettleRes();
-        if (settlementConfigRpcVO.getOrderType().getCode() > 1){
-            return res;
+    public void appendSettlement(SettleOrder settleOrder) {
+        if (settleOrder == null || settleOrder.getSupplierId() == null || settleOrder.getSettleDate() == null) {
+            return;
         }
-        // 查询待结算订单
-        List<Long> spuIdList = settleGoodsVOList.stream().map(SettleGoodsVO::getSpuId).collect(Collectors.toList());
-        Map<Long, SettleGoodsVO> settleGoodsVOMap = settleGoodsVOList.stream().collect(Collectors.toMap(SettleGoodsVO::getSpuId, Function.identity()));
-        List<SettleOrderWaitVO> settleOrderWaitVOList = settleRepository.queryWaitSettleOrder(spuIdList);
-        if(ObjectUtil.isEmpty(settleOrderWaitVOList)){
-            // 更新结算商品信息表
-            for (Long spuId : spuIdList) {
-                SettleGoodsVO settleGoodsVO = settleGoodsVOMap.get(spuId);
-                LocalDateTime nextSettleTime = getNextSettleTime(settleGoodsVO, settlementConfigRpcVO);
-                boolean result = settleRepository.settleGoodsEditForExecuteEmptySettle(supplierId, spuId, nextSettleTime);
-                if(!result){
-                    ThrowsException.exception(BaseErrorCode.PARAM, "供应商商品结算配置不存在:supplierId:"+supplierId+":spuId:"+spuId);
-                }
-            }
-            return res;
-        }
-        // 正向待结算行 (type=0/1, 含历史 type 为空) 与反向行 (type=2) 分离: 反向行单独出反向结算单
-        List<SettleOrderWaitVO> goodsWaitList = settleOrderWaitVOList.stream()
-                .filter(item -> item.getType() == null || SETTLE_WAIT_TYPE_REVERSE != item.getType())
-                .collect(Collectors.toList());
-        List<SettleOrderWaitVO> reverseWaitList = settleOrderWaitVOList.stream()
-                .filter(item -> item.getType() != null && SETTLE_WAIT_TYPE_REVERSE == item.getType())
-                .collect(Collectors.toList());
-        Money netSettleMoney = Money.ZERO;
-        // 正向结算: 商品 + 运费
-        if (ObjectUtils.isNotEmpty(goodsWaitList)) {
-            ExecuteSettleRes normalRes = settleNormalOrderWait(supplierId, settleGoodsVOList, settleGoodsVOMap, goodsWaitList, settlementConfigRpcVO, settleTime);
-            netSettleMoney = netSettleMoney.add(normalRes.getSettleMoneyTotal());
-            res.setSettleRecordCode(normalRes.getSettleRecordCode());
-        }
-        // 售后冲正: 生成独立反向结算单 (金额为负), 与原单净额即为实际应结额
-        if (ObjectUtils.isNotEmpty(reverseWaitList)) {
-            ExecuteSettleRes reverseRes = settleReverseOrderWait(supplierId, reverseWaitList, settleTime);
-            netSettleMoney = netSettleMoney.add(reverseRes.getSettleMoneyTotal());
-            res.setReverseSettleRecordCode(reverseRes.getSettleRecordCode());
-            res.setReverseSettleMoneyTotal(reverseRes.getSettleMoneyTotal());
-            if (StrUtil.isBlank(res.getSettleRecordCode())) {
-                res.setSettleRecordCode(reverseRes.getSettleRecordCode());
-            }
-        }
-        res.setSettleMoneyTotal(netSettleMoney);
-        return res;
-    }
-
-    /**
-     * 正向结算 (商品 + 运费)
-     *
-     * <p>按 SPU 汇总 pending 待结算行生成正常结算单, 并推进 {@code settle_goods} 下次结算时间;
-     * 成功后把本批待结算行置为已结算并回填结算单 ID。</p>
-     *
-     * @param supplierId            供应商 ID
-     * @param settleGoodsVOList     本批待结算商品计划
-     * @param settleGoodsVOMap      SPU → 结算计划
-     * @param goodsWaitList         正向待结算行 (type=0/1)
-     * @param settlementConfigRpcVO 供应商结算配置
-     * @param settleTime            结算时间
-     * @return 正常结算单号与正向结算金额
-     */
-    private ExecuteSettleRes settleNormalOrderWait(Long supplierId, List<SettleGoodsVO> settleGoodsVOList,
-                                                   Map<Long, SettleGoodsVO> settleGoodsVOMap,
-                                                   List<SettleOrderWaitVO> goodsWaitList,
-                                                   SettlementConfigVO settlementConfigRpcVO,
-                                                   LocalDateTime settleTime) {
-        Long settleRecordId = SnowflakeGenerator.getSnowflakeId();
-        // 准备数据
-        Money settleMoneyTotal = Money.ZERO;
-        Money settleGoodsTotal = Money.ZERO;
-        Money settleFreightTotal = Money.ZERO;
-        Integer settleSkuCountTotal = 0;
-        List<Long> spuIdList = settleGoodsVOList.stream().map(SettleGoodsVO::getSpuId).collect(Collectors.toList());
-        // 组装待结算商品信息
-        Map<Long, Money> spuMoney = new HashMap<>();
-        Map<Long, Integer> spuSkuCount = new HashMap<>();
-        List<Long> settleOrderWaitIdList = goodsWaitList.stream().map(SettleOrderWaitVO::getId).collect(Collectors.toList());
-        //商品待结算记录
-        Map<Long, List<SettleOrderWaitVO>> spuSettleOrderWaitVOMap = goodsWaitList.stream()
-                .collect(Collectors.groupingBy(SettleOrderWaitVO::getSpuId));
-        List<SettleRecordItemDTO> settleRecordItems = new ArrayList<>();
-        //处理商品结算
-        for (Long spuId : spuSettleOrderWaitVOMap.keySet()) {
-            // 准备结算信息
-            int spuSettleSkuCount = 0;
-            Money spuSettleMoney = Money.ZERO;
-            List<SettleOrderWaitVO> spuSettleOrderWaitVOList = spuSettleOrderWaitVOMap.get(spuId);
-            Map<Integer, List<SettleOrderWaitVO>> collect = spuSettleOrderWaitVOList.stream()
-                    .collect(Collectors.groupingBy(item -> item.getType() == null ? SETTLE_WAIT_TYPE_GOODS : item.getType()));
-            List<SettleOrderWaitVO> skuOrder = collect.get(SETTLE_WAIT_TYPE_GOODS);
-            List<SettleOrderWaitVO> freight = collect.get(SETTLE_WAIT_TYPE_FREIGHT);
-            //处理 skuOrder
-            List<Map<String,Object>> skuSettleInfos = new ArrayList<>();
-            if(ObjectUtils.isNotEmpty(skuOrder)){
-                List<SettleOrderWaitVO> collect1 = skuOrder.stream().filter(item -> item.getRefundState() == null || item.getRefundState() == RefundEnum.State.CHANNEL_WAIT).collect(Collectors.toList());
-                if(ObjectUtils.isNotEmpty(collect1)){
-                    Map<Long, List<SettleOrderWaitVO>> skuOrderMap = collect1.stream().collect(Collectors.groupingBy(SettleOrderWaitVO::getSkuId));
-                    for (Long skuId : skuOrderMap.keySet()) {
-                        List<SettleOrderWaitVO> skuOrders = skuOrderMap.get(skuId);
-                        Map<String,Object> skuSettleInfo = new HashMap<>();
-                        int skuNum = skuOrders.stream().mapToInt(SettleOrderWaitVO::getSkuCount).sum();
-                        Money skuAmount = Money.sumBy(skuOrders, SettleOrderWaitVO::getOrderMoney);
-                        String skuName = skuOrders.get(0).getSkuName();
-                        skuSettleInfo.put("skuName",skuName);
-                        skuSettleInfo.put("skuNum",skuNum);
-                        skuSettleInfo.put("skuAmount",skuAmount);
-                        skuSettleInfos.add(skuSettleInfo);
-                        spuSettleSkuCount = spuSettleSkuCount + skuNum;
-                        spuSettleMoney = spuSettleMoney.add(skuAmount);
-                        settleGoodsTotal = settleGoodsTotal.add(skuAmount);
-                    }
-                }
-            }
-            //处理 freight
-            Money spuFreightAmount = Money.ZERO;
-            if (freight != null && freight.size() > 0){
-                spuFreightAmount = Money.sumBy(freight, SettleOrderWaitVO::getOrderMoney);
-            }
-            //聚合
-            SettleOrderWaitVO settleOrderWaitVO1 = spuSettleOrderWaitVOList.get(0);
-            SettleRecordItemDTO settleRecordItem = new SettleRecordItemDTO();
-            settleRecordItem.setId(SnowflakeGenerator.getSnowflakeId());
-            settleRecordItem.setSettleRecordId(settleRecordId);
-            settleRecordItem.setSpuId(spuId);
-            settleRecordItem.setSpuName(settleOrderWaitVO1.getSpuName());
-            settleRecordItem.setSpuImg(settleOrderWaitVO1.getSpuImg());
-            settleRecordItem.setSkuSettleDetail(JSONUtil.toJsonStr(skuSettleInfos));
-            settleRecordItem.setSettleMoney(spuSettleMoney);
-            settleRecordItem.setSpuFreight(spuFreightAmount);
-            settleRecordItem.setSettleGoodsNum(spuSettleSkuCount);
-            settleRecordItems.add(settleRecordItem);
-            spuMoney.put(spuId, spuSettleMoney);
-            spuSkuCount.put(spuId, spuSettleSkuCount);
-            settleMoneyTotal = settleMoneyTotal.add(spuSettleMoney).add(settleRecordItem.getSpuFreight());
-            settleFreightTotal = settleFreightTotal.add(settleRecordItem.getSpuFreight());
-            settleSkuCountTotal = settleSkuCountTotal + spuSettleSkuCount;
-        }
-        // 更新结算商品信息表
-        for (Long spuId : spuIdList) {
-            SettleGoodsVO settleGoodsVO = settleGoodsVOMap.get(spuId);
-            LocalDateTime nextSettleTime = getNextSettleTime(settleGoodsVO, settlementConfigRpcVO);
-            Money editSpuSettleMoney = spuMoney.get(spuId);
-            boolean result = settleRepository.settleGoodsEditForExecuteSettle(supplierId, spuId, editSpuSettleMoney, spuSkuCount.get(spuId) == null?0:spuSkuCount.get(spuId), nextSettleTime);
-            if(!result){
-                ThrowsException.exception(BaseErrorCode.PARAM, "供应商商品结算配置错误:supplierId:"+supplierId+":spuId:"+spuId);
-            }
-        }
-        // 更新待结算订单表 (仅正向行)
-        settleRepository.settleOrderWaitEditForExecuteSettle(settleOrderWaitIdList, CommonEnum.YesOrNo.YES, settleTime, settleRecordId);
-        // 追加结算记录
-        SettleRecordDTO settleRecord = new SettleRecordDTO();
-        settleRecord.setId(settleRecordId);
-        settleRecord.setCode(generateSettleRecordCode());
-        settleRecord.setSupplierId(supplierId);
-        settleRecord.setSettleTime(settleTime);
-        settleRecord.setSettleMoney(settleMoneyTotal);
-        settleRecord.setSettleGoodsNum(settleSkuCountTotal);
-        settleRecord.setGoodsAmount(settleGoodsTotal);
-        settleRecord.setFreightAmount(settleFreightTotal);
-        settleRecord.setRefundAmount(Money.ZERO);
-        settleRecord.setRecordType(SettleRecordTypeEnum.NORMAL.getCode());
-        settleRepository.settleRecordSave(settleRecord);
-        settleRepository.settleRecordItemSaveBatch(settleRecordItems);
-        // BI: 结算完成事件(逐供应商一条), 供"本月结算金额"按增量累加
-        localMessageApi.publishSettleDone(settleRecord.getId(), supplierId, settleMoneyTotal, settleTime);
-        return new ExecuteSettleRes(settleRecord.getCode(), settleMoneyTotal);
+        SettleRecordDTO settleRecord = ensureSettleRecord(settleOrder.getSupplierId(), settleOrder.getSettleDate(),
+                SCENE_REVERSE == settleOrder.getSettleScene() ? SettleRecordTypeEnum.REVERSE.getCode() : SettleRecordTypeEnum.NORMAL.getCode());
+        rebuildSettleRecord(settleRecord, settleOrder.getSupplierId(), settleOrder.getSettleDate(), settleOrder.getSettleScene());
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public ExecuteSettleRes executeSettle2(Long supplierId, List<SettleOrderWaitVO> settleOrderWaitVOList, LocalDateTime settleTime) {
-        ExecuteSettleRes res = new ExecuteSettleRes();
-        if (ObjectUtils.isEmpty(settleOrderWaitVOList)) {
-            res.setSettleMoneyTotal(Money.ZERO);
-            return res;
+    public SettleRecordVO createEmptySettleRecord(Long supplierId, LocalDate settleDate, Integer recordType) {
+        if (supplierId == null || settleDate == null) {
+            throw new PlatformException(BaseErrorCode.PARAM, "供应商/结算日期不能为空");
         }
-        // 正向行 (type=0/1) 生成正常结算单; 反向行 (type=2) 单独生成反向结算单
-        List<SettleOrderWaitVO> goodsWaitList = settleOrderWaitVOList.stream()
-                .filter(item -> item.getType() == null || SETTLE_WAIT_TYPE_REVERSE != item.getType())
-                .collect(Collectors.toList());
-        List<SettleOrderWaitVO> reverseWaitList = settleOrderWaitVOList.stream()
-                .filter(item -> item.getType() != null && SETTLE_WAIT_TYPE_REVERSE == item.getType())
-                .collect(Collectors.toList());
-        Money netSettleMoney = Money.ZERO;
-        String primaryRecordCode = null;
-        if (ObjectUtils.isNotEmpty(goodsWaitList)) {
-            ExecuteSettleRes normalRes = settleNormalOrderWaitForType2(supplierId, goodsWaitList, settleTime);
-            netSettleMoney = netSettleMoney.add(normalRes.getSettleMoneyTotal());
-            primaryRecordCode = normalRes.getSettleRecordCode();
+        SettleRecordDTO exist = settleRepository.settleRecordBySupplierAndDate(supplierId, settleDate, recordType);
+        if (exist != null) {
+            return TransferUtils.transfer(exist, SettleRecordVO.class);
         }
-        if (ObjectUtils.isNotEmpty(reverseWaitList)) {
-            ExecuteSettleRes reverseRes = settleReverseOrderWait(supplierId, reverseWaitList, settleTime);
-            netSettleMoney = netSettleMoney.add(reverseRes.getSettleMoneyTotal());
-            res.setReverseSettleRecordCode(reverseRes.getSettleRecordCode());
-            res.setReverseSettleMoneyTotal(reverseRes.getSettleMoneyTotal());
-            if (StrUtil.isBlank(primaryRecordCode)) {
-                primaryRecordCode = reverseRes.getSettleRecordCode();
-            }
-        }
-        res.setSettleRecordCode(primaryRecordCode);
-        res.setSettleMoneyTotal(netSettleMoney);
-        return res;
+        SettleRecordDTO settleRecord = createEmptyRecordDTO(supplierId, settleDate, recordType);
+        return TransferUtils.transfer(settleRecord, SettleRecordVO.class);
     }
 
     /**
-     * 正向结算 (订单完成 N 天后路径, 无 settle_goods 推进)
+     * 创建空结算单 DTO (无则建, 供 appendSettlement 复用)
      *
-     * <p>与 {@link #settleNormalOrderWait} 的差别: 该路径不维护商品结算计划, 只按待结算行汇总出单。</p>
-     *
-     * @param supplierId   供应商 ID
-     * @param goodsWaitList 正向待结算行 (type=0/1)
-     * @param settleTime   结算时间
-     * @return 正常结算单号与正向结算金额
+     * @param supplierId 供应商ID
+     * @param settleDate 归属结算日
+     * @param recordType 结算单类型
+     * @return 结算单 DTO
      */
-    private ExecuteSettleRes settleNormalOrderWaitForType2(Long supplierId, List<SettleOrderWaitVO> goodsWaitList, LocalDateTime settleTime) {
-        Long settleRecordId = SnowflakeGenerator.getSnowflakeId();
-        // 准备数据
-        Money settleMoneyTotal = Money.ZERO;
-        Money settleGoodsTotal = Money.ZERO;
-        Money settleFreightTotal = Money.ZERO;
-        Integer settleSkuCountTotal = 0;
-        // 组装待结算商品信息
-        List<Long> settleOrderWaitIdList = goodsWaitList.stream().map(SettleOrderWaitVO::getId).collect(Collectors.toList());
-        //商品待结算记录
-        Map<Long, List<SettleOrderWaitVO>> spuSettleOrderWaitVOMap = goodsWaitList.stream()
-                .collect(Collectors.groupingBy(SettleOrderWaitVO::getSpuId));
-        // 结算详情
-        List<SettleRecordItemDTO> settleRecordItems = new ArrayList<>();
-        //处理商品结算
-        for (Long spuId : spuSettleOrderWaitVOMap.keySet()) {
-            // 准备结算信息
-            int spuSettleSkuCount = 0;
-            Money spuSettleMoney = Money.ZERO;
-            List<SettleOrderWaitVO> spuSettleOrderWaitVOList = spuSettleOrderWaitVOMap.get(spuId);
-            Map<Integer, List<SettleOrderWaitVO>> collect = spuSettleOrderWaitVOList.stream()
-                    .collect(Collectors.groupingBy(item -> item.getType() == null ? SETTLE_WAIT_TYPE_GOODS : item.getType()));
-            List<SettleOrderWaitVO> skuOrder = collect.get(SETTLE_WAIT_TYPE_GOODS);
-            List<SettleOrderWaitVO> freight = collect.get(SETTLE_WAIT_TYPE_FREIGHT);
-            //处理 skuOrder
-            List<Map<String,Object>> skuSettleInfos = new ArrayList<>();
-            if(ObjectUtils.isNotEmpty(skuOrder)){
-                List<SettleOrderWaitVO> collect1 = skuOrder.stream().filter(item -> item.getRefundState() == null || item.getRefundState() == RefundEnum.State.CHANNEL_WAIT).collect(Collectors.toList());
-                if(ObjectUtils.isNotEmpty(collect1)){
-                    Map<Long, List<SettleOrderWaitVO>> skuOrderMap = collect1.stream().collect(Collectors.groupingBy(SettleOrderWaitVO::getSkuId));
-                    for (Long skuId : skuOrderMap.keySet()) {
-                        List<SettleOrderWaitVO> skuOrders = skuOrderMap.get(skuId);
-                        Map<String,Object> skuSettleInfo = new HashMap<>();
-                        int skuNum = skuOrders.stream().mapToInt(SettleOrderWaitVO::getSkuCount).sum();
-                        Money skuAmount = Money.sumBy(skuOrders, SettleOrderWaitVO::getOrderMoney);
-                        String skuName = skuOrders.get(0).getSkuName();
-                        skuSettleInfo.put("skuName",skuName);
-                        skuSettleInfo.put("skuNum",skuNum);
-                        skuSettleInfo.put("skuAmount",skuAmount);
-                        skuSettleInfos.add(skuSettleInfo);
-                        spuSettleSkuCount = spuSettleSkuCount + skuNum;
-                        spuSettleMoney = spuSettleMoney.add(skuAmount);
-                        settleGoodsTotal = settleGoodsTotal.add(skuAmount);
-                    }
-                }
-            }
-            //处理 freight
-            Money spuFreightAmount = Money.ZERO;
-            if (freight != null && freight.size() > 0){
-                spuFreightAmount = Money.sumBy(freight, SettleOrderWaitVO::getOrderMoney);
-            }
-            //聚合
-            SettleOrderWaitVO settleOrderWaitVO1 = spuSettleOrderWaitVOList.get(0);
-            SettleRecordItemDTO settleRecordItem = new SettleRecordItemDTO();
-            settleRecordItem.setId(SnowflakeGenerator.getSnowflakeId());
-            settleRecordItem.setSettleRecordId(settleRecordId);
-            settleRecordItem.setSpuId(spuId);
-            settleRecordItem.setSpuName(settleOrderWaitVO1.getSpuName());
-            settleRecordItem.setSpuImg(settleOrderWaitVO1.getSpuImg());
-            settleRecordItem.setSkuSettleDetail(JSONUtil.toJsonStr(skuSettleInfos));
-            settleRecordItem.setSettleMoney(spuSettleMoney);
-            settleRecordItem.setSpuFreight(spuFreightAmount);
-            settleRecordItem.setSettleGoodsNum(spuSettleSkuCount);
-            settleRecordItems.add(settleRecordItem);
-            settleMoneyTotal = settleMoneyTotal.add(spuSettleMoney).add(settleRecordItem.getSpuFreight());
-            settleFreightTotal = settleFreightTotal.add(settleRecordItem.getSpuFreight());
-            settleSkuCountTotal = settleSkuCountTotal + spuSettleSkuCount;
-        }
-        // 更新待结算订单表 (仅正向行)
-        settleRepository.settleOrderWaitEditForExecuteSettle(settleOrderWaitIdList, CommonEnum.YesOrNo.YES, settleTime, settleRecordId);
-        // 追加结算记录
+    private SettleRecordDTO createEmptyRecordDTO(Long supplierId, LocalDate settleDate, Integer recordType) {
         SettleRecordDTO settleRecord = new SettleRecordDTO();
-        settleRecord.setId(settleRecordId);
+        settleRecord.setId(SnowflakeGenerator.getSnowflakeId());
         settleRecord.setCode(generateSettleRecordCode());
         settleRecord.setSupplierId(supplierId);
-        settleRecord.setSettleTime(settleTime);
-        settleRecord.setSettleMoney(settleMoneyTotal);
-        settleRecord.setSettleGoodsNum(settleSkuCountTotal);
-        settleRecord.setGoodsAmount(settleGoodsTotal);
-        settleRecord.setFreightAmount(settleFreightTotal);
+        settleRecord.setSettleDate(settleDate);
+        settleRecord.setSettleTime(settleDate.atStartOfDay());
+        settleRecord.setRecordType(recordType);
+        settleRecord.setSettleMoney(Money.ZERO);
+        settleRecord.setGoodsAmount(Money.ZERO);
+        settleRecord.setFreightAmount(Money.ZERO);
         settleRecord.setRefundAmount(Money.ZERO);
-        settleRecord.setRecordType(SettleRecordTypeEnum.NORMAL.getCode());
-        settleRepository.settleRecordSave(settleRecord);
-        settleRepository.settleRecordItemSaveBatch(settleRecordItems);
-        // BI: 结算完成事件(逐供应商一条), 供"本月结算金额"按增量累加
-        localMessageApi.publishSettleDone(settleRecord.getId(), supplierId, settleMoneyTotal, settleTime);
-        return new ExecuteSettleRes(settleRecord.getCode(), settleMoneyTotal);
-    }
-
-    /**
-     * 反向结算: 按原结算单分组, 每组生成一张金额为负的反向结算单
-     *
-     * <p>冲正行金额存正数, 出单时取负 ({@code 0 - 冲正额}); 反向单 {@code record_type=1}
-     * 且 {@code reverse_of_record_id} 指向被冲正的原单, 原单 + 反向单净额即为实际应结额。
-     * 冲正行随后置为已结算并回填反向单 ID, 保证 job 重跑不重复出单。</p>
-     *
-     * @param supplierId      供应商 ID
-     * @param reverseWaitList type=2 售后冲正待结算行
-     * @param settleTime      结算时间
-     * @return 首张反向单号与反向金额 (负数)
-     */
-    private ExecuteSettleRes settleReverseOrderWait(Long supplierId, List<SettleOrderWaitVO> reverseWaitList, LocalDateTime settleTime) {
-        Map<Long, List<SettleOrderWaitVO>> sourceGroupMap = new LinkedHashMap<>();
-        for (SettleOrderWaitVO waitVO : reverseWaitList) {
-            Long sourceId = waitVO.getSourceSettleRecordId() == null ? 0L : waitVO.getSourceSettleRecordId();
-            sourceGroupMap.computeIfAbsent(sourceId, key -> new ArrayList<>()).add(waitVO);
-        }
-        Money reverseMoneyTotal = Money.ZERO;
-        String firstRecordCode = null;
-        for (Map.Entry<Long, List<SettleOrderWaitVO>> entry : sourceGroupMap.entrySet()) {
-            Long sourceRecordId = entry.getKey() == 0L ? null : entry.getKey();
-            List<SettleOrderWaitVO> groupWaitList = entry.getValue();
-            Long reverseRecordId = SnowflakeGenerator.getSnowflakeId();
-            Money reverseAmount = Money.sumBy(groupWaitList, SettleOrderWaitVO::getOrderMoney);
-            int skuCountTotal = groupWaitList.stream()
-                    .filter(item -> item.getSkuCount() != null)
-                    .mapToInt(SettleOrderWaitVO::getSkuCount)
-                    .sum();
-            // 追加反向结算明细 (按 SPU 聚合, 金额取负)
-            settleRepository.settleRecordItemSaveBatch(buildReverseRecordItems(groupWaitList, reverseRecordId));
-            // 追加反向结算记录
-            SettleRecordDTO settleRecord = new SettleRecordDTO();
-            settleRecord.setId(reverseRecordId);
-            settleRecord.setCode(generateSettleRecordCode());
-            settleRecord.setSupplierId(supplierId);
-            settleRecord.setSettleTime(settleTime);
-            settleRecord.setSettleMoney(Money.ZERO.subtract(reverseAmount));
-            settleRecord.setSettleGoodsNum(skuCountTotal);
-            settleRecord.setGoodsAmount(Money.ZERO);
-            settleRecord.setFreightAmount(Money.ZERO);
-            settleRecord.setRefundAmount(reverseAmount);
-            settleRecord.setRecordType(SettleRecordTypeEnum.REVERSE.getCode());
-            settleRecord.setReverseOfRecordId(sourceRecordId);
+        settleRecord.setSettleGoodsNum(0);
+        try {
             settleRepository.settleRecordSave(settleRecord);
-            // 冲正行置为已结算, 回填反向单 ID
-            List<Long> waitIdList = groupWaitList.stream().map(SettleOrderWaitVO::getId).collect(Collectors.toList());
-            settleRepository.settleOrderWaitEditForExecuteSettle(waitIdList, CommonEnum.YesOrNo.YES, settleTime, reverseRecordId);
-            // BI: 反向结算金额为负, 供本月结算金额按增量回冲
-            localMessageApi.publishSettleDone(reverseRecordId, supplierId, settleRecord.getSettleMoney(), settleTime);
-            reverseMoneyTotal = reverseMoneyTotal.add(settleRecord.getSettleMoney());
-            if (firstRecordCode == null) {
-                firstRecordCode = settleRecord.getCode();
+        } catch (org.springframework.dao.DuplicateKeyException e) {
+            // 唯一键 (supplier_id, settle_date, record_type) 兜底: 并发/重放时复用已存在单
+            SettleRecordDTO existRecord = settleRepository.settleRecordBySupplierAndDate(supplierId, settleDate, recordType);
+            if (existRecord != null) {
+                return existRecord;
             }
+            throw e;
         }
-        return new ExecuteSettleRes(firstRecordCode, reverseMoneyTotal);
-    }
-
-    /**
-     * 构建反向结算明细 (按 SPU 聚合冲正行, 金额取负)
-     *
-     * @param groupWaitList   同一原结算单下的冲正待结算行
-     * @param reverseRecordId 反向结算单 ID
-     * @return 反向结算明细列表
-     */
-    private List<SettleRecordItemDTO> buildReverseRecordItems(List<SettleOrderWaitVO> groupWaitList, Long reverseRecordId) {
-        List<SettleRecordItemDTO> items = new ArrayList<>();
-        Map<Long, List<SettleOrderWaitVO>> spuMap = groupWaitList.stream()
-                .collect(Collectors.groupingBy(SettleOrderWaitVO::getSpuId, LinkedHashMap::new, Collectors.toList()));
-        for (Map.Entry<Long, List<SettleOrderWaitVO>> entry : spuMap.entrySet()) {
-            List<SettleOrderWaitVO> spuWaitList = entry.getValue();
-            Map<Long, List<SettleOrderWaitVO>> skuMap = spuWaitList.stream()
-                    .collect(Collectors.groupingBy(SettleOrderWaitVO::getSkuId, LinkedHashMap::new, Collectors.toList()));
-            List<Map<String, Object>> skuSettleInfos = new ArrayList<>();
-            int skuCountTotal = 0;
-            Money spuReverseAmount = Money.ZERO;
-            for (Map.Entry<Long, List<SettleOrderWaitVO>> skuEntry : skuMap.entrySet()) {
-                List<SettleOrderWaitVO> skuWaitList = skuEntry.getValue();
-                int skuNum = skuWaitList.stream()
-                        .filter(item -> item.getSkuCount() != null)
-                        .mapToInt(SettleOrderWaitVO::getSkuCount)
-                        .sum();
-                Money skuAmount = Money.sumBy(skuWaitList, SettleOrderWaitVO::getOrderMoney);
-                Map<String, Object> skuSettleInfo = new HashMap<>();
-                skuSettleInfo.put("skuName", skuWaitList.get(0).getSkuName());
-                skuSettleInfo.put("skuNum", skuNum);
-                // 反向金额取负, 与原结算明细正数对账
-                skuSettleInfo.put("skuAmount", Money.ZERO.subtract(skuAmount));
-                skuSettleInfos.add(skuSettleInfo);
-                skuCountTotal = skuCountTotal + skuNum;
-                spuReverseAmount = spuReverseAmount.add(skuAmount);
-            }
-            SettleOrderWaitVO first = spuWaitList.get(0);
-            SettleRecordItemDTO item = new SettleRecordItemDTO();
-            item.setId(SnowflakeGenerator.getSnowflakeId());
-            item.setSettleRecordId(reverseRecordId);
-            item.setSpuId(entry.getKey());
-            item.setSpuName(first.getSpuName());
-            item.setSpuImg(first.getSpuImg());
-            item.setSkuSettleDetail(JSONUtil.toJsonStr(skuSettleInfos));
-            item.setSettleMoney(Money.ZERO.subtract(spuReverseAmount));
-            item.setSpuFreight(Money.ZERO);
-            item.setSettleGoodsNum(skuCountTotal);
-            items.add(item);
-        }
-        return items;
-    }
-
-    private LocalDateTime getNextSettleTime(SettleGoodsVO settleGoodsVO, SettlementConfigVO settlementConfigRpcVO) {
-        EarningsEnum.DataType dataType = settlementConfigRpcVO.getDataType();
-        Integer dataNumber = getDataNumber(settlementConfigRpcVO.getDataType(), settlementConfigRpcVO.getDataOne(), settlementConfigRpcVO.getDataTow());
-        LocalDateTime nextSettleTime = getNextSettleTime(DateUtil.date(settleGoodsVO.getNextSettleTime()),dataType, dataNumber);
-        return nextSettleTime;
+        return settleRecord;
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void settleOrderWaitSave(List<SettleOrderWaitCommand> settleOrderWaitCommandList, EarningsEnum.SettleType settleType) {
-        List<SettleOrderWait> settleOrderWaitList = new ArrayList<>();
-        for (SettleOrderWaitCommand skuOrderVO : settleOrderWaitCommandList) {
-            SettleOrderWait settleOrderWait = new SettleOrderWait();
-            settleOrderWait.init();
-            settleOrderWait.setId(SnowflakeGenerator.getSnowflakeId());
-            settleOrderWait.setOrderNo(skuOrderVO.getOrderNo());
-            settleOrderWait.setSupplierId(skuOrderVO.getSupplierId());
-            settleOrderWait.setSkuOrderId(skuOrderVO.getSkuOrderId());
-            settleOrderWait.setType(skuOrderVO.getType());
-            settleOrderWait.setOrderMoney(skuOrderVO.getOrderMoney());
-            settleOrderWait.setSpuId(skuOrderVO.getSpuId());
-            settleOrderWait.setSkuId(skuOrderVO.getSkuId());
-            settleOrderWait.setSkuCount(skuOrderVO.getSkuCount());
-            settleOrderWait.setRefundId(skuOrderVO.getRefundId());
-            // settleType == COMPLETE_DELAY(2): 订单完成后 N 天结算, N 取供应商 orderTypeDay
-            if(EarningsEnum.SettleType.COMPLETE_DELAY == settleType){
-                // 迁移: 原 domain 直连 new-scm ScmDateUtil.dayNumForStamp(违跨服务域), 内联结算时间戳(当前毫秒 + N 天)
-                Integer settleDayNum = settleRepository.querySupplierSettleConfig(skuOrderVO.getSupplierId());
-                Long time = System.currentTimeMillis() + settleDayNum * 86400000L;
-                settleOrderWait.setSettleTimeNode(time);
-                settleRepository.alterWaitSettleFreightTimeNode(skuOrderVO.getOrderNo(),time);
-            }else {
-                settleOrderWait.setSettleTimeNode(0L);
-            }
-            settleOrderWaitList.add(settleOrderWait);
+    public ExecuteSettleRes settleSettleRecord(Long settleRecordId) {
+        ExecuteSettleRes res = new ExecuteSettleRes();
+        SettleRecordVO settleRecordVO = settleRepository.settleRecordVO(settleRecordId);
+        if (settleRecordVO == null) {
+            return res;
         }
-        settleRepository.settleOrderWaitSaveBatch(settleOrderWaitList);
-    }
-
-    @Override
-    public Page<SettleGoodsVO> settleGoodsVOList(SettleGoodsQuery settleGoodsQuery) {
-        return settleRepository.settleGoodsVOList(settleGoodsQuery);
-    }
-
-    @Override
-    public void freightSettleOrderWaitSave(List<FreightSettleOrderWaitCommand> freightSettleOrderWaitCommands, EarningsEnum.SettleType settleOrderType) {
-        List<SettleOrderWait> settleOrderWaitList = new ArrayList<>();
-        for (FreightSettleOrderWaitCommand item : freightSettleOrderWaitCommands) {
-            SettleOrderWait settleOrderWait = new SettleOrderWait();
-            settleOrderWait.init();
-            settleOrderWait.setId(SnowflakeGenerator.getSnowflakeId());
-            settleOrderWait.setOrderNo(item.getOrderNo());
-            settleOrderWait.setSupplierId(item.getSupplierId());
-            settleOrderWait.setSkuOrderId(0L);
-            settleOrderWait.setType(1);
-            settleOrderWait.setSpuId(item.getSpuId());
-            settleOrderWait.setOrderMoney(item.getAmount());
-            settleOrderWait.setSkuCount(1);
-            if (EarningsEnum.SettleType.COMPLETE_DELAY == settleOrderType){
-                settleOrderWait.setSettleTimeNode(-1L);
-            }else {
-                settleOrderWait.setSettleTimeNode(0L);
-            }
-            settleOrderWaitList.add(settleOrderWait);
-        }
-        settleRepository.settleOrderWaitSaveBatch(settleOrderWaitList);
+        SettleOrder stub = new SettleOrder();
+        stub.setSupplierId(settleRecordVO.getSupplierId());
+        stub.setSettleDate(settleRecordVO.getSettleDate());
+        stub.setSettleScene(SettleRecordTypeEnum.REVERSE.getCode().equals(settleRecordVO.getRecordType())
+                ? SCENE_REVERSE : SCENE_FORWARD);
+        appendSettlement(stub);
+        SettleRecordVO refreshed = settleRepository.settleRecordVO(settleRecordId);
+        List<SettleOrder> orders = settleRepository.settleOrderListBySupplierDate(refreshed.getSupplierId(),
+                refreshed.getSettleDate(), stub.getSettleScene());
+        List<Long> orderIds = orders.stream()
+                .filter(order -> STATE_PENDING == order.getSettleState())
+                .map(SettleOrder::getId)
+                .collect(Collectors.toList());
+        LocalDateTime settleTime = LocalDateTime.now();
+        settleRepository.settleOrderEditSettleState(orderIds, STATE_SETTLED, settleRecordId, settleTime);
+        localMessageApi.publishSettleDone(settleRecordId, refreshed.getSupplierId(), refreshed.getSettleMoney(), settleTime);
+        res.setSettleRecordCode(refreshed.getCode());
+        res.setSettleMoneyTotal(refreshed.getSettleMoney());
+        return res;
     }
 
     @Override
@@ -569,13 +240,7 @@ public class SettleDomainImpl implements SettleDomain {
 
     @Override
     public Page<SettleRecordItemVO> settleRecordItemPage(SettleRecordItemQuery settleRecordItemQuery) {
-        Page<SettleRecordItemDTO> itemPage = settleRepository.settleRecordItemPage(settleRecordItemQuery);
-        return TransferUtils.transferPage(itemPage, SettleRecordItemVO::new);
-    }
-
-    @Override
-    public List<SettleOrderWaitVO> settleTypeList(SettleTypeListReq settleTypeList) {
-        return settleRepository.settleTypeList(settleTypeList);
+        return TransferUtils.transferPage(settleRepository.settleRecordItemPage(settleRecordItemQuery), SettleRecordItemVO::new);
     }
 
     @Override
@@ -584,100 +249,111 @@ public class SettleDomainImpl implements SettleDomain {
     }
 
     @Override
+    public List<SettleOrderItemVO> settleOrderItemList(Long settleOrderId) {
+        return TransferUtils.transfers(settleRepository.settleOrderItemList(settleOrderId), SettleOrderItemVO.class);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int revokeSettleOrder(String orderNo, String remark) {
+        SettleOrder settleOrder = settleRepository.settleOrderByOrderScene(orderNo, SCENE_FORWARD, 0L);
+        if (settleOrder == null || STATE_PENDING != settleOrder.getSettleState()) {
+            return 0;
+        }
+        settleOrder.setSettleState(STATE_REVOKED);
+        settleOrder.setRemark(StrUtil.blankToDefault(remark, "订单取消/售后撤销"));
+        settleRepository.settleOrderSave(settleOrder);
+        if (settleOrder.getSettleDate() != null) {
+            appendSettlement(settleOrder);
+        }
+        return 1;
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public ReverseSettleRes createReverseSettle(ReverseSettleCommand command) {
         checkReverseSettleCommand(command);
-        // 幂等: 同一售后单同一 SKU 只允许一条冲正行 (refundId + skuId + type=2)
-        SettleOrderWaitQuery existQuery = new SettleOrderWaitQuery();
-        existQuery.setRefundId(command.getRefundId());
-        existQuery.setSkuId(command.getSkuId());
-        existQuery.setType(SETTLE_WAIT_TYPE_REVERSE);
-        List<SettleOrderWaitVO> existList = settleRepository.querySettleOrderWait(existQuery);
-        if (ObjectUtil.isNotEmpty(existList)) {
-            SettleOrderWaitVO exist = existList.get(0);
-            return ReverseSettleRes.existed(exist.getId(), null);
+        SettleOrder exist = settleRepository.settleOrderByOrderScene(command.getOrderNo(), SCENE_REVERSE, command.getRefundId());
+        if (exist != null) {
+            return ReverseSettleRes.existed(exist.getId(), toEpochMilli(exist.getSettleDate()));
         }
-        // 原结算单校验: 存在且归属一致, 供反向单 reverse_of_record_id 使用
-        if (command.getSourceSettleRecordId() != null) {
-            SettleRecordVO sourceRecord = settleRepository.settleRecordVO(command.getSourceSettleRecordId());
-            if (sourceRecord == null) {
-                throw new PlatformException(BaseErrorCode.PARAM, "原结算单不存在:" + command.getSourceSettleRecordId());
-            }
-            if (sourceRecord.getSupplierId() != null && !sourceRecord.getSupplierId().equals(command.getSupplierId())) {
-                throw new PlatformException(BaseErrorCode.PARAM, "原结算单与供应商不匹配:supplierId:" + command.getSupplierId());
-            }
-        }
-        // 次日 0 点生效: 当日已出的结算单不可再改, 由每日结算 job 按 settle_time_node < now 捞取
-        Long settleTimeNode = startDayNumForStamp(DateUtil.date(), 1).getTime();
-        SettleOrderWait settleOrderWait = new SettleOrderWait();
-        settleOrderWait.init();
-        settleOrderWait.setId(SnowflakeGenerator.getSnowflakeId());
-        settleOrderWait.setOrderNo(command.getOrderNo());
-        settleOrderWait.setSkuOrderId(command.getSkuOrderId());
-        settleOrderWait.setSupplierId(command.getSupplierId());
-        settleOrderWait.setSpuId(command.getSpuId());
-        settleOrderWait.setSkuId(command.getSkuId());
-        settleOrderWait.setSkuCount(command.getSkuCount() == null ? 1 : command.getSkuCount());
-        settleOrderWait.setType(SETTLE_WAIT_TYPE_REVERSE);
-        // 冲正金额存正数, 出反向单时取负 (见 settleReverseOrderWait)
-        settleOrderWait.setOrderMoney(command.getReverseAmount());
-        settleOrderWait.setRefundId(command.getRefundId());
-        settleOrderWait.setRefundState(command.getRefundState() == null ? RefundEnum.State.SUCCESS : command.getRefundState());
-        settleOrderWait.setSourceSettleRecordId(command.getSourceSettleRecordId());
-        settleOrderWait.setSettleTimeNode(settleTimeNode);
-        settleRepository.settleOrderWaitSaveBatch(Collections.singletonList(settleOrderWait));
-        return ReverseSettleRes.created(settleOrderWait.getId(), settleTimeNode);
+        SettleOrder forward = settleRepository.settleOrderByOrderScene(command.getOrderNo(), SCENE_FORWARD, 0L);
+        LocalDate settleDate = LocalDate.now().plusDays(1);
+        SettleOrder settleOrder = new SettleOrder();
+        settleOrder.setSupplierId(command.getSupplierId());
+        settleOrder.setOrderNo(command.getOrderNo());
+        settleOrder.setSettleScene(SCENE_REVERSE);
+        settleOrder.setReverseRef(command.getRefundId());
+        settleOrder.setRefundId(command.getRefundId());
+        settleOrder.setSettleDate(settleDate);
+        settleOrder.setSettleType(forward == null || forward.getSettleType() == null
+                ? EarningsEnum.SettleType.RECEIVE.getCode() : forward.getSettleType());
+        settleOrder.setTriggerNode(SettleOrderNodeEnum.REFUND.getCode());
+        settleOrder.setSettleState(STATE_PENDING);
+        settleOrder.setSourceSettleRecordId(command.getSourceSettleRecordId());
+        settleOrder.setRefundState(command.getRefundState() == null ? RefundEnum.State.SUCCESS : command.getRefundState());
+        Long settleOrderId = settleRepository.settleOrderSave(settleOrder);
+        settleOrder.setId(settleOrderId);
+        SettleOrderItemCommand reverseItem = new SettleOrderItemCommand();
+        reverseItem.setSpuId(command.getSpuId());
+        reverseItem.setSkuId(command.getSkuId());
+        reverseItem.setSkuOrderId(command.getSkuOrderId());
+        reverseItem.setSkuCount(command.getSkuCount() == null ? 1 : command.getSkuCount());
+        reverseItem.setItemSource(SOURCE_REVERSE);
+        reverseItem.setRefundAmount(command.getReverseAmount());
+        reverseItem.setRefundId(command.getRefundId());
+        replaceOrderItems(settleOrder, List.of(reverseItem));
+        rebuildOrderAmounts(settleOrder);
+        settleRepository.settleOrderSave(settleOrder);
+        appendSettlement(settleOrder);
+        return ReverseSettleRes.created(settleOrderId, toEpochMilli(settleDate));
     }
 
     @Override
     public RefundSettleStateVO queryRefundSettleState(String orderNo, Long skuId) {
         RefundSettleStateVO stateVO = new RefundSettleStateVO();
-        if (StrUtil.isBlank(orderNo) || skuId == null) {
+        if (StrUtil.isBlank(orderNo)) {
             stateVO.setState(RefundSettleStateEnum.NONE);
-            stateVO.setMessage("交易单号或 SKU 为空");
+            stateVO.setMessage("交易单号为空");
             return stateVO;
         }
-        SettleOrderWaitQuery query = new SettleOrderWaitQuery();
-        query.setOrderNo(orderNo);
-        query.setSkuId(skuId);
-        List<SettleOrderWaitVO> waitList = settleRepository.querySettleOrderWait(query);
-        // 已存在反向冲正行: 作为幂等提示回传
-        SettleOrderWaitVO reverseWait = waitList.stream()
-                .filter(item -> item.getType() != null && SETTLE_WAIT_TYPE_REVERSE == item.getType())
+        List<SettleOrder> orders = settleRepository.settleOrderListByOrderNo(orderNo);
+        SettleOrder forward = orders.stream()
+                .filter(order -> SCENE_FORWARD == order.getSettleScene())
                 .findFirst()
                 .orElse(null);
-        stateVO.setReverseWaitSettleId(reverseWait == null ? null : reverseWait.getId());
-        // 已结算: 存在已结算且已挂结算单的正向行
-        SettleOrderWaitVO settledWait = waitList.stream()
-                .filter(item -> item.getType() != null && SETTLE_WAIT_TYPE_GOODS == item.getType())
-                .filter(item -> CommonEnum.YesOrNo.YES == item.getSettleState() && item.getSettleRecordId() != null)
+        SettleOrder reverse = orders.stream()
+                .filter(order -> SCENE_REVERSE == order.getSettleScene() && STATE_PENDING == order.getSettleState())
                 .findFirst()
                 .orElse(null);
-        if (settledWait != null) {
+        stateVO.setReverseWaitSettleId(reverse == null ? null : reverse.getId());
+        if (forward == null || STATE_REVOKED == forward.getSettleState()) {
+            stateVO.setState(RefundSettleStateEnum.NONE);
+            stateVO.setRevocable(false);
+            stateVO.setMessage("无待结算/结算记录");
+            return stateVO;
+        }
+        if (STATE_SETTLED == forward.getSettleState()) {
             stateVO.setState(RefundSettleStateEnum.SETTLED);
-            stateVO.setSettleRecordId(settledWait.getSettleRecordId());
+            stateVO.setSettleRecordId(forward.getSettleRecordId());
             stateVO.setRevocable(false);
             stateVO.setMessage("已生成结算单, 售后需生成次日反向结算单");
             return stateVO;
         }
-        // 待结算: 存在未结算的正向行
-        SettleOrderWaitVO waiting = waitList.stream()
-                .filter(item -> item.getType() != null && (SETTLE_WAIT_TYPE_GOODS == item.getType() || SETTLE_WAIT_TYPE_FREIGHT == item.getType()))
-                .filter(item -> CommonEnum.YesOrNo.NO == item.getSettleState())
-                .findFirst()
-                .orElse(null);
-        if (waiting != null) {
-            stateVO.setState(RefundSettleStateEnum.WAIT_SETTLE);
-            stateVO.setWaitSettleId(waiting.getId());
-            stateVO.setWaitSettleType(waiting.getType());
-            stateVO.setSettleRecordId(waiting.getSettleRecordId());
-            stateVO.setRevocable(waiting.getSettleRecordId() == null);
-            stateVO.setMessage(waiting.getSettleRecordId() == null ? "待结算, 可撤销" : "待结算行已挂结算单, 需按结算单处理");
+        // 待结算: 该 SKU 仍存在商品明细才可撤销
+        boolean skuPending = settleRepository.settleOrderItemList(forward.getId()).stream()
+                .anyMatch(item -> SOURCE_GOODS == item.getItemSource() && (skuId == null || skuId.equals(item.getSkuId())));
+        if (!skuPending) {
+            stateVO.setState(RefundSettleStateEnum.NONE);
+            stateVO.setRevocable(false);
+            stateVO.setMessage("该 SKU 无待结算明细");
             return stateVO;
         }
-        stateVO.setState(RefundSettleStateEnum.NONE);
-        stateVO.setRevocable(false);
-        stateVO.setMessage("无待结算/结算记录");
+        stateVO.setState(RefundSettleStateEnum.WAIT_SETTLE);
+        stateVO.setWaitSettleId(forward.getId());
+        stateVO.setWaitSettleType(SOURCE_GOODS);
+        stateVO.setRevocable(true);
+        stateVO.setMessage("待结算, 可撤销该 SKU 明细");
         return stateVO;
     }
 
@@ -689,80 +365,42 @@ public class SettleDomainImpl implements SettleDomain {
             res.setMessage("交易单号或 SKU 为空, 无需撤销");
             return res;
         }
-        List<Integer> positiveTypes = Arrays.asList(SETTLE_WAIT_TYPE_GOODS, SETTLE_WAIT_TYPE_FREIGHT);
-        // 1. 未结算正向行: 逻辑删除 (幂等: 已删/已结算行不再命中)
-        SettleOrderWaitQuery waitQuery = new SettleOrderWaitQuery();
-        waitQuery.setOrderNo(orderNo);
-        waitQuery.setSkuId(skuId);
-        waitQuery.setTypeList(positiveTypes);
-        waitQuery.setSettleState(CommonEnum.YesOrNo.NO);
-        List<SettleOrderWaitVO> waitList = settleRepository.querySettleOrderWait(waitQuery);
-        List<Long> revocableIds = waitList.stream()
-                // 已挂结算单的待结算行不可直接删 (异常态), 交由结算单侧处理
-                .filter(item -> item.getSettleRecordId() == null)
-                .map(SettleOrderWaitVO::getId)
-                .collect(Collectors.toList());
-        // 无待撤销行时不触达仓储: 保证纯粹幂等且避免空条件 UPDATE
-        int revokedCount = revocableIds.isEmpty() ? 0 : settleRepository.revokeWaitSettleOrder(revocableIds, positiveTypes);
-        res.setRevokedCount(revokedCount);
-        // 2. 已结算信号: 存在已结算且挂结算单的正向行
-        SettleOrderWaitQuery settledQuery = new SettleOrderWaitQuery();
-        settledQuery.setOrderNo(orderNo);
-        settledQuery.setSkuId(skuId);
-        settledQuery.setTypeList(Collections.singletonList(SETTLE_WAIT_TYPE_GOODS));
-        settledQuery.setSettleState(CommonEnum.YesOrNo.YES);
-        List<SettleOrderWaitVO> settledList = settleRepository.querySettleOrderWait(settledQuery);
-        SettleOrderWaitVO settled = settledList.stream()
-                .filter(item -> item.getSettleRecordId() != null)
-                .findFirst()
-                .orElse(null);
-        if (settled != null) {
-            res.setHasSettleRecord(true);
-            res.setSettleRecordId(settled.getSettleRecordId());
-            // TODO[90/09]: settle_record.pay_state 未落地, 当前无法判定是否已打款; 待落地后未打款单可作废,
-            // 已打款单必须走反向结算单 (见 task 03/04)
-            res.setPaid(false);
-            res.setNeedReverseSettle(true);
-            res.setMessage("已生成结算单, 不可撤销待结算, 需生成次日反向结算单; 打款状态待 pay_state 落地");
+        SettleOrder forward = settleRepository.settleOrderByOrderScene(orderNo, SCENE_FORWARD, 0L);
+        if (forward == null) {
+            res.setMessage("无待结算记录");
             return res;
+        }
+        if (STATE_SETTLED == forward.getSettleState()) {
+            res.setHasSettleRecord(true);
+            res.setSettleRecordId(forward.getSettleRecordId());
+            res.setNeedReverseSettle(true);
+            res.setMessage("已结算, 需生成次日反向结算单");
+            return res;
+        }
+        if (STATE_REVOKED == forward.getSettleState()) {
+            res.setMessage("已撤销");
+            return res;
+        }
+        int deleted = settleRepository.settleOrderItemDeleteBySku(forward.getId(), skuId);
+        res.setRevokedCount(deleted);
+        rebuildOrderAmounts(forward);
+        List<SettleOrderItem> remainItems = settleRepository.settleOrderItemList(forward.getId());
+        if (ObjectUtil.isEmpty(remainItems)) {
+            forward.setSettleState(STATE_REVOKED);
+            forward.setRemark("售后撤销全部明细");
+        }
+        settleRepository.settleOrderSave(forward);
+        if (forward.getSettleDate() != null) {
+            appendSettlement(forward);
         }
         res.setHasSettleRecord(false);
         res.setNeedReverseSettle(false);
-        res.setPaid(false);
-        res.setMessage(revokedCount > 0 ? "已撤销未结算待结算行" : "无可撤销的待结算行");
+        res.setMessage(deleted > 0 ? "已撤销该 SKU 待结算明细" : "无可撤销明细");
         return res;
     }
 
     /**
-     * 校验反向结算入参
-     *
-     * <p>供应商/SPU/SKU 为结算 job 分组与明细聚合的必备键 (为 null 会在分组处 NPE),
-     * 冲正金额必须为正数, 幂等键 refundId 必填。</p>
-     *
-     * @param command 反向结算创建入参
-     */
-    private void checkReverseSettleCommand(ReverseSettleCommand command) {
-        if (command == null) {
-            throw new PlatformException(BaseErrorCode.PARAM, "反向结算入参不能为空");
-        }
-        if (StrUtil.isBlank(command.getOrderNo())) {
-            throw new PlatformException(BaseErrorCode.PARAM, "交易单号不能为空");
-        }
-        if (command.getSupplierId() == null || command.getSpuId() == null || command.getSkuId() == null) {
-            throw new PlatformException(BaseErrorCode.PARAM, "供应商/SPU/SKU 不能为空");
-        }
-        if (command.getRefundId() == null) {
-            throw new PlatformException(BaseErrorCode.PARAM, "售后单ID不能为空");
-        }
-        if (command.getReverseAmount() == null || command.getReverseAmount().isNull() || !command.getReverseAmount().greaterThanZero()) {
-            throw new PlatformException(BaseErrorCode.PARAM, "冲正金额必须大于 0");
-        }
-    }
-
-    /**
-     * 生成结算单号
-     *
-     * <p>抽为可覆写方法, 便于单测脱离 Spring 环境与业务码生成器 (后者依赖运行时配置)。</p>
+     * 生成结算单号 (可覆写便于单测)
      *
      * @return 结算单号
      */
@@ -770,66 +408,280 @@ public class SettleDomainImpl implements SettleDomain {
         return BusinessCodeUtil.generate(BusinessType.SETTLE_RECORD);
     }
 
+    // ==================== 内部实现 ====================
+
     /**
-     * 获取下次结算时间
+     * 计算归属结算日
      *
-     * @param currentSettleTime  当前结算时间
-     * @param settlementTimeType
-     * @param settlementTimeDay
-     * @return
+     * <p>收货即结=收货日; 完成即结=完成日; 完成后N天=完成日+N日; 其余节点保持空 (不参与 job)。</p>
+     *
+     * @param command    节点入参
+     * @param settleOrder 存量待结算订单
+     * @param settleType  结算类型
+     * @return 归属结算日; null=未到期
      */
-    public static LocalDateTime getNextSettleTime(DateTime currentSettleTime, EarningsEnum.DataType settlementTimeType, Integer settlementTimeDay) {
-        if (EarningsEnum.DataType.MONTH_ONLY == settlementTimeType) { // 按月结算 (MONTH_ONLY) ，得到下个月的第 settlementTimeDay 天的 0 点。
-            Date nextMonthDayStartTimeStamp = getNextMonthDayStartTimeStamp(settlementTimeDay);
-            return DateUtil.toLocalDateTime(nextMonthDayStartTimeStamp);
-        } else if (EarningsEnum.DataType.GOODS_AUDIT == settlementTimeType) {
-            Date date = startDayNumForStamp(currentSettleTime, settlementTimeDay); //以当前结算时间为基准，向后推 settlementTimeDay 天（通常是 N 天后的开始时间）。返回该日期的 LocalDateTime。
-            return DateUtil.toLocalDateTime(date); // 典型场景：审核通过后“X 天后结算”，比如配置 settlementTimeDay = 7，表示审核 7 天后进入结算。
-        } else {
-            throw new PlatformException(BaseErrorCode.PARAM);
+    private LocalDate resolveSettleDate(SettleOrderNodeCommand command, SettleOrder settleOrder, Integer settleType) {
+        LocalDate nodeDate = command.getNodeTime() == null ? LocalDate.now() : command.getNodeTime().toLocalDate();
+        LocalDate existDate = settleOrder.getSettleDate();
+        if (SettleOrderNodeEnum.RECEIVE == command.getNode()
+                && EarningsEnum.SettleType.RECEIVE.getCode().equals(settleType)) {
+            return nodeDate;
+        }
+        if (SettleOrderNodeEnum.COMPLETE == command.getNode()) {
+            if (EarningsEnum.SettleType.ORDER_SUCCESS.getCode().equals(settleType)) {
+                return nodeDate;
+            }
+            if (EarningsEnum.SettleType.COMPLETE_DELAY.getCode().equals(settleType)) {
+                Integer delayDay = resolveDelayDay(command.getSupplierId());
+                return nodeDate.plusDays(delayDay == null || delayDay < 0 ? 0 : delayDay);
+            }
+            // RECEIVE 类型但未在收货节点落库 (补数据/重放): 以完成日兜底
+            return existDate == null ? nodeDate : existDate;
+        }
+        return existDate;
+    }
+
+    /**
+     * 解析结算类型编码
+     *
+     * @param supplierId 供应商ID
+     * @param explicit   显式传入类型
+     * @param existType  存量快照类型
+     * @return 结算类型编码 (0 完成即结 / 1 收货即结 / 2 完成后N天)
+     */
+    private Integer resolveSettleTypeCode(Long supplierId, EarningsEnum.SettleType explicit, Integer existType) {
+        if (explicit != null) {
+            return explicit.getCode();
+        }
+        if (existType != null) {
+            return existType;
+        }
+        SettlementConfigVO config = settleRepository.querySupplierSettlementConfig(supplierId);
+        if (config != null && config.getOrderType() != null) {
+            return config.getOrderType().getCode();
+        }
+        // 无配置兜底: 收货即结
+        return EarningsEnum.SettleType.RECEIVE.getCode();
+    }
+
+    /**
+     * 解析供应商"完成后N天"的 N
+     *
+     * @param supplierId 供应商ID
+     * @return 延迟天数; null=未配置
+     */
+    private Integer resolveDelayDay(Long supplierId) {
+        SettlementConfigVO config = settleRepository.querySupplierSettlementConfig(supplierId);
+        return config == null ? null : config.getOrderTypeDay();
+    }
+
+    /**
+     * 按来源替换待结算订单明细 (节点重放幂等)
+     *
+     * @param settleOrder 待结算订单
+     * @param commands    明细入参
+     */
+    private void replaceOrderItems(SettleOrder settleOrder, List<SettleOrderItemCommand> commands) {
+        Map<Integer, List<SettleOrderItemCommand>> bySource = commands.stream()
+                .collect(Collectors.groupingBy(item -> item.getItemSource() == null ? SOURCE_GOODS : item.getItemSource()));
+        for (Map.Entry<Integer, List<SettleOrderItemCommand>> entry : bySource.entrySet()) {
+            Long refundId = SOURCE_REVERSE == entry.getKey() ? firstRefundId(entry.getValue()) : null;
+            settleRepository.settleOrderItemDeleteBySource(settleOrder.getId(), entry.getKey(), refundId);
+            List<SettleOrderItem> items = new ArrayList<>();
+            for (SettleOrderItemCommand command : entry.getValue()) {
+                SettleOrderItem item = new SettleOrderItem();
+                item.setId(SnowflakeGenerator.getSnowflakeId());
+                item.setSettleOrderId(settleOrder.getId());
+                item.setOrderNo(settleOrder.getOrderNo());
+                item.setSkuOrderId(command.getSkuOrderId());
+                item.setSkuOrderNo(command.getSkuOrderNo());
+                item.setSpuId(command.getSpuId());
+                item.setSkuId(command.getSkuId());
+                item.setSpuName(command.getSpuName());
+                item.setSkuName(command.getSkuName());
+                item.setSkuAttr(command.getSkuAttr());
+                item.setSpuImg(command.getSpuImg());
+                item.setItemSource(command.getItemSource() == null ? SOURCE_GOODS : command.getItemSource());
+                item.setSkuCount(command.getSkuCount() == null ? 0 : command.getSkuCount());
+                item.setUnitPrice(command.getUnitPrice() == null ? Money.ZERO : command.getUnitPrice());
+                item.setGoodsAmount(command.getGoodsAmount() == null ? Money.ZERO : command.getGoodsAmount());
+                item.setFreightAmount(command.getFreightAmount() == null ? Money.ZERO : command.getFreightAmount());
+                item.setRefundAmount(command.getRefundAmount() == null ? Money.ZERO : command.getRefundAmount());
+                item.setRefundId(command.getRefundId() == null ? 0L : command.getRefundId());
+                Money settleMoney = command.getSettleMoney();
+                if (settleMoney == null || settleMoney.isNull()) {
+                    settleMoney = item.getGoodsAmount().add(item.getFreightAmount()).subtract(item.getRefundAmount());
+                }
+                item.setSettleMoney(settleMoney);
+                items.add(item);
+            }
+            settleRepository.settleOrderItemSaveBatch(items);
         }
     }
 
-    public static Integer getDataNumber(EarningsEnum.DataType dataType, String dataOne, String dataTow) {
-        if (EarningsEnum.DataType.MONTH_ONLY == dataType) {
-            return Integer.parseInt(dataOne);
-        } else if (EarningsEnum.DataType.GOODS_AUDIT == dataType) {
-            return Integer.parseInt(dataTow);
-        } else {
-            throw new PlatformException(BaseErrorCode.PARAM, "供应商的结算配置错误");
+    /**
+     * 取冲正明细中的售后单ID
+     *
+     * @param commands 冲正明细入参
+     * @return 首个非空售后单ID
+     */
+    private Long firstRefundId(List<SettleOrderItemCommand> commands) {
+        return commands.stream()
+                .map(SettleOrderItemCommand::getRefundId)
+                .filter(ObjectUtil::isNotEmpty)
+                .findFirst()
+                .orElse(null);
+    }
+
+    /**
+     * 按明细重算待结算订单汇总金额
+     *
+     * @param settleOrder 待结算订单
+     */
+    private void rebuildOrderAmounts(SettleOrder settleOrder) {
+        List<SettleOrderItem> items = settleRepository.settleOrderItemList(settleOrder.getId());
+        Money goodsAmount = Money.sumBy(items, SettleOrderItem::getGoodsAmount);
+        Money freightAmount = Money.sumBy(items, SettleOrderItem::getFreightAmount);
+        Money refundAmount = Money.sumBy(items, SettleOrderItem::getRefundAmount);
+        Money settleMoney = Money.sumBy(items, SettleOrderItem::getSettleMoney);
+        int skuCount = items.stream()
+                .filter(item -> item.getSkuCount() != null)
+                .mapToInt(SettleOrderItem::getSkuCount)
+                .sum();
+        settleOrder.setGoodsAmount(goodsAmount);
+        settleOrder.setFreightAmount(freightAmount);
+        settleOrder.setRefundAmount(refundAmount);
+        settleOrder.setSettleMoney(settleMoney);
+        settleOrder.setSkuCount(skuCount);
+    }
+
+    /**
+     * 确保结算单存在 (无则建空单)
+     *
+     * @param supplierId 供应商ID
+     * @param settleDate 归属结算日
+     * @param recordType 结算单类型
+     * @return 结算单 DTO
+     */
+    private SettleRecordDTO ensureSettleRecord(Long supplierId, LocalDate settleDate, Integer recordType) {
+        SettleRecordDTO exist = settleRepository.settleRecordBySupplierAndDate(supplierId, settleDate, recordType);
+        if (exist != null) {
+            return exist;
+        }
+        return createEmptyRecordDTO(supplierId, settleDate, recordType);
+    }
+
+    /**
+     * 重构结算单: 单头金额 + 类型×SPU 明细 (由待结算订单与订单明细重算)
+     *
+     * @param settleRecord 结算单
+     * @param supplierId   供应商ID
+     * @param settleDate   归属结算日
+     * @param settleScene  结算场景
+     */
+    private void rebuildSettleRecord(SettleRecordDTO settleRecord, Long supplierId, LocalDate settleDate, Integer settleScene) {
+        List<SettleOrder> orders = settleRepository.settleOrderListBySupplierDate(supplierId, settleDate, settleScene);
+        Money goodsAmount = Money.ZERO;
+        Money freightAmount = Money.ZERO;
+        Money refundAmount = Money.ZERO;
+        Money settleMoney = Money.ZERO;
+        int goodsNum = 0;
+        Long reverseOfRecordId = null;
+        Map<String, SettleRecordItemDTO> itemMap = new LinkedHashMap<>();
+        for (SettleOrder order : orders) {
+            goodsAmount = goodsAmount.add(order.getGoodsAmount());
+            freightAmount = freightAmount.add(order.getFreightAmount());
+            refundAmount = refundAmount.add(order.getRefundAmount());
+            settleMoney = settleMoney.add(order.getSettleMoney());
+            goodsNum = goodsNum + (order.getSkuCount() == null ? 0 : order.getSkuCount());
+            if (reverseOfRecordId == null && SCENE_REVERSE == settleScene) {
+                reverseOfRecordId = order.getSourceSettleRecordId();
+            }
+            for (SettleOrderItem item : settleRepository.settleOrderItemList(order.getId())) {
+                String key = item.getItemSource() + "#" + item.getSpuId();
+                SettleRecordItemDTO recordItem = itemMap.computeIfAbsent(key, k -> {
+                    SettleRecordItemDTO dto = new SettleRecordItemDTO();
+                    dto.setSettleRecordId(settleRecord.getId());
+                    dto.setSettleSource(item.getItemSource());
+                    dto.setSpuId(item.getSpuId());
+                    dto.setSpuName(item.getSpuName());
+                    dto.setSpuImg(item.getSpuImg());
+                    dto.setGoodsNum(0);
+                    dto.setGoodsAmount(Money.ZERO);
+                    dto.setFreightAmount(Money.ZERO);
+                    dto.setRefundAmount(Money.ZERO);
+                    dto.setSettleMoney(Money.ZERO);
+                    return dto;
+                });
+                recordItem.setGoodsNum(recordItem.getGoodsNum() + (item.getSkuCount() == null ? 0 : item.getSkuCount()));
+                recordItem.setGoodsAmount(recordItem.getGoodsAmount().add(item.getGoodsAmount()));
+                recordItem.setFreightAmount(recordItem.getFreightAmount().add(item.getFreightAmount()));
+                recordItem.setRefundAmount(recordItem.getRefundAmount().add(item.getRefundAmount()));
+                recordItem.setSettleMoney(recordItem.getSettleMoney().add(item.getSettleMoney()));
+            }
+        }
+        settleRecord.setSettleDate(settleDate);
+        settleRecord.setSettleTime(settleDate.atStartOfDay());
+        settleRecord.setGoodsAmount(goodsAmount);
+        settleRecord.setFreightAmount(freightAmount);
+        settleRecord.setRefundAmount(refundAmount);
+        settleRecord.setSettleMoney(settleMoney);
+        settleRecord.setSettleGoodsNum(goodsNum);
+        if (settleRecord.getCode() == null) {
+            settleRecord.setCode(generateSettleRecordCode());
+        }
+        if (SCENE_REVERSE == settleScene && reverseOfRecordId != null) {
+            settleRecord.setReverseOfRecordId(reverseOfRecordId);
+        }
+        settleRepository.settleRecordEdit(settleRecord);
+        settleRepository.settleRecordItemDeleteByRecordId(settleRecord.getId());
+        settleRepository.settleRecordItemSaveBatch(new ArrayList<>(itemMap.values()));
+        // 回填待结算订单所属结算单 (未结算也可追溯)
+        List<Long> orderIds = orders.stream().map(SettleOrder::getId).collect(Collectors.toList());
+        settleRepository.settleOrderEditRecordId(orderIds, settleRecord.getId());
+    }
+
+    /**
+     * 毫秒时间戳 (归属日期 0 点)
+     *
+     * @param date 日期
+     * @return 毫秒; null=null
+     */
+    private Long toEpochMilli(LocalDate date) {
+        return date == null ? null : date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
+    }
+
+    /**
+     * 校验节点入参
+     *
+     * @param command 节点入参
+     */
+    private void checkNodeCommand(SettleOrderNodeCommand command) {
+        if (command == null || StrUtil.isBlank(command.getOrderNo())) {
+            throw new PlatformException(BaseErrorCode.PARAM, "交易单号不能为空");
+        }
+        if (command.getNode() == null) {
+            throw new PlatformException(BaseErrorCode.PARAM, "结算节点不能为空");
+        }
+        if (command.getSupplierId() == null) {
+            throw new PlatformException(BaseErrorCode.PARAM, "供应商不能为空");
         }
     }
 
     /**
-     * 获取 N天之后0点的时间戳
+     * 校验反向结算入参
      *
-     * @param date
-     * @param num
-     * @return
+     * @param command 反向结算入参
      */
-    public static Date startDayNumForStamp(DateTime date, Integer num) {
-        Calendar calendar = Calendar.getInstance();
-        calendar.setTime(date);
-        calendar.add(Calendar.DAY_OF_MONTH, num);
-        calendar.set(Calendar.HOUR_OF_DAY, 0);
-        calendar.set(Calendar.MINUTE, 0);
-        calendar.set(Calendar.SECOND, 0);
-        calendar.set(Calendar.MILLISECOND, 0);
-        return calendar.getTime();
-    }
-
-    /**
-     * 获取下个月指定日期的开始时间
-     **/
-    public static Date getNextMonthDayStartTimeStamp(Integer day) {
-        Calendar calendar = Calendar.getInstance();
-        calendar.setTime(new Date());
-        calendar.add(Calendar.MONTH, 1);
-        calendar.set(Calendar.HOUR_OF_DAY, 0);
-        calendar.set(Calendar.DAY_OF_MONTH, day);
-        calendar.set(Calendar.MINUTE, 0);
-        calendar.set(Calendar.SECOND, 0);
-        calendar.set(Calendar.MILLISECOND, 0);
-        return calendar.getTime();
+    private void checkReverseSettleCommand(ReverseSettleCommand command) {
+        if (command == null || StrUtil.isBlank(command.getOrderNo())) {
+            throw new PlatformException(BaseErrorCode.PARAM, "交易单号不能为空");
+        }
+        if (command.getSupplierId() == null || command.getRefundId() == null) {
+            throw new PlatformException(BaseErrorCode.PARAM, "供应商/售后单不能为空");
+        }
+        if (command.getReverseAmount() == null || command.getReverseAmount().isNull() || !command.getReverseAmount().greaterThanZero()) {
+            throw new PlatformException(BaseErrorCode.PARAM, "冲正金额必须大于 0");
+        }
     }
 }

@@ -2,7 +2,6 @@ package com.newzkl.platform.base.biz.order.action.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.domain.service.SettleDomain;
-import com.newzkl.platform.base.biz.order.model.req.SettleTypeListReq;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleRecordItemQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleRecordQuery;
 import com.newzkl.platform.base.biz.order.model.vo.*;
@@ -18,10 +17,12 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
-
 /**
  * 交易-结算单
+ *
+ * <p>9402 重构后: 结算单按"供应商 × 归属日期"归档, 明细按结算类型×SPU 汇总;
+ * 原 settleTypeList 端点已删除 (SKU 级明细改查 {@code settle_order_item})。</p>
+ *
  * @author fang
  */
 @RestController
@@ -52,15 +53,6 @@ public class SettleController {
         return PlatformResult.success(settleDomain.settleRecordItemPage(settleRecordItemQuery));
     }
     /**
-     * 结算类型明细
-     * @Param idObj 结算单ID
-     * @return
-     */
-    @PostMapping("settleTypeList")
-    public PlatformResult<List<SettleOrderWaitVO>> settleTypeList(@Validated @RequestBody SettleTypeListReq settleTypeList) {
-        return PlatformResult.success(settleDomain.settleTypeList(settleTypeList));
-    }
-    /**
      * 结算单VO
      * @param idObj
      * @return
@@ -69,12 +61,4 @@ public class SettleController {
     public PlatformResult<SettleRecordVO> settleRecordVO(@RequestBody IdCommand idObj) {
         return PlatformResult.success(settleDomain.settleRecordVO(idObj.getId()));
     }
-
-    /**
-     * 结算单详情
-     *
-     * @param idObj 结算单 ID
-     * @return 结算单及其明细
-     * @deprecated 源库端点已标记为前端零引用，保留路由兼容已有调用
-     */
 }

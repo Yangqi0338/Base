@@ -20,8 +20,7 @@ public class OrderCreateRes implements Serializable {
      */
     private Long orderId;
     private String orderNo;
-    /***
-     *
+    /**
      * 交易单状态
      */
     private OrderEnum.State orderState;

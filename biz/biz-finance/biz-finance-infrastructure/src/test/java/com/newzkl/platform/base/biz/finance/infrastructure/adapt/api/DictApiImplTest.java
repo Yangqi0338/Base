@@ -8,8 +8,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.math.BigDecimal;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
@@ -20,8 +18,8 @@ import static org.mockito.Mockito.when;
  * 字典订单配置读取测试
  *
  * <p>充值单笔上下限从字典 {@code ORDER_CONFIG} (1002) 的 {@code rechargeMinAmount}/
- * {@code rechargeMaxAmount} 读取; 旧字典缺键或值损坏时回退默认 1 / 100000 元, 不得让 null
- * 流到校验比较处。</p>
+ * {@code rechargeMaxAmount} 读取, <b>字典单位分</b> (100 = 1 元); 旧字典缺键或值损坏时回退
+ * 默认 100 / 10000000 分 (1 / 100000 元), 不得让 null 流到校验比较处。</p>
  *
  * @author KC
  */
@@ -40,35 +38,60 @@ class DictApiImplTest {
     }
 
     @Test
-    @DisplayName("已配置上下限: 原样读出 (单位元)")
-    void queryOrderConfig_shouldParseConfiguredRange() {
+    @DisplayName("已配置上下限: JSON 数字按分读出")
+    void queryOrderConfig_shouldParseConfiguredRangeInCent() {
         when(dictFacade.get(any(DictRpcQuery.class))).thenReturn(
                 "{\"autoReceive\":7,\"notRefund\":15,\"autoAgreeRefund\":3,"
                         + "\"virtualSalesVolumeMin\":0,\"virtualSalesVolumeMax\":10,"
-                        + "\"rechargeMinAmount\":50,\"rechargeMaxAmount\":2000}");
+                        + "\"rechargeMinAmount\":5000,\"rechargeMaxAmount\":200000}");
 
         OrderConfigVO config = dictApi.queryOrderConfig();
 
         assertNotNull(config);
-        assertEquals(0, config.getRechargeMinAmount().compareTo(new BigDecimal("50")));
-        assertEquals(0, config.getRechargeMaxAmount().compareTo(new BigDecimal("2000")));
+        // 5000 分 = 50 元, 200000 分 = 2000 元
+        assertEquals(5000L, config.getRechargeMinAmount().getCent());
+        assertEquals(200000L, config.getRechargeMaxAmount().getCent());
         assertEquals(7, config.getAutoReceive());
     }
 
     @Test
-    @DisplayName("字典未配置: 回退默认 1 / 100000 元")
+    @DisplayName("兼容旧写入方: 元字符串 (含小数点) 按元解析")
+    void queryOrderConfig_shouldParseLegacyYuanString() {
+        when(dictFacade.get(any(DictRpcQuery.class))).thenReturn(
+                "{\"rechargeMinAmount\":\"50.00\",\"rechargeMaxAmount\":\"2000.00\"}");
+
+        OrderConfigVO config = dictApi.queryOrderConfig();
+
+        assertEquals(5000L, config.getRechargeMinAmount().getCent());
+        assertEquals(200000L, config.getRechargeMaxAmount().getCent());
+    }
+
+    @Test
+    @DisplayName("纯整数字符串按分解析")
+    void queryOrderConfig_shouldParseIntegerStringAsCent() {
+        when(dictFacade.get(any(DictRpcQuery.class))).thenReturn(
+                "{\"rechargeMinAmount\":\"5000\",\"rechargeMaxAmount\":\"200000\"}");
+
+        OrderConfigVO config = dictApi.queryOrderConfig();
+
+        assertEquals(5000L, config.getRechargeMinAmount().getCent());
+        assertEquals(200000L, config.getRechargeMaxAmount().getCent());
+    }
+
+    @Test
+    @DisplayName("字典未配置: 回退默认 100 / 10000000 分 (1 / 100000 元)")
     void queryOrderConfig_shouldFallbackDefaultsWhenDictMissing() {
         when(dictFacade.get(any(DictRpcQuery.class))).thenReturn(null);
 
         OrderConfigVO config = dictApi.queryOrderConfig();
 
         assertNotNull(config);
-        assertEquals(0, config.getRechargeMinAmount().compareTo(new BigDecimal("1")));
-        assertEquals(0, config.getRechargeMaxAmount().compareTo(new BigDecimal("100000")));
+        assertEquals(100L, config.getRechargeMinAmount().getCent());
+        assertEquals(10_000_000L, config.getRechargeMaxAmount().getCent());
     }
 
     @Test
-    @DisplayName("旧字典缺 recharge 键: 回退默认 1 / 100000 元")
+    @DisplayName("旧字典缺 recharge 键: 回退默认 100 / 10000000 分")
     void queryOrderConfig_shouldFallbackDefaultsWhenFieldsMissing() {
         when(dictFacade.get(any(DictRpcQuery.class))).thenReturn(
                 "{\"autoReceive\":7,\"notRefund\":15,\"autoAgreeRefund\":3,"
@@ -76,8 +99,8 @@ class DictApiImplTest {
 
         OrderConfigVO config = dictApi.queryOrderConfig();
 
-        assertEquals(0, config.getRechargeMinAmount().compareTo(new BigDecimal("1")));
-        assertEquals(0, config.getRechargeMaxAmount().compareTo(new BigDecimal("100000")));
+        assertEquals(100L, config.getRechargeMinAmount().getCent());
+        assertEquals(10_000_000L, config.getRechargeMaxAmount().getCent());
         assertEquals(7, config.getAutoReceive());
     }
 
@@ -89,8 +112,8 @@ class DictApiImplTest {
         OrderConfigVO config = dictApi.queryOrderConfig();
 
         assertNotNull(config);
-        assertEquals(0, config.getRechargeMinAmount().compareTo(new BigDecimal("1")));
-        assertEquals(0, config.getRechargeMaxAmount().compareTo(new BigDecimal("100000")));
+        assertEquals(100L, config.getRechargeMinAmount().getCent());
+        assertEquals(10_000_000L, config.getRechargeMaxAmount().getCent());
     }
 
     @Test
@@ -100,7 +123,7 @@ class DictApiImplTest {
 
         OrderConfigVO config = dictApi.queryOrderConfig();
 
-        assertEquals(0, config.getRechargeMinAmount().compareTo(new BigDecimal("1")));
-        assertEquals(0, config.getRechargeMaxAmount().compareTo(new BigDecimal("5000")));
+        assertEquals(100L, config.getRechargeMinAmount().getCent());
+        assertEquals(5000L, config.getRechargeMaxAmount().getCent());
     }
 }

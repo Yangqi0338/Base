@@ -8,8 +8,11 @@ import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.springframework.core.annotation.Order;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.stereotype.Component;
 import org.springframework.util.ClassUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.lang.reflect.Method;
 import java.util.List;
@@ -29,9 +32,10 @@ import java.util.List;
 public class FuncPermissionAspect {
 
     /**
-     * 调试期禁用开关, true 时切面直接放行, 不做任何权限校验
+     * 当前运行环境
      */
-    private static final boolean DISABLED = true;
+    @Autowired
+    private Environment environment;
 
     /**
      * 环绕通知: 校验当前登录者是否具备目标功能码
@@ -43,8 +47,7 @@ public class FuncPermissionAspect {
     @Around("@within(com.newzkl.platform.base.common.ddd.action.auth.FuncPermission) "
             + "|| @annotation(com.newzkl.platform.base.common.ddd.action.auth.FuncPermission)")
     public Object check(ProceedingJoinPoint pjp) throws Throwable {
-        // TODO 调试期临时禁用功能权限鉴权, 注解全保留, 调试完成删此直返恢复校验
-        if (DISABLED) {
+        if (!isEnabled()) {
             return pjp.proceed();
         }
         MethodSignature ms = (MethodSignature) pjp.getSignature();
@@ -57,11 +60,34 @@ public class FuncPermissionAspect {
         }
 
         List<String> perms = StpUtil.getPermissionList();
-        if (perms == null || (!perms.contains("*") && !perms.contains(code))) {
+        if (!hasPermission(perms, code)) {
             // 抛出功能显示名而非 code, 供全局异常处理器直出可读文案
             throw new NotPermissionException(resolveName(method, targetClass), StpUtil.getLoginType());
         }
         return pjp.proceed();
+    }
+
+    /**
+     * 判断当前环境是否启用功能权限校验
+     *
+     * <p>{@code platform.security.func-permission-enabled} 显式配置优先，未配置时仅生产环境默认启用</p>
+     *
+     * @return 是否启用
+     */
+    boolean isEnabled() {
+        Boolean configured = environment.getProperty("platform.security.func-permission-enabled", Boolean.class);
+        return configured != null ? configured : environment.acceptsProfiles(Profiles.of("prod"));
+    }
+
+    /**
+     * 判断权限清单是否包含目标功能码
+     *
+     * @param permissions 当前账号权限清单
+     * @param code 目标功能码
+     * @return 权限清单含通配码或目标功能码时返回 true
+     */
+    static boolean hasPermission(List<String> permissions, String code) {
+        return permissions != null && (permissions.contains("*") || permissions.contains(code));
     }
 
     /**

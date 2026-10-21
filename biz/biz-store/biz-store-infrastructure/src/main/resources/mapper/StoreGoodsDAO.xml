@@ -16,18 +16,15 @@
     <!-- 铺货列表随机分页查询 (迁移自 new-scm StoreDistributionDAO.xml 的 randomSelectedGoodsList) -->
     <select id="randomSelectedGoodsPage"
             resultType="com.newzkl.platform.base.biz.store.model.vo.DistributionRandomVO">
-        SELECT sd.*,
-        JSON_UNQUOTE(JSON_EXTRACT(sd.goods_info, '$.spuName')) as name,
-        JSON_UNQUOTE(JSON_EXTRACT(sd.goods_info, '$.spuImg')) as img
+        SELECT sd.*
         from store_goods sd
-        inner join spu s on sd.goods_id = s.id
         where sd.data_type = 0
         and sd.state = 0
         <if test="query.categoryId != null">
-            and s.category_id like CONCAT(#{query.categoryId},'%')
+            and sd.category_id like CONCAT(#{query.categoryId},'%')
         </if>
         <if test="query.goodsName != null and query.goodsName != ''">
-            and s.name like CONCAT('%',#{query.goodsName},'%')
+            and sd.name like CONCAT('%',#{query.goodsName},'%')
         </if>
         <if test="query.sellPriceL != null and query.sellPriceR != null">
             and sd.sell_price between #{query.sellPriceL} and #{query.sellPriceR}

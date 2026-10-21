@@ -27,6 +27,7 @@ import com.newzkl.platform.base.biz.auth.model.oauth.res.LoginRes;
 import com.newzkl.platform.base.common.core.model.constants.TokenConstants;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.redis.aspect.DistributedLock;
 import com.newzkl.platform.base.common.core.redis.model.req.VerificationCodeReq;
 import com.newzkl.platform.base.common.core.redis.utils.SmsMethod;
 import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
@@ -156,6 +157,7 @@ public class AccountLoginServiceImpl implements AccountLoginService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @DistributedLock(key = "'account:phone:' + #loginReq.username", waitTime = 10, leaseTime = 30)
     public LoginRes loginRegister(AccountEnum.Client client, LoginReq loginReq) {
         try {
             return accountLogin(SecurityUtils.getRequestClient(), loginReq);
@@ -402,6 +404,8 @@ public class AccountLoginServiceImpl implements AccountLoginService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @DistributedLock(key = "'account:phone:' + (#customSaveReq.phone ?: #customSaveReq.username)",
+            waitTime = 10, leaseTime = 30)
     public LoginRes register(AccountEnum.Client client, RegisterReq customSaveReq) {
         // 1. 先执行注册(策略按角色分发, identity-spi 迁入后回填)
         AccountRpcVO account = doRegister(client, customSaveReq);
@@ -595,6 +599,7 @@ public class AccountLoginServiceImpl implements AccountLoginService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @DistributedLock(key = "'account:phone:' + #req.newUsername", waitTime = 10, leaseTime = 30)
     public void editUsername(CodeUpdateUsernameReq req) {
         CommonUtil.validate(req);
 

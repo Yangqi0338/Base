@@ -47,8 +47,19 @@ public class AccountPurseAlterRecordVO extends BaseRes {
 
     /**
      * 金额
+     *
+     * <p>资金科目为实际金额 (元字符串); <b>商品位流水为展示口径</b>: 库中 1 席存 1 分,
+     * 出参放大为「100 分 = 1 席」(即 1.00 = 1 个), 见 {@link #seatNum}。</p>
      */
     private Money amount;
+
+    /**
+     * 商品位个数 (整型, 仅 {@link PurseEnum.Type#GOODS_SEAT} 流水有值)
+     *
+     * <p>库中按 1 分 = 1 个存储; 本字段为原始个数 (= 存储分值), 供前端直接展示;
+     * 非商品位流水为 null。</p>
+     */
+    private Integer seatNum;
 
     /**
      * 关联记录id (数值主键, 如 spuId)

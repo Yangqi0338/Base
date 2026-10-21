@@ -6,9 +6,10 @@ import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
 import lombok.Data;
 
 /**
-* 结算记录明细表
-* @author fang
-*/
+ * 结算记录明细 (按结算类型 × SPU 汇总)
+ *
+ * @author fang
+ */
 @Data
 public class SettleRecordItemDTO extends BaseDTO {
 
@@ -16,7 +17,12 @@ public class SettleRecordItemDTO extends BaseDTO {
 	 * 结算记录ID
 	 */
 	private Long settleRecordId;
-
+	/**
+	 * 结算类型
+	 *
+	 * @ext 0 商品 / 1 运费 / 2 售后冲正
+	 */
+	private Integer settleSource;
 	/**
 	 * SPU_ID
 	 */
@@ -30,22 +36,27 @@ public class SettleRecordItemDTO extends BaseDTO {
 	 */
 	private String spuImg;
 	/**
-	 * sku订单结算信息
+	 * 件数
 	 */
-	private String skuSettleDetail;
+	private Integer goodsNum;
+	/**
+	 * 货款金额
+	 */
+	private Money goodsAmount;
+	/**
+	 * 运费金额
+	 */
+	private Money freightAmount;
+	/**
+	 * 售后冲正金额
+	 */
+	private Money refundAmount;
 	/**
 	 * 结算金额
+	 *
+	 * <p>明细合计恒等于单头 settleMoney</p>
 	 */
 	private Money settleMoney;
-
-	/**
-	 * 结算运费
-	 */
-	private Money spuFreight;
-	/**
-	 * 结算商品数量
-	 */
-	private Integer settleGoodsNum;
 
 	public void init() {
 	}

@@ -42,7 +42,7 @@ import static org.mockito.Mockito.when;
  * {@code PayOrderController} 充值入口测试
  *
  * <p>单笔充值上下限已改为从字典 {@code ORDER_CONFIG} 的 {@code rechargeMinAmount}/
- * {@code rechargeMaxAmount} 读取(单位元, 缺键回退 1/100000), 故本测试 mock
+ * {@code rechargeMaxAmount} 读取 (字典单位分, 缺键回退 100/10000000 分 = 1/100000 元), 故本测试 mock
  * {@link DictApi#queryOrderConfig()} 控制区间, 不再依赖 {@code FinanceProperties} 静态值。</p>
  *
  * @author KC
@@ -75,8 +75,8 @@ class PayOrderControllerTest {
     void setUp() {
         SecurityContextHolder.set(TokenConstants.DETAILS_ACCOUNT_ID, ACCOUNT_ID.toString());
         SecurityContextHolder.set(TokenConstants.DETAILS_USERNAME, ACCOUNT_NAME);
-        // 默认区间 1~100000 元, 与旧 FinanceProperties 默认一致
-        orderConfigRef.set(orderConfig("1", "100000"));
+        // 默认区间 1~100000 元 = 100~10000000 分, 与旧 FinanceProperties 默认一致
+        orderConfigRef.set(orderConfig(100L, 10_000_000L));
         when(dictApi.queryOrderConfig()).thenAnswer(invocation -> orderConfigRef.get());
     }
 
@@ -144,9 +144,9 @@ class PayOrderControllerTest {
     }
 
     @Test
-    @DisplayName("渠道商充值: 上下限取字典配置 (100~1000 元), 文案随配置变化")
+    @DisplayName("渠道商充值: 上下限取字典配置 (10000~100000 分 = 100~1000 元), 文案随配置变化")
     void channelRechargeShouldUseConfiguredRange() {
-        orderConfigRef.set(orderConfig("100", "1000"));
+        orderConfigRef.set(orderConfig(10_000L, 100_000L));
 
         // 两笔均在字典阈值校验阶段被拒, 不会走到渠道主数据阈值查询
         PlatformException low = assertThrows(PlatformException.class,
@@ -160,9 +160,9 @@ class PayOrderControllerTest {
     }
 
     @Test
-    @DisplayName("供应商充值: 上下限取字典配置 (10~500 元), 边界放行")
+    @DisplayName("供应商充值: 上下限取字典配置 (1000~50000 分 = 10~500 元), 边界放行")
     void supplierRechargeShouldUseConfiguredRange() {
-        orderConfigRef.set(orderConfig("10", "500"));
+        orderConfigRef.set(orderConfig(1_000L, 50_000L));
         when(cashPayService.orderPay(any())).thenReturn(new HuiFuPayRes());
 
         payOrderController.supplierRecharge(new BigDecimal("10"), PaymentEnum.PayType.WX);
@@ -249,10 +249,11 @@ class PayOrderControllerTest {
         return config;
     }
 
-    private OrderConfigVO orderConfig(String min, String max) {
+    private OrderConfigVO orderConfig(long minCent, long maxCent) {
         OrderConfigVO config = new OrderConfigVO();
-        config.setRechargeMinAmount(new BigDecimal(min));
-        config.setRechargeMaxAmount(new BigDecimal(max));
+        // 字典单位分: 100 分 = 1 元
+        config.setRechargeMinAmount(Money.of(minCent));
+        config.setRechargeMaxAmount(Money.of(maxCent));
         return config;
     }
 }

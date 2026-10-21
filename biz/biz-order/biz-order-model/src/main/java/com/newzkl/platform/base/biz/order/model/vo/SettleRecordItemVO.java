@@ -5,49 +5,53 @@ import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import lombok.Data;
 
-import java.time.LocalDateTime;
-
 /**
- * 结算记录明细表
+ * 结算记录明细 (按结算类型 × SPU 汇总)
+ *
  * @author fang
  */
 @Data
 public class SettleRecordItemVO extends BaseRes {
      /**
-     * 结算记录ID
-     */
+      * 结算记录ID
+      */
      private Long settleRecordId;
      /**
-     * SPU_ID
-     */
+      * 结算类型
+      *
+      * @ext 0 商品 / 1 运费 / 2 售后冲正
+      */
+     private Integer settleSource;
+     /**
+      * SPU_ID
+      */
      private Long spuId;
      /**
-     * spu名称
-     */
+      * spu名称
+      */
      private String spuName;
      /**
-     * spu图片
-     */
+      * spu图片
+      */
      private String spuImg;
      /**
-     * sku订单结算信息, json数组字符串
-     * 示例: [{"skuName":"[{\"name\":\"规格项\",\"value\":\"规格值\"}]","skuAmount":400,"skuNum":2}]
-     */
-     private String skuSettleDetail;
+      * 件数
+      */
+     private Integer goodsNum;
      /**
-     * 结算金额
-     */
+      * 货款金额
+      */
+     private Money goodsAmount;
+     /**
+      * 运费金额
+      */
+     private Money freightAmount;
+     /**
+      * 售后冲正金额
+      */
+     private Money refundAmount;
+     /**
+      * 结算金额
+      */
      private Money settleMoney;
-     /**
-     * 结算商品数量
-     */
-     private Integer settleGoodsNum;
-     /**
-      * 结算运费
-      */
-     private Money spuFreight;
-     /**
-      * 下单时间
-      */
-     private LocalDateTime createOrderTime;
 }

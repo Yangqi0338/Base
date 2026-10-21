@@ -6,6 +6,8 @@ import com.newzkl.platform.base.biz.store.model.req.StoreZoneCreateReq;
 import com.newzkl.platform.base.biz.store.model.req.StoreZoneUpdateReq;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
+import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.annotation.Validated;
@@ -40,6 +42,7 @@ public class StoreZoneController {
     @PostMapping("/create")
     @ApiPending
     @FuncPermission("新增专区")
+    @RoleLimit(client = AccountEnum.Client.ADMIN)
     public PlatformResult<Void> create(@Validated @RequestBody StoreZoneCreateReq req) {
         storeZoneDomain.create(req);
         return PlatformResult.success();
@@ -54,6 +57,7 @@ public class StoreZoneController {
     @PostMapping("/update")
     @ApiPending
     @FuncPermission("修改专区")
+    @RoleLimit(client = AccountEnum.Client.ADMIN)
     public PlatformResult<Void> update(@Validated @RequestBody StoreZoneUpdateReq req) {
         storeZoneDomain.update(req);
         return PlatformResult.success();

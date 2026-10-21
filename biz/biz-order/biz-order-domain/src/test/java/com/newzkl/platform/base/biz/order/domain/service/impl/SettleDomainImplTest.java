@@ -1,25 +1,22 @@
 package com.newzkl.platform.base.biz.order.domain.service.impl;
 
-import cn.hutool.core.date.DateUtil;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.LocalMessageApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.SettleRepository;
-import com.newzkl.platform.base.biz.order.model.dto.SettleOrderWait;
+import com.newzkl.platform.base.biz.order.model.dto.SettleOrder;
+import com.newzkl.platform.base.biz.order.model.dto.SettleOrderItem;
 import com.newzkl.platform.base.biz.order.model.dto.SettleRecordDTO;
-import com.newzkl.platform.base.biz.order.model.dto.SettleRecordItemDTO;
 import com.newzkl.platform.base.biz.order.model.enums.RefundSettleStateEnum;
-import com.newzkl.platform.base.biz.order.model.enums.SettleRecordTypeEnum;
+import com.newzkl.platform.base.biz.order.model.enums.SettleOrderNodeEnum;
 import com.newzkl.platform.base.biz.order.model.req.ReverseSettleCommand;
-import com.newzkl.platform.base.biz.order.model.req.query.SettleOrderWaitQuery;
+import com.newzkl.platform.base.biz.order.model.req.SettleOrderItemCommand;
+import com.newzkl.platform.base.biz.order.model.req.SettleOrderNodeCommand;
 import com.newzkl.platform.base.biz.order.model.res.RevokeWaitSettleRes;
 import com.newzkl.platform.base.biz.order.model.res.ReverseSettleRes;
-import com.newzkl.platform.base.biz.order.model.vo.ExecuteSettleRes;
 import com.newzkl.platform.base.biz.order.model.vo.RefundSettleStateVO;
-import com.newzkl.platform.base.biz.order.model.vo.SettleOrderWaitVO;
 import com.newzkl.platform.base.biz.order.model.vo.SettleRecordVO;
-import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.money.Money;
-import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
+import com.newzkl.platform.base.common.ddd.facade.SettlementConfigVO;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -27,51 +24,51 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Date;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * {@code SettleDomainImpl} 反向结算 / 退款结算状态 行为测试
+ * {@code SettleDomainImpl} 9402 重构行为测试
  *
- * <p>纯 JUnit 5 + Mockito, 不启动 Spring 容器, 不连数据库。
- * 覆盖: 反向待结算行创建 (type=2 / 次日生效 / 正数金额)、按 refundId+skuId 幂等、
- * 退款时点三态判定、待结算撤销与已结算信号、job 汇总时的正反向拆单与金额抵扣。</p>
+ * <p>覆盖: 节点落 settle_order(+item) 与归属日计算 (RECEIVE/ORDER_SUCCESS/COMPLETE_DELAY)、
+ * appendSettlement 重构结算单、反向单幂等与次日归属、售后三态、未结算撤销。</p>
  *
  * @author KC
  */
 @ExtendWith(MockitoExtension.class)
-@DisplayName("结算领域服务-反向结算")
+@MockitoSettings(strictness = Strictness.LENIENT)
+@DisplayName("结算领域服务-9402")
 class SettleDomainImplTest {
 
     private static final Long SUPPLIER_ID = 7001L;
-    private static final Long SPU_ID = 8001L;
+    private static final Long ORDER_ID = 8801L;
     private static final Long SKU_ID = 9001L;
+    private static final Long SPU_ID = 8001L;
     private static final Long REFUND_ID = 6001L;
-    private static final Long SOURCE_RECORD_ID = 5001L;
-    private static final String ORDER_NO = "ORD20261020001";
+    private static final String ORDER_NO = "ORD20261021001";
 
     @Mock
     private SettleRepository settleRepository;
-
     @Mock
     private LocalMessageApi localMessageApi;
 
@@ -80,15 +77,262 @@ class SettleDomainImplTest {
     @BeforeEach
     void setUp() {
         settleDomain = new TestableSettleDomainImpl(settleRepository, localMessageApi);
+        when(settleRepository.settleOrderSave(any())).thenReturn(ORDER_ID);
+        when(settleRepository.settleOrderItemDeleteBySource(anyLong(), anyInt(), any())).thenReturn(0);
+        when(settleRepository.settleOrderItemDeleteBySku(anyLong(), anyLong())).thenReturn(1);
+        when(settleRepository.settleOrderListBySupplierDate(any(), any(), any())).thenReturn(Collections.emptyList());
+        when(settleRepository.settleOrderListByOrderNo(any())).thenReturn(Collections.emptyList());
+    }
+
+    @Test
+    @DisplayName("收货节点(RECEIVE): 落 settle_order + 商品明细, 归属日=收货日")
+    void receiveNodeShouldCreateOrderAndGoodsItem() {
+        when(settleRepository.settleOrderByOrderScene(ORDER_NO, 0, 0L)).thenReturn(null);
+        when(settleRepository.querySupplierSettlementConfig(SUPPLIER_ID)).thenReturn(config(EarningsEnum.SettleType.RECEIVE, null));
+        LocalDateTime nodeTime = LocalDateTime.of(2026, 10, 21, 10, 30);
+
+        settleDomain.saveSettleOrderOnNode(nodeCommand(SettleOrderNodeEnum.RECEIVE, nodeTime, goodsItem(3000L, 2)));
+
+        ArgumentCaptor<SettleOrder> orderCaptor = ArgumentCaptor.forClass(SettleOrder.class);
+        verify(settleRepository, atLeastOnce()).settleOrderSave(orderCaptor.capture());
+        SettleOrder saved = orderCaptor.getAllValues().get(0);
+        assertEquals(LocalDate.of(2026, 10, 21), saved.getSettleDate());
+        assertEquals(0, saved.getSettleScene());
+        assertEquals(EarningsEnum.SettleType.RECEIVE.getCode(), saved.getSettleType());
+        assertEquals(SettleOrderNodeEnum.RECEIVE.getCode(), saved.getTriggerNode());
+        ArgumentCaptor<List<SettleOrderItem>> itemCaptor = ArgumentCaptor.forClass(List.class);
+        verify(settleRepository).settleOrderItemSaveBatch(itemCaptor.capture());
+        SettleOrderItem item = itemCaptor.getValue().get(0);
+        assertEquals(0, item.getItemSource());
+        assertEquals(3000L, item.getGoodsAmount().getCent());
+        assertEquals(3000L, item.getSettleMoney().getCent());
+    }
+
+    @Test
+    @DisplayName("完成节点(COMPLETE_DELAY): 归属日=完成日+配置N天")
+    void completeNodeShouldUseCompleteDelayDay() {
+        when(settleRepository.settleOrderByOrderScene(ORDER_NO, 0, 0L)).thenReturn(null);
+        when(settleRepository.querySupplierSettlementConfig(SUPPLIER_ID)).thenReturn(config(EarningsEnum.SettleType.COMPLETE_DELAY, 7));
+        LocalDateTime nodeTime = LocalDateTime.of(2026, 10, 21, 18, 0);
+
+        settleDomain.saveSettleOrderOnNode(nodeCommand(SettleOrderNodeEnum.COMPLETE, nodeTime, goodsItem(5000L, 1)));
+
+        ArgumentCaptor<SettleOrder> orderCaptor = ArgumentCaptor.forClass(SettleOrder.class);
+        verify(settleRepository, atLeastOnce()).settleOrderSave(orderCaptor.capture());
+        assertEquals(LocalDate.of(2026, 10, 28), orderCaptor.getAllValues().get(0).getSettleDate());
+    }
+
+    @Test
+    @DisplayName("收货节点但配置为完成即结: 归属日为空 (等完成节点)")
+    void receiveNodeWithOrderSuccessShouldWaitComplete() {
+        when(settleRepository.settleOrderByOrderScene(ORDER_NO, 0, 0L)).thenReturn(null);
+        when(settleRepository.querySupplierSettlementConfig(SUPPLIER_ID)).thenReturn(config(EarningsEnum.SettleType.ORDER_SUCCESS, null));
+
+        settleDomain.saveSettleOrderOnNode(nodeCommand(SettleOrderNodeEnum.RECEIVE, LocalDateTime.now(), goodsItem(3000L, 1)));
+
+        ArgumentCaptor<SettleOrder> orderCaptor = ArgumentCaptor.forClass(SettleOrder.class);
+        verify(settleRepository, atLeastOnce()).settleOrderSave(orderCaptor.capture());
+        assertNull(orderCaptor.getAllValues().get(0).getSettleDate());
+        // 未到期不 append 结算单
+        verify(settleRepository, never()).settleRecordEdit(any());
+    }
+
+    @Test
+    @DisplayName("appendSettlement: 按归属日重构结算单金额与类型×SPU 明细")
+    void appendSettlementShouldRebuildRecord() {
+        SettleOrder order = new SettleOrder();
+        order.setId(ORDER_ID);
+        order.setSupplierId(SUPPLIER_ID);
+        order.setOrderNo(ORDER_NO);
+        order.setSettleDate(LocalDate.of(2026, 10, 21));
+        order.setSettleScene(0);
+        order.setGoodsAmount(Money.of(3000L));
+        order.setFreightAmount(Money.of(500L));
+        order.setRefundAmount(Money.ZERO);
+        order.setSettleMoney(Money.of(3500L));
+        order.setSkuCount(2);
+        when(settleRepository.settleOrderListBySupplierDate(SUPPLIER_ID, order.getSettleDate(), 0))
+                .thenReturn(Collections.singletonList(order));
+        SettleRecordDTO record = new SettleRecordDTO();
+        record.setId(5001L);
+        record.setSupplierId(SUPPLIER_ID);
+        record.setCode("SETTLE-X");
+        record.setRecordType(0);
+        when(settleRepository.settleRecordBySupplierAndDate(SUPPLIER_ID, order.getSettleDate(), 0)).thenReturn(record);
+        SettleOrderItem goods = new SettleOrderItem();
+        goods.setItemSource(0);
+        goods.setSpuId(SPU_ID);
+        goods.setSkuCount(2);
+        goods.setGoodsAmount(Money.of(3000L));
+        goods.setFreightAmount(Money.of(500L));
+        goods.setSettleMoney(Money.of(3500L));
+        when(settleRepository.settleOrderItemList(ORDER_ID)).thenReturn(Collections.singletonList(goods));
+
+        settleDomain.appendSettlement(order);
+
+        ArgumentCaptor<SettleRecordDTO> recordCaptor = ArgumentCaptor.forClass(SettleRecordDTO.class);
+        verify(settleRepository).settleRecordEdit(recordCaptor.capture());
+        assertEquals(3000L, recordCaptor.getValue().getGoodsAmount().getCent());
+        assertEquals(500L, recordCaptor.getValue().getFreightAmount().getCent());
+        assertEquals(3500L, recordCaptor.getValue().getSettleMoney().getCent());
+        verify(settleRepository).settleRecordItemDeleteByRecordId(5001L);
+        ArgumentCaptor<List<com.newzkl.platform.base.biz.order.model.dto.SettleRecordItemDTO>> itemCaptor = ArgumentCaptor.forClass(List.class);
+        verify(settleRepository).settleRecordItemSaveBatch(itemCaptor.capture());
+        assertEquals(1, itemCaptor.getValue().size());
+        assertEquals(0, itemCaptor.getValue().get(0).getSettleSource());
+    }
+
+    @Test
+    @DisplayName("反向结算: 幂等命中不重复落库; 新建归属日=次日且场景=1")
+    void reverseSettleShouldBeIdempotentAndNextDay() {
+        SettleOrder exist = new SettleOrder();
+        exist.setId(9001L);
+        exist.setSettleDate(LocalDate.now().plusDays(1));
+        when(settleRepository.settleOrderByOrderScene(ORDER_NO, 1, REFUND_ID)).thenReturn(exist);
+
+        ReverseSettleRes existed = settleDomain.createReverseSettle(reverseCommand(Money.of(500L)));
+        assertTrue(existed.isExisted());
+        verify(settleRepository, never()).settleOrderSave(any());
+
+        when(settleRepository.settleOrderByOrderScene(ORDER_NO, 1, REFUND_ID)).thenReturn(null);
+        ReverseSettleRes created = settleDomain.createReverseSettle(reverseCommand(Money.of(500L)));
+        assertEquals(false, created.isExisted());
+        ArgumentCaptor<SettleOrder> captor = ArgumentCaptor.forClass(SettleOrder.class);
+        verify(settleRepository, atLeastOnce()).settleOrderSave(captor.capture());
+        SettleOrder saved = captor.getAllValues().get(0);
+        assertEquals(1, saved.getSettleScene());
+        assertEquals(REFUND_ID, saved.getReverseRef());
+        assertEquals(LocalDate.now().plusDays(1), saved.getSettleDate());
+        ArgumentCaptor<List<SettleOrderItem>> itemCaptor = ArgumentCaptor.forClass(List.class);
+        verify(settleRepository).settleOrderItemSaveBatch(itemCaptor.capture());
+        assertEquals(2, itemCaptor.getValue().get(0).getItemSource());
+        assertEquals(-500L, itemCaptor.getValue().get(0).getSettleMoney().getCent());
+    }
+
+    @Test
+    @DisplayName("售后退款三态: 已结算返回 SETTLED+原单ID; 待结算返回 WAIT_SETTLE")
+    void queryRefundSettleStateShouldReturnThreeStates() {
+        SettleOrder settled = new SettleOrder();
+        settled.setId(ORDER_ID);
+        settled.setSettleScene(0);
+        settled.setSettleState(1);
+        settled.setSettleRecordId(5001L);
+        when(settleRepository.settleOrderListByOrderNo(ORDER_NO)).thenReturn(List.of(settled));
+        RefundSettleStateVO state = settleDomain.queryRefundSettleState(ORDER_NO, SKU_ID);
+        assertEquals(RefundSettleStateEnum.SETTLED, state.getState());
+        assertEquals(5001L, state.getSettleRecordId());
+
+        SettleOrder pending = new SettleOrder();
+        pending.setId(ORDER_ID);
+        pending.setSettleScene(0);
+        pending.setSettleState(0);
+        when(settleRepository.settleOrderListByOrderNo(ORDER_NO)).thenReturn(List.of(pending));
+        SettleOrderItem item = new SettleOrderItem();
+        item.setItemSource(0);
+        item.setSkuId(SKU_ID);
+        when(settleRepository.settleOrderItemList(ORDER_ID)).thenReturn(List.of(item));
+        RefundSettleStateVO waitState = settleDomain.queryRefundSettleState(ORDER_NO, SKU_ID);
+        assertEquals(RefundSettleStateEnum.WAIT_SETTLE, waitState.getState());
+        assertTrue(waitState.isRevocable());
+    }
+
+    @Test
+    @DisplayName("未结算撤销: 删该SKU明细, 明细为空则整单撤销")
+    void revokeWaitSettleShouldRevokeSkuAndOrder() {
+        SettleOrder pending = new SettleOrder();
+        pending.setId(ORDER_ID);
+        pending.setSupplierId(SUPPLIER_ID);
+        pending.setOrderNo(ORDER_NO);
+        pending.setSettleScene(0);
+        pending.setSettleState(0);
+        pending.setSettleDate(LocalDate.of(2026, 10, 21));
+        when(settleRepository.settleOrderByOrderScene(ORDER_NO, 0, 0L)).thenReturn(pending);
+        when(settleRepository.settleOrderItemList(ORDER_ID)).thenReturn(new ArrayList<>());
+
+        RevokeWaitSettleRes res = settleDomain.revokeWaitSettle(ORDER_NO, SKU_ID);
+
+        assertEquals(1, res.getRevokedCount());
+        ArgumentCaptor<SettleOrder> captor = ArgumentCaptor.forClass(SettleOrder.class);
+        verify(settleRepository, atLeastOnce()).settleOrderSave(captor.capture());
+        assertEquals(2, captor.getValue().getSettleState());
     }
 
     /**
-     * 可测子类: 覆写结算单号生成, 脱离 Spring 运行时配置
+     * 结算配置构造
+     *
+     * @param settleType 结算类型
+     * @param delayDay   完成后N天
+     * @return 配置
+     */
+    private SettlementConfigVO config(EarningsEnum.SettleType settleType, Integer delayDay) {
+        SettlementConfigVO config = new SettlementConfigVO();
+        config.setOrderType(settleType);
+        config.setOrderTypeDay(delayDay);
+        return config;
+    }
+
+    /**
+     * 节点入参构造
+     *
+     * @param node     节点
+     * @param nodeTime 节点时间
+     * @param item     明细
+     * @return 节点入参
+     */
+    private SettleOrderNodeCommand nodeCommand(SettleOrderNodeEnum node, LocalDateTime nodeTime, SettleOrderItemCommand item) {
+        SettleOrderNodeCommand command = new SettleOrderNodeCommand();
+        command.setOrderNo(ORDER_NO);
+        command.setSupplierId(SUPPLIER_ID);
+        command.setNode(node);
+        command.setNodeTime(nodeTime);
+        command.setItems(Collections.singletonList(item));
+        return command;
+    }
+
+    /**
+     * 商品明细构造
+     *
+     * @param goodsAmount 货款
+     * @param skuCount    件数
+     * @return 明细
+     */
+    private SettleOrderItemCommand goodsItem(long goodsAmount, int skuCount) {
+        SettleOrderItemCommand item = new SettleOrderItemCommand();
+        item.setSkuOrderId(ORDER_ID);
+        item.setSpuId(SPU_ID);
+        item.setSkuId(SKU_ID);
+        item.setItemSource(0);
+        item.setSkuCount(skuCount);
+        item.setGoodsAmount(Money.of(goodsAmount));
+        item.setSettleMoney(Money.of(goodsAmount));
+        return item;
+    }
+
+    /**
+     * 反向结算入参构造
+     *
+     * @param reverseAmount 冲正金额
+     * @return 入参
+     */
+    private ReverseSettleCommand reverseCommand(Money reverseAmount) {
+        ReverseSettleCommand command = new ReverseSettleCommand();
+        command.setOrderNo(ORDER_NO);
+        command.setSupplierId(SUPPLIER_ID);
+        command.setSpuId(SPU_ID);
+        command.setSkuId(SKU_ID);
+        command.setSkuCount(1);
+        command.setRefundId(REFUND_ID);
+        command.setReverseAmount(reverseAmount);
+        return command;
+    }
+
+    /**
+     * 可测子类: 固定结算单号
      */
     private static class TestableSettleDomainImpl extends SettleDomainImpl {
 
         /**
-         * 单号自增序号
+         * 单号序号
          */
         private int seq;
 
@@ -100,295 +344,5 @@ class SettleDomainImplTest {
         protected String generateSettleRecordCode() {
             return "SETTLE-TEST-" + (++seq);
         }
-    }
-
-    @Test
-    @DisplayName("创建反向待结算行: type=2, 金额正数, 次日 0 点生效, 回填原结算单")
-    void createReverseSettleShouldWriteNextDayReverseWait() {
-        when(settleRepository.querySettleOrderWait(any())).thenReturn(Collections.emptyList());
-        SettleRecordVO source = new SettleRecordVO();
-        source.setId(SOURCE_RECORD_ID);
-        source.setSupplierId(SUPPLIER_ID);
-        when(settleRepository.settleRecordVO(SOURCE_RECORD_ID)).thenReturn(source);
-
-        ReverseSettleCommand command = buildCommand(Money.of(3000L));
-        ReverseSettleRes res = settleDomain.createReverseSettle(command);
-
-        assertFalse(res.isExisted(), "首次创建不应命中幂等");
-        assertNotNull(res.getReverseWaitSettleId());
-        assertNextDayStart(res.getSettleTimeNode());
-
-        ArgumentCaptor<List<SettleOrderWait>> captor = ArgumentCaptor.forClass(List.class);
-        verify(settleRepository).settleOrderWaitSaveBatch(captor.capture());
-        assertEquals(1, captor.getValue().size());
-        SettleOrderWait saved = captor.getValue().get(0);
-        assertEquals(2, saved.getType(), "冲正行类型必须为 2");
-        assertEquals(3000L, saved.getOrderMoney().getCent(), "冲正金额按正数存储");
-        assertEquals(REFUND_ID, saved.getRefundId());
-        assertEquals(RefundEnum.State.SUCCESS, saved.getRefundState());
-        assertEquals(SOURCE_RECORD_ID, saved.getSourceSettleRecordId());
-        assertEquals(CommonEnum.YesOrNo.NO, saved.getSettleState(), "新行必须待结算");
-        assertEquals(ORDER_NO, saved.getOrderNo());
-        assertEquals(SUPPLIER_ID, saved.getSupplierId());
-        assertEquals(SPU_ID, saved.getSpuId());
-        assertEquals(SKU_ID, saved.getSkuId());
-        assertEquals(1, saved.getSkuCount());
-    }
-
-    @Test
-    @DisplayName("创建反向待结算行: 同 refundId + skuId 幂等, 不重复落库")
-    void createReverseSettleShouldBeIdempotentByRefundAndSku() {
-        SettleOrderWaitVO exist = new SettleOrderWaitVO();
-        exist.setId(123L);
-        when(settleRepository.querySettleOrderWait(any())).thenReturn(Collections.singletonList(exist));
-
-        ReverseSettleRes res = settleDomain.createReverseSettle(buildCommand(Money.of(3000L)));
-
-        assertTrue(res.isExisted(), "重复调用应命中幂等");
-        assertEquals(123L, res.getReverseWaitSettleId());
-        verify(settleRepository, never()).settleOrderWaitSaveBatch(any());
-    }
-
-    @Test
-    @DisplayName("创建反向待结算行: 缺供应商/SPU/SKU 或金额非正时报参数异常")
-    void createReverseSettleShouldRejectInvalidCommand() {
-        ReverseSettleCommand noSupplier = buildCommand(Money.of(3000L));
-        noSupplier.setSupplierId(null);
-        assertThrows(PlatformException.class, () -> settleDomain.createReverseSettle(noSupplier));
-
-        ReverseSettleCommand zeroAmount = buildCommand(Money.ZERO);
-        assertThrows(PlatformException.class, () -> settleDomain.createReverseSettle(zeroAmount));
-
-        ReverseSettleCommand negativeAmount = buildCommand(Money.ZERO.subtract(Money.of(1L)));
-        assertThrows(PlatformException.class, () -> settleDomain.createReverseSettle(negativeAmount));
-    }
-
-    @Test
-    @DisplayName("退款结算状态: 无记录返回 NONE")
-    void queryRefundSettleStateShouldReturnNoneWhenNoWait() {
-        when(settleRepository.querySettleOrderWait(any())).thenReturn(Collections.emptyList());
-
-        RefundSettleStateVO state = settleDomain.queryRefundSettleState(ORDER_NO, SKU_ID);
-
-        assertEquals(RefundSettleStateEnum.NONE, state.getState());
-        assertNull(state.getSettleRecordId());
-        assertFalse(state.isRevocable());
-    }
-
-    @Test
-    @DisplayName("退款结算状态: 存在未结算正向行返回 WAIT_SETTLE 且可撤销")
-    void queryRefundSettleStateShouldReturnWaitSettle() {
-        SettleOrderWaitVO waiting = new SettleOrderWaitVO();
-        waiting.setId(11L);
-        waiting.setType(0);
-        waiting.setSettleState(CommonEnum.YesOrNo.NO);
-        when(settleRepository.querySettleOrderWait(any())).thenReturn(Collections.singletonList(waiting));
-
-        RefundSettleStateVO state = settleDomain.queryRefundSettleState(ORDER_NO, SKU_ID);
-
-        assertEquals(RefundSettleStateEnum.WAIT_SETTLE, state.getState());
-        assertEquals(11L, state.getWaitSettleId());
-        assertEquals(0, state.getWaitSettleType());
-        assertTrue(state.isRevocable());
-        assertNull(state.getSettleRecordId());
-    }
-
-    @Test
-    @DisplayName("退款结算状态: 已结算行返回 SETTLED 并带原结算单 ID")
-    void queryRefundSettleStateShouldReturnSettledWithRecordId() {
-        SettleOrderWaitVO settled = new SettleOrderWaitVO();
-        settled.setId(12L);
-        settled.setType(0);
-        settled.setSettleState(CommonEnum.YesOrNo.YES);
-        settled.setSettleRecordId(SOURCE_RECORD_ID);
-        when(settleRepository.querySettleOrderWait(any())).thenReturn(Collections.singletonList(settled));
-
-        RefundSettleStateVO state = settleDomain.queryRefundSettleState(ORDER_NO, SKU_ID);
-
-        assertEquals(RefundSettleStateEnum.SETTLED, state.getState());
-        assertEquals(SOURCE_RECORD_ID, state.getSettleRecordId(), "已结算需回传原结算单 ID 供反向单关联");
-        assertFalse(state.isRevocable());
-    }
-
-    @Test
-    @DisplayName("撤销待结算: 删除未结算行, 第二次调用幂等返回 0")
-    void revokeWaitSettleShouldBeIdempotent() {
-        SettleOrderWaitVO waiting = new SettleOrderWaitVO();
-        waiting.setId(21L);
-        waiting.setType(0);
-        waiting.setSettleState(CommonEnum.YesOrNo.NO);
-        // 第一次: 未结算查询命中 1 行, 已结算查询为空; 第二次: 两次查询均为空
-        when(settleRepository.querySettleOrderWait(any()))
-                .thenReturn(Collections.singletonList(waiting))
-                .thenReturn(Collections.emptyList())
-                .thenReturn(Collections.emptyList())
-                .thenReturn(Collections.emptyList());
-        when(settleRepository.revokeWaitSettleOrder(any(), any()))
-                .thenReturn(1)
-                .thenReturn(0);
-
-        RevokeWaitSettleRes first = settleDomain.revokeWaitSettle(ORDER_NO, SKU_ID);
-        assertEquals(1, first.getRevokedCount());
-        assertFalse(first.isHasSettleRecord());
-        assertFalse(first.isNeedReverseSettle());
-
-        RevokeWaitSettleRes second = settleDomain.revokeWaitSettle(ORDER_NO, SKU_ID);
-        assertEquals(0, second.getRevokedCount(), "重复撤销应为 0 (幂等)");
-
-        ArgumentCaptor<List<Long>> idCaptor = ArgumentCaptor.forClass(List.class);
-        verify(settleRepository, times(1)).revokeWaitSettleOrder(idCaptor.capture(), eq(List.of(0, 1)));
-        assertEquals(List.of(21L), idCaptor.getAllValues().get(0));
-    }
-
-    @Test
-    @DisplayName("撤销待结算: 已存在结算单时不删除, 返回需反向结算信号")
-    void revokeWaitSettleShouldSignalReverseWhenSettled() {
-        SettleOrderWaitVO settled = new SettleOrderWaitVO();
-        settled.setId(22L);
-        settled.setType(0);
-        settled.setSettleState(CommonEnum.YesOrNo.YES);
-        settled.setSettleRecordId(SOURCE_RECORD_ID);
-        // 未结算查询为空; 已结算查询命中
-        when(settleRepository.querySettleOrderWait(any()))
-                .thenReturn(Collections.emptyList())
-                .thenReturn(Collections.singletonList(settled));
-
-        RevokeWaitSettleRes res = settleDomain.revokeWaitSettle(ORDER_NO, SKU_ID);
-
-        assertEquals(0, res.getRevokedCount());
-        assertTrue(res.isHasSettleRecord());
-        assertEquals(SOURCE_RECORD_ID, res.getSettleRecordId());
-        assertTrue(res.isNeedReverseSettle());
-        assertFalse(res.isPaid(), "pay_state 未落地, 打款状态按未知处理");
-        verify(settleRepository, never()).revokeWaitSettleOrder(any(), any());
-    }
-
-    @Test
-    @DisplayName("job 汇总: 正向单 + 反向单分别落库, 净额抵扣, 待结算行各回各单")
-    void executeSettle2ShouldSplitNormalAndReverseRecords() {
-        SettleOrderWaitVO normalWait = new SettleOrderWaitVO();
-        normalWait.setId(31L);
-        normalWait.setType(0);
-        normalWait.setSupplierId(SUPPLIER_ID);
-        normalWait.setSpuId(SPU_ID);
-        normalWait.setSkuId(SKU_ID);
-        normalWait.setSkuCount(2);
-        normalWait.setOrderMoney(Money.of(10000L));
-        normalWait.setSettleState(CommonEnum.YesOrNo.NO);
-
-        SettleOrderWaitVO reverseWait = new SettleOrderWaitVO();
-        reverseWait.setId(32L);
-        reverseWait.setType(2);
-        reverseWait.setSupplierId(SUPPLIER_ID);
-        reverseWait.setSpuId(SPU_ID);
-        reverseWait.setSkuId(SKU_ID);
-        reverseWait.setSkuCount(1);
-        reverseWait.setOrderMoney(Money.of(3000L));
-        reverseWait.setRefundId(REFUND_ID);
-        reverseWait.setSourceSettleRecordId(SOURCE_RECORD_ID);
-        reverseWait.setSettleState(CommonEnum.YesOrNo.NO);
-
-        List<SettleOrderWaitVO> waitList = new ArrayList<>();
-        waitList.add(normalWait);
-        waitList.add(reverseWait);
-        LocalDateTime settleTime = LocalDateTime.now();
-
-        ExecuteSettleRes res = settleDomain.executeSettle2(SUPPLIER_ID, waitList, settleTime);
-
-        assertEquals(7000L, res.getSettleMoneyTotal().getCent(), "净额 = 正向 100 - 反向 30");
-        assertEquals(-3000L, res.getReverseSettleMoneyTotal().getCent(), "反向结算金额取负");
-        assertNotNull(res.getReverseSettleRecordCode());
-
-        ArgumentCaptor<SettleRecordDTO> recordCaptor = ArgumentCaptor.forClass(SettleRecordDTO.class);
-        verify(settleRepository, times(2)).settleRecordSave(recordCaptor.capture());
-        List<SettleRecordDTO> records = recordCaptor.getAllValues();
-        SettleRecordDTO normalRecord = records.get(0);
-        SettleRecordDTO reverseRecord = records.get(1);
-        assertEquals(SettleRecordTypeEnum.NORMAL.getCode(), normalRecord.getRecordType());
-        assertEquals(10000L, normalRecord.getSettleMoney().getCent());
-        assertNull(normalRecord.getReverseOfRecordId(), "正常单不带原结算单关联");
-        assertEquals(SettleRecordTypeEnum.REVERSE.getCode(), reverseRecord.getRecordType());
-        assertEquals(-3000L, reverseRecord.getSettleMoney().getCent());
-        assertEquals(3000L, reverseRecord.getRefundAmount().getCent());
-        assertEquals(SOURCE_RECORD_ID, reverseRecord.getReverseOfRecordId(), "反向单必须回填原结算单");
-
-        // 明细: 正常单 1 条正数, 反向单 1 条负数
-        ArgumentCaptor<List<SettleRecordItemDTO>> itemCaptor = ArgumentCaptor.forClass(List.class);
-        verify(settleRepository, times(2)).settleRecordItemSaveBatch(itemCaptor.capture());
-        List<SettleRecordItemDTO> normalItems = itemCaptor.getAllValues().get(0);
-        List<SettleRecordItemDTO> reverseItems = itemCaptor.getAllValues().get(1);
-        assertEquals(10000L, normalItems.get(0).getSettleMoney().getCent());
-        assertEquals(-3000L, reverseItems.get(0).getSettleMoney().getCent());
-        assertTrue(reverseItems.get(0).getSkuSettleDetail().contains("-"), "反向明细金额应为负数");
-
-        // 待结算行: 正向行挂正常单, 反向行挂反向单
-        ArgumentCaptor<List<Long>> waitIdsCaptor = ArgumentCaptor.forClass(List.class);
-        ArgumentCaptor<Long> recordIdCaptor = ArgumentCaptor.forClass(Long.class);
-        verify(settleRepository, times(2)).settleOrderWaitEditForExecuteSettle(
-                waitIdsCaptor.capture(), eq(CommonEnum.YesOrNo.YES), eq(settleTime), recordIdCaptor.capture());
-        assertEquals(List.of(31L), waitIdsCaptor.getAllValues().get(0));
-        assertEquals(List.of(32L), waitIdsCaptor.getAllValues().get(1));
-        assertEquals(normalRecord.getId(), recordIdCaptor.getAllValues().get(0));
-        assertEquals(reverseRecord.getId(), recordIdCaptor.getAllValues().get(1));
-
-        // BI 事件: 两次 (正常 + 反向), 反向金额为负
-        verify(localMessageApi, times(2)).publishSettleDone(anyLong(), eq(SUPPLIER_ID), any(), eq(settleTime));
-    }
-
-    @Test
-    @DisplayName("job 汇总: 仅反向行时不落空正常单")
-    void executeSettle2ShouldNotCreateEmptyNormalRecordForReverseOnlyBatch() {
-        SettleOrderWaitVO reverseWait = new SettleOrderWaitVO();
-        reverseWait.setId(41L);
-        reverseWait.setType(2);
-        reverseWait.setSupplierId(SUPPLIER_ID);
-        reverseWait.setSpuId(SPU_ID);
-        reverseWait.setSkuId(SKU_ID);
-        reverseWait.setSkuCount(1);
-        reverseWait.setOrderMoney(Money.of(500L));
-        reverseWait.setSourceSettleRecordId(SOURCE_RECORD_ID);
-
-        ExecuteSettleRes res = settleDomain.executeSettle2(
-                SUPPLIER_ID, Collections.singletonList(reverseWait), LocalDateTime.now());
-
-        assertEquals(-500L, res.getSettleMoneyTotal().getCent());
-        ArgumentCaptor<SettleRecordDTO> recordCaptor = ArgumentCaptor.forClass(SettleRecordDTO.class);
-        verify(settleRepository, times(1)).settleRecordSave(recordCaptor.capture());
-        assertEquals(SettleRecordTypeEnum.REVERSE.getCode(), recordCaptor.getValue().getRecordType());
-    }
-
-    /**
-     * 构造合法反向结算入参
-     *
-     * @param reverseAmount 冲正金额
-     * @return 反向结算入参
-     */
-    private ReverseSettleCommand buildCommand(Money reverseAmount) {
-        ReverseSettleCommand command = new ReverseSettleCommand();
-        command.setOrderNo(ORDER_NO);
-        command.setSupplierId(SUPPLIER_ID);
-        command.setSpuId(SPU_ID);
-        command.setSkuId(SKU_ID);
-        command.setSkuCount(1);
-        command.setRefundId(REFUND_ID);
-        command.setRefundState(RefundEnum.State.SUCCESS);
-        command.setReverseAmount(reverseAmount);
-        command.setSourceSettleRecordId(SOURCE_RECORD_ID);
-        return command;
-    }
-
-    /**
-     * 断言结算时间节点为次日 0 点
-     *
-     * @param settleTimeNode 时间节点毫秒时间戳
-     */
-    private void assertNextDayStart(Long settleTimeNode) {
-        assertNotNull(settleTimeNode);
-        LocalDateTime nodeTime = DateUtil.toLocalDateTime(new Date(settleTimeNode));
-        assertEquals(0, nodeTime.getHour());
-        assertEquals(0, nodeTime.getMinute());
-        assertEquals(0, nodeTime.getSecond());
-        assertEquals(0, nodeTime.getNano());
-        assertEquals(LocalDate.now().plusDays(1), nodeTime.toLocalDate());
     }
 }

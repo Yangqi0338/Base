@@ -14,6 +14,12 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class ExecuteSettleRes {
     private String settleRecordCode;
+    /**
+     * 结算单ID
+     *
+     * <p>9402: job 结算昨日单后按此 ID 打款/追溯</p>
+     */
+    private Long settleRecordId;
     private Money settleMoneyTotal;
     /**
      * 反向结算单号

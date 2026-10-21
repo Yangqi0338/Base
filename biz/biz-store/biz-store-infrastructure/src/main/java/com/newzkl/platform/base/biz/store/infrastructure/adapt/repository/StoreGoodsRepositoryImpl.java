@@ -7,6 +7,7 @@ import com.newzkl.platform.base.biz.store.infrastructure.dao.StoreDAO;
 import com.newzkl.platform.base.biz.store.infrastructure.entity.StoreGoodsDO;
 import com.newzkl.platform.base.biz.store.infrastructure.entity.StoreDO;
 import com.newzkl.platform.base.biz.store.model.dto.StoreGoodsDTO;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
@@ -156,8 +157,16 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
     }
 
     @Override
-    public Page<DistributionRandomVO> randomSelectedGoodsPage(DistributionRandomPageQuery query) {
-        return storeGoodsDAO.randomSelectedGoodsPage(RepositorySupport.page(query), query);
+    public Page<StoreGoodsDTO> randomSelectedGoodsPage(DistributionRandomPageQuery randomPageQuery) {
+        StoreGoodsQuery query = new StoreGoodsQuery();
+        query.setDataType(StoreGoodsEnum.Type.SPU);
+        query.setState(StoreGoodsEnum.State.LISTED);
+        query.setSellPrice(new Money[] {randomPageQuery.getSellPriceL(), randomPageQuery.getSellPriceR()});
+        query.setName(randomPageQuery.getGoodsName());
+        query.setCategoryId(randomPageQuery.getCategoryId());
+        query.setIsRecommended(randomPageQuery.getIsRecommended());
+        Page<StoreGoodsDO> page = storeGoodsDAO.selectPage(RepositorySupport.page(query), storeGoodsDAO.getLw(query));
+        return TransferUtils.transferPage(page, StoreGoodsDTO.class);
     }
 
     @Override

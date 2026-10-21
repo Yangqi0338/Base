@@ -6,7 +6,9 @@ import com.newzkl.platform.base.biz.store.model.query.StoreAccountQuery;
 import com.newzkl.platform.base.biz.store.model.req.StoreAccountUpdateReq;
 import com.newzkl.platform.base.biz.store.model.res.StoreAccountRes;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
+import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,6 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 @Slf4j
 @FuncPermission("门店客户关系")
+@RoleLimit(client = AccountEnum.Client.CHANNEL)
 public class StoreAccountController {
 
     private final StoreAccountDomain storeAccountDomain;

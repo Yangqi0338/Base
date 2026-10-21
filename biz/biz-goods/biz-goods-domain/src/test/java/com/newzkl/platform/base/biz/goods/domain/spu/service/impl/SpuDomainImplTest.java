@@ -215,11 +215,11 @@ class SpuDomainImplTest {
     }
 
     /**
-     * 列表: saleNum = 真实销量(BI) + 虚拟销量(expand 快照)
+     * 列表: 对外 sellNum = 真实销量(BI) + 虚拟销量(expand 快照)
      */
     @Test
-    @DisplayName("商品列表: saleNum 叠加真实与虚拟销量")
-    void querySpuPage_shouldResolveSaleNum() {
+    @DisplayName("商品列表: sellNum 出参叠加真实与虚拟销量")
+    void querySpuPage_shouldDecorateSellNum() {
         SpuDTO dto = new SpuDTO();
         dto.setId(SPU_ID);
         dto.getExpand().setVirtualSaleNum(5);
@@ -235,8 +235,8 @@ class SpuDomainImplTest {
             Page<SpuVO> result = spuDomain.querySpuPage(new SpuQuery());
 
             SpuVO vo = result.getRecords().get(0);
-            assertEquals(7, vo.getSellNum());
-            assertEquals(12, vo.getSaleNum());
+            // 字段回填真实值 7, getter 充血为 7+5=12 (出参)
+            assertEquals(12, vo.getSellNum());
         } finally {
             SecurityContextHolder.remove();
         }

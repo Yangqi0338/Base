@@ -5,8 +5,6 @@ import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.HuifuEnum;
 import lombok.Data;
 
-import java.math.BigDecimal;
-
 /**
  * 汇付支付请求
  *
@@ -44,19 +42,19 @@ public class HuiFuPayReq {
     private EarningsEnum.ConsumeType consumeType;
 
     /**
-     * 单笔充值最低金额 (元, 含边界)
+     * 单笔充值最低金额 (Money, 分; 含边界)
      *
      * <p>由 {@code CashPayServiceImpl} 从字典 {@code ORDER_CONFIG} 读取后透传, 仅用于拉起三方前
-     * 的上下限复核, 不参与汇付报文; 为空时复核回退默认 1 元</p>
+     * 的上下限复核, 不参与汇付报文; 为空时复核回退默认 100 分 (1 元)</p>
      */
-    private BigDecimal rechargeMinAmount;
+    private Money rechargeMinAmount;
 
     /**
-     * 单笔充值最高金额 (元, 含边界)
+     * 单笔充值最高金额 (Money, 分; 含边界)
      *
-     * <p>同上, 仅用于复核; 为空时回退默认 100000 元</p>
+     * <p>同上, 仅用于复核; 为空时回退默认 10000000 分 (100000 元)</p>
      */
-    private BigDecimal rechargeMaxAmount;
+    private Money rechargeMaxAmount;
 
     /**
      * 微信用户openId

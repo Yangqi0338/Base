@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.store.model.query;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.query.PageQuery;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -24,15 +26,15 @@ public class DistributionRandomPageQuery extends PageQuery {
     /**
      * 铺货价左
      */
-    private Integer sellPriceL;
+    private Money sellPriceL;
 
     /**
      * 铺货价右
      */
-    private Integer sellPriceR;
+    private Money sellPriceR;
 
     /**
      * 是否推荐
      */
-    private Boolean isRecommended;
+    private CommonEnum.YesOrNo isRecommended;
 }

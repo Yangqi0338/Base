@@ -66,8 +66,7 @@ public class GoodsQueryServiceImpl implements GoodsQueryService {
             throw new PlatformException(BaseErrorCode.CUSTOM, "记录不存在:" + spuId);
         }
 
-        // 对前端展示总销量 = 真实销量 (spu.sell_num) + 虚拟销量 (expand 快照)
-        spuVO.setSaleNum(resolveSaleNum(spuVO));
+        // 销量由 SpuVO.getSellNum() 充血输出 (真实销量 + 虚拟销量), 此处不再二次计算
 
         // 组装 sku
         SkuQuery skuQuery = new SkuQuery();
@@ -91,18 +90,6 @@ public class GoodsQueryServiceImpl implements GoodsQueryService {
                 .toList());
         spuVO.setUploadVideoFlag(spuVO.getVideoList().isEmpty() ? 0 : 1);
         return spuVO;
-    }
-
-    /**
-     * 计算对外展示总销量
-     *
-     * @param spuVO 商品视图
-     * @return 真实销量 + 虚拟销量 (两者缺省按 0)
-     */
-    private int resolveSaleNum(SpuVO spuVO) {
-        int realSaleNum = spuVO.getSellNum() == null ? 0 : spuVO.getSellNum();
-        Integer virtual = spuVO.getExpand() == null ? null : spuVO.getExpand().getVirtualSaleNum();
-        return realSaleNum + (virtual == null ? 0 : virtual);
     }
 
     /**

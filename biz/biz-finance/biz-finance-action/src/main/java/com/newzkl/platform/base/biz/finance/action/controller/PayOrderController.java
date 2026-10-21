@@ -31,11 +31,11 @@ import java.math.BigDecimal;
 /**
  * 支付订单控制器
  *
- * <p>充值入口职责: 单笔金额上下限校验 (元口径) → 组装 {@link OrderPayReq} → 拉起三方支付。
- * 上下限取字典 {@code DictEnum.Key.ORDER_CONFIG} 的 {@code rechargeMinAmount}/
- * {@code rechargeMaxAmount} (单位元, 含边界; 旧字典缺键时回退默认 1~100000 元,
- * 见 {@link OrderConfigVO#rechargeMinAmountOrDefault()}), 与 {@link HuiFuMethod#pay}
- * 拉起前的复核共用同一份配置。</p>
+ * <p>充值入口职责: 单笔金额上下限校验 (路径金额元, 配置的上下限以 Money 分存储) → 组装
+ * {@link OrderPayReq} → 拉起三方支付。上下限取字典 {@code DictEnum.Key.ORDER_CONFIG} 的
+ * {@code rechargeMinAmount}/{@code rechargeMaxAmount} (字典单位分, 含边界; 旧字典缺键时回退默认
+ * 100~10000000 分, 即 1~100000 元, 见 {@link OrderConfigVO#rechargeMinAmountOrDefault()}),
+ * 与 {@link HuiFuMethod#pay} 拉起前的复核共用同一份配置。</p>
  *
  * @author KC
  */
@@ -62,8 +62,8 @@ public class PayOrderController {
      * <p>注意: 旧实现校验的是配置里的 {@code minimumWithdrawalAmount} (最小提现金额) 而非
      * {@code minimumRechargeAmount}, 此处按旧行为原样迁移, 避免线上字典只配了提现阈值时改变准入。</p>
      *
-     * <p>先按字典 {@code ORDER_CONFIG} 的单笔充值上下限校验 (单位元, 缺键回退 1~100000),
-     * 汇付拉起支付前再复核一次</p>
+     * <p>先按字典 {@code ORDER_CONFIG} 的单笔充值上下限校验 (字典分, 缺键回退 100~10000000 分,
+     * 即 1~100000 元), 汇付拉起支付前再复核一次</p>
      *
      * @param rechargeAmount 充值金额 (元)
      * @param payType        支付方式 1:微信 2:支付宝
@@ -119,8 +119,8 @@ public class PayOrderController {
     /**
      * 按字典订单配置校验充值单笔上下限
      *
-     * <p>字典读不到时 {@link DictApi#queryOrderConfig()} 已回填默认值 (1 / 100000 元),
-     * 因此这里不需要再兜空; 校验口径与 {@link HuiFuMethod#pay} 拉起前复核一致</p>
+     * <p>字典读不到时 {@link DictApi#queryOrderConfig()} 已回填默认值 (100 / 10000000 分,
+     * 即 1 / 100000 元), 因此这里不需要再兜空; 校验口径与 {@link HuiFuMethod#pay} 拉起前复核一致</p>
      *
      * @param consumeType 充值消费类型
      * @param money       充值金额

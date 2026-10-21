@@ -185,12 +185,12 @@ public class OrderVO extends BaseRes {
      *
      * @return 订单状态非完成/关闭 且 售后中数量未覆盖全部 sku 时为 true
      */
-    public Boolean getRefund() {
+    public CommonEnum.YesOrNo getHasRefund() {
         boolean isOrderStateForbid = (orderState != null) && (orderState == OrderEnum.State.SUCCESS || orderState == OrderEnum.State.CLOSE);
         boolean isSkuCountEqualRefunding = false;
         if (skuCount != null && refundingCount != null) {
             isSkuCountEqualRefunding = skuCount.equals(refundingCount);
         }
-        return !isOrderStateForbid && !isSkuCountEqualRefunding;
+        return CommonEnum.YesOrNo.getByBool(!isOrderStateForbid && !isSkuCountEqualRefunding);
     }
 }

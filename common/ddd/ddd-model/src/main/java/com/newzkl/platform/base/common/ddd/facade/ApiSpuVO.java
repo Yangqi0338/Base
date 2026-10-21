@@ -59,10 +59,6 @@ public class ApiSpuVO implements Serializable {
      */
     private String detail;
     /**
-     * 商品类型 0:实物商品, 大于0:虚拟, 1:课程, 2:服务
-     */
-    private Integer goodsType;
-    /**
      * 所属平台分类
      */
     @NotNull

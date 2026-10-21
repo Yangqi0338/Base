@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.finance.infrastructure.adapt.api;
 
+import cn.hutool.core.util.StrUtil;
+import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.DictApi;
 import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigSupplierVO;
@@ -69,25 +71,33 @@ public class DictApiImpl implements DictApi {
      * 查询订单配置
      *
      * <p>字典值缺失 / JSON 非法时返回全默认对象; 旧字典行没有 {@code rechargeMinAmount}/
-     * {@code rechargeMaxAmount} 两键时分别回填默认 1 / 100000 元 —— 充值入口据此做单笔上下限校验,
-     * 不能让 null 流到比较处 (拆箱 NPE 或误判为 0)。</p>
+     * {@code rechargeMaxAmount} 两键时分别回填默认 100 分 (1 元) / 10000000 分 (100000 元) ——
+     * 充值入口据此做单笔上下限校验, 不能让 null 流到比较处。</p>
+     *
+     * <p><b>充值上下限单位: 分</b>。字典 JSON 数字按分解释 (100 = 1 元); 兼容旧写入方
+     * (如管理端经 Money 序列化) 产生的元字符串, 含小数点按元、纯整数按分。</p>
      *
      * @return 订单配置, 恒非 null
      */
     @Override
     public OrderConfigVO queryOrderConfig() {
-        OrderConfigVO orderConfig = null;
+        OrderConfigVO orderConfig = new OrderConfigVO();
         try {
             String value = dictFacade.get(DictRpcQuery.of(DictEnum.Key.ORDER_CONFIG.getCode()));
-            orderConfig = JSONUtil.toBean(value, OrderConfigVO.class);
+            if (StrUtil.isNotBlank(value)) {
+                JSONObject json = JSONUtil.parseObj(value);
+                orderConfig = json.toBean(OrderConfigVO.class);
+                // Money 字段按「分」口径重新解析 (HuTool toBean 对数字按元处理, 与字典口径不符);
+                // 与管理端配置页回环共用 OrderConfigVO 的统一转换
+                orderConfig.setRechargeMinAmount(OrderConfigVO.dictValueToMoney(json.get("rechargeMinAmount")));
+                orderConfig.setRechargeMaxAmount(OrderConfigVO.dictValueToMoney(json.get("rechargeMaxAmount")));
+            }
         } catch (Exception e) {
             // 字典值损坏不能把充值入口整个打挂: 记日志后按默认上下限继续
             log.error("[finance][dict] 订单配置解析失败, 充值上下限回退默认值", e);
-        }
-        if (orderConfig == null) {
             orderConfig = new OrderConfigVO();
         }
-        // 旧字典行没有 rechargeMinAmount/rechargeMaxAmount 两键时回填默认 1 / 100000 元
+        // 旧字典行缺 rechargeMinAmount/rechargeMaxAmount 两键时回填默认值
         orderConfig.setRechargeMinAmount(orderConfig.rechargeMinAmountOrDefault());
         orderConfig.setRechargeMaxAmount(orderConfig.rechargeMaxAmountOrDefault());
         return orderConfig;

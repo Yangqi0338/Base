@@ -54,6 +54,15 @@ public class AccountPurseVO {
     private Money totalAmount;
 
     /**
+     * 商品位个数 (整型, 仅 {@link PurseEnum.Type#GOODS_SEAT} 账户有值)
+     *
+     * <p>商品位账户复用 {@code amount}(Money) 装个数, 口径为 <b>1 分 = 1 个</b>:
+     * 5 个商品位落库为 5 分, 出参 {@code amount="0.05"} 元字符串、{@code seatNum=5}。
+     * 前端直接取本字段展示, 不再根据 Money 自行换算; 非商品位账户为 null。</p>
+     */
+    private Integer seatNum;
+
+    /**
      * 开户时间
      */
     private LocalDateTime createTime;

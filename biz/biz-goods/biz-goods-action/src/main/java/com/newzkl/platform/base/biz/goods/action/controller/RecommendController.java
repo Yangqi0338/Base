@@ -76,6 +76,6 @@ public class RecommendController {
     @FuncPermission("推荐位查询")
     @RoleLimit({AccountEnum.Identity.MMT_CHANNEL,AccountEnum.Identity.MEMBER})
     public PlatformResult<List<RecommendGoodsVO>> recommendList(@Validated @RequestBody RecommendCmd.ListCommand command) {
-        return PlatformResult.success(recommendDomain.recommendList(SecurityUtils.getAccountId(), command.getType()));
+        return PlatformResult.success(recommendDomain.recommendList(command.getType()));
     }
 }

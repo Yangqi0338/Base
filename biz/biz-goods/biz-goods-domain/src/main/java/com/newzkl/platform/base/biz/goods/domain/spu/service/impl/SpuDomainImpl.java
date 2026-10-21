@@ -568,23 +568,10 @@ public class SpuDomainImpl implements SpuDomain {
         }
         records.forEach(vo -> {
             if (vo.getId() != null) {
-                int sellNum = sellNumMap.getOrDefault(vo.getId(), 0);
-                vo.setSellNum(sellNum);
-                // 对外展示总销量 = 真实销量 + 虚拟销量 (虚拟销量落 expand JSON 快照)
-                vo.setSaleNum(sellNum + virtualSaleNumOf(vo));
+                // 只回填真实销量; 对外总销量 (真实+虚拟) 由 SpuVO.getSellNum() 充血输出
+                vo.setSellNum(sellNumMap.getOrDefault(vo.getId(), 0));
             }
         });
-    }
-
-    /**
-     * 取虚拟销量 (expand JSON 快照, 缺省 0)
-     *
-     * @param vo 商品视图
-     * @return 虚拟销量, 无则 0
-     */
-    private int virtualSaleNumOf(SpuVO vo) {
-        Integer virtual = vo.getExpand() == null ? null : vo.getExpand().getVirtualSaleNum();
-        return virtual == null ? 0 : virtual;
     }
 
     /**

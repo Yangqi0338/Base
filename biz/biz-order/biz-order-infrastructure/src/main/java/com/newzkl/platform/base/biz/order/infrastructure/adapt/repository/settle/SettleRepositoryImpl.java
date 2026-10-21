@@ -2,204 +2,312 @@ package com.newzkl.platform.base.biz.order.infrastructure.adapt.repository.settl
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.SupplierApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.SettleRepository;
-import com.newzkl.platform.base.biz.order.infrastructure.dao.settle.SettleGoodsDAO;
-import com.newzkl.platform.base.biz.order.infrastructure.dao.settle.SettleOrderWaitDAO;
+import com.newzkl.platform.base.biz.order.infrastructure.dao.settle.SettleOrderDAO;
 import com.newzkl.platform.base.biz.order.infrastructure.dao.settle.SettleRecordDAO;
 import com.newzkl.platform.base.biz.order.infrastructure.dao.settle.SettleRecordItemDAO;
-import com.newzkl.platform.base.biz.order.infrastructure.entity.SettleGoodsDO;
-import com.newzkl.platform.base.biz.order.infrastructure.entity.SettleOrderWaitDO;
+import com.newzkl.platform.base.biz.order.infrastructure.entity.SettleOrderDO;
 import com.newzkl.platform.base.biz.order.infrastructure.entity.SettleRecordDO;
 import com.newzkl.platform.base.biz.order.infrastructure.entity.SettleRecordItemDO;
-import com.newzkl.platform.base.biz.order.model.dto.SettleGoods;
-import com.newzkl.platform.base.biz.order.model.dto.SettleOrderWait;
+import com.newzkl.platform.base.biz.order.model.dto.SettleOrder;
+import com.newzkl.platform.base.biz.order.model.dto.SettleOrderItem;
 import com.newzkl.platform.base.biz.order.model.dto.SettleRecordDTO;
 import com.newzkl.platform.base.biz.order.model.dto.SettleRecordItemDTO;
-import com.newzkl.platform.base.biz.order.model.req.SettleTypeListReq;
-import com.newzkl.platform.base.biz.order.model.req.query.SettleGoodsQuery;
-import com.newzkl.platform.base.biz.order.model.req.query.SettleOrderWaitQuery;
+import com.newzkl.platform.base.biz.order.model.req.query.SettleOrderQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleRecordItemQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleRecordQuery;
-import com.newzkl.platform.base.biz.order.model.vo.*;
-import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
-import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.biz.order.model.vo.SettleRecordVO;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
-import com.newzkl.platform.base.common.core.utils.spring.SecurityContextHolder;
 import com.newzkl.platform.base.common.ddd.facade.SettlementConfigOutVO;
+import com.newzkl.platform.base.common.ddd.facade.SettlementConfigVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 /**
-* 结算商品信息表
-* @author fang
-*/
+ * 结算仓储实现 (9402: 结算单 + 待结算订单 + 订单明细)
+ *
+ * @author KC
+ */
 @Slf4j
 @Repository
 @RequiredArgsConstructor
 public class SettleRepositoryImpl extends RepositorySupport implements SettleRepository {
 
-    private final SettleGoodsDAO settleGoodsDAO;
-    private final SettleOrderWaitDAO settleOrderWaitDAO;
+    private final SettleOrderDAO settleOrderDAO;
     private final SettleRecordDAO settleRecordDAO;
     private final SettleRecordItemDAO settleRecordItemDAO;
-
     private final SupplierApi supplierFacade;
+
+    // ==================== settle_record ====================
 
     @Override
     public SettleRecordVO settleRecordVO(Long settleRecordId) {
         SettleRecordDO settleRecordDO = settleRecordDAO.selectById(settleRecordId);
-        return TransferUtils.transfer(settleRecordDO, SettleRecordVO.class);
-    }
-    @Override
-    public Page<SettleRecordVO> settleRecordVOList(SettleRecordQuery settleRecordQuery) {
-        Page<SettleRecordDO> settleRecordDOPage = settleRecordDAO.selectPage(RepositorySupport.page(settleRecordQuery), settleRecordDAO.getLw(settleRecordQuery));
-        return TransferUtils.transferPage(settleRecordDOPage,SettleRecordVO.class);
+        return settleRecordDO == null ? null : TransferUtils.transfer(settleRecordDO, SettleRecordVO.class);
     }
 
     @Override
-    public List<SettleOrderWaitVO> queryWaitSettleOrderTimeNode(Long settleTimeNode) {
-        return settleOrderWaitDAO.queryWaitSettleOrderTimeNode(settleTimeNode);
+    public SettleRecordDTO settleRecordBySupplierAndDate(Long supplierId, LocalDate settleDate, Integer recordType) {
+        SettleRecordDO settleRecordDO = settleRecordDAO.selectOne(new LambdaQueryWrapper<SettleRecordDO>()
+                .eq(SettleRecordDO::getSupplierId, supplierId)
+                .eq(SettleRecordDO::getSettleDate, settleDate)
+                .eq(SettleRecordDO::getRecordType, recordType)
+                .last("limit 1"), false);
+        return settleRecordDO == null ? null : TransferUtils.transfer(settleRecordDO, SettleRecordDTO.class);
     }
 
     @Override
-    public List<SettleOrderWaitVO> queryWaitSettleOrder(List<Long> spuIds) {
-        List<Long> skuOrderId = null;
-        try{
-            skuOrderId = SecurityContextHolder.get("waitSettlementOrderId", List.class);
-        }catch (Exception e){
-            log.error("queryWaitSettleOrder", e);
-        }
-        if(skuOrderId == null){
-            return settleOrderWaitDAO.queryWaitSettleOrder(spuIds);
-        }else {
-            return settleOrderWaitDAO.queryWaitSettleOrderIn(spuIds, skuOrderId);
-        }
+    public List<SettleRecordDTO> settleRecordListByDate(LocalDate settleDate, Integer recordType) {
+        List<SettleRecordDO> list = settleRecordDAO.selectList(new LambdaQueryWrapper<SettleRecordDO>()
+                .eq(SettleRecordDO::getSettleDate, settleDate)
+                .eq(recordType != null, SettleRecordDO::getRecordType, recordType));
+        return TransferUtils.transfers(list, SettleRecordDTO.class);
     }
 
     @Override
-    public Long settleGoodsSave(SettleGoods settleGoods) {
-        SettleGoodsDO settleGoodsDO = TransferUtils.transfer(settleGoods, SettleGoodsDO.class);
-        if(settleGoodsDO.getId() == null || settleGoodsDO.getId() == 0){
-            settleGoodsDO.setId(SnowflakeGenerator.getSnowflakeId());
-            settleGoodsDAO.insert(settleGoodsDO);
-        }else {
-            settleGoodsDAO.updateById(settleGoodsDO);
-        }
-        return settleGoodsDO.getId();
-    }
-    @Override
-    public Page<SettleGoodsVO> settleGoodsVOList(SettleGoodsQuery settleGoodsQuery) {
-
-        List<SettleGoodsVO> settleGoodsVO = TransferUtils.transfers(settleGoodsDAO.selectList(settleGoodsDAO.getLw(settleGoodsQuery)), SettleGoodsVO.class);
-        Page<SettleGoodsVO> page = new Page<>();
-        page.setRecords(settleGoodsVO);
-        page.setTotal(settleGoodsVO.size());
-        return page;
-    }
-
-    @Override
-    public boolean settleGoodsEditForExecuteSettle(Long supplierId, Long spuId, Money settleMoney, Integer settleSkuCount, LocalDateTime nextSettlementTime) {
-        SettleGoodsQuery settleGoodsQuery = new SettleGoodsQuery();
-        settleGoodsQuery.setSupplierId(supplierId);
-        settleGoodsQuery.setSpuId(spuId);
-        return settleGoodsDAO.update(settleGoodsDAO.getLw(settleGoodsQuery).toUpdate()
-                .setIncrBy(SettleGoodsDO::getSettleMoney, settleMoney)
-                .set(SettleGoodsDO::getNextSettleTime, nextSettlementTime)
-                .setIncrBy(SettleGoodsDO::getSettleNum, 1)
-                .setIncrBy(SettleGoodsDO::getSettleGoodsNum, settleSkuCount)
-            ) > 0;
-    }
-    @Override
-    public boolean settleGoodsEditForExecuteEmptySettle(Long supplierId, Long spuId, LocalDateTime nextSettlementTime) {
-        SettleGoodsQuery settleGoodsQuery = new SettleGoodsQuery();
-        settleGoodsQuery.setSupplierId(supplierId);
-        settleGoodsQuery.setSpuId(spuId);
-        return settleGoodsDAO.update(settleGoodsDAO.getLw(settleGoodsQuery).toUpdate()
-                .set(SettleGoodsDO::getNextSettleTime, nextSettlementTime)
-        ) > 0;
-    }
-    @Override
-    public int settleOrderWaitEditForExecuteSettle(List<Long> settleOrderWaitIdList, CommonEnum.YesOrNo settleState, LocalDateTime settleTime, Long settleRecordId) {
-        SettleOrderWaitQuery query = new SettleOrderWaitQuery();
-        query.setIdList(settleOrderWaitIdList);
-        return settleOrderWaitDAO.update(settleOrderWaitDAO.getLw(query).toUpdate()
-            .set(SettleOrderWaitDO::getSettleState, settleState)
-            .set(SettleOrderWaitDO::getSettleTime, settleTime)
-            .set(SettleOrderWaitDO::getSettleRecordId, settleRecordId)
-        );
-    }
-
-    @Override
-    public void settleRecordSave(SettleRecordDTO settleRecord) {
-        SettleRecordDO settleRecordDO = TransferUtils.transfer(settleRecord, SettleRecordDO.class);
-        settleRecordDAO.insert(settleRecordDO);
-    }
-
-    @Override
-    public void settleRecordItemSaveBatch(List<SettleRecordItemDTO> settleRecordItemList) {
-        List<SettleRecordItemDO> settleRecordItemDOList = TransferUtils.transfers(settleRecordItemList, SettleRecordItemDO.class);
-        if(ObjectUtil.isNotEmpty(settleRecordItemDOList)){
-            settleRecordItemDAO.insert(settleRecordItemDOList);
-        }
-    }
-
-    @Override
-    public void settleOrderWaitSaveBatch(List<SettleOrderWait> settleOrderWaitList) {
-        List<SettleOrderWaitDO> settleOrderWaitDOList = TransferUtils.transfers(settleOrderWaitList, SettleOrderWaitDO.class);
-        settleOrderWaitDAO.insert(settleOrderWaitDOList);
-    }
-
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public void alterWaitSettleFreightTimeNode(String orderNo, Long settleNodeTime) {
-        SettleOrderWaitQuery query = new SettleOrderWaitQuery();
-        query.setOrderNo(orderNo);
-        settleOrderWaitDAO.update(settleOrderWaitDAO.getLw(query).toUpdate()
-                .set(SettleOrderWaitDO::getSettleTimeNode, settleNodeTime)
-        );
+    public Page<SettleRecordVO> settleRecordVOList(SettleRecordQuery query) {
+        Page<SettleRecordDO> page = settleRecordDAO.selectPage(RepositorySupport.page(query), settleRecordDAO.getLw(query));
+        return TransferUtils.transferPage(page, SettleRecordVO.class);
     }
 
     @Override
     public Page<SettleRecordItemDTO> settleRecordItemPage(SettleRecordItemQuery query) {
-        Page<SettleRecordItemDO> doPage = settleRecordItemDAO.selectPage(RepositorySupport.page(query), settleRecordItemDAO.getLw(query));
-        return TransferUtils.transferPage(doPage, SettleRecordItemDTO.class);
+        Page<SettleRecordItemDO> page = settleRecordItemDAO.selectPage(RepositorySupport.page(query), settleRecordItemDAO.getLw(query));
+        return TransferUtils.transferPage(page, SettleRecordItemDTO.class);
     }
 
     @Override
-    public List<SettleOrderWaitVO> settleTypeList(SettleTypeListReq settleTypeList) {
-        return settleRecordDAO.settleTypeList(settleTypeList);
+    public void settleRecordSave(SettleRecordDTO settleRecord) {
+        if (settleRecord.getId() == null) {
+            settleRecord.setId(SnowflakeGenerator.getSnowflakeId());
+        }
+        settleRecordDAO.insert(TransferUtils.transfer(settleRecord, SettleRecordDO.class));
     }
 
     @Override
-    public Integer querySupplierSettleConfig(Long supplierId) {
-        SettlementConfigOutVO config = CollUtil.getFirst(supplierFacade.settlementConfigBatch(CollUtil.newArrayList(supplierId)));
-        return config == null ? null : config.getConfig().getOrderTypeDay();
+    public void settleRecordEdit(SettleRecordDTO settleRecord) {
+        settleRecordDAO.updateById(TransferUtils.transfer(settleRecord, SettleRecordDO.class));
     }
 
     @Override
-    public List<SettleOrderWaitVO> querySettleOrderWait(SettleOrderWaitQuery query) {
-        return TransferUtils.transfers(settleOrderWaitDAO.selectList(settleOrderWaitDAO.getLw(query)), SettleOrderWaitVO.class);
+    public void settleRecordItemDeleteByRecordId(Long settleRecordId) {
+        if (settleRecordId == null) {
+            return;
+        }
+        settleRecordItemDAO.delete(new LambdaQueryWrapper<SettleRecordItemDO>()
+                .eq(SettleRecordItemDO::getSettleRecordId, settleRecordId));
     }
 
     @Override
-    public int revokeWaitSettleOrder(List<Long> settleOrderWaitIdList, List<Integer> typeList) {
-        if (ObjectUtil.isEmpty(settleOrderWaitIdList)) {
+    public void settleRecordItemSaveBatch(List<SettleRecordItemDTO> settleRecordItemList) {
+        if (ObjectUtil.isEmpty(settleRecordItemList)) {
+            return;
+        }
+        for (SettleRecordItemDTO item : settleRecordItemList) {
+            if (item.getId() == null) {
+                item.setId(SnowflakeGenerator.getSnowflakeId());
+            }
+        }
+        settleRecordItemDAO.insert(TransferUtils.transfers(settleRecordItemList, SettleRecordItemDO.class));
+    }
+
+    // ==================== settle_order ====================
+
+    @Override
+    public SettleOrder settleOrderByOrderScene(String orderNo, Integer settleScene, Long reverseRef) {
+        SettleOrderDO settleOrderDO = settleOrderDAO.selectOne(
+                settleOrderDAO.getLwByOrderScene(orderNo, settleScene, reverseRef).last("limit 1"), false);
+        return settleOrderDO == null ? null : TransferUtils.transfer(settleOrderDO, SettleOrder.class);
+    }
+
+    @Override
+    public List<SettleOrder> settleOrderList(SettleOrderQuery query) {
+        return TransferUtils.transfers(settleOrderDAO.selectList(settleOrderDAO.getLw(query)), SettleOrder.class);
+    }
+
+    @Override
+    public List<SettleOrder> settleOrderListBySupplierDate(Long supplierId, LocalDate settleDate, Integer settleScene) {
+        List<SettleOrderDO> list = settleOrderDAO.selectList(new LambdaQueryWrapper<SettleOrderDO>()
+                .eq(SettleOrderDO::getSupplierId, supplierId)
+                .eq(SettleOrderDO::getSettleDate, settleDate)
+                .eq(SettleOrderDO::getSettleScene, settleScene)
+                // 已撤销 (2) 不参与结算单重构
+                .ne(SettleOrderDO::getSettleState, 2));
+        return TransferUtils.transfers(list, SettleOrder.class);
+    }
+
+    @Override
+    public List<SettleOrder> settleOrderListByOrderNo(String orderNo) {
+        return TransferUtils.transfers(settleOrderDAO.selectList(new LambdaQueryWrapper<SettleOrderDO>()
+                .eq(SettleOrderDO::getOrderNo, orderNo)), SettleOrder.class);
+    }
+
+    @Override
+    public Long settleOrderSave(SettleOrder settleOrder) {
+        SettleOrderDO settleOrderDO = TransferUtils.transfer(settleOrder, SettleOrderDO.class);
+        if (settleOrderDO.getId() == null) {
+            settleOrderDO.setId(SnowflakeGenerator.getSnowflakeId());
+            settleOrderDAO.insert(settleOrderDO);
+        } else {
+            settleOrderDAO.updateById(settleOrderDO);
+        }
+        return settleOrderDO.getId();
+    }
+
+    @Override
+    public int settleOrderEditSettleDate(Long settleOrderId, LocalDate settleDate, Integer settleType, Integer triggerNode) {
+        if (settleOrderId == null) {
             return 0;
         }
-        SettleOrderWaitQuery query = new SettleOrderWaitQuery();
-        query.setIdList(settleOrderWaitIdList);
-        query.setTypeList(typeList);
-        // 仅撤销未结算行: 已结算 (settle_state=1) 行必须走反向结算单, 不可直接删
-        query.setSettleState(CommonEnum.YesOrNo.NO);
-        return settleOrderWaitDAO.delete(settleOrderWaitDAO.getLw(query));
+        return settleOrderDAO.update(null, new LambdaUpdateWrapper<SettleOrderDO>()
+                .eq(SettleOrderDO::getId, settleOrderId)
+                .set(SettleOrderDO::getSettleDate, settleDate)
+                .set(SettleOrderDO::getSettleType, settleType)
+                .set(SettleOrderDO::getTriggerNode, triggerNode));
+    }
+
+    @Override
+    public int settleOrderEditSettleState(List<Long> settleOrderIdList, Integer settleState, Long settleRecordId, LocalDateTime settleTime) {
+        if (ObjectUtil.isEmpty(settleOrderIdList)) {
+            return 0;
+        }
+        return settleOrderDAO.update(null, new LambdaUpdateWrapper<SettleOrderDO>()
+                .in(SettleOrderDO::getId, settleOrderIdList)
+                .eq(SettleOrderDO::getSettleState, 0)
+                .set(SettleOrderDO::getSettleState, settleState)
+                .set(SettleOrderDO::getSettleRecordId, settleRecordId)
+                .set(SettleOrderDO::getSettleTime, settleTime));
+    }
+
+    @Override
+    public int settleOrderEditRecordId(List<Long> settleOrderIdList, Long settleRecordId) {
+        if (ObjectUtil.isEmpty(settleOrderIdList) || settleRecordId == null) {
+            return 0;
+        }
+        return settleOrderDAO.update(null, new LambdaUpdateWrapper<SettleOrderDO>()
+                .in(SettleOrderDO::getId, settleOrderIdList)
+                .set(SettleOrderDO::getSettleRecordId, settleRecordId));
+    }
+
+    @Override
+    public void settleOrderItemSaveBatch(List<SettleOrderItem> settleOrderItemList) {
+        if (ObjectUtil.isEmpty(settleOrderItemList)) {
+            return;
+        }
+        Map<Long, List<SettleOrderItem>> byOrderId = new HashMap<>();
+        for (SettleOrderItem item : settleOrderItemList) {
+            if (item.getId() == null) {
+                item.setId(SnowflakeGenerator.getSnowflakeId());
+            }
+            byOrderId.computeIfAbsent(item.getSettleOrderId(), k -> new ArrayList<>()).add(item);
+        }
+        byOrderId.forEach((settleOrderId, items) -> {
+            SettleOrderDO orderDO = settleOrderDAO.selectById(settleOrderId);
+            if (orderDO == null) {
+                return;
+            }
+            List<SettleOrderItem> merged = orderDO.getSettleOrderItem() == null
+                    ? new ArrayList<>() : new ArrayList<>(orderDO.getSettleOrderItem());
+            for (SettleOrderItem item : items) {
+                merged.removeIf(exist -> sameItem(exist, item));
+                merged.add(item);
+            }
+            orderDO.setSettleOrderItem(merged);
+            settleOrderDAO.updateById(orderDO);
+        });
+    }
+
+    @Override
+    public List<SettleOrderItem> settleOrderItemList(Long settleOrderId) {
+        SettleOrderDO orderDO = settleOrderDAO.selectById(settleOrderId);
+        return orderDO == null || orderDO.getSettleOrderItem() == null
+                ? new ArrayList<>() : orderDO.getSettleOrderItem();
+    }
+
+    @Override
+    public List<SettleOrderItem> settleOrderItemListByOrderSku(String orderNo, Long skuId) {
+        List<SettleOrderDO> orderDOList = settleOrderDAO.selectList(new LambdaQueryWrapper<SettleOrderDO>()
+                .eq(SettleOrderDO::getOrderNo, orderNo));
+        List<SettleOrderItem> result = new ArrayList<>();
+        for (SettleOrderDO orderDO : orderDOList) {
+            if (orderDO.getSettleOrderItem() == null) {
+                continue;
+            }
+            orderDO.getSettleOrderItem().stream()
+                    .filter(item -> skuId == null || skuId.equals(item.getSkuId()))
+                    .forEach(result::add);
+        }
+        return result;
+    }
+
+    @Override
+    public int settleOrderItemDeleteBySku(Long settleOrderId, Long skuId) {
+        SettleOrderDO orderDO = settleOrderDAO.selectById(settleOrderId);
+        if (orderDO == null || orderDO.getSettleOrderItem() == null) {
+            return 0;
+        }
+        List<SettleOrderItem> remain = new ArrayList<>(orderDO.getSettleOrderItem());
+        int before = remain.size();
+        remain.removeIf(item -> skuId.equals(item.getSkuId())
+                && Integer.valueOf(0).equals(item.getItemSource()));
+        if (before == remain.size()) {
+            return 0;
+        }
+        orderDO.setSettleOrderItem(remain);
+        settleOrderDAO.updateById(orderDO);
+        return before - remain.size();
+    }
+
+    @Override
+    public int settleOrderItemDeleteBySource(Long settleOrderId, Integer itemSource, Long refundId) {
+        SettleOrderDO orderDO = settleOrderDAO.selectById(settleOrderId);
+        if (orderDO == null || orderDO.getSettleOrderItem() == null) {
+            return 0;
+        }
+        List<SettleOrderItem> remain = new ArrayList<>(orderDO.getSettleOrderItem());
+        int before = remain.size();
+        remain.removeIf(item -> itemSource.equals(item.getItemSource())
+                && (refundId == null || refundId.equals(item.getRefundId())));
+        if (before == remain.size()) {
+            return 0;
+        }
+        orderDO.setSettleOrderItem(remain);
+        settleOrderDAO.updateById(orderDO);
+        return before - remain.size();
+    }
+
+    /**
+     * 判断两条明细是否为同一行
+     *
+     * <p>优先按主键; 无主键时按 (来源, SKU 订单, 售后单) 组合, 与旧表唯一键一致。</p>
+     */
+    private boolean sameItem(SettleOrderItem left, SettleOrderItem right) {
+        if (left.getId() != null && right.getId() != null) {
+            return left.getId().equals(right.getId());
+        }
+        return Objects.equals(left.getItemSource(), right.getItemSource())
+                && Objects.equals(left.getSkuOrderId(), right.getSkuOrderId())
+                && Objects.equals(left.getRefundId(), right.getRefundId());
+    }
+
+    @Override
+    public SettlementConfigVO querySupplierSettlementConfig(Long supplierId) {
+        SettlementConfigOutVO config = CollUtil.getFirst(supplierFacade.settlementConfigBatch(CollUtil.newArrayList(supplierId)));
+        return config == null ? null : config.getConfig();
     }
 }

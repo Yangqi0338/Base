@@ -13,6 +13,7 @@ import com.newzkl.platform.base.biz.order.domain.adapt.repository.RefundReposito
 import com.newzkl.platform.base.biz.order.domain.service.*;
 import com.newzkl.platform.base.biz.order.domain.spi.ThirdPartyOrderProcessor;
 import com.newzkl.platform.base.biz.order.model.dto.*;
+import com.newzkl.platform.base.biz.order.model.enums.SettleOrderNodeEnum;
 import com.newzkl.platform.base.biz.order.model.req.*;
 import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SkuOrderQuery;
@@ -79,15 +80,11 @@ public class OrderServiceImpl implements OrderService {
     public void receiveSkuOrder(String orderNo, List<String> skuOrderNoList) {
         // 收货
         ReceiveSkuOrderRes receiveSkuOrderRes = orderDomain.receiveSkuOrder(orderNo, skuOrderNoList);
-        // 结算
-        if (ObjectUtil.isNotEmpty(receiveSkuOrderRes.getWaitSettlementOrder())) {
-            List<SettleOrderWaitCommand> commandList = TransferUtils.transfers(receiveSkuOrderRes.getWaitSettlementOrder(), SettleOrderWaitCommand::new, (c, v) -> {
-                v.setSkuOrderId(c.getId());
-                v.setOrderMoney(c.getAmount() == null ? null : c.getAmount().getSupplierAmount());
-                v.setSkuCount(c.getCount());
-                v.setType(0);
-            });
-            settleDomain.settleOrderWaitSave(commandList, EarningsEnum.SettleType.ORDER_SUCCESS);
+        // 结算节点: 生成/更新 settle_order + settle_order_item, 并按归属日期 append 结算单
+        List<SkuOrderVO> waitSettlementOrder = receiveSkuOrderRes.getWaitSettlementOrder();
+        if (ObjectUtil.isNotEmpty(waitSettlementOrder)) {
+            settleDomain.saveSettleOrderOnNode(buildSettleNodeCommand(orderNo, waitSettlementOrder,
+                    SettleOrderNodeEnum.RECEIVE, waitSettlementOrder.get(0).getSettleOrderType()));
         }
     }
 
@@ -95,16 +92,101 @@ public class OrderServiceImpl implements OrderService {
     public void completeSkuOrder(String orderNo, List<String> skuOrderNoList) {
         // 完成
         CompleteSkuOrderRes completeSkuOrderRes = orderDomain.completeSkuOrder(orderNo, skuOrderNoList);
-        // 结算
-        if (ObjectUtil.isNotEmpty(completeSkuOrderRes.getWaitSettlementOrder())) {
-            List<SettleOrderWaitCommand> commandList = TransferUtils.transfers(completeSkuOrderRes.getWaitSettlementOrder(), SettleOrderWaitCommand::new, (c, v) -> {
-                v.setSkuOrderId(c.getId());
-                v.setOrderMoney(c.getAmount() == null ? null : c.getAmount().getSupplierAmount());
-                v.setSkuCount(c.getCount());
-                v.setType(0);
-            });
-            settleDomain.settleOrderWaitSave(commandList, completeSkuOrderRes.getSettleType());
+        // 结算节点: 完成即结 / 完成后N天在此确定归属结算日
+        List<SkuOrderDTO> waitSettlementOrder = completeSkuOrderRes.getWaitSettlementOrder();
+        if (ObjectUtil.isNotEmpty(waitSettlementOrder)) {
+            SettleOrderNodeCommand command = new SettleOrderNodeCommand();
+            command.setOrderNo(orderNo);
+            command.setSupplierId(waitSettlementOrder.get(0).getSupplierId());
+            command.setNode(SettleOrderNodeEnum.COMPLETE);
+            command.setNodeTime(LocalDateTime.now());
+            command.setSettleType(completeSkuOrderRes.getSettleType());
+            List<SettleOrderItemCommand> items = new ArrayList<>();
+            for (SkuOrderDTO skuOrder : waitSettlementOrder) {
+                SettleOrderItemCommand item = new SettleOrderItemCommand();
+                item.setSkuOrderId(skuOrder.getId());
+                item.setSkuOrderNo(skuOrder.getSkuOrderNo());
+                item.setSpuId(skuOrder.getSpuId());
+                item.setSkuId(skuOrder.getSkuId());
+                item.setSkuCount(skuOrder.getCount());
+                item.setItemSource(0);
+                if (skuOrder.getAmount() != null) {
+                    item.setGoodsAmount(skuOrder.getAmount().getSupplierAmount());
+                    item.setSettleMoney(skuOrder.getAmount().getSupplierAmount());
+                }
+                if (skuOrder.getSkuInfo() != null) {
+                    item.setSkuName(skuOrder.getSkuInfo().getName());
+                    item.setSkuAttr(skuOrder.getSkuInfo().getSaleAttribute());
+                    item.setUnitPrice(skuOrder.getSkuInfo().getSupplierPrice());
+                }
+                if (skuOrder.getSpuInfo() != null) {
+                    item.setSpuName(skuOrder.getSpuInfo().getName());
+                    item.setSpuImg(skuOrder.getSpuInfo().getImg());
+                }
+                items.add(item);
+            }
+            command.setItems(items);
+            settleDomain.saveSettleOrderOnNode(command);
         }
+    }
+
+    /**
+     * 构造订单结算节点入参 (商品明细)
+     *
+     * @param orderNo     交易单号
+     * @param skuOrderList SKU 订单列表
+     * @param node        触发节点
+     * @param settleType  结算类型快照 (可空)
+     * @return 节点入参
+     */
+    private SettleOrderNodeCommand buildSettleNodeCommand(String orderNo, List<SkuOrderVO> skuOrderList,
+                                                          SettleOrderNodeEnum node, EarningsEnum.SettleType settleType) {
+        SettleOrderNodeCommand command = new SettleOrderNodeCommand();
+        command.setOrderNo(orderNo);
+        command.setSupplierId(skuOrderList.get(0).getSupplierId());
+        command.setNode(node);
+        command.setNodeTime(LocalDateTime.now());
+        command.setSettleType(settleType);
+        command.setItems(buildSettleGoodsItems(skuOrderList));
+        return command;
+    }
+
+    /**
+     * 构造商品结算明细入参
+     *
+     * @param skuOrderList SKU 订单列表
+     * @return 商品明细入参
+     */
+    private List<SettleOrderItemCommand> buildSettleGoodsItems(List<SkuOrderVO> skuOrderList) {
+        List<SettleOrderItemCommand> items = new ArrayList<>();
+        for (SkuOrderVO skuOrder : skuOrderList) {
+            SettleOrderItemCommand item = new SettleOrderItemCommand();
+            item.setSkuOrderId(skuOrder.getId());
+            item.setSkuOrderNo(skuOrder.getSkuOrderNo());
+            item.setSpuId(skuOrder.getSpuId());
+            item.setSkuId(skuOrder.getSkuId());
+            item.setSkuCount(skuOrder.getCount());
+            item.setItemSource(0);
+            OrderAmountVO amount = skuOrder.getAmount();
+            if (amount != null) {
+                item.setGoodsAmount(amount.getSupplierAmount());
+                item.setSettleMoney(amount.getSupplierAmount());
+            }
+            if (skuOrder.getSkuInfo() != null) {
+                item.setSkuName(skuOrder.getSkuInfo().getName());
+                item.setSkuAttr(skuOrder.getSkuInfo().getSaleAttribute());
+                item.setUnitPrice(skuOrder.getSkuInfo().getSupplierPrice());
+                if (StrUtil.isBlank(item.getSpuImg())) {
+                    item.setSpuImg(skuOrder.getSkuInfo().getImg());
+                }
+            }
+            if (skuOrder.getSpuInfo() != null) {
+                item.setSpuName(skuOrder.getSpuInfo().getName());
+                item.setSpuImg(skuOrder.getSpuInfo().getImg());
+            }
+            items.add(item);
+        }
+        return items;
     }
 
     @Override
@@ -162,16 +244,24 @@ public class OrderServiceImpl implements OrderService {
         if (StrUtil.isNotBlank(orderVO.getOutOrderNo())) {
             localMessageApi.orderDelivery(orderVO, deliverCommand);
         }
-        //结算运费
+        //结算运费: 运费归供应商 (发货垫付), 落 settle_order_item(source=1 运费)
         if (CommonEnum.YesOrNo.NO == orderVO.getSettleSendState() && orderVO.getSupplierId() != null && orderVO.getSupplierId() > 100L) {
-            FreightSettleOrderWaitCommand freightSettleOrderWaitCommand = new FreightSettleOrderWaitCommand();
-            freightSettleOrderWaitCommand.setOrderNo(orderVO.getOrderNo());
-            freightSettleOrderWaitCommand.setSpuId(orderVO.getSpuId());
-            freightSettleOrderWaitCommand.setSupplierId(orderVO.getSupplierId());
-            freightSettleOrderWaitCommand.setAmount(orderVO.getAmount() == null ? null : orderVO.getAmount().getFreightAmount());
-            if (freightSettleOrderWaitCommand.getAmount() != null && !freightSettleOrderWaitCommand.getAmount().isZero()) {
-                settleDomain.freightSettleOrderWaitSave(Collections.singletonList(freightSettleOrderWaitCommand),
-                        supplierApi.settleOrderType(orderVO.getSupplierId()));
+            Money freightAmount = orderVO.getAmount() == null ? null : orderVO.getAmount().getFreightAmount();
+            if (freightAmount != null && !freightAmount.isZero()) {
+                SettleOrderItemCommand freightItem = new SettleOrderItemCommand();
+                freightItem.setSpuId(orderVO.getSpuId());
+                freightItem.setItemSource(1);
+                freightItem.setSkuCount(1);
+                freightItem.setFreightAmount(freightAmount);
+                freightItem.setSettleMoney(freightAmount);
+                SettleOrderNodeCommand settleCommand = new SettleOrderNodeCommand();
+                settleCommand.setOrderNo(orderVO.getOrderNo());
+                settleCommand.setSupplierId(orderVO.getSupplierId());
+                settleCommand.setNode(SettleOrderNodeEnum.DELIVER);
+                settleCommand.setNodeTime(LocalDateTime.now());
+                settleCommand.setSettleType(supplierApi.settleOrderType(orderVO.getSupplierId()));
+                settleCommand.setItems(Collections.singletonList(freightItem));
+                settleDomain.saveSettleOrderOnNode(settleCommand);
             }
             // SpuOrder 层折叠: 结算发送状态下沉到 sku 级, 按交易单批量置位
             SkuOrderQuery skuOrderQuery = new SkuOrderQuery();
@@ -259,6 +349,17 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void orderBalancePay(AccountEnum.Identity identity, String... orderNoList) {
+        orderBalancePay(identity, null, orderNoList);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void orderBalancePay(AccountEnum.Identity identity, Long channelId, String... orderNoList) {
+        if (channelId != null) {
+            for (String orderNo : orderNoList) {
+                ensureChannelOwnsOrder(orderDomain.orderAggVO(orderNo), channelId);
+            }
+        }
         for (String orderNo : orderNoList) {
             OrderRes orderRes = orderDomain.orderAggVO(orderNo);
             //检查状态
@@ -274,6 +375,12 @@ public class OrderServiceImpl implements OrderService {
             } else {
                 ThrowsException.exception(OrderErrorCode.AMOUNT_LESS);
             }
+        }
+    }
+
+    static void ensureChannelOwnsOrder(OrderRes orderRes, Long channelId) {
+        if (!Objects.equals(orderRes.getChannelId(), channelId)) {
+            throw new PlatformException(BaseErrorCode.NO_AUTH);
         }
     }
 
@@ -353,6 +460,26 @@ public class OrderServiceImpl implements OrderService {
 
         // 订单商品售出事件: 整单一条消息(订单头 + 全部 SKU 行), 维度取值交订阅方自行归集
         localMessageApi.publishOrderGoodsSold(orderRes, paidAt);
+        // 结算节点: 支付成功建/更新待结算订单容器 (金额明细在发货/收货/完成节点补录)
+        savePaidSettleNode(orderRes, paidAt);
+    }
+
+    /**
+     * 支付成功结算节点: 建/更新 settle_order 容器
+     *
+     * @param orderRes 订单聚合
+     * @param paidAt   支付时间
+     */
+    private void savePaidSettleNode(OrderRes orderRes, LocalDateTime paidAt) {
+        if (orderRes.getSupplierId() == null) {
+            return;
+        }
+        SettleOrderNodeCommand command = new SettleOrderNodeCommand();
+        command.setOrderNo(orderRes.getOrderNo());
+        command.setSupplierId(orderRes.getSupplierId());
+        command.setNode(SettleOrderNodeEnum.PAID);
+        command.setNodeTime(paidAt);
+        settleDomain.saveSettleOrderOnNode(command);
     }
 
     /**
@@ -365,6 +492,8 @@ public class OrderServiceImpl implements OrderService {
             ThrowsException.exception(BaseErrorCode.REPEAT);
         }
         orderRepository.batchUpdateSkuOrderState(Collections.singletonList(orderRes.getOrderNo()), null, OrderEnum.State.SENDING);
+        // 结算节点: 支付成功建/更新待结算订单容器
+        savePaidSettleNode(orderRes, LocalDateTime.now());
     }
 
     private BalancePayReq getBalancePayReq(OrderRes order) {

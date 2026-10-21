@@ -12,17 +12,27 @@ import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import java.util.concurrent.TimeUnit;
 
 /**
  * 分布式锁切面
+ *
+ * <p>显式置于高优先级: 锁必须在事务切面之外获取/释放, 保证"释放锁"发生在"事务提交"之后。
+ * 否则并发请求会在前一笔事务提交前拿到锁, 先查后写的判重失效(典型场景: 同手机号并发注册双写)。</p>
+ *
+ * <p>不可用 {@code HIGHEST_PRECEDENCE}: 必须排在 ExposeInvocationInterceptor(HIGHEST_PRECEDENCE + 1)之后,
+ * 否则 {@code @annotation(distributedLock)} 参数绑定拿不到当前 invocation,
+ * 运行时抛 "JoinPointMatch was NOT bound in invocation"。</p>
  */
 @Aspect
 @Component
 @Slf4j
 @RequiredArgsConstructor
+@Order(Ordered.HIGHEST_PRECEDENCE + 10)
 public class DistributedLockAspect {
 
     private final String prefix = "DistributedLock:";

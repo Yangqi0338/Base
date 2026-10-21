@@ -5,6 +5,7 @@ import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import lombok.Data;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
@@ -17,6 +18,16 @@ public class SettleRecordVO extends BaseRes {
      * ID
      */
      private Long id;
+     /**
+      * 结算单号
+      *
+      * <p>对账/打款幂等键</p>
+      */
+     private String code;
+     /**
+      * 归属结算日期
+      */
+     private LocalDate settleDate;
      /**
      * 供应商ID
      */

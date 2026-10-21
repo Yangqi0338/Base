@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.store.model.res;
 
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import lombok.Data;
 
@@ -23,10 +24,6 @@ public class DistributionGoodsDetailRes extends BaseRes {
      */
     private Long goodsId;
 
-    /**
-     * 总销量
-     */
-    private Integer saleNum;
     /**
      * 虚拟销量
      */
@@ -60,7 +57,7 @@ public class DistributionGoodsDetailRes extends BaseRes {
     /**
      * 数据类型 0：商品  1：sku
      */
-    private Integer dataType;
+    private StoreGoodsEnum.Type dataType;
 
     /**
      * 销售价
@@ -138,11 +135,6 @@ public class DistributionGoodsDetailRes extends BaseRes {
      * 商品图片
      */
     private String goodsPicture;
-
-    /**
-     * 商品类型 0:实物商品 1:课程 2:服务 (查询)
-     */
-    private Integer goodsType;
 
     /**
      * 冗余: 品牌名称

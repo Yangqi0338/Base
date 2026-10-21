@@ -125,12 +125,14 @@ public interface SupplierClientDomain {
     /**
      * 保证金审核拒绝后回写供应商主数据
      *
-     * <p>置保证金审核态为未通过并记录拒绝原因, 供应商可据原因重新提交流水单</p>
+     * <p>只置保证金审核态为未通过。拒绝原因归属保证金流水单
+     * ({@code promise_flow.audit_refuse_reason}), 不写 {@code supplier.audit_refuse_reason} ——
+     * 后者是供应商资质审核拒绝原因, 两者混写会让资质审核台/供应商详情误显保证金拒绝文案。
+     * 供应商可经保证金流水查询接口读取拒绝原因后重新提交</p>
      *
-     * @param accountId        供应商账号ID
-     * @param lastRefuseReason 拒绝原因
+     * @param accountId 供应商账号ID
      */
-    void promisePayAuditFail(Long accountId, String lastRefuseReason);
+    void promisePayAuditFail(Long accountId);
 
     Money limitAmount(Long accountId);
 

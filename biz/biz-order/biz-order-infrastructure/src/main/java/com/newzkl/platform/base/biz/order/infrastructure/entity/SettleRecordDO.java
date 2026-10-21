@@ -8,6 +8,7 @@ import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import lombok.Data;
 import org.dromara.autotable.annotation.Index;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
@@ -27,6 +28,13 @@ public class SettleRecordDO extends BaseDO {
 	 */
     @Index
 	private Long supplierId;
+	/**
+	 * 归属结算日期
+	 *
+	 * <p>一天一供应商一单 (正向/反向各一张); 由 job 在当日创建"空结算单", 节点/appendSettlement 追加金额</p>
+	 */
+    @Index
+	private LocalDate settleDate;
 	/**
 	 * 结算时间(版本号)
 	 */

@@ -31,6 +31,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum.Ident
 import org.springframework.transaction.annotation.Transactional;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.redis.aspect.DistributedLock;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.model.constant.AccountErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
@@ -229,6 +230,7 @@ public class AccountServiceImpl implements AccountService {
     }
 
     @Override
+    @DistributedLock(key = "'account:phone:' + #req.phone", waitTime = 10, leaseTime = 30)
     public Long identityCreate(AdminRegisterIdentityReq req) {
         Identity identity = req.getIdentity();
 
@@ -266,6 +268,7 @@ public class AccountServiceImpl implements AccountService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @DistributedLock(key = "'account:phone:' + #req.phone + ':' + #req.id", waitTime = 10, leaseTime = 30)
     public Long subSave(SubAccountSaveReq req) {
         AccountEnum.Client client = SecurityUtils.getClient();
         Long mainId = SecurityUtils.getAccountId();
@@ -339,6 +342,8 @@ public class AccountServiceImpl implements AccountService {
      */
     private Long subEdit(AccountEnum.Client client, SubAccountSaveReq req) {
         AccountVO sub = assertSubOwnership(req.getId());
+        // 改绑手机号: 端内唯一(排除自身), 配合 @DistributedLock 防并发双写
+        assertPhoneNotOccupied(sub, req.getPhone());
         AccountVO update = new AccountVO();
         update.setId(sub.getId());
         update.setClient(sub.getClient());
@@ -418,6 +423,27 @@ public class AccountServiceImpl implements AccountService {
             throw new PlatformException(AccountErrorCode.NOT_AVAIL_ROLE);
         }
         return identity;
+    }
+
+    /**
+     * 校验改绑手机号未被同端其他账号占用
+     *
+     * @param sub      待修改子账号
+     * @param newPhone 新手机号, 为空或与当前值相同时跳过校验
+     * @throws PlatformException 手机号已被占用
+     */
+    private void assertPhoneNotOccupied(AccountVO sub, String newPhone) {
+        if (StrUtil.isBlank(newPhone) || newPhone.equals(sub.getPhone())) {
+            return;
+        }
+        AccountQuery phoneQuery = new AccountQuery();
+        phoneQuery.setClient(sub.getClient());
+        phoneQuery.setPhone(newPhone);
+        boolean occupied = accountRepository.accountList(phoneQuery).stream()
+                .anyMatch(account -> !Objects.equals(account.getId(), sub.getId()));
+        if (occupied) {
+            throw new PlatformException(AccountErrorCode.EXIST_USERNAME);
+        }
     }
 
     /**

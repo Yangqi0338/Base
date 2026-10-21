@@ -253,11 +253,12 @@ public class SupplierClientDomainImpl implements SupplierClientDomain {
     }
 
     @Override
-    public void promisePayAuditFail(Long accountId, String lastRefuseReason) {
+    public void promisePayAuditFail(Long accountId) {
         SupplierVO supplier = new SupplierVO();
         supplier.setId(accountId);
         supplier.setPromisePayAuditState(AuditEnum.State.FAIL);
-        supplier.setAuditRefuseReason(lastRefuseReason);
+        // 拒绝原因只落保证金流水单 (promise_flow.audit_refuse_reason), 不写 supplier.audit_refuse_reason:
+        // 后者承载资质审核拒绝原因, 混写会让资质审核台/供应商详情误显保证金拒绝文案
         supplierRepository.supplierEdit(supplier);
     }
 

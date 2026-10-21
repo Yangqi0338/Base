@@ -170,7 +170,7 @@ public class SpuController {
     /**
      * 商品详情
      *
-     * <p>非供应商角色返回脱敏后的数据。</p>
+     * <p>用户裁决 (94): 供应商名称不做脱敏, 各端一致回显 {@code expand.accountName} 快照。</p>
      *
      * @param id            商品主键
      * @param needExtraInfo 是否需要额外信息
@@ -180,11 +180,7 @@ public class SpuController {
     public PlatformResult<SpuVO> spu(@RequestParam("id") Long id,
                                     @RequestParam(value = "needExtraInfo", required = false, defaultValue = "false") Boolean needExtraInfo) {
         // 走应用层组装, 带出 sku / 销售属性 / 参数属性 / 视频等关联数据
-        SpuVO spu = goodsQueryService.spuVO(id, needExtraInfo);
-        if (AccountEnum.Identity.SUPPLIER != SecurityUtils.getIdentity() && spu != null) {
-            spu.doDesensitized();
-        }
-        return PlatformResult.success(spu);
+        return PlatformResult.success(goodsQueryService.spuVO(id, needExtraInfo));
     }
 
     /**

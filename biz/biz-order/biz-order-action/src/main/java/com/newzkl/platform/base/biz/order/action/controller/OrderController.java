@@ -210,7 +210,8 @@ public class OrderController {
     public PlatformResult<Void> orderBalancePay(@RequestBody CodeCommand command) {
         if (AccountEnum.Identity.CHANNEL == SecurityUtils.getIdentity()
                 || AccountEnum.Identity.MMT_CHANNEL == SecurityUtils.getIdentity()) {
-            orderService.orderBalancePay(SecurityUtils.getIdentity(), command.getCodeList().toArray(new String[0]));
+            orderService.orderBalancePay(SecurityUtils.getIdentity(), SecurityUtils.getAccountId(),
+                    command.getCodeList().toArray(new String[0]));
         }
         return PlatformResult.success();
     }

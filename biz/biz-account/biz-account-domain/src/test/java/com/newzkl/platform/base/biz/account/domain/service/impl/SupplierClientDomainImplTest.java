@@ -315,4 +315,21 @@ class SupplierClientDomainImplTest {
         assertNull(supplierClientDomain.supplierAuditDetail(ACCOUNT_ID));
         verify(accountDomain, never()).account(any(), any());
     }
+
+    /**
+     * 9309: 保证金拒绝只回写保证金审核态, 不得写 supplier.audit_refuse_reason
+     * (该列是资质审核拒绝原因, 混写会让资质审核台误显保证金拒绝文案)
+     */
+    @Test
+    @DisplayName("保证金拒绝: 只置 promisePayAuditState=FAIL, 不写资质拒绝原因")
+    void promisePayAuditFailOnlyWritesPromiseState() {
+        supplierClientDomain.promisePayAuditFail(ACCOUNT_ID);
+
+        ArgumentCaptor<SupplierVO> captor = ArgumentCaptor.forClass(SupplierVO.class);
+        verify(supplierRepository).supplierEdit(captor.capture());
+        SupplierVO saved = captor.getValue();
+        assertEquals(ACCOUNT_ID, saved.getId());
+        assertEquals(AuditEnum.State.FAIL, saved.getPromisePayAuditState());
+        assertNull(saved.getAuditRefuseReason());
+    }
 }

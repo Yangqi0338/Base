@@ -8,6 +8,7 @@ import com.newzkl.platform.base.biz.store.model.vo.DistributionGoodsInfoVO;
 import com.newzkl.platform.base.common.ddd.facade.ApiSkuVO;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -51,7 +52,7 @@ public class MarketApiImpl implements MarketApi {
         info.setMarketId(marketId);
         info.setSellPrice(sku == null ? spu.getSalePrice() : sku.getSalePrice());
         info.setUnitPrice(sku == null ? spu.getUnitPrice() : sku.getUnitPrice());
-        info.setSource("MARKET");
+        info.setSource(StoreGoodsEnum.Source.GOODS_DISTRIBUTION);
         return info;
     }
 }

@@ -29,11 +29,36 @@ public class SmsConfig {
      */
     public static Integer codeHourLimit = 5;
 
+    /**
+     * 验证码有效期(秒)
+     * @ext 默认 5 分钟; 写入 Redis 时作为 TTL, 过期即失效
+     */
+    public static Integer codeExpireSeconds = 300;
+
+    /**
+     * 同一 IP 每分钟最多发送验证码次数
+     */
+    public static Integer ipMinuteLimit = 10;
+
+    /**
+     * 同一 IP 每小时最多发送验证码次数
+     */
+    public static Integer ipHourLimit = 50;
+
     public void setCodeMinuteLimit(Integer codeMinuteLimit) {
         SmsConfig.codeMinuteLimit = codeMinuteLimit;
     }
     public void setCodeHourLimit(Integer codeHourLimit) {
         SmsConfig.codeHourLimit = codeHourLimit;
+    }
+    public void setCodeExpireSeconds(Integer codeExpireSeconds) {
+        SmsConfig.codeExpireSeconds = codeExpireSeconds;
+    }
+    public void setIpMinuteLimit(Integer ipMinuteLimit) {
+        SmsConfig.ipMinuteLimit = ipMinuteLimit;
+    }
+    public void setIpHourLimit(Integer ipHourLimit) {
+        SmsConfig.ipHourLimit = ipHourLimit;
     }
     public void setLength(Integer length) {
         SmsConfig.length = length;

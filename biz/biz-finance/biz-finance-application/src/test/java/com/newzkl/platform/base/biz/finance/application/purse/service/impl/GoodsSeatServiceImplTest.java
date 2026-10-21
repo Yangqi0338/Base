@@ -39,11 +39,12 @@ import static org.mockito.Mockito.when;
 /**
  * {@code GoodsSeatServiceImpl} 席位购买/赠送写链路测试
  *
- * <p>纯 JUnit 5 + Mockito, 不启动 Spring 容器、不连 DB。锁定三处修复:
+ * <p>纯 JUnit 5 + Mockito, 不启动 Spring 容器、不连 DB。锁定四处修复:
  * ① 供应商营销金购买只扣一次营销金、只加一次席位 (不再追加 PURCHASE 扣款/加位);
  * ② 余额支付分支返回 null 交 CashPayService 回余额结果, 支付单直接置成功;
  * ③ 订单金额 orderAmount 与实付 payAmount 一致 (不再按 purchasePrice × purchaseNum 翻倍);
- * ④ 平台赠送做数量/主体校验。</p>
+ * ④ 平台赠送做数量/主体校验;
+ * ⑤ 商品位单位 1 分 = 1 个 (购买/赠送/扣位/退位金额均按 1 分/个, 即 Money.of(num))。</p>
  *
  * @author KC
  */
@@ -266,6 +267,54 @@ class GoodsSeatServiceImplTest {
     }
 
     /**
+     * 提交审核扣位: 1 个 = 1 分
+     */
+    @Test
+    @DisplayName("提交审核扣位: 1 个商品位=1 分, alterType=15")
+    void supplierSubmitSubGoodsSeatShouldUseOneCentPerSeat() {
+        goodsSeatService.supplierSubmitSubGoodsSeat(ACCOUNT_ID, "SPU001");
+
+        AccountPurseAlterRecordReq sub = captureSub();
+        assertEquals(PurseEnum.User.SUPPLIER, sub.getAccountType());
+        assertEquals(PurseEnum.Type.GOODS_SEAT, sub.getPurseType());
+        assertEquals(PurseEnum.AlterType.SUPPLIER_GOODS_POSITION_SUB, sub.getAlterType());
+        assertEquals(Money.of(1), sub.getAmount());
+        assertEquals("SPU001", sub.getJoinRecordKey());
+    }
+
+    /**
+     * 拒绝/终止退位: 1 个 = 1 分
+     */
+    @Test
+    @DisplayName("拒绝/终止退位: 1 个商品位=1 分, alterType=14")
+    void goodsAuditFailAddGoodsSeatShouldUseOneCentPerSeat() {
+        goodsSeatService.goodsAuditFailAddGoodsSeat(ACCOUNT_ID, "SPU001");
+
+        AccountPurseAlterRecordReq refund = captureRefundAdd();
+        assertEquals(PurseEnum.User.SUPPLIER, refund.getAccountType());
+        assertEquals(PurseEnum.Type.GOODS_SEAT, refund.getPurseType());
+        assertEquals(PurseEnum.AlterType.SUPPLIER_GOODS_POSITION_ADD, refund.getAlterType());
+        assertEquals(Money.of(1), refund.getAmount());
+        assertEquals("SPU001", refund.getJoinRecordKey());
+    }
+
+    /**
+     * 渠道商扣位: N 个 = N 分
+     */
+    @Test
+    @DisplayName("渠道商扣位: 3 个商品位=3 分, alterType=19")
+    void channelSubGoodsSeatShouldUseOneCentPerSeat() {
+        goodsSeatService.channelSubGoodsSeat(ACCOUNT_ID, 3, "SPU002");
+
+        AccountPurseAlterRecordReq sub = captureSub();
+        assertEquals(PurseEnum.User.CHANNEL, sub.getAccountType());
+        assertEquals(PurseEnum.Type.GOODS_SEAT, sub.getPurseType());
+        assertEquals(PurseEnum.AlterType.GOODS_POSITION_SUB, sub.getAlterType());
+        assertEquals(Money.of(3), sub.getAmount());
+        assertEquals("SPU002", sub.getJoinRecordKey());
+    }
+
+    /**
      * 构造供应商购买入参
      *
      * @param payType       支付方式
@@ -326,6 +375,17 @@ class GoodsSeatServiceImplTest {
     private AccountPurseAlterRecordReq captureAdd() {
         ArgumentCaptor<AccountPurseAlterRecordReq> captor = ArgumentCaptor.forClass(AccountPurseAlterRecordReq.class);
         verify(accountPurseDomain).addAmount(captor.capture());
+        return captor.getValue();
+    }
+
+    /**
+     * 捕获退位返还动账 (refundAddAmount)
+     *
+     * @return 动账入参
+     */
+    private AccountPurseAlterRecordReq captureRefundAdd() {
+        ArgumentCaptor<AccountPurseAlterRecordReq> captor = ArgumentCaptor.forClass(AccountPurseAlterRecordReq.class);
+        verify(accountPurseDomain).refundAddAmount(captor.capture());
         return captor.getValue();
     }
 }

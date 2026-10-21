@@ -116,7 +116,6 @@ public class RefundRepositoryImpl extends RepositorySupport implements RefundRep
         query.setRefundState(sourceState);
         return refundDAO.update(refundDAO.getLw(query).toUpdate()
                 .append(RefundDO::getRefundStateLog, toState)
-                .notEmptySet(RefundDO::getRefuseReason, refundEdit.getRefuseReason())
                 .notEmptySet(RefundDO::getStateTime, refundEdit.getStateTime())
                 .notEmptySet(RefundDO::getOutRefundId, refundEdit.getOutRefundId())
                 .notEmptySet(RefundDO::getStoreAutoTime, refundEdit.getStoreAutoTime())

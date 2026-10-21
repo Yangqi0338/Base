@@ -179,10 +179,6 @@ public class RefundDO extends BaseDO {
     @JsonSerializable
     private List<RefundItemVO> item;
     /**
-     * 拒绝原因
-     */
-    private String refuseReason;
-    /**
      * 外部售后地址
      * @ext JSON 结构 ApiRefundFreightAddressVO
      */

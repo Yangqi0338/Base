@@ -43,6 +43,12 @@ import org.springframework.transaction.annotation.Transactional;
  * 金额操作 + 变动记录一体)。「余额不足返回 false」契约由捕获 doPurseAmount 的
  * {@link PlatformException} 兑现; 编排场景余额不足改抛业务可读提示</p>
  *
+ * <p><b>商品位单位 (94 裁决)</b>: {@code GOODS_SEAT} 账户复用资金账户的 {@code amount} 列装
+ * 「商品位个数」, <b>1 分 = 1 个商品位</b> (即 {@code Money.of(N)} 即 N 个)。
+ * 因此: 购买/赠送 N 个 = {@code Money.of(N)}; 提交审核扣、拒绝/终止退各 1 个 =
+ * {@code Money.of(1)}。<b>查询出参不直接给前端 Money</b>: 账户查询 {@code AccountPurseVO}
+ * 额外下发整型 {@code seatNum} (= 分值, 仅 GOODS_SEAT 有值), 前端直接按 seatNum 展示。</p>
+ *
  * @author KC
  */
 @Slf4j

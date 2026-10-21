@@ -5,6 +5,7 @@ import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
 import lombok.Data;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
@@ -21,6 +22,12 @@ public class SettleRecordDTO extends BaseDTO {
 	 * 供应商ID
 	 */
 	private Long supplierId;
+	/**
+	 * 归属结算日期
+	 *
+	 * <p>一天一供应商一单; job 当日创建空单, 节点/appendSettlement 追加金额</p>
+	 */
+	private LocalDate settleDate;
 	/**
 	 * 结算时间(版本号)
 	 */

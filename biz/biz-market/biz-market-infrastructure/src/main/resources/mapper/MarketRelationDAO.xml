@@ -43,7 +43,7 @@
     <!-- 源侧为裸参数, Base 签名是 @Param("req"), 全部加 req. 前缀 -->
     <select id="queryGoodsRelationList" resultMap="GoodsRelationListResultMap">
         select mgr.id, mgr.target_id as goods_id,mgr.create_time,mgr.market_id,mgr.expand,sp.`name`,sp.img,sp.state,sp.market_price,
-               mt.market_name,(sp.unit_price - sp.sale_price) as max_profit,sp.unit_price, sp.virtual_sale_num as sale_num
+               mt.market_name,(sp.unit_price - sp.sale_price) as max_profit,sp.unit_price, sp.sell_num as sale_num
         from market_relation mgr,spu sp,market mt
         <where>
             mgr.relation_type = 2
@@ -84,7 +84,7 @@
     <!-- 渠道商已绑定市场的商品关系列表 (迁移自 new-scm MarketGoodsRelationDAO.xml 的 queryClientBindMarketGoodsRelationList) -->
     <!-- market_bind 并入: mb = market_relation 的 MARKET_CHANNEL(1) 行, target_id=渠道商id -->
     <select id="queryClientBindMarketGoodsRelationList" resultMap="GoodsRelationListResultMap">
-        select mgr.id, mgr.target_id as goods_id,mgr.create_time,sp.virtual_sale_num as sale_num,sp.`name`,sp.img,sp.state,sp.market_price
+        select mgr.id, mgr.target_id as goods_id,mgr.create_time,sp.sell_num as sale_num,sp.`name`,sp.img,sp.state,sp.market_price
         from market_relation mb,market_relation mgr,spu sp
         <where>
             mb.market_id = mgr.market_id
@@ -139,7 +139,7 @@
 
     <!-- 平台添加市场商品-查询未添加商品 (迁移自 new-scm MarketGoodsRelationDAO.xml 的 platformQueryMarketNotAddGoodsList) -->
     <select id="platformQueryMarketNotAddGoodsList" resultMap="GoodsRelationListResultMap">
-        select sp.id as goods_id,sp.`name`,sp.img,sp.virtual_sale_num as sale_num,mgr.id,sp.state,sp.market_price
+        select sp.id as goods_id,sp.`name`,sp.img,sp.sell_num as sale_num,mgr.id,sp.state,sp.market_price
         from spu sp
         left join market_relation mgr on sp.id = mgr.target_id and mgr.market_id = #{req.marketId} and mgr.relation_type = 2
         where sp.audit_state = 2
@@ -161,7 +161,7 @@
         sp.create_time as time,
 
         <!-- 排序字段 -->
-        sp.virtual_sale_num as sellNum,
+        sp.sell_num as sellNum,
         (sp.unit_price - sp.sale_price) as maxProfit,
         sp.market_price as marketPrice,
         sp.sale_price as salePriceBegan,
@@ -186,7 +186,7 @@
         </if>
         ${req.buildBetweenSQL('sp.unit_price','unitPriceL','unitPriceR')}
         ${req.buildBetweenSQL('(sp.unit_price - sp.sale_price)','maxProfitL','maxProfitR')}
-        ${req.buildBetweenSQL('sp.virtual_sale_num','sellNumL','sellNumR')}
+        ${req.buildBetweenSQL('sp.sell_num','sellNumL','sellNumR')}
         ${req.sortSQL}
     </select>
 
@@ -231,7 +231,7 @@
             mgr.target_id as goods_id,
             mgr.create_time,
             mgr.market_id,
-            sp.virtual_sale_num as sale_num,
+            sp.sell_num as sale_num,
             sp.`name`,
             sp.img,
             sp.state,

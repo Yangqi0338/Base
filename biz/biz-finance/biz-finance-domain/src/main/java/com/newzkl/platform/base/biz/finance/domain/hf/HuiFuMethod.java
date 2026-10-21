@@ -121,7 +121,7 @@ public class HuiFuMethod {
      * 充值类单笔金额上下限校验 (元口径, 含边界) — 使用默认上下限
      *
      * <p>等价 {@code assertRechargeAmountInRange(consumeType, payAmount, null, null)},
-     * 默认 1~100000 元; 字典未读到时走此重载</p>
+     * 默认 100 分 (1 元) ~ 10000000 分 (100000 元); 字典未读到时走此重载</p>
      *
      * @param consumeType 支付用途
      * @param payAmount   支付金额
@@ -132,52 +132,55 @@ public class HuiFuMethod {
     }
 
     /**
-     * 充值类单笔金额上下限校验 (元口径, 含边界)
+     * 充值类单笔金额上下限校验 (Money 分值口径, 含边界)
      *
      * <p>仅约束 {@code RECHARGE}(渠道商采购金) 与 {@code SUPPLIER_RECHARGE}(供应商运营账户),
      * 其余消费类型 (商品/课程等) 不受充值阈值限制。上下限由调用方从字典
      * {@code DictEnum.Key.ORDER_CONFIG} 读取 {@code rechargeMinAmount}/{@code rechargeMaxAmount}
-     * 后传入, 为空回退默认 1 / 100000 元; 配置下界大于上界时按默认值兜底并告警。
+     * (字典单位: 分) 后以 {@link Money} 传入, 为空/空语义回退默认 100 分 (1 元) /
+     * 10000000 分 (100000 元); 配置下界大于上界时按默认值兜底并告警。
      * 入口校验由 {@code PayOrderController} / {@code CashPayService#recharge} 执行,
      * 本方法同时作为拉起三方支付前的最后一道防线。</p>
      *
      * @param consumeType 支付用途
      * @param payAmount   支付金额
-     * @param minAmount   单笔最低金额 (元), 可为 null
-     * @param maxAmount   单笔最高金额 (元), 可为 null
-     * @throws PlatformException 越界抛 RECHARGE_AMOUNT_OUT_OF_RANGE, 文案含当前上下限
+     * @param minAmount   单笔最低金额 (Money, 分), 可为 null
+     * @param maxAmount   单笔最高金额 (Money, 分), 可为 null
+     * @throws PlatformException 越界抛 RECHARGE_AMOUNT_OUT_OF_RANGE, 文案含当前上下限 (元)
      */
     public static void assertRechargeAmountInRange(EarningsEnum.ConsumeType consumeType, Money payAmount,
-                                                   BigDecimal minAmount, BigDecimal maxAmount) {
+                                                   Money minAmount, Money maxAmount) {
         if (payAmount == null || consumeType == null || !consumeType.isRecharge()) {
             return;
         }
-        BigDecimal min = minAmount == null ? OrderConfigVO.DEFAULT_RECHARGE_MIN_AMOUNT : minAmount;
-        BigDecimal max = maxAmount == null ? OrderConfigVO.DEFAULT_RECHARGE_MAX_AMOUNT : maxAmount;
-        if (min.compareTo(max) > 0) {
+        Money min = Money.isNull(minAmount) ? OrderConfigVO.DEFAULT_RECHARGE_MIN_AMOUNT : minAmount;
+        Money max = Money.isNull(maxAmount) ? OrderConfigVO.DEFAULT_RECHARGE_MAX_AMOUNT : maxAmount;
+        if (min.getCent() > max.getCent()) {
             // 配置写反不能把充值整个锁死: 告警并按默认区间兜底
-            log.warn("[finance][recharge] 字典 ORDER_CONFIG 充值上下限配置异常(min={}, max={}), 回退默认 {}~{}",
-                    min, max, OrderConfigVO.DEFAULT_RECHARGE_MIN_AMOUNT, OrderConfigVO.DEFAULT_RECHARGE_MAX_AMOUNT);
+            log.warn("[finance][recharge] 字典 ORDER_CONFIG 充值上下限配置异常(minCent={}, maxCent={}), 回退默认 {}~{} 分",
+                    min.getCent(), max.getCent(),
+                    OrderConfigVO.DEFAULT_RECHARGE_MIN_AMOUNT.getCent(),
+                    OrderConfigVO.DEFAULT_RECHARGE_MAX_AMOUNT.getCent());
             min = OrderConfigVO.DEFAULT_RECHARGE_MIN_AMOUNT;
             max = OrderConfigVO.DEFAULT_RECHARGE_MAX_AMOUNT;
         }
-        BigDecimal amountYuan = BigDecimal.valueOf(payAmount.getCent()).movePointLeft(2);
-        if (amountYuan.compareTo(min) < 0 || amountYuan.compareTo(max) > 0) {
+        long amountCent = payAmount.getCent();
+        if (amountCent < min.getCent() || amountCent > max.getCent()) {
             // 显式格式化: 文案须为「...须在1元至100000元之间」, 不经 ErrorCode varargs 二次包装
             throw new PlatformException(FinanceErrorCode.RECHARGE_AMOUNT_OUT_OF_RANGE.getCode(),
                     StrUtil.format(FinanceErrorCode.RECHARGE_AMOUNT_OUT_OF_RANGE.getMessage(),
-                            plainYuan(min), plainYuan(max)));
+                            plainYuan(min.getCent()), plainYuan(max.getCent())));
         }
     }
 
     /**
-     * 金额转纯字符串 (避免 BigDecimal 科学计数法出现在提示文案)
+     * 金额分转纯字符串元 (避免 BigDecimal 科学计数法出现在提示文案)
      *
-     * @param value 金额
-     * @return 纯字符串, 如 100000
+     * @param cent 金额 (分)
+     * @return 元字符串, 如 100000
      */
-    private static String plainYuan(BigDecimal value) {
-        return value.stripTrailingZeros().toPlainString();
+    private static String plainYuan(long cent) {
+        return BigDecimal.valueOf(cent).movePointLeft(2).stripTrailingZeros().toPlainString();
     }
 
     /**

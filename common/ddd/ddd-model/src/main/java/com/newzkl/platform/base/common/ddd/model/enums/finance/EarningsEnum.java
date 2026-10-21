@@ -193,6 +193,9 @@ public class EarningsEnum implements Serializable {
 
     /**
      * 结算周期类型
+     *
+     * <p>与 {@link SettleType} 同口径: {@code code} 同时用于 JSON 序列化 ({@code @JsonValue})
+     * 与 MyBatis-Plus 枚举落库 ({@code @EnumValue})，避免出参变成枚举名/ordinal。</p>
      */
     @Getter
     @AllArgsConstructor
@@ -202,7 +205,9 @@ public class EarningsEnum implements Serializable {
         /** 商品审核完成 */
         GOODS_AUDIT(1, "商品审核完成"),
         ;
-        private Integer code;
-        private String value;
+        @JsonValue
+        @EnumValue
+        private final Integer code;
+        private final String value;
     }
 }

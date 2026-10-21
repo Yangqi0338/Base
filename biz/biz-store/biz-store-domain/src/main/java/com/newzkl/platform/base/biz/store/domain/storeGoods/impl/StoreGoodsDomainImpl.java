@@ -267,28 +267,26 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
 
     @Override
     public Page<DistributionRandomVO> randomSelectedGoodsPage(DistributionRandomPageQuery query) {
-        Page<DistributionRandomVO> page = storeGoodsRepository.randomSelectedGoodsPage(query);
-        List<DistributionRandomVO> list = page.getRecords();
-        if (CollUtil.isEmpty(list)) {
-            return page;
-        }
-        list.forEach(item -> {
-            if (item.getSellNum() == null) {
-                item.setSellNum(0);
-            }
-            if (item.getVirtualSaleNum() == null) {
-                item.setVirtualSaleNum(0);
-            }
-        });
-        // 门店名富化(对等旧 storeFacade.batchQueryStoreInfo)
-        List<Long> storeIds = list.stream()
-                .map(DistributionRandomVO::getStoreId)
+        Page<StoreGoodsDTO> page = storeGoodsRepository.randomSelectedGoodsPage(query);
+        List<Long> storeIds = page.getRecords().stream()
+                .map(StoreGoodsDTO::getStoreId)
                 .filter(Objects::nonNull)
                 .distinct()
-                .collect(java.util.stream.Collectors.toList());
+                .collect(Collectors.toList());
         Map<Long, String> storeNameMap = storeGoodsRepository.mapStoreNames(storeIds);
-        list.forEach(item -> item.setStoreName(storeNameMap.get(item.getStoreId())));
-        return page;
+        return TransferUtils.transferPage(page, DistributionRandomVO.class, (dto, randomVo)-> {
+            if (randomVo.getSellNum() == null) {
+                randomVo.setSellNum(0);
+            }
+            if (randomVo.getVirtualSaleNum() == null) {
+                randomVo.setVirtualSaleNum(0);
+            }
+            StoreGoodsInfo goodsInfo = dto.getGoodsInfo();
+            if (goodsInfo != null) {
+                randomVo.setImg(goodsInfo.getSpuImg());
+            }
+            randomVo.setStoreName(storeNameMap.get(randomVo.getStoreId()));
+        });
     }
 
     @Override
@@ -412,7 +410,6 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
                 //填充spu详情
                 response.setGoodsName(apiSpuVO.getName());
                 response.setGoodsPicture(apiSpuVO.getImg());
-                response.setGoodsType(apiSpuVO.getGoodsType());
                 response.setBrandName(apiSpuVO.getBrandName());
                 response.setCategoryName(apiSpuVO.getCategoryName());
                 response.setSaleAttributeList(TransferUtils.transfers(apiSpuVO.getSaleAttributeList(), DistributionGoodsDetailRes.Attribute::new));

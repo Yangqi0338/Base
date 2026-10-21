@@ -1,0 +1,151 @@
+package com.newzkl.platform.base.biz.order.infrastructure.entity;
+
+import com.baomidou.mybatisplus.annotation.TableName;
+import com.newzkl.platform.base.biz.order.model.dto.SettleOrderItem;
+import com.newzkl.platform.base.common.core.model.money.Money;
+
+import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
+import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import org.dromara.autotable.annotation.Index;
+import org.dromara.mpe.autofill.annotation.JsonSerializable;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+
+/**
+ * 待结算订单 (原 settle_order_wait)
+ *
+ * <p>订单维度待结算队列: 一订单一条正向行 (scene=0), 每次售后冲正一条反向行 (scene=1)。
+ * 订单明细 (SKU/运费/冲正金额) 落 {@code settle_order_item}; 本表只保留订单级状态、
+ * 结算时间与汇总金额。结算日期 {@code settleDate} 为"归属结算日" (到期日), 每日 job 按日期结算。</p>
+ *
+ * @author KC
+ */
+@EqualsAndHashCode(callSuper = true)
+@Data
+@TableName
+public class SettleOrderDO extends BaseDO {
+
+    /**
+     * 供应商ID
+     */
+    @Index
+    private Long supplierId;
+    /**
+     * 交易单号
+     */
+    @Index
+    private String orderNo;
+    /**
+     * 归属结算日
+     *
+     * <p>到期结算日期: 收货即结=收货日; 完成即结=完成日; 完成后N天=完成日+N; 反向=次日。
+     * 为空表示尚未到达条件节点 (不参与结算 job)。</p>
+     */
+    @Index
+    private LocalDate settleDate;
+    /**
+     * 结算场景
+     *
+     * @ext 0 正向待结算 / 1 售后反向
+     */
+    @Index
+    private Integer settleScene;
+    /**
+     * 反向关联键
+     *
+     * <p>反向行=售后单ID; 正向行=0 (与 order_no + settle_scene 组成幂等唯一键)</p>
+     */
+    @Index
+    private Long reverseRef;
+    /**
+     * 供应商结算类型快照
+     *
+     * <p>0 订单完成即结 / 1 收货即结 / 2 订单完成后N天 (取订单快照, 空则读供应商配置)</p>
+     */
+    private Integer settleType;
+    /**
+     * 最后驱动节点
+     *
+     * @ext 0 下单 / 1 支付 / 2 发货 / 3 收货 / 4 完成 / 5 取消 / 6 售后
+     */
+    private Integer triggerNode;
+    /**
+     * 结算状态
+     *
+     * @ext 0 待结算 / 1 已结算 / 2 已撤销
+     */
+    @Index
+    private Integer settleState;
+    /**
+     * 结算时间
+     *
+     * <p>已结算时记录结算时刻</p>
+     */
+    private LocalDateTime settleTime;
+    /**
+     * 结算单ID
+     *
+     * <p>已结算后回填所属 settle_record</p>
+     */
+    @Index
+    private Long settleRecordId;
+    /**
+     * 原结算单ID
+     *
+     * <p>仅反向行使用: 被冲正的原结算单, 结算时回填 reverse_of_record_id</p>
+     */
+    @Index
+    private Long sourceSettleRecordId;
+    /**
+     * 售后单ID (反向行)
+     */
+    private Long refundId;
+    /**
+     * 售后状态
+     *
+     * <p>售后在途保护标记; job 结算时可据此跳过在途行 (当前保留列兼容)</p>
+     */
+    private RefundEnum.State refundState;
+    /**
+     * 货款金额合计
+     */
+    private Money goodsAmount;
+    /**
+     * 运费金额合计
+     */
+    private Money freightAmount;
+    /**
+     * 退款/冲正金额合计
+     *
+     * <p>正向行为 0; 反向行为冲正总额 (正数)</p>
+     */
+    private Money refundAmount;
+    /**
+     * 应结金额合计
+     *
+     * <p>= 货款 + 运费 − 退款/冲正 (分)</p>
+     */
+    private Money settleMoney;
+    /**
+     * 件数合计
+     */
+    private Integer skuCount;
+    /**
+     * 备注
+     *
+     * <p>撤销/作废原因</p>
+     */
+    private String remark;
+    /**
+     * 订单明细 (JSON 冗余)
+     *
+     * <p>商品/运费/冲正明细直接以 JSON 存本行, 不再单独建 settle_order_item 表;
+     * 金额仍在对象内用 Money 字段承载, 仅落库方式为 JSON。</p>
+     */
+    @JsonSerializable
+    private List<SettleOrderItem> settleOrderItem;
+}

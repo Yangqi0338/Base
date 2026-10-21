@@ -85,7 +85,7 @@ public interface StoreGoodsRepository {
     /**
      * 铺货列表随机分页查询
      */
-    Page<DistributionRandomVO> randomSelectedGoodsPage(DistributionRandomPageQuery query);
+    Page<StoreGoodsDTO> randomSelectedGoodsPage(DistributionRandomPageQuery query);
 
     /**
      * 推荐商品

@@ -19,6 +19,7 @@ import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -90,16 +91,16 @@ public class AccountPurseConfigDomainImpl implements AccountPurseConfigDomain {
         if (channelConfigVO == null) {
             return;
         }
-        TreeMap<String, Double> platformConfig = JSONUtil.toBean(channelConfigVO.getPlatformConfig(), TreeMap.class);
+        TreeMap<String, String> platformConfig = JSONUtil.toBean(channelConfigVO.getPlatformConfig(), TreeMap.class);
         HashMap<Integer, Double> operatorConfig = JSONUtil.toBean(channelConfigVO.getOperatorConfig(), HashMap.class);
         assert platformConfig != null;
         assert operatorConfig != null;
         // treeMap key自然排序，降序后遍历，取首次对比匹配的值
-        for (Map.Entry<String, Double> entry : platformConfig.descendingMap().entrySet()) {
+        for (Map.Entry<String, String> entry : platformConfig.descendingMap().entrySet()) {
             Integer key = NumberUtil.parseInt(entry.getKey());
             if (key >= rechargeAmount) {
-                channelConfigVO.setPlatformNowValue(entry.getValue());
-                channelConfigVO.setOperatorNowValue(MapUtil.get(operatorConfig, key, Double.class, 0.0));
+                channelConfigVO.setPlatformNowValue(NumberUtil.toBigDecimal(entry.getValue()).doubleValue());
+                channelConfigVO.setOperatorNowValue(MapUtil.get(operatorConfig, key, BigDecimal.class, BigDecimal.ZERO).doubleValue());
                 channelConfigVO.setAlterTime(LocalDateTime.now());
                 // 更新服务费配置
                 channelConfigRepository.alterChannelConfigNowValue(channelConfigVO);

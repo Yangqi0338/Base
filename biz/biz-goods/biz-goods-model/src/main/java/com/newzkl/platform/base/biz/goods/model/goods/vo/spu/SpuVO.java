@@ -6,7 +6,6 @@ import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
-import com.newzkl.platform.base.common.core.utils.common.PatternUtil;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
@@ -172,19 +171,29 @@ public class SpuVO extends BaseRes implements Serializable {
      */
     private Money unitPrice;
     /**
-     * 真实销量 (BI 销量宽表回填, 列表路径)
+     * 销量 (字段保存真实销量; 对外出参经 {@link #getSellNum()} 充血为真实+虚拟)
+     *
+     * <p>对外展示口径: 真实销量 + {@code expand.virtualSaleNum} 虚拟销量 (虚拟缺省按 0)。
+     * 字段本身只存真实值, 供内部读写; 序列化走充血 getter。</p>
      */
     private Integer sellNum;
 
     /**
-     * 总销量 = 真实销量 + 虚拟销量
+     * 对外销量 = 真实销量 + 虚拟销量 (Res 充血)
      *
-     * <p>旧 {@code new-scm} 出参与前端商品列表/详情的「销量」列都读 {@code saleNum}
-     * (旧口径即 {@code sale_num + virtual_sale_num}), Base 迁移时曾以 {@code getSaleNum()} 别名
-     * 复用 {@code sellNum}。本字段为真实字段, 由读侧显式计算写入; 与 {@code sellNum}
-     * 两个键同源不同义: {@code sellNum} 只含真实销量, {@code saleNum} 为对外展示总销量。</p>
+     * <p>真实销量为字段 {@code sellNum} (BI 宽表回填/库列 {@code sell_num}),
+     * 虚拟销量取 {@code expand.virtualSaleNum} 快照; 虚拟缺失按 0。
+     * 真实销量为 null (未回填) 时返回 null, 不虚构 0。</p>
+     *
+     * @return 对外展示销量
      */
-    private Integer saleNum;
+    public Integer getSellNum() {
+        if (sellNum == null) {
+            return null;
+        }
+        Integer virtualSaleNum = expand == null ? null : expand.getVirtualSaleNum();
+        return sellNum + (virtualSaleNum == null ? 0 : virtualSaleNum);
+    }
     /**
      * 冗余: 毛利率
      */
@@ -254,10 +263,6 @@ public class SpuVO extends BaseRes implements Serializable {
             expand = new SpuExpandVO();
         }
         return expand;
-    }
-
-    public void doDesensitized() {
-        getExpand().setAccountName(PatternUtil.desensitized(getExpand().getAccountName(), 3, 2));
     }
 
     /**

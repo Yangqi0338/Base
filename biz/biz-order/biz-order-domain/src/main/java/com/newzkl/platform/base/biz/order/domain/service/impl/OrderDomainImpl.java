@@ -10,6 +10,7 @@ import com.newzkl.platform.base.biz.order.domain.adapt.api.*;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
 import com.newzkl.platform.base.biz.order.domain.freight.FreightDomain;
 import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
+import com.newzkl.platform.base.biz.order.domain.service.SettleDomain;
 import com.newzkl.platform.base.biz.order.model.dto.*;
 import com.newzkl.platform.base.biz.order.model.pallet.FreightCalcCommand;
 import com.newzkl.platform.base.biz.order.model.req.*;
@@ -72,6 +73,7 @@ public class OrderDomainImpl implements OrderDomain {
     private final PayApi balancePayApi;
     private final AccountApi accountApi;
     private final FreightDomain freightDomain;
+    private final SettleDomain settleDomain;
 
     @Override
     public void orderAggSave(OrderRes orderRes) {
@@ -360,6 +362,8 @@ public class OrderDomainImpl implements OrderDomain {
         batchUpdateOrderState(Collections.singletonList(orderNo), orderRes.getOrderState(), OrderEnum.State.CLOSE, updateOrderExt);
 
         localMessageApi.sendOrderNewRecordEvent(Collections.singletonList(orderRes), orderRes.getOrderState(), OrderEnum.State.CLOSE, SecurityUtils.getAccountId(), SecurityUtils.getIdentity());
+        // 结算节点: 取消订单撤销未结算待结算订单 (已结算不走此路径, 由售后反向单处理)
+        settleDomain.revokeSettleOrder(orderNo, cancelReason);
     }
 
     @Override
@@ -404,6 +408,8 @@ public class OrderDomainImpl implements OrderDomain {
         } else {
             localMessageApi.sendOrderNewRecordEvent(Collections.singletonList(orderRes), orderRes.getOrderState(), OrderEnum.State.CLOSE, SecurityUtils.getAccountId(), SecurityUtils.getIdentity());
         }
+        // 结算节点: 渠道商取消订单撤销未结算待结算订单
+        settleDomain.revokeSettleOrder(orderNo, cancelReason);
     }
 
     /**

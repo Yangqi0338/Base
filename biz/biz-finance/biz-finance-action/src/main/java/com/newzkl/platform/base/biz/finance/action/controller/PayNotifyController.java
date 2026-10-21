@@ -65,6 +65,10 @@ public class PayNotifyController {
     @ApiPending
     public String consumeNotify(HttpServletRequest request) throws IOException {
         HuiFuAsyncRes huiFuRes = getHuiFuRes(request);
+        if (!HuiFuMethod.verify(huiFuRes.getData(), huiFuRes.getSign())) {
+            log.error("汇付支付回调验签失败");
+            return null;
+        }
         HuiFuPayNotifyRes res = JSONUtil.toBean(huiFuRes.getData(), HuiFuPayNotifyRes.class);
         if (res != null && res.isSuccess()) {
             cashPayService.alterPayState(res.getReq_seq_id(), res.getHf_seq_id());

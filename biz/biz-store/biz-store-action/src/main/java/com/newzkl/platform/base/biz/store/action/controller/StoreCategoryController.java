@@ -8,6 +8,7 @@ import com.newzkl.platform.base.biz.store.model.dto.StoreCategory;
 import com.newzkl.platform.base.biz.store.model.query.StoreCategoryQuery;
 import com.newzkl.platform.base.biz.store.model.res.StoreCategoryRes;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
+import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.core.model.check.UpdateCommand;
@@ -62,6 +63,7 @@ public class StoreCategoryController {
      */
     @PostMapping("/add")
     @FuncPermission("新增门店分类")
+    @RoleLimit(client = AccountEnum.Client.ADMIN)
     public PlatformResult<Long> add(@Validated @RequestBody StoreCategorySaveCommand saveCommand) {
         Long id = storeCategoryDomain.add(saveCommand);
         return PlatformResult.success(id);
@@ -75,6 +77,7 @@ public class StoreCategoryController {
      */
     @PutMapping("/edit")
     @FuncPermission("编辑门店分类")
+    @RoleLimit(client = AccountEnum.Client.ADMIN)
     public PlatformResult<Void> edit(
             @Validated({UpdateCommand.class, Default.class}) @RequestBody StoreCategorySaveCommand saveCommand) {
         storeCategoryDomain.edit(saveCommand);
@@ -89,6 +92,7 @@ public class StoreCategoryController {
      */
     @DeleteMapping("/del/{id}")
     @FuncPermission("删除门店分类")
+    @RoleLimit(client = AccountEnum.Client.ADMIN)
     @ApiPending
     public PlatformResult<Void> del(@PathVariable Long id) {
         storeCategoryDomain.del(id);

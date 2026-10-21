@@ -1,7 +1,6 @@
 package com.newzkl.platform.base.biz.account.action.controller;
 import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
-import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.biz.account.application.service.UserQueryService;
 import com.newzkl.platform.base.biz.account.domain.service.SupplierClientDomain;
@@ -10,6 +9,7 @@ import com.newzkl.platform.base.biz.account.model.req.SupplierReq;
 import com.newzkl.platform.base.biz.account.model.dto.SupplierDTO;
 import com.newzkl.platform.base.biz.account.model.res.SupplierRes;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
+import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
 import com.newzkl.platform.base.common.ddd.facade.SettlementConfigVO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
@@ -34,6 +34,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/user/supplier")
 @RequiredArgsConstructor
 @FuncPermission("用户-供应商")
+@RoleLimit(client = AccountEnum.Client.SUPPLIER)
 public class SupplierController {
 
     private final SupplierClientDomain supplierClientDomain;
@@ -53,9 +54,7 @@ public class SupplierController {
     @FuncPermission("供应商修改")
     @ApiPending
     public PlatformResult<Void> supplierEdit(@Validated @RequestBody SupplierReq edit) {
-        if (AccountEnum.Identity.SUPPLIER == SecurityUtils.getIdentity()) {
-            edit.setId(SecurityUtils.getAccountId());
-        }
+        edit.setId(SecurityUtils.getAccountId());
         supplierClientDomain.supplierEdit(edit.getId(), edit);
         return PlatformResult.success();
     }
@@ -72,7 +71,7 @@ public class SupplierController {
     @GetMapping("/base")
     @ApiPending
     public PlatformResult<SupplierDTO> supplierBase(@RequestParam(value = "id", required = false) Long id) {
-        return PlatformResult.success(supplierClientDomain.supplierBase(id == null ? SecurityUtils.getAccountId() : id));
+        return PlatformResult.success(supplierClientDomain.supplierBase(SecurityUtils.getAccountId()));
     }
 
     /**
@@ -85,7 +84,7 @@ public class SupplierController {
      */
     @GetMapping("supplier")
     public PlatformResult<SupplierRes> supplier(@RequestParam(value = "id", required = false) Long id) {
-        return PlatformResult.success(supplierClientDomain.supplierDetail(id == null ? SecurityUtils.getAccountId() : id));
+        return PlatformResult.success(supplierClientDomain.supplierDetail(SecurityUtils.getAccountId()));
     }
 
     /**
@@ -109,7 +108,7 @@ public class SupplierController {
     @PostMapping("/periodSet")
     @FuncPermission("设置供应商账期")
     public PlatformResult<Void> periodSet(@Validated @RequestBody SupplierCmd.PeriodSet periodSet) {
-        supplierClientDomain.periodSet(periodSet.getId(), periodSet.getPeriodSetConfig());
+        supplierClientDomain.periodSet(SecurityUtils.getAccountId(), periodSet.getPeriodSetConfig());
         return PlatformResult.success();
     }
 
@@ -123,11 +122,7 @@ public class SupplierController {
      */
     @PostMapping("/periodInfo")
     public PlatformResult<SettlementConfigVO> periodInfo(@RequestBody IdCommand idListCommand) {
-        Long id = CollUtil.getFirst(idListCommand.getIdList());
-        if (id == null) {
-            id = SecurityUtils.getAccountId();
-        }
-        return PlatformResult.success(userQueryService.supplierVO(id).getPeriodSetConfig());
+        return PlatformResult.success(userQueryService.supplierVO(SecurityUtils.getAccountId()).getPeriodSetConfig());
     }
 
     /**
@@ -139,7 +134,7 @@ public class SupplierController {
     @PostMapping("/shouldPromisePayAmountSet")
     @FuncPermission("供应商应付金额设置")
     public PlatformResult<Void> shouldPromisePayAmountSet(@Validated @RequestBody SupplierCmd.ShouldPromisePayAmountSet set) {
-        supplierClientDomain.shouldPromisePayAmountSet(set.getId(), set.getShouldPromisePayAmount(), set.getPromisePayConfig());
+        supplierClientDomain.shouldPromisePayAmountSet(SecurityUtils.getAccountId(), set.getShouldPromisePayAmount(), set.getPromisePayConfig());
         return PlatformResult.success();
     }
 
@@ -151,8 +146,7 @@ public class SupplierController {
      */
     @PostMapping("/shouldPromisePayAmountInfo")
     public PlatformResult<Money> shouldPromisePayAmountInfo(@RequestBody IdCommand idListCommand) {
-        Long id = CollUtil.getFirst(idListCommand.getIdList());
-        return PlatformResult.success(userQueryService.supplierVO(id).getShouldPromisePayAmount());
+        return PlatformResult.success(userQueryService.supplierVO(SecurityUtils.getAccountId()).getShouldPromisePayAmount());
     }
 
     /**
@@ -166,9 +160,7 @@ public class SupplierController {
     @PostMapping("/addIndustry")
     @FuncPermission("添加供应商行业")
     public PlatformResult<Void> addIndustry(@Validated @RequestBody SupplierCmd.AddIndustry addIndustry) {
-        if (addIndustry.getAccountId() == null) {
-            addIndustry.setAccountId(SecurityUtils.getAccountId());
-        }
+        addIndustry.setAccountId(SecurityUtils.getAccountId());
         supplierClientDomain.addIndustry(addIndustry.getAccountId(), addIndustry.getIndustryId());
         return PlatformResult.success();
     }

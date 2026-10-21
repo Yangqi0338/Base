@@ -15,6 +15,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -89,33 +90,33 @@ class SpuReadContractTest {
     }
 
     @Test
-    @DisplayName("商品列表 SpuVO: 真实销量 sellNum 与总销量 saleNum 双键下发")
-    void spuVo_shouldExposeSaleNum() throws Exception {
+    @DisplayName("商品列表 SpuVO: sellNum 出参充血为真实+虚拟, 不再输出 saleNum 键")
+    void spuVo_shouldDecorateSellNum() throws Exception {
         SpuVO vo = new SpuVO();
         vo.setId(2002L);
         vo.setName("测试商品");
         vo.setSellNum(7);
-        vo.setSaleNum(12);
         vo.getExpand().setVirtualSaleNum(5);
 
         JsonNode node = mapper.readTree(mapper.writeValueAsString(vo));
-        assertEquals(7, node.get("sellNum").asInt());
-        // 旧 new-scm / 前端商品列表读的是 saleNum; 现为真实字段 = 真实销量 + 虚拟销量
-        assertTrue(node.has("saleNum"), "出参应下发旧字段名 saleNum");
-        assertEquals(12, node.get("saleNum").asInt());
-        // 虚拟销销量随 expand @JsonUnwrapped 平展
+        // 字段存真实 7, 出参 getter 充血 7+5=12
+        assertEquals(12, node.get("sellNum").asInt());
+        assertEquals(12, vo.getSellNum());
+        // 用户裁决: saleNum 字段/键已删除
+        assertFalse(node.has("saleNum"), "不应再输出 saleNum 键");
+        // 虚拟销量随 expand @JsonUnwrapped 平展
         assertEquals(5, node.get("virtualSaleNum").asInt());
     }
 
     @Test
-    @DisplayName("商品列表 SpuVO: 未回填销量时两个键都为 null")
+    @DisplayName("商品列表 SpuVO: 未回填销量时 sellNum 为 null")
     void spuVo_withoutSellNum_shouldStayNull() throws Exception {
         SpuVO vo = new SpuVO();
         vo.setId(2003L);
 
-        assertNull(vo.getSaleNum());
+        assertNull(vo.getSellNum());
         JsonNode node = mapper.readTree(mapper.writeValueAsString(vo));
         assertTrue(node.get("sellNum").isNull());
-        assertTrue(node.get("saleNum").isNull());
+        assertFalse(node.has("saleNum"));
     }
 }
