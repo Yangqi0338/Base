@@ -195,6 +195,7 @@ public class AiCreationDomain {
             }
             AiVideoResultDTO first = results.get(0);
             res.setVideoUrl(first.getVideoUrl());
+            res.setWatermarkedVideoUrl(first.getWatermarkedVideoUrl());
         } catch (Exception e) {
             log.warn("视频创作记录结果解析失败 taskNo={}, {}", task.getTaskNo(), e.getMessage());
         }

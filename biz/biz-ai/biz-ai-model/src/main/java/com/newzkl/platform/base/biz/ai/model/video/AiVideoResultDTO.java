@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.ai.model.video;
 
 import lombok.Data;
+import lombok.AllArgsConstructor;
 import lombok.NoArgsConstructor;
 
 /**
@@ -8,6 +9,7 @@ import lombok.NoArgsConstructor;
  */
 @Data
 @NoArgsConstructor
+@AllArgsConstructor
 public class AiVideoResultDTO {
 
     /**
@@ -35,4 +37,30 @@ public class AiVideoResultDTO {
      * 视频存储校验值
      */
     private String videoHash;
+
+    /**
+     * 七牛水印处理任务号
+     */
+    private String watermarkPersistentId;
+
+    /**
+     * 水印提交尝试次数
+     */
+    private Integer watermarkAttempts;
+
+    /**
+     * 水印最近一次提交时间
+     * @ext 毫秒时间戳
+     */
+    private Long watermarkSubmittedAt;
+
+    /**
+     * 带水印视频地址
+     */
+    private String watermarkedVideoUrl;
+
+    /**
+     * 带水印视频对象键
+     */
+    private String watermarkedVideoKey;
 }

@@ -315,6 +315,7 @@ public class OrderDomainImpl implements OrderDomain {
         // 将订单收益转到渠道商收益账户
         ChannelSettleReq settleReq = new ChannelSettleReq();
         settleReq.setAccountId(order.getChannelId());
+        settleReq.setOrderId(order.getId());
         settleReq.setSettleAmount(order.getAmount() == null ? null : order.getAmount().getPayAmount());
         settleReq.setJoinSettleOrderNo(order.getOrderNo());
         balancePayApi.channelSettle(settleReq);

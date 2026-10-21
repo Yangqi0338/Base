@@ -75,6 +75,12 @@ public class AiCreationRecordRes {
     private String videoUrl;
 
     /**
+     * 生视频水印版地址
+     * @ext 生图任务为空
+     */
+    private String watermarkedVideoUrl;
+
+    /**
      * 生视频封面地址
      * @ext 生图任务为空
      */

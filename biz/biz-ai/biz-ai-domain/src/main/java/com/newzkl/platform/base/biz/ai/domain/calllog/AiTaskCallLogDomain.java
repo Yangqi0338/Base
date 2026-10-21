@@ -147,24 +147,14 @@ public class AiTaskCallLogDomain {
     private static AiTaskCallLogRes toRes(AiTaskCallLogDTO log) {
         AiTaskCallLogRes res = new AiTaskCallLogRes();
         res.setId(log.getId());
-        res.setCallNo(log.getCallNo());
-        res.setTaskNo(log.getTaskNo());
-        res.setBizType(log.getBizType());
         res.setBizTypeName(log.getBizType() != null ? log.getBizType().getValue() : null);
         res.setAccountId(log.getAccountId());
         res.setScene(log.getScene());
         res.setSceneName(log.getSceneName());
         res.setModel(log.getModel());
         res.setStatus(log.getStatus());
-        res.setStatusName(log.getStatus() != null ? log.getStatus().getValue() : null);
-        res.setRetried(log.getRetried());
-        res.setAttempt(log.getAttempt());
-        res.setDurationMs(log.getDurationMs());
         res.setModelCost(log.getModelCost());
         res.setRevenue(log.getRevenue());
-        res.setQuantity(log.getQuantity());
-        res.setErrorMsg(log.getErrorMsg());
-        res.setErrorCode(log.getErrorCode());
         res.setRequestSummary(log.getRequestSummary());
         res.setCreateTime(log.getCreateTime());
         return res;

@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequiredArgsConstructor
-@RoleLimit(value = {AccountEnum.Identity.PLATFORM})
+@RoleLimit(client = {AccountEnum.Client.ADMIN})
 @RequestMapping("/ai/log")
 public class AiTaskCallLogController {
 

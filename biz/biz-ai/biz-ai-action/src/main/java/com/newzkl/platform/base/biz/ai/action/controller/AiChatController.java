@@ -32,8 +32,8 @@ import reactor.core.publisher.BaseSubscriber;
 /**
  * AI文本对话
  *
- * <p>身份规则由 {@link RoleLimit} 声明：有明确身份语义的入口只放行对应身份，
- * 未声明身份规则的入口只做登录校验</p>
+ * <p>端规则由 {@link RoleLimit} 声明：有明确端语义的入口只放行对应端，
+ * 未声明端规则的入口只做登录校验</p>
  *
  * @author KC
  */
@@ -89,7 +89,7 @@ public class AiChatController {
     }
 
     /** 经营助手（各身份通用） */
-    @RoleLimit(value = {AccountEnum.Identity.PLATFORM, AccountEnum.Identity.EMP, AccountEnum.Identity.CHANNEL, AccountEnum.Identity.SUPPLIER})
+    @RoleLimit(client = {AccountEnum.Client.ADMIN, AccountEnum.Client.CHANNEL, AccountEnum.Client.SUPPLIER})
     @PostMapping(value = "/bi", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     @ApiPending
     public SseEmitter biStream(@Valid @RequestBody AiChatReq req) {
@@ -97,7 +97,7 @@ public class AiChatController {
     }
 
     /** 选品助手（渠道商） */
-    @RoleLimit(value = {AccountEnum.Identity.CHANNEL})
+    @RoleLimit(client = {AccountEnum.Client.CHANNEL})
     @PostMapping(value = "/selection", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     @ApiPending
     public SseEmitter selectionStream(@Valid @RequestBody AiChatReq req) {
@@ -105,7 +105,7 @@ public class AiChatController {
     }
 
     /** 购物导购（会员消费者） */
-    @RoleLimit(value = {AccountEnum.Identity.MEMBER})
+    @RoleLimit(client = {AccountEnum.Client.USER})
     @PostMapping(value = "/shopping", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     @ApiPending
     public SseEmitter shoppingStream(@Valid @RequestBody AiChatReq req) {

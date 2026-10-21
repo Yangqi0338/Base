@@ -102,12 +102,6 @@ public class AiImageDomain {
     private static final String MESSAGE_TIMEOUT = "生成超时";
 
     /**
-     * 生图模型/接口名(日志展示)
-     * @ext TODO 生视频接入后按业务类型分别取模型名
-     */
-    private static final String MODEL_IMAGE_API = "电商策略图像生成API";
-
-    /**
      * 输入摘要长度上限
      */
     private static final int SUMMARY_MAX_LENGTH = 200;
@@ -179,6 +173,19 @@ public class AiImageDomain {
      */
     public List<AiModelConfigRes> availableModels() {
         return modelConfigApi.availableModels(AiEnum.ModelType.IMAGE);
+    }
+
+    /**
+     * 取模型名称(日志展示)
+     *
+     * @param modelId 模型 ID
+     * @return 模型名称, 模型不存在返回 null
+     */
+    private String modelName(Long modelId) {
+        if (modelId == null) {
+            return null;
+        }
+        return modelConfigApi.modelNames(List.of(modelId)).get(modelId);
     }
 
     /**
@@ -765,7 +772,7 @@ public class AiImageDomain {
             AiEnum.ImageScene scene = req.getScene();
             AiTaskCallLogContext context = new AiTaskCallLogContext(BIZ_TYPE, accountId, null,
                     scene != null ? scene.name() : null, scene != null ? scene.getValue() : null,
-                    MODEL_IMAGE_API, Money.ZERO, Money.ZERO, null, null,
+                    modelName(req.getModelId()), Money.ZERO, Money.ZERO, null, null,
                     interceptSummary(req), e.getCode());
             callLogDomain.recordRejected(context, e.getMessage());
         } catch (Exception ex) {
@@ -794,10 +801,10 @@ public class AiImageDomain {
      * @param quote     任务定价快照
      * @return 日志上下文
      */
-    private static AiTaskCallLogContext attemptContext(AiImageDrawCommand command, Long accountId,
-                                                      String taskNo, AiImagePrice quote) {
+    private AiTaskCallLogContext attemptContext(AiImageDrawCommand command, Long accountId,
+                                               String taskNo, AiImagePrice quote) {
         return new AiTaskCallLogContext(BIZ_TYPE, accountId, taskNo,
-                command.getScene().name(), command.getScene().getValue(), MODEL_IMAGE_API,
+                command.getScene().name(), command.getScene().getValue(), modelName(command.getModelId()),
                 quote.getModelCost(), quote.getRevenue(), AiImagePricingRule.quantity(command), null, summaryOf(command),
                 null);
     }
@@ -808,9 +815,9 @@ public class AiImageDomain {
      * @param task 任务
      * @return 日志上下文
      */
-    private static AiTaskCallLogContext finalContext(AiTaskDTO task) {
+    private AiTaskCallLogContext finalContext(AiTaskDTO task) {
         return new AiTaskCallLogContext(BIZ_TYPE, task.getAccountId(), task.getTaskNo(),
-                task.getScene(), sceneValue(task.getScene()), MODEL_IMAGE_API,
+                task.getScene(), sceneValue(task.getScene()), modelName(task.getModelId()),
                 task.getModelCost(), task.getCost(), task.getQuantity(),
                 task.getProviderTaskId(), task.getRequestParams(), null);
     }

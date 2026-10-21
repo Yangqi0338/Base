@@ -8,7 +8,9 @@ import com.newzkl.platform.base.biz.ai.model.video.AiVideoWalletRes;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
+import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -27,7 +29,7 @@ import java.util.List;
 @RequiredArgsConstructor
 @RequestMapping("/ai/video")
 //TODO
-//@RoleLimit({AccountEnum.Identity.SUPPLIER})
+@RoleLimit(client = {AccountEnum.Client.SUPPLIER})
 public class AiVideoController {
     private final AiVideoService service;
 

@@ -15,8 +15,9 @@ public interface MessageApi {
      * 发布渠道商结算分润收益事件
      *
      * @param accountId     归属渠道商账号
-     * @param settleOrderNo 结算单据标识(该笔分润来源的结算单, 供下游明细溯源)
+     * @param orderId       订单主键(数值型事实单据主键, 供下游明细追溯)
+     * @param settleOrderNo 结算单据标识(该笔分润来源的订单号, 供下游日志追溯)
      * @param amount        分润金额(结算入账额)
      */
-    void publishChannelIncome(Long accountId, String settleOrderNo, Money amount);
+    void publishChannelIncome(Long accountId, Long orderId, String settleOrderNo, Money amount);
 }

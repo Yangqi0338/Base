@@ -25,7 +25,7 @@ import java.util.List;
  */
 @RestController
 @RequiredArgsConstructor
-@RoleLimit(value = {AccountEnum.Identity.PLATFORM})
+@RoleLimit(client = {AccountEnum.Client.ADMIN})
 @RequestMapping("/ai/prompt-template")
 public class PromptTemplateController {
 
@@ -97,7 +97,7 @@ public class PromptTemplateController {
      * @param query 推荐条件
      * @return 推荐模板列表
      */
-    @RoleLimit(value = {AccountEnum.Identity.SUPPLIER})
+    @RoleLimit(client = {AccountEnum.Client.SUPPLIER})
     @PostMapping("/recommend")
     @ApiPending
     public PlatformResult<List<PromptTemplateRes>> recommend(@Valid @RequestBody PromptTemplateRecommendQuery query) {
