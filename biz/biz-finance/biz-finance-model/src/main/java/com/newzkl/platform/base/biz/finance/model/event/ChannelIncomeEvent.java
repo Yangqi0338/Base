@@ -20,9 +20,10 @@ public class ChannelIncomeEvent implements Serializable {
     /** 归属渠道商账号 */
     private Long accountId;
 
-    /** 结算单据标识(该笔分润来源的结算单, 供下游明细溯源)
-     *
-     */
+    /** 订单主键(数值型事实单据主键, 供下游明细追溯) */
+    private Long orderId;
+
+    /** 结算单据标识(该笔分润来源的订单号, 供下游日志追溯) */
     private String settleOrderNo;
 
     /** 分润金额(结算入账额) */

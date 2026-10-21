@@ -19,6 +19,11 @@ public class ChannelSettleReq implements Serializable {
     private Long accountId;
 
     /**
+     * 订单主键 (分润明细追溯)
+     */
+    private Long orderId;
+
+    /**
      * 结算金额 (分)
      */
     private Money settleAmount;

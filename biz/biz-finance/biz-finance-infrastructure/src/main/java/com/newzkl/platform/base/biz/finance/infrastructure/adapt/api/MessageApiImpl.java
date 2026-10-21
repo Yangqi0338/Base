@@ -21,8 +21,9 @@ import java.time.LocalDateTime;
 public class MessageApiImpl implements MessageApi {
 
     @Override
-    public void publishChannelIncome(Long accountId, String settleOrderNo, Money amount) {
-        ChannelIncomeEvent event = new ChannelIncomeEvent(accountId, settleOrderNo, amount, LocalDateTime.now());
+    public void publishChannelIncome(Long accountId, Long orderId, String settleOrderNo, Money amount) {
+        ChannelIncomeEvent event = new ChannelIncomeEvent(accountId, orderId, settleOrderNo, amount,
+                LocalDateTime.now());
         MQUtil.send(MQ.Tag.FINANCE_CHANNEL_INCOME, event);
     }
 }
