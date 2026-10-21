@@ -22,12 +22,16 @@ public interface AccountPurseAlterRecordDAO extends BaseMapper<AccountPurseAlter
     default LambdaQueryWrapper<AccountPurseAlterRecordDO> getLw(AccountPurseAlterRecordQuery query) {
         LambdaQueryWrapper<AccountPurseAlterRecordDO> queryWrapper = new BaseLambdaQueryWrapper<AccountPurseAlterRecordDO>()
                 .notEmptyEq(AccountPurseAlterRecordDO::getAccountId, query.getAccountId())
+                // 流水号筛选: 前端把「流水号」包成 idList 下发 (见 main-admin finance 各明细页)
+                .notEmptyIn(AccountPurseAlterRecordDO::getId, query.getIdList())
                 .notEmptyEq(AccountPurseAlterRecordDO::getPurseType, query.getPurseType())
                 .notEmptyIn(AccountPurseAlterRecordDO::getAlterType, query.getAlterTypeList())
                 .notEmptyEq(AccountPurseAlterRecordDO::getEarningAlterType, query.getEarningAlterType())
                 .notEmptyEq(AccountPurseAlterRecordDO::getJoinRecordKey, query.getJoinRecordKey())
                 .between(AccountPurseAlterRecordDO::getCreateTime, query.getCreateTime())
-                .eq(AccountPurseAlterRecordDO::getAccountType, query.getAccountType())
+                // 客户类型为空时不能落 `account_type = null`(恒不命中), 必须不拼该条件:
+                // 平台端 accountMovementDetails / alterRecords 未传 accountType 的场景全靠这一点
+                .notEmptyEq(AccountPurseAlterRecordDO::getAccountType, query.getAccountType())
                 .orderByDesc(AccountPurseAlterRecordDO::getId);
         return queryWrapper;
     }

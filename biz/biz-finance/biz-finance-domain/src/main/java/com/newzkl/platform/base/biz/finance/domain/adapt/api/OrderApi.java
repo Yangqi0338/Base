@@ -16,12 +16,20 @@ public interface OrderApi {
     void orderChannelPay(AccountEnum.Identity identity, String orderNo);
 
     /**
-     * 会订货订单支付成功处理
+     * 会员支付成功推进订单
+     *
+     * @param orderId 订单id
+     * @return 订单已由 C 端待付款流转为渠道商待付款返回 {@code true}; 订单不存在或已非待付款(如已关闭)返回 {@code false}
+     */
+    boolean orderMemberPay(Long orderId);
+
+    /**
+     * 查询订单归属渠道商
      *
      * @param orderId 订单id
      * @return 该订单归属渠道商账号(渠道分销来源), 无渠道来源为 null; BI 支付事件按此归属
      */
-    Long orderMemberPay(Long orderId);
+    Long orderChannelId(Long orderId);
 
     /**
      * 按交易单号反查订单主键

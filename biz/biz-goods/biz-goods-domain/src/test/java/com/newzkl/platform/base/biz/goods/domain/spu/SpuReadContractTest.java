@@ -1,0 +1,119 @@
+package com.newzkl.platform.base.biz.goods.domain.spu;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.module.SimpleModule;
+import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuDTO;
+import com.newzkl.platform.base.biz.goods.model.goods.res.spu.SpuAuditRes;
+import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuVO;
+import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.core.model.money.MoneyJsonSerializer;
+import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * SPU 读链路出参契约测试
+ *
+ * <p>纯 JUnit 5 + Jackson, 不启动 Spring、不连库, 只锁装配与 JSON 形态。覆盖:</p>
+ * <ul>
+ *   <li>{@code POST /goods/spu/spuPage} / {@code GET /goods/spu/spu} → {@link SpuVO}</li>
+ *   <li>{@code POST /audit/spu/page} → {@link SpuAuditRes}</li>
+ * </ul>
+ *
+ * <p>关键回归点: {@code SpuAuditRes.state} 曾用 {@code Integer} 承接枚举, Hutool 默认拷贝按
+ * {@code ordinal()} 落值, 「在售(code=2,ordinal=3)」会错成 3; 前端 {@code SPU_STATE} 按 code 判定,
+ * 列表状态列因此错位。改为枚举同类型直拷后由 {@code @JsonValue} 输出 code。</p>
+ *
+ * @author KC
+ */
+@DisplayName("SPU 读链路出参契约")
+class SpuReadContractTest {
+
+    /**
+     * 与 JacksonConfig 装配口径一致的最小 ObjectMapper (Money 元字符串)
+     */
+    private final ObjectMapper mapper = new ObjectMapper()
+            .registerModule(new SimpleModule().addSerializer(Money.class, new MoneyJsonSerializer()));
+
+    @Test
+    @DisplayName("审核列表 SpuAuditRes: state/auditState 保留枚举 code, 不再走 ordinal")
+    void transfer_shouldKeepEnumCodeNotOrdinal() throws Exception {
+        SpuDTO dto = new SpuDTO();
+        dto.setId(1001L);
+        dto.setName("测试商品");
+        dto.setState(SpuEnum.State.SALE);
+        dto.setAuditState(AuditEnum.State.SUCCESS);
+        dto.setSupplyPrice(Money.of("10"));
+        dto.setSalePrice(Money.of("15"));
+        dto.setMarketPrice(Money.of("20"));
+        dto.setUnitPrice(Money.of("25"));
+        dto.getExpand().setCategoryName("类目A");
+        dto.getExpand().setAccountName("供应商A");
+
+        SpuAuditRes res = TransferUtils.transfer(dto, SpuAuditRes.class);
+
+        // 同类型枚举直拷: 修复前 state 会等于 SALE.ordinal()=3
+        assertEquals(SpuEnum.State.SALE, res.getState());
+        assertEquals(AuditEnum.State.SUCCESS, res.getAuditState());
+
+        JsonNode node = mapper.readTree(mapper.writeValueAsString(res));
+        assertTrue(node.get("state").isNumber(), "state 应下发数字 code");
+        assertEquals(SpuEnum.State.SALE.getCode(), node.get("state").asInt());
+        assertEquals(AuditEnum.State.SUCCESS.getCode(), node.get("auditState").asInt());
+        // Money 按下发口径为元字符串
+        assertEquals("10.00", node.get("supplyPrice").asText());
+        assertEquals("15.00", node.get("salePrice").asText());
+        // expand 经 @JsonUnwrapped 平展到顶层 (前端 parseSpuRow 直接读 accountName/categoryName)
+        assertEquals("供应商A", node.get("accountName").asText());
+        assertEquals("类目A", node.get("categoryName").asText());
+    }
+
+    @Test
+    @DisplayName("审核列表 SpuAuditRes: 全部状态逐值回显 code")
+    void transfer_allStates_shouldMatchCode() {
+        for (SpuEnum.State state : SpuEnum.State.values()) {
+            SpuDTO dto = new SpuDTO();
+            dto.setState(state);
+            dto.setAuditState(AuditEnum.State.AUDITING);
+            SpuAuditRes res = TransferUtils.transfer(dto, SpuAuditRes.class);
+            assertEquals(state, res.getState(), "state 应原样保留: " + state);
+            assertEquals(state.getCode(), res.getState().getCode());
+        }
+    }
+
+    @Test
+    @DisplayName("商品列表 SpuVO: 销量同时下发 sellNum 与旧契约 saleNum")
+    void spuVo_shouldExposeSaleNumAlias() throws Exception {
+        SpuVO vo = new SpuVO();
+        vo.setId(2002L);
+        vo.setName("测试商品");
+        vo.setSellNum(7);
+
+        assertEquals(7, vo.getSaleNum());
+
+        JsonNode node = mapper.readTree(mapper.writeValueAsString(vo));
+        assertEquals(7, node.get("sellNum").asInt());
+        // 旧 new-scm / 前端商品列表读的是 saleNum, 迁移改名后曾恒空
+        assertTrue(node.has("saleNum"), "出参应兼容旧字段名 saleNum");
+        assertEquals(7, node.get("saleNum").asInt());
+    }
+
+    @Test
+    @DisplayName("商品列表 SpuVO: 未回填销量时两个键都为 null")
+    void spuVo_withoutSellNum_shouldStayNull() throws Exception {
+        SpuVO vo = new SpuVO();
+        vo.setId(2003L);
+
+        assertNull(vo.getSaleNum());
+        JsonNode node = mapper.readTree(mapper.writeValueAsString(vo));
+        assertTrue(node.get("sellNum").isNull());
+        assertTrue(node.get("saleNum").isNull());
+    }
+}

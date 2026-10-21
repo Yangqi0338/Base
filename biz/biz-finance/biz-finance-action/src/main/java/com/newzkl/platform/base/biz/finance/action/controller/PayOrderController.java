@@ -1,14 +1,22 @@
 package com.newzkl.platform.base.biz.finance.action.controller;
 
+import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 import com.newzkl.platform.base.biz.finance.application.pay.service.CashPayService;
+import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseConfigDomain;
 import com.newzkl.platform.base.biz.finance.domain.hf.HuiFuMethod;
+import com.newzkl.platform.base.biz.finance.model.pay.res.RechargeOrderInfo;
+import com.newzkl.platform.base.common.ddd.model.constant.FinanceErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
+import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.OrderPayReq;
 import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuPayRes;
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
+import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -21,6 +29,10 @@ import java.math.BigDecimal;
 /**
  * 支付订单控制器
  *
+ * <p>充值入口职责: 单笔金额上下限校验 (元口径) → 组装 {@link OrderPayReq} → 拉起三方支付。
+ * 上下限取 {@code FinanceProperties#rechargeMinAmount/rechargeMaxAmount} (默认 1~100000 元,
+ * 含边界), 与 {@link HuiFuMethod#pay} 拉起前的复核共用同一口径。</p>
+ *
  * @author KC
  */
 @RestController
@@ -29,7 +41,13 @@ import java.math.BigDecimal;
 @FuncPermission("支付订单")
 public class PayOrderController {
 
+    /**
+     * 渠道商充值用途文案
+     */
+    private static final String CHANNEL_RECHARGE_GOODS_INFO = "采购金";
+
     private final CashPayService cashPayService;
+    private final AccountPurseConfigDomain accountPurseConfigDomain;
 
     /**
      * 渠道商充值采购金
@@ -41,8 +59,8 @@ public class PayOrderController {
      *
      * <p>先按 {@code FinanceProperties} 单笔充值上下限校验, 汇付拉起支付前再复核一次</p>
      *
-     * @param rechargeAmount    充值金额
-     * @param payType 支付方式 1:微信 2:支付宝
+     * @param rechargeAmount 充值金额 (元)
+     * @param payType        支付方式 1:微信 2:支付宝
      * @return 汇付支付结果
      */
     @FuncPermission("渠道商充值采购金")
@@ -51,18 +69,30 @@ public class PayOrderController {
     public PlatformResult<HuiFuPayRes> channelRecharge(@PathVariable("amount") BigDecimal rechargeAmount,
                                                   @PathVariable("payType") PaymentEnum.PayType payType) {
         Money money = Money.of(rechargeAmount);
-        HuiFuPayRes res = cashPayService.recharge(EarningsEnum.ConsumeType.RECHARGE, payType, money);
-        return PlatformResult.success(res);
+        // 单笔上下限 (先于字典阈值, 与汇付拉起前复核同口径)
+        HuiFuMethod.assertRechargeAmountInRange(EarningsEnum.ConsumeType.RECHARGE, money);
+        // 渠道商字典最小充值阈值 (旧行为沿用 minimumWithdrawalAmount)
+        ChannelConfigVO channelConfig = accountPurseConfigDomain.defaultChannelConfig();
+        if (channelConfig != null && channelConfig.getMinimumWithdrawalAmount() != null
+                && channelConfig.getMinimumWithdrawalAmount().greaterThan(money)) {
+            throw new PlatformException(FinanceErrorCode.LESS_THAN_MINIMUM_RECHARGE_AMOUNT);
+        }
+
+        OrderPayReq orderPayReq = buildOrderPayReq(EarningsEnum.ConsumeType.RECHARGE, money, payType);
+        RechargeOrderInfo orderInfo = new RechargeOrderInfo();
+        orderInfo.setLevel(1);
+        orderPayReq.setOrderInfo(JSONUtil.toJsonStr(orderInfo));
+        orderPayReq.setGoodsInfo(CHANNEL_RECHARGE_GOODS_INFO);
+        return PlatformResult.success(cashPayService.orderPay(orderPayReq));
     }
-
-
 
     /**
      * 供应商充值运营账户
      *
-     * <p>按 {@code FinanceProperties} 单笔充值上下限校验, 汇付拉起支付前再复核一次</p>
+     * <p>按 {@code FinanceProperties} 单笔充值上下限校验, 汇付拉起支付前再复核一次。
+     * orderInfo 沿用旧口径直接存充值金额字符串</p>
      *
-     * @param rechargeAmount 充值金额
+     * @param rechargeAmount 充值金额 (元)
      * @param payType        支付方式 1:微信 2:支付宝
      * @return 汇付支付结果
      */
@@ -72,7 +102,31 @@ public class PayOrderController {
     public PlatformResult<HuiFuPayRes> supplierRecharge(@PathVariable("rechargeAmount") BigDecimal rechargeAmount,
                                                    @PathVariable("payType") PaymentEnum.PayType payType) {
         Money money = Money.of(rechargeAmount);
-        HuiFuPayRes res = cashPayService.recharge(EarningsEnum.ConsumeType.SUPPLIER_RECHARGE, payType, money);
-        return PlatformResult.success(res);
+        HuiFuMethod.assertRechargeAmountInRange(EarningsEnum.ConsumeType.SUPPLIER_RECHARGE, money);
+
+        OrderPayReq orderPayReq = buildOrderPayReq(EarningsEnum.ConsumeType.SUPPLIER_RECHARGE, money, payType);
+        orderPayReq.setOrderInfo(rechargeAmount.toPlainString());
+        orderPayReq.setGoodsInfo(EarningsEnum.ConsumeType.SUPPLIER_RECHARGE.getValue());
+        return PlatformResult.success(cashPayService.orderPay(orderPayReq));
+    }
+
+    /**
+     * 组装充值类支付入参公共字段
+     *
+     * @param consumeType 支付用途
+     * @param money       充值金额 (订单金额=实付金额)
+     * @param payType     支付方式
+     * @return 支付入参
+     */
+    private OrderPayReq buildOrderPayReq(EarningsEnum.ConsumeType consumeType, Money money, PaymentEnum.PayType payType) {
+        OrderPayReq orderPayReq = new OrderPayReq();
+        orderPayReq.setOrderNo(String.valueOf(SnowflakeGenerator.getSnowflakeId()));
+        orderPayReq.setConsumeType(consumeType);
+        orderPayReq.setOrderAmount(money);
+        orderPayReq.setPayAmount(money);
+        orderPayReq.setAccountId(SecurityUtils.getAccountId());
+        orderPayReq.setAccountName(SecurityUtils.getUsername());
+        orderPayReq.setPayType(payType);
+        return orderPayReq;
     }
 }

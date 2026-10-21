@@ -38,11 +38,11 @@ public @interface DuplicationCheck {
     boolean enabled() default true;
 
     /**
-     * 重复提交校验时间间隔 (秒)
+     * 重复提交校验时间间隔 (毫秒)
      *
      * @return 间隔
      */
-    long time() default 1;
+    long time() default 1000;
 
     /**
      * 重复提交校验提示信息

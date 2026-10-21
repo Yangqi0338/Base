@@ -339,8 +339,9 @@ public class SpuDomainImpl implements SpuDomain {
         SpuDTO spu = buildSpuForAuditSuccess(spuCommand.getId(),
                 skuUpdateList, salePriceList, supplyPriceList);
 
-        // 执行更新
-        int rows = spuRepository.spuUpdate(spu);
+        // 执行更新: CAS 仅待审核可流转, 重复通过在此被拦截 (不重复改价/发事件)
+        // 同时清空上一次拒绝原因, 避免「拒绝后再次通过」仍携带旧驳回文案
+        int rows = spuRepository.spuAuditStateEdit(spu, List.of(AuditEnum.State.AUDITING), true);
         if (rows == 0) {
             throw new PlatformException(SpuErrorCode.AUDIT_STATE);
         }
@@ -400,12 +401,12 @@ public class SpuDomainImpl implements SpuDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void spuAuditFail(SpuVO spuVO, String lastRefuseReason) {
-        // 状态修改
+        // 状态修改: CAS 仅待审核可拒绝, 重复拒绝在此抛错, 不会重复退位
         SpuDTO spuUpdate = new SpuDTO();
         spuUpdate.setId(spuVO.getId());
         spuUpdate.setAuditState(AuditEnum.State.FAIL);
         spuUpdate.setLastRefuseReason(lastRefuseReason);
-        int rows = spuRepository.spuUpdate(spuUpdate);
+        int rows = spuRepository.spuAuditStateEdit(spuUpdate, List.of(AuditEnum.State.AUDITING), false);
         if (rows == 0) {
             throw new PlatformException(SpuErrorCode.AUDIT_STATE);
         }
@@ -415,11 +416,13 @@ public class SpuDomainImpl implements SpuDomain {
 
     @Override
     public void spuSubmit(Long spuId) {
-        // 状态修改
+        // 状态修改: CAS 仅未提交/已拒绝/已终止可进入待审核; 重复提交或已通过再次提交在此被拦截,
+        // 否则调用方会重复扣减商品位
         SpuDTO spuUpdate = new SpuDTO();
         spuUpdate.setId(spuId);
         spuUpdate.setAuditState(AuditEnum.State.AUDITING);
-        int rows = spuRepository.spuUpdate(spuUpdate);
+        int rows = spuRepository.spuAuditStateEdit(spuUpdate,
+                List.of(AuditEnum.State.CUSTOM, AuditEnum.State.FAIL, AuditEnum.State.STOP), false);
         if (rows == 0) {
             throw new PlatformException(SpuErrorCode.AUDIT_STATE);
         }
@@ -427,11 +430,11 @@ public class SpuDomainImpl implements SpuDomain {
 
     @Override
     public void spuAuditStop(SpuVO spuVO) {
-        // 状态修改
+        // 状态修改: CAS 仅待审核可终止, 重复终止在此抛错, 不会重复退位
         SpuDTO spuUpdate = new SpuDTO();
         spuUpdate.setId(spuVO.getId());
         spuUpdate.setAuditState(AuditEnum.State.STOP);
-        int rows = spuRepository.spuUpdate(spuUpdate);
+        int rows = spuRepository.spuAuditStateEdit(spuUpdate, List.of(AuditEnum.State.AUDITING), false);
         if (rows == 0) {
             throw new PlatformException(SpuErrorCode.AUDIT_STATE);
         }

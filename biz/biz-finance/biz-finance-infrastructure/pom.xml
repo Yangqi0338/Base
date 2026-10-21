@@ -68,5 +68,11 @@
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>biz-store-facade</artifactId>
         </dependency>
+        <!-- 读链路查询条件测试: 纯 JUnit 5, 校验 DAO 条件包装器 (不连库) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 </project>

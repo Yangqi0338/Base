@@ -748,9 +748,10 @@ public class OrderDomainImpl implements OrderDomain {
     }
 
     @Override
-    public void batchUpdateOrderState(List<String> orderNoList, OrderEnum.State sourceState, OrderEnum.State toState, OrderExt orderExt) {
-        orderRepository.batchUpdateOrderState(orderNoList, sourceState, toState, orderExt);
+    public int batchUpdateOrderState(List<String> orderNoList, OrderEnum.State sourceState, OrderEnum.State toState, OrderExt orderExt) {
+        int rows = orderRepository.batchUpdateOrderState(orderNoList, sourceState, toState, orderExt);
         orderRepository.batchUpdateSkuOrderState(orderNoList, sourceState, toState);
+        return rows;
     }
 
     @Override

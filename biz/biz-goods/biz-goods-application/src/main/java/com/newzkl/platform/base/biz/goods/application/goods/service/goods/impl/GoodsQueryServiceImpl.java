@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.goods.application.goods.service.goods.impl;
 
 import com.newzkl.platform.base.biz.goods.application.goods.service.goods.GoodsQueryService;
+import com.newzkl.platform.base.biz.goods.domain.adapt.api.AccountBriefApi;
 import com.newzkl.platform.base.biz.goods.domain.spu.service.SpuDomain;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.biz.goods.model.goods.query.spu.SpuAttributeQuery;
@@ -16,6 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 商品查询应用服务实现
@@ -45,6 +47,7 @@ public class GoodsQueryServiceImpl implements GoodsQueryService {
     private static final String INDUSTRY_NAME_NONE = "暂无";
 
     private final SpuDomain spuDomain;
+    private final AccountBriefApi accountBriefApi;
 
     /**
      * 查询 spu 详情
@@ -63,6 +66,10 @@ public class GoodsQueryServiceImpl implements GoodsQueryService {
         if (spuVO == null) {
             throw new PlatformException(BaseErrorCode.CUSTOM, "记录不存在:" + spuId);
         }
+
+        // 供应商名称(expand.accountName)与列表同口径回填: 详情路径不经 fillAccountName,
+        // 不补则商品/审核详情的「供应商」列恒空 (审核列表已由 spuAuditPage 回填)
+        fillAccountName(spuVO);
 
         // 组装 sku
         SkuQuery skuQuery = new SkuQuery();
@@ -86,6 +93,25 @@ public class GoodsQueryServiceImpl implements GoodsQueryService {
                 .toList());
         spuVO.setUploadVideoFlag(spuVO.getVideoList().isEmpty() ? 0 : 1);
         return spuVO;
+    }
+
+    /**
+     * 回填详情单条的供应商名称
+     *
+     * <p>与列表 {@code SpuDomainImpl#fillAccountName} 同一口径: 名称事实取 biz-account 实时
+     * nickname, 落 expand.accountName({@code @JsonUnwrapped} 平铺), 无命中保持原值</p>
+     *
+     * @param spuVO 商品视图, 原地填充
+     */
+    private void fillAccountName(SpuVO spuVO) {
+        Long accountId = spuVO.getAccountId();
+        if (accountId == null) {
+            return;
+        }
+        Map<Long, String> nameMap = accountBriefApi.accountNameByIds(List.of(accountId));
+        if (nameMap != null && nameMap.get(accountId) != null) {
+            spuVO.getExpand().setAccountName(nameMap.get(accountId));
+        }
     }
 
     /**

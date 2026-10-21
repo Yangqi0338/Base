@@ -173,10 +173,6 @@ public class RefundDTO extends BaseDTO {
 	 */
 	private Integer fromState;
 	/**
-	 * 来源订单状态
-	 */
-	private OrderEnum.State fromOrderState;
-	/**
 	 * 审核日志
 	 */
 	private String auditLog;
@@ -188,14 +184,6 @@ public class RefundDTO extends BaseDTO {
 	 * 售后明细
 	 */
 	private List<RefundItemVO> item;
-	/**
-	 * 拒绝原因
-	 */
-	private String refuseReason;
-	/**
-	 * 外部售后地址
-	 */
-	private String outRefundAddress;
 
     private RefundExt refundExt;
 

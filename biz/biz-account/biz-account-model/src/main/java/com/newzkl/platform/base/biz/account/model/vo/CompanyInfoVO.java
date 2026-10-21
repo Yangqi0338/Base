@@ -20,9 +20,26 @@ public class CompanyInfoVO implements Serializable {
     private String licenseImg;
 
     /**
+     * 企业主体 (大陆企业 / 境外企业)
+     *
+     * <p>前端申请表单「企业主体」下拉项, 提交时随 companyInfo 一起上报; 缺此字段时整段 JSON
+     * 会静默丢弃该键, 审核详情与供应商端企业信息页均回显不出企业主体</p>
+     */
+    private String companyBody;
+
+    /**
      * 企业名称
      */
     private String companyName;
+
+    /**
+     * 企业区域编码 (省市区三级编码的末级, 即区县编码)
+     *
+     * <p>前端选完省市区后取末级编码随 companyInfo 上报, 由申请/审核流程落
+     * {@code supplier.company_area_code}; 缺此字段时该列在全仓无写入源, 详情与审核列表的
+     * 企业区域恒为 null</p>
+     */
+    private String companyAreaCode;
 
     /**
      * 统一社会信用代码

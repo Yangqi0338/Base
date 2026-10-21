@@ -37,7 +37,9 @@ public class OrderAmountVO implements Serializable {
       */
      private Money serviceAmount;
      /**
-      * 渠道商支付金额 = goodsAmount + serviceAmount
+      * 渠道商支付金额 = goodsAmount + serviceAmount + freightAmount - discountAmount
+      *
+      * @ext 订单级口径, 渠道商余额扣款(扣采购金)取此值, 由 {@link #refreshChannelPayAmount()} 统一计算; sku 级仍为 goodsAmount + serviceAmount
       */
      private Money channelPayAmount;
      /**
@@ -69,6 +71,23 @@ public class OrderAmountVO implements Serializable {
              this.payAmount = this.payAmount.add(amount.getPayAmount());
          }
          return this;
+     }
+
+     /**
+      * 按订单级口径重算渠道商支付金额
+      *
+      * <p>渠道商应付 = 采购价(goodsAmount) + 服务费 + 运费 - 优惠, 结果不小于 0; 任一分项为空按 0 计</p>
+      *
+      * @return 重算后的渠道商支付金额
+      */
+     public Money refreshChannelPayAmount() {
+         long cent = cent(this.goodsAmount) + cent(this.serviceAmount) + cent(this.freightAmount) - cent(this.discountAmount);
+         this.channelPayAmount = Money.of(Math.max(0L, cent));
+         return this.channelPayAmount;
+     }
+
+     private static long cent(Money money) {
+         return money == null ? 0L : money.getCent();
      }
 
      public static OrderAmountVO buildAmount(List<OrderAmountVO> list) {

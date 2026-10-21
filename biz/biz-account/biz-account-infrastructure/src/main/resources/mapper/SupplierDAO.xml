@@ -35,7 +35,7 @@
         select
         ${query.fieldSQL}
         from supplier t
-        left join account a on t.id = a.id
+        left join account a on t.id = a.id and a.client = 'supplier'
         <where>
             ${ew.sqlSegment}
         </where>

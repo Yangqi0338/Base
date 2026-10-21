@@ -172,8 +172,8 @@ public class OrderDTO extends BaseDTO {
 		// 金额汇总: sku 级金额值对象逐项累加, 再算派生金额
 		OrderAmountVO amount = OrderAmountVO.buildAmount(
 				skuOrderAmount.stream().map(SkuOrderVO::getAmount).collect(java.util.stream.Collectors.toList()));
-		// 渠道商支付 = 选品 + 服务费; 订单金额(会员显示) = 会员支付 = 铺货 + 运费 - 优惠
-		amount.setChannelPayAmount(amount.getGoodsAmount().add(amount.getServiceAmount()));
+		// 渠道商支付 = 选品 + 服务费 + 运费 - 优惠; 订单金额(会员显示) = 会员支付 = 铺货 + 运费 - 优惠
+		amount.refreshChannelPayAmount();
 		amount.setTotalAmount(amount.getStoreAmount().add(amount.getFreightAmount()).subtract(amount.getDiscountAmount()));
 		amount.setPayAmount(amount.getTotalAmount());
 		this.amount = amount;

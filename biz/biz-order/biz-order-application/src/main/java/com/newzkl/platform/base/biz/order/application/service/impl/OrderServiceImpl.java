@@ -311,10 +311,10 @@ public class OrderServiceImpl implements OrderService {
                 .map(it -> it.getAmount() == null || it.getAmount().getServiceAmount() == null
                         ? Money.ZERO : it.getAmount().getServiceAmount())
                 .reduce(Money.ZERO, (a, b) -> a.add(b));
+        // 服务费只影响渠道商应付; 会员订单金额(totalAmount)不含服务费, 不随之变动
         OrderAmountVO orderAmount = orderRes.getAmount();
-        Money diffAmount = orderAmount.getServiceAmount().subtract(newServiceAmount);
         orderAmount.setServiceAmount(newServiceAmount);
-        orderAmount.setTotalAmount(Money.of(Math.max(0, orderAmount.getTotalAmount().subtract(diffAmount).getCent())));
+        orderAmount.refreshChannelPayAmount();
 
         orderDomain.orderAggSave(orderRes);
     }
@@ -374,7 +374,8 @@ public class OrderServiceImpl implements OrderService {
         balancePayReq.setAccountType(PurseEnum.User.CHANNEL);
         // 渠道商下单扣采购金, 科目必须显式传(BalancePayReq 已撤销默认值)
         balancePayReq.setPurseType(PurseEnum.Type.PURCHASE);
-        balancePayReq.setPayAmount(order.getAmount().getTotalAmount());
+        // 渠道商扣款额 = 渠道商应付(采购价 + 服务费 + 运费 - 优惠), 非会员订单金额 totalAmount
+        balancePayReq.setPayAmount(order.getAmount().getChannelPayAmount());
         balancePayReq.setGoodsAmount(order.getAmount().getGoodsAmount());
         balancePayReq.setOrderNo(order.getOrderNo());
         balancePayReq.setOrderInfo("交易单信息:" + JSONObject.toJSONString(order));

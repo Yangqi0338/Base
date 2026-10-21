@@ -55,7 +55,7 @@ public class DuplicationCheckInterceptor implements HandlerInterceptor {
         }
         String key = generateKey(request, model);
         if (!duplicationCheckStore.tryOccupy(key, model.time())) {
-            throw new PlatformException(BaseErrorCode.REPEAT.getCode(), model.message());
+            throw new PlatformException(BaseErrorCode.REQ_REPEAT.getCode(), model.message());
         }
         return true;
     }

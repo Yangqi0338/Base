@@ -175,6 +175,19 @@ public class SpuVO extends BaseRes implements Serializable {
      * 销量
      */
     private Integer sellNum;
+
+    /**
+     * 取销量 (兼容旧字段名 {@code saleNum})
+     *
+     * <p>旧 {@code new-scm} 出参与前端商品列表/详情的「销量」列都读 {@code saleNum}, Base 迁移时把
+     * 字段改名为 {@code sellNum}, 列表销量因此恒空。出参同时保留 {@code sellNum} 与 {@code saleNum}
+     * 两个键: 新代码用 {@code sellNum}, 旧前端契约读 {@code saleNum}, 二者同源不重复存储。</p>
+     *
+     * @return 销量, 未回填时为 null
+     */
+    public Integer getSaleNum() {
+        return sellNum;
+    }
     /**
      * 冗余: 毛利率
      */

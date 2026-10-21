@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.goods.model.goods.res.spu;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuExpandVO;
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import lombok.Data;
@@ -68,14 +69,18 @@ public class SpuAuditRes extends BaseRes {
     private Long brandId;
 
     /**
-     * 状态 (0仓库中/2上架中/3待上架)
+     * 状态 (取值见 {@link SpuEnum.State}: -1 初始化 / 0 仓库中 / 1 平台下架 / 2 在售 / 3 供应商下架)
+     *
+     * <p>必须与 {@code SpuVO.state} 同类型: 用 {@code Integer} 承接枚举时, Hutool 默认拷贝按
+     * {@code ordinal()} 而不是 {@code @EnumValue} 的 code 落值, 会把「在售(2)」错成 3、
+     * 「仓库中(0)」错成 1, 见 {@code SpuRepositoryImpl} 类注释的同一坑</p>
      */
-    private Integer state;
+    private SpuEnum.State state;
 
     /**
-     * 审批状态 (0待用户提交/1待审核/2通过/3未通过/4终止)
+     * 审批状态 (取值见 {@link AuditEnum.State}: 0 待用户提交 / 1 待审核 / 2 通过 / 3 未通过 / 4 终止)
      */
-    private Integer auditState;
+    private AuditEnum.State auditState;
 
     /**
      * 最后拒绝原因

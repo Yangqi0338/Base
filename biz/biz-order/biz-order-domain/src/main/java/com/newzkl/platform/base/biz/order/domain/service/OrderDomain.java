@@ -176,12 +176,15 @@ public interface OrderDomain {
     /**
      * 批量修改订单状态
      *
-     * @param orderNoList
-     * @param sourceState
-     * @param toState
-     * @param orderExt 订单拓展信息, 可为 null
+     * <p>主单与 sku 单均按源状态条件更新; 返回值仅计主单, 调用方据此判断是否真正流转</p>
+     *
+     * @param orderNoList 交易单号列表
+     * @param sourceState 源状态
+     * @param toState     目标状态
+     * @param orderExt    订单拓展信息, 可为 null
+     * @return 实际流转的主单数, 处于非源状态的订单不计入
      */
-    void batchUpdateOrderState(List<String> orderNoList, OrderEnum.State sourceState, OrderEnum.State toState, OrderExt orderExt);
+    int batchUpdateOrderState(List<String> orderNoList, OrderEnum.State sourceState, OrderEnum.State toState, OrderExt orderExt);
 
     List<OrderDTO> listDOByOrderStateAndUpdateTimeLessThan(OrderEnum.State orderState, LocalDateTime updateTime);
 

@@ -72,6 +72,13 @@ public class SupplierVO extends BaseRes {
      */
     private String auditRefuseReason;
     /**
+     * 企业区域编码
+     *
+     * <p>与 {@code supplier.company_area_code} 一一对应。缺此字段时 {@code vo2Res} / {@code vo2DTO}
+     * 无源可拷, 详情与纯净详情会把企业区域恒定输出为 null</p>
+     */
+    private String companyAreaCode;
+    /**
      * 行业ID集合
      */
     private String industryIdList;

@@ -59,6 +59,9 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
     @Transactional(rollbackFor = Exception.class)
     public OrderPayReq supplierPurchaseGoodsSeat(SupplierPurchaseGoodsSeatReq req) {
         Long supplierId = req.getSupplierId();
+        if (supplierId == null) {
+            throw new PlatformException(BaseErrorCode.PARAM, "供应商ID不能为空");
+        }
         Long seatPackageId = req.getSeatPackageId();
         PaymentEnum.PayType payType = req.getPayType();
         Integer purchaseNum = req.getPurchaseNum();
@@ -95,8 +98,8 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
         }
 
         String orderInfo = JSONUtil.toJsonStr(TransferUtils.transfer(req, SeatPackageOrderInfo::new));
-        OrderPayReq orderPayReq = buildOrderPayReq(supplierId, totalFee,
-                req.getPurchasePrice().multiply(req.getPurchaseNum()),
+        // 席位购买无优惠: 订单金额即实付金额 (purchasePrice 已是总价, 不能再乘数量, 否则订单金额翻倍)
+        OrderPayReq orderPayReq = buildOrderPayReq(supplierId, totalFee, totalFee,
                 orderInfo, "商品席位购买", payType, EarningsEnum.ConsumeType.GOODS_SEAT);
 
         if (PaymentEnum.PayType.PURCHASE == payType) {
@@ -107,7 +110,13 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
                     totalFee, req.getPurchaseNum(), tradeNo)) {
                 throw new PlatformException(BaseErrorCode.PARAM, "营销金余额不足");
             }
-            channelPurchaseGoodsSeat(supplierId, purchaseNum, totalFee, payType, SecurityUtils.getIdentity(), tradeNo);
+            // 余额即时支付无三方回调: 支付单直接置成功, 避免残留「待支付」单; 商品位已由
+            // deductGoldAndAddSeat 一次性加足, 不能再走 channelPurchaseGoodsSeat (会二次扣 PURCHASE 并二次加位)
+            if (!paymentDomain.alterPayState(tradeNo, null)) {
+                throw new PlatformException(BaseErrorCode.SERVER, "支付单状态更新失败");
+            }
+            // null 表示余额已扣且加位完成, 由 CashPayService 直接回余额支付结果
+            return null;
         }
         return orderPayReq;
     }
@@ -153,8 +162,8 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
         }
 
         String orderInfo = JSONUtil.toJsonStr(TransferUtils.transfer(req, SeatPackageOrderInfo::new));
-        OrderPayReq orderPayReq = buildOrderPayReq(channelId, totalFee,
-                req.getPurchasePrice().multiply(req.getPurchaseNum()),
+        // 席位购买无优惠: 订单金额即实付金额 (purchasePrice 已是总价, 不能再乘数量)
+        OrderPayReq orderPayReq = buildOrderPayReq(channelId, totalFee, totalFee,
                 orderInfo, "商品席位购买", payType, EarningsEnum.ConsumeType.GOODS_SEAT);
 
         if (PaymentEnum.PayType.PURCHASE == payType) {
@@ -172,6 +181,13 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void platformGiftGoodsSeat(SupplierPurchaseGoodsSeatReq req) {
+        if (req.getSupplierId() == null) {
+            throw new PlatformException(BaseErrorCode.PARAM, "供应商ID不能为空");
+        }
+        // 赠送数量按「商品位个数」入账, 必须为正数: 0 会落无意义流水, 负数会反向扣减席位
+        if (req.getPurchaseNum() == null || req.getPurchaseNum() <= 0) {
+            throw new PlatformException(BaseErrorCode.PARAM, "赠送数量必须大于0");
+        }
         accountPurseDomain.addAmount(buildRecordReq(req.getSupplierId(), PurseEnum.User.SUPPLIER,
                 PurseEnum.Type.GOODS_SEAT, Money.of(req.getPurchaseNum()),
                 PurseEnum.AlterType.PLATFORM_GIFT_GOODS_SEAT, req.getJoinRecordKey()));

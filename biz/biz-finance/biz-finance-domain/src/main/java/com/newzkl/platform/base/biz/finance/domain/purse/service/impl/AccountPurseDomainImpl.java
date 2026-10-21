@@ -99,7 +99,7 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
      * @return 全部明细动账成功返回 true
      * @throws IllegalArgumentException 任一明细缺 accountId / accountType / purseType 时抛出,
      *                                  防止退化为无 WHERE 的全表 UPDATE
-     * @throws PlatformException        任一明细命中 0 行(账户不存在或余额不足)时抛出并回滚
+     * @throws PlatformException        任一明细命中行数不足(账户不存在, 或出账时科目/TOTAL 任一余额不足)时抛出并回滚
      */
     @Transactional(rollbackFor = Exception.class)
     public void doPurseAmount(boolean relateAward, EarningsEnum.PurseAlterTypeEnum earningAlterType, AccountPurseAlterRecordReq[] reqs) {
@@ -120,13 +120,17 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
             query.setPurseType(purseType);
 
             int rows = 0;
+            // 出账须命中的行数: 计入总账户的科目同条 UPDATE 连带扣 TOTAL 行, 两行都要过守卫
+            int expectRows = 1;
             if (earningAlterType == EarningsEnum.PurseAlterTypeEnum.IN) {
                 rows = accountPurseRepository.addAccountPurseAmount(query, req.getAmount(), relateAward, purseType.isTotalRelation());
             } else if (earningAlterType == EarningsEnum.PurseAlterTypeEnum.OUT) {
                 rows = accountPurseRepository.subAccountPurseAmount(query, req.getAmount(), relateAward, purseType.isTotalRelation(), purseType.isNegative());
+                expectRows = purseType.isTotalRelation() ? 2 : 1;
             }
-            // 命中 0 行 = 账户不存在 或 出账守卫(amount >= 扣款额)不成立, 必须抛异常回滚, 否则流水已落而余额未动
-            if (rows <= 0) {
+            // 命中行数不足 = 账户不存在 或 出账守卫(amount >= 扣款额)不成立, 必须抛异常回滚, 否则流水已落而余额未动;
+            // 出账只命中 1 行(科目余额不足而 TOTAL 足)时仅 TOTAL 被扣, 同样视为余额不足
+            if (rows < expectRows) {
                 throw new PlatformException(BaseErrorCode.CUSTOM,
                         StrUtil.format("账户余额不足或账户不存在, accountId={}, accountType={}, purseType={}, amount={}",
                                 req.getAccountId(), req.getAccountType(), purseType, req.getAmount().getCent()));

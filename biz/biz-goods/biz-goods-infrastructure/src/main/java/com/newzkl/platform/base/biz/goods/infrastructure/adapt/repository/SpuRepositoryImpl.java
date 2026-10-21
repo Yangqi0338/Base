@@ -1,6 +1,8 @@
 package com.newzkl.platform.base.biz.goods.infrastructure.adapt.repository;
 
 import cn.hutool.core.collection.CollUtil;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuRepository;
 import com.newzkl.platform.base.biz.goods.infrastructure.dao.SkuDAO;
@@ -23,6 +25,7 @@ import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.SpuQuery;
 import com.newzkl.platform.base.common.ddd.infrastructure.mybatis.model.BizCountMap;
+import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -79,6 +82,21 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
         SpuDO spuDO = TransferUtils.transfer(spu, SpuDO::new);
         spuDO.preUpdate();
         return spuDAO.updateById(spuDO);
+    }
+
+    @Override
+    public int spuAuditStateEdit(SpuDTO spu, List<AuditEnum.State> expectAuditStateList, boolean clearLastRefuseReason) {
+        SpuDO spuDO = TransferUtils.transfer(spu, SpuDO::new);
+        spuDO.preUpdate();
+        // 条件更新: where id + audit_state in (期望态), 实现审核态乐观跃迁
+        LambdaUpdateWrapper<SpuDO> updateWrapper = Wrappers.<SpuDO>lambdaUpdate()
+                .eq(SpuDO::getId, spu.getId())
+                .in(SpuDO::getAuditState, expectAuditStateList);
+        if (clearLastRefuseReason) {
+            // null 字段不会被实体更新写入, 清空拒绝原因必须显式 SET NULL
+            updateWrapper.set(SpuDO::getLastRefuseReason, null);
+        }
+        return spuDAO.update(spuDO, updateWrapper);
     }
 
     @Override

@@ -50,7 +50,7 @@ public class DuplicationCheckAspect {
         }
         String key = generateKey(joinPoint, duplicationCheck);
         if (!duplicationCheckStore.tryOccupy(key, model.time())) {
-            throw new PlatformException(BaseErrorCode.REPEAT.getCode(), model.message());
+            throw new PlatformException(BaseErrorCode.REQ_REPEAT.getCode(), model.message());
         }
         return joinPoint.proceed();
     }

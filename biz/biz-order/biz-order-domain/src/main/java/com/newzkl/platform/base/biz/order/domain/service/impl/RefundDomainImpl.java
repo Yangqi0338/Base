@@ -178,11 +178,11 @@ public class RefundDomainImpl implements RefundDomain {
         refund.init(refundCommand, orderRes, skuRefundResMap, freightAmount);
         refund.setRefundState(getRefundInitState(refundCommand.getIdentity(),
                 mainSpuInfo == null ? null : mainSpuInfo.getChannelType()));
-        refund.setFromOrderState(orderRes.getOrderState());
 
         // 补充拓展信息
         RefundExt refundExt = new RefundExt();
         OrderExt orderExt = orderRes.getOrderExt();
+        refundExt.setFromOrderState(orderRes.getOrderState());
         if (orderExt != null){
             refundExt.setStoreName(orderExt.getStoreName());
             refundExt.setStoreHead(orderExt.getStoreHead());
@@ -577,7 +577,6 @@ public class RefundDomainImpl implements RefundDomain {
             ThrowsException.exception(BaseErrorCode.CUSTOM,"售后单id错误。当前数据不存在");
         }
         RefundRes refundVO = TransferUtils.transfer(refund, RefundRes.class);
-        populateRefundExt(refundVO, refund);
         if (refundVO.getRefundType() == RefundEnum.RefundType.MONEY_GOODS){
             SupplierRefundVO supplierRefundVO = supplierApi.supplierRefundVO(refund.getSupplierId());
             if(supplierRefundVO != null){
@@ -613,9 +612,7 @@ public class RefundDomainImpl implements RefundDomain {
     @Override
     public RefundRes refundVoByOrderNo(String orderNo) {
         RefundDTO refundDTO = refundRepository.refundByOrderNo(orderNo);
-        RefundRes refundVO = TransferUtils.transfer(refundDTO, RefundRes.class);
-        populateRefundExt(refundVO, refundDTO);
-        return refundVO;
+        return TransferUtils.transfer(refundDTO, RefundRes.class);
     }
 
     @Override
@@ -637,10 +634,7 @@ public class RefundDomainImpl implements RefundDomain {
         if (CollUtil.isNotEmpty(memberIds)){
             accounts.addAll(accountApi.listAccountByIds(memberIds));
         }
-        Page<RefundRes> refundVOPage = TransferUtils.transferPage(refundVO, RefundRes.class);
-        for (int i = 0; i < refundVOPage.getRecords().size(); i++) {
-            populateRefundExt(refundVOPage.getRecords().get(i), refundVO.getRecords().get(i));
-        }
+        Page<RefundRes> refundVOPage = TransferUtils.transferPage(refundVO, RefundRes::new);
         if (CollUtil.isNotEmpty(storeRPCVOS)){
             Map<Long, StoreRPCVO> collect = storeRPCVOS.stream().collect(Collectors.toMap(StoreRPCVO::getId, v -> v));
             Map<Long, AccountGroupVO> accountGroupVOMap = accounts.stream().collect(Collectors.toMap(AccountGroupVO::getId, v -> v));
@@ -663,17 +657,6 @@ public class RefundDomainImpl implements RefundDomain {
             });
         }
         return refundVOPage;
-    }
-
-    private void populateRefundExt(RefundRes refundVO, RefundDTO refund) {
-        RefundExt refundExt = refundVO.getRefundExt();
-        if (refundExt == null) {
-            refundExt = new RefundExt();
-        }
-        refundExt.setOutRefundAddress(refund.getOutRefundAddress());
-        refundExt.setRefuseReason(refund.getRefuseReason());
-        refundExt.setFromOrderState(refund.getFromOrderState());
-        refundVO.setRefundExt(refundExt);
     }
 
 

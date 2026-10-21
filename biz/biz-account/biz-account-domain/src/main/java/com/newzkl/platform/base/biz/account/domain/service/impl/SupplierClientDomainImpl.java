@@ -139,6 +139,9 @@ public class SupplierClientDomainImpl implements SupplierClientDomain {
         if (accountId == null) {
             throw new PlatformException(BaseErrorCode.PARAM, "账号ID不能为空");
         }
+        if (companyInfo == null) {
+            throw new PlatformException(BaseErrorCode.PARAM, "companyInfo不能为空");
+        }
         SupplierVO current = supplierRepository.supplier(accountId);
         if (current == null) {
             throw new PlatformException(BaseErrorCode.NODATA, "供应商");
@@ -151,9 +154,15 @@ public class SupplierClientDomainImpl implements SupplierClientDomain {
         SupplierVO item = new SupplierVO();
         item.setId(accountId);
         item.setCompanyInfo(companyInfo);
+        // 企业区域编码单独成列供审核列表筛选, 提交阶段即落 (通过阶段再回写一次, 幂等)
+        item.setCompanyAreaCode(companyInfo.getCompanyAreaCode());
         item.setState(SupplierEnum.State.AUDITING);
         item.setAuditState(AuditEnum.State.AUDITING);
-        supplierRepository.supplierEdit(item);
+        // CAS 兜底并发重复提交: 仅当仍为 INIT 时落库, 行数为 0 说明已被另一请求推进
+        // 同时清空上次拒绝原因, 避免重新提交成功后仍带旧驳回文案
+        if (supplierRepository.supplierEditCas(item, SupplierEnum.State.INIT, true) == 0) {
+            throw new PlatformException(SupplierErrorCode.AUDIT_STATE);
+        }
     }
 
     @Override
@@ -179,9 +188,14 @@ public class SupplierClientDomainImpl implements SupplierClientDomain {
         supplier.setState(SupplierEnum.State.NORMAL);
         supplier.setAuditState(AuditEnum.State.SUCCESS);
         supplier.setCompanyInfo(companyInfo);
+        supplier.setCompanyAreaCode(companyInfo.getCompanyAreaCode());
         supplier.setPromisePayState(CommonEnum.YesOrNo.NO);
         supplier.setInTime(DateUtil.toLocalDateTime(new Date()));
-        supplierRepository.supplierEdit(supplier);
+        // CAS 兜底并发审核: 仅当仍为 AUDITING 时落库, 行数为 0 说明已被其他请求通过/拒绝
+        // 顺带清空上一次拒绝原因, 保证通过后不再残留驳回文案
+        if (supplierRepository.supplierEditCas(supplier, SupplierEnum.State.AUDITING, true) == 0) {
+            throw new PlatformException(SupplierErrorCode.AUDIT_STATE);
+        }
     }
 
     @Override
@@ -201,7 +215,10 @@ public class SupplierClientDomainImpl implements SupplierClientDomain {
         supplier.setState(SupplierEnum.State.INIT);
         supplier.setAuditState(AuditEnum.State.FAIL);
         supplier.setAuditRefuseReason(lastRefuseReason);
-        supplierRepository.supplierEdit(supplier);
+        // CAS 兜底并发审核: 仅当仍为 AUDITING 时落库, 行数为 0 说明已被另一请求通过/拒绝
+        if (supplierRepository.supplierEditCas(supplier, SupplierEnum.State.AUDITING, false) == 0) {
+            throw new PlatformException(SupplierErrorCode.AUDIT_STATE);
+        }
     }
 
     @Override
@@ -270,7 +287,12 @@ public class SupplierClientDomainImpl implements SupplierClientDomain {
         if (supplier == null) {
             return null;
         }
-        return supplierAssembler.vo2AuditRes(supplier);
+        SupplierAuditRes res = supplierAssembler.vo2AuditRes(supplier);
+        // 副数据: 审核详情需展示账号名与真实姓名, 主数据 supplier 无此列, 与 supplierDetail 同口径补齐
+        AccountVO account = accountDomain.account(AccountEnum.Client.SUPPLIER, supplierId);
+        res.setUsername(account.getUsername());
+        res.setRealName(account.getRealName());
+        return res;
     }
 
     @Override

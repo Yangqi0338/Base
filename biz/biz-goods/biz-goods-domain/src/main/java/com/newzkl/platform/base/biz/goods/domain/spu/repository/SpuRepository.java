@@ -42,6 +42,21 @@ public interface SpuRepository {
     int spuUpdate(SpuDTO spu);
 
     /**
+     * 按期望审核态条件更新 SPU (CAS)
+     *
+     * <p>用于审核态流转 (提交/通过/拒绝/终止) 的乐观状态跃迁: 仅当库中当前
+     * {@code audit_state} 命中 {@code expectAuditStateList} 时写入, 否则返回 0。
+     * 普通 {@code updateById} 在值相同时也返回 1 (MySQL 默认按匹配行计数), 不能用来
+     * 拦截重复提交/重复审核</p>
+     *
+     * @param spu                    待更新字段 (id 必填; null 字段不更新)
+     * @param expectAuditStateList   期望的当前审核态集合 (非空)
+     * @param clearLastRefuseReason  是否同时清空上一次拒绝原因 (通过时置空, 避免语义残留)
+     * @return 受影响行数, 0 表示审核态已被其他请求流转
+     */
+    int spuAuditStateEdit(SpuDTO spu, List<AuditEnum.State> expectAuditStateList, boolean clearLastRefuseReason);
+
+    /**
      * spu批量删除
      */
     void deleteByQuery(SpuQuery spuQuery);

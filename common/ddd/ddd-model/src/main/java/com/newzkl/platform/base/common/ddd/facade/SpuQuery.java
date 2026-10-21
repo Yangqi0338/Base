@@ -90,9 +90,6 @@ public class SpuQuery extends BizPageQuery implements Serializable {
      */
     private SpuEnum.ChannelType channelType;
     /**
-     * 运营类型
-     */
-    /**
      * 规格类型
      */
     private SpuEnum.SpecType specType;

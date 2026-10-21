@@ -22,6 +22,7 @@ public enum BaseErrorCode implements ErrorCode {
     UPDATE(606, "更新失败"),
     REMOTE(607, "远程调用失败 {}"),
     REPEAT(608, "重复操作"),
+    REQ_REPEAT(618, "重复操作"),
     BUSY(609, "服务繁忙,请稍后再试"),
     EXECUTE(610, "{}"),
     USER_NOT_LOGIN(611, "用户未登录:{}"),

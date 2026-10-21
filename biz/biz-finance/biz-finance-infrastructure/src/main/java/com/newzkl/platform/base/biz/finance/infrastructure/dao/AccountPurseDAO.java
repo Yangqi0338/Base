@@ -16,12 +16,23 @@ import org.apache.ibatis.annotations.Mapper;
 @Mapper
 public interface AccountPurseDAO extends BaseMapper<AccountPurseDO> {
 
+    /**
+     * 构建客户钱包查询条件
+     *
+     * <p>无显式排序时按钱包类型升序 (purseType)，保证同一账号多钱包的返回顺序稳定
+     * (前端按类型取余额，顺序漂移会造成展示跳动)。{@code orderByAsc} 返回父类
+     * {@code LambdaQueryWrapper}，故先落变量再返回，不参与条件链。</p>
+     *
+     * @param req 钱包查询条件
+     * @return 条件包装器
+     */
     default BaseLambdaQueryWrapper<AccountPurseDO> getLw(AccountPurseQuery req) {
-        return new BaseLambdaQueryWrapper<AccountPurseDO>()
+        BaseLambdaQueryWrapper<AccountPurseDO> wrapper = new BaseLambdaQueryWrapper<AccountPurseDO>()
                 .notEmptyIn(AccountPurseDO::getAccountId, req.getAccountIdList())
                 .notEmptyEq(AccountPurseDO::getAccountType, req.getAccountType())
-                .notEmptyIn(AccountPurseDO::getPurseType, req.getPurseTypeList())
-                ;
+                .notEmptyIn(AccountPurseDO::getPurseType, req.getPurseTypeList());
+        wrapper.orderByAsc(AccountPurseDO::getPurseType);
+        return wrapper;
     }
 
 }

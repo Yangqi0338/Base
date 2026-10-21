@@ -23,6 +23,6 @@ public class RedissonDuplicationCheckStore implements DuplicationCheckStore {
 
     @Override
     public boolean tryOccupy(String key, long intervalSeconds) {
-        return Boolean.TRUE.equals(redissonClient.getBucket(key).setIfAbsent("1", Duration.ofSeconds(intervalSeconds)));
+        return redissonClient.getBucket(key).setIfAbsent("1", Duration.ofMillis(intervalSeconds));
     }
 }

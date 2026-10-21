@@ -124,6 +124,11 @@ public class SpuDO extends BaseDO {
 //    @OldColumnName("role_id")
     private AccountEnum.Identity identity;
 	/**
+	 * 商品类型 0:实物商品 1:课程 2:服务
+	 * @ext 创建入参 {@code SpuDTO.goodsType} 必填, 原 DO 缺列导致落库丢弃、列表筛选无法生效
+	 */
+	private Integer goodsType;
+	/**
 	 * 审批状态
 	 */
     private AuditEnum.State auditState;

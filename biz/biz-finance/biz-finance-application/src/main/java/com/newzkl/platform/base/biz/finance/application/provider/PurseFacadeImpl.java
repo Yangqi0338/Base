@@ -244,7 +244,7 @@ public class PurseFacadeImpl implements PurseFacade {
         }
         AccountPurseAlterRecordQuery query = new AccountPurseAlterRecordQuery();
         query.setAccountId(rpcReq.getAccountId());
-        // accountType 在 DAO 里是无条件等值条件, 必须显式带上, 否则过滤不出任何记录
+        // accountType 必须显式带上: 为空时 DAO 不拼该条件, 查重会跨客户类型误判/漏判
         query.setAccountType(purseUser);
         query.setPurseType(rpcReq.getPurseType());
         query.setAlterType(rpcReq.getAlterType());

@@ -21,6 +21,7 @@ import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseAlterReco
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.WithdrawAmountVO;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
+import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import jakarta.validation.Valid;
@@ -154,13 +155,20 @@ public class PurseController {
     }
 
     /**
-     * 未指定账号时把查询范围收敛到当前登录账号
+     * 动账查询的数据隔离与缺省客户类型
+     *
+     * <p>非平台端一律只查当前登录账号: 入参 accountId 不生效 —— 本端点原先仅在
+     * {@code accountId == null} 时才收敛, 非平台端传别人 accountId 即可越权查他人流水,
+     * 与 {@code /queryAccountPurseAlterRecords} 的隔离口径不一致, 现对齐。客户类型未传时
+     * 按登录角色兜底(平台身份在财务枚举里无对应值, 得到 null, 此时不拼 account_type 条件)</p>
      *
      * @param req 变动记录查询
      */
     private void fillAccountScope(AccountPurseAlterRecordQuery req) {
-        if (req.getAccountId() == null) {
+        if (SecurityUtils.getClient() != AccountEnum.Client.ADMIN) {
             req.setAccountId(SecurityUtils.getAccountId());
+        }
+        if (req.getAccountType() == null) {
             req.setAccountType(PurseEnum.User.getByRole(SecurityUtils.getIdentity()));
         }
     }
@@ -168,8 +176,8 @@ public class PurseController {
     /**
      * 查询动账明细
      *
-     * <p>与 {@code /queryAccountPurseAlterRecords} 同源同实现, 差异仅在未传 accountId
-     * 时本端点额外按登录角色收敛 accountType (走 {@link #fillAccountScope})</p>
+     * <p>与 {@code /queryAccountPurseAlterRecords} 同源同实现, 差异仅在应用层数据隔离统一走
+     * {@link #fillAccountScope}(非平台端强制当前账号, 平台端可查指定账号)</p>
      *
      * @param req 变动记录查询
      * @return 变动记录分页
@@ -214,11 +222,15 @@ public class PurseController {
     /**
      * 平台赠送商品位
      *
+     * <p>平台运营动作, 仅管理端可调: 赠送直接加席位且不收款, 越权可凭空增加商品位,
+     * 故方法级声明 {@code @RoleLimit(client=ADMIN)}, 由 {@code RoleLimitAspect} 运行期拦截。</p>
+     *
      * <p>直接增加供应商商品位额度, 不扣任何余额</p>
      *
      * @param req 赠送入参
      * @return 空结果
      */
+    @RoleLimit(client = AccountEnum.Client.ADMIN)
     @FuncPermission("平台赠送商品位")
     @PostMapping("/platformGiftGoodsSeat")
     public PlatformResult<Void> platformGiftGoodsSeat(@RequestBody SupplierPurchaseGoodsSeatReq req) {

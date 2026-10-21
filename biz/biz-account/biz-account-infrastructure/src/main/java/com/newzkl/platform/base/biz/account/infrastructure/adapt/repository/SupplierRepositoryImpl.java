@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.account.infrastructure.adapt.repository;
 
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.account.domain.repository.SupplierRepository;
 import com.newzkl.platform.base.biz.account.infrastructure.dao.SupplierDAO;
@@ -12,6 +14,7 @@ import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.SettlementConfigVO;
 import com.newzkl.platform.base.common.ddd.infrastructure.mybatis.model.BizCountMap;
+import com.newzkl.platform.base.common.ddd.model.enums.account.SupplierEnum;
 import com.newzkl.platform.base.common.ddd.model.vo.EditColumnVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -42,6 +45,20 @@ public class SupplierRepositoryImpl extends RepositorySupport implements Supplie
     public int supplierEdit(SupplierVO supplier) {
         SupplierDO supplierDO = TransferUtils.transfer(supplier, SupplierDO.class);
         return supplierDAO.updateById(supplierDO);
+    }
+
+    @Override
+    public int supplierEditCas(SupplierVO supplier, SupplierEnum.State expectState, boolean clearAuditRefuseReason) {
+        SupplierDO supplierDO = TransferUtils.transfer(supplier, SupplierDO.class);
+        // 条件更新: 只更新非 null 字段, where 带上期望状态实现乐观状态跃迁
+        LambdaUpdateWrapper<SupplierDO> updateWrapper = Wrappers.<SupplierDO>lambdaUpdate()
+                .eq(SupplierDO::getId, supplier.getId())
+                .eq(SupplierDO::getState, expectState);
+        if (clearAuditRefuseReason) {
+            // updateById 跳过 null 字段, 清空拒绝原因只能显式 set NULL
+            updateWrapper.set(SupplierDO::getAuditRefuseReason, null);
+        }
+        return supplierDAO.update(supplierDO, updateWrapper);
     }
 
     @Override

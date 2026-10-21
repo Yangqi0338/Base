@@ -30,6 +30,14 @@ public class SupplierAuditRes extends BaseRes {
     private String username;
 
     /**
+     * 真实姓名 (联表 {@code account.real_name})
+     *
+     * <p>分页路径由 {@code SupplierDAO.pageListWithAccount} 联表下发; 详情路径当前主数据无此列,
+     * 需 domain 层补账号副数据后才有值</p>
+     */
+    private String realName;
+
+    /**
      * 角色身份
      */
     private AccountEnum.Identity identity;

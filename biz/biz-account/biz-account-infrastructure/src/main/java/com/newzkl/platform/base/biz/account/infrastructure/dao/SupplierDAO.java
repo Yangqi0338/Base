@@ -33,24 +33,28 @@ public interface SupplierDAO extends BaseMapper<SupplierDO> {
 
 
     default BaseLambdaQueryWrapper<SupplierDO> getLw(SupplierQuery query) {
-        return new BaseLambdaQueryWrapper<SupplierDO>()
+        BaseLambdaQueryWrapper<SupplierDO> wrapper = new BaseLambdaQueryWrapper<SupplierDO>()
                 .notEmptyIn(SupplierDO::getId, query.getIdList())
                 .notEmptyIn(SupplierDO::getState, query.getStateList())
                 .notEmptyEq(SupplierDO::getPromisePayState, query.getPromisePayState())
                 .notEmptyEq(SupplierDO::getPeriodSetState, query.getPeriodSetState())
                 .between(SupplierDO::getCreateTime, query.getCreateTime())
-                .notEmptyLike(SupplierDO::getIndustryIdList, query.getIndustryId())
                 .notEmptyEq(SupplierDO::getCompanyAreaCode, query.getCompanyAreaCode())
                 .notEmptyLike(SupplierDO::getName, query.getCompanyName())
-                .notEmptyIn(SupplierDO::getAuditState, query.getAuditStateList())
-                ;
+                .notEmptyIn(SupplierDO::getAuditState, query.getAuditStateList());
+        // 行业列是逗号分隔串, LIKE 会误命中 (筛 1 也命中 11/101), 用 FIND_IN_SET 精确匹配
+        // (apply 返回父类 LambdaQueryWrapper, 必须放到链尾单独调用, 否则后续 Base 扩展方法不可见)
+        wrapper.apply(query.getIndustryId() != null, "FIND_IN_SET({0}, IFNULL(industry_id_list, ''))", query.getIndustryId());
+        // 排序由查询对象携带 sortField/sortMode, 与 SpuDAO/AccountDAO 同口径 (返回值类型不同, 不参与条件链)
+        wrapper.orderBy(query);
+        return wrapper;
     }
 
     default BaseQueryWrapper<SupplierDO> getJoinQw(SupplierQuery query) {
         return getLw(query)
                 .unwrapAlias()
                 .notEmptyLike("a.username", query.getUsername())
-                .notEmptyEq("a.inviteid_account_id", query.getInviteId())
+                .notEmptyEq("a.invite_account_id", query.getInviteId())
                 ;
     }
 

@@ -109,7 +109,13 @@ public class CashPayServiceImpl implements CashPayService {
                     AccountEnum.Identity identity = tradeOrder.getIdentity() != null
                             ? tradeOrder.getIdentity() : AccountEnum.Identity.CHANNEL;
                     Long orderId = orderApi.orderIdByOrderNo(identity, orderNo);
-                    Long payOrderChannelId = orderApi.orderMemberPay(orderId);
+                    // 订单不存在或已非待付款(超时关闭/取消): 支付单如实保持成功, 但不发支付成功事件, 避免下游扣款/BI 误记
+                    if (orderId == null || !orderApi.orderMemberPay(orderId)) {
+                        log.error("商品支付成功但订单未流转, 已阻断支付成功事件, 需人工核查退款, tradeNo={}, orderNo={}, orderId={}",
+                                tradeNo, orderNo, orderId);
+                        break;
+                    }
+                    Long payOrderChannelId = orderApi.orderChannelId(orderId);
                     notifyApi.orderPaySuccess(identity, orderId, tradeOrder.getPayAmount(),
                             payOrderChannelId, tradeOrder.getPayTime());
                     break;

@@ -15,6 +15,7 @@ import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.ddd.model.constant.FinanceErrorCode;
 import com.newzkl.platform.base.biz.finance.model.pay.req.huifu.*;
 import com.newzkl.platform.base.biz.finance.model.pay.res.TradeBaseRes;
 import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.*;
@@ -26,6 +27,7 @@ import com.newzkl.platform.base.biz.finance.model.purse.res.huifu.OpenAccountRes
 import com.newzkl.platform.base.biz.finance.model.purse.res.huifu.TripartiteAccountBaseRes;
 import com.newzkl.platform.base.biz.finance.model.support.TripartiteBaseRes;
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.HuifuEnum;
 import com.newzkl.platform.base.common.ddd.model.properties.FinanceProperties;
 import com.newzkl.platform.base.common.ddd.model.properties.FinanceProperties.HuiFuNotifyEnum;
@@ -85,6 +87,8 @@ public class HuiFuMethod {
      * @throws Exception
      */
     public static HuiFuPayRes pay(HuiFuPayReq request) {
+        // 充值类单笔上下限复核: 入口 (PayOrderController) 已校验, 拉起三方前再兜一次
+        assertRechargeAmountInRange(request.getConsumeType(), request.getPayAmount());
         log.info("请求原始数据:{}", JSONUtil.toJsonStr(request));
         // 转化内部类
         PayReq req = new PayReq();
@@ -109,6 +113,42 @@ public class HuiFuMethod {
         huiFuPayRes.setTradeAmount(amountDecimal(amount));
         huiFuPayRes.setPayInfo(res.getPay_info());
         return huiFuPayRes;
+    }
+
+    /**
+     * 充值类单笔金额上下限校验 (元口径, 含边界)
+     *
+     * <p>仅约束 {@code RECHARGE}(渠道商采购金) 与 {@code SUPPLIER_RECHARGE}(供应商运营账户),
+     * 其余消费类型 (商品/课程等) 不受充值阈值限制。入口校验由
+     * {@code PayOrderController} 执行, 本方法作为拉起三方支付前的最后一道防线。</p>
+     *
+     * @param consumeType 支付用途
+     * @param payAmount   支付金额
+     * @throws PlatformException 越界抛 RECHARGE_AMOUNT_OUT_OF_RANGE, 文案含当前上下限
+     */
+    public static void assertRechargeAmountInRange(EarningsEnum.ConsumeType consumeType, Money payAmount) {
+        if (payAmount == null || consumeType == null || !consumeType.isRecharge()) {
+            return;
+        }
+        BigDecimal amountYuan = BigDecimal.valueOf(payAmount.getCent()).movePointLeft(2);
+        if (amountYuan.compareTo(FinanceProperties.rechargeMinAmount) < 0
+                || amountYuan.compareTo(FinanceProperties.rechargeMaxAmount) > 0) {
+            // 显式格式化: 文案须为「...须在1元至100000元之间」, 不经 ErrorCode varargs 二次包装
+            throw new PlatformException(FinanceErrorCode.RECHARGE_AMOUNT_OUT_OF_RANGE.getCode(),
+                    StrUtil.format(FinanceErrorCode.RECHARGE_AMOUNT_OUT_OF_RANGE.getMessage(),
+                            plainYuan(FinanceProperties.rechargeMinAmount),
+                            plainYuan(FinanceProperties.rechargeMaxAmount)));
+        }
+    }
+
+    /**
+     * 金额转纯字符串 (避免 BigDecimal 科学计数法出现在提示文案)
+     *
+     * @param value 金额
+     * @return 纯字符串, 如 100000
+     */
+    private static String plainYuan(BigDecimal value) {
+        return value.stripTrailingZeros().toPlainString();
     }
 
     /**

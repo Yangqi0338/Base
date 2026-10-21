@@ -1,0 +1,233 @@
+package com.newzkl.platform.base.biz.goods.domain.spu.service.impl;
+
+import com.newzkl.platform.base.biz.goods.domain.adapt.api.AccountBriefApi;
+import com.newzkl.platform.base.biz.goods.domain.adapt.api.DistributionApi;
+import com.newzkl.platform.base.biz.goods.domain.adapt.api.EventApi;
+import com.newzkl.platform.base.biz.goods.domain.adapt.api.MaterialVideoApi;
+import com.newzkl.platform.base.biz.goods.domain.brand.repository.BrandRepository;
+import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuCategoryRepository;
+import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuRepository;
+import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuDTO;
+import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuVO;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.ddd.model.constant.SpuErrorCode;
+import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
+import com.newzkl.platform.base.common.ddd.spi.GoodsSalesProvider;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.ObjectProvider;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * {@code SpuDomainImpl} 审核态 CAS 跃迁测试
+ *
+ * <p>纯 JUnit 5 + Mockito, 不启动 Spring/DB。锁定提交/通过/拒绝/终止四段均为
+ * 「条件更新 + 0 行抛 AUDIT_STATE」, 用于拦截重复提交(重复扣商品位)与重复审核(重复退位/重复改价)。</p>
+ *
+ * @author KC
+ */
+@ExtendWith(MockitoExtension.class)
+@DisplayName("SPU 领域服务审核态流转")
+class SpuDomainImplTest {
+
+    private static final Long SPU_ID = 30001L;
+
+    private static final Long ACCOUNT_ID = 90001L;
+
+    @Mock
+    private SpuRepository spuRepository;
+
+    @Mock
+    private SpuCategoryRepository spuCategoryRepository;
+
+    @Mock
+    private BrandRepository brandRepository;
+
+    @Mock
+    private EventApi eventApi;
+
+    @Mock
+    private DistributionApi distributionApi;
+
+    @Mock
+    private AccountBriefApi accountBriefApi;
+
+    @Mock
+    private MaterialVideoApi materialVideoApi;
+
+    @Mock
+    private ObjectProvider<GoodsSalesProvider> goodsSalesProvider;
+
+    private SpuDomainImpl spuDomain;
+
+    @BeforeEach
+    void setUp() {
+        spuDomain = new SpuDomainImpl(spuRepository, spuCategoryRepository, brandRepository,
+                eventApi, distributionApi, accountBriefApi, materialVideoApi, goodsSalesProvider);
+    }
+
+    /**
+     * 提交成功: CAS 期望态为 未提交/已拒绝/已终止, 置待审核
+     */
+    @Test
+    @DisplayName("提交审核: 仅 CUSTOM/FAIL/STOP 可流转")
+    void spuSubmitSuccess() {
+        when(spuRepository.spuAuditStateEdit(any(), eq(List.of(AuditEnum.State.CUSTOM,
+                AuditEnum.State.FAIL, AuditEnum.State.STOP)), eq(false))).thenReturn(1);
+
+        spuDomain.spuSubmit(SPU_ID);
+
+        SpuDTO saved = captureAuditEdit();
+        assertEquals(SPU_ID, saved.getId());
+        assertEquals(AuditEnum.State.AUDITING, saved.getAuditState());
+    }
+
+    /**
+     * 重复提交: CAS 0 行抛 AUDIT_STATE (调用方因此不会再扣商品位)
+     */
+    @Test
+    @DisplayName("提交审核: CAS 未命中抛 AUDIT_STATE")
+    void spuSubmitLostRace() {
+        when(spuRepository.spuAuditStateEdit(any(), any(), anyBoolean())).thenReturn(0);
+
+        PlatformException ex = assertThrows(PlatformException.class, () -> spuDomain.spuSubmit(SPU_ID));
+
+        assertTrue(ex.equalsCode(SpuErrorCode.AUDIT_STATE));
+    }
+
+    /**
+     * 拒绝成功: 仅待审核可拒绝, 记原因并发拒绝事件
+     */
+    @Test
+    @DisplayName("审核拒绝: 仅 AUDITING 可流转并发事件")
+    void spuAuditFailSuccess() {
+        SpuVO spu = spu();
+        when(spuRepository.spuAuditStateEdit(any(), eq(List.of(AuditEnum.State.AUDITING)), eq(false))).thenReturn(1);
+
+        spuDomain.spuAuditFail(spu, "图片不清晰");
+
+        SpuDTO saved = captureAuditEdit();
+        assertEquals(AuditEnum.State.FAIL, saved.getAuditState());
+        assertEquals("图片不清晰", saved.getLastRefuseReason());
+        verify(eventApi).publishSpuAuditRefuse(SPU_ID, ACCOUNT_ID);
+    }
+
+    /**
+     * 重复拒绝: CAS 0 行抛错, 不发事件 (调用方不会重复退位)
+     */
+    @Test
+    @DisplayName("审核拒绝: CAS 未命中抛 AUDIT_STATE 不发事件")
+    void spuAuditFailLostRace() {
+        when(spuRepository.spuAuditStateEdit(any(), any(), anyBoolean())).thenReturn(0);
+
+        PlatformException ex = assertThrows(PlatformException.class,
+                () -> spuDomain.spuAuditFail(spu(), "原因"));
+
+        assertTrue(ex.equalsCode(SpuErrorCode.AUDIT_STATE));
+        verify(eventApi, never()).publishSpuAuditRefuse(any(), any());
+    }
+
+    /**
+     * 终止成功: 仅待审核可终止, 发终止事件
+     */
+    @Test
+    @DisplayName("审核终止: 仅 AUDITING 可流转并发事件")
+    void spuAuditStopSuccess() {
+        when(spuRepository.spuAuditStateEdit(any(), eq(List.of(AuditEnum.State.AUDITING)), eq(false))).thenReturn(1);
+
+        spuDomain.spuAuditStop(spu());
+
+        assertEquals(AuditEnum.State.STOP, captureAuditEdit().getAuditState());
+        verify(eventApi).publishSpuAuditStop(SPU_ID, ACCOUNT_ID);
+    }
+
+    /**
+     * 重复终止: CAS 0 行抛错
+     */
+    @Test
+    @DisplayName("审核终止: CAS 未命中抛 AUDIT_STATE")
+    void spuAuditStopLostRace() {
+        when(spuRepository.spuAuditStateEdit(any(), any(), anyBoolean())).thenReturn(0);
+
+        PlatformException ex = assertThrows(PlatformException.class, () -> spuDomain.spuAuditStop(spu()));
+
+        assertTrue(ex.equalsCode(SpuErrorCode.AUDIT_STATE));
+    }
+
+    /**
+     * 通过成功: 仅待审核可通过, 置 SALE/SUCCESS 并发通过事件, 同时清空上次拒绝原因
+     */
+    @Test
+    @DisplayName("审核通过: 仅 AUDITING 可流转, 置 SALE/SUCCESS 并清拒绝原因")
+    void spuAuditSuccessSuccess() {
+        when(spuRepository.spuAuditStateEdit(any(), eq(List.of(AuditEnum.State.AUDITING)), eq(true))).thenReturn(1);
+
+        spuDomain.spuAuditSuccess(spu(), Map.of());
+
+        SpuDTO saved = captureAuditEdit();
+        assertEquals(AuditEnum.State.SUCCESS, saved.getAuditState());
+        assertEquals(SpuEnum.State.SALE, saved.getState());
+        verify(eventApi).publishSpuAuditPass(SPU_ID, ACCOUNT_ID);
+        // 通过时须显式清空拒绝原因 (updateById 跳过 null 字段)
+        verify(spuRepository).spuAuditStateEdit(any(), eq(List.of(AuditEnum.State.AUDITING)), eq(true));
+    }
+
+    /**
+     * 重复通过: CAS 0 行抛错, 不再改价/发事件
+     */
+    @Test
+    @DisplayName("审核通过: CAS 未命中抛 AUDIT_STATE 不发事件")
+    void spuAuditSuccessLostRace() {
+        when(spuRepository.spuAuditStateEdit(any(), any(), anyBoolean())).thenReturn(0);
+
+        PlatformException ex = assertThrows(PlatformException.class,
+                () -> spuDomain.spuAuditSuccess(spu(), Map.of()));
+
+        assertTrue(ex.equalsCode(SpuErrorCode.AUDIT_STATE));
+        verify(eventApi, never()).publishSpuAuditPass(any(), any());
+    }
+
+    /**
+     * 构造待审核 SPU 视图
+     *
+     * @return SPU 视图
+     */
+    private SpuVO spu() {
+        SpuVO spu = new SpuVO();
+        spu.setId(SPU_ID);
+        spu.setAccountId(ACCOUNT_ID);
+        spu.setCode("SPU-001");
+        spu.setSkuList(new ArrayList<>());
+        return spu;
+    }
+
+    /**
+     * 捕获条件更新的入参
+     *
+     * @return 待更新 DTO
+     */
+    private SpuDTO captureAuditEdit() {
+        ArgumentCaptor<SpuDTO> captor = ArgumentCaptor.forClass(SpuDTO.class);
+        verify(spuRepository).spuAuditStateEdit(captor.capture(), any(), anyBoolean());
+        return captor.getValue();
+    }
+}

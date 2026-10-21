@@ -197,15 +197,25 @@ public class OrderFacadeImpl implements OrderFacade {
     }
 
     @Override
-    public void orderMemberPay(OrderMemberPayRpcReq rpcReq) {
+    public boolean orderMemberPay(OrderMemberPayRpcReq rpcReq) {
         List<String> orderNoList = rpcReq.getOrderNoList();
-        orderDomain.batchUpdateOrderState(orderNoList, OrderEnum.State.MEMBER_WAIT_PAY, OrderEnum.State.CHANNEL_WAIT_PAY, null);
-        orderNoList.forEach(orderNo -> {
-            OrderQuery query = new OrderQuery();
-            query.setOrderNo(orderNo);
+        if (CollUtil.isEmpty(orderNoList)) {
+            return false;
+        }
+        boolean allAdvanced = true;
+        for (String orderNo : orderNoList) {
+            // 逐单 CAS: 已关闭/已取消的订单命中 0 行, 不写状态记录, 由调用方阻断支付成功事件
+            int rows = orderDomain.batchUpdateOrderState(Collections.singletonList(orderNo),
+                    OrderEnum.State.MEMBER_WAIT_PAY, OrderEnum.State.CHANNEL_WAIT_PAY, null);
+            if (rows < 1) {
+                log.error("会员支付成功但订单非C端待付款, 未流转, 需人工核查退款, orderNo={}", orderNo);
+                allAdvanced = false;
+                continue;
+            }
             OrderRes orderRes = orderDomain.orderAggVO(orderNo);
             localMessageApi.sendOrderNewRecordEvent(Collections.singletonList(orderRes), OrderEnum.State.MEMBER_WAIT_PAY, OrderEnum.State.CHANNEL_WAIT_PAY, AccountEnum.Identity.PLATFORM.getCode(), AccountEnum.Identity.PLATFORM);
-        });
+        }
+        return allAdvanced;
     }
 
     @Override
