@@ -18,21 +18,6 @@ public class AiTaskCallLogRes {
     private Long id;
 
     /**
-     * 调用流水号
-     */
-    private String callNo;
-
-    /**
-     * 关联任务号
-     */
-    private String taskNo;
-
-    /**
-     * 业务类型
-     */
-    private AiEnum.TaskBizType bizType;
-
-    /**
      * 业务类型展示名
      */
     private String bizTypeName;
@@ -69,26 +54,6 @@ public class AiTaskCallLogRes {
     private AiEnum.TaskCallLogStatus status;
 
     /**
-     * 调用状态展示名
-     */
-    private String statusName;
-
-    /**
-     * 是否重试后达成
-     */
-    private Boolean retried;
-
-    /**
-     * 第几次尝试
-     */
-    private Integer attempt;
-
-    /**
-     * 耗时(毫秒)
-     */
-    private Long durationMs;
-
-    /**
      * 模型成本
      */
     private Money modelCost;
@@ -97,22 +62,6 @@ public class AiTaskCallLogRes {
      * 营收
      */
     private Money revenue;
-
-    /**
-     * 计费数量
-     * @ext 图片按张计费取产出张数, 视频按个计费取 1
-     */
-    private Integer quantity;
-
-    /**
-     * 错误信息
-     */
-    private String errorMsg;
-
-    /**
-     * 错误码
-     */
-    private String errorCode;
 
     /**
      * 输入摘要
