@@ -22,6 +22,7 @@ import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
+import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
 import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +30,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -46,6 +48,14 @@ public class RefundRepositoryImpl extends RepositorySupport implements RefundRep
 
     @Override
     public Long refundSave(RefundDTO refund) {
+        // 初始态(待渠道商/供应商审核)也要能被超时 job 按 state_time 捞到
+        if (refund.getStateTime() == null) {
+            refund.setStateTime(LocalDateTime.now());
+        }
+        // 预分配主键: 调用方(建单自动审核/出参)依赖返回的售后单 ID, 只回填 DO 会让 DTO 恒为 null
+        if (refund.getId() == null) {
+            refund.setId(SnowflakeGenerator.getSnowflakeId());
+        }
         refundDAO.insert(TransferUtils.transfer(refund, RefundDO.class));
         return refund.getId();
     }
@@ -66,8 +76,9 @@ public class RefundRepositoryImpl extends RepositorySupport implements RefundRep
         if (to == null || to == from) {
             return refundDAO.updateById(target);
         }
-        // 改状态: 状态机守卫 + CAS 限定旧态, 防并发重复流转
+        // 改状态: 状态机守卫 + CAS 限定旧态, 防并发重复流转; 刷新状态变化时间供超时 job 计时
         RefundStateMachine.assertTransit(from, to);
+        target.setStateTime(LocalDateTime.now());
         RefundQuery query = new RefundQuery();
         query.setId(refund.getId());
         query.setRefundState(from);
@@ -114,9 +125,11 @@ public class RefundRepositoryImpl extends RepositorySupport implements RefundRep
         RefundQuery query = new RefundQuery();
         query.setId(refundId);
         query.setRefundState(sourceState);
+        // 每次流转都刷新 state_time (调用方显式传值优先), 否则售后超时 job 永远捞不到单
+        LocalDateTime stateTime = refundEdit.getStateTime() == null ? LocalDateTime.now() : refundEdit.getStateTime();
         return refundDAO.update(refundDAO.getLw(query).toUpdate()
                 .append(RefundDO::getRefundStateLog, toState)
-                .notEmptySet(RefundDO::getStateTime, refundEdit.getStateTime())
+                .notEmptySet(RefundDO::getStateTime, stateTime)
                 .notEmptySet(RefundDO::getOutRefundId, refundEdit.getOutRefundId())
                 .notEmptySet(RefundDO::getStoreAutoTime, refundEdit.getStoreAutoTime())
                 .notEmptySet(RefundDO::getRefundExt, refundEdit.getRefundExt())
@@ -131,10 +144,11 @@ public class RefundRepositoryImpl extends RepositorySupport implements RefundRep
         RefundQuery query = new RefundQuery();
         query.setId(refundId);
         query.setRefundState(sourceState);
+        // from_order_state 是建单时的订单状态 (OrderEnum), 不能写入售后状态, 否则供应商列表按 SENDING 过滤会误伤
         return refundDAO.update(refundDAO.getLw(query).toUpdate()
                 .append(RefundDO::getRefundStateLog, toState)
+                .set(RefundDO::getStateTime, LocalDateTime.now())
                 .set(RefundDO::getRefundState, toState)
-                .set(RefundDO::getFromOrderState, sourceState)
         );
     }
 

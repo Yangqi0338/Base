@@ -13,6 +13,7 @@ import com.newzkl.platform.base.biz.store.model.dto.StateNotifyDTO;
 import com.newzkl.platform.base.biz.store.model.dto.StoreGoodsDTO;
 import com.newzkl.platform.base.biz.store.model.query.DistributionRandomPageQuery;
 import com.newzkl.platform.base.biz.store.model.query.StoreGoodsQuery;
+import com.newzkl.platform.base.biz.store.model.req.DistributionsUpdateReq;
 import com.newzkl.platform.base.biz.store.model.req.StoreGoodsUpdateAggReq;
 import com.newzkl.platform.base.biz.store.model.req.GoodsStateAlterReq;
 import com.newzkl.platform.base.biz.store.model.res.DistributionGoodsDetailRes;
@@ -71,39 +72,101 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public StateNotifyDTO updateAgg(StoreGoodsUpdateAggReq req) {
-        List<StoreGoodsDTO> distributions = TransferUtils.transfers(req.getUpdateReqs(), StoreGoodsDTO::new);
+        List<DistributionsUpdateReq> updateReqs = req.getUpdateReqs();
+        if (CollUtil.isEmpty(updateReqs)) {
+            throw invalidDistributionException();
+        }
+        // 入参只有铺货记录主键, 不带数据类型: 先按主键回查库内真实行, 才能判定父子
+        List<Long> idList = updateReqs.stream()
+                .map(DistributionsUpdateReq::getId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+        if (idList.size() != updateReqs.size()) {
+            throw invalidDistributionException();
+        }
+        // 回查强制带渠道商: 非本人名下的主键查不到, 与记录不存在同样视为无效选品
+        List<StoreGoodsDTO> dbRows = storeGoodsRepository.queryDistributionsByIds(req.getChannelId(), idList);
+        Map<Long, StoreGoodsDTO> dbRowMap = dbRows.stream()
+                .collect(Collectors.toMap(StoreGoodsDTO::getId, it -> it, (left, right) -> left));
+        if (dbRowMap.size() != idList.size()) {
+            throw invalidDistributionException();
+        }
 
-        // 找spu
-        StoreGoodsDTO spuDistribution = CollUtil.findOne(distributions, it -> it.getDataType() == StoreGoodsEnum.Type.SPU);
-        if (spuDistribution == null || spuDistribution.getState() == StoreGoodsEnum.State.PLATFORM_UNLISTED) {
-            throw new PlatformException(BaseErrorCode.PARAM, "选品无效或错误的状态");
+        // 父行 = 回查结果中商品级(SPU)的那一行, 不按提交数组首项位置判定
+        StoreGoodsDTO spuRow = CollUtil.findOne(dbRows, it -> StoreGoodsEnum.Type.SPU == it.getDataType());
+        if (spuRow == null || StoreGoodsEnum.State.PLATFORM_UNLISTED == spuRow.getState()) {
+            throw invalidDistributionException();
+        }
+
+        // 请求字段名(goodsState)与铺货行字段名(state)不同, 必须显式映射, 不能依赖同名 Bean 拷贝
+        StoreGoodsEnum.State goodsState = resolveGoodsState(updateReqs, spuRow.getId());
+        List<StoreGoodsDTO> distributions = new ArrayList<>(updateReqs.size());
+        for (DistributionsUpdateReq updateReq : updateReqs) {
+            StoreGoodsDTO distribution = TransferUtils.transfer(updateReq, StoreGoodsDTO::new);
+            distribution.setState(updateReq.getGoodsState() != null ? updateReq.getGoodsState() : goodsState);
+            distributions.add(distribution);
         }
 
         StateNotifyDTO stateNotifyDTO = new StateNotifyDTO();
         stateNotifyDTO.setChannelId(req.getChannelId());
+        stateNotifyDTO.setDistributionId(spuRow.getId());
+        stateNotifyDTO.setGoodsId(spuRow.getSpuId());
+        stateNotifyDTO.setGoodsState(goodsState);
 
-        if (CollUtil.isNotEmpty(distributions)) {
-            StoreGoodsEnum.State goodsState = spuDistribution.getState();
-
-            // 如果要上架商品
-            if (StoreGoodsEnum.State.LISTED == goodsState) {
-                // 售价 (Money 分); spu 售价为空或非正时, 取子项中最小售价兜底
-                Money minSellPrice = CollUtil.min(CollUtil.map(distributions, StoreGoodsDTO::getSellPrice, true));
-                if (minSellPrice == null || !minSellPrice.greaterThanZero()) {
-                    throw new PlatformException(BaseErrorCode.PARAM, "销售价为空或小于0");
-                } else {
-                    spuDistribution.setSellPrice(minSellPrice);
-                }
-
-                spuDistribution.setUpTime(LocalDateTime.now());
-                storeGoodsRepository.batchUpdateStoreGoods(distributions);
+        // 上架: 父行售价取本次提交内最小售价并刷新上架时间, 其它状态沿用原逻辑只回状态不落库
+        if (StoreGoodsEnum.State.LISTED == goodsState) {
+            Money minSellPrice = distributions.stream()
+                    .map(StoreGoodsDTO::getSellPrice)
+                    .filter(Objects::nonNull)
+                    .min(Comparator.comparingLong(Money::getCent))
+                    .orElse(Money.nullVal());
+            if (Money.isNull(minSellPrice) || !minSellPrice.greaterThanZero()) {
+                throw new PlatformException(BaseErrorCode.PARAM, "销售价为空或小于0");
             }
-
-            stateNotifyDTO.setDistributionId(spuDistribution.getId());
-            stateNotifyDTO.setGoodsId(spuDistribution.getSpuId());
-            stateNotifyDTO.setGoodsState(goodsState);
+            // 父行请求项必然存在: 父行主键已在回查集合内, 且请求行与主键一一对应
+            StoreGoodsDTO spuDistribution = CollUtil.findOne(distributions,
+                    it -> Objects.equals(spuRow.getId(), it.getId()));
+            spuDistribution.setSellPrice(minSellPrice);
+            spuDistribution.setUpTime(LocalDateTime.now());
+            storeGoodsRepository.batchUpdateStoreGoods(distributions);
         }
         return stateNotifyDTO;
+    }
+
+    /**
+     * 取本次提交的目标上下架状态
+     *
+     * <p>优先父行请求项所带状态, 父行未传时回落到首个已传状态的行</p>
+     *
+     * @param updateReqs 更新请求列表
+     * @param spuRowId   父行铺货记录主键
+     * @return 目标状态, 全部未传时为 null
+     */
+    private static StoreGoodsEnum.State resolveGoodsState(List<DistributionsUpdateReq> updateReqs, Long spuRowId) {
+        StoreGoodsEnum.State spuState = updateReqs.stream()
+                .filter(it -> Objects.equals(spuRowId, it.getId()))
+                .map(DistributionsUpdateReq::getGoodsState)
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(null);
+        if (spuState != null) {
+            return spuState;
+        }
+        return updateReqs.stream()
+                .map(DistributionsUpdateReq::getGoodsState)
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(null);
+    }
+
+    /**
+     * 构造选品无效业务异常
+     *
+     * @return 选品无效异常
+     */
+    private static PlatformException invalidDistributionException() {
+        return new PlatformException(BaseErrorCode.PARAM, "选品无效或错误的状态");
     }
 
     @Override

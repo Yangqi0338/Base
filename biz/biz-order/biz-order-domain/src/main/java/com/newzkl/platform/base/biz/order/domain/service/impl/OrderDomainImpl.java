@@ -463,8 +463,10 @@ public class OrderDomainImpl implements OrderDomain {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void orderRefundUpdateState(String orderNo, List<String> skuOrderNoList) {
-        if (CollUtil.isEmpty(skuOrderNoList)) {
+    public void orderRefundUpdateState(String orderNo, List<RefundItemVO> refundItems) {
+        // 本售后单各 SKU 退款数量 (同 SKU 多张部分售后可并行, 计数只按本单移位)
+        Map<String, Integer> refundCountMap = refundCountBySkuOrder(refundItems);
+        if (refundCountMap.isEmpty()) {
             return;
         }
         // 1. 列表查: 主单 + 该单全部 SKU 行(主单 min 收敛需全部行, 与旧 GROUP BY order_no 同语义)
@@ -479,30 +481,36 @@ public class OrderDomainImpl implements OrderDomain {
         List<SkuOrderDTO> allSkus = orderRepository.skuOrderList(skuQuery).getRecords();
         Map<String, SkuOrderDTO> beforeMap = allSkus.stream()
                 .collect(Collectors.toMap(SkuOrderDTO::getSkuOrderNo, Function.identity(), (a, b) -> a));
-        Set<String> refundSkuNos = new HashSet<>(skuOrderNoList);
 
-        // 2. SKU 退款态: 原子累加 refunded/refunding, 全退行置 CLOSE(部分退保持原态)
-        orderRepository.skuOrderEditForRefundPass(skuOrderNoList);
-
-        // 3. 逐行投 SKU 状态变更(仅状态真变的行; before 取自步骤 1 的改前快照)
-        for (String skuOrderNo : skuOrderNoList) {
-            SkuOrderDTO before = beforeMap.get(skuOrderNo);
-            if (before == null || before.getOrderState() == null) {
+        // 2. SKU 退款态: 按本单数量移位 refunding→refunded, 全退行置 CLOSE(部分退保持原态); 0 行 = 超退被拦截
+        Set<String> closedSkuNos = new HashSet<>();
+        for (Map.Entry<String, Integer> entry : refundCountMap.entrySet()) {
+            int effectRow = orderRepository.skuOrderEditForRefundPass(entry.getKey(), entry.getValue());
+            if (effectRow <= 0) {
+                log.error(StrUtil.format("售后通过 SKU 计数移位未命中(疑似超退), orderNo={}, skuOrderNo={}, count={}",
+                        orderNo, entry.getKey(), entry.getValue()));
                 continue;
             }
-            OrderEnum.State after = isFullyRefunded(before) ? OrderEnum.State.CLOSE : before.getOrderState();
-            if (after == before.getOrderState()) {
+            SkuOrderDTO before = beforeMap.get(entry.getKey());
+            if (before != null && isFullyRefunded(before, entry.getValue())) {
+                closedSkuNos.add(entry.getKey());
+            }
+        }
+
+        // 3. 逐行投 SKU 状态变更(仅状态真变的行; before 取自步骤 1 的改前快照)
+        for (String skuOrderNo : closedSkuNos) {
+            SkuOrderDTO before = beforeMap.get(skuOrderNo);
+            if (before.getOrderState() == null || before.getOrderState() == OrderEnum.State.CLOSE) {
                 continue;
             }
             localMessageApi.publishSkuOrderState(skuOrderNo, orderNo, order.getOutOrderNo(),
                     order.getChannelId(), before.getSupplierId(), order.getOrderType(),
-                    before.getOrderState(), after);
+                    before.getOrderState(), OrderEnum.State.CLOSE);
         }
 
         // 4. 主单收敛: min(全部 SKU 行的 after 状态)
         OrderEnum.State target = allSkus.stream()
-                .map(sku -> refundSkuNos.contains(sku.getSkuOrderNo()) && isFullyRefunded(sku)
-                        ? OrderEnum.State.CLOSE : sku.getOrderState())
+                .map(sku -> closedSkuNos.contains(sku.getSkuOrderNo()) ? OrderEnum.State.CLOSE : sku.getOrderState())
                 .filter(Objects::nonNull)
                 .min(Comparator.comparing(OrderEnum.State::getCode))
                 .orElse(order.getOrderState());
@@ -519,23 +527,40 @@ public class OrderDomainImpl implements OrderDomain {
     }
 
     /**
-     * 改前计数判是否全退
+     * 售后明细按 SKU 订单号汇总退款数量
      *
-     * <p>与 {@code skuOrderEditForRefundPass} 的 SQL 判定同口径:
-     * 已售后 + 售后中 达到购买数量即整行退款完成</p>
+     * @param refundItems 售后明细
+     * @return SKU 订单号 → 本单退款数量, 保持明细顺序
+     */
+    static Map<String, Integer> refundCountBySkuOrder(List<RefundItemVO> refundItems) {
+        Map<String, Integer> refundCountMap = new LinkedHashMap<>();
+        if (CollUtil.isEmpty(refundItems)) {
+            return refundCountMap;
+        }
+        for (RefundItemVO item : refundItems) {
+            if (item != null && StrUtil.isNotBlank(item.getSkuOrderNo()) && item.getCount() != null && item.getCount() > 0) {
+                refundCountMap.merge(item.getSkuOrderNo(), item.getCount(), Integer::sum);
+            }
+        }
+        return refundCountMap;
+    }
+
+    /**
+     * 改前计数判本单退款后是否整行全退
      *
-     * @param sku SKU 行(须为退款改动前的快照)
+     * <p>与 {@code skuOrderEditForRefundPass} 的 SQL 判定同口径: 改前已售后 + 本单数量达到购买数量</p>
+     *
+     * @param sku         SKU 行(须为退款改动前的快照)
+     * @param refundCount 本售后单退款数量
      * @return true=本次退款后整行全退, 状态将被置为 CLOSE
      */
-    private static boolean isFullyRefunded(SkuOrderDTO sku) {
+    static boolean isFullyRefunded(SkuOrderDTO sku, int refundCount) {
         Integer count = sku.getCount();
         if (count == null || count <= 0) {
             return false;
         }
         int refunded = sku.getRefundedCount() == null ? 0 : sku.getRefundedCount();
-        int refunding = sku.getRefundingCount() == null ? 0 : sku.getRefundingCount();
-        // 与 SQL 的 if(refunded_count + refunding_count = count, ...) 严格同口径
-        return refunded + refunding == count;
+        return refunded + refundCount >= count;
     }
 
     @Override
@@ -943,6 +968,33 @@ public class OrderDomainImpl implements OrderDomain {
         orderRepository.savePrePayOrder(order, memberOrderCreateCommand);
     }
 
+    /**
+     * 解析供应商结算用的供货单价
+     *
+     * <p>取值口径(96-R3): ① {@code sku.supply_price}(SKU 供货价, 最精确);
+     * ② 兜底 {@code spuSupplyPrice}(SPU 审核通过时按 SKU 供货价聚合的最低价, 由铺货侧装配);
+     * ③ 两者皆空则显式抛错拦截下单。禁止静默回退建议零售价({@code spu.unit_price})或按 0 元继续,
+     * 否则供应商结算金额虚高/白送, 资金口径不可追溯。</p>
+     *
+     * @param orderGoodsInfoVO 铺货商品明细
+     * @return 供货单价, 恒非 null
+     */
+    private Money resolveSupplierUnitPrice(StoreGoodsDetailRpcVO orderGoodsInfoVO) {
+        if (orderGoodsInfoVO.getSkuSupplyPrice() != null) {
+            return orderGoodsInfoVO.getSkuSupplyPrice();
+        }
+        if (orderGoodsInfoVO.getSpuSupplyPrice() != null) {
+            // SKU 未配供货价: 退 SPU 聚合供货价, 记录日志便于运营补齐 SKU 价
+            log.warn(StrUtil.format("SKU 供货价缺失, 退用 SPU 聚合供货价: skuId={}, spuId={}, 兜底供货价={}",
+                    orderGoodsInfoVO.getSkuId(), orderGoodsInfoVO.getSpuId(), orderGoodsInfoVO.getSpuSupplyPrice()));
+            return orderGoodsInfoVO.getSpuSupplyPrice();
+        }
+        log.error(StrUtil.format("SKU 与 SPU 供货价均缺失, 拦截下单: skuId={}, spuId={}",
+                orderGoodsInfoVO.getSkuId(), orderGoodsInfoVO.getSpuId()));
+        ThrowsException.exception(BaseErrorCode.PARAM, "商品供货价缺失, 无法下单, skuId=" + orderGoodsInfoVO.getSkuId());
+        return null;
+    }
+
     private SkuOrderVO buildSkuOrder(StoreGoodsDetailRpcVO orderGoodsInfoVO, String orderNo,
                                       ChannelNowServiceFeeRes channelNowServiceFee,
                                       EarningsEnum.SettleType settleOrderType, LocalDateTime time) {
@@ -955,9 +1007,16 @@ public class OrderDomainImpl implements OrderDomain {
         skuOrder.setStoreId(orderGoodsInfoVO.getStoreId());
         // 金额(运费默认 ZERO, 同 spu 首个 sku 由外层回填)
         OrderAmountVO amount = OrderAmountVO.init();
-        amount.setGoodsAmount(orderGoodsInfoVO.getSupplierPrice().multiply(orderGoodsInfoVO.getBugNum()));
-        amount.setSupplierAmount(orderGoodsInfoVO.getSpuSupplyPrice().multiply(orderGoodsInfoVO.getBugNum()));
-        amount.setStoreAmount(orderGoodsInfoVO.getSellPrice().multiply(orderGoodsInfoVO.getBugNum()));
+        Integer bugNum = orderGoodsInfoVO.getBugNum();
+        if (bugNum == null || bugNum <= 0) {
+            ThrowsException.exception(BaseErrorCode.PARAM, "购买数量非法, skuId=" + orderGoodsInfoVO.getSkuId());
+        }
+        // 供货单价(96-R3): SKU 供货价 -> SPU 聚合供货价兜底 -> 显式报错, 严禁用建议零售价冒充供货价
+        Money supplierUnitPrice = resolveSupplierUnitPrice(orderGoodsInfoVO);
+        amount.setGoodsAmount(orderGoodsInfoVO.getSupplierPrice().multiply(bugNum));
+        // 供应商货款 = 供货单价 × 数量; 运费单列 freightAmount, 结算单按 goodsAmount + freightAmount 计
+        amount.setSupplierAmount(supplierUnitPrice.multiply(bugNum));
+        amount.setStoreAmount(orderGoodsInfoVO.getSellPrice().multiply(bugNum));
         skuOrder.setAmount(amount);
         skuOrder.buildServiceChange(channelNowServiceFee);
 
@@ -968,7 +1027,7 @@ public class OrderDomainImpl implements OrderDomain {
         skuInfo.setImg(orderGoodsInfoVO.getSkuImg());
         // 落库走 JSON 数组串 (json 列), saleAttribute 是展示拼接串, 直落会被 RawJsonStringTypeHandler quote
         skuInfo.setSaleAttribute(orderGoodsInfoVO.getSaleAttributeJson());
-        skuInfo.setSupplierPrice(orderGoodsInfoVO.getSkuSupplyPrice());
+        skuInfo.setSupplierPrice(supplierUnitPrice);
         skuInfo.setSalePrice(orderGoodsInfoVO.getSupplierPrice());
         skuInfo.setStorePrice(orderGoodsInfoVO.getSellPrice());
         skuInfo.setWeight(orderGoodsInfoVO.getWeight());

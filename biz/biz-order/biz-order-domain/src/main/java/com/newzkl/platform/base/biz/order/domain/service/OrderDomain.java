@@ -92,10 +92,12 @@ public interface OrderDomain {
      * 退款计数由原子更新完成) → 主单取 min(SKU 状态) 收敛 → 投 order:state 与逐行
      * order:sku:state</p>
      *
-     * @param orderNo        交易单号
-     * @param skuOrderNoList 本次退款涉及的 SKU 订单号
+     * <p>计数按本售后单各 SKU 数量移位, 同 SKU 并行的其它部分售后不受影响</p>
+     *
+     * @param orderNo     交易单号
+     * @param refundItems 本次售后单明细(SKU 订单号 + 退款数量)
      */
-    void orderRefundUpdateState(String orderNo, List<String> skuOrderNoList);
+    void orderRefundUpdateState(String orderNo, List<RefundItemVO> refundItems);
 
     /**
      * 获取C端用户预支付单

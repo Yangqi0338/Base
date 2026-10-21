@@ -28,6 +28,17 @@ public interface StoreGoodsDAO extends BaseMapper<StoreGoodsDO> {
     List<DistributionCategoryVO> queryDistributionGoodsCategory(@Param("storeId") Long storeId);
 
     /**
+     * 按渠道商与铺货记录主键批量查询铺货行
+     *
+     * <p>供批量改价/上下架按主键回查父子关系与当前状态, 语句见同名 mapper, 归属由渠道商限定</p>
+     *
+     * @param channelId 渠道商账号ID, 限定数据归属
+     * @param idList    铺货记录主键集合, 调用方保证非空
+     * @return 命中的铺货行, 恒非 null
+     */
+    List<StoreGoodsDO> queryDistributionsByIds(@Param("channelId") Long channelId, @Param("idList") List<Long> idList);
+
+    /**
      * 铺货列表随机分页查询
      */
     Page<DistributionRandomVO> randomSelectedGoodsPage(Page<?> page, @Param("query")DistributionRandomPageQuery query);

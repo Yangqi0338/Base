@@ -72,11 +72,25 @@ public interface RefundDomain {
     void applyPlatform(ApplyPlatformCommand applyPlatformCommand);
 
     /**
-     * 平台介入处理
+     * 平台裁决通过(供应商原因)
+     *
+     * <p>平台介入中 → 退款中, 记录裁决结果与说明; 打款/结算联动/订单收敛由应用层编排</p>
+     *
      * @param refundId 售后单ID
-     * @param execute 处理结果 0 渠道商原因 1 供应商原因
+     * @param reason   裁决说明, 可空
+     * @return 审核结果(refundPass=true, 含本单 SKU 订单号)
      */
-    void platformExecute(Long refundId, Integer execute);
+    RefundAuditRes platformPass(Long refundId, String reason);
+
+    /**
+     * 平台裁决驳回(渠道商原因)
+     *
+     * <p>平台介入中 → 已拒绝, 理由必填, 释放本单售后中数量; 裁决后不可再次申请介入</p>
+     *
+     * @param refundId 售后单ID
+     * @param reason   驳回理由
+     */
+    void platformReject(Long refundId, String reason);
 
     /**
      * 售后单状态变更(CAS)并在命中后发布「售后状态变更」事件

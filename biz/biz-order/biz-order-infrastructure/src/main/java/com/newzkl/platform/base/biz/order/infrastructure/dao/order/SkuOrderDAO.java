@@ -52,13 +52,25 @@ public interface SkuOrderDAO extends BaseMapper<SkuOrderDO> {
     int updateSkuRefundingCount(@Param("orderNo") String orderNo, @Param("skuId") Long skuId, @Param("count") Integer count);
 
     /**
-     * SKU售后通过订单处理
-     *         //前提: sku订单只能串行售后
-     *         //将售后中数量移位至已售后数量
-     *         //如果已售后数量 = 购买数量, 则关闭订单
-     * @param skuIdList
+     * SKU 售后通过: 按本售后单数量把售后中移位至已售后, 已售后达到购买数量则置目标态
+     *
+     * <p>同一 SKU 允许多张部分售后并行, 只移位本单数量; 改前已售后 + 本单数量超过购买数量时不更新 (防超退)</p>
+     *
+     * @param skuOrderNo SKU 订单号
+     * @param count      本售后单退款数量
+     * @param toState    全退后的 SKU 状态
+     * @return 影响行数, 0 表示超退被拦截或 SKU 不存在
      */
-    int skuOrderEditForRefundPass(@Param("skuOrderNo") List<String> skuOrderNoList, @Param("toState") OrderEnum.State toState);
+    int skuOrderEditForRefundPass(@Param("skuOrderNo") String skuOrderNo, @Param("count") Integer count, @Param("toState") OrderEnum.State toState);
+
+    /**
+     * SKU 售后关闭/拒绝: 释放本售后单占用的售后中数量
+     *
+     * @param skuOrderNo SKU 订单号
+     * @param count      本售后单数量
+     * @return 影响行数
+     */
+    int skuOrderEditForRefundClose(@Param("skuOrderNo") String skuOrderNo, @Param("count") Integer count);
 
     /**
      * 构建 SKU 订单查询条件

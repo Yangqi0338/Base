@@ -18,6 +18,7 @@ import com.newzkl.platform.base.biz.store.facade.model.StoreGoodsSkuRpcQuery;
 import com.newzkl.platform.base.biz.store.facade.model.UpDownReq;
 import com.newzkl.platform.base.biz.store.model.dto.StoreGoodsDTO;
 import com.newzkl.platform.base.biz.store.model.query.StoreGoodsQuery;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.ApiSkuVO;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
@@ -98,7 +99,7 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
                 detail.setChannelType(spu.getChannelType());
                 detail.setOutSpuId(spu.getChannelType() != null ? String.valueOf(spu.getChannelType().getCode()) : null);
                 detail.setSupplierId(spu.getAccountId());
-                detail.setSpuSupplyPrice(spu.getUnitPrice());
+                // spu.unit_price 是建议零售价, 严禁充当供货价(96-R3); SPU 级供货价在 SKU 信息补足后统一解析
             }
 
             // 补足 SKU 信息
@@ -124,10 +125,30 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
                 }
             }
 
+            // 供货价口径(96-R3): 取 SKU 供货价; 无则退 SPU 审核通过时按 SKU 供货价聚合的最低价;
+            // 两者皆空留 null 由下单侧显式拦截, 不得回退 spu.unit_price(建议零售价)
+            detail.setSpuSupplyPrice(resolveSpuSupplyPrice(detail.getSkuSupplyPrice(),
+                    spu == null ? null : spu.getSupplierPriceBegan()));
+
             result.add(detail);
         }
 
         return result;
+    }
+
+    /**
+     * 解析 SPU 级供货价
+     *
+     * <p>取值口径: SKU 供货价最精确, 优先取; SKU 未配供货价时退 SPU 审核通过时按 SKU 供货价
+     * 聚合的最低供货价({@link ApiSpuVO#getSupplierPriceBegan()}); 两者皆空返回 null,
+     * 由下单侧显式拦截。禁止以建议零售价({@code spu.unit_price})冒充供货价。</p>
+     *
+     * @param skuSupplyPrice      SKU 供货价, 可空
+     * @param spuSupplyPriceBegan SPU 聚合供货价起始, 可空
+     * @return SPU 级供货价, 无可取价时为 null
+     */
+    private static Money resolveSpuSupplyPrice(Money skuSupplyPrice, Money spuSupplyPriceBegan) {
+        return skuSupplyPrice != null ? skuSupplyPrice : spuSupplyPriceBegan;
     }
 
     @Override

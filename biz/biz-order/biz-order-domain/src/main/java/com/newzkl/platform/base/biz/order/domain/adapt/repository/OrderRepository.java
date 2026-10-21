@@ -96,9 +96,23 @@ public interface OrderRepository {
 
     OrderRelationVO orderRelation(String orderNo, Long spuId);
 
-    int skuOrderEditForRefundPass(List<String> skuOrderNoList);
+    /**
+     * SKU 售后通过: 按本售后单数量移位售后中→已售后, 全退置 CLOSE
+     *
+     * @param skuOrderNo SKU 订单号
+     * @param count      本售后单退款数量
+     * @return 影响行数, 0 表示超退被拦截
+     */
+    int skuOrderEditForRefundPass(String skuOrderNo, Integer count);
 
-    int skuOrderEditForRefundClose(List<String> skuOrderNoList);
+    /**
+     * SKU 售后关闭/拒绝: 释放本售后单占用的售后中数量
+     *
+     * @param skuOrderNo SKU 订单号
+     * @param count      本售后单数量
+     * @return 影响行数
+     */
+    int skuOrderEditForRefundClose(String skuOrderNo, Integer count);
 
     int skuOrderSave(SkuOrderDTO sku, SkuOrderQuery skuQuery);
 

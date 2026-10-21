@@ -386,7 +386,7 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void orderBalancePay(AccountEnum.Identity identity, Long... orderIdList) {
+    public void orderBalancePay1(AccountEnum.Identity identity, Long... orderIdList) {
         for (Long orderId : orderIdList) {
             OrderQuery query = new OrderQuery();
             query.setId(orderId);

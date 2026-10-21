@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.order.infrastructure.adapt.repository.order
 
 import cn.hutool.core.bean.copier.CopyOptions;
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
 import com.newzkl.platform.base.biz.order.domain.statemachine.OrderStateMachine;
@@ -277,25 +278,21 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
     }
 
     @Override
-    public int skuOrderEditForRefundPass(List<String> skuOrderNoList) {
-        if (CollUtil.isEmpty(skuOrderNoList)) {
+    public int skuOrderEditForRefundPass(String skuOrderNo, Integer count) {
+        if (StrUtil.isBlank(skuOrderNo) || count == null || count <= 0) {
             return 0;
         }
         // 条件 SQL 内部按"是否全退"决定是否置 CLOSE, 源状态不可知, 仅校验目标态合法
         SkuOrderStateMachine.assertTarget(OrderEnum.State.CLOSE);
-        return skuOrderDAO.skuOrderEditForRefundPass(skuOrderNoList, OrderEnum.State.CLOSE);
+        return skuOrderDAO.skuOrderEditForRefundPass(skuOrderNo, count, OrderEnum.State.CLOSE);
     }
 
     @Override
-    public int skuOrderEditForRefundClose(List<String> skuOrderNoList) {
-        if (CollUtil.isEmpty(skuOrderNoList)) {
+    public int skuOrderEditForRefundClose(String skuOrderNo, Integer count) {
+        if (StrUtil.isBlank(skuOrderNo) || count == null || count <= 0) {
             return 0;
         }
-        SkuOrderQuery query = new SkuOrderQuery();
-        query.setSkuOrderNoList(skuOrderNoList);
-        return skuOrderDAO.update(skuOrderDAO.getLw(query).toUpdate()
-                .set(SkuOrderDO::getRefundingCount, 0)
-        );
+        return skuOrderDAO.skuOrderEditForRefundClose(skuOrderNo, count);
     }
 
     @Override

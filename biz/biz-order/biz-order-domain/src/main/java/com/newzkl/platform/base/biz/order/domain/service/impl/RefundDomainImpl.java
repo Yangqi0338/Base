@@ -28,6 +28,7 @@ import com.newzkl.platform.base.biz.order.model.res.RefundCreateRes;
 import com.newzkl.platform.base.biz.order.model.res.OrderRefundRes;
 import com.newzkl.platform.base.biz.order.model.support.api.StoreRPCVO;
 import com.newzkl.platform.base.biz.order.model.support.api.SupplierRefundVO;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.SupplierOutVO;
@@ -274,7 +275,10 @@ public class RefundDomainImpl implements RefundDomain {
             return null;
         }
         RefundDTO refundEdit = new RefundDTO();
-        refundEdit.setReason(reason);
+        // 拒绝原因落 refund_ext.refuseReason (reason 列是买家申请原因, 且 updateState 不写该列)
+        RefundExt refundExt = copyExt(refund.getRefundExt());
+        refundExt.setRefuseReason(reason);
+        refundEdit.setRefundExt(refundExt);
         refundEdit.setStoreAutoTime(calculateStoreAutoTime());
 
         // 更新售后单状态
@@ -473,22 +477,106 @@ public class RefundDomainImpl implements RefundDomain {
         if (Objects.isNull(refund)) {
             ThrowsException.exception(BaseErrorCode.PARAM, "售后单不存在！");
         }
-        updateState(applyPlatformCommand.getRefundId(), refund.getRefundState(), RefundEnum.State.PLATFORM_ING);
+        RefundExt currentExt = refund.getRefundExt();
+        if (currentExt != null && currentExt.getPlatformResult() != null) {
+            ThrowsException.exception(BaseErrorCode.CUSTOM, "平台已裁决, 不能再次申请平台介入");
+        }
+        // 已拒绝时售后中数量已释放, 重新介入须重新占用, 否则介入期间可再开同 SKU 售后造成超退
+        if (RefundEnum.State.REFUSE == refund.getRefundState()) {
+            occupyRefundingCount(refund);
+        }
+        RefundDTO refundEdit = new RefundDTO();
+        RefundExt refundExt = copyExt(currentExt);
+        refundExt.setPlatformApplyReason(applyPlatformCommand.getApplyReason());
+        refundEdit.setRefundExt(refundExt);
+        updateState(refundEdit, refund.getId(), refund.getRefundState(), RefundEnum.State.PLATFORM_ING);
         localMessageApi.sendRefundOperationRecord(refund, refund.getRefundState(), RefundEnum.State.PLATFORM_ING, RefundEnum.RefundOperateTypeEnum.PLATFORM_WAIT);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void platformExecute(Long refundId, Integer execute) {
+    public RefundAuditRes platformPass(Long refundId, String reason) {
+        RefundDTO refund = requirePlatformIng(refundId);
+        RefundDTO refundEdit = new RefundDTO();
+        RefundExt refundExt = copyExt(refund.getRefundExt());
+        refundExt.setPlatformResult(CommonEnum.YesOrNo.YES);
+        refundExt.setPlatformReason(reason);
+        refundEdit.setRefundExt(refundExt);
+        updateState(refundEdit, refundId, RefundEnum.State.PLATFORM_ING, RefundEnum.State.MONEY_ING);
+        refund.setRefundExt(refundExt);
+        refund.setRefundState(RefundEnum.State.MONEY_ING);
+        localMessageApi.sendRefundOperationRecord(refund, RefundEnum.State.PLATFORM_ING, RefundEnum.State.MONEY_ING, RefundEnum.RefundOperateTypeEnum.PLATFORM_PASS);
+        // 供货商品销售减项(BI): 平台裁决退款即售后成立
+        localMessageApi.publishSupplyGoodsSoldRefund(refund, LocalDateTime.now());
+        List<String> skuOrderNoList = refund.getItem() == null ? new ArrayList<>()
+                : refund.getItem().stream().map(RefundItemVO::getSkuOrderNo).collect(Collectors.toList());
+        return new RefundAuditRes(true, skuOrderNoList, refund, RefundEnum.State.MONEY_ING);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void platformReject(Long refundId, String reason) {
+        if (StrUtil.isBlank(reason)) {
+            ThrowsException.exception(BaseErrorCode.PARAM, "平台驳回须填写理由");
+        }
+        RefundDTO refund = requirePlatformIng(refundId);
+        RefundDTO refundEdit = new RefundDTO();
+        RefundExt refundExt = copyExt(refund.getRefundExt());
+        refundExt.setPlatformResult(CommonEnum.YesOrNo.NO);
+        refundExt.setPlatformReason(reason);
+        refundExt.setRefuseReason(reason);
+        refundEdit.setRefundExt(refundExt);
+        updateState(refundEdit, refundId, RefundEnum.State.PLATFORM_ING, RefundEnum.State.REFUSE);
+        // 释放售后中数量, 否则自动完成 job (refunding_count=0) 永远捞不到该 SKU
+        skuOrderEditForRefundClose(refund.getItem());
+        refund.setRefundExt(refundExt);
+        localMessageApi.sendRefundOperationRecord(refund, RefundEnum.State.PLATFORM_ING, RefundEnum.State.REFUSE, RefundEnum.RefundOperateTypeEnum.PLATFORM_REJECT);
+    }
+
+    /**
+     * 校验售后单存在且处于平台介入中
+     *
+     * @param refundId 售后单ID
+     * @return 售后单
+     */
+    private RefundDTO requirePlatformIng(Long refundId) {
         RefundDTO refund = refundRepository.refund(refundId);
         if (Objects.isNull(refund)) {
             ThrowsException.exception(BaseErrorCode.PARAM, "售后单不存在！");
         }
-        // 平台介入裁决: 0 渠道商原因(驳回) 1 供应商原因(通过)
-        // TODO[platform-execute] 裁决后状态流转与退款/驳回扣款编排待定, 当前仅落操作记录
-        RefundEnum.State toState = execute != null && execute == 1 ? RefundEnum.State.MONEY_ING : RefundEnum.State.REFUSE;
-        updateState(refundId, refund.getRefundState(), toState);
-        localMessageApi.sendRefundOperationRecord(refund, refund.getRefundState(), toState, RefundEnum.RefundOperateTypeEnum.PLATFORM_ING);
+        if (RefundEnum.State.PLATFORM_ING != refund.getRefundState()) {
+            ThrowsException.exception(BaseErrorCode.CUSTOM, "当前售后单不在平台介入中, 无法裁决");
+        }
+        return refund;
+    }
+
+    /**
+     * 重新占用售后中数量(已拒绝后重新申请平台介入)
+     *
+     * @param refund 售后单
+     */
+    private void occupyRefundingCount(RefundDTO refund) {
+        if (CollUtil.isEmpty(refund.getItem())) {
+            return;
+        }
+        for (RefundItemVO refundItem : refund.getItem()) {
+            int count = orderRepository.updateSkuRefundingCount(refund.getOrderNo(), refundItem.getSkuId(), refundItem.getCount());
+            if (count != 1) {
+                ThrowsException.exception(RefundErrorCode.SKU_REFUNDING_COUNT);
+            }
+        }
+    }
+
+    /**
+     * 复制售后扩展信息
+     *
+     * <p>状态变更按整列写 refund_ext, 必须在原值上改, 否则店铺名/供应商名等已有字段被清空</p>
+     *
+     * @param source 原扩展信息, 可为 null
+     * @return 新对象
+     */
+    static RefundExt copyExt(RefundExt source) {
+        return source == null ? new RefundExt() : TransferUtils.transfer(source, RefundExt.class);
     }
 
     @Override
@@ -525,8 +613,13 @@ public class RefundDomainImpl implements RefundDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void skuOrderEditForRefundClose(List<RefundItemVO> item) {
-        List<String> skuOrderNoList = item.stream().map(RefundItemVO::getSkuOrderNo).toList();
-        orderRepository.skuOrderEditForRefundClose(skuOrderNoList);
+        if (CollUtil.isEmpty(item)) {
+            return;
+        }
+        // 只释放本售后单占用的数量: 同 SKU 可能还有其它部分售后在途, 不能整行清零
+        for (RefundItemVO refundItem : item) {
+            orderRepository.skuOrderEditForRefundClose(refundItem.getSkuOrderNo(), refundItem.getCount());
+        }
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.order.model.vo;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import lombok.Data;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 
@@ -47,4 +48,21 @@ public class RefundExt implements Serializable {
      * 来源订单状态
      */
     private OrderEnum.State fromOrderState;
+
+    /**
+     * 申请平台介入原因
+     */
+    private String platformApplyReason;
+
+    /**
+     * 平台裁决结果
+     *
+     * @ext YES 通过(供应商原因, 退款) / NO 驳回(渠道商原因); null 表示未裁决, 裁决后不可再次申请介入
+     */
+    private CommonEnum.YesOrNo platformResult;
+
+    /**
+     * 平台裁决说明
+     */
+    private String platformReason;
 }

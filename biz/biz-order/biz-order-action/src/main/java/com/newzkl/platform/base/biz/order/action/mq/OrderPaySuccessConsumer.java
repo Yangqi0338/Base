@@ -37,7 +37,7 @@ public class OrderPaySuccessConsumer extends AbstractMessageMQPushConsumer<Goods
         log.info("商品订单支付成功消费, 订单ID: {}", orderId);
 
         // 1. 渠道商余额支付编排(扣库存/扣采购金/外部供应链下单), 钱包主体按支付单身份区分 CHANNEL/MMT_CHANNEL
-        orderService.orderBalancePay(message.getIdentity(), orderId);
+        orderService.orderBalancePay1(message.getIdentity(), orderId);
 
         // 3. 门店客户支付事件 —— 待接线: biz-order → biz-store 支付出站端口未建, 能力齐后补(deferred)
         log.warn("storeAccountPayEvent 待接线(biz-order→store port 未建), 订单ID: {}", orderId);

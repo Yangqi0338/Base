@@ -485,8 +485,16 @@ public class SettleDomainImpl implements SettleDomain {
         Map<Integer, List<SettleOrderItemCommand>> bySource = commands.stream()
                 .collect(Collectors.groupingBy(item -> item.getItemSource() == null ? SOURCE_GOODS : item.getItemSource()));
         for (Map.Entry<Integer, List<SettleOrderItemCommand>> entry : bySource.entrySet()) {
-            Long refundId = SOURCE_REVERSE == entry.getKey() ? firstRefundId(entry.getValue()) : null;
-            settleRepository.settleOrderItemDeleteBySource(settleOrder.getId(), entry.getKey(), refundId);
+            boolean goodsBySku = SOURCE_GOODS == entry.getKey()
+                    && entry.getValue().stream().allMatch(item -> item.getSkuId() != null);
+            if (goodsBySku) {
+                // 商品明细按 SKU 增量替换: 拆单发货/分批收货完成时, 后一批不能覆盖前一批 SKU 明细
+                entry.getValue().stream().map(SettleOrderItemCommand::getSkuId).distinct()
+                        .forEach(skuId -> settleRepository.settleOrderItemDeleteBySku(settleOrder.getId(), skuId));
+            } else {
+                Long refundId = SOURCE_REVERSE == entry.getKey() ? firstRefundId(entry.getValue()) : null;
+                settleRepository.settleOrderItemDeleteBySource(settleOrder.getId(), entry.getKey(), refundId);
+            }
             List<SettleOrderItem> items = new ArrayList<>();
             for (SettleOrderItemCommand command : entry.getValue()) {
                 SettleOrderItem item = new SettleOrderItem();

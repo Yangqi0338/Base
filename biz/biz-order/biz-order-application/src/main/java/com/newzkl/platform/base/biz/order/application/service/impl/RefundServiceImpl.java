@@ -192,7 +192,7 @@ public class RefundServiceImpl implements RefundService {
         localMessageApi.sendRefundPassMessage(refund, LocalDateTime.now());
         //SKU订单售后通过通知订单: 统一改 SKU/主单状态并投 order/sku 状态事件
         if(ObjectUtil.isNotEmpty(refundAuditRes.getSkuOrderNoList())){
-            orderDomain.orderRefundUpdateState(refund.getOrderNo(), refundAuditRes.getSkuOrderNoList());
+            orderDomain.orderRefundUpdateState(refund.getOrderNo(), refund.getItem());
         }
     }
 
@@ -224,7 +224,7 @@ public class RefundServiceImpl implements RefundService {
 
         //SKU订单售后通过通知订单: 统一改 SKU/主单状态并投 order/sku 状态事件
         if(ObjectUtil.isNotEmpty(refundAuditRes.getSkuOrderNoList())){
-            orderDomain.orderRefundUpdateState(refund.getOrderNo(), refundAuditRes.getSkuOrderNoList());
+            orderDomain.orderRefundUpdateState(refund.getOrderNo(), refund.getItem());
         }
     }
 
@@ -303,5 +303,18 @@ public class RefundServiceImpl implements RefundService {
         }
         RefundDTO refund = refundAuditRes.getRefund();
         localMessageApi.sendRefundOperationRecord(refund, RefundEnum.State.RECEIVE_WAIT, refund.getRefundState(), RefundEnum.RefundOperateTypeEnum.SUPPLIER_CONFIRM_RECEIPT);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void platformAudit(Long refundId, boolean pass, String reason) {
+        if (!pass) {
+            refundDomain.platformReject(refundId, reason);
+            return;
+        }
+        RefundAuditRes refundAuditRes = refundDomain.platformPass(refundId, reason);
+        doRefundPassForChannel(refundAuditRes);
+        localMessageApi.sendRefundOperationRecord(refundAuditRes.getRefund(), RefundEnum.State.MONEY_ING,
+                RefundEnum.State.SUCCESS, RefundEnum.RefundOperateTypeEnum.REFUND_MONEY_SUCCESS);
     }
 }

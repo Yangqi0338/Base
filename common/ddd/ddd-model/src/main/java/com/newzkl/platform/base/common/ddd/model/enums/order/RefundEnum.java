@@ -131,7 +131,11 @@ public class RefundEnum {
         /** 申请平台介入 */
         PLATFORM_WAIT(16, "申请平台介入"),
         /** 平台介入中 */
-        PLATFORM_ING(17, "平台介入中");
+        PLATFORM_ING(17, "平台介入中"),
+        /** 平台裁决通过 */
+        PLATFORM_PASS(18, "平台裁决通过"),
+        /** 平台裁决驳回 */
+        PLATFORM_REJECT(19, "平台裁决驳回");
 
         /**
          * 操作类型编码

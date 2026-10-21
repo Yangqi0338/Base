@@ -15,6 +15,9 @@ public class HuiFuPayNotifyRes extends HuiFuTradeRes implements Serializable {
      */
     private String trans_stat;
 
+    /** 汇付成功交易金额, 单位为元。 */
+    private String trans_amt;
+
     public boolean isSuccess() {
         return SUCCESS.equals(this.trans_stat);
     }

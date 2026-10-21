@@ -47,7 +47,16 @@ public class OrderConfigVO implements Serializable {
     private Integer autoReceive;
 
     /**
+     * 订单收货后自动完成天数
+     *
+     * @ext 可空(旧字典无此键), 未配置时回退 notRefund, 再缺省 7 天
+     */
+    private Integer autoComplete;
+
+    /**
      * 订单收货后无法售后天数
+     *
+     * @ext 旧口径保留兼容, autoComplete/autoCloseRefund 缺省时回退此值
      */
     @NotNull(message = "notRefund?")
     private Integer notRefund;
@@ -57,6 +66,13 @@ public class OrderConfigVO implements Serializable {
      */
     @NotNull(message = "autoAgreeRefund?")
     private Integer autoAgreeRefund;
+
+    /**
+     * 售后待填物流或已拒绝后超时自动关闭天数
+     *
+     * @ext 可空(旧字典无此键), 未配置时回退 notRefund, 再缺省 7 天
+     */
+    private Integer autoCloseRefund;
 
     /**
      * 虚拟销量最小值

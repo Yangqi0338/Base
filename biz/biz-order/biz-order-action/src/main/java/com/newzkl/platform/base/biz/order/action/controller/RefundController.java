@@ -124,15 +124,23 @@ public class RefundController {
         return PlatformResult.success();
     }
     /**
-     * 平台介入处理
-     * @param platformExecute
-     * @return
+     * 平台介入裁决
+     *
+     * <p>仅平台管理端可调; 通过 = 退款打款 + 结算联动 + 订单收敛, 驳回 = 已拒绝 + 释放售后中数量(理由必填)</p>
+     *
+     * @param platformExecute 裁决参数
+     * @return 空
      */
     @PostMapping("platformExecute")
     @FuncPermission("平台介入处理")
     @ApiPending
     public PlatformResult<Void> platformExecute(@Validated @RequestBody RefundCmd.PlatformExecute platformExecute) {
-        refundDomain.platformExecute(platformExecute.getRefundId(), platformExecute.getExecute());
+        // @FuncPermission 全局未生效, 裁决涉及资金, 显式限定平台管理端
+        if (AccountEnum.Client.ADMIN != SecurityUtils.getClient()) {
+            ThrowsException.exception(BaseErrorCode.NOT_SERVICE);
+        }
+        refundService.platformAudit(platformExecute.getRefundId(),
+                Integer.valueOf(1).equals(platformExecute.getExecute()), platformExecute.getReason());
         return PlatformResult.success();
     }
     /**

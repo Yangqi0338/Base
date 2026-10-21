@@ -170,6 +170,14 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
     }
 
     @Override
+    public List<StoreGoodsDTO> queryDistributionsByIds(Long channelId, List<Long> idList) {
+        if (channelId == null || CollUtil.isEmpty(idList)) {
+            return new ArrayList<>();
+        }
+        return TransferUtils.transfers(storeGoodsDAO.queryDistributionsByIds(channelId, idList), StoreGoodsDTO.class);
+    }
+
+    @Override
     public void recommendationGoods(Long id) {
         StoreGoodsDO distributionDO = new StoreGoodsDO();
         distributionDO.setId(id);

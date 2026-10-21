@@ -409,6 +409,7 @@ public class HuiFuMethod {
         cardInfo.setCert_type("00");
         cardInfo.setCert_no(request.getCertNo());
         cardInfo.setCert_validity_type(request.getCertValidType());
+        cardInfo.setCert_validity_type(request.getCertValidType());
         cardInfo.setCert_begin_date(request.getCertBeginDate());
         cardInfo.setCert_end_date(request.getCertEndDate());
         req.setCard_info(cardInfo);
@@ -469,6 +470,9 @@ public class HuiFuMethod {
      * 装饰金额
      */
     public static String decorateAmount(Money money) {
+        if (money == null) {
+            return "0.01";
+        }
         BigDecimal amount = money.getAmount();
         // 非生产走逻辑
         if (SecurityContextHolder.isDev()) {

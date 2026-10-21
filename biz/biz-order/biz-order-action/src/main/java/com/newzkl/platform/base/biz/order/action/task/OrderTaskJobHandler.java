@@ -25,6 +25,7 @@ import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
 import com.newzkl.platform.base.biz.order.model.vo.RefundExt;
 import com.newzkl.platform.base.biz.order.model.vo.SkuOrderVO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
@@ -38,7 +39,6 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 import java.util.*;
-import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
@@ -62,6 +62,85 @@ public class OrderTaskJobHandler {
     private final RefundDomain refundDomain;
 
     private static final String SUCCESS = "SUCCESS";
+
+    /**
+     * 订单自动流转配置缺省天数(字典未配置时兜底)
+     */
+    static final int DEFAULT_ORDER_CONFIG_DAYS = 7;
+
+    /**
+     * 订单自动流转配置项
+     */
+    enum OrderConfigItem {
+        /** 发货后自动收货 */
+        AUTO_RECEIVE,
+        /** 收货后自动完成 */
+        AUTO_COMPLETE,
+        /** 售后申请后自动同意 */
+        AUTO_AGREE_REFUND,
+        /** 售后待填物流/已拒绝后超时自动关闭 */
+        AUTO_CLOSE_REFUND
+    }
+
+    /**
+     * 解析订单自动流转天数
+     *
+     * <p>各 job 取各自独立配置项, 新项缺省回退旧 {@code notRefund}, 再缺省 {@link #DEFAULT_ORDER_CONFIG_DAYS};
+     * 自动收货无旧口径, 直接缺省。2026-10-20 签字: 拆 4 个独立配置, 不再互相借用语义不符的配置项</p>
+     *
+     * @param config 订单配置, 可为 null
+     * @param item   配置项
+     * @return 天数
+     */
+    static int resolveConfigDays(OrderConfigVO config, OrderConfigItem item) {
+        if (config == null) {
+            return DEFAULT_ORDER_CONFIG_DAYS;
+        }
+        Integer value = switch (item) {
+            case AUTO_RECEIVE -> config.getAutoReceive();
+            case AUTO_COMPLETE -> config.getAutoComplete();
+            case AUTO_AGREE_REFUND -> config.getAutoAgreeRefund();
+            case AUTO_CLOSE_REFUND -> config.getAutoCloseRefund();
+        };
+        if (value != null) {
+            return value;
+        }
+        if (item != OrderConfigItem.AUTO_RECEIVE && config.getNotRefund() != null) {
+            return config.getNotRefund();
+        }
+        return DEFAULT_ORDER_CONFIG_DAYS;
+    }
+
+    /**
+     * 读取订单配置, 字典缺失或加载异常返回 null 交 {@link #resolveConfigDays} 兜底
+     *
+     * @return 订单配置, 读取失败返回 null
+     */
+    private OrderConfigVO loadOrderConfigQuietly() {
+        try {
+            return orderConfig.get(DictEnum.Key.ORDER_CONFIG);
+        } catch (Exception e) {
+            log.warn("订单配置读取失败, 自动流转任务使用缺省天数", e);
+            return null;
+        }
+    }
+
+    /**
+     * 计算 job 截止时间: dev 环境固定 7 分钟, 其余按配置天数
+     *
+     * @param item 配置项
+     * @return 截止时间
+     */
+    private LocalDateTime offsetByConfig(OrderConfigItem item) {
+        Date date = new Date();
+        DateTime offsetDate;
+        if (isDev()) {
+            offsetDate = DateUtil.offset(date, DateField.MINUTE, -7);
+        } else {
+            offsetDate = DateUtil.offset(date, DateField.HOUR, -24 * resolveConfigDays(loadOrderConfigQuietly(), item));
+        }
+        return DateUtil.toLocalDateTime(offsetDate);
+    }
 
     LoadingCache<DictEnum.Key, OrderConfigVO> orderConfig = CacheBuilder.newBuilder()
             .maximumSize(20)
@@ -103,16 +182,8 @@ public class OrderTaskJobHandler {
      */
     //@Scheduled(cron = "0 0/1 * * * ? ")
     @XxlJob("orderReceive")
-    public ReturnT<String> orderReceive(String param) throws ExecutionException {
-        Date date = new Date();
-        DateTime offsetDate = null;
-        if(isDev()){
-            offsetDate = DateUtil.offset(date, DateField.MINUTE, -7);
-        }else {
-            Integer autoReceive = orderConfig.get(DictEnum.Key.ORDER_CONFIG).getAutoReceive();
-            offsetDate = DateUtil.offset(date, DateField.HOUR, -24 * autoReceive);
-        }
-        LocalDateTime offsetLocalDate = DateUtil.toLocalDateTime(offsetDate);
+    public ReturnT<String> orderReceive(String param) {
+        LocalDateTime offsetLocalDate = offsetByConfig(OrderConfigItem.AUTO_RECEIVE);
         //待收货,超过发货时间*天,无售后
         SkuOrderQuery orderQuery = new SkuOrderQuery();
         orderQuery.setOrderState(OrderEnum.State.WAIT_RECEIVE);
@@ -135,16 +206,8 @@ public class OrderTaskJobHandler {
      */
     //@Scheduled(cron = "0 0/1 * * * ? ")
     @XxlJob("orderComplete")
-    public ReturnT<String> orderComplete(String param) throws ExecutionException {
-        Date date = new Date();
-        DateTime offsetDate = null;
-        if(isDev()){
-            offsetDate = DateUtil.offset(date, DateField.MINUTE, -7);
-        }else {
-            Integer notRefund = orderConfig.get(DictEnum.Key.ORDER_CONFIG).getNotRefund();
-            offsetDate = DateUtil.offset(date, DateField.HOUR, -24 * notRefund);
-        }
-        LocalDateTime offsetLocalDate = DateUtil.toLocalDateTime(offsetDate);
+    public ReturnT<String> orderComplete(String param) {
+        LocalDateTime offsetLocalDate = offsetByConfig(OrderConfigItem.AUTO_COMPLETE);
         //已收货, 超过发货时间*天, 无售后
         SkuOrderQuery orderQuery = new SkuOrderQuery();
         orderQuery.setOrderState(OrderEnum.State.DOWN_RECEIVE);
@@ -192,17 +255,9 @@ public class OrderTaskJobHandler {
      */
     //@Scheduled(cron = "0 0/1 * * * ? ")
     @XxlJob("refundAgree")
-    public ReturnT<String> refundAgree(String param) throws ExecutionException {
-        Date date = new Date();
-        DateTime offsetDate = null;
-        if(isDev()){
-            offsetDate = DateUtil.offset(date, DateField.MINUTE, -7);
-        }else {
-            Integer notRefund = orderConfig.get(DictEnum.Key.ORDER_CONFIG).getNotRefund();
-            offsetDate = DateUtil.offset(date, DateField.HOUR, -24 * notRefund);
-        }
-        LocalDateTime offsetLocalDate = DateUtil.toLocalDateTime(offsetDate);
-        //已收货, 超过发货时间*天, 无售后
+    public ReturnT<String> refundAgree(String param) {
+        LocalDateTime offsetLocalDate = offsetByConfig(OrderConfigItem.AUTO_AGREE_REFUND);
+        //待审核/待确认收货, 状态停留超过 N 天
         RefundQuery refundQuery = new RefundQuery();
         refundQuery.setRefundStateList(Arrays.asList(
                 RefundEnum.State.CHANNEL_WAIT,
@@ -211,13 +266,11 @@ public class OrderTaskJobHandler {
         refundQuery.setStateTimeLess(offsetLocalDate);
         List<RefundDTO> refundVOList = refundRepository.page(refundQuery).getRecords();
         for (RefundDTO refundVO : refundVOList) {
-            if(RefundEnum.State.CHANNEL_WAIT == refundVO.getRefundState()){
-                refundService.audit(AccountEnum.Identity.CHANNEL, refundVO.getId(), null, CommonEnum.YesOrNo.YES, "系统自动审核", true);
-            }else if(RefundEnum.State.SUPPLIER_WAIT == refundVO.getRefundState()){
-                refundService.audit(AccountEnum.Identity.SUPPLIER, refundVO.getId(), null, CommonEnum.YesOrNo.YES, null, true);
-            }else if(RefundEnum.State.RECEIVE_WAIT == refundVO.getRefundState()){
-                refundDomain.confirmRefundFreight(refundVO.getId());
-                localMessageApi.sendRefundOperationRecord(refundVO, RefundEnum.State.RECEIVE_WAIT, RefundEnum.State.RECEIVE_WAIT, RefundEnum.RefundOperateTypeEnum.SUPPLIER_CONFIRM_RECEIPT);
+            // 单条失败只记日志, 不中断整批(避免一张脏单卡死所有超时售后)
+            try {
+                autoAgreeRefund(refundVO);
+            } catch (Exception e) {
+                log.error("售后超时自动同意失败, refundId={}", refundVO.getId(), e);
             }
         }
         log.info("自动售后同意");
@@ -228,19 +281,10 @@ public class OrderTaskJobHandler {
      * 售后单 待提交物流 已拒绝 超时自动关闭
      * @param param
      * @return
-     * @throws ExecutionException
      */
     @XxlJob("refundOrderClose")
-    public ReturnT<String> refundOrderClose(String param) throws ExecutionException {
-        Date date = new Date();
-        DateTime offsetDate = null;
-        if(isDev()){
-            offsetDate = DateUtil.offset(date, DateField.MINUTE, -7);
-        }else {
-            Integer notRefund = orderConfig.get(DictEnum.Key.ORDER_CONFIG).getAutoAgreeRefund();
-            offsetDate = DateUtil.offset(date, DateField.HOUR, -24 * notRefund);
-        }
-        LocalDateTime offsetLocalDate = DateUtil.toLocalDateTime(offsetDate);
+    public ReturnT<String> refundOrderClose(String param) {
+        LocalDateTime offsetLocalDate = offsetByConfig(OrderConfigItem.AUTO_CLOSE_REFUND);
         //待提交物流 和 已拒绝 但未关闭的订单
         RefundQuery refundQuery = new RefundQuery();
         refundQuery.setRefundStateList(Arrays.asList(RefundEnum.State.REFUSE,RefundEnum.State.FREIGHT_WAIT));
@@ -248,20 +292,40 @@ public class OrderTaskJobHandler {
         List<RefundDTO> refundVOList = refundRepository.page(refundQuery).getRecords();
         for (RefundDTO refundVO : refundVOList) {
             RefundDTO refundEdit = new RefundDTO();
-            RefundExt refundExt = new RefundExt();
+            // 在原扩展信息上改: refund_ext 整列写, 新建对象会清空店铺名/供应商名等
+            RefundExt refundExt = refundVO.getRefundExt() == null ? new RefundExt()
+                    : TransferUtils.transfer(refundVO.getRefundExt(), RefundExt.class);
             refundExt.setCloseReason("超时系统自动关闭");
             refundEdit.setRefundExt(refundExt);
             // 状态变更与退款状态事件统一走领域方法
             try {
                 refundDomain.updateState(refundEdit, refundVO.getId(), refundVO.getRefundState(), RefundEnum.State.CLOSE);
                 refundDomain.skuOrderEditForRefundClose(refundVO.getItem());
-                localMessageApi.sendRefundOperationRecord(refundVO, RefundEnum.State.CHANNEL_WAIT, RefundEnum.State.CHANNEL_WAIT, RefundEnum.RefundOperateTypeEnum.BUYER_TIMEOUT_CLOSE);
+                localMessageApi.sendRefundOperationRecord(refundVO, refundVO.getRefundState(), RefundEnum.State.CLOSE, RefundEnum.RefundOperateTypeEnum.BUYER_TIMEOUT_CLOSE);
                 log.info("当前售后单（商家拒绝）超时自动关闭：{}",refundVO.getId());
             }catch (Exception e) {
-                log.error("售后单操作错误{}", e.getMessage());
+                log.error("售后超时自动关闭失败, refundId={}", refundVO.getId(), e);
             }
         }
 
         return new ReturnT<>(SUCCESS);
+    }
+
+    /**
+     * 单张售后超时自动同意
+     *
+     * <p>待渠道商/供应商审核 → 按对应身份自动审核通过; 待确认收货 → 走供应商确认收货全链
+     * (退款打款 + 结算联动 + 订单收敛), 不能只改到退款中, 否则售后单永久卡在 MONEY_ING</p>
+     *
+     * @param refund 超时售后单
+     */
+    void autoAgreeRefund(RefundDTO refund) {
+        if (RefundEnum.State.CHANNEL_WAIT == refund.getRefundState()) {
+            refundService.audit(AccountEnum.Identity.CHANNEL, refund.getId(), null, CommonEnum.YesOrNo.YES, "系统自动审核", true);
+        } else if (RefundEnum.State.SUPPLIER_WAIT == refund.getRefundState()) {
+            refundService.audit(AccountEnum.Identity.SUPPLIER, refund.getId(), null, CommonEnum.YesOrNo.YES, null, true);
+        } else if (RefundEnum.State.RECEIVE_WAIT == refund.getRefundState()) {
+            refundService.supplierConfirmRefundFreight(refund.getId());
+        }
     }
 }

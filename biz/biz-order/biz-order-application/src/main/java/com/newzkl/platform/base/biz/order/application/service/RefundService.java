@@ -38,4 +38,16 @@ public interface RefundService {
     void audit(AccountEnum.Identity identity, Long refundId, String orderNo, CommonEnum.YesOrNo execute, String reason, boolean isAudit);
 
     void supplierConfirmRefundFreight(Long refundId);
+
+    /**
+     * 平台介入裁决
+     *
+     * <p>通过: 平台介入中 → 退款中, 复用供应商审核通过的打款链 (C 端退款 + 渠道商毛利返还 + 结算联动 + 订单收敛);
+     * 驳回: 平台介入中 → 已拒绝, 理由必填, 释放售后中数量</p>
+     *
+     * @param refundId 售后单ID
+     * @param pass     true=通过(供应商原因) false=驳回(渠道商原因)
+     * @param reason   裁决说明, 驳回时必填
+     */
+    void platformAudit(Long refundId, boolean pass, String reason);
 }

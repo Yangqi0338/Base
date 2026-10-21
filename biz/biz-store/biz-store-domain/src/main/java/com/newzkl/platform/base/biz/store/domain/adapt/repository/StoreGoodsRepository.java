@@ -66,6 +66,18 @@ public interface StoreGoodsRepository {
     Long queryGoodsIdById(Long id, Long channelId);
 
     /**
+     * 按渠道商与铺货记录主键批量查询铺货行
+     *
+     * <p>批量改价/上下架入参只带铺货记录主键, 不带数据类型, 需按主键回查出真实父子关系与当前状态,
+     * 查询按渠道商限定归属, 只返回调用方名下仍有效的铺货行</p>
+     *
+     * @param channelId 渠道商账号ID, 不能为空
+     * @param idList    铺货记录主键集合
+     * @return 命中的铺货行, 恒非 null
+     */
+    List<StoreGoodsDTO> queryDistributionsByIds(Long channelId, List<Long> idList);
+
+    /**
      * 渠道商取消选品
      *
      * <p>按商品ID + 渠道商逻辑删除该商品的全部铺货记录(含SPU与SKU级), 无状态与销量限制</p>

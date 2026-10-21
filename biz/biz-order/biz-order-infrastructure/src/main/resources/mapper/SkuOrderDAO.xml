@@ -36,17 +36,23 @@
         and `count` &gt;= `refunding_count` + #{count} + `refunded_count`
     </update>
 
-    <!-- MySQL SET 从左到右求值, order_state 的 if 用的是更新后的 refunded_count, 与源侧一致 -->
+    <!-- 按本售后单数量移位(多张部分售后可并行, 不能整行搬运 refunding_count);
+         MySQL SET 从左到右求值, order_state 的 if 用的是更新后的 refunded_count;
+         where 用改前 refunded_count 防超退 -->
     <update id="skuOrderEditForRefundPass">
         update sku_order t set
-            t.refunded_count = t.refunded_count + t.refunding_count,
-            t.refunding_count = 0,
-            t.order_state = if(t.refunded_count + t.refunding_count = t.`count`, #{toState}, t.order_state)
-        where
-            t.`sku_order_no` in
-        <foreach collection="skuOrderNo" item="item" separator="," close=")" open="(">
-            #{item,jdbcType=VARCHAR}
-        </foreach>
+            t.refunded_count = t.refunded_count + #{count},
+            t.refunding_count = greatest(t.refunding_count - #{count}, 0),
+            t.order_state = if(t.refunded_count &gt;= t.`count`, #{toState}, t.order_state)
+        where t.`sku_order_no` = #{skuOrderNo}
+          and t.refunded_count + #{count} &lt;= t.`count`
+    </update>
+
+    <!-- 售后关闭/拒绝: 只释放本售后单占用的售后中数量 -->
+    <update id="skuOrderEditForRefundClose">
+        update sku_order t set
+            t.refunding_count = greatest(t.refunding_count - #{count}, 0)
+        where t.`sku_order_no` = #{skuOrderNo}
     </update>
 
 </mapper>

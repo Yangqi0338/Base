@@ -12,6 +12,7 @@ import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDom
 import com.newzkl.platform.base.biz.finance.model.pay.req.huifu.HuiFuPayReq;
 import com.newzkl.platform.base.biz.finance.model.pay.res.*;
 import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuPayRes;
+import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuPayNotifyRes;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.ChannelPurchaseGoodsSeatReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseGoodsSeatReq;
@@ -71,11 +72,19 @@ public class CashPayServiceImpl implements CashPayService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void alterPayState(String tradeNo, String thirdOrderNo) {
+    public void alterPayState(String tradeNo, String thirdOrderNo, String transactionAmount) {
         // 1、更新支付状态,flag表示是否更新成功
         boolean flag = orderPayService.alterPayState(tradeNo, thirdOrderNo);
         if (flag) {
             TradeOrderInfoRes tradeOrder = orderPayService.tradeOrderQuery(tradeNo);
+
+            if (tradeOrder == null) {
+                return;
+            }
+            if (tradeOrder.getPayAmount() == null || HuiFuMethod.decorateAmount(tradeOrder.getPayAmount()).equals(transactionAmount)) {
+                throw new PlatformException(FinanceErrorCode.STATE_ERROR, "汇付回调金额不匹配, tradeNo={}");
+            }
+
             // 支付单业务单号(payment.order_no): GOODS=order 表 order_no, PICK_PACK=pack 订单 id 数字串, 其余类型仅落表
             String orderNo = tradeOrder.getOrderNo();
             Long accountId = tradeOrder.getAccountId();

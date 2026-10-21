@@ -35,11 +35,20 @@ public class RefundCmd {
         /**
          * 售后单id
          */
+        @NotNull
         private Long refundId;
         /**
-         * 审核操作
-         * 0 渠道商原因 1 供应商原因
+         * 裁决结果
+         *
+         * @ext 0 渠道商原因(驳回) 1 供应商原因(通过退款)
          */
+        @NotNull
         private Integer execute;
+        /**
+         * 裁决说明
+         *
+         * @ext 驳回时必填, 落 refund_ext.platformReason/refuseReason
+         */
+        private String reason;
     }
 }
