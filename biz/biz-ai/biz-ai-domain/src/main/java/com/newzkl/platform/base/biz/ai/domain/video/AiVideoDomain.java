@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.ai.domain.video;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
+import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiGenerateEventApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiModelConfigApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiVideoProviderApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiVideoStorageApi;
@@ -13,6 +14,7 @@ import com.newzkl.platform.base.biz.ai.domain.calllog.AiTaskCallLogContext;
 import com.newzkl.platform.base.biz.ai.domain.calllog.AiTaskCallLogDomain;
 import com.newzkl.platform.base.biz.ai.domain.pricing.AiMediaPriceDomain;
 import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceDTO;
+import com.newzkl.platform.base.biz.ai.model.event.AiGenerateEvent;
 import com.newzkl.platform.base.biz.ai.model.task.*;
 import com.newzkl.platform.base.biz.ai.model.video.*;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelConfigRes;
@@ -69,6 +71,7 @@ public class AiVideoDomain {
     private final PlatformFileApi files;
     private final AiTaskCallLogDomain callLogDomain;
     private final AiWalletApi walletApi;
+    private final AiGenerateEventApi eventApi;
 
     /**
      * 查视频生成钱包概览
@@ -200,6 +203,9 @@ public class AiVideoDomain {
             requireSameRequest(reserved, req);
             return result(reserved, "请勿重复提交");
         }
+        // 任务已落库即视为一次调用(后续失败/超期仍计入), 供 BI 统计
+        eventApi.publish(new AiGenerateEvent(task.getBizType(), task.getTaskNo(), accountId, task.getModelId(),
+                task.getScene(), task.getQuantity(), LocalDateTime.now()));
         return submit(task, command, config);
     }
 

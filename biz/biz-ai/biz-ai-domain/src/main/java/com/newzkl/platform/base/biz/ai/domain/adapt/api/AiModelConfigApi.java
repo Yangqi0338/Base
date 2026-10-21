@@ -30,6 +30,13 @@ public interface AiModelConfigApi {
     List<AiModelConfigRes> availableModels(AiEnum.ModelType type);
 
     /**
+     * 统计运行中的生成类模型数量(生图 + 生视频)
+     *
+     * @return 运行中模型总数, 无模型返回 0
+     */
+    int runningGenerationModelCount();
+
+    /**
      * 按模型 ID 批量取模型名称
      *
      * @param ids 模型 ID 集合

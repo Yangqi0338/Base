@@ -12,6 +12,7 @@ import com.newzkl.platform.base.biz.ai.model.model.AiModelDTO;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelPageQuery;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneQuery;
+import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.RequiredArgsConstructor;
@@ -91,6 +92,14 @@ public class AiModelRepositoryImpl extends RepositorySupport implements AiModelR
         query.setPageSize(100);
         query.setModelType(type);
         return page(query);
+    }
+
+    @Override
+    public int countRunningByType(AiEnum.ModelType type) {
+        BaseLambdaQueryWrapper<AiModelDO> wrapper = new BaseLambdaQueryWrapper<>(AiModelDO.class);
+        wrapper.eq(AiModelDO::getModelType, type.name());
+        wrapper.eq(AiModelDO::getStatus, RUNNING);
+        return Math.toIntExact(modelDAO.selectCount(wrapper));
     }
 
     @Override

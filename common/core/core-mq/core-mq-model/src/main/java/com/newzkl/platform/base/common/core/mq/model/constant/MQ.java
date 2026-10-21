@@ -185,6 +185,11 @@ public interface MQ {
         String ORDER_SETTLE_DONE = "order:settle:done";
         String ORDER_SETTLE_DONE_BI_MESSAGE = "order-settle-done-bi-message";
         /**
+         * AI 生成任务:生图/生视频任务创建成功后投递(一次任务一条, 供 BI 统计调用次数与生成内容数量)
+         */
+        String AI_GENERATE_EVENT = "ai:generate";
+        String AI_GENERATE_BI_MESSAGE = "ai-generate-bi-message";
+        /**
          * 证书中心:证书签发(六类证书模板统一投递, 负载含证书编号 certNo)
          *
          * <p>预留 tag: 证书业务落地后由签发动作投递, 上链存证节点已按此 tag 预埋</p>

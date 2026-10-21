@@ -36,6 +36,12 @@ public class AiModelConfigApiImpl implements AiModelConfigApi {
     }
 
     @Override
+    public int runningGenerationModelCount() {
+        return repository.countRunningByType(AiEnum.ModelType.IMAGE)
+                + repository.countRunningByType(AiEnum.ModelType.VIDEO);
+    }
+
+    @Override
     public AiModelSceneDTO requireImageScene(Long modelId, String sceneCode) {
         AiEnum.ModelSceneCode code;
         try {
