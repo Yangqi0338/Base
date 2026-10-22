@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.ai.model.enums;
 import com.baomidou.mybatisplus.annotation.EnumValue;
 import com.fasterxml.jackson.annotation.JsonValue;
 import com.newzkl.platform.base.common.core.model.enums.IEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
@@ -22,9 +23,9 @@ public class AiEnum {
     @AllArgsConstructor
     public enum AgentType implements IEnum<Integer> {
 
-        /** 经营助手（各身份通用，查数据库生成报表） */
+        /** 经营助手（平台/渠道商/供应商三端通用，查数据库生成报表） */
         BI_ASSISTANT(1, "bi", "经营助手",
-                "你好，我是经营助手。你可以用自然语言问我经营数据，比如「本月各品类销售额排行」「上周新增供应商数量」，我会生成报表并解读。"),
+                "你好，我是经营助手。你可以用自然语言问我经营数据，我会生成报表并解读。"),
         /** 选品助手（渠道商） */
         SELECTION(2, "selection", "选品助手",
                 "你好，我是选品助手。告诉我你的目标客群、品类方向或价格带，比如「适合学生党的百元内夏季 T 恤」，我会从商品库检索并给出推荐。"),
@@ -66,6 +67,26 @@ public class AiEnum {
                 if (t.pathPrefix.equalsIgnoreCase(prefix)) return t;
             }
             return null;
+        }
+
+        /**
+         * 按客户端取静态开场白
+         *
+         * <p>经营助手三端可用且可查数据不同，按端给出对应示例；其余 Agent 与未识别端回落通用开场白</p>
+         *
+         * @param client 当前客户端
+         * @return 该端适用的静态开场白
+         */
+        public String getOpening(AccountEnum.Client client) {
+            if (this != BI_ASSISTANT || client == null) {
+                return opening;
+            }
+            return switch (client) {
+                case ADMIN -> "你好，我是经营助手。可以问我平台整体经营情况，比如「今日交易额和昨日对比」「本月新增会员和入驻情况」「近 7 日交易走势」，我会生成报表并解读。";
+                case CHANNEL -> "你好，我是经营助手。可以问我店铺的交易与收益，比如「今日收益和昨日对比」「本周销售额走势」「采购金余额还有多少」，我会生成报表并解读。";
+                case SUPPLIER -> "你好，我是经营助手。可以问我供货经营情况，比如「本月结算金额」「近 30 天销量最高的商品」「待发货和售后单数量」，我会生成报表并解读。";
+                default -> opening;
+            };
         }
     }
 
