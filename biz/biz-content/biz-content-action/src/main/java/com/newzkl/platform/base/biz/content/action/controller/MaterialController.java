@@ -2,6 +2,8 @@ package com.newzkl.platform.base.biz.content.action.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.application.material.service.MaterialService;
+import com.newzkl.platform.base.biz.content.model.material.MaterialBizRes;
+import com.newzkl.platform.base.biz.content.model.material.MaterialEditReq;
 import com.newzkl.platform.base.biz.content.model.material.MaterialNoReq;
 import com.newzkl.platform.base.biz.content.model.material.MaterialQuery;
 import com.newzkl.platform.base.biz.content.model.material.MaterialRes;
@@ -25,7 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
  * 供应商素材库入口
  *
  * <p>素材为供应商私有资源: 前端直传平台存储后提交素材地址, 后端回读校验后按账号隔离登记;
- * 查询与删除只作用于当前账号的素材, 下载直接使用素材地址</p>
+     * 查询、编辑与删除只作用于当前账号的素材, 下载直接使用素材地址</p>
  *
  * <p>上传单一入口覆盖本地与 AI 生成两种来源: 请求携带来源业务号即按 AI 生成登记</p>
  *
@@ -74,6 +76,40 @@ public class MaterialController {
     @PostMapping("/page")
     public PlatformResult<Page<MaterialRes>> page(@Valid @RequestBody MaterialQuery query) {
         return PlatformResult.success(materialService.page(requireAccountId(), query));
+    }
+
+    /**
+     * 业务素材分页 (素材 + 关联商品平展)
+     *
+     * @param query 媒体类型、业务类型与分页条件; bizType 必填
+     * @return 业务素材分页
+     */
+    @PostMapping("/businessPage")
+    public PlatformResult<Page<MaterialBizRes>> businessPage(@Valid @RequestBody MaterialQuery query) {
+        return PlatformResult.success(materialService.businessPage(requireAccountId(), query));
+    }
+
+    /**
+     * 查询素材详情
+     *
+     * @param req 素材业务号
+     * @return 当前账号的素材详情
+     */
+    @PostMapping("/detail")
+    public PlatformResult<MaterialRes> detail(@Valid @RequestBody MaterialNoReq req) {
+        return PlatformResult.success(materialService.detail(requireAccountId(), req.getMaterialNo()));
+    }
+
+    /**
+     * 编辑素材
+     *
+     * @param req 素材业务号与编辑内容
+     * @return 是否编辑成功
+     */
+    @PostMapping("/edit")
+    public PlatformResult<Boolean> edit(@Valid @RequestBody MaterialEditReq req) {
+        materialService.edit(requireAccountId(), req);
+        return PlatformResult.success(Boolean.TRUE);
     }
 
     /**

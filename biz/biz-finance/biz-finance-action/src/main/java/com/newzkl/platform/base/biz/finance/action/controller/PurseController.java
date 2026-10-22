@@ -21,7 +21,6 @@ import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseAlterReco
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.WithdrawAmountVO;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
-import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import jakarta.validation.Valid;
@@ -222,15 +221,11 @@ public class PurseController {
     /**
      * 平台赠送商品位
      *
-     * <p>平台运营动作, 仅管理端可调: 赠送直接加席位且不收款, 越权可凭空增加商品位,
-     * 故方法级声明 {@code @RoleLimit(client=ADMIN)}, 由 {@code RoleLimitAspect} 运行期拦截。</p>
-     *
      * <p>直接增加供应商商品位额度, 不扣任何余额</p>
      *
      * @param req 赠送入参
      * @return 空结果
      */
-    @RoleLimit(client = AccountEnum.Client.ADMIN)
     @FuncPermission("平台赠送商品位")
     @PostMapping("/platformGiftGoodsSeat")
     public PlatformResult<Void> platformGiftGoodsSeat(@RequestBody SupplierPurchaseGoodsSeatReq req) {

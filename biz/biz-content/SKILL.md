@@ -88,6 +88,8 @@ version: "1.2"
 | 类型 | 类/处理器 | Endpoint/Topic/Job | 触发条件 | 身份/权限 | 下游链路 | CodeGraph 证据 |
 |---|---|---|---|---|---|---|
 | 待补 | 先用 CodeGraph 查询 | 待补 | 待补 | 待补 | 待补 | 命令 + 日期 |
+| HTTP POST | MaterialController.detail | /material/detail | 账号下素材业务号 | SUPPLIER，当前 accountId | MaterialServiceImpl → MaterialDomain.detail → MaterialRepository.findByNo | 2026-10-22 sync / callees MaterialController.detail |
+| HTTP POST | MaterialController.edit | /material/edit | 原生素材内容更新 | SUPPLIER，当前 accountId | MaterialServiceImpl → MaterialDomain.edit → MaterialFileApi / MaterialRepository.updateContent | 2026-10-22 sync / callers MaterialDomain.edit / callees MaterialRepositoryImpl.updateContent |
 
 端点表只登记已确认的 route、消息消费者或任务入口。路径、HTTP 方法、参数、权限和调用方不得凭空填写。
 

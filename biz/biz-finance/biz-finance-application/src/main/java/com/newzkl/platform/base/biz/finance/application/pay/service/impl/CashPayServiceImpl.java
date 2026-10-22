@@ -81,7 +81,8 @@ public class CashPayServiceImpl implements CashPayService {
             if (tradeOrder == null) {
                 return;
             }
-            if (tradeOrder.getPayAmount() == null || HuiFuMethod.decorateAmount(tradeOrder.getPayAmount()).equals(transactionAmount)) {
+            if (tradeOrder.getPayAmount() == null || transactionAmount == null
+                    || !HuiFuMethod.decorateAmount(tradeOrder.getPayAmount()).equals(transactionAmount)) {
                 throw new PlatformException(FinanceErrorCode.STATE_ERROR, "汇付回调金额不匹配, tradeNo={}");
             }
 

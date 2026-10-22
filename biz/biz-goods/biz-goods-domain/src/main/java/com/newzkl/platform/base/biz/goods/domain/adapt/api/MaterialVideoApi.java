@@ -7,20 +7,11 @@ import java.util.List;
 /**
  * SPU 短视频关联端口
  *
- * <p>素材与关联表均在 content 域, 本端口承载商品域所需的同步与读取能力</p>
+ * <p>素材与关联表均在 content 域; 商品短视频绑定在素材上传时完成, 本端口只保留读取能力</p>
  *
  * @author KC
  */
 public interface MaterialVideoApi {
-
-    /**
-     * 同步 SPU 短视频绑定 (全量覆盖)
-     *
-     * @param accountId   账号 ID
-     * @param spuId       SPU 主键
-     * @param materialIds 短视频素材主键列表; null 表示不改动, 空列表表示清空
-     */
-    void syncSpuVideos(Long accountId, Long spuId, List<Long> materialIds);
 
     /**
      * 查询 SPU 绑定的短视频

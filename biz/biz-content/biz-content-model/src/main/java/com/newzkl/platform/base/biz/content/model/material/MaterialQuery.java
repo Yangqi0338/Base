@@ -33,9 +33,15 @@ public class MaterialQuery extends PageQuery {
 
     /**
      * 素材来源
-     * @ext 可选过滤; 商品短视频页固定传 SPU_VIDEO
+     * @ext 可选过滤
      */
     private MaterialSource source;
+
+    /**
+     * 素材业务类型
+     * @ext 分页按业务类型严格过滤: 为空只查普通素材, 非空按类型过滤
+     */
+    private MaterialBizType bizType;
 
     /**
      * 账号 ID

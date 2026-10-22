@@ -2,7 +2,7 @@ package com.newzkl.platform.base.biz.content.model.material;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
-import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 import java.util.List;
@@ -10,8 +10,8 @@ import java.util.List;
 /**
  * 商品短视频上传请求
  *
- * <p>媒体类型与来源由服务端固定为视频、商品短视频, 前端无需也不允许指定;
- * 条目字段与普通素材上传一致</p>
+ * <p>一次只登记一条短视频素材, 并同时建立与多个 SPU 的关联;
+ * 媒体类型、来源、业务类型由服务端固定为视频/本地上传/商品短视频</p>
  *
  * @author KC
  */
@@ -19,11 +19,15 @@ import java.util.List;
 public class SpuVideoUploadReq {
 
     /**
-     * 视频条目列表
-     * @ext 单次最多 5 条, 精确上限由领域层按视频类型判定
+     * 视频条目
      */
-    @NotEmpty
-    @Size(max = 5)
+    @NotNull(message = "视频条目不能为空")
     @Valid
-    private List<MaterialUploadItemReq> items;
+    private MaterialUploadItemReq item;
+
+    /**
+     * 关联 SPU 主键列表 (可多选)
+     */
+    @NotEmpty(message = "关联商品不能为空")
+    private List<Long> spuIdList;
 }

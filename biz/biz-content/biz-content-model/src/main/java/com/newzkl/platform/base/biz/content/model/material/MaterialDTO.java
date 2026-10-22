@@ -47,6 +47,12 @@ public class MaterialDTO {
     private MaterialSource source;
 
     /**
+     * 素材业务类型
+     * @ext 带业务素材才有值; 普通素材为空
+     */
+    private MaterialBizType bizType;
+
+    /**
      * 素材展示名
      */
     private String name;

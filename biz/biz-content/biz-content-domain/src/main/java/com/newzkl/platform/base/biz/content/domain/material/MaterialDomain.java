@@ -2,34 +2,48 @@ package com.newzkl.platform.base.biz.content.domain.material;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.MaterialFileApi;
+import com.newzkl.platform.base.biz.content.domain.adapt.api.SpuInfoApi;
+import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRelationRepository;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRepository;
+import com.newzkl.platform.base.biz.content.model.material.MaterialBizRes;
+import com.newzkl.platform.base.biz.content.model.material.MaterialBizType;
 import com.newzkl.platform.base.biz.content.model.material.MaterialDTO;
+import com.newzkl.platform.base.biz.content.model.material.MaterialEditReq;
 import com.newzkl.platform.base.biz.content.model.material.MaterialFileMeta;
 import com.newzkl.platform.base.biz.content.model.material.MaterialLimits;
 import com.newzkl.platform.base.biz.content.model.material.MaterialMediaType;
 import com.newzkl.platform.base.biz.content.model.material.MaterialQuery;
+import com.newzkl.platform.base.biz.content.model.material.MaterialRelationDTO;
 import com.newzkl.platform.base.biz.content.model.material.MaterialRes;
 import com.newzkl.platform.base.biz.content.model.material.MaterialSource;
 import com.newzkl.platform.base.biz.content.model.material.MaterialUploadItemReq;
 import com.newzkl.platform.base.biz.content.model.material.MaterialUploadReq;
 import com.newzkl.platform.base.biz.content.model.material.MaterialUploadRes;
+import com.newzkl.platform.base.biz.content.model.material.SpuSimpleDTO;
+import com.newzkl.platform.base.biz.content.model.material.SpuSimpleVO;
+import com.newzkl.platform.base.biz.content.model.material.SpuVideoUploadReq;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
  * 素材库管理
  *
- * <p>素材按账号隔离: 上传登记、分页查询、逻辑删除三个动作的全部读写条件都带账号 ID</p>
+ * <p>素材按账号隔离，上传、分页、详情、编辑与删除的读写条件都带账号 ID</p>
  *
  * @author Reach
  */
@@ -66,23 +80,32 @@ public class MaterialDomain {
     private final MaterialRepository repository;
     private final MaterialFileApi fileApi;
     private final MaterialRelationDomain materialRelationDomain;
+    private final MaterialRelationRepository materialRelationRepository;
+    private final SpuInfoApi spuInfoApi;
 
     /**
-     * 上传商品短视频素材
+     * 上传商品短视频素材并绑定多个 SPU
      *
-     * <p>媒体类型固定为视频, 来源固定为 {@link MaterialSource#SPU_VIDEO};
-     * 其余校验、容量与幂等规则与普通素材一致</p>
+     * <p>媒体类型固定视频、来源固定本地上传、业务类型固定商品短视频;
+     * 素材登记成功后按 spuIdList 建立多对多关联</p>
      *
      * @param accountId 账号 ID
      * @param req       上传请求
      * @param limits    平台限制参数
      * @return 成功与失败明细
-     * @throws BusinessException 媒体类型非法、批量超限或容量已满时抛出
+     * @throws BusinessException 媒体类型非法、容量已满或商品不合法时抛出
      */
-    public MaterialUploadRes uploadSpuVideo(Long accountId, MaterialUploadReq req, MaterialLimits limits) {
-        req.setMediaType(MaterialMediaType.VIDEO);
-        req.setSourceBizNo(null);
-        return save(accountId, req, limits, MaterialSource.SPU_VIDEO);
+    @Transactional(rollbackFor = Exception.class)
+    public MaterialUploadRes uploadSpuVideo(Long accountId, SpuVideoUploadReq req, MaterialLimits limits) {
+        MaterialUploadReq uploadReq = new MaterialUploadReq(MaterialMediaType.VIDEO,
+                List.of(req.getItem()), MaterialBizType.SPU_VIDEO, null);
+        uploadReq.setBizType(MaterialBizType.SPU_VIDEO);
+        MaterialUploadRes result = save(accountId, uploadReq, limits, MaterialSource.LOCAL);
+        if (!result.getMaterials().isEmpty()) {
+            Long materialId = result.getMaterials().get(0).getId();
+            materialRelationDomain.bindSpuVideos(accountId, materialId, req.getSpuIdList());
+        }
+        return result;
     }
 
     /**
@@ -141,7 +164,8 @@ public class MaterialDomain {
                 continue;
             }
             try {
-                materials.add(saveOne(accountId, mediaType, item, limits, displayNames, source, sourceBizNo));
+                materials.add(saveOne(accountId, mediaType, item, limits, displayNames, source, sourceBizNo,
+                        req.getBizType()));
             } catch (BusinessException e) {
                 failures.add(new MaterialUploadRes.Failure(url, e.getMessage()));
             } catch (DuplicateKeyException e) {
@@ -177,6 +201,133 @@ public class MaterialDomain {
     }
 
     /**
+     * 业务素材分页 (素材字段 + 关联商品平展)
+     *
+     * @param accountId 账号 ID
+     * @param query     媒体类型、业务类型与分页条件; bizType 必填
+     * @return 业务素材分页
+     * @throws BusinessException bizType 为空时抛出
+     */
+    public Page<MaterialBizRes> businessPage(Long accountId, MaterialQuery query) {
+        if (query.getBizType() == null) {
+            throw new BusinessException(BaseErrorCode.PARAM, "业务类型不能为空");
+        }
+        Page<MaterialDTO> page = repository.page(accountId, query);
+        List<MaterialDTO> records = page.getRecords();
+        List<Long> materialIds = records.stream().map(MaterialDTO::getId).filter(Objects::nonNull).toList();
+        Map<Long, Long> firstSpuIdMap = new HashMap<>();
+        if (!materialIds.isEmpty()) {
+            Map<Long, MaterialRelationDTO> firstRelationMap = new HashMap<>();
+            for (MaterialRelationDTO relation : materialRelationRepository
+                    .listByMaterialIds(query.getBizType(), materialIds)) {
+                if (relation.getMaterialId() == null || relation.getBizId() == null) {
+                    continue;
+                }
+                firstRelationMap.merge(relation.getMaterialId(), relation, (left, right) -> {
+                    int leftSort = left.getSort() == null ? Integer.MAX_VALUE : left.getSort();
+                    int rightSort = right.getSort() == null ? Integer.MAX_VALUE : right.getSort();
+                    return leftSort <= rightSort ? left : right;
+                });
+            }
+            firstRelationMap.forEach((materialId, relation) -> firstSpuIdMap.put(materialId, relation.getBizId()));
+        }
+        List<Long> spuIds = firstSpuIdMap.values().stream().distinct().toList();
+        Map<Long, SpuSimpleDTO> spuMap = spuInfoApi.listByIds(spuIds).stream()
+                .collect(java.util.stream.Collectors.toMap(SpuSimpleDTO::getId, spu -> spu, (left, right) -> left));
+        Page<MaterialBizRes> result = new Page<>(page.getCurrent(), page.getSize(), page.getTotal());
+        result.setRecords(records.stream().map(material -> {
+            MaterialBizRes res = TransferUtils.transfer(toRes(material), MaterialBizRes.class);
+            SpuSimpleVO spuVO = new SpuSimpleVO();
+            SpuSimpleDTO spu = spuMap.get(firstSpuIdMap.get(material.getId()));
+            if (spu != null) {
+                spuVO.setId(spu.getId());
+                spuVO.setCode(spu.getCode());
+                spuVO.setName(spu.getName());
+                spuVO.setImg(spu.getImg());
+            }
+            res.setSpu(spuVO);
+            return res;
+        }).toList());
+        return result;
+    }
+
+    /**
+     * 查询素材详情
+     *
+     * @param accountId  账号 ID
+     * @param materialNo 素材业务号
+     * @return 素材详情 (商品短视频附带 spuIdList)
+     * @throws BusinessException 素材不存在或不属于当前账号时抛出
+     */
+    public MaterialRes detail(Long accountId, String materialNo) {
+        MaterialDTO material = repository.findByNo(accountId, materialNo);
+        if (material == null) {
+            throw new BusinessException(BaseErrorCode.NODATA, "素材不存在");
+        }
+        MaterialRes res = toRes(material);
+        if (material.getBizType() != null) {
+            res.setSpuIdList(materialRelationDomain.bizIdsOfMaterial(material.getId()));
+        }
+        return res;
+    }
+
+    /**
+     * 编辑素材
+     *
+     * <p>沿用素材原媒体类型、来源与业务类型, 地址重新回读校验, 商品绑定保持原样</p>
+     *
+     * @param accountId 账号 ID
+     * @param req       素材业务号与编辑内容
+     * @param limits    平台限制参数
+     * @throws BusinessException 素材不存在、地址重复或媒体校验失败时抛出
+     */
+    public void edit(Long accountId, MaterialEditReq req, MaterialLimits limits) {
+        MaterialDTO material = repository.findByNo(accountId, req.getMaterialNo());
+        if (material == null) {
+            throw new BusinessException(BaseErrorCode.NODATA, "素材不存在");
+        }
+        boolean sameUrl = Objects.equals(material.getUrl(), req.getUrl());
+        if (!sameUrl && !repository.existsUrls(accountId, List.of(req.getUrl())).isEmpty()) {
+            throw new BusinessException(BaseErrorCode.PARAM, "素材已存在");
+        }
+        MaterialFileMeta meta = fileApi.verify(req.getUrl());
+        MaterialUploadItemReq item = new MaterialUploadItemReq(req.getUrl(),
+                req.getName() == null ? material.getName() : req.getName(),
+                sameUrl && req.getFormat() == null ? material.getFormat() : req.getFormat(),
+                sameUrl && req.getSizeBytes() == null ? material.getSizeBytes() : req.getSizeBytes(),
+                sameUrl && req.getWidth() == null ? material.getWidth() : req.getWidth(),
+                sameUrl && req.getHeight() == null ? material.getHeight() : req.getHeight(),
+                sameUrl && req.getDurationMs() == null ? material.getDurationMs() : req.getDurationMs(),
+                sameUrl && req.getCoverUrl() == null ? material.getCoverUrl() : req.getCoverUrl());
+        String format = resolveFormat(meta, item);
+        long sizeBytes = meta.getSizeBytes() != null ? meta.getSizeBytes()
+                : item.getSizeBytes() != null ? item.getSizeBytes() : 0L;
+        boolean video = material.getMediaType() == MaterialMediaType.VIDEO;
+        if (video) {
+            validateVideo(format, sizeBytes, item.getDurationMs(), limits);
+        } else {
+            validateImage(format, sizeBytes, limits);
+        }
+        Set<String> names = new HashSet<>(repository.listDisplayNames(accountId));
+        names.remove(material.getName());
+        material.setName(resolveName(item, meta, names));
+        material.setUrl(item.getUrl());
+        material.setFormat(format);
+        material.setSizeBytes(sizeBytes);
+        material.setWidth(item.getWidth());
+        material.setHeight(item.getHeight());
+        material.setDurationMs(video ? item.getDurationMs() : null);
+        material.setCoverUrl(video ? item.getCoverUrl() : null);
+        try {
+            if (repository.updateContent(material) == 0) {
+                throw new BusinessException(BaseErrorCode.NODATA, "素材不存在");
+            }
+        } catch (DuplicateKeyException e) {
+            throw new BusinessException(BaseErrorCode.PARAM, "素材已存在");
+        }
+    }
+
+    /**
      * 逻辑删除素材
      *
      * @param accountId  账号 ID
@@ -207,11 +358,12 @@ public class MaterialDomain {
      * @param displayNames 账号下已占用的展示名, 命中后追加后缀
      * @param source       素材来源
      * @param sourceBizNo  来源业务号, 本地上传为空
+     * @param bizType      素材业务类型, 普通素材为空
      * @return 入库后的素材
      */
     private MaterialRes saveOne(Long accountId, MaterialMediaType mediaType, MaterialUploadItemReq item,
                                 MaterialLimits limits, Set<String> displayNames, MaterialSource source,
-                                String sourceBizNo) {
+                                String sourceBizNo, MaterialBizType bizType) {
         MaterialFileMeta meta = fileApi.verify(item.getUrl());
         String format = resolveFormat(meta, item);
         long sizeBytes = meta.getSizeBytes() != null ? meta.getSizeBytes()
@@ -227,6 +379,7 @@ public class MaterialDomain {
                 .accountId(accountId)
                 .mediaType(mediaType)
                 .source(source)
+                .bizType(bizType)
                 .name(resolveName(item, meta, displayNames))
                 .url(item.getUrl())
                 .format(format)
@@ -403,6 +556,7 @@ public class MaterialDomain {
         res.setMaterialNo(material.getMaterialNo());
         res.setMediaType(material.getMediaType());
         res.setSource(material.getSource());
+        res.setBizType(material.getBizType());
         res.setName(material.getName());
         res.setUrl(material.getUrl());
         res.setFormat(material.getFormat());

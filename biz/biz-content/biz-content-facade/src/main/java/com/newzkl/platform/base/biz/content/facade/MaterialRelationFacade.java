@@ -2,7 +2,6 @@ package com.newzkl.platform.base.biz.content.facade;
 
 import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuIdsRpcQuery;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuVideoRpcQuery;
-import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuVideoSyncRpcReq;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialVideoVO;
 
 import java.util.List;
@@ -10,19 +9,11 @@ import java.util.List;
 /**
  * 素材关联跨域服务
  *
- * <p>商品域经本服务维护/读取 SPU 短视频绑定; 绑定规则(素材归属/来源/一视频一 SPU)由内容域裁决,
- * 商品域只负责传入 SPU 与素材主键</p>
+ * <p>商品短视频绑定在素材上传时由内容域完成, 本 facade 只保留商品域读取能力</p>
  *
  * @author KC
  */
 public interface MaterialRelationFacade {
-
-    /**
-     * 同步 SPU 短视频绑定 (全量覆盖)
-     *
-     * @param req 同步入参; materialIds 为空列表表示清空
-     */
-    void syncSpuVideos(MaterialSpuVideoSyncRpcReq req);
 
     /**
      * 查询 SPU 绑定的短视频

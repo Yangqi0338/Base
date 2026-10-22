@@ -17,5 +17,14 @@
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>ddd-model</artifactId>
         </dependency>
+        <!-- facade 契约直接使用 Page 与 CommonEnum, 显式声明避免依赖传递变化导致编译漂移 -->
+        <dependency>
+            <groupId>com.baomidou</groupId>
+            <artifactId>mybatis-plus-extension</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.newzkl.platform.Base</groupId>
+            <artifactId>core-model</artifactId>
+        </dependency>
     </dependencies>
 </project>

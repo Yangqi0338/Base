@@ -84,6 +84,14 @@ public interface MaterialRepository {
     MaterialDTO findByNo(Long accountId, String materialNo);
 
     /**
+     * 更新素材内容
+     *
+     * @param material 当前账号与素材号定位的内容，不修改归属、来源或媒体类型
+     * @return 影响行数，0 表示不存在或非本账号素材
+     */
+    int updateContent(MaterialDTO material);
+
+    /**
      * 按主键批量查素材
      *
      * @param accountId 账号 ID

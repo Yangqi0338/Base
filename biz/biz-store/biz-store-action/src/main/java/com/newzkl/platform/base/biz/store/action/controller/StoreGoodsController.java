@@ -15,7 +15,6 @@ import com.newzkl.platform.base.biz.store.model.vo.DistributionRandomVO;
 import com.newzkl.platform.base.biz.store.model.vo.StoreGoodsRes;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
-import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.core.model.req.IdCommand;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
@@ -49,20 +48,29 @@ public class StoreGoodsController {
     /**
      * 查询铺货列表-渠道商
      *
+     * <p>数据范围按登录身份收敛:</p>
+     * <ul>
+     *   <li>脉脉通渠道商端 ({@link AccountEnum.Identity#MMT_CHANNEL}): 可查询全部门店商品,
+     *       不按当前账号强制限定 channelId / storeId, 请求已带的条件照常生效;</li>
+     *   <li>会员 ({@link AccountEnum.Identity#MEMBER}): 查上级渠道商 (upId) 名下的门店商品;</li>
+     *   <li>其余身份: 只能查自己名下的门店商品。</li>
+     * </ul>
+     *
      * @param query 查询条件
      * @return 铺货列表
      */
     @PostMapping("/queryDistributions")
     public PlatformResult<Page<StoreGoodsRes>> queryDistributions(@RequestBody StoreGoodsQuery query) {
-        if (SecurityUtils.getIdentity() == AccountEnum.Identity.MEMBER) {
-            query.setChannelId(SecurityUtils.getUpId());
-        } else {
-            if (query.getChannelId() == null) {
-                query.setChannelId(SecurityUtils.getAccountId());
+        AccountEnum.Identity identity = SecurityUtils.getIdentity();
+        // MMT_CHANNEL 端可视全部门店商品, 不按登录账号收敛数据范围
+        if (AccountEnum.Identity.MMT_CHANNEL != identity) {
+            // 其余身份强制收敛: 会员取上级渠道商 upId, 其他身份取自身账号, 不信任入参里的渠道商维度
+            Long scopeId = AccountEnum.Identity.MEMBER == identity
+                    ? SecurityUtils.getUpId() : SecurityUtils.getAccountId();
+            query.setChannelId(scopeId);
+            if (CollUtil.isEmpty(query.getStoreIds())) {
+                query.setStoreId(scopeId);
             }
-        }
-        if (CollUtil.isEmpty(query.getStoreIds())) {
-            query.setStoreId(query.getChannelId());
         }
         return PlatformResult.success(storeGoodsDomain.queryDistributions(query));
     }
@@ -75,7 +83,6 @@ public class StoreGoodsController {
      */
     @PostMapping("/goodsDistribution/{goodsId}")
     @FuncPermission("铺货")
-    @RoleLimit(client = {AccountEnum.Client.CHANNEL, AccountEnum.Client.MMT_CHANNEL})
     public PlatformResult<Object> goodsDistribution(@PathVariable Long goodsId) {
         storeGoodsDomain.goodsDistribution(SecurityUtils.getAccountId(), goodsId);
         return PlatformResult.success();
@@ -89,7 +96,6 @@ public class StoreGoodsController {
      */
     @PostMapping("/alterGoodsState")
     @FuncPermission("更新商品状态")
-    @RoleLimit(client = {AccountEnum.Client.CHANNEL, AccountEnum.Client.MMT_CHANNEL})
     public PlatformResult<Object> alterGoodsState(@RequestBody GoodsStateAlterReq req) {
         req.setChannelId(SecurityUtils.getAccountId());
         if (req.getStoreId() == null) {
@@ -107,7 +113,6 @@ public class StoreGoodsController {
      */
     @PostMapping("/batchUpdateDistributions")
     @FuncPermission("批量修改商品")
-    @RoleLimit(client = {AccountEnum.Client.CHANNEL, AccountEnum.Client.MMT_CHANNEL})
     public PlatformResult<Void> batchUpdateDistributions(@RequestBody StoreGoodsUpdateAggReq req) {
         req.setChannelId(SecurityUtils.getAccountId());
         storeGoodsDomain.updateAgg(req);
@@ -122,7 +127,6 @@ public class StoreGoodsController {
      */
     @PostMapping("/delGoods/{goodsId}")
     @FuncPermission("删除商品")
-    @RoleLimit(client = {AccountEnum.Client.CHANNEL, AccountEnum.Client.MMT_CHANNEL})
     public PlatformResult<Void> delGoods(@PathVariable Long goodsId) {
         storeGoodsDomain.delGoods(goodsId);
         return PlatformResult.success();
@@ -144,7 +148,6 @@ public class StoreGoodsController {
      */
     @PostMapping("/batchDelGoods")
     @FuncPermission("批量删除商品")
-    @RoleLimit(client = {AccountEnum.Client.CHANNEL, AccountEnum.Client.MMT_CHANNEL})
     public PlatformResult<Void> batchDelGoods(@RequestBody IdCommand idListCommand) {
         storeGoodsDomain.batchDelGoods(idListCommand.getIdList());
         return PlatformResult.success();
@@ -180,7 +183,6 @@ public class StoreGoodsController {
      */
     @GetMapping("/recommendationGoods")
     @FuncPermission("推荐商品")
-    @RoleLimit(client = {AccountEnum.Client.CHANNEL, AccountEnum.Client.MMT_CHANNEL})
     public PlatformResult<Void> recommendationGoods(@RequestParam("id") Long id) {
         storeGoodsDomain.recommendationGoods(id);
         return PlatformResult.success();
@@ -194,7 +196,6 @@ public class StoreGoodsController {
      */
     @GetMapping("/cancelRecommendationGoods")
     @FuncPermission("取消推荐商品")
-    @RoleLimit(client = {AccountEnum.Client.CHANNEL, AccountEnum.Client.MMT_CHANNEL})
     public PlatformResult<Void> cancelRecommendationGoods(@RequestParam("id") Long id) {
         storeGoodsDomain.cancelRecommendationGoods(id);
         return PlatformResult.success();
@@ -208,7 +209,6 @@ public class StoreGoodsController {
      */
     @GetMapping("/platformStoreListed")
     @FuncPermission("平台门店上架")
-    @RoleLimit(client = AccountEnum.Client.ADMIN)
     public PlatformResult<Void> platformStoreListed(@RequestParam("id") Long id) {
         storeGoodsDomain.platformStoreListed(id);
         return PlatformResult.success();
@@ -222,7 +222,6 @@ public class StoreGoodsController {
      */
     @GetMapping("/platformStoreUnlisted")
     @FuncPermission("平台门店下架")
-    @RoleLimit(client = AccountEnum.Client.ADMIN)
     public PlatformResult<Void> platformStoreUnlisted(@RequestParam("id") Long id) {
         storeGoodsDomain.platformStoreUnlisted(id);
         return PlatformResult.success();

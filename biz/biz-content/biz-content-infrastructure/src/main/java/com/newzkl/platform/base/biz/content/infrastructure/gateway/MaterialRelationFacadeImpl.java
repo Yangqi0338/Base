@@ -2,15 +2,13 @@ package com.newzkl.platform.base.biz.content.infrastructure.gateway;
 
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRelationRepository;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRepository;
-import com.newzkl.platform.base.biz.content.domain.material.MaterialRelationDomain;
 import com.newzkl.platform.base.biz.content.facade.MaterialRelationFacade;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuIdsRpcQuery;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuVideoRpcQuery;
-import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuVideoSyncRpcReq;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialVideoVO;
+import com.newzkl.platform.base.biz.content.model.material.MaterialBizType;
 import com.newzkl.platform.base.biz.content.model.material.MaterialDTO;
 import com.newzkl.platform.base.biz.content.model.material.MaterialRelationDTO;
-import com.newzkl.platform.base.biz.content.model.material.MaterialRelationType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -23,7 +21,7 @@ import java.util.stream.Collectors;
 /**
  * 素材关联跨域服务实现
  *
- * <p>SPU 短视频绑定规则委托内容域 {@link MaterialRelationDomain}; 读取时关联表与素材表在内存组装</p>
+ * <p>读取时关联表与素材表在内存组装; 绑定写入已收敛到素材上传链路</p>
  *
  * @author KC
  */
@@ -31,19 +29,13 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class MaterialRelationFacadeImpl implements MaterialRelationFacade {
 
-    private final MaterialRelationDomain materialRelationDomain;
     private final MaterialRelationRepository materialRelationRepository;
     private final MaterialRepository materialRepository;
 
     @Override
-    public void syncSpuVideos(MaterialSpuVideoSyncRpcReq req) {
-        materialRelationDomain.syncSpuVideos(req.getAccountId(), req.getSpuId(), req.getMaterialIds());
-    }
-
-    @Override
     public List<MaterialVideoVO> listSpuVideos(MaterialSpuVideoRpcQuery query) {
         List<MaterialRelationDTO> relations = materialRelationRepository
-                .listByBiz(MaterialRelationType.SPU_SHORT_VIDEO, query.getSpuId());
+                .listByBiz(MaterialBizType.SPU_VIDEO, query.getSpuId());
         if (relations.isEmpty()) {
             return List.of();
         }
@@ -66,7 +58,7 @@ public class MaterialRelationFacadeImpl implements MaterialRelationFacade {
             return List.of();
         }
         return materialRelationRepository
-                .listByBizIds(MaterialRelationType.SPU_SHORT_VIDEO, query.getSpuIdList()).stream()
+                .listByBizIds(MaterialBizType.SPU_VIDEO, query.getSpuIdList()).stream()
                 .map(MaterialRelationDTO::getBizId)
                 .filter(Objects::nonNull)
                 .distinct()

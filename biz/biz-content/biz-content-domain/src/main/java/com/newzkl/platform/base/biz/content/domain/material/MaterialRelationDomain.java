@@ -1,13 +1,11 @@
 package com.newzkl.platform.base.biz.content.domain.material;
 
 import cn.hutool.core.collection.CollUtil;
+import com.newzkl.platform.base.biz.content.domain.adapt.api.SpuInfoApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRelationRepository;
-import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRepository;
-import com.newzkl.platform.base.biz.content.model.material.MaterialDTO;
-import com.newzkl.platform.base.biz.content.model.material.MaterialMediaType;
+import com.newzkl.platform.base.biz.content.model.material.MaterialBizType;
 import com.newzkl.platform.base.biz.content.model.material.MaterialRelationDTO;
-import com.newzkl.platform.base.biz.content.model.material.MaterialRelationType;
-import com.newzkl.platform.base.biz.content.model.material.MaterialSource;
+import com.newzkl.platform.base.biz.content.model.material.SpuSimpleDTO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
@@ -18,15 +16,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
  * 素材关联领域服务
  *
- * <p>负责商品短视频绑定规则的唯一事实: 素材须存在、属于当前账号、来源为商品短视频、
- * 媒体类型为视频, 且一条素材最多绑定一个 SPU。项目视频等外置素材业务由各业务仓储直接写关联表</p>
+ * <p>商品短视频在素材上传时一次性建立与多个 SPU 的关联 (多对多); 本类只校验 SPU 存在且
+ * 属于当前账号, 不再限制「一视频一 SPU」</p>
  *
  * @author KC
  */
@@ -34,66 +31,65 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class MaterialRelationDomain {
 
-    private final MaterialRepository materialRepository;
     private final MaterialRelationRepository relationRepository;
+    private final SpuInfoApi spuInfoApi;
 
     /**
-     * 同步 SPU 的短视频绑定
+     * 为素材绑定多个 SPU
      *
-     * <p>{@code null} 表示不改动; 空列表表示清空; 其余按全量覆盖处理</p>
+     * <p>先清空该素材已有商品短视频关联, 再按入参顺序重建</p>
      *
-     * @param accountId   账号 ID
-     * @param spuId       SPU 主键
-     * @param materialIds 短视频素材主键列表
-     * @throws BusinessException 素材不存在、类型不符或已绑定其他 SPU 时抛出
+     * @param accountId  账号 ID
+     * @param materialId 素材主键
+     * @param spuIdList  SPU 主键列表
+     * @throws BusinessException SPU 不存在或不属于当前账号时抛出
      */
     @Transactional(rollbackFor = Exception.class)
-    public void syncSpuVideos(Long accountId, Long spuId, List<Long> materialIds) {
-        if (materialIds == null || spuId == null) {
-            return;
+    public void bindSpuVideos(Long accountId, Long materialId, List<Long> spuIdList) {
+        if (materialId == null) {
+            throw new BusinessException(BaseErrorCode.PARAM, "素材主键不能为空");
         }
-        List<Long> idList = materialIds.stream().filter(Objects::nonNull).distinct().toList();
+        List<Long> idList = spuIdList == null ? List.of()
+                : spuIdList.stream().filter(Objects::nonNull).distinct().toList();
         if (idList.isEmpty()) {
-            relationRepository.deleteByBiz(MaterialRelationType.SPU_SHORT_VIDEO, spuId);
-            return;
+            throw new BusinessException(BaseErrorCode.PARAM, "关联商品不能为空");
         }
-        if (accountId == null) {
-            throw new BusinessException(BaseErrorCode.PARAM, "账号信息缺失，无法绑定短视频");
+        List<SpuSimpleDTO> spuList = spuInfoApi.listByIds(idList);
+        if (CollUtil.size(spuList) != idList.size()) {
+            throw new BusinessException(BaseErrorCode.PARAM, "商品不存在");
         }
-        List<MaterialDTO> materials = materialRepository.listByIds(accountId, idList);
-        if (CollUtil.size(materials) != idList.size()) {
-            throw new BusinessException(BaseErrorCode.PARAM, "短视频素材不存在或不属于当前账号");
-        }
-        Map<Long, MaterialDTO> materialMap = materials.stream()
-                .collect(Collectors.toMap(MaterialDTO::getId, Function.identity(), (left, right) -> left));
-        Set<Long> boundIds = relationRepository
-                .listByMaterialIds(MaterialRelationType.SPU_SHORT_VIDEO, idList).stream()
-                .filter(relation -> !spuId.equals(relation.getBizId()))
-                .map(MaterialRelationDTO::getMaterialId)
-                .collect(Collectors.toSet());
+        Map<Long, SpuSimpleDTO> spuMap = spuList.stream()
+                .collect(Collectors.toMap(SpuSimpleDTO::getId, Function.identity(), (left, right) -> left));
         List<MaterialRelationDTO> relations = new ArrayList<>(idList.size());
         for (int index = 0; index < idList.size(); index++) {
-            Long materialId = idList.get(index);
-            MaterialDTO material = materialMap.get(materialId);
-            if (material == null) {
-                throw new BusinessException(BaseErrorCode.PARAM, "短视频素材不存在或不属于当前账号");
-            }
-            if (material.getSource() != MaterialSource.SPU_VIDEO
-                    || material.getMediaType() != MaterialMediaType.VIDEO) {
-                throw new BusinessException(BaseErrorCode.PARAM, "仅支持商品短视频素材");
-            }
-            if (boundIds.contains(materialId)) {
-                throw new BusinessException(BaseErrorCode.PARAM, "短视频已绑定其他商品，请先解除绑定");
+            Long spuId = idList.get(index);
+            SpuSimpleDTO spu = spuMap.get(spuId);
+            if (spu == null || !Objects.equals(accountId, spu.getAccountId())) {
+                throw new BusinessException(BaseErrorCode.PARAM, "商品不存在或不属于当前账号");
             }
             relations.add(MaterialRelationDTO.builder()
                     .materialId(materialId)
                     .bizId(spuId)
-                    .type(MaterialRelationType.SPU_SHORT_VIDEO)
+                    .type(MaterialBizType.SPU_VIDEO)
                     .sort(index)
                     .build());
         }
-        relationRepository.deleteByBiz(MaterialRelationType.SPU_SHORT_VIDEO, spuId);
+        relationRepository.deleteByMaterialId(materialId);
         relationRepository.insertBatch(relations);
+    }
+
+    /**
+     * 查素材关联的业务主键列表
+     *
+     * @param materialId 素材主键
+     * @return 业务主键列表, 按关联顺序
+     */
+    public List<Long> bizIdsOfMaterial(Long materialId) {
+        return relationRepository.listByMaterialId(materialId).stream()
+                .map(MaterialRelationDTO::getBizId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
     }
 
     /**

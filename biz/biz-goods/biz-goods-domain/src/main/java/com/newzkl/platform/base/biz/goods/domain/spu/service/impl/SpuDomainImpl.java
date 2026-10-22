@@ -108,9 +108,6 @@ public class SpuDomainImpl implements SpuDomain {
             spuRepository.skuListSave(skuDTOList);
         }
 
-        // 同步短视频绑定 (内容域裁决素材归属与唯一性)
-        syncVideos(spuDTO, spuId);
-
         return spuId;
     }
 
@@ -138,10 +135,6 @@ public class SpuDomainImpl implements SpuDomain {
         if (ObjectUtil.isNotEmpty(skuDTOList)) {
             spuRepository.skuListSave(skuDTOList);
         }
-
-        // 同步短视频绑定 (内容域裁决素材归属与唯一性)
-        syncVideos(spuDTO, spuId);
-
         return spuId;
     }
 
@@ -220,9 +213,6 @@ public class SpuDomainImpl implements SpuDomain {
 
         // 更新SPU基本信息
         spuRepository.spuUpdate(spuDTO);
-
-        // 同步短视频绑定 (内容域裁决素材归属与唯一性)
-        syncVideos(spuDTO, spuDTO.getId());
 
         // 发商品业务事件: 按 SKU 变更结果推断语义类型, 无 SKU 变更则视为 SPU 基础信息变更
         publishSpuUpdateEvent(spuDTO.getId(), spuUpdateRes);
@@ -1342,25 +1332,6 @@ public class SpuDomainImpl implements SpuDomain {
             video.setDurationMs(material.getDurationMs());
             return video;
         }).toList();
-    }
-
-    /**
-     * 同步 SPU 短视频绑定
-     *
-     * <p>{@code videoIds} 为 null 表示本次不改动, 空列表表示清空; 素材归属、来源与
-     * 一视频一 SPU 规则由内容域裁决, 本方法只做跨域调用</p>
-     *
-     * @param spuDTO SPU 操作对象
-     * @param spuId  SPU 主键
-     */
-    private void syncVideos(SpuDTO spuDTO, Long spuId) {
-        if (spuDTO.getVideoIds() == null || spuId == null) {
-            return;
-        }
-        // 登录态优先, 防前端伪造 accountId; 无登录态的系统调用才退化用入参
-        Long loginAccountId = SecurityUtils.getAccountId();
-        Long accountId = loginAccountId != null ? loginAccountId : spuDTO.getAccountId();
-        materialVideoApi.syncSpuVideos(accountId, spuId, spuDTO.getVideoIds());
     }
 
 }

@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.application.material.config.MaterialProperties;
 import com.newzkl.platform.base.biz.content.application.material.service.MaterialService;
 import com.newzkl.platform.base.biz.content.domain.material.MaterialDomain;
+import com.newzkl.platform.base.biz.content.model.material.MaterialBizRes;
+import com.newzkl.platform.base.biz.content.model.material.MaterialEditReq;
 import com.newzkl.platform.base.biz.content.model.material.MaterialMediaType;
 import com.newzkl.platform.base.biz.content.model.material.MaterialQuery;
 import com.newzkl.platform.base.biz.content.model.material.MaterialRes;
@@ -34,8 +36,7 @@ public class MaterialServiceImpl implements MaterialService {
 
     @Override
     public MaterialUploadRes uploadSpuVideo(Long accountId, SpuVideoUploadReq req) {
-        MaterialUploadReq uploadReq = new MaterialUploadReq(MaterialMediaType.VIDEO, req.getItems(), null);
-        return materialDomain.uploadSpuVideo(accountId, uploadReq, materialProperties.toLimits());
+        return materialDomain.uploadSpuVideo(accountId, req, materialProperties.toLimits());
     }
 
     @Override
@@ -44,7 +45,22 @@ public class MaterialServiceImpl implements MaterialService {
     }
 
     @Override
+    public Page<MaterialBizRes> businessPage(Long accountId, MaterialQuery query) {
+        return materialDomain.businessPage(accountId, query);
+    }
+
+    @Override
     public void delete(Long accountId, String materialNo) {
         materialDomain.delete(accountId, materialNo);
+    }
+
+    @Override
+    public MaterialRes detail(Long accountId, String materialNo) {
+        return materialDomain.detail(accountId, materialNo);
+    }
+
+    @Override
+    public void edit(Long accountId, MaterialEditReq req) {
+        materialDomain.edit(accountId, req, materialProperties.toLimits());
     }
 }

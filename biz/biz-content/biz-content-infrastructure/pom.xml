@@ -35,6 +35,11 @@
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>biz-user-facade</artifactId>
         </dependency>
+        <!-- 跨域出站: 素材业务列表/短视频绑定经 ISpuFacade 读 goods 域 SPU (只依赖 facade 契约) -->
+        <dependency>
+            <groupId>com.newzkl.platform.Base</groupId>
+            <artifactId>biz-goods-facade</artifactId>
+        </dependency>
         <!-- 本域对外发布契约: 素材文件回读经 MaterialFileFacade 供他域消费 -->
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>

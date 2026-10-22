@@ -38,6 +38,12 @@ public class MaterialUploadReq {
     private List<MaterialUploadItemReq> items;
 
     /**
+     * 素材业务类型
+     * @ext 普通素材为空; 商品短视频/项目视频由专用入口固定
+     */
+    private MaterialBizType bizType;
+
+    /**
      * 来源业务号
      * @ext AI 生成素材上传时填生成任务号, 为空即按本地上传登记
      */

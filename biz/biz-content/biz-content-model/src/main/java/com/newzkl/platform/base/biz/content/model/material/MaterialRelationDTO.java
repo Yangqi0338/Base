@@ -31,7 +31,7 @@ public class MaterialRelationDTO {
     private Long bizId;
 
     /** 业务类型 */
-    private MaterialRelationType type;
+    private MaterialBizType type;
 
     /** 业务展示名 (项目视频名称; 商品短视频可空) */
     private String name;

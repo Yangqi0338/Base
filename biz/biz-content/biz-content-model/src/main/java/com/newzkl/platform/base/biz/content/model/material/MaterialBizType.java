@@ -9,20 +9,20 @@ import lombok.Getter;
 import java.util.Arrays;
 
 /**
- * 素材关联业务类型
+ * 素材业务类型
  *
- * <p>一条素材或外部素材地址可被多个业务对象引用, 以本枚举区分业务域;
- * 当前覆盖商品短视频与项目视频, 后续轮播图/专区背景图等按需扩展</p>
+ * <p>用于区分「带业务的素材」与普通素材: 素材表 {@code biz_type} 与素材关联表 {@code type}
+ * 共用本枚举; 普通素材该字段为空</p>
  *
  * @author KC
  */
 @Getter
 @AllArgsConstructor
-public enum MaterialRelationType implements IEnum<Integer> {
+public enum MaterialBizType implements IEnum<Integer> {
 
-    /** 商品短视频: 素材库短视频绑定 SPU */
-    SPU_SHORT_VIDEO(1, "商品短视频"),
-    /** 项目视频: 项目绑定视频地址 */
+    /** 商品短视频 */
+    SPU_VIDEO(1, "商品短视频"),
+    /** 项目视频 */
     PROJECT_VIDEO(2, "项目视频"),
     ;
 
@@ -37,7 +37,7 @@ public enum MaterialRelationType implements IEnum<Integer> {
      * @param code 类型码
      * @return 匹配枚举, 未匹配返回 null
      */
-    public static MaterialRelationType getByCode(Integer code) {
+    public static MaterialBizType getByCode(Integer code) {
         return Arrays.stream(values())
                 .filter(it -> it.getCode().equals(code))
                 .findFirst()

@@ -9,7 +9,6 @@ import com.newzkl.platform.base.biz.account.model.req.SupplierReq;
 import com.newzkl.platform.base.biz.account.model.dto.SupplierDTO;
 import com.newzkl.platform.base.biz.account.model.res.SupplierRes;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
-import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
 import com.newzkl.platform.base.common.ddd.facade.SettlementConfigVO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
@@ -34,7 +33,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/user/supplier")
 @RequiredArgsConstructor
 @FuncPermission("用户-供应商")
-@RoleLimit(client = AccountEnum.Client.SUPPLIER)
 public class SupplierController {
 
     private final SupplierClientDomain supplierClientDomain;
@@ -54,7 +52,9 @@ public class SupplierController {
     @FuncPermission("供应商修改")
     @ApiPending
     public PlatformResult<Void> supplierEdit(@Validated @RequestBody SupplierReq edit) {
-        edit.setId(SecurityUtils.getAccountId());
+        if (AccountEnum.Identity.SUPPLIER == SecurityUtils.getIdentity()) {
+            edit.setId(SecurityUtils.getAccountId());
+        }
         supplierClientDomain.supplierEdit(edit.getId(), edit);
         return PlatformResult.success();
     }

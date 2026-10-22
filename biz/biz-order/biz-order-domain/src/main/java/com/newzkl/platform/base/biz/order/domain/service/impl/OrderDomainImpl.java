@@ -851,10 +851,14 @@ public class OrderDomainImpl implements OrderDomain {
         Assert.notNull(entity.getOperateTime(), "操作时间不能为空");
         Assert.isNull(entity.getId(), "新增时ID必须为空");
 
-        // 初始化默认时间（未手动设置时自动填充）
+        // 兼容 BaseDO 的 creatorId/createTime: 状态记录的操作人/操作时间直接复用
+        // creatorId/createTime, 不再新增 operator_id/operate_time 列
+        if (entity.getCreatorId() == null && entity.getOperatorId() != null) {
+            entity.setCreatorId(entity.getOperatorId());
+        }
         LocalDateTime now = LocalDateTime.now();
         if (entity.getCreateTime() == null) {
-            entity.setCreateTime(now);
+            entity.setCreateTime(entity.getOperateTime() != null ? entity.getOperateTime() : now);
         }
         if (entity.getUpdateTime() == null) {
             entity.setUpdateTime(now);

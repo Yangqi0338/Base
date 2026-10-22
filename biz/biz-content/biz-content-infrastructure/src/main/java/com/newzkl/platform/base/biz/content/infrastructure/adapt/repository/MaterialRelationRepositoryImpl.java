@@ -4,7 +4,7 @@ import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRela
 import com.newzkl.platform.base.biz.content.infrastructure.dao.MaterialRelationDAO;
 import com.newzkl.platform.base.biz.content.infrastructure.entity.MaterialRelationDO;
 import com.newzkl.platform.base.biz.content.model.material.MaterialRelationDTO;
-import com.newzkl.platform.base.biz.content.model.material.MaterialRelationType;
+import com.newzkl.platform.base.biz.content.model.material.MaterialBizType;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -25,12 +25,12 @@ public class MaterialRelationRepositoryImpl extends RepositorySupport implements
     private final MaterialRelationDAO dao;
 
     @Override
-    public List<MaterialRelationDTO> listByBiz(MaterialRelationType type, Long bizId) {
+    public List<MaterialRelationDTO> listByBiz(MaterialBizType type, Long bizId) {
         return dao.selectList(dao.getLwByBiz(type, bizId)).stream().map(this::toDTO).toList();
     }
 
     @Override
-    public List<MaterialRelationDTO> listByBizIds(MaterialRelationType type, List<Long> bizIds) {
+    public List<MaterialRelationDTO> listByBizIds(MaterialBizType type, List<Long> bizIds) {
         if (bizIds == null || bizIds.isEmpty()) {
             return List.of();
         }
@@ -38,11 +38,19 @@ public class MaterialRelationRepositoryImpl extends RepositorySupport implements
     }
 
     @Override
-    public List<MaterialRelationDTO> listByMaterialIds(MaterialRelationType type, List<Long> materialIds) {
+    public List<MaterialRelationDTO> listByMaterialIds(MaterialBizType type, List<Long> materialIds) {
         if (materialIds == null || materialIds.isEmpty()) {
             return List.of();
         }
         return dao.selectList(dao.getLwByMaterialIds(type, materialIds)).stream().map(this::toDTO).toList();
+    }
+
+    @Override
+    public List<MaterialRelationDTO> listByMaterialId(Long materialId) {
+        if (materialId == null) {
+            return List.of();
+        }
+        return dao.selectList(dao.getLwByMaterialId(materialId)).stream().map(this::toDTO).toList();
     }
 
     @Override
@@ -55,8 +63,16 @@ public class MaterialRelationRepositoryImpl extends RepositorySupport implements
     }
 
     @Override
-    public int deleteByBiz(MaterialRelationType type, Long bizId) {
+    public int deleteByBiz(MaterialBizType type, Long bizId) {
         return dao.delete(dao.getLwByBiz(type, bizId));
+    }
+
+    @Override
+    public int deleteByMaterialId(Long materialId) {
+        if (materialId == null) {
+            return 0;
+        }
+        return dao.delete(dao.getLwByMaterialId(materialId));
     }
 
     @Override

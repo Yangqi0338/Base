@@ -5,6 +5,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 素材查询结果
@@ -36,6 +37,18 @@ public class MaterialRes {
      * 素材来源
      */
     private MaterialSource source;
+
+    /**
+     * 素材业务类型
+     * @ext 普通素材为空
+     */
+    private MaterialBizType bizType;
+
+    /**
+     * 关联 SPU 主键列表
+     * @ext 仅商品短视频详情填充; 列表不返回
+     */
+    private List<Long> spuIdList;
 
     /**
      * 素材展示名

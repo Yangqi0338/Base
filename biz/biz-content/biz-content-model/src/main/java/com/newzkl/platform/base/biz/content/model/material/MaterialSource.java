@@ -11,8 +11,8 @@ import java.util.Arrays;
 /**
  * 素材来源
  *
- * <p>用于区分素材进入素材库的业务入口: 本地上传、AI 生成、商品短视频;
- * 媒体类型不因来源而变, 短视频固定为 VIDEO</p>
+ * <p>只描述素材进入素材库的入口; 是否属于商品短视频/项目视频等业务由
+ * {@link MaterialBizType} 区分, 二者正交</p>
  *
  * @author Reach
  */
@@ -24,8 +24,6 @@ public enum MaterialSource implements IEnum<Integer> {
     LOCAL(0, "本地上传"),
     /** AI 生成结果入库 */
     AI(1, "AI生成"),
-    /** 商品短视频入口上传 */
-    SPU_VIDEO(2, "商品短视频"),
     ;
 
     @EnumValue

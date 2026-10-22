@@ -3,7 +3,6 @@ package com.newzkl.platform.base.biz.goods.infrastructure.adapt.api;
 import com.newzkl.platform.base.biz.content.facade.MaterialRelationFacade;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuIdsRpcQuery;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuVideoRpcQuery;
-import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuVideoSyncRpcReq;
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.MaterialVideoApi;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.video.MaterialVideoDTO;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
@@ -24,18 +23,6 @@ public class MaterialVideoApiImpl implements MaterialVideoApi {
 
     @RpcReference
     private MaterialRelationFacade materialRelationFacade;
-
-    @Override
-    public void syncSpuVideos(Long accountId, Long spuId, List<Long> materialIds) {
-        if (materialIds == null) {
-            return;
-        }
-        MaterialSpuVideoSyncRpcReq req = new MaterialSpuVideoSyncRpcReq();
-        req.setAccountId(accountId);
-        req.setSpuId(spuId);
-        req.setMaterialIds(materialIds);
-        materialRelationFacade.syncSpuVideos(req);
-    }
 
     @Override
     public List<MaterialVideoDTO> listSpuVideos(Long spuId) {

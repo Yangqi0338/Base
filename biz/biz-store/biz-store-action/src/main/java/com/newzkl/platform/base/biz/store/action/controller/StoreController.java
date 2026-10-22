@@ -13,9 +13,7 @@ import com.newzkl.platform.base.biz.store.model.res.StoreRes;
 import com.newzkl.platform.base.biz.store.model.res.StoreSearchRes;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
-import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
-import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -53,7 +51,6 @@ public class StoreController {
      */
     @PostMapping("storeEdit")
     @FuncPermission("门店修改")
-    @RoleLimit(client = AccountEnum.Client.CHANNEL)
     public PlatformResult<Void> storeEdit(@Validated @RequestBody StoreCmd.Edit edit) {
         StoreReq storeReq = edit.getStoreReq();
         storeReq.setId(edit.getId());
@@ -109,7 +106,6 @@ public class StoreController {
      */
     @PostMapping("orderPay")
     @FuncPermission("门店订单支付")
-    @RoleLimit(value = {AccountEnum.Identity.CHANNEL, AccountEnum.Identity.MEMBER})
     public PlatformResult<StoreOrderPayRes> orderPay(@RequestBody @Valid StoreOrderPayReq orderPay) {
         orderPay.setAccountId(SecurityUtils.getAccountId());
         return PlatformResult.success(storeService.orderPay(orderPay));

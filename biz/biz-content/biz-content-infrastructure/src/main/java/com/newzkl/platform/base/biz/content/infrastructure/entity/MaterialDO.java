@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.content.infrastructure.entity;
 
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.newzkl.platform.base.biz.content.model.material.MaterialBizType;
 import com.newzkl.platform.base.biz.content.model.material.MaterialMediaType;
 import com.newzkl.platform.base.biz.content.model.material.MaterialSource;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
@@ -27,7 +28,8 @@ import org.dromara.autotable.annotation.mysql.MysqlTypeConstant;
         @TableIndex(name = "material_no", type = IndexTypeEnum.UNIQUE, fields = {"materialNo"}),
         @TableIndex(name = "account_url", type = IndexTypeEnum.UNIQUE,
                 fields = {"accountId", "url", "delFlag"}),
-        @TableIndex(name = "account_type_id", fields = {"accountId", "mediaType", "delFlag", "id"})
+        @TableIndex(name = "account_type_id", fields = {"accountId", "mediaType", "delFlag", "id"}),
+        @TableIndex(name = "account_biz_id", fields = {"accountId", "bizType", "delFlag", "id"})
 })
 public class MaterialDO extends BaseDO {
 
@@ -62,6 +64,14 @@ public class MaterialDO extends BaseDO {
     @ColumnNotNull(true)
     @ColumnType(value = MysqlTypeConstant.TINYINT)
     private MaterialSource source;
+
+    /**
+     * 素材业务类型
+     *
+     * <p>区分带业务素材与普通素材: 商品短视频/项目视频等; 普通素材为空。</p>
+     */
+    @ColumnType(value = MysqlTypeConstant.TINYINT)
+    private MaterialBizType bizType;
 
     /**
      * 素材展示名

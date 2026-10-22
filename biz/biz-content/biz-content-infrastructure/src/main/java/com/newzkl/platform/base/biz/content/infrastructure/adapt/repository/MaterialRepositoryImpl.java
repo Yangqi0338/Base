@@ -44,7 +44,14 @@ public class MaterialRepositoryImpl extends RepositorySupport implements Materia
         query.setAccountId(accountId);
         // 素材分页固定按主键倒序, 原 getLwByPage 内排序改由查询对象标记表达
         query.setOrderByIdDesc(true);
-        Page<MaterialDO> page = dao.selectPage(RepositorySupport.page(query), dao.getLw(query));
+        BaseLambdaQueryWrapper<MaterialDO> wrapper = dao.getLw(query);
+        // 业务类型严格区分: 未传表示只查普通素材, 传值按类型过滤
+        if (query.getBizType() == null) {
+            wrapper.isNull(MaterialDO::getBizType);
+        } else {
+            wrapper.eq(MaterialDO::getBizType, query.getBizType());
+        }
+        Page<MaterialDO> page = dao.selectPage(RepositorySupport.page(query), wrapper);
         Page<MaterialDTO> result = new Page<>(page.getCurrent(), page.getSize(), page.getTotal());
         result.setRecords(page.getRecords().stream().map(this::toDTO).toList());
         return result;
@@ -90,6 +97,19 @@ public class MaterialRepositoryImpl extends RepositorySupport implements Materia
         query.setMaterialNo(materialNo);
         MaterialDO entity = getOne(dao, dao.getLw(query));
         return entity == null ? null : toDTO(entity);
+    }
+
+    @Override
+    public int updateContent(MaterialDTO material) {
+        return dao.update(new MaterialDO(), dao.getUpdateLw(material.getAccountId(), material.getMaterialNo())
+                .set(MaterialDO::getName, material.getName())
+                .set(MaterialDO::getUrl, material.getUrl())
+                .set(MaterialDO::getFormat, material.getFormat())
+                .set(MaterialDO::getSizeBytes, material.getSizeBytes())
+                .set(MaterialDO::getWidth, material.getWidth())
+                .set(MaterialDO::getHeight, material.getHeight())
+                .set(MaterialDO::getDurationMs, material.getDurationMs())
+                .set(MaterialDO::getCoverUrl, material.getCoverUrl()));
     }
 
     @Override
@@ -144,6 +164,7 @@ public class MaterialRepositoryImpl extends RepositorySupport implements Materia
         entity.setAccountId(material.getAccountId());
         entity.setMediaType(material.getMediaType());
         entity.setSource(material.getSource());
+        entity.setBizType(material.getBizType());
         entity.setName(material.getName());
         entity.setUrl(material.getUrl());
         entity.setFormat(material.getFormat());
@@ -169,6 +190,7 @@ public class MaterialRepositoryImpl extends RepositorySupport implements Materia
         material.setAccountId(entity.getAccountId());
         material.setMediaType(entity.getMediaType());
         material.setSource(entity.getSource());
+        material.setBizType(entity.getBizType());
         material.setName(entity.getName());
         material.setUrl(entity.getUrl());
         material.setFormat(entity.getFormat());

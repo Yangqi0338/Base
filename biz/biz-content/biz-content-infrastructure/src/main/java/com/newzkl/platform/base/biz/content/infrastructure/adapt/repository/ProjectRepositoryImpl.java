@@ -8,7 +8,7 @@ import com.newzkl.platform.base.biz.content.domain.adapt.repository.ProjectRepos
 import com.newzkl.platform.base.biz.content.infrastructure.dao.ProjectDAO;
 import com.newzkl.platform.base.biz.content.infrastructure.entity.ProjectDO;
 import com.newzkl.platform.base.biz.content.model.material.MaterialRelationDTO;
-import com.newzkl.platform.base.biz.content.model.material.MaterialRelationType;
+import com.newzkl.platform.base.biz.content.model.material.MaterialBizType;
 import com.newzkl.platform.base.common.core.model.enums.CacheKey;
 import com.newzkl.platform.base.biz.content.model.project.query.ProjectQuery;
 import com.newzkl.platform.base.biz.content.model.project.req.ProjectSaveReq;
@@ -57,7 +57,7 @@ public class ProjectRepositoryImpl extends RepositorySupport implements ProjectR
 
     @Override
     public List<ProjectVideoRes> queryProjectVideos(Long projectId) {
-        return materialRelationRepository.listByBiz(MaterialRelationType.PROJECT_VIDEO, projectId).stream()
+        return materialRelationRepository.listByBiz(MaterialBizType.PROJECT_VIDEO, projectId).stream()
                 .map(this::toProjectVideoRes)
                 .toList();
     }
@@ -105,7 +105,7 @@ public class ProjectRepositoryImpl extends RepositorySupport implements ProjectR
 
     @Override
     public void replaceProjectVideos(ProjectSaveReq req, Long projectId) {
-        materialRelationRepository.deleteByBiz(MaterialRelationType.PROJECT_VIDEO, projectId);
+        materialRelationRepository.deleteByBiz(MaterialBizType.PROJECT_VIDEO, projectId);
         materialRelationRepository.insertBatch(buildVideoRelations(req, projectId));
     }
 
@@ -116,7 +116,7 @@ public class ProjectRepositoryImpl extends RepositorySupport implements ProjectR
 
     @Override
     public void deleteProjectVideos(Long id) {
-        materialRelationRepository.deleteByBiz(MaterialRelationType.PROJECT_VIDEO, id);
+        materialRelationRepository.deleteByBiz(MaterialBizType.PROJECT_VIDEO, id);
     }
 
     @Override
@@ -147,7 +147,7 @@ public class ProjectRepositoryImpl extends RepositorySupport implements ProjectR
         listRes.setInterestNum(interestNum(id));
         listRes.setIsInterest(isInterest(accountId, id));
         MaterialRelationDTO coverRelation = CollUtil.getFirst(
-                materialRelationRepository.listByBiz(MaterialRelationType.PROJECT_VIDEO, id));
+                materialRelationRepository.listByBiz(MaterialBizType.PROJECT_VIDEO, id));
         listRes.setCoverVideo(coverRelation == null ? null : toProjectVideoRes(coverRelation));
         return listRes;
     }
@@ -166,7 +166,7 @@ public class ProjectRepositoryImpl extends RepositorySupport implements ProjectR
         AtomicInteger index = new AtomicInteger(0);
         return req.getVideoList().stream().map(it -> MaterialRelationDTO.builder()
                 .bizId(projectId)
-                .type(MaterialRelationType.PROJECT_VIDEO)
+                .type(MaterialBizType.PROJECT_VIDEO)
                 .name(it.getName())
                 .url(it.getUrl())
                 .extra(it.getExtra())

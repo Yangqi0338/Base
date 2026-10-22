@@ -15,9 +15,7 @@ import com.newzkl.platform.base.biz.market.model.req.market.MarketUserReq;
 import com.newzkl.platform.base.biz.market.model.vo.market.*;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
-import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
-import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -100,7 +98,6 @@ public class MarketController {
      */
     @PostMapping("/saveMarket")
     @FuncPermission("保存市场")
-    @RoleLimit(client = AccountEnum.Client.ADMIN)
     public PlatformResult<Object> saveMarket(@RequestBody MarketReq req) {
         MarketDTO marketDTO = TransferUtils.transfer(req, MarketDTO.class);
         marketDTO.setCategoryId(req.getCategoryId());
@@ -116,7 +113,6 @@ public class MarketController {
      */
     @PostMapping("/appChannelBindMarket")
     @FuncPermission("APP渠道商绑定市场")
-    @RoleLimit(client = {AccountEnum.Client.CHANNEL, AccountEnum.Client.MMT_CHANNEL})
     public PlatformResult<Object> appChannelBindMarket(@RequestBody ClientBindMarketReq req) {
         return PlatformResult.success(marketDomain.appChannelBindMarket(req));
     }
@@ -129,7 +125,6 @@ public class MarketController {
      */
     @PostMapping("/deBindMarket/{id}")
     @FuncPermission("解除绑定市场")
-    @RoleLimit(client = {AccountEnum.Client.CHANNEL, AccountEnum.Client.MMT_CHANNEL})
     @ApiPending
     public PlatformResult<Object> deBindMarket(@PathVariable Long id) {
         marketDomain.deBindMarket(id, SecurityUtils.getAccountId());
