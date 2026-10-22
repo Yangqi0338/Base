@@ -1,0 +1,45 @@
+package com.newzkl.platform.base.biz.goods.infrastructure.adapt.api;
+
+import cn.hutool.core.collection.CollUtil;
+import com.newzkl.platform.base.biz.account.facade.ChannelFacade;
+import com.newzkl.platform.base.biz.account.facade.model.ChannelOutVO;
+import com.newzkl.platform.base.biz.account.facade.model.ChannelRpcQuery;
+import com.newzkl.platform.base.biz.goods.domain.adapt.api.ChannelApi;
+import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
+import org.springframework.stereotype.Component;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * {@code ChannelApi} 的跨域实现
+ *
+ * <p>经 {@link ChannelFacade} 调 biz-account 渠道能力。Base 当前为单体, facade 实现与本类
+ * 同上下文, 直接按接口注入即可; 将来拆服务时改为远程 consumer, 本类与领域层零改动</p>
+ */
+@Component("goodsChannelApi")
+public class ChannelApiImpl implements ChannelApi {
+
+    @RpcReference
+    private ChannelFacade channelFacade;
+
+    @Override
+    public Map<Long, String> channelNameMap(List<Long> channelIdList) {
+        if (CollUtil.isEmpty(channelIdList)) {
+            return Collections.emptyMap();
+        }
+        ChannelRpcQuery query = new ChannelRpcQuery();
+        query.setIdList(channelIdList);
+        List<ChannelOutVO> channelList = channelFacade.channelList(query);
+        if (CollUtil.isEmpty(channelList)) {
+            return Collections.emptyMap();
+        }
+        Map<Long, String> nameMap = new HashMap<>(channelList.size());
+        for (ChannelOutVO channel : channelList) {
+            nameMap.put(channel.getId(), channel.getName());
+        }
+        return nameMap;
+    }
+}

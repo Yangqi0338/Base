@@ -18,6 +18,12 @@ public class  GoodsRecommendDO extends BaseDO {
     private Long accountId;
 
     /**
+     * 渠道商ID
+     * @ext 商品归属渠道商, 前端传入; 归属与维护人分离, account_id 列 = 维护人
+     */
+    private Long channelId;
+
+    /**
      * 门店ID
      */
     private Long storeId;

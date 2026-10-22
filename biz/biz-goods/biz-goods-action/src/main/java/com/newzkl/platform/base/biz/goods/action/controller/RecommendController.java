@@ -37,7 +37,7 @@ public class RecommendController {
     /**
      * 保存推荐位商品
      *
-     * <p>全量覆盖: 每次传全量商品列表 (storeId + spuId 即一个商品, 可跨门店), 按门店分组各自覆盖, 顺序即展示顺序。</p>
+     * <p>全量覆盖: 每次传全量商品列表 (channelId + storeId + spuId 即一个商品, 可跨门店跨渠道商), 按门店分组各自覆盖, 顺序即展示顺序。</p>
      *
      * @param command 保存命令
      * @return 空结果
@@ -48,6 +48,7 @@ public class RecommendController {
     public PlatformResult<Void> recommendSave(@Validated @RequestBody RecommendCmd.SaveCommand command) {
         List<RecommendGoodsDTO> goodsList = command.getGoodsList().stream()
                 .map(goods -> RecommendGoodsDTO.builder()
+                        .channelId(goods.getChannelId())
                         .storeId(goods.getStoreId())
                         .spuId(goods.getSpuId())
                         .build())
@@ -73,7 +74,7 @@ public class RecommendController {
     /**
      * 推荐位商品列表
      *
-     * <p>该类型下全部门店推荐位回显用, 按 sort 升序, 含 SPU 展示信息与归属门店 (storeId)。</p>
+     * <p>该类型下全部门店推荐位回显用, 按 sort 升序, 含 SPU 展示信息、归属门店 (storeId) 与渠道商/店铺名称。</p>
      *
      * @param command 查询命令
      * @return 推荐位商品列表
