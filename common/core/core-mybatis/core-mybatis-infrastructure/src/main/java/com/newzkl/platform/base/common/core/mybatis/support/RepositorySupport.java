@@ -11,7 +11,9 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfo;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
+import com.baomidou.mybatisplus.core.toolkit.Assert;
 import com.baomidou.mybatisplus.core.toolkit.LambdaUtils;
+import com.baomidou.mybatisplus.core.toolkit.ReflectionKit;
 import com.baomidou.mybatisplus.core.toolkit.support.LambdaMeta;
 import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -212,13 +214,15 @@ public abstract class RepositorySupport {
     }
 
     public <R, T extends BaseIdDO, M extends BaseMapper<T>> List<R> listByIds2OneField(M mapper, List<Long> ids, SFunction<T, R> function) {
-        return mapper.selectList(new LambdaQueryWrapper<T>()
+        return mapper.selectList(new LambdaQueryWrapper<T>(resolveEntityClass(mapper))
                 .select(function).in(T::getId, ids)).stream().map(function).collect(Collectors.toList());
     }
 
     public <K, R, T extends BaseIdDO, M extends BaseMapper<T>> Map<K, R> mapOneField(
             M mapper, LambdaQueryWrapper<T> wrapper, SFunction<T, K> keyFunction, SFunction<T, R> valueFunction) {
-        return mapper.selectList(wrapper.clone().select(keyFunction, valueFunction))
+        return mapper.selectList(wrapper.clone()
+                        .setEntityClass(resolveEntityClass(mapper))
+                        .select(keyFunction, valueFunction))
                 .stream().filter(it -> ObjectUtil.isNotEmpty(valueFunction.apply(it)))
                 .collect(CommonUtil.toMap(keyFunction, valueFunction));
     }
@@ -228,12 +232,13 @@ public abstract class RepositorySupport {
     }
 
     public <R, T extends BaseIdDO, M extends BaseMapper<T>> Map<Long, R> mapByIds2OneField(M mapper, List<Long> ids, SFunction<T, R> valueFunction) {
-        return mapOneField(mapper, new LambdaQueryWrapper<T>().in(T::getId, ids), valueFunction);
+        return mapOneField(mapper, new LambdaQueryWrapper<T>(resolveEntityClass(mapper)).in(T::getId, ids), valueFunction);
     }
 
     public <R, T extends BaseIdDO, M extends BaseMapper<T>> R findOneField(M mapper, LambdaQueryWrapper<T> wrapper, SFunction<T, R> function) {
         return Opt.ofNullable(
                 mapper.selectOne(wrapper.clone()
+                                .setEntityClass(resolveEntityClass(mapper))
 //                                .select(function)
                         , false)
         ).map(function).orElse(null);
@@ -244,8 +249,18 @@ public abstract class RepositorySupport {
     }
 
     public <R, T extends BaseIdDO, M extends BaseMapper<T>> R findById2OneField(M mapper, Long id, SFunction<T, R> function) {
-        return findOneField(mapper, new LambdaQueryWrapper<T>().eq(T::getId, id), function);
+        return findOneField(mapper, new LambdaQueryWrapper<T>(resolveEntityClass(mapper)).eq(T::getId, id), function);
     }
 
+    /**
+     * 泛型方法里的 T::getId 实例化类型固定为擦除上界 BaseIdDO，MyBatis-Plus 无法据此反查实体缓存，
+     * 需由 Mapper 泛型解析出具体实体类并显式挂到 wrapper 上。
+     */
+    @SuppressWarnings("unchecked")
+    private static <T, M extends BaseMapper<T>> Class<T> resolveEntityClass(M mapper) {
+        Class<T> entityClass = (Class<T>) ReflectionKit.getSuperClassGenericType(mapper.getClass(), BaseMapper.class, 0);
+        Assert.notNull(entityClass, "can not resolve entity class from mapper [%s]", mapper.getClass().getName());
+        return entityClass;
+    }
 
 }

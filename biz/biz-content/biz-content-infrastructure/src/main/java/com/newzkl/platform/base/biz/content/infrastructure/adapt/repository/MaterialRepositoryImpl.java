@@ -46,11 +46,7 @@ public class MaterialRepositoryImpl extends RepositorySupport implements Materia
         query.setOrderByIdDesc(true);
         BaseLambdaQueryWrapper<MaterialDO> wrapper = dao.getLw(query);
         // 业务类型严格区分: 未传表示只查普通素材, 传值按类型过滤
-        if (query.getBizType() == null) {
-            wrapper.isNull(MaterialDO::getBizType);
-        } else {
-            wrapper.eq(MaterialDO::getBizType, query.getBizType());
-        }
+        wrapper.isNull(query.getBizType() == null, MaterialDO::getBizType);
         Page<MaterialDO> page = dao.selectPage(RepositorySupport.page(query), wrapper);
         Page<MaterialDTO> result = new Page<>(page.getCurrent(), page.getSize(), page.getTotal());
         result.setRecords(page.getRecords().stream().map(this::toDTO).toList());

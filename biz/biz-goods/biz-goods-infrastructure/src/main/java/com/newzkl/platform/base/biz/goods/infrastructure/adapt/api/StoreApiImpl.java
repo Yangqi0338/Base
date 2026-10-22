@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 /**
  * 门店出站口实现
  */
-@Service
+@Service("goodsStoreApi")
 public class StoreApiImpl implements StoreApi {
 
     @RpcReference

@@ -63,7 +63,7 @@ public class BaseLambdaUpdateWrapper<T> extends LambdaUpdateWrapper<T> {
                     ? iEnum.getCodeStr() : String.valueOf(value);
             appendValue = appendValue.replace("'", "''");
             this.setSql(String.format(
-                    "IF(%1$s IS NULL OR %1$s = '', '%3$s', CONCAT(%1$s, '%2$s', '%3$s'))",
+                    "%1$s = IF(%1$s IS NULL OR %1$s = '', '%3$s', CONCAT(%1$s, '%2$s', '%3$s'))",
                     realColumn, separator, appendValue));
         }
         return this;
