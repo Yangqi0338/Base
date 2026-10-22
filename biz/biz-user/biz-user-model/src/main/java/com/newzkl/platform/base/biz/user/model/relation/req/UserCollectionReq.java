@@ -6,8 +6,6 @@ import lombok.Data;
 /**
  * 用户收藏查询请求（check 用）
  *
- * <p>迁移自旧 {@code com.zkl.scm.user.domain.collection.model.req.UserCollectionReq}。</p>
- *
  * @author KC
  */
 @Data

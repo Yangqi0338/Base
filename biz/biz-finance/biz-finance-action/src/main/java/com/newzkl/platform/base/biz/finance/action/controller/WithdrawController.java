@@ -91,13 +91,6 @@ public class WithdrawController {
     /**
      * 客户查询转出申请
      *
-     * <p>⚠️ 出参契约: 旧接口返 PageHelper 的 {@code PageInfo}
-     * ({@code list}/{@code total}/{@code pageNum}/{@code pageSize}),
-     * 本仓按 {@code rules/Architecture.md} 改为 MyBatis-Plus {@code Page}
-     * ({@code records}/{@code total}/{@code current}/{@code size})。
-     * <b>前端需把 {@code res.data.list} 改成 {@code res.data.records}</b> ——
-     * 调用方: gys-admin</p>
-     *
      * @param req 转出申请查询
      * @return 转出申请分页
      */
@@ -122,13 +115,6 @@ public class WithdrawController {
 
     /**
      * 查询提现记录
-     *
-     * <p>⚠️ 出参契约: 旧接口返 PageHelper 的 {@code PageInfo}
-     * ({@code list}/{@code total}/{@code pageNum}/{@code pageSize}),
-     * 本仓按 {@code rules/Architecture.md} 改为 MyBatis-Plus {@code Page}
-     * ({@code records}/{@code total}/{@code current}/{@code size})。
-     * <b>前端需把 {@code res.data.list} 改成 {@code res.data.records}</b> ——
-     * 调用方: channel-admin / gys-admin / yys-admin</p>
      *
      * @param req 三方提现记录查询
      * @return 提现记录分页

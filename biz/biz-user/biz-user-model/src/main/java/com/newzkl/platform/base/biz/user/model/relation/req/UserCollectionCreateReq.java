@@ -8,8 +8,7 @@ import lombok.Data;
 /**
  * 用户收藏创建请求
  *
- * <p>迁移自旧 {@code com.zkl.scm.user.domain.collection.model.req.UserCollectionCreateReq}。
- * 商品字段为收藏时刻快照, 由调用方带入, 不实时回查商品域。</p>
+ * <p>商品字段为收藏时刻快照, 由调用方带入, 不实时回查商品域。</p>
  *
  * @author KC
  */

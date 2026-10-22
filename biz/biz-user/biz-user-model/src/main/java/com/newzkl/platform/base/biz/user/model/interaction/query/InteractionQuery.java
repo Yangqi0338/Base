@@ -14,9 +14,6 @@ import java.util.List;
 /**
  * 检查/统计用户互动的查询参数
  *
- * <p>迁移自旧 {@code com.zkl.scm.user.domain.collection.model.vo.InteractionQuery}。
- * 旧类落 vo 包但语义是查询入参, 迁移归位 query 包。</p>
- *
  * @author KC
  */
 @Data

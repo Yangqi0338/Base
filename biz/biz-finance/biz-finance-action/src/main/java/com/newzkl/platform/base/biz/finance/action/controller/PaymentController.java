@@ -14,10 +14,6 @@ import org.springframework.web.bind.annotation.*;
 /**
  * 充值记录控制器
  *
- * <p>迁移自 new-scm {@code com.zkl.scm.finance.interfaces.pay.PaymentController}。
- * 旧实现直连 DAO + PageHelper 分页, 新实现改走 {@code PaymentDomain},
- * 分页由仓储层 {@code selectPage} 承担, action 不碰分页。</p>
- *
  * @author KC
  */
 @RestController

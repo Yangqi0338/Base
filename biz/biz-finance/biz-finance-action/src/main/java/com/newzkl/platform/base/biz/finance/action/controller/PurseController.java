@@ -35,16 +35,6 @@ import java.util.List;
 /**
  * 客户账户控制器
  *
- * <p>迁移自 new-scm {@code interfaces.purse.PurseController}, 类级路径 {@code /purse} 逐字保留。</p>
- *
- * <p>迁移调整:</p>
- * <ul>
- *   <li>{@code PageInfo} 壳去掉, 分页查询直接返回 {@code List};</li>
- *   <li>动账/使用明细的 Excel 导出端点整体移除, 只保留查询;</li>
- *   <li>{@code AccountPurseAlterRecordVO.remark} 在 Base 已是 {@code String},
- *       旧实现对 remark 再做一次枚举翻译 (源字段为 Integer) 的写法不再适用, 直接透传</li>
- * </ul>
- *
  * @author KC
  */
 @RestController
@@ -105,15 +95,6 @@ public class PurseController {
     /**
      * 查询客户账户变动记录
      *
-     * <p>⚠️ 出参契约: 旧接口返 PageHelper 的 {@code PageInfo}
-     * ({@code list}/{@code total}/{@code pageNum}/{@code pageSize}),
-     * 本仓按 {@code rules/Architecture.md} 改为 MyBatis-Plus {@code Page}
-     * ({@code records}/{@code total}/{@code current}/{@code size})。
-     * <b>前端需把 {@code res.data.list} 改成 {@code res.data.records}</b> ——
-     * 6 个前端仓全在调此端点; 其中
-     * {@code gys-admin/src/views/finance/financeList.vue:229} 是
-     * {@code result.list.forEach(...)} 无可选链, 不改会抛 TypeError 整页白屏</p>
-     *
      * <p>数据隔离: 非平台端 (ADMIN 之外) 强制只查当前登录账户的记录, 入参 accountId 不生效</p>
      *
      * @param req 变动记录查询
@@ -156,9 +137,7 @@ public class PurseController {
     /**
      * 动账查询的数据隔离与缺省客户类型
      *
-     * <p>非平台端一律只查当前登录账号: 入参 accountId 不生效 —— 本端点原先仅在
-     * {@code accountId == null} 时才收敛, 非平台端传别人 accountId 即可越权查他人流水,
-     * 与 {@code /queryAccountPurseAlterRecords} 的隔离口径不一致, 现对齐。客户类型未传时
+     * <p>非平台端一律只查当前登录账号: 入参 accountId 不生效。客户类型未传时
      * 按登录角色兜底(平台身份在财务枚举里无对应值, 得到 null, 此时不拼 account_type 条件)</p>
      *
      * @param req 变动记录查询
@@ -239,7 +218,7 @@ public class PurseController {
      * <p>选定套餐 (seatPackageId 非 0) 时按套餐数量与价格购买, 否则走自定义数量 (读渠道配置校验最小量与单价)。
      * 采购金支付即时结算, 微信/支付宝返回汇付拉起结果并落待付款记录。channelId 取当前登录账号</p>
      *
-     * <p>出参契约: 旧接口返 {@code PayBaseResult} 多态 —— 采购金分支为 {@code BalancePayResult}
+     * <p>出参契约: {@code PayBaseResult} 多态 —— 采购金分支为 {@code BalancePayResult}
      * ({@code payState}/{@code operatorPayState}), 三方分支为 {@code HuiFuPayRes}
      * ({@code tradeNo}/{@code qrCode} 等), 前端按支付方式取对应字段</p>
      *

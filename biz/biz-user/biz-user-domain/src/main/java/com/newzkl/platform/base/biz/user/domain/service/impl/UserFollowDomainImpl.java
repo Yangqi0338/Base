@@ -20,9 +20,6 @@ import java.util.stream.Collectors;
 /**
  * 用户关注领域服务实现
  *
- * <p>迁移自旧 {@code UserFollowDomainImpl}。语义迁移: {@code ScmException(CUSTOM, msg, true)} 三参
- * → {@code PlatformException} 两参; Page 出参保留分页壳直返。</p>
- *
  * @author KC
  */
 @Slf4j

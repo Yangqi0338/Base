@@ -5,8 +5,6 @@ import lombok.Data;
 /**
  * 现金流收款方配置
  *
- * <p>迁移自 new-scm {@code domain.pay.model.vo.PayeeInfoVO}。</p>
- *
  * @author KC
  */
 @Data

@@ -8,8 +8,7 @@ import java.time.LocalDateTime;
 /**
  * 用户关注视图对象
  *
- * <p>迁移自旧 {@code com.zkl.scm.user.domain.follow.model.vo.UserFollowVO}。
- * {@code userId} 语义随查询方向变化: 关注列表回被关注者ID, 粉丝列表回关注者ID。</p>
+ * <p>{@code userId} 语义随查询方向变化: 关注列表回被关注者ID, 粉丝列表回关注者ID。</p>
  *
  * @author KC
  */

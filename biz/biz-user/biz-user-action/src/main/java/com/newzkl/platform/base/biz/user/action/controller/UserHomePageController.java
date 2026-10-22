@@ -14,8 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 用户-个人主页
  *
- * <p>实时编排 4 个域的数据拼成主页视图, 出参字段沿用旧
- * {@code UserHomePageRes} 契约</p>
+ * <p>实时编排 4 个域的数据拼成主页视图。</p>
  *
  * @author KC
  */

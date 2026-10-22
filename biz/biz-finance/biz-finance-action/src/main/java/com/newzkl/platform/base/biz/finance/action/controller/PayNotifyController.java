@@ -31,13 +31,9 @@ import java.util.Map;
 /**
  * 三方支付异步回调控制器
  *
- * <p>迁移自 plugin-hdh {@code NotifyController}(原 new-scm {@code PayNotifyController})。
- * 汇付支付回调属 biz-finance 业务范畴, 迁回本模块。</p>
- *
  * <p>回调接口不做鉴权 (三方直连), 安全性由验签保证。</p>
  *
- * <p>通道范围: 仅汇付。连连通道已整体删除, 旧 {@code /personPurseNotify} 随通道一并去掉;
- * {@code /rollOutNotify} / {@code /withdrawOutNotify} 因对外路径需保留, 留空壳 (见对应方法)。</p>
+ * <p>通道范围: 仅汇付。{@code /rollOutNotify} / {@code /withdrawOutNotify} 为对外契约保留的路径壳 (见对应方法)。</p>
  *
  * @author KC
  */
@@ -125,7 +121,6 @@ public class PayNotifyController {
     /**
      * 转出结果回调 (路径保留壳)
      *
-     * <p>路径逐字取自 new-scm {@code PayNotifyController#rollOutNotify}, 供对外契约保持一致。</p>
      * <p>TODO: 待确定替代通道后, 连同验签一并实现; 在此之前不得接线上流量。</p>
      *
      * @return 固定返回 {@code null}
@@ -140,7 +135,6 @@ public class PayNotifyController {
     /**
      * 提现出账结果回调 (路径保留壳)
      *
-     * <p>路径逐字取自 new-scm {@code PayNotifyController#withdrawOutNotify}, 供对外契约保持一致。</p>
      * <p>TODO: 待确定替代通道后, 连同验签一并实现; 在此之前不得接线上流量。</p>
      *
      * @return 固定返回 {@code null}

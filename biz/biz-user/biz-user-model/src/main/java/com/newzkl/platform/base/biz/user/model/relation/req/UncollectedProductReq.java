@@ -10,8 +10,7 @@ import java.util.List;
 /**
  * 取消收藏请求
  *
- * <p>迁移自旧 {@code com.zkl.scm.user.domain.collection.model.req.UncollectedProductReq}。
- * 两种用法二选一: 直接给收藏记录ID列表, 或给店铺+商品由服务端反查。</p>
+ * <p>两种用法二选一: 直接给收藏记录ID列表, 或给店铺+商品由服务端反查。</p>
  *
  * @author KC
  */

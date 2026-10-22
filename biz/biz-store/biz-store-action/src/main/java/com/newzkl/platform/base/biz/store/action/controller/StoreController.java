@@ -94,9 +94,6 @@ public class StoreController {
     /**
      * 数智门店订单支付
      *
-     * <p>迁移差异: 旧出参为 {@code PayBaseResult} 接口 (仅暴露 tradeNo / thirdTradeNo),
-     * 中台化后为避免账户域反依赖资金域模型, 改为端口侧等价出参 {@code StoreOrderPayRes}。</p>
-     *
      * @param orderPay 订单支付入参
      * @return 支付结果
      */

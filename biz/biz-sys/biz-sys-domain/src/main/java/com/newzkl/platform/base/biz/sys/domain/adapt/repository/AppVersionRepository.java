@@ -17,8 +17,7 @@ public interface AppVersionRepository {
      * 分页查询 app 版本
      *
      * <p>返回分页对象而非裸 {@code List}: 实现内已执行 {@code selectPage} 拿到 {@code total},
-     * 丢壳等于 count 查询白跑, 前端分页器无总数可用。
-     * 见 {@code rules/Architecture.md}「{@code PageInfo}→{@code IPage/Page} 直返」</p>
+     * 丢壳等于 count 查询白跑, 前端分页器无总数可用。</p>
      *
      * @param query 查询条件
      * @return app 版本分页

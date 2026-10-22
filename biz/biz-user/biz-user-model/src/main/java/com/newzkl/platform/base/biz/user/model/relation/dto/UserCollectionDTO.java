@@ -77,9 +77,8 @@ public class UserCollectionDTO extends BaseDTO {
     /**
      * 已售数量（销量）
      *
-     * <p>对齐源 {@code UserCollectionVO.sellNum}，前端 {@code mmt-app/pages/subOrder/collection.vue}
-     * 渲染「已售{{item.sellNum}}」。经 {@code StoreGoodsApi} 端口实时富化（非收藏快照列），
-     * 已接线 (2026-09-15, planning 57)。</p>
+     * <p>前端 {@code mmt-app/pages/subOrder/collection.vue}
+     * 渲染「已售{{item.sellNum}}」。经 {@code StoreGoodsApi} 端口实时富化（非收藏快照列）。</p>
      */
     private Integer sellNum;
 

@@ -9,9 +9,6 @@ import java.util.List;
 /**
  * 用户个人主页信息
  *
- * <p>迁移自旧 {@code com.zkl.scm.user.domain.account.model.res.UserHomePageRes},
- * 出参字段逐字沿用旧契约</p>
- *
  * @author KC
  */
 @Data

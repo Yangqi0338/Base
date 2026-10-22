@@ -6,8 +6,6 @@ import java.util.Map;
 /**
  * 分销域跨服务出站端口 (outbound port)
  *
- * <p>迁移: 原直连 {@code com.zkl.scm.market.rpc.facade.IDistributionRpcFacade}。</p>
- *
  * @author KC
  */
 public interface DistributionApi {

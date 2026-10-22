@@ -21,9 +21,6 @@ import java.util.stream.Collectors;
 /**
  * 用户关注仓储实现
  *
- * <p>迁移说明：findFollowingPage/findFollowerPage 保留 Page 分页壳直返，
- * 分页对象统一由 {@link RepositorySupport#page} 构造。</p>
- *
  * @author sijiwang
  */
 @Repository

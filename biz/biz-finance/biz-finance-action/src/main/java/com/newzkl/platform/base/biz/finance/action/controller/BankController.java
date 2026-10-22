@@ -51,13 +51,6 @@ public class BankController {
     /**
      * 查询银行分页列表
      *
-     * <p>⚠️ 出参契约: 旧接口返 PageHelper 的 {@code PageInfo}
-     * ({@code list}/{@code total}/{@code pageNum}/{@code pageSize}),
-     * 本仓按 {@code rules/Architecture.md} 改为 MyBatis-Plus {@code Page}
-     * ({@code records}/{@code total}/{@code current}/{@code size})。
-     * <b>前端需把 {@code res.data.list} 改成 {@code res.data.records}</b> ——
-     * 调用方: channel-admin / mmt-app / yys-admin</p>
-     *
      * @param query 查询条件
      * @return 银行分页
      */
@@ -68,13 +61,6 @@ public class BankController {
 
     /**
      * 查询银行支行分页列表
-     *
-     * <p>⚠️ 出参契约: 旧接口返 PageHelper 的 {@code PageInfo}
-     * ({@code list}/{@code total}/{@code pageNum}/{@code pageSize}),
-     * 本仓按 {@code rules/Architecture.md} 改为 MyBatis-Plus {@code Page}
-     * ({@code records}/{@code total}/{@code current}/{@code size})。
-     * <b>前端需把 {@code res.data.list} 改成 {@code res.data.records}</b> ——
-     * 调用方: channel-admin / mmt-app / yys-admin</p>
      *
      * @param query 查询条件
      * @return 银行支行分页

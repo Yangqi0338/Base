@@ -6,8 +6,7 @@ import lombok.Data;
 /**
  * 关注操作请求
  *
- * <p>迁移自旧 {@code com.zkl.scm.user.domain.follow.model.req.FollowReq}。
- * 关注者由鉴权上下文取当前账号, 入参只带被关注者。</p>
+ * <p>关注者由鉴权上下文取当前账号, 入参只带被关注者。</p>
  *
  * @author KC
  */

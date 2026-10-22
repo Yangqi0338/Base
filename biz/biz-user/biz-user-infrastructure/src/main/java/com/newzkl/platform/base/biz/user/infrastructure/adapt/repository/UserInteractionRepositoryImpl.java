@@ -26,9 +26,6 @@ import java.util.stream.Collectors;
 /**
  * 用户互动操作仓储实现
  *
- * <p>迁移说明：queryByUserPage 保留 Page 分页壳直返；排序字段
- * createdTime 源不存在于 DO，改用 BaseDO.createTime。</p>
- *
  * @author sijiwang
  */
 @Repository

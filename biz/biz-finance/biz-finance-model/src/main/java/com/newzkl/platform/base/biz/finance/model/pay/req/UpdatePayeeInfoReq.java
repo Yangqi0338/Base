@@ -8,8 +8,6 @@ import java.util.List;
 /**
  * 更新现金流收款方配置请求
  *
- * <p>迁移自 new-scm {@code domain.pay.model.req.UpdatePayeeInfoReq}。</p>
- *
  * @author KC
  */
 @Data
