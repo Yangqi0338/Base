@@ -4,8 +4,10 @@ import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiVideoProviderApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiVideoStorageApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiTaskRepository;
+import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiVideoQuotaRepository;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskDTO;
+import com.newzkl.platform.base.biz.ai.model.video.AiVideoProviderResultDTO;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoResultDTO;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoRuntimeConfigDTO;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoStoredFileDTO;
@@ -32,6 +34,7 @@ class AiVideoDomainTest {
     private AiTaskRepository tasks;
     private AiVideoProviderApi provider;
     private AiVideoStorageApi storage;
+    private AiVideoQuotaRepository quota;
     private AiVideoDomain domain;
     private AiVideoRuntimeConfigDTO config;
 
@@ -40,8 +43,8 @@ class AiVideoDomainTest {
         tasks = mock(AiTaskRepository.class);
         provider = mock(AiVideoProviderApi.class);
         storage = mock(AiVideoStorageApi.class);
-        AiVideoSettlementDomain settlement = new AiVideoSettlementDomain(tasks, mock(
-                com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiVideoQuotaRepository.class), mock(
+        quota = mock(AiVideoQuotaRepository.class);
+        AiVideoSettlementDomain settlement = new AiVideoSettlementDomain(tasks, quota, mock(
                 com.newzkl.platform.base.biz.ai.domain.adapt.api.AiWalletApi.class));
         domain = new AiVideoDomain(tasks, settlement, provider, storage,
                 mock(com.newzkl.platform.base.biz.ai.domain.adapt.api.AiModelConfigApi.class),
@@ -220,6 +223,40 @@ class AiVideoDomainTest {
 
         assertEquals(AiEnum.TaskStatus.DELIVERY_REVIEW, task.getStatus());
         verify(storage, never()).submitWatermark("task-1", 0);
+    }
+
+    @Test
+    void releasesSlotWhenAcceptanceBecomesUnknown() {
+        AiTaskDTO task = task(AiEnum.TaskStatus.SUBMITTING, "task-2");
+        when(tasks.scanVideo(any())).thenReturn(List.of(task), List.of());
+
+        domain.advance(config);
+
+        assertEquals(AiEnum.TaskStatus.ACCEPTANCE_UNKNOWN, task.getStatus());
+        verify(quota).release("task-2");
+    }
+
+    @Test
+    void releasesSlotWhenGenerationExpiresToDeliveryReview() {
+        AiTaskDTO task = task(AiEnum.TaskStatus.GENERATING, "task-3");
+        task.setProviderTaskId(100L);
+        task.setHardDeadline(LocalDateTime.now().minusSeconds(1));
+        when(provider.query(100L)).thenReturn(new AiVideoProviderResultDTO());
+
+        assertTrue(domain.advanceTask(task, config));
+
+        assertEquals(AiEnum.TaskStatus.DELIVERY_REVIEW, task.getStatus());
+        verify(quota).release("task-3");
+    }
+
+    private AiTaskDTO task(AiEnum.TaskStatus status, String taskNo) {
+        AiTaskDTO task = new AiTaskDTO();
+        task.setTaskNo(taskNo);
+        task.setBizType(AiEnum.TaskBizType.VIDEO);
+        task.setStatus(status);
+        task.setVideoVersion(0L);
+        task.setAttemptCount(1);
+        return task;
     }
 
     private AiTaskDTO taskWithOriginal() {
