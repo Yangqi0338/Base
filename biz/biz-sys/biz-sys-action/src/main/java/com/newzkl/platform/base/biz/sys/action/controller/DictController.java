@@ -28,11 +28,6 @@ import java.util.List;
 /**
  * 平台-字典控制器
  *
- * <p>迁移说明: 源 {@code DictController} 直连 {@code IDictRepository} + {@code DictAssembler}
- * 做 VO→领域对象转换, 违反 action 层不得触达持久化的红线; 此处统一走
- * {@code DictDomain}, 装配下沉至 domain 内部。入参 {@code DictVO} 拆分为
- * {@code DictReq}/{@code DictRes}, JSON 字段 (id/value/desc) 与旧契约一致。</p>
- *
  * @author KC
  */
 @RestController

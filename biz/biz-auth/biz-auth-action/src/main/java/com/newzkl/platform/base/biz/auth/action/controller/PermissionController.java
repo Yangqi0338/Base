@@ -74,9 +74,8 @@ public class PermissionController {
     /**
      * 保存菜单权限(新增/修改)
      *
-     * <p>合并旧 {@code /create} 与 {@code /update}: 入参同为 {@link PermissionReq}(含 id),
-     * 按 id 有无分流 —— 空则 {@code create} 返回新 id, 非空则 {@code update} 返回入参 id。
-     * 原「创建权限」「更新权限」两功能权限点合并为「保存权限」, 权限粒度变粗。</p>
+     * <p>入参含 id, 按 id 有无分流 —— 空则 {@code create} 返回新 id, 非空则 {@code update}
+     * 返回入参 id。</p>
      *
      * @param req 权限入参(id 为空新增, 非空修改)
      * @return 主键ID

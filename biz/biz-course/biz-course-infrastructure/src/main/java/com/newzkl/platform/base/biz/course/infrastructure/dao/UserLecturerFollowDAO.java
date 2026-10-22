@@ -44,8 +44,7 @@ public interface UserLecturerFollowDAO extends BaseMapper<UserLecturerFollowDO> 
     /**
      * 分页查关注讲师列表(join lecturer 表, 支持 lecturerName 模糊过滤)
      *
-     * <p>迁移自 {@code com.zkl.scm.user.infrastructure.dao.UserLecturerFollowDAO#pageQueryFollowList}。
-     * 字段由一听 join 查询一次带回(Base lecturer 表已冗余存讲师展示字段, 无需 join channel/lecturer_category)。</p>
+     * <p>字段由一听 join 查询一次带回(Base lecturer 表已冗余存讲师展示字段, 无需 join channel/lecturer_category)。</p>
      *
      * @param page  分页参数
      * @param query 查询条件(含 userId/lecturerName)

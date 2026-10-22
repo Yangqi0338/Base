@@ -12,9 +12,6 @@ import java.util.List;
 /**
  * 视频领域服务
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.domain.contentManage.service.IVideoDomain}, 去 I 前缀。
- * 分页壳由旧 {@code Page} 换为 {@code ContentPage}。</p>
- *
  * @author KC
  */
 public interface VideoDomain {

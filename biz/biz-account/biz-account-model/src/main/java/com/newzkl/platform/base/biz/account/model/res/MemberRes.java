@@ -12,20 +12,8 @@ import java.time.LocalDateTime;
  * 会员聚合视图
  *
  * <p>{@code GET /account/member/detail} 详情出参。字段按来源分三区排列: 主数据 member 自有列
- * (继承 {@link MemberDTO})、副数据 account 列、暂无数据源的旧契约统计字段。只需会员自有列时
+ * (继承 {@link MemberDTO})、副数据 account 列、暂无数据源的统计字段。只需会员自有列时
  * 改走 {@code GET /account/member/base}(出参 {@link MemberDTO}), 少一次 account 查询</p>
- *
- * <p>⚠️ <b>对前端的契约变更</b>(与 {@code ChannelRes} / {@code SupplierRes} 同批, 后端不做兼容映射,
- * 由前端改):</p>
- * <ul>
- *   <li>{@code gender} 由 {@code Integer} 改为枚举 —— {@code PersonalEnum.Gender} 带
- *       {@code @JsonValue}, JSON 出参仍是 0/1 数值, 前端无感</li>
- *   <li>{@code residenceProvince} / {@code residenceCity} / {@code residenceDistrict} 三字段
- *       合并为 {@code residence} 单列 —— {@code member} 表本就只有 {@code residence} 一列,
- *       三拆分字段全仓无数据源, 原本恒为 null</li>
- *   <li>{@code merchantId} / {@code pid} 删除 —— 全仓无数据源, 原本恒为 null。邀请关系改看
- *       {@code inviteId} / {@code yqm}</li>
- * </ul>
  *
  * @author fang
  * @ext 主数据 member, 副数据 account(单副, 副数据不再向下关联)。与

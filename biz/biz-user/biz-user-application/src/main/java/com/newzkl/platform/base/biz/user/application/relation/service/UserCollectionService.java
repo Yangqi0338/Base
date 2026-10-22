@@ -12,20 +12,15 @@ import java.util.List;
 /**
  * 用户收藏应用服务
  *
- * <p>迁移自旧 {@code com.zkl.scm.user.application.service.IUserCollectionService}。
- * 沿用旧分层 (application), 因含"查已删记录 → 复活 or 新建"多步编排。</p>
- *
- * <p>跨域富化已接线 (2026-09-15, planning 57): 经 biz-user 出站端口
+ * <p>跨域富化: 经 biz-user 出站端口
  * {@code StoreGoodsApi}(domain adapt/api) → biz-store {@code StoreGoodsFacade}:</p>
  * <ul>
- *   <li>collect 前校验铺货有效性并回填 storeId/spuId/skuId/price (对等旧
- *       {@code IDistributionRpcFacade.selectById})。</li>
- *   <li>list/page 出参富化实时 price/sellNum/spuName/mainImage/storeId (对等旧
- *       {@code ISpuFacade.apiSpuVOList} + {@code IDistributionRpcFacade.listByIds/queryGoodsSellNum})。
- *       storeName 旧系统本就未富化, 不补。</li>
+ *   <li>collect 前校验铺货有效性并回填 storeId/spuId/skuId/price。</li>
+ *   <li>list/page 出参富化实时 price/sellNum/spuName/mainImage/storeId。
+ *       storeName 未富化。</li>
  * </ul>
  *
- * <p>删除口径: 取消收藏 = 物理删(对齐旧语义), 故 check 命中即真收藏, 再收藏必新建。</p>
+ * <p>删除口径: 取消收藏 = 物理删, 故 check 命中即真收藏, 再收藏必新建。</p>
  *
  * @author KC
  */

@@ -13,8 +13,6 @@ import java.util.List;
 /**
  * 视频分类仓储接口
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.domain.contentManage.repository.IVideoCategoryRepository}</p>
- *
  * @author KC
  */
 public interface VideoCategoryRepository {

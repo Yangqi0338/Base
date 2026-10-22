@@ -12,8 +12,6 @@ import java.time.LocalDateTime;
 /**
  * 课程章节出参
  *
- * <p>迁移自 {@code com.zkl.scm.user.domain.course.model.res.CourseChapterRes}。</p>
- *
  * @author KC
  */
 @EqualsAndHashCode(callSuper = true)

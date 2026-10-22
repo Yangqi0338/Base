@@ -24,15 +24,6 @@ import java.util.List;
 /**
  * 用户-收藏
  *
- * <p>迁移自旧 {@code com.zkl.scm.user.interfaces.controller.UserCollectionController}。
- * 类级路径与方法级路径逐字沿用旧契约。</p>
- *
- * <p>迁移说明: 旧 page 回 {@code PageInfo<UserCollectionVO>}, 本仓保留 {@code Page} 分页壳直返;
- * 旧出参 {@code UserCollectionVO} 归并为 {@code UserCollection}(sellNum 已补,
- * 跨域富化经 {@code StoreGoodsApi} → biz-store {@code StoreGoodsFacade} 已接线, 2026-09-15)。
- * <b>前端契约变</b> (出参 list → records; price 为 Money 元字符串口径,
- * collection.vue 旧的 {@code parseInt(price)/100} 需删除)。</p>
- *
  * <p>入参兼容: {@code storeGoodsId} 收 {@code @JsonAlias("storeDistributionId")},
  * 兼容旧契约与 mmt-app 现役字段名。</p>
  *
@@ -115,13 +106,6 @@ public class UserCollectionController {
 
     /**
      * 分页查询用户收藏
-     *
-     * <p>⚠️ 出参契约: 旧接口返 PageHelper 的 {@code PageInfo}
-     * ({@code list}/{@code total}/{@code pageNum}/{@code pageSize}),
-     * 本仓按 {@code rules/Architecture.md} 改为 MyBatis-Plus {@code Page}
-     * ({@code records}/{@code total}/{@code current}/{@code size})。
-     * <b>前端需把 {@code res.data.list} 改成 {@code res.data.records}</b> ——
-     * {@code mmt-app} 在调此端点 ({@code pages/subOrder/collection.vue})</p>
      *
      * @param query 分页查询
      * @return 收藏分页

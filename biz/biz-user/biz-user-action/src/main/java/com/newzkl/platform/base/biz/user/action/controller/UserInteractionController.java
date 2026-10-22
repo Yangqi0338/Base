@@ -25,12 +25,6 @@ import java.util.List;
 /**
  * 用户-互动
  *
- * <p>迁移自旧 {@code com.zkl.scm.user.interfaces.controller.UserInteractionController}。
- * 类级路径与方法级路径逐字沿用旧契约。</p>
- *
- * <p>迁移说明: 旧 page 回 {@code IPage<InteractionRPCVO>}, 本仓保留 {@code Page} 分页壳直返。
- * <b>前端契约变</b> (出参 list → records)。</p>
- *
  * @author KC
  */
 @RestController
@@ -76,13 +70,6 @@ public class UserInteractionController {
 
     /**
      * 分页查询用户互动记录
-     *
-     * <p>⚠️ 出参契约: 旧接口返 PageHelper 的 {@code PageInfo}
-     * ({@code list}/{@code total}/{@code pageNum}/{@code pageSize}),
-     * 本仓按 {@code rules/Architecture.md} 改为 MyBatis-Plus {@code Page}
-     * ({@code records}/{@code total}/{@code current}/{@code size})。
-     * <b>前端需把 {@code res.data.list} 改成 {@code res.data.records}</b> ——
-     * 当前无前端仓在调此端点</p>
      *
      * @param query 分页查询
      * @return 互动记录分页

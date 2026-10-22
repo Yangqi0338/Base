@@ -81,7 +81,7 @@ public class CommonController {
      * 传 1 时本端点返回的是<b>未按运营商打标</b>的区域树 (不抛错, 仅打 warn 日志);
      * 若同时传了 {@code flagRemove=1}, 则因为无标记可剔, 返回结果为完整区域树。
      * 其余分支 (父编码过滤 / {@code matchStrList} 名称匹配打标 / {@code flagRemove} 剔除 /
-     * {@code flatten} 平展) 与旧实现等价。详见 {@code RegionDomainImpl} 内
+     * {@code flatten} 平展) 均已实现。详见 {@code RegionDomainImpl} 内
      * {@code TODO[cross-service]}</p>
      *
      * @param req 区域查询入参

@@ -12,19 +12,8 @@ import java.time.LocalDateTime;
  * 渠道商聚合视图
  *
  * <p>{@code GET /user/channel/channel} 出参, 调用方 yys-admin。字段按来源分三区排列:
- * 主数据 channel 自有列、副数据 account 列、暂无数据源的旧契约字段。只需渠道商自有列时改走
+ * 主数据 channel 自有列、副数据 account 列、暂无数据源的统计字段。只需渠道商自有列时改走
  * {@code GET /user/channel/base}(出参 {@code ChannelDTO}), 少一次 account 查询</p>
- *
- *
- * <p>⚠️ <b>对前端的契约变更</b>(2026-07-30 用户裁决: 后端不做兼容映射, 由前端改):</p>
- * <ul>
- *   <li>{@code realname} → {@code realName} —— {@code yys-admin/src/views/user/channelDetails.vue:266}
- *       有 {@code result.realname.replace(...)}, 不改会抛 TypeError 整页白屏</li>
- *   <li>{@code roleId}(Long) + {@code roleName}(String) 双双删除 —— 本端点只服务渠道商, 身份由
- *       端点语义隐含, 无需出参携带; 角色名全仓无数据源。非改名, 前端需去掉这两个字段的读取</li>
- *   <li>{@code creator} / {@code updater} 由 {@code ExecutorDTO} 平展字段取代(全仓统一改造,
- *       实测 6 个前端仓零引用, 无需处理)</li>
- * </ul>
  *
  * @author fang
  * @ext 主数据 channel, 副数据 account(单副, 副数据不再向下关联)。与

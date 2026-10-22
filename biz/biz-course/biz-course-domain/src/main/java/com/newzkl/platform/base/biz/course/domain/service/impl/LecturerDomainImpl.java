@@ -28,10 +28,7 @@ import java.util.stream.Collectors;
 /**
  * 讲师领域服务实现
  *
- * <p>迁移自 {@code com.zkl.scm.user.domain.lecturer.service.impl.LecturerDomainServiceImpl}
- * 与应用服务 {@code LecturerServiceImpl} 的合并结果。</p>
- *
- * <p>{@code lecturerCategoryName} 为冗余展示字段, 由讲师分类回读后落库, 与旧实现一致。</p>
+ * <p>{@code lecturerCategoryName} 为冗余展示字段, 由讲师分类回读后落库。</p>
  *
  * @author KC
  */

@@ -9,9 +9,7 @@ import java.util.List;
 /**
  * 课程分页查询
  *
- * <p>迁移自 {@code com.zkl.scm.user.domain.course.model.req.CoursePageReq}
- * (源直接继承 mybatis-plus {@code Page}, 新架构统一继承 {@code BizPageQuery})。
- * 管理端 {@code /course/page} 与 C 端 {@code /appCourse/page} 共用本查询对象, 与旧实现一致。</p>
+ * <p>管理端 {@code /course/page} 与 C 端 {@code /appCourse/page} 共用本查询对象。</p>
  *
  * @author KC
  */

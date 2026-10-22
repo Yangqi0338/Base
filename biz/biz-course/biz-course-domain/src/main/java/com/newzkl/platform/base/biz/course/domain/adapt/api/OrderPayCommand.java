@@ -10,8 +10,7 @@ import java.io.Serializable;
 /**
  * 订单支付出站入参
  *
- * <p>迁移自旧 {@code com.zkl.scm.finance.rpc.model.req.OrderPayReq} 被 set 的字段。
- * 课程购买与礼包购买各自持有独立出站端口副本(跨域禁共享 model), 结构一致。</p>
+ * <p>课程购买与礼包购买各自持有独立出站端口副本(跨域禁共享 model), 结构一致。</p>
  *
  * @author KC
  */

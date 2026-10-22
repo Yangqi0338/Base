@@ -9,9 +9,6 @@ import lombok.EqualsAndHashCode;
 /**
  * 讲师出参
  *
- * <p>迁移自 {@code com.zkl.scm.user.domain.lecturer.model.res.LecturerRes}。
- * 偏离说明: 源 {@code createBy}/{@code updateBy} 由 {@code BaseDO#executor} 承担, 不再暴露。</p>
- *
  * @author KC
  */
 @EqualsAndHashCode(callSuper = true)

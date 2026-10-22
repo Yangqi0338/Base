@@ -9,9 +9,6 @@ import java.util.List;
 /**
  * 文章领域实体
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.domain.contentManage.model.entity.Article}。
- * 旧类无用 import {@code FinanceEnum} 未迁移。</p>
- *
  * @author KC
  */
 @Data

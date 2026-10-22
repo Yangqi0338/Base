@@ -17,9 +17,6 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 门店专区控制器
  *
- * <p>迁移自旧 {@code com.zkl.scm.terminal.interfaces.controller.StoreZoneController},
- * 端点路径与 HTTP 方法逐字保留。旧 {@code storeZonePage} 为 {@code @Deprecated} 死端点, 未迁入。</p>
- *
  * @author KC
  */
 @RestController

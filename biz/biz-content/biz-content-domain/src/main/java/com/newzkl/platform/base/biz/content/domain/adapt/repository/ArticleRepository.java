@@ -12,10 +12,6 @@ import java.util.List;
 /**
  * 文章仓储接口
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.domain.contentManage.repository.IArticleRepository},
- * 去 I 前缀。贴 {@code ArticleCategoryRepository} 范本, 仓储层直接返回出参/视图类型,
- * domain 层不再依赖 {@code TransferUtils}。分页壳由旧 {@code Page} 换为 {@code ContentPage}。</p>
- *
  * @author KC
  */
 public interface ArticleRepository {

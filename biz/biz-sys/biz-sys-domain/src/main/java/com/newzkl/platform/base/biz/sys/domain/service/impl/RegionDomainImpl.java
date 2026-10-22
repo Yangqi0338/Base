@@ -36,10 +36,9 @@ import java.util.function.Consumer;
  *
  * <p>区域数据来源于 classpath 下 {@code area.json}。</p>
  *
- * <p>迁移说明: {@link RegionDomainImpl#getBusinessRegion} 已补迁, 但源实现里 {@code operatorFilter=1} 的
- * 运营商区域打标分支依赖 operatorFacade 跨域 RPC, Base 无对应出站端口, 该分支保留为
- * 注释 + {@code TODO[cross-service]}, 未硬接。其余分支 (父编码过滤 / 名称匹配打标 /
- * 剔除打标 / 平展) 与源逐字等价。</p>
+ * <p>{@code operatorFilter=1} 的
+ * 运营商区域打标分支依赖跨域 RPC, 当前无对应出站端口, 该分支保留为
+ * 注释 + {@code TODO[cross-service]}, 未硬接。</p>
  *
  * @author fang
  */

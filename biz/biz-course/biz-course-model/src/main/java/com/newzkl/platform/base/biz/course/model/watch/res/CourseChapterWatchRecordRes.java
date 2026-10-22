@@ -10,8 +10,6 @@ import java.time.LocalDateTime;
 /**
  * 课程章节观看记录出参
  *
- * <p>迁移自 {@code com.zkl.scm.user.domain.course.model.res.CourseChapterWatchRecordRes}。</p>
- *
  * @author KC
  */
 @EqualsAndHashCode(callSuper = true)

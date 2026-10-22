@@ -8,8 +8,7 @@ import java.time.LocalDateTime;
 /**
  * 用户关注讲师列表出参
  *
- * <p>迁移自 {@code com.zkl.scm.user.domain.lecturer.model.res.UserFollowRes}。
- * 关注记录主键沿用旧字段名 {@code followId}(非 {@code id}), 故不继承
+ * <p>关注记录主键字段名 {@code followId}(非 {@code id}), 故不继承
  * {@code BaseRes}, 保持前端契约不变。</p>
  *
  * @author KC
@@ -82,7 +81,7 @@ public class UserFollowRes implements Serializable {
     /**
      * 渠道商头像
      *
-     * <p>TODO[infra-gap]: 旧实现由 account 域回填, 跨域 provider 链未接线, 当前恒为 null。</p>
+     * <p>当前恒为 null。</p>
      */
     private String channelHeadImg;
 

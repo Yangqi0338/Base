@@ -23,7 +23,7 @@ public interface StoreFacade {
     /**
      * 批量查询门店基础信息
      *
-     * <p>对等旧 {@code IStoreFacade#batchQueryStoreInfo}, 供跨域富化门店名称/LOGO。</p>
+     * <p>供跨域富化门店名称/LOGO。</p>
      *
      * @param query 门店ID列表
      * @return 门店基础信息列表
@@ -33,7 +33,7 @@ public interface StoreFacade {
     /**
      * 按渠道商查门店
      *
-     * <p>对等旧 {@code IStoreFacade#storeByChannelId}, 供跨域判断渠道商是否已开店并取门店基础信息</p>
+     * <p>供跨域判断渠道商是否已开店并取门店基础信息</p>
      *
      * @param query 渠道商ID
      * @return 门店基础信息, 无门店返回 null

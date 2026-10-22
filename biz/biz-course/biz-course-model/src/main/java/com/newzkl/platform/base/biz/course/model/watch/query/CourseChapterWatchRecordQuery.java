@@ -7,9 +7,6 @@ import lombok.EqualsAndHashCode;
 /**
  * 课程章节观看记录分页查询
  *
- * <p>迁移自 {@code com.zkl.scm.user.domain.course.model.req.CourseChapterWatchRecordPageReq}
- * (源直接继承 mybatis-plus {@code Page}, 新架构统一继承 {@code BizPageQuery})。</p>
- *
  * @author KC
  */
 @EqualsAndHashCode(callSuper = true)

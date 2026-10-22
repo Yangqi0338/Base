@@ -18,8 +18,8 @@ public interface AccountWithdrawRecordDAO extends BaseMapper<AccountWithdrawReco
     /**
      * 构建提现记录查询条件
      *
-     * <p>合并原 {@code getLwByAlterState}: withdrawId 非空时精确匹配主键; state 非空且非 SUCCESS 时
-     * 追加 {@code state = AUDITING} 限制 (仅审核中可改), 与旧实现逐字一致。</p>
+     * <p>withdrawId 非空时精确匹配主键; state 非空且非 SUCCESS 时
+     * 追加 {@code state = AUDITING} 限制 (仅审核中可改)。</p>
      *
      * @param query 查询条件
      * @return 查询条件, 恒非 null

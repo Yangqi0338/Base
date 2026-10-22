@@ -47,11 +47,8 @@ import java.util.*;
 /**
  * 课程领域服务实现
  *
- * <p>迁移自 {@code com.zkl.scm.user.domain.course.service.impl.CourseDomainServiceImpl}
- * 与应用服务 {@code CourseServiceImpl} 的合并结果。</p>
- *
  * <p>价格入参单位元, 由仓储层换算为分落库; 章节统计冗余字段由 {@link CourseDomainImpl#refreshChapterStat}
- * 在章节变更后回填, 与旧实现一致。</p>
+ * 在章节变更后回填。</p>
  *
  * @author KC
  */

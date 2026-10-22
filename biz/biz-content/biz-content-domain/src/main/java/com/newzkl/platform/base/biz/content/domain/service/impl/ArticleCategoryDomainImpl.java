@@ -20,9 +20,6 @@ import java.util.List;
 /**
  * 文章分类领域服务实现
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.domain.contentManage.service.impl.IArticleCategoryDomainImpl}。
- * 旧 {@code ScmException(-1, "分类不存在")} 映射为 {@code BaseErrorCode.NODATA}。</p>
- *
  * @author KC
  */
 @Service

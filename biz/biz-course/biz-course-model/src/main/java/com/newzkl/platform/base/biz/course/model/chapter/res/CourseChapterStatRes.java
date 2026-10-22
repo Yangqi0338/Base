@@ -10,8 +10,7 @@ import java.io.Serializable;
 /**
  * 课程章节统计出参
  *
- * <p>迁移自 {@code com.zkl.scm.user.domain.course.model.req.CourseChapterStatRes}
- * (源误放 req 包, 此处归位 res)。被"我的已购课程"列表消费,
+ * <p>被"我的已购课程"列表消费,
  * 经 {@code CourseFacade#batchStatChapter} 暴露给 biz-benefit-order。</p>
  *
  * @author KC

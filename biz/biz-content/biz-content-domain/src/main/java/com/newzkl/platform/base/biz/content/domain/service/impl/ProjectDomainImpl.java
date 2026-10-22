@@ -21,9 +21,6 @@ import java.util.List;
 /**
  * 项目领域服务实现
  *
- * <p>迁移说明: 源实现在 domain 层直接调 {@code SecurityUtils.getAccountId()} 取当前登录人,
- * 此处保持同一取值位置, 避免把当前登录态渗进 model。</p>
- *
  * @author KC
  */
 @Service

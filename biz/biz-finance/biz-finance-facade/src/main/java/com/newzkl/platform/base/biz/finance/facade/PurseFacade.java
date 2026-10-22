@@ -49,7 +49,7 @@ public interface PurseFacade {
      * 渠道商下游充值金额同步
      *
      * <p>给渠道商采购金账户增额并落一条下游同步动账记录, 同时按累计充值额刷新渠道服务费档位。
-     * 供 plugin-openapi 开放接口跨域调用, 对等旧 {@code IAccountPurseApi.channelSyncByDownStream}</p>
+     * 供 plugin-openapi 开放接口跨域调用</p>
      *
      * @param req 同步入参(渠道商账号ID + 同步金额)
      */

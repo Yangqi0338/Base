@@ -8,10 +8,6 @@ import lombok.EqualsAndHashCode;
 /**
  * 讲师分类出参
  *
- * <p>迁移自 {@code com.zkl.scm.user.domain.lecturer.model.res.LecturerCategoryRes}。
- * 偏离说明: 源 {@code createBy}/{@code updateBy}(字符串操作人) 在新架构由
- * 基础审计信息统一承载, 故出参不再暴露该两字段。</p>
- *
  * @author KC
  */
 @EqualsAndHashCode(callSuper = true)

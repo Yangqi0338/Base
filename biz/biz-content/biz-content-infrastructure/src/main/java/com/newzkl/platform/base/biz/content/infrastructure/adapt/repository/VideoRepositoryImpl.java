@@ -27,17 +27,6 @@ import java.util.List;
 /**
  * 视频仓储实现
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.infrastructure.repository.VideoRepositoryImpl}。</p>
- *
- * <p><b>TODO[cross-domain] 跨域降级</b>: 旧实现注入 {@code IStoreTargetInteractionFacade}
- * (商品域, 取点赞/分享数) 与 {@code IInteractionFacade}(用户域, 取点赞记录分页)。Base 现无这两个
- * facade 且 {@code biz-content} 不依赖跨域模块, 故:</p>
- * <ul>
- *   <li>{@code buildLikeNumAndSharesNum} 逻辑移除, 出参 {@code likeNum}/{@code shareNum} 不再填充;</li>
- *   <li>{@code likeVideoList} 无法获取用户点赞记录, 返回空列表(保持契约结构)。</li>
- * </ul>
- * <p>旧分页 SQL 的跨库 JOIN 已去除, 改由 {@code VideoDAO} 的 default getLw 方法等价条件重写。</p>
- *
  * @author KC
  */
 @Repository

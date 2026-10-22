@@ -12,17 +12,12 @@ import java.util.List;
 /**
  * 视频分类领域服务
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.domain.contentManage.service.IVideoCategoryDomain}</p>
- *
  * @author KC
  */
 public interface VideoCategoryDomain {
 
     /**
      * 分页查询视频分类
-     *
-     * <p>TODO[fe-contract]: 出参壳由旧 mybatis-plus {@code Page} 改为 {@code ContentPage},
-     * 字段名一致, 前端仍建议回归。</p>
      *
      * @param query 分页查询条件
      * @return 分页结果

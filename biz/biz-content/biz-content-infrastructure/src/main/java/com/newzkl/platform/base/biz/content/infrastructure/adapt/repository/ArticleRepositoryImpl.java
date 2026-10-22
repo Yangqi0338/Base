@@ -20,10 +20,6 @@ import java.util.List;
 /**
  * 文章仓储实现
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.infrastructure.repository.ArticleRepositoryImpl}。
- * 旧 {@code query.getPage()} 分页壳换为 {@code RepositorySupport.page(query)},
- * 出参壳换为 {@code ContentPage}。</p>
- *
  * <p>查询条件一律由 {@link ArticleDAO} 的 default getLw 方法构建</p>
  *
  * @author KC

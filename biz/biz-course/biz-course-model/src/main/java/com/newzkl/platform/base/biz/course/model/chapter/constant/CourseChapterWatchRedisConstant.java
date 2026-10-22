@@ -3,7 +3,7 @@ package com.newzkl.platform.base.biz.course.model.chapter.constant;
 /**
  * 课程章节观看统计 Redis 常量
  *
- * <p>观看事件写入缓冲队列, 由定时同步任务批量回写数据库(替代旧 MQ 异步刷新)。管理同步任务的锁配置与
+ * <p>观看事件写入缓冲队列, 由定时同步任务批量回写数据库。管理同步任务的锁配置与
  * 批量上限, 供观看记录领域服务与同步任务共用。缓冲队列 Key 与任务锁 Key 已收拢至 {@code RedisEnum}</p>
  *
  * @author KC

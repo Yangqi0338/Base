@@ -12,8 +12,7 @@ import lombok.EqualsAndHashCode;
 /**
  * 课程出参
  *
- * <p>迁移自 {@code com.zkl.scm.user.domain.course.model.res.CourseRes}。
- * 价格出参单位为元</p>
+ * <p>价格出参单位为元</p>
  *
  * @author KC
  */

@@ -81,7 +81,7 @@ public interface BankService {
     /**
      * 查询银行支行全量列表, 不分页
      *
-     * <p>银行编码为必传项, 与 new-scm 源实现的入参校验保持一致。</p>
+     * <p>银行编码为必传项。</p>
      *
      * @param query 查询条件
      * @return 银行支行列表

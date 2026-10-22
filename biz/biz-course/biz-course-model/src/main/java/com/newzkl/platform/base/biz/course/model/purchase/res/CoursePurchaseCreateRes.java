@@ -8,9 +8,7 @@ import java.time.LocalDateTime;
 /**
  * 课程购买下单出参
  *
- * <p>迁移自 {@code com.zkl.scm.user.domain.course.model.res.CoursePurchaseCreateRes}。
- * 源 {@code isDeleted/createBy/updateBy} 去除(逻辑删除/操作人由 {@code BaseDO} 承接,
- * 不外泄); 价格沿用源单位分({@code Long}), 与购买记录库字段一致。</p>
+ * <p>价格单位分({@code Long}), 与购买记录库字段一致。</p>
  *
  * @author KC
  */

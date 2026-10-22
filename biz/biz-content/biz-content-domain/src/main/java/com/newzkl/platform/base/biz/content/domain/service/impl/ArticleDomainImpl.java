@@ -25,9 +25,6 @@ import java.util.stream.Collectors;
 /**
  * 文章领域服务实现
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.domain.contentManage.service.impl.IArticleDomainImpl}, 去 I 前缀。
- * 旧 {@code ScmException(-1, "分类不存在")} 映射为 {@code BaseErrorCode.NODATA}。</p>
- *
  * @author KC
  */
 @Service

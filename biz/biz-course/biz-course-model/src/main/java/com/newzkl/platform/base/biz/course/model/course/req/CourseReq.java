@@ -11,8 +11,7 @@ import jakarta.validation.constraints.Size;
 /**
  * 课程基础信息新增/编辑入参
  *
- * <p>迁移自 {@code com.zkl.scm.user.domain.course.model.req.CourseBaseAddReq}。
- * 价格入参单位为元</p>
+ * <p>价格入参单位为元</p>
  *
  * @author KC
  */

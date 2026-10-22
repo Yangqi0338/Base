@@ -7,8 +7,7 @@ import java.util.List;
 /**
  * 行政区域出站端口
  *
- * <p>对等旧 {@code ICommonService#getBusinessRegion} 在项目案例的用法: 列表/详情按省市区 code
- * 回填名称。实现落 biz-content-infrastructure 的 {@code adapt/api}, 经 {@code RegionFacade}
+ * <p>列表/详情按省市区 code 回填名称。实现落 biz-content-infrastructure 的 {@code adapt/api}, 经 {@code RegionFacade}
  * 调 biz-sys 区域能力, 领域/展示层只见本端口</p>
  *
  * @author KC

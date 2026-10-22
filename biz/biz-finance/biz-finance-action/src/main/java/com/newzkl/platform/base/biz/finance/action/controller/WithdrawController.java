@@ -29,16 +29,6 @@ import jakarta.validation.Valid;
 /**
  * 提现业务控制器
  *
- * <p>迁移自 new-scm {@code interfaces.purse.WithdrawController}, 类级路径 {@code /withdraw} 逐字保留。</p>
- *
- * <p>迁移调整: 原 Base 侧 {@code /withdraw/queryWithdrawAmount} 在 new-scm 中并不存在,
- * 该端点契约位置为 {@code /purse/queryWithdrawAmount}, 已按契约移交
- * {@link PurseController#queryWithdrawAmount}, 本类不再暴露。</p>
- *
- * <p>随连连通道删除的端点 (旧实现全部依赖连连打款验证 / 密码控件 / 短信二次校验, 未上线):
- * {@code /rollOutApplyCheck} {@code /applyPasswordElement} {@code /rollOutCodeCheck}
- * {@code /accountWithdrawCodeCheck}。Base 不暴露这些路径。</p>
- *
  * @author KC
  */
 @RestController
@@ -89,13 +79,6 @@ public class WithdrawController {
 
     /**
      * 查询转出申请
-     *
-     * <p>⚠️ 出参契约: 旧接口返 PageHelper 的 {@code PageInfo}
-     * ({@code list}/{@code total}/{@code pageNum}/{@code pageSize}),
-     * 本仓按 {@code rules/Architecture.md} 改为 MyBatis-Plus {@code Page}
-     * ({@code records}/{@code total}/{@code current}/{@code size})。
-     * <b>前端需把 {@code res.data.list} 改成 {@code res.data.records}</b> ——
-     * 调用方: channel-admin / platform-admin</p>
      *
      * @param req 转出申请查询
      * @return 转出申请分页

@@ -14,8 +14,7 @@ import java.time.LocalDateTime;
 /**
  * 课程章节新增/编辑入参
  *
- * <p>迁移自 {@code com.zkl.scm.user.domain.course.model.req.CourseChapterAddReq}。
- * {@code courseId} 指向 {@code course.id}(源字段注释写"课程编号"但类型与用法均为课程主键)。</p>
+ * <p>{@code courseId} 指向 {@code course.id}(源字段注释写"课程编号"但类型与用法均为课程主键)。</p>
  *
  * @author KC
  */

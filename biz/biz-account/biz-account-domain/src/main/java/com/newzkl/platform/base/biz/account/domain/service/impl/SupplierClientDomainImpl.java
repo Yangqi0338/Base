@@ -55,7 +55,7 @@ import java.util.stream.Collectors;
 public class SupplierClientDomainImpl implements SupplierClientDomain {
 
     /**
-     * 供应商可经营的最大行业数 (旧 {@code SupplierEnum.maxIndustryNum})
+     * 供应商可经营的最大行业数
      */
     private static final int MAX_INDUSTRY_NUM = 5;
 
@@ -358,7 +358,7 @@ public class SupplierClientDomainImpl implements SupplierClientDomain {
     /**
      * 触发入驻判定
      *
-     * <p>逐字保留旧 {@code Supplier#tripInState}: 账期已设置的前提下, 保证金已缴纳
+     * <p>账期已设置的前提下, 保证金已缴纳
      * 或缴纳配置为延迟时把供应商状态置为已入驻; 其余情形不动状态。</p>
      *
      * @param id 供应商账号ID
@@ -382,7 +382,7 @@ public class SupplierClientDomainImpl implements SupplierClientDomain {
     /**
      * 逗号分隔的 ID 串转 ID 列表
      *
-     * <p>等价旧 {@code ScmUtil.stringToLongList}: 空串或含 "null" 片段时返回空列表。</p>
+     * <p>空串或含 "null" 片段时返回空列表。</p>
      *
      * @param source 逗号分隔的 ID 串
      * @return ID 列表, 无则空列表

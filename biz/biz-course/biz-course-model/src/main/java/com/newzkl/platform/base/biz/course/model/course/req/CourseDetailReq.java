@@ -9,9 +9,8 @@ import jakarta.validation.constraints.Size;
 /**
  * 课程详情编辑入参
  *
- * <p>迁移自 {@code com.zkl.scm.user.domain.course.model.req.CourseDetailUpdateReq}。
- * 与 {@code CourseReq} 分离: 基础信息与富文本详情走两个独立端点
- * ({@code /course/editBase} 与 {@code /course/editDetail}), 沿用旧契约。</p>
+ * <p>与 {@code CourseReq} 分离: 基础信息与富文本详情走两个独立端点
+ * ({@code /course/editBase} 与 {@code /course/editDetail})。</p>
  *
  * @author KC
  */

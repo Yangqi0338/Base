@@ -13,9 +13,8 @@ import org.springframework.context.annotation.Configuration;
 /**
  * 华为云 OCR 客户端装配
  *
- * <p>迁移说明: 对应源 {@code HuaweiApiConfig}。AK/SK 由硬编码改为经
- * {@code HuaweiOcrProperties} 注入 (前缀 {@code huawei.ocr}); 代理开关复用既有
- * {@code HttpProxyProperties} (前缀 {@code scm.web.proxy}), 与源逐字一致。</p>
+ * <p>AK/SK 经 {@code HuaweiOcrProperties} 注入 (前缀 {@code huawei.ocr}); 代理开关复用既有
+ * {@code HttpProxyProperties} (前缀 {@code scm.web.proxy})。</p>
  *
  * @author KC
  */

@@ -12,8 +12,6 @@ import java.util.List;
 /**
  * 文章分类仓储接口
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.domain.contentManage.repository.IArticleCategoryRepository}</p>
- *
  * @author KC
  */
 public interface ArticleCategoryRepository {

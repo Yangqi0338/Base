@@ -10,9 +10,6 @@ import org.springframework.stereotype.Repository;
 /**
  * 文章分类 DAO
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.infrastructure.dao.ArticleCategoryDAO}(纯 MyBatis-Plus, 无自定义 XML)。
- * 类名加 {@code Content} 域前缀以规避跨域 mapper bean 重名。</p>
- *
  * @author KC
  */
 @Mapper

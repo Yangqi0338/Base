@@ -7,8 +7,6 @@ import java.io.Serializable;
 /**
  * 推荐视频视图对象
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.domain.contentManage.model.vo.RecommendVideoVO}。</p>
- *
  * <p><b>跨域降级字段</b>: {@code issuer}/{@code issuerImg}/{@code isFollowed}/{@code shareNum}/
  * {@code likeNum}/{@code isLike} 原由用户域/商品域 RPC facade 填充, Base 现无对应 facade,
  * 迁移后不再填充。详见 {@code VideoDomainImpl} 内 TODO[cross-domain]。</p>

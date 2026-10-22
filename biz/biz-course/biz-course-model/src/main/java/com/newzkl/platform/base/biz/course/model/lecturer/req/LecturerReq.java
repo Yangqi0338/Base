@@ -10,8 +10,7 @@ import jakarta.validation.constraints.Size;
 /**
  * 讲师新增/编辑入参
  *
- * <p>迁移自 {@code com.zkl.scm.user.domain.lecturer.model.req.LecturerAddReq}。
- * {@code mainAccountId} 表示讲师绑定的主体账号。</p>
+ * <p>{@code mainAccountId} 表示讲师绑定的主体账号。</p>
  *
  * @author KC
  */

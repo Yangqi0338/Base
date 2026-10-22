@@ -8,9 +8,7 @@ import java.io.Serializable;
 /**
  * 用户关注/取关讲师入参
  *
- * <p>迁移自 {@code com.zkl.scm.user.domain.lecturer.model.req.UserFollowOperateReq}。
- * {@code userId} 由 {@code UserAccountApi#currentUserId()} 覆写为当前登录用户,
- * 旧实现走 {@code SecurityUtils.getAccountId()}。</p>
+ * <p>{@code userId} 由 {@code UserAccountApi#currentUserId()} 覆写为当前登录用户。</p>
  *
  * @author KC
  */

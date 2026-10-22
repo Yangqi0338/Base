@@ -10,12 +10,6 @@ import java.io.Serializable;
 /**
  * 文章分页查询入参
  *
- * <p>迁移自旧 {@code com.zkl.scm.admin.domain.contentManage.model.query.ArticlePageQuery},
- * 旧父类 {@code BusinessPageQuery} 换为 Base {@code PageQuery}。</p>
- *
- * <p>可见状态与排序标记汇聚自 {@code ArticleDAO} 原 {@code getLw}/{@code getLwByVisible}:
- * 可见状态为空时不追加条件, 排序标记非 true 时不追加排序。</p>
- *
  * @author KC
  */
 @EqualsAndHashCode(callSuper = true)

@@ -19,10 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * 用户关注讲师领域服务实现
  *
- * <p>迁移自 {@code com.zkl.scm.user.domain.lecturer.service.impl.UserLecturerFollowDomainServiceImpl}
- * 与应用服务 {@code UserLecturerFollowServiceImpl} 的合并结果。</p>
- *
- * <p>关注/取关同时维护讲师侧 {@code followCount} 累计值, 与旧实现一致。
+ * <p>关注/取关同时维护讲师侧 {@code followCount} 累计值。
  * 分页列表由 mapper XML join 讲师表一次带回, 字段完整。</p>
  *
  * @author KC

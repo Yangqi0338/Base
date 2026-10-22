@@ -11,10 +11,7 @@ import jakarta.validation.constraints.Size;
 /**
  * 课程分类新增/编辑入参
  *
- * <p>迁移自 {@code com.zkl.scm.user.domain.course.model.req.CourseCategoryAddReq}。
- * 偏离说明: 源 {@code operator} 字段由 controller 硬编码 {@code "system"} 填充,
- * 新架构下操作人由 {@code BaseDO#executor} 自动填充, 故不保留该字段。
- * {@code id} 继承自 {@code BaseReq}。</p>
+ * <p>{@code id} 继承自 {@code BaseReq}。</p>
  *
  * @author KC
  */

@@ -20,7 +20,7 @@ import java.util.List;
  * 用户关注讲师仓储实现
  *
  * <p>取关即逻辑删除关注记录, {@code exists} 与分页天然只见在关注状态的记录(MyBatis-Plus 默认过滤已删)。
- * 关注记录主键沿用旧字段名 {@code followId}, DO 主键 {@code id} 经 biConsumer 映射, 讲师信息在领域服务拼装。</p>
+ * 关注记录主键字段名 {@code followId}, DO 主键 {@code id} 经 biConsumer 映射, 讲师信息在领域服务拼装。</p>
  *
  * @author KC
  */

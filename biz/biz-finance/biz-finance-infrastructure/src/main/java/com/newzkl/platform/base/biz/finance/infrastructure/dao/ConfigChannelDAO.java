@@ -19,9 +19,8 @@ public interface ConfigChannelDAO extends BaseMapper<ConfigChannelDO> {
     /**
      * 构建渠道商配置查询条件
      *
-     * <p>合并原 {@code getLw(Long channelId)} 与 {@code getLwByChannelIds(List)}:
-     * channelIdList 非 null 时按集合拼 {@code IN} (空集合仍拼 {@code IN ()}, 与旧实现一致);
-     * 否则按 channelId 等值匹配 (channelId 为 null 时仍拼 {@code channel_id = null}, 与旧实现一致)。</p>
+     * <p>channelIdList 非 null 时按集合拼 {@code IN} (空集合仍拼 {@code IN ()});
+     * 否则按 channelId 等值匹配 (channelId 为 null 时仍拼 {@code channel_id = null})。</p>
      *
      * @param query 查询条件
      * @return 查询条件包装, 恒非 null

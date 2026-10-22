@@ -3,8 +3,7 @@ package com.newzkl.platform.base.biz.course.infrastructure.convert;
 /**
  * 课程域单位换算工具
  *
- * <p>迁移自 {@code com.zkl.scm.user.domain.course.model.convert.CourseChapterConvertUtil}
- * 的换算部分。金额换算已收敛至 {@code Money} 值对象, 本类仅保留时长(秒↔百分秒)换算,
+ * <p>本类仅保留时长(秒↔百分秒)换算,
  * 只在仓储实现的读写边界调用。</p>
  *
  * @author KC

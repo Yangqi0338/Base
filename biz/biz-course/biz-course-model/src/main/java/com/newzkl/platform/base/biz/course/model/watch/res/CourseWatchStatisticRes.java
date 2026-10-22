@@ -10,8 +10,7 @@ import java.io.Serializable;
 /**
  * 课程观看章节数统计出参
  *
- * <p>迁移自 {@code com.zkl.scm.user.domain.course.model.res.CourseWatchStatisticRes}。
- * 供 C 端课程列表回填"已观看章节数"。</p>
+ * <p>供 C 端课程列表回填"已观看章节数"。</p>
  *
  * @author KC
  */

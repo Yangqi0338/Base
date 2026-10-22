@@ -19,7 +19,7 @@ public interface StoreService {
     /**
      * 数智门店购买下单支付
      *
-     * <p>迁移自旧 {@code IRoleService.orderPay}: 校验下单账号身份 (渠道商或会员),
+     * <p>校验下单账号身份 (渠道商或会员),
      * 渠道商已开通门店时拒绝, 随后经资金域出站端口下单支付。</p>
      *
      * @param orderPay 门店订单支付入参

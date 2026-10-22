@@ -8,8 +8,7 @@ import lombok.EqualsAndHashCode;
 /**
  * 课程分类出参
  *
- * <p>迁移自 {@code com.zkl.scm.user.domain.course.model.res.CourseCategoryRes}。
- * {@code id}/{@code createTime}/{@code updateTime} 继承自 {@code BaseRes}。</p>
+ * <p>{@code id}/{@code createTime}/{@code updateTime} 继承自 {@code BaseRes}。</p>
  *
  * @author KC
  */

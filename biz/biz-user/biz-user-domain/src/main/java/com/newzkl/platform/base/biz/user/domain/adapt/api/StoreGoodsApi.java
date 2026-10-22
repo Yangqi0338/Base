@@ -13,8 +13,7 @@ import java.util.Map;
  * {@code adapt/api} 以 {@code @RpcReference} 调对端 {@code StoreGoodsFacade},
  * 单体 ↔ 微服务可切换。</p>
  *
- * <p>用途: 用户收藏(collect 快照回填 + list/page 实时富化)。对等旧
- * {@code @DubboReference IDistributionRpcFacade} 的 {@code selectById} / {@code listByIds}。</p>
+ * <p>用途: 用户收藏(collect 快照回填 + list/page 实时富化)。</p>
  *
  * @author KC
  */
