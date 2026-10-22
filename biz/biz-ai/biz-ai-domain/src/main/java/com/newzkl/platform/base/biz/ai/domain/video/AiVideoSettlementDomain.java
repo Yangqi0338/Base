@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Set;
 
 /**
  * 视频任务结算与额度流转
@@ -28,6 +29,12 @@ public class AiVideoSettlementDomain {
      * 返还动账备注
      */
     private static final String REMARK_REFUND = "AI生视频失败返还";
+
+    /**
+     * 活动生成态: 槽位只覆盖这些状态, 离开即释放
+     */
+    private static final Set<AiEnum.TaskStatus> ACTIVE_GENERATION_STATUSES = Set.of(
+            AiEnum.TaskStatus.PENDING, AiEnum.TaskStatus.SUBMITTING, AiEnum.TaskStatus.GENERATING);
 
     private final AiTaskRepository tasks;
     private final AiVideoQuotaRepository quota;
@@ -51,6 +58,9 @@ public class AiVideoSettlementDomain {
 
     /**
      * 条件保存视频状态
+     *
+     * <p>状态离开活动生成态时, 在同一事务内释放视频槽位</p>
+     *
      * @param task 新任务数据
      * @param expected 原状态
      * @return 是否由本次更新
@@ -63,6 +73,10 @@ public class AiVideoSettlementDomain {
         command.setExpectedVersion(task.getVideoVersion());
         if (tasks.updateVideo(command) == 0) { return false; }
         task.setVideoVersion((task.getVideoVersion() == null ? 0L : task.getVideoVersion()) + 1);
+        if (!ACTIVE_GENERATION_STATUSES.contains(task.getStatus())) {
+            // 槽位随状态离开活动生成态一起释放, 与状态变更同事务
+            quota.release(task.getTaskNo());
+        }
         return true;
     }
 
@@ -75,9 +89,7 @@ public class AiVideoSettlementDomain {
     public boolean recordGenerated(AiTaskDTO task) {
         task.setStatus(AiEnum.TaskStatus.STORING);
         task.setNextActionAt(LocalDateTime.now());
-        if (!update(task, AiEnum.TaskStatus.GENERATING)) { return false; }
-        quota.release(task.getTaskNo());
-        return true;
+        return update(task, AiEnum.TaskStatus.GENERATING);
     }
 
     /**
@@ -95,7 +107,6 @@ public class AiVideoSettlementDomain {
         task.setFinishTime(LocalDateTime.now());
         if (!update(task, expected)) { return false; }
         wallet.refund(task.getAccountId(), task.getCost(), task.getTaskNo(), REMARK_REFUND);
-        quota.release(task.getTaskNo());
         return true;
     }
 }
