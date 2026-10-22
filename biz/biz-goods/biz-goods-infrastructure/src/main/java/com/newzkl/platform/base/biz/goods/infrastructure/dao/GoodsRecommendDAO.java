@@ -26,4 +26,15 @@ public interface GoodsRecommendDAO extends BaseMapper<GoodsRecommendDO> {
                 .notEmptyEq(GoodsRecommendDO::getStoreId, storeId)
                 .notEmptyEq(GoodsRecommendDO::getType, type);
     }
+
+    /**
+     * 按推荐位类型构建查询条件 (不按门店过滤)
+     *
+     * @param type 推荐位类型
+     * @return 查询条件
+     */
+    default BaseLambdaQueryWrapper<GoodsRecommendDO> getLw(RecommendEnum.Type type) {
+        return new BaseLambdaQueryWrapper<GoodsRecommendDO>()
+                .notEmptyEq(GoodsRecommendDO::getType, type);
+    }
 }

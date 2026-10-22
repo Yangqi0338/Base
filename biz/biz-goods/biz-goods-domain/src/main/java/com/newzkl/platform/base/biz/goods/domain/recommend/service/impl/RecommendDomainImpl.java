@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.goods.domain.recommend.service.impl;
 
-import com.newzkl.platform.base.biz.goods.domain.adapt.api.StoreApi;
 import com.newzkl.platform.base.biz.goods.domain.adapt.repository.RecommendRepository;
 import com.newzkl.platform.base.biz.goods.domain.recommend.service.RecommendDomain;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuRepository;
@@ -17,6 +16,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -36,37 +37,28 @@ public class RecommendDomainImpl implements RecommendDomain {
 
     private final RecommendRepository recommendRepository;
     private final SpuRepository spuRepository;
-    private final StoreApi storeApi;
-
-    /**
-     * 解析当前账号的默认门店ID
-     *
-     * <p>推荐位数据按门店隔离, 门店从 store_account 取当前账号的默认门店。</p>
-     *
-     * @param accountId 账号ID
-     * @return 默认门店ID
-     */
-    private Long resolveStoreId(Long accountId) {
-        Long storeId = storeApi.defaultStoreId(accountId);
-        if (storeId == null) {
-            ThrowsException.exception(BaseErrorCode.PARAM, "当前账号未绑定门店");
-        }
-        return storeId;
-    }
 
     @Override
     @Transactional
-    public void recommendSave(Long accountId, RecommendEnum.Type type, List<Long> spuIdList) {
-        Long storeId = resolveStoreId(accountId);
-        // 入参校验: 去重 + 上限
-         List<Long> distinctSpuIdList = spuIdList.stream().distinct().toList();
-        if (distinctSpuIdList.size() != spuIdList.size()) {
-            ThrowsException.exception(BaseErrorCode.PARAM, "推荐位商品重复");
+    public void recommendSave(Long accountId, RecommendEnum.Type type, List<RecommendGoodsDTO> goodsList) {
+        // 入参校验: 同门店同 SPU 视为重复
+        Set<String> goodsKeySet = new HashSet<>();
+        for (RecommendGoodsDTO goods : goodsList) {
+            if (!goodsKeySet.add(goods.getStoreId() + ":" + goods.getSpuId())) {
+                ThrowsException.exception(BaseErrorCode.PARAM, "推荐位商品重复");
+            }
         }
-        if (spuIdList.size() > MAX_GOODS_COUNT) {
-            ThrowsException.exception(BaseErrorCode.PARAM, "每个推荐位最多{}个商品", MAX_GOODS_COUNT);
+        // 按门店分组, 保持传入顺序
+        Map<Long, List<RecommendGoodsDTO>> goodsByStore = goodsList.stream()
+                .collect(Collectors.groupingBy(RecommendGoodsDTO::getStoreId, LinkedHashMap::new, Collectors.toList()));
+        // 上限: 每个门店推荐位最多 MAX_GOODS_COUNT 个
+        for (List<RecommendGoodsDTO> storeGoodsList : goodsByStore.values()) {
+            if (storeGoodsList.size() > MAX_GOODS_COUNT) {
+                ThrowsException.exception(BaseErrorCode.PARAM, "每个推荐位最多{}个商品", MAX_GOODS_COUNT);
+            }
         }
         // 商品有效性: 全部存在、在售且属于本渠道
+        List<Long> distinctSpuIdList = goodsList.stream().map(RecommendGoodsDTO::getSpuId).distinct().toList();
         SpuQuery spuQuery = new SpuQuery();
         spuQuery.setIdList(distinctSpuIdList);
         spuQuery.setStateList(List.of(SpuEnum.State.SALE));
@@ -75,29 +67,29 @@ public class RecommendDomainImpl implements RecommendDomain {
         if (saleSpuIdSet.size() != distinctSpuIdList.size()) {
             ThrowsException.exception(BaseErrorCode.PARAM, "存在不可用、非在售或非本渠道商品");
         }
-        // 全量覆盖: 先删该门店该类型下全部, 再按传入顺序落库
-        recommendRepository.deleteByStoreAndType(storeId, type);
-        List<RecommendGoodsDTO> recommendList = new ArrayList<>(spuIdList.size());
-        for (int i = 0; i < spuIdList.size(); i++) {
-            recommendList.add(RecommendGoodsDTO.builder()
-                    .accountId(accountId)
-                    .storeId(storeId)
-                    .type(type)
-                    .spuId(spuIdList.get(i))
-                    .sort(i)
-                    .build());
+        // 全量覆盖: 按门店先删该门店该类型下全部, 再按传入顺序落库 (sort 按门店内顺序重排)
+        for (Map.Entry<Long, List<RecommendGoodsDTO>> entry : goodsByStore.entrySet()) {
+            Long storeId = entry.getKey();
+            List<RecommendGoodsDTO> storeGoodsList = entry.getValue();
+            recommendRepository.deleteByStoreAndType(storeId, type);
+            for (int i = 0; i < storeGoodsList.size(); i++) {
+                RecommendGoodsDTO goods = storeGoodsList.get(i);
+                goods.setAccountId(accountId);
+                goods.setType(type);
+                goods.setSort(i);
+            }
+            recommendRepository.batchSave(storeGoodsList);
         }
-        recommendRepository.batchSave(recommendList);
     }
 
     @Override
-    public void recommendClear(Long accountId, RecommendEnum.Type type) {
-        recommendRepository.deleteByStoreAndType(resolveStoreId(accountId), type);
+    public void recommendClear(RecommendEnum.Type type) {
+        recommendRepository.deleteByType(type);
     }
 
     @Override
     public List<RecommendGoodsVO> recommendList(RecommendEnum.Type type) {
-        List<RecommendGoodsDTO> recommendList = recommendRepository.listByStoreAndType(null, type);
+        List<RecommendGoodsDTO> recommendList = recommendRepository.listByType(type);
         if (recommendList.isEmpty()) {
             return List.of();
         }

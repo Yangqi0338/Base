@@ -3,9 +3,9 @@ package com.newzkl.platform.base.biz.goods.action.cmd;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.RecommendEnum;
 import lombok.Data;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
 import java.util.List;
 
 /**
@@ -24,11 +24,28 @@ public class RecommendCmd {
         @NotNull
         private RecommendEnum.Type type;
         /**
-         * 全量商品 SPU ID 列表 (顺序即展示顺序)
+         * 全量商品列表 (storeId + spuId 即一个商品, 顺序即展示顺序)
          */
         @NotEmpty
-        @Size(max = 5)
-        private List<Long> spuIdList;
+        @Valid
+        private List<GoodsCommand> goodsList;
+    }
+
+    /**
+     * 推荐位商品命令 (storeId + spuId 成对)
+     */
+    @Data
+    public static class GoodsCommand {
+        /**
+         * 门店ID
+         */
+        @NotNull
+        private Long storeId;
+        /**
+         * 商品SPU ID
+         */
+        @NotNull
+        private Long spuId;
     }
 
     /**
