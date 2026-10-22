@@ -33,6 +33,17 @@ public class RecommendRepositoryImpl extends RepositorySupport implements Recomm
     }
 
     @Override
+    public void deleteByType(RecommendEnum.Type type) {
+        goodsRecommendDAO.delete(goodsRecommendDAO.getLw(type));
+    }
+
+    @Override
+    public List<RecommendGoodsDTO> listByType(RecommendEnum.Type type) {
+        List<GoodsRecommendDO> list = goodsRecommendDAO.selectList(goodsRecommendDAO.getLw(type).orderByAsc(GoodsRecommendDO::getSort));
+        return TransferUtils.transfers(list, RecommendGoodsDTO.class);
+    }
+
+    @Override
     public void batchSave(List<RecommendGoodsDTO> recommendList) {
         for (RecommendGoodsDTO recommendGoodsDTO : recommendList) {
             GoodsRecommendDO goodsRecommendDO = TransferUtils.transfer(recommendGoodsDTO, GoodsRecommendDO.class);

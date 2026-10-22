@@ -1,8 +1,8 @@
 package com.newzkl.platform.base.biz.goods.action.controller;
-import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.newzkl.platform.base.biz.goods.action.cmd.RecommendCmd;
 import com.newzkl.platform.base.biz.goods.domain.recommend.service.RecommendDomain;
+import com.newzkl.platform.base.biz.goods.facade.model.recommend.RecommendGoodsDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.recommend.RecommendGoodsVO;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
@@ -23,8 +23,7 @@ import java.util.List;
  * 商品-推荐位控制器
  *
  * <p>MMT 管理后台 (脉脉通渠道商端) 接口, 好物推荐 / 超值团购两个推荐位共用本套接口,
- * 以 type 区分。数据按门店隔离 (门店取自 store_account 当前账号的默认门店),
- * 查询与维护均仅限自身门店推荐位商品。</p>
+ * 以 type 区分。数据按门店隔离 (门店ID由前端传入), 查询与维护均仅限该门店推荐位商品。</p>
  */
 @RestController
 @RequestMapping("/goods/recommend")
@@ -38,7 +37,7 @@ public class RecommendController {
     /**
      * 保存推荐位商品
      *
-     * <p>全量覆盖: 每次传当前渠道商该类型下全部商品, 顺序即展示顺序。</p>
+     * <p>全量覆盖: 每次传全量商品列表 (storeId + spuId 即一个商品, 可跨门店), 按门店分组各自覆盖, 顺序即展示顺序。</p>
      *
      * @param command 保存命令
      * @return 空结果
@@ -47,7 +46,13 @@ public class RecommendController {
     @FuncPermission("推荐位保存")
     @RoleLimit({AccountEnum.Identity.MMT_CHANNEL})
     public PlatformResult<Void> recommendSave(@Validated @RequestBody RecommendCmd.SaveCommand command) {
-        recommendDomain.recommendSave(SecurityUtils.getAccountId(), command.getType(), command.getSpuIdList());
+        List<RecommendGoodsDTO> goodsList = command.getGoodsList().stream()
+                .map(goods -> RecommendGoodsDTO.builder()
+                        .storeId(goods.getStoreId())
+                        .spuId(goods.getSpuId())
+                        .build())
+                .toList();
+        recommendDomain.recommendSave(SecurityUtils.getAccountId(), command.getType(), goodsList);
         return PlatformResult.success();
     }
 
@@ -61,14 +66,14 @@ public class RecommendController {
     @FuncPermission("推荐位清空")
     @RoleLimit({AccountEnum.Identity.MMT_CHANNEL})
     public PlatformResult<Void> recommendClear(@Validated @RequestBody RecommendCmd.ClearCommand command) {
-        recommendDomain.recommendClear(SecurityUtils.getAccountId(), command.getType());
+        recommendDomain.recommendClear(command.getType());
         return PlatformResult.success();
     }
 
     /**
      * 推荐位商品列表
      *
-     * <p>当前渠道商自身推荐位回显用, 按 sort 升序, 含 SPU 展示信息。</p>
+     * <p>该类型下全部门店推荐位回显用, 按 sort 升序, 含 SPU 展示信息与归属门店 (storeId)。</p>
      *
      * @param command 查询命令
      * @return 推荐位商品列表

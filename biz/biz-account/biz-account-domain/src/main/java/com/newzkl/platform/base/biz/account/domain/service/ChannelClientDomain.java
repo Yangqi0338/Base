@@ -8,6 +8,7 @@ import com.newzkl.platform.base.biz.account.model.dto.ChannelDTO;
 import com.newzkl.platform.base.biz.account.model.req.ChannelCustomSaveReq;
 import com.newzkl.platform.base.biz.account.model.req.ChannelQuery;
 import com.newzkl.platform.base.biz.account.model.req.ChannelReq;
+import com.newzkl.platform.base.biz.account.model.res.ChannelDropdownRes;
 import com.newzkl.platform.base.biz.account.model.res.ChannelRes;
 import com.newzkl.platform.base.biz.account.model.vo.ChannelVO;
 
@@ -74,4 +75,15 @@ public interface ChannelClientDomain {
     Page<ChannelVO> channelPageList(ChannelQuery channelQuery);
 
     ChannelMiniFinanceVO channelMiniFinanceVO(BIOperatorQuery query);
+
+    /**
+     * 渠道商筛选下拉
+     *
+     * <p>覆盖 CHANNEL 与 MMT_CHANNEL 两类身份, 多身份账号按身份展开成多行,
+     * 供各端筛选条件做下拉数据源</p>
+     *
+     * @param name 渠道商名称关键字, 可空
+     * @return 下拉行列表, 按账号 ID 倒序
+     */
+    List<ChannelDropdownRes> channelDropdown(String name);
 }
