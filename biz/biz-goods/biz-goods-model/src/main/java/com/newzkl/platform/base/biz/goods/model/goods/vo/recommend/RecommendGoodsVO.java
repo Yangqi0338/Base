@@ -6,15 +6,31 @@ import lombok.Data;
 /**
  * 推荐位商品视图对象
  *
- * <p>推荐位回显用, 含 SPU 展示信息。</p>
+ * <p>推荐位回显用, 含 SPU 展示信息与归属渠道商/门店名称。</p>
  */
 @Data
 public class RecommendGoodsVO {
 
     /**
+     * 渠道商ID
+     * @ext 商品归属渠道商, 与维护人 (account_id) 分离
+     */
+    private Long channelId;
+
+    /**
+     * 渠道商名称
+     */
+    private String channelName;
+
+    /**
      * 门店ID
      */
     private Long storeId;
+
+    /**
+     * 店铺名称
+     */
+    private String storeName;
 
     /**
      * 商品SPU ID

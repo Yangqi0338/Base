@@ -112,4 +112,34 @@ public class StoreGoodsRes extends BaseRes {
      * 门店Id
      */
     private Long storeId;
+
+    /**
+     * 渠道商ID
+     */
+    private Long channelId;
+
+    /**
+     * 渠道商名称
+     */
+    private String channelName;
+
+    /**
+     * 品牌ID
+     */
+    private Long brandId;
+
+    /**
+     * 品牌名称
+     */
+    private String brandName;
+
+    /**
+     * 分类ID
+     */
+    private Long categoryId;
+
+    /**
+     * 分类名称
+     */
+    private String categoryName;
 }

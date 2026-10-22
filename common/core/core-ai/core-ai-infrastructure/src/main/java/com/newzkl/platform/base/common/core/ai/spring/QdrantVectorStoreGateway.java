@@ -39,6 +39,11 @@ import java.util.*;
  */
 public class QdrantVectorStoreGateway implements VectorStoreGateway {
 
+    /**
+     * 检索相似度下限（低于该值的命中视为不相关，避免价格等宽条件把跨品类商品带进结果）
+     */
+    private static final double SIMILARITY_THRESHOLD = 0.5;
+
     private final Map<String, QdrantVectorStore> storeMap = new HashMap<>();
     private final Map<String, EmbeddingModel> collectionModelMap = new HashMap<>();
     private final QdrantClient qdrantClient;
@@ -188,7 +193,8 @@ public class QdrantVectorStoreGateway implements VectorStoreGateway {
         QdrantVectorStore store = getStore(collection);
         SearchRequest.Builder builder = SearchRequest.builder()
                 .query(query)
-                .topK(topK);
+                .topK(topK)
+                .similarityThreshold(SIMILARITY_THRESHOLD);
         if (filter != null && !filter.isEmpty()) {
             builder.filterExpression(buildFilterExpression(filter));
         }

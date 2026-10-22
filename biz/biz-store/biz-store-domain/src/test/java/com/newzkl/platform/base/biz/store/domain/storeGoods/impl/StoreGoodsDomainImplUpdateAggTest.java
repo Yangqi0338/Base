@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.store.domain.storeGoods.impl;
 
+import com.newzkl.platform.base.biz.store.domain.adapt.api.ChannelApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.MarketApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreGoodsRepository;
@@ -85,13 +86,16 @@ class StoreGoodsDomainImplUpdateAggTest {
     private MarketApi marketApi;
 
     @Mock
+    private ChannelApi channelApi;
+
+    @Mock
     private ObjectProvider<GoodsSalesProvider> goodsSalesProvider;
 
     private StoreGoodsDomainImpl storeGoodsDomain;
 
     @BeforeEach
     void setUp() {
-        storeGoodsDomain = new StoreGoodsDomainImpl(storeGoodsRepository, goodsApi, marketApi, goodsSalesProvider);
+        storeGoodsDomain = new StoreGoodsDomainImpl(storeGoodsRepository, goodsApi, marketApi, channelApi, goodsSalesProvider);
     }
 
     @Test

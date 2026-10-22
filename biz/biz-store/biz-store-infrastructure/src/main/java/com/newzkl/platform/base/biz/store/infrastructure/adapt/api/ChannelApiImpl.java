@@ -17,7 +17,10 @@ import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import com.newzkl.platform.base.common.ddd.model.enums.sys.DictEnum;
 import org.springframework.stereotype.Component;
 
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * {@code ChannelApi} 默认兜底实现
@@ -42,6 +45,21 @@ public class ChannelApiImpl implements ChannelApi {
         ChannelOutVO channel = CollUtil.getFirst(channelList);
         if (channel == null) return null;
         return channel.getStorePermission() == CommonEnum.YesOrNo.YES ? CommonEnum.YesOrNo.YES : CommonEnum.YesOrNo.NO;
+    }
+
+    @Override
+    public Map<Long, String> channelNameMap(List<Long> channelIdList) {
+        if (CollUtil.isEmpty(channelIdList)) {
+            return Collections.emptyMap();
+        }
+        ChannelRpcQuery query = new ChannelRpcQuery();
+        query.setIdList(channelIdList);
+        List<ChannelOutVO> channelList = channelFacade.channelList(query);
+        Map<Long, String> nameMap = new HashMap<>(channelList.size());
+        for (ChannelOutVO channel : channelList) {
+            nameMap.put(channel.getId(), channel.getName());
+        }
+        return nameMap;
     }
 
     @Override

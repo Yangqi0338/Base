@@ -24,7 +24,7 @@ public class RecommendCmd {
         @NotNull
         private RecommendEnum.Type type;
         /**
-         * 全量商品列表 (storeId + spuId 即一个商品, 顺序即展示顺序)
+         * 全量商品列表 (channelId + storeId + spuId 即一个商品, 顺序即展示顺序)
          */
         @NotEmpty
         @Valid
@@ -32,10 +32,15 @@ public class RecommendCmd {
     }
 
     /**
-     * 推荐位商品命令 (storeId + spuId 成对)
+     * 推荐位商品命令 (channelId + storeId + spuId 三元组即一个商品)
      */
     @Data
     public static class GoodsCommand {
+        /**
+         * 渠道商ID
+         */
+        @NotNull
+        private Long channelId;
         /**
          * 门店ID
          */
