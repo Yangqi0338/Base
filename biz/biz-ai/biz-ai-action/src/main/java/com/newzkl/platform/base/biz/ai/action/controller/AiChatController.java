@@ -58,12 +58,13 @@ public class AiChatController {
     @ApiPending
     public PlatformResult<AiOpeningRes> opening(@Valid @RequestBody AiOpeningReq req) {
         AiEnum.AgentType type = agentType(req.getAgentType());
+        AccountEnum.Client client = SecurityUtils.getClient();
         AiSession session = sessionDomain.resolve(
-                SecurityUtils.getAccountId(), type, SecurityUtils.getClient(), null);
+                SecurityUtils.getAccountId(), type, client, null);
         return PlatformResult.success(new AiOpeningRes(
                 session != null ? session.getSessionId() : null,
                 type.getPathPrefix(),
-                type.getOpening()
+                type.getOpening(client)
         ));
     }
 
@@ -76,15 +77,16 @@ public class AiChatController {
     @ApiPending
     public PlatformResult<AiOpeningRes> clear(@Valid @RequestBody AiOpeningReq req) {
         AiEnum.AgentType type = agentType(req.getAgentType());
+        AccountEnum.Client client = SecurityUtils.getClient();
         AiSession session = sessionDomain.reset(
-                SecurityUtils.getAccountId(), type, SecurityUtils.getClient());
+                SecurityUtils.getAccountId(), type, client);
         if (session == null) {
             return PlatformResult.fail("请先登录");
         }
         return PlatformResult.success(new AiOpeningRes(
                 session.getSessionId(),
                 type.getPathPrefix(),
-                type.getOpening()
+                type.getOpening(client)
         ));
     }
 

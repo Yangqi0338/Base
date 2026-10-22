@@ -18,6 +18,11 @@ public class  GoodsRecommendDO extends BaseDO {
     private Long accountId;
 
     /**
+     * 门店ID
+     */
+    private Long storeId;
+
+    /**
      * 推荐位类型
      */
     private RecommendEnum.Type type;

@@ -12,6 +12,11 @@ import lombok.Data;
 public class RecommendGoodsVO {
 
     /**
+     * 门店ID
+     */
+    private Long storeId;
+
+    /**
      * 商品SPU ID
      */
     private Long spuId;
