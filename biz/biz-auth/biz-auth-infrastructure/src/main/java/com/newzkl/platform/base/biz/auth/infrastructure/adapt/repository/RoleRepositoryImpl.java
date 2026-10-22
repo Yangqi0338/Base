@@ -47,7 +47,7 @@ public class RoleRepositoryImpl extends RepositorySupport implements RoleReposit
 
     @Override
     public RoleDTO getById(Long id) {
-        return TransferUtils.transfer(roleDAO.selectById(id), RoleDTO::new);
+        return TransferUtils.transfer(roleDAO.selectById(id), RoleDTO.class);
     }
 
     @Override
@@ -56,7 +56,7 @@ public class RoleRepositoryImpl extends RepositorySupport implements RoleReposit
         query.setClient(client);
         query.setCodeList(CollUtil.newArrayList(code));
         RoleDO entity = roleDAO.selectOne(roleDAO.getLw(query));
-        return TransferUtils.transfer(entity, RoleDTO::new);
+        return TransferUtils.transfer(entity, RoleDTO.class);
     }
 
     @Override

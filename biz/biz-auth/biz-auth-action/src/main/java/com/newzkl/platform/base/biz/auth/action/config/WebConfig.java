@@ -33,8 +33,8 @@ public class WebConfig implements WebMvcConfigurer {
         FilterRegistrationBean<SecurityContextFilter> registration =
                 new FilterRegistrationBean<>(new SecurityContextFilter());
         registration.addUrlPatterns("/*");
-        // 早于 SaServletFilter(sa-token 默认 order = -100)执行, 保证鉴权前上下文已填充
-        registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
+        // TraceIdFilter 先执行, 安全上下文日志也能带 traceId; 仍早于 SaServletFilter(-100)
+        registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 1);
         return registration;
     }
 }

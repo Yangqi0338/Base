@@ -41,12 +41,12 @@ public class ArticleCategoryRepositoryImpl extends RepositorySupport implements 
 
     @Override
     public ArticleCategory getById(Long id) {
-        return TransferUtils.transfer(articleCategoryDAO.selectById(id), ArticleCategory::new);
+        return TransferUtils.transfer(articleCategoryDAO.selectById(id), ArticleCategory.class);
     }
 
     @Override
     public ArticleCategoryRes getResById(Long id) {
-        return TransferUtils.transfer(articleCategoryDAO.selectById(id), ArticleCategoryRes::new);
+        return TransferUtils.transfer(articleCategoryDAO.selectById(id), ArticleCategoryRes.class);
     }
 
     @Override

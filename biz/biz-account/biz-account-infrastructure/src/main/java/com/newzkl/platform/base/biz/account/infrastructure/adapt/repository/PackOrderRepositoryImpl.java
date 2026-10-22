@@ -51,12 +51,12 @@ public class PackOrderRepositoryImpl extends RepositorySupport implements PackOr
 
     @Override
     public PackOrderDTO packOrder(Long packOrderId) {
-        return TransferUtils.transfer(packOrderDAO.selectById(packOrderId), PackOrderDTO::new);
+        return TransferUtils.transfer(packOrderDAO.selectById(packOrderId), PackOrderDTO.class);
     }
 
     @Override
     public PackOrderRes packOrderVO(Long packOrderId) {
-        return TransferUtils.transfer(packOrderDAO.selectById(packOrderId), PackOrderRes::new);
+        return TransferUtils.transfer(packOrderDAO.selectById(packOrderId), PackOrderRes.class);
     }
 
     @Override

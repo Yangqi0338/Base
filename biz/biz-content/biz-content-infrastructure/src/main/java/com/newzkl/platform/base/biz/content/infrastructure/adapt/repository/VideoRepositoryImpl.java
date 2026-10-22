@@ -126,7 +126,7 @@ public class VideoRepositoryImpl extends RepositorySupport implements VideoRepos
 
     @Override
     public VideoDTO getById(Long id) {
-        return TransferUtils.transfer(videoDAO.selectById(id), VideoDTO::new);
+        return TransferUtils.transfer(videoDAO.selectById(id), VideoDTO.class);
     }
 
     @Override

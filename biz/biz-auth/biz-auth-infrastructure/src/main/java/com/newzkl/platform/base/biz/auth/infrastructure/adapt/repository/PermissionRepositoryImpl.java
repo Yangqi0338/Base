@@ -52,7 +52,7 @@ public class PermissionRepositoryImpl extends RepositorySupport implements Permi
 
     @Override
     public PermissionDTO getById(Long id) {
-        return TransferUtils.transfer(permissionDAO.selectById(id), PermissionDTO::new);
+        return TransferUtils.transfer(permissionDAO.selectById(id), PermissionDTO.class);
     }
 
     @Override
@@ -61,7 +61,7 @@ public class PermissionRepositoryImpl extends RepositorySupport implements Permi
         query.setClient(client);
         query.setCode(code);
         PermissionDO entity = permissionDAO.selectOne(permissionDAO.getLw(query));
-        return TransferUtils.transfer(entity, PermissionDTO::new);
+        return TransferUtils.transfer(entity, PermissionDTO.class);
     }
 
     @Override

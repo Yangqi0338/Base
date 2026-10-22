@@ -74,6 +74,7 @@ public class PayNotifyController {
         if (res != null && res.isSuccess()) {
             try {
                 cashPayService.alterPayState(res.getReq_seq_id(), res.getHf_seq_id(), res.getTrans_amt());
+                return SUCCESS;
             }catch (Exception e) {
                 log.error("汇付回调金额或支付单校验失败, tradeNo={}", res.getReq_seq_id());
                 return null;

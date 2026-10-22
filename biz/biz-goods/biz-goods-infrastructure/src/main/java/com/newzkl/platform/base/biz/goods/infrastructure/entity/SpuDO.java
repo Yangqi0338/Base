@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.goods.infrastructure.entity;
 
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuAttributeVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuExpandVO;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import com.newzkl.platform.base.common.core.model.money.Money;
@@ -13,6 +14,8 @@ import org.dromara.autotable.annotation.ColumnType;
 import org.dromara.autotable.annotation.Index;
 import org.dromara.autotable.annotation.mysql.MysqlTypeConstant;
 import org.dromara.mpe.autofill.annotation.JsonSerializable;
+
+import java.util.List;
 
 /**
 * spu
@@ -149,4 +152,18 @@ public class SpuDO extends BaseDO {
      */
     @JsonSerializable
     private SpuExpandVO expand;
+
+	/**
+	 * 销售属性
+	 * @ext JSON 列, 对象直传, 格式 [{"name":"颜色","value":"[\"黑色\",\"白色\"]"}]; value 字段存原样字符串, getSpuAttributeDiff 依赖 JSON.parseArray 解析
+	 */
+	@JsonSerializable
+	private List<SpuAttributeVO> saleAttribute;
+
+	/**
+	 * 参数属性
+	 * @ext JSON 列, 对象直传, 格式同上
+	 */
+	@JsonSerializable
+	private List<SpuAttributeVO> paramAttribute;
 }

@@ -48,7 +48,7 @@ public class BrandRepositoryImpl extends RepositorySupport implements BrandRepos
 
     @Override
     public BrandDTO brandById(Long id) {
-    	return TransferUtils.transfer(brandDAO.selectById(id), BrandDTO::new);
+    	return TransferUtils.transfer(brandDAO.selectById(id), BrandDTO.class);
     }
 
     @Override

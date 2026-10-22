@@ -25,7 +25,7 @@ public class AppVersionRepositoryImpl extends RepositorySupport implements AppVe
     @Override
     public Page<AppVersionVO> queryAppVersionList(AppVersionQuery query) {
         Page<AppVersionDO> page = appVersionDAO.selectPage(RepositorySupport.page(query), appVersionDAO.getLw(query));
-        return TransferUtils.transferPage(page, AppVersionVO::new);
+        return TransferUtils.transferPage(page, AppVersionVO.class);
     }
 
     @Override
@@ -38,6 +38,6 @@ public class AppVersionRepositoryImpl extends RepositorySupport implements AppVe
         AppVersionQuery query = new AppVersionQuery();
         query.setAppName(appName);
         AppVersionDO appVersion = appVersionDAO.selectOne(appVersionDAO.getLw(query).last("limit 1"));
-        return TransferUtils.transfer(appVersion, AppVersionVO::new);
+        return TransferUtils.transfer(appVersion, AppVersionVO.class);
     }
 }

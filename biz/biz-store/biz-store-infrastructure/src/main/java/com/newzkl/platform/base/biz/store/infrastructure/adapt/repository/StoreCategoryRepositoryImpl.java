@@ -38,7 +38,7 @@ public class StoreCategoryRepositoryImpl extends RepositorySupport implements St
     @Override
     public StoreCategory detail(Long id) {
         StoreCategoryDO storeCategoryDO = dao.selectById(id);
-        return TransferUtils.transfer(storeCategoryDO, StoreCategory::new);
+        return TransferUtils.transfer(storeCategoryDO, StoreCategory.class);
     }
 
     /**

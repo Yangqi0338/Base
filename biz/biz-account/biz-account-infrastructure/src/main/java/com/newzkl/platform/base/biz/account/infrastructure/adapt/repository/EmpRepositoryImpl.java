@@ -31,7 +31,7 @@ public class EmpRepositoryImpl extends RepositorySupport implements EmpRepositor
 
     @Override
     public EmpVO emp(Long empId) {
-        return TransferUtils.transfer(empDAO.selectById(empId), EmpVO::new);
+        return TransferUtils.transfer(empDAO.selectById(empId), EmpVO.class);
     }
 
     @Override

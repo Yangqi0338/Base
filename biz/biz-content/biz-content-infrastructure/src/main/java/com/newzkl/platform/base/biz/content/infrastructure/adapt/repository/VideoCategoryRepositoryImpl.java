@@ -49,12 +49,12 @@ public class VideoCategoryRepositoryImpl extends RepositorySupport implements Vi
 
     @Override
     public VideoCategory getById(Long id) {
-        return TransferUtils.transfer(videoCategoryDAO.selectById(id), VideoCategory::new);
+        return TransferUtils.transfer(videoCategoryDAO.selectById(id), VideoCategory.class);
     }
 
     @Override
     public VideoCategoryRes getResById(Long id) {
-        return TransferUtils.transfer(videoCategoryDAO.selectById(id), VideoCategoryRes::new);
+        return TransferUtils.transfer(videoCategoryDAO.selectById(id), VideoCategoryRes.class);
     }
 
     @Override

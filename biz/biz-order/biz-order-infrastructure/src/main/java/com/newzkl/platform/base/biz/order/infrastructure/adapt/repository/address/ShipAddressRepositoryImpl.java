@@ -49,20 +49,20 @@ public class ShipAddressRepositoryImpl extends RepositorySupport implements Ship
 
     @Override
     public ShipAddressVO detail(Long id) {
-        return TransferUtils.transfer(shipAddressDAO.selectById(id), ShipAddressVO::new);
+        return TransferUtils.transfer(shipAddressDAO.selectById(id), ShipAddressVO.class);
     }
 
     @Override
     public ShipAddressVO findByQuery(ShipAddressQuery query) {
         ShipAddressDO shipAddressDO = shipAddressDAO.selectOne(shipAddressDAO.getLw(query), false);
-        return TransferUtils.transfer(shipAddressDO, ShipAddressVO::new);
+        return TransferUtils.transfer(shipAddressDO, ShipAddressVO.class);
     }
 
     @Override
     public Page<ShipAddressVO> pageList(ShipAddressQuery query) {
         Page<ShipAddressDO> pageList = shipAddressDAO.selectPage(RepositorySupport.page(query),
                 shipAddressDAO.getLw(query));
-        return TransferUtils.transferPage(pageList, ShipAddressVO::new);
+        return TransferUtils.transferPage(pageList, ShipAddressVO.class);
     }
 
     @Override

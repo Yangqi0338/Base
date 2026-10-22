@@ -45,7 +45,7 @@ public class DictRepositoryImpl extends RepositorySupport implements DictReposit
 
     @Override
     public DictRes dictVO(Long id) {
-        return TransferUtils.transfer(dictDAO.selectById(id), DictRes::new);
+        return TransferUtils.transfer(dictDAO.selectById(id), DictRes.class);
     }
 
     @Override
@@ -53,24 +53,24 @@ public class DictRepositoryImpl extends RepositorySupport implements DictReposit
         DictQuery query = new DictQuery();
         query.setCode(code);
         DictDO dictDO = dictDAO.selectOne(dictDAO.getLw(query));
-        return TransferUtils.transfer(dictDO, DictRes::new);
+        return TransferUtils.transfer(dictDO, DictRes.class);
     }
 
     @Override
     public List<DictRes> dictList(DictQuery dictQuery) {
         Page<DictDO> page = dictDAO.selectPage(RepositorySupport.page(dictQuery), dictDAO.getLw(dictQuery));
-        return TransferUtils.transfers(page.getRecords(), DictRes::new);
+        return TransferUtils.transfers(page.getRecords(), DictRes.class);
     }
 
     @Override
     public DictRes dictVOLock(Long id) {
         DictDO dictDO = dictDAO.selectOne(dictDAO.getLwByIdForUpdate(id));
-        return TransferUtils.transfer(dictDO, DictRes::new);
+        return TransferUtils.transfer(dictDO, DictRes.class);
     }
 
     @Override
     public DictRes dictVOByCodeLock(Long code) {
         DictDO dictDO = dictDAO.selectOne(dictDAO.getLwByCodeForUpdate(code));
-        return TransferUtils.transfer(dictDO, DictRes::new);
+        return TransferUtils.transfer(dictDO, DictRes.class);
     }
 }

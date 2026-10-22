@@ -53,14 +53,14 @@ public class MarketRepositoryImpl extends RepositorySupport implements MarketRep
                 RepositorySupport.page(query),
                 marketDAO.getLw(query)
         );
-        return TransferUtils.transferPage(page, MarketRes::new);
+        return TransferUtils.transferPage(page, MarketRes.class);
     }
 
     @Override
     public MarketRes queryMarket(Long marketId) {
         return TransferUtils.transfer(
                 marketDAO.selectById(marketId),
-                MarketRes::new
+                MarketRes.class
         );
     }
 

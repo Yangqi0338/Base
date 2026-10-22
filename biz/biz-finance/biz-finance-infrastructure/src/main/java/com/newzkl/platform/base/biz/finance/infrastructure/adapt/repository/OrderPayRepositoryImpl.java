@@ -77,7 +77,7 @@ public class OrderPayRepositoryImpl extends RepositorySupport implements OrderPa
         PaymentQuery query = new PaymentQuery();
         query.setTradeNo(tradeNo);
         PaymentDO payment = getOne(paymentDAO, paymentDAO.getLw(query));
-        return TransferUtils.transfer(payment, TradeOrderInfoRes::new);
+        return TransferUtils.transfer(payment, TradeOrderInfoRes.class);
     }
 
     @Override

@@ -1,9 +1,11 @@
 package com.newzkl.platform.base.common.core.model.res;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ErrorCode;
 import lombok.Getter;
 import lombok.Setter;
+import org.slf4j.MDC;
 
 import java.io.Serializable;
 
@@ -20,6 +22,11 @@ public class PlatformResult<T> implements Serializable {
     private String message;
     private T data;
     private Boolean success;
+    /**
+     * 请求追踪号, 由 {@code TraceIdFilter} 写入 MDC 后回填
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String traceId;
 
     /**
      * 返回R
@@ -104,6 +111,7 @@ public class PlatformResult<T> implements Serializable {
         r.setData(data);
         r.setSuccess(success);
         r.setMessage(message);
+        r.setTraceId(MDC.get("traceId"));
         return r;
     }
 

@@ -36,7 +36,7 @@ public class LevelRepositoryImpl extends RepositorySupport implements LevelRepos
 
     @Override
     public LevelVO detail(Long id) {
-        return TransferUtils.transfer(levelDAO.selectById(id), LevelVO::new);
+        return TransferUtils.transfer(levelDAO.selectById(id), LevelVO.class);
     }
 
     @Override

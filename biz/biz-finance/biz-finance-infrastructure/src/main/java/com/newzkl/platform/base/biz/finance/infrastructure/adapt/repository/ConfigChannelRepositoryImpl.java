@@ -54,7 +54,7 @@ public class ConfigChannelRepositoryImpl extends RepositorySupport implements Co
         query.setChannelId(channelId);
         LambdaQueryWrapper<ConfigChannelDO> queryWrapper = configChannelDAO.getLw(query);
         ConfigChannelDO configChannel = configChannelDAO.selectOne(queryWrapper);
-        return TransferUtils.transfer(configChannel, ConfigChannelVO::new);
+        return TransferUtils.transfer(configChannel, ConfigChannelVO.class);
     }
 
     @Override
@@ -62,7 +62,7 @@ public class ConfigChannelRepositoryImpl extends RepositorySupport implements Co
         ConfigChannelQuery query = new ConfigChannelQuery();
         query.setChannelIdList(channelIds);
         List<ConfigChannelDO> configChannels = configChannelDAO.selectList(configChannelDAO.getLw(query));
-        return TransferUtils.transfers(configChannels, ConfigChannelVO::new);
+        return TransferUtils.transfers(configChannels, ConfigChannelVO.class);
     }
 
     @Override

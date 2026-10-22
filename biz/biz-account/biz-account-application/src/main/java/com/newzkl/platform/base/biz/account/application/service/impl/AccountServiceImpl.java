@@ -94,7 +94,7 @@ public class AccountServiceImpl implements AccountService {
         AccountQuery accountQuery = new AccountQuery();
         accountQuery.setId(accountId);
         List<AccountVO> accountVOList = accountRepository.accountList(accountQuery);
-        if (CollUtil.isNotEmpty(accountVOList)) {
+        if (CollUtil.isEmpty(accountVOList)) {
             throw new PlatformException(AccountErrorCode.PARAM_ERROR, "账号不存在");
         }
         List<Long> idList = List.of(accountId);

@@ -52,7 +52,7 @@ public class IndustryRepositoryImpl extends RepositorySupport implements Industr
 
     @Override
     public IndustryVO industry(Long id) {
-        return TransferUtils.transfer(industryDAO.selectById(id), IndustryVO::new);
+        return TransferUtils.transfer(industryDAO.selectById(id), IndustryVO.class);
     }
 
     @Override
@@ -68,6 +68,6 @@ public class IndustryRepositoryImpl extends RepositorySupport implements Industr
     public Page<IndustryVO> queryPage(IndustryPageQuery industryQuery) {
         Page<IndustryDO> page = industryDAO.selectPage(RepositorySupport.page(industryQuery),
                 industryDAO.getLw(industryQuery));
-        return TransferUtils.transferPage(page, IndustryVO::new);
+        return TransferUtils.transferPage(page, IndustryVO.class);
     }
 }

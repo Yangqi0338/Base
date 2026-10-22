@@ -58,7 +58,7 @@ public class WithdrawRepositoryImpl extends RepositorySupport implements Withdra
     @Transactional(rollbackFor = Exception.class)
     public RollOutApplyVO rollOutApplyDetail(Long id) {
         AccountPurseRollOutDO accountPurseRollOut = rollOutDAO.selectById(id);
-        return TransferUtils.transfer(accountPurseRollOut, RollOutApplyVO::new);
+        return TransferUtils.transfer(accountPurseRollOut, RollOutApplyVO.class);
     }
 
     @Override
@@ -90,7 +90,7 @@ public class WithdrawRepositoryImpl extends RepositorySupport implements Withdra
     @Override
     public WithdrawRecordVO queryTripartiteWithdrawRecord(Long id) {
         AccountWithdrawRecordDO accountWithdrawRecordDO = accountWithdrawRecordDAO.selectById(id);
-        return TransferUtils.transfer(accountWithdrawRecordDO, WithdrawRecordVO::new);
+        return TransferUtils.transfer(accountWithdrawRecordDO, WithdrawRecordVO.class);
     }
 
     @Override

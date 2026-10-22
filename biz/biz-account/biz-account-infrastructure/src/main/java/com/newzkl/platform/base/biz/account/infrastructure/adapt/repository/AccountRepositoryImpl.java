@@ -132,7 +132,7 @@ public class AccountRepositoryImpl extends RepositorySupport implements AccountR
     @Override
     public AccountVO account(AccountQuery query) {
         AccountDO accountDO = accountDAO.selectOne(accountDAO.getLw(query));
-        return TransferUtils.transfer(accountDO, AccountVO::new);
+        return TransferUtils.transfer(accountDO, AccountVO.class);
     }
 
     @Override

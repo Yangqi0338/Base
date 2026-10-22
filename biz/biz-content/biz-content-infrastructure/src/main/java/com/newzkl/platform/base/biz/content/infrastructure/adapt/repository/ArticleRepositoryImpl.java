@@ -80,7 +80,7 @@ public class ArticleRepositoryImpl extends RepositorySupport implements ArticleR
 
     @Override
     public ArticleRes getArticleById(Long id) {
-        return TransferUtils.transfer(articleDAO.selectById(id), ArticleRes::new);
+        return TransferUtils.transfer(articleDAO.selectById(id), ArticleRes.class);
     }
 
     @Override

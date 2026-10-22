@@ -52,7 +52,7 @@ public class MemberRepositoryImpl extends RepositorySupport implements MemberRep
     @Override
     public MemberVO member(Long memberId) {
         MemberDO memberDO = memberDAO.selectById(memberId);
-        return TransferUtils.transfer(memberDO, MemberVO::new);
+        return TransferUtils.transfer(memberDO, MemberVO.class);
     }
 
     @Override

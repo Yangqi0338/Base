@@ -142,7 +142,7 @@ public class OrderController {
     @PostMapping("memberConfirmOrder")
     @FuncPermission("C端确认收货")
     public PlatformResult<Void> memberConfirmOrder(@RequestParam("orderNo") String orderNo) {
-        orderDomain.receiveSkuOrder(orderNo, null);
+        orderService.receiveSkuOrder(orderNo, null);
         return PlatformResult.success();
     }
 
