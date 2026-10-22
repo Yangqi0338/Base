@@ -12,6 +12,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * {@code ChannelApi} 的跨域实现
@@ -27,11 +28,13 @@ public class ChannelApiImpl implements ChannelApi {
 
     @Override
     public Map<Long, String> channelNameMap(List<Long> channelIdList) {
-        if (CollUtil.isEmpty(channelIdList)) {
+        // 过滤 null 元素, 避免空ID进 IN 查询 (历史数据可能存在空渠道商ID)
+        List<Long> idList = channelIdList.stream().filter(Objects::nonNull).toList();
+        if (CollUtil.isEmpty(idList)) {
             return Collections.emptyMap();
         }
         ChannelRpcQuery query = new ChannelRpcQuery();
-        query.setIdList(channelIdList);
+        query.setIdList(idList);
         List<ChannelOutVO> channelList = channelFacade.channelList(query);
         if (CollUtil.isEmpty(channelList)) {
             return Collections.emptyMap();

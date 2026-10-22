@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -106,11 +107,11 @@ public class RecommendDomainImpl implements RecommendDomain {
         spuQuery.setIdList(recommendList.stream().map(RecommendGoodsDTO::getSpuId).toList());
         Map<Long, SpuDTO> spuMap = spuRepository.listSelect(spuQuery).stream()
                 .collect(Collectors.toMap(SpuDTO::getId, spu -> spu));
-        // 名称批量一次查, 查不到 (渠道/门店已删) 留 null 不报错
+        // 名称批量一次查, 查不到 (渠道/门店已删或历史行 ID 为空) 留 null 不报错
         Map<Long, String> channelNameMap = channelApi.channelNameMap(recommendList.stream()
-                .map(RecommendGoodsDTO::getChannelId).distinct().toList());
+                .map(RecommendGoodsDTO::getChannelId).filter(Objects::nonNull).distinct().toList());
         Map<Long, String> storeNameMap = storeApi.mapStoreNames(recommendList.stream()
-                .map(RecommendGoodsDTO::getStoreId).distinct().collect(Collectors.toSet()));
+                .map(RecommendGoodsDTO::getStoreId).filter(Objects::nonNull).collect(Collectors.toSet()));
         return recommendList.stream()
                 .map(recommendGoodsDTO -> {
                     RecommendGoodsVO vo = new RecommendGoodsVO();
