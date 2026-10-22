@@ -91,14 +91,16 @@ public class AccountServiceImpl implements AccountService {
         if (CollUtil.isEmpty(identityList) || accountId == null) {
             throw new PlatformException(AccountErrorCode.PARAM_ERROR, "身份与账号 ID 不能为空");
         }
-        AccountVO accountVO = accountRepository.account(null, accountId);
-        if (accountVO == null) {
+        AccountQuery accountQuery = new AccountQuery();
+        accountQuery.setId(accountId);
+        List<AccountVO> accountVOList = accountRepository.accountList(accountQuery);
+        if (CollUtil.isNotEmpty(accountVOList)) {
             throw new PlatformException(AccountErrorCode.PARAM_ERROR, "账号不存在");
         }
         List<Long> idList = List.of(accountId);
         Map<Identity, Map<Long, Object>> identityMaps = loadIdentityMaps(identityList, idList);
-        Map<Long, List<String>> roleMap = loadRoleCodes(List.of(accountVO));
-        return assembleAgg(identityList, accountVO, identityMaps,
+        Map<Long, List<String>> roleMap = loadRoleCodes(accountVOList);
+        return assembleAgg(identityList, accountVOList.getFirst(), identityMaps,
                 roleMap.getOrDefault(accountId, new ArrayList<>()));
     }
 

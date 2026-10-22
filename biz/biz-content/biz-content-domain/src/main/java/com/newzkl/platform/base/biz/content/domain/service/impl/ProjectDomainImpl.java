@@ -67,7 +67,10 @@ public class ProjectDomainImpl implements ProjectDomain {
             throw new PlatformException(BaseErrorCode.INVALID_UPDATE);
         }
         projectRepository.updateProject(req);
-        projectRepository.replaceProjectVideos(req, id);
+        // videoList 为 null 表示不改动视频 (新上传入口已单独维护关联); 空列表表示清空
+        if (req.getVideoList() != null) {
+            projectRepository.replaceProjectVideos(req, id);
+        }
     }
 
     @Override

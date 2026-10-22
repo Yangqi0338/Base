@@ -84,7 +84,7 @@ public class MaterialRelationDomain {
      * @param materialId 素材主键
      * @return 业务主键列表, 按关联顺序
      */
-    public List<Long> bizIdsOfMaterial(Long materialId) {
+    public List<Long> businessKeysOfMaterial(Long materialId) {
         return relationRepository.listByMaterialId(materialId).stream()
                 .map(MaterialRelationDTO::getBizId)
                 .filter(Objects::nonNull)

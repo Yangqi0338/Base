@@ -45,10 +45,10 @@ public class MaterialRes {
     private MaterialBizType bizType;
 
     /**
-     * 关联 SPU 主键列表
-     * @ext 仅商品短视频详情填充; 列表不返回
+     * 关联业务主键串
+     * @ext 逗号拼接; bizType 非空时由关联表回填, 普通素材为空
      */
-    private List<Long> spuIdList;
+    private String businessKeyStr;
 
     /**
      * 素材展示名

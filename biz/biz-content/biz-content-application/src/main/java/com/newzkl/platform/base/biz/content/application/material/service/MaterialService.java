@@ -8,6 +8,7 @@ import com.newzkl.platform.base.biz.content.model.material.MaterialRes;
 import com.newzkl.platform.base.biz.content.model.material.MaterialUploadReq;
 import com.newzkl.platform.base.biz.content.model.material.MaterialUploadRes;
 import com.newzkl.platform.base.biz.content.model.material.SpuVideoUploadReq;
+import com.newzkl.platform.base.biz.content.model.project.req.ProjectVideoUploadReq;
 
 /**
  * 素材库用例
@@ -39,6 +40,15 @@ public interface MaterialService {
      * @return 成功与失败明细
      */
     MaterialUploadRes uploadSpuVideo(Long accountId, SpuVideoUploadReq req);
+
+    /**
+     * 上传项目视频素材并绑定项目
+     *
+     * @param accountId 账号 ID
+     * @param req       上传请求
+     * @return 成功与失败明细
+     */
+    MaterialUploadRes uploadProjectVideo(Long accountId, ProjectVideoUploadReq req);
 
     /**
      * 分页查询素材

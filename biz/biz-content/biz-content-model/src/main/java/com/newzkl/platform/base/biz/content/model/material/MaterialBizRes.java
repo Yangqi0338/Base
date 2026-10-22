@@ -19,6 +19,6 @@ public class MaterialBizRes extends MaterialRes {
      * 关联商品 (平展输出 code/name/img/id)
      * @ext 无关联时为空对象
      */
-    @JsonUnwrapped
+    @JsonUnwrapped(prefix = "spu")
     private SpuSimpleVO spu;
 }

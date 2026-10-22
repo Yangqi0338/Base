@@ -64,6 +64,14 @@ public class MaterialRepositoryImpl extends RepositorySupport implements Materia
     }
 
     @Override
+    public int countOrdinaryByAccount(Long accountId) {
+        BaseLambdaQueryWrapper<MaterialDO> wrapper = dao.getLw(accountQuery(accountId));
+        wrapper.isNull(MaterialDO::getBizType);
+        Long count = dao.selectCount(wrapper);
+        return count == null ? 0 : count.intValue();
+    }
+
+    @Override
     public List<String> listDisplayNames(Long accountId) {
         return dao.selectList(dao.getLw(accountQuery(accountId)))
                 .stream().map(MaterialDO::getName).filter(Objects::nonNull).toList();

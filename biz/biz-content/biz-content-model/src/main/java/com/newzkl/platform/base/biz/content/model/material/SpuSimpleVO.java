@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.content.model.material;
 
+import com.newzkl.platform.base.common.ddd.model.dto.BaseInfo;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -12,12 +13,7 @@ import java.io.Serializable;
  * @author KC
  */
 @Data
-public class SpuSimpleVO implements Serializable {
-
-    private static final long serialVersionUID = 1L;
-
-    /** SPU 主键 */
-    private Long id;
+public class SpuSimpleVO extends BaseInfo {
 
     /** 商品编码 */
     private String code;

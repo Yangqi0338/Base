@@ -1,10 +1,12 @@
 package com.newzkl.platform.base.biz.content.domain.material;
 
+import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.MaterialFileApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.SpuInfoApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRelationRepository;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRepository;
+import com.newzkl.platform.base.biz.content.domain.adapt.repository.ProjectRepository;
 import com.newzkl.platform.base.biz.content.model.material.MaterialBizRes;
 import com.newzkl.platform.base.biz.content.model.material.MaterialBizType;
 import com.newzkl.platform.base.biz.content.model.material.MaterialDTO;
@@ -22,6 +24,7 @@ import com.newzkl.platform.base.biz.content.model.material.MaterialUploadRes;
 import com.newzkl.platform.base.biz.content.model.material.SpuSimpleDTO;
 import com.newzkl.platform.base.biz.content.model.material.SpuSimpleVO;
 import com.newzkl.platform.base.biz.content.model.material.SpuVideoUploadReq;
+import com.newzkl.platform.base.biz.content.model.project.req.ProjectVideoUploadReq;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
@@ -82,6 +85,7 @@ public class MaterialDomain {
     private final MaterialRelationDomain materialRelationDomain;
     private final MaterialRelationRepository materialRelationRepository;
     private final SpuInfoApi spuInfoApi;
+    private final ProjectRepository projectRepository;
 
     /**
      * 上传商品短视频素材并绑定多个 SPU
@@ -101,10 +105,51 @@ public class MaterialDomain {
                 List.of(req.getItem()), MaterialBizType.SPU_VIDEO, null);
         uploadReq.setBizType(MaterialBizType.SPU_VIDEO);
         MaterialUploadRes result = save(accountId, uploadReq, limits, MaterialSource.LOCAL);
-        if (!result.getMaterials().isEmpty()) {
+        if (CollUtil.isNotEmpty(result.getMaterials())) {
             Long materialId = result.getMaterials().get(0).getId();
             materialRelationDomain.bindSpuVideos(accountId, materialId, req.getSpuIdList());
         }
+        return result;
+    }
+
+    /**
+     * 上传项目视频素材并绑定项目
+     *
+     * <p>媒体类型固定视频、来源固定本地上传、业务类型固定项目视频;
+     * 素材登记成功后写一条项目视频关联, 顺序追加到项目末尾</p>
+     *
+     * @param accountId 账号 ID
+     * @param req       上传请求
+     * @param limits    平台限制参数
+     * @return 成功与失败明细
+     * @throws BusinessException 项目不存在或媒体校验失败时抛出
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public MaterialUploadRes uploadProjectVideo(Long accountId, ProjectVideoUploadReq req, MaterialLimits limits) {
+        if (!projectRepository.existsProject(req.getProjectId())) {
+            throw new BusinessException(BaseErrorCode.NODATA, "项目不存在");
+        }
+        MaterialUploadReq uploadReq = new MaterialUploadReq(MaterialMediaType.VIDEO,
+                List.of(req.getItem()), MaterialBizType.PROJECT_VIDEO, null);
+        MaterialUploadRes result = save(accountId, uploadReq, limits, MaterialSource.LOCAL);
+        if (CollUtil.isEmpty(result.getMaterials())) {
+            String reason = CollUtil.isEmpty(result.getFailures()) ? "视频上传失败"
+                    : result.getFailures().get(0).getReason();
+            throw new BusinessException(BaseErrorCode.PARAM, reason);
+        }
+        MaterialRes material = result.getMaterials().get(0);
+        int sort = materialRelationRepository
+                .listByBiz(MaterialBizType.PROJECT_VIDEO, req.getProjectId()).size();
+        MaterialRelationDTO relation = MaterialRelationDTO.builder()
+                .materialId(material.getId())
+                .bizId(req.getProjectId())
+                .type(MaterialBizType.PROJECT_VIDEO)
+                .name(req.getName() != null ? req.getName() : material.getName())
+                .url(material.getUrl())
+                .extra(req.getExtra())
+                .sort(sort)
+                .build();
+        materialRelationRepository.insertBatch(List.of(relation));
         return result;
     }
 
@@ -147,7 +192,9 @@ public class MaterialDomain {
             throw new BusinessException(BaseErrorCode.PARAM,
                     mediaType.getValue() + "单次最多上传 " + batchMax + " 条");
         }
-        if (repository.countByAccount(accountId) + items.size() > limits.getMaxCount()) {
+        // 业务素材 (bizType 非空) 不占素材库容量限额
+        if (req.getBizType() == null
+                && repository.countOrdinaryByAccount(accountId) + items.size() > limits.getMaxCount()) {
             throw new BusinessException(BaseErrorCode.BUSY,
                     "素材库最多存储 " + limits.getMaxCount() + " 条素材，请清理后重试");
         }
@@ -216,7 +263,7 @@ public class MaterialDomain {
         List<MaterialDTO> records = page.getRecords();
         List<Long> materialIds = records.stream().map(MaterialDTO::getId).filter(Objects::nonNull).toList();
         Map<Long, Long> firstSpuIdMap = new HashMap<>();
-        if (!materialIds.isEmpty()) {
+        if (query.getBizType() == MaterialBizType.SPU_VIDEO && !materialIds.isEmpty()) {
             Map<Long, MaterialRelationDTO> firstRelationMap = new HashMap<>();
             for (MaterialRelationDTO relation : materialRelationRepository
                     .listByMaterialIds(query.getBizType(), materialIds)) {
@@ -232,7 +279,8 @@ public class MaterialDomain {
             firstRelationMap.forEach((materialId, relation) -> firstSpuIdMap.put(materialId, relation.getBizId()));
         }
         List<Long> spuIds = firstSpuIdMap.values().stream().distinct().toList();
-        Map<Long, SpuSimpleDTO> spuMap = spuInfoApi.listByIds(spuIds).stream()
+        Map<Long, SpuSimpleDTO> spuMap = spuIds.isEmpty() ? Map.of()
+                : spuInfoApi.listByIds(spuIds).stream()
                 .collect(java.util.stream.Collectors.toMap(SpuSimpleDTO::getId, spu -> spu, (left, right) -> left));
         Page<MaterialBizRes> result = new Page<>(page.getCurrent(), page.getSize(), page.getTotal());
         result.setRecords(records.stream().map(material -> {
@@ -256,7 +304,7 @@ public class MaterialDomain {
      *
      * @param accountId  账号 ID
      * @param materialNo 素材业务号
-     * @return 素材详情 (商品短视频附带 spuIdList)
+     * @return 素材详情 (bizType 非空时附带 businessKeyStr)
      * @throws BusinessException 素材不存在或不属于当前账号时抛出
      */
     public MaterialRes detail(Long accountId, String materialNo) {
@@ -266,7 +314,9 @@ public class MaterialDomain {
         }
         MaterialRes res = toRes(material);
         if (material.getBizType() != null) {
-            res.setSpuIdList(materialRelationDomain.bizIdsOfMaterial(material.getId()));
+            res.setBusinessKeyStr(materialRelationDomain.businessKeysOfMaterial(material.getId()).stream()
+                    .map(String::valueOf)
+                    .collect(java.util.stream.Collectors.joining(",")));
         }
         return res;
     }

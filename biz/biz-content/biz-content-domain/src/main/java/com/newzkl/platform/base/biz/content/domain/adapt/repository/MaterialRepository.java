@@ -43,6 +43,16 @@ public interface MaterialRepository {
     int countByAccount(Long accountId);
 
     /**
+     * 统计账号下普通素材条数 (bizType 为空)
+     *
+     * <p>业务素材不计入素材库容量限额</p>
+     *
+     * @param accountId 账号 ID
+     * @return 普通素材条数
+     */
+    int countOrdinaryByAccount(Long accountId);
+
+    /**
      * 查账号下已存在的展示名
      *
      * <p>用于同账号重名时追加后缀</p>

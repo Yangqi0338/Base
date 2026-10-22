@@ -12,6 +12,7 @@ import com.newzkl.platform.base.biz.content.model.material.MaterialRes;
 import com.newzkl.platform.base.biz.content.model.material.MaterialUploadReq;
 import com.newzkl.platform.base.biz.content.model.material.MaterialUploadRes;
 import com.newzkl.platform.base.biz.content.model.material.SpuVideoUploadReq;
+import com.newzkl.platform.base.biz.content.model.project.req.ProjectVideoUploadReq;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -37,6 +38,11 @@ public class MaterialServiceImpl implements MaterialService {
     @Override
     public MaterialUploadRes uploadSpuVideo(Long accountId, SpuVideoUploadReq req) {
         return materialDomain.uploadSpuVideo(accountId, req, materialProperties.toLimits());
+    }
+
+    @Override
+    public MaterialUploadRes uploadProjectVideo(Long accountId, ProjectVideoUploadReq req) {
+        return materialDomain.uploadProjectVideo(accountId, req, materialProperties.toLimits());
     }
 
     @Override

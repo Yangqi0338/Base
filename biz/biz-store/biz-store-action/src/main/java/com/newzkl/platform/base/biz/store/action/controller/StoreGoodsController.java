@@ -63,7 +63,7 @@ public class StoreGoodsController {
     public PlatformResult<Page<StoreGoodsRes>> queryDistributions(@RequestBody StoreGoodsQuery query) {
         AccountEnum.Identity identity = SecurityUtils.getIdentity();
         // MMT_CHANNEL 端可视全部门店商品, 不按登录账号收敛数据范围
-        if (AccountEnum.Identity.MMT_CHANNEL != identity) {
+        if (AccountEnum.Client.MMT_CHANNEL != SecurityUtils.getClient()) {
             // 其余身份强制收敛: 会员取上级渠道商 upId, 其他身份取自身账号, 不信任入参里的渠道商维度
             Long scopeId = AccountEnum.Identity.MEMBER == identity
                     ? SecurityUtils.getUpId() : SecurityUtils.getAccountId();
@@ -137,7 +137,10 @@ public class StoreGoodsController {
      */
     @GetMapping("/getDistributionGoodsDetail")
     public PlatformResult<DistributionGoodsDetailRes> getDistributionGoodsDetail(@RequestParam("goodsId") Long goodsId, @RequestParam(value = "storeId", required = false) Long storeId){
-        return PlatformResult.success(storeGoodsService.getDistributionGoodsDetail(Opt.ofNullable(storeId).orElse(SecurityUtils.getAccountId()), goodsId));
+        if (AccountEnum.Client.MMT_CHANNEL != SecurityUtils.getClient()) {
+            storeId = Opt.ofNullable(storeId).orElse(SecurityUtils.getAccountId());
+        }
+        return PlatformResult.success(storeGoodsService.getDistributionGoodsDetail(storeId, goodsId));
     }
 
     /**

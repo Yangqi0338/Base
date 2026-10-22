@@ -10,6 +10,7 @@ import com.newzkl.platform.base.biz.content.model.material.MaterialRes;
 import com.newzkl.platform.base.biz.content.model.material.MaterialUploadReq;
 import com.newzkl.platform.base.biz.content.model.material.MaterialUploadRes;
 import com.newzkl.platform.base.biz.content.model.material.SpuVideoUploadReq;
+import com.newzkl.platform.base.biz.content.model.project.req.ProjectVideoUploadReq;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
@@ -65,6 +66,20 @@ public class MaterialController {
     @PostMapping("/spuVideo/upload")
     public PlatformResult<MaterialUploadRes> uploadSpuVideo(@Valid @RequestBody SpuVideoUploadReq req) {
         return PlatformResult.success(materialService.uploadSpuVideo(requireAccountId(), req));
+    }
+
+    /**
+     * 上传项目视频素材
+     *
+     * <p>媒体类型固定为视频、来源固定本地上传、业务类型固定项目视频;
+     * 请求携带项目主键与单条视频, 登记素材并写项目视频关联</p>
+     *
+     * @param req 上传请求
+     * @return 成功与失败明细
+     */
+    @PostMapping("/projectVideo/upload")
+    public PlatformResult<MaterialUploadRes> uploadProjectVideo(@Valid @RequestBody ProjectVideoUploadReq req) {
+        return PlatformResult.success(materialService.uploadProjectVideo(requireAccountId(), req));
     }
 
     /**

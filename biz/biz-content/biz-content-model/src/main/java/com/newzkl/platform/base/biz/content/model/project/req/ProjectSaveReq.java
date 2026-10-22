@@ -84,6 +84,7 @@ public class ProjectSaveReq {
 
     /**
      * 视频列表 (最多 10 个)
+     * @ext null 表示不改动视频 (走 /material/projectVideo/upload 维护); 空列表表示清空
      */
     @Size(max = 10, message = "未设置视频或超过十个上限")
     @Valid
