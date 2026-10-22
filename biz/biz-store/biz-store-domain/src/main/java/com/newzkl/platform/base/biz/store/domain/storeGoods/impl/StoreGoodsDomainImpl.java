@@ -5,6 +5,7 @@ import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.store.domain.adapt.api.ChannelApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.MarketApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreGoodsRepository;
@@ -53,6 +54,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     private final StoreGoodsRepository storeGoodsRepository;
     private final GoodsApi goodsApi;
     private final MarketApi marketApi;
+    private final ChannelApi channelApi;
     /** 商品销量提供方(反向扩展点): 未装配时跳过销量回填 */
     private final ObjectProvider<GoodsSalesProvider> goodsSalesProvider;
 
@@ -175,7 +177,34 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         Page<StoreGoodsDTO> page = storeGoodsRepository.page(query);
 
         // StoreName和skuIds
-        return TransferUtils.transferPage(page, StoreGoodsRes.class);
+        Page<StoreGoodsRes> resPage = TransferUtils.transferPage(page, StoreGoodsRes.class);
+        // 回填渠道商名称 (channelId 由 DTO 同名拷贝, 批量一次 RPC)
+        List<Long> channelIdList = resPage.getRecords().stream()
+                .map(StoreGoodsRes::getChannelId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        Map<Long, String> channelNameMap = channelApi.channelNameMap(channelIdList);
+        resPage.getRecords().forEach(res -> res.setChannelName(channelNameMap.get(res.getChannelId())));
+        // 回填品牌/分类信息 (brandId/brandName/categoryId/categoryName 取自 SPU, 批量一次 RPC)
+        List<Long> spuIdList = resPage.getRecords().stream()
+                .map(StoreGoodsRes::getSpuId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        Map<Long, ApiSpuVO> spuMap = goodsApi.spuList(spuIdList).stream()
+                .collect(Collectors.toMap(ApiSpuVO::getId, spu -> spu, (a, b) -> a));
+        resPage.getRecords().forEach(res -> {
+            ApiSpuVO spu = spuMap.get(res.getSpuId());
+            if (spu == null) {
+                return;
+            }
+            res.setBrandId(spu.getBrandId());
+            res.setBrandName(spu.getBrandName());
+            res.setCategoryId(spu.getCategoryId());
+            res.setCategoryName(spu.getCategoryName());
+        });
+        return resPage;
     }
 
     @Override
