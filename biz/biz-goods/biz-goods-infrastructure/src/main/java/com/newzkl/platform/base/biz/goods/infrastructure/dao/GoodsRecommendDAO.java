@@ -13,17 +13,17 @@ import org.apache.ibatis.annotations.Mapper;
 public interface GoodsRecommendDAO extends BaseMapper<GoodsRecommendDO> {
 
     /**
-     * 按渠道商账号 + 推荐位类型构建查询条件
+     * 按门店 + 推荐位类型构建查询条件
      *
-     * <p>渠道商仅可操作自身推荐位, account_id 为必备过滤条件。</p>
+     * <p>推荐位数据按门店隔离, store_id 为必备过滤条件。</p>
      *
-     * @param accountId 渠道商账号ID
-     * @param type      推荐位类型
+     * @param storeId 门店ID
+     * @param type    推荐位类型
      * @return 查询条件
      */
-    default BaseLambdaQueryWrapper<GoodsRecommendDO> getLw(Long accountId, RecommendEnum.Type type) {
+    default BaseLambdaQueryWrapper<GoodsRecommendDO> getLw(Long storeId, RecommendEnum.Type type) {
         return new BaseLambdaQueryWrapper<GoodsRecommendDO>()
-                .notEmptyEq(GoodsRecommendDO::getAccountId, accountId)
+                .notEmptyEq(GoodsRecommendDO::getStoreId, storeId)
                 .notEmptyEq(GoodsRecommendDO::getType, type);
     }
 }

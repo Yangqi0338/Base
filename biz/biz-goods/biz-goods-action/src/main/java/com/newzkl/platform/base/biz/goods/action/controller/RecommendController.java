@@ -23,7 +23,8 @@ import java.util.List;
  * 商品-推荐位控制器
  *
  * <p>MMT 管理后台 (脉脉通渠道商端) 接口, 好物推荐 / 超值团购两个推荐位共用本套接口,
- * 以 type 区分。数据按渠道商账号隔离, 查询与维护均仅限自身推荐位商品。</p>
+ * 以 type 区分。数据按门店隔离 (门店取自 store_account 当前账号的默认门店),
+ * 查询与维护均仅限自身门店推荐位商品。</p>
  */
 @RestController
 @RequestMapping("/goods/recommend")

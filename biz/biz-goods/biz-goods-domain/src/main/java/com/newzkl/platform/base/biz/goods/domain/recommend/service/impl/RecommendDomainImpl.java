@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.domain.recommend.service.impl;
 
+import com.newzkl.platform.base.biz.goods.domain.adapt.api.StoreApi;
 import com.newzkl.platform.base.biz.goods.domain.adapt.repository.RecommendRepository;
 import com.newzkl.platform.base.biz.goods.domain.recommend.service.RecommendDomain;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuRepository;
@@ -35,10 +36,28 @@ public class RecommendDomainImpl implements RecommendDomain {
 
     private final RecommendRepository recommendRepository;
     private final SpuRepository spuRepository;
+    private final StoreApi storeApi;
+
+    /**
+     * 解析当前账号的默认门店ID
+     *
+     * <p>推荐位数据按门店隔离, 门店从 store_account 取当前账号的默认门店。</p>
+     *
+     * @param accountId 账号ID
+     * @return 默认门店ID
+     */
+    private Long resolveStoreId(Long accountId) {
+        Long storeId = storeApi.defaultStoreId(accountId);
+        if (storeId == null) {
+            ThrowsException.exception(BaseErrorCode.PARAM, "当前账号未绑定门店");
+        }
+        return storeId;
+    }
 
     @Override
     @Transactional
     public void recommendSave(Long accountId, RecommendEnum.Type type, List<Long> spuIdList) {
+        Long storeId = resolveStoreId(accountId);
         // 入参校验: 去重 + 上限
          List<Long> distinctSpuIdList = spuIdList.stream().distinct().toList();
         if (distinctSpuIdList.size() != spuIdList.size()) {
@@ -56,12 +75,13 @@ public class RecommendDomainImpl implements RecommendDomain {
         if (saleSpuIdSet.size() != distinctSpuIdList.size()) {
             ThrowsException.exception(BaseErrorCode.PARAM, "存在不可用、非在售或非本渠道商品");
         }
-        // 全量覆盖: 先删该渠道商该类型下全部, 再按传入顺序落库
-        recommendRepository.deleteByAccountAndType(accountId, type);
+        // 全量覆盖: 先删该门店该类型下全部, 再按传入顺序落库
+        recommendRepository.deleteByStoreAndType(storeId, type);
         List<RecommendGoodsDTO> recommendList = new ArrayList<>(spuIdList.size());
         for (int i = 0; i < spuIdList.size(); i++) {
             recommendList.add(RecommendGoodsDTO.builder()
                     .accountId(accountId)
+                    .storeId(storeId)
                     .type(type)
                     .spuId(spuIdList.get(i))
                     .sort(i)
@@ -72,12 +92,12 @@ public class RecommendDomainImpl implements RecommendDomain {
 
     @Override
     public void recommendClear(Long accountId, RecommendEnum.Type type) {
-        recommendRepository.deleteByAccountAndType(accountId, type);
+        recommendRepository.deleteByStoreAndType(resolveStoreId(accountId), type);
     }
 
     @Override
     public List<RecommendGoodsVO> recommendList(Long accountId, RecommendEnum.Type type) {
-        List<RecommendGoodsDTO> recommendList = recommendRepository.listByAccountAndType(accountId, type);
+        List<RecommendGoodsDTO> recommendList = recommendRepository.listByStoreAndType(resolveStoreId(accountId), type);
         if (recommendList.isEmpty()) {
             return List.of();
         }
@@ -89,6 +109,7 @@ public class RecommendDomainImpl implements RecommendDomain {
         return recommendList.stream()
                 .map(recommendGoodsDTO -> {
                     RecommendGoodsVO vo = new RecommendGoodsVO();
+                    vo.setStoreId(recommendGoodsDTO.getStoreId());
                     vo.setSpuId(recommendGoodsDTO.getSpuId());
                     vo.setSort(recommendGoodsDTO.getSort());
                     SpuDTO spu = spuMap.get(recommendGoodsDTO.getSpuId());

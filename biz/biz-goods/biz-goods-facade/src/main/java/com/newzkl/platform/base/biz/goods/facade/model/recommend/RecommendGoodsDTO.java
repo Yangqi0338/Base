@@ -24,6 +24,11 @@ public class RecommendGoodsDTO extends BaseDTO {
     private Long accountId;
 
     /**
+     * 门店ID
+     */
+    private Long storeId;
+
+    /**
      * 推荐位类型
      */
     private RecommendEnum.Type type;

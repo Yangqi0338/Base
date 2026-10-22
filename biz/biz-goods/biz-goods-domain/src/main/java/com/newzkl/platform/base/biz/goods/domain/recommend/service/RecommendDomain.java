@@ -13,7 +13,7 @@ public interface RecommendDomain {
     /**
      * 保存推荐位商品 (全量覆盖, 传入顺序即展示顺序)
      *
-     * <p>渠道商仅可推荐本渠道 SPU, 数据按 accountId 隔离。</p>
+     * <p>渠道商仅可推荐本渠道 SPU, 数据按门店隔离 (门店取自 store_account 当前账号的默认门店)。</p>
      *
      * @param accountId 渠道商账号ID
      * @param type      推荐位类型

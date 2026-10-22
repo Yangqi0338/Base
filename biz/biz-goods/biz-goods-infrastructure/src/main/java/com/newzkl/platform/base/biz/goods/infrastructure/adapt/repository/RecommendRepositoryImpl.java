@@ -22,13 +22,13 @@ public class RecommendRepositoryImpl extends RepositorySupport implements Recomm
     private final GoodsRecommendDAO goodsRecommendDAO;
 
     @Override
-    public void deleteByAccountAndType(Long accountId, RecommendEnum.Type type) {
-        goodsRecommendDAO.delete(goodsRecommendDAO.getLw(accountId, type));
+    public void deleteByStoreAndType(Long storeId, RecommendEnum.Type type) {
+        goodsRecommendDAO.delete(goodsRecommendDAO.getLw(storeId, type));
     }
 
     @Override
-    public List<RecommendGoodsDTO> listByAccountAndType(Long accountId, RecommendEnum.Type type) {
-        List<GoodsRecommendDO> list = goodsRecommendDAO.selectList(goodsRecommendDAO.getLw(accountId, type).orderByAsc(GoodsRecommendDO::getSort));
+    public List<RecommendGoodsDTO> listByStoreAndType(Long storeId, RecommendEnum.Type type) {
+        List<GoodsRecommendDO> list = goodsRecommendDAO.selectList(goodsRecommendDAO.getLw(storeId, type).orderByAsc(GoodsRecommendDO::getSort));
         return TransferUtils.transfers(list, RecommendGoodsDTO.class);
     }
 
