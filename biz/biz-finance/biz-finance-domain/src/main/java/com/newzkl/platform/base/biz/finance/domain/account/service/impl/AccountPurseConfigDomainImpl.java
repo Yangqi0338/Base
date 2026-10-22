@@ -91,16 +91,17 @@ public class AccountPurseConfigDomainImpl implements AccountPurseConfigDomain {
         if (channelConfigVO == null) {
             return;
         }
-        TreeMap<String, BigDecimal> platformConfig = JSONUtil.toBean(channelConfigVO.getPlatformConfig(), TreeMap.class);
-        HashMap<Integer, Double> operatorConfig = JSONUtil.toBean(channelConfigVO.getOperatorConfig(), HashMap.class);
+        TreeMap<String, Object> platformConfig = JSONUtil.toBean(channelConfigVO.getPlatformConfig(), TreeMap.class);
+        HashMap<Integer, Object> operatorConfig = JSONUtil.toBean(channelConfigVO.getOperatorConfig(), HashMap.class);
         assert platformConfig != null;
         assert operatorConfig != null;
         // treeMap key自然排序，降序后遍历，取首次对比匹配的值
-        for (Map.Entry<String, BigDecimal> entry : platformConfig.descendingMap().entrySet()) {
+        for (Map.Entry<String, Object> entry : platformConfig.descendingMap().entrySet()) {
             Integer key = NumberUtil.parseInt(entry.getKey());
+
             if (key >= rechargeAmount) {
-                channelConfigVO.setPlatformNowValue(NumberUtil.toBigDecimal(entry.getValue()).doubleValue());
-                channelConfigVO.setOperatorNowValue(MapUtil.get(operatorConfig, key, BigDecimal.class, BigDecimal.ZERO).doubleValue());
+                channelConfigVO.setPlatformNowValue(NumberUtil.toBigDecimal(StrUtil.toString(entry.getValue())).doubleValue());
+                channelConfigVO.setOperatorNowValue(NumberUtil.toBigDecimal(MapUtil.get(operatorConfig, key, String.class, "0")).doubleValue());
                 channelConfigVO.setAlterTime(LocalDateTime.now());
                 // 更新服务费配置
                 channelConfigRepository.alterChannelConfigNowValue(channelConfigVO);
