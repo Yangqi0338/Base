@@ -49,6 +49,8 @@ public class StoreFacadeImpl implements StoreFacade {
         storeReq.setName(Opt.ofNullable(req.getStoreName()).orElse("主营门店"));
         storeReq.setAddress(req.getAddress());
         storeReq.setType(req.getStoreType());
+        storeReq.setContactName(req.getContactName());
+        storeReq.setContactPhone(req.getContactPhone());
         storeReq.setLogo("https://zztp.zzxyg88.com/stores/storeLogo.png");
 
         return storeDomain.storeSave(storeReq) > 0;

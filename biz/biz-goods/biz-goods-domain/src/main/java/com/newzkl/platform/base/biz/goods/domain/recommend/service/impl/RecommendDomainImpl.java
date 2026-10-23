@@ -33,7 +33,7 @@ import java.util.stream.Collectors;
 public class RecommendDomainImpl implements RecommendDomain {
 
     /**
-     * 每个推荐位最大商品数
+     * 推荐位最大商品数 (全部推荐位合计)
      */
     private static final int MAX_GOODS_COUNT = 9;
 
@@ -52,29 +52,20 @@ public class RecommendDomainImpl implements RecommendDomain {
                 ThrowsException.exception(BaseErrorCode.PARAM, "推荐位商品重复");
             }
         }
+        // 上限: 去重后合计最多 MAX_GOODS_COUNT 个 (不按门店拆分)
+        if (goodsList.size() > MAX_GOODS_COUNT) {
+            ThrowsException.exception(BaseErrorCode.PARAM, "推荐位商品最多{}个", MAX_GOODS_COUNT);
+        }
         // 按门店分组, 保持传入顺序
         Map<Long, List<RecommendGoodsDTO>> goodsByStore = goodsList.stream()
                 .collect(Collectors.groupingBy(RecommendGoodsDTO::getStoreId, LinkedHashMap::new, Collectors.toList()));
-        // 上限: 每个门店推荐位最多 MAX_GOODS_COUNT 个
-        for (List<RecommendGoodsDTO> storeGoodsList : goodsByStore.values()) {
-            if (storeGoodsList.size() > MAX_GOODS_COUNT) {
-                ThrowsException.exception(BaseErrorCode.PARAM, "每个推荐位最多{}个商品", MAX_GOODS_COUNT);
-            }
-        }
-        // 商品有效性: 按渠道商分组校验, 各渠道商名下 SPU 必须存在且在售
-        Map<Long, List<Long>> spuIdsByChannel = goodsList.stream()
-                .collect(Collectors.groupingBy(RecommendGoodsDTO::getChannelId, LinkedHashMap::new,
-                        Collectors.mapping(RecommendGoodsDTO::getSpuId,
-                                Collectors.collectingAndThen(Collectors.toSet(), List::copyOf))));
-        for (Map.Entry<Long, List<Long>> entry : spuIdsByChannel.entrySet()) {
-            SpuQuery spuQuery = new SpuQuery();
-            spuQuery.setAccountIdList(List.of(entry.getKey()));
-            spuQuery.setIdList(entry.getValue());
-            spuQuery.setStateList(List.of(SpuEnum.State.SALE));
-            List<SpuDTO> spuList = spuRepository.listSelect(spuQuery);
-            if (spuList.size() != entry.getValue().size()) {
-                ThrowsException.exception(BaseErrorCode.PARAM, "存在不可用、非在售或非本渠道商品");
-            }
+        // 商品有效性: 全量一次查, SPU 必须存在且平台在售 (选品对所有渠道开放, 不校验渠道归属)
+        SpuQuery spuQuery = new SpuQuery();
+        spuQuery.setIdList(goodsList.stream().map(RecommendGoodsDTO::getSpuId).distinct().toList());
+        spuQuery.setStateList(List.of(SpuEnum.State.SALE));
+        List<SpuDTO> spuList = spuRepository.listSelect(spuQuery);
+        if (spuList.size() < spuQuery.getIdList().size()) {
+            ThrowsException.exception(BaseErrorCode.PARAM, "存在不可用或非在售商品");
         }
         // 全量覆盖: 按门店先删该门店该类型下全部, 再按传入顺序落库 (sort 按门店内顺序重排)
         for (Map.Entry<Long, List<RecommendGoodsDTO>> entry : goodsByStore.entrySet()) {

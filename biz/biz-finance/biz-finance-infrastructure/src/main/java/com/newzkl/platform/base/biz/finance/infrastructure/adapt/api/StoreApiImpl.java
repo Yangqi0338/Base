@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.finance.infrastructure.adapt.api;
 
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.StoreApi;
+import com.newzkl.platform.base.biz.finance.model.pay.res.StoreOrderInfo;
 import com.newzkl.platform.base.biz.store.facade.model.StoreRegisterReq;
 import com.newzkl.platform.base.biz.store.facade.StoreFacade;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
@@ -21,12 +22,14 @@ public class StoreApiImpl implements StoreApi {
     private StoreFacade storeFacade;
 
     @Override
-    public boolean openStore(Long accountId, Long storeType, String storeName, String address) {
+    public boolean openStore(Long accountId, StoreOrderInfo storeInfo) {
         StoreRegisterReq storeRegisterReq = new StoreRegisterReq();
         storeRegisterReq.setChannelId(accountId);
-        storeRegisterReq.setStoreType(storeType);
-        storeRegisterReq.setStoreName(storeName);
-        storeRegisterReq.setAddress(address);
+        storeRegisterReq.setStoreType(storeInfo.getStoreType());
+        storeRegisterReq.setStoreName(storeInfo.getStoreName());
+        storeRegisterReq.setAddress(storeInfo.getAddress());
+        storeRegisterReq.setContactName(storeInfo.getContactName());
+        storeRegisterReq.setContactPhone(storeInfo.getContactPhone());
         return storeFacade.openStore(storeRegisterReq);
     }
 }

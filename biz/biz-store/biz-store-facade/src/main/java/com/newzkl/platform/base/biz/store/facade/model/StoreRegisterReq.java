@@ -33,6 +33,16 @@ public class StoreRegisterReq implements Serializable {
     private String address;
 
     /**
+     * 负责人名称
+     */
+    private String contactName;
+
+    /**
+     * 联系方式
+     */
+    private String contactPhone;
+
+    /**
      * 无参构造
      */
     public StoreRegisterReq() {
