@@ -155,8 +155,6 @@ public class CashPayServiceImpl implements CashPayService {
                         return;
                     }
                     String storeName = storeOrderInfo.getStoreName();
-                    Long storeType = storeOrderInfo.getStoreType();
-                    String address = storeOrderInfo.getAddress();
 
                     // 创建渠道商
                     ChannelRegisterReq req = new ChannelRegisterReq();
@@ -172,7 +170,7 @@ public class CashPayServiceImpl implements CashPayService {
                     accountApi.registerChannel(req);
 
                     // 创建门店
-                    storeApi.openStore(accountId, storeType, storeName, address);
+                    storeApi.openStore(accountId, storeOrderInfo);
                     break;
                 case COURSE:
                     // 解析课程订单信息, 写入课程-用户拥有关系
