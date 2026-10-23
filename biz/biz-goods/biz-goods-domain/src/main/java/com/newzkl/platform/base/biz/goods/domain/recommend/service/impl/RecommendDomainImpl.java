@@ -35,7 +35,7 @@ public class RecommendDomainImpl implements RecommendDomain {
     /**
      * 每个推荐位最大商品数
      */
-    private static final int MAX_GOODS_COUNT = 5;
+    private static final int MAX_GOODS_COUNT = 9;
 
     private final RecommendRepository recommendRepository;
     private final SpuRepository spuRepository;
