@@ -61,20 +61,13 @@ public class RecommendDomainImpl implements RecommendDomain {
                 ThrowsException.exception(BaseErrorCode.PARAM, "每个推荐位最多{}个商品", MAX_GOODS_COUNT);
             }
         }
-        // 商品有效性: 按渠道商分组校验, 各渠道商名下 SPU 必须存在且在售
-        Map<Long, List<Long>> spuIdsByChannel = goodsList.stream()
-                .collect(Collectors.groupingBy(RecommendGoodsDTO::getChannelId, LinkedHashMap::new,
-                        Collectors.mapping(RecommendGoodsDTO::getSpuId,
-                                Collectors.collectingAndThen(Collectors.toSet(), List::copyOf))));
-        for (Map.Entry<Long, List<Long>> entry : spuIdsByChannel.entrySet()) {
-            SpuQuery spuQuery = new SpuQuery();
-            spuQuery.setAccountIdList(List.of(entry.getKey()));
-            spuQuery.setIdList(entry.getValue());
-            spuQuery.setStateList(List.of(SpuEnum.State.SALE));
-            List<SpuDTO> spuList = spuRepository.listSelect(spuQuery);
-            if (spuList.size() != entry.getValue().size()) {
-                ThrowsException.exception(BaseErrorCode.PARAM, "存在不可用、非在售或非本渠道商品");
-            }
+        // 商品有效性: 全量一次查, SPU 必须存在且平台在售 (选品对所有渠道开放, 不校验渠道归属)
+        SpuQuery spuQuery = new SpuQuery();
+        spuQuery.setIdList(goodsList.stream().map(RecommendGoodsDTO::getSpuId).distinct().toList());
+        spuQuery.setStateList(List.of(SpuEnum.State.SALE));
+        List<SpuDTO> spuList = spuRepository.listSelect(spuQuery);
+        if (spuList.size() < spuQuery.getIdList().size()) {
+            ThrowsException.exception(BaseErrorCode.PARAM, "存在不可用或非在售商品");
         }
         // 全量覆盖: 按门店先删该门店该类型下全部, 再按传入顺序落库 (sort 按门店内顺序重排)
         for (Map.Entry<Long, List<RecommendGoodsDTO>> entry : goodsByStore.entrySet()) {
