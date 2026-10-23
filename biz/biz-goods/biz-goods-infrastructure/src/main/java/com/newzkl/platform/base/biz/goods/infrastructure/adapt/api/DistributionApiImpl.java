@@ -25,6 +25,20 @@ public class DistributionApiImpl implements DistributionApi {
         storeGoodsFacade.upDownEvent(upDownReq);
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>传 {@link SpuEnum.State#SALE} 表示商品重新在售, 门店侧只解除平台下架禁售
+     * ({@code PLATFORM_UNLISTED → UNLISTED}), 由渠道商自行上架</p>
+     */
+    @Override
+    public void up(List<Long> spuIdList) {
+        UpDownReq upDownReq = new UpDownReq();
+        upDownReq.setSpuIdList(spuIdList);
+        upDownReq.setEnable(SpuEnum.State.SALE);
+        storeGoodsFacade.upDownEvent(upDownReq);
+    }
+
     @Override
     public List<Long> getDistributedGoodsIdList(Long channelId) {
         return storeGoodsFacade.getDistributedGoodsIdList(DistributedGoodsRpcQuery.of(channelId));

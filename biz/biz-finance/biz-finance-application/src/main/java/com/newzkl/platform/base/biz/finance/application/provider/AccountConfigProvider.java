@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.finance.application.provider;
 
-import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.finance.domain.adapt.repository.ConfigChannelRepository;
 import com.newzkl.platform.base.biz.finance.facade.AccountConfigFacade;
@@ -24,11 +23,20 @@ public class AccountConfigProvider implements AccountConfigFacade {
 
     private final ConfigChannelRepository configChannelRepository;
 
+    /**
+     * 查询渠道商配置(含选品范围)
+     *
+     * <p>出参 {@code palletScope} 随整行映射带出, 供 market 域读取真实选品范围;
+     * 配置行不存在时返回 null, 由调用方按 {@code ALL_PLATFORM} 兜底。</p>
+     *
+     * @param query 渠道商配置查询入参
+     * @return 渠道商配置; 不存在返回 null
+     */
     @Override
     public ChannelConfigRes queryChannelConfig(ChannelConfigRpcQuery query) {
         Long channelId = query.getChannelId();
         ConfigChannelVO channelConfigVO = configChannelRepository.queryChannelConfig(channelId);
-        return BeanUtil.copyProperties(channelConfigVO, ChannelConfigRes.class);
+        return TransferUtils.transfer(channelConfigVO, ChannelConfigRes.class);
     }
 
     @Override

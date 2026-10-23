@@ -203,6 +203,8 @@ public class CashPayServiceImpl implements CashPayService {
         String tradeNo = orderPayService.saveOrderPayRecord(req, null);
         // 3、请求汇付聚合正扫
         HuiFuPayRes payRes = HuiFuMethod.pay(buildHuiFuPayReq(req, tradeNo));
+        // 回填平台支付单号: 前端取 tradeNo、回调缓存键均依赖该字段
+        payRes.setTradeNo(tradeNo);
         // 4、三方受理成功则回填三方交易号
         if (StrUtil.isNotBlank(payRes.getTripartiteNo())) {
             orderPayService.resetTripartiteTradeNo(tradeNo, payRes.getTripartiteNo());

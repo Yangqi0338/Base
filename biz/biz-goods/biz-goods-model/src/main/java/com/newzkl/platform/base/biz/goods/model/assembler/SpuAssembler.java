@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.goods.model.assembler;
 
-import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuAttributeDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuAttributeVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuVO;
@@ -22,15 +21,5 @@ public interface SpuAssembler extends BaseAssembler<SpuDTO, SpuVO> {
     /**
      * SPU 视图转操作对象
      */
-    @Mappings({
-            @Mapping(target = "skuList", ignore = true),
-            @Mapping(target = "spuSaleAttributeList", ignore = true),
-            @Mapping(target = "spuParamAttributeList", ignore = true),
-    })
     SpuDTO vo2DTO(SpuVO spuVO);
-
-    /**
-     * SPU 属性视图转操作对象
-     */
-    SpuAttributeDTO attributeVO2DTO(SpuAttributeVO attributeVO);
 }

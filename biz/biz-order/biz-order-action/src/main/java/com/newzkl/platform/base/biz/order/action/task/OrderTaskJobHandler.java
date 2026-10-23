@@ -195,7 +195,12 @@ public class OrderTaskJobHandler {
         for (Map.Entry<String, List<SkuOrderVO>> entry : skuOrderVOMap.entrySet()) {
             List<String> skuOrderNoList = entry.getValue().stream().map(SkuOrderVO::getSkuOrderNo).collect(Collectors.toList());
             if(ObjectUtil.isNotEmpty(skuOrderNoList)){
-                orderService.receiveSkuOrder(entry.getKey(), skuOrderNoList);
+                // 单条失败只记日志, 不中断整批(避免脏单每轮重抛卡死其余超时收货)
+                try {
+                    orderService.receiveSkuOrder(entry.getKey(), skuOrderNoList);
+                } catch (Exception e) {
+                    log.error("自动收货失败, orderNo={}", entry.getKey(), e);
+                }
             }
         }
         log.info("自动收货订单");
@@ -219,7 +224,12 @@ public class OrderTaskJobHandler {
         for (Map.Entry<String, List<SkuOrderVO>> entry : skuOrderVOMap.entrySet()) {
             List<String> skuOrderNoList = entry.getValue().stream().map(SkuOrderVO::getSkuOrderNo).collect(Collectors.toList());
             if(ObjectUtil.isNotEmpty(skuOrderNoList)){
-                orderService.completeSkuOrder(entry.getKey(), skuOrderNoList);
+                // 单条失败只记日志, 不中断整批(避免脏单每轮重抛卡死其余超时完成)
+                try {
+                    orderService.completeSkuOrder(entry.getKey(), skuOrderNoList);
+                } catch (Exception e) {
+                    log.error("自动完成失败, orderNo={}", entry.getKey(), e);
+                }
             }
         }
         log.info("自动完成订单");

@@ -9,7 +9,26 @@ import java.util.List;
  */
 public interface DistributionApi {
 
+    /**
+     * 商品下架时联动门店铺货
+     *
+     * <p>把已上架/已下架的门店铺货行统一置为平台下架态; 待上架、平台门店下架等状态保持原样</p>
+     *
+     * @param spuIdList 商品ID列表
+     */
     void down(List<Long> spuIdList);
+
+    /**
+     * 平台重新上架时恢复门店铺货
+     *
+     * <p>仅把 {@code PLATFORM_UNLISTED}(平台下架)恢复为 {@code UNLISTED}(下架态),
+     * <b>不直接置 {@code LISTED}</b>, 不替渠道商上架; 不覆盖 {@code PENDING_LISTING}、
+     * {@code PLATFORM_STORE_UNLISTED} 等状态。已恢复(已是下架态)的门店铺货行按条件不命中,
+     * 重复调用幂等。</p>
+     *
+     * @param spuIdList 商品ID列表, 空列表直接返回
+     */
+    void up(List<Long> spuIdList);
 
     /**
      * 已铺货商品id列表

@@ -21,4 +21,12 @@ public class AlreadyDeliverRes {
      * 发货数量
      */
     private Integer deliverCount;
+    /**
+     * 售后中数量
+     */
+    private Integer refundingCount;
+    /**
+     * 已退款数量
+     */
+    private Integer refundedCount;
 }

@@ -33,7 +33,7 @@ class StateMachineTransitionsTest {
         state = OrderStateMachine.next(state, OrderStateMachine.Event.CHANNEL_PAY);
         assertEquals(OrderEnum.State.SENDING, state);
         state = OrderStateMachine.next(state, OrderStateMachine.Event.DISPATCH);
-        assertEquals(OrderEnum.State.WAIT_DELIVERY, state);
+        assertEquals(OrderEnum.State.WAIT_DELIVER, state);
         state = OrderStateMachine.next(state, OrderStateMachine.Event.DELIVER);
         assertEquals(OrderEnum.State.WAIT_RECEIVE, state);
         state = OrderStateMachine.next(state, OrderStateMachine.Event.RECEIVE);
@@ -73,8 +73,8 @@ class StateMachineTransitionsTest {
     void skuOrderChainAndRefundCloseShouldPass() {
         assertTrue(SkuOrderStateMachine.canTransit(OrderEnum.State.NEW, OrderEnum.State.MEMBER_WAIT_PAY));
         assertTrue(SkuOrderStateMachine.canTransit(OrderEnum.State.CHANNEL_WAIT_PAY, OrderEnum.State.SENDING));
-        assertTrue(SkuOrderStateMachine.canTransit(OrderEnum.State.WAIT_DELIVERY, OrderEnum.State.WAIT_RECEIVE));
-        assertTrue(SkuOrderStateMachine.canTransit(OrderEnum.State.WAIT_DELIVERY, OrderEnum.State.CLOSE));
+        assertTrue(SkuOrderStateMachine.canTransit(OrderEnum.State.WAIT_DELIVER, OrderEnum.State.WAIT_RECEIVE));
+        assertTrue(SkuOrderStateMachine.canTransit(OrderEnum.State.WAIT_DELIVER, OrderEnum.State.CLOSE));
         assertTrue(SkuOrderStateMachine.canTransit(OrderEnum.State.WAIT_RECEIVE, OrderEnum.State.CLOSE));
         assertEquals(OrderEnum.State.CLOSE,
                 SkuOrderStateMachine.next(OrderEnum.State.DOWN_RECEIVE, SkuOrderStateMachine.Event.REFUND_CLOSE));
@@ -88,7 +88,7 @@ class StateMachineTransitionsTest {
         assertFalse(SkuOrderStateMachine.canTransit(OrderEnum.State.SUCCESS, OrderEnum.State.CLOSE));
         assertFalse(SkuOrderStateMachine.canTransit(OrderEnum.State.SUCCESS, OrderEnum.State.SENDING));
         assertThrows(PlatformException.class,
-                () -> SkuOrderStateMachine.assertTransit(OrderEnum.State.CLOSE, OrderEnum.State.WAIT_DELIVERY));
+                () -> SkuOrderStateMachine.assertTransit(OrderEnum.State.CLOSE, OrderEnum.State.WAIT_DELIVER));
     }
 
     /**

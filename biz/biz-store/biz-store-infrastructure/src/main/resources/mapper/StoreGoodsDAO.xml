@@ -2,7 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.newzkl.platform.base.biz.store.infrastructure.dao.StoreGoodsDAO">
 
-    <!-- 铺货行标识列 (entity 字段口径): 供按主键批量回查复用; 只取判定父子与状态所需列, 不碰 JSON 列与金额列 -->
+    <!-- 铺货行标识列 (entity 字段口径): 供按主键批量回查复用; 只取判定父子、状态与售价所需列, 不碰 JSON 列 -->
     <sql id="StoreGoods_Row_Column_List">
         id,
         goods_id,
@@ -12,6 +12,7 @@
         data_type,
         store_id,
         state,
+        sell_price,
         channel_id,
         del_flag
     </sql>

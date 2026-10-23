@@ -24,7 +24,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
  * 售后超时自动同意分派测试
  *
  * <p>重点: 待确认收货超时必须走供应商确认收货全链 (打款 + 结算联动 + 订单收敛),
- * 旧实现只调领域层改到退款中, 售后单永久卡在 MONEY_ING</p>
+ * 只调领域层改退款状态会让售后单永久卡在 MONEY_ING</p>
  *
  * @author KC
  */

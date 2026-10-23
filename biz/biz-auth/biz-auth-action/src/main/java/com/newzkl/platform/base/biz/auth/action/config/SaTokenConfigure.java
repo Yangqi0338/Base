@@ -103,6 +103,10 @@ public class SaTokenConfigure {
      * @return 命中放行集则 true
      */
     private boolean isSkipAuth(String path) {
+        // AI 测试回调仅在 dev 装配; prod 无该 Controller, 放行后只会 404
+        if (path.startsWith("/ai-test/")) {
+            return true;
+        }
         return AuthProperties.skipUrl.stream().anyMatch(pattern -> antPathMatcher.match(pattern, path));
     }
 }

@@ -48,6 +48,11 @@
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>biz-market-facade</artifactId>
         </dependency>
+        <!-- 收藏失效联动: UserCollectionApi 实现经 InteractionFacade 调 biz-user -->
+        <dependency>
+            <groupId>com.newzkl.platform.Base</groupId>
+            <artifactId>biz-user-facade</artifactId>
+        </dependency>
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>core-utils</artifactId>

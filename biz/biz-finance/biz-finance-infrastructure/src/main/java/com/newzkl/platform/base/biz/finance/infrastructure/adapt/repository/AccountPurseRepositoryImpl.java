@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.finance.infrastructure.adapt.repository;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.ddd.facade.AccountGroupVO;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 
@@ -68,7 +69,7 @@ public class AccountPurseRepositoryImpl extends RepositorySupport implements Acc
     public AccountPurseVO queryAccountPurchasePurse(AccountPurseQuery req) {
         LambdaQueryWrapper<AccountPurseDO> queryWrapper = accountPurseDAO.getLw(req);
         AccountPurseDO entity = accountPurseDAO.selectOne(queryWrapper);
-
+        ThrowsException.isNull(entity, "账户");
         AccountPurseVO accountPurseVO = TransferUtils.transfer(entity, AccountPurseVO::new);
         AccountGroupVO account = accountApi.account(
                 entity.getAccountType().getIdentity().getClient(),

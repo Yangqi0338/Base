@@ -28,6 +28,14 @@ public class ConfigChannelRepositoryImpl extends RepositorySupport implements Co
 
     private final ConfigChannelDAO configChannelDAO;
     
+    /**
+     * 保存渠道商配置(存在则整行覆盖, 不存在则新增)
+     *
+     * <p>{@code palletScope} 为 null 时不写该列: MyBatis-Plus 默认空值不参与 {@code SET},
+     * 更新路径保留库内已有选品范围; 新增路径落库表默认值 {@code ALL_PLATFORM}(1)。</p>
+     *
+     * @param channelConfig 渠道商配置(含选品范围)
+     */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void saveChannelConfig(ConfigChannelVO channelConfig) {
@@ -37,6 +45,7 @@ public class ConfigChannelRepositoryImpl extends RepositorySupport implements Co
         configChannel.setOperatorConfig(channelConfig.getOperatorConfig());
         configChannel.setPlatformNowValue(channelConfig.getPlatformNowValue());
         configChannel.setOperatorNowValue(channelConfig.getOperatorNowValue());
+        configChannel.setPalletScope(channelConfig.getPalletScope());
 
         ConfigChannelQuery query = new ConfigChannelQuery();
         query.setChannelId(channelConfig.getChannelId());
@@ -48,6 +57,15 @@ public class ConfigChannelRepositoryImpl extends RepositorySupport implements Co
         }
     }
 
+    /**
+     * 查询渠道商配置
+     *
+     * <p>回显选品范围真值: {@code pallet_scope} 列随 {@link ConfigChannelVO#getPalletScope()} 原样带出,
+     * 列历史为空时由上层按 {@code ALL_PLATFORM} 兜底。</p>
+     *
+     * @param channelId 渠道商账号ID
+     * @return 渠道商配置; 不存在返回 null
+     */
     @Override
     public ConfigChannelVO queryChannelConfig(Long channelId) {
         ConfigChannelQuery query = new ConfigChannelQuery();

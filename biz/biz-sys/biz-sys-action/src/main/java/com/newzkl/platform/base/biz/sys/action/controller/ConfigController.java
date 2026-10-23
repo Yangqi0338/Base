@@ -30,8 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
  * {@code ConflictingBeanDefinitionException}, 故此处显式命名 {@code sysConfigController}。
  * 对外 URL 仍为 {@code /admin/config}。</p>
  *
- * <p>TODO[auth-defer]: 源各端点带 {@code @Limit(order_goods_set / app / app_order /
- * channel_set, get|set)}, Base 的鉴权切面尚未迁入, 注解整体延后, 暂由网关侧兜住。</p>
+ * <p>TODO[auth-defer]: 鉴权注解整体延后, 暂由网关侧兜住。</p>
  *
  * @author KC
  */

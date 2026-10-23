@@ -5,10 +5,8 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
 import com.newzkl.platform.base.biz.goods.infrastructure.dao.SkuDAO;
-import com.newzkl.platform.base.biz.goods.infrastructure.dao.SpuAttributeDAO;
 import com.newzkl.platform.base.biz.goods.infrastructure.dao.SpuDAO;
 import com.newzkl.platform.base.biz.goods.infrastructure.entity.SpuDO;
-import com.newzkl.platform.base.biz.goods.model.assembler.SpuAttributeAssembler;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuExpandVO;
 import com.newzkl.platform.base.common.core.model.money.Money;
@@ -22,6 +20,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -52,12 +51,7 @@ class SpuRepositoryAuditEditTest {
     @Mock
     private SkuDAO skuDAO;
 
-    @Mock
-    private SpuAttributeDAO spuAttributeDAO;
-
-    @Mock
-    private SpuAttributeAssembler spuAttributeAssembler;
-
+    @InjectMocks
     private SpuRepositoryImpl spuRepository;
 
     /**
@@ -72,11 +66,6 @@ class SpuRepositoryAuditEditTest {
         configuration.getTypeHandlerRegistry().register(ExecutorDTO.class, JacksonTypeHandler.class);
         MapperBuilderAssistant assistant = new MapperBuilderAssistant(configuration, "");
         TableInfoHelper.initTableInfo(assistant, SpuDO.class);
-    }
-
-    @BeforeEach
-    void setUp() {
-        spuRepository = new SpuRepositoryImpl(spuDAO, skuDAO, spuAttributeDAO, spuAttributeAssembler);
     }
 
     /**

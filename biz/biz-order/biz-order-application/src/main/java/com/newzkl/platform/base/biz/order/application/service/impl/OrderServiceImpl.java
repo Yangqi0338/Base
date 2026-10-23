@@ -76,6 +76,8 @@ public class OrderServiceImpl implements OrderService {
     private final GoodsApi goodsApi;
     private final SupplierApi supplierApi;
 
+    // D9 fix: 加事务保证收货+结算原子性, 避免收货成功但结算失败导致数据不一致
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public void receiveSkuOrder(String orderNo, List<String> skuOrderNoList) {
         // 收货
@@ -88,6 +90,8 @@ public class OrderServiceImpl implements OrderService {
         }
     }
 
+    // D9 fix: 加事务保证完成+结算原子性
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public void completeSkuOrder(String orderNo, List<String> skuOrderNoList) {
         // 完成
@@ -245,7 +249,7 @@ public class OrderServiceImpl implements OrderService {
             localMessageApi.orderDelivery(orderVO, deliverCommand);
         }
         //结算运费: 运费归供应商 (发货垫付), 落 settle_order_item(source=1 运费)
-        if (CommonEnum.YesOrNo.NO == orderVO.getSettleSendState() && orderVO.getSupplierId() != null && orderVO.getSupplierId() > 100L) {
+        if (!settleDomain.hasFreightSettled(orderVO.getOrderNo()) && orderVO.getSupplierId() != null && orderVO.getSupplierId() > 100L) {
             Money freightAmount = orderVO.getAmount() == null ? null : orderVO.getAmount().getFreightAmount();
             if (freightAmount != null && !freightAmount.isZero()) {
                 SettleOrderItemCommand freightItem = new SettleOrderItemCommand();

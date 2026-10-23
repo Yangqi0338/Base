@@ -50,8 +50,12 @@ public class StoreGoodsRes extends BaseRes {
 
     /**
      * 售价
+     *
+     * <p>与详情出参 {@code DistributionGoodsDetailRes#sellPrice} 同口径, 持 {@link Money} 值对象:
+     * 出参由 Jackson 序列化为元字符串(如 {@code "39.90"}), 避免 Integer 截断丢角分;
+     * 前端 {@code parseDistributionRow} 的 {@code toYuan} 已兼容元字符串/数字/Money 对象三种形态</p>
      */
-    private Integer sellPrice;
+    private Money sellPrice;
 
     /**
      * 市场价

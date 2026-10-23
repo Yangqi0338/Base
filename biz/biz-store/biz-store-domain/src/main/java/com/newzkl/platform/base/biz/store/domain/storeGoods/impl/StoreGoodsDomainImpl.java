@@ -7,7 +7,9 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.ChannelApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.GoodsApi;
+import com.newzkl.platform.base.biz.store.domain.adapt.api.GoodsSeatApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.MarketApi;
+import com.newzkl.platform.base.biz.store.domain.adapt.api.UserCollectionApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreGoodsRepository;
 import com.newzkl.platform.base.biz.store.domain.storeGoods.StoreGoodsDomain;
 import com.newzkl.platform.base.biz.store.model.dto.StateNotifyDTO;
@@ -55,22 +57,66 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     private final GoodsApi goodsApi;
     private final MarketApi marketApi;
     private final ChannelApi channelApi;
+    /** 商品位出站端口(biz-finance): 上架扣位 / 下架返位 */
+    private final GoodsSeatApi goodsSeatApi;
+    /** 用户收藏出站端口(biz-user): 上下架联动收藏有效性 */
+    private final UserCollectionApi userCollectionApi;
     /** 商品销量提供方(反向扩展点): 未装配时跳过销量回填 */
     private final ObjectProvider<GoodsSalesProvider> goodsSalesProvider;
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>方向口径:</p>
+     * <ul>
+     *   <li>目标态 {@link SpuEnum.State#SALE}(平台重新上架): 仅把 {@code PLATFORM_UNLISTED} 恢复为
+     *       {@code UNLISTED}(下架态), <b>不直接置 {@code LISTED}</b>, 不替渠道商上架;</li>
+     *   <li>其余目标态(平台下架 {@code PLATFORM_DOWN} / 供应商下架 {@code DOWN}): 仅覆盖
+     *       {@code LISTED}/{@code UNLISTED} 两态为 {@code PLATFORM_UNLISTED},
+     *       {@code PENDING_LISTING}/{@code PLATFORM_STORE_UNLISTED} 等保持原样。</li>
+     * </ul>
+     *
+     * <p>空 {@code spuIdList} 直接返回(幂等); 重复上下架按条件更新, 对库无副作用。</p>
+     */
     @Override
     public void upDownEvent(SpuEnum.State enable, List<Long> spuIdList) {
-        StoreGoodsEnum.State state = enable == SpuEnum.State.PLATFORM_DOWN ?
-                StoreGoodsEnum.State.PLATFORM_UNLISTED : StoreGoodsEnum.State.LISTED;
-        StoreGoodsDTO storeGoodsDTO = new StoreGoodsDTO();
-        storeGoodsDTO.setState(state);
-
+        List<Long> spuIds = spuIdList == null ? Collections.emptyList() : spuIdList.stream()
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+        if (CollUtil.isEmpty(spuIds)) {
+            return;
+        }
         StoreGoodsQuery storeGoodsQuery = new StoreGoodsQuery();
-        storeGoodsQuery.setStateNot(state);
-        storeGoodsQuery.setGoodsIds(spuIdList);
-        int effectRows = storeGoodsRepository.update(storeGoodsDTO, storeGoodsQuery);
+        // 行范围沿用原口径(goods_id 条件), 与下架联动保持对称, 避免 spu_id 为空的存量数据漏覆盖
+        storeGoodsQuery.setGoodsIds(spuIds);
+
+        StoreGoodsDTO storeGoodsDTO = new StoreGoodsDTO();
+        if (SpuEnum.State.SALE == enable) {
+            // 平台重新上架: 只解除平台下架禁售, 由渠道商自行上架
+            storeGoodsQuery.setState(StoreGoodsEnum.State.PLATFORM_UNLISTED);
+            storeGoodsDTO.setState(StoreGoodsEnum.State.UNLISTED);
+        } else {
+            // 平台/供应商下架: 只覆盖已上架、已下架两态, 待上架等其它态保持原样
+            storeGoodsQuery.setStateList(List.of(StoreGoodsEnum.State.LISTED, StoreGoodsEnum.State.UNLISTED));
+            storeGoodsDTO.setState(StoreGoodsEnum.State.PLATFORM_UNLISTED);
+        }
+        storeGoodsRepository.update(storeGoodsDTO, storeGoodsQuery);
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>价格与状态解耦(P0-4): 请求带售价即无条件落库, 不再因为状态不是 {@code LISTED} 而整批跳过;
+     * 状态变更只在请求显式携带 {@code goodsState} 时执行, 并复用上架守卫
+     * (父行平台下架 / 商品未在售 / 售价非正)。</p>
+     *
+     * <p>保留 R2 已定行为: 按主键回查判父子、{@code goodsState→state} 显式映射、
+     * 上架时父行取本次提交内最小售价并刷新上架时间。</p>
+     *
+     * <p>状态联动(F3): 仅请求显式携带 {@code goodsState} 且与父行原状态不同时触发
+     * 商品位/收藏联动(见 {@link #notifyStateChange}); 纯改价不通知。</p>
+     */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public StateNotifyDTO updateAgg(StoreGoodsUpdateAggReq req) {
@@ -97,16 +143,23 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
 
         // 父行 = 回查结果中商品级(SPU)的那一行, 不按提交数组首项位置判定
         StoreGoodsDTO spuRow = CollUtil.findOne(dbRows, it -> StoreGoodsEnum.Type.SPU == it.getDataType());
-        if (spuRow == null || StoreGoodsEnum.State.PLATFORM_UNLISTED == spuRow.getState()) {
+        if (spuRow == null) {
             throw invalidDistributionException();
         }
 
         // 请求字段名(goodsState)与铺货行字段名(state)不同, 必须显式映射, 不能依赖同名 Bean 拷贝
         StoreGoodsEnum.State goodsState = resolveGoodsState(updateReqs, spuRow.getId());
+        // 未显式传状态 = 纯改价: 不改状态, 也不做上架守卫
+        boolean stateChanged = goodsState != null;
+        if (stateChanged && StoreGoodsEnum.State.PLATFORM_UNLISTED == spuRow.getState()) {
+            throw invalidDistributionException();
+        }
         List<StoreGoodsDTO> distributions = new ArrayList<>(updateReqs.size());
         for (DistributionsUpdateReq updateReq : updateReqs) {
             StoreGoodsDTO distribution = TransferUtils.transfer(updateReq, StoreGoodsDTO::new);
-            distribution.setState(updateReq.getGoodsState() != null ? updateReq.getGoodsState() : goodsState);
+            if (stateChanged) {
+                distribution.setState(updateReq.getGoodsState() != null ? updateReq.getGoodsState() : goodsState);
+            }
             distributions.add(distribution);
         }
 
@@ -116,24 +169,140 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         stateNotifyDTO.setGoodsId(spuRow.getSpuId());
         stateNotifyDTO.setGoodsState(goodsState);
 
-        // 上架: 父行售价取本次提交内最小售价并刷新上架时间, 其它状态沿用原逻辑只回状态不落库
-        if (StoreGoodsEnum.State.LISTED == goodsState) {
+        // 改价: 只要带了售价就必须落库, 与目标状态无关
+        for (StoreGoodsDTO distribution : distributions) {
+            if (distribution.getSellPrice() != null) {
+                validateSellPrice(distribution.getSellPrice());
+            }
+        }
+
+        if (stateChanged && StoreGoodsEnum.State.LISTED == goodsState) {
+            // 上架: 父行售价取本次提交内最小售价并刷新上架时间
             Money minSellPrice = distributions.stream()
                     .map(StoreGoodsDTO::getSellPrice)
                     .filter(Objects::nonNull)
                     .min(Comparator.comparingLong(Money::getCent))
                     .orElse(Money.nullVal());
-            if (Money.isNull(minSellPrice) || !minSellPrice.greaterThanZero()) {
-                throw new PlatformException(BaseErrorCode.PARAM, "销售价为空或小于0");
-            }
+            validateSellPrice(minSellPrice);
+            // 上架守卫: 商品须在售(父行平台下架上面已拦截)
+            validateBeforeListing(List.of(spuRow));
             // 父行请求项必然存在: 父行主键已在回查集合内, 且请求行与主键一一对应
             StoreGoodsDTO spuDistribution = CollUtil.findOne(distributions,
                     it -> Objects.equals(spuRow.getId(), it.getId()));
             spuDistribution.setSellPrice(minSellPrice);
             spuDistribution.setUpTime(LocalDateTime.now());
-            storeGoodsRepository.batchUpdateStoreGoods(distributions);
+        }
+
+        // 只提交有实际变更的行, 避免"只有主键"的空 SET 语句
+        List<StoreGoodsDTO> changedRows = distributions.stream()
+                .filter(StoreGoodsDomainImpl::hasPersistableChange)
+                .collect(Collectors.toList());
+        if (CollUtil.isNotEmpty(changedRows)) {
+            storeGoodsRepository.batchUpdateStoreGoods(changedRows);
+        }
+        // 状态联动(F3): 仅请求显式带 goodsState 且与父行原状态不同才通知, 纯改价不通知
+        if (stateChanged && spuRow.getState() != goodsState) {
+            notifyStateChange(goodsState, req.getChannelId(), spuRow.getId(), resolveSpuId(spuRow));
         }
         return stateNotifyDTO;
+    }
+
+    /**
+     * 判定该行是否带可写字段
+     *
+     * <p>批量更新走 {@code updateById}, 全部字段为 null 的行会生成不完整 SQL,
+     * 因此在落库前把"只带主键"的行剔除</p>
+     *
+     * @param row 待落库的铺货行
+     * @return 存在任一可写字段返回 true
+     */
+    private static boolean hasPersistableChange(StoreGoodsDTO row) {
+        return row.getState() != null
+                || row.getSellPrice() != null
+                || row.getGoodsInfo() != null
+                || row.getUpTime() != null;
+    }
+
+    /**
+     * 校验销售价可用
+     *
+     * <p>售价为空(未设置语义)或非正数一律拒绝, 文案沿用 R2 既有口径</p>
+     *
+     * @param sellPrice 销售价
+     */
+    private static void validateSellPrice(Money sellPrice) {
+        if (Money.isNull(sellPrice) || !sellPrice.greaterThanZero()) {
+            throw new PlatformException(BaseErrorCode.PARAM, "销售价为空或小于0");
+        }
+    }
+
+    /**
+     * 上架前置校验: 平台下架态与商品在售态
+     *
+     * <p>① 命中 {@code PLATFORM_UNLISTED}(平台下架) 或 {@code PLATFORM_STORE_UNLISTED}(平台门店下架)
+     * 的行拒绝, 防止渠道商直调接口绕过平台禁售;
+     * ② 关联商品 {@code spu.state} 必须为 {@code SALE}, 否则拒绝上架。</p>
+     *
+     * @param rows 待上架的商品级铺货行
+     */
+    private void validateBeforeListing(List<StoreGoodsDTO> rows) {
+        if (CollUtil.isEmpty(rows)) {
+            throw new PlatformException(BaseErrorCode.NODATA, "商品不存在");
+        }
+        for (StoreGoodsDTO row : rows) {
+            if (StoreGoodsEnum.State.PLATFORM_UNLISTED == row.getState()
+                    || StoreGoodsEnum.State.PLATFORM_STORE_UNLISTED == row.getState()) {
+                throw new PlatformException(BaseErrorCode.CUSTOM, "商品已平台下架，无法上架");
+            }
+        }
+        Map<Long, SpuEnum.State> spuStateMap = querySpuStateMap(rows);
+        for (StoreGoodsDTO row : rows) {
+            Long spuId = resolveSpuId(row);
+            if (spuId == null) {
+                continue;
+            }
+            if (SpuEnum.State.SALE != spuStateMap.get(spuId)) {
+                throw new PlatformException(BaseErrorCode.CUSTOM, "商品未在售，无法上架");
+            }
+        }
+    }
+
+    /**
+     * 批量查询铺货行关联商品的在售状态
+     *
+     * @param rows 铺货行
+     * @return 商品ID -> 商品状态; 查不到的商品不在 map 中
+     */
+    private Map<Long, SpuEnum.State> querySpuStateMap(List<StoreGoodsDTO> rows) {
+        List<Long> spuIds = rows.stream()
+                .map(StoreGoodsDomainImpl::resolveSpuId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+        Map<Long, SpuEnum.State> spuStateMap = new HashMap<>(spuIds.size());
+        if (spuIds.isEmpty()) {
+            return spuStateMap;
+        }
+        List<ApiSpuVO> spuList = goodsApi.spuList(spuIds);
+        if (CollUtil.isEmpty(spuList)) {
+            return spuStateMap;
+        }
+        for (ApiSpuVO spu : spuList) {
+            if (spu != null && spu.getId() != null) {
+                spuStateMap.put(spu.getId(), spu.getState());
+            }
+        }
+        return spuStateMap;
+    }
+
+    /**
+     * 取铺货行关联的商品ID
+     *
+     * @param row 铺货行
+     * @return {@code spu.id}, 缺失时回落铺货表商品ID, 均无返回 null
+     */
+    private static Long resolveSpuId(StoreGoodsDTO row) {
+        return row.getSpuId() != null ? row.getSpuId() : row.getGoodsId();
     }
 
     /**
@@ -278,26 +447,198 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         return storeGoodsRepository.queryDistributionsList(query);
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>入参形态: 批量 {@link GoodsStateAlterReq#getIdList()} 按铺货记录主键一次条件更新;
+     * 单条 {@link GoodsStateAlterReq#getGoodsId()} 保留兼容。两种入参走同一套状态校验。
+     * 空入参与非法状态码均显式报错, 不再静默成功。</p>
+     *
+     * <p>上架守卫(F2): ①父行平台下架/平台门店下架拒绝; ②商品须在售; ③销售价须为正; ④刷新上架时间。</p>
+     *
+     * <p>状态联动(F3): 状态真正发生变化时才触发商品位扣减/返还与收藏有效性联动
+     * (见 {@link #notifyStateChange}); 重复置同一态不重复扣位。</p>
+     */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void alterGoodsState(GoodsStateAlterReq req) {
-        // 仅更新上下架状态: goods_id + channel_id(必) + store_id(可选, 空则全部门店) 条件更新
+        StoreGoodsEnum.State goodsState = StoreGoodsEnum.State.getState(req.getState());
+        if (goodsState == null) {
+            throw new PlatformException(BaseErrorCode.PARAM, "商品状态无效");
+        }
+        // 批量入参优先: 前端铺货列表批量上下架只传 idList
+        if (CollUtil.isNotEmpty(req.getIdList())) {
+            alterGoodsStateByIdList(req, goodsState);
+            return;
+        }
+        if (req.getGoodsId() == null) {
+            throw new PlatformException(BaseErrorCode.PARAM, "商品ID不能为空");
+        }
+        alterGoodsStateByGoodsId(req, goodsState);
+    }
+
+    /**
+     * 按铺货记录主键批量置态
+     *
+     * <p>更新条件带 {@code channel_id} 与逻辑删除位(由 MyBatis-Plus 逻辑删除自动追加),
+     * 他人名下主键查不到, 视同商品不存在</p>
+     *
+     * @param req        上下架入参
+     * @param goodsState 目标状态
+     */
+    private void alterGoodsStateByIdList(GoodsStateAlterReq req, StoreGoodsEnum.State goodsState) {
+        List<Long> idList = req.getIdList().stream()
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+        if (idList.isEmpty()) {
+            throw new PlatformException(BaseErrorCode.PARAM, "铺货记录ID不能为空");
+        }
+        List<StoreGoodsDTO> dbRows = storeGoodsRepository.queryDistributionsByIds(req.getChannelId(), idList);
+        if (dbRows == null || dbRows.size() != idList.size()) {
+            throw new PlatformException(BaseErrorCode.NODATA, "商品不存在");
+        }
+        if (StoreGoodsEnum.State.LISTED == goodsState) {
+            validateBeforeListing(dbRows);
+            for (StoreGoodsDTO row : dbRows) {
+                validateSellPrice(row.getSellPrice());
+            }
+        }
+        StoreGoodsQuery query = new StoreGoodsQuery();
+        query.setIdList(idList);
+        query.setChannelId(req.getChannelId());
+        int effectRows = storeGoodsRepository.update(buildStateAlterDto(goodsState), query);
+        notifyAfterStateAlter(goodsState, req.getChannelId(), dbRows, effectRows);
+    }
+
+    /**
+     * 按商品ID兼容单条置态
+     *
+     * <p>更新范围为该渠道商(可选门店)下该商品的全部铺货行(商品级 + 规格级),
+     * 上架守卫取商品级父行判定</p>
+     *
+     * @param req        上下架入参
+     * @param goodsState 目标状态
+     */
+    private void alterGoodsStateByGoodsId(GoodsStateAlterReq req, StoreGoodsEnum.State goodsState) {
         StoreGoodsQuery query = new StoreGoodsQuery();
         query.setGoodsId(req.getGoodsId());
         query.setChannelId(req.getChannelId());
         query.setStoreId(req.getStoreId());
-        // 更新前校验商品存在, 查不到提示前端
-        StoreGoodsDTO exist = storeGoodsRepository.queryOneDistributions(query);
-        if (exist == null) {
+        List<StoreGoodsDTO> dbRows = storeGoodsRepository.queryDistributionsList(query);
+        if (CollUtil.isEmpty(dbRows)) {
             throw new PlatformException(BaseErrorCode.NODATA, "商品不存在");
         }
-        StoreGoodsEnum.State goodsState = StoreGoodsEnum.State.getState(req.getState());
-        if (goodsState == null) {
-            // 非法状态码不产生任何更新, 避免空 SET 子句的非法 SQL
+        if (StoreGoodsEnum.State.LISTED == goodsState) {
+            StoreGoodsDTO parentRow = CollUtil.findOne(dbRows, it -> StoreGoodsEnum.Type.SPU == it.getDataType());
+            if (parentRow == null) {
+                throw new PlatformException(BaseErrorCode.NODATA, "商品不存在");
+            }
+            // 平台下架/平台门店下架: 父行与本次范围内任一行命中都拒绝, 不留"规格行可上架"的旁路
+            validateBeforeListing(dbRows);
+            validateSellPrice(parentRow.getSellPrice());
+        }
+        int effectRows = storeGoodsRepository.update(buildStateAlterDto(goodsState), query);
+        notifyAfterStateAlter(goodsState, req.getChannelId(), dbRows, effectRows);
+    }
+
+    /**
+     * 状态落库后按需触发上下架联动(商品位 / 收藏)
+     *
+     * <p>幂等口径: 条件更新未命中任何行(重复置同一态、越权、已删除)直接返回;
+     * 回查到的原状态与目标态相同也不通知, 避免重复扣位/返位。
+     * 通知行取商品级(SPU)父行, 缺失时回落首行 —— 一次商品上下架只联动一次,
+     * 不按规格行重复扣位。</p>
+     *
+     * @param target     目标状态
+     * @param channelId  渠道商账号ID
+     * @param dbRows     更新前回查到的铺货行
+     * @param effectRows 条件更新影响行数
+     */
+    private void notifyAfterStateAlter(StoreGoodsEnum.State target, Long channelId,
+                                       List<StoreGoodsDTO> dbRows, int effectRows) {
+        if (effectRows <= 0 || CollUtil.isEmpty(dbRows)) {
             return;
         }
+        StoreGoodsDTO notifyRow = CollUtil.findOne(dbRows, it -> StoreGoodsEnum.Type.SPU == it.getDataType());
+        if (notifyRow == null) {
+            notifyRow = dbRows.get(0);
+        }
+        if (notifyRow == null || notifyRow.getState() == target) {
+            return;
+        }
+        notifyStateChange(target, channelId, notifyRow.getId(), resolveSpuId(notifyRow));
+    }
+
+    /**
+     * 上下架联动通知(商品位 + 收藏)
+     *
+     * <p>目标态口径(旧版 {@code stateNotify} 对齐):</p>
+     * <ul>
+     *   <li>{@code LISTED}: 扣 1 个商品位, 额度不足由 finance 侧抛 PARAM
+     *       「剩余商品位不足，请充值」并随本事务整体回滚; 收藏置有效;</li>
+     *   <li>{@code UNLISTED}: 返 1 个商品位; 收藏置失效;</li>
+     *   <li>{@code PLATFORM_UNLISTED} / {@code PLATFORM_STORE_UNLISTED}: 不返位(旧版口径);
+     *       收藏置失效;</li>
+     *   <li>其余状态(如 {@code PENDING_LISTING}): 无联动。</li>
+     * </ul>
+     *
+     * <p>{@code joinRecordKey} 取铺货行主键({@code storeGoodsId}), 上架扣位与下架返位按同一业务键对账。</p>
+     *
+     * @param target       目标状态
+     * @param channelId    渠道商账号ID, 为空时不动作品位(历史数据缺渠道商)
+     * @param storeGoodsId 铺货记录主键
+     * @param spuId        铺货行关联商品ID, 仅用于日志定位
+     */
+    private void notifyStateChange(StoreGoodsEnum.State target, Long channelId, Long storeGoodsId, Long spuId) {
+        if (target == null || storeGoodsId == null) {
+            return;
+        }
+        switch (target) {
+            case LISTED -> {
+                // 先扣位: 额度不足直接抛 PARAM, 状态更新与收藏失效随事务一起回滚
+                if (channelId != null) {
+                    goodsSeatApi.subChannelGoodsSeat(channelId, 1, String.valueOf(storeGoodsId));
+                }
+                userCollectionApi.validUserCollection(List.of(storeGoodsId), Boolean.TRUE);
+                log.info("铺货上架联动: channelId={}, storeGoodsId={}, spuId={}, 扣1商品位+收藏置有效",
+                        channelId, storeGoodsId, spuId);
+            }
+            case UNLISTED -> {
+                if (channelId != null) {
+                    goodsSeatApi.addChannelGoodsSeat(channelId, 1, String.valueOf(storeGoodsId));
+                }
+                userCollectionApi.validUserCollection(List.of(storeGoodsId), Boolean.FALSE);
+                log.info("铺货下架联动: channelId={}, storeGoodsId={}, spuId={}, 返1商品位+收藏置失效",
+                        channelId, storeGoodsId, spuId);
+            }
+            case PLATFORM_UNLISTED, PLATFORM_STORE_UNLISTED -> {
+                // 平台/平台门店下架: 旧版口径不返商品位, 仅收藏置失效
+                userCollectionApi.validUserCollection(List.of(storeGoodsId), Boolean.FALSE);
+                log.info("铺货平台下架联动: channelId={}, storeGoodsId={}, spuId={}, 目标态={}, 不返位+收藏置失效",
+                        channelId, storeGoodsId, spuId, target);
+            }
+            default -> {
+                // 待上架等中间态无商品位/收藏联动
+            }
+        }
+    }
+
+    /**
+     * 组装上下架状态更新对象
+     *
+     * <p>上架时同时刷新上架时间, 下架不动上架时间</p>
+     *
+     * @param goodsState 目标状态
+     * @return 待更新字段对象
+     */
+    private static StoreGoodsDTO buildStateAlterDto(StoreGoodsEnum.State goodsState) {
         StoreGoodsDTO dto = new StoreGoodsDTO();
         dto.setState(goodsState);
-        storeGoodsRepository.update(dto, query);
+        if (StoreGoodsEnum.State.LISTED == goodsState) {
+            dto.setUpTime(LocalDateTime.now());
+        }
+        return dto;
     }
 
     private StoreGoodsDTO buildStoreGoods(DistributionGoodsInfoVO distributionGoodsInfoVO, Long channelId, Long goodsId) {
@@ -396,14 +737,76 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         storeGoodsRepository.cancelRecommendationGoods(id);
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>口径(2026-10-23 用户裁决): 平台「门店上架」= <b>解除平台门店禁售</b>, 落点为 {@code UNLISTED}
+     * (待上架, 由渠道商自行点上线), 平台不代渠道商上架、不扣商品位、不改收藏有效性;
+     * 落库前校验铺货记录存在且商品未被平台下架。</p>
+     */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void platformStoreListed(Long id) {
+        StoreGoodsDTO row = queryDistributionById(id);
+        assertSpuNotPlatformDown(row);
         storeGoodsRepository.platformStoreListed(id);
+        // 解除禁售不是真正上架: 不触发商品位/收藏联动
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>口径: 平台「门店下架」落点为 {@code PLATFORM_STORE_UNLISTED}; 落库前校验铺货记录存在且商品未被平台下架。
+     * 下架联动按旧版口径不返商品位, 仅把收藏置失效(状态真正变化时才通知)。</p>
+     */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void platformStoreUnlisted(Long id) {
+        StoreGoodsDTO row = queryDistributionById(id);
+        assertSpuNotPlatformDown(row);
         storeGoodsRepository.platformStoreUnlisted(id);
+        // 幂等: 已是 PLATFORM_STORE_UNLISTED 时不重复通知
+        if (StoreGoodsEnum.State.PLATFORM_STORE_UNLISTED != row.getState()) {
+            notifyStateChange(StoreGoodsEnum.State.PLATFORM_STORE_UNLISTED, row.getChannelId(), id, resolveSpuId(row));
+        }
+    }
+
+    /**
+     * 按铺货记录主键回查单行
+     *
+     * @param id 铺货记录主键
+     * @return 铺货行
+     */
+    private StoreGoodsDTO queryDistributionById(Long id) {
+        if (id == null) {
+            throw new PlatformException(BaseErrorCode.PARAM, "铺货记录ID不能为空");
+        }
+        StoreGoodsQuery query = new StoreGoodsQuery();
+        query.setId(id);
+        StoreGoodsDTO row = storeGoodsRepository.detail(query);
+        if (row == null) {
+            throw new PlatformException(BaseErrorCode.NODATA, "商品不存在");
+        }
+        return row;
+    }
+
+    /**
+     * 校验关联商品未被平台下架
+     *
+     * <p>商品平台下架后门店侧不允许再做门店上下架操作, 避免把平台下架态覆盖成
+     * 渠道商可自行上架的状态</p>
+     *
+     * @param row 铺货行
+     */
+    private void assertSpuNotPlatformDown(StoreGoodsDTO row) {
+        Long spuId = resolveSpuId(row);
+        if (spuId == null) {
+            return;
+        }
+        ApiSpuVO spu = goodsApi.spu(spuId);
+        if (spu != null && SpuEnum.State.PLATFORM_DOWN == spu.getState()) {
+            throw new PlatformException(BaseErrorCode.CUSTOM, "商品已平台下架，无法进行门店上下架操作");
+        }
     }
 
     @Override
@@ -496,6 +899,8 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         }
         DistributionGoodsDetailRes response = TransferUtils.transfer(distributionDetailList.get(0), DistributionGoodsDetailRes::new);
         if (response != null) {
+            // 字段名不同(state → goodsState)且出参为枚举: 不能依赖同名 Bean 拷贝, 必须显式映射
+            response.setGoodsState(distributionDetailList.get(0).getState());
             //查询spu详情
             ApiSpuVO apiSpuVO = goodsApi.spu(goodsId);
             if (apiSpuVO != null) {

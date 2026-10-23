@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.user.application.service;
 
 import com.newzkl.platform.base.biz.user.domain.service.UserFollowDomain;
 import com.newzkl.platform.base.biz.user.domain.service.UserInteractionDomain;
+import com.newzkl.platform.base.biz.user.application.relation.service.UserCollectionService;
 import com.newzkl.platform.base.biz.user.facade.InteractionFacade;
 import com.newzkl.platform.base.biz.user.facade.model.InteractionRpcQuery;
 import com.newzkl.platform.base.biz.user.model.interaction.query.InteractionQuery;
@@ -24,6 +25,9 @@ public class InteractionProvider implements InteractionFacade {
 
     @Autowired
     private UserInteractionDomain userInteractionDomain;
+
+    @Autowired
+    private UserCollectionService userCollectionService;
 
     @Override
     public Set<Long> batchIsFollowed(InteractionRpcQuery rpcQuery) {
@@ -53,5 +57,10 @@ public class InteractionProvider implements InteractionFacade {
         return res.stream()
                 .map(InteractionRPCRes::getTargetId)
                 .collect(Collectors.toSet());
+    }
+
+    @Override
+    public void validUserCollection(List<Long> storeGoodsIds, Boolean valid) {
+        userCollectionService.validUserCollection(storeGoodsIds, valid);
     }
 }

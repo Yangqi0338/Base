@@ -105,4 +105,18 @@ public interface GoodsSeatService {
      * @param joinRecordKey 关联业务键(样式编码)
      */
     void channelSubGoodsSeat(Long channelId, Integer num, String joinRecordKey);
+
+    /**
+     * 渠道商商品下架时返还商品位
+     *
+     * <p>与 {@link #channelSubGoodsSeat} 成对: 向渠道商商品位额度加回 num, 记一条
+     * {@code GOODS_POSITION_ADD}(商品下架返还商品位) 变动, joinRecordKey 关联铺货行主键;
+     * 上架扣位与下架返位可按同一业务键对账。返还无额度上限校验,
+     * num 为空或不大于0时直接忽略(不落无意义流水)</p>
+     *
+     * @param channelId     渠道商账号ID
+     * @param num           返还数量(实际下架商品条数)
+     * @param joinRecordKey 关联业务键(铺货行主键)
+     */
+    void channelAddGoodsSeat(Long channelId, Integer num, String joinRecordKey);
 }

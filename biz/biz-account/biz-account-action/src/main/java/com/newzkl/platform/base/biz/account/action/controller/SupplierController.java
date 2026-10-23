@@ -71,7 +71,7 @@ public class SupplierController {
     @GetMapping("/base")
     @ApiPending
     public PlatformResult<SupplierDTO> supplierBase(@RequestParam(value = "id", required = false) Long id) {
-        return PlatformResult.success(supplierClientDomain.supplierBase(SecurityUtils.getAccountId()));
+        return PlatformResult.success(supplierClientDomain.supplierBase(resolveSupplierId(id)));
     }
 
     /**
@@ -84,7 +84,7 @@ public class SupplierController {
      */
     @GetMapping("supplier")
     public PlatformResult<SupplierRes> supplier(@RequestParam(value = "id", required = false) Long id) {
-        return PlatformResult.success(supplierClientDomain.supplierDetail(SecurityUtils.getAccountId()));
+        return PlatformResult.success(supplierClientDomain.supplierDetail(resolveSupplierId(id)));
     }
 
     /**
@@ -108,7 +108,7 @@ public class SupplierController {
     @PostMapping("/periodSet")
     @FuncPermission("设置供应商账期")
     public PlatformResult<Void> periodSet(@Validated @RequestBody SupplierCmd.PeriodSet periodSet) {
-        supplierClientDomain.periodSet(SecurityUtils.getAccountId(), periodSet.getPeriodSetConfig());
+        supplierClientDomain.periodSet(resolveSupplierId(periodSet.getId()), periodSet.getPeriodSetConfig());
         return PlatformResult.success();
     }
 
@@ -122,7 +122,7 @@ public class SupplierController {
      */
     @PostMapping("/periodInfo")
     public PlatformResult<SettlementConfigVO> periodInfo(@RequestBody IdCommand idListCommand) {
-        return PlatformResult.success(userQueryService.supplierVO(SecurityUtils.getAccountId()).getPeriodSetConfig());
+        return PlatformResult.success(userQueryService.supplierVO(resolveSupplierId(idListCommand.getId())).getPeriodSetConfig());
     }
 
     /**
@@ -134,7 +134,7 @@ public class SupplierController {
     @PostMapping("/shouldPromisePayAmountSet")
     @FuncPermission("供应商应付金额设置")
     public PlatformResult<Void> shouldPromisePayAmountSet(@Validated @RequestBody SupplierCmd.ShouldPromisePayAmountSet set) {
-        supplierClientDomain.shouldPromisePayAmountSet(SecurityUtils.getAccountId(), set.getShouldPromisePayAmount(), set.getPromisePayConfig());
+        supplierClientDomain.shouldPromisePayAmountSet(resolveSupplierId(set.getId()), set.getShouldPromisePayAmount(), set.getPromisePayConfig());
         return PlatformResult.success();
     }
 
@@ -146,7 +146,7 @@ public class SupplierController {
      */
     @PostMapping("/shouldPromisePayAmountInfo")
     public PlatformResult<Money> shouldPromisePayAmountInfo(@RequestBody IdCommand idListCommand) {
-        return PlatformResult.success(userQueryService.supplierVO(SecurityUtils.getAccountId()).getShouldPromisePayAmount());
+        return PlatformResult.success(userQueryService.supplierVO(resolveSupplierId(idListCommand.getId())).getShouldPromisePayAmount());
     }
 
     /**
@@ -163,5 +163,20 @@ public class SupplierController {
         addIndustry.setAccountId(SecurityUtils.getAccountId());
         supplierClientDomain.addIndustry(addIndustry.getAccountId(), addIndustry.getIndustryId());
         return PlatformResult.success();
+    }
+
+    /**
+     * 解析供应商ID
+     *
+     * <p>平台端可按 id 操作指定供应商; 其余身份强制当前登录账号, 防越权。</p>
+     *
+     * @param requestId 请求指定 id
+     * @return 供应商账号 id
+     */
+    private Long resolveSupplierId(Long requestId) {
+        if (AccountEnum.Client.ADMIN == SecurityUtils.getClient() && requestId != null) {
+            return requestId;
+        }
+        return SecurityUtils.getAccountId();
     }
 }

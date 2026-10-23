@@ -221,7 +221,7 @@ public class QueryServiceImpl implements QueryService {
         //组装数据
         Map<Long, List<DeliverVO>> deliverVOList = new HashMap<>();
         for (DeliverVO deliverVO : deliverVOS) {
-            List<DeliverItemVO> deliverItemVOS = JSONObject.parseArray(deliverVO.getItem(), DeliverItemVO.class);
+            List<DeliverItemVO> deliverItemVOS = deliverVO.getItem();
             for (DeliverItemVO deliverItemVO : deliverItemVOS) {
                 if(!deliverVOList.containsKey(deliverItemVO.getSkuId())) {
                     deliverVOList.put(deliverItemVO.getSkuId(), new ArrayList<>());
@@ -255,7 +255,7 @@ public class QueryServiceImpl implements QueryService {
             Map<Long, List<DeliverVO>> skuDeliverMap = result.get(currentOrderNo);
 
             // 内部按skuId分组（保持原有逻辑）
-            List<DeliverItemVO> deliverItemVOS = JSONObject.parseArray(deliverVO.getItem(), DeliverItemVO.class);
+            List<DeliverItemVO> deliverItemVOS = deliverVO.getItem();
             for (DeliverItemVO deliverItemVO : deliverItemVOS) {
                 if (!skuDeliverMap.containsKey(deliverItemVO.getSkuId())) {
                     skuDeliverMap.put(deliverItemVO.getSkuId(), new ArrayList<>());

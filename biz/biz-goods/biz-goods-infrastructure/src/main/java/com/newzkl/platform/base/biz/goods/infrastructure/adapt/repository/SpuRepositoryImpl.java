@@ -6,18 +6,12 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuRepository;
 import com.newzkl.platform.base.biz.goods.infrastructure.dao.SkuDAO;
-import com.newzkl.platform.base.biz.goods.infrastructure.dao.SpuAttributeDAO;
 import com.newzkl.platform.base.biz.goods.infrastructure.dao.SpuDAO;
 import com.newzkl.platform.base.biz.goods.infrastructure.entity.SkuDO;
-import com.newzkl.platform.base.biz.goods.infrastructure.entity.SpuAttributeDO;
 import com.newzkl.platform.base.biz.goods.infrastructure.entity.SpuDO;
-import com.newzkl.platform.base.biz.goods.model.assembler.SpuAttributeAssembler;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SkuDTO;
-import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuAttributeDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuDTO;
-import com.newzkl.platform.base.biz.goods.model.goods.query.spu.SpuAttributeQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.SpuCategoryVO;
-import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuAttributeVO;
 import com.newzkl.platform.base.biz.goods.rpc.model.spu.SkuQuery;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
@@ -60,8 +54,6 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
 
     private final SpuDAO spuDAO;
     private final SkuDAO skuDAO;
-    private final SpuAttributeDAO spuAttributeDAO;
-    private final SpuAttributeAssembler spuAttributeAssembler;
 
     @Override
     public Long spuSave(SpuDTO spu) {
@@ -185,27 +177,6 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
         skuDAO.delete(skuDAO.getLw(skuDelete));
     }
 
-    @Override
-    public void spuAttributeListSave(List<SpuAttributeDTO> spuAttributeDTOList) {
-        if (CollUtil.isEmpty(spuAttributeDTOList)) {
-            return;
-        }
-        spuAttributeDAO.insert(TransferUtils.transfers(spuAttributeDTOList,
-                dto -> TransferUtils.transfer(dto, SpuAttributeDO.class)));
-    }
-
-    @Override
-    public void attributeDeleteByQuery(SpuAttributeQuery spuAttributeQuery) {
-        spuAttributeDAO.delete(spuAttributeDAO.getLw(spuAttributeQuery));
-    }
-
-    @Override
-    public List<SpuAttributeVO> querySpuAttributeList(SpuAttributeQuery spuAttributeQuery) {
-        return TransferUtils.transfers(
-                spuAttributeDAO.selectList(spuAttributeDAO.getLw(spuAttributeQuery)),
-                attributeDO -> spuAttributeAssembler.req2VO(
-                        TransferUtils.transfer(attributeDO, SpuAttributeDTO.class)));
-    }
 
     @Override
     public List<SpuCategoryVO> countSpuByCategory(List<Long> categoryIdList) {

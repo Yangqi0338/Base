@@ -22,19 +22,6 @@ import java.util.List;
 /**
  * 配置类控制器
  *
- * <p>迁移自 new-scm {@code interfaces.config.ConfigController}, 类级路径 {@code /config} 逐字保留。</p>
- *
- * <p>未迁端点:</p>
- * <ul>
- *   <li>{@code /getWxPayConfig} — 微信支付通道已整体删除, 该端点随通道去掉</li>
- * </ul>
- *
- * <p>迁入端点(旧契约在 user 域 {@code /user/channel/*}, 因服务费配置属资金域数据而归位):</p>
- * <ul>
- *   <li>{@code /serviceFeeConfigEdit}</li>
- *   <li>{@code /queryServiceFeeConfig}</li>
- * </ul>
- *
  * @author KC
  */
 @RestController
@@ -62,13 +49,21 @@ public class ConfigController {
 
     /**
      * 渠道商服务费修改
+     *
+     * <p>选品范围兼容两处契约位: 优先取 {@code serviceFeeConfigVO.palletScope}(前端实际下传位置),
+     * 缺省时回退到入参顶层 {@code palletScope}; 两者皆空则由领域层按"不改动"处理。</p>
+     *
      * @param serviceFeeConfigEdit 服务费修改入参
      * @return 空结果
      */
     @PostMapping("/serviceFeeConfigEdit")
     @FuncPermission("渠道商服务费修改")
     public PlatformResult<Void> serviceFeeConfigEdit(@RequestBody @Valid ServiceFeeConfigEdit serviceFeeConfigEdit) {
-        accountPurseConfigDomain.serviceFeeConfigEdit(serviceFeeConfigEdit.getAccountId(), serviceFeeConfigEdit.getServiceFeeConfigVO());
+        ServiceFeeConfigVO serviceFeeConfigVO = serviceFeeConfigEdit.getServiceFeeConfigVO();
+        if (serviceFeeConfigVO.getPalletScope() == null) {
+            serviceFeeConfigVO.setPalletScope(serviceFeeConfigEdit.getPalletScope());
+        }
+        accountPurseConfigDomain.serviceFeeConfigEdit(serviceFeeConfigEdit.getAccountId(), serviceFeeConfigVO);
         return PlatformResult.success();
     }
 

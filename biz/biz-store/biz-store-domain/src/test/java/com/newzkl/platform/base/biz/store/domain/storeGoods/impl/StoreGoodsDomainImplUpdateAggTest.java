@@ -2,13 +2,17 @@ package com.newzkl.platform.base.biz.store.domain.storeGoods.impl;
 
 import com.newzkl.platform.base.biz.store.domain.adapt.api.ChannelApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.GoodsApi;
+import com.newzkl.platform.base.biz.store.domain.adapt.api.GoodsSeatApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.MarketApi;
+import com.newzkl.platform.base.biz.store.domain.adapt.api.UserCollectionApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreGoodsRepository;
 import com.newzkl.platform.base.biz.store.model.dto.StateNotifyDTO;
 import com.newzkl.platform.base.biz.store.model.dto.StoreGoodsDTO;
 import com.newzkl.platform.base.biz.store.model.req.DistributionsUpdateReq;
 import com.newzkl.platform.base.biz.store.model.req.StoreGoodsUpdateAggReq;
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
 import com.newzkl.platform.base.common.ddd.spi.GoodsSalesProvider;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
@@ -40,8 +44,8 @@ import static org.mockito.Mockito.when;
  * 铺货批量改价/上下架领域行为测试 (96-R2)
  *
  * <p>背景: 批量改价入参 {@code DistributionsUpdateReq} 只带铺货记录主键与售价, 不带数据类型,
- * 旧实现按入参 DTO 的 dataType 找父行恒为空, 导致接口恒报"选品无效或错误的状态";
- * 修复后按主键回查库内真实行判定父子, 并显式映射请求状态</p>
+ * 须按主键回查库内真实行判定父子, 并显式映射请求状态; 按入参 DTO 的 dataType 找父行恒为空,
+ * 接口会恒报"选品无效或错误的状态"</p>
  *
  * @author KC
  * @since 1.0.0
@@ -89,13 +93,20 @@ class StoreGoodsDomainImplUpdateAggTest {
     private ChannelApi channelApi;
 
     @Mock
+    private GoodsSeatApi goodsSeatApi;
+
+    @Mock
+    private UserCollectionApi userCollectionApi;
+
+    @Mock
     private ObjectProvider<GoodsSalesProvider> goodsSalesProvider;
 
     private StoreGoodsDomainImpl storeGoodsDomain;
 
     @BeforeEach
     void setUp() {
-        storeGoodsDomain = new StoreGoodsDomainImpl(storeGoodsRepository, goodsApi, marketApi, channelApi, goodsSalesProvider);
+        storeGoodsDomain = new StoreGoodsDomainImpl(storeGoodsRepository, goodsApi, marketApi, channelApi,
+                goodsSeatApi, userCollectionApi, goodsSalesProvider);
     }
 
     @Test
@@ -110,6 +121,8 @@ class StoreGoodsDomainImplUpdateAggTest {
                 dbRow(SKU_DISTRIBUTION_ID_1, StoreGoodsEnum.Type.SKU),
                 dbRow(SPU_DISTRIBUTION_ID, StoreGoodsEnum.Type.SPU),
                 dbRow(SKU_DISTRIBUTION_ID_2, StoreGoodsEnum.Type.SKU)));
+        // 上架守卫要求商品在售, 桩为 SALE
+        when(goodsApi.spuList(anyList())).thenReturn(List.of(onSaleSpu()));
 
         StateNotifyDTO notify = storeGoodsDomain.updateAgg(req);
 
@@ -238,6 +251,18 @@ class StoreGoodsDomainImplUpdateAggTest {
         row.setGoodsId(SPU_ID);
         row.setChannelId(CHANNEL_ID);
         return row;
+    }
+
+    /**
+     * 组装在售商品(spu.state=SALE)
+     *
+     * @return 商品信息
+     */
+    private static ApiSpuVO onSaleSpu() {
+        ApiSpuVO spu = new ApiSpuVO();
+        spu.setId(SPU_ID);
+        spu.setState(SpuEnum.State.SALE);
+        return spu;
     }
 
     /**

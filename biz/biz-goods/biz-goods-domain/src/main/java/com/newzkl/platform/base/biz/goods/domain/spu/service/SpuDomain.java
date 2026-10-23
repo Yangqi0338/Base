@@ -2,7 +2,6 @@ package com.newzkl.platform.base.biz.goods.domain.spu.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuDTO;
-import com.newzkl.platform.base.biz.goods.model.goods.query.spu.SpuAttributeQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.query.spu.SpuCategoryQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.req.spu.OutSpuEditCommand;
 import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuCategoryReq;
@@ -135,11 +134,6 @@ public interface SpuDomain {
      * spu批量删除
      */
     SpuVO voByQuery(SpuQuery spuQuery);
-
-    /**
-     * spuAttribute批量查询
-     */
-    List<SpuAttributeVO> querySpuAttributeList(SpuAttributeQuery spuAttributeQuery);
 
     /**
      * spu批量查询

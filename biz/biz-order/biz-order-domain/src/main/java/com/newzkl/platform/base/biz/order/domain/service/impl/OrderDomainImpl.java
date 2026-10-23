@@ -4,7 +4,6 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
-import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.*;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
@@ -93,12 +92,12 @@ public class OrderDomainImpl implements OrderDomain {
             return;
         }
         //批量修改订单状态
-        orderRepository.batchUpdateOrderState(orderNoList, OrderEnum.State.SENDING, OrderEnum.State.WAIT_DELIVERY, null);
-        orderRepository.batchUpdateSkuOrderState(orderNoList, OrderEnum.State.SENDING, OrderEnum.State.WAIT_DELIVERY);
+        orderRepository.batchUpdateOrderState(orderNoList, OrderEnum.State.SENDING, OrderEnum.State.WAIT_DELIVER, null);
+        orderRepository.batchUpdateSkuOrderState(orderNoList, OrderEnum.State.SENDING, OrderEnum.State.WAIT_DELIVER);
 
         orderNoList.forEach(orderNo -> {
             OrderRes orderRes = orderAggVO(orderNo);
-            localMessageApi.sendOrderNewRecordEvent(Collections.singletonList(orderRes), OrderEnum.State.SENDING, OrderEnum.State.WAIT_DELIVERY, AccountEnum.Identity.PLATFORM.getCode(), AccountEnum.Identity.PLATFORM);
+            localMessageApi.sendOrderNewRecordEvent(Collections.singletonList(orderRes), OrderEnum.State.SENDING, OrderEnum.State.WAIT_DELIVER, AccountEnum.Identity.PLATFORM.getCode(), AccountEnum.Identity.PLATFORM);
         });
     }
 
@@ -117,7 +116,7 @@ public class OrderDomainImpl implements OrderDomain {
         }
         DeliverRes deliverRes = new DeliverRes();
         //订单检查
-        if(OrderEnum.State.WAIT_DELIVERY != order.getOrderState()){
+        if(OrderEnum.State.WAIT_DELIVER != order.getOrderState()){
             ThrowsException.exception(DeliverErrorCode.ORDER_STATE_CANNOT, orderNo);
         }
 
@@ -126,11 +125,21 @@ public class OrderDomainImpl implements OrderDomain {
         Map<Long, AlreadyDeliverRes> alreadyDeliverResMap;
         if(ObjectUtil.isEmpty(deliverCommand.getDeliverItemCommandList())){
             //整单发货, 订单发货信息查询. 发货参数赋值为指定发货参数
-            alreadyDeliverResList = orderRepository.getAlreadyDeliverResList(orderNo, null);
+            // D8 fix: 查询时排除CLOSE状态SKU, 避免给已关闭SKU发货
+            SkuOrderQuery tempQuery = new SkuOrderQuery();
+            tempQuery.setOrderNo(orderNo);
+            tempQuery.setOrderStateList(List.of(
+                OrderEnum.State.WAIT_RECEIVE,
+                OrderEnum.State.DOWN_RECEIVE,
+                OrderEnum.State.WAIT_DELIVER
+            ));
+            alreadyDeliverResList = orderRepository.skuOrderList(tempQuery).getRecords()
+                .stream().map(dto -> TransferUtils.transfer(dto, AlreadyDeliverRes.class)).toList();
             List<DeliverItemCommand> deliverItemList = TransferUtils.transfers(alreadyDeliverResList, alreadyDeliverRes -> {
                 DeliverItemCommand deliverItemCommand = new DeliverItemCommand();
                 deliverItemCommand.setSkuId(alreadyDeliverRes.getSkuId());
-                deliverItemCommand.setCount(alreadyDeliverRes.getCount() - alreadyDeliverRes.getDeliverCount());
+                // D8 fix: 可发量 = 购买数 - 已发 - 售后中 - 已退
+                deliverItemCommand.setCount(calculateAvailableCount(alreadyDeliverRes));
                 return deliverItemCommand;
             });
             deliverCommand.setDeliverItemCommandList(deliverItemList);
@@ -138,7 +147,17 @@ public class OrderDomainImpl implements OrderDomain {
         } else {
             //拆单发货
             List<Long> skuIds = deliverCommand.getDeliverItemCommandList().stream().map(DeliverItemCommand::getSkuId).collect(Collectors.toList());
-            alreadyDeliverResList = orderRepository.getAlreadyDeliverResList(orderNo, skuIds);
+            // D8 fix: 查询时排除CLOSE状态
+            SkuOrderQuery tempQuery = new SkuOrderQuery();
+            tempQuery.setOrderNo(orderNo);
+            tempQuery.setSkuIdList(skuIds);
+            tempQuery.setOrderStateList(List.of(
+                OrderEnum.State.WAIT_RECEIVE,
+                OrderEnum.State.DOWN_RECEIVE,
+                OrderEnum.State.WAIT_DELIVER
+            ));
+            alreadyDeliverResList = orderRepository.skuOrderList(tempQuery).getRecords()
+                .stream().map(dto -> TransferUtils.transfer(dto, AlreadyDeliverRes.class)).toList();
             alreadyDeliverResMap = alreadyDeliverResList.stream().collect(Collectors.toMap(AlreadyDeliverRes::getSkuId, Function.identity()));
         }
         //商品检查
@@ -148,13 +167,14 @@ public class OrderDomainImpl implements OrderDomain {
             if (alreadyDeliverRes == null) {
                 ThrowsException.exception(BaseErrorCode.PARAM, "不存在的SKU_ID:" + deliverItemCommand.getSkuId());
             }
+            int available = calculateAvailableCount(alreadyDeliverRes);
             if (deliverItemCommand.getCount() == null) {
-                deliverItemCommand.setCount(alreadyDeliverRes.getCount() - alreadyDeliverRes.getDeliverCount());
+                deliverItemCommand.setCount(available);
             }
-            if (deliverItemCommand.getCount() > alreadyDeliverRes.getCount() - alreadyDeliverRes.getDeliverCount()) {
+            if (deliverItemCommand.getCount() > available) {
                 ThrowsException.exception(DeliverErrorCode.DELIVER_OVER, deliverItemCommand.getSkuId());
             }
-            if (deliverItemCommand.getCount() == alreadyDeliverRes.getCount() - alreadyDeliverRes.getDeliverCount()) {
+            if (deliverItemCommand.getCount() == available) {
                 deliverSuccessSkuIdList.add(deliverItemCommand.getSkuId());
             }
         }
@@ -176,7 +196,7 @@ public class OrderDomainImpl implements OrderDomain {
             List<String> deliverSuccessSkuOrderNoList = orderRepository.querySkuOrderNoList(orderNo, deliverSuccessSkuIdList);
             SkuOrderCommand skuOrderCommand = new SkuOrderCommand();
             skuOrderCommand.setDeliveredTime(DateUtil.toLocalDateTime(new Date()));
-            orderRepository.batchUpdateSkuOrderState(deliverSuccessSkuOrderNoList, OrderEnum.State.WAIT_DELIVERY, OrderEnum.State.WAIT_RECEIVE, skuOrderCommand);
+            orderRepository.batchUpdateSkuOrderState(deliverSuccessSkuOrderNoList, OrderEnum.State.WAIT_DELIVER, OrderEnum.State.WAIT_RECEIVE, skuOrderCommand);
             //触发订单状态同步
             tripOrderChange(List.of(orderNo), deliverSuccessSkuOrderNoList);
         }
@@ -212,7 +232,12 @@ public class OrderDomainImpl implements OrderDomain {
             ThrowsException.exception(BaseErrorCode.PARAM, "订单状态非可收货状态:" + orderNo);
         }
         if (ObjectUtil.isEmpty(skuOrderNoList)) {
-            skuOrderNoList = orderRepository.querySkuOrderNoList(order.getOrderNo(), null);
+            // D7 fix: 只查待收货SKU, 排除已关闭SKU (CLOSE状态会导致批更新匹配失败)
+            SkuOrderQuery tempQuery = new SkuOrderQuery();
+            tempQuery.setOrderNo(order.getOrderNo());
+            tempQuery.setOrderStateList(List.of(OrderEnum.State.WAIT_RECEIVE));
+            skuOrderNoList = orderRepository.skuOrderList(tempQuery).getRecords()
+                .stream().map(SkuOrderDTO::getSkuOrderNo).toList();
         }
         // 1. 收货
         SkuOrderCommand skuOrderCommand = new SkuOrderCommand();
@@ -274,7 +299,7 @@ public class OrderDomainImpl implements OrderDomain {
         OrderDTO order = orderRepository.order(query);
         // 1. 完成
         SkuOrderCommand skuOrderCommand = new SkuOrderCommand();
-        orderRepository.batchUpdateSkuOrderState(skuOrderNoList, OrderEnum.State.DOWN_RECEIVE, OrderEnum.State.SUCCESS, skuOrderCommand);
+        int editSkuCount = orderRepository.batchUpdateSkuOrderState(skuOrderNoList, OrderEnum.State.DOWN_RECEIVE, OrderEnum.State.SUCCESS, skuOrderCommand);
         // 2. 结算与分润
         List<Long> waitSettlementOrderId = new ArrayList<>();
         List<SkuOrderDTO> waitSettlementOrder = new ArrayList<>();
@@ -314,13 +339,15 @@ public class OrderDomainImpl implements OrderDomain {
             }
         }
 
-        // 将订单收益转到渠道商收益账户
-        ChannelSettleReq settleReq = new ChannelSettleReq();
-        settleReq.setAccountId(order.getChannelId());
-        settleReq.setOrderId(order.getId());
-        settleReq.setSettleAmount(order.getAmount() == null ? null : order.getAmount().getPayAmount());
-        settleReq.setJoinSettleOrderNo(order.getOrderNo());
-        balancePayApi.channelSettle(settleReq);
+        // 将订单收益转到渠道商收益账户 - 仅首次主单到 SUCCESS 且 SKU CAS 成功时入账
+        if (editSkuCount > 0 && OrderEnum.State.SUCCESS == order.getOrderState()) {
+            ChannelSettleReq settleReq = new ChannelSettleReq();
+            settleReq.setAccountId(order.getChannelId());
+            settleReq.setOrderId(order.getId());
+            settleReq.setSettleAmount(order.getAmount() == null ? null : order.getAmount().getPayAmount());
+            settleReq.setJoinSettleOrderNo(order.getOrderNo());
+            balancePayApi.channelSettle(settleReq);
+        }
 
         // 3 触发订单状态同步
         tripOrderChange(List.of(orderNo), skuOrderNoList);
@@ -776,8 +803,7 @@ public class OrderDomainImpl implements OrderDomain {
         //组装数据
         Map<Long, List<DeliverVO>> deliverVOList = new HashMap<>();
         for (DeliverVO deliverVO : deliverVOS) {
-            List<DeliverItemVO> deliverItemVOS = JSON.parseArray(deliverVO.getItem(), DeliverItemVO.class);
-            for (DeliverItemVO deliverItemVO : deliverItemVOS) {
+            for (DeliverItemVO deliverItemVO : deliverVO.getItem()) {
                 if (!deliverVOList.containsKey(deliverItemVO.getSkuId())) {
                     deliverVOList.put(deliverItemVO.getSkuId(), new ArrayList<>());
                     deliverVOList.get(deliverItemVO.getSkuId()).add(deliverVO);
@@ -1101,5 +1127,17 @@ public class OrderDomainImpl implements OrderDomain {
         }
         order.setOrderExt(orderExt);
         order.setRefund(CommonEnum.YesOrNo.NO);
+    }
+
+    /**
+     * 计算SKU可发货数量
+     *
+     * @param res 已发货信息
+     * @return 可发数 = 购买数 - 已发 - 售后中 - 已退
+     */
+    private int calculateAvailableCount(AlreadyDeliverRes res) {
+        int refunding = ObjectUtil.defaultIfNull(res.getRefundingCount(), 0);
+        int refunded = ObjectUtil.defaultIfNull(res.getRefundedCount(), 0);
+        return res.getCount() - res.getDeliverCount() - refunding - refunded;
     }
 }

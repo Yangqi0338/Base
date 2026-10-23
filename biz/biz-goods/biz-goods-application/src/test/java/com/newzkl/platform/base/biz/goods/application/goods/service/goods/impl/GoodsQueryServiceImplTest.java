@@ -4,7 +4,6 @@ import com.newzkl.platform.base.biz.goods.domain.spu.service.SpuDomain;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuAttributeVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuVO;
 import com.newzkl.platform.base.biz.goods.rpc.model.spu.SkuQuery;
-import com.newzkl.platform.base.biz.goods.model.goods.query.spu.SpuAttributeQuery;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -117,7 +116,6 @@ class GoodsQueryServiceImplTest {
     private void stubDetail(SpuVO spuVO) {
         when(spuDomain.voByQuery(any())).thenReturn(spuVO);
         when(spuDomain.skuVOList(any(SkuQuery.class))).thenReturn(List.of());
-        when(spuDomain.querySpuAttributeList(any(SpuAttributeQuery.class))).thenReturn(List.<SpuAttributeVO>of());
         when(spuDomain.videoList(anyLong())).thenReturn(List.of());
     }
 }

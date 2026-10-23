@@ -49,7 +49,7 @@ public class ThirdPartyOrderEnum {
         // 三方待付款 -> 我方C端待付款（若需对应其他待付款类型，可修改为CHANNEL_WAIT_PAY或OPERATOR_WAIT_PAY的code）
         WAIT_PAY(1, OrderEnum.State.MEMBER_WAIT_PAY),
         // 三方待发货 -> 我方待发货
-        WAIT_DELIVERY(100, OrderEnum.State.WAIT_DELIVERY),
+        WAIT_DELIVERY(100, OrderEnum.State.WAIT_DELIVER),
         // 三方待收货 -> 我方待收货
         WAIT_RECEIVE(200, OrderEnum.State.WAIT_RECEIVE),
         // 三方已收货 -> 我方已收货

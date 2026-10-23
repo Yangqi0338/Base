@@ -242,7 +242,7 @@ public class OrderController {
         } else if (AccountEnum.Identity.SUPPLIER == identity) {
             orderQuery.setSupplierId(accountId);
             orderQuery.setOrderStateList(Arrays.asList(
-                    OrderEnum.State.WAIT_DELIVERY,
+                    OrderEnum.State.WAIT_DELIVER,
                     OrderEnum.State.WAIT_RECEIVE,
                     OrderEnum.State.DOWN_RECEIVE,
                     OrderEnum.State.SUCCESS,

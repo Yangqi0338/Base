@@ -83,9 +83,12 @@ public class DistributionGoodsDetailRes extends BaseRes {
     private String storeName;
 
     /**
-     * 商品状态 0:下架  1：上架  -1：回收站
+     * 商品状态
+     *
+     * <p>与列表出参 {@code StoreGoodsRes#state} 同类型, 持枚举值对象; 出参经枚举上的
+     * {@code @JsonValue} 序列化为状态码: 0 上架 / 1 下架 / -1 平台下架 / 2 待上架 / 3 平台门店下架.</p>
      */
-    private Integer goodsState;
+    private StoreGoodsEnum.State goodsState;
 
     /**
      * 渠道商id

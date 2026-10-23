@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.store.model.req;
 import lombok.Data;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * @author niu
@@ -13,14 +14,27 @@ import java.time.LocalDateTime;
 public class GoodsStateAlterReq {
 
     /**
-     * 商品id
+     * 商品id (单条上下架)
+     *
+     * <p>取值为铺货表商品级记录的 {@code goods_id}, 前端单条上下架传此字段;
+     * 与批量入参 {@link #idList} 互斥, 两者都不传视为非法入参</p>
      */
     private Long goodsId;
 
     /**
+     * 铺货记录主键集合 (批量上下架)
+     *
+     * <p>前端铺货列表批量上下架传此字段(列表行主键即铺货记录主键), 一次条件更新覆盖多行;
+     * 更新条件强制带 {@code channel_id} 与逻辑删除位, 他人名下记录视同不存在;
+     * 与单条入参 {@link #goodsId} 同时传入时以本字段为准</p>
+     */
+    private List<Long> idList;
+
+    /**
      * 更新商品状态
      *
-     * @ext 0：上架 1：下架
+     * <p>取值与 {@code StoreGoodsEnum.State} 的 code 一致(前端 {@code DISTRIBUTION_GOODS_STATE} 同值):
+     * 0 上架, 1 下架, -1 平台下架, 2 待上架, 3 平台门店下架; 非法码显式报错, 不做静默忽略</p>
      */
     private Integer state;
 

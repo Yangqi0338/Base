@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.user.infrastructure.adapt.repository;
 
+import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.user.domain.adapt.repository.UserCollectionRepository;
 import com.newzkl.platform.base.biz.user.infrastructure.dao.UserCollectionDAO;
@@ -21,9 +22,6 @@ import java.util.stream.Collectors;
 
 /**
  * 用户收藏仓储实现
- *
- * <p>迁移说明：新 common BaseDO 使用 delFlag(@TableLogic)，源 isDeleted 字段不存在，
- * 逻辑删除交由 MP 处理；isValid 为 CommonEnum.YesOrNo 枚举；findPageByUserId 保留 Page 分页壳直返。</p>
  *
  * @author sijiwang
  */
@@ -95,5 +93,19 @@ public class UserCollectionRepositoryImpl extends RepositorySupport implements U
         updateWrapper.set(UserCollectionDO::getIsValid, CommonEnum.YesOrNo.NO);
         int effectRows = userCollectionMapper.update(null, updateWrapper);
         return effectRows > 0;
+    }
+
+    @Override
+    public Boolean validByDistributionIds(List<Long> storeGoodsIds, CommonEnum.YesOrNo isValid) {
+        if (CollUtil.isEmpty(storeGoodsIds) || isValid == null) {
+            return false;
+        }
+        // 上下架联动按铺货ID批量置收藏有效性: 一次条件更新 store_goods_id IN (...),
+        // 不按用户过滤(同一铺货的所有收藏人同步失效/恢复)
+        BaseLambdaQueryWrapper<UserCollectionDO> lw = new BaseLambdaQueryWrapper<>(UserCollectionDO.class);
+        lw.notEmptyIn(UserCollectionDO::getStoreGoodsId, storeGoodsIds);
+        BaseLambdaUpdateWrapper<UserCollectionDO> updateWrapper = lw.toUpdate();
+        updateWrapper.set(UserCollectionDO::getIsValid, isValid);
+        return userCollectionMapper.update(null, updateWrapper) > 0;
     }
 }

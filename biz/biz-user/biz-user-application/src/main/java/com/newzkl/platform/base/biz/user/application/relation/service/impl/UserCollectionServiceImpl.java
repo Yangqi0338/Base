@@ -122,6 +122,24 @@ public class UserCollectionServiceImpl implements UserCollectionService {
         return page;
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void validUserCollection(List<Long> storeGoodsIds, Boolean valid) {
+        if (CollUtil.isEmpty(storeGoodsIds) || valid == null) {
+            return;
+        }
+        List<Long> ids = storeGoodsIds.stream()
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+        if (ids.isEmpty()) {
+            return;
+        }
+        // 上下架联动: 一次条件更新该批铺货的全部收藏记录有效性, 不区分收藏人
+        Boolean updated = userCollectionRepository.validByDistributionIds(ids, CommonEnum.YesOrNo.getByBool(valid));
+        log.info("铺货收藏有效性联动: 铺货ID={}, 目标有效={}, 是否命中记录={}", ids, valid, updated);
+    }
+
     /**
      * 铺货实时数据富化
      *

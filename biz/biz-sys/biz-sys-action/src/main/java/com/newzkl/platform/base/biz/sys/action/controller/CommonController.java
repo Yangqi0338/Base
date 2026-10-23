@@ -157,8 +157,7 @@ public class CommonController {
     /**
      * 查询 app 版本列表
      *
-     * <p>TODO[auth-defer]: 旧实现带 {@code @Limit(app_manage, get)}, 鉴权注解整体延后,
-     * 暂由网关侧兜住。</p>
+     * <p>TODO[auth-defer]: 鉴权注解整体延后, 暂由网关侧兜住。</p>
      *
      * @param req 查询条件
      * @return app 版本分页
@@ -172,8 +171,7 @@ public class CommonController {
     /**
      * 保存 app 版本信息
      *
-     * <p>TODO[auth-defer]: 旧实现带 {@code @Limit(app_manage, set)}, 鉴权注解整体延后,
-     * 暂由网关侧兜住。</p>
+     * <p>TODO[auth-defer]: 鉴权注解整体延后, 暂由网关侧兜住。</p>
      *
      * @param appVersion app 版本视图对象
      * @return 空结果
@@ -189,8 +187,7 @@ public class CommonController {
     /**
      * 查询 app 最新版本
      *
-     * <p>TODO[auth-defer]: 旧实现带 {@code @Limit(app_manage, get)}, 鉴权注解整体延后,
-     * 暂由网关侧兜住。</p>
+     * <p>TODO[auth-defer]: 鉴权注解整体延后, 暂由网关侧兜住。</p>
      *
      * @param appName app 名称
      * @return app 版本视图对象

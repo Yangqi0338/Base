@@ -198,11 +198,17 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
                 .set(StoreGoodsDO::getRecommendationTime, null));
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>落点口径: 平台门店上架 = 解除平台门店禁售, 置 {@code UNLISTED}(下架态),
+     * 由渠道商自行上架; 不直接置 {@code LISTED}, 避免平台绕过渠道商售价与上架动作</p>
+     */
     @Override
     public void platformStoreListed(Long id) {
         StoreGoodsDO distributionDO = new StoreGoodsDO();
         distributionDO.setId(id);
-        distributionDO.setState(StoreGoodsEnum.State.LISTED);
+        distributionDO.setState(StoreGoodsEnum.State.UNLISTED);
         storeGoodsDAO.updateById(distributionDO);
     }
 

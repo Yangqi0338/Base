@@ -230,6 +230,19 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    public void channelAddGoodsSeat(Long channelId, Integer num, String joinRecordKey) {
+        if (channelId == null || num == null || num <= 0) {
+            return;
+        }
+        // 与 channelSubGoodsSeat 成对: 扣位用 subAmount, 返位用无痕回滚的 refundAddAmount,
+        // 记 GOODS_POSITION_ADD(商品下架返还商品位), 同一 joinRecordKey(铺货行主键) 可对账
+        accountPurseDomain.refundAddAmount(buildRecordReq(channelId, PurseEnum.User.CHANNEL,
+                PurseEnum.Type.GOODS_SEAT, Money.of(num),
+                PurseEnum.AlterType.GOODS_POSITION_ADD, joinRecordKey));
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
     public void goodsAuditFailAddGoodsSeat(Long supplierId, String spuCode) {
         // 审核未通过返还席位 = 退回增加, 与扣减成对无痕 (同 spuCode 关联)
         accountPurseDomain.refundAddAmount(buildRecordReq(supplierId, PurseEnum.User.SUPPLIER,

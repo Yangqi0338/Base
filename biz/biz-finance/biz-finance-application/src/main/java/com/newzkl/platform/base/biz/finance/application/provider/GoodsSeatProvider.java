@@ -8,7 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * 商品位Facade实现 (供plugin-audit跨域调用)
+ * 商品位Facade实现 (供plugin-audit / biz-store 跨域调用)
  *
  * @author KC
  */
@@ -38,5 +38,13 @@ public class GoodsSeatProvider implements GoodsSeatFacade {
         Integer num = req.getNum();
         String joinRecordKey = req.getJoinRecordKey();
         goodsSeatService.channelSubGoodsSeat(channelId, num, joinRecordKey);
+    }
+
+    @Override
+    public void channelAddGoodsSeat(ChannelGoodsSeatRpcReq req) {
+        Long channelId = req.getChannelId();
+        Integer num = req.getNum();
+        String joinRecordKey = req.getJoinRecordKey();
+        goodsSeatService.channelAddGoodsSeat(channelId, num, joinRecordKey);
     }
 }

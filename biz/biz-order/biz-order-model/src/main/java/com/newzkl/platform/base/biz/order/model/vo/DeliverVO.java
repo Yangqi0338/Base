@@ -3,6 +3,8 @@ package com.newzkl.platform.base.biz.order.model.vo;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import lombok.Data;
 
+import java.util.List;
+
 /**
  * 发货单
  * @author fang
@@ -33,7 +35,7 @@ public class DeliverVO extends BaseRes {
      /**
       * 发货明细
       */
-     private String item;
+     private List<DeliverItemVO> item;
      private String outOrderNo;
      private Long channelId;
 }

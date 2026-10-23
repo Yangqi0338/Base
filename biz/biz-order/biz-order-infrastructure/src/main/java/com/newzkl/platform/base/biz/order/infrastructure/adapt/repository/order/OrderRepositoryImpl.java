@@ -395,7 +395,8 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
 
     @Override
     public List<DeliverVO> deliverListByQuery(DeliverQuery deliverQuery) {
-        return list(deliverDAO, deliverDAO.getLw(deliverQuery), DeliverVO.class);
+        List<DeliverDO> list = deliverDAO.selectList(deliverDAO.getLw(deliverQuery));
+        return TransferUtils.transfers(list, DeliverVO.class);
     }
 
     @Override

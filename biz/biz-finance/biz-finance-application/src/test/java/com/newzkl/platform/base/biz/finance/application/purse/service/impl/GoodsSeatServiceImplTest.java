@@ -44,7 +44,8 @@ import static org.mockito.Mockito.when;
  * ② 余额支付分支返回 null 交 CashPayService 回余额结果, 支付单直接置成功;
  * ③ 订单金额 orderAmount 与实付 payAmount 一致 (不再按 purchasePrice × purchaseNum 翻倍);
  * ④ 平台赠送做数量/主体校验;
- * ⑤ 商品位单位 1 分 = 1 个 (购买/赠送/扣位/退位金额均按 1 分/个, 即 Money.of(num))。</p>
+ * ⑤ 商品位单位 1 分 = 1 个 (购买/赠送/扣位/退位金额均按 1 分/个, 即 Money.of(num));
+ * ⑥ 渠道商商品位返还与扣减成对 (下架返位记 GOODS_POSITION_ADD, 非正数量忽略)。</p>
  *
  * @author KC
  */
@@ -312,6 +313,38 @@ class GoodsSeatServiceImplTest {
         assertEquals(PurseEnum.AlterType.GOODS_POSITION_SUB, sub.getAlterType());
         assertEquals(Money.of(3), sub.getAmount());
         assertEquals("SPU002", sub.getJoinRecordKey());
+    }
+
+    /**
+     * 渠道商返位: N 个 = N 分, 记 GOODS_POSITION_ADD
+     */
+    @Test
+    @DisplayName("渠道商返位: 3 个商品位=3 分, alterType=20(GOODS_POSITION_ADD)")
+    void channelAddGoodsSeatShouldUseOneCentPerSeat() {
+        goodsSeatService.channelAddGoodsSeat(ACCOUNT_ID, 3, "SPU002");
+
+        AccountPurseAlterRecordReq refund = captureRefundAdd();
+        assertEquals(PurseEnum.User.CHANNEL, refund.getAccountType());
+        assertEquals(PurseEnum.Type.GOODS_SEAT, refund.getPurseType());
+        assertEquals(PurseEnum.AlterType.GOODS_POSITION_ADD, refund.getAlterType());
+        assertEquals(Money.of(3), refund.getAmount());
+        assertEquals("SPU002", refund.getJoinRecordKey());
+    }
+
+    /**
+     * 渠道商返位: 数量为空/0/负数或渠道商为空一律忽略, 不落流水
+     */
+    @Test
+    @DisplayName("渠道商返位: 数量非正或渠道商为空直接忽略")
+    void channelAddGoodsSeatShouldIgnoreInvalidInput() {
+        goodsSeatService.channelAddGoodsSeat(ACCOUNT_ID, null, "SPU002");
+        goodsSeatService.channelAddGoodsSeat(ACCOUNT_ID, 0, "SPU002");
+        goodsSeatService.channelAddGoodsSeat(ACCOUNT_ID, -1, "SPU002");
+        goodsSeatService.channelAddGoodsSeat(null, 1, "SPU002");
+
+        verify(accountPurseDomain, never()).refundAddAmount(any());
+        verify(accountPurseDomain, never()).addAmount(any());
+        verify(accountPurseDomain, never()).subAmount(any());
     }
 
     /**

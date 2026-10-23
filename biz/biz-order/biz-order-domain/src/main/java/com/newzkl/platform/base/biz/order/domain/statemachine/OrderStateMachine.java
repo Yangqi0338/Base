@@ -57,9 +57,9 @@ public final class OrderStateMachine {
         // 渠道商待付款: 渠道商付采购金后进入派发中, 或超时/取消关单
         transitions.put(OrderEnum.State.CHANNEL_WAIT_PAY, targets(OrderEnum.State.SENDING, OrderEnum.State.CLOSE));
         // 派发中 -> 待发货
-        transitions.put(OrderEnum.State.SENDING, targets(OrderEnum.State.WAIT_DELIVERY, OrderEnum.State.CLOSE));
+        transitions.put(OrderEnum.State.SENDING, targets(OrderEnum.State.WAIT_DELIVER, OrderEnum.State.CLOSE));
         // 待发货 -> 待收货
-        transitions.put(OrderEnum.State.WAIT_DELIVERY, targets(OrderEnum.State.WAIT_RECEIVE, OrderEnum.State.CLOSE));
+        transitions.put(OrderEnum.State.WAIT_DELIVER, targets(OrderEnum.State.WAIT_RECEIVE, OrderEnum.State.CLOSE));
         // 待收货 -> 已收货
         transitions.put(OrderEnum.State.WAIT_RECEIVE, targets(OrderEnum.State.DOWN_RECEIVE, OrderEnum.State.CLOSE));
         // 已收货 -> 已完成
@@ -78,10 +78,10 @@ public final class OrderStateMachine {
         event(events, OrderEnum.State.MEMBER_WAIT_PAY, Event.CLOSE, OrderEnum.State.CLOSE);
         event(events, OrderEnum.State.CHANNEL_WAIT_PAY, Event.CHANNEL_PAY, OrderEnum.State.SENDING);
         event(events, OrderEnum.State.CHANNEL_WAIT_PAY, Event.CLOSE, OrderEnum.State.CLOSE);
-        event(events, OrderEnum.State.SENDING, Event.DISPATCH, OrderEnum.State.WAIT_DELIVERY);
+        event(events, OrderEnum.State.SENDING, Event.DISPATCH, OrderEnum.State.WAIT_DELIVER);
         event(events, OrderEnum.State.SENDING, Event.CLOSE, OrderEnum.State.CLOSE);
-        event(events, OrderEnum.State.WAIT_DELIVERY, Event.DELIVER, OrderEnum.State.WAIT_RECEIVE);
-        event(events, OrderEnum.State.WAIT_DELIVERY, Event.CLOSE, OrderEnum.State.CLOSE);
+        event(events, OrderEnum.State.WAIT_DELIVER, Event.DELIVER, OrderEnum.State.WAIT_RECEIVE);
+        event(events, OrderEnum.State.WAIT_DELIVER, Event.CLOSE, OrderEnum.State.CLOSE);
         event(events, OrderEnum.State.WAIT_RECEIVE, Event.RECEIVE, OrderEnum.State.DOWN_RECEIVE);
         event(events, OrderEnum.State.WAIT_RECEIVE, Event.CLOSE, OrderEnum.State.CLOSE);
         event(events, OrderEnum.State.DOWN_RECEIVE, Event.COMPLETE, OrderEnum.State.SUCCESS);

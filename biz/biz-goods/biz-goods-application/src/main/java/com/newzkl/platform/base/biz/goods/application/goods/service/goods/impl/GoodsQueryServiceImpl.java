@@ -3,7 +3,6 @@ package com.newzkl.platform.base.biz.goods.application.goods.service.goods.impl;
 import com.newzkl.platform.base.biz.goods.application.goods.service.goods.GoodsQueryService;
 import com.newzkl.platform.base.biz.goods.domain.spu.service.SpuDomain;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
-import com.newzkl.platform.base.biz.goods.model.goods.query.spu.SpuAttributeQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuAttributeVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuVO;
 import com.newzkl.platform.base.biz.goods.rpc.model.spu.SkuQuery;
@@ -73,9 +72,7 @@ public class GoodsQueryServiceImpl implements GoodsQueryService {
         skuQuery.setSpuId(spuId);
         spuVO.setSkuList(spuDomain.skuVOList(skuQuery));
 
-        // 组装销售属性 / 参数属性
-        spuVO.setSpuSaleAttributeList(listSpuAttribute(spuId, SpuEnum.SpuAttributeType.SALE));
-        spuVO.setSpuParamAttributeList(listSpuAttribute(spuId, SpuEnum.SpuAttributeType.PARAM));
+        // 属性已在 SpuVO 携带（JSON 列映射），无需单独查询
 
         if (Boolean.TRUE.equals(needExtraInfo)) {
             spuVO.setIndustryName(INDUSTRY_NAME_NONE);
@@ -90,20 +87,5 @@ public class GoodsQueryServiceImpl implements GoodsQueryService {
                 .toList());
         spuVO.setUploadVideoFlag(spuVO.getVideoList().isEmpty() ? 0 : 1);
         return spuVO;
-    }
-
-    /**
-     * 查询 spu 属性列表
-     *
-     * @param spuId spu 主键
-     * @param type  属性类型 (0 销售属性, 1 参数属性)
-     * @return 属性列表
-     */
-    private List<SpuAttributeVO> listSpuAttribute(Long spuId, SpuEnum.SpuAttributeType type) {
-        SpuAttributeQuery spuAttributeQuery = new SpuAttributeQuery();
-        spuAttributeQuery.setSpuId(spuId);
-        spuAttributeQuery.setType(type);
-        spuAttributeQuery.resetQueryList();
-        return spuDomain.querySpuAttributeList(spuAttributeQuery);
     }
 }

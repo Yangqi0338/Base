@@ -33,7 +33,7 @@ public class OrderEnum {
         /** 派发中 */
         SENDING(4, "派发中"),
         /** 待发货 */
-        WAIT_DELIVERY(6,"待发货"),
+        WAIT_DELIVER(6,"待发货"),
         /** 待收货 */
         WAIT_RECEIVE(8,"待收货"),
         /** 已收货 */
@@ -68,7 +68,7 @@ public class OrderEnum {
             allowStates.add(MEMBER_WAIT_PAY);
             allowStates.add(CHANNEL_WAIT_PAY);
             allowStates.add(SENDING);
-            allowStates.add(WAIT_DELIVERY);
+            allowStates.add(WAIT_DELIVER);
             // 返回不可变集合，避免被意外修改
             return Collections.unmodifiableSet(allowStates);
         }
@@ -105,7 +105,7 @@ public class OrderEnum {
             Set<OrderEnum.State> allowStates = new HashSet<>();
             allowStates.add(CHANNEL_WAIT_PAY);
             allowStates.add(SENDING);
-            allowStates.add(WAIT_DELIVERY);
+            allowStates.add(WAIT_DELIVER);
             // 返回不可变集合，避免被意外修改
             return Collections.unmodifiableSet(allowStates);
         }

@@ -692,4 +692,23 @@ public class SettleDomainImpl implements SettleDomain {
             throw new PlatformException(BaseErrorCode.PARAM, "冲正金额必须大于 0");
         }
     }
+
+    @Override
+    public boolean hasFreightSettled(String orderNo) {
+        if (StrUtil.isBlank(orderNo)) {
+            return false;
+        }
+        // 运费明细落在 settle_order_item(source=1), settle_order 本身无来源列, 故按明细判定
+        for (SettleOrder settleOrder : settleRepository.settleOrderListByOrderNo(orderNo)) {
+            if (settleOrder == null || settleOrder.getId() == null) {
+                continue;
+            }
+            boolean hasFreight = settleRepository.settleOrderItemList(settleOrder.getId()).stream()
+                    .anyMatch(item -> item != null && Integer.valueOf(1).equals(item.getItemSource()));
+            if (hasFreight) {
+                return true;
+            }
+        }
+        return false;
+    }
 }

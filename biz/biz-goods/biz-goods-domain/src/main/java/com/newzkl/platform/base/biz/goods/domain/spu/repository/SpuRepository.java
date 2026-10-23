@@ -2,9 +2,7 @@ package com.newzkl.platform.base.biz.goods.domain.spu.repository;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SkuDTO;
-import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuAttributeDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuDTO;
-import com.newzkl.platform.base.biz.goods.model.goods.query.spu.SpuAttributeQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.SpuCategoryVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuAttributeVO;
 import com.newzkl.platform.base.biz.goods.rpc.model.order.OrderGoodsInfoVO;
@@ -124,18 +122,6 @@ public interface SpuRepository {
      */
     void skuDeleteByQuery(SkuQuery skuDelete);
 
-    /**
-     * spuAttribute批量保存
-     */
-    void spuAttributeListSave(List<SpuAttributeDTO> spuAttributeDTOList);
-    /**
-     * spuAttribute批量删除
-     */
-    void attributeDeleteByQuery(SpuAttributeQuery spuAttributeQuery);
-    /**
-     * spuAttribute批量查询
-     */
-    List<SpuAttributeVO> querySpuAttributeList(SpuAttributeQuery spuAttributeQuery);
 
     List<SpuCategoryVO> countSpuByCategory(List<Long> categoryIdList);
 

@@ -51,8 +51,8 @@ public final class SkuOrderStateMachine {
         transitions.put(OrderEnum.State.CHANNEL_WAIT_PAY,
                 targets(OrderEnum.State.SENDING, OrderEnum.State.CLOSE));
         transitions.put(OrderEnum.State.SENDING,
-                targets(OrderEnum.State.WAIT_DELIVERY, OrderEnum.State.CLOSE));
-        transitions.put(OrderEnum.State.WAIT_DELIVERY,
+                targets(OrderEnum.State.WAIT_DELIVER, OrderEnum.State.CLOSE));
+        transitions.put(OrderEnum.State.WAIT_DELIVER,
                 targets(OrderEnum.State.WAIT_RECEIVE, OrderEnum.State.CLOSE));
         transitions.put(OrderEnum.State.WAIT_RECEIVE,
                 targets(OrderEnum.State.DOWN_RECEIVE, OrderEnum.State.CLOSE));
@@ -74,12 +74,12 @@ public final class SkuOrderStateMachine {
         event(events, OrderEnum.State.CHANNEL_WAIT_PAY, Event.CHANNEL_PAY, OrderEnum.State.SENDING);
         event(events, OrderEnum.State.CHANNEL_WAIT_PAY, Event.CLOSE, OrderEnum.State.CLOSE);
         event(events, OrderEnum.State.CHANNEL_WAIT_PAY, Event.REFUND_CLOSE, OrderEnum.State.CLOSE);
-        event(events, OrderEnum.State.SENDING, Event.DISPATCH, OrderEnum.State.WAIT_DELIVERY);
+        event(events, OrderEnum.State.SENDING, Event.DISPATCH, OrderEnum.State.WAIT_DELIVER);
         event(events, OrderEnum.State.SENDING, Event.CLOSE, OrderEnum.State.CLOSE);
         event(events, OrderEnum.State.SENDING, Event.REFUND_CLOSE, OrderEnum.State.CLOSE);
-        event(events, OrderEnum.State.WAIT_DELIVERY, Event.DELIVER, OrderEnum.State.WAIT_RECEIVE);
-        event(events, OrderEnum.State.WAIT_DELIVERY, Event.CLOSE, OrderEnum.State.CLOSE);
-        event(events, OrderEnum.State.WAIT_DELIVERY, Event.REFUND_CLOSE, OrderEnum.State.CLOSE);
+        event(events, OrderEnum.State.WAIT_DELIVER, Event.DELIVER, OrderEnum.State.WAIT_RECEIVE);
+        event(events, OrderEnum.State.WAIT_DELIVER, Event.CLOSE, OrderEnum.State.CLOSE);
+        event(events, OrderEnum.State.WAIT_DELIVER, Event.REFUND_CLOSE, OrderEnum.State.CLOSE);
         event(events, OrderEnum.State.WAIT_RECEIVE, Event.RECEIVE, OrderEnum.State.DOWN_RECEIVE);
         event(events, OrderEnum.State.WAIT_RECEIVE, Event.CLOSE, OrderEnum.State.CLOSE);
         event(events, OrderEnum.State.WAIT_RECEIVE, Event.REFUND_CLOSE, OrderEnum.State.CLOSE);

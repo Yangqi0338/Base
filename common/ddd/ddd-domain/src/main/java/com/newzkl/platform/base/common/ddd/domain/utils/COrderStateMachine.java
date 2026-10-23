@@ -38,7 +38,7 @@ public class COrderStateMachine {
 
 		// 2. C端待付款（MEMBER_WAIT_PAY, 1）允许转换到：待发货、关闭
 		Set<OrderEnum.State> waitPayStates = new HashSet<>();
-		waitPayStates.add(OrderEnum.State.WAIT_DELIVERY); // 1→6
+		waitPayStates.add(OrderEnum.State.WAIT_DELIVER); // 1→6
 		waitPayStates.add(OrderEnum.State.CLOSE); // 1→99
 		LEGAL_TRANSITIONS.put(OrderEnum.State.MEMBER_WAIT_PAY, Collections.unmodifiableSet(waitPayStates));
 
@@ -46,7 +46,7 @@ public class COrderStateMachine {
 		Set<OrderEnum.State> waitDeliveryStates = new HashSet<>();
 		waitDeliveryStates.add(OrderEnum.State.WAIT_RECEIVE); // 6→8
 		waitDeliveryStates.add(OrderEnum.State.CLOSE); // 6→99
-		LEGAL_TRANSITIONS.put(OrderEnum.State.WAIT_DELIVERY, Collections.unmodifiableSet(waitDeliveryStates));
+		LEGAL_TRANSITIONS.put(OrderEnum.State.WAIT_DELIVER, Collections.unmodifiableSet(waitDeliveryStates));
 
 		// 4. 待收货（WAIT_RECEIVE, 8）允许转换到：已收货、关闭
 		Set<OrderEnum.State> waitReceiveStates = new HashSet<>();
@@ -154,7 +154,7 @@ public class COrderStateMachine {
 			transition(current, target); // 0→1（合法）
 
 			current = target;
-			target = OrderEnum.State.WAIT_DELIVERY;
+			target = OrderEnum.State.WAIT_DELIVER;
 			transition(current, target); // 1→6（合法）
 
 			current = target;
@@ -174,7 +174,7 @@ public class COrderStateMachine {
 
 		// 测试2：中途关闭（待发货→关闭）
 		try {
-			OrderEnum.State current = OrderEnum.State.WAIT_DELIVERY;
+			OrderEnum.State current = OrderEnum.State.WAIT_DELIVER;
 			OrderEnum.State target = OrderEnum.State.CLOSE;
 			transition(current, target); // 6→99（合法）
 		} catch (Exception e) {

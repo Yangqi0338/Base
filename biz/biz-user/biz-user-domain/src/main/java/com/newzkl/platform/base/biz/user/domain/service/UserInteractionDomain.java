@@ -14,12 +14,10 @@ import java.util.List;
 /**
  * 用户互动领域服务（点赞/转发/浏览）
  *
- * <p>TODO[infra-gap] 旧实现的两处跨域富化在中台缺对应出站能力, 已省略, 不臆造实现:</p>
+ * <p>TODO[infra-gap] 两处跨域富化暂缺出站能力, 已省略:</p>
  * <ul>
- *   <li>{@code IGoodsCountFacade.remoteProcess(StoreTargetInteractionEvent)} — add/cancel 后把
- *       点赞/转发增量同步到商品域计数缓存。中台无 goods 计数出站端口, 增量未同步。</li>
- *   <li>{@code IStoreTargetInteractionFacade.summaryByTargetTypeAndIdList(...)} — 分页出参的
- *       {@code actionTypeCount} 汇总富化。中台无该出站端口, 该字段保持为空。</li>
+ *   <li>add/cancel 后点赞/转发增量同步商品域计数缓存, 增量未同步。</li>
+ *   <li>分页出参的 {@code actionTypeCount} 汇总富化, 该字段保持为空。</li>
  * </ul>
  *
  * @author KC

@@ -17,15 +17,13 @@ import com.newzkl.platform.base.biz.goods.domain.brand.repository.BrandRepositor
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuCategoryRepository;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuRepository;
 import com.newzkl.platform.base.biz.goods.domain.spu.service.SpuDomain;
+import com.newzkl.platform.base.biz.goods.model.dto.SpuAttributeDiffRes;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SkuDTO;
-import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuAttributeDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.video.MaterialVideoDTO;
-import com.newzkl.platform.base.biz.goods.model.goods.query.spu.SpuAttributeQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.query.spu.SpuCategoryQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.req.spu.OutSpuEditCommand;
 import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuCategoryReq;
-import com.newzkl.platform.base.biz.goods.model.goods.res.spu.SpuAttributeDiffRes;
 import com.newzkl.platform.base.biz.goods.model.goods.res.spu.SpuAuditRes;
 import com.newzkl.platform.base.biz.goods.model.goods.res.spu.SpuUpdateRes;
 import com.newzkl.platform.base.biz.goods.model.goods.entity.BrandDTO;
@@ -92,18 +90,16 @@ public class SpuDomainImpl implements SpuDomain {
         // 构建并保存SPU（包含统计信息）
         SpuDTO spu = buildSpu(spuDTO, true, skuDTOList);
 
+        // 属性直接映射到 SPU（JSON 列）
+        spu.setSpuSaleAttributeList(spuDTO.getSpuSaleAttributeList());
+        spu.setSpuParamAttributeList(spuDTO.getSpuParamAttributeList());
+
         // 持久化
         Long spuId = spuRepository.spuSave(spu);
 
         // 设置SKU的spuId与编码
         bindSku(skuDTOList, spuId, spu.getCode());
 
-        // 构建并保存属性
-        List<SpuAttributeDTO> spuAttributeDTOList = buildSpuAttributeList(spuDTO, spuId);
-
-        if (ObjectUtil.isNotEmpty(spuAttributeDTOList)) {
-            spuRepository.spuAttributeListSave(spuAttributeDTOList);
-        }
         if (ObjectUtil.isNotEmpty(skuDTOList)) {
             spuRepository.skuListSave(skuDTOList);
         }
@@ -120,18 +116,16 @@ public class SpuDomainImpl implements SpuDomain {
         // 构建并保存SPU（包含统计信息）
         SpuDTO spu = buildSpu(spuDTO, false, skuDTOList);
 
+        // 属性直接映射到 SPU（JSON 列）
+        spu.setSpuSaleAttributeList(spuDTO.getSpuSaleAttributeList());
+        spu.setSpuParamAttributeList(spuDTO.getSpuParamAttributeList());
+
         // 持久化
         Long spuId = spuRepository.spuSave(spu);
 
         // 设置SKU的spuId与编码
         bindSku(skuDTOList, spuId, spu.getCode());
 
-        // 构建并保存属性
-        List<SpuAttributeDTO> spuAttributeDTOList = buildSpuAttributeList(spuDTO, spuId);
-
-        if (ObjectUtil.isNotEmpty(spuAttributeDTOList)) {
-            spuRepository.spuAttributeListSave(spuAttributeDTOList);
-        }
         if (ObjectUtil.isNotEmpty(skuDTOList)) {
             spuRepository.skuListSave(skuDTOList);
         }
@@ -467,10 +461,7 @@ public class SpuDomainImpl implements SpuDomain {
         skuDelete.setSpuIdList(spuIdList);
         spuRepository.skuDeleteByQuery(skuDelete);
 
-        // 删除属性
-        SpuAttributeQuery spuAttributeQuery = new SpuAttributeQuery();
-        spuAttributeQuery.setSpuIdList(spuIdList);
-        spuRepository.attributeDeleteByQuery(spuAttributeQuery);
+        // 属性已并入 SPU JSON 列, 删 SPU 时自动删除
     }
 
     @Override
@@ -647,11 +638,6 @@ public class SpuDomainImpl implements SpuDomain {
     }
 
     @Override
-    public List<SpuAttributeVO> querySpuAttributeList(SpuAttributeQuery spuAttributeQuery) {
-        return spuRepository.querySpuAttributeList(spuAttributeQuery);
-    }
-
-    @Override
     public List<SpuVO> listSelect(SpuQuery spuQuery) {
         return TransferUtils.transfers(spuRepository.listSelect(spuQuery), SpuVO.class);
     }
@@ -718,12 +704,18 @@ public class SpuDomainImpl implements SpuDomain {
 
     /**
      * 更新SPU状态（上架/下架）
+     *
+     * <p>下架联动门店铺货置平台下架态; 目标态为在售时反向恢复门店铺货
+     * (仅平台下架态回下架态, 不替渠道商上架)</p>
      */
     private int updateSpuState(List<Long> spuIdList, SpuEnum.State targetState) {
         int result = spuRepository.editStateById(targetState, spuIdList);
 
-        // 下架需下架选品
-        if (SpuEnum.State.SALE != targetState) {
+        if (SpuEnum.State.SALE == targetState) {
+            // 平台重新上架: 恢复门店铺货, 由渠道商自行上架
+            distributionApi.up(spuIdList);
+        } else {
+            // 下架需下架选品
             distributionApi.down(spuIdList);
         }
 
@@ -980,37 +972,6 @@ public class SpuDomainImpl implements SpuDomain {
     }
 
     /**
-     * 构建SPU属性列表
-     */
-    private List<SpuAttributeDTO> buildSpuAttributeList(SpuDTO spuDTO, Long spuId) {
-        List<SpuAttributeDTO> spuAttributeDTOList = new ArrayList<>();
-
-        // 销售属性
-        if (ObjectUtil.isNotEmpty(spuDTO.getSpuSaleAttributeList())) {
-            List<SpuAttributeDTO> saleAttributeList = TransferUtils.transfers(
-                    spuDTO.getSpuSaleAttributeList(), SpuAttributeDTO::new, (c, v) -> {
-                        v.setId(SnowflakeGenerator.getSnowflakeId());
-                        v.setSpuId(spuId);
-                        v.setType(SpuEnum.SpuAttributeType.SALE);
-                    });
-            spuAttributeDTOList.addAll(saleAttributeList);
-        }
-
-        // 参数属性
-        if (ObjectUtil.isNotEmpty(spuDTO.getSpuParamAttributeList())) {
-            List<SpuAttributeDTO> paramAttributeList = TransferUtils.transfers(
-                    spuDTO.getSpuParamAttributeList(), SpuAttributeDTO::new, (c, v) -> {
-                        v.setId(SnowflakeGenerator.getSnowflakeId());
-                        v.setSpuId(spuId);
-                        v.setType(SpuEnum.SpuAttributeType.PARAM);
-                    });
-            spuAttributeDTOList.addAll(paramAttributeList);
-        }
-
-        return spuAttributeDTOList;
-    }
-
-    /**
      * 处理SPU属性变更
      */
     private void handleSpuAttributeChange(SpuDTO spuDTO, SpuUpdateRes spuUpdateRes) {
@@ -1018,11 +979,12 @@ public class SpuDomainImpl implements SpuDomain {
             return;
         }
 
-        SpuAttributeQuery spuAttributeQuery = new SpuAttributeQuery();
-        spuAttributeQuery.setSpuId(spuDTO.getId());
-        spuAttributeQuery.setType(SpuEnum.SpuAttributeType.SALE);
+        // 从当前 SPU 记录的 JSON 列读取旧销售属性
+        SpuDTO oldSpu = spuRepository.detail(spuDTO.getId());
+        List<SpuAttributeVO> oldSpuSaleAttributeList = oldSpu == null || oldSpu.getSpuSaleAttributeList() == null
+                ? Collections.emptyList()
+                : oldSpu.getSpuSaleAttributeList();
 
-        List<SpuAttributeVO> oldSpuSaleAttributeList = spuRepository.querySpuAttributeList(spuAttributeQuery);
         SpuAttributeDiffRes diffRes = getSpuAttributeDiff(oldSpuSaleAttributeList, spuDTO.getSpuSaleAttributeList());
 
         switch (diffRes.getUpdateType()) {
@@ -1154,34 +1116,32 @@ public class SpuDomainImpl implements SpuDomain {
     }
 
     /**
-     * 更新参数属性
+     * 更新属性（参数属性 + 销售属性）
+     *
+     * <p>null 语义: 字段为 null 表示不更新此字段, 空 List 表示清空</p>
      */
     private void updateAttributes(SpuDTO spuDTO) {
+        // 两个都为空或都为 null，跳过
+        if (spuDTO.getSpuParamAttributeList() == null && spuDTO.getSpuSaleAttributeList() == null) {
+            return;
+        }
         if (ObjectUtil.isEmpty(spuDTO.getSpuParamAttributeList())
                 && ObjectUtil.isEmpty(spuDTO.getSpuSaleAttributeList())) {
             return;
         }
-        SpuAttributeQuery spuAttributeQuery = new SpuAttributeQuery();
-        spuAttributeQuery.setSpuId(spuDTO.getId());
-        // 删除旧的参数属性
-        spuRepository.attributeDeleteByQuery(spuAttributeQuery);
 
-        // 插入新的参数属性
-        List<SpuAttributeDTO> updateAttributeList = TransferUtils.transfers(
-                spuDTO.getSpuParamAttributeList(), SpuAttributeDTO::new, (c, v) -> {
-                    v.setType(SpuEnum.SpuAttributeType.PARAM);
-                    v.setSpuId(spuDTO.getId());
-                    v.setId(SnowflakeGenerator.getSnowflakeId());
-                });
+        SpuDTO updateSpu = new SpuDTO();
+        updateSpu.setId(spuDTO.getId());
 
-        // 插入新的销售属性
-        updateAttributeList.addAll(TransferUtils.transfers(
-                spuDTO.getSpuSaleAttributeList(), SpuAttributeDTO::new, (c, v) -> {
-                    v.setType(SpuEnum.SpuAttributeType.SALE);
-                    v.setSpuId(spuDTO.getId());
-                    v.setId(SnowflakeGenerator.getSnowflakeId());
-                }));
-        spuRepository.spuAttributeListSave(updateAttributeList);
+        // null 表示不改，空 List 表示清空
+        if (spuDTO.getSpuParamAttributeList() != null) {
+            updateSpu.setSpuParamAttributeList(spuDTO.getSpuParamAttributeList());
+        }
+        if (spuDTO.getSpuSaleAttributeList() != null) {
+            updateSpu.setSpuSaleAttributeList(spuDTO.getSpuSaleAttributeList());
+        }
+
+        spuRepository.spuUpdate(updateSpu);
     }
     /**
      * 更新SKU列表

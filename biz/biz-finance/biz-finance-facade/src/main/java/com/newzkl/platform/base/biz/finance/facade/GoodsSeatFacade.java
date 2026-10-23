@@ -38,4 +38,16 @@ public interface GoodsSeatFacade {
      * @param req 扣减入参(渠道商账号ID + 扣减数量 + 关联业务键)
      */
     void channelSubGoodsSeat(ChannelGoodsSeatRpcReq req);
+
+    /**
+     * 渠道商商品下架时返还商品位
+     *
+     * <p>与 {@link #channelSubGoodsSeat} 成对: 向渠道商商品位额度加回 num, 记一条
+     * {@code GOODS_POSITION_ADD}(商品下架返还商品位) 变动, 以 {@code joinRecordKey=铺货行主键}
+     * 关联同一条铺货记录, 上架扣位与下架返位可按该业务键对账。
+     * 返还无额度上限校验, {@code num} 为空或不大于0时直接忽略</p>
+     *
+     * @param req 返还入参(渠道商账号ID + 返还数量 + 关联业务键)
+     */
+    void channelAddGoodsSeat(ChannelGoodsSeatRpcReq req);
 }

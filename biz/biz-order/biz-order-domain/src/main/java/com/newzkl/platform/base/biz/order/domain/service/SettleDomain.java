@@ -140,4 +140,15 @@ public interface SettleDomain {
      * @return 撤销条数与结算单信号
      */
     RevokeWaitSettleRes revokeWaitSettle(String orderNo, Long skuId);
+
+    /**
+     * 判定运费是否已结算
+     *
+     * <p>查询 settle_order 表是否存在该单 source=1(运费) 的结算记录,
+     * 用于避免发货节点重复触发运费结算。</p>
+     *
+     * @param orderNo 交易单号
+     * @return true=已结算; false=未结算
+     */
+    boolean hasFreightSettled(String orderNo);
 }

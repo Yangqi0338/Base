@@ -53,7 +53,32 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(PlatformException.class)
     public PlatformResult<?> handlePlatformException(PlatformException e) {
         log.warn("业务异常: code={}, message={}", e.getCode(), e.getMessage());
-        return PlatformResult.fail(e.getCode(), e.getMessage());
+        Integer code = parseBusinessCode(e.getCode());
+        if (code == null) {
+            /* 非数字业务码: 外层 code 用自定义码, 原码透传到 data, 避免 fail(String,String) 误配泛型重载 */
+            return PlatformResult.restResult(BaseErrorCode.CUSTOM.getCode(), e.getMessage(), e.getCode(), Boolean.FALSE);
+        }
+        return PlatformResult.fail(code, e.getMessage());
+    }
+
+    /**
+     * 解析业务错误码
+     *
+     * <p>{@link PlatformException#getCode()} 为字符串, 直接传给 {@code PlatformResult.fail}
+     * 会命中 {@code fail(T data, String msg)} 泛型重载, 使业务码被包成 999、真码落 data。</p>
+     *
+     * @param code 业务码原文
+     * @return 数字业务码; 空或非数字返回 {@code null}
+     */
+    private static Integer parseBusinessCode(String code) {
+        if (StrUtil.isBlank(code)) {
+            return null;
+        }
+        try {
+            return Integer.valueOf(code.trim());
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
     }
 
     /**
