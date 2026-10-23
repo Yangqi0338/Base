@@ -32,6 +32,11 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class RecommendDomainImpl implements RecommendDomain {
 
+    /**
+     * 推荐位最大商品数 (全部推荐位合计)
+     */
+    private static final int MAX_GOODS_COUNT = 9;
+
     private final RecommendRepository recommendRepository;
     private final SpuRepository spuRepository;
     private final ChannelApi channelApi;
@@ -47,7 +52,11 @@ public class RecommendDomainImpl implements RecommendDomain {
                 ThrowsException.exception(BaseErrorCode.PARAM, "推荐位商品重复");
             }
         }
-        // 按门店分组, 保持传入顺序 (商品数上限由前端控制, 共 9 个, 后端不再限制)
+        // 上限: 去重后合计最多 MAX_GOODS_COUNT 个 (不按门店拆分)
+        if (goodsList.size() > MAX_GOODS_COUNT) {
+            ThrowsException.exception(BaseErrorCode.PARAM, "推荐位商品最多{}个", MAX_GOODS_COUNT);
+        }
+        // 按门店分组, 保持传入顺序
         Map<Long, List<RecommendGoodsDTO>> goodsByStore = goodsList.stream()
                 .collect(Collectors.groupingBy(RecommendGoodsDTO::getStoreId, LinkedHashMap::new, Collectors.toList()));
         // 商品有效性: 全量一次查, SPU 必须存在且平台在售 (选品对所有渠道开放, 不校验渠道归属)
