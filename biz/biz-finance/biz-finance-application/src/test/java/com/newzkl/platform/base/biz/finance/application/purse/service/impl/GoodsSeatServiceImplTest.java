@@ -203,6 +203,7 @@ class GoodsSeatServiceImplTest {
         channelConfig.setPurchaseMinimumNum(1);
         when(accountPurseConfigDomain.defaultChannelConfig()).thenReturn(channelConfig);
         when(paymentDomain.saveOrderPayRecord(any(), isNull())).thenReturn("T4");
+        when(paymentDomain.alterPayState("T4", null)).thenReturn(true);
 
         OrderPayReq result = goodsSeatService.channelPurchaseGoodsSeat(req);
 
@@ -212,6 +213,8 @@ class GoodsSeatServiceImplTest {
         assertEquals(Money.of(200), payReq.getPayAmount());
         assertEquals(PurseEnum.Type.PURCHASE, captureSub().getPurseType());
         assertEquals(Money.of(2), captureAdd().getAmount());
+        // 采购金即时支付: 支付单直接置成功并回填支付时间, 购买记录不应残留「待支付」
+        verify(paymentDomain).alterPayState("T4", null);
     }
 
     /**
@@ -305,7 +308,7 @@ class GoodsSeatServiceImplTest {
     @Test
     @DisplayName("渠道商扣位: 3 个商品位=3 分, alterType=19")
     void channelSubGoodsSeatShouldUseOneCentPerSeat() {
-        goodsSeatService.channelSubGoodsSeat(ACCOUNT_ID, 3, "SPU002");
+        goodsSeatService.channelSubGoodsSeat(PurseEnum.User.CHANNEL, ACCOUNT_ID, 3, "SPU002");
 
         AccountPurseAlterRecordReq sub = captureSub();
         assertEquals(PurseEnum.User.CHANNEL, sub.getAccountType());
@@ -321,7 +324,7 @@ class GoodsSeatServiceImplTest {
     @Test
     @DisplayName("渠道商返位: 3 个商品位=3 分, alterType=20(GOODS_POSITION_ADD)")
     void channelAddGoodsSeatShouldUseOneCentPerSeat() {
-        goodsSeatService.channelAddGoodsSeat(ACCOUNT_ID, 3, "SPU002");
+        goodsSeatService.channelAddGoodsSeat(PurseEnum.User.CHANNEL, ACCOUNT_ID, 3, "SPU002");
 
         AccountPurseAlterRecordReq refund = captureRefundAdd();
         assertEquals(PurseEnum.User.CHANNEL, refund.getAccountType());
@@ -337,10 +340,10 @@ class GoodsSeatServiceImplTest {
     @Test
     @DisplayName("渠道商返位: 数量非正或渠道商为空直接忽略")
     void channelAddGoodsSeatShouldIgnoreInvalidInput() {
-        goodsSeatService.channelAddGoodsSeat(ACCOUNT_ID, null, "SPU002");
-        goodsSeatService.channelAddGoodsSeat(ACCOUNT_ID, 0, "SPU002");
-        goodsSeatService.channelAddGoodsSeat(ACCOUNT_ID, -1, "SPU002");
-        goodsSeatService.channelAddGoodsSeat(null, 1, "SPU002");
+        goodsSeatService.channelAddGoodsSeat(PurseEnum.User.CHANNEL, ACCOUNT_ID, null, "SPU002");
+        goodsSeatService.channelAddGoodsSeat(PurseEnum.User.CHANNEL, ACCOUNT_ID, 0, "SPU002");
+        goodsSeatService.channelAddGoodsSeat(PurseEnum.User.CHANNEL, ACCOUNT_ID, -1, "SPU002");
+        goodsSeatService.channelAddGoodsSeat(PurseEnum.User.CHANNEL, null, 1, "SPU002");
 
         verify(accountPurseDomain, never()).refundAddAmount(any());
         verify(accountPurseDomain, never()).addAmount(any());

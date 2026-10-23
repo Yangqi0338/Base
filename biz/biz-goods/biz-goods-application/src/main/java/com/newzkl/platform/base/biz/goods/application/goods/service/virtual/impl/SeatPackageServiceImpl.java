@@ -52,8 +52,8 @@ public class SeatPackageServiceImpl implements SeatPackageService {
 
         List<PurseAmountRes> goodsSeatList = purseApi.queryPurse(accountPurseRpcQuery);
         Money usedSeatNum = Money.sumBy(goodsSeatList, PurseAmountRes::getAmount);
-        Money totalSeatNum = Money.sumBy(goodsSeatList, PurseAmountRes::getAmount);
-        channelVO.setUsedSeatNum(usedSeatNum.getCent());
+        Money totalSeatNum = Money.sumBy(goodsSeatList, PurseAmountRes::getTotalAmount);
+        channelVO.setUsedSeatNum(totalSeatNum.getCent() - usedSeatNum.getCent());
         channelVO.setTotalSeatNum(totalSeatNum.getCent());
 
         // 席位原价 / 最低购买数量 取自字典配置

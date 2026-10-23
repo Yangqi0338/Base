@@ -26,7 +26,7 @@ import java.util.List;
  */
 @EqualsAndHashCode(callSuper = true)
 @Data
-@TableName
+@TableName(autoResultMap = true)
 public class SettleOrderDO extends BaseDO {
 
     /**

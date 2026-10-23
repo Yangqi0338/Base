@@ -65,11 +65,10 @@ public class StoreServiceImpl implements StoreService {
         OrderPayReq orderPayReq = new OrderPayReq();
         if (isChannel || isMember) {
             CommonEnum.YesOrNo storePermission = channelApi.getStorePermission(accountId);
-            if (storePermission == null) {
-                isChannel = false;
-            } else if (CommonEnum.YesOrNo.YES == storePermission) {
+            // null 为历史渠道行默认值缺失, 保留身份判定的 isChannel; 仅 NO 明确进入可购买分支
+            if (CommonEnum.YesOrNo.YES == storePermission) {
                 throw new PlatformException(BaseErrorCode.EXIST_DATA, "门店已开通");
-            }else {
+            } else if (CommonEnum.YesOrNo.NO == storePermission) {
                 isChannel = true;
             }
         }

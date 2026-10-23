@@ -2,7 +2,6 @@ package com.newzkl.platform.base.biz.finance.application.purse.service.impl;
 
 import cn.hutool.core.util.NumberUtil;
 import cn.hutool.json.JSONUtil;
-import com.newzkl.platform.base.biz.finance.application.pay.service.CashPayService;
 import com.newzkl.platform.base.biz.finance.application.purse.service.GoodsSeatService;
 import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseConfigDomain;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.SeatPackageApi;
@@ -10,7 +9,6 @@ import com.newzkl.platform.base.biz.finance.domain.pay.service.PaymentDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
 import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigSupplierVO;
 import com.newzkl.platform.base.biz.finance.model.pay.res.SeatPackageOrderInfo;
-import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuPayRes;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.ChannelPurchaseGoodsSeatReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseGoodsSeatReq;
@@ -20,10 +18,8 @@ import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
-import com.newzkl.platform.base.common.ddd.facade.BalancePayResult;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.OrderPayReq;
-import com.newzkl.platform.base.common.ddd.facade.PayBaseResult;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
@@ -179,6 +175,10 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
                     PurseEnum.Type.PURCHASE, totalFee, req.getPurchaseNum(), req.getJoinRecordKey())) {
                 throw new PlatformException(BaseErrorCode.PARAM, "采购金余额不足");
             }
+            // 余额即时支付无三方回调: 支付单直接置成功并回填支付时间, 否则购买记录残留「待支付」
+            if (!paymentDomain.alterPayState(req.getJoinRecordKey(), null)) {
+                throw new PlatformException(BaseErrorCode.SERVER, "支付单状态更新失败");
+            }
             return null;
         }
         return orderPayReq;
@@ -214,13 +214,13 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void channelSubGoodsSeat(Long channelId, Integer num, String joinRecordKey) {
+    public void channelSubGoodsSeat(PurseEnum.User user, Long channelId, Integer num, String joinRecordKey) {
         if (channelId == null || num == null || num <= 0) {
             return;
         }
         // 额度不足(命中 0 行)对齐 supplierSubmitSubGoodsSeat 语义, 换成业务可读提示
         try {
-            accountPurseDomain.subAmount(buildRecordReq(channelId, PurseEnum.User.CHANNEL,
+            accountPurseDomain.subAmount(buildRecordReq(channelId, user,
                     PurseEnum.Type.GOODS_SEAT, Money.of(num),
                     PurseEnum.AlterType.GOODS_POSITION_SUB, joinRecordKey));
         } catch (PlatformException e) {
@@ -230,13 +230,13 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void channelAddGoodsSeat(Long channelId, Integer num, String joinRecordKey) {
+    public void channelAddGoodsSeat(PurseEnum.User user, Long channelId, Integer num, String joinRecordKey) {
         if (channelId == null || num == null || num <= 0) {
             return;
         }
         // 与 channelSubGoodsSeat 成对: 扣位用 subAmount, 返位用无痕回滚的 refundAddAmount,
         // 记 GOODS_POSITION_ADD(商品下架返还商品位), 同一 joinRecordKey(铺货行主键) 可对账
-        accountPurseDomain.refundAddAmount(buildRecordReq(channelId, PurseEnum.User.CHANNEL,
+        accountPurseDomain.refundAddAmount(buildRecordReq(channelId, user,
                 PurseEnum.Type.GOODS_SEAT, Money.of(num),
                 PurseEnum.AlterType.GOODS_POSITION_ADD, joinRecordKey));
     }

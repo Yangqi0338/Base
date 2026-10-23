@@ -28,7 +28,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/account/member")
 @RequiredArgsConstructor
-@RoleLimit(client = AccountEnum.Client.ADMIN)
+@RoleLimit(client = {AccountEnum.Client.ADMIN, AccountEnum.Client.MMT_CHANNEL})
 @FuncPermission("中台-用户管理")
 public class MemberController {
 

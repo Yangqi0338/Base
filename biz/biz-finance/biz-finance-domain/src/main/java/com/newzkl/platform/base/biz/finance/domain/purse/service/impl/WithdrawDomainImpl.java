@@ -41,6 +41,7 @@ public class WithdrawDomainImpl implements WithdrawDomain {
     public void rollOutApply(RollOutApplyReq req) {
         RollOutApplyVO rollOutApplyVO = rollOutAssembler.req2VO(req);
         rollOutApplyVO.setCreatorId(SecurityUtils.getAccountId());
+        rollOutApplyVO.setAuditState(AuditEnum.State.AUDITING);
         withdrawRepository.rollOutApply(rollOutApplyVO);
     }
 

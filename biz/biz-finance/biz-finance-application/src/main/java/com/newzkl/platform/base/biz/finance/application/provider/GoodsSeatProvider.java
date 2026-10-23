@@ -4,6 +4,7 @@ import com.newzkl.platform.base.biz.finance.application.purse.service.GoodsSeatS
 import com.newzkl.platform.base.biz.finance.facade.GoodsSeatFacade;
 import com.newzkl.platform.base.biz.finance.facade.model.ChannelGoodsSeatRpcReq;
 import com.newzkl.platform.base.biz.finance.facade.model.SupplierGoodsSeatRpcReq;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -37,7 +38,8 @@ public class GoodsSeatProvider implements GoodsSeatFacade {
         Long channelId = req.getChannelId();
         Integer num = req.getNum();
         String joinRecordKey = req.getJoinRecordKey();
-        goodsSeatService.channelSubGoodsSeat(channelId, num, joinRecordKey);
+        PurseEnum.User user = req.getUser();
+        goodsSeatService.channelSubGoodsSeat(user, channelId, num, joinRecordKey);
     }
 
     @Override
@@ -45,6 +47,7 @@ public class GoodsSeatProvider implements GoodsSeatFacade {
         Long channelId = req.getChannelId();
         Integer num = req.getNum();
         String joinRecordKey = req.getJoinRecordKey();
-        goodsSeatService.channelAddGoodsSeat(channelId, num, joinRecordKey);
+        PurseEnum.User user = req.getUser();
+        goodsSeatService.channelAddGoodsSeat(user, channelId, num, joinRecordKey);
     }
 }

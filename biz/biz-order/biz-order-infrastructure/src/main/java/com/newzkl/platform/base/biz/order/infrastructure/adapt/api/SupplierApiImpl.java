@@ -51,7 +51,8 @@ public class SupplierApiImpl implements SupplierApi {
     @Override
     public EarningsEnum.SettleType settleOrderType(Long supplierId) {
         SettlementConfigOutVO settlementConfigOutVO = CollUtil.getFirst(settlementConfigBatch(CollUtil.newArrayList(supplierId)));
-        return settlementConfigOutVO == null ? null : settlementConfigOutVO.getConfig().getOrderType();
+        return settlementConfigOutVO == null || settlementConfigOutVO.getConfig() == null
+                ? null : settlementConfigOutVO.getConfig().getOrderType();
     }
 
 }

@@ -273,7 +273,7 @@ public class LocalMessageApiImpl implements LocalMessageApi {
     @Override
     public void sendRefundOperationRecord(RefundDTO refund, RefundEnum.State from, RefundEnum.State to, RefundEnum.RefundOperateTypeEnum refundOperateTypeEnum) {
         try {
-            String operationContent = refundOperateTypeEnum.getDesc();
+            String operationContent = refundOperateTypeEnum.getValue();
             // 1. 组装消息对象（封装所有重复的参数赋值逻辑）
             RefundOperationRecordRPC recordRPC = buildRefundOperationRecordRPC(refund, from, to, operationContent, refundOperateTypeEnum);
 

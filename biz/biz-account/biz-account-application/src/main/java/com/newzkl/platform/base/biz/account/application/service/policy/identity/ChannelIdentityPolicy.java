@@ -63,11 +63,14 @@ public class ChannelIdentityPolicy extends AbsIdentityPolicy {
         channelCustomSaveReq.setContactsWay(customSaveReq.getContactsWay());
         channelCustomSaveReq.setStoreName(customSaveReq.getStoreName());
         channelCustomSaveReq.setLicense(customSaveReq.getLicense());
-        channelCustomSaveReq.setStorePermission(customSaveReq.getStorePermission());
+        // 开户默认未购门店写 0 而非 NULL: 旧库默认 0, 前端/门店购买链路都按 YesOrNo 判定
+        CommonEnum.YesOrNo storePermission = customSaveReq.getStorePermission() == null
+                ? CommonEnum.YesOrNo.NO : customSaveReq.getStorePermission();
+        channelCustomSaveReq.setStorePermission(storePermission);
         channelCustomSaveReq.setOpenId(customSaveReq.getOpenId());
         channelCustomSaveReq.setUnionId(customSaveReq.getUnionId());
         channelDomain.channelCustomSave(channelCustomSaveReq);
-        if (customSaveReq.getStorePermission() == CommonEnum.YesOrNo.YES) {
+        if (storePermission == CommonEnum.YesOrNo.YES) {
             storeApi.openStore(accountId, null, channelCustomSaveReq.getStoreName(), null);
         }
 

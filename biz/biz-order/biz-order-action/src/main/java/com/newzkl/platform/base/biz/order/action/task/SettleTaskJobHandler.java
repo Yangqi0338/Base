@@ -9,6 +9,7 @@ import com.newzkl.platform.base.biz.order.model.enums.SettleRecordTypeEnum;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleOrderQuery;
 import com.newzkl.platform.base.biz.order.model.vo.ExecuteSettleRes;
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.core.utils.spring.SecurityContextHolder;
 import com.newzkl.platform.base.common.ddd.facade.SupplierSettleReq;
 import com.xxl.job.core.biz.model.ReturnT;
 import com.xxl.job.core.handler.annotation.XxlJob;
@@ -54,8 +55,9 @@ public class SettleTaskJobHandler {
     @XxlJob("settle")
     public ReturnT<String> settle(String param) {
         LocalDate today = LocalDate.now();
-        LocalDate yesterday = today.minusDays(1);
-        settleYesterday(yesterday);
+        // dev/test 当天结算, 配合每分钟 XXL 触发; 生产仍结算昨天
+        LocalDate settleDate = SecurityContextHolder.isDev() ? today : today.minusDays(1);
+        settleYesterday(settleDate);
         createTodayEmptySettleRecord(today);
         return new ReturnT<>(SUCCESS);
     }

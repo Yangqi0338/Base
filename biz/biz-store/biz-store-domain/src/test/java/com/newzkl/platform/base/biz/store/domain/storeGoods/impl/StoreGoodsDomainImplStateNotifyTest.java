@@ -116,9 +116,9 @@ class StoreGoodsDomainImplStateNotifyTest {
 
         storeGoodsDomain.alterGoodsState(stateReq(StoreGoodsEnum.State.LISTED));
 
-        verify(goodsSeatApi).subChannelGoodsSeat(CHANNEL_ID, 1, String.valueOf(SPU_DISTRIBUTION_ID));
+        verify(goodsSeatApi).subChannelGoodsSeat(any(), eq(CHANNEL_ID), eq(1), eq(String.valueOf(SPU_DISTRIBUTION_ID)));
         verify(userCollectionApi).validUserCollection(List.of(SPU_DISTRIBUTION_ID), Boolean.TRUE);
-        verify(goodsSeatApi, never()).addChannelGoodsSeat(any(), any(), any());
+        verify(goodsSeatApi, never()).addChannelGoodsSeat(any(), any(), any(), any());
     }
 
     @Test
@@ -129,7 +129,7 @@ class StoreGoodsDomainImplStateNotifyTest {
         when(storeGoodsRepository.update(any(), any())).thenReturn(1);
         stubSpuState(SpuEnum.State.SALE);
         doThrow(new PlatformException(BaseErrorCode.PARAM, "剩余商品位不足，请充值"))
-                .when(goodsSeatApi).subChannelGoodsSeat(any(), any(), any());
+                .when(goodsSeatApi).subChannelGoodsSeat(any(), any(), any(), any());
 
         PlatformException exception = assertThrows(PlatformException.class,
                 () -> storeGoodsDomain.alterGoodsState(stateReq(StoreGoodsEnum.State.LISTED)));
@@ -147,9 +147,9 @@ class StoreGoodsDomainImplStateNotifyTest {
 
         storeGoodsDomain.alterGoodsState(stateReq(StoreGoodsEnum.State.UNLISTED));
 
-        verify(goodsSeatApi).addChannelGoodsSeat(CHANNEL_ID, 1, String.valueOf(SPU_DISTRIBUTION_ID));
+        verify(goodsSeatApi).addChannelGoodsSeat(any(), eq(CHANNEL_ID), eq(1), eq(String.valueOf(SPU_DISTRIBUTION_ID)));
         verify(userCollectionApi).validUserCollection(List.of(SPU_DISTRIBUTION_ID), Boolean.FALSE);
-        verify(goodsSeatApi, never()).subChannelGoodsSeat(any(), any(), any());
+        verify(goodsSeatApi, never()).subChannelGoodsSeat(any(), any(), any(), any());
     }
 
     @Test
@@ -162,8 +162,8 @@ class StoreGoodsDomainImplStateNotifyTest {
         storeGoodsDomain.alterGoodsState(stateReq(StoreGoodsEnum.State.PLATFORM_UNLISTED));
 
         verify(userCollectionApi).validUserCollection(List.of(SPU_DISTRIBUTION_ID), Boolean.FALSE);
-        verify(goodsSeatApi, never()).addChannelGoodsSeat(any(), any(), any());
-        verify(goodsSeatApi, never()).subChannelGoodsSeat(any(), any(), any());
+        verify(goodsSeatApi, never()).addChannelGoodsSeat(any(), any(), any(), any());
+        verify(goodsSeatApi, never()).subChannelGoodsSeat(any(), any(), any(), any());
     }
 
     @Test
@@ -176,7 +176,7 @@ class StoreGoodsDomainImplStateNotifyTest {
 
         storeGoodsDomain.alterGoodsState(stateReq(StoreGoodsEnum.State.LISTED));
 
-        verify(goodsSeatApi, never()).subChannelGoodsSeat(any(), any(), any());
+        verify(goodsSeatApi, never()).subChannelGoodsSeat(any(), any(), any(), any());
         verify(userCollectionApi, never()).validUserCollection(anyList(), any());
     }
 
@@ -190,7 +190,7 @@ class StoreGoodsDomainImplStateNotifyTest {
 
         storeGoodsDomain.alterGoodsState(stateReq(StoreGoodsEnum.State.LISTED));
 
-        verify(goodsSeatApi, never()).subChannelGoodsSeat(any(), any(), any());
+        verify(goodsSeatApi, never()).subChannelGoodsSeat(any(), any(), any(), any());
         verify(userCollectionApi, never()).validUserCollection(anyList(), any());
     }
 
@@ -206,7 +206,7 @@ class StoreGoodsDomainImplStateNotifyTest {
 
         assertTrue(exception.getMessage().contains("商品已平台下架，无法上架"), exception.getMessage());
         verify(storeGoodsRepository, never()).update(any(), any());
-        verify(goodsSeatApi, never()).subChannelGoodsSeat(any(), any(), any());
+        verify(goodsSeatApi, never()).subChannelGoodsSeat(any(), any(), any(), any());
     }
 
     @Test
@@ -219,8 +219,8 @@ class StoreGoodsDomainImplStateNotifyTest {
         storeGoodsDomain.platformStoreListed(SPU_DISTRIBUTION_ID);
 
         verify(storeGoodsRepository).platformStoreListed(SPU_DISTRIBUTION_ID);
-        verify(goodsSeatApi, never()).subChannelGoodsSeat(any(), any(), any());
-        verify(goodsSeatApi, never()).addChannelGoodsSeat(any(), any(), any());
+        verify(goodsSeatApi, never()).subChannelGoodsSeat(any(), any(), any(), any());
+        verify(goodsSeatApi, never()).addChannelGoodsSeat(any(), any(), any(), any());
         verify(userCollectionApi, never()).validUserCollection(anyList(), any());
     }
 
@@ -235,8 +235,8 @@ class StoreGoodsDomainImplStateNotifyTest {
 
         verify(storeGoodsRepository).platformStoreUnlisted(SPU_DISTRIBUTION_ID);
         verify(userCollectionApi).validUserCollection(List.of(SPU_DISTRIBUTION_ID), Boolean.FALSE);
-        verify(goodsSeatApi, never()).addChannelGoodsSeat(any(), any(), any());
-        verify(goodsSeatApi, never()).subChannelGoodsSeat(any(), any(), any());
+        verify(goodsSeatApi, never()).addChannelGoodsSeat(any(), any(), any(), any());
+        verify(goodsSeatApi, never()).subChannelGoodsSeat(any(), any(), any(), any());
     }
 
     @Test
@@ -250,7 +250,7 @@ class StoreGoodsDomainImplStateNotifyTest {
                 updateReq(SPU_DISTRIBUTION_ID, StoreGoodsEnum.State.UNLISTED, "29.90"),
                 updateReq(SKU_DISTRIBUTION_ID, null, "29.90")));
 
-        verify(goodsSeatApi).addChannelGoodsSeat(CHANNEL_ID, 1, String.valueOf(SPU_DISTRIBUTION_ID));
+        verify(goodsSeatApi).addChannelGoodsSeat(any(), eq(CHANNEL_ID), eq(1), eq(String.valueOf(SPU_DISTRIBUTION_ID)));
         verify(userCollectionApi).validUserCollection(List.of(SPU_DISTRIBUTION_ID), Boolean.FALSE);
     }
 
@@ -262,8 +262,8 @@ class StoreGoodsDomainImplStateNotifyTest {
 
         storeGoodsDomain.updateAgg(aggReq(updateReq(SPU_DISTRIBUTION_ID, null, "29.90")));
 
-        verify(goodsSeatApi, never()).addChannelGoodsSeat(any(), any(), any());
-        verify(goodsSeatApi, never()).subChannelGoodsSeat(any(), any(), any());
+        verify(goodsSeatApi, never()).addChannelGoodsSeat(any(), any(), any(), any());
+        verify(goodsSeatApi, never()).subChannelGoodsSeat(any(), any(), any(), any());
         verify(userCollectionApi, never()).validUserCollection(anyList(), any());
     }
 

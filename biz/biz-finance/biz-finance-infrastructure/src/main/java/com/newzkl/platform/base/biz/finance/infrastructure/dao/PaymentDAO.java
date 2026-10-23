@@ -26,6 +26,7 @@ public interface PaymentDAO extends BaseMapper<PaymentDO> {
     default BaseLambdaQueryWrapper<PaymentDO> getLw(PaymentQuery query) {
         BaseLambdaQueryWrapper<PaymentDO> wrapper = new BaseLambdaQueryWrapper<>(PaymentDO.class);
         wrapper.jsonEq(PaymentDO::getOrderInfo, "level", false, query.getLevel());
+        wrapper.notEmptyEq(PaymentDO::getIdentity, query.getIdentity());
         wrapper.notEmptyEq(PaymentDO::getAccountId, query.getAccountId());
         wrapper.notEmptyEq(PaymentDO::getPayState, query.getPayState());
         wrapper.notEmptyIn(PaymentDO::getTradeNo, query.getTradeNoList());

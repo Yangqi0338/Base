@@ -4,9 +4,9 @@ import com.newzkl.platform.base.biz.finance.model.purse.req.ChannelPurchaseGoods
 import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseGoodsSeatReq;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.OrderPayReq;
-import com.newzkl.platform.base.common.ddd.facade.PayBaseResult;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 
 /**
  * 商品位应用服务
@@ -100,11 +100,12 @@ public interface GoodsSeatService {
      * <p>从渠道商商品位额度扣 num, 记一条 GOODS_POSITION_SUB 变动, joinRecordKey 关联样式编码;
      * 额度不足(命中 0 行)抛 PARAM「剩余商品位不足，请充值」, 供调用方同事务整体回滚</p>
      *
+     * @param user
      * @param channelId     渠道商账号ID
      * @param num           扣减数量(实际新增上架商品条数)
      * @param joinRecordKey 关联业务键(样式编码)
      */
-    void channelSubGoodsSeat(Long channelId, Integer num, String joinRecordKey);
+    void channelSubGoodsSeat(PurseEnum.User user, Long channelId, Integer num, String joinRecordKey);
 
     /**
      * 渠道商商品下架时返还商品位
@@ -114,9 +115,10 @@ public interface GoodsSeatService {
      * 上架扣位与下架返位可按同一业务键对账。返还无额度上限校验,
      * num 为空或不大于0时直接忽略(不落无意义流水)</p>
      *
+     * @param user
      * @param channelId     渠道商账号ID
      * @param num           返还数量(实际下架商品条数)
      * @param joinRecordKey 关联业务键(铺货行主键)
      */
-    void channelAddGoodsSeat(Long channelId, Integer num, String joinRecordKey);
+    void channelAddGoodsSeat(PurseEnum.User user, Long channelId, Integer num, String joinRecordKey);
 }

@@ -6,8 +6,6 @@ import com.newzkl.platform.base.common.core.model.enums.IEnum;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
-import java.util.Optional;
-
 /**
  * @Description: 运费相关枚举
  * @Author: niu
@@ -97,7 +95,8 @@ public class RefundEnum {
      * @author sijiwang
      */
     @Getter
-    public enum RefundOperateTypeEnum {
+    @AllArgsConstructor
+    public enum RefundOperateTypeEnum implements IEnum<Integer> {
         /** 发起售后 */
         LAUNCH_REFUND(1, "发起售后"),
         /** 渠道商同意 */
@@ -143,73 +142,12 @@ public class RefundEnum {
          */
         @EnumValue
         @JsonValue
-        private final int code;
+        private final Integer code;
 
         /**
          * 操作类型描述
          * @ext 前端展示/日志输出
          */
-        private final String desc;
-
-        RefundOperateTypeEnum(int code, String desc) {
-            this.code = code;
-            this.desc = desc;
-        }
-
-        /**
-         * 根据操作类型 code 获取枚举项
-         *
-         * @param code 操作类型编码
-         * @return 对应枚举项, 空则 Optional.empty()
-         */
-        public static Optional<RefundOperateTypeEnum> getByCode(int code) {
-            for (RefundOperateTypeEnum type : values()) {
-                if (type.code == code) {
-                    return Optional.of(type);
-                }
-            }
-            return Optional.empty();
-        }
-
-        /**
-         * 根据 code 获取枚举项, 无匹配返回 null
-         *
-         * @param code 操作类型编码
-         * @return 对应枚举项
-         */
-        public static RefundOperateTypeEnum getByCodeOrNull(int code) {
-            return getByCode(code).orElse(null);
-        }
-
-        /**
-         * 校验 code 是否为有效售后操作类型
-         *
-         * @param code 操作类型编码
-         * @return true=有效, false=无效
-         */
-        public static boolean isValidCode(int code) {
-            return getByCode(code).isPresent();
-        }
-
-        /**
-         * 根据 code 获取操作类型描述, 无匹配返回默认值
-         *
-         * @param code        操作类型编码
-         * @param defaultDesc 默认描述
-         * @return 操作类型描述
-         */
-        public static String getDescByCode(int code, String defaultDesc) {
-            return getByCode(code).map(RefundOperateTypeEnum::getDesc).orElse(defaultDesc);
-        }
-
-        /**
-         * 根据 code 获取操作类型描述, 无匹配返回空字符串
-         *
-         * @param code 操作类型编码
-         * @return 操作类型描述
-         */
-        public static String getDescByCode(int code) {
-            return getDescByCode(code, "");
-        }
+        private final String value;
     }
 }

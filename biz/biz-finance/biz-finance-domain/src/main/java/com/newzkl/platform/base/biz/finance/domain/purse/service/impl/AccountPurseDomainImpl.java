@@ -87,26 +87,32 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void addAmount(AccountPurseAlterRecordReq... reqs) {
-        doPurseAmount(true, EarningsEnum.PurseAlterTypeEnum.IN, reqs);
+        doPurseAmount(true, true, EarningsEnum.PurseAlterTypeEnum.IN, reqs);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void refundAddAmount(AccountPurseAlterRecordReq... reqs) {
-        doPurseAmount(false, EarningsEnum.PurseAlterTypeEnum.IN, reqs);
+        doPurseAmount(true, false, EarningsEnum.PurseAlterTypeEnum.IN, reqs);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void subAmount(AccountPurseAlterRecordReq... reqs) {
-        doPurseAmount(false, EarningsEnum.PurseAlterTypeEnum.OUT, reqs);
+        doPurseAmount(true, false, EarningsEnum.PurseAlterTypeEnum.OUT, reqs);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public void subAmount(boolean exception, AccountPurseAlterRecordReq... reqs) {
+        doPurseAmount(exception, false, EarningsEnum.PurseAlterTypeEnum.OUT, reqs);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void rollbackAmount(AccountPurseAlterRecordReq... reqs) {
         // TODO 检查是否可以回滚
-        doPurseAmount(true, EarningsEnum.PurseAlterTypeEnum.OUT, reqs);
+        doPurseAmount(true, true, EarningsEnum.PurseAlterTypeEnum.OUT, reqs);
     }
 
     /**
@@ -121,7 +127,7 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
      * @throws PlatformException        任一明细命中行数不足(账户不存在, 或出账时科目/TOTAL 任一余额不足)时抛出并回滚
      */
     @Transactional(rollbackFor = Exception.class)
-    public void doPurseAmount(boolean relateAward, EarningsEnum.PurseAlterTypeEnum earningAlterType, AccountPurseAlterRecordReq[] reqs) {
+    public void doPurseAmount(boolean exception, boolean relateAward, EarningsEnum.PurseAlterTypeEnum earningAlterType, AccountPurseAlterRecordReq[] reqs) {
         if (ArrayUtil.isEmpty(reqs));
 
         List<AccountPurseAlterRecordVO> recordVOList = new ArrayList<>();
@@ -149,7 +155,7 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
             }
             // 命中行数不足 = 账户不存在 或 出账守卫(amount >= 扣款额)不成立, 必须抛异常回滚, 否则流水已落而余额未动;
             // 出账只命中 1 行(科目余额不足而 TOTAL 足)时仅 TOTAL 被扣, 同样视为余额不足
-            if (rows < expectRows) {
+            if (rows < expectRows && exception) {
                 throw new PlatformException(BaseErrorCode.CUSTOM,
                         StrUtil.format("账户余额不足或账户不存在, accountId={}, accountType={}, purseType={}, amount={}",
                                 req.getAccountId(), req.getAccountType(), purseType, req.getAmount().getCent()));

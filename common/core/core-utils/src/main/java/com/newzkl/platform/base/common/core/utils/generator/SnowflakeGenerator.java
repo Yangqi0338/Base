@@ -47,8 +47,10 @@ public class SnowflakeGenerator implements IdentifierGenerator, Generator {
     @Override
     public String nextUUID(Object... entity) {
         String result = String.valueOf(nextId(entity));
-        if (entity != null) {
-            int len = NumberUtil.parseInt(StrUtil.toString(entity));
+        // varargs 是数组: 取首参解析, 不能把 Object[] 直接 toString 成 "[Ljava.lang.Object;@..."
+        Object lengthArg = entity != null && entity.length > 0 ? entity[0] : null;
+        if (lengthArg != null) {
+            int len = NumberUtil.parseInt(StrUtil.toString(lengthArg));
             if (len > 0) {
                 result = result.substring(0, Math.min(len, result.length()));
             }

@@ -8,6 +8,7 @@ import com.newzkl.platform.base.biz.finance.model.purse.res.TotalSupplierSettleD
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseAlterRecordVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.WithdrawAmountVO;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -71,6 +72,15 @@ public interface AccountPurseDomain {
      * @return
      */
     void subAmount(AccountPurseAlterRecordReq... reqs);
+
+
+    /**
+     * 减少账户金额 + 变动记录
+     * 按配置检查余额
+     * @param reqs 账户变动记录修改
+     * @return
+     */
+    void subAmount(boolean exception, AccountPurseAlterRecordReq... reqs);
 
     /**
      * 回滚账户金额 + 变动记录

@@ -34,6 +34,7 @@ public class PaymentController {
     public PlatformResult<Page<PaymentVO>> paymentList(@RequestBody PaymentQuery query) {
         if (AccountEnum.Identity.PLATFORM != SecurityUtils.getIdentity()) {
             query.setAccountId(SecurityUtils.getAccountId());
+            query.setIdentity(SecurityUtils.getIdentity());
         }
         return PlatformResult.success(paymentDomain.tradeOrderQuery(query));
     }

@@ -225,6 +225,12 @@ public class SettleDomainImpl implements SettleDomain {
                 .filter(order -> STATE_PENDING == order.getSettleState())
                 .map(SettleOrder::getId)
                 .collect(Collectors.toList());
+        // 幂等: 该日期已无待结算订单(重复 job/重放)时不得再次打款
+        if (orderIds.isEmpty()) {
+            res.setSettleRecordCode(refreshed.getCode());
+            res.setSettleMoneyTotal(Money.ZERO);
+            return res;
+        }
         LocalDateTime settleTime = LocalDateTime.now();
         settleRepository.settleOrderEditSettleState(orderIds, STATE_SETTLED, settleRecordId, settleTime);
         localMessageApi.publishSettleDone(settleRecordId, refreshed.getSupplierId(), refreshed.getSettleMoney(), settleTime);

@@ -4,6 +4,7 @@ import com.newzkl.platform.base.biz.finance.facade.GoodsSeatFacade;
 import com.newzkl.platform.base.biz.finance.facade.model.ChannelGoodsSeatRpcReq;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.GoodsSeatApi;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import org.springframework.stereotype.Component;
 
 /**
@@ -21,12 +22,12 @@ public class GoodsSeatApiImpl implements GoodsSeatApi {
     private GoodsSeatFacade goodsSeatFacade;
 
     @Override
-    public void subChannelGoodsSeat(Long channelId, Integer num, String joinRecordKey) {
-        goodsSeatFacade.channelSubGoodsSeat(ChannelGoodsSeatRpcReq.of(channelId, num, joinRecordKey));
+    public void subChannelGoodsSeat(PurseEnum.User user, Long channelId, Integer num, String joinRecordKey) {
+        goodsSeatFacade.channelSubGoodsSeat(ChannelGoodsSeatRpcReq.of(user, channelId, num, joinRecordKey));
     }
 
     @Override
-    public void addChannelGoodsSeat(Long channelId, Integer num, String joinRecordKey) {
-        goodsSeatFacade.channelAddGoodsSeat(ChannelGoodsSeatRpcReq.of(channelId, num, joinRecordKey));
+    public void addChannelGoodsSeat(PurseEnum.User user, Long channelId, Integer num, String joinRecordKey) {
+        goodsSeatFacade.channelAddGoodsSeat(ChannelGoodsSeatRpcReq.of(user, channelId, num, joinRecordKey));
     }
 }

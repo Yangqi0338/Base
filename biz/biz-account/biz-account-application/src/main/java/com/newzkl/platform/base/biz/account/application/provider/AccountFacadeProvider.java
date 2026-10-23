@@ -95,6 +95,8 @@ public class AccountFacadeProvider implements AccountFacade {
 
         if (AccountEnum.Identity.CHANNEL == identity) {
             ChannelReq channelReq = new ChannelReq();
+            // 渠道商购买门店回填: channelEdit 以 id 定位, 缺 id 会更新 0 行且静默返回 false
+            channelReq.setId(accountId);
             channelReq.setState(ChannelEnum.State.OPEN);
             channelReq.setStorePermission(storePermission);
             channelReq.setContactsName(contactName);

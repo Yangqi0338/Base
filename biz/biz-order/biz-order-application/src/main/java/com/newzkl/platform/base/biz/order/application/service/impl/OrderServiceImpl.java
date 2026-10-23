@@ -267,12 +267,8 @@ public class OrderServiceImpl implements OrderService {
                 settleCommand.setItems(Collections.singletonList(freightItem));
                 settleDomain.saveSettleOrderOnNode(settleCommand);
             }
-            // SpuOrder 层折叠: 结算发送状态下沉到 sku 级, 按交易单批量置位
-            SkuOrderQuery skuOrderQuery = new SkuOrderQuery();
-            skuOrderQuery.setOrderNo(orderVO.getOrderNo());
-            SkuOrderDTO skuEdit = new SkuOrderDTO();
-            skuEdit.setSettleSendState(CommonEnum.YesOrNo.YES);
-            orderRepository.skuOrderSave(skuEdit, skuOrderQuery);
+            // 发货只结算运费, 不能把 sku 的 settleSendState 置 YES:
+            // 收货/完成节点还要按该标记判断是否结算货款, 提前置位会让货款结算被跳过
         }
         localMessageApi.sendOrderNewRecordEvent(Collections.singletonList(orderVO), orderVO.getOrderState(), OrderEnum.State.WAIT_RECEIVE, SecurityUtils.getAccountId(), SecurityUtils.getIdentity());
     }

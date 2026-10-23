@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.finance.model.pay.req;
 
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
 import com.newzkl.platform.base.common.ddd.model.auth.OauthUserId;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
@@ -21,6 +22,11 @@ public class PaymentQuery extends BizPageQuery {
      * 交易单号
      */
     private List<String> tradeNoList;
+
+    /**
+     * 身份
+     */
+    private AccountEnum.Identity identity;
 
     /**
      * 交易单号

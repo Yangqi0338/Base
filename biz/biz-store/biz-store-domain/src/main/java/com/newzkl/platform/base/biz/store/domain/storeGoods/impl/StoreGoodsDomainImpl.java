@@ -30,6 +30,7 @@ import com.newzkl.platform.base.common.ddd.facade.ApiSkuVO;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.constant.MarketErrorCode;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
 import com.newzkl.platform.base.common.ddd.spi.GoodsSalesProvider;
@@ -202,7 +203,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         }
         // 状态联动(F3): 仅请求显式带 goodsState 且与父行原状态不同才通知, 纯改价不通知
         if (stateChanged && spuRow.getState() != goodsState) {
-            notifyStateChange(goodsState, req.getChannelId(), spuRow.getId(), resolveSpuId(spuRow));
+            notifyStateChange(PurseEnum.User.getByRole(SecurityUtils.getIdentity()), goodsState, req.getChannelId(), spuRow.getId(), resolveSpuId(spuRow));
         }
         return stateNotifyDTO;
     }
@@ -567,7 +568,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         if (notifyRow == null || notifyRow.getState() == target) {
             return;
         }
-        notifyStateChange(target, channelId, notifyRow.getId(), resolveSpuId(notifyRow));
+        notifyStateChange(PurseEnum.User.getByRole(SecurityUtils.getIdentity()), target, channelId, notifyRow.getId(), resolveSpuId(notifyRow));
     }
 
     /**
@@ -590,7 +591,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
      * @param storeGoodsId 铺货记录主键
      * @param spuId        铺货行关联商品ID, 仅用于日志定位
      */
-    private void notifyStateChange(StoreGoodsEnum.State target, Long channelId, Long storeGoodsId, Long spuId) {
+    private void notifyStateChange(PurseEnum.User user, StoreGoodsEnum.State target, Long channelId, Long storeGoodsId, Long spuId) {
         if (target == null || storeGoodsId == null) {
             return;
         }
@@ -598,7 +599,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             case LISTED -> {
                 // 先扣位: 额度不足直接抛 PARAM, 状态更新与收藏失效随事务一起回滚
                 if (channelId != null) {
-                    goodsSeatApi.subChannelGoodsSeat(channelId, 1, String.valueOf(storeGoodsId));
+                    goodsSeatApi.subChannelGoodsSeat(user, channelId, 1, String.valueOf(storeGoodsId));
                 }
                 userCollectionApi.validUserCollection(List.of(storeGoodsId), Boolean.TRUE);
                 log.info("铺货上架联动: channelId={}, storeGoodsId={}, spuId={}, 扣1商品位+收藏置有效",
@@ -606,7 +607,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             }
             case UNLISTED -> {
                 if (channelId != null) {
-                    goodsSeatApi.addChannelGoodsSeat(channelId, 1, String.valueOf(storeGoodsId));
+                    goodsSeatApi.addChannelGoodsSeat(user, channelId, 1, String.valueOf(storeGoodsId));
                 }
                 userCollectionApi.validUserCollection(List.of(storeGoodsId), Boolean.FALSE);
                 log.info("铺货下架联动: channelId={}, storeGoodsId={}, spuId={}, 返1商品位+收藏置失效",
@@ -767,7 +768,8 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         storeGoodsRepository.platformStoreUnlisted(id);
         // 幂等: 已是 PLATFORM_STORE_UNLISTED 时不重复通知
         if (StoreGoodsEnum.State.PLATFORM_STORE_UNLISTED != row.getState()) {
-            notifyStateChange(StoreGoodsEnum.State.PLATFORM_STORE_UNLISTED, row.getChannelId(), id, resolveSpuId(row));
+            // User不知道是谁 暂时注释 TODO
+//            notifyStateChange(PurseEnum.User.getByRole(SecurityUtils.getIdentity()), StoreGoodsEnum.State.PLATFORM_STORE_UNLISTED, row.getChannelId(), id, resolveSpuId(row));
         }
     }
 

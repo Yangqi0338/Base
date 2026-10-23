@@ -256,6 +256,10 @@ public class OrderDomainImpl implements OrderDomain {
         if (ObjectUtil.isNotEmpty(skuOrderVOList) && SpuEnum.ChannelType.SELECTION == channelTypeOf(skuOrderVOList)) {
             //准备结算信息
             for (SkuOrderDTO skuOrderVO : skuOrderVOList) {
+                // SKU 订单 DO 不映射 supplier_id, 结算前用交易单供应商兜底
+                if (skuOrderVO.getSupplierId() == null) {
+                    skuOrderVO.setSupplierId(order.getSupplierId());
+                }
                 EarningsEnum.SettleType settleOrderType = skuOrderVO.getSettleOrderType();
                 if (settleOrderType == null) {
                     settleOrderType = supplierApi.settleOrderType(skuOrderVO.getSupplierId());
@@ -264,7 +268,8 @@ public class OrderDomainImpl implements OrderDomain {
                     ThrowsException.exception(BaseErrorCode.PARAM, "供应商结算配置异常");
                 }
                 if (EarningsEnum.SettleType.RECEIVE == settleOrderType) {
-                    if (CommonEnum.YesOrNo.NO == skuOrderVO.getSettleSendState()) {
+                    // 历史/新单该列都可能为 NULL, 只有显式 YES 才视为已结算发送
+                    if (CommonEnum.YesOrNo.YES != skuOrderVO.getSettleSendState()) {
                         waitSettlementOrder.add(skuOrderVO);
                         waitSettlementOrderId.add(skuOrderVO.getId());
                     }
@@ -311,6 +316,10 @@ public class OrderDomainImpl implements OrderDomain {
         if (ObjectUtil.isNotEmpty(skuOrderVOList) && SpuEnum.ChannelType.SELECTION == channelTypeOf(skuOrderVOList)) {
             //准备结算信息
             for (SkuOrderDTO skuOrderVO : skuOrderVOList) {
+                // SKU 订单 DO 不映射 supplier_id, 结算前用交易单供应商兜底
+                if (skuOrderVO.getSupplierId() == null) {
+                    skuOrderVO.setSupplierId(order.getSupplierId());
+                }
                 EarningsEnum.SettleType settleOrderType = skuOrderVO.getSettleOrderType();
                 if (settleOrderType == null) {
                     settleOrderType = supplierApi.settleOrderType(skuOrderVO.getSupplierId());
@@ -320,7 +329,8 @@ public class OrderDomainImpl implements OrderDomain {
                 }
                 settleType = settleOrderType;
                 if (EarningsEnum.SettleType.ORDER_SUCCESS == settleOrderType || EarningsEnum.SettleType.COMPLETE_DELAY == settleOrderType) {
-                    if (CommonEnum.YesOrNo.NO == skuOrderVO.getSettleSendState()) {
+                    // 历史/新单该列都可能为 NULL, 只有显式 YES 才视为已结算发送
+                    if (CommonEnum.YesOrNo.YES != skuOrderVO.getSettleSendState()) {
                         waitSettlementOrder.add(skuOrderVO);
                         waitSettlementOrderId.add(skuOrderVO.getId());
                     }
@@ -673,7 +683,7 @@ public class OrderDomainImpl implements OrderDomain {
         // 外部商品（channelType=2）不允许修改地址
         apiSpuVOS.forEach(apiSpuVO -> {
             if (apiSpuVO.getChannelType() == SpuEnum.ChannelType.OUT) {
-                throw new PlatformException(BaseErrorCode.NODATA, "外部商品无法修改订单地址");
+                throw new PlatformException(BaseErrorCode.NODATA, "无法修改订单地址");
             }
         });
 

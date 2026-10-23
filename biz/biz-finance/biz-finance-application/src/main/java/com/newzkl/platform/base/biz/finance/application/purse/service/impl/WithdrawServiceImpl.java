@@ -13,7 +13,9 @@ import com.newzkl.platform.base.biz.finance.model.purse.req.*;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.RollOutApplyVO;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
+import com.newzkl.platform.base.common.core.utils.spring.SecurityContextHolder;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
@@ -59,15 +61,26 @@ public class WithdrawServiceImpl implements WithdrawService {
             return new HuiFuRollOutRes();
         }
         RollOutApplyVO rollOutApplyVO = withdrawDomain.rollOutApplyDetail(req.getRollOutApplyId());
-        // 2、审核失败后，退回收益余额
-        if (req.getAuditSate() == AuditEnum.State.SUCCESS) {
+        // 2、审核不通过，退回收益余额
+        if (req.getAuditSate() == AuditEnum.State.FAIL) {
             AccountPurseAlterRecordReq recordReq = buildAccountPurseAlterRecord(rollOutApplyVO);
             accountPurseService.refundAddAmount(recordReq);
             return new HuiFuRollOutRes();
         }
         // 3、修改账户变动记录remark为审核结果 TODO
 
-        //4、提现
+        // 4、dev/test 跳过真实汇付出款, 直接置三方成功并写 MOCK 流水号
+        if (SecurityContextHolder.isDev()) {
+            String mockTradeNo = "MOCK_ROLLOUT_" + rollOutApplyVO.getId();
+            withdrawDomain.alterRollOutTripartiteState(rollOutApplyVO.getId(),
+                    CommonEnum.YesOrNo.YES.getCode(), mockTradeNo);
+            HuiFuRollOutRes mockRes = new HuiFuRollOutRes();
+            mockRes.setTradeNo(mockTradeNo);
+            mockRes.setRemark("DEV MOCK: skipped HuiFu rollOut");
+            return mockRes;
+        }
+
+        //5、提现
         HuiFuRollOutReq rollOutReq = buildRollOutReq(rollOutApplyVO);
         return HuiFuMethod.rollOut(rollOutReq);
     }

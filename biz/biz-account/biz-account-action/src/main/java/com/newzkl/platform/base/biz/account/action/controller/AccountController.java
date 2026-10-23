@@ -93,7 +93,7 @@ public class AccountController {
     @PostMapping("/aggPage")
     @FuncPermission("账号聚合分页")
     public PlatformResult<Page<AccountAggRes>> aggPage(@RequestBody AccountQuery query) {
-        if (AccountEnum.Client.ADMIN != SecurityUtils.getClient()) {
+        if (AccountEnum.Client.ADMIN != SecurityUtils.getClient() && AccountEnum.Client.MMT_CHANNEL != SecurityUtils.getClient()) {
             query.setIdentity(SecurityUtils.getIdentity());
         }
         return PlatformResult.success(accountService.aggPage(query));

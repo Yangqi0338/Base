@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.finance.facade.model;
 
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -21,6 +22,11 @@ public class ChannelGoodsSeatRpcReq implements Serializable {
     private Long channelId;
 
     /**
+     * 渠道商账号ID
+     */
+    private PurseEnum.User user;
+
+    /**
      * 变动数量
      * @ext 上架扣减/下架返还的商品位个数, 为空或不大于0时不扣减
      */
@@ -40,11 +46,12 @@ public class ChannelGoodsSeatRpcReq implements Serializable {
      * @param joinRecordKey 关联业务键
      * @return 渠道商商品位变动入参
      */
-    public static ChannelGoodsSeatRpcReq of(Long channelId, Integer num, String joinRecordKey) {
+    public static ChannelGoodsSeatRpcReq of(PurseEnum.User user, Long channelId, Integer num, String joinRecordKey) {
         ChannelGoodsSeatRpcReq req = new ChannelGoodsSeatRpcReq();
         req.setChannelId(channelId);
         req.setNum(num);
         req.setJoinRecordKey(joinRecordKey);
+        req.setUser(user);
         return req;
     }
 }

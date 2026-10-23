@@ -55,6 +55,13 @@ public class AccountPurseRepositoryImpl extends RepositorySupport implements Acc
     @Transactional(rollbackFor = Exception.class)
     public void addAccountPurse(List<AddAccountPurseReq> req) {
         List<AccountPurseVO> entityList = accountPurseAssembler.req2VO(req);
+        // 开户即写 0 而非 NULL: 余额列参与累加, NULL 会让后续 +N 永远为 NULL; 口径对齐 new-scm insert initAmount
+        for (int i = 0; i < entityList.size(); i++) {
+            Money initAmount = req.get(i).getInitAmount();
+            Money init = Money.isNull(initAmount) ? Money.ZERO : initAmount;
+            entityList.get(i).setAmount(init);
+            entityList.get(i).setTotalAmount(init);
+        }
         accountPurseDAO.insert(TransferUtils.transfers(entityList, AccountPurseDO.class));
     }
 
@@ -134,10 +141,13 @@ public class AccountPurseRepositoryImpl extends RepositorySupport implements Acc
             query.setPurseTypeList(query.add(query.getPurseTypeList(), PurseEnum.Type.TOTAL));
         }
 
+        // 余额列历史存在 NULL (旧开户写 NULL), NULL + N 恒为 NULL, 累加前必须 COALESCE 归零;
+        // 金额取自 Money.getCent() (long), 非外部拼接串, 直接落 SQL 段无注入面
+        long cent = amount.getCent();
         LambdaUpdateWrapper<AccountPurseDO> uw = accountPurseDAO.getLw(query)
                 .toUpdate()
-                .setIncrBy(AccountPurseDO::getAmount, amount)
-                .setIncrBy(AccountPurseDO::getTotalAmount, amount);
+                .setSql("amount = COALESCE(amount, 0) + " + cent)
+                .setSql("total_amount = COALESCE(total_amount, 0) + " + cent);
         return accountPurseDAO.update(uw);
     }
 
@@ -150,12 +160,13 @@ public class AccountPurseRepositoryImpl extends RepositorySupport implements Acc
             query.setPurseTypeList(query.add(query.getPurseTypeList(), PurseEnum.Type.TOTAL));
         }
 
+        long cent = amount.getCent();
         LambdaUpdateWrapper<AccountPurseDO> uw = accountPurseDAO.getLw(query)
                 .toUpdate()
                 // 若是不允许负数, 则余额必须不小于本次扣款额
-                .ge(!isNegative, AccountPurseDO::getAmount, amount.getCent())
-                // 扣减余额 (Money → 分 long 落库累减)
-                .setDecrBy(AccountPurseDO::getAmount, amount.getCent());
+                .ge(!isNegative, AccountPurseDO::getAmount, cent)
+                // 扣减同样 COALESCE: 允许负数的科目历史 NULL 行, 扣款不能继续 NULL 蔓延
+                .setSql("amount = COALESCE(amount, 0) - " + cent);
 
         return accountPurseDAO.update(uw);
     }

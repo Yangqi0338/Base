@@ -42,6 +42,10 @@ public class SupplierFacadeImpl implements SupplierFacade {
         List<SupplierRes> supplierVOList = supplierQueryAppService.supplierPage(supplierQuery).getRecords();
         return supplierVOList.stream().map(supplierVO -> {
             SettlementConfigOutVO outVO = supplierAssembler.config2OutVO(supplierVO.getPeriodSetConfig());
+            // 未设账期的供应商不应让整笔下单 500; 返回空配置由调用方判空
+            if (outVO == null) {
+                outVO = new SettlementConfigOutVO();
+            }
             outVO.setId(supplierVO.getId());
             return outVO;
         }).toList();
