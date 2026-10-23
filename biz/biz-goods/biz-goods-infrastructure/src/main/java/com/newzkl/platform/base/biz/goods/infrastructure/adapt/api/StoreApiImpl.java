@@ -9,6 +9,7 @@ import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import org.springframework.stereotype.Component;
 
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Map;
@@ -31,11 +32,11 @@ public class StoreApiImpl implements StoreApi {
         // 过滤 null 元素, List.copyOf 不容忍 null (历史数据可能存在空门店ID)
         List<Long> idList = storeIds.stream().filter(Objects::nonNull).toList();
         if (CollUtil.isEmpty(idList)) {
-            return Map.of();
+            return Collections.emptyMap();
         }
         List<StoreInfoRpcVO> stores = storeFacade.batchQueryStoreInfo(StoreBatchRpcQuery.of(idList));
         if (CollUtil.isEmpty(stores)) {
-            return Map.of();
+            return Collections.emptyMap();
         }
         return stores.stream()
                 .filter(store -> store.getId() != null && store.getName() != null)

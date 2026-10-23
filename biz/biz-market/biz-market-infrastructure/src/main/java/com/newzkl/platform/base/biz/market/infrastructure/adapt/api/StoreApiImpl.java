@@ -10,6 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -35,11 +36,11 @@ public class StoreApiImpl implements StoreApi {
         // 过滤 null 元素, List.copyOf 不容忍 null (调用方数据可能存在空门店ID)
         List<Long> idList = storeIds.stream().filter(Objects::nonNull).toList();
         if (CollUtil.isEmpty(idList)) {
-            return Map.of();
+            return Collections.emptyMap();
         }
         List<StoreInfoRpcVO> stores = storeFacade.batchQueryStoreInfo(StoreBatchRpcQuery.of(idList));
         if (CollUtil.isEmpty(stores)) {
-            return Map.of();
+            return Collections.emptyMap();
         }
         return stores.stream()
                 .filter(store -> store.getId() != null && store.getName() != null)

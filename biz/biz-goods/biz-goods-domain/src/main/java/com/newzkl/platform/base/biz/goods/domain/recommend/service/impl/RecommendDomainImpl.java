@@ -116,9 +116,14 @@ public class RecommendDomainImpl implements RecommendDomain {
                 .map(recommendGoodsDTO -> {
                     RecommendGoodsVO vo = new RecommendGoodsVO();
                     vo.setChannelId(recommendGoodsDTO.getChannelId());
-                    vo.setChannelName(channelNameMap.get(recommendGoodsDTO.getChannelId()));
                     vo.setStoreId(recommendGoodsDTO.getStoreId());
-                    vo.setStoreName(storeNameMap.get(recommendGoodsDTO.getStoreId()));
+                    // 不可变 map 对 null key 的 get 抛 NPE, 空 ID 不进查找 (历史行 ID 可能为空)
+                    if (recommendGoodsDTO.getChannelId() != null) {
+                        vo.setChannelName(channelNameMap.get(recommendGoodsDTO.getChannelId()));
+                    }
+                    if (recommendGoodsDTO.getStoreId() != null) {
+                        vo.setStoreName(storeNameMap.get(recommendGoodsDTO.getStoreId()));
+                    }
                     vo.setSpuId(recommendGoodsDTO.getSpuId());
                     vo.setSort(recommendGoodsDTO.getSort());
                     SpuDTO spu = spuMap.get(recommendGoodsDTO.getSpuId());
