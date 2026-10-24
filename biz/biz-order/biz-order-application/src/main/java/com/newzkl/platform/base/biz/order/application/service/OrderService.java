@@ -22,9 +22,9 @@ public interface OrderService {
 
     void completeSkuOrder(String orderNo, List<String> skuOrderNoList);
 
-    void orderBalancePay(AccountEnum.Identity identity, String... orderNo);
+    void orderBalancePay(String... orderNo);
 
-    void orderBalancePay1(AccountEnum.Identity identity, Long... orderId);
+    void orderBalancePay(Long... orderId);
 
     void orderBalancePay(AccountEnum.Identity identity, Long channelId, String... orderNo);
 

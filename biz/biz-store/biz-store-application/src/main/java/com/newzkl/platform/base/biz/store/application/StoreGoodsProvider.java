@@ -70,9 +70,10 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
             return new ArrayList<>();
         }
 
-        // 2. 提取 SPU ID 列表，批量查询 SPU
+        // 2. 提取 SPU ID 列表，批量查询 SPU (规格行 goodsId 指向父行主键, 平台商品ID 取 spuId)
         List<Long> spuIdList = storeGoodsList.stream()
-                .map(StoreGoodsDTO::getGoodsId)
+                .map(StoreGoodsProvider::resolveSpuId)
+                .filter(Objects::nonNull)
                 .distinct()
                 .collect(Collectors.toList());
         List<ApiSpuVO> spuList = goodsApi.spuList(spuIdList);
@@ -90,7 +91,7 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
             StoreGoodsDetailRpcVO detail = TransferUtils.transfer(storeGoods, StoreGoodsDetailRpcVO.class);
 
             // 补足 SPU 信息
-            ApiSpuVO spu = spuMap.get(storeGoods.getGoodsId());
+            ApiSpuVO spu = spuMap.get(resolveSpuId(storeGoods));
             if (spu != null) {
                 detail.setFreightTemplateId(spu.getFreightTemplateId());
                 detail.setSpuState(spu.getState());
@@ -180,6 +181,16 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
 
         List<StoreGoodsDTO> storeGoodsList = storeGoodsRepository.page(query).getRecords();
         return TransferUtils.transfers(storeGoodsList, ChannelGoodsRecordRpcVO.class);
+    }
+
+    /**
+     * 取铺货行关联的平台商品ID
+     *
+     * @param storeGoods 铺货行
+     * @return spu.id, 存量行缺失时回落 goods_id
+     */
+    private static Long resolveSpuId(StoreGoodsDTO storeGoods) {
+        return storeGoods.getSpuId() != null ? storeGoods.getSpuId() : storeGoods.getGoodsId();
     }
 
     /**

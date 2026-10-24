@@ -116,10 +116,7 @@ public class CashPayServiceImpl implements CashPayService {
                 case GOODS:
                     // 2、其他消费支付成功后发送mq消息(occurredAt=交易单支付时间, 供 BI 宽表 eventTime 使用);
                     //    channelId=该订单渠道分销来源(Biz-order 支付成功态反查), 供 BI 渠道商订单归属
-                    //    identity=支付单身份(存量单无身份沿用 CHANNEL), 供余额支付编排扣对钱包
-                    AccountEnum.Identity identity = tradeOrder.getIdentity() != null
-                            ? tradeOrder.getIdentity() : AccountEnum.Identity.CHANNEL;
-                    Long orderId = orderApi.orderIdByOrderNo(identity, orderNo);
+                    Long orderId = orderApi.orderIdByOrderNo(orderNo);
                     // 订单不存在或已非待付款(超时关闭/取消): 支付单如实保持成功, 但不发支付成功事件, 避免下游扣款/BI 误记
                     if (orderId == null || !orderApi.orderMemberPay(orderId)) {
                         log.error("商品支付成功但订单未流转, 已阻断支付成功事件, 需人工核查退款, tradeNo={}, orderNo={}, orderId={}",
@@ -127,7 +124,7 @@ public class CashPayServiceImpl implements CashPayService {
                         break;
                     }
                     Long payOrderChannelId = orderApi.orderChannelId(orderId);
-                    notifyApi.orderPaySuccess(identity, orderId, tradeOrder.getPayAmount(),
+                    notifyApi.orderPaySuccess(orderId, tradeOrder.getPayAmount(),
                             payOrderChannelId, tradeOrder.getPayTime());
                     break;
                 case SUPPLIER_RECHARGE:

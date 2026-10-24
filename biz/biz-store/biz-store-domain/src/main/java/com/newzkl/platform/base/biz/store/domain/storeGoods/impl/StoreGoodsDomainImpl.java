@@ -89,8 +89,8 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             return;
         }
         StoreGoodsQuery storeGoodsQuery = new StoreGoodsQuery();
-        // 行范围沿用原口径(goods_id 条件), 与下架联动保持对称, 避免 spu_id 为空的存量数据漏覆盖
-        storeGoodsQuery.setGoodsIds(spuIds);
+        // 行范围按 spu_id: 规格行 goods_id 已改为指向父行主键, 按 goods_id 会漏掉规格行
+        storeGoodsQuery.setSpuIdList(spuIds);
 
         StoreGoodsDTO storeGoodsDTO = new StoreGoodsDTO();
         if (SpuEnum.State.SALE == enable) {
@@ -378,6 +378,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void goodsDistribution(Long channelId, Long goodsId) {
         // 查询商品信息，若不是自营商品，必须有选品数据支持,若查不到市场id则判定为未选品
         List<DistributionGoodsInfoVO> distributionGoodsInfos = marketApi.queryGoodsDistribution(channelId, goodsId);
@@ -391,26 +392,59 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         });
         // 过滤已铺货数据, 避免重复保存
         List<StoreGoodsDTO> newStoreGoodsList = filterDuplicated(storeGoodsList, channelId, goodsId);
-        if (CollUtil.isNotEmpty(newStoreGoodsList)) {
-            // 批量保存铺货数据
-            storeGoodsRepository.batchSave(newStoreGoodsList);
+        if (CollUtil.isEmpty(newStoreGoodsList)) {
+            return;
         }
+        // 规格行 goodsId 指向商品级(SPU)铺货行主键: 父行先落库取主键, 再批量写规格行
+        StoreGoodsDTO spuRow = CollUtil.findOne(newStoreGoodsList,
+                it -> StoreGoodsEnum.Type.SPU == it.getDataType());
+        Long storeSpuId = spuRow == null ? queryStoreSpuId(channelId, goodsId)
+                : storeGoodsRepository.save(spuRow).getId();
+        List<StoreGoodsDTO> skuRows = newStoreGoodsList.stream()
+                .filter(it -> StoreGoodsEnum.Type.SKU == it.getDataType())
+                .collect(Collectors.toList());
+        if (CollUtil.isEmpty(skuRows)) {
+            return;
+        }
+        if (storeSpuId == null) {
+            throw new PlatformException(BaseErrorCode.NODATA, "商品级铺货记录不存在");
+        }
+        skuRows.forEach(it -> it.setGoodsId(storeSpuId));
+        storeGoodsRepository.batchSave(skuRows);
+    }
+
+    /**
+     * 查询渠道商已有的商品级(SPU)铺货行主键
+     *
+     * @param channelId 渠道商账号ID
+     * @param spuId     商品ID
+     * @return 商品级铺货行主键, 不存在返回 null
+     */
+    private Long queryStoreSpuId(Long channelId, Long spuId) {
+        StoreGoodsQuery query = new StoreGoodsQuery();
+        query.setChannelId(channelId);
+        query.setStoreId(channelId);
+        query.setSpuId(spuId);
+        query.setDataType(StoreGoodsEnum.Type.SPU);
+        StoreGoodsDTO spuRow = storeGoodsRepository.queryOneDistributions(query);
+        return spuRow == null ? null : spuRow.getId();
     }
 
     /**
      * 过滤已铺货的数据
      *
-     * <p>查询该渠道下该商品的全部铺货记录, 按 goodsId+skuId+dataType+storeId 组合键比对,
+     * <p>查询该渠道下该商品的全部铺货记录, 按 spuId+skuId+dataType+storeId 组合键比对,
      * 剔除已存在的待保存数据, 只返回从未铺货过的数据</p>
      *
      * @param storeGoodsList 待保存的铺货数据
      * @param channelId      渠道商账号ID, 同时作为铺货数据的 storeId
-     * @param goodsId        商品ID
+     * @param goodsId        商品ID (spu.id)
      * @return 未铺货过的数据, 可能为空列表
      */
     private List<StoreGoodsDTO> filterDuplicated(List<StoreGoodsDTO> storeGoodsList, Long channelId, Long goodsId) {
         StoreGoodsQuery query = new StoreGoodsQuery();
-        query.setGoodsId(goodsId);
+        // 按 spu_id 取整组(父行+规格行): 规格行 goods_id 指向父行主键, 不能再按 goods_id 查
+        query.setSpuId(goodsId);
         query.setChannelId(channelId);
         query.setStoreId(channelId);
         List<StoreGoodsDTO> existList = storeGoodsRepository.queryDistributionsList(query);
@@ -429,17 +463,18 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
      * 铺货数据唯一键
      *
      * @param storeGoods 铺货数据
-     * @return goodsId+skuId+dataType+storeId 拼接的判重键
+     * @return spuId+skuId+dataType+storeId 拼接的判重键
      */
     private static String distributionKey(StoreGoodsDTO storeGoods) {
-        return storeGoods.getGoodsId() + ":" + storeGoods.getSkuId() + ":" + storeGoods.getDataType() + ":" + storeGoods.getStoreId();
+        return storeGoods.getSpuId() + ":" + storeGoods.getSkuId() + ":" + storeGoods.getDataType() + ":" + storeGoods.getStoreId();
     }
 
     @Override
     public List<StoreGoodsDTO> getDistributionDetailList(Long channelId, Long goodsId, boolean isSpu) {
         StoreGoodsQuery query = new StoreGoodsQuery();
         query.setChannelId(channelId);
-        query.setGoodsId(goodsId);
+        // goodsId 为平台商品ID(spu.id); 规格行 goods_id 指向父行主键, 按 spu_id 取整组
+        query.setSpuId(goodsId);
         if (isSpu) {
             query.setDataType(StoreGoodsEnum.Type.SPU);
         } else {
@@ -523,7 +558,8 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
      */
     private void alterGoodsStateByGoodsId(GoodsStateAlterReq req, StoreGoodsEnum.State goodsState) {
         StoreGoodsQuery query = new StoreGoodsQuery();
-        query.setGoodsId(req.getGoodsId());
+        // 入参商品ID 为 spu.id; 规格行 goods_id 已改为父行主键, 按 spu_id 覆盖整组
+        query.setSpuId(req.getGoodsId());
         query.setChannelId(req.getChannelId());
         query.setStoreId(req.getStoreId());
         List<StoreGoodsDTO> dbRows = storeGoodsRepository.queryDistributionsList(query);
@@ -644,9 +680,9 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
 
     private StoreGoodsDTO buildStoreGoods(DistributionGoodsInfoVO distributionGoodsInfoVO, Long channelId, Long goodsId) {
         StoreGoodsDTO storeGoods = TransferUtils.transfer(distributionGoodsInfoVO, StoreGoodsDTO::new);
-        // goodsId 新语义: dataType=1(SKU)时=选品 SPU id, dataType=0 时与 spuId 同值 (spu.id 由雪花生成)
+        // goodsId: 商品级行暂存 spu.id, 规格行在 goodsDistribution 落库父行后改写为父行主键
         storeGoods.setGoodsId(goodsId);
-        // spuId = 原 goodsId 语义 (spu.id)
+        // spuId = 平台商品ID (spu.id)
         storeGoods.setSpuId(goodsId);
         // goodsInfo
         StoreGoodsInfo goodsInfo = new StoreGoodsInfo();
@@ -920,7 +956,8 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
                 response.setMaxDeliverDay(apiSpuVO.getMaxDeliverDay());
                 response.setImg(apiSpuVO.getImg());
                 response.setVideo(apiSpuVO.getVideo());
-                response.setSkuId(apiSpuVO.getId());
+                // 顶层 skuId 保留商品级铺货行自身值(通常为空); 规格明细见 skuDetailList[].id,
+                // 不可用 spu.id 冒充 skuId, 否则前端误取会把商品ID当规格ID下单
                 response.setScrollImg(apiSpuVO.getScrollImg());
                 response.setDealNum(apiSpuVO.getDealNum());
                 response.setSellNum(apiSpuVO.getSellNum());

@@ -938,7 +938,7 @@ public class OrderDomainImpl implements OrderDomain {
             orderCreateCommand.setOutOrderNo(orderId.toString());
         }
         for (StoreGoodsDetailRpcVO orderGoodsInfoVO : goodsInfo) {
-            Long spuId = orderGoodsInfoVO.getSpuId();
+            Long spuId = resolveSpuId(orderGoodsInfoVO);
             // 迁移(Q2): settleOrderType 缓存移交 infra(@Cacheable), domain 直调 repository
             EarningsEnum.SettleType settleOrderType = supplierApi.settleOrderType(orderGoodsInfoVO.getSupplierId());
             SkuOrderVO skuOrder = buildSkuOrder(orderGoodsInfoVO, orderNo, channelNowServiceFee, settleOrderType, now);
@@ -1019,6 +1019,19 @@ public class OrderDomainImpl implements OrderDomain {
      * @param orderGoodsInfoVO 铺货商品明细
      * @return 供货单价, 恒非 null
      */
+    /**
+     * 取铺货行关联的平台商品ID
+     *
+     * <p>规格行 {@code goodsId} 指向商品级铺货行主键, 平台商品ID 必须取 {@code spuId};
+     * 存量行 spuId 缺失时回落 goodsId。</p>
+     *
+     * @param orderGoodsInfoVO 铺货商品明细
+     * @return 平台商品ID
+     */
+    private static Long resolveSpuId(StoreGoodsDetailRpcVO orderGoodsInfoVO) {
+        return orderGoodsInfoVO.getSpuId() != null ? orderGoodsInfoVO.getSpuId() : orderGoodsInfoVO.getGoodsId();
+    }
+
     private Money resolveSupplierUnitPrice(StoreGoodsDetailRpcVO orderGoodsInfoVO) {
         if (orderGoodsInfoVO.getSkuSupplyPrice() != null) {
             return orderGoodsInfoVO.getSkuSupplyPrice();
@@ -1041,9 +1054,10 @@ public class OrderDomainImpl implements OrderDomain {
 
         SkuOrderVO skuOrder = new SkuOrderVO();
         skuOrder.setOrderNo(orderNo);
-        skuOrder.setSpuId(orderGoodsInfoVO.getGoodsId());
-        // 门店铺货所指 SPU: 取铺货表 goodsId (dataType=1 SKU 时=选品 SPU id, 0 时与 spuId 同值)
-        skuOrder.setStoreSpuId(orderGoodsInfoVO.getGoodsId());
+        Long spuId = resolveSpuId(orderGoodsInfoVO);
+        skuOrder.setSpuId(spuId);
+        // 门店SPU: 规格行 goodsId 指向商品级铺货行(dataType=0)主键, 商品级行回落平台 spuId
+        skuOrder.setStoreSpuId(orderGoodsInfoVO.getGoodsId() != null ? orderGoodsInfoVO.getGoodsId() : spuId);
         skuOrder.setStoreId(orderGoodsInfoVO.getStoreId());
         // 金额(运费默认 ZERO, 同 spu 首个 sku 由外层回填)
         OrderAmountVO amount = OrderAmountVO.init();
@@ -1077,7 +1091,7 @@ public class OrderDomainImpl implements OrderDomain {
 
         // SPU 快照
         OrderSpuInfo spuInfo = new OrderSpuInfo();
-        spuInfo.setId(String.valueOf(orderGoodsInfoVO.getSpuId()));
+        spuInfo.setId(String.valueOf(spuId));
         spuInfo.setName(orderGoodsInfoVO.getSpuName());
         spuInfo.setSupplierId(orderGoodsInfoVO.getSupplierId() != null ? orderGoodsInfoVO.getSupplierId() : 2L);
         spuInfo.setImg(orderGoodsInfoVO.getSpuImg());

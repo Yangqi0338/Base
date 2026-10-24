@@ -26,7 +26,7 @@ import java.util.Set;
  *     <li>关单: cancelOrder / channelCancelOrder / 全退收敛</li>
  * </ul>
  *
- * <p>终态: {@code SUCCESS}、{@code CLOSE}。{@code REFUNDING} 为预留态, 现行无写入点, 仅留关单兜底出边。</p>
+ * <p>终态: {@code SUCCESS}、{@code CLOSE}。</p>
  *
  * @author KC
  */
@@ -67,8 +67,6 @@ public final class OrderStateMachine {
         // 终态
         transitions.put(OrderEnum.State.SUCCESS, targets());
         transitions.put(OrderEnum.State.CLOSE, targets());
-        // 预留态: 现无写入点, 仅保留关单兜底
-        transitions.put(OrderEnum.State.REFUNDING, targets(OrderEnum.State.CLOSE));
         TRANSITIONS = Collections.unmodifiableMap(transitions);
 
         EnumMap<OrderEnum.State, Map<Event, OrderEnum.State>> events = new EnumMap<>(OrderEnum.State.class);
@@ -86,7 +84,6 @@ public final class OrderStateMachine {
         event(events, OrderEnum.State.WAIT_RECEIVE, Event.CLOSE, OrderEnum.State.CLOSE);
         event(events, OrderEnum.State.DOWN_RECEIVE, Event.COMPLETE, OrderEnum.State.SUCCESS);
         event(events, OrderEnum.State.DOWN_RECEIVE, Event.CLOSE, OrderEnum.State.CLOSE);
-        event(events, OrderEnum.State.REFUNDING, Event.CLOSE, OrderEnum.State.CLOSE);
         EVENT_TRANSITIONS = Collections.unmodifiableMap(events);
 
         verify();

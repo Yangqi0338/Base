@@ -62,15 +62,6 @@ public interface OrderFacade {
       */
      OrderRelationVO orderRelation(OrderRelationRpcQuery rpcQuery);
 
-     /**
-      * 订单渠道商支付
-      *
-      * <p>钱包扣减主体按 identity 区分渠道商(CHANNEL)/脉脉通渠道商(MMT_CHANNEL)</p>
-      *
-      * @param rpcReq 支付单身份(余额扣减钱包主体) + 交易单号
-      */
-     void orderChannelPay(OrderChannelPayRpcReq rpcReq);
-
     /**
      * 会员支付成功推进订单
      *

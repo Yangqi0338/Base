@@ -113,7 +113,8 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
         StoreGoodsQuery query = new StoreGoodsQuery();
         query.setStateList(List.of(StoreGoodsEnum.State.UNLISTED, StoreGoodsEnum.State.PENDING_LISTING));
         query.setStoreId(storeId);
-        query.setGoodsId(goodsId);
+        // 入参商品ID 为 spu.id; 规格行 goods_id 已是父行主键, 按 spu_id 删整组
+        query.setSpuId(goodsId);
         query.setSellNum(0);
 
         storeGoodsDAO.delete(storeGoodsDAO.getLw(query));
@@ -124,13 +125,14 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
         StoreGoodsQuery query = new StoreGoodsQuery();
         query.setId(id);
         query.setChannelId(channelId);
-        return findOneField(storeGoodsDAO, storeGoodsDAO.getLw(query), StoreGoodsDO::getGoodsId);
+        return findOneField(storeGoodsDAO, storeGoodsDAO.getLw(query), StoreGoodsDO::getSpuId);
     }
 
     @Override
     public void cancelSelected(Long goodsId, Long channelId) {
         StoreGoodsQuery query = new StoreGoodsQuery();
-        query.setGoodsId(goodsId);
+        // 入参商品ID 为 spu.id; 规格行 goods_id 已是父行主键, 按 spu_id 删整组
+        query.setSpuId(goodsId);
         query.setChannelId(channelId);
         // 取消选品 = 逻辑删除该渠道商该商品的全部铺货记录(SPU+SKU), 无状态与销量限制
         storeGoodsDAO.delete(storeGoodsDAO.getLw(query));

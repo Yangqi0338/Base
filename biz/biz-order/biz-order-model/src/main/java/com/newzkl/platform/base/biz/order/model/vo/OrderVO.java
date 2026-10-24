@@ -101,6 +101,14 @@ public class OrderVO extends BaseRes {
      * SPU信息
      */
     private List<OrderSpuInfo> spuInfoList;
+    /**
+     * 门店SKU ID集合(store_goods dataType=1, 逗号分隔)
+     */
+    private String storeSkuId;
+    /**
+     * 门店SPU ID集合(store_goods dataType=0, 逗号分隔)
+     */
+    private String storeSpuId;
 
     @JsonUnwrapped(prefix = "spu")
     public OrderSpuInfo getMainSpuInfo(){
@@ -148,7 +156,7 @@ public class OrderVO extends BaseRes {
      */
     private String storeHead;
     /**
-     * 是否可以发起售后
+     * 是否有售后
      */
     private CommonEnum.YesOrNo refund;
     /**

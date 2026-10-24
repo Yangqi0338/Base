@@ -12,10 +12,14 @@ public interface PayFacade {
 
     /**
      * 订单支付
-     * @param req
-     * @return
+     *
+     * <p>返回具体 DTO 而非 {@link PayBaseResult} 接口: 接口无法被 RPC 序列化, 消费端会退化成默认值
+     * (tradeNo="0"), 支付单号/二维码随之丢失。</p>
+     *
+     * @param req 下单支付入参
+     * @return 支付结果(平台单号/三方单号/二维码/拉起参数)
      */
-    PayBaseResult orderPay(OrderPayReq req);
+    PayResult orderPay(OrderPayReq req);
 
     BalancePayResult balancePay(BalancePayReq req);
 

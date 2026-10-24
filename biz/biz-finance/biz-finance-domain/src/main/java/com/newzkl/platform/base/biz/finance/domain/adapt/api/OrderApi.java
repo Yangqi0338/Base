@@ -13,8 +13,6 @@ import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 public interface OrderApi {
 
 
-    void orderChannelPay(AccountEnum.Identity identity, String orderNo);
-
     /**
      * 会员支付成功推进订单
      *
@@ -37,5 +35,5 @@ public interface OrderApi {
      * @param orderNo 交易单号 (order 表 order_no)
      * @return 订单主键, 未命中返回 null
      */
-    Long orderIdByOrderNo(AccountEnum.Identity identity,String orderNo);
+    Long orderIdByOrderNo(String orderNo);
 }

@@ -28,6 +28,7 @@ import com.newzkl.platform.base.biz.order.model.req.query.SkuOrderQuery;
 import com.newzkl.platform.base.biz.order.model.res.AlreadyDeliverRes;
 import com.newzkl.platform.base.biz.order.model.res.OrderCreateRes;
 import com.newzkl.platform.base.biz.order.model.vo.*;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.enums.EvidenceStateEnum;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
@@ -190,6 +191,15 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
     @Override
     public int updateSkuRefundingCount(String orderNo, Long skuId, Integer count) {
         return skuOrderDAO.updateSkuRefundingCount(orderNo, skuId, count);
+    }
+
+    @Override
+    public int updateOrderRefund(String orderNo, CommonEnum.YesOrNo refund) {
+        OrderQuery query = new OrderQuery();
+        query.setOrderNoList(List.of(orderNo));
+        return orderDAO.update(orderDAO.getLw(query).toUpdate()
+                .set(OrderDO::getRefund, refund)
+        );
     }
 
     @Override

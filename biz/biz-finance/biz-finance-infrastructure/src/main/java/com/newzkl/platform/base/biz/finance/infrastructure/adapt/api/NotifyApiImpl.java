@@ -14,9 +14,8 @@ import java.time.LocalDateTime;
 public class NotifyApiImpl implements NotifyApi {
 
     @Override
-    public void orderPaySuccess(AccountEnum.Identity identity, Long orderId, Money amount, Long channelId, LocalDateTime occurredAt) {
+    public void orderPaySuccess(Long orderId, Money amount, Long channelId, LocalDateTime occurredAt) {
         GoodsPaySuccessEvent event = new GoodsPaySuccessEvent();
-        event.setIdentity(identity);
         event.setOrderId(orderId);
         event.setAmount(amount);
         event.setChannelId(channelId);

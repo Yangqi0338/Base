@@ -40,8 +40,6 @@ public class OrderEnum {
         DOWN_RECEIVE(10,"已收货"),
         /** 已完成 */
         SUCCESS(12,"已完成"),
-        /** 售后中 */
-        REFUNDING(14,"售后中"),
         /** 已关闭 */
         CLOSE(99,"已关闭"),
         ;

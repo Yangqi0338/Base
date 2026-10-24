@@ -11,6 +11,7 @@ import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDom
 import com.newzkl.platform.base.biz.finance.facade.PayFacade;
 import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigSupplierVO;
 import com.newzkl.platform.base.biz.finance.model.pay.req.huifu.HuiFuRefundReq;
+import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuPayRes;
 import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuRefundRes;
 import com.newzkl.platform.base.common.ddd.facade.*;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
@@ -54,8 +55,15 @@ public class PayProvider implements PayFacade {
      * @return 三方支付结果
      */
     @Override
-    public PayBaseResult orderPay(OrderPayReq req) {
-        return cashPayService.orderPay(req);
+    public PayResult orderPay(OrderPayReq req) {
+        HuiFuPayRes payRes = cashPayService.orderPay(req);
+        // 收敛成 facade 具体 DTO: 接口出参过 RPC 会退化成默认值, 平台单号与二维码都会丢
+        PayResult result = new PayResult();
+        result.setTradeNo(payRes.getTradeNo());
+        result.setThirdTradeNo(payRes.getTripartiteNo());
+        result.setQrCode(payRes.getQrCode());
+        result.setPayInfo(payRes.getPayInfo());
+        return result;
     }
 
     @Override

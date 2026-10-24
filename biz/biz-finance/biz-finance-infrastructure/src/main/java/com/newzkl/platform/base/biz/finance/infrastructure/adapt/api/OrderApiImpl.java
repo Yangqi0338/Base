@@ -3,12 +3,10 @@ package com.newzkl.platform.base.biz.finance.infrastructure.adapt.api;
 import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.OrderApi;
 import com.newzkl.platform.base.biz.order.facade.OrderFacade;
-import com.newzkl.platform.base.biz.order.facade.model.order.OrderChannelPayRpcReq;
 import com.newzkl.platform.base.biz.order.facade.model.order.OrderIdRpcQuery;
 import com.newzkl.platform.base.biz.order.facade.model.order.OrderMemberPayRpcReq;
 import com.newzkl.platform.base.biz.order.facade.model.order.OrderNoRpcQuery;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
-import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -19,11 +17,6 @@ public class OrderApiImpl implements OrderApi {
 
     @RpcReference
     private OrderFacade orderFacade;
-
-    @Override
-    public void orderChannelPay(AccountEnum.Identity identity, String orderNo) {
-        orderFacade.orderChannelPay(OrderChannelPayRpcReq.of(identity, orderNo));
-    }
 
     @Override
     public boolean orderMemberPay(Long orderId) {
@@ -37,7 +30,7 @@ public class OrderApiImpl implements OrderApi {
     }
 
     @Override
-    public Long orderIdByOrderNo(AccountEnum.Identity identity, String orderNo) {
+    public Long orderIdByOrderNo(String orderNo) {
         return orderFacade.getOrderId(OrderNoRpcQuery.of(List.of(orderNo))).get(orderNo);
     }
 }

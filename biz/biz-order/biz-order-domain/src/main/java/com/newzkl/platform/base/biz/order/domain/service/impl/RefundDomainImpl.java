@@ -217,6 +217,7 @@ public class RefundDomainImpl implements RefundDomain {
                 ThrowsException.exception(RefundErrorCode.SKU_REFUNDING_COUNT);
             }
         }
+        orderRepository.updateOrderRefund(refund.getOrderNo(), CommonEnum.YesOrNo.YES);
         return refundCreateRes;
     }
 

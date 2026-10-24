@@ -14,6 +14,7 @@ import com.newzkl.platform.base.biz.order.model.req.query.SkuOrderQuery;
 import com.newzkl.platform.base.biz.order.model.res.AlreadyDeliverRes;
 import com.newzkl.platform.base.biz.order.model.res.OrderCreateRes;
 import com.newzkl.platform.base.biz.order.model.vo.*;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.enums.EvidenceStateEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
@@ -54,6 +55,15 @@ public interface OrderRepository {
     List<SkuOrderDTO> skuOrderListByOrderNos(List<String> orderNoList);
 
     int updateSkuRefundingCount(String orderNo, Long skuId, Integer count);
+
+    /**
+     * 更新交易单「是否有售后」标志
+     *
+     * @param orderNo 交易单号
+     * @param refund  是否有售后
+     * @return 影响行数
+     */
+    int updateOrderRefund(String orderNo, CommonEnum.YesOrNo refund);
 
     List<SkuRefundDTO> skuRefundResList(String orderNo, List<Long> skuIds);
 

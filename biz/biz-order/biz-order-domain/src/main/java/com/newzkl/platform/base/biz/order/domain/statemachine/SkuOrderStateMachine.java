@@ -60,8 +60,6 @@ public final class SkuOrderStateMachine {
                 targets(OrderEnum.State.SUCCESS, OrderEnum.State.CLOSE));
         transitions.put(OrderEnum.State.SUCCESS, targets());
         transitions.put(OrderEnum.State.CLOSE, targets());
-        // 预留态: 子单当前不写入, 保留关单兜底
-        transitions.put(OrderEnum.State.REFUNDING, targets(OrderEnum.State.CLOSE));
         TRANSITIONS = Collections.unmodifiableMap(transitions);
 
         EnumMap<OrderEnum.State, Map<Event, OrderEnum.State>> events = new EnumMap<>(OrderEnum.State.class);
@@ -86,8 +84,6 @@ public final class SkuOrderStateMachine {
         event(events, OrderEnum.State.DOWN_RECEIVE, Event.COMPLETE, OrderEnum.State.SUCCESS);
         event(events, OrderEnum.State.DOWN_RECEIVE, Event.CLOSE, OrderEnum.State.CLOSE);
         event(events, OrderEnum.State.DOWN_RECEIVE, Event.REFUND_CLOSE, OrderEnum.State.CLOSE);
-        event(events, OrderEnum.State.REFUNDING, Event.CLOSE, OrderEnum.State.CLOSE);
-        event(events, OrderEnum.State.REFUNDING, Event.REFUND_CLOSE, OrderEnum.State.CLOSE);
         EVENT_TRANSITIONS = Collections.unmodifiableMap(events);
 
         verify();

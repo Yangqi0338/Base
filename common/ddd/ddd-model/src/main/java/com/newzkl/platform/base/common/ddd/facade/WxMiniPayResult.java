@@ -31,6 +31,13 @@ public class WxMiniPayResult implements PayBaseResult {
      */
     private String thirdTradeNo;
 
+    /**
+     * 支付二维码 (扫码类支付返回)
+     *
+     * <p>此前该字段缺失, 订单模块 transfer 后二维码被静默丢弃, C 端扫码支付拿不到拉起凭据。</p>
+     */
+    private String qrCode;
+
     @JsonIgnore
     private String payInfo;
 

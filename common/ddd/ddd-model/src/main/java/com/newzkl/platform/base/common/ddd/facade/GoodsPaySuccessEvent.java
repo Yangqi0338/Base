@@ -35,11 +35,6 @@ public class GoodsPaySuccessEvent implements Serializable {
      */
     private Long channelId;
     /**
-     * 支付单身份(余额扣减钱包主体), 存量单无身份时生产端归一为 CHANNEL
-     * @ext 余额支付编排按此区分渠道商(CHANNEL)/脉脉通渠道商(MMT_CHANNEL)钱包
-     */
-    private AccountEnum.Identity identity;
-    /**
      * SKU订单分润信息
      */
     private List<SkuOrderMessageVO> skuOrderList;

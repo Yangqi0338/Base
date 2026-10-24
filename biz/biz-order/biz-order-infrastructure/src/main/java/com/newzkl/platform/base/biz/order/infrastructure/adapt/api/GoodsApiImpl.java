@@ -23,6 +23,7 @@ import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.*;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -85,6 +86,7 @@ public class GoodsApiImpl implements GoodsApi {
         StoreGoodsDetailOutVO out = new StoreGoodsDetailOutVO();
         out.setId(rpc.getId());
         out.setGoodsId(rpc.getGoodsId());
+        out.setSpuId(rpc.getSpuId());
         out.setSkuId(rpc.getSkuId());
         out.setMarketId(rpc.getMarketId());
         out.setDataType(rpc.getDataType());
@@ -122,29 +124,45 @@ public class GoodsApiImpl implements GoodsApi {
     @Override
     public PlatformResult<OrderGoodsCheckV2Res> orderCheck(OrderGoodsCheckReq checkReq, List<GoodsVO> goodsList) {
         log.info("订单商品校验开始orderCheck,请求参数:{}", checkReq);
-        Map<Long, Integer> skuNum = goodsList.stream().collect(Collectors.toMap(GoodsVO::getStoreGoodsId, GoodsVO::getNum));
-        List<Long> idList = goodsList.stream().map(GoodsVO::getStoreGoodsId).collect(Collectors.toList());
-        List<StoreGoodsDetailRpcVO> storeGoods = storeGoodsFacade.listByIdList(StoreGoodsIdsRpcQuery.of(idList));
-
-        // 校验选品或铺货
-        if (goodsList.size() != storeGoods.size()) {
-            log.info("goods信息:{},orderGoodsInfos信息:{}", goodsList, storeGoods);
-            ThrowsException.exception(BaseErrorCode.PARAM, "SKU异常");
+        if (Objects.isNull(goodsList) || goodsList.isEmpty()) {
+            ThrowsException.exception(BaseErrorCode.PARAM, "订单商品不能为空");
         }
-        storeGoods.forEach(x -> x.setBugNum(skuNum.get(x.getId())));
+        // 按铺货记录主键批量回查, 供前台传商品级(SPU)行时定位 SKU 行
+        List<Long> idList = goodsList.stream()
+                .map(GoodsVO::getStoreGoodsId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+        Map<Long, StoreGoodsDetailRpcVO> rowMap = idList.isEmpty() ? new HashMap<>()
+                : storeGoodsFacade.listByIdList(StoreGoodsIdsRpcQuery.of(idList)).stream()
+                .collect(Collectors.toMap(StoreGoodsDetailRpcVO::getId, it -> it, (a, b) -> a));
+
+        List<StoreGoodsDetailRpcVO> storeGoods = new ArrayList<>(goodsList.size());
+        for (GoodsVO goods : goodsList) {
+            StoreGoodsDetailRpcVO row = resolveStoreSkuRow(checkReq, goods, rowMap.get(goods.getStoreGoodsId()));
+            if (row == null) {
+                log.info("goods信息:{}, 铺货记录不存在或非SKU行", goods);
+                ThrowsException.exception(BaseErrorCode.PARAM, "SKU异常");
+            }
+            row.setBugNum(goods.getNum());
+            storeGoods.add(row);
+        }
 
         // 是否有未上架的商品
-        Optional<StoreGoodsDetailRpcVO> first = storeGoods.stream().filter(x -> x.getSpuState() != SpuEnum.State.SALE).findFirst();
-        first.ifPresent(orderGoodsInfoVO -> ThrowsException.exception(BaseErrorCode.PARAM.getCode(), "商品已下架,spuId为：" + orderGoodsInfoVO.getGoodsId()));
+        Optional<StoreGoodsDetailRpcVO> first = storeGoods.stream()
+                .filter(x -> x.getSpuState() != SpuEnum.State.SALE).findFirst();
+        first.ifPresent(orderGoodsInfoVO -> ThrowsException.exception(BaseErrorCode.PARAM.getCode(),
+                "商品已下架,spuId为：" + resolveSpuId(orderGoodsInfoVO)));
 
         // 区分本地和外部商品
         List<OrderSkuVO> localGoods = new ArrayList<>();
         List<OrderSkuVO> outGoods = new ArrayList<>();
         storeGoods.forEach(x -> {
+            Long spuId = resolveSpuId(x);
             if (x.getSupplierId() <= 10) {
-                outGoods.add(new OrderSkuVO(x.getGoodsId(), x.getOutSpuId(), x.getSkuId(), x.getOutSkuId(), skuNum.get(x.getId()), x.getSupplierId(), ThirdPartyOrderEnum.PlatformTypeEnum.HUI_DING_HUO));
+                outGoods.add(new OrderSkuVO(spuId, x.getOutSpuId(), x.getSkuId(), x.getOutSkuId(), x.getBugNum(), x.getSupplierId(), ThirdPartyOrderEnum.PlatformTypeEnum.HUI_DING_HUO));
             } else {
-                localGoods.add(new OrderSkuVO(x.getGoodsId(), null, x.getSkuId(), null, skuNum.get(x.getId()), x.getSupplierId(), ThirdPartyOrderEnum.PlatformTypeEnum.HUI_DING_HUO));
+                localGoods.add(new OrderSkuVO(spuId, null, x.getSkuId(), null, x.getBugNum(), x.getSupplierId(), ThirdPartyOrderEnum.PlatformTypeEnum.HUI_DING_HUO));
             }
         });
 
@@ -155,12 +173,67 @@ public class GoodsApiImpl implements GoodsApi {
     }
 
     /**
+     * 解析前台 SKU 对应的门店铺货 SKU 行
+     *
+     * <p>前台历史页面会传商品级(dataType=0)铺货行主键, 直接按主键取行会把 sku_id 落成 0、
+     * store_sku_id 落成商品级行; 此时按入参 skuId 回查 SKU 级铺货行。</p>
+     *
+     * @param checkReq 下单校验请求
+     * @param goods    前台商品项(铺货行ID + skuId + 数量)
+     * @param row      按铺货行ID回查到的行, 可空
+     * @return SKU 级铺货明细, 无法定位返回 null
+     */
+    private StoreGoodsDetailRpcVO resolveStoreSkuRow(OrderGoodsCheckReq checkReq, GoodsVO goods,
+                                                     StoreGoodsDetailRpcVO row) {
+        if (isSkuRow(row) && (goods.getSkuId() == null || goods.getSkuId().equals(row.getSkuId()))) {
+            return row;
+        }
+        if (goods.getSkuId() == null) {
+            return null;
+        }
+        Long channelId = checkReq.getChannelId() != null ? checkReq.getChannelId()
+                : (row != null ? row.getChannelId() : checkReq.getStoreId());
+        Long storeId = checkReq.getStoreId() != null ? checkReq.getStoreId()
+                : (row != null ? row.getStoreId() : channelId);
+        StoreGoodsDetailRpcVO skuRow = storeGoodsFacade.selectBySkuId(
+                StoreGoodsSkuRpcQuery.of(channelId, storeId, goods.getSkuId()));
+        if (skuRow == null) {
+            return null;
+        }
+        // selectBySkuId 仅基础字段, 按主键回查补全 spu/sku 富化字段
+        List<StoreGoodsDetailRpcVO> enriched = storeGoodsFacade.listByIdList(
+                StoreGoodsIdsRpcQuery.of(List.of(skuRow.getId())));
+        return enriched.isEmpty() ? null : enriched.get(0);
+    }
+
+    /**
+     * 判断铺货行是否为 SKU 级(dataType=1)
+     *
+     * @param row 铺货行, 可空
+     * @return true=SKU 级
+     */
+    private static boolean isSkuRow(StoreGoodsDetailRpcVO row) {
+        return row != null && Objects.equals(StoreGoodsEnum.Type.SKU.getCode().intValue(), row.getDataType());
+    }
+
+    /**
+     * 取铺货行关联的平台商品ID
+     *
+     * @param row 铺货行
+     * @return spu.id, 缺失时回落 goods_id
+     */
+    private static Long resolveSpuId(StoreGoodsDetailRpcVO row) {
+        return row.getSpuId() != null ? row.getSpuId() : row.getGoodsId();
+    }
+
+    /**
      * 构建运费计算命令
      */
     private List<FreightCalcCommand> buildFreightCalcCommands(OrderGoodsCheckReq checkReq, List<StoreGoodsDetailRpcVO> storeGoods) {
-        // 按 SPU 分组
+        // 按平台商品(spu.id)分组: 规格行 goods_id 指向父行主键, 不能再用 goods_id 当 spuId
         Map<Long, List<StoreGoodsDetailRpcVO>> spuGroup = storeGoods.stream()
-                .collect(Collectors.groupingBy(StoreGoodsDetailRpcVO::getGoodsId));
+                .filter(it -> resolveSpuId(it) != null)
+                .collect(Collectors.groupingBy(GoodsApiImpl::resolveSpuId));
 
         List<FreightCalcCommand> commands = new ArrayList<>();
         spuGroup.forEach((spuId, goodsList) -> {
@@ -191,7 +264,7 @@ public class GoodsApiImpl implements GoodsApi {
                     channelType = StringUtils.defaultString(object.getString("channelType"), "");
                     itemCode = StringUtils.defaultString(object.getString("itemCode"), "");
                 } catch (Exception e) {
-                    log.warn("解析商品expand字段失败，spuId={}", firstGoods.getGoodsId(), e);
+                    log.warn("解析商品expand字段失败，spuId={}", resolveSpuId(firstGoods), e);
                 }
             }
 

@@ -176,7 +176,7 @@ public class RefundController {
     }
 
     private static void appendRefundQuery(RefundQuery refundQuery) {
-        if(AccountEnum.Identity.CHANNEL == SecurityUtils.getIdentity() || AccountEnum.Client.MMT_CHANNEL == SecurityUtils.getClient()){
+        if(AccountEnum.Identity.CHANNEL == SecurityUtils.getIdentity()){
             refundQuery.setChannelId(SecurityUtils.getAccountId());
         }else if(AccountEnum.Client.ADMIN == SecurityUtils.getClient()){
 
@@ -185,8 +185,6 @@ public class RefundController {
             refundQuery.setFromOrderStateNot(Collections.singletonList(OrderEnum.State.SENDING));
         }else if(AccountEnum.Identity.MEMBER == SecurityUtils.getIdentity()){
             refundQuery.setMemberId(SecurityUtils.getAccountId());
-        }else {
-            ThrowsException.exception(BaseErrorCode.NOT_SERVICE);
         }
     }
 

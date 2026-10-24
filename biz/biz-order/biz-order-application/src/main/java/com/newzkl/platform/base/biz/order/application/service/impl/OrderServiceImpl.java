@@ -348,8 +348,8 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void orderBalancePay(AccountEnum.Identity identity, String... orderNoList) {
-        orderBalancePay(identity, null, orderNoList);
+    public void orderBalancePay(String... orderNoList) {
+        orderBalancePay(null, null, orderNoList);
     }
 
     @Override
@@ -367,8 +367,10 @@ public class OrderServiceImpl implements OrderService {
             recalculateServiceAmount(orderRes);
             //扣减余额
             BalancePayReq balancePayReq = getBalancePayReq(orderRes);
-            PurseEnum.User user = PurseEnum.User.getByRole(identity);
-            balancePayReq.setAccountType(user);
+            if (identity != null) {
+                PurseEnum.User user = PurseEnum.User.getByRole(identity);
+                balancePayReq.setAccountType(user);
+            }
             BalancePayResult balancePayResult = payApi.balancePay(balancePayReq);
             if (BooleanUtil.isTrue(balancePayResult.isPayState())) {
                 allPaySuccess(orderRes);
@@ -386,7 +388,7 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void orderBalancePay1(AccountEnum.Identity identity, Long... orderIdList) {
+    public void orderBalancePay(Long... orderIdList) {
         for (Long orderId : orderIdList) {
             OrderQuery query = new OrderQuery();
             query.setId(orderId);
@@ -396,8 +398,6 @@ public class OrderServiceImpl implements OrderService {
             recalculateServiceAmount(orderRes);
             //扣减余额
             BalancePayReq balancePayReq = getBalancePayReq(orderRes);
-            PurseEnum.User user = PurseEnum.User.getByRole(identity);
-            balancePayReq.setAccountType(user);
             BalancePayResult balancePayResult = payApi.balancePay(balancePayReq);
             if (BooleanUtil.isTrue(balancePayResult.isPayState())) {
                 allPaySuccess(orderRes);

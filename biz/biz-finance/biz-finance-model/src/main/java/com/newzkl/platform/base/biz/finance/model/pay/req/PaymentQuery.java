@@ -31,7 +31,7 @@ public class PaymentQuery extends BizPageQuery {
     /**
      * 交易单号
      */
-    private List<Long> orderNoList;
+    private List<String> orderNoList;
 
     /**
      * 消费类型
@@ -85,7 +85,7 @@ public class PaymentQuery extends BizPageQuery {
         this.tradeNoList = doWrapperList(this.tradeNoList, tradeNo);
     }
 
-    public void setOrderNo(Long orderNo) {
+    public void setOrderNo(String orderNo) {
         this.orderNoList = doWrapperList(this.orderNoList, orderNo);
     }
 }

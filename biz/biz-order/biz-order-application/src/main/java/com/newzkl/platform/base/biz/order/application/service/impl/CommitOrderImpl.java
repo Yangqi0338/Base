@@ -68,7 +68,7 @@ public class CommitOrderImpl implements CommitOrder {
     private final SettleDomain settleDomain;
 
     @Override
-    public OrderCreateRes commitOrder(AccountEnum.Identity identity, OrderCreateCommand orderCreateCommand,
+    public OrderCreateRes commitOrder(OrderCreateCommand orderCreateCommand,
                                       MemberOrderCreateCommand memberOrderCreateCommand) {
         // 1、获取用户信息 包含渠道商id、运营商id
         // 2、获取商品信息、校验商品状态、库存并返回运费
@@ -91,7 +91,7 @@ public class CommitOrderImpl implements CommitOrder {
             orderDomain.orderAggSave(order.getOrderAgg());
             saveCreateSettleOrder(order);
             // 7、后续扣减库存、扣减采购金、外部供应链订单请求创建订单放在支付后的异步处理中
-            orderService.orderBalancePay(identity, order.getOrderNo());
+            orderService.orderBalancePay(order.getOrderNo());
         }
         return order;
     }

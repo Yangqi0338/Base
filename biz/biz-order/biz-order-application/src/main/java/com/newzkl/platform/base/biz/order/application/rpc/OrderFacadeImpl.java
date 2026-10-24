@@ -17,16 +17,7 @@ import com.newzkl.platform.base.biz.order.facade.model.api.order.*;
 import com.newzkl.platform.base.biz.order.facade.model.hdh.ItemInfo;
 import com.newzkl.platform.base.biz.order.facade.model.hdh.OrderCallbackRequest;
 import com.newzkl.platform.base.biz.order.facade.model.hdh.PkgInfo;
-import com.newzkl.platform.base.biz.order.facade.model.order.OrderChannelPayRpcReq;
-import com.newzkl.platform.base.biz.order.facade.model.order.OrderIdRpcQuery;
-import com.newzkl.platform.base.biz.order.facade.model.order.OrderMemberPayRpcReq;
-import com.newzkl.platform.base.biz.order.facade.model.order.OrderNoRpcQuery;
-import com.newzkl.platform.base.biz.order.facade.model.order.OrderRelationRpcQuery;
-import com.newzkl.platform.base.biz.order.facade.model.order.OrderRelationVO;
-import com.newzkl.platform.base.biz.order.facade.model.order.OrderStateRecordRPC;
-import com.newzkl.platform.base.biz.order.facade.model.order.OrderStateCountRpcQuery;
-import com.newzkl.platform.base.biz.order.facade.model.order.OrderStateVO;
-import com.newzkl.platform.base.biz.order.facade.model.order.RefundStateCountRpcQuery;
+import com.newzkl.platform.base.biz.order.facade.model.order.*;
 import com.newzkl.platform.base.biz.order.model.dto.OrderStateRecordEntity;
 import com.newzkl.platform.base.biz.order.model.req.*;
 import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
@@ -93,7 +84,7 @@ public class OrderFacadeImpl implements OrderFacade {
         }));
         orderCreateCommand.setRemark(orderReq.getRemark());
         orderCreateCommand.setOutOrderNo(orderReq.getOutOrderNo());
-        OrderCreateRes orderCreateRes = commitOrder.commitOrder(SecurityUtils.getIdentity(), orderCreateCommand, new MemberOrderCreateCommand());
+        OrderCreateRes orderCreateRes = commitOrder.commitOrder(orderCreateCommand, new MemberOrderCreateCommand());
         return TransferUtils.transfer(orderCreateRes, orderCreateRes1 -> {
             ApiOrderRes apiOrderRes = new ApiOrderRes();
             apiOrderRes.setPayState(CommonEnum.YesOrNo.YES);
@@ -189,11 +180,6 @@ public class OrderFacadeImpl implements OrderFacade {
     @Override
     public OrderRelationVO orderRelation(OrderRelationRpcQuery rpcQuery) {
         return queryService.orderRelation(rpcQuery.getOrderNo(), rpcQuery.getSpuId());
-    }
-
-    @Override
-    public void orderChannelPay(OrderChannelPayRpcReq rpcReq) {
-        orderService.orderBalancePay(rpcReq.getIdentity(), rpcReq.getOrderNo());
     }
 
     @Override
