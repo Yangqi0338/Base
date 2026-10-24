@@ -30,7 +30,6 @@ import com.newzkl.platform.base.common.core.redis.aspect.DistributedLock;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.*;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
-import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
@@ -157,7 +156,7 @@ public class CommitOrderImpl implements CommitOrder {
             memberOrderCreateCommand.setStoreId(orderRes.getStoreId());
             memberOrderCreateCommand.setAccountId(SecurityUtils.getAccountId());
             memberOrderCreateCommand.setUserName(SecurityUtils.getUsername());
-            memberOrderCreateCommand.setNickName(SecurityUtils.getNickName());
+            memberOrderCreateCommand.setNickName(SecurityUtils.getInfo().getNickname());
             return doMemberPrePayOrder(orderCreateCommand, memberOrderCreateCommand);
         }
         return null;

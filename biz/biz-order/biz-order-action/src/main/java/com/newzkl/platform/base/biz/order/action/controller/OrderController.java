@@ -64,7 +64,7 @@ public class OrderController {
         MemberOrderCreateCommand memberOrderCreateCommand = Optional.ofNullable(orderCreate.getMemberOrderCreateCommand()).orElse(new MemberOrderCreateCommand());
         memberOrderCreateCommand.setAccountId(SecurityUtils.getAccountId());
         memberOrderCreateCommand.setUserName(SecurityUtils.getUsername());
-        memberOrderCreateCommand.setNickName(SecurityUtils.getNickName());
+        memberOrderCreateCommand.setNickName(SecurityUtils.getInfo().getNickname());
         return PlatformResult.success(commitOrder.createMemberPrePayOrder(orderCreate.getOrderCreateCommand(), memberOrderCreateCommand));
     }
 

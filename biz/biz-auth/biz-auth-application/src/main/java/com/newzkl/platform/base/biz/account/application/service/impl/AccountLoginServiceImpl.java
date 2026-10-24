@@ -14,7 +14,6 @@ import com.newzkl.platform.base.biz.auth.domain.adapt.api.AccountApi;
 import com.newzkl.platform.base.biz.auth.domain.adapt.api.SupplierApi;
 import com.newzkl.platform.base.biz.auth.domain.adapt.api.WxApi;
 import com.newzkl.platform.base.common.ddd.facade.SupplierOutVO;
-import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.biz.auth.domain.adapt.repository.AccountLoginRepository;
 import com.newzkl.platform.base.biz.auth.model.assembler.LoginAssembler;
 import com.newzkl.platform.base.biz.auth.model.oauth.dto.AccountLoginLogDTO;
@@ -38,6 +37,7 @@ import com.newzkl.platform.base.common.ddd.model.constant.AccountErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.auth.AuthEnum;
 import com.newzkl.platform.base.common.core.model.enums.SmsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.vo.AccountInfo;
 import com.newzkl.platform.base.common.ddd.utils.BizUtil;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import jakarta.validation.constraints.NotNull;
@@ -342,12 +342,12 @@ public class AccountLoginServiceImpl implements AccountLoginService {
         AccountEnum.Client client = mainIdentity.getClient();
         // 生成 token: loginId 以 accountId#clientCode 拼接, StpInterface 按 # 切割出两段
         // 早前用数值加法 account.getId() + client.getCode() 会把 client code 当数字累加, 破坏 accountId, 且解析端转 Long 报错
+        AccountInfo accountInfo = TransferUtils.transfer(account, AccountInfo.class);
         StpUtil.login(account.getId() + "#" + client.getCode(), SaLoginConfig
                 .setExtra(TokenConstants.DETAILS_CLIENT, client.getCode())
                 .setExtra(TokenConstants.DETAILS_ACCOUNT_ID, account.getId())
                 .setExtra(TokenConstants.DETAILS_USERNAME, account.getUsername())
-                .setExtra(TokenConstants.DETAILS_PHONE, account.getPhone())
-                .setExtra(TokenConstants.DETAILS_NICKNAME, account.getNickname())
+                .setExtra(TokenConstants.DETAILS_INFO, accountInfo)
                 .setExtra(TokenConstants.DETAILS_UP_ID, account.getInviteAccountId())
                 .setExtra(TokenConstants.DETAILS_IDENTITY, account.getIdentityList())
         );

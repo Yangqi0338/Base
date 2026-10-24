@@ -44,9 +44,9 @@ public interface TokenConstants {
      */
     String DETAILS_PHONE = "phone";
     /**
-     * TOKEN: 用户昵称
+     * TOKEN: 登录账号信息
      */
-    String DETAILS_NICKNAME = "nickname";
+    String DETAILS_INFO = "loginInfo";
     /**
      * TOKEN: 企业角色字段
      */

@@ -40,6 +40,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
+import com.newzkl.platform.base.common.ddd.model.vo.AccountInfo;
 import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
@@ -965,8 +966,10 @@ public class OrderDomainImpl implements OrderDomain {
         order.setOrderState(OrderEnum.State.NEW);
         order.setStoreId(goodsInfo.get(0).getStoreId());
         order.setMemberId(SecurityUtils.getAccountId());
-        orderExt.setMemberName(SecurityUtils.getNickName());
-        orderExt.setMemberPhone(SecurityUtils.getPhone());
+        AccountInfo member = SecurityUtils.getInfo();
+        orderExt.setMemberName(member.getNickname());
+        orderExt.setMemberPhone(member.getPhone());
+        orderExt.setMemberHead(member.getHead());
         order.setCreateTime(now);
         //组装交易单聚合
         OrderRes orderRes = TransferUtils.transfer(order, OrderRes.class);
