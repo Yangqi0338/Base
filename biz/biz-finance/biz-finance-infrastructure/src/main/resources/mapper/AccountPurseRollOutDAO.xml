@@ -9,7 +9,7 @@
         <if test="tripartiteTradeNo != null">
             ,tripartite_trade_no = #{tripartiteTradeNo}
         </if>
-        where id = #{applyId} and tripartite_trade_state = 0
+        where id = #{applyId} and (tripartite_trade_state = 0 or tripartite_trade_state is null)
     </update>
 
     <!-- 转出申请审核 (迁移自 new-scm AccountPurseRollOutDAO.xml 的 rollOutApplyAudit) -->

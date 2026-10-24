@@ -9,6 +9,7 @@ import com.newzkl.platform.base.biz.finance.domain.purse.service.WithdrawDomain;
 import com.newzkl.platform.base.biz.finance.model.assembler.AccountPurseRollOutAssembler;
 import com.newzkl.platform.base.biz.finance.model.purse.req.*;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.*;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
@@ -42,6 +43,8 @@ public class WithdrawDomainImpl implements WithdrawDomain {
         RollOutApplyVO rollOutApplyVO = rollOutAssembler.req2VO(req);
         rollOutApplyVO.setCreatorId(SecurityUtils.getAccountId());
         rollOutApplyVO.setAuditState(AuditEnum.State.AUDITING);
+        // 三方到账态必须显式初始化为「未到账」: alterRollOutTripartiteState 的 where 条件按 0 匹配, 留 NULL 审核通过后回写不到账
+        rollOutApplyVO.setTripartiteTradeState(CommonEnum.YesOrNo.NO);
         withdrawRepository.rollOutApply(rollOutApplyVO);
     }
 

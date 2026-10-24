@@ -21,7 +21,7 @@ import org.dromara.autotable.annotation.mysql.MysqlTypeConstant;
  */
 @EqualsAndHashCode(callSuper = true)
 @Data
-@TableName
+@TableName(autoResultMap = true)
 @TableIndexes({
         @TableIndex(name = "banner_biz_type_enabled_sort", fields = {"bizType", "isEnabled", "sort", "delFlag"})
 })

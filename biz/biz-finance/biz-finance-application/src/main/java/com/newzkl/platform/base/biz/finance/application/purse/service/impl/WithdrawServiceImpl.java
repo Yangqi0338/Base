@@ -76,6 +76,8 @@ public class WithdrawServiceImpl implements WithdrawService {
                     CommonEnum.YesOrNo.YES.getCode(), mockTradeNo);
             HuiFuRollOutRes mockRes = new HuiFuRollOutRes();
             mockRes.setTradeNo(mockTradeNo);
+            mockRes.setRespCode("MOCK_SUCCESS");
+            mockRes.setRespState(CommonEnum.YesOrNo.YES);
             mockRes.setRemark("DEV MOCK: skipped HuiFu rollOut");
             return mockRes;
         }
