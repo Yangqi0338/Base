@@ -90,8 +90,8 @@ public class SpuDomainImpl implements SpuDomain {
         // 构建并保存SPU（包含统计信息）
         SpuDTO spu = buildSpu(spuDTO, true, skuDTOList);
 
-        // 属性直接映射到 SPU（JSON 列）
-        spu.setSpuSaleAttributeList(spuDTO.getSpuSaleAttributeList());
+        // 属性直接映射到 SPU（JSON 列）; 销售属性缺省时按 SKU 聚合
+        spu.setSpuSaleAttributeList(resolveSaleAttributes(spuDTO.getSpuSaleAttributeList(), skuDTOList));
         spu.setSpuParamAttributeList(spuDTO.getSpuParamAttributeList());
 
         // 持久化
@@ -107,6 +107,7 @@ public class SpuDomainImpl implements SpuDomain {
         return spuId;
     }
 
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long spuCreate(SpuDTO spuDTO) {
@@ -116,8 +117,8 @@ public class SpuDomainImpl implements SpuDomain {
         // 构建并保存SPU（包含统计信息）
         SpuDTO spu = buildSpu(spuDTO, false, skuDTOList);
 
-        // 属性直接映射到 SPU（JSON 列）
-        spu.setSpuSaleAttributeList(spuDTO.getSpuSaleAttributeList());
+        // 属性直接映射到 SPU（JSON 列）; 销售属性缺省时按 SKU 聚合
+        spu.setSpuSaleAttributeList(resolveSaleAttributes(spuDTO.getSpuSaleAttributeList(), skuDTOList));
         spu.setSpuParamAttributeList(spuDTO.getSpuParamAttributeList());
 
         // 持久化
@@ -777,6 +778,47 @@ public class SpuDomainImpl implements SpuDomain {
     /**
      * 构建SKU列表
      */
+    /**
+     * 解析 SPU 销售属性 — 入参优先, 为空时按 SKU 销售属性聚合
+     *
+     * <p>SKU 侧每条属性是 name + 单值, 按属性名分组去重后, value 写 JSON 数组串,
+     * 与前端提交及 {@code spu.sale_attribute} JSON 列约定一致 (同 HDH 同步口径)。
+     * 例: 三个 SKU 颜色分别为 黑/白/黑 → {@code {"name":"颜色","value":"[\"黑\",\"白\"]"}}</p>
+     *
+     * @param inputList 提交的 SPU 销售属性, 可为 null
+     * @param skuList   SKU 列表, 可为 null
+     * @return 销售属性列表, 两处均无数据时返回空列表
+     */
+    private List<SpuAttributeVO> resolveSaleAttributes(List<SpuAttributeVO> inputList, List<SkuDTO> skuList) {
+        if (CollUtil.isNotEmpty(inputList)) {
+            return inputList;
+        }
+        if (CollUtil.isEmpty(skuList)) {
+            return Collections.emptyList();
+        }
+        Map<String, Set<String>> nameValueMap = new LinkedHashMap<>();
+        for (SkuDTO sku : skuList) {
+            if (CollUtil.isEmpty(sku.getSaleAttribute())) {
+                continue;
+            }
+            for (SkuSaleAttributeVO attribute : sku.getSaleAttribute()) {
+                if (attribute == null || StrUtil.isBlank(attribute.getName())) {
+                    continue;
+                }
+                nameValueMap.computeIfAbsent(attribute.getName().trim(), key -> new LinkedHashSet<>())
+                        .add(StrUtil.nullToEmpty(attribute.getValue()).trim());
+            }
+        }
+        List<SpuAttributeVO> result = new ArrayList<>();
+        nameValueMap.forEach((name, values) -> {
+            SpuAttributeVO attribute = new SpuAttributeVO();
+            attribute.setName(name);
+            attribute.setValue(JSON.toJSONString(values));
+            result.add(attribute);
+        });
+        return result;
+    }
+
     private List<SkuDTO> buildSkuList(SpuDTO spuDTO) {
         return TransferUtils.transfers(spuDTO.getSkuList(), SkuDTO::new, (c, v) -> {
             v.setSaleAttribute(TransferUtils.transfers(c.getSaleAttribute(), SkuSaleAttributeVO::new));

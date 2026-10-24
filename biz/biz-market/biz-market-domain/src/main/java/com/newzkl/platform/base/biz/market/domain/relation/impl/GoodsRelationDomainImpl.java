@@ -9,6 +9,9 @@ import com.newzkl.platform.base.biz.market.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.GoodsRelationRepository;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.MarketRepository;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.StoreGoodsApi;
+import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.ddd.model.constant.SpuErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
 import com.newzkl.platform.base.common.ddd.spi.GoodsSalesProvider;
 import com.newzkl.platform.base.biz.market.domain.relation.GoodsRelationDomain;
@@ -397,7 +400,7 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
         // 前端传铺货记录主键, 先定位 goods_id, 再按 goods_id + channel_id 删除全部(SPU+SKU)铺货记录
         Long goodsId = storeGoodsApi.queryGoodsIdById(id, channelId);
         if (goodsId == null) {
-            return;
+            throw new BusinessException(SpuErrorCode.NOT_EXIST_OR_STATE_ERROR);
         }
         storeGoodsApi.cancelSelected(goodsId, channelId);
     }

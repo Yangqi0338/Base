@@ -7,7 +7,7 @@ import java.io.Serializable;
 
 
 @Data
-@TableName
+@TableName(autoResultMap = true)
 public class CourseExpandVO implements Serializable {
 
     /**
