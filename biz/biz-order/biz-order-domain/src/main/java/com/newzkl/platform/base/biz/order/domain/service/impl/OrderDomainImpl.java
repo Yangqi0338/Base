@@ -123,6 +123,7 @@ public class OrderDomainImpl implements OrderDomain {
         //已发货信息查询
         List<AlreadyDeliverRes> alreadyDeliverResList;
         Map<Long, AlreadyDeliverRes> alreadyDeliverResMap;
+        List<SkuOrderDTO> skuOrderDTOList;
         if(ObjectUtil.isEmpty(deliverCommand.getDeliverItemCommandList())){
             //整单发货, 订单发货信息查询. 发货参数赋值为指定发货参数
             // D8 fix: 查询时排除CLOSE状态SKU, 避免给已关闭SKU发货
@@ -133,8 +134,9 @@ public class OrderDomainImpl implements OrderDomain {
                 OrderEnum.State.DOWN_RECEIVE,
                 OrderEnum.State.WAIT_DELIVER
             ));
-            alreadyDeliverResList = orderRepository.skuOrderList(tempQuery).getRecords()
-                .stream().map(dto -> TransferUtils.transfer(dto, AlreadyDeliverRes.class)).toList();
+            skuOrderDTOList = orderRepository.skuOrderList(tempQuery).getRecords();
+            alreadyDeliverResList = skuOrderDTOList.stream()
+                .map(dto -> TransferUtils.transfer(dto, AlreadyDeliverRes.class)).toList();
             List<DeliverItemCommand> deliverItemList = TransferUtils.transfers(alreadyDeliverResList, alreadyDeliverRes -> {
                 DeliverItemCommand deliverItemCommand = new DeliverItemCommand();
                 deliverItemCommand.setSkuId(alreadyDeliverRes.getSkuId());
@@ -156,8 +158,9 @@ public class OrderDomainImpl implements OrderDomain {
                 OrderEnum.State.DOWN_RECEIVE,
                 OrderEnum.State.WAIT_DELIVER
             ));
-            alreadyDeliverResList = orderRepository.skuOrderList(tempQuery).getRecords()
-                .stream().map(dto -> TransferUtils.transfer(dto, AlreadyDeliverRes.class)).toList();
+            skuOrderDTOList = orderRepository.skuOrderList(tempQuery).getRecords();
+            alreadyDeliverResList = skuOrderDTOList.stream()
+                .map(dto -> TransferUtils.transfer(dto, AlreadyDeliverRes.class)).toList();
             alreadyDeliverResMap = alreadyDeliverResList.stream().collect(Collectors.toMap(AlreadyDeliverRes::getSkuId, Function.identity()));
         }
         //商品检查
@@ -178,6 +181,8 @@ public class OrderDomainImpl implements OrderDomain {
                 deliverSuccessSkuIdList.add(deliverItemCommand.getSkuId());
             }
         }
+        // 结算配置前置校验: 缺配置的供应商商品订单在收货节点必然失败, 发货时提前拦截
+        checkSupplierSettlementConfig(order, skuOrderDTOList);
         //初始化发货单聚合
         Deliver deliver = new Deliver();
         deliver.init(deliverCommand, orderNo);
@@ -203,6 +208,30 @@ public class OrderDomainImpl implements OrderDomain {
         //返回设置
         deliverRes.setOrderVO(TransferUtils.transfer(order, OrderVO.class));
         return deliverRes;
+    }
+
+    /**
+     * 发货前校验供应商结算配置
+     *
+     * <p>与收货节点同口径: SKU 快照优先, 快照为空回查供应商账期配置, 两者皆空拒绝发货;
+     * 仅供应商商品参与校验, 外部供应链商品不受影响</p>
+     *
+     * @param order 交易单
+     * @param skuOrderList 本次发货涉及的 SKU 订单
+     */
+    private void checkSupplierSettlementConfig(OrderDTO order, List<SkuOrderDTO> skuOrderList) {
+        if (ObjectUtil.isEmpty(skuOrderList) || SpuEnum.ChannelType.SELECTION != channelTypeOf(skuOrderList)) {
+            return;
+        }
+        for (SkuOrderDTO skuOrder : skuOrderList) {
+            if (skuOrder.getSettleOrderType() != null) {
+                continue;
+            }
+            Long supplierId = skuOrder.getSupplierId() != null ? skuOrder.getSupplierId() : order.getSupplierId();
+            if (supplierId == null || supplierApi.settleOrderType(supplierId) == null) {
+                ThrowsException.exception(BaseErrorCode.PARAM, "供应商结算配置异常");
+            }
+        }
     }
 
     /**
