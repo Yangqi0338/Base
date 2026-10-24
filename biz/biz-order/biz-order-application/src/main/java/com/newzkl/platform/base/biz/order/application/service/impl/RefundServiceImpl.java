@@ -2,14 +2,16 @@ package com.newzkl.platform.base.biz.order.application.service.impl;
 
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
-
 import com.newzkl.platform.base.biz.order.application.service.QueryService;
 import com.newzkl.platform.base.biz.order.application.service.RefundService;
-import com.newzkl.platform.base.biz.order.domain.adapt.api.PayApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.LocalMessageApi;
+import com.newzkl.platform.base.biz.order.domain.adapt.api.PayApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.RefundRepository;
-import com.newzkl.platform.base.biz.order.domain.service.*;
+import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
+import com.newzkl.platform.base.biz.order.domain.service.RefundDomain;
+import com.newzkl.platform.base.biz.order.domain.service.SettleDomain;
 import com.newzkl.platform.base.biz.order.model.dto.RefundDTO;
+import com.newzkl.platform.base.biz.order.model.enums.RefundSettleStateEnum;
 import com.newzkl.platform.base.biz.order.model.req.RefundCommand;
 import com.newzkl.platform.base.biz.order.model.req.ReverseSettleCommand;
 import com.newzkl.platform.base.biz.order.model.res.RefundAuditRes;
@@ -17,26 +19,26 @@ import com.newzkl.platform.base.biz.order.model.res.RefundCreateRes;
 import com.newzkl.platform.base.biz.order.model.vo.OrderRes;
 import com.newzkl.platform.base.biz.order.model.vo.RefundItemVO;
 import com.newzkl.platform.base.biz.order.model.vo.RefundSettleStateVO;
-import com.newzkl.platform.base.biz.order.model.enums.RefundSettleStateEnum;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.MemberRefundRes;
+import com.newzkl.platform.base.common.ddd.facade.SellAfterRefundQueryReq;
 import com.newzkl.platform.base.common.ddd.facade.SellAfterRefundReq;
 import com.newzkl.platform.base.common.ddd.model.constant.OrderErrorCode;
-import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.constant.RefundErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.HuifuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
@@ -184,16 +186,13 @@ public class RefundServiceImpl implements RefundService {
         if (StrUtil.isNotBlank(memberRefundRes.getRefundWarnMsg())) {
             throw new PlatformException(OrderErrorCode.REFUND_FAIL, memberRefundRes.getRefundWarnMsg());
         }
-        // 售后修改: 回写第三方退款单号 + MONEY_ING→SUCCESS, 并发布状态变更事件(领域方法内 CAS 命中才发)
-        refundDomain.sellAfterRefundNotify(refund.getId(), refund.getChannelId(), memberRefundRes.getThirdTradeNo());
-        // 退款成功后联动供应商结算: 无单不动作 / 待结算撤销 / 已结算生成次日反向单
-        handleSettleOnRefundPass(refund);
+        if (HuifuEnum.HuiFuResState.P == memberRefundRes.getRefundState()) {
+            markRefundProcessing(refund, memberRefundRes);
+            return;
+        }
+        completeRefund(refund, memberRefundRes.getThirdTradeNo());
         //售后完成消息(occurredAt=退款通过时刻, 供 BI 宽表 eventTime 使用)
         localMessageApi.sendRefundPassMessage(refund, LocalDateTime.now());
-        //SKU订单售后通过通知订单: 统一改 SKU/主单状态并投 order/sku 状态事件
-        if(ObjectUtil.isNotEmpty(refundAuditRes.getSkuOrderNoList())){
-            orderDomain.orderRefundUpdateState(refund.getOrderNo(), refund.getItem());
-        }
     }
 
     /**
@@ -216,14 +215,43 @@ public class RefundServiceImpl implements RefundService {
         if (StrUtil.isNotBlank(memberRefundRes.getRefundWarnMsg())) {
             throw new PlatformException(OrderErrorCode.REFUND_FAIL, memberRefundRes.getRefundWarnMsg());
         }
+        if (HuifuEnum.HuiFuResState.P == memberRefundRes.getRefundState()) {
+            markRefundProcessing(refund, memberRefundRes);
+            return;
+        }
+        completeRefund(refund, memberRefundRes.getThirdTradeNo());
+    }
+
+    /**
+     * 汇付退款处理中: 落三方退款单号, 售后保持退款中, 由退款查询任务推进后续
+     *
+     * @param refund          售后单
+     * @param memberRefundRes 汇付退款受理结果
+     */
+    private void markRefundProcessing(RefundDTO refund, MemberRefundRes memberRefundRes) {
+        RefundDTO refundEdit = new RefundDTO();
+        refundEdit.setId(refund.getId());
+        refundEdit.setOutRefundId(memberRefundRes.getThirdTradeNo());
+        refundRepository.refundUpdate(refundEdit);
+        log.info("汇付退款处理中, 待查询退款结果 refundId={} thirdTradeNo={}",
+                refund.getId(), memberRefundRes.getThirdTradeNo());
+    }
+
+    /**
+     * 退款成功后的售后收尾
+     *
+     * <p>售后单置完成并回写三方退款单号 (CAS 命中才发状态事件) → 供应商结算联动 → SKU/主单售后收敛
+     *
+     * @param refund       售后单
+     * @param thirdTradeNo 三方退款单号
+     */
+    private void completeRefund(RefundDTO refund, String thirdTradeNo) {
         //售后已打款通知
-        refundDomain.sellAfterRefundNotify(refundAuditRes.getRefund().getId(), null, memberRefundRes.getThirdTradeNo());
+        refundDomain.sellAfterRefundNotify(refund.getId(), refund.getChannelId(), thirdTradeNo);
         // 退款成功后联动供应商结算: 无单不动作 / 待结算撤销 / 已结算生成次日反向单
         handleSettleOnRefundPass(refund);
-        //售后完成消息
-
         //SKU订单售后通过通知订单: 统一改 SKU/主单状态并投 order/sku 状态事件
-        if(ObjectUtil.isNotEmpty(refundAuditRes.getSkuOrderNoList())){
+        if (ObjectUtil.isNotEmpty(refund.getItem())) {
             orderDomain.orderRefundUpdateState(refund.getOrderNo(), refund.getItem());
         }
     }
@@ -303,6 +331,30 @@ public class RefundServiceImpl implements RefundService {
         }
         RefundDTO refund = refundAuditRes.getRefund();
         localMessageApi.sendRefundOperationRecord(refund, RefundEnum.State.RECEIVE_WAIT, refund.getRefundState(), RefundEnum.RefundOperateTypeEnum.SUPPLIER_CONFIRM_RECEIPT);
+    }
+
+    @Override
+    public void refundQuery(Long refundId) {
+        RefundDTO refund = refundRepository.refund(refundId);
+        if (Objects.isNull(refund) || RefundEnum.State.MONEY_ING != refund.getRefundState()) {
+            return;
+        }
+        if (StrUtil.isBlank(refund.getOutRefundId())) {
+            log.warn("售后退款缺少三方退款单号, 无法查询退款结果 refundId={}", refundId);
+            return;
+        }
+        SellAfterRefundQueryReq queryReq = new SellAfterRefundQueryReq();
+        queryReq.setThirdTradeNo(refund.getOutRefundId());
+        MemberRefundRes queryRes = balancePayApi.sellAfterRefundQuery(queryReq);
+        if (HuifuEnum.HuiFuResState.F == queryRes.getRefundState()) {
+            // 退款失败保持退款中, 待人工核对处理
+            log.error("汇付退款失败, 售后单保持退款中 refundId={} msg={}", refundId, queryRes.getRefundWarnMsg());
+            return;
+        }
+        if (HuifuEnum.HuiFuResState.S != queryRes.getRefundState()) {
+            return;
+        }
+        completeRefund(refund, refund.getOutRefundId());
     }
 
     @Override

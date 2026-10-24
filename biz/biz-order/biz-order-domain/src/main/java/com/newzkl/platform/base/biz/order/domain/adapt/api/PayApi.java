@@ -43,6 +43,16 @@ public interface PayApi {
      */
     MemberRefundRes sellAfterRefund(SellAfterRefundReq req);
 
+    /**
+     * 售后退款结果查询
+     *
+     * <p>汇付退款受理为处理中时, 按三方退款单号查询退款实际结果
+     *
+     * @param req 查询请求(三方退款单号)
+     * @return 退款结果, 含实际退款状态与警告信息
+     */
+    MemberRefundRes sellAfterRefundQuery(SellAfterRefundQueryReq req);
+
 
     void supplierSettle(SupplierSettleReq req);
 

@@ -166,6 +166,51 @@ abstract class AmountRes {
     }
 
     /**
+     * 扫码交易退款查询返回
+     *
+     * @author KC
+     */
+    @EqualsAndHashCode(callSuper = true)
+    @Data
+    static class RefundQueryRes extends Base.Res {
+
+        /**
+         * 退款全局流水号 String(128) N 示例值：0030default220825182711P099ac1f343f00000
+         */
+        private String org_hf_seq_id;
+
+        /**
+         * 退款请求日期 String(8) N 格式为yyyyMMdd，示例值：20220925
+         */
+        private String org_req_date;
+
+        /**
+         * 退款请求流水号 String(128) N 示例值：202110210012100005
+         */
+        private String org_req_seq_id;
+
+        /**
+         * 退款金额（元） String(14) Y 需保留小数点后两位，示例值：1.00
+         */
+        private String ord_amt;
+
+        /**
+         * 实际退款金额（元） String(14) N 需保留小数点后两位，示例值：1.00
+         */
+        private String actual_ref_amt;
+
+        /**
+         * 交易状态 String(1) N P：处理中；S：成功；F：失败；I：初始
+         */
+        private String trans_stat;
+
+        /**
+         * 退款完成时间 String(14) N 格式yyyyMMddHHmmss；示例值：20091225091010
+         */
+        private String trans_finish_time;
+    }
+
+    /**
      * @author niu
      * @description:
      * @date 2025-08-25 15:25:03

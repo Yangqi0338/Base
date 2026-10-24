@@ -40,6 +40,11 @@ public class PayApiImpl implements PayApi {
     }
 
     @Override
+    public MemberRefundRes sellAfterRefundQuery(SellAfterRefundQueryReq req) {
+        return payFacade.sellAfterRefundQuery(req);
+    }
+
+    @Override
     public void channelSettle(ChannelSettleReq req) {
         payFacade.channelSettle(req);
     }
