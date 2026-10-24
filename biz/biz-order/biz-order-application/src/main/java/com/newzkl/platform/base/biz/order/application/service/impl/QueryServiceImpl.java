@@ -2,7 +2,6 @@ package com.newzkl.platform.base.biz.order.application.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
-import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.application.service.QueryService;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.AccountApi;
@@ -64,36 +63,6 @@ public class QueryServiceImpl implements QueryService {
         //物流信息
         Map<Long, List<DeliverVO>> deliverMap = this.orderDeliverInfo(orderNo);
         this.buildDeliver(deliverMap, orderRes);
-        OrderExt orderExt = Optional.ofNullable(orderRes.getOrderExt()).orElseGet(OrderExt::new);
-        Long memberId = orderRes.getMemberId();
-        Long channelId = orderRes.getChannelId();
-
-        List<Long> storeIds = Collections.singletonList(channelId);
-        List<StoreRPCVO> storeRPCVOS =CollUtil.isNotEmpty(storeIds)? goodsApi.batchQueryStoreInfo(storeIds):Collections.emptyList();
-        if (CollUtil.isNotEmpty(storeRPCVOS)){
-            StoreRPCVO storeRPCVO = storeRPCVOS.get(0);
-            if (storeRPCVO != null){
-                orderRes.setStoreName(storeRPCVO.getName());
-                orderRes.setStoreHead(storeRPCVO.getLogo());
-                orderExt.setStoreName(storeRPCVO.getName());
-                orderExt.setStoreHead(storeRPCVO.getLogo());
-            }
-        }
-
-        List<Long> memberIds = new ArrayList<>();
-        memberIds.add(memberId);
-        memberIds.add(channelId);
-        memberIds = memberIds.stream().distinct().collect(Collectors.toList());
-        List<AccountGroupVO> accountGroupVOS =CollUtil.isNotEmpty(memberIds)? accountApi.listAccountByIds(memberIds):Collections.emptyList();
-        if (CollUtil.isNotEmpty(accountGroupVOS)){
-            Map<Long, AccountGroupVO> accountMap = accountGroupVOS.stream().collect(Collectors.toMap(AccountGroupVO::getId, v -> v));
-            AccountGroupVO memberAccount = accountMap.get(orderRes.getSupplierId());
-            if (memberAccount != null){
-                fillMemberInfo(orderRes, orderExt, memberAccount);
-            }
-        }
-
-        orderRes.setOrderExt(orderExt);
         if (orderRes.getRefundingCount() != null && orderRes.getRefundingCount() > 0) {
             RefundDTO refundDTO = refundRepository.refundByOrderNo(orderNo);
             orderRes.setRefundState(refundDTO.getRefundState());
@@ -145,32 +114,9 @@ public class QueryServiceImpl implements QueryService {
 
         List<String> orderNoList = aggVOList.stream().map(OrderRes::getOrderNo).collect(Collectors.toList());
         Map<String, Map<Long, List<DeliverVO>>> deliverMap = this.orderDeliverInfo(orderNoList);
-        List<Long> memberIds = aggVOList.stream().map(OrderRes::getSupplierId).collect(Collectors.toList());
-        List<Long> storeIds = aggVOList.stream().map(OrderRes::getChannelId).distinct().collect(Collectors.toList());
-        memberIds.addAll(storeIds);
-        memberIds = memberIds.stream().distinct().collect(Collectors.toList());
-        List<AccountGroupVO> accountGroupVOS =CollUtil.isNotEmpty(memberIds)? accountApi.listAccountByIds(memberIds):Collections.emptyList();
-        Map<Long, AccountGroupVO> accountMap = accountGroupVOS.stream().collect(Collectors.toMap(AccountGroupVO::getId, v -> v));
-        List<StoreRPCVO> storeRPCVOS =CollUtil.isNotEmpty(storeIds)? goodsApi.batchQueryStoreInfo(storeIds):Collections.emptyList();
-        Map<Long, StoreRPCVO> storeMap = storeRPCVOS.stream().collect(Collectors.toMap(StoreRPCVO::getId, v -> v));
         // ========== 5. 处理交易单聚合的跨域展示信息 ==========
         for (OrderRes aggVO : aggVOList) {
             String orderNo = aggVO.getOrderNo();
-
-            // 5.2 处理交易单扩展信息
-            OrderExt orderExt = Optional.ofNullable(aggVO.getOrderExt()).orElseGet(OrderExt::new);
-            StoreRPCVO storeRPCVO = storeMap.get(aggVO.getChannelId());
-            if (storeRPCVO != null){
-                aggVO.setStoreName(storeRPCVO.getName());
-                aggVO.setStoreHead(storeRPCVO.getLogo());
-                orderExt.setStoreName(storeRPCVO.getName());
-                orderExt.setStoreHead(storeRPCVO.getLogo());
-            }
-            AccountGroupVO memberAccount = accountMap.get(aggVO.getSupplierId());
-            if (memberAccount != null){
-                fillMemberInfo(aggVO, orderExt, memberAccount);
-            }
-            aggVO.setOrderExt(orderExt);
             // 5.3 处理退款状态
             if (aggVO.getRefundingCount() != null && aggVO.getRefundingCount() > 0) {
                 RefundDTO refundDTO = refundRepository.refundByOrderNo(orderNo);
@@ -282,19 +228,5 @@ public class QueryServiceImpl implements QueryService {
                 }
             }
         }
-    }
-
-    /**
-     * 会员展示信息填充: orderExt 快照 + OrderVO.member 值对象(平铺出参 memberName/memberImg/memberPhone)
-     */
-    private void fillMemberInfo(OrderVO orderVO, OrderExt orderExt, AccountGroupVO memberAccount) {
-        orderExt.setUserName(memberAccount.getPhone());
-        orderExt.setNickName(memberAccount.getNickname());
-        orderExt.setMemberHead(memberAccount.getHead());
-        OrderAccountInfo member = new OrderAccountInfo();
-        member.setName(memberAccount.getNickname());
-        member.setImg(memberAccount.getHead());
-        member.setPhone(memberAccount.getPhone());
-        orderVO.setMember(member);
     }
 }

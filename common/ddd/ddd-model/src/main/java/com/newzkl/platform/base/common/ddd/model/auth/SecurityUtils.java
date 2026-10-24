@@ -72,6 +72,11 @@ public class SecurityUtils {
         return client;
     }
 
+    public static String getPhone() {
+        String s = SecurityContextHolder.get(TokenConstants.DETAILS_PHONE, String.class);
+        return s;
+    }
+
     public static String getUsername() {
         String s = SecurityContextHolder.get(TokenConstants.DETAILS_USERNAME, String.class);
         return s;

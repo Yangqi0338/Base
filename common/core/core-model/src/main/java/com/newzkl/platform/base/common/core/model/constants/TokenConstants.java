@@ -40,6 +40,10 @@ public interface TokenConstants {
      */
     String DETAILS_USERNAME = "username";
     /**
+     * TOKEN: 手机号
+     */
+    String DETAILS_PHONE = "phone";
+    /**
      * TOKEN: 用户昵称
      */
     String DETAILS_NICKNAME = "nickname";

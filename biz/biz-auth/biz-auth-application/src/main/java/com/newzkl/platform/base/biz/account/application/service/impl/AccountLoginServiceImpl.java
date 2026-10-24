@@ -346,6 +346,7 @@ public class AccountLoginServiceImpl implements AccountLoginService {
                 .setExtra(TokenConstants.DETAILS_CLIENT, client.getCode())
                 .setExtra(TokenConstants.DETAILS_ACCOUNT_ID, account.getId())
                 .setExtra(TokenConstants.DETAILS_USERNAME, account.getUsername())
+                .setExtra(TokenConstants.DETAILS_PHONE, account.getPhone())
                 .setExtra(TokenConstants.DETAILS_NICKNAME, account.getNickname())
                 .setExtra(TokenConstants.DETAILS_UP_ID, account.getInviteAccountId())
                 .setExtra(TokenConstants.DETAILS_IDENTITY, account.getIdentityList())

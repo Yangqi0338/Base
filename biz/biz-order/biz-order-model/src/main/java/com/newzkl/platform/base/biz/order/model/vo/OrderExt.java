@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.order.model.vo;
 
-import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.biz.order.model.support.api.order.OrderSkuVO;
 import lombok.Data;
 
@@ -18,9 +17,9 @@ public class OrderExt implements Serializable {
 
     private String storeHead;
 
-    private String userName;
+    private String memberName;
 
-    private String nickName;
+    private String memberPhone;
 
     private String memberHead;
 

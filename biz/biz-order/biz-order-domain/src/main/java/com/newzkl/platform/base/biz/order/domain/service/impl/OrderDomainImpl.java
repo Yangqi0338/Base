@@ -965,8 +965,8 @@ public class OrderDomainImpl implements OrderDomain {
         order.setOrderState(OrderEnum.State.NEW);
         order.setStoreId(goodsInfo.get(0).getStoreId());
         order.setMemberId(SecurityUtils.getAccountId());
-        orderExt.setUserName(SecurityUtils.getUsername());
-        orderExt.setNickName(SecurityUtils.getNickName());
+        orderExt.setMemberName(SecurityUtils.getNickName());
+        orderExt.setMemberPhone(SecurityUtils.getPhone());
         order.setCreateTime(now);
         //组装交易单聚合
         OrderRes orderRes = TransferUtils.transfer(order, OrderRes.class);
@@ -1146,8 +1146,8 @@ public class OrderDomainImpl implements OrderDomain {
         }
         AccountGroupVO memberAccount = accountApi.accountInfo(SecurityUtils.getAccountId());
         if (Objects.nonNull(memberAccount)) {
-            orderExt.setUserName(memberAccount.getPhone());
-            orderExt.setNickName(memberAccount.getNickname());
+            orderExt.setMemberName(memberAccount.getNickname());
+            orderExt.setMemberPhone(memberAccount.getPhone());
         }
         order.setOrderExt(orderExt);
         order.setRefund(CommonEnum.YesOrNo.NO);
