@@ -29,6 +29,8 @@ public class DictEnum {
         LECTURER_CATEGORY_HEAD(1009L, "讲师分类头像"),
         /** 讲师头像 */
         LECTURER_HEAD(1010L, "讲师头像"),
+        /** 区块链配置 */
+        BLOCKCHAIN_CONFIG(1011L, "区块链配置"),
         ;
         private final Long code;
         private final String value;
