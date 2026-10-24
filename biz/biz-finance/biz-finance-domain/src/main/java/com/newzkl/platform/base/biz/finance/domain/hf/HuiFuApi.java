@@ -37,6 +37,13 @@ interface HuiFuApi {
     AmountRes.RefundRes refund(@JSONBody AmountReq.RefundReq req);
 
     /**
+     * 汇付扫码交易退款查询
+     * 退款接口未收到明确状态时，通过本接口查询退款结果
+     */
+    @Post(url = "/v3/trade/payment/scanpay/refundquery")
+    AmountRes.RefundQueryRes refundQuery(@JSONBody AmountReq.RefundQueryReq req);
+
+    /**
      * 汇付取现
      */
     @Post(url = "/v2/trade/settlement/encashment")

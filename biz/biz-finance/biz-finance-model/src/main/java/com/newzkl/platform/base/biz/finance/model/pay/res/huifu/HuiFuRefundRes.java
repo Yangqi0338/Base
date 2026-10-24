@@ -16,4 +16,11 @@ public class HuiFuRefundRes extends TradeBaseRes {
      */
     private Double actualRefundAmount;
 
+    /**
+     * 交易状态: S 成功 / P 处理中 / F 失败
+     *
+     * <p>resp_code 处理成功时实际退款结果以该字段为准</p>
+     */
+    private String transStat;
+
 }

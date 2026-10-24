@@ -232,6 +232,22 @@ public class HuiFuMethod {
     }
 
     /**
+     * 汇付扫码交易退款查询
+     *
+     * <p>退款接口返回处理中或未收到状态时, 按退款全局流水号查询退款实际结果
+     *
+     * @param thirdTradeNo 汇付退款全局流水号
+     * @return 退款结果, 实际退款状态以 trans_stat 为准
+     */
+    public static HuiFuRefundRes refundQuery(String thirdTradeNo) {
+        log.info("退款查询原始数据:{}", thirdTradeNo);
+        RefundQueryReq req = new RefundQueryReq();
+        req.setOrg_hf_seq_id(thirdTradeNo);
+        RefundQueryRes res = api.refundQuery(req);
+        return buildRes(res, HuiFuRefundRes.class);
+    }
+
+    /**
      *
      * 汇付取现
      *

@@ -322,6 +322,33 @@ public class OrderTaskJobHandler {
     }
 
     /**
+     * 售后退款结果查询
+     *
+     * <p>汇付退款受理为处理中时售后单停在退款中, 本 job 查询实际退款结果: 成功才推进售后完成
+     * (打款通知/结算联动/订单收敛), 处理中或失败保持原状等下一轮/人工核对</p>
+     *
+     * @param param job 参数 (未使用)
+     * @return 执行结果
+     */
+    //@Scheduled(cron = "0 0/1 * * * ? ")
+    @XxlJob("refundQuery")
+    public ReturnT<String> refundQuery(String param) {
+        RefundQuery refundQuery = new RefundQuery();
+        refundQuery.setRefundStateList(List.of(RefundEnum.State.MONEY_ING));
+        List<RefundDTO> refundList = refundRepository.page(refundQuery).getRecords();
+        for (RefundDTO refund : refundList) {
+            // 单条失败只记日志, 不中断整批(避免一张脏单卡死所有退款查询)
+            try {
+                refundService.refundQuery(refund.getId());
+            } catch (Exception e) {
+                log.error("售后退款结果查询失败, refundId={}", refund.getId(), e);
+            }
+        }
+        log.info("售后退款结果查询完成, 退款中单数:{}", refundList.size());
+        return new ReturnT<>(SUCCESS);
+    }
+
+    /**
      * 单张售后超时自动同意
      *
      * <p>待渠道商/供应商审核 → 按对应身份自动审核通过; 待确认收货 → 走供应商确认收货全链
