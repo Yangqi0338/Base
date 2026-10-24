@@ -71,7 +71,6 @@ public class OrderDomainImpl implements OrderDomain {
     private final LocalMessageApi localMessageApi;
     private final GoodsApi goodsApi;
     private final PayApi balancePayApi;
-    private final AccountApi accountApi;
     private final FreightDomain freightDomain;
     private final SettleDomain settleDomain;
 
@@ -954,22 +953,7 @@ public class OrderDomainImpl implements OrderDomain {
         OrderDTO order = new OrderDTO();
         order.init(orderCreateCommand, orderId, skuOrderList);
         order.setOrderNo(orderNo);
-        fillIn(order, orderCreateCommand, skuOrderList.get(0));
-        // 快照数据写入 orderExt (合并原 orderSnapVO)
-        OrderExt orderExt = order.getOrderExt();
-        if (orderExt == null) {
-            orderExt = new OrderExt();
-            order.setOrderExt(orderExt);
-        }
-        orderExt.setLocalGoods(data.getLocalGoods());
-        orderExt.setOutGoods(data.getOutGoods());
-        order.setOrderState(OrderEnum.State.NEW);
-        order.setStoreId(goodsInfo.get(0).getStoreId());
-        order.setMemberId(SecurityUtils.getAccountId());
-        AccountInfo member = SecurityUtils.getInfo();
-        orderExt.setMemberName(member.getNickname());
-        orderExt.setMemberPhone(member.getPhone());
-        orderExt.setMemberHead(member.getHead());
+        fillOrderContext(order, data);
         order.setCreateTime(now);
         //组装交易单聚合
         OrderRes orderRes = TransferUtils.transfer(order, OrderRes.class);
@@ -1119,39 +1103,30 @@ public class OrderDomainImpl implements OrderDomain {
     }
 
     /**
-     * 交易单公共字段回填
+     * 交易单上下文与扩展信息回填
      *
-     * <p>SpuOrder 层折叠: 原回填 SpuOrderDTO, 现直接回填 OrderDTO;
-     * 商品维度字段(spuChannelType/supplierId/dealerId/spuName/spuImg)已下沉 sku_order 不再冗余</p>
+     * <p>命令字段、金额汇总与首个 sku 派生字段由 {@link OrderDTO#init} 完成, 此处只补请求上下文与 orderExt</p>
      */
-    private void fillIn(OrderDTO order, OrderCreateCommand orderCreateCommand, SkuOrderVO skuOrder) {
-        order.setOrderType(orderCreateCommand.getOrderType());
-        order.setOutOrderNo(orderCreateCommand.getOutOrderNo());
-        order.setChannelId(orderCreateCommand.getChannelId());
-        order.setSpuId(String.valueOf(skuOrder.getSpuId()));
-        order.setStoreId(skuOrder.getStoreId());
-        order.setOrderState(OrderEnum.State.NEW);
-        order.setShipVO(orderCreateCommand.getShipVO());
-        order.setRemark(orderCreateCommand.getRemark());
+    private void fillOrderContext(OrderDTO order, OrderGoodsCheckV2Res data) {
         order.setOrderStateLog(List.of(OrderEnum.State.NEW));
-        order.setStoreId(SecurityUtils.getAccountId());
-        order.setAccountId(SecurityUtils.getAccountId());
         order.setMemberId(SecurityUtils.getAccountId());
         order.setCloseTime(LocalDateTime.now().plusMinutes(30));
         OrderExt orderExt = new OrderExt();
 
         //查门店信息
-        List<StoreRPCVO> storeRPCVOS = goodsApi.batchQueryStoreInfo(Collections.singletonList(skuOrder.getStoreId()));
+        List<StoreRPCVO> storeRPCVOS = goodsApi.batchQueryStoreInfo(Collections.singletonList(order.getStoreId()));
         if (CollUtil.isNotEmpty(storeRPCVOS)) {
             StoreRPCVO storeRPCVO = storeRPCVOS.get(0);
             orderExt.setStoreHead(storeRPCVO.getLogo());
             orderExt.setStoreName(storeRPCVO.getName());
         }
-        AccountGroupVO memberAccount = accountApi.accountInfo(SecurityUtils.getAccountId());
-        if (Objects.nonNull(memberAccount)) {
-            orderExt.setMemberName(memberAccount.getNickname());
-            orderExt.setMemberPhone(memberAccount.getPhone());
-        }
+        // 商品快照与原 orderSnapVO 合并入 orderExt
+        orderExt.setLocalGoods(data.getLocalGoods());
+        orderExt.setOutGoods(data.getOutGoods());
+        AccountInfo member = SecurityUtils.getInfo();
+        orderExt.setMemberName(member.getNickname());
+        orderExt.setMemberPhone(member.getPhone());
+        orderExt.setMemberHead(member.getHead());
         order.setOrderExt(orderExt);
         order.setRefund(CommonEnum.YesOrNo.NO);
     }
