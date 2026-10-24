@@ -132,6 +132,14 @@ public interface StoreGoodsDomain {
 
     Long queryGoodsIdById(Long id, Long channelId);
 
+    /**
+     * 渠道商取消选品
+     *
+     * <p>上架态或不含虚拟销量的真实销量 sell_num>0 时拒绝</p>
+     *
+     * @param goodsId   spu.id
+     * @param channelId 渠道商账号ID
+     */
     void cancelSelected(Long goodsId, Long channelId);
 
     /**

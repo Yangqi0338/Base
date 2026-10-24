@@ -59,6 +59,7 @@ public interface OrderDAO extends BaseMapper<OrderDO> {
                 .notEmptyEq(OrderDO::getStoreId, orderQuery.getStoreId())
                 .notEmptyIn(OrderDO::getOutOrderNo, orderQuery.getOutOrderNoList())
                 .notEmptyIn(OrderDO::getOrderState, orderQuery.getOrderStateList())
+                .notEmptyEq(OrderDO::getShowDelFlag, orderQuery.getShowDelFlag())
                 .between(OrderDO::getCreateTime, orderQuery.getCreateTime())
                 ;
         return wrapper;

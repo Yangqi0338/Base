@@ -63,4 +63,12 @@ public class InteractionProvider implements InteractionFacade {
     public void validUserCollection(List<Long> storeGoodsIds, Boolean valid) {
         userCollectionService.validUserCollection(storeGoodsIds, valid);
     }
+
+    @Override
+    public int countFollower(Long userId) {
+        if (userId == null) {
+            return 0;
+        }
+        return userFollowDomain.getFollowerCount(userId);
+    }
 }

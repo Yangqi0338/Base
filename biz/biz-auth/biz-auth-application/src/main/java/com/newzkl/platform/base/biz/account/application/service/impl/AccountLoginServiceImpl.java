@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.account.application.service.impl;
 
 import cn.dev33.satoken.stp.SaLoginConfig;
 import cn.dev33.satoken.stp.StpUtil;
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.PhoneUtil;
@@ -347,7 +348,7 @@ public class AccountLoginServiceImpl implements AccountLoginService {
                 .setExtra(TokenConstants.DETAILS_CLIENT, client.getCode())
                 .setExtra(TokenConstants.DETAILS_ACCOUNT_ID, account.getId())
                 .setExtra(TokenConstants.DETAILS_USERNAME, account.getUsername())
-                .setExtra(TokenConstants.DETAILS_INFO, accountInfo)
+                .setExtra(TokenConstants.DETAILS_INFO, JSONUtil.toJsonStr(accountInfo))
                 .setExtra(TokenConstants.DETAILS_UP_ID, account.getInviteAccountId())
                 .setExtra(TokenConstants.DETAILS_IDENTITY, account.getIdentityList())
         );

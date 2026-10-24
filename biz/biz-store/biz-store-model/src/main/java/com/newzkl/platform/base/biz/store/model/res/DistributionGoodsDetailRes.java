@@ -25,6 +25,11 @@ public class DistributionGoodsDetailRes extends BaseRes {
     private Long goodsId;
 
     /**
+     * 商品id
+     */
+    private Long spuId;
+
+    /**
      * 虚拟销量
      */
     private Integer virtualSaleNum;

@@ -38,4 +38,14 @@ public interface InteractionFacade {
      * @param valid         目标有效状态, true=有效, false=无效
      */
     void validUserCollection(List<Long> storeGoodsIds, Boolean valid);
+
+    /**
+     * 统计指定用户的粉丝数
+     *
+     * <p>供 biz-store 门店详情展示粉丝数</p>
+     *
+     * @param userId 被关注者ID
+     * @return 粉丝数, 入参为空返回 0
+     */
+    int countFollower(Long userId);
 }

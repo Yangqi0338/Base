@@ -4,6 +4,7 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.store.application.service.StoreService;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.*;
+import com.newzkl.platform.base.biz.store.domain.store.service.StoreAccountDomain;
 import com.newzkl.platform.base.biz.store.domain.store.service.StoreDomain;
 import com.newzkl.platform.base.biz.store.model.dto.StoreOrderInfo;
 import com.newzkl.platform.base.biz.store.model.req.StoreOrderPayReq;
@@ -36,10 +37,12 @@ import static com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnu
 public class StoreServiceImpl implements StoreService {
 
     private final StoreDomain storeDomain;
+    private final StoreAccountDomain storeAccountDomain;
     private final ChannelApi channelApi;
     private final UserFollowApi userFollowApi;
     private final DistributionApi distributionApi;
     private final PayApi payApi;
+    private final GoodsSeatApi goodsSeatApi;
 
     @Override
     public StoreRes store(Long storeId) {
@@ -47,6 +50,13 @@ public class StoreServiceImpl implements StoreService {
         if (storeVO != null) {
             storeVO.setFanNumber(userFollowApi.countFollower(storeId));
             storeVO.setStoreSaleNum(distributionApi.getStoreTotalSellNum(storeId));
+            storeVO.setTotalCustomers(storeAccountDomain.storeAccountCount(List.of(storeId))
+                    .getOrDefault(storeId, 0));
+            // 商品席位归渠道商账号所有, store.channelId 缺省时与 store.id 同值
+            Long channelId = storeVO.getChannelId() != null ? storeVO.getChannelId() : storeId;
+            GoodsSeatBalanceInfo seatInfo = goodsSeatApi.queryChannelGoodsSeat(channelId);
+            storeVO.setGoodsSlot(seatInfo.getTotal());
+            storeVO.setLeftGoodsSlot(seatInfo.getLeft());
         }
         return storeVO;
     }

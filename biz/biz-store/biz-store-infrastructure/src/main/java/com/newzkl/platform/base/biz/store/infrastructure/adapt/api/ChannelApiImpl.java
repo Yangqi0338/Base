@@ -15,6 +15,7 @@ import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import com.newzkl.platform.base.common.ddd.model.enums.sys.DictEnum;
+import com.newzkl.platform.base.common.ddd.model.vo.AccountInfo;
 import org.springframework.stereotype.Component;
 
 import java.util.Collections;
@@ -48,16 +49,16 @@ public class ChannelApiImpl implements ChannelApi {
     }
 
     @Override
-    public Map<Long, String> channelNameMap(List<Long> channelIdList) {
+    public Map<Long, AccountInfo> channelInfoMap(List<Long> channelIdList) {
         if (CollUtil.isEmpty(channelIdList)) {
             return Collections.emptyMap();
         }
         ChannelRpcQuery query = new ChannelRpcQuery();
         query.setIdList(channelIdList);
         List<ChannelOutVO> channelList = channelFacade.channelList(query);
-        Map<Long, String> nameMap = new HashMap<>(channelList.size());
+        Map<Long, AccountInfo> nameMap = new HashMap<>(channelList.size());
         for (ChannelOutVO channel : channelList) {
-            nameMap.put(channel.getId(), channel.getName());
+            nameMap.put(channel.getId(), TransferUtils.transfer(channel, AccountInfo.class));
         }
         return nameMap;
     }

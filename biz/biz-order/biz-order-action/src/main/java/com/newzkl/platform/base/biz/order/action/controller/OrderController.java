@@ -14,10 +14,12 @@ import com.newzkl.platform.base.biz.order.model.vo.OrderStateCountVO;
 import com.newzkl.platform.base.common.core.logistics.LogisticsCompany;
 import com.newzkl.platform.base.common.core.logistics.LogisticsMethod;
 import com.newzkl.platform.base.common.core.logistics.LogisticsTrack;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.req.CodeCommand;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
+import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
 import com.newzkl.platform.base.common.ddd.facade.PayBaseResult;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
@@ -147,6 +149,23 @@ public class OrderController {
     }
 
     /**
+     * C端删除订单
+     *
+     * <p>仅会员可调用, 按订单号 + 当前会员ID 置 show_del_flag=NO; 只隐藏会员端列表,
+     * 后台/渠道商/供应商与订单状态均不受影响</p>
+     *
+     * @param command 交易单号
+     * @return 空结果
+     */
+    @PostMapping("memberDeleteOrder")
+    @FuncPermission("C端删除订单")
+    @RoleLimit(value = AccountEnum.Identity.MEMBER)
+    public PlatformResult<Void> memberDeleteOrder(@Validated @RequestBody CodeCommand command) {
+        orderDomain.memberDeleteOrder(command.getCode());
+        return PlatformResult.success();
+    }
+
+    /**
      * C端再来一单
      *
      * @param command 订单ID
@@ -250,7 +269,10 @@ public class OrderController {
             ));
         } else if (AccountEnum.Identity.MEMBER == identity) {
             orderQuery.setMemberId(accountId);
-
+            // 会员默认只看未删除订单; 显式传值时不覆盖
+            if (orderQuery.getShowDelFlag() == null) {
+                orderQuery.setShowDelFlag(CommonEnum.YesOrNo.YES);
+            }
         }
 
         return true;
@@ -284,6 +306,8 @@ public class OrderController {
     public PlatformResult<List<OrderStateCountVO>> countState() {
         OrderQuery orderQuery = new OrderQuery();
         orderQuery.setMemberId(SecurityUtils.getAccountId());
+        // 会员状态统计与列表同口径, 排除会员已删除订单
+        orderQuery.setShowDelFlag(CommonEnum.YesOrNo.YES);
         List<OrderStateCountVO> stateCountList = orderService.countOrderState(orderQuery);
         return PlatformResult.success(stateCountList);
     }

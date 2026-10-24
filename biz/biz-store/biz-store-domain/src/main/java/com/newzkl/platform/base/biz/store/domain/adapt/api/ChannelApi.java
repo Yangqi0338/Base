@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.store.domain.adapt.api;
 
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
+import com.newzkl.platform.base.common.ddd.model.vo.AccountInfo;
 
 import java.util.List;
 import java.util.Map;
@@ -23,5 +24,5 @@ public interface ChannelApi {
      * @param channelIdList 渠道商ID列表
      * @return 渠道商ID -> 名称, 查不到的键不在结果中
      */
-    Map<Long, String> channelNameMap(List<Long> channelIdList);
+    Map<Long, AccountInfo> channelInfoMap(List<Long> channelIdList);
 }

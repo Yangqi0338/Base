@@ -380,6 +380,17 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
     }
 
     @Override
+    public int memberDeleteOrder(String orderNo, Long memberId, OrderEnum.State requiredState) {
+        OrderDO update = new OrderDO();
+        update.setShowDelFlag(CommonEnum.YesOrNo.NO);
+        OrderQuery query = new OrderQuery();
+        query.setOrderNo(orderNo);
+        query.setMemberId(memberId);
+        return orderDAO.update(update, orderDAO.getLw(query)
+                .eq(OrderDO::getOrderState, requiredState));
+    }
+
+    @Override
     public void updateOrderShip(String orderNo, ShipVO shipVo) {
         // shipVO 为 @JsonSerializable JSON 列, 须走实体更新触发 autofill 序列化;
         // wrapper.set 不经过 MetaObjectHandler, POJO 会被驱动按二进制序列化导致 JSON 列写入报错

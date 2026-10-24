@@ -134,7 +134,7 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
         // 入参商品ID 为 spu.id; 规格行 goods_id 已是父行主键, 按 spu_id 删整组
         query.setSpuId(goodsId);
         query.setChannelId(channelId);
-        // 取消选品 = 逻辑删除该渠道商该商品的全部铺货记录(SPU+SKU), 无状态与销量限制
+        // 取消选品 = 逻辑删除该渠道商该商品的全部铺货记录(SPU+SKU); 上架/销量校验在 domain 层已拦截
         storeGoodsDAO.delete(storeGoodsDAO.getLw(query));
     }
 

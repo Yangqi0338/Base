@@ -450,6 +450,35 @@ public class OrderDomainImpl implements OrderDomain {
     }
 
     /**
+     * 会员删除订单
+     *
+     * <p>仅已完成(SUCCESS)的订单允许删除; 其余状态一律拒绝, 待支付应先走取消。
+     * 删除只置 show_del_flag=NO 隐藏会员端展示, 不动订单状态与数据;
+     * 订单不存在与不属于当前会员返回同一错误, 避免暴露他人订单</p>
+     *
+     * @param orderNo 交易单号
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void memberDeleteOrder(String orderNo) {
+        Long memberId = SecurityUtils.getAccountId();
+        OrderQuery query = new OrderQuery();
+        query.setOrderNo(orderNo);
+        query.setMemberId(memberId);
+        OrderDTO order = orderRepository.order(query);
+        if (order == null) {
+            throw new PlatformException(OrderErrorCode.NOT_EXISTS);
+        }
+        if (OrderEnum.State.SUCCESS != order.getOrderState()) {
+            throw new PlatformException(BaseErrorCode.CUSTOM, "仅已完成的订单可以删除");
+        }
+        int rows = orderRepository.memberDeleteOrder(orderNo, memberId, OrderEnum.State.SUCCESS);
+        if (rows == 0) {
+            throw new PlatformException(BaseErrorCode.CUSTOM, "仅已完成的订单可以删除");
+        }
+    }
+
+    /**
      * 触发订单状态同步
      *
      * <p>SpuOrder 层折叠: 原中间的 spuOrderId 参数删除, 子层唯一为 sku_order</p>

@@ -38,4 +38,15 @@ public interface GoodsSeatApi {
      * @param joinRecordKey 关联业务键(铺货行主键 storeGoodsId)
      */
     void addChannelGoodsSeat(PurseEnum.User user, Long channelId, Integer num, String joinRecordKey);
+
+    /**
+     * 查询渠道商商品位账户余额
+     *
+     * <p>口径与 {@code /seatPackage/seatPackageStoreVO} 一致: 总数取累计入账
+     * {@code total_amount}, 剩余取当前余额 {@code amount}; 1 分 = 1 席</p>
+     *
+     * @param channelId 渠道商账号ID
+     * @return 席位快照, 账户缺失或入参为空时总/剩余均为 0
+     */
+    GoodsSeatBalanceInfo queryChannelGoodsSeat(Long channelId);
 }
