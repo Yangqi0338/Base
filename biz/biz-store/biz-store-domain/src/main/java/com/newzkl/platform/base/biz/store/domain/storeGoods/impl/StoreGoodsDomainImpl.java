@@ -966,7 +966,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
                 response.setSellNum(apiSpuVO.getSellNum());
 
                 //查询sku详情
-                List<ApiSkuVO> apiSkuVOS = goodsApi.skuList(goodsId);
+                List<ApiSkuVO> apiSkuVOS = goodsApi.skuList(response.getSpuId());
                 //填充sku详情
                 response.setSkuDetailList(TransferUtils.transfers(apiSkuVOS, DistributionGoodsDetailRes.SkuDetail::new));
 
