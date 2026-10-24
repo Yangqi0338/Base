@@ -70,6 +70,8 @@ public class PurseEnum implements Serializable {
         MARKETING(4, false, "营销账户"),
         /** 商品位 */
         GOODS_SEAT(5, false, "商品位"),
+        /** 区块链账户 */
+        BLOCK_CHAIN(6, false, "区块链账户"),
         ;
 
         @EnumValue
@@ -155,6 +157,10 @@ public class PurseEnum implements Serializable {
         AI_TASK_REFUND(24, "AI任务失败返还"),
         /** 供应商反向结算扣款 (已结算后退款冲正, 收益账户允许负形成欠款) */
         SUPPLIER_SETTLE_DEDUCT(25, "供应商反向结算扣款"),
+        /** 上链扣费 */
+        BLOCKCHAIN_DEDUCT(26, "上链扣费"),
+        /** 上链失败返还 */
+        BLOCKCHAIN_REFUND(27, "上链失败返还"),
         ;
 
         @EnumValue
