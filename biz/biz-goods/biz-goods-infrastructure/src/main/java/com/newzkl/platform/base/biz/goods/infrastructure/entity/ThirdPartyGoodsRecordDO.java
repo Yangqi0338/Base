@@ -13,7 +13,7 @@ import java.time.LocalDateTime;
  * 第三方商品同步记录数据对象 (DO)
  */
 @Data
-@TableName
+@TableName(autoResultMap = true)
 public class ThirdPartyGoodsRecordDO extends BaseDO {
 
     /**

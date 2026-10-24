@@ -20,7 +20,7 @@ import org.dromara.mpe.autofill.annotation.JsonSerializable;
  */
 @EqualsAndHashCode(callSuper = true)
 @Data
-@TableName
+@TableName(autoResultMap = true)
 public class LevelDO extends BaseDO {
 
     /**

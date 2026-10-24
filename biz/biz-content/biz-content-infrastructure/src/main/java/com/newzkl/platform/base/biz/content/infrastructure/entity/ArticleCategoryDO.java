@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
  * @author KC
  */
 @Data
-@TableName
+@TableName(autoResultMap = true)
 public class ArticleCategoryDO extends BaseDO {
     /**
      * 分类名称

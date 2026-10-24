@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
  * @author KC
  */
 @Data
-@TableName
+@TableName(autoResultMap = true)
 public class VideoDO extends BaseDO {
 
     /**

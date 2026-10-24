@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
  */
 @EqualsAndHashCode(callSuper = true)
 @Data
-@TableName
+@TableName(autoResultMap = true)
 public class UserLecturerFollowDO extends BaseDO {
 
     /**

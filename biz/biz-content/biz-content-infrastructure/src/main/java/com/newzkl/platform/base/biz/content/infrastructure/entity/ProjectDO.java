@@ -16,7 +16,7 @@ import org.dromara.autotable.annotation.mysql.MysqlTypeConstant;
  */
 @EqualsAndHashCode(callSuper = true)
 @Data
-@TableName
+@TableName(autoResultMap = true)
 public class ProjectDO extends BaseDO {
 
     /**

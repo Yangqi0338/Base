@@ -13,7 +13,7 @@ import org.dromara.autotable.annotation.Index;
  * 席位套餐数据对象 (DO)
  */
 @Data
-@TableName
+@TableName(autoResultMap = true)
 public class SeatPackageDO extends BaseDO {
 
     /**

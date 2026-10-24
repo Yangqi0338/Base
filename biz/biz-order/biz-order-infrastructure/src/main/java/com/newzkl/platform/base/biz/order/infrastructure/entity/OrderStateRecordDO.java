@@ -17,7 +17,7 @@ import org.dromara.mpe.autofill.annotation.JsonSerializable;
  * @since 2026-01-30
  */
 @Data
-@TableName
+@TableName(autoResultMap = true)
 public class OrderStateRecordDO extends BaseDO {
 
     /**

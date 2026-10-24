@@ -15,7 +15,7 @@ import org.dromara.autotable.annotation.Index;
  */
 @EqualsAndHashCode(callSuper = true)
 @Data
-@TableName
+@TableName(autoResultMap = true)
 public class ShipAddressDO extends BaseDO {
 
     /**

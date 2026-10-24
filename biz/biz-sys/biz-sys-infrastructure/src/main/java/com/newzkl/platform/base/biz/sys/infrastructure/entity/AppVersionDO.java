@@ -13,7 +13,7 @@ import org.dromara.autotable.annotation.Index;
  */
 @EqualsAndHashCode(callSuper = true)
 @Data
-@TableName
+@TableName(autoResultMap = true)
 public class AppVersionDO extends BaseDO {
     /**
      * 应用编码

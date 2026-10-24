@@ -9,7 +9,7 @@ import lombok.Data;
  * 商品推荐位数据对象 (DO)
  */
 @Data
-@TableName
+@TableName(autoResultMap = true)
 public class  GoodsRecommendDO extends BaseDO {
 
     /**

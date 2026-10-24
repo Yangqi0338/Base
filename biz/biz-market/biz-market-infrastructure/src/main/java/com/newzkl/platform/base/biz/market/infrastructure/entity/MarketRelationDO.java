@@ -20,7 +20,7 @@ import org.dromara.mpe.autofill.annotation.JsonSerializable;
  */
 @EqualsAndHashCode(callSuper = true)
 @Data
-@TableName
+@TableName(autoResultMap = true)
 public class MarketRelationDO extends BaseCreatorDO {
     /**
      * 目标id (MARKET_GOODS=spu.id, MARKET_CHANNEL=渠道商账户id)
