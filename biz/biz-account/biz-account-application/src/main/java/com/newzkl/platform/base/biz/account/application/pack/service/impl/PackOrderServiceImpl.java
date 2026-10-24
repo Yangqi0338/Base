@@ -171,6 +171,8 @@ public class PackOrderServiceImpl implements PackOrderService {
             apiPayReq.setAccountName(accountInfo.getNickname());
         }
         apiPayReq.setPayType(payReq.getPayType());
+        // 身份落支付单: 回调侧按身份归属
+        apiPayReq.setIdentity(SecurityUtils.getIdentity());
 
         return payApi.packOrderPay(apiPayReq);
     }

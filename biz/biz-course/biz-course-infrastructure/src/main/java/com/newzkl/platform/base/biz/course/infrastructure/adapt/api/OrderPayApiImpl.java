@@ -7,6 +7,7 @@ import com.newzkl.platform.base.biz.finance.facade.PayFacade;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.OrderPayReq;
 import com.newzkl.platform.base.common.ddd.facade.PayBaseResult;
+import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
@@ -42,6 +43,8 @@ public class OrderPayApiImpl implements OrderPayApi {
         req.setAccountId(command.getAccountId());
         req.setAccountName(command.getAccountName());
         req.setPayType(command.getPayType());
+        // 身份落支付单: 回调侧按身份归属
+        req.setIdentity(SecurityUtils.getIdentity());
 
         PayBaseResult result = payFacade.orderPay(req);
 

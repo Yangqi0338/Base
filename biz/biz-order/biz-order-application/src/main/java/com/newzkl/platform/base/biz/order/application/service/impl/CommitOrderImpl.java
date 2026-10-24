@@ -327,6 +327,8 @@ public class CommitOrderImpl implements CommitOrder {
         orderPayReq.setAccountName(SecurityUtils.getUsername());
         orderPayReq.setPayType(payType);
         orderPayReq.setChannelId(order.getChannelId());
+        // 身份落支付单: 回调侧按身份归属订单与支付成功事件
+        orderPayReq.setIdentity(SecurityUtils.getIdentity());
 
         return orderPayReq;
     }

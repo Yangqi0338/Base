@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.finance.action.controller;
 import com.newzkl.platform.base.biz.finance.application.pay.service.CashPayService;
 import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseConfigDomain;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.DictApi;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.constant.FinanceErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
@@ -75,6 +76,8 @@ class PayOrderControllerTest {
     void setUp() {
         SecurityContextHolder.set(TokenConstants.DETAILS_ACCOUNT_ID, ACCOUNT_ID.toString());
         SecurityContextHolder.set(TokenConstants.DETAILS_USERNAME, ACCOUNT_NAME);
+        SecurityContextHolder.set(TokenConstants.DETAILS_IDENTITY,
+                AccountEnum.Identity.CHANNEL.getCode().toString());
         // 默认区间 1~100000 元 = 100~10000000 分, 与旧 FinanceProperties 默认一致
         orderConfigRef.set(orderConfig(100L, 10_000_000L));
         when(dictApi.queryOrderConfig()).thenAnswer(invocation -> orderConfigRef.get());
@@ -204,6 +207,7 @@ class PayOrderControllerTest {
         assertEquals(1000000, req.getPayAmount().getCent());
         assertEquals(ACCOUNT_ID, req.getAccountId());
         assertEquals(ACCOUNT_NAME, req.getAccountName());
+        assertEquals(AccountEnum.Identity.CHANNEL, req.getIdentity());
         assertEquals(PaymentEnum.PayType.WX, req.getPayType());
         assertEquals("采购金", req.getGoodsInfo());
         assertEquals("{\"level\":1}", req.getOrderInfo());
