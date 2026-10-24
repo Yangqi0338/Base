@@ -40,6 +40,16 @@ public interface RefundService {
     void supplierConfirmRefundFreight(Long refundId);
 
     /**
+     * 售后退款结果查询
+     *
+     * <p>汇付退款受理为处理中时, 查询实际退款结果; 仅查询到成功才推进售后完成
+     * (打款通知 / 结算联动 / 订单收敛), 未终态或失败保持退款中
+     *
+     * @param refundId 售后单ID
+     */
+    void refundQuery(Long refundId);
+
+    /**
      * 平台介入裁决
      *
      * <p>通过: 平台介入中 → 退款中, 复用供应商审核通过的打款链 (C 端退款 + 渠道商毛利返还 + 结算联动 + 订单收敛);

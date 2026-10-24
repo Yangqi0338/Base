@@ -30,6 +30,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
@@ -137,6 +138,26 @@ class RefundRepositoryStateTimeTest {
         ArgumentCaptor<RefundDO> captor = ArgumentCaptor.forClass(RefundDO.class);
         verify(refundDAO).update(captor.capture(), any(Wrapper.class));
         assertNotNull(captor.getValue().getStateTime());
+    }
+
+    @Test
+    @DisplayName("仅回写三方退款单号: 状态为空时整行更新, 不走状态机")
+    void refundUpdateWithOutRefundIdOnlyShouldKeepStateNull() {
+        RefundDO current = new RefundDO();
+        current.setId(1L);
+        current.setRefundState(RefundEnum.State.MONEY_ING);
+        when(refundDAO.selectById(1L)).thenReturn(current);
+        when(refundDAO.updateById(any(RefundDO.class))).thenReturn(1);
+
+        RefundDTO refund = new RefundDTO();
+        refund.setId(1L);
+        refund.setOutRefundId("HF-1");
+        refundRepository.refundUpdate(refund);
+
+        ArgumentCaptor<RefundDO> captor = ArgumentCaptor.forClass(RefundDO.class);
+        verify(refundDAO).updateById(captor.capture());
+        assertEquals("HF-1", captor.getValue().getOutRefundId());
+        assertNull(captor.getValue().getRefundState());
     }
 
     /**

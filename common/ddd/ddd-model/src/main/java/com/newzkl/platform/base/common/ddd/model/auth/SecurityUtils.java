@@ -6,9 +6,11 @@ import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.StrUtil;
 import com.newzkl.platform.base.common.core.model.constants.TokenConstants;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.utils.spring.SecurityContextHolder;
 import com.newzkl.platform.base.common.ddd.model.constant.AccountErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.vo.AccountInfo;
 import com.newzkl.platform.base.common.ddd.model.vo.RequestInfo;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
@@ -77,9 +79,9 @@ public class SecurityUtils {
         return s;
     }
 
-    public static String getNickName() {
-        String s = SecurityContextHolder.get(TokenConstants.DETAILS_NICKNAME, String.class);
-        return s;
+    public static AccountInfo getInfo() {
+        String s = SecurityContextHolder.get(TokenConstants.DETAILS_INFO, String.class);
+        return TransferUtils.transfer(s, AccountInfo::new);
     }
 
     public static AccountEnum.Identity getIdentity() {

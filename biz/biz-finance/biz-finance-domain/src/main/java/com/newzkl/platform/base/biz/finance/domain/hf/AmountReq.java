@@ -626,6 +626,50 @@ abstract class AmountReq {
     }
 
     /**
+     * 汇付扫码交易退款查询请求
+     *
+     * @author KC
+     */
+    @EqualsAndHashCode(callSuper = true)
+    @Data
+    static class RefundQueryReq extends Base.Req {
+
+        /**
+         * 退款请求日期 String(8) C 格式为yyyyMMdd；传退款全局流水号时非必填
+         */
+        @Pattern(regexp = "^\\d{8}$", message = "退款请求日期格式必须为yyyyMMdd")
+        private String org_req_date;
+
+        /**
+         * 退款全局流水号 String(128) C 退款请求流水号、退款全局流水号、终端订单号三选一
+         */
+        @Size(max = 128, message = "退款全局流水号长度不能超过128位")
+        private String org_hf_seq_id;
+
+        /**
+         * 退款请求流水号 String(128) C 退款请求流水号、退款全局流水号、终端订单号三选一
+         */
+        @Size(max = 128, message = "退款请求流水号长度不能超过128位")
+        private String org_req_seq_id;
+
+        /**
+         * 终端订单号 String(50) C 退款请求流水号、退款全局流水号、终端订单号三选一
+         */
+        @Size(max = 50, message = "终端订单号长度不能超过50位")
+        private String mer_ord_id;
+
+        /**
+         * 校验退款单号三选一规则
+         */
+        @AssertTrue(message = "org_hf_seq_id、org_req_seq_id、mer_ord_id 必须三选一")
+        public boolean isRefundOrderIdValid() {
+            return StrUtil.isNotBlank(org_hf_seq_id)
+                    || StrUtil.isNotBlank(org_req_seq_id)
+                    || StrUtil.isNotBlank(mer_ord_id);
+        }
+    }
+
+    /**
      * 汇付转出请求
      *
      * @author niu

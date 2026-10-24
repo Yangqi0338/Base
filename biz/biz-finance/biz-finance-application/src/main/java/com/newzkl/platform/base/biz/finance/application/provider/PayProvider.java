@@ -20,6 +20,7 @@ import com.newzkl.platform.base.biz.finance.model.pay.res.TradeOrderInfoRes;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordReq;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.HuifuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -38,6 +39,11 @@ import java.time.LocalDateTime;
 @Slf4j
 @RequiredArgsConstructor
 public class PayProvider implements PayFacade {
+
+    /**
+     * 汇付交易状态: 初始(未终态)
+     */
+    private static final String TRANS_STAT_INIT = "I";
 
     private final PaymentDomain paymentDomain;
     private final AccountPurseDomain purseDomain;
@@ -102,7 +108,8 @@ public class PayProvider implements PayFacade {
             try {
                 HuiFuRefundRes huiFuRefundRes = refund(req, tradeOrderInfoRes.getTradeNo(), tradeOrderInfoRes.getPayTime());
                 refundRes.setThirdTradeNo(huiFuRefundRes.getTripartiteNo());
-                if (!huiFuRefundRes.isSuccess()) {
+                refundRes.setRefundState(resolveThirdRefundState(huiFuRefundRes));
+                if (HuifuEnum.HuiFuResState.F == refundRes.getRefundState()) {
                     refundRes.setRefundWarnMsg(huiFuRefundRes.getRespDesc());
                 }
             } catch (Exception e) {
@@ -128,6 +135,49 @@ public class PayProvider implements PayFacade {
         }
 
         return refundRes;
+    }
+
+    /**
+     * 售后退款结果查询
+     *
+     * <p>退款受理为处理中时, 按退款全局流水号查询实际退款结果; 查询同样返回 resp_code 与 trans_stat,
+     * 状态解析与退款受理保持一致
+     *
+     * @param req 查询请求(三方退款单号)
+     * @return 退款结果, refundState 为实际退款状态
+     */
+    @Override
+    public MemberRefundRes sellAfterRefundQuery(SellAfterRefundQueryReq req) {
+        MemberRefundRes refundRes = new MemberRefundRes();
+        HuiFuRefundRes huiFuRefundRes = HuiFuMethod.refundQuery(req.getThirdTradeNo());
+        refundRes.setRefundState(resolveThirdRefundState(huiFuRefundRes));
+        if (HuifuEnum.HuiFuResState.F == refundRes.getRefundState()) {
+            refundRes.setRefundWarnMsg(huiFuRefundRes.getRespDesc());
+        }
+        return refundRes;
+    }
+
+    /**
+     * 解析汇付退款交易状态
+     *
+     * <p>resp_code 为 00000000 时实际结果以 trans_stat 为准; 00000100(交易正在处理中)未终态,
+     * 与 trans_stat 的处理中/初始一并返回处理中, 交调用方查询退款结果
+     *
+     * @param huiFuRefundRes 汇付退款/退款查询返回
+     * @return S 成功 / P 处理中 / F 失败
+     */
+    private static HuifuEnum.HuiFuResState resolveThirdRefundState(HuiFuRefundRes huiFuRefundRes) {
+        String transStat = huiFuRefundRes.getTransStat();
+        if (HuifuEnum.HuiFuResState.F.name().equals(transStat)) {
+            return HuifuEnum.HuiFuResState.F;
+        }
+        if (HuifuEnum.BizResCode.PROCESSING.getCode().equals(huiFuRefundRes.getRespCode())
+                || HuifuEnum.HuiFuResState.P.name().equals(transStat)
+                || TRANS_STAT_INIT.equals(transStat)) {
+            return HuifuEnum.HuiFuResState.P;
+        }
+        return HuifuEnum.isSuccess(huiFuRefundRes.getRespCode())
+                ? HuifuEnum.HuiFuResState.S : HuifuEnum.HuiFuResState.F;
     }
 
     public HuiFuRefundRes refund(SellAfterRefundReq req, String tradeNo, LocalDateTime tradeDate) {

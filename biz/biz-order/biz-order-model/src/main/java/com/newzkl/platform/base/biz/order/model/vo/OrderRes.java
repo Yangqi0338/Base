@@ -27,4 +27,9 @@ public class OrderRes extends OrderVO {
         this.setShipPhone(phone);
         this.setChannelName(PatternUtil.desensitized(this.getChannelName(), 3, 2));
     }
+
+
+    public Integer getSkuCount(){
+
+    }
 }

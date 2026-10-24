@@ -178,9 +178,14 @@ public class OrderDTO extends BaseDTO {
 		amount.setPayAmount(amount.getTotalAmount());
 		this.amount = amount;
 
+		// 首个 sku 派生主单归属(下单按单 SPU 归属)
+		SkuOrderVO firstSku = skuOrderAmount.isEmpty() ? null : skuOrderAmount.get(0);
+		this.spuId = firstSku == null ? null : String.valueOf(firstSku.getSpuId());
+		this.storeId = firstSku == null ? null : firstSku.getStoreId();
+
 		// SPU 快照: 承接订单来源平台 + 首个 sku 明细的 SPU 信息(当前单 spu 下单)
-		OrderSpuInfo orderSpuInfo = skuOrderAmount.isEmpty() || skuOrderAmount.get(0).getSpuInfo() == null
-				? new OrderSpuInfo() : skuOrderAmount.get(0).getSpuInfo();
+		OrderSpuInfo orderSpuInfo = firstSku == null || firstSku.getSpuInfo() == null
+				? new OrderSpuInfo() : firstSku.getSpuInfo();
 		orderSpuInfo.setPlatformType(orderCreateCommand.getPlatformType());
 		this.supplierId = orderSpuInfo.getSupplierId();
 		this.spuInfoList = List.of(orderSpuInfo);

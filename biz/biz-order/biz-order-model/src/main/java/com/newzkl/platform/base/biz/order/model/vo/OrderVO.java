@@ -67,12 +67,6 @@ public class OrderVO extends BaseRes {
       */
      private List<OrderEnum.State> orderStateLog;
 
-     /**
-      * 会员信息
-      */
-     @JsonUnwrapped(prefix = "member")
-     private OrderAccountInfo member;
-
     /**
      * 门店ID
      */
@@ -146,15 +140,8 @@ public class OrderVO extends BaseRes {
     /**
      * 扩展字段
      */
+    @JsonUnwrapped
     private OrderExt orderExt;
-    /**
-     * 门店名称
-     */
-    private String storeName;
-    /**
-     * 门店头像
-     */
-    private String storeHead;
     /**
      * 是否有售后
      */

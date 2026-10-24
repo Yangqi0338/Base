@@ -10,7 +10,12 @@ import java.io.Serializable;
  * @author KC
  */
 @Data
-public class AccountInfoVO implements Serializable {
+public class AccountInfo implements Serializable {
+
+    /**
+     * 手机号
+     */
+    private String phone;
 
     /**
      * 头像

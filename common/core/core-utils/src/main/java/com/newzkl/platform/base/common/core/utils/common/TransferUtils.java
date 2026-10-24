@@ -33,6 +33,18 @@ public class TransferUtils {
         return d;
     }
 
+    public static <D> D transfer(String s, Supplier<D> supplier) {
+        D d = supplier.get();
+        if (d == null) {
+            return null;
+        }
+        if (s != null) {
+            Object bean = BeanUtil.toBean(s, d.getClass());
+            TransferUtils.transfer(bean, d);
+        }
+        return d;
+    }
+
     public static <S, D> D transfer(S s, Supplier<D> supplier) {
         return transfer(s, supplier, null, null);
     }

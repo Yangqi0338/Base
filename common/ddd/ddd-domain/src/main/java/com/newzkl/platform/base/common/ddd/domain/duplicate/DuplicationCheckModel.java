@@ -23,7 +23,7 @@ public record DuplicationCheckModel(boolean enabled, long time, String message, 
     /**
      * 默认模型, 与 {@link DuplicationCheck} 各属性默认值一致
      */
-    public static final DuplicationCheckModel DEFAULT = new DuplicationCheckModel(true, 1, "请勿重复提交", 2);
+    public static final DuplicationCheckModel DEFAULT = new DuplicationCheckModel(true, 500, "请勿重复提交", 2);
 
     /**
      * 从注解解析模型, 无注解返回 {@link #DEFAULT}

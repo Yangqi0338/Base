@@ -42,7 +42,7 @@ public @interface DuplicationCheck {
      *
      * @return 间隔
      */
-    long time() default 1000;
+    long time() default 500;
 
     /**
      * 重复提交校验提示信息

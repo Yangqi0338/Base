@@ -42,8 +42,6 @@ public class StoreZoneDomainImpl implements StoreZoneDomain {
     @Transactional(rollbackFor = Exception.class)
     public void create(StoreZoneCreateReq req) {
         StoreZone storeZone = TransferUtils.transfer(req, StoreZone::new);
-        storeZone.setCreateId(SecurityUtils.getAccountId());
-        storeZone.setCreateName(SecurityUtils.getNickName());
         storeZone.setZoneCode(BusinessCodeUtil.generate(BusinessType.STORE_SPECIAL_ZONE));
         storeZone.setDataType(StoreZoneEnum.Type.LOCAL);
         storeZone.setPid(0L);

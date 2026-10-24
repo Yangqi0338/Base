@@ -249,7 +249,7 @@ class OrderSupplierAmountTest {
         try (MockedStatic<SecurityUtils> security = mockStatic(SecurityUtils.class)) {
             security.when(SecurityUtils::getAccountId).thenReturn(1L);
             security.when(SecurityUtils::getUsername).thenReturn("tester");
-            security.when(SecurityUtils::getNickName).thenReturn("tester");
+            security.when(SecurityUtils::getInfo).thenReturn("tester");
             return orderDomain.createOrder(data, command);
         }
     }
