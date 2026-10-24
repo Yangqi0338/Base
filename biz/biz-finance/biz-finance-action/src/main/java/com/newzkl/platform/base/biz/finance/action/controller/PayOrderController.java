@@ -148,6 +148,7 @@ public class PayOrderController {
         orderPayReq.setPayAmount(money);
         orderPayReq.setAccountId(SecurityUtils.getAccountId());
         orderPayReq.setAccountName(SecurityUtils.getUsername());
+        orderPayReq.setIdentity(SecurityUtils.getIdentity());
         orderPayReq.setPayType(payType);
         return orderPayReq;
     }
