@@ -52,7 +52,8 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
     public List<Long> getDistributedGoodsIdList(DistributedGoodsRpcQuery rpcQuery) {
         Long channelId = rpcQuery.getChannelId();
         List<StoreGoodsDTO> distributionDetailList = storeGoodsDomain.getDistributionDetailList(channelId, null, true);
-        return CollUtil.map(distributionDetailList, StoreGoodsDTO::getGoodsId, true);
+        // 对外口径为平台商品ID(spu.id); 商品级行 goods_id 已改为自身铺货主键, 必须取 spu_id
+        return CollUtil.map(distributionDetailList, StoreGoodsDTO::getSpuId, true);
     }
 
     @Override

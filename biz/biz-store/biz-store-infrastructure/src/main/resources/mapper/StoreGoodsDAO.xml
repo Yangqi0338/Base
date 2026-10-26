@@ -36,7 +36,7 @@
             resultType="com.newzkl.platform.base.biz.store.model.vo.DistributionCategoryVO">
         SELECT DISTINCT sp.category_id,sp.category_name
         FROM store_goods sd
-        INNER JOIN spu sp ON sd.goods_id = sp.id
+        INNER JOIN spu sp ON sd.spu_id = sp.id
         WHERE sd.store_id = #{storeId}
         AND sd.data_type = 0
         AND sd.state = 0
@@ -67,7 +67,7 @@
     <!-- 随机查询推荐商品列表 (迁移自 new-scm StoreDistributionDAO.xml 的 queryRandomRecommendationDistributions) -->
     <select id="queryRandomRecommendationDistributions"
             resultType="com.newzkl.platform.base.biz.store.model.res.DistributionGoodsDetailRes">
-        SELECT sd.id, sd.goods_id as goodsId, sd.sell_price as sellPrice, sd.sell_num as sellNum,
+        SELECT sd.id, sd.spu_id as goodsId, sd.sell_price as sellPrice, sd.sell_num as sellNum,
                sd.state as state, sd.supplier_price as supplierPrice, sd.goods_info as goodsInfo,
                sd.need_update as needUpdate, sd.up_time as upTime, sd.market_id as marketId,
                sd.unit_price as unitPrice, sd.create_time as createTime, sd.store_id as storeId,
@@ -90,7 +90,7 @@
                t.needUpdate, t.upTime, t.marketId, t.unitPrice, t.createTime, t.storeId, t.channelId,
                t.goodsName, t.goodsPicture, t.virtualSaleNum
         FROM (
-            SELECT sd.id, sd.goods_id as goodsId, sd.sell_price as sellPrice, sd.sell_num as sellNum,
+            SELECT sd.id, sd.spu_id as goodsId, sd.sell_price as sellPrice, sd.sell_num as sellNum,
                    sd.state as state, sd.supplier_price as supplierPrice, sd.goods_info as goodsInfo,
                    sd.need_update as needUpdate, sd.up_time as upTime, sd.market_id as marketId,
                    sd.unit_price as unitPrice, sd.create_time as createTime, sd.store_id as storeId,

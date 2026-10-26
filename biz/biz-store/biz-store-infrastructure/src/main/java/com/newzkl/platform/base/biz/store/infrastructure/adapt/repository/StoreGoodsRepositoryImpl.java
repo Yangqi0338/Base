@@ -96,7 +96,12 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
     @Override
     public StoreGoodsDTO save(StoreGoodsDTO storeGoods) {
         StoreGoodsDO entity = TransferUtils.transfer(storeGoods, StoreGoodsDO.class);
+        // 商品级行由领域层预生成主键(与 goods_id 同值), preInsert 会清空 id, 需保留
+        Long presetId = entity.getId();
         entity.preInsert();
+        if (presetId != null) {
+            entity.setId(presetId);
+        }
         storeGoodsDAO.insert(entity);
         return TransferUtils.transfer(entity, StoreGoodsDTO.class);
     }
@@ -147,7 +152,8 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
         query.setDataType(StoreGoodsEnum.Type.SPU);
         query.setStateList(List.of(StoreGoodsEnum.State.UNLISTED, StoreGoodsEnum.State.PENDING_LISTING));
         query.setStoreId(storeId);
-        query.setGoodsIds(uniqueGoodsIdList);
+        // 入参商品ID 为 spu.id; 商品级行 goods_id 已是自身铺货主键, 按 spu_id 过滤
+        query.setSpuIdList(uniqueGoodsIdList);
         query.setSellNum(0);
         // 对齐 new-scm countDeletableGoods: 仅统计 data_type=0 且符合删除条件的商品级记录数
         return storeGoodsDAO.selectCount(storeGoodsDAO.getLw(query));
@@ -240,8 +246,9 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
         StoreGoodsQuery query = new StoreGoodsQuery();
         query.setChannelId(channelId);
         query.setDataType(StoreGoodsEnum.Type.SPU);
-        query.setGoodsIds(goodsIds);
-        return listOneField(storeGoodsDAO, storeGoodsDAO.getLw(query), StoreGoodsDO::getGoodsId);
+        // 入参为 spu.id; 回参同样取 spu_id, 不能再用 goods_id(商品级行已改为自身主键)
+        query.setSpuIdList(goodsIds);
+        return listOneField(storeGoodsDAO, storeGoodsDAO.getLw(query), StoreGoodsDO::getSpuId);
     }
 
     @Override
