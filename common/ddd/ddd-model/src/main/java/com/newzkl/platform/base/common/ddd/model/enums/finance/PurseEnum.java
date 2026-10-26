@@ -44,6 +44,19 @@ public class PurseEnum implements Serializable {
                     .orElse(null);
         }
 
+        /**
+         * 通过 code 获取枚举实例
+         *
+         * @param code 客户类型码
+         * @return 枚举实例 (未知码返回 null)
+         */
+        public static User getByCode(Integer code) {
+            return Arrays.stream(values())
+                    .filter(it -> it.getCode().equals(code))
+                    .findFirst()
+                    .orElse(null);
+        }
+
         @Override
         public String getValue() {
             return identity.getValue();
