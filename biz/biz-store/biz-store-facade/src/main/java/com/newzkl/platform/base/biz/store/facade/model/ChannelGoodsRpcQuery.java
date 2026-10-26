@@ -21,19 +21,19 @@ public class ChannelGoodsRpcQuery implements Serializable {
     /**
      * 商品ID集合
      */
-    private List<Long> goodsIdList;
+    private List<Long> spuIdList;
 
     /**
      * 按渠道商与商品ID集合构造
      *
      * @param channelId 目标渠道商账号ID
-     * @param goodsIdList 商品ID集合
+     * @param spuIdList 商品ID集合
      * @return 查询入参
      */
-    public static ChannelGoodsRpcQuery of(Long channelId, List<Long> goodsIdList) {
+    public static ChannelGoodsRpcQuery of(Long channelId, List<Long> spuIdList) {
         ChannelGoodsRpcQuery query = new ChannelGoodsRpcQuery();
         query.setChannelId(channelId);
-        query.setGoodsIdList(goodsIdList);
+        query.setSpuIdList(spuIdList);
         return query;
     }
 }

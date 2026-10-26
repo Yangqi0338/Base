@@ -694,6 +694,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         storeGoods.setChannelId(channelId);
         storeGoods.setState(StoreGoodsEnum.State.PENDING_LISTING);
         storeGoods.setSupplierPrice(distributionGoodsInfoVO.getSellPrice());
+        storeGoods.setSellPrice(Money.ZERO);
         storeGoods.setUpTime(LocalDateTime.now());
     }
 
@@ -972,7 +973,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         if (channelId == null || CollUtil.isEmpty(goodsIdList)) {
             return Collections.emptyList();
         }
-        List<Long> existIds = storeGoodsRepository.queryChannelExistGoodsIds(channelId, goodsIdList);
+        List<Long> existIds = storeGoodsRepository.queryChannelExistSpuIdList(channelId, goodsIdList);
         return goodsIdList.stream()
                 .filter(Objects::nonNull)
                 .distinct()
@@ -982,7 +983,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
 
     @Override
     public List<Long> queryChannelExistGoodsIds(Long channelId, List<Long> goodsIdList) {
-        return storeGoodsRepository.queryChannelExistGoodsIds(channelId, goodsIdList);
+        return storeGoodsRepository.queryChannelExistSpuIdList(channelId, goodsIdList);
     }
 
     @Override

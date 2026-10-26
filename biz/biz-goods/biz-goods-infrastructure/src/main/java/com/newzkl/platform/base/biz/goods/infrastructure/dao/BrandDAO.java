@@ -30,8 +30,7 @@ public interface BrandDAO extends BaseMapper<BrandDO> {
         return new BaseLambdaQueryWrapper<>(BrandDO.class)
                 .notEmptyIn(BrandDO::getId, query.getIdList())
                 .notEmptyLike(BrandDO::getName, query.getName())
-                .findInSet(BrandDO::getCategoryIdList,
-                        query.getCategoryId() == null ? null : String.valueOf(query.getCategoryId()))
+                .notEmptyLike(BrandDO::getCategoryIdList, query.getCategoryId())
                 ;
     }
 

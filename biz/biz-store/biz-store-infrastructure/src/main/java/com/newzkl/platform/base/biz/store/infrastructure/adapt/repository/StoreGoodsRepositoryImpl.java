@@ -222,14 +222,14 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
     }
 
     @Override
-    public List<Long> queryChannelExistGoodsIds(Long channelId, List<Long> goodsIds) {
-        if (channelId == null || CollUtil.isEmpty(goodsIds)) {
+    public List<Long> queryChannelExistSpuIdList(Long channelId, List<Long> spuIdList) {
+        if (channelId == null || CollUtil.isEmpty(spuIdList)) {
             return new ArrayList<>();
         }
         StoreGoodsQuery query = new StoreGoodsQuery();
         query.setChannelId(channelId);
         query.setDataType(StoreGoodsEnum.Type.SPU);
-        query.setGoodsIds(goodsIds);
+        query.setSpuIdList(spuIdList);
         return listOneField(storeGoodsDAO, storeGoodsDAO.getLw(query), StoreGoodsDO::getSpuId);
     }
 
