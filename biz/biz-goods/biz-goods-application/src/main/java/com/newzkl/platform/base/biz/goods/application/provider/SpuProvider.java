@@ -82,6 +82,8 @@ public class SpuProvider implements ISpuFacade {
         ApiSpuVO apiSpuVO = TransferUtils.transfer(spuVO.getExpand(), ApiSpuVO::new);
         TransferUtils.transfer(spuVO, apiSpuVO);
         apiSpuVO.setSaleState(CommonEnum.YesOrNo.getByBool(SpuEnum.State.SALE == spuVO.getState()));
+        apiSpuVO.setSaleAttributeList(TransferUtils.transfers(spuVO.getSpuSaleAttributeList(), ApiSpuAttributeVO.class));
+        apiSpuVO.setParamAttributeList(TransferUtils.transfers(spuVO.getSpuParamAttributeList(), ApiSpuAttributeVO.class));
         return apiSpuVO;
     }
 

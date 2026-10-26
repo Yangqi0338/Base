@@ -33,6 +33,7 @@ import com.newzkl.platform.base.common.ddd.model.constant.MarketErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
+import com.newzkl.platform.base.common.ddd.model.vo.AccountInfo;
 import com.newzkl.platform.base.common.ddd.spi.GoodsSalesProvider;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -354,8 +355,10 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
                 .filter(Objects::nonNull)
                 .distinct()
                 .toList();
-        Map<Long, String> channelNameMap = channelApi.channelNameMap(channelIdList);
-        resPage.getRecords().forEach(res -> res.setChannelName(channelNameMap.get(res.getChannelId())));
+
+        Map<Long, AccountInfo> channelInfoMap = channelApi.channelInfoMap(channelIdList);
+        resPage.getRecords().forEach(res -> res.setChannel(channelInfoMap.get(res.getChannelId())));
+
         // 回填品牌/分类信息 (brandId/brandName/categoryId/categoryName 取自 SPU, 批量一次 RPC)
         List<Long> spuIdList = resPage.getRecords().stream()
                 .map(StoreGoodsRes::getSpuId)
@@ -474,7 +477,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         StoreGoodsQuery query = new StoreGoodsQuery();
         query.setChannelId(channelId);
         // goodsId 为平台商品ID(spu.id); 规格行 goods_id 指向父行主键, 按 spu_id 取整组
-        query.setSpuId(goodsId);
+        query.setGoodsId(goodsId);
         if (isSpu) {
             query.setDataType(StoreGoodsEnum.Type.SPU);
         } else {
@@ -940,7 +943,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             // 字段名不同(state → goodsState)且出参为枚举: 不能依赖同名 Bean 拷贝, 必须显式映射
             response.setGoodsState(distributionDetailList.get(0).getState());
             //查询spu详情
-            ApiSpuVO apiSpuVO = goodsApi.spu(goodsId);
+            ApiSpuVO apiSpuVO = goodsApi.spu(response.getSpuId());
             if (apiSpuVO != null) {
                 //填充spu详情
                 response.setGoodsName(apiSpuVO.getName());
@@ -963,7 +966,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
                 response.setSellNum(apiSpuVO.getSellNum());
 
                 //查询sku详情
-                List<ApiSkuVO> apiSkuVOS = goodsApi.skuList(goodsId);
+                List<ApiSkuVO> apiSkuVOS = goodsApi.skuList(response.getSpuId());
                 //填充sku详情
                 response.setSkuDetailList(TransferUtils.transfers(apiSkuVOS, DistributionGoodsDetailRes.SkuDetail::new));
 
@@ -1011,8 +1014,26 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         return storeGoodsRepository.queryGoodsIdById(id, channelId);
     }
 
+    /**
+     * 取消选品
+     *
+     * <p>该渠道商该商品(SPU+SKU 全部铺货行)任一处于上架态或真实销量 sell_num>0 即拒绝,
+     * 虚拟销量 virtual_sale_num 不参与判定; 错误文案统一, 不暴露具体销量</p>
+     *
+     * @param goodsId   spu.id
+     * @param channelId 渠道商账号ID
+     */
     @Override
     public void cancelSelected(Long goodsId, Long channelId) {
+        StoreGoodsQuery query = new StoreGoodsQuery();
+        query.setSpuId(goodsId);
+        query.setChannelId(channelId);
+        boolean blocked = storeGoodsRepository.queryDistributionsList(query).stream()
+                .anyMatch(row -> StoreGoodsEnum.State.LISTED == row.getState()
+                        || (row.getSellNum() != null && row.getSellNum() > 0));
+        if (blocked) {
+            throw new PlatformException(BaseErrorCode.CUSTOM, "商品已上架或有销量，无法取消选品");
+        }
         storeGoodsRepository.cancelSelected(goodsId, channelId);
     }
 

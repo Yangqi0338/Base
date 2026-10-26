@@ -11,7 +11,7 @@ import lombok.Data;
  * @author fang
  */
 @Data
-@TableName
+@TableName(autoResultMap = true)
 public class StoreCategoryDO extends BaseDO {
 
     /**

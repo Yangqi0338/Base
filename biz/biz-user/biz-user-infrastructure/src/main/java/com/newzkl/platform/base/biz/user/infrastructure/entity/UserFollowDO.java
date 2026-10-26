@@ -15,7 +15,7 @@ import org.dromara.autotable.annotation.enums.IndexTypeEnum;
  */
 @EqualsAndHashCode(callSuper = true)
 @Data
-@TableName
+@TableName(autoResultMap = true)
 @TableIndexes({
         @TableIndex(name = "key", type = IndexTypeEnum.UNIQUE, fields = {"followerId", "followingId", "delFlag"}),
 })

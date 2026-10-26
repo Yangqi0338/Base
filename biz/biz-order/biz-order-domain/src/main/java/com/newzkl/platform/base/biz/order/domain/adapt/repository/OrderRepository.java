@@ -187,6 +187,19 @@ public interface OrderRepository {
     Integer orderCount(OrderQuery orderQuery);
 
     /**
+     * 会员删除订单
+     *
+     * <p>按交易单号 + 会员ID + 要求状态 置 show_del_flag=NO, 只影响会员端查询;
+     * 条件更新带状态约束, 防止校验后订单状态变化仍被删除</p>
+     *
+     * @param orderNo       交易单号
+     * @param memberId      会员账号ID
+     * @param requiredState 允许删除的前置订单状态
+     * @return 影响行数, 0 表示订单不存在、不属于该会员或状态不符
+     */
+    int memberDeleteOrder(String orderNo, Long memberId, OrderEnum.State requiredState);
+
+    /**
      * 按交易单ID查物流列表
      *
      * @param orderNo 交易单ID(物流表列名 spu_order_id 存 orderId 值)

@@ -177,4 +177,10 @@ public class OrderQuery extends BizPageQuery {
      * 结算发送状态
      */
     private CommonEnum.YesOrNo settleSendStatus;
+
+    /**
+     * 会员删除标记
+     * @ext YES 未删除, NO 会员已删除; 会员端查询默认带 YES
+     */
+    private CommonEnum.YesOrNo showDelFlag;
 }

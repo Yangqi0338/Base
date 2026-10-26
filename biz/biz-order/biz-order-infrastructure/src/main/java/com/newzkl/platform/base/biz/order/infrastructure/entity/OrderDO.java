@@ -15,6 +15,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum
 import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import org.dromara.autotable.annotation.ColumnDefault;
 import org.dromara.autotable.annotation.Index;
 import org.dromara.autotable.annotation.OldColumnName;
 import org.dromara.autotable.annotation.TableIndex;
@@ -182,6 +183,13 @@ public class OrderDO extends BaseDO {
      * 是否有售后
      */
     private CommonEnum.YesOrNo refund;
+
+    /**
+     * 会员删除标记
+     * @ext YES 显示(未删除), NO 会员已删除; 仅隐藏会员端查询, 后台/渠道商/供应商仍可见
+     */
+    @ColumnDefault("1")
+    private CommonEnum.YesOrNo showDelFlag;
 
     /**
      * 订单拓展信息

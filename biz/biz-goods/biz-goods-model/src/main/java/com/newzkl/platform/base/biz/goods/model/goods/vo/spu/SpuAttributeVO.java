@@ -1,37 +1,35 @@
 package com.newzkl.platform.base.biz.goods.model.goods.vo.spu;
 
-import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
-import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import jakarta.validation.constraints.NotEmpty;
 import lombok.Data;
 
+import java.io.Serializable;
+
 /**
- * spu属性
+ * SPU 属性 (销售属性 / 参数属性共用)
+ *
+ * <p>并入 {@code spu.sale_attribute} / {@code spu.param_attribute} JSON 列后只保留
+ * {@code name} + {@code value}: 原 {@code id}/{@code spuId}/{@code type} 脱离旧
+ * {@code spu_attribute} 表后无归属意义, {@code BaseRes} 审计字段也不再随属性下发。
+ * 存量 JSON 里的多余 key 由读侧忽略。</p>
+ *
  * @author fang
  */
 @Data
-public class SpuAttributeVO extends BaseRes {
-     /**
-     * ID (查询)
+public class SpuAttributeVO implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * 属性名称
      */
-     private Long id;
-     /**
-     * spuId (查询)
+    @NotEmpty
+    private String name;
+
+    /**
+     * 属性值
+     * @ext 销售/参数属性统一 JSON 数组串, 如 {@code ["黑色","白色"]}
      */
-     private Long spuId;
-     /**
-     * 类型 0:销售属性 1:参数属性 (查询)
-     */
-     private SpuEnum.SpuAttributeType type;
-     /**
-     * 名称
-     */
-     @NotEmpty
-     private String name;
-     /**
-     * 手动添加规格或参数的值，参数单值
-      * 参数属性示例: ["黑色","白色"]
-     */
-     @NotEmpty
-     private String value;
+    @NotEmpty
+    private String value;
 }

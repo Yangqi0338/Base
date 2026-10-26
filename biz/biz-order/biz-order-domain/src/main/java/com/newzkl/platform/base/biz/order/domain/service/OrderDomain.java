@@ -74,6 +74,17 @@ public interface OrderDomain {
     void channelCancelOrder(String orderNo, String cancelReason);
 
     /**
+     * 会员删除订单
+     *
+     * <p>仅已完成(SUCCESS)订单允许删除; 其余状态(含待支付)拒绝, 待支付应走取消。
+     * 删除仅置 show_del_flag=NO 隐藏会员端展示, 不删数据、不改订单状态;
+     * 订单不存在或不属于当前会员时抛未找到, 不区分两种情形</p>
+     *
+     * @param orderNo 交易单号
+     */
+    void memberDeleteOrder(String orderNo);
+
+    /**
      * 订单状态巡检变更
      *
      * <p>SpuOrder 层折叠: 原 {@code tripSpuOrderChange} 中间的 spuOrderId 参数删除,

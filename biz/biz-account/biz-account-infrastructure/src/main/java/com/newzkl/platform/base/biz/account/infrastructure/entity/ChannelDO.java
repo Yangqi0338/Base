@@ -13,7 +13,7 @@ import lombok.Data;
  * @author fang
  */
 @Data
-@TableName
+@TableName(autoResultMap = true)
 public class ChannelDO extends BaseDO {
     /**
      * 名称

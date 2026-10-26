@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
  */
 @EqualsAndHashCode(callSuper = true)
 @Data
-@TableName
+@TableName(autoResultMap = true)
 public class IdGeneratorDO extends BaseIdDO {
     /**
      * 发号器 key(= BusinessType.name())

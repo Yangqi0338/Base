@@ -80,7 +80,8 @@ public interface StoreGoodsRepository {
     /**
      * 渠道商取消选品
      *
-     * <p>按商品ID + 渠道商逻辑删除该商品的全部铺货记录(含SPU与SKU级), 无状态与销量限制</p>
+     * <p>按商品ID + 渠道商逻辑删除该商品的全部铺货记录(含SPU与SKU级); 上架/销量校验由
+     * {@code StoreGoodsDomain#cancelSelected} 先行拦截</p>
      *
      * @param goodsId   商品ID
      * @param channelId 渠道商账号ID

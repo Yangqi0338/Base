@@ -23,7 +23,7 @@ import java.time.LocalDateTime;
  */
 @EqualsAndHashCode(callSuper = true)
 @Data
-@TableName
+@TableName(autoResultMap = true)
 @TableIndexes({
         // 手机号查询(注册判重/登录/改绑)恒带端, phone 置最左以命中组合索引并覆盖单列手机号查询
         @TableIndex(name = "phone_client", fields = {"phone", "client"})

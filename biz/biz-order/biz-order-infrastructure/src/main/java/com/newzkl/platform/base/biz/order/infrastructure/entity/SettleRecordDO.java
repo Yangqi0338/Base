@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
 * @author fang
 */
 @Data
-@TableName
+@TableName(autoResultMap = true)
 public class SettleRecordDO extends BaseDO {
 	/**
 	 * 结算单号

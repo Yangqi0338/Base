@@ -246,11 +246,26 @@ public class AccountServiceImpl implements AccountService {
             throw new PlatformException(AccountErrorCode.EXIST_USERNAME);
         }
 
+        // 员工建号: 同手机号已有非 ADMIN 端账号且无 ADMIN 端账号时, 复用其 id
+        // account 主键为 (id, client), 同一自然人跨端共享唯一 id, 不另生成第二 id
+        Long reuseAccountId = null;
+        if (AccountEnum.Identity.EMP == identity) {
+            AccountQuery phoneQuery = new AccountQuery();
+            phoneQuery.setPhone(req.getPhone());
+            List<AccountVO> samePhoneAccountList = accountRepository.accountList(phoneQuery);
+            reuseAccountId = samePhoneAccountList.stream()
+                    .filter(it -> AccountEnum.Client.ADMIN != it.getClient())
+                    .map(AccountVO::getId)
+                    .findFirst()
+                    .orElse(null);
+        }
+
         // 落 account: 登录账号缺省用手机号, 拿回自增 id
         IdentityRegisterRpcReq rpcReq = accountAssembler.register2RpcReq(req);
         rpcReq.setIdentity(identity);
         rpcReq.setClient(identity.getClient());
         rpcReq.setUsername(StrUtil.blankToDefault(req.getUsername(), req.getPhone()));
+        rpcReq.setId(reuseAccountId);
         AccountVO account = accountDomain.register(rpcReq);
 
         // 角色初始化: 组装身份初始化参数并分发到对应角色策略(含账号-角色绑定)

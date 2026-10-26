@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
+import com.newzkl.platform.base.common.ddd.model.vo.AccountInfo;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -125,7 +126,8 @@ public class StoreGoodsRes extends BaseRes {
     /**
      * 渠道商名称
      */
-    private String channelName;
+    @JsonUnwrapped(prefix = "channel")
+    private AccountInfo channel;
 
     /**
      * 品牌ID

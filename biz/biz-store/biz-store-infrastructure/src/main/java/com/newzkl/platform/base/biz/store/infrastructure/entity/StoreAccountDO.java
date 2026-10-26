@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
  * 门店客户表
  */
 @Data
-@TableName
+@TableName(autoResultMap = true)
 public class StoreAccountDO extends BaseDO {
 
     /**

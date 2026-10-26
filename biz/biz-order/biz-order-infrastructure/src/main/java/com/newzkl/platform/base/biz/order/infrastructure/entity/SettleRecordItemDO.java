@@ -16,7 +16,7 @@ import org.dromara.autotable.annotation.Index;
  * @author fang
  */
 @Data
-@TableName
+@TableName(autoResultMap = true)
 public class SettleRecordItemDO extends BaseDO {
     /**
      * 结算记录ID

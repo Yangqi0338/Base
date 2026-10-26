@@ -55,9 +55,42 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
     private final SpuDAO spuDAO;
     private final SkuDAO skuDAO;
 
+    /**
+     * DTO → DO: 属性列表落 JSON 列
+     *
+     * <p>模型侧字段名为 {@code spuSaleAttributeList}/{@code spuParamAttributeList},
+     * 实体侧为 {@code saleAttribute}/{@code paramAttribute}, 同名拷贝接不上, 必须显式映射。
+     * null 语义: null=不改(MP 不写 null 列), 空 List=清空</p>
+     *
+     * @param spu SPU 操作对象
+     * @return 实体
+     */
+    private static SpuDO toDO(SpuDTO spu) {
+        SpuDO spuDO = TransferUtils.transfer(spu, SpuDO::new);
+        spuDO.setSaleAttribute(spu.getSpuSaleAttributeList());
+        spuDO.setParamAttribute(spu.getSpuParamAttributeList());
+        return spuDO;
+    }
+
+    /**
+     * DO → DTO: JSON 属性列回填模型字段
+     *
+     * @param spuDO SPU 实体, 可为 null
+     * @return 操作对象, 入参为 null 时返回 null
+     */
+    private static SpuDTO toDTO(SpuDO spuDO) {
+        if (spuDO == null) {
+            return null;
+        }
+        SpuDTO spuDTO = TransferUtils.transfer(spuDO, SpuDTO.class);
+        spuDTO.setSpuSaleAttributeList(spuDO.getSaleAttribute());
+        spuDTO.setSpuParamAttributeList(spuDO.getParamAttribute());
+        return spuDTO;
+    }
+
     @Override
     public Long spuSave(SpuDTO spu) {
-        SpuDO spuDO = TransferUtils.transfer(spu, SpuDO::new);
+        SpuDO spuDO = toDO(spu);
         spuDO.preInsert();
         spuDAO.insert(spuDO);
         return spuDO.getId();
@@ -65,20 +98,19 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
 
     @Override
     public SpuDTO detail(Long id) {
-        SpuDO spuDO = spuDAO.selectById(id);
-        return TransferUtils.transfer(spuDO, SpuDTO.class);
+        return toDTO(spuDAO.selectById(id));
     }
 
     @Override
     public int spuUpdate(SpuDTO spu) {
-        SpuDO spuDO = TransferUtils.transfer(spu, SpuDO::new);
+        SpuDO spuDO = toDO(spu);
         spuDO.preUpdate();
         return spuDAO.updateById(spuDO);
     }
 
     @Override
     public int spuAuditStateEdit(SpuDTO spu, List<AuditEnum.State> expectAuditStateList, boolean clearLastRefuseReason) {
-        SpuDO spuDO = TransferUtils.transfer(spu, SpuDO::new);
+        SpuDO spuDO = toDO(spu);
         spuDO.preUpdate();
         // 条件更新: where id + audit_state in (期望态), 实现审核态乐观跃迁
         LambdaUpdateWrapper<SpuDO> updateWrapper = Wrappers.<SpuDO>lambdaUpdate()
@@ -98,12 +130,12 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
 
     @Override
     public SpuDTO detail(SpuQuery spuQuery) {
-        return TransferUtils.transfer(getOne(spuDAO, spuDAO.getLw(spuQuery)), SpuDTO.class);
+        return toDTO(getOne(spuDAO, spuDAO.getLw(spuQuery)));
     }
 
     @Override
     public List<SpuDTO> listSelect(SpuQuery spuQuery) {
-        return TransferUtils.transfers(spuDAO.selectList(spuDAO.getLw(spuQuery)), SpuDTO.class);
+        return TransferUtils.transfers(spuDAO.selectList(spuDAO.getLw(spuQuery)), SpuRepositoryImpl::toDTO);
     }
 
     @Override
@@ -115,7 +147,7 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
     @Override
     public Page<SpuDTO> querySpuPage(SpuQuery spuQuery) {
         Page<SpuDO> page = spuDAO.selectPage(page(spuQuery), spuDAO.getLw(spuQuery));
-        return TransferUtils.transferPage(page, SpuDTO.class);
+        return TransferUtils.transferPage(page, SpuRepositoryImpl::toDTO);
     }
 
     @Override
@@ -124,8 +156,14 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
     }
 
     @Override
+    @SuppressWarnings("unchecked")
     public <T> List<T> spuList(SpuQuery spuQuery, Class<T> clazz) {
-        return list(spuDAO, spuDAO.getLw(spuQuery), clazz);
+        List<SpuDO> spuDOList = spuDAO.selectList(spuDAO.getLw(spuQuery));
+        // SpuDTO 需回填 JSON 属性列 (字段名不同, 通用同名拷贝会丢)
+        if (SpuDTO.class == clazz) {
+            return (List<T>) TransferUtils.transfers(spuDOList, SpuRepositoryImpl::toDTO);
+        }
+        return TransferUtils.transfers(spuDOList, clazz);
     }
 
     @Override

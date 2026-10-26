@@ -13,7 +13,7 @@ import java.time.LocalDate;
  * @author fang
  */
 @Data
-@TableName
+@TableName(autoResultMap = true)
 public class MemberDO extends BaseDO {
     /**
      * 用户名称
