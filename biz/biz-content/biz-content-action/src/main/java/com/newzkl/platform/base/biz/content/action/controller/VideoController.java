@@ -137,8 +137,6 @@ public class VideoController {
     /**
      * 点赞视频列表
      *
-     * <p>TODO[cross-domain]: 依赖用户域交互 facade, Base 暂无, 当前返回空列表。</p>
-     *
      * @param query 分页查询条件
      * @return 视频出参列表
      */

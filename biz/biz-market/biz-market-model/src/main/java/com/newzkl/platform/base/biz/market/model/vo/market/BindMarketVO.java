@@ -6,9 +6,11 @@ import lombok.Data;
 import java.time.LocalDateTime;
 
 /**
+ * 绑定市场VO对象
+ *
  * @author niu
  * @description: 绑定市场VO对象
- * @date 2023/12/7 16:13
+ * @date
  */
 @Data
 public class BindMarketVO {

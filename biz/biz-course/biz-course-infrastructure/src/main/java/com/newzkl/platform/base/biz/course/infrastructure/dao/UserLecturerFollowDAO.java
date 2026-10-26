@@ -24,10 +24,6 @@ public interface UserLecturerFollowDAO extends BaseMapper<UserLecturerFollowDO> 
     /**
      * 构建用户关注讲师查询条件
      *
-     * <p>逻辑删除即取关, MyBatis-Plus 默认过滤, 故本条件天然只返回在关注状态的记录。
-     * 条件按 Query 字段非空追加, 全部为空时不附加任何过滤: 分页列表、按用户与讲师
-     * 判定关注/取关 (userId + lecturerId) 均复用本方法。排序恒为关注时间倒序。</p>
-     *
      * @param query 查询条件
      * @return 查询条件包装, 恒非 null
      */
@@ -42,9 +38,7 @@ public interface UserLecturerFollowDAO extends BaseMapper<UserLecturerFollowDO> 
     }
 
     /**
-     * 分页查关注讲师列表(join lecturer 表, 支持 lecturerName 模糊过滤)
-     *
-     * <p>字段由一听 join 查询一次带回(Base lecturer 表已冗余存讲师展示字段, 无需 join channel/lecturer_category)。</p>
+     * 分页查关注讲师列表(支持 lecturerName 模糊过滤)
      *
      * @param page  分页参数
      * @param query 查询条件(含 userId/lecturerName)

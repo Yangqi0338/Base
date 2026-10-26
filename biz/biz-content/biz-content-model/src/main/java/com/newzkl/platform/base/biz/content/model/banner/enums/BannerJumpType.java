@@ -29,7 +29,7 @@ public enum BannerJumpType implements IEnum<Integer> {
     private final String value;
 
     /**
-     * 按码值取枚举
+     * 按编码取枚举
      *
      * @param code 类型码
      * @return 匹配枚举, 未匹配返回 null

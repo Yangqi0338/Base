@@ -9,9 +9,11 @@ import lombok.EqualsAndHashCode;
 import java.util.List;
 
 /**
+ * 查询商品列表请求对象
+ *
  * @author niu
  * @description: 查询商品列表请求对象
- * @date 2023/12/6 15:26
+ * @date
  */
 @EqualsAndHashCode(callSuper = true)
 @Data
@@ -43,9 +45,6 @@ public class GoodsRelationQuery extends PageQuery {
     /**
      * 设置目标id (单值)
      *
-     * <p>MARKET_GOODS 为 spu.id, MARKET_CHANNEL 为渠道商账号id; 写入 {@link #goodsIdList},
-     * 对应 target_id 条件。</p>
-     *
      * @param targetId 目标id
      */
     public void setTargetId(Long targetId) {
@@ -55,9 +54,6 @@ public class GoodsRelationQuery extends PageQuery {
     /**
      * 设置目标id集合
      *
-     * <p>MARKET_GOODS 为 spu.id 集合, MARKET_CHANNEL 为渠道商账号id集合; 写入 {@link #goodsIdList},
-     * 对应 target_id 条件。</p>
-     *
      * @param targetIdList 目标id集合
      */
     public void setTargetIdList(List<Long> targetIdList) {
@@ -66,10 +62,6 @@ public class GoodsRelationQuery extends PageQuery {
 
     /**
      * 是否追加 id 排序
-     *
-     * <p>null / true 时沿用 timeSort 规则 (默认 id 降序); false 时不追加排序,
-     * 供原无排序的按 targetId / marketIdList 查询复用同一 getLw 并保持旧 SQL 一致。
-     * 仅供内部构造查询条件, 不参与接口入参绑定。</p>
      */
     @JsonIgnore
     private Boolean idSortEnabled;

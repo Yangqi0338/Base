@@ -14,9 +14,6 @@ import java.util.List;
 /**
  * 行政区域跨域服务实现
  *
- * <p>注入 sys 域 {@code RegionDomain} 取区域树, 将 {@code Area} 收敛为轻量 {@code RegionSimpleVO}
- * 输出。单体下与消费方同上下文, 由 {@code @RpcReference} 直接注入; 拆服务后走 Dubbo consumer, 消费方零改动</p>
- *
  * @author KC
  */
 @Component

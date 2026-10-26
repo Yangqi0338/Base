@@ -12,9 +12,7 @@ import java.util.List;
 /**
  * {@code RegionApi} 的跨域实现
  *
- * <p>经 {@code RegionFacade} 调 biz-sys 区域能力回填省市区名。单体下 facade 实现
- * ({@code RegionFacadeImpl}) 与本类同上下文, 由 {@code @RpcReference} 按接口注入;
- * 拆服务后处理器切 Dubbo consumer, 本类与展示层零改动</p>
+ * <p>经 {@code RegionFacade} 调区域能力回填省市区名</p>
  *
  * @author KC
  */

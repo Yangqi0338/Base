@@ -16,10 +16,6 @@ import java.util.Map;
 /**
  * 幂等本地消息消费者基类
  *
- * <p>基于 Base core-rocketmq
- * {@code AbstractMQPushConsumer} 泛型自动反序列化, 消费前查 local_message 做 CAS 幂等,
- * 再委派给 {@code AbstractMessageMQPushConsumerHandler}。</p>
- *
  * @param <T> 消息类型
  * @author fang
  */

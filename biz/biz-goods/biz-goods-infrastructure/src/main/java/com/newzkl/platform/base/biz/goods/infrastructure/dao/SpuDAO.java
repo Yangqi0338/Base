@@ -22,20 +22,6 @@ public interface SpuDAO extends BaseMapper<SpuDO> {
     /**
      * 构建 SPU 通用条件包装器
      *
-     * <p>accountIdList 承接旧口径的 supplierIdList (同一列 account_id)。
-     * Base 已删除的筛选 (marketId / relationType / customType / goodsType / specType /
-     * minPricingNum / saleNum 区间) 连同 {@code SpuQuery} 字段一并清理, 不再拼无效条件。</p>
-     *
-     * <p>供应商名称 (accountName) 不做账号表子查询: 名称在创建/修改时快照进
-     * {@code spu.expand.accountName}, 读侧直接回显; 查询条件按 expand JSON 精确匹配兜底
-     * (商品维度筛选入口未在契约中提供 accountName, 故不接线)。</p>
-     *
-     * <p>排序沿用中台 {@code BaseLambdaQueryWrapper.orderBy(QuerySupport)}, 由查询对象携带排序字段;
-     * 调用方未指定排序时按主键倒序兜底, 保证翻页稳定。</p>
-     *
-     * <p>原 {@code getLwByChannelTypeAndOutSpuId} 与 {@code getLwByIdList} 已并入:
-     * channelType / outSpuId / idList 均为 {@link SpuQuery} 字段, 条件语义逐字保留。</p>
-     *
      * @param query SPU 查询, 可为 null
      * @return 条件包装器, 恒非 null
      */
@@ -79,12 +65,6 @@ public interface SpuDAO extends BaseMapper<SpuDO> {
 
     /**
      * 构建 SPU 游标分页条件
-     *
-     * <p>保留独立方法, 不并入 {@link #getLw(SpuQuery)}: 固定 limit 与主键升序游标,
-     * 且首页 lastSpuId 为 null 时按 0 处理, 属固定 SQL 修饰与专用分页语义。</p>
-     *
-     * <p>商品池口径: 只取审核通过的商品, 其余商品不会有向量点;
-     * 游标按主键升序, 首页传 0。</p>
      *
      * @param lastSpuId 上一页最后一条 SPU 主键, 可为 null
      * @param limit     单页最大条数

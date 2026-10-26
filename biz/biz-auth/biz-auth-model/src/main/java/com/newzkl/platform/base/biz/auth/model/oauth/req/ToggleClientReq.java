@@ -10,7 +10,7 @@ import lombok.Data;
  * 切换登录端请求参数
  *
  * @author muc_fang
- * @date 2024/2/22 11:22
+ * @date 
  */
 @Data
 public class ToggleClientReq extends BaseReq {

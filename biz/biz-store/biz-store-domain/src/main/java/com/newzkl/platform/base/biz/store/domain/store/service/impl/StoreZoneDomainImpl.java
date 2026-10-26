@@ -22,9 +22,6 @@ import java.util.List;
 /**
  * 门店专区
  *
- * <p>专区头与商品快照共用 {@code store_zone} 单表：头行 {@code dataType=LOCAL}，
- * 快照行 {@code dataType=GOODS} 且 {@code pid=头行 id}。</p>
- *
  * @author KC
  */
 @Service

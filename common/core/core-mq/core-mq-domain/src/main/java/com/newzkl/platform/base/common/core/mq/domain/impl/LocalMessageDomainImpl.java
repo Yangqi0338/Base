@@ -81,10 +81,6 @@ public class LocalMessageDomainImpl implements LocalMessageDomain {
 
     /**
      * 更新发送状态
-     *
-     * <p>独立事务(REQUIRES_NEW): 生产者在事务提交后的 afterCommit 回调中回写发送状态,
-     * 此刻原事务资源仍绑定在线程上但已提交不会再提交, 若沿用原事务则本次更新会丢失;
-     * 挂起原事务另起新事务才能保证 SUCCESS/WAIT 真正落库。</p>
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW, rollbackFor = Exception.class)

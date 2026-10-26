@@ -52,9 +52,11 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
+ * 商品关系领域服务实现
+ *
  * @author niu
- * @description: 商品关系维护接口实现
- * @date 2023/12/6 15:30
+ * @description: 商品关系领域服务实现
+ * @date
  */
 @Service
 @Slf4j
@@ -72,15 +74,11 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
 
     /**
      * 升序排序方向字面量
-     *
-     * <p>排序包装器按 {@code "ASC"}(忽略大小写) 判定升序, 其余一律降序, 故此处与包装器口径逐字对齐</p>
      */
     private static final String ASC_SORT_MODE = "ASC";
 
     /**
      * 降序排序方向字面量
-     *
-     * <p>与排序包装器判定口径逐字对齐, 用于显式声明"销量优先 / 利润 / 综合默认"的降序语义</p>
      */
     private static final String DESC_SORT_MODE = "DESC";
 
@@ -136,18 +134,6 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
 
     /**
      * 渠道商选品候选列表
-     *
-     * <p>范围口径: 财务配置 {@code palletScope} 决定候选边界 —— {@code ALL_PLATFORM} 取全部在售 SPU;
-     * {@code BIND_MARKET} 先取"渠道商已绑市场 ⋈ 市场商品"的全集 spuId 再收敛候选。</p>
-     *
-     * <p>三条硬约束(96 选品缺陷修复):</p>
-     * <ul>
-     *   <li>F1: {@code BIND_MARKET} 且候选集合为空 → 直接返回空分页, 语义是"空范围",
-     *       不进入 {@code spuPage} 查询; 不得依赖下游 wrapper「空集合不加 IN」的隐式行为(否则退化为全平台)</li>
-     *   <li>F2: 关系表只取<b>全集 id</b>(不分页), 分页只作用于最终 SPU 查询</li>
-     *   <li>F4: 分类 / 销售价区间(元→分) 透传到 SPU 查询; {@code marketId} 仅在 {@code BIND_MARKET} 下收敛,
-     *       全平台分支<b>忽略</b> {@code marketId}(全平台商品无市场维度可收敛, 前端该项仅在进入某一货盘时才有值)</li>
-     * </ul>
      *
      * @param req 选品查询入参(分页 + 名称 + 分类 + 价格区间 + 市场 + 排序方案码)
      * @return 选品候选分页
@@ -215,14 +201,6 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
 
     /**
      * 解析排序方向
-     *
-     * <p>前端只传排序方案码({@code SpuQuery.SpuSortType} 的 code)且不传 {@code sortMode};
-     * <b>缺失方向时包装器对全部方案码一律按升序兜底</b>({@code QuerySupport#doSortHandle} 初始方向为
-     * {@code ASC}), 使"销量优先 / 利润 / 综合"这类本应降序的方案反而升序。
-     * 故这里按方案码显式补齐方向: 供货价({@link SpuQuery.SpuSortType#SUPPLIER_PRICE}、"供货价低")为升序
-     * {@code ASC}, 其余(默认综合 / 销量优先 / 利润)为降序 {@code DESC}; 调用方显式传了 {@code sortMode} 时原样沿用。</p>
-     *
-     * <p>只在领域侧补, 不改全局 wrapper 的兜底行为(其它查询依赖既有口径)。</p>
      *
      * @param req 查询入参
      * @return 与 {@code sortField} 按下标对应的方向列表; 无排序字段且未显式传方向时返回 null
@@ -317,15 +295,7 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
     }
 
     /**
-     * 绑定的市场商品：取"已绑市场 ⋈ 市场商品"关系的<b>全集</b> spuId
-     *
-     * <p>F2 口径: 关系表查询必须不分页 —— 候选集是最终 SPU 分页的输入, 若继承请求的
-     * {@code pageNo/pageSize}, 候选集会被截断成关系表第 N 页(默认 10 条), 商品越多漏得越多。
-     * 故这里构造独立的 {@link GoodsRelationQuery}, 只带市场维度条件, 走
-     * {@code queryGoodsRelationListByDTO}(该实现内部强制 {@code nonPaged=true})。</p>
-     *
-     * <p>F4 口径: {@code marketId} 只在 {@code BIND_MARKET} 下收敛 —— 指定市场必须属于该渠道商
-     * 已绑市场, 否则交集为空; 未指定则取全部已绑市场。</p>
+     * 取渠道商已绑市场下的商品关系全集
      *
      * @param req       选品查询入参(仅取 marketId)
      * @param channelId 渠道商账号ID
@@ -362,9 +332,6 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
 
     /**
      * 批量回填选品标记
-     *
-     * <p>choose 取自铺货表: 该渠道商下存在该商品(spuId)的铺货记录即视为已选品,
-     * 一次批量查询后内存匹配, 避免逐条查询。</p>
      *
      * @param voList    商品列表
      * @param channelId 渠道商账号ID

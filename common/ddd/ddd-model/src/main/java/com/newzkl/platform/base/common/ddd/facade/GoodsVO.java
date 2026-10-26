@@ -6,7 +6,7 @@ import lombok.Data;
 import java.io.Serializable;
 
 /**
- * @Description: TODO
+ * @Description: 商品信息
  * @Author: niu
  * @Date: 2022/4/22 16:59
  */

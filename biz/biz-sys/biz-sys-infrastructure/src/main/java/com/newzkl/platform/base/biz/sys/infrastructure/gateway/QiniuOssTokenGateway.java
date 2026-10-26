@@ -20,13 +20,6 @@ import java.util.Map;
 /**
  * 七牛云上传凭证网关
  *
- * <ol>
- *   <li>{@code deadline = 当前秒 + expires}, 上传策略 {@code {"scope":bucket,"deadline":deadline}}</li>
- *   <li>{@code encodedPolicy = urlsafe-base64(policy)} (URL 安全字母表, 保留 {@code =} 补位, 不换行)</li>
- *   <li>{@code sign = urlsafe-base64(HmacSHA1(secretKey, encodedPolicy))}</li>
- *   <li>{@code token = accessKey + ":" + sign + ":" + encodedPolicy}</li>
- * </ol>
- *
  * @author KC
  */
 @Slf4j
@@ -81,9 +74,6 @@ public class QiniuOssTokenGateway implements OssTokenApi {
 
     /**
      * URL 安全的 base64 编码
-     *
-     * <p>保留 {@code =} 补位且不换行, 与七牛 {@code UrlSafeBase64} 的
-     * {@code URL_SAFE | NO_WRAP} 组合等价</p>
      *
      * @param data 待编码字节
      * @return 编码结果

@@ -30,13 +30,6 @@ import java.util.stream.Collectors;
 /**
  * {@code DistributionRepository} 实现
  *
- * <p>照 {@code MarketRepositoryImpl} 风格: store_goods 单表读写用 MyBatis-Plus
- * 条件组装, 跨表(铺货 JOIN 商品/门店)的查询委派给 {@code StoreGoodsDAO}
- * 已声明的同签名自定义方法。</p>
- *
- * <p>说明: 委派给 DAO 自定义方法的查询依赖 MyBatis 语句绑定, 未绑定时由 MyBatis 抛
- * Invalid bound statement, 不会静默成功。</p>
- *
  * @author KC
  */
 @Repository
@@ -48,9 +41,6 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
      */
     private static final int RECOMMENDATION_STORE_LIMIT = 10;
 
-    /**
-     * 推荐铺货取数条数, 对齐 new-scm {@code queryRandomRecommendationDistributions(10)}
-     */
     private static final int RECOMMENDATION_DISTRIBUTION_LIMIT = 10;
 
     private final StoreGoodsDAO storeGoodsDAO;
@@ -149,7 +139,6 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
         query.setStoreId(storeId);
         query.setGoodsIds(uniqueGoodsIdList);
         query.setSellNum(0);
-        // 对齐 new-scm countDeletableGoods: 仅统计 data_type=0 且符合删除条件的商品级记录数
         return storeGoodsDAO.selectCount(storeGoodsDAO.getLw(query));
     }
 

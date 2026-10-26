@@ -16,7 +16,7 @@ import java.util.List;
 /**
  * @author muc_fang
  * @Description:
- * @date 2024/2/2210:44
+ 
  */
 public interface AccountDomain {
     /**

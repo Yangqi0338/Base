@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 /**
  * @author muc_fang
  * @Description:
- * @date 2024/4/1914:11
+ 
  */
 @Data
 public class AccountInfo implements Serializable {

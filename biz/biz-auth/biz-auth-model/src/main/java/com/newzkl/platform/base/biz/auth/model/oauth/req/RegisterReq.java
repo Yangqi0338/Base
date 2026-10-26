@@ -10,12 +10,8 @@ import lombok.Data;
 /**
  * 注册请求
  *
- * <p>register 端口专用扁平入参, 仅承载注册流程实际消费的字段, 不继承账号/身份注册基类,
- * 避免带入 companyInfo/license/storeName 等经 RPC 跳转即被丢弃的冗余字段。角色专属初始化
- * 数据由 account 侧身份初始化入参承接, 与此入参解耦</p>
- *
  * @author muc_fang
- * @date 2024/2/22 11:22
+ * @date
  */
 @Data
 public class RegisterReq {
@@ -72,11 +68,8 @@ public class RegisterReq {
     private CommonEnum.YesOrNo createMember;
 
     /**
-     * 微信小程序登录 code
-     *
-     * <p>小程序端注册传入, 后端经 jscode2session 换 openId/unionId 落身份表;
-     * PC 端不传。</p>
-     */
+ * 微信小程序登录 code
+ */
     private String wxCode;
 
     /**

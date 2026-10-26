@@ -7,9 +7,11 @@ import lombok.Data;
 import java.util.List;
 
 /**
+ * 保存商品关系请求对象
+ *
  * @author niu
  * @description: 保存商品关系请求对象
- * @date 2023/12/7 16:59
+ * @date
  */
 @Data
 public class SaveGoodsRelationReq {

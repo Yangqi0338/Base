@@ -6,9 +6,11 @@ import lombok.Data;
 import java.util.List;
 
 /**
+ * 查询市场用户请求对象
+ *
  * @author niu
  * @description: 查询市场用户请求对象
- * @date 2023/12/7 16:28
+ * @date
  */
 @Data
 public class MarketUserReq {

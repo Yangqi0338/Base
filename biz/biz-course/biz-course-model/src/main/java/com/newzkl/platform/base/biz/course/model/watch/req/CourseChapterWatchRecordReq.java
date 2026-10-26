@@ -8,8 +8,7 @@ import java.io.Serializable;
 /**
  * 课程章节观看记录新增/更新入参
  *
- * <p>{@code userId} 在 HTTP 入口由 {@code UserAccountApi#currentUserId()} 覆写为当前登录用户;
- * MQ 异步通道则由消息体直接携带。</p>
+ * <p>{@code userId} 在 HTTP 入口由 {@code UserAccountApi#currentUserId()} 覆写为当前登录用户</p>
  *
  * @author KC
  */

@@ -10,8 +10,8 @@ import java.util.Map;
 
 /**
  * @author niu
- * @description: 订单商品交易res
- * @date 2024/5/7 16:47
+ * @description: 订单商品交易校验结果
+ * @date
  */
 @Data
 @AllArgsConstructor

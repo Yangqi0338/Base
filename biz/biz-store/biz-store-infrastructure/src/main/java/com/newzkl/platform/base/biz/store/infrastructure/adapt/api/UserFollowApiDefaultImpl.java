@@ -6,10 +6,7 @@ import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import org.springframework.stereotype.Component;
 
 /**
- * {@code UserFollowApi} 的跨域实现
- *
- * <p>经 {@code InteractionFacade} 调 biz-user 关注关系统计。Base 当前为单体,
- * 直接按接口注入; 将来拆服务时改为远程 consumer, 本类与领域层零改动。</p>
+ * {@code UserFollowApi} 默认兜底实现
  *
  * @author KC
  */

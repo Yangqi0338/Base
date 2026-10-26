@@ -13,7 +13,7 @@ import java.util.List;
  * 登录响应结果
  *
  * @author muc_fang
- * @date 2024/2/22 11:23
+ * @date 
  */
 @Data
 public class LoginRes {

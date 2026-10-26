@@ -39,7 +39,7 @@ public interface SupplierAssembler extends BaseAssembler<SupplierReq, SupplierVO
      *
      * @param it 供应商联表视图
      * @return 供应商分页出参
-     * @ext 主数据 supplier, 副数据 account(仅联表两列)
+     * @ext 主数据 supplier / 副数据 account
      */
     SupplierRes accountVO2Res(SupplierAccountVO it);
 
@@ -59,7 +59,7 @@ public interface SupplierAssembler extends BaseAssembler<SupplierReq, SupplierVO
      *
      * @param supplierVO 供应商视图
      * @return 供应商聚合出参 (副数据尚未填充)
-     * @ext 主数据 supplier, 副数据 account
+     * @ext 主数据 supplier / 副数据 account
      */
     SupplierRes vo2Res(SupplierVO supplierVO);
 

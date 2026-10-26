@@ -6,7 +6,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 /**
  * @author muc_fang
  * @Description:
- * @date 2024/4/814:28
+ 
  */
 public interface IdentityService {
 

@@ -134,15 +134,6 @@ public class ProjectController {
     /**
      * 查询项目分页
      *
-     * <p>⚠️ 出参契约(2026-07-30 更正): 原注「现直返列表」<b>已作废</b> —— 那样把 {@code total} 丢了,
-     * 与 {@code rules/Architecture.md}「{@code PageInfo}→{@code IPage/Page} 直返」矛盾。
-     * 现返 MyBatis-Plus {@code Page}。</p>
-     *
-     * <p>相对旧契约: 旧是 PageHelper {@code PageInfo}
-     * ({@code list}/{@code total}/{@code pageNum}/{@code pageSize}),
-     * 现是 {@code Page}({@code records}/{@code total}/{@code current}/{@code size})。
-     * <b>前端(mmt-app / platform-admin)需把 {@code res.data.list} 改成 {@code res.data.records}</b></p>
-     *
      * @param query 查询条件
      * @return 项目分页
      */

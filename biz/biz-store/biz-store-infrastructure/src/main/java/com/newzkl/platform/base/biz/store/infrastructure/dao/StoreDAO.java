@@ -16,15 +16,10 @@ import org.springframework.stereotype.Repository;
 public interface StoreDAO extends BaseMapper<StoreDO> {
 
     /**
-     * 构建StoreDO的Lambda查询条件
-     * 支持所有字段的动态查询
-     *
-     * <p>主键定位沿用 {@link StoreQuery#getIdList()}: 单元素时按等值,
-     * 原 {@code getLwByIdAndChannelId} 的编辑定位改由 Impl 构造 {@code setId + setChannelId}
-     * 后调用本方法表达, 条件字段与空值判断逐字保留。</p>
+     * 构建门店查询条件
      *
      * @param query 门店查询对象
-     * @return BaseLambdaQueryWrapper查询包装器
+     * @return 查询条件包装器
      */
     default BaseLambdaQueryWrapper<StoreDO> getLw(StoreQuery query) {
         BaseLambdaQueryWrapper<StoreDO> wrapper = new BaseLambdaQueryWrapper<StoreDO>()

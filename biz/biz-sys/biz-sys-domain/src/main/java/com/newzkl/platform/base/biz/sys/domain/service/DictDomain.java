@@ -37,7 +37,7 @@ public interface DictDomain {
     DictRes dictVOByCode(Long code);
 
     /**
-     * 字典列表 (分页降级为列表, 分页在基础设施层内部执行)
+     * 字典列表
      *
      * @param dictQuery 字典查询
      * @return 字典列表

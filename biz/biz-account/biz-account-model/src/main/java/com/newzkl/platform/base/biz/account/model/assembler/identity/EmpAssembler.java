@@ -33,7 +33,7 @@ public interface EmpAssembler extends BaseAssembler<EmpOutRes, EmpVO> {
      *
      * @param empVO 员工视图
      * @return 员工聚合出参 (副数据尚未填充)
-     * @ext 主数据 emp, 副数据 account
+     * @ext 主数据 emp / 副数据 account
      */
     EmpRes vo2Res(EmpVO empVO);
 }

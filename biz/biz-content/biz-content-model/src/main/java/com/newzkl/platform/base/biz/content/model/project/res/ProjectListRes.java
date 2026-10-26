@@ -11,7 +11,7 @@ import java.util.List;
  * 项目列表视图对象
  *
  * <p>与 {@code ProjectRes}(详情) 的差异:
- * 列表不返回 {@code detail}/{@code videoList}, 改带 {@code interestNum}(意向人数, 取自缓存计数)
+ * 列表不返回 {@code detail}/{@code videoList}, 改带 {@code interestNum}(意向人数)
  * 与 {@code coverVideo}(封面视频, 取 index 最小的一条)。</p>
  *
  * @author KC
@@ -71,7 +71,7 @@ public class ProjectListRes extends BaseRes {
     private List<String> flags;
 
     /**
-     * 意向人数 (缓存计数)
+     * 意向人数
      */
     private Integer interestNum;
 

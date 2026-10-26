@@ -42,7 +42,7 @@ public class ScanJob {
     });
 
     /**
-     * 秒级扫描入口: 遍历秒级 job, 到点项提交线程池 dispatch
+     * 秒级扫描入口: 遍历秒级 job, 到点项分发执行
      */
     @XxlJob("executeLogSecondScan")
     public void scan() {

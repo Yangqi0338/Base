@@ -35,7 +35,6 @@ public class RedisEnum {
         SUB_STRUCTURE(ModuleEnum.USER, "AMC:subStructure:%s", "子结构列表, s = 账号ID"),
         /**
          * 角色申请资料, s1 = 账号ID, s2 = 角色ID
-         * <p>裸 key 形态 (无模块前缀), 以便与存量数据共存。</p>
          */
         ROLE_APPLY_COMMAND(ModuleEnum.COMMON, "role:roleApplyCommand:%s:%s", "角色申请资料, s1 = 账号ID, s2 = 角色ID"),
 
@@ -105,7 +104,7 @@ public class RedisEnum {
         STORE_STAT_SYNC_SET(ModuleEnum.COMMON, "store:stat:sync:keys", "互动统计同步KEY集合"),
         /** 互动统计锁, s1 = 目标类型, s2 = 目标ID (格式 store:stat:lock:type:ID) */
         STORE_STAT_LOCK(ModuleEnum.COMMON, "store:stat:lock:%s:%s", "互动统计锁, s1 = 目标类型, s2 = 目标ID"),
-        /** 互动统计增量更新锁, s = 统计缓存key (格式 lock:finalValue:store:stat:type:ID) */
+        /** 互动统计增量更新锁, s = 统计缓存key */
         STORE_STAT_INCR_LOCK(ModuleEnum.COMMON, "lock:finalValue:%s", "互动统计增量更新锁, s = 统计缓存key"),
         /** 互动统计定时同步任务锁 */
         STORE_STAT_SYNC_TASK_LOCK(ModuleEnum.COMMON, "store:stat:sync:task:lock", "互动统计定时同步任务锁"),

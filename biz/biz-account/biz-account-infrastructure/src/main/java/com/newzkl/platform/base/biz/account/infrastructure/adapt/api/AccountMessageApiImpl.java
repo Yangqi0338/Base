@@ -12,9 +12,6 @@ import java.time.LocalDateTime;
 
 /**
  * {@link AccountEventApi} 的基础设施实现
- *
- * <p>对齐 biz-goods {@code GoodsMessageApiImpl}: 经 {@code MQUtil} 把账户业务事件投到对应 tag,
- * 负载为事件本体不带包装字段。{@code occurredAt} 在本 impl 打戳 —— 与业务写同事务, 重试时已随负载落库不漂移。</p>
  */
 @Slf4j
 @Component("accountMessageApi")

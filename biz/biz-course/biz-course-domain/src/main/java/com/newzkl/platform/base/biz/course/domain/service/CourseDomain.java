@@ -151,8 +151,6 @@ public interface CourseDomain {
     /**
      * 实际购买数递增
      *
-     * <p>购买编排在 biz-benefit-order, 经 {@code CourseFacade#addPurchaseCount} 回调本方法。</p>
-     *
      * @param courseId 课程主键
      * @return 是否成功
      */
@@ -319,8 +317,6 @@ public interface CourseDomain {
 
     /**
      * 批量统计课程章节数与总时长
-     *
-     * <p>供 biz-benefit-order 的"我的已购课程"列表消费, 经 {@code CourseFacade#batchStatChapter} 暴露。</p>
      *
      * @param courseIdList 课程主键列表
      * @return 课程主键到统计的映射, 永远非 null

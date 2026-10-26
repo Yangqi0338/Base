@@ -12,7 +12,7 @@ import lombok.Data;
  * 账号注册请求参数
  *
  * @author muc_fang
- * @date 2024/2/22 11:22
+ * @date 
  */
 @Data
 public class AccountSaveReq extends BaseReq {

@@ -23,15 +23,6 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 平台-配置控制器
  *
- * <p>配置项本体存于字典表, 键见 {@code DictEnum.Key}。</p>
- *
- * <p><b>Bean 名显式指定</b>: Base 的 biz-finance 已有同简名 {@code ConfigController}
- * (映射 {@code /config}), 两者若都用默认 bean 名会触发
- * {@code ConflictingBeanDefinitionException}, 故此处显式命名 {@code sysConfigController}。
- * 对外 URL 仍为 {@code /admin/config}。</p>
- *
- * <p>TODO[auth-defer]: 鉴权注解整体延后, 暂由网关侧兜住。</p>
- *
  * @author KC
  */
 @RestController("sysConfigController")

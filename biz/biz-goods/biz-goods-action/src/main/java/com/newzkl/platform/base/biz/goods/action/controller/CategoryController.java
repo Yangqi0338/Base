@@ -104,9 +104,7 @@ public class CategoryController {
     /**
      * 分类绑定/解绑品牌
      *
-     * <p>分类侧以逗号串保存已绑定的品牌 ID 集合, {@code isBind=true} 追加, {@code false} 剔除。
-     * {@code spu_category.brand_id_list} 列 (源 category 表已有, Base 建表时曾删) 已随本端点恢复,
-     * DB 迁移脚本见 {@code rebuild/docs/sql}。</p>
+     * <p>分类侧以逗号串保存已绑定的品牌 ID 集合, {@code isBind=true} 追加, {@code false} 剔除。</p>
      *
      * @param bindCategory 绑定命令 (分类 ID / 品牌 ID / 是否绑定)
      * @return 空结果
@@ -118,9 +116,4 @@ public class CategoryController {
                 Boolean.TRUE.equals(bindCategory.getIsBind()));
         return PlatformResult.success();
     }
-
-    // 已迁移端点:
-    // - palletCategoryList (POST /goods/category/palletCategoryList) → 已迁至 plugin-hdh PalletController,
-    //   走会订货 HuiDingHuoApiUtils#getCategoryList 外链, 会订货能力聚于 plugin-hdh
-    // 源 category (GET category) 已由既有 spuDomain#category 能力覆盖, 本次不在补迁范围。
 }

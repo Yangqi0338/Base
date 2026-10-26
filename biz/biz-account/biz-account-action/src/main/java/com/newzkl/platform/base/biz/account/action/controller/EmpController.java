@@ -27,11 +27,6 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 用户-员工
  *
- * <p>员工自有列极少: {@code emp} 表只有员工类型一列, 登录凭证与主子关系全在 {@code account} 表。
- * 故新增走 {@link AccountService} 注册链, 修改与详情走 {@link AdminClientDomain} 同事务落两表。
- * 列表查询已统一到 {@code POST /user/account/aggPage} (identity = EMP), 不再在此维护。
- * 身份与端在控制器内固定 (identity=EMP, client=ADMIN), 前端无需传角色。</p>
- *
  * @author KC
  */
 @Slf4j
@@ -65,13 +60,12 @@ public class EmpController {
     }
 
     /**
-     * 员工修改
-     *
-     * @param command 员工修改请求
-     * @return 空结果
-     * @ext 主数据 emp, 副数据 account(单副, 副数据不再向下关联)。{@code type} 落 emp 表,
-     *      其余字段(昵称/真实姓名/手机号/头像/父id)落 account 表
-     */
+ * 员工修改
+ *
+ * @param command 员工修改请求
+ * @return 空结果
+ * @ext 主数据 emp / 副数据 account
+ */
     @PostMapping("/edit")
     @FuncPermission("修改员工")
     public PlatformResult<Void> edit(@Validated(UpdateCommand.class) @RequestBody EmpSaveCommand command) {
@@ -99,7 +93,7 @@ public class EmpController {
      *
      * @param id 员工账号ID
      * @return 员工聚合视图
-     * @ext 主数据 emp, 副数据 account(单副, 副数据不再向下关联)。方向与
+     * @ext 主数据 emp / 副数据 account
      *      {@code AccountController.identityDetail}(主 account / 副身份) 相反, 两者不可互相替代
      */
     @GetMapping("/detail")

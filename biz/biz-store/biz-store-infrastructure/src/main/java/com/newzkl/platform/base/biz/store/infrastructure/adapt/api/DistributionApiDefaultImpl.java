@@ -16,9 +16,6 @@ import java.util.Map;
 /**
  * {@code DistributionApi} 本域实现
  *
- * <p>铺货数据已由 market.store_distribution 迁入 store.store_goods, 门店销量直接按本域铺货行汇总,
- * 不再跨域调 market; 随机铺货仍为 TODO, 入口 starter 侧远程 consumer 可覆盖。</p>
- *
  * @author KC
  */
 @Component
@@ -35,9 +32,6 @@ public class DistributionApiDefaultImpl implements DistributionApi {
 
     /**
      * 门店销量 = 在架 SPU 铺货行 真实销量 + 虚拟销量
-     *
-     * <p>对齐 new-scm {@code StoreDistributionDAO.getStoreTotalSellNum}:
-     * 仅统计 goods_state=上架 的 SPU 行, 销量含 spu 虚拟销量</p>
      *
      * @param storeId 门店ID
      * @return 门店销量, 入参为空返回 0

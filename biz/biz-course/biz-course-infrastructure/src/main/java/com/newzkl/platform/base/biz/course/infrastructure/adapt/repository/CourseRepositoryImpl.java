@@ -90,10 +90,6 @@ public class CourseRepositoryImpl extends RepositorySupport implements CourseRep
     /**
      * 构建课程分页查询条件
      *
-     * <p>{@code isTop} 为讲师金牌标识(跨表): 先查命中金牌/非金牌的讲师主键集合,
-     * 再按 {@code lecturer_id in (...)} 过滤课程; 无命中讲师时以空集合下传,
-     * 由 DAO 生成主键 {@code -1} 的恒空条件, 保证结果为空。</p>
-     *
      * @param query 查询条件
      * @return 查询条件包装
      */

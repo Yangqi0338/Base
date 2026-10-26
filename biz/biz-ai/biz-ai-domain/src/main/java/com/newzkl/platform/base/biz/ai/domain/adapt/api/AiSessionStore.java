@@ -7,8 +7,6 @@ import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 /**
  * AI 会话存储端口（会话的建立、查找、续期与并发占用）
  *
- * <p>会话只保留在服务端运行期内，不落库；服务重启后此前会话全部失效</p>
- *
  * @author Reach
  */
 public interface AiSessionStore {
@@ -65,10 +63,10 @@ public interface AiSessionStore {
     void release(String sessionId);
 
     /**
-     * 主动丢弃会话（会话关联的记忆等资源随之释放）
-     *
-     * @param sessionId 会话 ID（为空时忽略）
-     */
+ * 主动丢弃会话（会话关联的记忆等资源随之释放）
+ *
+ * @param sessionId 会话 ID（为空时忽略）
+ */
     void invalidate(String sessionId);
 
     /**

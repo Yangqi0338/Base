@@ -8,8 +8,8 @@ import com.newzkl.platform.base.common.ddd.facade.PermissionRpcVO;
 
 /**
  * @author muc_fang
- * @Description: 字典
- * @date 2023/12/1411:51
+ * @Description: 
+ * @date 
  */
 public interface LevelFacade {
     /**

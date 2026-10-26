@@ -12,7 +12,7 @@ import java.util.Arrays;
 
 /**
  * @author niu
- * @description: 财务枚举
+ * @description: 钱包枚举
  * @date 2023/12/18 10:04
  */
 public class PurseEnum implements Serializable {

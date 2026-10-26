@@ -20,7 +20,7 @@ public class OrderStateRecordRPC implements Serializable {
     private Long id;
 
     /**
-     * 交易单号（关联订单表 order_no）
+     * 交易单号
      */
     private String orderNo;
 

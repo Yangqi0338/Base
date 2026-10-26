@@ -17,10 +17,6 @@ import java.util.Objects;
 /**
  * 素材仓储实现
  *
- * <p>媒体类型与来源直接持枚举, 枚举与码值之间的转换由 {@code @EnumValue} 交给 MyBatis 处理, 本类不做翻译</p>
- *
- * <p>查询条件一律由 {@link MaterialDAO} 的 default getLw 方法构建</p>
- *
  * @author Reach
  */
 @Repository

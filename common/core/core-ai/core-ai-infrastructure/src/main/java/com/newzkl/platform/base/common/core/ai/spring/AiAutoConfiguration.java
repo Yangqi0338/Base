@@ -23,16 +23,7 @@ import org.springframework.context.annotation.Configuration;
 import java.util.Map;
 
 /**
- * core-ai 装配（全部手动创建）
- *
- * <ul>
- *   <li>Chat：Kimi（OpenAI 兼容端点）</li>
- *   <li>文本 Embedding：qwen3.7-text-embedding-flash（百炼，OpenAI 兼容端点）</li>
- *   <li>图片 Embedding：qwen2.5-vl-embedding（百炼，DashScope 原生 API，支持图片 URL 输入）→ spu_posts</li>
- *   <li>向量存储：Qdrant（spu_posts 用多模态模型，user_think_posts 用文本模型）</li>
- * </ul>
- *
- * <p>starter 自动装配已在 Nacos 通过 {@code spring.ai.model.*=none} 关闭。
+ * core-ai 自动装配
  *
  * @author KC
  */

@@ -16,9 +16,6 @@ import java.util.List;
 /**
  * {@code ChannelApi} 实现
  *
- * <p>出站取数走 account 域 {@code ChannelFacade} 契约。base 单体现为同进程 provider,
- * 拆服务时只需换 {@code @RpcReference} 的解析策略, 端口契约不变。</p>
- *
  * @author KC
  */
 @Component("marketChannelApi")

@@ -7,9 +7,11 @@ import lombok.Data;
 import java.time.LocalDateTime;
 
 /**
+ * 商品关系列表查询
+ *
  * @author niu
  * @description: 商品关系列表查询
- * @date 2023/12/6 15:02
+ * @date
  */
 @Data
 public class GoodsRelationListVO {

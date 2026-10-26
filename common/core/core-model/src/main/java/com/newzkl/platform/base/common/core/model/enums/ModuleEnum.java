@@ -5,9 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 
 /**
- * 模块枚举 (Redis key 前缀用)
- *
- * <p>各 biz 域原按域复制同名枚举, 现合并至 core-model 单一副本, key 前缀语义保持一致</p>
+ * 模块枚举
  *
  * @author sijiwang
  */

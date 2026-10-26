@@ -19,20 +19,20 @@ import java.util.List;
 public interface PackOrderDomain {
 
     /**
-     * 组装礼包订单域实体（不落库）
-     *
-     * @param command       预创建入参
-     * @param shipAddressVO 收货信息
-     * @param packGoodsList 礼包明细
-     * @return 组装后的域实体
-     */
+ * 组装礼包订单域实体（不落库）
+ *
+ * @param command       预创建入参
+ * @param shipAddressVO 收货信息
+ * @param packGoodsList 礼包明细
+ * @return 组装后的域实体
+ */
     PackOrderDTO packOrderCreate(PackOrderCommand command, PackShipVO shipAddressVO, List<PackGoodsRes> packGoodsList);
 
     /**
-     * 落库礼包订单
-     *
-     * @param packOrder 域实体
-     */
+ * 落库礼包订单
+ *
+ * @param packOrder 域实体
+ */
     void packOrderCreate(PackOrderDTO packOrder);
 
     /**

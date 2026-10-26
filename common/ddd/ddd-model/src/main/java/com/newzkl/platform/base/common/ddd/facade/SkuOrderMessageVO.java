@@ -10,8 +10,7 @@ import lombok.Data;
 /**
  * SKU 订单分润消息载体
  *
- * <p>迁移: 原 new-scm scm-message-rpc message.rpc.model.sale.SkuOrderMessageVO,
- * 支付成功后组装分润消息用. adopt-chicken: orderState 用枚举, 与 SkuOrder getter 对齐
+ * <p>支付成功后组装分润消息用。</p>
  *
  * @author muc_fang
  */

@@ -27,13 +27,6 @@ import java.util.stream.Collectors;
 /**
  * {@code GoodsRelationRepository} 实现
  *
- * <p>照 {@code MarketRepositoryImpl} 风格: 单表读写用 MyBatis-Plus 条件组装,
- * 跨表(market_relation JOIN 商品表)的查询委派给 {@code MarketRelationDAO}
- * 已声明的同签名自定义方法。</p>
- *
- * <p>说明: 委派给 DAO 自定义方法的分页查询依赖 MyBatis 语句绑定, 未绑定时由 MyBatis
- * 抛 Invalid bound statement, 不会静默成功。</p>
- *
  * @author KC
  */
 @Repository
@@ -79,10 +72,6 @@ public class GoodsRelationRepositoryImpl extends RepositorySupport implements Go
 
     /**
      * 反查订阅指定 SPU 的渠道商账户ID列表
-     *
-     * <p>整合后单表: MARKET_GOODS 行取 market_id, 再查同表 MARKET_CHANNEL 行
-     * (relation_type=1, target_id=渠道商id)。SELECT_GOODS 选品路径已消亡
-     * (渠道选品语义由 store_goods 铺货表承载)</p>
      *
      * @param spuId SPU 主键
      * @return 渠道商账户ID列表 无订阅返回空列表

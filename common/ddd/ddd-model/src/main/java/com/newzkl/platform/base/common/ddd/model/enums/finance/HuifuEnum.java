@@ -11,7 +11,7 @@ import java.util.Arrays;
  * 汇付枚举
  *
  * @author niu
- * @description: 财务枚举
+ * @description: 汇付枚举
  * @date 2023/12/18 10:04
  */
 public class HuifuEnum implements Serializable {

@@ -10,9 +10,11 @@ import lombok.Data;
 import java.time.LocalDateTime;
 
 /**
+ * 市场VO对象
+ *
  * @author niu
  * @description: 市场VO对象
- * @date 2023/12/5 11:41
+ * @date
  */
 @Data
 public class MarketRes extends BaseDTO {

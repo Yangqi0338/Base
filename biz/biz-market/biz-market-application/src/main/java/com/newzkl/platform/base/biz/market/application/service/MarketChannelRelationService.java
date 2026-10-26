@@ -7,9 +7,6 @@ import com.newzkl.platform.base.biz.market.model.vo.market.MarketChannelRelation
 /**
  * 市场-渠道商关联关系应用服务
  *
- * <p>承接跨域编排: 先分页取渠道商列表(account 域出站端口), 再取本页渠道商在本域的绑定关系,
- * 组合成一行一渠道商的关联关系, 使入口只做参数装配。</p>
- *
  * @author KC
  */
 public interface MarketChannelRelationService {

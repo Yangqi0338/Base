@@ -19,7 +19,7 @@ public interface CourseChapterRepository {
     /**
      * 新增或更新章节
      *
-     * @param req 章节请求, 时长单位秒, 由实现换算为百分秒落库
+     * @param req 章节请求
      * @return 章节主键
      */
     Long save(CourseChapterReq req);

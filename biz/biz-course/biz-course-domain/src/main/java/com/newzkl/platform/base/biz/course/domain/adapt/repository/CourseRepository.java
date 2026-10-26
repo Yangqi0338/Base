@@ -19,7 +19,7 @@ public interface CourseRepository {
     /**
      * 新增或更新课程基础信息
      *
-     * @param req 课程请求, 价格单位元, 由实现换算为分落库
+     * @param req 课程请求
      * @return 课程主键
      */
     Long saveBase(CourseReq req);
@@ -83,8 +83,6 @@ public interface CourseRepository {
 
     /**
      * 回填章节统计冗余字段
-     *
-     * <p>总时长描述由实现按百分秒换算填充, 调用方无需传入。</p>
      *
      * @param id                       课程主键
      * @param chapterCount             章节总数

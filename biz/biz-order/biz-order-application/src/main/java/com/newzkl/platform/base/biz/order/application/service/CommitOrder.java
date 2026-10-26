@@ -10,9 +10,11 @@ import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import java.util.List;
 
 /**
+ * 订单提交接口
+ *
  * @author niu
  * @description: 订单提交接口
- * @date 2024/5/7 10:17
+ * @date
  */
 public interface CommitOrder {
 
@@ -27,7 +29,7 @@ public interface CommitOrder {
     OrderCreateRes commitOrder(OrderCreateCommand orderCreateCommand, MemberOrderCreateCommand memberOrderCreateCommand);
 
     /**
-     * 创建预订单 （存redis）
+     * 创建预订单
      * @param orderCreateCommand
      * @param memberOrderCreateCommand
      * @return
@@ -42,7 +44,7 @@ public interface CommitOrder {
      */
     OrderCreateRes createOrderAgain(List<String> orderNo);
     /**
-     * 提交预订单 （从redis中删除）
+     * 提交预订单
      *
      * @param consumerPaymentCommand
      * @return

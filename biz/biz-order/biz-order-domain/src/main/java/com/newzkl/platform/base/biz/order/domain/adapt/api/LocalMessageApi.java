@@ -32,7 +32,7 @@ public interface LocalMessageApi {
     void publishOrderCreated(Long orderId, Money amount, LocalDateTime occurredAt);
 
     /**
-     * 发送消息 (默认主题 {@code scm_main})
+     * 发送消息
      *
      * @param tag            消息标签
      * @param messageContent 消息内容对象
@@ -66,8 +66,7 @@ public interface LocalMessageApi {
     /**
      * 发布订单状态变更业务事件
      *
-     * <p>无条件发布 不做订单类型过滤: 由订阅方自行判定是否关心。原
-     * {@code OrderRepository.orderStateNotify} 直接发 openapi 专用通知信封, 已废弃</p>
+     * <p>无条件发布 不做订单类型过滤: 由订阅方自行判定是否关心</p>
      *
      * @param orderType    订单类型
      * @param channelId    下单主体账户ID

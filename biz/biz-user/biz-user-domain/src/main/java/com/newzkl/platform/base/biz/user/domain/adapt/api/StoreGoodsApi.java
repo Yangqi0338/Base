@@ -7,20 +7,14 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 铺货出站端口(biz-user → biz-market)
- *
- * <p>按 biz 间调用规范: 端口落 domain {@code adapt/api}, 实现落 infrastructure
- * {@code adapt/api} 以 {@code @RpcReference} 调对端 {@code StoreGoodsFacade},
- * 单体 ↔ 微服务可切换。</p>
- *
- * <p>用途: 用户收藏(collect 快照回填 + list/page 实时富化)。</p>
+ * 铺货出站端口
  *
  * @author KC
  */
 public interface StoreGoodsApi {
 
     /**
-     * 按铺货ID查铺货详情(三表联查)
+     * 按铺货ID查铺货详情
      *
      * @param storeGoodsId 铺货ID
      * @return 铺货详情, 不存在返回 null

@@ -4,9 +4,11 @@ import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import lombok.Data;
 
 /**
+ * 客户绑定市场请求对象
+ *
  * @author niu
- * @description: 客户绑定市场
- * @date 2023/12/6 17:19
+ * @description: 客户绑定市场请求对象
+ * @date
  */
 @Data
 public class ClientBindMarketReq {

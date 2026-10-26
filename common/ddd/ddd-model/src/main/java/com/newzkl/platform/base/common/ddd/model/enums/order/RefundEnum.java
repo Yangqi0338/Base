@@ -7,7 +7,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 
 /**
- * @Description: 运费相关枚举
+ * @Description: 售后相关枚举
  * @Author: niu
  * @Date: 2023/4/27 17:01
  */

@@ -153,7 +153,7 @@ public class StoreAccountRepositoryImpl extends RepositorySupport implements Sto
     }
 
     /**
-     * 刷新用户关联门店缓存，默认类型(relationType=0)放第一个
+     * 刷新用户关联门店列表
      */
     private void refreshStoreAccountCache(Long accountId) {
         // 查询用户所有关联的门店，按relationType排序，默认类型(0)放前面

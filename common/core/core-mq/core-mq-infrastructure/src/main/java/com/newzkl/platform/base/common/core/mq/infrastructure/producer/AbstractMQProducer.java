@@ -23,14 +23,9 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
 /**
- * RocketMQ 消息发送者(纯发送实现, 不含任何事务判断)
+ * 消息发送者
  *
- * <p>职责只有三件: 无本地消息 id 时先落一条 {@code local_message}(供消费端幂等门禁与补偿任务使用)、
- * 投递 MQ、回写发送状态(成功 SUCCESS / 失败保留 WAIT 待重发)。</p>
- *
- * <p>事务内不要直接调用本类: 事务中"何时真正投递"属于事务语义, 由
- * {@link AbstractMQTransactionProducer} 负责; 业务侧统一经 {@code MQUtil} 发送,
- * 由其按当前线程是否处于 Spring 事务路由到对应实现。</p>
+ * <p>纯发送实现, 不含事务判断。</p>
  */
 @Slf4j
 @Component
@@ -51,9 +46,9 @@ public class AbstractMQProducer {
     }
 
     /**
-     * 立即同步发送消息(落库 + 投递 + 回写状态)
+     * 立即同步发送消息
      *
-     * @param dto 本地消息 DTO(含 topic/tag/messageContent/messageClass; id 为空则由本类落库创建)
+     * @param dto 本地消息 DTO(含 topic/tag/messageContent/messageClass)
      * @return 发送结果
      * @throws MQException 消息异常
      */
@@ -62,17 +57,12 @@ public class AbstractMQProducer {
     }
 
     /**
-     * 直接发送消息(UDP 语义: 不落本地消息表、不等待 broker 确认、失败只记日志)
+     * 直接发送消息(不可靠语义)
      *
-     * <p>仅用于可丢失的简单通知。要点:</p>
-     * <ul>
-     *   <li>不写 {@code local_message}, 失败没有补偿任务兜底;</li>
-     *   <li>不走事务延迟, 事务中调用也立即发出, 事务回滚不会撤回;</li>
-     *   <li>消息不带 localMessageId 属性, 消费端按"非本地消息通道"处理, 不做幂等去重。</li>
-     * </ul>
+     * <p>仅用于可丢失的简单通知, 失败没有补偿任务兜底, 消费端不做幂等去重。</p>
      *
      * @param dto 消息 DTO(无需 id; delayTimeLevel 可选)
-     * @return 是否成功交给客户端发送(false 表示客户端侧抛异常, 不代表 broker 未收到)
+     * @return 是否成功交给客户端发送
      */
     public boolean sendDirect(LocalMessageDTO dto) {
         Message message = buildDirectMessage(dto);
@@ -113,20 +103,17 @@ public class AbstractMQProducer {
     }
 
     /**
-     * 仅落库创建本地消息, 不投递 MQ。
-     *
-     * <p>供唤醒/延迟消息使用: 先落一条 sendState=WAIT 且 canConsume=NO 的待发送记录,
-     * 待业务侧通过 outKey 唤醒后由 {@code LocalMessageJob} 扫描发送。</p>
+     * 仅创建本地消息, 不投递 MQ。
      *
      * @param dto 本地消息 DTO
-     * @return 本地消息 id, 落库失败返回 null
+     * @return 本地消息 id, 创建失败返回 null
      */
     public Long initMessage(LocalMessageDTO dto) {
         return localMessageDomain.preSave(dto, CommonEnum.YesOrNo.NO);
     }
 
     /**
-     * 按 outKey 唤醒本地消息: 可消费标识翻为 YES, 由 {@code LocalMessageJob} 扫描发送
+     * 按 outKey 唤醒本地消息: 可消费标识翻为 YES
      *
      * @param outKey 外部唯一键
      * @return 是否唤醒成功
@@ -136,11 +123,11 @@ public class AbstractMQProducer {
     }
 
     /**
-     * 无本地消息 id 时先落库创建(即时消息允许补偿任务扫描重发)
+     * 无本地消息 id 时先创建(即时消息允许补偿任务扫描重发)
      *
      * @param dto 本地消息 DTO
      * @return 本地消息 id
-     * @throws MQException 落库失败
+     * @throws MQException 创建失败
      */
     Long preSaveIfAbsent(LocalMessageDTO dto) throws MQException {
         if (dto.getId() != null) {
@@ -156,9 +143,6 @@ public class AbstractMQProducer {
 
     /**
      * 真正投递消息并回写发送状态
-     *
-     * <p>发送失败不置 FAIL: 保留 WAIT 并累加 sendCount, 交由 {@code LocalMessageJob} 重发;
-     * 连续失败超过上限才由任务置 FAIL 告警。</p>
      *
      * @param dto       本地消息 DTO
      * @param messageId 本地消息 id

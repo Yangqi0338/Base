@@ -30,18 +30,6 @@ import java.util.Map;
 /**
  * SPU 仓储实现
  *
- * <p>补齐裸端口: {@code SpuRepository} 此前全仓无实现类, 注入方 (SpuDomainImpl /
- * SpuServiceImpl) 启动即 NoSuchBeanDefinitionException
- * 本类以 MyBatis-Plus {@code BaseMapper} 能力实现 CRUD / 分页 / 条件查询。</p>
- *
- * <p>枚举字段说明: {@code SpuDO} 的 state/deliverTimeType/auditState/type 为枚举, 而 VO 侧为 Integer。
- * Hutool 默认拷贝对 Integer↔Enum 走 ordinal 语义, 与本项目 {@code @EnumValue} 的 code 语义不一致
- * (如 {@code SpuEnum.State.SALE} code 为 2 而 ordinal 为 3), 故 DO → VO 不再直拷:
- * 先 {@code TransferUtils.transfer(do, XxxDTO.class)} 出 DTO (两侧枚举同类型, 引用直传),
- * 再由 model 层 MapStruct 装配器按 {@code getCode()} 落成 Integer。
- * 反向 DTO → DO 一律排除 {@code AUDIT_PROPS}: DTO 是 {@code @RequestBody} 绑定对象,
- * 审计字段须由 {@code MetaObjectHandler} 填充, 不接受客户端入参。</p>
- *
  * @author KC
  */
 @Repository
@@ -56,11 +44,7 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
     private final SkuDAO skuDAO;
 
     /**
-     * DTO → DO: 属性列表落 JSON 列
-     *
-     * <p>模型侧字段名为 {@code spuSaleAttributeList}/{@code spuParamAttributeList},
-     * 实体侧为 {@code saleAttribute}/{@code paramAttribute}, 同名拷贝接不上, 必须显式映射。
-     * null 语义: null=不改(MP 不写 null 列), 空 List=清空</p>
+     * DTO → DO
      *
      * @param spu SPU 操作对象
      * @return 实体

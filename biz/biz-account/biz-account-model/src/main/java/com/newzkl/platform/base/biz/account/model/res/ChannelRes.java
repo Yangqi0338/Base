@@ -11,13 +11,8 @@ import java.time.LocalDateTime;
 /**
  * 渠道商聚合视图
  *
- * <p>{@code GET /user/channel/channel} 出参, 调用方 yys-admin。字段按来源分三区排列:
- * 主数据 channel 自有列、副数据 account 列、暂无数据源的统计字段。只需渠道商自有列时改走
- * {@code GET /user/channel/base}(出参 {@code ChannelDTO}), 少一次 account 查询</p>
- *
  * @author fang
- * @ext 主数据 channel, 副数据 account(单副, 副数据不再向下关联)。与
- *      {@code AccountController.identityDetail} 的「主 account / 副身份」方向相反, 两者不可互相替代
+ * @ext 主数据 channel / 副数据 account
  */
 @Data
 public class ChannelRes extends ChannelDTO {
