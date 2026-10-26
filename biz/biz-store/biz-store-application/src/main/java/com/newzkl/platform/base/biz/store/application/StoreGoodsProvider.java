@@ -205,14 +205,14 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
 
     @Override
     public List<Long> filterNotDistributedGoodsIds(ChannelGoodsRpcQuery rpcQuery) {
-        return storeGoodsDomain.filterNotDistributedGoodsIds(rpcQuery.getChannelId(), rpcQuery.getGoodsIdList());
+        return storeGoodsDomain.filterNotDistributedGoodsIds(rpcQuery.getChannelId(), rpcQuery.getSpuIdList());
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void selectStyleGoods(ChannelGoodsRpcQuery rpcQuery) {
         Long channelId = rpcQuery.getChannelId();
-        List<Long> goodsIdList = rpcQuery.getGoodsIdList();
+        List<Long> goodsIdList = rpcQuery.getSpuIdList();
         if (CollUtil.isEmpty(goodsIdList)) {
             return;
         }
@@ -228,7 +228,7 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
 
     @Override
     public List<Long> queryChannelExistGoodsIds(ChannelGoodsRpcQuery rpcQuery) {
-        return storeGoodsDomain.queryChannelExistGoodsIds(rpcQuery.getChannelId(), rpcQuery.getGoodsIdList());
+        return storeGoodsDomain.queryChannelExistGoodsIds(rpcQuery.getChannelId(), rpcQuery.getSpuIdList());
     }
 
     @Override

@@ -6,7 +6,6 @@ import com.newzkl.platform.base.biz.store.model.query.DistributionRandomPageQuer
 import com.newzkl.platform.base.biz.store.model.query.StoreGoodsQuery;
 import com.newzkl.platform.base.biz.store.model.res.DistributionGoodsDetailRes;
 import com.newzkl.platform.base.biz.store.model.vo.DistributionCategoryVO;
-import com.newzkl.platform.base.biz.store.model.vo.DistributionRandomVO;
 
 import java.util.List;
 import java.util.Map;
@@ -136,10 +135,10 @@ public interface StoreGoodsRepository {
      * 批量查询渠道商已铺货的商品id集合
      *
      * @param channelId 渠道商账号ID
-     * @param goodsIds  候选商品id(spuId)集合
+     * @param spuIdList  候选商品id(spuId)集合
      * @return 在铺货表中存在记录的商品id集合, 恒非 null
      */
-    List<Long> queryChannelExistGoodsIds(Long channelId, List<Long> goodsIds);
+    List<Long> queryChannelExistSpuIdList(Long channelId, List<Long> spuIdList);
 
     /**
      * 批量随机查询指定数量的门店下的铺货商品

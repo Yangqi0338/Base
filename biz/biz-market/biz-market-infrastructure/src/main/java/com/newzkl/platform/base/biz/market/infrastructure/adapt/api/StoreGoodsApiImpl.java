@@ -18,8 +18,8 @@ public class StoreGoodsApiImpl implements StoreGoodsApi {
     private StoreGoodsFacade storeGoodsFacade;
 
     @Override
-    public List<Long> queryChannelExistGoodsIds(Long channelId, List<Long> goodsIds) {
-        return storeGoodsFacade.queryChannelExistGoodsIds(ChannelGoodsRpcQuery.of(channelId, goodsIds));
+    public List<Long> queryChannelExistGoodsIds(Long channelId, List<Long> spuIds) {
+        return storeGoodsFacade.queryChannelExistGoodsIds(ChannelGoodsRpcQuery.of(channelId, spuIds));
     }
 
     @Override
