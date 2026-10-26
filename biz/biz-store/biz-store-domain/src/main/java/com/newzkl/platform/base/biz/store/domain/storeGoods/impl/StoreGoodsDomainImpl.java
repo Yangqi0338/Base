@@ -1,7 +1,5 @@
 package com.newzkl.platform.base.biz.store.domain.storeGoods.impl;
 
-import com.newzkl.platform.base.common.core.model.exception.BusinessException;
-import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.RandomUtil;
@@ -21,7 +19,8 @@ import com.newzkl.platform.base.biz.store.model.res.DistributionGoodsDetailRes;
 import com.newzkl.platform.base.biz.store.model.vo.*;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
@@ -246,7 +245,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
      */
     private void validateStorePurchased(Long channelId) {
         if (channelId == null || CommonEnum.YesOrNo.YES != channelApi.getStorePermission(channelId)) {
-            throw new PlatformException(BaseErrorCode.CUSTOM, "未购买门店，无法上架商品");
+            throw new BusinessException(BaseErrorCode.CUSTOM, "未购买门店，无法上架商品");
         }
     }
 
