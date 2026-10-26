@@ -125,7 +125,7 @@ public class HuiFuMethod {
      *
      * @param consumeType 支付用途
      * @param payAmount   支付金额
-     * @throws PlatformException 越界抛 RECHARGE_AMOUNT_OUT_OF_RANGE, 文案含当前上下限
+     * @throws BusinessException 越界抛 RECHARGE_AMOUNT_OUT_OF_RANGE, 文案含当前上下限
      */
     public static void assertRechargeAmountInRange(EarningsEnum.ConsumeType consumeType, Money payAmount) {
         assertRechargeAmountInRange(consumeType, payAmount, null, null);
@@ -146,7 +146,7 @@ public class HuiFuMethod {
      * @param payAmount   支付金额
      * @param minAmount   单笔最低金额 (Money, 分), 可为 null
      * @param maxAmount   单笔最高金额 (Money, 分), 可为 null
-     * @throws PlatformException 越界抛 RECHARGE_AMOUNT_OUT_OF_RANGE, 文案含当前上下限 (元)
+     * @throws BusinessException 越界抛 RECHARGE_AMOUNT_OUT_OF_RANGE, 文案含当前上下限 (元)
      */
     public static void assertRechargeAmountInRange(EarningsEnum.ConsumeType consumeType, Money payAmount,
                                                    Money minAmount, Money maxAmount) {

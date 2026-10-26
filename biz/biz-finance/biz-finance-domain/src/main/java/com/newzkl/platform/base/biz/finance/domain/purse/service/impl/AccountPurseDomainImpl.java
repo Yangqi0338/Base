@@ -124,7 +124,7 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
      * @return 全部明细动账成功返回 true
      * @throws IllegalArgumentException 任一明细缺 accountId / accountType / purseType 时抛出,
      *                                  防止退化为无 WHERE 的全表 UPDATE
-     * @throws PlatformException        任一明细命中行数不足(账户不存在, 或出账时科目/TOTAL 任一余额不足)时抛出并回滚
+     * @throws BusinessException        任一明细命中行数不足(账户不存在, 或出账时科目/TOTAL 任一余额不足)时抛出并回滚
      */
     @Transactional(rollbackFor = Exception.class)
     public void doPurseAmount(boolean exception, boolean relateAward, EarningsEnum.PurseAlterTypeEnum earningAlterType, AccountPurseAlterRecordReq[] reqs) {

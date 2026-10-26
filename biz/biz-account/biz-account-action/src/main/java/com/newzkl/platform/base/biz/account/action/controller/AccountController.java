@@ -66,11 +66,11 @@ public class AccountController {
     }
 
     /**
-     * 简易账号列表
-     *
-     * @param accountQuery 简易账号查询
-     * @return 简易账号分页
-     */
+ * 简易账号列表
+ *
+ * @param accountQuery 简易账号查询
+ * @return 简易账号分页
+ */
     @PostMapping("/simplePage")
     @RoleLimit(client = {AccountEnum.Client.ADMIN})
     public PlatformResult<Page<SimpleAccountRes>> simplePage(@RequestBody SimpleAccountQuery accountQuery) {
@@ -78,18 +78,11 @@ public class AccountController {
     }
 
     /**
-     * 账号 + 身份聚合分页
-     * <p>
-     * 身份来源分两支:
-     * <ul>
-     *     <li>admin 操作人: identityList 由 body 传入, 可传多个身份跨端聚合, 传了哪些身份就回填哪些槽</li>
-     *     <li>非 admin 操作人: 忽略 body 里的 identityList, 一律以 token 中的身份覆写, 不信前端</li>
-     * </ul>
-     * account 不按 client 过滤 (跨端), 只按 identityList 过滤; 角色按账号各自 client 分组查编码列表。
-     *
-     * @param query 聚合分页入参
-     * @return 每行 = 账号主体 (不含密码) + 角色编码列表 + 身份槽
-     */
+ * 账号 + 身份聚合分页
+ *
+ * @param query 聚合分页入参
+ * @return 每行 = 账号主体 (不含密码) + 角色编码列表 + 身份槽
+ */
     @PostMapping("/aggPage")
     @FuncPermission("账号聚合分页")
     public PlatformResult<Page<AccountAggRes>> aggPage(@RequestBody AccountQuery query) {
@@ -100,13 +93,11 @@ public class AccountController {
     }
 
     /**
-     * 账号 + 身份聚合详情
-     * <p>
-     * 非 admin 操作人忽略 body 里的 identityList, 以 token 身份覆写; admin 传什么身份回填什么槽。
-     *
-     * @param userAccount 身份列表 + 账号 ID
-     * @return 账号主体 (不含密码) + 角色编码列表 + 身份槽
-     */
+ * 账号 + 身份聚合详情
+ *
+ * @param userAccount 身份列表 + 账号 ID
+ * @return 账号主体 (不含密码) + 角色编码列表 + 身份槽
+ */
     @PostMapping("/identityDetail")
     public PlatformResult<AccountAggRes> identityDetail(@RequestBody @Validated CountCmd.UserAccount userAccount) {
         if (AccountEnum.Client.ADMIN != SecurityUtils.getClient()) {
@@ -127,14 +118,11 @@ public class AccountController {
     }
 
     /**
-     * 注销账号 (C 端会员)
-     *
-     * <p>仅注销 account (改 state=DESTROY), 不注销身份 (身份表数据保留)。
-     * 验证码校验与注销落库在领域层完成。</p>
-     *
-     * @param command 注销命令
-     * @return 空结果
-     */
+ * 注销账号 (C 端会员)
+ *
+ * @param command 注销命令
+ * @return 空结果
+ */
     @PostMapping("/cancelAccount")
     @FuncPermission("注销账号")
     public PlatformResult<Void> cancelAccount(@Validated @RequestBody CancelMemberReq command) {

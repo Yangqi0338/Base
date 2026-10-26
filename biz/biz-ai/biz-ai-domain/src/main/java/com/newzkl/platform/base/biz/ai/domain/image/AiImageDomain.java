@@ -41,10 +41,6 @@ import java.util.List;
 
 /**
  * AI 做图领域服务
- *
- * <p>编排生图主流程: 余额判断 → 预扣 → 提交供应商 → 落任务态 → 轮询结果/失败返还;
- * 每次模型调用尝试同步落一条调用日志供运营查询; 任务落 {@code ai_task}(bizType=IMAGE),
- * 与生视频共用一套状态机; 先审后调的内容审核与平台 OSS 存储(含水印)见方法内 TODO</p>
  */
 @Slf4j
 @Service
@@ -62,8 +58,8 @@ public class AiImageDomain {
     private static final AiEnum.TaskBizType BIZ_TYPE = AiEnum.TaskBizType.IMAGE;
 
     /**
-     * 供应商生成类状态: 需回源供应商推进
-     */
+ * 供应商生成类状态: 需回源供应商推进
+ */
     private static final List<AiEnum.TaskStatus> POLLING_STATUSES =
             List.of(AiEnum.TaskStatus.PENDING, AiEnum.TaskStatus.GENERATING);
 
@@ -165,12 +161,10 @@ public class AiImageDomain {
     }
 
     /**
-     * 查做图页可用模型及各场景能力参数
-     *
-     * <p>只含运行中模型与其已启用场景, 供前端按场景取模型与出图参数</p>
-     *
-     * @return 可用模型列表, 无可用模型返回空列表
-     */
+ * 查做图页可用模型及各场景能力参数
+ *
+ * @return 可用模型列表, 无可用模型返回空列表
+ */
     public List<AiModelConfigRes> availableModels() {
         return modelConfigApi.availableModels(AiEnum.ModelType.IMAGE);
     }
@@ -189,16 +183,12 @@ public class AiImageDomain {
     }
 
     /**
-     * 发起生图任务
-     *
-     * <p>先判余额(不足直接引导充值, 不落任务不扣费) → 落任务 → 预扣营销金 → 提交供应商(失败重试 1 次,
-     * 仍失败返还并置失败); 同账号同幂等键复用已有任务, 不重复扣费; 前置校验被拦(未触达供应商)同样落一条
-     * 0 成本 0 营收调用日志</p>
-     *
-     * @param accountId 账号 ID
-     * @param req       发起请求
-     * @return 发起结果
-     */
+ * 发起生图任务
+ *
+ * @param accountId 账号 ID
+ * @param req       发起请求
+ * @return 发起结果
+ */
     public AiImageGenerateRes create(Long accountId, AiImageDrawRequest req) {
         AiTaskDTO exist = taskRepository.getByIdempotentKey(BIZ_TYPE, accountId, req.getIdempotentKey());
         if (exist != null) {
@@ -276,15 +266,12 @@ public class AiImageDomain {
     }
 
     /**
-     * 按模型场景配置补齐绘图指令的默认出图参数
-     *
-     * <p>默认值不落库: 场景图人群开关未传时取场景扩展配置 peopleEnabled,
-     * 出图比例未传时取场景配置 ratios 首项</p>
-     *
-     * @param command 场景策略装配的原始绘图指令
-     * @param config   模型场景配置
-     * @return 补齐默认值后的绘图指令
-     */
+ * 按模型场景配置补齐绘图指令的默认出图参数
+ *
+ * @param command 场景策略装配的原始绘图指令
+ * @param config   模型场景配置
+ * @return 补齐默认值后的绘图指令
+ */
     private static AiImageDrawCommand applySceneDefaults(AiImageDrawCommand command,
                                                          com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO config) {
         Boolean people = command.getPeople();
@@ -578,18 +565,12 @@ public class AiImageDomain {
     }
 
     /**
-     * 转存供应商图片到我方存储并置成功
-     *
-     * <p>下载与上传都是远程调用, 不能用数据库事务包住(远程写入无法随事务回滚);
-     * 一致性由「转存中状态 + 按任务号固定的对象键」达成: 整批成功才落库对外可见,
-     * 任一图片失败则整体不落库, 任务留在转存中由下一轮重试, 原始链接已在库不丢图;
-     * 重试覆盖同一对象键, 不会产生多余文件; 超过阈值仍失败则置失败并告警但不返还
-     * (模型已成功出图, 不属生图失败; 不设上限会永久卡在转存中)</p>
-     *
-     * @param task           任务
-     * @param timeoutSeconds 转存超时阈值(秒)
-     * @return 是否已进入终态
-     */
+ * 转存供应商图片到我方存储并置成功
+ *
+ * @param task           任务
+ * @param timeoutSeconds 转存超时阈值(秒)
+ * @return 是否已进入终态
+ */
     private boolean transferToStorage(AiTaskDTO task, long timeoutSeconds) {
         List<String> providerUrls = task.getProviderUrls();
         if (providerUrls == null || providerUrls.isEmpty()) {
@@ -626,15 +607,12 @@ public class AiImageDomain {
     }
 
     /**
-     * 产出张数不足提示
-     *
-     * <p>供应商判成功但回图少于计费张数时, 在调用日志留下痕迹; 金额口径不变(按计费张数快照),
-     * 详情页套图末位的拼合长图属附赠产出, 不计入张数比较</p>
-     *
-     * @param task   任务(携计费张数快照)
-     * @param result 查询结果
-     * @return 不足提示, 张数达标返回 null
-     */
+ * 产出张数不足提示
+ *
+ * @param task   任务(携计费张数快照)
+ * @param result 查询结果
+ * @return 不足提示, 张数达标返回 null
+ */
     private static String shortfallMessage(AiTaskDTO task, AiImageDrawResult result) {
         int expected = task.getQuantity() == null ? 0 : task.getQuantity();
         int actual = result.getImageUrls() == null ? 0 : result.getImageUrls().size();
@@ -678,17 +656,14 @@ public class AiImageDomain {
     }
 
     /**
-     * 提交供应商
-     *
-     * <p>只在供应商明确拒绝(可确认未创建任务)时重试; 传输层异常(超时/连接)结果未知,
-     * 重试会在供应商侧产生孤儿任务让平台白付成本, 故直接判失败</p>
-     *
-     * @param command   绘制指令
-     * @param accountId 账号 ID
-     * @param taskNo    本平台任务号
-     * @param quote     任务定价快照
-     * @return 提交结果(供应商任务号、调用追踪号 + 尝试次数)
-     */
+ * 提交供应商
+ *
+ * @param command   绘制指令
+ * @param accountId 账号 ID
+ * @param taskNo    本平台任务号
+ * @param quote     任务定价快照
+ * @return 提交结果(供应商任务号、调用追踪号 + 尝试次数)
+ */
     private SubmitOutcome submit(AiImageDrawCommand command, Long accountId, String taskNo, AiImagePrice quote) {
         AiTaskCallLogContext logContext = attemptContext(command, accountId, taskNo, quote);
         int attempt = 0;
@@ -728,15 +703,13 @@ public class AiImageDomain {
     }
 
     /**
-     * 落一条调用尝试日志
-     *
-     * <p>日志属旁路审计, 落库失败只记日志, 不得影响资金链路</p>
-     *
-     * @param context    日志上下文
-     * @param attempt    第几次尝试
-     * @param durationMs 耗时
-     * @param errorMsg   失败原因
-     */
+ * 落一条调用尝试日志
+ *
+ * @param context    日志上下文
+ * @param attempt    第几次尝试
+ * @param durationMs 耗时
+ * @param errorMsg   失败原因
+ */
     private void recordAttempt(AiTaskCallLogContext context, int attempt, long durationMs, String errorMsg) {
         try {
             callLogDomain.recordAttempt(context, attempt, durationMs, errorMsg);
@@ -810,11 +783,11 @@ public class AiImageDomain {
     }
 
     /**
-     * 终态日志上下文(取任务上已冻结的快照, 与扣费/返还同源)
-     *
-     * @param task 任务
-     * @return 日志上下文
-     */
+ * 终态日志上下文(取任务上已冻结的快照, 与扣费/返还同源)
+ *
+ * @param task 任务
+ * @return 日志上下文
+ */
     private AiTaskCallLogContext finalContext(AiTaskDTO task) {
         return new AiTaskCallLogContext(BIZ_TYPE, task.getAccountId(), task.getTaskNo(),
                 task.getScene(), sceneValue(task.getScene()), modelName(task.getModelId()),
@@ -823,11 +796,11 @@ public class AiImageDomain {
     }
 
     /**
-     * 任务的提交尝试次数
-     *
-     * @param task 任务
-     * @return 尝试次数, 未落库视为 1 次
-     */
+ * 任务的提交尝试次数
+ *
+ * @param task 任务
+ * @return 尝试次数, 未落库视为 1 次
+ */
     private static int attemptOf(AiTaskDTO task) {
         return task.getAttemptCount() != null ? task.getAttemptCount() : 1;
     }
@@ -945,13 +918,13 @@ public class AiImageDomain {
     }
 
     /**
-     * 提交结果
-     *
-     * @param providerTaskId  供应商任务号, 全失败为空
-     * @param providerTraceId 供应商调用追踪号, 全失败为空
-     * @param attempts        提交尝试次数
-     * @param providerRejected 是否供应商明确拒绝(可确认未创建任务)
-     */
+ * 提交结果
+ *
+ * @param providerTaskId  供应商任务号, 全失败为空
+ * @param providerTraceId 供应商调用追踪号, 全失败为空
+ * @param attempts        提交尝试次数
+ * @param providerRejected 是否供应商明确拒绝(可确认未创建任务)
+ */
     private static final class SubmitOutcome {
 
         private final Long providerTaskId;

@@ -45,9 +45,11 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
+ * 订单提交接口实现
+ *
  * @author niu
- * @description:
- * @date 2024/5/7 10:25
+ * @description: 订单提交接口实现
+ * @date
  */
 @Slf4j
 @Service
@@ -110,9 +112,6 @@ public class CommitOrderImpl implements CommitOrder {
 
     /**
      * 下单节点结算 hook: 创建 settle_order 容器 (无金额明细, 与支付 hook 幂等去重)
-     *
-     * <p>同一 (orderNo, scene=0, reverseRef=0) 由 domain 先查后写, 重复调用只更新驱动节点,
-     * 不产生重复行; 与订单落库同事务, 失败一起回滚。</p>
      *
      * @param order 下单结果
      */

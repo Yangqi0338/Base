@@ -18,10 +18,8 @@ import java.util.Set;
  * 重复提交校验切面
  *
  * <p>只兜 controller 之外的标注方法 (service / repository / domain 等), web 写端点
- * (含标注解的) 一律由 {@code DuplicationCheckInterceptor} (ddd-action, servlet 层)
- * 按 {@link DuplicationCheckModel} 处理, 两层 key 模型不同互不干扰。controller 判定按
- * 注解全限定名走 {@link MergedAnnotations}, 避免 ddd-domain 编译期依赖 spring-web。
- * 存储走 {@link DuplicationCheckStore} SPI, 默认实现 = core-redis Redis 原子占位</p>
+ * (含标注解的) 一律由 {@code DuplicationCheckInterceptor} 按 {@link DuplicationCheckModel} 处理,
+ * 两层 key 模型不同互不干扰。</p>
  *
  * @author 孔祥基
  */
@@ -68,7 +66,7 @@ public class DuplicationCheckAspect {
     }
 
     /**
-     * 生成方法级 key: dupCheck:类名:方法名[:SpEL 结果] (type > 1 时拼 SpEL)
+     * 生成方法级 key
      *
      * @param joinPoint        切点
      * @param duplicationCheck 注解

@@ -35,7 +35,7 @@ public final class AiModelSceneConfigValidator {
      *
      * @param code  场景编码
      * @param scene 待保存的场景配置
-     * @throws PlatformException 配置越界
+     * @throws BusinessException 配置越界
      */
     public static void validate(AiEnum.ModelSceneCode code, AiModelSceneSaveReq scene) {
         checkInputImage(code, scene);

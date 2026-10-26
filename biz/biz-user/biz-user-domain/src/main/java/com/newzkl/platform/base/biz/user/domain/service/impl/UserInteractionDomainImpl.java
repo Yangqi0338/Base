@@ -25,9 +25,6 @@ import java.util.List;
 /**
  * 用户互动领域服务实现
  *
- * <p>TODO[infra-gap] 跨域富化缺出站能力, 已省略 (见 {@code UserInteractionDomain} 类注释):
- * goods 计数增量同步、互动汇总数富化。</p>
- *
  * @author KC
  */
 @Slf4j

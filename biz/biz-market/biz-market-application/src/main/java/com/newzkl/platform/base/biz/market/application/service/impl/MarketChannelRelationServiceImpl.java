@@ -26,10 +26,6 @@ import java.util.stream.Collectors;
 /**
  * 市场-渠道商关联关系应用服务实现
  *
- * <p>两步编排: 先分页取渠道商列表(分页/关键字/ID 过滤都在 account 侧下推, 分页对象带总条数),
- * 再按本页渠道商取市场侧绑定关系, 最后逐行组合。市场侧仅 {@code state=YES} 的绑定行算"已关联"
- * (与 {@code MarketDomain#queryMarketUser} 同口径), 其余渠道商以未绑定返回, 前端据此直接做绑定/解绑。</p>
- *
  * @author KC
  */
 @Service

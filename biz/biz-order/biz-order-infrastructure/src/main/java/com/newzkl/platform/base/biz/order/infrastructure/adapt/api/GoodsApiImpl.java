@@ -74,8 +74,7 @@ public class GoodsApiImpl implements GoodsApi {
     }
 
     /**
-     * 按 SKU 查铺货 (2026-09-15 接通: 经 biz-store StoreGoodsFacade#selectBySkuId,
-     * RPC 出参 Money/枚举 转 分/码值, 对齐 OutVO 旧契约)
+     * 按 SKU 查铺货
      */
     @Override
     public StoreGoodsDetailOutVO selectBySkuId(Long channelId, Long storeId, Long skuId) {

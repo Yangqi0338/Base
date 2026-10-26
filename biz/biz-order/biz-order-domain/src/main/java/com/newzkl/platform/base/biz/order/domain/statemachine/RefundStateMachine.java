@@ -11,23 +11,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 售后单（{@code refund}）状态机。
- *
- * <p>职责: 定义售后状态全集、业务事件与合法转移矩阵, 为 Repository 层售后状态写入提供统一判定。
- * 与订单/SKU 状态机相互独立, 不共享代码。</p>
- *
- * <p>转移口径来源(Base 现行调用点):</p>
- * <ul>
- *     <li>申请: 消费者申请 -> {@code CHANNEL_WAIT}; 渠道商代申请 -> {@code SUPPLIER_WAIT}</li>
- *     <li>审核: {@code RefundDomainImpl#refuseAudit / #agreeAuditV2}</li>
- *     <li>退货物流: {@code #submitRefundFreight / #confirmRefundFreight / #refuseRefundFreight}</li>
- *     <li>退款到账: {@code #sellAfterRefundNotify}</li>
- *     <li>平台介入: {@code #applyPlatform / #platformExecute}</li>
- *     <li>撤销与超时: {@code #stopAudit}、{@code OrderTaskJobHandler#refundOrderClose}</li>
- * </ul>
- *
- * <p>终态口径: {@code SUCCESS}、{@code CLOSE} 为真终态; {@code REFUSE} 为准终态,
- * 仍允许申请平台介入或超时关闭。{@code PLATFORM_WAIT} 为枚举预留态, 现行无写入点。</p>
+ * 售后单状态机
  *
  * @author KC
  */

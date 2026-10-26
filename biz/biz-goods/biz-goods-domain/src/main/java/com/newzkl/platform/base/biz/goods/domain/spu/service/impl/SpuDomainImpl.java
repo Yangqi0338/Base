@@ -218,14 +218,11 @@ public class SpuDomainImpl implements SpuDomain {
      * 依 SPU 更新结果发布商品业务事件
      *
      * <p>删除有 SKU → 规格删除; 新增有 SKU → 规格新增; 更新有 SKU → 规格更新;
-     * 三类均无 → SPU 基础信息变更。三类动作各自独立 tag, 订阅方按 tag 区分动作语义
-     * (新增与更新混投会让下游无法判断 SKU 数量增减)</p>
+     * 三类均无 → SPU 基础信息变更。</p>
      *
      * <p>新增/删除会改变"在架 SKU 集合"的大小, 故只在 SPU 在架(SALE)时投递:
      * 非在架 SPU 的 SKU 增删不进在架集合, 投出去会让下游计数虚高；
      * 规格更新不改变数量, 不受本门控</p>
-     *
-     * <p>新增/删除事件随负载下发归属供应商账号, 订阅方按主体统计时不必再反查商品域</p>
      *
      * @param spuId SPU 主键
      * @param res SPU 更新结果, 含新增/更新/删除的 SKU 主键
@@ -559,9 +556,6 @@ public class SpuDomainImpl implements SpuDomain {
     /**
      * 写入供应商名称快照 (expand.accountName)
      *
-     * <p>用户裁决: 名称改为创建/修改时快照, 读侧直接回显, 不再实时跨域查询。
-     * 账号 ID 优先取 DTO, 修改场景 DTO 未带时回查库; 账号无命中 / 名称空时保持原值。</p>
-     *
      * @param spu 待落库 SPU (原地填充 expand)
      */
     private void fillAccountNameSnapshot(SpuDTO spu) {
@@ -582,8 +576,6 @@ public class SpuDomainImpl implements SpuDomain {
 
     /**
      * 补虚拟销量快照 (expand.virtualSaleNum)
-     *
-     * <p>创建时未显式传值时, 按订单配置区间随机生成 (旧 new-scm 口径); 修改时仅在传入时覆盖。</p>
      *
      * @param spu 待落库 SPU (原地填充 expand)
      */
@@ -886,8 +878,6 @@ public class SpuDomainImpl implements SpuDomain {
 
     /**
      * 回填分类名与品牌名
-     *
-     * <p>两者仅作展示用冗余, 落库进 spu.expand JSON 列</p>
      *
      * @param spu 待回填的 SPU
      */

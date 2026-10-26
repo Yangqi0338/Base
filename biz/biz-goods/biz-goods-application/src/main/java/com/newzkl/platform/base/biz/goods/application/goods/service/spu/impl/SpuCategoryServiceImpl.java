@@ -30,23 +30,6 @@ import java.util.stream.Collectors;
 /**
  * 商品分类应用服务实现
  *
- * <p>行业绑定走 {@code IndustryRepository} 端口 (行业侧存分类 ID 逗号串),
- * 分类查询走 {@code SpuCategoryRepository} 端口, 本层只做编排与串/列表互转。</p>
- *
- * <p><b>缺口清单 (TODO[capability-gap])</b></p>
- * <ul>
- *   <li>{@code categoryList} 的 SUPPLIER 角色分支 —— 源需 user 域
- *       {@code supplierFacade} 取供应商所属行业列表再按行业过滤分类, Base 无对等 port;
- *       当前退化为不按行业过滤 (返回全量分类), 主流程可跑</li>
- * </ul>
- *
- * <p>2026-09-15 存废审计 (slug 56 plans/03): {@code palletCategoryList} 已删 ——
- * 货盘分类端点迁往 plugin-hdh PalletController (其自带会订货链路), Base 侧接口/实现/查询类一并清除。</p>
- *
- * <p>2026-08-06 补迁 {@code bindBrand}: 恢复 {@code spu_category.brand_id_list} 列 +
- * {@code SpuCategoryVO}/{@code SpuCategoryReq}/{@code CategoryLayerDO} 补 {@code brandIdList} 字段,
- * 逗号串 add/cut 逻辑与 {@code bindIndustry} 一致</p>
- *
  * @author KC
  */
 @Slf4j
@@ -109,12 +92,8 @@ public class SpuCategoryServiceImpl implements SpuCategoryService {
     /**
      * 分类绑定/解绑品牌
      *
-     * <p>分类侧以逗号串保存已绑定的品牌 ID 集合, 绑定即追加, 解绑即剔除
-     * (与 {@link SpuCategoryServiceImpl#bindIndustry} 同模式)。</p>
-     *
-     * <p>此处读 VO 取旧串, add/cut 后仅携 {@code id + brandIdList}
-     * 走 {@code categoryEdit}, 其余字段为 null 经 MyBatis-Plus NOT_NULL 策略不参与 update,
-     * 不会覆盖分类名/父级等既有列。</p>
+     * <p>品牌侧 {@code category_id_list} 为唯一真源: 读品牌现有分类集合, 绑定即追加,
+     * 解绑即剔除, 再走 {@link BrandDomain#brandSave} 整存整取; 分类本身不再存品牌。</p>
      *
      * @param categoryId 分类主键
      * @param brandId    品牌主键

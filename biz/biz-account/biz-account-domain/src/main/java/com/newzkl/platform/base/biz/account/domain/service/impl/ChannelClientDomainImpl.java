@@ -45,8 +45,8 @@ import java.util.Set;
 
 /**
  * @author muc_fang
- * @Description: 订单
- * @date 2024/1/3115:56
+ * @Description: 
+ * @date 
  */
 @Service
 @RequiredArgsConstructor
@@ -194,7 +194,7 @@ public class ChannelClientDomainImpl extends IdentityAccountSupport implements C
         Long accountId = query.getAccountId();
 //        BIEnum.Dimension dimension = query.getDimension();
 //        if (dimension == null) {
-//            throw new PlatformException(BaseErrorCode.PARAM, "获取不到维度");
+//            ThrowsException.exception(BaseErrorCode.PARAM, "获取不到维度");
 //        }
 
         ChannelMiniFinanceVO miniFinanceVO = new ChannelMiniFinanceVO();

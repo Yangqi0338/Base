@@ -23,12 +23,8 @@ import java.util.Set;
  * <p>web 写请求 (POST/PUT/DELETE/PATCH) 全局拦截, 模型处理与
  * {@code DuplicationCheckAspect} 同一套 ({@link DuplicationCheckModel}): 方法标
  * {@link DuplicationCheck} 取注解参数模型 ({@code enabled=false} 即放行), 未标注取
- * {@link DuplicationCheckModel#DEFAULT}。key = dupCheck:登录账号:HTTP方法:URI
- * [:queryString 散列:报文散列] (type > 1 才拼参数维度; 报文经
- * {@link DuplicationCheckBodyCacheFilter} 缓存, 未缓存退化为 URI + queryString)。
- * 存储走 {@link DuplicationCheckStore} SPI 原子占位。GET 等读请求不拦。servlet 层实现,
- * 不经 AOP 代理, 开销仅为一次 Redis 往返; 非 controller 的标注方法 (service / repository
- * 等) 由 {@code DuplicationCheckAspect} 兜底</p>
+ * {@link DuplicationCheckModel#DEFAULT}。GET 等读请求不拦;
+ * 非 controller 的标注方法 (service / repository 等) 由 {@code DuplicationCheckAspect} 兜底</p>
  *
  * @author KC
  */

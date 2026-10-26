@@ -20,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * @author muc_fang
  * @Description:
- * @date 2024/4/814:28
+ 
  */
 @Service
 @RequiredArgsConstructor
@@ -53,7 +53,7 @@ public class IdentityServiceImpl implements IdentityService {
 //        // 是否是用户或者渠道商
 //        AccountVO accountVO = accountQueryService.accountVO(accountId);
 //        if (accountVO == null) {
-//            throw new PlatformException(BaseErrorCode.OPERATE_FAIL, "账号不存在");
+//            ThrowsException.exception(BaseErrorCode.OPERATE_FAIL, "账号不存在");
 //        }
 //        boolean isChannel = accountVO.getRoleIdList().contains(RoleEnum.CompanyRole.CHANNEL.getCode() + "");
 //        boolean isMember = accountVO.getRoleIdList().contains(RoleEnum.CompanyRole.MEMBER.getCode() + "");
@@ -62,11 +62,11 @@ public class IdentityServiceImpl implements IdentityService {
 //            if (channelVO == null) {
 //                isChannel = false;
 //            } else if (CommonEnum.YesOrNo.YES == channelVO.getStorePermission()) {
-//                throw new PlatformException(BaseErrorCode.EXIST_DATA, "门店已开通");
+//                ThrowsException.exception(BaseErrorCode.EXIST_DATA, "门店已开通");
 //            }
 //        }
 //        if (!isChannel && !isMember) {
-//            throw new PlatformException(BaseErrorCode.OPERATE_FAIL, "未知的身份");
+//            ThrowsException.exception(BaseErrorCode.OPERATE_FAIL, "未知的身份");
 //        }
 //
 //        String json = dictFacade.get(DictEnum.Key.CHANNEL_CONFIG.getCode());

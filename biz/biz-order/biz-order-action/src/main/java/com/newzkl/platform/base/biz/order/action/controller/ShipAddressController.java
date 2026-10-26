@@ -50,9 +50,7 @@ public class ShipAddressController {
     /**
      * 收货地址修改
      *
-     * <p>对齐旧 {@code com.zkl.scm.user.interfaces.controller.ShipAddressController#shipAddressEdit}
-     * 契约 ({@code POST shipAddressUpdate} → Void); 行为复用 {@code save} 的 id 非空分支
-     * (更新 + 默认地址排他), 与旧 {@code shipAddressEdit} 一致。</p>
+     * <p>行为复用 {@code save} 的 id 非空分支 (更新 + 默认地址排他)。</p>
      *
      * @param shipAddressReq 收货地址入参(id 必填)
      * @return 空结果

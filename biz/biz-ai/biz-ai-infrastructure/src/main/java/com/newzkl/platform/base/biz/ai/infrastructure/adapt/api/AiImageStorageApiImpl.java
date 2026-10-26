@@ -45,16 +45,6 @@ import java.util.List;
 /**
  * AI 图片存储适配
  *
- * <p>供应商图片通过 HTTP 响应流直接上传到平台七牛空间, 密钥/空间/域名复用平台既有的 QiniuProperties;
- * 提交给图像生成供应商前, 把平台自有域名的图片转发到供应商可读的临时阿里云 OSS, 参数统一取平台 AI 配置</p>
- *
- * <p>TODO 待办事项:
- * ① 隐形水印、产出内容复审待接入;
- * ② 上传区域固定华南(z2, up-z2.qiniup.com): 与 bucket zhongzetp 一致, bucket 若迁移需同步调整
- * (亦可改用 Region.autoRegion() 由七牛自动路由, 代价是首次上传多一次区域查询);
- * ③ 既有实现中"文件大于 500K 先压缩"未沿用 —— AI 出图按张计费, 压缩会损失画质,
- * 如确需压缩请明确压缩目标后再开</p>
- *
  * @author Reach
  */
 @Slf4j
@@ -183,14 +173,11 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
     }
 
     /**
-     * 生成转发对象键
-     *
-     * <p>临时空间是多方共用的, 按「目录 + 日期 + 随机串 + 原文件名」命名避免重名,
-     * 文件名中的非法字符统一替换为下划线</p>
-     *
-     * @param sourceUrl 源图片地址
-     * @return 对象键
-     */
+ * 生成转发对象键
+ *
+ * @param sourceUrl 源图片地址
+ * @return 对象键
+ */
     private static String ossKeyOf(String sourceUrl) {
         String path = URI.create(sourceUrl).getPath();
         String fileName = StrUtil.subAfter(path, '/', true);
@@ -213,12 +200,10 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
     }
 
     /**
-     * 取阿里云 OSS 客户端
-     *
-     * <p>V4 签名需显式指定地域; 客户端线程安全且内部持有连接池, 全局复用避免每次转发重建连接</p>
-     *
-     * @return OSS 客户端
-     */
+ * 取阿里云 OSS 客户端
+ *
+ * @return OSS 客户端
+ */
     private OSS ossClient() {
         OSS client = ossClient;
         if (client == null) {
@@ -253,8 +238,8 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
     }
 
     /**
-     * 容器销毁时关闭阿里云 OSS 客户端
-     */
+ * 容器销毁时关闭阿里云 OSS 客户端
+ */
     @PreDestroy
     public void destroy() {
         if (ossClient != null) {

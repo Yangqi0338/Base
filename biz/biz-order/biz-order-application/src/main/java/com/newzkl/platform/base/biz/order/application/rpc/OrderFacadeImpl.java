@@ -217,9 +217,6 @@ public class OrderFacadeImpl implements OrderFacade {
     /**
      * 会订货订单状态回调处理
      *
-     * <p>流程: 解析外部订单号 → 查订单 → 三方状态码映射 → 状态机校验转换 →
-     * (到货态)按包裹外部SKU反查内部SKU发货。</p>
-     *
      * @param callbackRequest 回调请求参数 (含外部订单号 + 三方状态码 + 包裹列表)
      * @return 处理成功返回 {@code true}, 否则 {@code false}
      */

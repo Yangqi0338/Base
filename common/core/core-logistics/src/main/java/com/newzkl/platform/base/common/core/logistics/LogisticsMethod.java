@@ -19,11 +19,10 @@ import java.util.Map;
 /**
  * 物流门面
  *
- * <p>业务方唯一入口: 快递公司目录 + 单号识别 + 轨迹查询, 三方调用与 Redis 缓存全部收在本类。
- * 纯静态方法, action / application / domain / infrastructure 各层均可直接调用</p>
+ * <p>业务方唯一入口: 快递公司目录 + 单号识别 + 轨迹查询。</p>
  *
  * <p>公司目录来自 classpath 下 {@code kuaidi100com.csv} (快递100 官方编码表),
- * 首次访问时懒加载进进程内存, 不落库不走 Redis</p>
+ * 首次访问时懒加载进进程内存</p>
  */
 @Slf4j
 public class LogisticsMethod {

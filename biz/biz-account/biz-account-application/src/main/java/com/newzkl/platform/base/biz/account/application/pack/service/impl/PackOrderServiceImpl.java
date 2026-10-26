@@ -48,8 +48,8 @@ import java.util.concurrent.TimeUnit;
 public class PackOrderServiceImpl implements PackOrderService {
 
     /**
-     * 预单缓存 TTL（分钟）
-     */
+ * 预单缓存 TTL（分钟）
+ */
     private static final long PRE_ORDER_CACHE_MINUTES = 30L;
 
     /**

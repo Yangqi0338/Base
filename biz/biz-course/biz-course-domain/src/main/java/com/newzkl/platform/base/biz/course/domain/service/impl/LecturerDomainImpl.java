@@ -28,8 +28,6 @@ import java.util.stream.Collectors;
 /**
  * 讲师领域服务实现
  *
- * <p>{@code lecturerCategoryName} 为冗余展示字段, 由讲师分类回读后落库。</p>
- *
  * @author KC
  */
 @Service

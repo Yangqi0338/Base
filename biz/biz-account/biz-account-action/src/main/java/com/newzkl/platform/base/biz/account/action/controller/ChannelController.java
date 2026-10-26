@@ -104,7 +104,7 @@ public class ChannelController {
      *
      * @param id 渠道商账号ID, 不传取当前登录账号
      * @return 渠道商聚合视图
-     * @ext 主数据 channel, 副数据 account(单副, 副数据不再向下关联)。方向与
+     * @ext 主数据 channel / 副数据 account
      *      {@code AccountController.identityDetail}(主 account / 副身份) 相反, 两者不可互相替代
      */
     @GetMapping("channel")

@@ -120,9 +120,6 @@ public class MarketDomainImpl implements MarketDomain {
 
     /**
      * 渠道商绑定市场, 新建绑定关系时累加市场 sub_bind_num
-     *
-     * <p>解绑为删行, 绑定记录存在即绑定中, 重复绑定只更新不重复累加;
-     * 仅供 {@link #appChannelBindMarket} 内部复用, 事务由外层方法保证</p>
      */
     private Long bindMarket(ClientBindMarketReq req) {
         MarketBindDTO exist = marketRepository.queryAccountIsBindMarket(req);

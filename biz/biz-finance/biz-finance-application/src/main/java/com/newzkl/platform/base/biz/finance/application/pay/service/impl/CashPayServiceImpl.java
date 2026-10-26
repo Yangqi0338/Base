@@ -263,7 +263,7 @@ public class CashPayServiceImpl implements CashPayService {
      *
      * @param consumeType 充值消费类型
      * @param money       充值金额
-     * @throws PlatformException 越界抛 RECHARGE_AMOUNT_OUT_OF_RANGE, 文案含当前上下限
+     * @throws BusinessException 越界抛 RECHARGE_AMOUNT_OUT_OF_RANGE, 文案含当前上下限
      */
     private void assertRechargeAmountInRange(EarningsEnum.ConsumeType consumeType, Money money) {
         OrderConfigVO orderConfig = dictApi.queryOrderConfig();

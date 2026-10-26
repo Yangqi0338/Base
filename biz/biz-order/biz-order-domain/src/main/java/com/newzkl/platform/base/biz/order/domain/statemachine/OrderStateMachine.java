@@ -11,22 +11,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 订单主单（{@code order}）状态机。
- *
- * <p>职责: 定义订单状态全集、业务事件与合法转移矩阵, 为 Repository 层状态写入提供统一判定。
- * 只做合法性判定与状态推导, 不发消息、不落库、不依赖 Spring。</p>
- *
- * <p>转移口径来源(Base 现行调用点):</p>
- * <ul>
- *     <li>下单 {@code NEW -> MEMBER_WAIT_PAY}: CommitOrderImpl</li>
- *     <li>C 端支付 {@code MEMBER_WAIT_PAY -> CHANNEL_WAIT_PAY}: OrderFacadeImpl</li>
- *     <li>渠道商支付 {@code CHANNEL_WAIT_PAY -> SENDING}: OrderServiceImpl</li>
- *     <li>派发 {@code SENDING -> WAIT_DELIVERY}: OrderDomainImpl#sendOrder</li>
- *     <li>发货/收货/完成: OrderDomainImpl + tripOrderChange 收敛</li>
- *     <li>关单: cancelOrder / channelCancelOrder / 全退收敛</li>
- * </ul>
- *
- * <p>终态: {@code SUCCESS}、{@code CLOSE}。</p>
+ * 订单主单状态机
  *
  * @author KC
  */

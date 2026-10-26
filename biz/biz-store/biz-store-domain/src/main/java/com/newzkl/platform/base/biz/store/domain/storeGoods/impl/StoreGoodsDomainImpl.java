@@ -447,9 +447,6 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     /**
      * 过滤已铺货的数据
      *
-     * <p>查询该渠道下该商品的全部铺货记录, 按 spuId+skuId+dataType+storeId 组合键比对,
-     * 剔除已存在的待保存数据, 只返回从未铺货过的数据</p>
-     *
      * @param storeGoodsList 待保存的铺货数据
      * @param channelId      渠道商账号ID, 同时作为铺货数据的 storeId
      * @param goodsId        商品ID (spu.id)
@@ -624,12 +621,12 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     /**
      * 上下架联动通知(商品位 + 收藏)
      *
-     * <p>目标态口径(旧版 {@code stateNotify} 对齐):</p>
+     * <p>目标态口径:</p>
      * <ul>
      *   <li>{@code LISTED}: 扣 1 个商品位, 额度不足由 finance 侧抛 PARAM
      *       「剩余商品位不足，请充值」并随本事务整体回滚; 收藏置有效;</li>
      *   <li>{@code UNLISTED}: 返 1 个商品位; 收藏置失效;</li>
-     *   <li>{@code PLATFORM_UNLISTED} / {@code PLATFORM_STORE_UNLISTED}: 不返位(旧版口径);
+     *   <li>{@code PLATFORM_UNLISTED} / {@code PLATFORM_STORE_UNLISTED}: 不返位;
      *       收藏置失效;</li>
      *   <li>其余状态(如 {@code PENDING_LISTING}): 无联动。</li>
      * </ul>
@@ -664,7 +661,6 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
                         channelId, storeGoodsId, spuId);
             }
             case PLATFORM_UNLISTED, PLATFORM_STORE_UNLISTED -> {
-                // 平台/平台门店下架: 旧版口径不返商品位, 仅收藏置失效
                 userCollectionApi.validUserCollection(List.of(storeGoodsId), Boolean.FALSE);
                 log.info("铺货平台下架联动: channelId={}, storeGoodsId={}, spuId={}, 目标态={}, 不返位+收藏置失效",
                         channelId, storeGoodsId, spuId, target);
@@ -802,7 +798,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
      * {@inheritDoc}
      *
      * <p>口径: 平台「门店下架」落点为 {@code PLATFORM_STORE_UNLISTED}; 落库前校验铺货记录存在且商品未被平台下架。
-     * 下架联动按旧版口径不返商品位, 仅把收藏置失效(状态真正变化时才通知)。</p>
+     * 下架联动不返商品位, 仅把收藏置失效(状态真正变化时才通知)。</p>
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -867,9 +863,6 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
 
     /**
      * 推荐铺货/门店列表富化
-     *
-     * <p>sellNum/virtualSaleNum null→0 (C 端列表语义, 铺货行 sell_num 可空);
-     * storeName 按 storeId 批量映射(旧版推荐接口未返, 前端集市页渲染需要, 本次补齐)。</p>
      *
      * @param list 推荐列表
      * @return 富化后的列表

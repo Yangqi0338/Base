@@ -115,12 +115,10 @@ public class AiVideoDomain {
     }
 
     /**
-     * 查视频页可用模型与场景配置
-     *
-     * <p>只含运行中视频模型与其已启用场景, 供前端取模型与视频参数</p>
-     *
-     * @return 可用模型列表, 无可用模型返回空列表
-     */
+ * 查视频页可用模型与场景配置
+ *
+ * @return 可用模型列表, 无可用模型返回空列表
+ */
     public List<AiModelConfigRes> availableModels() {
         return modelConfig.availableModels(AiEnum.ModelType.VIDEO);
     }
@@ -139,15 +137,13 @@ public class AiVideoDomain {
     }
 
     /**
-     * 创建视频任务
-     *
-     * <p>前置校验被拦或并发任务已满时未触达供应商, 均落一条 0 成本 0 营收调用日志</p>
-     *
-     * @param accountId 当前账号
-     * @param req 生成参数
-     * @param config 运行参数
-     * @return 创建结果或满额提示
-     */
+ * 创建视频任务
+ *
+ * @param accountId 当前账号
+ * @param req 生成参数
+ * @param config 运行参数
+ * @return 创建结果或满额提示
+ */
     public AiVideoGenerateRes create(Long accountId, AiVideoGenerateReq req, AiVideoRuntimeConfigDTO config) {
         AiTaskDTO existing = tasks.getByIdempotentKey(AiEnum.TaskBizType.VIDEO, accountId, req.getIdempotentKey());
         if (existing != null) {
@@ -581,29 +577,24 @@ public class AiVideoDomain {
     }
 
     /**
-     * 水印提交哨兵是否已超时
-     *
-     * <p>哨兵在提交前落库, 提交未真正发出时产物不会出现, 只能靠超时回收, 否则任务永久卡在转存中</p>
-     *
-     * @param item 产物进度
-     * @return 是否超时, 无提交时间视为超时
-     */
+ * 水印提交哨兵是否已超时
+ *
+ * @param item 产物进度
+ * @return 是否超时, 无提交时间视为超时
+ */
     private static boolean watermarkSubmissionTimedOut(AiVideoResultDTO item) {
         return item.getWatermarkSubmittedAt() == null
                 || System.currentTimeMillis() - item.getWatermarkSubmittedAt() >= WATERMARK_SUBMIT_TIMEOUT_MILLIS;
     }
 
     /**
-     * 落一条发起前被拦截的调用日志
-     *
-     * <p>请求在触达供应商前被校验拦下或并发任务已满, 无任务号, 成本与营收均为 0;
-     * 日志属旁路审计, 落库失败只记日志, 不得改变抛给调用方的校验异常</p>
-     *
-     * @param accountId 账号 ID
-     * @param req       生成参数
-     * @param errorCode 错误码
-     * @param errorMsg  拦截原因
-     */
+ * 落一条发起前被拦截的调用日志
+ *
+ * @param accountId 账号 ID
+ * @param req       生成参数
+ * @param errorCode 错误码
+ * @param errorMsg  拦截原因
+ */
     private void recordCreateRejected(Long accountId, AiVideoGenerateReq req, String errorCode, String errorMsg) {
         try {
             callLogDomain.recordRejected(new AiTaskCallLogContext(AiEnum.TaskBizType.VIDEO, accountId, null,
@@ -615,15 +606,13 @@ public class AiVideoDomain {
     }
 
     /**
-     * 落一条调用尝试日志
-     *
-     * <p>日志属旁路审计, 落库失败只记日志, 不得影响任务推进</p>
-     *
-     * @param context    日志上下文
-     * @param attempt    第几次尝试
-     * @param durationMs 耗时
-     * @param errorMsg   失败原因
-     */
+ * 落一条调用尝试日志
+ *
+ * @param context    日志上下文
+ * @param attempt    第几次尝试
+ * @param durationMs 耗时
+ * @param errorMsg   失败原因
+ */
     private void recordAttempt(AiTaskCallLogContext context, int attempt, long durationMs, String errorMsg) {
         try {
             callLogDomain.recordAttempt(context, attempt, durationMs, errorMsg);
@@ -633,12 +622,12 @@ public class AiVideoDomain {
     }
 
     /**
-     * 补一条终态调用日志(成功/失败)
-     *
-     * @param task     任务(含定价快照)
-     * @param status   日志状态
-     * @param errorMsg 失败原因
-     */
+ * 补一条终态调用日志(成功/失败)
+ *
+ * @param task     任务(含定价快照)
+ * @param status   日志状态
+ * @param errorMsg 失败原因
+ */
     private void recordFinal(AiTaskDTO task, AiEnum.TaskCallLogStatus status, String errorMsg) {
         try {
             callLogDomain.recordFinal(taskContext(task, null), status, attemptOf(task),
@@ -674,11 +663,11 @@ public class AiVideoDomain {
     }
 
     /**
-     * 任务的提交尝试次数
-     *
-     * @param task 任务
-     * @return 尝试次数, 未落库视为 1 次
-     */
+ * 任务的提交尝试次数
+ *
+ * @param task 任务
+ * @return 尝试次数, 未落库视为 1 次
+ */
     private static int attemptOf(AiTaskDTO task) {
         return task.getAttemptCount() != null ? task.getAttemptCount() : 1;
     }

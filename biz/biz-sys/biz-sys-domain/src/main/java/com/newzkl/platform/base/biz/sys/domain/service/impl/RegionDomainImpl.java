@@ -34,12 +34,6 @@ import java.util.function.Consumer;
 /**
  * 行政区域领域服务实现
  *
- * <p>区域数据来源于 classpath 下 {@code area.json}。</p>
- *
- * <p>{@code operatorFilter=1} 的
- * 运营商区域打标分支依赖跨域 RPC, 当前无对应出站端口, 该分支保留为
- * 注释 + {@code TODO[cross-service]}, 未硬接。</p>
- *
  * @author fang
  */
 @Slf4j
