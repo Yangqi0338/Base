@@ -352,8 +352,6 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
 
         // StoreName和skuIds
         Page<StoreGoodsRes> resPage = TransferUtils.transferPage(page, StoreGoodsRes.class);
-        // 对外 goodsId 固定为平台商品ID(spu.id); 商品级行 db.goods_id 已改为自身铺货主键
-        resPage.getRecords().forEach(res -> res.setGoodsId(res.getSpuId()));
         // 回填渠道商名称 (channelId 由 DTO 同名拷贝, 批量一次 RPC)
         List<Long> channelIdList = resPage.getRecords().stream()
                 .map(StoreGoodsRes::getChannelId)
@@ -481,8 +479,8 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     public List<StoreGoodsDTO> getDistributionDetailList(Long channelId, Long goodsId, boolean isSpu) {
         StoreGoodsQuery query = new StoreGoodsQuery();
         query.setChannelId(channelId);
-        // goodsId 为平台商品ID(spu.id): 商品级行 goods_id 已改为自身铺货主键, 统一按 spu_id 取整组
-        query.setSpuId(goodsId);
+        // goodsId 为平台商品ID(spu.id); 规格行 goods_id 指向父行主键, 按 spu_id 取整组
+        query.setGoodsId(goodsId);
         if (isSpu) {
             query.setDataType(StoreGoodsEnum.Type.SPU);
         } else {
@@ -713,23 +711,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         storeGoods.setState(StoreGoodsEnum.State.PENDING_LISTING);
         storeGoods.setSupplierPrice(distributionGoodsInfoVO.getSellPrice());
         storeGoods.setUpTime(LocalDateTime.now());
-        preassignSpuRowId(storeGoods);
         return storeGoods;
-    }
-
-    /**
-     * 商品级(dataType=SPU)行预生成主键, 并让 goods_id 等于自身 id
-     *
-     * <p>规格行 goods_id 仍指向父行主键; 商品级行不指向 spu.id, 避免与铺货主键语义混用</p>
-     *
-     * @param storeGoods 待落库铺货行
-     */
-    private static void preassignSpuRowId(StoreGoodsDTO storeGoods) {
-        if (StoreGoodsEnum.Type.SPU == storeGoods.getDataType()) {
-            Long id = SnowflakeGenerator.getSnowflakeId();
-            storeGoods.setId(id);
-            storeGoods.setGoodsId(id);
-        }
     }
 
     @Override
@@ -941,10 +923,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
 
         List<StoreGoodsDTO> list = storeGoodsRepository.queryRandomStoreGoods(query);
 
-        List<StoreGoodsRes> resList = TransferUtils.transfers(list, StoreGoodsRes.class);
-        // 对外 goodsId 固定为平台商品ID(spu.id)
-        resList.forEach(res -> res.setGoodsId(res.getSpuId()));
-        return resList;
+        return TransferUtils.transfers(list, StoreGoodsRes.class);
     }
 
     @Override
@@ -966,8 +945,6 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         }
         DistributionGoodsDetailRes response = TransferUtils.transfer(distributionDetailList.get(0), DistributionGoodsDetailRes::new);
         if (response != null) {
-            // 对外 goodsId 固定为平台商品ID(spu.id); 铺货行 goods_id 为自身主键
-            response.setGoodsId(response.getSpuId());
             // 字段名不同(state → goodsState)且出参为枚举: 不能依赖同名 Bean 拷贝, 必须显式映射
             response.setGoodsState(distributionDetailList.get(0).getState());
             //查询spu详情
@@ -1076,7 +1053,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         query.resetQueryList();
         query.setChannelId(modelShopChannelId);
         query.setStoreId(modelShopChannelId);
-        query.setSpuIdList(spuIds);
+        query.setGoodsIds(spuIds);
         query.setDataType(StoreGoodsEnum.Type.SPU);
         List<StoreGoodsDTO> sourceList = storeGoodsRepository.queryDistributionsList(query);
         if (CollUtil.isEmpty(sourceList)) {
@@ -1103,9 +1080,18 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             return 0;
         }
 
-        // 新复制链路按 spuId 清理目标侧整组记录: 商品级行 goods_id 已为自身主键, 不再按 goods_id 反推
+        // 新复制链路按 spuId 清理目标侧整组记录，兼容 SKU goodsId 指向旧 SPU 选品 ID 的数据。
         for (Long spuId : spuIds) {
-            storeGoodsRepository.cancelSelected(spuId, channelId);
+            StoreGoodsQuery targetQuery = new StoreGoodsQuery();
+            targetQuery.setChannelId(channelId);
+            targetQuery.setStoreId(channelId);
+            targetQuery.setSpuId(spuId);
+            targetQuery.resetQueryList();
+            storeGoodsRepository.queryDistributionsList(targetQuery).stream()
+                    .map(StoreGoodsDTO::getGoodsId)
+                    .filter(Objects::nonNull)
+                    .distinct()
+                    .forEach(goodsId -> storeGoodsRepository.cancelSelected(goodsId, channelId));
         }
 
         Map<Long, Long> sourceSpuSelectionIdToTargetId = new HashMap<>();
@@ -1177,7 +1163,6 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         target.setSellNum(0);
         target.setVirtualSaleNum(RandomUtil.randomInt(0, 1001));
         target.setUpTime(null);
-        preassignSpuRowId(target);
         return target;
     }
 
