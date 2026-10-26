@@ -19,8 +19,6 @@ import com.newzkl.platform.base.biz.store.domain.adapt.api.AccountApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.AccountGroupInfo;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.AccountBaseInfo;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
-import com.newzkl.platform.base.common.core.model.money.Money;
-import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.RequiredArgsConstructor;
@@ -105,30 +103,46 @@ public class StoreAccountRepositoryImpl extends RepositorySupport implements Sto
     @Override
     public void createStoreAccount(StoreAccount storeAccount) {
         try {
-            AccountBaseInfo accountInfo = accountApi.accountInfo(storeAccount.getAccountId());
-            StoreDO storeDO = storeDAO.selectById(storeAccount.getStoreId());
-            if (accountInfo == null || storeDO == null) {
-                return;
-            }
-
-            // 查询是否已经有关系
-            StoreAccountQuery existsQuery = new StoreAccountQuery();
-            existsQuery.setStoreId(storeAccount.getStoreId());
-            existsQuery.setAccountId(storeAccount.getAccountId());
-            boolean exists = storeAccountDAO.exists(storeAccountDAO.getLw(existsQuery));
-            if (exists) {
-                return;
-            }
-
-            StoreAccountDO storeAccountDO = TransferUtils.transfer(storeAccount, StoreAccountDO::new);
-            storeAccountDO.setChannelId(storeDO.getChannelId());
-            storeAccountDAO.insert(storeAccountDO);
-
-            // 更新用户关联门店缓存，默认类型放第一个
-            refreshStoreAccountCache(storeAccount.getAccountId());
+            insertStoreAccount(storeAccount);
         } catch (Exception e) {
             log.error("用户关联门店失败", e);
         }
+    }
+
+    /**
+     * 插入门店客户关系: 账号与门店均存在才落库, 同一门店与账号不重复
+     *
+     * @param storeAccount 门店客户关系
+     */
+    private void insertStoreAccount(StoreAccount storeAccount) {
+        if (storeAccount.getStoreId() == null || storeAccount.getAccountId() == null) {
+            log.warn("门店客户关系跳过: 门店或账号为空, storeId: {}, accountId: {}",
+                    storeAccount.getStoreId(), storeAccount.getAccountId());
+            return;
+        }
+        AccountBaseInfo accountInfo = accountApi.accountInfo(storeAccount.getAccountId());
+        StoreDO storeDO = storeDAO.selectById(storeAccount.getStoreId());
+        if (accountInfo == null || storeDO == null) {
+            log.warn("门店客户关系跳过: 账号或门店不存在, accountId: {}, storeId: {}",
+                    storeAccount.getAccountId(), storeAccount.getStoreId());
+            return;
+        }
+
+        // 查询是否已经有关系
+        StoreAccountQuery existsQuery = new StoreAccountQuery();
+        existsQuery.setStoreId(storeAccount.getStoreId());
+        existsQuery.setAccountId(storeAccount.getAccountId());
+        boolean exists = storeAccountDAO.exists(storeAccountDAO.getLw(existsQuery));
+        if (exists) {
+            return;
+        }
+
+        StoreAccountDO storeAccountDO = TransferUtils.transfer(storeAccount, StoreAccountDO::new);
+        storeAccountDO.setChannelId(storeDO.getChannelId());
+        storeAccountDAO.insert(storeAccountDO);
+
+        // 更新用户关联门店缓存，默认类型放第一个
+        refreshStoreAccountCache(storeAccount.getAccountId());
     }
 
     /**
@@ -158,25 +172,34 @@ public class StoreAccountRepositoryImpl extends RepositorySupport implements Sto
 
     @Override
     public void storeAccountPayEvent(StoreAccountPayMsg storeAccountPayMsg) {
-        // 先判断是否建立了关系
-        StoreAccountQuery query = new StoreAccountQuery();
-        query.setStoreId(storeAccountPayMsg.getStoreId());
-        query.setAccountId(storeAccountPayMsg.getAccountId());
-        boolean exists = storeAccountDAO.exists(storeAccountDAO.getLw(query));
-        if (exists) {
-            BaseLambdaQueryWrapper<StoreAccountDO> wrapper = storeAccountDAO.getLw(query);
-            storeAccountDAO.update(null, wrapper.toUpdate()
-                    .set(StoreAccountDO::getLastPayTime, LocalDateTime.now())
-                    .set(StoreAccountDO::getLastPayAmount, Money.of(storeAccountPayMsg.getPayAmount())));
-        } else {
-            StoreAccount storeAccount = new StoreAccount();
-            storeAccount.setStoreId(storeAccountPayMsg.getStoreId());
-            storeAccount.setChannelId(storeAccountPayMsg.getStoreId());
-            storeAccount.setAccountId(storeAccountPayMsg.getAccountId());
-            storeAccount.setLastPayAmount(Money.of(storeAccountPayMsg.getPayAmount()));
-            storeAccount.setLastPayTime(LocalDateTime.now());
-            this.createStoreAccount(storeAccount);
+        Long accountId = storeAccountPayMsg.getAccountId();
+        if (storeAccountPayMsg.getStoreId() == null || accountId == null) {
+            log.warn("门店客户支付事件跳过: 门店或账号为空, storeId: {}, accountId: {}",
+                    storeAccountPayMsg.getStoreId(), accountId);
+            return;
         }
+        LocalDateTime payTime = LocalDateTime.now();
+
+        // 会员已绑定门店则不再新增(跨渠道商亦不新增), 只刷新首条绑定的最后支付信息
+        StoreAccountQuery boundQuery = new StoreAccountQuery();
+        boundQuery.setAccountId(accountId);
+        boundQuery.addSortField("id");
+        List<StoreAccountDO> boundList = storeAccountDAO.selectList(storeAccountDAO.getLw(boundQuery));
+        if (CollUtil.isNotEmpty(boundList)) {
+            StoreAccountDO update = new StoreAccountDO();
+            update.setId(boundList.get(0).getId());
+            update.setLastPayTime(payTime);
+            update.setLastPayAmount(storeAccountPayMsg.getPayAmount());
+            storeAccountDAO.updateById(update);
+            return;
+        }
+
+        StoreAccount storeAccount = new StoreAccount();
+        storeAccount.setStoreId(storeAccountPayMsg.getStoreId());
+        storeAccount.setAccountId(accountId);
+        storeAccount.setLastPayTime(payTime);
+        storeAccount.setLastPayAmount(storeAccountPayMsg.getPayAmount());
+        insertStoreAccount(storeAccount);
     }
 
     @Override

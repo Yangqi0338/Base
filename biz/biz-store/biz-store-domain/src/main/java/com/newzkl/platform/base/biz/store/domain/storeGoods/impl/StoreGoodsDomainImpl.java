@@ -26,6 +26,8 @@ import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.core.utils.generator.BusinessCodeUtil;
+import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
 import com.newzkl.platform.base.common.ddd.facade.ApiSkuVO;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
@@ -685,8 +687,10 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     }
 
     private StoreGoodsDTO buildStoreGoods(DistributionGoodsInfoVO distributionGoodsInfoVO, Long channelId, Long goodsId) {
+        StoreGoodsEnum.Type type = distributionGoodsInfoVO.getSkuId() == 0 ? StoreGoodsEnum.Type.SPU : StoreGoodsEnum.Type.SKU;
+
         StoreGoodsDTO storeGoods = TransferUtils.transfer(distributionGoodsInfoVO, StoreGoodsDTO::new);
-        // goodsId: 商品级行暂存 spu.id, 规格行在 goodsDistribution 落库父行后改写为父行主键
+        storeGoods.setId(SnowflakeGenerator.getSnowflakeId());
         storeGoods.setGoodsId(goodsId);
         // spuId = 平台商品ID (spu.id)
         storeGoods.setSpuId(goodsId);
@@ -703,7 +707,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         storeGoods.setVirtualSaleNum(RandomUtil.randomInt(0, 1001));
         storeGoods.setMarketId(distributionGoodsInfoVO.getMarketId());
         storeGoods.setSource(StoreGoodsEnum.Source.GOODS_DISTRIBUTION);
-        storeGoods.setDataType(distributionGoodsInfoVO.getSkuId() == 0 ? StoreGoodsEnum.Type.SPU : StoreGoodsEnum.Type.SKU);
+        storeGoods.setDataType(type);
         storeGoods.setStoreId(channelId);
         storeGoods.setChannelId(channelId);
         storeGoods.setState(StoreGoodsEnum.State.PENDING_LISTING);

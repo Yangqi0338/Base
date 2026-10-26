@@ -46,6 +46,7 @@ import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
@@ -75,6 +76,7 @@ public class OrderServiceImpl implements OrderService {
 
     private final GoodsApi goodsApi;
     private final SupplierApi supplierApi;
+    private final StoreAccountApi storeAccountApi;
 
     // D9 fix: 加事务保证收货+结算原子性, 避免收货成功但结算失败导致数据不一致
     @Transactional(rollbackFor = Exception.class)
@@ -384,6 +386,21 @@ public class OrderServiceImpl implements OrderService {
         if (!Objects.equals(orderRes.getChannelId(), channelId)) {
             throw new PlatformException(BaseErrorCode.NO_AUTH);
         }
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW, rollbackFor = Exception.class)
+    public void storeAccountPay(Long orderId) {
+        OrderQuery query = new OrderQuery();
+        query.setId(orderId);
+        OrderRes orderRes = orderDomain.orderAggVO(query);
+        if (orderRes == null || orderRes.getStoreId() == null || orderRes.getMemberId() == null) {
+            log.info("门店客户支付事件跳过: 订单无门店或会员, 订单ID: {}", orderId);
+            return;
+        }
+        Money payAmount = orderRes.getAmount() == null ? null : orderRes.getAmount().getPayAmount();
+        storeAccountApi.storeAccountPay(orderRes.getStoreId(), orderRes.getMemberId(),
+                payAmount == null ? Money.ZERO : payAmount);
     }
 
     @Override

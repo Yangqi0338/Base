@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.store.model.req;
 
+import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -27,8 +28,8 @@ public class StoreAccountPayMsg implements Serializable {
     private Long channelId;
 
     /**
-     * 支付金额：分
+     * 支付金额
      */
-    private Integer payAmount;
+    private Money payAmount;
 
 }

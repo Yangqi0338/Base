@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.store.facade;
 
 
+import com.newzkl.platform.base.biz.store.facade.model.StoreAccountPaySaveReq;
 import com.newzkl.platform.base.biz.store.facade.model.StoreAccountSaveReq;
 
 /**
@@ -14,4 +15,13 @@ public interface StoreAccountFacade {
      * @param req 请求参数
      */
     void createStoreAccount(StoreAccountSaveReq req);
+
+    /**
+     * 门店客户支付事件
+     *
+     * <p>会员首次支付成功建立门店绑定, 已有绑定只刷新最后支付信息, 不重复新增</p>
+     *
+     * @param req 支付事件入参
+     */
+    void storeAccountPayEvent(StoreAccountPaySaveReq req);
 }
