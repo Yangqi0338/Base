@@ -565,7 +565,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     private void alterGoodsStateByGoodsId(GoodsStateAlterReq req, StoreGoodsEnum.State goodsState) {
         StoreGoodsQuery query = new StoreGoodsQuery();
         // 入参商品ID 为 spu.id; 规格行 goods_id 已改为父行主键, 按 spu_id 覆盖整组
-        query.setSpuId(req.getGoodsId());
+        query.setGoodsId(req.getGoodsId());
         query.setChannelId(req.getChannelId());
         query.setStoreId(req.getStoreId());
         List<StoreGoodsDTO> dbRows = storeGoodsRepository.queryDistributionsList(query);
