@@ -36,13 +36,13 @@ public class OrderPaySuccessConsumer extends AbstractMessageMQPushConsumer<Goods
         Long orderId = message.getOrderId();
         log.info("商品订单支付成功消费, 订单ID: {}", orderId);
 
-        // 1. 渠道商余额支付编排(扣库存/扣采购金/外部供应链下单), 钱包主体按支付单身份区分 CHANNEL/MMT_CHANNEL
+        // 1. 门店客户支付事件: 会员支付成功即建立门店绑定(先于余额编排, 渠道商余额扣款失败不影响绑定)
+        orderService.storeAccountPay(orderId);
+
+        // 2. 渠道商余额支付编排(扣库存/扣采购金/外部供应链下单), 钱包主体按支付单身份区分 CHANNEL/MMT_CHANNEL
         orderService.orderBalancePay(orderId);
 
-        // 3. 门店客户支付事件 —— 待接线: biz-order → biz-store 支付出站端口未建, 能力齐后补(deferred)
-        log.warn("storeAccountPayEvent 待接线(biz-order→store port 未建), 订单ID: {}", orderId);
-
-        // 4. 订单金额作为流水触发账户升级 —— 待接线: levelUp 能力缺(AccountLevelUpReq 在 biz-user, biz-account levelUp 注释未恢复)(deferred)
+        // 3. 订单金额作为流水触发账户升级 —— 待接线: levelUp 能力缺(AccountLevelUpReq 在 biz-user, biz-account levelUp 注释未恢复)(deferred)
         log.warn("levelUp 待接线(账户升级能力缺), 订单ID: {}", orderId);
     }
 }

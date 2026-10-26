@@ -32,6 +32,13 @@ public interface OrderService {
 
     void orderDirectPay(String orderNo);
 
+    /**
+     * 门店客户支付事件: 会员支付成功建立门店绑定, 已有绑定不重复新增
+     *
+     * @param orderId 订单id
+     */
+    void storeAccountPay(Long orderId);
+
     void deliverCreate(DeliverCommand deliverCommand);
 
     void fullDeliver(List<FullDeliverExcelVO> lst);
