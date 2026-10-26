@@ -5,6 +5,10 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 
 /**
+ * 供应商错误码
+ *
+ * <p>号段 4700-4799</p>
+ *
  * @author muc_fang
  * @Description:
  * @date 2023/7/2816:16
@@ -13,8 +17,8 @@ import lombok.Getter;
 @AllArgsConstructor
 public enum SupplierErrorCode implements ErrorCode {
 
-    OVER_INDUSTRY(999, "超过最大行业数量."),
-    AUDIT_STATE(998, "供应商审核状态不允许重复提交."),
+    OVER_INDUSTRY(4701, "超过最大行业数量."),
+    AUDIT_STATE(4700, "供应商审核状态不允许重复提交."),
     ;
 
     /**

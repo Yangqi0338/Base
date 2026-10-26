@@ -12,7 +12,7 @@ import com.newzkl.platform.base.biz.account.domain.service.SupplierClientDomain;
 import com.newzkl.platform.base.biz.account.model.auth.req.IdentityCustomSaveReq;
 import com.newzkl.platform.base.biz.account.model.vo.ChannelVO;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
-import com.newzkl.platform.base.common.ddd.model.constant.RoleErrorCode;
+import com.newzkl.platform.base.common.ddd.model.constant.AccountErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -37,7 +37,7 @@ public class IdentityServiceImpl implements IdentityService {
     public void updateAuditState(Long accountId, AccountEnum.Identity identity) {
         IdentityCustomSaveReq req = new IdentityCustomSaveReq();
         // 角色只能是[渠道商|供应商]
-        ThrowsException.isFalse(CollUtil.newArrayList(AccountEnum.Identity.CHANNEL, AccountEnum.Identity.SUPPLIER).contains(identity), RoleErrorCode.WARN_ROLE);
+        ThrowsException.isFalse(CollUtil.newArrayList(AccountEnum.Identity.CHANNEL, AccountEnum.Identity.SUPPLIER).contains(identity), AccountErrorCode.WARN_ROLE);
 
         AbsIdentityPolicySupport.getPolicy(identity).customRegister(req);
     }

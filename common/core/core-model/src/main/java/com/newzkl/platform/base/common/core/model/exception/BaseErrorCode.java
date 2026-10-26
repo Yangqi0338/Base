@@ -4,6 +4,10 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 
 /**
+ * 平台通用错误码
+ *
+ * <p>号段 0-699 与 998-999, 鉴权公共码 1010 为对外契约保留</p>
+ *
  * @author 86176
  */
 @Getter
@@ -17,7 +21,7 @@ public enum BaseErrorCode implements ErrorCode {
     PARAM_JSON(601, "参数解析失败"),
     PARAM(602, "参数异常:{}"),
     DATABASE_ERR(604, "数据库错误"),
-    NODATA(604, "{}记录不存在"),
+    NODATA(603, "{}记录不存在"),
     EXIST_DATA(605, "{}记录已存在"),
     UPDATE(606, "更新失败"),
     REMOTE(607, "远程调用失败 {}"),
@@ -27,10 +31,7 @@ public enum BaseErrorCode implements ErrorCode {
     EXECUTE(610, "{}"),
     USER_NOT_LOGIN(611, "用户未登录:{}"),
     OPERATE_FAIL(612, "操作失败:{}"),
-    USER_NOT_FOUND(700, "用户不存在:{}"),
-    USER_DISABLED(701, "用户已禁用:{}"),
-    PASSWORD_ERROR(702, "密码错误:{}"),
-    NOT_SERVICE(999, "无此服务"),
+    NOT_SERVICE(619, "无此服务"),
     CUSTOM(999, "{}"),
     NOT_FILE(998, "非文件或文件不存在"),
     NO_AUTH(1010, "权限不足"),

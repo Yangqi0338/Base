@@ -5,6 +5,10 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 
 /**
+ * 账号与认证错误码
+ *
+ * <p>号段 700-799 与 1000-1099</p>
+ *
  * @author muc_fang
  * @Description:
  * @date 2023/7/2816:16
@@ -27,7 +31,6 @@ public enum AccountErrorCode implements ErrorCode {
     NO_ROLE(1007, "请求缺少角色"),
     NO_CLIENT(1008, "请求缺少身份"),
     NO_INVITE(1009, "该邀请码无邀请权限"),
-    NO_AUTH(1010, "权限不足"),
     PARAM_ERROR(1011, "参数错误：{}"),
     IN_BLOCKLIST(1012, "该账号已被封禁,不可{}"),
     NO_AUTHENTICATION(1013, "未实名认证"),
@@ -37,6 +40,7 @@ public enum AccountErrorCode implements ErrorCode {
     CERTIFICATE_MISSING(1017, "错误{}凭证"),
     PASSWORD_NOT_SET(1018, "未设置密码，请验证码登录后手动设置密码"),
     WX_BIND(1019, "微信绑定失败"),
+    WARN_ROLE(1020, "错误的角色"),
     ;
 
     /**
