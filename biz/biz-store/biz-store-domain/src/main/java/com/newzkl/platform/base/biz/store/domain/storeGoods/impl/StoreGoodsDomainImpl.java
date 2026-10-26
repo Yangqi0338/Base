@@ -391,10 +391,18 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         if (CollUtil.isEmpty(distributionGoodsInfos)) {
             throw new PlatformException(MarketErrorCode.NOT_EXIST_OR_STATE_ERROR);
         }
-
+        Long newGoodsId = SnowflakeGenerator.getSnowflakeId();
         List<StoreGoodsDTO> storeGoodsList = new ArrayList<>();
         distributionGoodsInfos.forEach(x -> {
-            storeGoodsList.add(buildStoreGoods(x, channelId, goodsId));
+            StoreGoodsEnum.Type type = x.getSkuId() == 0 ? StoreGoodsEnum.Type.SPU : StoreGoodsEnum.Type.SKU;
+            StoreGoodsDTO dto = TransferUtils.transfer(x, StoreGoodsDTO::new);
+            storeGoodsList.add(dto);
+            dto.setDataType(type);
+            dto.setGoodsId(newGoodsId);
+            if (type == StoreGoodsEnum.Type.SPU) {
+                dto.setId(newGoodsId);
+            }
+            buildStoreGoods(dto, x, channelId, goodsId);
         });
         // 过滤已铺货数据, 避免重复保存
         List<StoreGoodsDTO> newStoreGoodsList = filterDuplicated(storeGoodsList, channelId, goodsId);
@@ -684,13 +692,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         return dto;
     }
 
-    private StoreGoodsDTO buildStoreGoods(DistributionGoodsInfoVO distributionGoodsInfoVO, Long channelId, Long goodsId) {
-        StoreGoodsEnum.Type type = distributionGoodsInfoVO.getSkuId() == 0 ? StoreGoodsEnum.Type.SPU : StoreGoodsEnum.Type.SKU;
-
-        StoreGoodsDTO storeGoods = TransferUtils.transfer(distributionGoodsInfoVO, StoreGoodsDTO::new);
-        storeGoods.setId(SnowflakeGenerator.getSnowflakeId());
-        storeGoods.setGoodsId(goodsId);
-        // spuId = 平台商品ID (spu.id)
+    private void buildStoreGoods(StoreGoodsDTO storeGoods, DistributionGoodsInfoVO distributionGoodsInfoVO, Long channelId, Long goodsId) {
         storeGoods.setSpuId(goodsId);
         // goodsInfo
         StoreGoodsInfo goodsInfo = new StoreGoodsInfo();
@@ -705,13 +707,11 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         storeGoods.setVirtualSaleNum(RandomUtil.randomInt(0, 1001));
         storeGoods.setMarketId(distributionGoodsInfoVO.getMarketId());
         storeGoods.setSource(StoreGoodsEnum.Source.GOODS_DISTRIBUTION);
-        storeGoods.setDataType(type);
         storeGoods.setStoreId(channelId);
         storeGoods.setChannelId(channelId);
         storeGoods.setState(StoreGoodsEnum.State.PENDING_LISTING);
         storeGoods.setSupplierPrice(distributionGoodsInfoVO.getSellPrice());
         storeGoods.setUpTime(LocalDateTime.now());
-        return storeGoods;
     }
 
     @Override

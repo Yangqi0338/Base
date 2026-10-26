@@ -93,7 +93,7 @@ public class StoreFacadeImpl implements StoreFacade {
 
     @Override
     public Long defaultStoreId(DefaultStoreRpcQuery query) {
-        return storeAccountDomain.getDefultStoreId(query.getAccountId());
+        return storeAccountDomain.getDefaultStoreId(query.getAccountId());
     }
 
     @Override

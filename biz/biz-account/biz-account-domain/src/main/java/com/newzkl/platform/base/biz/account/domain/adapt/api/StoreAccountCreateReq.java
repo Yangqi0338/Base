@@ -25,5 +25,5 @@ public class StoreAccountCreateReq implements Serializable {
     /**
      * 是否默认门店
      */
-    private Integer defult;
+    private Integer isDefault;
 }

@@ -5,6 +5,7 @@ import cn.dev33.satoken.exception.NotPermissionException;
 import cn.dev33.satoken.exception.NotRoleException;
 import cn.hutool.core.util.StrUtil;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
@@ -79,6 +80,18 @@ public class GlobalExceptionHandler {
         } catch (NumberFormatException ignored) {
             return null;
         }
+    }
+
+    /**
+     * 业务异常
+     *
+     * @param e 业务异常
+     * @return 失败响应
+     */
+    @ExceptionHandler(BusinessException.class)
+    public PlatformResult<?> handlePlatformException(BusinessException e) {
+        log.warn("业务异常: code={}, message={}", e.getCode(), e.getMessage());
+        return PlatformResult.fail(e.getCode(), e.getMessage());
     }
 
     /**

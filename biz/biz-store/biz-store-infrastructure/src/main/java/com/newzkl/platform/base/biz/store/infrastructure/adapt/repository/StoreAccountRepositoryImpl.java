@@ -139,6 +139,13 @@ public class StoreAccountRepositoryImpl extends RepositorySupport implements Sto
 
         StoreAccountDO storeAccountDO = TransferUtils.transfer(storeAccount, StoreAccountDO::new);
         storeAccountDO.setChannelId(storeDO.getChannelId());
+        if (storeAccountDO.getIsDefault() == null) {
+            // 首次绑定(该账号尚无任何门店)落默认, 之后新增的门店关系均为非默认
+            StoreAccountQuery boundQuery = new StoreAccountQuery();
+            boundQuery.setAccountId(storeAccount.getAccountId());
+            boolean bound = storeAccountDAO.exists(storeAccountDAO.getLw(boundQuery));
+            storeAccountDO.setIsDefault(bound ? CommonEnum.YesOrNo.NO : CommonEnum.YesOrNo.YES);
+        }
         storeAccountDAO.insert(storeAccountDO);
 
         // 更新用户关联门店缓存，默认类型放第一个
@@ -180,14 +187,14 @@ public class StoreAccountRepositoryImpl extends RepositorySupport implements Sto
         }
         LocalDateTime payTime = LocalDateTime.now();
 
-        // 会员已绑定门店则不再新增(跨渠道商亦不新增), 只刷新首条绑定的最后支付信息
+        // 同一门店与账号已绑定则只刷新最后支付信息; 换渠道商(不同门店)新增一条, 默认标记由首次绑定决定
         StoreAccountQuery boundQuery = new StoreAccountQuery();
+        boundQuery.setStoreId(storeAccountPayMsg.getStoreId());
         boundQuery.setAccountId(accountId);
-        boundQuery.addSortField("id");
-        List<StoreAccountDO> boundList = storeAccountDAO.selectList(storeAccountDAO.getLw(boundQuery));
-        if (CollUtil.isNotEmpty(boundList)) {
+        StoreAccountDO bound = getOne(storeAccountDAO, storeAccountDAO.getLw(boundQuery));
+        if (bound != null) {
             StoreAccountDO update = new StoreAccountDO();
-            update.setId(boundList.get(0).getId());
+            update.setId(bound.getId());
             update.setLastPayTime(payTime);
             update.setLastPayAmount(storeAccountPayMsg.getPayAmount());
             storeAccountDAO.updateById(update);
@@ -203,10 +210,10 @@ public class StoreAccountRepositoryImpl extends RepositorySupport implements Sto
     }
 
     @Override
-    public Long getDefultStoreId(Long accountId) {
+    public Long getDefaultStoreId(Long accountId) {
         StoreAccountQuery query = new StoreAccountQuery();
         query.setAccountId(accountId);
-        query.setDefult(CommonEnum.YesOrNo.YES);
+        query.setIsDefault(CommonEnum.YesOrNo.YES);
         StoreAccountDO storeAccountDO = getOne(storeAccountDAO, storeAccountDAO.getLw(query));
         return storeAccountDO == null ? null : storeAccountDO.getStoreId();
     }

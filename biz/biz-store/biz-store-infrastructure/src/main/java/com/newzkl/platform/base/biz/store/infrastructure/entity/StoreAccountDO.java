@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.store.infrastructure.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
@@ -57,7 +58,10 @@ public class StoreAccountDO extends BaseDO {
 
     /**
      * 是否默认：1 是
+     *
+     * @ext 字段正名 isDefault, 存量列名仍为 defult
      */
-    private CommonEnum.YesOrNo defult;
+    @TableField("defult")
+    private CommonEnum.YesOrNo isDefault;
 
 }

@@ -49,8 +49,8 @@ public class StoreAccountDomainImpl implements StoreAccountDomain {
     }
 
     @Override
-    public Long getDefultStoreId(Long accountId) {
-        return storeAccountRepository.getDefultStoreId(accountId);
+    public Long getDefaultStoreId(Long accountId) {
+        return storeAccountRepository.getDefaultStoreId(accountId);
     }
 
     @Override

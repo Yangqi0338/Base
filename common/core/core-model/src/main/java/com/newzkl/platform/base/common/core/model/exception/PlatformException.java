@@ -9,8 +9,6 @@ import lombok.NoArgsConstructor;
  * BASE
  *
  * @Description: 定义终端异常类型
- * @Author: niu
- * @Date: 2022/4/6 13:27
  */
 @NoArgsConstructor
 @AllArgsConstructor
