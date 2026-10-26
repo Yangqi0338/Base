@@ -43,7 +43,7 @@ version: "1.1"
 
 ### 能力1：需求拆解与业务能力查找
 
-新增用户、收藏、关注或互动需求时，先读取 `rules/docs/capability-template.md`，再按关键词加载 `collection.md`、`follow.md` 或 `interaction.md`。若需求涉及收藏礼包，必须同时读取 `biz-account/SKILL.md` 及其相关 `rules/docs`，拆开收藏关系和账户权益后再落方案。
+新增用户、收藏、关注、邀请或互动需求时，先读取 `rules/docs/capability-template.md`，再按关键词加载 `collection.md`、`follow.md`、`invite.md` 或 `interaction.md`。若需求涉及收藏礼包，必须同时读取 `biz-account/SKILL.md` 及其相关 `rules/docs`，拆开收藏关系和账户权益后再落方案。
 
 ### 能力2：代码关系与影响评估
 
@@ -72,6 +72,7 @@ version: "1.1"
 | 收藏商品 | 当前用户、有效 `storeGoodsId`、铺货存在 | collection service -> StoreGoodsApi -> repository | 用户隔离、逻辑删除、实时富化失败保留快照 | rules/docs/collection.md |
 | 用户关注 | 当前登录用户、目标用户不能是自己 | controller -> follow domain -> repository | 自关注拒绝、重复关注幂等、following/follower 方向不可反 | rules/docs/follow.md |
 | 用户互动 | 互动类型和请求模型已确认 | controller -> interaction domain/provider -> repository | 未确认的重复、计数和幂等语义不得猜 | rules/docs/interaction.md |
+| 邀请小程序码 | 当前登录用户、Nacos `wx.ma.*` 已配置 | controller -> invite domain -> WxacodeApi -> gateway/wechatma | scene 只放 `i=<账号ID>`、secret 不进日志、不落邀请记录(未签)、海报合成在前端 | rules/docs/invite.md |
 
 ### 收藏商品
 
