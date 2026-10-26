@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<!-- 迁移自 new-scm/scm-user AccountDAO.xml(实际目录 mapper/ 非 daos/)
-     适配: realname -> real_name; 删 Base AccountDO 已下线列(erole_id_list/name_auth_info/account_ext_v_o);
-           源 accountByPidAndUserName/selectByUserAccount 的 username/userAccount jdbcType=BIGINT 为源侧笔误, 改 VARCHAR -->
+
 <mapper namespace="com.newzkl.platform.base.biz.account.infrastructure.dao.AccountDAO">
 
     <!-- pageAccountDO/countAccountDO 共享条件, 字段按 Base AccountQuery 实有展开 -->

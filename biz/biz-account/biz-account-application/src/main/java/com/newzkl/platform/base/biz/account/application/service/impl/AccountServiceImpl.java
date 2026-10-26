@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.account.application.service.impl;
 
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.bean.copier.CopyOptions;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
@@ -67,9 +69,7 @@ public class AccountServiceImpl implements AccountService {
     @Override
     public Page<AccountAggRes> aggPage(AccountQuery query) {
         List<Identity> identityList = query.getIdentityList();
-        if (CollUtil.isEmpty(identityList)) {
-            throw new PlatformException(AccountErrorCode.PARAM_ERROR, "身份不能为空");
-        }
+        ThrowsException.isTrue(CollUtil.isEmpty(identityList), AccountErrorCode.PARAM_ERROR, "身份不能为空");
         // 跨端聚合: 不按 client 过滤 account, 只按 identityList 过滤
         query.setClient(null);
 
@@ -88,15 +88,11 @@ public class AccountServiceImpl implements AccountService {
 
     @Override
     public AccountAggRes aggDetail(List<Identity> identityList, Long accountId) {
-        if (CollUtil.isEmpty(identityList) || accountId == null) {
-            throw new PlatformException(AccountErrorCode.PARAM_ERROR, "身份与账号 ID 不能为空");
-        }
+        ThrowsException.isTrue(CollUtil.isEmpty(identityList) || accountId == null, AccountErrorCode.PARAM_ERROR, "身份与账号 ID 不能为空");
         AccountQuery accountQuery = new AccountQuery();
         accountQuery.setId(accountId);
         List<AccountVO> accountVOList = accountRepository.accountList(accountQuery);
-        if (CollUtil.isEmpty(accountVOList)) {
-            throw new PlatformException(AccountErrorCode.PARAM_ERROR, "账号不存在");
-        }
+        ThrowsException.isTrue(CollUtil.isEmpty(accountVOList), AccountErrorCode.PARAM_ERROR, "账号不存在");
         List<Long> idList = List.of(accountId);
         Map<Identity, Map<Long, Object>> identityMaps = loadIdentityMaps(identityList, idList);
         Map<Long, List<String>> roleMap = loadRoleCodes(accountVOList);
@@ -206,12 +202,8 @@ public class AccountServiceImpl implements AccountService {
     public void disableAccount(AdminDisableAccountReq req) {
         AccountVO account = accountDomain.account(req.getClient(), req.getId());
 
-        if (account.getState() == AccountEnum.State.DESTROY) {
-            throw new PlatformException(AccountErrorCode.PARAM_ERROR, "用户已注销，不可操作");
-        }
-        if (req.getState() != AccountEnum.State.DISABLE && req.getState() != AccountEnum.State.ENABLE) {
-            throw new PlatformException(AccountErrorCode.PARAM_ERROR, "只能进行启用或者禁用");
-        }
+        ThrowsException.isTrue(account.getState() == AccountEnum.State.DESTROY, AccountErrorCode.PARAM_ERROR, "用户已注销，不可操作");
+        ThrowsException.isTrue(req.getState() != AccountEnum.State.DISABLE && req.getState() != AccountEnum.State.ENABLE, AccountErrorCode.PARAM_ERROR, "只能进行启用或者禁用");
 
         // 仅改 account 状态: 只带 id/client/state 三列落库, 关联身份实体状态不变
         AccountVO update = new AccountVO();
@@ -232,9 +224,7 @@ public class AccountServiceImpl implements AccountService {
         AccountQuery existQuery = new AccountQuery();
         existQuery.setPhone(req.getPhone());
         existQuery.setClient(identity.getClient());
-        if (accountRepository.selectCount(existQuery) > 0) {
-            throw new PlatformException(AccountErrorCode.EXIST_USERNAME);
-        }
+        ThrowsException.isTrue(accountRepository.selectCount(existQuery) > 0, AccountErrorCode.EXIST_USERNAME);
 
         // 员工建号: 同手机号已有非 ADMIN 端账号且无 ADMIN 端账号时, 复用其 id
         // account 主键为 (id, client), 同一自然人跨端共享唯一 id, 不另生成第二 id
@@ -266,9 +256,7 @@ public class AccountServiceImpl implements AccountService {
                 .customRegister(saveReq);
 
         // 注册失败则抛出异常
-        if (registerRes.getErrorCode() != null) {
-            throw new PlatformException(registerRes.getErrorCode());
-        }
+        ThrowsException.isTrue(registerRes.getErrorCode() != null, registerRes.getErrorCode());
 
         return account.getId();
     }
@@ -296,9 +284,7 @@ public class AccountServiceImpl implements AccountService {
      */
     private Long subCreate(AccountEnum.Client client, Long mainId, SubAccountSaveReq req) {
         // 新增 password 必填(编辑非必填, 故未走 @NotBlank, 此处手动校验)
-        if (StrUtil.isBlank(req.getPassword())) {
-            throw new PlatformException(AccountErrorCode.PARAM_ERROR, "密码不能为空");
-        }
+        ThrowsException.isTrue(StrUtil.isBlank(req.getPassword()), AccountErrorCode.PARAM_ERROR, "密码不能为空");
         // 主账号存在校验(不存在抛)
         AccountVO main = accountDomain.account(client, mainId);
 
@@ -309,16 +295,12 @@ public class AccountServiceImpl implements AccountService {
         uq.setClient(client);
         uq.setPid(mainId);
         uq.setUsername(username);
-        if (accountRepository.selectCount(uq) > 0) {
-            throw new PlatformException(AccountErrorCode.EXIST_USERNAME);
-        }
+        ThrowsException.isTrue(accountRepository.selectCount(uq) > 0, AccountErrorCode.EXIST_USERNAME);
         // phone 必填, 校验端内占用
         AccountQuery pq = new AccountQuery();
         pq.setClient(client);
         pq.setPhone(req.getPhone());
-        if (accountRepository.selectCount(pq) > 0) {
-            throw new PlatformException(AccountErrorCode.EXIST_USERNAME);
-        }
+        ThrowsException.isTrue(accountRepository.selectCount(pq) > 0, AccountErrorCode.EXIST_USERNAME);
 
         // 组 RPC: identity 继承主账号(主账号 identityList 首个身份)
         Identity identity = resolveMainIdentity(main);
@@ -421,14 +403,10 @@ public class AccountServiceImpl implements AccountService {
      */
     private Identity resolveMainIdentity(AccountVO main) {
         String csv = main.getIdentityList();
-        if (StrUtil.isBlank(csv)) {
-            throw new PlatformException(AccountErrorCode.NOT_AVAIL_ROLE);
-        }
+        ThrowsException.isTrue(StrUtil.isBlank(csv), AccountErrorCode.NOT_AVAIL_ROLE);
         Long code = Long.valueOf(StrUtil.split(csv, ",").get(0));
         Identity identity = Identity.getByCode(code);
-        if (identity == null) {
-            throw new PlatformException(AccountErrorCode.NOT_AVAIL_ROLE);
-        }
+        ThrowsException.isTrue(identity == null, AccountErrorCode.NOT_AVAIL_ROLE);
         return identity;
     }
 
@@ -448,9 +426,7 @@ public class AccountServiceImpl implements AccountService {
         phoneQuery.setPhone(newPhone);
         boolean occupied = accountRepository.accountList(phoneQuery).stream()
                 .anyMatch(account -> !Objects.equals(account.getId(), sub.getId()));
-        if (occupied) {
-            throw new PlatformException(AccountErrorCode.EXIST_USERNAME);
-        }
+        ThrowsException.isTrue(occupied, AccountErrorCode.EXIST_USERNAME);
     }
 
     /**
@@ -464,9 +440,7 @@ public class AccountServiceImpl implements AccountService {
         Long mainId = SecurityUtils.getAccountId();
         // client 隔离 + 存在校验
         AccountVO sub = accountDomain.account(client, subId);
-        if (sub.getMainAccountId() == null || !sub.getMainAccountId().equals(mainId)) {
-            throw new PlatformException(BaseErrorCode.CUSTOM, "非本主账号的子账号, 禁止操作");
-        }
+        ThrowsException.isTrue(sub.getMainAccountId() == null || !sub.getMainAccountId().equals(mainId), BaseErrorCode.CUSTOM, "非本主账号的子账号, 禁止操作");
         return sub;
     }
 

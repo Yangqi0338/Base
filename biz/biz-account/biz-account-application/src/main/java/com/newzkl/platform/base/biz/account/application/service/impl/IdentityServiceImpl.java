@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.account.application.service.impl;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.biz.account.application.service.IdentityService;
 import com.newzkl.platform.base.biz.account.application.service.UserQueryService;
@@ -36,9 +37,7 @@ public class IdentityServiceImpl implements IdentityService {
     public void updateAuditState(Long accountId, AccountEnum.Identity identity) {
         IdentityCustomSaveReq req = new IdentityCustomSaveReq();
         // 角色只能是[渠道商|供应商]
-        if (!CollUtil.newArrayList(AccountEnum.Identity.CHANNEL, AccountEnum.Identity.SUPPLIER).contains(identity)) {
-            throw new PlatformException(RoleErrorCode.WARN_ROLE);
-        }
+        ThrowsException.isFalse(CollUtil.newArrayList(AccountEnum.Identity.CHANNEL, AccountEnum.Identity.SUPPLIER).contains(identity), RoleErrorCode.WARN_ROLE);
 
         AbsIdentityPolicySupport.getPolicy(identity).customRegister(req);
     }

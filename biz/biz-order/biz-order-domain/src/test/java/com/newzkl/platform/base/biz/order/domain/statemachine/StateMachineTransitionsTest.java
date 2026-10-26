@@ -1,6 +1,6 @@
 package com.newzkl.platform.base.biz.order.domain.statemachine;
 
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import org.junit.jupiter.api.Test;
@@ -62,7 +62,7 @@ class StateMachineTransitionsTest {
         assertFalse(OrderStateMachine.canTransit(OrderEnum.State.SUCCESS, OrderEnum.State.SENDING));
         assertFalse(OrderStateMachine.canTransit(OrderEnum.State.NEW, OrderEnum.State.WAIT_RECEIVE));
         assertFalse(OrderStateMachine.canTransit(OrderEnum.State.CLOSE, OrderEnum.State.NEW));
-        assertThrows(PlatformException.class,
+        assertThrows(BusinessException.class,
                 () -> OrderStateMachine.assertTransit(OrderEnum.State.SUCCESS, OrderEnum.State.CLOSE));
     }
 
@@ -87,7 +87,7 @@ class StateMachineTransitionsTest {
     void skuOrderIllegalTransitionsShouldReject() {
         assertFalse(SkuOrderStateMachine.canTransit(OrderEnum.State.SUCCESS, OrderEnum.State.CLOSE));
         assertFalse(SkuOrderStateMachine.canTransit(OrderEnum.State.SUCCESS, OrderEnum.State.SENDING));
-        assertThrows(PlatformException.class,
+        assertThrows(BusinessException.class,
                 () -> SkuOrderStateMachine.assertTransit(OrderEnum.State.CLOSE, OrderEnum.State.WAIT_DELIVER));
     }
 
@@ -131,7 +131,7 @@ class StateMachineTransitionsTest {
         assertFalse(RefundStateMachine.canTransit(RefundEnum.State.SUCCESS, RefundEnum.State.MONEY_ING));
         assertFalse(RefundStateMachine.canTransit(RefundEnum.State.CLOSE, RefundEnum.State.CHANNEL_WAIT));
         assertFalse(RefundStateMachine.canTransit(RefundEnum.State.MONEY_ING, RefundEnum.State.CHANNEL_WAIT));
-        assertThrows(PlatformException.class,
+        assertThrows(BusinessException.class,
                 () -> RefundStateMachine.assertTransit(RefundEnum.State.SUCCESS, RefundEnum.State.REFUSE));
     }
 
@@ -140,7 +140,7 @@ class StateMachineTransitionsTest {
      */
     @Test
     void illegalTransitionMessageShouldContainStates() {
-        PlatformException exception = assertThrows(PlatformException.class,
+        BusinessException exception = assertThrows(BusinessException.class,
                 () -> OrderStateMachine.assertTransit(OrderEnum.State.SUCCESS, OrderEnum.State.SENDING));
         assertTrue(exception.getMessage().contains("已完成"));
         assertTrue(exception.getMessage().contains("派发中"));

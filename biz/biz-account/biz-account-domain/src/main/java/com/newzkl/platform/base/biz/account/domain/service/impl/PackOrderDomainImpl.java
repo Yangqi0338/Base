@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.account.domain.service.impl;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.account.domain.repository.PackOrderRepository;
 import com.newzkl.platform.base.biz.account.model.dto.PackOrderDTO;
@@ -49,9 +50,7 @@ public class PackOrderDomainImpl implements PackOrderDomain {
     @Override
     public PackOrderRes packOrderVO(Long packOrderId) {
         PackOrderRes res = packOrderRepository.packOrderVO(packOrderId);
-        if (res == null) {
-            throw new PlatformException(BaseErrorCode.NODATA, "礼包订单");
-        }
+        ThrowsException.isNull(res, BaseErrorCode.NODATA, "礼包订单记录不存在");
         return res;
     }
 
@@ -64,9 +63,7 @@ public class PackOrderDomainImpl implements PackOrderDomain {
     @Transactional(rollbackFor = Exception.class)
     public void packOrderDeliver(PackOrderDeliverCommand command) {
         PackOrderDTO packOrder = packOrderRepository.packOrder(command.getPackOrderId());
-        if (packOrder == null) {
-            throw new PlatformException(BaseErrorCode.NODATA, "礼包订单");
-        }
+        ThrowsException.isNull(packOrder, BaseErrorCode.NODATA, "礼包订单记录不存在");
         PackEnum.PackOrderStateEnum state = packOrder.getState();
         if (Objects.equals(PackEnum.PackOrderStateEnum.SUCCESS, state)
                 || Objects.equals(PackEnum.PackOrderStateEnum.DOWN_RECEIVE, state)

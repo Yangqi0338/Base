@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.action.controller;
 
+import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.action.cmd.IndustryCmd;
 import com.newzkl.platform.base.biz.goods.application.goods.service.spu.SpuCategoryService;
@@ -56,9 +57,7 @@ public class IndustryController {
     @PostMapping("createIndustry")
     @FuncPermission("创建行业")
     public PlatformResult<Long> industryCreate(@Validated @RequestBody IndustryReq industryReq) {
-        if (industryReq.getId() != null) {
-            ThrowsException.exception(BaseErrorCode.PARAM);
-        }
+        ThrowsException.isTrue(industryReq.getId() != null, BaseErrorCode.PARAM, "请求参数不合法");
         return PlatformResult.success(industryDomain.industrySave(industryReq));
     }
 
@@ -84,9 +83,7 @@ public class IndustryController {
     @PostMapping("updateIndustry")
     @FuncPermission("修改行业")
     public PlatformResult<Void> industryUpdate(@RequestBody IndustryReq industryReq) {
-        if (industryReq.getId() == null) {
-            ThrowsException.exception(BaseErrorCode.PARAM);
-        }
+        CommonUtil.validate(industryReq, IndustryReq::getId);
         industryDomain.industrySave(industryReq);
         return PlatformResult.success();
     }

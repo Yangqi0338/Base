@@ -52,6 +52,11 @@ public class LoginReq {
     private String wxCode;
 
     /**
+     * 邀请码
+     */
+    private String yqm;
+
+    /**
      * 校验密码登录时密码是否为空
      *
      * @return 密码为空时返回 true

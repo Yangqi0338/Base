@@ -11,6 +11,8 @@ import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
+
 /**
 * 门店
 * @author fang
@@ -45,6 +47,10 @@ public class StoreRepositoryImpl extends RepositorySupport implements StoreRepos
         return TransferUtils.transfer(getOne(storeDAO, storeDAO.getLw(query)), StoreDTO.class);
     }
 
+    @Override
+    public List<StoreDTO> storeList(StoreQuery query) {
+        return TransferUtils.transfers(storeDAO.selectList(storeDAO.getLw(query)), StoreDTO.class);
+    }
 
     @Override
     public Page<StoreDTO> storePage(StoreQuery query) {

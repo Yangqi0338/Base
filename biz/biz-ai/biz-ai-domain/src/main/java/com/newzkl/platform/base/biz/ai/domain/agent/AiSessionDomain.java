@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.ai.domain.agent;
 
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiSessionStore;
 import com.newzkl.platform.base.biz.ai.model.session.AiSession;
@@ -87,15 +89,13 @@ public class AiSessionDomain {
      * 抢占会话的回答权（同一会话同时只允许一轮回答）
      *
      * @param sessionId 会话 ID（为空时跳过）
-     * @throws PlatformException 会话已在回答中
+     * @throws BusinessException 会话已在回答中
      */
     public void occupy(String sessionId) {
         if (isBlank(sessionId)) {
             return;
         }
-        if (!sessionStore.occupy(sessionId)) {
-            throw new PlatformException(BaseErrorCode.BUSY.getCode(), "正在回答中，请稍候");
-        }
+        ThrowsException.isFalse(sessionStore.occupy(sessionId), BaseErrorCode.BUSY.getCode(), "正在回答中，请稍候");
     }
 
     /**

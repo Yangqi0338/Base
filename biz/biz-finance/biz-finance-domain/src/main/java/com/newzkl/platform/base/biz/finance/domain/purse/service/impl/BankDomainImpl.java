@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.finance.domain.purse.service.impl;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -131,9 +132,7 @@ public class BankDomainImpl implements BankService {
      */
     @Override
     public List<BankBranchVO> queryBranchList(BankQuery query) {
-        if (StrUtil.isBlank(query.getBankCode())) {
-            throw new PlatformException(BaseErrorCode.PARAM, "银行编码必传");
-        }
+        ThrowsException.isTrue(StrUtil.isBlank(query.getBankCode()), BaseErrorCode.PARAM, "银行编码必传");
         return repository.queryBranchList(query);
     }
 

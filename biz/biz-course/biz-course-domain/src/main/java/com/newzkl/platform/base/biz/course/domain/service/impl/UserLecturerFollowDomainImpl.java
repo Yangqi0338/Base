@@ -36,7 +36,7 @@ public class UserLecturerFollowDomainImpl implements UserLecturerFollowDomain {
     @Transactional(rollbackFor = Exception.class)
     public boolean follow(UserFollowReq req) {
         LecturerRes lecturer = lecturerRepository.detail(req.getLecturerId());
-        ThrowsException.isNull(lecturer, BaseErrorCode.NODATA, "讲师");
+        ThrowsException.isNull(lecturer, BaseErrorCode.NODATA, "讲师记录不存在");
         if (userLecturerFollowRepository.exists(req.getUserId(), req.getLecturerId())) {
             return true;
         }
@@ -77,7 +77,7 @@ public class UserLecturerFollowDomainImpl implements UserLecturerFollowDomain {
      * @return 用户ID
      */
     private Long resolveUserId(UserFollowReq req) {
-        ThrowsException.isNull(req.getLecturerId(), BaseErrorCode.PARAM, "讲师ID");
+        ThrowsException.isNull(req.getLecturerId(), BaseErrorCode.PARAM, "讲师ID不能为空");
         return req.getUserId();
     }
 }

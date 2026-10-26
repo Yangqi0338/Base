@@ -1,6 +1,8 @@
 package com.newzkl.platform.base.biz.finance.domain.hf;
 
 
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.bean.copier.CopyOptions;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.EnumUtil;
@@ -167,7 +169,7 @@ public class HuiFuMethod {
         long amountCent = payAmount.getCent();
         if (amountCent < min.getCent() || amountCent > max.getCent()) {
             // 显式格式化: 文案须为「...须在1元至100000元之间」, 不经 ErrorCode varargs 二次包装
-            throw new PlatformException(FinanceErrorCode.RECHARGE_AMOUNT_OUT_OF_RANGE.getCode(),
+            ThrowsException.exception(FinanceErrorCode.RECHARGE_AMOUNT_OUT_OF_RANGE.getCode(),
                     StrUtil.format(FinanceErrorCode.RECHARGE_AMOUNT_OUT_OF_RANGE.getMessage(),
                             plainYuan(min.getCent()), plainYuan(max.getCent())));
         }
@@ -610,9 +612,7 @@ public class HuiFuMethod {
     }
 
     private static void sortJsonArray(JSONArray array, int layer, int maxLayer) {
-        if (layer >= maxLayer) {
-            throw new PlatformException(BaseErrorCode.PARAM);
-        }
+        ThrowsException.isTrue(layer >= maxLayer, BaseErrorCode.PARAM, "JSON嵌套层级超出限制");
         for (int i = 0; i < array.size(); ++i) {
             JSONArray nested;
             if (array.get(i) instanceof JSONArray) {

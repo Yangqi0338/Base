@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.account.domain.service.impl;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -76,9 +77,7 @@ public class AccountDomainImpl implements AccountDomain {
         AccountEnum.Identity identity = destroyRoleReq.getIdentity();
         AccountEnum.Client client = identity.getClient();
         AccountVO accountVO = account(client, accountId);
-        if (AccountEnum.State.DESTROY == accountVO.getState()) {
-            throw new PlatformException(AccountErrorCode.IS_LOCK);
-        }
+        ThrowsException.isTrue(AccountEnum.State.DESTROY == accountVO.getState(), AccountErrorCode.IS_LOCK);
 
         String username = accountVO.getUsername();
         // 验证验证码
@@ -104,9 +103,7 @@ public class AccountDomainImpl implements AccountDomain {
     @Transactional(rollbackFor = Exception.class)
     public void destroyAccount(Long accountId) {
         AccountVO account = account(null, accountId);
-        if (AccountEnum.State.DESTROY == account.getState()) {
-            throw new PlatformException(AccountErrorCode.IS_LOCK);
-        }
+        ThrowsException.isTrue(AccountEnum.State.DESTROY == account.getState(), AccountErrorCode.IS_LOCK);
         // 整个注销账号: 仅改状态, 身份表数据保留 (与 cancelAccount 同构, 区别在非 C 端 + 通行码免短信)
         account.setState(AccountEnum.State.DESTROY);
         account.setCancelTime(LocalDateTime.now());
@@ -125,9 +122,7 @@ public class AccountDomainImpl implements AccountDomain {
     @Override
     public @NotNull AccountVO account(AccountEnum.Client client, Long accountId) {
         AccountVO accountVO = accountRepository.account(client, accountId);
-        if (accountVO == null) {
-            throw new PlatformException(AccountErrorCode.NO_EXIST);
-        }
+        ThrowsException.isTrue(accountVO == null, AccountErrorCode.NO_EXIST);
         return accountVO;
     }
 

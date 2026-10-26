@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.account.domain.service.impl;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.biz.account.model.req.cmd.PackUpCheckCommand;
 import com.newzkl.platform.base.biz.account.domain.repository.LevelRepository;
@@ -56,11 +57,9 @@ public class LevelDomainImpl implements LevelDomain {
         // 入会礼包只有这一个修改入口, 升级条件与直推礼包配置改为必填
         ConditionVO condition = level.getCondition();
         PermissionVO permission = level.getPermission();
-        if (condition == null || condition.getPack() == null
+        ThrowsException.isTrue(condition == null || condition.getPack() == null
                 || permission == null || permission.getDirectConfig() == null
-                || !permission.getDirectConfig().checkActiveDirectPack()) {
-            throw new PlatformException(BaseErrorCode.PARAM, "等级升级条件");
-        }
+                || !permission.getDirectConfig().checkActiveDirectPack(), BaseErrorCode.PARAM, "等级升级条件");
 
         PackCondition pack = condition.getPack();
         PackGoodsCommand packGoodsCommand = new PackGoodsCommand();
@@ -78,9 +77,7 @@ public class LevelDomainImpl implements LevelDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long update(LevelReq req) {
-        if (req.getId() == null) {
-            throw new PlatformException(BaseErrorCode.NODATA, "等级");
-        }
+        ThrowsException.isTrue(req.getId() == null, BaseErrorCode.NODATA, "等级");
         return save(req);
     }
 

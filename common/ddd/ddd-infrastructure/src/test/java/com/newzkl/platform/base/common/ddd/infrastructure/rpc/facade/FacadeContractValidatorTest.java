@@ -1,6 +1,6 @@
 package com.newzkl.platform.base.common.ddd.infrastructure.rpc.facade;
 
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.FacadeContractValidator;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import jakarta.validation.constraints.NotNull;
@@ -65,8 +65,8 @@ class FacadeContractValidatorTest {
         assertDoesNotThrow(() -> FacadeContractValidator.validateArgs(new Object[]{valid}));
         assertDoesNotThrow(() -> FacadeContractValidator.validateArgs(null));
         assertDoesNotThrow(() -> FacadeContractValidator.validateArgs(new Object[]{null}));
-        assertThrows(PlatformException.class, () -> FacadeContractValidator.validateArgs(new Object[]{invalid}));
-        assertThrows(PlatformException.class,
+        assertThrows(BusinessException.class, () -> FacadeContractValidator.validateArgs(new Object[]{invalid}));
+        assertThrows(BusinessException.class,
                 () -> FacadeContractValidator.validateArgs(new Object[]{List.of(valid, invalid)}));
     }
 

@@ -9,10 +9,13 @@ import com.newzkl.platform.base.biz.goods.domain.adapt.api.MaterialVideoApi;
 import com.newzkl.platform.base.biz.goods.domain.brand.repository.BrandRepository;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuCategoryRepository;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuRepository;
+import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SkuDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuDTO;
+import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SkuVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuVO;
 import com.newzkl.platform.base.common.core.model.constants.TokenConstants;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.utils.spring.SecurityContextHolder;
 import com.newzkl.platform.base.common.ddd.facade.SpuQuery;
 import com.newzkl.platform.base.common.ddd.model.constant.SpuErrorCode;
@@ -117,7 +120,7 @@ class SpuDomainImplTest {
     void spuSubmitLostRace() {
         when(spuRepository.spuAuditStateEdit(any(), any(), anyBoolean())).thenReturn(0);
 
-        PlatformException ex = assertThrows(PlatformException.class, () -> spuDomain.spuSubmit(SPU_ID));
+        BusinessException ex = assertThrows(BusinessException.class, () -> spuDomain.spuSubmit(SPU_ID));
 
         assertTrue(ex.equalsCode(SpuErrorCode.AUDIT_STATE));
     }
@@ -147,7 +150,7 @@ class SpuDomainImplTest {
     void spuAuditFailLostRace() {
         when(spuRepository.spuAuditStateEdit(any(), any(), anyBoolean())).thenReturn(0);
 
-        PlatformException ex = assertThrows(PlatformException.class,
+        BusinessException ex = assertThrows(BusinessException.class,
                 () -> spuDomain.spuAuditFail(spu(), "原因"));
 
         assertTrue(ex.equalsCode(SpuErrorCode.AUDIT_STATE));
@@ -176,7 +179,7 @@ class SpuDomainImplTest {
     void spuAuditStopLostRace() {
         when(spuRepository.spuAuditStateEdit(any(), any(), anyBoolean())).thenReturn(0);
 
-        PlatformException ex = assertThrows(PlatformException.class, () -> spuDomain.spuAuditStop(spu()));
+        BusinessException ex = assertThrows(BusinessException.class, () -> spuDomain.spuAuditStop(spu()));
 
         assertTrue(ex.equalsCode(SpuErrorCode.AUDIT_STATE));
     }
@@ -200,6 +203,48 @@ class SpuDomainImplTest {
     }
 
     /**
+     * 平台改价: 改价 SKU 落库, SPU 主表销售价与 expand 区间按全量 SKU 极值刷新
+     */
+    @Test
+    @DisplayName("审核通过: 平台改价同步 SKU 与 SPU 主表销售价")
+    void spuAuditSuccessWithPriceChange() {
+        when(spuRepository.spuAuditStateEdit(any(), eq(List.of(AuditEnum.State.AUDITING)), eq(true))).thenReturn(1);
+
+        SpuVO spu = spu();
+        spu.getExpand().setCategoryName("分类A");
+        SkuVO sku1 = new SkuVO();
+        sku1.setId(1L);
+        sku1.setSalePrice(Money.of("10"));
+        sku1.setSupplyPrice(Money.of("5"));
+        sku1.setMarketPrice(Money.of("20"));
+        SkuVO sku2 = new SkuVO();
+        sku2.setId(2L);
+        sku2.setSalePrice(Money.of("12"));
+        sku2.setSupplyPrice(Money.of("6"));
+        sku2.setMarketPrice(Money.of("40"));
+        spu.setSkuList(List.of(sku1, sku2));
+
+        spuDomain.spuAuditSuccess(spu, Map.of(1L, "8"));
+
+        SpuDTO saved = captureAuditEdit();
+        // 主表销售价与区间起点同源, 均取全量 SKU 最小销售价 (改后价优先)
+        assertEquals(Money.of("8"), saved.getSalePrice());
+        assertEquals(Money.of("8"), saved.getExpand().getSalePriceBegan());
+        assertEquals(Money.of("12"), saved.getExpand().getSalePriceEnd());
+        assertEquals(Money.of("5"), saved.getExpand().getSupplierPriceBegan());
+        assertEquals(Money.of("6"), saved.getExpand().getSupplierPriceEnd());
+        // maxProfit = max(20-8, 40-12)
+        assertEquals(Money.of("28"), saved.getMaxProfit());
+        // 原 expand 快照随整列写回保留
+        assertEquals("分类A", saved.getExpand().getCategoryName());
+
+        ArgumentCaptor<SkuDTO> skuCaptor = ArgumentCaptor.forClass(SkuDTO.class);
+        verify(spuRepository).skuUpdate(skuCaptor.capture());
+        assertEquals(1L, skuCaptor.getValue().getId());
+        assertEquals(Money.of("8"), skuCaptor.getValue().getSalePrice());
+    }
+
+    /**
      * 重复通过: CAS 0 行抛错, 不再改价/发事件
      */
     @Test
@@ -207,7 +252,7 @@ class SpuDomainImplTest {
     void spuAuditSuccessLostRace() {
         when(spuRepository.spuAuditStateEdit(any(), any(), anyBoolean())).thenReturn(0);
 
-        PlatformException ex = assertThrows(PlatformException.class,
+        BusinessException ex = assertThrows(BusinessException.class,
                 () -> spuDomain.spuAuditSuccess(spu(), Map.of()));
 
         assertTrue(ex.equalsCode(SpuErrorCode.AUDIT_STATE));

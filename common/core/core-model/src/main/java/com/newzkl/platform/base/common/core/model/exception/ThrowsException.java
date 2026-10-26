@@ -3,22 +3,89 @@ package com.newzkl.platform.base.common.core.model.exception;
 /**
  * 抛出异常
  *
+ * <p>默认抛 {@link BusinessException}, 即面向用户的、可提前预知的业务错误;
+ * 内部/不可预期错误显式调用 {@code platform*} 方法抛 {@link PlatformException}。</p>
+ *
  * @author niu
  */
 public class ThrowsException {
 
+    /**
+     * 抛业务异常(错误码默认文案)
+     *
+     * @param errorCode 错误码
+     */
     public static void exception(ErrorCode errorCode) {
+        throw new BusinessException(errorCode);
+    }
+
+    /**
+     * 抛业务异常(按错误码模板格式化文案)
+     *
+     * @param errorCode 错误码
+     * @param params    模板参数
+     */
+    public static void exception(ErrorCode errorCode, Object... params) {
+        throw new BusinessException(errorCode.getCode(), errorCode.getMessage(params));
+    }
+
+    /**
+     * 抛业务异常(自定义码与文案)
+     *
+     * @param code 错误码
+     * @param msg  对外文案
+     */
+    public static void exception(int code, String msg) {
+        throw new BusinessException(code, msg);
+    }
+
+    /**
+     * 抛业务异常(错误码 + 原样文案, 不走模板格式化)
+     *
+     * @param errorCode 错误码
+     * @param msg       对外文案
+     */
+    public static void exceptionMsg(ErrorCode errorCode, String msg) {
+        throw new BusinessException(errorCode.getCode(), msg);
+    }
+
+    /**
+     * 抛平台异常(内部错误, 对外固定文案)
+     *
+     * @param errorCode 错误码
+     */
+    public static void platform(ErrorCode errorCode) {
         throw new PlatformException(errorCode);
     }
 
-    public static void exception(ErrorCode errorCode, Object... params) {
+    /**
+     * 抛平台异常(按错误码模板格式化内部明细)
+     *
+     * @param errorCode 错误码
+     * @param params    模板参数
+     */
+    public static void platform(ErrorCode errorCode, Object... params) {
         throw new PlatformException(errorCode.getCode(), errorCode.getMessage(params));
-
     }
 
-    public static void exception(int code, String msg) {
+    /**
+     * 抛平台异常(自定义码与内部明细)
+     *
+     * @param code 错误码
+     * @param msg  内部明细, 仅进日志
+     */
+    public static void platform(int code, String msg) {
         throw new PlatformException(code, msg);
+    }
 
+    /**
+     * 抛平台异常(错误码 + 原样内部明细, 不走模板格式化)
+     *
+     * @param errorCode 错误码
+     * @param msg       内部明细, 仅进日志
+     */
+    public static void platformMsg(ErrorCode errorCode, String msg) {
+        throw new PlatformException(errorCode.getCode(), msg);
     }
 
     // ========== 格式化方法 ==========
@@ -57,38 +124,37 @@ public class ThrowsException {
 // ======================== 新增：空值校验方法 ========================
 
     /**
-     * 校验对象是否为 null，若为 null 则抛出指定错误码的异常
+     * 校验对象是否为 null, 文案由调用方给全
      *
      * @param obj       待校验对象（如参数、查询结果）
-     * @param errorCode 异常错误码（如 PARAM 表示参数空，NODATA 表示数据不存在）
-     * @param objName   对象名称（用于异常消息，如“配置ID”“操作人ID”）
+     * @param errorCode 异常错误码
+     * @param message   完整对外文案
      */
-    public static void isNull(Object obj, ErrorCode errorCode, String objName) {
+    public static void isNull(Object obj, ErrorCode errorCode, String message) {
         if (obj == null) {
-            // 消息模板：默认“{对象名}不能为空”，复用 errorCode 的 message 进行格式化
-            exception(errorCode, objName + "不能为空");
+            throw new BusinessException(errorCode.getCode(), message);
         }
     }
 
     /**
-     * 重载：校验对象是否为 null，默认使用“参数异常”错误码（适用于入参空值校验）
+     * 重载：校验对象是否为 null，默认使用“参数异常”错误码
      *
      * @param obj     待校验参数
-     * @param objName 参数名称（如“配置ID”“环境标识”）
+     * @param message 完整对外文案
      */
-    public static void isNull(Object obj, String objName) {
-        isNull(obj, BaseErrorCode.PARAM, objName);
+    public static void isNull(Object obj, String message) {
+        isNull(obj, BaseErrorCode.PARAM, message);
     }
 
     /**
-     * 重载：校验字符串是否为 null 或空串（trim 后），默认使用“参数异常”错误码
+     * 校验字符串是否为 null 或空串（trim 后），默认使用“参数异常”错误码
      *
-     * @param str     待校验字符串（如配置键、分组名称）
-     * @param strName 字符串名称（如“配置键”“分组名称”）
+     * @param str     待校验字符串（如“配置键”“分组名称”）
+     * @param message 完整对外文案
      */
-    public static void isBlank(String str, String strName) {
+    public static void isBlank(String str, String message) {
         if (str == null || str.trim().isEmpty()) {
-            exception(BaseErrorCode.PARAM, strName + "不能为空或空白");
+            throw new BusinessException(BaseErrorCode.PARAM.getCode(), message);
         }
     }
 
@@ -96,20 +162,56 @@ public class ThrowsException {
     // ======================== 新增：布尔断言方法 ========================
 
     /**
-     * 校验布尔值是否为 true，若为 false 则抛出异常（适用于“必须满足某种条件”的场景）
+     * 条件为 true 时抛异常（适用于“必须不满足某种条件”的场景）
      *
      * @param condition 待校验条件（如“获取锁成功”“更新行数>0”）
      * @param errorCode 异常错误码
      * @param msg       异常消息（说明条件不满足的原因）
      */
     public static void isTrue(boolean condition, ErrorCode errorCode, String msg) {
+        isTrue(condition, errorCode, (Object) msg);
+    }
+
+    /**
+     * 条件为 true 时抛异常(按错误码模板格式化文案)
+     *
+     * @param condition 待校验条件
+     * @param errorCode 异常错误码
+     * @param params    模板参数
+     */
+    public static void isTrue(boolean condition, ErrorCode errorCode, Object... params) {
         if (condition) {
-            exception(errorCode, msg);
+            exception(errorCode, params);
         }
     }
 
     /**
-     * 重载：校验布尔值是否为 true，默认使用“操作失败”错误码（适用于业务操作结果校验）
+     * 条件为 true 时抛异常(错误码默认文案)
+     *
+     * @param condition 待校验条件
+     * @param errorCode 异常错误码
+     */
+    public static void isTrue(boolean condition, ErrorCode errorCode) {
+        if (condition) {
+            exception(errorCode);
+        }
+    }
+
+    /**
+     * 条件为 true 时抛异常(自定义码 + 原样文案)
+     *
+     * @param condition 待校验条件
+     * @param code      错误码
+     * @param msg       完整对外文案
+     */
+    public static void isTrue(boolean condition, int code, String msg) {
+        if (condition) {
+            throw new BusinessException(code, msg);
+        }
+    }
+
+    /**
+     * 重载：条件为 true 时抛异常，默认使用“操作失败”错误码
      *
      * @param condition 待校验条件
      * @param msg       操作失败的原因（如“更新配置失败”“删除模板失败”）
@@ -119,22 +221,58 @@ public class ThrowsException {
     }
 
     /**
-     * 校验布尔值是否为 false，若为 true 则抛出异常（适用于“必须不满足某种条件”的场景）
+     * 条件为 false 时抛异常（适用于“必须满足某种条件”的场景）
      *
-     * @param condition 待校验条件（如“配置已存在”“模板是默认模板”）
+     * @param condition 待校验条件
      * @param errorCode 异常错误码
-     * @param msg       异常消息（说明条件满足的问题）
+     * @param msg       异常消息
      */
     public static void isFalse(boolean condition, ErrorCode errorCode, String msg) {
+        isFalse(condition, errorCode, (Object) msg);
+    }
+
+    /**
+     * 条件为 false 时抛异常(按错误码模板格式化文案)
+     *
+     * @param condition 待校验条件
+     * @param errorCode 异常错误码
+     * @param params    模板参数
+     */
+    public static void isFalse(boolean condition, ErrorCode errorCode, Object... params) {
         if (!condition) {
-            exception(errorCode, msg);
+            exception(errorCode, params);
         }
     }
 
     /**
-     * 重载：校验布尔值是否为 false，默认使用“记录已存在”错误码（适用于唯一性校验）
+     * 条件为 false 时抛异常(错误码默认文案)
      *
-     * @param condition 待校验条件（如“配置键已存在”“模板ID已重复”）
+     * @param condition 待校验条件
+     * @param errorCode 异常错误码
+     */
+    public static void isFalse(boolean condition, ErrorCode errorCode) {
+        if (!condition) {
+            exception(errorCode);
+        }
+    }
+
+    /**
+     * 条件为 false 时抛异常(自定义码 + 原样文案)
+     *
+     * @param condition 待校验条件
+     * @param code      错误码
+     * @param msg       完整对外文案
+     */
+    public static void isFalse(boolean condition, int code, String msg) {
+        if (!condition) {
+            throw new BusinessException(code, msg);
+        }
+    }
+
+    /**
+     * 重载：条件为 false 时抛异常，默认使用“记录已存在”错误码
+     *
+     * @param condition 待校验条件
      * @param msg       异常消息（如“配置键在当前环境中已存在”）
      */
     public static void isFalse(boolean condition, String msg) {

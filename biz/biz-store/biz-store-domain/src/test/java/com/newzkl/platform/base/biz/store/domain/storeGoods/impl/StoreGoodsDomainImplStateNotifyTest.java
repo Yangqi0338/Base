@@ -12,7 +12,7 @@ import com.newzkl.platform.base.biz.store.model.req.GoodsStateAlterReq;
 import com.newzkl.platform.base.biz.store.model.req.StoreGoodsUpdateAggReq;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
@@ -131,10 +131,10 @@ class StoreGoodsDomainImplStateNotifyTest {
                 row(SPU_DISTRIBUTION_ID, StoreGoodsEnum.Type.SPU, StoreGoodsEnum.State.UNLISTED, "39.90")));
         when(storeGoodsRepository.update(any(), any())).thenReturn(1);
         stubSpuState(SpuEnum.State.SALE);
-        doThrow(new PlatformException(BaseErrorCode.PARAM, "剩余商品位不足，请充值"))
+        doThrow(new BusinessException(BaseErrorCode.PARAM, "剩余商品位不足，请充值"))
                 .when(goodsSeatApi).subChannelGoodsSeat(any(), any(), any(), any());
 
-        PlatformException exception = assertThrows(PlatformException.class,
+        BusinessException exception = assertThrows(BusinessException.class,
                 () -> storeGoodsDomain.alterGoodsState(stateReq(StoreGoodsEnum.State.LISTED)));
 
         assertTrue(exception.getMessage().contains("剩余商品位不足，请充值"), exception.getMessage());
@@ -204,7 +204,7 @@ class StoreGoodsDomainImplStateNotifyTest {
                 row(SPU_DISTRIBUTION_ID, StoreGoodsEnum.Type.SPU,
                         StoreGoodsEnum.State.PLATFORM_STORE_UNLISTED, "39.90")));
 
-        PlatformException exception = assertThrows(PlatformException.class,
+        BusinessException exception = assertThrows(BusinessException.class,
                 () -> storeGoodsDomain.alterGoodsState(stateReq(StoreGoodsEnum.State.LISTED)));
 
         assertTrue(exception.getMessage().contains("商品已平台下架，无法上架"), exception.getMessage());

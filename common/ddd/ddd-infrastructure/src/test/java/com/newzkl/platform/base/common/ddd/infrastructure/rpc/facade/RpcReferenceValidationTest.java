@@ -1,6 +1,6 @@
 package com.newzkl.platform.base.common.ddd.infrastructure.rpc.facade;
 
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReferenceBeanPostProcessor;
 import jakarta.validation.constraints.NotNull;
@@ -36,7 +36,7 @@ class RpcReferenceValidationTest {
             EchoReq valid = new EchoReq();
             valid.setText("hi");
             assertEquals("hi", consumer.echoFacade.echo(valid));
-            assertThrows(PlatformException.class, () -> consumer.echoFacade.echo(new EchoReq()));
+            assertThrows(BusinessException.class, () -> consumer.echoFacade.echo(new EchoReq()));
             assertEquals(1, ctx.getBean(EchoProvider.class).calls);
         }
     }

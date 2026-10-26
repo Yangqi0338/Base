@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.common.core.logistics;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.io.resource.ResourceUtil;
 import cn.hutool.core.util.NumberUtil;
@@ -86,22 +87,17 @@ public class LogisticsMethod {
     /**
      * 校验并归一化快递公司名称
      *
-     * <p>发货入口 (手工填写 / Excel 导入) 的公司名可能是简称、别名或带空格, 落库前必须归一到
+     * <p>发货入口 (手工填写 / Excel 导入) 的公司名可能是简称、别名或带空格, 必须归一到
      * 编码表官方名称, 否则后续 {@link #queryTrack} 只能靠单号识别兜底, 识别不出即整条轨迹查不到。
-     * 故此处识别不出直接抛错, 不容忍脏值落库 —— Excel 导入侧会把异常转成精确行号错误</p>
+     * 故此处识别不出直接抛错, 不容忍脏值 —— Excel 导入侧会把异常转成精确行号错误</p>
      *
      * @param expressCompanyName 快递公司名称或编码, 不可为空
      * @return 编码表官方公司名称
      */
     public static String normalizeCompanyName(String expressCompanyName) {
-        if (StrUtil.isBlank(expressCompanyName)) {
-            throw new PlatformException(BaseErrorCode.PARAM, "快递公司名称不能为空");
-        }
+        ThrowsException.isBlank(expressCompanyName, "快递公司名称不能为空");
         String code = codeOf(expressCompanyName);
-        if (StrUtil.isBlank(code)) {
-            throw new PlatformException(BaseErrorCode.CUSTOM,
-                    StrUtil.format("无法识别的快递公司「{}」, 请从快递公司列表中选择", StrUtil.trim(expressCompanyName)));
-        }
+        ThrowsException.isTrue(StrUtil.isBlank(code), BaseErrorCode.CUSTOM, StrUtil.format("无法识别的快递公司「{}」, 请从快递公司列表中选择", StrUtil.trim(expressCompanyName)));
         return companyName(code);
     }
 
@@ -180,9 +176,7 @@ public class LogisticsMethod {
             return code;
         }
         code = autoCodeOf(expressNo);
-        if (StrUtil.isBlank(code)) {
-            throw new PlatformException(BaseErrorCode.CUSTOM, "无法识别的快递单号, 请手动选择快递公司");
-        }
+        ThrowsException.isTrue(StrUtil.isBlank(code), BaseErrorCode.CUSTOM, "无法识别的快递单号, 请手动选择快递公司");
         return code;
     }
 
@@ -197,9 +191,7 @@ public class LogisticsMethod {
      * @return 轨迹
      */
     public static LogisticsTrack queryTrack(String nameOrCode, String expressNo) {
-        if (StrUtil.isBlank(expressNo)) {
-            throw new PlatformException(BaseErrorCode.PARAM, "快递单号不能为空");
-        }
+        ThrowsException.isBlank(expressNo, "快递单号不能为空");
         String code = resolveCode(nameOrCode, expressNo);
         String cacheKey = RedisEnum.Key.KUAIDI100_TRACK.getCode(code, expressNo);
         Kuaidi100Res.QueryRes res = RedisUtil.get(cacheKey);

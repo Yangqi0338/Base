@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.common.ddd.domain.duplicate;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.text.StrJoiner;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
@@ -47,9 +48,7 @@ public class DuplicationCheckAspect {
             return joinPoint.proceed();
         }
         String key = generateKey(joinPoint, duplicationCheck);
-        if (!duplicationCheckStore.tryOccupy(key, model.time())) {
-            throw new PlatformException(BaseErrorCode.REQ_REPEAT.getCode(), model.message());
-        }
+        ThrowsException.isFalse(duplicationCheckStore.tryOccupy(key, model.time()), BaseErrorCode.REQ_REPEAT.getCode(), model.message());
         return joinPoint.proceed();
     }
 

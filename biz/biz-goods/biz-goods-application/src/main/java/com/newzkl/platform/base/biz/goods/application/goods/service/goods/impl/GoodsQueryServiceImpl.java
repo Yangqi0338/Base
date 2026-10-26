@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.application.goods.service.goods.impl;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.biz.goods.application.goods.service.goods.GoodsQueryService;
 import com.newzkl.platform.base.biz.goods.domain.spu.service.SpuDomain;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
@@ -61,9 +62,7 @@ public class GoodsQueryServiceImpl implements GoodsQueryService {
         SpuQuery spuQuery = new SpuQuery();
         spuQuery.setId(spuId);
         SpuVO spuVO = spuDomain.voByQuery(spuQuery);
-        if (spuVO == null) {
-            throw new PlatformException(BaseErrorCode.CUSTOM, "记录不存在:" + spuId);
-        }
+        ThrowsException.isTrue(spuVO == null, BaseErrorCode.CUSTOM, "记录不存在:" + spuId);
 
         // 销量由 SpuVO.getSellNum() 充血输出 (真实销量 + 虚拟销量), 此处不再二次计算
 

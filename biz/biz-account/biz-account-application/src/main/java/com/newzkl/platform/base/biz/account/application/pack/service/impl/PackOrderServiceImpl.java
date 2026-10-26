@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.account.application.pack.service.impl;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateField;
 import cn.hutool.core.date.DateUtil;
@@ -73,20 +74,14 @@ public class PackOrderServiceImpl implements PackOrderService {
     public PackOrderPreRes packOrderCreate(PackOrderCommand command) {
         Long packId = command.getId();
         PackGoodsRes packGoods = packGoodsDomain.packGoodsVO(packId);
-        if (packGoods == null) {
-            throw new PlatformException(PackOrderErrorCode.GOODS_DOWN);
-        }
+        ThrowsException.isTrue(packGoods == null, PackOrderErrorCode.GOODS_DOWN);
 
         // 升级校验（出站端口，默认放行）
         PackUpCheckCommand checkCommand = packAssembler.res2CheckCommand(packGoods);
         checkCommand.setPackGoodsId(packGoods.getId());
         Integer checkState = levelDomain.packUpCheck(checkCommand);
-        if (checkState != null && checkState == -1) {
-            throw new PlatformException(PackOrderErrorCode.ALREADY_LEVEL);
-        }
-        if (checkState == null || checkState != 1) {
-            throw new PlatformException(PackOrderErrorCode.LEVEL_UP_ERROR);
-        }
+        ThrowsException.isTrue(checkState != null && checkState == -1, PackOrderErrorCode.ALREADY_LEVEL);
+        ThrowsException.isTrue(checkState == null || checkState != 1, PackOrderErrorCode.LEVEL_UP_ERROR);
 
         // mustSingle 去重：10 分钟内同 packId 待支付单直接复用
         if (command.isMustSingle()) {
@@ -112,9 +107,7 @@ public class PackOrderServiceImpl implements PackOrderService {
     @Transactional(rollbackFor = Exception.class)
     public Long packOrderSubmit(Long orderId) {
         PackOrderDTO packOrder = RedisUtil.get(RedisEnum.Key.PACK_ORDER_PRE_CACHE.getCode(orderId));
-        if (packOrder == null) {
-            throw new PlatformException(PackOrderErrorCode.ORDER_TIME_OUT);
-        }
+        ThrowsException.isTrue(packOrder == null, PackOrderErrorCode.ORDER_TIME_OUT);
         packOrderDomain.packOrderCreate(packOrder);
         RedisUtil.del(RedisEnum.Key.PACK_ORDER_PRE_CACHE.getCode(orderId));
         return orderId;

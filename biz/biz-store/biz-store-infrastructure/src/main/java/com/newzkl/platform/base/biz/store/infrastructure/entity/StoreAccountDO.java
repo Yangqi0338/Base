@@ -9,6 +9,7 @@ import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import lombok.Data;
 import org.dromara.autotable.annotation.Index;
+import org.dromara.autotable.annotation.OldColumnName;
 
 import java.time.LocalDateTime;
 
@@ -61,7 +62,7 @@ public class StoreAccountDO extends BaseDO {
      *
      * @ext 字段正名 isDefault, 存量列名仍为 defult
      */
-    @TableField("defult")
+    @OldColumnName("defult")
     private CommonEnum.YesOrNo isDefault;
 
 }

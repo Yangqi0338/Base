@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.account.domain.service.impl;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.account.domain.repository.PackGoodsRepository;
 import com.newzkl.platform.base.biz.account.domain.service.PackGoodsDomain;
@@ -42,9 +43,7 @@ public class PackGoodsDomainImpl implements PackGoodsDomain {
             log.info("新增入会礼包商品成功，ID：{}", saved.getId());
             return saved.getId();
         }
-        if (packGoodsRepository.getById(command.getId()) == null) {
-            throw new PlatformException(BaseErrorCode.NODATA, "入会礼包商品");
-        }
+        ThrowsException.isTrue(packGoodsRepository.getById(command.getId()) == null, BaseErrorCode.NODATA, "入会礼包商品");
         packGoodsRepository.updateById(res);
         log.info("修改入会礼包商品成功，ID：{}", res.getId());
         return res.getId();
@@ -53,9 +52,7 @@ public class PackGoodsDomainImpl implements PackGoodsDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void packGoodsDelete(List<Long> idList) {
-        if (idList == null || idList.isEmpty()) {
-            throw new PlatformException(BaseErrorCode.PARAM, "删除时ID集合不能为空");
-        }
+        ThrowsException.isTrue(idList == null || idList.isEmpty(), BaseErrorCode.PARAM, "删除时ID集合不能为空");
         packGoodsRepository.deleteBatch(idList);
         log.info("删除入会礼包商品成功，ID：{}", idList);
     }
@@ -63,15 +60,12 @@ public class PackGoodsDomainImpl implements PackGoodsDomain {
     @Override
     public PackGoodsRes packGoodsVO(Long id) {
         PackGoodsRes res = packGoodsRepository.getById(id);
-        if (res == null) {
-            throw new PlatformException(BaseErrorCode.NODATA, "入会礼包商品");
-        }
+        ThrowsException.isNull(res, BaseErrorCode.NODATA, "入会礼包商品记录不存在");
         return res;
     }
 
     @Override
     public Page<PackGoodsRes> packGoodsVOList(PackGoodsQuery query) {
-        // TODO[auth-defer]: 旧实现按登录角色分流并回填 canBuy，Base RoleEnum 暂无等价方法，canBuy 暂置 null
         return packGoodsRepository.pageQuery(query);
     }
 

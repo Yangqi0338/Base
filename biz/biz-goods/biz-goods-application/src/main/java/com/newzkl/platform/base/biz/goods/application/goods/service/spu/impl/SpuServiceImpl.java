@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.application.goods.service.spu.impl;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.biz.goods.application.goods.service.goods.GoodsQueryService;
 import com.newzkl.platform.base.biz.goods.application.goods.service.spu.SpuService;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuRepository;
@@ -67,9 +68,7 @@ public class SpuServiceImpl implements SpuService {
         Long existsSpuId = spuRepository.spuId(
                 spuVO.getChannelType(),
                 spuVO.getOutSpuId());
-        if (existsSpuId != null) {
-            throw new PlatformException(SpuErrorCode.EXISTS);
-        }
+        ThrowsException.isTrue(existsSpuId != null, SpuErrorCode.EXISTS);
         SpuDTO spuDTO = spuAssembler.vo2DTO(spuVO);
         spuDTO.setIdentity(AccountEnum.Identity.PLATFORM);
         return spuDomain.spuPreSave(spuDTO);

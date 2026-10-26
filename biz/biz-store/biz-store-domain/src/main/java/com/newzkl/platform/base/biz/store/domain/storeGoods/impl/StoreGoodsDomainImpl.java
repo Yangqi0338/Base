@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.store.domain.storeGoods.impl;
 
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.RandomUtil;
@@ -231,9 +233,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
      * @param sellPrice 销售价
      */
     private static void validateSellPrice(Money sellPrice) {
-        if (Money.isNull(sellPrice) || !sellPrice.greaterThanZero()) {
-            throw new PlatformException(BaseErrorCode.PARAM, "销售价为空或小于0");
-        }
+        ThrowsException.isTrue(Money.isNull(sellPrice) || !sellPrice.greaterThanZero(), BaseErrorCode.PARAM, "销售价为空或小于0");
     }
 
     /**
@@ -260,14 +260,10 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
      * @param rows 待上架的商品级铺货行
      */
     private void validateBeforeListing(List<StoreGoodsDTO> rows) {
-        if (CollUtil.isEmpty(rows)) {
-            throw new PlatformException(BaseErrorCode.NODATA, "商品不存在");
-        }
+        ThrowsException.isTrue(CollUtil.isEmpty(rows), BaseErrorCode.NODATA.getCode(), "商品不存在");
         for (StoreGoodsDTO row : rows) {
-            if (StoreGoodsEnum.State.PLATFORM_UNLISTED == row.getState()
-                    || StoreGoodsEnum.State.PLATFORM_STORE_UNLISTED == row.getState()) {
-                throw new PlatformException(BaseErrorCode.CUSTOM, "商品已平台下架，无法上架");
-            }
+            ThrowsException.isTrue(StoreGoodsEnum.State.PLATFORM_UNLISTED == row.getState()
+                    || StoreGoodsEnum.State.PLATFORM_STORE_UNLISTED == row.getState(), BaseErrorCode.CUSTOM, "商品已平台下架，无法上架");
         }
         Map<Long, SpuEnum.State> spuStateMap = querySpuStateMap(rows);
         for (StoreGoodsDTO row : rows) {
@@ -275,9 +271,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             if (spuId == null) {
                 continue;
             }
-            if (SpuEnum.State.SALE != spuStateMap.get(spuId)) {
-                throw new PlatformException(BaseErrorCode.CUSTOM, "商品未在售，无法上架");
-            }
+            ThrowsException.isTrue(SpuEnum.State.SALE != spuStateMap.get(spuId), BaseErrorCode.CUSTOM, "商品未在售，无法上架");
         }
     }
 
@@ -350,8 +344,8 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
      *
      * @return 选品无效异常
      */
-    private static PlatformException invalidDistributionException() {
-        return new PlatformException(BaseErrorCode.PARAM, "选品无效或错误的状态");
+    private static BusinessException invalidDistributionException() {
+        return new BusinessException(BaseErrorCode.PARAM, "选品无效或错误的状态");
     }
 
     @Override
@@ -397,9 +391,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     public void goodsDistribution(Long channelId, Long goodsId) {
         // 查询商品信息，若不是自营商品，必须有选品数据支持,若查不到市场id则判定为未选品
         List<DistributionGoodsInfoVO> distributionGoodsInfos = marketApi.queryGoodsDistribution(channelId, goodsId);
-        if (CollUtil.isEmpty(distributionGoodsInfos)) {
-            throw new PlatformException(MarketErrorCode.NOT_EXIST_OR_STATE_ERROR);
-        }
+        ThrowsException.isTrue(CollUtil.isEmpty(distributionGoodsInfos), MarketErrorCode.NOT_EXIST_OR_STATE_ERROR);
         Long newGoodsId = SnowflakeGenerator.getSnowflakeId();
         List<StoreGoodsDTO> storeGoodsList = new ArrayList<>();
         distributionGoodsInfos.forEach(x -> {
@@ -429,9 +421,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         if (CollUtil.isEmpty(skuRows)) {
             return;
         }
-        if (storeSpuId == null) {
-            throw new PlatformException(BaseErrorCode.NODATA, "商品级铺货记录不存在");
-        }
+        ThrowsException.isTrue(storeSpuId == null, BaseErrorCode.NODATA.getCode(), "商品级铺货记录不存在");
         skuRows.forEach(it -> it.setGoodsId(storeSpuId));
         storeGoodsRepository.batchSave(skuRows);
     }
@@ -520,25 +510,18 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     @Transactional(rollbackFor = Exception.class)
     public void alterGoodsState(GoodsStateAlterReq req) {
         StoreGoodsEnum.State goodsState = StoreGoodsEnum.State.getState(req.getState());
-        if (goodsState == null) {
-            throw new PlatformException(BaseErrorCode.PARAM, "商品状态无效");
-        }
+        ThrowsException.isTrue(goodsState == null, BaseErrorCode.PARAM, "商品状态无效");
         // 批量入参优先: 前端铺货列表批量上下架只传 idList
         if (CollUtil.isNotEmpty(req.getIdList())) {
             alterGoodsStateByIdList(req, goodsState);
             return;
         }
-        if (req.getGoodsId() == null) {
-            throw new PlatformException(BaseErrorCode.PARAM, "商品ID不能为空");
-        }
+        ThrowsException.isTrue(req.getGoodsId() == null, BaseErrorCode.PARAM, "商品ID不能为空");
         alterGoodsStateByGoodsId(req, goodsState);
     }
 
     /**
      * 按铺货记录主键批量置态
-     *
-     * <p>更新条件带 {@code channel_id} 与逻辑删除位(由 MyBatis-Plus 逻辑删除自动追加),
-     * 他人名下主键查不到, 视同商品不存在</p>
      *
      * @param req        上下架入参
      * @param goodsState 目标状态
@@ -548,13 +531,9 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
                 .filter(Objects::nonNull)
                 .distinct()
                 .collect(Collectors.toList());
-        if (idList.isEmpty()) {
-            throw new PlatformException(BaseErrorCode.PARAM, "铺货记录ID不能为空");
-        }
+        ThrowsException.isTrue(idList.isEmpty(), BaseErrorCode.PARAM, "铺货记录ID不能为空");
         List<StoreGoodsDTO> dbRows = storeGoodsRepository.queryDistributionsByIds(req.getChannelId(), idList);
-        if (dbRows == null || dbRows.size() != idList.size()) {
-            throw new PlatformException(BaseErrorCode.NODATA, "商品不存在");
-        }
+        ThrowsException.isTrue(dbRows == null || dbRows.size() != idList.size(), BaseErrorCode.NODATA.getCode(), "商品不存在");
         if (StoreGoodsEnum.State.LISTED == goodsState) {
             validateStorePurchased(req.getChannelId());
             validateBeforeListing(dbRows);
@@ -585,14 +564,10 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         query.setChannelId(req.getChannelId());
         query.setStoreId(req.getStoreId());
         List<StoreGoodsDTO> dbRows = storeGoodsRepository.queryDistributionsList(query);
-        if (CollUtil.isEmpty(dbRows)) {
-            throw new PlatformException(BaseErrorCode.NODATA, "商品不存在");
-        }
+        ThrowsException.isTrue(CollUtil.isEmpty(dbRows), BaseErrorCode.NODATA.getCode(), "商品不存在");
         if (StoreGoodsEnum.State.LISTED == goodsState) {
             StoreGoodsDTO parentRow = CollUtil.findOne(dbRows, it -> StoreGoodsEnum.Type.SPU == it.getDataType());
-            if (parentRow == null) {
-                throw new PlatformException(BaseErrorCode.NODATA, "商品不存在");
-            }
+            ThrowsException.isTrue(parentRow == null, BaseErrorCode.NODATA.getCode(), "商品不存在");
             validateStorePurchased(req.getChannelId());
             // 平台下架/平台门店下架: 父行与本次范围内任一行命中都拒绝, 不留"规格行可上架"的旁路
             validateBeforeListing(dbRows);
@@ -742,10 +717,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         Long deletableCount = storeGoodsRepository.countDeletableGoods(uniqueGoodsIdList, accountId);
 
         // 校验数据是否全部存在且符合删除条件
-        if (!deletableCount.equals((long) uniqueGoodsIdList.size())) {
-            throw new PlatformException(BaseErrorCode.CUSTOM,
-                    "部分商品不存在或不符合删除条件(待上架或下架且销量为0)");
-        }
+        ThrowsException.isFalse(deletableCount.equals((long) uniqueGoodsIdList.size()), BaseErrorCode.CUSTOM, "部分商品不存在或不符合删除条件(待上架或下架且销量为0)");
         uniqueGoodsIdList.forEach(goodsId -> {
             storeGoodsRepository.delGoods(goodsId, accountId);
         });
@@ -832,15 +804,11 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
      * @return 铺货行
      */
     private StoreGoodsDTO queryDistributionById(Long id) {
-        if (id == null) {
-            throw new PlatformException(BaseErrorCode.PARAM, "铺货记录ID不能为空");
-        }
+        ThrowsException.isNull(id, BaseErrorCode.PARAM, "铺货记录ID不能为空");
         StoreGoodsQuery query = new StoreGoodsQuery();
         query.setId(id);
         StoreGoodsDTO row = storeGoodsRepository.detail(query);
-        if (row == null) {
-            throw new PlatformException(BaseErrorCode.NODATA, "商品不存在");
-        }
+        ThrowsException.isTrue(row == null, BaseErrorCode.NODATA.getCode(), "商品不存在");
         return row;
     }
 
@@ -858,9 +826,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             return;
         }
         ApiSpuVO spu = goodsApi.spu(spuId);
-        if (spu != null && SpuEnum.State.PLATFORM_DOWN == spu.getState()) {
-            throw new PlatformException(BaseErrorCode.CUSTOM, "商品已平台下架，无法进行门店上下架操作");
-        }
+        ThrowsException.isTrue(spu != null && SpuEnum.State.PLATFORM_DOWN == spu.getState(), BaseErrorCode.CUSTOM, "商品已平台下架，无法进行门店上下架操作");
     }
 
     @Override
@@ -1041,9 +1007,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         boolean blocked = storeGoodsRepository.queryDistributionsList(query).stream()
                 .anyMatch(row -> StoreGoodsEnum.State.LISTED == row.getState()
                         || (row.getSellNum() != null && row.getSellNum() > 0));
-        if (blocked) {
-            throw new PlatformException(BaseErrorCode.CUSTOM, "商品已上架或有销量，无法取消选品");
-        }
+        ThrowsException.isTrue(blocked, BaseErrorCode.CUSTOM, "商品已上架或有销量，无法取消选品");
         storeGoodsRepository.cancelSelected(goodsId, channelId);
     }
 
@@ -1105,9 +1069,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             StoreGoodsDTO targetSpu = buildModelShopCopy(sourceSpu, channelId, sourceSpu.getGoodsId());
             targetSpu.setDataType(StoreGoodsEnum.Type.SPU);
             targetSpu = storeGoodsRepository.save(targetSpu);
-            if (targetSpu.getId() == null) {
-                throw new PlatformException(BaseErrorCode.PARAM, "复制SPU选品未返回ID");
-            }
+            ThrowsException.isTrue(targetSpu.getId() == null, BaseErrorCode.PARAM, "复制SPU选品未返回ID");
             sourceSpuSelectionIdToTargetId.put(sourceSpu.getId(), targetSpu.getId());
             if (sourceSpu.getGoodsId() != null) {
                 sourceSpuSelectionIdToTargetId.putIfAbsent(sourceSpu.getGoodsId(), targetSpu.getId());

@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.account.domain.service.impl;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.bean.copier.CopyOptions;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.NumberUtil;
@@ -9,6 +10,7 @@ import com.newzkl.platform.base.biz.account.domain.adapt.api.ChannelApi;
 import com.newzkl.platform.base.biz.account.domain.adapt.api.FinanceConfigApi;
 import com.newzkl.platform.base.biz.account.domain.adapt.api.PurseAmountRes;
 import com.newzkl.platform.base.biz.account.domain.adapt.api.PurseApi;
+import com.newzkl.platform.base.biz.account.domain.adapt.api.StoreApi;
 import com.newzkl.platform.base.biz.account.domain.repository.ChannelRepository;
 import com.newzkl.platform.base.biz.account.domain.service.AccountDomain;
 import com.newzkl.platform.base.biz.account.domain.service.ChannelClientDomain;
@@ -21,11 +23,13 @@ import com.newzkl.platform.base.biz.account.model.res.ChannelRes;
 import com.newzkl.platform.base.biz.account.model.vo.AccountVO;
 import com.newzkl.platform.base.biz.account.model.vo.ChannelMiniFinanceVO;
 import com.newzkl.platform.base.biz.account.model.vo.ChannelVO;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.AccountPurseRpcQuery;
 import com.newzkl.platform.base.common.ddd.facade.ChannelNowServiceFeeRes;
+import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.constant.AccountErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
@@ -58,13 +62,12 @@ public class ChannelClientDomainImpl extends IdentityAccountSupport implements C
     private final ChannelApi channelApi;
     private final FinanceConfigApi financeConfigApi;
     private final PurseApi purseApi;
+    private final StoreApi storeApi;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long channelCustomSave(ChannelCustomSaveReq customSaveReq) {
-        if (customSaveReq.getId() == null) {
-            throw new PlatformException(BaseErrorCode.PARAM, "账号ID不能为空");
-        }
+        ThrowsException.isTrue(customSaveReq.getId() == null, BaseErrorCode.PARAM, "账号ID不能为空");
         ChannelVO item = channelAssembler.customSaveReq2VO(customSaveReq);
         item.setIdentity(AccountEnum.Identity.CHANNEL);
         item.setState(ChannelEnum.State.APPLY);
@@ -76,6 +79,7 @@ public class ChannelClientDomainImpl extends IdentityAccountSupport implements C
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Boolean channelEdit(ChannelReq channelReq) {
+        ChannelVO current = channelReq.getId() == null ? null : channelRepository.channel(channelReq.getId());
         // username/headImg 已随建模迁到 account 表(channel 表建表脚本已 DROP 两列), 命中时先落账号侧
         if (StrUtil.isNotBlank(channelReq.getUsername()) || StrUtil.isNotBlank(channelReq.getHeadImg())) {
             // state 两侧同名不同义(渠道入驻状态 vs 账号启禁用), 放开会被 hutool 按名转枚举后抛异常, 故排除
@@ -87,7 +91,31 @@ public class ChannelClientDomainImpl extends IdentityAccountSupport implements C
                     CopyOptions.create().setIgnoreProperties("state"));
             accountDomain.accountEdit(accountReq);
         }
-        return channelRepository.save(channelAssembler.req2VO(channelReq));
+        Boolean saved = channelRepository.save(channelAssembler.req2VO(channelReq));
+        if (Boolean.TRUE.equals(saved)) {
+            this.openStoreOnGrant(current, channelReq);
+        }
+        return saved;
+    }
+
+    /**
+     * 平台端把门店权限由否改为是时开通一间门店
+     *
+     * <p>只依据修改前后的 storePermission 判定, 不查门店数据; 原权限为否、本次为是,
+     * 且操作端为平台端时才开通。渠道商端自助修改及无登录态的回调链路均不触发。</p>
+     *
+     * @param current    修改前渠道商, 不存在时为 null
+     * @param channelReq 渠道商修改入参
+     */
+    private void openStoreOnGrant(ChannelVO current, ChannelReq channelReq) {
+        if (current == null
+                || current.getStorePermission() != CommonEnum.YesOrNo.NO
+                || channelReq.getStorePermission() != CommonEnum.YesOrNo.YES
+                || SecurityUtils.getClient() != AccountEnum.Client.ADMIN) {
+            return;
+        }
+        String storeName = StrUtil.blankToDefault(channelReq.getStoreName(), current.getStoreName());
+        storeApi.openStore(channelReq.getId(), null, storeName, null);
     }
 
     @Override
@@ -145,9 +173,7 @@ public class ChannelClientDomainImpl extends IdentityAccountSupport implements C
      */
     private ChannelVO loadChannel(Long channelId) {
         ChannelVO channel = channelRepository.channel(channelId);
-        if (channel == null) {
-            throw new PlatformException(AccountErrorCode.NO_EXIST);
-        }
+        ThrowsException.isTrue(channel == null, AccountErrorCode.NO_EXIST);
         return channel;
     }
 

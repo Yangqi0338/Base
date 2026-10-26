@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.sys.domain.service.impl;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.lang.Pair;
@@ -58,9 +59,7 @@ public class RegionDomainImpl implements RegionDomain {
     public String getRegionByCode(Integer code) {
         loadIfAbsent();
         Area area = areaMap.get(code);
-        if (area == null) {
-            throw new PlatformException(BaseErrorCode.PARAM);
-        }
+        ThrowsException.isTrue(area == null, BaseErrorCode.PARAM, "地区编码不存在");
         return area.getName();
     }
 

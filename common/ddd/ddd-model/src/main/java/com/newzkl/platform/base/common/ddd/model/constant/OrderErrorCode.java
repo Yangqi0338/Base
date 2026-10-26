@@ -13,15 +13,40 @@ public enum OrderErrorCode implements ErrorCode {
     /**
      * 下单
      */
-    NOT_SELECT(2001, "存在非选品商品:%s"),
-    PARAM_CREATE_GOODS_DELIVER(2002, "存在超出配送区域的商品:%s"),
+    NOT_SELECT(2001, "存在非选品商品:{}"),
+    PARAM_CREATE_GOODS_DELIVER(2002, "存在超出配送区域的商品:{}"),
     AMOUNT_LESS(2003, "余额不足"),
     NOT_EXISTS(2004, "未找到订单"),
     /**
      * 流转
      */
     STATE_ERROR(2010, "订单状态异常"),
-    REFUND_FAIL(2011, "售后失败:%s"),
+    REFUND_FAIL(2011, "售后失败:{}"),
+    /**
+     * 会员删单
+     */
+    MEMBER_DELETE_STATE_ERROR(2012, "仅已完成的订单可以删除"),
+    /**
+     * 修改收货地址
+     */
+    SHIP_CHANGE_STATE_ERROR(2013, "当前订单状态【{}】不允许变更收货地址"),
+    SHIP_CHANGE_GOODS_EMPTY(2014, "未查询到订单商品"),
+    SHIP_CHANGE_GOODS_NOT_FOUND(2015, "未查询到商品"),
+    SHIP_CHANGE_EXTERNAL_GOODS(2016, "外部商品不支持修改收货地址"),
+    FREIGHT_CHANGED(2017, "运费发生变动，无法修改，请重新下单"),
+    SHIP_CHANGE_FAILED(2018, "修改收货地址失败，请稍后重试"),
+    /**
+     * 缓存与并发
+     */
+    PREPAY_ORDER_CACHE_INVALID(2019, "预支付订单缓存数据异常，请重新下单"),
+    STATE_CONFLICT(2020, "订单状态已变更，请刷新后重试"),
+    /**
+     * 状态机
+     */
+    STATE_TRANSIT_INVALID(2021, "订单状态流转非法: {}"),
+    SKU_STATE_TRANSIT_INVALID(2022, "SKU订单状态流转非法: {}"),
+    STATE_DERIVE_FAILED(2023, "订单状态推导失败: {}"),
+    SKU_STATE_DERIVE_FAILED(2024, "SKU订单状态推导失败: {}"),
     ;
 
     /**

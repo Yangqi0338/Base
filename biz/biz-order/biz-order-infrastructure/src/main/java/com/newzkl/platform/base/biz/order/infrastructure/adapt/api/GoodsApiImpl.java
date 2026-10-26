@@ -123,9 +123,7 @@ public class GoodsApiImpl implements GoodsApi {
     @Override
     public PlatformResult<OrderGoodsCheckV2Res> orderCheck(OrderGoodsCheckReq checkReq, List<GoodsVO> goodsList) {
         log.info("订单商品校验开始orderCheck,请求参数:{}", checkReq);
-        if (Objects.isNull(goodsList) || goodsList.isEmpty()) {
-            ThrowsException.exception(BaseErrorCode.PARAM, "订单商品不能为空");
-        }
+        ThrowsException.isTrue(Objects.isNull(goodsList) || goodsList.isEmpty(), BaseErrorCode.PARAM, "订单商品不能为空");
         // 按铺货记录主键批量回查, 供前台传商品级(SPU)行时定位 SKU 行
         List<Long> idList = goodsList.stream()
                 .map(GoodsVO::getStoreGoodsId)

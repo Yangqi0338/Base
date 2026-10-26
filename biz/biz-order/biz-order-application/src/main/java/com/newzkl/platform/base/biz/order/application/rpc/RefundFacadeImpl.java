@@ -59,12 +59,8 @@ public class RefundFacadeImpl implements RefundFacade {
         orderQuery.setOutOrderNo(refundSubmitReq.getOutOrderNo());
         orderQuery.resetQuerySingle();
         String orderNo = CollUtil.getFirst(queryService.orderNoList(orderQuery));
-        if(orderNo == null){
-            ThrowsException.exception(BaseErrorCode.PARAM, "外部订单号错误");
-        }
-        if(refundSubmitReq.getSkuList().size() > 1){
-            ThrowsException.exception(BaseErrorCode.PARAM, "退款SkuID集合, 目前仅能提交一个SKU");
-        }
+        ThrowsException.isTrue(orderNo == null, BaseErrorCode.PARAM, "外部订单号错误");
+        ThrowsException.isTrue(refundSubmitReq.getSkuList().size() > 1, BaseErrorCode.PARAM, "退款SkuID集合, 目前仅能提交一个SKU");
         RefundCommand refundCommand = TransferUtils.transfer(refundSubmitReq, new Function<ApiRefundSubmitReq, RefundCommand>() {
             @Override
             public RefundCommand apply(ApiRefundSubmitReq refundSubmitReq) {
@@ -117,18 +113,12 @@ public class RefundFacadeImpl implements RefundFacade {
         OrderQuery orderQuery = new OrderQuery();
         orderQuery.setOutOrderNo(refundAddressInfoReq.getOutOrderNo());
         List<String> orderNoList = queryService.orderNoList(orderQuery);
-        if(ObjectUtil.isEmpty(orderNoList)){
-            ThrowsException.exception(BaseErrorCode.PARAM, "外部订单号不存在");
-        }
+        ThrowsException.isTrue(ObjectUtil.isEmpty(orderNoList), BaseErrorCode.PARAM, "外部订单号不存在");
         OrderRelationVO orderRelationVO = orderFacade.orderRelation(OrderRelationRpcQuery.of(orderNoList.get(0), refundAddressInfoReq.getSpuId()));
-        if(orderRelationVO == null){
-            ThrowsException.exception(BaseErrorCode.PARAM, "SPU_ID错误");
-        }
+        ThrowsException.isTrue(orderRelationVO == null, BaseErrorCode.PARAM, "SPU_ID错误");
         if(orderRelationVO.getAccountId().intValue() == 1){
             ApiRefundFreightAddressVO outRefundAddress = refundRepository.getOutRefundAddress(orderRelationVO.getId(), refundAddressInfoReq.getSpuId());
-            if(outRefundAddress == null){
-                ThrowsException.exception(RefundErrorCode.OUT_ADDRESS_NOT_REFUND);
-            }
+            ThrowsException.isTrue(outRefundAddress == null, RefundErrorCode.OUT_ADDRESS_NOT_REFUND);
             return outRefundAddress;
         }else {
             SupplierRefundVO supplierRefundVO = supplierApi.supplierRefundVO(orderRelationVO.getAccountId());
@@ -179,9 +169,7 @@ public class RefundFacadeImpl implements RefundFacade {
     public ApiRefundRes apiDetail(ApiRefundDetailRpcQuery rpcQuery) {
         Long refundId = rpcQuery.getRefundId();
         RefundDTO refundDTO = refundRepository.refund(refundId);
-        if(refundDTO == null){
-            ThrowsException.exception(BaseErrorCode.PARAM, "refundId");
-        }
+        ThrowsException.isTrue(refundDTO == null, BaseErrorCode.PARAM, "refundId");
         ApiRefundRes apiRefundRes = new ApiRefundRes();
         apiRefundRes.setRefund(TransferUtils.transfer(refundDTO, ApiRefundVO.class));
         List<RefundItemVO> refundItemVOList = refundDTO.getItem();

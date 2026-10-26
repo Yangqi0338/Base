@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.account.model.vo;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.lang.Opt;
 import cn.hutool.core.util.StrUtil;
@@ -119,9 +120,7 @@ public class AccountVO extends BaseRes {
      * @return
      */
     public AccountVO init(List<AccountEnum.Identity> registerRole, String username, String password, AccountEnum.State state) {
-        if (CollUtil.isEmpty(registerRole)) {
-            throw new PlatformException(AccountErrorCode.NOT_AVAIL_ROLE);
-        }
+        ThrowsException.isTrue(CollUtil.isEmpty(registerRole), AccountErrorCode.NOT_AVAIL_ROLE);
         this.username = username;
         if (StrUtil.isNotBlank(password)) {
             this.password = new BCryptPasswordEncoder().encode(password);
@@ -139,9 +138,7 @@ public class AccountVO extends BaseRes {
             }
         }
         List<AccountEnum.Client> clientList = registerRole.stream().map(AccountEnum.Identity::getClient).distinct().toList();
-        if (clientList.size() > 1) {
-            throw new PlatformException(AccountErrorCode.PARAM_ERROR, "不支持多端角色同时注册");
-        }
+        ThrowsException.isTrue(clientList.size() > 1, AccountErrorCode.PARAM_ERROR, "不支持多端角色同时注册");
         this.client = CollUtil.getFirst(clientList);
         //设置邀请码
         this.yqm = BizUtil.generate6code();

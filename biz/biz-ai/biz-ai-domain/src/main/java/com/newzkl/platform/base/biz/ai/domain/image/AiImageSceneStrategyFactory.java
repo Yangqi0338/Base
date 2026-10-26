@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.ai.domain.image;
 
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
@@ -30,13 +32,11 @@ public class AiImageSceneStrategyFactory {
      *
      * @param scene 场景卡片
      * @return 场景策略
-     * @throws PlatformException 场景未开放时抛出
+     * @throws BusinessException 场景未开放时抛出
      */
     public AiImageSceneStrategy get(AiEnum.ImageScene scene) {
         AiImageSceneStrategy strategy = strategyMap.get(scene);
-        if (strategy == null) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), scene.getValue() + "场景暂未开放");
-        }
+        ThrowsException.isTrue(strategy == null, BaseErrorCode.PARAM.getCode(), scene.getValue() + "场景暂未开放");
         return strategy;
     }
 }

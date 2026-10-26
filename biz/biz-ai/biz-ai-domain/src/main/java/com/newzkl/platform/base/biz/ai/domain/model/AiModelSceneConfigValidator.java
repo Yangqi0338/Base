@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.ai.domain.model;
 
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONObject;
@@ -234,6 +236,6 @@ public final class AiModelSceneConfigValidator {
 
     // 统一越界异常
     private static void reject(AiEnum.ModelSceneCode code, String detail) {
-        throw new PlatformException(BaseErrorCode.PARAM.getCode(), "场景配置越界: " + code.getValue() + " " + detail);
+        ThrowsException.exception(BaseErrorCode.PARAM.getCode(), "场景配置越界: " + code.getValue() + " " + detail);
     }
 }

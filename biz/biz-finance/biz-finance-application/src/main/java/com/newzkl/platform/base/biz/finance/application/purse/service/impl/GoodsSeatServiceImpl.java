@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.finance.application.purse.service.impl;
 
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.util.NumberUtil;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.finance.application.purse.service.GoodsSeatService;
@@ -61,9 +63,7 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
     @Transactional(rollbackFor = Exception.class)
     public OrderPayReq supplierPurchaseGoodsSeat(SupplierPurchaseGoodsSeatReq req) {
         Long supplierId = req.getSupplierId();
-        if (supplierId == null) {
-            throw new PlatformException(BaseErrorCode.PARAM, "供应商ID不能为空");
-        }
+        ThrowsException.isNull(supplierId, BaseErrorCode.PARAM, "供应商ID不能为空");
         Long seatPackageId = req.getSeatPackageId();
         PaymentEnum.PayType payType = req.getPayType();
         Integer purchaseNum = req.getPurchaseNum();
@@ -71,33 +71,25 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
         if (seatPackageId != null && seatPackageId != 0L) {
             // 选定套餐: 数量与价格取套餐 (跨域 biz-goods)
             SeatPackageApiVO seatPackage = seatPackageApi.seatPackageVO(seatPackageId);
-            if (seatPackage == null) {
-                throw new PlatformException(BaseErrorCode.PARAM, "错误的席位套餐");
-            }
+            ThrowsException.isTrue(seatPackage == null, BaseErrorCode.PARAM, "错误的席位套餐");
             req.setPurchaseNum(seatPackage.getSeatNum());
             req.setPurchasePrice(seatPackage.getPackagePrice());
         } else {
             // 自定义套餐: 校验最小量, 单价取供应商配置商品位费用
-            if (purchaseNum == null || purchaseNum <= 0) {
-                throw new PlatformException(BaseErrorCode.PARAM, "购买数量不大于0");
-            }
+            ThrowsException.isTrue(purchaseNum == null || purchaseNum <= 0, BaseErrorCode.PARAM, "购买数量不大于0");
             ConfigSupplierVO supplierConfig = accountPurseConfigDomain.querySupplierConfig();
             if (supplierConfig == null) {
                 log.info("supplierPurchaseGoodsSeat - 未配置SUPPLIER_CONFIG全局配置");
                 throw new PlatformException(BaseErrorCode.SERVER);
             }
             Integer purchaseMinimumNum = supplierConfig.getPurchaseMinimumNum();
-            if (purchaseMinimumNum != null && purchaseNum < purchaseMinimumNum) {
-                throw new PlatformException(BaseErrorCode.PARAM, "购买数量不能小于最小购买数量" + purchaseMinimumNum);
-            }
+            ThrowsException.isTrue(purchaseMinimumNum != null && purchaseNum < purchaseMinimumNum, BaseErrorCode.PARAM, "购买数量不能小于最小购买数量" + purchaseMinimumNum);
             req.setSeatPackageName("自定义套餐");
             req.setPurchasePrice(Money.of(supplierConfig.getSkuSpaceFee()).multiply(purchaseNum));
         }
 
         Money totalFee = req.getPurchasePrice();
-        if (!totalFee.greaterThanZero()) {
-            throw new PlatformException(BaseErrorCode.PARAM, "实付金额不大于0");
-        }
+        ThrowsException.isFalse(totalFee.greaterThanZero(), BaseErrorCode.PARAM, "实付金额不大于0");
 
         String orderInfo = JSONUtil.toJsonStr(TransferUtils.transfer(req, SeatPackageOrderInfo::new));
         // 席位购买无优惠: 订单金额即实付金额 (purchasePrice 已是总价, 不能再乘数量, 否则订单金额翻倍)
@@ -108,10 +100,8 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
             // 营销金即时结算: 先落支付单拿 tradeNo 作关联键, 再扣营销金 + 加商品位额度
             String tradeNo = paymentDomain.saveOrderPayRecord(orderPayReq, null);
             req.setJoinRecordKey(tradeNo);
-            if (!deductGoldAndAddSeat(supplierId, PurseEnum.User.SUPPLIER, PurseEnum.Type.MARKETING,
-                    totalFee, req.getPurchaseNum(), tradeNo)) {
-                throw new PlatformException(BaseErrorCode.PARAM, "营销金余额不足");
-            }
+            ThrowsException.isFalse(deductGoldAndAddSeat(supplierId, PurseEnum.User.SUPPLIER, PurseEnum.Type.MARKETING,
+                    totalFee, req.getPurchaseNum(), tradeNo), BaseErrorCode.PARAM, "营销金余额不足");
             // 余额即时支付无三方回调: 支付单直接置成功, 避免残留「待支付」单; 商品位已由
             // deductGoldAndAddSeat 一次性加足, 不能再走 channelPurchaseGoodsSeat (会二次扣 PURCHASE 并二次加位)
             if (!paymentDomain.alterPayState(tradeNo, null)) {
@@ -134,16 +124,12 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
         if (seatPackageId != null && seatPackageId != 0L) {
             // 选定套餐: 数量与价格取套餐 (跨域 biz-goods)
             SeatPackageApiVO seatPackage = seatPackageApi.seatPackageVO(seatPackageId);
-            if (seatPackage == null) {
-                throw new PlatformException(BaseErrorCode.PARAM, "错误的席位套餐");
-            }
+            ThrowsException.isTrue(seatPackage == null, BaseErrorCode.PARAM, "错误的席位套餐");
             req.setPurchaseNum(seatPackage.getSeatNum());
             req.setPurchasePrice(seatPackage.getPackagePrice());
         } else {
             // 自定义套餐: 校验最小量, 单价取渠道配置原价
-            if (purchaseNum == null || purchaseNum <= 0) {
-                throw new PlatformException(BaseErrorCode.PARAM, "购买数量不大于0");
-            }
+            ThrowsException.isTrue(purchaseNum == null || purchaseNum <= 0, BaseErrorCode.PARAM, "购买数量不大于0");
             ChannelConfigVO channelConfig = accountPurseConfigDomain.defaultChannelConfig();
             if (channelConfig == null) {
                 log.info("channelPurchaseGoodsSeat - 未配置CHANNEL_CONFIG全局配置");
@@ -151,17 +137,13 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
             }
             Integer purchaseMinimumNum = channelConfig.getPurchaseMinimumNum();
             Money seatOriginalPrice = channelConfig.getSeatOriginalPrice();
-            if (NumberUtil.compare(purchaseNum, purchaseMinimumNum) < 0) {
-                throw new PlatformException(BaseErrorCode.PARAM, "购买数量不能小于最小购买数量" + purchaseMinimumNum);
-            }
+            ThrowsException.isTrue(NumberUtil.compare(purchaseNum, purchaseMinimumNum) < 0, BaseErrorCode.PARAM, "购买数量不能小于最小购买数量" + purchaseMinimumNum);
             req.setSeatPackageName("自定义套餐");
             req.setPurchasePrice(seatOriginalPrice.multiply(purchaseNum));
         }
 
         Money totalFee = req.getPurchasePrice();
-        if (!totalFee.greaterThanZero()) {
-            throw new PlatformException(BaseErrorCode.PARAM, "实付金额不大于0");
-        }
+        ThrowsException.isFalse(totalFee.greaterThanZero(), BaseErrorCode.PARAM, "实付金额不大于0");
 
         String orderInfo = JSONUtil.toJsonStr(TransferUtils.transfer(req, SeatPackageOrderInfo::new));
         // 席位购买无优惠: 订单金额即实付金额 (purchasePrice 已是总价, 不能再乘数量)
@@ -171,10 +153,8 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
         if (PaymentEnum.PayType.PURCHASE == payType) {
             // 采购金即时结算: 先落支付单拿关联键, 再扣采购金 + 加商品位额度
             req.setJoinRecordKey(paymentDomain.saveOrderPayRecord(orderPayReq, null));
-            if (!deductGoldAndAddSeat(channelId, PurseEnum.User.getByRole(SecurityUtils.getIdentity()),
-                    PurseEnum.Type.PURCHASE, totalFee, req.getPurchaseNum(), req.getJoinRecordKey())) {
-                throw new PlatformException(BaseErrorCode.PARAM, "采购金余额不足");
-            }
+            ThrowsException.isFalse(deductGoldAndAddSeat(channelId, PurseEnum.User.getByRole(SecurityUtils.getIdentity()),
+                    PurseEnum.Type.PURCHASE, totalFee, req.getPurchaseNum(), req.getJoinRecordKey()), BaseErrorCode.PARAM, "采购金余额不足");
             // 余额即时支付无三方回调: 支付单直接置成功并回填支付时间, 否则购买记录残留「待支付」
             if (!paymentDomain.alterPayState(req.getJoinRecordKey(), null)) {
                 throw new PlatformException(BaseErrorCode.SERVER, "支付单状态更新失败");
@@ -187,13 +167,9 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void platformGiftGoodsSeat(SupplierPurchaseGoodsSeatReq req) {
-        if (req.getSupplierId() == null) {
-            throw new PlatformException(BaseErrorCode.PARAM, "供应商ID不能为空");
-        }
+        ThrowsException.isTrue(req.getSupplierId() == null, BaseErrorCode.PARAM, "供应商ID不能为空");
         // 赠送数量按「商品位个数」入账, 必须为正数: 0 会落无意义流水, 负数会反向扣减席位
-        if (req.getPurchaseNum() == null || req.getPurchaseNum() <= 0) {
-            throw new PlatformException(BaseErrorCode.PARAM, "赠送数量必须大于0");
-        }
+        ThrowsException.isTrue(req.getPurchaseNum() == null || req.getPurchaseNum() <= 0, BaseErrorCode.PARAM, "赠送数量必须大于0");
         accountPurseDomain.addAmount(buildRecordReq(req.getSupplierId(), PurseEnum.User.SUPPLIER,
                 PurseEnum.Type.GOODS_SEAT, Money.of(req.getPurchaseNum()),
                 PurseEnum.AlterType.PLATFORM_GIFT_GOODS_SEAT, req.getJoinRecordKey()));
@@ -207,8 +183,8 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
             accountPurseDomain.subAmount(buildRecordReq(supplierId, PurseEnum.User.SUPPLIER,
                     PurseEnum.Type.GOODS_SEAT, Money.of(1),
                     PurseEnum.AlterType.SUPPLIER_GOODS_POSITION_SUB, spuCode));
-        } catch (PlatformException e) {
-            throw new PlatformException(BaseErrorCode.PARAM, "剩余商品位不足，请充值");
+        } catch (PlatformException | BusinessException e) {
+            ThrowsException.exception(BaseErrorCode.PARAM, "剩余商品位不足，请充值");
         }
     }
 
@@ -223,8 +199,8 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
             accountPurseDomain.subAmount(buildRecordReq(channelId, user,
                     PurseEnum.Type.GOODS_SEAT, Money.of(num),
                     PurseEnum.AlterType.GOODS_POSITION_SUB, joinRecordKey));
-        } catch (PlatformException e) {
-            throw new PlatformException(BaseErrorCode.PARAM, "剩余商品位不足，请充值");
+        } catch (PlatformException | BusinessException e) {
+            ThrowsException.exception(BaseErrorCode.PARAM, "剩余商品位不足，请充值");
         }
     }
 
@@ -263,7 +239,7 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
                 accountPurseDomain.subAmount(buildRecordReq(channelId, purseUser,
                         PurseEnum.Type.PURCHASE, totalFee,
                         PurseEnum.AlterType.GOODS_POSITION_BUY, joinRecordKey));
-            } catch (PlatformException e) {
+            } catch (PlatformException | BusinessException e) {
                 return false;
             }
         }
@@ -291,7 +267,7 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
         try {
             accountPurseDomain.subAmount(buildRecordReq(accountId, accountType, goldPurseType, totalFee,
                     PurseEnum.AlterType.GOODS_POSITION_BUY, joinRecordKey));
-        } catch (PlatformException e) {
+        } catch (PlatformException | BusinessException e) {
             return false;
         }
         accountPurseDomain.addAmount(buildRecordReq(accountId, accountType, PurseEnum.Type.GOODS_SEAT,

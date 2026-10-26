@@ -1,8 +1,10 @@
 package com.newzkl.platform.base.biz.goods.model.goods.entity;
 
+import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
-import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum.ApprovalStatus;
 import lombok.Data;
+
+import java.util.List;
 
 /**
  * 品牌
@@ -24,11 +26,9 @@ public class BrandDTO extends BaseRes {
      */
      private String logo;
     /**
-     * 状态
+     * 已绑定的分类 ID 集合
+     *
+     * <p>出参为数组, 元素按全局 Long→String 序列化为字符串</p>
      */
-    private ApprovalStatus state;
-    /**
-     * 类目ID
-     */
-    private String categoryIdList;
+    private List<Long> categoryIdList;
 }

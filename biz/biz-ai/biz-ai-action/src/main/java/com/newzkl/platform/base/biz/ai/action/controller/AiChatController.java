@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.ai.action.controller;
 
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
@@ -172,7 +174,7 @@ public class AiChatController {
                 log.error("AI 流式对话失败: agentType={}", type, error);
                 try {
                     // 仅业务异常透出原文，其余统一兜底，避免暴露系统内部信息
-                    sse.sendError(error instanceof PlatformException ? error.getMessage() : FALLBACK_ERROR);
+                    sse.sendError(error instanceof BusinessException ? error.getMessage() : FALLBACK_ERROR);
                 } catch (Exception ignored) {
                 }
                 sse.sendDone();
@@ -194,9 +196,7 @@ public class AiChatController {
      */
     private AiEnum.AgentType agentType(String agentType) {
         AiEnum.AgentType type = AiEnum.AgentType.getByPrefix(agentType);
-        if (type == null) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "不支持的 Agent 类型");
-        }
+        ThrowsException.isTrue(type == null, BaseErrorCode.PARAM.getCode(), "不支持的 Agent 类型");
         return type;
     }
 }

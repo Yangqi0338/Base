@@ -9,7 +9,7 @@ import com.newzkl.platform.base.biz.account.model.vo.AccountVO;
 import com.newzkl.platform.base.biz.account.model.vo.CompanyInfoVO;
 import com.newzkl.platform.base.biz.account.model.vo.SupplierVO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.ddd.model.constant.SupplierErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.SupplierEnum;
@@ -124,7 +124,7 @@ class SupplierClientDomainImplTest {
     @Test
     @DisplayName("提交资质: companyInfo 为空抛 PARAM")
     void supplierSubmitAuditWithoutCompanyInfo() {
-        PlatformException ex = assertThrows(PlatformException.class,
+        BusinessException ex = assertThrows(BusinessException.class,
                 () -> supplierClientDomain.supplierSubmitAudit(ACCOUNT_ID, null));
 
         assertTrue(ex.equalsCode(BaseErrorCode.PARAM));
@@ -139,7 +139,7 @@ class SupplierClientDomainImplTest {
     void supplierSubmitAuditWrongState() {
         when(supplierRepository.supplier(ACCOUNT_ID)).thenReturn(supplier(SupplierEnum.State.AUDITING));
 
-        PlatformException ex = assertThrows(PlatformException.class,
+        BusinessException ex = assertThrows(BusinessException.class,
                 () -> supplierClientDomain.supplierSubmitAudit(ACCOUNT_ID, companyInfo()));
 
         assertTrue(ex.equalsCode(SupplierErrorCode.AUDIT_STATE));
@@ -155,7 +155,7 @@ class SupplierClientDomainImplTest {
         when(supplierRepository.supplier(ACCOUNT_ID)).thenReturn(supplier(SupplierEnum.State.INIT));
         when(supplierRepository.supplierEditCas(any(), eq(SupplierEnum.State.INIT), eq(true))).thenReturn(0);
 
-        PlatformException ex = assertThrows(PlatformException.class,
+        BusinessException ex = assertThrows(BusinessException.class,
                 () -> supplierClientDomain.supplierSubmitAudit(ACCOUNT_ID, companyInfo()));
 
         assertTrue(ex.equalsCode(SupplierErrorCode.AUDIT_STATE));
@@ -195,7 +195,7 @@ class SupplierClientDomainImplTest {
     void supplierAuditPassWithoutCompanyInfo() {
         when(supplierRepository.supplier(ACCOUNT_ID)).thenReturn(supplier(SupplierEnum.State.AUDITING));
 
-        PlatformException ex = assertThrows(PlatformException.class,
+        BusinessException ex = assertThrows(BusinessException.class,
                 () -> supplierClientDomain.supplierAuditPass(ACCOUNT_ID));
 
         assertTrue(ex.equalsCode(BaseErrorCode.PARAM));
@@ -210,7 +210,7 @@ class SupplierClientDomainImplTest {
     void supplierAuditPassWrongState() {
         when(supplierRepository.supplier(ACCOUNT_ID)).thenReturn(supplier(SupplierEnum.State.NORMAL));
 
-        PlatformException ex = assertThrows(PlatformException.class,
+        BusinessException ex = assertThrows(BusinessException.class,
                 () -> supplierClientDomain.supplierAuditPass(ACCOUNT_ID));
 
         assertTrue(ex.equalsCode(SupplierErrorCode.AUDIT_STATE));
@@ -227,7 +227,7 @@ class SupplierClientDomainImplTest {
         when(supplierRepository.supplier(ACCOUNT_ID)).thenReturn(current);
         when(supplierRepository.supplierEditCas(any(), eq(SupplierEnum.State.AUDITING), eq(true))).thenReturn(0);
 
-        PlatformException ex = assertThrows(PlatformException.class,
+        BusinessException ex = assertThrows(BusinessException.class,
                 () -> supplierClientDomain.supplierAuditPass(ACCOUNT_ID));
 
         assertTrue(ex.equalsCode(SupplierErrorCode.AUDIT_STATE));
@@ -262,7 +262,7 @@ class SupplierClientDomainImplTest {
     void auditFailWrongState() {
         when(supplierRepository.supplier(ACCOUNT_ID)).thenReturn(supplier(SupplierEnum.State.INIT));
 
-        PlatformException ex = assertThrows(PlatformException.class,
+        BusinessException ex = assertThrows(BusinessException.class,
                 () -> supplierClientDomain.auditFail(ACCOUNT_ID, "原因"));
 
         assertTrue(ex.equalsCode(SupplierErrorCode.AUDIT_STATE));
@@ -277,7 +277,7 @@ class SupplierClientDomainImplTest {
         when(supplierRepository.supplier(ACCOUNT_ID)).thenReturn(supplier(SupplierEnum.State.AUDITING));
         when(supplierRepository.supplierEditCas(any(), eq(SupplierEnum.State.AUDITING), eq(false))).thenReturn(0);
 
-        PlatformException ex = assertThrows(PlatformException.class,
+        BusinessException ex = assertThrows(BusinessException.class,
                 () -> supplierClientDomain.auditFail(ACCOUNT_ID, "原因"));
 
         assertTrue(ex.equalsCode(SupplierErrorCode.AUDIT_STATE));

@@ -121,9 +121,7 @@ public class OrderFacadeImpl implements OrderFacade {
         orderQuery.setOutOrderNo(confirmReq.getOutOrderNo());
         orderQuery.resetQuerySingle();
         OrderVO order =  CollUtil.getFirst(queryService.orderVOList(orderQuery).getRecords());
-        if(order == null){
-            ThrowsException.exception(BaseErrorCode.PARAM, "外部订单号错误");
-        }
+        ThrowsException.isTrue(order == null, BaseErrorCode.PARAM, "外部订单号错误");
         //查询SKU订单ID
         SkuOrderQuery skuOrderQuery = new SkuOrderQuery();
         skuOrderQuery.setOrderNo(order.getOrderNo());
@@ -171,9 +169,7 @@ public class OrderFacadeImpl implements OrderFacade {
         OrderQuery orderQuery = new OrderQuery();
         orderQuery.setOutOrderNoList(outOrderNoList);
         List<String> orderNoList = queryService.orderNoList(orderQuery);
-        if(ObjectUtil.isEmpty(orderNoList)){
-            ThrowsException.exception(BaseErrorCode.PARAM, "外部订单号错误");
-        }
+        ThrowsException.isTrue(ObjectUtil.isEmpty(orderNoList), BaseErrorCode.PARAM, "外部订单号错误");
         return queryService.accountOrderState(accountId, orderNoList);
     }
 

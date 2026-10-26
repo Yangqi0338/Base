@@ -1,10 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<!-- 迁移自 new-scm/scm-user SupplierDAO.xml
-     适配: Base supplier 表已无 role_id/role_name/username/invite_id/goods_*_count/total_* 列
-           (账号属性收敛 account 表, 统计收敛 count_sale 表), username/invite_id 改 join account 取;
-           getSettlementConfig 源取 period_set_config, 按方法名 + Base 调用方(limitAmount 结算配置) 改取 settlement_config_v_o;
-           resetUserOrderCount 的目标列 Base 全部不存在, 退化为 no-op, 见 findings -->
+
 <mapper namespace="com.newzkl.platform.base.biz.account.infrastructure.dao.SupplierDAO">
 
     <update id="changeColumn">

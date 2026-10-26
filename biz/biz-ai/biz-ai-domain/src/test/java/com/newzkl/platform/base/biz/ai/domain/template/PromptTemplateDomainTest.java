@@ -8,7 +8,7 @@ import com.newzkl.platform.base.biz.ai.model.template.PromptTemplatePageQuery;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateRecommendQuery;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateRes;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateStatusReq;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -60,7 +60,7 @@ class PromptTemplateDomainTest {
         PromptTemplateCreateReq req = new PromptTemplateCreateReq(null, "VIDEO_HOME", "VIDEO_PROMPT",
                 List.of("SCENE"), "家居生活", "视频提示词", null, null);
 
-        assertThrows(PlatformException.class, () -> domain.save(req));
+        assertThrows(BusinessException.class, () -> domain.save(req));
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.order.domain.service.impl;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
@@ -159,9 +160,7 @@ public class SettleDomainImpl implements SettleDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public SettleRecordVO createEmptySettleRecord(Long supplierId, LocalDate settleDate, Integer recordType) {
-        if (supplierId == null || settleDate == null) {
-            throw new PlatformException(BaseErrorCode.PARAM, "供应商/结算日期不能为空");
-        }
+        ThrowsException.isTrue(supplierId == null || settleDate == null, BaseErrorCode.PARAM, "供应商/结算日期不能为空");
         SettleRecordDTO exist = settleRepository.settleRecordBySupplierAndDate(supplierId, settleDate, recordType);
         if (exist != null) {
             return TransferUtils.transfer(exist, SettleRecordVO.class);
@@ -671,15 +670,9 @@ public class SettleDomainImpl implements SettleDomain {
      * @param command 节点入参
      */
     private void checkNodeCommand(SettleOrderNodeCommand command) {
-        if (command == null || StrUtil.isBlank(command.getOrderNo())) {
-            throw new PlatformException(BaseErrorCode.PARAM, "交易单号不能为空");
-        }
-        if (command.getNode() == null) {
-            throw new PlatformException(BaseErrorCode.PARAM, "结算节点不能为空");
-        }
-        if (command.getSupplierId() == null) {
-            throw new PlatformException(BaseErrorCode.PARAM, "供应商不能为空");
-        }
+        ThrowsException.isTrue(command == null || StrUtil.isBlank(command.getOrderNo()), BaseErrorCode.PARAM, "交易单号不能为空");
+        ThrowsException.isTrue(command.getNode() == null, BaseErrorCode.PARAM, "结算节点不能为空");
+        ThrowsException.isTrue(command.getSupplierId() == null, BaseErrorCode.PARAM, "供应商不能为空");
     }
 
     /**
@@ -688,15 +681,9 @@ public class SettleDomainImpl implements SettleDomain {
      * @param command 反向结算入参
      */
     private void checkReverseSettleCommand(ReverseSettleCommand command) {
-        if (command == null || StrUtil.isBlank(command.getOrderNo())) {
-            throw new PlatformException(BaseErrorCode.PARAM, "交易单号不能为空");
-        }
-        if (command.getSupplierId() == null || command.getRefundId() == null) {
-            throw new PlatformException(BaseErrorCode.PARAM, "供应商/售后单不能为空");
-        }
-        if (command.getReverseAmount() == null || command.getReverseAmount().isNull() || !command.getReverseAmount().greaterThanZero()) {
-            throw new PlatformException(BaseErrorCode.PARAM, "冲正金额必须大于 0");
-        }
+        ThrowsException.isTrue(command == null || StrUtil.isBlank(command.getOrderNo()), BaseErrorCode.PARAM, "交易单号不能为空");
+        ThrowsException.isTrue(command.getSupplierId() == null || command.getRefundId() == null, BaseErrorCode.PARAM, "供应商/售后单不能为空");
+        ThrowsException.isTrue(command.getReverseAmount() == null || command.getReverseAmount().isNull() || !command.getReverseAmount().greaterThanZero(), BaseErrorCode.PARAM, "冲正金额必须大于 0");
     }
 
     @Override

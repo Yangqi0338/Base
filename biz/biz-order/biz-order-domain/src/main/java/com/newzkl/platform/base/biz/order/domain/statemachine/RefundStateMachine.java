@@ -1,5 +1,8 @@
 package com.newzkl.platform.base.biz.order.domain.statemachine;
 
+import com.newzkl.platform.base.common.ddd.model.constant.RefundErrorCode;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
@@ -252,28 +255,24 @@ public final class RefundStateMachine {
      *
      * @param from 当前状态, 可为 null
      * @param to   目标状态
-     * @throws PlatformException 状态未知或转移非法
+     * @throws BusinessException 状态未知或转移非法
      */
     public static void assertTransit(RefundEnum.State from, RefundEnum.State to) {
         assertTarget(to);
         if (canTransit(from, to)) {
             return;
         }
-        throw new PlatformException(BaseErrorCode.CUSTOM,
-                String.format("售后状态非法流转: %s -> %s", desc(from), desc(to)));
+        ThrowsException.exception(RefundErrorCode.STATE_TRANSIT_INVALID, desc(from) + " -> " + desc(to));
     }
 
     /**
      * 仅校验目标状态是否属于售后状态机状态集
      *
      * @param to 目标状态
-     * @throws PlatformException 目标状态为空或未知
+     * @throws BusinessException 目标状态为空或未知
      */
     public static void assertTarget(RefundEnum.State to) {
-        if (!isKnownState(to)) {
-            throw new PlatformException(BaseErrorCode.CUSTOM,
-                    "售后状态非法: 目标状态为空或未知" + (to == null ? "" : "(" + to.getCode() + ")"));
-        }
+        ThrowsException.isFalse(isKnownState(to), RefundErrorCode.STATE_TRANSIT_INVALID, "目标状态为空或未知" + (to == null ? "" : "(" + to.getCode() + ")"));
     }
 
     /**
@@ -282,18 +281,13 @@ public final class RefundStateMachine {
      * @param from  当前状态
      * @param event 业务事件
      * @return 目标状态
-     * @throws PlatformException 当前状态不支持该事件
+     * @throws BusinessException 当前状态不支持该事件
      */
     public static RefundEnum.State next(RefundEnum.State from, Event event) {
-        if (from == null || event == null) {
-            throw new PlatformException(BaseErrorCode.CUSTOM, "售后状态推导失败: 状态或事件为空");
-        }
+        ThrowsException.isTrue(from == null || event == null, RefundErrorCode.STATE_DERIVE_FAILED, "状态或事件为空");
         Map<Event, RefundEnum.State> events = EVENT_TRANSITIONS.get(from);
         RefundEnum.State to = events == null ? null : events.get(event);
-        if (to == null) {
-            throw new PlatformException(BaseErrorCode.CUSTOM,
-                    String.format("售后状态推导失败: %s 不支持事件[%s]", desc(from), event.getDesc()));
-        }
+        ThrowsException.isTrue(to == null, RefundErrorCode.STATE_DERIVE_FAILED, desc(from) + " 不支持事件[" + event.getDesc() + "]");
         return to;
     }
 

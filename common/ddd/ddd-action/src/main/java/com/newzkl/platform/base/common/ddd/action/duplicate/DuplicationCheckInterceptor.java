@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.common.ddd.action.duplicate;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.text.StrJoiner;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.crypto.digest.DigestUtil;
@@ -50,15 +51,12 @@ public class DuplicationCheckInterceptor implements HandlerInterceptor {
             return true;
         }
         String key = generateKey(request, model);
-        if (!duplicationCheckStore.tryOccupy(key, model.time())) {
-            throw new PlatformException(BaseErrorCode.REQ_REPEAT.getCode(), model.message());
-        }
+        ThrowsException.isFalse(duplicationCheckStore.tryOccupy(key, model.time()), BaseErrorCode.REQ_REPEAT.getCode(), model.message());
         return true;
     }
 
     /**
-     * 生成 web 端点 key: dupCheck:登录账号:HTTP方法:URI[:queryString 散列:报文散列],
-     * 参数维度仅 type > 1 时拼入
+     * 生成 web 端点 key
      *
      * @param request 当前请求
      * @param model   校验模型

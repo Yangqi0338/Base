@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.account.action.controller;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -147,9 +148,7 @@ public class PackController {
     @ApiPending
     public PlatformResult<Page<PackOrderRes>> packOrderPage(@RequestBody PackOrderQuery query) {
         AccountEnum.Identity identity = SecurityUtils.getIdentity();
-        if (AccountEnum.Identity.PLATFORM != identity) {
-            throw new PlatformException(BaseErrorCode.NOT_SERVICE);
-        }
+        ThrowsException.isTrue(AccountEnum.Identity.PLATFORM != identity, BaseErrorCode.NOT_SERVICE);
         return PlatformResult.success(packOrderDomain.packOrderVOList(query));
     }
 

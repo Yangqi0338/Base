@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.finance.domain.purse.service.impl;
 
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ArrayUtil;
 import cn.hutool.core.util.StrUtil;
@@ -155,11 +157,8 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
             }
             // 命中行数不足 = 账户不存在 或 出账守卫(amount >= 扣款额)不成立, 必须抛异常回滚, 否则流水已落而余额未动;
             // 出账只命中 1 行(科目余额不足而 TOTAL 足)时仅 TOTAL 被扣, 同样视为余额不足
-            if (rows < expectRows && exception) {
-                throw new PlatformException(BaseErrorCode.CUSTOM,
-                        StrUtil.format("账户余额不足或账户不存在, accountId={}, accountType={}, purseType={}, amount={}",
+            ThrowsException.isTrue(rows < expectRows && exception, BaseErrorCode.CUSTOM, StrUtil.format("账户余额不足或账户不存在, accountId={}, accountType={}, purseType={}, amount={}",
                                 req.getAccountId(), req.getAccountType(), purseType, req.getAmount().getCent()));
-            }
 
             AccountPurseAlterRecordVO recordVO = accountPurseAlterRecordAssembler.req2VO(req);
             recordVO.setEarningAlterType(earningAlterType);

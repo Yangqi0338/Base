@@ -1,41 +1,34 @@
 package com.newzkl.platform.base.biz.account.action.controller;
-import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import cn.hutool.core.lang.Opt;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.account.action.cmd.CountCmd;
-import com.newzkl.platform.base.biz.account.model.req.SubAccountQuery;
-import com.newzkl.platform.base.biz.account.model.req.SubAccountSaveReq;
-import com.newzkl.platform.base.biz.account.model.res.SubAccountDetailRes;
 import com.newzkl.platform.base.biz.account.application.service.AccountService;
 import com.newzkl.platform.base.biz.account.domain.service.AccountDomain;
 import com.newzkl.platform.base.biz.account.domain.service.UserClientDomain;
-import com.newzkl.platform.base.biz.account.model.req.AccountQuery;
-import com.newzkl.platform.base.biz.account.model.req.AccountReq;
-import com.newzkl.platform.base.biz.account.model.req.AdminDisableAccountReq;
-import com.newzkl.platform.base.biz.account.model.req.CancelMemberReq;
-import com.newzkl.platform.base.biz.account.model.req.DestroyRoleReq;
-import com.newzkl.platform.base.biz.account.model.req.SimpleAccountQuery;
+import com.newzkl.platform.base.biz.account.model.req.*;
 import com.newzkl.platform.base.biz.account.model.res.AccountAggRes;
 import com.newzkl.platform.base.biz.account.model.res.SimpleAccountRes;
+import com.newzkl.platform.base.biz.account.model.res.SubAccountDetailRes;
 import com.newzkl.platform.base.biz.account.model.vo.AccountVO;
 import com.newzkl.platform.base.biz.account.model.vo.AppAccountRes;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.model.req.IdCommand;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
+import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
 import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
+import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.properties.UserProperties;
-import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-
-import java.util.List;
-
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 /**
  * 账号
@@ -66,11 +59,11 @@ public class AccountController {
     }
 
     /**
- * 简易账号列表
- *
- * @param accountQuery 简易账号查询
- * @return 简易账号分页
- */
+     * 简易账号列表
+     *
+     * @param accountQuery 简易账号查询
+     * @return 简易账号分页
+     */
     @PostMapping("/simplePage")
     @RoleLimit(client = {AccountEnum.Client.ADMIN})
     public PlatformResult<Page<SimpleAccountRes>> simplePage(@RequestBody SimpleAccountQuery accountQuery) {
@@ -78,11 +71,11 @@ public class AccountController {
     }
 
     /**
- * 账号 + 身份聚合分页
- *
- * @param query 聚合分页入参
- * @return 每行 = 账号主体 (不含密码) + 角色编码列表 + 身份槽
- */
+     * 账号 + 身份聚合分页
+     *
+     * @param query 聚合分页入参
+     * @return 每行 = 账号主体 (不含密码) + 角色编码列表 + 身份槽
+     */
     @PostMapping("/aggPage")
     @FuncPermission("账号聚合分页")
     public PlatformResult<Page<AccountAggRes>> aggPage(@RequestBody AccountQuery query) {
@@ -93,11 +86,11 @@ public class AccountController {
     }
 
     /**
- * 账号 + 身份聚合详情
- *
- * @param userAccount 身份列表 + 账号 ID
- * @return 账号主体 (不含密码) + 角色编码列表 + 身份槽
- */
+     * 账号 + 身份聚合详情
+     *
+     * @param userAccount 身份列表 + 账号 ID
+     * @return 账号主体 (不含密码) + 角色编码列表 + 身份槽
+     */
     @PostMapping("/identityDetail")
     public PlatformResult<AccountAggRes> identityDetail(@RequestBody @Validated CountCmd.UserAccount userAccount) {
         if (AccountEnum.Client.ADMIN != SecurityUtils.getClient()) {
@@ -109,6 +102,7 @@ public class AccountController {
 
     /**
      * app账号信息
+     *
      * @return
      */
     @PostMapping("/app")
@@ -118,11 +112,11 @@ public class AccountController {
     }
 
     /**
- * 注销账号 (C 端会员)
- *
- * @param command 注销命令
- * @return 空结果
- */
+     * 注销账号 (C 端会员)
+     *
+     * @param command 注销命令
+     * @return 空结果
+     */
     @PostMapping("/cancelAccount")
     @FuncPermission("注销账号")
     public PlatformResult<Void> cancelAccount(@Validated @RequestBody CancelMemberReq command) {
@@ -146,9 +140,7 @@ public class AccountController {
     @FuncPermission("注销身份")
     public PlatformResult<Void> destroyIdentity(@Validated @RequestBody DestroyRoleReq destroyRoleReq) {
         if (AccountEnum.Client.ADMIN == SecurityUtils.getClient()) {
-            if (destroyRoleReq.getId() == null) {
-                ThrowsException.exception(BaseErrorCode.PARAM, "管理端注销必须指定账号 id");
-            }
+            CommonUtil.validate(destroyRoleReq, DestroyRoleReq::getId);
             destroyRoleReq.setCode(UserProperties.passCode());
         } else {
             destroyRoleReq.setId(SecurityUtils.getAccountId());
@@ -160,9 +152,6 @@ public class AccountController {
     /**
      * 注销账号 (非 C 端)
      *
-     * <p>整个注销账号 (改 state=DESTROY), 身份表数据保留。非 C 端前端专属, 任意账号注销,
-     * 后端赋通行码绕过短信校验。C 端会员注销请走 /cancelAccount。</p>
-     *
      * @param idCommand 账号 ID 入参
      * @return 空结果
      */
@@ -170,12 +159,8 @@ public class AccountController {
     @FuncPermission("注销账号")
     @ApiPending
     public PlatformResult<Void> destroyAccount(@Validated @RequestBody IdCommand idCommand) {
-        if (AccountEnum.Client.USER == SecurityUtils.getClient()) {
-            ThrowsException.exception(BaseErrorCode.PARAM, "会员注销请走 cancelAccount");
-        }
-        if (idCommand.getId() == null) {
-            ThrowsException.exception(BaseErrorCode.PARAM, "注销账号必须指定账号 id");
-        }
+        ThrowsException.isTrue(AccountEnum.Client.USER == SecurityUtils.getClient(), BaseErrorCode.PARAM, "会员注销请走 cancelAccount");
+        ThrowsException.isTrue(idCommand.getId() == null, BaseErrorCode.PARAM, "注销账号必须指定账号 id");
         accountDomain.destroyAccount(idCommand.getId());
         return PlatformResult.success();
     }
@@ -192,9 +177,7 @@ public class AccountController {
     @PostMapping("/accountEdit")
     @FuncPermission("修改账号信息")
     public PlatformResult<Void> accountEdit(@Validated @RequestBody AccountReq req) {
-        if (AccountEnum.Client.USER == SecurityUtils.getClient()) {
-            ThrowsException.exception(BaseErrorCode.PARAM, "会员请走 C 端通道");
-        }
+        ThrowsException.isTrue(AccountEnum.Client.USER == SecurityUtils.getClient(), BaseErrorCode.PARAM, "会员请走 C 端通道");
         req.setId(SecurityUtils.getAccountId());
         req.setIdentity(SecurityUtils.getIdentity());
         accountDomain.accountEdit(req);

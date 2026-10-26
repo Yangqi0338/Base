@@ -26,14 +26,10 @@ public class RecommendGroupsCheckUtil {
      * @param recommendGroups 逗号分隔的推荐人群名称串
      */
     public static void validateRecommendGroups(String recommendGroups) {
-        if (recommendGroups == null || recommendGroups.trim().isEmpty()) {
-            ThrowsException.exception(BaseErrorCode.PARAM, "推荐人群不能为空");
-        }
+        ThrowsException.isTrue(recommendGroups == null || recommendGroups.trim().isEmpty(), BaseErrorCode.PARAM, "推荐人群不能为空");
         for (String group : recommendGroups.split(",")) {
             String trimmedGroup = group.trim();
-            if (!RecommendGroupEnum.contains(trimmedGroup)) {
-                ThrowsException.exception(BaseErrorCode.PARAM, "无效的推荐人群: " + trimmedGroup);
-            }
+            ThrowsException.isFalse(RecommendGroupEnum.contains(trimmedGroup), BaseErrorCode.PARAM, "无效的推荐人群: " + trimmedGroup);
         }
     }
 

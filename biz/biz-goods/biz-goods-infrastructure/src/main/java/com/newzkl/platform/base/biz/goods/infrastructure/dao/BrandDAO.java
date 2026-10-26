@@ -29,8 +29,10 @@ public interface BrandDAO extends BaseMapper<BrandDO> {
     default BaseLambdaQueryWrapper<BrandDO> getLw(BrandPageQuery query) {
         return new BaseLambdaQueryWrapper<>(BrandDO.class)
                 .notEmptyIn(BrandDO::getId, query.getIdList())
-                .notEmptyEq(BrandDO::getId, query.getId())
-                .notEmptyLike(BrandDO::getName, query.getName());
+                .notEmptyLike(BrandDO::getName, query.getName())
+                .findInSet(BrandDO::getCategoryIdList,
+                        query.getCategoryId() == null ? null : String.valueOf(query.getCategoryId()))
+                ;
     }
 
 }

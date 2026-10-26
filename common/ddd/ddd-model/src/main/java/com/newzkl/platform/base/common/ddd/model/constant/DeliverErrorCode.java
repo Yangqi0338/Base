@@ -10,13 +10,13 @@ import com.newzkl.platform.base.common.core.model.exception.ErrorCode;
  */
 public enum DeliverErrorCode implements ErrorCode {
 
-    ORDER_STATE_CANNOT(2101, "非待发货状态, 无法发货, 订单ID : %s"),
+    ORDER_STATE_CANNOT(2101, "非待发货状态, 无法发货, 订单ID : {}"),
     SKU_NOT(2102, "该商品未购买过"),
     /**
      * 一般异常 999
      */
-    DELIVER_OVER(999, "发货数量超出! SKU_ID : %s"),
-    UPDATE_DELIVER_NUM(999, "更新发货数量失败! SKU_ID : %s");
+    DELIVER_OVER(999, "发货数量超出! SKU_ID : {}"),
+    UPDATE_DELIVER_NUM(999, "更新发货数量失败! SKU_ID : {}");
 
     /**
      * 构造函数

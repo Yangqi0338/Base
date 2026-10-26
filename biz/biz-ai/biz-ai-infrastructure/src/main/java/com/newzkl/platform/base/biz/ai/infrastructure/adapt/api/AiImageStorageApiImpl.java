@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.ai.infrastructure.adapt.api;
 
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
@@ -85,18 +87,17 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
     private final UploadManager uploadManager = new UploadManager(new Configuration(Region.region2()));
 
     /**
-     * 阿里云 OSS 客户端
-     * @ext 懒加载后全局复用; 客户端线程安全且内部持有连接池, 关闭由容器销毁时统一处理
-     */
+ * 阿里云 OSS 客户端
+ *
+ * @ext 懒加载后全局复用
+ */
     private volatile OSS ossClient;
 
     @Override
     public List<String> transfer(String taskNo, List<String> providerUrls) {
         validateConfig();
-        if (StrUtil.isBlank(taskNo) || !taskNo.matches("[A-Za-z0-9_-]+")
-                || providerUrls == null || providerUrls.isEmpty()) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "图片转存任务号或图片列表不合法");
-        }
+        ThrowsException.isTrue(StrUtil.isBlank(taskNo) || !taskNo.matches("[A-Za-z0-9_-]+")
+                || providerUrls == null || providerUrls.isEmpty(), BaseErrorCode.PARAM.getCode(), "图片转存任务号或图片列表不合法");
         List<String> ossUrls = new ArrayList<>(providerUrls.size());
         for (int index = 0; index < providerUrls.size(); index++) {
             String providerUrl = providerUrls.get(index);
@@ -275,9 +276,7 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
      * @return 小写扩展名
      */
     private String extOf(String taskNo, int index, String providerUrl) {
-        if (StrUtil.isBlank(providerUrl)) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "图片地址不能为空");
-        }
+        ThrowsException.isBlank(providerUrl, "图片地址不能为空");
         String fileName = FileUtil.getName(StrUtil.subBefore(providerUrl, '?', false));
         String ext = FileUtil.extName(fileName).toLowerCase();
         if (StrUtil.isBlank(ext)) {
@@ -287,7 +286,7 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
         }
         if (!CommonUtil.isImage(fileName, false)) {
             log.error("生图转存图片格式不支持 taskNo={} index={} ext={}", taskNo, index, ext);
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "图片格式不支持: " + ext);
+            ThrowsException.exception(BaseErrorCode.PARAM.getCode(), "图片格式不支持: " + ext);
         }
         return ext;
     }
@@ -323,7 +322,7 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
                 }
                 return upload(taskNo, index, key, content, mime);
             }
-        } catch (PlatformException e) {
+        } catch (PlatformException | BusinessException e) {
             throw e;
         } catch (Exception e) {
             log.warn("生图转存下载失败 taskNo={} index={}, {}", taskNo, index, e.getMessage());
@@ -364,7 +363,7 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
                 throw new PlatformException(BaseErrorCode.SERVER.getCode(), "图片上传响应异常");
             }
             return json.getStr("key");
-        } catch (PlatformException e) {
+        } catch (PlatformException | BusinessException e) {
             throw e;
         } catch (QiniuException e) {
             // 七牛拒绝原因(配额/存储空间不足、鉴权失败等)原样带出, 保证错误可追溯

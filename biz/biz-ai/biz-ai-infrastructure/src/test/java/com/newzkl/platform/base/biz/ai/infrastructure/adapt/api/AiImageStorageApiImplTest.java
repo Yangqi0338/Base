@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.infrastructure.adapt.api;
 
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.http.HttpUtil;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiImageStorageApi;
@@ -145,7 +146,7 @@ class AiImageStorageApiImplTest {
     @Test
     @DisplayName("非图片地址直接拒绝")
     void transferRejectsUnsupportedFormat() {
-        assertThrows(PlatformException.class,
+        assertThrows(BusinessException.class,
                 () -> storageApi.transfer("test-format", List.of("https://example.com/not-image.txt")));
     }
 }

@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.finance.application.pay.service.impl;
 
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.finance.application.pay.service.CashPayService;
@@ -81,10 +83,8 @@ public class CashPayServiceImpl implements CashPayService {
             if (tradeOrder == null) {
                 return;
             }
-            if (tradeOrder.getPayAmount() == null || transactionAmount == null
-                    || !HuiFuMethod.decorateAmount(tradeOrder.getPayAmount()).equals(transactionAmount)) {
-                throw new PlatformException(FinanceErrorCode.STATE_ERROR, "汇付回调金额不匹配, tradeNo={}");
-            }
+            ThrowsException.isTrue(tradeOrder.getPayAmount() == null || transactionAmount == null
+                    || !HuiFuMethod.decorateAmount(tradeOrder.getPayAmount()).equals(transactionAmount), FinanceErrorCode.STATE_ERROR, "汇付回调金额不匹配, tradeNo={}");
 
             // 支付单业务单号(payment.order_no): GOODS=order 表 order_no, PICK_PACK=pack 订单 id 数字串, 其余类型仅落表
             String orderNo = tradeOrder.getOrderNo();
@@ -241,9 +241,7 @@ public class CashPayServiceImpl implements CashPayService {
         // 单笔充值上下限: 字典 ORDER_CONFIG 为准 (缺键回退 1~100000 元), 与 PayOrderController 同口径
         assertRechargeAmountInRange(consumeType, money);
         ChannelConfigVO channelConfig = accountPurseConfigDomain.defaultChannelConfig();
-        if (channelConfig.getMinimumWithdrawalAmount().greaterThan(money)) {
-            throw new PlatformException(FinanceErrorCode.LESS_THAN_MINIMUM_RECHARGE_AMOUNT);
-        }
+        ThrowsException.isTrue(channelConfig.getMinimumWithdrawalAmount().greaterThan(money), FinanceErrorCode.LESS_THAN_MINIMUM_RECHARGE_AMOUNT);
 
         OrderPayReq req = buildOrderPayReq(money);
         req.setConsumeType(consumeType);
@@ -307,7 +305,7 @@ public class CashPayServiceImpl implements CashPayService {
         huiFuPayReq.setTradeType(switch (req.getPayType()) {
             case WX -> HuifuEnum.HuiFuTradeType.T_MINIAPP;
             case ALIPAY -> HuifuEnum.HuiFuTradeType.A_NATIVE;
-            default -> throw new PlatformException(BaseErrorCode.PARAM);
+            default -> throw new BusinessException(BaseErrorCode.PARAM.getCode(), "不支持的支付类型");
         });
         // 微信支付时回填 openId (汇付 sub_openid), 按账号从身份表查
         if (req.getPayType() == PaymentEnum.PayType.WX) {

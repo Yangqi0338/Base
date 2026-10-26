@@ -19,7 +19,7 @@ import com.newzkl.platform.base.biz.order.model.req.query.SkuOrderQuery;
 import com.newzkl.platform.base.biz.order.model.vo.DeliverItemVO;
 import com.newzkl.platform.base.biz.order.model.vo.OrderSpuInfo;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
@@ -92,9 +92,9 @@ class OrderDomainDeliverSettlementConfigTest {
         givenSkuOrders(skuOrder(SpuEnum.ChannelType.SELECTION, null));
         when(supplierApi.settleOrderType(SUPPLIER_ID)).thenReturn(null);
 
-        PlatformException ex = assertThrows(PlatformException.class, () -> orderDomain.deliverCreate(deliverCommand()));
+        BusinessException ex = assertThrows(BusinessException.class, () -> orderDomain.deliverCreate(deliverCommand()));
 
-        assertEquals(BaseErrorCode.PARAM.getCode().toString(), ex.getCode(), "缺配置应返回参数异常码");
+        assertEquals(BaseErrorCode.PARAM.getCode(), ex.getCode(), "缺配置应返回参数异常码");
         assertTrue(ex.getMessage().contains("供应商结算配置异常"), "异常文案需明确结算配置异常: " + ex.getMessage());
         verify(orderRepository, never()).deliverSave(any());
     }

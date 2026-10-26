@@ -196,9 +196,7 @@ public class UserClientDomainImpl implements UserClientDomain {
      */
     private MemberVO loadMember(Long memberId) {
         MemberVO member = memberRepository.member(memberId);
-        if (member == null) {
-            throw new PlatformException(BaseErrorCode.NODATA, "会员");
-        }
+        ThrowsException.isNull(member, BaseErrorCode.NODATA, "会员记录不存在");
         return member;
     }
 

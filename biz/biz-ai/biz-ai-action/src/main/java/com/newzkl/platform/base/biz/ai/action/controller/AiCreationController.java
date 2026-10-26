@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.action.controller;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.application.creation.service.AiCreationService;
 import com.newzkl.platform.base.biz.ai.model.task.AiCreationRecordRes;
@@ -63,9 +64,7 @@ public class AiCreationController {
      */
     private Long requireAccountId() {
         Long accountId = SecurityUtils.getAccountId();
-        if (accountId == null) {
-            throw new PlatformException(BaseErrorCode.USER_NOT_LOGIN.getCode(), "请先登录");
-        }
+        ThrowsException.isTrue(accountId == null, BaseErrorCode.USER_NOT_LOGIN.getCode(), "请先登录");
         return accountId;
     }
 }

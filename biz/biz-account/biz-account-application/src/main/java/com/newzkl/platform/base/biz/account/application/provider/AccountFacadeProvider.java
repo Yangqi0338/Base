@@ -80,7 +80,10 @@ public class AccountFacadeProvider implements AccountFacade {
         }
         AccountGroupVO accountGroupVO = new AccountGroupVO();
         accountGroupVO.setId(account.getId());
-        return new AccountGroupVO().setNickname(account.getNickname()).setPhone(account.getPhone()).setHead(account.getHead());
+        accountGroupVO.setNickname(account.getNickname());
+        accountGroupVO.setPhone(account.getPhone());
+        accountGroupVO.setHead(account.getHead());
+        return accountGroupVO;
 
     }
 

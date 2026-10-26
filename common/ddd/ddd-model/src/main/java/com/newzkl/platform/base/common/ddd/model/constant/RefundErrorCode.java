@@ -17,6 +17,13 @@ public enum RefundErrorCode implements ErrorCode {
      * 一般异常 999
      */
     SKU_REFUNDING_COUNT(999, "修改商品售后中数量失败"),
+    /**
+     * 售后状态
+     */
+    STATE_CONFLICT(2204, "售后状态已变更，请刷新后重试"),
+    STATE_TRANSIT_INVALID(2205, "售后状态流转非法: {}"),
+    STATE_DERIVE_FAILED(2206, "售后状态推导失败: {}"),
+    NOT_EXISTS(2207, "售后单不存在"),
     ;
     /**
      * 构造函数

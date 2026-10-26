@@ -1,7 +1,7 @@
 package com.newzkl.platform.base.biz.finance.domain.hf;
 
 import com.newzkl.platform.base.biz.finance.model.pay.req.huifu.HuiFuPayReq;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.constant.FinanceErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
@@ -45,9 +45,9 @@ class HuiFuMethodRechargeLimitTest {
     @Test
     @DisplayName("拉起支付: 未透传配置时按默认 1~100000 元复核, 越界在调用汇付前拒绝")
     void payShouldRejectRechargeOutOfRangeBeforeCallingApi() {
-        PlatformException channel = assertThrows(PlatformException.class,
+        BusinessException channel = assertThrows(BusinessException.class,
                 () -> HuiFuMethod.pay(payReq(EarningsEnum.ConsumeType.RECHARGE, "100001", null, null)));
-        PlatformException supplier = assertThrows(PlatformException.class,
+        BusinessException supplier = assertThrows(BusinessException.class,
                 () -> HuiFuMethod.pay(payReq(EarningsEnum.ConsumeType.SUPPLIER_RECHARGE, "0.5", null, null)));
 
         assertTrue(channel.equalsCode(FinanceErrorCode.RECHARGE_AMOUNT_OUT_OF_RANGE));
@@ -72,9 +72,9 @@ class HuiFuMethodRechargeLimitTest {
                 () -> HuiFuMethod.pay(payReq(EarningsEnum.ConsumeType.RECHARGE, "200", 1_000L, 50_000L)));
         assertEquals("huifu-api-called", inRange.getMessage());
 
-        PlatformException tooLow = assertThrows(PlatformException.class,
+        BusinessException tooLow = assertThrows(BusinessException.class,
                 () -> HuiFuMethod.pay(payReq(EarningsEnum.ConsumeType.RECHARGE, "9", 1_000L, 50_000L)));
-        PlatformException tooHigh = assertThrows(PlatformException.class,
+        BusinessException tooHigh = assertThrows(BusinessException.class,
                 () -> HuiFuMethod.pay(payReq(EarningsEnum.ConsumeType.RECHARGE, "501", 1_000L, 50_000L)));
 
         assertEquals("单笔充值金额须在10元至500元之间", tooLow.getMessage());
@@ -101,7 +101,7 @@ class HuiFuMethodRechargeLimitTest {
         assertDoesNotThrow(() -> HuiFuMethod.assertRechargeAmountInRange(
                 EarningsEnum.ConsumeType.RECHARGE, Money.of("100000"), null, null));
 
-        PlatformException ex = assertThrows(PlatformException.class,
+        BusinessException ex = assertThrows(BusinessException.class,
                 () -> HuiFuMethod.assertRechargeAmountInRange(
                         EarningsEnum.ConsumeType.RECHARGE, Money.of("100001"), null, null));
         assertEquals("单笔充值金额须在1元至100000元之间", ex.getMessage());
@@ -113,7 +113,7 @@ class HuiFuMethodRechargeLimitTest {
         assertDoesNotThrow(() -> HuiFuMethod.assertRechargeAmountInRange(
                 EarningsEnum.ConsumeType.RECHARGE, Money.of("100"), Money.of(50_000L), Money.of(1_000L)));
 
-        PlatformException ex = assertThrows(PlatformException.class,
+        BusinessException ex = assertThrows(BusinessException.class,
                 () -> HuiFuMethod.assertRechargeAmountInRange(
                         EarningsEnum.ConsumeType.RECHARGE, Money.of("100001"),
                         Money.of(50_000L), Money.of(1_000L)));

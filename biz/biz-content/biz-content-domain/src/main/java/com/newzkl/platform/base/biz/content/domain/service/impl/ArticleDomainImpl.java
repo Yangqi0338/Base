@@ -39,9 +39,7 @@ public class ArticleDomainImpl implements ArticleDomain {
     @Transactional(rollbackFor = Exception.class)
     public void createArticle(ArticleReq req) {
         // 检查分类是否存在
-        if (articleCategoryRepository.getById(req.getCategoryId()) == null) {
-            ThrowsException.exception(BaseErrorCode.NODATA, "分类");
-        }
+        ThrowsException.isTrue(articleCategoryRepository.getById(req.getCategoryId()) == null, BaseErrorCode.NODATA, "分类");
 
         articleRepository.save(req);
 

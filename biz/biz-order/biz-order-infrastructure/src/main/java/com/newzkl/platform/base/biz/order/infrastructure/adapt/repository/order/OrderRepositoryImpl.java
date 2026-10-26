@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.order.infrastructure.adapt.repository.order;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.bean.copier.CopyOptions;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
@@ -443,7 +444,7 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
             // 2. 删除错误的缓存数据（避免重复报错）
             RedisUtil.del(cacheKey);
             // 3. 抛业务异常，上层统一处理
-            throw new PlatformException(OrderErrorCode.NOT_EXISTS, "预支付订单缓存数据异常，请重新生成订单");
+            throw new PlatformException(OrderErrorCode.NOT_EXISTS.getCode(), "预支付订单缓存数据异常，请重新生成订单");
         }
     }
 

@@ -52,12 +52,8 @@ public class UserCollectionServiceImpl implements UserCollectionService {
 
         return userCollectionRepository.findWithDeletedByUserIdAndProductId(userId, storeGoodsId)
                 .orElseGet(() -> {
-                    // 对等旧逻辑: 经铺货端口校验并回填 storeId/spuId/skuId/price 快照
-                    // (前端只带 storeDistributionId/spuName/mainImage)
                     StoreGoodsDetailRpcVO distribution = storeGoodsApi.selectById(storeGoodsId);
-                    if (distribution == null || distribution.getId() == null) {
-                        ThrowsException.exception(BaseErrorCode.PARAM.getCode(), "无效的铺货ID：" + storeGoodsId);
-                    }
+                    ThrowsException.isTrue(distribution == null || distribution.getId() == null, BaseErrorCode.PARAM.getCode(), "无效的铺货ID：" + storeGoodsId);
                     UserCollectionDTO newCollection = TransferUtils.transfer(req, UserCollectionDTO::new, (source, target) -> {
                         target.setStoreId(distribution.getStoreId());
                         target.setSpuId(distribution.getGoodsId());

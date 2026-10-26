@@ -32,7 +32,7 @@ public class ProjectDomainImpl implements ProjectDomain {
     @Override
     public ProjectRes detail(Long id) {
         ProjectRes projectRes = projectRepository.detail(SecurityUtils.getAccountId(), id);
-        ThrowsException.isNull(projectRes, BaseErrorCode.NODATA, "项目");
+        ThrowsException.isNull(projectRes, BaseErrorCode.NODATA, "项目记录不存在");
         List<ProjectVideoRes> videoList = projectRepository.queryProjectVideos(id);
         projectRes.setVideoList(videoList);
         return projectRes;
@@ -60,9 +60,7 @@ public class ProjectDomainImpl implements ProjectDomain {
     @Transactional(rollbackFor = Exception.class)
     public void edit(ProjectSaveReq req) {
         Long id = req.getId();
-        if (!projectRepository.existsProject(id)) {
-            throw new PlatformException(BaseErrorCode.INVALID_UPDATE);
-        }
+        ThrowsException.isFalse(projectRepository.existsProject(id), BaseErrorCode.INVALID_UPDATE);
         projectRepository.updateProject(req);
         // videoList 为 null 表示不改动视频 (新上传入口已单独维护关联); 空列表表示清空
         if (req.getVideoList() != null) {

@@ -1,21 +1,26 @@
 package com.newzkl.platform.base.biz.store.infrastructure.adapt.api;
 
+import com.newzkl.platform.base.biz.account.facade.AccountFacade;
 import com.newzkl.platform.base.biz.account.facade.ChannelFacade;
+import com.newzkl.platform.base.biz.account.facade.model.AccountIdListRpcQuery;
+import com.newzkl.platform.base.biz.account.facade.model.AccountIdRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.ChannelBaseRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.ChannelBaseVO;
+import com.newzkl.platform.base.biz.account.facade.model.MemberNicknameRpcQuery;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.AccountApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.AccountBaseInfo;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.AccountGroupInfo;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.ddd.facade.AccountGroupVO;
 import com.newzkl.platform.base.common.ddd.facade.ChannelStoreVO;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import org.springframework.stereotype.Component;
 
-import java.util.Collections;
 import java.util.List;
 
 /**
- * {@code AccountApi} 默认兜底实现
+ * {@code AccountApi} 实现
  *
  * @author KC
  */
@@ -23,30 +28,17 @@ import java.util.List;
 public class AccountApiImpl implements AccountApi {
 
     @RpcReference
-    private ChannelFacade channelFacade;
+    private AccountFacade accountFacade;
 
     @Override
     public List<Long> queryMember(String nickname) {
-        // TODO[cross-service]: 远程 user 昵称查询, 默认空集合
-        return Collections.emptyList();
+        return accountFacade.queryMember(MemberNicknameRpcQuery.of(nickname));
     }
 
     @Override
     public List<AccountGroupInfo> queryMemberByAccountIdList(List<Long> accountIdList) {
-        // TODO[cross-service]: 远程 user 批量会员查询, 默认空集合
-        return Collections.emptyList();
-    }
-
-    @Override
-    public AccountBaseInfo accountInfo(Long accountId) {
-        // TODO[cross-service]: 远程 user 账户查询, 默认返回空
-        return null;
-    }
-
-    @Override
-    public ChannelStoreVO channelStoreInfo(Long accountId) {
-        // TODO[cross-service]: 远程 user 渠道门店查询, 默认返回空
-        ChannelBaseVO channelBaseVO = channelFacade.channelBase(ChannelBaseRpcQuery.of(accountId));
-        return TransferUtils.transfer(channelBaseVO, ChannelStoreVO.class);
+        List<AccountGroupVO> accountList = accountFacade.listAccountByIds(
+                AccountIdListRpcQuery.of(AccountEnum.Client.USER, accountIdList));
+        return TransferUtils.transfers(accountList, AccountGroupInfo.class);
     }
 }

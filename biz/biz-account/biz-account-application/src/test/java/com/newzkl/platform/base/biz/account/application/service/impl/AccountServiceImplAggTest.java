@@ -13,7 +13,7 @@ import com.newzkl.platform.base.biz.account.model.req.AccountQuery;
 import com.newzkl.platform.base.biz.account.model.res.AccountAggRes;
 import com.newzkl.platform.base.biz.account.model.vo.AccountVO;
 import com.newzkl.platform.base.biz.account.model.vo.MemberVO;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -208,11 +208,11 @@ class AccountServiceImplAggTest {
     }
 
     @Test
-    @DisplayName("aggDetail: 账号不存在抛 PlatformException, 不打身份表")
+    @DisplayName("aggDetail: 账号不存在抛 BusinessException, 不打身份表")
     void aggDetailThrowsWhenAccountMissing() {
         when(accountRepository.account(null, ACCOUNT_ID)).thenReturn(null);
 
-        assertThrows(PlatformException.class,
+        assertThrows(BusinessException.class,
                 () -> accountService.aggDetail(List.of(AccountEnum.Identity.MEMBER), ACCOUNT_ID));
 
         verify(memberRepository, never()).selectMemberByAccountIdList(any());

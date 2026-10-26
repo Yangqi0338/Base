@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.store.application.service.impl;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.store.application.service.StoreService;
@@ -77,14 +78,12 @@ public class StoreServiceImpl implements StoreService {
             CommonEnum.YesOrNo storePermission = channelApi.getStorePermission(accountId);
             // null 为历史渠道行默认值缺失, 保留身份判定的 isChannel; 仅 NO 明确进入可购买分支
             if (CommonEnum.YesOrNo.YES == storePermission) {
-                throw new PlatformException(BaseErrorCode.EXIST_DATA, "门店已开通");
+                ThrowsException.exception(BaseErrorCode.EXIST_DATA, "门店已开通");
             } else if (CommonEnum.YesOrNo.NO == storePermission) {
                 isChannel = true;
             }
         }
-        if (!isChannel && !isMember) {
-            throw new PlatformException(BaseErrorCode.OPERATE_FAIL, "未知的身份");
-        }
+        ThrowsException.isFalse(isChannel && !isMember, BaseErrorCode.OPERATE_FAIL, "未知的身份");
 
         ChannelConfigVO channelConfigVO = channelApi.getConfig();
         Money storePrice = channelConfigVO.getSystemPrice();

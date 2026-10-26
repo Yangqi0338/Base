@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.market.domain.market.impl;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.MarketRepository;
@@ -148,12 +149,8 @@ public class MarketDomainImpl implements MarketDomain {
     @Transactional(rollbackFor = Exception.class)
     public void deBindMarket(Long id, Long operatorId) {
         MarketBindDTO bind = marketRepository.queryMarketBind(id);
-        if (bind == null) {
-            throw new PlatformException(BaseErrorCode.NODATA, "市场绑定");
-        }
-        if (!Objects.equals(bind.getUserId(), operatorId)) {
-            throw new PlatformException(BaseErrorCode.NO_AUTH);
-        }
+        ThrowsException.isNull(bind, BaseErrorCode.NODATA, "市场绑定记录不存在");
+        ThrowsException.isFalse(Objects.equals(bind.getUserId(), operatorId), BaseErrorCode.NO_AUTH);
         if (CommonEnum.YesOrNo.NO == bind.getState()) {
             return;
         }

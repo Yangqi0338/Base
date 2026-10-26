@@ -25,20 +25,4 @@ public interface AccountApi {
      * @return 会员分组信息列表, 无则空集合
      */
     List<AccountGroupInfo> queryMemberByAccountIdList(List<Long> accountIdList);
-
-    /**
-     * 查询单个账户基础信息
-     *
-     * @param accountId 账户ID
-     * @return 账户基础信息, 无则 null
-     */
-    AccountBaseInfo accountInfo(Long accountId);
-
-    /**
-     * 查询渠道商门店联系信息
-     *
-     * @param accountId 账户ID
-     * @return 渠道门店信息, 无则 null
-     */
-    ChannelStoreVO channelStoreInfo(Long accountId);
 }

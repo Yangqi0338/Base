@@ -49,9 +49,7 @@ public class VideoDomainImpl implements VideoDomain {
     @Transactional(rollbackFor = Exception.class)
     public void createVideo(VideoReq req) {
         // 检查分类是否存在
-        if (videoCategoryRepository.getById(req.getCategoryId()) == null) {
-            ThrowsException.exception(BaseErrorCode.NODATA, "分类");
-        }
+        ThrowsException.isTrue(videoCategoryRepository.getById(req.getCategoryId()) == null, BaseErrorCode.NODATA, "分类");
 
         videoRepository.save(req);
 

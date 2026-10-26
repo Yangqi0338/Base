@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.ai.domain.video;
 
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
@@ -158,41 +160,32 @@ public class AiVideoDomain {
         try {
             scene = modelConfig.requireVideoScene(req.getModelId());
             ratio = req.getRatio();
-            if (scene.getRatios() == null || scene.getRatios().isEmpty() || !scene.getRatios().contains(ratio)) {
-                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "视频比例不在模型场景支持范围");
-            }
+            ThrowsException.isTrue(scene.getRatios() == null || scene.getRatios().isEmpty() || !scene.getRatios().contains(ratio), BaseErrorCode.PARAM.getCode(), "视频比例不在模型场景支持范围");
             resolution = req.getResolution();
-            if (scene.getResolutions() == null || scene.getResolutions().isEmpty()
-                    || !scene.getResolutions().contains(resolution)) {
-                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "视频分辨率不在模型场景支持范围");
-            }
-            if (StrUtil.isNotBlank(req.getPrompt())
+            ThrowsException.isTrue(scene.getResolutions() == null || scene.getResolutions().isEmpty()
+                    || !scene.getResolutions().contains(resolution), BaseErrorCode.PARAM.getCode(), "视频分辨率不在模型场景支持范围");
+            ThrowsException.isTrue(StrUtil.isNotBlank(req.getPrompt())
                     && req.getPrompt().length() > Math.min(3000, scene.getDescriptionLimit() == null
-                    ? 3000 : scene.getDescriptionLimit())) {
-                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "干预提示词长度超出限制");
-            }
-            if (req.getImageUrl() == null || !req.getImageUrl().startsWith("https://")) {
-                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "首帧广告图必须使用平台 HTTPS 地址");
-            }
+                    ? 3000 : scene.getDescriptionLimit()), BaseErrorCode.PARAM.getCode(), "干预提示词长度超出限制");
+            ThrowsException.isTrue(req.getImageUrl() == null || !req.getImageUrl().startsWith("https://"),
+                    BaseErrorCode.PARAM.getCode(), "首帧广告图必须使用平台 HTTPS 地址");
             PlatformFileMeta meta = files.verify(req.getImageUrl());
             long maximum = (scene.getInputImageSizeMaxKb() == null ? 10 * 1024 : scene.getInputImageSizeMaxKb()) * 1024L;
-            if (meta == null || meta.getSizeBytes() == null || meta.getSizeBytes() <= 0 || meta.getSizeBytes() > maximum) {
-                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "首帧广告图大小不符合要求");
-            }
+            ThrowsException.isTrue(meta == null || meta.getSizeBytes() == null || meta.getSizeBytes() <= 0 || meta.getSizeBytes() > maximum, BaseErrorCode.PARAM.getCode(), "首帧广告图大小不符合要求");
             String format = meta.getFormat() == null ? "" : meta.getFormat().toLowerCase(Locale.ROOT);
-            if (!IMAGE_FORMATS.contains(format)) {
-                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "首帧广告图格式不符合要求");
-            }
+            ThrowsException.isFalse(IMAGE_FORMATS.contains(format), BaseErrorCode.PARAM.getCode(), "首帧广告图格式不符合要求");
             AiMediaPriceDTO configured = prices.requireConfigured(AiVideoPricingRule.code(resolution));
             // 视频按个计价: 单个任务产出 1 条视频, 定价即该档单价, 不随时长换算
             cost = configured.getUnitPrice();
-            if (cost.smallerThan(Money.of("0.01"))) {
-                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "视频价格配置无效");
-            }
+            ThrowsException.isTrue(cost.smallerThan(Money.of("0.01")), BaseErrorCode.PARAM.getCode(), "视频价格配置无效");
             modelCost = configured.getModelCost();
         } catch (PlatformException e) {
             // 未触达供应商即被拦下: 落一条 0 成本 0 营收日志, 异常照常抛给调用方
             recordCreateRejected(accountId, req, e.getCode(), e.getMessage());
+            throw e;
+        } catch (BusinessException e) {
+            // 未触达供应商即被拦下: 落一条 0 成本 0 营收日志, 异常照常抛给调用方
+            recordCreateRejected(accountId, req, String.valueOf(e.getCode()), e.getMessage());
             throw e;
         }
         AiVideoSubmitCommand command = new AiVideoSubmitCommand();
@@ -526,10 +519,8 @@ public class AiVideoDomain {
     }
 
     private void requireSameRequest(AiTaskDTO task, AiVideoGenerateReq req) {
-        if (task.getRequestParams() == null || !JSONUtil.toJsonStr(req).equals(
-                JSONUtil.toJsonStr(JSONUtil.toBean(task.getRequestParams(), AiVideoGenerateReq.class)))) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "同一幂等键不能提交不同参数");
-        }
+        ThrowsException.isTrue(task.getRequestParams() == null || !JSONUtil.toJsonStr(req).equals(
+                JSONUtil.toJsonStr(JSONUtil.toBean(task.getRequestParams(), AiVideoGenerateReq.class))), BaseErrorCode.PARAM.getCode(), "同一幂等键不能提交不同参数");
     }
 
     private void markExpiredMissingResult(AiTaskDTO task) {

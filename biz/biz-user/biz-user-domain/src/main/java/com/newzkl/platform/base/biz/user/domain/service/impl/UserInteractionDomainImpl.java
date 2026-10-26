@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.user.domain.service.impl;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.user.domain.adapt.repository.UserInteractionRepository;
 import com.newzkl.platform.base.biz.user.domain.service.UserInteractionDomain;
@@ -57,11 +58,8 @@ public class UserInteractionDomainImpl implements UserInteractionDomain {
             d.setUserId(s.getUserId());
         });
         boolean result = userInteractionRepository.cancel(cancelQuery);
-        if (!result) {
-            throw new PlatformException(BaseErrorCode.NODATA, addVO.getTargetType().getValue());
-        }
+        ThrowsException.isFalse(result, BaseErrorCode.NODATA, addVO.getTargetType().getValue());
 
-        // TODO[infra-gap] 旧实现成功后调 IGoodsCountFacade.remoteProcess 同步 -1 增量到商品域, 中台无该出站端口。
         return true;
     }
 
@@ -82,18 +80,10 @@ public class UserInteractionDomainImpl implements UserInteractionDomain {
 
     @Override
     public List<BatchInteractionResult> batchCheckIsInteracted(BatchInteractionQuery batchQuery) {
-        if (batchQuery == null) {
-            throw new PlatformException(BaseErrorCode.PARAM, "批量查询参数不能为空");
-        }
-        if (batchQuery.getTargetType() == null) {
-            throw new PlatformException(BaseErrorCode.PARAM, "targetType 不合法");
-        }
-        if (batchQuery.getActionType() == null) {
-            throw new PlatformException(BaseErrorCode.PARAM, "actionType 不合法");
-        }
-        if (batchQuery.getItems() == null || batchQuery.getItems().isEmpty()) {
-            throw new PlatformException(BaseErrorCode.PARAM, "批量检查的子项列表不能为空");
-        }
+        ThrowsException.isNull(batchQuery, BaseErrorCode.PARAM, "批量查询参数不能为空");
+        ThrowsException.isTrue(batchQuery.getTargetType() == null, BaseErrorCode.PARAM, "targetType 不合法");
+        ThrowsException.isTrue(batchQuery.getActionType() == null, BaseErrorCode.PARAM, "actionType 不合法");
+        ThrowsException.isTrue(batchQuery.getItems() == null || batchQuery.getItems().isEmpty(), BaseErrorCode.PARAM, "批量检查的子项列表不能为空");
         return userInteractionRepository.batchExists(batchQuery);
     }
 }

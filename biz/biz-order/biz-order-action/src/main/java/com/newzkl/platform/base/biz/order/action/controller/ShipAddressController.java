@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.order.action.controller;
 
+import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.domain.service.ShipAddressDomain;
 import com.newzkl.platform.base.biz.order.model.req.query.ShipAddressQuery;
@@ -58,9 +59,7 @@ public class ShipAddressController {
     @PostMapping("shipAddressUpdate")
     @FuncPermission("收货地址修改")
     public PlatformResult<Void> shipAddressUpdate(@Validated @RequestBody ShipAddressReq shipAddressReq) {
-        if (shipAddressReq.getId() == null) {
-            ThrowsException.exception(BaseErrorCode.PARAM.getCode(), "地址ID不能为空");
-        }
+        CommonUtil.validate(shipAddressReq, ShipAddressReq::getId);
         shipAddressReq.setIdentity(SecurityUtils.getIdentity());
         shipAddressReq.setAccountId(SecurityUtils.getAccountId());
         shipAddressDomain.save(shipAddressReq);

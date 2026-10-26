@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.domain.virtual.service.impl;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
@@ -46,9 +47,7 @@ public class SeatPackageDomainImpl implements SeatPackageDomain {
     @Override
     public SeatPackageRes detail(Long id) {
         SeatPackageDTO res = seatPackageRepository.detail(id);
-        if (res == null) {
-            throw new PlatformException(BaseErrorCode.NODATA, "席位套餐");
-        }
+        ThrowsException.isNull(res, BaseErrorCode.NODATA, "席位套餐记录不存在");
         return TransferUtils.transfer(res, SeatPackageRes.class);
     }
 }

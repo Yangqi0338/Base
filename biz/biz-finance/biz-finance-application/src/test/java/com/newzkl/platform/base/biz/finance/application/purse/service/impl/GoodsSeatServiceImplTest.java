@@ -10,7 +10,7 @@ import com.newzkl.platform.base.biz.finance.model.purse.req.ChannelPurchaseGoods
 import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseGoodsSeatReq;
 import com.newzkl.platform.base.biz.finance.model.support.SeatPackageApiVO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.OrderPayReq;
@@ -158,13 +158,13 @@ class GoodsSeatServiceImplTest {
         SupplierPurchaseGoodsSeatReq req = supplierReq(PaymentEnum.PayType.PURCHASE, 0L, 1);
         when(accountPurseConfigDomain.querySupplierConfig()).thenReturn(supplierConfig(100, 1));
         when(paymentDomain.saveOrderPayRecord(any(), isNull())).thenReturn("T3");
-        doThrow(new PlatformException(BaseErrorCode.CUSTOM, "余额不足"))
+        doThrow(new BusinessException(BaseErrorCode.CUSTOM, "余额不足"))
                 .when(accountPurseDomain).subAmount(any());
 
-        PlatformException ex = assertThrows(PlatformException.class,
+        BusinessException ex = assertThrows(BusinessException.class,
                 () -> goodsSeatService.supplierPurchaseGoodsSeat(req));
 
-        // PlatformException 的 message 由 ErrorCode 包装 (含 code 文案), 断言业务文案片段
+        // BusinessException 的 message 由 ErrorCode 包装 (含 code 文案), 断言业务文案片段
         assertTrue(ex.getMessage().contains("营销金余额不足"));
         assertTrue(ex.equalsCode(BaseErrorCode.PARAM));
         verify(accountPurseDomain, never()).addAmount(any());
@@ -180,7 +180,7 @@ class GoodsSeatServiceImplTest {
         SupplierPurchaseGoodsSeatReq req = supplierReq(PaymentEnum.PayType.PURCHASE, 0L, 1);
         req.setSupplierId(null);
 
-        PlatformException ex = assertThrows(PlatformException.class,
+        BusinessException ex = assertThrows(BusinessException.class,
                 () -> goodsSeatService.supplierPurchaseGoodsSeat(req));
 
         assertTrue(ex.equalsCode(BaseErrorCode.PARAM));
@@ -247,7 +247,7 @@ class GoodsSeatServiceImplTest {
             req.setSupplierId(ACCOUNT_ID);
             req.setPurchaseNum(purchaseNum);
 
-            PlatformException ex = assertThrows(PlatformException.class,
+            BusinessException ex = assertThrows(BusinessException.class,
                     () -> goodsSeatService.platformGiftGoodsSeat(req));
             assertTrue(ex.equalsCode(BaseErrorCode.PARAM));
         }
@@ -263,7 +263,7 @@ class GoodsSeatServiceImplTest {
         SupplierPurchaseGoodsSeatReq req = new SupplierPurchaseGoodsSeatReq();
         req.setPurchaseNum(1);
 
-        PlatformException ex = assertThrows(PlatformException.class,
+        BusinessException ex = assertThrows(BusinessException.class,
                 () -> goodsSeatService.platformGiftGoodsSeat(req));
 
         assertTrue(ex.equalsCode(BaseErrorCode.PARAM));

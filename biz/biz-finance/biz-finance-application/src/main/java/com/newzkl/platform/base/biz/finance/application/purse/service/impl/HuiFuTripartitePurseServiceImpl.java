@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.finance.application.purse.service.impl;
 
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.finance.application.purse.service.TripartitePurseService;
 import com.newzkl.platform.base.biz.finance.domain.hf.HuiFuMethod;
@@ -41,7 +43,7 @@ public class HuiFuTripartitePurseServiceImpl implements TripartitePurseService {
     @Transactional(rollbackFor = Exception.class)
     public EntUserApplyAccountRes addEntAccountTripartitePurse(EntUserApplyAccountReq command) {
         if (!(command instanceof HuiFuEntUserApplyAccountReq saveCommand)) {
-            throw new PlatformException(BaseErrorCode.NOT_SERVICE);
+            throw new BusinessException(BaseErrorCode.NOT_SERVICE);
         }
 
         String huifuId = saveCommand.getHuifuId();
@@ -103,7 +105,7 @@ public class HuiFuTripartitePurseServiceImpl implements TripartitePurseService {
     @Override
     public UserApplyAccountRes addAccountTripartitePurse(UserApplyAccountReq command) {
         if (!(command instanceof HuiFuUserApplyAccountReq saveCommand)) {
-            throw new PlatformException(BaseErrorCode.NOT_SERVICE);
+            throw new BusinessException(BaseErrorCode.NOT_SERVICE);
         }
 
         String huifuId = saveCommand.getHuifuId();

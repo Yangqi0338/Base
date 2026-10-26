@@ -3,15 +3,19 @@ package com.newzkl.platform.base.biz.goods.application.goods.service.spu.impl;
 import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.biz.goods.application.goods.service.spu.SpuCategoryService;
 import com.newzkl.platform.base.biz.goods.domain.brand.repository.IndustryRepository;
+import com.newzkl.platform.base.biz.goods.domain.brand.service.BrandDomain;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuCategoryRepository;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuRepository;
 import com.newzkl.platform.base.biz.goods.model.assembler.CategoryAssembler;
+import com.newzkl.platform.base.biz.goods.model.goods.entity.BrandDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.query.spu.SpuCategoryQuery;
+import com.newzkl.platform.base.biz.goods.model.goods.req.brand.BrandReq;
 import com.newzkl.platform.base.biz.goods.model.goods.req.brand.IndustryReq;
-import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuCategoryReq;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.IndustryVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.SpuCategoryVO;
 import com.newzkl.platform.base.biz.goods.model.biz.vo.CategoryLayerVO;
+import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.ddd.facade.ApiCategoryVO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.utils.BizUtil;
@@ -46,12 +50,10 @@ public class SpuCategoryServiceImpl implements SpuCategoryService {
     private final SpuCategoryRepository spuCategoryRepository;
     private final SpuRepository spuRepository;
     private final CategoryAssembler categoryAssembler;
+    private final BrandDomain brandDomain;
 
     /**
      * 按分类分组统计 SPU 数并回填 {@code spuNum}
-     *
-     * <p>分类本表无商品数列, 需按分类 ID 批量统计后逐条塞回。统计不到的分类留 null,
-     * 不补 0 —— 「查不到」与「确实 0 个」语义不同。</p>
      *
      * @param list 待回填的分类列表
      * @return 同一个 list 实例(已回填)
@@ -102,14 +104,27 @@ public class SpuCategoryServiceImpl implements SpuCategoryService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void bindBrand(Long categoryId, Long brandId, boolean isBind) {
-        SpuCategoryVO category = spuCategoryRepository.category(categoryId);
-        String newIdList = isBind
-                ? BizUtil.addIdString(category.getBrandIdList(), brandId)
-                : BizUtil.cutIdString(category.getBrandIdList(), brandId);
-        SpuCategoryReq categoryReq = new SpuCategoryReq();
-        categoryReq.setId(categoryId);
-        categoryReq.setBrandIdList(newIdList);
-        spuCategoryRepository.categoryEdit(categoryReq);
+        ThrowsException.isTrue(spuCategoryRepository.category(categoryId) == null,
+                BaseErrorCode.NODATA, "分类");
+        BrandDTO brand = brandDomain.brandById(brandId);
+        ThrowsException.isTrue(brand == null, BaseErrorCode.NODATA, "品牌");
+
+        List<Long> categoryIdList = new ArrayList<>();
+        if (CollUtil.isNotEmpty(brand.getCategoryIdList())) {
+            categoryIdList.addAll(brand.getCategoryIdList());
+        }
+        if (isBind) {
+            if (!categoryIdList.contains(categoryId)) {
+                categoryIdList.add(categoryId);
+            }
+        } else {
+            categoryIdList.remove(categoryId);
+        }
+
+        BrandReq brandReq = new BrandReq();
+        brandReq.setId(brandId);
+        brandReq.setCategoryIdList(categoryIdList);
+        brandDomain.brandSave(brandReq);
     }
 
     /**

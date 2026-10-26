@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.account.infrastructure.adapt.repository;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -59,9 +60,7 @@ public class AccountRepositoryImpl extends RepositorySupport implements AccountR
 
         // 若新旧一样,说明没角色可移除
         String newRoleIdStr = CollUtil.join(roleIdList, ",");
-        if (newRoleIdStr.equals(roleIdStr)) {
-            throw new PlatformException(AccountErrorCode.NOT_OPEN_ROLE);
-        }
+        ThrowsException.isTrue(newRoleIdStr.equals(roleIdStr), AccountErrorCode.NOT_OPEN_ROLE);
         // 若没有角色了,直接注销
         if (StrUtil.isBlank(newRoleIdStr)) {
             accountVO.setUsername(accountVO.getId().toString());
@@ -170,9 +169,7 @@ public class AccountRepositoryImpl extends RepositorySupport implements AccountR
     @Override
     public void verificationCode(VerificationCodeReq verificationCodeReq) {
         boolean isRight = SmsMethod.verificationCode(verificationCodeReq);
-        if (!isRight) {
-            throw new PlatformException(AccountErrorCode.CODE_ERROR);
-        }
+        ThrowsException.isFalse(isRight, AccountErrorCode.CODE_ERROR);
     }
 
 }

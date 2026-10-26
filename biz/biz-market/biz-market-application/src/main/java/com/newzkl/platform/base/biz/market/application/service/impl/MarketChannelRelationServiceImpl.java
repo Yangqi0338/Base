@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.market.application.service.impl;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -37,9 +38,7 @@ public class MarketChannelRelationServiceImpl implements MarketChannelRelationSe
 
     @Override
     public Page<MarketChannelRelationVO> queryMarketChannelPage(MarketChannelRelationPageQuery query) {
-        if (query.getMarketId() == null) {
-            throw new PlatformException(BaseErrorCode.PARAM, "市场ID不能为空");
-        }
+        ThrowsException.isTrue(query.getMarketId() == null, BaseErrorCode.PARAM, "市场ID不能为空");
         // 1. 分页查询渠道商列表(跨域出站)
         Page<ChannelDTO> channelPage = channelApi.channelPage(query.getUserIds(), query.getChannelName(),
                 query.getPageNo(), query.getPageSize());

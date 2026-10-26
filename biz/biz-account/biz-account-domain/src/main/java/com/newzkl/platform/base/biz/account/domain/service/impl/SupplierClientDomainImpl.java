@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.account.domain.service.impl;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.lang.Opt;
@@ -67,9 +68,7 @@ public class SupplierClientDomainImpl implements SupplierClientDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long supplierCustomSave(SupplierCustomSaveReq req) {
-        if (req.getId() == null) {
-            throw new PlatformException(BaseErrorCode.PARAM, "账号ID不能为空");
-        }
+        ThrowsException.isTrue(req.getId() == null, BaseErrorCode.PARAM, "账号ID不能为空");
         SupplierVO item = supplierAssembler.customSaveReq2VO(req);
         item.setState(SupplierEnum.State.INIT);
         item.setAuditState(AuditEnum.State.CUSTOM);
@@ -136,21 +135,13 @@ public class SupplierClientDomainImpl implements SupplierClientDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void supplierSubmitAudit(Long accountId, CompanyInfoVO companyInfo) {
-        if (accountId == null) {
-            throw new PlatformException(BaseErrorCode.PARAM, "账号ID不能为空");
-        }
-        if (companyInfo == null) {
-            throw new PlatformException(BaseErrorCode.PARAM, "companyInfo不能为空");
-        }
+        ThrowsException.isNull(accountId, BaseErrorCode.PARAM, "账号ID不能为空");
+        ThrowsException.isNull(companyInfo, BaseErrorCode.PARAM, "companyInfo不能为空");
         SupplierVO current = supplierRepository.supplier(accountId);
-        if (current == null) {
-            throw new PlatformException(BaseErrorCode.NODATA, "供应商");
-        }
+        ThrowsException.isNull(current, BaseErrorCode.NODATA, "供应商记录不存在");
         // 幂等: 仅初始态可提交, 已在审/已入驻不允许重复提交
         // (登录回填的 supplierState 取自 state, 故提交后同步推进 state)
-        if (current.getState() != SupplierEnum.State.INIT) {
-            throw new PlatformException(SupplierErrorCode.AUDIT_STATE);
-        }
+        ThrowsException.isTrue(current.getState() != SupplierEnum.State.INIT, SupplierErrorCode.AUDIT_STATE);
         SupplierVO item = new SupplierVO();
         item.setId(accountId);
         item.setCompanyInfo(companyInfo);
@@ -160,26 +151,18 @@ public class SupplierClientDomainImpl implements SupplierClientDomain {
         item.setAuditState(AuditEnum.State.AUDITING);
         // CAS 兜底并发重复提交: 仅当仍为 INIT 时落库, 行数为 0 说明已被另一请求推进
         // 同时清空上次拒绝原因, 避免重新提交成功后仍带旧驳回文案
-        if (supplierRepository.supplierEditCas(item, SupplierEnum.State.INIT, true) == 0) {
-            throw new PlatformException(SupplierErrorCode.AUDIT_STATE);
-        }
+        ThrowsException.isTrue(supplierRepository.supplierEditCas(item, SupplierEnum.State.INIT, true) == 0, SupplierErrorCode.AUDIT_STATE);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void supplierAuditPass(Long accountId) {
         SupplierVO current = supplierRepository.supplier(accountId);
-        if (current == null) {
-            throw new PlatformException(BaseErrorCode.NODATA, "供应商");
-        }
+        ThrowsException.isNull(current, BaseErrorCode.NODATA, "供应商记录不存在");
         // 仅审核中的供应商可通过, 防越态/重复通过
-        if (current.getState() != SupplierEnum.State.AUDITING) {
-            throw new PlatformException(SupplierErrorCode.AUDIT_STATE);
-        }
+        ThrowsException.isTrue(current.getState() != SupplierEnum.State.AUDITING, SupplierErrorCode.AUDIT_STATE);
         CompanyInfoVO companyInfo = current.getCompanyInfo();
-        if (companyInfo == null) {
-            throw new PlatformException(BaseErrorCode.PARAM, "companyInfo不能为空");
-        }
+        ThrowsException.isNull(companyInfo, BaseErrorCode.PARAM, "companyInfo不能为空");
         //组装数据
         SupplierVO supplier = new SupplierVO();
         supplier.setId(accountId);
@@ -193,22 +176,16 @@ public class SupplierClientDomainImpl implements SupplierClientDomain {
         supplier.setInTime(DateUtil.toLocalDateTime(new Date()));
         // CAS 兜底并发审核: 仅当仍为 AUDITING 时落库, 行数为 0 说明已被其他请求通过/拒绝
         // 顺带清空上一次拒绝原因, 保证通过后不再残留驳回文案
-        if (supplierRepository.supplierEditCas(supplier, SupplierEnum.State.AUDITING, true) == 0) {
-            throw new PlatformException(SupplierErrorCode.AUDIT_STATE);
-        }
+        ThrowsException.isTrue(supplierRepository.supplierEditCas(supplier, SupplierEnum.State.AUDITING, true) == 0, SupplierErrorCode.AUDIT_STATE);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void auditFail(Long accountId, String lastRefuseReason) {
         SupplierVO current = supplierRepository.supplier(accountId);
-        if (current == null) {
-            throw new PlatformException(BaseErrorCode.NODATA, "供应商");
-        }
+        ThrowsException.isNull(current, BaseErrorCode.NODATA, "供应商记录不存在");
         // 仅审核中的供应商可拒绝
-        if (current.getState() != SupplierEnum.State.AUDITING) {
-            throw new PlatformException(SupplierErrorCode.AUDIT_STATE);
-        }
+        ThrowsException.isTrue(current.getState() != SupplierEnum.State.AUDITING, SupplierErrorCode.AUDIT_STATE);
         SupplierVO supplier = new SupplierVO();
         supplier.setId(accountId);
         // 退回初始态以允许重新提交 (submit 判 state==INIT), auditState=FAIL 保留拒绝痕迹
@@ -216,9 +193,7 @@ public class SupplierClientDomainImpl implements SupplierClientDomain {
         supplier.setAuditState(AuditEnum.State.FAIL);
         supplier.setAuditRefuseReason(lastRefuseReason);
         // CAS 兜底并发审核: 仅当仍为 AUDITING 时落库, 行数为 0 说明已被另一请求通过/拒绝
-        if (supplierRepository.supplierEditCas(supplier, SupplierEnum.State.AUDITING, false) == 0) {
-            throw new PlatformException(SupplierErrorCode.AUDIT_STATE);
-        }
+        ThrowsException.isTrue(supplierRepository.supplierEditCas(supplier, SupplierEnum.State.AUDITING, false) == 0, SupplierErrorCode.AUDIT_STATE);
     }
 
     @Override
@@ -233,9 +208,7 @@ public class SupplierClientDomainImpl implements SupplierClientDomain {
     @Transactional(rollbackFor = Exception.class)
     public void promisePayAuditSuccess(Long accountId, Money promisePayAmount) {
         SupplierVO oldSupplier = supplierRepository.supplier(accountId);
-        if (oldSupplier == null) {
-            throw new PlatformException(BaseErrorCode.NODATA, "供应商");
-        }
+        ThrowsException.isNull(oldSupplier, BaseErrorCode.NODATA, "供应商记录不存在");
         // 幂等: 已缴纳保证金则直接返回, 防重复入账
         if (oldSupplier.getPromisePayState() == CommonEnum.YesOrNo.YES) {
             return;
@@ -322,19 +295,15 @@ public class SupplierClientDomainImpl implements SupplierClientDomain {
     @Transactional(rollbackFor = Exception.class)
     public void addIndustry(Long id, List<Long> industryIdList) {
         SupplierVO current = supplierRepository.supplier(id);
-        if (current == null) {
-            throw new PlatformException(BaseErrorCode.NODATA, "供应商");
-        }
+        ThrowsException.isNull(current, BaseErrorCode.NODATA, "供应商记录不存在");
         List<Long> merged = new ArrayList<>(toLongList(current.getIndustryIdList()));
         if (CollUtil.isNotEmpty(industryIdList)) {
             merged.addAll(industryIdList);
         }
         List<Long> distinct = merged.stream().distinct().collect(Collectors.toList());
         // 保留旧限制: 供应商本人操作时受最大行业数约束, 平台角色不限
-        if (AccountEnum.Identity.SUPPLIER == SecurityUtils.getIdentity()
-                && distinct.size() > MAX_INDUSTRY_NUM) {
-            throw new PlatformException(SupplierErrorCode.OVER_INDUSTRY);
-        }
+        ThrowsException.isTrue(AccountEnum.Identity.SUPPLIER == SecurityUtils.getIdentity()
+                && distinct.size() > MAX_INDUSTRY_NUM, SupplierErrorCode.OVER_INDUSTRY);
         SupplierVO item = new SupplierVO();
         item.setId(id);
         item.setIndustryIdList(CollUtil.join(distinct, ","));
@@ -349,9 +318,7 @@ public class SupplierClientDomainImpl implements SupplierClientDomain {
      */
     private SupplierVO loadSupplier(Long supplierId) {
         SupplierVO supplier = supplierRepository.supplier(supplierId);
-        if (supplier == null) {
-            throw new PlatformException(BaseErrorCode.NODATA, "供应商");
-        }
+        ThrowsException.isNull(supplier, BaseErrorCode.NODATA, "供应商记录不存在");
         return supplier;
     }
 

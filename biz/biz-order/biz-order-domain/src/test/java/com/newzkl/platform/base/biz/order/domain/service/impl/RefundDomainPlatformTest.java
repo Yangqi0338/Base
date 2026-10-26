@@ -13,7 +13,7 @@ import com.newzkl.platform.base.biz.order.model.req.ApplyPlatformCommand;
 import com.newzkl.platform.base.biz.order.model.res.RefundAuditRes;
 import com.newzkl.platform.base.biz.order.model.vo.RefundItemVO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -99,14 +99,14 @@ class RefundDomainPlatformTest {
         refund.setRefundState(RefundEnum.State.SUPPLIER_WAIT);
         when(refundRepository.refund(9L)).thenReturn(refund);
 
-        assertThrows(PlatformException.class, () -> domain().platformPass(9L, "支持买家"));
+        assertThrows(BusinessException.class, () -> domain().platformPass(9L, "支持买家"));
         verify(refundRepository, never()).updateState(any(), anyLong(), any(), any());
     }
 
     @Test
     @DisplayName("驳回未填理由: 直接拒绝, 不改状态")
     void platformRejectShouldRequireReason() {
-        assertThrows(PlatformException.class, () -> domain().platformReject(9L, " "));
+        assertThrows(BusinessException.class, () -> domain().platformReject(9L, " "));
         verify(refundRepository, never()).updateState(any(), anyLong(), any(), any());
     }
 
@@ -137,7 +137,7 @@ class RefundDomainPlatformTest {
         when(refundRepository.updateState(any(), eq(9L), eq(RefundEnum.State.PLATFORM_ING),
                 eq(RefundEnum.State.REFUSE))).thenReturn(0);
 
-        assertThrows(PlatformException.class, () -> domain().platformReject(9L, "举证不足"));
+        assertThrows(BusinessException.class, () -> domain().platformReject(9L, "举证不足"));
         verify(orderRepository, never()).skuOrderEditForRefundClose(any(), any());
     }
 
@@ -149,7 +149,7 @@ class RefundDomainPlatformTest {
         refund.getRefundExt().setPlatformResult(CommonEnum.YesOrNo.NO);
         when(refundRepository.refund(9L)).thenReturn(refund);
 
-        assertThrows(PlatformException.class, () -> domain().applyPlatform(applyCommand()));
+        assertThrows(BusinessException.class, () -> domain().applyPlatform(applyCommand()));
         verify(refundRepository, never()).updateState(any(), anyLong(), any(), any());
     }
 
@@ -178,7 +178,7 @@ class RefundDomainPlatformTest {
         when(refundRepository.refund(9L)).thenReturn(refund);
         when(orderRepository.updateSkuRefundingCount("ORD-1", 100L, 2)).thenReturn(0);
 
-        assertThrows(PlatformException.class, () -> domain().applyPlatform(applyCommand()));
+        assertThrows(BusinessException.class, () -> domain().applyPlatform(applyCommand()));
         verify(refundRepository, never()).updateState(any(), anyLong(), any(), any());
     }
 

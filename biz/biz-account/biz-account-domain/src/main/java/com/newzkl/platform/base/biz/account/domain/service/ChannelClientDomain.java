@@ -26,6 +26,8 @@ public interface ChannelClientDomain {
     /**
  * 渠道商修改
  *
+ * <p>平台端把门店权限由「否」改为「是」时, 同步开通一间数字门店。</p>
+ *
  * @param channelReq 渠道商修改请求
  * @return 是否修改成功
  */

@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.ai.domain.image;
 
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.StrUtil;
@@ -207,15 +209,11 @@ public class AiImageDomain {
             validateSceneConfig(command, sceneConfig);
             validateImageMeta(command, sceneConfig);
             quote = quote(command);
-            if (!quote.positive()) {
-                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "生图单价未配置或出图张数为0");
-            }
+            ThrowsException.isFalse(quote.positive(), BaseErrorCode.PARAM.getCode(), "生图单价未配置或出图张数为0");
 
             // TODO 商品图有效性校验(格式 jpg/png/webp、大小与分辨率下限): 上传走平台通用通道, 此处暂只校验非空
-            if (walletApi.marketingBalance(accountId).smallerThan(quote.getRevenue())) {
-                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "营销金余额不足，请先充值");
-            }
-        } catch (PlatformException e) {
+            ThrowsException.isTrue(walletApi.marketingBalance(accountId).smallerThan(quote.getRevenue()), BaseErrorCode.PARAM.getCode(), "营销金余额不足，请先充值");
+        } catch (PlatformException | BusinessException e) {
             // 未触达供应商即被拦下: 落一条 0 成本 0 营收日志, 异常照常抛给调用方
             recordIntercept(accountId, req, e);
             throw e;
@@ -331,23 +329,17 @@ public class AiImageDomain {
             AiImageMeta meta = imageMetaApi.query(imageUrl);
             if (meta == null) {
                 log.warn("输入图元信息取不到, 拒绝生成 url={}", imageUrl);
-                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "输入图元信息读取失败, 请检查图片地址");
+                ThrowsException.exception(BaseErrorCode.PARAM.getCode(), "输入图元信息读取失败, 请检查图片地址");
             }
-            if (sizeLimitKb != null && meta.getSizeBytes() != null
-                    && meta.getSizeBytes() > sizeLimitKb * BYTES_PER_KB) {
-                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "输入图大小超过模型场景限制");
-            }
+            ThrowsException.isTrue(sizeLimitKb != null && meta.getSizeBytes() != null
+                    && meta.getSizeBytes() > sizeLimitKb * BYTES_PER_KB, BaseErrorCode.PARAM.getCode(), "输入图大小超过模型场景限制");
             if (formats != null && !formats.isEmpty()) {
                 String format = StrUtil.isBlank(meta.getFormat()) ? formatOf(imageUrl) : meta.getFormat();
-                if (format != null && formats.stream().noneMatch(item -> item.equalsIgnoreCase(format))) {
-                    throw new PlatformException(BaseErrorCode.PARAM.getCode(), "输入图格式不在模型场景支持范围");
-                }
+                ThrowsException.isTrue(format != null && formats.stream().noneMatch(item -> item.equalsIgnoreCase(format)), BaseErrorCode.PARAM.getCode(), "输入图格式不在模型场景支持范围");
             }
-            if (meta.getWidth() != null && meta.getHeight() != null
+            ThrowsException.isTrue(meta.getWidth() != null && meta.getHeight() != null
                     && (meta.getWidth() < minWidth || meta.getHeight() < minHeight
-                    || meta.getWidth() > maxWidth || meta.getHeight() > maxHeight)) {
-                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "输入图分辨率不在模型场景支持范围");
-            }
+                    || meta.getWidth() > maxWidth || meta.getHeight() > maxHeight), BaseErrorCode.PARAM.getCode(), "输入图分辨率不在模型场景支持范围");
             if (meta.getWidth() != null && meta.getHeight() != null) {
                 checkAspect(meta.getWidth(), meta.getHeight(), ratioMax, "输入图宽高比不在模型场景支持范围");
             }
@@ -374,31 +366,19 @@ public class AiImageDomain {
      */
     private static void validateSceneConfig(AiImageDrawCommand command,
                                             com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO config) {
-        if (config.getInputImageCount() != null && command.getImageUrls() != null
-                && command.getImageUrls().size() > config.getInputImageCount()) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "商品图数量超过模型场景限制");
-        }
+        ThrowsException.isTrue(config.getInputImageCount() != null && command.getImageUrls() != null
+                && command.getImageUrls().size() > config.getInputImageCount(), BaseErrorCode.PARAM.getCode(), "商品图数量超过模型场景限制");
         String description = descriptionOf(command);
-        if (config.getDescriptionLimit() != null && description != null
-                && description.length() > config.getDescriptionLimit()) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "描述文案超过模型场景限制");
-        }
+        ThrowsException.isTrue(config.getDescriptionLimit() != null && description != null
+                && description.length() > config.getDescriptionLimit(), BaseErrorCode.PARAM.getCode(), "描述文案超过模型场景限制");
         if (command.getRatio() != null) {
-            if (config.getRatios() == null || config.getRatios().isEmpty()) {
-                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "该场景不支持出图比例");
-            }
-            if (!config.getRatios().contains(command.getRatio())) {
-                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "出图比例不在模型场景支持范围");
-            }
+            ThrowsException.isTrue(config.getRatios() == null || config.getRatios().isEmpty(), BaseErrorCode.PARAM.getCode(), "该场景不支持出图比例");
+            ThrowsException.isFalse(config.getRatios().contains(command.getRatio()), BaseErrorCode.PARAM.getCode(), "出图比例不在模型场景支持范围");
         }
-        if (config.getOutputCountMin() != null
-                && AiImagePricingRule.quantity(command) < config.getOutputCountMin()) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "输出数量低于模型场景限制");
-        }
-        if (config.getOutputCountLimit() != null
-                && AiImagePricingRule.quantity(command) > config.getOutputCountLimit()) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "输出数量超过模型场景限制");
-        }
+        ThrowsException.isTrue(config.getOutputCountMin() != null
+                && AiImagePricingRule.quantity(command) < config.getOutputCountMin(), BaseErrorCode.PARAM.getCode(), "输出数量低于模型场景限制");
+        ThrowsException.isTrue(config.getOutputCountLimit() != null
+                && AiImagePricingRule.quantity(command) > config.getOutputCountLimit(), BaseErrorCode.PARAM.getCode(), "输出数量超过模型场景限制");
         validateOutputSize(command, config);
     }
 
@@ -445,12 +425,8 @@ public class AiImageDomain {
      * @param label 方向展示名
      */
     private static void checkOutputWithin(Integer min, Integer max, int value, String label) {
-        if (min != null && value < min) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), label + "低于模型场景限制");
-        }
-        if (max != null && value > max) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), label + "超过模型场景限制");
-        }
+        ThrowsException.isTrue(min != null && value < min, BaseErrorCode.PARAM.getCode(), label + "低于模型场景限制");
+        ThrowsException.isTrue(max != null && value > max, BaseErrorCode.PARAM.getCode(), label + "超过模型场景限制");
     }
 
     /**
@@ -469,21 +445,16 @@ public class AiImageDomain {
         }
         long longSide = Math.max(width, height);
         long shortSide = Math.min(width, height);
-        if (longSide > shortSide * ratioMax) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), message);
-        }
+        ThrowsException.isTrue(longSide > shortSide * ratioMax, BaseErrorCode.PARAM.getCode(), message);
     }
 
     /**
-     * 推进未完成任务
-     *
-     * <p>服务端主动轮询入口: 逐条回源供应商收敛终态; 仍未出图且已超过阈值判为超时, 置失败并返还营销金;
-     * 单条异常只记日志, 不影响整批, 交由下一轮重试</p>
-     *
-     * @param limit          单轮最多处理条数
-     * @param timeoutSeconds 未出图判定超时的秒数
-     * @return 本轮进入终态的任务数
-     */
+ * 推进未完成任务
+ *
+ * @param limit          单轮最多处理条数
+ * @param timeoutSeconds 未出图判定超时的秒数
+ * @return 本轮进入终态的任务数
+ */
     public int pollUnfinished(int limit, long timeoutSeconds) {
         // 单轮总量控制在 limit 内: 生成类优先占额(回源最耗时且直接决定任务成败), 残余额度给滞后的转存类;
         // 生成批占满则本轮只推进生成, 转存批留待后续轮次
@@ -719,38 +690,51 @@ public class AiImageDomain {
     }
 
     /**
-     * 补一条终态调用日志(成功/失败/超时/审核拦截)
-     *
-     * @param task     任务(含定价与尝试次数快照)
-     * @param status   日志状态
-     * @param errorMsg 失败原因
-     */
+ * 补一条终态调用日志(成功/失败/超时/审核拦截)
+ *
+ * @param task     任务(含定价与尝试次数快照)
+ * @param status   日志状态
+ * @param errorMsg 失败原因
+ */
     private void recordFinal(AiTaskDTO task, AiEnum.TaskCallLogStatus status, String errorMsg) {
         callLogDomain.recordFinal(finalContext(task), status, attemptOf(task),
                 elapsedMs(task.getCreateTime()), errorMsg);
     }
 
     /**
-     * 落一条发起前被拦截的调用日志
-     *
-     * <p>请求在触达供应商前被参数/配置/余额校验拦下, 无任务号, 成本与营收均为 0;
-     * 日志属旁路审计, 落库失败只记日志, 不得改变抛给调用方的校验异常</p>
-     *
-     * @param accountId 账号 ID
-     * @param req       发起请求
-     * @param e         拦截异常
-     */
-    private void recordIntercept(Long accountId, AiImageDrawRequest req, PlatformException e) {
+ * 落一条发起前被拦截的调用日志
+ *
+ * @param accountId 账号 ID
+ * @param req       发起请求
+ * @param e         拦截异常
+ */
+    private void recordIntercept(Long accountId, AiImageDrawRequest req, RuntimeException e) {
         try {
             AiEnum.ImageScene scene = req.getScene();
             AiTaskCallLogContext context = new AiTaskCallLogContext(BIZ_TYPE, accountId, null,
                     scene != null ? scene.name() : null, scene != null ? scene.getValue() : null,
                     modelName(req.getModelId()), Money.ZERO, Money.ZERO, null, null,
-                    interceptSummary(req), e.getCode());
+                    interceptSummary(req), errorCode(e));
             callLogDomain.recordRejected(context, e.getMessage());
         } catch (Exception ex) {
             log.warn("生图拦截日志落库失败 accountId={}, {}", accountId, ex.getMessage());
         }
+    }
+
+    /**
+     * 取异常码文本, 兼容平台/业务两类异常
+     *
+     * @param e 异常
+     * @return 错误码文本
+     */
+    private static String errorCode(RuntimeException e) {
+        if (e instanceof PlatformException platform) {
+            return platform.getCode();
+        }
+        if (e instanceof BusinessException business) {
+            return String.valueOf(business.getCode());
+        }
+        return null;
     }
 
     /**
