@@ -6,6 +6,10 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 
 /**
+ * 商品 SPU 错误码
+ *
+ * <p>号段 1100-1199</p>
+ *
  * @author muc_fang
  * @Description:
  * @date 2023/8/1714:52

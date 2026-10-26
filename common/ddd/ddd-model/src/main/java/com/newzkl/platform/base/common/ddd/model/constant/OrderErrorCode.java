@@ -4,6 +4,10 @@ package com.newzkl.platform.base.common.ddd.model.constant;
 import com.newzkl.platform.base.common.core.model.exception.ErrorCode;
 
 /**
+ * 订单错误码
+ *
+ * <p>号段 2000-2099</p>
+ *
  * @author muc_fang
  * @Description: 订单异常信息
  * @date 2023/8/1714:52
