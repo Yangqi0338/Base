@@ -10,6 +10,7 @@ import com.newzkl.platform.base.biz.store.model.dto.StoreGoodsDTO;
 import com.newzkl.platform.base.biz.store.model.req.DistributionsUpdateReq;
 import com.newzkl.platform.base.biz.store.model.req.GoodsStateAlterReq;
 import com.newzkl.platform.base.biz.store.model.req.StoreGoodsUpdateAggReq;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.money.Money;
@@ -104,6 +105,8 @@ class StoreGoodsDomainImplStateNotifyTest {
     void setUp() {
         storeGoodsDomain = new StoreGoodsDomainImpl(storeGoodsRepository, goodsApi, marketApi, channelApi,
                 goodsSeatApi, userCollectionApi, goodsSalesProvider);
+        // 联动用例默认已购门店, 避免上架前置校验拦截
+        when(channelApi.getStorePermission(CHANNEL_ID)).thenReturn(CommonEnum.YesOrNo.YES);
     }
 
     @Test

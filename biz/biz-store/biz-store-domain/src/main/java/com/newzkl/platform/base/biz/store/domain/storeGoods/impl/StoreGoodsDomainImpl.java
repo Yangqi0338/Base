@@ -5,11 +5,7 @@ import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.store.domain.adapt.api.ChannelApi;
-import com.newzkl.platform.base.biz.store.domain.adapt.api.GoodsApi;
-import com.newzkl.platform.base.biz.store.domain.adapt.api.GoodsSeatApi;
-import com.newzkl.platform.base.biz.store.domain.adapt.api.MarketApi;
-import com.newzkl.platform.base.biz.store.domain.adapt.api.UserCollectionApi;
+import com.newzkl.platform.base.biz.store.domain.adapt.api.*;
 import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreGoodsRepository;
 import com.newzkl.platform.base.biz.store.domain.storeGoods.StoreGoodsDomain;
 import com.newzkl.platform.base.biz.store.model.dto.StateNotifyDTO;
@@ -17,17 +13,16 @@ import com.newzkl.platform.base.biz.store.model.dto.StoreGoodsDTO;
 import com.newzkl.platform.base.biz.store.model.query.DistributionRandomPageQuery;
 import com.newzkl.platform.base.biz.store.model.query.StoreGoodsQuery;
 import com.newzkl.platform.base.biz.store.model.req.DistributionsUpdateReq;
-import com.newzkl.platform.base.biz.store.model.req.StoreGoodsUpdateAggReq;
 import com.newzkl.platform.base.biz.store.model.req.GoodsStateAlterReq;
+import com.newzkl.platform.base.biz.store.model.req.StoreGoodsUpdateAggReq;
 import com.newzkl.platform.base.biz.store.model.res.DistributionGoodsDetailRes;
 import com.newzkl.platform.base.biz.store.model.vo.*;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
-import com.newzkl.platform.base.common.core.utils.generator.BusinessCodeUtil;
-import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
 import com.newzkl.platform.base.common.ddd.facade.ApiSkuVO;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
@@ -238,6 +233,20 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     private static void validateSellPrice(Money sellPrice) {
         if (Money.isNull(sellPrice) || !sellPrice.greaterThanZero()) {
             throw new PlatformException(BaseErrorCode.PARAM, "销售价为空或小于0");
+        }
+    }
+
+    /**
+     * 上架前置校验: 渠道商须已购买门店
+     *
+     * <p>仅渠道行 {@code store_permission=YES} 视为已购买; 渠道商ID缺失、渠道行不存在或状态缺省
+     * 一律按未购买拒绝, 避免历史数据缺省值放行</p>
+     *
+     * @param channelId 渠道商账号ID
+     */
+    private void validateStorePurchased(Long channelId) {
+        if (channelId == null || CommonEnum.YesOrNo.YES != channelApi.getStorePermission(channelId)) {
+            throw new PlatformException(BaseErrorCode.CUSTOM, "未购买门店，无法上架商品");
         }
     }
 
@@ -498,7 +507,8 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
      * 单条 {@link GoodsStateAlterReq#getGoodsId()} 保留兼容。两种入参走同一套状态校验。
      * 空入参与非法状态码均显式报错, 不再静默成功。</p>
      *
-     * <p>上架守卫(F2): ①父行平台下架/平台门店下架拒绝; ②商品须在售; ③销售价须为正; ④刷新上架时间。</p>
+     * <p>上架守卫(F2): ①渠道商须已购买门店; ②父行平台下架/平台门店下架拒绝; ③商品须在售;
+     * ④销售价须为正; ⑤刷新上架时间。</p>
      *
      * <p>状态联动(F3): 状态真正发生变化时才触发商品位扣减/返还与收藏有效性联动
      * (见 {@link #notifyStateChange}); 重复置同一态不重复扣位。</p>
@@ -543,6 +553,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             throw new PlatformException(BaseErrorCode.NODATA, "商品不存在");
         }
         if (StoreGoodsEnum.State.LISTED == goodsState) {
+            validateStorePurchased(req.getChannelId());
             validateBeforeListing(dbRows);
             for (StoreGoodsDTO row : dbRows) {
                 validateSellPrice(row.getSellPrice());
@@ -579,6 +590,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             if (parentRow == null) {
                 throw new PlatformException(BaseErrorCode.NODATA, "商品不存在");
             }
+            validateStorePurchased(req.getChannelId());
             // 平台下架/平台门店下架: 父行与本次范围内任一行命中都拒绝, 不留"规格行可上架"的旁路
             validateBeforeListing(dbRows);
             validateSellPrice(parentRow.getSellPrice());

@@ -16,6 +16,7 @@ import com.newzkl.platform.base.biz.store.model.req.GoodsStateAlterReq;
 import com.newzkl.platform.base.biz.store.model.req.StoreGoodsUpdateAggReq;
 import com.newzkl.platform.base.biz.store.model.res.DistributionGoodsDetailRes;
 import com.newzkl.platform.base.biz.store.model.vo.StoreGoodsRes;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
@@ -111,6 +112,8 @@ class StoreGoodsDomainImplStateTest {
     void setUp() {
         storeGoodsDomain = new StoreGoodsDomainImpl(storeGoodsRepository, goodsApi, marketApi, channelApi,
                 goodsSeatApi, userCollectionApi, goodsSalesProvider);
+        // 默认已购门店; 未购门店用例自行覆盖为 NO/null
+        when(channelApi.getStorePermission(CHANNEL_ID)).thenReturn(CommonEnum.YesOrNo.YES);
     }
 
     @Test
@@ -198,6 +201,74 @@ class StoreGoodsDomainImplStateTest {
 
         assertTrue(exception.getMessage().contains("销售价为空或小于0"), exception.getMessage());
         verify(storeGoodsRepository, never()).update(any(), any());
+    }
+
+    @Test
+    @DisplayName("F2 上架守卫: 未购买门店的单条上架拒绝且不落库")
+    void shouldRejectSingleListingWhenStoreNotPurchased() {
+        when(channelApi.getStorePermission(CHANNEL_ID)).thenReturn(CommonEnum.YesOrNo.NO);
+        GoodsStateAlterReq req = stateReq(StoreGoodsEnum.State.LISTED);
+        req.setGoodsId(SPU_ID);
+        when(storeGoodsRepository.queryDistributionsList(any())).thenReturn(List.of(
+                row(SPU_DISTRIBUTION_ID, StoreGoodsEnum.Type.SPU, StoreGoodsEnum.State.UNLISTED, "39.90")));
+        stubSpuState(SpuEnum.State.SALE);
+
+        PlatformException exception = assertThrows(PlatformException.class,
+                () -> storeGoodsDomain.alterGoodsState(req));
+
+        assertTrue(exception.getMessage().contains("未购买门店，无法上架商品"), exception.getMessage());
+        verify(storeGoodsRepository, never()).update(any(), any());
+        verify(goodsSeatApi, never()).subChannelGoodsSeat(any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("F2 上架守卫: 未购买门店的批量上架整批拒绝")
+    void shouldRejectBatchListingWhenStoreNotPurchased() {
+        when(channelApi.getStorePermission(CHANNEL_ID)).thenReturn(CommonEnum.YesOrNo.NO);
+        GoodsStateAlterReq req = stateReq(StoreGoodsEnum.State.LISTED);
+        req.setIdList(List.of(SPU_DISTRIBUTION_ID, SKU_DISTRIBUTION_ID));
+        when(storeGoodsRepository.queryDistributionsByIds(eq(CHANNEL_ID), anyList())).thenReturn(List.of(
+                row(SPU_DISTRIBUTION_ID, StoreGoodsEnum.Type.SPU, StoreGoodsEnum.State.UNLISTED, "39.90"),
+                row(SKU_DISTRIBUTION_ID, StoreGoodsEnum.Type.SKU, StoreGoodsEnum.State.UNLISTED, "39.90")));
+        stubSpuState(SpuEnum.State.SALE);
+
+        PlatformException exception = assertThrows(PlatformException.class,
+                () -> storeGoodsDomain.alterGoodsState(req));
+
+        assertTrue(exception.getMessage().contains("未购买门店，无法上架商品"), exception.getMessage());
+        verify(storeGoodsRepository, never()).update(any(), any());
+        verify(goodsSeatApi, never()).subChannelGoodsSeat(any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("F2 上架守卫: 门店购买状态缺失按未购买处理")
+    void shouldRejectListingWhenStorePermissionMissing() {
+        when(channelApi.getStorePermission(CHANNEL_ID)).thenReturn(null);
+        GoodsStateAlterReq req = stateReq(StoreGoodsEnum.State.LISTED);
+        req.setGoodsId(SPU_ID);
+        when(storeGoodsRepository.queryDistributionsList(any())).thenReturn(List.of(
+                row(SPU_DISTRIBUTION_ID, StoreGoodsEnum.Type.SPU, StoreGoodsEnum.State.UNLISTED, "39.90")));
+        stubSpuState(SpuEnum.State.SALE);
+
+        PlatformException exception = assertThrows(PlatformException.class,
+                () -> storeGoodsDomain.alterGoodsState(req));
+
+        assertTrue(exception.getMessage().contains("未购买门店，无法上架商品"), exception.getMessage());
+        verify(storeGoodsRepository, never()).update(any(), any());
+    }
+
+    @Test
+    @DisplayName("F2 未购买门店: 下架不受上架守卫影响")
+    void shouldAllowUnlistingWhenStoreNotPurchased() {
+        when(channelApi.getStorePermission(CHANNEL_ID)).thenReturn(CommonEnum.YesOrNo.NO);
+        GoodsStateAlterReq req = stateReq(StoreGoodsEnum.State.UNLISTED);
+        req.setGoodsId(SPU_ID);
+        when(storeGoodsRepository.queryDistributionsList(any())).thenReturn(List.of(
+                row(SPU_DISTRIBUTION_ID, StoreGoodsEnum.Type.SPU, StoreGoodsEnum.State.LISTED, "39.90")));
+
+        storeGoodsDomain.alterGoodsState(req);
+
+        verify(storeGoodsRepository).update(any(), any());
     }
 
     @Test
