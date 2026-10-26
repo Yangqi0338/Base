@@ -27,6 +27,8 @@ public class RedisEnum {
         PACK_ORDER_PRE_CACHE(ModuleEnum.USER, "packOrderPre:%s", "入会礼包预单缓存, s = 礼包订单ID"),
         /** 预支付订单缓存, s1 = 门店ID, s2 = 账号ID */
         PRE_PAY_ORDER(ModuleEnum.COMMON, "prePayOrder:%s-%s", "预支付订单缓存, s1 = 门店ID, s2 = 账号ID"),
+        /** 微信小程序 access_token(stable_token, 无 %s 裸 key) */
+        WX_MA_ACCESS_TOKEN(ModuleEnum.USER, "wx:ma:access_token", "微信小程序 access_token"),
         /** 父id列表, s = 账号ID */
         PID_LIST(ModuleEnum.USER, "AMC:pidList:%s", "父id列表, s = 账号ID"),
         /** 父角色列表, s = 账号ID */
