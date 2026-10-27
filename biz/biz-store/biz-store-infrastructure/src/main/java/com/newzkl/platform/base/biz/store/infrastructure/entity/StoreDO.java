@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.store.infrastructure.entity;
 
+import com.baomidou.mybatisplus.annotation.FieldStrategy;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.newzkl.platform.base.biz.store.model.dto.StoreExtInfo;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
@@ -44,6 +46,15 @@ public class StoreDO extends BaseDO {
      */
 //    @OldColumnName("type")
     private Long categoryId;
+
+    /**
+     * BI 累计总销量, 不随上下架/取消选品回减
+     *
+     * <p>只允许 {@code StoreRepositoryImpl#updateTotalSellNum} 的单调更新写入,
+     * 禁止 {@code storeSave}/{@code storeEdit} 等通用更新用旧 DTO 覆盖该列。</p>
+     */
+    @TableField(updateStrategy = FieldStrategy.NEVER)
+    private Long totalSellNum;
 
     /**
      * 额外信息

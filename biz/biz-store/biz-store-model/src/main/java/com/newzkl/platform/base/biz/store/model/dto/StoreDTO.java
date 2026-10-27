@@ -38,6 +38,11 @@ public class StoreDTO extends BaseDTO {
     private Long categoryId;
 
     /**
+     * BI 累计总销量, 不随上下架/取消选品回减
+     */
+    private Long totalSellNum;
+
+    /**
      * 额外信息
      */
     private StoreExtInfo extInfo;

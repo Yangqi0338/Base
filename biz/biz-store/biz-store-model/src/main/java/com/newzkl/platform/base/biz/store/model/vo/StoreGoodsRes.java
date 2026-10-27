@@ -1,7 +1,5 @@
 package com.newzkl.platform.base.biz.store.model.vo;
 
-import cn.hutool.core.util.NumberUtil;
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
@@ -64,18 +62,9 @@ public class StoreGoodsRes extends BaseRes {
     private Integer marketPrice;
 
     /**
-     * 虚拟销量
-     */
-    @JsonIgnore
-    private Integer virtualSaleNum;
-
-    /**
-     * 销量
+     * 销量 (店铺行真实销量)
      */
     private Integer sellNum;
-    public Integer getSellNum() {
-        return NumberUtil.add(sellNum, virtualSaleNum).intValue();
-    }
 
     /**
      * 状态

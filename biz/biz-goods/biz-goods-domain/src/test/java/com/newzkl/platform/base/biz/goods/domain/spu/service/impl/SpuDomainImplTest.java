@@ -260,11 +260,11 @@ class SpuDomainImplTest {
     }
 
     /**
-     * 列表: 对外 sellNum = 真实销量(BI) + 虚拟销量(expand 快照)
+     * 列表: 对外 sellNum 只返回真实销量(BI)
      */
     @Test
-    @DisplayName("商品列表: sellNum 出参叠加真实与虚拟销量")
-    void querySpuPage_shouldDecorateSellNum() {
+    @DisplayName("商品列表: sellNum 出参只返回真实销量")
+    void querySpuPage_shouldReturnRealSellNumOnly() {
         SpuDTO dto = new SpuDTO();
         dto.setId(SPU_ID);
         dto.getExpand().setVirtualSaleNum(5);
@@ -280,8 +280,31 @@ class SpuDomainImplTest {
             Page<SpuVO> result = spuDomain.querySpuPage(new SpuQuery());
 
             SpuVO vo = result.getRecords().get(0);
-            // 字段回填真实值 7, getter 充血为 7+5=12 (出参)
-            assertEquals(12, vo.getSellNum());
+            // 字段回填真实值 7, getter 不再叠加虚拟销量
+            assertEquals(7, vo.getSellNum());
+        } finally {
+            SecurityContextHolder.remove();
+        }
+    }
+
+    @Test
+    @DisplayName("商品列表: 销量未命中时沿用 0 兜底")
+    void querySpuPage_shouldKeepZeroWhenNoSalesHit() {
+        SpuDTO dto = new SpuDTO();
+        dto.setId(SPU_ID);
+        dto.getExpand().setVirtualSaleNum(5);
+        Page<SpuDTO> page = new Page<>(1, 10, 1);
+        page.setRecords(new ArrayList<>(List.of(dto)));
+        GoodsSalesProvider provider = org.mockito.Mockito.mock(GoodsSalesProvider.class);
+        when(spuRepository.querySpuPage(any())).thenReturn(page);
+        when(goodsSalesProvider.getIfAvailable()).thenReturn(provider);
+        when(provider.queryGoodsSales(any())).thenReturn(Map.of());
+        when(materialVideoApi.spuIdsWithVideos(any())).thenReturn(List.of());
+        SecurityContextHolder.set(TokenConstants.REQUEST_CLIENT, "admin");
+        try {
+            Page<SpuVO> result = spuDomain.querySpuPage(new SpuQuery());
+
+            assertEquals(0, result.getRecords().get(0).getSellNum());
         } finally {
             SecurityContextHolder.remove();
         }

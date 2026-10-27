@@ -128,7 +128,9 @@ public class SpuDO extends BaseDO {
     private AccountEnum.Identity identity;
 	/**
 	 * 真实销量
-	 * @ext 只读统计列; 虚拟销量在 {@code expand.virtualSaleNum}, 二者相加为对前端总销量
+	 * @ext 只读统计列; 虚拟销量在 {@code expand.virtualSaleNum}, 查询出参不再相加
+	 *
+	 * <p>TODO(sales-backfill): 支付成功销量回填链路待接线。</p>
 	 */
 	private Integer sellNum;
 	/**
