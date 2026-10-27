@@ -4,6 +4,7 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.bean.copier.CopyOptions;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ReflectUtil;
+import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cglib.beans.BeanCopier;
@@ -39,7 +40,7 @@ public class TransferUtils {
             return null;
         }
         if (s != null) {
-            Object bean = BeanUtil.toBean(s, d.getClass());
+            Object bean = JSONUtil.toBean(s, d.getClass());
             TransferUtils.transfer(bean, d);
         }
         return d;
