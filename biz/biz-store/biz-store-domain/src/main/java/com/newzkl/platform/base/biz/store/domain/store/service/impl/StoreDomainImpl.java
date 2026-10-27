@@ -93,6 +93,17 @@ public class StoreDomainImpl implements StoreDomain {
     public Page<StoreRes> storePage(StoreQuery storeQueryReq) {
         return TransferUtils.transferPage(storeRepository.storePage(storeQueryReq), StoreRes.class, (source, target) -> {
             target.setFanNumber(userFollowApi.countFollower(source.getChannelId()));
+            // 门店销量取 BI 回写的历史累计真实销量, 从未产生已支付售出时返回 0
+            target.setStoreSaleNum(source.getTotalSellNum() == null ? 0L : source.getTotalSellNum());
         });
+    }
+
+    @Override
+    public void updateTotalSellNum(Long storeId, Long totalSellNum) {
+        // 空值经 GREATEST(..., NULL) 会把列写空, 领域层先拦截
+        if (storeId == null || totalSellNum == null) {
+            return;
+        }
+        storeRepository.updateTotalSellNum(storeId, totalSellNum);
     }
 }

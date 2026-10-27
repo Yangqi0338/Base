@@ -18,12 +18,4 @@ public interface DistributionApi {
      * @return 门店ID -> 随机分销商品列表, 无则空 map
      */
     Map<Long, List<DistributionRandomInfo>> queryRandomDistributionByStoreIdList(List<Long> storeIdList, int limit);
-
-    /**
-     * 查询门店累计销量
-     *
-     * @param storeId 门店ID
-     * @return 累计销量, 无则 0
-     */
-    Integer getStoreTotalSellNum(Long storeId);
 }

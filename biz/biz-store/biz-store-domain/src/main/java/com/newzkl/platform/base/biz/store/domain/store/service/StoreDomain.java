@@ -22,4 +22,12 @@ public interface StoreDomain {
     StoreDTO getStoreByChannelId(Long channelId);
 
     Page<StoreSearchRes> storeSearchPage(StoreQuery query);
+
+    /**
+     * 单调回写门店累计总销量, 只升不降
+     *
+     * @param storeId      门店ID
+     * @param totalSellNum 汇总总销量
+     */
+    void updateTotalSellNum(Long storeId, Long totalSellNum);
 }

@@ -7,6 +7,7 @@ import com.newzkl.platform.base.biz.store.application.service.StoreService;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.*;
 import com.newzkl.platform.base.biz.store.domain.store.service.StoreAccountDomain;
 import com.newzkl.platform.base.biz.store.domain.store.service.StoreDomain;
+import com.newzkl.platform.base.biz.store.model.dto.StoreDTO;
 import com.newzkl.platform.base.biz.store.model.dto.StoreOrderInfo;
 import com.newzkl.platform.base.biz.store.model.req.StoreOrderPayReq;
 import com.newzkl.platform.base.biz.store.model.req.StoreOrderPayRes;
@@ -41,16 +42,18 @@ public class StoreServiceImpl implements StoreService {
     private final StoreAccountDomain storeAccountDomain;
     private final ChannelApi channelApi;
     private final UserFollowApi userFollowApi;
-    private final DistributionApi distributionApi;
     private final PayApi payApi;
     private final GoodsSeatApi goodsSeatApi;
 
     @Override
     public StoreRes store(Long storeId) {
-        StoreRes storeVO = TransferUtils.transfer(storeDomain.store(storeId), StoreRes::new);
+        StoreDTO storeDTO = storeDomain.store(storeId);
+        StoreRes storeVO = TransferUtils.transfer(storeDTO, StoreRes::new);
         if (storeVO != null) {
             storeVO.setFanNumber(userFollowApi.countFollower(storeId));
-            storeVO.setStoreSaleNum(distributionApi.getStoreTotalSellNum(storeId));
+            // 门店销量取 BI 回写的历史累计真实销量, 从未产生已支付售出时返回 0
+            storeVO.setStoreSaleNum(storeDTO == null || storeDTO.getTotalSellNum() == null
+                    ? 0L : storeDTO.getTotalSellNum());
             storeVO.setTotalCustomers(storeAccountDomain.storeAccountCount(List.of(storeId))
                     .getOrDefault(storeId, 0));
             // 商品席位归渠道商账号所有, store.channelId 缺省时与 store.id 同值

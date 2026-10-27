@@ -17,4 +17,12 @@ public interface StoreRepository {
     StoreDTO store(StoreQuery query);
     List<StoreDTO> storeList(StoreQuery query);
     Page<StoreDTO> storePage(StoreQuery storeQueryReq);
+
+    /**
+     * 单调回写门店累计总销量, 只升不降
+     *
+     * @param storeId      门店ID
+     * @param totalSellNum 汇总总销量
+     */
+    void updateTotalSellNum(Long storeId, Long totalSellNum);
 }

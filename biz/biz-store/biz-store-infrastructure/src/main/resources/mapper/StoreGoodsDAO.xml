@@ -73,8 +73,7 @@
                sd.unit_price as unitPrice, sd.create_time as createTime, sd.store_id as storeId,
                sd.channel_id as channelId,
                JSON_UNQUOTE(JSON_EXTRACT(sd.goods_info, '$.spuName')) as goodsName,
-               JSON_UNQUOTE(JSON_EXTRACT(sd.goods_info, '$.spuImg')) as goodsPicture,
-               sd.virtual_sale_num as virtualSaleNum
+               JSON_UNQUOTE(JSON_EXTRACT(sd.goods_info, '$.spuImg')) as goodsPicture
         FROM store_goods sd
         WHERE sd.data_type = 0
           AND sd.state = 0
@@ -88,7 +87,7 @@
             resultType="com.newzkl.platform.base.biz.store.model.res.DistributionGoodsDetailRes">
         SELECT t.id, t.goodsId, t.sellPrice, t.sellNum, t.state, t.supplierPrice, t.goodsInfo,
                t.needUpdate, t.upTime, t.marketId, t.unitPrice, t.createTime, t.storeId, t.channelId,
-               t.goodsName, t.goodsPicture, t.virtualSaleNum
+               t.goodsName, t.goodsPicture
         FROM (
             SELECT sd.id, sd.spu_id as goodsId, sd.sell_price as sellPrice, sd.sell_num as sellNum,
                    sd.state as state, sd.supplier_price as supplierPrice, sd.goods_info as goodsInfo,
@@ -97,8 +96,7 @@
                    sd.channel_id as channelId,
                    JSON_UNQUOTE(JSON_EXTRACT(sd.goods_info, '$.spuName')) as goodsName,
                    JSON_UNQUOTE(JSON_EXTRACT(sd.goods_info, '$.spuImg')) as goodsPicture,
-                   ROW_NUMBER() OVER (PARTITION BY sd.store_id ORDER BY sd.sell_num DESC) as rn,
-                   sd.virtual_sale_num as virtualSaleNum
+                   ROW_NUMBER() OVER (PARTITION BY sd.store_id ORDER BY sd.sell_num DESC) as rn
             FROM store_goods sd
             WHERE sd.data_type = 0
               AND sd.state = 0

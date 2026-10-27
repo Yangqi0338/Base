@@ -30,11 +30,6 @@ public class DistributionGoodsDetailRes extends BaseRes {
     private Long spuId;
 
     /**
-     * 虚拟销量
-     */
-    private Integer virtualSaleNum;
-
-    /**
      * 成交数量
      */
     private Integer dealNum;
