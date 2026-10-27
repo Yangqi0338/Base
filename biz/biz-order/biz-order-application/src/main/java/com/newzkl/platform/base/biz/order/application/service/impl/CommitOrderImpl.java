@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.order.application.service.impl;
 
+import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.ddd.model.constant.OrderErrorCode;
 import cn.hutool.core.collection.CollUtil;
@@ -16,7 +17,6 @@ import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
 import com.newzkl.platform.base.biz.order.domain.service.SettleDomain;
 import com.newzkl.platform.base.biz.order.domain.service.ShipAddressDomain;
 import com.newzkl.platform.base.biz.order.model.dto.OrderDTO;
-import com.newzkl.platform.base.biz.order.model.enums.SettleOrderNodeEnum;
 import com.newzkl.platform.base.biz.order.model.req.*;
 import com.newzkl.platform.base.biz.order.model.res.OrderCreateRes;
 import com.newzkl.platform.base.biz.order.model.res.ShipAddressRes;
@@ -125,7 +125,7 @@ public class CommitOrderImpl implements CommitOrder {
         SettleOrderNodeCommand command = new SettleOrderNodeCommand();
         command.setOrderNo(order.getOrderNo());
         command.setSupplierId(firstSku.getSupplierId());
-        command.setNode(SettleOrderNodeEnum.CREATE);
+        command.setNode(SettleEnum.Node.CREATE);
         command.setNodeTime(java.time.LocalDateTime.now());
         command.setSettleType(firstSku.getSettleOrderType());
         settleDomain.saveSettleOrderOnNode(command);

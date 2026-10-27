@@ -5,7 +5,7 @@ import com.newzkl.platform.base.biz.order.domain.adapt.repository.SettleReposito
 import com.newzkl.platform.base.biz.order.domain.service.SettleDomain;
 import com.newzkl.platform.base.biz.order.model.dto.SettleOrder;
 import com.newzkl.platform.base.biz.order.model.dto.SettleRecordDTO;
-import com.newzkl.platform.base.biz.order.model.enums.SettleRecordTypeEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
 import com.newzkl.platform.base.biz.order.model.vo.ExecuteSettleRes;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.SupplierSettleReq;
@@ -68,7 +68,7 @@ class SettleTaskJobHandlerTest {
         SettleRecordDTO record = new SettleRecordDTO();
         record.setId(RECORD_ID);
         record.setSupplierId(SUPPLIER_ID);
-        when(settleRepository.settleRecordListByDate(any(), eq(SettleRecordTypeEnum.NORMAL.getCode())))
+        when(settleRepository.settleRecordListByDate(any(), eq(SettleEnum.RecordType.NORMAL)))
                 .thenReturn(Collections.singletonList(record));
         ExecuteSettleRes res = new ExecuteSettleRes("SETTLE-A", Money.of(10000L));
         res.setSettleRecordId(RECORD_ID);
@@ -93,7 +93,7 @@ class SettleTaskJobHandlerTest {
         SettleRecordDTO errorRecord = new SettleRecordDTO();
         errorRecord.setId(9901L);
         errorRecord.setSupplierId(SUPPLIER_ID + 1);
-        when(settleRepository.settleRecordListByDate(any(), eq(SettleRecordTypeEnum.NORMAL.getCode())))
+        when(settleRepository.settleRecordListByDate(any(), eq(SettleEnum.RecordType.NORMAL)))
                 .thenReturn(List.of(zeroRecord, errorRecord));
         ExecuteSettleRes zeroRes = new ExecuteSettleRes("SETTLE-Z", Money.ZERO);
         when(settleDomain.settleSettleRecord(RECORD_ID)).thenReturn(zeroRes);

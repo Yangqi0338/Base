@@ -11,7 +11,7 @@ import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
 import com.newzkl.platform.base.biz.order.domain.service.RefundDomain;
 import com.newzkl.platform.base.biz.order.domain.service.SettleDomain;
 import com.newzkl.platform.base.biz.order.model.dto.RefundDTO;
-import com.newzkl.platform.base.biz.order.model.enums.RefundSettleStateEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
 import com.newzkl.platform.base.biz.order.model.req.RefundCommand;
 import com.newzkl.platform.base.biz.order.model.req.ReverseSettleCommand;
 import com.newzkl.platform.base.biz.order.model.res.RefundAuditRes;
@@ -260,10 +260,10 @@ public class RefundServiceImpl implements RefundService {
                 if (settleState == null || settleState.getState() == null) {
                     continue;
                 }
-                if (RefundSettleStateEnum.WAIT_SETTLE == settleState.getState()) {
+                if (SettleEnum.State.WAIT_SETTLE == settleState.getState()) {
                     settleDomain.revokeWaitSettle(refund.getOrderNo(), item.getSkuId());
                     log.info("售后退款联动结算-撤销待结算 refundId={} skuId={}", refund.getId(), item.getSkuId());
-                } else if (RefundSettleStateEnum.SETTLED == settleState.getState()) {
+                } else if (SettleEnum.State.SETTLED == settleState.getState()) {
                     createReverseSettle(refund, item, settleState);
                 }
             } catch (Exception e) {

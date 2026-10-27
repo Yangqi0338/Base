@@ -5,6 +5,7 @@ import com.newzkl.platform.base.common.core.model.money.Money;
 
 
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
+import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
 import lombok.Data;
 import org.dromara.autotable.annotation.Index;
 
@@ -61,16 +62,12 @@ public class SettleRecordDO extends BaseDO {
 	 */
 	private Money refundAmount;
 	/**
-	 * 标签
-	 */
-	private String label;
-	/**
 	 * 结算单类型
 	 *
 	 * @ext 0 正常结算单 / 1 反向结算单 (售后冲正, 金额为负), 见 SettleEnum.RecordType
 	 */
 	@Index
-	private Integer recordType;
+	private SettleEnum.RecordType recordType;
 	/**
 	 * 原结算单ID
 	 *

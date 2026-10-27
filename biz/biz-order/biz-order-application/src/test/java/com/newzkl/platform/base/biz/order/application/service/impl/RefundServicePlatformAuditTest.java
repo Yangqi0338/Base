@@ -8,7 +8,7 @@ import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
 import com.newzkl.platform.base.biz.order.domain.service.RefundDomain;
 import com.newzkl.platform.base.biz.order.domain.service.SettleDomain;
 import com.newzkl.platform.base.biz.order.model.dto.RefundDTO;
-import com.newzkl.platform.base.biz.order.model.enums.RefundSettleStateEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
 import com.newzkl.platform.base.biz.order.model.req.ReverseSettleCommand;
 import com.newzkl.platform.base.biz.order.model.res.RefundAuditRes;
 import com.newzkl.platform.base.biz.order.model.vo.RefundItemVO;
@@ -87,7 +87,7 @@ class RefundServicePlatformAuditTest {
         when(refundDomain.platformPass(9L, "支持买家")).thenReturn(passRes(refund));
         when(balancePayApi.sellAfterRefund(any(SellAfterRefundReq.class))).thenReturn(refundRes("T-1"));
         RefundSettleStateVO state = new RefundSettleStateVO();
-        state.setState(RefundSettleStateEnum.WAIT_SETTLE);
+        state.setState(SettleEnum.State.WAIT_SETTLE);
         state.setWaitSettleId(1234L);
         when(settleDomain.queryRefundSettleState("ORD-1", 100L)).thenReturn(state);
 
@@ -111,7 +111,7 @@ class RefundServicePlatformAuditTest {
         when(refundDomain.platformPass(9L, "支持买家")).thenReturn(passRes(refund));
         when(balancePayApi.sellAfterRefund(any(SellAfterRefundReq.class))).thenReturn(refundRes("T-2"));
         RefundSettleStateVO state = new RefundSettleStateVO();
-        state.setState(RefundSettleStateEnum.SETTLED);
+        state.setState(SettleEnum.State.SETTLED);
         state.setSettleRecordId(88L);
         when(settleDomain.queryRefundSettleState("ORD-1", 100L)).thenReturn(state);
 
@@ -164,7 +164,7 @@ class RefundServicePlatformAuditTest {
         when(refundDomain.platformPass(9L, "支持买家")).thenReturn(passRes(refund));
         when(balancePayApi.sellAfterRefund(any(SellAfterRefundReq.class))).thenReturn(refundRes("T-5"));
         RefundSettleStateVO state = new RefundSettleStateVO();
-        state.setState(RefundSettleStateEnum.SETTLED);
+        state.setState(SettleEnum.State.SETTLED);
         state.setSettleRecordId(88L);
         when(settleDomain.queryRefundSettleState("ORD-1", 100L)).thenReturn(state);
 

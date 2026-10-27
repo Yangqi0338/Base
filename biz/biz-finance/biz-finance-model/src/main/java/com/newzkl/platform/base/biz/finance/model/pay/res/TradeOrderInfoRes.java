@@ -58,6 +58,16 @@ public class TradeOrderInfoRes implements Serializable {
     private Money payAmount;
 
     /**
+     * 商品金额
+     */
+    private Money goodsAmount;
+
+    /**
+     * 支付状态
+     */
+    private PaymentEnum.PayState payState;
+
+    /**
      * 消费类型
      */
     private EarningsEnum.ConsumeType consumeType;

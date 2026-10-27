@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.order.model.dto;
 import com.newzkl.platform.base.common.core.model.money.Money;
 
 import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
+import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
 import lombok.Data;
 
 import java.time.LocalDate;
@@ -59,15 +60,11 @@ public class SettleRecordDTO extends BaseDTO {
 	/**
 	 * 结算单类型
 	 */
-	private Integer recordType;
+	private SettleEnum.RecordType recordType;
 	/**
 	 * 原结算单ID
 	 *
 	 * <p>仅反向结算单使用: 指向被冲正的原结算单</p>
 	 */
 	private Long reverseOfRecordId;
-
-	public void init() {
-
-	}
 }

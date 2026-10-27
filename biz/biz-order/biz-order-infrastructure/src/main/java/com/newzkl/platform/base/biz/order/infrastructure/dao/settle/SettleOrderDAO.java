@@ -32,7 +32,8 @@ public interface SettleOrderDAO extends BaseMapper<SettleOrderDO> {
                 .notNullEq(SettleOrderDO::getSettleScene, query.getSettleScene())
                 .notNullEq(SettleOrderDO::getSettleState, query.getSettleState())
                 .notEmptyIn(SettleOrderDO::getSettleState, query.getSettleStateList())
-                .notNullEq(SettleOrderDO::getReverseRef, query.getReverseRef());
+                .notNullEq(SettleOrderDO::getReverseRef, query.getReverseRef())
+                .notNullEq(SettleOrderDO::getSettleRecordId, query.getSettleRecordId());
     }
 
     /**

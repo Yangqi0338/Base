@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.order.action.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.domain.service.SettleDomain;
+import com.newzkl.platform.base.biz.order.model.req.SettleTypeListReq;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleRecordItemQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleRecordQuery;
 import com.newzkl.platform.base.biz.order.model.vo.*;
@@ -16,6 +17,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Collections;
+import java.util.List;
 
 /**
  * 交易-结算单
@@ -52,6 +56,38 @@ public class SettleController {
     public PlatformResult<Page<SettleRecordItemVO>> settleRecordItemPage(@Validated @RequestBody SettleRecordItemQuery settleRecordItemQuery) {
         return PlatformResult.success(settleDomain.settleRecordItemPage(settleRecordItemQuery));
     }
+
+    /**
+     * 结算类型明细
+     *
+     * <p>货款 / 运费 / 售后扣款三类共用, 由 type 切换。数据源为 settle_order 行内 JSON 明细快照。</p>
+     *
+     * @param settleTypeListReq 结算单ID + 明细类型
+     * @return 结算订单行列表; 越权时返回空列表
+     */
+    @PostMapping("settleTypeList")
+    public PlatformResult<List<SettleOrderWaitVO>> settleTypeList(
+            @Validated @RequestBody SettleTypeListReq settleTypeListReq) {
+        AccountEnum.Identity identity = SecurityUtils.getIdentity();
+
+        // 平台管理员/平台员工 (含未登录身份) 直接放行
+        boolean platformIdentity = identity == null
+                || AccountEnum.Identity.PLATFORM == identity || AccountEnum.Identity.EMP == identity;
+
+        // 供应商仅可查归属自己的结算单; 其余身份一律按越权处理, 回空列表不报错
+        if (!platformIdentity) {
+            SettleRecordVO settleRecord = AccountEnum.Identity.SUPPLIER == identity
+                    ? settleDomain.settleRecordVO(settleTypeListReq.getSettleRecordId()) : null;
+            boolean ownRecord = settleRecord != null && SecurityUtils.getAccountId() != null
+                    && SecurityUtils.getAccountId().equals(settleRecord.getSupplierId());
+            if (!ownRecord) {
+                return PlatformResult.success(Collections.emptyList());
+            }
+        }
+
+        return PlatformResult.success(settleDomain.settleTypeList(settleTypeListReq));
+    }
+
     /**
      * 结算单VO
      * @param idObj

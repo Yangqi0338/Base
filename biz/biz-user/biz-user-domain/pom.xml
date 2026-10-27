@@ -14,7 +14,7 @@
     <artifactId>biz-user-domain</artifactId>
     <packaging>jar</packaging>
     <name>biz-user-domain</name>
-    <description>用户域业务: service(flat) + adapt/repository + adapt/api port。@Transactional 默认在此</description>
+    <description>用户域业务: service + repository + api port</description>
 
     <dependencies>
         <dependency>

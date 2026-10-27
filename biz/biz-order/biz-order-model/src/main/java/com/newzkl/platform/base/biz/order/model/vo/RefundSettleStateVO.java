@@ -1,6 +1,6 @@
 package com.newzkl.platform.base.biz.order.model.vo;
 
-import com.newzkl.platform.base.biz.order.model.enums.RefundSettleStateEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
 import lombok.Data;
 
 /**
@@ -17,7 +17,7 @@ public class RefundSettleStateVO {
     /**
      * 结算状态: 无结算单 / 待结算 / 已结算
      */
-    private RefundSettleStateEnum state;
+    private SettleEnum.State state;
     /**
      * 已结算时的原结算单 ID (待结算 / 无单时为 null)
      */

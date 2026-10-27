@@ -11,7 +11,7 @@ CREATE TABLE `settle_order_wait` (
   `settle_state` int NULL COMMENT '结算状态',
   `settle_time` datetime NULL COMMENT '结算时间',
   `refund_id` bigint NULL COMMENT '售后单ID',
-  `refund_state` int NULL COMMENT '售后状态(对齐源 refund_state 列语义, 迁移补映射)',
+  `refund_state` int NULL COMMENT '售后状态',
   `settle_record_id` bigint NULL COMMENT '结算单ID',
   `refund_amount` bigint NULL COMMENT '售后金额 默认0',
   `settle_time_node` bigint NULL COMMENT '结算时间节点(时间戳)',

@@ -6,7 +6,7 @@ ALTER TABLE
   MODIFY COLUMN `order_money` bigint NULL COMMENT '订单结算金额',
   MODIFY COLUMN `settle_time` datetime NULL COMMENT '结算时间',
   MODIFY COLUMN `refund_id` bigint NULL COMMENT '售后单ID' AFTER `settle_time`,
-  MODIFY COLUMN `refund_state` int NULL COMMENT '售后状态(对齐源 refund_state 列语义, 迁移补映射)' AFTER `refund_id`,
+  MODIFY COLUMN `refund_state` int NULL COMMENT '售后状态' AFTER `refund_id`,
   MODIFY COLUMN `settle_record_id` bigint NULL COMMENT '结算单ID' AFTER `refund_state`,
 ADD
   COLUMN `refund_amount` bigint NULL COMMENT '售后金额 默认0' AFTER `settle_record_id`,

@@ -39,6 +39,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -210,6 +211,46 @@ public class CashPayServiceImpl implements CashPayService {
         // 6、缓存三方支付结果
         RedisUtil.set(RedisEnum.Key.ORDER_PAY_CACHE_PRE.getCode(req.getOrderNo()), payRes, PAY_CACHE_EXPIRE_MINUTES, TimeUnit.MINUTES);
         return payRes;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public HuiFuPayRes repay(String tradeNo) {
+        TradeOrderInfoRes payment = orderPayService.tradeOrderQuery(tradeNo);
+        ThrowsException.isNull(payment, BaseErrorCode.PARAM, "支付单不存在");
+        assertPaymentOwner(payment);
+        ThrowsException.isTrue(PaymentEnum.PayState.SUCCESS == payment.getPayState(),
+                FinanceErrorCode.STATE_ERROR.getCode(), "支付单已支付成功, 不能重新发起");
+        PaymentEnum.PayType payType = payment.getPayType();
+        ThrowsException.isTrue(payType != PaymentEnum.PayType.WX && payType != PaymentEnum.PayType.ALIPAY,
+                BaseErrorCode.PARAM, "仅支持微信/支付宝支付单重新发起");
+        ThrowsException.isTrue(payment.getPayAmount() == null, BaseErrorCode.PARAM, "支付单金额为空");
+
+        OrderPayReq req = new OrderPayReq();
+        req.setOrderNo(payment.getOrderNo());
+        req.setConsumeType(payment.getConsumeType());
+        req.setOrderAmount(payment.getGoodsAmount() == null ? payment.getPayAmount() : payment.getGoodsAmount());
+        req.setPayAmount(payment.getPayAmount());
+        req.setOrderInfo(payment.getOrderInfo());
+        req.setGoodsInfo(payment.getConsumeType() == null ? "重新支付" : payment.getConsumeType().getValue());
+        req.setAccountId(payment.getAccountId());
+        req.setAccountName(payment.getAccountName());
+        req.setIdentity(payment.getIdentity());
+        req.setPayType(payType);
+        return orderPay(req);
+    }
+
+    /**
+     * 非平台侧只能重新发起自己的支付单
+     *
+     * @param payment 原支付单
+     */
+    private void assertPaymentOwner(TradeOrderInfoRes payment) {
+        AccountEnum.Identity identity = SecurityUtils.getIdentity();
+        if (AccountEnum.Identity.PLATFORM == identity || AccountEnum.Identity.EMP == identity) {
+            return;
+        }
+        ThrowsException.isFalse(Objects.equals(payment.getAccountId(), SecurityUtils.getAccountId()), BaseErrorCode.NO_AUTH);
     }
 
     @Override

@@ -25,6 +25,14 @@ public class SettleOrder extends BaseDTO {
      */
     private String orderNo;
     /**
+     * 订单主键快照 (供结算明细出参 spuOrderId)
+     */
+    private Long orderId;
+    /**
+     * 下单时间快照 (供结算明细出参 createOrderTime)
+     */
+    private LocalDateTime createOrderTime;
+    /**
      * 归属结算日 (到期日)
      */
     private LocalDate settleDate;

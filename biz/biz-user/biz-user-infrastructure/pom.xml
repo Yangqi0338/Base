@@ -14,7 +14,7 @@
     <artifactId>biz-user-infrastructure</artifactId>
     <packaging>jar</packaging>
     <name>biz-user-infrastructure</name>
-    <description>用户域实现: adapt/repository(RepositoryImpl) + adapt/api(port实现/远程facade) + po(DO) + dao(Mapper)</description>
+    <description>用户域实现: repository + api port实现 + po + dao</description>
 
     <dependencies>
         <dependency>

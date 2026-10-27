@@ -17,15 +17,19 @@ import com.newzkl.platform.base.biz.order.model.dto.SettleOrder;
 import com.newzkl.platform.base.biz.order.model.dto.SettleOrderItem;
 import com.newzkl.platform.base.biz.order.model.dto.SettleRecordDTO;
 import com.newzkl.platform.base.biz.order.model.dto.SettleRecordItemDTO;
+import com.newzkl.platform.base.biz.order.model.req.SettleTypeListReq;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleOrderQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleRecordItemQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleRecordQuery;
+import com.newzkl.platform.base.biz.order.model.vo.SettleOrderWaitVO;
 import com.newzkl.platform.base.biz.order.model.vo.SettleRecordVO;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
 import com.newzkl.platform.base.common.ddd.facade.SettlementConfigOutVO;
 import com.newzkl.platform.base.common.ddd.facade.SettlementConfigVO;
+import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
@@ -62,7 +66,7 @@ public class SettleRepositoryImpl extends RepositorySupport implements SettleRep
     }
 
     @Override
-    public SettleRecordDTO settleRecordBySupplierAndDate(Long supplierId, LocalDate settleDate, Integer recordType) {
+    public SettleRecordDTO settleRecordBySupplierAndDate(Long supplierId, LocalDate settleDate, SettleEnum.RecordType recordType) {
         SettleRecordDO settleRecordDO = settleRecordDAO.selectOne(new LambdaQueryWrapper<SettleRecordDO>()
                 .eq(SettleRecordDO::getSupplierId, supplierId)
                 .eq(SettleRecordDO::getSettleDate, settleDate)
@@ -72,7 +76,7 @@ public class SettleRepositoryImpl extends RepositorySupport implements SettleRep
     }
 
     @Override
-    public List<SettleRecordDTO> settleRecordListByDate(LocalDate settleDate, Integer recordType) {
+    public List<SettleRecordDTO> settleRecordListByDate(LocalDate settleDate, SettleEnum.RecordType recordType) {
         List<SettleRecordDO> list = settleRecordDAO.selectList(new LambdaQueryWrapper<SettleRecordDO>()
                 .eq(SettleRecordDO::getSettleDate, settleDate)
                 .eq(recordType != null, SettleRecordDO::getRecordType, recordType));
@@ -253,6 +257,79 @@ public class SettleRepositoryImpl extends RepositorySupport implements SettleRep
                     .forEach(result::add);
         }
         return result;
+    }
+
+    @Override
+    public List<SettleOrderWaitVO> settleTypeList(SettleTypeListReq req) {
+        // 快速返回: 结算单或类型缺失时无行可查, 与旧接口一致回空列表
+        if (req == null || req.getSettleRecordId() == null || req.getType() == null) {
+            return new ArrayList<>();
+        }
+
+        // 复用待结算订单查询: settleRecordId 条件已在 DAO getLw 增强, 一次取回该结算单的正反向行
+        SettleOrderQuery query = new SettleOrderQuery();
+        query.setSettleRecordId(req.getSettleRecordId());
+        List<SettleOrder> settleOrderList = settleOrderList(query);
+
+        List<SettleOrderWaitVO> result = new ArrayList<>();
+        for (SettleOrder settleOrder : settleOrderList) {
+            // 历史行可能未写行内 JSON 明细, 直接跳过
+            if (settleOrder.getSettleOrderItem() == null) {
+                continue;
+            }
+
+            for (SettleOrderItem item : settleOrder.getSettleOrderItem()) {
+                // 一张结算单混有商品/运费/冲正明细, 按入参类型逐行过滤
+                if (!req.getType().equals(item.getItemSource())) {
+                    continue;
+                }
+                result.add(toSettleOrderWaitVO(settleOrder, item, req.getType()));
+            }
+        }
+        return result;
+    }
+
+    /**
+     * 待结算订单行 + 行内 JSON 明细 → 结算类型明细出参
+     *
+     * <p>订单级状态/时间与订单快照取 settle_order, 商品快照取 JSON 明细, 读路径不访问 order / sku_order。</p>
+     *
+     * @param settleOrder 待结算订单
+     * @param item        行内 JSON 明细
+     * @param type        明细类型 (0 商品 / 1 运费 / 2 售后冲正)
+     * @return 结算类型明细出参
+     */
+    private SettleOrderWaitVO toSettleOrderWaitVO(SettleOrder settleOrder, SettleOrderItem item, Integer type) {
+        SettleOrderWaitVO vo = new SettleOrderWaitVO();
+        vo.setId(item.getId());
+        vo.setSupplierId(settleOrder.getSupplierId());
+        vo.setSpuOrderId(settleOrder.getOrderId());
+        vo.setSkuOrderId(item.getSkuOrderId());
+        vo.setType(item.getItemSource());
+
+        // 金额按明细类型取对应列: 0 商品→货款 / 1 运费→运费 / 2 冲正→冲正额(正数)
+        Money amount = switch (type) {
+            case 1 -> item.getFreightAmount();
+            case 2 -> item.getRefundAmount();
+            default -> item.getGoodsAmount();
+        };
+        // Money.NULL 哨兵按"无值"回 null, 不能落 0
+        vo.setOrderMoney(Money.isNull(amount) ? null : amount.getCent());
+
+        vo.setSpuId(item.getSpuId());
+        vo.setSkuId(item.getSkuId());
+        vo.setSkuCount(item.getSkuCount());
+        vo.setSettleState(settleOrder.getSettleState());
+        vo.setSettleTime(settleOrder.getSettleTime());
+        vo.setSpuImg(item.getSpuImg());
+        vo.setSpuName(item.getSpuName());
+        // skuName 承载规格属性 JSON, 前端 toSkuText 解析
+        vo.setSkuName(item.getSkuAttr());
+        vo.setRefundState(settleOrder.getRefundState() == null ? null : settleOrder.getRefundState().getCode());
+        // 非冲正行 refundId 写入 0, 出参按"无售后"回 null
+        vo.setRefundId(item.getRefundId() == null || item.getRefundId() == 0L ? null : item.getRefundId());
+        vo.setCreateOrderTime(settleOrder.getCreateOrderTime());
+        return vo;
     }
 
     @Override

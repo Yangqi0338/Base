@@ -40,6 +40,19 @@ public class SettleOrderDO extends BaseDO {
     @Index
     private String orderNo;
     /**
+     * 订单主键快照
+     *
+     * <p>建行时按交易单号从 {@code order} 回填, 供结算明细出参 spuOrderId 使用;
+     * 以订单主键承载旧语义。仅读出参, 不参与查询。</p>
+     */
+    private Long orderId;
+    /**
+     * 下单时间快照
+     *
+     * <p>建行时从 {@code order.create_time} 回填, 出参 createOrderTime 直读本列, 免 join。</p>
+     */
+    private LocalDateTime createOrderTime;
+    /**
      * 归属结算日
      *
      * <p>到期结算日期: 收货即结=收货日; 完成即结=完成日; 完成后N天=完成日+N; 反向=次日。

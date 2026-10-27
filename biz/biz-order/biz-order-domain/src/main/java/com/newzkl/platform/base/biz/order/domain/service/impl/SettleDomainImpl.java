@@ -1,25 +1,25 @@
 package com.newzkl.platform.base.biz.order.domain.service.impl;
 
+import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
-import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.toolkit.ObjectUtils;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.LocalMessageApi;
+import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.SettleRepository;
 import com.newzkl.platform.base.biz.order.domain.service.SettleDomain;
+import com.newzkl.platform.base.biz.order.model.dto.OrderDTO;
 import com.newzkl.platform.base.biz.order.model.dto.SettleOrder;
 import com.newzkl.platform.base.biz.order.model.dto.SettleOrderItem;
 import com.newzkl.platform.base.biz.order.model.dto.SettleRecordDTO;
 import com.newzkl.platform.base.biz.order.model.dto.SettleRecordItemDTO;
-import com.newzkl.platform.base.biz.order.model.enums.RefundSettleStateEnum;
-import com.newzkl.platform.base.biz.order.model.enums.SettleOrderNodeEnum;
-import com.newzkl.platform.base.biz.order.model.enums.SettleRecordTypeEnum;
 import com.newzkl.platform.base.biz.order.model.req.ReverseSettleCommand;
 import com.newzkl.platform.base.biz.order.model.req.SettleOrderItemCommand;
 import com.newzkl.platform.base.biz.order.model.req.SettleOrderNodeCommand;
-import com.newzkl.platform.base.biz.order.model.req.query.SettleOrderQuery;
+import com.newzkl.platform.base.biz.order.model.req.SettleTypeListReq;
+import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleRecordItemQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleRecordQuery;
 import com.newzkl.platform.base.biz.order.model.res.RevokeWaitSettleRes;
@@ -27,10 +27,10 @@ import com.newzkl.platform.base.biz.order.model.res.ReverseSettleRes;
 import com.newzkl.platform.base.biz.order.model.vo.ExecuteSettleRes;
 import com.newzkl.platform.base.biz.order.model.vo.RefundSettleStateVO;
 import com.newzkl.platform.base.biz.order.model.vo.SettleOrderItemVO;
+import com.newzkl.platform.base.biz.order.model.vo.SettleOrderWaitVO;
 import com.newzkl.platform.base.biz.order.model.vo.SettleRecordItemVO;
 import com.newzkl.platform.base.biz.order.model.vo.SettleRecordVO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessCodeUtil;
@@ -99,12 +99,16 @@ public class SettleDomainImpl implements SettleDomain {
 
     private final SettleRepository settleRepository;
     private final LocalMessageApi localMessageApi;
+    /**
+     * 订单仓储 (仅用于 settle_order 建行时回填订单主键与下单时间快照)
+     */
+    private final OrderRepository orderRepository;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long saveSettleOrderOnNode(SettleOrderNodeCommand command) {
         checkNodeCommand(command);
-        if (SettleOrderNodeEnum.CANCEL == command.getNode()) {
+        if (SettleEnum.Node.CANCEL == command.getNode()) {
             revokeSettleOrder(command.getOrderNo(), command.getRemark());
             SettleOrder canceled = settleRepository.settleOrderByOrderScene(command.getOrderNo(), SCENE_FORWARD, 0L);
             return canceled == null ? null : canceled.getId();
@@ -130,6 +134,9 @@ public class SettleDomainImpl implements SettleDomain {
         if (StrUtil.isNotBlank(command.getRemark())) {
             settleOrder.setRemark(command.getRemark());
         }
+
+        // 建行/补空: 落订单主键与下单时间快照, 供结算明细出参直读
+        fillOrderSnapshot(settleOrder);
         Long settleOrderId = settleRepository.settleOrderSave(settleOrder);
         settleOrder.setId(settleOrderId);
         // 明细: 节点重放时按来源先删后建 (幂等)
@@ -153,13 +160,13 @@ public class SettleDomainImpl implements SettleDomain {
             return;
         }
         SettleRecordDTO settleRecord = ensureSettleRecord(settleOrder.getSupplierId(), settleOrder.getSettleDate(),
-                SCENE_REVERSE == settleOrder.getSettleScene() ? SettleRecordTypeEnum.REVERSE.getCode() : SettleRecordTypeEnum.NORMAL.getCode());
+                SCENE_REVERSE == settleOrder.getSettleScene() ? SettleEnum.RecordType.REVERSE : SettleEnum.RecordType.NORMAL);
         rebuildSettleRecord(settleRecord, settleOrder.getSupplierId(), settleOrder.getSettleDate(), settleOrder.getSettleScene());
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public SettleRecordVO createEmptySettleRecord(Long supplierId, LocalDate settleDate, Integer recordType) {
+    public SettleRecordVO createEmptySettleRecord(Long supplierId, LocalDate settleDate, SettleEnum.RecordType recordType) {
         ThrowsException.isTrue(supplierId == null || settleDate == null, BaseErrorCode.PARAM, "供应商/结算日期不能为空");
         SettleRecordDTO exist = settleRepository.settleRecordBySupplierAndDate(supplierId, settleDate, recordType);
         if (exist != null) {
@@ -177,7 +184,7 @@ public class SettleDomainImpl implements SettleDomain {
      * @param recordType 结算单类型
      * @return 结算单 DTO
      */
-    private SettleRecordDTO createEmptyRecordDTO(Long supplierId, LocalDate settleDate, Integer recordType) {
+    private SettleRecordDTO createEmptyRecordDTO(Long supplierId, LocalDate settleDate, SettleEnum.RecordType recordType) {
         SettleRecordDTO settleRecord = new SettleRecordDTO();
         settleRecord.setId(SnowflakeGenerator.getSnowflakeId());
         settleRecord.setCode(generateSettleRecordCode());
@@ -214,7 +221,7 @@ public class SettleDomainImpl implements SettleDomain {
         SettleOrder stub = new SettleOrder();
         stub.setSupplierId(settleRecordVO.getSupplierId());
         stub.setSettleDate(settleRecordVO.getSettleDate());
-        stub.setSettleScene(SettleRecordTypeEnum.REVERSE.getCode().equals(settleRecordVO.getRecordType())
+        stub.setSettleScene(SettleEnum.RecordType.REVERSE.getCode().equals(settleRecordVO.getRecordType())
                 ? SCENE_REVERSE : SCENE_FORWARD);
         appendSettlement(stub);
         SettleRecordVO refreshed = settleRepository.settleRecordVO(settleRecordId);
@@ -259,6 +266,11 @@ public class SettleDomainImpl implements SettleDomain {
     }
 
     @Override
+    public List<SettleOrderWaitVO> settleTypeList(SettleTypeListReq settleTypeListReq) {
+        return settleRepository.settleTypeList(settleTypeListReq);
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public int revokeSettleOrder(String orderNo, String remark) {
         SettleOrder settleOrder = settleRepository.settleOrderByOrderScene(orderNo, SCENE_FORWARD, 0L);
@@ -293,10 +305,13 @@ public class SettleDomainImpl implements SettleDomain {
         settleOrder.setSettleDate(settleDate);
         settleOrder.setSettleType(forward == null || forward.getSettleType() == null
                 ? EarningsEnum.SettleType.RECEIVE.getCode() : forward.getSettleType());
-        settleOrder.setTriggerNode(SettleOrderNodeEnum.REFUND.getCode());
+        settleOrder.setTriggerNode(SettleEnum.Node.REFUND.getCode());
         settleOrder.setSettleState(STATE_PENDING);
         settleOrder.setSourceSettleRecordId(command.getSourceSettleRecordId());
         settleOrder.setRefundState(command.getRefundState() == null ? RefundEnum.State.SUCCESS : command.getRefundState());
+
+        // 反向行同样落订单快照, 明细接口按 type=2 查时出参字段齐全
+        fillOrderSnapshot(settleOrder);
         Long settleOrderId = settleRepository.settleOrderSave(settleOrder);
         settleOrder.setId(settleOrderId);
         SettleOrderItemCommand reverseItem = new SettleOrderItemCommand();
@@ -318,7 +333,7 @@ public class SettleDomainImpl implements SettleDomain {
     public RefundSettleStateVO queryRefundSettleState(String orderNo, Long skuId) {
         RefundSettleStateVO stateVO = new RefundSettleStateVO();
         if (StrUtil.isBlank(orderNo)) {
-            stateVO.setState(RefundSettleStateEnum.NONE);
+            stateVO.setState(SettleEnum.State.NONE);
             stateVO.setMessage("交易单号为空");
             return stateVO;
         }
@@ -333,13 +348,13 @@ public class SettleDomainImpl implements SettleDomain {
                 .orElse(null);
         stateVO.setReverseWaitSettleId(reverse == null ? null : reverse.getId());
         if (forward == null || STATE_REVOKED == forward.getSettleState()) {
-            stateVO.setState(RefundSettleStateEnum.NONE);
+            stateVO.setState(SettleEnum.State.NONE);
             stateVO.setRevocable(false);
             stateVO.setMessage("无待结算/结算记录");
             return stateVO;
         }
         if (STATE_SETTLED == forward.getSettleState()) {
-            stateVO.setState(RefundSettleStateEnum.SETTLED);
+            stateVO.setState(SettleEnum.State.SETTLED);
             stateVO.setSettleRecordId(forward.getSettleRecordId());
             stateVO.setRevocable(false);
             stateVO.setMessage("已生成结算单, 售后需生成次日反向结算单");
@@ -349,12 +364,12 @@ public class SettleDomainImpl implements SettleDomain {
         boolean skuPending = settleRepository.settleOrderItemList(forward.getId()).stream()
                 .anyMatch(item -> SOURCE_GOODS == item.getItemSource() && (skuId == null || skuId.equals(item.getSkuId())));
         if (!skuPending) {
-            stateVO.setState(RefundSettleStateEnum.NONE);
+            stateVO.setState(SettleEnum.State.NONE);
             stateVO.setRevocable(false);
             stateVO.setMessage("该 SKU 无待结算明细");
             return stateVO;
         }
-        stateVO.setState(RefundSettleStateEnum.WAIT_SETTLE);
+        stateVO.setState(SettleEnum.State.WAIT_SETTLE);
         stateVO.setWaitSettleId(forward.getId());
         stateVO.setWaitSettleType(SOURCE_GOODS);
         stateVO.setRevocable(true);
@@ -416,6 +431,29 @@ public class SettleDomainImpl implements SettleDomain {
     // ==================== 内部实现 ====================
 
     /**
+     * 回填订单主键与下单时间快照
+     *
+     * <p>仅在快照列尚未落值时按交易单号读 order 补齐; 已有值不覆盖, 保证节点重放幂等。
+     * 查不到订单时静默跳过, 不阻断结算主流程。</p>
+     *
+     * @param settleOrder 待结算订单
+     */
+    private void fillOrderSnapshot(SettleOrder settleOrder) {
+        if (settleOrder == null || (settleOrder.getOrderId() != null && settleOrder.getCreateOrderTime() != null)
+                || StrUtil.isBlank(settleOrder.getOrderNo())) {
+            return;
+        }
+        OrderQuery query = new OrderQuery();
+        query.setOrderNo(settleOrder.getOrderNo());
+        OrderDTO order = orderRepository.order(query);
+        if (order == null) {
+            return;
+        }
+        settleOrder.setOrderId(order.getId());
+        settleOrder.setCreateOrderTime(order.getCreateTime());
+    }
+
+    /**
      * 计算归属结算日
      *
      * <p>收货即结=收货日; 完成即结=完成日; 完成后N天=完成日+N日; 其余节点保持空 (不参与 job)。</p>
@@ -428,11 +466,11 @@ public class SettleDomainImpl implements SettleDomain {
     private LocalDate resolveSettleDate(SettleOrderNodeCommand command, SettleOrder settleOrder, Integer settleType) {
         LocalDate nodeDate = command.getNodeTime() == null ? LocalDate.now() : command.getNodeTime().toLocalDate();
         LocalDate existDate = settleOrder.getSettleDate();
-        if (SettleOrderNodeEnum.RECEIVE == command.getNode()
+        if (SettleEnum.Node.RECEIVE == command.getNode()
                 && EarningsEnum.SettleType.RECEIVE.getCode().equals(settleType)) {
             return nodeDate;
         }
-        if (SettleOrderNodeEnum.COMPLETE == command.getNode()) {
+        if (SettleEnum.Node.COMPLETE == command.getNode()) {
             if (EarningsEnum.SettleType.ORDER_SUCCESS.getCode().equals(settleType)) {
                 return nodeDate;
             }
@@ -576,7 +614,7 @@ public class SettleDomainImpl implements SettleDomain {
      * @param recordType 结算单类型
      * @return 结算单 DTO
      */
-    private SettleRecordDTO ensureSettleRecord(Long supplierId, LocalDate settleDate, Integer recordType) {
+    private SettleRecordDTO ensureSettleRecord(Long supplierId, LocalDate settleDate, SettleEnum.RecordType recordType) {
         SettleRecordDTO exist = settleRepository.settleRecordBySupplierAndDate(supplierId, settleDate, recordType);
         if (exist != null) {
             return exist;

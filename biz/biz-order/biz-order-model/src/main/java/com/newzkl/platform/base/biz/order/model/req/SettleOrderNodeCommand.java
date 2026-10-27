@@ -1,6 +1,6 @@
 package com.newzkl.platform.base.biz.order.model.req;
 
-import com.newzkl.platform.base.biz.order.model.enums.SettleOrderNodeEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import lombok.Data;
 
@@ -29,7 +29,7 @@ public class SettleOrderNodeCommand {
     /**
      * 触发节点
      */
-    private SettleOrderNodeEnum node;
+    private SettleEnum.Node node;
     /**
      * 节点业务时间 (到期日由此推算)
      */

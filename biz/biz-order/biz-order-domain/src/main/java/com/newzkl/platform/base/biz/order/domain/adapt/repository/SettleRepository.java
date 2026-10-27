@@ -5,11 +5,14 @@ import com.newzkl.platform.base.biz.order.model.dto.SettleOrder;
 import com.newzkl.platform.base.biz.order.model.dto.SettleOrderItem;
 import com.newzkl.platform.base.biz.order.model.dto.SettleRecordDTO;
 import com.newzkl.platform.base.biz.order.model.dto.SettleRecordItemDTO;
+import com.newzkl.platform.base.biz.order.model.req.SettleTypeListReq;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleOrderQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleRecordItemQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleRecordQuery;
+import com.newzkl.platform.base.biz.order.model.vo.SettleOrderWaitVO;
 import com.newzkl.platform.base.biz.order.model.vo.SettleRecordVO;
 import com.newzkl.platform.base.common.ddd.facade.SettlementConfigVO;
+import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -40,7 +43,7 @@ public interface SettleRepository {
      * @param recordType 结算单类型 (0 正常 / 1 反向)
      * @return 结算单; 无则 null
      */
-    SettleRecordDTO settleRecordBySupplierAndDate(Long supplierId, LocalDate settleDate, Integer recordType);
+    SettleRecordDTO settleRecordBySupplierAndDate(Long supplierId, LocalDate settleDate, SettleEnum.RecordType recordType);
 
     /**
      * 按归属日期 + 类型查全部结算单 (job 结算昨日用)
@@ -49,7 +52,7 @@ public interface SettleRepository {
      * @param recordType 结算单类型
      * @return 结算单列表, 无则空列表
      */
-    List<SettleRecordDTO> settleRecordListByDate(LocalDate settleDate, Integer recordType);
+    List<SettleRecordDTO> settleRecordListByDate(LocalDate settleDate, SettleEnum.RecordType recordType);
 
     /**
      * 结算单分页
@@ -195,6 +198,18 @@ public interface SettleRepository {
      * @return 明细列表
      */
     List<SettleOrderItem> settleOrderItemListByOrderSku(String orderNo, Long skuId);
+
+    /**
+     * 结算类型明细 (按结算单 + 明细类型取结算订单行)
+     *
+     * <p>不新增 DAO 查询: 复用 {@link #settleOrderList(SettleOrderQuery)}, 通过
+     * {@link SettleOrderQuery#getSettleRecordId()} 按结算单归集, 再展开行内 JSON 明细过滤类型。
+     * 数据全部来自快照, 读路径不 join order / sku_order。</p>
+     *
+     * @param req 结算单ID + 明细类型 (0 商品 / 1 运费 / 2 售后冲正)
+     * @return 结算订单行列表, 无则空列表
+     */
+    List<SettleOrderWaitVO> settleTypeList(SettleTypeListReq req);
 
     /**
      * 删除待结算订单下指定 SKU 的明细 (售后未结算撤销)

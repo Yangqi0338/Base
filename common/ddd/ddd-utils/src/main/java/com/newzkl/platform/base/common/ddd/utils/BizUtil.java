@@ -16,23 +16,18 @@ import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import com.newzkl.platform.base.common.core.model.res.PlatformTreeNode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.thoughtworks.qdox.JavaProjectBuilder;
-import com.thoughtworks.qdox.model.JavaClass;
+
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
-import com.newzkl.platform.base.common.core.utils.common.IgnoreStrJoiner;
 
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
-import java.io.File;
-import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.net.URL;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
@@ -47,8 +42,6 @@ import java.util.function.Function;
 public class BizUtil {
 
     public static final BigDecimal BIG_100 = new BigDecimal(100);
-    private static final JavaProjectBuilder builder = new JavaProjectBuilder();
-    private static final Map<Class<?>, JavaClass> JAVA_CLASS_CACHE = new HashMap<>();
 
     public static String addIdString(String source, Long addItem) {
         if (StrUtil.isEmpty(source)) {
@@ -437,85 +430,6 @@ public class BizUtil {
      */
     public static boolean biggerThanZero(Number number) {
         return NumberUtil.isGreater(NumberUtil.toBigDecimal(number), BigDecimal.ZERO);
-    }
-
-    /**
-     * 查找某个类在项目的目录位置
-     *
-     * @param clazz 目标类
-     * @return 目录路径
-     */
-    public static String findClassDirPath(Class<?> clazz) {
-        List<String> dirList = StrUtil.split("src.main.java", ".");
-
-        String packageName = clazz.getPackage().getName();
-        String prefix = "com.zkl.scm.";
-
-        if (packageName.startsWith(prefix)) {
-            String remaining = packageName.substring(prefix.length());
-            String[] parts = remaining.split("\\.");
-
-            Object subModuleName = ArrayUtil.get(parts, 1);
-            Object moduleName = ArrayUtil.get(parts, 0);
-            if (ObjectUtil.isEmpty(moduleName)) {
-                System.err.println("无法从类" + clazz.getName() + "中提取模块名，跳过该类");
-                return "";
-            }
-            moduleName = "scm-" + moduleName;
-
-            if (ObjectUtil.isNotEmpty(subModuleName)) {
-                dirList.add(0, moduleName + "-" + subModuleName.toString());
-            }
-            if (ObjectUtil.isNotEmpty(moduleName)) {
-                dirList.add(0, moduleName.toString());
-            }
-        }
-
-        if (dirList.size() <= 3) {
-            System.err.println("无法从类" + clazz.getName() + "中提取模块名，跳过该类");
-            return "";
-        }
-
-        return IgnoreStrJoiner.toStr(File.separator, dirList.toArray(new String[0]));
-    }
-
-    public static JavaClass findJavaClass(Class<?> clazz) throws Exception {
-        if (JAVA_CLASS_CACHE.containsKey(clazz)) {
-            return JAVA_CLASS_CACHE.get(clazz);
-        }
-
-        loadJavaSource(clazz);
-
-        JavaClass javaClass = builder.getClassByName(clazz.getName());
-        if (javaClass == null) {
-            throw new IllegalArgumentException("无法找到类: " + clazz.getName());
-        }
-        JAVA_CLASS_CACHE.put(clazz, javaClass);
-        return javaClass;
-    }
-
-    private static boolean loadJavaSource(Class<?> clazz) throws IOException {
-        String moduleSourceDir = BizUtil.findClassDirPath(clazz);
-        String className = clazz.getName().replace('.', '/') + ".java";
-        File moduleFile = new File(moduleSourceDir, className);
-
-        if (moduleFile.exists() && moduleFile.isFile()) {
-            builder.addSource(moduleFile);
-            return true;
-        }
-
-        URL url = clazz.getClassLoader().getResource(className);
-        if (url != null) {
-            try {
-                builder.addSource(new File(url.toURI()));
-                return true;
-            } catch (Exception e) {
-                System.err.println("从类路径加载源文件失败: " + e.getMessage());
-            }
-        }
-
-        System.err.println("无法找到源文件: " + clazz.getName());
-        return false;
     }
 
     public static Integer percentFloor(Number... value) {

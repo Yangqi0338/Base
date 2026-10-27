@@ -53,4 +53,12 @@ public class SettleOrderQuery extends BizPageQuery {
      * 反向关联键 (售后单ID)
      */
     private Long reverseRef;
+    /**
+     * 结算单ID
+     *
+     * <p>【NOTE】为结算类型明细复用本查询而新增: 传值只取该结算单下的待结算订单行, 为空不过滤,
+     * 既有调用方不传该字段时行为不变。</p>
+     */
+    private Long settleRecordId;
 }
+

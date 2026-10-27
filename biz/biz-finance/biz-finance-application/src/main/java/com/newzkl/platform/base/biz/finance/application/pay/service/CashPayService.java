@@ -33,6 +33,17 @@ public interface CashPayService {
      */
     HuiFuPayRes orderPay(OrderPayReq req);
 
+    /**
+     * 按原支付单重新发起汇付支付
+     *
+     * <p>沿用原支付单的订单号、消费类型、金额、身份与支付方式, 生成新的支付单并拉起汇付;
+     * 原支付单已成功或非微信/支付宝时拒绝。</p>
+     *
+     * @param tradeNo 原支付单号
+     * @return 汇付支付结果 (含二维码或拉起参数)
+     */
+    HuiFuPayRes repay(String tradeNo);
+
     PayBaseResult supplierPurchaseGoodsSeat(SupplierPurchaseGoodsSeatReq req);
 
     PayBaseResult channelPurchaseGoodsSeat(ChannelPurchaseGoodsSeatReq req);

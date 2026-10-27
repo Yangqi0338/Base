@@ -1,7 +1,6 @@
 package com.newzkl.platform.base.biz.order.application.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.exceptions.ExceptionUtil;
 import cn.hutool.core.util.BooleanUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
@@ -10,39 +9,33 @@ import com.newzkl.platform.base.biz.order.application.service.OrderService;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.*;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.RefundRepository;
-import com.newzkl.platform.base.biz.order.domain.service.*;
+import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
+import com.newzkl.platform.base.biz.order.domain.service.SettleDomain;
 import com.newzkl.platform.base.biz.order.domain.spi.ThirdPartyOrderProcessor;
-import com.newzkl.platform.base.biz.order.model.dto.*;
-import com.newzkl.platform.base.biz.order.model.enums.SettleOrderNodeEnum;
+import com.newzkl.platform.base.biz.order.model.dto.OrderDTO;
+import com.newzkl.platform.base.biz.order.model.dto.SkuOrderDTO;
 import com.newzkl.platform.base.biz.order.model.req.*;
 import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
-import com.newzkl.platform.base.biz.order.model.req.query.SkuOrderQuery;
 import com.newzkl.platform.base.biz.order.model.res.CompleteSkuOrderRes;
 import com.newzkl.platform.base.biz.order.model.res.DeliverRes;
 import com.newzkl.platform.base.biz.order.model.res.ReceiveSkuOrderRes;
-import com.newzkl.platform.base.common.ddd.facade.GoodsVO;
-import com.newzkl.platform.base.common.ddd.facade.OrderGoodsCheckReq;
 import com.newzkl.platform.base.biz.order.model.support.api.order.OrderGoodsCheckV2Res;
 import com.newzkl.platform.base.biz.order.model.support.api.order.OrderSkuVO;
 import com.newzkl.platform.base.biz.order.model.vo.*;
-import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
+import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.core.model.res.PlatformResult;
+import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.ddd.facade.*;
+import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
+import com.newzkl.platform.base.common.ddd.model.constant.OrderErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
-import com.newzkl.platform.base.common.ddd.utils.BizUtil;
-import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
-import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
-import com.newzkl.platform.base.common.ddd.facade.BalancePayReq;
-import com.newzkl.platform.base.common.ddd.facade.BalancePayResult;
-import com.newzkl.platform.base.common.ddd.facade.ChannelNowServiceFeeRes;
-import com.newzkl.platform.base.common.ddd.facade.ThirdPartyOrderResult;
-import com.newzkl.platform.base.common.ddd.model.constant.OrderErrorCode;
-import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
-import com.newzkl.platform.base.common.core.model.res.PlatformResult;
+import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
+import com.newzkl.platform.base.common.ddd.utils.BizUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -89,7 +82,7 @@ public class OrderServiceImpl implements OrderService {
         List<SkuOrderVO> waitSettlementOrder = receiveSkuOrderRes.getWaitSettlementOrder();
         if (ObjectUtil.isNotEmpty(waitSettlementOrder)) {
             settleDomain.saveSettleOrderOnNode(buildSettleNodeCommand(orderNo, waitSettlementOrder,
-                    SettleOrderNodeEnum.RECEIVE, waitSettlementOrder.get(0).getSettleOrderType()));
+                    SettleEnum.Node.RECEIVE, waitSettlementOrder.get(0).getSettleOrderType()));
         }
     }
 
@@ -105,7 +98,7 @@ public class OrderServiceImpl implements OrderService {
             SettleOrderNodeCommand command = new SettleOrderNodeCommand();
             command.setOrderNo(orderNo);
             command.setSupplierId(waitSettlementOrder.get(0).getSupplierId());
-            command.setNode(SettleOrderNodeEnum.COMPLETE);
+            command.setNode(SettleEnum.Node.COMPLETE);
             command.setNodeTime(LocalDateTime.now());
             command.setSettleType(completeSkuOrderRes.getSettleType());
             List<SettleOrderItemCommand> items = new ArrayList<>();
@@ -147,7 +140,7 @@ public class OrderServiceImpl implements OrderService {
      * @return 节点入参
      */
     private SettleOrderNodeCommand buildSettleNodeCommand(String orderNo, List<SkuOrderVO> skuOrderList,
-                                                          SettleOrderNodeEnum node, EarningsEnum.SettleType settleType) {
+                                                          SettleEnum.Node node, EarningsEnum.SettleType settleType) {
         SettleOrderNodeCommand command = new SettleOrderNodeCommand();
         command.setOrderNo(orderNo);
         command.setSupplierId(skuOrderList.get(0).getSupplierId());
@@ -262,7 +255,7 @@ public class OrderServiceImpl implements OrderService {
                 SettleOrderNodeCommand settleCommand = new SettleOrderNodeCommand();
                 settleCommand.setOrderNo(orderVO.getOrderNo());
                 settleCommand.setSupplierId(orderVO.getSupplierId());
-                settleCommand.setNode(SettleOrderNodeEnum.DELIVER);
+                settleCommand.setNode(SettleEnum.Node.DELIVER);
                 settleCommand.setNodeTime(LocalDateTime.now());
                 settleCommand.setSettleType(supplierApi.settleOrderType(orderVO.getSupplierId()));
                 settleCommand.setItems(Collections.singletonList(freightItem));
@@ -488,7 +481,7 @@ public class OrderServiceImpl implements OrderService {
         SettleOrderNodeCommand command = new SettleOrderNodeCommand();
         command.setOrderNo(orderRes.getOrderNo());
         command.setSupplierId(orderRes.getSupplierId());
-        command.setNode(SettleOrderNodeEnum.PAID);
+        command.setNode(SettleEnum.Node.PAID);
         command.setNodeTime(paidAt);
         settleDomain.saveSettleOrderOnNode(command);
     }

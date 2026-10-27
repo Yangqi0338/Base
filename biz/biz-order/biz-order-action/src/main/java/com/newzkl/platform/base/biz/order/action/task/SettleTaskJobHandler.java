@@ -5,12 +5,12 @@ import com.newzkl.platform.base.biz.order.domain.adapt.repository.SettleReposito
 import com.newzkl.platform.base.biz.order.domain.service.SettleDomain;
 import com.newzkl.platform.base.biz.order.model.dto.SettleOrder;
 import com.newzkl.platform.base.biz.order.model.dto.SettleRecordDTO;
-import com.newzkl.platform.base.biz.order.model.enums.SettleRecordTypeEnum;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleOrderQuery;
 import com.newzkl.platform.base.biz.order.model.vo.ExecuteSettleRes;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.utils.spring.SecurityContextHolder;
 import com.newzkl.platform.base.common.ddd.facade.SupplierSettleReq;
+import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
 import com.xxl.job.core.biz.model.ReturnT;
 import com.xxl.job.core.handler.annotation.XxlJob;
 
@@ -80,8 +80,8 @@ public class SettleTaskJobHandler {
      */
     private void settleYesterday(LocalDate settleDate) {
         List<SettleRecordDTO> recordList = new ArrayList<>();
-        recordList.addAll(settleRepository.settleRecordListByDate(settleDate, SettleRecordTypeEnum.NORMAL.getCode()));
-        recordList.addAll(settleRepository.settleRecordListByDate(settleDate, SettleRecordTypeEnum.REVERSE.getCode()));
+        recordList.addAll(settleRepository.settleRecordListByDate(settleDate, SettleEnum.RecordType.NORMAL));
+        recordList.addAll(settleRepository.settleRecordListByDate(settleDate, SettleEnum.RecordType.REVERSE));
         for (SettleRecordDTO settleRecord : recordList) {
             try {
                 ExecuteSettleRes res = settleDomain.settleSettleRecord(settleRecord.getId());

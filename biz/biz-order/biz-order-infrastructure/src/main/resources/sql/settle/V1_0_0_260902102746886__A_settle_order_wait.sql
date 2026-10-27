@@ -11,7 +11,7 @@ ALTER TABLE
   MODIFY COLUMN `settle_state` int NULL COMMENT '结算状态[1是,0否]',
   MODIFY COLUMN `settle_time` datetime NULL COMMENT '结算时间',
   MODIFY COLUMN `refund_id` bigint NULL COMMENT '售后单ID',
-  MODIFY COLUMN `refund_state` int NULL COMMENT '售后状态(对齐源 refund_state 列语义, 迁移补映射)',
+  MODIFY COLUMN `refund_state` int NULL COMMENT '售后状态',
   MODIFY COLUMN `settle_record_id` bigint NULL COMMENT '结算单ID',
   MODIFY COLUMN `refund_amount` bigint NULL COMMENT '售后金额 默认0',
   MODIFY COLUMN `settle_time_node` bigint NULL COMMENT '结算时间节点(时间戳)',

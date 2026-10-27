@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.model.dto.SettleOrder;
 import com.newzkl.platform.base.biz.order.model.req.ReverseSettleCommand;
 import com.newzkl.platform.base.biz.order.model.req.SettleOrderNodeCommand;
+import com.newzkl.platform.base.biz.order.model.req.SettleTypeListReq;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleRecordItemQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleRecordQuery;
 import com.newzkl.platform.base.biz.order.model.res.RevokeWaitSettleRes;
@@ -11,8 +12,10 @@ import com.newzkl.platform.base.biz.order.model.res.ReverseSettleRes;
 import com.newzkl.platform.base.biz.order.model.vo.ExecuteSettleRes;
 import com.newzkl.platform.base.biz.order.model.vo.RefundSettleStateVO;
 import com.newzkl.platform.base.biz.order.model.vo.SettleOrderItemVO;
+import com.newzkl.platform.base.biz.order.model.vo.SettleOrderWaitVO;
 import com.newzkl.platform.base.biz.order.model.vo.SettleRecordItemVO;
 import com.newzkl.platform.base.biz.order.model.vo.SettleRecordVO;
+import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -56,7 +59,7 @@ public interface SettleDomain {
      * @param recordType 结算单类型 (0 正常 / 1 反向)
      * @return 已存在或新建的结算单
      */
-    SettleRecordVO createEmptySettleRecord(Long supplierId, LocalDate settleDate, Integer recordType);
+    SettleRecordVO createEmptySettleRecord(Long supplierId, LocalDate settleDate, SettleEnum.RecordType recordType);
 
     /**
      * 结算指定结算单 (job ①: 结算"昨天"的结算单)
@@ -100,6 +103,14 @@ public interface SettleDomain {
      * @return 明细列表
      */
     List<SettleOrderItemVO> settleOrderItemList(Long settleOrderId);
+
+    /**
+     * 结算类型明细
+     *
+     * @param settleTypeListReq 结算单ID + 明细类型 (0 商品 / 1 运费 / 2 售后冲正)
+     * @return 结算订单行列表, 无则空列表
+     */
+    List<SettleOrderWaitVO> settleTypeList(SettleTypeListReq settleTypeListReq);
 
     /**
      * 撤销未结算待结算订单 (取消订单)

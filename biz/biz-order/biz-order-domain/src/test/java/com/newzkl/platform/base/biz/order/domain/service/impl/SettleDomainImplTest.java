@@ -1,19 +1,19 @@
 package com.newzkl.platform.base.biz.order.domain.service.impl;
 
 import com.newzkl.platform.base.biz.order.domain.adapt.api.LocalMessageApi;
+import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.SettleRepository;
+import com.newzkl.platform.base.biz.order.model.dto.OrderDTO;
 import com.newzkl.platform.base.biz.order.model.dto.SettleOrder;
 import com.newzkl.platform.base.biz.order.model.dto.SettleOrderItem;
 import com.newzkl.platform.base.biz.order.model.dto.SettleRecordDTO;
-import com.newzkl.platform.base.biz.order.model.enums.RefundSettleStateEnum;
-import com.newzkl.platform.base.biz.order.model.enums.SettleOrderNodeEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
 import com.newzkl.platform.base.biz.order.model.req.ReverseSettleCommand;
 import com.newzkl.platform.base.biz.order.model.req.SettleOrderItemCommand;
 import com.newzkl.platform.base.biz.order.model.req.SettleOrderNodeCommand;
 import com.newzkl.platform.base.biz.order.model.res.RevokeWaitSettleRes;
 import com.newzkl.platform.base.biz.order.model.res.ReverseSettleRes;
 import com.newzkl.platform.base.biz.order.model.vo.RefundSettleStateVO;
-import com.newzkl.platform.base.biz.order.model.vo.SettleRecordVO;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.SettlementConfigVO;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
@@ -43,7 +43,6 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -71,12 +70,14 @@ class SettleDomainImplTest {
     private SettleRepository settleRepository;
     @Mock
     private LocalMessageApi localMessageApi;
+    @Mock
+    private OrderRepository orderRepository;
 
     private SettleDomainImpl settleDomain;
 
     @BeforeEach
     void setUp() {
-        settleDomain = new TestableSettleDomainImpl(settleRepository, localMessageApi);
+        settleDomain = new TestableSettleDomainImpl(settleRepository, localMessageApi, orderRepository);
         when(settleRepository.settleOrderSave(any())).thenReturn(ORDER_ID);
         when(settleRepository.settleOrderItemDeleteBySource(anyLong(), anyInt(), any())).thenReturn(0);
         when(settleRepository.settleOrderItemDeleteBySku(anyLong(), anyLong())).thenReturn(1);
@@ -91,7 +92,7 @@ class SettleDomainImplTest {
         when(settleRepository.querySupplierSettlementConfig(SUPPLIER_ID)).thenReturn(config(EarningsEnum.SettleType.RECEIVE, null));
         LocalDateTime nodeTime = LocalDateTime.of(2026, 10, 21, 10, 30);
 
-        settleDomain.saveSettleOrderOnNode(nodeCommand(SettleOrderNodeEnum.RECEIVE, nodeTime, goodsItem(3000L, 2)));
+        settleDomain.saveSettleOrderOnNode(nodeCommand(SettleEnum.Node.RECEIVE, nodeTime, goodsItem(3000L, 2)));
 
         ArgumentCaptor<SettleOrder> orderCaptor = ArgumentCaptor.forClass(SettleOrder.class);
         verify(settleRepository, atLeastOnce()).settleOrderSave(orderCaptor.capture());
@@ -99,7 +100,7 @@ class SettleDomainImplTest {
         assertEquals(LocalDate.of(2026, 10, 21), saved.getSettleDate());
         assertEquals(0, saved.getSettleScene());
         assertEquals(EarningsEnum.SettleType.RECEIVE.getCode(), saved.getSettleType());
-        assertEquals(SettleOrderNodeEnum.RECEIVE.getCode(), saved.getTriggerNode());
+        assertEquals(SettleEnum.Node.RECEIVE.getCode(), saved.getTriggerNode());
         ArgumentCaptor<List<SettleOrderItem>> itemCaptor = ArgumentCaptor.forClass(List.class);
         verify(settleRepository).settleOrderItemSaveBatch(itemCaptor.capture());
         SettleOrderItem item = itemCaptor.getValue().get(0);
@@ -115,7 +116,7 @@ class SettleDomainImplTest {
         when(settleRepository.querySupplierSettlementConfig(SUPPLIER_ID)).thenReturn(config(EarningsEnum.SettleType.COMPLETE_DELAY, 7));
         LocalDateTime nodeTime = LocalDateTime.of(2026, 10, 21, 18, 0);
 
-        settleDomain.saveSettleOrderOnNode(nodeCommand(SettleOrderNodeEnum.COMPLETE, nodeTime, goodsItem(5000L, 1)));
+        settleDomain.saveSettleOrderOnNode(nodeCommand(SettleEnum.Node.COMPLETE, nodeTime, goodsItem(5000L, 1)));
 
         ArgumentCaptor<SettleOrder> orderCaptor = ArgumentCaptor.forClass(SettleOrder.class);
         verify(settleRepository, atLeastOnce()).settleOrderSave(orderCaptor.capture());
@@ -128,7 +129,7 @@ class SettleDomainImplTest {
         when(settleRepository.settleOrderByOrderScene(ORDER_NO, 0, 0L)).thenReturn(null);
         when(settleRepository.querySupplierSettlementConfig(SUPPLIER_ID)).thenReturn(config(EarningsEnum.SettleType.ORDER_SUCCESS, null));
 
-        settleDomain.saveSettleOrderOnNode(nodeCommand(SettleOrderNodeEnum.RECEIVE, LocalDateTime.now(), goodsItem(3000L, 1)));
+        settleDomain.saveSettleOrderOnNode(nodeCommand(SettleEnum.Node.RECEIVE, LocalDateTime.now(), goodsItem(3000L, 1)));
 
         ArgumentCaptor<SettleOrder> orderCaptor = ArgumentCaptor.forClass(SettleOrder.class);
         verify(settleRepository, atLeastOnce()).settleOrderSave(orderCaptor.capture());
@@ -157,8 +158,9 @@ class SettleDomainImplTest {
         record.setId(5001L);
         record.setSupplierId(SUPPLIER_ID);
         record.setCode("SETTLE-X");
-        record.setRecordType(0);
-        when(settleRepository.settleRecordBySupplierAndDate(SUPPLIER_ID, order.getSettleDate(), 0)).thenReturn(record);
+        record.setRecordType(SettleEnum.RecordType.NORMAL);
+        when(settleRepository.settleRecordBySupplierAndDate(SUPPLIER_ID, order.getSettleDate(),
+                SettleEnum.RecordType.NORMAL)).thenReturn(record);
         SettleOrderItem goods = new SettleOrderItem();
         goods.setItemSource(0);
         goods.setSpuId(SPU_ID);
@@ -219,7 +221,7 @@ class SettleDomainImplTest {
         settled.setSettleRecordId(5001L);
         when(settleRepository.settleOrderListByOrderNo(ORDER_NO)).thenReturn(List.of(settled));
         RefundSettleStateVO state = settleDomain.queryRefundSettleState(ORDER_NO, SKU_ID);
-        assertEquals(RefundSettleStateEnum.SETTLED, state.getState());
+        assertEquals(SettleEnum.State.SETTLED, state.getState());
         assertEquals(5001L, state.getSettleRecordId());
 
         SettleOrder pending = new SettleOrder();
@@ -232,7 +234,7 @@ class SettleDomainImplTest {
         item.setSkuId(SKU_ID);
         when(settleRepository.settleOrderItemList(ORDER_ID)).thenReturn(List.of(item));
         RefundSettleStateVO waitState = settleDomain.queryRefundSettleState(ORDER_NO, SKU_ID);
-        assertEquals(RefundSettleStateEnum.WAIT_SETTLE, waitState.getState());
+        assertEquals(SettleEnum.State.WAIT_SETTLE, waitState.getState());
         assertTrue(waitState.isRevocable());
     }
 
@@ -257,6 +259,78 @@ class SettleDomainImplTest {
         assertEquals(2, captor.getValue().getSettleState());
     }
 
+    @Test
+    @DisplayName("建行快照: 正向节点按交易单号回填订单主键与下单时间")
+    void forwardNodeShouldFillOrderSnapshot() {
+        when(settleRepository.settleOrderByOrderScene(ORDER_NO, 0, 0L)).thenReturn(null);
+        when(settleRepository.querySupplierSettlementConfig(SUPPLIER_ID)).thenReturn(config(EarningsEnum.SettleType.RECEIVE, null));
+        LocalDateTime orderCreateTime = LocalDateTime.of(2026, 10, 20, 8, 0);
+        OrderDTO order = new OrderDTO();
+        order.setId(ORDER_ID);
+        order.setCreateTime(orderCreateTime);
+        when(orderRepository.order(any())).thenReturn(order);
+
+        settleDomain.saveSettleOrderOnNode(nodeCommand(SettleEnum.Node.RECEIVE,
+                LocalDateTime.of(2026, 10, 21, 10, 30), goodsItem(3000L, 1)));
+
+        ArgumentCaptor<SettleOrder> captor = ArgumentCaptor.forClass(SettleOrder.class);
+        verify(settleRepository, atLeastOnce()).settleOrderSave(captor.capture());
+        SettleOrder saved = captor.getAllValues().get(0);
+        assertEquals(ORDER_ID, saved.getOrderId());
+        assertEquals(orderCreateTime, saved.getCreateOrderTime());
+    }
+
+    @Test
+    @DisplayName("快照幂等: 存量行已有快照时不再回查 order")
+    void existingSnapshotShouldSkipOrderQuery() {
+        SettleOrder exist = new SettleOrder();
+        exist.setId(ORDER_ID);
+        exist.setOrderId(8888L);
+        exist.setCreateOrderTime(LocalDateTime.of(2026, 10, 1, 9, 0));
+        exist.setSettleType(EarningsEnum.SettleType.RECEIVE.getCode());
+        exist.setSettleState(0);
+        when(settleRepository.settleOrderByOrderScene(ORDER_NO, 0, 0L)).thenReturn(exist);
+
+        settleDomain.saveSettleOrderOnNode(nodeCommand(SettleEnum.Node.RECEIVE,
+                LocalDateTime.of(2026, 10, 21, 10, 30), goodsItem(3000L, 1)));
+
+        verify(orderRepository, never()).order(any());
+    }
+
+    @Test
+    @DisplayName("快照缺失: order 查不到时不阻断建行, 两列为空")
+    void missingOrderShouldNotBlockSave() {
+        when(settleRepository.settleOrderByOrderScene(ORDER_NO, 0, 0L)).thenReturn(null);
+        when(settleRepository.querySupplierSettlementConfig(SUPPLIER_ID)).thenReturn(config(EarningsEnum.SettleType.RECEIVE, null));
+        when(orderRepository.order(any())).thenReturn(null);
+
+        settleDomain.saveSettleOrderOnNode(nodeCommand(SettleEnum.Node.RECEIVE,
+                LocalDateTime.of(2026, 10, 21, 10, 30), goodsItem(3000L, 1)));
+
+        ArgumentCaptor<SettleOrder> captor = ArgumentCaptor.forClass(SettleOrder.class);
+        verify(settleRepository, atLeastOnce()).settleOrderSave(captor.capture());
+        assertNull(captor.getAllValues().get(0).getOrderId());
+        assertNull(captor.getAllValues().get(0).getCreateOrderTime());
+    }
+
+    @Test
+    @DisplayName("反向建行: 同样回填订单快照")
+    void reverseSettleShouldFillOrderSnapshot() {
+        when(settleRepository.settleOrderByOrderScene(ORDER_NO, 1, REFUND_ID)).thenReturn(null);
+        OrderDTO order = new OrderDTO();
+        order.setId(ORDER_ID);
+        order.setCreateTime(LocalDateTime.of(2026, 10, 20, 8, 0));
+        when(orderRepository.order(any())).thenReturn(order);
+
+        settleDomain.createReverseSettle(reverseCommand(Money.of(500L)));
+
+        ArgumentCaptor<SettleOrder> captor = ArgumentCaptor.forClass(SettleOrder.class);
+        verify(settleRepository, atLeastOnce()).settleOrderSave(captor.capture());
+        SettleOrder saved = captor.getAllValues().get(0);
+        assertEquals(ORDER_ID, saved.getOrderId());
+        assertNotNull(saved.getCreateOrderTime());
+    }
+
     /**
      * 结算配置构造
      *
@@ -279,7 +353,7 @@ class SettleDomainImplTest {
      * @param item     明细
      * @return 节点入参
      */
-    private SettleOrderNodeCommand nodeCommand(SettleOrderNodeEnum node, LocalDateTime nodeTime, SettleOrderItemCommand item) {
+    private SettleOrderNodeCommand nodeCommand(SettleEnum.Node node, LocalDateTime nodeTime, SettleOrderItemCommand item) {
         SettleOrderNodeCommand command = new SettleOrderNodeCommand();
         command.setOrderNo(ORDER_NO);
         command.setSupplierId(SUPPLIER_ID);
@@ -336,8 +410,9 @@ class SettleDomainImplTest {
          */
         private int seq;
 
-        TestableSettleDomainImpl(SettleRepository settleRepository, LocalMessageApi localMessageApi) {
-            super(settleRepository, localMessageApi);
+        TestableSettleDomainImpl(SettleRepository settleRepository, LocalMessageApi localMessageApi,
+                                 OrderRepository orderRepository) {
+            super(settleRepository, localMessageApi, orderRepository);
         }
 
         @Override

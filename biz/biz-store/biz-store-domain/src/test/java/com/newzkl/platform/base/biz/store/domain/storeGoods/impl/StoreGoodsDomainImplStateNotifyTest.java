@@ -119,7 +119,7 @@ class StoreGoodsDomainImplStateNotifyTest {
     }
 
     @Test
-    @DisplayName("F3 额度不足: 抛「剩余商品位不足，请充值」且不再联动收藏(整体回滚)")
+    @DisplayName("F3 额度不足: 抛「剩余商品位不足，请充值」且不再联动收藏")
     void shouldRollbackWhenSeatNotEnough() {
         when(storeGoodsRepository.queryDistributionsList(any())).thenReturn(List.of(
                 row(SPU_DISTRIBUTION_ID, StoreGoodsEnum.Type.SPU, StoreGoodsEnum.State.UNLISTED, "39.90")));
