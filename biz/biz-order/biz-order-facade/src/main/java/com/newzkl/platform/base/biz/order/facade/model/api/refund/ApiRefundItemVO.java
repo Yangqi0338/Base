@@ -7,7 +7,7 @@ import java.io.Serializable;
 
 /**
 * 售后单明细
-* @author fang
+* @author KC
 */
 @Data
 public class ApiRefundItemVO implements Serializable {

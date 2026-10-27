@@ -59,8 +59,6 @@ public class AiVideoSettlementDomain {
     /**
      * 条件保存视频状态
      *
-     * <p>状态离开活动生成态时, 在同一事务内释放视频槽位</p>
-     *
      * @param task 新任务数据
      * @param expected 原状态
      * @return 是否由本次更新

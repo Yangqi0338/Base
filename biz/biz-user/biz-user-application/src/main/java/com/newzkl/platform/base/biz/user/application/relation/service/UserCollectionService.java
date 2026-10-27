@@ -66,7 +66,7 @@ public interface UserCollectionService {
     Page<UserCollectionDTO> getUserCollectionsPage(UserCollectionQuery query);
 
     /**
-     * 批量设置铺货收藏的有效状态(供 biz-store 选品上下架联动)
+     * 批量设置铺货收藏的有效状态(选品上下架联动)
      *
      * @param storeGoodsIds 铺货记录ID集合
      * @param valid         目标有效状态, true=有效, false=无效

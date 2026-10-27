@@ -3,10 +3,7 @@ package com.newzkl.platform.base.biz.user.domain.adapt.api;
 import com.newzkl.platform.base.biz.user.model.invite.dto.WxacodeDTO;
 
 /**
- * 微信小程序码出站端口(biz-user → 微信开放平台)
- *
- * <p>按出站调用规范: 端口落 domain {@code adapt/api}, 实现落 infrastructure
- * {@code adapt/api} 委托 {@code gateway/wechatma} 出站网关, 领域层不见 HTTP 细节。</p>
+ * 微信小程序码出站端口
  */
 public interface WxacodeApi {
 

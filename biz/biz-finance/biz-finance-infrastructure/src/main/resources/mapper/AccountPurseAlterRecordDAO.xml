@@ -2,9 +2,6 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.newzkl.platform.base.biz.finance.infrastructure.dao.AccountPurseAlterRecordDAO">
 
-    <!-- 查询客户账户变动记录 (迁移自 new-scm AccountPurseAlterRecordDAO.xml 的 queryAccountPurseAlterRecords) -->
-    <!-- 源侧 QueryResultMap 把 create_time 映射到 time, Base AccountPurseAlterRecordVO 继承 BaseRes 只有 createTime, 故改用 resultType 由驼峰自动映射 -->
-    <!-- 源侧 alter_type 单值过滤, Base Query 只有 alterTypeList, 改 in; 源侧 remarkList 过滤 Base Query 无对应字段, 已删 -->
     <select id="queryAccountPurseAlterRecords"
             resultType="com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseAlterRecordVO">
         select
@@ -41,7 +38,6 @@
         order by create_time desc
     </select>
 
-    <!-- 查询供应商结算数据 (迁移自 new-scm AccountPurseAlterRecordDAO.xml 的 querySupplierSettleData) -->
     <select id="querySupplierSettleData" resultType="com.newzkl.platform.base.common.core.model.money.Money">
         SELECT CAST(COALESCE(SUM(amount), 0) AS SIGNED)
         FROM account_purse_alter_record
@@ -49,9 +45,6 @@
         and remark = #{remark}
     </select>
 
-    <!-- 查询渠道商提现记录 (迁移自 new-scm AccountPurseAlterRecordDAO.xml 的 queryChannelRollOutRecords) -->
-    <!-- 源侧用 PageHelper startPage + buildInSQL/buildBetweenSQL 动态拼接; Base 用 MyBatis-Plus Page 分页参数 + <if> 逐字段判空 -->
-    <!-- 源侧 remarkList/auditStateList 过滤在 Base Query 无对应字段, 已删; roll_out 侧固定 audit_state=0(审核中), 语义等价 -->
     <select id="queryChannelRollOutRecords"
             resultType="com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseAlterRecordVO">
         SELECT * FROM (

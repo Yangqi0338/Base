@@ -10,10 +10,9 @@ import java.util.List;
 /**
  * 发货通知事件
  *
- * <p>plugin-openapi 的开发者回调出站体 由 {@code AbstractDeveloperNotifyConsumer} 序列化后 POST 给开发者;
- * SkuCountDTO 用本地 biz-order-model dto</p>
+ 
  *
- * @author muc_fang
+ * @author KC
  */
 @Data
 @NoArgsConstructor

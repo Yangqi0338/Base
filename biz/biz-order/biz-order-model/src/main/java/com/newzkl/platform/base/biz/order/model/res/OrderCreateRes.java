@@ -8,9 +8,9 @@ import lombok.NoArgsConstructor;
 import java.io.Serializable;
 
 /**
- * @author muc_fang
- * @Description:
- * @date 2024/1/1210:01
+ * @author KC
+ * 
+ * @date
  */
 @Data
 @NoArgsConstructor

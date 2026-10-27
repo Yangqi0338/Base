@@ -73,7 +73,7 @@ public class JacksonConfig {
     }
 
     /**
-     * JSR-310 时间格式模块 — 对齐旧线上 {@code yyyy-MM-dd HH:mm:ss} 契约, 覆盖 Boot 默认 ISO-8601
+     * JSR-310 时间格式模块 — 沿用线上 {@code yyyy-MM-dd HH:mm:ss} 契约, 覆盖 Boot 默认 ISO-8601
      *
      * @return Jackson 模块
      */

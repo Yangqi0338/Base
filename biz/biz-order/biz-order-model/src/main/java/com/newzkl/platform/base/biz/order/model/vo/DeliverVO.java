@@ -7,7 +7,7 @@ import java.util.List;
 
 /**
  * 发货单
- * @author fang
+ * @author KC
  */
 @Data
 public class DeliverVO extends BaseRes {

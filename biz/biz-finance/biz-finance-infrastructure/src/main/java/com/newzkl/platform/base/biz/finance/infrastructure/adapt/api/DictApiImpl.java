@@ -70,7 +70,7 @@ public class DictApiImpl implements DictApi {
     /**
      * 查询订单配置
      *
-     * <p>字典值缺失 / JSON 非法时返回全默认对象; 旧字典行没有 {@code rechargeMinAmount}/
+     * <p>字典值缺失 / JSON 非法时返回全默认对象; 字典行没有 {@code rechargeMinAmount}/
      * {@code rechargeMaxAmount} 两键时分别回填默认 100 分 (1 元) / 10000000 分 (100000 元) ——
      * 充值入口据此做单笔上下限校验, 不能让 null 流到比较处。</p>
      *

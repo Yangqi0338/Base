@@ -3,9 +3,9 @@ package com.newzkl.platform.base.biz.order.model.res;
 import lombok.Data;
 
 /**
- * @author muc_fang
- * @Description: 订单商品发货信息
- * @date 2023/5/914:58
+ * @author KC
+ *  订单商品发货信息
+ * @date
  */
 @Data
 public class AlreadyDeliverRes {

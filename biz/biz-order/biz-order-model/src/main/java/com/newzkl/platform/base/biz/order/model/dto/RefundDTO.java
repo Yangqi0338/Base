@@ -26,7 +26,7 @@ import java.util.stream.Collectors;
 
 /**
 * 售后单
-* @author fang
+* @author KC
 */
 @Data
 public class RefundDTO extends BaseDTO {
@@ -264,7 +264,6 @@ public class RefundDTO extends BaseDTO {
 			refundItem.setSupplierReverseAmount(Money.of(goodsLineCents[i]));
 		}
 		this.orderType = orderRes.getOrderType();
-		// SpuOrder 层折叠: order 表已不冗余 spu_channel_type, 改从 sku 订单取(售后单为单 SPU, 各 sku 一致)
 		this.spuChannelType = orderRes.getSkuOrderList().get(0).getSpuInfo().getChannelType();
 		this.platformType = orderRes.getMainSpuInfo() == null ? null : orderRes.getMainSpuInfo().getPlatformType();
 		this.storeId = orderRes.getStoreId();

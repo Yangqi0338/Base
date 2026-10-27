@@ -21,7 +21,6 @@
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>ddd-infrastructure</artifactId>
         </dependency>
-        <!-- 跨域出站: OrderPayApi 经 PayFacade 调财务域支付能力 (只依赖 facade 契约, 不碰 biz-finance 内部) -->
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>biz-finance-facade</artifactId>

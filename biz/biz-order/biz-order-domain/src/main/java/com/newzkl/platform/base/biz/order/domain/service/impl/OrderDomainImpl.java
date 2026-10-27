@@ -57,9 +57,9 @@ import java.util.stream.Collectors;
 import static com.baomidou.mybatisplus.extension.ddl.DdlScriptErrorHandler.PrintlnLogErrorHandler.log;
 
 /**
- * @author muc_fang
- * @Description:
- * @date 2024/3/129:35
+ * @author KC
+ * 
+ * @date
  */
 @Service
 @RequiredArgsConstructor
@@ -124,7 +124,7 @@ public class OrderDomainImpl implements OrderDomain {
         List<SkuOrderDTO> skuOrderDTOList;
         if(ObjectUtil.isEmpty(deliverCommand.getDeliverItemCommandList())){
             //整单发货, 订单发货信息查询. 发货参数赋值为指定发货参数
-            // D8 fix: 查询时排除CLOSE状态SKU, 避免给已关闭SKU发货
+            // 查询时排除CLOSE状态SKU, 避免给已关闭SKU发货
             SkuOrderQuery tempQuery = new SkuOrderQuery();
             tempQuery.setOrderNo(orderNo);
             tempQuery.setOrderStateList(List.of(
@@ -138,7 +138,7 @@ public class OrderDomainImpl implements OrderDomain {
             List<DeliverItemCommand> deliverItemList = TransferUtils.transfers(alreadyDeliverResList, alreadyDeliverRes -> {
                 DeliverItemCommand deliverItemCommand = new DeliverItemCommand();
                 deliverItemCommand.setSkuId(alreadyDeliverRes.getSkuId());
-                // D8 fix: 可发量 = 购买数 - 已发 - 售后中 - 已退
+                // 可发量 = 购买数 - 已发 - 售后中 - 已退
                 deliverItemCommand.setCount(calculateAvailableCount(alreadyDeliverRes));
                 return deliverItemCommand;
             });
@@ -147,7 +147,7 @@ public class OrderDomainImpl implements OrderDomain {
         } else {
             //拆单发货
             List<Long> skuIds = deliverCommand.getDeliverItemCommandList().stream().map(DeliverItemCommand::getSkuId).collect(Collectors.toList());
-            // D8 fix: 查询时排除CLOSE状态
+            // 查询时排除CLOSE状态
             SkuOrderQuery tempQuery = new SkuOrderQuery();
             tempQuery.setOrderNo(orderNo);
             tempQuery.setSkuIdList(skuIds);
@@ -247,7 +247,7 @@ public class OrderDomainImpl implements OrderDomain {
         }
         ThrowsException.isTrue(order.getOrderState() != OrderEnum.State.WAIT_RECEIVE, BaseErrorCode.PARAM, "订单状态非可收货状态:" + orderNo);
         if (ObjectUtil.isEmpty(skuOrderNoList)) {
-            // D7 fix: 只查待收货SKU, 排除已关闭SKU (CLOSE状态会导致批更新匹配失败)
+            // 只查待收货SKU, 排除已关闭SKU (CLOSE状态会导致批更新匹配失败)
             SkuOrderQuery tempQuery = new SkuOrderQuery();
             tempQuery.setOrderNo(order.getOrderNo());
             tempQuery.setOrderStateList(List.of(OrderEnum.State.WAIT_RECEIVE));
@@ -265,7 +265,6 @@ public class OrderDomainImpl implements OrderDomain {
         SkuOrderQuery skuOrderQuery = new SkuOrderQuery();
         skuOrderQuery.setSkuOrderNoList(skuOrderNoList);
         List<SkuOrderDTO> skuOrderVOList = orderRepository.skuOrderList(skuOrderQuery).getRecords();
-        // SpuOrder 层折叠: 渠道类型原落 spu_order, 现落 sku_order 的 SPU 快照, 取首个 sku 判定
         if (ObjectUtil.isNotEmpty(skuOrderVOList) && SpuEnum.ChannelType.SELECTION == channelTypeOf(skuOrderVOList)) {
             //准备结算信息
             for (SkuOrderDTO skuOrderVO : skuOrderVOList) {
@@ -323,7 +322,6 @@ public class OrderDomainImpl implements OrderDomain {
         SkuOrderQuery skuOrderQuery = new SkuOrderQuery();
         skuOrderQuery.setSkuOrderNoList(skuOrderNoList);
         List<SkuOrderDTO> skuOrderVOList = orderRepository.skuOrderList(skuOrderQuery).getRecords();
-        // SpuOrder 层折叠: 渠道类型原落 spu_order, 现落 sku_order 的 SPU 快照, 取首个 sku 判定
         if (ObjectUtil.isNotEmpty(skuOrderVOList) && SpuEnum.ChannelType.SELECTION == channelTypeOf(skuOrderVOList)) {
             //准备结算信息
             for (SkuOrderDTO skuOrderVO : skuOrderVOList) {
@@ -345,7 +343,6 @@ public class OrderDomainImpl implements OrderDomain {
                     }
                 }
                 //触发分润
-                // 迁移: 原 domain 拼 core-mq 常量 Tag.EARNING 违依赖硬线, tag 拼接下沉 infra, domain 传业务ID
                 localMessageApi.wakeUpEarningMessage(skuOrderVO.getId());
             }
             //修改结算状态
@@ -391,7 +388,6 @@ public class OrderDomainImpl implements OrderDomain {
         }
         Set<OrderEnum.State> allowModifyStates = OrderEnum.State.getMemberCancelOrderStates();
         ThrowsException.isFalse(allowModifyStates.contains(orderRes.getOrderState()), BaseErrorCode.CUSTOM, "仅能取消未支付的订单！");
-        // SpuOrder 层折叠: ext 落 order 表 JSON 列, 直接传对象不再 toJSONString
         OrderExt updateOrderExt = Optional.ofNullable(cancelReason)
                 .filter(StrUtil::isNotEmpty)
                 .map(reason -> {
@@ -418,7 +414,6 @@ public class OrderDomainImpl implements OrderDomain {
         }
         Set<OrderEnum.State> allowModifyStates = OrderEnum.State.getChannelCancelOrderStates();
         ThrowsException.isFalse(allowModifyStates.contains(orderRes.getOrderState()), BaseErrorCode.CUSTOM, "仅能取消未支付的订单！");
-        // SpuOrder 层折叠: ext 落 order 表 JSON 列, 直接传对象不再 toJSONString
         OrderExt updateOrderExt = Optional.ofNullable(cancelReason)
                 .filter(StrUtil::isNotEmpty)
                 .map(reason -> {
@@ -437,7 +432,6 @@ public class OrderDomainImpl implements OrderDomain {
 //            sellAfterRefundReq.setSellAfterOrderNo(orderNo);
             MemberRefundRes memberRefundRes = balancePayApi.sellAfterRefund(sellAfterRefundReq);
             if (StrUtil.isNotBlank(memberRefundRes.getRefundWarnMsg())) {
-                // 迁移: Base PlatformException 仅 (ErrorCode, String...) 构造, 去掉 WIP 臆造的 boolean 告警标记入参
                 ThrowsException.exception(OrderErrorCode.REFUND_FAIL, memberRefundRes.getRefundWarnMsg());
             }
         }
@@ -476,7 +470,7 @@ public class OrderDomainImpl implements OrderDomain {
     /**
      * 触发订单状态同步
      *
-     * <p>SpuOrder 层折叠: 原中间的 spuOrderId 参数删除, 子层唯一为 sku_order</p>
+     * 
      *
      * @param orderNoList    交易单ID列表, 可为 null
      * @param skuOrderNoList SKU订单ID列表, 可为 null
@@ -688,7 +682,6 @@ public class OrderDomainImpl implements OrderDomain {
         OrderGoodsCheckV2Res checkResData = checkResult.getData();
 
         // 4. 校验商品信息（SPU存在性 + 外部商品限制）
-        // SpuOrder 层折叠: spuId 原取自 spu_order, 现按 sku_order 的 spuId 去重
         List<Long> spuIdList = skuOrderList.stream().map(SkuOrderVO::getSpuId).distinct().collect(Collectors.toList());
         ThrowsException.isTrue(CollUtil.isEmpty(spuIdList), OrderErrorCode.SHIP_CHANGE_GOODS_EMPTY);
 
@@ -707,7 +700,7 @@ public class OrderDomainImpl implements OrderDomain {
     /**
      * 校验运费是否变动（独立封装，便于两处复用）
      *
-     * <p>SpuOrder 层折叠: 运费只落同 spu 首个 sku, 故按 sku 侧 spuId 分组求和 = 原 spu 级运费</p>
+     * 
      */
     @Override
     public void validateFreightUnchanged(OrderRes orderRes, Map<Long, Money> goodsFreight) {
@@ -819,7 +812,6 @@ public class OrderDomainImpl implements OrderDomain {
 
     @Override
     public Map<Long, List<DeliverVO>> orderDeliverInfo(String orderNo) {
-        // 迁移: 原 domain 直连 deliverDAO 违依赖硬线, 查询下沉 infra, domain 直调 repository
         List<DeliverVO> deliverVOS = orderRepository.deliverListByOrderNo(orderNo);
         //组装数据
         Map<Long, List<DeliverVO>> deliverVOList = new HashMap<>();
@@ -936,12 +928,10 @@ public class OrderDomainImpl implements OrderDomain {
         Map<Long, Money> goodsFreight = calculateFreight(freightCommands);
 
         // 获取渠道商当前服务费比例
-        // 迁移(Q2): 缓存移交 infra(@Cacheable), domain 直调 repository, 不碰 redisClient
         ChannelNowServiceFeeRes channelNowServiceFee = channelApi.queryNowServiceFee(goodsInfo.get(0).getChannelId());
         Long orderId = SnowflakeGenerator.getSnowflakeId();
         String orderNo = BusinessCodeUtil.generate(BusinessType.ORDER);
         List<SkuOrderVO> skuOrderList = new ArrayList<>();
-        // SpuOrder 层折叠: 运费原落 spu_order, 现落同 spu 首个 sku, 避免多 sku 重复累加
         Set<Long> freightFilledSpuId = new HashSet<>();
         LocalDateTime now = LocalDateTime.now();
         // 构建订单数据
@@ -950,7 +940,6 @@ public class OrderDomainImpl implements OrderDomain {
         }
         for (StoreGoodsDetailRpcVO orderGoodsInfoVO : goodsInfo) {
             Long spuId = resolveSpuId(orderGoodsInfoVO);
-            // 迁移(Q2): settleOrderType 缓存移交 infra(@Cacheable), domain 直调 repository
             EarningsEnum.SettleType settleOrderType = supplierApi.settleOrderType(orderGoodsInfoVO.getSupplierId());
             SkuOrderVO skuOrder = buildSkuOrder(orderGoodsInfoVO, orderNo, channelNowServiceFee, settleOrderType, now);
             if (freightFilledSpuId.add(spuId)) {

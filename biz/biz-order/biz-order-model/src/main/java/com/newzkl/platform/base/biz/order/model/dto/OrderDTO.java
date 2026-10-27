@@ -27,7 +27,7 @@ import java.util.Objects;
 
 /**
 * 交易单
-* @author fang
+* @author KC
 */
 @Data
 public class OrderDTO extends BaseDTO {
@@ -156,7 +156,7 @@ public class OrderDTO extends BaseDTO {
 	 * 初始化
      * @param orderCreateCommand 建单命令
      * @param orderId 交易单ID
-     * @param skuOrderAmount sku 订单明细(SpuOrder 层折叠后金额汇总源改 sku 级)
+     * @param skuOrderAmount sku 订单明细(金额汇总源为 sku 级)
      */
 	public void init(OrderCreateCommand orderCreateCommand, Long orderId, List<SkuOrderVO> skuOrderAmount) {
 		this.id = orderId;

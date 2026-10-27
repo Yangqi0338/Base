@@ -17,9 +17,6 @@ import java.util.stream.Collectors;
 /**
  * 用户个人主页应用服务实现
  *
- * <p>串行编排: 会员资料(biz-account) → 关注三项(本域) → 获赞数(本域) → 门店 + 门店随机铺货
- * (biz-store / biz-market), 全部跨域调用经本域出站端口。</p>
- *
  * @author KC
  */
 @Slf4j
@@ -42,7 +39,7 @@ public class UserHomePageServiceImpl implements UserHomePageService {
         res.setIsFollowed(false);
         res.setLikeCount(0);
 
-        // 1. 会员资料 (biz-account)
+        // 1. 会员资料
         MemberBriefVO member = memberBriefApi.memberBrief(userId);
         if (member != null) {
             res.setNickname(member.getNickname());
@@ -60,7 +57,7 @@ public class UserHomePageServiceImpl implements UserHomePageService {
         // 3. 获赞数 (本域) todo 暂无
         res.setLikeCount(0);
 
-        // 4. 门店 + 门店随机铺货 (biz-store / biz-market)
+        // 4. 门店 + 门店随机铺货
         StoreBriefVO store = storeBriefApi.storeByChannelId(userId);
         if (store == null || store.getId() == null) {
             return res;

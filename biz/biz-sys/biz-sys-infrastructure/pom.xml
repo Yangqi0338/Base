@@ -21,12 +21,12 @@
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>ddd-infrastructure</artifactId>
         </dependency>
-        <!-- 迁移补充: 仓储实现使用 TransferUtils (core-utils 为 common 基础模块) -->
+        <!-- 对象转换工具 -->
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>core-utils</artifactId>
         </dependency>
-        <!-- 迁移补充: 项目意向态(isInterest/interestNum)存 Redis, 需 RedisUtil (core-redis) -->
+        <!-- 项目意向态缓存 -->
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>core-redis</artifactId>
@@ -39,7 +39,6 @@
     </dependencies>
     <build>
         <plugins>
-            <!-- 迁移补充: Mockito(ByteBuddy) 在本 JDK 需显式允许自挂载 agent, 否则 mock 初始化失败 -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>

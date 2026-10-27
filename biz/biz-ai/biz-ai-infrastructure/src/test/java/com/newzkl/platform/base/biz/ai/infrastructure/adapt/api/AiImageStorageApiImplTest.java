@@ -35,9 +35,10 @@ import static org.junit.jupiter.api.Assertions.fail;
  *
  * <p>会真实联网下载并真实上传到平台七牛空间, 上传对象落在 {@code ai/image/test-*} 目录下便于清理;
  * 源图片地址可用 {@code -Dqiniu.test.source-url=xxx} 覆盖，
- * 联网测试需显式设置 {@code -Dqiniu.test.enabled=true}，不启动 Spring、不加载 Nacos</p>
+ * 联网测试需显式设置 {@code -Dqiniu.test.enabled=true}，不启动 Spring</p>
  *
- * @author Reach
+ * @author KC
+ * @date
  */
 class AiImageStorageApiImplTest {
 

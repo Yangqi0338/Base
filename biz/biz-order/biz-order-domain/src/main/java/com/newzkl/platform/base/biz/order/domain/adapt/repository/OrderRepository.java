@@ -25,7 +25,7 @@ import java.util.Map;
 
 /**
 * 订单
-* @author fang
+* @author KC
 */
 public interface OrderRepository {
     /**
@@ -83,7 +83,7 @@ public interface OrderRepository {
     /**
      * 批量修改订单状态
      *
-     * <p>SpuOrder 层折叠: 原 spu_order_ext 写入合并进本方法, orderExt 为空则不更新该列</p>
+     * 
      *
      * @param orderNoList 交易单ID列表
      * @param sourceState 原状态
@@ -229,11 +229,11 @@ public interface OrderRepository {
     /**
      * 回填订单链上存证三字段 (上链成功后置, 幂等)
      *
-     * <p>由存证插件节点 handler 在 onSuccess 中调用, 与存证记录置 SUCCESS 同事务;
-     * 重试会重复进入, 实现幂等(at-least-once); chainTxHash 伪存证为 null, 显式置空</p>
+     * <p>由存证插件节点 handler 在 onSuccess 中调用; 重试会重复进入, 实现幂等(至少一次);
+     * chainTxHash 伪存证为 null, 显式置空</p>
      *
      * @param orderId 订单主键 (存证 bizNo)
-     * @param state 存证状态 (与存证记录表 evidence_state 同值域)
+     * @param state 存证状态
      * @param evidenceNo 存证编号
      * @param chainTxHash 链上交易 hash (可为 null)
      * @return 更新行数 (订单不存在为 0)

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<!-- 迁移自 new-scm/scm-sale SettleRecordItemDAO.xml, where 字段与 Base SettleRecordItemPageReq 一一对应 -->
+
 <mapper namespace="com.newzkl.platform.base.biz.order.infrastructure.dao.settle.SettleRecordItemDAO">
 
-    <!-- 查询条件已迁移至 SettleRecordItemDAO.getLw(SettleRecordItemQuery); 计数走 MP selectCount(getLw) -->
+    
 
 </mapper>

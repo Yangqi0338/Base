@@ -16,8 +16,7 @@ import java.util.Map;
 /**
  * 订单facade
  *
- * @author niu
- * @description: 订单facade
+ * @author KC
  * @date
  */
 public interface OrderFacade {

@@ -9,7 +9,7 @@ import org.apache.ibatis.annotations.Mapper;
 /**
  * 结算记录明细表 DAO
  *
- * @author fang
+ * @author KC
  */
 @Mapper
 public interface SettleRecordItemDAO extends BaseMapper<SettleRecordItemDO> {

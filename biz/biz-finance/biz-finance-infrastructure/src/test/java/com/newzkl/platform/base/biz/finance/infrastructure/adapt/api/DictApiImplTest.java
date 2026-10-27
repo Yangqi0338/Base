@@ -18,7 +18,7 @@ import static org.mockito.Mockito.when;
  * 字典订单配置读取测试
  *
  * <p>充值单笔上下限从字典 {@code ORDER_CONFIG} (1002) 的 {@code rechargeMinAmount}/
- * {@code rechargeMaxAmount} 读取, <b>字典单位分</b> (100 = 1 元); 旧字典缺键或值损坏时回退
+ * {@code rechargeMaxAmount} 读取, <b>字典单位分</b> (100 = 1 元); 字典缺键或值损坏时回退
  * 默认 100 / 10000000 分 (1 / 100000 元), 不得让 null 流到校验比较处。</p>
  *
  * @author KC

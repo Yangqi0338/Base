@@ -17,6 +17,10 @@ public interface SettleOrderDAO extends BaseMapper<SettleOrderDO> {
     /**
      * 构建待结算订单查询条件
      *
+     * <p>【NOTE】{@code settleRecordId} 为结算类型明细复用本查询而增强: 为空不拼接条件,
+     * 旧调用行为不变; 传值时按结算单归集正反向行。改动此处须同时核对
+     * {@code SettleRepositoryImpl#settleTypeList} 的复用口径。</p>
+     *
      * @param query 查询条件
      * @return 查询包装器
      */

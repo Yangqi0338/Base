@@ -10,7 +10,7 @@ import java.util.List;
 
 /**
 * SKU信息
-* @author fang
+* @author KC
 */
 @Data
 public class ApiSkuOrderVO  implements Serializable {

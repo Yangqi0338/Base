@@ -8,7 +8,7 @@ import lombok.Data;
 /**
  * 结算记录明细 (按结算类型 × SPU 汇总)
  *
- * @author fang
+ * @author KC
  */
 @Data
 public class SettleRecordItemDTO extends BaseDTO {

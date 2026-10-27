@@ -19,12 +19,12 @@ import java.time.format.DateTimeFormatter;
  *
  * <p>Spring Boot 默认 {@code JavaTimeModule} 输出 ISO-8601 ({@code 2026-08-29T11:13:53}),
  * 与前端既有契约 ({@code yyyy-MM-dd HH:mm:ss}) 不符。本模块覆写三类时间的 ser/deser,
- * 格式与旧线上 {@code ScmTimeModule} 逐字对齐</p>
+ * 格式统一为 {@code yyyy-MM-dd HH:mm:ss}</p>
  *
  * <p>落 core-model 是因为两个边界共用同一格式: Web 出入参 (由 {@code JacksonConfig} 注册) 与
  * DB JSON 列 (由 {@code JsonColumnObjectMapper} 注册)。JSON 列同用此格式的理由:
- * 旧库 JSON 列由 fastjson {@code JSON.toJSONString} 写出, LocalDateTime 正是
- * {@code yyyy-MM-dd HH:mm:ss}, 换 ISO 解析器会让迁移过来的存量行整片读成 null</p>
+ * 存量 JSON 列由 fastjson {@code JSON.toJSONString} 写出, LocalDateTime 正是
+ * {@code yyyy-MM-dd HH:mm:ss}, 换 ISO 解析器会整片读成 null</p>
  *
  * @author KC
  */

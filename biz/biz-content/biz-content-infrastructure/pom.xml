@@ -21,12 +21,10 @@
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>ddd-infrastructure</artifactId>
         </dependency>
-        <!-- 迁移补充: 项目案例跨域回填省市区名, 经 RegionFacade 消费 biz-sys 区域能力 -->
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>biz-sys-facade</artifactId>
         </dependency>
-        <!-- 跨域出站: OperatorApi 经 OperatorFacade 调账户域运营商能力 (只依赖 facade 契约, 不碰 biz-account 内部) -->
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>biz-account-facade</artifactId>
@@ -35,17 +33,14 @@
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>biz-user-facade</artifactId>
         </dependency>
-        <!-- 跨域出站: 素材业务列表/短视频绑定经 ISpuFacade 读 goods 域 SPU (只依赖 facade 契约) -->
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>biz-goods-facade</artifactId>
         </dependency>
-        <!-- 本域对外发布契约: 素材文件回读经 MaterialFileFacade 供他域消费 -->
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>biz-content-facade</artifactId>
         </dependency>
-        <!-- 素材文件回读校验: 七牛对象存储 SDK (版本由 Base 父 pom 管理) -->
         <dependency>
             <groupId>com.qiniu</groupId>
             <artifactId>qiniu-java-sdk</artifactId>

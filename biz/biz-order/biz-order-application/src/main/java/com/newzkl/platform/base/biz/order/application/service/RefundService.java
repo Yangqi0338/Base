@@ -6,9 +6,9 @@ import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 
 /**
- * @author muc_fang
- * @Description:
- * @date 2023/12/811:16
+ * @author KC
+ * 
+ * @date
  */
 public interface RefundService {
     /**

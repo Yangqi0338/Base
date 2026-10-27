@@ -7,7 +7,7 @@ import java.io.Serializable;
 
 /**
  * 退货地址信息
- * @author muc_fang
+ * @author KC
  */
 @Data
 public class ApiRefundFreightAddressVO implements Serializable {

@@ -4,7 +4,7 @@ import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.Data;
 
 /**
- * SPU 维度售后统计(替 SpuRefundRes, SpuOrder 层折叠后按 order + spu 聚合)
+ * SPU 维度售后统计
  *
  * @author KC
  */

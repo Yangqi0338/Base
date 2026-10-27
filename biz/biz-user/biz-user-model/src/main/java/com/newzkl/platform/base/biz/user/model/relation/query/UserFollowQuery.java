@@ -9,8 +9,6 @@ import java.util.List;
 /**
  * 用户关注列表分页查询请求
  *
- * <p>TODO[future-common] study 子域迁移后，评估是否统一至共享内核。</p>
- *
  * @author sijiwang
  */
 @EqualsAndHashCode(callSuper = true)

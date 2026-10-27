@@ -6,7 +6,7 @@ import lombok.EqualsAndHashCode;
 import jakarta.validation.constraints.NotNull;
 
 /**
- * @Description: C端消费者发起支付请求对象
+ *  C端消费者发起支付请求对象
  * @Author: sijiwang
  * @Date: 2025/10/24
  */

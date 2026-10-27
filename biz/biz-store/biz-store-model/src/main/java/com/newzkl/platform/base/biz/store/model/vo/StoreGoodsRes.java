@@ -26,7 +26,7 @@ public class StoreGoodsRes extends BaseRes {
     private Long goodsId;
 
     /**
-     * spu.id
+     * 商品ID
      */
     private Long spuId;
     /**

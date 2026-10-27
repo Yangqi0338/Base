@@ -8,7 +8,7 @@ import java.util.List;
 
 /**
  * 订单金额归类值对象(与 order/sku_order 金额列逐字段同名对应, 转换走 BeanCopy)
- * @author fang
+ * @author KC
  */
 @Data
 public class OrderAmountVO implements Serializable {

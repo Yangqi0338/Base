@@ -100,8 +100,7 @@ public class UserCollectionRepositoryImpl extends RepositorySupport implements U
         if (CollUtil.isEmpty(storeGoodsIds) || isValid == null) {
             return false;
         }
-        // 上下架联动按铺货ID批量置收藏有效性: 一次条件更新 store_goods_id IN (...),
-        // 不按用户过滤(同一铺货的所有收藏人同步失效/恢复)
+        // 上下架联动按铺货ID批量置收藏有效性, 不按用户过滤(同一铺货的所有收藏人同步失效/恢复)
         BaseLambdaQueryWrapper<UserCollectionDO> lw = new BaseLambdaQueryWrapper<>(UserCollectionDO.class);
         lw.notEmptyIn(UserCollectionDO::getStoreGoodsId, storeGoodsIds);
         BaseLambdaUpdateWrapper<UserCollectionDO> updateWrapper = lw.toUpdate();

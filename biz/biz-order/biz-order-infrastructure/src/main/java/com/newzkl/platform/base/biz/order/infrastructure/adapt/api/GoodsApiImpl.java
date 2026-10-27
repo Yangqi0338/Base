@@ -67,7 +67,6 @@ public class GoodsApiImpl implements GoodsApi {
     @Override
     public List<ApiSpuVO> apiSpuVOList(Long accountId, List<Long> spuIdList) {
         // 2026-09-15 接通: biz-goods ISpuFacade#spu 已迁 SPU 级装配 (SpuProvider),
-        // 其内部 resetQueryList() 走不分页; accountId 参数字段保留契约, 与 new-scm 一致不参与查询
         SpuQuery spuQuery = new SpuQuery();
         spuQuery.setIdList(spuIdList);
         return spuFacade.spu(spuQuery);

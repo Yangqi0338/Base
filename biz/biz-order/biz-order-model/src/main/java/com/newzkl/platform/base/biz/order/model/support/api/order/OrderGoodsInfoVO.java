@@ -8,7 +8,7 @@ import java.io.Serializable;
 import java.math.BigDecimal;
 
 /**
- * @Description: 订单商品信息
+ *  订单商品信息
  * @Author: niu
  * @Date: 2022/4/22 17:06
  */

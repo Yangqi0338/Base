@@ -21,9 +21,9 @@ import org.springframework.web.bind.annotation.RestController;
  * 交易-结算单
  *
  * <p>9402 重构后: 结算单按"供应商 × 归属日期"归档, 明细按结算类型×SPU 汇总;
- * 原 settleTypeList 端点已删除 (SKU 级明细改查 {@code settle_order_item})。</p>
+ * settleTypeList 已按快照口径恢复, 数据源为 settle_order 行内 JSON 明细。</p>
  *
- * @author fang
+ * @author KC
  */
 @RestController
 @RequestMapping("/sale/settle")

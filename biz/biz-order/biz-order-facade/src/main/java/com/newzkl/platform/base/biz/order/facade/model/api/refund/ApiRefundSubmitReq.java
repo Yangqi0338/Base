@@ -12,7 +12,7 @@ import java.util.List;
 
 /**
  * 售后提交参数
- * @author muc_fang
+ * @author KC
  */
 @Data
 public class ApiRefundSubmitReq  implements Serializable {

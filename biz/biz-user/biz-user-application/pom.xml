@@ -21,17 +21,17 @@
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>biz-user-domain</artifactId>
         </dependency>
-        <!-- 任务进度事件投递: 本地消息表 (LocalMessageDomain) + MQ Tag 常量 -->
+        <!-- 任务进度事件投递 -->
         <dependency>
             <groupId>com.newzkl.platform.Base.core</groupId>
             <artifactId>core-mq-domain</artifactId>
         </dependency>
-        <!-- 礼包预单缓存: RedisUtil (30 分钟预单 TTL) -->
+        <!-- 礼包预单缓存 -->
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>core-redis</artifactId>
         </dependency>
-        <!-- 礼包 Facade provider: @DubboService (dubbo-spring-boot-starter 经 ddd-infrastructure 传递) -->
+        <!-- 礼包 Facade provider -->
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>ddd-infrastructure</artifactId>
@@ -47,7 +47,6 @@
 
     <build>
         <plugins>
-            <!-- Mockito(ByteBuddy) 在本 JDK 需显式允许自挂载 agent, 否则 mock 初始化失败 -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>

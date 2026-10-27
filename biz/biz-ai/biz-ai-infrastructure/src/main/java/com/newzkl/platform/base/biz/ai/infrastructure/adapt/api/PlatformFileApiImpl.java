@@ -11,10 +11,7 @@ import org.springframework.stereotype.Component;
 /**
  * 平台存储文件回读端口实现
  *
- * <p>素材库已迁至 content 域, 本类只做跨域适配: 经 {@code MaterialFileFacade} 取素材域回读结果,
- * 映射为本域 {@code PlatformFileMeta}; 跨域仅在此触碰 content 域 facade</p>
- *
- * @author Reach
+ * @author KC
  */
 @Component
 public class PlatformFileApiImpl implements PlatformFileApi {

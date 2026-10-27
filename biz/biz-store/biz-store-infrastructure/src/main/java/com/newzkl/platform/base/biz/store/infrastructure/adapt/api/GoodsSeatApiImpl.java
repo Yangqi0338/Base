@@ -17,9 +17,6 @@ import java.util.List;
 /**
  * {@link GoodsSeatApi} 的跨域实现
  *
- * <p>经 {@code GoodsSeatFacade} 调 biz-finance 的商品位能力。Base 当前为单体,
- * facade 实现与本类同上下文, 直接按接口注入即可; 将来拆服务时改为远程 consumer, 本类与领域层零改动。</p>
- *
  * @author KC
  */
 @Component("storeGoodsSeatApi")
@@ -42,9 +39,7 @@ public class GoodsSeatApiImpl implements GoodsSeatApi {
     }
 
     /**
-     * 查渠道商 GOODS_SEAT 钱包账户: amount 为剩余席位, total_amount 为累计入账席位
-     *
-     * <p>商品位 1 分 = 1 席, 直接取分值为个数; 多行求和兜住历史重复开户</p>
+     * 查渠道商商品位账户余额
      *
      * @param channelId 渠道商账号ID
      * @return 席位快照, 恒非 null

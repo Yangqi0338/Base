@@ -7,7 +7,7 @@ import com.newzkl.platform.base.biz.account.facade.model.PackGoodsSaveDTO;
 /**
  * 入会礼包商品对外契约 (inbound provider)
  *
- * <p>入会礼包按业务概念归属 biz-user (与 Level/ShipAddress 同域, slug 10 概念订正)。
+ * <p>入会礼包按业务概念归属 biz-user (与 Level/ShipAddress 同域)。
  * 消费方 = biz-account 的 {@code PackGoodsApi} (出站端口), 由入口 starter 侧远程
  * consumer 接线覆盖其默认兜底。签名对齐 biz-account {@code PackGoodsApi.save/findByQuery}。</p>
  *

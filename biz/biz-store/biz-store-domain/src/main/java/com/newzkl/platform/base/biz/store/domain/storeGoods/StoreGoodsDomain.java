@@ -137,13 +137,13 @@ public interface StoreGoodsDomain {
      *
      * <p>上架态或不含虚拟销量的真实销量 sell_num>0 时拒绝</p>
      *
-     * @param goodsId   spu.id
+     * @param goodsId   商品ID
      * @param channelId 渠道商账号ID
      */
     void cancelSelected(Long goodsId, Long channelId);
 
     /**
-     * 样板店商品复制上架(slug 71 useStyle 选品)
+     * 样板店商品复制上架
      *
      * @param modelShopChannelId 样板店所属渠道商账号ID
      * @param channelId          目标渠道商账号ID

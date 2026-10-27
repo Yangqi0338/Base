@@ -13,9 +13,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * @author muc_fang
- * @Description: 发货实体
- * @date 2023/12/713:46
+ * @author KC
+ *  发货实体
+ * @date
  */
 @Data
 public class Deliver {

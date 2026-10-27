@@ -15,9 +15,6 @@ import java.util.List;
 /**
  * 素材库跨域服务实现
  *
- * <p>素材库对外发布入口, 复用域内 {@code MaterialFileApi} 的存储回读能力,
- * 将域内回读结果收敛为跨域契约视图输出; 已登记来源业务号直接读素材仓储端口</p>
- *
  * @author Reach
  */
 @Component

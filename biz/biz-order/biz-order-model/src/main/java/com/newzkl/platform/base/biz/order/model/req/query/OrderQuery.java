@@ -10,8 +10,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
-* 订单(SpuOrder 层折叠后, 合并原 SpuOrderQuery 字段, 语义 order 级)
-* @author fang
+* 订单
+* @author KC
 */
 @Data
 public class OrderQuery extends BizPageQuery {
@@ -66,7 +66,7 @@ public class OrderQuery extends BizPageQuery {
         this.orderStateList = doWrapperList(this.orderStateList, orderState);
     }
 
-    // ===== SpuOrder 层折叠合并字段(语义 order 级) =====
+    // ===== 语义 order 级字段 =====
     /**
      * SKU_ID集合
      */

@@ -29,11 +29,10 @@ public interface GoodsSeatFacade {
     void goodsAuditFailAddGoodsSeat(SupplierGoodsSeatRpcReq req);
 
     /**
-     * 渠道商使用样板店样式时扣减商品位(slug 71 useStyle 选品直接上架)
+     * 渠道商使用样板店样式时扣减商品位 (选品直接上架)
      *
      * <p>从渠道商商品位额度扣 num, 记一条 GOODS_POSITION_SUB 变动,
-     * 以 {@code joinRecordKey=styleCode} 关联样式。额度不足抛 PARAM「剩余商品位不足，请充值」,
-     * 调用方同事务整体回滚</p>
+     * 以样式编码关联。额度不足抛 PARAM「剩余商品位不足，请充值」</p>
      *
      * @param req 扣减入参(渠道商账号ID + 扣减数量 + 关联业务键)
      */

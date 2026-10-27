@@ -6,9 +6,9 @@ import jakarta.validation.constraints.NotEmpty;
 import java.io.Serializable;
 
 /**
- * @author muc_fang
- * @Description: spu销售属性
- * @date 2023/8/217:12
+ * @author KC
+ *  spu销售属性
+ * @date
  */
 @Data
 public class SkuSaleAttributeApiVO implements Serializable {

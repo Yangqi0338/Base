@@ -67,7 +67,7 @@ public interface StoreGoodsFacade {
     void selectStyleGoods(ChannelGoodsRpcQuery query);
 
     /**
-     * 样板店商品复制上架(slug 71 useStyle 选品, 语义参照旧 batchCopyDistribution, 直接上架)
+     * 样板店商品复制上架(选品直接上架)
      *
      * @param req 样板店所属渠道商账号ID、目标渠道商账号ID与商品id集合(内部会再过滤目标已有铺货)
      * @return 实际新增条数(SPU+SKU 行数)

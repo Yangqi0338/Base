@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<!-- 迁移自 new-scm/scm-sale OrderDAO.xml; 适配: id -> order_no, 补 close_reason 条件赋值(Base 签名携带) -->
+
 <mapper namespace="com.newzkl.platform.base.biz.order.infrastructure.dao.order.OrderDAO">
 
-    <!-- SpuOrder 层折叠: 迁自 SpuOrderDAO.countMapWithOrderByQuery; 数据源 spu_order left join order 改 order 单表(order 自身即主单); buy_mode/member_amount 列 order 表无, 去该过滤 -->
+    
     <select id="countMapWithOrderByQuery" resultType="java.util.Map">
         select
         ${query.fieldSQL}
@@ -13,7 +13,7 @@
         ${query.groupSQL}
     </select>
 
-    <!-- SpuOrder 层折叠: 迁自 SpuOrderDAO.orderCount; 数据源 spu_order 改 order 表 -->
+    
     <select id="orderCount" resultType="com.newzkl.platform.base.common.ddd.model.res.GroupCountRes"
             parameterType="com.newzkl.platform.base.common.ddd.model.query.TimeQuery">
         select

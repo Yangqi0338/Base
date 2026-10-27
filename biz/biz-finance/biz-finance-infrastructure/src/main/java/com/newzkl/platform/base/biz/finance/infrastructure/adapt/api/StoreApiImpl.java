@@ -8,10 +8,7 @@ import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import org.springframework.stereotype.Component;
 
 /**
- * {@code AccountApi} 默认兜底实现
- *
- * <p>TODO[cross-service]: 账户域(user)为独立服务, 跨域 provider 链已整体延迟。
- * 入口 starter 侧应以远程 Dubbo consumer 覆盖此默认实现。</p>
+ * {@code StoreApi} 默认兜底实现
  *
  * @author KC
  */

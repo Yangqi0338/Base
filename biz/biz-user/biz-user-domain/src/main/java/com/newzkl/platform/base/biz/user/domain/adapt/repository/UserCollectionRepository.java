@@ -76,10 +76,9 @@ public interface UserCollectionRepository {
     /**
      * 按铺货ID批量修改收藏的有效状态(选品上下架联动)
      *
-     * <p>条件更新 {@code store_goods_id IN (...)} 一次落库, 不区分收藏归属用户;
-     * 逻辑删除行由 {@code @TableLogic} 自动排除。铺货ID集合为空时不做任何更新。</p>
+     * <p>铺货ID集合为空时不做任何更新。</p>
      *
-     * @param storeGoodsIds 铺货记录ID集合(铺货表主键)
+     * @param storeGoodsIds 铺货记录ID集合
      * @param isValid       目标有效状态(YES=有效, NO=失效)
      * @return 至少更新一行返回 true
      */

@@ -8,7 +8,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 
 /**
- * @Description: 提交预支付订单请求对象
+ *  提交预支付订单请求对象
  * @Author: niu
  * @Date: 2023/4/19 14:43
  */

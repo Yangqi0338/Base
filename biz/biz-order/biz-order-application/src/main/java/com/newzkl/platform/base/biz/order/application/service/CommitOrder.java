@@ -12,8 +12,7 @@ import java.util.List;
 /**
  * 订单提交接口
  *
- * @author niu
- * @description: 订单提交接口
+ * @author KC
  * @date
  */
 public interface CommitOrder {

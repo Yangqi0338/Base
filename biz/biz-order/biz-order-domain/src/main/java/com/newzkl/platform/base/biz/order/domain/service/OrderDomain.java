@@ -20,9 +20,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * @author muc_fang
- * @Description: 订单
- * @date 2024/3/129:31
+ * @author KC
+ *  订单
+ * @date
  */
 public interface OrderDomain {
 
@@ -87,8 +87,7 @@ public interface OrderDomain {
     /**
      * 订单状态巡检变更
      *
-     * <p>SpuOrder 层折叠: 原 {@code tripSpuOrderChange} 中间的 spuOrderId 参数删除,
-     * 子层唯一为 sku_order</p>
+     
      *
      * @param orderNoList 交易单ID列表, 可为 null
      * @param skuOrderNoList SKU订单ID列表, 可为 null
@@ -132,8 +131,7 @@ public interface OrderDomain {
     /**
      * 校验运费是否变动（独立封装，便于两处调用）
      *
-     * <p>SpuOrder 层折叠: 原收 {@code List<SpuOrderDTO>}, 折叠后按 sku 侧 spuId 分组比对运费和
-     * (运费只落同 spu 首个 sku, 分组和 = 原 spu 级运费)</p>
+     
      *
      * @param orderRes 订单聚合
      * @param goodsFreight 最新运费信息

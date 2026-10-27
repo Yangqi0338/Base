@@ -127,7 +127,7 @@ public class SpuDO extends BaseDO {
 //    @OldColumnName("role_id")
     private AccountEnum.Identity identity;
 	/**
-	 * 真实销量 (列 sell_num, 旧迁移 V1_0_0_261008092601000 由 sale_num 改名)
+	 * 真实销量
 	 * @ext 只读统计列; 虚拟销量在 {@code expand.virtualSaleNum}, 二者相加为对前端总销量
 	 */
 	private Integer sellNum;

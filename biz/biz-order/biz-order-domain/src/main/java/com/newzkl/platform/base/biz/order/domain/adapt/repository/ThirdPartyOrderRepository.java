@@ -10,7 +10,7 @@ import com.newzkl.platform.base.biz.order.model.req.query.ThirdPartyOrderRecordQ
 /**
  * 三方订单记录仓储
  *
- * @author fang
+ * @author KC
  */
 public interface ThirdPartyOrderRepository {
 

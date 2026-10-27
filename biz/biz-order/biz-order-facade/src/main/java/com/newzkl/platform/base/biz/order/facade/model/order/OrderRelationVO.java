@@ -3,8 +3,8 @@ package com.newzkl.platform.base.biz.order.facade.model.order;
 import lombok.Data;
 
 /**
- * 交易单关系(替 SpuOrderRelationVO, SpuOrder 层折叠后, 语义 order 级)
- * @author muc_fang
+ * 交易单关系
+ * @author KC
  */
 @Data
 public class OrderRelationVO {

@@ -23,8 +23,7 @@ import static org.mockito.Mockito.when;
  * 三方商品状态同步回写单元测试 (仓储端口 mock, 不连库)
  *
  * <p>锁定 {@code ThirdPartyGoodsDomainImpl#syncSpuOutState} 语义: 按 channelType=OUT + outSpuId
- * 反查; 查无返回 null 且不回写; 命中回写 state=PLATFORM_DOWN + outState 并返回 spuId
- * (对齐 new-scm {@code SpuFacadeImpl.hdhEvent} :341-348)</p>
+ * 反查; 查无返回 null 且不回写; 命中回写 state=PLATFORM_DOWN + outState 并返回 spuId</p>
  *
  * @author KC
  */

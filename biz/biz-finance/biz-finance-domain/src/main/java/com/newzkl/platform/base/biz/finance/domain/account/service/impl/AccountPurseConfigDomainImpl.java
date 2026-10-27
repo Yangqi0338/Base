@@ -70,7 +70,6 @@ public class AccountPurseConfigDomainImpl implements AccountPurseConfigDomain {
         ChargeConfigChannelReq req = new ChargeConfigChannelReq();
         req.setChannelId(channelId);
         req.setPlatformConfig(platformConfig);
-        // 选品范围透传: 原实现只读 itemList, palletScope 在领域层被丢弃导致配置永远存不进去
         req.setPalletScope(serviceFeeConfigVO.getPalletScope());
         saveChannelChargeConfig(req);
     }

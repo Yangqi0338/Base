@@ -16,8 +16,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * 交易单(SpuOrder 层折叠后, 合并原 SpuOrderVO 字段, 语义 order 级)
- * @author fang
+ * 交易单
+ * @author KC
  */
 @Data
 public class OrderVO extends BaseRes {

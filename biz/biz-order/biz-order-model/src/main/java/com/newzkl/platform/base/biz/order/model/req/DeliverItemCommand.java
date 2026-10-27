@@ -3,9 +3,9 @@ package com.newzkl.platform.base.biz.order.model.req;
 import lombok.Data;
 
 /**
- * @author muc_fang
- * @Description:
- * @date 2023/12/714:01
+ * @author KC
+ * 
+ * @date
  */
 @Data
 public class DeliverItemCommand {

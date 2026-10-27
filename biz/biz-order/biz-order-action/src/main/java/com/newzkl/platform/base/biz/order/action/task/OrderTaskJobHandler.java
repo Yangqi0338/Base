@@ -45,7 +45,7 @@ import java.util.stream.Collectors;
 import static com.newzkl.platform.base.common.core.utils.spring.SecurityContextHolder.isDev;
 
 /**
- * @author fang
+ * @author KC
  */
 @Slf4j
 @Component
@@ -190,7 +190,6 @@ public class OrderTaskJobHandler {
         orderQuery.setLessDeliverTime(offsetLocalDate);
         orderQuery.setRefundingCount(0);
         List<SkuOrderVO> skuOrderVOList = queryService.skuOrderVOList(orderQuery).getRecords();
-        // SpuOrder 层折叠 + 子表关联键改 order_no: 按交易单号分组, 再批量反查交易单主键
         Map<String, List<SkuOrderVO>> skuOrderVOMap = skuOrderVOList.stream().collect(Collectors.groupingBy(SkuOrderVO::getOrderNo));
         for (Map.Entry<String, List<SkuOrderVO>> entry : skuOrderVOMap.entrySet()) {
             List<String> skuOrderNoList = entry.getValue().stream().map(SkuOrderVO::getSkuOrderNo).collect(Collectors.toList());
@@ -219,7 +218,6 @@ public class OrderTaskJobHandler {
         orderQuery.setLessReceiveTime(offsetLocalDate);
         orderQuery.setRefundingCount(0);
         List<SkuOrderVO> skuOrderVOList = queryService.skuOrderVOList(orderQuery).getRecords();
-        // SpuOrder 层折叠 + 子表关联键改 order_no: 按交易单号分组, 再批量反查交易单主键
         Map<String, List<SkuOrderVO>> skuOrderVOMap = skuOrderVOList.stream().collect(Collectors.groupingBy(SkuOrderVO::getOrderNo));
         for (Map.Entry<String, List<SkuOrderVO>> entry : skuOrderVOMap.entrySet()) {
             List<String> skuOrderNoList = entry.getValue().stream().map(SkuOrderVO::getSkuOrderNo).collect(Collectors.toList());

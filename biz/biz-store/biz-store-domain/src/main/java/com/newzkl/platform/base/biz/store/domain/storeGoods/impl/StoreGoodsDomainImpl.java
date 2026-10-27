@@ -89,7 +89,6 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             return;
         }
         StoreGoodsQuery storeGoodsQuery = new StoreGoodsQuery();
-        // 行范围按 spu_id: 规格行 goods_id 已改为指向父行主键, 按 goods_id 会漏掉规格行
         storeGoodsQuery.setSpuIdList(spuIds);
 
         StoreGoodsDTO storeGoodsDTO = new StoreGoodsDTO();
@@ -187,7 +186,6 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             validateSellPrice(minSellPrice);
             // 上架守卫: 商品须在售(父行平台下架上面已拦截)
             validateBeforeListing(List.of(spuRow));
-            // 父行请求项必然存在: 父行主键已在回查集合内, 且请求行与主键一一对应
             StoreGoodsDTO spuDistribution = CollUtil.findOne(distributions,
                     it -> Objects.equals(spuRow.getId(), it.getId()));
             spuDistribution.setSellPrice(minSellPrice);
@@ -306,7 +304,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
      * 取铺货行关联的商品ID
      *
      * @param row 铺货行
-     * @return {@code spu.id}, 缺失时回落铺货表商品ID, 均无返回 null
+     * @return 商品ID, 缺失时返回 null
      */
     private static Long resolveSpuId(StoreGoodsDTO row) {
         return row.getSpuId() != null ? row.getSpuId() : row.getGoodsId();
@@ -409,7 +407,6 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         if (CollUtil.isEmpty(newStoreGoodsList)) {
             return;
         }
-        // 规格行 goodsId 指向商品级(SPU)铺货行主键: 父行先落库取主键, 再批量写规格行
         StoreGoodsDTO spuRow = CollUtil.findOne(newStoreGoodsList,
                 it -> StoreGoodsEnum.Type.SPU == it.getDataType());
         Long storeSpuId = spuRow == null ? queryStoreSpuId(channelId, goodsId)
@@ -426,11 +423,11 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     }
 
     /**
-     * 查询渠道商已有的商品级(SPU)铺货行主键
+     * 查询渠道商已有的商品级铺货记录主键
      *
      * @param channelId 渠道商账号ID
      * @param spuId     商品ID
-     * @return 商品级铺货行主键, 不存在返回 null
+     * @return 铺货记录主键, 不存在返回 null
      */
     private Long queryStoreSpuId(Long channelId, Long spuId) {
         StoreGoodsQuery query = new StoreGoodsQuery();
@@ -447,12 +444,11 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
      *
      * @param storeGoodsList 待保存的铺货数据
      * @param channelId      渠道商账号ID, 同时作为铺货数据的 storeId
-     * @param goodsId        商品ID (spu.id)
+     * @param goodsId        商品ID
      * @return 未铺货过的数据, 可能为空列表
      */
     private List<StoreGoodsDTO> filterDuplicated(List<StoreGoodsDTO> storeGoodsList, Long channelId, Long goodsId) {
         StoreGoodsQuery query = new StoreGoodsQuery();
-        // 按 spu_id 取整组(父行+规格行): 规格行 goods_id 指向父行主键, 不能再按 goods_id 查
         query.setSpuId(goodsId);
         query.setChannelId(channelId);
         query.setStoreId(channelId);
@@ -482,7 +478,6 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     public List<StoreGoodsDTO> getDistributionDetailList(Long channelId, Long goodsId, boolean isSpu) {
         StoreGoodsQuery query = new StoreGoodsQuery();
         query.setChannelId(channelId);
-        // goodsId 为平台商品ID(spu.id); 规格行 goods_id 指向父行主键, 按 spu_id 取整组
         query.setGoodsId(goodsId);
         if (isSpu) {
             query.setDataType(StoreGoodsEnum.Type.SPU);
@@ -558,7 +553,6 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
      */
     private void alterGoodsStateByGoodsId(GoodsStateAlterReq req, StoreGoodsEnum.State goodsState) {
         StoreGoodsQuery query = new StoreGoodsQuery();
-        // 入参商品ID 为 spu.id; 规格行 goods_id 已改为父行主键, 按 spu_id 覆盖整组
         query.setGoodsId(req.getGoodsId());
         query.setChannelId(req.getChannelId());
         query.setStoreId(req.getStoreId());
@@ -580,9 +574,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
      * 状态落库后按需触发上下架联动(商品位 / 收藏)
      *
      * <p>幂等口径: 条件更新未命中任何行(重复置同一态、越权、已删除)直接返回;
-     * 回查到的原状态与目标态相同也不通知, 避免重复扣位/返位。
-     * 通知行取商品级(SPU)父行, 缺失时回落首行 —— 一次商品上下架只联动一次,
-     * 不按规格行重复扣位。</p>
+     * 回查到的原状态与目标态相同也不通知, 避免重复扣位/返位。</p>
      *
      * @param target     目标状态
      * @param channelId  渠道商账号ID
@@ -607,22 +599,10 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     /**
      * 上下架联动通知(商品位 + 收藏)
      *
-     * <p>目标态口径:</p>
-     * <ul>
-     *   <li>{@code LISTED}: 扣 1 个商品位, 额度不足由 finance 侧抛 PARAM
-     *       「剩余商品位不足，请充值」并随本事务整体回滚; 收藏置有效;</li>
-     *   <li>{@code UNLISTED}: 返 1 个商品位; 收藏置失效;</li>
-     *   <li>{@code PLATFORM_UNLISTED} / {@code PLATFORM_STORE_UNLISTED}: 不返位;
-     *       收藏置失效;</li>
-     *   <li>其余状态(如 {@code PENDING_LISTING}): 无联动。</li>
-     * </ul>
-     *
-     * <p>{@code joinRecordKey} 取铺货行主键({@code storeGoodsId}), 上架扣位与下架返位按同一业务键对账。</p>
-     *
      * @param target       目标状态
-     * @param channelId    渠道商账号ID, 为空时不动作品位(历史数据缺渠道商)
+     * @param channelId    渠道商账号ID, 为空时不动作品位
      * @param storeGoodsId 铺货记录主键
-     * @param spuId        铺货行关联商品ID, 仅用于日志定位
+     * @param spuId        关联商品ID, 仅用于日志定位
      */
     private void notifyStateChange(PurseEnum.User user, StoreGoodsEnum.State target, Long channelId, Long storeGoodsId, Long spuId) {
         if (target == null || storeGoodsId == null) {
@@ -630,7 +610,6 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         }
         switch (target) {
             case LISTED -> {
-                // 先扣位: 额度不足直接抛 PARAM, 状态更新与收藏失效随事务一起回滚
                 if (channelId != null) {
                     goodsSeatApi.subChannelGoodsSeat(user, channelId, 1, String.valueOf(storeGoodsId));
                 }
@@ -935,8 +914,6 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
                 response.setMaxDeliverDay(apiSpuVO.getMaxDeliverDay());
                 response.setImg(apiSpuVO.getImg());
                 response.setVideo(apiSpuVO.getVideo());
-                // 顶层 skuId 保留商品级铺货行自身值(通常为空); 规格明细见 skuDetailList[].id,
-                // 不可用 spu.id 冒充 skuId, 否则前端误取会把商品ID当规格ID下单
                 response.setScrollImg(apiSpuVO.getScrollImg());
                 response.setDealNum(apiSpuVO.getDealNum());
                 response.setSellNum(apiSpuVO.getSellNum());
@@ -993,10 +970,10 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     /**
      * 取消选品
      *
-     * <p>该渠道商该商品(SPU+SKU 全部铺货行)任一处于上架态或真实销量 sell_num>0 即拒绝,
-     * 虚拟销量 virtual_sale_num 不参与判定; 错误文案统一, 不暴露具体销量</p>
+     * <p>该渠道商该商品全部铺货行任一处于上架态或真实销量 sell_num>0 即拒绝,
+     * 虚拟销量不参与判定; 错误文案统一, 不暴露具体销量</p>
      *
-     * @param goodsId   spu.id
+     * @param goodsId   商品ID
      * @param channelId 渠道商账号ID
      */
     @Override
@@ -1049,7 +1026,6 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             return 0;
         }
 
-        // 新复制链路按 spuId 清理目标侧整组记录，兼容 SKU goodsId 指向旧 SPU 选品 ID 的数据。
         for (Long spuId : spuIds) {
             StoreGoodsQuery targetQuery = new StoreGoodsQuery();
             targetQuery.setChannelId(channelId);

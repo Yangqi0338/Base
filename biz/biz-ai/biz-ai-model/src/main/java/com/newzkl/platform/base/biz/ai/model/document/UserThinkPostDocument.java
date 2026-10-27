@@ -50,7 +50,7 @@ public class UserThinkPostDocument {
 
     /**
      * 账号 ID，主键
-     * @ext 也用作 Qdrant point ID
+     * @ext 也用作向量点 ID
      */
     @MetaField(value = "账号 ID，主键，也用作 Qdrant point ID", id = true)
     private Long accountId;

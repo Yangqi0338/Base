@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 
 /**
 * 结算记录表
-* @author fang
+* @author KC
 */
 @Data
 public class SettleRecordDTO extends BaseDTO {
@@ -58,8 +58,6 @@ public class SettleRecordDTO extends BaseDTO {
 	private String label;
 	/**
 	 * 结算单类型
-	 *
-	 * @ext 0 正常结算单 / 1 反向结算单 (售后冲正, 金额为负), 见 SettleRecordTypeEnum
 	 */
 	private Integer recordType;
 	/**

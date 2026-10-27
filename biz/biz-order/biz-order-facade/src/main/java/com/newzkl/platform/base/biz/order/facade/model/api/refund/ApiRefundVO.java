@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 
 /**
 * 售后单信息
-* @author fang
+* @author KC
 */
 @Data
 public class ApiRefundVO implements Serializable {

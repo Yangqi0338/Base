@@ -12,7 +12,7 @@ import java.util.Map;
 
 /**
  * 售后通过
- * @author fang
+ * @author KC
  */
 @Slf4j
 @MQConsumer(consumerGroup = MQ.Tag.REFUND_PASS_MESSAGE, tag = MQ.Tag.REFUND_PASS)

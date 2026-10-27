@@ -5,9 +5,9 @@ import lombok.Data;
 import jakarta.validation.constraints.NotNull;
 
 /**
- * @author muc_fang
- * @Description:
- * @date 2023/12/714:01
+ * @author KC
+ * 
+ * @date
  */
 @Data
 public class DeliverCodeCommand {

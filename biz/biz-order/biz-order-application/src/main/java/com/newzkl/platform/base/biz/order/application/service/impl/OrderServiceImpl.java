@@ -55,8 +55,7 @@ import java.util.*;
 /**
  * 订单应用服务实现
  *
- * @author muc_fang
- * @description: 订单应用服务实现
+ * @author KC
  * @date
  */
 @Service
@@ -323,7 +322,7 @@ public class OrderServiceImpl implements OrderService {
             log.info("超时关单，订单状态已流转，不允许修改:{}", orderNo);
             return;
         }
-        //关闭原因, SpuOrder 层折叠后直接落交易单扩展
+        //关闭原因直接落交易单扩展
         OrderExt orderExt = Optional.ofNullable(orderRes.getOrderExt()).orElseGet(OrderExt::new);
         orderExt.setCancelReason("超时未支付关闭");
         orderExt.setCloseReason("买家超时未支付订单关闭");
@@ -337,7 +336,6 @@ public class OrderServiceImpl implements OrderService {
             BalancePayReq balancePayReq = getBalancePayReq(orderRes);
             BalancePayResult balancePayResult = payApi.balancePay(balancePayReq);
             if (BooleanUtil.isTrue(balancePayResult.isPayState())) {
-                // 迁移: 原聚合根方法 orderAgg.channelPaySuccess(localMessageFacade, orderRepository) 平展到 application(去聚合根)
                 channelPaySuccess(orderRes);
             } else {
                 ThrowsException.exception(OrderErrorCode.AMOUNT_LESS, "支付失败");

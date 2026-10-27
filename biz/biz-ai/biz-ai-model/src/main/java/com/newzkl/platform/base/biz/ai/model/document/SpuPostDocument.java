@@ -8,16 +8,7 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 
 /**
- * 商品 SPU 文档实体（Qdrant collection: spu_posts）
- *
- * <p>只承载平台审核通过且在架的 SPU，商品对 C 端的可见性与市场归属由业务库在检索后判定，
- * 不写入向量元数据。仿 ES @Document 风格：实体字段定义即 schema，索引逻辑从字段驱动。</p>
- *
- * <p>字段分两类：</p>
- * <ul>
- *   <li>{@code @EmbedField} — 向量检索字段，生成 Embedding 的文本源</li>
- *   <li>{@code @MetaField}  — 元数据字段，不过 Embedding，用于过滤/展示</li>
- * </ul>
+ * 商品 SPU 文档实体
  *
  * @author KC
  */
@@ -70,7 +61,7 @@ public class SpuPostDocument {
 
     /**
      * SPU ID，主键
-     * @ext 也用作 Qdrant point ID
+     * @ext 也用作向量点 ID
      */
     @MetaField(value = "SPU ID，主键，也用作 Qdrant point ID", id = true)
     private Long spuId;

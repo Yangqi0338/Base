@@ -7,7 +7,7 @@ import java.io.Serializable;
 
 /**
  * 收货信息
- * @author muc_fang
+ * @author KC
  */
 @Data
 public class ApiShipVO  implements Serializable {

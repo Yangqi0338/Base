@@ -52,9 +52,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /**
- * @author muc_fang
- * @Description:
- * @date 2024/3/1211:11
+ * @author KC
+ * 
+ * @date
  */
 @Repository
 @Slf4j
@@ -404,9 +404,9 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
 
     @Override
     public List<OrderDTO> listDOByOrderStateAndUpdateTimeLessThan(OrderEnum.State orderState, LocalDateTime updateTime) {
-        // 截止时间条件必须生效, 否则超时任务会关闭该状态下全部订单; 对齐 new-scm SpuOrderDAO.xml 按 update_time 筛选
+        // 截止时间条件必须生效, 否则超时任务会关闭该状态下全部订单; 按 update_time 筛选
         // update_time 近似「进入渠道待付」时刻(会员发起支付时刷新, 与回调相差分钟级), 后续编辑刷新只会推迟关单;
-        // 精确口径待新增「进入待支付时间」列 TODO
+        // 精确口径待新增「进入待支付时间」列
         OrderQuery orderQuery = new OrderQuery();
         orderQuery.setOrderState(orderState);
         List<OrderDO> orderDOS = orderDAO.selectList(orderDAO.getLw(orderQuery)

@@ -6,9 +6,9 @@ import lombok.Data;
 import java.util.List;
 
 /**
- * @author muc_fang
- * @Description:
- * @date 2024/1/1217:17
+ * @author KC
+ * 
+ * @date
  */
 @Data
 public class RefundCreateRes {

@@ -22,9 +22,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * @author muc_fang
- * @Description: sku订单
- * @date 2023/11/289:38
+ * @author KC
+ *  sku订单
+ * @date
  */
 @Data
 public class SkuOrderDTO extends BaseDTO {

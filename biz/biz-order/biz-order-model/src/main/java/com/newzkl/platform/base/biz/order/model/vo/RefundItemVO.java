@@ -8,7 +8,7 @@ import java.io.Serializable;
 
 /**
  * 售后单明细
- * @author fang
+ * @author KC
  */
 @Data
 public class RefundItemVO implements Serializable {

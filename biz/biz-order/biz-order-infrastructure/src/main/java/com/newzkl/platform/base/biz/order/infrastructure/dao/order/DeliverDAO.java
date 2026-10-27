@@ -10,7 +10,7 @@ import org.springframework.stereotype.Repository;
 
 /**
 * 发货单
-* @author fang
+* @author KC
 */
 @Mapper
 @Repository

@@ -11,9 +11,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * @author niu
- * @description: 余额支付api
- * @date 2024/1/22 10:10
+ * @author KC
+ * @date
  */
 @Component("orderPayApi")
 @Slf4j

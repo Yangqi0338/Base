@@ -14,10 +14,6 @@ import java.util.stream.Collectors;
 /**
  * 报告装配器
  *
- * <p>迁移调整: 原实现依赖 {@code BaseConvert.list2Str(List<String>)}, 但 {@code ReportReq}
- * 的 {@code categoryIdList/spuIdList} 为 {@code List<Long>}, 类型不匹配, 故改用接口内
- * {@code default} 方法转换; 同时忽略查询继承而来的 {@code createTime}(String[] → LocalDateTime 不可映射)。</p>
- *
  * @author kc
  */
 @Mapper(componentModel = MappingConstants.ComponentModel.SPRING)

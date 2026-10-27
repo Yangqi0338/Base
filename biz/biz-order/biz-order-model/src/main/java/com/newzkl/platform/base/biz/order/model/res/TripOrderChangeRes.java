@@ -9,10 +9,9 @@ import java.util.List;
 /**
  * 订单状态巡检变更结果
  *
- * <p>SpuOrder 层折叠: 原 {@code TripSpuOrderChangeRes} 改名, 子层唯一为 sku_order,
- * 变更项本就只带 orderId, 字段零改动</p>
+ 
  *
- * @author muc_fang
+ * @author KC
  */
 @Data
 public class TripOrderChangeRes {

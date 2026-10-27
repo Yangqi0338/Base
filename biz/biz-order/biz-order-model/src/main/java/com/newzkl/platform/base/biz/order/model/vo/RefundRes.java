@@ -19,7 +19,7 @@ import java.util.List;
 
 /**
  * 售后单
- * @author fang
+ * @author KC
  */
 @Data
 public class RefundRes extends BaseRes {

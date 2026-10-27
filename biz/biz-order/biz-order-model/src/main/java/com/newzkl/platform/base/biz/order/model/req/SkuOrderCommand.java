@@ -8,7 +8,7 @@ import java.time.LocalDateTime;
 
 /**
 * SKU订单
-* @author fang
+* @author KC
 */
 @Data
 public class SkuOrderCommand {

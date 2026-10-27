@@ -7,7 +7,7 @@ import java.io.Serializable;
 
 /**
 * 订单
-* @author fang
+* @author KC
 */
 @Data
 public class OrderStateVO implements Serializable {

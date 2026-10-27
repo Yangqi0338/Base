@@ -35,7 +35,7 @@ import java.math.BigDecimal;
  *
  * <p>充值入口职责: 单笔金额上下限校验 (路径金额元, 配置的上下限以 Money 分存储) → 组装
  * {@link OrderPayReq} → 拉起三方支付。上下限取字典 {@code DictEnum.Key.ORDER_CONFIG} 的
- * {@code rechargeMinAmount}/{@code rechargeMaxAmount} (字典单位分, 含边界; 旧字典缺键时回退默认
+ * {@code rechargeMinAmount}/{@code rechargeMaxAmount} (字典单位分, 含边界; 字典缺键时回退默认
  * 100~10000000 分, 即 1~100000 元, 见 {@link OrderConfigVO} 的 {@code rechargeMinAmountOrDefault()}),
  * 与 {@link HuiFuMethod} 的 {@code pay} 拉起前的复核共用同一份配置。</p>
  *

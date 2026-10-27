@@ -37,7 +37,7 @@ import java.io.IOException;
  *     <li>{@link JsonTimeModule} 提供 JSR-310 支持: 裸 ObjectMapper 连 {@code JavaTimeModule} 都没有,
  *     JSON 列里任何 {@code LocalDateTime} 字段 (如 {@code BaseRes.createTime}) 一写就抛
  *     {@code InvalidDefinitionException}。格式与 Web 出参共用 {@code yyyy-MM-dd HH:mm:ss} ——
- *     旧库 JSON 列由 fastjson 写出正是此格式, 换 ISO 解析器会把迁移过来的存量行读成 null</li>
+ *     存量 JSON 列由 fastjson 写出正是此格式, 换 ISO 解析器会读成 null</li>
  *     <li>关掉 {@code FAIL_ON_UNKNOWN_PROPERTIES}: JSON 列是内部存储, DO 删字段后存量行仍带旧 key,
  *     不容错会让历史数据读不出来</li>
  *     <li>{@link JsonInclude.Include#NON_NULL}: 成员为 null 不写进 JSON, 存量列不再堆 {@code "x":null}。

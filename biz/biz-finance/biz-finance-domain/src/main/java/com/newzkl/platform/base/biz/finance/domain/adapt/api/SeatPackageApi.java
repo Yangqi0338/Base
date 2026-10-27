@@ -5,8 +5,6 @@ import com.newzkl.platform.base.biz.finance.model.support.SeatPackageApiVO;
 /**
  * 席位套餐跨服务出站端口 (outbound port)
  *
- * <p>中台化后跨域只经端口, 由 infra 适配器经 {@code biz-goods-facade} 覆盖, 领域层不感知 biz-goods</p>
- *
  * @author KC
  */
 public interface SeatPackageApi {

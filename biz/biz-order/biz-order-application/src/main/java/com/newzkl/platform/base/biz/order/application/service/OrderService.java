@@ -12,9 +12,9 @@ import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import java.util.List;
 
 /**
- * @author muc_fang
- * @Description:
- * @date 2024/3/129:44
+ * @author KC
+ * 
+ * @date
  */
 public interface OrderService {
 

@@ -2,7 +2,6 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.newzkl.platform.base.biz.finance.infrastructure.dao.AccountPurseRollOutDAO">
 
-    <!-- 更新转出申请三方到账结果 (迁移自 new-scm AccountPurseRollOutDAO.xml 的 alterRollOutTripartiteState) -->
     <update id="alterRollOutTripartiteState">
         update account_purse_roll_out
         set tripartite_trade_state = #{tripartiteState}
@@ -12,7 +11,6 @@
         where id = #{applyId} and (tripartite_trade_state = 0 or tripartite_trade_state is null)
     </update>
 
-    <!-- 转出申请审核 (迁移自 new-scm AccountPurseRollOutDAO.xml 的 rollOutApplyAudit) -->
     <update id="rollOutApplyAudit">
         update account_purse_roll_out
         set audit_state = #{auditSate},

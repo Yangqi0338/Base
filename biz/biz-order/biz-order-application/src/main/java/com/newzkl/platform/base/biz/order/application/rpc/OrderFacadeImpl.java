@@ -50,7 +50,10 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * @author fang
+ * 订单 Facade 实现
+ *
+ * @author KC
+ * @date
  */
 @Slf4j
 @Component
@@ -73,7 +76,7 @@ public class OrderFacadeImpl implements OrderFacade {
         OrderCreateCommand orderCreateCommand = new OrderCreateCommand();
         orderCreateCommand.setChannelId(accountId);
         orderCreateCommand.setOrderType(OrderEnum.OrderType.CHANNEL);
-        // openapi 入口的单一律标乐态来源(轴A 订单来源) 主体恒为渠道商(SignatureFilter 已置 Identity.CHANNEL)
+        // openapi 入口订单来源固定为乐态，主体为渠道商
         orderCreateCommand.setPlatformType(ThirdPartyOrderEnum.PlatformTypeEnum.LE_TAI);
         orderCreateCommand.setShipVO(TransferUtils.transfer(orderReq, ShipVO.class));
         orderCreateCommand.setOrderGoodsList(TransferUtils.transfers(orderReq.getOrderGoodsList(), apiOrderSubmitItemReq -> {

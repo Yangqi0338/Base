@@ -8,7 +8,7 @@ import java.io.Serializable;
 
 /**
  * 提交退货物流参数
- * @author fang
+ * @author KC
  */
 @Data
 public class ApiRefundFreightReq  implements Serializable {

@@ -2,7 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.newzkl.platform.base.biz.order.infrastructure.dao.order.SkuOrderDAO">
     <update id="updateSkuDeliverCount">
-        <!-- D8 fix: 守卫条件补充 refundingCount + refundedCount, 避免超发 -->
+        <!-- 守卫条件补充 refundingCount + refundedCount, 避免超发 -->
         update sku_order
         <set>
             `deliver_count` = `deliver_count` + #{count}
@@ -11,8 +11,8 @@
         and `sku_id` = #{skuId}
         and `count` &gt;= `deliver_count` + IFNULL(`refunding_count`, 0) + IFNULL(`refunded_count`, 0) + #{count}
     </update>
-    <!-- SpuOrder 层折叠: 去 spu_order 联表, spu_name/spu_img 已下沉入 order_sku_info JSON(SkuRefundDTO 不再用), supplier_id 直取 sku_order -->
-    <!-- 迁移自旧 SpuOrderDAO.spuRefundResList: 去 spu_order, 按 order_no + spu_id 聚合 sku_order, 运费取交易单 -->
+    
+    
     <select id="orderRefundResList" resultType="com.newzkl.platform.base.biz.order.model.res.OrderRefundRes">
         select
             t.spu_id,

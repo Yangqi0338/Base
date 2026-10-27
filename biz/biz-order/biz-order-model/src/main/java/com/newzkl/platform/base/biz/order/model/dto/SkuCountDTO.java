@@ -9,7 +9,7 @@ import java.io.Serializable;
  *
  * <p>发货明细 sku+数量</p>
  *
- * @author muc_fang
+ * @author KC
  */
 @Data
 public class SkuCountDTO implements Serializable {

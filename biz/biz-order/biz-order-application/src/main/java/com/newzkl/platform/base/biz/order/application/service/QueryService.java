@@ -13,9 +13,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * @author muc_fang
- * @Description:
- * @date 2024/3/813:55
+ * @author KC
+ * 
+ * @date
  */
 public interface QueryService {
     /**

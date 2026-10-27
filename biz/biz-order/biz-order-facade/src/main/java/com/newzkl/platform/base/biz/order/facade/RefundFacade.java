@@ -10,8 +10,7 @@ import java.util.List;
 /**
  * 售后facade
  *
- * @author niu
- * @description: 售后facade
+ * @author KC
  * @date
  */
 public interface RefundFacade {

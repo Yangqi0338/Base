@@ -44,7 +44,7 @@ public class StoreGoodsQuery extends BizPageQuery {
     private String name;
 
     /**
-     * spu.id
+     * 商品ID
      */
     private List<Long> spuIdList;
     public void setSpuId(Long spuId) {

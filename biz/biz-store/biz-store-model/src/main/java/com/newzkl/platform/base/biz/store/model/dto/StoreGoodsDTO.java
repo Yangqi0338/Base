@@ -19,7 +19,7 @@ public class StoreGoodsDTO extends BaseDTO {
      */
     private Long goodsId;
     /**
-     * spu.id
+     * 商品ID
      */
     private Long spuId;
     /**

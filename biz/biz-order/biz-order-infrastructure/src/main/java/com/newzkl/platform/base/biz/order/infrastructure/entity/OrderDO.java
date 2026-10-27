@@ -31,7 +31,7 @@ import java.util.List;
  *
  * <p>一次支付行为的顶层单据, 下挂 spu_order / sku_order 两级明细</p>
  *
- * @author muc_fang
+ * @author KC
  */
 @EqualsAndHashCode(callSuper = true)
 @Data

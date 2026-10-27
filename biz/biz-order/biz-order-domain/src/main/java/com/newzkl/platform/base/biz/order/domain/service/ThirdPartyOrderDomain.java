@@ -8,7 +8,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum
 /**
  * 三方订单记录领域服务
  *
- * @author fang
+ * @author KC
  */
 public interface ThirdPartyOrderDomain {
 

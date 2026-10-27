@@ -13,7 +13,7 @@ import org.dromara.autotable.annotation.Index;
  * <p>按"结算类型 × SPU"汇总: 商品/运费/售后冲正各占一类, SKU 级明细不再落 JSON,
  * 需要下钻时查 {@code settle_order_item}。金额字段可 SQL 汇总与对账。</p>
  *
- * @author fang
+ * @author KC
  */
 @Data
 @TableName(autoResultMap = true)

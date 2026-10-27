@@ -2,7 +2,6 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.newzkl.platform.base.biz.finance.infrastructure.dao.EarningRecordDAO">
 
-    <!-- 查询总分润金额 (迁移自 new-scm EarningRecordDAO.xml 的 queryTotalEarning) -->
     <select id="queryTotalEarning" resultType="java.lang.Integer">
         select sum(amount)
         from earning_record
@@ -11,7 +10,6 @@
           and `state` = #{state}
     </select>
 
-    <!-- 更新分润记录结算状态 (迁移自 new-scm EarningRecordDAO.xml 的 alterEarningRecordState) -->
     <update id="alterEarningRecordState">
         update earning_record
         set `state` = #{state}

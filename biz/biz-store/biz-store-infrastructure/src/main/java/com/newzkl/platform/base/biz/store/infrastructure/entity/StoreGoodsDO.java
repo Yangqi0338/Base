@@ -29,7 +29,7 @@ public class StoreGoodsDO extends BaseDO {
     @Index
     private Long goodsId;
     /**
-     * spu.id
+     * 商品ID
      */
     @Index
     private Long spuId;

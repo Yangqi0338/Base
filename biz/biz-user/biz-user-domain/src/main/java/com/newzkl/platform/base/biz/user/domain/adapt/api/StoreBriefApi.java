@@ -1,11 +1,7 @@
 package com.newzkl.platform.base.biz.user.domain.adapt.api;
 
 /**
- * 门店出站端口(biz-user → biz-store)
- *
- * <p>按 biz 间调用规范: 端口落 domain {@code adapt/api}, 实现落 infrastructure
- * {@code adapt/api} 以 {@code @RpcReference} 调对端 {@code StoreFacade},
- * 单体 ↔ 微服务可切换</p>
+ * 门店出站端口
  *
  * @author KC
  */

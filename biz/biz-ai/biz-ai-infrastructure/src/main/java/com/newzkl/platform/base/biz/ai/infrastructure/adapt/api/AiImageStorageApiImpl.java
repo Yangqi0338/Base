@@ -82,7 +82,7 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
 
     /**
      * 七牛上传管理器
-     * @ext 区域取华南(z2): bucket zhongzetp 属华南, 传错区域七牛会返回 incorrect region
+     * @ext
      */
     private final UploadManager uploadManager = new UploadManager(new Configuration(Region.region2()));
 

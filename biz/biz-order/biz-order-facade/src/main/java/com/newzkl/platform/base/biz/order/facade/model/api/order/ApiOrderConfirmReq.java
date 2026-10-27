@@ -9,7 +9,7 @@ import java.util.List;
 
 /**
  * 确认收货参数
- * @author fang
+ * @author KC
  */
 @Data
 @EqualsAndHashCode(callSuper = false)

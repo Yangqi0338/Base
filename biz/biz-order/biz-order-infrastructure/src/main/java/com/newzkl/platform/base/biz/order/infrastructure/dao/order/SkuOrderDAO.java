@@ -17,7 +17,7 @@ import java.util.List;
 
 /**
 * SKU订单
-* @author fang
+* @author KC
 */
 @Mapper
 @Repository

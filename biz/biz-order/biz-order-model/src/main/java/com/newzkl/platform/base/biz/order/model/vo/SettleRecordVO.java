@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 
 /**
  * 结算记录表
- * @author fang
+ * @author KC
  */
 @Data
 public class SettleRecordVO extends BaseRes {

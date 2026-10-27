@@ -9,7 +9,7 @@ import java.io.Serializable;
 
 /**
 * 订单信息
-* @author fang
+* @author KC
 */
 @Data
 public class ApiOrderVO implements Serializable {

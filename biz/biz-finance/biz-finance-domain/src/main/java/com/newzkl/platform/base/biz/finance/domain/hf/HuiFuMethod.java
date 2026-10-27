@@ -481,9 +481,6 @@ public class HuiFuMethod {
         }
     }
 
-    // 迁移: 移除 verify(String, HttpServletRequest) 重载 (servlet 依赖属入口层, 控制器已延迟);
-    // 回调验签由入口 starter 提取 sign 后调用 verify(String data, String sign)。
-
     /**
      * 装饰金额
      */

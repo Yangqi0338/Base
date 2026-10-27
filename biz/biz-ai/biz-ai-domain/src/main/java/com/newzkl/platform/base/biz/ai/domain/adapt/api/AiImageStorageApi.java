@@ -24,9 +24,6 @@ public interface AiImageStorageApi {
     /**
      * 把平台图片转存到阿里云 OSS, 供图像生成供应商拉取
      *
-     * <p>供应商仅认阿里云 OSS 地址, 转存失败即抛异常中断提交, 不降级直传源地址;
-     * 对象键按源地址内容哈希固定, 同源重复转存覆盖同一对象, 可安全重试</p>
-     *
      * @param sourceUrl 平台图片地址
      * @return 阿里云 OSS 访问地址
      */

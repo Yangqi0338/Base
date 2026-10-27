@@ -70,7 +70,7 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
             return new ArrayList<>();
         }
 
-        // 2. 提取 SPU ID 列表，批量查询 SPU (规格行 goodsId 指向父行主键, 平台商品ID 取 spuId)
+        // 2. 提取 SPU ID 列表，批量查询 SPU
         List<Long> spuIdList = storeGoodsList.stream()
                 .map(StoreGoodsProvider::resolveSpuId)
                 .filter(Objects::nonNull)
@@ -100,7 +100,6 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
                 detail.setChannelType(spu.getChannelType());
                 detail.setOutSpuId(spu.getChannelType() != null ? String.valueOf(spu.getChannelType().getCode()) : null);
                 detail.setSupplierId(spu.getAccountId());
-                // spu.unit_price 是建议零售价, 严禁充当供货价(96-R3); SPU 级供货价在 SKU 信息补足后统一解析
             }
 
             // 补足 SKU 信息
@@ -121,7 +120,6 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
                             .map(attr -> attr.getName() + ":" + attr.getValue())
                             .collect(Collectors.joining(", "));
                     detail.setSaleAttribute(saleAttr);
-                    // 落库口径: JSON 数组串, 供订单侧 sku_order.sku_sale_attribute (json 列) 直存
                     detail.setSaleAttributeJson(JSONUtil.toJsonStr(sku.getSaleAttribute()));
                 }
             }
@@ -139,10 +137,6 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
 
     /**
      * 解析 SPU 级供货价
-     *
-     * <p>取值口径: SKU 供货价最精确, 优先取; SKU 未配供货价时退 SPU 审核通过时按 SKU 供货价
-     * 聚合的最低供货价({@link ApiSpuVO#getSupplierPriceBegan()}); 两者皆空返回 null,
-     * 由下单侧显式拦截。禁止以建议零售价({@code spu.unit_price})冒充供货价。</p>
      *
      * @param skuSupplyPrice      SKU 供货价, 可空
      * @param spuSupplyPriceBegan SPU 聚合供货价起始, 可空
@@ -187,7 +181,7 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
      * 取铺货行关联的平台商品ID
      *
      * @param storeGoods 铺货行
-     * @return spu.id, 存量行缺失时回落 goods_id
+     * @return 商品ID
      */
     private static Long resolveSpuId(StoreGoodsDTO storeGoods) {
         return storeGoods.getSpuId() != null ? storeGoods.getSpuId() : storeGoods.getGoodsId();

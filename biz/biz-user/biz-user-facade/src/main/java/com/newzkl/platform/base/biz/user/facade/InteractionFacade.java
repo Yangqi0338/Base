@@ -29,20 +29,17 @@ public interface InteractionFacade {
     Set<Long> batchVideoIsLike(InteractionRpcQuery query);
 
     /**
-     * 批量设置铺货收藏的有效状态(供 biz-store 选品上下架联动)
+     * 批量设置铺货收藏的有效状态(选品上下架联动)
      *
-     * <p>{@code valid=TRUE}(上架): 把该批 {@code storeGoodsId} 的收藏置为有效;
-     * {@code valid=FALSE}(下架): 置为无效。入参为空列表直接返回。</p>
+     * <p>入参为空列表直接返回。</p>
      *
-     * @param storeGoodsIds 铺货记录ID集合(铺货表主键)
+     * @param storeGoodsIds 铺货记录ID集合
      * @param valid         目标有效状态, true=有效, false=无效
      */
     void validUserCollection(List<Long> storeGoodsIds, Boolean valid);
 
     /**
      * 统计指定用户的粉丝数
-     *
-     * <p>供 biz-store 门店详情展示粉丝数</p>
      *
      * @param userId 被关注者ID
      * @return 粉丝数, 入参为空返回 0

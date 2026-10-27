@@ -6,9 +6,9 @@ import lombok.Data;
 import java.util.List;
 
 /**
- * @author muc_fang
- * @Description: 发货完成判断结果
- * @date 2023/12/714:53
+ * @author KC
+ *  发货完成判断结果
+ * @date
  */
 @Data
 public class DeliverRes {

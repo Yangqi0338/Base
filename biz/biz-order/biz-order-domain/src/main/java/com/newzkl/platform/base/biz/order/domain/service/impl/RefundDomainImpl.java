@@ -68,7 +68,7 @@ import static com.newzkl.platform.base.common.core.utils.spring.SecurityContextH
 
 /**
 * 售后单
-* @author fang
+* @author KC
 */
 @Slf4j
 @Service
@@ -112,7 +112,7 @@ public class RefundDomainImpl implements RefundDomain {
         //SKU订单售后信息查询
         List<SkuRefundDTO> skuRefundResList = orderRepository.skuRefundResList(orderRes.getOrderNo(), null);
         Map<Long, SkuRefundDTO> skuRefundResMap = skuRefundResList.stream().collect(Collectors.toMap(SkuRefundDTO::getSkuId, Function.identity()));
-        //SPU维度售后信息查询(SpuOrder 层折叠后按 order + spu 聚合)
+        //SPU维度售后信息查询(按订单与 SPU 聚合)
         List<OrderRefundRes> spuRefundResList = refundRepository.orderRefundResList(orderRes.getOrderNo(), null);
         Map<Long, OrderRefundRes> spuRefundResMap = spuRefundResList.stream().collect(Collectors.toMap(OrderRefundRes::getSpuId, Function.identity()));
         //运费金额
@@ -194,7 +194,7 @@ public class RefundDomainImpl implements RefundDomain {
         refundCreateRes.setSkuOrderNoList(skuOrderNoList);
         refundCreateRes.setRefund(refund);
 
-        //修改订单售后中数量 (SpuOrder 层折叠: 原 spu_order.refund_quantity 冗余列已删, 只落 sku 级, order 级由查询聚合)
+        //修改订单售后中数量, order 级由查询聚合
         for (RefundItemVO refundItem : refund.getItem()) {
             int count = orderRepository.updateSkuRefundingCount(refund.getOrderNo(), refundItem.getSkuId(), refundItem.getCount());
             ThrowsException.isTrue(count != 1, RefundErrorCode.SKU_REFUNDING_COUNT);
@@ -551,7 +551,7 @@ public class RefundDomainImpl implements RefundDomain {
     public int updateState(RefundDTO refundEdit, Long refundId, RefundEnum.State sourceState, RefundEnum.State toState) {
         // 状态机校验: 非法流转在入口即失败, 与仓储层 CAS 构成双重保险
         RefundStateMachine.assertTransit(sourceState, toState);
-        // 事件所需的订单类型/下单主体以库中记录为准; 调用方同事务内已读过该售后单则命中一级缓存, 不额外查库
+        // 事件所需的订单类型/下单主体以库中记录为准; 调用方同一事务内已读过该售后单则命中一级缓存, 不额外查库
         RefundDTO refund = refundRepository.refund(refundId);
         int effectRow = refundRepository.updateState(refundEdit, refundId, sourceState, toState);
         if (effectRow <= 0) {

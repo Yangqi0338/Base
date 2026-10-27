@@ -102,7 +102,6 @@ public class PurseFacadeImpl implements PurseFacade {
     public void promiseRecharge(SupplierPromiseRpcReq rpcReq) {
         Long supplierId = rpcReq.getSupplierId();
         Money amount = rpcReq.getAmount();
-        // 等价 new-scm BalancePayApiImpl.promiseRecharge: 增保证金账户余额 + 落保证金充值动账记录, addAmount 一体完成
         AccountPurseAlterRecordReq req = new AccountPurseAlterRecordReq();
         req.setAccountId(supplierId);
         req.setAccountType(PurseEnum.User.SUPPLIER);
@@ -122,7 +121,6 @@ public class PurseFacadeImpl implements PurseFacade {
     public void channelBalanceSync(ChannelBalanceSyncRpcReq rpcReq) {
         Long accountId = rpcReq.getAccountId();
         Money amount = rpcReq.getAmount();
-        // 对齐 new-scm AccountPurseApiImpl.channelSyncByDownStream: 身份必填, 金额空或零视为无需同步直接返回
         ThrowsException.isTrue(accountId == null, BaseErrorCode.PARAM, "错误的身份信息");
         if (amount == null || amount.isNull() || amount.isZero()) {
             return;

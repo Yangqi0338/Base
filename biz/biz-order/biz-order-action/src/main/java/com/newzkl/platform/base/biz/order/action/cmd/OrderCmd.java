@@ -10,9 +10,9 @@ import lombok.Data;
 import java.io.Serializable;
 
 /**
- * @author muc_fang
- * @Description:
- * @date 2024/4/714:07
+ * @author KC
+ * 
+ * @date
  */
 public class OrderCmd {
     @Data

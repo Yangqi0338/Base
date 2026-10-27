@@ -3,9 +3,7 @@ package com.newzkl.platform.base.biz.finance.domain.adapt.api;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 
 /**
- * 账户域跨服务出站端口 (outbound port)
- *
- * <p>中台化后跨域只经端口, 由入口 starter 侧远程 consumer 覆盖默认实现。</p>
+ * 订单域跨服务出站端口 (outbound port)
  *
  * @author KC
  */

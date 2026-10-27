@@ -8,7 +8,7 @@ import lombok.Data;
 import java.util.List;
 
 /**
- * 交易单聚合(替 SpuOrderAggVO, SpuOrder 层折叠后)
+ * 交易单聚合
  * @author KC
  */
 @Data

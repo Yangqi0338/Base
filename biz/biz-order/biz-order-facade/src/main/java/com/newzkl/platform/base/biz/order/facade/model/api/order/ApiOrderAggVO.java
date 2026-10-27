@@ -9,7 +9,7 @@ import java.util.List;
 
 /**
 * 订单信息
-* @author fang
+* @author KC
 */
 @Data
 public class ApiOrderAggVO implements Serializable {

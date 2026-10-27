@@ -25,7 +25,7 @@
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>ddd-infrastructure</artifactId>
         </dependency>
-        <!-- 微信小程序码 access_token 缓存(RedisUtil) -->
+        <!-- 微信小程序码 access_token 缓存 -->
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>core-redis</artifactId>

@@ -13,7 +13,7 @@ import java.time.LocalDateTime;
 
 /**
 * 结算记录表
-* @author fang
+* @author KC
 */
 @Data
 @TableName(autoResultMap = true)
@@ -67,7 +67,7 @@ public class SettleRecordDO extends BaseDO {
 	/**
 	 * 结算单类型
 	 *
-	 * @ext 0 正常结算单 / 1 反向结算单 (售后冲正, 金额为负), 见 SettleRecordTypeEnum
+	 * @ext 0 正常结算单 / 1 反向结算单 (售后冲正, 金额为负), 见 SettleEnum.RecordType
 	 */
 	@Index
 	private Integer recordType;

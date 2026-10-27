@@ -9,7 +9,7 @@ import java.util.List;
 
 /**
 * 结算记录明细表
-* @author fang
+* @author KC
 */
 @Data
 public class SettleRecordItemQuery extends BizPageQuery {

@@ -31,9 +31,6 @@ import java.util.stream.Collectors;
 /**
  * 功能权限扫包同步
  *
- * <p>扫描所有标注 {@code FuncPermission} 的 Controller 类与方法, 构建类节点树 (类为父, 方法为子),
- * 交由领域层按 code upsert FUNC 节点、软删孤儿并重算受影响账号, 属入口层胶水 (依赖 web-mvc 与 ddd-action)</p>
- *
  * @author KC
  */
 @Slf4j

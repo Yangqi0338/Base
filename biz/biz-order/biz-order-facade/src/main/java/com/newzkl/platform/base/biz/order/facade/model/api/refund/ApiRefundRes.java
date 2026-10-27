@@ -7,7 +7,7 @@ import java.util.List;
 
 /**
 * 售后单详情
-* @author fang
+* @author KC
 */
 @Data
 public class ApiRefundRes implements Serializable {

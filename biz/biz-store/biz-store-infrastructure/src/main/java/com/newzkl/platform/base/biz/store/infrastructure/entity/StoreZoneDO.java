@@ -13,9 +13,6 @@ import org.dromara.mpe.autofill.annotation.JsonSerializable;
 /**
  * 门店专区领域对象
  *
- * <p>单表两型：{@code dataType=LOCAL} 为专区头，{@code dataType=GOODS} 为专区商品快照行，
- * 快照行通过 {@code pid} 关联专区头主键。</p>
- *
  * @author KC
  */
 @Data

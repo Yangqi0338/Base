@@ -30,7 +30,7 @@ import java.util.Map;
  * <p>① 结算"昨天"的结算单: 重构单头/明细 → 待结算订单置已结算 → 供应商打款;
  * ② 今天 {@code settle_order} 有数据则创建当天"空结算单"并 append 已有金额。</p>
  *
- * @author fang
+ * @author KC
  */
 @Slf4j
 @Component

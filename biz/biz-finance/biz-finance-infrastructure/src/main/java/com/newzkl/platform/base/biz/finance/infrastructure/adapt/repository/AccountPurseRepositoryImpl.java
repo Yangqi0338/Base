@@ -55,7 +55,6 @@ public class AccountPurseRepositoryImpl extends RepositorySupport implements Acc
     @Transactional(rollbackFor = Exception.class)
     public void addAccountPurse(List<AddAccountPurseReq> req) {
         List<AccountPurseVO> entityList = accountPurseAssembler.req2VO(req);
-        // 开户即写 0 而非 NULL: 余额列参与累加, NULL 会让后续 +N 永远为 NULL; 口径对齐 new-scm insert initAmount
         for (int i = 0; i < entityList.size(); i++) {
             Money initAmount = req.get(i).getInitAmount();
             Money init = Money.isNull(initAmount) ? Money.ZERO : initAmount;

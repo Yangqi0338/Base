@@ -203,9 +203,6 @@ public class UserClientDomainImpl implements UserClientDomain {
     /**
      * 三拆分常住地拼成单列
      *
-     * <p>{@code member} 表只有 {@code residence} 一列, 入参仍保留省/市/区三字段以免前端改动。
-     * 三者全空时返回 null, 交由 MyBatis-Plus 跳过该列, 保持部分更新语义</p>
-     *
      * @param req 会员入参
      * @return 逗号分隔的常住地, 三者全空则 null
      */

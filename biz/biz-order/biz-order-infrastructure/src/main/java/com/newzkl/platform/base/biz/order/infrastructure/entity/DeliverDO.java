@@ -10,9 +10,9 @@ import java.io.Serializable;
 import java.util.List;
 
 /**
- * @author muc_fang
- * @Description: 发货
- * @date 2023/5/417:37
+ * @author KC
+ *  发货
+ * @date
  */
 @Data
 @TableName(autoResultMap = true)

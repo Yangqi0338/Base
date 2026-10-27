@@ -16,7 +16,7 @@ import java.util.Map;
  * 自动装配消息生产者
  *
  * <p>仅装配普通生产者: 事务语义(事务内落库、提交后投递)由
- * {@code AbstractMQTransactionProducer} 基于本地消息表实现, 不使用 RocketMQ 半事务消息。</p>
+ * {@code AbstractMQTransactionProducer} 以本地消息表模式实现。</p>
  */
 @Slf4j
 @Configuration

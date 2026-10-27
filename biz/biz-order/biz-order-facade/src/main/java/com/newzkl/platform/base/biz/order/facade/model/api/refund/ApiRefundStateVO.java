@@ -8,7 +8,7 @@ import java.io.Serializable;
 
 /**
 * 售后单状态
-* @author fang
+* @author KC
 */
 @Data
 public class ApiRefundStateVO  implements Serializable {

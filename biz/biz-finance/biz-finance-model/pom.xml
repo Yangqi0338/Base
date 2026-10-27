@@ -17,7 +17,6 @@
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>ddd-model</artifactId>
         </dependency>
-        <!-- 迁移补充: model VO/Res 使用 easyexcel(ExcelProperty)/TransferUtils/generator/JSON. core-utils 传递 easyexcel -->
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>core-utils</artifactId>
@@ -26,7 +25,6 @@
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>core-office</artifactId>
         </dependency>
-        <!-- WithdrawRecordVO/Res extends BaseDO (core.mybatis.entity). bundle 将 BaseDO 从 ddd-model 迁至 core-mybatis. TODO: VO 不应 extends DO, 后续重构 -->
         <dependency>
             <groupId>com.newzkl.platform.Base.core</groupId>
             <artifactId>core-mybatis-infrastructure</artifactId>

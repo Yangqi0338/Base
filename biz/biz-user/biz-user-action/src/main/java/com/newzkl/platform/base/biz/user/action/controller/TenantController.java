@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 用户-租户
  *
- * <p>当前全局一个租户(不分用户), 租户 id 走 Nacos 配置热刷新</p>
+ * <p>当前全局一个租户(不分用户), 租户 id 走配置热刷新</p>
  */
 @RestController
 @RequestMapping

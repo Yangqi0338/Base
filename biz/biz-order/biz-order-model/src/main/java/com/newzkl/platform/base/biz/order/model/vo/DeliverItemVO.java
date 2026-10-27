@@ -5,7 +5,7 @@ import lombok.Data;
 
 /**
  * 发货单明细
- * @author fang
+ * @author KC
  */
 @Data
 public class DeliverItemVO extends BaseRes {

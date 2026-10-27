@@ -3,9 +3,9 @@ package com.newzkl.platform.base.biz.order.model.vo;
 import lombok.Data;
 
 /**
- * @author muc_fang
- * @Description: 客户退货物流值对象
- * @date 2023/12/816:46
+ * @author KC
+ *  客户退货物流值对象
+ * @date
  */
 @Data
 public class RefundFreightVO {

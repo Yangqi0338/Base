@@ -9,7 +9,7 @@ import org.apache.ibatis.annotations.Mapper;
 
 /**
 * 售后单
-* @author fang
+* @author KC
 */
 @Mapper
 public interface RefundDAO extends BaseMapper<RefundDO> {

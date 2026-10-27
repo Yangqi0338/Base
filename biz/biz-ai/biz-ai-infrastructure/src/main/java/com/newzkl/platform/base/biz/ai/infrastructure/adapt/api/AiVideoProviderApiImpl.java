@@ -41,7 +41,7 @@ public class AiVideoProviderApiImpl implements AiVideoProviderApi {
 
     /**
      * AI 图片存储端口
-     * @ext 复用它把首帧图转存阿里云 OSS, 供应商仅认 OSS 地址
+     * @ext 首帧图转存
      */
     private final AiImageStorageApi storageApi;
 
