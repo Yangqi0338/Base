@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.order.infrastructure.adapt.api;
 
 import com.newzkl.platform.base.biz.goods.facade.ISpuFacade;
 import com.newzkl.platform.base.biz.goods.facade.model.SkuQuery;
+import com.newzkl.platform.base.biz.goods.facade.model.SpuIdRpcQuery;
 
 import com.newzkl.platform.base.biz.store.facade.StoreGoodsFacade;
 import com.newzkl.platform.base.biz.store.facade.model.StoreBatchRpcQuery;
@@ -66,10 +67,9 @@ public class GoodsApiImpl implements GoodsApi {
 
     @Override
     public List<ApiSpuVO> apiSpuVOList(Long accountId, List<Long> spuIdList) {
-        // 2026-09-15 接通: biz-goods ISpuFacade#spu 已迁 SPU 级装配 (SpuProvider),
-        SpuQuery spuQuery = new SpuQuery();
-        spuQuery.setIdList(spuIdList);
-        return spuFacade.spu(spuQuery);
+        // 系统级取数走 spuListByIds: 不经按登录身份装配的 querySpuPage(无登录态会报 NO_CLIENT),
+        // 也不受其分页默认条数截断
+        return spuFacade.spuListByIds(SpuIdRpcQuery.of(spuIdList));
     }
 
     /**

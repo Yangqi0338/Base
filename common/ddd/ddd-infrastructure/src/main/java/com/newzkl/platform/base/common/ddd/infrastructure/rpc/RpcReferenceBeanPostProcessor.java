@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.common.ddd.infrastructure.rpc;
 
+import com.newzkl.platform.base.common.core.model.constants.TokenConstants;
+import com.newzkl.platform.base.common.core.utils.spring.SecurityContextHolder;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.NoSuchBeanDefinitionException;
@@ -14,6 +16,7 @@ import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.util.Map;
 
 /**
  * {@link RpcReference} 字段注入处理器
@@ -135,6 +138,10 @@ public class RpcReferenceBeanPostProcessor implements BeanPostProcessor, Applica
      * <p>每次业务方法调用前先经 {@link FacadeContractValidator#validateArgs(Object[])} 校验入参; 首次调用时
      * 解析真实目标并缓存; 解析不到时按 {@link RpcReference#required()} 抛异常。
      * Object 自带方法(toString/hashCode/equals)不触发解析, 避免容器扫描期误解析破坏懒加载。</p>
+     *
+     * <p>调用期间给线程上下文打 {@link TokenConstants#FACADE} 标记, 表明对端是内部 facade 而非外部请求入口:
+     * 定时任务 / MQ 消费 / 跨域取数本就无登录态, 对端域按此标记跳过"端标识(client)"校验, 否则这类取数会被
+     * {@code NO_CLIENT} 拦死。标记在调用结束(含异常)后按原值复原, 不污染同线程后续的真实用户请求。</p>
      */
     private final class LazyRpcInvocationHandler implements InvocationHandler {
 
@@ -153,10 +160,19 @@ public class RpcReferenceBeanPostProcessor implements BeanPostProcessor, Applica
                 return method.invoke(this, args);
             }
             FacadeContractValidator.validateArgs(args);
+            Map<String, Object> context = SecurityContextHolder.getLocalMap();
+            Object previousFacade = context.get(TokenConstants.FACADE);
+            context.put(TokenConstants.FACADE, Boolean.TRUE);
             try {
                 return method.invoke(resolveOnce(), args);
             } catch (InvocationTargetException e) {
                 throw e.getTargetException();
+            } finally {
+                if (previousFacade == null) {
+                    context.remove(TokenConstants.FACADE);
+                } else {
+                    context.put(TokenConstants.FACADE, previousFacade);
+                }
             }
         }
 

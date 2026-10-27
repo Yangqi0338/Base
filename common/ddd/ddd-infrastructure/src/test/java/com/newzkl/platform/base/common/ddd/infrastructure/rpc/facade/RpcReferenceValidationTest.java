@@ -1,8 +1,12 @@
 package com.newzkl.platform.base.common.ddd.infrastructure.rpc.facade;
 
+import com.newzkl.platform.base.common.core.model.constants.TokenConstants;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.utils.spring.SecurityContextHolder;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReferenceBeanPostProcessor;
+import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import org.junit.jupiter.api.Test;
@@ -15,6 +19,7 @@ import java.io.Serializable;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -49,6 +54,40 @@ class RpcReferenceValidationTest {
                 RpcReferenceBeanPostProcessor.class, BadConsumer.class).close());
         assertTrue(output.getOut().contains("必须使用 @RpcReference 注入"));
         assertTrue(output.getOut().contains("byId#arg0"));
+    }
+
+    @Test
+    void facadeFlagSetDuringCallAndClientCheckRelaxed() {
+        try (AnnotationConfigApplicationContext ctx = new AnnotationConfigApplicationContext(
+                RpcReferenceBeanPostProcessor.class, EchoProvider.class, EchoConsumer.class)) {
+            EchoConsumer consumer = ctx.getBean(EchoConsumer.class);
+            EchoProvider provider = ctx.getBean(EchoProvider.class);
+            EchoReq req = new EchoReq();
+            req.setText("hi");
+            assertNull(SecurityContextHolder.get(TokenConstants.FACADE, Boolean.class));
+
+            assertEquals("hi", consumer.echoFacade.echo(req));
+
+            // provider 侧: 处于 facade 上下文, 无登录态时端标识放行回 null, 不再抛 NO_CLIENT
+            assertEquals(Boolean.TRUE, provider.facadeDuring);
+            assertNull(provider.clientDuring);
+            // 调用返回后复原, 不污染同线程后续的真实用户请求
+            assertNull(SecurityContextHolder.get(TokenConstants.FACADE, Boolean.class));
+        }
+    }
+
+    @Test
+    void facadeFlagRestoredWhenProviderThrows() {
+        try (AnnotationConfigApplicationContext ctx = new AnnotationConfigApplicationContext(
+                RpcReferenceBeanPostProcessor.class, EchoProvider.class, EchoConsumer.class)) {
+            EchoConsumer consumer = ctx.getBean(EchoConsumer.class);
+            EchoReq req = new EchoReq();
+            req.setText("boom");
+
+            assertThrows(IllegalStateException.class, () -> consumer.echoFacade.echo(req));
+
+            assertNull(SecurityContextHolder.get(TokenConstants.FACADE, Boolean.class));
+        }
     }
 
     /**
@@ -87,9 +126,24 @@ class RpcReferenceValidationTest {
 
         private int calls;
 
+        /**
+         * 调用期间的 facade 标记, 供测试断言
+         */
+        private Boolean facadeDuring;
+
+        /**
+         * 调用期间解析出的端标识, 供测试断言
+         */
+        private AccountEnum.Client clientDuring;
+
         @Override
         public String echo(EchoReq req) {
             calls++;
+            facadeDuring = SecurityContextHolder.get(TokenConstants.FACADE, Boolean.class);
+            clientDuring = SecurityUtils.getClient();
+            if ("boom".equals(req.getText())) {
+                throw new IllegalStateException("boom");
+            }
             return req.getText();
         }
     }
