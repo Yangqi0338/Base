@@ -32,6 +32,7 @@ import com.newzkl.platform.base.biz.order.model.vo.*;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.enums.EvidenceStateEnum;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.redis.RedisEnum;
 import com.newzkl.platform.base.common.core.redis.utils.RedisUtil;
@@ -428,6 +429,21 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
         DeliverQuery deliverQuery = new DeliverQuery();
         deliverQuery.setOrderNo(orderNo);
         return deliverListByQuery(deliverQuery);
+    }
+
+    @Override
+    public List<String> deliverOrderNoListByExpressPrefix(String prefix) {
+        if (StrUtil.isBlank(prefix)) {
+            return new ArrayList<>();
+        }
+        List<DeliverDO> deliverList = deliverDAO.selectList(new BaseLambdaQueryWrapper<DeliverDO>()
+                .select(DeliverDO::getOrderNo)
+                .likeRight(DeliverDO::getExpressNo, prefix.trim()));
+        return deliverList.stream()
+                .map(DeliverDO::getOrderNo)
+                .filter(StrUtil::isNotBlank)
+                .distinct()
+                .collect(Collectors.toList());
     }
 
     @Override

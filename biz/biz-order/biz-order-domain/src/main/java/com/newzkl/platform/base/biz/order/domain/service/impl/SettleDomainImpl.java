@@ -9,6 +9,7 @@ import com.newzkl.platform.base.biz.order.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.LocalMessageApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.SettleRepository;
+import com.newzkl.platform.base.biz.order.domain.config.SettleCycleProperties;
 import com.newzkl.platform.base.biz.order.domain.service.SettleDomain;
 import com.newzkl.platform.base.biz.order.model.dto.OrderDTO;
 import com.newzkl.platform.base.biz.order.model.dto.SettleOrder;
@@ -43,7 +44,6 @@ import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -102,17 +102,6 @@ public class SettleDomainImpl implements SettleDomain {
      * 每月默认结算日 (配置缺失或非法时回退)
      */
     private static final int DEFAULT_MONTH_DAY = 1;
-    /**
-     * 账期覆盖开关的配置键 (Nacos: scm.yml)
-     *
-     * <p>值 &gt; 0 时忽略供应商账期配置, 结算日 = 到期日 + (值 - 1) 天 —— 值=1 即到期当天结算,
-     * 供测试环境把周期调小以快速验证结算流转。未配置或 &lt;= 0 时按账期推算,
-     * 生产留空即恢复真实账期。</p>
-     *
-     * <p>用 {@link Environment} 逐次读取而非 {@code @ConfigurationProperties}: 本模块无
-     * spring-boot 依赖; 且逐次读可随 {@code spring.config.import ... refresh=true} 即时生效。</p>
-     */
-    private static final String OVERRIDE_PERIOD_DAYS_KEY = "platform.settle.override-period-days";
 
     private final SettleRepository settleRepository;
     private final LocalMessageApi localMessageApi;
@@ -127,7 +116,7 @@ public class SettleDomainImpl implements SettleDomain {
     /**
      * 环境配置 (仅用于读取测试环境的账期覆盖开关)
      */
-    private final Environment environment;
+    private final SettleCycleProperties settleCycleProperties;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -763,7 +752,7 @@ public class SettleDomainImpl implements SettleDomain {
         }
         // 测试环境覆盖: 忽略供应商账期, 从到期日起按每 N 天算 (N=1 即到期当天结算)。
         // 生产不配该键 (或配 0) 即走下方真实账期推算。
-        Integer overrideDays = environment.getProperty(OVERRIDE_PERIOD_DAYS_KEY, Integer.class);
+        Integer overrideDays = settleCycleProperties.getOverridePeriodDays();
         if (overrideDays != null && overrideDays > 0) {
             return dueDate.plusDays(overrideDays - 1L);
         }

@@ -4,6 +4,7 @@ import com.newzkl.platform.base.biz.order.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.LocalMessageApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.SettleRepository;
+import com.newzkl.platform.base.biz.order.domain.config.SettleCycleProperties;
 import com.newzkl.platform.base.biz.order.model.dto.OrderDTO;
 import com.newzkl.platform.base.biz.order.model.dto.SettleOrder;
 import com.newzkl.platform.base.biz.order.model.dto.SettleOrderItem;
@@ -28,7 +29,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.core.env.Environment;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -79,14 +79,14 @@ class SettleDomainImplTest {
     @Mock
     private GoodsApi goodsApi;
     @Mock
-    private Environment environment;
+    private SettleCycleProperties settleCycleProperties;
 
     private SettleDomainImpl settleDomain;
 
     @BeforeEach
     void setUp() {
         settleDomain = new TestableSettleDomainImpl(settleRepository, localMessageApi, orderRepository, goodsApi,
-                environment);
+                settleCycleProperties);
         when(settleRepository.settleOrderSave(any())).thenReturn(ORDER_ID);
         when(settleRepository.settleOrderItemDeleteBySource(anyLong(), anyInt(), any(), any())).thenReturn(0);
         when(settleRepository.settleOrderItemDeleteBySku(anyLong(), anyLong())).thenReturn(1);
@@ -284,7 +284,7 @@ class SettleDomainImplTest {
         // 真实账期是「每月 1 日」→ 未被覆盖时会推到 11-01
         when(settleRepository.querySupplierSettlementConfig(SUPPLIER_ID))
                 .thenReturn(monthly(EarningsEnum.SettleType.RECEIVE, null, "1"));
-        when(environment.getProperty("platform.settle.override-period-days", Integer.class)).thenReturn(1);
+        when(settleCycleProperties.getOverridePeriodDays()).thenReturn(1);
 
         settleDomain.saveSettleOrderOnNode(nodeCommand(SettleEnum.Node.RECEIVE,
                 LocalDateTime.of(2026, 10, 21, 10, 30), goodsItem(SPU_ID, 3000L, 1)));
@@ -298,7 +298,7 @@ class SettleDomainImplTest {
         when(settleRepository.settleOrderBySupplierSpu(any(), any(), any(), any(), any())).thenReturn(null);
         when(settleRepository.querySupplierSettlementConfig(SUPPLIER_ID))
                 .thenReturn(monthly(EarningsEnum.SettleType.RECEIVE, null, "1"));
-        when(environment.getProperty("platform.settle.override-period-days", Integer.class)).thenReturn(3);
+        when(settleCycleProperties.getOverridePeriodDays()).thenReturn(3);
 
         settleDomain.saveSettleOrderOnNode(nodeCommand(SettleEnum.Node.RECEIVE,
                 LocalDateTime.of(2026, 10, 21, 10, 30), goodsItem(SPU_ID, 3000L, 1)));
@@ -312,7 +312,7 @@ class SettleDomainImplTest {
         when(settleRepository.settleOrderBySupplierSpu(any(), any(), any(), any(), any())).thenReturn(null);
         when(settleRepository.querySupplierSettlementConfig(SUPPLIER_ID))
                 .thenReturn(monthly(EarningsEnum.SettleType.RECEIVE, null, "1"));
-        when(environment.getProperty("platform.settle.override-period-days", Integer.class)).thenReturn(0);
+        when(settleCycleProperties.getOverridePeriodDays()).thenReturn(0);
 
         settleDomain.saveSettleOrderOnNode(nodeCommand(SettleEnum.Node.RECEIVE,
                 LocalDateTime.of(2026, 10, 21, 10, 30), goodsItem(SPU_ID, 3000L, 1)));
@@ -862,8 +862,9 @@ class SettleDomainImplTest {
         private int seq;
 
         TestableSettleDomainImpl(SettleRepository settleRepository, LocalMessageApi localMessageApi,
-                                 OrderRepository orderRepository, GoodsApi goodsApi, Environment environment) {
-            super(settleRepository, localMessageApi, orderRepository, goodsApi, environment);
+                                 OrderRepository orderRepository, GoodsApi goodsApi,
+                                 SettleCycleProperties settleCycleProperties) {
+            super(settleRepository, localMessageApi, orderRepository, goodsApi, settleCycleProperties);
         }
 
         @Override

@@ -207,6 +207,17 @@ public interface OrderRepository {
      */
     List<DeliverVO> deliverListByOrderNo(String orderNo);
 
+    /**
+     * 按物流单号前缀查交易单号 (测试环境加速订单流转用)
+     *
+     * <p>只匹配 deliver 表 express_no 前缀。调用方须先确认前缀非空且非生产环境,
+     * 本方法不做环境判断。</p>
+     *
+     * @param prefix 物流单号前缀; 空则回空列表
+     * @return 交易单号列表 (已去重); 无则空列表
+     */
+    List<String> deliverOrderNoListByExpressPrefix(String prefix);
+
     List<DeliverVO> deliverListByQuery(DeliverQuery deliverQuery);
 
     /**

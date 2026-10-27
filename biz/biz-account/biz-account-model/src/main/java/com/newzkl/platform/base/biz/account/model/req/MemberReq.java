@@ -31,6 +31,10 @@ public class MemberReq extends BaseReq {
      */
     private String head;
     /**
+     * 背景头像
+     */
+    private String backgroundImg;
+    /**
      * 性别
      */
     private PersonalEnum.Gender gender;
