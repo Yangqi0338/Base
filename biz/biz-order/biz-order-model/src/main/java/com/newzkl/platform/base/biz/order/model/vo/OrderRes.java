@@ -1,8 +1,11 @@
 package com.newzkl.platform.base.biz.order.model.vo;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.DesensitizedUtil;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.utils.common.PatternUtil;
+import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import lombok.Data;
 
 import java.util.List;
@@ -26,6 +29,28 @@ public class OrderRes extends OrderVO {
         String phone = DesensitizedUtil.mobilePhone(this.getShipPhone());
         this.setShipPhone(phone);
         this.setChannelName(PatternUtil.desensitized(this.getChannelName(), 3, 2));
+    }
+
+    public Integer getSkuCount(){
+        if (CollUtil.isEmpty(skuOrderList)) return 0;
+        return skuOrderList.stream().mapToInt(SkuOrderVO::getCount).sum();
+    }
+
+    /**
+     * 是否可发起售后
+     *
+     * @return 订单状态非完成/关闭 且 售后中数量未覆盖全部 sku 时为 true
+     */
+    public CommonEnum.YesOrNo getHasRefund() {
+        OrderEnum.State orderState = this.getOrderState();
+        boolean isOrderStateForbid = (orderState == OrderEnum.State.SUCCESS || orderState == OrderEnum.State.CLOSE);
+        boolean isSkuCountEqualRefunding = false;
+        Integer skuCount = getSkuCount();
+        Integer refundingCount = this.getRefundingCount();
+        if (skuCount != null && refundingCount != null) {
+            isSkuCountEqualRefunding = skuCount.equals(refundingCount);
+        }
+        return CommonEnum.YesOrNo.getByBool(!isOrderStateForbid && !isSkuCountEqualRefunding);
     }
 
 }

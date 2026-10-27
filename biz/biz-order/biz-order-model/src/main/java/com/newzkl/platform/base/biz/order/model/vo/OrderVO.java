@@ -84,10 +84,6 @@ public class OrderVO extends BaseRes {
      */
     private String channelName;
     /**
-     * SKU总数
-     */
-    private Integer skuCount;
-    /**
      * 商品ID
      */
     private Long spuId;
@@ -175,17 +171,5 @@ public class OrderVO extends BaseRes {
      */
     private String chainTxHash;
 
-    /**
-     * 是否可发起售后
-     *
-     * @return 订单状态非完成/关闭 且 售后中数量未覆盖全部 sku 时为 true
-     */
-    public CommonEnum.YesOrNo getHasRefund() {
-        boolean isOrderStateForbid = (orderState != null) && (orderState == OrderEnum.State.SUCCESS || orderState == OrderEnum.State.CLOSE);
-        boolean isSkuCountEqualRefunding = false;
-        if (skuCount != null && refundingCount != null) {
-            isSkuCountEqualRefunding = skuCount.equals(refundingCount);
-        }
-        return CommonEnum.YesOrNo.getByBool(!isOrderStateForbid && !isSkuCountEqualRefunding);
-    }
+
 }
