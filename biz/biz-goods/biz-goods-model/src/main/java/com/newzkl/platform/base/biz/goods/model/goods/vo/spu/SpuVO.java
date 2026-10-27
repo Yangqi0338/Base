@@ -171,28 +171,20 @@ public class SpuVO extends BaseRes implements Serializable {
      */
     private Money unitPrice;
     /**
-     * 销量 (字段保存真实销量; 对外出参经 {@link #getSellNum()} 充血为真实+虚拟)
+     * 销量 (只保存并返回真实销量)
      *
-     * <p>对外展示口径: 真实销量 + {@code expand.virtualSaleNum} 虚拟销量 (虚拟缺省按 0)。
-     * 字段本身只存真实值, 供内部读写; 序列化走充血 getter。</p>
+     * <p>虚拟销量仍保留在 {@code expand.virtualSaleNum} 的存储/生成流程中,
+     * 但不再参与查询出参；真实销量为 null (未回填) 时保持 null。</p>
      */
     private Integer sellNum;
 
     /**
-     * 对外销量 = 真实销量 + 虚拟销量 (Res 充血)
+     * 取真实销量
      *
-     * <p>真实销量为字段 {@code sellNum} (BI 宽表回填/库列 {@code sell_num}),
-     * 虚拟销量取 {@code expand.virtualSaleNum} 快照; 虚拟缺失按 0。
-     * 真实销量为 null (未回填) 时返回 null, 不虚构 0。</p>
-     *
-     * @return 对外展示销量
+     * @return 真实销量, 未回填时为 null
      */
     public Integer getSellNum() {
-        if (sellNum == null) {
-            return null;
-        }
-        Integer virtualSaleNum = expand == null ? null : expand.getVirtualSaleNum();
-        return sellNum + (virtualSaleNum == null ? 0 : virtualSaleNum);
+        return sellNum;
     }
     /**
      * 冗余: 毛利率

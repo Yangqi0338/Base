@@ -27,7 +27,9 @@ public class SpuExpandVO implements Serializable {
      */
     private String accountName;
     /**
-     * 虚拟销量 (创建时按订单配置区间随机生成, 与真实销量相加为对外总销量)
+     * 虚拟销量 (创建时按订单配置区间随机生成)
+     *
+     * <p>TODO(virtual-sale): 仅保留存储/生成流程；查询出参保持现状，后续统一清理。</p>
      */
     private Integer virtualSaleNum;
     /**

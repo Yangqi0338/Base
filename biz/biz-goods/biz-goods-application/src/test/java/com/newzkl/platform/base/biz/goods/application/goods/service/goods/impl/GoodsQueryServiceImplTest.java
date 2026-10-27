@@ -23,8 +23,8 @@ import static org.mockito.Mockito.when;
  * 商品详情应用服务读链路测试
  *
  * <p>用户裁决 (94): 供应商名称改为 {@code spu.expand.accountName} 快照, 详情不再跨域实时查询;
- * 销量查询统一用 {@code sellNum}, 出参由 {@link SpuVO#getSellNum()} 充血为
- * 真实销量 + 虚拟销量 ({@code expand.virtualSaleNum})。纯 JUnit 5 + Mockito, 不启动 Spring。</p>
+ * 销量查询统一用 {@code sellNum}, 出参由 {@link SpuVO#getSellNum()} 只返回真实销量。
+ * 纯 JUnit 5 + Mockito, 不启动 Spring。</p>
  *
  * @author KC
  */
@@ -42,11 +42,11 @@ class GoodsQueryServiceImplTest {
     private GoodsQueryServiceImpl goodsQueryService;
 
     /**
-     * 详情: 出参 sellNum 由 SpuVO 充血 = 真实销量 + 虚拟销量
+     * 详情: 出参 sellNum 只返回真实销量
      */
     @Test
-    @DisplayName("详情: sellNum 出参 = sellNum + virtualSaleNum")
-    void spuVO_shouldDecorateSellNum() {
+    @DisplayName("详情: sellNum 出参只取真实销量")
+    void spuVO_shouldReturnRealSellNumOnly() {
         SpuVO spuVO = new SpuVO();
         spuVO.setId(SPU_ID);
         spuVO.setAccountId(ACCOUNT_ID);
@@ -56,8 +56,8 @@ class GoodsQueryServiceImplTest {
 
         SpuVO result = goodsQueryService.spuVO(SPU_ID, false);
 
-        // 字段存真实 7, getter 出参 7+5=12; 服务层不再写 saleNum
-        assertEquals(12, result.getSellNum());
+        // 字段存真实 7, getter 不再叠加虚拟销量
+        assertEquals(7, result.getSellNum());
     }
 
     /**

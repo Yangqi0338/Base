@@ -15,10 +15,13 @@ import com.newzkl.platform.base.biz.store.model.req.DistributionsUpdateReq;
 import com.newzkl.platform.base.biz.store.model.req.GoodsStateAlterReq;
 import com.newzkl.platform.base.biz.store.model.req.StoreGoodsUpdateAggReq;
 import com.newzkl.platform.base.biz.store.model.res.DistributionGoodsDetailRes;
+import com.newzkl.platform.base.biz.store.model.vo.DistributionRandomVO;
 import com.newzkl.platform.base.biz.store.model.vo.StoreGoodsRes;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
@@ -39,6 +42,7 @@ import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -338,6 +342,59 @@ class StoreGoodsDomainImplStateTest {
         Page<StoreGoodsRes> result = storeGoodsDomain.queryDistributions(query);
 
         assertEquals(3990L, result.getRecords().get(0).getSellPrice().getCent(), "39.90 元不得截断为 39 元");
+    }
+
+    @Test
+    @DisplayName("F7 铺货列表: 只返回店铺行真实销量, 不叠加虚拟销量")
+    void distributionList_shouldUseStoreRowSellNum() {
+        StoreGoodsDTO dto = row(SPU_DISTRIBUTION_ID, StoreGoodsEnum.Type.SPU,
+                StoreGoodsEnum.State.LISTED, "39.90");
+        dto.setSellNum(3);
+        dto.setVirtualSaleNum(100);
+        Page<StoreGoodsDTO> page = new Page<>();
+        page.setRecords(List.of(dto));
+        when(storeGoodsRepository.page(any())).thenReturn(page);
+        when(goodsApi.spuList(anyList())).thenReturn(List.of());
+        when(channelApi.channelInfoMap(anyList())).thenReturn(Collections.emptyMap());
+
+        StoreGoodsRes res = storeGoodsDomain.queryDistributions(new StoreGoodsQuery()).getRecords().get(0);
+
+        assertEquals(3, res.getSellNum());
+    }
+
+    @Test
+    @DisplayName("F7 铺货详情: 使用店铺行真实销量, 不被 SPU 销量覆盖")
+    void distributionDetail_shouldUseStoreRowSellNumInsteadOfSpu() {
+        StoreGoodsDTO dto = row(SPU_DISTRIBUTION_ID, StoreGoodsEnum.Type.SPU,
+                StoreGoodsEnum.State.LISTED, "39.90");
+        dto.setSellNum(3);
+        dto.setVirtualSaleNum(100);
+        // 第一次查 SPU 铺货行, 第二次查 SKU 铺货行
+        when(storeGoodsRepository.queryDistributionsList(any())).thenReturn(List.of(dto), List.of());
+        ApiSpuVO spu = new ApiSpuVO();
+        spu.setId(SPU_ID);
+        spu.setSellNum(100);
+        when(goodsApi.spu(SPU_ID)).thenReturn(spu);
+        when(goodsApi.skuList(SPU_ID)).thenReturn(List.of());
+
+        DistributionGoodsDetailRes res = storeGoodsDomain.getDistributionGoodsDetail(CHANNEL_ID, SPU_ID);
+
+        assertEquals(3, res.getSellNum());
+    }
+
+    @Test
+    @DisplayName("F7 铺货出参: 随机/详情 VO 不再输出虚拟销量")
+    void distributionVos_shouldNotSerializeVirtualSaleNum() throws Exception {
+        StoreGoodsDTO dto = row(SPU_DISTRIBUTION_ID, StoreGoodsEnum.Type.SPU,
+                StoreGoodsEnum.State.LISTED, "39.90");
+        dto.setSellNum(3);
+        dto.setVirtualSaleNum(100);
+
+        ObjectMapper mapper = new ObjectMapper();
+        assertFalse(mapper.readTree(mapper.writeValueAsString(
+                TransferUtils.transfer(dto, DistributionRandomVO.class))).has("virtualSaleNum"));
+        assertFalse(mapper.readTree(mapper.writeValueAsString(
+                TransferUtils.transfer(dto, DistributionGoodsDetailRes.class))).has("virtualSaleNum"));
     }
 
     @Test

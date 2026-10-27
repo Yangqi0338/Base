@@ -49,6 +49,8 @@ public class StoreGoodsDO extends BaseDO {
 
     /**
      * 销量
+     *
+     * <p>TODO(sales-backfill): 支付成功销量回填链路待接线。</p>
      */
     @ColumnDefault("0")
     private Integer sellNum;

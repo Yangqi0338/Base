@@ -51,9 +51,4 @@ public class DistributionRandomVO {
      */
     private String img;
 
-    /**
-     * 虚拟销量
-     */
-    private Integer virtualSaleNum;
-
 }

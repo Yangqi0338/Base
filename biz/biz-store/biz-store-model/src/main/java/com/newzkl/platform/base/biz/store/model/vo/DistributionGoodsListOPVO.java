@@ -38,12 +38,6 @@ public class DistributionGoodsListOPVO {
     private String sellPrice;
 
     /**
-     * 虚拟销量
-     */
-    private Integer virtualSaleNum;
-
-
-    /**
      * 销量
      */
     private Integer sellNum;

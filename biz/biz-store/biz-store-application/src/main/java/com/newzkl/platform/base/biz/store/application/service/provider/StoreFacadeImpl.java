@@ -11,6 +11,7 @@ import com.newzkl.platform.base.biz.store.facade.model.StoreInfoRpcVO;
 import com.newzkl.platform.base.biz.store.facade.model.StoreRegisterReq;
 import com.newzkl.platform.base.biz.store.facade.model.StoreRpcQuery;
 import com.newzkl.platform.base.biz.store.facade.model.StoreStyleCodeRpcReq;
+import com.newzkl.platform.base.biz.store.facade.model.StoreTotalSellNumRpcReq;
 import com.newzkl.platform.base.biz.store.model.dto.StoreDTO;
 import com.newzkl.platform.base.biz.store.model.query.StoreQuery;
 import com.newzkl.platform.base.biz.store.model.req.StoreReq;
@@ -102,5 +103,13 @@ public class StoreFacadeImpl implements StoreFacade {
         req.setId(rpcReq.getStoreId());
         req.setStyleCode(rpcReq.getStyleCode());
         storeDomain.storeSave(req);
+    }
+
+    @Override
+    public void updateTotalSellNum(StoreTotalSellNumRpcReq req) {
+        if (req == null || req.getStoreId() == null || req.getTotalSellNum() == null) {
+            return;
+        }
+        storeDomain.updateTotalSellNum(req.getStoreId(), req.getTotalSellNum());
     }
 }

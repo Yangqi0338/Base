@@ -715,9 +715,6 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             if (randomVo.getSellNum() == null) {
                 randomVo.setSellNum(0);
             }
-            if (randomVo.getVirtualSaleNum() == null) {
-                randomVo.setVirtualSaleNum(0);
-            }
             StoreGoodsInfo goodsInfo = dto.getGoodsInfo();
             if (goodsInfo != null) {
                 randomVo.setImg(goodsInfo.getSpuImg());
@@ -832,9 +829,6 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             if (item.getSellNum() == null) {
                 item.setSellNum(0);
             }
-            if (item.getVirtualSaleNum() == null) {
-                item.setVirtualSaleNum(0);
-            }
         });
         List<Long> storeIds = list.stream()
                 .map(DistributionGoodsDetailRes::getStoreId)
@@ -916,7 +910,6 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
                 response.setVideo(apiSpuVO.getVideo());
                 response.setScrollImg(apiSpuVO.getScrollImg());
                 response.setDealNum(apiSpuVO.getDealNum());
-                response.setSellNum(apiSpuVO.getSellNum());
 
                 //查询sku详情
                 List<ApiSkuVO> apiSkuVOS = goodsApi.skuList(response.getSpuId());

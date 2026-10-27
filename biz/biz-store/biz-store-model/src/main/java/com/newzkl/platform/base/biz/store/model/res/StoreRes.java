@@ -67,9 +67,9 @@ public class StoreRes extends BaseRes {
     private Integer fanNumber;
 
     /**
-     * 门店销量
+     * 门店销量, 取 BI 回写的历史累计真实销量
      */
-    private Integer storeSaleNum;
+    private Long storeSaleNum;
 
     public Long getType(){
         return categoryId;

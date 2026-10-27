@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.store.infrastructure.adapt.repository;
 
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.biz.store.model.dto.StoreDTO;
@@ -56,5 +57,12 @@ public class StoreRepositoryImpl extends RepositorySupport implements StoreRepos
     public Page<StoreDTO> storePage(StoreQuery query) {
         return TransferUtils.transferPage(
                 storeDAO.selectPage(RepositorySupport.page(query), storeDAO.getLw(query)), StoreDTO::new);
+    }
+
+    @Override
+    public void updateTotalSellNum(Long storeId, Long totalSellNum) {
+        storeDAO.update(null, new LambdaUpdateWrapper<StoreDO>()
+                .eq(StoreDO::getId, storeId)
+                .setSql("total_sell_num = GREATEST(IFNULL(total_sell_num, 0), " + totalSellNum + ")"));
     }
 }

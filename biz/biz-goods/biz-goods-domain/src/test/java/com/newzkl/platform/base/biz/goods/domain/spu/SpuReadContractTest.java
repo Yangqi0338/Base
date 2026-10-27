@@ -90,8 +90,8 @@ class SpuReadContractTest {
     }
 
     @Test
-    @DisplayName("商品列表 SpuVO: sellNum 出参充血为真实+虚拟, 不再输出 saleNum 键")
-    void spuVo_shouldDecorateSellNum() throws Exception {
+    @DisplayName("商品列表 SpuVO: sellNum 只返回真实销量, 不再输出 saleNum 键")
+    void spuVo_shouldReturnRealSellNumOnly() throws Exception {
         SpuVO vo = new SpuVO();
         vo.setId(2002L);
         vo.setName("测试商品");
@@ -99,12 +99,12 @@ class SpuReadContractTest {
         vo.getExpand().setVirtualSaleNum(5);
 
         JsonNode node = mapper.readTree(mapper.writeValueAsString(vo));
-        // 字段存真实 7, 出参 getter 充血 7+5=12
-        assertEquals(12, node.get("sellNum").asInt());
-        assertEquals(12, vo.getSellNum());
+        // 字段存真实 7, getter 不再叠加虚拟
+        assertEquals(7, node.get("sellNum").asInt());
+        assertEquals(7, vo.getSellNum());
         // 用户裁决: saleNum 字段/键已删除
         assertFalse(node.has("saleNum"), "不应再输出 saleNum 键");
-        // 虚拟销量随 expand @JsonUnwrapped 平展
+        // 纯 Jackson 不是 Web 出参, SpuExpandVO 字段流程保持不变
         assertEquals(5, node.get("virtualSaleNum").asInt());
     }
 
