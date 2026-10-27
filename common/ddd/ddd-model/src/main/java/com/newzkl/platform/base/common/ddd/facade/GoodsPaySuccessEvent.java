@@ -35,6 +35,11 @@ public class GoodsPaySuccessEvent implements Serializable {
      */
     private Long channelId;
     /**
+     * 订单归属门店ID(一单一店, 取订单主表 store_id)
+     * @ext 铺货域消费时回填到商品行, 按门店累加销量
+     */
+    private Long storeId;
+    /**
      * SKU订单分润信息
      */
     private List<SkuOrderMessageVO> skuOrderList;

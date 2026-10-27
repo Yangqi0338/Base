@@ -44,6 +44,8 @@ public class NotifyApiImpl implements NotifyApi {
         event.setOccurredAt(occurredAt);
         if (orderId != null) {
             event.setSkuOrderList(orderFacade.listSkuOrderMessages(OrderIdRpcQuery.of(List.of(orderId))));
+            // 订单级门店: 一单一店, 商品行(sku_order)不持久化门店, 由铺货消费者回填后按门店累加
+            event.setStoreId(orderFacade.getOrderStoreId(OrderIdRpcQuery.of(List.of(orderId))).get(orderId));
         }
         return event;
     }

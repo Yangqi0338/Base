@@ -1,14 +1,7 @@
 package com.newzkl.platform.base.biz.store.facade;
 
 
-import com.newzkl.platform.base.biz.store.facade.model.DefaultStoreRpcQuery;
-import com.newzkl.platform.base.biz.store.facade.model.StoreBatchRpcQuery;
-import com.newzkl.platform.base.biz.store.facade.model.StoreChannelRpcQuery;
-import com.newzkl.platform.base.biz.store.facade.model.StoreInfoRpcVO;
-import com.newzkl.platform.base.biz.store.facade.model.StoreRegisterReq;
-import com.newzkl.platform.base.biz.store.facade.model.StoreRpcQuery;
-import com.newzkl.platform.base.biz.store.facade.model.StoreStyleCodeRpcReq;
-import com.newzkl.platform.base.biz.store.facade.model.StoreTotalSellNumRpcReq;
+import com.newzkl.platform.base.biz.store.facade.model.*;
 
 import java.util.List;
 
@@ -64,13 +57,5 @@ public interface StoreFacade {
      */
     void updateStyleCode(StoreStyleCodeRpcReq req);
 
-    /**
-     * 单调回写门店累计总销量
-     *
-     * <p>写入语义为只升不降, 并发回写时旧的小值不会覆盖新值。</p>
-     *
-     * @param req 门店ID与汇总总销量
-     */
-    void updateTotalSellNum(StoreTotalSellNumRpcReq req);
 
 }
