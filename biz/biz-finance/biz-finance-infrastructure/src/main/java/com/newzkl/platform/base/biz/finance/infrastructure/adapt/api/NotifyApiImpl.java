@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.finance.infrastructure.adapt.api;
 
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.NotifyApi;
 import com.newzkl.platform.base.biz.order.facade.OrderFacade;
+import com.newzkl.platform.base.biz.order.facade.model.order.OrderAggRpcRes;
 import com.newzkl.platform.base.biz.order.facade.model.order.OrderIdRpcQuery;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mq.infrastructure.utils.MQUtil;
@@ -43,9 +44,12 @@ public class NotifyApiImpl implements NotifyApi {
         event.setChannelId(channelId);
         event.setOccurredAt(occurredAt);
         if (orderId != null) {
-            event.setSkuOrderList(orderFacade.listSkuOrderMessages(OrderIdRpcQuery.of(List.of(orderId))));
-            // 订单级门店: 一单一店, 商品行(sku_order)不持久化门店, 由铺货消费者回填后按门店累加
-            event.setStoreId(orderFacade.getOrderStoreId(OrderIdRpcQuery.of(List.of(orderId))).get(orderId));
+            // 一次取整单聚合: 订单级门店 + 商品行; 事件仍只投影窄字段
+            OrderAggRpcRes orderAgg = orderFacade.orderAggVO(OrderIdRpcQuery.of(List.of(orderId)));
+            if (orderAgg != null) {
+                event.setStoreId(orderAgg.getStoreId());
+                event.setSkuOrderList(orderAgg.getSkuOrderList());
+            }
         }
         return event;
     }
