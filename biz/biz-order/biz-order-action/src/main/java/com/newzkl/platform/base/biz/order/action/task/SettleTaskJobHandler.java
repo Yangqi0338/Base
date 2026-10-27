@@ -7,6 +7,7 @@ import com.newzkl.platform.base.biz.order.model.dto.SettleOrder;
 import com.newzkl.platform.base.biz.order.model.dto.SettleRecordDTO;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleOrderQuery;
 import com.newzkl.platform.base.biz.order.model.vo.ExecuteSettleRes;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.utils.spring.SecurityContextHolder;
 import com.newzkl.platform.base.common.ddd.facade.SupplierSettleReq;
@@ -19,16 +20,21 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
- * 每日结算 job (9402 裁决: 两功能合并为单 job)
+ * 结算 job (102: 由自然日驱动改为按各供应商结算日驱动)
  *
- * <p>① 结算"昨天"的结算单: 重构单头/明细 → 待结算订单置已结算 → 供应商打款;
- * ② 今天 {@code settle_order} 有数据则创建当天"空结算单"并 append 已有金额。</p>
+ * <p>口径: {@code settle_order.settleDate} 是"本行在哪一天结算" —— 由到期日经该供应商的账单周期
+ * (MONTH_ONLY 每月N日 / GOODS_AUDIT 商品审核后每N日) 推算而来。故到期条件是
+ * {@code settleDate <= 今天} 且未结算, 而非"归属日等于昨天"。这样账单日顺延、job 停跑补账
+ * 都自然被覆盖。</p>
+ *
+ * <p>不再单独"创建当天空结算单": 结算单在待结算行落库时已由 {@code appendSettlement} 建好并归档,
+ * job 只负责重建金额、执行结算与打款。</p>
  *
  * @author KC
  */
@@ -47,7 +53,7 @@ public class SettleTaskJobHandler {
     private final PayApi payApi;
 
     /**
-     * 每日结算 (两功能)
+     * 到期结算: 重建结算单 → 置已结算 → 打款
      *
      * @param param job 参数 (未使用)
      * @return 执行结果
@@ -55,10 +61,22 @@ public class SettleTaskJobHandler {
     @XxlJob("settle")
     public ReturnT<String> settle(String param) {
         LocalDate today = LocalDate.now();
-        // dev/test 当天结算, 配合每分钟 XXL 触发; 生产仍结算昨天
-        LocalDate settleDate = SecurityContextHolder.isDev() ? today : today.minusDays(1);
-        settleYesterday(settleDate);
-        createTodayEmptySettleRecord(today);
+        List<SettleOrder> dueList = settleRepository.settleOrderList(dueQuery(today)).stream()
+                .filter(order -> order.getSettleDate() != null)
+                .toList();
+        if (dueList.isEmpty()) {
+            log.info("无到期待结算订单, 日期:{}", today);
+            return new ReturnT<>(SUCCESS);
+        }
+        // 按 (供应商, 结算日, 场景) 归组: 一组一张结算单
+        Map<String, SettleOrder> groups = new LinkedHashMap<>();
+        for (SettleOrder order : dueList) {
+            groups.putIfAbsent(order.getSupplierId() + "#" + order.getSettleDate() + "#" + order.getSettleScene(), order);
+        }
+        // 先重建结算单, 保证单头/明细为最新并回填 settleRecordId
+        groups.values().forEach(this::appendQuietly);
+        groups.values().forEach(this::settleOne);
+        log.info("到期结算处理完成, 日期:{}, 结算单组数:{}", today, groups.size());
         return new ReturnT<>(SUCCESS);
     }
 
@@ -74,62 +92,70 @@ public class SettleTaskJobHandler {
     }
 
     /**
-     * ① 结算昨天的结算单 (正向 + 反向)
+     * 构造到期查询
      *
-     * @param settleDate 归属结算日 (昨天)
+     * <p>dev 不设结算日上界: 账单日多为"每月N日", 按今天过滤会让联调永远捞不到单。
+     * 生产仍只结已到结算日的行。</p>
+     *
+     * @param today 今天
+     * @return 查询条件
      */
-    private void settleYesterday(LocalDate settleDate) {
-        List<SettleRecordDTO> recordList = new ArrayList<>();
-        recordList.addAll(settleRepository.settleRecordListByDate(settleDate, SettleEnum.RecordType.NORMAL));
-        recordList.addAll(settleRepository.settleRecordListByDate(settleDate, SettleEnum.RecordType.REVERSE));
-        for (SettleRecordDTO settleRecord : recordList) {
-            try {
-                ExecuteSettleRes res = settleDomain.settleSettleRecord(settleRecord.getId());
-                Money settleMoney = res.getSettleMoneyTotal();
-                if (settleMoney == null || settleMoney.isNull() || settleMoney.getCent() == 0) {
-                    continue;
-                }
-                log.info("开始打款:settleRecordId:{}, supplierId:{}, settleMoney:{}",
-                        settleRecord.getId(), settleRecord.getSupplierId(), settleMoney);
-                SupplierSettleReq supplierSettleReq = new SupplierSettleReq();
-                supplierSettleReq.setAccountId(settleRecord.getSupplierId());
-                supplierSettleReq.setSettleAmount(settleMoney);
-                supplierSettleReq.setJoinSettleOrderNo(res.getSettleRecordCode());
-                payApi.supplierSettle(supplierSettleReq);
-            } catch (Exception e) {
-                // 单笔失败不影响其它供应商; 结算单保持原状, 次日或人工重跑可重试
-                log.error("结算昨日结算单失败, settleRecordId:" + settleRecord.getId(), e);
-            }
+    private SettleOrderQuery dueQuery(LocalDate today) {
+        SettleOrderQuery query = new SettleOrderQuery();
+        query.setSettledList(List.of(CommonEnum.YesOrNo.NO));
+        if (!SecurityContextHolder.isDev()) {
+            query.setSettleDateEnd(today);
         }
-        log.info("昨日结算完成, 日期:{}, 单数:{}", settleDate, recordList.size());
+        return query;
     }
 
     /**
-     * ② 今天有 settle_order 数据则创建当天空结算单 (并按已有金额 append)
+     * 重建单组结算单, 失败只记日志不影响其他组
      *
-     * @param settleDate 今天
+     * @param settleOrder 该组任一代表行 (取其供应商/结算日/场景)
      */
-    private void createTodayEmptySettleRecord(LocalDate settleDate) {
-        SettleOrderQuery query = new SettleOrderQuery();
-        query.setSettleDate(settleDate);
-        query.setSettleStateList(List.of(0));
-        List<SettleOrder> settleOrderList = settleRepository.settleOrderList(query);
-        if (settleOrderList.isEmpty()) {
-            log.info("今日无待结算订单, 日期:{}", settleDate);
+    private void appendQuietly(SettleOrder settleOrder) {
+        try {
+            settleDomain.appendSettlement(settleOrder);
+        } catch (Exception e) {
+            log.error("重建结算单失败, supplierId:" + settleOrder.getSupplierId()
+                    + ", settleDate:" + settleOrder.getSettleDate(), e);
+        }
+    }
+
+    /**
+     * 结算一组并打款
+     *
+     * <p>单笔失败不影响其它组; 结算单保持未结算态, 下次 job 或人工重跑可重试
+     * (重复结算由 {@code settleSettleRecord} 的 settled CAS 与单头状态双重挡住)。</p>
+     *
+     * @param settleOrder 该组任一代表行
+     */
+    private void settleOne(SettleOrder settleOrder) {
+        SettleRecordDTO record = settleRepository.settleRecordBySupplierAndDate(settleOrder.getSupplierId(),
+                settleOrder.getSettleDate(),
+                SettleEnum.RecordType.REVERSE.getCode().equals(settleOrder.getSettleScene())
+                        ? SettleEnum.RecordType.REVERSE : SettleEnum.RecordType.NORMAL);
+        if (record == null || record.getId() == null) {
+            log.warn("到期订单未找到对应结算单, supplierId={}, settleDate={}",
+                    settleOrder.getSupplierId(), settleOrder.getSettleDate());
             return;
         }
-        Map<String, SettleOrder> groupMap = new LinkedHashMap<>();
-        for (SettleOrder settleOrder : settleOrderList) {
-            groupMap.putIfAbsent(settleOrder.getSupplierId() + "#" + settleOrder.getSettleScene(), settleOrder);
-        }
-        for (Map.Entry<String, SettleOrder> entry : groupMap.entrySet()) {
-            try {
-                // appendSettlement 内部保证结算单存在 (无则建空单) 并重构金额/明细
-                settleDomain.appendSettlement(entry.getValue());
-            } catch (Exception e) {
-                log.error("创建/追加今日结算单失败:" + entry.getKey(), e);
+        try {
+            ExecuteSettleRes res = settleDomain.settleSettleRecord(record.getId());
+            Money settleMoney = res.getSettleMoneyTotal();
+            if (settleMoney == null || settleMoney.isNull() || Objects.equals(settleMoney.getCent(), 0L)) {
+                return;
             }
+            log.info("开始打款:settleRecordId:{}, supplierId:{}, settleMoney:{}",
+                    record.getId(), record.getSupplierId(), settleMoney);
+            SupplierSettleReq supplierSettleReq = new SupplierSettleReq();
+            supplierSettleReq.setAccountId(record.getSupplierId());
+            supplierSettleReq.setSettleAmount(settleMoney);
+            supplierSettleReq.setJoinSettleOrderNo(res.getSettleRecordCode());
+            payApi.supplierSettle(supplierSettleReq);
+        } catch (Exception e) {
+            log.error("结算打款失败, settleRecordId:" + record.getId(), e);
         }
-        log.info("今日结算单创建/追加完成, 日期:{}, 供应商组数:{}", settleDate, groupMap.size());
     }
 }

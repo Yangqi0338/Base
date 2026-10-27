@@ -108,7 +108,21 @@ public interface SettleRepository {
      * @param reverseRef  反向关联键
      * @return 待结算订单; 无则 null
      */
-    SettleOrder settleOrderByOrderScene(String orderNo, Integer settleScene, Long reverseRef);
+    /**
+     * 按「订单 × 供应商 × SPU × 场景 × 反向键」定位待结算订单行
+     *
+     * <p>settle_order 粒度为订单 × SPU × 供应商, 故定位须带齐这三维。
+     * 存量旧行无 spu_id: 精确匹配不到时回退查该订单该供应商的 spu_id 为空行并复用,
+     * 以免新旧双模期间对同一 SPU 重复建行。</p>
+     *
+     * @param orderNo     交易单号
+     * @param supplierId  供应商ID
+     * @param spuId       SPU ID
+     * @param settleScene 结算场景
+     * @param reverseRef  反向关联键 (正向传 0)
+     * @return 待结算订单行; 无则 null
+     */
+    SettleOrder settleOrderBySupplierSpu(String orderNo, Long supplierId, Long spuId, Integer settleScene, Long reverseRef);
 
     /**
      * 按条件查待结算订单
@@ -164,7 +178,17 @@ public interface SettleRepository {
      * @param settleTime        结算时间
      * @return 影响行数
      */
-    int settleOrderEditSettleState(List<Long> settleOrderIdList, Integer settleState, Long settleRecordId, LocalDateTime settleTime);
+    /**
+     * 批量标记待结算订单行已结算 (CAS: 仅未结算行可改)
+     *
+     * <p>状态为二态, 故不再传目标状态; CAS 命中 0 行说明并发下已被他人结算。</p>
+     *
+     * @param settleOrderIdList 待结算订单行ID集合
+     * @param settleRecordId    结算单ID
+     * @param settleTime        结算时刻
+     * @return 影响行数
+     */
+    int settleOrderMarkSettled(List<Long> settleOrderIdList, Long settleRecordId, LocalDateTime settleTime);
 
     /**
      * 回填待结算订单所属结算单ID (未结算但已 append 到当日结算单时)

@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.order.application.service.impl;
 
-import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.ddd.model.constant.OrderErrorCode;
 import cn.hutool.core.collection.CollUtil;
@@ -14,7 +13,6 @@ import com.newzkl.platform.base.biz.order.domain.adapt.api.PayApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.PurseApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
 import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
-import com.newzkl.platform.base.biz.order.domain.service.SettleDomain;
 import com.newzkl.platform.base.biz.order.domain.service.ShipAddressDomain;
 import com.newzkl.platform.base.biz.order.model.dto.OrderDTO;
 import com.newzkl.platform.base.biz.order.model.req.*;
@@ -67,7 +65,6 @@ public class CommitOrderImpl implements CommitOrder {
     private final OrderRepository orderRepository;
     private final ShipAddressDomain shipAddressDomain;
     private final LocalMessageApi localMessageApi;
-    private final SettleDomain settleDomain;
 
     @Override
     public OrderCreateRes commitOrder(OrderCreateCommand orderCreateCommand,
@@ -85,11 +82,9 @@ public class CommitOrderImpl implements CommitOrder {
         // 若是C端用户下单则缓存并返回预支付单订单信息
         if(OrderEnum.OrderType.MEMBER == orderCreateCommand.getOrderType()){
             orderRepository.savePrePayOrder(order, memberOrderCreateCommand);
-            saveCreateSettleOrder(order);
             return order;
         }else if (OrderEnum.OrderType.CHANNEL == orderCreateCommand.getOrderType()){
             orderDomain.orderAggSave(order.getOrderAgg());
-            saveCreateSettleOrder(order);
             // 7、后续扣减库存、扣减采购金、外部供应链订单请求创建订单放在支付后的异步处理中
             orderService.orderBalancePay(order.getOrderNo());
         }
@@ -107,28 +102,6 @@ public class CommitOrderImpl implements CommitOrder {
     public OrderCreateRes getOrderCreateResByRedis(MemberOrderCreateCommand memberOrderCreateCommand) {
         return orderDomain.getPrePayOrder(
                 new MemberOrderCreateCommand(memberOrderCreateCommand.getStoreId(), memberOrderCreateCommand.getAccountId()));
-    }
-
-    /**
-     * 下单节点结算 hook: 创建 settle_order 容器 (无金额明细, 与支付 hook 幂等去重)
-     *
-     * @param order 下单结果
-     */
-    private void saveCreateSettleOrder(OrderCreateRes order) {
-        if (order == null || order.getOrderAgg() == null || CollUtil.isEmpty(order.getOrderAgg().getSkuOrderList())) {
-            return;
-        }
-        SkuOrderVO firstSku = order.getOrderAgg().getSkuOrderList().get(0);
-        if (firstSku.getSupplierId() == null) {
-            return;
-        }
-        SettleOrderNodeCommand command = new SettleOrderNodeCommand();
-        command.setOrderNo(order.getOrderNo());
-        command.setSupplierId(firstSku.getSupplierId());
-        command.setNode(SettleEnum.Node.CREATE);
-        command.setNodeTime(java.time.LocalDateTime.now());
-        command.setSettleType(firstSku.getSettleOrderType());
-        settleDomain.saveSettleOrderOnNode(command);
     }
 
     @Override
@@ -213,7 +186,6 @@ public class CommitOrderImpl implements CommitOrder {
         //  创建订单 + 保存预支付订单
         OrderCreateRes order = orderDomain.createOrder(checkData, orderCreateCommand);
         orderDomain.savePrePayOrder(order, memberOrderCreateCommand);
-        saveCreateSettleOrder(order);
         return order;
     }
 
@@ -229,7 +201,6 @@ public class CommitOrderImpl implements CommitOrder {
 
         // 落库
         orderDomain.orderAggSave(order.getOrderAgg());
-        saveCreateSettleOrder(order);
 
         // 删除缓存
         orderRepository.delPrePayOrder(

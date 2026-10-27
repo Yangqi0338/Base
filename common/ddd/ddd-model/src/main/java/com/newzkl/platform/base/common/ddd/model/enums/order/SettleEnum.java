@@ -1,5 +1,8 @@
 package com.newzkl.platform.base.common.ddd.model.enums.order;
 
+import com.baomidou.mybatisplus.annotation.EnumValue;
+import com.fasterxml.jackson.annotation.JsonValue;
+import com.newzkl.platform.base.common.core.model.enums.IEnum;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
@@ -19,7 +22,7 @@ public class SettleEnum {
      */
     @Getter
     @AllArgsConstructor
-    public enum Node {
+    public enum Node implements IEnum<Integer> {
 
         /**
          * 下单 (建单): 仅建待结算订单容器, 无金额明细
@@ -54,6 +57,8 @@ public class SettleEnum {
         /**
          * 节点编码
          */
+        @JsonValue
+        @EnumValue
         private final Integer code;
         /**
          * 节点名称
@@ -86,7 +91,7 @@ public class SettleEnum {
      */
     @Getter
     @AllArgsConstructor
-    public enum RecordType {
+    public enum RecordType implements IEnum<Integer>  {
 
         /**
          * 正常结算单 (商品/运费正向汇总)
@@ -101,6 +106,8 @@ public class SettleEnum {
         /**
          * 落库编码
          */
+        @JsonValue
+        @EnumValue
         private final Integer code;
         /**
          * 中文描述
@@ -132,7 +139,7 @@ public class SettleEnum {
      */
     @Getter
     @AllArgsConstructor
-    public enum State {
+    public enum State implements IEnum<Integer> {
 
         /**
          * 无结算单: 该订单/SKU 尚无任何待结算或结算记录
@@ -151,6 +158,8 @@ public class SettleEnum {
         /**
          * 状态编码
          */
+        @JsonValue
+        @EnumValue
         private final Integer code;
         /**
          * 中文描述

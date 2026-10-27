@@ -5,6 +5,7 @@ import com.newzkl.platform.base.biz.order.infrastructure.entity.SettleOrderDO;
 import com.newzkl.platform.base.biz.order.model.dto.SettleOrderItem;
 import com.newzkl.platform.base.biz.order.model.req.SettleTypeListReq;
 import com.newzkl.platform.base.biz.order.model.vo.SettleOrderWaitVO;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import org.junit.jupiter.api.BeforeEach;
@@ -203,7 +204,7 @@ class SettleRepositoryImplSettleTypeListTest {
         settleOrderDO.setOrderId(TRADE_ORDER_ID);
         settleOrderDO.setCreateOrderTime(ORDER_CREATE_TIME);
         settleOrderDO.setSettleRecordId(RECORD_ID);
-        settleOrderDO.setSettleState(1);
+        settleOrderDO.setSettled(CommonEnum.YesOrNo.YES);
         settleOrderDO.setSettleTime(LocalDateTime.of(2026, 10, 22, 3, 0));
         settleOrderDO.setRefundState(RefundEnum.State.SUCCESS);
         settleOrderDO.setSettleOrderItem(new ArrayList<>(List.of(items)));

@@ -142,7 +142,9 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
      */
     private static OrderDTO orderToDTO(OrderDO orderDO) {
         OrderDTO orderDTO = TransferUtils.transfer(orderDO, OrderDTO.class);
-        orderDTO.setAmount(TransferUtils.transfer(orderDO, OrderAmountVO.class));
+        if (orderDTO != null) {
+            orderDTO.setAmount(TransferUtils.transfer(orderDO, OrderAmountVO.class));
+        }
         return orderDTO;
     }
 

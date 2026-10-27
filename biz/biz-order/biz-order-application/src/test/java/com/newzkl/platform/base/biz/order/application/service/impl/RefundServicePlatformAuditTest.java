@@ -81,8 +81,8 @@ class RefundServicePlatformAuditTest {
     }
 
     @Test
-    @DisplayName("平台通过 + 待结算: 撤销待结算行, 不生成反向单")
-    void platformPassOnWaitSettleShouldRevokeWaitSettle() {
+    @DisplayName("平台通过 + 待结算: 仍走反向冲正 (撤销待结算明细的旧径已随容器改发货才建而废除)")
+    void platformPassOnWaitSettleShouldReverseSettle() {
         RefundDTO refund = refund();
         when(refundDomain.platformPass(9L, "支持买家")).thenReturn(passRes(refund));
         when(balancePayApi.sellAfterRefund(any(SellAfterRefundReq.class))).thenReturn(refundRes("T-1"));
@@ -93,8 +93,7 @@ class RefundServicePlatformAuditTest {
 
         service().platformAudit(9L, true, "支持买家");
 
-        verify(settleDomain).revokeWaitSettle("ORD-1", 100L);
-        verify(settleDomain, never()).createReverseSettle(any());
+        verify(settleDomain).createReverseSettle(any());
         // 渠道商按毛利返还, 服务费不退
         ArgumentCaptor<SellAfterRefundReq> req = ArgumentCaptor.forClass(SellAfterRefundReq.class);
         verify(balancePayApi).sellAfterRefund(req.capture());
@@ -125,7 +124,6 @@ class RefundServicePlatformAuditTest {
         assertEquals(9L, cmd.getValue().getRefundId());
         assertEquals(88L, cmd.getValue().getSourceSettleRecordId());
         assertEquals(0, cmd.getValue().getReverseAmount().getAmount().compareTo(new java.math.BigDecimal("5.00")));
-        verify(settleDomain, never()).revokeWaitSettle(anyString(), anyLong());
     }
 
     @Test
@@ -138,7 +136,6 @@ class RefundServicePlatformAuditTest {
 
         service().platformAudit(9L, true, "支持买家");
 
-        verify(settleDomain, never()).revokeWaitSettle(anyString(), anyLong());
         verify(settleDomain, never()).createReverseSettle(any());
     }
 

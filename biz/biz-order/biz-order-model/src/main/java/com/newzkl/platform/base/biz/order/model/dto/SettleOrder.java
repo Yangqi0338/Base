@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.order.model.dto;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
 import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
@@ -33,7 +34,19 @@ public class SettleOrder extends BaseDTO {
      */
     private LocalDateTime createOrderTime;
     /**
-     * 归属结算日 (到期日)
+     * 订单支付完成时间快照
+     */
+    private LocalDateTime payTime;
+    /**
+     * 本行归属 SPU (粒度为订单 × SPU × 供应商)
+     */
+    private Long spuId;
+    /**
+     * SPU 审核通过时间快照 (GOODS_AUDIT 账期的周期起点)
+     */
+    private LocalDateTime spuAuditPassTime;
+    /**
+     * 归属结算日: 本行在哪一天结算 (到期日经供应商账单周期推算)
      */
     private LocalDate settleDate;
     /**
@@ -57,11 +70,11 @@ public class SettleOrder extends BaseDTO {
      */
     private Integer triggerNode;
     /**
-     * 结算状态
+     * 是否已结算
      *
-     * @ext 0 待结算 / 1 已结算 / 2 已撤销
+     * @ext NO 未结算 / YES 已结算; 容器自发货节点才建, 无撤销态
      */
-    private Integer settleState;
+    private CommonEnum.YesOrNo settled;
     /**
      * 结算单ID
      */

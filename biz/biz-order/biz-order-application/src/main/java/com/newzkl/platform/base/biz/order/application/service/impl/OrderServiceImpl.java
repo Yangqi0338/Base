@@ -44,6 +44,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * 订单应用服务实现
@@ -55,6 +56,13 @@ import java.util.*;
 @Slf4j
 @RequiredArgsConstructor
 public class OrderServiceImpl implements OrderService {
+
+    /**
+     * 参与结算的供应商 ID 下限
+     *
+     * <p>supplierId 不大于该值者视为平台自营, 不产生待结算订单与运费结算行。</p>
+     */
+    private static final long SETTLE_SUPPLIER_ID_FLOOR = 100L;
 
     private final OrderDomain orderDomain;
 
@@ -104,6 +112,7 @@ public class OrderServiceImpl implements OrderService {
             List<SettleOrderItemCommand> items = new ArrayList<>();
             for (SkuOrderDTO skuOrder : waitSettlementOrder) {
                 SettleOrderItemCommand item = new SettleOrderItemCommand();
+                item.setSupplierId(skuOrder.getSupplierId());
                 item.setSkuOrderId(skuOrder.getId());
                 item.setSkuOrderNo(skuOrder.getSkuOrderNo());
                 item.setSpuId(skuOrder.getSpuId());
@@ -128,6 +137,67 @@ public class OrderServiceImpl implements OrderService {
             command.setItems(items);
             settleDomain.saveSettleOrderOnNode(command);
         }
+    }
+
+    /**
+     * 发货节点结算运费
+     *
+     * <p><b>结算节点只能在发货后</b>: 运费归供应商并由其在发货时垫付, 早于发货就结运费会让平台承担垫付亏损。</p>
+     *
+     * <p>运费按 skuOrder 归集: 同一订单内按 (供应商, SPU) 分组汇总各自 skuOrder 的 freightAmount,
+     * 与 settle_order「订单 × SPU × 供应商」粒度对齐, 使每个 SPU 的账单含自己那份运费;
+     * 平台自营供应商 (supplierId &lt;= {@link #SETTLE_SUPPLIER_ID_FLOOR}) 不参与结算。</p>
+     *
+     * <p>发货只结算运费, <b>不得</b>把 sku 的 settleSendState 置 YES —— 收货/完成节点还要按该标记
+     * 判断是否结算货款, 提前置位会让货款结算被跳过。</p>
+     *
+     * @param orderNo 交易单号
+     */
+    private void settleDeliverFreight(String orderNo) {
+        List<SkuOrderDTO> skuOrderList = orderRepository.skuOrderListByOrderNos(Collections.singletonList(orderNo));
+        if (ObjectUtil.isEmpty(skuOrderList)) {
+            return;
+        }
+        Map<String, List<SkuOrderDTO>> groups = skuOrderList.stream()
+                .filter(sku -> sku.getSupplierId() != null && sku.getSupplierId() > SETTLE_SUPPLIER_ID_FLOOR)
+                .filter(sku -> !freightOf(sku).isZero())
+                .collect(Collectors.groupingBy(sku -> sku.getSupplierId() + "#" + sku.getSpuId(),
+                        LinkedHashMap::new, Collectors.toList()));
+        for (List<SkuOrderDTO> group : groups.values()) {
+            SkuOrderDTO head = group.get(0);
+            Money freight = Money.sumBy(group, this::freightOf);
+            SettleOrderItemCommand freightItem = new SettleOrderItemCommand();
+            freightItem.setSupplierId(head.getSupplierId());
+            freightItem.setSpuId(head.getSpuId());
+            freightItem.setItemSource(1);
+            freightItem.setSkuCount(group.size());
+            freightItem.setFreightAmount(freight);
+            freightItem.setSettleMoney(freight);
+            SettleOrderNodeCommand command = new SettleOrderNodeCommand();
+            command.setOrderNo(orderNo);
+            command.setSupplierId(head.getSupplierId());
+            command.setNode(SettleEnum.Node.DELIVER);
+            command.setNodeTime(LocalDateTime.now());
+            command.setSettleType(supplierApi.settleOrderType(head.getSupplierId()));
+            command.setItems(Collections.singletonList(freightItem));
+            settleDomain.saveSettleOrderOnNode(command);
+        }
+    }
+
+    /**
+     * 取该 SKU 订单的运费
+     *
+     * <p>运费挂在 {@code amount.freightAmount} 而非 SKU 行直列, 历史行 amount 可能为空,
+     * 故统一回退 {@link Money#ZERO}, 免得判空散落各处。</p>
+     *
+     * @param skuOrder SKU 订单
+     * @return 运费; 无则 ZERO
+     */
+    private Money freightOf(SkuOrderDTO skuOrder) {
+        if (skuOrder == null || skuOrder.getAmount() == null || skuOrder.getAmount().getFreightAmount() == null) {
+            return Money.ZERO;
+        }
+        return skuOrder.getAmount().getFreightAmount();
     }
 
     /**
@@ -161,6 +231,7 @@ public class OrderServiceImpl implements OrderService {
         List<SettleOrderItemCommand> items = new ArrayList<>();
         for (SkuOrderVO skuOrder : skuOrderList) {
             SettleOrderItemCommand item = new SettleOrderItemCommand();
+            item.setSupplierId(skuOrder.getSupplierId());
             item.setSkuOrderId(skuOrder.getId());
             item.setSkuOrderNo(skuOrder.getSkuOrderNo());
             item.setSpuId(skuOrder.getSpuId());
@@ -242,28 +313,8 @@ public class OrderServiceImpl implements OrderService {
         if (StrUtil.isNotBlank(orderVO.getOutOrderNo())) {
             localMessageApi.orderDelivery(orderVO, deliverCommand);
         }
-        //结算运费: 运费归供应商 (发货垫付), 落 settle_order_item(source=1 运费)
-        if (!settleDomain.hasFreightSettled(orderVO.getOrderNo()) && orderVO.getSupplierId() != null && orderVO.getSupplierId() > 100L) {
-            Money freightAmount = orderVO.getAmount() == null ? null : orderVO.getAmount().getFreightAmount();
-            if (freightAmount != null && !freightAmount.isZero()) {
-                SettleOrderItemCommand freightItem = new SettleOrderItemCommand();
-                freightItem.setSpuId(orderVO.getSpuId());
-                freightItem.setItemSource(1);
-                freightItem.setSkuCount(1);
-                freightItem.setFreightAmount(freightAmount);
-                freightItem.setSettleMoney(freightAmount);
-                SettleOrderNodeCommand settleCommand = new SettleOrderNodeCommand();
-                settleCommand.setOrderNo(orderVO.getOrderNo());
-                settleCommand.setSupplierId(orderVO.getSupplierId());
-                settleCommand.setNode(SettleEnum.Node.DELIVER);
-                settleCommand.setNodeTime(LocalDateTime.now());
-                settleCommand.setSettleType(supplierApi.settleOrderType(orderVO.getSupplierId()));
-                settleCommand.setItems(Collections.singletonList(freightItem));
-                settleDomain.saveSettleOrderOnNode(settleCommand);
-            }
-            // 发货只结算运费, 不能把 sku 的 settleSendState 置 YES:
-            // 收货/完成节点还要按该标记判断是否结算货款, 提前置位会让货款结算被跳过
-        }
+        // 结算运费: 运费归供应商 (发货垫付), 落 settle_order_item(source=1 运费)
+        settleDeliverFreight(orderVO.getOrderNo());
         localMessageApi.sendOrderNewRecordEvent(Collections.singletonList(orderVO), orderVO.getOrderState(), OrderEnum.State.WAIT_RECEIVE, SecurityUtils.getAccountId(), SecurityUtils.getIdentity());
     }
 
@@ -464,26 +515,6 @@ public class OrderServiceImpl implements OrderService {
 
         // 订单商品售出事件: 整单一条消息(订单头 + 全部 SKU 行), 维度取值交订阅方自行归集
         localMessageApi.publishOrderGoodsSold(orderRes, paidAt);
-        // 结算节点: 支付成功建/更新待结算订单容器 (金额明细在发货/收货/完成节点补录)
-        savePaidSettleNode(orderRes, paidAt);
-    }
-
-    /**
-     * 支付成功结算节点: 建/更新 settle_order 容器
-     *
-     * @param orderRes 订单聚合
-     * @param paidAt   支付时间
-     */
-    private void savePaidSettleNode(OrderRes orderRes, LocalDateTime paidAt) {
-        if (orderRes.getSupplierId() == null) {
-            return;
-        }
-        SettleOrderNodeCommand command = new SettleOrderNodeCommand();
-        command.setOrderNo(orderRes.getOrderNo());
-        command.setSupplierId(orderRes.getSupplierId());
-        command.setNode(SettleEnum.Node.PAID);
-        command.setNodeTime(paidAt);
-        settleDomain.saveSettleOrderOnNode(command);
     }
 
     /**
@@ -494,8 +525,6 @@ public class OrderServiceImpl implements OrderService {
         int count = orderRepository.batchUpdateOrderState(Collections.singletonList(orderRes.getOrderNo()), OrderEnum.State.CHANNEL_WAIT_PAY, OrderEnum.State.SENDING, orderRes.getOrderExt());
         ThrowsException.isTrue(count < 1, BaseErrorCode.REPEAT);
         orderRepository.batchUpdateSkuOrderState(Collections.singletonList(orderRes.getOrderNo()), null, OrderEnum.State.SENDING);
-        // 结算节点: 支付成功建/更新待结算订单容器
-        savePaidSettleNode(orderRes, LocalDateTime.now());
     }
 
     private BalancePayReq getBalancePayReq(OrderRes order) {

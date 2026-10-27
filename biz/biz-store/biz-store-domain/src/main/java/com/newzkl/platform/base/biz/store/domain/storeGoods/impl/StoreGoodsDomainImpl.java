@@ -107,6 +107,137 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     /**
      * {@inheritDoc}
      *
+     * <p>SPU 行取 SPU 聚合价, SKU 行取对应 SKU 价; 已删除 SKU 的存量行只刷文本, 不篡改价格。
+     * 规格新增产生的缺失 SKU 补 PENDING_LISTING 行, 售价留空由门店定价。</p>
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int refreshSnapshot(Long spuId) {
+        if (spuId == null) {
+            return 0;
+        }
+        ApiSpuVO spu = goodsApi.spu(spuId);
+        if (spu == null) {
+            return 0;
+        }
+        StoreGoodsQuery query = new StoreGoodsQuery();
+        query.setSpuId(spuId);
+        List<StoreGoodsDTO> rows = storeGoodsRepository.queryDistributionsList(query);
+        if (CollUtil.isEmpty(rows)) {
+            return 0;
+        }
+
+        Map<Long, ApiSkuVO> skuMap = goodsApi.skuList(spuId).stream()
+                .filter(sku -> sku.getId() != null)
+                .collect(Collectors.toMap(ApiSkuVO::getId, sku -> sku, (left, right) -> left));
+        StoreGoodsInfo spuInfo = buildSpuSnapshot(spu);
+        List<StoreGoodsDTO> updates = new ArrayList<>(rows.size());
+        List<StoreGoodsDTO> parents = new ArrayList<>();
+        Map<String, Set<Long>> existingSkuIdsByScope = new HashMap<>();
+        for (StoreGoodsDTO row : rows) {
+            StoreGoodsDTO update = new StoreGoodsDTO();
+            update.setId(row.getId());
+            update.setName(spu.getName());
+            update.setSpuCategoryId(spu.getCategoryId());
+            update.setGoodsInfo(TransferUtils.transfer(spuInfo, StoreGoodsInfo::new));
+            if (StoreGoodsEnum.Type.SKU == row.getDataType()) {
+                // 按渠道/门店归属判重, 兼容旧数据 SKU 行 goodsId 未指向新父行的历史结构
+                existingSkuIdsByScope.computeIfAbsent(
+                                snapshotScopeKey(row.getChannelId(), row.getStoreId()), key -> new HashSet<>())
+                        .add(row.getSkuId());
+                ApiSkuVO sku = skuMap.get(row.getSkuId());
+                if (sku != null) {
+                    update.setSupplierPrice(sku.getSalePrice());
+                    update.setUnitPrice(sku.getUnitPrice());
+                }
+            } else {
+                parents.add(row);
+                update.setSupplierPrice(spu.getSalePrice());
+                update.setUnitPrice(spu.getUnitPrice());
+            }
+            updates.add(update);
+        }
+        storeGoodsRepository.batchUpdateStoreGoods(updates);
+
+        // 规格新增后 live SKU 可能没有铺货行: 补 PENDING_LISTING 行, 售价留空由门店定价
+        List<StoreGoodsDTO> newRows = new ArrayList<>();
+        for (StoreGoodsDTO parent : parents) {
+            Set<Long> existingSkuIds = existingSkuIdsByScope.computeIfAbsent(
+                    snapshotScopeKey(parent.getChannelId(), parent.getStoreId()), key -> new HashSet<>());
+            for (ApiSkuVO sku : skuMap.values()) {
+                if (!existingSkuIds.add(sku.getId())) {
+                    continue;
+                }
+                newRows.add(buildNewSkuRow(parent, spu, sku, spuInfo));
+            }
+        }
+        if (CollUtil.isNotEmpty(newRows)) {
+            storeGoodsRepository.batchSave(newRows);
+        }
+        return updates.size() + newRows.size();
+    }
+
+    /**
+     * 铺货快照判重范围键
+     *
+     * @param channelId 渠道商账号ID
+     * @param storeId   门店ID
+     * @return 范围键
+     */
+    private static String snapshotScopeKey(Long channelId, Long storeId) {
+        return channelId + ":" + storeId;
+    }
+
+    /**
+     * 补建新增 SKU 的铺货行
+     *
+     * @param parent  商品级铺货行
+     * @param spu     平台商品
+     * @param sku     新增 SKU
+     * @param spuInfo SPU 快照
+     * @return 待保存铺货行
+     */
+    private static StoreGoodsDTO buildNewSkuRow(StoreGoodsDTO parent, ApiSpuVO spu,
+                                                ApiSkuVO sku, StoreGoodsInfo spuInfo) {
+        StoreGoodsDTO row = new StoreGoodsDTO();
+        row.setGoodsId(parent.getId());
+        row.setSpuId(spu.getId());
+        row.setSkuId(sku.getId());
+        row.setDataType(StoreGoodsEnum.Type.SKU);
+        row.setMarketId(parent.getMarketId());
+        row.setSource(parent.getSource());
+        row.setStoreId(parent.getStoreId());
+        row.setChannelId(parent.getChannelId());
+        row.setName(spu.getName());
+        row.setSpuCategoryId(spu.getCategoryId());
+        row.setUnitPrice(sku.getUnitPrice());
+        row.setSupplierPrice(sku.getSalePrice());
+        row.setGoodsInfo(TransferUtils.transfer(spuInfo, StoreGoodsInfo::new));
+        row.setState(StoreGoodsEnum.State.PENDING_LISTING);
+        row.setSellNum(0);
+        row.setVirtualSaleNum(0);
+        return row;
+    }
+
+    /**
+     * 构建 SPU 铺货快照
+     *
+     * @param spu 平台商品
+     * @return 铺货快照
+     */
+    private static StoreGoodsInfo buildSpuSnapshot(ApiSpuVO spu) {
+        StoreGoodsInfo info = new StoreGoodsInfo();
+        info.setSpuName(spu.getName());
+        info.setSpuImg(spu.getImg());
+        info.setTitle(spu.getTitle());
+        info.setDeliverTimeType(spu.getDeliverTimeType());
+        info.setMaxDeliverDay(spu.getMaxDeliverDay());
+        return info;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
      * <p>价格与状态解耦(P0-4): 请求带售价即无条件落库, 不再因为状态不是 {@code LISTED} 而整批跳过;
      * 状态变更只在请求显式携带 {@code goodsState} 时执行, 并复用上架守卫
      * (父行平台下架 / 商品未在售 / 售价非正)。</p>

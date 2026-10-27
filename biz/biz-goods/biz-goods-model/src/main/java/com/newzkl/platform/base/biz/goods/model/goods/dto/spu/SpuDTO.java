@@ -12,6 +12,7 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -131,6 +132,12 @@ public class SpuDTO extends BaseDTO {
      * 内部属性
      */
     private AuditEnum.State auditState;
+    /**
+     * 审核通过时间
+     *
+     * <p>GOODS_AUDIT 账期下该 SPU 的账单周期起点; 仅真正审核通过时写入。</p>
+     */
+    private LocalDateTime auditPassTime;
     /**
      * 内部属性: 最后拒绝原因: 状态变更未待用户提交前的最后一次拒绝原因
      */

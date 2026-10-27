@@ -241,8 +241,9 @@ public class RefundServiceImpl implements RefundService {
     /**
      * 售后通过后联动供应商结算
      *
-     * <p>按 07 签字口径分三支: 无结算单不动作; 待结算撤销待结算行 (提前终止);
-     * 已结算生成次日反向结算单。失败只记日志, 不回滚已完成的 C 端退款,
+     * <p>无结算记录不动作; 待结算与已结算一律按 refundId 生成反向冲正。
+     * 原"待结算则撤销该 SKU 待结算明细"的分支已废除 —— settle_order 容器改由发货节点才建,
+     * 撤销语义不再成立。失败只记日志, 不回滚已完成的 C 端退款,
      * 由对账/补偿任务按 refundId 幂等重放。</p>
      *
      * @param refund 已通过打款的售后单
@@ -260,12 +261,12 @@ public class RefundServiceImpl implements RefundService {
                 if (settleState == null || settleState.getState() == null) {
                     continue;
                 }
-                if (SettleEnum.State.WAIT_SETTLE == settleState.getState()) {
-                    settleDomain.revokeWaitSettle(refund.getOrderNo(), item.getSkuId());
-                    log.info("售后退款联动结算-撤销待结算 refundId={} skuId={}", refund.getId(), item.getSkuId());
-                } else if (SettleEnum.State.SETTLED == settleState.getState()) {
-                    createReverseSettle(refund, item, settleState);
+                if (SettleEnum.State.NONE == settleState.getState()) {
+                    continue;
                 }
+                // 待结算与已结算一律走反向冲正; 原"撤销待结算明细"路径已随容器改发货才建而废除
+                createReverseSettle(refund, item, settleState);
+                log.info("售后退款联动结算 refundId={} skuId={} state={}", refund.getId(), item.getSkuId(), settleState.getState());
             } catch (Exception e) {
                 log.error("售后退款联动结算失败, 待补偿重放 refundId={}, skuId={}", refund.getId(), item.getSkuId(), e);
             }

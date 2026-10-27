@@ -12,6 +12,13 @@ import lombok.Data;
 public class SettleOrderItemCommand {
 
     /**
+     * 供应商ID
+     *
+     * <p>settle_order 分组键之一 (订单 × SPU × 供应商): 同一订单含多供应商时,
+     * 各供应商按自己的账期配置独立建行并推算结算日。取自 {@code skuOrder.supplierId}。</p>
+     */
+    private Long supplierId;
+    /**
      * SKU 订单ID (运费行=0)
      */
     private Long skuOrderId;

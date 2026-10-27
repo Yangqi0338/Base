@@ -28,10 +28,13 @@ public interface SettleOrderDAO extends BaseMapper<SettleOrderDO> {
         return new BaseLambdaQueryWrapper<SettleOrderDO>()
                 .notNullEq(SettleOrderDO::getSupplierId, query.getSupplierId())
                 .notEmptyEq(SettleOrderDO::getOrderNo, query.getOrderNo())
+                .notNullEq(SettleOrderDO::getSpuId, query.getSpuId())
                 .notNullEq(SettleOrderDO::getSettleDate, query.getSettleDate())
+                .notEmptyGe(SettleOrderDO::getSettleDate, query.getSettleDateStart())
+                .notEmptyLe(SettleOrderDO::getSettleDate, query.getSettleDateEnd())
                 .notNullEq(SettleOrderDO::getSettleScene, query.getSettleScene())
-                .notNullEq(SettleOrderDO::getSettleState, query.getSettleState())
-                .notEmptyIn(SettleOrderDO::getSettleState, query.getSettleStateList())
+                .notNullEq(SettleOrderDO::getSettled, query.getSettled())
+                .notEmptyIn(SettleOrderDO::getSettled, query.getSettledList())
                 .notNullEq(SettleOrderDO::getReverseRef, query.getReverseRef())
                 .notNullEq(SettleOrderDO::getSettleRecordId, query.getSettleRecordId());
     }
@@ -40,14 +43,24 @@ public interface SettleOrderDAO extends BaseMapper<SettleOrderDO> {
      * 构建按订单 + 场景 + 反向键的查询条件 (幂等 upsert 查重用)
      *
      * @param orderNo     交易单号
+     * @param supplierId  供应商ID
+     * @param spuId       SPU ID; 传 null 时改查 spu_id 为空的存量旧行
      * @param settleScene 结算场景
      * @param reverseRef  反向关联键
      * @return 查询包装器
      */
-    default BaseLambdaQueryWrapper<SettleOrderDO> getLwByOrderScene(String orderNo, Integer settleScene, Long reverseRef) {
-        return new BaseLambdaQueryWrapper<SettleOrderDO>()
+    default BaseLambdaQueryWrapper<SettleOrderDO> getLwBySupplierSpu(String orderNo, Long supplierId, Long spuId,
+                                                                    Integer settleScene, Long reverseRef) {
+        BaseLambdaQueryWrapper<SettleOrderDO> wrapper = new BaseLambdaQueryWrapper<SettleOrderDO>()
                 .notEmptyEq(SettleOrderDO::getOrderNo, orderNo)
+                .notNullEq(SettleOrderDO::getSupplierId, supplierId)
                 .notNullEq(SettleOrderDO::getSettleScene, settleScene)
                 .notNullEq(SettleOrderDO::getReverseRef, reverseRef);
+        if (spuId == null) {
+            wrapper.isNull(SettleOrderDO::getSpuId);
+        } else {
+            wrapper.eq(SettleOrderDO::getSpuId, spuId);
+        }
+        return wrapper;
     }
 }

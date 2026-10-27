@@ -26,6 +26,17 @@ public interface StoreGoodsDomain {
     void upDownEvent(SpuEnum.State enable, List<Long> spuIdList);
 
     /**
+     * 按 SPU 主数据刷新门店铺货快照
+     *
+     * <p>同步名称、图片、标题、发货时效、分类、建议零售价与供货价; 不动门店售价、状态、销量与上架时间。
+     * 规格新增后缺失的 SKU 补 {@code PENDING_LISTING} 行, 售价留空由门店定价; 已删除 SKU 的存量行不删除</p>
+     *
+     * @param spuId SPU 主键
+     * @return 刷新或补建的铺货行数
+     */
+    int refreshSnapshot(Long spuId);
+
+    /**
      * SPU和SKU聚合商品修改
      */
     StateNotifyDTO updateAgg(StoreGoodsUpdateAggReq req);

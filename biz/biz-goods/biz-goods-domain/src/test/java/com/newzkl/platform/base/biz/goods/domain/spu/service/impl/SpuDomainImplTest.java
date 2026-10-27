@@ -245,6 +245,62 @@ class SpuDomainImplTest {
     }
 
     /**
+     * SKU 变更后 SPU 冗余价格须按库内全量 SKU 重算, 不能只看本次提交子集
+     */
+    @Test
+    @DisplayName("SPU 更新: SKU 变更后按全量 SKU 重算价格区间")
+    void spuUpdateShouldRecalcStatisticsWithAllSku() {
+        SkuDTO existing = new SkuDTO();
+        existing.setId(1L);
+        SkuDTO full1 = new SkuDTO();
+        full1.setId(1L);
+        full1.setSalePrice(Money.of("10"));
+        full1.setSupplyPrice(Money.of("5"));
+        full1.setMarketPrice(Money.of("20"));
+        full1.setUnitPrice(Money.of("30"));
+        SkuDTO full2 = new SkuDTO();
+        full2.setId(2L);
+        full2.setSalePrice(Money.of("8"));
+        full2.setSupplyPrice(Money.of("4"));
+        full2.setMarketPrice(Money.of("18"));
+        full2.setUnitPrice(Money.of("28"));
+        when(spuRepository.skuVOList(any())).thenReturn(List.of(existing), List.of(full1, full2));
+        SpuDTO current = new SpuDTO();
+        current.setId(SPU_ID);
+        current.setState(SpuEnum.State.DOWN);
+        when(spuRepository.detail(SPU_ID)).thenReturn(current);
+
+        SkuDTO changed = new SkuDTO();
+        changed.setId(1L);
+        changed.setSalePrice(Money.of("10"));
+        changed.setSupplyPrice(Money.of("5"));
+        changed.setMarketPrice(Money.of("20"));
+        changed.setUnitPrice(Money.of("30"));
+        SpuDTO cmd = new SpuDTO();
+        cmd.setId(SPU_ID);
+        cmd.setSkuList(List.of(changed));
+
+        spuDomain.spuUpdate(cmd);
+
+        ArgumentCaptor<SpuDTO> captor = ArgumentCaptor.forClass(SpuDTO.class);
+        verify(spuRepository).spuUpdate(captor.capture());
+        SpuDTO saved = captor.getValue();
+        assertEquals(Money.of("8"), saved.getSalePrice());
+        assertEquals(Money.of("8"), saved.getExpand().getSalePriceBegan());
+        assertEquals(Money.of("10"), saved.getExpand().getSalePriceEnd());
+        assertEquals(Money.of("4"), saved.getSupplyPrice());
+        assertEquals(Money.of("4"), saved.getExpand().getSupplierPriceBegan());
+        assertEquals(Money.of("5"), saved.getExpand().getSupplierPriceEnd());
+        assertEquals(Money.of("18"), saved.getMarketPrice());
+        assertEquals(Money.of("18"), saved.getExpand().getMarketPriceBegan());
+        assertEquals(Money.of("20"), saved.getExpand().getMarketPriceEnd());
+        assertEquals(Money.of("28"), saved.getUnitPrice());
+        assertEquals(Money.of("10"), saved.getMaxProfit());
+        // 非在架 SKU 变更退化为 sku:edit, 供 OpenApi 下游感知
+        verify(eventApi).publishSkuEdit(eq(SPU_ID), eq(List.of(1L)));
+    }
+
+    /**
      * 重复通过: CAS 0 行抛错, 不再改价/发事件
      */
     @Test

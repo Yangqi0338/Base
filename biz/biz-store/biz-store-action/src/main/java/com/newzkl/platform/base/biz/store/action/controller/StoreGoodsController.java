@@ -65,11 +65,16 @@ public class StoreGoodsController {
         // MMT_CHANNEL 端可视全部门店商品, 不按登录账号收敛数据范围
         if (AccountEnum.Client.MMT_CHANNEL != SecurityUtils.getClient()) {
             // 其余身份强制收敛: 会员取上级渠道商 upId, 其他身份取自身账号, 不信任入参里的渠道商维度
-            Long scopeId = AccountEnum.Identity.MEMBER == identity
-                    ? SecurityUtils.getUpId() : SecurityUtils.getAccountId();
-            query.setChannelId(scopeId);
+            Long channelId = query.getChannelId();
+            if (AccountEnum.Identity.MEMBER == identity && channelId == null){
+                channelId = SecurityUtils.getUpId();
+            }
+            if (AccountEnum.Identity.MEMBER != identity) {
+                channelId = SecurityUtils.getAccountId();
+            }
+            query.setChannelId(channelId);
             if (CollUtil.isEmpty(query.getStoreIds())) {
-                query.setStoreId(scopeId);
+                query.setStoreId(channelId);
             }
         }
         return PlatformResult.success(storeGoodsDomain.queryDistributions(query));

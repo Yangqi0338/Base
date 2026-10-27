@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 import java.io.Serializable;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -78,6 +79,13 @@ public class ApiSpuVO implements Serializable {
      */
     @NotNull
     private String brandName;
+    /**
+     * 审核通过时间
+     *
+     * <p>供应商账期为 GOODS_AUDIT (按商品审核通过时间每 N 日结算) 时, 该 SPU 的账单周期起点。
+     * 仅真正审核通过时写入; 存量为空时结算日回退按 MONTH_ONLY 推算。</p>
+     */
+    private LocalDateTime auditPassTime;
     /**
      * 售卖状态 0 下架 1 上架
      */

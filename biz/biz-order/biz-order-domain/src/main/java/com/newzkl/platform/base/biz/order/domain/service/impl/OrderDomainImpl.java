@@ -400,8 +400,7 @@ public class OrderDomainImpl implements OrderDomain {
         batchUpdateOrderState(Collections.singletonList(orderNo), orderRes.getOrderState(), OrderEnum.State.CLOSE, updateOrderExt);
 
         localMessageApi.sendOrderNewRecordEvent(Collections.singletonList(orderRes), orderRes.getOrderState(), OrderEnum.State.CLOSE, SecurityUtils.getAccountId(), SecurityUtils.getIdentity());
-        // 结算节点: 取消订单撤销未结算待结算订单 (已结算不走此路径, 由售后反向单处理)
-        settleDomain.revokeSettleOrder(orderNo, cancelReason);
+        // 取消订单不触结算: 待结算容器自发货节点才建, 而取消只能在发货前操作, 此时尚无 settle_order 行可撤
     }
 
     @Override
@@ -440,8 +439,7 @@ public class OrderDomainImpl implements OrderDomain {
         } else {
             localMessageApi.sendOrderNewRecordEvent(Collections.singletonList(orderRes), orderRes.getOrderState(), OrderEnum.State.CLOSE, SecurityUtils.getAccountId(), SecurityUtils.getIdentity());
         }
-        // 结算节点: 渠道商取消订单撤销未结算待结算订单
-        settleDomain.revokeSettleOrder(orderNo, cancelReason);
+        // 取消订单不触结算: 理由同 memberCancelOrder, 容器自发货节点才建
     }
 
     /**

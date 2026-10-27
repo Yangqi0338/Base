@@ -56,6 +56,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -196,8 +197,17 @@ public class SpuDomainImpl implements SpuDomain {
         // 更新SKU信息
         updateSkuList(spuDTO, spuUpdateRes);
 
-        // 根据SKU列表计算SPU统计信息
-        calculateSpuStatistics(spuDTO, spuDTO.getSkuList());
+        // 有 SKU 增删改时按库内全量 SKU 重算 SPU 冗余价格区间;
+        // 入参可能只带本次变更的子集(如规格新增/删除), 用子集算会漏掉未提交的 SKU
+        List<SkuDTO> statisticsSkuList = spuDTO.getSkuList();
+        if (CollUtil.isNotEmpty(spuUpdateRes.getAddSkuIdList())
+                || CollUtil.isNotEmpty(spuUpdateRes.getDeleteSkuIdList())
+                || CollUtil.isNotEmpty(spuUpdateRes.getUpdateSkuIdList())) {
+            SkuQuery statisticsQuery = new SkuQuery();
+            statisticsQuery.setSpuId(spuDTO.getId());
+            statisticsSkuList = spuRepository.skuVOList(statisticsQuery);
+        }
+        calculateSpuStatistics(spuDTO, statisticsSkuList);
 
         // 分类/品牌变更时同步冗余名称
         fillCategoryAndBrandName(spuDTO);
@@ -219,9 +229,9 @@ public class SpuDomainImpl implements SpuDomain {
      * <p>删除有 SKU → 规格删除; 新增有 SKU → 规格新增; 更新有 SKU → 规格更新;
      * 三类均无 → SPU 基础信息变更。</p>
      *
-     * <p>新增/删除会改变"在架 SKU 集合"的大小, 故只在 SPU 在架(SALE)时投递:
-     * 非在架 SPU 的 SKU 增删不进在架集合, 投出去会让下游计数虚高；
-     * 规格更新不改变数量, 不受本门控</p>
+     * <p>新增/删除会改变"在架 SKU 集合"的大小, 故只在 SPU 在架(SALE)时投递 add/delete:
+     * 非在架 SPU 的 SKU 增删不进在架集合, 投出去会让下游计数虚高。非在架变更统一退化为
+     * sku:edit 通知(BI 不消费该 tag), 保证工单审核等路径修改非在架 SPU 时下游仍能收到通知。</p>
      *
      * @param spuId SPU 主键
      * @param res SPU 更新结果, 含新增/更新/删除的 SKU 主键
@@ -234,14 +244,25 @@ public class SpuDomainImpl implements SpuDomain {
         SpuDTO spu = spuRepository.detail(spuId);
         boolean onShelf = spu != null && SpuEnum.State.SALE == spu.getState();
         Long accountId = spu == null ? null : spu.getAccountId();
-        if (onShelf && CollUtil.isNotEmpty(deleteSkuIdList)) {
-            eventApi.publishSkuDelete(spuId, accountId, deleteSkuIdList);
-        }
-        if (onShelf && CollUtil.isNotEmpty(addSkuIdList)) {
-            eventApi.publishSkuAdd(spuId, accountId, addSkuIdList);
-        }
-        if (CollUtil.isNotEmpty(updateSkuIdList)) {
-            eventApi.publishSkuEdit(spuId, updateSkuIdList);
+        if (onShelf) {
+            if (CollUtil.isNotEmpty(deleteSkuIdList)) {
+                eventApi.publishSkuDelete(spuId, accountId, deleteSkuIdList);
+            }
+            if (CollUtil.isNotEmpty(addSkuIdList)) {
+                eventApi.publishSkuAdd(spuId, accountId, addSkuIdList);
+            }
+            if (CollUtil.isNotEmpty(updateSkuIdList)) {
+                eventApi.publishSkuEdit(spuId, updateSkuIdList);
+            }
+        } else {
+            // 非在架: add/delete 不发在架集合事件, 合并为 sku:edit 供下游感知主数据变更
+            List<Long> changedSkuIdList = new ArrayList<>();
+            changedSkuIdList.addAll(deleteSkuIdList);
+            changedSkuIdList.addAll(addSkuIdList);
+            changedSkuIdList.addAll(updateSkuIdList);
+            if (CollUtil.isNotEmpty(changedSkuIdList)) {
+                eventApi.publishSkuEdit(spuId, changedSkuIdList);
+            }
         }
         if (CollUtil.isEmpty(deleteSkuIdList) && CollUtil.isEmpty(addSkuIdList)
                 && CollUtil.isEmpty(updateSkuIdList)) {
@@ -686,6 +707,8 @@ public class SpuDomainImpl implements SpuDomain {
         spu.setId(spuCommand.getId());
         spu.setState(SpuEnum.State.SALE);
         spu.setAuditState(AuditEnum.State.SUCCESS);
+        // 审核通过时间: GOODS_AUDIT 账期下该 SPU 的账单周期起点, 由结算侧快照到待结算订单行
+        spu.setAuditPassTime(LocalDateTime.now());
         spu.setExpand(spuCommand.getExpand());
         spu.setMaxProfit(maxProfit);
 

@@ -12,6 +12,7 @@ import lombok.Data;
 import org.springframework.util.NumberUtils;
 
 import java.io.Serializable;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -202,6 +203,10 @@ public class SpuVO extends BaseRes implements Serializable {
      * 冗余:审批状态 (0,"待用户提交";1,"待审核";2,"通过",3,"未通过",4,"终止")
      */
     private AuditEnum.State auditState;
+    /**
+     * 冗余:审核通过时间 (GOODS_AUDIT 账期下该 SPU 的账单周期起点; 仅真正审核通过时写入)
+     */
+    private LocalDateTime auditPassTime;
     /**
      * 冗余:最后拒绝原因: 状态变更未待用户提交前的最后一次拒绝原因
      */

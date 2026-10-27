@@ -15,6 +15,7 @@ import org.dromara.autotable.annotation.Index;
 import org.dromara.autotable.annotation.mysql.MysqlTypeConstant;
 import org.dromara.mpe.autofill.annotation.JsonSerializable;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -135,6 +136,13 @@ public class SpuDO extends BaseDO {
 	 * 审批状态
 	 */
     private AuditEnum.State auditState;
+	/**
+	 * 审核通过时间
+	 *
+	 * <p>仅 {@code spuAuditSuccess} 真正审核通过时写入; 外部商品编辑直接置 SUCCESS 不写本列。
+	 * 供应商账期为 GOODS_AUDIT (按商品审核通过时间每 N 日结算) 时, 本列是该 SPU 账单周期的起点。</p>
+	 */
+    private LocalDateTime auditPassTime;
 	/**
 	 * 最后拒绝原因
 	 * @ext 状态变更至待用户提交前的最后一次拒绝原因

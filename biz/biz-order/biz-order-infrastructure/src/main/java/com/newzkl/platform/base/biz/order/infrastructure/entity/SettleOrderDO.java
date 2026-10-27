@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.order.infrastructure.entity;
 
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.newzkl.platform.base.biz.order.model.dto.SettleOrderItem;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
@@ -9,6 +10,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.dromara.autotable.annotation.Index;
+import org.dromara.autotable.annotation.OldColumnName;
 import org.dromara.mpe.autofill.annotation.JsonSerializable;
 
 import java.time.LocalDate;
@@ -18,9 +20,16 @@ import java.util.List;
 /**
  * 待结算订单 (原 settle_order_wait)
  *
- * <p>订单维度待结算队列: 一订单一条正向行 (scene=0), 每次售后冲正一条反向行 (scene=1)。
- * 订单明细 (SKU/运费/冲正金额) 落 {@code settle_order_item}; 本表只保留订单级状态、
- * 结算时间与汇总金额。结算日期 {@code settleDate} 为"归属结算日" (到期日), 每日 job 按日期结算。</p>
+ * <p>待结算队列: 粒度为「订单 × SPU × 供应商」—— 同一订单内不同 SPU 的账期起点可不同
+ * (GOODS_AUDIT 按各 SPU 审核通过时间推周期), 故按 (supplierId, spuId) 拆行;
+ * 一供应商一条正向行 (scene=0), 每次售后冲正一条反向行 (scene=1)。
+ * 订单明细 (SKU/运费/冲正金额) 落 {@code settle_order_item}; 本表只保留行级状态、
+ * 结算时间与汇总金额。</p>
+ *
+ * <p>{@code settleDate} 是"本行在哪一天结算", 由到期日经供应商账单周期
+ * (MONTH_ONLY 每月N日 / GOODS_AUDIT 审核起每N日) 推算而来, 日级精度; job 按该日结算。
+ * 容器自发货节点才建, 故本表不设撤销态。订单主键、下单与支付时间皆为建行时回填的快照,
+ * 使结算明细查询不必再 join order。</p>
  *
  * @author KC
  */
@@ -53,10 +62,34 @@ public class SettleOrderDO extends BaseDO {
      */
     private LocalDateTime createOrderTime;
     /**
+     * 订单支付完成时间快照
+     *
+     * <p>建行时从 {@code order} 回填, 供账期推算与对账取数, 不参与查询。</p>
+     */
+    private LocalDateTime payTime;
+    /**
+     * 本行归属 SPU
+     *
+     * <p>settle_order 粒度为「订单 × SPU × 供应商」: 同一订单内不同 SPU 的账期起点可不同
+     * (GOODS_AUDIT 按各 SPU 审核通过时间推周期), 故按 (supplierId, spuId) 拆行。
+     * 存量旧行为空, 读取侧按订单级退化兼容。</p>
+     */
+    @Index
+    private Long spuId;
+    /**
+     * SPU 审核通过时间快照
+     *
+     * <p>建行时经 {@code GoodsApi} 端口取本行 SPU 的审核通过时间落盘。GOODS_AUDIT 账期以此为该 SPU
+     * 的账单周期起点, 使结算日推算不再跨 biz 查商品; 存量为空时推算回退 MONTH_ONLY。</p>
+     */
+    private LocalDateTime spuAuditPassTime;
+    /**
      * 归属结算日
      *
-     * <p>到期结算日期: 收货即结=收货日; 完成即结=完成日; 完成后N天=完成日+N; 反向=次日。
-     * 为空表示尚未到达条件节点 (不参与结算 job)。</p>
+     * <p>本行在哪一天结算。由「到期日」经供应商账单周期推算而来:
+     * 到期日 = 收货即结取收货日 / 完成即结取完成日 / 完成后N天取完成日+N;
+     * 再由 MONTH_ONLY (每月N日) 或 GOODS_AUDIT (审核起每N日) 推到首个不早于到期日的结算日。
+     * 为空表示尚未到达条件节点 (不参与结算 job)。日级精度, 不含时分秒。</p>
      */
     @Index
     private LocalDate settleDate;
@@ -87,12 +120,14 @@ public class SettleOrderDO extends BaseDO {
      */
     private Integer triggerNode;
     /**
-     * 结算状态
+     * 是否已结算
      *
-     * @ext 0 待结算 / 1 已结算 / 2 已撤销
+     * <p>二态: NO 未结算 / YES 已结算。容器自发货节点才建, 而取消订单只能在发货前操作,
+     * 故本表无撤销态; 存量旧值 2 (原已撤销) 由回刷 SQL 置为逻辑删除。</p>
      */
     @Index
-    private Integer settleState;
+    @OldColumnName("settle_state")
+    private CommonEnum.YesOrNo settled;
     /**
      * 结算时间
      *

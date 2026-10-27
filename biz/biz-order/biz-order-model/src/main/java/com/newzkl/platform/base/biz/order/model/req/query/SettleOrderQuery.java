@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.order.model.req.query;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
 import lombok.Data;
 
@@ -40,15 +41,19 @@ public class SettleOrderQuery extends BizPageQuery {
      */
     private Integer settleScene;
     /**
-     * 结算状态
+     * 是否已结算
      *
-     * @ext 0 待结算 / 1 已结算 / 2 已撤销
+     * @ext NO 未结算 / YES 已结算; 二态, 无撤销态
      */
-    private Integer settleState;
+    private CommonEnum.YesOrNo settled;
     /**
-     * 结算状态集合
+     * 是否已结算集合
      */
-    private List<Integer> settleStateList;
+    private List<CommonEnum.YesOrNo> settledList;
+    /**
+     * SPU ID
+     */
+    private Long spuId;
     /**
      * 反向关联键 (售后单ID)
      */

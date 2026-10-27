@@ -23,6 +23,7 @@ import com.newzkl.platform.base.biz.order.model.req.query.SettleRecordItemQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleRecordQuery;
 import com.newzkl.platform.base.biz.order.model.vo.SettleOrderWaitVO;
 import com.newzkl.platform.base.biz.order.model.vo.SettleRecordVO;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
@@ -133,10 +134,19 @@ public class SettleRepositoryImpl extends RepositorySupport implements SettleRep
     // ==================== settle_order ====================
 
     @Override
-    public SettleOrder settleOrderByOrderScene(String orderNo, Integer settleScene, Long reverseRef) {
+    public SettleOrder settleOrderBySupplierSpu(String orderNo, Long supplierId, Long spuId, Integer settleScene, Long reverseRef) {
         SettleOrderDO settleOrderDO = settleOrderDAO.selectOne(
-                settleOrderDAO.getLwByOrderScene(orderNo, settleScene, reverseRef).last("limit 1"), false);
-        return settleOrderDO == null ? null : TransferUtils.transfer(settleOrderDO, SettleOrder.class);
+                settleOrderDAO.getLwBySupplierSpu(orderNo, supplierId, spuId, settleScene, reverseRef).last("limit 1"), false);
+        if (settleOrderDO != null) {
+            return TransferUtils.transfer(settleOrderDO, SettleOrder.class);
+        }
+        if (spuId == null) {
+            return null;
+        }
+        // 新旧双模: 精确 SPU 行不存在时复用该订单该供应商的存量旧行 (spu_id 为空), 避免重复建一行
+        SettleOrderDO legacy = settleOrderDAO.selectOne(
+                settleOrderDAO.getLwBySupplierSpu(orderNo, supplierId, null, settleScene, reverseRef).last("limit 1"), false);
+        return legacy == null ? null : TransferUtils.transfer(legacy, SettleOrder.class);
     }
 
     @Override
@@ -149,9 +159,7 @@ public class SettleRepositoryImpl extends RepositorySupport implements SettleRep
         List<SettleOrderDO> list = settleOrderDAO.selectList(new LambdaQueryWrapper<SettleOrderDO>()
                 .eq(SettleOrderDO::getSupplierId, supplierId)
                 .eq(SettleOrderDO::getSettleDate, settleDate)
-                .eq(SettleOrderDO::getSettleScene, settleScene)
-                // 已撤销 (2) 不参与结算单重构
-                .ne(SettleOrderDO::getSettleState, 2));
+                .eq(SettleOrderDO::getSettleScene, settleScene));
         return TransferUtils.transfers(list, SettleOrder.class);
     }
 
@@ -186,14 +194,15 @@ public class SettleRepositoryImpl extends RepositorySupport implements SettleRep
     }
 
     @Override
-    public int settleOrderEditSettleState(List<Long> settleOrderIdList, Integer settleState, Long settleRecordId, LocalDateTime settleTime) {
+    public int settleOrderMarkSettled(List<Long> settleOrderIdList, Long settleRecordId, LocalDateTime settleTime) {
         if (ObjectUtil.isEmpty(settleOrderIdList)) {
             return 0;
         }
+        // CAS: 仅未结算行可标记, 命中 0 行说明并发下已被他人结算
         return settleOrderDAO.update(null, new LambdaUpdateWrapper<SettleOrderDO>()
                 .in(SettleOrderDO::getId, settleOrderIdList)
-                .eq(SettleOrderDO::getSettleState, 0)
-                .set(SettleOrderDO::getSettleState, settleState)
+                .eq(SettleOrderDO::getSettled, CommonEnum.YesOrNo.NO)
+                .set(SettleOrderDO::getSettled, CommonEnum.YesOrNo.YES)
                 .set(SettleOrderDO::getSettleRecordId, settleRecordId)
                 .set(SettleOrderDO::getSettleTime, settleTime));
     }
@@ -319,7 +328,8 @@ public class SettleRepositoryImpl extends RepositorySupport implements SettleRep
         vo.setSpuId(item.getSpuId());
         vo.setSkuId(item.getSkuId());
         vo.setSkuCount(item.getSkuCount());
-        vo.setSettleState(settleOrder.getSettleState());
+        // 出参沿用旧契约的数字码: 二态 NO=0 / YES=1
+        vo.setSettleState(settleOrder.getSettled() == null ? null : settleOrder.getSettled().getCode());
         vo.setSettleTime(settleOrder.getSettleTime());
         vo.setSpuImg(item.getSpuImg());
         vo.setSpuName(item.getSpuName());

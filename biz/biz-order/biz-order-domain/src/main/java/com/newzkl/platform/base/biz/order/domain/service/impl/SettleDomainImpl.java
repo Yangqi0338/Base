@@ -6,6 +6,7 @@ import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.toolkit.ObjectUtils;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.order.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.LocalMessageApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.SettleRepository;
@@ -22,7 +23,7 @@ import com.newzkl.platform.base.biz.order.model.req.SettleTypeListReq;
 import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleRecordItemQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleRecordQuery;
-import com.newzkl.platform.base.biz.order.model.res.RevokeWaitSettleRes;
+import com.newzkl.platform.base.biz.order.model.res.ReverseSettleRes;
 import com.newzkl.platform.base.biz.order.model.res.ReverseSettleRes;
 import com.newzkl.platform.base.biz.order.model.vo.ExecuteSettleRes;
 import com.newzkl.platform.base.biz.order.model.vo.RefundSettleStateVO;
@@ -30,22 +31,26 @@ import com.newzkl.platform.base.biz.order.model.vo.SettleOrderItemVO;
 import com.newzkl.platform.base.biz.order.model.vo.SettleOrderWaitVO;
 import com.newzkl.platform.base.biz.order.model.vo.SettleRecordItemVO;
 import com.newzkl.platform.base.biz.order.model.vo.SettleRecordVO;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessCodeUtil;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
+import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
 import com.newzkl.platform.base.common.ddd.facade.SettlementConfigVO;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -62,6 +67,7 @@ import java.util.stream.Collectors;
  */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class SettleDomainImpl implements SettleDomain {
 
     /**
@@ -72,18 +78,6 @@ public class SettleDomainImpl implements SettleDomain {
      * 结算场景: 售后反向
      */
     private static final int SCENE_REVERSE = 1;
-    /**
-     * 结算状态: 待结算
-     */
-    private static final int STATE_PENDING = 0;
-    /**
-     * 结算状态: 已结算
-     */
-    private static final int STATE_SETTLED = 1;
-    /**
-     * 结算状态: 已撤销
-     */
-    private static final int STATE_REVOKED = 2;
     /**
      * 明细来源: 商品
      */
@@ -96,57 +90,116 @@ public class SettleDomainImpl implements SettleDomain {
      * 明细来源: 售后冲正
      */
     private static final int SOURCE_REVERSE = 2;
+    /**
+     * MONTH_ONLY 每月结算日的合法上限
+     *
+     * <p>取 28 而非 31: 配置填 29/30/31 时短月无该日, 一律钳到 28 以免结算日缺失。
+     * 若君要"短月顺延至月末", 改 {@link #monthlyBillDay} 内的钳制即可。</p>
+     */
+    private static final int MAX_MONTH_DAY = 28;
+    /**
+     * 每月默认结算日 (配置缺失或非法时回退)
+     */
+    private static final int DEFAULT_MONTH_DAY = 1;
 
     private final SettleRepository settleRepository;
     private final LocalMessageApi localMessageApi;
     /**
-     * 订单仓储 (仅用于 settle_order 建行时回填订单主键与下单时间快照)
+     * 订单仓储 (仅用于 settle_order 建行时回填订单主键、下单与支付时间快照)
      */
     private final OrderRepository orderRepository;
+    /**
+     * 商品出站端口 (仅用于回填本行 SPU 的审核通过时间快照)
+     */
+    private final GoodsApi goodsApi;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long saveSettleOrderOnNode(SettleOrderNodeCommand command) {
         checkNodeCommand(command);
-        if (SettleEnum.Node.CANCEL == command.getNode()) {
-            revokeSettleOrder(command.getOrderNo(), command.getRemark());
-            SettleOrder canceled = settleRepository.settleOrderByOrderScene(command.getOrderNo(), SCENE_FORWARD, 0L);
-            return canceled == null ? null : canceled.getId();
+        // 粒度为「订单 × SPU × 供应商」: 各组按自己供应商的账期配置独立建行并推算结算日。
+        // 无明细的节点 (下单/支付) 分组为空 → 不建容器, 容器一律由首个产生金额的节点建。
+        Map<String, List<SettleOrderItemCommand>> groups = groupBySupplierSpu(command);
+        Long firstId = null;
+        for (List<SettleOrderItemCommand> groupItems : groups.values()) {
+            SettleOrderItemCommand head = groupItems.get(0);
+            Long settleOrderId = saveSettleOrderGroup(command, head.getSupplierId(), head.getSpuId(), groupItems);
+            if (firstId == null) {
+                firstId = settleOrderId;
+            }
         }
-        SettleOrder settleOrder = settleRepository.settleOrderByOrderScene(command.getOrderNo(), SCENE_FORWARD, 0L);
+        return firstId;
+    }
+
+    /**
+     * 按 (供应商, SPU) 分组节点明细
+     *
+     * <p>明细未自带 supplierId 时回退命令顶层值 (现状一订单只有一个供应商)。
+     * 无明细则返回空分组 —— 调用方据此不建容器。</p>
+     *
+     * @param command 节点入参
+     * @return 分组键 → 该组明细
+     */
+    private Map<String, List<SettleOrderItemCommand>> groupBySupplierSpu(SettleOrderNodeCommand command) {
+        Map<String, List<SettleOrderItemCommand>> groups = new LinkedHashMap<>();
+        if (ObjectUtils.isEmpty(command.getItems())) {
+            return groups;
+        }
+        for (SettleOrderItemCommand item : command.getItems()) {
+            if (item.getSupplierId() == null) {
+                item.setSupplierId(command.getSupplierId());
+            }
+            String key = item.getSupplierId() + "#" + item.getSpuId();
+            groups.computeIfAbsent(key, k -> new ArrayList<>()).add(item);
+        }
+        return groups;
+    }
+
+    /**
+     * 落一个 (供应商 × SPU) 组的待结算订单行
+     *
+     * @param command    节点入参
+     * @param supplierId 该组供应商
+     * @param spuId      该组 SPU
+     * @param items      该组明细
+     * @return 待结算订单行ID
+     */
+    private Long saveSettleOrderGroup(SettleOrderNodeCommand command, Long supplierId, Long spuId,
+                                      List<SettleOrderItemCommand> items) {
+        SettleOrder settleOrder = settleRepository.settleOrderBySupplierSpu(command.getOrderNo(), supplierId, spuId,
+                SCENE_FORWARD, 0L);
         boolean isNew = settleOrder == null;
         if (isNew) {
             settleOrder = new SettleOrder();
         }
-        settleOrder.setSupplierId(command.getSupplierId());
+        settleOrder.setSupplierId(supplierId);
+        settleOrder.setSpuId(spuId);
         settleOrder.setOrderNo(command.getOrderNo());
         settleOrder.setSettleScene(SCENE_FORWARD);
         settleOrder.setReverseRef(0L);
         if (isNew) {
-            settleOrder.setSettleState(STATE_PENDING);
+            settleOrder.setSettled(CommonEnum.YesOrNo.NO);
         }
         // 结算类型: 显式传入 > 存量快照 > 供应商当前配置
-        Integer settleTypeCode = resolveSettleTypeCode(command.getSupplierId(), command.getSettleType(),
-                settleOrder.getSettleType());
+        Integer settleTypeCode = resolveSettleTypeCode(supplierId, command.getSettleType(), settleOrder.getSettleType());
         settleOrder.setSettleType(settleTypeCode);
         settleOrder.setTriggerNode(command.getNode().getCode());
-        settleOrder.setSettleDate(resolveSettleDate(command, settleOrder, settleTypeCode));
         if (StrUtil.isNotBlank(command.getRemark())) {
             settleOrder.setRemark(command.getRemark());
         }
-
-        // 建行/补空: 落订单主键与下单时间快照, 供结算明细出参直读
+        // 建行/补空: 落订单主键、下单与支付时间快照, 供结算明细出参直读
         fillOrderSnapshot(settleOrder);
         Long settleOrderId = settleRepository.settleOrderSave(settleOrder);
         settleOrder.setId(settleOrderId);
         // 明细: 节点重放时按来源先删后建 (幂等)
-        if (ObjectUtils.isNotEmpty(command.getItems())) {
-            replaceOrderItems(settleOrder, command.getItems());
-        }
-        // 汇总金额并由 item 回填订单级金额
+        replaceOrderItems(settleOrder, items);
+        // 汇总金额并由 item 回填行级金额
         rebuildOrderAmounts(settleOrder);
+        // 到期日 → 按该供应商账单周期推算结算日 (已定则不重算)
+        settleOrder.setSettleDate(resolveSettleDate(settleOrder,
+                resolveDueDate(command, settleOrder, settleTypeCode), supplierId));
         settleRepository.settleOrderSave(settleOrder);
-        // 已有归属日期 → 追加到对应日期结算单
+        // 已到结算日 → 追加到该结算日对应的结算单
         if (settleOrder.getSettleDate() != null) {
             appendSettlement(settleOrder);
         }
@@ -228,17 +281,22 @@ public class SettleDomainImpl implements SettleDomain {
         List<SettleOrder> orders = settleRepository.settleOrderListBySupplierDate(refreshed.getSupplierId(),
                 refreshed.getSettleDate(), stub.getSettleScene());
         List<Long> orderIds = orders.stream()
-                .filter(order -> STATE_PENDING == order.getSettleState())
+                .filter(order -> CommonEnum.YesOrNo.NO == order.getSettled())
                 .map(SettleOrder::getId)
                 .collect(Collectors.toList());
-        // 幂等: 该日期已无待结算订单(重复 job/重放)时不得再次打款
+        // 幂等: 该结算日已无未结算行(重复 job/重放)时不得再次打款
         if (orderIds.isEmpty()) {
             res.setSettleRecordCode(refreshed.getCode());
             res.setSettleMoneyTotal(Money.ZERO);
             return res;
         }
         LocalDateTime settleTime = LocalDateTime.now();
-        settleRepository.settleOrderEditSettleState(orderIds, STATE_SETTLED, settleRecordId, settleTime);
+        // CAS 标记已结算: 命中 0 行说明并发下已被他人结算, 绝不可再发打款消息
+        if (settleRepository.settleOrderMarkSettled(orderIds, settleRecordId, settleTime) == 0) {
+            res.setSettleRecordCode(refreshed.getCode());
+            res.setSettleMoneyTotal(refreshed.getSettleMoney());
+            return res;
+        }
         localMessageApi.publishSettleDone(settleRecordId, refreshed.getSupplierId(), refreshed.getSettleMoney(), settleTime);
         res.setSettleRecordCode(refreshed.getCode());
         res.setSettleMoneyTotal(refreshed.getSettleMoney());
@@ -272,49 +330,38 @@ public class SettleDomainImpl implements SettleDomain {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public int revokeSettleOrder(String orderNo, String remark) {
-        SettleOrder settleOrder = settleRepository.settleOrderByOrderScene(orderNo, SCENE_FORWARD, 0L);
-        if (settleOrder == null || STATE_PENDING != settleOrder.getSettleState()) {
-            return 0;
-        }
-        settleOrder.setSettleState(STATE_REVOKED);
-        settleOrder.setRemark(StrUtil.blankToDefault(remark, "订单取消/售后撤销"));
-        settleRepository.settleOrderSave(settleOrder);
-        if (settleOrder.getSettleDate() != null) {
-            appendSettlement(settleOrder);
-        }
-        return 1;
-    }
-
-    @Override
-    @Transactional(rollbackFor = Exception.class)
     public ReverseSettleRes createReverseSettle(ReverseSettleCommand command) {
         checkReverseSettleCommand(command);
-        SettleOrder exist = settleRepository.settleOrderByOrderScene(command.getOrderNo(), SCENE_REVERSE, command.getRefundId());
+        SettleOrder exist = settleRepository.settleOrderBySupplierSpu(command.getOrderNo(), command.getSupplierId(),
+                command.getSpuId(), SCENE_REVERSE, command.getRefundId());
         if (exist != null) {
             return ReverseSettleRes.existed(exist.getId(), toEpochMilli(exist.getSettleDate()));
         }
-        SettleOrder forward = settleRepository.settleOrderByOrderScene(command.getOrderNo(), SCENE_FORWARD, 0L);
-        LocalDate settleDate = LocalDate.now().plusDays(1);
+        SettleOrder forward = settleRepository.settleOrderBySupplierSpu(command.getOrderNo(), command.getSupplierId(),
+                command.getSpuId(), SCENE_FORWARD, 0L);
         SettleOrder settleOrder = new SettleOrder();
         settleOrder.setSupplierId(command.getSupplierId());
+        settleOrder.setSpuId(command.getSpuId());
         settleOrder.setOrderNo(command.getOrderNo());
         settleOrder.setSettleScene(SCENE_REVERSE);
         settleOrder.setReverseRef(command.getRefundId());
         settleOrder.setRefundId(command.getRefundId());
-        settleOrder.setSettleDate(settleDate);
         settleOrder.setSettleType(forward == null || forward.getSettleType() == null
                 ? EarningsEnum.SettleType.RECEIVE.getCode() : forward.getSettleType());
+        settleOrder.setSpuAuditPassTime(forward == null ? null : forward.getSpuAuditPassTime());
         settleOrder.setTriggerNode(SettleEnum.Node.REFUND.getCode());
-        settleOrder.setSettleState(STATE_PENDING);
+        settleOrder.setSettled(CommonEnum.YesOrNo.NO);
         settleOrder.setSourceSettleRecordId(command.getSourceSettleRecordId());
         settleOrder.setRefundState(command.getRefundState() == null ? RefundEnum.State.SUCCESS : command.getRefundState());
 
-        // 反向行同样落订单快照, 明细接口按 type=2 查时出参字段齐全
+        // 建行/补空: 落订单主键、下单与支付时间、SPU 审核时间快照
         fillOrderSnapshot(settleOrder);
+        // 反向行次日到期, 再按该供应商账单周期推算实际结算日
+        settleOrder.setSettleDate(resolveSettleDate(settleOrder, LocalDate.now().plusDays(1), command.getSupplierId()));
         Long settleOrderId = settleRepository.settleOrderSave(settleOrder);
         settleOrder.setId(settleOrderId);
         SettleOrderItemCommand reverseItem = new SettleOrderItemCommand();
+        reverseItem.setSupplierId(command.getSupplierId());
         reverseItem.setSpuId(command.getSpuId());
         reverseItem.setSkuId(command.getSkuId());
         reverseItem.setSkuOrderId(command.getSkuOrderId());
@@ -326,7 +373,7 @@ public class SettleDomainImpl implements SettleDomain {
         rebuildOrderAmounts(settleOrder);
         settleRepository.settleOrderSave(settleOrder);
         appendSettlement(settleOrder);
-        return ReverseSettleRes.created(settleOrderId, toEpochMilli(settleDate));
+        return ReverseSettleRes.created(settleOrderId, toEpochMilli(settleOrder.getSettleDate()));
     }
 
     @Override
@@ -338,85 +385,62 @@ public class SettleDomainImpl implements SettleDomain {
             return stateVO;
         }
         List<SettleOrder> orders = settleRepository.settleOrderListByOrderNo(orderNo);
-        SettleOrder forward = orders.stream()
-                .filter(order -> SCENE_FORWARD == order.getSettleScene())
-                .findFirst()
-                .orElse(null);
+        // 一订单已拆为多行 (订单 × SPU × 供应商), 须按 SKU 定位其所属正向行
+        SettleOrder forward = locateForwardRowBySku(orders, skuId);
         SettleOrder reverse = orders.stream()
-                .filter(order -> SCENE_REVERSE == order.getSettleScene() && STATE_PENDING == order.getSettleState())
+                .filter(order -> SCENE_REVERSE == order.getSettleScene() && CommonEnum.YesOrNo.NO == order.getSettled())
                 .findFirst()
                 .orElse(null);
         stateVO.setReverseWaitSettleId(reverse == null ? null : reverse.getId());
-        if (forward == null || STATE_REVOKED == forward.getSettleState()) {
+        if (forward == null) {
             stateVO.setState(SettleEnum.State.NONE);
             stateVO.setRevocable(false);
             stateVO.setMessage("无待结算/结算记录");
             return stateVO;
         }
-        if (STATE_SETTLED == forward.getSettleState()) {
+        if (CommonEnum.YesOrNo.YES == forward.getSettled()) {
             stateVO.setState(SettleEnum.State.SETTLED);
             stateVO.setSettleRecordId(forward.getSettleRecordId());
             stateVO.setRevocable(false);
             stateVO.setMessage("已生成结算单, 售后需生成次日反向结算单");
             return stateVO;
         }
-        // 待结算: 该 SKU 仍存在商品明细才可撤销
-        boolean skuPending = settleRepository.settleOrderItemList(forward.getId()).stream()
-                .anyMatch(item -> SOURCE_GOODS == item.getItemSource() && (skuId == null || skuId.equals(item.getSkuId())));
-        if (!skuPending) {
-            stateVO.setState(SettleEnum.State.NONE);
-            stateVO.setRevocable(false);
-            stateVO.setMessage("该 SKU 无待结算明细");
-            return stateVO;
-        }
         stateVO.setState(SettleEnum.State.WAIT_SETTLE);
         stateVO.setWaitSettleId(forward.getId());
         stateVO.setWaitSettleType(SOURCE_GOODS);
-        stateVO.setRevocable(true);
-        stateVO.setMessage("待结算, 可撤销该 SKU 明细");
+        stateVO.setRevocable(false);
+        stateVO.setMessage("待结算, 售后冲正抵减本单应结额");
         return stateVO;
     }
 
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public RevokeWaitSettleRes revokeWaitSettle(String orderNo, Long skuId) {
-        RevokeWaitSettleRes res = new RevokeWaitSettleRes();
-        if (StrUtil.isBlank(orderNo) || skuId == null) {
-            res.setMessage("交易单号或 SKU 为空, 无需撤销");
-            return res;
-        }
-        SettleOrder forward = settleRepository.settleOrderByOrderScene(orderNo, SCENE_FORWARD, 0L);
-        if (forward == null) {
-            res.setMessage("无待结算记录");
-            return res;
-        }
-        if (STATE_SETTLED == forward.getSettleState()) {
-            res.setHasSettleRecord(true);
-            res.setSettleRecordId(forward.getSettleRecordId());
-            res.setNeedReverseSettle(true);
-            res.setMessage("已结算, 需生成次日反向结算单");
-            return res;
-        }
-        if (STATE_REVOKED == forward.getSettleState()) {
-            res.setMessage("已撤销");
-            return res;
-        }
-        int deleted = settleRepository.settleOrderItemDeleteBySku(forward.getId(), skuId);
-        res.setRevokedCount(deleted);
-        rebuildOrderAmounts(forward);
-        List<SettleOrderItem> remainItems = settleRepository.settleOrderItemList(forward.getId());
-        if (ObjectUtil.isEmpty(remainItems)) {
-            forward.setSettleState(STATE_REVOKED);
-            forward.setRemark("售后撤销全部明细");
-        }
-        settleRepository.settleOrderSave(forward);
-        if (forward.getSettleDate() != null) {
-            appendSettlement(forward);
-        }
-        res.setHasSettleRecord(false);
-        res.setNeedReverseSettle(false);
-        res.setMessage(deleted > 0 ? "已撤销该 SKU 待结算明细" : "无可撤销明细");
-        return res;
+    /**
+     * 按 SKU 定位其所属正向行
+     *
+     * <p>拆行后一订单有多行, 不能取"第一个正向行"了事 —— 该 SKU 可能属于另一个 SPU 行。</p>
+     *
+     * @param orders 该订单全部待结算行
+     * @param skuId  SKU ID; null 时退化为取首个正向行
+     * @return 正向行; 无则 null
+     */
+    private SettleOrder locateForwardRowBySku(List<SettleOrder> orders, Long skuId) {
+        return orders.stream()
+                .filter(order -> SCENE_FORWARD == order.getSettleScene())
+                .filter(order -> skuId == null || hasGoodsItemOfSku(order.getId(), skuId))
+                .findFirst()
+                .orElse(null);
+    }
+
+    /**
+     * 判断待结算行是否含该 SKU 的商品明细
+     *
+     * @param settleOrderId 待结算行ID
+     * @param skuId         SKU ID
+     * @return 是否含该 SKU 商品明细
+     */
+    private boolean hasGoodsItemOfSku(Long settleOrderId, Long skuId) {
+        return settleRepository.settleOrderItemList(settleOrderId).stream()
+                .anyMatch(item -> Integer.valueOf(SOURCE_GOODS).equals(item.getItemSource())
+                        && skuId.equals(item.getSkuId()));
     }
 
     /**
@@ -431,26 +455,54 @@ public class SettleDomainImpl implements SettleDomain {
     // ==================== 内部实现 ====================
 
     /**
-     * 回填订单主键与下单时间快照
+     * 回填建行所需快照: 订单主键、下单与支付时间、本行 SPU 审核通过时间
      *
-     * <p>仅在快照列尚未落值时按交易单号读 order 补齐; 已有值不覆盖, 保证节点重放幂等。
-     * 查不到订单时静默跳过, 不阻断结算主流程。</p>
+     * <p>仅在快照列尚未落值时读源补齐; 已有值不覆盖, 保证节点重放幂等。
+     * 查不到订单或商品时静默跳过, 不阻断结算主流程 —— 结算日推算自有回退分支。</p>
      *
      * @param settleOrder 待结算订单
      */
     private void fillOrderSnapshot(SettleOrder settleOrder) {
-        if (settleOrder == null || (settleOrder.getOrderId() != null && settleOrder.getCreateOrderTime() != null)
-                || StrUtil.isBlank(settleOrder.getOrderNo())) {
+        if (settleOrder == null || StrUtil.isBlank(settleOrder.getOrderNo())) {
             return;
         }
-        OrderQuery query = new OrderQuery();
-        query.setOrderNo(settleOrder.getOrderNo());
-        OrderDTO order = orderRepository.order(query);
-        if (order == null) {
-            return;
+        boolean orderSnapshotMissing = settleOrder.getOrderId() == null
+                || settleOrder.getCreateOrderTime() == null || settleOrder.getPayTime() == null;
+        if (orderSnapshotMissing) {
+            OrderQuery query = new OrderQuery();
+            query.setOrderNo(settleOrder.getOrderNo());
+            OrderDTO order = orderRepository.order(query);
+            if (order != null) {
+                settleOrder.setOrderId(order.getId());
+                settleOrder.setCreateOrderTime(order.getCreateTime());
+                settleOrder.setPayTime(order.getPayTime());
+            }
         }
-        settleOrder.setOrderId(order.getId());
-        settleOrder.setCreateOrderTime(order.getCreateTime());
+        if (settleOrder.getSpuId() != null && settleOrder.getSpuAuditPassTime() == null) {
+            settleOrder.setSpuAuditPassTime(querySpuAuditPassTime(settleOrder.getSpuId()));
+        }
+    }
+
+    /**
+     * 查 SPU 审核通过时间
+     *
+     * <p>经商品出站端口取数, 无渠道上下文故 accountId 传 null。查不到返回 null,
+     * 由结算日推算回退 MONTH_ONLY。</p>
+     *
+     * @param spuId SPU ID
+     * @return 审核通过时间; 无则 null
+     */
+    private LocalDateTime querySpuAuditPassTime(Long spuId) {
+        List<ApiSpuVO> spuList = goodsApi.apiSpuVOList(null, List.of(spuId));
+        if (ObjectUtils.isEmpty(spuList)) {
+            return null;
+        }
+        // 先取行再取字段: 审核通过时间本身可为 null, 若先 map 再 findFirst 会踩 Optional.of(null) 的 NPE
+        return spuList.stream()
+                .filter(spu -> spuId.equals(spu.getId()))
+                .findFirst()
+                .map(ApiSpuVO::getAuditPassTime)
+                .orElse(null);
     }
 
     /**
@@ -463,7 +515,18 @@ public class SettleDomainImpl implements SettleDomain {
      * @param settleType  结算类型
      * @return 归属结算日; null=未到期
      */
-    private LocalDate resolveSettleDate(SettleOrderNodeCommand command, SettleOrder settleOrder, Integer settleType) {
+    /**
+     * 计算到期日
+     *
+     * <p>收货即结=收货日; 完成即结=完成日; 完成后N天=完成日+N; 其余节点保持空 (尚未到期)。
+     * 到期日只是"最早可结的那天", 真正在哪天结算由 {@link #resolveSettleDate} 按账单周期推算。</p>
+     *
+     * @param command    节点入参
+     * @param settleOrder 存量待结算订单
+     * @param settleType  结算类型
+     * @return 到期日; null=未到期
+     */
+    private LocalDate resolveDueDate(SettleOrderNodeCommand command, SettleOrder settleOrder, Integer settleType) {
         LocalDate nodeDate = command.getNodeTime() == null ? LocalDate.now() : command.getNodeTime().toLocalDate();
         LocalDate existDate = settleOrder.getSettleDate();
         if (SettleEnum.Node.RECEIVE == command.getNode()
@@ -482,6 +545,111 @@ public class SettleDomainImpl implements SettleDomain {
             return existDate == null ? nodeDate : existDate;
         }
         return existDate;
+    }
+
+    /**
+     * 推算结算日 (本行在哪一天结算)
+     *
+     * <p>结算日一经确定不再重算: 节点重放若按"当天"重推周期, 会把已归档的行从一张结算单挪到另一张,
+     * 破坏对账。故存量有值直接返回。</p>
+     *
+     * @param settleOrder 待结算订单
+     * @param dueDate     到期日; null=未到期
+     * @param supplierId  供应商ID (账期配置按其查)
+     * @return 结算日; null=尚未到期, 不参与结算 job
+     */
+    private LocalDate resolveSettleDate(SettleOrder settleOrder, LocalDate dueDate, Long supplierId) {
+        if (settleOrder.getSettleDate() != null) {
+            return settleOrder.getSettleDate();
+        }
+        if (dueDate == null) {
+            return null;
+        }
+        SettlementConfigVO config = settleRepository.querySupplierSettlementConfig(supplierId);
+        if (config != null && EarningsEnum.DataType.GOODS_AUDIT == config.getDataType()) {
+            LocalDate goodsBill = resolveGoodsAuditBillDate(settleOrder, dueDate,
+                    parseCycleInt(config.getDataTow(), "dataTow", supplierId));
+            if (goodsBill != null) {
+                return goodsBill;
+            }
+            // 审核时间缺失或周期非法 → 回退每月固定, 不中断结算
+        }
+        return resolveMonthlyBillDate(dueDate, parseCycleInt(config == null ? null : config.getDataOne(), "dataOne", supplierId));
+    }
+
+    /**
+     * MONTH_ONLY: 取到期后遇到的第一个"每月 N 日"
+     *
+     * @param dueDate 到期日
+     * @param day     每月结算日; null 或越界由 {@link #monthlyBillDay} 兜底
+     * @return 结算日
+     */
+    private LocalDate resolveMonthlyBillDate(LocalDate dueDate, Integer day) {
+        LocalDate bill = dueDate.withDayOfMonth(monthlyBillDay(day));
+        return dueDate.isAfter(bill) ? bill.plusMonths(1) : bill;
+    }
+
+    /**
+     * GOODS_AUDIT: 以该 SPU 审核通过日为起点, 每 N 天一个结算日, 取不早于到期日的第一个
+     *
+     * <p>k 至少为 1: 避免"到期日恰好等于周期起点"导致当天到期当天结算、无对账窗口。</p>
+     *
+     * @param settleOrder 待结算订单 (取 spuId)
+     * @param dueDate     到期日
+     * @param cycleDay    周期天数 N
+     * @return 结算日; 审核时间缺失或 N 非法时返回 null, 调用方回退 MONTH_ONLY
+     */
+    private LocalDate resolveGoodsAuditBillDate(SettleOrder settleOrder, LocalDate dueDate, Integer cycleDay) {
+        if (cycleDay == null || cycleDay <= 0) {
+            return null;
+        }
+        LocalDateTime auditPassTime = settleOrder.getSpuAuditPassTime();
+        if (auditPassTime == null) {
+            return null;
+        }
+        LocalDate start = auditPassTime.toLocalDate();
+        if (!dueDate.isAfter(start)) {
+            return start.plusDays(cycleDay);
+        }
+        long elapsed = ChronoUnit.DAYS.between(start, dueDate);
+        long periods = Math.max(1, (elapsed + cycleDay - 1) / cycleDay);
+        return start.plusDays(periods * cycleDay);
+    }
+
+    /**
+     * 每月结算日合法化: 缺失回退 1 日, 越界钳到 {@link #MAX_MONTH_DAY}
+     *
+     * @param day 配置值
+     * @return 1..MAX_MONTH_DAY 之间的日
+     */
+    private int monthlyBillDay(Integer day) {
+        if (day == null || day < 1) {
+            return DEFAULT_MONTH_DAY;
+        }
+        return Math.min(day, MAX_MONTH_DAY);
+    }
+
+    /**
+     * 解析账期配置里的周期数字
+     *
+     * <p>{@code dataOne}/{@code dataTow} 在配置类里是 String, 脏值不得抛异常中断结算, 一律回退 null
+     * 交由调用方走默认分支。</p>
+     *
+     * @param raw        配置原文
+     * @param field      字段名 (仅用于日志定位)
+     * @param supplierId 供应商ID (仅用于日志定位)
+     * @return 解析出的整数; 空/非数字时 null
+     */
+    private Integer parseCycleInt(String raw, String field, Long supplierId) {
+        if (StrUtil.isBlank(raw)) {
+            return null;
+        }
+        try {
+            return Integer.valueOf(raw.trim());
+        } catch (NumberFormatException e) {
+            log.warn("供应商账期配置 {} 非数字, 走默认周期 supplierId={}, raw={}", field, supplierId, raw);
+            return null;
+        }
     }
 
     /**
@@ -722,24 +890,5 @@ public class SettleDomainImpl implements SettleDomain {
         ThrowsException.isTrue(command == null || StrUtil.isBlank(command.getOrderNo()), BaseErrorCode.PARAM, "交易单号不能为空");
         ThrowsException.isTrue(command.getSupplierId() == null || command.getRefundId() == null, BaseErrorCode.PARAM, "供应商/售后单不能为空");
         ThrowsException.isTrue(command.getReverseAmount() == null || command.getReverseAmount().isNull() || !command.getReverseAmount().greaterThanZero(), BaseErrorCode.PARAM, "冲正金额必须大于 0");
-    }
-
-    @Override
-    public boolean hasFreightSettled(String orderNo) {
-        if (StrUtil.isBlank(orderNo)) {
-            return false;
-        }
-        // 运费明细落在 settle_order_item(source=1), settle_order 本身无来源列, 故按明细判定
-        for (SettleOrder settleOrder : settleRepository.settleOrderListByOrderNo(orderNo)) {
-            if (settleOrder == null || settleOrder.getId() == null) {
-                continue;
-            }
-            boolean hasFreight = settleRepository.settleOrderItemList(settleOrder.getId()).stream()
-                    .anyMatch(item -> item != null && Integer.valueOf(1).equals(item.getItemSource()));
-            if (hasFreight) {
-                return true;
-            }
-        }
-        return false;
     }
 }
