@@ -1,28 +1,29 @@
 package com.newzkl.platform.base.biz.store.infrastructure.adapt.repository;
 
+import cn.hutool.core.collection.CollUtil;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreGoodsRepository;
-import com.newzkl.platform.base.biz.store.infrastructure.dao.StoreGoodsDAO;
 import com.newzkl.platform.base.biz.store.infrastructure.dao.StoreDAO;
-import com.newzkl.platform.base.biz.store.infrastructure.entity.StoreGoodsDO;
+import com.newzkl.platform.base.biz.store.infrastructure.dao.StoreGoodsDAO;
 import com.newzkl.platform.base.biz.store.infrastructure.entity.StoreDO;
+import com.newzkl.platform.base.biz.store.infrastructure.entity.StoreGoodsDO;
 import com.newzkl.platform.base.biz.store.model.dto.StoreGoodsDTO;
-import com.newzkl.platform.base.common.core.model.money.Money;
-import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
-import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
-import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
 import com.newzkl.platform.base.biz.store.model.query.DistributionRandomPageQuery;
 import com.newzkl.platform.base.biz.store.model.query.StoreGoodsQuery;
 import com.newzkl.platform.base.biz.store.model.res.DistributionGoodsDetailRes;
 import com.newzkl.platform.base.biz.store.model.vo.DistributionCategoryVO;
-import com.newzkl.platform.base.biz.store.model.vo.DistributionRandomVO;
+import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
+import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
 import lombok.RequiredArgsConstructor;
-import cn.hutool.core.collection.CollUtil;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -96,6 +97,50 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
         List<StoreGoodsDO> entities = TransferUtils.transfers(storeGoodsList, StoreGoodsDO.class);
         entities.forEach(StoreGoodsDO::preUpdate);
         storeGoodsDAO.insertOrUpdate(entities);
+    }
+
+    @Override
+    public int increaseSellNum(Long storeId, Long spuId, int delta) {
+        if (storeId == null || spuId == null || delta <= 0) {
+            return 0;
+        }
+        return storeGoodsDAO.update(null, Wrappers.<StoreGoodsDO>lambdaUpdate()
+                .eq(StoreGoodsDO::getStoreId, storeId)
+                .eq(StoreGoodsDO::getSpuId, spuId)
+                .eq(StoreGoodsDO::getDataType, StoreGoodsEnum.Type.SPU)
+                .setSql("sell_num = IFNULL(sell_num, 0) + " + delta));
+    }
+
+    @Override
+    public int increaseSkuSellNum(Long storeId, Long skuId, int delta) {
+        if (storeId == null || skuId == null || delta <= 0) {
+            return 0;
+        }
+        return storeGoodsDAO.update(null, Wrappers.<StoreGoodsDO>lambdaUpdate()
+                .eq(StoreGoodsDO::getStoreId, storeId)
+                .eq(StoreGoodsDO::getSkuId, skuId)
+                .eq(StoreGoodsDO::getDataType, StoreGoodsEnum.Type.SKU)
+                .setSql("sell_num = IFNULL(sell_num, 0) + " + delta));
+    }
+
+    @Override
+    public Map<Long, Integer> sumSellNumBySpu(Long channelId, List<Long> spuIds) {
+        Map<Long, Integer> sellNumMap = new HashMap<>();
+        if (channelId == null || CollUtil.isEmpty(spuIds)) {
+            return sellNumMap;
+        }
+        List<StoreGoodsDO> rows = storeGoodsDAO.selectList(Wrappers.<StoreGoodsDO>lambdaQuery()
+                .select(StoreGoodsDO::getSpuId, StoreGoodsDO::getSellNum)
+                .eq(StoreGoodsDO::getChannelId, channelId)
+                .in(StoreGoodsDO::getSpuId, spuIds)
+                .eq(StoreGoodsDO::getDataType, StoreGoodsEnum.Type.SPU));
+        for (StoreGoodsDO row : rows) {
+            if (row.getSpuId() == null) {
+                continue;
+            }
+            sellNumMap.merge(row.getSpuId(), row.getSellNum() == null ? 0 : row.getSellNum(), Integer::sum);
+        }
+        return sellNumMap;
     }
 
     @Override

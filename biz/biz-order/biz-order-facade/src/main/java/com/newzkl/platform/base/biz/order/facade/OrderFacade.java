@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.facade.model.api.order.*;
 import com.newzkl.platform.base.biz.order.facade.model.hdh.OrderCallbackRequest;
 import com.newzkl.platform.base.biz.order.facade.model.order.*;
+import com.newzkl.platform.base.common.ddd.facade.SkuOrderMessageVO;
 import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 
@@ -110,6 +111,16 @@ public interface OrderFacade {
      * @return orderId → channelId(渠道分销来源), 无渠道来源的订单 value 为 null
      */
     Map<Long, Long> getOrderChannelId(OrderIdRpcQuery rpcQuery);
+
+    /**
+     * 按订单主键查询订单商品行
+     *
+     * <p>支付成功事件据此携带商品明细, 供商品域/铺货域累加销量; 查询不命中时返回空列表</p>
+     *
+     * @param rpcQuery 订单主键列表
+     * @return 订单商品行(含 spuId/skuId/count/storeId/supplierId)
+     */
+    List<SkuOrderMessageVO> listSkuOrderMessages(OrderIdRpcQuery rpcQuery);
 
     /**
      * 按订单状态批量计数(按归属渠道商)

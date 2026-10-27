@@ -27,6 +27,7 @@ import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
 import com.newzkl.platform.base.common.ddd.facade.ApiSkuVO;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
+import com.newzkl.platform.base.common.ddd.facade.SkuOrderMessageVO;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.constant.MarketErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
@@ -102,6 +103,50 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             storeGoodsDTO.setState(StoreGoodsEnum.State.PLATFORM_UNLISTED);
         }
         storeGoodsRepository.update(storeGoodsDTO, storeGoodsQuery);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void increaseSellNum(List<SkuOrderMessageVO> skuOrderList) {
+        if (CollUtil.isEmpty(skuOrderList)) {
+            return;
+        }
+        Map<Long, Map<Long, Integer>> storeSpuDeltaMap = new HashMap<>();
+        Map<Long, Map<Long, Integer>> storeSkuDeltaMap = new HashMap<>();
+        for (SkuOrderMessageVO item : skuOrderList) {
+            if (item == null || item.getStoreId() == null
+                    || item.getCount() == null || item.getCount() <= 0) {
+                continue;
+            }
+            if (item.getSpuId() != null) {
+                storeSpuDeltaMap.computeIfAbsent(item.getStoreId(), key -> new HashMap<>())
+                        .merge(item.getSpuId(), item.getCount(), Integer::sum);
+            }
+            if (item.getSkuId() != null) {
+                storeSkuDeltaMap.computeIfAbsent(item.getStoreId(), key -> new HashMap<>())
+                        .merge(item.getSkuId(), item.getCount(), Integer::sum);
+            }
+        }
+        storeSpuDeltaMap.forEach((storeId, spuDeltaMap) ->
+                spuDeltaMap.forEach((spuId, delta) -> storeGoodsRepository.increaseSellNum(storeId, spuId, delta)));
+        storeSkuDeltaMap.forEach((storeId, skuDeltaMap) ->
+                skuDeltaMap.forEach((skuId, delta) -> storeGoodsRepository.increaseSkuSellNum(storeId, skuId, delta)));
+    }
+
+    @Override
+    public Map<Long, Integer> channelSpuSellNum(Long channelId, List<Long> spuIds) {
+        if (channelId == null || CollUtil.isEmpty(spuIds)) {
+            return new HashMap<>();
+        }
+        List<Long> distinctSpuIds = spuIds.stream()
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+        if (CollUtil.isEmpty(distinctSpuIds)) {
+            return new HashMap<>();
+        }
+        Map<Long, Integer> sellNumMap = storeGoodsRepository.sumSellNumBySpu(channelId, distinctSpuIds);
+        return sellNumMap == null ? new HashMap<>() : sellNumMap;
     }
 
     /**

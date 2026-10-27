@@ -6,6 +6,9 @@ import com.newzkl.platform.base.biz.store.model.query.StoreQuery;
 import com.newzkl.platform.base.biz.store.model.req.StoreReq;
 import com.newzkl.platform.base.biz.store.model.res.StoreSearchRes;
 import com.newzkl.platform.base.biz.store.model.res.StoreRes;
+import com.newzkl.platform.base.common.ddd.facade.SkuOrderMessageVO;
+
+import java.util.List;
 
 /**
 * 门店
@@ -23,11 +26,14 @@ public interface StoreDomain {
 
     Page<StoreSearchRes> storeSearchPage(StoreQuery query);
 
+
+
     /**
-     * 单调回写门店累计总销量, 只升不降
+     * 按支付成功订单商品行累加门店累计总销量
      *
-     * @param storeId      门店ID
-     * @param totalSellNum 汇总总销量
+     * <p>按门店汇总商品数量, 只增不减; 退款不处理</p>
+     *
+     * @param skuOrderList 订单商品行
      */
-    void updateTotalSellNum(Long storeId, Long totalSellNum);
+    void increaseTotalSellNum(List<SkuOrderMessageVO> skuOrderList);
 }

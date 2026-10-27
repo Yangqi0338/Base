@@ -105,11 +105,5 @@ public class StoreFacadeImpl implements StoreFacade {
         storeDomain.storeSave(req);
     }
 
-    @Override
-    public void updateTotalSellNum(StoreTotalSellNumRpcReq req) {
-        if (req == null || req.getStoreId() == null || req.getTotalSellNum() == null) {
-            return;
-        }
-        storeDomain.updateTotalSellNum(req.getStoreId(), req.getTotalSellNum());
-    }
+
 }

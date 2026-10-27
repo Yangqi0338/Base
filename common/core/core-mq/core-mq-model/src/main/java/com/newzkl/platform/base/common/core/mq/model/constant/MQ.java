@@ -9,6 +9,10 @@ public interface MQ {
         String GOODS_ORDER_PAY_SUCCESS = "goodsorder:paysuccess";
         String GOODS_ORDER_PAY_SUCCESS_MESSAGE = "goodsorder-paysuccess-message";
         String GOODS_ORDER_PAY_SUCCESS_BI_MESSAGE = "goodsorder-paysuccess-bi-message";
+        /** 商品域: 支付成功累计 SPU 销量 */
+        String GOODS_SELL_NUM_MESSAGE = "goods-sell-num-message";
+        /** 铺货域: 支付成功累计店铺行销量 */
+        String STORE_GOODS_SELL_NUM_MESSAGE = "store-goods-sell-num-message";
         /**
          * 订单:下单(订单构建; 非已支付订单口径)
          */

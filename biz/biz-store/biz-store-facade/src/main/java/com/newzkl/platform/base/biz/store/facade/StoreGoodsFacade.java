@@ -14,6 +14,7 @@ import com.newzkl.platform.base.biz.store.facade.model.UpDownReq;
 import com.newzkl.platform.base.common.ddd.facade.StoreGoodsDetailRpcVO;
 
 import java.util.List;
+import java.util.Map;
 
 public interface StoreGoodsFacade {
     void upDownEvent(UpDownReq event);
@@ -25,6 +26,16 @@ public interface StoreGoodsFacade {
      * @return 已铺货商品ID列表
      */
     List<Long> getDistributedGoodsIdList(DistributedGoodsRpcQuery query);
+
+    /**
+     * 按渠道商批量汇总 SPU 销量
+     *
+     * <p>取该渠道商全部门店 SPU 铺货行的 {@code SUM(sell_num)}, 未命中不落键</p>
+     *
+     * @param query 渠道商账号ID + SPU 主键集合
+     * @return spuId → 销量合计; 入参为空返回空 Map
+     */
+    Map<Long, Integer> queryChannelSpuSellNum(ChannelGoodsRpcQuery query);
 
     /**
      * 按铺货记录ID批量查铺货明细 (含 spu/sku 富化字段)
