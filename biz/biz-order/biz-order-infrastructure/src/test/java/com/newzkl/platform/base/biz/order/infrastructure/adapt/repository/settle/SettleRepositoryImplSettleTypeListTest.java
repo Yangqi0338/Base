@@ -43,6 +43,7 @@ class SettleRepositoryImplSettleTypeListTest {
     private static final Long RECORD_ID = 500L;
     private static final Long SUPPLIER_ID = 7001L;
     private static final Long TRADE_ORDER_ID = 5001L;
+    private static final String ORDER_NO = "ORD20261021001";
     private static final LocalDateTime ORDER_CREATE_TIME = LocalDateTime.of(2026, 10, 18, 9, 0);
 
     @Mock
@@ -56,7 +57,7 @@ class SettleRepositoryImplSettleTypeListTest {
     }
 
     @Test
-    @DisplayName("type=0 商品行: 订单快照与商品快照分别落到 spuOrderId/skuName/createOrderTime")
+    @DisplayName("type=0 商品行: 订单快照与商品快照分别落到 orderNo+orderId/skuName/createOrderTime")
     void goodsRowShouldMapSnapshotFields() {
         SettleOrderItem goods = item(11L, 0, 3000L, null, null);
         goods.setSpuName("云溪红颜草莓");
@@ -72,10 +73,11 @@ class SettleRepositoryImplSettleTypeListTest {
         SettleOrderWaitVO vo = result.get(0);
         assertEquals(11L, vo.getId());
         assertEquals(SUPPLIER_ID, vo.getSupplierId());
-        assertEquals(TRADE_ORDER_ID, vo.getSpuOrderId());
+        assertEquals(ORDER_NO, vo.getOrderNo());
+        assertEquals(TRADE_ORDER_ID, vo.getOrderId());
         assertEquals(66L, vo.getSkuOrderId());
         assertEquals(0, vo.getType());
-        assertEquals(3000L, vo.getOrderMoney());
+        assertEquals(3000L, vo.getOrderMoney().getCent());
         assertEquals("云溪红颜草莓", vo.getSpuName());
         assertEquals("https://cdn/spu.png", vo.getSpuImg());
         assertEquals("[{\"name\":\"规格\",\"value\":\"2斤\"}]", vo.getSkuName());
@@ -94,7 +96,7 @@ class SettleRepositoryImplSettleTypeListTest {
         List<SettleOrderWaitVO> result = repository.settleTypeList(req(1));
 
         assertEquals(1, result.size());
-        assertEquals(1200L, result.get(0).getOrderMoney());
+        assertEquals(1200L, result.get(0).getOrderMoney().getCent());
         assertNull(result.get(0).getSpuName());
         assertNull(result.get(0).getSkuName());
     }
@@ -109,7 +111,7 @@ class SettleRepositoryImplSettleTypeListTest {
         List<SettleOrderWaitVO> result = repository.settleTypeList(req(2));
 
         assertEquals(1, result.size());
-        assertEquals(8800L, result.get(0).getOrderMoney());
+        assertEquals(8800L, result.get(0).getOrderMoney().getCent());
         assertEquals(6001L, result.get(0).getRefundId());
         assertEquals(RefundEnum.State.SUCCESS.getCode(), result.get(0).getRefundState());
     }
@@ -200,7 +202,7 @@ class SettleRepositoryImplSettleTypeListTest {
         SettleOrderDO settleOrderDO = new SettleOrderDO();
         settleOrderDO.setId(900L);
         settleOrderDO.setSupplierId(SUPPLIER_ID);
-        settleOrderDO.setOrderNo("ORD20261021001");
+        settleOrderDO.setOrderNo(ORDER_NO);
         settleOrderDO.setOrderId(TRADE_ORDER_ID);
         settleOrderDO.setCreateOrderTime(ORDER_CREATE_TIME);
         settleOrderDO.setSettleRecordId(RECORD_ID);

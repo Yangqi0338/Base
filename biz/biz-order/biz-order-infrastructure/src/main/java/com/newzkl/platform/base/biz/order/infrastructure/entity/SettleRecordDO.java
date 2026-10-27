@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.order.infrastructure.entity;
 
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 
 
@@ -75,4 +76,13 @@ public class SettleRecordDO extends BaseDO {
 	 */
 	@Index
 	private Long reverseOfRecordId;
+	/**
+	 * 是否已结算
+	 *
+	 * <p>二态, 与 settle_order.settled 同口径: NO 未结算 (仍可被节点追加金额并整单重算) /
+	 * YES 已结算 (不得再追加, 后续售后冲正须另开反向单)。由结算 job 执行时 CAS 置位,
+	 * 兼作重复打款与重复发结算完成消息的门禁。</p>
+	 */
+    @Index
+	private CommonEnum.YesOrNo settled;
 }

@@ -71,6 +71,16 @@ public interface SettleRepository {
     Page<SettleRecordItemDTO> settleRecordItemPage(SettleRecordItemQuery query);
 
     /**
+     * 标记结算单已结算 (CAS: 仅未结算单可改)
+     *
+     * <p>命中 0 行说明并发下已被他人结算, 调用方据此不得重复打款与重复发结算完成消息。</p>
+     *
+     * @param settleRecordId 结算单ID
+     * @return 影响行数
+     */
+    int settleRecordMarkSettled(Long settleRecordId);
+
+    /**
      * 新增结算单
      *
      * @param settleRecord 结算单
@@ -250,9 +260,11 @@ public interface SettleRepository {
      * @param settleOrderId 待结算订单ID
      * @param itemSource    明细来源 (0 商品 / 1 运费 / 2 售后冲正)
      * @param refundId      售后单ID (冲正行; 非冲正传 null)
+     * @param skuId         SKU ID; 传入时只删该 SKU 的行, 为 null 时不限定 SKU。
+     *                      同一售后单含同 SPU 多个 SKU 时必须传, 否则后一 SKU 会删掉前一 SKU 的明细
      * @return 影响行数
      */
-    int settleOrderItemDeleteBySource(Long settleOrderId, Integer itemSource, Long refundId);
+    int settleOrderItemDeleteBySource(Long settleOrderId, Integer itemSource, Long refundId, Long skuId);
 
     /**
      * 查询供应商完整结算配置

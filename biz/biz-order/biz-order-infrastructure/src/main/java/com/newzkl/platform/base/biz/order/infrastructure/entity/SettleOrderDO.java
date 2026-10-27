@@ -51,8 +51,8 @@ public class SettleOrderDO extends BaseDO {
     /**
      * 订单主键快照
      *
-     * <p>建行时按交易单号从 {@code order} 回填, 供结算明细出参 spuOrderId 使用;
-     * 以订单主键承载旧语义。仅读出参, 不参与查询。</p>
+     * <p>建行时按交易单号从 {@code order} 回填, 供结算明细出参 orderId 使用。
+     * 仅读出参, 不参与查询。</p>
      */
     private Long orderId;
     /**

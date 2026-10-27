@@ -84,10 +84,11 @@ class SettleDomainImplTest {
     void setUp() {
         settleDomain = new TestableSettleDomainImpl(settleRepository, localMessageApi, orderRepository, goodsApi);
         when(settleRepository.settleOrderSave(any())).thenReturn(ORDER_ID);
-        when(settleRepository.settleOrderItemDeleteBySource(anyLong(), anyInt(), any())).thenReturn(0);
+        when(settleRepository.settleOrderItemDeleteBySource(anyLong(), anyInt(), any(), any())).thenReturn(0);
         when(settleRepository.settleOrderItemDeleteBySku(anyLong(), anyLong())).thenReturn(1);
         when(settleRepository.settleOrderListBySupplierDate(any(), any(), any())).thenReturn(Collections.emptyList());
         when(settleRepository.settleOrderListByOrderNo(any())).thenReturn(Collections.emptyList());
+        when(settleRepository.settleOrderItemList(anyLong())).thenReturn(Collections.emptyList());
     }
 
     // ==================== 分组拆行 ====================
@@ -315,38 +316,142 @@ class SettleDomainImplTest {
         assertEquals(0, itemCaptor.getValue().get(0).getSettleSource());
     }
 
-    // ==================== 反向结算 ====================
+    // ==================== 售后冲正: 分流 ====================
 
     @Test
-    @DisplayName("反向结算: 幂等命中不重复落库; 新建归属 SPU 且场景=1")
-    void reverseSettleShouldBeIdempotentAndNextDay() {
-        SettleOrder exist = new SettleOrder();
-        exist.setId(9001L);
-        exist.setSettleDate(LocalDate.now().plusDays(1));
-        when(settleRepository.settleOrderBySupplierSpu(ORDER_NO, SUPPLIER_ID, SPU_ID, 1, REFUND_ID)).thenReturn(exist);
+    @DisplayName("未结算分流: 不建反向单, 在正向行加售后冲正项, 冲正额含折算运费")
+    void unsettledShouldAppendReverseItemOnForward() {
+        SettleOrder forward = pendingRow();
+        forward.setSettleDate(LocalDate.of(2026, 11, 1));
+        stubForward(forward);
+        // 正向该 SKU: 5 件、运费 1000 分; 售后退 2 件 → 折算运费 400
+        stubForwardSkuItem(5000L, 1000L, 5);
 
-        ReverseSettleRes existed = settleDomain.createReverseSettle(reverseCommand(Money.of(500L)));
-        assertTrue(existed.isExisted());
-        verify(settleRepository, never()).settleOrderSave(any());
+        settleDomain.createReverseSettle(reverseCommand(Money.of(500L), 2));
 
-        // 把次日构造成该供应商的结算日, 使断言不随"今天"漂移
-        when(settleRepository.settleOrderBySupplierSpu(ORDER_NO, SUPPLIER_ID, SPU_ID, 1, REFUND_ID)).thenReturn(null);
-        when(settleRepository.querySupplierSettlementConfig(SUPPLIER_ID)).thenReturn(monthly(
-                EarningsEnum.SettleType.RECEIVE, null,
-                String.valueOf(LocalDate.now().plusDays(1).getDayOfMonth())));
+        ArgumentCaptor<SettleOrder> orderCaptor = ArgumentCaptor.forClass(SettleOrder.class);
+        verify(settleRepository, atLeastOnce()).settleOrderSave(orderCaptor.capture());
+        assertTrue(orderCaptor.getAllValues().stream().allMatch(o -> o.getSettleScene() == 0),
+                "未结算分支不得建反向行");
 
-        ReverseSettleRes created = settleDomain.createReverseSettle(reverseCommand(Money.of(500L)));
-        assertEquals(false, created.isExisted());
-        SettleOrder saved = firstSaved();
-        assertEquals(1, saved.getSettleScene());
-        assertEquals(REFUND_ID, saved.getReverseRef());
-        assertEquals(SPU_ID, saved.getSpuId());
-        assertEquals(LocalDate.now().plusDays(1), saved.getSettleDate());
-        assertEquals(CommonEnum.YesOrNo.NO, saved.getSettled());
         ArgumentCaptor<List<SettleOrderItem>> itemCaptor = ArgumentCaptor.forClass(List.class);
         verify(settleRepository).settleOrderItemSaveBatch(itemCaptor.capture());
-        assertEquals(2, itemCaptor.getValue().get(0).getItemSource());
-        assertEquals(-500L, itemCaptor.getValue().get(0).getSettleMoney().getCent());
+        SettleOrderItem item = itemCaptor.getValue().get(0);
+        assertEquals(2, item.getItemSource());
+        assertEquals(900L, item.getRefundAmount().getCent(), "冲正额 = 货款 500 + 折算运费 400");
+        assertEquals(-900L, item.getSettleMoney().getCent());
+        assertEquals(REFUND_ID, item.getRefundId());
+    }
+
+    @Test
+    @DisplayName("已结算分流: 建反向单, 货款与运费各一行负额, refundAmount 恒为 0")
+    void settledShouldCreateReverseOrderWithNegativeRows() {
+        stubForward(settledRow());
+        stubForwardSkuItem(5000L, 1000L, 5);
+        stubNextDayAsBillDay();
+
+        settleDomain.createReverseSettle(reverseCommand(Money.of(500L), 2));
+
+        SettleOrder reverse = firstSaved();
+        assertEquals(1, reverse.getSettleScene());
+        assertEquals(REFUND_ID, reverse.getReverseRef());
+        assertEquals(SPU_ID, reverse.getSpuId());
+        assertEquals(LocalDate.now().plusDays(1), reverse.getSettleDate());
+        assertEquals(CommonEnum.YesOrNo.NO, reverse.getSettled());
+
+        // replaceOrderItems 按明细来源分批存, 且分组顺序不定 → 合并批次后按来源断言
+        List<SettleOrderItem> items = capturedSavedItems(2);
+        assertEquals(2, items.size(), "货款与运费各一行");
+        SettleOrderItem goodsItem = items.stream()
+                .filter(i -> Integer.valueOf(0).equals(i.getItemSource())).findFirst().orElseThrow();
+        SettleOrderItem freightItem = items.stream()
+                .filter(i -> Integer.valueOf(1).equals(i.getItemSource())).findFirst().orElseThrow();
+        assertEquals(-500L, goodsItem.getGoodsAmount().getCent());
+        assertEquals(-500L, goodsItem.getSettleMoney().getCent());
+        assertEquals(0L, goodsItem.getRefundAmount().getCent(), "冲正已体现在负的货款上, 不得再记 refund");
+        assertEquals(-400L, freightItem.getFreightAmount().getCent());
+        assertEquals(-400L, freightItem.getSettleMoney().getCent());
+    }
+
+    @Test
+    @DisplayName("已结算分流: 正向无运费时反向单只出货款一行")
+    void settledWithoutFreightShouldCreateGoodsRowOnly() {
+        stubForward(settledRow());
+        stubForwardSkuItem(5000L, 0L, 5);
+        stubNextDayAsBillDay();
+
+        settleDomain.createReverseSettle(reverseCommand(Money.of(500L), 2));
+
+        ArgumentCaptor<List<SettleOrderItem>> itemCaptor = ArgumentCaptor.forClass(List.class);
+        verify(settleRepository).settleOrderItemSaveBatch(itemCaptor.capture());
+        assertEquals(1, itemCaptor.getValue().size());
+        assertEquals(0, itemCaptor.getValue().get(0).getItemSource());
+    }
+
+    @Test
+    @DisplayName("全额退: 折算运费取全额, 不因整除丢分")
+    void fullRefundShouldTakeWholeFreight() {
+        stubForward(settledRow());
+        stubForwardSkuItem(5000L, 1000L, 5);
+        stubNextDayAsBillDay();
+
+        settleDomain.createReverseSettle(reverseCommand(Money.of(5000L), 5));
+
+        List<SettleOrderItem> items = capturedSavedItems(2);
+        SettleOrderItem freightItem = items.stream()
+                .filter(i -> Integer.valueOf(1).equals(i.getItemSource())).findFirst().orElseThrow();
+        assertEquals(-1000L, freightItem.getFreightAmount().getCent());
+    }
+
+    @Test
+    @DisplayName("无正向行: 无账可冲, 不落任何库")
+    void noForwardShouldDoNothing() {
+        when(settleRepository.settleOrderBySupplierSpu(any(), any(), any(), any(), any())).thenReturn(null);
+
+        ReverseSettleRes res = settleDomain.createReverseSettle(reverseCommand(Money.of(500L), 1));
+
+        assertEquals(false, res.isExisted());
+        verify(settleRepository, never()).settleOrderSave(any());
+        verify(settleRepository, never()).settleOrderItemSaveBatch(any());
+    }
+
+    @Test
+    @DisplayName("跨路径幂等: 正向行已有该 (售后单,SKU) 冲正项时, 原单已结算也不得再建反向单")
+    void alreadyReversedOnForwardShouldNotCreateReverseAgain() {
+        SettleOrder forward = settledRow();
+        stubForward(forward);
+        // 该冲正项是先前"原单未结算"时落下的
+        when(settleRepository.settleOrderItemList(ORDER_ID)).thenReturn(List.of(refundDetail(SKU_ID)));
+
+        ReverseSettleRes res = settleDomain.createReverseSettle(reverseCommand(Money.of(500L), 1));
+
+        assertTrue(res.isExisted());
+        assertEquals(ORDER_ID, res.getReverseWaitSettleId());
+        verify(settleRepository, never()).settleOrderSave(any());
+        verify(settleRepository, never()).settleOrderItemSaveBatch(any());
+    }
+
+    @Test
+    @DisplayName("同售后单第二 SKU: 反向行已存在但不含该 SKU 时复用该行追加")
+    void secondSkuOfSameRefundShouldReuseReverseRow() {
+        stubForward(settledRow());
+        SettleOrder existReverse = new SettleOrder();
+        existReverse.setId(9001L);
+        existReverse.setSettleScene(1);
+        existReverse.setSettleDate(LocalDate.now().plusDays(1));
+        when(settleRepository.settleOrderBySupplierSpu(ORDER_NO, SUPPLIER_ID, SPU_ID, 1, REFUND_ID))
+                .thenReturn(existReverse);
+        // 反向行里只有别的 SKU 的冲正明细 → 本 SKU 尚未冲正
+        when(settleRepository.settleOrderItemList(9001L)).thenReturn(List.of(refundDetail(SKU_ID + 1)));
+        stubForwardSkuItem(5000L, 0L, 5);
+
+        settleDomain.createReverseSettle(reverseCommand(Money.of(500L), 1));
+
+        // 复用已有反向行: 不新建, 但仍替换明细
+        ArgumentCaptor<SettleOrder> captor = ArgumentCaptor.forClass(SettleOrder.class);
+        verify(settleRepository, atLeastOnce()).settleOrderSave(captor.capture());
+        assertTrue(captor.getAllValues().stream().allMatch(o -> Long.valueOf(9001L).equals(o.getId())));
+        verify(settleRepository).settleOrderItemSaveBatch(any());
     }
 
     // ==================== 售后状态判定 ====================
@@ -479,6 +584,85 @@ class SettleDomainImplTest {
     }
 
     /**
+     * 取全部落库批次的明细并合并
+     *
+     * <p>{@code replaceOrderItems} 按明细来源分组各存一批, 且分组顺序不定, 故断言前须合并。</p>
+     *
+     * @param expectedBatches 期望的批次调用次数
+     * @return 合并后的明细
+     */
+    private List<SettleOrderItem> capturedSavedItems(int expectedBatches) {
+        ArgumentCaptor<List<SettleOrderItem>> captor = ArgumentCaptor.forClass(List.class);
+        verify(settleRepository, times(expectedBatches)).settleOrderItemSaveBatch(captor.capture());
+        return captor.getAllValues().stream().flatMap(List::stream).toList();
+    }
+
+    /**
+     * 已结算正向行构造
+     *
+     * @return 已结算行
+     */
+    private SettleOrder settledRow() {
+        SettleOrder order = pendingRow();
+        order.setSettled(CommonEnum.YesOrNo.YES);
+        order.setSettleRecordId(5001L);
+        return order;
+    }
+
+    /**
+     * 装配正向行定位
+     *
+     * @param forward 正向行
+     */
+    private void stubForward(SettleOrder forward) {
+        when(settleRepository.settleOrderBySupplierSpu(ORDER_NO, SUPPLIER_ID, SPU_ID, 0, 0L)).thenReturn(forward);
+    }
+
+    /**
+     * 装配该 SKU 的正向商品明细 (供运费折算与商品快照回查)
+     *
+     * @param goodsCents   货款 (分)
+     * @param freightCents 运费 (分)
+     * @param skuCount     件数
+     */
+    private void stubForwardSkuItem(long goodsCents, long freightCents, int skuCount) {
+        SettleOrderItem goods = new SettleOrderItem();
+        goods.setId(1L);
+        goods.setItemSource(0);
+        goods.setSkuId(SKU_ID);
+        goods.setSpuId(SPU_ID);
+        goods.setSkuCount(skuCount);
+        goods.setGoodsAmount(Money.of(goodsCents));
+        goods.setFreightAmount(Money.of(freightCents));
+        goods.setSpuName("测试商品");
+        goods.setSpuImg("https://cdn/spu.png");
+        when(settleRepository.settleOrderItemListByOrderSku(ORDER_NO, SKU_ID)).thenReturn(List.of(goods));
+    }
+
+    /**
+     * 把次日构造成该供应商的结算日, 使反向行结算日断言不随"今天"漂移
+     */
+    private void stubNextDayAsBillDay() {
+        when(settleRepository.querySupplierSettlementConfig(SUPPLIER_ID)).thenReturn(monthly(
+                EarningsEnum.SettleType.RECEIVE, null,
+                String.valueOf(LocalDate.now().plusDays(1).getDayOfMonth())));
+    }
+
+    /**
+     * 冲正明细构造
+     *
+     * @param skuId 该冲正项所属 SKU
+     * @return 冲正明细
+     */
+    private SettleOrderItem refundDetail(Long skuId) {
+        SettleOrderItem item = new SettleOrderItem();
+        item.setItemSource(2);
+        item.setRefundId(REFUND_ID);
+        item.setSkuId(skuId);
+        return item;
+    }
+
+    /**
      * 未结算正向行构造
      *
      * @return 待结算行
@@ -596,12 +780,23 @@ class SettleDomainImplTest {
      * @return 入参
      */
     private ReverseSettleCommand reverseCommand(Money reverseAmount) {
+        return reverseCommand(reverseAmount, 1);
+    }
+
+    /**
+     * 反向结算入参构造 (指定售后件数)
+     *
+     * @param reverseAmount 冲正金额
+     * @param skuCount      售后件数
+     * @return 入参
+     */
+    private ReverseSettleCommand reverseCommand(Money reverseAmount, int skuCount) {
         ReverseSettleCommand command = new ReverseSettleCommand();
         command.setOrderNo(ORDER_NO);
         command.setSupplierId(SUPPLIER_ID);
         command.setSpuId(SPU_ID);
         command.setSkuId(SKU_ID);
-        command.setSkuCount(1);
+        command.setSkuCount(skuCount);
         command.setRefundId(REFUND_ID);
         command.setReverseAmount(reverseAmount);
         return command;

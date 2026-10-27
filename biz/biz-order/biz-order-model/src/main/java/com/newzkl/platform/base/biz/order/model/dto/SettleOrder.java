@@ -26,7 +26,7 @@ public class SettleOrder extends BaseDTO {
      */
     private String orderNo;
     /**
-     * 订单主键快照 (供结算明细出参 spuOrderId)
+     * 订单主键快照 (供结算明细出参 orderId)
      */
     private Long orderId;
     /**

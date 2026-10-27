@@ -2,7 +2,6 @@ package com.newzkl.platform.base.biz.order.domain.service.impl;
 
 import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
-import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.toolkit.ObjectUtils;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -55,6 +54,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -245,6 +245,7 @@ public class SettleDomainImpl implements SettleDomain {
         settleRecord.setSettleDate(settleDate);
         settleRecord.setSettleTime(settleDate.atStartOfDay());
         settleRecord.setRecordType(recordType);
+        settleRecord.setSettled(CommonEnum.YesOrNo.NO);
         settleRecord.setSettleMoney(Money.ZERO);
         settleRecord.setGoodsAmount(Money.ZERO);
         settleRecord.setFreightAmount(Money.ZERO);
@@ -271,6 +272,12 @@ public class SettleDomainImpl implements SettleDomain {
         if (settleRecordVO == null) {
             return res;
         }
+        // 已结算单直接回原值: 不得再 rebuild (会把金额改回未结状态), 更不得重复打款与重复发消息
+        if (CommonEnum.YesOrNo.YES.getCode().equals(settleRecordVO.getSettled())) {
+            res.setSettleRecordCode(settleRecordVO.getCode());
+            res.setSettleMoneyTotal(settleRecordVO.getSettleMoney());
+            return res;
+        }
         SettleOrder stub = new SettleOrder();
         stub.setSupplierId(settleRecordVO.getSupplierId());
         stub.setSettleDate(settleRecordVO.getSettleDate());
@@ -290,13 +297,16 @@ public class SettleDomainImpl implements SettleDomain {
             res.setSettleMoneyTotal(Money.ZERO);
             return res;
         }
-        LocalDateTime settleTime = LocalDateTime.now();
-        // CAS 标记已结算: 命中 0 行说明并发下已被他人结算, 绝不可再发打款消息
-        if (settleRepository.settleOrderMarkSettled(orderIds, settleRecordId, settleTime) == 0) {
+        // 单头 CAS 是第一道门: 命中 0 行说明并发下已被他人结算, 本次不得打款、不得发消息
+        if (settleRepository.settleRecordMarkSettled(settleRecordId) == 0) {
             res.setSettleRecordCode(refreshed.getCode());
             res.setSettleMoneyTotal(refreshed.getSettleMoney());
             return res;
         }
+        LocalDateTime settleTime = LocalDateTime.now();
+        // 行 CAS: 单头已由本事务占位, 行 CAS 失败属数据异常, 抛错回滚, 免得单头已置 YES 而行未结
+        ThrowsException.isTrue(settleRepository.settleOrderMarkSettled(orderIds, settleRecordId, settleTime) == 0,
+                BaseErrorCode.REPEAT, "结算行已被并发结算, 本次结算回滚");
         localMessageApi.publishSettleDone(settleRecordId, refreshed.getSupplierId(), refreshed.getSettleMoney(), settleTime);
         res.setSettleRecordCode(refreshed.getCode());
         res.setSettleMoneyTotal(refreshed.getSettleMoney());
@@ -332,34 +342,44 @@ public class SettleDomainImpl implements SettleDomain {
     @Transactional(rollbackFor = Exception.class)
     public ReverseSettleRes createReverseSettle(ReverseSettleCommand command) {
         checkReverseSettleCommand(command);
-        SettleOrder exist = settleRepository.settleOrderBySupplierSpu(command.getOrderNo(), command.getSupplierId(),
-                command.getSpuId(), SCENE_REVERSE, command.getRefundId());
-        if (exist != null) {
-            return ReverseSettleRes.existed(exist.getId(), toEpochMilli(exist.getSettleDate()));
-        }
         SettleOrder forward = settleRepository.settleOrderBySupplierSpu(command.getOrderNo(), command.getSupplierId(),
                 command.getSpuId(), SCENE_FORWARD, 0L);
-        SettleOrder settleOrder = new SettleOrder();
-        settleOrder.setSupplierId(command.getSupplierId());
-        settleOrder.setSpuId(command.getSpuId());
-        settleOrder.setOrderNo(command.getOrderNo());
-        settleOrder.setSettleScene(SCENE_REVERSE);
-        settleOrder.setReverseRef(command.getRefundId());
-        settleOrder.setRefundId(command.getRefundId());
-        settleOrder.setSettleType(forward == null || forward.getSettleType() == null
-                ? EarningsEnum.SettleType.RECEIVE.getCode() : forward.getSettleType());
-        settleOrder.setSpuAuditPassTime(forward == null ? null : forward.getSpuAuditPassTime());
-        settleOrder.setTriggerNode(SettleEnum.Node.REFUND.getCode());
-        settleOrder.setSettled(CommonEnum.YesOrNo.NO);
-        settleOrder.setSourceSettleRecordId(command.getSourceSettleRecordId());
-        settleOrder.setRefundState(command.getRefundState() == null ? RefundEnum.State.SUCCESS : command.getRefundState());
+        SettleOrder reverse = settleRepository.settleOrderBySupplierSpu(command.getOrderNo(), command.getSupplierId(),
+                command.getSpuId(), SCENE_REVERSE, command.getRefundId());
 
-        // 建行/补空: 落订单主键、下单与支付时间、SPU 审核时间快照
-        fillOrderSnapshot(settleOrder);
-        // 反向行次日到期, 再按该供应商账单周期推算实际结算日
-        settleOrder.setSettleDate(resolveSettleDate(settleOrder, LocalDate.now().plusDays(1), command.getSupplierId()));
-        Long settleOrderId = settleRepository.settleOrderSave(settleOrder);
-        settleOrder.setId(settleOrderId);
+        // 真幂等 (跨两条分流路径共用同一判据): 同 (售后单, SKU) 已冲正过就直接返回。
+        // 缺了这道, 同一售后"先走未结算加冲正项、原单结算后重放走反向单"会把供应商扣两次。
+        if (hasRefundItemOfSku(reverse, command.getRefundId(), command.getSkuId())) {
+            return ReverseSettleRes.existed(reverse.getId(), toEpochMilli(reverse.getSettleDate()));
+        }
+        if (hasRefundItemOfSku(forward, command.getRefundId(), command.getSkuId())) {
+            return ReverseSettleRes.existed(forward.getId(), toEpochMilli(forward.getSettleDate()));
+        }
+        if (forward == null) {
+            // 无正向行即无账可冲 (尚未发货 / 未落结算容器), 静默返回
+            return new ReverseSettleRes();
+        }
+        Money freight = prorateFreight(command);
+        if (CommonEnum.YesOrNo.YES == forward.getSettled()) {
+            // 原单已结算 → 另开反向结算单, 明细只出货款与运费两行负额
+            return createReverseOrder(command, forward, reverse, freight);
+        }
+        // 原单未结算 → 直接在原结算单内加售后冲正项抵减
+        return appendForwardReverseItem(command, forward, freight);
+    }
+
+    /**
+     * 未结算分支: 往正向行加售后冲正项, 由原结算单内部抵减
+     *
+     * <p>冲正额含折算运费, 使同一笔售后无论走哪条路径, 供应商被扣总额相同。</p>
+     *
+     * @param command 售后入参
+     * @param forward 正向待结算行 (未结算)
+     * @param freight 按件数折算出的应冲运费 (正数)
+     * @return 冲正结果
+     */
+    private ReverseSettleRes appendForwardReverseItem(ReverseSettleCommand command, SettleOrder forward, Money freight) {
+        Money refundTotal = command.getReverseAmount().add(freight);
         SettleOrderItemCommand reverseItem = new SettleOrderItemCommand();
         reverseItem.setSupplierId(command.getSupplierId());
         reverseItem.setSpuId(command.getSpuId());
@@ -367,13 +387,173 @@ public class SettleDomainImpl implements SettleDomain {
         reverseItem.setSkuOrderId(command.getSkuOrderId());
         reverseItem.setSkuCount(command.getSkuCount() == null ? 1 : command.getSkuCount());
         reverseItem.setItemSource(SOURCE_REVERSE);
-        reverseItem.setRefundAmount(command.getReverseAmount());
+        reverseItem.setRefundAmount(refundTotal);
+        reverseItem.setSettleMoney(Money.ZERO.subtract(refundTotal));
         reverseItem.setRefundId(command.getRefundId());
-        replaceOrderItems(settleOrder, List.of(reverseItem));
-        rebuildOrderAmounts(settleOrder);
-        settleRepository.settleOrderSave(settleOrder);
-        appendSettlement(settleOrder);
-        return ReverseSettleRes.created(settleOrderId, toEpochMilli(settleOrder.getSettleDate()));
+        fillItemSnapshot(reverseItem, command.getOrderNo(), command.getSkuId());
+
+        replaceOrderItems(forward, List.of(reverseItem));
+        rebuildOrderAmounts(forward);
+        settleRepository.settleOrderSave(forward);
+        if (forward.getSettleDate() != null) {
+            appendSettlement(forward);
+        }
+        return ReverseSettleRes.created(forward.getId(), toEpochMilli(forward.getSettleDate()));
+    }
+
+    /**
+     * 已结算分支: 另开反向结算单, 明细只出货款与运费两行且金额为负
+     *
+     * <p>两行 refundAmount 恒为 0 —— 冲正已体现在 goods / freight 的负值上,
+     * 若再记 refund, {@code settleMoney = goods + freight - refund} 会重复扣减。</p>
+     *
+     * @param command      售后入参
+     * @param forward      正向待结算行 (已结算, 仅取其结算类型与 SPU 审核时间)
+     * @param existReverse 已存在的反向行 (同一售后单的多个 SKU 复用同一行); 无则 null
+     * @param freight      按件数折算出的应冲运费 (正数); 为 0 时不生成运费行
+     * @return 反向结算结果
+     */
+    private ReverseSettleRes createReverseOrder(ReverseSettleCommand command, SettleOrder forward,
+                                                SettleOrder existReverse, Money freight) {
+        SettleOrder reverse = existReverse;
+        if (reverse == null) {
+            reverse = new SettleOrder();
+            reverse.setSupplierId(command.getSupplierId());
+            reverse.setSpuId(command.getSpuId());
+            reverse.setOrderNo(command.getOrderNo());
+            reverse.setSettleScene(SCENE_REVERSE);
+            reverse.setReverseRef(command.getRefundId());
+            reverse.setRefundId(command.getRefundId());
+            reverse.setSettleType(forward.getSettleType());
+            reverse.setSpuAuditPassTime(forward.getSpuAuditPassTime());
+            reverse.setTriggerNode(SettleEnum.Node.REFUND.getCode());
+            reverse.setSettled(CommonEnum.YesOrNo.NO);
+            reverse.setSourceSettleRecordId(command.getSourceSettleRecordId());
+            reverse.setRefundState(command.getRefundState() == null ? RefundEnum.State.SUCCESS : command.getRefundState());
+            fillOrderSnapshot(reverse);
+            // 反向行次日到期, 再按该供应商账单周期推算实际结算日
+            reverse.setSettleDate(resolveSettleDate(reverse, LocalDate.now().plusDays(1), command.getSupplierId()));
+            Long reverseId = settleRepository.settleOrderSave(reverse);
+            reverse.setId(reverseId);
+        }
+
+        List<SettleOrderItemCommand> items = new ArrayList<>();
+        items.add(negativeItem(command, SOURCE_GOODS, command.getReverseAmount(), null));
+        if (freight.greaterThanZero()) {
+            items.add(negativeItem(command, SOURCE_FREIGHT, null, freight));
+        }
+        replaceOrderItems(reverse, items);
+        rebuildOrderAmounts(reverse);
+        settleRepository.settleOrderSave(reverse);
+        appendSettlement(reverse);
+        return ReverseSettleRes.created(reverse.getId(), toEpochMilli(reverse.getSettleDate()));
+    }
+
+    /**
+     * 反向明细构造: 金额一律取负
+     *
+     * @param command       售后入参
+     * @param itemSource    0 货款 / 1 运费
+     * @param goodsAmount   货款冲正额 (正数, 内部取负); 非货款行传 null
+     * @param freightAmount 运费冲正额 (正数, 内部取负); 非运费行传 null
+     * @return 金额为负的明细入参
+     */
+    private SettleOrderItemCommand negativeItem(ReverseSettleCommand command, int itemSource,
+                                                Money goodsAmount, Money freightAmount) {
+        SettleOrderItemCommand item = new SettleOrderItemCommand();
+        item.setSupplierId(command.getSupplierId());
+        item.setSpuId(command.getSpuId());
+        item.setSkuId(command.getSkuId());
+        item.setSkuOrderId(command.getSkuOrderId());
+        item.setSkuCount(command.getSkuCount() == null ? 1 : command.getSkuCount());
+        item.setItemSource(itemSource);
+        item.setRefundId(command.getRefundId());
+        Money negativeGoods = goodsAmount == null ? Money.ZERO : Money.ZERO.subtract(goodsAmount);
+        Money negativeFreight = freightAmount == null ? Money.ZERO : Money.ZERO.subtract(freightAmount);
+        item.setGoodsAmount(negativeGoods);
+        item.setFreightAmount(negativeFreight);
+        item.setRefundAmount(Money.ZERO);
+        item.setSettleMoney(negativeGoods.add(negativeFreight));
+        fillItemSnapshot(item, command.getOrderNo(), command.getSkuId());
+        return item;
+    }
+
+    /**
+     * 判断某行是否已含该 (售后单, SKU) 的冲正明细
+     *
+     * <p>售后入参只带货款冲正额, 运费由 {@link #prorateFreight} 另算, 故不可在入参上做幂等。</p>
+     *
+     * @param settleOrder 待结算行; null 直接返回 false
+     * @param refundId    售后单ID
+     * @param skuId       SKU ID; null 时不限定 SKU
+     * @return 是否已冲正
+     */
+    private boolean hasRefundItemOfSku(SettleOrder settleOrder, Long refundId, Long skuId) {
+        if (settleOrder == null || settleOrder.getId() == null) {
+            return false;
+        }
+        return settleRepository.settleOrderItemList(settleOrder.getId()).stream()
+                .anyMatch(item -> Integer.valueOf(SOURCE_REVERSE).equals(item.getItemSource())
+                        && Objects.equals(refundId, item.getRefundId())
+                        && (skuId == null || Objects.equals(skuId, item.getSkuId())));
+    }
+
+    /**
+     * 按件数占比折算该 SKU 应冲正的运费
+     *
+     * <p>售后入参只带货款冲正额 (供应商反向额 = 采购价 × 退款件数), 运费须回查正向该 SKU 明细推得:
+     * 折算运费 = 正向该 SKU 运费 × 售后件数 / 正向件数 (分, 向下取整)。正向无该 SKU 明细、
+     * 无运费或件数缺失时回 0, 调用方据此不生成运费行。</p>
+     *
+     * @param command 售后入参
+     * @return 应冲正运费 (正数); 无则 ZERO
+     */
+    private Money prorateFreight(ReverseSettleCommand command) {
+        Integer refundNum = command.getSkuCount();
+        if (command.getSkuId() == null || refundNum == null || refundNum <= 0) {
+            return Money.ZERO;
+        }
+        SettleOrderItem base = settleRepository.settleOrderItemListByOrderSku(command.getOrderNo(), command.getSkuId())
+                .stream()
+                .filter(item -> Integer.valueOf(SOURCE_GOODS).equals(item.getItemSource()))
+                .filter(item -> !Money.isNull(item.getFreightAmount()) && item.getFreightAmount().greaterThanZero())
+                .findFirst()
+                .orElse(null);
+        if (base == null || base.getSkuCount() == null || base.getSkuCount() <= 0) {
+            return Money.ZERO;
+        }
+        long freight = base.getFreightAmount().getCent();
+        if (refundNum >= base.getSkuCount()) {
+            // 全额退时直接取全额, 避免整除丢分
+            return Money.of(freight);
+        }
+        return Money.of(freight * refundNum / base.getSkuCount());
+    }
+
+    /**
+     * 补明细的商品快照
+     *
+     * <p>售后入参不带商品名/主图/规格, 而反向单与冲正项都要在结算明细页展示;
+     * 故回查正向该 SKU 明细补齐, 否则 settle_record_item 的 spuName 为空。</p>
+     *
+     * @param item    待补明细
+     * @param orderNo 交易单号
+     * @param skuId   SKU ID
+     */
+    private void fillItemSnapshot(SettleOrderItemCommand item, String orderNo, Long skuId) {
+        if (item == null || StrUtil.isBlank(orderNo) || skuId == null) {
+            return;
+        }
+        settleRepository.settleOrderItemListByOrderSku(orderNo, skuId).stream()
+                .filter(exist -> Integer.valueOf(SOURCE_GOODS).equals(exist.getItemSource()))
+                .filter(exist -> StrUtil.isNotBlank(exist.getSpuName()))
+                .findFirst()
+                .ifPresent(exist -> {
+                    item.setSpuName(exist.getSpuName());
+                    item.setSpuImg(exist.getSpuImg());
+                    item.setSkuName(exist.getSkuName());
+                    item.setSkuAttr(exist.getSkuAttr());
+                });
     }
 
     @Override
@@ -703,8 +883,12 @@ public class SettleDomainImpl implements SettleDomain {
                 entry.getValue().stream().map(SettleOrderItemCommand::getSkuId).distinct()
                         .forEach(skuId -> settleRepository.settleOrderItemDeleteBySku(settleOrder.getId(), skuId));
             } else {
-                Long refundId = SOURCE_REVERSE == entry.getKey() ? firstRefundId(entry.getValue()) : null;
-                settleRepository.settleOrderItemDeleteBySource(settleOrder.getId(), entry.getKey(), refundId);
+                // 按 (来源, 售后单, SKU) 精确替换: 同一售后单含同 SPU 多个 SKU 时, 后一 SKU 不得删掉前一 SKU 的明细;
+                // skuId 为空 (正向整单运费行) 仍按来源整体替换, 与原行为一致
+                for (SettleOrderItemCommand cmd : entry.getValue()) {
+                    settleRepository.settleOrderItemDeleteBySource(settleOrder.getId(), entry.getKey(),
+                            cmd.getRefundId(), cmd.getSkuId());
+                }
             }
             List<SettleOrderItem> items = new ArrayList<>();
             for (SettleOrderItemCommand command : entry.getValue()) {
@@ -736,20 +920,6 @@ public class SettleDomainImpl implements SettleDomain {
             }
             settleRepository.settleOrderItemSaveBatch(items);
         }
-    }
-
-    /**
-     * 取冲正明细中的售后单ID
-     *
-     * @param commands 冲正明细入参
-     * @return 首个非空售后单ID
-     */
-    private Long firstRefundId(List<SettleOrderItemCommand> commands) {
-        return commands.stream()
-                .map(SettleOrderItemCommand::getRefundId)
-                .filter(ObjectUtil::isNotEmpty)
-                .findFirst()
-                .orElse(null);
     }
 
     /**

@@ -36,6 +36,7 @@ import com.newzkl.platform.base.common.ddd.facade.*;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.constant.DeliverErrorCode;
 import com.newzkl.platform.base.common.ddd.model.constant.OrderErrorCode;
+import com.newzkl.platform.base.common.ddd.model.constant.SpuErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
@@ -922,6 +923,9 @@ public class OrderDomainImpl implements OrderDomain {
         List<StoreGoodsDetailRpcVO> goodsInfo = data.getGoodsInfo();
         List<FreightCalcCommand> freightCommands = data.getFreightCommands();
 
+        // 起购数量校验(按 SKU 汇总下单数量)
+        validateBuyStartQty(goodsInfo);
+
         // 1. 计算运费（通过 FreightDomain）
         Map<Long, Money> goodsFreight = calculateFreight(freightCommands);
 
@@ -962,6 +966,35 @@ public class OrderDomainImpl implements OrderDomain {
         // 下单即发布: 订单状态 NEW(非已支付), 携带交易额
         localMessageApi.publishOrderCreated(orderId, order.getAmount().getTotalAmount(), now);
         return orderCreateRes;
+    }
+
+    /**
+     * 校验 SKU 起购数量
+     *
+     * <p>按 skuId 汇总下单数量(同 SKU 多行合并), 低于 {@code sku.buy_start_qty} 拦截下单;
+     * 未配置起购数量(null 或小于 1)视为不限</p>
+     *
+     * @param goodsInfo 下单商品明细
+     */
+    private void validateBuyStartQty(List<StoreGoodsDetailRpcVO> goodsInfo) {
+        if (CollUtil.isEmpty(goodsInfo)) {
+            return;
+        }
+        Map<Long, Integer> skuNumMap = goodsInfo.stream()
+                .filter(it -> it.getSkuId() != null && it.getBugNum() != null)
+                .collect(Collectors.toMap(StoreGoodsDetailRpcVO::getSkuId, StoreGoodsDetailRpcVO::getBugNum,
+                        Integer::sum));
+        for (StoreGoodsDetailRpcVO goods : goodsInfo) {
+            Integer buyStartQty = goods.getBuyStartQty();
+            if (buyStartQty == null || buyStartQty < 1) {
+                continue;
+            }
+            Integer num = skuNumMap.getOrDefault(goods.getSkuId(), 0);
+            if (num < buyStartQty) {
+                ThrowsException.exceptionMsg(SpuErrorCode.BUY_START_QTY, StrUtil.format("{}起购数量为{}件, 当前购买{}件",
+                        StrUtil.blankToDefault(goods.getSkuName(), "商品"), buyStartQty, num));
+            }
+        }
     }
 
     /**

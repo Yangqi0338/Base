@@ -72,4 +72,10 @@ public class SettleRecordVO extends BaseRes {
       * <p>仅反向结算单有值: 指向被冲正的原结算单</p>
       */
      private Long reverseOfRecordId;
+     /**
+      * 是否已结算
+      *
+      * @ext 0 未结算 (仍可追加金额并重算) / 1 已结算 (不再追加, 后续售后走反向单)
+      */
+     private Integer settled;
 }

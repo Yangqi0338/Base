@@ -105,6 +105,18 @@ public class SettleRepositoryImpl extends RepositorySupport implements SettleRep
     }
 
     @Override
+    public int settleRecordMarkSettled(Long settleRecordId) {
+        if (settleRecordId == null) {
+            return 0;
+        }
+        // CAS: 仅未结算单可标记, 命中 0 行说明并发下已被他人结算, 调用方不得再打款/发消息
+        return settleRecordDAO.update(null, new LambdaUpdateWrapper<SettleRecordDO>()
+                .eq(SettleRecordDO::getId, settleRecordId)
+                .eq(SettleRecordDO::getSettled, CommonEnum.YesOrNo.NO)
+                .set(SettleRecordDO::getSettled, CommonEnum.YesOrNo.YES));
+    }
+
+    @Override
     public void settleRecordEdit(SettleRecordDTO settleRecord) {
         settleRecordDAO.updateById(TransferUtils.transfer(settleRecord, SettleRecordDO.class));
     }
@@ -312,7 +324,8 @@ public class SettleRepositoryImpl extends RepositorySupport implements SettleRep
         SettleOrderWaitVO vo = new SettleOrderWaitVO();
         vo.setId(item.getId());
         vo.setSupplierId(settleOrder.getSupplierId());
-        vo.setSpuOrderId(settleOrder.getOrderId());
+        vo.setOrderNo(settleOrder.getOrderNo());
+        vo.setOrderId(settleOrder.getOrderId());
         vo.setSkuOrderId(item.getSkuOrderId());
         vo.setType(item.getItemSource());
 
@@ -323,7 +336,7 @@ public class SettleRepositoryImpl extends RepositorySupport implements SettleRep
             default -> item.getGoodsAmount();
         };
         // Money.NULL 哨兵按"无值"回 null, 不能落 0
-        vo.setOrderMoney(Money.isNull(amount) ? null : amount.getCent());
+        vo.setOrderMoney(Money.isNull(amount) ? null : amount);
 
         vo.setSpuId(item.getSpuId());
         vo.setSkuId(item.getSkuId());
@@ -361,7 +374,7 @@ public class SettleRepositoryImpl extends RepositorySupport implements SettleRep
     }
 
     @Override
-    public int settleOrderItemDeleteBySource(Long settleOrderId, Integer itemSource, Long refundId) {
+    public int settleOrderItemDeleteBySource(Long settleOrderId, Integer itemSource, Long refundId, Long skuId) {
         SettleOrderDO orderDO = settleOrderDAO.selectById(settleOrderId);
         if (orderDO == null || orderDO.getSettleOrderItem() == null) {
             return 0;
@@ -369,7 +382,8 @@ public class SettleRepositoryImpl extends RepositorySupport implements SettleRep
         List<SettleOrderItem> remain = new ArrayList<>(orderDO.getSettleOrderItem());
         int before = remain.size();
         remain.removeIf(item -> itemSource.equals(item.getItemSource())
-                && (refundId == null || refundId.equals(item.getRefundId())));
+                && (refundId == null || refundId.equals(item.getRefundId()))
+                && (skuId == null || skuId.equals(item.getSkuId())));
         if (before == remain.size()) {
             return 0;
         }

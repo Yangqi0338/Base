@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.order.model.dto;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 
 import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
@@ -67,4 +68,10 @@ public class SettleRecordDTO extends BaseDTO {
 	 * <p>仅反向结算单使用: 指向被冲正的原结算单</p>
 	 */
 	private Long reverseOfRecordId;
+	/**
+	 * 是否已结算
+	 *
+	 * @ext NO 未结算 (可追加重算) / YES 已结算 (不得再追加)
+	 */
+	private CommonEnum.YesOrNo settled;
 }
