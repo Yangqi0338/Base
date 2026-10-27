@@ -14,6 +14,7 @@ import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
 import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
+import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,7 +29,6 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/account/member")
 @RequiredArgsConstructor
-@RoleLimit(client = {AccountEnum.Client.ADMIN, AccountEnum.Client.MMT_CHANNEL})
 @FuncPermission("中台-用户管理")
 public class MemberController {
 
@@ -67,7 +67,10 @@ public class MemberController {
     @PostMapping("/edit")
     @FuncPermission("编辑会员")
     @ApiPending
-    public PlatformResult<Void> edit(@Validated(UpdateCommand.class) @RequestBody MemberReq req) {
+    public PlatformResult<Void> edit(@RequestBody MemberReq req) {
+        if (SecurityUtils.getClient() != AccountEnum.Client.ADMIN && SecurityUtils.getClient() != AccountEnum.Client.MMT_CHANNEL) {
+            req.setId(SecurityUtils.getAccountId());
+        }
         userClientDomain.memberEdit(req.getId(), req);
         return PlatformResult.success();
     }
