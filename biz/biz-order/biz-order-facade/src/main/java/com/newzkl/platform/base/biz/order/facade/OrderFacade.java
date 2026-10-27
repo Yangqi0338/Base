@@ -113,6 +113,16 @@ public interface OrderFacade {
     Map<Long, Long> getOrderChannelId(OrderIdRpcQuery rpcQuery);
 
     /**
+     * 批量查询订单归属门店
+     *
+     * <p>支付成功事件据此携带订单级门店, 供铺货域回填商品行并按门店累加销量</p>
+     *
+     * @param rpcQuery 订单主键列表
+     * @return orderId → storeId(订单主表门店), 未命中或门店为空的订单 value 为 null
+     */
+    Map<Long, Long> getOrderStoreId(OrderIdRpcQuery rpcQuery);
+
+    /**
      * 按订单主键查询订单商品行
      *
      * <p>支付成功事件据此携带商品明细, 供商品域/铺货域累加销量; 查询不命中时返回空列表</p>

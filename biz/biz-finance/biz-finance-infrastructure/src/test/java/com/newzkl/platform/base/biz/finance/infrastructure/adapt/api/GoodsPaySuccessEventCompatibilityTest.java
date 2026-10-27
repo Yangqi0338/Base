@@ -29,6 +29,7 @@ class GoodsPaySuccessEventCompatibilityTest {
         item.setStoreId(33L);
         GoodsPaySuccessEvent event = new GoodsPaySuccessEvent();
         event.setOrderId(99L);
+        event.setStoreId(33L);
         event.setSkuOrderList(List.of(item));
 
         String json = JSONUtil.toJsonStr(event);

@@ -12,6 +12,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -29,6 +30,18 @@ class NotifyApiImplPaySuccessEventTest {
 
     @Mock
     private OrderFacade orderFacade;
+
+    @Test
+    @DisplayName("事件携带订单归属门店")
+    void buildPaySuccessEvent_shouldCarryStoreId() {
+        when(orderFacade.getOrderStoreId(any())).thenReturn(Map.of(99L, 33L));
+        LocalDateTime occurredAt = LocalDateTime.of(2026, 10, 27, 10, 0);
+
+        GoodsPaySuccessEvent event = new NotifyApiImpl(orderFacade)
+                .buildPaySuccessEvent(99L, Money.ZERO, 7L, occurredAt);
+
+        assertEquals(33L, event.getStoreId());
+    }
 
     @Test
     @DisplayName("事件携带订单商品行")

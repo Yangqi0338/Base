@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.order.application.rpc;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.application.service.CommitOrder;
 import com.newzkl.platform.base.biz.order.application.service.OrderService;
 import com.newzkl.platform.base.biz.order.application.service.QueryService;
@@ -11,6 +12,7 @@ import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
 import com.newzkl.platform.base.biz.order.facade.model.order.OrderIdRpcQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
 import com.newzkl.platform.base.biz.order.model.vo.OrderRes;
+import com.newzkl.platform.base.biz.order.model.vo.OrderVO;
 import com.newzkl.platform.base.biz.order.model.vo.SkuOrderVO;
 import com.newzkl.platform.base.common.ddd.facade.SkuOrderMessageVO;
 import org.junit.jupiter.api.DisplayName;
@@ -21,6 +23,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -94,5 +97,28 @@ class OrderFacadeImplSkuOrderMessagesTest {
         assertTrue(facade().listSkuOrderMessages(OrderIdRpcQuery.of(List.of())).isEmpty());
 
         verify(orderDomain, never()).orderAggVO(any(OrderQuery.class));
+    }
+
+    @Test
+    @DisplayName("按订单主键返回归属门店")
+    void getOrderStoreId_shouldMapOrderStore() {
+        OrderVO order = new OrderVO();
+        order.setId(99L);
+        order.setStoreId(33L);
+        Page<OrderVO> page = new Page<>(1, 10, 1);
+        page.setRecords(List.of(order));
+        when(orderDomain.orderPage(any(OrderQuery.class))).thenReturn(page);
+
+        Map<Long, Long> storeIds = facade().getOrderStoreId(OrderIdRpcQuery.of(List.of(99L)));
+
+        assertEquals(33L, storeIds.get(99L));
+    }
+
+    @Test
+    @DisplayName("空订单主键不查询订单")
+    void getOrderStoreId_shouldReturnEmptyWhenQueryBlank() {
+        assertTrue(facade().getOrderStoreId(OrderIdRpcQuery.of(List.of())).isEmpty());
+
+        verify(orderDomain, never()).orderPage(any(OrderQuery.class));
     }
 }

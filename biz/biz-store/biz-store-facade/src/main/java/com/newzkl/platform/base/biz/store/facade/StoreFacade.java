@@ -1,14 +1,7 @@
 package com.newzkl.platform.base.biz.store.facade;
 
 
-import com.newzkl.platform.base.biz.store.facade.model.DefaultStoreRpcQuery;
-import com.newzkl.platform.base.biz.store.facade.model.StoreBatchRpcQuery;
-import com.newzkl.platform.base.biz.store.facade.model.StoreChannelRpcQuery;
-import com.newzkl.platform.base.biz.store.facade.model.StoreInfoRpcVO;
-import com.newzkl.platform.base.biz.store.facade.model.StoreRegisterReq;
-import com.newzkl.platform.base.biz.store.facade.model.StoreRpcQuery;
-import com.newzkl.platform.base.biz.store.facade.model.StoreStyleCodeRpcReq;
-import com.newzkl.platform.base.biz.store.facade.model.StoreTotalSellNumRpcReq;
+import com.newzkl.platform.base.biz.store.facade.model.*;
 
 import java.util.List;
 
