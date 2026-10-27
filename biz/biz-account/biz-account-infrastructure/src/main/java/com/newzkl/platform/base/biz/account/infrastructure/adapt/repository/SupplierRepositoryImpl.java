@@ -3,12 +3,16 @@ package com.newzkl.platform.base.biz.account.infrastructure.adapt.repository;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.newzkl.platform.base.biz.account.domain.repository.SupplierRepository;
 import com.newzkl.platform.base.biz.account.infrastructure.dao.SupplierDAO;
 import com.newzkl.platform.base.biz.account.infrastructure.entity.SupplierDO;
 import com.newzkl.platform.base.biz.account.model.req.SupplierQuery;
 import com.newzkl.platform.base.biz.account.model.vo.SupplierAccountVO;
 import com.newzkl.platform.base.biz.account.model.vo.SupplierVO;
+import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.mybatis.handler.JsonColumnObjectMapper;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
@@ -31,6 +35,12 @@ import java.util.Optional;
 @Repository
 @RequiredArgsConstructor
 public class SupplierRepositoryImpl extends RepositorySupport implements SupplierRepository {
+
+    /**
+     * 账期配置全量替换的序列化器: 与 {@code JacksonTypeHandler} 装配的 {@code JsonColumnObjectMapper}
+     * 同类同口径 (Money 按分, NON_NULL), 读写两侧 JSON 形态一致
+     */
+    private static final JsonColumnObjectMapper JSON_COLUMN_MAPPER = new JsonColumnObjectMapper();
 
     private final SupplierDAO supplierDAO;
 
@@ -103,6 +113,15 @@ public class SupplierRepositoryImpl extends RepositorySupport implements Supplie
     @Override
     public SettlementConfigVO getSettlementConfig(Long accountId) {
         return findById2OneField(supplierDAO, accountId, SupplierDO::getPeriodSetConfig);
+    }
+
+    @Override
+    public void replacePeriodSetConfig(Long supplierId, SettlementConfigVO config) {
+        try {
+            supplierDAO.replacePeriodSetConfig(supplierId, JSON_COLUMN_MAPPER.writeValueAsString(config));
+        } catch (JsonProcessingException e) {
+            throw new PlatformException(BaseErrorCode.EXECUTE, "账期配置序列化失败: " + e.getOriginalMessage());
+        }
     }
 
     @Override

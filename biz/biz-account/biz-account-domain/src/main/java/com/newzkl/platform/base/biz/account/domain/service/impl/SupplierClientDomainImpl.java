@@ -275,8 +275,10 @@ public class SupplierClientDomainImpl implements SupplierClientDomain {
         SupplierVO item = new SupplierVO();
         item.setId(id);
         item.setPeriodSetState(CommonEnum.YesOrNo.YES);
-        item.setPeriodSetConfig(periodSetConfig);
         supplierRepository.supplierEdit(item);
+        // 配置是整对象替换语义: 置空的选项(切回不限转出/每月固定/订单完成)必须从 JSON 清除,
+        // 合并更新对缺省成员保留旧值导致回显读回旧值, 走专用全量覆盖落库
+        supplierRepository.replacePeriodSetConfig(id, periodSetConfig);
         tripInState(id);
     }
 

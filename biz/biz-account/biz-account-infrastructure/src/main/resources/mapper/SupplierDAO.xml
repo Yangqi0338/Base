@@ -49,6 +49,15 @@
         </where>
     </update>
 
+    <!-- 账期配置全量替换: JSON_OBJECT() 空对象为底, 结果即本次提交的完整快照,
+         置空成员不出现 → 库内该 key 消失 → 回显不再读到旧值;
+         自带 JSON_MERGE_PATCH, JsonMergePatchInnerInterceptor 跳过不改写 -->
+    <update id="replacePeriodSetConfig">
+        update supplier
+        set period_set_config = JSON_MERGE_PATCH(JSON_OBJECT(), CAST(#{configJson} AS JSON))
+        where id = #{id,jdbcType=BIGINT}
+    </update>
+
     <!-- company_info/period_set_config 为 JSON 列, 挂 JacksonTypeHandler 反序列化; 其余列 autoMapping 自动映射 -->
     <resultMap id="supplierAccountMap" type="com.newzkl.platform.base.biz.account.model.vo.SupplierAccountVO" autoMapping="true">
         <result column="company_info" property="companyInfo"

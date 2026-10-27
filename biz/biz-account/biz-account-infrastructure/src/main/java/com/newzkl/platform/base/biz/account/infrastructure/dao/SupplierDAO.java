@@ -14,7 +14,6 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
-import java.util.Set;
 
 /**
  * 供应商
@@ -65,6 +64,18 @@ public interface SupplierDAO extends BaseMapper<SupplierDO> {
     BizCountMap countWithAccountByCondition(@Param("query") SupplierQuery query, @Param(Constants.WRAPPER) BaseQueryWrapper<SupplierDO> queryWrapper);
 
     int columnByQuery(@Param("columnList") List<EditColumnVO> columnList, @Param(Constants.WRAPPER) BaseLambdaQueryWrapper<SupplierDO> queryWrapper);
+
+    /**
+     * 账期配置整对象替换落库 (以空对象为底的 JSON_MERGE_PATCH = 全量覆盖)
+     *
+     * <p>SQL 内自带 JSON_MERGE_PATCH, {@code JsonMergePatchInnerInterceptor} 命中即跳过不改写,
+     * 从而绕开 updateById 的「按旧 JSON 合并」语义 —— 合并补丁对缺省成员保留旧值,
+     * NON_NULL 序列化又不会写出显式 null, 置空的选项(如切回不限转出)永远清不掉</p>
+     *
+     * @param id         供应商 (账号) ID
+     * @param configJson 本次提交的完整配置 JSON
+     */
+    void replacePeriodSetConfig(@Param("id") Long id, @Param("configJson") String configJson);
 
     Page<SupplierAccountVO> pageListWithAccount(Page<Object> page, @Param(Constants.WRAPPER) BaseQueryWrapper<SupplierDO> queryWrapper);
 }
