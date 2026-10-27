@@ -14,11 +14,13 @@ import java.io.Serializable;
 @Data
 public class SettlementConfigVO implements Serializable {
     /**
-     * 可结算节点:
+     * 可结算节点: 传输与落库均为数字码 (0=订单完成, 1=订单确认收货, 2=订单完成后N天结算, 天数取 orderTypeDay);
+     * 文档工具按枚举名展示, 取值以此码表为准
      */
     private EarningsEnum.SettleType orderType;
     /**
-     * 结算周期类型:
+     * 结算周期类型: 传输与落库均为数字码 (0=每月固定, 1=按商品审核通过时间);
+     * 文档工具按枚举名展示, 取值以此码表为准
      */
     private EarningsEnum.DataType dataType;
     /**

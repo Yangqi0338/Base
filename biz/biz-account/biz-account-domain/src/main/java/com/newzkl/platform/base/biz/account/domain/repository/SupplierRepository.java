@@ -62,6 +62,18 @@ public interface SupplierRepository {
 
     SettlementConfigVO getSettlementConfig(Long accountId);
 
+    /**
+     * 账期配置整对象替换落库
+     *
+     * <p>不走 updateById 的 JSON_MERGE_PATCH 合并更新: 合并补丁对缺省成员保留旧值,
+     * 「切回不限转出/每月固定/订单完成」等置空场景永远清不掉, periodInfo 回显读回旧值。
+     * 本方法以空对象为底全量覆盖, 库内 JSON 即本次提交的完整快照</p>
+     *
+     * @param supplierId 供应商 (账号) ID
+     * @param config     本次提交的完整账期配置
+     */
+    void replacePeriodSetConfig(Long supplierId, SettlementConfigVO config);
+
     Long selectCount(SupplierQuery query);
 
     /**
