@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.finance.infrastructure.entity;
 
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.newzkl.platform.base.biz.finance.model.purse.vo.PurseExt;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.handler.RawJsonStringTypeHandler;
@@ -73,4 +74,10 @@ public class AccountTripartitePurseDO extends BaseDO {
      */
     @JsonSerializable(typeHandler = RawJsonStringTypeHandler.class)
     private String commitInfo;
+
+    /**
+     * 开户资料影像
+     */
+    @JsonSerializable
+    private PurseExt purseExt;
 }

@@ -118,7 +118,7 @@ public class OrderServiceImpl implements OrderService {
                 item.setSpuId(skuOrder.getSpuId());
                 item.setSkuId(skuOrder.getSkuId());
                 item.setSkuCount(skuOrder.getCount());
-                item.setItemSource(0);
+                item.setItemSource(SettleEnum.ItemSource.GOODS.getCode());
                 if (skuOrder.getAmount() != null) {
                     item.setGoodsAmount(skuOrder.getAmount().getSupplierAmount());
                     item.setSettleMoney(skuOrder.getAmount().getSupplierAmount());
@@ -169,7 +169,7 @@ public class OrderServiceImpl implements OrderService {
             SettleOrderItemCommand freightItem = new SettleOrderItemCommand();
             freightItem.setSupplierId(head.getSupplierId());
             freightItem.setSpuId(head.getSpuId());
-            freightItem.setItemSource(1);
+            freightItem.setItemSource(SettleEnum.ItemSource.FREIGHT.getCode());
             freightItem.setSkuCount(group.size());
             freightItem.setFreightAmount(freight);
             freightItem.setSettleMoney(freight);
@@ -237,7 +237,7 @@ public class OrderServiceImpl implements OrderService {
             item.setSpuId(skuOrder.getSpuId());
             item.setSkuId(skuOrder.getSkuId());
             item.setSkuCount(skuOrder.getCount());
-            item.setItemSource(0);
+            item.setItemSource(SettleEnum.ItemSource.GOODS.getCode());
             OrderAmountVO amount = skuOrder.getAmount();
             if (amount != null) {
                 item.setGoodsAmount(amount.getSupplierAmount());

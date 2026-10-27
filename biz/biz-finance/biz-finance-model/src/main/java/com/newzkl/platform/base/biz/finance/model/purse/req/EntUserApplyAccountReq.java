@@ -1,6 +1,8 @@
 package com.newzkl.platform.base.biz.finance.model.purse.req;
 
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.newzkl.platform.base.biz.finance.model.pay.vo.CommitInfoExt;
+import com.newzkl.platform.base.biz.finance.model.purse.vo.PurseExt;
 import jakarta.validation.Valid;
 import lombok.Data;
 
@@ -26,5 +28,12 @@ public class EntUserApplyAccountReq<AccountReq extends EntUserOpenAccountReq, Ca
      * 提交的额外信息
      */
     private CommitInfoExt infoExt;
+
+    /**
+     * 开户资料影像
+     */
+    @Valid
+    @JsonUnwrapped
+    private PurseExt purseExt;
 
 }

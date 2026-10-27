@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.finance.model.purse.vo;
 
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
@@ -75,6 +76,12 @@ public class AccountTripartitePurseVO extends BaseRes {
      * 资料信息
      */
     private String commitInfo;
+
+    /**
+     * 开户资料影像 (出参经 @JsonUnwrapped 平展为顶层字段)
+     */
+    @JsonUnwrapped
+    private PurseExt purseExt;
 
     public LocalDateTime getTime() {
         return createTime;

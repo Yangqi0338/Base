@@ -25,6 +25,7 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
 
@@ -199,6 +200,36 @@ class SettleTaskJobHandlerTest {
 
         verify(settleDomain, never()).appendSettlement(any());
         verify(settleDomain, never()).settleSettleRecord(anyLong());
+    }
+
+    @Test
+    @DisplayName("未到计划结算时刻: 本轮跳过, 不打款")
+    void futurePlanSettleTimeShouldSkip() {
+        stubDueRow(row(SUPPLIER_ID, SETTLE_DATE, 0));
+        SettleRecordDTO record = record(RECORD_ID);
+        record.setSettleTime(LocalDateTime.now().plusHours(2));
+        when(settleRepository.settleRecordBySupplierAndDate(SUPPLIER_ID, SETTLE_DATE, SettleEnum.RecordType.NORMAL))
+                .thenReturn(record);
+
+        jobHandler.settle(null);
+
+        verify(settleDomain, never()).settleSettleRecord(anyLong());
+        verify(payApi, never()).supplierSettle(any());
+    }
+
+    @Test
+    @DisplayName("已到计划结算时刻: 正常结算")
+    void pastPlanSettleTimeShouldSettle() {
+        stubDueRow(row(SUPPLIER_ID, SETTLE_DATE, 0));
+        SettleRecordDTO record = record(RECORD_ID);
+        record.setSettleTime(LocalDateTime.now().minusMinutes(1));
+        when(settleRepository.settleRecordBySupplierAndDate(SUPPLIER_ID, SETTLE_DATE, SettleEnum.RecordType.NORMAL))
+                .thenReturn(record);
+        when(settleDomain.settleSettleRecord(RECORD_ID)).thenReturn(new ExecuteSettleRes("SETTLE-P", Money.ZERO));
+
+        jobHandler.settle(null);
+
+        verify(settleDomain).settleSettleRecord(RECORD_ID);
     }
 
     /**

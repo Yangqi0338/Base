@@ -20,6 +20,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,6 +33,10 @@ import java.util.Objects;
  * (MONTH_ONLY 每月N日 / GOODS_AUDIT 商品审核后每N日) 推算而来。故到期条件是
  * {@code settleDate <= 今天} 且未结算, 而非"归属日等于昨天"。这样账单日顺延、job 停跑补账
  * 都自然被覆盖。</p>
+ *
+ * <p>日级之上还有一道时刻门禁: 结算单的 {@code settleTime} 未结算时是"计划结算时刻",
+ * 未到点不结。真实账期下计划时刻为账单日零点, 与日级条件等价; 测试环境用账期覆盖
+ * ({@code platform.settle.override-period}) 把它调到小时/分钟级, 即可验证"到点才结"。</p>
  *
  * <p>不再单独"创建当天空结算单": 结算单在待结算行落库时已由 {@code appendSettlement} 建好并归档,
  * job 只负责重建金额、执行结算与打款。</p>
@@ -94,8 +99,9 @@ public class SettleTaskJobHandler {
     /**
      * 构造到期查询
      *
-     * <p>dev 不设结算日上界: 账单日多为"每月N日", 按今天过滤会让联调永远捞不到单。
-     * 生产仍只结已到结算日的行。</p>
+     * <p>只做日级粗筛。dev 放开结算日上界是为了联调期能捞到账单日在未来的行,
+     * 但捞到不等于会结 —— {@link #settleOne} 仍按计划结算时刻门禁,
+     * 故测试环境要立刻结算, 需把 {@code platform.settle.override-period} 调到分钟级。</p>
      *
      * @param today 今天
      * @return 查询条件
@@ -132,13 +138,19 @@ public class SettleTaskJobHandler {
      * @param settleOrder 该组任一代表行
      */
     private void settleOne(SettleOrder settleOrder) {
+        SettleEnum.Scene scene = SettleEnum.Scene.REVERSE.codeEquals(settleOrder.getSettleScene())
+                ? SettleEnum.Scene.REVERSE : SettleEnum.Scene.FORWARD;
         SettleRecordDTO record = settleRepository.settleRecordBySupplierAndDate(settleOrder.getSupplierId(),
-                settleOrder.getSettleDate(),
-                SettleEnum.RecordType.REVERSE.getCode().equals(settleOrder.getSettleScene())
-                        ? SettleEnum.RecordType.REVERSE : SettleEnum.RecordType.NORMAL);
+                settleOrder.getSettleDate(), scene.recordType());
         if (record == null || record.getId() == null) {
             log.warn("到期订单未找到对应结算单, supplierId={}, settleDate={}",
                     settleOrder.getSupplierId(), settleOrder.getSettleDate());
+            return;
+        }
+        // 时刻门禁: 结算单未结算时其 settle_time 是"计划结算时刻", 未到点留给下一轮
+        LocalDateTime planSettleTime = record.getSettleTime();
+        if (planSettleTime != null && planSettleTime.isAfter(LocalDateTime.now())) {
+            log.info("未到计划结算时刻, 本轮跳过: settleRecordId={}, planSettleTime={}", record.getId(), planSettleTime);
             return;
         }
         try {

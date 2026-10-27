@@ -76,6 +76,14 @@ public class HuiFuMethod {
 
     private static final String ALGORITHM = "RSA";
     private static final String SUB_ALGORITHM = "SHA256WithRSA";
+    /**
+     * 汇付交易状态: 成功
+     */
+    public static final String TRANS_STAT_SUCCESS = "S";
+    /**
+     * 汇付交易状态: 失败
+     */
+    public static final String TRANS_STAT_FAIL = "F";
     private static HuiFuApi api;
 
     /**
@@ -294,6 +302,11 @@ public class HuiFuMethod {
         String amount = decorateAmount(request.getApplyAmount());
         req.setOrd_amt(amount);
         req.setNotify_url(HuiFuProperties.getUrl(HuiFuNotifyEnum.withdraw));
+        // 非生产金额被 decorateAmount 降级, 真实金额写进 remark 供汇付侧对账
+        if (SecurityContextHolder.isDev() && request.getApplyAmount() != null
+                && !amount.equals(request.getApplyAmount().getAmount().toPlainString())) {
+            req.setRemark("真实转出金额:" + request.getApplyAmount().getAmount().toPlainString());
+        }
 
         List<RollOutReq.AcctInfo> acctInfos = new ArrayList<>();
         RollOutReq.AcctInfo acctInfo = new RollOutReq.AcctInfo();
@@ -310,6 +323,28 @@ public class HuiFuMethod {
         huiFuRollOutRes.setTradeFinishTime(res.getTrans_finish_time());
 
         return huiFuRollOutRes;
+    }
+
+    /**
+     * 汇付余额支付查询 (查转出进度)
+     *
+     * @param request 查询请求
+     * @return 交易状态见 {@code transStat}, 以汇付返回为准
+     */
+    public static HuiFuRollOutRes rollOutQuery(HuiFuRollOutQueryReq request) {
+        log.info("转出查询原始数据:{}", JSONUtil.toJsonStr(request));
+
+        RollOutQueryReq req = new RollOutQueryReq();
+        req.setHuifu_id(request.getHuifuId());
+        req.setOrg_req_date(request.getOrgReqDate());
+        req.setOrg_req_seq_id(request.getOrgReqSeqId());
+        req.setOrg_hf_seq_id(request.getOrgHfSeqId());
+
+        RollOutRes res = api.rollOutQuery(req);
+        HuiFuRollOutRes queryRes = buildTradeRes(res, HuiFuRollOutRes.class);
+        queryRes.setTradeAmount(amountDecimal(res.getOrd_amt()));
+        queryRes.setTradeFinishTime(res.getTrans_finish_time());
+        return queryRes;
     }
 
     /**

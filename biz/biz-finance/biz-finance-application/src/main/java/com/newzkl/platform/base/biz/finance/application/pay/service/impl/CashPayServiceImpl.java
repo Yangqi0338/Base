@@ -343,13 +343,15 @@ public class CashPayServiceImpl implements CashPayService {
             huiFuPayReq.setRechargeMinAmount(orderConfig.getRechargeMinAmount());
             huiFuPayReq.setRechargeMaxAmount(orderConfig.getRechargeMaxAmount());
         }
+        HuifuEnum.HuiFuTradeType wxTradeType = req.getWxTradeType() == null
+                ? HuifuEnum.HuiFuTradeType.T_MINIAPP : req.getWxTradeType();
         huiFuPayReq.setTradeType(switch (req.getPayType()) {
-            case WX -> HuifuEnum.HuiFuTradeType.T_MINIAPP;
+            case WX -> wxTradeType;
             case ALIPAY -> HuifuEnum.HuiFuTradeType.A_NATIVE;
             default -> throw new BusinessException(BaseErrorCode.PARAM.getCode(), "不支持的支付类型");
         });
-        // 微信支付时回填 openId (汇付 sub_openid), 按账号从身份表查
-        if (req.getPayType() == PaymentEnum.PayType.WX) {
+        // 微信支付时回填 openId (汇付 sub_openid), 仅小程序下单需要; 网页扫码不取
+        if (wxTradeType == HuifuEnum.HuiFuTradeType.T_MINIAPP) {
             String openId = StrUtil.blankToDefault(req.getWxOpenId(),
                     accountApi.queryWxOpenId(req.getAccountId()));
             huiFuPayReq.setWxOpenId(openId);

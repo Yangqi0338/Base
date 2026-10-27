@@ -2,9 +2,11 @@ package com.newzkl.platform.base.biz.finance.action.controller;
 
 import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 import cn.hutool.core.lang.Opt;
+import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.finance.application.pay.service.CashPayService;
+import com.newzkl.platform.base.biz.finance.application.purse.service.WithdrawService;
 import com.newzkl.platform.base.biz.finance.domain.hf.HuiFuMethod;
 import com.newzkl.platform.base.common.core.model.enums.CacheKey;
 import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuAsyncRes;
@@ -33,7 +35,7 @@ import java.util.Map;
  *
  * <p>回调接口不做鉴权 (三方直连), 安全性由验签保证。</p>
  *
- * <p>通道范围: 仅汇付。{@code /rollOutNotify} / {@code /withdrawOutNotify} 为对外契约保留的路径壳 (见对应方法)。</p>
+ * <p>通道范围: 仅汇付。{@code /rollOutNotify} 与 {@code /withdrawOutNotify} 共用转出结果处理器。</p>
  *
  * @author KC
  */
@@ -49,6 +51,8 @@ public class PayNotifyController {
     private static final String SUCCESS = "Success";
 
     private final CashPayService cashPayService;
+
+    private final WithdrawService withdrawService;
 
     /**
      * 消费支付结果回调 (汇付)
@@ -119,31 +123,55 @@ public class PayNotifyController {
     }
 
     /**
-     * 转出结果回调 (路径保留壳)
+     * 转出结果回调 (汇付余额支付)
      *
-     * <p>TODO: 待确定替代通道后, 连同验签一并实现; 在此之前不得接线上流量。</p>
-     *
-     * @return 固定返回 {@code null}
+     * @param request 回调请求
+     * @return 成功返回 {@code Success}; 验签失败或三方仍在处理返回 {@code null} 触发三方重试
+     * @throws IOException 读取请求体失败
      */
     @PostMapping("/rollOutNotify")
-    @ApiPending
-    public String rollOutNotify() {
-        log.warn("/notify/rollOutNotify 命中未实现的路径壳, 已忽略");
-        return null;
+    public String rollOutNotify(HttpServletRequest request) throws IOException {
+        HuiFuAsyncRes huiFuRes = getHuiFuRes(request);
+        String sign = Opt.ofBlankAble(huiFuRes.getSign()).orElseGet(() -> request.getParameter("sign"));
+        if (!HuiFuMethod.verify(huiFuRes.getData(), sign)) {
+            log.error("汇付转出回调验签失败, resp_code={}, resp_desc={}", huiFuRes.getResp_code(), huiFuRes.getResp_desc());
+            return null;
+        }
+        HuiFuPayNotifyRes res = JSONUtil.toBean(huiFuRes.getData(), HuiFuPayNotifyRes.class);
+        Long applyId = parseApplyId(res.getReq_seq_id());
+        if (applyId == null) {
+            log.error("汇付转出回调请求流水号非法, req_seq_id={}", res.getReq_seq_id());
+            return null;
+        }
+        return withdrawService.syncRollOutState(applyId, res.getHf_seq_id(), res.getTrans_stat()) ? SUCCESS : null;
     }
 
     /**
-     * 提现出账结果回调 (路径保留壳)
+     * 提现出账结果回调
      *
-     * <p>TODO: 待确定替代通道后, 连同验签一并实现; 在此之前不得接线上流量。</p>
+     * <p>与转出回调共用处理器: 现网出款只有余额支付转出一条路径 (取现 encashment 尚无调用方),
+     * 两个 path 落同一处, 避免 notify 地址配置在不同环境间漂移。</p>
      *
-     * @return 固定返回 {@code null}
+     * @param request 回调请求
+     * @return 同 {@link #rollOutNotify(HttpServletRequest)}
+     * @throws IOException 读取请求体失败
      */
     @PostMapping("/withdrawOutNotify")
-    @ApiPending
-    public String withdrawOutNotify() {
-        log.warn("/notify/withdrawOutNotify 命中未实现的路径壳, 已忽略");
-        return null;
+    public String withdrawOutNotify(HttpServletRequest request) throws IOException {
+        return rollOutNotify(request);
+    }
+
+    /**
+     * 解析转出申请id (请求流水号即申请id)
+     *
+     * @param reqSeqId 请求流水号
+     * @return 申请id, 非法返回 {@code null}
+     */
+    private Long parseApplyId(String reqSeqId) {
+        if (StrUtil.isBlank(reqSeqId) || !NumberUtil.isLong(reqSeqId)) {
+            return null;
+        }
+        return Long.valueOf(reqSeqId);
     }
 
     /**

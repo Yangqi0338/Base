@@ -120,6 +120,14 @@ public class SettleOrder extends BaseDTO {
      */
     private LocalDateTime settleTime;
     /**
+     * 计划结算时刻 (非持久化)
+     *
+     * <p>建行时由到期时刻经供应商账单周期 (或测试环境的账期覆盖时长) 推算得出,
+     * {@code settleDate} 即本时刻的日期部分。仅在建行当次传递给结算单, 用作单头的计划结算时刻;
+     * 行上不留列, 故从库里读回的行本字段为空。</p>
+     */
+    private transient LocalDateTime planSettleTime;
+    /**
      * 订单明细 (JSON 冗余)
      *
      * <p>商品/运费/冲正明细随待结算订单一起存取, 不再单独查 settle_order_item 表。</p>

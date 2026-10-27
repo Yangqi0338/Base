@@ -105,15 +105,17 @@ public class SettleRepositoryImpl extends RepositorySupport implements SettleRep
     }
 
     @Override
-    public int settleRecordMarkSettled(Long settleRecordId) {
+    public int settleRecordMarkSettled(Long settleRecordId, LocalDateTime settleTime) {
         if (settleRecordId == null) {
             return 0;
         }
-        // CAS: 仅未结算单可标记, 命中 0 行说明并发下已被他人结算, 调用方不得再打款/发消息
+        // CAS: 仅未结算单可标记, 命中 0 行说明并发下已被他人结算, 调用方不得再打款/发消息;
+        // 命中即把 settle_time 由"计划结算时刻"覆盖为实际结算时刻
         return settleRecordDAO.update(null, new LambdaUpdateWrapper<SettleRecordDO>()
                 .eq(SettleRecordDO::getId, settleRecordId)
                 .eq(SettleRecordDO::getSettled, CommonEnum.YesOrNo.NO)
-                .set(SettleRecordDO::getSettled, CommonEnum.YesOrNo.YES));
+                .set(SettleRecordDO::getSettled, CommonEnum.YesOrNo.YES)
+                .set(SettleRecordDO::getSettleTime, settleTime));
     }
 
     @Override
@@ -146,9 +148,9 @@ public class SettleRepositoryImpl extends RepositorySupport implements SettleRep
     // ==================== settle_order ====================
 
     @Override
-    public SettleOrder settleOrderBySupplierSpu(String orderNo, Long supplierId, Long spuId, Integer settleScene, Long reverseRef) {
+    public SettleOrder settleOrderBySupplierSpu(String orderNo, Long supplierId, Long spuId, SettleEnum.Scene scene, Long reverseRef) {
         SettleOrderDO settleOrderDO = settleOrderDAO.selectOne(
-                settleOrderDAO.getLwBySupplierSpu(orderNo, supplierId, spuId, settleScene, reverseRef).last("limit 1"), false);
+                settleOrderDAO.getLwBySupplierSpu(orderNo, supplierId, spuId, scene.getCode(), reverseRef).last("limit 1"), false);
         if (settleOrderDO != null) {
             return TransferUtils.transfer(settleOrderDO, SettleOrder.class);
         }
@@ -157,7 +159,7 @@ public class SettleRepositoryImpl extends RepositorySupport implements SettleRep
         }
         // 新旧双模: 精确 SPU 行不存在时复用该订单该供应商的存量旧行 (spu_id 为空), 避免重复建一行
         SettleOrderDO legacy = settleOrderDAO.selectOne(
-                settleOrderDAO.getLwBySupplierSpu(orderNo, supplierId, null, settleScene, reverseRef).last("limit 1"), false);
+                settleOrderDAO.getLwBySupplierSpu(orderNo, supplierId, null, scene.getCode(), reverseRef).last("limit 1"), false);
         return legacy == null ? null : TransferUtils.transfer(legacy, SettleOrder.class);
     }
 
@@ -167,11 +169,11 @@ public class SettleRepositoryImpl extends RepositorySupport implements SettleRep
     }
 
     @Override
-    public List<SettleOrder> settleOrderListBySupplierDate(Long supplierId, LocalDate settleDate, Integer settleScene) {
+    public List<SettleOrder> settleOrderListBySupplierDate(Long supplierId, LocalDate settleDate, SettleEnum.Scene scene) {
         List<SettleOrderDO> list = settleOrderDAO.selectList(new LambdaQueryWrapper<SettleOrderDO>()
                 .eq(SettleOrderDO::getSupplierId, supplierId)
                 .eq(SettleOrderDO::getSettleDate, settleDate)
-                .eq(SettleOrderDO::getSettleScene, settleScene));
+                .eq(SettleOrderDO::getSettleScene, scene.getCode()));
         return TransferUtils.transfers(list, SettleOrder.class);
     }
 
@@ -291,6 +293,9 @@ public class SettleRepositoryImpl extends RepositorySupport implements SettleRep
         SettleOrderQuery query = new SettleOrderQuery();
         query.setSettleRecordId(req.getSettleRecordId());
         List<SettleOrder> settleOrderList = settleOrderList(query);
+        // 单头的结算时间: 未结算的单是"计划结算时刻", 供明细行在结算前也能展示结算时间
+        SettleRecordVO settleRecord = settleRecordVO(req.getSettleRecordId());
+        LocalDateTime planSettleTime = settleRecord == null ? null : settleRecord.getSettleTime();
 
         List<SettleOrderWaitVO> result = new ArrayList<>();
         for (SettleOrder settleOrder : settleOrderList) {
@@ -304,7 +309,7 @@ public class SettleRepositoryImpl extends RepositorySupport implements SettleRep
                 if (!req.getType().equals(item.getItemSource())) {
                     continue;
                 }
-                result.add(toSettleOrderWaitVO(settleOrder, item, req.getType()));
+                result.add(toSettleOrderWaitVO(settleOrder, item, req.getType(), planSettleTime));
             }
         }
         return result;
@@ -315,12 +320,14 @@ public class SettleRepositoryImpl extends RepositorySupport implements SettleRep
      *
      * <p>订单级状态/时间与订单快照取 settle_order, 商品快照取 JSON 明细, 读路径不访问 order / sku_order。</p>
      *
-     * @param settleOrder 待结算订单
-     * @param item        行内 JSON 明细
-     * @param type        明细类型 (0 商品 / 1 运费 / 2 售后冲正)
+     * @param settleOrder     待结算订单行
+     * @param item            行内 JSON 明细
+     * @param type            明细类型编码 (见 {@link SettleEnum.ItemSource})
+     * @param planSettleTime  所属结算单的计划结算时刻; 未结算行展示, 已结算行用行级实际时刻
      * @return 结算类型明细出参
      */
-    private SettleOrderWaitVO toSettleOrderWaitVO(SettleOrder settleOrder, SettleOrderItem item, Integer type) {
+    private SettleOrderWaitVO toSettleOrderWaitVO(SettleOrder settleOrder, SettleOrderItem item, Integer type,
+                                                  LocalDateTime planSettleTime) {
         SettleOrderWaitVO vo = new SettleOrderWaitVO();
         vo.setId(item.getId());
         vo.setSupplierId(settleOrder.getSupplierId());
@@ -329,10 +336,11 @@ public class SettleRepositoryImpl extends RepositorySupport implements SettleRep
         vo.setSkuOrderId(item.getSkuOrderId());
         vo.setType(item.getItemSource());
 
-        // 金额按明细类型取对应列: 0 商品→货款 / 1 运费→运费 / 2 冲正→冲正额(正数)
-        Money amount = switch (type) {
-            case 1 -> item.getFreightAmount();
-            case 2 -> item.getRefundAmount();
+        // 金额按明细类型取对应列: 货款 / 运费 / 冲正额(正数)
+        SettleEnum.ItemSource source = SettleEnum.ItemSource.getByCode(type);
+        Money amount = switch (source == null ? SettleEnum.ItemSource.GOODS : source) {
+            case FREIGHT -> item.getFreightAmount();
+            case REVERSE -> item.getRefundAmount();
             default -> item.getGoodsAmount();
         };
         // Money.NULL 哨兵按"无值"回 null, 不能落 0
@@ -343,7 +351,8 @@ public class SettleRepositoryImpl extends RepositorySupport implements SettleRep
         vo.setSkuCount(item.getSkuCount());
         // 出参沿用旧契约的数字码: 二态 NO=0 / YES=1
         vo.setSettleState(settleOrder.getSettled() == null ? null : settleOrder.getSettled().getCode());
-        vo.setSettleTime(settleOrder.getSettleTime());
+        // 结算时间: 已结算行取行级实际时刻, 未结算行取所属结算单的计划结算时刻 (含时分秒)
+        vo.setSettleTime(CommonEnum.YesOrNo.YES == settleOrder.getSettled() ? settleOrder.getSettleTime() : planSettleTime);
         vo.setSpuImg(item.getSpuImg());
         vo.setSpuName(item.getSpuName());
         // skuName 承载规格属性 JSON, 前端 toSkuText 解析
@@ -364,7 +373,7 @@ public class SettleRepositoryImpl extends RepositorySupport implements SettleRep
         List<SettleOrderItem> remain = new ArrayList<>(orderDO.getSettleOrderItem());
         int before = remain.size();
         remain.removeIf(item -> skuId.equals(item.getSkuId())
-                && Integer.valueOf(0).equals(item.getItemSource()));
+                && SettleEnum.ItemSource.GOODS.codeEquals(item.getItemSource()));
         if (before == remain.size()) {
             return 0;
         }
@@ -374,14 +383,14 @@ public class SettleRepositoryImpl extends RepositorySupport implements SettleRep
     }
 
     @Override
-    public int settleOrderItemDeleteBySource(Long settleOrderId, Integer itemSource, Long refundId, Long skuId) {
+    public int settleOrderItemDeleteBySource(Long settleOrderId, SettleEnum.ItemSource itemSource, Long refundId, Long skuId) {
         SettleOrderDO orderDO = settleOrderDAO.selectById(settleOrderId);
         if (orderDO == null || orderDO.getSettleOrderItem() == null) {
             return 0;
         }
         List<SettleOrderItem> remain = new ArrayList<>(orderDO.getSettleOrderItem());
         int before = remain.size();
-        remain.removeIf(item -> itemSource.equals(item.getItemSource())
+        remain.removeIf(item -> itemSource.codeEquals(item.getItemSource())
                 && (refundId == null || refundId.equals(item.getRefundId()))
                 && (skuId == null || skuId.equals(item.getSkuId())));
         if (before == remain.size()) {

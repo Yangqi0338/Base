@@ -63,6 +63,19 @@ public interface IEnum<T> extends EnumItem<IEnum<T>> {
         }
     }
 
+    /**
+     * 落库编码是否等于本枚举
+     *
+     * <p>DO/DTO 以原始类型 (Integer/String) 承载编码时, 比较一律走本方法:
+     * 免各处写 {@code Integer.valueOf(x).equals(y)} 或裸 {@code ==} 拆箱, 且入参为 null 时安全返回 false。</p>
+     *
+     * @param code 待比较的落库编码, 可空
+     * @return true=编码与本枚举一致
+     */
+    default boolean codeEquals(T code) {
+        return getCode().equals(code);
+    }
+
     @Override
     default IEnum<T> fromInt(Integer intVal) {
         IEnum<T> tiEnum = null;

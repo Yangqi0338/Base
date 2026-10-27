@@ -69,6 +69,11 @@ public class WithdrawDomainImpl implements WithdrawDomain {
     }
 
     @Override
+    public List<RollOutApplyVO> pendingTripartiteRollOut(int limit) {
+        return withdrawRepository.pendingTripartiteRollOut(limit);
+    }
+
+    @Override
     public boolean alterWithdrawState(AlterWithdrawStateReq req) {
         return withdrawRepository.alterWithdrawState(req);
     }

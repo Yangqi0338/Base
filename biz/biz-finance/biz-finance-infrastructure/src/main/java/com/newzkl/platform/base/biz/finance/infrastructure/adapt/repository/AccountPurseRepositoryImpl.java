@@ -126,6 +126,7 @@ public class AccountPurseRepositoryImpl extends RepositorySupport implements Acc
             accountTripartite.setBankNo(accountTripartitePurse.getBankNo());
             accountTripartite.setCreateTime(accountTripartitePurse.getCreateTime());
             accountTripartite.setCommitInfo(accountTripartitePurse.getCommitInfo());
+            accountTripartite.setPurseExt(accountTripartitePurse.getPurseExt());
         }
         return accountTripartite;
     }

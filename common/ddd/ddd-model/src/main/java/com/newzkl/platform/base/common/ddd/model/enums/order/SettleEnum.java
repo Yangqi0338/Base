@@ -129,6 +129,131 @@ public class SettleEnum {
     }
 
     /**
+     * 结算明细来源
+     *
+     * <p>{@code settle_order_item.item_source} 与 {@code settle_record_item.settle_source} 共用本编码:
+     * 一行明细要么是商品货款、要么是运费、要么是售后冲正(负额)。结算类型明细查询
+     * ({@code /sale/settle/settleTypeList}) 的入参 type 亦取本编码, 故出参文案与前端页签一一对应。</p>
+     *
+     * <p>落库为整型编码, 不参与 MyBatis 枚举映射, 由 DO/DTO 以 {@link Integer} 承载。</p>
+     *
+     * @author KC
+     */
+    @Getter
+    @AllArgsConstructor
+    public enum ItemSource implements IEnum<Integer> {
+
+        /**
+         * 商品货款 (正向)
+         */
+        GOODS(0, "商品货款"),
+        /**
+         * 运费 (正向, 供应商发货垫付)
+         */
+        FREIGHT(1, "运费"),
+        /**
+         * 售后冲正 (负额, 与 refund_id + sku_id 组成幂等键)
+         */
+        REVERSE(2, "售后冲正"),
+        ;
+
+        /**
+         * 落库编码
+         */
+        @JsonValue
+        @EnumValue
+        private final Integer code;
+        /**
+         * 中文描述
+         */
+        private final String value;
+
+        /**
+         * 按编码匹配枚举
+         *
+         * @param code 落库编码
+         * @return 匹配的枚举, 未匹配返回 null
+         */
+        public static ItemSource getByCode(Integer code) {
+            return Arrays.stream(values())
+                    .filter(it -> it.getCode().equals(code))
+                    .findFirst()
+                    .orElse(null);
+        }
+    }
+
+    /**
+     * 结算场景
+     *
+     * <p>{@code settle_order.settle_scene}: 正向行由条件节点(发货/收货/完成)建, 一个 (订单, SPU, 供应商)
+     * 一行; 反向行由售后冲正建, 金额为负, 以 {@code reverse_ref}=售后单ID 与正向行区分。
+     * 与 {@link RecordType} 一一对应 (正向→正常结算单, 反向→反向结算单), 故结算单归组键含本场景。</p>
+     *
+     * <p>落库为整型编码, 不参与 MyBatis 枚举映射, 由 DO/DTO 以 {@link Integer} 承载。</p>
+     *
+     * @author KC
+     */
+    @Getter
+    @AllArgsConstructor
+    public enum Scene implements IEnum<Integer> {
+
+        /**
+         * 正向待结算
+         */
+        FORWARD(0, "正向"),
+        /**
+         * 售后反向冲正
+         */
+        REVERSE(1, "售后反向"),
+        ;
+
+        /**
+         * 落库编码
+         */
+        @JsonValue
+        @EnumValue
+        private final Integer code;
+        /**
+         * 中文描述
+         */
+        private final String value;
+
+        /**
+         * 按编码匹配枚举
+         *
+         * @param code 落库编码
+         * @return 匹配的枚举, 未匹配返回 null
+         */
+        public static Scene getByCode(Integer code) {
+            return Arrays.stream(values())
+                    .filter(it -> it.getCode().equals(code))
+                    .findFirst()
+                    .orElse(null);
+        }
+
+        /**
+         * 本场景归入哪种结算单
+         *
+         * <p>正向行汇成正常结算单, 反向行汇成反向结算单 —— 结算单归组键含场景, 二者一一对应。</p>
+         *
+         * @return 对应结算单类型
+         */
+        public RecordType recordType() {
+            return this == REVERSE ? RecordType.REVERSE : RecordType.NORMAL;
+        }
+
+        /**
+         * 由结算单类型反推场景
+         *
+         * @param recordType 结算单类型; null 按正向处理
+         * @return 对应场景
+         */
+        public static Scene ofRecordType(RecordType recordType) {
+            return RecordType.REVERSE == recordType ? REVERSE : FORWARD;
+        }
+    }
+
+    /**
      * 退款时点对应的结算状态
      *
      * <p>售后通过时按该状态决定供应商侧动作:

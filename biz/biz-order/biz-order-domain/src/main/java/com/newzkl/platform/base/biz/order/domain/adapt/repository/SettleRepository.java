@@ -73,12 +73,14 @@ public interface SettleRepository {
     /**
      * 标记结算单已结算 (CAS: 仅未结算单可改)
      *
-     * <p>命中 0 行说明并发下已被他人结算, 调用方据此不得重复打款与重复发结算完成消息。</p>
+     * <p>命中 0 行说明并发下已被他人结算, 调用方据此不得重复打款与重复发结算完成消息。
+     * 命中时把 {@code settle_time} 由"计划结算时刻"覆盖为实际结算时刻。</p>
      *
      * @param settleRecordId 结算单ID
+     * @param settleTime     实际结算时刻
      * @return 影响行数
      */
-    int settleRecordMarkSettled(Long settleRecordId);
+    int settleRecordMarkSettled(Long settleRecordId, LocalDateTime settleTime);
 
     /**
      * 新增结算单
@@ -111,28 +113,21 @@ public interface SettleRepository {
     // ==================== settle_order 待结算订单 ====================
 
     /**
-     * 按订单 + 场景 + 反向键查待结算订单 (幂等 upsert 查重)
-     *
-     * @param orderNo     交易单号
-     * @param settleScene 结算场景
-     * @param reverseRef  反向关联键
-     * @return 待结算订单; 无则 null
-     */
-    /**
      * 按「订单 × 供应商 × SPU × 场景 × 反向键」定位待结算订单行
      *
      * <p>settle_order 粒度为订单 × SPU × 供应商, 故定位须带齐这三维。
      * 存量旧行无 spu_id: 精确匹配不到时回退查该订单该供应商的 spu_id 为空行并复用,
      * 以免新旧双模期间对同一 SPU 重复建行。</p>
      *
-     * @param orderNo     交易单号
-     * @param supplierId  供应商ID
-     * @param spuId       SPU ID
-     * @param settleScene 结算场景
-     * @param reverseRef  反向关联键 (正向传 0)
+     * @param orderNo    交易单号
+     * @param supplierId 供应商ID
+     * @param spuId      SPU ID
+     * @param scene      结算场景
+     * @param reverseRef 反向关联键 (正向传 0)
      * @return 待结算订单行; 无则 null
      */
-    SettleOrder settleOrderBySupplierSpu(String orderNo, Long supplierId, Long spuId, Integer settleScene, Long reverseRef);
+    SettleOrder settleOrderBySupplierSpu(String orderNo, Long supplierId, Long spuId, SettleEnum.Scene scene,
+                                         Long reverseRef);
 
     /**
      * 按条件查待结算订单
@@ -145,12 +140,12 @@ public interface SettleRepository {
     /**
      * 按供应商 + 归属日期 + 场景查待结算订单
      *
-     * @param supplierId  供应商ID
-     * @param settleDate  归属结算日
-     * @param settleScene 结算场景
+     * @param supplierId 供应商ID
+     * @param settleDate 归属结算日
+     * @param scene      结算场景
      * @return 待结算订单列表
      */
-    List<SettleOrder> settleOrderListBySupplierDate(Long supplierId, LocalDate settleDate, Integer settleScene);
+    List<SettleOrder> settleOrderListBySupplierDate(Long supplierId, LocalDate settleDate, SettleEnum.Scene scene);
 
     /**
      * 按交易单号查全部待结算订单 (正向 + 反向)
@@ -258,13 +253,13 @@ public interface SettleRepository {
      * 按来源删除待结算订单明细 (节点重放时先删后建, 保证幂等)
      *
      * @param settleOrderId 待结算订单ID
-     * @param itemSource    明细来源 (0 商品 / 1 运费 / 2 售后冲正)
+     * @param itemSource    明细来源 (货款 / 运费 / 售后冲正)
      * @param refundId      售后单ID (冲正行; 非冲正传 null)
      * @param skuId         SKU ID; 传入时只删该 SKU 的行, 为 null 时不限定 SKU。
      *                      同一售后单含同 SPU 多个 SKU 时必须传, 否则后一 SKU 会删掉前一 SKU 的明细
      * @return 影响行数
      */
-    int settleOrderItemDeleteBySource(Long settleOrderId, Integer itemSource, Long refundId, Long skuId);
+    int settleOrderItemDeleteBySource(Long settleOrderId, SettleEnum.ItemSource itemSource, Long refundId, Long skuId);
 
     /**
      * 查询供应商完整结算配置

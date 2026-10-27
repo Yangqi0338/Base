@@ -1,7 +1,9 @@
 package com.newzkl.platform.base.biz.order.infrastructure.adapt.repository.settle;
 
 import com.newzkl.platform.base.biz.order.infrastructure.dao.settle.SettleOrderDAO;
+import com.newzkl.platform.base.biz.order.infrastructure.dao.settle.SettleRecordDAO;
 import com.newzkl.platform.base.biz.order.infrastructure.entity.SettleOrderDO;
+import com.newzkl.platform.base.biz.order.infrastructure.entity.SettleRecordDO;
 import com.newzkl.platform.base.biz.order.model.dto.SettleOrderItem;
 import com.newzkl.platform.base.biz.order.model.req.SettleTypeListReq;
 import com.newzkl.platform.base.biz.order.model.vo.SettleOrderWaitVO;
@@ -48,12 +50,14 @@ class SettleRepositoryImplSettleTypeListTest {
 
     @Mock
     private SettleOrderDAO settleOrderDAO;
+    @Mock
+    private SettleRecordDAO settleRecordDAO;
 
     private SettleRepositoryImpl repository;
 
     @BeforeEach
     void setUp() {
-        repository = new SettleRepositoryImpl(settleOrderDAO, null, null, null);
+        repository = new SettleRepositoryImpl(settleOrderDAO, settleRecordDAO, null, null);
     }
 
     @Test
@@ -85,6 +89,8 @@ class SettleRepositoryImplSettleTypeListTest {
         assertEquals(ORDER_CREATE_TIME, vo.getCreateOrderTime());
         // 非冲正行不得带售后单号
         assertNull(vo.getRefundId());
+        // 已结算行: 结算时间取行级实际时刻
+        assertEquals(LocalDateTime.of(2026, 10, 22, 3, 0), vo.getSettleTime());
     }
 
     @Test
@@ -114,6 +120,22 @@ class SettleRepositoryImplSettleTypeListTest {
         assertEquals(8800L, result.get(0).getOrderMoney().getCent());
         assertEquals(6001L, result.get(0).getRefundId());
         assertEquals(RefundEnum.State.SUCCESS.getCode(), result.get(0).getRefundState());
+    }
+
+    @Test
+    @DisplayName("未结算行: 结算时间取所属结算单的计划结算时刻 (含时分秒)")
+    void unsettledRowShouldShowPlanSettleTime() {
+        SettleOrderDO row = orderRow(item(61L, 0, 500L, null, null));
+        row.setSettled(CommonEnum.YesOrNo.NO);
+        when(settleOrderDAO.selectList(any())).thenReturn(Collections.singletonList(row));
+        SettleRecordDO record = new SettleRecordDO();
+        record.setId(RECORD_ID);
+        record.setSettleTime(LocalDateTime.of(2026, 10, 22, 10, 30, 15));
+        when(settleRecordDAO.selectById(RECORD_ID)).thenReturn(record);
+
+        List<SettleOrderWaitVO> result = repository.settleTypeList(req(0));
+
+        assertEquals(LocalDateTime.of(2026, 10, 22, 10, 30, 15), result.get(0).getSettleTime());
     }
 
     @Test
@@ -199,6 +221,19 @@ class SettleRepositoryImplSettleTypeListTest {
      * @param items 行内 JSON 明细
      */
     private void stubOrder(SettleOrderItem... items) {
+        SettleOrderDO settleOrderDO = orderRow(items);
+        settleOrderDO.setSettled(CommonEnum.YesOrNo.YES);
+        settleOrderDO.setSettleTime(LocalDateTime.of(2026, 10, 22, 3, 0));
+        when(settleOrderDAO.selectList(any())).thenReturn(Collections.singletonList(settleOrderDO));
+    }
+
+    /**
+     * 待结算订单行构造 (状态/时间由调用方按场景补)
+     *
+     * @param items 行内 JSON 明细
+     * @return 待结算订单行
+     */
+    private SettleOrderDO orderRow(SettleOrderItem... items) {
         SettleOrderDO settleOrderDO = new SettleOrderDO();
         settleOrderDO.setId(900L);
         settleOrderDO.setSupplierId(SUPPLIER_ID);
@@ -206,10 +241,8 @@ class SettleRepositoryImplSettleTypeListTest {
         settleOrderDO.setOrderId(TRADE_ORDER_ID);
         settleOrderDO.setCreateOrderTime(ORDER_CREATE_TIME);
         settleOrderDO.setSettleRecordId(RECORD_ID);
-        settleOrderDO.setSettled(CommonEnum.YesOrNo.YES);
-        settleOrderDO.setSettleTime(LocalDateTime.of(2026, 10, 22, 3, 0));
         settleOrderDO.setRefundState(RefundEnum.State.SUCCESS);
         settleOrderDO.setSettleOrderItem(new ArrayList<>(List.of(items)));
-        when(settleOrderDAO.selectList(any())).thenReturn(Collections.singletonList(settleOrderDO));
+        return settleOrderDO;
     }
 }

@@ -56,6 +56,12 @@ interface HuiFuApi {
     AmountRes.RollOutRes rollout(@JSONBody AmountReq.RollOutReq req);
 
     /**
+     * 汇付余额支付查询 (转出进度)
+     */
+    @Post(url = "/v2/trade/acctpayment/pay/query")
+    AmountRes.RollOutRes rollOutQuery(@JSONBody AmountReq.RollOutQueryReq req);
+
+    /**
      * 汇付企业开户
      */
     @Post(url = "/v2/user/basicdata/ent")

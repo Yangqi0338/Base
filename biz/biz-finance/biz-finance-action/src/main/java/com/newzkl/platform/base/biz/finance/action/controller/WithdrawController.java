@@ -78,6 +78,17 @@ public class WithdrawController {
     }
 
     /**
+     * 主动同步转出进度
+     *
+     * @return 本轮回写的笔数
+     */
+    @FuncPermission("同步转出进度")
+    @PostMapping("/syncRollOut")
+    public PlatformResult<Integer> syncRollOut() {
+        return PlatformResult.success(withdrawService.syncRollOutStates());
+    }
+
+    /**
      * 查询转出申请
      *
      * @param req 转出申请查询

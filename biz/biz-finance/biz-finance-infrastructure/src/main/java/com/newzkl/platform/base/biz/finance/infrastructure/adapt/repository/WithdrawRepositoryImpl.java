@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.finance.infrastructure.adapt.repository;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.finance.domain.adapt.repository.WithdrawRepository;
 import com.newzkl.platform.base.biz.finance.infrastructure.dao.AccountPurseRollOutDAO;
@@ -13,8 +14,11 @@ import com.newzkl.platform.base.biz.finance.model.purse.req.RollOutApplyQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.req.TripartiteWithdrawRecordQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.RollOutApplyVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.WithdrawRecordVO;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -65,6 +69,17 @@ public class WithdrawRepositoryImpl extends RepositorySupport implements Withdra
     @Transactional(rollbackFor = Exception.class)
     public boolean alterRollOutTripartiteState(Long applyId, Integer tripartiteState, String tripartiteTradeNo) {
         return rollOutDAO.alterRollOutTripartiteState(applyId, tripartiteState, tripartiteTradeNo) == 1;
+    }
+
+    @Override
+    public List<RollOutApplyVO> pendingTripartiteRollOut(int limit) {
+        LambdaQueryWrapper<AccountPurseRollOutDO> wrapper = new BaseLambdaQueryWrapper<AccountPurseRollOutDO>()
+                .eq(AccountPurseRollOutDO::getAuditState, AuditEnum.State.SUCCESS)
+                .and(w -> w.eq(AccountPurseRollOutDO::getTripartiteTradeState, CommonEnum.YesOrNo.NO)
+                        .or().isNull(AccountPurseRollOutDO::getTripartiteTradeState))
+                .orderByAsc(AccountPurseRollOutDO::getId)
+                .last("limit " + limit);
+        return TransferUtils.transfers(rollOutDAO.selectList(wrapper), RollOutApplyVO.class);
     }
 
     @Override

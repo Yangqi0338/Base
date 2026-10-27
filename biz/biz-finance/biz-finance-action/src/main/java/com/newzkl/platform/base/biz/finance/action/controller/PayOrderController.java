@@ -11,6 +11,7 @@ import com.newzkl.platform.base.biz.finance.domain.hf.HuiFuMethod;
 import com.newzkl.platform.base.biz.finance.model.pay.res.RechargeOrderInfo;
 import com.newzkl.platform.base.common.ddd.model.constant.FinanceErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.HuifuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
@@ -150,6 +151,8 @@ public class PayOrderController {
         orderPayReq.setAccountName(SecurityUtils.getUsername());
         orderPayReq.setIdentity(SecurityUtils.getIdentity());
         orderPayReq.setPayType(payType);
+        // 充值入口在 PC 网页, 微信用扫码下单; 不指定则默认按小程序下单, 网页端拿不到二维码链接
+        orderPayReq.setWxTradeType(HuifuEnum.HuiFuTradeType.T_NATIVE);
         return orderPayReq;
     }
 }

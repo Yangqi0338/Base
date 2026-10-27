@@ -15,6 +15,7 @@ import com.newzkl.platform.base.biz.finance.model.purse.res.UserApplyAccountRes;
 import com.newzkl.platform.base.biz.finance.model.purse.res.huifu.AccountBindSyncRes;
 import com.newzkl.platform.base.biz.finance.model.purse.res.huifu.OpenAccountRes;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountTripartitePurseVO;
+import com.newzkl.platform.base.biz.finance.model.purse.vo.PurseExt;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
@@ -81,16 +82,22 @@ public class HuiFuTripartitePurseServiceImpl implements TripartitePurseService {
         huifuId = syncRes.getHuifuId();
 
         // 将两次请求返回的信息封装到commitInfo
-        CommitInfoExt commitInfoExt = TransferUtils.transfer(saveCommand.getInfoExt(), CommitInfoExt.class);
+        CommitInfoExt commitInfoExt = new CommitInfoExt();
+        TransferUtils.transfer(saveCommand.getInfoExt(), commitInfoExt);
 
         commitInfoExt.setBindCardCashSeqId(tokenNo);
         commitInfoExt.setHuifuId(huifuId);
 
         saveCommand.setInfoExt(commitInfoExt);
 
+        // 影像资料单独落 purse_ext, 摘出后 commit_info 不重复存一份
+        PurseExt purseExt = saveCommand.getPurseExt();
+        saveCommand.setPurseExt(null);
+
         // 新增三方账号信息
         AccountTripartitePurseVO tripartitePurseVO = this.buildCommonTripartitePurse(huifuId, accountId, cardReq.getCardNo(), syncRes.isSuccess());
         tripartitePurseVO.setAccountName(accountReq.getEntName());
+        tripartitePurseVO.setPurseExt(purseExt);
         tripartitePurseVO.setCommitInfo(JSONUtil.toJsonStr(saveCommand));
         tripartitePurseVO.setOidApplySeqNo(applyNo);
 
@@ -150,9 +157,14 @@ public class HuiFuTripartitePurseServiceImpl implements TripartitePurseService {
 
         saveCommand.setInfoExt(commitInfoExt);
 
+        // 影像资料单独落 purse_ext, 摘出后 commit_info 不重复存一份
+        PurseExt purseExt = saveCommand.getPurseExt();
+        saveCommand.setPurseExt(null);
+
         // 新增三方账号信息
         AccountTripartitePurseVO tripartitePurseVO = buildCommonTripartitePurse(huifuId, accountId, cardReq.getCardNo(), syncRes.isSuccess());
         tripartitePurseVO.setAccountName(accountReq.getName());
+        tripartitePurseVO.setPurseExt(purseExt);
         tripartitePurseVO.setCommitInfo(JSONUtil.toJsonStr(saveCommand));
         tripartitePurseVO.setOidApplySeqNo(applyNo);
 

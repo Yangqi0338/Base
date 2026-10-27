@@ -1,7 +1,9 @@
 package com.newzkl.platform.base.biz.order.model.vo;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 
+import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import lombok.Data;
 
@@ -65,7 +67,7 @@ public class SettleRecordVO extends BaseRes {
       *
       * @ext 0 正常结算单 / 1 反向结算单 (售后冲正, 金额为负)
       */
-     private Integer recordType;
+     private SettleEnum.RecordType recordType;
      /**
       * 原结算单ID
       *
@@ -74,8 +76,6 @@ public class SettleRecordVO extends BaseRes {
      private Long reverseOfRecordId;
      /**
       * 是否已结算
-      *
-      * @ext 0 未结算 (仍可追加金额并重算) / 1 已结算 (不再追加, 后续售后走反向单)
       */
-     private Integer settled;
+     private CommonEnum.YesOrNo settled;
 }

@@ -722,8 +722,9 @@ abstract class AmountReq {
 
         /**
          * 安全信息 Y json格式
+         *
+         * <p>刻意不加 {@code @Valid}: 汇付只强制 transfer_type, ip/经纬度可全空, 级联校验会把出款请求拦死。</p>
          */
-        @Valid
         @NotNull(message = "安全信息不能为空")
         private RollOutReq.RiskCheckData risk_check_data;
 
@@ -836,6 +837,17 @@ abstract class AmountReq {
         @AssertTrue(message = "核验方式不为空时，核验值不能为空")
         public boolean isVerifyValueValid() {
             return StrUtil.isBlank(verify_type) || StrUtil.isNotBlank(verify_value);
+        }
+
+        @Override
+        public void build(String defaultHuiFuId) {
+            super.build(defaultHuiFuId);
+            if (this.risk_check_data == null) {
+                RiskCheckData riskCheckData = new RiskCheckData();
+                // 转账原因 05=分润, 与 new-scm HuiFuRollOutReq.build 同口径
+                riskCheckData.setTransfer_type("05");
+                this.risk_check_data = riskCheckData;
+            }
         }
 
         // -------------------------- 嵌套对象：分账对象 --------------------------
@@ -1005,6 +1017,43 @@ abstract class AmountReq {
              */
             @Size(max = 64, message = "任务模板ID长度不能超过64位")
             private String template_id;
+        }
+    }
+
+    /**
+     * 汇付余额支付查询请求 (转出进度)
+     *
+     * @author KC
+     */
+    @EqualsAndHashCode(callSuper = true)
+    @Data
+    static class RollOutQueryReq extends Base.Req {
+
+        /**
+         * 原交易请求日期 String(8) Y 格式：yyyyMMdd；示例值：20220925
+         */
+        @NotBlank(message = "原交易请求日期不能为空")
+        @Pattern(regexp = "^\\d{8}$", message = "原交易请求日期格式必须为yyyyMMdd")
+        private String org_req_date;
+
+        /**
+         * 原交易请求流水号 String(128) C 与 org_hf_seq_id 二选一；示例值：202110210012100005
+         */
+        @Size(max = 128, message = "原交易请求流水号长度不能超过128位")
+        private String org_req_seq_id;
+
+        /**
+         * 原交易全局流水号 String(128) C 与 org_req_seq_id 二选一；示例值：0030default220825182711P099ac1f343f00000
+         */
+        @Size(max = 128, message = "原交易全局流水号长度不能超过128位")
+        private String org_hf_seq_id;
+
+        /**
+         * 校验原交易单号二选一
+         */
+        @AssertTrue(message = "org_req_seq_id、org_hf_seq_id 必须二选一")
+        public boolean isOriginalOrderIdValid() {
+            return StrUtil.isNotBlank(org_req_seq_id) || StrUtil.isNotBlank(org_hf_seq_id);
         }
     }
 

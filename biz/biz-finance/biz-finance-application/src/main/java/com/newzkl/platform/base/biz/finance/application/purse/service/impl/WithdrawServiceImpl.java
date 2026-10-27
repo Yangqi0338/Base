@@ -8,13 +8,13 @@ import com.newzkl.platform.base.biz.finance.domain.adapt.repository.AccountPurse
 import com.newzkl.platform.base.biz.finance.domain.hf.HuiFuMethod;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.WithdrawDomain;
+import com.newzkl.platform.base.biz.finance.model.pay.req.huifu.HuiFuRollOutQueryReq;
 import com.newzkl.platform.base.biz.finance.model.pay.req.huifu.HuiFuRollOutReq;
 import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuRollOutRes;
 import com.newzkl.platform.base.biz.finance.model.purse.req.*;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.RollOutApplyVO;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
-import com.newzkl.platform.base.common.core.utils.spring.SecurityContextHolder;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
@@ -28,6 +28,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.List;
 
@@ -40,6 +41,11 @@ import java.util.List;
 @Slf4j
 @RequiredArgsConstructor
 public class WithdrawServiceImpl implements WithdrawService {
+
+    /**
+     * 单轮主动查询的申请条数上限
+     */
+    private static final int ROLL_OUT_SYNC_BATCH = 100;
 
     private final WithdrawDomain withdrawDomain;
     private final AccountPurseDomain accountPurseService;
@@ -70,22 +76,14 @@ public class WithdrawServiceImpl implements WithdrawService {
         }
         // 3、修改账户变动记录remark为审核结果 TODO
 
-        // 4、dev/test 跳过真实汇付出款, 直接置三方成功并写 MOCK 流水号
-        if (SecurityContextHolder.isDev()) {
-            String mockTradeNo = "MOCK_ROLLOUT_" + rollOutApplyVO.getId();
-            withdrawDomain.alterRollOutTripartiteState(rollOutApplyVO.getId(),
-                    CommonEnum.YesOrNo.YES.getCode(), mockTradeNo);
-            HuiFuRollOutRes mockRes = new HuiFuRollOutRes();
-            mockRes.setTradeNo(mockTradeNo);
-            mockRes.setRespCode("MOCK_SUCCESS");
-            mockRes.setRespState(CommonEnum.YesOrNo.YES);
-            mockRes.setRemark("DEV MOCK: skipped HuiFu rollOut");
-            return mockRes;
-        }
-
-        //5、提现
+        //4、提现 (dev 亦走真实汇付, 出款金额由 HuiFuMethod.decorateAmount 降为测试值, 真实金额随 remark 上报)
         HuiFuRollOutReq rollOutReq = buildRollOutReq(rollOutApplyVO);
-        return HuiFuMethod.rollOut(rollOutReq);
+        HuiFuRollOutRes rollOutRes = HuiFuMethod.rollOut(rollOutReq);
+        if (rollOutRes.isSuccess()) {
+            withdrawDomain.alterRollOutTripartiteState(rollOutApplyVO.getId(),
+                    CommonEnum.YesOrNo.YES.getCode(), rollOutRes.getTripartiteNo());
+        }
+        return rollOutRes;
     }
 
     @Override
@@ -172,6 +170,46 @@ public class WithdrawServiceImpl implements WithdrawService {
     @Override
     public PlatformResult<Boolean> accountTripartiteWithdraw(AccountWithdrawReq req) {
         return null;
+    }
+
+    @Override
+    public boolean syncRollOutState(Long applyId, String tripartiteTradeNo, String transStat) {
+        if (HuiFuMethod.TRANS_STAT_SUCCESS.equals(transStat)) {
+            withdrawDomain.alterRollOutTripartiteState(applyId, CommonEnum.YesOrNo.YES.getCode(), tripartiteTradeNo);
+            return true;
+        }
+        if (HuiFuMethod.TRANS_STAT_FAIL.equals(transStat)) {
+            // 到账态只有「未到账/已到账」二态, 失败暂不外显, 先留痕待业务定退汇口径
+            log.error("汇付转出失败, applyId={}, tripartiteTradeNo={}", applyId, tripartiteTradeNo);
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public int syncRollOutStates() {
+        List<RollOutApplyVO> pendingList = withdrawDomain.pendingTripartiteRollOut(ROLL_OUT_SYNC_BATCH);
+        int synced = 0;
+        for (RollOutApplyVO apply : pendingList) {
+            if (apply.getAuditTime() == null) {
+                log.warn("转出申请缺少审核时间, 无法按原交易日期查询, applyId={}", apply.getId());
+                continue;
+            }
+            try {
+                HuiFuRollOutQueryReq queryReq = new HuiFuRollOutQueryReq();
+                queryReq.setHuifuId(apply.getTripartiteAccountId());
+                queryReq.setOrgReqDate(apply.getAuditTime().format(DateTimeFormatter.BASIC_ISO_DATE));
+                queryReq.setOrgReqSeqId(String.valueOf(apply.getId()));
+                HuiFuRollOutRes queryRes = HuiFuMethod.rollOutQuery(queryReq);
+                if (queryRes.isSuccess() && syncRollOutState(apply.getId(), queryRes.getTripartiteNo(), queryRes.getTransStat())
+                        && HuiFuMethod.TRANS_STAT_SUCCESS.equals(queryRes.getTransStat())) {
+                    synced++;
+                }
+            } catch (Exception e) {
+                log.error("转出进度查询失败, applyId={}", apply.getId(), e);
+            }
+        }
+        return synced;
     }
 
 }

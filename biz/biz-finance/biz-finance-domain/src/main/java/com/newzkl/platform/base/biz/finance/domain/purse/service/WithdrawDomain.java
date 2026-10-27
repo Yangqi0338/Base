@@ -58,6 +58,14 @@ public interface WithdrawDomain {
     boolean alterRollOutTripartiteState(Long applyId, Integer tripartiteState, String tripartiteTradeNo);
 
     /**
+     * 查询已审核通过但三方未到账的转出申请
+     *
+     * @param limit 单批上限
+     * @return 转出申请列表
+     */
+    List<RollOutApplyVO> pendingTripartiteRollOut(int limit);
+
+    /**
      * 更新提现状态
      *
      * @param req

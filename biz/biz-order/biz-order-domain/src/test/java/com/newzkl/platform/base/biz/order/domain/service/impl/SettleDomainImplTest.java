@@ -30,6 +30,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collections;
@@ -39,7 +40,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
@@ -87,8 +87,10 @@ class SettleDomainImplTest {
     void setUp() {
         settleDomain = new TestableSettleDomainImpl(settleRepository, localMessageApi, orderRepository, goodsApi,
                 settleCycleProperties);
+        // Mockito 对 Duration 默认回 Duration.ZERO (非 null), 显式置 null 表示未配置覆盖时长
+        when(settleCycleProperties.overrideDuration()).thenReturn(null);
         when(settleRepository.settleOrderSave(any())).thenReturn(ORDER_ID);
-        when(settleRepository.settleOrderItemDeleteBySource(anyLong(), anyInt(), any(), any())).thenReturn(0);
+        when(settleRepository.settleOrderItemDeleteBySource(anyLong(), any(), any(), any())).thenReturn(0);
         when(settleRepository.settleOrderItemDeleteBySku(anyLong(), anyLong())).thenReturn(1);
         when(settleRepository.settleOrderListBySupplierDate(any(), any(), any())).thenReturn(Collections.emptyList());
         when(settleRepository.settleOrderListByOrderNo(any())).thenReturn(Collections.emptyList());
@@ -110,8 +112,8 @@ class SettleDomainImplTest {
 
         settleDomain.saveSettleOrderOnNode(command);
 
-        verify(settleRepository).settleOrderBySupplierSpu(ORDER_NO, SUPPLIER_ID, SPU_ID, 0, 0L);
-        verify(settleRepository).settleOrderBySupplierSpu(ORDER_NO, SUPPLIER_ID, SPU_ID_2, 0, 0L);
+        verify(settleRepository).settleOrderBySupplierSpu(ORDER_NO, SUPPLIER_ID, SPU_ID, SettleEnum.Scene.FORWARD, 0L);
+        verify(settleRepository).settleOrderBySupplierSpu(ORDER_NO, SUPPLIER_ID, SPU_ID_2, SettleEnum.Scene.FORWARD, 0L);
         ArgumentCaptor<List<SettleOrderItem>> itemCaptor = ArgumentCaptor.forClass(List.class);
         verify(settleRepository, times(2)).settleOrderItemSaveBatch(itemCaptor.capture());
         List<Long> spuIds = itemCaptor.getAllValues().stream()
@@ -237,7 +239,7 @@ class SettleDomainImplTest {
     void existingSettleDateShouldNotBeRecalculated() {
         SettleOrder exist = pendingRow();
         exist.setSettleDate(LocalDate.of(2026, 9, 5));
-        when(settleRepository.settleOrderBySupplierSpu(ORDER_NO, SUPPLIER_ID, SPU_ID, 0, 0L)).thenReturn(exist);
+        when(settleRepository.settleOrderBySupplierSpu(ORDER_NO, SUPPLIER_ID, SPU_ID, SettleEnum.Scene.FORWARD, 0L)).thenReturn(exist);
         when(settleRepository.querySupplierSettlementConfig(SUPPLIER_ID))
                 .thenReturn(monthly(EarningsEnum.SettleType.RECEIVE, null, "21"));
 
@@ -275,44 +277,51 @@ class SettleDomainImplTest {
         assertEquals(LocalDate.of(2026, 10, 28), firstSaved().getSettleDate());
     }
 
-    // ==================== 测试环境账期覆盖 ====================
+    // ==================== 测试环境账期覆盖 (h/m/d 时长) ====================
 
     @Test
-    @DisplayName("覆盖开关=1: 忽略供应商账期, 结算日取到期日")
-    void overridePeriodDaysOneShouldSettleOnDueDate() {
+    @DisplayName("覆盖 2h: 忽略供应商账期, 计划结算时刻=到期时刻+2 小时, 结算日仍为当天")
+    void overrideTwoHoursShouldKeepDueDateAndCarryTime() {
         when(settleRepository.settleOrderBySupplierSpu(any(), any(), any(), any(), any())).thenReturn(null);
         // 真实账期是「每月 1 日」→ 未被覆盖时会推到 11-01
         when(settleRepository.querySupplierSettlementConfig(SUPPLIER_ID))
                 .thenReturn(monthly(EarningsEnum.SettleType.RECEIVE, null, "1"));
-        when(settleCycleProperties.getOverridePeriodDays()).thenReturn(1);
+        when(settleCycleProperties.overrideDuration()).thenReturn(Duration.ofHours(2));
 
         settleDomain.saveSettleOrderOnNode(nodeCommand(SettleEnum.Node.RECEIVE,
                 LocalDateTime.of(2026, 10, 21, 10, 30), goodsItem(SPU_ID, 3000L, 1)));
 
-        assertEquals(LocalDate.of(2026, 10, 21), firstSaved().getSettleDate());
+        SettleOrder saved = firstSaved();
+        assertEquals(LocalDate.of(2026, 10, 21), saved.getSettleDate());
+        assertEquals(LocalDateTime.of(2026, 10, 21, 12, 30), saved.getPlanSettleTime());
+        // 结算单头落计划结算时刻 (含时分秒), 供 job 到点门禁与出参展示
+        ArgumentCaptor<SettleRecordDTO> recordCaptor = ArgumentCaptor.forClass(SettleRecordDTO.class);
+        verify(settleRepository).settleRecordSave(recordCaptor.capture());
+        assertEquals(LocalDateTime.of(2026, 10, 21, 12, 30), recordCaptor.getValue().getSettleTime());
     }
 
     @Test
-    @DisplayName("覆盖开关=3: 结算日=到期日+2 天")
-    void overridePeriodDaysThreeShouldShiftByTwoDays() {
+    @DisplayName("覆盖 1d: 计划结算时刻=到期时刻+1 天")
+    void overrideOneDayShouldShiftByOneDay() {
         when(settleRepository.settleOrderBySupplierSpu(any(), any(), any(), any(), any())).thenReturn(null);
         when(settleRepository.querySupplierSettlementConfig(SUPPLIER_ID))
                 .thenReturn(monthly(EarningsEnum.SettleType.RECEIVE, null, "1"));
-        when(settleCycleProperties.getOverridePeriodDays()).thenReturn(3);
+        when(settleCycleProperties.overrideDuration()).thenReturn(Duration.ofDays(1));
 
         settleDomain.saveSettleOrderOnNode(nodeCommand(SettleEnum.Node.RECEIVE,
                 LocalDateTime.of(2026, 10, 21, 10, 30), goodsItem(SPU_ID, 3000L, 1)));
 
-        assertEquals(LocalDate.of(2026, 10, 23), firstSaved().getSettleDate());
+        assertEquals(LocalDate.of(2026, 10, 22), firstSaved().getSettleDate());
     }
 
     @Test
-    @DisplayName("覆盖开关=0: 不生效, 仍走真实账期")
-    void zeroOverrideShouldFallBackToRealCycle() {
+    @DisplayName("未配覆盖时长: 不生效, 仍走真实账期")
+    void noOverrideShouldFallBackToRealCycle() {
         when(settleRepository.settleOrderBySupplierSpu(any(), any(), any(), any(), any())).thenReturn(null);
         when(settleRepository.querySupplierSettlementConfig(SUPPLIER_ID))
                 .thenReturn(monthly(EarningsEnum.SettleType.RECEIVE, null, "1"));
-        when(settleCycleProperties.getOverridePeriodDays()).thenReturn(0);
+        // 未打桩 → 属性解析出 null, 等价于未配置
+        when(settleCycleProperties.overrideDuration()).thenReturn(null);
 
         settleDomain.saveSettleOrderOnNode(nodeCommand(SettleEnum.Node.RECEIVE,
                 LocalDateTime.of(2026, 10, 21, 10, 30), goodsItem(SPU_ID, 3000L, 1)));
@@ -332,7 +341,7 @@ class SettleDomainImplTest {
         order.setRefundAmount(Money.ZERO);
         order.setSettleMoney(Money.of(3500L));
         order.setSkuCount(2);
-        when(settleRepository.settleOrderListBySupplierDate(SUPPLIER_ID, order.getSettleDate(), 0))
+        when(settleRepository.settleOrderListBySupplierDate(SUPPLIER_ID, order.getSettleDate(), SettleEnum.Scene.FORWARD))
                 .thenReturn(Collections.singletonList(order));
         SettleRecordDTO record = new SettleRecordDTO();
         record.setId(5001L);
@@ -488,7 +497,7 @@ class SettleDomainImplTest {
         existReverse.setId(9001L);
         existReverse.setSettleScene(1);
         existReverse.setSettleDate(LocalDate.now().plusDays(1));
-        when(settleRepository.settleOrderBySupplierSpu(ORDER_NO, SUPPLIER_ID, SPU_ID, 1, REFUND_ID))
+        when(settleRepository.settleOrderBySupplierSpu(ORDER_NO, SUPPLIER_ID, SPU_ID, SettleEnum.Scene.REVERSE, REFUND_ID))
                 .thenReturn(existReverse);
         // 反向行里只有别的 SKU 的冲正明细 → 本 SKU 尚未冲正
         when(settleRepository.settleOrderItemList(9001L)).thenReturn(List.of(refundDetail(SKU_ID + 1)));
@@ -591,7 +600,7 @@ class SettleDomainImplTest {
         exist.setSpuAuditPassTime(LocalDateTime.of(2026, 10, 2, 9, 0));
         exist.setSettleDate(LocalDate.of(2026, 10, 21));
         exist.setSettleType(EarningsEnum.SettleType.RECEIVE.getCode());
-        when(settleRepository.settleOrderBySupplierSpu(ORDER_NO, SUPPLIER_ID, SPU_ID, 0, 0L)).thenReturn(exist);
+        when(settleRepository.settleOrderBySupplierSpu(ORDER_NO, SUPPLIER_ID, SPU_ID, SettleEnum.Scene.FORWARD, 0L)).thenReturn(exist);
 
         settleDomain.saveSettleOrderOnNode(nodeCommand(SettleEnum.Node.RECEIVE,
                 LocalDateTime.of(2026, 10, 21, 10, 30), goodsItem(SPU_ID, 3000L, 1)));
@@ -664,7 +673,7 @@ class SettleDomainImplTest {
      * @param forward 正向行
      */
     private void stubForward(SettleOrder forward) {
-        when(settleRepository.settleOrderBySupplierSpu(ORDER_NO, SUPPLIER_ID, SPU_ID, 0, 0L)).thenReturn(forward);
+        when(settleRepository.settleOrderBySupplierSpu(ORDER_NO, SUPPLIER_ID, SPU_ID, SettleEnum.Scene.FORWARD, 0L)).thenReturn(forward);
     }
 
     /**
