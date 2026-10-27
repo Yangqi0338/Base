@@ -14,11 +14,13 @@ import com.newzkl.platform.base.biz.store.model.req.StoreReq;
 import com.newzkl.platform.base.biz.store.model.res.StoreRes;
 import com.newzkl.platform.base.biz.store.model.res.StoreSearchRes;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.ddd.facade.SkuOrderMessageVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -99,11 +101,19 @@ public class StoreDomainImpl implements StoreDomain {
     }
 
     @Override
-    public void updateTotalSellNum(Long storeId, Long totalSellNum) {
-        // 空值经 GREATEST(..., NULL) 会把列写空, 领域层先拦截
-        if (storeId == null || totalSellNum == null) {
+    @Transactional(rollbackFor = Exception.class)
+    public void increaseTotalSellNum(List<SkuOrderMessageVO> skuOrderList) {
+        if (CollUtil.isEmpty(skuOrderList)) {
             return;
         }
-        storeRepository.updateTotalSellNum(storeId, totalSellNum);
+        Map<Long, Long> storeDeltaMap = new HashMap<>();
+        for (SkuOrderMessageVO item : skuOrderList) {
+            if (item == null || item.getStoreId() == null
+                    || item.getCount() == null || item.getCount() <= 0) {
+                continue;
+            }
+            storeDeltaMap.merge(item.getStoreId(), item.getCount().longValue(), Long::sum);
+        }
+        storeDeltaMap.forEach(storeRepository::increaseTotalSellNum);
     }
 }

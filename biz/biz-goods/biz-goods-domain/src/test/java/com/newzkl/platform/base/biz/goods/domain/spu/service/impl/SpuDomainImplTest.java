@@ -21,7 +21,6 @@ import com.newzkl.platform.base.common.ddd.facade.SpuQuery;
 import com.newzkl.platform.base.common.ddd.model.constant.SpuErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
-import com.newzkl.platform.base.common.ddd.spi.GoodsSalesProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -29,7 +28,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.beans.factory.ObjectProvider;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -85,15 +83,12 @@ class SpuDomainImplTest {
     @Mock
     private DictApi dictApi;
 
-    @Mock
-    private ObjectProvider<GoodsSalesProvider> goodsSalesProvider;
-
     private SpuDomainImpl spuDomain;
 
     @BeforeEach
     void setUp() {
         spuDomain = new SpuDomainImpl(spuRepository, spuCategoryRepository, brandRepository,
-                eventApi, distributionApi, accountBriefApi, materialVideoApi, dictApi, goodsSalesProvider);
+                eventApi, distributionApi, accountBriefApi, materialVideoApi, dictApi);
     }
 
     /**
@@ -316,27 +311,24 @@ class SpuDomainImplTest {
     }
 
     /**
-     * 列表: 对外 sellNum 只返回真实销量(BI)
+     * 列表: 平台/供应商直接使用存储销量
      */
     @Test
-    @DisplayName("商品列表: sellNum 出参只返回真实销量")
-    void querySpuPage_shouldReturnRealSellNumOnly() {
+    @DisplayName("商品列表: 平台读取 spu.sell_num 存储值")
+    void querySpuPage_shouldReturnStoredSellNum() {
         SpuDTO dto = new SpuDTO();
         dto.setId(SPU_ID);
+        dto.setSellNum(7);
         dto.getExpand().setVirtualSaleNum(5);
         Page<SpuDTO> page = new Page<>(1, 10, 1);
         page.setRecords(new ArrayList<>(List.of(dto)));
-        GoodsSalesProvider provider = org.mockito.Mockito.mock(GoodsSalesProvider.class);
         when(spuRepository.querySpuPage(any())).thenReturn(page);
-        when(goodsSalesProvider.getIfAvailable()).thenReturn(provider);
-        when(provider.queryGoodsSales(any())).thenReturn(Map.of(SPU_ID, 7));
         when(materialVideoApi.spuIdsWithVideos(any())).thenReturn(List.of());
         SecurityContextHolder.set(TokenConstants.REQUEST_CLIENT, "admin");
         try {
             Page<SpuVO> result = spuDomain.querySpuPage(new SpuQuery());
 
             SpuVO vo = result.getRecords().get(0);
-            // 字段回填真实值 7, getter 不再叠加虚拟销量
             assertEquals(7, vo.getSellNum());
         } finally {
             SecurityContextHolder.remove();
@@ -344,19 +336,62 @@ class SpuDomainImplTest {
     }
 
     @Test
-    @DisplayName("商品列表: 销量未命中时沿用 0 兜底")
+    @DisplayName("商品列表: 存储销量为空时沿用 0 兜底")
     void querySpuPage_shouldKeepZeroWhenNoSalesHit() {
         SpuDTO dto = new SpuDTO();
         dto.setId(SPU_ID);
         dto.getExpand().setVirtualSaleNum(5);
         Page<SpuDTO> page = new Page<>(1, 10, 1);
         page.setRecords(new ArrayList<>(List.of(dto)));
-        GoodsSalesProvider provider = org.mockito.Mockito.mock(GoodsSalesProvider.class);
         when(spuRepository.querySpuPage(any())).thenReturn(page);
-        when(goodsSalesProvider.getIfAvailable()).thenReturn(provider);
-        when(provider.queryGoodsSales(any())).thenReturn(Map.of());
         when(materialVideoApi.spuIdsWithVideos(any())).thenReturn(List.of());
         SecurityContextHolder.set(TokenConstants.REQUEST_CLIENT, "admin");
+        try {
+            Page<SpuVO> result = spuDomain.querySpuPage(new SpuQuery());
+
+            assertEquals(0, result.getRecords().get(0).getSellNum());
+        } finally {
+            SecurityContextHolder.remove();
+        }
+    }
+
+    @Test
+    @DisplayName("商品列表: 渠道商按店铺行销量汇总")
+    void querySpuPage_channel_shouldAggregateStoreGoodsSellNum() {
+        SpuDTO dto = new SpuDTO();
+        dto.setId(SPU_ID);
+        dto.setSellNum(100);
+        Page<SpuDTO> page = new Page<>(1, 10, 1);
+        page.setRecords(new ArrayList<>(List.of(dto)));
+        when(spuRepository.querySpuPage(any())).thenReturn(page);
+        when(materialVideoApi.spuIdsWithVideos(any())).thenReturn(List.of());
+        when(distributionApi.getDistributedGoodsIdList(ACCOUNT_ID)).thenReturn(List.of());
+        when(distributionApi.channelSpuSellNum(ACCOUNT_ID, List.of(SPU_ID))).thenReturn(Map.of(SPU_ID, 7));
+        SecurityContextHolder.set(TokenConstants.REQUEST_CLIENT, "channel");
+        SecurityContextHolder.set(TokenConstants.DETAILS_ACCOUNT_ID, String.valueOf(ACCOUNT_ID));
+        try {
+            Page<SpuVO> result = spuDomain.querySpuPage(new SpuQuery());
+
+            assertEquals(7, result.getRecords().get(0).getSellNum());
+        } finally {
+            SecurityContextHolder.remove();
+        }
+    }
+
+    @Test
+    @DisplayName("商品列表: 渠道商无铺货行时销量为 0")
+    void querySpuPage_channel_shouldReturnZeroWhenNoDistribution() {
+        SpuDTO dto = new SpuDTO();
+        dto.setId(SPU_ID);
+        dto.setSellNum(100);
+        Page<SpuDTO> page = new Page<>(1, 10, 1);
+        page.setRecords(new ArrayList<>(List.of(dto)));
+        when(spuRepository.querySpuPage(any())).thenReturn(page);
+        when(materialVideoApi.spuIdsWithVideos(any())).thenReturn(List.of());
+        when(distributionApi.getDistributedGoodsIdList(ACCOUNT_ID)).thenReturn(List.of());
+        when(distributionApi.channelSpuSellNum(ACCOUNT_ID, List.of(SPU_ID))).thenReturn(Map.of());
+        SecurityContextHolder.set(TokenConstants.REQUEST_CLIENT, "channel");
+        SecurityContextHolder.set(TokenConstants.DETAILS_ACCOUNT_ID, String.valueOf(ACCOUNT_ID));
         try {
             Page<SpuVO> result = spuDomain.querySpuPage(new SpuQuery());
 

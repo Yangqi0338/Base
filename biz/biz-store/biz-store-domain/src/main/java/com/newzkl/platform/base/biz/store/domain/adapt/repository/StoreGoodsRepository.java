@@ -29,6 +29,39 @@ public interface StoreGoodsRepository {
     void batchUpdateStoreGoods(List<StoreGoodsDTO> storeGoodsList);
 
     /**
+     * 原子累加门店 SPU 铺货行销量
+     *
+     * <p>只增不减, 退款不处理; 目标行限定 {@code data_type = SPU}; {@code delta <= 0} 不执行</p>
+     *
+     * @param storeId 门店主键
+     * @param spuId   SPU 主键
+     * @param delta   本次累加数量
+     * @return 命中行数
+     */
+    int increaseSellNum(Long storeId, Long spuId, int delta);
+
+    /**
+     * 原子累加门店 SKU 铺货行销量
+     *
+     * <p>只增不减, 退款不处理; 目标行限定 {@code data_type = SKU}; {@code delta <= 0} 不执行</p>
+     *
+     * @param storeId 门店主键
+     * @param skuId   SKU 主键
+     * @param delta   本次累加数量
+     * @return 命中行数
+     */
+    int increaseSkuSellNum(Long storeId, Long skuId, int delta);
+
+    /**
+     * 按渠道商批量汇总 SPU 销量
+     *
+     * @param channelId 渠道商账号ID
+     * @param spuIds    SPU 主键集合
+     * @return spuId → 店铺行销量合计; 无命中不落键
+     */
+    Map<Long, Integer> sumSellNumBySpu(Long channelId, List<Long> spuIds);
+
+    /**
      * 查询铺货列表
      */
     Page<StoreGoodsDTO> page(StoreGoodsQuery query);

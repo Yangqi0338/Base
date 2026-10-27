@@ -56,6 +56,15 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
     }
 
     @Override
+    public Map<Long, Integer> queryChannelSpuSellNum(ChannelGoodsRpcQuery query) {
+        if (query == null) {
+            return new HashMap<>();
+        }
+        Map<Long, Integer> sellNumMap = storeGoodsDomain.channelSpuSellNum(query.getChannelId(), query.getSpuIdList());
+        return sellNumMap == null ? new HashMap<>() : sellNumMap;
+    }
+
+    @Override
     public List<StoreGoodsDetailRpcVO> listByIdList(StoreGoodsIdsRpcQuery rpcQuery) {
         List<Long> idList = rpcQuery.getIdList();
         if (CollUtil.isEmpty(idList)) {

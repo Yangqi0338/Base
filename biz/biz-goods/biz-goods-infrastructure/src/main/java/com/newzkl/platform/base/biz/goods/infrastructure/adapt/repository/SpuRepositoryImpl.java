@@ -93,6 +93,16 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
     }
 
     @Override
+    public int increaseSellNum(Long spuId, int delta) {
+        if (spuId == null || delta <= 0) {
+            return 0;
+        }
+        return spuDAO.update(null, Wrappers.<SpuDO>lambdaUpdate()
+                .eq(SpuDO::getId, spuId)
+                .setSql("sell_num = IFNULL(sell_num, 0) + " + delta));
+    }
+
+    @Override
     public int spuAuditStateEdit(SpuDTO spu, List<AuditEnum.State> expectAuditStateList, boolean clearLastRefuseReason) {
         SpuDO spuDO = toDO(spu);
         spuDO.preUpdate();

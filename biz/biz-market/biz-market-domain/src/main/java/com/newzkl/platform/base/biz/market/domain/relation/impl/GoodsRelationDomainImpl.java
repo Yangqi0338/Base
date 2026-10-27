@@ -13,7 +13,6 @@ import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.ddd.model.constant.SpuErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
-import com.newzkl.platform.base.common.ddd.spi.GoodsSalesProvider;
 import com.newzkl.platform.base.biz.market.domain.relation.GoodsRelationDomain;
 import com.newzkl.platform.base.biz.market.model.dto.relation.ChannelSelectionScopeDTO;
 import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsDistributionDTO;
@@ -38,7 +37,6 @@ import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -68,9 +66,6 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
     private final StoreGoodsApi storeGoodsApi;
     private final FinanceApi financeApi;
     private final GoodsApi goodsApi;
-
-    /** 商品销量提供方(反向扩展点): 未装配时跳过销量回填 */
-    private final ObjectProvider<GoodsSalesProvider> goodsSalesProvider;
 
     /**
      * 升序排序方向字面量
@@ -180,8 +175,6 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
 
         // 批量回填选品标记
         fillChoose(spuPage.getRecords(), channelId);
-        // 批量回填销量(平台口径, 与渠道商无关)
-        fillSellNum(spuPage.getRecords());
         return spuPage;
     }
 
@@ -228,48 +221,6 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
         return SpuQuery.SpuSortType.SUPPLIER_PRICE.getCode().equals(NumberUtil.parseInt(sortCode))
                 ? ASC_SORT_MODE
                 : DESC_SORT_MODE;
-    }
-
-    /**
-     * 回填选品列表销量
-     *
-     * <p>销量事实由外部能力模块(商品销量提供方)承载, 本域按"本页商品"一次批量取数: 平台口径不区分售卖主体。
-     * 未装配实现或取数异常时保持原值(不伪装成 0), 只有确实无成交才落 0</p>
-     *
-     * @param voList 当前页选品列表
-     */
-    private void fillSellNum(List<GoodsRelationListVO> voList) {
-        if (CollUtil.isEmpty(voList)) {
-            return;
-        }
-        GoodsSalesProvider provider = goodsSalesProvider.getIfAvailable();
-        if (provider == null) {
-            log.warn("[market][selection] 商品销量提供方未装配, 跳过选品列表销量回填");
-            return;
-        }
-        List<Long> spuIds = voList.stream()
-                .map(GoodsRelationListVO::getGoodsId)
-                .filter(Objects::nonNull)
-                .distinct()
-                .collect(Collectors.toList());
-        if (CollUtil.isEmpty(spuIds)) {
-            return;
-        }
-        Map<Long, Integer> sellNumMap;
-        try {
-            sellNumMap = provider.queryGoodsSales(spuIds);
-        } catch (Exception e) {
-            log.error("[market][selection] 选品列表销量取数失败, 保持原值: spuCount={}", spuIds.size(), e);
-            return;
-        }
-        if (sellNumMap == null) {
-            return;
-        }
-        voList.forEach(vo -> {
-            if (vo.getGoodsId() != null) {
-                vo.setSellNum(sellNumMap.getOrDefault(vo.getGoodsId(), 0));
-            }
-        });
     }
 
     /**

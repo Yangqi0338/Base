@@ -34,6 +34,7 @@ import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.domain.utils.COrderStateMachine;
 import com.newzkl.platform.base.common.ddd.facade.ApiSkuVO;
+import com.newzkl.platform.base.common.ddd.facade.SkuOrderMessageVO;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
@@ -307,6 +308,22 @@ public class OrderFacadeImpl implements OrderFacade {
         Map<Long, Long> collect = orderDomain.orderPage(orderQuery).getRecords().stream()
                 .collect(CommonUtil.toMap(OrderVO::getId, OrderVO::getChannelId));
         return new HashMap<>(collect);
+    }
+
+    @Override
+    public List<SkuOrderMessageVO> listSkuOrderMessages(OrderIdRpcQuery rpcQuery) {
+        if (rpcQuery == null || CollUtil.isEmpty(rpcQuery.getOrderIdList())) {
+            return new ArrayList<>();
+        }
+        OrderQuery orderQuery = new OrderQuery();
+        orderQuery.setOrderIdList(rpcQuery.getOrderIdList());
+        OrderRes orderRes = orderDomain.orderAggVO(orderQuery);
+        if (orderRes == null || CollUtil.isEmpty(orderRes.getSkuOrderList())) {
+            return new ArrayList<>();
+        }
+        return orderRes.getSkuOrderList().stream()
+                .map(skuOrder -> TransferUtils.transfer(skuOrder, SkuOrderMessageVO.class))
+                .collect(Collectors.toList());
     }
 
     @Override

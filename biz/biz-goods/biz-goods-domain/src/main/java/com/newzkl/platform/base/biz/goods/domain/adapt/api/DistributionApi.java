@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.goods.domain.adapt.api;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 选品跨服务出站端口 (outbound port)
@@ -34,5 +35,14 @@ public interface DistributionApi {
      * 已铺货商品id列表
      */
     List<Long> getDistributedGoodsIdList(Long channelId);
+
+    /**
+     * 按渠道商汇总 SPU 店铺行销量
+     *
+     * @param channelId 渠道商账号ID
+     * @param spuIds    SPU 主键集合
+     * @return spuId → 销量合计; 无命中不落键
+     */
+    Map<Long, Integer> channelSpuSellNum(Long channelId, List<Long> spuIds);
 
 }

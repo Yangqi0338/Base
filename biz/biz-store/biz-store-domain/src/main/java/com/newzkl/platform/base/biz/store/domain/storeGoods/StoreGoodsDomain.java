@@ -9,9 +9,11 @@ import com.newzkl.platform.base.biz.store.model.req.StoreGoodsUpdateAggReq;
 import com.newzkl.platform.base.biz.store.model.req.GoodsStateAlterReq;
 import com.newzkl.platform.base.biz.store.model.res.DistributionGoodsDetailRes;
 import com.newzkl.platform.base.biz.store.model.vo.*;
+import com.newzkl.platform.base.common.ddd.facade.SkuOrderMessageVO;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * @author niu
@@ -24,6 +26,24 @@ public interface StoreGoodsDomain {
      * 上下架通知
      */
     void upDownEvent(SpuEnum.State enable, List<Long> spuIdList);
+
+    /**
+     * 按支付成功订单商品行累加店铺行销量
+     *
+     * <p>按 (storeId, spuId) 聚合有效商品数量, 只增不减; 退款不处理</p>
+     *
+     * @param skuOrderList 订单商品行
+     */
+    void increaseSellNum(List<SkuOrderMessageVO> skuOrderList);
+
+    /**
+     * 按渠道商汇总 SPU 销量
+     *
+     * @param channelId 渠道商账号ID
+     * @param spuIds    SPU 主键集合
+     * @return spuId → 店铺行销量合计; 入参为空返回空 Map
+     */
+    Map<Long, Integer> channelSpuSellNum(Long channelId, List<Long> spuIds);
 
     /**
      * 按 SPU 主数据刷新门店铺货快照
