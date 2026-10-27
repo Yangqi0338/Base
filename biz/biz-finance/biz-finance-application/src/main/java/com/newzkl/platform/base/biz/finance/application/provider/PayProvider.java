@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.finance.application.provider;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.NumberUtil;
 import com.newzkl.platform.base.biz.finance.application.pay.service.CashPayService;
@@ -75,9 +76,7 @@ public class PayProvider implements PayFacade {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public BalancePayResult balancePay(BalancePayReq req) {
-        if (req.getPurseType() == null) {
-            throw new PlatformException(BaseErrorCode.PARAM, "扣款科目不能为空");
-        }
+        ThrowsException.isTrue(req.getPurseType() == null, BaseErrorCode.PARAM, "扣款科目不能为空");
         // 定义接口返回对象，返回支付状态
         BalancePayResult balancePayResult = new BalancePayResult();
         // 扣减账户余额 支付金额+服务费

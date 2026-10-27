@@ -27,16 +27,13 @@ public interface SupplierClientDomain {
     Long supplierCustomSave(SupplierCustomSaveReq req);
 
     /**
-     * 供应商修改
-     *
-     * <p>{@code username} 已随建模收敛到 account 表, 命中时先落账号侧再写 supplier 行,
-     * 同事务保证两表一致</p>
-     *
-     * @param id              供应商账号ID (与 supplier 主键同值)
-     * @param supplierEditReq 供应商修改入参
-     * @return 影响行数
-     * @ext 主数据 supplier, 副数据 account(单副, 副数据不再向下关联)
-     */
+ * 供应商修改
+ *
+ * @param id              供应商账号ID (与 supplier 主键同值)
+ * @param supplierEditReq 供应商修改入参
+ * @return 影响行数
+ * @ext 主数据 supplier / 副数据 account
+ */
     int supplierEdit(Long id, SupplierReq supplierEditReq);
 
     void supplierEdit(List<EditColumnVO> editColumnList, Long id);
@@ -54,27 +51,21 @@ public interface SupplierClientDomain {
     SupplierVO supplier(Long supplierId);
 
     /**
-     * 供应商纯净详情
-     *
-     * <p>只查 supplier 一张表, 相比 {@link #supplierDetail} 少一次 account 查询。
-     * 适用于校验入驻/审核状态、取账期与保证金配置等只需自有列的场景</p>
-     *
-     * @param supplierId 供应商账号ID
-     * @return 供应商纯净视图
-     * @ext 主数据 supplier (无副数据)
-     */
+ * 供应商纯净详情
+ *
+ * @param supplierId 供应商账号ID
+ * @return 供应商纯净视图
+ * @ext 主数据 supplier (无副数据)
+ */
     SupplierDTO supplierBase(Long supplierId);
 
     /**
-     * 供应商聚合详情
-     *
-     * <p>主数据 supplier 由 assembler 搬列, 副数据 account 逐字段显式填充</p>
-     *
-     * @param supplierId 供应商账号ID
-     * @return 供应商聚合视图
-     * @ext 主数据 supplier, 副数据 account(单副, 副数据不再向下关联)。与
-     *      {@code AccountController.identityDetail} 的「主 account / 副身份」方向相反, 两者不可互相替代
-     */
+ * 供应商聚合详情
+ *
+ * @param supplierId 供应商账号ID
+ * @return 供应商聚合视图
+ * @ext 主数据 supplier / 副数据 account
+ */
     SupplierRes supplierDetail(Long supplierId);
 
     /**
@@ -101,13 +92,10 @@ public interface SupplierClientDomain {
     void auditFail(Long accountId, String lastRefuseReason);
 
     /**
-     * 保证金流水提交后置供应商保证金审核中
-     *
-     * <p>与 {@code supplierSubmitAudit} 同族: 供应商提交保证金流水单后同事务回写主数据审核态,
-     * 供前端展示"保证金审核中"。审核终态由 promisePayAuditSuccess / promisePayAuditFail 落</p>
-     *
-     * @param accountId 供应商账号ID
-     */
+ * 保证金流水提交后置供应商保证金审核中
+ *
+ * @param accountId 供应商账号ID
+ */
     void promisePaySubmitAudit(Long accountId);
 
     /**
@@ -139,14 +127,11 @@ public interface SupplierClientDomain {
     Page<SupplierRes> supplierPage(SupplierQuery supplierQuery);
 
     /**
-     * 供应商审核分页
-     *
-     * <p>审核列表专用瘦出参: 仅透出审核决策必需字段, companyInfo 为
-     * {@link CompanyInfoVO} 结构对象, 去掉销量/结算等分析类冗余</p>
-     *
-     * @param supplierQuery 供应商查询条件
-     * @return 审核出参分页
-     */
+ * 供应商审核分页
+ *
+ * @param supplierQuery 供应商查询条件
+ * @return 审核出参分页
+ */
     Page<SupplierAuditRes> supplierAuditPage(SupplierQuery supplierQuery);
 
     /**
@@ -183,14 +168,10 @@ public interface SupplierClientDomain {
     void shouldPromisePayAmountSet(Long id, Money shouldPromisePayAmount, SupplierEnum.PromisePayConfig promisePayConfig);
 
     /**
-     * 追加供应商经营行业
-     *
-     * <p>与已有行业并集去重后整列回写。
-     * 供应商本人操作时行业数不得超过
-     * {@code SupplierEnum.MAX_INDUSTRY_NUM}, 平台角色不限。</p>
-     *
-     * @param id             供应商账号ID
-     * @param industryIdList 待追加的行业ID列表
-     */
+ * 追加供应商经营行业
+ *
+ * @param id             供应商账号ID
+ * @param industryIdList 待追加的行业ID列表
+ */
     void addIndustry(Long id, List<Long> industryIdList);
 }

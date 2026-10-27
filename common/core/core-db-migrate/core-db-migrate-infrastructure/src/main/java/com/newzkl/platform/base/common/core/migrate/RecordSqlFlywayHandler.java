@@ -47,11 +47,7 @@ import java.util.zip.CRC32;
 
 /**
  * 自定义 AutoTable SQL 记录处理器，以 Flyway 格式生成 SQL 文件
- * <p>
- * 版本号来自 starter 的 application.yml 中 {@code app.revision}（由 Maven 资源 filtering 把
- * {@code @project.version@} 替换为 ${revision} 实值）。IDE 触发 process-resources 即生效，
- * 无需运行 spring-boot-maven-plugin build-info goal。
- * </p>
+ *
  * @ext V{版本}__{描述}.sql
  */
 @Component
@@ -204,13 +200,9 @@ public class RecordSqlFlywayHandler extends RecordSqlFileHandler {
     }
 
     /**
-     * 解析 Maven 版本号
-     * <p>
-     * 优先取 {@code @Value} 注入值（starter application.yml 中
-     * {@code @project.version@} 经 Maven 资源 filtering 替换为实值，对应 ${revision}）。
-     * 注入失败或为空时回退到 AutoTable 配置中的 version。
-     * </p>
-     * @ext "${app.revision}"
+     * 解析版本号
+     *
+     * @ext 应用版本号
      * @param defaultVersion 兜底版本号
      * @return 版本号字符串
      */

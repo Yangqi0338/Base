@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.finance.action.controller;
 
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 import com.newzkl.platform.base.biz.finance.application.pay.service.CashPayService;
@@ -79,10 +81,8 @@ public class PayOrderController {
         assertRechargeAmountInRange(EarningsEnum.ConsumeType.RECHARGE, money);
         // 渠道商字典最小充值阈值 (旧行为沿用 minimumWithdrawalAmount)
         ChannelConfigVO channelConfig = accountPurseConfigDomain.defaultChannelConfig();
-        if (channelConfig != null && channelConfig.getMinimumWithdrawalAmount() != null
-                && channelConfig.getMinimumWithdrawalAmount().greaterThan(money)) {
-            throw new PlatformException(FinanceErrorCode.LESS_THAN_MINIMUM_RECHARGE_AMOUNT);
-        }
+        ThrowsException.isTrue(channelConfig != null && channelConfig.getMinimumWithdrawalAmount() != null
+                && channelConfig.getMinimumWithdrawalAmount().greaterThan(money), FinanceErrorCode.LESS_THAN_MINIMUM_RECHARGE_AMOUNT);
 
         OrderPayReq orderPayReq = buildOrderPayReq(EarningsEnum.ConsumeType.RECHARGE, money, payType);
         RechargeOrderInfo orderInfo = new RechargeOrderInfo();
@@ -124,7 +124,7 @@ public class PayOrderController {
      *
      * @param consumeType 充值消费类型
      * @param money       充值金额
-     * @throws PlatformException 越界抛 RECHARGE_AMOUNT_OUT_OF_RANGE
+     * @throws BusinessException 越界抛 RECHARGE_AMOUNT_OUT_OF_RANGE
      */
     private void assertRechargeAmountInRange(EarningsEnum.ConsumeType consumeType, Money money) {
         OrderConfigVO orderConfig = dictApi.queryOrderConfig();

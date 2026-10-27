@@ -121,9 +121,7 @@ public class OrderFacadeImpl implements OrderFacade {
         orderQuery.setOutOrderNo(confirmReq.getOutOrderNo());
         orderQuery.resetQuerySingle();
         OrderVO order =  CollUtil.getFirst(queryService.orderVOList(orderQuery).getRecords());
-        if(order == null){
-            ThrowsException.exception(BaseErrorCode.PARAM, "外部订单号错误");
-        }
+        ThrowsException.isTrue(order == null, BaseErrorCode.PARAM, "外部订单号错误");
         //查询SKU订单ID
         SkuOrderQuery skuOrderQuery = new SkuOrderQuery();
         skuOrderQuery.setOrderNo(order.getOrderNo());
@@ -171,9 +169,7 @@ public class OrderFacadeImpl implements OrderFacade {
         OrderQuery orderQuery = new OrderQuery();
         orderQuery.setOutOrderNoList(outOrderNoList);
         List<String> orderNoList = queryService.orderNoList(orderQuery);
-        if(ObjectUtil.isEmpty(orderNoList)){
-            ThrowsException.exception(BaseErrorCode.PARAM, "外部订单号错误");
-        }
+        ThrowsException.isTrue(ObjectUtil.isEmpty(orderNoList), BaseErrorCode.PARAM, "外部订单号错误");
         return queryService.accountOrderState(accountId, orderNoList);
     }
 
@@ -216,9 +212,6 @@ public class OrderFacadeImpl implements OrderFacade {
 
     /**
      * 会订货订单状态回调处理
-     *
-     * <p>流程: 解析外部订单号 → 查订单 → 三方状态码映射 → 状态机校验转换 →
-     * (到货态)按包裹外部SKU反查内部SKU发货。</p>
      *
      * @param callbackRequest 回调请求参数 (含外部订单号 + 三方状态码 + 包裹列表)
      * @return 处理成功返回 {@code true}, 否则 {@code false}

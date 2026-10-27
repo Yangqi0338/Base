@@ -12,7 +12,7 @@ import lombok.Data;
  * 登录请求参数
  *
  * @author muc_fang
- * @date 2024/2/22 11:22
+ * @date 
  */
 @Data
 public class LoginReq {
@@ -50,6 +50,11 @@ public class LoginReq {
      * PC 端不传, 不触发微信绑定。</p>
      */
     private String wxCode;
+
+    /**
+     * 邀请码
+     */
+    private String yqm;
 
     /**
      * 校验密码登录时密码是否为空

@@ -136,9 +136,7 @@ public class RefundController {
     @ApiPending
     public PlatformResult<Void> platformExecute(@Validated @RequestBody RefundCmd.PlatformExecute platformExecute) {
         // @FuncPermission 全局未生效, 裁决涉及资金, 显式限定平台管理端
-        if (AccountEnum.Client.ADMIN != SecurityUtils.getClient()) {
-            ThrowsException.exception(BaseErrorCode.NOT_SERVICE);
-        }
+        ThrowsException.isTrue(AccountEnum.Client.ADMIN != SecurityUtils.getClient(), BaseErrorCode.NOT_SERVICE);
         refundService.platformAudit(platformExecute.getRefundId(),
                 Integer.valueOf(1).equals(platformExecute.getExecute()), platformExecute.getReason());
         return PlatformResult.success();

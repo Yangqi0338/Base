@@ -18,11 +18,6 @@ import java.util.stream.Collectors;
 /**
  * 账号权限派生重算
  *
- * <p>account → ACCOUNT_ROLE → role → ROLE_PERMISSION → permission, 重建 ACCOUNT_PERMISSION 派生表并驱逐 Redis 缓存,
- * 软删权限由 @TableLogic 自动过滤, 无需手工判 deleted。</p>
- *
- * <p>端隔离: 派生关系与 Redis 缓存 key 均带 client, 保证各端账号权限互不串扰</p>
- *
  * @author KC
  */
 @Slf4j

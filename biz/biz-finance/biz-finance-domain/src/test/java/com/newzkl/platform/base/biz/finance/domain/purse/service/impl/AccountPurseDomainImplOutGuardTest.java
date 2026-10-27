@@ -4,7 +4,7 @@ import com.newzkl.platform.base.biz.finance.domain.adapt.repository.AccountPurse
 import com.newzkl.platform.base.biz.finance.model.assembler.AccountPurseAlterRecordAssembler;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordReq;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseAlterRecordVO;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import org.junit.jupiter.api.DisplayName;
@@ -43,7 +43,7 @@ class AccountPurseDomainImplOutGuardTest {
         when(accountPurseRepository.subAccountPurseAmount(any(), any(), anyBoolean(), anyBoolean(), anyBoolean())).thenReturn(1);
         AccountPurseDomainImpl domain = new AccountPurseDomainImpl(accountPurseRepository, accountPurseAlterRecordAssembler);
 
-        assertThrows(PlatformException.class, () -> domain.subAmount(req(PurseEnum.Type.PURCHASE)));
+        assertThrows(BusinessException.class, () -> domain.subAmount(req(PurseEnum.Type.PURCHASE)));
         verify(accountPurseRepository, never()).saveAccountPurseAlterRecord(anyList());
     }
 
@@ -74,7 +74,7 @@ class AccountPurseDomainImplOutGuardTest {
         when(accountPurseRepository.subAccountPurseAmount(any(), any(), anyBoolean(), anyBoolean(), anyBoolean())).thenReturn(0);
         AccountPurseDomainImpl domain = new AccountPurseDomainImpl(accountPurseRepository, accountPurseAlterRecordAssembler);
 
-        assertThrows(PlatformException.class, () -> domain.subAmount(req(PurseEnum.Type.MARKETING)));
+        assertThrows(BusinessException.class, () -> domain.subAmount(req(PurseEnum.Type.MARKETING)));
     }
 
     @Test

@@ -49,9 +49,7 @@ public class VideoDomainImpl implements VideoDomain {
     @Transactional(rollbackFor = Exception.class)
     public void createVideo(VideoReq req) {
         // 检查分类是否存在
-        if (videoCategoryRepository.getById(req.getCategoryId()) == null) {
-            ThrowsException.exception(BaseErrorCode.NODATA, "分类");
-        }
+        ThrowsException.isTrue(videoCategoryRepository.getById(req.getCategoryId()) == null, BaseErrorCode.NODATA, "分类");
 
         videoRepository.save(req);
 
@@ -129,13 +127,11 @@ public class VideoDomainImpl implements VideoDomain {
 
     @Override
     public List<VideoRes> getVideoList(VideoQuery query) {
-        // 旧 domain 层角色可见性判断(MEMBER 仅看 isVisible=1) 与出参转换下沉至仓储, 见 listVideoResForMember
         List<VideoRes> result = videoRepository.listVideoResForMember(query);
         if (CollUtil.isEmpty(result)) {
             return result;
         }
 
-        // 填充发布人昵称头像(参考 getVideoPage, 旧 fillIssuerNickname)
         Map<Long, AccountGroupVO> accountMap = listAccountMap(result.stream()
                 .map(VideoRes::getIssuerId)
                 .distinct()
@@ -152,14 +148,12 @@ public class VideoDomainImpl implements VideoDomain {
 
     @Override
     public VideoRes getVideoById(Long id) {
-        // 旧 domain 层角色可见性校验下沉至仓储 getVideoByIdForView
         VideoDTO videoDTO = videoRepository.getVideoByIdForView(id);
         VideoRes videoRes = BeanUtil.copyProperties(videoDTO, VideoRes.class);
         VideoCategory category = videoCategoryRepository.getById(videoRes.getCategoryId());
         if (category != null) {
             videoRes.setCategoryName(category.getName());
         }
-        // 填充发布人昵称头像(参考 getVideoPage, 旧 fillIssuerNicknameSingle)
         if (videoRes.getIssuerId() != null) {
             Map<Long, AccountGroupVO> accountMap = listAccountMap(Collections.singletonList(videoRes.getIssuerId()));
             AccountGroupVO accountGroupVO = accountMap.get(videoRes.getIssuerId());
@@ -234,7 +228,6 @@ public class VideoDomainImpl implements VideoDomain {
             return new Page<>();
         }
 
-        // 经用户域 facade 取当前用户关注的人的ID集合, 空集合时跳过视频查询
         Set<Long> followedIds = interactionApi.batchIsFollowed(currentUserId);
         if (CollUtil.isEmpty(followedIds)) {
             return new Page<>();
@@ -251,7 +244,6 @@ public class VideoDomainImpl implements VideoDomain {
 
     @Override
     public List<VideoRes> likeVideoList(VideoPageQuery query) {
-        // 仓储层已跨域降级返回空列表(依赖 IInteractionFacade 取用户点赞记录)
         return videoRepository.likeVideoList(query);
     }
 
@@ -259,7 +251,6 @@ public class VideoDomainImpl implements VideoDomain {
     public List<VideoRes> userIssueVideoList(VideoPageQuery query) {
         List<VideoRes> list = videoRepository.userIssueVideoList(query);
         if (CollUtil.isNotEmpty(list)) {
-            // 填充发布人昵称头像(参考 getVideoPage, 旧 fillIssuerNickname)
             Map<Long, AccountGroupVO> accountMap = listAccountMap(list.stream()
                     .map(VideoRes::getIssuerId)
                     .distinct()
@@ -272,8 +263,6 @@ public class VideoDomainImpl implements VideoDomain {
                 }
             });
         }
-        // TODO[cross-domain]: 旧此处 fillFollowAndLikeStatus 填关注/点赞状态,
-        // 依赖 IUserFollowFacade/IInteractionFacade, Base 无对应 facade, 暂不填充。
         return list;
     }
 

@@ -11,13 +11,8 @@ import java.time.LocalDateTime;
 /**
  * 会员聚合视图
  *
- * <p>{@code GET /account/member/detail} 详情出参。字段按来源分三区排列: 主数据 member 自有列
- * (继承 {@link MemberDTO})、副数据 account 列、暂无数据源的统计字段。只需会员自有列时
- * 改走 {@code GET /account/member/base}(出参 {@link MemberDTO}), 少一次 account 查询</p>
- *
  * @author fang
- * @ext 主数据 member, 副数据 account(单副, 副数据不再向下关联)。与
- *      {@code AccountController.identityDetail} 的「主 account / 副身份」方向相反, 两者不可互相替代
+ * @ext 主数据 member / 副数据 account
  */
 @Data
 public class MemberRes extends MemberDTO {

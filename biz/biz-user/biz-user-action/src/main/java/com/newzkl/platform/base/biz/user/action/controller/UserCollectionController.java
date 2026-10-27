@@ -25,7 +25,7 @@ import java.util.List;
  * 用户-收藏
  *
  * <p>入参兼容: {@code storeGoodsId} 收 {@code @JsonAlias("storeDistributionId")},
- * 兼容旧契约与 mmt-app 现役字段名。</p>
+ * 兼容多端现役字段名。</p>
  *
  * @author KC
  */

@@ -6,6 +6,8 @@ import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.util.List;
+
 /**
  * 品牌
  *
@@ -29,12 +31,10 @@ public class BrandReq extends BaseReq {
     @NotBlank
     private String logo;
     /**
-     * 状态
+     * 已绑定的分类 ID 集合
+     *
+     * <p>bindBrand 走此字段整存整取; 品牌新增/编辑常规流程不传, 传 null 时
+     * updateById 按 NOT_NULL 策略忽略该列</p>
      */
-    private AuditEnum.ApprovalStatus state;
-
-    /**
-     * 分类id
-     */
-    private String categoryIdList;
+    private List<Long> categoryIdList;
 }

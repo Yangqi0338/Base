@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.finance.application.purse.service.impl;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.date.DateUtil;
 import com.newzkl.platform.base.biz.finance.application.purse.service.WithdrawService;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.AccountApi;
@@ -95,9 +96,7 @@ public class WithdrawServiceImpl implements WithdrawService {
         // 检查提现申请
         checkRollOutApply(req, channelConfigVO);
 
-        if (!req.getAmount().greaterThanZero()) {
-            throw new PlatformException(FinanceErrorCode.NOT_OPEN_ACCOUNT);
-        }
+        ThrowsException.isFalse(req.getAmount().greaterThanZero(), FinanceErrorCode.NOT_OPEN_ACCOUNT);
         // 根据角色code获取客户类型
         PurseEnum.User accountType = req.getAccountType();
         if (accountType == PurseEnum.User.SUPPLIER) {
@@ -148,9 +147,7 @@ public class WithdrawServiceImpl implements WithdrawService {
         if (req.getAccountType() == PurseEnum.User.CHANNEL &&
                 req.getPurseType() == PurseEnum.Type.GOODS_INCOME) {
             //校验最小提现金额
-            if (channelConfigVO.getMinimumWithdrawalAmount().greaterThan(req.getAmount())) {
-                throw new PlatformException(FinanceErrorCode.LESS_THAN_MINIMUM_WITHDRAWAL_AMOUNT);
-            }
+            ThrowsException.isTrue(channelConfigVO.getMinimumWithdrawalAmount().greaterThan(req.getAmount()), FinanceErrorCode.LESS_THAN_MINIMUM_WITHDRAWAL_AMOUNT);
 
             //查询当日提交的审核中或已通过的转出申请
             RollOutApplyQuery rollOutApplyReq = TransferUtils.transfer(req, RollOutApplyQuery::new);
@@ -165,9 +162,7 @@ public class WithdrawServiceImpl implements WithdrawService {
                     .mapToLong(v -> v.getApplyAmount().getCent())
                     .sum();
             //校验单日提现最高金额
-            if (channelConfigVO.getMaximumDailyWithdrawalAmount().getCent() < countApplyAmount) {
-                throw new PlatformException(FinanceErrorCode.GREATER_THAN_MAXIMUM_DAILY_WITHDRAWAL_AMOUNT);
-            }
+            ThrowsException.isTrue(channelConfigVO.getMaximumDailyWithdrawalAmount().getCent() < countApplyAmount, FinanceErrorCode.GREATER_THAN_MAXIMUM_DAILY_WITHDRAWAL_AMOUNT);
 
             //填充手续费,提现手续费比例单位为千分制整数，所以需要除以10得出单位为分的手续费
             req.setHandlingFee(req.getAmount().multiply(channelConfigVO.getWithdrawalFee()).divide(10L));

@@ -53,9 +53,11 @@ import java.time.LocalDateTime;
 import java.util.*;
 
 /**
+ * 订单应用服务实现
+ *
  * @author muc_fang
- * @Description:
- * @date 2024/3/129:45
+ * @description: 订单应用服务实现
+ * @date
  */
 @Service
 @Slf4j
@@ -234,9 +236,7 @@ public class OrderServiceImpl implements OrderService {
         OrderRes orderRes = orderDomain.orderAggVO(orderNo);
         // 仅 C 端待付款订单可直接支付
         BizUtil.checkInState(Collections.singletonList(OrderEnum.State.MEMBER_WAIT_PAY.getCode()), orderRes.getOrderState().getCode(), OrderErrorCode.STATE_ERROR);
-        if (OrderEnum.OrderType.MEMBER != orderRes.getOrderType()) {
-            ThrowsException.exception(BaseErrorCode.PARAM, "只有C端订单才能直接支付");
-        }
+        ThrowsException.isTrue(OrderEnum.OrderType.MEMBER != orderRes.getOrderType(), BaseErrorCode.PARAM, "只有C端订单才能直接支付");
         doMemberPaySuccess(orderRes);
     }
 
@@ -383,9 +383,7 @@ public class OrderServiceImpl implements OrderService {
     }
 
     static void ensureChannelOwnsOrder(OrderRes orderRes, Long channelId) {
-        if (!Objects.equals(orderRes.getChannelId(), channelId)) {
-            throw new PlatformException(BaseErrorCode.NO_AUTH);
-        }
+        ThrowsException.isFalse(Objects.equals(orderRes.getChannelId(), channelId), BaseErrorCode.NO_AUTH);
     }
 
     @Override
@@ -457,9 +455,7 @@ public class OrderServiceImpl implements OrderService {
         orderEdit.setPayTime(paidAt);
         orderRepository.orderSave(orderEdit);
         int count = orderRepository.batchUpdateOrderState(Arrays.asList(orderNo), OrderEnum.State.CHANNEL_WAIT_PAY, OrderEnum.State.SENDING, null);
-        if (count < 1) {
-            ThrowsException.exception(BaseErrorCode.REPEAT);
-        }
+        ThrowsException.isTrue(count < 1, BaseErrorCode.REPEAT);
 
         orderRepository.batchUpdateSkuOrderState(Arrays.asList(orderNo), OrderEnum.State.CHANNEL_WAIT_PAY, OrderEnum.State.SENDING);
         // 1、扣减库存
@@ -505,9 +501,7 @@ public class OrderServiceImpl implements OrderService {
     public void channelPaySuccess(OrderRes orderRes) {
         // 状态修改
         int count = orderRepository.batchUpdateOrderState(Collections.singletonList(orderRes.getOrderNo()), OrderEnum.State.CHANNEL_WAIT_PAY, OrderEnum.State.SENDING, orderRes.getOrderExt());
-        if (count < 1) {
-            ThrowsException.exception(BaseErrorCode.REPEAT);
-        }
+        ThrowsException.isTrue(count < 1, BaseErrorCode.REPEAT);
         orderRepository.batchUpdateSkuOrderState(Collections.singletonList(orderRes.getOrderNo()), null, OrderEnum.State.SENDING);
         // 结算节点: 支付成功建/更新待结算订单容器
         savePaidSettleNode(orderRes, LocalDateTime.now());

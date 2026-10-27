@@ -68,26 +68,6 @@ public class AuditEnum {
         private final String value;
     }
 
-    /**
-     * 审批状态枚举
-     */
-    @Getter
-    @AllArgsConstructor
-    public enum ApprovalStatus implements IEnum<String> {
-        /** 待审核 */
-        PENDING("PENDING", "待审核"),
-        /** 已通过 */
-        APPROVED("APPROVED", "已通过"),
-        /** 已拒绝 */
-        REJECTED("REJECTED", "已拒绝"),
-        ;
-
-        @EnumValue
-        @JsonValue
-        private final String code;
-        private final String value;
-    }
-
     @Getter
     @AllArgsConstructor
     public enum WithdrawSate implements IEnum<Integer> {

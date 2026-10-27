@@ -17,7 +17,7 @@ import lombok.Data;
 public class ChannelDO extends BaseDO {
     /**
      * 名称
-     * @ext 源 account.realname
+     * @ext 账号真实姓名
      */
     private String name;
     /**

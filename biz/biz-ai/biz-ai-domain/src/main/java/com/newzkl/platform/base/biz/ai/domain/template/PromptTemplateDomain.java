@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.ai.domain.template;
 
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.PromptTemplateRepository;
@@ -39,9 +41,7 @@ public class PromptTemplateDomain {
     @Transactional
     public Long save(PromptTemplateCreateReq req) {
         validate(req.getType(), req.getSceneCodes());
-        if (req.getSceneCodes().stream().distinct().count() != req.getSceneCodes().size()) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "AI 使用场景不可重复");
-        }
+        ThrowsException.isTrue(req.getSceneCodes().stream().distinct().count() != req.getSceneCodes().size(), BaseErrorCode.PARAM.getCode(), "AI 使用场景不可重复");
         PromptTemplateDTO template = PromptTemplateDTO.builder()
                 .id(req.getId())
                 .templateCode(req.getTemplateCode())
@@ -114,21 +114,17 @@ public class PromptTemplateDomain {
         AiEnum.ModelType expectedType = switch (type) {
             case IMAGE_PROMPT -> AiEnum.ModelType.IMAGE;
             case VIDEO_PROMPT -> AiEnum.ModelType.VIDEO;
-            default -> throw new PlatformException(BaseErrorCode.PARAM.getCode(), "不支持的提示词模板类型");
+            default -> throw new BusinessException(BaseErrorCode.PARAM.getCode(), "不支持的提示词模板类型");
         };
-        if (sceneCodes == null || sceneCodes.isEmpty()) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "至少关联一个 AI 使用场景");
-        }
+        ThrowsException.isTrue(sceneCodes == null || sceneCodes.isEmpty(), BaseErrorCode.PARAM.getCode(), "至少关联一个 AI 使用场景");
         for (String sceneCode : sceneCodes) {
             AiEnum.ModelSceneCode code;
             try {
                 code = AiEnum.ModelSceneCode.valueOf(sceneCode);
             } catch (IllegalArgumentException e) {
-                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "不支持的 AI 使用场景");
+                throw new BusinessException(BaseErrorCode.PARAM.getCode(), "不支持的 AI 使用场景");
             }
-            if (code.getModelType() != expectedType) {
-                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "提示词类型与 AI 使用场景不匹配");
-            }
+            ThrowsException.isTrue(code.getModelType() != expectedType, BaseErrorCode.PARAM.getCode(), "提示词类型与 AI 使用场景不匹配");
         }
     }
 }

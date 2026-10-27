@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.auth.action.aspect;
 
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.util.ArrayUtil;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
@@ -65,6 +67,6 @@ public class RoleLimitAspect {
                 return pjp.proceed();
             }
         }
-        throw new PlatformException(BaseErrorCode.NO_AUTH);
+        throw new BusinessException(BaseErrorCode.NO_AUTH);
     }
 }

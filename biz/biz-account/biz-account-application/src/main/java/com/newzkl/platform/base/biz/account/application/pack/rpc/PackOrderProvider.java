@@ -12,9 +12,6 @@ import org.springframework.stereotype.Component;
 /**
  * 入会礼包订单对外契约实现 (inbound provider)
  *
- * <p>{@link PackOrderFacade} 的 provider 侧实现, 落编排层。消费方 = biz-finance
- * 支付回调 (读订单要素 + 支付成功回写状态)。</p>
- *
  * @author KC
  */
 @Component

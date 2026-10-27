@@ -28,7 +28,7 @@ public interface StoreAccountDomain {
      * @param accountId
      * @return
      */
-    Long getDefultStoreId(Long accountId);
+    Long getDefaultStoreId(Long accountId);
 
     /**
      * 查询门店客户总数

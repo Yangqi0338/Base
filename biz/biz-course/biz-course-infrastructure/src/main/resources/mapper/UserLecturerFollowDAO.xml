@@ -1,9 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<!-- 迁移自 new-scm/scm-user UserLecturerFollowMapper.xml
-     适配: resultType 改 Base UserFollowRes; 表名列名以 Base DO 为准(del_flag 替代 is_deleted);
-           Base lecturer 表已冗余存 lecturerName/mainAccount 等, 无需 join channel/lecturer_category;
-           参数名 query 对齐 Base DAO 签名 -->
 <mapper namespace="com.newzkl.platform.base.biz.course.infrastructure.dao.UserLecturerFollowDAO">
 
     <select id="pageQueryFollowList" resultType="com.newzkl.platform.base.biz.course.model.follow.res.UserFollowRes">

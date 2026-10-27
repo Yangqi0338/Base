@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.auth.domain.service.impl;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.auth.domain.adapt.repository.PermissionRepository;
@@ -46,12 +47,8 @@ public class PermissionDomainImpl implements PermissionDomain {
     @Override
     public Long create(PermissionReq req) {
         AccountEnum.Client client = SecurityUtils.getClient();
-        if (req.getType() != PermissionEnum.Type.MENU) {
-            throw new PlatformException(BaseErrorCode.CUSTOM, "仅支持创建菜单权限");
-        }
-        if (permissionRepository.getByCode(client, req.getCode()) != null) {
-            throw new PlatformException(BaseErrorCode.EXIST_DATA, "权限 code");
-        }
+        ThrowsException.isTrue(req.getType() != PermissionEnum.Type.MENU, BaseErrorCode.CUSTOM, "仅支持创建菜单权限");
+        ThrowsException.isTrue(permissionRepository.getByCode(client, req.getCode()) != null, BaseErrorCode.EXIST_DATA, "权限 code");
         PermissionDTO dto = new PermissionDTO();
         dto.setClient(client);
         dto.setPid(req.getPid());
@@ -67,9 +64,7 @@ public class PermissionDomainImpl implements PermissionDomain {
     @Override
     public void update(PermissionReq req) {
         PermissionDTO existing = permissionRepository.getById(req.getId());
-        if (existing == null) {
-            throw new PlatformException(BaseErrorCode.NODATA, "权限");
-        }
+        ThrowsException.isNull(existing, BaseErrorCode.NODATA, "权限记录不存在");
         if (existing.getType() == PermissionEnum.Type.FUNC) {
             existing.setName(req.getName());
             existing.setSort(req.getSort());
@@ -90,9 +85,7 @@ public class PermissionDomainImpl implements PermissionDomain {
         if (existing == null) {
             return;
         }
-        if (existing.getType() == PermissionEnum.Type.FUNC) {
-            throw new PlatformException(BaseErrorCode.CUSTOM, "功能权限不可手工删除, 请通过同步");
-        }
+        ThrowsException.isTrue(existing.getType() == PermissionEnum.Type.FUNC, BaseErrorCode.CUSTOM, "功能权限不可手工删除, 请通过同步");
         permissionRepository.softDeleteByIds(List.of(id));
     }
 
@@ -168,9 +161,7 @@ public class PermissionDomainImpl implements PermissionDomain {
     @Transactional(rollbackFor = Exception.class)
     public int syncAccountsByPermission(Long permissionId) {
         AccountEnum.Client client = SecurityUtils.getClient();
-        if (permissionRepository.getById(permissionId) == null) {
-            throw new PlatformException(BaseErrorCode.NODATA, "权限");
-        }
+        ThrowsException.isTrue(permissionRepository.getById(permissionId) == null, BaseErrorCode.NODATA, "权限");
         List<String> roleCodes = relationRepository
                 .listByTarget(client, PermissionEnum.RelationType.ROLE_PERMISSION, List.of(String.valueOf(permissionId)))
                 .stream().map(PermissionRelationDTO::getSource).distinct().toList();

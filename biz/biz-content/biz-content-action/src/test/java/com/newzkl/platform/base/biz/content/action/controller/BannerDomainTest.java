@@ -7,7 +7,7 @@ import com.newzkl.platform.base.biz.content.model.banner.enums.BannerBizType;
 import com.newzkl.platform.base.biz.content.model.banner.enums.BannerJumpType;
 import com.newzkl.platform.base.biz.content.model.banner.req.BannerReq;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -45,7 +45,7 @@ class BannerDomainTest {
         when(bannerRepository.countEnabled(BannerBizType.LECTURER_COURSE, null)).thenReturn(5);
 
         assertThatThrownBy(() -> bannerDomain.createBanner(request(), 5))
-                .isInstanceOf(PlatformException.class)
+                .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("启用轮播图数量已达上限");
 
         verify(bannerRepository, never()).save(any());
@@ -69,7 +69,7 @@ class BannerDomainTest {
         when(bannerRepository.countEnabled(BannerBizType.LECTURER_COURSE, 9L)).thenReturn(5);
 
         assertThatThrownBy(() -> bannerDomain.updateBanner(req, 5))
-                .isInstanceOf(PlatformException.class)
+                .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("启用轮播图数量已达上限");
 
         verify(bannerRepository, never()).update(any());

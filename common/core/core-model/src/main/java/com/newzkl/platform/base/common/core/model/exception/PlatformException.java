@@ -6,11 +6,9 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
 /**
- * BASE
+ * 平台业务异常
  *
  * @Description: 定义终端异常类型
- * @Author: niu
- * @Date: 2022/4/6 13:27
  */
 @NoArgsConstructor
 @AllArgsConstructor

@@ -15,7 +15,7 @@ import com.newzkl.platform.base.biz.account.model.level.vo.PackCondition;
 import com.newzkl.platform.base.biz.account.model.level.vo.PermissionVO;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.LevelRpcVO;
 import com.newzkl.platform.base.common.ddd.facade.PackGoodsInfo;
@@ -134,8 +134,8 @@ class LevelDomainImplTest {
         LevelReq req = validReq();
         req.setCondition(null);
 
-        PlatformException ex = assertThrows(PlatformException.class, () -> levelDomain.save(req));
-        assertEquals(BaseErrorCode.PARAM.getCode().toString(), ex.getCode());
+        BusinessException ex = assertThrows(BusinessException.class, () -> levelDomain.save(req));
+        assertEquals(BaseErrorCode.PARAM.getCode(), ex.getCode());
         verify(levelRepository, never()).save(any());
     }
 
@@ -145,8 +145,8 @@ class LevelDomainImplTest {
         LevelReq req = validReq();
         req.getCondition().setPack(null);
 
-        PlatformException ex = assertThrows(PlatformException.class, () -> levelDomain.save(req));
-        assertEquals(BaseErrorCode.PARAM.getCode().toString(), ex.getCode());
+        BusinessException ex = assertThrows(BusinessException.class, () -> levelDomain.save(req));
+        assertEquals(BaseErrorCode.PARAM.getCode(), ex.getCode());
         verify(levelRepository, never()).save(any());
     }
 
@@ -157,8 +157,8 @@ class LevelDomainImplTest {
         req.getPermission().getDirectConfig().setDirectPackType(1);
         req.getPermission().getDirectConfig().setDirectPack(List.of(0.1D));
 
-        PlatformException ex = assertThrows(PlatformException.class, () -> levelDomain.save(req));
-        assertEquals(BaseErrorCode.PARAM.getCode().toString(), ex.getCode());
+        BusinessException ex = assertThrows(BusinessException.class, () -> levelDomain.save(req));
+        assertEquals(BaseErrorCode.PARAM.getCode(), ex.getCode());
         verify(levelRepository, never()).save(any());
     }
 
@@ -167,8 +167,8 @@ class LevelDomainImplTest {
     void updateShouldRejectWhenIdAbsent() {
         LevelReq req = validReq();
 
-        PlatformException ex = assertThrows(PlatformException.class, () -> levelDomain.update(req));
-        assertEquals(BaseErrorCode.NODATA.getCode().toString(), ex.getCode());
+        BusinessException ex = assertThrows(BusinessException.class, () -> levelDomain.update(req));
+        assertEquals(BaseErrorCode.NODATA.getCode(), ex.getCode());
         verify(levelRepository, never()).save(any());
     }
 

@@ -25,7 +25,7 @@ public class ChannelReq extends BaseReq {
     private ChannelEnum.State state;
     /**
      * 渠道商名称 (查询)
-     * @ext 来源列 channel_name
+     * @ext 渠道名称
      */
     private String name;
     /**

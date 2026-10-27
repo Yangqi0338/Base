@@ -7,7 +7,7 @@ import java.io.Serializable;
 /**
  * @author muc_fang
  * @Description:
- * @date 2024/4/715:31
+ 
  */
 @Data
 public class OrderMemberVO implements Serializable {

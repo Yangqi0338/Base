@@ -7,7 +7,7 @@ import com.newzkl.platform.base.biz.goods.model.goods.req.report.ReportReq;
 import com.newzkl.platform.base.biz.goods.model.goods.res.report.ReportRes;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.report.ReportVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuSimpleVO;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -72,7 +72,7 @@ class ReportDomainImplTest {
         when(repository.report(3L)).thenReturn(null);
 
         assertThatThrownBy(() -> reportDomain.detail(3L))
-                .isInstanceOf(PlatformException.class);
+                .isInstanceOf(BusinessException.class);
     }
 
     @Test
@@ -95,7 +95,7 @@ class ReportDomainImplTest {
         when(repository.countByQuery(any(ReportQuery.class))).thenReturn(0);
 
         assertThatThrownBy(() -> reportDomain.edit(req))
-                .isInstanceOf(PlatformException.class);
+                .isInstanceOf(BusinessException.class);
         verify(repository, never()).updateByQuery(any(), any());
     }
 

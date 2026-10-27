@@ -29,7 +29,7 @@ public class WxApiImpl implements WxApi {
 
     @Override
     public WxSessionDTO code2Session(String wxCode) {
-        ThrowsException.isBlank(wxCode, "微信登录凭证");
+        ThrowsException.isBlank(wxCode, "微信登录凭证不能为空");
         try (HttpResponse response = HttpRequest.get(CODE2SESSION_URL)
                 .form("appid", HuiFuProperties.wxAppId)
                 .form("secret", HuiFuProperties.wxAppSecret)
@@ -45,9 +45,7 @@ public class WxApiImpl implements WxApi {
                 ThrowsException.exception(BaseErrorCode.REMOTE, "微信授权失败: " + json.getStr("errmsg"));
             }
             String openId = json.getStr("openid");
-            if (StrUtil.isBlank(openId)) {
-                ThrowsException.exception(BaseErrorCode.REMOTE, "微信授权失败: openId 为空");
-            }
+            ThrowsException.isTrue(StrUtil.isBlank(openId), BaseErrorCode.REMOTE, "微信授权失败: openId 为空");
             WxSessionDTO dto = new WxSessionDTO();
             dto.setOpenId(openId);
             dto.setUnionId(json.getStr("unionid"));

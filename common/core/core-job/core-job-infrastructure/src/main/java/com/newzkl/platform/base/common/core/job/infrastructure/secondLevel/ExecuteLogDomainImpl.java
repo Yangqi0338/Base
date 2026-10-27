@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.common.core.job.infrastructure.secondLevel;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.common.core.job.domain.secondLevel.ExecuteLogDomain;
 import com.newzkl.platform.base.common.core.job.domain.secondLevel.ExecuteLogRepository;
@@ -70,12 +71,8 @@ public class ExecuteLogDomainImpl implements ExecuteLogDomain {
     @Override
     public boolean skip(Long id, String msg, Long operatorId) {
         ExecuteLogDTO dto = executeLogRepository.getById(id);
-        if (dto == null) {
-            throw new PlatformException(BaseErrorCode.NODATA, "执行日志");
-        }
-        if (dto.getStatus() != ExecuteLogEnum.Status.PENDING) {
-            throw new PlatformException(BaseErrorCode.CUSTOM, "仅 PENDING 可 SKIP");
-        }
+        ThrowsException.isNull(dto, BaseErrorCode.NODATA, "执行日志记录不存在");
+        ThrowsException.isTrue(dto.getStatus() != ExecuteLogEnum.Status.PENDING, BaseErrorCode.CUSTOM, "仅 PENDING 可 SKIP");
         String fullMsg = String.format("管理员 %d 手动 SKIP: %s", operatorId, msg == null ? "" : msg);
         return executeLogRepository.markSkip(id, fullMsg);
     }
@@ -83,22 +80,16 @@ public class ExecuteLogDomainImpl implements ExecuteLogDomain {
     @Override
     public boolean retry(Long id, Long operatorId) {
         ExecuteLogDTO dto = executeLogRepository.getById(id);
-        if (dto == null) {
-            throw new PlatformException(BaseErrorCode.NODATA, "执行日志");
-        }
-        if (dto.getStatus() != ExecuteLogEnum.Status.FAILED
-                && dto.getStatus() != ExecuteLogEnum.Status.SKIP) {
-            throw new PlatformException(BaseErrorCode.CUSTOM, "仅 FAILED/SKIP 可重试");
-        }
+        ThrowsException.isNull(dto, BaseErrorCode.NODATA, "执行日志记录不存在");
+        ThrowsException.isTrue(dto.getStatus() != ExecuteLogEnum.Status.FAILED
+                && dto.getStatus() != ExecuteLogEnum.Status.SKIP, BaseErrorCode.CUSTOM, "仅 FAILED/SKIP 可重试");
         log.info("[retry] operator={} id={}", operatorId, id);
         return executeLogRepository.retryToPending(id);
     }
 
     @Override
     public Long insertManual(ExecuteLogManualReq req, Long operatorId) {
-        if (req.getScheduledDate() == null || req.getScheduledTime() == null) {
-            throw new PlatformException(BaseErrorCode.CUSTOM, "预计时间错误");
-        }
+        ThrowsException.isTrue(req.getScheduledDate() == null || req.getScheduledTime() == null, BaseErrorCode.CUSTOM, "预计时间错误");
         ExecuteLogDTO dto = new ExecuteLogDTO();
         dto.setBizType(req.getBizType());
         dto.setBizSourceCode(req.getBizSourceCode());

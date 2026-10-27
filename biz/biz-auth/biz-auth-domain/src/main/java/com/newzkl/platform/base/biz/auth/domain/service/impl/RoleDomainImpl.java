@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.auth.domain.service.impl;
 
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.auth.domain.adapt.repository.RelationRepository;
@@ -56,16 +58,14 @@ public class RoleDomainImpl implements RoleDomain {
         try {
             return roleRepository.insert(dto);
         } catch (DuplicateKeyException e) {
-            throw new PlatformException(BaseErrorCode.EXIST_DATA, "角色 code");
+            throw new BusinessException(BaseErrorCode.EXIST_DATA.getCode(), "角色 code 已存在");
         }
     }
 
     @Override
     public void update(RoleReq req) {
         RoleDTO dto = roleRepository.getById(req.getId());
-        if (dto == null) {
-            throw new PlatformException(BaseErrorCode.NODATA, "角色");
-        }
+        ThrowsException.isNull(dto, BaseErrorCode.NODATA, "角色记录不存在");
         dto.setName(req.getName());
         dto.setDescription(req.getDescription());
         dto.setSort(req.getSort());
@@ -134,13 +134,9 @@ public class RoleDomainImpl implements RoleDomain {
     @Transactional(rollbackFor = Exception.class)
     public void bindAccounts(AccountEnum.Client client, Long roleId, Collection<Long> accountIds) {
         RoleDTO role = roleRepository.getById(roleId);
-        if (role == null) {
-            throw new PlatformException(BaseErrorCode.NODATA, "角色");
-        }
+        ThrowsException.isNull(role, BaseErrorCode.NODATA, "角色记录不存在");
         // 端隔离: 只能绑定同端账号, 角色本身须属当前端
-        if (role.getClient() != client) {
-            throw new PlatformException(BaseErrorCode.CUSTOM, "角色不属当前端, 禁止跨端绑定");
-        }
+        ThrowsException.isTrue(role.getClient() != client, BaseErrorCode.CUSTOM, "角色不属当前端, 禁止跨端绑定");
         String roleCode = role.getCode();
         Set<Long> oldBound = relationDomain.listSources(client, PermissionEnum.RelationType.ACCOUNT_ROLE, roleCode)
                 .stream().map(Long::valueOf).collect(Collectors.toSet());
@@ -169,9 +165,7 @@ public class RoleDomainImpl implements RoleDomain {
     public void assignPermissions(Long roleId, Collection<Long> permissionIds) {
         AccountEnum.Client client = SecurityUtils.getClient();
         RoleDTO role = roleRepository.getById(roleId);
-        if (role == null) {
-            throw new PlatformException(BaseErrorCode.NODATA, "角色");
-        }
+        ThrowsException.isNull(role, BaseErrorCode.NODATA, "角色记录不存在");
         String roleCode = role.getCode();
         Collection<String> permKeys = permissionIds == null ? List.of()
                 : permissionIds.stream().map(String::valueOf).toList();
@@ -189,13 +183,9 @@ public class RoleDomainImpl implements RoleDomain {
         // 端隔离: 逐一校验角色存在且属当前端, 禁止绑定跨端或不存在角色
         if (CollUtil.isNotEmpty(targetRoleIds)) {
             List<RoleDTO> roles = roleRepository.listByIds(targetRoleIds);
-            if (roles.size() != targetRoleIds.size()) {
-                throw new PlatformException(BaseErrorCode.NODATA, "角色");
-            }
+            ThrowsException.isTrue(roles.size() != targetRoleIds.size(), BaseErrorCode.NODATA, "角色");
             boolean crossClient = roles.stream().anyMatch(r -> r.getClient() != client);
-            if (crossClient) {
-                throw new PlatformException(BaseErrorCode.CUSTOM, "角色不属当前端, 禁止跨端绑定");
-            }
+            ThrowsException.isTrue(crossClient, BaseErrorCode.CUSTOM, "角色不属当前端, 禁止跨端绑定");
             roles.forEach(r -> roleCodes.add(r.getCode()));
         }
         relationDomain.replace(client, PermissionEnum.RelationType.ACCOUNT_ROLE, String.valueOf(accountId), roleCodes);

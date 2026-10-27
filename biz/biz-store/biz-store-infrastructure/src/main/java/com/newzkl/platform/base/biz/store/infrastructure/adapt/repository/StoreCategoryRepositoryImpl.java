@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.store.infrastructure.adapt.repository;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
@@ -85,9 +86,7 @@ public class StoreCategoryRepositoryImpl extends RepositorySupport implements St
     @Override
     public void edit(StoreCategory storeCategory, StoreCategoryQuery query) {
         BaseLambdaQueryWrapper<StoreCategoryDO> ew = dao.getLw(query);
-        if (dao.selectCount(ew) == 0) {
-            throw new PlatformException(BaseErrorCode.INVALID_UPDATE);
-        }
+        ThrowsException.isTrue(dao.selectCount(ew) == 0, BaseErrorCode.INVALID_UPDATE);
 
         StoreCategoryDO storeCategoryDO = TransferUtils.transfer(storeCategory, StoreCategoryDO::new);
         dao.update(storeCategoryDO, ew);

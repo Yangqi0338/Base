@@ -33,7 +33,7 @@ public class UncollectedProductReq {
     private Long goodsId;
 
     /**
-     * 单个ID写入（兼容旧契约的单值传参）
+     * 单个ID写入
      *
      * @param id 收藏记录ID
      */

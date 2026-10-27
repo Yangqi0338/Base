@@ -5,9 +5,11 @@ import lombok.Data;
 import java.util.List;
 
 /**
+ * 查询商品市场对应
+ *
  * @author niu
  * @description: 查询商品市场对应
- * @date 2024/4/9 17:11
+ * @date
  */
 @Data
 public class QueryGoodsMarketCorrespondenceRes {

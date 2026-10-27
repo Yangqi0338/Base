@@ -53,7 +53,7 @@ public class SupplierDO extends BaseDO {
     private AuditEnum.State promisePayAuditState;
     /**
      * 保证金缴纳配置
-     * @ext 源列 promise_pay_config
+     * @ext 保证金缴纳配置
      */
     private SupplierEnum.PromisePayConfig promisePayConfig;
     /**

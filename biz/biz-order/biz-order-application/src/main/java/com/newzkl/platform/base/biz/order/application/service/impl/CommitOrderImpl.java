@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.order.application.service.impl;
 
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.ddd.model.constant.OrderErrorCode;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.newzkl.platform.base.biz.order.application.service.CommitOrder;
@@ -45,9 +47,11 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
+ * 订单提交接口实现
+ *
  * @author niu
- * @description:
- * @date 2024/5/7 10:25
+ * @description: 订单提交接口实现
+ * @date
  */
 @Slf4j
 @Service
@@ -74,9 +78,7 @@ public class CommitOrderImpl implements CommitOrder {
         List<OrderItemCommand> orderGoodsList = orderCreateCommand.getOrderGoodsList();
         List<GoodsVO> goodsList = buildGoodsVO(orderGoodsList);
         PlatformResult<OrderGoodsCheckV2Res> result = goodsApi.orderCheck(buildOrderGoodsCheckReq(orderCreateCommand, memberOrderCreateCommand), goodsList);
-        if (!result.isSuccess()) {
-            throw new RuntimeException(result.getMessage());
-        }
+        ThrowsException.isFalse(result.isSuccess(), result.getCode(), result.getMessage());
         // 3、根据货源拆分订单数据，若是外部供应链商品则异步请求运费
         OrderGoodsCheckV2Res data = result.getData();
         // 4、生成预支付订单
@@ -111,9 +113,6 @@ public class CommitOrderImpl implements CommitOrder {
     /**
      * 下单节点结算 hook: 创建 settle_order 容器 (无金额明细, 与支付 hook 幂等去重)
      *
-     * <p>同一 (orderNo, scene=0, reverseRef=0) 由 domain 先查后写, 重复调用只更新驱动节点,
-     * 不产生重复行; 与订单落库同事务, 失败一起回滚。</p>
-     *
      * @param order 下单结果
      */
     private void saveCreateSettleOrder(OrderCreateRes order) {
@@ -138,9 +137,7 @@ public class CommitOrderImpl implements CommitOrder {
     public OrderCreateRes createOrderAgain(List<String> orderNoList) {
         for (String orderNo : orderNoList) {
             OrderRes orderRes = queryService.orderAggVO(orderNo);
-            if (orderRes == null){
-                ThrowsException.exception(BaseErrorCode.NODATA);
-            }
+            ThrowsException.isTrue(orderRes == null, OrderErrorCode.NOT_EXISTS);
             List<SkuOrderVO> skuOrderList = orderRes.getSkuOrderList();
             OrderCreateCommand orderCreateCommand = new OrderCreateCommand();
             orderCreateCommand.setOrderType(orderRes.getOrderType());
@@ -167,9 +164,7 @@ public class CommitOrderImpl implements CommitOrder {
      */
     public OrderCreateRes doMemberPrePayOrder(OrderCreateCommand orderCreateCommand, MemberOrderCreateCommand memberOrderCreateCommand) {
         List<OrderItemCommand> orderGoodsList = orderCreateCommand.getOrderGoodsList();
-        if (CollUtil.isEmpty(orderGoodsList)) {
-            ThrowsException.exception(BaseErrorCode.PARAM, "订单商品不能为空");
-        }
+        ThrowsException.isTrue(CollUtil.isEmpty(orderGoodsList), BaseErrorCode.PARAM, "订单商品不能为空");
         List<GoodsVO> goodsList = orderGoodsList.stream()
                 .map(item -> {
                     GoodsVO goodsVO = new GoodsVO();
@@ -189,9 +184,7 @@ public class CommitOrderImpl implements CommitOrder {
         if (shipId != null){
             ShipAddressRes shipAddressRes = shipAddressDomain.detail(shipId);
             TransferUtils.transfer(shipAddressRes,shipVO);
-            if (Objects.isNull(shipAddressRes)){
-                ThrowsException.exception(BaseErrorCode.PARAM, "收货地址不存在");
-            }
+            ThrowsException.isTrue(Objects.isNull(shipAddressRes), BaseErrorCode.PARAM, "收货地址不存在");
             shipVO.setShipPhone(shipAddressRes.getShipPhone() == null ? StrUtil.EMPTY : shipAddressRes.getShipPhone().toString());
             orderCreateCommand.setShipVO(shipVO);
         }
@@ -210,9 +203,7 @@ public class CommitOrderImpl implements CommitOrder {
                 .setShipName(shipVO.getShipName());
 
         PlatformResult<OrderGoodsCheckV2Res> checkResult = goodsApi.orderCheck(checkReq, goodsList);
-        if (!checkResult.isSuccess()) {
-            ThrowsException.exception(BaseErrorCode.PARAM, checkResult.getMessage());
-        }
+        ThrowsException.isFalse(checkResult.isSuccess(), BaseErrorCode.PARAM, checkResult.getMessage());
 
         // 生成订单
         OrderGoodsCheckV2Res checkData = checkResult.getData();
@@ -235,9 +226,7 @@ public class CommitOrderImpl implements CommitOrder {
         OrderCreateRes order = orderDomain.getPrePayOrder(
                 new MemberOrderCreateCommand(consumerPaymentCommand.getStoreId(), consumerPaymentCommand.getAccountId()));
 
-        if (Objects.isNull(order)) {
-            throw new PlatformException(BaseErrorCode.NODATA);
-        }
+        ThrowsException.isTrue(Objects.isNull(order), OrderErrorCode.NOT_EXISTS);
 
         // 落库
         orderDomain.orderAggSave(order.getOrderAgg());
@@ -254,9 +243,7 @@ public class CommitOrderImpl implements CommitOrder {
     @Override
     public PayBaseResult memberPayOrder(PayMemberOrderCommand command) {
         OrderRes orderRes = orderDomain.orderAggVO(command.getOrderNo());
-        if (Objects.isNull(orderRes)) {
-            throw new PlatformException(BaseErrorCode.NODATA);
-        }
+        ThrowsException.isTrue(Objects.isNull(orderRes), OrderErrorCode.NOT_EXISTS);
 
         // 组装支付对象
         OrderPayReq orderPayReq = buildOrderPayReq(orderRes, command.getPaymentType());
@@ -279,9 +266,7 @@ public class CommitOrderImpl implements CommitOrder {
         ShipVO shipVO = command.getShipVO();
         if (shipVO.getId() != null){
             ShipAddressRes shipAddressRes = shipAddressDomain.detail(shipVO.getId());
-            if (Objects.isNull(shipAddressRes)){
-                ThrowsException.exception(BaseErrorCode.PARAM, "收货地址不存在");
-            }
+            ThrowsException.isTrue(Objects.isNull(shipAddressRes), BaseErrorCode.PARAM, "收货地址不存在");
             BeanUtils.copyProperties(shipAddressRes, shipVO);
             shipVO.setShipPhone(shipAddressRes.getShipPhone() == null ? StrUtil.EMPTY : shipAddressRes.getShipPhone().toString());
         }
@@ -307,9 +292,11 @@ public class CommitOrderImpl implements CommitOrder {
                 log.info("修改订单地址成功(数据库), orderId={}, 结果={}", command.getOrderNo(), result);
                 return result;
             }
+        } catch (PlatformException | BusinessException e) {
+            throw e;
         } catch (Exception e) {
             log.error("修改订单地址失败, orderId={}", command.getOrderNo(), e);
-            throw new PlatformException(BaseErrorCode.UPDATE, "修改订单收货地址失败：" + e.getMessage());
+            throw new PlatformException(OrderErrorCode.SHIP_CHANGE_FAILED);
         }
     }
 

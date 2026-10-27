@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.account.domain.service.impl;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.newzkl.platform.base.biz.account.domain.repository.AccountRepository;
@@ -45,14 +46,10 @@ public class AdminClientDomainImpl implements AdminClientDomain {
         if (CollUtil.isEmpty(empCreateReqList)) {
             return;
         }
-        if (parentAccountId == null) {
-            throw new PlatformException(BaseErrorCode.PARAM, "主账号ID不能为空");
-        }
+        ThrowsException.isNull(parentAccountId, BaseErrorCode.PARAM, "主账号ID不能为空");
         AccountEnum.Client client = AccountEnum.Client.ADMIN;
         AccountVO parentAccount = accountRepository.account(client, parentAccountId);
-        if (parentAccount == null) {
-            throw new PlatformException(AccountErrorCode.NO_EXIST);
-        }
+        ThrowsException.isTrue(parentAccount == null, AccountErrorCode.NO_EXIST);
         for (EmpCreateReq req : empCreateReqList) {
             empCreate(req, parentAccount, client);
         }
@@ -110,42 +107,32 @@ public class AdminClientDomainImpl implements AdminClientDomain {
      */
     private EmpVO loadEmp(Long empId) {
         EmpVO emp = empRepository.emp(empId);
-        if (emp == null) {
-            throw new PlatformException(BaseErrorCode.NODATA, "员工");
-        }
+        ThrowsException.isNull(emp, BaseErrorCode.NODATA, "员工记录不存在");
         return emp;
     }
 
     /**
-     * 单个员工落库
-     *
-     * @param req           员工新增请求
-     * @param parentAccount 主账号
-     * @param client        端
-     */
+ * 单个员工落库
+ *
+ * @param req           员工新增请求
+ * @param parentAccount 主账号
+ * @param client        端
+ */
     private void empCreate(EmpCreateReq req, AccountVO parentAccount, AccountEnum.Client client) {
         String username = req.getUsername();
-        if (StrUtil.equals(parentAccount.getUsername(), username)) {
-            throw new PlatformException(AccountErrorCode.EXIST_USERNAME);
-        }
+        ThrowsException.isTrue(StrUtil.equals(parentAccount.getUsername(), username), AccountErrorCode.EXIST_USERNAME);
         AccountQuery existQuery = new AccountQuery();
         existQuery.setUsername(username);
         existQuery.setClient(client);
-        if (accountRepository.selectCount(existQuery) > 0) {
-            throw new PlatformException(AccountErrorCode.EXIST_USERNAME);
-        }
+        ThrowsException.isTrue(accountRepository.selectCount(existQuery) > 0, AccountErrorCode.EXIST_USERNAME);
 
         // 企业角色: 旧入参 companyRoleId 为空时退化为平台员工, 与旧 emp 默认语义一致
         List<AccountEnum.Identity> identityList = CollUtil.isEmpty(req.getCompanyRoleId())
                 ? List.of(AccountEnum.Identity.EMP)
                 : req.getCompanyRoleId().stream().map(AccountEnum.Identity::getByCode).filter(Objects::nonNull).toList();
-        if (CollUtil.isEmpty(identityList)) {
-            throw new PlatformException(AccountErrorCode.NOT_AVAIL_ROLE);
-        }
+        ThrowsException.isTrue(CollUtil.isEmpty(identityList), AccountErrorCode.NOT_AVAIL_ROLE);
         identityList.forEach(identity -> {
-            if (!StrUtil.contains(parentAccount.getIdentityList(), identity.getCodeStr())) {
-                throw new PlatformException(AccountErrorCode.NOT_OPEN_ROLE);
-            }
+            ThrowsException.isFalse(StrUtil.contains(parentAccount.getIdentityList(), identity.getCodeStr()), AccountErrorCode.NOT_OPEN_ROLE);
         });
 
         Long accountId = SnowflakeGenerator.getSnowflakeId();

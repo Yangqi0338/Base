@@ -103,16 +103,12 @@ public class RefundDomainImpl implements RefundDomain {
         RefundCreateRes refundCreateRes = new RefundCreateRes();
         List<String> skuOrderNoList = new ArrayList<>();
         //订单检查
-        if(OrderEnum.State.SUCCESS == orderRes.getOrderState()
-            || OrderEnum.State.CLOSE == orderRes.getOrderState()){
-            ThrowsException.exception(RefundErrorCode.ORDER_STATE_CANNOT);
-        }
+        ThrowsException.isTrue(OrderEnum.State.SUCCESS == orderRes.getOrderState()
+            || OrderEnum.State.CLOSE == orderRes.getOrderState(), RefundErrorCode.ORDER_STATE_CANNOT);
         //会订货平台订单进入派发中及之后的状态不允许申请售后
         OrderSpuInfo mainSpuInfo = orderRes.getMainSpuInfo();
-        if(mainSpuInfo != null && ThirdPartyOrderEnum.PlatformTypeEnum.HUI_DING_HUO == mainSpuInfo.getPlatformType()
-            && orderRes.getOrderState().getCode() >= OrderEnum.State.SENDING.getCode()){
-            ThrowsException.exception(RefundErrorCode.OUTER_ORDER_SENDING_CANNOT);
-        }
+        ThrowsException.isTrue(mainSpuInfo != null && ThirdPartyOrderEnum.PlatformTypeEnum.HUI_DING_HUO == mainSpuInfo.getPlatformType()
+            && orderRes.getOrderState().getCode() >= OrderEnum.State.SENDING.getCode(), RefundErrorCode.OUTER_ORDER_SENDING_CANNOT);
         //SKU订单售后信息查询
         List<SkuRefundDTO> skuRefundResList = orderRepository.skuRefundResList(orderRes.getOrderNo(), null);
         Map<Long, SkuRefundDTO> skuRefundResMap = skuRefundResList.stream().collect(Collectors.toMap(SkuRefundDTO::getSkuId, Function.identity()));
@@ -137,25 +133,15 @@ public class RefundDomainImpl implements RefundDomain {
         for (RefundItemCommand refundItemCommand : refundCommand.getRefundItemCommandList()) {
             SkuRefundDTO skuRefundRes = skuRefundResMap.get(refundItemCommand.getSkuId());
             Integer refundCount;
-            if(skuRefundRes == null){
-                ThrowsException.exception(BaseErrorCode.PARAM, "SKU未购买过");
-            }
-            if(OrderEnum.State.SUCCESS == skuRefundRes.getSkuOrderState()){
-                ThrowsException.exception(BaseErrorCode.PARAM, "已完成的SKU不能售后, SKU_ID:" + skuRefundRes.getSkuId());
-            }
+            ThrowsException.isTrue(skuRefundRes == null, BaseErrorCode.PARAM, "SKU未购买过");
+            ThrowsException.isTrue(OrderEnum.State.SUCCESS == skuRefundRes.getSkuOrderState(), BaseErrorCode.PARAM, "已完成的SKU不能售后, SKU_ID:" + skuRefundRes.getSkuId());
             //区分全部售后逻辑和部分售后
             if(refundItemCommand.getCount() == null){
-                if(skuRefundRes.getRefundingCount() > 0) {
-                    ThrowsException.exception(BaseErrorCode.PARAM, "SKU正在售后, SKU_ID:" + refundItemCommand.getSkuId());
-                }
-                if(skuRefundRes.getRefundedCount() > 0){
-                    ThrowsException.exception(BaseErrorCode.PARAM, "SKU已售后, SKU_ID:" + refundItemCommand.getSkuId());
-                }
+                ThrowsException.isTrue(skuRefundRes.getRefundingCount() > 0, BaseErrorCode.PARAM, "SKU正在售后, SKU_ID:" + refundItemCommand.getSkuId());
+                ThrowsException.isTrue(skuRefundRes.getRefundedCount() > 0, BaseErrorCode.PARAM, "SKU已售后, SKU_ID:" + refundItemCommand.getSkuId());
                 refundCount = skuRefundRes.getOrderCount();
             }else{
-                if(refundItemCommand.getCount() > skuRefundRes.getOrderCount() - skuRefundRes.getRefundingCount() - skuRefundRes.getRefundedCount()){
-                    ThrowsException.exception(BaseErrorCode.PARAM, "售后数量超出, SKU_ID:" + refundItemCommand.getSkuId());
-                }
+                ThrowsException.isTrue(refundItemCommand.getCount() > skuRefundRes.getOrderCount() - skuRefundRes.getRefundingCount() - skuRefundRes.getRefundedCount(), BaseErrorCode.PARAM, "售后数量超出, SKU_ID:" + refundItemCommand.getSkuId());
                 refundCount = refundItemCommand.getCount();
             }
             OrderRefundRes spuRefundRes = spuRefundResMap.get(skuRefundRes.getSpuId());
@@ -167,10 +153,8 @@ public class RefundDomainImpl implements RefundDomain {
             }
             freightAmount = freightAmount.add(itemFreightAmount);
             //售后类型检查
-            if(RefundEnum.RefundType.MONEY_GOODS == refundCommand.getRefundType()
-                && skuRefundRes.getDeliverCount() == 0){
-                ThrowsException.exception(BaseErrorCode.PARAM, "未发货订单不能申请退货退款");
-            }
+            ThrowsException.isTrue(RefundEnum.RefundType.MONEY_GOODS == refundCommand.getRefundType()
+                && skuRefundRes.getDeliverCount() == 0, BaseErrorCode.PARAM, "未发货订单不能申请退货退款");
             //添加涉及的sku订单id
             skuOrderNoList.add(skuRefundRes.getSkuOrderNo());
         }
@@ -213,9 +197,7 @@ public class RefundDomainImpl implements RefundDomain {
         //修改订单售后中数量 (SpuOrder 层折叠: 原 spu_order.refund_quantity 冗余列已删, 只落 sku 级, order 级由查询聚合)
         for (RefundItemVO refundItem : refund.getItem()) {
             int count = orderRepository.updateSkuRefundingCount(refund.getOrderNo(), refundItem.getSkuId(), refundItem.getCount());
-            if (count != 1){
-                ThrowsException.exception(RefundErrorCode.SKU_REFUNDING_COUNT);
-            }
+            ThrowsException.isTrue(count != 1, RefundErrorCode.SKU_REFUNDING_COUNT);
         }
         orderRepository.updateOrderRefund(refund.getOrderNo(), CommonEnum.YesOrNo.YES);
         return refundCreateRes;
@@ -260,7 +242,7 @@ public class RefundDomainImpl implements RefundDomain {
         }else if(AccountEnum.Identity.CHANNEL == createRole) {
             return RefundEnum.State.SUPPLIER_WAIT;
         }else {
-            ThrowsException.exception(BaseErrorCode.PARAM);
+            ThrowsException.exceptionMsg(BaseErrorCode.PARAM, "不支持的下单主体");
         }
         return null;
     }
@@ -332,7 +314,7 @@ public class RefundDomainImpl implements RefundDomain {
                 refundPass = true;
             }else {
                 log.error("不支持的商品渠道类型，refundId: {}, 渠道类型: {}", refundId, refund.getSpuChannelType());
-                ThrowsException.exception(BaseErrorCode.PARAM);
+                ThrowsException.exceptionMsg(BaseErrorCode.PARAM, "不支持的商品渠道类型");
             }
             //退货退款
         } else if(RefundEnum.RefundType.MONEY_GOODS == refund.getRefundType()){
@@ -358,10 +340,10 @@ public class RefundDomainImpl implements RefundDomain {
                     nextState = RefundEnum.State.FREIGHT_WAIT;
                 }
             }else {
-                ThrowsException.exception(BaseErrorCode.PARAM);
+                ThrowsException.exceptionMsg(BaseErrorCode.PARAM, "不支持的商品渠道类型");
             }
         } else {
-            ThrowsException.exception(BaseErrorCode.PARAM);
+            ThrowsException.exceptionMsg(BaseErrorCode.PARAM, "不支持的售后类型");
         }
         // 更新售后单状态
         updateState(refund, refundId, refund.getRefundState(), nextState);
@@ -381,9 +363,7 @@ public class RefundDomainImpl implements RefundDomain {
         //查询售后单
         RefundDTO refund = refundRepository.refund(refundId);
         //状态检查
-        if(RefundEnum.State.RECEIVE_WAIT != refund.getRefundState()){
-            ThrowsException.exception(BaseErrorCode.PARAM, "当前售后单状态, 无法确认收货");
-        }
+        ThrowsException.isTrue(RefundEnum.State.RECEIVE_WAIT != refund.getRefundState(), BaseErrorCode.PARAM, "当前售后单状态, 无法确认收货");
         // 更新售后单状态
         updateState(refund, refundId, refund.getRefundState(), RefundEnum.State.MONEY_ING);
         for (RefundItemVO refundItemVO : refund.getItem()) {
@@ -405,9 +385,7 @@ public class RefundDomainImpl implements RefundDomain {
         //查询售后单
         RefundDTO refund = refundRepository.refund(refundFreightVO.getRefundId());
         //状态检查
-        if(RefundEnum.State.FREIGHT_WAIT != refund.getRefundState()){
-            ThrowsException.exception(BaseErrorCode.PARAM, "当前售后单状态,无法提交退货物流");
-        }
+        ThrowsException.isTrue(RefundEnum.State.FREIGHT_WAIT != refund.getRefundState(), BaseErrorCode.PARAM, "当前售后单状态,无法提交退货物流");
         //修改数量
         refund.setFreightCompanyName(refundFreightVO.getFreightCompanyName());
         refund.setFreightNo(refundFreightVO.getFreightNo());
@@ -475,13 +453,9 @@ public class RefundDomainImpl implements RefundDomain {
     @Transactional(rollbackFor = Exception.class)
     public void applyPlatform(ApplyPlatformCommand applyPlatformCommand) {
         RefundDTO refund = refundRepository.refund(applyPlatformCommand.getRefundId());
-        if (Objects.isNull(refund)) {
-            ThrowsException.exception(BaseErrorCode.PARAM, "售后单不存在！");
-        }
+        ThrowsException.isTrue(Objects.isNull(refund), BaseErrorCode.PARAM, "售后单不存在！");
         RefundExt currentExt = refund.getRefundExt();
-        if (currentExt != null && currentExt.getPlatformResult() != null) {
-            ThrowsException.exception(BaseErrorCode.CUSTOM, "平台已裁决, 不能再次申请平台介入");
-        }
+        ThrowsException.isTrue(currentExt != null && currentExt.getPlatformResult() != null, BaseErrorCode.CUSTOM, "平台已裁决, 不能再次申请平台介入");
         // 已拒绝时售后中数量已释放, 重新介入须重新占用, 否则介入期间可再开同 SKU 售后造成超退
         if (RefundEnum.State.REFUSE == refund.getRefundState()) {
             occupyRefundingCount(refund);
@@ -517,9 +491,7 @@ public class RefundDomainImpl implements RefundDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void platformReject(Long refundId, String reason) {
-        if (StrUtil.isBlank(reason)) {
-            ThrowsException.exception(BaseErrorCode.PARAM, "平台驳回须填写理由");
-        }
+        ThrowsException.isTrue(StrUtil.isBlank(reason), BaseErrorCode.PARAM, "平台驳回须填写理由");
         RefundDTO refund = requirePlatformIng(refundId);
         RefundDTO refundEdit = new RefundDTO();
         RefundExt refundExt = copyExt(refund.getRefundExt());
@@ -542,12 +514,8 @@ public class RefundDomainImpl implements RefundDomain {
      */
     private RefundDTO requirePlatformIng(Long refundId) {
         RefundDTO refund = refundRepository.refund(refundId);
-        if (Objects.isNull(refund)) {
-            ThrowsException.exception(BaseErrorCode.PARAM, "售后单不存在！");
-        }
-        if (RefundEnum.State.PLATFORM_ING != refund.getRefundState()) {
-            ThrowsException.exception(BaseErrorCode.CUSTOM, "当前售后单不在平台介入中, 无法裁决");
-        }
+        ThrowsException.isTrue(Objects.isNull(refund), BaseErrorCode.PARAM, "售后单不存在！");
+        ThrowsException.isTrue(RefundEnum.State.PLATFORM_ING != refund.getRefundState(), BaseErrorCode.CUSTOM, "当前售后单不在平台介入中, 无法裁决");
         return refund;
     }
 
@@ -562,9 +530,7 @@ public class RefundDomainImpl implements RefundDomain {
         }
         for (RefundItemVO refundItem : refund.getItem()) {
             int count = orderRepository.updateSkuRefundingCount(refund.getOrderNo(), refundItem.getSkuId(), refundItem.getCount());
-            if (count != 1) {
-                ThrowsException.exception(RefundErrorCode.SKU_REFUNDING_COUNT);
-            }
+            ThrowsException.isTrue(count != 1, RefundErrorCode.SKU_REFUNDING_COUNT);
         }
     }
 
@@ -590,7 +556,7 @@ public class RefundDomainImpl implements RefundDomain {
         int effectRow = refundRepository.updateState(refundEdit, refundId, sourceState, toState);
         if (effectRow <= 0) {
             log.warn("售后状态未变更(已被并发流转或已处于目标态), refundId : {}, {} -> {}", refundId, sourceState, toState);
-            throw new PlatformException(OrderErrorCode.STATE_ERROR);
+            ThrowsException.exception(RefundErrorCode.STATE_CONFLICT);
         }
         localMessageApi.publishRefundState(refund.getOrderType(), refund.getChannelId(), refundId, sourceState, toState);
         return effectRow;
@@ -605,7 +571,7 @@ public class RefundDomainImpl implements RefundDomain {
         int effectRow = refundRepository.updateState(refundId, sourceState, toState);
         if (effectRow <= 0) {
             log.warn("售后状态未变更(已被并发流转或已处于目标态), refundId : {}, {} -> {}", refundId, sourceState, toState);
-            throw new PlatformException(OrderErrorCode.STATE_ERROR);
+            ThrowsException.exception(RefundErrorCode.STATE_CONFLICT);
         }
         localMessageApi.publishRefundState(refund.getOrderType(), refund.getChannelId(), refundId, sourceState, toState);
         return effectRow;
@@ -634,9 +600,7 @@ public class RefundDomainImpl implements RefundDomain {
     @Override
     public RefundRes refundVO(Long refundId) {
         RefundDTO refund = refundRepository.refund(refundId);
-        if (refund == null){
-            ThrowsException.exception(BaseErrorCode.CUSTOM,"售后单id错误。当前数据不存在");
-        }
+        ThrowsException.isTrue(refund == null, BaseErrorCode.CUSTOM, "售后单id错误。当前数据不存在");
         RefundRes refundVO = TransferUtils.transfer(refund, RefundRes.class);
         if (refundVO.getRefundType() == RefundEnum.RefundType.MONEY_GOODS){
             SupplierRefundVO supplierRefundVO = supplierApi.supplierRefundVO(refund.getSupplierId());

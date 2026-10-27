@@ -61,7 +61,7 @@ public class MemberController {
      *
      * @param req 会员修改请求
      * @return 空结果
-     * @ext 主数据 member, 副数据 account(单副, 副数据不再向下关联)。{@code nickname} / {@code head}
+     * @ext 主数据 member / 副数据 account
      *      落 account 表, 其余字段落 member 表
      */
     @PostMapping("/edit")
@@ -92,7 +92,7 @@ public class MemberController {
      *
      * @param id 会员账号ID
      * @return 会员聚合视图
-     * @ext 主数据 member, 副数据 account(单副, 副数据不再向下关联)。方向与
+     * @ext 主数据 member / 副数据 account
      *      {@code AccountController.identityDetail}(主 account / 副身份) 相反, 两者不可互相替代
      */
     @GetMapping("/detail")

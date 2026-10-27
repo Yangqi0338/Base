@@ -3,15 +3,19 @@ package com.newzkl.platform.base.biz.goods.application.goods.service.spu.impl;
 import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.biz.goods.application.goods.service.spu.SpuCategoryService;
 import com.newzkl.platform.base.biz.goods.domain.brand.repository.IndustryRepository;
+import com.newzkl.platform.base.biz.goods.domain.brand.service.BrandDomain;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuCategoryRepository;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuRepository;
 import com.newzkl.platform.base.biz.goods.model.assembler.CategoryAssembler;
+import com.newzkl.platform.base.biz.goods.model.goods.entity.BrandDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.query.spu.SpuCategoryQuery;
+import com.newzkl.platform.base.biz.goods.model.goods.req.brand.BrandReq;
 import com.newzkl.platform.base.biz.goods.model.goods.req.brand.IndustryReq;
-import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuCategoryReq;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.IndustryVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.SpuCategoryVO;
 import com.newzkl.platform.base.biz.goods.model.biz.vo.CategoryLayerVO;
+import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.ddd.facade.ApiCategoryVO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.utils.BizUtil;
@@ -30,23 +34,6 @@ import java.util.stream.Collectors;
 /**
  * 商品分类应用服务实现
  *
- * <p>行业绑定走 {@code IndustryRepository} 端口 (行业侧存分类 ID 逗号串),
- * 分类查询走 {@code SpuCategoryRepository} 端口, 本层只做编排与串/列表互转。</p>
- *
- * <p><b>缺口清单 (TODO[capability-gap])</b></p>
- * <ul>
- *   <li>{@code categoryList} 的 SUPPLIER 角色分支 —— 源需 user 域
- *       {@code supplierFacade} 取供应商所属行业列表再按行业过滤分类, Base 无对等 port;
- *       当前退化为不按行业过滤 (返回全量分类), 主流程可跑</li>
- * </ul>
- *
- * <p>2026-09-15 存废审计 (slug 56 plans/03): {@code palletCategoryList} 已删 ——
- * 货盘分类端点迁往 plugin-hdh PalletController (其自带会订货链路), Base 侧接口/实现/查询类一并清除。</p>
- *
- * <p>2026-08-06 补迁 {@code bindBrand}: 恢复 {@code spu_category.brand_id_list} 列 +
- * {@code SpuCategoryVO}/{@code SpuCategoryReq}/{@code CategoryLayerDO} 补 {@code brandIdList} 字段,
- * 逗号串 add/cut 逻辑与 {@code bindIndustry} 一致</p>
- *
  * @author KC
  */
 @Slf4j
@@ -63,12 +50,10 @@ public class SpuCategoryServiceImpl implements SpuCategoryService {
     private final SpuCategoryRepository spuCategoryRepository;
     private final SpuRepository spuRepository;
     private final CategoryAssembler categoryAssembler;
+    private final BrandDomain brandDomain;
 
     /**
      * 按分类分组统计 SPU 数并回填 {@code spuNum}
-     *
-     * <p>分类本表无商品数列, 需按分类 ID 批量统计后逐条塞回。统计不到的分类留 null,
-     * 不补 0 —— 「查不到」与「确实 0 个」语义不同。</p>
      *
      * @param list 待回填的分类列表
      * @return 同一个 list 实例(已回填)
@@ -109,12 +94,8 @@ public class SpuCategoryServiceImpl implements SpuCategoryService {
     /**
      * 分类绑定/解绑品牌
      *
-     * <p>分类侧以逗号串保存已绑定的品牌 ID 集合, 绑定即追加, 解绑即剔除
-     * (与 {@link SpuCategoryServiceImpl#bindIndustry} 同模式)。</p>
-     *
-     * <p>此处读 VO 取旧串, add/cut 后仅携 {@code id + brandIdList}
-     * 走 {@code categoryEdit}, 其余字段为 null 经 MyBatis-Plus NOT_NULL 策略不参与 update,
-     * 不会覆盖分类名/父级等既有列。</p>
+     * <p>品牌侧 {@code category_id_list} 为唯一真源: 读品牌现有分类集合, 绑定即追加,
+     * 解绑即剔除, 再走 {@link BrandDomain#brandSave} 整存整取; 分类本身不再存品牌。</p>
      *
      * @param categoryId 分类主键
      * @param brandId    品牌主键
@@ -123,14 +104,27 @@ public class SpuCategoryServiceImpl implements SpuCategoryService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void bindBrand(Long categoryId, Long brandId, boolean isBind) {
-        SpuCategoryVO category = spuCategoryRepository.category(categoryId);
-        String newIdList = isBind
-                ? BizUtil.addIdString(category.getBrandIdList(), brandId)
-                : BizUtil.cutIdString(category.getBrandIdList(), brandId);
-        SpuCategoryReq categoryReq = new SpuCategoryReq();
-        categoryReq.setId(categoryId);
-        categoryReq.setBrandIdList(newIdList);
-        spuCategoryRepository.categoryEdit(categoryReq);
+        ThrowsException.isTrue(spuCategoryRepository.category(categoryId) == null,
+                BaseErrorCode.NODATA, "分类");
+        BrandDTO brand = brandDomain.brandById(brandId);
+        ThrowsException.isTrue(brand == null, BaseErrorCode.NODATA, "品牌");
+
+        List<Long> categoryIdList = new ArrayList<>();
+        if (CollUtil.isNotEmpty(brand.getCategoryIdList())) {
+            categoryIdList.addAll(brand.getCategoryIdList());
+        }
+        if (isBind) {
+            if (!categoryIdList.contains(categoryId)) {
+                categoryIdList.add(categoryId);
+            }
+        } else {
+            categoryIdList.remove(categoryId);
+        }
+
+        BrandReq brandReq = new BrandReq();
+        brandReq.setId(brandId);
+        brandReq.setCategoryIdList(categoryIdList);
+        brandDomain.brandSave(brandReq);
     }
 
     /**

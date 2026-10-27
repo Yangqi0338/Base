@@ -48,14 +48,10 @@ public class RecommendDomainImpl implements RecommendDomain {
         // 入参校验: 同渠道商同门店同 SPU 视为重复 (三元组即一个商品)
         Set<String> goodsKeySet = new HashSet<>();
         for (RecommendGoodsDTO goods : goodsList) {
-            if (!goodsKeySet.add(goods.getChannelId() + ":" + goods.getStoreId() + ":" + goods.getSpuId())) {
-                ThrowsException.exception(BaseErrorCode.PARAM, "推荐位商品重复");
-            }
+            ThrowsException.isFalse(goodsKeySet.add(goods.getChannelId() + ":" + goods.getStoreId() + ":" + goods.getSpuId()), BaseErrorCode.PARAM, "推荐位商品重复");
         }
         // 上限: 去重后合计最多 MAX_GOODS_COUNT 个 (不按门店拆分)
-        if (goodsList.size() > MAX_GOODS_COUNT) {
-            ThrowsException.exception(BaseErrorCode.PARAM, "推荐位商品最多{}个", MAX_GOODS_COUNT);
-        }
+        ThrowsException.isTrue(goodsList.size() > MAX_GOODS_COUNT, BaseErrorCode.PARAM, "推荐位商品最多{}个", MAX_GOODS_COUNT);
         // 按门店分组, 保持传入顺序
         Map<Long, List<RecommendGoodsDTO>> goodsByStore = goodsList.stream()
                 .collect(Collectors.groupingBy(RecommendGoodsDTO::getStoreId, LinkedHashMap::new, Collectors.toList()));
@@ -64,9 +60,7 @@ public class RecommendDomainImpl implements RecommendDomain {
         spuQuery.setIdList(goodsList.stream().map(RecommendGoodsDTO::getSpuId).distinct().toList());
         spuQuery.setStateList(List.of(SpuEnum.State.SALE));
         List<SpuDTO> spuList = spuRepository.listSelect(spuQuery);
-        if (spuList.size() < spuQuery.getIdList().size()) {
-            ThrowsException.exception(BaseErrorCode.PARAM, "存在不可用或非在售商品");
-        }
+        ThrowsException.isTrue(spuList.size() < spuQuery.getIdList().size(), BaseErrorCode.PARAM, "存在不可用或非在售商品");
         // 全量覆盖: 按门店先删该门店该类型下全部, 再按传入顺序落库 (sort 按门店内顺序重排)
         for (Map.Entry<Long, List<RecommendGoodsDTO>> entry : goodsByStore.entrySet()) {
             Long storeId = entry.getKey();

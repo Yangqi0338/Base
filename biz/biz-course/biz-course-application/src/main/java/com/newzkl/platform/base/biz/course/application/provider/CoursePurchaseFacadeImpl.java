@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 /**
  * 课程购买回调实现
  *
- * <p>消费方 = biz-finance 支付回调, 写入课程-用户拥有关系。</p>
+ * <p>写入课程-用户拥有关系</p>
  *
  * @author KC
  */

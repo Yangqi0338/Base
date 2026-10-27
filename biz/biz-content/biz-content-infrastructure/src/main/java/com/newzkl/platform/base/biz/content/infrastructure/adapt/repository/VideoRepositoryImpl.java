@@ -54,7 +54,6 @@ public class VideoRepositoryImpl extends RepositorySupport implements VideoRepos
 
     @Override
     public Page<VideoRes> getVideoPage(VideoPageQuery query) {
-        // 旧: videoDAO.selectVideoPage 跨库 JOIN 取互动数, Base 分库不可用, 改纯条件重写; 互动数走跨域降级
         Page<VideoDO> page = videoDAO.selectPage(RepositorySupport.page(query),
                 videoDAO.getLw(toListQuery(query, true)));
         return TransferUtils.transferPage(page, VideoRes.class);
@@ -62,17 +61,14 @@ public class VideoRepositoryImpl extends RepositorySupport implements VideoRepos
 
     @Override
     public List<VideoDTO> getVideoList(VideoQuery query) {
-        // 旧: buildLikeNumAndSharesNum 填充点赞/分享数(跨域降级, 暂不填充)
         return TransferUtils.transfers(listByQuery(query), VideoDTO::new);
     }
 
     @Override
     public List<VideoRes> listVideoResForMember(VideoQuery query) {
-        // 旧 domain 层: C端角色(MEMBER)仅可见 isVisible=1, 角色判断下沉至此
         if (AccountEnum.Identity.MEMBER.equals(SecurityUtils.getIdentity())) {
             query.setIsVisible(1);
         }
-        // 旧: buildLikeNumAndSharesNum 填充点赞/分享数(跨域降级, 暂不填充)
         return TransferUtils.transfers(listByQuery(query), VideoRes::new);
     }
 
@@ -92,11 +88,8 @@ public class VideoRepositoryImpl extends RepositorySupport implements VideoRepos
     /**
      * 由分页查询构造列表查询条件
      *
-     * <p>分页与用户发布列表共用同一套过滤字段, 但用户发布列表原实现不含创建时间区间条件,
-     * 故以 {@code withCreateTime} 区分是否搬运区间字段。</p>
-     *
      * @param query          分页查询条件
-     * @param withCreateTime 是否搬运创建时间区间
+     * @param withCreateTime 是否携带创建时间区间
      * @return 列表查询条件
      */
     private static VideoQuery toListQuery(VideoPageQuery query, boolean withCreateTime) {
@@ -120,38 +113,27 @@ public class VideoRepositoryImpl extends RepositorySupport implements VideoRepos
 
     @Override
     public VideoDTO getVideoByIdForView(Long id) {
-        // 旧 domain 层: C端角色(MEMBER)访问不可见视频抛异常, 角色判断下沉至此
         boolean isVisibleHack = AccountEnum.Identity.MEMBER.equals(SecurityUtils.getIdentity());
         VideoDO videoDO = videoDAO.selectById(id);
-        // 旧: CommonEnum.Switch.OFF.getCode() 判不可见, Base 无 CommonEnum.Switch, 用字面量 0
-        if (videoDO == null || (isVisibleHack && Integer.valueOf(0).equals(videoDO.getIsVisible()))) {
-            ThrowsException.exception(BaseErrorCode.NODATA, "视频");
-        }
+        ThrowsException.isTrue(videoDO == null || (isVisibleHack && Integer.valueOf(0).equals(videoDO.getIsVisible())), BaseErrorCode.NODATA, "视频");
         return TransferUtils.transfer(videoDO, VideoDTO::new);
     }
 
     @Override
     public List<RecommendGroupEnum> currentRecommendGroups() {
-        // 旧 domain: RecommendGroupsCheckUtil.getRecommendGroups(SecurityUtils.getIdentity())
-        // 贴 Base 范本改用 getRoleId(), 语义一致(角色ID)
         return RecommendGroupsCheckUtil.getRecommendGroups(SecurityUtils.getIdentity());
     }
 
     @Override
     public List<VideoRes> likeVideoList(VideoPageQuery query) {
-        // 旧实现依赖 IInteractionFacade.getUserInteractionsPage 分页取用户点赞记录, 再回查视频。
-        // Base 无用户域交互 facade, 无法获取点赞记录, 返回空列表保持契约结构。
-        // TODO[cross-domain]: 待用户域交互查询接入后, 恢复"点赞记录分页 -> 按 targetId 回查视频"逻辑。
         return new ArrayList<>();
     }
 
     @Override
     public List<VideoRes> userIssueVideoList(VideoPageQuery query) {
-        // 旧: selectVideoPage 跨库 JOIN, 改纯条件分页; 只查可见视频
         query.setIsVisible(1);
         Page<VideoDO> page = videoDAO.selectPage(RepositorySupport.page(query),
                 videoDAO.getLw(toListQuery(query, false)));
-        // 旧: buildLikeNumAndSharesNum 填充点赞/分享数(跨域降级, 暂不填充)
         return TransferUtils.transfers(page.getRecords(), VideoRes::new);
     }
 }

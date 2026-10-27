@@ -13,7 +13,7 @@ import java.util.List;
 
 /**
  * @author muc_fang
- * @Description: 微信公众号
+ * @Description: 门店 Facade
  * @date 2024/4/810:40
  */
 public interface StoreFacade {

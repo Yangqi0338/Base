@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.ai.domain.image;
 
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.StrUtil;
@@ -41,10 +43,6 @@ import java.util.List;
 
 /**
  * AI 做图领域服务
- *
- * <p>编排生图主流程: 余额判断 → 预扣 → 提交供应商 → 落任务态 → 轮询结果/失败返还;
- * 每次模型调用尝试同步落一条调用日志供运营查询; 任务落 {@code ai_task}(bizType=IMAGE),
- * 与生视频共用一套状态机; 先审后调的内容审核与平台 OSS 存储(含水印)见方法内 TODO</p>
  */
 @Slf4j
 @Service
@@ -62,8 +60,8 @@ public class AiImageDomain {
     private static final AiEnum.TaskBizType BIZ_TYPE = AiEnum.TaskBizType.IMAGE;
 
     /**
-     * 供应商生成类状态: 需回源供应商推进
-     */
+ * 供应商生成类状态: 需回源供应商推进
+ */
     private static final List<AiEnum.TaskStatus> POLLING_STATUSES =
             List.of(AiEnum.TaskStatus.PENDING, AiEnum.TaskStatus.GENERATING);
 
@@ -165,12 +163,10 @@ public class AiImageDomain {
     }
 
     /**
-     * 查做图页可用模型及各场景能力参数
-     *
-     * <p>只含运行中模型与其已启用场景, 供前端按场景取模型与出图参数</p>
-     *
-     * @return 可用模型列表, 无可用模型返回空列表
-     */
+ * 查做图页可用模型及各场景能力参数
+ *
+ * @return 可用模型列表, 无可用模型返回空列表
+ */
     public List<AiModelConfigRes> availableModels() {
         return modelConfigApi.availableModels(AiEnum.ModelType.IMAGE);
     }
@@ -189,16 +185,12 @@ public class AiImageDomain {
     }
 
     /**
-     * 发起生图任务
-     *
-     * <p>先判余额(不足直接引导充值, 不落任务不扣费) → 落任务 → 预扣营销金 → 提交供应商(失败重试 1 次,
-     * 仍失败返还并置失败); 同账号同幂等键复用已有任务, 不重复扣费; 前置校验被拦(未触达供应商)同样落一条
-     * 0 成本 0 营收调用日志</p>
-     *
-     * @param accountId 账号 ID
-     * @param req       发起请求
-     * @return 发起结果
-     */
+ * 发起生图任务
+ *
+ * @param accountId 账号 ID
+ * @param req       发起请求
+ * @return 发起结果
+ */
     public AiImageGenerateRes create(Long accountId, AiImageDrawRequest req) {
         AiTaskDTO exist = taskRepository.getByIdempotentKey(BIZ_TYPE, accountId, req.getIdempotentKey());
         if (exist != null) {
@@ -217,15 +209,11 @@ public class AiImageDomain {
             validateSceneConfig(command, sceneConfig);
             validateImageMeta(command, sceneConfig);
             quote = quote(command);
-            if (!quote.positive()) {
-                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "生图单价未配置或出图张数为0");
-            }
+            ThrowsException.isFalse(quote.positive(), BaseErrorCode.PARAM.getCode(), "生图单价未配置或出图张数为0");
 
             // TODO 商品图有效性校验(格式 jpg/png/webp、大小与分辨率下限): 上传走平台通用通道, 此处暂只校验非空
-            if (walletApi.marketingBalance(accountId).smallerThan(quote.getRevenue())) {
-                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "营销金余额不足，请先充值");
-            }
-        } catch (PlatformException e) {
+            ThrowsException.isTrue(walletApi.marketingBalance(accountId).smallerThan(quote.getRevenue()), BaseErrorCode.PARAM.getCode(), "营销金余额不足，请先充值");
+        } catch (PlatformException | BusinessException e) {
             // 未触达供应商即被拦下: 落一条 0 成本 0 营收日志, 异常照常抛给调用方
             recordIntercept(accountId, req, e);
             throw e;
@@ -276,15 +264,12 @@ public class AiImageDomain {
     }
 
     /**
-     * 按模型场景配置补齐绘图指令的默认出图参数
-     *
-     * <p>默认值不落库: 场景图人群开关未传时取场景扩展配置 peopleEnabled,
-     * 出图比例未传时取场景配置 ratios 首项</p>
-     *
-     * @param command 场景策略装配的原始绘图指令
-     * @param config   模型场景配置
-     * @return 补齐默认值后的绘图指令
-     */
+ * 按模型场景配置补齐绘图指令的默认出图参数
+ *
+ * @param command 场景策略装配的原始绘图指令
+ * @param config   模型场景配置
+ * @return 补齐默认值后的绘图指令
+ */
     private static AiImageDrawCommand applySceneDefaults(AiImageDrawCommand command,
                                                          com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO config) {
         Boolean people = command.getPeople();
@@ -344,23 +329,17 @@ public class AiImageDomain {
             AiImageMeta meta = imageMetaApi.query(imageUrl);
             if (meta == null) {
                 log.warn("输入图元信息取不到, 拒绝生成 url={}", imageUrl);
-                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "输入图元信息读取失败, 请检查图片地址");
+                ThrowsException.exception(BaseErrorCode.PARAM.getCode(), "输入图元信息读取失败, 请检查图片地址");
             }
-            if (sizeLimitKb != null && meta.getSizeBytes() != null
-                    && meta.getSizeBytes() > sizeLimitKb * BYTES_PER_KB) {
-                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "输入图大小超过模型场景限制");
-            }
+            ThrowsException.isTrue(sizeLimitKb != null && meta.getSizeBytes() != null
+                    && meta.getSizeBytes() > sizeLimitKb * BYTES_PER_KB, BaseErrorCode.PARAM.getCode(), "输入图大小超过模型场景限制");
             if (formats != null && !formats.isEmpty()) {
                 String format = StrUtil.isBlank(meta.getFormat()) ? formatOf(imageUrl) : meta.getFormat();
-                if (format != null && formats.stream().noneMatch(item -> item.equalsIgnoreCase(format))) {
-                    throw new PlatformException(BaseErrorCode.PARAM.getCode(), "输入图格式不在模型场景支持范围");
-                }
+                ThrowsException.isTrue(format != null && formats.stream().noneMatch(item -> item.equalsIgnoreCase(format)), BaseErrorCode.PARAM.getCode(), "输入图格式不在模型场景支持范围");
             }
-            if (meta.getWidth() != null && meta.getHeight() != null
+            ThrowsException.isTrue(meta.getWidth() != null && meta.getHeight() != null
                     && (meta.getWidth() < minWidth || meta.getHeight() < minHeight
-                    || meta.getWidth() > maxWidth || meta.getHeight() > maxHeight)) {
-                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "输入图分辨率不在模型场景支持范围");
-            }
+                    || meta.getWidth() > maxWidth || meta.getHeight() > maxHeight), BaseErrorCode.PARAM.getCode(), "输入图分辨率不在模型场景支持范围");
             if (meta.getWidth() != null && meta.getHeight() != null) {
                 checkAspect(meta.getWidth(), meta.getHeight(), ratioMax, "输入图宽高比不在模型场景支持范围");
             }
@@ -387,31 +366,19 @@ public class AiImageDomain {
      */
     private static void validateSceneConfig(AiImageDrawCommand command,
                                             com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO config) {
-        if (config.getInputImageCount() != null && command.getImageUrls() != null
-                && command.getImageUrls().size() > config.getInputImageCount()) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "商品图数量超过模型场景限制");
-        }
+        ThrowsException.isTrue(config.getInputImageCount() != null && command.getImageUrls() != null
+                && command.getImageUrls().size() > config.getInputImageCount(), BaseErrorCode.PARAM.getCode(), "商品图数量超过模型场景限制");
         String description = descriptionOf(command);
-        if (config.getDescriptionLimit() != null && description != null
-                && description.length() > config.getDescriptionLimit()) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "描述文案超过模型场景限制");
-        }
+        ThrowsException.isTrue(config.getDescriptionLimit() != null && description != null
+                && description.length() > config.getDescriptionLimit(), BaseErrorCode.PARAM.getCode(), "描述文案超过模型场景限制");
         if (command.getRatio() != null) {
-            if (config.getRatios() == null || config.getRatios().isEmpty()) {
-                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "该场景不支持出图比例");
-            }
-            if (!config.getRatios().contains(command.getRatio())) {
-                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "出图比例不在模型场景支持范围");
-            }
+            ThrowsException.isTrue(config.getRatios() == null || config.getRatios().isEmpty(), BaseErrorCode.PARAM.getCode(), "该场景不支持出图比例");
+            ThrowsException.isFalse(config.getRatios().contains(command.getRatio()), BaseErrorCode.PARAM.getCode(), "出图比例不在模型场景支持范围");
         }
-        if (config.getOutputCountMin() != null
-                && AiImagePricingRule.quantity(command) < config.getOutputCountMin()) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "输出数量低于模型场景限制");
-        }
-        if (config.getOutputCountLimit() != null
-                && AiImagePricingRule.quantity(command) > config.getOutputCountLimit()) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "输出数量超过模型场景限制");
-        }
+        ThrowsException.isTrue(config.getOutputCountMin() != null
+                && AiImagePricingRule.quantity(command) < config.getOutputCountMin(), BaseErrorCode.PARAM.getCode(), "输出数量低于模型场景限制");
+        ThrowsException.isTrue(config.getOutputCountLimit() != null
+                && AiImagePricingRule.quantity(command) > config.getOutputCountLimit(), BaseErrorCode.PARAM.getCode(), "输出数量超过模型场景限制");
         validateOutputSize(command, config);
     }
 
@@ -458,12 +425,8 @@ public class AiImageDomain {
      * @param label 方向展示名
      */
     private static void checkOutputWithin(Integer min, Integer max, int value, String label) {
-        if (min != null && value < min) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), label + "低于模型场景限制");
-        }
-        if (max != null && value > max) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), label + "超过模型场景限制");
-        }
+        ThrowsException.isTrue(min != null && value < min, BaseErrorCode.PARAM.getCode(), label + "低于模型场景限制");
+        ThrowsException.isTrue(max != null && value > max, BaseErrorCode.PARAM.getCode(), label + "超过模型场景限制");
     }
 
     /**
@@ -482,21 +445,16 @@ public class AiImageDomain {
         }
         long longSide = Math.max(width, height);
         long shortSide = Math.min(width, height);
-        if (longSide > shortSide * ratioMax) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), message);
-        }
+        ThrowsException.isTrue(longSide > shortSide * ratioMax, BaseErrorCode.PARAM.getCode(), message);
     }
 
     /**
-     * 推进未完成任务
-     *
-     * <p>服务端主动轮询入口: 逐条回源供应商收敛终态; 仍未出图且已超过阈值判为超时, 置失败并返还营销金;
-     * 单条异常只记日志, 不影响整批, 交由下一轮重试</p>
-     *
-     * @param limit          单轮最多处理条数
-     * @param timeoutSeconds 未出图判定超时的秒数
-     * @return 本轮进入终态的任务数
-     */
+ * 推进未完成任务
+ *
+ * @param limit          单轮最多处理条数
+ * @param timeoutSeconds 未出图判定超时的秒数
+ * @return 本轮进入终态的任务数
+ */
     public int pollUnfinished(int limit, long timeoutSeconds) {
         // 单轮总量控制在 limit 内: 生成类优先占额(回源最耗时且直接决定任务成败), 残余额度给滞后的转存类;
         // 生成批占满则本轮只推进生成, 转存批留待后续轮次
@@ -578,18 +536,12 @@ public class AiImageDomain {
     }
 
     /**
-     * 转存供应商图片到我方存储并置成功
-     *
-     * <p>下载与上传都是远程调用, 不能用数据库事务包住(远程写入无法随事务回滚);
-     * 一致性由「转存中状态 + 按任务号固定的对象键」达成: 整批成功才落库对外可见,
-     * 任一图片失败则整体不落库, 任务留在转存中由下一轮重试, 原始链接已在库不丢图;
-     * 重试覆盖同一对象键, 不会产生多余文件; 超过阈值仍失败则置失败并告警但不返还
-     * (模型已成功出图, 不属生图失败; 不设上限会永久卡在转存中)</p>
-     *
-     * @param task           任务
-     * @param timeoutSeconds 转存超时阈值(秒)
-     * @return 是否已进入终态
-     */
+ * 转存供应商图片到我方存储并置成功
+ *
+ * @param task           任务
+ * @param timeoutSeconds 转存超时阈值(秒)
+ * @return 是否已进入终态
+ */
     private boolean transferToStorage(AiTaskDTO task, long timeoutSeconds) {
         List<String> providerUrls = task.getProviderUrls();
         if (providerUrls == null || providerUrls.isEmpty()) {
@@ -626,15 +578,12 @@ public class AiImageDomain {
     }
 
     /**
-     * 产出张数不足提示
-     *
-     * <p>供应商判成功但回图少于计费张数时, 在调用日志留下痕迹; 金额口径不变(按计费张数快照),
-     * 详情页套图末位的拼合长图属附赠产出, 不计入张数比较</p>
-     *
-     * @param task   任务(携计费张数快照)
-     * @param result 查询结果
-     * @return 不足提示, 张数达标返回 null
-     */
+ * 产出张数不足提示
+ *
+ * @param task   任务(携计费张数快照)
+ * @param result 查询结果
+ * @return 不足提示, 张数达标返回 null
+ */
     private static String shortfallMessage(AiTaskDTO task, AiImageDrawResult result) {
         int expected = task.getQuantity() == null ? 0 : task.getQuantity();
         int actual = result.getImageUrls() == null ? 0 : result.getImageUrls().size();
@@ -678,17 +627,14 @@ public class AiImageDomain {
     }
 
     /**
-     * 提交供应商
-     *
-     * <p>只在供应商明确拒绝(可确认未创建任务)时重试; 传输层异常(超时/连接)结果未知,
-     * 重试会在供应商侧产生孤儿任务让平台白付成本, 故直接判失败</p>
-     *
-     * @param command   绘制指令
-     * @param accountId 账号 ID
-     * @param taskNo    本平台任务号
-     * @param quote     任务定价快照
-     * @return 提交结果(供应商任务号、调用追踪号 + 尝试次数)
-     */
+ * 提交供应商
+ *
+ * @param command   绘制指令
+ * @param accountId 账号 ID
+ * @param taskNo    本平台任务号
+ * @param quote     任务定价快照
+ * @return 提交结果(供应商任务号、调用追踪号 + 尝试次数)
+ */
     private SubmitOutcome submit(AiImageDrawCommand command, Long accountId, String taskNo, AiImagePrice quote) {
         AiTaskCallLogContext logContext = attemptContext(command, accountId, taskNo, quote);
         int attempt = 0;
@@ -728,15 +674,13 @@ public class AiImageDomain {
     }
 
     /**
-     * 落一条调用尝试日志
-     *
-     * <p>日志属旁路审计, 落库失败只记日志, 不得影响资金链路</p>
-     *
-     * @param context    日志上下文
-     * @param attempt    第几次尝试
-     * @param durationMs 耗时
-     * @param errorMsg   失败原因
-     */
+ * 落一条调用尝试日志
+ *
+ * @param context    日志上下文
+ * @param attempt    第几次尝试
+ * @param durationMs 耗时
+ * @param errorMsg   失败原因
+ */
     private void recordAttempt(AiTaskCallLogContext context, int attempt, long durationMs, String errorMsg) {
         try {
             callLogDomain.recordAttempt(context, attempt, durationMs, errorMsg);
@@ -746,38 +690,51 @@ public class AiImageDomain {
     }
 
     /**
-     * 补一条终态调用日志(成功/失败/超时/审核拦截)
-     *
-     * @param task     任务(含定价与尝试次数快照)
-     * @param status   日志状态
-     * @param errorMsg 失败原因
-     */
+ * 补一条终态调用日志(成功/失败/超时/审核拦截)
+ *
+ * @param task     任务(含定价与尝试次数快照)
+ * @param status   日志状态
+ * @param errorMsg 失败原因
+ */
     private void recordFinal(AiTaskDTO task, AiEnum.TaskCallLogStatus status, String errorMsg) {
         callLogDomain.recordFinal(finalContext(task), status, attemptOf(task),
                 elapsedMs(task.getCreateTime()), errorMsg);
     }
 
     /**
-     * 落一条发起前被拦截的调用日志
-     *
-     * <p>请求在触达供应商前被参数/配置/余额校验拦下, 无任务号, 成本与营收均为 0;
-     * 日志属旁路审计, 落库失败只记日志, 不得改变抛给调用方的校验异常</p>
-     *
-     * @param accountId 账号 ID
-     * @param req       发起请求
-     * @param e         拦截异常
-     */
-    private void recordIntercept(Long accountId, AiImageDrawRequest req, PlatformException e) {
+ * 落一条发起前被拦截的调用日志
+ *
+ * @param accountId 账号 ID
+ * @param req       发起请求
+ * @param e         拦截异常
+ */
+    private void recordIntercept(Long accountId, AiImageDrawRequest req, RuntimeException e) {
         try {
             AiEnum.ImageScene scene = req.getScene();
             AiTaskCallLogContext context = new AiTaskCallLogContext(BIZ_TYPE, accountId, null,
                     scene != null ? scene.name() : null, scene != null ? scene.getValue() : null,
                     modelName(req.getModelId()), Money.ZERO, Money.ZERO, null, null,
-                    interceptSummary(req), e.getCode());
+                    interceptSummary(req), errorCode(e));
             callLogDomain.recordRejected(context, e.getMessage());
         } catch (Exception ex) {
             log.warn("生图拦截日志落库失败 accountId={}, {}", accountId, ex.getMessage());
         }
+    }
+
+    /**
+     * 取异常码文本, 兼容平台/业务两类异常
+     *
+     * @param e 异常
+     * @return 错误码文本
+     */
+    private static String errorCode(RuntimeException e) {
+        if (e instanceof PlatformException platform) {
+            return platform.getCode();
+        }
+        if (e instanceof BusinessException business) {
+            return String.valueOf(business.getCode());
+        }
+        return null;
     }
 
     /**
@@ -810,11 +767,11 @@ public class AiImageDomain {
     }
 
     /**
-     * 终态日志上下文(取任务上已冻结的快照, 与扣费/返还同源)
-     *
-     * @param task 任务
-     * @return 日志上下文
-     */
+ * 终态日志上下文(取任务上已冻结的快照, 与扣费/返还同源)
+ *
+ * @param task 任务
+ * @return 日志上下文
+ */
     private AiTaskCallLogContext finalContext(AiTaskDTO task) {
         return new AiTaskCallLogContext(BIZ_TYPE, task.getAccountId(), task.getTaskNo(),
                 task.getScene(), sceneValue(task.getScene()), modelName(task.getModelId()),
@@ -823,11 +780,11 @@ public class AiImageDomain {
     }
 
     /**
-     * 任务的提交尝试次数
-     *
-     * @param task 任务
-     * @return 尝试次数, 未落库视为 1 次
-     */
+ * 任务的提交尝试次数
+ *
+ * @param task 任务
+ * @return 尝试次数, 未落库视为 1 次
+ */
     private static int attemptOf(AiTaskDTO task) {
         return task.getAttemptCount() != null ? task.getAttemptCount() : 1;
     }
@@ -945,13 +902,13 @@ public class AiImageDomain {
     }
 
     /**
-     * 提交结果
-     *
-     * @param providerTaskId  供应商任务号, 全失败为空
-     * @param providerTraceId 供应商调用追踪号, 全失败为空
-     * @param attempts        提交尝试次数
-     * @param providerRejected 是否供应商明确拒绝(可确认未创建任务)
-     */
+ * 提交结果
+ *
+ * @param providerTaskId  供应商任务号, 全失败为空
+ * @param providerTraceId 供应商调用追踪号, 全失败为空
+ * @param attempts        提交尝试次数
+ * @param providerRejected 是否供应商明确拒绝(可确认未创建任务)
+ */
     private static final class SubmitOutcome {
 
         private final Long providerTaskId;

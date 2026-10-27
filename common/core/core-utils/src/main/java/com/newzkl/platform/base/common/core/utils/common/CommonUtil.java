@@ -1,5 +1,8 @@
 package com.newzkl.platform.base.common.core.utils.common;
 
+import cn.hutool.core.lang.func.Func1;
+import cn.hutool.core.lang.func.LambdaUtil;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateUtil;
@@ -14,6 +17,7 @@ import cn.hutool.extra.validation.ValidationUtil;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.thoughtworks.qdox.JavaProjectBuilder;
 import com.thoughtworks.qdox.model.JavaClass;
@@ -21,7 +25,10 @@ import com.thoughtworks.qdox.model.JavaField;
 import jakarta.validation.ConstraintViolation;
 
 import java.io.*;
+import java.lang.invoke.SerializedLambda;
+import java.lang.reflect.Array;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
@@ -205,9 +212,7 @@ public class CommonUtil {
         if (ArrayUtil.contains(image_accept, s)) {
             return true;
         } else {
-            if (throwException) {
-                throw new PlatformException(-103, "图片格式只支持:" + ArrayUtil.join(image_accept, ","));
-            }
+            ThrowsException.isTrue(throwException, -103, "图片格式只支持:" + ArrayUtil.join(image_accept, ","));
             return false;
         }
     }
@@ -711,9 +716,22 @@ public class CommonUtil {
 
     public static void validate(Object req, Class<?>... groups) {
         Set<ConstraintViolation<Object>> validate = ValidationUtil.validate(req, groups);
-        if (CollUtil.isNotEmpty(validate)) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), validate.stream().map(ConstraintViolation::getMessage).collect(Collectors.joining(";\n")));
-        }
+        ThrowsException.isTrue(CollUtil.isNotEmpty(validate), BaseErrorCode.PARAM.getCode(), validate.stream().map(ConstraintViolation::getMessage).collect(Collectors.joining(";\n")));
+    }
+
+    /**
+     * 校验入参: 先跑注解校验, 再补指定字段的非空校验
+     *
+     * <p>用于字段是否必填依赖业务查询结果的场景: Req 上不标注解, 业务查询完成后调用本方法,
+     * 由方法引用反推字段名并读取 Javadoc, 生成与 Jakarta Validation 同风格的文案。</p>
+     *
+     * @param req        请求对象
+     * @param fieldFunc  查字段
+     * @param <T>        请求对象类型
+     */
+    public static <T> void validate(T req, Func1<T, ?> fieldFunc, Class<?>... groups) {
+        Set<ConstraintViolation<Object>> validate = ValidationUtil.validateProperty(req, LambdaUtil.getFieldName(fieldFunc), groups);
+        ThrowsException.isTrue(CollUtil.isNotEmpty(validate), BaseErrorCode.PARAM.getCode(), validate.stream().map(ConstraintViolation::getMessage).collect(Collectors.joining(";\n")));
     }
 
     public static String getValidateStr(Object req, String joinStr, Class<?>... groups) {

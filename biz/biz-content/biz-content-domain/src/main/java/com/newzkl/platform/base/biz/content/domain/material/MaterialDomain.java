@@ -25,6 +25,7 @@ import com.newzkl.platform.base.biz.content.model.material.SpuSimpleDTO;
 import com.newzkl.platform.base.biz.content.model.material.SpuSimpleVO;
 import com.newzkl.platform.base.biz.content.model.material.SpuVideoUploadReq;
 import com.newzkl.platform.base.biz.content.model.project.req.ProjectVideoUploadReq;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
@@ -172,8 +173,6 @@ public class MaterialDomain {
      * 登记素材, 来源由调用方指定
      *
      * <p>批量与容量超限整批拒绝; 单条校验失败只影响该条, 其余继续入库</p>
-     *
-     * <p>不加事务: 单条失败需被吞下并继续处理后续条目, 事务会把异常标记为回滚</p>
      *
      * @param accountId 账号 ID
      * @param req       登记请求
@@ -390,7 +389,8 @@ public class MaterialDomain {
             throw new BusinessException(BaseErrorCode.NODATA, "素材不存在");
         }
         // 已被业务对象引用的素材不允许删除, 避免业务侧留下悬挂素材主键
-        if (materialRelationDomain.bound(material.getId())) {
+        MaterialBizType bizType = material.getBizType();
+        if (bizType != null && bizType.getCheckSource() == CommonEnum.YesOrNo.YES && materialRelationDomain.bound(material.getId())) {
             throw new BusinessException(BaseErrorCode.BUSY, "该素材已绑定业务，请先解除绑定");
         }
         if (repository.markDeleted(accountId, materialNo) == 0) {

@@ -15,7 +15,7 @@ import java.util.Properties;
 /**
  * 财务域配置根
  *
- * <p>密钥类配置一律不落代码默认值, 由 Nacos {@code platform-share-config.yml} 注入:</p>
+ * <p>密钥类配置一律不落代码默认值, 由外部配置注入:</p>
  * <pre>
  * scm:
  *   fi:

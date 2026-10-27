@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.common.ddd.action.spi;
 
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
@@ -88,7 +90,7 @@ public class IdentityDispatcher {
      * @param ext    扩展点接口
      * @param role 调用方身份 code, 可能为 null
      * @return 命中实现实例
-     * @throws PlatformException 无任何命中且无 catch-all 时抛出
+     * @throws BusinessException 无任何命中且无 catch-all 时抛出
      */
     private Object selectImpl(Class<?> ext, AccountEnum.Identity identity) {
         List<ImplHolder> holders = registry.get(ext);
@@ -107,7 +109,7 @@ public class IdentityDispatcher {
                 return catchAll.impl();
             }
         }
-        throw new PlatformException(BaseErrorCode.NO_AUTH.getCode(),
+        throw new BusinessException(BaseErrorCode.NO_AUTH.getCode(),
                 "该请求不支持当前身份[" + identity + "]");
     }
 

@@ -15,7 +15,7 @@ import lombok.EqualsAndHashCode;
  * identity 由 domain 固定 EMP</p>
  *
  * @author KC
- * @ext 主数据 emp, 副数据 account(单副, 副数据不再向下关联)
+ * @ext 主数据 emp / 副数据 account
  */
 @EqualsAndHashCode(callSuper = true)
 @Data

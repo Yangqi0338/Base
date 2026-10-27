@@ -10,9 +10,6 @@ import org.springframework.stereotype.Component;
 /**
  * 已注销用户回收任务
  *
- * <p>按小时扫描已注销(DESTROY)且超过24h宽限期的用户账号, 物理删除以释放 username 唯一索引, 使其可重新注册。
- * 逻辑删除保留数据会占用唯一索引, 故此处走物理删除; 至多1小时回收偏差可接受。多实例部署以分布式锁保证单实例执行</p>
- *
  * @author KC
  */
 @Slf4j

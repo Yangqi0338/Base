@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.common.ddd.model.auth;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ArrayUtil;
 import cn.hutool.core.util.NumberUtil;
@@ -55,9 +56,7 @@ public class SecurityUtils {
     public static AccountEnum.Client getRequestClient() {
         // 先检查前端有没有指定Client
         AccountEnum.Client client = doGetRequestClient();
-        if (client == null) {
-            throw new PlatformException(AccountErrorCode.NO_CLIENT);
-        }
+        ThrowsException.isTrue(client == null, AccountErrorCode.NO_CLIENT);
         return client;
     }
 
@@ -68,9 +67,7 @@ public class SecurityUtils {
             String clientList = SecurityContextHolder.get(TokenConstants.DETAILS_CLIENT, String.class);
             client = AccountEnum.Client.getByCode(CollUtil.getFirst(StrUtil.split(clientList,',')));
         }
-        if (client == null) {
-            throw new PlatformException(AccountErrorCode.NO_CLIENT);
-        }
+        ThrowsException.isTrue(client == null, AccountErrorCode.NO_CLIENT);
         return client;
     }
 

@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.store.domain.store.service.impl;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.store.model.res.StoreRes;
@@ -91,9 +92,7 @@ public class StoreCategoryDomainImpl implements StoreCategoryDomain {
         query.resetOnlyPage();
         Page<StoreRes> page = storeDomain.storePage(query);
         boolean hasStore = page.getTotal() > 0;
-        if (hasStore) {
-            throw new PlatformException(BaseErrorCode.CUSTOM, "门店分类下存在门店，不允许删除");
-        }
+        ThrowsException.isTrue(hasStore, BaseErrorCode.CUSTOM, "门店分类下存在门店，不允许删除");
 
         repository.del(id);
     }

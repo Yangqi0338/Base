@@ -9,7 +9,7 @@ import com.newzkl.platform.base.biz.auth.model.oauth.query.AccountLoginLogQuery;
 /**
  * @author muc_fang
  * @Description:
- * @date 2024/2/2211:44
+ 
  */
 public interface AccountLoginRepository {
 

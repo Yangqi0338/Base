@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.order.action.controller;
 
+import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.domain.freight.FreightDomain;
 import com.newzkl.platform.base.biz.order.model.pallet.FreightTemplate;
@@ -46,9 +47,7 @@ public class FreightController {
     @PostMapping("freightTemplateCreate")
     @FuncPermission("创建运费模板")
     public PlatformResult<Long> freightTemplateCreate(@Validated @RequestBody FreightTemplateReq freightTemplateReq) {
-        if (freightTemplateReq.getId() != null) {
-            ThrowsException.exception(BaseErrorCode.PARAM);
-        }
+        ThrowsException.isTrue(freightTemplateReq.getId() != null, BaseErrorCode.PARAM, "创建运费模板时ID必须为空");
         AccountEnum.Identity identity = SecurityUtils.getIdentity();
         if (AccountEnum.Identity.SUPPLIER == identity
                 || AccountEnum.Identity.CHANNEL == identity) {
@@ -63,10 +62,8 @@ public class FreightController {
     @PostMapping("freightTemplateDelete")
     @FuncPermission("删除运费模板")
     public PlatformResult<Void> freightTemplateDelete(@RequestBody IdCommand idList) {
-        if (AccountEnum.Identity.PLATFORM != SecurityUtils.getIdentity()
-                && idList.getIdList().contains(SYSTEM_TEMPLATE_ID)) {
-            ThrowsException.exception(BaseErrorCode.CUSTOM, "无法删除系统运费模板");
-        }
+        ThrowsException.isTrue(AccountEnum.Identity.PLATFORM != SecurityUtils.getIdentity()
+                && idList.getIdList().contains(SYSTEM_TEMPLATE_ID), BaseErrorCode.CUSTOM, "无法删除系统运费模板");
         freightDomain.freightTemplateDelete(idList.getIdList());
         return PlatformResult.success();
     }
@@ -77,13 +74,9 @@ public class FreightController {
     @PostMapping("freightTemplateUpdate")
     @FuncPermission("修改运费模板")
     public PlatformResult<Void> freightTemplateUpdate(@Validated @RequestBody FreightTemplateReq freightTemplateReq) {
-        if (freightTemplateReq.getId() == null) {
-            ThrowsException.exception(BaseErrorCode.PARAM);
-        }
-        if (AccountEnum.Identity.PLATFORM != SecurityUtils.getIdentity()
-                && freightTemplateReq.getId() == SYSTEM_TEMPLATE_ID) {
-            ThrowsException.exception(BaseErrorCode.CUSTOM, "无法修改系统运费模板");
-        }
+        CommonUtil.validate(freightTemplateReq, FreightTemplateReq::getId);
+        ThrowsException.isTrue(AccountEnum.Identity.PLATFORM != SecurityUtils.getIdentity()
+                && freightTemplateReq.getId() == SYSTEM_TEMPLATE_ID, BaseErrorCode.CUSTOM, "无法修改系统运费模板");
         freightDomain.freightTemplateEdit(freightTemplateReq);
         return PlatformResult.success();
     }

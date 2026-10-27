@@ -25,13 +25,13 @@ public class MemberVO extends BaseRes {
     /**
      * 昵称
      *
-     * @ext 副数据 account 侧列, member 表无该列
+     * @ext 副数据 account 侧列
      */
     private String nickname;
     /**
      * 头像
      *
-     * @ext 副数据 account 侧列, member 表无该列
+     * @ext 副数据 account 侧列
      */
     private String head;
 

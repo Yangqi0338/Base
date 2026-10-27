@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.course.action.controller;
+import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -43,9 +44,7 @@ public class LecturerCategoryController {
     @PostMapping("/add")
     @FuncPermission("新增讲师分类")
     public PlatformResult<LecturerCategoryRes> add(@Validated @RequestBody LecturerCategoryReq req) {
-        if (req.getId() != null) {
-            ThrowsException.exception(BaseErrorCode.PARAM);
-        }
+        ThrowsException.isTrue(req.getId() != null, BaseErrorCode.PARAM, "请求参数不合法");
         return PlatformResult.success(lecturerDomain.addCategory(req));
     }
 
@@ -58,9 +57,7 @@ public class LecturerCategoryController {
     @PostMapping("/edit")
     @FuncPermission("编辑讲师分类")
     public PlatformResult<LecturerCategoryRes> edit(@Validated @RequestBody LecturerCategoryReq req) {
-        if (req.getId() == null) {
-            ThrowsException.exception(BaseErrorCode.PARAM);
-        }
+        CommonUtil.validate(req, LecturerCategoryReq::getId);
         return PlatformResult.success(lecturerDomain.editCategory(req));
     }
 

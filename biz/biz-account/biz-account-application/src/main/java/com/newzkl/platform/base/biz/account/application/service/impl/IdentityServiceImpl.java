@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.account.application.service.impl;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.biz.account.application.service.IdentityService;
 import com.newzkl.platform.base.biz.account.application.service.UserQueryService;
@@ -11,7 +12,7 @@ import com.newzkl.platform.base.biz.account.domain.service.SupplierClientDomain;
 import com.newzkl.platform.base.biz.account.model.auth.req.IdentityCustomSaveReq;
 import com.newzkl.platform.base.biz.account.model.vo.ChannelVO;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
-import com.newzkl.platform.base.common.ddd.model.constant.RoleErrorCode;
+import com.newzkl.platform.base.common.ddd.model.constant.AccountErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -20,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * @author muc_fang
  * @Description:
- * @date 2024/4/814:28
+ 
  */
 @Service
 @RequiredArgsConstructor
@@ -36,9 +37,7 @@ public class IdentityServiceImpl implements IdentityService {
     public void updateAuditState(Long accountId, AccountEnum.Identity identity) {
         IdentityCustomSaveReq req = new IdentityCustomSaveReq();
         // 角色只能是[渠道商|供应商]
-        if (!CollUtil.newArrayList(AccountEnum.Identity.CHANNEL, AccountEnum.Identity.SUPPLIER).contains(identity)) {
-            throw new PlatformException(RoleErrorCode.WARN_ROLE);
-        }
+        ThrowsException.isFalse(CollUtil.newArrayList(AccountEnum.Identity.CHANNEL, AccountEnum.Identity.SUPPLIER).contains(identity), AccountErrorCode.WARN_ROLE);
 
         AbsIdentityPolicySupport.getPolicy(identity).customRegister(req);
     }
@@ -53,7 +52,7 @@ public class IdentityServiceImpl implements IdentityService {
 //        // 是否是用户或者渠道商
 //        AccountVO accountVO = accountQueryService.accountVO(accountId);
 //        if (accountVO == null) {
-//            throw new PlatformException(BaseErrorCode.OPERATE_FAIL, "账号不存在");
+//            ThrowsException.exception(BaseErrorCode.OPERATE_FAIL, "账号不存在");
 //        }
 //        boolean isChannel = accountVO.getRoleIdList().contains(RoleEnum.CompanyRole.CHANNEL.getCode() + "");
 //        boolean isMember = accountVO.getRoleIdList().contains(RoleEnum.CompanyRole.MEMBER.getCode() + "");
@@ -62,11 +61,11 @@ public class IdentityServiceImpl implements IdentityService {
 //            if (channelVO == null) {
 //                isChannel = false;
 //            } else if (CommonEnum.YesOrNo.YES == channelVO.getStorePermission()) {
-//                throw new PlatformException(BaseErrorCode.EXIST_DATA, "门店已开通");
+//                ThrowsException.exception(BaseErrorCode.EXIST_DATA, "门店已开通");
 //            }
 //        }
 //        if (!isChannel && !isMember) {
-//            throw new PlatformException(BaseErrorCode.OPERATE_FAIL, "未知的身份");
+//            ThrowsException.exception(BaseErrorCode.OPERATE_FAIL, "未知的身份");
 //        }
 //
 //        String json = dictFacade.get(DictEnum.Key.CHANNEL_CONFIG.getCode());

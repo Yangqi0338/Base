@@ -7,9 +7,6 @@ import java.io.Serializable;
 /**
  * 对公账户配置 VO
  *
- * <p>本地化自旧 {@code com.zkl.scm.rpc.*} 对公转账配置, 以 JSON 串存于字典
- * {@code DictEnum.Key.PURSE}。</p>
- *
  * @author KC
  */
 @Data

@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.sys.domain.service.impl;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.lang.Pair;
@@ -34,12 +35,6 @@ import java.util.function.Consumer;
 /**
  * 行政区域领域服务实现
  *
- * <p>区域数据来源于 classpath 下 {@code area.json}。</p>
- *
- * <p>{@code operatorFilter=1} 的
- * 运营商区域打标分支依赖跨域 RPC, 当前无对应出站端口, 该分支保留为
- * 注释 + {@code TODO[cross-service]}, 未硬接。</p>
- *
  * @author fang
  */
 @Slf4j
@@ -64,9 +59,7 @@ public class RegionDomainImpl implements RegionDomain {
     public String getRegionByCode(Integer code) {
         loadIfAbsent();
         Area area = areaMap.get(code);
-        if (area == null) {
-            throw new PlatformException(BaseErrorCode.PARAM);
-        }
+        ThrowsException.isTrue(area == null, BaseErrorCode.PARAM, "地区编码不存在");
         return area.getName();
     }
 

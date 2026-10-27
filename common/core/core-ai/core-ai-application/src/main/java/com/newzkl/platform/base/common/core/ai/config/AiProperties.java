@@ -10,8 +10,6 @@ import java.util.Map;
  * AI 平台配置（平台级统一配置，与 SysProperties 同级）
  *
  * <p>配置前缀: {@code platform.ai}
- * <p>敏感字段（apiKey）放 Nacos {@code scm-ai.yml} 共享配置，运营可热更新;
- * 非敏感字段（model/baseUrl/timeout）放 application.yml 即可。
  *
  * @author KC
  */
@@ -25,7 +23,7 @@ public class AiProperties {
     /** Chat 中转站 base-url（含 /v1） */
     private String chatBaseUrl;
 
-    /** Chat API Key（敏感，放 Nacos） */
+    /** Chat API Key（敏感配置） */
     private String chatApiKey;
 
     /** Chat 默认模型名 */
@@ -39,10 +37,10 @@ public class AiProperties {
     /** 蜂鸟 AI base-url */
     private String fengniaoBaseUrl = "https://api.fengniaoai.com";
 
-    /** 蜂鸟 AI Project ID（敏感，放 Nacos） */
+    /** 蜂鸟 AI Project ID（敏感配置） */
     private String fengniaoProjectId;
 
-    /** 蜂鸟 AI API Key（敏感，放 Nacos） */
+    /** 蜂鸟 AI API Key（敏感配置） */
     private String fengniaoApiKey;
 
     // ==================== Image（生图）====================
@@ -137,7 +135,7 @@ public class AiProperties {
     /** Qdrant gRPC 端口 */
     private int qdrantPort = 6334;
 
-    /** Qdrant API Key（敏感，放 Nacos） */
+    /** Qdrant API Key（敏感配置） */
     private String qdrantApiKey;
 
     /** 是否自动初始化 collection schema（生产建议 false） */
@@ -152,12 +150,12 @@ public class AiProperties {
 
     /**
      * 提示词路由表（key=agentType，value=提示词模板路径或内联提示词）
-     * 运营可在 Nacos 热更新提示词内容
+     * 运营可热更新提示词内容
      */
     private Map<String, String> prompts;
 
     /**
-     * 获取指定 agentType 的提示词（Nacos 热更新友好）
+     * 获取指定 agentType 的提示词（热更新友好）
      */
     public String getPrompt(String agentType) {
         return prompts != null ? prompts.get(agentType) : null;

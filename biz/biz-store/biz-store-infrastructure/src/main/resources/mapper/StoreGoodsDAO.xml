@@ -31,7 +31,7 @@
         </foreach>
     </select>
 
-    <!-- 查询门店铺货商品的分类列表 (迁移自 new-scm StoreDistributionDAO.xml 的 queryDistributionGoodsCategory) -->
+    <!-- 查询门店铺货商品的分类列表 -->
     <select id="queryDistributionGoodsCategory"
             resultType="com.newzkl.platform.base.biz.store.model.vo.DistributionCategoryVO">
         SELECT DISTINCT sp.category_id,sp.category_name
@@ -42,7 +42,7 @@
         AND sd.state = 0
     </select>
 
-    <!-- 铺货列表随机分页查询 (迁移自 new-scm StoreDistributionDAO.xml 的 randomSelectedGoodsList) -->
+    <!-- 铺货列表随机分页查询 -->
     <select id="randomSelectedGoodsPage"
             resultType="com.newzkl.platform.base.biz.store.model.vo.DistributionRandomVO">
         SELECT sd.*
@@ -64,7 +64,7 @@
         ${query.sortSQL}
     </select>
 
-    <!-- 随机查询推荐商品列表 (迁移自 new-scm StoreDistributionDAO.xml 的 queryRandomRecommendationDistributions) -->
+    <!-- 随机查询推荐商品列表 -->
     <select id="queryRandomRecommendationDistributions"
             resultType="com.newzkl.platform.base.biz.store.model.res.DistributionGoodsDetailRes">
         SELECT sd.id, sd.spu_id as goodsId, sd.sell_price as sellPrice, sd.sell_num as sellNum,
@@ -83,7 +83,7 @@
         LIMIT #{limitNum}
     </select>
 
-    <!-- 查询推荐门店列表 (迁移自 new-scm StoreDistributionDAO.xml 的 queryRecommendationStores) -->
+    <!-- 查询推荐门店列表 -->
     <select id="queryRecommendationStores"
             resultType="com.newzkl.platform.base.biz.store.model.res.DistributionGoodsDetailRes">
         SELECT t.id, t.goodsId, t.sellPrice, t.sellNum, t.state, t.supplierPrice, t.goodsInfo,

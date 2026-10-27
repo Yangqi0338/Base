@@ -7,8 +7,8 @@ import java.io.Serializable;
 
 /**
  * @author muc_fang
- * @Description: 收货信息
- * @date 2024/1/1916:57
+ * @Description: 
+ * @date 
  */
 @Data
 public class ReceiveAddressOutVO implements Serializable {

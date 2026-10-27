@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.finance.infrastructure.adapt.repository;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 
@@ -109,9 +110,7 @@ public class BankRepositoryImpl extends RepositorySupport implements BankReposit
     @Transactional(rollbackFor = Exception.class)
     public void edit(BankVO bank, BankQuery query) {
         LambdaQueryWrapper<BankDO> queryWrapper = bankDAO.getLw(query);
-        if (bankDAO.exists(queryWrapper)) {
-            throw new PlatformException(BaseErrorCode.INVALID_UPDATE);
-        }
+        ThrowsException.isTrue(bankDAO.exists(queryWrapper), BaseErrorCode.INVALID_UPDATE);
 
         BankDO bankDO = TransferUtils.transfer(bank, BankDO::new);
         int effectRows = bankDAO.update(bankDO, queryWrapper);

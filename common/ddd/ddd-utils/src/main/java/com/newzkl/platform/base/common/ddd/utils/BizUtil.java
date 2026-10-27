@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.common.ddd.utils;
 
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.lang.Opt;
 import cn.hutool.core.lang.Pair;
@@ -91,9 +93,7 @@ public class BizUtil {
     }
 
     public static Long nextCode(Long pid, List<Long> idList) {
-        if (pid == null) {
-            throw new PlatformException(BaseErrorCode.PARAM, "pid不能为空");
-        }
+        ThrowsException.isNull(pid, BaseErrorCode.PARAM, "pid不能为空");
         HashSet<Long> subIdSet = new HashSet<>(idList);
         for (int i = idList.size(); i <= 90; i++) {
             long sourceId = pid == 0 ? 10 : pid * 100;
@@ -109,7 +109,7 @@ public class BizUtil {
                 return nextId;
             }
         }
-        throw new PlatformException(BaseErrorCode.PARAM, "数据异常");
+        throw new BusinessException(BaseErrorCode.PARAM.getCode(), "数据异常");
     }
 
     public static Long nextCode(Long pid, Long code) {
@@ -294,9 +294,7 @@ public class BizUtil {
     }
 
     public static String generateDiffCode(int length) {
-        if (length > 32) {
-            throw new PlatformException(BaseErrorCode.PARAM);
-        }
+        ThrowsException.isTrue(length > 32, BaseErrorCode.PARAM, "生成编码长度不能超过32");
         String md5Hex = MD5.create().digestHex16(UUID.randomUUID().toString());
         return md5Hex.substring(0, length);
     }

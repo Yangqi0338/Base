@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.domain.pricing;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiMediaPriceRepository;
 import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceDTO;
@@ -49,16 +50,12 @@ public class AiMediaPriceDomain {
      */
     @Transactional
     public void save(List<AiMediaPriceDTO> prices) {
-        if (prices == null || prices.isEmpty()) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "价格配置不能为空");
-        }
+        ThrowsException.isTrue(prices == null || prices.isEmpty(), BaseErrorCode.PARAM.getCode(), "价格配置不能为空");
         for (AiMediaPriceDTO price : prices) {
             validate(price);
         }
         for (AiMediaPriceDTO price : prices) {
-            if (repository.save(price) != 1) {
-                throw new PlatformException(BaseErrorCode.NODATA.getCode(), "价格档位");
-            }
+            ThrowsException.isTrue(repository.save(price) != 1, BaseErrorCode.NODATA.getCode(), "价格档位");
         }
     }
 
@@ -82,10 +79,8 @@ public class AiMediaPriceDomain {
      * @param price 价格配置
      */
     private void validate(AiMediaPriceDTO price) {
-        if (price == null || price.getCode() == null
+        ThrowsException.isTrue(price == null || price.getCode() == null
                 || Money.isNull(price.getModelCost()) || Money.isNull(price.getUnitPrice())
-                || price.getModelCost().smallerThanZero() || price.getUnitPrice().smallerThanZero()) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "价格配置无效");
-        }
+                || price.getModelCost().smallerThanZero() || price.getUnitPrice().smallerThanZero(), BaseErrorCode.PARAM.getCode(), "价格配置无效");
     }
 }

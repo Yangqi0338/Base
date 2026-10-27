@@ -62,9 +62,7 @@ public class RefundServiceImpl implements RefundService {
 
     @Override
     public Long refundCreateApi(RefundCommand refundCommand) {
-        if (StrUtil.isNotBlank(refundCommand.getRemark()) && refundCommand.getRemark().length() > 300) {
-            ThrowsException.exception(BaseErrorCode.PARAM, "售后单备注不能超过300字！");
-        }
+        ThrowsException.isTrue(StrUtil.isNotBlank(refundCommand.getRemark()) && refundCommand.getRemark().length() > 300, BaseErrorCode.PARAM, "售后单备注不能超过300字！");
         //查询订单
         OrderRes orderRes = queryService.orderAggVO(refundCommand.getOrderNo());
         //售后单创建
@@ -83,24 +81,16 @@ public class RefundServiceImpl implements RefundService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long refundCreate(RefundCommand refundCommand) {
-        if (StrUtil.isNotBlank(refundCommand.getRemark()) && refundCommand.getRemark().length() > 300) {
-            ThrowsException.exception(BaseErrorCode.PARAM, "售后单备注不能超过300字！");
-        }
+        ThrowsException.isTrue(StrUtil.isNotBlank(refundCommand.getRemark()) && refundCommand.getRemark().length() > 300, BaseErrorCode.PARAM, "售后单备注不能超过300字！");
         //查询订单
         OrderRes orderRes = queryService.orderAggVO(refundCommand.getOrderNo());
-        if (Objects.isNull(orderRes)) {
-            ThrowsException.exception(OrderErrorCode.NOT_EXISTS, "订单不存在！");
-        }
+        ThrowsException.isTrue(Objects.isNull(orderRes), OrderErrorCode.NOT_EXISTS, "订单不存在！");
         if (refundCommand.getRefundType() == RefundEnum.RefundType.MONEY) {
             Set<OrderEnum.State> moneyOrderStates = OrderEnum.State.getMoneyOrderStates();
-            if (!moneyOrderStates.contains(orderRes.getOrderState())) {
-                ThrowsException.exception(BaseErrorCode.CUSTOM, "当前状态不能发起仅退款！");
-            }
+            ThrowsException.isFalse(moneyOrderStates.contains(orderRes.getOrderState()), BaseErrorCode.CUSTOM, "当前状态不能发起仅退款！");
         } else if (refundCommand.getRefundType() == RefundEnum.RefundType.MONEY_GOODS) {
             Set<OrderEnum.State> moneyGoodsOrderStates = OrderEnum.State.getMoneyGoodsOrderStates();
-            if (!moneyGoodsOrderStates.contains(orderRes.getOrderState())) {
-                ThrowsException.exception(BaseErrorCode.CUSTOM, "当前状态不能发起退货退款！");
-            }
+            ThrowsException.isFalse(moneyGoodsOrderStates.contains(orderRes.getOrderState()), BaseErrorCode.CUSTOM, "当前状态不能发起退货退款！");
         } else {
             ThrowsException.exception(OrderErrorCode.REFUND_FAIL, "售后单类型错误！");
         }
@@ -119,18 +109,14 @@ public class RefundServiceImpl implements RefundService {
 
     @Override
     public void audit(AccountEnum.Identity identity, Long refundId, String orderNo, CommonEnum.YesOrNo execute, String reason, boolean isAudit) {
-        if (refundId == null && StrUtil.isBlank(orderNo)) {
-            ThrowsException.exception(BaseErrorCode.PARAM, "售后单id和交易单号不能都为空！");
-        }
+        ThrowsException.isTrue(refundId == null && StrUtil.isBlank(orderNo), BaseErrorCode.PARAM, "售后单id和交易单号不能都为空！");
         RefundDTO refund = null;
         if (refundId == null) {
             refund = refundRepository.refundByOrderNo(orderNo);
         } else {
             refund = refundRepository.refund(refundId);
         }
-        if (Objects.isNull(refund)) {
-            ThrowsException.exception(BaseErrorCode.PARAM, "售后单不存在！");
-        }
+        ThrowsException.isTrue(Objects.isNull(refund), BaseErrorCode.PARAM, "售后单不存在！");
         refundId = refund.getId();
         //审核
         RefundAuditRes refundAuditRes = null;
@@ -183,9 +169,7 @@ public class RefundServiceImpl implements RefundService {
         sellAfterRefundReq.setSellAfterOrderNo(refund.getCode());
         sellAfterRefundReq.setOrderNo(refund.getOrderNo());
         MemberRefundRes memberRefundRes = balancePayApi.sellAfterRefund(sellAfterRefundReq);
-        if (StrUtil.isNotBlank(memberRefundRes.getRefundWarnMsg())) {
-            throw new PlatformException(OrderErrorCode.REFUND_FAIL, memberRefundRes.getRefundWarnMsg());
-        }
+        ThrowsException.isTrue(StrUtil.isNotBlank(memberRefundRes.getRefundWarnMsg()), OrderErrorCode.REFUND_FAIL, memberRefundRes.getRefundWarnMsg());
         if (HuifuEnum.HuiFuResState.P == memberRefundRes.getRefundState()) {
             markRefundProcessing(refund, memberRefundRes);
             return;
@@ -212,9 +196,7 @@ public class RefundServiceImpl implements RefundService {
         sellAfterRefundReq.setSellAfterOrderNo(refund.getCode());
         sellAfterRefundReq.setOrderNo(refund.getOrderNo());
         MemberRefundRes memberRefundRes = balancePayApi.sellAfterRefund(sellAfterRefundReq);
-        if (StrUtil.isNotBlank(memberRefundRes.getRefundWarnMsg())) {
-            throw new PlatformException(OrderErrorCode.REFUND_FAIL, memberRefundRes.getRefundWarnMsg());
-        }
+        ThrowsException.isTrue(StrUtil.isNotBlank(memberRefundRes.getRefundWarnMsg()), OrderErrorCode.REFUND_FAIL, memberRefundRes.getRefundWarnMsg());
         if (HuifuEnum.HuiFuResState.P == memberRefundRes.getRefundState()) {
             markRefundProcessing(refund, memberRefundRes);
             return;

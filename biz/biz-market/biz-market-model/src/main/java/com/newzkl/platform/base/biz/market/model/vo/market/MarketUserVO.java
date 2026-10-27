@@ -5,9 +5,11 @@ import lombok.Data;
 import java.time.LocalDateTime;
 
 /**
+ * 市场用户VO对象
+ *
  * @author niu
  * @description: 市场用户VO对象
- * @date 2023/12/7 16:26
+ * @date
  */
 @Data
 public class MarketUserVO {

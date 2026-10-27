@@ -53,7 +53,7 @@ public class JobContext {
     private XxlJobAdminClient adminClient;
 
     /**
-     * 启动扫描所有 @XxlJob 方法, 结合 XXL-Job admin pageJobs 合并 cron / xxlJobId / description 等元数据
+     * 启动扫描所有任务方法, 合并调度元数据
      */
     @EventListener(ApplicationReadyEvent.class)
     public void scan() {

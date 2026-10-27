@@ -3,11 +3,8 @@ package com.newzkl.platform.base.common.ddd.model.duplicate;
 /**
  * 重复提交占位存储 SPI
  *
- * <p>{@code DuplicationCheckAspect} (ddd-domain, 兜非 controller 方法) 与
- * {@code DuplicationCheckInterceptor} (ddd-action, 全局拦 web 写端点) 只关心「占位」语义,
- * 存储实现由此接口抽离, 默认实现 = core-redis 的 {@code RedissonDuplicationCheckStore}
- * (Redis 原子占位)。接口落 ddd-model 的原因: core-redis 已依赖 ddd-model,
- * 此处不新增 core → ddd 反向依赖</p>
+ * <p>{@code DuplicationCheckAspect} 与 {@code DuplicationCheckInterceptor} 只关心「占位」语义,
+ * 存储实现由此接口抽离。</p>
  *
  * @author KC
  */

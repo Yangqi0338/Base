@@ -27,8 +27,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * 项目仓储实现
  *
- * <p>分页在本层内部执行 (Page 不外泄), 对领域层降级为 List。</p>
- *
  * @author KC
  */
 @Repository

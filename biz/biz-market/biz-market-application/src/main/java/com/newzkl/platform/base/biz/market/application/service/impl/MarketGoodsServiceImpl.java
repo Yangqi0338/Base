@@ -17,9 +17,6 @@ import java.util.List;
 /**
  * 市场商品应用服务实现
  *
- * <p>编排下移自 {@code MarketGoodsController}: 商品关系落库与市场商品数累加、选品前置
- * 校验在此收敛, 保证跨领域操作在同一事务内。</p>
- *
  * @author KC
  */
 @Service

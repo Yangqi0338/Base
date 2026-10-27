@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.action.controller;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.biz.ai.application.image.service.AiImageService;
 import com.newzkl.platform.base.biz.ai.model.image.*;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelConfigRes;
@@ -118,9 +119,7 @@ public class AiImageController {
      */
     private Long requireAccountId() {
         Long accountId = SecurityUtils.getAccountId();
-        if (accountId == null) {
-            throw new PlatformException(BaseErrorCode.USER_NOT_LOGIN.getCode(), "请先登录");
-        }
+        ThrowsException.isTrue(accountId == null, BaseErrorCode.USER_NOT_LOGIN.getCode(), "请先登录");
         return accountId;
     }
 }

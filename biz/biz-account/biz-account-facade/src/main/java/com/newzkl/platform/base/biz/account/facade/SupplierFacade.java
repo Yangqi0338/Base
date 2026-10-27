@@ -10,8 +10,8 @@ import java.util.List;
 
 /**
  * @author muc_fang
- * @Description: 供应商
- * @date 2023/8/310:34
+ * @Description: 
+ * @date 
  */
 public interface SupplierFacade {
 

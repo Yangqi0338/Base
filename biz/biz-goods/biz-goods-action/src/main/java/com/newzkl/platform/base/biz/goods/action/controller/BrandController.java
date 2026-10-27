@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.action.controller;
 
+import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.domain.brand.service.BrandDomain;
 import com.newzkl.platform.base.biz.goods.model.goods.query.brand.BrandPageQuery;
@@ -41,9 +42,7 @@ public class BrandController {
     @PostMapping("brandCreate")
     @FuncPermission("创建品牌")
     public PlatformResult<Long> brandCreate(@Validated @RequestBody BrandReq brandReq) {
-        if (brandReq.getId() != null) {
-            ThrowsException.exception(BaseErrorCode.PARAM);
-        }
+        ThrowsException.isTrue(brandReq.getId() != null, BaseErrorCode.PARAM, "请求参数不合法");
         return PlatformResult.success(brandDomain.brandSave(brandReq));
     }
 
@@ -69,9 +68,7 @@ public class BrandController {
     @PostMapping("brandUpdate")
     @FuncPermission("修改品牌")
     public PlatformResult<Void> brandUpdate(@Validated @RequestBody BrandReq brandReq) {
-        if (brandReq.getId() == null) {
-            ThrowsException.exception(BaseErrorCode.PARAM);
-        }
+        CommonUtil.validate(brandReq, BrandReq::getId);
         brandDomain.brandSave(brandReq);
         return PlatformResult.success();
     }

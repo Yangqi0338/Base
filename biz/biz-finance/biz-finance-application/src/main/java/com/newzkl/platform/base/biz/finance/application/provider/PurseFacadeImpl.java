@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.finance.application.provider;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.finance.application.purse.service.PurseService;
@@ -122,9 +123,7 @@ public class PurseFacadeImpl implements PurseFacade {
         Long accountId = rpcReq.getAccountId();
         Money amount = rpcReq.getAmount();
         // 对齐 new-scm AccountPurseApiImpl.channelSyncByDownStream: 身份必填, 金额空或零视为无需同步直接返回
-        if (accountId == null) {
-            throw new PlatformException(BaseErrorCode.PARAM, "错误的身份信息");
-        }
+        ThrowsException.isTrue(accountId == null, BaseErrorCode.PARAM, "错误的身份信息");
         if (amount == null || amount.isNull() || amount.isZero()) {
             return;
         }
@@ -132,9 +131,7 @@ public class PurseFacadeImpl implements PurseFacade {
         req.setAccountId(accountId);
         req.setAmount(amount);
         PlatformResult<Object> result = purseService.channelBalanceSync(req);
-        if (!result.isSuccess()) {
-            throw new PlatformException(BaseErrorCode.CUSTOM, result.getMessage());
-        }
+        ThrowsException.isFalse(result.isSuccess(), BaseErrorCode.CUSTOM, result.getMessage());
     }
 
     /**
@@ -208,9 +205,7 @@ public class PurseFacadeImpl implements PurseFacade {
     @Override
     public void purseDeduct(PurseAlterRpcReq rpcReq) {
         // 幂等: 同业务单号同类型的出账只允许一次, 兜住重放与重复提交
-        if (existsAlterRecord(rpcReq)) {
-            throw new PlatformException(BaseErrorCode.REPEAT, "重复的动账请求: " + rpcReq.getBizNo());
-        }
+        ThrowsException.isTrue(existsAlterRecord(rpcReq), BaseErrorCode.REPEAT, "重复的动账请求: " + rpcReq.getBizNo());
         accountPurseDomain.subAmount(toAlterRecordReq(rpcReq));
     }
 
@@ -263,15 +258,11 @@ public class PurseFacadeImpl implements PurseFacade {
      * @return 变动记录请求
      */
     private AccountPurseAlterRecordReq toAlterRecordReq(PurseAlterRpcReq rpcReq) {
-        if (rpcReq == null || rpcReq.getAccountId() == null || rpcReq.getIdentity() == null
+        ThrowsException.isTrue(rpcReq == null || rpcReq.getAccountId() == null || rpcReq.getIdentity() == null
                 || rpcReq.getPurseType() == null || Money.isNull(rpcReq.getAmount())
-                || rpcReq.getAlterType() == null) {
-            throw new PlatformException(BaseErrorCode.PARAM, "钱包动账参数不完整");
-        }
+                || rpcReq.getAlterType() == null, BaseErrorCode.PARAM, "钱包动账参数不完整");
         PurseEnum.User purseUser = PurseEnum.User.getByRole(rpcReq.getIdentity());
-        if (purseUser == null) {
-            throw new PlatformException(BaseErrorCode.PARAM, "不支持的账户身份: " + rpcReq.getIdentity());
-        }
+        ThrowsException.isTrue(purseUser == null, BaseErrorCode.PARAM, "不支持的账户身份: " + rpcReq.getIdentity());
         AccountPurseAlterRecordReq req = new AccountPurseAlterRecordReq();
         req.setAccountId(rpcReq.getAccountId());
         req.setAccountType(purseUser);

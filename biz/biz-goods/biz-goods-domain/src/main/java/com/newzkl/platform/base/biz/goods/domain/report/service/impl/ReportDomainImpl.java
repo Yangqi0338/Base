@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.domain.report.service.impl;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.domain.report.repository.ReportRepository;
@@ -31,9 +32,7 @@ public class ReportDomainImpl implements ReportDomain {
     @Override
     public ReportRes detail(Long id) {
         ReportRes report = repository.report(id);
-        if (report == null) {
-            throw new PlatformException(BaseErrorCode.NODATA, "报告");
-        }
+        ThrowsException.isNull(report, BaseErrorCode.NODATA, "报告记录不存在");
         if (CollUtil.isNotEmpty(report.getSpuIdList())) {
             report.setSpuList(repository.spuSimpleList(report.getSpuIdList()));
         }
@@ -50,9 +49,7 @@ public class ReportDomainImpl implements ReportDomain {
     public void edit(ReportReq req) {
         ReportQuery query = new ReportQuery();
         query.setId(req.getId());
-        if (repository.countByQuery(query) == 0) {
-            throw new PlatformException(BaseErrorCode.INVALID_UPDATE);
-        }
+        ThrowsException.isTrue(repository.countByQuery(query) == 0, BaseErrorCode.INVALID_UPDATE);
         repository.updateByQuery(assembler.req2VO(req), query);
     }
 

@@ -4,9 +4,11 @@ import com.newzkl.platform.base.common.ddd.model.enums.market.MarketEnum;
 import lombok.Data;
 
 /**
+ * 更新市场数据请求对象
+ *
  * @author niu
  * @description: 更新市场数据请求对象
- * @date 2023/12/5 16:28
+ * @date
  */
 @Data
 public class UpdateMarketDataReq {

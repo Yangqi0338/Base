@@ -16,9 +16,11 @@ import com.newzkl.platform.base.common.ddd.facade.SpuRelevancyMarketVO;
 import java.util.List;
 
 /**
+ * 商品关系领域服务
+ *
  * @author niu
- * @description: 商品关系接口
- * @date 2023/12/6 14:52
+ * @description: 商品关系领域服务
+ * @date
  */
 public interface GoodsRelationDomain {
 
@@ -83,9 +85,6 @@ public interface GoodsRelationDomain {
 
     /**
      * 反查订阅指定 SPU 的渠道商账户ID列表
-     *
-     * <p>整合后单表: MARKET_GOODS 行取 market_id, 再查同表 MARKET_CHANNEL 行
-     * (target_id=渠道商id)</p>
      *
      * @param spuId SPU 主键
      * @return 渠道商账户ID列表 无订阅返回空列表

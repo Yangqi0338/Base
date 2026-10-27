@@ -6,7 +6,7 @@ import lombok.Data;
 /**
  * Excel 行数据映射实体
  *
- * <p>迁移: 原 easypoi {@code @Excel} 降级为 easyexcel {@code @ExcelProperty}(index 保序)。</p>
+ * <p>按 {@code @ExcelProperty}(index) 保序映射。</p>
  */
 @Data
 public class BankExcelVO {

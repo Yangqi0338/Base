@@ -76,7 +76,7 @@ public class AccountPurseRepositoryImpl extends RepositorySupport implements Acc
     public AccountPurseVO queryAccountPurchasePurse(AccountPurseQuery req) {
         LambdaQueryWrapper<AccountPurseDO> queryWrapper = accountPurseDAO.getLw(req);
         AccountPurseDO entity = accountPurseDAO.selectOne(queryWrapper);
-        ThrowsException.isNull(entity, "账户");
+        ThrowsException.isNull(entity, "账户不能为空");
         AccountPurseVO accountPurseVO = TransferUtils.transfer(entity, AccountPurseVO::new);
         AccountGroupVO account = accountApi.account(
                 entity.getAccountType().getIdentity().getClient(),
@@ -147,7 +147,7 @@ public class AccountPurseRepositoryImpl extends RepositorySupport implements Acc
         LambdaUpdateWrapper<AccountPurseDO> uw = accountPurseDAO.getLw(query)
                 .toUpdate()
                 .setSql("amount = COALESCE(amount, 0) + " + cent)
-                .setSql("total_amount = COALESCE(total_amount, 0) + " + cent);
+                .setSql(isAddTotal,"total_amount = COALESCE(total_amount, 0) + " + cent);
         return accountPurseDAO.update(uw);
     }
 

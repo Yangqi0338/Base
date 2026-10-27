@@ -136,7 +136,7 @@ public class AiSseEmitter extends SseEmitter {
     }
 
     /**
-     * 提交异步任务到虚拟线程（SSE 流式处理专用）
+     * 提交异步任务（SSE 流式处理专用）
      */
     public void submit(Runnable task) {
         EXECUTOR.submit(task);

@@ -13,7 +13,7 @@ import com.newzkl.platform.base.biz.account.model.req.AccountQuery;
 import com.newzkl.platform.base.biz.account.model.req.AdminRegisterIdentityReq;
 import com.newzkl.platform.base.biz.account.model.req.SubAccountSaveReq;
 import com.newzkl.platform.base.biz.account.model.vo.AccountVO;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.redis.aspect.DistributedLock;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.constant.AccountErrorCode;
@@ -98,12 +98,12 @@ class AccountPhoneWriteLockTest {
         req.setPhone("13900000002");
         req.setNickname("改绑");
 
-        PlatformException exception;
+        BusinessException exception;
         try (MockedStatic<SecurityUtils> securityMock = mockStatic(SecurityUtils.class)) {
             securityMock.when(SecurityUtils::getClient).thenReturn(AccountEnum.Client.ADMIN);
             securityMock.when(SecurityUtils::getAccountId).thenReturn(MAIN_ID);
 
-            exception = assertThrows(PlatformException.class, () -> accountService.subSave(req));
+            exception = assertThrows(BusinessException.class, () -> accountService.subSave(req));
         }
 
         assertTrue(exception.equalsCode(AccountErrorCode.EXIST_USERNAME));

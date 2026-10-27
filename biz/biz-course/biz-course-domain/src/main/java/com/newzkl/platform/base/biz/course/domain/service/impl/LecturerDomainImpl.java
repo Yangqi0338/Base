@@ -28,8 +28,6 @@ import java.util.stream.Collectors;
 /**
  * 讲师领域服务实现
  *
- * <p>{@code lecturerCategoryName} 为冗余展示字段, 由讲师分类回读后落库。</p>
- *
  * @author KC
  */
 @Service
@@ -55,9 +53,9 @@ public class LecturerDomainImpl implements LecturerDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public LecturerRes edit(LecturerReq req) {
-        ThrowsException.isNull(req.getId(), BaseErrorCode.PARAM, "讲师主键");
+        ThrowsException.isNull(req.getId(), BaseErrorCode.PARAM, "讲师主键不能为空");
         LecturerRes exist = lecturerRepository.detail(req.getId());
-        ThrowsException.isNull(exist, BaseErrorCode.NODATA, "讲师");
+        ThrowsException.isNull(exist, BaseErrorCode.NODATA, "讲师记录不存在");
         ThrowsException.isTrue(lecturerRepository.existsByMainAccountId(req.getMainAccountId(), req.getId()),
                 BaseErrorCode.EXIST_DATA, "该主体账号的讲师");
         lecturerRepository.save(req);
@@ -80,7 +78,7 @@ public class LecturerDomainImpl implements LecturerDomain {
     @Override
     public LecturerRes getById(Long id) {
         LecturerRes res = lecturerRepository.detail(id);
-        ThrowsException.isNull(res, BaseErrorCode.NODATA, "讲师");
+        ThrowsException.isNull(res, BaseErrorCode.NODATA, "讲师记录不存在");
         return res;
     }
 
@@ -108,7 +106,7 @@ public class LecturerDomainImpl implements LecturerDomain {
 
     @Override
     public LecturerRes getByMainAccountId(Long mainAccountId) {
-        ThrowsException.isNull(mainAccountId, BaseErrorCode.PARAM, "主体账号ID");
+        ThrowsException.isNull(mainAccountId, BaseErrorCode.PARAM, "主体账号ID不能为空");
         return lecturerRepository.getByMainAccountId(mainAccountId);
     }
 
@@ -116,7 +114,7 @@ public class LecturerDomainImpl implements LecturerDomain {
     @Transactional(rollbackFor = Exception.class)
     public boolean delete(Long id) {
         LecturerRes exist = lecturerRepository.detail(id);
-        ThrowsException.isNull(exist, BaseErrorCode.NODATA, "讲师");
+        ThrowsException.isNull(exist, BaseErrorCode.NODATA, "讲师记录不存在");
         ThrowsException.isTrue(courseRepository.countByLecturerId(id) > 0,
                 BaseErrorCode.OPERATE_FAIL, "讲师下存在课程, 不允许删除");
         return lecturerRepository.delete(Collections.singletonList(id));
@@ -139,7 +137,7 @@ public class LecturerDomainImpl implements LecturerDomain {
             return;
         }
         LecturerCategoryRes category = lecturerCategoryRepository.detail(lecturerCategoryId);
-        ThrowsException.isNull(category, BaseErrorCode.NODATA, "讲师分类");
+        ThrowsException.isNull(category, BaseErrorCode.NODATA, "讲师分类记录不存在");
         lecturerRepository.updateCategoryName(lecturerId, category.getCategoryName());
     }
 
@@ -152,7 +150,7 @@ public class LecturerDomainImpl implements LecturerDomain {
      */
     private boolean updateEnabled(Long id, CommonEnum.YesOrNo isEnabled) {
         LecturerRes exist = lecturerRepository.detail(id);
-        ThrowsException.isNull(exist, BaseErrorCode.NODATA, "讲师");
+        ThrowsException.isNull(exist, BaseErrorCode.NODATA, "讲师记录不存在");
         return lecturerRepository.updateEnabled(id, isEnabled);
     }
 
@@ -169,9 +167,9 @@ public class LecturerDomainImpl implements LecturerDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public LecturerCategoryRes editCategory(LecturerCategoryReq req) {
-        ThrowsException.isNull(req.getId(), BaseErrorCode.PARAM, "分类主键");
+        ThrowsException.isNull(req.getId(), BaseErrorCode.PARAM, "分类主键不能为空");
         LecturerCategoryRes exist = lecturerCategoryRepository.detail(req.getId());
-        ThrowsException.isNull(exist, BaseErrorCode.NODATA, "讲师分类");
+        ThrowsException.isNull(exist, BaseErrorCode.NODATA, "讲师分类记录不存在");
         ThrowsException.isTrue(lecturerCategoryRepository.existsByName(req.getCategoryName(), req.getId()),
                 BaseErrorCode.EXIST_DATA, "讲师分类名称");
         lecturerCategoryRepository.save(req);
@@ -193,7 +191,7 @@ public class LecturerDomainImpl implements LecturerDomain {
     @Override
     public LecturerCategoryRes getCategoryById(Long id) {
         LecturerCategoryRes res = lecturerCategoryRepository.detail(id);
-        ThrowsException.isNull(res, BaseErrorCode.NODATA, "讲师分类");
+        ThrowsException.isNull(res, BaseErrorCode.NODATA, "讲师分类记录不存在");
         return res;
     }
 
@@ -216,7 +214,7 @@ public class LecturerDomainImpl implements LecturerDomain {
      */
     private boolean updateCategoryEnabled(Long id, CommonEnum.YesOrNo isEnabled) {
         LecturerCategoryRes exist = lecturerCategoryRepository.detail(id);
-        ThrowsException.isNull(exist, BaseErrorCode.NODATA, "讲师分类");
+        ThrowsException.isNull(exist, BaseErrorCode.NODATA, "讲师分类记录不存在");
         return lecturerCategoryRepository.updateEnabled(id, isEnabled);
     }
 }

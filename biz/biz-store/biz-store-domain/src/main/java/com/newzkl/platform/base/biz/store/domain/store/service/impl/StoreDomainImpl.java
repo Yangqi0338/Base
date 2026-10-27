@@ -25,7 +25,7 @@ import java.util.stream.Collectors;
 
 /**
  * @author muc_fang
- * @Description: 订单
+ * @Description: 门店领域服务实现
  * @date 2024/1/3115:56
  */
 @Slf4j

@@ -1,6 +1,8 @@
 package com.newzkl.platform.base.biz.finance.domain.hf;
 
 
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.bean.copier.CopyOptions;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.EnumUtil;
@@ -125,7 +127,7 @@ public class HuiFuMethod {
      *
      * @param consumeType 支付用途
      * @param payAmount   支付金额
-     * @throws PlatformException 越界抛 RECHARGE_AMOUNT_OUT_OF_RANGE, 文案含当前上下限
+     * @throws BusinessException 越界抛 RECHARGE_AMOUNT_OUT_OF_RANGE, 文案含当前上下限
      */
     public static void assertRechargeAmountInRange(EarningsEnum.ConsumeType consumeType, Money payAmount) {
         assertRechargeAmountInRange(consumeType, payAmount, null, null);
@@ -146,7 +148,7 @@ public class HuiFuMethod {
      * @param payAmount   支付金额
      * @param minAmount   单笔最低金额 (Money, 分), 可为 null
      * @param maxAmount   单笔最高金额 (Money, 分), 可为 null
-     * @throws PlatformException 越界抛 RECHARGE_AMOUNT_OUT_OF_RANGE, 文案含当前上下限 (元)
+     * @throws BusinessException 越界抛 RECHARGE_AMOUNT_OUT_OF_RANGE, 文案含当前上下限 (元)
      */
     public static void assertRechargeAmountInRange(EarningsEnum.ConsumeType consumeType, Money payAmount,
                                                    Money minAmount, Money maxAmount) {
@@ -167,7 +169,7 @@ public class HuiFuMethod {
         long amountCent = payAmount.getCent();
         if (amountCent < min.getCent() || amountCent > max.getCent()) {
             // 显式格式化: 文案须为「...须在1元至100000元之间」, 不经 ErrorCode varargs 二次包装
-            throw new PlatformException(FinanceErrorCode.RECHARGE_AMOUNT_OUT_OF_RANGE.getCode(),
+            ThrowsException.exception(FinanceErrorCode.RECHARGE_AMOUNT_OUT_OF_RANGE.getCode(),
                     StrUtil.format(FinanceErrorCode.RECHARGE_AMOUNT_OUT_OF_RANGE.getMessage(),
                             plainYuan(min.getCent()), plainYuan(max.getCent())));
         }
@@ -610,9 +612,7 @@ public class HuiFuMethod {
     }
 
     private static void sortJsonArray(JSONArray array, int layer, int maxLayer) {
-        if (layer >= maxLayer) {
-            throw new PlatformException(BaseErrorCode.PARAM);
-        }
+        ThrowsException.isTrue(layer >= maxLayer, BaseErrorCode.PARAM, "JSON嵌套层级超出限制");
         for (int i = 0; i < array.size(); ++i) {
             JSONArray nested;
             if (array.get(i) instanceof JSONArray) {

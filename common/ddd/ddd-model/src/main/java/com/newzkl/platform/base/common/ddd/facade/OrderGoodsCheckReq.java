@@ -6,7 +6,7 @@ import lombok.experimental.Accessors;
 import java.io.Serializable;
 
 /**
- * @Description: TODO
+ * @Description: 订单商品校验请求
  * @Author: niu
  * @Date: 2022/5/7 16:52
  */

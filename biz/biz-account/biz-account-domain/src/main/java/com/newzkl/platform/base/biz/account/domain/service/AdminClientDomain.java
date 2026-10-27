@@ -16,47 +16,38 @@ import java.util.List;
 public interface AdminClientDomain {
 
     /**
-     * 批量新增员工
-     *
-     * @param empCreateReqList 员工新增请求列表
-     * @param parentAccountId  主账号 ID
-     */
+ * 批量新增员工
+ *
+ * @param empCreateReqList 员工新增请求列表
+ * @param parentAccountId  主账号 ID
+ */
     void batchEmpCreate(List<EmpCreateReq> empCreateReqList, Long parentAccountId);
 
     /**
-     * 员工修改
-     *
-     * <p>除 {@code type} 外的入参字段(昵称/真实姓名/手机号/头像/父id)均已随建模收敛到 account 表,
-     * 命中时先落账号侧再写 emp 行, 同事务保证两表一致。emp 表只有 {@code type} 一列</p>
-     *
-     * @param id      员工账号ID (与 emp 主键同值)
-     * @param command 员工修改入参
-     * @return 影响行数
-     * @ext 主数据 emp, 副数据 account(单副, 副数据不再向下关联)
-     */
+ * 员工修改
+ *
+ * @param id      员工账号ID (与 emp 主键同值)
+ * @param command 员工修改入参
+ * @return 影响行数
+ * @ext 主数据 emp / 副数据 account
+ */
     int empEdit(Long id, EmpSaveCommand command);
 
     /**
-     * 员工纯净详情
-     *
-     * <p>只查 emp 一张表, 相比 {@link #empDetail} 少一次 account 查询。
-     * 适用于只判员工类型(管理员/普通)的场景</p>
-     *
-     * @param empId 员工账号ID
-     * @return 员工纯净视图
-     * @ext 主数据 emp (无副数据)
-     */
+ * 员工纯净详情
+ *
+ * @param empId 员工账号ID
+ * @return 员工纯净视图
+ * @ext 主数据 emp (无副数据)
+ */
     EmpDTO empBase(Long empId);
 
     /**
-     * 员工聚合详情
-     *
-     * <p>主数据 emp 由 assembler 搬列, 副数据 account 逐字段显式填充</p>
-     *
-     * @param empId 员工账号ID
-     * @return 员工聚合视图
-     * @ext 主数据 emp, 副数据 account(单副, 副数据不再向下关联)。与
-     *      {@code AccountController.identityDetail} 的「主 account / 副身份」方向相反, 两者不可互相替代
-     */
+ * 员工聚合详情
+ *
+ * @param empId 员工账号ID
+ * @return 员工聚合视图
+ * @ext 主数据 emp / 副数据 account
+ */
     EmpRes empDetail(Long empId);
 }

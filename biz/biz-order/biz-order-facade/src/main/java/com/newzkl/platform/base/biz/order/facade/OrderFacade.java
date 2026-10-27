@@ -14,9 +14,11 @@ import java.util.List;
 import java.util.Map;
 
 /**
+ * 订单facade
+ *
  * @author niu
  * @description: 订单facade
- * @date 2023/4/28 10:54
+ * @date
  */
 public interface OrderFacade {
      /**
@@ -80,12 +82,6 @@ public interface OrderFacade {
 
     /**
      * 会订货订单状态回调处理
-     *
-     * <p>三方(会订货/HDH)推送订单状态变更, 经本方法完成: 外部订单号解析 → 三方状态码映射我方状态码
-     * → 订单状态机校验转换 → (到货态)按外部SKU反查内部SKU执行发货。</p>
-     *
-     * <p>跨域边界: 订单业务属 biz-order 域, 故回调编排落本 facade。三方渠道插件(plugin-hdh)
-     * 仅经本契约转发, 不直连订单 domain。</p>
      *
      * @param callbackRequest 回调请求参数 (含外部订单号 + 三方状态码 + 包裹列表)
      * @return 处理成功返回 {@code true}, 否则 {@code false}

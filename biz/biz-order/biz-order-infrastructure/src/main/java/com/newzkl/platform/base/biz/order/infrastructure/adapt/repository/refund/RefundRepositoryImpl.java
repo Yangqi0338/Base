@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.order.infrastructure.adapt.repository.refund;
 
+import com.newzkl.platform.base.common.ddd.model.constant.RefundErrorCode;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
@@ -84,9 +86,9 @@ public class RefundRepositoryImpl extends RepositorySupport implements RefundRep
         query.setRefundState(from);
         int effectRow = refundDAO.update(target, refundDAO.getLw(query));
         if (effectRow <= 0) {
-            throw new PlatformException(BaseErrorCode.CUSTOM,
-                    String.format("售后状态更新失败: 旧状态已被并发变更, refundId=%s, 旧状态=%s",
-                            refund.getId(), RefundStateMachine.desc(from)));
+            log.warn("售后状态更新失败(旧状态已被并发变更), refundId={}, 旧状态={}",
+                    refund.getId(), RefundStateMachine.desc(from));
+            ThrowsException.exception(RefundErrorCode.STATE_CONFLICT);
         }
         return effectRow;
     }

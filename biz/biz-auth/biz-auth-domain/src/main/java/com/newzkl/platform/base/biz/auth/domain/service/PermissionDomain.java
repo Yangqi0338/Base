@@ -76,15 +76,11 @@ public interface PermissionDomain {
     int syncAccountsByPermission(Long permissionId);
 
     /**
-     * 同步功能权限节点
-     *
-     * <p>入参为扫描层构建的类节点树, 每个类节点的 {@code children} 为其方法节点,
-     * 领域层负责按 code upsert(类节点先落库拿ID, 方法节点回填 pid), 未命中的存量功能节点软删,
-     * 并重算受影响账号权限</p>
-     *
-     * @param classNodes 类节点树, 每个含方法子节点
-     * @return 同步结果统计
-     */
+ * 同步功能权限节点
+ *
+ * @param classNodes 类节点树, 每个含方法子节点
+ * @return 同步结果统计
+ */
     SyncResult syncFunc(List<PermissionDTO> classNodes);
 
     /**

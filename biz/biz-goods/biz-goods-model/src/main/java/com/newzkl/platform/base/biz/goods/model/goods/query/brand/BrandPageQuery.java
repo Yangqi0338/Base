@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.goods.model.goods.query.brand;
 
+import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
+import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
 import com.newzkl.platform.base.common.ddd.model.query.PageQuery;
 import lombok.Data;
 
@@ -10,13 +12,8 @@ import java.util.List;
 * @author fang
 */
 @Data
-public class BrandPageQuery extends PageQuery {
-    /** 主键ID */
-    private Long id;
-    /**
-     * ID集合
-     */
-    private List<Long> idList;
+public class BrandPageQuery extends BizPageQuery {
+
     /**
      * 品牌名称
      */
@@ -26,7 +23,11 @@ public class BrandPageQuery extends PageQuery {
      */
     private Long categoryId;
     /**
-     * 状态
+     * 匹配用分类 ID
+     *
+     * <p>不参与过滤, 只用于给每条品牌回填 {@code isSelected}: 品牌的
+     * {@code categoryIdList} 含此 ID 即为已关联; 缺省时全部标否。
+     * 要只取某分类下已关联品牌, 仍用 {@code categoryId}</p>
      */
-    private String state;
+    private Long matchCategoryId;
 }

@@ -48,14 +48,14 @@ public class LevelDO extends BaseDO {
 
     /**
      * 等级权限
-     * @ext JSON 列
+     * @ext 
      */
     @JsonSerializable
     private PermissionVO permission;
 
     /**
      * 升级条件
-     * @ext JSON 列
+     * @ext 
      */
     @JsonSerializable
     @TableField(value = "`condition`")

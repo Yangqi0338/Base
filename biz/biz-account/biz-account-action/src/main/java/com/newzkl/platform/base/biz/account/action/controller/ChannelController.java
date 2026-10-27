@@ -12,8 +12,7 @@ import com.newzkl.platform.base.biz.account.model.req.ChannelReq;
 import com.newzkl.platform.base.biz.account.model.res.ChannelDropdownRes;
 import com.newzkl.platform.base.biz.account.model.res.ChannelRes;
 import com.newzkl.platform.base.biz.account.model.vo.ChannelMiniFinanceVO;
-import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
+import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
 import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
@@ -75,14 +74,17 @@ public class ChannelController {
     @FuncPermission("渠道商修改")
     public PlatformResult<Void> channelEdit(@Validated @RequestBody ChannelReq req) {
         if (AccountEnum.Client.ADMIN == SecurityUtils.getClient()) {
-            if (req.getId() == null) {
-                ThrowsException.exception(BaseErrorCode.PARAM);
-            }
+            CommonUtil.validate(req, ChannelReq::getId);
         } else if (AccountEnum.Identity.CHANNEL == SecurityUtils.getIdentity()) {
             req.setId(SecurityUtils.getAccountId());
         }
         channelClientDomain.channelEdit(req);
         return PlatformResult.success();
+    }
+
+    public static void main(String[] args) {
+        ChannelReq req = new ChannelReq();
+        CommonUtil.validate(req, ChannelReq::getId);
     }
 
     /**
@@ -104,7 +106,7 @@ public class ChannelController {
      *
      * @param id 渠道商账号ID, 不传取当前登录账号
      * @return 渠道商聚合视图
-     * @ext 主数据 channel, 副数据 account(单副, 副数据不再向下关联)。方向与
+     * @ext 主数据 channel / 副数据 account
      *      {@code AccountController.identityDetail}(主 account / 副身份) 相反, 两者不可互相替代
      */
     @GetMapping("channel")

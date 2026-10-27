@@ -43,7 +43,7 @@ public class CourseChapterWatchRecordDomainImpl implements CourseChapterWatchRec
     @Transactional(rollbackFor = Exception.class)
     public CourseChapterWatchRecordRes saveOrUpdate(CourseChapterWatchRecordReq req) {
         CourseChapterRes chapter = courseChapterRepository.detail(req.getCourseChapterId());
-        ThrowsException.isNull(chapter, BaseErrorCode.NODATA, "课程章节");
+        ThrowsException.isNull(chapter, BaseErrorCode.NODATA, "课程章节记录不存在");
         if (req.getCourseId() == null) {
             req.setCourseId(chapter.getCourseId());
         }
@@ -65,8 +65,8 @@ public class CourseChapterWatchRecordDomainImpl implements CourseChapterWatchRec
 
     @Override
     public CourseChapterWatchRecordRes getByUserIdAndChapterId(Long userId, Long courseChapterId) {
-        ThrowsException.isNull(userId, BaseErrorCode.PARAM, "用户ID");
-        ThrowsException.isNull(courseChapterId, BaseErrorCode.PARAM, "章节ID");
+        ThrowsException.isNull(userId, BaseErrorCode.PARAM, "用户ID不能为空");
+        ThrowsException.isNull(courseChapterId, BaseErrorCode.PARAM, "章节ID不能为空");
         return courseChapterWatchRecordRepository.getByUserIdAndChapterId(userId, courseChapterId);
     }
 
@@ -77,8 +77,8 @@ public class CourseChapterWatchRecordDomainImpl implements CourseChapterWatchRec
 
     @Override
     public List<CourseChapterWatchRecordRes> listWatchedByUserIdAndCourseId(Long userId, Long courseId) {
-        ThrowsException.isNull(userId, BaseErrorCode.PARAM, "用户ID");
-        ThrowsException.isNull(courseId, BaseErrorCode.PARAM, "课程ID");
+        ThrowsException.isNull(userId, BaseErrorCode.PARAM, "用户ID不能为空");
+        ThrowsException.isNull(courseId, BaseErrorCode.PARAM, "课程ID不能为空");
         return courseChapterWatchRecordRepository.listWatchedByUserIdAndCourseId(userId, courseId);
     }
 
@@ -136,13 +136,13 @@ public class CourseChapterWatchRecordDomainImpl implements CourseChapterWatchRec
     /**
      * 按缓冲事件 upsert 观看记录
      *
-     * <p>信任事件携带的 userId(异步落库无当前登录态, 不再取 currentUser), 存在则累加观看次数, 否则新增</p>
+     * <p>存在则累加观看次数, 否则新增</p>
      *
      * @param req 观看事件
      */
     private void saveOrUpdateByEvent(CourseChapterWatchRecordReq req) {
-        ThrowsException.isNull(req.getUserId(), BaseErrorCode.PARAM, "用户ID");
-        ThrowsException.isNull(req.getCourseChapterId(), BaseErrorCode.PARAM, "章节ID");
+        ThrowsException.isNull(req.getUserId(), BaseErrorCode.PARAM, "用户ID不能为空");
+        ThrowsException.isNull(req.getCourseChapterId(), BaseErrorCode.PARAM, "章节ID不能为空");
         CourseChapterWatchRecordRes exist = courseChapterWatchRecordRepository
                 .getByUserIdAndChapterId(req.getUserId(), req.getCourseChapterId());
         if (exist != null) {

@@ -39,7 +39,7 @@ public interface ChannelAssembler extends BaseAssembler<ChannelReq, ChannelVO> {
      *
      * @param channelVO 渠道商视图
      * @return 渠道商聚合出参 (副数据尚未填充)
-     * @ext 主数据 channel, 副数据 account
+     * @ext 主数据 channel / 副数据 account
      */
     @Mapping(target = "tripartiteAccountPermission", ignore = true)
     ChannelRes vo2Res(ChannelVO channelVO);

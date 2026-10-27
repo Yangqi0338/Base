@@ -12,16 +12,6 @@ import java.util.List;
 /**
  * 用户收藏应用服务
  *
- * <p>跨域富化: 经 biz-user 出站端口
- * {@code StoreGoodsApi}(domain adapt/api) → biz-store {@code StoreGoodsFacade}:</p>
- * <ul>
- *   <li>collect 前校验铺货有效性并回填 storeId/spuId/skuId/price。</li>
- *   <li>list/page 出参富化实时 price/sellNum/spuName/mainImage/storeId。
- *       storeName 未富化。</li>
- * </ul>
- *
- * <p>删除口径: 取消收藏 = 物理删, 故 check 命中即真收藏, 再收藏必新建。</p>
- *
  * @author KC
  */
 public interface UserCollectionService {
@@ -78,10 +68,7 @@ public interface UserCollectionService {
     /**
      * 批量设置铺货收藏的有效状态(供 biz-store 选品上下架联动)
      *
-     * <p>{@code valid=TRUE}(上架): 把该批 {@code storeGoodsId} 的收藏置为有效;
-     * {@code valid=FALSE}(下架): 置为无效。空列表直接返回, 不做库操作。</p>
-     *
-     * @param storeGoodsIds 铺货记录ID集合(铺货表主键)
+     * @param storeGoodsIds 铺货记录ID集合
      * @param valid         目标有效状态, true=有效, false=无效
      */
     void validUserCollection(List<Long> storeGoodsIds, Boolean valid);

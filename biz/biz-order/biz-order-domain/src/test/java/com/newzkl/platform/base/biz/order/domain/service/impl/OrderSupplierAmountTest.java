@@ -14,7 +14,7 @@ import com.newzkl.platform.base.biz.order.model.req.OrderCreateCommand;
 import com.newzkl.platform.base.biz.order.model.res.OrderCreateRes;
 import com.newzkl.platform.base.biz.order.model.support.api.order.OrderGoodsCheckV2Res;
 import com.newzkl.platform.base.biz.order.model.vo.SkuOrderVO;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.ChannelNowServiceFeeRes;
 import com.newzkl.platform.base.common.ddd.facade.StoreGoodsDetailRpcVO;
@@ -133,7 +133,7 @@ class OrderSupplierAmountTest {
         StoreGoodsDetailRpcVO goods = goods(100L, 1, Money.of(9_999L), null, null);
         OrderGoodsCheckV2Res data = buildData(Collections.singletonList(goods), Collections.emptyList());
 
-        PlatformException ex = assertThrows(PlatformException.class, () -> createOrder(data));
+        BusinessException ex = assertThrows(BusinessException.class, () -> createOrder(data));
         assertTrue(ex.getMessage().contains("供货价缺失"), "异常需明确提示供货价缺失: " + ex.getMessage());
     }
 

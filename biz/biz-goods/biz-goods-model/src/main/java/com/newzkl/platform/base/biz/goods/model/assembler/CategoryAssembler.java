@@ -26,7 +26,7 @@ public interface CategoryAssembler extends BaseAssembler<IndustryReq, IndustryVO
     /**
      * 分类视图转 API 分类视图
      *
-     * <p>CategoryLayerVO 继承 CategoryVO 多出 spuNum/idx/isEnabled/pidList/level/brandIdList,
+     * <p>CategoryLayerVO 继承 CategoryVO 多出 spuNum/idx/isEnabled/pidList/level,
      * MapStruct 自动忽略。children 由递归方法处理</p>
      */
     ApiCategoryVO category2Api(CategoryLayerVO category);

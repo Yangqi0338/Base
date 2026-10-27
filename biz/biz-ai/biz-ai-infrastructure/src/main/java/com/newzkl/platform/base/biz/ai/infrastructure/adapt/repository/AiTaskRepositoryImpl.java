@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.infrastructure.adapt.repository;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import cn.hutool.core.util.StrUtil;
@@ -70,7 +71,7 @@ public class AiTaskRepositoryImpl extends RepositorySupport implements AiTaskRep
         try {
             dao.insert(entity);
         } catch (DuplicateKeyException e) {
-            throw new PlatformException(BaseErrorCode.REPEAT.getCode(), "请勿重复提交");
+            ThrowsException.exception(BaseErrorCode.REPEAT.getCode(), "请勿重复提交");
         }
         return entity.getId();
     }

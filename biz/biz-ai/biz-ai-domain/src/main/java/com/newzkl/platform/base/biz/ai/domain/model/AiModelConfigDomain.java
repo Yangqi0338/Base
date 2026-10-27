@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.ai.domain.model;
 
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiModelRepository;
@@ -48,7 +50,7 @@ public class AiModelConfigDomain {
     public AiModelConfigRes detail(Long modelId) {
         return repository.findById(modelId)
                 .map(dto -> TransferUtils.transfer(dto, AiModelConfigRes.class))
-                .orElseThrow(() -> new PlatformException(BaseErrorCode.NODATA.getCode(), "模型"));
+                .orElseThrow(() -> new BusinessException(BaseErrorCode.NODATA.getCode(), "模型记录不存在"));
     }
 
     /**
@@ -80,9 +82,7 @@ public class AiModelConfigDomain {
                 .providerCode(req.getProviderCode()).modelType(req.getModelType()).icon(req.getIcon());
         AiModelDTO model = builder.scenes(req.getScenes().stream().map(scene -> {
             AiEnum.ModelSceneCode code = parseScene(scene.getSceneCode());
-            if (code.getModelType() != req.getModelType()) {
-                throw new PlatformException(BaseErrorCode.PARAM.getCode(), "模型类型与场景不匹配");
-            }
+            ThrowsException.isTrue(code.getModelType() != req.getModelType(), BaseErrorCode.PARAM.getCode(), "模型类型与场景不匹配");
             AiModelSceneConfigValidator.validate(code, scene);
             return AiModelSceneDTO.builder().sceneCode(code.name()).sceneName(scene.getSceneName())
                     .enabled(Boolean.TRUE.equals(scene.getEnabled()) ? 1 : 0)
@@ -113,7 +113,7 @@ public class AiModelConfigDomain {
                     .filter(item -> item.name().equals(code))
                     .findFirst().orElseThrow(() -> new IllegalArgumentException());
         } catch (IllegalArgumentException e) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "不支持的模型场景");
+            throw new BusinessException(BaseErrorCode.PARAM.getCode(), "不支持的模型场景");
         }
     }
 }

@@ -15,7 +15,7 @@ import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
 import com.newzkl.platform.base.common.ddd.spi.GoodsSalesProvider;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -150,7 +150,7 @@ class StoreGoodsDomainImplUpdateAggTest {
         when(storeGoodsRepository.queryDistributionsByIds(eq(CHANNEL_ID), anyList()))
                 .thenReturn(List.of(dbRow(SPU_DISTRIBUTION_ID, StoreGoodsEnum.Type.SPU)));
 
-        PlatformException exception = assertThrows(PlatformException.class, () -> storeGoodsDomain.updateAgg(req));
+        BusinessException exception = assertThrows(BusinessException.class, () -> storeGoodsDomain.updateAgg(req));
 
         assertTrue(exception.getMessage().contains("选品无效或错误的状态"), exception.getMessage());
         verify(storeGoodsRepository, never()).batchUpdateStoreGoods(any());
@@ -167,7 +167,7 @@ class StoreGoodsDomainImplUpdateAggTest {
         when(storeGoodsRepository.queryDistributionsByIds(eq(CHANNEL_ID), anyList()))
                 .thenReturn(List.of(parent, dbRow(SKU_DISTRIBUTION_ID_1, StoreGoodsEnum.Type.SKU)));
 
-        PlatformException exception = assertThrows(PlatformException.class, () -> storeGoodsDomain.updateAgg(req));
+        BusinessException exception = assertThrows(BusinessException.class, () -> storeGoodsDomain.updateAgg(req));
 
         assertTrue(exception.getMessage().contains("选品无效或错误的状态"), exception.getMessage());
         verify(storeGoodsRepository, never()).batchUpdateStoreGoods(any());
@@ -184,7 +184,7 @@ class StoreGoodsDomainImplUpdateAggTest {
                 dbRow(SPU_DISTRIBUTION_ID, StoreGoodsEnum.Type.SKU),
                 dbRow(SKU_DISTRIBUTION_ID_1, StoreGoodsEnum.Type.SKU)));
 
-        PlatformException exception = assertThrows(PlatformException.class, () -> storeGoodsDomain.updateAgg(req));
+        BusinessException exception = assertThrows(BusinessException.class, () -> storeGoodsDomain.updateAgg(req));
 
         assertTrue(exception.getMessage().contains("选品无效或错误的状态"), exception.getMessage());
         verify(storeGoodsRepository, never()).batchUpdateStoreGoods(any());
@@ -200,7 +200,7 @@ class StoreGoodsDomainImplUpdateAggTest {
                 dbRow(SPU_DISTRIBUTION_ID, StoreGoodsEnum.Type.SPU),
                 dbRow(SKU_DISTRIBUTION_ID_1, StoreGoodsEnum.Type.SKU)));
 
-        PlatformException exception = assertThrows(PlatformException.class, () -> storeGoodsDomain.updateAgg(req));
+        BusinessException exception = assertThrows(BusinessException.class, () -> storeGoodsDomain.updateAgg(req));
 
         assertTrue(exception.getMessage().contains("销售价为空或小于0"), exception.getMessage());
         verify(storeGoodsRepository, never()).batchUpdateStoreGoods(any());

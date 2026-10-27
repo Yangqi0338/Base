@@ -76,6 +76,6 @@ public class StoreAccount {
     /**
      * 是否默认: 是 / 否, 落库 0/1, 见 {@link CommonEnum.YesOrNo}
      */
-    private CommonEnum.YesOrNo defult;
+    private CommonEnum.YesOrNo isDefault;
 
 }

@@ -5,6 +5,7 @@ import cn.dev33.satoken.exception.NotPermissionException;
 import cn.dev33.satoken.exception.NotRoleException;
 import cn.hutool.core.util.StrUtil;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
@@ -45,20 +46,30 @@ public class GlobalExceptionHandler {
     private static final char[] JAVADOC_HEAD_STOPS = {',', '，', '。', '\n', ';', '；'};
 
     /**
-     * 业务异常
+     * 平台异常对外固定文案, 内部明细只进日志
+     */
+    private static final String PLATFORM_ERROR_MESSAGE = "网络繁忙，请重试或联系客服";
+
+    /**
+     * 兜底异常对外固定文案
+     */
+    private static final String UNKNOWN_ERROR_MESSAGE = "未知错误，请重试或联系客服";
+
+    /**
+     * 平台异常 — 内部/不可预期错误, error 级别带堆栈, 对外固定文案
      *
-     * @param e 业务异常
+     * @param e 平台异常
      * @return 失败响应
      */
     @ExceptionHandler(PlatformException.class)
     public PlatformResult<?> handlePlatformException(PlatformException e) {
-        log.warn("业务异常: code={}, message={}", e.getCode(), e.getMessage());
+        log.error("平台异常: code={}, detail={}", e.getCode(), e.getMessage(), e);
         Integer code = parseBusinessCode(e.getCode());
         if (code == null) {
             /* 非数字业务码: 外层 code 用自定义码, 原码透传到 data, 避免 fail(String,String) 误配泛型重载 */
-            return PlatformResult.restResult(BaseErrorCode.CUSTOM.getCode(), e.getMessage(), e.getCode(), Boolean.FALSE);
+            return PlatformResult.restResult(BaseErrorCode.CUSTOM.getCode(), PLATFORM_ERROR_MESSAGE, e.getCode(), Boolean.FALSE);
         }
-        return PlatformResult.fail(code, e.getMessage());
+        return PlatformResult.fail(code, PLATFORM_ERROR_MESSAGE);
     }
 
     /**
@@ -79,6 +90,19 @@ public class GlobalExceptionHandler {
         } catch (NumberFormatException ignored) {
             return null;
         }
+    }
+
+    /**
+     * 业务异常 — 可提前预知, warn 级别只打印抛出位置, 不输出堆栈
+     *
+     * @param e 业务异常
+     * @return 失败响应
+     */
+    @ExceptionHandler(BusinessException.class)
+    public PlatformResult<?> handleBusinessException(BusinessException e) {
+        log.warn("【业务异常】code={}, message={}, at={}", e.getCode(), e.getMessage(), throwLocation(e));
+        Integer code = e.getCode() == null ? BaseErrorCode.CUSTOM.getCode() : e.getCode();
+        return PlatformResult.fail(code, e.getMessage());
     }
 
     /**
@@ -194,7 +218,25 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public PlatformResult<?> handleException(Exception e, HttpServletRequest request) {
         log.error("系统异常", e);
-        return PlatformResult.fail(BaseErrorCode.SERVER.getCode(), "网络繁忙，请重试或联系客服");
+        return PlatformResult.fail(BaseErrorCode.SERVER.getCode(), UNKNOWN_ERROR_MESSAGE);
+    }
+
+    /**
+     * 取异常抛出位置: 栈顶帧即构造/抛出点
+     *
+     * <p>业务异常不打印堆栈, 仅凭该位置定位到源码行。</p>
+     *
+     * @param e 异常
+     * @return 类#方法(文件:行); 无栈时返回 unknown
+     */
+    private static String throwLocation(Throwable e) {
+        StackTraceElement[] frames = e.getStackTrace();
+        if (frames == null || frames.length == 0) {
+            return "unknown";
+        }
+        StackTraceElement top = frames[0];
+        return top.getClassName() + "#" + top.getMethodName()
+                + "(" + top.getFileName() + ":" + top.getLineNumber() + ")";
     }
 
     /**

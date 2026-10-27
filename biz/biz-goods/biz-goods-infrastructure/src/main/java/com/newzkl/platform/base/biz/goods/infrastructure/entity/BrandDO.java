@@ -1,11 +1,15 @@
 package com.newzkl.platform.base.biz.goods.infrastructure.entity;
 
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
-import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum.ApprovalStatus;
+import com.newzkl.platform.base.common.core.mybatis.handler.NumberCommaListTypeHandler;
+import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.dromara.autotable.annotation.Index;
+
+import java.util.List;
 
 /**
 * 品牌
@@ -30,13 +34,12 @@ public class BrandDO extends BaseDO {
 	 */
 	private String logo;
     /**
-     * 状态
+     * 已绑定的分类 ID 集合
+     *
+     * <p>存库为逗号拼接字符串 (category_id_list), 由 NumberCommaListTypeHandler
+     * 自动完成 List 与串的互转; 分类绑定品牌的唯一真源, 分类侧不再冗余存储</p>
      */
     @Index
-    private ApprovalStatus state;
-    /**
-     * 类目ID
-     */
-    @Index
-    private String categoryIdList;
+    @TableField(value = "category_id_list", typeHandler = NumberCommaListTypeHandler.class)
+    private List<Long> categoryIdList;
 }

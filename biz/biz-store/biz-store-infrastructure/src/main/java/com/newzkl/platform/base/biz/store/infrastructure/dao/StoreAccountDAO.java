@@ -24,7 +24,7 @@ public interface StoreAccountDAO extends BaseMapper<StoreAccountDO> {
                 .notEmptyIn(StoreAccountDO::getAccountId, req.getAccountIdList())
                 .notEmptyEq(StoreAccountDO::getStoreId, req.getStoreId())
                 .notEmptyIn(StoreAccountDO::getStoreId, req.getStoreIdList())
-                .notEmptyEq(StoreAccountDO::getDefult, req.getDefult())
+                .notEmptyEq(StoreAccountDO::getIsDefault, req.getIsDefault())
                 .notEmptyEq(StoreAccountDO::getRelationType, req.getRelationType())
                 .doBetween(StoreAccountDO::getCreateTime, req.getBandTimeL(), req.getBandTimeR())
                 .doBetween(StoreAccountDO::getLastViewTime, req.getViewTimeL(), req.getViewTimeR());

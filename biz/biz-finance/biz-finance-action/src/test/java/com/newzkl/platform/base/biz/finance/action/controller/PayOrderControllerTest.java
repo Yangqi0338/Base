@@ -13,7 +13,7 @@ import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuPayRes;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.constants.TokenConstants;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.utils.spring.SecurityContextHolder;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import org.junit.jupiter.api.AfterEach;
@@ -94,7 +94,7 @@ class PayOrderControllerTest {
         // 阈值 10000 分 = 100 元, 路径金额单位为元
         when(accountPurseConfigDomain.defaultChannelConfig()).thenReturn(channelConfig(10000));
 
-        PlatformException ex = assertThrows(PlatformException.class, () -> payOrderController.channelRecharge(BigDecimal.valueOf(99), PaymentEnum.PayType.WX));
+        BusinessException ex = assertThrows(BusinessException.class, () -> payOrderController.channelRecharge(BigDecimal.valueOf(99), PaymentEnum.PayType.WX));
 
         assertTrue(ex.equalsCode(FinanceErrorCode.LESS_THAN_MINIMUM_RECHARGE_AMOUNT));
         verify(cashPayService, never()).orderPay(any());
@@ -103,7 +103,7 @@ class PayOrderControllerTest {
     @Test
     @DisplayName("渠道商充值: 低于单笔下限 1 元先于字典阈值拒绝, 不查配置不拉起支付")
     void channelRechargeShouldRejectAmountBelowRechargeMin() {
-        PlatformException ex = assertThrows(PlatformException.class,
+        BusinessException ex = assertThrows(BusinessException.class,
                 () -> payOrderController.channelRecharge(new BigDecimal("0.99"), PaymentEnum.PayType.WX));
 
         assertTrue(ex.equalsCode(FinanceErrorCode.RECHARGE_AMOUNT_OUT_OF_RANGE));
@@ -115,7 +115,7 @@ class PayOrderControllerTest {
     @Test
     @DisplayName("渠道商充值: 高于单笔上限 10 万元拒绝")
     void channelRechargeShouldRejectAmountAboveRechargeMax() {
-        PlatformException ex = assertThrows(PlatformException.class,
+        BusinessException ex = assertThrows(BusinessException.class,
                 () -> payOrderController.channelRecharge(new BigDecimal("100000.01"), PaymentEnum.PayType.WX));
 
         assertTrue(ex.equalsCode(FinanceErrorCode.RECHARGE_AMOUNT_OUT_OF_RANGE));
@@ -136,9 +136,9 @@ class PayOrderControllerTest {
     @Test
     @DisplayName("供应商充值: 超出单笔上下限拒绝, 不拉起支付")
     void supplierRechargeShouldRejectAmountOutOfRange() {
-        PlatformException low = assertThrows(PlatformException.class,
+        BusinessException low = assertThrows(BusinessException.class,
                 () -> payOrderController.supplierRecharge(new BigDecimal("0.5"), PaymentEnum.PayType.WX));
-        PlatformException high = assertThrows(PlatformException.class,
+        BusinessException high = assertThrows(BusinessException.class,
                 () -> payOrderController.supplierRecharge(new BigDecimal("100001"), PaymentEnum.PayType.WX));
 
         assertTrue(low.equalsCode(FinanceErrorCode.RECHARGE_AMOUNT_OUT_OF_RANGE));
@@ -152,9 +152,9 @@ class PayOrderControllerTest {
         orderConfigRef.set(orderConfig(10_000L, 100_000L));
 
         // 两笔均在字典阈值校验阶段被拒, 不会走到渠道主数据阈值查询
-        PlatformException low = assertThrows(PlatformException.class,
+        BusinessException low = assertThrows(BusinessException.class,
                 () -> payOrderController.channelRecharge(new BigDecimal("99"), PaymentEnum.PayType.WX));
-        PlatformException high = assertThrows(PlatformException.class,
+        BusinessException high = assertThrows(BusinessException.class,
                 () -> payOrderController.channelRecharge(new BigDecimal("1000.01"), PaymentEnum.PayType.WX));
 
         assertEquals("单笔充值金额须在100元至1000元之间", low.getMessage());
@@ -170,9 +170,9 @@ class PayOrderControllerTest {
 
         payOrderController.supplierRecharge(new BigDecimal("10"), PaymentEnum.PayType.WX);
         payOrderController.supplierRecharge(new BigDecimal("500"), PaymentEnum.PayType.WX);
-        assertThrows(PlatformException.class,
+        assertThrows(BusinessException.class,
                 () -> payOrderController.supplierRecharge(new BigDecimal("9.99"), PaymentEnum.PayType.WX));
-        assertThrows(PlatformException.class,
+        assertThrows(BusinessException.class,
                 () -> payOrderController.supplierRecharge(new BigDecimal("500.01"), PaymentEnum.PayType.WX));
 
         verify(cashPayService, times(2)).orderPay(any());
@@ -183,7 +183,7 @@ class PayOrderControllerTest {
     void rechargeShouldFallbackToDefaultWhenConfigMissing() {
         orderConfigRef.set(new OrderConfigVO());
 
-        PlatformException ex = assertThrows(PlatformException.class,
+        BusinessException ex = assertThrows(BusinessException.class,
                 () -> payOrderController.supplierRecharge(new BigDecimal("0.5"), PaymentEnum.PayType.WX));
 
         assertEquals("单笔充值金额须在1元至100000元之间", ex.getMessage());

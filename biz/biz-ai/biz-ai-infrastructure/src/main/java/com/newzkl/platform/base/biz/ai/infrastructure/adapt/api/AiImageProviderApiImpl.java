@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.infrastructure.adapt.api;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiImageProviderApi;
@@ -96,9 +97,7 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
      */
     private static int[] requireOutputPixels(AiImageDrawCommand command) {
         int[] pixels = AiModelSceneCapability.ratioPixels(command.getScene(), command.getRatio());
-        if (pixels == null) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "出图比例缺失或不在支持范围");
-        }
+        ThrowsException.isTrue(pixels == null, BaseErrorCode.PARAM.getCode(), "出图比例缺失或不在支持范围");
         return pixels;
     }
 

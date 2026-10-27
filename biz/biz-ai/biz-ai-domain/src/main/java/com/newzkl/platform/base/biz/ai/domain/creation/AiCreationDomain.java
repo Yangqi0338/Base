@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.ai.domain.creation;
 
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
@@ -91,13 +93,11 @@ public class AiCreationDomain {
      * @param accountId 账号 ID
      * @param taskNo    本平台任务号
      * @return 创作记录
-     * @throws PlatformException 任务不存在或不属于当前账号时抛出
+     * @throws BusinessException 任务不存在或不属于当前账号时抛出
      */
     public AiCreationRecordRes result(Long accountId, String taskNo) {
         AiTaskDTO task = taskRepository.getByTaskNo(accountId, taskNo);
-        if (task == null) {
-            throw new PlatformException(BaseErrorCode.NODATA.getCode(), "创作任务不存在");
-        }
+        ThrowsException.isTrue(task == null, BaseErrorCode.NODATA.getCode(), "创作任务不存在");
         return toRes(task, modelNameOf(task), uploadedTaskNos(accountId, List.of(task)));
     }
 

@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.sys.action.controller;
+import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.newzkl.platform.base.biz.sys.domain.service.DictDomain;
@@ -49,9 +50,7 @@ public class DictController {
     @FuncPermission("字典保存")
     @ApiPending
     public PlatformResult<Void> dictSave(@RequestBody DictReq dictReq) {
-        if (dictReq.getId() == null) {
-            ThrowsException.exception(BaseErrorCode.PARAM);
-        }
+        CommonUtil.validate(dictReq, DictReq::getId);
         dictDomain.dictSave(dictReq);
         return PlatformResult.success();
     }

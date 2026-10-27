@@ -17,8 +17,7 @@ import java.util.Map;
 /**
  * {@code AccountBriefApi} 的跨域实现
  *
- * <p>经 {@link AccountFacade} 调 biz-account 账号能力。Base 当前为单体, facade 实现与本类
- * 同上下文, 直接按接口注入即可; 将来拆服务时改为远程 consumer, 本类与领域层零改动</p>
+ * <p>经 {@link AccountFacade} 调 biz-account 账号能力。</p>
  *
  * @author guozr
  */

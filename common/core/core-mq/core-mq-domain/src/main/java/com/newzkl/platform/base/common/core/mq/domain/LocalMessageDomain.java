@@ -33,7 +33,7 @@ public interface LocalMessageDomain {
     boolean claim(Long localMessageId, String consumerGroup);
 
     /**
-     * 消费组成功落库
+     * 消费组成功
      *
      * @param localMessageId 本地消息 id
      * @param consumerGroup 消费组
@@ -41,7 +41,7 @@ public interface LocalMessageDomain {
     void consumeSuccess(Long localMessageId, String consumerGroup);
 
     /**
-     * 消费组失败落库
+     * 消费组失败
      *
      * @param localMessageId 本地消息 id
      * @param consumerGroup 消费组
@@ -81,9 +81,6 @@ public interface LocalMessageDomain {
 
     /**
      * 更新发送状态
-     *
-     * <p>实现须在独立事务中执行: 生产者在事务提交后的 afterCommit 回调回写状态,
-     * 此时原事务已提交且资源仍绑定, 沿用原事务会导致更新丢失。</p>
      *
      * @param id        本地消息 id
      * @param sendState 发送状态

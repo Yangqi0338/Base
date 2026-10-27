@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.domain.spu.service.impl;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.ObjectUtil;
@@ -169,9 +170,7 @@ public class SpuDomainImpl implements SpuDomain {
     @Override
     public void spuPreUpdate(SpuDTO spuDTO) {
         SpuDTO spu = spuRepository.detail(spuDTO.getId());
-        if (spu == null || !CollUtil.newArrayList(SpuEnum.State.STORE, SpuEnum.State.INIT).contains(spu.getState())) {
-            throw new PlatformException(SpuErrorCode.NOT_EXIST_OR_STATE_ERROR);
-        }
+        ThrowsException.isTrue(spu == null || !CollUtil.newArrayList(SpuEnum.State.STORE, SpuEnum.State.INIT).contains(spu.getState()), SpuErrorCode.NOT_EXIST_OR_STATE_ERROR);
         // 仓库中商品直接编辑: 复用 spuUpdate 差异化更新, 不删主表重插, 保住 spuId/skuId 与已有关联数据
         spuUpdate(spuDTO);
     }
@@ -218,14 +217,11 @@ public class SpuDomainImpl implements SpuDomain {
      * 依 SPU 更新结果发布商品业务事件
      *
      * <p>删除有 SKU → 规格删除; 新增有 SKU → 规格新增; 更新有 SKU → 规格更新;
-     * 三类均无 → SPU 基础信息变更。三类动作各自独立 tag, 订阅方按 tag 区分动作语义
-     * (新增与更新混投会让下游无法判断 SKU 数量增减)</p>
+     * 三类均无 → SPU 基础信息变更。</p>
      *
      * <p>新增/删除会改变"在架 SKU 集合"的大小, 故只在 SPU 在架(SALE)时投递:
      * 非在架 SPU 的 SKU 增删不进在架集合, 投出去会让下游计数虚高；
      * 规格更新不改变数量, 不受本门控</p>
-     *
-     * <p>新增/删除事件随负载下发归属供应商账号, 订阅方按主体统计时不必再反查商品域</p>
      *
      * @param spuId SPU 主键
      * @param res SPU 更新结果, 含新增/更新/删除的 SKU 主键
@@ -320,24 +316,23 @@ public class SpuDomainImpl implements SpuDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void spuAuditSuccess(SpuVO spuCommand, Map<Long, String> skuSalePriceMap) {
-        // 解析并更新SKU销售价
+        // 解析平台改价: 命中项进待落库列表, 价格统计按全量 SKU (改后价优先) 取极值
         List<SkuDTO> skuUpdateList = new ArrayList<>();
         List<Money> salePriceList = new ArrayList<>();
         List<Money> supplyPriceList = new ArrayList<>();
-
-        parseAndCollectSkuPrices(spuCommand.getSkuList(), skuSalePriceMap,
+        Money maxProfit = collectSkuPrices(spuCommand.getSkuList(), skuSalePriceMap,
                 skuUpdateList, salePriceList, supplyPriceList);
 
-        // 构建SPU更新对象并设置价格区间
-        SpuDTO spu = buildSpuForAuditSuccess(spuCommand.getId(),
-                skuUpdateList, salePriceList, supplyPriceList);
+        // 构建SPU更新对象并设置价格: 主表 salePrice 与 expand 区间同取全量 SKU 极值
+        SpuDTO spu = buildSpuForAuditSuccess(spuCommand, salePriceList, supplyPriceList, maxProfit);
 
         // 执行更新: CAS 仅待审核可流转, 重复通过在此被拦截 (不重复改价/发事件)
         // 同时清空上一次拒绝原因, 避免「拒绝后再次通过」仍携带旧驳回文案
         int rows = spuRepository.spuAuditStateEdit(spu, List.of(AuditEnum.State.AUDITING), true);
-        if (rows == 0) {
-            throw new PlatformException(SpuErrorCode.AUDIT_STATE);
-        }
+        ThrowsException.isTrue(rows == 0, SpuErrorCode.AUDIT_STATE);
+
+        // 平台改价落 SKU: 放在 CAS 之后, 未抢到审核态时不再改价
+        skuUpdateList.forEach(spuRepository::skuUpdate);
 
         Long accountId = spuCommand.getAccountId();
         // 审核通过: 待审核 -1
@@ -376,7 +371,7 @@ public class SpuDomainImpl implements SpuDomain {
                     continue;
                 }
             }
-            throw new PlatformException(SpuErrorCode.NOT_EXIST_OR_STATE_ERROR);
+            ThrowsException.exception(SpuErrorCode.NOT_EXIST_OR_STATE_ERROR);
         }
         int result = updateSpuState(spuIdList, targetState);
         // 发上下架事件, 原状态未知传 null
@@ -400,9 +395,7 @@ public class SpuDomainImpl implements SpuDomain {
         spuUpdate.setAuditState(AuditEnum.State.FAIL);
         spuUpdate.setLastRefuseReason(lastRefuseReason);
         int rows = spuRepository.spuAuditStateEdit(spuUpdate, List.of(AuditEnum.State.AUDITING), false);
-        if (rows == 0) {
-            throw new PlatformException(SpuErrorCode.AUDIT_STATE);
-        }
+        ThrowsException.isTrue(rows == 0, SpuErrorCode.AUDIT_STATE);
         // 审核拒绝: 待审核 -1
         eventApi.publishSpuAuditRefuse(spuVO.getId(), spuVO.getAccountId());
     }
@@ -416,9 +409,7 @@ public class SpuDomainImpl implements SpuDomain {
         spuUpdate.setAuditState(AuditEnum.State.AUDITING);
         int rows = spuRepository.spuAuditStateEdit(spuUpdate,
                 List.of(AuditEnum.State.CUSTOM, AuditEnum.State.FAIL, AuditEnum.State.STOP), false);
-        if (rows == 0) {
-            throw new PlatformException(SpuErrorCode.AUDIT_STATE);
-        }
+        ThrowsException.isTrue(rows == 0, SpuErrorCode.AUDIT_STATE);
     }
 
     @Override
@@ -428,9 +419,7 @@ public class SpuDomainImpl implements SpuDomain {
         spuUpdate.setId(spuVO.getId());
         spuUpdate.setAuditState(AuditEnum.State.STOP);
         int rows = spuRepository.spuAuditStateEdit(spuUpdate, List.of(AuditEnum.State.AUDITING), false);
-        if (rows == 0) {
-            throw new PlatformException(SpuErrorCode.AUDIT_STATE);
-        }
+        ThrowsException.isTrue(rows == 0, SpuErrorCode.AUDIT_STATE);
         // 审核终止: 待审核 -1
         eventApi.publishSpuAuditStop(spuVO.getId(), spuVO.getAccountId());
     }
@@ -448,9 +437,7 @@ public class SpuDomainImpl implements SpuDomain {
         List<SpuDTO> existList = spuRepository.spuList(existQuery, SpuDTO.class);
         boolean hasNonCustom = CollUtil.isNotEmpty(existList) && existList.stream()
                 .anyMatch(it -> AuditEnum.State.CUSTOM != it.getAuditState());
-        if (hasNonCustom) {
-            throw new PlatformException(SpuErrorCode.AUDIT_STATE);
-        }
+        ThrowsException.isTrue(hasNonCustom, SpuErrorCode.AUDIT_STATE);
 
         // 删除SPU关联数据
         SpuQuery spuDelete = new SpuQuery();
@@ -504,10 +491,8 @@ public class SpuDomainImpl implements SpuDomain {
 
     @Override
     public long countSpu(SpuQuery spuQuery) {
-        if (spuQuery == null || CollUtil.isEmpty(spuQuery.getAccountIdList())
-                || spuQuery.getAccountIdList().stream().anyMatch(java.util.Objects::isNull)) {
-            throw new PlatformException(BaseErrorCode.PARAM, "SPU 计数必须指定非空账号范围");
-        }
+        ThrowsException.isTrue(spuQuery == null || CollUtil.isEmpty(spuQuery.getAccountIdList())
+                || spuQuery.getAccountIdList().stream().anyMatch(java.util.Objects::isNull), BaseErrorCode.PARAM, "SPU 计数必须指定非空账号范围");
         return spuRepository.countSpu(spuQuery);
     }
 
@@ -559,9 +544,6 @@ public class SpuDomainImpl implements SpuDomain {
     /**
      * 写入供应商名称快照 (expand.accountName)
      *
-     * <p>用户裁决: 名称改为创建/修改时快照, 读侧直接回显, 不再实时跨域查询。
-     * 账号 ID 优先取 DTO, 修改场景 DTO 未带时回查库; 账号无命中 / 名称空时保持原值。</p>
-     *
      * @param spu 待落库 SPU (原地填充 expand)
      */
     private void fillAccountNameSnapshot(SpuDTO spu) {
@@ -582,8 +564,6 @@ public class SpuDomainImpl implements SpuDomain {
 
     /**
      * 补虚拟销量快照 (expand.virtualSaleNum)
-     *
-     * <p>创建时未显式传值时, 按订单配置区间随机生成 (旧 new-scm 口径); 修改时仅在传入时覆盖。</p>
      *
      * @param spu 待落库 SPU (原地填充 expand)
      */
@@ -649,53 +629,77 @@ public class SpuDomainImpl implements SpuDomain {
     }
 
     /**
-     * 解析并收集SKU价格信息
+     * 解析平台改价并统计 SKU 价格
+     *
+     * <p>改价 map 命中的 SKU 进入待落库列表; 销售价/供货价统计与最大利润按全量 SKU 计算
+     * (已改价取新价, 未改价取原价), 避免部分改价时 SPU 主表与区间只反映被改 SKU</p>
+     *
+     * @param skuList         SPU 全量 SKU
+     * @param skuSalePriceMap 平台改价: skuId → 销售价(元)
+     * @param skuUpdateList   出参: 待落库的改价 SKU
+     * @param salePriceList   出参: 全量销售价
+     * @param supplyPriceList 出参: 全量供货价
+     * @return 全量最大利润(市场价 - 销售价), 无可计算项时为 null
      */
-    private void parseAndCollectSkuPrices(List<SkuVO> skuList, Map<Long, String> skuSalePriceMap,
-                                          List<SkuDTO> skuUpdateList,
-                                         List<Money> salePriceList,
-                                         List<Money> supplyPriceList) {
-
-
-
+    private Money collectSkuPrices(List<SkuVO> skuList, Map<Long, String> skuSalePriceMap,
+                                   List<SkuDTO> skuUpdateList,
+                                   List<Money> salePriceList,
+                                   List<Money> supplyPriceList) {
+        Money maxProfit = null;
         for (SkuVO skuVO : skuList) {
             String amount = skuSalePriceMap.get(skuVO.getId());
+            Money salePrice = amount == null ? skuVO.getSalePrice() : Money.of(amount);
+            if (isPresent(salePrice)) {
+                salePriceList.add(salePrice);
+                if (isPresent(skuVO.getMarketPrice())) {
+                    maxProfit = maxMoney(maxProfit, skuVO.getMarketPrice().subtract(salePrice));
+                }
+            }
+            if (isPresent(skuVO.getSupplyPrice())) {
+                supplyPriceList.add(skuVO.getSupplyPrice());
+            }
             if (amount != null) {
-                Money salePrice = Money.of(amount);
                 SkuDTO sku = new SkuDTO();
                 sku.setId(skuVO.getId());
                 sku.setSalePrice(salePrice);
                 skuUpdateList.add(sku);
-
-                // 统计价格
-                salePriceList.add(salePrice);
-                if (isPresent(skuVO.getSupplyPrice())) {
-                    supplyPriceList.add(skuVO.getSupplyPrice());
-                }
             }
         }
+        return maxProfit;
     }
 
     /**
      * 构建审核通过时的SPU更新对象
+     *
+     * <p>主表 salePrice 与 expand 销售价区间同源: 均取全量 SKU 的最小/最大销售价;
+     * expand 为整列覆盖写入, 先承接原快照再改区间, 避免分类/品牌/账号名等扩展信息被清空</p>
+     *
+     * @param spuCommand      供应商提交的 SPU (含原 expand 快照)
+     * @param salePriceList   全量 SKU 销售价
+     * @param supplyPriceList 全量 SKU 供货价
+     * @param maxProfit       全量最大利润, 可为 null
+     * @return 待落库 SPU
      */
-    private SpuDTO buildSpuForAuditSuccess(Long spuId, List<SkuDTO> skuList,
-                                           List<Money> salePriceList,
-                                           List<Money> supplyPriceList) {
+    private SpuDTO buildSpuForAuditSuccess(SpuVO spuCommand, List<Money> salePriceList,
+                                           List<Money> supplyPriceList, Money maxProfit) {
         SpuDTO spu = new SpuDTO();
-        spu.setId(spuId);
+        spu.setId(spuCommand.getId());
         spu.setState(SpuEnum.State.SALE);
         spu.setAuditState(AuditEnum.State.SUCCESS);
-        spu.setSkuList(skuList);
+        spu.setExpand(spuCommand.getExpand());
+        spu.setMaxProfit(maxProfit);
 
-        // 设置销售价格区间 (Money 无 Comparable, 遍历取极值)
-        if (ObjectUtil.isNotEmpty(salePriceList)) {
-            spu.getExpand().setSalePriceBegan(CollUtil.min(salePriceList));
-            spu.getExpand().setSalePriceEnd(CollUtil.max(salePriceList));
+        // 设置销售价格区间 (Money 无 Comparable, 遍历取极值); 主表冗余销售价与区间起点同源
+        if (CollUtil.isNotEmpty(salePriceList)) {
+            Money minSalePrice = CollUtil.min(salePriceList);
+            Money maxSalePrice = CollUtil.max(salePriceList);
+            spu.setSalePrice(minSalePrice);
+            spu.getExpand().setSalePriceBegan(minSalePrice);
+            spu.getExpand().setSalePriceEnd(maxSalePrice);
         }
 
         // 设置供货价格区间
-        if (ObjectUtil.isNotEmpty(supplyPriceList)) {
+        if (CollUtil.isNotEmpty(supplyPriceList)) {
             spu.getExpand().setSupplierPriceBegan(CollUtil.min(supplyPriceList));
             spu.getExpand().setSupplierPriceEnd(CollUtil.max(supplyPriceList));
         }
@@ -886,8 +890,6 @@ public class SpuDomainImpl implements SpuDomain {
 
     /**
      * 回填分类名与品牌名
-     *
-     * <p>两者仅作展示用冗余, 落库进 spu.expand JSON 列</p>
      *
      * @param spu 待回填的 SPU
      */
@@ -1120,9 +1122,7 @@ public class SpuDomainImpl implements SpuDomain {
     private void handleAttributeOverwrite(SpuDTO spuDTO) {
         // 检查SKU是否都未携带ID
         for (SkuDTO sku : spuDTO.getSkuList()) {
-            if (sku.getId() != null && sku.getId() != 0) {
-                throw new PlatformException(BaseErrorCode.PARAM, "覆盖更新sku不能携带ID");
-            }
+            ThrowsException.isTrue(sku.getId() != null && sku.getId() != 0, BaseErrorCode.PARAM, "覆盖更新sku不能携带ID");
         }
 
         // 删除所有SKU
@@ -1266,9 +1266,7 @@ public class SpuDomainImpl implements SpuDomain {
         categoryQuery.setNotId(categoryReq.getId());
 
         Long count = spuCategoryRepository.categoryCount(categoryQuery);
-        if (count > 0) {
-            throw new PlatformException(BaseErrorCode.EXIST_DATA);
-        }
+        ThrowsException.isTrue(count > 0, BaseErrorCode.EXIST_DATA, "分类");
 
         if (categoryReq.getId() == null) {
             if (categoryReq.getAccountId() == null) {
@@ -1278,9 +1276,7 @@ public class SpuDomainImpl implements SpuDomain {
                 countQuery.resetQueryList();
                 List<Long> alreadyIdByPid = spuCategoryRepository.categoryPage(countQuery).getRecords()
                         .stream().map(SpuCategoryVO::getId).collect(Collectors.toList());
-                if (alreadyIdByPid.size() > SysProperties.sameCategoryCount) {
-                    throw new PlatformException(BaseErrorCode.PARAM, StrUtil.format("同级分类数量不能超过{},请删除一些", SysProperties.sameCategoryCount));
-                }
+                ThrowsException.isTrue(alreadyIdByPid.size() > SysProperties.sameCategoryCount, BaseErrorCode.PARAM, StrUtil.format("同级分类数量不能超过{},请删除一些", SysProperties.sameCategoryCount));
                 categoryReq.setId(BizUtil.nextCode(categoryReq.getPid(), alreadyIdByPid));
             }
             spuCategoryRepository.categorySave(categoryReq);
@@ -1297,9 +1293,7 @@ public class SpuDomainImpl implements SpuDomain {
         SpuCategoryQuery childQuery = new SpuCategoryQuery();
         childQuery.setPidList(idList);
         Long childCount = spuCategoryRepository.categoryCount(childQuery);
-        if (childCount > 0) {
-            throw new PlatformException(BaseErrorCode.PARAM, "存在子分类，请先删除子分类");
-        }
+        ThrowsException.isTrue(childCount > 0, BaseErrorCode.PARAM, "存在子分类，请先删除子分类");
         spuCategoryRepository.categoryDelete(idList);
     }
 

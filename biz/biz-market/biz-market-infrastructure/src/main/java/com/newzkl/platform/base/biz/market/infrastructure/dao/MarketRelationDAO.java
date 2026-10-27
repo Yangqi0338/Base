@@ -20,7 +20,7 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 
 /**
- * 市场关系 DAO (整合 market_goods_relation + market_bind)
+ * 市场关系 DAO
  *
  * @author KC
  */
@@ -36,7 +36,7 @@ public interface MarketRelationDAO extends BaseMapper<MarketRelationDO> {
     List<SpuRelevancyMarketVO> getSpuRelevancyMarketNum(@Param("spuIdList") List<Long> spuIdList);
 
     /**
-     * 绑定市场商品分页 (mb = MARKET_CHANNEL 行, mgr = MARKET_GOODS 行)
+     * 绑定市场商品分页
      */
     Page<BindMarketGoodsRes> queryMarketGoods(Page<?> page, @Param("query") AppBindMarketGoodsPageQuery query);
 
@@ -56,9 +56,7 @@ public interface MarketRelationDAO extends BaseMapper<MarketRelationDO> {
     Page<ApiChannelSpuRelationVO> channelSpuRelationList(Page<?> page, @Param("req") GoodsListPageQuery req);
 
     /**
-     * 候选中属于渠道商绑定市场的可选商品 ID（一条 join: 市场绑定 ⋈ 市场商品关系）
-     *
-     * <p>只判定入参这批候选商品，不返回市场全量可选商品</p>
+     * 候选中属于渠道商绑定市场的可选商品 ID
      *
      * @param channelId 渠道商账号 ID
      * @param spuIds 候选商品 ID 列表
@@ -69,21 +67,6 @@ public interface MarketRelationDAO extends BaseMapper<MarketRelationDO> {
 
     /**
      * 构建市场关系查询条件
-     *
-     * <p>合并原 {@code getLwByTargetId} / {@code getLwByMarketIdList} / {@code getLwByClientBindMarket} /
-     * {@code getLwByBindAccountId} / {@code getLwByMarketUser}:</p>
-     * <ul>
-     *   <li>target_id: {@link GoodsRelationQuery#getGoodsIdList()} (单值用 {@code setGoodsId}/{@code setTargetId})</li>
-     *   <li>market_id: {@link GoodsRelationQuery#getMarketIdList()} (单值用 {@code setMarketId})</li>
-     *   <li>relation_type: {@link GoodsRelationQuery#getRelationType()}; 原 MARKET_CHANNEL 常量由调用方写入</li>
-     * </ul>
-     * <p>可映射到 market_relation 表的字段:
-     * target_id / market_id / relation_type / create_time 排序;
-     * 不可映射（属于关联商品表, 跳过）:
-     * goodsName / categoryId / spuState / salePriceL / salePriceR / priceSort / profitSort</p>
-     *
-     * <p>排序: idSortEnabled 为 false 时不追加排序 (原按字段查询无排序); 否则按 timeSort
-     * (1 升序, 其余降序, 默认降序) 对 id 排序, 与原 getLw 一致。</p>
      *
      * @param query 查询条件 DTO
      * @return 查询条件包装, 恒非 null

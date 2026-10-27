@@ -1,41 +1,34 @@
 package com.newzkl.platform.base.biz.account.action.controller;
-import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import cn.hutool.core.lang.Opt;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.account.action.cmd.CountCmd;
-import com.newzkl.platform.base.biz.account.model.req.SubAccountQuery;
-import com.newzkl.platform.base.biz.account.model.req.SubAccountSaveReq;
-import com.newzkl.platform.base.biz.account.model.res.SubAccountDetailRes;
 import com.newzkl.platform.base.biz.account.application.service.AccountService;
 import com.newzkl.platform.base.biz.account.domain.service.AccountDomain;
 import com.newzkl.platform.base.biz.account.domain.service.UserClientDomain;
-import com.newzkl.platform.base.biz.account.model.req.AccountQuery;
-import com.newzkl.platform.base.biz.account.model.req.AccountReq;
-import com.newzkl.platform.base.biz.account.model.req.AdminDisableAccountReq;
-import com.newzkl.platform.base.biz.account.model.req.CancelMemberReq;
-import com.newzkl.platform.base.biz.account.model.req.DestroyRoleReq;
-import com.newzkl.platform.base.biz.account.model.req.SimpleAccountQuery;
+import com.newzkl.platform.base.biz.account.model.req.*;
 import com.newzkl.platform.base.biz.account.model.res.AccountAggRes;
 import com.newzkl.platform.base.biz.account.model.res.SimpleAccountRes;
+import com.newzkl.platform.base.biz.account.model.res.SubAccountDetailRes;
 import com.newzkl.platform.base.biz.account.model.vo.AccountVO;
 import com.newzkl.platform.base.biz.account.model.vo.AppAccountRes;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.model.req.IdCommand;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
+import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
 import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
+import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.properties.UserProperties;
-import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-
-import java.util.List;
-
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 /**
  * 账号
@@ -79,13 +72,6 @@ public class AccountController {
 
     /**
      * 账号 + 身份聚合分页
-     * <p>
-     * 身份来源分两支:
-     * <ul>
-     *     <li>admin 操作人: identityList 由 body 传入, 可传多个身份跨端聚合, 传了哪些身份就回填哪些槽</li>
-     *     <li>非 admin 操作人: 忽略 body 里的 identityList, 一律以 token 中的身份覆写, 不信前端</li>
-     * </ul>
-     * account 不按 client 过滤 (跨端), 只按 identityList 过滤; 角色按账号各自 client 分组查编码列表。
      *
      * @param query 聚合分页入参
      * @return 每行 = 账号主体 (不含密码) + 角色编码列表 + 身份槽
@@ -101,8 +87,6 @@ public class AccountController {
 
     /**
      * 账号 + 身份聚合详情
-     * <p>
-     * 非 admin 操作人忽略 body 里的 identityList, 以 token 身份覆写; admin 传什么身份回填什么槽。
      *
      * @param userAccount 身份列表 + 账号 ID
      * @return 账号主体 (不含密码) + 角色编码列表 + 身份槽
@@ -118,6 +102,7 @@ public class AccountController {
 
     /**
      * app账号信息
+     *
      * @return
      */
     @PostMapping("/app")
@@ -128,9 +113,6 @@ public class AccountController {
 
     /**
      * 注销账号 (C 端会员)
-     *
-     * <p>仅注销 account (改 state=DESTROY), 不注销身份 (身份表数据保留)。
-     * 验证码校验与注销落库在领域层完成。</p>
      *
      * @param command 注销命令
      * @return 空结果
@@ -158,9 +140,7 @@ public class AccountController {
     @FuncPermission("注销身份")
     public PlatformResult<Void> destroyIdentity(@Validated @RequestBody DestroyRoleReq destroyRoleReq) {
         if (AccountEnum.Client.ADMIN == SecurityUtils.getClient()) {
-            if (destroyRoleReq.getId() == null) {
-                ThrowsException.exception(BaseErrorCode.PARAM, "管理端注销必须指定账号 id");
-            }
+            CommonUtil.validate(destroyRoleReq, DestroyRoleReq::getId);
             destroyRoleReq.setCode(UserProperties.passCode());
         } else {
             destroyRoleReq.setId(SecurityUtils.getAccountId());
@@ -172,9 +152,6 @@ public class AccountController {
     /**
      * 注销账号 (非 C 端)
      *
-     * <p>整个注销账号 (改 state=DESTROY), 身份表数据保留。非 C 端前端专属, 任意账号注销,
-     * 后端赋通行码绕过短信校验。C 端会员注销请走 /cancelAccount。</p>
-     *
      * @param idCommand 账号 ID 入参
      * @return 空结果
      */
@@ -182,12 +159,8 @@ public class AccountController {
     @FuncPermission("注销账号")
     @ApiPending
     public PlatformResult<Void> destroyAccount(@Validated @RequestBody IdCommand idCommand) {
-        if (AccountEnum.Client.USER == SecurityUtils.getClient()) {
-            ThrowsException.exception(BaseErrorCode.PARAM, "会员注销请走 cancelAccount");
-        }
-        if (idCommand.getId() == null) {
-            ThrowsException.exception(BaseErrorCode.PARAM, "注销账号必须指定账号 id");
-        }
+        ThrowsException.isTrue(AccountEnum.Client.USER == SecurityUtils.getClient(), BaseErrorCode.PARAM, "会员注销请走 cancelAccount");
+        ThrowsException.isTrue(idCommand.getId() == null, BaseErrorCode.PARAM, "注销账号必须指定账号 id");
         accountDomain.destroyAccount(idCommand.getId());
         return PlatformResult.success();
     }
@@ -204,9 +177,7 @@ public class AccountController {
     @PostMapping("/accountEdit")
     @FuncPermission("修改账号信息")
     public PlatformResult<Void> accountEdit(@Validated @RequestBody AccountReq req) {
-        if (AccountEnum.Client.USER == SecurityUtils.getClient()) {
-            ThrowsException.exception(BaseErrorCode.PARAM, "会员请走 C 端通道");
-        }
+        ThrowsException.isTrue(AccountEnum.Client.USER == SecurityUtils.getClient(), BaseErrorCode.PARAM, "会员请走 C 端通道");
         req.setId(SecurityUtils.getAccountId());
         req.setIdentity(SecurityUtils.getIdentity());
         accountDomain.accountEdit(req);

@@ -18,9 +18,7 @@ public interface CourseChapterWatchRecordDomain {
     /**
      * 观看记录 upsert
      *
-     * <p>按 (userId, courseChapterId) 判重: 已存在则累加观看次数并刷新观看时间, 否则新增。
-     * HTTP 入口的 userId 由 {@code UserAccountApi#currentUserId()} 覆写为当前登录用户;
-     * MQ 异步通道由消息体携带 userId, 不覆写。</p>
+     * <p>按 (userId, courseChapterId) 判重: 已存在则累加观看次数并刷新观看时间, 否则新增</p>
      *
      * @param req         观看记录请求
      * @return 观看记录视图
@@ -30,7 +28,7 @@ public interface CourseChapterWatchRecordDomain {
     /**
      * 缓冲一次章节观看事件
      *
-     * <p>章节详情查询时调用, 取当前登录用户 ID 组装观看事件写入 Redis 缓冲队列, 由定时同步任务批量落库。
+     * <p>章节详情查询时调用, 取当前登录用户 ID 组装观看事件写入缓冲队列, 由定时同步任务批量落库。
      * 无登录用户则跳过; 内部异常仅记录日志, 不影响查询主流程</p>
      *
      * @param chapter 章节详情
@@ -40,8 +38,7 @@ public interface CourseChapterWatchRecordDomain {
     /**
      * 同步观看缓冲队列到数据库
      *
-     * <p>由定时任务触发, 逐条 drain 缓冲队列中的观看事件并 upsert 观看记录(存在累加观看次数, 否则新增),
-     * 单次上限见 {@code CourseChapterWatchRedisConstant.SYNC_BATCH_SIZE}</p>
+     * <p>由定时任务触发, 批量消费缓冲队列中的观看事件并 upsert 观看记录(存在累加观看次数, 否则新增)</p>
      */
     void syncBucketToDb();
 

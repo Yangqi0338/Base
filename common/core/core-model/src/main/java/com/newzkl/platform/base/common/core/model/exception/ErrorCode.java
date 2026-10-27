@@ -17,6 +17,7 @@ public interface ErrorCode extends Serializable {
      * 格式化message
      */
     default String getMessage(Object... args) {
-        return StrUtil.format(getMessage(), ArrayUtil.map(args, (it) -> it == null ? "" : it.toString()));
+        Object[] params = ArrayUtil.map(args, (it) -> it == null ? "" : it.toString()).toArray();
+        return StrUtil.format(getMessage(), params);
     }
 }

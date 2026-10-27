@@ -33,11 +33,6 @@ import java.util.stream.Collectors;
 /**
  * 用户收藏应用服务实现
  *
- * <p>编排"查已删记录 → 复活 or 新建"(取消收藏为物理删, 实际只走新建)。跨域富化经
- * {@link StoreGoodsApi} 端口调 biz-store {@code StoreGoodsFacade}:
- * collect 回填铺货快照(storeId/spuId/skuId/price), list/page 富化实时
- * price/sellNum/spuName/mainImage/storeId。</p>
- *
  * @author KC
  */
 @Slf4j
@@ -57,12 +52,8 @@ public class UserCollectionServiceImpl implements UserCollectionService {
 
         return userCollectionRepository.findWithDeletedByUserIdAndProductId(userId, storeGoodsId)
                 .orElseGet(() -> {
-                    // 对等旧逻辑: 经铺货端口校验并回填 storeId/spuId/skuId/price 快照
-                    // (前端只带 storeDistributionId/spuName/mainImage)
                     StoreGoodsDetailRpcVO distribution = storeGoodsApi.selectById(storeGoodsId);
-                    if (distribution == null || distribution.getId() == null) {
-                        ThrowsException.exception(BaseErrorCode.PARAM.getCode(), "无效的铺货ID：" + storeGoodsId);
-                    }
+                    ThrowsException.isTrue(distribution == null || distribution.getId() == null, BaseErrorCode.PARAM.getCode(), "无效的铺货ID：" + storeGoodsId);
                     UserCollectionDTO newCollection = TransferUtils.transfer(req, UserCollectionDTO::new, (source, target) -> {
                         target.setStoreId(distribution.getStoreId());
                         target.setSpuId(distribution.getGoodsId());
@@ -142,9 +133,6 @@ public class UserCollectionServiceImpl implements UserCollectionService {
 
     /**
      * 铺货实时数据富化
-     *
-     * <p>按铺货ID批量查 {@code StoreGoodsFacade},
-     * 覆盖 price(实时销售价)/sellNum/spuName/mainImage/storeId; 铺货已删的保留收藏快照。</p>
      *
      * @param list 收藏列表
      * @return 富化后的收藏列表

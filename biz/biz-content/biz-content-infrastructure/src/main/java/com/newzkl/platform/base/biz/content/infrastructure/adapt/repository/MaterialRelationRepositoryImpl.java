@@ -14,8 +14,6 @@ import java.util.List;
 /**
  * 素材关联仓储实现
  *
- * <p>类型与素材关联的码值转换只在本类收敛</p>
- *
  * @author KC
  */
 @Repository

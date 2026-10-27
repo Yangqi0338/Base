@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.domain.image.strategy;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.biz.ai.domain.image.AiImageSceneStrategy;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageBackgroundSpec;
@@ -26,9 +27,7 @@ public class WhiteBackgroundImageStrategy implements AiImageSceneStrategy {
     @Override
     public AiImageDrawCommand build(AiImageDrawRequest req) {
         AiImageBackgroundSpec background = req.getBackground();
-        if (background == null) {
-            throw new PlatformException(BaseErrorCode.PARAM.getCode(), "白底图参数缺失");
-        }
+        ThrowsException.isTrue(background == null, BaseErrorCode.PARAM.getCode(), "白底图参数缺失");
         return new AiImageDrawCommand(req.getModelId(), AiEnum.ImageScene.WHITE_BG,
                 req.getImageUrls(), null, 1,
                 req.getRatio(), null, null,

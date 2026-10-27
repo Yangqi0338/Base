@@ -25,7 +25,7 @@ import java.util.List;
 
 /**
  * @author muc_fang
- * @Description: 运营商
+ * @Description: 门店 Facade 实现
  * @date 2023/12/1213:47
  */
 @Component
@@ -93,7 +93,7 @@ public class StoreFacadeImpl implements StoreFacade {
 
     @Override
     public Long defaultStoreId(DefaultStoreRpcQuery query) {
-        return storeAccountDomain.getDefultStoreId(query.getAccountId());
+        return storeAccountDomain.getDefaultStoreId(query.getAccountId());
     }
 
     @Override

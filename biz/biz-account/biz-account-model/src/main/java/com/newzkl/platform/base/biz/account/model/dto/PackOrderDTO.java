@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.account.model.dto;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.util.ObjectUtil;
 import com.alibaba.fastjson2.JSON;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
@@ -102,9 +103,7 @@ public class PackOrderDTO extends BaseDTO {
      */
     public void init(PackOrderCommand command, PackShipVO shipAddressVO, List<PackGoodsRes> packGoodsList) {
         for (PackGoodsRes packGoods : packGoodsList) {
-            if (CommonEnum.YesOrNo.NO == packGoods.getState()) {
-                throw new PlatformException(PackOrderErrorCode.GOODS_DOWN);
-            }
+            ThrowsException.isTrue(CommonEnum.YesOrNo.NO == packGoods.getState(), PackOrderErrorCode.GOODS_DOWN);
         }
         this.accountId = SecurityUtils.getAccountId();
         this.amount = Money.sumBy(packGoodsList, PackGoodsRes::getAmount);
@@ -134,9 +133,7 @@ public class PackOrderDTO extends BaseDTO {
      * @param command 发货入参
      */
     public void packOrderDeliver(PackOrderDeliverCommand command) {
-        if (!checkState(Collections.singletonList(PackEnum.PackOrderStateEnum.WAIT_DELIVERY))) {
-            throw new PlatformException(PackOrderErrorCode.ORDER_TIME_OUT);
-        }
+        ThrowsException.isFalse(checkState(Collections.singletonList(PackEnum.PackOrderStateEnum.WAIT_DELIVERY)), PackOrderErrorCode.ORDER_TIME_OUT);
         this.freightCode = command.getFreightCode();
         this.freightCompany = command.getFreightCompany();
         this.state = PackEnum.PackOrderStateEnum.SUCCESS;

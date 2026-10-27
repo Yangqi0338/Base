@@ -75,9 +75,7 @@ public class SpuController {
     public PlatformResult<Long> spuCreate(@Validated @RequestBody SpuDTO spuDTO) {
         AccountEnum.Identity identity = SecurityUtils.getIdentity();
         for (SkuDTO skuDTO : spuDTO.getSkuList()) {
-            if (skuDTO.getSupplyPrice() == null || skuDTO.getSupplyPrice().isNull()) {
-                ThrowsException.exception(BaseErrorCode.PARAM, "缺少供货价");
-            }
+            ThrowsException.isTrue(skuDTO.getSupplyPrice() == null || skuDTO.getSupplyPrice().isNull(), BaseErrorCode.PARAM, "缺少供货价");
             // 编码由后端生成, 不采信入参
             skuDTO.setCode(null);
         }
@@ -113,9 +111,7 @@ public class SpuController {
     @PostMapping("spuUpdate")
     @FuncPermission("修改商品")
     public PlatformResult<Void> spuUpdate(@RequestBody SpuDTO spuDTO) {
-        if (spuDTO.getId() == null) {
-            ThrowsException.exception(BaseErrorCode.PARAM);
-        }
+        ThrowsException.isTrue(spuDTO.getId() == null, BaseErrorCode.PARAM, "请求参数不合法");
         spuDTO.setState(null);
         // 编码由后端持有, 不接受入参覆盖
         spuDTO.setCode(null);
@@ -138,9 +134,7 @@ public class SpuController {
     @PostMapping("palletSpuAudit")
     @FuncPermission("修改商品")
     public PlatformResult<Void> palletSpuEdit(@RequestBody SpuDTO spuDTO) {
-        if (spuDTO.getId() == null) {
-            ThrowsException.exception(BaseErrorCode.PARAM);
-        }
+        ThrowsException.isTrue(spuDTO.getId() == null, BaseErrorCode.PARAM, "请求参数不合法");
         spuDTO.setState(SpuEnum.State.PLATFORM_DOWN);
         // 编码由后端持有, 不接受入参覆盖
         spuDTO.setCode(null);

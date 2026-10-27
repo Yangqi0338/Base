@@ -31,7 +31,7 @@ public class StoreAccountQuery extends BizPageQuery {
      * 是否默认门店
      * @ext YES 时仅取默认门店, 为空时不限
      */
-    private CommonEnum.YesOrNo defult;
+    private CommonEnum.YesOrNo isDefault;
 
     /**
      * 昵称 (查询)

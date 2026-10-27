@@ -35,7 +35,7 @@ public interface MemberAssembler {
      *
      * @param memberVO 会员视图
      * @return 会员聚合出参 (副数据尚未填充)
-     * @ext 主数据 member, 副数据 account
+     * @ext 主数据 member / 副数据 account
      */
     MemberRes vo2Res(MemberVO memberVO);
 }

@@ -20,9 +20,6 @@ import java.util.stream.Collectors;
 /**
  * Sa-Token 权限接入
  *
- * <p>账号 → 权限/角色 code 列表, 拉取模型: 先读 Redis 缓存, 未命中查派生关系表回填并缓存,
- * 平台管理员 (RoleEnum.CompanyRole.PLATFORM) 直返通配 {@code *}</p>
- *
  * @author KC
  */
 @Component

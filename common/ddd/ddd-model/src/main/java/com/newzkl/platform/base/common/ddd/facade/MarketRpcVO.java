@@ -6,7 +6,7 @@ import java.io.Serializable;
 
 /**
  * @author niu
- * @description: 客户绑定市场rpc接口VO
+ * @description: 客户绑定市场值对象
  * @date 2024/4/8 10:30
  */
 @Data

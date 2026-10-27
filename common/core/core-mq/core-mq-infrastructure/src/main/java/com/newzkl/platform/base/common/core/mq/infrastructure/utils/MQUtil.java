@@ -15,18 +15,6 @@ import org.springframework.stereotype.Component;
 
 /**
  * MQ 消息发送工具(业务侧统一入口)
- *
- * <p>对外保持业务事件发送入口, 内部按当前线程是否处于 Spring 事务路由到不同的生产者:</p>
- * <ul>
- *   <li>事务中 → {@link AbstractMQTransactionProducer}: 只落本地消息并注册提交后投递,
- *       事务回滚则本地消息与 MQ 消息都没有;</li>
- *   <li>事务外 → {@link AbstractMQProducer}: 落本地消息后立即投递。</li>
- * </ul>
- *
- * <p>另提供 {@link #sendDirect(String, Object)} 纯 MQ 通道(UDP 语义): 不落本地消息、不重试、
- * 不做事务延迟, 仅用于可丢失的简单通知。</p>
- *
- * <p>本工具不直接落库、也不手工塞 localMessageId, 统一由生产者处理。</p>
  */
 @Slf4j
 @Component
@@ -63,8 +51,6 @@ public class MQUtil {
     /**
      * 发送消息(指定 topic / 本地消息 id)
      *
-     * <p>事务内只落库登记、提交后投递; 事务外立即投递。重发场景(localMessageId 非空)不再新建本地消息。</p>
-     *
      * @param topic          消息主题
      * @param tag            消息标签
      * @param localMessageId 本地消息 id(为空则新建)
@@ -84,14 +70,13 @@ public class MQUtil {
     }
 
     /**
-     * 直接发送简单通知(纯 MQ 通道, UDP 语义)
+     * 直接发送简单通知(不可靠语义)
      *
-     * <p>不落 local_message、不重试、不做事务延迟、不做消费幂等; 仅用于可丢失的通知类消息。
-     * 事务中调用也立即发出, 事务回滚不会撤回。消费端收不到 localMessageId, 按非幂等处理。</p>
+     * <p>仅用于可丢失的通知类消息, 不做消费幂等。</p>
      *
      * @param tag            消息标签
      * @param messageContent 消息内容对象
-     * @return 是否交给客户端发送(不代表 broker 已收取)
+     * @return 是否交给客户端发送
      */
     public static boolean sendDirect(String tag, Object messageContent) {
         return sendDirect(null, tag, messageContent);

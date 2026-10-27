@@ -50,7 +50,7 @@ public interface DictRepository {
     DictRes dictVOByCode(Long code);
 
     /**
-     * 字典列表 (分页在实现内部执行)
+     * 字典列表
      *
      * @param dictQuery 字典查询
      * @return 字典列表
@@ -58,7 +58,7 @@ public interface DictRepository {
     List<DictRes> dictList(DictQuery dictQuery);
 
     /**
-     * 加锁读取字典 (行锁, 用于序列自增)
+     * 加锁读取字典
      *
      * @param id 字典 id
      * @return 字典视图对象
@@ -66,7 +66,7 @@ public interface DictRepository {
     DictRes dictVOLock(Long id);
 
     /**
-     * 按业务键加锁读取字典 (行锁, 用于序列自增)
+     * 按业务键加锁读取字典
      *
      * @param code 字典业务键
      * @return 字典视图对象

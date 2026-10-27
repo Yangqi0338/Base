@@ -17,7 +17,7 @@ import org.dromara.autotable.annotation.mysql.MysqlTypeConstant;
 /**
  * 素材数据实体
  *
- * <p>供应商私有图片与视频仓库, 按账号隔离; 图片视频共用一张表, 以媒体类型区分</p>
+ * <p>供应商私有图片与视频仓库, 按账号隔离; 图片与视频统一以媒体类型区分</p>
  *
  * @author Reach
  */
@@ -50,7 +50,7 @@ public class MaterialDO extends BaseDO {
     /**
      * 媒体类型
      *
-     * <p>图片/视频二分; 落库 TINYINT 码值由 {@link MaterialMediaType} 的 {@code @EnumValue} 映射, 列值不变</p>
+     * <p>图片/视频二分</p>
      */
     @ColumnNotNull(true)
     @ColumnType(value = MysqlTypeConstant.TINYINT)
@@ -59,7 +59,7 @@ public class MaterialDO extends BaseDO {
     /**
      * 素材来源
      *
-     * <p>区分素材进入素材库的业务入口; 落库 TINYINT 码值由 {@link MaterialSource} 的 {@code @EnumValue} 映射, 列值不变</p>
+     * <p>区分素材进入素材库的业务入口</p>
      */
     @ColumnNotNull(true)
     @ColumnType(value = MysqlTypeConstant.TINYINT)

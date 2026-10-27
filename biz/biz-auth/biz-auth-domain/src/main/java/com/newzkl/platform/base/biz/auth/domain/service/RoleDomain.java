@@ -56,10 +56,10 @@ public interface RoleDomain {
     Page<RoleRes> page(RoleQuery query);
 
     /**
-     * 列出全部角色
-     *
-     * @return 角色列表
-     */
+ * 列出全部角色
+ *
+ * @return 角色列表
+ */
     List<RoleRes> listAll();
 
     /**
@@ -79,25 +79,19 @@ public interface RoleDomain {
     void assignPermissions(Long roleId, Collection<Long> permissionIds);
 
     /**
-     * 绑定角色到账号, 全量替换该账号在指定端下的角色集合并重算其派生权限
-     *
-     * <p>端隔离: 角色须全部属指定端, 存在跨端角色则拒绝。client 由调用方显式传入,
-     * 以适配 RPC 边界 (不依赖登录态 ThreadLocal)。</p>
-     *
-     * @param client    所属端
-     * @param accountId 账号ID
-     * @param roleIds   角色ID集合, 空集视为清空
-     */
+ * 绑定角色到账号, 全量替换该账号在指定端下的角色集合并重算其派生权限
+ *
+ * @param client    所属端
+ * @param accountId 账号ID
+ * @param roleIds   角色ID集合, 空集视为清空
+ */
     void bindRoles(AccountEnum.Client client, Long accountId, Collection<Long> roleIds);
 
     /**
-     * 追加绑定指定端超级管理员角色到账号并重算派生权限
-     *
-     * <p>按 (client, code={@code SUPER_ADMIN}) 解析角色, 追加到账号既有角色集合(不清空),
-     * 已绑则幂等。端无该角色则静默跳过。client 由调用方显式传入以适配 RPC 边界</p>
-     *
-     * @param client    所属端
-     * @param accountId 账号ID
-     */
+ * 追加绑定指定端超级管理员角色到账号并重算派生权限
+ *
+ * @param client    所属端
+ * @param accountId 账号ID
+ */
     void bindSuperAdmin(AccountEnum.Client client, Long accountId);
 }

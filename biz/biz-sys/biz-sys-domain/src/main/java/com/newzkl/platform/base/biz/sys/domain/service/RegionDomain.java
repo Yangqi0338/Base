@@ -41,10 +41,6 @@ public interface RegionDomain {
     /**
      * 获取区域列表 (业务版: 支持按父编码过滤 / 名称匹配打标 / 剔除打标 / 平展)
      *
-     * <p>能力缺口: 入参 {@code operatorFilter=1} 的"按运营商已开通区域打标"分支依赖
-     * 运营商域 RPC, 当前 Base 无对应出站端口, 该分支未生效 —— 见实现内
-     * {@code TODO[cross-service]}。其余分支与源行为等价</p>
-     *
      * @param req 查询入参
      * @return 区域列表
      */

@@ -1,6 +1,8 @@
 package com.newzkl.platform.base.biz.account.application.service.impl;
 
 
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.dev33.satoken.stp.SaLoginConfig;
 import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.core.bean.BeanUtil;
@@ -55,7 +57,7 @@ import java.util.stream.Collectors;
 /**
  * @author muc_fang
  * @Description:
- * @date 2024/2/2210:47
+ 
  */
 @Slf4j
 @Service
@@ -87,7 +89,7 @@ public class AccountLoginServiceImpl implements AccountLoginService {
         AccountEnum.Identity identity = findIdentity(loginReq.getIdentity(), account);
         if (identity == null) {
             log.error("登录失败：账号{}无有效角色", account.getId());
-            throw new PlatformException(AccountErrorCode.NO_EXIST);
+            ThrowsException.exception(AccountErrorCode.NO_EXIST);
         }
 
         // 小程序登录(传 wxCode): 换 openId/unionId 并按身份回写, 保持与自主注册口径一致
@@ -121,7 +123,7 @@ public class AccountLoginServiceImpl implements AccountLoginService {
                         .collect(Collectors.toList());
                 if (CollUtil.isEmpty(matched)) {
                     boolean anyNoPassword = accountList.stream().anyMatch(a -> StrUtil.isBlank(a.getPassword()));
-                    throw new PlatformException(anyNoPassword ? AccountErrorCode.PASSWORD_NOT_SET : AccountErrorCode.PASSWORD);
+                    ThrowsException.exception(anyNoPassword ? AccountErrorCode.PASSWORD_NOT_SET : AccountErrorCode.PASSWORD);
                 }
                 return pickByClientOrder(matched);
             case CODE:
@@ -130,12 +132,10 @@ public class AccountLoginServiceImpl implements AccountLoginService {
                 codeReq.setType(SmsEnum.Type.Login);
                 codeReq.setCode(loginReq.getCode());
                 boolean isRight = SmsMethod.verificationCode(codeReq);
-                if (!isRight) {
-                    throw new PlatformException(AccountErrorCode.CODE_ERROR);
-                }
+                ThrowsException.isFalse(isRight, AccountErrorCode.CODE_ERROR);
                 return pickByClientOrder(accountList);
             default:
-                throw new PlatformException(AccountErrorCode.PARAM_ERROR, "不支持的登录类型");
+                throw new BusinessException(AccountErrorCode.PARAM_ERROR, "不支持的登录类型");
         }
     }
 
@@ -162,9 +162,11 @@ public class AccountLoginServiceImpl implements AccountLoginService {
     public LoginRes loginRegister(AccountEnum.Client client, LoginReq loginReq) {
         try {
             return accountLogin(SecurityUtils.getRequestClient(), loginReq);
-        } catch (PlatformException e) {
+        } catch (RuntimeException e) {
             // 仅账号不存在时回退注册, 其余异常原样抛出
-            if (!e.equalsCode(AccountErrorCode.NO_EXIST)) {
+            boolean notExist = (e instanceof PlatformException platform && platform.equalsCode(AccountErrorCode.NO_EXIST))
+                    || (e instanceof BusinessException business && business.equalsCode(AccountErrorCode.NO_EXIST));
+            if (!notExist) {
                 throw e;
             }
             log.info("登录并注册：账号{}不存在，回退自动注册后登录", loginReq.getUsername());
@@ -186,6 +188,7 @@ public class AccountLoginServiceImpl implements AccountLoginService {
         req.setPassword(loginReq.getPassword());
         req.setCode(loginReq.getCode());
         req.setIdentity(loginReq.getIdentity());
+        req.setYqm(loginReq.getYqm());
         // 注册后自动登录由后端写死 TRUE, 不由前端传入
         req.setLogin(Boolean.TRUE);
         req.setWxCode(loginReq.getWxCode());
@@ -208,7 +211,7 @@ public class AccountLoginServiceImpl implements AccountLoginService {
         // 若无可用账号
         if (CollUtil.isEmpty(accountList)) {
             log.error("登录失败：不存在有效账号");
-            throw new PlatformException(AccountErrorCode.NO_EXIST);
+            ThrowsException.exception(AccountErrorCode.NO_EXIST);
         }
         for (AccountRpcVO account : accountList) {
             // 封禁校验(登录/注册一致)
@@ -245,7 +248,7 @@ public class AccountLoginServiceImpl implements AccountLoginService {
         } catch (Exception e) {
             log.warn("登录微信绑定回写失败, accountId={}, identity={}, err={}",
                     accountId, identity, e.getMessage());
-            throw new PlatformException(AccountErrorCode.WX_BIND);
+            ThrowsException.exception(AccountErrorCode.WX_BIND);
         }
     }
 
@@ -261,7 +264,7 @@ public class AccountLoginServiceImpl implements AccountLoginService {
     private void assertNotBlocked(AccountRpcVO account, String scene) {
         if (account.getState() == AccountEnum.State.DISABLE) {
             log.error("{}失败：账号{}已被平台封禁", scene, account.getId());
-            throw new PlatformException(AccountErrorCode.IN_BLOCKLIST, scene);
+            ThrowsException.exception(AccountErrorCode.IN_BLOCKLIST, scene);
         }
     }
 
@@ -270,9 +273,7 @@ public class AccountLoginServiceImpl implements AccountLoginService {
         //查询用户信息 list
         AccountRpcVO account = accountApi.account(null, accountId);
         AccountEnum.Identity identity = findIdentity(null, account);
-        if (account == null || identity == null) {
-            throw new PlatformException(AccountErrorCode.NO_EXIST);
-        }
+        ThrowsException.isTrue(account == null || identity == null, AccountErrorCode.NO_EXIST);
         //登录
         return login(account, AuthEnum.Type.REFRESH, identity);
     }
@@ -285,15 +286,13 @@ public class AccountLoginServiceImpl implements AccountLoginService {
         AccountEnum.Client client = toggleClientReq.getClient();
 
         AccountRpcVO account = accountApi.account(client, accountId);
-        if (account == null) {
-            throw new PlatformException(AccountErrorCode.NO_EXIST);
-        }
+        ThrowsException.isTrue(account == null, AccountErrorCode.NO_EXIST);
 
         // 切换端须解析该账号在目标端的角色, 否则 login 内 identity.getClient() 会 NPE
         AccountEnum.Identity identity = findIdentityByClient(client, account);
         if (identity == null) {
             log.error("切换端失败：账号{}在端{}下无有效角色", accountId, client);
-            throw new PlatformException(AccountErrorCode.NOT_AVAIL_ROLE);
+            ThrowsException.exception(AccountErrorCode.NOT_AVAIL_ROLE);
         }
 
         //登录
@@ -434,9 +433,7 @@ public class AccountLoginServiceImpl implements AccountLoginService {
      * @return 新账号 ID
      */
     private AccountRpcVO doRegister(AccountEnum.Client client, RegisterReq req) {
-        if (StrUtil.isBlank(req.getUsername()) && StrUtil.isBlank(req.getPhone())) {
-            throw new PlatformException(AccountErrorCode.REGISTER_CERTIFICATE_ERROR, "注册");
-        }
+        ThrowsException.isTrue(StrUtil.isBlank(req.getUsername()) && StrUtil.isBlank(req.getPhone()), AccountErrorCode.REGISTER_CERTIFICATE_ERROR, "注册");
         AccountEnum.Identity identity = req.getIdentity();
         if (identity == null) {
             identity = AccountEnum.Identity.getByCode(client.getDefaultIdentityCode());
@@ -463,9 +460,7 @@ public class AccountLoginServiceImpl implements AccountLoginService {
         if (existAccount != null) {
             // 封禁校验(登录/注册一致), 封禁不可复用
             assertNotBlocked(existAccount, "注册");
-            if (existAccount.getState() == AccountEnum.State.ENABLE) {
-                throw new PlatformException(AccountErrorCode.EXIST_USERNAME, "注册");
-            }
+            ThrowsException.isTrue(existAccount.getState() == AccountEnum.State.ENABLE, AccountErrorCode.EXIST_USERNAME, "注册");
             registerRpcReq.setPid(existAccount.getId());
             isRegisterOnce = false;
         }
@@ -478,7 +473,7 @@ public class AccountLoginServiceImpl implements AccountLoginService {
             String openId = session.getOpenId();
             if (StrUtil.isBlank(openId)) {
                 log.warn("登录微信绑定回写失败, identity={}", identity);
-                throw new PlatformException(AccountErrorCode.WX_BIND);
+                ThrowsException.exception(AccountErrorCode.WX_BIND);
             }
             registerRpcReq.setOpenId(openId);
             registerRpcReq.setUnionId(session.getUnionId());
@@ -496,22 +491,16 @@ public class AccountLoginServiceImpl implements AccountLoginService {
         }
         codeReq.setCode(req.getCode());
         boolean isRight = SmsMethod.verificationCode(codeReq);
-        if (!isRight) {
-            throw new PlatformException(AccountErrorCode.CODE_ERROR);
-        }
+        ThrowsException.isFalse(isRight, AccountErrorCode.CODE_ERROR);
 
         // 有邀请码但是没有邀请id，去数据库查
         String yqm = req.getYqm();
         if (StrUtil.isNotBlank(yqm) && req.getInviteId() == null) {
             AccountRpcVO inviteAccount = accountApi.account(yqm);
             // 邀请人为空或为自己
-            if (inviteAccount == null || inviteAccount.getId().equals(registerRpcReq.getId())) {
-                throw new PlatformException(AccountErrorCode.PARAM_YQM);
-            }
+            ThrowsException.isTrue(inviteAccount == null || inviteAccount.getId().equals(registerRpcReq.getId()), AccountErrorCode.PARAM_YQM);
             // 若已经注册且有邀请人，不能再被邀请
-            if (!isRegisterOnce && existAccount.getInviteAccountId() != null) {
-                throw new PlatformException(AccountErrorCode.PARAM_YQM);
-            }
+            ThrowsException.isFalse(isRegisterOnce && existAccount.getInviteAccountId() != null, AccountErrorCode.PARAM_YQM);
             Long inviteAccountId = inviteAccount.getId();
             log.info("邀请人信息：{}", JSONUtil.toJsonStr(inviteAccount));
             registerRpcReq.setInviteAccountId(inviteAccountId);
@@ -586,9 +575,7 @@ public class AccountLoginServiceImpl implements AccountLoginService {
         codeReq.setCode(req.getCode());
         codeReq.setType(SmsEnum.Type.UpdatePassword);
         boolean isRight = SmsMethod.verificationCode(codeReq);
-        if (!isRight) {
-            throw new PlatformException(AccountErrorCode.CODE_ERROR);
-        }
+        ThrowsException.isFalse(isRight, AccountErrorCode.CODE_ERROR);
 
         //获取新密码
         String newPassword = new BCryptPasswordEncoder().encode(req.getNewPassword());
@@ -613,9 +600,7 @@ public class AccountLoginServiceImpl implements AccountLoginService {
 
         //校验新账号名称
         boolean exists = accountApi.exists(req.getNewUsername(), client);
-        if (exists) {
-            throw new PlatformException(AccountErrorCode.EXIST_USERNAME);
-        }
+        ThrowsException.isTrue(exists, AccountErrorCode.EXIST_USERNAME);
 
         // 若新账号名不是手机号,则使用旧账号的手机号
         String phone = PhoneUtil.isPhone(newUsername) ? newUsername : account.getPhone();
@@ -625,9 +610,7 @@ public class AccountLoginServiceImpl implements AccountLoginService {
         codeReq.setCode(req.getCode());
         codeReq.setType(SmsEnum.Type.UpdateUsername);
         boolean isRight = SmsMethod.verificationCode(codeReq);
-        if (!isRight) {
-            throw new PlatformException(AccountErrorCode.CODE_ERROR);
-        }
+        ThrowsException.isFalse(isRight, AccountErrorCode.CODE_ERROR);
 
         //持久化
         AccountRpcVO accountUpdate = new AccountRpcVO();

@@ -8,9 +8,11 @@ import lombok.EqualsAndHashCode;
 import java.util.List;
 
 /**
+ * 查询商品列表请求对象
+ *
  * @author niu
  * @description: 查询商品列表请求对象
- * @date 2023/12/6 15:26
+ * @date
  */
 @EqualsAndHashCode(callSuper = true)
 @Data

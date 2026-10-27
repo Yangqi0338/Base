@@ -3,8 +3,7 @@ package com.newzkl.platform.base.biz.course.domain.adapt.api;
 /**
  * 订单支付出站端口
  *
- * <p>课程购买发起支付,
- * 实际支付能力归 biz-finance, 本域仅声明消费端口 + 兜底实现, 由入口 starter 侧远程 consumer 覆盖。</p>
+ * <p>课程购买发起支付</p>
  *
  * @author KC
  */

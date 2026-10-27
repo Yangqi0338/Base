@@ -10,10 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
- * {@link MemberBriefApi} 的跨域实现
- *
- * <p>经 {@code AccountFacade} 调 biz-account 的会员资料能力。Base 当前为单体, facade 实现
- * 与本类同上下文, 直接按接口注入即可; 将来拆服务时改为远程 consumer, 本类与领域层零改动。</p>
+ * {@link MemberBriefApi} 默认兜底实现
  *
  * @author KC
  */

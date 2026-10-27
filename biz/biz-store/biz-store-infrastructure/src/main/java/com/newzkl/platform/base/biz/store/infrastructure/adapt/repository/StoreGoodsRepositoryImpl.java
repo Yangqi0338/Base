@@ -30,13 +30,6 @@ import java.util.stream.Collectors;
 /**
  * {@code DistributionRepository} 实现
  *
- * <p>照 {@code MarketRepositoryImpl} 风格: store_goods 单表读写用 MyBatis-Plus
- * 条件组装, 跨表(铺货 JOIN 商品/门店)的查询委派给 {@code StoreGoodsDAO}
- * 已声明的同签名自定义方法。</p>
- *
- * <p>说明: 委派给 DAO 自定义方法的查询依赖 MyBatis 语句绑定, 未绑定时由 MyBatis 抛
- * Invalid bound statement, 不会静默成功。</p>
- *
  * @author KC
  */
 @Repository
@@ -48,9 +41,6 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
      */
     private static final int RECOMMENDATION_STORE_LIMIT = 10;
 
-    /**
-     * 推荐铺货取数条数, 对齐 new-scm {@code queryRandomRecommendationDistributions(10)}
-     */
     private static final int RECOMMENDATION_DISTRIBUTION_LIMIT = 10;
 
     private final StoreGoodsDAO storeGoodsDAO;
@@ -96,12 +86,7 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
     @Override
     public StoreGoodsDTO save(StoreGoodsDTO storeGoods) {
         StoreGoodsDO entity = TransferUtils.transfer(storeGoods, StoreGoodsDO.class);
-        // 商品级行由领域层预生成主键(与 goods_id 同值), preInsert 会清空 id, 需保留
-        Long presetId = entity.getId();
         entity.preInsert();
-        if (presetId != null) {
-            entity.setId(presetId);
-        }
         storeGoodsDAO.insert(entity);
         return TransferUtils.transfer(entity, StoreGoodsDTO.class);
     }
@@ -152,10 +137,8 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
         query.setDataType(StoreGoodsEnum.Type.SPU);
         query.setStateList(List.of(StoreGoodsEnum.State.UNLISTED, StoreGoodsEnum.State.PENDING_LISTING));
         query.setStoreId(storeId);
-        // 入参商品ID 为 spu.id; 商品级行 goods_id 已是自身铺货主键, 按 spu_id 过滤
-        query.setSpuIdList(uniqueGoodsIdList);
+        query.setGoodsIds(uniqueGoodsIdList);
         query.setSellNum(0);
-        // 对齐 new-scm countDeletableGoods: 仅统计 data_type=0 且符合删除条件的商品级记录数
         return storeGoodsDAO.selectCount(storeGoodsDAO.getLw(query));
     }
 
@@ -239,15 +222,14 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
     }
 
     @Override
-    public List<Long> queryChannelExistGoodsIds(Long channelId, List<Long> goodsIds) {
-        if (channelId == null || CollUtil.isEmpty(goodsIds)) {
+    public List<Long> queryChannelExistSpuIdList(Long channelId, List<Long> spuIdList) {
+        if (channelId == null || CollUtil.isEmpty(spuIdList)) {
             return new ArrayList<>();
         }
         StoreGoodsQuery query = new StoreGoodsQuery();
         query.setChannelId(channelId);
         query.setDataType(StoreGoodsEnum.Type.SPU);
-        // 入参为 spu.id; 回参同样取 spu_id, 不能再用 goods_id(商品级行已改为自身主键)
-        query.setSpuIdList(goodsIds);
+        query.setSpuIdList(spuIdList);
         return listOneField(storeGoodsDAO, storeGoodsDAO.getLw(query), StoreGoodsDO::getSpuId);
     }
 

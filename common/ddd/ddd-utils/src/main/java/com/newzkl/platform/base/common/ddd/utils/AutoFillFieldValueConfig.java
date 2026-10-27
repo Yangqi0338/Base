@@ -23,7 +23,6 @@ import java.util.concurrent.ConcurrentHashMap;
  * mybatis-plus自动填充字段值配置
  *
  * @author 孔祥基
- * @date 2023/3/31 19:56:38
  */
 
 @Component

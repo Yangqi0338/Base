@@ -5,9 +5,11 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 /**
+ * 查询市场商品请求对象
+ *
  * @author niu
  * @description: 查询市场商品请求对象
- * @date 2023/12/8 11:23
+ * @date
  */
 @EqualsAndHashCode(callSuper = true)
 @Data

@@ -19,12 +19,6 @@ public interface ArticleDAO extends BaseMapper<ArticleDO> {
     /**
      * 构建文章查询条件
      *
-     * <p>原 {@code getLwByPage}、{@code getLw(ArticleQuery)} 与 {@code getLwByVisible} 的条件已并入
-     * {@link ArticlePageQuery}: 标题、分类、创建时间区间为空时不追加条件;
-     * 可见状态由调用方显式传入(列表/统计查询传 1, 分页不传);
-     * 创建时间倒序由 {@link ArticlePageQuery#getOrderByCreateTimeDesc()} 显式开启,
-     * 可见数量统计维持原无排序语义。</p>
-     *
      * @param query 查询条件
      * @return 查询条件, 恒非 null
      */
@@ -43,9 +37,6 @@ public interface ArticleDAO extends BaseMapper<ArticleDO> {
 
     /**
      * 构建随机文章查询条件 (仅查主键与标题)
-     *
-     * <p>保留独立方法, 不并入 {@link #getLw(ArticlePageQuery)}: 固定 {@code select} 指定列,
-     * 并依赖 {@code ORDER BY RAND() LIMIT n} 固定 SQL 修饰, 通用查询不应默认限制列与随机排序。</p>
      *
      * @param limit 数量上限
      * @return 查询条件, 恒非 null

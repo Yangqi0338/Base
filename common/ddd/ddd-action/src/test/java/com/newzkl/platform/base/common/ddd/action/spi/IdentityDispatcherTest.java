@@ -1,7 +1,7 @@
 package com.newzkl.platform.base.common.ddd.action.spi;
 
 import com.newzkl.platform.base.common.core.model.constants.TokenConstants;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.utils.spring.SecurityContextHolder;
 import com.newzkl.platform.base.common.ddd.application.spi.IdentityExtension;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
@@ -50,8 +50,8 @@ class IdentityDispatcherTest {
 
         SecurityContextHolder.set(TokenConstants.DETAILS_IDENTITY, "1001");
         Greeter proxy = dispatcher.resolve(Greeter.class);
-        PlatformException ex = assertThrows(PlatformException.class, proxy::hi);
-        assertEquals("1010", ex.getCode());
+        BusinessException ex = assertThrows(BusinessException.class, proxy::hi);
+        assertEquals(1010, ex.getCode());
     }
 
     /**

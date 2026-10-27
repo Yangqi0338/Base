@@ -45,7 +45,7 @@ public class SupplierController {
      *
      * @param edit 供应商修改请求
      * @return 空结果
-     * @ext 主数据 supplier, 副数据 account(单副, 副数据不再向下关联)。{@code username}
+     * @ext 主数据 supplier / 副数据 account
      *      落 account 表, 其余字段落 supplier 表
      */
     @PostMapping("supplierBaseEdit")
@@ -79,7 +79,7 @@ public class SupplierController {
      *
      * @param id 供应商账号ID, 不传取当前登录账号
      * @return 供应商聚合视图
-     * @ext 主数据 supplier, 副数据 account(单副, 副数据不再向下关联)。方向与
+     * @ext 主数据 supplier / 副数据 account
      *      {@code AccountController.identityDetail}(主 account / 副身份) 相反, 两者不可互相替代
      */
     @GetMapping("supplier")

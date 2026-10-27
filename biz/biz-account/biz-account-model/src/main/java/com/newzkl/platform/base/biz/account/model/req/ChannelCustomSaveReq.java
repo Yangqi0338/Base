@@ -19,7 +19,7 @@ import java.io.Serializable;
 public class ChannelCustomSaveReq extends BaseReq {
     /**
      * 渠道商名称 (查询)
-     * @ext 来源列 channel_name
+     * @ext 渠道名称
      */
     private String name;
     /**

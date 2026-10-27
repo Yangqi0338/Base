@@ -48,9 +48,7 @@ public class VideoCategoryDomainImpl implements VideoCategoryDomain {
     public void updateCategory(VideoCategoryReq req) {
         // 校验分类是否存在
         VideoCategory existingCategory = videoCategoryRepository.getById(req.getId());
-        if (existingCategory == null) {
-            ThrowsException.exception(BaseErrorCode.NODATA, "分类");
-        }
+        ThrowsException.isNull(existingCategory, BaseErrorCode.NODATA, "分类记录不存在");
         // 校验推荐人群
         if (req.getRecommendGroups() != null && !req.getRecommendGroups().trim().isEmpty()) {
             RecommendGroupsCheckUtil.validateRecommendGroups(req.getRecommendGroups());

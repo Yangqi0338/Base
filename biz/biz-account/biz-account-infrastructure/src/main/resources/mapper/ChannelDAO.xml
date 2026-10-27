@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<!-- 迁移自 new-scm/scm-user ChannelDAO.xml
-     适配: Base channel 表已无 up_dealer_id/up_operator_id/service_fee_config_v_o/dealer_earnings/license 等列
-           (层级收敛 account.pid/pid_list, 费率配置迁 finance 域), serviceFeeConfigVO/channelUpId 按 account 层级改写;
-           resetUserOrderCount 目标列 Base 不存在, 退化 no-op, 见 findings -->
+
 <mapper namespace="com.newzkl.platform.base.biz.account.infrastructure.dao.ChannelDAO">
 
     <!-- 源取 channel.up_operator_id/up_dealer_id; Base 上级关系收敛 account.pid, direct_role_id 需 Java 解析 p_role_list, SQL 不填 -->

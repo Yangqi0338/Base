@@ -76,14 +76,6 @@ public class CommonController {
     /**
      * 获取地址信息 (业务版)
      *
-     * <p>能力缺失提示: 入参 {@code operatorFilter=1} 表示"按运营商已开通区域打标"
-     * ({@code flag=1}), 该能力依赖运营商域 RPC, Base 当前无对应出站端口, 未实现。
-     * 传 1 时本端点返回的是<b>未按运营商打标</b>的区域树 (不抛错, 仅打 warn 日志);
-     * 若同时传了 {@code flagRemove=1}, 则因为无标记可剔, 返回结果为完整区域树。
-     * 其余分支 (父编码过滤 / {@code matchStrList} 名称匹配打标 / {@code flagRemove} 剔除 /
-     * {@code flatten} 平展) 均已实现。详见 {@code RegionDomainImpl} 内
-     * {@code TODO[cross-service]}</p>
-     *
      * @param req 区域查询入参
      * @return 区域列表
      */

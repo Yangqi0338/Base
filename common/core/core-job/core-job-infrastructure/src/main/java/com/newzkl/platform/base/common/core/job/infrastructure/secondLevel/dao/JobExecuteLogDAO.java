@@ -53,10 +53,10 @@ public interface JobExecuteLogDAO extends BaseMapper<ExecuteLogDO> {
 
     /**
      * 抢锁: PENDING → RUNNING
-     * @ext 条件 UPDATE
      *
+     * @ext 按状态抢锁
      * @param id 主键
-     * @return 受影响行数(= 1 表示获锁成功)
+     * @return 受影响行数
      */
     @Update("UPDATE execute_log SET status = 1, update_time = NOW() WHERE id = #{id} AND status = 0")
     int tryLockToRunning(@Param("id") Long id);

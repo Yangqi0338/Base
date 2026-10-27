@@ -18,13 +18,6 @@ import java.util.List;
 /**
  * {@link EventApi} 的基础设施实现
  *
- * <p>对齐 biz-order {@code LocalMessageApiImpl}: 经 {@code MQUtil} 把商品业务事件投到各自 tag。
- * 一个事件一个 tag 负载即事件本体不带包装字段, 订阅方按 tag 区分事件类型。
- * 拆服务时只改本 impl 为远程发送, 领域层零改动</p>
- *
- * <p>负载的 {@code occurredAt} 统一在本 impl 打戳: 本类即生产方, 且 {@code MQUtil.send}
- * 与业务写同事务, 此刻的 {@code now()} 即业务发生时间; 消息重试时时间已随负载落库不会漂移</p>
- *
  * @author KC
  */
 @Slf4j
@@ -102,10 +95,8 @@ public class GoodsMessageApiImpl implements EventApi {
     /**
      * 投递 SPU 审核完成事件
      *
-     * <p>通过、拒绝、终止三个动作共用负载，动作由 tag 区分</p>
-     *
-     * @param tag       审核动作 tag
-     * @param auditState 审核后状态, 落到负载供订阅方判读
+     * @param tag       事件动作标识
+     * @param auditState 审核后状态
      */
     private void sendSpuAudit(String tag, Long spuId, Long accountId, AuditEnum.State auditState) {
         MQUtil.send(tag, new SpuAuditEvent(spuId, accountId, auditState.getCode(), LocalDateTime.now()));

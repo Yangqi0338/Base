@@ -7,9 +7,11 @@ import lombok.Data;
 import java.util.List;
 
 /**
+ * 平台市场添加商品查询商品列表
+ *
  * @author niu
  * @description: 平台市场添加商品查询商品列表
- * @date 2024/1/8 15:16
+ * @date
  */
 @Data
 public class PlatformQueryMarketNotAddGoodsReq extends PageQuery {

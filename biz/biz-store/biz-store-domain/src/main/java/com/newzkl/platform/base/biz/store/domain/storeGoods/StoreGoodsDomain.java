@@ -145,11 +145,6 @@ public interface StoreGoodsDomain {
     /**
      * 样板店商品复制上架(slug 71 useStyle 选品)
      *
-     * <p>从样板店渠道商重建目标渠道选品：SPU、SKU 均生成新选品记录，
-     * SKU 选品的 goodsId 指向新 SPU 选品 ID；spuId、skuId 仍保留基础商品 ID。
-     * 审计字段、主键、销量等不从样板店复制；
-     * store_goods 无 market_id 列, Source.MODEL_SHOP 来源标记仅留 DTO 不落库</p>
-     *
      * @param modelShopChannelId 样板店所属渠道商账号ID
      * @param channelId          目标渠道商账号ID
      * @param goodsIdList        商品id集合(调用方应已过 {@link #filterNotDistributedGoodsIds})

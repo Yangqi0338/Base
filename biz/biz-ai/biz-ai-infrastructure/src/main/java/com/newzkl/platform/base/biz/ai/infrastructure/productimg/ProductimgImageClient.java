@@ -19,7 +19,7 @@ import java.util.Map;
  * 电商策略图像生成 HTTP 客户端(hutool 实现)
  *
  * <p>服务来自阿里云市场, 认证用 APPCODE; 四场景提交与查询均为 JSON POST,
- * 网关地址与凭证统一由平台 AI 配置承载, 可在 Nacos 热更新;
+ * 网关地址与凭证统一由平台 AI 配置承载, 可热更新;
  * 响应统一反序列化为 {@link ProductimgImageRes} 强类型模型</p>
  *
  * @author Reach
@@ -73,7 +73,7 @@ public class ProductimgImageClient {
 
     /**
      * 平台 AI 配置
-     * @ext 网关地址与 APPCODE 统一由 AiProperties 承载, 可在 Nacos 热更新
+     * @ext 网关地址与 APPCODE 统一由 AiProperties 承载, 可热更新
      */
     private final AiProperties aiProperties;
 

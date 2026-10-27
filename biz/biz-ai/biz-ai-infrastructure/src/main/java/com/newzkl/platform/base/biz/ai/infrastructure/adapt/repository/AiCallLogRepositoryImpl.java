@@ -10,9 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
- * AI 调用日志仓储实现（落调用日志表）
- *
- * <p>落库失败只打日志，不影响主流程</p>
+ * AI 调用日志仓储实现
  *
  * @author KC
  */

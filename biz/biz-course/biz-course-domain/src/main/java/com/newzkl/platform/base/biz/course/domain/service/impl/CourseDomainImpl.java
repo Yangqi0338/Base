@@ -47,9 +47,6 @@ import java.util.*;
 /**
  * 课程领域服务实现
  *
- * <p>价格入参单位元, 由仓储层换算为分落库; 章节统计冗余字段由 {@link CourseDomainImpl#refreshChapterStat}
- * 在章节变更后回填。</p>
- *
  * @author KC
  */
 @Slf4j
@@ -77,9 +74,9 @@ public class CourseDomainImpl implements CourseDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public CourseRes editBase(CourseReq req) {
-        ThrowsException.isNull(req.getId(), BaseErrorCode.PARAM, "课程主键");
+        ThrowsException.isNull(req.getId(), BaseErrorCode.PARAM, "课程主键不能为空");
         CourseRes exist = courseRepository.detail(req.getId());
-        ThrowsException.isNull(exist, BaseErrorCode.NODATA, "课程");
+        ThrowsException.isNull(exist, BaseErrorCode.NODATA, "课程记录不存在");
         checkCategory(req.getCategoryId());
         courseRepository.saveBase(req);
         return courseRepository.detail(req.getId());
@@ -88,9 +85,9 @@ public class CourseDomainImpl implements CourseDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public CourseRes editDetail(CourseDetailReq req) {
-        ThrowsException.isNull(req.getId(), BaseErrorCode.PARAM, "课程主键");
+        ThrowsException.isNull(req.getId(), BaseErrorCode.PARAM, "课程主键不能为空");
         CourseRes exist = courseRepository.detail(req.getId());
-        ThrowsException.isNull(exist, BaseErrorCode.NODATA, "课程");
+        ThrowsException.isNull(exist, BaseErrorCode.NODATA, "课程记录不存在");
         courseRepository.saveDetail(req);
         return courseRepository.detail(req.getId());
     }
@@ -110,15 +107,15 @@ public class CourseDomainImpl implements CourseDomain {
     @Override
     public CourseRes getById(Long id) {
         CourseRes res = courseRepository.detail(id);
-        ThrowsException.isNull(res, BaseErrorCode.NODATA, "课程");
+        ThrowsException.isNull(res, BaseErrorCode.NODATA, "课程记录不存在");
         return res;
     }
 
     @Override
     public CourseRes getByCourseNo(String courseNo) {
-        ThrowsException.isBlank(courseNo, "课程编码");
+        ThrowsException.isBlank(courseNo, "课程编码不能为空");
         CourseRes res = courseRepository.getByCourseNo(courseNo);
-        ThrowsException.isNull(res, BaseErrorCode.NODATA, "课程");
+        ThrowsException.isNull(res, BaseErrorCode.NODATA, "课程记录不存在");
         return res;
     }
 
@@ -153,7 +150,7 @@ public class CourseDomainImpl implements CourseDomain {
 
     @Override
     public List<CourseRes> listByCategoryId(Long categoryId) {
-        ThrowsException.isNull(categoryId, BaseErrorCode.PARAM, "课程分类主键");
+        ThrowsException.isNull(categoryId, BaseErrorCode.PARAM, "课程分类主键不能为空");
         return courseRepository.listByCategoryId(categoryId);
     }
 
@@ -168,7 +165,7 @@ public class CourseDomainImpl implements CourseDomain {
     public boolean batchDelete(List<Long> idList) {
         ThrowsException.isTrue(idList == null || idList.isEmpty(), BaseErrorCode.PARAM, "课程主键列表");
         for (Long id : idList) {
-            ThrowsException.isNull(courseRepository.detail(id), BaseErrorCode.NODATA, "课程");
+            ThrowsException.isNull(courseRepository.detail(id), BaseErrorCode.NODATA, "课程记录不存在");
         }
         return courseRepository.delete(idList);
     }
@@ -176,14 +173,14 @@ public class CourseDomainImpl implements CourseDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean recover(Long id) {
-        ThrowsException.isNull(id, BaseErrorCode.PARAM, "课程主键");
+        ThrowsException.isNull(id, BaseErrorCode.PARAM, "课程主键不能为空");
         return courseRepository.recover(id);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean addPurchaseCount(Long courseId) {
-        ThrowsException.isNull(courseId, BaseErrorCode.PARAM, "课程主键");
+        ThrowsException.isNull(courseId, BaseErrorCode.PARAM, "课程主键不能为空");
         return courseRepository.addPurchaseCount(courseId);
     }
 
@@ -263,9 +260,9 @@ public class CourseDomainImpl implements CourseDomain {
      * @param categoryId 课程分类主键
      */
     private void checkCategory(Long categoryId) {
-        ThrowsException.isNull(categoryId, BaseErrorCode.PARAM, "课程分类主键");
+        ThrowsException.isNull(categoryId, BaseErrorCode.PARAM, "课程分类主键不能为空");
         CourseCategoryRes category = courseCategoryRepository.detail(categoryId);
-        ThrowsException.isNull(category, BaseErrorCode.NODATA, "课程分类");
+        ThrowsException.isNull(category, BaseErrorCode.NODATA, "课程分类记录不存在");
     }
 
     /**
@@ -277,7 +274,7 @@ public class CourseDomainImpl implements CourseDomain {
      */
     private boolean updateEnabled(Long id, CommonEnum.YesOrNo isEnabled) {
         CourseRes exist = courseRepository.detail(id);
-        ThrowsException.isNull(exist, BaseErrorCode.NODATA, "课程");
+        ThrowsException.isNull(exist, BaseErrorCode.NODATA, "课程记录不存在");
         return courseRepository.updateEnabled(id, isEnabled);
     }
 
@@ -296,9 +293,9 @@ public class CourseDomainImpl implements CourseDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public CourseCategoryRes editCategory(CourseCategoryReq req) {
-        ThrowsException.isNull(req.getId(), BaseErrorCode.PARAM, "分类主键");
+        ThrowsException.isNull(req.getId(), BaseErrorCode.PARAM, "分类主键不能为空");
         CourseCategoryRes exist = courseCategoryRepository.detail(req.getId());
-        ThrowsException.isNull(exist, BaseErrorCode.NODATA, "课程分类");
+        ThrowsException.isNull(exist, BaseErrorCode.NODATA, "课程分类记录不存在");
         ThrowsException.isTrue(courseCategoryRepository.existsByName(req.getCategoryName(), req.getId()),
                 BaseErrorCode.EXIST_DATA, "分类名称");
         req.setCategoryCode(exist.getCategoryCode());
@@ -321,7 +318,7 @@ public class CourseDomainImpl implements CourseDomain {
     @Override
     public CourseCategoryRes getCategoryById(Long id) {
         CourseCategoryRes res = courseCategoryRepository.detail(id);
-        ThrowsException.isNull(res, BaseErrorCode.NODATA, "课程分类");
+        ThrowsException.isNull(res, BaseErrorCode.NODATA, "课程分类记录不存在");
         return res;
     }
 
@@ -347,7 +344,7 @@ public class CourseDomainImpl implements CourseDomain {
         ThrowsException.isTrue(idList == null || idList.isEmpty(), BaseErrorCode.PARAM, "分类主键列表");
         for (Long id : idList) {
             CourseCategoryRes exist = courseCategoryRepository.detail(id);
-            ThrowsException.isNull(exist, BaseErrorCode.NODATA, "课程分类");
+            ThrowsException.isNull(exist, BaseErrorCode.NODATA, "课程分类记录不存在");
             ThrowsException.isTrue(courseRepository.countByCategoryId(id) > 0,
                     BaseErrorCode.OPERATE_FAIL, "分类下存在课程, 不允许删除");
         }
@@ -357,7 +354,7 @@ public class CourseDomainImpl implements CourseDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean recoverCategory(Long id) {
-        ThrowsException.isNull(id, BaseErrorCode.PARAM, "分类主键");
+        ThrowsException.isNull(id, BaseErrorCode.PARAM, "分类主键不能为空");
         return courseCategoryRepository.recover(id);
     }
 
@@ -370,7 +367,7 @@ public class CourseDomainImpl implements CourseDomain {
      */
     private boolean updateCategoryEnabled(Long id, CommonEnum.YesOrNo isEnabled) {
         CourseCategoryRes exist = courseCategoryRepository.detail(id);
-        ThrowsException.isNull(exist, BaseErrorCode.NODATA, "课程分类");
+        ThrowsException.isNull(exist, BaseErrorCode.NODATA, "课程分类记录不存在");
         return courseCategoryRepository.updateEnabled(id, isEnabled);
     }
 
@@ -390,9 +387,9 @@ public class CourseDomainImpl implements CourseDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public CourseChapterRes editChapter(CourseChapterReq req) {
-        ThrowsException.isNull(req.getId(), BaseErrorCode.PARAM, "章节主键");
+        ThrowsException.isNull(req.getId(), BaseErrorCode.PARAM, "章节主键不能为空");
         CourseChapterRes exist = courseChapterRepository.detail(req.getId());
-        ThrowsException.isNull(exist, BaseErrorCode.NODATA, "课程章节");
+        ThrowsException.isNull(exist, BaseErrorCode.NODATA, "课程章节记录不存在");
         checkCourse(req.getCourseId());
         ThrowsException.isTrue(
                 courseChapterRepository.existsChapterNum(req.getCourseId(), req.getChapterNum(), req.getId()),
@@ -444,9 +441,9 @@ public class CourseDomainImpl implements CourseDomain {
 
     @Override
     public List<CourseChapterRes> listChapterByCourseNo(String courseNo) {
-        ThrowsException.isBlank(courseNo, "课程编码");
+        ThrowsException.isBlank(courseNo, "课程编码不能为空");
         CourseRes course = courseRepository.getByCourseNo(courseNo);
-        ThrowsException.isNull(course, BaseErrorCode.NODATA, "课程");
+        ThrowsException.isNull(course, BaseErrorCode.NODATA, "课程记录不存在");
         return courseChapterRepository.listByCourseId(course.getId());
     }
 
@@ -480,7 +477,7 @@ public class CourseDomainImpl implements CourseDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean recoverChapter(Long id) {
-        ThrowsException.isNull(id, BaseErrorCode.PARAM, "章节主键");
+        ThrowsException.isNull(id, BaseErrorCode.PARAM, "章节主键不能为空");
         boolean recovered = courseChapterRepository.recover(id);
         CourseChapterRes chapter = courseChapterRepository.detail(id);
         if (chapter != null) {
@@ -540,7 +537,7 @@ public class CourseDomainImpl implements CourseDomain {
 
     @Override
     public IPage<UserPurchasedCourseRes> pageUserPurchasedCourse(UserPurchasedCoursePageReq req) {
-        ThrowsException.isNull(req.getUserId(), BaseErrorCode.PARAM, "用户ID");
+        ThrowsException.isNull(req.getUserId(), BaseErrorCode.PARAM, "用户ID不能为空");
 
         // 从中间表查用户拥有的课程ID
         List<Long> ownedCourseIds = courseAccountRelationRepository.findAllOwnedCourseIds(req.getUserId());
@@ -646,7 +643,7 @@ public class CourseDomainImpl implements CourseDomain {
      */
     private CourseChapterRes getExist(Long id) {
         CourseChapterRes exist = courseChapterRepository.detail(id);
-        ThrowsException.isNull(exist, BaseErrorCode.NODATA, "课程章节");
+        ThrowsException.isNull(exist, BaseErrorCode.NODATA, "课程章节记录不存在");
         return exist;
     }
 
@@ -656,7 +653,7 @@ public class CourseDomainImpl implements CourseDomain {
      * @param courseId 课程主键
      */
     private void checkCourse(Long courseId) {
-        ThrowsException.isNull(courseId, BaseErrorCode.PARAM, "课程主键");
-        ThrowsException.isNull(courseRepository.detail(courseId), BaseErrorCode.NODATA, "课程");
+        ThrowsException.isNull(courseId, BaseErrorCode.PARAM, "课程主键不能为空");
+        ThrowsException.isNull(courseRepository.detail(courseId), BaseErrorCode.NODATA, "课程记录不存在");
     }
 }

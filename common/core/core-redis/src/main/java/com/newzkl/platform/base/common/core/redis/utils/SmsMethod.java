@@ -74,7 +74,7 @@ public class SmsMethod extends com.newzkl.platform.base.common.core.sms.SmsMetho
 
     /**
      * 发送验证短信
-     * @ext 随机生成验证码，带 TTL 存入Redis，并更新发送计数
+     * @ext 随机生成验证码，并更新发送计数
      * @param codeReq 短信发送请求（含手机号、短信类型、客户端IP等）
      * @return 发送结果
      */
@@ -111,7 +111,7 @@ public class SmsMethod extends com.newzkl.platform.base.common.core.sms.SmsMetho
 
     /**
      * 校验短信验证码
-     * @ext 从Redis读取后与请求中的验证码比对; 命中后立即删除, 一次性使用
+     * @ext 读取后与请求中的验证码比对; 命中后立即删除, 一次性使用
      * @param req 验证码校验请求（含手机号、验证码、类型）
      * @return 验证码匹配返回 true
      */

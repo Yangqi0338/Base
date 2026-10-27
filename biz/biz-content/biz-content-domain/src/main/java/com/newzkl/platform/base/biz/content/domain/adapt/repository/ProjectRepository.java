@@ -44,17 +44,13 @@ public interface ProjectRepository {
     /**
      * 项目分页
      *
-     * <p>返回分页对象而非裸 {@code List}: 实现内已执行 {@code selectPage} 拿到 {@code total},
-     * 降级成列表等于 count 查询白跑。见 {@code rules/Architecture.md}
-     * 「{@code PageInfo}→{@code IPage/Page} 直返」</p>
-     *
      * @param query 查询条件, accountId 决定意向态
      * @return 项目分页, 永不为 null
      */
     Page<ProjectListRes> queryPage(ProjectQuery query);
 
     /**
-     * 新增项目主记录 (project 表)
+     * 新增项目
      *
      * @param req 保存请求
      * @return 新增项目主键
@@ -62,7 +58,7 @@ public interface ProjectRepository {
     Long insertProject(ProjectSaveReq req);
 
     /**
-     * 批量新增项目视频关联 (素材关联表, 入参空时不落库)
+     * 批量新增项目视频关联 (入参空时跳过)
      *
      * @param req       保存请求
      * @param projectId 项目主键
@@ -78,14 +74,14 @@ public interface ProjectRepository {
     boolean existsProject(Long id);
 
     /**
-     * 更新项目主记录 (project 表)
+     * 更新项目
      *
      * @param req 保存请求, id 必填
      */
     void updateProject(ProjectSaveReq req);
 
     /**
-     * 全量替换项目视频关联 (素材关联表)
+     * 全量替换项目视频关联
      *
      * @param req       保存请求
      * @param projectId 项目主键
@@ -93,14 +89,14 @@ public interface ProjectRepository {
     void replaceProjectVideos(ProjectSaveReq req, Long projectId);
 
     /**
-     * 删除项目主记录 (project 表)
+     * 删除项目
      *
      * @param id 项目主键
      */
     void deleteProject(Long id);
 
     /**
-     * 删除项目下全部视频关联 (素材关联表)
+     * 删除项目下全部视频关联
      *
      * @param id 项目主键
      */

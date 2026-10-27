@@ -46,9 +46,7 @@ public class BannerDomainImpl implements BannerDomain {
     @Transactional(rollbackFor = Exception.class)
     public void updateBanner(BannerReq req, int maxEnabledCount) {
         BannerDTO existing = bannerRepository.getById(req.getId());
-        if (existing == null) {
-            ThrowsException.exception(BaseErrorCode.NODATA, "轮播图");
-        }
+        ThrowsException.isNull(existing, BaseErrorCode.NODATA, "轮播图记录不存在");
 
         CommonEnum.YesOrNo isEnabled = req.getIsEnabled() == null ? existing.getIsEnabled() : req.getIsEnabled();
         assertEnabledCount(req.getBizType(), req.getId(), isEnabled, maxEnabledCount);
@@ -62,18 +60,14 @@ public class BannerDomainImpl implements BannerDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteBanner(Long id) {
-        if (bannerRepository.getById(id) == null) {
-            ThrowsException.exception(BaseErrorCode.NODATA, "轮播图");
-        }
+        ThrowsException.isTrue(bannerRepository.getById(id) == null, BaseErrorCode.NODATA, "轮播图");
         bannerRepository.deleteById(id);
     }
 
     @Override
     public BannerRes getBanner(Long id) {
         BannerDTO banner = bannerRepository.getById(id);
-        if (banner == null) {
-            ThrowsException.exception(BaseErrorCode.NODATA, "轮播图");
-        }
+        ThrowsException.isNull(banner, BaseErrorCode.NODATA, "轮播图记录不存在");
         return TransferUtils.transfer(banner, BannerRes.class);
     }
 
@@ -102,9 +96,6 @@ public class BannerDomainImpl implements BannerDomain {
             return;
         }
         int enabledCount = bannerRepository.countEnabled(bizType, excludeId);
-        if (enabledCount >= maxEnabledCount) {
-            ThrowsException.exception(BaseErrorCode.EXECUTE,
-                    "业务类型[" + bizType.getValue() + "]启用轮播图数量已达上限 " + maxEnabledCount);
-        }
+        ThrowsException.isTrue(enabledCount >= maxEnabledCount, BaseErrorCode.EXECUTE, "业务类型[" + bizType.getValue() + "]启用轮播图数量已达上限 " + maxEnabledCount);
     }
 }

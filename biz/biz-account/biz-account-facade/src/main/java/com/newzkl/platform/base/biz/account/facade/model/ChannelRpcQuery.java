@@ -35,14 +35,14 @@ public class ChannelRpcQuery implements Serializable {
     /**
      * 当前页
      *
-     * @ext 分页查询必须显式设置; 缺省(0)会被分页插件翻成 LIMIT 0 而取不到数据
+     * @ext 缺省 0 不返回数据
      */
     private Integer pageNo = 0;
 
     /**
      * 每页条数
      *
-     * @ext 受全局单页上限约束(1000), 超过按上限处理
+     * @ext 受全局单页上限约束
      */
     private Integer pageSize = 0;
 }

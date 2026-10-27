@@ -11,7 +11,7 @@ import java.util.Map;
 /**
  * 轮播图配置属性
  *
- * <p>前缀 {@code platform.banner}, 未在 Nacos 配置时取本类默认值</p>
+ * <p>前缀 {@code platform.banner}, 未在外部配置时取本类默认值</p>
  *
  * @author KC
  */

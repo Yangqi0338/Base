@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.user.domain.service.impl;
 
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.user.domain.adapt.repository.UserFollowRepository;
 import com.newzkl.platform.base.biz.user.domain.service.UserFollowDomain;
@@ -60,9 +61,7 @@ public class UserFollowDomainImpl implements UserFollowDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean follow(Long follower, Long following) {
-        if (follower.equals(following)) {
-            throw new PlatformException(BaseErrorCode.CUSTOM, "不能关注自己");
-        }
+        ThrowsException.isTrue(follower.equals(following), BaseErrorCode.CUSTOM, "不能关注自己");
 
         if (userFollowRepository.isFollowed(follower, following)) {
             log.info("用户{}已关注用户{}", follower, following);

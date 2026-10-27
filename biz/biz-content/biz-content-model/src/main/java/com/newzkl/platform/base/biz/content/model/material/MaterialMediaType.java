@@ -11,7 +11,7 @@ import java.util.Arrays;
 /**
  * 素材媒体类型
  *
- * <p>图片与视频共用一张素材表, 以此字段区分展示形态与校验规则</p>
+ * <p>以此字段区分图片与视频的展示形态与校验规则</p>
  *
  * @author Reach
  */
@@ -31,7 +31,7 @@ public enum MaterialMediaType implements IEnum<Integer> {
     private final String value;
 
     /**
-     * 按码值取枚举
+     * 按编码取枚举
      *
      * @param code 媒体类型码
      * @return 匹配枚举, 未匹配返回 null

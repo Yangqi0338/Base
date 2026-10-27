@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.order.action.controller;
 
+import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.domain.service.ShipAddressDomain;
 import com.newzkl.platform.base.biz.order.model.req.query.ShipAddressQuery;
@@ -50,9 +51,7 @@ public class ShipAddressController {
     /**
      * 收货地址修改
      *
-     * <p>对齐旧 {@code com.zkl.scm.user.interfaces.controller.ShipAddressController#shipAddressEdit}
-     * 契约 ({@code POST shipAddressUpdate} → Void); 行为复用 {@code save} 的 id 非空分支
-     * (更新 + 默认地址排他), 与旧 {@code shipAddressEdit} 一致。</p>
+     * <p>行为复用 {@code save} 的 id 非空分支 (更新 + 默认地址排他)。</p>
      *
      * @param shipAddressReq 收货地址入参(id 必填)
      * @return 空结果
@@ -60,9 +59,7 @@ public class ShipAddressController {
     @PostMapping("shipAddressUpdate")
     @FuncPermission("收货地址修改")
     public PlatformResult<Void> shipAddressUpdate(@Validated @RequestBody ShipAddressReq shipAddressReq) {
-        if (shipAddressReq.getId() == null) {
-            ThrowsException.exception(BaseErrorCode.PARAM.getCode(), "地址ID不能为空");
-        }
+        CommonUtil.validate(shipAddressReq, ShipAddressReq::getId);
         shipAddressReq.setIdentity(SecurityUtils.getIdentity());
         shipAddressReq.setAccountId(SecurityUtils.getAccountId());
         shipAddressDomain.save(shipAddressReq);

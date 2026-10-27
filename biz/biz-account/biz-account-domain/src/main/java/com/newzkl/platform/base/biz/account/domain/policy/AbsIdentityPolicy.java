@@ -15,8 +15,8 @@ import java.util.List;
 
 /**
  * @author muc_fang
- * @Description: 角色策略
- * @date 2024/1/911:42
+ * @Description: 
+ * @date 
  */
 @Component
 public abstract class AbsIdentityPolicy {
