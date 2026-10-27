@@ -19,10 +19,12 @@ public interface StoreRepository {
     Page<StoreDTO> storePage(StoreQuery storeQueryReq);
 
     /**
-     * 单调回写门店累计总销量, 只升不降
+     * 原子累加门店累计总销量
      *
-     * @param storeId      门店ID
-     * @param totalSellNum 汇总总销量
+     * <p>只增不减, 退款不处理; {@code delta <= 0} 不执行</p>
+     *
+     * @param storeId 门店ID
+     * @param delta   本次累加数量
      */
-    void updateTotalSellNum(Long storeId, Long totalSellNum);
+    void increaseTotalSellNum(Long storeId, Long delta);
 }

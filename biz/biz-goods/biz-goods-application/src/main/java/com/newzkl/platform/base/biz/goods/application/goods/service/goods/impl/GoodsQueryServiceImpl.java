@@ -23,7 +23,7 @@ import java.util.List;
  * 本层只做编排与视图拼装。</p>
  *
  * <p>供应商名称取 {@code spu.expand.accountName} 快照 (创建/修改时写入), 详情不再跨域实时查询;
- * 展示销量 = 真实销量 ({@code spu.sell_num}) + 虚拟销量 ({@code expand.virtualSaleNum})。</p>
+ * 销量直接取存储值 ({@code spu.sell_num}, 由支付成功消息累加)。</p>
  *
  * <p><b>缺口清单 (TODO[capability-gap])</b> —— 仅影响 {@code needExtraInfo = true} 的附加字段,
  * 不影响 SPU 主体查询, 故不抛异常:</p>
@@ -64,7 +64,7 @@ public class GoodsQueryServiceImpl implements GoodsQueryService {
         SpuVO spuVO = spuDomain.voByQuery(spuQuery);
         ThrowsException.isTrue(spuVO == null, BaseErrorCode.CUSTOM, "记录不存在:" + spuId);
 
-        // 销量由 SpuVO.getSellNum() 充血输出 (真实销量 + 虚拟销量), 此处不再二次计算
+        // 销量直接取存储值 (spu.sell_num), 此处不再二次计算
 
         // 组装 sku
         SkuQuery skuQuery = new SkuQuery();

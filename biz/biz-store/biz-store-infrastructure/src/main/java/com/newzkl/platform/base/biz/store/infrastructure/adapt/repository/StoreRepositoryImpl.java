@@ -59,10 +59,15 @@ public class StoreRepositoryImpl extends RepositorySupport implements StoreRepos
                 storeDAO.selectPage(RepositorySupport.page(query), storeDAO.getLw(query)), StoreDTO::new);
     }
 
+
+
     @Override
-    public void updateTotalSellNum(Long storeId, Long totalSellNum) {
+    public void increaseTotalSellNum(Long storeId, Long delta) {
+        if (storeId == null || delta == null || delta <= 0) {
+            return;
+        }
         storeDAO.update(null, new LambdaUpdateWrapper<StoreDO>()
                 .eq(StoreDO::getId, storeId)
-                .setSql("total_sell_num = GREATEST(IFNULL(total_sell_num, 0), " + totalSellNum + ")"));
+                .setSql("total_sell_num = IFNULL(total_sell_num, 0) + " + delta));
     }
 }

@@ -22,6 +22,11 @@ public interface TokenConstants {
     /**
      * TOKEN: 客户端字段
      */
+    String FACADE = "FACADE";
+
+    /**
+     * TOKEN: 客户端字段
+     */
     String REQUEST_CLIENT = "client";
     /**
      * TOKEN: 客户端字段

@@ -15,7 +15,6 @@ import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
 import com.newzkl.platform.base.common.ddd.facade.SpuQuery;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
-import com.newzkl.platform.base.common.ddd.spi.GoodsSalesProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -26,7 +25,6 @@ import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.beans.factory.ObjectProvider;
 
 import java.util.List;
 
@@ -98,16 +96,12 @@ class GoodsRelationDomainImplChannelSelectTest {
     @Mock
     private GoodsApi goodsApi;
 
-    @Mock
-    private ObjectProvider<GoodsSalesProvider> goodsSalesProvider;
-
     private GoodsRelationDomainImpl goodsRelationDomain;
 
     @BeforeEach
     void setUp() {
         goodsRelationDomain = new GoodsRelationDomainImpl(
-                goodsRelationRepository, marketRepository, storeGoodsApi, financeApi, goodsApi, goodsSalesProvider);
-        when(goodsSalesProvider.getIfAvailable()).thenReturn(null);
+                goodsRelationRepository, marketRepository, storeGoodsApi, financeApi, goodsApi);
     }
 
     /**

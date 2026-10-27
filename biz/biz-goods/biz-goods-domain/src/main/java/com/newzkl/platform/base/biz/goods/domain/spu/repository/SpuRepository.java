@@ -40,6 +40,17 @@ public interface SpuRepository {
     int spuUpdate(SpuDTO spu);
 
     /**
+     * 原子累加 SPU 真实销量
+     *
+     * <p>只增不减, 退款不处理; {@code delta <= 0} 不执行</p>
+     *
+     * @param spuId SPU 主键
+     * @param delta 本次累加数量
+     * @return 命中行数
+     */
+    int increaseSellNum(Long spuId, int delta);
+
+    /**
      * 按期望审核态条件更新 SPU (CAS)
      *
      * <p>用于审核态流转 (提交/通过/拒绝/终止) 的乐观状态跃迁: 仅当库中当前

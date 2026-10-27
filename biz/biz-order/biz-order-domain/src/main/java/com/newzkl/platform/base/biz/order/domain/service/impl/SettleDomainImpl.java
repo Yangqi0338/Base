@@ -9,6 +9,7 @@ import com.newzkl.platform.base.biz.order.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.LocalMessageApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.SettleRepository;
+import com.newzkl.platform.base.biz.order.domain.config.SettleCycleProperties;
 import com.newzkl.platform.base.biz.order.domain.service.SettleDomain;
 import com.newzkl.platform.base.biz.order.model.dto.OrderDTO;
 import com.newzkl.platform.base.biz.order.model.dto.SettleOrder;
@@ -112,6 +113,10 @@ public class SettleDomainImpl implements SettleDomain {
      * 商品出站端口 (仅用于回填本行 SPU 的审核通过时间快照)
      */
     private final GoodsApi goodsApi;
+    /**
+     * 环境配置 (仅用于读取测试环境的账期覆盖开关)
+     */
+    private final SettleCycleProperties settleCycleProperties;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -744,6 +749,12 @@ public class SettleDomainImpl implements SettleDomain {
         }
         if (dueDate == null) {
             return null;
+        }
+        // 测试环境覆盖: 忽略供应商账期, 从到期日起按每 N 天算 (N=1 即到期当天结算)。
+        // 生产不配该键 (或配 0) 即走下方真实账期推算。
+        Integer overrideDays = settleCycleProperties.getOverridePeriodDays();
+        if (overrideDays != null && overrideDays > 0) {
+            return dueDate.plusDays(overrideDays - 1L);
         }
         SettlementConfigVO config = settleRepository.querySupplierSettlementConfig(supplierId);
         if (config != null && EarningsEnum.DataType.GOODS_AUDIT == config.getDataType()) {

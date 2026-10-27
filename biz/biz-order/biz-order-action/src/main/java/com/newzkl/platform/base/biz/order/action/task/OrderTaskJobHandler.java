@@ -5,14 +5,17 @@ import cn.hutool.core.date.DateField;
 import cn.hutool.core.date.DateTime;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.StrUtil;
 import com.google.common.cache.CacheBuilder;
 import com.google.common.cache.CacheLoader;
 import com.google.common.cache.LoadingCache;
+import com.newzkl.platform.base.biz.order.action.config.OrderJobProperties;
 import com.newzkl.platform.base.biz.order.application.service.OrderService;
 import com.newzkl.platform.base.biz.order.application.service.QueryService;
 import com.newzkl.platform.base.biz.order.application.service.RefundService;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.DictApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.LocalMessageApi;
+import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.RefundRepository;
 import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
 import com.newzkl.platform.base.biz.order.domain.service.RefundDomain;
@@ -26,6 +29,7 @@ import com.newzkl.platform.base.biz.order.model.vo.RefundExt;
 import com.newzkl.platform.base.biz.order.model.vo.SkuOrderVO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.core.utils.spring.SecurityContextHolder;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
@@ -60,6 +64,8 @@ public class OrderTaskJobHandler {
     private final RefundRepository refundRepository;
     private final RefundService refundService;
     private final RefundDomain refundDomain;
+    private final OrderRepository orderRepository;
+    private final OrderJobProperties orderJobProperties;
 
     private static final String SUCCESS = "SUCCESS";
 
@@ -142,6 +148,63 @@ public class OrderTaskJobHandler {
         return DateUtil.toLocalDateTime(offsetDate);
     }
 
+    /**
+     * 按交易单号归组
+     *
+     * @param skuOrderList SKU 订单列表
+     * @return 交易单号 → 该单 SKU 列表 (可变, 供后续合并)
+     */
+    private Map<String, List<SkuOrderVO>> groupByOrderNo(List<SkuOrderVO> skuOrderList) {
+        Map<String, List<SkuOrderVO>> map = new LinkedHashMap<>();
+        if (CollUtil.isEmpty(skuOrderList)) {
+            return map;
+        }
+        for (SkuOrderVO skuOrder : skuOrderList) {
+            if (skuOrder == null || StrUtil.isBlank(skuOrder.getOrderNo())) {
+                continue;
+            }
+            map.computeIfAbsent(skuOrder.getOrderNo(), k -> new ArrayList<>()).add(skuOrder);
+        }
+        return map;
+    }
+
+    /**
+     * 把「测试物流前缀」订单并入待推进分组
+     *
+     * <p>仅供非 prod 环境加速流转: prod profile 直接跳过, 前缀留空亦跳过, 故生产零生效、
+     * 零附加查询。同一订单若已因超时入组, 只补齐其尚未入组的 SKU, 避免重复推进。</p>
+     *
+     * @param groups 已按交易单号归组的待推进结果 (原地追加)
+     * @param state  SKU 订单状态
+     */
+    private void mergeTestExpressOrders(Map<String, List<SkuOrderVO>> groups, OrderEnum.State state) {
+        String prefix = orderJobProperties.getTestExpressPrefix();
+        if (SecurityContextHolder.isProd() || StrUtil.isBlank(prefix)) {
+            return;
+        }
+        List<String> orderNoList = orderRepository.deliverOrderNoListByExpressPrefix(prefix.trim());
+        if (CollUtil.isEmpty(orderNoList)) {
+            return;
+        }
+        SkuOrderQuery query = new SkuOrderQuery();
+        query.setOrderState(state);
+        query.setRefundingCount(0);
+        query.setOrderNoList(orderNoList);
+        Map<String, List<SkuOrderVO>> prefixGroups = groupByOrderNo(queryService.skuOrderVOList(query).getRecords());
+        for (Map.Entry<String, List<SkuOrderVO>> entry : prefixGroups.entrySet()) {
+            List<SkuOrderVO> exist = groups.get(entry.getKey());
+            if (exist == null) {
+                groups.put(entry.getKey(), entry.getValue());
+                continue;
+            }
+            Set<String> existNos = exist.stream().map(SkuOrderVO::getSkuOrderNo).collect(Collectors.toSet());
+            entry.getValue().stream()
+                    .filter(sku -> !existNos.contains(sku.getSkuOrderNo()))
+                    .forEach(exist::add);
+        }
+        log.info("测试物流前缀直通: prefix={}, 命中订单数={}", prefix, orderNoList.size());
+    }
+
     LoadingCache<DictEnum.Key, OrderConfigVO> orderConfig = CacheBuilder.newBuilder()
             .maximumSize(20)
             .expireAfterWrite(1, TimeUnit.DAYS)
@@ -190,7 +253,9 @@ public class OrderTaskJobHandler {
         orderQuery.setLessDeliverTime(offsetLocalDate);
         orderQuery.setRefundingCount(0);
         List<SkuOrderVO> skuOrderVOList = queryService.skuOrderVOList(orderQuery).getRecords();
-        Map<String, List<SkuOrderVO>> skuOrderVOMap = skuOrderVOList.stream().collect(Collectors.groupingBy(SkuOrderVO::getOrderNo));
+        Map<String, List<SkuOrderVO>> skuOrderVOMap = groupByOrderNo(skuOrderVOList);
+        // 测试直通: 带测试物流前缀的订单跳过超时等待, 直接收货
+        mergeTestExpressOrders(skuOrderVOMap, OrderEnum.State.WAIT_RECEIVE);
         for (Map.Entry<String, List<SkuOrderVO>> entry : skuOrderVOMap.entrySet()) {
             List<String> skuOrderNoList = entry.getValue().stream().map(SkuOrderVO::getSkuOrderNo).collect(Collectors.toList());
             if(ObjectUtil.isNotEmpty(skuOrderNoList)){
@@ -218,7 +283,9 @@ public class OrderTaskJobHandler {
         orderQuery.setLessReceiveTime(offsetLocalDate);
         orderQuery.setRefundingCount(0);
         List<SkuOrderVO> skuOrderVOList = queryService.skuOrderVOList(orderQuery).getRecords();
-        Map<String, List<SkuOrderVO>> skuOrderVOMap = skuOrderVOList.stream().collect(Collectors.groupingBy(SkuOrderVO::getOrderNo));
+        Map<String, List<SkuOrderVO>> skuOrderVOMap = groupByOrderNo(skuOrderVOList);
+        // 测试直通: 带测试物流前缀的订单跳过超时等待, 直接完成
+        mergeTestExpressOrders(skuOrderVOMap, OrderEnum.State.DOWN_RECEIVE);
         for (Map.Entry<String, List<SkuOrderVO>> entry : skuOrderVOMap.entrySet()) {
             List<String> skuOrderNoList = entry.getValue().stream().map(SkuOrderVO::getSkuOrderNo).collect(Collectors.toList());
             if(ObjectUtil.isNotEmpty(skuOrderNoList)){

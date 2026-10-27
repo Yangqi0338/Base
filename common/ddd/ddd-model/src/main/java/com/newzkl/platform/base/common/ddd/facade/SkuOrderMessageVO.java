@@ -84,6 +84,11 @@ public class SkuOrderMessageVO extends BaseDTO {
     private String skuName;
 
     /**
+     * 门店ID
+     */
+    private Long storeId;
+
+    /**
      * 渠道商ID
      */
     private Long channelId;

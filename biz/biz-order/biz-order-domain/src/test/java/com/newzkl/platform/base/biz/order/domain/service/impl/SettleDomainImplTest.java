@@ -4,6 +4,7 @@ import com.newzkl.platform.base.biz.order.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.LocalMessageApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.SettleRepository;
+import com.newzkl.platform.base.biz.order.domain.config.SettleCycleProperties;
 import com.newzkl.platform.base.biz.order.model.dto.OrderDTO;
 import com.newzkl.platform.base.biz.order.model.dto.SettleOrder;
 import com.newzkl.platform.base.biz.order.model.dto.SettleOrderItem;
@@ -77,12 +78,15 @@ class SettleDomainImplTest {
     private OrderRepository orderRepository;
     @Mock
     private GoodsApi goodsApi;
+    @Mock
+    private SettleCycleProperties settleCycleProperties;
 
     private SettleDomainImpl settleDomain;
 
     @BeforeEach
     void setUp() {
-        settleDomain = new TestableSettleDomainImpl(settleRepository, localMessageApi, orderRepository, goodsApi);
+        settleDomain = new TestableSettleDomainImpl(settleRepository, localMessageApi, orderRepository, goodsApi,
+                settleCycleProperties);
         when(settleRepository.settleOrderSave(any())).thenReturn(ORDER_ID);
         when(settleRepository.settleOrderItemDeleteBySource(anyLong(), anyInt(), any(), any())).thenReturn(0);
         when(settleRepository.settleOrderItemDeleteBySku(anyLong(), anyLong())).thenReturn(1);
@@ -269,6 +273,51 @@ class SettleDomainImplTest {
                 LocalDateTime.of(2026, 10, 21, 18, 0), goodsItem(SPU_ID, 5000L, 1)));
 
         assertEquals(LocalDate.of(2026, 10, 28), firstSaved().getSettleDate());
+    }
+
+    // ==================== 测试环境账期覆盖 ====================
+
+    @Test
+    @DisplayName("覆盖开关=1: 忽略供应商账期, 结算日取到期日")
+    void overridePeriodDaysOneShouldSettleOnDueDate() {
+        when(settleRepository.settleOrderBySupplierSpu(any(), any(), any(), any(), any())).thenReturn(null);
+        // 真实账期是「每月 1 日」→ 未被覆盖时会推到 11-01
+        when(settleRepository.querySupplierSettlementConfig(SUPPLIER_ID))
+                .thenReturn(monthly(EarningsEnum.SettleType.RECEIVE, null, "1"));
+        when(settleCycleProperties.getOverridePeriodDays()).thenReturn(1);
+
+        settleDomain.saveSettleOrderOnNode(nodeCommand(SettleEnum.Node.RECEIVE,
+                LocalDateTime.of(2026, 10, 21, 10, 30), goodsItem(SPU_ID, 3000L, 1)));
+
+        assertEquals(LocalDate.of(2026, 10, 21), firstSaved().getSettleDate());
+    }
+
+    @Test
+    @DisplayName("覆盖开关=3: 结算日=到期日+2 天")
+    void overridePeriodDaysThreeShouldShiftByTwoDays() {
+        when(settleRepository.settleOrderBySupplierSpu(any(), any(), any(), any(), any())).thenReturn(null);
+        when(settleRepository.querySupplierSettlementConfig(SUPPLIER_ID))
+                .thenReturn(monthly(EarningsEnum.SettleType.RECEIVE, null, "1"));
+        when(settleCycleProperties.getOverridePeriodDays()).thenReturn(3);
+
+        settleDomain.saveSettleOrderOnNode(nodeCommand(SettleEnum.Node.RECEIVE,
+                LocalDateTime.of(2026, 10, 21, 10, 30), goodsItem(SPU_ID, 3000L, 1)));
+
+        assertEquals(LocalDate.of(2026, 10, 23), firstSaved().getSettleDate());
+    }
+
+    @Test
+    @DisplayName("覆盖开关=0: 不生效, 仍走真实账期")
+    void zeroOverrideShouldFallBackToRealCycle() {
+        when(settleRepository.settleOrderBySupplierSpu(any(), any(), any(), any(), any())).thenReturn(null);
+        when(settleRepository.querySupplierSettlementConfig(SUPPLIER_ID))
+                .thenReturn(monthly(EarningsEnum.SettleType.RECEIVE, null, "1"));
+        when(settleCycleProperties.getOverridePeriodDays()).thenReturn(0);
+
+        settleDomain.saveSettleOrderOnNode(nodeCommand(SettleEnum.Node.RECEIVE,
+                LocalDateTime.of(2026, 10, 21, 10, 30), goodsItem(SPU_ID, 3000L, 1)));
+
+        assertEquals(LocalDate.of(2026, 11, 1), firstSaved().getSettleDate());
     }
 
     // ==================== 结算单归档 ====================
@@ -813,8 +862,9 @@ class SettleDomainImplTest {
         private int seq;
 
         TestableSettleDomainImpl(SettleRepository settleRepository, LocalMessageApi localMessageApi,
-                                 OrderRepository orderRepository, GoodsApi goodsApi) {
-            super(settleRepository, localMessageApi, orderRepository, goodsApi);
+                                 OrderRepository orderRepository, GoodsApi goodsApi,
+                                 SettleCycleProperties settleCycleProperties) {
+            super(settleRepository, localMessageApi, orderRepository, goodsApi, settleCycleProperties);
         }
 
         @Override

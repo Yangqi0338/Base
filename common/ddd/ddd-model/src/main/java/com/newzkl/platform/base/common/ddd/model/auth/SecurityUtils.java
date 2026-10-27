@@ -53,6 +53,18 @@ public class SecurityUtils {
         return AccountEnum.Client.getByCode(client);
     }
 
+    /**
+     * 当前线程是否处于内部 facade 调用中
+     *
+     * <p>由 {@code @RpcReference} 代理在跨域调用期间置位(见 ddd-infrastructure 的 RpcReferenceBeanPostProcessor),
+     * 代表取数方是平台自身流程 —— 定时任务、MQ 消费、其他业务域, 本就没有"端"的概念</p>
+     *
+     * @return true=内部 facade 调用
+     */
+    public static boolean isFacade() {
+        return SecurityContextHolder.get(TokenConstants.FACADE, Boolean.class) == Boolean.TRUE;
+    }
+
     public static AccountEnum.Client getRequestClient() {
         // 先检查前端有没有指定Client
         AccountEnum.Client client = doGetRequestClient();
@@ -66,6 +78,10 @@ public class SecurityUtils {
         if (client == null) {
             String clientList = SecurityContextHolder.get(TokenConstants.DETAILS_CLIENT, String.class);
             client = AccountEnum.Client.getByCode(CollUtil.getFirst(StrUtil.split(clientList,',')));
+        }
+        if (client == null && isFacade()) {
+            // 内部调用无登录态: 不校验端标识, 回 null 由调用方按"非渠道/非供应商"分支取数
+            return null;
         }
         ThrowsException.isTrue(client == null, AccountErrorCode.NO_CLIENT);
         return client;

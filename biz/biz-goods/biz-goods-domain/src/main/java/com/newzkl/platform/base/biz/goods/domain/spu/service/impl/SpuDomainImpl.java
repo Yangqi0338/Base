@@ -41,6 +41,7 @@ import com.newzkl.platform.base.common.core.utils.generator.BusinessCodeUtil;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
 import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
+import com.newzkl.platform.base.common.ddd.facade.SkuOrderMessageVO;
 import com.newzkl.platform.base.common.ddd.facade.SpuQuery;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.constant.SpuErrorCode;
@@ -48,11 +49,9 @@ import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.sys.DictEnum;
-import com.newzkl.platform.base.common.ddd.spi.GoodsSalesProvider;
 import com.newzkl.platform.base.common.ddd.utils.BizUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -79,9 +78,6 @@ public class SpuDomainImpl implements SpuDomain {
     private final AccountBriefApi accountBriefApi;
     private final MaterialVideoApi materialVideoApi;
     private final DictApi dictApi;
-
-    /** 商品销量提供方(公共反向扩展点): 未装配时跳过销量回填 */
-    private final ObjectProvider<GoodsSalesProvider> goodsSalesProvider;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -474,6 +470,22 @@ public class SpuDomainImpl implements SpuDomain {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void increaseSellNum(List<SkuOrderMessageVO> skuOrderList) {
+        if (CollUtil.isEmpty(skuOrderList)) {
+            return;
+        }
+        Map<Long, Integer> deltaMap = new HashMap<>();
+        for (SkuOrderMessageVO item : skuOrderList) {
+            if (item == null || item.getSpuId() == null || item.getCount() == null || item.getCount() <= 0) {
+                continue;
+            }
+            deltaMap.merge(item.getSpuId(), item.getCount(), Integer::sum);
+        }
+        deltaMap.forEach(spuRepository::increaseSellNum);
+    }
+
+    @Override
     public void outSpuEdit(OutSpuEditCommand outSpuEditCommand) {
         // 组装SPU修改参数
         SpuDTO spuUpdate = buildSpuUpdateCommand(outSpuEditCommand);
@@ -503,7 +515,7 @@ public class SpuDomainImpl implements SpuDomain {
                 marketAllSpuVO.setChoose(goodsIdList.contains(marketAllSpuVO.getId()));
             });
         }
-        // 真实销量回填
+        // 销量回填: 平台/供应商取存储值, 渠道商按店铺行汇总
         fillSaleNum(spuPage.getRecords());
         // 供应商名称来自 expand.accountName 快照 (创建/修改时写入), 读侧无需再查账号
 
@@ -518,10 +530,10 @@ public class SpuDomainImpl implements SpuDomain {
     }
 
     /**
-     * 回填商品真实销量
+     * 回填商品销量
      *
-     * <p>口径按当前身份取: 渠道商看自己铺货商品的销量, 平台与供应商看商品的全平台销量(SPU 归属唯一供应商, 两者等价)。
-     * 销量事实由外部能力模块承载, 未装配实现或取数异常时保持原值(不伪装成 0), 只有确实无成交才落 0</p>
+     * <p>平台与供应商直接使用 {@code spu.sell_num} 存储值, 未初始化按 0 兜底;
+     * 渠道商按本人店铺行的 {@code store_goods.sell_num} 汇总, 无铺货行按 0 兜底</p>
      *
      * @param records 当前页商品
      */
@@ -529,9 +541,12 @@ public class SpuDomainImpl implements SpuDomain {
         if (CollUtil.isEmpty(records)) {
             return;
         }
-        GoodsSalesProvider provider = goodsSalesProvider.getIfAvailable();
-        if (provider == null) {
-            log.warn("[goods][spu] 商品销量提供方未装配, 跳过商品销量回填");
+        if (SecurityUtils.getClient() != AccountEnum.Client.CHANNEL) {
+            records.forEach(vo -> {
+                if (vo.getSellNum() == null) {
+                    vo.setSellNum(0);
+                }
+            });
             return;
         }
         List<Long> spuIds = records.stream()
@@ -539,25 +554,16 @@ public class SpuDomainImpl implements SpuDomain {
                 .filter(Objects::nonNull)
                 .distinct()
                 .collect(Collectors.toList());
-        if (CollUtil.isEmpty(spuIds)) {
-            return;
-        }
-        Map<Long, Integer> sellNumMap;
-        try {
-            sellNumMap = SecurityUtils.getClient() == AccountEnum.Client.CHANNEL
-                    ? provider.queryChannelGoodsSales(SecurityUtils.getAccountId(), spuIds)
-                    : provider.queryGoodsSales(spuIds);
-        } catch (Exception e) {
-            log.error("[goods][spu] 商品销量取数失败, 保持原值: spuCount={}", spuIds.size(), e);
-            return;
-        }
+        Map<Long, Integer> sellNumMap = CollUtil.isEmpty(spuIds)
+                ? new HashMap<>()
+                : distributionApi.channelSpuSellNum(SecurityUtils.getAccountId(), spuIds);
         if (sellNumMap == null) {
-            return;
+            sellNumMap = new HashMap<>();
         }
+        Map<Long, Integer> finalSellNumMap = sellNumMap;
         records.forEach(vo -> {
             if (vo.getId() != null) {
-                // 只回填真实销量; 对外总销量 (真实+虚拟) 由 SpuVO.getSellNum() 充血输出
-                vo.setSellNum(sellNumMap.getOrDefault(vo.getId(), 0));
+                vo.setSellNum(finalSellNumMap.getOrDefault(vo.getId(), 0));
             }
         });
     }

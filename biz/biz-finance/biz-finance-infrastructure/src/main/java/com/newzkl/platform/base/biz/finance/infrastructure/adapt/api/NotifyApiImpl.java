@@ -1,25 +1,50 @@
 package com.newzkl.platform.base.biz.finance.infrastructure.adapt.api;
 
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.NotifyApi;
+import com.newzkl.platform.base.biz.order.facade.OrderFacade;
+import com.newzkl.platform.base.biz.order.facade.model.order.OrderIdRpcQuery;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mq.infrastructure.utils.MQUtil;
 import com.newzkl.platform.base.common.core.mq.model.constant.MQ;
 import com.newzkl.platform.base.common.ddd.facade.GoodsPaySuccessEvent;
-import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
-@Service()
+@Service
+@RequiredArgsConstructor
 public class NotifyApiImpl implements NotifyApi {
+
+    private final OrderFacade orderFacade;
 
     @Override
     public void orderPaySuccess(Long orderId, Money amount, Long channelId, LocalDateTime occurredAt) {
+        GoodsPaySuccessEvent event = buildPaySuccessEvent(orderId, amount, channelId, occurredAt);
+        MQUtil.send(MQ.Tag.GOODS_ORDER_PAY_SUCCESS, event);
+    }
+
+    /**
+     * 组装商品订单支付成功事件
+     *
+     * <p>携带订单商品行明细, 供商品域/铺货域按 SPU/门店累加销量</p>
+     *
+     * @param orderId    订单主键
+     * @param amount     交易额
+     * @param channelId  归属渠道商账号
+     * @param occurredAt 支付成功时刻
+     * @return 支付成功事件
+     */
+    GoodsPaySuccessEvent buildPaySuccessEvent(Long orderId, Money amount, Long channelId, LocalDateTime occurredAt) {
         GoodsPaySuccessEvent event = new GoodsPaySuccessEvent();
         event.setOrderId(orderId);
         event.setAmount(amount);
         event.setChannelId(channelId);
         event.setOccurredAt(occurredAt);
-        MQUtil.send(MQ.Tag.GOODS_ORDER_PAY_SUCCESS, event);
+        if (orderId != null) {
+            event.setSkuOrderList(orderFacade.listSkuOrderMessages(OrderIdRpcQuery.of(List.of(orderId))));
+        }
+        return event;
     }
 }

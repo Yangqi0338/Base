@@ -13,6 +13,7 @@ import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuAttributeVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuVO;
 import com.newzkl.platform.base.biz.goods.rpc.model.spu.SkuQuery;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.ddd.facade.SkuOrderMessageVO;
 import com.newzkl.platform.base.common.ddd.facade.SpuQuery;
 
 import java.util.List;
@@ -95,6 +96,15 @@ public interface SpuDomain {
      * @param spuIdList SPU 主键列表
      */
     void spuDelete(List<Long> spuIdList);
+
+    /**
+     * 按支付成功订单商品行累加 SPU 销量
+     *
+     * <p>按 spuId 聚合有效商品数量, 只增不减; 退款不处理</p>
+     *
+     * @param skuOrderList 订单商品行
+     */
+    void increaseSellNum(List<SkuOrderMessageVO> skuOrderList);
 
     /**
      * 外部商品修改
