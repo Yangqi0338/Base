@@ -756,6 +756,7 @@ public class OrderDomainImpl implements OrderDomain {
     @Override
     public OrderRes orderAggVO(OrderQuery query) {
         OrderDTO orderDTO = orderRepository.order(query);
+        ThrowsException.isNull(orderDTO, BaseErrorCode.PARAM, "订单不存在");
         OrderRes orderRes = TransferUtils.transfer(orderDTO, OrderRes.class);
         SkuOrderQuery skuOrderQuery = new SkuOrderQuery();
         skuOrderQuery.setOrderNo(orderDTO.getOrderNo());

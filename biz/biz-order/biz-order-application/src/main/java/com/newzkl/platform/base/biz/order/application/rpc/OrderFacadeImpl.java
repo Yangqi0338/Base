@@ -310,32 +310,24 @@ public class OrderFacadeImpl implements OrderFacade {
     }
 
     @Override
-    public Map<Long, Long> getOrderStoreId(OrderIdRpcQuery rpcQuery) {
+    public OrderAggRpcRes orderAggVO(OrderIdRpcQuery rpcQuery) {
         if (rpcQuery == null || CollUtil.isEmpty(rpcQuery.getOrderIdList())) {
-            return new HashMap<>();
+            return null;
         }
-        OrderQuery orderQuery = new OrderQuery();
-        orderQuery.setIdList(rpcQuery.getOrderIdList());
-        orderQuery.resetQueryList();
-        Map<Long, Long> collect = orderDomain.orderPage(orderQuery).getRecords().stream()
-                .collect(CommonUtil.toMap(OrderVO::getId, OrderVO::getStoreId));
-        return new HashMap<>(collect);
-    }
-
-    @Override
-    public List<SkuOrderMessageVO> listSkuOrderMessages(OrderIdRpcQuery rpcQuery) {
-        if (rpcQuery == null || CollUtil.isEmpty(rpcQuery.getOrderIdList())) {
-            return new ArrayList<>();
-        }
+        // 整单聚合只支持单个订单; 多 ID 显式拒绝, 避免静默丢弃
+        ThrowsException.isTrue(rpcQuery.getOrderIdList().size() > 1, BaseErrorCode.PARAM,
+                "订单聚合查询只支持单个订单主键");
         OrderQuery orderQuery = new OrderQuery();
         orderQuery.setOrderIdList(rpcQuery.getOrderIdList());
         OrderRes orderRes = orderDomain.orderAggVO(orderQuery);
-        if (orderRes == null || CollUtil.isEmpty(orderRes.getSkuOrderList())) {
-            return new ArrayList<>();
+        if (orderRes == null) {
+            return null;
         }
-        return orderRes.getSkuOrderList().stream()
-                .map(skuOrder -> TransferUtils.transfer(skuOrder, SkuOrderMessageVO.class))
-                .collect(Collectors.toList());
+        OrderAggRpcRes result = new OrderAggRpcRes();
+        result.setOrderId(orderRes.getId());
+        result.setStoreId(orderRes.getStoreId());
+        result.setSkuOrderList(TransferUtils.transfers(orderRes.getSkuOrderList(), SkuOrderMessageVO.class));
+        return result;
     }
 
     @Override

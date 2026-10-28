@@ -1,15 +1,12 @@
 package com.newzkl.platform.base.biz.order.facade;
 
 
-
-
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.facade.model.api.order.*;
 import com.newzkl.platform.base.biz.order.facade.model.hdh.OrderCallbackRequest;
 import com.newzkl.platform.base.biz.order.facade.model.order.*;
-import com.newzkl.platform.base.common.ddd.facade.SkuOrderMessageVO;
-import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 
 import java.util.List;
 import java.util.Map;
@@ -113,24 +110,14 @@ public interface OrderFacade {
     Map<Long, Long> getOrderChannelId(OrderIdRpcQuery rpcQuery);
 
     /**
-     * 批量查询订单归属门店
+     * 按订单主键查询单个订单的整单聚合
      *
-     * <p>支付成功事件据此携带订单级门店, 供铺货域回填商品行并按门店累加销量</p>
+     * <p>一次返回订单级归属与商品行, 由调用方从聚合中取所需字段; 事件等对外负载仍需自行裁剪</p>
      *
-     * @param rpcQuery 订单主键列表
-     * @return orderId → storeId(订单主表门店), 未命中或门店为空的订单 value 为 null
+     * @param rpcQuery 订单主键查询
+     * @return 订单聚合; 查询条件为空时返回 null, 多个主键抛业务异常
      */
-    Map<Long, Long> getOrderStoreId(OrderIdRpcQuery rpcQuery);
-
-    /**
-     * 按订单主键查询订单商品行
-     *
-     * <p>支付成功事件据此携带商品明细, 供商品域/铺货域累加销量; 查询不命中时返回空列表</p>
-     *
-     * @param rpcQuery 订单主键列表
-     * @return 订单商品行(含 spuId/skuId/count/storeId/supplierId)
-     */
-    List<SkuOrderMessageVO> listSkuOrderMessages(OrderIdRpcQuery rpcQuery);
+    OrderAggRpcRes orderAggVO(OrderIdRpcQuery rpcQuery);
 
     /**
      * 按订单状态批量计数(按归属渠道商)
