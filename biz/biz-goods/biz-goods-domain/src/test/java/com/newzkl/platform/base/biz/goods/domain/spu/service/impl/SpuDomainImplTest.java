@@ -28,18 +28,21 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DuplicateKeyException;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -399,6 +402,39 @@ class SpuDomainImplTest {
         } finally {
             SecurityContextHolder.remove();
         }
+    }
+
+    /**
+     * 自动编码撞唯一索引后重新生成并重试
+     */
+    @Test
+    @DisplayName("SPU 创建: 自动编码撞唯一索引后重试")
+    void spuCreate_shouldRetryWhenGeneratedCodeConflicts() {
+        SpuDTO cmd = new SpuDTO();
+        cmd.setAccountId(ACCOUNT_ID);
+        cmd.setChannelType(SpuEnum.ChannelType.SELECTION);
+        SkuDTO sku = new SkuDTO();
+        sku.setSupplyPrice(Money.of("5"));
+        cmd.setSkuList(List.of(sku));
+
+        List<String> codes = new ArrayList<>();
+        when(spuRepository.spuSave(any())).thenAnswer(invocation -> {
+            SpuDTO saved = invocation.getArgument(0);
+            codes.add(saved.getCode());
+            if (codes.size() == 1) {
+                throw new DuplicateKeyException("uk_spu_code");
+            }
+            return 123L;
+        });
+
+        Long spuId = spuDomain.spuCreate(cmd);
+
+        assertEquals(123L, spuId);
+        assertEquals(2, codes.size());
+        assertTrue(codes.get(0).matches("P\\d{12}"), "首次编码格式错误: " + codes.get(0));
+        assertTrue(codes.get(1).matches("P\\d{12}"), "重试编码格式错误: " + codes.get(1));
+        assertNotEquals(codes.get(0), codes.get(1), "重试应生成新编码");
+        verify(spuRepository, times(2)).spuSave(any());
     }
 
     /**

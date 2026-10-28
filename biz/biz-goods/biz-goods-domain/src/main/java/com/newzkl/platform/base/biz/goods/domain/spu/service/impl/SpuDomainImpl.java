@@ -52,6 +52,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.sys.DictEnum;
 import com.newzkl.platform.base.common.ddd.utils.BizUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -70,6 +71,11 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class SpuDomainImpl implements SpuDomain {
 
+    /**
+     * 自动编码撞唯一索引后的最大保存次数
+     */
+    private static final int SPU_CODE_SAVE_RETRY_MAX = 3;
+
     private final SpuRepository spuRepository;
     private final SpuCategoryRepository spuCategoryRepository;
     private final BrandRepository brandRepository;
@@ -82,6 +88,7 @@ public class SpuDomainImpl implements SpuDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long spuPreSave(SpuDTO spuDTO) {
+        boolean autoCode = StrUtil.isEmpty(spuDTO.getCode());
         // 构建并保存SKU
         List<SkuDTO> skuDTOList = buildSkuList(spuDTO);
 
@@ -93,7 +100,7 @@ public class SpuDomainImpl implements SpuDomain {
         spu.setSpuParamAttributeList(spuDTO.getSpuParamAttributeList());
 
         // 持久化
-        Long spuId = spuRepository.spuSave(spu);
+        Long spuId = saveSpuWithCodeRetry(spu, autoCode);
 
         // 设置SKU的spuId与编码
         bindSku(skuDTOList, spuId, spu.getCode());
@@ -111,6 +118,7 @@ public class SpuDomainImpl implements SpuDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long spuCreate(SpuDTO spuDTO) {
+        boolean autoCode = StrUtil.isEmpty(spuDTO.getCode());
         // 构建并保存SKU
         List<SkuDTO> skuDTOList = buildSkuList(spuDTO);
 
@@ -122,7 +130,7 @@ public class SpuDomainImpl implements SpuDomain {
         spu.setSpuParamAttributeList(spuDTO.getSpuParamAttributeList());
 
         // 持久化
-        Long spuId = spuRepository.spuSave(spu);
+        Long spuId = saveSpuWithCodeRetry(spu, autoCode);
 
         // 设置SKU的spuId与编码
         bindSku(skuDTOList, spuId, spu.getCode());
@@ -133,6 +141,31 @@ public class SpuDomainImpl implements SpuDomain {
         log.info("[goods][spu] 商品创建完成 spuId={} accountId={} skuCount={}",
                 spuId, spu.getAccountId(), skuDTOList.size());
         return spuId;
+    }
+
+    /**
+     * 保存 SPU; 自动生成编码撞唯一索引时重新生成并重试
+     *
+     * <p>MySQL 唯一键冲突只回滚当前语句, 事务仍可继续; 外部渠道自带编码不重生成。</p>
+     *
+     * @param spu      待保存 SPU
+     * @param autoCode 编码是否由后端自动生成
+     * @return SPU 主键
+     */
+    private Long saveSpuWithCodeRetry(SpuDTO spu, boolean autoCode) {
+        for (int attempt = 1; ; attempt++) {
+            try {
+                return spuRepository.spuSave(spu);
+            } catch (DuplicateKeyException e) {
+                if (!autoCode || attempt >= SPU_CODE_SAVE_RETRY_MAX) {
+                    throw e;
+                }
+                String conflictCode = spu.getCode();
+                spu.setCode(BusinessCodeUtil.generate(BusinessType.SPU));
+                log.warn("[goods][spu] 商品编码冲突, 重新生成 code={} retryCode={} attempt={}",
+                        conflictCode, spu.getCode(), attempt);
+            }
+        }
     }
 
     /**
@@ -954,7 +987,7 @@ public class SpuDomainImpl implements SpuDomain {
     /**
      * 绑定 SKU 的 spuId 与编码
      *
-     * <p>skuCode = spuCode + "-" + 两位序号, 保证与所属 SPU 可视关联</p>
+     * <p>skuCode = spuCode + "-" + 三位序号, 保证与所属 SPU 可视关联</p>
      *
      * @param skuDTOList SKU 列表
      * @param spuId      SPU 主键

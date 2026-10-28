@@ -14,6 +14,7 @@ import org.dromara.autotable.annotation.ColumnType;
 import org.dromara.autotable.annotation.Index;
 import org.dromara.autotable.annotation.mysql.MysqlTypeConstant;
 import org.dromara.mpe.autofill.annotation.JsonSerializable;
+import org.dromara.mpe.autotable.annotation.UniqueIndex;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -97,6 +98,7 @@ public class SpuDO extends BaseDO {
 	/**
 	 * 编码
 	 */
+	@UniqueIndex(name = "uk_spu_code")
 	private String code;
 	/**
 	 * 市场价

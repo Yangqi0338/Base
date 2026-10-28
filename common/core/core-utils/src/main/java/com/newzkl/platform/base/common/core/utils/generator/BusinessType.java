@@ -20,7 +20,7 @@ public enum BusinessType {
     /* 席位 */
     SEAT_PACKAGE("SEP", "席位套餐"),
     /* 商品 */
-    SPU("S", "商品"),
+    SPU("P", "商品", new DateTimeGenerator("yyMMddHHmm", 2)),
     SKU("", "SKU", new AppendGenerator()),
     /* 订单 */
     ORDER("O", "普通订单", new DateTimeGenerator()),
