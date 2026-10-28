@@ -223,7 +223,6 @@ public class VideoDomainImpl implements VideoDomain {
             }
         });
         fillFollowStatusForRecommend(recommendList);
-        fillInteractionSummaryForRecommend(recommendList);
         fillActionCountForRecommend(recommendList);
         return recommendList;
     }
@@ -324,25 +323,6 @@ public class VideoDomainImpl implements VideoDomain {
         }
         Map<Long, VideoInteractionSummaryRes> summaryMap = loadVideoInteractionSummary(records.stream()
                 .map(VideoRes::getId)
-                .filter(Objects::nonNull)
-                .distinct()
-                .collect(Collectors.toList()));
-        records.forEach(video -> {
-            VideoInteractionSummaryRes summary = summaryMap.get(video.getId());
-            video.setLikeNum(summary == null ? 0 : summary.getLikeNum());
-            video.setShareNum(summary == null ? 0 : summary.getShareNum());
-        });
-    }
-
-    /**
-     * 填充推荐视频点赞数与分享数
-     */
-    private void fillInteractionSummaryForRecommend(List<RecommendVideoVO> records) {
-        if (CollUtil.isEmpty(records)) {
-            return;
-        }
-        Map<Long, VideoInteractionSummaryRes> summaryMap = loadVideoInteractionSummary(records.stream()
-                .map(RecommendVideoVO::getId)
                 .filter(Objects::nonNull)
                 .distinct()
                 .collect(Collectors.toList()));
