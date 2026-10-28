@@ -25,7 +25,6 @@ public interface RecommendRepository {
      */
     void batchSave(List<RecommendGoodsDTO> recommendList);
 
-    List<RecommendGoodsDTO> listByStoreAndType(Long storeId, RecommendEnum.Type type);
     /**
      * 删除某推荐位类型下全部门店商品
      *

@@ -7,9 +7,7 @@ import com.newzkl.platform.base.biz.goods.facade.ISpuFacade;
 import com.newzkl.platform.base.biz.goods.facade.model.SkuQuery;
 import com.newzkl.platform.base.biz.goods.facade.model.SpuCursorRpcQuery;
 import com.newzkl.platform.base.biz.goods.facade.model.SpuIdRpcQuery;
-import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SkuSaleAttributeVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SkuVO;
-import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuAttributeVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuVO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
@@ -20,7 +18,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.function.Function;
 
 /**
  * 商品 facade 的本域实现
@@ -42,12 +39,7 @@ public class SpuProvider implements ISpuFacade {
         com.newzkl.platform.base.biz.goods.rpc.model.spu.SkuQuery transfer = TransferUtils.transfer(skuQuery, com.newzkl.platform.base.biz.goods.rpc.model.spu.SkuQuery.class);
         transfer.resetQueryList();
         List<SkuVO> skuVOList = spuDomain.skuVOList(transfer);
-        return TransferUtils.transfers(skuVOList, new Function<SkuVO, ApiSkuVO>() {
-            @Override
-            public ApiSkuVO apply(SkuVO skuVO) {
-                return skuVO2SkuApiVO(skuVO);
-            }
-        });
+        return TransferUtils.transfers(skuVOList, this::skuVO2SkuApiVO);
     }
 
     @Override

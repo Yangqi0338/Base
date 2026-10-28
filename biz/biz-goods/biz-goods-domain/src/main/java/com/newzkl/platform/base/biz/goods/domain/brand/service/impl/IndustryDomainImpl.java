@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.goods.domain.brand.service.impl;
 
-import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.domain.brand.repository.IndustryRepository;
 import com.newzkl.platform.base.biz.goods.domain.brand.service.IndustryDomain;
@@ -8,6 +7,7 @@ import com.newzkl.platform.base.biz.goods.model.goods.query.brand.IndustryPageQu
 import com.newzkl.platform.base.biz.goods.model.goods.req.brand.IndustryReq;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.IndustryVO;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -17,6 +17,7 @@ import java.util.List;
  *
  * @author fang
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class IndustryDomainImpl implements IndustryDomain {

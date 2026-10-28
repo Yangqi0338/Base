@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.goods.infrastructure.adapt.repository;
 
-import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.domain.brand.repository.IndustryRepository;
 import com.newzkl.platform.base.biz.goods.infrastructure.dao.IndustryDAO;
@@ -14,9 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 /**
  * 行业仓储实现
  *
@@ -54,13 +51,6 @@ public class IndustryRepositoryImpl extends RepositorySupport implements Industr
         return TransferUtils.transfer(industryDAO.selectById(id), IndustryVO.class);
     }
 
-    @Override
-    public List<String> categoryIdListById(List<Long> industryIdList) {
-        if (CollUtil.isEmpty(industryIdList)) {
-            return new ArrayList<>();
-        }
-        return listByIds2OneField(industryDAO, industryIdList, IndustryDO::getCategoryIdList);
-    }
     @Override
     public Page<IndustryVO> queryPage(IndustryPageQuery industryQuery) {
         Page<IndustryDO> page = industryDAO.selectPage(RepositorySupport.page(industryQuery),

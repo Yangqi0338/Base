@@ -73,6 +73,20 @@ public class OrderPayRepositoryImpl extends RepositorySupport implements OrderPa
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void resetPayPending(String tradeNo) {
+        if (tradeNo == null) {
+            return;
+        }
+        PaymentQuery query = new PaymentQuery();
+        query.setTradeNo(tradeNo);
+        paymentDAO.update(null, paymentDAO.getLw(query)
+                .toUpdate()
+                .set(PaymentDO::getPayState, PaymentEnum.PayState.PENDING)
+                .set(PaymentDO::getUpdateTime, LocalDateTime.now()));
+    }
+
+    @Override
     public TradeOrderInfoRes tradeOrderQuery(String tradeNo) {
         PaymentQuery query = new PaymentQuery();
         query.setTradeNo(tradeNo);
@@ -102,5 +116,31 @@ public class OrderPayRepositoryImpl extends RepositorySupport implements OrderPa
         query.setOrderByIdDesc(true);
         Page<PaymentDO> pageList = paymentDAO.selectPage(RepositorySupport.page(query), paymentDAO.getLw(query));
         return TransferUtils.transferPage(pageList, PaymentVO.class);
+    }
+
+    @Override
+    public List<PaymentVO> listTimeoutPending(LocalDateTime updateTimeBefore, int limit) {
+        PaymentQuery query = new PaymentQuery();
+        query.setPayState(PaymentEnum.PayState.PENDING);
+        Page<PaymentDO> page = paymentDAO.selectPage(new Page<>(1, Math.max(limit, 1)),
+                paymentDAO.getLw(query)
+                        .lt(PaymentDO::getUpdateTime, updateTimeBefore)
+                        .orderByAsc(PaymentDO::getUpdateTime));
+        return TransferUtils.transfers(page.getRecords(), PaymentVO.class);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean closePending(String tradeNo) {
+        if (tradeNo == null) {
+            return false;
+        }
+        PaymentQuery query = new PaymentQuery();
+        query.setTradeNo(tradeNo);
+        query.setPayState(PaymentEnum.PayState.PENDING);
+        return paymentDAO.update(null, paymentDAO.getLw(query)
+                .toUpdate()
+                .set(PaymentDO::getPayState, PaymentEnum.PayState.CLOSED)
+                .set(PaymentDO::getUpdateTime, LocalDateTime.now())) > 0;
     }
 }

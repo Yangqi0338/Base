@@ -6,6 +6,7 @@ import com.newzkl.platform.base.biz.store.facade.StoreFacade;
 import com.newzkl.platform.base.biz.store.facade.model.StoreBatchRpcQuery;
 import com.newzkl.platform.base.biz.store.facade.model.StoreInfoRpcVO;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.Collection;
@@ -21,6 +22,7 @@ import java.util.stream.Collectors;
  * <p>经 {@link StoreFacade} 调 biz-store 门店能力。Base 当前为单体, facade 实现与本类
  * 同上下文, 直接按接口注入即可; 将来拆服务时改为远程 consumer, 本类与领域层零改动</p>
  */
+@Slf4j
 @Component("goodsStoreApi")
 public class StoreApiImpl implements StoreApi {
 

@@ -6,6 +6,7 @@ import com.newzkl.platform.base.biz.account.facade.model.ChannelOutVO;
 import com.newzkl.platform.base.biz.account.facade.model.ChannelRpcQuery;
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.ChannelApi;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.Collections;
@@ -20,6 +21,7 @@ import java.util.Objects;
  * <p>经 {@link ChannelFacade} 调 biz-account 渠道能力。Base 当前为单体, facade 实现与本类
  * 同上下文, 直接按接口注入即可; 将来拆服务时改为远程 consumer, 本类与领域层零改动</p>
  */
+@Slf4j
 @Component("goodsChannelApi")
 public class ChannelApiImpl implements ChannelApi {
 

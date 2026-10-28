@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.account.model.pack.query;
 
 import cn.hutool.core.collection.CollUtil;
+import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
 import com.newzkl.platform.base.common.ddd.model.query.PageQuery;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -15,28 +16,13 @@ import java.util.List;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class PackOrderQuery extends PageQuery {
-
-    /**
-     * 订单ID
-     */
-    private Long id;
-
-    /**
-     * ID集合
-     */
-    private List<Long> idList;
+public class PackOrderQuery extends BizPageQuery {
 
     /**
      * 订单状态
      * @ext (0,新订单),(2,待支付),(4,待发货),(6,已发货),(8,已收货),(10,已完成),(-1,已关闭)
      */
     private Integer state;
-
-    /**
-     * 下单账号ID
-     */
-    private Long accountId;
 
     /**
      * 礼包商品ID
@@ -48,23 +34,4 @@ public class PackOrderQuery extends PageQuery {
      * @ext 角色 ID
      */
     private Integer packType;
-
-    /**
-     * 创建时间小于..
-     */
-    private LocalDateTime createTimeLess;
-
-    /**
-     * 创建时间大于..
-     */
-    private LocalDateTime createTimeGreater;
-
-    /**
-     * 构造：未传排序字段时默认按 create_time 倒序
-     */
-    public PackOrderQuery() {
-        if (CollUtil.isEmpty(super.getSortField())) {
-            super.addDescSortField("create_time");
-        }
-    }
 }

@@ -7,6 +7,7 @@ import com.newzkl.platform.base.biz.goods.domain.adapt.api.AccountBriefApi;
 import com.newzkl.platform.base.common.ddd.facade.AccountGroupVO;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.Collections;
@@ -21,6 +22,7 @@ import java.util.Map;
  *
  * @author guozr
  */
+@Slf4j
 @Component("goodsAccountBriefApi")
 public class AccountBriefApiImpl implements AccountBriefApi {
 

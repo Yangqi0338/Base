@@ -11,8 +11,8 @@ import com.newzkl.platform.base.biz.goods.model.goods.req.report.ReportReq;
 import com.newzkl.platform.base.biz.goods.model.goods.res.report.ReportRes;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.report.ReportVO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +23,7 @@ import java.util.List;
  *
  * @author kc
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ReportDomainImpl implements ReportDomain {
@@ -41,8 +42,9 @@ public class ReportDomainImpl implements ReportDomain {
 
     @Override
     public Long add(ReportReq req) {
-        return repository.insert(assembler.req2VO(req));
+        Long id = repository.insert(assembler.req2VO(req));
         log.info("[goods][report] 报告新增完成 reportId={} name={}", id, req.getName());
+        return id;
     }
 
     @Override

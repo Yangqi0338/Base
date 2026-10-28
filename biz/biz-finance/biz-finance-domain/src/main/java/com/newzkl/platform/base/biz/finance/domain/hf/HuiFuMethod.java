@@ -84,6 +84,14 @@ public class HuiFuMethod {
      * 汇付交易状态: 失败
      */
     public static final String TRANS_STAT_FAIL = "F";
+    /**
+     * 汇付交易状态: 处理中
+     */
+    public static final String TRANS_STAT_PROCESSING = "P";
+    /**
+     * 汇付交易状态: 初始
+     */
+    public static final String TRANS_STAT_INIT = "I";
     private static HuiFuApi api;
 
     /**
@@ -203,7 +211,12 @@ public class HuiFuMethod {
     public static HuiFuPayStateRes payState(HuiFuPayStateReq request) {
         log.info("请求原始数据:{}", JSONUtil.toJsonStr(request));
         PayStateReq req = new PayStateReq();
-        req.setOrg_hf_seq_id(request.getHuifuTradeNo());
+        if (StrUtil.isNotBlank(request.getHuifuTradeNo())) {
+            req.setOrg_hf_seq_id(request.getHuifuTradeNo());
+        } else {
+            req.setOrg_req_seq_id(request.getReqSeqId());
+            req.setOrg_req_date(request.getReqDate());
+        }
         PayStateRes res = api.payState(req);
         // 转化业务类
         return buildRes(res, HuiFuPayStateRes.class);

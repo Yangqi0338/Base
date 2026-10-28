@@ -12,9 +12,12 @@ import com.newzkl.platform.base.biz.finance.domain.hf.HuiFuMethod;
 import com.newzkl.platform.base.biz.finance.domain.pay.service.PaymentDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
 import com.newzkl.platform.base.biz.finance.model.pay.req.huifu.HuiFuPayReq;
+import com.newzkl.platform.base.biz.finance.model.pay.req.huifu.HuiFuPayStateReq;
 import com.newzkl.platform.base.biz.finance.model.pay.res.*;
 import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuPayRes;
 import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuPayNotifyRes;
+import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuPayStateRes;
+import com.newzkl.platform.base.biz.finance.model.pay.vo.PaymentVO;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.ChannelPurchaseGoodsSeatReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseGoodsSeatReq;
@@ -39,6 +42,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
@@ -61,6 +67,11 @@ public class CashPayServiceImpl implements CashPayService {
      * 支付结果缓存过期分钟数
      */
     private static final long PAY_CACHE_EXPIRE_MINUTES = 60L;
+
+    /**
+     * 支付单超时关闭单轮最大条数
+     */
+    private static final int TIMEOUT_CLOSE_BATCH_SIZE = 200;
     private final PaymentDomain orderPayService;
     private final AccountPurseDomain accountPurseService;
     private final AccountPurseConfigDomain accountPurseConfigDomain;
@@ -183,32 +194,64 @@ public class CashPayServiceImpl implements CashPayService {
 
             RedisUtil.set(StrUtil.format(CacheKey.PAYMENT_STATE, consumeType.getCode(), tradeNo),
                     1L, PAY_STATE_EXPIRE_MINUTES, TimeUnit.MINUTES);
+        } else {
+            logUnmatchedPayCallback(tradeNo, thirdOrderNo);
         }
     }
 
+    /**
+     * 记录未命中待支付状态的支付成功回调, 关闭后的迟到回调转人工核查
+     *
+     * @param tradeNo      支付单号
+     * @param thirdOrderNo 三方交易号
+     */
+    private void logUnmatchedPayCallback(String tradeNo, String thirdOrderNo) {
+        TradeOrderInfoRes payment = orderPayService.tradeOrderQuery(tradeNo);
+        if (payment == null) {
+            log.error("支付成功回调找不到支付单, 需人工核查: tradeNo={}, thirdOrderNo={}", tradeNo, thirdOrderNo);
+            return;
+        }
+        if (PaymentEnum.PayState.CLOSED == payment.getPayState()) {
+            log.error("支付单已超时关闭但收到支付成功回调, 需人工核查退款: tradeNo={}, thirdOrderNo={}, orderNo={}, payAmount={}",
+                    tradeNo, thirdOrderNo, payment.getOrderNo(), payment.getPayAmount());
+            return;
+        }
+        if (PaymentEnum.PayState.SUCCESS == payment.getPayState()) {
+            log.info("支付成功回调重复, 支付单已成功: tradeNo={}, thirdOrderNo={}", tradeNo, thirdOrderNo);
+            return;
+        }
+        log.warn("支付成功回调未命中待支付支付单: tradeNo={}, thirdOrderNo={}, payState={}",
+                tradeNo, thirdOrderNo, payment.getPayState());
+    }
+
     @Override
-//    @DistributedLock(key = "'orderPay:' + #req.tradeNo")
     @Transactional(rollbackFor = Exception.class)
     public HuiFuPayRes orderPay(OrderPayReq req) {
-        // 1、命中支付结果缓存则直接返回, 避免同一订单重复拉起三方支付
-//        HuiFuPayRes cached = RedisUtil.get(RedisEnum.Key.ORDER_PAY_CACHE_PRE.getCode(req.getOrderNo()));
-//        if (cached != null) {
-//            return cached;
-//        }
-        // 2、落库业务支付单; 收款方分账信息暂不启用, 传 null
+        // 1、落库业务支付单; 收款方分账信息暂不启用, 传 null
         String tradeNo = orderPayService.saveOrderPayRecord(req, null);
-        // 3、请求汇付聚合正扫
+        // 2、以新支付单号拉起汇付
+        return requestHuifuPay(req, tradeNo);
+    }
+
+    /**
+     * 以指定支付单号拉起汇付, 不新建支付单
+     *
+     * @param req     支付入参
+     * @param tradeNo 平台支付单号
+     * @return 汇付支付结果
+     */
+    private HuiFuPayRes requestHuifuPay(OrderPayReq req, String tradeNo) {
         HuiFuPayRes payRes = HuiFuMethod.pay(buildHuiFuPayReq(req, tradeNo));
         // 回填平台支付单号: 前端取 tradeNo、回调缓存键均依赖该字段
         payRes.setTradeNo(tradeNo);
-        // 4、三方受理成功则回填三方交易号
+        // 三方受理成功则回填三方交易号
         if (StrUtil.isNotBlank(payRes.getTripartiteNo())) {
             orderPayService.resetTripartiteTradeNo(tradeNo, payRes.getTripartiteNo());
         }
-        // 5、标记支付单待回调状态, 15 分钟过期
-        RedisUtil.set(StrUtil.format(CacheKey.PAYMENT_STATE, req.getConsumeType().getCode(), payRes.getTradeNo()),
+        // 标记支付单待回调状态, 15 分钟过期
+        RedisUtil.set(StrUtil.format(CacheKey.PAYMENT_STATE, req.getConsumeType().getCode(), tradeNo),
                 0L, PAY_STATE_EXPIRE_MINUTES, TimeUnit.MINUTES);
-        // 6、缓存三方支付结果
+        // 缓存三方支付结果
         RedisUtil.set(RedisEnum.Key.ORDER_PAY_CACHE_PRE.getCode(req.getOrderNo()), payRes, PAY_CACHE_EXPIRE_MINUTES, TimeUnit.MINUTES);
         return payRes;
     }
@@ -216,6 +259,7 @@ public class CashPayServiceImpl implements CashPayService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public HuiFuPayRes repay(String tradeNo) {
+        ThrowsException.isBlank(tradeNo, "支付单号不能为空");
         TradeOrderInfoRes payment = orderPayService.tradeOrderQuery(tradeNo);
         ThrowsException.isNull(payment, BaseErrorCode.PARAM, "支付单不存在");
         assertPaymentOwner(payment);
@@ -226,6 +270,9 @@ public class CashPayServiceImpl implements CashPayService {
                         && payType != PaymentEnum.PayType.ALIPAY,
                 BaseErrorCode.PARAM, "仅支持微信/微信网页/支付宝支付单重新发起");
         ThrowsException.isTrue(payment.getPayAmount() == null, BaseErrorCode.PARAM, "支付单金额为空");
+        ThrowsException.isTrue(payment.getConsumeType() == null, BaseErrorCode.PARAM, "支付单消费类型为空");
+        // 重置为待支付并刷新尝试时间, 避免重发后被超时任务立即关闭
+        orderPayService.resetPayPending(tradeNo);
 
         OrderPayReq req = new OrderPayReq();
         req.setOrderNo(payment.getOrderNo());
@@ -233,12 +280,80 @@ public class CashPayServiceImpl implements CashPayService {
         req.setOrderAmount(payment.getGoodsAmount() == null ? payment.getPayAmount() : payment.getGoodsAmount());
         req.setPayAmount(payment.getPayAmount());
         req.setOrderInfo(payment.getOrderInfo());
-        req.setGoodsInfo(payment.getConsumeType() == null ? "重新支付" : payment.getConsumeType().getValue());
+        req.setGoodsInfo(payment.getConsumeType().getValue());
         req.setAccountId(payment.getAccountId());
         req.setAccountName(payment.getAccountName());
         req.setIdentity(payment.getIdentity());
         req.setPayType(payType);
-        return orderPay(req);
+        // 复用原支付单号, 不新增支付单; 回调仍落原单
+        return requestHuifuPay(req, tradeNo);
+    }
+
+    @Override
+    public int closeTimeoutPayments(int timeoutMinutes) {
+        int minutes = Math.max(timeoutMinutes, 1);
+        LocalDateTime updateTimeBefore = LocalDateTime.now().minusMinutes(minutes);
+        List<PaymentVO> payments = orderPayService.listTimeoutPending(updateTimeBefore, TIMEOUT_CLOSE_BATCH_SIZE);
+        int closed = 0;
+        for (PaymentVO payment : payments) {
+            String tradeNo = payment.getTradeNo();
+            try {
+                HuiFuPayStateRes payState = queryHuifuPayState(payment);
+                if (payState == null) {
+                    continue;
+                }
+                String transStat = payState.getTransStat();
+                if (HuiFuMethod.TRANS_STAT_SUCCESS.equals(transStat)) {
+                    log.error("支付单超时但汇付已成功, 未关闭, 需人工核查: tradeNo={}, orderNo={}, payAmount={}",
+                            tradeNo, payment.getOrderNo(), payment.getPayAmount());
+                    continue;
+                }
+                if (HuiFuMethod.TRANS_STAT_PROCESSING.equals(transStat)) {
+                    log.info("支付单汇付处理中, 跳过关闭: tradeNo={}", tradeNo);
+                    continue;
+                }
+                if (!HuiFuMethod.TRANS_STAT_FAIL.equals(transStat) && !HuiFuMethod.TRANS_STAT_INIT.equals(transStat)) {
+                    log.warn("支付单汇付状态未知, 跳过关闭: tradeNo={}, transStat={}", tradeNo, transStat);
+                    continue;
+                }
+                if (orderPayService.closePending(tradeNo)) {
+                    closed++;
+                    log.info("支付单超时关闭: tradeNo={}, orderNo={}, transStat={}", tradeNo, payment.getOrderNo(), transStat);
+                }
+            } catch (Exception e) {
+                log.warn("支付单超时关闭异常, 跳过: tradeNo={}", tradeNo, e);
+            }
+        }
+        return closed;
+    }
+
+    /**
+     * 查询超时支付单的汇付状态
+     *
+     * @param payment 支付单
+     * @return 汇付状态; 查询失败或缺查询标识返回 null
+     */
+    private HuiFuPayStateRes queryHuifuPayState(PaymentVO payment) {
+        HuiFuPayStateReq req = new HuiFuPayStateReq();
+        if (StrUtil.isNotBlank(payment.getTripartiteTradeNo())) {
+            req.setHuifuTradeNo(payment.getTripartiteTradeNo());
+        } else if (StrUtil.isNotBlank(payment.getTradeNo()) && payment.getUpdateTime() != null) {
+            req.setReqSeqId(payment.getTradeNo());
+            req.setReqDate(payment.getUpdateTime().format(DateTimeFormatter.BASIC_ISO_DATE));
+        } else if (StrUtil.isNotBlank(payment.getTradeNo()) && payment.getCreateTime() != null) {
+            req.setReqSeqId(payment.getTradeNo());
+            req.setReqDate(payment.getCreateTime().format(DateTimeFormatter.BASIC_ISO_DATE));
+        } else {
+            log.warn("支付单缺少汇付查询标识, 跳过关闭: tradeNo={}", payment.getTradeNo());
+            return null;
+        }
+        HuiFuPayStateRes res = HuiFuMethod.payState(req);
+        if (res == null || !res.isSuccess()) {
+            log.warn("支付单汇付查询失败, 跳过关闭: tradeNo={}, respCode={}, respDesc={}", payment.getTradeNo(),
+                    res == null ? null : res.getRespCode(), res == null ? null : res.getRespDesc());
+            return null;
+        }
+        return res;
     }
 
     /**

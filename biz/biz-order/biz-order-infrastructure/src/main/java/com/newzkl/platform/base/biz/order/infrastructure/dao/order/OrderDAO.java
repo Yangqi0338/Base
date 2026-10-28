@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.order.infrastructure.dao.order;
 
 
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.AbstractWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.toolkit.Constants;
@@ -61,7 +62,14 @@ public interface OrderDAO extends BaseMapper<OrderDO> {
                 .notEmptyIn(OrderDO::getOrderState, orderQuery.getOrderStateList())
                 .notEmptyEq(OrderDO::getShowDelFlag, orderQuery.getShowDelFlag())
                 .between(OrderDO::getCreateTime, orderQuery.getCreateTime())
+                .between(OrderDO::getPayTime, orderQuery.getPayTime())
+                .jsonLike(OrderDO::getSpuInfoList, "name", true, StrUtil.trim(orderQuery.getSpuName()))
                 ;
+        // channelType 在快照里是数字, JSON_SEARCH 只搜字符串, 故用 JSON_CONTAINS 等值匹配
+        if (orderQuery.getSpuChannelType() != null) {
+            wrapper.apply("JSON_CONTAINS(spu_info_list, JSON_OBJECT('channelType', {0}))",
+                    orderQuery.getSpuChannelType().getCode());
+        }
         return wrapper;
     }
 }

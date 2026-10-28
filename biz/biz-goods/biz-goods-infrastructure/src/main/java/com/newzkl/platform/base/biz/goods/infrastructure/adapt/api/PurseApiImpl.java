@@ -7,6 +7,7 @@ import com.newzkl.platform.base.common.ddd.facade.AccountPurseRpcQuery;
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.PurseApi;
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.PurseAmountRes;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -18,6 +19,7 @@ import java.util.List;
  *
  * @author KC
  */
+@Slf4j
 @Component("goodsPurseApi")
 public class PurseApiImpl implements PurseApi {
 
@@ -27,8 +29,13 @@ public class PurseApiImpl implements PurseApi {
     @Override
     public List<PurseAmountRes> queryPurse(AccountPurseRpcQuery req) {
         List<PurseBalanceRpcVO> purseBalanceRpcVOS = purseFacade.queryAccountPurse(req);
-        return TransferUtils.transfers(purseBalanceRpcVOS, PurseAmountRes.class);
+        List<PurseAmountRes> result = TransferUtils.transfers(purseBalanceRpcVOS, PurseAmountRes.class);
+        int accountCount = req == null || req.getAccountIdList() == null ? 0 : req.getAccountIdList().size();
+        if (result == null || result.isEmpty()) {
             log.warn("[goods][purse] 钱包余额查询为空 accountCount={}", accountCount);
+        } else {
             log.debug("[goods][purse] 钱包余额查询完成 accountCount={} count={}", accountCount, result.size());
+        }
+        return result;
     }
 }

@@ -144,14 +144,13 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
     }
 
     @Override
-    public void delGoods(Long goodsId, Long storeId) {
+    public int delGoods(Long goodsId, Long storeId) {
         StoreGoodsQuery query = new StoreGoodsQuery();
-        query.setStateList(List.of(StoreGoodsEnum.State.UNLISTED, StoreGoodsEnum.State.PENDING_LISTING));
+        query.setStateNot(StoreGoodsEnum.State.LISTED);
         query.setStoreId(storeId);
         query.setSpuId(goodsId);
-        query.setSellNum(0);
 
-        storeGoodsDAO.delete(storeGoodsDAO.getLw(query));
+        return storeGoodsDAO.delete(storeGoodsDAO.getLw(query));
     }
 
     @Override
@@ -178,10 +177,10 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
         }
         StoreGoodsQuery query = new StoreGoodsQuery();
         query.setDataType(StoreGoodsEnum.Type.SPU);
-        query.setStateList(List.of(StoreGoodsEnum.State.UNLISTED, StoreGoodsEnum.State.PENDING_LISTING));
+        query.setState(StoreGoodsEnum.State.LISTED);
         query.setStoreId(storeId);
         query.setGoodsIds(uniqueGoodsIdList);
-        query.setSellNum(0);
+
         return storeGoodsDAO.selectCount(storeGoodsDAO.getLw(query));
     }
 

@@ -1,7 +1,6 @@
 package com.newzkl.platform.base.biz.goods.application.goods.service.spu;
 
 
-import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuVO;
 
 /**
@@ -10,7 +9,6 @@ import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuVO;
  * @date 2023/11/317:50
  */
 public interface SpuService {
-    void outGoodsSync(SpuDTO spuDTO);
     /**
      * 货盘选择商品
      */

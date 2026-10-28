@@ -4,6 +4,7 @@ import com.newzkl.platform.base.biz.goods.domain.adapt.api.DictApi;
 import com.newzkl.platform.base.biz.sys.facade.IDictFacade;
 import com.newzkl.platform.base.biz.sys.facade.model.DictRpcQuery;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Component;
  *
  * @author KC
  */
+@Slf4j
 @Component("goodsDictApi")
 public class DictApiImpl implements DictApi {
 
@@ -21,7 +23,10 @@ public class DictApiImpl implements DictApi {
 
     @Override
     public String get(Long code) {
-        return dictFacade.get(DictRpcQuery.of(code));
+        String value = dictFacade.get(DictRpcQuery.of(code));
+        if (value == null || value.isBlank()) {
             log.warn("[goods][dict] 字典项为空 code={}", code);
+        }
+        return value;
     }
 }

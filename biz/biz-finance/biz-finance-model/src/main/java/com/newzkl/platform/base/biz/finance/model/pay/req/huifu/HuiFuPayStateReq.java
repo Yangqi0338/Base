@@ -16,4 +16,14 @@ public class HuiFuPayStateReq {
      */
     private String huifuTradeNo;
 
+    /**
+     * 原交易请求流水号 (平台支付单号)
+     */
+    private String reqSeqId;
+
+    /**
+     * 原交易请求日期 yyyyMMdd
+     */
+    private String reqDate;
+
 }

@@ -63,7 +63,7 @@ public class PaymentVO extends BaseRes {
     private String payInfo;
 
     /**
-     * 支付状态 ，0，待支付，1，支付成功，2，支付失败
+     * 支付状态: 0待支付, 1支付成功, 2支付失败, 3已关闭
      */
     private PaymentEnum.PayState payState;
 

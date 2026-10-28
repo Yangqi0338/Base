@@ -11,7 +11,6 @@ import com.newzkl.platform.base.biz.goods.infrastructure.support.AbstractLayerCa
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
-import java.util.List;
 /**
  * 分类
  *
@@ -45,10 +44,4 @@ public class SpuCategoryRepositoryImpl
         return SpuCategoryVO.class;
     }
 
-    @Override
-    protected SpuCategoryQuery createSubDeleteQuery(List<Long> idList) {
-        SpuCategoryQuery query = new SpuCategoryQuery();
-        query.setPidList(idList);
-        return query;
-    }
 }

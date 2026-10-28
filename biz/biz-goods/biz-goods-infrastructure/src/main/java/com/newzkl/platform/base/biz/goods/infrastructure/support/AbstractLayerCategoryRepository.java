@@ -4,7 +4,6 @@ import com.newzkl.platform.base.biz.goods.infrastructure.support.CategoryLayerDO
 import com.newzkl.platform.base.biz.goods.model.biz.req.CategoryReq;
 import com.newzkl.platform.base.biz.goods.model.biz.req.query.CategoryQuery;
 
-import java.util.List;
 /**
  * 层级分类 Repository 抽象基类
  * <p>
@@ -34,12 +33,4 @@ public abstract class AbstractLayerCategoryRepository<T extends CategoryLayerDO,
         getMapper().insert(categoryDO);
     }
 
-    public void categorySubDelete(List<Long> idList) {
-        if (idList == null || idList.isEmpty()) {
-            return;
-        }
-        Q query = createSubDeleteQuery(idList);
-        getMapper().delete(getLw(query));
-    }
-    protected abstract Q createSubDeleteQuery(List<Long> idList);
 }

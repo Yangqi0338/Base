@@ -33,7 +33,6 @@ import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.*;
 import com.newzkl.platform.base.biz.goods.rpc.model.spu.SkuQuery;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.properties.SysProperties;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
@@ -206,7 +205,7 @@ public class SpuDomainImpl implements SpuDomain {
         SpuDTO spu = spuRepository.detail(spuDTO.getId());
         ThrowsException.isTrue(spu == null || !CollUtil.newArrayList(SpuEnum.State.STORE, SpuEnum.State.INIT).contains(spu.getState()), SpuErrorCode.NOT_EXIST_OR_STATE_ERROR);
         // 仓库中商品直接编辑: 复用 spuUpdate 差异化更新, 不删主表重插, 保住 spuId/skuId 与已有关联数据
-        spuUpdate(spuDTO);
+        SpuUpdateRes result = spuUpdate(spuDTO);
         log.info("[goods][spu] 商品编辑完成 spuId={} addSku={} deleteSku={} updateSku={}",
                 spuDTO.getId(), result.getAddSkuIdList().size(), result.getDeleteSkuIdList().size(),
                 result.getUpdateSkuIdList().size());
@@ -412,10 +411,10 @@ public class SpuDomainImpl implements SpuDomain {
         SpuEnum.State targetState;
         if (CommonEnum.YesOrNo.YES == enable) {
             targetState = SpuEnum.State.SALE;
-        }else if (SecurityUtils.getClient() == AccountEnum.Client.ADMIN) {
+        } else if (SecurityUtils.getClient() == AccountEnum.Client.ADMIN) {
             // 平台侧下架与供应商自行下架语义分离, 避免渠道商误判可售状态
             targetState = SpuEnum.State.PLATFORM_DOWN;
-        }else {
+        } else {
             targetState = SpuEnum.State.DOWN;
         }
         SpuQuery spuQuery = new SpuQuery();
@@ -687,10 +686,6 @@ public class SpuDomainImpl implements SpuDomain {
         return TransferUtils.transferPage(spuRepository.querySpuPage(spuQuery), SpuAuditRes.class);
     }
 
-    @Override
-    public Page<SkuVO> querySkuPage(SkuQuery skuQuery) {
-        return TransferUtils.transferPage(spuRepository.querySkuPage(skuQuery), SkuVO.class);
-    }
     @Override
     public SpuVO voByQuery(SpuQuery spuQuery) {
         return TransferUtils.transfer(spuRepository.detail(spuQuery), SpuVO.class);

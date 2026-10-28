@@ -62,6 +62,11 @@ public class RefundQuery extends BizPageQuery {
      */
     private Long memberId;
     /**
+     * C端ID集合
+     * @ext 昵称模糊查询先经账号域转成 ID 集合, 与单值 memberId 取交集
+     */
+    private List<Long> memberIdList;
+    /**
      * 状态变化时间小于
      */
     private LocalDateTime stateTimeLess;

@@ -86,7 +86,7 @@ public interface StoreGoodsRepository {
 
     void batchSave(List<StoreGoodsDTO> storeGoodsList);
 
-    void delGoods(Long goodsId,Long accountId);
+    int delGoods(Long goodsId,Long accountId);
 
     /**
      * 按铺货记录主键查商品ID

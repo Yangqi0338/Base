@@ -8,7 +8,6 @@ import com.newzkl.platform.base.biz.goods.domain.spu.service.SpuDomain;
 import com.newzkl.platform.base.biz.goods.model.assembler.SpuAssembler;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuVO;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.ddd.model.constant.SpuErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import lombok.RequiredArgsConstructor;
@@ -33,11 +32,6 @@ public class SpuServiceImpl implements SpuService {
     private final GoodsQueryService goodsQueryService;
     private final SpuAssembler spuAssembler;
 
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public void outGoodsSync(SpuDTO spuDTO) {
-        spuDomain.spuCreate(spuDTO);
-    }
     /**
      * 货盘选择商品
      *
@@ -55,8 +49,9 @@ public class SpuServiceImpl implements SpuService {
         ThrowsException.isTrue(existsSpuId != null, SpuErrorCode.EXISTS);
         SpuDTO spuDTO = spuAssembler.vo2DTO(spuVO);
         spuDTO.setIdentity(AccountEnum.Identity.PLATFORM);
-        return spuDomain.spuPreSave(spuDTO);
+        Long spuId = spuDomain.spuPreSave(spuDTO);
         log.info("[goods][spu] 货盘选品完成 spuId={} outSpuId={}", spuId, spuVO.getOutSpuId());
+        return spuId;
     }
 
     @Override

@@ -9,7 +9,6 @@ import com.newzkl.platform.base.biz.goods.model.goods.res.spu.SpuAuditRes;
 import com.newzkl.platform.base.biz.goods.model.goods.res.spu.SpuUpdateRes;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.SpuCategoryVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SkuVO;
-import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuAttributeVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuVO;
 import com.newzkl.platform.base.biz.goods.rpc.model.spu.SkuQuery;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
@@ -135,7 +134,6 @@ public interface SpuDomain {
      */
     Page<SpuAuditRes> spuAuditPage(SpuQuery spuQuery);
 
-    Page<SkuVO> querySkuPage(SkuQuery skuQuery);
     /**
      * spu批量删除
      */

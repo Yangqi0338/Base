@@ -21,7 +21,6 @@ public interface IndustryRepository {
 
     IndustryVO industry(Long id);
 
-    List<String> categoryIdListById(List<Long> industryIdList);
     Page<IndustryVO> queryPage(IndustryPageQuery industryQuery);
 
 }

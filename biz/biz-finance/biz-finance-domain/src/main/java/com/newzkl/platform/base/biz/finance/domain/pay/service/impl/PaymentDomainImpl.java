@@ -15,6 +15,7 @@ import com.newzkl.platform.base.biz.finance.model.pay.vo.PaymentVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -51,6 +52,11 @@ public class PaymentDomainImpl implements PaymentDomain {
     }
 
     @Override
+    public void resetPayPending(String tradeNo) {
+        orderPayRepository.resetPayPending(tradeNo);
+    }
+
+    @Override
     public TradeOrderInfoRes tradeOrderQuery(String tradeNo) {
         return orderPayRepository.tradeOrderQuery(tradeNo);
     }
@@ -63,5 +69,15 @@ public class PaymentDomainImpl implements PaymentDomain {
     @Override
     public Page<PaymentVO> tradeOrderQuery(PaymentQuery query) {
         return orderPayRepository.tradeOrderQuery(query);
+    }
+
+    @Override
+    public List<PaymentVO> listTimeoutPending(LocalDateTime updateTimeBefore, int limit) {
+        return orderPayRepository.listTimeoutPending(updateTimeBefore, limit);
+    }
+
+    @Override
+    public boolean closePending(String tradeNo) {
+        return orderPayRepository.closePending(tradeNo);
     }
 }

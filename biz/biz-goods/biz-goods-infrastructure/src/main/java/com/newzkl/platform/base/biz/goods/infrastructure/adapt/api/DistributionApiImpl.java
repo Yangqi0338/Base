@@ -8,6 +8,7 @@ import com.newzkl.platform.base.biz.store.facade.model.DistributedGoodsRpcQuery;
 import com.newzkl.platform.base.biz.store.facade.model.UpDownReq;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
@@ -19,6 +20,7 @@ import java.util.Map;
  *
  * @author KC
  */
+@Slf4j
 @Service
 public class DistributionApiImpl implements DistributionApi {
 
@@ -51,18 +53,22 @@ public class DistributionApiImpl implements DistributionApi {
 
     @Override
     public List<Long> getDistributedGoodsIdList(Long channelId) {
-        return storeGoodsFacade.getDistributedGoodsIdList(DistributedGoodsRpcQuery.of(channelId));
+        List<Long> goodsIdList = storeGoodsFacade.getDistributedGoodsIdList(DistributedGoodsRpcQuery.of(channelId));
         log.debug("[goods][distribution] 渠道商铺货商品查询完成 channelId={} count={}",
                 channelId, goodsIdList == null ? 0 : goodsIdList.size());
+        return goodsIdList;
     }
 
     @Override
     public Map<Long, Integer> channelSpuSellNum(Long channelId, List<Long> spuIds) {
         Map<Long, Integer> sellNumMap = storeGoodsFacade.queryChannelSpuSellNum(
                 ChannelGoodsRpcQuery.of(channelId, spuIds));
-        return sellNumMap == null ? new HashMap<>() : sellNumMap;
+        if (sellNumMap == null) {
             log.warn("[goods][distribution] 渠道商品销量为空 channelId={} spuCount={}",
                     channelId, spuIds == null ? 0 : spuIds.size());
+            return new HashMap<>();
+        }
         log.debug("[goods][distribution] 渠道商品销量查询完成 channelId={} count={}", channelId, sellNumMap.size());
+        return sellNumMap;
     }
 }

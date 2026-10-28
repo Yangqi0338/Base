@@ -8,6 +8,7 @@ import com.newzkl.platform.base.biz.finance.model.pay.res.TradeOrderInfoRes;
 import com.newzkl.platform.base.biz.finance.model.pay.vo.OrderPayeeInfoVO;
 import com.newzkl.platform.base.biz.finance.model.pay.vo.PaymentVO;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -46,6 +47,16 @@ public interface PaymentDomain {
     void resetTripartiteTradeNo(String tradeNo, String tripartiteTradeNo);
 
     /**
+     * 将支付单重置为待支付并刷新最后更新时间
+     *
+     * <p>重新拉起三方支付前调用, 使失败单的回调仍能按待支付状态命中,
+     * 并让超时任务按本次尝试重新计时。</p>
+     *
+     * @param tradeNo 支付单号
+     */
+    void resetPayPending(String tradeNo);
+
+    /**
      * 交易单信息查询
      *
      * @param tradeNo
@@ -67,4 +78,21 @@ public interface PaymentDomain {
      * @return 支付记录分页
      */
     Page<PaymentVO> tradeOrderQuery(PaymentQuery query);
+
+    /**
+     * 查询最后更新时间早于指定时刻的待支付支付单
+     *
+     * @param updateTimeBefore 最后更新时间上限
+     * @param limit            单轮最大条数
+     * @return 待支付支付单
+     */
+    List<PaymentVO> listTimeoutPending(LocalDateTime updateTimeBefore, int limit);
+
+    /**
+     * 将待支付支付单关闭
+     *
+     * @param tradeNo 支付单号
+     * @return 命中并关闭返回 true
+     */
+    boolean closePending(String tradeNo);
 }

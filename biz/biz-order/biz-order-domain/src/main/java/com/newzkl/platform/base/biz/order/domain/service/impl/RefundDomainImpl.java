@@ -642,6 +642,15 @@ public class RefundDomainImpl implements RefundDomain {
 
     @Override
     public Page<RefundRes> refundPage(RefundQuery refundQuery) {
+        // 售后表无昵称列, 昵称模糊查询先经账号域转成会员ID集合; 查无会员直接空页
+        String nickname = StrUtil.trim(refundQuery.getNickname());
+        if (StrUtil.isNotBlank(nickname)) {
+            List<Long> memberIds = accountApi.queryMember(nickname);
+            if (CollUtil.isEmpty(memberIds)) {
+                return new Page<>();
+            }
+            refundQuery.setMemberIdList(memberIds);
+        }
         // 默认按创建时间倒序, 前端显式传 sortField 时不覆盖
         refundQuery.initSortField("create_time", true);
         Page<RefundDTO> refundVO = refundRepository.refundPage(refundQuery);

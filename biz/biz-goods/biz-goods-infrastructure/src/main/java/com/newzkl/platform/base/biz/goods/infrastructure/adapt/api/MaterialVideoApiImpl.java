@@ -7,6 +7,7 @@ import com.newzkl.platform.base.biz.goods.domain.adapt.api.MaterialVideoApi;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.video.MaterialVideoDTO;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -18,6 +19,7 @@ import java.util.List;
  *
  * @author KC
  */
+@Slf4j
 @Component
 public class MaterialVideoApiImpl implements MaterialVideoApi {
 
@@ -31,8 +33,12 @@ public class MaterialVideoApiImpl implements MaterialVideoApi {
         }
         MaterialSpuVideoRpcQuery query = new MaterialSpuVideoRpcQuery();
         query.setSpuId(spuId);
-        return TransferUtils.transfers(materialRelationFacade.listSpuVideos(query), MaterialVideoDTO::new);
+        List<MaterialVideoDTO> videoList = TransferUtils.transfers(
+                materialRelationFacade.listSpuVideos(query), MaterialVideoDTO::new);
+        if (videoList == null || videoList.isEmpty()) {
             log.debug("[goods][material-video] 商品无关联短视频 spuId={}", spuId);
+        }
+        return videoList;
     }
 
     @Override
@@ -42,8 +48,9 @@ public class MaterialVideoApiImpl implements MaterialVideoApi {
         }
         MaterialSpuIdsRpcQuery query = new MaterialSpuIdsRpcQuery();
         query.setSpuIdList(spuIds);
-        return materialRelationFacade.spuIdsWithVideos(query);
+        List<Long> result = materialRelationFacade.spuIdsWithVideos(query);
         log.debug("[goods][material-video] 批量查询短视频关联完成 spuCount={} hitCount={}",
                 spuIds.size(), result == null ? 0 : result.size());
+        return result;
     }
 }

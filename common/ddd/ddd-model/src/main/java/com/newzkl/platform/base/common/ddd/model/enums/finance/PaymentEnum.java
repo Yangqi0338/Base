@@ -25,6 +25,8 @@ public class PaymentEnum implements Serializable {
         PENDING(0,"待支付"),
         SUCCESS(1,"支付成功"),
         FAILED(2,"支付失败"),
+        /** 超时关闭 */
+        CLOSED(3,"已关闭"),
         ;
 
         @EnumValue

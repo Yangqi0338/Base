@@ -2,11 +2,7 @@ package com.newzkl.platform.base.biz.goods.domain.virtual.service.impl;
 
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
-import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
-import com.newzkl.platform.base.common.core.utils.generator.BusinessCodeUtil;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.biz.goods.model.goods.entity.SeatPackageDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.req.virtual.SeatPackageCreateReq;
 import com.newzkl.platform.base.biz.goods.model.goods.query.virtual.SeatPackageQuery;
@@ -16,11 +12,13 @@ import com.newzkl.platform.base.biz.goods.domain.virtual.repository.SeatPackageR
 import com.newzkl.platform.base.biz.goods.domain.virtual.service.SeatPackageDomain;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
  * 席位套餐
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class SeatPackageDomainImpl implements SeatPackageDomain {

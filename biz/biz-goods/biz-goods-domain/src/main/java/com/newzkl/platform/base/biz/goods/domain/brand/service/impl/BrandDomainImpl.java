@@ -9,6 +9,7 @@ import com.newzkl.platform.base.biz.goods.model.goods.req.brand.BrandReq;
 import com.newzkl.platform.base.biz.goods.model.goods.entity.BrandDTO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -18,6 +19,7 @@ import java.util.List;
  *
  * @author fang
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class BrandDomainImpl implements BrandDomain {
@@ -36,10 +38,6 @@ public class BrandDomainImpl implements BrandDomain {
         return brandReq.getId();
     }
 
-    @Override
-    public Integer brandCount(BrandPageQuery brandQuery) {
-        return brandRepository.brandCount(brandQuery);
-    }
     @Override
     public void brandDelete(List<Long> idList) {
         brandRepository.brandDelete(idList);
