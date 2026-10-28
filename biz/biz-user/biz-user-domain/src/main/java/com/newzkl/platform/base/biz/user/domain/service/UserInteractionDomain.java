@@ -63,6 +63,16 @@ public interface UserInteractionDomain {
     InteractionCountRes countTargetInteractions(InteractionEnum.TargetTypeEnum targetType, Long targetId, InteractionEnum.ActionTypeEnum actionType);
 
     /**
+     * 按目标批量统计互动操作数量 (分组计数, 无记录的目标不在结果中)
+     *
+     * @param targetType 目标类型编码
+     * @param targetIds  目标ID集合
+     * @param actionType 操作类型编码
+     * @return 统计结果列表
+     */
+    List<InteractionCountRes> batchCountTargetInteractions(InteractionEnum.TargetTypeEnum targetType, List<Long> targetIds, InteractionEnum.ActionTypeEnum actionType);
+
+    /**
      * 批量检查用户是否已对目标执行互动
      *
      * @param batchQuery 批量查询参数

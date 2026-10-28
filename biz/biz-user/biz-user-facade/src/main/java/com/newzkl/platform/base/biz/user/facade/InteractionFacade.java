@@ -1,8 +1,10 @@
 package com.newzkl.platform.base.biz.user.facade;
 
 import com.newzkl.platform.base.biz.user.facade.model.InteractionRpcQuery;
+import com.newzkl.platform.base.common.ddd.model.enums.interaction.InteractionEnum;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -20,13 +22,18 @@ public interface InteractionFacade {
      */
     Set<Long> batchIsFollowed(InteractionRpcQuery query);
 
-    /**
-     * 查询用户已点赞的视频ID集合
-     *
-     * @param query 互动查询入参(发起用户ID为 null 时返回空集合)
-     * @return 已点赞视频ID集合
-     */
     Set<Long> batchVideoIsLike(InteractionRpcQuery query);
+
+    /**
+     * 批量统计视频的互动数量 (分组计数, 按视频ID)
+     *
+     * <p>用户视频维度, 一条分组计数 SQL; 无互动记录的视频不在返回 Map 中</p>
+     *
+     * @param actionType 操作类型 (LIKE 点赞 / SHARE 转发)
+     * @param videoIds   视频ID集合 (空集合返回空 Map)
+     * @return 视频ID → 互动数量
+     */
+    Map<Long, Integer> countVideoAction(InteractionEnum.ActionTypeEnum actionType, List<Long> videoIds);
 
     /**
      * 批量设置铺货收藏的有效状态(选品上下架联动)

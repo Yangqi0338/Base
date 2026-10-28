@@ -66,6 +66,16 @@ public interface UserInteractionRepository {
     InteractionCountRes countByTarget(TargetTypeEnum targetType, Long targetId, ActionTypeEnum actionType);
 
     /**
+     * 按目标批量统计互动操作数量 (一条分组计数 SQL)
+     *
+     * @param targetType 被操作对象类型
+     * @param targetIds  被操作对象ID集合
+     * @param actionType 操作类型
+     * @return 统计结果列表 (无记录的目标不出现在结果中)
+     */
+    List<InteractionCountRes> countByTargetList(TargetTypeEnum targetType, List<Long> targetIds, ActionTypeEnum actionType);
+
+    /**
      * 分页查询用户的互动记录
      *
      * @param query 分页查询参数
