@@ -122,6 +122,7 @@ public class VideoDomainImpl implements VideoDomain {
             }
         });
 
+
         return videoPage;
     }
 
@@ -234,6 +235,7 @@ public class VideoDomainImpl implements VideoDomain {
         }
 
         query.setIssuerIds(new ArrayList<>(followedIds));
+        // 只查询可见视频(与旧实现一致)
         // 复用 getVideoPage 的分页查询与分类名/发布人昵称头像填充
         Page<VideoRes> videoPage = getVideoPage(query);
 
@@ -280,7 +282,21 @@ public class VideoDomainImpl implements VideoDomain {
     }
 
     /**
-     * 填充关注和点赞状态（VideoRes）
+     * 填充视频关注和点赞状态（VideoRes）
+     */
+
+
+    /**
+     * 填充视频点赞数与分享数（VideoRes）
+     */
+
+    /**
+     * 填充推荐视频点赞数与分享数
+     */
+
+
+    /**
+     * 填充关注和点赞状态（RecommendVideoVO）
      */
     private void fillFollowStatusForRecommend(List<RecommendVideoVO> records) {
         if (records == null || records.isEmpty()) {
@@ -288,8 +304,8 @@ public class VideoDomainImpl implements VideoDomain {
         }
         Long currentUserId = SecurityUtils.getAccountId();
         if (currentUserId == null) {
-            // 未登录用户，全部设置为未关注
             records.forEach(video -> video.setIsFollowed(false));
+            // 未登录用户，全部设置为未关注/未点赞
             return;
         }
 

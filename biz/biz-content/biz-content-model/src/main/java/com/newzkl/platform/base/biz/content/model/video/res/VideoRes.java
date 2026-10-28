@@ -10,7 +10,8 @@ import java.io.Serializable;
 /**
  * 视频出参
  *
- * <p>{@code id} / {@code createTime} 由 {@code BaseRes} 提供。</p>
+ * <p>{@code id} / {@code creatorId} / {@code creatorName} / {@code createTime} 由 {@code BaseRes} 提供,
+ * 其中 {@code creatorName} 由 {@code executor} 经 {@code @JsonUnwrapped} 平展, 本类不得重复声明。</p>
  *
  * @author KC
  */
@@ -33,11 +34,7 @@ public class VideoRes extends BaseRes implements Serializable {
      */
     private Long creatorId;
 
-    /**
-     * 创建人姓名
-     */
     private String creatorName;
-
     /**
      * 视频地址
      */

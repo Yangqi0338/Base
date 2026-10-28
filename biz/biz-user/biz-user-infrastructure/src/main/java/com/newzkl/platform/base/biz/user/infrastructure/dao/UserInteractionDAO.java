@@ -6,6 +6,7 @@ import com.newzkl.platform.base.biz.user.model.interaction.query.InteractionQuer
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import org.apache.ibatis.annotations.Mapper;
 
+
 /**
  * 用户互动操作 Mapper
  *
@@ -25,4 +26,14 @@ public interface UserInteractionDAO extends BaseMapper<UserInteractionDO> {
         queryWrapper.orderByDesc(UserInteractionDO::getId);
         return queryWrapper;
     }
+
+    /**
+     * 按目标类型与目标ID分组统计互动数
+     *
+     * <p>只统计未删除记录, 结果按目标与操作类型各一行。</p>
+     *
+     * @param targetTypeList 目标类型编码列表, 调用方保证非空
+     * @param targetIdList   目标ID列表, 调用方保证非空
+     * @return 分组统计结果
+     */
 }

@@ -29,6 +29,16 @@ public interface InteractionFacade {
     Set<Long> batchVideoIsLike(InteractionRpcQuery query);
 
     /**
+     * 按目标类型与目标ID批量汇总点赞/转发数
+     *
+     * <p>仅供列表类出参装配互动数; 无互动记录的目标不出现在结果中, 由调用方补 0。</p>
+     *
+     * @param targetTypeList 目标类型列表
+     * @param targetIdList   目标ID列表
+     * @return 互动汇总列表, 入参为空返回空列表
+     */
+
+    /**
      * 批量设置铺货收藏的有效状态(选品上下架联动)
      *
      * <p>入参为空列表直接返回。</p>

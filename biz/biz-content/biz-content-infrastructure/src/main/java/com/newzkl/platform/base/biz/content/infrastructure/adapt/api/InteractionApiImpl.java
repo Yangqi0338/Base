@@ -24,4 +24,6 @@ public class InteractionApiImpl implements InteractionApi {
     public Set<Long> batchVideoIsLike(Long currentUserId) {
         return interactionFacade.batchVideoIsLike(InteractionRpcQuery.of(currentUserId));
     }
+
+
 }

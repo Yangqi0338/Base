@@ -73,6 +73,7 @@ public class UserInteractionRepositoryImpl extends RepositorySupport implements 
         return countVO;
     }
 
+
     @Override
     public Page<InteractionRPCRes> queryByUserPage(InteractionQuery query) {
         Page<UserInteractionDO> interactionPage = userInteractionDAO.selectPage(RepositorySupport.page(query), userInteractionDAO.getLw(query));

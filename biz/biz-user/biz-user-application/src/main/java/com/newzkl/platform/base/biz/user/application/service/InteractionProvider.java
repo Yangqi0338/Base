@@ -59,6 +59,8 @@ public class InteractionProvider implements InteractionFacade {
                 .collect(Collectors.toSet());
     }
 
+
+
     @Override
     public void validUserCollection(List<Long> storeGoodsIds, Boolean valid) {
         userCollectionService.validUserCollection(storeGoodsIds, valid);

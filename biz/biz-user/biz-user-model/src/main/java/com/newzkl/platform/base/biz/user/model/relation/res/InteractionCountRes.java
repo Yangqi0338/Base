@@ -11,6 +11,10 @@ import lombok.Data;
 public class InteractionCountRes {
 
     /**
+     * 被统计对象的类型编码
+     */
+
+    /**
      * 被统计对象的 ID
      */
     private Long targetId;
