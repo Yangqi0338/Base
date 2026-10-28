@@ -89,7 +89,7 @@ public class PackOrderServiceImpl implements PackOrderService {
             query.setAccountId(SecurityUtils.getAccountId());
             query.setState(PackEnum.PackOrderStateEnum.WAIT_PAY.getCode());
             query.setPackId(packId);
-            query.setCreateTimeGreater(DateUtil.offset(DateUtil.date(), DateField.MINUTE, -SINGLE_DEDUP_MINUTES).toLocalDateTime());
+            query.setCreateStartTime(DateUtil.offset(DateUtil.date(), DateField.MINUTE, -SINGLE_DEDUP_MINUTES).toLocalDateTime());
             query.resetQuerySingle();
             PackOrderRes exist = CollUtil.getFirst(packOrderDomain.packOrderVOList(query).getRecords());
             if (exist != null) {

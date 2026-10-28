@@ -33,8 +33,7 @@ public interface PackOrderDAO extends BaseMapper<PackOrderDO> {
                 .notNullEq(PackOrderDO::getPackId, query.getPackId())
                 .notNullEq(PackOrderDO::getPackType, query.getPackType());
         lw.notEmptyIn(PackOrderDO::getId, query.getIdList());
-        lw.notEmptyGe(PackOrderDO::getCreateTime, query.getCreateTimeGreater());
-        lw.notEmptyLt(PackOrderDO::getCreateTime, query.getCreateTimeLess());
+        lw.between(PackOrderDO::getCreateTime, query.getCreateTime());
         lw.orderBy(query);
         return lw;
     }
