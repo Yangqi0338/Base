@@ -148,7 +148,7 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
         StoreGoodsQuery query = new StoreGoodsQuery();
         query.setStateNot(StoreGoodsEnum.State.LISTED);
         query.setStoreId(storeId);
-        query.setSpuId(goodsId);
+        query.setGoodsId(goodsId);
 
         return storeGoodsDAO.delete(storeGoodsDAO.getLw(query));
     }
