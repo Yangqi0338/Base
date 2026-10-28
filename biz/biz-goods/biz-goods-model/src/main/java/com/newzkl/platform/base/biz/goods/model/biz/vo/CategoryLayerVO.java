@@ -17,9 +17,15 @@ public class CategoryLayerVO extends CategoryVO implements PlatformTreeNode<Cate
      * 父ID
      */
     private Long pid;
-    /** 父级ID列表 */
+    /**
+     * 父级 ID 列表
+     *
+     * @ext 逗号拼接存储
+     */
     private String pidList;
-    /** 级别 */
+    /**
+     * 层级
+     */
     private Integer level;
 
     /**

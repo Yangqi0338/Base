@@ -5,8 +5,6 @@ import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
 import lombok.Data;
 
-import java.time.LocalDateTime;
-
 /**
  * 席位套餐领域对象
  *

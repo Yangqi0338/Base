@@ -42,6 +42,9 @@ public class SpuDTO extends BaseDTO {
      * (写入口在 controller 显式置空)</p>
      */
     private Integer sellNum;
+    /**
+     * 商品名称
+     */
     @NotNull(message = "name?")
     private String name;
     /**

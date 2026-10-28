@@ -1,11 +1,7 @@
 package com.newzkl.platform.base.biz.goods.model.goods.query.brand;
 
-import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
-import com.newzkl.platform.base.common.ddd.model.query.PageQuery;
 import lombok.Data;
-
-import java.util.List;
 
 /**
 * 品牌

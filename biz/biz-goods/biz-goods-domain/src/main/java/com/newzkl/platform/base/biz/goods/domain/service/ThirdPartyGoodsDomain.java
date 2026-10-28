@@ -3,6 +3,13 @@ package com.newzkl.platform.base.biz.goods.domain.service;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum;
 
+/**
+ * 第三方商品同步领域服务
+ *
+ * <p>维护同步动作记录与外部商品状态回写</p>
+ *
+ * @author KC
+ */
 public interface ThirdPartyGoodsDomain {
 
     /**

@@ -21,14 +21,7 @@ public interface BrandDomain {
      */
     Long brandSave(BrandReq brandReq);
 
-    /**
-     * 品牌统计
-     *
-     * @param brandQuery
-     * @return
-     */
     Integer brandCount(BrandPageQuery brandQuery);
-
     /**
      * 品牌删除
      *

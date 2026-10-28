@@ -28,7 +28,6 @@ public interface CategoryRepository<V, Q extends CategoryQuery> {
     Page<V> categoryPage(Q categoryQuery);
 
     List<Long> idList(Q categoryQuery);
-
     List<V> categoryList(Q categoryQuery);
 
     boolean existsByName(String name, Long excludeId);

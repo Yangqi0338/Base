@@ -17,7 +17,9 @@ import java.util.List;
 @Data
 public class ReportReq extends ReportQuery implements Serializable {
 
-    /** 主键ID */
+    /**
+     * 主键 ID
+     */
     private Long id;
 
     /**

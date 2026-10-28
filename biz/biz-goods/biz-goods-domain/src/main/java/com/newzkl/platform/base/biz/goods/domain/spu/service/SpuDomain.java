@@ -135,11 +135,7 @@ public interface SpuDomain {
      */
     Page<SpuAuditRes> spuAuditPage(SpuQuery spuQuery);
 
-    /**
-     * sku分页查询
-     */
     Page<SkuVO> querySkuPage(SkuQuery skuQuery);
-
     /**
      * spu批量删除
      */

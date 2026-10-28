@@ -6,9 +6,13 @@ import com.newzkl.platform.base.biz.goods.model.biz.req.query.ThirdPartyGoodsRec
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import org.apache.ibatis.annotations.Mapper;
 
+/**
+ * 第三方商品同步记录数据访问
+ *
+ * @author KC
+ */
 @Mapper
 public interface ThirdPartyGoodsRecordDAO extends BaseMapper<ThirdPartyGoodsRecordDO> {
-
     default BaseLambdaQueryWrapper<ThirdPartyGoodsRecordDO> getLw(ThirdPartyGoodsRecordQuery query) {
         return new BaseLambdaQueryWrapper<ThirdPartyGoodsRecordDO>()
                 .notEmptyEq(ThirdPartyGoodsRecordDO::getOutSpuId, query.getOutSpuId())

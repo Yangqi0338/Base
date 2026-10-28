@@ -19,17 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * 商品应用服务实现
  *
- * <p>职责为编排, 落库与状态流转委托 {@code SpuDomain}, 查询走 {@code SpuRepository} 端口。</p>
- *
- * <p><b>缺口清单 (TODO[capability-gap])</b></p>
- * <ul>
- *   <li>{@code supplierSpuStatistics} —— <b>抛异常</b>。需 user 域 {@code supplierFacade#getSupplierVO}
- *       填充供应商主体信息</li>
- *   <li>{@code validateSupplierSpu} —— <b>抛异常</b>。供应商校验 (供货价非空 + 退货地址)
- *       需 user 域 {@code supplierFacade#supplierRefundRes}</li>
- *   <li>{@code spuUp} —— 平台上下架已实现, 但其后<b>通知供应商</b>
- *       ({@code supplierFacade#upDownEvent}) 的跨域副作用缺失, 不影响主流程</li>
- * </ul>
+ * <p>职责为编排, 落库与状态流转委托 {@code SpuDomain}, 查询走 {@code SpuRepository} 端口</p>
  *
  * @author KC
  */
@@ -43,17 +33,11 @@ public class SpuServiceImpl implements SpuService {
     private final GoodsQueryService goodsQueryService;
     private final SpuAssembler spuAssembler;
 
-    /**
-     * 外部供应链商品同步
-     *
-     * @param spuDTO 商品操作对象
-     */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void outGoodsSync(SpuDTO spuDTO) {
         spuDomain.spuCreate(spuDTO);
     }
-
     /**
      * 货盘选择商品
      *
@@ -72,6 +56,7 @@ public class SpuServiceImpl implements SpuService {
         SpuDTO spuDTO = spuAssembler.vo2DTO(spuVO);
         spuDTO.setIdentity(AccountEnum.Identity.PLATFORM);
         return spuDomain.spuPreSave(spuDTO);
+        log.info("[goods][spu] 货盘选品完成 spuId={} outSpuId={}", spuId, spuVO.getOutSpuId());
     }
 
     @Override

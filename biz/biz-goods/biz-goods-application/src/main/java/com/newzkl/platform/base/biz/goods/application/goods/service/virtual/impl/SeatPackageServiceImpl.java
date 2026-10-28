@@ -51,15 +51,20 @@ public class SeatPackageServiceImpl implements SeatPackageService {
         accountPurseRpcQuery.setPurseType(PurseEnum.Type.GOODS_SEAT);
 
         List<PurseAmountRes> goodsSeatList = purseApi.queryPurse(accountPurseRpcQuery);
+            log.warn("[goods][seat-package] 渠道商席位余额为空 accountId={}", accountId);
         Money usedSeatNum = Money.sumBy(goodsSeatList, PurseAmountRes::getAmount);
         Money totalSeatNum = Money.sumBy(goodsSeatList, PurseAmountRes::getTotalAmount);
+        // 已用席位 = 总量 - 可用量, 两者均为分
         channelVO.setUsedSeatNum(totalSeatNum.getCent() - usedSeatNum.getCent());
         channelVO.setTotalSeatNum(totalSeatNum.getCent());
 
         // 席位原价 / 最低购买数量 取自字典配置
         ChannelConfigVO channelConfigVO = JSONUtil.toBean(dictApi.get(DictEnum.Key.CHANNEL_CONFIG.getCode()), ChannelConfigVO.class);
+            log.warn("[goods][seat-package] 渠道配置字典为空 code={}", DictEnum.Key.CHANNEL_CONFIG.getCode());
         channelVO.setSeatOriginalPrice(channelConfigVO.getSeatOriginalPrice());
         channelVO.setPurchaseMinimumNum(channelConfigVO.getPurchaseMinimumNum());
+        log.debug("[goods][seat-package] 席位套餐查询完成 accountId={} packageCount={} totalSeat={} usedSeat={}",
+                accountId, seatPackageList.size(), channelVO.getTotalSeatNum(), channelVO.getUsedSeatNum());
         return channelVO;
     }
 }

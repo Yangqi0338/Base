@@ -3,8 +3,6 @@ package com.newzkl.platform.base.biz.goods.application.goods.service.spu;
 
 import com.newzkl.platform.base.biz.goods.model.goods.query.spu.SpuCategoryQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.SpuCategoryVO;
-import com.newzkl.platform.base.common.ddd.facade.ApiCategoryVO;
-
 import java.util.List;
 
 /**

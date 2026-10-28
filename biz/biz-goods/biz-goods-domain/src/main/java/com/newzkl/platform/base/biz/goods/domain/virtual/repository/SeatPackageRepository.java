@@ -3,8 +3,6 @@ package com.newzkl.platform.base.biz.goods.domain.virtual.repository;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.model.goods.entity.SeatPackageDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.query.virtual.SeatPackageQuery;
-import com.newzkl.platform.base.biz.goods.model.goods.res.virtual.SeatPackageRes;
-
 import java.util.List;
 
 /**

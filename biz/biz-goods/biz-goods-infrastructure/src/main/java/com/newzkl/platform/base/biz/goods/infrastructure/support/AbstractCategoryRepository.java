@@ -68,7 +68,6 @@ public abstract class AbstractCategoryRepository<T extends CategoryBaseDO, V, Q 
     public List<Long> idList(Q query) {
         return listIds(getMapper(), getLw(query));
     }
-
     @Override
     public List<V> categoryList(Q query) {
         return getMapper().selectList(getLw(query)).stream()

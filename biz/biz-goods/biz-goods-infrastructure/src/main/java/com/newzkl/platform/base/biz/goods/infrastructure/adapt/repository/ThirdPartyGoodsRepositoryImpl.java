@@ -13,7 +13,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
-
+/**
+ * 第三方商品同步记录仓储实现
+ *
+ * @author KC
+ */
 @Repository
 @RequiredArgsConstructor
 public class ThirdPartyGoodsRepositoryImpl extends RepositorySupport implements ThirdPartyGoodsRepository {

@@ -13,7 +13,16 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class PalletChannelType {
+    /**
+     * 渠道类型
+     */
     private String channelType;
+    /**
+     * 渠道名称
+     */
     private String channelName;
+    /**
+     * 状态
+     */
     private Integer state;
 }

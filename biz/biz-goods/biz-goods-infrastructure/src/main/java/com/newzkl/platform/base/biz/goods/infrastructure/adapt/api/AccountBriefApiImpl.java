@@ -36,6 +36,7 @@ public class AccountBriefApiImpl implements AccountBriefApi {
         List<AccountGroupVO> accountList = accountFacade.listAccountByIds(
                 AccountIdListRpcQuery.of(AccountEnum.Client.SUPPLIER, accountIdList));
         if (CollUtil.isEmpty(accountList)) {
+            log.debug("[goods][account] 供应商名称批量查询无结果 accountCount={}", accountIdList.size());
             return Collections.emptyMap();
         }
         Map<Long, String> nameMap = new HashMap<>();

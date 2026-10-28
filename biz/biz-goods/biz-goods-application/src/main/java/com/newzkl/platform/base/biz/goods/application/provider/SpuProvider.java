@@ -22,6 +22,13 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.function.Function;
 
+/**
+ * 商品 facade 的本域实现
+ *
+ * <p>负责内部视图到对外契约的转换, 查询统一委托 {@code SpuDomain}</p>
+ *
+ * @author KC
+ */
 @Slf4j
 @Service
 public class SpuProvider implements ISpuFacade {
@@ -31,6 +38,7 @@ public class SpuProvider implements ISpuFacade {
 
     @Override
     public List<ApiSkuVO> skuVOList(SkuQuery skuQuery) {
+        // facade 自有 query 与内部 rpc query 物理隔离, 先转内部模型再查
         com.newzkl.platform.base.biz.goods.rpc.model.spu.SkuQuery transfer = TransferUtils.transfer(skuQuery, com.newzkl.platform.base.biz.goods.rpc.model.spu.SkuQuery.class);
         transfer.resetQueryList();
         List<SkuVO> skuVOList = spuDomain.skuVOList(transfer);

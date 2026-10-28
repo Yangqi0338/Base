@@ -27,8 +27,10 @@ public class IndustryDomainImpl implements IndustryDomain {
     public Long industrySave(IndustryReq industryReq) {
         if (industryReq.getId() == null) {
             industryRepository.industrySave(industryReq);
+            log.info("[goods][industry] 行业新增完成 industryId={} name={}", industryReq.getId(), industryReq.getName());
         } else {
             industryRepository.industryEdit(industryReq);
+            log.info("[goods][industry] 行业更新完成 industryId={} name={}", industryReq.getId(), industryReq.getName());
         }
         return industryReq.getId();
     }
@@ -41,6 +43,7 @@ public class IndustryDomainImpl implements IndustryDomain {
     @Override
     public void industryDelete(List<Long> idList) {
         industryRepository.industryDelete(idList);
+        log.info("[goods][industry] 行业删除完成 count={}", idList == null ? 0 : idList.size());
     }
 
     @Override

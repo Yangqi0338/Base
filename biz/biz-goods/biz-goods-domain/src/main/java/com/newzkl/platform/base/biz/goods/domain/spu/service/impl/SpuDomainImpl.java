@@ -102,6 +102,8 @@ public class SpuDomainImpl implements SpuDomain {
             spuRepository.skuListSave(skuDTOList);
         }
 
+        log.info("[goods][spu] 商品预保存完成 spuId={} accountId={} skuCount={}",
+                spuId, spu.getAccountId(), skuDTOList.size());
         return spuId;
     }
 
@@ -128,6 +130,8 @@ public class SpuDomainImpl implements SpuDomain {
         if (ObjectUtil.isNotEmpty(skuDTOList)) {
             spuRepository.skuListSave(skuDTOList);
         }
+        log.info("[goods][spu] 商品创建完成 spuId={} accountId={} skuCount={}",
+                spuId, spu.getAccountId(), skuDTOList.size());
         return spuId;
     }
 
@@ -170,6 +174,9 @@ public class SpuDomainImpl implements SpuDomain {
         ThrowsException.isTrue(spu == null || !CollUtil.newArrayList(SpuEnum.State.STORE, SpuEnum.State.INIT).contains(spu.getState()), SpuErrorCode.NOT_EXIST_OR_STATE_ERROR);
         // 仓库中商品直接编辑: 复用 spuUpdate 差异化更新, 不删主表重插, 保住 spuId/skuId 与已有关联数据
         spuUpdate(spuDTO);
+        log.info("[goods][spu] 商品编辑完成 spuId={} addSku={} deleteSku={} updateSku={}",
+                spuDTO.getId(), result.getAddSkuIdList().size(), result.getDeleteSkuIdList().size(),
+                result.getUpdateSkuIdList().size());
     }
 
     @Override
@@ -362,6 +369,8 @@ public class SpuDomainImpl implements SpuDomain {
             List<Long> priceSkuIdList = skuUpdateList.stream().map(SkuDTO::getId).collect(Collectors.toList());
             eventApi.publishSkuPrice(spuCommand.getId(), priceSkuIdList);
         }
+        log.info("[goods][spu] 商品审核通过 spuId={} accountId={} priceSkuCount={}",
+                spuCommand.getId(), accountId, skuUpdateList.size());
     }
 
     @Override
@@ -371,6 +380,7 @@ public class SpuDomainImpl implements SpuDomain {
         if (CommonEnum.YesOrNo.YES == enable) {
             targetState = SpuEnum.State.SALE;
         }else if (SecurityUtils.getClient() == AccountEnum.Client.ADMIN) {
+            // 平台侧下架与供应商自行下架语义分离, 避免渠道商误判可售状态
             targetState = SpuEnum.State.PLATFORM_DOWN;
         }else {
             targetState = SpuEnum.State.DOWN;
@@ -395,6 +405,8 @@ public class SpuDomainImpl implements SpuDomain {
         eventApi.publishSaleState(spuIdList, null, targetState.getCode());
         // 上下架即该 SPU 的 SKU 整体进出"在架集合", 补发 SKU 新增/删除事件供 BI 按数量增减
         publishSkuSaleStateEvent(spuIdList, SpuEnum.State.SALE == targetState);
+        log.info("[goods][spu] 商品上下架完成 enable={} targetState={} spuCount={} affected={}",
+                enable, targetState, spuIdList == null ? 0 : spuIdList.size(), result);
         return result;
     }
 
@@ -415,6 +427,7 @@ public class SpuDomainImpl implements SpuDomain {
         ThrowsException.isTrue(rows == 0, SpuErrorCode.AUDIT_STATE);
         // 审核拒绝: 待审核 -1
         eventApi.publishSpuAuditRefuse(spuVO.getId(), spuVO.getAccountId());
+        log.info("[goods][spu] 商品审核拒绝 spuId={} accountId={}", spuVO.getId(), spuVO.getAccountId());
     }
 
     @Override
@@ -439,6 +452,7 @@ public class SpuDomainImpl implements SpuDomain {
         ThrowsException.isTrue(rows == 0, SpuErrorCode.AUDIT_STATE);
         // 审核终止: 待审核 -1
         eventApi.publishSpuAuditStop(spuVO.getId(), spuVO.getAccountId());
+        log.info("[goods][spu] 商品审核终止 spuId={} accountId={}", spuVO.getId(), spuVO.getAccountId());
     }
 
     @Override
@@ -467,6 +481,7 @@ public class SpuDomainImpl implements SpuDomain {
         spuRepository.skuDeleteByQuery(skuDelete);
 
         // 属性已并入 SPU JSON 列, 删 SPU 时自动删除
+        log.info("[goods][spu] 商品删除完成 spuCount={}", spuIdList.size());
     }
 
     @Override
@@ -475,6 +490,7 @@ public class SpuDomainImpl implements SpuDomain {
         if (CollUtil.isEmpty(skuOrderList)) {
             return;
         }
+        // 按 SPU 聚合订单行, 同 SPU 多 SKU 只落一次累加
         Map<Long, Integer> deltaMap = new HashMap<>();
         for (SkuOrderMessageVO item : skuOrderList) {
             if (item == null || item.getSpuId() == null || item.getCount() == null || item.getCount() <= 0) {
@@ -483,6 +499,7 @@ public class SpuDomainImpl implements SpuDomain {
             deltaMap.merge(item.getSpuId(), item.getCount(), Integer::sum);
         }
         deltaMap.forEach(spuRepository::increaseSellNum);
+        log.info("[goods][spu] 销量累加完成 itemCount={} spuCount={}", skuOrderList.size(), deltaMap.size());
     }
 
     @Override
@@ -496,6 +513,8 @@ public class SpuDomainImpl implements SpuDomain {
 
         // 执行修改
         spuRepository.spuUpdate(spuUpdate);
+        log.info("[goods][spu] 外部商品价格修改完成 spuId={} skuCount={}",
+                outSpuEditCommand.getSpuId(), skuUpdateMap.size());
     }
 
     @Override
@@ -639,7 +658,6 @@ public class SpuDomainImpl implements SpuDomain {
     public Page<SkuVO> querySkuPage(SkuQuery skuQuery) {
         return TransferUtils.transferPage(spuRepository.querySkuPage(skuQuery), SkuVO.class);
     }
-
     @Override
     public SpuVO voByQuery(SpuQuery spuQuery) {
         return TransferUtils.transfer(spuRepository.detail(spuQuery), SpuVO.class);

@@ -22,5 +22,6 @@ public class DictApiImpl implements DictApi {
     @Override
     public String get(Long code) {
         return dictFacade.get(DictRpcQuery.of(code));
+            log.warn("[goods][dict] 字典项为空 code={}", code);
     }
 }

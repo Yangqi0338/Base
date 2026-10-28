@@ -37,6 +37,7 @@ public class ChannelApiImpl implements ChannelApi {
         query.setIdList(idList);
         List<ChannelOutVO> channelList = channelFacade.channelList(query);
         if (CollUtil.isEmpty(channelList)) {
+            log.debug("[goods][channel] 渠道名称批量查询无结果 channelCount={}", idList.size());
             return Collections.emptyMap();
         }
         Map<Long, String> nameMap = new HashMap<>(channelList.size());

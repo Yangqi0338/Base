@@ -5,6 +5,11 @@ import lombok.Data;
 
 import java.io.Serializable;
 
+/**
+ * 供应商商品视图
+ *
+ * @author KC
+ */
 @Data
 public class SupplierSpuVO implements Serializable {
 

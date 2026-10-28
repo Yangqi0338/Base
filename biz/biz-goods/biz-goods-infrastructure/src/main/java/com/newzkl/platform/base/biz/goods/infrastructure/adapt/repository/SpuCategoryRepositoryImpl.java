@@ -12,7 +12,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
-
 /**
  * 分类
  *
@@ -52,5 +51,4 @@ public class SpuCategoryRepositoryImpl
         query.setPidList(idList);
         return query;
     }
-
 }

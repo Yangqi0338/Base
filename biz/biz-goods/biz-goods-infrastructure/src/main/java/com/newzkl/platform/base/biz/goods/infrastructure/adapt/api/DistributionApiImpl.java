@@ -14,6 +14,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 铺货能力出站端口实现
+ *
+ * @author KC
+ */
 @Service
 public class DistributionApiImpl implements DistributionApi {
 
@@ -26,6 +31,7 @@ public class DistributionApiImpl implements DistributionApi {
         upDownReq.setSpuIdList(spuIdList);
         upDownReq.setEnable(SpuEnum.State.PLATFORM_DOWN);
         storeGoodsFacade.upDownEvent(upDownReq);
+        log.debug("[goods][distribution] 商品平台下架通知完成 count={}", spuIdList == null ? 0 : spuIdList.size());
     }
 
     /**
@@ -40,11 +46,14 @@ public class DistributionApiImpl implements DistributionApi {
         upDownReq.setSpuIdList(spuIdList);
         upDownReq.setEnable(SpuEnum.State.SALE);
         storeGoodsFacade.upDownEvent(upDownReq);
+        log.debug("[goods][distribution] 商品上架通知完成 count={}", spuIdList == null ? 0 : spuIdList.size());
     }
 
     @Override
     public List<Long> getDistributedGoodsIdList(Long channelId) {
         return storeGoodsFacade.getDistributedGoodsIdList(DistributedGoodsRpcQuery.of(channelId));
+        log.debug("[goods][distribution] 渠道商铺货商品查询完成 channelId={} count={}",
+                channelId, goodsIdList == null ? 0 : goodsIdList.size());
     }
 
     @Override
@@ -52,5 +61,8 @@ public class DistributionApiImpl implements DistributionApi {
         Map<Long, Integer> sellNumMap = storeGoodsFacade.queryChannelSpuSellNum(
                 ChannelGoodsRpcQuery.of(channelId, spuIds));
         return sellNumMap == null ? new HashMap<>() : sellNumMap;
+            log.warn("[goods][distribution] 渠道商品销量为空 channelId={} spuCount={}",
+                    channelId, spuIds == null ? 0 : spuIds.size());
+        log.debug("[goods][distribution] 渠道商品销量查询完成 channelId={} count={}", channelId, sellNumMap.size());
     }
 }

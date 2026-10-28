@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.goods.model.goods.req.brand;
 
-import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.req.BaseReq;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;

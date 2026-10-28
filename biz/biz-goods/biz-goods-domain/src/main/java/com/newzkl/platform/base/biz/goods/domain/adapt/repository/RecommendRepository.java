@@ -25,15 +25,7 @@ public interface RecommendRepository {
      */
     void batchSave(List<RecommendGoodsDTO> recommendList);
 
-    /**
-     * 查询指定门店某推荐位类型下全部商品 (按 sort 升序)
-     *
-     * @param storeId 门店ID
-     * @param type    推荐位类型
-     * @return 推荐位商品列表
-     */
     List<RecommendGoodsDTO> listByStoreAndType(Long storeId, RecommendEnum.Type type);
-
     /**
      * 删除某推荐位类型下全部门店商品
      *

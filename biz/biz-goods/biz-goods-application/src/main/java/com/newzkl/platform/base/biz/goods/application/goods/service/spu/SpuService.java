@@ -10,12 +10,7 @@ import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuVO;
  * @date 2023/11/317:50
  */
 public interface SpuService {
-    /**
-     * 外部供应链商品同步
-     * @param spuDTO
-     */
     void outGoodsSync(SpuDTO spuDTO);
-
     /**
      * 货盘选择商品
      */

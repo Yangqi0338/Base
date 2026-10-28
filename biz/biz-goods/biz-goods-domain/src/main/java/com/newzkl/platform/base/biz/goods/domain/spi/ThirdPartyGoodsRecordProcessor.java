@@ -31,6 +31,13 @@ public class ThirdPartyGoodsRecordProcessor extends Processor implements ThirdPa
 
     private final ThirdPartyGoodsDomain thirdPartyGoodsDomain;
 
+    /**
+     * 获取第三方商品同步派发器
+     *
+     * <p>供入口侧按平台类型派发同步动作</p>
+     *
+     * @return 派发器实例
+     */
     public static ThirdPartyGoodsRecordProcessor find() {
         return SpringUtil.getBean(ThirdPartyGoodsRecordProcessor.class);
     }
@@ -57,9 +64,11 @@ public class ThirdPartyGoodsRecordProcessor extends Processor implements ThirdPa
         try {
             ThirdPartyGoodsResult result = strategy.sync(platformType, outSpuId, itemJson);
             storeRecord(platformType, outSpuId, result, CommonEnum.RequestStatusEnum.SUCCESS, null);
+            log.info("三方商品同步完成 platformType={} outSpuId={}", platformType, outSpuId);
             return result;
         } catch (RuntimeException e) {
             storeRecord(platformType, outSpuId, null, CommonEnum.RequestStatusEnum.FAILED, e.getMessage());
+            log.error("三方商品同步失败 platformType={} outSpuId={}", platformType, outSpuId, e);
             throw e;
         }
     }

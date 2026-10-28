@@ -12,24 +12,40 @@ import lombok.Data;
 @Data
 public class MaterialVideoDTO {
 
-    /** 素材主键 */
+    /**
+     * 素材主键
+     */
     private Long id;
 
-    /** 素材业务号 */
+    /**
+     * 素材业务号
+     */
     private String materialNo;
 
-    /** 素材展示名 */
+    /**
+     * 素材展示名
+     */
     private String name;
 
-    /** 视频地址 */
+    /**
+     * 视频地址
+     */
     private String url;
 
-    /** 封面地址 */
+    /**
+     * 封面地址
+     */
     private String coverUrl;
 
-    /** 视频时长(毫秒) */
+    /**
+     * 视频时长
+     *
+     * @ext 单位毫秒
+     */
     private Integer durationMs;
 
-    /** 顺序 */
+    /**
+     * 顺序
+     */
     private Integer sort;
 }

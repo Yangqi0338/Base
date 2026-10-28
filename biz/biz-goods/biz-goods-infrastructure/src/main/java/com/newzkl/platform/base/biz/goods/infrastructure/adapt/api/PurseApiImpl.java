@@ -28,5 +28,7 @@ public class PurseApiImpl implements PurseApi {
     public List<PurseAmountRes> queryPurse(AccountPurseRpcQuery req) {
         List<PurseBalanceRpcVO> purseBalanceRpcVOS = purseFacade.queryAccountPurse(req);
         return TransferUtils.transfers(purseBalanceRpcVOS, PurseAmountRes.class);
+            log.warn("[goods][purse] 钱包余额查询为空 accountCount={}", accountCount);
+            log.debug("[goods][purse] 钱包余额查询完成 accountCount={} count={}", accountCount, result.size());
     }
 }

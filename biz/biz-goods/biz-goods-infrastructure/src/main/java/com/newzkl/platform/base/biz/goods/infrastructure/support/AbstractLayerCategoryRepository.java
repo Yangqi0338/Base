@@ -5,7 +5,6 @@ import com.newzkl.platform.base.biz.goods.model.biz.req.CategoryReq;
 import com.newzkl.platform.base.biz.goods.model.biz.req.query.CategoryQuery;
 
 import java.util.List;
-
 /**
  * 层级分类 Repository 抽象基类
  * <p>
@@ -22,6 +21,7 @@ public abstract class AbstractLayerCategoryRepository<T extends CategoryLayerDO,
     @Override
     public void categorySave(CategoryReq categoryReq) {
         T categoryDO = com.newzkl.platform.base.common.core.utils.common.TransferUtils.transfer(categoryReq, getEntityClass());
+        // 根分类 pid=0/空, 层级置 1; 子分类继承父 pidList 并追加自身 id
         if (categoryReq.getPid() == null || categoryReq.getPid() == 0) {
             categoryDO.setPid(0L);
             categoryDO.setLevel(1);
@@ -34,11 +34,6 @@ public abstract class AbstractLayerCategoryRepository<T extends CategoryLayerDO,
         getMapper().insert(categoryDO);
     }
 
-    /**
-     * 删除指定 id 的所有后代（不含自身）
-     *
-     * @param idList 父分类 id 列表, 为空时直接返回不执行删除
-     */
     public void categorySubDelete(List<Long> idList) {
         if (idList == null || idList.isEmpty()) {
             return;
@@ -46,10 +41,5 @@ public abstract class AbstractLayerCategoryRepository<T extends CategoryLayerDO,
         Q query = createSubDeleteQuery(idList);
         getMapper().delete(getLw(query));
     }
-
-    /**
-     * 子类构造用于 subDelete 的查询对象（设置 pidList = idList）
-     */
     protected abstract Q createSubDeleteQuery(List<Long> idList);
-
 }

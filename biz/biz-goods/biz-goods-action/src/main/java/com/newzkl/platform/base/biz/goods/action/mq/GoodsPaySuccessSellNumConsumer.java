@@ -34,5 +34,6 @@ public class GoodsPaySuccessSellNumConsumer extends AbstractMessageMQPushConsume
         log.info("[goods][sell-num] 支付成功销量累加, orderId={}, itemCount={}",
                 message.getOrderId(), message.getSkuOrderList().size());
         spuDomain.increaseSellNum(message.getSkuOrderList());
+        log.info("[goods][sell-num] 支付成功销量累加完成, orderId={}", message.getOrderId());
     }
 }

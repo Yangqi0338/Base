@@ -17,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
-
 /**
  * 行业仓储实现
  *
@@ -58,12 +57,10 @@ public class IndustryRepositoryImpl extends RepositorySupport implements Industr
     @Override
     public List<String> categoryIdListById(List<Long> industryIdList) {
         if (CollUtil.isEmpty(industryIdList)) {
-            // 无入参时不能落到无条件全表查询
             return new ArrayList<>();
         }
         return listByIds2OneField(industryDAO, industryIdList, IndustryDO::getCategoryIdList);
     }
-
     @Override
     public Page<IndustryVO> queryPage(IndustryPageQuery industryQuery) {
         Page<IndustryDO> page = industryDAO.selectPage(RepositorySupport.page(industryQuery),

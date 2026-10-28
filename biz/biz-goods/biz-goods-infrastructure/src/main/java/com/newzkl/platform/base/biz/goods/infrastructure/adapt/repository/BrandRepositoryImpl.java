@@ -55,7 +55,6 @@ public class BrandRepositoryImpl extends RepositorySupport implements BrandRepos
     public Integer brandCount(BrandPageQuery brandQuery) {
         return brandDAO.selectCount(brandDAO.getLw(brandQuery)).intValue();
     }
-
     @Override
     public Page<BrandDTO> brandPage(BrandPageQuery brandQuery) {
         Page<BrandDO> page = brandDAO.selectPage(RepositorySupport.page(brandQuery), brandDAO.getLw(brandQuery));

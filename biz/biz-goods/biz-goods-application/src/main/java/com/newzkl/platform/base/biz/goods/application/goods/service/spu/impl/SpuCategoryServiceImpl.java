@@ -13,10 +13,8 @@ import com.newzkl.platform.base.biz.goods.model.goods.req.brand.BrandReq;
 import com.newzkl.platform.base.biz.goods.model.goods.req.brand.IndustryReq;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.IndustryVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.SpuCategoryVO;
-import com.newzkl.platform.base.biz.goods.model.biz.vo.CategoryLayerVO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
-import com.newzkl.platform.base.common.ddd.facade.ApiCategoryVO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.utils.BizUtil;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
@@ -89,6 +87,8 @@ public class SpuCategoryServiceImpl implements SpuCategoryService {
         IndustryReq industryReq = categoryAssembler.vo2Req(industry);
         industryReq.setCategoryIdList(newIdList);
         industryRepository.industryEdit(industryReq);
+        log.info("[goods][category] 分类绑定行业完成 industryId={} categoryId={} bind={}",
+                industryId, categoryId, bind);
     }
 
     /**
@@ -125,6 +125,8 @@ public class SpuCategoryServiceImpl implements SpuCategoryService {
         brandReq.setId(brandId);
         brandReq.setCategoryIdList(categoryIdList);
         brandDomain.brandSave(brandReq);
+        log.info("[goods][category] 分类绑定品牌完成 categoryId={} brandId={} bind={}",
+                categoryId, brandId, isBind);
     }
 
     /**

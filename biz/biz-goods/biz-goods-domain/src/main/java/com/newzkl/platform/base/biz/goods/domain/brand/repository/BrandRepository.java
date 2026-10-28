@@ -22,7 +22,6 @@ public interface BrandRepository {
     BrandDTO brandById(Long id);
 
     Integer brandCount(BrandPageQuery brandQuery);
-
     Page<BrandDTO> brandPage(BrandPageQuery brandQuery);
 
 }

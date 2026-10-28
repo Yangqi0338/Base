@@ -6,6 +6,11 @@ import lombok.Data;
 
 import java.util.Map;
 
+/**
+ * 外部商品价格修改命令
+ *
+ * @author KC
+ */
 @Data
 public class OutSpuEditCommand {
     /**

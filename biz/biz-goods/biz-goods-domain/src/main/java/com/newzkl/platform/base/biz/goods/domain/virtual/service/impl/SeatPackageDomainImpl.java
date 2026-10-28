@@ -31,12 +31,16 @@ public class SeatPackageDomainImpl implements SeatPackageDomain {
     public void create(SeatPackageCreateReq req) {
         SeatPackageDTO seatPackageDTO = TransferUtils.transfer(req, SeatPackageDTO::new);
         seatPackageRepository.create(seatPackageDTO);
+        log.info("[goods][seat-package] 席位套餐新增完成 seatPackageId={} code={}",
+                seatPackageDTO.getId(), seatPackageDTO.getSeatPackageCode());
     }
 
     @Override
     public void update(SeatPackageUpdateReq req) {
         SeatPackageDTO seatPackageDTO = TransferUtils.transfer(req, SeatPackageDTO::new);
         seatPackageRepository.update(seatPackageDTO);
+        log.info("[goods][seat-package] 席位套餐更新完成 seatPackageId={} code={}",
+                seatPackageDTO.getId(), seatPackageDTO.getSeatPackageCode());
     }
 
     @Override

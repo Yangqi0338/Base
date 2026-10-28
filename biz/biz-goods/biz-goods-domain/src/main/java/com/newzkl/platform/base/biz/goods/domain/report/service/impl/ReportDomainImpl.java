@@ -42,6 +42,7 @@ public class ReportDomainImpl implements ReportDomain {
     @Override
     public Long add(ReportReq req) {
         return repository.insert(assembler.req2VO(req));
+        log.info("[goods][report] 报告新增完成 reportId={} name={}", id, req.getName());
     }
 
     @Override
@@ -51,11 +52,13 @@ public class ReportDomainImpl implements ReportDomain {
         query.setId(req.getId());
         ThrowsException.isTrue(repository.countByQuery(query) == 0, BaseErrorCode.INVALID_UPDATE);
         repository.updateByQuery(assembler.req2VO(req), query);
+        log.info("[goods][report] 报告更新完成 reportId={}", req.getId());
     }
 
     @Override
     public void del(Long id) {
         repository.del(id);
+        log.info("[goods][report] 报告删除完成 reportId={}", id);
     }
 
     @Override

@@ -28,8 +28,10 @@ public class BrandDomainImpl implements BrandDomain {
     public Long brandSave(BrandReq brandReq) {
         if (brandReq.getId() == null) {
             brandRepository.brandSave(brandReq);
+            log.info("[goods][brand] 品牌新增完成 brandId={} name={}", brandReq.getId(), brandReq.getName());
         } else {
             brandRepository.brandEdit(brandReq);
+            log.info("[goods][brand] 品牌更新完成 brandId={} name={}", brandReq.getId(), brandReq.getName());
         }
         return brandReq.getId();
     }
@@ -38,10 +40,10 @@ public class BrandDomainImpl implements BrandDomain {
     public Integer brandCount(BrandPageQuery brandQuery) {
         return brandRepository.brandCount(brandQuery);
     }
-
     @Override
     public void brandDelete(List<Long> idList) {
         brandRepository.brandDelete(idList);
+        log.info("[goods][brand] 品牌删除完成 count={}", idList == null ? 0 : idList.size());
     }
 
     @Override

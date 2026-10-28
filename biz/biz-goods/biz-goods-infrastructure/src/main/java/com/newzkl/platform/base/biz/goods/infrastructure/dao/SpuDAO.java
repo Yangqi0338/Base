@@ -1,7 +1,6 @@
 package com.newzkl.platform.base.biz.goods.infrastructure.dao;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.newzkl.platform.base.biz.goods.infrastructure.entity.SpuDO;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;

@@ -13,7 +13,9 @@ import java.math.BigDecimal;
 
 @Data
 public class OrderGoodsInfoVO implements Serializable {
-    /** 数量 */
+    /**
+     * 数量
+     */
     private Integer num;
     /**
      * 供应商ID
@@ -81,10 +83,14 @@ public class OrderGoodsInfoVO implements Serializable {
      */
     private Integer freight;
 
-    /** 外部SPU ID */
+    /**
+     * 外部 SPU ID
+     */
     private String outSpuId;
 
-    /** 外部SKU ID */
+    /**
+     * 外部 SKU ID
+     */
     private String outSkuId;
     /**
      * 起购数量

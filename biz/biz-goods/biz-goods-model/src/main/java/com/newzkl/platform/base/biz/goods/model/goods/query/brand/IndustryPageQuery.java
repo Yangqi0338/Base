@@ -12,7 +12,9 @@ import java.util.List;
 @Data
 public class IndustryPageQuery extends PageQuery {
 
-    /** 主键ID */
+    /**
+     * 主键 ID
+     */
     private Long id;
     /**
      * ID集合

@@ -16,19 +16,29 @@ import java.io.Serializable;
 @NoArgsConstructor
 public class OrderSkuVO implements Serializable {
 
-    /** 本地SPU ID */
+    /**
+     * 本地 SPU ID
+     */
     private Long localSpuId;
 
-    /** 三方商品id */
+    /**
+     * 三方商品 ID
+     */
     private String outSpuId;
 
-    /** 本地ID */
+    /**
+     * 本地 ID
+     */
     private Long localId;
 
-    /** 外部ID */
+    /**
+     * 外部 ID
+     */
     private String outId;
 
-    /** 购买数量 */
+    /**
+     * 购买数量
+     */
     private Integer count;
 
     /**

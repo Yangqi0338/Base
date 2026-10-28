@@ -1,7 +1,6 @@
 package com.newzkl.platform.base.biz.goods.application.goods.service.goods.impl;
 
 import com.newzkl.platform.base.biz.goods.domain.spu.service.SpuDomain;
-import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuAttributeVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuVO;
 import com.newzkl.platform.base.biz.goods.rpc.model.spu.SkuQuery;
 import org.junit.jupiter.api.DisplayName;

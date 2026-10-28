@@ -36,6 +36,7 @@ public class StoreApiImpl implements StoreApi {
         }
         List<StoreInfoRpcVO> stores = storeFacade.batchQueryStoreInfo(StoreBatchRpcQuery.of(idList));
         if (CollUtil.isEmpty(stores)) {
+            log.debug("[goods][store] 门店名称批量查询无结果 storeCount={}", idList.size());
             return Collections.emptyMap();
         }
         return stores.stream()

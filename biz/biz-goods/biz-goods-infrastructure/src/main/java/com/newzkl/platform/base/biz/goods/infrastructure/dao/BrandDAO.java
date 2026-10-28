@@ -1,14 +1,10 @@
 package com.newzkl.platform.base.biz.goods.infrastructure.dao;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.infrastructure.entity.BrandDO;
 import com.newzkl.platform.base.biz.goods.model.goods.query.brand.BrandPageQuery;
-import com.newzkl.platform.base.biz.goods.model.goods.entity.BrandDTO;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import org.apache.ibatis.annotations.Mapper;
-import org.apache.ibatis.annotations.Param;
-
 /**
  * 品牌
  *

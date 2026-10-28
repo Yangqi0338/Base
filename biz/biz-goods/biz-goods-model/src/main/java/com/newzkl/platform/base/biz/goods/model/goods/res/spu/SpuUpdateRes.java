@@ -12,11 +12,17 @@ import java.util.List;
  */
 @Data
 public class SpuUpdateRes {
-    /** 新增SKU ID列表 */
+    /**
+     * 新增 SKU ID 列表
+     */
     private List<Long> addSkuIdList;
-    /** 删除SKU ID列表 */
+    /**
+     * 删除 SKU ID 列表
+     */
     private List<Long> deleteSkuIdList;
-    /** 更新SKU ID列表 */
+    /**
+     * 更新 SKU ID 列表
+     */
     private List<Long> updateSkuIdList;
 
     public SpuUpdateRes(){

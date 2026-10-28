@@ -32,6 +32,7 @@ public class MaterialVideoApiImpl implements MaterialVideoApi {
         MaterialSpuVideoRpcQuery query = new MaterialSpuVideoRpcQuery();
         query.setSpuId(spuId);
         return TransferUtils.transfers(materialRelationFacade.listSpuVideos(query), MaterialVideoDTO::new);
+            log.debug("[goods][material-video] 商品无关联短视频 spuId={}", spuId);
     }
 
     @Override
@@ -42,5 +43,7 @@ public class MaterialVideoApiImpl implements MaterialVideoApi {
         MaterialSpuIdsRpcQuery query = new MaterialSpuIdsRpcQuery();
         query.setSpuIdList(spuIds);
         return materialRelationFacade.spuIdsWithVideos(query);
+        log.debug("[goods][material-video] 批量查询短视频关联完成 spuCount={} hitCount={}",
+                spuIds.size(), result == null ? 0 : result.size());
     }
 }

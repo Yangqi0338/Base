@@ -9,8 +9,6 @@ import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
-import org.springframework.util.NumberUtils;
-
 import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -230,7 +228,9 @@ public class SpuVO extends BaseRes implements Serializable {
      */
     private Double minPricingNum;
 
-    /** 是否选中 */
+    /**
+     * 是否选中
+     */
     private Boolean choose = false;
     /**
      * 市场数量
