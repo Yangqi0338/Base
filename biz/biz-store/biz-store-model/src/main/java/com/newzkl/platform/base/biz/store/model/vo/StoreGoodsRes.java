@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.store.model.vo;
 
+import cn.hutool.core.util.NumberUtil;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
@@ -143,4 +144,9 @@ public class StoreGoodsRes extends BaseRes {
      * 分类名称
      */
     private String categoryName;
+
+    public Money getMinProfit(){
+        if (sellPrice == null || supplierPrice == null) return Money.ZERO;
+        return this.getSellPrice().subtract(this.getSupplierPrice());
+    }
 }
