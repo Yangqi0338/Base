@@ -196,7 +196,12 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
         query.setState(StoreGoodsEnum.State.LISTED);
         query.setSellPrice(new Money[] {randomPageQuery.getSellPriceL(), randomPageQuery.getSellPriceR()});
         query.setName(randomPageQuery.getGoodsName());
-        query.setCategoryId(randomPageQuery.getCategoryId());
+        // 分类子树已在 domain 解析, 命中集合时按集合过滤, 否则退回单值等值
+        if (CollUtil.isNotEmpty(randomPageQuery.getCategoryIdList())) {
+            query.setSpuCategoryIdList(randomPageQuery.getCategoryIdList());
+        } else {
+            query.setCategoryId(randomPageQuery.getCategoryId());
+        }
         query.setIsRecommended(randomPageQuery.getIsRecommended());
         Page<StoreGoodsDO> page = storeGoodsDAO.selectPage(RepositorySupport.page(query), storeGoodsDAO.getLw(query));
         return TransferUtils.transferPage(page, StoreGoodsDTO.class);

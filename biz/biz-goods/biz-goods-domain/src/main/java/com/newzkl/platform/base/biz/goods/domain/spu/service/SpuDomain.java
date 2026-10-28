@@ -192,6 +192,16 @@ public interface SpuDomain {
     List<SpuCategoryVO> categoryTree(SpuCategoryQuery categoryQuery);
 
     /**
+     * 查询分类及其全部下级分类主键
+     *
+     * <p>结果含传入分类自身</p>
+     *
+     * @param categoryId 分类主键, 为空返回空列表
+     * @return 分类主键列表
+     */
+    List<Long> categoryIdListWithDescendants(Long categoryId);
+
+    /**
      * 查询 SPU 关联的短视频列表
      *
      * <p>经素材关联表取素材域短视频, 缺失素材自动跳过</p>

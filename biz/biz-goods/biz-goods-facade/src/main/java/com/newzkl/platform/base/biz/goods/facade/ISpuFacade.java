@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.goods.facade;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.goods.facade.model.CategoryIdRpcQuery;
 import com.newzkl.platform.base.biz.goods.facade.model.SkuQuery;
 import com.newzkl.platform.base.biz.goods.facade.model.SpuCursorRpcQuery;
 import com.newzkl.platform.base.biz.goods.facade.model.SpuIdRpcQuery;
@@ -54,4 +55,14 @@ public interface ISpuFacade {
      * @return 商品 ID 列表，无更多数据返回空列表
      */
     List<Long> pageSuccAuditSpuIds(SpuCursorRpcQuery query);
+
+    /**
+     * 查询分类及其全部下级分类主键
+     *
+     * <p>结果含传入分类自身, 供按分类树前缀过滤下游数据使用</p>
+     *
+     * @param query 分类子树查询入参
+     * @return 分类主键列表, 无匹配返回空列表
+     */
+    List<Long> categoryIdListWithDescendants(CategoryIdRpcQuery query);
 }

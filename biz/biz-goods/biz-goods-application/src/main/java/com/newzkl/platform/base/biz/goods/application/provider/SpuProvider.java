@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.domain.spu.service.SpuDomain;
 import com.newzkl.platform.base.biz.goods.facade.ISpuFacade;
+import com.newzkl.platform.base.biz.goods.facade.model.CategoryIdRpcQuery;
 import com.newzkl.platform.base.biz.goods.facade.model.SkuQuery;
 import com.newzkl.platform.base.biz.goods.facade.model.SpuCursorRpcQuery;
 import com.newzkl.platform.base.biz.goods.facade.model.SpuIdRpcQuery;
@@ -76,6 +77,11 @@ public class SpuProvider implements ISpuFacade {
     @Override
     public List<Long> pageSuccAuditSpuIds(SpuCursorRpcQuery query) {
         return spuDomain.pageSuccAuditSpuIds(query.getLastSpuId(), query.getSize());
+    }
+
+    @Override
+    public List<Long> categoryIdListWithDescendants(CategoryIdRpcQuery query) {
+        return spuDomain.categoryIdListWithDescendants(query.getCategoryId());
     }
 
     private ApiSpuVO spuVO2SpuApiVO(SpuVO spuVO) {

@@ -15,4 +15,12 @@ public interface GoodsApi {
     List<ApiSpuVO> spuList(List<Long> goodsIds);
 
     List<ApiSkuVO> skuListBySpuIds(List<Long> goodsIds);
+
+    /**
+     * 查询商品分类及其全部下级分类主键
+     *
+     * @param categoryId 分类主键
+     * @return 分类主键列表, 含自身, 无匹配返回空列表
+     */
+    List<Long> categoryIdListWithDescendants(Long categoryId);
 }

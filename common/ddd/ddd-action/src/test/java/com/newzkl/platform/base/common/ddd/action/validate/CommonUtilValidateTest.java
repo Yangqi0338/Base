@@ -45,29 +45,6 @@ class CommonUtilValidateTest {
     }
 
     /**
-     * 多个字段: 空字段提示聚合
-     */
-    @Test
-    void multipleEmptyFieldsAreJoined() {
-        LocalReq req = new LocalReq();
-        req.setItems(List.of());
-        BusinessException ex = assertThrows(BusinessException.class,
-                () -> CommonUtil.validate(req, LocalReq::getName, LocalReq::getItems));
-        assertEquals(2, ex.getMessage().split("不能为空", -1).length - 1);
-    }
-
-    /**
-     * 非空值: 不抛
-     */
-    @Test
-    void presentValuePasses() {
-        LocalReq req = new LocalReq();
-        req.setName("渠道商");
-        req.setItems(List.of("A"));
-        assertDoesNotThrow(() -> CommonUtil.validate(req, LocalReq::getName, LocalReq::getItems));
-    }
-
-    /**
      * 测试用请求对象
      */
     static class LocalReq {

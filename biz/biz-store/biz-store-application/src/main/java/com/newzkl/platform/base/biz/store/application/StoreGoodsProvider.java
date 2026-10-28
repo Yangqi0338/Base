@@ -102,7 +102,6 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
             // 补足 SPU 信息
             ApiSpuVO spu = spuMap.get(resolveSpuId(storeGoods));
             if (spu != null) {
-                detail.setSpuCode(spu.getCode());
                 detail.setFreightTemplateId(spu.getFreightTemplateId());
                 detail.setSpuState(spu.getState());
                 detail.setSpuImg(spu.getImg());
@@ -170,15 +169,7 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
         query.setSkuId(skuId);
         query.setDataType(StoreGoodsEnum.Type.SKU);
         StoreGoodsDTO storeGoods = storeGoodsDomain.queryDistributionsByCondition(query);
-        if (storeGoods == null) {
-            return null;
-        }
-        StoreGoodsDetailRpcVO detail = TransferUtils.transfer(storeGoods, StoreGoodsDetailRpcVO.class);
-        ApiSpuVO spu = goodsApi.spu(resolveSpuId(storeGoods));
-        if (spu != null) {
-            detail.setSpuCode(spu.getCode());
-        }
-        return detail;
+        return storeGoods == null ? null : TransferUtils.transfer(storeGoods, StoreGoodsDetailRpcVO.class);
     }
 
     @Override
@@ -192,23 +183,7 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
         query.setState(StoreGoodsEnum.State.LISTED);
 
         List<StoreGoodsDTO> storeGoodsList = storeGoodsRepository.page(query).getRecords();
-        List<Long> spuIdList = storeGoodsList.stream()
-                .map(StoreGoodsProvider::resolveSpuId)
-                .filter(Objects::nonNull)
-                .distinct()
-                .collect(Collectors.toList());
-        List<ApiSpuVO> spuList = goodsApi.spuList(spuIdList);
-        Map<Long, String> spuCodeMap = CollUtil.isEmpty(spuList) ? new HashMap<>() :
-                spuList.stream()
-                        .filter(spu -> spu.getId() != null && spu.getCode() != null)
-                        .collect(Collectors.toMap(ApiSpuVO::getId, ApiSpuVO::getCode, (left, right) -> left));
-        List<ChannelGoodsRecordRpcVO> result = new ArrayList<>(storeGoodsList.size());
-        for (StoreGoodsDTO storeGoods : storeGoodsList) {
-            ChannelGoodsRecordRpcVO record = TransferUtils.transfer(storeGoods, ChannelGoodsRecordRpcVO.class);
-            record.setSpuCode(spuCodeMap.get(resolveSpuId(storeGoods)));
-            result.add(record);
-        }
-        return result;
+        return TransferUtils.transfers(storeGoodsList, ChannelGoodsRecordRpcVO.class);
     }
 
     /**

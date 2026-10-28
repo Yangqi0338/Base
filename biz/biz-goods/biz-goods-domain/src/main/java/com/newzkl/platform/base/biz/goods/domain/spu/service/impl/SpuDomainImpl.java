@@ -1389,6 +1389,11 @@ public class SpuDomainImpl implements SpuDomain {
     }
 
     @Override
+    public List<Long> categoryIdListWithDescendants(Long categoryId) {
+        return spuCategoryRepository.categoryIdListWithDescendants(categoryId);
+    }
+
+    @Override
     public List<SpuVO.VideoVO> videoList(Long spuId) {
         List<MaterialVideoDTO> videos = materialVideoApi.listSpuVideos(spuId);
         if (CollUtil.isEmpty(videos)) {

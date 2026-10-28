@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.store.model.query;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
@@ -98,6 +99,13 @@ public class StoreGoodsQuery extends BizPageQuery {
      * 分类id
      */
     private Long categoryId;
+    /**
+     * 分类id集合
+     *
+     * @ext 服务端按分类子树解析写入, 不参与报文解析
+     */
+    @JsonIgnore
+    private List<Long> spuCategoryIdList;
     /**
      * 是否推荐
      */

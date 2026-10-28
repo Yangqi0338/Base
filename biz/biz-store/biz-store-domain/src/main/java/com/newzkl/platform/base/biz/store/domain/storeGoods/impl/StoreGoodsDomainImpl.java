@@ -43,6 +43,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 /**
@@ -183,6 +184,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             StoreGoodsDTO update = new StoreGoodsDTO();
             update.setId(row.getId());
             update.setName(spu.getName());
+            update.setSpuCode(spu.getCode());
             update.setSpuCategoryId(spu.getCategoryId());
             update.setGoodsInfo(TransferUtils.transfer(spuInfo, StoreGoodsInfo::new));
             if (StoreGoodsEnum.Type.SKU == row.getDataType()) {
@@ -254,6 +256,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         row.setStoreId(parent.getStoreId());
         row.setChannelId(parent.getChannelId());
         row.setName(spu.getName());
+        row.setSpuCode(spu.getCode());
         row.setSpuCategoryId(spu.getCategoryId());
         row.setUnitPrice(sku.getUnitPrice());
         row.setSupplierPrice(sku.getSalePrice());
@@ -542,6 +545,11 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     @Override
     public Page<StoreGoodsRes> queryDistributions(StoreGoodsQuery query) {
         query.setDataType(StoreGoodsEnum.Type.SPU);
+        if (!fillCategorySubtree(query.getCategoryId(), query::setSpuCategoryIdList)) {
+            return new Page<>(query.getPageNo(), query.getPageSize());
+        }
+        // 集合已含入参分类自身, 保留单值等值条件会把结果再次收窄
+        query.setCategoryId(null);
         Page<StoreGoodsDTO> page = storeGoodsRepository.page(query);
 
         // StoreName和skuIds
@@ -569,7 +577,6 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             if (spu == null) {
                 return;
             }
-            res.setSpuCode(spu.getCode());
             res.setBrandId(spu.getBrandId());
             res.setBrandName(spu.getBrandName());
             res.setCategoryId(spu.getCategoryId());
@@ -584,6 +591,8 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         // 查询商品信息，若不是自营商品，必须有选品数据支持,若查不到市场id则判定为未选品
         List<DistributionGoodsInfoVO> distributionGoodsInfos = marketApi.queryGoodsDistribution(channelId, goodsId);
         ThrowsException.isTrue(CollUtil.isEmpty(distributionGoodsInfos), MarketErrorCode.NOT_EXIST_OR_STATE_ERROR);
+        ApiSpuVO spu = goodsApi.spu(goodsId);
+        String spuCode = spu == null ? null : spu.getCode();
         Long newGoodsId = SnowflakeGenerator.getSnowflakeId();
         List<StoreGoodsDTO> storeGoodsList = new ArrayList<>();
         distributionGoodsInfos.forEach(x -> {
@@ -595,7 +604,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             if (type == StoreGoodsEnum.Type.SPU) {
                 dto.setId(newGoodsId);
             }
-            buildStoreGoods(dto, x, channelId, goodsId);
+            buildStoreGoods(dto, x, channelId, goodsId, spuCode);
         });
         // 过滤已铺货数据, 避免重复保存
         List<StoreGoodsDTO> newStoreGoodsList = filterDuplicated(storeGoodsList, channelId, goodsId);
@@ -848,8 +857,9 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         return dto;
     }
 
-    private void buildStoreGoods(StoreGoodsDTO storeGoods, DistributionGoodsInfoVO distributionGoodsInfoVO, Long channelId, Long goodsId) {
+    private void buildStoreGoods(StoreGoodsDTO storeGoods, DistributionGoodsInfoVO distributionGoodsInfoVO, Long channelId, Long goodsId, String spuCode) {
         storeGoods.setSpuId(goodsId);
+        storeGoods.setSpuCode(spuCode);
         // goodsInfo
         StoreGoodsInfo goodsInfo = new StoreGoodsInfo();
         goodsInfo.setSpuName(distributionGoodsInfoVO.getName());
@@ -900,6 +910,11 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
 
     @Override
     public Page<DistributionRandomVO> randomSelectedGoodsPage(DistributionRandomPageQuery query) {
+        if (!fillCategorySubtree(query.getCategoryId(), query::setCategoryIdList)) {
+            return new Page<>(query.getPageNo(), query.getPageSize());
+        }
+        // 集合已含入参分类自身, 保留单值等值条件会把结果再次收窄
+        query.setCategoryId(null);
         Page<StoreGoodsDTO> page = storeGoodsRepository.randomSelectedGoodsPage(query);
         List<Long> storeIds = page.getRecords().stream()
                 .map(StoreGoodsDTO::getStoreId)
@@ -907,9 +922,6 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
                 .distinct()
                 .collect(Collectors.toList());
         Map<Long, String> storeNameMap = storeGoodsRepository.mapStoreNames(storeIds);
-        Map<Long, String> spuCodeMap = spuCodeMap(page.getRecords().stream()
-                .map(StoreGoodsDomainImpl::spuIdOf)
-                .collect(Collectors.toList()));
         return TransferUtils.transferPage(page, DistributionRandomVO.class, (dto, randomVo)-> {
             if (randomVo.getSellNum() == null) {
                 randomVo.setSellNum(0);
@@ -919,8 +931,28 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
                 randomVo.setImg(goodsInfo.getSpuImg());
             }
             randomVo.setStoreName(storeNameMap.get(randomVo.getStoreId()));
-            randomVo.setSpuCode(spuCodeMap.get(spuIdOf(dto)));
         });
+    }
+
+    /**
+     * 按入参分类补齐自身与全部下级分类
+     *
+     * <p>铺货行只存 SPU 的叶子分类, 入参可能是任意层级, 故先展开分类子树再过滤</p>
+     *
+     * @param categoryId 分类主键, 可为空
+     * @param categoryIdListSetter 分类集合写入器
+     * @return 未传分类或分类有匹配下级时为 true, 分类无匹配下级时为 false
+     */
+    private boolean fillCategorySubtree(Long categoryId, Consumer<List<Long>> categoryIdListSetter) {
+        if (categoryId == null) {
+            return true;
+        }
+        List<Long> categoryIdList = goodsApi.categoryIdListWithDescendants(categoryId);
+        if (CollUtil.isEmpty(categoryIdList)) {
+            return false;
+        }
+        categoryIdListSetter.accept(categoryIdList);
+        return true;
     }
 
     @Override
@@ -1036,60 +1068,8 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
                 .distinct()
                 .collect(java.util.stream.Collectors.toList());
         Map<Long, String> storeNameMap = storeGoodsRepository.mapStoreNames(storeIds);
-        Map<Long, String> spuCodeMap = spuCodeMap(list.stream()
-                .map(StoreGoodsDomainImpl::spuIdOf)
-                .collect(Collectors.toList()));
-        list.forEach(item -> {
-            item.setStoreName(storeNameMap.get(item.getStoreId()));
-            item.setSpuCode(spuCodeMap.get(spuIdOf(item)));
-        });
+        list.forEach(item -> item.setStoreName(storeNameMap.get(item.getStoreId())));
         return list;
-    }
-
-    /**
-     * 按 SPU ID 批量取商品编码
-     *
-     * @param spuIds SPU ID 集合
-     * @return SPU ID → 商品编码, 无编码的商品不出现在结果中
-     */
-    private Map<Long, String> spuCodeMap(Collection<Long> spuIds) {
-        if (CollUtil.isEmpty(spuIds)) {
-            return Map.of();
-        }
-        List<Long> distinctIds = spuIds.stream()
-                .filter(Objects::nonNull)
-                .distinct()
-                .collect(Collectors.toList());
-        if (CollUtil.isEmpty(distinctIds)) {
-            return Map.of();
-        }
-        List<ApiSpuVO> spuList = goodsApi.spuList(distinctIds);
-        if (CollUtil.isEmpty(spuList)) {
-            return Map.of();
-        }
-        return spuList.stream()
-                .filter(spu -> spu.getId() != null && spu.getCode() != null)
-                .collect(Collectors.toMap(ApiSpuVO::getId, ApiSpuVO::getCode, (left, right) -> left));
-    }
-
-    /**
-     * 取铺货行关联的平台商品ID
-     *
-     * @param row 铺货行
-     * @return 商品ID, 历史行 spuId 为空时回退 goodsId
-     */
-    private static Long spuIdOf(StoreGoodsDTO row) {
-        return row.getSpuId() != null ? row.getSpuId() : row.getGoodsId();
-    }
-
-    /**
-     * 取推荐出参关联的平台商品ID
-     *
-     * @param res 推荐出参
-     * @return 商品ID, 历史行 spuId 为空时回退 goodsId
-     */
-    private static Long spuIdOf(DistributionGoodsDetailRes res) {
-        return res.getSpuId() != null ? res.getSpuId() : res.getGoodsId();
     }
 
     /**
@@ -1118,12 +1098,8 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         query.setState(StoreGoodsEnum.State.LISTED);
 
         List<StoreGoodsDTO> list = storeGoodsRepository.queryRandomStoreGoods(query);
-        Map<Long, String> spuCodeMap = spuCodeMap(list.stream()
-                .map(StoreGoodsDomainImpl::spuIdOf)
-                .collect(Collectors.toList()));
-        List<StoreGoodsRes> result = TransferUtils.transfers(list, StoreGoodsRes.class);
-        result.forEach(res -> res.setSpuCode(spuCodeMap.get(res.getSpuId() != null ? res.getSpuId() : res.getGoodsId())));
-        return result;
+
+        return TransferUtils.transfers(list, StoreGoodsRes.class);
     }
 
     @Override
@@ -1151,7 +1127,6 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             ApiSpuVO apiSpuVO = goodsApi.spu(response.getSpuId());
             if (apiSpuVO != null) {
                 //填充spu详情
-                response.setSpuCode(apiSpuVO.getCode());
                 response.setGoodsName(apiSpuVO.getName());
                 response.setGoodsPicture(apiSpuVO.getImg());
                 response.setBrandName(apiSpuVO.getBrandName());
@@ -1340,6 +1315,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         StoreGoodsDTO target = new StoreGoodsDTO();
         target.setGoodsId(goodsId);
         target.setSpuId(source.getSpuId());
+        target.setSpuCode(source.getSpuCode());
         target.setSkuId(source.getSkuId());
         target.setMarketId(source.getMarketId());
         target.setSource(source.getSource());

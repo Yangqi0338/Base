@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.store.infrastructure.adapt.api;
 
 import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.biz.goods.facade.ISpuFacade;
+import com.newzkl.platform.base.biz.goods.facade.model.CategoryIdRpcQuery;
 import com.newzkl.platform.base.biz.goods.facade.model.SkuQuery;
 import com.newzkl.platform.base.biz.goods.facade.model.SpuIdRpcQuery;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.GoodsApi;
@@ -54,5 +55,13 @@ public class GoodsApiImpl implements GoodsApi {
         SkuQuery query = new SkuQuery();
         query.setSpuIdList(goodsIds);
         return spuFacade.skuVOList(query);
+    }
+
+    @Override
+    public List<Long> categoryIdListWithDescendants(Long categoryId) {
+        if (categoryId == null) {
+            return List.of();
+        }
+        return spuFacade.categoryIdListWithDescendants(CategoryIdRpcQuery.of(categoryId));
     }
 }

@@ -23,6 +23,10 @@ public class StoreGoodsDTO extends BaseDTO {
      */
     private Long spuId;
     /**
+     * 商品编码 (冗余自 spu.code, 出参直读)
+     */
+    private String spuCode;
+    /**
      * skuId
      */
     private Long skuId;

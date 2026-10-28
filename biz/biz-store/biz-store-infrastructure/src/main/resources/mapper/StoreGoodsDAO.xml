@@ -67,7 +67,7 @@
     <!-- 随机查询推荐商品列表 -->
     <select id="queryRandomRecommendationDistributions"
             resultType="com.newzkl.platform.base.biz.store.model.res.DistributionGoodsDetailRes">
-        SELECT sd.id, sd.spu_id as goodsId, sd.sell_price as sellPrice, sd.sell_num as sellNum,
+        SELECT sd.id, sd.spu_id as goodsId, sd.spu_code as spuCode, sd.sell_price as sellPrice, sd.sell_num as sellNum,
                sd.state as state, sd.supplier_price as supplierPrice, sd.goods_info as goodsInfo,
                sd.need_update as needUpdate, sd.up_time as upTime, sd.market_id as marketId,
                sd.unit_price as unitPrice, sd.create_time as createTime, sd.store_id as storeId,
@@ -85,11 +85,11 @@
     <!-- 查询推荐门店列表 -->
     <select id="queryRecommendationStores"
             resultType="com.newzkl.platform.base.biz.store.model.res.DistributionGoodsDetailRes">
-        SELECT t.id, t.goodsId, t.sellPrice, t.sellNum, t.state, t.supplierPrice, t.goodsInfo,
+        SELECT t.id, t.goodsId, t.spuCode, t.sellPrice, t.sellNum, t.state, t.supplierPrice, t.goodsInfo,
                t.needUpdate, t.upTime, t.marketId, t.unitPrice, t.createTime, t.storeId, t.channelId,
                t.goodsName, t.goodsPicture
         FROM (
-            SELECT sd.id, sd.spu_id as goodsId, sd.sell_price as sellPrice, sd.sell_num as sellNum,
+            SELECT sd.id, sd.spu_id as goodsId, sd.spu_code as spuCode, sd.sell_price as sellPrice, sd.sell_num as sellNum,
                    sd.state as state, sd.supplier_price as supplierPrice, sd.goods_info as goodsInfo,
                    sd.need_update as needUpdate, sd.up_time as upTime, sd.market_id as marketId,
                    sd.unit_price as unitPrice, sd.create_time as createTime, sd.store_id as storeId,

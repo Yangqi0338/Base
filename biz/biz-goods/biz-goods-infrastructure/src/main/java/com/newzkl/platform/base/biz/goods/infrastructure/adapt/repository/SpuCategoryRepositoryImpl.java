@@ -11,6 +11,8 @@ import com.newzkl.platform.base.biz.goods.infrastructure.support.AbstractLayerCa
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
+
 /**
  * 分类
  *
@@ -42,6 +44,19 @@ public class SpuCategoryRepositoryImpl
     @Override
     protected Class<SpuCategoryVO> getVoClass() {
         return SpuCategoryVO.class;
+    }
+
+    @Override
+    public List<Long> categoryIdListWithDescendants(Long categoryId) {
+        if (categoryId == null) {
+            return List.of();
+        }
+        // 祖先路径以 "id," 结尾, 前缀匹配自身与全部下级, 不会误伤同前缀的兄弟分类
+        BaseLambdaQueryWrapper<SpuCategoryDO> wrapper = new BaseLambdaQueryWrapper<SpuCategoryDO>()
+                .notEmptyLikeRight(SpuCategoryDO::getPidList, categoryId + ",");
+        return categoryDAO.selectList(wrapper).stream()
+                .map(SpuCategoryDO::getId)
+                .toList();
     }
 
 }

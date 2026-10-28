@@ -34,6 +34,12 @@ public class StoreGoodsDO extends BaseDO {
     @Index
     private Long spuId;
     /**
+     * 商品编码 (冗余自 spu.code)
+     *
+     * <p>铺货落库时写入, 商品变更同步刷新; 出参直读, 免逐行实时查 SPU。</p>
+     */
+    private String spuCode;
+    /**
      * skuId
      */
     @Index

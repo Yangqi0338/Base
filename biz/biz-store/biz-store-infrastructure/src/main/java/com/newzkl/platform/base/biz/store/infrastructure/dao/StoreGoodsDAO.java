@@ -70,6 +70,7 @@ public interface StoreGoodsDAO extends BaseMapper<StoreGoodsDO> {
                 .notNullNe(StoreGoodsDO::getState, query.getStateNot())
                 .notEmptyLike(StoreGoodsDO::getName, query.getName())
                 .notEmptyEq(StoreGoodsDO::getSpuCategoryId, query.getCategoryId())
+                .notEmptyIn(StoreGoodsDO::getSpuCategoryId, query.getSpuCategoryIdList())
                 .notEmptyIn(StoreGoodsDO::getGoodsId, query.getGoodsIds())
                 .notEmptyIn(StoreGoodsDO::getSpuId, query.getSpuIdList())
                 .notEmptyIn(StoreGoodsDO::getStoreId, query.getStoreIds())
