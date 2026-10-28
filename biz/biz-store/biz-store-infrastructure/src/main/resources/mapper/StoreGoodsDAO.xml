@@ -55,6 +55,9 @@
         <if test="query.goodsName != null and query.goodsName != ''">
             and sd.name like CONCAT('%',#{query.goodsName},'%')
         </if>
+        <if test="query.spuCode != null and query.spuCode != ''">
+            and sd.spu_code = #{query.spuCode}
+        </if>
         <if test="query.sellPriceL != null and query.sellPriceR != null">
             and sd.sell_price between #{query.sellPriceL} and #{query.sellPriceR}
         </if>

@@ -37,6 +37,11 @@ public class DistributionRandomPageQuery extends PageQuery {
     private String goodsName;
 
     /**
+     * 商品编码 (精确匹配, 冗余列 spu_code)
+     */
+    private String spuCode;
+
+    /**
      * 铺货价左
      */
     private Money sellPriceL;

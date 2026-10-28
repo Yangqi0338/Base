@@ -45,6 +45,11 @@ public class StoreGoodsQuery extends BizPageQuery {
     private String name;
 
     /**
+     * 商品编码 (精确匹配, 冗余列 spu_code)
+     */
+    private String spuCode;
+
+    /**
      * 商品ID
      */
     private List<Long> spuIdList;

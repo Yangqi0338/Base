@@ -38,6 +38,7 @@ public class StoreGoodsDO extends BaseDO {
      *
      * <p>铺货落库时写入, 商品变更同步刷新; 出参直读, 免逐行实时查 SPU。</p>
      */
+    @Index
     private String spuCode;
     /**
      * skuId
