@@ -185,7 +185,7 @@ public class CashPayServiceImpl implements CashPayService {
                     // 解析课程订单信息, 写入课程-用户拥有关系
                     CourseOrderInfo courseOrderInfo = JSONUtil.toBean(tradeOrder.getOrderInfo(), CourseOrderInfo.class);
                     if (courseOrderInfo != null && courseOrderInfo.getCourseId() != null) {
-                        courseApi.paySuccess(courseOrderInfo.getCourseId(), accountId, courseOrderInfo.getCourseNum());
+                        courseApi.paySuccess(courseOrderInfo.getCourseId(), accountId, courseOrderInfo.getCourseNum(), tradeOrder.getIdentity());
                     }
                     break;
                 default:

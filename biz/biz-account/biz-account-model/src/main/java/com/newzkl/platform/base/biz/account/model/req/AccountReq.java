@@ -82,4 +82,9 @@ public class AccountReq extends BaseReq {
      * @ext 1-已绑定, 0/空-未绑定; 登录/注册绑定微信时置 YES
      */
     private CommonEnum.YesOrNo wxPermission;
+
+    /**
+     * 归属端
+     */
+    private AccountEnum.Client client;
 }

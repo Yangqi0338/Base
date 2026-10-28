@@ -24,6 +24,6 @@ public class CoursePurchaseFacadeImpl implements CoursePurchaseFacade {
         Long courseId = req.getCourseId();
         Long accountId = req.getAccountId();
         String courseNo = req.getCourseNo();
-        courseDomain.paySuccess(courseId, accountId, courseNo);
+        courseDomain.paySuccess(courseId, accountId, courseNo, req.getIdentity());
     }
 }
