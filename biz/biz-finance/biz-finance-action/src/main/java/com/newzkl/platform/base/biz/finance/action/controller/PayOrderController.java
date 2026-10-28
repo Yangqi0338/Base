@@ -11,7 +11,6 @@ import com.newzkl.platform.base.biz.finance.domain.hf.HuiFuMethod;
 import com.newzkl.platform.base.biz.finance.model.pay.res.RechargeOrderInfo;
 import com.newzkl.platform.base.common.ddd.model.constant.FinanceErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.HuifuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
@@ -69,7 +68,7 @@ public class PayOrderController {
      * 即 1~100000 元), 汇付拉起支付前再复核一次</p>
      *
      * @param rechargeAmount 充值金额 (元)
-     * @param payType        支付方式 1:微信 2:支付宝
+     * @param payType        支付方式 1:微信 2:支付宝 5:微信网页支付
      * @return 汇付支付结果
      */
     @FuncPermission("渠道商充值采购金")
@@ -100,7 +99,7 @@ public class PayOrderController {
      * 汇付拉起支付前再复核一次。orderInfo 直接存充值金额字符串</p>
      *
      * @param rechargeAmount 充值金额 (元)
-     * @param payType        支付方式 1:微信 2:支付宝
+     * @param payType        支付方式 1:微信 2:支付宝 5:微信网页支付
      * @return 汇付支付结果
      */
     @FuncPermission("供应商充值运营账户")
@@ -151,8 +150,6 @@ public class PayOrderController {
         orderPayReq.setAccountName(SecurityUtils.getUsername());
         orderPayReq.setIdentity(SecurityUtils.getIdentity());
         orderPayReq.setPayType(payType);
-        // 充值入口在 PC 网页, 微信用扫码下单; 不指定则默认按小程序下单, 网页端拿不到二维码链接
-        orderPayReq.setWxTradeType(HuifuEnum.HuiFuTradeType.T_NATIVE);
         return orderPayReq;
     }
 }

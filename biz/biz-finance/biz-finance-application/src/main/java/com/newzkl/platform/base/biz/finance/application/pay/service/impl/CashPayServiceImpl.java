@@ -222,8 +222,9 @@ public class CashPayServiceImpl implements CashPayService {
         ThrowsException.isTrue(PaymentEnum.PayState.SUCCESS == payment.getPayState(),
                 FinanceErrorCode.STATE_ERROR.getCode(), "支付单已支付成功, 不能重新发起");
         PaymentEnum.PayType payType = payment.getPayType();
-        ThrowsException.isTrue(payType != PaymentEnum.PayType.WX && payType != PaymentEnum.PayType.ALIPAY,
-                BaseErrorCode.PARAM, "仅支持微信/支付宝支付单重新发起");
+        ThrowsException.isTrue(payType != PaymentEnum.PayType.WX && payType != PaymentEnum.PayType.WX_WEB
+                        && payType != PaymentEnum.PayType.ALIPAY,
+                BaseErrorCode.PARAM, "仅支持微信/微信网页/支付宝支付单重新发起");
         ThrowsException.isTrue(payment.getPayAmount() == null, BaseErrorCode.PARAM, "支付单金额为空");
 
         OrderPayReq req = new OrderPayReq();
@@ -343,15 +344,14 @@ public class CashPayServiceImpl implements CashPayService {
             huiFuPayReq.setRechargeMinAmount(orderConfig.getRechargeMinAmount());
             huiFuPayReq.setRechargeMaxAmount(orderConfig.getRechargeMaxAmount());
         }
-        HuifuEnum.HuiFuTradeType wxTradeType = req.getWxTradeType() == null
-                ? HuifuEnum.HuiFuTradeType.T_MINIAPP : req.getWxTradeType();
         huiFuPayReq.setTradeType(switch (req.getPayType()) {
-            case WX -> wxTradeType;
+            case WX -> HuifuEnum.HuiFuTradeType.T_MINIAPP;
+            case WX_WEB -> HuifuEnum.HuiFuTradeType.T_NATIVE;
             case ALIPAY -> HuifuEnum.HuiFuTradeType.A_NATIVE;
             default -> throw new BusinessException(BaseErrorCode.PARAM.getCode(), "不支持的支付类型");
         });
-        // 微信支付时回填 openId (汇付 sub_openid), 仅小程序下单需要; 网页扫码不取
-        if (wxTradeType == HuifuEnum.HuiFuTradeType.T_MINIAPP) {
+        // 微信小程序支付时回填 openId (汇付 sub_openid); 微信网页扫码不取
+        if (req.getPayType() == PaymentEnum.PayType.WX) {
             String openId = StrUtil.blankToDefault(req.getWxOpenId(),
                     accountApi.queryWxOpenId(req.getAccountId()));
             huiFuPayReq.setWxOpenId(openId);

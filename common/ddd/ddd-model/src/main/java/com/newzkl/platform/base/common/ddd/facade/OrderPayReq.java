@@ -4,7 +4,6 @@ package com.newzkl.platform.base.common.ddd.facade;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.HuifuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
 import lombok.Data;
 
@@ -84,14 +83,6 @@ public class OrderPayReq implements Serializable {
      * 渠道商id
      */
     private Long channelId;
-
-    /**
-     * 微信支付场景 (仅 payType=微信 时生效)
-     *
-     * <p>为空按小程序下单 ({@code T_MINIAPP}, 需 wxOpenId); 网页端扫码入口须显式传
-     * {@code T_NATIVE}, 否则拿不到可扫的二维码链接。</p>
-     */
-    private HuifuEnum.HuiFuTradeType wxTradeType;
 
     /**
      * 微信用户openId
