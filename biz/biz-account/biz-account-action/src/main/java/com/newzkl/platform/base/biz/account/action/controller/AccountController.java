@@ -178,6 +178,7 @@ public class AccountController {
     @FuncPermission("修改账号信息")
     public PlatformResult<Void> accountEdit(@Validated @RequestBody AccountReq req) {
         ThrowsException.isTrue(AccountEnum.Client.USER == SecurityUtils.getClient(), BaseErrorCode.PARAM, "会员请走 C 端通道");
+        req.setClient(SecurityUtils.getClient());
         req.setId(SecurityUtils.getAccountId());
         req.setIdentity(SecurityUtils.getIdentity());
         accountDomain.accountEdit(req);

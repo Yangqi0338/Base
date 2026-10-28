@@ -1,11 +1,8 @@
 package com.newzkl.platform.base.biz.account.application.service.impl;
 
 
-import com.newzkl.platform.base.common.core.model.exception.BusinessException;
-import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.dev33.satoken.stp.SaLoginConfig;
 import cn.dev33.satoken.stp.StpUtil;
-import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.PhoneUtil;
@@ -16,7 +13,6 @@ import com.newzkl.platform.base.biz.account.application.service.AccountLoginServ
 import com.newzkl.platform.base.biz.auth.domain.adapt.api.AccountApi;
 import com.newzkl.platform.base.biz.auth.domain.adapt.api.SupplierApi;
 import com.newzkl.platform.base.biz.auth.domain.adapt.api.WxApi;
-import com.newzkl.platform.base.common.ddd.facade.SupplierOutVO;
 import com.newzkl.platform.base.biz.auth.domain.adapt.repository.AccountLoginRepository;
 import com.newzkl.platform.base.biz.auth.model.assembler.LoginAssembler;
 import com.newzkl.platform.base.biz.auth.model.oauth.dto.AccountLoginLogDTO;
@@ -28,7 +24,10 @@ import com.newzkl.platform.base.biz.auth.model.oauth.res.LoginAccountRes;
 import com.newzkl.platform.base.biz.auth.model.oauth.res.LoginRes;
 import com.newzkl.platform.base.common.core.model.constants.TokenConstants;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.core.model.enums.SmsEnum;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.redis.aspect.DistributedLock;
 import com.newzkl.platform.base.common.core.redis.model.req.VerificationCodeReq;
 import com.newzkl.platform.base.common.core.redis.utils.SmsMethod;
@@ -36,13 +35,13 @@ import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.AccountRpcVO;
 import com.newzkl.platform.base.common.ddd.facade.IdentityRegisterRpcReq;
+import com.newzkl.platform.base.common.ddd.facade.SupplierOutVO;
+import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.constant.AccountErrorCode;
-import com.newzkl.platform.base.common.ddd.model.enums.auth.AuthEnum;
-import com.newzkl.platform.base.common.core.model.enums.SmsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.auth.AuthEnum;
 import com.newzkl.platform.base.common.ddd.model.vo.AccountInfo;
 import com.newzkl.platform.base.common.ddd.utils.BizUtil;
-import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -616,6 +615,7 @@ public class AccountLoginServiceImpl implements AccountLoginService {
         AccountRpcVO accountUpdate = new AccountRpcVO();
         accountUpdate.setId(account.getId());
         accountUpdate.setUsername(req.getNewUsername());
+        accountUpdate.setClient(client);
         accountApi.accountEdit(accountUpdate);
     }
 
