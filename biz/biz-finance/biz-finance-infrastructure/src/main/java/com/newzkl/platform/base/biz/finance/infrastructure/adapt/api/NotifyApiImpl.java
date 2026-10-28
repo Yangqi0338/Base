@@ -8,6 +8,7 @@ import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mq.infrastructure.utils.MQUtil;
 import com.newzkl.platform.base.common.core.mq.model.constant.MQ;
 import com.newzkl.platform.base.common.ddd.facade.GoodsPaySuccessEvent;
+import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -18,7 +19,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class NotifyApiImpl implements NotifyApi {
 
-    private final OrderFacade orderFacade;
+    @RpcReference
+    private OrderFacade orderFacade;
 
     @Override
     public void orderPaySuccess(Long orderId, Money amount, Long channelId, LocalDateTime occurredAt) {

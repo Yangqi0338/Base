@@ -22,6 +22,7 @@ import cn.hutool.core.bean.BeanUtil;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.ddd.facade.AccountGroupVO;
+import com.newzkl.platform.base.common.ddd.model.enums.interaction.InteractionEnum;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -223,6 +224,7 @@ public class VideoDomainImpl implements VideoDomain {
         });
         fillFollowStatusForRecommend(recommendList);
         fillInteractionSummaryForRecommend(recommendList);
+        fillActionCountForRecommend(recommendList);
         return recommendList;
     }
 
@@ -380,10 +382,30 @@ public class VideoDomainImpl implements VideoDomain {
         // 当前用户是否已点赞集合
         Set<Long> likeIds = interactionApi.batchVideoIsLike(currentUserId);
 
-        // 填充关注状态
+        // 填充关注状态(关注集合是已关注用户ID, 与发布人ID比对)
         records.forEach(video -> {
+            video.setIsFollowed(followedIds.contains(video.getIssuerId()));
             video.setIsFollowed(video.getIssuerId() != null && followedIds.contains(video.getIssuerId()));
             video.setIsLike(likeIds.contains(video.getId()));
+        });
+    }
+
+    /**
+     * 填充推荐视频的点赞数/分享数 (互动域分组计数, 无记录补 0)
+     */
+    private void fillActionCountForRecommend(List<RecommendVideoVO> records) {
+        if (records == null || records.isEmpty()) {
+            return;
+        }
+        List<Long> videoIds = records.stream()
+                .map(RecommendVideoVO::getId)
+                .distinct()
+                .collect(Collectors.toList());
+        Map<Long, Integer> likeCountMap = interactionApi.countVideoAction(InteractionEnum.ActionTypeEnum.LIKE, videoIds);
+        Map<Long, Integer> shareCountMap = interactionApi.countVideoAction(InteractionEnum.ActionTypeEnum.SHARE, videoIds);
+        records.forEach(video -> {
+            video.setLikeNum(likeCountMap.getOrDefault(video.getId(), 0));
+            video.setShareNum(shareCountMap.getOrDefault(video.getId(), 0));
         });
     }
 }

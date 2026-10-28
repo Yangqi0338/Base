@@ -10,6 +10,7 @@ import com.newzkl.platform.base.biz.store.model.dto.StateNotifyDTO;
 import com.newzkl.platform.base.biz.store.model.dto.StoreGoodsDTO;
 import com.newzkl.platform.base.biz.store.model.req.DistributionsUpdateReq;
 import com.newzkl.platform.base.biz.store.model.req.StoreGoodsUpdateAggReq;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
@@ -31,6 +32,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -112,6 +114,7 @@ class StoreGoodsDomainImplUpdateAggTest {
     @Test
     @DisplayName("入参无 dataType: 按主键回查定位父行, 上架成功且父行取最小售价")
     void shouldResolveParentRowByIdAndUseMinSellPrice() {
+        when(channelApi.getStorePermission(CHANNEL_ID)).thenReturn(CommonEnum.YesOrNo.YES);
         // 父行故意排在中间, 证明判定依据是回查到的数据类型而非数组首项位置
         StoreGoodsUpdateAggReq req = aggReq(
                 updateReq(SKU_DISTRIBUTION_ID_1, StoreGoodsEnum.State.LISTED, "39.90"),
@@ -159,6 +162,7 @@ class StoreGoodsDomainImplUpdateAggTest {
     @Test
     @DisplayName("父行平台下架: 拒绝更新")
     void shouldRejectWhenParentPlatformUnlisted() {
+        when(channelApi.getStorePermission(CHANNEL_ID)).thenReturn(CommonEnum.YesOrNo.YES);
         StoreGoodsUpdateAggReq req = aggReq(
                 updateReq(SPU_DISTRIBUTION_ID, StoreGoodsEnum.State.LISTED, "10.00"),
                 updateReq(SKU_DISTRIBUTION_ID_1, StoreGoodsEnum.State.LISTED, "10.00"));
@@ -193,6 +197,7 @@ class StoreGoodsDomainImplUpdateAggTest {
     @Test
     @DisplayName("销售价非正: 拒绝更新且不落库")
     void shouldRejectWhenSellPriceNotPositive() {
+        when(channelApi.getStorePermission(CHANNEL_ID)).thenReturn(CommonEnum.YesOrNo.YES);
         StoreGoodsUpdateAggReq req = aggReq(
                 updateReq(SPU_DISTRIBUTION_ID, StoreGoodsEnum.State.LISTED, "0"),
                 updateReq(SKU_DISTRIBUTION_ID_1, StoreGoodsEnum.State.LISTED, "-1"));
@@ -204,6 +209,91 @@ class StoreGoodsDomainImplUpdateAggTest {
 
         assertTrue(exception.getMessage().contains("销售价为空或小于0"), exception.getMessage());
         verify(storeGoodsRepository, never()).batchUpdateStoreGoods(any());
+    }
+
+    @Test
+    @DisplayName("上架守卫: 未购买门店时改价照常保存, 不走上架")
+    void shouldSavePriceWithoutListingWhenStoreNotPurchased() {
+        when(channelApi.getStorePermission(CHANNEL_ID)).thenReturn(CommonEnum.YesOrNo.NO);
+        StoreGoodsUpdateAggReq req = aggReq(
+                updateReq(SPU_DISTRIBUTION_ID, StoreGoodsEnum.State.LISTED, "39.90"),
+                updateReq(SKU_DISTRIBUTION_ID_1, StoreGoodsEnum.State.LISTED, "35.50"));
+        when(storeGoodsRepository.queryDistributionsByIds(eq(CHANNEL_ID), anyList())).thenReturn(List.of(
+                dbRow(SPU_DISTRIBUTION_ID, StoreGoodsEnum.Type.SPU),
+                dbRow(SKU_DISTRIBUTION_ID_1, StoreGoodsEnum.Type.SKU)));
+
+        storeGoodsDomain.updateAgg(req);
+
+        ArgumentCaptor<List<StoreGoodsDTO>> captor = ArgumentCaptor.forClass(List.class);
+        verify(storeGoodsRepository).batchUpdateStoreGoods(captor.capture());
+        List<StoreGoodsDTO> saved = captor.getValue();
+        assertEquals(2, saved.size(), "改价仍落库");
+        saved.forEach(row -> {
+            assertNull(row.getState(), "未购买门店不得置上架状态");
+            assertNull(row.getUpTime(), "未实际上架不刷新上架时间");
+        });
+        assertEquals(3990L, saved.get(0).getSellPrice().getCent());
+        assertEquals(3550L, saved.get(1).getSellPrice().getCent());
+        verify(goodsSeatApi, never()).subChannelGoodsSeat(any(), any(), any(), any());
+        verify(userCollectionApi, never()).validUserCollection(anyList(), any());
+    }
+
+    @Test
+    @DisplayName("上架守卫: 门店购买状态缺失时同样只改价不上架")
+    void shouldSavePriceWithoutListingWhenStorePermissionMissing() {
+        when(channelApi.getStorePermission(CHANNEL_ID)).thenReturn(null);
+        StoreGoodsUpdateAggReq req = aggReq(
+                updateReq(SPU_DISTRIBUTION_ID, StoreGoodsEnum.State.LISTED, "39.90"));
+        when(storeGoodsRepository.queryDistributionsByIds(eq(CHANNEL_ID), anyList())).thenReturn(List.of(
+                dbRow(SPU_DISTRIBUTION_ID, StoreGoodsEnum.Type.SPU)));
+
+        storeGoodsDomain.updateAgg(req);
+
+        ArgumentCaptor<List<StoreGoodsDTO>> captor = ArgumentCaptor.forClass(List.class);
+        verify(storeGoodsRepository).batchUpdateStoreGoods(captor.capture());
+        StoreGoodsDTO saved = captor.getValue().get(0);
+        assertNull(saved.getState(), "未购买门店不得置上架状态");
+        assertEquals(3990L, saved.getSellPrice().getCent(), "售价照常落库");
+    }
+
+    @Test
+    @DisplayName("上架守卫: 已上架行未购买门店时改价不重复走上架")
+    void shouldSavePriceWithoutRelistingWhenRowAlreadyListed() {
+        when(channelApi.getStorePermission(CHANNEL_ID)).thenReturn(CommonEnum.YesOrNo.NO);
+        StoreGoodsDTO parent = dbRow(SPU_DISTRIBUTION_ID, StoreGoodsEnum.Type.SPU);
+        parent.setState(StoreGoodsEnum.State.LISTED);
+        StoreGoodsUpdateAggReq req = aggReq(
+                updateReq(SPU_DISTRIBUTION_ID, StoreGoodsEnum.State.LISTED, "39.90"));
+        when(storeGoodsRepository.queryDistributionsByIds(eq(CHANNEL_ID), anyList())).thenReturn(List.of(parent));
+
+        storeGoodsDomain.updateAgg(req);
+
+        ArgumentCaptor<List<StoreGoodsDTO>> captor = ArgumentCaptor.forClass(List.class);
+        verify(storeGoodsRepository).batchUpdateStoreGoods(captor.capture());
+        StoreGoodsDTO saved = captor.getValue().get(0);
+        assertNull(saved.getState(), "未购买门店不得覆盖库内状态");
+        assertNull(saved.getUpTime(), "不重复刷新上架时间");
+        assertEquals(3990L, saved.getSellPrice().getCent());
+        verify(goodsSeatApi, never()).subChannelGoodsSeat(any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("纯改价: 未购买门店不影响售价保存且不改状态")
+    void shouldSavePriceWhenStoreNotPurchased() {
+        when(channelApi.getStorePermission(CHANNEL_ID)).thenReturn(CommonEnum.YesOrNo.NO);
+        StoreGoodsUpdateAggReq req = aggReq(
+                updateReq(SPU_DISTRIBUTION_ID, null, "39.90"));
+        when(storeGoodsRepository.queryDistributionsByIds(eq(CHANNEL_ID), anyList())).thenReturn(List.of(
+                dbRow(SPU_DISTRIBUTION_ID, StoreGoodsEnum.Type.SPU)));
+
+        storeGoodsDomain.updateAgg(req);
+
+        ArgumentCaptor<List<StoreGoodsDTO>> captor = ArgumentCaptor.forClass(List.class);
+        verify(storeGoodsRepository).batchUpdateStoreGoods(captor.capture());
+        List<StoreGoodsDTO> saved = captor.getValue();
+        assertEquals(1, saved.size());
+        assertEquals(3990L, saved.get(0).getSellPrice().getCent());
+        assertEquals(null, saved.get(0).getState(), "纯改价不得覆盖库内状态");
     }
 
     /**

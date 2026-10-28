@@ -103,6 +103,17 @@ public class InteractionProvider implements InteractionFacade {
     }
 
     @Override
+    public Map<Long, Integer> countVideoAction(InteractionEnum.ActionTypeEnum actionType, List<Long> videoIds) {
+        if (actionType == null || CollUtil.isEmpty(videoIds)) {
+            return Map.of();
+        }
+        return userInteractionDomain
+                .batchCountTargetInteractions(InteractionEnum.TargetTypeEnum.USER_VIDEO, videoIds, actionType)
+                .stream()
+                .collect(Collectors.toMap(InteractionCountRes::getTargetId, InteractionCountRes::getCount, (a, b) -> a));
+    }
+
+    @Override
     public void validUserCollection(List<Long> storeGoodsIds, Boolean valid) {
         userCollectionService.validUserCollection(storeGoodsIds, valid);
     }

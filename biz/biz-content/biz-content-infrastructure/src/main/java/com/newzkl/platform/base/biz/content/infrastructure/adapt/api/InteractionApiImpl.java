@@ -55,4 +55,9 @@ public class InteractionApiImpl implements InteractionApi {
         }
         return summaryMap;
     }
+
+    @Override
+    public Map<Long, Integer> countVideoAction(InteractionEnum.ActionTypeEnum actionType, List<Long> videoIds) {
+        return interactionFacade.countVideoAction(actionType, videoIds);
+    }
 }

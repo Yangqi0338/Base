@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.user.infrastructure.adapt.repository;
 
+import cn.hutool.core.collection.CollUtil;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.biz.user.domain.adapt.repository.UserInteractionRepository;
@@ -84,6 +86,29 @@ public class UserInteractionRepositoryImpl extends RepositorySupport implements 
                 .map(TargetTypeEnum::getCode)
                 .collect(Collectors.toList());
         return userInteractionDAO.batchCountByTarget(targetTypeCodes, targetIdList);
+    }
+
+    @Override
+    public List<InteractionCountRes> countByTargetList(TargetTypeEnum targetType, List<Long> targetIds, ActionTypeEnum actionType) {
+        if (CollUtil.isEmpty(targetIds)) {
+            return List.of();
+        }
+        // 分组计数: 单条 SQL 按目标聚合, 避免逐目标 selectCount 的 N 次查询
+        QueryWrapper<UserInteractionDO> wrapper = new QueryWrapper<UserInteractionDO>()
+                .select("target_id", "count(*) as count")
+                .eq("target_type", targetType.getCode())
+                .eq("action_type", actionType.getCode())
+                .in("target_id", targetIds)
+                .groupBy("target_id");
+        return userInteractionDAO.selectMaps(wrapper).stream()
+                .map(row -> {
+                    InteractionCountRes res = new InteractionCountRes();
+                    res.setTargetId(((Number) row.get("target_id")).longValue());
+                    res.setActionType(actionType.getCode());
+                    res.setCount(((Number) row.get("count")).intValue());
+                    return res;
+                })
+                .toList();
     }
 
     @Override

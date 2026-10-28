@@ -84,6 +84,11 @@ public class UserInteractionDomainImpl implements UserInteractionDomain {
     }
 
     @Override
+    public List<InteractionCountRes> batchCountTargetInteractions(TargetTypeEnum targetType, List<Long> targetIds, ActionTypeEnum actionType) {
+        return userInteractionRepository.countByTargetList(targetType, targetIds, actionType);
+    }
+
+    @Override
     public List<BatchInteractionResult> batchCheckIsInteracted(BatchInteractionQuery batchQuery) {
         ThrowsException.isNull(batchQuery, BaseErrorCode.PARAM, "批量查询参数不能为空");
         ThrowsException.isTrue(batchQuery.getTargetType() == null, BaseErrorCode.PARAM, "targetType 不合法");
