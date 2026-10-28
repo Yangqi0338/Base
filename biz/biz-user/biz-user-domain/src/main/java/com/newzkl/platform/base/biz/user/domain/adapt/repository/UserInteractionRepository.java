@@ -72,6 +72,7 @@ public interface UserInteractionRepository {
      * @param targetIdList   目标ID列表
      * @return 按目标与操作类型分组的统计结果, 入参为空返回空列表
      */
+    List<InteractionCountRes> batchCountByTarget(List<TargetTypeEnum> targetTypeList, List<Long> targetIdList);
 
     /**
      * 分页查询用户的互动记录

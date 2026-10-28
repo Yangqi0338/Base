@@ -1,6 +1,8 @@
 package com.newzkl.platform.base.biz.user.facade;
 
 import com.newzkl.platform.base.biz.user.facade.model.InteractionRpcQuery;
+import com.newzkl.platform.base.biz.user.facade.model.InteractionSummaryRpcVO;
+import com.newzkl.platform.base.common.ddd.model.enums.interaction.InteractionEnum;
 
 import java.util.List;
 import java.util.Set;
@@ -37,6 +39,8 @@ public interface InteractionFacade {
      * @param targetIdList   目标ID列表
      * @return 互动汇总列表, 入参为空返回空列表
      */
+    List<InteractionSummaryRpcVO> summaryByTargetTypeAndIdList(List<InteractionEnum.TargetTypeEnum> targetTypeList,
+                                                               List<Long> targetIdList);
 
     /**
      * 批量设置铺货收藏的有效状态(选品上下架联动)

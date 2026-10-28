@@ -13,6 +13,7 @@ public class InteractionCountRes {
     /**
      * 被统计对象的类型编码
      */
+    private String targetType;
 
     /**
      * 被统计对象的 ID

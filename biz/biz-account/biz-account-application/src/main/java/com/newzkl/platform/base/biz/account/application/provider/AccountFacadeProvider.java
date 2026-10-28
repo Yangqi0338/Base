@@ -245,8 +245,12 @@ public class AccountFacadeProvider implements AccountFacade {
         }
         MemberBriefRpcVO rpcVO = new MemberBriefRpcVO();
         rpcVO.setAccountId(accountId);
-        rpcVO.setNickname(member.getNickname());
-        rpcVO.setHead(member.getHead());
+        // 昵称/头像已是 account 侧列, member 表无此列
+        AccountVO account = accountRepository.account(AccountEnum.Client.USER, accountId);
+        if (account != null) {
+            rpcVO.setNickname(account.getNickname());
+            rpcVO.setHead(account.getHead());
+        }
         rpcVO.setBackgroundImg(member.getBackgroundImg());
         return rpcVO;
     }

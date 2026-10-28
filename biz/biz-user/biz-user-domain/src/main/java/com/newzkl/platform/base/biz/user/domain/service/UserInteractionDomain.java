@@ -69,6 +69,8 @@ public interface UserInteractionDomain {
      * @param targetIdList   目标ID列表
      * @return 按目标与操作类型分组的统计结果, 入参为空返回空列表
      */
+    List<InteractionCountRes> batchCountTargetInteractions(List<InteractionEnum.TargetTypeEnum> targetTypeList,
+                                                           List<Long> targetIdList);
 
     /**
      * 批量检查用户是否已对目标执行互动

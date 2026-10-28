@@ -78,6 +78,10 @@ public class UserInteractionDomainImpl implements UserInteractionDomain {
         return userInteractionRepository.countByTarget(targetType, targetId, actionType);
     }
 
+    @Override
+    public List<InteractionCountRes> batchCountTargetInteractions(List<TargetTypeEnum> targetTypeList, List<Long> targetIdList) {
+        return userInteractionRepository.batchCountByTarget(targetTypeList, targetIdList);
+    }
 
     @Override
     public List<BatchInteractionResult> batchCheckIsInteracted(BatchInteractionQuery batchQuery) {

@@ -30,12 +30,6 @@ public class VideoRes extends BaseRes implements Serializable {
     private Long categoryId;
 
     /**
-     * 创建人ID
-     */
-    private Long creatorId;
-
-    private String creatorName;
-    /**
      * 视频地址
      */
     private String videoUrl;

@@ -5,6 +5,7 @@ import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.AccountApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.InteractionApi;
+import com.newzkl.platform.base.biz.content.domain.adapt.api.VideoInteractionSummaryRes;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.VideoCategoryRepository;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.VideoRepository;
 import com.newzkl.platform.base.biz.content.domain.service.VideoDomain;
@@ -122,6 +123,8 @@ public class VideoDomainImpl implements VideoDomain {
             }
         });
 
+        fillVideoFollowAndLikeStatus(videoPage.getRecords());
+        fillVideoInteractionSummary(videoPage.getRecords());
 
         return videoPage;
     }
@@ -144,6 +147,7 @@ public class VideoDomainImpl implements VideoDomain {
                 video.setIssuerImg(accountGroupVO.getHead());
             }
         });
+        fillVideoInteractionSummary(result);
         return result;
     }
 
@@ -218,6 +222,7 @@ public class VideoDomainImpl implements VideoDomain {
             }
         });
         fillFollowStatusForRecommend(recommendList);
+        fillInteractionSummaryForRecommend(recommendList);
         return recommendList;
     }
 
@@ -226,16 +231,17 @@ public class VideoDomainImpl implements VideoDomain {
         // 未登录用户无关注关系, 直接返回空分页(与 fillFollowStatusForRecommend 的未登录语义一致)
         Long currentUserId = SecurityUtils.getAccountId();
         if (currentUserId == null) {
-            return new Page<>();
+            return new Page<>(query.getPageNo(), query.getPageSize());
         }
 
         Set<Long> followedIds = interactionApi.batchIsFollowed(currentUserId);
         if (CollUtil.isEmpty(followedIds)) {
-            return new Page<>();
+            return new Page<>(query.getPageNo(), query.getPageSize());
         }
 
         query.setIssuerIds(new ArrayList<>(followedIds));
         // 只查询可见视频(与旧实现一致)
+        query.setIsVisible(1);
         // 复用 getVideoPage 的分页查询与分类名/发布人昵称头像填充
         Page<VideoRes> videoPage = getVideoPage(query);
 
@@ -264,6 +270,8 @@ public class VideoDomainImpl implements VideoDomain {
                     video.setIssuerImg(accountGroupVO.getHead());
                 }
             });
+            fillVideoFollowAndLikeStatus(list);
+            fillVideoInteractionSummary(list);
         }
         return list;
     }
@@ -284,16 +292,71 @@ public class VideoDomainImpl implements VideoDomain {
     /**
      * 填充视频关注和点赞状态（VideoRes）
      */
+    private void fillVideoFollowAndLikeStatus(List<VideoRes> records) {
+        if (CollUtil.isEmpty(records)) {
+            return;
+        }
+        Long currentUserId = SecurityUtils.getAccountId();
+        if (currentUserId == null) {
+            records.forEach(video -> {
+                video.setIsFollowed(false);
+                video.setIsLike(false);
+            });
+            return;
+        }
 
+        Set<Long> followedIds = interactionApi.batchIsFollowed(currentUserId);
+        Set<Long> likeIds = interactionApi.batchVideoIsLike(currentUserId);
+        records.forEach(video -> {
+            video.setIsFollowed(video.getIssuerId() != null && followedIds.contains(video.getIssuerId()));
+            video.setIsLike(likeIds.contains(video.getId()));
+        });
+    }
 
     /**
      * 填充视频点赞数与分享数（VideoRes）
      */
+    private void fillVideoInteractionSummary(List<VideoRes> records) {
+        if (CollUtil.isEmpty(records)) {
+            return;
+        }
+        Map<Long, VideoInteractionSummaryRes> summaryMap = loadVideoInteractionSummary(records.stream()
+                .map(VideoRes::getId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList()));
+        records.forEach(video -> {
+            VideoInteractionSummaryRes summary = summaryMap.get(video.getId());
+            video.setLikeNum(summary == null ? 0 : summary.getLikeNum());
+            video.setShareNum(summary == null ? 0 : summary.getShareNum());
+        });
+    }
 
     /**
      * 填充推荐视频点赞数与分享数
      */
+    private void fillInteractionSummaryForRecommend(List<RecommendVideoVO> records) {
+        if (CollUtil.isEmpty(records)) {
+            return;
+        }
+        Map<Long, VideoInteractionSummaryRes> summaryMap = loadVideoInteractionSummary(records.stream()
+                .map(RecommendVideoVO::getId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList()));
+        records.forEach(video -> {
+            VideoInteractionSummaryRes summary = summaryMap.get(video.getId());
+            video.setLikeNum(summary == null ? 0 : summary.getLikeNum());
+            video.setShareNum(summary == null ? 0 : summary.getShareNum());
+        });
+    }
 
+    private Map<Long, VideoInteractionSummaryRes> loadVideoInteractionSummary(List<Long> videoIds) {
+        if (CollUtil.isEmpty(videoIds)) {
+            return Collections.emptyMap();
+        }
+        return interactionApi.videoInteractionSummary(videoIds);
+    }
 
     /**
      * 填充关注和点赞状态（RecommendVideoVO）
@@ -304,8 +367,11 @@ public class VideoDomainImpl implements VideoDomain {
         }
         Long currentUserId = SecurityUtils.getAccountId();
         if (currentUserId == null) {
-            records.forEach(video -> video.setIsFollowed(false));
             // 未登录用户，全部设置为未关注/未点赞
+            records.forEach(video -> {
+                video.setIsFollowed(false);
+                video.setIsLike(false);
+            });
             return;
         }
 
@@ -316,7 +382,7 @@ public class VideoDomainImpl implements VideoDomain {
 
         // 填充关注状态
         records.forEach(video -> {
-            video.setIsFollowed(followedIds.contains(video.getId()));
+            video.setIsFollowed(video.getIssuerId() != null && followedIds.contains(video.getIssuerId()));
             video.setIsLike(likeIds.contains(video.getId()));
         });
     }

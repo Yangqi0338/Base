@@ -3,9 +3,13 @@ package com.newzkl.platform.base.biz.user.infrastructure.dao;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.newzkl.platform.base.biz.user.infrastructure.entity.UserInteractionDO;
 import com.newzkl.platform.base.biz.user.model.interaction.query.InteractionQuery;
+import com.newzkl.platform.base.biz.user.model.relation.res.InteractionCountRes;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 
+import java.util.List;
 
 /**
  * 用户互动操作 Mapper
@@ -36,4 +40,16 @@ public interface UserInteractionDAO extends BaseMapper<UserInteractionDO> {
      * @param targetIdList   目标ID列表, 调用方保证非空
      * @return 分组统计结果
      */
+    @Select("<script>"
+            + "SELECT target_type AS targetType, target_id AS targetId, "
+            + "action_type AS actionType, COUNT(*) AS count "
+            + "FROM user_interaction "
+            + "WHERE del_flag = 0 AND target_type IN "
+            + "<foreach collection='targetTypeList' item='targetType' open='(' separator=',' close=')'>#{targetType}</foreach> "
+            + "AND target_id IN "
+            + "<foreach collection='targetIdList' item='targetId' open='(' separator=',' close=')'>#{targetId}</foreach> "
+            + "GROUP BY target_type, target_id, action_type"
+            + "</script>")
+    List<InteractionCountRes> batchCountByTarget(@Param("targetTypeList") List<String> targetTypeList,
+                                                 @Param("targetIdList") List<Long> targetIdList);
 }

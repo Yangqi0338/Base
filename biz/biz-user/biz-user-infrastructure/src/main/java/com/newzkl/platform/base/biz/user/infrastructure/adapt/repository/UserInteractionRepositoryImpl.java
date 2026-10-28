@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.user.infrastructure.adapt.repository;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.biz.user.domain.adapt.repository.UserInteractionRepository;
 import com.newzkl.platform.base.biz.user.infrastructure.dao.UserInteractionDAO;
 import com.newzkl.platform.base.biz.user.infrastructure.entity.UserInteractionDO;
@@ -19,6 +20,7 @@ import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -73,6 +75,16 @@ public class UserInteractionRepositoryImpl extends RepositorySupport implements 
         return countVO;
     }
 
+    @Override
+    public List<InteractionCountRes> batchCountByTarget(List<TargetTypeEnum> targetTypeList, List<Long> targetIdList) {
+        if (CollUtil.isEmpty(targetTypeList) || CollUtil.isEmpty(targetIdList)) {
+            return Collections.emptyList();
+        }
+        List<String> targetTypeCodes = targetTypeList.stream()
+                .map(TargetTypeEnum::getCode)
+                .collect(Collectors.toList());
+        return userInteractionDAO.batchCountByTarget(targetTypeCodes, targetIdList);
+    }
 
     @Override
     public Page<InteractionRPCRes> queryByUserPage(InteractionQuery query) {
