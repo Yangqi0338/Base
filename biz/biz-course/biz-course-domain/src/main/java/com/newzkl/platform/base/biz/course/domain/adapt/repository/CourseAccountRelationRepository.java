@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.course.domain.adapt.repository;
 
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+
 import java.util.List;
 
 /**
@@ -41,6 +43,7 @@ public interface CourseAccountRelationRepository {
      * @param courseId 课程ID
      * @param accountId 账号ID
      * @param courseNo 课程编号 (冗余)
+     * @param identity 用户身份 (唯一键组成部分)
      */
-    void insert(Long courseId, Long accountId, String courseNo);
+    void insert(Long courseId, Long accountId, String courseNo, AccountEnum.Identity identity);
 }

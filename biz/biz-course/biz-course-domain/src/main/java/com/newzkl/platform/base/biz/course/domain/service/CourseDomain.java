@@ -17,6 +17,7 @@ import com.newzkl.platform.base.biz.course.model.purchase.query.UserPurchasedCou
 import com.newzkl.platform.base.biz.course.model.purchase.req.CoursePurchaseReq;
 import com.newzkl.platform.base.biz.course.model.purchase.res.CoursePurchaseCreateRes;
 import com.newzkl.platform.base.biz.course.model.purchase.res.UserPurchasedCourseRes;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 
 import java.util.List;
 import java.util.Map;
@@ -372,6 +373,7 @@ public interface CourseDomain {
      * @param courseId 课程ID
      * @param accountId 账号ID
      * @param courseNo 课程编号
+     * @param identity 下单用户身份 (取支付单角色字段, 回调链路无登录态)
      */
-    void paySuccess(Long courseId, Long accountId, String courseNo);
+    void paySuccess(Long courseId, Long accountId, String courseNo, AccountEnum.Identity identity);
 }

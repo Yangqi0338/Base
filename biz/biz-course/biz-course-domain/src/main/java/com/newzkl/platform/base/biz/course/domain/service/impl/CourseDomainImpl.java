@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.course.domain.service.impl;
 
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.course.domain.adapt.api.AccountApi;
@@ -36,6 +37,7 @@ import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessCodeUtil;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -506,7 +508,7 @@ public class CourseDomainImpl implements CourseDomain {
 
         if (sellPrice.isZero()) {
             // 免费课: 直接写入拥有关系
-            courseAccountRelationRepository.insert(course.getId(), accountId, course.getCourseNo());
+            courseAccountRelationRepository.insert(course.getId(), accountId, course.getCourseNo(), SecurityUtils.getIdentity());
             addPurchaseCount(course.getId());
             log.info("免费课程购买成功, courseId={}", course.getId());
             return buildCreateRes(course.getTitle(), null, 0L, null, null);
@@ -517,7 +519,12 @@ public class CourseDomainImpl implements CourseDomain {
         command.setConsumeType(EarningsEnum.ConsumeType.COURSE);
         command.setOrderAmount(sellPrice);
         command.setPayAmount(sellPrice);
-        command.setOrderInfo("购买课程：" + course.getTitle());
+        // orderInfo 落 JSON: 支付回调按 courseId/courseNum 解析并写入课程-用户拥有关系
+        command.setOrderInfo(JSONUtil.createObj()
+                .set("courseId", course.getId())
+                .set("courseNum", course.getCourseNo())
+                .set("courseTitle", course.getTitle())
+                .toString());
         command.setGoodsInfo("课程购买");
         command.setAccountId(accountId);
         command.setAccountName(SecurityUtils.getUsername());
@@ -572,11 +579,11 @@ public class CourseDomainImpl implements CourseDomain {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void paySuccess(Long courseId, Long accountId, String courseNo) {
-        // 写入拥有关系
-        courseAccountRelationRepository.insert(courseId, accountId, courseNo);
+    public void paySuccess(Long courseId, Long accountId, String courseNo, AccountEnum.Identity identity) {
+        // 写入拥有关系(身份取支付单角色, 回调链路无登录态)
+        courseAccountRelationRepository.insert(courseId, accountId, courseNo, identity);
         addPurchaseCount(courseId);
-        log.info("课程购买成功, courseId={}, accountId={}", courseId, accountId);
+        log.info("课程购买成功, courseId={}, accountId={}, identity={}", courseId, accountId, identity);
     }
 
     /**

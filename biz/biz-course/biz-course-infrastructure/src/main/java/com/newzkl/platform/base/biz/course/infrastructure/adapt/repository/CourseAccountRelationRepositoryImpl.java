@@ -6,6 +6,7 @@ import com.newzkl.platform.base.biz.course.infrastructure.entity.CourseAccountRe
 import com.newzkl.platform.base.biz.course.model.course.query.CourseAccountRelationQuery;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
@@ -55,11 +56,12 @@ public class CourseAccountRelationRepositoryImpl extends RepositorySupport imple
     }
 
     @Override
-    public void insert(Long courseId, Long accountId, String courseNo) {
+    public void insert(Long courseId, Long accountId, String courseNo, AccountEnum.Identity identity) {
         CourseAccountRelationDO entity = new CourseAccountRelationDO();
         entity.setCourseId(courseId);
         entity.setAccountId(accountId);
-        entity.setIdentity(SecurityUtils.getIdentity());
+        // 身份由调用方传入: 支付回调链路无登录态, 须取支付单下单身份
+        entity.setIdentity(identity);
         entity.setCourseNo(courseNo);
         courseAccountRelationDAO.insert(entity);
     }
