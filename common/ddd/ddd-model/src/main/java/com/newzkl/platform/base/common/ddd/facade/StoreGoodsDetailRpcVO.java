@@ -19,6 +19,8 @@ public class StoreGoodsDetailRpcVO implements Serializable {
     private Long goodsId;
     /** spu.id */
     private Long spuId;
+    /** spu.code */
+    private String spuCode;
     /** sku.id */
     private Long skuId;
     /** 市场id 0：自营 >0：市场id */

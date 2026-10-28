@@ -27,6 +27,12 @@ public class StoreGoodsRes extends BaseRes {
      * 商品ID
      */
     private Long spuId;
+
+    /**
+     * 商品编码 (spu.code)
+     */
+    private String spuCode;
+
     /**
      * skuId
      */

@@ -18,6 +18,11 @@ public class ChannelGoodsRecordRpcVO extends BaseRes {
     private Long spuId;
 
     /**
+     * 商品编码 (spu.code)
+     */
+    private String spuCode;
+
+    /**
      * 渠道商账号ID
      */
     private Long channelId;

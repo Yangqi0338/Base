@@ -22,6 +22,11 @@ public class DistributionRandomVO {
     private Long goodsId;
 
     /**
+     * 商品编码 (spu.code)
+     */
+    private String spuCode;
+
+    /**
      * 销售价
      */
     private Money sellPrice;

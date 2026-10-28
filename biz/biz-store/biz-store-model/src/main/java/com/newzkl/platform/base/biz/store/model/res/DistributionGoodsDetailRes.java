@@ -30,6 +30,11 @@ public class DistributionGoodsDetailRes extends BaseRes {
     private Long spuId;
 
     /**
+     * 商品编码 (spu.code)
+     */
+    private String spuCode;
+
+    /**
      * 成交数量
      */
     private Integer dealNum;
