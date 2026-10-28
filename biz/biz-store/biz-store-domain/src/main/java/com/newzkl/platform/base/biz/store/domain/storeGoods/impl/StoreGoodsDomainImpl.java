@@ -327,6 +327,11 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         StoreGoodsEnum.State goodsState = resolveGoodsState(updateReqs, spuRow.getId());
         // 未显式传状态 = 纯改价: 不改状态, 也不做上架守卫
         boolean stateChanged = goodsState != null;
+        // 未购买门店: 降级为纯改价, 售价照常落库, 但不走上架(不改状态/不刷上架时间/不联动)
+        if (stateChanged && StoreGoodsEnum.State.LISTED == goodsState && !isStorePurchased(req.getChannelId())) {
+            goodsState = null;
+            stateChanged = false;
+        }
         if (stateChanged && StoreGoodsEnum.State.PLATFORM_UNLISTED == spuRow.getState()) {
             throw invalidDistributionException();
         }
@@ -418,9 +423,22 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
      * @param channelId 渠道商账号ID
      */
     private void validateStorePurchased(Long channelId) {
-        if (channelId == null || CommonEnum.YesOrNo.YES != channelApi.getStorePermission(channelId)) {
+        if (!isStorePurchased(channelId)) {
             throw new BusinessException(BaseErrorCode.CUSTOM, "未购买门店，无法上架商品");
         }
+    }
+
+    /**
+     * 渠道商是否已购买门店
+     *
+     * <p>仅渠道行 {@code store_permission=YES} 视为已购买; 渠道商ID缺失、渠道行不存在或状态缺省
+     * 一律按未购买处理</p>
+     *
+     * @param channelId 渠道商账号ID
+     * @return 已购买返回 true
+     */
+    private boolean isStorePurchased(Long channelId) {
+        return channelId != null && CommonEnum.YesOrNo.YES == channelApi.getStorePermission(channelId);
     }
 
     /**
