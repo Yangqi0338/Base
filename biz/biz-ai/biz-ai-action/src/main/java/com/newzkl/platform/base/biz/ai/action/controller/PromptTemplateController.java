@@ -4,7 +4,7 @@ import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.domain.template.PromptTemplateDomain;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateCreateReq;
-import com.newzkl.platform.base.biz.ai.model.template.PromptTemplatePageQuery;
+import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateQuery;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateRecommendQuery;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateRes;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateStatusReq;
@@ -51,7 +51,7 @@ public class PromptTemplateController {
      */
     @PostMapping("/page")
     @ApiPending
-    public PlatformResult<Page<PromptTemplateRes>> page(@Valid @RequestBody PromptTemplatePageQuery query) {
+    public PlatformResult<Page<PromptTemplateRes>> page(@Valid @RequestBody PromptTemplateQuery query) {
         return PlatformResult.success(domain.page(query));
     }
 

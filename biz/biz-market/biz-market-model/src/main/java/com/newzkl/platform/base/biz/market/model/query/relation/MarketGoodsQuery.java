@@ -13,7 +13,7 @@ import lombok.EqualsAndHashCode;
  */
 @EqualsAndHashCode(callSuper = true)
 @Data
-public class MarketGoodsPageQuery extends PageQuery {
+public class MarketGoodsQuery extends PageQuery {
 
     /**
      * 商品名称

@@ -9,7 +9,7 @@ import com.newzkl.platform.base.biz.store.infrastructure.dao.StoreGoodsDAO;
 import com.newzkl.platform.base.biz.store.infrastructure.entity.StoreDO;
 import com.newzkl.platform.base.biz.store.infrastructure.entity.StoreGoodsDO;
 import com.newzkl.platform.base.biz.store.model.dto.StoreGoodsDTO;
-import com.newzkl.platform.base.biz.store.model.query.DistributionRandomPageQuery;
+import com.newzkl.platform.base.biz.store.model.query.DistributionRandomQuery;
 import com.newzkl.platform.base.biz.store.model.query.StoreGoodsQuery;
 import com.newzkl.platform.base.biz.store.model.res.DistributionGoodsDetailRes;
 import com.newzkl.platform.base.biz.store.model.vo.DistributionCategoryVO;
@@ -190,7 +190,7 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
     }
 
     @Override
-    public Page<StoreGoodsDTO> randomSelectedGoodsPage(DistributionRandomPageQuery randomPageQuery) {
+    public Page<StoreGoodsDTO> randomSelectedGoodsPage(DistributionRandomQuery randomPageQuery) {
         StoreGoodsQuery query = new StoreGoodsQuery();
         query.setDataType(StoreGoodsEnum.Type.SPU);
         query.setState(StoreGoodsEnum.State.LISTED);

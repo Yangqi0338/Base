@@ -5,7 +5,7 @@ import com.newzkl.platform.base.biz.content.domain.adapt.repository.ArticleCateg
 import com.newzkl.platform.base.biz.content.infrastructure.dao.ArticleCategoryDAO;
 import com.newzkl.platform.base.biz.content.infrastructure.entity.ArticleCategoryDO;
 import com.newzkl.platform.base.biz.content.model.articlecategory.entity.ArticleCategory;
-import com.newzkl.platform.base.biz.content.model.articlecategory.query.ArticleCategoryPageQuery;
+import com.newzkl.platform.base.biz.content.model.articlecategory.query.ArticleCategoryQuery;
 import com.newzkl.platform.base.biz.content.model.articlecategory.req.ArticleCategoryReq;
 import com.newzkl.platform.base.biz.content.model.articlecategory.res.ArticleCategoryRes;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
@@ -29,7 +29,7 @@ public class ArticleCategoryRepositoryImpl extends RepositorySupport implements 
     private final ArticleCategoryDAO articleCategoryDAO;
 
     @Override
-    public Page<ArticleCategoryRes> getCategoryPage(ArticleCategoryPageQuery query) {
+    public Page<ArticleCategoryRes> getCategoryPage(ArticleCategoryQuery query) {
         // 分页固定按排序值升序、创建时间倒序, 原 getLwByPage 内排序改由查询对象标记表达
         query.setOrderBySortAndCreateTime(true);
         Page<ArticleCategoryDO> page = articleCategoryDAO.selectPage(RepositorySupport.page(query),
@@ -49,7 +49,7 @@ public class ArticleCategoryRepositoryImpl extends RepositorySupport implements 
 
     @Override
     public List<ArticleCategory> getByIdList(List<Long> idList) {
-        ArticleCategoryPageQuery query = new ArticleCategoryPageQuery();
+        ArticleCategoryQuery query = new ArticleCategoryQuery();
         query.setIdList(idList);
         return TransferUtils.transfers(articleCategoryDAO.selectList(articleCategoryDAO.getLw(query)),
                 ArticleCategory::new);
@@ -72,7 +72,7 @@ public class ArticleCategoryRepositoryImpl extends RepositorySupport implements 
 
     @Override
     public void updateArticleCount(Long id, Integer num) {
-        ArticleCategoryPageQuery query = new ArticleCategoryPageQuery();
+        ArticleCategoryQuery query = new ArticleCategoryQuery();
         query.setId(id);
         articleCategoryDAO.update(null, articleCategoryDAO.getLw(query).toUpdate()
                 .setSql(" article_count = article_count + (" + num + ")"));

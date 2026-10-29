@@ -7,7 +7,7 @@ import com.newzkl.platform.base.biz.content.infrastructure.dao.VideoCategoryDAO;
 import com.newzkl.platform.base.biz.content.infrastructure.entity.VideoCategoryDO;
 import com.newzkl.platform.base.biz.content.model.enums.RecommendGroupEnum;
 import com.newzkl.platform.base.biz.content.model.videocategory.entity.VideoCategory;
-import com.newzkl.platform.base.biz.content.model.videocategory.query.VideoCategoryPageQuery;
+import com.newzkl.platform.base.biz.content.model.videocategory.query.VideoCategoryQuery;
 import com.newzkl.platform.base.biz.content.model.videocategory.req.VideoCategoryReq;
 import com.newzkl.platform.base.biz.content.model.videocategory.res.VideoCategoryRes;
 import com.newzkl.platform.base.biz.content.model.videocategory.vo.VideoCategoryWeightVO;
@@ -37,7 +37,7 @@ public class VideoCategoryRepositoryImpl extends RepositorySupport implements Vi
     private final VideoCategoryDAO videoCategoryDAO;
 
     @Override
-    public Page<VideoCategoryRes> getCategoryPage(VideoCategoryPageQuery query) {
+    public Page<VideoCategoryRes> getCategoryPage(VideoCategoryQuery query) {
         // 分页固定按排序值升序、创建时间倒序, 原 getLwByPage 内排序改由查询对象标记表达
         query.setOrderBySortAndCreateTime(true);
         Page<VideoCategoryDO> page = videoCategoryDAO.selectPage(RepositorySupport.page(query),
@@ -57,7 +57,7 @@ public class VideoCategoryRepositoryImpl extends RepositorySupport implements Vi
 
     @Override
     public List<VideoCategory> getByIdList(List<Long> idList) {
-        VideoCategoryPageQuery query = new VideoCategoryPageQuery();
+        VideoCategoryQuery query = new VideoCategoryQuery();
         query.setIdList(idList);
         return TransferUtils.transfers(videoCategoryDAO.selectList(videoCategoryDAO.getLw(query)),
                 VideoCategory::new);
@@ -80,7 +80,7 @@ public class VideoCategoryRepositoryImpl extends RepositorySupport implements Vi
 
     @Override
     public void updateVideoCount(Long id, Integer num) {
-        VideoCategoryPageQuery query = new VideoCategoryPageQuery();
+        VideoCategoryQuery query = new VideoCategoryQuery();
         query.setId(id);
         videoCategoryDAO.update(null, videoCategoryDAO.getLw(query).toUpdate()
                 .setSql(" video_count = video_count + (" + num + ")"));
@@ -88,7 +88,7 @@ public class VideoCategoryRepositoryImpl extends RepositorySupport implements Vi
 
     @Override
     public List<VideoCategoryRes> getCategoryList(List<RecommendGroupEnum> recommendGroups) {
-        VideoCategoryPageQuery query = new VideoCategoryPageQuery();
+        VideoCategoryQuery query = new VideoCategoryQuery();
         query.setRecommendGroups(recommendGroups);
         // 原 getLwByRecommendGroups 固定启用条件与排序
         query.setIsEnabled(1);
@@ -100,7 +100,7 @@ public class VideoCategoryRepositoryImpl extends RepositorySupport implements Vi
 
     @Override
     public List<VideoCategoryWeightVO> getCategoryWeightList() {
-        VideoCategoryPageQuery query = new VideoCategoryPageQuery();
+        VideoCategoryQuery query = new VideoCategoryQuery();
         // 原 getLwByEnabled 仅固定启用条件, 无排序
         query.setIsEnabled(1);
         List<VideoCategoryDO> list = videoCategoryDAO.selectList(videoCategoryDAO.getLw(query));

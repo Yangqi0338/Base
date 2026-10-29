@@ -3,7 +3,7 @@ package com.newzkl.platform.base.biz.market.domain.adapt.repository;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsRelationQuery;
 import com.newzkl.platform.base.biz.market.model.dto.relation.MarketGoodsRelationDTO;
-import com.newzkl.platform.base.biz.market.model.query.relation.GoodsListPageQuery;
+import com.newzkl.platform.base.biz.market.model.query.relation.GoodsListQuery;
 import com.newzkl.platform.base.biz.market.model.req.relation.PlatformQueryMarketNotAddGoodsReq;
 import com.newzkl.platform.base.biz.market.model.vo.relation.GoodsRelationListVO;
 import com.newzkl.platform.base.biz.market.model.vo.relation.MarketRelationExpand;
@@ -44,15 +44,15 @@ public interface GoodsRelationRepository {
     /**
      * 平台查询市场商品
      */
-    Page<GoodsRelationListVO> queryGoodsRelationList(GoodsListPageQuery req);
+    Page<GoodsRelationListVO> queryGoodsRelationList(GoodsListQuery req);
 
-    Page<GoodsRelationListVO> queryClientBindMarketGoodsRelationList(GoodsListPageQuery req);
+    Page<GoodsRelationListVO> queryClientBindMarketGoodsRelationList(GoodsListQuery req);
 
     Page<GoodsRelationListVO> platformQueryMarketNotAddGoodsList(PlatformQueryMarketNotAddGoodsReq req);
 
     Page<GoodsRelationListVO> channelMarketNotSelectedGoodsList(PlatformQueryMarketNotAddGoodsReq req);
 
-    Page<ApiChannelSpuRelationVO> channelSpuRelationList(GoodsListPageQuery query);
+    Page<ApiChannelSpuRelationVO> channelSpuRelationList(GoodsListQuery query);
 
     void updateMarketGoodsLabel(Long id, MarketRelationExpand expand);
 

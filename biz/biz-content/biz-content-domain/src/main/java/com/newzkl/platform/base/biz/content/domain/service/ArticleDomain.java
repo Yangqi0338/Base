@@ -1,7 +1,6 @@
 package com.newzkl.platform.base.biz.content.domain.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.content.model.article.query.ArticlePageQuery;
 import com.newzkl.platform.base.biz.content.model.article.query.ArticleQuery;
 import com.newzkl.platform.base.biz.content.model.article.req.ArticleReq;
 import com.newzkl.platform.base.biz.content.model.article.res.ArticleRes;
@@ -46,7 +45,7 @@ public interface ArticleDomain {
      * @param query 分页查询条件
      * @return 分页结果
      */
-    Page<ArticleRes> getArticlePage(ArticlePageQuery query);
+    Page<ArticleRes> getArticlePage(ArticleQuery query);
 
     /**
      * 查询文章列表

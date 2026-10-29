@@ -2,7 +2,7 @@ package com.newzkl.platform.base.biz.content.domain.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.model.banner.enums.BannerBizType;
-import com.newzkl.platform.base.biz.content.model.banner.query.BannerPageQuery;
+import com.newzkl.platform.base.biz.content.model.banner.query.BannerQuery;
 import com.newzkl.platform.base.biz.content.model.banner.req.BannerReq;
 import com.newzkl.platform.base.biz.content.model.banner.res.BannerRes;
 
@@ -52,7 +52,7 @@ public interface BannerDomain {
      * @param query 分页查询条件
      * @return 轮播图分页
      */
-    Page<BannerRes> getBannerPage(BannerPageQuery query);
+    Page<BannerRes> getBannerPage(BannerQuery query);
 
     /**
      * 查询指定业务类型下已启用的轮播图

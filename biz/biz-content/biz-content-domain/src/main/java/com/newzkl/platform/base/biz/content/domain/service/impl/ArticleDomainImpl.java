@@ -5,7 +5,6 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.ArticleCategoryRepository;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.ArticleRepository;
 import com.newzkl.platform.base.biz.content.domain.service.ArticleDomain;
-import com.newzkl.platform.base.biz.content.model.article.query.ArticlePageQuery;
 import com.newzkl.platform.base.biz.content.model.article.query.ArticleQuery;
 import com.newzkl.platform.base.biz.content.model.article.req.ArticleReq;
 import com.newzkl.platform.base.biz.content.model.article.res.ArticleRes;
@@ -71,7 +70,7 @@ public class ArticleDomainImpl implements ArticleDomain {
     }
 
     @Override
-    public Page<ArticleRes> getArticlePage(ArticlePageQuery query) {
+    public Page<ArticleRes> getArticlePage(ArticleQuery query) {
         Page<ArticleRes> articlePage = articleRepository.getArticlePage(query);
 
         // 如果分页结果为空,直接返回

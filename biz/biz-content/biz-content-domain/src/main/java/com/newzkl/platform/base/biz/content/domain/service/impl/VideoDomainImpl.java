@@ -10,7 +10,6 @@ import com.newzkl.platform.base.biz.content.domain.adapt.repository.VideoCategor
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.VideoRepository;
 import com.newzkl.platform.base.biz.content.domain.service.VideoDomain;
 import com.newzkl.platform.base.biz.content.model.video.entity.VideoDTO;
-import com.newzkl.platform.base.biz.content.model.video.query.VideoPageQuery;
 import com.newzkl.platform.base.biz.content.model.video.query.VideoQuery;
 import com.newzkl.platform.base.biz.content.model.video.req.VideoReq;
 import com.newzkl.platform.base.biz.content.model.video.res.VideoRes;
@@ -83,7 +82,7 @@ public class VideoDomainImpl implements VideoDomain {
     }
 
     @Override
-    public Page<VideoRes> getVideoPage(VideoPageQuery query) {
+    public Page<VideoRes> getVideoPage(VideoQuery query) {
         Page<VideoRes> videoPage = videoRepository.getVideoPage(query);
 
         // 如果分页结果为空, 直接返回
@@ -228,7 +227,7 @@ public class VideoDomainImpl implements VideoDomain {
     }
 
     @Override
-    public Page<VideoRes> getFollowingVideoPage(VideoPageQuery query) {
+    public Page<VideoRes> getFollowingVideoPage(VideoQuery query) {
         // 未登录用户无关注关系, 直接返回空分页(与 fillFollowStatusForRecommend 的未登录语义一致)
         Long currentUserId = SecurityUtils.getAccountId();
         if (currentUserId == null) {
@@ -252,12 +251,12 @@ public class VideoDomainImpl implements VideoDomain {
     }
 
     @Override
-    public List<VideoRes> likeVideoList(VideoPageQuery query) {
+    public List<VideoRes> likeVideoList(VideoQuery query) {
         return videoRepository.likeVideoList(query);
     }
 
     @Override
-    public List<VideoRes> userIssueVideoList(VideoPageQuery query) {
+    public List<VideoRes> userIssueVideoList(VideoQuery query) {
         List<VideoRes> list = videoRepository.userIssueVideoList(query);
         if (CollUtil.isNotEmpty(list)) {
             Map<Long, AccountGroupVO> accountMap = listAccountMap(list.stream()

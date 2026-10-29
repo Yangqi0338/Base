@@ -2,7 +2,7 @@ package com.newzkl.platform.base.biz.content.domain.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.model.enums.RecommendGroupEnum;
-import com.newzkl.platform.base.biz.content.model.videocategory.query.VideoCategoryPageQuery;
+import com.newzkl.platform.base.biz.content.model.videocategory.query.VideoCategoryQuery;
 import com.newzkl.platform.base.biz.content.model.videocategory.req.VideoCategoryReq;
 import com.newzkl.platform.base.biz.content.model.videocategory.res.VideoCategoryRes;
 import com.newzkl.platform.base.biz.content.model.videocategory.vo.VideoCategoryWeightVO;
@@ -22,7 +22,7 @@ public interface VideoCategoryDomain {
      * @param query 分页查询条件
      * @return 分页结果
      */
-    Page<VideoCategoryRes> getCategoryPage(VideoCategoryPageQuery query);
+    Page<VideoCategoryRes> getCategoryPage(VideoCategoryQuery query);
 
     /**
      * 创建视频分类

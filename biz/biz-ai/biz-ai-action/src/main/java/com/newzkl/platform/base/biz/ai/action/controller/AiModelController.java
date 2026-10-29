@@ -5,7 +5,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.domain.model.AiModelConfigDomain;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelConfigRes;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelDetailQuery;
-import com.newzkl.platform.base.biz.ai.model.model.AiModelPageQuery;
+import com.newzkl.platform.base.biz.ai.model.model.AiModelQuery;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSaveReq;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneRes;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
@@ -41,7 +41,7 @@ public class AiModelController {
      */
     @PostMapping("/page")
     @ApiPending
-    public PlatformResult<Page<AiModelConfigRes>> page(@Valid @RequestBody AiModelPageQuery query) {
+    public PlatformResult<Page<AiModelConfigRes>> page(@Valid @RequestBody AiModelQuery query) {
         return PlatformResult.success(domain.page(query));
     }
 

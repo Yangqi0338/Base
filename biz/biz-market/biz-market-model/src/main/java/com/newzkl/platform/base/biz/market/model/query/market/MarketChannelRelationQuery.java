@@ -21,7 +21,7 @@ import java.util.List;
  */
 @EqualsAndHashCode(callSuper = true)
 @Data
-public class MarketChannelRelationPageQuery extends PageQuery {
+public class MarketChannelRelationQuery extends PageQuery {
 
     /**
      * 市场id

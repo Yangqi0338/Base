@@ -10,7 +10,7 @@ import java.util.List;
 * @author fang
 */
 @Data
-public class IndustryPageQuery extends PageQuery {
+public class IndustryQuery extends PageQuery {
 
     /**
      * 主键 ID

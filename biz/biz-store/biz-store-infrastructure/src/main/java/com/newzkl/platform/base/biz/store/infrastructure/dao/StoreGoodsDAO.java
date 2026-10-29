@@ -3,7 +3,7 @@ package com.newzkl.platform.base.biz.store.infrastructure.dao;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.store.infrastructure.entity.StoreGoodsDO;
-import com.newzkl.platform.base.biz.store.model.query.DistributionRandomPageQuery;
+import com.newzkl.platform.base.biz.store.model.query.DistributionRandomQuery;
 import com.newzkl.platform.base.biz.store.model.query.StoreGoodsQuery;
 import com.newzkl.platform.base.biz.store.model.res.DistributionGoodsDetailRes;
 import com.newzkl.platform.base.biz.store.model.vo.DistributionCategoryVO;
@@ -41,7 +41,7 @@ public interface StoreGoodsDAO extends BaseMapper<StoreGoodsDO> {
     /**
      * 铺货列表随机分页查询
      */
-    Page<DistributionRandomVO> randomSelectedGoodsPage(Page<?> page, @Param("query")DistributionRandomPageQuery query);
+    Page<DistributionRandomVO> randomSelectedGoodsPage(Page<?> page, @Param("query")DistributionRandomQuery query);
 
     /**
      * 随机查询推荐商品列表

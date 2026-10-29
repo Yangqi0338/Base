@@ -1,7 +1,6 @@
 package com.newzkl.platform.base.biz.content.domain.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.content.model.video.query.VideoPageQuery;
 import com.newzkl.platform.base.biz.content.model.video.query.VideoQuery;
 import com.newzkl.platform.base.biz.content.model.video.req.VideoReq;
 import com.newzkl.platform.base.biz.content.model.video.res.VideoRes;
@@ -43,7 +42,7 @@ public interface VideoDomain {
      * @param query 分页查询条件
      * @return 分页结果
      */
-    Page<VideoRes> getVideoPage(VideoPageQuery query);
+    Page<VideoRes> getVideoPage(VideoQuery query);
 
     /**
      * 查询视频列表
@@ -74,7 +73,7 @@ public interface VideoDomain {
      * @param query 分页查询条件
      * @return 分页结果
      */
-    Page<VideoRes> getFollowingVideoPage(VideoPageQuery query);
+    Page<VideoRes> getFollowingVideoPage(VideoQuery query);
 
     /**
      * 点赞视频列表
@@ -82,7 +81,7 @@ public interface VideoDomain {
      * @param query 分页查询条件
      * @return 视频出参列表
      */
-    List<VideoRes> likeVideoList(VideoPageQuery query);
+    List<VideoRes> likeVideoList(VideoQuery query);
 
     /**
      * 用户发布视频列表
@@ -90,5 +89,5 @@ public interface VideoDomain {
      * @param query 分页查询条件
      * @return 视频出参列表
      */
-    List<VideoRes> userIssueVideoList(VideoPageQuery query);
+    List<VideoRes> userIssueVideoList(VideoQuery query);
 }

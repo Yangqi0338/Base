@@ -2,7 +2,7 @@ package com.newzkl.platform.base.biz.ai.domain.adapt.repository;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateDTO;
-import com.newzkl.platform.base.biz.ai.model.template.PromptTemplatePageQuery;
+import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateQuery;
 
 import java.util.List;
 
@@ -32,7 +32,7 @@ public interface PromptTemplateRepository {
      * @param query 查询条件
      * @return 模板分页
      */
-    Page<PromptTemplateDTO> page(PromptTemplatePageQuery query);
+    Page<PromptTemplateDTO> page(PromptTemplateQuery query);
 
     /**
      * 查启用的单条模板

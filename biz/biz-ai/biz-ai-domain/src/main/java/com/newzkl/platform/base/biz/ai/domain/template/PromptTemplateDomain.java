@@ -7,7 +7,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.PromptTemplateRepository;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateCreateReq;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateDTO;
-import com.newzkl.platform.base.biz.ai.model.template.PromptTemplatePageQuery;
+import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateQuery;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateRecommendQuery;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateRes;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateStatusReq;
@@ -67,7 +67,7 @@ public class PromptTemplateDomain {
      * @param query 筛选与分页条件
      * @return 模板分页
      */
-    public Page<PromptTemplateRes> page(PromptTemplatePageQuery query) {
+    public Page<PromptTemplateRes> page(PromptTemplateQuery query) {
         return TransferUtils.transferPage(repository.page(query), PromptTemplateRes.class);
     }
 

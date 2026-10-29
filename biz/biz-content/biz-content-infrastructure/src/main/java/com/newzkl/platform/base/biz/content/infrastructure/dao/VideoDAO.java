@@ -25,8 +25,8 @@ public interface VideoDAO extends BaseMapper<VideoDO> {
      * {@link VideoQuery#getAccountId()} 排除本人视频。</p>
      *
      * <p>随机排序与数量限制仍保留原有固定 SQL 修饰: 随机时 {@code ORDER BY RAND()}
-     * (有 limit 时追加 {@code LIMIT n}); 非随机时按创建时间倒序(有 limit 时追加 {@code LIMIT n}),
-     * 该 {@code last(...)} 修饰无法由 Query 条件字段等价表达, 故仍在本方法内按入参追加。</p>
+     * (有 limit 时追加 {@code LIMIT n}), 此时不追加 Query 排序; 非随机时由
+     * {@code orderBy(query)} 施加排序(未显式指定则默认 id 倒序), 有 limit 时追加 {@code LIMIT n}。</p>
      *
      * @param query 列表查询条件
      * @return 查询条件, 恒非 null
@@ -43,21 +43,17 @@ public interface VideoDAO extends BaseMapper<VideoDO> {
                 VideoDO::getCreateTime, query.getCreateTimeL(), query.getCreateTimeR());
         wrapper.ne(Boolean.FALSE.equals(query.getOneself()), VideoDO::getIssuerId, query.getAccountId());
 
-        // 如果需要随机排序, 使用 ORDER BY RAND()
+        // 随机排序时 ORDER BY RAND() 独占排序, 不能再追加 Query 排序
         if (Boolean.TRUE.equals(query.getRandom())) {
-            wrapper.last("ORDER BY RAND()");
-            // 如果指定了 limit, 则限制查询数量
-            if (query.getLimit() != null && query.getLimit() > 0) {
-                wrapper.last("ORDER BY RAND() LIMIT " + query.getLimit());
-            }
+            wrapper.last(query.getLimit() != null && query.getLimit() > 0
+                    ? "ORDER BY RAND() LIMIT " + query.getLimit()
+                    : "ORDER BY RAND()");
         } else {
-            wrapper.orderByDesc(VideoDO::getCreateTime);
-            // 如果指定了 limit, 则限制查询数量
+            wrapper.orderBy(query);
             if (query.getLimit() != null && query.getLimit() > 0) {
                 wrapper.last("LIMIT " + query.getLimit());
             }
         }
-        wrapper.orderBy(query);
         return wrapper;
     }
 }

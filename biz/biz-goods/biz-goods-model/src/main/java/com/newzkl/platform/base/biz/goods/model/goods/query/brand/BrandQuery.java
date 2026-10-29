@@ -8,7 +8,7 @@ import lombok.Data;
 * @author fang
 */
 @Data
-public class BrandPageQuery extends BizPageQuery {
+public class BrandQuery extends BizPageQuery {
 
     /**
      * 品牌名称

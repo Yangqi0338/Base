@@ -1,7 +1,7 @@
 package com.newzkl.platform.base.biz.goods.domain.brand.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.goods.model.goods.query.brand.BrandPageQuery;
+import com.newzkl.platform.base.biz.goods.model.goods.query.brand.BrandQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.req.brand.BrandReq;
 import com.newzkl.platform.base.biz.goods.model.goods.entity.BrandDTO;
 
@@ -42,6 +42,6 @@ public interface BrandDomain {
      * @param brandQuery
      * @return
      */
-    Page<BrandDTO> brandPage(BrandPageQuery brandQuery);
+    Page<BrandDTO> brandPage(BrandQuery brandQuery);
 
 }

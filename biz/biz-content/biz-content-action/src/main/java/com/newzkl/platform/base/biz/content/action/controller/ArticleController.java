@@ -2,7 +2,6 @@ package com.newzkl.platform.base.biz.content.action.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.domain.service.ArticleDomain;
-import com.newzkl.platform.base.biz.content.model.article.query.ArticlePageQuery;
 import com.newzkl.platform.base.biz.content.model.article.query.ArticleQuery;
 import com.newzkl.platform.base.biz.content.model.article.req.ArticleReq;
 import com.newzkl.platform.base.biz.content.model.article.res.ArticleRes;
@@ -82,7 +81,7 @@ public class ArticleController {
      * @return 分页结果
      */
     @PostMapping("/page")
-    public PlatformResult<Page<ArticleRes>> getArticlePage(@RequestBody ArticlePageQuery query) {
+    public PlatformResult<Page<ArticleRes>> getArticlePage(@RequestBody ArticleQuery query) {
         return PlatformResult.success(articleDomain.getArticlePage(query));
     }
 
@@ -94,6 +93,8 @@ public class ArticleController {
      */
     @PostMapping("/list")
     public PlatformResult<List<ArticleVO>> getArticleList(@RequestBody ArticleQuery query) {
+        // 列表语义: 忽略分页参数, 全量返回
+        query.resetQueryList();
         return PlatformResult.success(articleDomain.getArticleList(query));
     }
 

@@ -9,7 +9,7 @@ import com.newzkl.platform.base.biz.ai.infrastructure.entity.AiModelDO;
 import com.newzkl.platform.base.biz.ai.infrastructure.entity.AiModelSceneDO;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelDTO;
-import com.newzkl.platform.base.biz.ai.model.model.AiModelPageQuery;
+import com.newzkl.platform.base.biz.ai.model.model.AiModelQuery;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneQuery;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
@@ -37,7 +37,7 @@ public class AiModelRepositoryImpl extends RepositorySupport implements AiModelR
     private final AiModelSceneDAO sceneDAO;
 
     @Override
-    public Page<AiModelDTO> page(AiModelPageQuery query) {
+    public Page<AiModelDTO> page(AiModelQuery query) {
         // 分页默认按主键倒序, 原 getLw 内固定排序改由查询对象标记表达
         query.setOrderByIdDesc(true);
         Page<AiModelDO> page = modelDAO.selectPage(RepositorySupport.page(query), modelDAO.getLw(query));
@@ -59,7 +59,7 @@ public class AiModelRepositoryImpl extends RepositorySupport implements AiModelR
 
     @Override
     public Optional<AiModelDTO> findByCode(String modelCode) {
-        AiModelPageQuery query = new AiModelPageQuery();
+        AiModelQuery query = new AiModelQuery();
         query.setModelCode(modelCode);
         AiModelDO entity = getOne(modelDAO, modelDAO.getLw(query));
         if (entity == null) {
@@ -87,7 +87,7 @@ public class AiModelRepositoryImpl extends RepositorySupport implements AiModelR
 
     @Override
     public Page<AiModelDTO> findRunningByType(AiEnum.ModelType type) {
-        AiModelPageQuery query = new AiModelPageQuery();
+        AiModelQuery query = new AiModelQuery();
         query.setPageNo(1);
         query.setPageSize(100);
         query.setModelType(type);
@@ -107,7 +107,7 @@ public class AiModelRepositoryImpl extends RepositorySupport implements AiModelR
         if (ids == null || ids.isEmpty()) {
             return List.of();
         }
-        AiModelPageQuery query = new AiModelPageQuery();
+        AiModelQuery query = new AiModelQuery();
         query.setIdList(new ArrayList<>(ids));
         return modelDAO.selectList(modelDAO.getLw(query)).stream()
                 .map(this::toDTO)

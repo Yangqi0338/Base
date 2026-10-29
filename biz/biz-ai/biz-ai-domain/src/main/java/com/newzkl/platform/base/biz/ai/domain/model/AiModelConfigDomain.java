@@ -7,7 +7,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiModelRepository;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelConfigRes;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelDTO;
-import com.newzkl.platform.base.biz.ai.model.model.AiModelPageQuery;
+import com.newzkl.platform.base.biz.ai.model.model.AiModelQuery;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSaveReq;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneRes;
@@ -37,7 +37,7 @@ public class AiModelConfigDomain {
      * @param query 查询条件
      * @return 模型分页
      */
-    public Page<AiModelConfigRes> page(AiModelPageQuery query) {
+    public Page<AiModelConfigRes> page(AiModelQuery query) {
         return TransferUtils.transferPage(repository.page(query), AiModelConfigRes.class);
     }
 

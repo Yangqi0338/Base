@@ -16,7 +16,7 @@ import java.util.List;
  */
 @EqualsAndHashCode(callSuper = true)
 @Data
-public class VideoCategoryPageQuery extends PageQuery implements Serializable {
+public class VideoCategoryQuery extends PageQuery implements Serializable {
 
     /**
      * 分类名称(模糊匹配)

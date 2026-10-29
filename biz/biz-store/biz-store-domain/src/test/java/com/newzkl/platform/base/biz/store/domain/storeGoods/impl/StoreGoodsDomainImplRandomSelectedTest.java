@@ -8,7 +8,7 @@ import com.newzkl.platform.base.biz.store.domain.adapt.api.MarketApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.UserCollectionApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreGoodsRepository;
 import com.newzkl.platform.base.biz.store.model.dto.StoreGoodsDTO;
-import com.newzkl.platform.base.biz.store.model.query.DistributionRandomPageQuery;
+import com.newzkl.platform.base.biz.store.model.query.DistributionRandomQuery;
 import com.newzkl.platform.base.biz.store.model.query.StoreGoodsQuery;
 import com.newzkl.platform.base.biz.store.model.vo.DistributionRandomVO;
 import com.newzkl.platform.base.common.ddd.spi.GoodsSalesProvider;
@@ -87,14 +87,14 @@ class StoreGoodsDomainImplRandomSelectedTest {
     @Test
     @DisplayName("一级分类展开为自身与全部下级分类后按集合查询")
     void randomSelectedGoodsPageExpandsCategorySubtree() {
-        DistributionRandomPageQuery query = query(ROOT_CATEGORY_ID);
+        DistributionRandomQuery query = query(ROOT_CATEGORY_ID);
         when(goodsApi.categoryIdListWithDescendants(ROOT_CATEGORY_ID)).thenReturn(List.of(1L, 2L, 3L));
         when(storeGoodsRepository.randomSelectedGoodsPage(any())).thenReturn(new Page<StoreGoodsDTO>(1, 10));
 
         storeGoodsDomain.randomSelectedGoodsPage(query);
 
-        ArgumentCaptor<DistributionRandomPageQuery> captor =
-                ArgumentCaptor.forClass(DistributionRandomPageQuery.class);
+        ArgumentCaptor<DistributionRandomQuery> captor =
+                ArgumentCaptor.forClass(DistributionRandomQuery.class);
         verify(storeGoodsRepository).randomSelectedGoodsPage(captor.capture());
         assertEquals(List.of(1L, 2L, 3L), captor.getValue().getCategoryIdList());
     }
@@ -102,7 +102,7 @@ class StoreGoodsDomainImplRandomSelectedTest {
     @Test
     @DisplayName("分类无匹配下级时直接返回空页")
     void randomSelectedGoodsPageReturnsEmptyPageWhenCategoryMissing() {
-        DistributionRandomPageQuery query = query(MISSING_CATEGORY_ID);
+        DistributionRandomQuery query = query(MISSING_CATEGORY_ID);
         when(goodsApi.categoryIdListWithDescendants(MISSING_CATEGORY_ID)).thenReturn(List.of());
 
         Page<DistributionRandomVO> page = storeGoodsDomain.randomSelectedGoodsPage(query);
@@ -115,7 +115,7 @@ class StoreGoodsDomainImplRandomSelectedTest {
     @Test
     @DisplayName("未传分类时不触发展开查询")
     void randomSelectedGoodsPageSkipsSubtreeLookupWithoutCategory() {
-        DistributionRandomPageQuery query = query(null);
+        DistributionRandomQuery query = query(null);
         when(storeGoodsRepository.randomSelectedGoodsPage(any())).thenReturn(new Page<StoreGoodsDTO>(1, 10));
 
         storeGoodsDomain.randomSelectedGoodsPage(query);
@@ -143,8 +143,8 @@ class StoreGoodsDomainImplRandomSelectedTest {
         assertNull(captor.getValue().getCategoryId());
     }
 
-    private DistributionRandomPageQuery query(Long categoryId) {
-        DistributionRandomPageQuery query = new DistributionRandomPageQuery();
+    private DistributionRandomQuery query(Long categoryId) {
+        DistributionRandomQuery query = new DistributionRandomQuery();
         query.setCategoryId(categoryId);
         query.setPageNo(1);
         query.setPageSize(10);

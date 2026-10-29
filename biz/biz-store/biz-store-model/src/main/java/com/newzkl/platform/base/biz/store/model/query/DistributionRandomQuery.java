@@ -14,7 +14,7 @@ import java.util.List;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class DistributionRandomPageQuery extends PageQuery {
+public class DistributionRandomQuery extends PageQuery {
     /**
      * 类目ID集合
      *

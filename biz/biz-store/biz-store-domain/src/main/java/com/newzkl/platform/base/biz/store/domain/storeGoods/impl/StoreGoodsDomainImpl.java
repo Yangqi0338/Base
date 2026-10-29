@@ -10,7 +10,7 @@ import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreGoodsRepo
 import com.newzkl.platform.base.biz.store.domain.storeGoods.StoreGoodsDomain;
 import com.newzkl.platform.base.biz.store.model.dto.StateNotifyDTO;
 import com.newzkl.platform.base.biz.store.model.dto.StoreGoodsDTO;
-import com.newzkl.platform.base.biz.store.model.query.DistributionRandomPageQuery;
+import com.newzkl.platform.base.biz.store.model.query.DistributionRandomQuery;
 import com.newzkl.platform.base.biz.store.model.query.StoreGoodsQuery;
 import com.newzkl.platform.base.biz.store.model.req.DistributionsUpdateReq;
 import com.newzkl.platform.base.biz.store.model.req.GoodsStateAlterReq;
@@ -998,7 +998,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     }
 
     @Override
-    public Page<DistributionRandomVO> randomSelectedGoodsPage(DistributionRandomPageQuery query) {
+    public Page<DistributionRandomVO> randomSelectedGoodsPage(DistributionRandomQuery query) {
         query.setCategoryIdList(fillCategorySubtree(query.getCategoryIdList()));
         Page<StoreGoodsDTO> page = storeGoodsRepository.randomSelectedGoodsPage(query);
         List<Long> storeIds = page.getRecords().stream()

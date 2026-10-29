@@ -11,7 +11,7 @@ import java.util.List;
  */
 @EqualsAndHashCode(callSuper = true)
 @Data
-public class DistributionsPageQuery extends PageQuery {
+public class DistributionsQuery extends PageQuery {
 
     /**
      * 状态

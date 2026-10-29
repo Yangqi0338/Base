@@ -3,7 +3,7 @@ package com.newzkl.platform.base.biz.ai.domain.adapt.repository;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelDTO;
-import com.newzkl.platform.base.biz.ai.model.model.AiModelPageQuery;
+import com.newzkl.platform.base.biz.ai.model.model.AiModelQuery;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO;
 
 import java.util.Collection;
@@ -23,7 +23,7 @@ public interface AiModelRepository {
      * @param query 查询条件
      * @return 模型分页
      */
-    Page<AiModelDTO> page(AiModelPageQuery query);
+    Page<AiModelDTO> page(AiModelQuery query);
 
     /**
      * 按 ID 查询模型及场景配置

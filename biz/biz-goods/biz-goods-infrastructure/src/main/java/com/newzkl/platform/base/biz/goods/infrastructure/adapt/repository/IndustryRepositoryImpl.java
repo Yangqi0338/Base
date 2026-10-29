@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.domain.brand.repository.IndustryRepository;
 import com.newzkl.platform.base.biz.goods.infrastructure.dao.IndustryDAO;
 import com.newzkl.platform.base.biz.goods.infrastructure.entity.IndustryDO;
-import com.newzkl.platform.base.biz.goods.model.goods.query.brand.IndustryPageQuery;
+import com.newzkl.platform.base.biz.goods.model.goods.query.brand.IndustryQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.req.brand.IndustryReq;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.IndustryVO;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
@@ -52,7 +52,7 @@ public class IndustryRepositoryImpl extends RepositorySupport implements Industr
     }
 
     @Override
-    public Page<IndustryVO> queryPage(IndustryPageQuery industryQuery) {
+    public Page<IndustryVO> queryPage(IndustryQuery industryQuery) {
         Page<IndustryDO> page = industryDAO.selectPage(RepositorySupport.page(industryQuery),
                 industryDAO.getLw(industryQuery));
         return TransferUtils.transferPage(page, IndustryVO.class);

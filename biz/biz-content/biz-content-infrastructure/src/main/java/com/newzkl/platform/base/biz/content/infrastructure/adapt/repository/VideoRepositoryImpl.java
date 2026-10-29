@@ -6,7 +6,6 @@ import com.newzkl.platform.base.biz.content.infrastructure.dao.VideoDAO;
 import com.newzkl.platform.base.biz.content.infrastructure.entity.VideoDO;
 import com.newzkl.platform.base.biz.content.model.enums.RecommendGroupEnum;
 import com.newzkl.platform.base.biz.content.model.video.entity.VideoDTO;
-import com.newzkl.platform.base.biz.content.model.video.query.VideoPageQuery;
 import com.newzkl.platform.base.biz.content.model.video.query.VideoQuery;
 import com.newzkl.platform.base.biz.content.model.video.req.VideoReq;
 import com.newzkl.platform.base.biz.content.model.video.res.VideoRes;
@@ -53,9 +52,8 @@ public class VideoRepositoryImpl extends RepositorySupport implements VideoRepos
     }
 
     @Override
-    public Page<VideoRes> getVideoPage(VideoPageQuery query) {
-        Page<VideoDO> page = videoDAO.selectPage(RepositorySupport.page(query),
-                videoDAO.getLw(toListQuery(query, true)));
+    public Page<VideoRes> getVideoPage(VideoQuery query) {
+        Page<VideoDO> page = videoDAO.selectPage(RepositorySupport.page(query), videoDAO.getLw(query));
         return TransferUtils.transferPage(page, VideoRes.class);
     }
 
@@ -85,27 +83,6 @@ public class VideoRepositoryImpl extends RepositorySupport implements VideoRepos
         return videoDAO.selectList(videoDAO.getLw(query));
     }
 
-    /**
-     * 由分页查询构造列表查询条件
-     *
-     * @param query          分页查询条件
-     * @param withCreateTime 是否携带创建时间区间
-     * @return 列表查询条件
-     */
-    private static VideoQuery toListQuery(VideoPageQuery query, boolean withCreateTime) {
-        VideoQuery listQuery = new VideoQuery();
-        listQuery.setName(query.getName());
-        listQuery.setIsVisible(query.getIsVisible());
-        listQuery.setCategoryId(query.getCategoryId());
-        listQuery.setIssuerId(query.getIssuerId());
-        listQuery.setIssuerIds(query.getIssuerIds());
-        if (withCreateTime) {
-            listQuery.setCreateTimeL(query.getCreateTimeL());
-            listQuery.setCreateTimeR(query.getCreateTimeR());
-        }
-        return listQuery;
-    }
-
     @Override
     public VideoDTO getById(Long id) {
         return TransferUtils.transfer(videoDAO.selectById(id), VideoDTO.class);
@@ -125,15 +102,14 @@ public class VideoRepositoryImpl extends RepositorySupport implements VideoRepos
     }
 
     @Override
-    public List<VideoRes> likeVideoList(VideoPageQuery query) {
+    public List<VideoRes> likeVideoList(VideoQuery query) {
         return new ArrayList<>();
     }
 
     @Override
-    public List<VideoRes> userIssueVideoList(VideoPageQuery query) {
+    public List<VideoRes> userIssueVideoList(VideoQuery query) {
         query.setIsVisible(1);
-        Page<VideoDO> page = videoDAO.selectPage(RepositorySupport.page(query),
-                videoDAO.getLw(toListQuery(query, false)));
+        Page<VideoDO> page = videoDAO.selectPage(RepositorySupport.page(query), videoDAO.getLw(query));
         return TransferUtils.transfers(page.getRecords(), VideoRes::new);
     }
 }

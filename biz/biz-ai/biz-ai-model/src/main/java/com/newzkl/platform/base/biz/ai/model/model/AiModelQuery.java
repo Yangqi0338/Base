@@ -16,7 +16,7 @@ import java.util.List;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class AiModelPageQuery extends PageQuery {
+public class AiModelQuery extends PageQuery {
 
     /**
      * 模型能力类型

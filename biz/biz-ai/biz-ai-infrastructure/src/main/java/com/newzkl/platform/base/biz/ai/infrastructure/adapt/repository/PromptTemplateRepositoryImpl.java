@@ -9,7 +9,7 @@ import com.newzkl.platform.base.biz.ai.infrastructure.dao.PromptTemplateSceneDAO
 import com.newzkl.platform.base.biz.ai.infrastructure.entity.PromptTemplateDO;
 import com.newzkl.platform.base.biz.ai.infrastructure.entity.PromptTemplateSceneDO;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateDTO;
-import com.newzkl.platform.base.biz.ai.model.template.PromptTemplatePageQuery;
+import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateQuery;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
@@ -65,7 +65,7 @@ public class PromptTemplateRepositoryImpl extends RepositorySupport implements P
     }
 
     @Override
-    public Page<PromptTemplateDTO> page(PromptTemplatePageQuery query) {
+    public Page<PromptTemplateDTO> page(PromptTemplateQuery query) {
         // 链式经过 MP 的 eq 后会退化为 LambdaQueryWrapper, 用其接收以兼容后续 in 条件
         LambdaQueryWrapper<PromptTemplateDO> wrapper = new BaseLambdaQueryWrapper<PromptTemplateDO>()
                 .notEmptyEq(PromptTemplateDO::getType, query.getType())

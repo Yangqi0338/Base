@@ -8,7 +8,7 @@ import com.newzkl.platform.base.biz.market.domain.adapt.repository.GoodsRelation
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.MarketRepository;
 import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsRelationQuery;
 import com.newzkl.platform.base.biz.market.model.dto.relation.MarketGoodsRelationDTO;
-import com.newzkl.platform.base.biz.market.model.query.relation.MarketGoodsPageQuery;
+import com.newzkl.platform.base.biz.market.model.query.relation.MarketGoodsQuery;
 import com.newzkl.platform.base.biz.market.model.vo.market.BindMarketVO;
 import com.newzkl.platform.base.biz.market.model.vo.relation.GoodsRelationListVO;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
@@ -109,8 +109,8 @@ class GoodsRelationDomainImplChannelSelectTest {
      *
      * @return 带分页参数的查询对象
      */
-    private MarketGoodsPageQuery newRequest() {
-        MarketGoodsPageQuery req = new MarketGoodsPageQuery();
+    private MarketGoodsQuery newRequest() {
+        MarketGoodsQuery req = new MarketGoodsQuery();
         req.setPageNo(REQ_PAGE_NO);
         req.setPageSize(REQ_PAGE_SIZE);
         return req;
@@ -233,7 +233,7 @@ class GoodsRelationDomainImplChannelSelectTest {
                 .thenReturn(List.of(relation(31L)));
         when(goodsApi.spuPage(any(SpuQuery.class))).thenReturn(new Page<>());
 
-        MarketGoodsPageQuery req = newRequest();
+        MarketGoodsQuery req = newRequest();
         req.setGoodsName("苹果");
         req.setCategoryId(88L);
         req.setSalePriceL(100);
@@ -264,7 +264,7 @@ class GoodsRelationDomainImplChannelSelectTest {
                 .thenReturn(List.of(relation(41L)));
         when(goodsApi.spuPage(any(SpuQuery.class))).thenReturn(new Page<>());
 
-        MarketGoodsPageQuery req = newRequest();
+        MarketGoodsQuery req = newRequest();
         req.setMarketId(OTHER_MARKET_ID);
 
         try (MockedStatic<SecurityUtils> mocked = mockStatic(SecurityUtils.class)) {
@@ -284,7 +284,7 @@ class GoodsRelationDomainImplChannelSelectTest {
         when(financeApi.getPalletScope(CHANNEL_ID)).thenReturn(ChannelEnum.PalletScope.BIND_MARKET);
         when(marketRepository.queryBindMarket(any())).thenReturn(List.of(boundMarket(BOUND_MARKET_ID)));
 
-        MarketGoodsPageQuery req = newRequest();
+        MarketGoodsQuery req = newRequest();
         req.setMarketId(OTHER_MARKET_ID);
 
         try (MockedStatic<SecurityUtils> mocked = mockStatic(SecurityUtils.class)) {
@@ -303,7 +303,7 @@ class GoodsRelationDomainImplChannelSelectTest {
         when(financeApi.getPalletScope(CHANNEL_ID)).thenReturn(ChannelEnum.PalletScope.ALL_PLATFORM);
         when(goodsApi.spuPage(any(SpuQuery.class))).thenReturn(new Page<>());
 
-        MarketGoodsPageQuery req = newRequest();
+        MarketGoodsQuery req = newRequest();
         req.setMarketId(OTHER_MARKET_ID);
 
         try (MockedStatic<SecurityUtils> mocked = mockStatic(SecurityUtils.class)) {
@@ -324,7 +324,7 @@ class GoodsRelationDomainImplChannelSelectTest {
         when(financeApi.getPalletScope(CHANNEL_ID)).thenReturn(ChannelEnum.PalletScope.ALL_PLATFORM);
         when(goodsApi.spuPage(any(SpuQuery.class))).thenReturn(new Page<>());
 
-        MarketGoodsPageQuery req = newRequest();
+        MarketGoodsQuery req = newRequest();
         req.setSortField(List.of("3"));
 
         try (MockedStatic<SecurityUtils> mocked = mockStatic(SecurityUtils.class)) {
@@ -346,7 +346,7 @@ class GoodsRelationDomainImplChannelSelectTest {
         when(financeApi.getPalletScope(CHANNEL_ID)).thenReturn(ChannelEnum.PalletScope.ALL_PLATFORM);
         when(goodsApi.spuPage(any(SpuQuery.class))).thenReturn(new Page<>());
 
-        MarketGoodsPageQuery req = newRequest();
+        MarketGoodsQuery req = newRequest();
         req.setSortField(List.of("2"));
 
         try (MockedStatic<SecurityUtils> mocked = mockStatic(SecurityUtils.class)) {
@@ -359,7 +359,7 @@ class GoodsRelationDomainImplChannelSelectTest {
             assertEquals(List.of("DESC"), spuCaptor.getValue().getSortMode());
         }
 
-        MarketGoodsPageQuery explicitReq = newRequest();
+        MarketGoodsQuery explicitReq = newRequest();
         explicitReq.setSortField(List.of("2"));
         explicitReq.setSortMode(List.of("ASC"));
         when(goodsApi.spuPage(any(SpuQuery.class))).thenReturn(new Page<>());

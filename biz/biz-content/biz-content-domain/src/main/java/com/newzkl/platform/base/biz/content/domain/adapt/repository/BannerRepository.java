@@ -3,7 +3,7 @@ package com.newzkl.platform.base.biz.content.domain.adapt.repository;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.model.banner.entity.BannerDTO;
 import com.newzkl.platform.base.biz.content.model.banner.enums.BannerBizType;
-import com.newzkl.platform.base.biz.content.model.banner.query.BannerPageQuery;
+import com.newzkl.platform.base.biz.content.model.banner.query.BannerQuery;
 
 import java.util.List;
 
@@ -50,7 +50,7 @@ public interface BannerRepository {
      * @param query 分页查询条件
      * @return 轮播图分页
      */
-    Page<BannerDTO> page(BannerPageQuery query);
+    Page<BannerDTO> page(BannerQuery query);
 
     /**
      * 查询指定业务类型下已启用的轮播图

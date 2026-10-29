@@ -3,7 +3,7 @@ package com.newzkl.platform.base.biz.goods.action.controller;
 import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.domain.brand.service.BrandDomain;
-import com.newzkl.platform.base.biz.goods.model.goods.query.brand.BrandPageQuery;
+import com.newzkl.platform.base.biz.goods.model.goods.query.brand.BrandQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.req.brand.BrandReq;
 import com.newzkl.platform.base.biz.goods.model.goods.entity.BrandDTO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
@@ -91,7 +91,7 @@ public class BrandController {
      * @return 品牌分页
      */
     @PostMapping("brandPage")
-    public PlatformResult<Page<BrandDTO>> brandPage(@RequestBody BrandPageQuery brandQuery) {
+    public PlatformResult<Page<BrandDTO>> brandPage(@RequestBody BrandQuery brandQuery) {
         return PlatformResult.success(brandDomain.brandPage(brandQuery));
     }
 

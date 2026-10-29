@@ -3,7 +3,7 @@ package com.newzkl.platform.base.biz.goods.infrastructure.dao;
 import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.newzkl.platform.base.biz.goods.infrastructure.entity.IndustryDO;
-import com.newzkl.platform.base.biz.goods.model.goods.query.brand.IndustryPageQuery;
+import com.newzkl.platform.base.biz.goods.model.goods.query.brand.IndustryQuery;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import org.apache.ibatis.annotations.Mapper;
 import org.springframework.stereotype.Repository;
@@ -23,7 +23,7 @@ public interface IndustryDAO extends BaseMapper<IndustryDO> {
      * @param industryQuery 查询参数
      * @return 查询条件，恒非 null
      */
-    default BaseLambdaQueryWrapper<IndustryDO> getLw(IndustryPageQuery industryQuery) {
+    default BaseLambdaQueryWrapper<IndustryDO> getLw(IndustryQuery industryQuery) {
         BaseLambdaQueryWrapper<IndustryDO> wrapper = new BaseLambdaQueryWrapper<>(IndustryDO.class);
         wrapper.notNullEq(IndustryDO::getId, industryQuery.getId())
                 .notEmptyIn(IndustryDO::getId, industryQuery.getIdList())

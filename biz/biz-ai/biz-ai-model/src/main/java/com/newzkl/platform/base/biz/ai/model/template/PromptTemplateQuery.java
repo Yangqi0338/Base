@@ -20,7 +20,7 @@ import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class PromptTemplatePageQuery extends PageQuery {
+public class PromptTemplateQuery extends PageQuery {
 
     /**
      * 模板类型

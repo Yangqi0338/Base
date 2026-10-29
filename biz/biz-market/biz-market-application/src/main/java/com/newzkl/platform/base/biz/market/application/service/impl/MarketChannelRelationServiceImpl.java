@@ -8,7 +8,7 @@ import com.newzkl.platform.base.biz.market.application.service.MarketChannelRela
 import com.newzkl.platform.base.biz.market.domain.adapt.api.ChannelApi;
 import com.newzkl.platform.base.biz.market.domain.market.MarketDomain;
 import com.newzkl.platform.base.biz.market.model.dto.market.ChannelDTO;
-import com.newzkl.platform.base.biz.market.model.query.market.MarketChannelRelationPageQuery;
+import com.newzkl.platform.base.biz.market.model.query.market.MarketChannelRelationQuery;
 import com.newzkl.platform.base.biz.market.model.req.market.MarketUserReq;
 import com.newzkl.platform.base.biz.market.model.vo.market.MarketChannelRelationVO;
 import com.newzkl.platform.base.biz.market.model.vo.market.MarketUserVO;
@@ -37,7 +37,7 @@ public class MarketChannelRelationServiceImpl implements MarketChannelRelationSe
     private final MarketDomain marketDomain;
 
     @Override
-    public Page<MarketChannelRelationVO> queryMarketChannelPage(MarketChannelRelationPageQuery query) {
+    public Page<MarketChannelRelationVO> queryMarketChannelPage(MarketChannelRelationQuery query) {
         ThrowsException.isTrue(query.getMarketId() == null, BaseErrorCode.PARAM, "市场ID不能为空");
         // 1. 分页查询渠道商列表(跨域出站)
         Page<ChannelDTO> channelPage = channelApi.channelPage(query.getUserIds(), query.getChannelName(),
@@ -57,7 +57,7 @@ public class MarketChannelRelationServiceImpl implements MarketChannelRelationSe
      * @param channels 本页渠道商
      * @return 渠道商ID -> 绑定行; 无绑定返回空 Map
      */
-    private Map<Long, MarketUserVO> marketBindMap(MarketChannelRelationPageQuery query, List<ChannelDTO> channels) {
+    private Map<Long, MarketUserVO> marketBindMap(MarketChannelRelationQuery query, List<ChannelDTO> channels) {
         List<Long> channelIdList = CollUtil.map(channels, ChannelDTO::getId, true);
         if (CollUtil.isEmpty(channelIdList)) {
             return Collections.emptyMap();

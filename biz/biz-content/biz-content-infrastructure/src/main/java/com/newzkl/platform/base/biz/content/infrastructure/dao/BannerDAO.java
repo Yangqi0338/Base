@@ -3,7 +3,7 @@ package com.newzkl.platform.base.biz.content.infrastructure.dao;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.newzkl.platform.base.biz.content.infrastructure.entity.BannerDO;
 import com.newzkl.platform.base.biz.content.model.banner.enums.BannerBizType;
-import com.newzkl.platform.base.biz.content.model.banner.query.BannerPageQuery;
+import com.newzkl.platform.base.biz.content.model.banner.query.BannerQuery;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 
@@ -22,7 +22,7 @@ public interface BannerDAO extends BaseMapper<BannerDO> {
      * @param query 分页查询条件
      * @return 查询条件, 恒非 null
      */
-    default BaseLambdaQueryWrapper<BannerDO> getLw(BannerPageQuery query) {
+    default BaseLambdaQueryWrapper<BannerDO> getLw(BannerQuery query) {
         BaseLambdaQueryWrapper<BannerDO> wrapper = new BaseLambdaQueryWrapper<>(BannerDO.class);
         wrapper.notEmptyEq(BannerDO::getBizType, query.getBizType())
                 .notEmptyEq(BannerDO::getIsEnabled, query.getIsEnabled());

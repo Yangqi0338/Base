@@ -6,7 +6,7 @@ import com.newzkl.platform.base.biz.content.domain.service.VideoCategoryDomain;
 import com.newzkl.platform.base.biz.content.model.enums.RecommendGroupEnum;
 import com.newzkl.platform.base.biz.content.model.util.RecommendGroupsCheckUtil;
 import com.newzkl.platform.base.biz.content.model.videocategory.entity.VideoCategory;
-import com.newzkl.platform.base.biz.content.model.videocategory.query.VideoCategoryPageQuery;
+import com.newzkl.platform.base.biz.content.model.videocategory.query.VideoCategoryQuery;
 import com.newzkl.platform.base.biz.content.model.videocategory.req.VideoCategoryReq;
 import com.newzkl.platform.base.biz.content.model.videocategory.res.VideoCategoryRes;
 import com.newzkl.platform.base.biz.content.model.videocategory.vo.VideoCategoryWeightVO;
@@ -32,7 +32,7 @@ public class VideoCategoryDomainImpl implements VideoCategoryDomain {
     private final VideoCategoryRepository videoCategoryRepository;
 
     @Override
-    public Page<VideoCategoryRes> getCategoryPage(VideoCategoryPageQuery query) {
+    public Page<VideoCategoryRes> getCategoryPage(VideoCategoryQuery query) {
         return videoCategoryRepository.getCategoryPage(query);
     }
 

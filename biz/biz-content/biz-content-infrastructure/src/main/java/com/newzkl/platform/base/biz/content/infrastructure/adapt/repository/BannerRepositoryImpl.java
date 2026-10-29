@@ -6,7 +6,7 @@ import com.newzkl.platform.base.biz.content.infrastructure.dao.BannerDAO;
 import com.newzkl.platform.base.biz.content.infrastructure.entity.BannerDO;
 import com.newzkl.platform.base.biz.content.model.banner.entity.BannerDTO;
 import com.newzkl.platform.base.biz.content.model.banner.enums.BannerBizType;
-import com.newzkl.platform.base.biz.content.model.banner.query.BannerPageQuery;
+import com.newzkl.platform.base.biz.content.model.banner.query.BannerQuery;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.RequiredArgsConstructor;
@@ -50,7 +50,7 @@ public class BannerRepositoryImpl extends RepositorySupport implements BannerRep
     }
 
     @Override
-    public Page<BannerDTO> page(BannerPageQuery query) {
+    public Page<BannerDTO> page(BannerQuery query) {
         Page<BannerDO> page = bannerDAO.selectPage(RepositorySupport.page(query), bannerDAO.getLw(query));
         return TransferUtils.transferPage(page, BannerDTO.class);
     }

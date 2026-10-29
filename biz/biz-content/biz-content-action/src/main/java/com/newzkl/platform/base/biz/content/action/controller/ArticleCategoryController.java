@@ -2,7 +2,7 @@ package com.newzkl.platform.base.biz.content.action.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.domain.service.ArticleCategoryDomain;
-import com.newzkl.platform.base.biz.content.model.articlecategory.query.ArticleCategoryPageQuery;
+import com.newzkl.platform.base.biz.content.model.articlecategory.query.ArticleCategoryQuery;
 import com.newzkl.platform.base.biz.content.model.articlecategory.req.ArticleCategoryReq;
 import com.newzkl.platform.base.biz.content.model.articlecategory.res.ArticleCategoryRes;
 import com.newzkl.platform.base.biz.content.model.common.req.RecommendGroupReq;
@@ -43,7 +43,7 @@ public class ArticleCategoryController {
      * @return 分页结果
      */
     @PostMapping("/page")
-    public PlatformResult<Page<ArticleCategoryRes>> getCategoryPage(@RequestBody ArticleCategoryPageQuery query) {
+    public PlatformResult<Page<ArticleCategoryRes>> getCategoryPage(@RequestBody ArticleCategoryQuery query) {
         return PlatformResult.success(articleCategoryDomain.getCategoryPage(query));
     }
 
@@ -104,7 +104,7 @@ public class ArticleCategoryController {
      */
     @GetMapping("/recommendList")
     public PlatformResult<List<ArticleCategoryRes>> getRecommendList() {
-        ArticleCategoryPageQuery pageQuery = new ArticleCategoryPageQuery();
+        ArticleCategoryQuery pageQuery = new ArticleCategoryQuery();
         pageQuery.setRecommendGroups(RecommendGroupsCheckUtil.getRecommendGroups(SecurityUtils.getIdentity()));
         pageQuery.resetQueryList();
         return PlatformResult.success(articleCategoryDomain.getCategoryPage(pageQuery).getRecords());

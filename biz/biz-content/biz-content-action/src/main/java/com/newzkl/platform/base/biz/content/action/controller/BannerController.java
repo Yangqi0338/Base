@@ -3,7 +3,6 @@ package com.newzkl.platform.base.biz.content.action.controller;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.action.config.BannerProperties;
 import com.newzkl.platform.base.biz.content.domain.service.BannerDomain;
-import com.newzkl.platform.base.biz.content.model.banner.query.BannerPageQuery;
 import com.newzkl.platform.base.biz.content.model.banner.query.BannerQuery;
 import com.newzkl.platform.base.biz.content.model.banner.req.BannerReq;
 import com.newzkl.platform.base.biz.content.model.banner.res.BannerRes;
@@ -91,7 +90,7 @@ public class BannerController {
      * @return 轮播图分页
      */
     @PostMapping("/page")
-    public PlatformResult<Page<BannerRes>> page(@RequestBody BannerPageQuery query) {
+    public PlatformResult<Page<BannerRes>> page(@RequestBody BannerQuery query) {
         return PlatformResult.success(bannerDomain.getBannerPage(query));
     }
 

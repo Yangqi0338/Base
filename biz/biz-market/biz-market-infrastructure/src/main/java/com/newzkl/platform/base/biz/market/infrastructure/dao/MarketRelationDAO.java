@@ -4,10 +4,10 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.infrastructure.entity.MarketRelationDO;
 import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsRelationQuery;
-import com.newzkl.platform.base.biz.market.model.query.relation.GoodsListPageQuery;
+import com.newzkl.platform.base.biz.market.model.query.relation.GoodsListQuery;
 import com.newzkl.platform.base.biz.market.model.req.relation.PlatformQueryMarketNotAddGoodsReq;
 import com.newzkl.platform.base.biz.market.model.vo.market.BindMarketGoodsRes;
-import com.newzkl.platform.base.biz.market.model.query.market.AppBindMarketGoodsPageQuery;
+import com.newzkl.platform.base.biz.market.model.query.market.AppBindMarketGoodsQuery;
 import com.newzkl.platform.base.biz.market.model.vo.relation.GoodsRelationListVO;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.ddd.facade.ApiChannelSpuRelationVO;
@@ -37,11 +37,11 @@ public interface MarketRelationDAO extends BaseMapper<MarketRelationDO> {
     /**
      * 绑定市场商品分页
      */
-    Page<BindMarketGoodsRes> queryMarketGoods(Page<?> page, @Param("query") AppBindMarketGoodsPageQuery query);
+    Page<BindMarketGoodsRes> queryMarketGoods(Page<?> page, @Param("query") AppBindMarketGoodsQuery query);
 
-    Page<GoodsRelationListVO> queryGoodsRelationList(Page<?> page, @Param("req") GoodsListPageQuery req);
+    Page<GoodsRelationListVO> queryGoodsRelationList(Page<?> page, @Param("req") GoodsListQuery req);
 
-    Page<GoodsRelationListVO> queryClientBindMarketGoodsRelationList(Page<?> page, @Param("req") GoodsListPageQuery req);
+    Page<GoodsRelationListVO> queryClientBindMarketGoodsRelationList(Page<?> page, @Param("req") GoodsListQuery req);
 
     /**
      * 平台添加市场商品 查询商品
@@ -52,7 +52,7 @@ public interface MarketRelationDAO extends BaseMapper<MarketRelationDO> {
 
     Page<GoodsRelationListVO> channelMarketNotSelectedGoodsList(Page<?> page, @Param("req") PlatformQueryMarketNotAddGoodsReq req);
 
-    Page<ApiChannelSpuRelationVO> channelSpuRelationList(Page<?> page, @Param("req") GoodsListPageQuery req);
+    Page<ApiChannelSpuRelationVO> channelSpuRelationList(Page<?> page, @Param("req") GoodsListQuery req);
 
     /**
      * 候选中属于渠道商绑定市场的可选商品 ID

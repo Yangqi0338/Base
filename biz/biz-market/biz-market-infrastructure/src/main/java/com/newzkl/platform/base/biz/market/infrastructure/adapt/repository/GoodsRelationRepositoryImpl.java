@@ -6,7 +6,7 @@ import com.newzkl.platform.base.biz.market.infrastructure.dao.MarketRelationDAO;
 import com.newzkl.platform.base.biz.market.infrastructure.entity.MarketRelationDO;
 import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsRelationQuery;
 import com.newzkl.platform.base.biz.market.model.dto.relation.MarketGoodsRelationDTO;
-import com.newzkl.platform.base.biz.market.model.query.relation.GoodsListPageQuery;
+import com.newzkl.platform.base.biz.market.model.query.relation.GoodsListQuery;
 import com.newzkl.platform.base.biz.market.model.req.relation.PlatformQueryMarketNotAddGoodsReq;
 import com.newzkl.platform.base.biz.market.model.vo.relation.GoodsRelationListVO;
 import com.newzkl.platform.base.biz.market.model.vo.relation.MarketRelationExpand;
@@ -118,12 +118,12 @@ public class GoodsRelationRepositoryImpl extends RepositorySupport implements Go
     }
 
     @Override
-    public Page<GoodsRelationListVO> queryGoodsRelationList(GoodsListPageQuery req) {
+    public Page<GoodsRelationListVO> queryGoodsRelationList(GoodsListQuery req) {
         return marketRelationDAO.queryGoodsRelationList(RepositorySupport.page(req), req);
     }
 
     @Override
-    public Page<GoodsRelationListVO> queryClientBindMarketGoodsRelationList(GoodsListPageQuery req) {
+    public Page<GoodsRelationListVO> queryClientBindMarketGoodsRelationList(GoodsListQuery req) {
         return marketRelationDAO.queryClientBindMarketGoodsRelationList(RepositorySupport.page(req), req);
     }
 
@@ -138,7 +138,7 @@ public class GoodsRelationRepositoryImpl extends RepositorySupport implements Go
     }
 
     @Override
-    public Page<ApiChannelSpuRelationVO> channelSpuRelationList(GoodsListPageQuery query) {
+    public Page<ApiChannelSpuRelationVO> channelSpuRelationList(GoodsListQuery query) {
         return marketRelationDAO.channelSpuRelationList(RepositorySupport.page(query), query);
     }
 

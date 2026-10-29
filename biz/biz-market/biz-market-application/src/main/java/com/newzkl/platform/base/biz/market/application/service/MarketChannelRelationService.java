@@ -1,7 +1,7 @@
 package com.newzkl.platform.base.biz.market.application.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.market.model.query.market.MarketChannelRelationPageQuery;
+import com.newzkl.platform.base.biz.market.model.query.market.MarketChannelRelationQuery;
 import com.newzkl.platform.base.biz.market.model.vo.market.MarketChannelRelationVO;
 
 /**
@@ -19,6 +19,6 @@ public interface MarketChannelRelationService {
      * @param query 查询条件(市场ID + 绑定身份 + 渠道商ID集合 + 渠道商关键字 + 分页)
      * @return 关联关系分页; 已绑定行带绑定信息, 未绑定行 {@code bound=false}
      */
-    Page<MarketChannelRelationVO> queryMarketChannelPage(MarketChannelRelationPageQuery query);
+    Page<MarketChannelRelationVO> queryMarketChannelPage(MarketChannelRelationQuery query);
 
 }

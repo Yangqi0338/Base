@@ -13,7 +13,7 @@ import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.biz.market.model.dto.market.MarketBindDTO;
 import com.newzkl.platform.base.biz.market.model.dto.market.MarketDTO;
 import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsRelationQuery;
-import com.newzkl.platform.base.biz.market.model.query.market.AppBindMarketGoodsPageQuery;
+import com.newzkl.platform.base.biz.market.model.query.market.AppBindMarketGoodsQuery;
 import com.newzkl.platform.base.biz.market.model.query.market.MarketQuery;
 import com.newzkl.platform.base.biz.market.model.req.market.BindMarketListReq;
 import com.newzkl.platform.base.biz.market.model.req.market.ClientBindMarketReq;
@@ -43,7 +43,7 @@ public class MarketRepositoryImpl extends RepositorySupport implements MarketRep
     private final MarketDAO marketDAO;
 
     @Override
-    public Page<BindMarketGoodsRes> queryMarketGoods(AppBindMarketGoodsPageQuery query) {
+    public Page<BindMarketGoodsRes> queryMarketGoods(AppBindMarketGoodsQuery query) {
         return marketRelationDAO.queryMarketGoods(RepositorySupport.page(query), query);
     }
 

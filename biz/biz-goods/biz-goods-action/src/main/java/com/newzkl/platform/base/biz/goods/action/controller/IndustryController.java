@@ -5,7 +5,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.action.cmd.IndustryCmd;
 import com.newzkl.platform.base.biz.goods.application.goods.service.spu.SpuCategoryService;
 import com.newzkl.platform.base.biz.goods.domain.brand.service.IndustryDomain;
-import com.newzkl.platform.base.biz.goods.model.goods.query.brand.IndustryPageQuery;
+import com.newzkl.platform.base.biz.goods.model.goods.query.brand.IndustryQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.req.brand.IndustryReq;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.IndustryVO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
@@ -95,7 +95,7 @@ public class IndustryController {
      * @return 行业分页
      */
     @PostMapping("pageIndustry")
-    public PlatformResult<Page<IndustryVO>> industryPage(@RequestBody IndustryPageQuery industryQuery) {
+    public PlatformResult<Page<IndustryVO>> industryPage(@RequestBody IndustryQuery industryQuery) {
         return PlatformResult.success(industryDomain.industryPage(industryQuery));
     }
 

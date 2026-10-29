@@ -3,7 +3,7 @@ package com.newzkl.platform.base.biz.market.domain.adapt.repository;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.model.dto.market.MarketBindDTO;
 import com.newzkl.platform.base.biz.market.model.dto.market.MarketDTO;
-import com.newzkl.platform.base.biz.market.model.query.market.AppBindMarketGoodsPageQuery;
+import com.newzkl.platform.base.biz.market.model.query.market.AppBindMarketGoodsQuery;
 import com.newzkl.platform.base.biz.market.model.query.market.MarketQuery;
 import com.newzkl.platform.base.biz.market.model.req.market.BindMarketListReq;
 import com.newzkl.platform.base.biz.market.model.req.market.ClientBindMarketReq;
@@ -15,7 +15,7 @@ import java.util.List;
 
 public interface MarketRepository {
 
-    Page<BindMarketGoodsRes> queryMarketGoods(AppBindMarketGoodsPageQuery query);
+    Page<BindMarketGoodsRes> queryMarketGoods(AppBindMarketGoodsQuery query);
 
     Page<MarketRes> queryMarketList(MarketQuery query);
 

@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.PromptTemplateRepository;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateCreateReq;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateDTO;
-import com.newzkl.platform.base.biz.ai.model.template.PromptTemplatePageQuery;
+import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateQuery;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateRecommendQuery;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateRes;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateStatusReq;
@@ -82,7 +82,7 @@ class PromptTemplateDomainTest {
     void pageReturnsStoredTemplateContent() {
         PromptTemplateRepository repository = mock(PromptTemplateRepository.class);
         PromptTemplateDomain domain = new PromptTemplateDomain(repository);
-        PromptTemplatePageQuery query = new PromptTemplatePageQuery();
+        PromptTemplateQuery query = new PromptTemplateQuery();
         PromptTemplateDTO dto = PromptTemplateDTO.builder().id(42L).content("生成白底商品图").build();
         Page<PromptTemplateDTO> stored = new Page<>(1, 10);
         stored.setRecords(List.of(dto));

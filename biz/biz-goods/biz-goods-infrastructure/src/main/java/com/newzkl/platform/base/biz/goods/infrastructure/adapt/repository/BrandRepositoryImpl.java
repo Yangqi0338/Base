@@ -7,7 +7,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.domain.brand.repository.BrandRepository;
 import com.newzkl.platform.base.biz.goods.infrastructure.dao.BrandDAO;
 import com.newzkl.platform.base.biz.goods.infrastructure.entity.BrandDO;
-import com.newzkl.platform.base.biz.goods.model.goods.query.brand.BrandPageQuery;
+import com.newzkl.platform.base.biz.goods.model.goods.query.brand.BrandQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.req.brand.BrandReq;
 import com.newzkl.platform.base.biz.goods.model.goods.entity.BrandDTO;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
@@ -36,7 +36,7 @@ public class BrandRepositoryImpl extends RepositorySupport implements BrandRepos
     	if (CollUtil.isEmpty(idList)) {
     		return;
     	}
-    	BrandPageQuery query = new BrandPageQuery();
+    	BrandQuery query = new BrandQuery();
     	query.setIdList(idList);
     	brandDAO.delete(brandDAO.getLw(query));
     }
@@ -52,7 +52,7 @@ public class BrandRepositoryImpl extends RepositorySupport implements BrandRepos
     }
 
     @Override
-    public Page<BrandDTO> brandPage(BrandPageQuery brandQuery) {
+    public Page<BrandDTO> brandPage(BrandQuery brandQuery) {
         Page<BrandDO> page = brandDAO.selectPage(RepositorySupport.page(brandQuery), brandDAO.getLw(brandQuery));
         return TransferUtils.transferPage(page, BrandDTO.class);
     }

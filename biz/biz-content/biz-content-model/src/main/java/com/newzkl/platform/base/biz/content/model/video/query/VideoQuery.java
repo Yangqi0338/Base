@@ -1,23 +1,21 @@
 package com.newzkl.platform.base.biz.content.model.video.query;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.newzkl.platform.base.common.ddd.model.query.PageQuery;
 import lombok.Data;
-
-
 import lombok.EqualsAndHashCode;
+
 import java.io.Serializable;
 import java.util.List;
 
-
-import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
 /**
- * 视频列表查询入参
+ * 视频查询入参
  *
  * @author KC
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class VideoQuery extends QuerySupport implements Serializable {
+public class VideoQuery extends PageQuery implements Serializable {
 
     /**
      * 视频名称
@@ -63,23 +61,17 @@ public class VideoQuery extends QuerySupport implements Serializable {
 
     /**
      * 创建时间左
-     * @ext 汇聚自原 getLwByPage, 仅仓储层构造时填入
      */
-    @JsonIgnore
     private String createTimeL;
 
     /**
      * 创建时间右
-     * @ext 汇聚自原 getLwByPage, 仅仓储层构造时填入
      */
-    @JsonIgnore
     private String createTimeR;
 
     /**
      * 发布人ID集合
-     * @ext 汇聚自原 getLwByPage/getLwByUserIssue, 仅仓储层构造时填入
      */
-    @JsonIgnore
     private List<Long> issuerIds;
 
     /**

@@ -4,7 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.domain.brand.repository.BrandRepository;
 import com.newzkl.platform.base.biz.goods.domain.brand.service.BrandDomain;
-import com.newzkl.platform.base.biz.goods.model.goods.query.brand.BrandPageQuery;
+import com.newzkl.platform.base.biz.goods.model.goods.query.brand.BrandQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.req.brand.BrandReq;
 import com.newzkl.platform.base.biz.goods.model.goods.entity.BrandDTO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
@@ -50,7 +50,7 @@ public class BrandDomainImpl implements BrandDomain {
     }
 
     @Override
-    public Page<BrandDTO> brandPage(BrandPageQuery brandQuery) {
+    public Page<BrandDTO> brandPage(BrandQuery brandQuery) {
         Page<BrandDTO> page = brandRepository.brandPage(brandQuery);
         markSelected(page.getRecords(), brandQuery.getMatchCategoryId());
         return page;

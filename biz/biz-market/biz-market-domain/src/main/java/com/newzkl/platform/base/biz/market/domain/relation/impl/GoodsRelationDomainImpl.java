@@ -18,8 +18,8 @@ import com.newzkl.platform.base.biz.market.model.dto.relation.ChannelSelectionSc
 import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsDistributionDTO;
 import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsRelationQuery;
 import com.newzkl.platform.base.biz.market.model.dto.relation.MarketGoodsRelationDTO;
-import com.newzkl.platform.base.biz.market.model.query.relation.GoodsListPageQuery;
-import com.newzkl.platform.base.biz.market.model.query.relation.MarketGoodsPageQuery;
+import com.newzkl.platform.base.biz.market.model.query.relation.GoodsListQuery;
+import com.newzkl.platform.base.biz.market.model.query.relation.MarketGoodsQuery;
 import com.newzkl.platform.base.biz.market.model.req.market.BindMarketListReq;
 import com.newzkl.platform.base.biz.market.model.req.relation.PlatformQueryMarketNotAddGoodsReq;
 import com.newzkl.platform.base.biz.market.model.req.relation.SaveGoodsRelationReq;
@@ -123,7 +123,7 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
     }
 
     @Override
-    public Page<GoodsRelationListVO> platformQueryMarketGoodsList(GoodsListPageQuery req) {
+    public Page<GoodsRelationListVO> platformQueryMarketGoodsList(GoodsListQuery req) {
         return goodsRelationRepository.queryGoodsRelationList(req);
     }
 
@@ -134,7 +134,7 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
      * @return 选品候选分页
      */
     @Override
-    public Page<GoodsRelationListVO> channelQuerySelectGoodsList(MarketGoodsPageQuery req) {
+    public Page<GoodsRelationListVO> channelQuerySelectGoodsList(MarketGoodsQuery req) {
         Long channelId = SecurityUtils.getAccountId();
 
         // 1. 查询渠道商配置
@@ -184,7 +184,7 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
      * @param req 查询入参
      * @return 记录为空的分页对象
      */
-    private Page<GoodsRelationListVO> emptyPage(MarketGoodsPageQuery req) {
+    private Page<GoodsRelationListVO> emptyPage(MarketGoodsQuery req) {
         long pageNo = req.getPageNo() == null ? 1L : req.getPageNo();
         long pageSize = req.getPageSize() == null ? 10L : req.getPageSize();
         Page<GoodsRelationListVO> page = new Page<>(pageNo, pageSize);
@@ -198,7 +198,7 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
      * @param req 查询入参
      * @return 与 {@code sortField} 按下标对应的方向列表; 无排序字段且未显式传方向时返回 null
      */
-    private List<String> resolveSortMode(MarketGoodsPageQuery req) {
+    private List<String> resolveSortMode(MarketGoodsQuery req) {
         if (CollUtil.isNotEmpty(req.getSortMode())) {
             return req.getSortMode();
         }
@@ -252,7 +252,7 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
      * @param channelId 渠道商账号ID
      * @return 候选商品关系全集; 未绑市场或指定市场越界时返回空列表
      */
-    private List<MarketGoodsRelationDTO> queryBindMarketGoods(MarketGoodsPageQuery req, Long channelId) {
+    private List<MarketGoodsRelationDTO> queryBindMarketGoods(MarketGoodsQuery req, Long channelId) {
         // 1. 查询渠道商绑定的市场
         BindMarketListReq bindReq = new BindMarketListReq();
         bindReq.setBindAccountId(channelId);
@@ -298,7 +298,7 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
     }
 
     @Override
-    public Page<GoodsRelationListVO> queryClientBindMarketGoodsRelationList(GoodsListPageQuery req) {
+    public Page<GoodsRelationListVO> queryClientBindMarketGoodsRelationList(GoodsListQuery req) {
         return goodsRelationRepository.queryClientBindMarketGoodsRelationList(req);
     }
 
@@ -324,7 +324,7 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
     }
 
     @Override
-    public Page<ApiChannelSpuRelationVO> channelSpuRelationList(GoodsListPageQuery query) {
+    public Page<ApiChannelSpuRelationVO> channelSpuRelationList(GoodsListQuery query) {
         return goodsRelationRepository.channelSpuRelationList(query);
     }
 

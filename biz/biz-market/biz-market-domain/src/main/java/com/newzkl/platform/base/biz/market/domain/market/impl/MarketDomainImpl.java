@@ -7,7 +7,7 @@ import com.newzkl.platform.base.biz.market.domain.adapt.repository.MarketReposit
 import com.newzkl.platform.base.biz.market.domain.market.MarketDomain;
 import com.newzkl.platform.base.biz.market.model.dto.market.MarketBindDTO;
 import com.newzkl.platform.base.biz.market.model.dto.market.MarketDTO;
-import com.newzkl.platform.base.biz.market.model.query.market.AppBindMarketGoodsPageQuery;
+import com.newzkl.platform.base.biz.market.model.query.market.AppBindMarketGoodsQuery;
 import com.newzkl.platform.base.biz.market.model.query.market.MarketQuery;
 import com.newzkl.platform.base.biz.market.model.req.market.BindMarketListReq;
 import com.newzkl.platform.base.biz.market.model.req.market.ClientBindMarketReq;
@@ -47,7 +47,7 @@ public class MarketDomainImpl implements MarketDomain {
     private final ObjectProvider<GoodsSalesProvider> goodsSalesProvider;
 
     @Override
-    public Page<BindMarketGoodsRes> queryMarketGoods(AppBindMarketGoodsPageQuery query) {
+    public Page<BindMarketGoodsRes> queryMarketGoods(AppBindMarketGoodsQuery query) {
         return marketRepository.queryMarketGoods(query);
     }
 

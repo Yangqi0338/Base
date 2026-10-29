@@ -3,7 +3,7 @@ package com.newzkl.platform.base.biz.goods.domain.brand.service.impl;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.domain.brand.repository.IndustryRepository;
 import com.newzkl.platform.base.biz.goods.domain.brand.service.IndustryDomain;
-import com.newzkl.platform.base.biz.goods.model.goods.query.brand.IndustryPageQuery;
+import com.newzkl.platform.base.biz.goods.model.goods.query.brand.IndustryQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.req.brand.IndustryReq;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.IndustryVO;
 import lombok.RequiredArgsConstructor;
@@ -48,7 +48,7 @@ public class IndustryDomainImpl implements IndustryDomain {
     }
 
     @Override
-    public Page<IndustryVO> industryPage(IndustryPageQuery query) {
+    public Page<IndustryVO> industryPage(IndustryQuery query) {
         return industryRepository.queryPage(query);
     }
 }

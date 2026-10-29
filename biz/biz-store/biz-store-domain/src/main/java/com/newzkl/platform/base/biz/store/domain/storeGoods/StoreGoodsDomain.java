@@ -3,7 +3,7 @@ package com.newzkl.platform.base.biz.store.domain.storeGoods;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.store.model.dto.StateNotifyDTO;
 import com.newzkl.platform.base.biz.store.model.dto.StoreGoodsDTO;
-import com.newzkl.platform.base.biz.store.model.query.DistributionRandomPageQuery;
+import com.newzkl.platform.base.biz.store.model.query.DistributionRandomQuery;
 import com.newzkl.platform.base.biz.store.model.query.StoreGoodsQuery;
 import com.newzkl.platform.base.biz.store.model.req.StoreGoodsUpdateAggReq;
 import com.newzkl.platform.base.biz.store.model.req.GoodsStateAlterReq;
@@ -115,7 +115,7 @@ public interface StoreGoodsDomain {
     /**
      * 铺货列表随机分页查询
      */
-    Page<DistributionRandomVO> randomSelectedGoodsPage(DistributionRandomPageQuery query);
+    Page<DistributionRandomVO> randomSelectedGoodsPage(DistributionRandomQuery query);
 
     /**
      * 获取铺货商品分类

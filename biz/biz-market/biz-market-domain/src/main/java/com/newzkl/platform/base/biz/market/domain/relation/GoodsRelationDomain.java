@@ -5,8 +5,8 @@ import com.newzkl.platform.base.biz.market.model.dto.relation.ChannelSelectionSc
 import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsDistributionDTO;
 import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsRelationQuery;
 import com.newzkl.platform.base.biz.market.model.dto.relation.MarketGoodsRelationDTO;
-import com.newzkl.platform.base.biz.market.model.query.relation.GoodsListPageQuery;
-import com.newzkl.platform.base.biz.market.model.query.relation.MarketGoodsPageQuery;
+import com.newzkl.platform.base.biz.market.model.query.relation.GoodsListQuery;
+import com.newzkl.platform.base.biz.market.model.query.relation.MarketGoodsQuery;
 import com.newzkl.platform.base.biz.market.model.req.relation.PlatformQueryMarketNotAddGoodsReq;
 import com.newzkl.platform.base.biz.market.model.req.relation.SaveGoodsRelationReq;
 import com.newzkl.platform.base.biz.market.model.vo.relation.GoodsRelationListVO;
@@ -47,17 +47,17 @@ public interface GoodsRelationDomain {
     /**
      * 平台查询市场商品
      */
-    Page<GoodsRelationListVO> platformQueryMarketGoodsList(GoodsListPageQuery req);
+    Page<GoodsRelationListVO> platformQueryMarketGoodsList(GoodsListQuery req);
 
     /**
      * 渠道商查询选品列表
      */
-    Page<GoodsRelationListVO> channelQuerySelectGoodsList(MarketGoodsPageQuery req);
+    Page<GoodsRelationListVO> channelQuerySelectGoodsList(MarketGoodsQuery req);
 
     /**
      * 查询客户绑定市场商品关系列表
      */
-    Page<GoodsRelationListVO> queryClientBindMarketGoodsRelationList(GoodsListPageQuery req);
+    Page<GoodsRelationListVO> queryClientBindMarketGoodsRelationList(GoodsListQuery req);
 
     /**
      * 平台市场添加商品查询商品列表
@@ -76,7 +76,7 @@ public interface GoodsRelationDomain {
     /**
      * API选品关系
      */
-    Page<ApiChannelSpuRelationVO> channelSpuRelationList(GoodsListPageQuery query);
+    Page<ApiChannelSpuRelationVO> channelSpuRelationList(GoodsListQuery query);
 
     /**
      * 更新市场商品标签 (按账号+商品查询)

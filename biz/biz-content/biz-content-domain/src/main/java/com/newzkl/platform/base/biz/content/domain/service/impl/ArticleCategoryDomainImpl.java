@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.ArticleCategoryRepository;
 import com.newzkl.platform.base.biz.content.domain.service.ArticleCategoryDomain;
 import com.newzkl.platform.base.biz.content.model.articlecategory.entity.ArticleCategory;
-import com.newzkl.platform.base.biz.content.model.articlecategory.query.ArticleCategoryPageQuery;
+import com.newzkl.platform.base.biz.content.model.articlecategory.query.ArticleCategoryQuery;
 import com.newzkl.platform.base.biz.content.model.articlecategory.req.ArticleCategoryReq;
 import com.newzkl.platform.base.biz.content.model.articlecategory.res.ArticleCategoryRes;
 import com.newzkl.platform.base.biz.content.model.enums.RecommendGroupEnum;
@@ -29,7 +29,7 @@ public class ArticleCategoryDomainImpl implements ArticleCategoryDomain {
     private final ArticleCategoryRepository articleCategoryRepository;
 
     @Override
-    public Page<ArticleCategoryRes> getCategoryPage(ArticleCategoryPageQuery query) {
+    public Page<ArticleCategoryRes> getCategoryPage(ArticleCategoryQuery query) {
         return articleCategoryRepository.getCategoryPage(query);
     }
 

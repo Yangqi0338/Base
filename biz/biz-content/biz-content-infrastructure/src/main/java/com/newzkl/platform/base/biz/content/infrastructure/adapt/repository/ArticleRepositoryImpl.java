@@ -4,7 +4,6 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.ArticleRepository;
 import com.newzkl.platform.base.biz.content.infrastructure.dao.ArticleDAO;
 import com.newzkl.platform.base.biz.content.infrastructure.entity.ArticleDO;
-import com.newzkl.platform.base.biz.content.model.article.query.ArticlePageQuery;
 import com.newzkl.platform.base.biz.content.model.article.query.ArticleQuery;
 import com.newzkl.platform.base.biz.content.model.article.req.ArticleReq;
 import com.newzkl.platform.base.biz.content.model.article.res.ArticleRes;
@@ -56,22 +55,17 @@ public class ArticleRepositoryImpl extends RepositorySupport implements ArticleR
     }
 
     @Override
-    public Page<ArticleRes> getArticlePage(ArticlePageQuery query) {
-        // 分页固定按创建时间倒序, 原 getLwByPage 内排序改由查询对象标记表达
-        query.setOrderByCreateTimeDesc(true);
+    public Page<ArticleRes> getArticlePage(ArticleQuery query) {
+        // 未显式排序时由 getLw 默认 id 倒序
         Page<ArticleDO> page = articleDAO.selectPage(RepositorySupport.page(query), articleDAO.getLw(query));
         return TransferUtils.transferPage(page, ArticleRes.class);
     }
 
     @Override
     public List<ArticleVO> getArticleList(ArticleQuery query) {
-        ArticlePageQuery pageQuery = new ArticlePageQuery();
-        pageQuery.setTitle(query.getTitle());
-        pageQuery.setCategoryId(query.getCategoryId());
-        // 原 getLw(ArticleQuery) 固定只取可见文章并按创建时间倒序
-        pageQuery.setIsVisible(1);
-        pageQuery.setOrderByCreateTimeDesc(true);
-        return TransferUtils.transfers(articleDAO.selectList(articleDAO.getLw(pageQuery)), ArticleVO::new);
+        // 原 getLw(ArticleQuery) 固定只取可见文章, 排序走默认 id 倒序
+        query.setIsVisible(1);
+        return TransferUtils.transfers(articleDAO.selectList(articleDAO.getLw(query)), ArticleVO::new);
     }
 
     @Override
@@ -81,7 +75,7 @@ public class ArticleRepositoryImpl extends RepositorySupport implements ArticleR
 
     @Override
     public long countVisibleArticles() {
-        ArticlePageQuery query = new ArticlePageQuery();
+        ArticleQuery query = new ArticleQuery();
         // 原 getLwByVisible 仅固定可见条件, 无排序
         query.setIsVisible(1);
         return articleDAO.selectCount(articleDAO.getLw(query));

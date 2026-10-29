@@ -1,7 +1,7 @@
 package com.newzkl.platform.base.biz.goods.domain.brand.repository;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.goods.model.goods.query.brand.IndustryPageQuery;
+import com.newzkl.platform.base.biz.goods.model.goods.query.brand.IndustryQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.req.brand.IndustryReq;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.IndustryVO;
 
@@ -21,6 +21,6 @@ public interface IndustryRepository {
 
     IndustryVO industry(Long id);
 
-    Page<IndustryVO> queryPage(IndustryPageQuery industryQuery);
+    Page<IndustryVO> queryPage(IndustryQuery industryQuery);
 
 }

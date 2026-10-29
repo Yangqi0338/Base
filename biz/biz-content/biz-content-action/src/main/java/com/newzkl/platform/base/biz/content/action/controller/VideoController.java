@@ -3,7 +3,6 @@ import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.domain.service.VideoDomain;
-import com.newzkl.platform.base.biz.content.model.video.query.VideoPageQuery;
 import com.newzkl.platform.base.biz.content.model.video.query.VideoQuery;
 import com.newzkl.platform.base.biz.content.model.video.req.VideoReq;
 import com.newzkl.platform.base.biz.content.model.video.res.VideoRes;
@@ -83,7 +82,7 @@ public class VideoController {
      * @return 分页结果
      */
     @PostMapping("/page")
-    public PlatformResult<Page<VideoRes>> getVideoPage(@RequestBody VideoPageQuery query) {
+    public PlatformResult<Page<VideoRes>> getVideoPage(@RequestBody VideoQuery query) {
         return PlatformResult.success(videoDomain.getVideoPage(query));
     }
 
@@ -130,7 +129,7 @@ public class VideoController {
      * @return 分页结果
      */
     @PostMapping("/getFollowingVideoPage")
-    public PlatformResult<Page<VideoRes>> getFollowingVideoPage(@RequestBody VideoPageQuery query) {
+    public PlatformResult<Page<VideoRes>> getFollowingVideoPage(@RequestBody VideoQuery query) {
         return PlatformResult.success(videoDomain.getFollowingVideoPage(query));
     }
 
@@ -141,7 +140,7 @@ public class VideoController {
      * @return 视频出参列表
      */
     @PostMapping("/likeVideoList")
-    public PlatformResult<List<VideoRes>> likeVideoList(@RequestBody VideoPageQuery query) {
+    public PlatformResult<List<VideoRes>> likeVideoList(@RequestBody VideoQuery query) {
         return PlatformResult.success(videoDomain.likeVideoList(query));
     }
 
@@ -152,7 +151,7 @@ public class VideoController {
      * @return 视频出参列表
      */
     @PostMapping("/userIssueVideoList")
-    public PlatformResult<List<VideoRes>> userIssueVideoList(@RequestBody VideoPageQuery query) {
+    public PlatformResult<List<VideoRes>> userIssueVideoList(@RequestBody VideoQuery query) {
         return PlatformResult.success(videoDomain.userIssueVideoList(query));
     }
 }

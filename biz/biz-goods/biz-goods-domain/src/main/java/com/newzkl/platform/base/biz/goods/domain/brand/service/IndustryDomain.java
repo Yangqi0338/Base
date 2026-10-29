@@ -1,7 +1,7 @@
 package com.newzkl.platform.base.biz.goods.domain.brand.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.goods.model.goods.query.brand.IndustryPageQuery;
+import com.newzkl.platform.base.biz.goods.model.goods.query.brand.IndustryQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.req.brand.IndustryReq;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.IndustryVO;
 
@@ -39,6 +39,6 @@ public interface IndustryDomain {
     /**
      * 行业分页
      */
-    Page<IndustryVO> industryPage(IndustryPageQuery industryQuery);
+    Page<IndustryVO> industryPage(IndustryQuery industryQuery);
 
 }

@@ -3,7 +3,7 @@ package com.newzkl.platform.base.biz.content.action.controller;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.domain.service.VideoCategoryDomain;
 import com.newzkl.platform.base.biz.content.model.util.RecommendGroupsCheckUtil;
-import com.newzkl.platform.base.biz.content.model.videocategory.query.VideoCategoryPageQuery;
+import com.newzkl.platform.base.biz.content.model.videocategory.query.VideoCategoryQuery;
 import com.newzkl.platform.base.biz.content.model.videocategory.req.VideoCategoryReq;
 import com.newzkl.platform.base.biz.content.model.videocategory.res.VideoCategoryRes;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
@@ -42,7 +42,7 @@ public class VideoCategoryController {
      * @return 分页结果
      */
     @PostMapping("/page")
-    public PlatformResult<Page<VideoCategoryRes>> getCategoryPage(@RequestBody VideoCategoryPageQuery query) {
+    public PlatformResult<Page<VideoCategoryRes>> getCategoryPage(@RequestBody VideoCategoryQuery query) {
         return PlatformResult.success(videoCategoryDomain.getCategoryPage(query));
     }
 

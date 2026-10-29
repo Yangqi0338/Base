@@ -5,8 +5,8 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.application.service.MarketChannelRelationService;
 import com.newzkl.platform.base.biz.market.domain.market.MarketDomain;
 import com.newzkl.platform.base.biz.market.model.dto.market.MarketDTO;
-import com.newzkl.platform.base.biz.market.model.query.market.AppBindMarketGoodsPageQuery;
-import com.newzkl.platform.base.biz.market.model.query.market.MarketChannelRelationPageQuery;
+import com.newzkl.platform.base.biz.market.model.query.market.AppBindMarketGoodsQuery;
+import com.newzkl.platform.base.biz.market.model.query.market.MarketChannelRelationQuery;
 import com.newzkl.platform.base.biz.market.model.query.market.MarketQuery;
 import com.newzkl.platform.base.biz.market.model.req.market.BindMarketListReq;
 import com.newzkl.platform.base.biz.market.model.req.market.ClientBindMarketReq;
@@ -62,7 +62,7 @@ public class MarketController {
      */
     @PostMapping("/queryMarketGoodsList")
     @ApiPending
-    public PlatformResult<Page<BindMarketGoodsRes>> queryMarketGoodsList(@RequestBody AppBindMarketGoodsPageQuery query) {
+    public PlatformResult<Page<BindMarketGoodsRes>> queryMarketGoodsList(@RequestBody AppBindMarketGoodsQuery query) {
         return PlatformResult.success(marketDomain.queryMarketGoods(query));
     }
 
@@ -165,7 +165,7 @@ public class MarketController {
      */
     @PostMapping("/queryMarketChannelPage")
     public PlatformResult<Page<MarketChannelRelationVO>> queryMarketChannelPage(
-            @Validated @RequestBody MarketChannelRelationPageQuery query) {
+            @Validated @RequestBody MarketChannelRelationQuery query) {
         return PlatformResult.success(marketChannelRelationService.queryMarketChannelPage(query));
     }
 }

@@ -5,8 +5,8 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.application.service.MarketGoodsService;
 import com.newzkl.platform.base.biz.market.domain.relation.GoodsRelationDomain;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.biz.market.model.query.relation.GoodsListPageQuery;
-import com.newzkl.platform.base.biz.market.model.query.relation.MarketGoodsPageQuery;
+import com.newzkl.platform.base.biz.market.model.query.relation.GoodsListQuery;
+import com.newzkl.platform.base.biz.market.model.query.relation.MarketGoodsQuery;
 import com.newzkl.platform.base.biz.market.model.req.relation.PlatformQueryMarketNotAddGoodsReq;
 import com.newzkl.platform.base.biz.market.model.req.relation.SaveGoodsRelationReq;
 import com.newzkl.platform.base.biz.market.model.vo.relation.GoodsRelationListVO;
@@ -57,7 +57,7 @@ public class MarketGoodsController {
      * @return 市场商品列表
      */
     @PostMapping("/platformQueryMarketGoodsList")
-    public PlatformResult<Page<GoodsRelationListVO>> platformQueryMarketGoodsList(@RequestBody GoodsListPageQuery req) {
+    public PlatformResult<Page<GoodsRelationListVO>> platformQueryMarketGoodsList(@RequestBody GoodsListQuery req) {
         return PlatformResult.success(goodsRelationDomain.platformQueryMarketGoodsList(req));
     }
 
@@ -69,7 +69,7 @@ public class MarketGoodsController {
      */
     @PostMapping("/queryClientBindMarketGoodsRelationList")
     @ApiPending
-    public PlatformResult<Page<GoodsRelationListVO>> queryClientBindMarketGoodsRelationList(@RequestBody GoodsListPageQuery req) {
+    public PlatformResult<Page<GoodsRelationListVO>> queryClientBindMarketGoodsRelationList(@RequestBody GoodsListQuery req) {
         if (req.getUserId() == null) {
             req.setUserId(SecurityUtils.getAccountId());
         }
@@ -112,7 +112,7 @@ public class MarketGoodsController {
      * @return 选品列表
      */
     @PostMapping("/channelQuerySelectGoodsList")
-    public PlatformResult<Page<GoodsRelationListVO>> channelQuerySelectGoodsList(@RequestBody MarketGoodsPageQuery req) {
+    public PlatformResult<Page<GoodsRelationListVO>> channelQuerySelectGoodsList(@RequestBody MarketGoodsQuery req) {
         return PlatformResult.success(goodsRelationDomain.channelQuerySelectGoodsList(req));
     }
 

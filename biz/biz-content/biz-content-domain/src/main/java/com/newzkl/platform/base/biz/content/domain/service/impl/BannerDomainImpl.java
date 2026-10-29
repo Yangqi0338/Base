@@ -5,7 +5,7 @@ import com.newzkl.platform.base.biz.content.domain.adapt.repository.BannerReposi
 import com.newzkl.platform.base.biz.content.domain.service.BannerDomain;
 import com.newzkl.platform.base.biz.content.model.banner.entity.BannerDTO;
 import com.newzkl.platform.base.biz.content.model.banner.enums.BannerBizType;
-import com.newzkl.platform.base.biz.content.model.banner.query.BannerPageQuery;
+import com.newzkl.platform.base.biz.content.model.banner.query.BannerQuery;
 import com.newzkl.platform.base.biz.content.model.banner.req.BannerReq;
 import com.newzkl.platform.base.biz.content.model.banner.res.BannerRes;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
@@ -72,7 +72,7 @@ public class BannerDomainImpl implements BannerDomain {
     }
 
     @Override
-    public Page<BannerRes> getBannerPage(BannerPageQuery query) {
+    public Page<BannerRes> getBannerPage(BannerQuery query) {
         Page<BannerDTO> page = bannerRepository.page(query);
         return TransferUtils.transferPage(page, BannerRes.class);
     }
