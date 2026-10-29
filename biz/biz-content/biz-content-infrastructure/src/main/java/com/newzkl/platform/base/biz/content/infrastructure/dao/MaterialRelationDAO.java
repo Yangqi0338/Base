@@ -2,7 +2,7 @@ package com.newzkl.platform.base.biz.content.infrastructure.dao;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.newzkl.platform.base.biz.content.infrastructure.entity.MaterialRelationDO;
-import com.newzkl.platform.base.biz.content.model.material.MaterialBizType;
+import com.newzkl.platform.base.common.ddd.model.enums.content.MaterialEnum;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import org.apache.ibatis.annotations.Mapper;
 
@@ -23,7 +23,7 @@ public interface MaterialRelationDAO extends BaseMapper<MaterialRelationDO> {
      * @param bizId 业务主键
      * @return 查询条件
      */
-    default BaseLambdaQueryWrapper<MaterialRelationDO> getLwByBiz(MaterialBizType type, Long bizId) {
+    default BaseLambdaQueryWrapper<MaterialRelationDO> getLwByBiz(MaterialEnum.BizType type, Long bizId) {
         BaseLambdaQueryWrapper<MaterialRelationDO> wrapper = new BaseLambdaQueryWrapper<>(MaterialRelationDO.class);
         wrapper.notNullEq(MaterialRelationDO::getType, type);
         wrapper.notNullEq(MaterialRelationDO::getBizId, bizId);
@@ -38,8 +38,8 @@ public interface MaterialRelationDAO extends BaseMapper<MaterialRelationDO> {
      * @param materialIds 素材主键列表
      * @return 查询条件
      */
-    default BaseLambdaQueryWrapper<MaterialRelationDO> getLwByMaterialIds(MaterialBizType type,
-                                                                         List<Long> materialIds) {
+    default BaseLambdaQueryWrapper<MaterialRelationDO> getLwByMaterialIds(MaterialEnum.BizType type,
+                                                                          List<Long> materialIds) {
         BaseLambdaQueryWrapper<MaterialRelationDO> wrapper = new BaseLambdaQueryWrapper<>(MaterialRelationDO.class);
         wrapper.notNullEq(MaterialRelationDO::getType, type);
         wrapper.notEmptyIn(MaterialRelationDO::getMaterialId, materialIds);
@@ -53,7 +53,7 @@ public interface MaterialRelationDAO extends BaseMapper<MaterialRelationDO> {
      * @param bizIds  业务主键列表
      * @return 查询条件
      */
-    default BaseLambdaQueryWrapper<MaterialRelationDO> getLwByBizIds(MaterialBizType type, List<Long> bizIds) {
+    default BaseLambdaQueryWrapper<MaterialRelationDO> getLwByBizIds(MaterialEnum.BizType type, List<Long> bizIds) {
         BaseLambdaQueryWrapper<MaterialRelationDO> wrapper = new BaseLambdaQueryWrapper<>(MaterialRelationDO.class);
         wrapper.notNullEq(MaterialRelationDO::getType, type);
         wrapper.notEmptyIn(MaterialRelationDO::getBizId, bizIds);

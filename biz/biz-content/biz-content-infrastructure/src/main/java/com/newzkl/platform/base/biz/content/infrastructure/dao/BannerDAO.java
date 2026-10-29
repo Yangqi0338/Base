@@ -2,8 +2,8 @@ package com.newzkl.platform.base.biz.content.infrastructure.dao;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.newzkl.platform.base.biz.content.infrastructure.entity.BannerDO;
-import com.newzkl.platform.base.biz.content.model.banner.enums.BannerBizType;
-import com.newzkl.platform.base.biz.content.model.banner.query.BannerQuery;
+import com.newzkl.platform.base.common.ddd.model.enums.content.BannerBizType;
+import com.newzkl.platform.base.biz.content.model.query.BannerQuery;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 

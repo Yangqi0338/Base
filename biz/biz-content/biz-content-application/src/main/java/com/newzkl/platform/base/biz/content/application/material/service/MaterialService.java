@@ -1,14 +1,14 @@
 package com.newzkl.platform.base.biz.content.application.material.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.content.model.material.MaterialBizRes;
-import com.newzkl.platform.base.biz.content.model.material.MaterialEditReq;
-import com.newzkl.platform.base.biz.content.model.material.MaterialQuery;
-import com.newzkl.platform.base.biz.content.model.material.MaterialRes;
-import com.newzkl.platform.base.biz.content.model.material.MaterialUploadReq;
-import com.newzkl.platform.base.biz.content.model.material.MaterialUploadRes;
-import com.newzkl.platform.base.biz.content.model.material.SpuVideoUploadReq;
-import com.newzkl.platform.base.biz.content.model.project.req.ProjectVideoUploadReq;
+import com.newzkl.platform.base.biz.content.model.res.MaterialBizRes;
+import com.newzkl.platform.base.biz.content.model.req.MaterialEditReq;
+import com.newzkl.platform.base.biz.content.model.query.MaterialQuery;
+import com.newzkl.platform.base.biz.content.model.res.MaterialRes;
+import com.newzkl.platform.base.biz.content.model.req.MaterialUploadReq;
+import com.newzkl.platform.base.biz.content.model.res.MaterialUploadRes;
+import com.newzkl.platform.base.biz.content.model.req.SpuVideoUploadReq;
+import com.newzkl.platform.base.biz.content.model.req.ProjectVideoUploadReq;
 
 /**
  * 素材库用例

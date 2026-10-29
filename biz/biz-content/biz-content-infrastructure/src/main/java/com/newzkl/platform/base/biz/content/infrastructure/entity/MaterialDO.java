@@ -1,9 +1,7 @@
 package com.newzkl.platform.base.biz.content.infrastructure.entity;
 
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.newzkl.platform.base.biz.content.model.material.MaterialBizType;
-import com.newzkl.platform.base.biz.content.model.material.MaterialMediaType;
-import com.newzkl.platform.base.biz.content.model.material.MaterialSource;
+import com.newzkl.platform.base.common.ddd.model.enums.content.MaterialEnum;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -54,7 +52,7 @@ public class MaterialDO extends BaseDO {
      */
     @ColumnNotNull(true)
     @ColumnType(value = MysqlTypeConstant.TINYINT)
-    private MaterialMediaType mediaType;
+    private MaterialEnum.MediaType mediaType;
 
     /**
      * 素材来源
@@ -63,7 +61,7 @@ public class MaterialDO extends BaseDO {
      */
     @ColumnNotNull(true)
     @ColumnType(value = MysqlTypeConstant.TINYINT)
-    private MaterialSource source;
+    private MaterialEnum.Source source;
 
     /**
      * 素材业务类型
@@ -71,7 +69,7 @@ public class MaterialDO extends BaseDO {
      * <p>区分带业务素材与普通素材: 商品短视频/项目视频等; 普通素材为空。</p>
      */
     @ColumnType(value = MysqlTypeConstant.TINYINT)
-    private MaterialBizType bizType;
+    private MaterialEnum.BizType bizType;
 
     /**
      * 素材展示名

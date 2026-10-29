@@ -7,29 +7,23 @@ import com.newzkl.platform.base.biz.content.domain.adapt.api.SpuInfoApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRelationRepository;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRepository;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.ProjectRepository;
-import com.newzkl.platform.base.biz.content.model.material.MaterialBizRes;
-import com.newzkl.platform.base.biz.content.model.material.MaterialBizType;
-import com.newzkl.platform.base.biz.content.model.material.MaterialDTO;
-import com.newzkl.platform.base.biz.content.model.material.MaterialEditReq;
-import com.newzkl.platform.base.biz.content.model.material.MaterialFileMeta;
-import com.newzkl.platform.base.biz.content.model.material.MaterialLimits;
-import com.newzkl.platform.base.biz.content.model.material.MaterialMediaType;
-import com.newzkl.platform.base.biz.content.model.material.MaterialQuery;
-import com.newzkl.platform.base.biz.content.model.material.MaterialRelationDTO;
-import com.newzkl.platform.base.biz.content.model.material.MaterialRes;
-import com.newzkl.platform.base.biz.content.model.material.MaterialSource;
-import com.newzkl.platform.base.biz.content.model.material.MaterialUploadItemReq;
-import com.newzkl.platform.base.biz.content.model.material.MaterialUploadReq;
-import com.newzkl.platform.base.biz.content.model.material.MaterialUploadRes;
-import com.newzkl.platform.base.biz.content.model.material.SpuSimpleDTO;
-import com.newzkl.platform.base.biz.content.model.material.SpuSimpleVO;
-import com.newzkl.platform.base.biz.content.model.material.SpuVideoUploadReq;
-import com.newzkl.platform.base.biz.content.model.project.req.ProjectVideoUploadReq;
+import com.newzkl.platform.base.biz.content.model.entity.*;
+import com.newzkl.platform.base.biz.content.model.query.MaterialQuery;
+import com.newzkl.platform.base.biz.content.model.req.MaterialEditReq;
+import com.newzkl.platform.base.biz.content.model.req.ProjectVideoUploadReq;
+import com.newzkl.platform.base.biz.content.model.req.MaterialUploadItemReq;
+import com.newzkl.platform.base.biz.content.model.req.MaterialUploadReq;
+import com.newzkl.platform.base.biz.content.model.req.SpuVideoUploadReq;
+import com.newzkl.platform.base.biz.content.model.res.MaterialBizRes;
+import com.newzkl.platform.base.biz.content.model.res.MaterialRes;
+import com.newzkl.platform.base.biz.content.model.res.MaterialUploadRes;
+import com.newzkl.platform.base.biz.content.model.res.SpuSimpleVO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
+import com.newzkl.platform.base.common.ddd.model.enums.content.MaterialEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -102,10 +96,10 @@ public class MaterialDomain {
      */
     @Transactional(rollbackFor = Exception.class)
     public MaterialUploadRes uploadSpuVideo(Long accountId, SpuVideoUploadReq req, MaterialLimits limits) {
-        MaterialUploadReq uploadReq = new MaterialUploadReq(MaterialMediaType.VIDEO,
-                List.of(req.getItem()), MaterialBizType.SPU_VIDEO, null);
-        uploadReq.setBizType(MaterialBizType.SPU_VIDEO);
-        MaterialUploadRes result = save(accountId, uploadReq, limits, MaterialSource.LOCAL);
+        MaterialUploadReq uploadReq = new MaterialUploadReq(MaterialEnum.MediaType.VIDEO,
+                List.of(req.getItem()), MaterialEnum.BizType.SPU_VIDEO, null);
+        uploadReq.setBizType(MaterialEnum.BizType.SPU_VIDEO);
+        MaterialUploadRes result = save(accountId, uploadReq, limits, MaterialEnum.Source.LOCAL);
         if (CollUtil.isNotEmpty(result.getMaterials())) {
             Long materialId = result.getMaterials().get(0).getId();
             materialRelationDomain.bindSpuVideos(accountId, materialId, req.getSpuIdList());
@@ -130,9 +124,9 @@ public class MaterialDomain {
         if (!projectRepository.existsProject(req.getProjectId())) {
             throw new BusinessException(BaseErrorCode.NODATA, "项目不存在");
         }
-        MaterialUploadReq uploadReq = new MaterialUploadReq(MaterialMediaType.VIDEO,
-                List.of(req.getItem()), MaterialBizType.PROJECT_VIDEO, null);
-        MaterialUploadRes result = save(accountId, uploadReq, limits, MaterialSource.LOCAL);
+        MaterialUploadReq uploadReq = new MaterialUploadReq(MaterialEnum.MediaType.VIDEO,
+                List.of(req.getItem()), MaterialEnum.BizType.PROJECT_VIDEO, null);
+        MaterialUploadRes result = save(accountId, uploadReq, limits, MaterialEnum.Source.LOCAL);
         if (CollUtil.isEmpty(result.getMaterials())) {
             String reason = CollUtil.isEmpty(result.getFailures()) ? "视频上传失败"
                     : result.getFailures().get(0).getReason();
@@ -140,11 +134,11 @@ public class MaterialDomain {
         }
         MaterialRes material = result.getMaterials().get(0);
         int sort = materialRelationRepository
-                .listByBiz(MaterialBizType.PROJECT_VIDEO, req.getProjectId()).size();
+                .listByBiz(MaterialEnum.BizType.PROJECT_VIDEO, req.getProjectId()).size();
         MaterialRelationDTO relation = MaterialRelationDTO.builder()
                 .materialId(material.getId())
                 .bizId(req.getProjectId())
-                .type(MaterialBizType.PROJECT_VIDEO)
+                .type(MaterialEnum.BizType.PROJECT_VIDEO)
                 .name(req.getName() != null ? req.getName() : material.getName())
                 .url(material.getUrl())
                 .extra(req.getExtra())
@@ -182,10 +176,10 @@ public class MaterialDomain {
      * @throws BusinessException 媒体类型非法、批量超限或容量已满时抛出
      */
     private MaterialUploadRes save(Long accountId, MaterialUploadReq req, MaterialLimits limits,
-                                   MaterialSource source) {
-        MaterialMediaType mediaType = req.getMediaType();
+                                   MaterialEnum.Source source) {
+        MaterialEnum.MediaType mediaType = req.getMediaType();
         List<MaterialUploadItemReq> items = req.getItems();
-        String sourceBizNo = source == MaterialSource.AI ? req.getSourceBizNo() : null;
+        String sourceBizNo = source == MaterialEnum.Source.AI ? req.getSourceBizNo() : null;
         int batchMax = batchMax(mediaType, limits);
         if (items.size() > batchMax) {
             throw new BusinessException(BaseErrorCode.PARAM,
@@ -227,9 +221,9 @@ public class MaterialDomain {
      * @param req 上传请求
      * @return 携带来源业务号为 AI 生成, 否则为本地上传
      */
-    private MaterialSource resolveSource(MaterialUploadReq req) {
+    private MaterialEnum.Source resolveSource(MaterialUploadReq req) {
         String sourceBizNo = req.getSourceBizNo();
-        return sourceBizNo == null || sourceBizNo.isBlank() ? MaterialSource.LOCAL : MaterialSource.AI;
+        return sourceBizNo == null || sourceBizNo.isBlank() ? MaterialEnum.Source.LOCAL : MaterialEnum.Source.AI;
     }
 
     /**
@@ -262,7 +256,7 @@ public class MaterialDomain {
         List<MaterialDTO> records = page.getRecords();
         List<Long> materialIds = records.stream().map(MaterialDTO::getId).filter(Objects::nonNull).toList();
         Map<Long, Long> firstSpuIdMap = new HashMap<>();
-        if (query.getBizType() == MaterialBizType.SPU_VIDEO && !materialIds.isEmpty()) {
+        if (query.getBizType() == MaterialEnum.BizType.SPU_VIDEO && !materialIds.isEmpty()) {
             Map<Long, MaterialRelationDTO> firstRelationMap = new HashMap<>();
             for (MaterialRelationDTO relation : materialRelationRepository
                     .listByMaterialIds(query.getBizType(), materialIds)) {
@@ -351,7 +345,7 @@ public class MaterialDomain {
         String format = resolveFormat(meta, item);
         long sizeBytes = meta.getSizeBytes() != null ? meta.getSizeBytes()
                 : item.getSizeBytes() != null ? item.getSizeBytes() : 0L;
-        boolean video = material.getMediaType() == MaterialMediaType.VIDEO;
+        boolean video = material.getMediaType() == MaterialEnum.MediaType.VIDEO;
         if (video) {
             validateVideo(format, sizeBytes, item.getDurationMs(), limits);
         } else {
@@ -389,7 +383,7 @@ public class MaterialDomain {
             throw new BusinessException(BaseErrorCode.NODATA, "素材不存在");
         }
         // 已被业务对象引用的素材不允许删除, 避免业务侧留下悬挂素材主键
-        MaterialBizType bizType = material.getBizType();
+        MaterialEnum.BizType bizType = material.getBizType();
         if (bizType != null && bizType.getCheckSource() == CommonEnum.YesOrNo.YES && materialRelationDomain.bound(material.getId())) {
             throw new BusinessException(BaseErrorCode.BUSY, "该素材已绑定业务，请先解除绑定");
         }
@@ -411,14 +405,14 @@ public class MaterialDomain {
      * @param bizType      素材业务类型, 普通素材为空
      * @return 入库后的素材
      */
-    private MaterialRes saveOne(Long accountId, MaterialMediaType mediaType, MaterialUploadItemReq item,
-                                MaterialLimits limits, Set<String> displayNames, MaterialSource source,
-                                String sourceBizNo, MaterialBizType bizType) {
+    private MaterialRes saveOne(Long accountId, MaterialEnum.MediaType mediaType, MaterialUploadItemReq item,
+                                MaterialLimits limits, Set<String> displayNames, MaterialEnum.Source source,
+                                String sourceBizNo, MaterialEnum.BizType bizType) {
         MaterialFileMeta meta = fileApi.verify(item.getUrl());
         String format = resolveFormat(meta, item);
         long sizeBytes = meta.getSizeBytes() != null ? meta.getSizeBytes()
                 : item.getSizeBytes() != null ? item.getSizeBytes() : 0L;
-        boolean video = mediaType == MaterialMediaType.VIDEO;
+        boolean video = mediaType == MaterialEnum.MediaType.VIDEO;
         if (video) {
             validateVideo(format, sizeBytes, item.getDurationMs(), limits);
         } else {
@@ -496,8 +490,8 @@ public class MaterialDomain {
      * @param limits    平台限制参数
      * @return 单次条数上限
      */
-    private int batchMax(MaterialMediaType mediaType, MaterialLimits limits) {
-        return mediaType == MaterialMediaType.VIDEO ? limits.getVideoBatchMax() : limits.getImageBatchMax();
+    private int batchMax(MaterialEnum.MediaType mediaType, MaterialLimits limits) {
+        return mediaType == MaterialEnum.MediaType.VIDEO ? limits.getVideoBatchMax() : limits.getImageBatchMax();
     }
 
     /**

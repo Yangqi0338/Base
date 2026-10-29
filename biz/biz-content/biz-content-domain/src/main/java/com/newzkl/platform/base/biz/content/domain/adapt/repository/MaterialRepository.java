@@ -1,8 +1,8 @@
 package com.newzkl.platform.base.biz.content.domain.adapt.repository;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.content.model.material.MaterialDTO;
-import com.newzkl.platform.base.biz.content.model.material.MaterialQuery;
+import com.newzkl.platform.base.biz.content.model.entity.MaterialDTO;
+import com.newzkl.platform.base.biz.content.model.query.MaterialQuery;
 
 import java.util.List;
 

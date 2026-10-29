@@ -1,11 +1,11 @@
 package com.newzkl.platform.base.biz.content.domain.adapt.repository;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.content.model.project.query.ProjectQuery;
-import com.newzkl.platform.base.biz.content.model.project.req.ProjectSaveReq;
-import com.newzkl.platform.base.biz.content.model.project.res.ProjectListRes;
-import com.newzkl.platform.base.biz.content.model.project.res.ProjectRes;
-import com.newzkl.platform.base.biz.content.model.project.res.ProjectVideoRes;
+import com.newzkl.platform.base.biz.content.model.query.ProjectQuery;
+import com.newzkl.platform.base.biz.content.model.req.ProjectSaveReq;
+import com.newzkl.platform.base.biz.content.model.res.ProjectListRes;
+import com.newzkl.platform.base.biz.content.model.res.ProjectRes;
+import com.newzkl.platform.base.biz.content.model.res.ProjectVideoRes;
 
 import java.util.List;
 

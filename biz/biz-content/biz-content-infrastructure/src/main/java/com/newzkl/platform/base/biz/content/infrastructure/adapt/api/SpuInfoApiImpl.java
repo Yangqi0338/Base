@@ -1,7 +1,7 @@
 package com.newzkl.platform.base.biz.content.infrastructure.adapt.api;
 
 import com.newzkl.platform.base.biz.content.domain.adapt.api.SpuInfoApi;
-import com.newzkl.platform.base.biz.content.model.material.SpuSimpleDTO;
+import com.newzkl.platform.base.biz.content.model.entity.SpuSimpleDTO;
 import com.newzkl.platform.base.biz.goods.facade.ISpuFacade;
 import com.newzkl.platform.base.biz.goods.facade.model.SpuIdRpcQuery;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;

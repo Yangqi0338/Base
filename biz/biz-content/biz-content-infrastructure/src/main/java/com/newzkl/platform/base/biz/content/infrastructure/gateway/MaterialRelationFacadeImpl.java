@@ -6,9 +6,9 @@ import com.newzkl.platform.base.biz.content.facade.MaterialRelationFacade;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuIdsRpcQuery;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuVideoRpcQuery;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialVideoVO;
-import com.newzkl.platform.base.biz.content.model.material.MaterialBizType;
-import com.newzkl.platform.base.biz.content.model.material.MaterialDTO;
-import com.newzkl.platform.base.biz.content.model.material.MaterialRelationDTO;
+import com.newzkl.platform.base.biz.content.model.entity.MaterialDTO;
+import com.newzkl.platform.base.common.ddd.model.enums.content.MaterialEnum;
+import com.newzkl.platform.base.biz.content.model.entity.MaterialRelationDTO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -35,7 +35,7 @@ public class MaterialRelationFacadeImpl implements MaterialRelationFacade {
     @Override
     public List<MaterialVideoVO> listSpuVideos(MaterialSpuVideoRpcQuery query) {
         List<MaterialRelationDTO> relations = materialRelationRepository
-                .listByBiz(MaterialBizType.SPU_VIDEO, query.getSpuId());
+                .listByBiz(MaterialEnum.BizType.SPU_VIDEO, query.getSpuId());
         if (relations.isEmpty()) {
             return List.of();
         }
@@ -58,7 +58,7 @@ public class MaterialRelationFacadeImpl implements MaterialRelationFacade {
             return List.of();
         }
         return materialRelationRepository
-                .listByBizIds(MaterialBizType.SPU_VIDEO, query.getSpuIdList()).stream()
+                .listByBizIds(MaterialEnum.BizType.SPU_VIDEO, query.getSpuIdList()).stream()
                 .map(MaterialRelationDTO::getBizId)
                 .filter(Objects::nonNull)
                 .distinct()

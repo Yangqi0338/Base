@@ -1,7 +1,7 @@
 package com.newzkl.platform.base.biz.content.infrastructure.entity;
 
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.newzkl.platform.base.biz.content.model.material.MaterialBizType;
+import com.newzkl.platform.base.common.ddd.model.enums.content.MaterialEnum;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -49,7 +49,7 @@ public class MaterialRelationDO extends BaseDO {
      */
     @ColumnNotNull(true)
     @ColumnType(value = MysqlTypeConstant.TINYINT)
-    private MaterialBizType type;
+    private MaterialEnum.BizType type;
 
     /**
      * 业务展示名

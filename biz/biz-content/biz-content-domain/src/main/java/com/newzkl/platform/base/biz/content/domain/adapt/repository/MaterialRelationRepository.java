@@ -1,7 +1,7 @@
 package com.newzkl.platform.base.biz.content.domain.adapt.repository;
 
-import com.newzkl.platform.base.biz.content.model.material.MaterialRelationDTO;
-import com.newzkl.platform.base.biz.content.model.material.MaterialBizType;
+import com.newzkl.platform.base.common.ddd.model.enums.content.MaterialEnum;
+import com.newzkl.platform.base.biz.content.model.entity.MaterialRelationDTO;
 
 import java.util.List;
 
@@ -21,7 +21,7 @@ public interface MaterialRelationRepository {
      * @param bizId 业务主键
      * @return 关联列表, 无匹配返回空列表
      */
-    List<MaterialRelationDTO> listByBiz(MaterialBizType type, Long bizId);
+    List<MaterialRelationDTO> listByBiz(MaterialEnum.BizType type, Long bizId);
 
     /**
      * 批量查业务对象的素材关联
@@ -30,7 +30,7 @@ public interface MaterialRelationRepository {
      * @param bizIds 业务主键列表
      * @return 关联列表, 无匹配返回空列表
      */
-    List<MaterialRelationDTO> listByBizIds(MaterialBizType type, List<Long> bizIds);
+    List<MaterialRelationDTO> listByBizIds(MaterialEnum.BizType type, List<Long> bizIds);
 
     /**
      * 按素材主键批量查关联 (用于一素材一业务的唯一性校验)
@@ -39,7 +39,7 @@ public interface MaterialRelationRepository {
      * @param materialIds 素材主键列表
      * @return 关联列表, 无匹配返回空列表
      */
-    List<MaterialRelationDTO> listByMaterialIds(MaterialBizType type, List<Long> materialIds);
+    List<MaterialRelationDTO> listByMaterialIds(MaterialEnum.BizType type, List<Long> materialIds);
 
     /**
      * 查素材的全部关联 (不限业务类型)
@@ -64,7 +64,7 @@ public interface MaterialRelationRepository {
      * @param bizId 业务主键
      * @return 删除行数
      */
-    int deleteByBiz(MaterialBizType type, Long bizId);
+    int deleteByBiz(MaterialEnum.BizType type, Long bizId);
 
     /**
      * 删除素材的全部关联

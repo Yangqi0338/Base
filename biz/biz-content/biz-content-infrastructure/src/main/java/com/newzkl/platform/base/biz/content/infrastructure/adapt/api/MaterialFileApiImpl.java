@@ -3,7 +3,7 @@ package com.newzkl.platform.base.biz.content.infrastructure.adapt.api;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.StrUtil;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.MaterialFileApi;
-import com.newzkl.platform.base.biz.content.model.material.MaterialFileMeta;
+import com.newzkl.platform.base.biz.content.model.entity.MaterialFileMeta;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.ddd.model.properties.QiniuProperties;

@@ -2,10 +2,10 @@ package com.newzkl.platform.base.biz.content.action.controller;
 
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.BannerRepository;
 import com.newzkl.platform.base.biz.content.domain.service.impl.BannerDomainImpl;
-import com.newzkl.platform.base.biz.content.model.banner.entity.BannerDTO;
-import com.newzkl.platform.base.biz.content.model.banner.enums.BannerBizType;
-import com.newzkl.platform.base.biz.content.model.banner.enums.BannerJumpType;
-import com.newzkl.platform.base.biz.content.model.banner.req.BannerReq;
+import com.newzkl.platform.base.biz.content.model.entity.BannerDTO;
+import com.newzkl.platform.base.common.ddd.model.enums.content.BannerBizType;
+import com.newzkl.platform.base.common.ddd.model.enums.content.BannerJumpType;
+import com.newzkl.platform.base.biz.content.model.req.BannerReq;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import org.junit.jupiter.api.Test;

@@ -4,15 +4,14 @@ import com.newzkl.platform.base.biz.content.domain.adapt.api.MaterialFileApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRepository;
 import com.newzkl.platform.base.biz.content.domain.material.MaterialDomain;
 import com.newzkl.platform.base.biz.content.domain.material.MaterialRelationDomain;
-import com.newzkl.platform.base.biz.content.model.material.MaterialDTO;
-import com.newzkl.platform.base.biz.content.model.material.MaterialEditReq;
-import com.newzkl.platform.base.biz.content.model.material.MaterialFileMeta;
-import com.newzkl.platform.base.biz.content.model.material.MaterialLimits;
-import com.newzkl.platform.base.biz.content.model.material.MaterialMediaType;
-import com.newzkl.platform.base.biz.content.model.material.MaterialRes;
-import com.newzkl.platform.base.biz.content.model.material.MaterialSource;
+import com.newzkl.platform.base.biz.content.model.entity.MaterialDTO;
+import com.newzkl.platform.base.biz.content.model.entity.MaterialLimits;
+import com.newzkl.platform.base.biz.content.model.req.MaterialEditReq;
+import com.newzkl.platform.base.biz.content.model.entity.MaterialFileMeta;
+import com.newzkl.platform.base.biz.content.model.res.MaterialRes;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.ddd.model.enums.content.MaterialEnum;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -106,8 +105,8 @@ class MaterialDomainEditTest {
         assertThat(stored.getId()).isEqualTo(81L);
         assertThat(stored.getAccountId()).isEqualTo(7L);
         assertThat(stored.getMaterialNo()).isEqualTo("M1");
-        assertThat(stored.getSource()).isEqualTo(MaterialSource.LOCAL);
-        assertThat(stored.getMediaType()).isEqualTo(MaterialMediaType.VIDEO);
+        assertThat(stored.getSource()).isEqualTo(MaterialEnum.Source.LOCAL);
+        assertThat(stored.getMediaType()).isEqualTo(MaterialEnum.MediaType.VIDEO);
         assertThat(stored.getSourceBizNo()).isEqualTo("origin");
         assertThat(stored.getName()).isEqualTo("original");
         assertThat(stored.getWidth()).isEqualTo(1920);
@@ -222,8 +221,8 @@ class MaterialDomainEditTest {
     @Test
     void imageEditDoesNotStoreVideoOnlyAttributes() {
         MaterialDTO image = storedVideo();
-        image.setMediaType(MaterialMediaType.IMAGE);
-        image.setSource(MaterialSource.LOCAL);
+        image.setMediaType(MaterialEnum.MediaType.IMAGE);
+        image.setSource(MaterialEnum.Source.LOCAL);
         image.setUrl("https://cdn/image.png");
         when(repository.findByNo(7L, "M1")).thenReturn(image);
         when(fileApi.verify(image.getUrl())).thenReturn(new MaterialFileMeta("image.png", 512L, "image/png"));
@@ -282,7 +281,7 @@ class MaterialDomainEditTest {
 
     private MaterialDTO storedVideo() {
         return MaterialDTO.builder().id(81L).accountId(7L).materialNo("M1")
-                .source(MaterialSource.LOCAL).mediaType(MaterialMediaType.VIDEO).sourceBizNo("origin")
+                .source(MaterialEnum.Source.LOCAL).mediaType(MaterialEnum.MediaType.VIDEO).sourceBizNo("origin")
                 .name("original").url("https://cdn/old.mp4").format("mp4").sizeBytes(128L)
                 .width(1920).height(1080).durationMs(10000).coverUrl("cover.jpg")
                 .createTime(LocalDateTime.of(2026, 10, 22, 10, 0)).build();

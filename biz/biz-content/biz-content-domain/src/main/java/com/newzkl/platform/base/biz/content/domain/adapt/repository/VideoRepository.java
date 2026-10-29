@@ -1,11 +1,11 @@
 package com.newzkl.platform.base.biz.content.domain.adapt.repository;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.content.model.enums.RecommendGroupEnum;
-import com.newzkl.platform.base.biz.content.model.video.entity.VideoDTO;
-import com.newzkl.platform.base.biz.content.model.video.query.VideoQuery;
-import com.newzkl.platform.base.biz.content.model.video.req.VideoReq;
-import com.newzkl.platform.base.biz.content.model.video.res.VideoRes;
+import com.newzkl.platform.base.common.ddd.model.enums.interaction.RecommendGroupEnum;
+import com.newzkl.platform.base.biz.content.model.entity.VideoDTO;
+import com.newzkl.platform.base.biz.content.model.query.VideoQuery;
+import com.newzkl.platform.base.biz.content.model.req.VideoReq;
+import com.newzkl.platform.base.biz.content.model.res.VideoRes;
 
 import java.util.List;
 

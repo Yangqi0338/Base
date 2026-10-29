@@ -6,7 +6,7 @@ import com.newzkl.platform.base.biz.content.facade.MaterialFileFacade;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialFileRpcQuery;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialFileRpcQuery1;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialFileVO;
-import com.newzkl.platform.base.biz.content.model.material.MaterialFileMeta;
+import com.newzkl.platform.base.biz.content.model.entity.MaterialFileMeta;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

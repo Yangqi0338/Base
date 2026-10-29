@@ -3,9 +3,9 @@ package com.newzkl.platform.base.biz.content.domain.material;
 import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.SpuInfoApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRelationRepository;
-import com.newzkl.platform.base.biz.content.model.material.MaterialBizType;
-import com.newzkl.platform.base.biz.content.model.material.MaterialRelationDTO;
-import com.newzkl.platform.base.biz.content.model.material.SpuSimpleDTO;
+import com.newzkl.platform.base.common.ddd.model.enums.content.MaterialEnum;
+import com.newzkl.platform.base.biz.content.model.entity.MaterialRelationDTO;
+import com.newzkl.platform.base.biz.content.model.entity.SpuSimpleDTO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
@@ -70,7 +70,7 @@ public class MaterialRelationDomain {
             relations.add(MaterialRelationDTO.builder()
                     .materialId(materialId)
                     .bizId(spuId)
-                    .type(MaterialBizType.SPU_VIDEO)
+                    .type(MaterialEnum.BizType.SPU_VIDEO)
                     .sort(index)
                     .build());
         }

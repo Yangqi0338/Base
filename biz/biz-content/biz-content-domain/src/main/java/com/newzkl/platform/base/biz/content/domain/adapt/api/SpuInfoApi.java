@@ -1,6 +1,6 @@
 package com.newzkl.platform.base.biz.content.domain.adapt.api;
 
-import com.newzkl.platform.base.biz.content.model.material.SpuSimpleDTO;
+import com.newzkl.platform.base.biz.content.model.entity.SpuSimpleDTO;
 
 import java.util.List;
 

@@ -2,7 +2,7 @@ package com.newzkl.platform.base.biz.content.infrastructure.dao;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.newzkl.platform.base.biz.content.infrastructure.entity.VideoDO;
-import com.newzkl.platform.base.biz.content.model.video.query.VideoQuery;
+import com.newzkl.platform.base.biz.content.model.query.VideoQuery;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import org.apache.ibatis.annotations.Mapper;
 import org.springframework.stereotype.Repository;

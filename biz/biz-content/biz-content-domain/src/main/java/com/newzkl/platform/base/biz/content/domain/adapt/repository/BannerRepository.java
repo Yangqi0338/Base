@@ -1,9 +1,9 @@
 package com.newzkl.platform.base.biz.content.domain.adapt.repository;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.content.model.banner.entity.BannerDTO;
-import com.newzkl.platform.base.biz.content.model.banner.enums.BannerBizType;
-import com.newzkl.platform.base.biz.content.model.banner.query.BannerQuery;
+import com.newzkl.platform.base.biz.content.model.entity.BannerDTO;
+import com.newzkl.platform.base.common.ddd.model.enums.content.BannerBizType;
+import com.newzkl.platform.base.biz.content.model.query.BannerQuery;
 
 import java.util.List;
 

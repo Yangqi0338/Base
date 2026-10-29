@@ -1,0 +1,43 @@
+package com.newzkl.platform.base.biz.content.model.res;
+
+import com.newzkl.platform.base.common.ddd.model.enums.interaction.RecommendGroupEnum;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
+import lombok.Data;
+
+/**
+ * 视频分类出参
+ *
+ * @author KC
+ */
+@Data
+public class VideoCategoryRes extends BaseRes {
+
+    /**
+     * 分类名称
+     */
+    private String name;
+
+    /**
+     * 排序值(小于100)
+     */
+    private Integer sort;
+
+
+    /**
+     * 是否启用(0-禁用, 1-启用)
+     */
+    private CommonEnum.YesOrNo isEnabled;
+
+    /**
+     * 推荐人群(逗号分隔)
+     *
+     * @see RecommendGroupEnum
+     */
+    private String recommendGroups;
+
+    /**
+     * 权重值
+     */
+    private Integer weight;
+}

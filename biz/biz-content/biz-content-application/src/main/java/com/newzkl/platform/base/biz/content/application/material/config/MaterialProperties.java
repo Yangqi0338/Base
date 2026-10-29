@@ -1,6 +1,6 @@
 package com.newzkl.platform.base.biz.content.application.material.config;
 
-import com.newzkl.platform.base.biz.content.model.material.MaterialLimits;
+import com.newzkl.platform.base.biz.content.model.entity.MaterialLimits;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;

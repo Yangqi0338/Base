@@ -2,7 +2,7 @@ package com.newzkl.platform.base.biz.content.infrastructure.dao;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.newzkl.platform.base.biz.content.infrastructure.entity.ArticleCategoryDO;
-import com.newzkl.platform.base.biz.content.model.articlecategory.query.ArticleCategoryQuery;
+import com.newzkl.platform.base.biz.content.model.query.ArticleCategoryQuery;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import org.apache.ibatis.annotations.Mapper;
 import org.springframework.stereotype.Repository;

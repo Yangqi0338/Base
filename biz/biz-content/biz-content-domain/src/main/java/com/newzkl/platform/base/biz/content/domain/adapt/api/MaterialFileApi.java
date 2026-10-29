@@ -1,6 +1,6 @@
 package com.newzkl.platform.base.biz.content.domain.adapt.api;
 
-import com.newzkl.platform.base.biz.content.model.material.MaterialFileMeta;
+import com.newzkl.platform.base.biz.content.model.entity.MaterialFileMeta;
 
 /**
  * 素材文件回读校验端口

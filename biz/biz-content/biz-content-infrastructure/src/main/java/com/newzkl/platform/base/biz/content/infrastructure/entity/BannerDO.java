@@ -1,8 +1,8 @@
 package com.newzkl.platform.base.biz.content.infrastructure.entity;
 
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.newzkl.platform.base.biz.content.model.banner.enums.BannerBizType;
-import com.newzkl.platform.base.biz.content.model.banner.enums.BannerJumpType;
+import com.newzkl.platform.base.common.ddd.model.enums.content.BannerBizType;
+import com.newzkl.platform.base.common.ddd.model.enums.content.BannerJumpType;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import lombok.Data;

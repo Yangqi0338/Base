@@ -3,7 +3,7 @@ package com.newzkl.platform.base.biz.content.infrastructure.dao;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.newzkl.platform.base.biz.content.infrastructure.entity.MaterialDO;
-import com.newzkl.platform.base.biz.content.model.material.MaterialQuery;
+import com.newzkl.platform.base.biz.content.model.query.MaterialQuery;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 
 /**

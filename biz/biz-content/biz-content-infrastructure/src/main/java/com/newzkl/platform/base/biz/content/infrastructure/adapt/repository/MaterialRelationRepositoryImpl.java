@@ -3,8 +3,8 @@ package com.newzkl.platform.base.biz.content.infrastructure.adapt.repository;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRelationRepository;
 import com.newzkl.platform.base.biz.content.infrastructure.dao.MaterialRelationDAO;
 import com.newzkl.platform.base.biz.content.infrastructure.entity.MaterialRelationDO;
-import com.newzkl.platform.base.biz.content.model.material.MaterialRelationDTO;
-import com.newzkl.platform.base.biz.content.model.material.MaterialBizType;
+import com.newzkl.platform.base.common.ddd.model.enums.content.MaterialEnum;
+import com.newzkl.platform.base.biz.content.model.entity.MaterialRelationDTO;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -23,12 +23,12 @@ public class MaterialRelationRepositoryImpl extends RepositorySupport implements
     private final MaterialRelationDAO dao;
 
     @Override
-    public List<MaterialRelationDTO> listByBiz(MaterialBizType type, Long bizId) {
+    public List<MaterialRelationDTO> listByBiz(MaterialEnum.BizType type, Long bizId) {
         return dao.selectList(dao.getLwByBiz(type, bizId)).stream().map(this::toDTO).toList();
     }
 
     @Override
-    public List<MaterialRelationDTO> listByBizIds(MaterialBizType type, List<Long> bizIds) {
+    public List<MaterialRelationDTO> listByBizIds(MaterialEnum.BizType type, List<Long> bizIds) {
         if (bizIds == null || bizIds.isEmpty()) {
             return List.of();
         }
@@ -36,7 +36,7 @@ public class MaterialRelationRepositoryImpl extends RepositorySupport implements
     }
 
     @Override
-    public List<MaterialRelationDTO> listByMaterialIds(MaterialBizType type, List<Long> materialIds) {
+    public List<MaterialRelationDTO> listByMaterialIds(MaterialEnum.BizType type, List<Long> materialIds) {
         if (materialIds == null || materialIds.isEmpty()) {
             return List.of();
         }
@@ -61,7 +61,7 @@ public class MaterialRelationRepositoryImpl extends RepositorySupport implements
     }
 
     @Override
-    public int deleteByBiz(MaterialBizType type, Long bizId) {
+    public int deleteByBiz(MaterialEnum.BizType type, Long bizId) {
         return dao.delete(dao.getLwByBiz(type, bizId));
     }
 

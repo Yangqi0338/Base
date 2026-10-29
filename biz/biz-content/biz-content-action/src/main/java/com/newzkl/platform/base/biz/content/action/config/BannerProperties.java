@@ -1,6 +1,6 @@
 package com.newzkl.platform.base.biz.content.action.config;
 
-import com.newzkl.platform.base.biz.content.model.banner.enums.BannerBizType;
+import com.newzkl.platform.base.common.ddd.model.enums.content.BannerBizType;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;

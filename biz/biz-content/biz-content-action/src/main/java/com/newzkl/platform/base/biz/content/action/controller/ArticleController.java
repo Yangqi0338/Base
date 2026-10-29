@@ -2,10 +2,10 @@ package com.newzkl.platform.base.biz.content.action.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.domain.service.ArticleDomain;
-import com.newzkl.platform.base.biz.content.model.article.query.ArticleQuery;
-import com.newzkl.platform.base.biz.content.model.article.req.ArticleReq;
-import com.newzkl.platform.base.biz.content.model.article.res.ArticleRes;
-import com.newzkl.platform.base.biz.content.model.article.vo.ArticleVO;
+import com.newzkl.platform.base.biz.content.model.query.ArticleQuery;
+import com.newzkl.platform.base.biz.content.model.req.ArticleReq;
+import com.newzkl.platform.base.biz.content.model.res.ArticleRes;
+import com.newzkl.platform.base.biz.content.model.res.ArticleVO;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
 import jakarta.validation.Valid;

@@ -2,10 +2,9 @@ package com.newzkl.platform.base.biz.content.action.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.domain.service.ArticleCategoryDomain;
-import com.newzkl.platform.base.biz.content.model.articlecategory.query.ArticleCategoryQuery;
-import com.newzkl.platform.base.biz.content.model.articlecategory.req.ArticleCategoryReq;
-import com.newzkl.platform.base.biz.content.model.articlecategory.res.ArticleCategoryRes;
-import com.newzkl.platform.base.biz.content.model.common.req.RecommendGroupReq;
+import com.newzkl.platform.base.biz.content.model.query.ArticleCategoryQuery;
+import com.newzkl.platform.base.biz.content.model.req.ArticleCategoryReq;
+import com.newzkl.platform.base.biz.content.model.res.ArticleCategoryRes;
 import com.newzkl.platform.base.biz.content.model.util.RecommendGroupsCheckUtil;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;

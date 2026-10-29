@@ -1,11 +1,10 @@
 package com.newzkl.platform.base.biz.content.domain.adapt.repository;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.content.model.articlecategory.entity.ArticleCategory;
-import com.newzkl.platform.base.biz.content.model.articlecategory.query.ArticleCategoryQuery;
-import com.newzkl.platform.base.biz.content.model.articlecategory.req.ArticleCategoryReq;
-import com.newzkl.platform.base.biz.content.model.articlecategory.res.ArticleCategoryRes;
-import com.newzkl.platform.base.biz.content.model.enums.RecommendGroupEnum;
+import com.newzkl.platform.base.biz.content.model.entity.ArticleCategory;
+import com.newzkl.platform.base.biz.content.model.query.ArticleCategoryQuery;
+import com.newzkl.platform.base.biz.content.model.req.ArticleCategoryReq;
+import com.newzkl.platform.base.biz.content.model.res.ArticleCategoryRes;
 
 import java.util.List;
 
