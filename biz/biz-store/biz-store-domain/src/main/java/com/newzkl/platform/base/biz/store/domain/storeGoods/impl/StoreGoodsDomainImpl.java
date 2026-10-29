@@ -30,6 +30,7 @@ import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
 import com.newzkl.platform.base.common.ddd.facade.SkuOrderMessageVO;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.constant.MarketErrorCode;
+import com.newzkl.platform.base.common.ddd.model.constant.SpuErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
@@ -43,7 +44,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.*;
-import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 /**
@@ -588,8 +588,9 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         List<DistributionGoodsInfoVO> distributionGoodsInfos = marketApi.queryGoodsDistribution(channelId, goodsId);
         ThrowsException.isTrue(CollUtil.isEmpty(distributionGoodsInfos), MarketErrorCode.NOT_EXIST_OR_STATE_ERROR);
         ApiSpuVO spu = goodsApi.spu(goodsId);
-        String spuCode = spu == null ? null : spu.getCode();
-        saveDistributions(channelId, goodsId, spuCode, distributionGoodsInfos);
+        // 选品页可能停留期间商品被下架, 非在售商品一律拒绝铺货
+        ThrowsException.isTrue(spu == null || SpuEnum.State.SALE != spu.getState(), SpuErrorCode.GOODS_OFF_SHELF);
+        saveDistributions(channelId, goodsId, spu.getCode(), distributionGoodsInfos);
     }
 
     /**
