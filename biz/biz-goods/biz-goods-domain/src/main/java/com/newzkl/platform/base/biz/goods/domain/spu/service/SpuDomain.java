@@ -3,8 +3,8 @@ package com.newzkl.platform.base.biz.goods.domain.spu.service;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.query.spu.SpuCategoryQuery;
-import com.newzkl.platform.base.biz.goods.model.goods.req.spu.OutSpuEditCommand;
 import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuCategoryReq;
+import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuPurchasePriceUpdateCommand;
 import com.newzkl.platform.base.biz.goods.model.goods.res.spu.SpuAuditRes;
 import com.newzkl.platform.base.biz.goods.model.goods.res.spu.SpuUpdateRes;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.SpuCategoryVO;
@@ -106,10 +106,14 @@ public interface SpuDomain {
     void increaseSellNum(List<SkuOrderMessageVO> skuOrderList);
 
     /**
-     * 外部商品修改
-     * @param outSpuEditCommand
+     * 平台修改采购价
+     *
+     * <p>仅供应商商品、仅 {@code PLATFORM_DOWN}/{@code DOWN} 状态可改；单 SPU、部分 SKU 提交，
+     * 同事务刷新铺货采购价快照。</p>
+     *
+     * @param command 采购价修改命令
      */
-    void outSpuEdit(OutSpuEditCommand outSpuEditCommand);
+    void updatePurchasePrice(SpuPurchasePriceUpdateCommand command);
 
     /**
      * spu分页查询

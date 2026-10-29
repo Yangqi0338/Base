@@ -118,6 +118,17 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
     }
 
     @Override
+    public int spuPurchasePriceEdit(SpuDTO spu, List<SpuEnum.State> expectStateList) {
+        SpuDO spuDO = toDO(spu);
+        spuDO.preUpdate();
+        LambdaUpdateWrapper<SpuDO> updateWrapper = Wrappers.<SpuDO>lambdaUpdate()
+                .eq(SpuDO::getId, spu.getId())
+                .eq(SpuDO::getChannelType, SpuEnum.ChannelType.SELECTION)
+                .in(SpuDO::getState, expectStateList);
+        return spuDAO.update(spuDO, updateWrapper);
+    }
+
+    @Override
     public void deleteByQuery(SpuQuery spuQuery) {
         spuDAO.delete(spuDAO.getLw(spuQuery));
     }
@@ -186,8 +197,8 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
     }
 
     @Override
-    public void skuUpdate(SkuDTO skuDTO) {
-        skuDAO.updateById(TransferUtils.transfer(skuDTO, SkuDO::new));
+    public int skuUpdate(SkuDTO skuDTO) {
+        return skuDAO.updateById(TransferUtils.transfer(skuDTO, SkuDO::new));
     }
 
     @Override

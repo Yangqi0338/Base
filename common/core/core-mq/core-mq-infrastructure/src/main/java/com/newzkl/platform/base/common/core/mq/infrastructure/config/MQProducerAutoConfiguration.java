@@ -8,9 +8,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.util.Assert;
-import org.springframework.util.CollectionUtils;
-
-import java.util.Map;
+import org.springframework.util.ObjectUtils;
 
 /**
  * 自动装配消息生产者
@@ -34,8 +32,9 @@ public class MQProducerAutoConfiguration extends MQBaseAutoConfiguration {
      */
     @Bean
     public DefaultMQProducer exposeProducer() throws Exception {
-        Map<String, Object> beans = applicationContext.getBeansWithAnnotation(MQProducer.class);
-        if (CollectionUtils.isEmpty(beans)) {
+        // 仅按 bean 定义查询类型, 不实例化匹配 bean —— 避免在自身创建过程中拉起生产者形成循环依赖
+        String[] beans = applicationContext.getBeanNamesForAnnotation(MQProducer.class);
+        if (ObjectUtils.isEmpty(beans)) {
             return null;
         }
         if (producer == null) {

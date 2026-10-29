@@ -514,6 +514,7 @@ class StoreGoodsDomainImplStateTest {
         row.setGoodsId(SPU_ID);
         row.setChannelId(CHANNEL_ID);
         row.setSellPrice(Money.of(sellPriceYuan));
+        row.setSupplierPrice(Money.of("10.00"));
         return row;
     }
 

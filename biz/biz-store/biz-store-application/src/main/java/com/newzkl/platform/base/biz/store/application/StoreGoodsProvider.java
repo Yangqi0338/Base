@@ -14,6 +14,7 @@ import com.newzkl.platform.base.biz.store.facade.model.ListedRecordRpcQuery;
 import com.newzkl.platform.base.biz.store.facade.model.ModelShopSyncRpcReq;
 import com.newzkl.platform.base.biz.store.facade.model.StoreGoodsIdsRpcQuery;
 import com.newzkl.platform.base.biz.store.facade.model.StoreGoodsRpcQuery;
+import com.newzkl.platform.base.biz.store.facade.model.SpuIdRpcReq;
 import com.newzkl.platform.base.biz.store.facade.model.StoreGoodsSkuRpcQuery;
 import com.newzkl.platform.base.biz.store.facade.model.UpDownReq;
 import com.newzkl.platform.base.biz.store.model.dto.StoreGoodsDTO;
@@ -46,6 +47,11 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
     @Override
     public void upDownEvent(UpDownReq req) {
         storeGoodsDomain.upDownEvent(req.getEnable(), req.getSpuIdList());
+    }
+
+    @Override
+    public int refreshSnapshot(SpuIdRpcReq req) {
+        return storeGoodsDomain.refreshSnapshot(req.getSpuId());
     }
 
     @Override

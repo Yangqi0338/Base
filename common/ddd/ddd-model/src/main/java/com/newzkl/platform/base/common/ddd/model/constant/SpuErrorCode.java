@@ -22,6 +22,7 @@ public enum SpuErrorCode implements ErrorCode {
     EXISTS(1103, "商品已存在"),
     NOT_EXIST_OR_STATE_ERROR(1104, "商品不存在或无法修改状态"),
     AUDIT_STATE(1105, "商品审核状态不允许该操作"),
+    GOODS_OFF_SHELF(1106, "该商品已下架，请刷新"),
     ;
 
     /**

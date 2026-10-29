@@ -340,6 +340,7 @@ class StoreGoodsDomainImplUpdateAggTest {
         row.setSpuId(SPU_ID);
         row.setGoodsId(SPU_ID);
         row.setChannelId(CHANNEL_ID);
+        row.setSupplierPrice(Money.of("10.00"));
         return row;
     }
 

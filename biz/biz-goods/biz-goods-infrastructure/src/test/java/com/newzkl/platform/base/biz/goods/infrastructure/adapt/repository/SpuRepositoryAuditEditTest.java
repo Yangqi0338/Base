@@ -63,6 +63,7 @@ class SpuRepositoryAuditEditTest {
         configuration.getTypeHandlerRegistry().register(Money.class, MoneyTypeHandler.class);
         configuration.getTypeHandlerRegistry().register(SpuExpandVO.class, JacksonTypeHandler.class);
         configuration.getTypeHandlerRegistry().register(ExecutorDTO.class, JacksonTypeHandler.class);
+        configuration.getTypeHandlerRegistry().register(List.class, JacksonTypeHandler.class);
         MapperBuilderAssistant assistant = new MapperBuilderAssistant(configuration, "");
         TableInfoHelper.initTableInfo(assistant, SpuDO.class);
     }

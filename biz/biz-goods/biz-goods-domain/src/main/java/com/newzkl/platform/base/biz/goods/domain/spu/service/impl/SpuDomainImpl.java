@@ -23,8 +23,8 @@ import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SkuDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.video.MaterialVideoDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.query.spu.SpuCategoryQuery;
-import com.newzkl.platform.base.biz.goods.model.goods.req.spu.OutSpuEditCommand;
 import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuCategoryReq;
+import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuPurchasePriceUpdateCommand;
 import com.newzkl.platform.base.biz.goods.model.goods.res.spu.SpuAuditRes;
 import com.newzkl.platform.base.biz.goods.model.goods.res.spu.SpuUpdateRes;
 import com.newzkl.platform.base.biz.goods.model.goods.entity.BrandDTO;
@@ -74,6 +74,12 @@ public class SpuDomainImpl implements SpuDomain {
      * 自动编码撞唯一索引后的最大保存次数
      */
     private static final int SPU_CODE_SAVE_RETRY_MAX = 3;
+
+    /**
+     * 平台可修改采购价的商品状态
+     */
+    private static final List<SpuEnum.State> PURCHASE_PRICE_EDITABLE_STATES =
+            List.of(SpuEnum.State.PLATFORM_DOWN, SpuEnum.State.DOWN);
 
     private final SpuRepository spuRepository;
     private final SpuCategoryRepository spuCategoryRepository;
@@ -535,18 +541,70 @@ public class SpuDomainImpl implements SpuDomain {
     }
 
     @Override
-    public void outSpuEdit(OutSpuEditCommand outSpuEditCommand) {
-        // 组装SPU修改参数
-        SpuDTO spuUpdate = buildSpuUpdateCommand(outSpuEditCommand);
+    @Transactional(rollbackFor = Exception.class)
+    public void updatePurchasePrice(SpuPurchasePriceUpdateCommand command) {
+        ThrowsException.isTrue(command == null || command.getSpuId() == null,
+                BaseErrorCode.PARAM, "spuId?");
+        ThrowsException.isTrue(CollUtil.isEmpty(command.getSkuList()),
+                BaseErrorCode.PARAM, "skuList?");
 
-        // 组装SKU修改参数
-        Map<Long, SkuDTO> skuUpdateMap = buildSkuUpdateMap(outSpuEditCommand);
-        spuUpdate.setSkuList(CollUtil.newArrayList(skuUpdateMap.values()));
+        SpuDTO spu = spuRepository.detail(command.getSpuId());
+        ThrowsException.isTrue(spu == null
+                        || SpuEnum.ChannelType.SELECTION != spu.getChannelType()
+                        || !PURCHASE_PRICE_EDITABLE_STATES.contains(spu.getState()),
+                SpuErrorCode.NOT_EXIST_OR_STATE_ERROR);
 
-        // 执行修改
-        spuRepository.spuUpdate(spuUpdate);
-        log.info("[goods][spu] 外部商品价格修改完成 spuId={} skuCount={}",
-                outSpuEditCommand.getSpuId(), skuUpdateMap.size());
+        SkuQuery skuQuery = new SkuQuery();
+        skuQuery.setSpuId(command.getSpuId());
+        List<SkuDTO> skuList = spuRepository.skuVOList(skuQuery);
+        ThrowsException.isTrue(CollUtil.isEmpty(skuList), SpuErrorCode.NOT_EXIST_OR_STATE_ERROR);
+        Map<Long, SkuDTO> skuMap = skuList.stream()
+                .filter(sku -> sku.getId() != null)
+                .collect(Collectors.toMap(SkuDTO::getId, sku -> sku, (left, right) -> left));
+
+        Set<Long> submittedSkuIds = new HashSet<>();
+        for (SpuPurchasePriceUpdateCommand.SkuPurchasePriceItem item : command.getSkuList()) {
+            ThrowsException.isTrue(item == null || item.getSkuId() == null,
+                    BaseErrorCode.PARAM, "SKU 不能为空");
+            Money newSalePrice = item.getSalePrice();
+            ThrowsException.isTrue(Money.isNull(newSalePrice),
+                    BaseErrorCode.PARAM, "采购价不能为空");
+            ThrowsException.isTrue(!submittedSkuIds.add(item.getSkuId()),
+                    BaseErrorCode.PARAM, "SKU 不能重复提交");
+            SkuDTO sku = skuMap.get(item.getSkuId());
+            ThrowsException.isTrue(sku == null, BaseErrorCode.PARAM, "SKU 不属于当前商品");
+            ThrowsException.isTrue(!newSalePrice.greaterThanZero(),
+                    BaseErrorCode.PARAM, "采购价必须大于 0");
+            ThrowsException.isTrue(Money.isNull(sku.getSupplyPrice()),
+                    BaseErrorCode.PARAM, "SKU 供货价缺失，无法修改采购价");
+            ThrowsException.isTrue(newSalePrice.smallerThan(sku.getSupplyPrice()),
+                    BaseErrorCode.PARAM, "采购价不能低于供货价");
+            sku.setSalePrice(newSalePrice);
+        }
+
+        // 按全量 SKU 重算 SPU 冗余价格区间与 maxProfit; maxProfit 只算不落库
+        calculateSpuStatistics(spu, skuList);
+
+        SpuDTO priceUpdate = new SpuDTO();
+        priceUpdate.setId(spu.getId());
+        priceUpdate.setSalePrice(spu.getSalePrice());
+        priceUpdate.setMaxProfit(spu.getMaxProfit());
+        priceUpdate.setExpand(spu.getExpand());
+        int effectRows = spuRepository.spuPurchasePriceEdit(priceUpdate, PURCHASE_PRICE_EDITABLE_STATES);
+        ThrowsException.isTrue(effectRows != 1, SpuErrorCode.NOT_EXIST_OR_STATE_ERROR);
+
+        for (SpuPurchasePriceUpdateCommand.SkuPurchasePriceItem item : command.getSkuList()) {
+            SkuDTO skuUpdate = new SkuDTO();
+            skuUpdate.setId(item.getSkuId());
+            skuUpdate.setSalePrice(item.getSalePrice());
+            ThrowsException.isTrue(spuRepository.skuUpdate(skuUpdate) != 1,
+                    SpuErrorCode.NOT_EXIST_OR_STATE_ERROR);
+        }
+
+        // 与改价同事务刷新铺货采购价快照; 失败由 @Transactional 整体回滚
+        distributionApi.refreshSnapshot(spu.getId());
+        log.info("[goods][spu] 平台采购价修改完成 spuId={} skuCount={}",
+                spu.getId(), command.getSkuList().size());
     }
 
     @Override
@@ -800,58 +858,6 @@ public class SpuDomainImpl implements SpuDomain {
         }
 
         return result;
-    }
-
-    /**
-     * 构建SPU更新命令对象
-     */
-    private SpuDTO buildSpuUpdateCommand(OutSpuEditCommand outSpuEditCommand) {
-        SpuDTO spuUpdate = new SpuDTO();
-        spuUpdate.setId(outSpuEditCommand.getSpuId());
-        spuUpdate.setCategoryId(outSpuEditCommand.getCategoryId());
-
-        spuUpdate.getExpand().setCategoryName(outSpuEditCommand.getCategoryName());
-
-        spuUpdate.setBrandId(outSpuEditCommand.getBrandId());
-
-        spuUpdate.getExpand().setBrandName(outSpuEditCommand.getBrandName());
-
-        spuUpdate.setAuditState(AuditEnum.State.SUCCESS);
-        spuUpdate.setState(SpuEnum.State.DOWN);
-        return spuUpdate;
-    }
-
-    /**
-     * 构建SKU更新映射
-     */
-    private Map<Long, SkuDTO> buildSkuUpdateMap(OutSpuEditCommand outSpuEditCommand) {
-        Map<Long, SkuDTO> skuUpdateMap = new HashMap<>();
-
-        // 处理销售价 (Command 入参为分 Integer, 显式 Money.of(分) 升为值对象)
-        Map<Long, Integer> skuSalePrice = outSpuEditCommand.getSkuSalePrice();
-        if (skuSalePrice != null) {
-            skuSalePrice.forEach((skuId, salePrice) -> {
-                if (salePrice != null) {
-                    SkuDTO skuDTO = skuUpdateMap.computeIfAbsent(skuId, k -> new SkuDTO());
-                    skuDTO.setId(skuId);
-                    skuDTO.setSalePrice(Money.of(salePrice));
-                }
-            });
-        }
-
-        // 处理零售价 (Command 入参为分 Integer, 显式 Money.of(分) 升为值对象)
-        Map<Long, Integer> skuUnitPrice = outSpuEditCommand.getSkuUnitPrice();
-        if (skuUnitPrice != null) {
-            skuUnitPrice.forEach((skuId, unitPrice) -> {
-                if (unitPrice != null) {
-                    SkuDTO skuDTO = skuUpdateMap.computeIfAbsent(skuId, k -> new SkuDTO());
-                    skuDTO.setId(skuId);
-                    skuDTO.setUnitPrice(Money.of(unitPrice));
-                }
-            });
-        }
-
-        return skuUpdateMap;
     }
 
     /**

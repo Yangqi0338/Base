@@ -5,6 +5,7 @@ import com.newzkl.platform.base.biz.goods.domain.adapt.api.DistributionApi;
 import com.newzkl.platform.base.biz.store.facade.StoreGoodsFacade;
 import com.newzkl.platform.base.biz.store.facade.model.ChannelGoodsRpcQuery;
 import com.newzkl.platform.base.biz.store.facade.model.DistributedGoodsRpcQuery;
+import com.newzkl.platform.base.biz.store.facade.model.SpuIdRpcReq;
 import com.newzkl.platform.base.biz.store.facade.model.UpDownReq;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
@@ -49,6 +50,15 @@ public class DistributionApiImpl implements DistributionApi {
         upDownReq.setEnable(SpuEnum.State.SALE);
         storeGoodsFacade.upDownEvent(upDownReq);
         log.debug("[goods][distribution] 商品上架通知完成 count={}", spuIdList == null ? 0 : spuIdList.size());
+    }
+
+    @Override
+    public void refreshSnapshot(Long spuId) {
+        if (spuId == null) {
+            return;
+        }
+        storeGoodsFacade.refreshSnapshot(SpuIdRpcReq.of(spuId));
+        log.debug("[goods][distribution] 铺货采购价快照刷新完成 spuId={}", spuId);
     }
 
     @Override
