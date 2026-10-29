@@ -31,7 +31,6 @@ public interface AccountPurseDAO extends BaseMapper<AccountPurseDO> {
                 .notEmptyIn(AccountPurseDO::getAccountId, req.getAccountIdList())
                 .notEmptyEq(AccountPurseDO::getAccountType, req.getAccountType())
                 .notEmptyIn(AccountPurseDO::getPurseType, req.getPurseTypeList());
-        wrapper.orderByAsc(AccountPurseDO::getPurseType);
         wrapper.orderBy(req);
         return wrapper;
     }

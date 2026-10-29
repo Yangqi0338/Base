@@ -2,9 +2,12 @@ package com.newzkl.platform.base.biz.course.model.chapter.query;
 
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
-import lombok.Data;
+import lombok.Data;
+import lombok.Getter;
+import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
-
+
+import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
 /**
  * 课程章节分页查询
  *
@@ -51,4 +54,25 @@ public class CourseChapterQuery extends BizPageQuery {
      * @ext 1-启用, 0-禁用; 为空查全部
      */
     private CommonEnum.YesOrNo isEnabled;
+
+    /**
+     * 排序字段
+     */
+    @AllArgsConstructor
+    @Getter
+    public enum SortField implements QuerySupport.SortField {
+        /**
+         * 默认排序
+         */
+        DEFAULT(-1, "course_id,chapter_num", "ASC");
+
+        /** 排序编码 */
+        private final Integer code;
+
+        /** 排序字段, 多字段逗号分隔 */
+        private final String field;
+
+        /** 排序方向, 多字段逗号分隔 */
+        private final String mode;
+    }
 }

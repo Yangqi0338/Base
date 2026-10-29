@@ -7,11 +7,14 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import lombok.Data;
+import lombok.Data;
+import lombok.Getter;
+import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
 
 import java.util.Collection;
-
+
+import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
 /**
  * 平台提示词模板分页查询条件
  */
@@ -55,5 +58,26 @@ public class PromptTemplatePageQuery extends PageQuery {
     @AssertTrue(message = "每页最多查询100条，且必须分页")
     public boolean isBoundedPage() {
         return !isNonPaged() && getPageSize() != null && getPageSize() <= 100;
+    }
+
+    /**
+     * 排序字段
+     */
+    @AllArgsConstructor
+    @Getter
+    public enum SortField implements QuerySupport.SortField {
+        /**
+         * 默认排序
+         */
+        DEFAULT(-1, "sort,id", "ASC");
+
+        /** 排序编码 */
+        private final Integer code;
+
+        /** 排序字段, 多字段逗号分隔 */
+        private final String field;
+
+        /** 排序方向, 多字段逗号分隔 */
+        private final String mode;
     }
 }

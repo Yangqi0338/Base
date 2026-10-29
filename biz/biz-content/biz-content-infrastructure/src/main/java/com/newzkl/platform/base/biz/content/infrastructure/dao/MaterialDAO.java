@@ -46,10 +46,7 @@ public interface MaterialDAO extends BaseMapper<MaterialDO> {
             wrapper.in(MaterialDO::getSourceBizNo, query.getSourceBizNos());
         }
         wrapper.notEmptyIn(MaterialDO::getId, query.getIdList());
-        if (Boolean.TRUE.equals(query.getOrderByIdDesc())) {
-            wrapper.orderByDesc(MaterialDO::getId);
-        }
-        wrapper.orderBy(query);
+wrapper.orderBy(query);
         return wrapper;
     }
 }

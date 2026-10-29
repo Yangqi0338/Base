@@ -33,10 +33,7 @@ public interface PaymentDAO extends BaseMapper<PaymentDO> {
         wrapper.notEmptyIn(PaymentDO::getOrderNo, query.getOrderNoList());
         wrapper.notEmptyEq(PaymentDO::getConsumeType, query.getConsumeType());
         wrapper.notEmptyEq(PaymentDO::getOrderNo, query.getExactOrderNo());
-        if (Boolean.TRUE.equals(query.getOrderByIdDesc())) {
-            wrapper.orderByDesc(PaymentDO::getId);
-        }
-        wrapper.orderBy(query);
+wrapper.orderBy(query);
         return wrapper;
     }
 

@@ -30,10 +30,7 @@ public interface UserFollowDAO extends BaseMapper<UserFollowDO> {
         lw.notNullEq(UserFollowDO::getFollowerId, query.getFollowerId())
                 .notNullEq(UserFollowDO::getFollowingId, query.getFollowingId())
                 .notEmptyIn(UserFollowDO::getFollowingId, query.getFollowingIds());
-        if (Boolean.TRUE.equals(query.getOrderByIdDesc())) {
-            lw.orderByDesc(UserFollowDO::getId);
-        }
-        lw.orderBy(query);
+lw.orderBy(query);
         return lw;
     }
 }

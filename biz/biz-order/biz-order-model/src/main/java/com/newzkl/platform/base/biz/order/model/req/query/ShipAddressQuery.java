@@ -4,9 +4,12 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
-import lombok.Data;
+import lombok.Data;
+import lombok.Getter;
+import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
-
+
+import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
 /**
  * 收货地址查询入参
  *
@@ -33,4 +36,25 @@ public class ShipAddressQuery extends BizPageQuery {
      */
     @JsonIgnore
     private Long notId;
+
+    /**
+     * 排序字段
+     */
+    @AllArgsConstructor
+    @Getter
+    public enum SortField implements QuerySupport.SortField {
+        /**
+         * 默认排序
+         */
+        DEFAULT(-1, "is_default,create_time", "DESC");
+
+        /** 排序编码 */
+        private final Integer code;
+
+        /** 排序字段, 多字段逗号分隔 */
+        private final String field;
+
+        /** 排序方向, 多字段逗号分隔 */
+        private final String mode;
+    }
 }

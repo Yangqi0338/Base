@@ -55,10 +55,6 @@ public interface SpuDAO extends BaseMapper<SpuDO> {
         }
         // 排序由查询对象携带 sortField/sortMode, 不参与条件链(返回值类型不同)
         wrapper.orderBy(query);
-        // 分页稳定: 无显式排序时按主键倒序, 避免 MySQL 无 ORDER BY 时翻页重复/漏行
-        if (CollUtil.isEmpty(query.getSortField())) {
-            wrapper.orderByDesc(SpuDO::getId);
-        }
         return wrapper;
     }
 

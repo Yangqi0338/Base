@@ -31,7 +31,6 @@ public interface AccountPurseAlterRecordDAO extends BaseMapper<AccountPurseAlter
                 // 客户类型为空时不能落 `account_type = null`(恒不命中), 必须不拼该条件:
                 // 平台端 accountMovementDetails / alterRecords 未传 accountType 的场景全靠这一点
                 .notEmptyEq(AccountPurseAlterRecordDO::getAccountType, query.getAccountType());
-        queryWrapper.orderByDesc(AccountPurseAlterRecordDO::getId);
         queryWrapper.orderBy(query);
         return queryWrapper;
     }

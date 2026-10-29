@@ -2,13 +2,16 @@ package com.newzkl.platform.base.common.core.job.model.req;
 
 import com.newzkl.platform.base.common.core.job.model.model.ExecuteLogEnum;
 import com.newzkl.platform.base.common.ddd.model.query.PageQuery;
-import lombok.Data;
+import lombok.Data;
+import lombok.Getter;
+import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
-
+
+import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
 /**
  * 执行日志查询
  */
@@ -62,4 +65,25 @@ public class ExecuteLogQuery extends PageQuery {
      * @ext 汇聚自原 getLwByIdsAndStatus, 为空时不追加
      */
     private List<Long> ids;
+
+    /**
+     * 排序字段
+     */
+    @AllArgsConstructor
+    @Getter
+    public enum SortField implements QuerySupport.SortField {
+        /**
+         * 默认排序
+         */
+        DEFAULT(-1, "scheduled_date,scheduled_time", "ASC");
+
+        /** 排序编码 */
+        private final Integer code;
+
+        /** 排序字段, 多字段逗号分隔 */
+        private final String field;
+
+        /** 排序方向, 多字段逗号分隔 */
+        private final String mode;
+    }
 }

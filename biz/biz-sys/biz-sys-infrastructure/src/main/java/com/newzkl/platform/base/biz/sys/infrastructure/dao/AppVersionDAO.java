@@ -23,7 +23,6 @@ public interface AppVersionDAO extends BaseMapper<AppVersionDO> {
     default BaseLambdaQueryWrapper<AppVersionDO> getLw(AppVersionQuery query) {
         BaseLambdaQueryWrapper<AppVersionDO> wrapper = new BaseLambdaQueryWrapper<AppVersionDO>()
                 .notEmptyEq(AppVersionDO::getAppName, query.getAppName());
-        wrapper.orderByDesc(AppVersionDO::getId);
         wrapper.orderBy(query);
         return wrapper;
     }

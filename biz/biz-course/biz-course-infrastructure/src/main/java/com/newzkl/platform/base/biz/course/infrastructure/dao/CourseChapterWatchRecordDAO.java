@@ -34,7 +34,6 @@ public interface CourseChapterWatchRecordDAO extends BaseMapper<CourseChapterWat
                         .notNullEq(CourseChapterWatchRecordDO::getCourseChapterId, query.getCourseChapterId())
                         .notNullEq(CourseChapterWatchRecordDO::getIsWatched, query.getIsWatched())
                         .between(CourseChapterWatchRecordDO::getCreateTime, query.getCreateTime());
-        wrapper.orderByDesc(CourseChapterWatchRecordDO::getId);
         wrapper.orderBy(query);
         return wrapper;
     }

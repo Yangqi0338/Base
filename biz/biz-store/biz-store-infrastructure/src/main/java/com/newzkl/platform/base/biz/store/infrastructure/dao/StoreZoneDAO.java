@@ -41,7 +41,6 @@ public interface StoreZoneDAO extends BaseMapper<StoreZoneDO> {
                     .or()
                     .like(StoreZoneDO::getZoneName, query.getSearchContent()));
         }
-        wrapper.orderByDesc(StoreZoneDO::getId);
         wrapper.orderBy(query);
         return wrapper;
     }

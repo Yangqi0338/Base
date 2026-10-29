@@ -33,7 +33,6 @@ public interface IndustryDAO extends BaseMapper<IndustryDO> {
         // 不走 notEmptyNotIn: 该 helper 单元素时退化为 eq, 语义与 not in 相反
         wrapper.notIn(CollUtil.isNotEmpty(industryQuery.getNotIndustryIdList()),
                 IndustryDO::getId, industryQuery.getNotIndustryIdList());
-        wrapper.orderByDesc(IndustryDO::getId);
         wrapper.orderBy(industryQuery);
         return wrapper;
     }

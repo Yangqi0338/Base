@@ -25,7 +25,6 @@ public interface AccountLevelDAO extends BaseMapper<LevelDO> {
         wrapper.notEmptyIn(LevelDO::getId, query.getIdList())
                 .notNullEq(LevelDO::getType, query.getType())
                 .notNullEq(LevelDO::getValue, query.getValue());
-        wrapper.orderByAsc(LevelDO::getValue);
         wrapper.orderBy(query);
         return wrapper;
     }

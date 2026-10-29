@@ -26,7 +26,6 @@ public interface BannerDAO extends BaseMapper<BannerDO> {
         BaseLambdaQueryWrapper<BannerDO> wrapper = new BaseLambdaQueryWrapper<>(BannerDO.class);
         wrapper.notEmptyEq(BannerDO::getBizType, query.getBizType())
                 .notEmptyEq(BannerDO::getIsEnabled, query.getIsEnabled());
-        wrapper.orderByAsc(BannerDO::getSort).orderByAsc(BannerDO::getId);
         wrapper.orderBy(query);
         return wrapper;
     }

@@ -27,7 +27,6 @@ public interface UserInteractionDAO extends BaseMapper<UserInteractionDO> {
                 .notEmptyEq(UserInteractionDO::getStoreId, query.getStoreId())
                 .notEmptyEq(UserInteractionDO::getTargetId, query.getTargetId())
                 ;
-        queryWrapper.orderByDesc(UserInteractionDO::getId);
         queryWrapper.orderBy(query);
         return queryWrapper;
     }
