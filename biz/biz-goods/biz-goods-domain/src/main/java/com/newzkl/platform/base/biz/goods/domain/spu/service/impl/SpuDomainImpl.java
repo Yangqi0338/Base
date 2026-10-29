@@ -597,7 +597,8 @@ public class SpuDomainImpl implements SpuDomain {
             SkuDTO skuUpdate = new SkuDTO();
             skuUpdate.setId(item.getSkuId());
             skuUpdate.setSalePrice(item.getSalePrice());
-            spuRepository.skuUpdate(skuUpdate);
+            ThrowsException.isTrue(spuRepository.skuUpdate(skuUpdate) != 1,
+                    SpuErrorCode.NOT_EXIST_OR_STATE_ERROR);
         }
 
         // 与改价同事务刷新铺货采购价快照; 失败由 @Transactional 整体回滚

@@ -99,6 +99,7 @@ class SpuDomainImplPurchasePriceUpdateTest {
     void setUp() {
         spuDomain = new SpuDomainImpl(spuRepository, spuCategoryRepository, brandRepository,
                 eventApi, distributionApi, accountBriefApi, materialVideoApi, dictApi);
+        when(spuRepository.skuUpdate(any())).thenReturn(1);
     }
 
     @Test
@@ -288,6 +289,20 @@ class SpuDomainImplPurchasePriceUpdateTest {
 
         assertTrue(ex.equalsCode(SpuErrorCode.NOT_EXIST_OR_STATE_ERROR));
         verify(spuRepository, never()).skuUpdate(any());
+        verify(distributionApi, never()).refreshSnapshot(any());
+    }
+
+    @Test
+    @DisplayName("SKU 并发消失时拒绝并跳过快照")
+    void shouldRejectWhenSkuDisappears() {
+        stubDownSpuWithSkus();
+        when(spuRepository.spuPurchasePriceEdit(any(), anyList())).thenReturn(1);
+        when(spuRepository.skuUpdate(any())).thenReturn(0);
+
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> spuDomain.updatePurchasePrice(command(item(SKU_ID_1, Money.of(12000L)))));
+
+        assertTrue(ex.equalsCode(SpuErrorCode.NOT_EXIST_OR_STATE_ERROR));
         verify(distributionApi, never()).refreshSnapshot(any());
     }
 

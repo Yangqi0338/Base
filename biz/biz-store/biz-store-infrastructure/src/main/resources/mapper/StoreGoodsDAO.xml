@@ -13,6 +13,7 @@
         store_id,
         state,
         sell_price,
+        supplier_price,
         channel_id,
         del_flag
     </sql>

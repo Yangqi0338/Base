@@ -27,6 +27,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
@@ -89,9 +90,19 @@ class SpuRepositoryPurchasePriceEditTest {
         assertEquals(12000L, saved.getSalePrice().getCent());
         assertEquals("supplier-A", saved.getExpand().getAccountName());
         assertNull(wrapperCaptor.getValue().getSqlSet(), "maxProfit 不落库, 不应生成额外 SET 片段");
+        assertThrows(NoSuchFieldException.class, () -> SpuDO.class.getDeclaredField("maxProfit"),
+                "SpuDO 不应映射 max_profit, 否则实体更新会意外落库");
 
-        String where = wrapperCaptor.getValue().getCustomSqlSegment().toLowerCase();
+        LambdaUpdateWrapper<SpuDO> wrapper = wrapperCaptor.getValue();
+        String where = wrapper.getCustomSqlSegment().toLowerCase();
         assertTrue(where.contains("channel_type"), "WHERE 应含商品类型条件, 实际: " + where);
         assertTrue(where.contains("state"), "WHERE 应含状态条件, 实际: " + where);
+        assertTrue(wrapper.getParamNameValuePairs().containsValue(SPU_ID), "WHERE 应绑定商品主键");
+        assertTrue(wrapper.getParamNameValuePairs().containsValue(SpuEnum.ChannelType.SELECTION),
+                "WHERE 应绑定 SELECTION");
+        assertTrue(wrapper.getParamNameValuePairs().containsValue(SpuEnum.State.PLATFORM_DOWN),
+                "WHERE 应绑定 PLATFORM_DOWN");
+        assertTrue(wrapper.getParamNameValuePairs().containsValue(SpuEnum.State.DOWN),
+                "WHERE 应绑定 DOWN");
     }
 }

@@ -118,8 +118,11 @@ public interface SpuRepository {
 
     /**
      * sku修改
+     *
+     * @param skuDTO 待更新 SKU
+     * @return 命中行数, 0 表示 SKU 已不存在
      */
-    void skuUpdate(SkuDTO skuDTO);
+    int skuUpdate(SkuDTO skuDTO);
 
     /**
      * sku保存

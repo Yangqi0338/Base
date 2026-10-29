@@ -361,6 +361,13 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         }
 
         if (stateChanged && StoreGoodsEnum.State.LISTED == goodsState) {
+            // 上架一次只允许单个 SPU/门店: 混合范围会绕开父行上架守卫与售价下限校验
+            Long parentSpuId = resolveSpuId(spuRow);
+            boolean mixedScope = dbRows.stream()
+                    .anyMatch(row -> !isSameListingScope(row, spuRow, parentSpuId));
+            if (mixedScope) {
+                throw invalidDistributionException();
+            }
             // 上架: 父行售价取本次提交内最小售价并刷新上架时间
             Money minSellPrice = distributions.stream()
                     .map(StoreGoodsDTO::getSellPrice)
@@ -474,6 +481,33 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     }
 
     /**
+     * 判断铺货行是否与本次上架的父行属于同一 SPU/门店
+     *
+     * <p>兼容旧数据 SKU 行 {@code spu_id} 为空、{@code goods_id} 指向父行主键或 SPU 主键的结构。</p>
+     *
+     * @param row         待判定铺货行
+     * @param spuRow      本次父行
+     * @param parentSpuId 父行商品主键
+     * @return 同范围返回 true
+     */
+    private static boolean isSameListingScope(StoreGoodsDTO row, StoreGoodsDTO spuRow, Long parentSpuId) {
+        if (!Objects.equals(row.getStoreId(), spuRow.getStoreId())) {
+            return false;
+        }
+        if (row == spuRow) {
+            return true;
+        }
+        if (row.getSpuId() != null) {
+            return Objects.equals(row.getSpuId(), parentSpuId);
+        }
+        if (StoreGoodsEnum.Type.SKU == row.getDataType()) {
+            return Objects.equals(row.getGoodsId(), spuRow.getId())
+                    || Objects.equals(row.getGoodsId(), parentSpuId);
+        }
+        return Objects.equals(row.getId(), spuRow.getId());
+    }
+
+    /**
      * 上架前校验售价不低于采购价
      *
      * <p>按渠道/门店/商品范围回查全部铺货行, 逐 SKU 比较 {@code sellPrice >= supplierPrice};
@@ -537,7 +571,8 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         Money sellPrice = row.getId() == null ? row.getSellPrice()
                 : submittedSellPrices.getOrDefault(row.getId(), row.getSellPrice());
         Money supplierPrice = row.getSupplierPrice();
-        ThrowsException.isTrue(Money.isNull(supplierPrice), BaseErrorCode.CUSTOM, "采购价缺失，无法上架");
+        ThrowsException.isTrue(Money.isNull(supplierPrice) || !supplierPrice.greaterThanZero(),
+                BaseErrorCode.CUSTOM, "采购价缺失或无效，无法上架");
         ThrowsException.isTrue(Money.isNull(sellPrice) || sellPrice.smallerThan(supplierPrice),
                 BaseErrorCode.CUSTOM, "销售价不能低于采购价");
     }

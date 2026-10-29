@@ -64,6 +64,10 @@ class StoreGoodsDomainImplListingPriceFloorTest {
 
     private static final Long SKU_ID_2 = 102L;
 
+    private static final Long OTHER_SPU_ID = 9002L;
+
+    private static final Long OTHER_STORE_ID = 3002L;
+
     @Mock
     private StoreGoodsRepository storeGoodsRepository;
 
@@ -140,6 +144,21 @@ class StoreGoodsDomainImplListingPriceFloorTest {
     }
 
     @Test
+    @DisplayName("采购价为 0 拒绝上架")
+    void shouldRejectZeroPurchasePrice() {
+        List<StoreGoodsDTO> rows = List.of(
+                row(SPU_ROW_ID, StoreGoodsEnum.Type.SPU, null, "100.00", "0"),
+                row(SKU_ROW_ID_1, StoreGoodsEnum.Type.SKU, SKU_ID_1, "100.00", "0"));
+        stubBatchRows(rows);
+
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> storeGoodsDomain.alterGoodsState(batchListingReq(SPU_ROW_ID, SKU_ROW_ID_1)));
+
+        assertTrue(ex.getMessage().contains("采购价缺失或无效"), ex.getMessage());
+        verify(storeGoodsRepository, never()).update(any(), any());
+    }
+
+    @Test
     @DisplayName("采购价缺失拒绝上架")
     void shouldRejectMissingPurchasePrice() {
         List<StoreGoodsDTO> rows = List.of(
@@ -152,6 +171,103 @@ class StoreGoodsDomainImplListingPriceFloorTest {
 
         assertTrue(ex.getMessage().contains("采购价缺失"), ex.getMessage());
         verify(storeGoodsRepository, never()).update(any(), any());
+    }
+
+    @Test
+    @DisplayName("范围回查到未提交 SKU 低于采购价也拒绝")
+    void shouldRejectScopeSkuBelowPurchaseNotSubmitted() {
+        StoreGoodsDTO parent = row(SPU_ROW_ID, StoreGoodsEnum.Type.SPU, null, "100.00", "80.00");
+        StoreGoodsDTO submittedSku = row(SKU_ROW_ID_1, StoreGoodsEnum.Type.SKU, SKU_ID_1, "100.00", "80.00");
+        StoreGoodsDTO hiddenSku = row(SKU_ROW_ID_2, StoreGoodsEnum.Type.SKU, SKU_ID_2, "70.00", "80.00");
+        when(storeGoodsRepository.queryDistributionsByIds(eq(CHANNEL_ID), anyList()))
+                .thenReturn(List.of(parent, submittedSku));
+        when(storeGoodsRepository.queryDistributionsList(any()))
+                .thenReturn(List.of(parent, submittedSku, hiddenSku));
+
+        BusinessException ex = assertThrows(BusinessException.class, () -> storeGoodsDomain.alterGoodsState(
+                batchListingReq(SPU_ROW_ID, SKU_ROW_ID_1)));
+
+        assertTrue(ex.getMessage().contains("销售价不能低于采购价"), ex.getMessage());
+        verify(storeGoodsRepository, never()).update(any(), any());
+    }
+
+    @Test
+    @DisplayName("改价并上架: 混入其他 SPU 拒绝")
+    void shouldRejectMixedSpuUpdateAgg() {
+        StoreGoodsDTO parent = row(SPU_ROW_ID, StoreGoodsEnum.Type.SPU, null, "100.00", "80.00");
+        StoreGoodsDTO sku = row(SKU_ROW_ID_1, StoreGoodsEnum.Type.SKU, SKU_ID_1, "100.00", "80.00");
+        StoreGoodsDTO otherSpuSku = row(SKU_ROW_ID_2, StoreGoodsEnum.Type.SKU, SKU_ID_2,
+                OTHER_SPU_ID, "100.00", "80.00");
+        List<StoreGoodsDTO> dbRows = List.of(parent, sku, otherSpuSku);
+        when(storeGoodsRepository.queryDistributionsByIds(eq(CHANNEL_ID), anyList())).thenReturn(dbRows);
+        when(storeGoodsRepository.queryDistributionsList(any())).thenReturn(dbRows);
+
+        StoreGoodsUpdateAggReq req = new StoreGoodsUpdateAggReq();
+        req.setChannelId(CHANNEL_ID);
+        req.setUpdateReqs(List.of(
+                listingUpdate(SPU_ROW_ID, "100.00"),
+                listingUpdate(SKU_ROW_ID_1, "100.00"),
+                listingUpdate(SKU_ROW_ID_2, "100.00")));
+
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> storeGoodsDomain.updateAgg(req));
+
+        assertTrue(ex.getMessage().contains("选品无效或错误的状态"), ex.getMessage());
+        verify(storeGoodsRepository, never()).batchUpdateStoreGoods(anyList());
+    }
+
+    @Test
+    @DisplayName("改价并上架: 混入门店拒绝")
+    void shouldRejectMixedStoreUpdateAgg() {
+        StoreGoodsDTO parent = row(SPU_ROW_ID, StoreGoodsEnum.Type.SPU, null, "100.00", "80.00");
+        StoreGoodsDTO otherStoreSku = row(SKU_ROW_ID_1, StoreGoodsEnum.Type.SKU, SKU_ID_1, "100.00", "80.00");
+        otherStoreSku.setStoreId(OTHER_STORE_ID);
+        when(storeGoodsRepository.queryDistributionsByIds(eq(CHANNEL_ID), anyList()))
+                .thenReturn(List.of(parent, otherStoreSku));
+        when(storeGoodsRepository.queryDistributionsList(any())).thenReturn(List.of(parent, otherStoreSku));
+
+        BusinessException ex = assertThrows(BusinessException.class, () -> storeGoodsDomain.updateAgg(
+                listingAggReq(SPU_ROW_ID, "100.00", SKU_ROW_ID_1, "100.00")));
+
+        assertTrue(ex.getMessage().contains("选品无效或错误的状态"), ex.getMessage());
+        verify(storeGoodsRepository, never()).batchUpdateStoreGoods(anyList());
+    }
+
+    @Test
+    @DisplayName("纯改价跨 SPU 保持原逻辑")
+    void shouldAllowMixedScopePurePriceUpdate() {
+        List<StoreGoodsDTO> dbRows = List.of(
+                row(SPU_ROW_ID, StoreGoodsEnum.Type.SPU, null, "100.00", "80.00"),
+                row(SKU_ROW_ID_1, StoreGoodsEnum.Type.SKU, SKU_ID_1, "100.00", "80.00"),
+                row(SKU_ROW_ID_2, StoreGoodsEnum.Type.SKU, SKU_ID_2, OTHER_SPU_ID, "100.00", "80.00"));
+        when(storeGoodsRepository.queryDistributionsByIds(eq(CHANNEL_ID), anyList())).thenReturn(dbRows);
+
+        StoreGoodsUpdateAggReq req = new StoreGoodsUpdateAggReq();
+        req.setChannelId(CHANNEL_ID);
+        req.setUpdateReqs(List.of(
+                purePriceUpdate(SPU_ROW_ID, "90.00"),
+                purePriceUpdate(SKU_ROW_ID_1, "90.00"),
+                purePriceUpdate(SKU_ROW_ID_2, "90.00")));
+
+        storeGoodsDomain.updateAgg(req);
+
+        verify(storeGoodsRepository).batchUpdateStoreGoods(anyList());
+    }
+
+    @Test
+    @DisplayName("旧数据 SKU 无 spuId 但 goodsId 指向 SPU 可通过范围判定")
+    void shouldAllowLegacySkuWithoutSpuId() {
+        StoreGoodsDTO parent = row(SPU_ROW_ID, StoreGoodsEnum.Type.SPU, null, "100.00", "80.00");
+        StoreGoodsDTO legacySku = row(SKU_ROW_ID_1, StoreGoodsEnum.Type.SKU, SKU_ID_1, "100.00", "80.00");
+        legacySku.setSpuId(null);
+        legacySku.setGoodsId(SPU_ID);
+        when(storeGoodsRepository.queryDistributionsByIds(eq(CHANNEL_ID), anyList()))
+                .thenReturn(List.of(parent, legacySku));
+        when(storeGoodsRepository.queryDistributionsList(any())).thenReturn(List.of(parent, legacySku));
+
+        storeGoodsDomain.updateAgg(listingAggReq(SPU_ROW_ID, "100.00", SKU_ROW_ID_1, "100.00"));
+
+        verify(storeGoodsRepository).batchUpdateStoreGoods(anyList());
     }
 
     @Test
@@ -282,17 +398,37 @@ class StoreGoodsDomainImplListingPriceFloorTest {
 
     private static StoreGoodsDTO row(Long id, StoreGoodsEnum.Type type, Long skuId,
                                      String sellPriceYuan, String purchasePriceYuan) {
+        return row(id, type, skuId, SPU_ID, sellPriceYuan, purchasePriceYuan);
+    }
+
+    private static StoreGoodsDTO row(Long id, StoreGoodsEnum.Type type, Long skuId, Long spuId,
+                                     String sellPriceYuan, String purchasePriceYuan) {
         StoreGoodsDTO row = new StoreGoodsDTO();
         row.setId(id);
         row.setDataType(type);
         row.setSkuId(skuId);
         row.setState(StoreGoodsEnum.State.UNLISTED);
-        row.setSpuId(SPU_ID);
-        row.setGoodsId(SPU_ID);
+        row.setSpuId(spuId);
+        row.setGoodsId(spuId);
         row.setChannelId(CHANNEL_ID);
         row.setStoreId(STORE_ID);
         row.setSellPrice(Money.of(sellPriceYuan));
         row.setSupplierPrice(purchasePriceYuan == null ? Money.nullVal() : Money.of(purchasePriceYuan));
         return row;
+    }
+
+    private static DistributionsUpdateReq listingUpdate(Long id, String sellPriceYuan) {
+        DistributionsUpdateReq item = new DistributionsUpdateReq();
+        item.setId(id);
+        item.setGoodsState(StoreGoodsEnum.State.LISTED);
+        item.setSellPrice(Money.of(sellPriceYuan));
+        return item;
+    }
+
+    private static DistributionsUpdateReq purePriceUpdate(Long id, String sellPriceYuan) {
+        DistributionsUpdateReq item = new DistributionsUpdateReq();
+        item.setId(id);
+        item.setSellPrice(Money.of(sellPriceYuan));
+        return item;
     }
 }

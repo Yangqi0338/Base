@@ -197,8 +197,8 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
     }
 
     @Override
-    public void skuUpdate(SkuDTO skuDTO) {
-        skuDAO.updateById(TransferUtils.transfer(skuDTO, SkuDO::new));
+    public int skuUpdate(SkuDTO skuDTO) {
+        return skuDAO.updateById(TransferUtils.transfer(skuDTO, SkuDO::new));
     }
 
     @Override
