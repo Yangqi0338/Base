@@ -31,6 +31,7 @@ import com.newzkl.platform.base.biz.account.model.res.SupplierRes;
 import com.newzkl.platform.base.biz.account.model.vo.AccountVO;
 import com.newzkl.platform.base.biz.account.model.vo.CompanyInfoVO;
 import com.newzkl.platform.base.biz.account.model.vo.SupplierAccountVO;
+import com.newzkl.platform.base.biz.account.model.vo.SupplierExt;
 import com.newzkl.platform.base.biz.account.model.vo.SupplierVO;
 import com.newzkl.platform.base.biz.account.model.assembler.identity.SupplierAssembler;
 import com.newzkl.platform.base.common.ddd.model.constant.SupplierErrorCode;
@@ -41,6 +42,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -149,6 +151,10 @@ public class SupplierClientDomainImpl implements SupplierClientDomain {
         item.setCompanyAreaCode(companyInfo.getCompanyAreaCode());
         item.setState(SupplierEnum.State.AUDITING);
         item.setAuditState(AuditEnum.State.AUDITING);
+        // 申请时间取本次提交时点, 与 createTime (记录创建时间) 区分; 重新提交时覆盖
+        SupplierExt ext = new SupplierExt();
+        ext.setApplyTime(LocalDateTime.now());
+        item.setExt(ext);
         // CAS 兜底并发重复提交: 仅当仍为 INIT 时落库, 行数为 0 说明已被另一请求推进
         // 同时清空上次拒绝原因, 避免重新提交成功后仍带旧驳回文案
         ThrowsException.isTrue(supplierRepository.supplierEditCas(item, SupplierEnum.State.INIT, true) == 0, SupplierErrorCode.AUDIT_STATE);

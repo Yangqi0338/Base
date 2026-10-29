@@ -28,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -104,8 +105,7 @@ public class RoleDomainImpl implements RoleDomain {
                 .stream().map(Long::valueOf).toList();
         vo.setAccountIds(accountIds);
         vo.setPermissionIds(permIds);
-//        vo.setAccountCount(accountIds.size());
-//        vo.setPermissionCount(permIds.size());
+        vo.setAccountCount(accountIds.size());
         return vo;
     }
 
@@ -115,10 +115,17 @@ public class RoleDomainImpl implements RoleDomain {
         query.setClient(client);
         Page<RoleDTO> page = roleRepository.page(query);
         Page<RoleRes> voPage = new Page<>(page.getCurrent(), page.getSize(), page.getTotal());
+        if (page.getRecords().isEmpty()) {
+            return voPage;
+        }
+        List<String> roleCodes = page.getRecords().stream().map(RoleDTO::getCode).toList();
+        // 本页角色一次取齐绑定关系再按角色汇总, 避免逐角色查询
+        Map<String, Long> accountCountMap = relationRepository
+                .listByTarget(client, PermissionEnum.RelationType.ACCOUNT_ROLE, roleCodes).stream()
+                .collect(Collectors.groupingBy(PermissionRelationDTO::getTarget, Collectors.counting()));
         List<RoleRes> records = page.getRecords().stream().map(d -> {
             RoleRes vo = TransferUtils.transfer(d, RoleRes::new);
-//            vo.setAccountCount(relationDomain.listSourceIds(client, PermissionEnum.RelationType.ACCOUNT_ROLE, d.getId()).size());
-//            vo.setPermissionCount(relationDomain.listTargetIds(client, PermissionEnum.RelationType.ROLE_PERMISSION, d.getId()).size());
+            vo.setAccountCount(accountCountMap.getOrDefault(d.getCode(), 0L).intValue());
             return vo;
         }).toList();
         voPage.setRecords(records);
