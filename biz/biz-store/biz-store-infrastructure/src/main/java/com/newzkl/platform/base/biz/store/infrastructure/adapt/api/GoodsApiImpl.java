@@ -58,10 +58,10 @@ public class GoodsApiImpl implements GoodsApi {
     }
 
     @Override
-    public List<Long> categoryIdListWithDescendants(Long categoryId) {
-        if (categoryId == null) {
+    public List<Long> categoryIdListWithDescendants(List<Long> categoryIdList) {
+        if (categoryIdList == null) {
             return List.of();
         }
-        return spuFacade.categoryIdListWithDescendants(CategoryIdRpcQuery.of(categoryId));
+        return spuFacade.categoryIdListWithDescendants(CategoryIdRpcQuery.of(categoryIdList));
     }
 }

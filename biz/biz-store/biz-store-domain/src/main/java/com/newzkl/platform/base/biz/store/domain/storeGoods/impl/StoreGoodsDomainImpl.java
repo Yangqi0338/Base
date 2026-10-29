@@ -545,9 +545,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     @Override
     public Page<StoreGoodsRes> queryDistributions(StoreGoodsQuery query) {
         query.setDataType(StoreGoodsEnum.Type.SPU);
-        if (!fillCategorySubtree(query.getCategoryId(), query::setSpuCategoryIdList)) {
-            return new Page<>(query.getPageNo(), query.getPageSize());
-        }
+        query.setCategoryIdList(fillCategorySubtree(query.getCategoryIdList()));
         // 集合已含入参分类自身, 保留单值等值条件会把结果再次收窄
         query.setCategoryId(null);
         Page<StoreGoodsDTO> page = storeGoodsRepository.page(query);
@@ -910,9 +908,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
 
     @Override
     public Page<DistributionRandomVO> randomSelectedGoodsPage(DistributionRandomPageQuery query) {
-        if (!fillCategorySubtree(query.getCategoryId(), query::setCategoryIdList)) {
-            return new Page<>(query.getPageNo(), query.getPageSize());
-        }
+        query.setCategoryIdList(fillCategorySubtree(query.getCategoryIdList()));
         // 集合已含入参分类自身, 保留单值等值条件会把结果再次收窄
         query.setCategoryId(null);
         Page<StoreGoodsDTO> page = storeGoodsRepository.randomSelectedGoodsPage(query);
@@ -940,19 +936,13 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
      * <p>铺货行只存 SPU 的叶子分类, 入参可能是任意层级, 故先展开分类子树再过滤</p>
      *
      * @param categoryId 分类主键, 可为空
-     * @param categoryIdListSetter 分类集合写入器
      * @return 未传分类或分类有匹配下级时为 true, 分类无匹配下级时为 false
      */
-    private boolean fillCategorySubtree(Long categoryId, Consumer<List<Long>> categoryIdListSetter) {
+    private List<Long> fillCategorySubtree(List<Long> categoryId) {
         if (categoryId == null) {
-            return true;
+            return null;
         }
-        List<Long> categoryIdList = goodsApi.categoryIdListWithDescendants(categoryId);
-        if (CollUtil.isEmpty(categoryIdList)) {
-            return false;
-        }
-        categoryIdListSetter.accept(categoryIdList);
-        return true;
+        return goodsApi.categoryIdListWithDescendants(categoryId);
     }
 
     @Override

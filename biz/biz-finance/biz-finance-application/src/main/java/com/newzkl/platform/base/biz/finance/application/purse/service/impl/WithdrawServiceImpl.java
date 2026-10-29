@@ -79,7 +79,9 @@ public class WithdrawServiceImpl implements WithdrawService {
         //4、提现 (dev 亦走真实汇付, 出款金额由 HuiFuMethod.decorateAmount 降为测试值, 真实金额随 remark 上报)
         HuiFuRollOutReq rollOutReq = buildRollOutReq(rollOutApplyVO);
         HuiFuRollOutRes rollOutRes = HuiFuMethod.rollOut(rollOutReq);
-        if (rollOutRes.isSuccess()) {
+        // 到账态只在 trans_stat=S 时回写: isSuccess 仅表达「请求已被汇付受理」,
+        // 00000100(处理中) 同样算受理成功, 单凭它置「已到账」会把未到账的提现单标成已到账
+        if (rollOutRes.isSuccess() && HuiFuMethod.TRANS_STAT_SUCCESS.equals(rollOutRes.getTransStat())) {
             withdrawDomain.alterRollOutTripartiteState(rollOutApplyVO.getId(),
                     CommonEnum.YesOrNo.YES.getCode(), rollOutRes.getTripartiteNo());
         }

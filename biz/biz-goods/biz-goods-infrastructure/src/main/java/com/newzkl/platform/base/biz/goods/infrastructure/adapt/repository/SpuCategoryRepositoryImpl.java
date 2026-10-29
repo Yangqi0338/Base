@@ -53,7 +53,7 @@ public class SpuCategoryRepositoryImpl
         }
         // 祖先路径以 "id," 结尾, 前缀匹配自身与全部下级, 不会误伤同前缀的兄弟分类
         BaseLambdaQueryWrapper<SpuCategoryDO> wrapper = new BaseLambdaQueryWrapper<SpuCategoryDO>()
-                .notEmptyLikeRight(SpuCategoryDO::getPidList, categoryId + ",");
+                .notEmptyLike(SpuCategoryDO::getPidList, categoryId + ",");
         return categoryDAO.selectList(wrapper).stream()
                 .map(SpuCategoryDO::getId)
                 .toList();

@@ -18,6 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -81,7 +82,16 @@ public class SpuProvider implements ISpuFacade {
 
     @Override
     public List<Long> categoryIdListWithDescendants(CategoryIdRpcQuery query) {
-        return spuDomain.categoryIdListWithDescendants(query.getCategoryId());
+        List<Long> result = new ArrayList<>();
+
+        for (Long categoryId : query.getCategoryIdList()) {
+            List<Long> longs = spuDomain.categoryIdListWithDescendants(categoryId);
+            if (CollUtil.isNotEmpty(longs)) {
+                result.add(categoryId);
+                result.addAll(longs);
+            }
+        }
+        return result;
     }
 
     private ApiSpuVO spuVO2SpuApiVO(SpuVO spuVO) {
