@@ -125,6 +125,11 @@ public class HuiFuMethod {
             req.setWx_data(wxData);
         }
         PayRes res = api.pay(req);
+        // 汇付以业务码表判定受理结果: 非成功码 (如 20000000 重复交易) 必须抛错,
+        // 否则失败响应会被当作成功继续往下走, 前端拿到「带单号的失败结果」误判为已下单
+        if (!res.isSuccess()) {
+            throw new PlatformException(res.getResp_code(), res.getResp_desc());
+        }
         // 转化业务类
         HuiFuPayRes huiFuPayRes = buildTradeRes(res, HuiFuPayRes.class);
         huiFuPayRes.setTradeType(request.getTradeType());

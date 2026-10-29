@@ -103,14 +103,10 @@ public class StoreGoodsQuery extends BizPageQuery {
     /**
      * 分类id
      */
-    private Long categoryId;
-    /**
-     * 分类id集合
-     *
-     * @ext 服务端按分类子树解析写入, 不参与报文解析
-     */
-    @JsonIgnore
-    private List<Long> spuCategoryIdList;
+    private List<Long> categoryIdList;
+    public void setCategoryId(Long categoryId){
+        this.categoryIdList = doWrapperList(categoryIdList, categoryId);
+    }
     /**
      * 是否推荐
      */

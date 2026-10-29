@@ -47,6 +47,17 @@ public interface PaymentDomain {
     void resetTripartiteTradeNo(String tradeNo, String tripartiteTradeNo);
 
     /**
+     * 回填支付凭证
+     *
+     * <p>首次拉起三方受理成功时写入, 供同一支付单重发时原样回放;
+     * 仅覆盖凭证列, 不刷新更新时间。</p>
+     *
+     * @param tradeNo 支付单号
+     * @param payInfo 凭证 JSON
+     */
+    void resetPayInfo(String tradeNo, String payInfo);
+
+    /**
      * 将支付单重置为待支付并刷新最后更新时间
      *
      * <p>重新拉起三方支付前调用, 使失败单的回调仍能按待支付状态命中,
@@ -80,13 +91,15 @@ public interface PaymentDomain {
     Page<PaymentVO> tradeOrderQuery(PaymentQuery query);
 
     /**
-     * 查询最后更新时间早于指定时刻的待支付支付单
+     * 查询已到取消时刻的待支付支付单
      *
-     * @param updateTimeBefore 最后更新时间上限
+     * <p>取消时刻取自支付单落库时预写的 {@code cancel_time}, 不由调用方传入时长。</p>
+     *
+     * @param cancelTimeBefore 取消时间上限 (当前时刻)
      * @param limit            单轮最大条数
      * @return 待支付支付单
      */
-    List<PaymentVO> listTimeoutPending(LocalDateTime updateTimeBefore, int limit);
+    List<PaymentVO> listTimeoutPending(LocalDateTime cancelTimeBefore, int limit);
 
     /**
      * 将待支付支付单关闭

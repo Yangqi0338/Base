@@ -44,6 +44,18 @@ public interface OrderPayRepository {
     void resetTripartiteTradeNo(String tradeNo, String tripartiteTradeNo);
 
     /**
+     * 回填支付凭证
+     *
+     * <p>首次拉起三方受理成功时写入, 供同一支付单重发时原样回放;
+     * 仅覆盖 {@code pay_info} 列, 不动状态与更新时间 —— 更新时间是超时关单的
+     * 历史计时依据, 写凭证不应续命。</p>
+     *
+     * @param tradeNo 支付单号
+     * @param payInfo 凭证 JSON
+     */
+    void resetPayInfo(String tradeNo, String payInfo);
+
+    /**
      * 将支付单重置为待支付
      *
      * @param tradeNo 支付单号
@@ -73,13 +85,16 @@ public interface OrderPayRepository {
     Page<PaymentVO> tradeOrderQuery(PaymentQuery query);
 
     /**
-     * 查询最后更新时间早于指定时刻的待支付支付单
+     * 查询已到取消时刻的待支付支付单
      *
-     * @param updateTimeBefore 最后更新时间上限
+     * <p>取消时刻取自支付单落库时预写的 {@code cancel_time}, 不由调用方传入时长;
+     * 历史单缺该值时不再命中, 依赖迁移回填。</p>
+     *
+     * @param cancelTimeBefore 取消时间上限 (当前时刻)
      * @param limit            单轮最大条数
      * @return 待支付支付单
      */
-    List<PaymentVO> listTimeoutPending(LocalDateTime updateTimeBefore, int limit);
+    List<PaymentVO> listTimeoutPending(LocalDateTime cancelTimeBefore, int limit);
 
     /**
      * 将待支付支付单关闭 (仅 PENDING -> CLOSED)

@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.account.infrastructure.entity;
 
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.newzkl.platform.base.biz.account.model.vo.CompanyInfoVO;
+import com.newzkl.platform.base.biz.account.model.vo.SupplierExt;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import com.newzkl.platform.base.common.ddd.facade.SettlementConfigVO;
@@ -90,6 +91,11 @@ public class SupplierDO extends BaseDO {
      * 入驻时间
      */
     private LocalDateTime inTime;
+    /**
+     * 扩展信息
+     */
+    @JsonSerializable
+    private SupplierExt ext;
 
     /* ------------------------- 冗余 ------------------------- */
     /**

@@ -74,6 +74,20 @@ public class OrderPayRepositoryImpl extends RepositorySupport implements OrderPa
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    public void resetPayInfo(String tradeNo, String payInfo) {
+        if (tradeNo == null || payInfo == null) {
+            return;
+        }
+        PaymentQuery query = new PaymentQuery();
+        query.setTradeNo(tradeNo);
+        // 只写凭证列: 不碰状态与 update_time, 避免把超时关单的计时基准续命
+        paymentDAO.update(null, paymentDAO.getLw(query)
+                .toUpdate()
+                .set(PaymentDO::getPayInfo, payInfo));
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
     public void resetPayPending(String tradeNo) {
         if (tradeNo == null) {
             return;
@@ -119,13 +133,14 @@ public class OrderPayRepositoryImpl extends RepositorySupport implements OrderPa
     }
 
     @Override
-    public List<PaymentVO> listTimeoutPending(LocalDateTime updateTimeBefore, int limit) {
+    public List<PaymentVO> listTimeoutPending(LocalDateTime cancelTimeBefore, int limit) {
         PaymentQuery query = new PaymentQuery();
         query.setPayState(PaymentEnum.PayState.PENDING);
+        // 用 le 而非 lt: 语义为「已到或已过取消时刻」; 缺 cancel_time 的历史单不命中, 依赖迁移回填
         Page<PaymentDO> page = paymentDAO.selectPage(new Page<>(1, Math.max(limit, 1)),
                 paymentDAO.getLw(query)
-                        .lt(PaymentDO::getUpdateTime, updateTimeBefore)
-                        .orderByAsc(PaymentDO::getUpdateTime));
+                        .le(PaymentDO::getCancelTime, cancelTimeBefore)
+                        .orderByAsc(PaymentDO::getCancelTime));
         return TransferUtils.transfers(page.getRecords(), PaymentVO.class);
     }
 

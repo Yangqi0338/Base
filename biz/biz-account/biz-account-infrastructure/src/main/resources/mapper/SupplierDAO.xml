@@ -58,11 +58,13 @@
         where id = #{id,jdbcType=BIGINT}
     </update>
 
-    <!-- company_info/period_set_config 为 JSON 列, 挂 JacksonTypeHandler 反序列化; 其余列 autoMapping 自动映射 -->
+    <!-- company_info/period_set_config/ext 为 JSON 列, 挂 JacksonTypeHandler 反序列化; 其余列 autoMapping 自动映射 -->
     <resultMap id="supplierAccountMap" type="com.newzkl.platform.base.biz.account.model.vo.SupplierAccountVO" autoMapping="true">
         <result column="company_info" property="companyInfo"
                 typeHandler="com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler"/>
         <result column="period_set_config" property="periodSetConfig"
+                typeHandler="com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler"/>
+        <result column="ext" property="ext"
                 typeHandler="com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler"/>
     </resultMap>
 

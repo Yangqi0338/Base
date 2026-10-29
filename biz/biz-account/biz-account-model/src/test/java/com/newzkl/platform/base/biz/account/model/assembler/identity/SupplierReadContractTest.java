@@ -3,11 +3,13 @@ package com.newzkl.platform.base.biz.account.model.assembler.identity;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.module.SimpleModule;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.newzkl.platform.base.biz.account.model.dto.SupplierDTO;
 import com.newzkl.platform.base.biz.account.model.res.SupplierAuditRes;
 import com.newzkl.platform.base.biz.account.model.res.SupplierRes;
 import com.newzkl.platform.base.biz.account.model.vo.CompanyInfoVO;
 import com.newzkl.platform.base.biz.account.model.vo.SupplierAccountVO;
+import com.newzkl.platform.base.biz.account.model.vo.SupplierExt;
 import com.newzkl.platform.base.biz.account.model.vo.SupplierVO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
@@ -23,6 +25,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -124,6 +127,9 @@ class SupplierReadContractTest {
         CompanyInfoVO companyInfo = new CompanyInfoVO();
         companyInfo.setCompanyName("杭州某某科技有限公司");
 
+        SupplierExt ext = new SupplierExt();
+        ext.setApplyTime(LocalDateTime.of(2026, 10, 29, 10, 30));
+
         SupplierAccountVO vo = new SupplierAccountVO();
         vo.setId(1001L);
         vo.setUsername("13800000000");
@@ -132,6 +138,7 @@ class SupplierReadContractTest {
         vo.setAuditState(AuditEnum.State.AUDITING);
         vo.setCompanyInfo(companyInfo);
         vo.setIndustryIdList("11,12");
+        vo.setExt(ext);
 
         SupplierAuditRes res = assembler.accountVO2AuditRes(vo);
 
@@ -143,6 +150,7 @@ class SupplierReadContractTest {
         assertEquals(AuditEnum.State.AUDITING, res.getAuditState());
         assertSame(companyInfo, res.getCompanyInfo());
         assertEquals("11,12", res.getIndustryIdList());
+        assertSame(ext, res.getExt());
     }
 
     @Test
@@ -151,6 +159,9 @@ class SupplierReadContractTest {
         CompanyInfoVO companyInfo = new CompanyInfoVO();
         companyInfo.setCompanyName("杭州某某科技有限公司");
         companyInfo.setCompanyBody("大陆企业");
+
+        SupplierExt ext = new SupplierExt();
+        ext.setApplyTime(LocalDateTime.of(2026, 10, 29, 10, 30));
 
         SupplierVO vo = new SupplierVO();
         vo.setId(1001L);
@@ -161,6 +172,7 @@ class SupplierReadContractTest {
         vo.setIndustryIdList("11,12");
         vo.setPromisePayAuditState(AuditEnum.State.FAIL);
         vo.setPeriodSetState(CommonEnum.YesOrNo.NO);
+        vo.setExt(ext);
 
         SupplierAuditRes res = assembler.vo2AuditRes(vo);
 
@@ -172,6 +184,7 @@ class SupplierReadContractTest {
         assertEquals("11,12", res.getIndustryIdList());
         assertEquals(AuditEnum.State.FAIL, res.getPromisePayAuditState());
         assertEquals(CommonEnum.YesOrNo.NO, res.getPeriodSetState());
+        assertSame(ext, res.getExt());
     }
 
     @Test
@@ -210,5 +223,25 @@ class SupplierReadContractTest {
         // 企业区域编码随 companyInfo JSON 透传, 写侧据此落 supplier.company_area_code
         assertEquals("330106", node.get("companyInfo").get("companyAreaCode").asText());
         assertNotNull(node.get("companyInfo").get("manageIndustryIdList"));
+    }
+
+    @Test
+    @DisplayName("审核出参 JSON: ext 内申请时间平展为顶层 applyTime")
+    void jsonContract_shouldUnwrapApplyTimeFromExt() throws Exception {
+        SupplierExt ext = new SupplierExt();
+        ext.setApplyTime(LocalDateTime.of(2026, 10, 29, 10, 30));
+
+        SupplierAuditRes res = new SupplierAuditRes();
+        res.setId(1001L);
+        res.setExt(ext);
+
+        ObjectMapper mapper = new ObjectMapper();
+        mapper.registerModule(new JavaTimeModule());
+        JsonNode node = mapper.readTree(mapper.writeValueAsString(res));
+
+        // 出参契约是扁平键, 前端直接读 applyTime, 不读 ext.applyTime
+        assertFalse(node.has("ext"));
+        assertNotNull(node.get("applyTime"));
+        assertFalse(node.get("applyTime").isNull());
     }
 }

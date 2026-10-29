@@ -1,10 +1,12 @@
 package com.newzkl.platform.base.biz.finance.domain.pay.service.impl;
 
 
+import cn.hutool.core.lang.Opt;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.finance.domain.adapt.repository.OrderPayRepository;
+import com.newzkl.platform.base.biz.finance.domain.config.PaymentProperties;
 import com.newzkl.platform.base.biz.finance.domain.pay.service.PaymentDomain;
 import com.newzkl.platform.base.biz.finance.model.assembler.PaymentAssembler;
 import com.newzkl.platform.base.common.ddd.facade.OrderPayReq;
@@ -29,6 +31,7 @@ public class PaymentDomainImpl implements PaymentDomain {
 
     private final OrderPayRepository orderPayRepository;
     private final PaymentAssembler assembler;
+    private final PaymentProperties paymentProperties;
 
     @Override
     public String saveOrderPayRecord(OrderPayReq req, List<OrderPayeeInfoVO> orderPayeeInfos) {
@@ -38,7 +41,21 @@ public class PaymentDomainImpl implements PaymentDomain {
             jsonObj.set("value", paymentVO.getOrderInfo());
             paymentVO.setOrderInfo(JSONUtil.toJsonStr(jsonObj));
         }
+        // 预写取消时刻: 创建时间 + 配置 TTL, 超时关单与凭证有效期共用; 策略留 domain, infra 只负责持久化
+        paymentVO.setCancelTime(LocalDateTime.now().plusMinutes(cancelMinutes()));
         return orderPayRepository.saveOrderPayRecord(paymentVO, orderPayeeInfos);
+    }
+
+    /**
+     * 取有效的取消时长 (分钟)
+     *
+     * <p>脏配置不得让支付单失去关闭时机, 非正数一律回退默认 60 分钟。</p>
+     *
+     * @return 取消时长分钟数, 恒为正
+     */
+    private long cancelMinutes() {
+        Long configured = paymentProperties.getCancelMinutes();
+        return Opt.ofNullable(configured).filter(minutes -> minutes > 0).orElse(60L);
     }
 
     @Override
@@ -49,6 +66,11 @@ public class PaymentDomainImpl implements PaymentDomain {
     @Override
     public void resetTripartiteTradeNo(String tradeNo, String tripartiteTradeNo) {
         orderPayRepository.resetTripartiteTradeNo(tradeNo, tripartiteTradeNo);
+    }
+
+    @Override
+    public void resetPayInfo(String tradeNo, String payInfo) {
+        orderPayRepository.resetPayInfo(tradeNo, payInfo);
     }
 
     @Override
@@ -72,8 +94,8 @@ public class PaymentDomainImpl implements PaymentDomain {
     }
 
     @Override
-    public List<PaymentVO> listTimeoutPending(LocalDateTime updateTimeBefore, int limit) {
-        return orderPayRepository.listTimeoutPending(updateTimeBefore, limit);
+    public List<PaymentVO> listTimeoutPending(LocalDateTime cancelTimeBefore, int limit) {
+        return orderPayRepository.listTimeoutPending(cancelTimeBefore, limit);
     }
 
     @Override

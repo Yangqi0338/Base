@@ -27,6 +27,9 @@ public class RoleRes extends BaseRes {
     /** 排序 */
     private Integer sort;
 
+    /** 绑定账号数 */
+    private Integer accountCount;
+
     /**
      * 绑定账号ID列表
      * @ext 详情查时填

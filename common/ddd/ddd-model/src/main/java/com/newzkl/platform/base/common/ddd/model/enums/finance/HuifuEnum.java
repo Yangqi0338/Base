@@ -278,13 +278,21 @@ public class HuifuEnum implements Serializable {
         private final String message;
 
         /**
-         * 判断是否为成功码
+         * 判断请求是否被受理成功
+         *
+         * <p>受理成功码有两个: {@code 00000000}(处理成功) 与 {@code 00000100}(交易正在处理中)。
+         * 后者并非失败 —— 它表示请求已被受理、业务结果待定, 实际终态由 {@code trans_stat} 表达。
+         * 典型: jspay 正常下单返回 {@code resp_code=00000100, resp_desc=下单成功, trans_stat=P},
+         * 若只认 {@code 00000000} 会把一次正常下单判为失败。</p>
+         *
+         * <p>注意本方法只回答「请求是否被受理」, 不回答「交易是否成功」;
+         * 资金是否真正到账仍须判 {@code trans_stat == S}。</p>
          *
          * @param code 返回码
-         * @return true/false
+         * @return true 表示已受理
          */
         public static boolean isSuccess(String code) {
-            return SUCCESS.getCode().equals(code);
+            return SUCCESS.getCode().equals(code) || PROCESSING.getCode().equals(code);
         }
     }
 

@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.goods.infrastructure.adapt.repository;
+import cn.hutool.core.util.StrUtil;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
@@ -51,9 +52,16 @@ public class SpuCategoryRepositoryImpl
         if (categoryId == null) {
             return List.of();
         }
-        // 祖先路径以 "id," 结尾, 前缀匹配自身与全部下级, 不会误伤同前缀的兄弟分类
-        BaseLambdaQueryWrapper<SpuCategoryDO> wrapper = new BaseLambdaQueryWrapper<SpuCategoryDO>()
-                .notEmptyLikeRight(SpuCategoryDO::getPidList, categoryId + ",");
+        SpuCategoryDO category = categoryDAO.selectById(categoryId);
+        if (category == null) {
+            return List.of();
+        }
+        // 祖先链不含自身: 后代以 "父链+自身id," 开头, 自身需单独并入
+        String subtreePath = StrUtil.blankToDefault(category.getPidList(), "") + categoryId + ",";
+        BaseLambdaQueryWrapper<SpuCategoryDO> wrapper = new BaseLambdaQueryWrapper<>();
+        wrapper.and(w -> w.eq(SpuCategoryDO::getId, categoryId)
+                .or()
+                .likeRight(SpuCategoryDO::getPidList, subtreePath));
         return categoryDAO.selectList(wrapper).stream()
                 .map(SpuCategoryDO::getId)
                 .toList();

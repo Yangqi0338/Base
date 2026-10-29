@@ -1,7 +1,6 @@
 package com.newzkl.platform.base.biz.goods.infrastructure.dao;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 
-import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.infrastructure.entity.SpuCategoryDO;
@@ -23,7 +22,7 @@ public interface SpuCategoryDAO extends BaseMapper<SpuCategoryDO> {
     default BaseLambdaQueryWrapper<SpuCategoryDO> getLw(SpuCategoryQuery query) {
         return new BaseLambdaQueryWrapper<SpuCategoryDO>()
                 .notEmptyIn(SpuCategoryDO::getId, query.getIdList())
-                .likeList(SpuCategoryDO::getPid, CollUtil.map(query.getPidList(), id -> id + ",", true))
+                .notEmptyIn(SpuCategoryDO::getPid, query.getPidList())
                 .notEmptyEq(SpuCategoryDO::getPid, query.getPid())
                 .notEmptyLike(SpuCategoryDO::getName, query.getName())
                 .notEmptyEq(SpuCategoryDO::getName, query.getNameEq())
