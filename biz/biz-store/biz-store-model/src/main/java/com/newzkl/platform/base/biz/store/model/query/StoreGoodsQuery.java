@@ -108,13 +108,6 @@ public class StoreGoodsQuery extends BizPageQuery {
         this.categoryIdList = doWrapperList(categoryIdList, categoryId);
     }
     /**
-     * 分类id集合
-     *
-     * @ext 服务端按分类子树解析写入, 不参与报文解析
-     */
-    @JsonIgnore
-    private List<Long> spuCategoryIdList;
-    /**
      * 是否推荐
      */
     private CommonEnum.YesOrNo isRecommended;

@@ -546,8 +546,6 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     public Page<StoreGoodsRes> queryDistributions(StoreGoodsQuery query) {
         query.setDataType(StoreGoodsEnum.Type.SPU);
         query.setCategoryIdList(fillCategorySubtree(query.getCategoryIdList()));
-        // 集合已含入参分类自身, 保留单值等值条件会把结果再次收窄
-        query.setCategoryId(null);
         Page<StoreGoodsDTO> page = storeGoodsRepository.page(query);
 
         // StoreName和skuIds
@@ -909,8 +907,6 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     @Override
     public Page<DistributionRandomVO> randomSelectedGoodsPage(DistributionRandomPageQuery query) {
         query.setCategoryIdList(fillCategorySubtree(query.getCategoryIdList()));
-        // 集合已含入参分类自身, 保留单值等值条件会把结果再次收窄
-        query.setCategoryId(null);
         Page<StoreGoodsDTO> page = storeGoodsRepository.randomSelectedGoodsPage(query);
         List<Long> storeIds = page.getRecords().stream()
                 .map(StoreGoodsDTO::getStoreId)
