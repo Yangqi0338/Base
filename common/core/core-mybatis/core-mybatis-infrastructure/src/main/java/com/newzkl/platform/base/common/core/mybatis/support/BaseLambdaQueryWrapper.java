@@ -223,11 +223,22 @@ public class BaseLambdaQueryWrapper<T> extends LambdaQueryWrapper<T> {
         return doBetween(column, CollUtil.getFirst(dateList), CollUtil.getLast(dateList));
     }
 
+    /**
+     * 按查询对象的排序项追加排序
+     *
+     * <p>与 XML 中直接拼 {@code ${query.sortSQL}} 同口径: 排序项由 QuerySupport
+     * 统一解析, 此处只逐项落到 orderBy, 不再解析 SQL 字符串。</p>
+     *
+     * @param querySupport 查询对象
+     * @return 查询包装器
+     */
     public BaseQueryWrapper<T> orderBy(QuerySupport querySupport) {
         BaseQueryWrapper<T> queryWrapper = this.unwrap();
-        querySupport.doSortHandle((field, mode) -> {
-            queryWrapper.orderBy(StrUtil.isNotBlank(field), "ASC".equalsIgnoreCase(mode), field);
-        });
+        for (QuerySupport.SortItem item : querySupport.getSortItems()) {
+            if (item != null) {
+                queryWrapper.orderBy(StrUtil.isNotBlank(item.field()), "ASC".equalsIgnoreCase(item.mode()), item.field());
+            }
+        }
         return queryWrapper;
     }
 

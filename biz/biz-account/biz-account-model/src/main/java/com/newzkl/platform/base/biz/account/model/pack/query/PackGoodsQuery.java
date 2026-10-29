@@ -1,12 +1,13 @@
 package com.newzkl.platform.base.biz.account.model.pack.query;
 
-import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
-import com.newzkl.platform.base.common.ddd.model.query.PageQuery;
+import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 
 import java.util.List;
 
@@ -51,11 +52,20 @@ public class PackGoodsQuery extends BizPageQuery {
     private Boolean isInit;
 
     /**
-     * 构造：未传排序字段时默认按 update_time 倒序
+     * 排序字段
      */
-    public PackGoodsQuery() {
-        if (CollUtil.isEmpty(super.getSortField())) {
-            super.addDescSortField("update_time");
-        }
+    @AllArgsConstructor
+    @Getter
+    public enum SortField implements QuerySupport.SortField {
+        /**
+         * 默认排序: update_time 倒序
+         */
+        DEFAULT(-1, "update_time"),
+        ;
+
+        /** 排序编码 */
+        private final Integer code;
+        /** 排序字段 */
+        private final String field;
     }
 }

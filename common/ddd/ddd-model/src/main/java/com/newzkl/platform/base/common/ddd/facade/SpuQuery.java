@@ -12,7 +12,6 @@ import lombok.EqualsAndHashCode;
 import lombok.Getter;
 
 import java.io.Serializable;
-import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -132,13 +131,8 @@ public class SpuQuery extends BizPageQuery implements Serializable {
     @AllArgsConstructor
     @Getter
     public enum SpuSortType implements SortField {
-        /** 默认 */
-        DEFAULT(1, "id"),
         /**
          * 销量 (真实值, 不含虚拟销量)
-         *
-         * <p>查询/排序统一按真实销量; 虚拟销量仅在出参
-         * {@code SpuVO.getSellNum()} 相加, 不参与排序。</p>
          */
         SALE_NUM(2, "sell_num"),
         /** 供应商价格 */
@@ -146,14 +140,7 @@ public class SpuQuery extends BizPageQuery implements Serializable {
         /** 利润 */
         PROFIT(4, "(unit_price - sale_price)"),
         ;
-
         private final Integer code;
         private final String field;
-
-        @Override
-        public String getField(Integer code) {
-            return Arrays.stream(SpuSortType.values()).filter(item -> item.getCode().equals(code)).findFirst()
-                    .map(SpuSortType::getField).orElse(null);
-        }
     }
 }

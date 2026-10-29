@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.user.model.relation.query;
 
-import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.query.PageQuery;
 import lombok.Data;
@@ -41,13 +40,4 @@ public class UserCollectionQuery extends PageQuery {
      * @ext 为空时不追加该条件
      */
     private CommonEnum.YesOrNo isValid;
-
-    /**
-     * 构造：未传排序字段时默认按 create_time 倒序
-     */
-    public UserCollectionQuery() {
-        if (CollUtil.isEmpty(super.getSortField())) {
-            super.addDescSortField("create_time");
-        }
-    }
 }

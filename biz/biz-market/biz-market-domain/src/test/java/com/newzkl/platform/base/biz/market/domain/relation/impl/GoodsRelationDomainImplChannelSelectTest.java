@@ -334,7 +334,8 @@ class GoodsRelationDomainImplChannelSelectTest {
 
             ArgumentCaptor<SpuQuery> spuCaptor = ArgumentCaptor.forClass(SpuQuery.class);
             verify(goodsApi).spuPage(spuCaptor.capture());
-            assertEquals(List.of("supply_price"), spuCaptor.getValue().getSortField());
+            assertEquals(List.of("3"), spuCaptor.getValue().getSortField());
+            assertEquals("supply_price", spuCaptor.getValue().getSortItems().get(0).field());
             assertEquals(List.of("ASC"), spuCaptor.getValue().getSortMode());
         }
     }

@@ -10,7 +10,6 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 
-import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -119,7 +118,6 @@ public class StoreGoodsQuery extends BizPageQuery {
     @AllArgsConstructor
     @Getter
     public enum StoreGoodsSort implements SortField {
-        DEFAULT(0, "id"),
         UP_TIME(1, "(up_time IS NULL, up_time)"),
         SELL_AMOUNT(2, "(sell_num * sell_price)"),
         SELL_NUM(3, "sell_num"),
@@ -127,12 +125,6 @@ public class StoreGoodsQuery extends BizPageQuery {
 
         private final Integer code;
         private final String field;
-
-        @Override
-        public String getField(Integer code) {
-            return Arrays.stream(values()).filter(it-> it.getCode().equals(code)).findFirst()
-                    .map(StoreGoodsSort::getField).orElse(null);
-        }
     }
 
 }

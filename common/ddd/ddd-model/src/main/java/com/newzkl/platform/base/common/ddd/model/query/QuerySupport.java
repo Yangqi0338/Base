@@ -8,6 +8,7 @@ import cn.hutool.core.text.StrJoiner;
 import cn.hutool.core.util.*;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
+import lombok.extern.slf4j.Slf4j;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -20,6 +21,7 @@ import java.util.function.Function;
  * @author god
  */
 @Data
+@Slf4j
 public class QuerySupport {
     /**
      * 排序字段
@@ -49,27 +51,6 @@ public class QuerySupport {
     private Integer limit;
 
     /**
-     * 根据内部枚举类和编码获取真实排序字段名
-     *
-     * @param <E>      枚举类型（必须实现SortField）
-     * @param innerClz 内部枚举类
-     * @param code     排序字段编码
-     * @return 真实字段名，无匹配返回编码字符串
-     */
-    private static <E extends Enum<E> & SortField> String getRealFieldByCode(Class<?> innerClz, Integer code) {
-        Class<E> clazz = (Class<E>) innerClz;
-        SortField instance = EnumUtil.getBy(clazz, (enumInstance) -> {
-            if (enumInstance != null) {
-                String field = enumInstance.getField(code);
-                // 找到匹配的field
-                return field != null;
-            }
-            return false;
-        });
-        return Opt.ofNullable(instance).map(it -> it.getField(code)).orElse(code + "");
-    }
-
-    /**
      * 初始化默认排序字段
      * @ext 当sortField为空时才设置
      * @param field  排序字段名
@@ -96,31 +77,7 @@ public class QuerySupport {
         if (this.sortField == null) {
             this.sortField = CollUtil.newArrayList();
         }
-        sortField.forEach(this::doAddSortField);
-    }
-
-    /**
-     * 内部方法：将单个排序字段添加到列表
-     * @ext 自动解析枚举编码
-     * @param field 排序字段名或枚举编码
-     */
-    private void doAddSortField(String field) {
-        if (StrUtil.isBlank(field)) return;
-        if (NumberUtil.isNumber(field)) {
-            try {
-                Class<?> subClass = this.getClass();
-                // 1. 遍历子类的所有内部类（包括私有）
-                Class<?>[] innerClasses = subClass.getDeclaredClasses();
-                for (Class<?> innerClz : innerClasses) {
-                    // 2. 筛选条件：①是枚举类型 ②实现SortField
-                    if (innerClz.isEnum() && SortField.class.isAssignableFrom(innerClz)) {
-                        field = getRealFieldByCode(innerClz, NumberUtil.parseInt(field));
-                    }
-                }
-            } catch (Exception ignored) {
-            }
-        }
-        sortField.add(field);
+        this.sortField.addAll(sortField);
     }
 
     /**
@@ -236,26 +193,105 @@ public class QuerySupport {
         }
     }
 
-    public String getSortSQL() {
-        StrJoiner sortSQL = new StrJoiner(",", "order by ", "");
-        sortSQL.setEmptyResult("");
+    /**
+     * 构建排序项列表
+     *
+     * <p>无 sortField 时: 查询内部 SortField 枚举声明了 -1 默认字段则用之,
+     * 否则固定 id DESC。显式 sortField 时逐个解析数字编码, 方向优先取
+     * {@link SortField#getMode()}, 为空再取 sortMode 同下标值。</p>
+     *
+     * @return 排序项; 分组/聚合查询无显式排序时返回空列表
+     */
+    public List<SortItem> getSortItems() {
+        List<SortItem> items = new ArrayList<>();
+        List<String> fieldList = sortField;
+        List<String> modeList = sortMode;
 
-        doSortHandle((field, mode) -> sortSQL.append(field + " " + mode));
+        if (CollUtil.isEmpty(fieldList)) {
+            if (CollUtil.isNotEmpty(groupField) || hasAggregateField()) {
+                return items;
+            }
+            SortField defaultSortField = findSortFieldEnumByCode(getClass(), -1);
+            String defaultField = "id";
+            String defaultMode = null;
+            if (defaultSortField != null) {
+                defaultField = defaultSortField.getField();
+                // -1 是默认排序约定, 配置为空属技术错误, 直接暴露而非静默丢排序
+                if (StrUtil.isBlank(defaultField)) {
+                    throw new IllegalStateException("排序枚举 code=-1 未配置 field: " + getClass().getName());
+                }
+                defaultMode = defaultSortField.getMode();
+            }
+
+            fieldList = StrUtil.split(defaultField, ',');
+            modeList = StrUtil.split(defaultMode == null ? "DESC" : defaultMode, ',');
+        }
+
+        String currentMode = null;
+        for (int i = 0; i < fieldList.size(); i++) {
+            String rawField = fieldList.get(i);
+            String field = rawField;
+            String mode = CollUtil.get(modeList, i);
+            if (NumberUtil.isNumber(rawField)) {
+                Integer code = NumberUtil.parseInt(rawField);
+                SortField sortFieldEnum = findSortFieldEnumByCode(getClass(), code);
+                if (sortFieldEnum == null) {
+                    log.warn("排序码未命中查询内部 SortField 枚举, 已跳过: query={}, code={}",
+                            getClass().getName(), rawField);
+                    continue;
+                }
+                field = sortFieldEnum.getField();
+                String enumMode = sortFieldEnum.getMode();
+                if (StrUtil.isNotBlank(enumMode)) {
+                    mode = enumMode;
+                }
+            }
+            if (StrUtil.isBlank(field)) {
+                continue;
+            }
+            if (StrUtil.isNotBlank(mode)) {
+                currentMode = mode;
+            }
+            items.add(new SortItem(field.trim(), currentMode == null ? "DESC" : currentMode));
+        }
+        return items;
+    }
+
+    /**
+     * 构建排序 SQL
+     *
+     * @return 形如 {@code order by xxx ASC,id DESC}; 无排序时返回空串
+     */
+    public String getSortSQL() {
+        List<SortItem> items = getSortItems();
+        if (CollUtil.isEmpty(items)) {
+            return "";
+        }
+        StrJoiner sortSQL = new StrJoiner(",", "order by ", "");
+        items.forEach(item -> sortSQL.append(item.field() + " " + item.mode()));
         return sortSQL.toString();
     }
 
-    public void doSortHandle(BiConsumer<String, String> consumer) {
-        String sortFiledMode = "ASC";
-        if (CollUtil.isNotEmpty(sortField)) {
-            for (int i = 0; i < sortField.size(); i++) {
-                String field = sortField.get(i);
-                String mode = CollUtil.get(sortMode, i);
-                if (mode != null) {
-                    sortFiledMode = mode;
-                }
-                consumer.accept(field, sortFiledMode);
-            }
+    /**
+     * 排序项
+     *
+     * @param field 排序字段
+     * @param mode  排序方向
+     */
+    public record SortItem(String field, String mode) {
+    }
+
+    /**
+     * 是否包含聚合字段
+     *
+     * @return true 表示存在 SUM/COUNT/AVG/MAX/MIN 字段
+     */
+    private boolean hasAggregateField() {
+        if (CollUtil.isEmpty(field)) {
+            return false;
         }
+        return field.stream().anyMatch(item -> StrUtil.containsAnyIgnoreCase(item,
+                "SUM(", "COUNT(", "AVG(", "MAX(", "MIN("));
     }
 
     public String getGroupSQL() {
@@ -377,9 +413,42 @@ public class QuerySupport {
         return betweenSQL;
     }
 
+    /**
+     * 查找查询类内部声明了指定编码的排序枚举常量
+     *
+     * @param clazz 查询类
+     * @param code  排序编码
+     * @return 匹配的排序枚举常量; 未声明时返回 null
+     */
+    private SortField findSortFieldEnumByCode(Class<?> clazz, Integer code) {
+        if (clazz == null) {
+            return null;
+        }
+        for (Class<?> innerClass : clazz.getDeclaredClasses()) {
+            if (!innerClass.isEnum() || !SortField.class.isAssignableFrom(innerClass)) {
+                continue;
+            }
+            for (Object constant : innerClass.getEnumConstants()) {
+                SortField sortFieldEnum = (SortField) constant;
+                if (sortFieldEnum.getCode() != null && sortFieldEnum.getCode().equals(code)) {
+                    return sortFieldEnum;
+                }
+            }
+        }
+        return null;
+    }
+
     public interface SortField {
-        String getField(Integer code);
-        String getMode(Integer code);
+        String getField();
+        Integer getCode();
+
+        /**
+         * 按编码取排序方向
+         * @return ASC / DESC; 返回 null 时使用 Query 的 sortMode 同下标值
+         */
+        default String getMode() {
+            return null;
+        }
     }
 
     /* -------------- 以下为工具方法 -------------- */

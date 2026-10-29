@@ -9,7 +9,6 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 
-import java.util.Arrays;
 
 /**
  * 三方提现记录查询
@@ -37,24 +36,5 @@ public class TripartiteWithdrawRecordQuery extends BizPageQuery {
      */
     @JsonIgnore
     private AuditEnum.WithdrawSate state;
-
-    @AllArgsConstructor
-    @Getter
-    public enum SortType implements SortField {
-        /**
-         * 默认
-         */
-        DEFAULT(0, "id"),
-        ;
-
-        private final Integer code;
-        private final String field;
-
-        @Override
-        public String getField(Integer code) {
-            return Arrays.stream(SortType.values()).filter(item -> item.getCode().equals(code)).findFirst()
-                    .map(SortType::getField).orElse(null);
-        }
-    }
 
 }
