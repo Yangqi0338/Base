@@ -32,6 +32,7 @@ public interface AiModelSceneDAO extends BaseMapper<AiModelSceneDO> {
         if (Boolean.TRUE.equals(query.getOrderByIdAsc())) {
             wrapper.orderByAsc(AiModelSceneDO::getId);
         }
+        wrapper.orderBy(query);
         return wrapper;
     }
 }

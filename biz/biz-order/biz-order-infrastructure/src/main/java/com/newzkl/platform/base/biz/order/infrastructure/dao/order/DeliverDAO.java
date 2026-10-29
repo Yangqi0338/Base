@@ -17,7 +17,9 @@ import org.springframework.stereotype.Repository;
 public interface DeliverDAO extends BaseMapper<DeliverDO> {
 
     default BaseLambdaQueryWrapper<DeliverDO> getLw(DeliverQuery deliverQuery) {
-        return new BaseLambdaQueryWrapper<DeliverDO>()
+        BaseLambdaQueryWrapper<DeliverDO> wrapper = new BaseLambdaQueryWrapper<DeliverDO>()
                 .notEmptyIn(DeliverDO::getOrderNo, deliverQuery.getOrderNoList());
+        wrapper.orderBy(deliverQuery);
+        return wrapper;
     }
 }

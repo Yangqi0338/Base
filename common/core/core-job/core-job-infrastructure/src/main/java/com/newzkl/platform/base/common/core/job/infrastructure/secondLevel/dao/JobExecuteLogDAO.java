@@ -48,6 +48,7 @@ public interface JobExecuteLogDAO extends BaseMapper<ExecuteLogDO> {
         lw.le(query.getCreateTimeEnd() != null, ExecuteLogDO::getCreateTime, query.getCreateTimeEnd());
         lw.orderByAsc(ExecuteLogDO::getScheduledDate)
           .orderByAsc(ExecuteLogDO::getScheduledTime);
+        lw.orderBy(query);
         return lw;
     }
 

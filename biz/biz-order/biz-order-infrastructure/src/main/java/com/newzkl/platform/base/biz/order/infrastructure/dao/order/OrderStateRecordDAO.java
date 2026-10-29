@@ -17,9 +17,11 @@ import org.apache.ibatis.annotations.Mapper;
 public interface OrderStateRecordDAO extends BaseMapper<OrderStateRecordDO> {
 
     default BaseLambdaQueryWrapper<OrderStateRecordDO> getLw(OrderStateRecordQuery query){
-        return new BaseLambdaQueryWrapper<OrderStateRecordDO>()
+        BaseLambdaQueryWrapper<OrderStateRecordDO> wrapper = new BaseLambdaQueryWrapper<OrderStateRecordDO>()
                 .notEmptyEq(OrderStateRecordDO::getOrderNo,query.getOrderNo())
                 ;
+        wrapper.orderBy(query);
+        return wrapper;
     }
 
 }

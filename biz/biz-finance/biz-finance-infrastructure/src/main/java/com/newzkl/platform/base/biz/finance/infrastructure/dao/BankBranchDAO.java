@@ -17,11 +17,13 @@ import org.apache.ibatis.annotations.Mapper;
 public interface BankBranchDAO extends BaseMapper<BankBranchDO> {
 
     default BaseLambdaQueryWrapper<BankBranchDO> getLw(BankQuery query) {
-        return new BaseLambdaQueryWrapper<BankBranchDO>()
+        BaseLambdaQueryWrapper<BankBranchDO> wrapper = new BaseLambdaQueryWrapper<BankBranchDO>()
                 .notEmptyEq(BankBranchDO::getBankCode, query.getBankCode())
                 .notEmptyEq(BankBranchDO::getBranchCode, query.getBranchCode())
                 .notEmptyLike(BankBranchDO::getBranchName, query.getBranchName())
                 ;
+        wrapper.orderBy(query);
+        return wrapper;
     }
 }
 

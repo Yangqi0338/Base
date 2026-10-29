@@ -30,6 +30,7 @@ public interface AccountWithdrawRecordDAO extends BaseMapper<AccountWithdrawReco
         wrapper.eq(query.getState() != null && query.getState() != AuditEnum.WithdrawSate.SUCCESS,
                 AccountWithdrawRecordDO::getState, AuditEnum.WithdrawSate.AUDITING);
         wrapper.notEmptyIn(AccountWithdrawRecordDO::getAccountId, query.getAccountIdList());
+        wrapper.orderBy(query);
         return wrapper;
     }
 }

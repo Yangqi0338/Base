@@ -3,6 +3,10 @@ package com.newzkl.platform.base.biz.ai.model.template;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
 
+
+
+import lombok.EqualsAndHashCode;
+import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
 /**
  * 提示词模板场景关联查询条件
  *
@@ -12,7 +16,8 @@ import lombok.Data;
  * @author KC
  */
 @Data
-public class PromptTemplateSceneQuery {
+@EqualsAndHashCode(callSuper = true)
+public class PromptTemplateSceneQuery extends QuerySupport {
 
     /**
      * 模板主键

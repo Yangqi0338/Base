@@ -31,6 +31,7 @@ public interface MarketDAO extends BaseMapper<MarketDO> {
                 .notEmptyEq(MarketDO::getCategoryId, query.getCategoryId())
                 .notEmptyEq(MarketDO::getMarketType, query.getMarketType())
                 ;
+        wrapper.orderBy(query);
         return wrapper;
     }
 

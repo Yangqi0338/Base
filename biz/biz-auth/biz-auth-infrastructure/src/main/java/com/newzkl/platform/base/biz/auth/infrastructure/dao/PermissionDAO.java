@@ -31,6 +31,7 @@ public interface PermissionDAO extends BaseMapper<PermissionDO> {
                 .notEmptyIn(PermissionDO::getId, query.getIdList())
                 .notEmptyIn(PermissionDO::getCode, query.getCodeList());
         wrapper.orderByAsc(PermissionDO::getSort);
+        wrapper.orderBy(query);
         return wrapper;
     }
 }

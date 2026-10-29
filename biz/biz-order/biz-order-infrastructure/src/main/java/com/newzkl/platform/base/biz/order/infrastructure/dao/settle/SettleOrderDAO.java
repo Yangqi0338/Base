@@ -25,7 +25,7 @@ public interface SettleOrderDAO extends BaseMapper<SettleOrderDO> {
      * @return 查询包装器
      */
     default BaseLambdaQueryWrapper<SettleOrderDO> getLw(SettleOrderQuery query) {
-        return new BaseLambdaQueryWrapper<SettleOrderDO>()
+        BaseLambdaQueryWrapper<SettleOrderDO> wrapper = new BaseLambdaQueryWrapper<SettleOrderDO>()
                 .notNullEq(SettleOrderDO::getSupplierId, query.getSupplierId())
                 .notEmptyEq(SettleOrderDO::getOrderNo, query.getOrderNo())
                 .notNullEq(SettleOrderDO::getSpuId, query.getSpuId())
@@ -37,6 +37,8 @@ public interface SettleOrderDAO extends BaseMapper<SettleOrderDO> {
                 .notEmptyIn(SettleOrderDO::getSettled, query.getSettledList())
                 .notNullEq(SettleOrderDO::getReverseRef, query.getReverseRef())
                 .notNullEq(SettleOrderDO::getSettleRecordId, query.getSettleRecordId());
+        wrapper.orderBy(query);
+        return wrapper;
     }
 
     /**

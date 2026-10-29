@@ -20,7 +20,7 @@ import java.util.List;
 public interface SpuCategoryDAO extends BaseMapper<SpuCategoryDO> {
 
     default BaseLambdaQueryWrapper<SpuCategoryDO> getLw(SpuCategoryQuery query) {
-        return new BaseLambdaQueryWrapper<SpuCategoryDO>()
+        BaseLambdaQueryWrapper<SpuCategoryDO> wrapper = new BaseLambdaQueryWrapper<SpuCategoryDO>()
                 .notEmptyIn(SpuCategoryDO::getId, query.getIdList())
                 .notEmptyIn(SpuCategoryDO::getPid, query.getPidList())
                 .notEmptyEq(SpuCategoryDO::getPid, query.getPid())
@@ -29,6 +29,8 @@ public interface SpuCategoryDAO extends BaseMapper<SpuCategoryDO> {
                 .notNullNe(SpuCategoryDO::getId, query.getNotId())
                 .notEmptyIn(SpuCategoryDO::getAccountId, query.getAccountIdList())
                 ;
+        wrapper.orderBy(query);
+        return wrapper;
     }
 
     Integer categoryCount(@Param("query") SpuCategoryQuery categoryQuery);

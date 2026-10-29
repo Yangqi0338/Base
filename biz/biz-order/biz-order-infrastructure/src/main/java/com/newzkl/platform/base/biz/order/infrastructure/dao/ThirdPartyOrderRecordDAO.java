@@ -11,7 +11,7 @@ import org.apache.ibatis.annotations.Mapper;
 public interface ThirdPartyOrderRecordDAO extends BaseMapper<ThirdPartyOrderRecordDO> {
     
     default BaseLambdaQueryWrapper<ThirdPartyOrderRecordDO> getLw(ThirdPartyOrderRecordQuery query) {
-        return new BaseLambdaQueryWrapper<ThirdPartyOrderRecordDO>()
+        BaseLambdaQueryWrapper<ThirdPartyOrderRecordDO> wrapper = new BaseLambdaQueryWrapper<ThirdPartyOrderRecordDO>()
                 .notEmptyEq(ThirdPartyOrderRecordDO::getBizOrderNo, query.getBizOrderNo())
                 .notEmptyEq(ThirdPartyOrderRecordDO::getPlatformType, query.getPlatformType())
                 .notEmptyEq(ThirdPartyOrderRecordDO::getRequestStatus, query.getRequestStatus())
@@ -19,5 +19,7 @@ public interface ThirdPartyOrderRecordDAO extends BaseMapper<ThirdPartyOrderReco
                 .notEmptyLt(ThirdPartyOrderRecordDO::getNextRetryTime, query.getNextRetryTimeBefore())
                 .notEmptyLt(ThirdPartyOrderRecordDO::getRetryCount, query.getRetryCountLt())
                 ;
+        wrapper.orderBy(query);
+        return wrapper;
     }
 }

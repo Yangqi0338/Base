@@ -46,6 +46,7 @@ public interface CourseDAO extends BaseMapper<CourseDO> {
             }
         }
         wrapper.orderByDesc(CourseDO::getId);
+        wrapper.orderBy(query);
         return wrapper;
     }
 }

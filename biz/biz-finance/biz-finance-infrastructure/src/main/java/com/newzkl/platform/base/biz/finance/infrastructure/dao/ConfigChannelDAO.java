@@ -35,6 +35,7 @@ public interface ConfigChannelDAO extends BaseMapper<ConfigChannelDO> {
         } else {
             wrapper.eq(ConfigChannelDO::getChannelId, query.getChannelId());
         }
+        wrapper.orderBy(query);
         return wrapper;
     }
 

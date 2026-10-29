@@ -32,6 +32,7 @@ public interface ArticleDAO extends BaseMapper<ArticleDO> {
         if (Boolean.TRUE.equals(query.getOrderByCreateTimeDesc())) {
             wrapper.orderByDesc(ArticleDO::getCreateTime);
         }
+        wrapper.orderBy(query);
         return wrapper;
     }
 

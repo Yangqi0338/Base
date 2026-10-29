@@ -55,6 +55,7 @@ public interface AiTaskDAO extends BaseMapper<AiTaskDO> {
         if (Boolean.TRUE.equals(query.getOrderByIdDesc())) {
             wrapper.orderByDesc(AiTaskDO::getId);
         }
+        wrapper.orderBy(query);
         return wrapper;
     }
 }

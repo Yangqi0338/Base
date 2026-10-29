@@ -16,10 +16,12 @@ import org.apache.ibatis.annotations.Mapper;
 public interface AccountLoginLogDAO extends BaseMapper<AccountLoginLogDO> {
 
     default BaseLambdaQueryWrapper<AccountLoginLogDO> getLw(AccountLoginLogQuery query) {
-        return new BaseLambdaQueryWrapper<AccountLoginLogDO>()
+        BaseLambdaQueryWrapper<AccountLoginLogDO> wrapper = new BaseLambdaQueryWrapper<AccountLoginLogDO>()
                 .notEmptyIn(AccountLoginLogDO::getAccountId, query.getAccountIdList())
                 .notEmptyIn(AccountLoginLogDO::getId, query.getIdList())
                 ;
+        wrapper.orderBy(query);
+        return wrapper;
     }
 
 }

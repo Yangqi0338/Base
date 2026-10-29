@@ -81,7 +81,7 @@ public interface SkuOrderDAO extends BaseMapper<SkuOrderDO> {
      * @return 查询包装器
      */
     default BaseLambdaQueryWrapper<SkuOrderDO> getLw(SkuOrderQuery skuOrderQuery) {
-        return new BaseLambdaQueryWrapper<SkuOrderDO>()
+        BaseLambdaQueryWrapper<SkuOrderDO> wrapper = new BaseLambdaQueryWrapper<SkuOrderDO>()
                 .notEmptyIn(SkuOrderDO::getId, skuOrderQuery.getIdList())
                 .notEmptyIn(SkuOrderDO::getSpuId, skuOrderQuery.getSpuIdList())
                 .notEmptyIn(SkuOrderDO::getSkuId, skuOrderQuery.getSkuIdList())
@@ -92,5 +92,7 @@ public interface SkuOrderDAO extends BaseMapper<SkuOrderDO> {
                 .notEmptyLt(SkuOrderDO::getReceiveTime, skuOrderQuery.getLessReceiveTime())
                 .notEmptyEq(SkuOrderDO::getRefundingCount, skuOrderQuery.getRefundingCount())
                 .notEmptyEq(SkuOrderDO::getSettleSendState, skuOrderQuery.getSettleSendState());
+        wrapper.orderBy(skuOrderQuery);
+        return wrapper;
     }
 }

@@ -29,7 +29,7 @@ import java.util.List;
 public interface AccountDAO extends BaseMapper<AccountDO> {
 
     default BaseLambdaQueryWrapper<AccountDO> getLw(AccountQuery query) {
-        return new BaseLambdaQueryWrapper<AccountDO>()
+        BaseLambdaQueryWrapper<AccountDO> wrapper = new BaseLambdaQueryWrapper<AccountDO>()
                 .notEmptyEq(AccountDO::getPhone, query.getPhone())
                 .notEmptyLike(AccountDO::getNickname, query.getNickname())
                 .notEmptyIn(AccountDO::getInviteAccountId, query.getInviteAccountIdList())
@@ -46,6 +46,8 @@ public interface AccountDAO extends BaseMapper<AccountDO> {
                 .notEmptyEq(AccountDO::getClient, query.getClient())
                 .notEmptyLe(AccountDO::getCancelTime, query.getCancelTimeBefore())
                 ;
+        wrapper.orderBy(query);
+        return wrapper;
     }
 
     BizCountMap countByCondition(@Param("query") AccountQuery query, @Param("ew") BaseLambdaQueryWrapper<AccountDO> queryWrapper);

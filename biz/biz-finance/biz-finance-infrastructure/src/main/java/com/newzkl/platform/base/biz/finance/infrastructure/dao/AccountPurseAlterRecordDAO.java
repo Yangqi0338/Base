@@ -1,7 +1,6 @@
 package com.newzkl.platform.base.biz.finance.infrastructure.dao;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.finance.infrastructure.entity.AccountPurseAlterRecordDO;
@@ -19,8 +18,8 @@ import java.util.List;
 @Mapper
 public interface AccountPurseAlterRecordDAO extends BaseMapper<AccountPurseAlterRecordDO> {
 
-    default LambdaQueryWrapper<AccountPurseAlterRecordDO> getLw(AccountPurseAlterRecordQuery query) {
-        LambdaQueryWrapper<AccountPurseAlterRecordDO> queryWrapper = new BaseLambdaQueryWrapper<AccountPurseAlterRecordDO>()
+    default BaseLambdaQueryWrapper<AccountPurseAlterRecordDO> getLw(AccountPurseAlterRecordQuery query) {
+        BaseLambdaQueryWrapper<AccountPurseAlterRecordDO> queryWrapper = new BaseLambdaQueryWrapper<AccountPurseAlterRecordDO>()
                 .notEmptyEq(AccountPurseAlterRecordDO::getAccountId, query.getAccountId())
                 // 流水号筛选: 前端把「流水号」包成 idList 下发 (见 main-admin finance 各明细页)
                 .notEmptyIn(AccountPurseAlterRecordDO::getId, query.getIdList())
@@ -31,8 +30,9 @@ public interface AccountPurseAlterRecordDAO extends BaseMapper<AccountPurseAlter
                 .between(AccountPurseAlterRecordDO::getCreateTime, query.getCreateTime())
                 // 客户类型为空时不能落 `account_type = null`(恒不命中), 必须不拼该条件:
                 // 平台端 accountMovementDetails / alterRecords 未传 accountType 的场景全靠这一点
-                .notEmptyEq(AccountPurseAlterRecordDO::getAccountType, query.getAccountType())
-                .orderByDesc(AccountPurseAlterRecordDO::getId);
+                .notEmptyEq(AccountPurseAlterRecordDO::getAccountType, query.getAccountType());
+        queryWrapper.orderByDesc(AccountPurseAlterRecordDO::getId);
+        queryWrapper.orderBy(query);
         return queryWrapper;
     }
 

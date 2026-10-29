@@ -34,6 +34,7 @@ public interface UserLecturerFollowDAO extends BaseMapper<UserLecturerFollowDO> 
                 .notNullEq(UserLecturerFollowDO::getLecturerId, query.getLecturerId())
                 .between(UserLecturerFollowDO::getCreateTime, query.getCreateTime());
         wrapper.orderByDesc(UserLecturerFollowDO::getFollowTime);
+        wrapper.orderBy(query);
         return wrapper;
     }
 

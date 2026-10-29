@@ -33,6 +33,7 @@ public interface ReportDAO extends BaseMapper<ReportDO> {
         // ge/lt 自类型定死为 LambdaQueryWrapper, 断链语句式调用
         wrapper.ge(StrUtil.isNotBlank(query.getCreateStartTime()), ReportDO::getCreateTime, query.getCreateStartTime());
         wrapper.lt(StrUtil.isNotBlank(query.getCreateEndTime()), ReportDO::getCreateTime, query.getCreateEndTime());
+        wrapper.orderBy(query);
         return wrapper;
     }
 

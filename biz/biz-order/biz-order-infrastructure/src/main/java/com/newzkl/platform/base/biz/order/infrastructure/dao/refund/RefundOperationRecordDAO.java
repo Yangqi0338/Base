@@ -27,10 +27,12 @@ public interface RefundOperationRecordDAO extends BaseMapper<RefundOperationReco
      * @return 查询条件包装, 恒非 null
      */
     default BaseLambdaQueryWrapper<RefundOperationRecordDO> getLw(RefundOperationRecordQuery query) {
-        return new BaseLambdaQueryWrapper<RefundOperationRecordDO>()
+        BaseLambdaQueryWrapper<RefundOperationRecordDO> wrapper = new BaseLambdaQueryWrapper<RefundOperationRecordDO>()
                 .notEmptyEq(RefundOperationRecordDO::getRefundId, query.getRefundId())
                 .notEmptyEq(RefundOperationRecordDO::getOrderId, query.getOrderId())
                 .notEmptyEq(RefundOperationRecordDO::getOperatorId, query.getOperatorId())
                 .notEmptyEq(RefundOperationRecordDO::getOperatorRoleCode, query.getOperatorRoleCode());
+        wrapper.orderBy(query);
+        return wrapper;
     }
 }

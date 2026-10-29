@@ -39,6 +39,7 @@ public interface VideoCategoryDAO extends BaseMapper<VideoCategoryDO> {
             wrapper.orderByAsc(VideoCategoryDO::getSort);
             wrapper.orderByDesc(VideoCategoryDO::getCreateTime);
         }
+        wrapper.orderBy(query);
         return wrapper;
     }
 }

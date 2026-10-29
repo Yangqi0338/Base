@@ -31,6 +31,7 @@ public interface AiTaskCallLogDAO extends BaseMapper<AiTaskCallLogDO> {
                 .ge(query.getBeginTime() != null, AiTaskCallLogDO::getCreateTime, query.getBeginTime())
                 .le(query.getEndTime() != null, AiTaskCallLogDO::getCreateTime, query.getEndTime())
                 .orderByDesc(AiTaskCallLogDO::getId);
+        wrapper.orderBy(query);
         return wrapper;
     }
 }

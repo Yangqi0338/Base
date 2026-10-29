@@ -2,15 +2,18 @@ package com.newzkl.platform.base.biz.goods.model.biz.req.query;
 
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum;
+import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 /**
  * 第三方商品同步记录查询条件
  */
 @Data
 @Builder
-public class ThirdPartyGoodsRecordQuery {
+@EqualsAndHashCode(callSuper = true)
+public class ThirdPartyGoodsRecordQuery extends QuerySupport {
 
     /**
      * 外部SPU ID

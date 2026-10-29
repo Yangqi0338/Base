@@ -34,6 +34,7 @@ public interface IndustryDAO extends BaseMapper<IndustryDO> {
         wrapper.notIn(CollUtil.isNotEmpty(industryQuery.getNotIndustryIdList()),
                 IndustryDO::getId, industryQuery.getNotIndustryIdList());
         wrapper.orderByDesc(IndustryDO::getId);
+        wrapper.orderBy(industryQuery);
         return wrapper;
     }
 

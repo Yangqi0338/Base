@@ -3,15 +3,20 @@ package com.newzkl.platform.base.biz.course.model.course.query;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import lombok.Data;
 
+
+import lombok.EqualsAndHashCode;
 import java.util.List;
 
+
+import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
 /**
  * 课程-用户拥有关系查询条件
  *
  * @author KC
  */
 @Data
-public class CourseAccountRelationQuery {
+@EqualsAndHashCode(callSuper = true)
+public class CourseAccountRelationQuery extends QuerySupport {
 
     /**
      * 课程ID

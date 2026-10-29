@@ -38,6 +38,7 @@ public interface LocalMessageConsumerDAO extends BaseMapper<LocalMessageConsumer
                     .or(or -> or.eq(LocalMessageConsumerDO::getConsumeState, MQEnum.ConsumeState.PROCESSING)
                             .lt(LocalMessageConsumerDO::getConsumeTime, query.getStaleBefore())));
         }
+        lw.orderBy(query);
         return lw;
     }
 }

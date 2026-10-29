@@ -2,8 +2,12 @@ package com.newzkl.platform.base.biz.finance.model.account.req;
 
 import lombok.Data;
 
+
+import lombok.EqualsAndHashCode;
 import java.util.List;
 
+
+import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
 /**
  * 渠道商配置查询条件
  *
@@ -12,7 +16,8 @@ import java.util.List;
  * @author KC
  */
 @Data
-public class ConfigChannelQuery {
+@EqualsAndHashCode(callSuper = true)
+public class ConfigChannelQuery extends QuerySupport {
 
     /**
      * 渠道商ID

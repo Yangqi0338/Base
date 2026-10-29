@@ -23,7 +23,7 @@ import java.util.List;
 public interface ChannelDAO extends BaseMapper<ChannelDO> {
 
     default BaseLambdaQueryWrapper<ChannelDO> getLw(ChannelQuery query) {
-        return new BaseLambdaQueryWrapper<ChannelDO>()
+        BaseLambdaQueryWrapper<ChannelDO> wrapper = new BaseLambdaQueryWrapper<ChannelDO>()
                 .notEmptyIn(ChannelDO::getId, query.getIdList())
                 .notEmptyIn(ChannelDO::getState, query.getStateList())
                 .notEmptyGe(ChannelDO::getState, query.getStateOver())
@@ -31,6 +31,8 @@ public interface ChannelDAO extends BaseMapper<ChannelDO> {
                 .notEmptyEq(ChannelDO::getContactsName, query.getContactsName())
                 .notEmptyEq(ChannelDO::getName, query.getChannelName())
                 ;
+        wrapper.orderBy(query);
+        return wrapper;
     }
 
     UpIdRes channelUpId(@Param("accountId") Long accountId);

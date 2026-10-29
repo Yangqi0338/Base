@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.content.infrastructure.dao;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.newzkl.platform.base.biz.content.infrastructure.entity.ProjectDO;
 import com.newzkl.platform.base.biz.content.model.project.query.ProjectQuery;
@@ -23,8 +22,8 @@ public interface ProjectDAO extends BaseMapper<ProjectDO> {
      * @param query 查询条件
      * @return 查询条件
      */
-    default LambdaQueryWrapper<ProjectDO> getLw(ProjectQuery query) {
-        return new BaseLambdaQueryWrapper<ProjectDO>()
+    default BaseLambdaQueryWrapper<ProjectDO> getLw(ProjectQuery query) {
+        BaseLambdaQueryWrapper<ProjectDO> wrapper = new BaseLambdaQueryWrapper<ProjectDO>()
                 .notEmptyIn(ProjectDO::getId, query.getIdList())
                 .notEmptyLike(ProjectDO::getName, query.getName())
                 .notNullEq(ProjectDO::getProvince, query.getProvince())
@@ -34,7 +33,8 @@ public interface ProjectDAO extends BaseMapper<ProjectDO> {
                 .notEmptyLike(ProjectDO::getFlags, query.getFlags())
                 .notNullEq(ProjectDO::getInterestNum, query.getInterestNum())
                 .notEmptyLike(ProjectDO::getInterestPerson, query.getInterestPerson())
-                .between(ProjectDO::getCreateTime, query.getCreateTime())
-                ;
+                .between(ProjectDO::getCreateTime, query.getCreateTime());
+        wrapper.orderBy(query);
+        return wrapper;
     }
 }

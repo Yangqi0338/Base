@@ -70,6 +70,7 @@ public interface OrderDAO extends BaseMapper<OrderDO> {
             wrapper.apply("JSON_CONTAINS(spu_info_list, JSON_OBJECT('channelType', {0}))",
                     orderQuery.getSpuChannelType().getCode());
         }
+        wrapper.orderBy(orderQuery);
         return wrapper;
     }
 }

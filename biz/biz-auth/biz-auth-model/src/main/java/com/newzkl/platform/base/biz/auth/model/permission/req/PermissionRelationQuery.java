@@ -4,8 +4,12 @@ import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.auth.PermissionEnum;
 import lombok.Data;
 
+
+import lombok.EqualsAndHashCode;
 import java.util.List;
 
+
+import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
 /**
  * 权限关系查询条件
  *
@@ -16,7 +20,8 @@ import java.util.List;
  * @author KC
  */
 @Data
-public class PermissionRelationQuery {
+@EqualsAndHashCode(callSuper = true)
+public class PermissionRelationQuery extends QuerySupport {
 
     /**
      * 所属端

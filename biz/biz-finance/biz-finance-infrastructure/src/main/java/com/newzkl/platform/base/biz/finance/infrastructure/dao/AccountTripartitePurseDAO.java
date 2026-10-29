@@ -21,9 +21,11 @@ public interface AccountTripartitePurseDAO extends BaseMapper<AccountTripartiteP
      * @return 查询包装器
      */
     default BaseLambdaQueryWrapper<AccountTripartitePurseDO> getLw(AccountTripartitePurseQuery query) {
-        return new BaseLambdaQueryWrapper<AccountTripartitePurseDO>()
+        BaseLambdaQueryWrapper<AccountTripartitePurseDO> wrapper = new BaseLambdaQueryWrapper<AccountTripartitePurseDO>()
                 .notEmptyEq(AccountTripartitePurseDO::getAccountType, query.getAccountType())
                 .notEmptyEq(AccountTripartitePurseDO::getAccountId, query.getAccountId())
                 ;
+        wrapper.orderBy(query);
+        return wrapper;
     }
 }

@@ -33,6 +33,7 @@ public interface LecturerCategoryDAO extends BaseMapper<LecturerCategoryDO> {
                 .notNullEq(LecturerCategoryDO::getIsEnabled, query.getIsEnabled())
                 .between(LecturerCategoryDO::getCreateTime, query.getCreateTime());
         wrapper.orderByDesc(LecturerCategoryDO::getId);
+        wrapper.orderBy(query);
         return wrapper;
     }
 }

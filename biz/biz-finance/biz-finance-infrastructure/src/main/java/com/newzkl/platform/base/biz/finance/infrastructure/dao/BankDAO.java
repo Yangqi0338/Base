@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.finance.infrastructure.dao;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.newzkl.platform.base.biz.finance.infrastructure.entity.BankDO;
 import com.newzkl.platform.base.biz.finance.model.purse.req.BankQuery;
@@ -16,10 +15,11 @@ import org.apache.ibatis.annotations.Mapper;
 @Mapper
 public interface BankDAO extends BaseMapper<BankDO> {
 
-    default LambdaQueryWrapper<BankDO> getLw(BankQuery query) {
+    default BaseLambdaQueryWrapper<BankDO> getLw(BankQuery query) {
         BaseLambdaQueryWrapper<BankDO> wrapper = new BaseLambdaQueryWrapper<BankDO>()
                 .notEmptyEq(BankDO::getBankCode, query.getBankCode())
                 .notEmptyEq(BankDO::getBankName, query.getBankName());
+        wrapper.orderBy(query);
         return wrapper;
     }
 

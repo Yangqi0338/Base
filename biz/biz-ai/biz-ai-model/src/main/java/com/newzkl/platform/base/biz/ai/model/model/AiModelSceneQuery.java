@@ -3,6 +3,10 @@ package com.newzkl.platform.base.biz.ai.model.model;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
 
+
+
+import lombok.EqualsAndHashCode;
+import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
 /**
  * AI 模型场景查询条件
  *
@@ -12,7 +16,8 @@ import lombok.Data;
  * @author KC
  */
 @Data
-public class AiModelSceneQuery {
+@EqualsAndHashCode(callSuper = true)
+public class AiModelSceneQuery extends QuerySupport {
 
     /**
      * 模型 ID

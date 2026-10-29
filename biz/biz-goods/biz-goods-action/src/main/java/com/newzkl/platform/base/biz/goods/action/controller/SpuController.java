@@ -268,24 +268,4 @@ public class SpuController {
         }
         return PlatformResult.success(spuDomain.querySpuPage(spuQuery));
     }
-
-    /**
-     * 查询供应商下所有商品 (供应商审核通过)
-     *
-     * <p>仅运营商角色可调, 否则抛
-     * {@code NOT_SERVICE}; 编排走 {@code SpuService#operatorSpuPage} (跨域取运营商可见供应商后分页)。</p>
-     *
-     * @param spuQuery 商品查询 (type 为必填运营类型)
-     * @return 商品分页
-     */
-    // TODO[service-gap]: 以下源端点未迁, 依赖 Base 侧尚不存在的能力, 待补齐后按原契约恢复:
-    // 1. supplierSpuStatistics (GET supplierSpuStatistics) → SpuService#supplierSpuStatistics 当前抛
-    //    UnsupportedOperationException, 缺供应商主体查询端口
-    // 2. spuPageVOListInMarket (POST spuPageVOListInMarket) → 依赖 biz-market 的 IMarketFacade 跨域调用, 无对等 port
-    // 3. spuUpload (POST spuUpload)            → 依赖 SpuImportService/QiConfigProperties Excel 导入链路, 未迁
-
-    // 已迁移端点:
-    // - spuSubmit (POST /goods/spu/spuSubmit)   → 已迁至 plugin-audit SpuController, 由 SpuSubmitService 编排审批流
-    // - palletSpuPage (POST /goods/spu/palletSpuPage) → 已迁至 plugin-hdh PalletController (会订货 batchGetProducts)
-    // - palletSpu (POST /goods/spu/palletSpu)   → 已迁至 plugin-hdh PalletController (会订货 getProductById)
 }

@@ -25,6 +25,7 @@ public interface SkuDAO extends BaseMapper<SkuDO> {
         BaseLambdaQueryWrapper<SkuDO> wrapper = new BaseLambdaQueryWrapper<SkuDO>()
                 .notEmptyIn(SkuDO::getId, query.getIdList())
                 .notEmptyIn(SkuDO::getSpuId, query.getSpuIdList());
+        wrapper.orderBy(query);
         return wrapper;
     }
 }

@@ -21,12 +21,12 @@ public interface CourseAccountRelationDAO extends BaseMapper<CourseAccountRelati
      * @return 查询条件, 恒非 null
      */
     default BaseLambdaQueryWrapper<CourseAccountRelationDO> getLw(CourseAccountRelationQuery query) {
-        BaseLambdaQueryWrapper<CourseAccountRelationDO> wrapper =
-                new BaseLambdaQueryWrapper<>(CourseAccountRelationDO.class);
+        BaseLambdaQueryWrapper<CourseAccountRelationDO> wrapper = new BaseLambdaQueryWrapper<>(CourseAccountRelationDO.class);
         wrapper.notNullEq(CourseAccountRelationDO::getCourseId, query.getCourseId())
                 .notNullEq(CourseAccountRelationDO::getAccountId, query.getAccountId())
                 .notNullEq(CourseAccountRelationDO::getIdentity, query.getIdentity())
                 .notEmptyIn(CourseAccountRelationDO::getCourseId, query.getCourseIds());
+        wrapper.orderBy(query);
         return wrapper;
     }
 }

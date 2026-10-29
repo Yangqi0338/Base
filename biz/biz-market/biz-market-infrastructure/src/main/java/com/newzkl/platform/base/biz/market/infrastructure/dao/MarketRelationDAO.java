@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.market.infrastructure.dao;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.infrastructure.entity.MarketRelationDO;
@@ -71,12 +70,13 @@ public interface MarketRelationDAO extends BaseMapper<MarketRelationDO> {
      * @param query 查询条件 DTO
      * @return 查询条件包装, 恒非 null
      */
-    default LambdaQueryWrapper<MarketRelationDO> getLw(GoodsRelationQuery query) {
+    default BaseLambdaQueryWrapper<MarketRelationDO> getLw(GoodsRelationQuery query) {
         BaseLambdaQueryWrapper<MarketRelationDO> wrapper = new BaseLambdaQueryWrapper<>(MarketRelationDO.class);
         wrapper.notEmptyIn(MarketRelationDO::getTargetId, query.getGoodsIdList());
         wrapper.notEmptyIn(MarketRelationDO::getMarketId, query.getMarketIdList());
         wrapper.notEmptyEq(MarketRelationDO::getRelationType, query.getRelationType());
         if (Boolean.FALSE.equals(query.getIdSortEnabled())) {
+            wrapper.orderBy(query);
             return wrapper;
         }
         // 时间排序：1 升序 2 降序，默认降序
@@ -85,6 +85,7 @@ public interface MarketRelationDAO extends BaseMapper<MarketRelationDO> {
         } else {
             wrapper.orderByDesc(MarketRelationDO::getId);
         }
+        wrapper.orderBy(query);
         return wrapper;
     }
 

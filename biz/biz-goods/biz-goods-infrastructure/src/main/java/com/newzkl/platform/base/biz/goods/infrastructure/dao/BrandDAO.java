@@ -23,11 +23,13 @@ public interface BrandDAO extends BaseMapper<BrandDO> {
      * @return 查询条件, 恒非 null
      */
     default BaseLambdaQueryWrapper<BrandDO> getLw(BrandPageQuery query) {
-        return new BaseLambdaQueryWrapper<>(BrandDO.class)
+        BaseLambdaQueryWrapper<BrandDO> wrapper = new BaseLambdaQueryWrapper<>(BrandDO.class)
                 .notEmptyIn(BrandDO::getId, query.getIdList())
                 .notEmptyLike(BrandDO::getName, query.getName())
                 .notEmptyLike(BrandDO::getCategoryIdList, query.getCategoryId())
                 ;
+        wrapper.orderBy(query);
+        return wrapper;
     }
 
 }

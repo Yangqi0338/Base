@@ -31,6 +31,7 @@ public interface PromptTemplateSceneDAO extends BaseMapper<PromptTemplateSceneDO
         if (Boolean.TRUE.equals(query.getOrderByIdAsc())) {
             wrapper.orderByAsc(PromptTemplateSceneDO::getId);
         }
+        wrapper.orderBy(query);
         return wrapper;
     }
 }

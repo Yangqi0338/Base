@@ -27,8 +27,7 @@ public interface CourseChapterWatchRecordDAO extends BaseMapper<CourseChapterWat
      * @return 查询条件包装
      */
     default BaseLambdaQueryWrapper<CourseChapterWatchRecordDO> getLw(CourseChapterWatchRecordQuery query) {
-        BaseLambdaQueryWrapper<CourseChapterWatchRecordDO> wrapper =
-                new BaseLambdaQueryWrapper<CourseChapterWatchRecordDO>()
+        BaseLambdaQueryWrapper<CourseChapterWatchRecordDO> wrapper = new BaseLambdaQueryWrapper<CourseChapterWatchRecordDO>()
                         .notEmptyIn(CourseChapterWatchRecordDO::getId, query.getIdList())
                         .notNullEq(CourseChapterWatchRecordDO::getUserId, query.getUserId())
                         .notNullEq(CourseChapterWatchRecordDO::getCourseId, query.getCourseId())
@@ -36,6 +35,7 @@ public interface CourseChapterWatchRecordDAO extends BaseMapper<CourseChapterWat
                         .notNullEq(CourseChapterWatchRecordDO::getIsWatched, query.getIsWatched())
                         .between(CourseChapterWatchRecordDO::getCreateTime, query.getCreateTime());
         wrapper.orderByDesc(CourseChapterWatchRecordDO::getId);
+        wrapper.orderBy(query);
         return wrapper;
     }
 

@@ -57,6 +57,7 @@ public interface VideoDAO extends BaseMapper<VideoDO> {
                 wrapper.last("LIMIT " + query.getLimit());
             }
         }
+        wrapper.orderBy(query);
         return wrapper;
     }
 }

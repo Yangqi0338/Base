@@ -30,6 +30,7 @@ public interface PermissionRelationDAO extends BaseMapper<PermissionRelationDO> 
                 .notNullEq(PermissionRelationDO::getType, query.getType())
                 .notEmptyIn(PermissionRelationDO::getSource, query.getSourceList())
                 .notEmptyIn(PermissionRelationDO::getTarget, query.getTargetList());
+        wrapper.orderBy(query);
         return wrapper;
     }
 }

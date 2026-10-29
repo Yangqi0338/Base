@@ -39,6 +39,7 @@ public interface LecturerDAO extends BaseMapper<LecturerDO> {
                 .notNullNe(LecturerDO::getId, query.getNotId())
                 .between(LecturerDO::getCreateTime, query.getCreateTime());
         wrapper.orderByDesc(LecturerDO::getId);
+        wrapper.orderBy(query);
         return wrapper;
     }
 

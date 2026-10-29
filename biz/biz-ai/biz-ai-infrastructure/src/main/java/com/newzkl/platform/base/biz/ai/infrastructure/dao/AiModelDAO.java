@@ -32,6 +32,7 @@ public interface AiModelDAO extends BaseMapper<AiModelDO> {
         if (Boolean.TRUE.equals(query.getOrderByIdDesc())) {
             wrapper.orderByDesc(AiModelDO::getId);
         }
+        wrapper.orderBy(query);
         return wrapper;
     }
 }

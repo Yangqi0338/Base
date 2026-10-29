@@ -21,6 +21,7 @@ public interface AiMediaPriceDAO extends BaseMapper<AiMediaPriceDO> {
     default BaseLambdaQueryWrapper<AiMediaPriceDO> getLw(AiMediaPriceQuery query) {
         BaseLambdaQueryWrapper<AiMediaPriceDO> wrapper = new BaseLambdaQueryWrapper<>(AiMediaPriceDO.class);
         wrapper.eq(AiMediaPriceDO::getPriceCode, query.getPriceCode());
+        wrapper.orderBy(query);
         return wrapper;
     }
 }

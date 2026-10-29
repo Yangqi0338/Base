@@ -49,6 +49,7 @@ public interface MaterialDAO extends BaseMapper<MaterialDO> {
         if (Boolean.TRUE.equals(query.getOrderByIdDesc())) {
             wrapper.orderByDesc(MaterialDO::getId);
         }
+        wrapper.orderBy(query);
         return wrapper;
     }
 }

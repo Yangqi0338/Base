@@ -1,7 +1,6 @@
 package com.newzkl.platform.base.biz.sys.infrastructure.dao;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.newzkl.platform.base.biz.sys.infrastructure.entity.DictDO;
 import com.newzkl.platform.base.biz.sys.model.dict.query.DictQuery;
@@ -21,10 +20,12 @@ public interface DictDAO extends BaseMapper<DictDO> {
      * @param dictQuery 字典查询
      * @return 查询条件
      */
-    default LambdaQueryWrapper<DictDO> getLw(DictQuery dictQuery) {
-        return new BaseLambdaQueryWrapper<DictDO>()
+    default BaseLambdaQueryWrapper<DictDO> getLw(DictQuery dictQuery) {
+        BaseLambdaQueryWrapper<DictDO> wrapper = new BaseLambdaQueryWrapper<DictDO>()
                 .notEmptyIn(DictDO::getId, dictQuery.getIdList())
                 .notEmptyEq(DictDO::getCode, dictQuery.getCode());
+        wrapper.orderBy(dictQuery);
+        return wrapper;
     }
 
     /**

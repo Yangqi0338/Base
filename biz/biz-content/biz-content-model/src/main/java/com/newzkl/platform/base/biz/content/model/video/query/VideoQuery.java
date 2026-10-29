@@ -3,16 +3,21 @@ package com.newzkl.platform.base.biz.content.model.video.query;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
 
+
+import lombok.EqualsAndHashCode;
 import java.io.Serializable;
 import java.util.List;
 
+
+import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
 /**
  * 视频列表查询入参
  *
  * @author KC
  */
 @Data
-public class VideoQuery implements Serializable {
+@EqualsAndHashCode(callSuper = true)
+public class VideoQuery extends QuerySupport implements Serializable {
 
     /**
      * 视频名称

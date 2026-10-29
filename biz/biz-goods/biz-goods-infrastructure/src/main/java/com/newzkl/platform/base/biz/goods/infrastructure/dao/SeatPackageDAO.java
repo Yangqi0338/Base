@@ -39,6 +39,7 @@ public interface SeatPackageDAO extends BaseMapper<SeatPackageDO> {
                     .like(SeatPackageDO::getSeatPackageName, req.getSearchContent())
             );
         }
+        wrapper.orderBy(req);
         return wrapper;
     }
 }

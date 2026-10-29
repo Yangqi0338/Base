@@ -23,9 +23,11 @@ public interface SettleRecordDAO extends BaseMapper<SettleRecordDO> {
      * @return 查询包装器
      */
     default BaseLambdaQueryWrapper<SettleRecordDO> getLw(SettleRecordQuery query) {
-        return new BaseLambdaQueryWrapper<SettleRecordDO>()
+        BaseLambdaQueryWrapper<SettleRecordDO> wrapper = new BaseLambdaQueryWrapper<SettleRecordDO>()
                 .notNullEq(SettleRecordDO::getSupplierId, query.getSupplierId())
                 .notNullEq(SettleRecordDO::getSettleDate, query.getSettleDate())
                 .notNullEq(SettleRecordDO::getRecordType, query.getRecordType());
+        wrapper.orderBy(query);
+        return wrapper;
     }
 }

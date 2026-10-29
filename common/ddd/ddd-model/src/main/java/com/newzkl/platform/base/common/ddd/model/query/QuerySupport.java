@@ -379,6 +379,7 @@ public class QuerySupport {
 
     public interface SortField {
         String getField(Integer code);
+        String getMode(Integer code);
     }
 
     /* -------------- 以下为工具方法 -------------- */

@@ -33,6 +33,7 @@ public interface CourseCategoryDAO extends BaseMapper<CourseCategoryDO> {
                 .notNullEq(CourseCategoryDO::getIsEnabled, query.getIsEnabled())
                 .between(CourseCategoryDO::getCreateTime, query.getCreateTime());
         wrapper.orderByAsc(CourseCategoryDO::getSort).orderByDesc(CourseCategoryDO::getId);
+        wrapper.orderBy(query);
         return wrapper;
     }
 }

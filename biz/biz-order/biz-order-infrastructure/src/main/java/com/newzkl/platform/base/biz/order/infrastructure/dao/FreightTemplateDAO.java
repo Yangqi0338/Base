@@ -28,6 +28,7 @@ public interface FreightTemplateDAO extends BaseMapper<FreightTemplateDO> {
         wrapper.eq(query.getAccountId() != null, FreightTemplateDO::getAccountId, query.getAccountId());
         wrapper.like(query.getName() != null, FreightTemplateDO::getName, query.getName());
         wrapper.orderByDesc(FreightTemplateDO::getCreateTime);
+        wrapper.orderBy(query);
         return wrapper;
     }
 }

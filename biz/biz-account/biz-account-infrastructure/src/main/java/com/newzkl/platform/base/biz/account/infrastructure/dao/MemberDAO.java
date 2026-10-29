@@ -37,6 +37,7 @@ public interface MemberDAO extends BaseMapper<MemberDO> {
     default BaseLambdaQueryWrapper<MemberDO> getLw(MemberQuery query) {
         BaseLambdaQueryWrapper<MemberDO> lw = new BaseLambdaQueryWrapper<>(MemberDO.class);
         lw.notNullEq(MemberDO::getId, query.getId());
+        lw.orderBy(query);
         return lw;
     }
 }

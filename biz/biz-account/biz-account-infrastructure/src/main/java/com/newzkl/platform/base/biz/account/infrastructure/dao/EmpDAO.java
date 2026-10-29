@@ -10,7 +10,9 @@ import org.apache.ibatis.annotations.Mapper;
 public interface EmpDAO extends BaseMapper<EmpDO> {
 
     default BaseLambdaQueryWrapper<EmpDO> getLw(EmpQuery query) {
-        return new BaseLambdaQueryWrapper<EmpDO>()
+        BaseLambdaQueryWrapper<EmpDO> wrapper = new BaseLambdaQueryWrapper<EmpDO>()
                 .notEmptyIn(EmpDO::getId, query.getIdList());
+        wrapper.orderBy(query);
+        return wrapper;
     }
 }

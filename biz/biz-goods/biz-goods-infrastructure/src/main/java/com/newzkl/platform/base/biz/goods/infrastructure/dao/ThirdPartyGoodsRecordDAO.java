@@ -14,10 +14,12 @@ import org.apache.ibatis.annotations.Mapper;
 @Mapper
 public interface ThirdPartyGoodsRecordDAO extends BaseMapper<ThirdPartyGoodsRecordDO> {
     default BaseLambdaQueryWrapper<ThirdPartyGoodsRecordDO> getLw(ThirdPartyGoodsRecordQuery query) {
-        return new BaseLambdaQueryWrapper<ThirdPartyGoodsRecordDO>()
+        BaseLambdaQueryWrapper<ThirdPartyGoodsRecordDO> wrapper = new BaseLambdaQueryWrapper<ThirdPartyGoodsRecordDO>()
                 .notEmptyEq(ThirdPartyGoodsRecordDO::getOutSpuId, query.getOutSpuId())
                 .notEmptyEq(ThirdPartyGoodsRecordDO::getPlatformType, query.getPlatformType())
                 .notEmptyEq(ThirdPartyGoodsRecordDO::getRequestStatus, query.getRequestStatus())
                 .notEmptyEq(ThirdPartyGoodsRecordDO::getInterfaceName, query.getInterfaceName());
+        wrapper.orderBy(query);
+        return wrapper;
     }
 }

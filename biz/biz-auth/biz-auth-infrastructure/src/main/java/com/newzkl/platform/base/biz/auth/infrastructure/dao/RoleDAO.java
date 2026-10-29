@@ -32,6 +32,7 @@ public interface RoleDAO extends BaseMapper<RoleDO> {
                 .notEmptyIn(RoleDO::getCode, query.getCodeList())
                 .likeList(query.getKeyword(), RoleDO::getName, RoleDO::getCode);
         wrapper.orderByAsc(RoleDO::getSort).orderByDesc(RoleDO::getCreateTime);
+        wrapper.orderBy(query);
         return wrapper;
     }
 }

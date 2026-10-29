@@ -32,6 +32,7 @@ public interface ShipAddressDAO extends BaseMapper<ShipAddressDO> {
                 .notNullNe(ShipAddressDO::getId, query.getNotId());
         wrapper.orderByDesc(ShipAddressDO::getIsDefault)
                 .orderByDesc(ShipAddressDO::getCreateTime);
+        wrapper.orderBy(query);
         return wrapper;
     }
 }

@@ -35,6 +35,7 @@ public interface PromptTemplateDAO extends BaseMapper<PromptTemplateDO> {
             wrapper.in(PromptTemplateDO::getId, ids.isEmpty() ? List.of(-1L) : ids);
         }
         wrapper.orderByAsc(PromptTemplateDO::getSort, PromptTemplateDO::getId);
+        wrapper.orderBy(query);
         return wrapper;
     }
 }

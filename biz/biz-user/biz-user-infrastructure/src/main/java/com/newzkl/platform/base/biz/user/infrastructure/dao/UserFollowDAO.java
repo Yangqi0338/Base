@@ -33,6 +33,7 @@ public interface UserFollowDAO extends BaseMapper<UserFollowDO> {
         if (Boolean.TRUE.equals(query.getOrderByIdDesc())) {
             lw.orderByDesc(UserFollowDO::getId);
         }
+        lw.orderBy(query);
         return lw;
     }
 }

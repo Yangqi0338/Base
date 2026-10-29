@@ -36,6 +36,7 @@ public interface PaymentDAO extends BaseMapper<PaymentDO> {
         if (Boolean.TRUE.equals(query.getOrderByIdDesc())) {
             wrapper.orderByDesc(PaymentDO::getId);
         }
+        wrapper.orderBy(query);
         return wrapper;
     }
 

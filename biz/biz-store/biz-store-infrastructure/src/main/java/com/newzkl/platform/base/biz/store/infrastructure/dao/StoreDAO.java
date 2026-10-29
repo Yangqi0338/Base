@@ -27,6 +27,7 @@ public interface StoreDAO extends BaseMapper<StoreDO> {
                 .notNullEq(StoreDO::getChannelId, query.getChannelId())
                 .notEmptyLike(StoreDO::getName, query.getName())
                 .notNullEq(StoreDO::getCategoryId, query.getCategoryId());
+        wrapper.orderBy(query);
         return wrapper;
     }
 

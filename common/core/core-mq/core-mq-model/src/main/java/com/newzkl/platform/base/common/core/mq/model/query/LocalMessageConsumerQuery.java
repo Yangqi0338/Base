@@ -3,8 +3,12 @@ package com.newzkl.platform.base.common.core.mq.model.query;
 import com.newzkl.platform.base.common.core.mq.model.enums.MQEnum;
 import lombok.Data;
 
+
+import lombok.EqualsAndHashCode;
 import java.time.LocalDateTime;
 
+
+import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
 /**
  * 本地消息消费组记录查询条件
  *
@@ -13,7 +17,8 @@ import java.time.LocalDateTime;
  * {@code staleBefore} 非空时追加可抢占状态分支。</p>
  */
 @Data
-public class LocalMessageConsumerQuery {
+@EqualsAndHashCode(callSuper = true)
+public class LocalMessageConsumerQuery extends QuerySupport {
 
     /**
      * 消费记录主键

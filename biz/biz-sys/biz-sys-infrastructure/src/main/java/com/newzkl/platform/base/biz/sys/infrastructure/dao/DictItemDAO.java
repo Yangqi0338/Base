@@ -27,6 +27,7 @@ public interface DictItemDAO extends BaseMapper<DictItemDO> {
         BaseLambdaQueryWrapper<DictItemDO> lw = new BaseLambdaQueryWrapper<>(DictItemDO.class)
                 .notNullEq(DictItemDO::getDictId, query.getDictId());
         lw.orderByAsc(DictItemDO::getSort);
+        lw.orderBy(query);
         return lw;
     }
 }

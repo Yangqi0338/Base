@@ -1,7 +1,6 @@
 package com.newzkl.platform.base.biz.finance.infrastructure.dao;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.newzkl.platform.base.biz.finance.infrastructure.entity.AccountPurseRollOutDO;
 import com.newzkl.platform.base.biz.finance.model.purse.req.RollOutApplyAuditReq;
@@ -18,8 +17,8 @@ import java.util.List;
 @Mapper
 public interface AccountPurseRollOutDAO extends BaseMapper<AccountPurseRollOutDO> {
 
-    default LambdaQueryWrapper<AccountPurseRollOutDO> getLw(RollOutApplyQuery query) {
-        LambdaQueryWrapper<AccountPurseRollOutDO> queryWrapper = new BaseLambdaQueryWrapper<AccountPurseRollOutDO>()
+    default BaseLambdaQueryWrapper<AccountPurseRollOutDO> getLw(RollOutApplyQuery query) {
+        BaseLambdaQueryWrapper<AccountPurseRollOutDO> queryWrapper = new BaseLambdaQueryWrapper<AccountPurseRollOutDO>()
                 .notEmptyEq(AccountPurseRollOutDO::getCreatorId, query.getAccountId())
                 .notEmptyEq(AccountPurseRollOutDO::getAccountType, query.getAccountType())
                 .notEmptyEq(AccountPurseRollOutDO::getPurseType, query.getPurseType())
@@ -27,6 +26,7 @@ public interface AccountPurseRollOutDAO extends BaseMapper<AccountPurseRollOutDO
                 .notEmptyEq(AccountPurseRollOutDO::getId, query.getId())
                 .notEmptyGe(AccountPurseRollOutDO::getCreateTime, query.getApplyTimeL())
                 .notEmptyLe(AccountPurseRollOutDO::getCreateTime, query.getApplyTimeR());
+        queryWrapper.orderBy(query);
         return queryWrapper;
     }
 

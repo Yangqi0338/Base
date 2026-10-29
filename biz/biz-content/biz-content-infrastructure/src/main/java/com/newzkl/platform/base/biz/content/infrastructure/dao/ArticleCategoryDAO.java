@@ -38,6 +38,7 @@ public interface ArticleCategoryDAO extends BaseMapper<ArticleCategoryDO> {
             wrapper.orderByAsc(ArticleCategoryDO::getSort);
             wrapper.orderByDesc(ArticleCategoryDO::getCreateTime);
         }
+        wrapper.orderBy(query);
         return wrapper;
     }
 }
