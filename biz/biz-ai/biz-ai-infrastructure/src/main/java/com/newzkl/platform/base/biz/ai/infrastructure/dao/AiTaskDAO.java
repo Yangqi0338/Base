@@ -47,13 +47,13 @@ public interface AiTaskDAO extends BaseMapper<AiTaskDO> {
                     .or().le(AiTaskDO::getNextActionAt, query.getNextActionDueTime()));
         }
         if (Boolean.TRUE.equals(query.getOrderByNextActionAtAsc())) {
-            wrapper.orderByAsc(AiTaskDO::getNextActionAt);
+            query.initSortField("2", false);
         }
         if (Boolean.TRUE.equals(query.getOrderByIdAsc())) {
-            wrapper.orderByAsc(AiTaskDO::getId);
+            query.initSortField("1", false);
         }
         if (Boolean.TRUE.equals(query.getOrderByIdDesc())) {
-            wrapper.orderByDesc(AiTaskDO::getId);
+            query.initSortField("3", true);
         }
         wrapper.orderBy(query);
         return wrapper;

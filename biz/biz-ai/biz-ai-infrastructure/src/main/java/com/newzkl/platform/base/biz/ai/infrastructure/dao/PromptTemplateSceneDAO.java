@@ -29,7 +29,7 @@ public interface PromptTemplateSceneDAO extends BaseMapper<PromptTemplateSceneDO
         wrapper.notEmptyEq(PromptTemplateSceneDO::getTemplateId, query.getTemplateId());
         wrapper.notEmptyEq(PromptTemplateSceneDO::getSceneCode, query.getSceneCode());
         if (Boolean.TRUE.equals(query.getOrderByIdAsc())) {
-            wrapper.orderByAsc(PromptTemplateSceneDO::getId);
+            query.initSortField("1", false);
         }
         wrapper.orderBy(query);
         return wrapper;

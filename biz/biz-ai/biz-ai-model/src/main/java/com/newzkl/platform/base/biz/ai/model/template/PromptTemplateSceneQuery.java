@@ -4,7 +4,9 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
 
 
-
+
+import lombok.Getter;
+import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
 import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
 /**
@@ -37,4 +39,26 @@ public class PromptTemplateSceneQuery extends QuerySupport {
      */
     @JsonIgnore
     private Boolean orderByIdAsc;
+
+    /**
+     * 排序字段
+     */
+    @AllArgsConstructor
+    @Getter
+    public enum SortField implements QuerySupport.SortField {
+        /**
+         * 排序项
+         */
+        ID_ASC(1, "id", "ASC"),
+        ;
+
+        /** 排序编码 */
+        private final Integer code;
+
+        /** 排序字段 */
+        private final String field;
+
+        /** 排序方向 */
+        private final String mode;
+    }
 }

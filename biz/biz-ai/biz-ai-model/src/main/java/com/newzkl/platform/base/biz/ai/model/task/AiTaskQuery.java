@@ -6,11 +6,14 @@ import com.newzkl.platform.base.common.ddd.model.query.PageQuery;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
+import lombok.Getter;
+import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
+import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
 /**
  * AI 生成任务分页查询条件
  *
@@ -106,5 +109,35 @@ public class AiTaskQuery extends PageQuery {
     @AssertTrue(message = "每页最多查询100条，且必须分页")
     public boolean isBoundedPage() {
         return !isNonPaged() && getPageSize() != null && getPageSize() <= 100;
+    }
+
+    /**
+     * 排序字段
+     */
+    @AllArgsConstructor
+    @Getter
+    public enum SortField implements QuerySupport.SortField {
+        /**
+         * 排序项
+         */
+        ID_ASC(1, "id", "ASC"),
+        /**
+         * 排序项
+         */
+        NEXT_ACTION_ASC(2, "next_action_at", "ASC"),
+        /**
+         * 排序项
+         */
+        ID_DESC(3, "id", "DESC"),
+        ;
+
+        /** 排序编码 */
+        private final Integer code;
+
+        /** 排序字段 */
+        private final String field;
+
+        /** 排序方向 */
+        private final String mode;
     }
 }
