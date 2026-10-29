@@ -46,6 +46,16 @@ public interface StoreGoodsFacade {
     List<StoreGoodsDetailRpcVO> listByIdList(StoreGoodsIdsRpcQuery query);
 
     /**
+     * 按渠道商与铺货记录ID批量解析商品SPU ID
+     *
+     * <p>只查该渠道商的商品级铺货行; spuId 为空的历史行以 goodsId 兜底, 结果去重</p>
+     *
+     * @param query 渠道商ID与铺货记录ID列表
+     * @return SPU ID列表, 入参为空返回空列表
+     */
+    List<Long> querySpuIdsByGoodsIds(StoreGoodsIdsRpcQuery query);
+
+    /**
      * 按 SKU 查铺货明细 (渠道商 + 门店 + skuId 唯一定位一条 SKU 级铺货)
      *
      * @param query 渠道商ID + 门店ID + skuId
@@ -71,16 +81,16 @@ public interface StoreGoodsFacade {
     List<Long> filterNotDistributedGoodsIds(ChannelGoodsRpcQuery query);
 
     /**
-     * 普通样式选品，沿用常规铺货语义；商品位由调用方扣减。
+     * 样式选品，为目标渠道商补齐指定商品；不受渠道商选品范围限制。
      *
-     * @param query 目标渠道商账号ID与商品ID集合
+     * @param query 目标渠道商账号ID与SPU ID集合
      */
     void selectStyleGoods(ChannelGoodsRpcQuery query);
 
     /**
      * 样板店商品复制上架(选品直接上架)
      *
-     * @param req 样板店所属渠道商账号ID、目标渠道商账号ID与商品id集合(内部会再过滤目标已有铺货)
+     * @param req 样板店所属渠道商账号ID、目标渠道商账号ID与SPU ID集合(内部会再过滤目标已有铺货)
      * @return 实际新增条数(SPU+SKU 行数)
      */
     int syncModelShopGoods(ModelShopSyncRpcReq req);

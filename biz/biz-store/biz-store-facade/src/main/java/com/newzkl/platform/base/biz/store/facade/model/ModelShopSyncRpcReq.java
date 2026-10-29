@@ -24,25 +24,25 @@ public class ModelShopSyncRpcReq implements Serializable {
     private Long channelId;
 
     /**
-     * 商品ID集合
+     * SPU ID集合
      *
      * @ext 内部会再过滤目标已有铺货
      */
-    private List<Long> goodsIdList;
+    private List<Long> spuIdList;
 
     /**
-     * 按样板店渠道商、目标渠道商与商品ID集合构造
+     * 按样板店渠道商、目标渠道商与SPU ID集合构造
      *
      * @param modelShopChannelId 样板店所属渠道商账号ID
      * @param channelId 目标渠道商账号ID
-     * @param goodsIdList 商品ID集合
+     * @param spuIdList SPU ID集合
      * @return 请求入参
      */
-    public static ModelShopSyncRpcReq of(Long modelShopChannelId, Long channelId, List<Long> goodsIdList) {
+    public static ModelShopSyncRpcReq of(Long modelShopChannelId, Long channelId, List<Long> spuIdList) {
         ModelShopSyncRpcReq req = new ModelShopSyncRpcReq();
         req.setModelShopChannelId(modelShopChannelId);
         req.setChannelId(channelId);
-        req.setGoodsIdList(goodsIdList);
+        req.setSpuIdList(spuIdList);
         return req;
     }
 }

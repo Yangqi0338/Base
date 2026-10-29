@@ -593,6 +593,99 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         ThrowsException.isTrue(CollUtil.isEmpty(distributionGoodsInfos), MarketErrorCode.NOT_EXIST_OR_STATE_ERROR);
         ApiSpuVO spu = goodsApi.spu(goodsId);
         String spuCode = spu == null ? null : spu.getCode();
+        saveDistributions(channelId, goodsId, spuCode, distributionGoodsInfos);
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>样式发布已由模板作者选定商品, 不受目标渠道商选品范围约束: 直接以商品主数据
+     * 构建铺货快照; 商品主数据不存在时跳过, 由其余商品继续发布</p>
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void goodsDistributionIgnoreScope(Long channelId, Long spuId) {
+        if (channelId == null || spuId == null) {
+            return;
+        }
+        ApiSpuVO spu = goodsApi.spu(spuId);
+        if (spu == null) {
+            log.warn("样式选品跳过: 商品不存在, channelId={}, spuId={}", channelId, spuId);
+            return;
+        }
+        List<ApiSkuVO> skuList = goodsApi.skuList(spuId);
+        List<DistributionGoodsInfoVO> distributionGoodsInfos = new ArrayList<>(
+                (skuList == null ? 0 : skuList.size()) + 1);
+        distributionGoodsInfos.add(buildDistributionInfo(spu, 0L, null));
+        if (skuList != null) {
+            for (ApiSkuVO sku : skuList) {
+                distributionGoodsInfos.add(buildDistributionInfo(spu, sku.getId(), sku));
+            }
+        }
+        saveDistributions(channelId, spuId, spu.getCode(), distributionGoodsInfos);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public List<Long> querySpuIdsByGoodsIds(Long channelId, List<Long> goodsIdList) {
+        if (channelId == null || CollUtil.isEmpty(goodsIdList)) {
+            return Collections.emptyList();
+        }
+        List<Long> goodsIds = goodsIdList.stream()
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+        if (CollUtil.isEmpty(goodsIds)) {
+            return Collections.emptyList();
+        }
+        StoreGoodsQuery query = new StoreGoodsQuery();
+        query.resetQueryList();
+        query.setChannelId(channelId);
+        query.setDataType(StoreGoodsEnum.Type.SPU);
+        query.setGoodsIds(goodsIds);
+        return storeGoodsRepository.queryDistributionsList(query).stream()
+                .map(StoreGoodsDomainImpl::resolveSpuId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * 以商品主数据构建铺货快照
+     *
+     * @param spu   商品
+     * @param skuId 规格ID, 商品级行为 0
+     * @param sku   规格, 商品级行为 null
+     * @return 铺货快照
+     */
+    private static DistributionGoodsInfoVO buildDistributionInfo(ApiSpuVO spu, Long skuId, ApiSkuVO sku) {
+        DistributionGoodsInfoVO info = new DistributionGoodsInfoVO();
+        info.setName(spu.getName());
+        info.setImg(spu.getImg());
+        info.setTitle(spu.getTitle());
+        info.setDeliverTimeType(spu.getDeliverTimeType());
+        info.setMaxDeliverDay(spu.getMaxDeliverDay());
+        info.setSpuId(spu.getId());
+        info.setSkuId(skuId);
+        info.setCategoryId(spu.getCategoryId());
+        info.setSellPrice(sku == null ? spu.getSalePrice() : sku.getSalePrice());
+        info.setUnitPrice(sku == null ? spu.getUnitPrice() : sku.getUnitPrice());
+        info.setSource(StoreGoodsEnum.Source.GOODS_DISTRIBUTION);
+        return info;
+    }
+
+    /**
+     * 按铺货快照保存 SPU/SKU 行
+     *
+     * @param channelId              渠道商账号ID, 同时作为门店ID
+     * @param goodsId                商品ID
+     * @param spuCode                商品编码
+     * @param distributionGoodsInfos 铺货快照
+     */
+    private void saveDistributions(Long channelId, Long goodsId, String spuCode,
+                                   List<DistributionGoodsInfoVO> distributionGoodsInfos) {
         Long newGoodsId = SnowflakeGenerator.getSnowflakeId();
         List<StoreGoodsDTO> storeGoodsList = new ArrayList<>();
         distributionGoodsInfos.forEach(x -> {
@@ -1215,53 +1308,35 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public int syncModelShopGoods(Long modelShopChannelId, Long channelId, List<Long> goodsIdList) {
-        if (modelShopChannelId == null || channelId == null || CollUtil.isEmpty(goodsIdList)) {
+    public int syncModelShopGoods(Long modelShopChannelId, Long channelId, List<Long> spuIdList) {
+        if (modelShopChannelId == null || channelId == null || CollUtil.isEmpty(spuIdList)) {
             return 0;
         }
-        List<Long> spuIds = goodsIdList.stream().filter(Objects::nonNull).distinct().toList();
+        List<Long> spuIds = spuIdList.stream().filter(Objects::nonNull).distinct().toList();
+        // 目标渠道已有选品的商品不覆盖, 保留其售价与销量
+        List<Long> waitCopy = filterNotDistributedGoodsIds(channelId, spuIds);
+        if (CollUtil.isEmpty(waitCopy)) {
+            return 0;
+        }
         StoreGoodsQuery query = new StoreGoodsQuery();
         query.resetQueryList();
         query.setChannelId(modelShopChannelId);
         query.setStoreId(modelShopChannelId);
-        query.setGoodsIds(spuIds);
-        query.setDataType(StoreGoodsEnum.Type.SPU);
-        List<StoreGoodsDTO> sourceList = storeGoodsRepository.queryDistributionsList(query);
-        if (CollUtil.isEmpty(sourceList)) {
+        query.setSpuIdList(waitCopy);
+        List<StoreGoodsDTO> sourceGoods = storeGoodsRepository.queryDistributionsList(query);
+        if (CollUtil.isEmpty(sourceGoods)) {
+            log.warn("样板店商品复制跳过: 源渠道无对应铺货, modelShopChannelId={}, spuIds={}",
+                    modelShopChannelId, waitCopy);
             return 0;
         }
-
-        List<StoreGoodsDTO> sourceSpuList = new ArrayList<>();
-        List<StoreGoodsDTO> sourceSkuList = new ArrayList<>();
-        for (Long spuId : spuIds) {
-            StoreGoodsQuery sourceQuery = new StoreGoodsQuery();
-            sourceQuery.setChannelId(modelShopChannelId);
-            sourceQuery.setStoreId(modelShopChannelId);
-            sourceQuery.setSpuId(spuId);
-            sourceQuery.resetQueryList();
-            List<StoreGoodsDTO> sourceGoods = storeGoodsRepository.queryDistributionsList(sourceQuery);
-            sourceSpuList.addAll(sourceGoods.stream()
-                    .filter(item -> item.getDataType() == StoreGoodsEnum.Type.SPU)
-                    .toList());
-            sourceSkuList.addAll(sourceGoods.stream()
-                    .filter(item -> item.getDataType() == StoreGoodsEnum.Type.SKU)
-                    .toList());
-        }
+        List<StoreGoodsDTO> sourceSpuList = sourceGoods.stream()
+                .filter(item -> item.getDataType() == StoreGoodsEnum.Type.SPU)
+                .toList();
+        List<StoreGoodsDTO> sourceSkuList = sourceGoods.stream()
+                .filter(item -> item.getDataType() == StoreGoodsEnum.Type.SKU)
+                .toList();
         if (CollUtil.isEmpty(sourceSpuList)) {
             return 0;
-        }
-
-        for (Long spuId : spuIds) {
-            StoreGoodsQuery targetQuery = new StoreGoodsQuery();
-            targetQuery.setChannelId(channelId);
-            targetQuery.setStoreId(channelId);
-            targetQuery.setSpuId(spuId);
-            targetQuery.resetQueryList();
-            storeGoodsRepository.queryDistributionsList(targetQuery).stream()
-                    .map(StoreGoodsDTO::getGoodsId)
-                    .filter(Objects::nonNull)
-                    .distinct()
-                    .forEach(goodsId -> storeGoodsRepository.cancelSelected(goodsId, channelId));
         }
 
         Map<Long, Long> sourceSpuSelectionIdToTargetId = new HashMap<>();
