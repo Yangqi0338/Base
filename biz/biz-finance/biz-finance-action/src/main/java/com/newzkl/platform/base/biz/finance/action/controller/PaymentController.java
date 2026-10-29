@@ -48,13 +48,18 @@ public class PaymentController {
     }
 
     /**
-     * 按支付单重新发起汇付支付
+     * 按原支付单回放支付凭证
      *
-     * <p>复用原支付单号与业务字段重新拉起汇付, 不新增支付单; 原支付单已成功、
-     * 非微信/微信网页/支付宝或非本人支付单时拒绝。</p>
+     * <p>汇付以 {@code req_seq_id} 为幂等键, 同一支付单号二次调用 jspay 只会返回
+     * {@code 20000000 重复交易}, 且无「重取支付 url」接口。故重新支付改为回放首次拉起时
+     * 落库的支付凭证: 微信小程序返回 {@code payInfo} 拉起参数, 微信网页/支付宝返回
+     * {@code qrCode} 支付链接, 全程不调用三方。</p>
+     *
+     * <p>原支付单已成功或已关闭、凭证缺失、或已过 {@code cancel_time} 时拒绝,
+     * 提示用户重新下单。</p>
      *
      * @param command 原支付单号
-     * @return 汇付支付结果 (含二维码或拉起参数)
+     * @return 汇付支付结果 (含 payInfo 或 qrCode)
      */
     @PostMapping("/repay")
     @ApiPending

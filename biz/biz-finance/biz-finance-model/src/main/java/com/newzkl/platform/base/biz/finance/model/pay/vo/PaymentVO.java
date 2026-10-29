@@ -81,4 +81,12 @@ public class PaymentVO extends BaseRes {
      * 支付时间
      */
     private LocalDateTime payTime;
+
+    /**
+     * 支付单取消时间
+     *
+     * <p>下单时按「创建时间 + 配置 TTL」预写, 随支付单落库;
+     * 超时关单与支付凭证有效期共用本时刻</p>
+     */
+    private LocalDateTime cancelTime;
 }
