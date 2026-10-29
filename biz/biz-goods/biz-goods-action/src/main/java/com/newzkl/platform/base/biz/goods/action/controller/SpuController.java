@@ -8,7 +8,7 @@ import com.newzkl.platform.base.biz.goods.application.goods.service.spu.SpuServi
 import com.newzkl.platform.base.biz.goods.domain.spu.service.SpuDomain;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SkuDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuDTO;
-import com.newzkl.platform.base.biz.goods.model.goods.req.spu.OutSpuEditCommand;
+import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuPurchasePriceUpdateCommand;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.MarketSimpleSpuVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SkuVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuVO;
@@ -48,16 +48,20 @@ public class SpuController {
     private final GoodsQueryService goodsQueryService;
 
     /**
-     * 外部商品价格修改
+     * 平台修改采购价
      *
-     * @param outSpuEditCommand 外部商品修改命令
+     * <p>仅供应商商品、仅平台下架/供应商下架状态可改；单 SPU、部分 SKU 提交，
+     * 未提交的 SKU 保持原价。</p>
+     *
+     * @param command 采购价修改命令
      * @return 空结果
      */
-    @PostMapping("spuSalePriceEdit")
-    @FuncPermission("外部商品价格修改")
-    @ApiPending
-    public PlatformResult<Long> outSpuEdit(@Validated @RequestBody OutSpuEditCommand outSpuEditCommand) {
-        spuDomain.outSpuEdit(outSpuEditCommand);
+    @RoleLimit(client = {AccountEnum.Client.ADMIN})
+    @PostMapping("purchasePriceUpdate")
+    @FuncPermission("修改采购价")
+    public PlatformResult<Void> purchasePriceUpdate(
+            @Validated @RequestBody SpuPurchasePriceUpdateCommand command) {
+        spuDomain.updatePurchasePrice(command);
         return PlatformResult.success();
     }
 

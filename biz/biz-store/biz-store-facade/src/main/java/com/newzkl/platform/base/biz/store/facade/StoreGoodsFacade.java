@@ -9,6 +9,7 @@ import com.newzkl.platform.base.biz.store.facade.model.ListedRecordRpcQuery;
 import com.newzkl.platform.base.biz.store.facade.model.ModelShopSyncRpcReq;
 import com.newzkl.platform.base.biz.store.facade.model.StoreGoodsIdsRpcQuery;
 import com.newzkl.platform.base.biz.store.facade.model.StoreGoodsRpcQuery;
+import com.newzkl.platform.base.biz.store.facade.model.SpuIdRpcReq;
 import com.newzkl.platform.base.biz.store.facade.model.StoreGoodsSkuRpcQuery;
 import com.newzkl.platform.base.biz.store.facade.model.UpDownReq;
 import com.newzkl.platform.base.common.ddd.facade.StoreGoodsDetailRpcVO;
@@ -18,6 +19,14 @@ import java.util.Map;
 
 public interface StoreGoodsFacade {
     void upDownEvent(UpDownReq event);
+
+    /**
+     * 按商品刷新铺货采购价快照
+     *
+     * @param req 商品主键
+     * @return 刷新的铺货行数
+     */
+    int refreshSnapshot(SpuIdRpcReq req);
 
     /**
      * 查询渠道商已铺货的商品ID列表 (SPU 级)

@@ -49,6 +49,7 @@ class SpuDAOFilterTest {
         // 纯单测无插件, 按属性类型兜底注册, 只为通过 ResultMapping 校验 (不执行 SQL)
         configuration.getTypeHandlerRegistry().register(SpuExpandVO.class, JacksonTypeHandler.class);
         configuration.getTypeHandlerRegistry().register(ExecutorDTO.class, JacksonTypeHandler.class);
+        configuration.getTypeHandlerRegistry().register(List.class, JacksonTypeHandler.class);
         MapperBuilderAssistant assistant = new MapperBuilderAssistant(configuration, "");
         TableInfoHelper.initTableInfo(assistant, SpuDO.class);
     }

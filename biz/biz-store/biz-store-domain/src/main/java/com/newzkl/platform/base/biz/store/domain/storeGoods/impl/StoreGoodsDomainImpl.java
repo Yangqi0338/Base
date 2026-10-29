@@ -370,6 +370,10 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             validateSellPrice(minSellPrice);
             // 上架守卫: 商品须在售(父行平台下架上面已拦截)
             validateBeforeListing(List.of(spuRow));
+            Map<Long, Money> submittedSellPrices = distributions.stream()
+                    .filter(row -> row.getId() != null && row.getSellPrice() != null)
+                    .collect(Collectors.toMap(StoreGoodsDTO::getId, StoreGoodsDTO::getSellPrice, (left, right) -> left));
+            validateListingPurchasePrice(List.of(spuRow), submittedSellPrices);
             StoreGoodsDTO spuDistribution = CollUtil.findOne(distributions,
                     it -> Objects.equals(spuRow.getId(), it.getId()));
             spuDistribution.setSellPrice(minSellPrice);
@@ -467,6 +471,75 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             }
             ThrowsException.isTrue(SpuEnum.State.SALE != spuStateMap.get(spuId), BaseErrorCode.CUSTOM, "商品未在售，无法上架");
         }
+    }
+
+    /**
+     * 上架前校验售价不低于采购价
+     *
+     * <p>按渠道/门店/商品范围回查全部铺货行, 逐 SKU 比较 {@code sellPrice >= supplierPrice};
+     * 无 SKU 行时按商品级父行兜底。{@code submittedSellPrices} 用于本请求同时提交了新售价的场景,
+     * 按铺货行主键覆盖库内旧价后再比较。</p>
+     *
+     * @param rows                 本次上架的铺货行
+     * @param submittedSellPrices  本次提交的新售价, key 为铺货行主键
+     */
+    private void validateListingPurchasePrice(List<StoreGoodsDTO> rows, Map<Long, Money> submittedSellPrices) {
+        Map<String, List<StoreGoodsDTO>> scopeRows = new LinkedHashMap<>();
+        for (StoreGoodsDTO row : rows) {
+            Long spuId = resolveSpuId(row);
+            if (spuId == null) {
+                continue;
+            }
+            String scopeKey = row.getChannelId() + ":" + row.getStoreId() + ":" + spuId;
+            scopeRows.computeIfAbsent(scopeKey, key -> loadListingScopeRows(row, spuId));
+        }
+        for (List<StoreGoodsDTO> scope : scopeRows.values()) {
+            List<StoreGoodsDTO> skuRows = scope.stream()
+                    .filter(row -> StoreGoodsEnum.Type.SKU == row.getDataType())
+                    .toList();
+            if (CollUtil.isNotEmpty(skuRows)) {
+                skuRows.forEach(row -> validateListingPrice(row, submittedSellPrices));
+                continue;
+            }
+            scope.stream()
+                    .filter(row -> StoreGoodsEnum.Type.SPU == row.getDataType())
+                    .forEach(row -> validateListingPrice(row, submittedSellPrices));
+        }
+    }
+
+    /**
+     * 回查上架售价校验范围: 优先库内全部铺货行, 查不到时退化为本次入参
+     *
+     * @param row   本次上架的铺货行
+     * @param spuId 商品主键
+     * @return 该范围下的铺货行
+     */
+    private List<StoreGoodsDTO> loadListingScopeRows(StoreGoodsDTO row, Long spuId) {
+        StoreGoodsQuery query = new StoreGoodsQuery();
+        query.setSpuId(spuId);
+        if (row.getChannelId() != null) {
+            query.setChannelId(row.getChannelId());
+        }
+        if (row.getStoreId() != null) {
+            query.setStoreId(row.getStoreId());
+        }
+        List<StoreGoodsDTO> scopeRows = storeGoodsRepository.queryDistributionsList(query);
+        return CollUtil.isEmpty(scopeRows) ? List.of(row) : scopeRows;
+    }
+
+    /**
+     * 校验单行售价不低于采购价快照
+     *
+     * @param row                铺货行
+     * @param submittedSellPrices 本次提交的新售价, key 为铺货行主键
+     */
+    private static void validateListingPrice(StoreGoodsDTO row, Map<Long, Money> submittedSellPrices) {
+        Money sellPrice = row.getId() == null ? row.getSellPrice()
+                : submittedSellPrices.getOrDefault(row.getId(), row.getSellPrice());
+        Money supplierPrice = row.getSupplierPrice();
+        ThrowsException.isTrue(Money.isNull(supplierPrice), BaseErrorCode.CUSTOM, "采购价缺失，无法上架");
+        ThrowsException.isTrue(Money.isNull(sellPrice) || sellPrice.smallerThan(supplierPrice),
+                BaseErrorCode.CUSTOM, "销售价不能低于采购价");
     }
 
     /**
@@ -828,6 +901,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             for (StoreGoodsDTO row : dbRows) {
                 validateSellPrice(row.getSellPrice());
             }
+            validateListingPurchasePrice(dbRows, Collections.emptyMap());
         }
         StoreGoodsQuery query = new StoreGoodsQuery();
         query.setIdList(idList);
@@ -859,6 +933,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             // 平台下架/平台门店下架: 父行与本次范围内任一行命中都拒绝, 不留"规格行可上架"的旁路
             validateBeforeListing(dbRows);
             validateSellPrice(parentRow.getSellPrice());
+            validateListingPurchasePrice(dbRows, Collections.emptyMap());
         }
         int effectRows = storeGoodsRepository.update(buildStateAlterDto(goodsState), query);
         notifyAfterStateAlter(goodsState, req.getChannelId(), dbRows, effectRows);

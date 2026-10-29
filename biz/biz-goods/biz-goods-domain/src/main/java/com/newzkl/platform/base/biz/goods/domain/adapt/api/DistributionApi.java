@@ -32,6 +32,15 @@ public interface DistributionApi {
     void up(List<Long> spuIdList);
 
     /**
+     * 按商品刷新门店铺货采购价快照
+     *
+     * <p>平台改采购价后调用, 把该商品全部铺货行的 {@code supplier_price} 同步为新采购价</p>
+     *
+     * @param spuId 商品主键
+     */
+    void refreshSnapshot(Long spuId);
+
+    /**
      * 已铺货商品id列表
      */
     List<Long> getDistributedGoodsIdList(Long channelId);
