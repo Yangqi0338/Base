@@ -26,8 +26,12 @@ import static org.mockito.Mockito.when;
  *
  * <p>汇付以业务码表判定受理结果, 原实现拿到响应后不判 {@code resp_code} 就直接组装业务结果,
  * 于是失败响应 (如 {@code 20000000 重复交易}) 被当作成功返回, 而 {@code setTradeNo} 又填上了
- * 平台单号, 前端表现为「报错却像已下单」。本测试锁定: 非成功码必须抛 {@link PlatformException}
- * 且原样带出汇付的错误码与描述。</p>
+ * 平台单号, 前端表现为「报错却像已下单」。本测试锁定两点:</p>
+ *
+ * <p>① 真正失败码必须抛 {@link PlatformException} 并原样带出汇付错误码与描述;
+ * ② 受理成功码有<b>两个</b> —— {@code 00000000}(处理成功) 与 {@code 00000100}(下单成功,
+ * {@code trans_stat=P}), 后者不得误判为失败。曾因只认 {@code 00000000} 导致正常下单整笔回滚:
+ * 汇付侧订单已建、{@code pay_info} 已下发, 我方却抛异常, 用户既看不到支付参数也丢了凭证。</p>
  *
  * @author KC
  */
@@ -69,6 +73,21 @@ class HuiFuMethodRespCodeTest {
         assertNotNull(res);
         assertTrue(res.isSuccess());
         assertEquals("weixin://wxpay/bizpayurl?pr=abc", res.getQrCode());
+        verify(api).pay(any());
+    }
+
+    @Test
+    @DisplayName("下单成功: resp_code=00000100 属受理成功, 不得抛错, 且 respState 置 YES")
+    void returnWhenOrderCreated() {
+        // 汇付 jspay 正常下单的真实形态: resp_desc=下单成功, trans_stat=P (待用户支付)
+        when(api.pay(any())).thenReturn(payRes("00000100", "下单成功",
+                null, "{\"package\":\"prepay_id=wx123\"}"));
+
+        HuiFuPayRes res = HuiFuMethod.pay(payReq(HuifuEnum.HuiFuTradeType.T_MINIAPP));
+
+        assertNotNull(res, "00000100 是下单成功码, 不能抛错导致整笔回滚");
+        assertTrue(res.isSuccess(), "respState 必须为 YES, 否则前端按失败处理");
+        assertEquals("{\"package\":\"prepay_id=wx123\"}", res.getPayInfo());
         verify(api).pay(any());
     }
 
