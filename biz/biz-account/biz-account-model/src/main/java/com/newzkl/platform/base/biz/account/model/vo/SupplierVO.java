@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.account.model.vo;
 
 import cn.hutool.core.util.ObjectUtil;
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.SettlementConfigVO;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
@@ -126,6 +127,11 @@ public class SupplierVO extends BaseRes {
      * 入驻时间
      */
     private LocalDateTime inTime;
+    /**
+     * 扩展信息
+     */
+    @JsonUnwrapped
+    private SupplierExt ext;
     /**
      * 联表:邀请码
      */

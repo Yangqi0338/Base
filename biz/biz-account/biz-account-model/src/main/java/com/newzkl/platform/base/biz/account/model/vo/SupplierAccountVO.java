@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.account.model.vo;
 
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.SettlementConfigVO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
@@ -113,4 +114,9 @@ public class SupplierAccountVO extends BaseRes {
      * 入驻时间
      */
     private LocalDateTime inTime;
+    /**
+     * 扩展信息
+     */
+    @JsonUnwrapped
+    private SupplierExt ext;
 }

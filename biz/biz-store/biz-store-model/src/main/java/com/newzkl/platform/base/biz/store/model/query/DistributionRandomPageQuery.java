@@ -15,21 +15,15 @@ import java.util.List;
 @Data
 @EqualsAndHashCode(callSuper = true)
 public class DistributionRandomPageQuery extends PageQuery {
-
-    /**
-     * 类目ID
-     *
-     * @ext 传任意层级分类均可命中, 服务端会补齐该分类自身与全部下级分类
-     */
-    private Long categoryId;
-
     /**
      * 类目ID集合
      *
      * @ext 服务端按 categoryId 解析的分类子树, 不参与报文解析
      */
-    @JsonIgnore
     private List<Long> categoryIdList;
+    public void setCategoryId(Long categoryId){
+        this.categoryIdList = doWrapperList(categoryIdList, categoryId);
+    }
 
     /**
      * 商品名称

@@ -116,6 +116,9 @@ class SupplierClientDomainImplTest {
         assertEquals(AuditEnum.State.AUDITING, saved.getAuditState());
         assertEquals(companyInfo, saved.getCompanyInfo());
         assertEquals("330106", saved.getCompanyAreaCode());
+        // 申请时间取提交时点写入 ext, 供平台审核详情展示
+        assertNotNull(saved.getExt());
+        assertNotNull(saved.getExt().getApplyTime());
     }
 
     /**

@@ -108,4 +108,13 @@ public class PaymentDO extends BaseDO {
     @Index
     private LocalDateTime payTime;
 
+    /**
+     * 支付单取消时间
+     *
+     * <p>落库时按「创建时间 + 配置 TTL」预写, 是预定取消时刻而非实际关闭时刻;
+     * 超时任务按此列筛选关闭, 支付凭证有效期亦以此列为界</p>
+     */
+    @Index
+    private LocalDateTime cancelTime;
+
 }

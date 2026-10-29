@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.finance.application.pay.service.impl;
 
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
+import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.finance.application.pay.service.CashPayService;
@@ -17,6 +18,7 @@ import com.newzkl.platform.base.biz.finance.model.pay.res.*;
 import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuPayRes;
 import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuPayNotifyRes;
 import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuPayStateRes;
+import com.newzkl.platform.base.biz.finance.model.pay.vo.PaymentCredentialVO;
 import com.newzkl.platform.base.biz.finance.model.pay.vo.PaymentVO;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.ChannelPurchaseGoodsSeatReq;
@@ -248,12 +250,40 @@ public class CashPayServiceImpl implements CashPayService {
         if (StrUtil.isNotBlank(payRes.getTripartiteNo())) {
             orderPayService.resetTripartiteTradeNo(tradeNo, payRes.getTripartiteNo());
         }
+        // 落支付凭证: 同一支付单号不可二次拉起汇付 (幂等键 req_seq_id 固定), 重发只能回放本凭证
+        savePayCredential(tradeNo, payRes);
         // 标记支付单待回调状态, 15 分钟过期
         RedisUtil.set(StrUtil.format(CacheKey.PAYMENT_STATE, req.getConsumeType().getCode(), tradeNo),
                 0L, PAY_STATE_EXPIRE_MINUTES, TimeUnit.MINUTES);
         // 缓存三方支付结果
         RedisUtil.set(RedisEnum.Key.ORDER_PAY_CACHE_PRE.getCode(req.getOrderNo()), payRes, PAY_CACHE_EXPIRE_MINUTES, TimeUnit.MINUTES);
         return payRes;
+    }
+
+    /**
+     * 落支付凭证
+     *
+     * <p>微信小程序与微信网页/支付宝的返回体系不同, 两套参数全量留存, 回放时按支付渠道取其一。
+     * 凭证缺失时只告警不抛错: 本次支付已受理成功, 不能因凭证写入失败打断支付流程,
+     * 该支付单后续重发会因取不到凭证而提示重新下单。</p>
+     *
+     * @param tradeNo 平台支付单号
+     * @param payRes  汇付支付结果
+     */
+    private void savePayCredential(String tradeNo, HuiFuPayRes payRes) {
+        if (StrUtil.isBlank(payRes.getQrCode()) && StrUtil.isBlank(payRes.getPayInfo())) {
+            log.warn("汇付受理成功但未返回支付凭证, 该支付单重发将不可用: tradeNo={}, tradeType={}",
+                    tradeNo, payRes.getTradeType());
+            return;
+        }
+        PaymentCredentialVO credential = new PaymentCredentialVO();
+        credential.setTradeType(payRes.getTradeType());
+        credential.setPayInfo(payRes.getPayInfo());
+        credential.setQrCode(payRes.getQrCode());
+        credential.setTripartiteNo(payRes.getTripartiteNo());
+        credential.setTradeAmount(payRes.getTradeAmount());
+        credential.setVoucherAt(LocalDateTime.now());
+        orderPayService.resetPayInfo(tradeNo, JSONUtil.toJsonStr(credential));
     }
 
     @Override
@@ -263,37 +293,76 @@ public class CashPayServiceImpl implements CashPayService {
         TradeOrderInfoRes payment = orderPayService.tradeOrderQuery(tradeNo);
         ThrowsException.isNull(payment, BaseErrorCode.PARAM, "支付单不存在");
         assertPaymentOwner(payment);
-        ThrowsException.isTrue(PaymentEnum.PayState.SUCCESS == payment.getPayState(),
+        // 已成功 / 已关闭的支付单不可重发: 关闭单回放旧凭证会让资金落到已终态的业务单
+        PaymentEnum.PayState payState = payment.getPayState();
+        ThrowsException.isTrue(PaymentEnum.PayState.SUCCESS == payState,
                 FinanceErrorCode.STATE_ERROR.getCode(), "支付单已支付成功, 不能重新发起");
+        ThrowsException.isTrue(PaymentEnum.PayState.CLOSED == payState,
+                FinanceErrorCode.STATE_ERROR.getCode(), "支付单已关闭, 不能重新发起, 请重新下单");
         PaymentEnum.PayType payType = payment.getPayType();
         ThrowsException.isTrue(payType != PaymentEnum.PayType.WX && payType != PaymentEnum.PayType.WX_WEB
                         && payType != PaymentEnum.PayType.ALIPAY,
                 BaseErrorCode.PARAM, "仅支持微信/微信网页/支付宝支付单重新发起");
-        ThrowsException.isTrue(payment.getPayAmount() == null, BaseErrorCode.PARAM, "支付单金额为空");
-        ThrowsException.isTrue(payment.getConsumeType() == null, BaseErrorCode.PARAM, "支付单消费类型为空");
-        // 重置为待支付并刷新尝试时间, 避免重发后被超时任务立即关闭
-        orderPayService.resetPayPending(tradeNo);
+        // 凭证必须存在且未过取消时刻
+        ThrowsException.isTrue(StrUtil.isBlank(payment.getPayInfo()),
+                FinanceErrorCode.STATE_ERROR.getCode(), "支付凭证已失效, 请重新下单");
+        assertCredentialNotExpired(payment);
+        // 回放首次拉起时留存的凭证, 全程不调用三方
+        return buildReplayRes(payment);
+    }
 
-        OrderPayReq req = new OrderPayReq();
-        req.setOrderNo(payment.getOrderNo());
-        req.setConsumeType(payment.getConsumeType());
-        req.setOrderAmount(payment.getGoodsAmount() == null ? payment.getPayAmount() : payment.getGoodsAmount());
-        req.setPayAmount(payment.getPayAmount());
-        req.setOrderInfo(payment.getOrderInfo());
-        req.setGoodsInfo(payment.getConsumeType().getValue());
-        req.setAccountId(payment.getAccountId());
-        req.setAccountName(payment.getAccountName());
-        req.setIdentity(payment.getIdentity());
-        req.setPayType(payType);
-        // 复用原支付单号, 不新增支付单; 回调仍落原单
-        return requestHuifuPay(req, tradeNo);
+    /**
+     * 校验支付凭证未过期
+     *
+     * <p>以支付单落库时预写的 {@code cancel_time} 为界: 到达该时刻后超时任务会关闭支付单,
+     * 凭证同时失效。二者同源, 不会出现「单已关但凭证仍可回放」。</p>
+     *
+     * @param payment 支付单
+     */
+    private void assertCredentialNotExpired(TradeOrderInfoRes payment) {
+        LocalDateTime cancelTime = payment.getCancelTime();
+        // 存量单缺 cancel_time 属数据异常, 按已过期从严处理, 不放行
+        ThrowsException.isNull(cancelTime, FinanceErrorCode.STATE_ERROR, "支付凭证已过期, 请重新下单");
+        // 用 int 重载: ErrorCode 重载会按模板格式化, 丢掉此处自定义文案
+        ThrowsException.isTrue(cancelTime.isBefore(LocalDateTime.now()), FinanceErrorCode.STATE_ERROR.getCode(),
+                "支付凭证已过期, 请重新下单");
+    }
+
+    /**
+     * 按已存凭证组装支付结果
+     *
+     * <p>逐字段还原首次拉起的返回: 微信小程序下发 {@code payInfo}, 微信网页/支付宝下发 {@code qrCode},
+     * 另一字段留空; 平台单号与金额取支付单当前值, 保证前端轮询键一致。</p>
+     *
+     * @param payment 支付单 (含 payInfo 凭证 JSON)
+     * @return 支付结果
+     */
+    private HuiFuPayRes buildReplayRes(TradeOrderInfoRes payment) {
+        PaymentCredentialVO credential = JSONUtil.toBean(payment.getPayInfo(), PaymentCredentialVO.class);
+        ThrowsException.isNull(credential, FinanceErrorCode.STATE_ERROR, "支付凭证格式异常, 请重新下单");
+
+        HuiFuPayRes res = new HuiFuPayRes();
+        res.setTradeType(credential.getTradeType());
+        // 两套体系按 tradeType 只下发其一, 与首次返回保持同形
+        if (HuifuEnum.HuiFuTradeType.T_MINIAPP == credential.getTradeType()) {
+            res.setPayInfo(credential.getPayInfo());
+        } else {
+            res.setQrCode(credential.getQrCode());
+        }
+        res.setTripartiteNo(StrUtil.blankToDefault(credential.getTripartiteNo(), payment.getTripartiteTradeNo()));
+        res.setTradeNo(payment.getTradeNo());
+        res.setTradeAmount(payment.getPayAmount() == null ? null : payment.getPayAmount().getAmount().doubleValue());
+        res.setReqDate(DateUtil.date().toString("yyyyMMdd"));
+        // 回放语义为「已受理」: 必须显式置成功, 否则 isSuccess() 判 respState 为否 (build 只在 null 时推导)
+        res.setRespCode(HuifuEnum.BizResCode.SUCCESS.getCode());
+        res.setRespState(CommonEnum.YesOrNo.YES);
+        return res;
     }
 
     @Override
-    public int closeTimeoutPayments(int timeoutMinutes) {
-        int minutes = Math.max(timeoutMinutes, 1);
-        LocalDateTime updateTimeBefore = LocalDateTime.now().minusMinutes(minutes);
-        List<PaymentVO> payments = orderPayService.listTimeoutPending(updateTimeBefore, TIMEOUT_CLOSE_BATCH_SIZE);
+    public int closeTimeoutPayments() {
+        // 取消时刻已随支付单落库 (platform.fi.payment.cancel-minutes), 不再由调用方传入时长
+        List<PaymentVO> payments = orderPayService.listTimeoutPending(LocalDateTime.now(), TIMEOUT_CLOSE_BATCH_SIZE);
         int closed = 0;
         for (PaymentVO payment : payments) {
             String tradeNo = payment.getTradeNo();

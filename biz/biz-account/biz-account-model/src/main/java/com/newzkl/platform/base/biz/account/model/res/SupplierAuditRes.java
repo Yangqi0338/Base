@@ -1,6 +1,8 @@
 package com.newzkl.platform.base.biz.account.model.res;
 
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.newzkl.platform.base.biz.account.model.vo.CompanyInfoVO;
+import com.newzkl.platform.base.biz.account.model.vo.SupplierExt;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.SettlementConfigVO;
@@ -106,4 +108,12 @@ public class SupplierAuditRes extends BaseRes {
      * 上级甄选师 ID
      */
     private Long inviteId;
+
+    /**
+     * 扩展信息
+     *
+     * <p>申请时间等补充字段经 {@code @JsonUnwrapped} 平展到出参顶层, 前端按 {@code applyTime} 读取</p>
+     */
+    @JsonUnwrapped
+    private SupplierExt ext;
 }

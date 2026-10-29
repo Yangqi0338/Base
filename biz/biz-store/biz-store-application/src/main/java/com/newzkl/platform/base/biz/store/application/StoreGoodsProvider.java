@@ -207,6 +207,14 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
     }
 
     @Override
+    public List<Long> querySpuIdsByGoodsIds(StoreGoodsIdsRpcQuery rpcQuery) {
+        if (rpcQuery == null) {
+            return new ArrayList<>();
+        }
+        return storeGoodsDomain.querySpuIdsByGoodsIds(rpcQuery.getChannelId(), rpcQuery.getIdList());
+    }
+
+    @Override
     public List<Long> filterNotDistributedGoodsIds(ChannelGoodsRpcQuery rpcQuery) {
         return storeGoodsDomain.filterNotDistributedGoodsIds(rpcQuery.getChannelId(), rpcQuery.getSpuIdList());
     }
@@ -215,18 +223,18 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
     @Transactional(rollbackFor = Exception.class)
     public void selectStyleGoods(ChannelGoodsRpcQuery rpcQuery) {
         Long channelId = rpcQuery.getChannelId();
-        List<Long> goodsIdList = rpcQuery.getSpuIdList();
-        if (CollUtil.isEmpty(goodsIdList)) {
+        List<Long> spuIdList = rpcQuery.getSpuIdList();
+        if (CollUtil.isEmpty(spuIdList)) {
             return;
         }
-        for (Long goodsId : distinct(goodsIdList)) {
-            storeGoodsDomain.goodsDistribution(channelId, goodsId);
+        for (Long spuId : distinct(spuIdList)) {
+            storeGoodsDomain.goodsDistributionIgnoreScope(channelId, spuId);
         }
     }
 
     @Override
     public int syncModelShopGoods(ModelShopSyncRpcReq req) {
-        return storeGoodsDomain.syncModelShopGoods(req.getModelShopChannelId(), req.getChannelId(), req.getGoodsIdList());
+        return storeGoodsDomain.syncModelShopGoods(req.getModelShopChannelId(), req.getChannelId(), req.getSpuIdList());
     }
 
     @Override

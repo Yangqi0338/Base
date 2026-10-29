@@ -35,6 +35,7 @@ import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.redis.aspect.DistributedLock;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.ddd.utils.BizUtil;
 import com.newzkl.platform.base.common.ddd.model.constant.AccountErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
@@ -309,8 +310,8 @@ public class AccountServiceImpl implements AccountService {
         rpc.setIdentity(identity);
         rpc.setUsername(username);
         rpc.setPid(mainId);
-        // 两级: pidList = 主账号id + ','(末尾分隔符, 对齐 id_list 列约定)
-        rpc.setPidList(mainId + ",");
+        // 祖先链: 主账号 pidList + 主账号id + ','
+        rpc.setPidList(BizUtil.getPidList(main.getPidList(), mainId));
         rpc.setMainAccountId(mainId);
         rpc.setOrigin(AccountEnum.Origin.MAIN_CREATE);
         AccountVO sub = accountDomain.register(rpc);

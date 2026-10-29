@@ -19,7 +19,6 @@ import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.infrastructure.mybatis.model.BizCountMap;
 import com.newzkl.platform.base.common.ddd.model.constant.AccountErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.utils.BizUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
@@ -86,10 +85,10 @@ public class AccountRepositoryImpl extends RepositorySupport implements AccountR
 
     @Override
     public Long accountSave(AccountVO account) {
-        // 无父账号(顶层主账号): 自建 pidList = 自身id + ','; mainAccountId 兜底 0
+        // 无父账号(顶层主账号): 祖先链含虚拟根 0; mainAccountId 兜底 0
         if (account.getPid() == null || account.getPid() == 0) {
             if (StrUtil.isBlank(account.getPidList())) {
-                account.setPidList(BizUtil.getPidList(account.getPidList(), account.getId()));
+                account.setPidList("0,");
             }
             if (account.getMainAccountId() == null) {
                 account.setMainAccountId(0L);

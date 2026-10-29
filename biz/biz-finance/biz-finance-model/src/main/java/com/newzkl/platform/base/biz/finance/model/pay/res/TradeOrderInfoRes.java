@@ -81,4 +81,33 @@ public class TradeOrderInfoRes implements Serializable {
      * 订单信息
      */
     private String orderInfo;
+
+    /**
+     * 三方交易单号
+     */
+    private String tripartiteTradeNo;
+
+    /**
+     * 支付凭证 JSON
+     *
+     * <p>首次拉起三方受理成功时落库的凭证快照, 结构见
+     * {@link com.newzkl.platform.base.biz.finance.model.pay.vo.PaymentCredentialVO};
+     * 历史存量单为 null。</p>
+     */
+    private String payInfo;
+
+    /**
+     * 创建时间
+     *
+     * <p>支付单落库时刻, 与 {@link #cancelTime} 共同界定凭证可用区间</p>
+     */
+    private LocalDateTime createTime;
+
+    /**
+     * 支付单取消时间
+     *
+     * <p>下单时按「创建时间 + 配置 TTL」预写; 到点后超时任务关闭支付单,
+     * 凭证同时失效, 重新支付校验以此为界</p>
+     */
+    private LocalDateTime cancelTime;
 }

@@ -72,6 +72,27 @@ public interface StoreGoodsDomain {
     void goodsDistribution(Long channelId, Long goodsId);
 
     /**
+     * 无视渠道商选品范围铺货(样式发布专用)
+     *
+     * <p>商品主数据不存在时跳过, 不抛选品无效异常</p>
+     *
+     * @param channelId 渠道商账号ID
+     * @param spuId     SPU主键
+     */
+    void goodsDistributionIgnoreScope(Long channelId, Long spuId);
+
+    /**
+     * 按渠道商与铺货记录ID解析商品SPU ID
+     *
+     * <p>只查该渠道商的商品级铺货行; spuId 为空的历史行以 goodsId 兜底, 结果去重</p>
+     *
+     * @param channelId    渠道商账号ID
+     * @param goodsIdList  铺货记录ID集合
+     * @return SPU ID列表, 入参为空返回空列表
+     */
+    List<Long> querySpuIdsByGoodsIds(Long channelId, List<Long> goodsIdList);
+
+    /**
      * 查询铺货商品信息集合
      */
     List<StoreGoodsDTO> getDistributionDetailList(Long channelId, Long goodsId, boolean isSpu);
@@ -178,8 +199,8 @@ public interface StoreGoodsDomain {
      *
      * @param modelShopChannelId 样板店所属渠道商账号ID
      * @param channelId          目标渠道商账号ID
-     * @param goodsIdList        商品id集合(调用方应已过 {@link #filterNotDistributedGoodsIds})
+     * @param spuIdList          SPU ID集合(内部会过滤目标已有铺货)
      * @return 实际新增条数(SPU+SKU 行数)
      */
-    int syncModelShopGoods(Long modelShopChannelId, Long channelId, List<Long> goodsIdList);
+    int syncModelShopGoods(Long modelShopChannelId, Long channelId, List<Long> spuIdList);
 }
