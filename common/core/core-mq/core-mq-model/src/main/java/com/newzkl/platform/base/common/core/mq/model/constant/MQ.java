@@ -13,6 +13,8 @@ public interface MQ {
         String GOODS_SELL_NUM_MESSAGE = "goods-sell-num-message";
         /** 铺货域: 支付成功累计店铺行销量 */
         String STORE_GOODS_SELL_NUM_MESSAGE = "store-goods-sell-num-message";
+        /** 市场域: 支付成功累计市场总销量 */
+        String MARKET_SELL_NUM_MESSAGE = "market-sell-num-message";
         /**
          * 订单:下单(订单构建; 非已支付订单口径)
          */

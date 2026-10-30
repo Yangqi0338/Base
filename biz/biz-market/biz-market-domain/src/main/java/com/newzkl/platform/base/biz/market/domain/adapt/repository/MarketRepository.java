@@ -11,13 +11,23 @@ import com.newzkl.platform.base.biz.market.model.req.market.MarketUserReq;
 import com.newzkl.platform.base.biz.market.model.req.market.UpdateMarketDataReq;
 import com.newzkl.platform.base.biz.market.model.vo.market.*;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 public interface MarketRepository {
 
     Page<BindMarketGoodsRes> queryMarketGoods(AppBindMarketGoodsQuery query);
 
     Page<MarketRes> queryMarketList(MarketQuery query);
+
+    /**
+     * 按 SPU 查询归属市场
+     *
+     * @param spuIds SPU 主键集合
+     * @return SPU 主键 → 归属市场主键列表; 无关系返回空 Map
+     */
+    Map<Long, List<Long>> marketIdsBySpuIds(Collection<Long> spuIds);
 
     MarketRes queryMarket(Long marketId);
 

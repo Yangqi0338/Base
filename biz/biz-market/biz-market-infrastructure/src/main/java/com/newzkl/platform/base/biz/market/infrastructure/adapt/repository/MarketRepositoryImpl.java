@@ -29,10 +29,13 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Repository
@@ -54,6 +57,34 @@ public class MarketRepositoryImpl extends RepositorySupport implements MarketRep
                 marketDAO.getLw(query)
         );
         return TransferUtils.transferPage(page, MarketRes.class);
+    }
+
+    @Override
+    public Map<Long, List<Long>> marketIdsBySpuIds(Collection<Long> spuIds) {
+        if (CollUtil.isEmpty(spuIds)) {
+            return Collections.emptyMap();
+        }
+        List<Long> distinctSpuIds = spuIds.stream()
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+        if (CollUtil.isEmpty(distinctSpuIds)) {
+            return Collections.emptyMap();
+        }
+        GoodsRelationQuery query = new GoodsRelationQuery();
+        query.setGoodsIdList(distinctSpuIds);
+        query.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_GOODS);
+        query.setIdSortEnabled(false);
+        List<MarketRelationDO> relations = marketRelationDAO.selectList(marketRelationDAO.getLw(query));
+        if (CollUtil.isEmpty(relations)) {
+            return Collections.emptyMap();
+        }
+        return relations.stream()
+                .filter(relation -> relation.getTargetId() != null && relation.getMarketId() != null)
+                .collect(Collectors.groupingBy(MarketRelationDO::getTargetId,
+                        Collectors.collectingAndThen(
+                                Collectors.mapping(MarketRelationDO::getMarketId, Collectors.toSet()),
+                                ArrayList::new)));
     }
 
     @Override
