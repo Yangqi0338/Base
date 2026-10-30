@@ -43,6 +43,11 @@ abstract class AmountRes {
          */
         private String trans_stat;
 
+        /**
+         * 账务状态 P：处理中；S：成功；F：失败；I：初始
+         */
+        private String acct_stat;
+
     }
 
     @EqualsAndHashCode(callSuper = true)

@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.account.action.controller;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.newzkl.platform.base.common.core.model.money.Money;
@@ -10,6 +11,7 @@ import com.newzkl.platform.base.biz.account.model.dto.SupplierDTO;
 import com.newzkl.platform.base.biz.account.model.res.SupplierRes;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
 import com.newzkl.platform.base.common.ddd.facade.SettlementConfigVO;
+import com.newzkl.platform.base.common.ddd.model.constant.AccountErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.core.model.req.IdCommand;
@@ -174,9 +176,12 @@ public class SupplierController {
      * @return 供应商账号 id
      */
     private Long resolveSupplierId(Long requestId) {
-        if (AccountEnum.Client.ADMIN == SecurityUtils.getClient() && requestId != null) {
+        if (AccountEnum.Client.ADMIN != SecurityUtils.getClient()) {
+            return SecurityUtils.getAccountId();
+        }else if (requestId != null) {
             return requestId;
+        }else {
+            return ThrowsException.exception(AccountErrorCode.NOT_AVAIL_ROLE);
         }
-        return SecurityUtils.getAccountId();
     }
 }

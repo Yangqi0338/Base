@@ -51,11 +51,28 @@ public interface CashPayService {
     HuiFuPayRes repay(String tradeNo);
 
     /**
+     * 主动关闭待支付支付单
+     *
+     * <p>仅 {@code PENDING} 可关闭; 先查汇付状态, 已成功或处理中拒绝,
+     * 失败或初始才置为 {@code CLOSED}。已关闭幂等返回, 查询失败拒绝。</p>
+     *
+     * @param tradeNo 支付单号
+     */
+    /**
+     * 主动关闭待支付支付单
+     *
+     * <p>仅改平台支付单状态, 不调用汇付关单: {@code PENDING -> CLOSED}。
+     * 已关闭幂等返回, 已成功拒绝。</p>
+     *
+     * @param tradeNo 支付单号
+     */
+    void closePayment(String tradeNo);
+
+    /**
      * 关闭已到取消时刻的待支付支付单
      *
-     * <p>取消时刻由支付单落库时预写 ({@code create_time + 配置 TTL}), 不由本方法传入。
-     * 逐笔查汇付状态: 成功后不关闭; 处理中也跳过; 失败或初始才关闭。
-     * 查询失败跳过, 留待下轮。</p>
+     * <p>取消时刻由支付单落库时预写 ({@code create_time + 配置 TTL})。
+     * 只关平台支付单, 不查汇付状态、不调汇付关单; 到期待支付单一律置 {@code CLOSED}。</p>
      *
      * @return 本轮关闭数量
      */

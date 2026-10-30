@@ -16,4 +16,9 @@ public class HuiFuPayStateRes extends TripartiteBaseRes {
      */
     private String transStat;
 
+    /**
+     * 账务状态 P：处理中；S：成功；F：失败；I：初始
+     */
+    private String acctStat;
+
 }

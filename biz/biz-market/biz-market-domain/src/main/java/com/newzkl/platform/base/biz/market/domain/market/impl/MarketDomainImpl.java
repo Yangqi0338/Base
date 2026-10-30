@@ -21,6 +21,7 @@ import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.GoodsSalesSummary;
 import com.newzkl.platform.base.common.ddd.facade.MarketRpcVO;
+import com.newzkl.platform.base.common.ddd.facade.SkuOrderMessageVO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.market.MarketEnum;
 import com.newzkl.platform.base.common.ddd.spi.GoodsSalesProvider;
@@ -31,6 +32,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -54,19 +56,19 @@ public class MarketDomainImpl implements MarketDomain {
     @Override
     public Page<MarketRes> queryMarketList(MarketQuery query) {
         Page<MarketRes> page = marketRepository.queryMarketList(query);
-        fillSales(page.getRecords());
+        fillSellAmount(page.getRecords());
         return page;
     }
 
     /**
-     * 回填市场销量与销售额
+     * 回填市场销售额
      *
-     * <p>销量事实由外部能力模块承载, 本域按"本页市场"一次批量取数: 未装配实现或取数异常时保持原值(不伪装成 0),
-     * 只有确实无成交才落 0</p>
+     * <p>销量读本地 {@code sell_num}, 不再由 BI 覆盖; 销售额事实仍由外部能力模块承载,
+     * 未装配实现或取数异常时保持原值</p>
      *
      * @param records 当前页市场
      */
-    private void fillSales(List<MarketRes> records) {
+    private void fillSellAmount(List<MarketRes> records) {
         if (CollUtil.isEmpty(records)) {
             return;
         }
@@ -98,7 +100,6 @@ public class MarketDomainImpl implements MarketDomain {
                 return;
             }
             GoodsSalesSummary summary = summaryMap.get(record.getId());
-            record.setSellNum(summary == null || summary.getSalesCount() == null ? 0 : summary.getSalesCount());
             record.setSellAmount(summary == null || summary.getSalesAmount() == null
                     ? Money.ZERO : summary.getSalesAmount());
         });
@@ -172,6 +173,44 @@ public class MarketDomainImpl implements MarketDomain {
     @Override
     public void alterMarketData(UpdateMarketDataReq req) {
         marketRepository.alterMarketData(req);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void increaseSellNum(List<SkuOrderMessageVO> skuOrderList) {
+        if (CollUtil.isEmpty(skuOrderList)) {
+            return;
+        }
+        // 先按 SPU 聚合, 避免同 SPU 多 SKU 行重复扇出
+        Map<Long, Integer> spuDeltaMap = new HashMap<>();
+        for (SkuOrderMessageVO item : skuOrderList) {
+            if (item == null || item.getSpuId() == null || item.getCount() == null || item.getCount() <= 0) {
+                continue;
+            }
+            spuDeltaMap.merge(item.getSpuId(), item.getCount(), Integer::sum);
+        }
+        if (spuDeltaMap.isEmpty()) {
+            return;
+        }
+        Map<Long, List<Long>> marketIdsBySpu = marketRepository.marketIdsBySpuIds(spuDeltaMap.keySet());
+        if (CollUtil.isEmpty(marketIdsBySpu)) {
+            return;
+        }
+        Map<Long, Integer> marketDeltaMap = new HashMap<>();
+        spuDeltaMap.forEach((spuId, delta) -> {
+            List<Long> marketIds = marketIdsBySpu.get(spuId);
+            if (CollUtil.isEmpty(marketIds)) {
+                return;
+            }
+            marketIds.stream()
+                    .filter(Objects::nonNull)
+                    .distinct()
+                    .forEach(marketId -> marketDeltaMap.merge(marketId, delta, Integer::sum));
+        });
+        marketDeltaMap.forEach((marketId, delta) -> marketRepository.alterMarketData(
+                UpdateMarketDataReq.buildUpdateMarketDataReq(marketId, MarketEnum.NumType.SELL_NUM, delta)));
+        log.info("[market][sell-num] 市场销量累加完成 itemCount={} spuCount={} marketCount={}",
+                skuOrderList.size(), spuDeltaMap.size(), marketDeltaMap.size());
     }
 
     @Override

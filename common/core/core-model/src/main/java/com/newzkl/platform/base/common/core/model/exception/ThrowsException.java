@@ -1,10 +1,16 @@
 package com.newzkl.platform.base.common.core.model.exception;
 
+import org.jetbrains.annotations.Contract;
+
 /**
  * 抛出异常
  *
  * <p>默认抛 {@link BusinessException}, 即面向用户的、可提前预知的业务错误;
  * 内部/不可预期错误显式调用 {@code platform*} 方法抛 {@link PlatformException}。</p>
+ *
+ * <p>无条件的 {@code exception*} / {@code platform*} 返回泛型 {@code T} 并标
+ * {@code @Contract("-> fail")}: 可置于 {@code return} 或表达式位置, IDE 流分析视作必然抛出;
+ * javac 只认 {@code throw} 语句, 故调用后仍须显式 return</p>
  *
  * @author niu
  */
@@ -14,8 +20,11 @@ public class ThrowsException {
      * 抛业务异常(错误码默认文案)
      *
      * @param errorCode 错误码
+     * @param <T>       T 泛型标记
+     * @return 无返回, 必定抛出
      */
-    public static void exception(ErrorCode errorCode) {
+    @Contract("-> fail")
+    public static <T> T exception(ErrorCode errorCode) {
         throw new BusinessException(errorCode);
     }
 
@@ -24,8 +33,11 @@ public class ThrowsException {
      *
      * @param errorCode 错误码
      * @param params    模板参数
+     * @param <T>       T 泛型标记
+     * @return 无返回, 必定抛出
      */
-    public static void exception(ErrorCode errorCode, Object... params) {
+    @Contract("_, _ -> fail")
+    public static <T> T exception(ErrorCode errorCode, Object... params) {
         throw new BusinessException(errorCode.getCode(), errorCode.getMessage(params));
     }
 
@@ -34,8 +46,11 @@ public class ThrowsException {
      *
      * @param code 错误码
      * @param msg  对外文案
+     * @param <T>  T 泛型标记
+     * @return 无返回, 必定抛出
      */
-    public static void exception(int code, String msg) {
+    @Contract("_, _ -> fail")
+    public static <T> T exception(int code, String msg) {
         throw new BusinessException(code, msg);
     }
 
@@ -53,8 +68,11 @@ public class ThrowsException {
      * 抛平台异常(内部错误, 对外固定文案)
      *
      * @param errorCode 错误码
+     * @param <T>       T 泛型标记
+     * @return 无返回, 必定抛出
      */
-    public static void platform(ErrorCode errorCode) {
+    @Contract("-> fail")
+    public static <T> T platform(ErrorCode errorCode) {
         throw new PlatformException(errorCode);
     }
 
@@ -63,8 +81,11 @@ public class ThrowsException {
      *
      * @param errorCode 错误码
      * @param params    模板参数
+     * @param <T>       T 泛型标记
+     * @return 无返回, 必定抛出
      */
-    public static void platform(ErrorCode errorCode, Object... params) {
+    @Contract("_, _ -> fail")
+    public static <T> T platform(ErrorCode errorCode, Object... params) {
         throw new PlatformException(errorCode.getCode(), errorCode.getMessage(params));
     }
 
@@ -73,8 +94,11 @@ public class ThrowsException {
      *
      * @param code 错误码
      * @param msg  内部明细, 仅进日志
+     * @param <T>  T 泛型标记
+     * @return 无返回, 必定抛出
      */
-    public static void platform(int code, String msg) {
+    @Contract("_, _ -> fail")
+    public static <T> T platform(int code, String msg) {
         throw new PlatformException(code, msg);
     }
 
@@ -83,8 +107,11 @@ public class ThrowsException {
      *
      * @param errorCode 错误码
      * @param msg       内部明细, 仅进日志
+     * @param <T>       T 泛型标记
+     * @return 无返回, 必定抛出
      */
-    public static void platformMsg(ErrorCode errorCode, String msg) {
+    @Contract("_, _ -> fail")
+    public static <T> T platformMsg(ErrorCode errorCode, String msg) {
         throw new PlatformException(errorCode.getCode(), msg);
     }
 

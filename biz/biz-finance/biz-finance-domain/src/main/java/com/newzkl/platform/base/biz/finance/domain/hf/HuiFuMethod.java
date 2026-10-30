@@ -220,8 +220,9 @@ public class HuiFuMethod {
             req.setOrg_hf_seq_id(request.getHuifuTradeNo());
         } else {
             req.setOrg_req_seq_id(request.getReqSeqId());
-            req.setOrg_req_date(request.getReqDate());
         }
+        // 汇付查单必须带原交易请求日期, 缺此字段会按商户最近交易处理, 未支付单也会返 S
+        req.setOrg_req_date(request.getReqDate());
         PayStateRes res = api.payState(req);
         // 转化业务类
         return buildRes(res, HuiFuPayStateRes.class);

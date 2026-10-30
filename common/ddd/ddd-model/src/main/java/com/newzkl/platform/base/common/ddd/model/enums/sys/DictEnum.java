@@ -25,6 +25,8 @@ public class DictEnum {
         CHANNEL_SERVICE_FEE(1005L, "全局渠道商服务费"),
         /** 数智门店设置 */
         CHANNEL_CONFIG(1006L, "数智门店设置"),
+        /** 商品配置 */
+        GOODS_CONFIG(1007L, "商品配置"),
         /** 讲师分类头像 */
         LECTURER_CATEGORY_HEAD(1009L, "讲师分类头像"),
         /** 讲师头像 */

@@ -60,4 +60,24 @@ class ThrowsExceptionTest {
     void isFalsePassesWhenConditionTrue() {
         ThrowsException.isFalse(true, BaseErrorCode.PARAM, "不应抛出");
     }
+
+    /**
+     * 泛型返回: 调用可置于 return 位置且照常抛出
+     */
+    @Test
+    void genericReturnFitsReturnPosition() {
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> pickName(null));
+        assertEquals("名称缺失", ex.getMessage());
+    }
+
+    /**
+     * 名称缺失即抛, 借 return 位置中断
+     *
+     * @param name 名称
+     * @return 名称
+     */
+    private String pickName(String name) {
+        return name != null ? name : ThrowsException.exception(BaseErrorCode.PARAM.getCode(), "名称缺失");
+    }
 }
