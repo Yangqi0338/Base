@@ -30,7 +30,7 @@ import com.newzkl.platform.base.biz.order.model.res.AlreadyDeliverRes;
 import com.newzkl.platform.base.biz.order.model.res.OrderCreateRes;
 import com.newzkl.platform.base.biz.order.model.vo.*;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
-import com.newzkl.platform.base.common.core.model.enums.EvidenceStateEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.blockchain.BlockchainEnum.State;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
@@ -532,7 +532,7 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
     }
 
     @Override
-    public int markEvidence(Long orderId, EvidenceStateEnum state, String evidenceNo, String chainTxHash) {
+    public int markEvidence(Long orderId, State state, String evidenceNo, String chainTxHash) {
         OrderQuery query = new OrderQuery();
         query.setOrderIdList(List.of(orderId));
         return orderDAO.update(orderDAO.getLw(query).toUpdate()

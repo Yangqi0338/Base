@@ -8,7 +8,7 @@ import com.newzkl.platform.base.biz.order.infrastructure.dao.order.OrderDAO;
 import com.newzkl.platform.base.biz.order.infrastructure.entity.OrderDO;
 import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
 import com.newzkl.platform.base.biz.order.model.vo.OrderExt;
-import com.newzkl.platform.base.common.core.model.enums.EvidenceStateEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.blockchain.BlockchainEnum.State;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.handler.MoneyTypeHandler;
 import com.newzkl.platform.base.common.ddd.model.dto.ExecutorDTO;
@@ -71,7 +71,7 @@ class OrderRepositoryImplTest {
         stubGetLwReal();
         when(orderDAO.update(any(Wrapper.class))).thenReturn(1);
 
-        int rows = orderRepository.markEvidence(88L, EvidenceStateEnum.SUCCESS,
+        int rows = orderRepository.markEvidence(88L, State.SUCCESS,
                 "CKC-20261007-kw9x2pq4f7r", "0x7ac2_f103");
 
         assertEquals(1, rows);
@@ -85,7 +85,7 @@ class OrderRepositoryImplTest {
         stubGetLwReal();
         when(orderDAO.update(any(Wrapper.class))).thenReturn(1);
 
-        orderRepository.markEvidence(88L, EvidenceStateEnum.SUCCESS, "CKC-20261007-kw9x2pq4f7r", null);
+        orderRepository.markEvidence(88L, State.SUCCESS, "CKC-20261007-kw9x2pq4f7r", null);
 
         assertSqlSetContains("chain_tx_hash");
     }
@@ -96,7 +96,7 @@ class OrderRepositoryImplTest {
         stubGetLwReal();
         when(orderDAO.update(any(Wrapper.class))).thenReturn(0);
 
-        assertEquals(0, orderRepository.markEvidence(999999L, EvidenceStateEnum.SUCCESS, "CKC-x", null));
+        assertEquals(0, orderRepository.markEvidence(999999L, State.SUCCESS, "CKC-x", null));
     }
 
     @Test

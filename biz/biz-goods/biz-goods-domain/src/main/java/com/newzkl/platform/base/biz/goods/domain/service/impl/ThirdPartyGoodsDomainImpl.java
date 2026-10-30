@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.domain.service.impl;
 
+import com.newzkl.platform.base.biz.goods.domain.adapt.api.DistributionApi;
 import com.newzkl.platform.base.biz.goods.domain.adapt.repository.ThirdPartyGoodsRepository;
 import com.newzkl.platform.base.biz.goods.domain.service.ThirdPartyGoodsDomain;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuRepository;
@@ -13,6 +14,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 /**
  * 第三方商品同步领域服务实现
  */
@@ -24,6 +27,8 @@ public class ThirdPartyGoodsDomainImpl implements ThirdPartyGoodsDomain {
     private final ThirdPartyGoodsRepository goodsRepository;
 
     private final SpuRepository spuRepository;
+
+    private final DistributionApi distributionApi;
 
     @Override
     @Transactional
@@ -47,7 +52,10 @@ public class ThirdPartyGoodsDomainImpl implements ThirdPartyGoodsDomain {
         spuUpdate.setState(SpuEnum.State.PLATFORM_DOWN);
         spuUpdate.setOutState(outState);
         spuRepository.spuUpdate(spuUpdate);
-        log.info("三方商品状态同步回写 spuId={} outSpuId={} state=PLATFORM_DOWN outState={}", spuId, outSpuId, outState);
+        // 平台下架后联动该 SPU 全部渠道商铺货行, 避免渠道商继续售卖状态已变化的商品
+        distributionApi.down(List.of(spuId));
+        log.info("三方商品状态同步回写 spuId={} outSpuId={} state=PLATFORM_DOWN outState={} 渠道铺货已联动下架",
+                spuId, outSpuId, outState);
         return spuId;
     }
 }

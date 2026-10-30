@@ -11,7 +11,7 @@ import com.newzkl.platform.base.biz.order.model.req.OrderCreateCommand;
 import com.newzkl.platform.base.biz.order.model.vo.OrderExt;
 import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
-import com.newzkl.platform.base.common.core.model.enums.EvidenceStateEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.blockchain.BlockchainEnum.State;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
@@ -106,9 +106,9 @@ public class OrderDTO extends BaseDTO {
 
     /**
      * 链上存证状态
-     * @ext 与存证记录表 evidence_state 同值域, 见 {@link EvidenceStateEnum} (2=已上链终态); null=排队中/未上链
+     * @ext 与存证记录表 evidence_state 同值域, 见 {@link State} (2=已上链终态); null=排队中/未上链
      */
-    private EvidenceStateEnum evidenceState;
+    private State evidenceState;
 
     /**
      * 链上存证编号

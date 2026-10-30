@@ -10,6 +10,7 @@ import com.newzkl.platform.base.biz.market.model.req.market.MarketUserReq;
 import com.newzkl.platform.base.biz.market.model.req.market.UpdateMarketDataReq;
 import com.newzkl.platform.base.biz.market.model.vo.market.*;
 import com.newzkl.platform.base.common.ddd.facade.MarketRpcVO;
+import com.newzkl.platform.base.common.ddd.facade.SkuOrderMessageVO;
 
 import java.util.List;
 
@@ -63,6 +64,15 @@ public interface MarketDomain {
     List<MarketUserVO> queryMarketUser(MarketUserReq req);
 
     void alterMarketData(UpdateMarketDataReq req);
+
+    /**
+     * 按订单商品行累加归属市场销量
+     *
+     * <p>按 spuId 聚合数量, 经 MARKET_GOODS 关系扇出到每个归属市场, 只增不减; 退款不处理</p>
+     *
+     * @param skuOrderList 订单商品行
+     */
+    void increaseSellNum(List<SkuOrderMessageVO> skuOrderList);
 
     /**
      * 查询账号绑定的渠道市场列表

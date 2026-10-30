@@ -13,6 +13,8 @@ public interface MQ {
         String GOODS_SELL_NUM_MESSAGE = "goods-sell-num-message";
         /** 铺货域: 支付成功累计店铺行销量 */
         String STORE_GOODS_SELL_NUM_MESSAGE = "store-goods-sell-num-message";
+        /** 市场域: 支付成功累计市场总销量 */
+        String MARKET_SELL_NUM_MESSAGE = "market-sell-num-message";
         /**
          * 订单:下单(订单构建; 非已支付订单口径)
          */
@@ -106,8 +108,12 @@ public interface MQ {
          * 上链时间
          */
         String BLOCKCHAIN_ON = "blockchain:on";
-        String BLOCKCHAIN_ON_MESSAGE = "blockchain-on-message";
         String BLOCKCHAIN_ON_BI_MESSAGE = "blockchain-on-bi-message";
+        /**
+         * 存证核验(控制台核验入口逐次投递, 通过/拦截同 tag, 负载带 result 区分)
+         */
+        String BLOCKCHAIN_VERIFY = "blockchain:verify";
+        String BLOCKCHAIN_VERIFY_BI_MESSAGE = "blockchain-verify-bi-message";
         /**
          * 库存变更
          */

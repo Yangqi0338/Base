@@ -15,7 +15,7 @@ import com.newzkl.platform.base.biz.order.model.res.AlreadyDeliverRes;
 import com.newzkl.platform.base.biz.order.model.res.OrderCreateRes;
 import com.newzkl.platform.base.biz.order.model.vo.*;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
-import com.newzkl.platform.base.common.core.model.enums.EvidenceStateEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.blockchain.BlockchainEnum.State;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
 
@@ -257,5 +257,5 @@ public interface OrderRepository {
      * @param chainTxHash 链上交易 hash (可为 null)
      * @return 更新行数 (订单不存在为 0)
      */
-    int markEvidence(Long orderId, EvidenceStateEnum state, String evidenceNo, String chainTxHash);
+    int markEvidence(Long orderId, State state, String evidenceNo, String chainTxHash);
 }
