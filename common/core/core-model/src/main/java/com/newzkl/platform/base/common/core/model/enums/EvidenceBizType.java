@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.common.core.model.enums;
 
+import cn.hutool.json.JSONString;
 import com.baomidou.mybatisplus.annotation.EnumValue;
 import lombok.Getter;
 
@@ -17,7 +18,7 @@ import lombok.Getter;
  * <p>账户注册事件按 identity 细分为供应商/渠道商两个码, 故同事件对应多码 (预埋说明)</p>
  */
 @Getter
-public enum EvidenceBizType {
+public enum EvidenceBizType implements JSONString {
 
     /**
      * 商品审核通过
@@ -77,5 +78,18 @@ public enum EvidenceBizType {
             }
         }
         return null;
+    }
+
+    /**
+     * hutool JSON 序列化输出 code 数值
+     *
+     * <p>MQUtil 收发走 hutool JSONUtil (不识别 Jackson @JsonValue),
+     * 不实现本方法线上格式会退化为枚举名, 与 Integer 时期的数值码契约断裂</p>
+     *
+     * @return 类型码字符串, 交由 hutool 按原始 JSON 数值输出
+     */
+    @Override
+    public String toJSONString() {
+        return String.valueOf(code);
     }
 }
