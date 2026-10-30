@@ -106,8 +106,12 @@ public interface MQ {
          * 上链时间
          */
         String BLOCKCHAIN_ON = "blockchain:on";
-        String BLOCKCHAIN_ON_MESSAGE = "blockchain-on-message";
         String BLOCKCHAIN_ON_BI_MESSAGE = "blockchain-on-bi-message";
+        /**
+         * 存证核验(控制台核验入口逐次投递, 通过/拦截同 tag, 负载带 result 区分)
+         */
+        String BLOCKCHAIN_VERIFY = "blockchain:verify";
+        String BLOCKCHAIN_VERIFY_BI_MESSAGE = "blockchain-verify-bi-message";
         /**
          * 库存变更
          */
