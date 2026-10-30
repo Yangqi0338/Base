@@ -7,7 +7,6 @@ import com.newzkl.platform.base.biz.ai.model.image.AiImageBackgroundSpec;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawCommand;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawRequest;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import org.springframework.stereotype.Component;
 
 /**

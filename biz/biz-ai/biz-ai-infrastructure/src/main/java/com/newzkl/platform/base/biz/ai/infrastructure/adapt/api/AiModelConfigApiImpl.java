@@ -9,7 +9,6 @@ import com.newzkl.platform.base.biz.ai.model.model.AiModelConfigRes;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelDTO;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -52,8 +51,9 @@ public class AiModelConfigApiImpl implements AiModelConfigApi {
             throw new BusinessException(BaseErrorCode.PARAM.getCode(), "不支持的生图场景");
         }
         ThrowsException.isTrue(code.getModelType() != AiEnum.ModelType.IMAGE, BaseErrorCode.PARAM.getCode(), "模型类型与生图场景不匹配");
-        return repository.findEnabledScene(modelId, code)
-                .orElseThrow(() -> new BusinessException(BaseErrorCode.PARAM.getCode(), "生图场景未启用"));
+        AiModelSceneDTO scene = repository.findEnabledScene(modelId, code).orElse(null);
+        ThrowsException.isNull(scene, BaseErrorCode.PARAM, "生图场景未启用");
+        return scene;
     }
 
     @Override
@@ -68,10 +68,11 @@ public class AiModelConfigApiImpl implements AiModelConfigApi {
 
     @Override
     public AiModelSceneDTO requireVideoScene(Long modelId) {
-        com.newzkl.platform.base.biz.ai.model.model.AiModelDTO model = repository.findById(modelId)
-                .orElseThrow(() -> new BusinessException(BaseErrorCode.PARAM.getCode(), "视频模型不存在"));
+        AiModelDTO model = repository.findById(modelId).orElse(null);
+        ThrowsException.isNull(model, BaseErrorCode.PARAM, "视频模型不存在");
         ThrowsException.isTrue(model.getModelType() != AiEnum.ModelType.VIDEO, BaseErrorCode.PARAM.getCode(), "模型不是视频模型");
-        return repository.findEnabledScene(modelId, AiEnum.ModelSceneCode.VIDEO_GENERATE)
-                .orElseThrow(() -> new BusinessException(BaseErrorCode.PARAM.getCode(), "生视频场景未启用"));
+        AiModelSceneDTO scene = repository.findEnabledScene(modelId, AiEnum.ModelSceneCode.VIDEO_GENERATE).orElse(null);
+        ThrowsException.isNull(scene, BaseErrorCode.PARAM, "生视频场景未启用");
+        return scene;
     }
 }

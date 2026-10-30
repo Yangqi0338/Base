@@ -15,7 +15,6 @@ import com.newzkl.platform.base.biz.ai.model.task.AiTaskDTO;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskQuery;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoResultDTO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;

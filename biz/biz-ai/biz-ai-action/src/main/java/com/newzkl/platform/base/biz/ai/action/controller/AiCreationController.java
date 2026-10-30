@@ -7,7 +7,6 @@ import com.newzkl.platform.base.biz.ai.model.task.AiCreationRecordRes;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskQuery;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskResultReq;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;

@@ -37,10 +37,14 @@ public class AiEnum {
         @EnumValue
         @JsonValue
         private final Integer code;
-        /** URL 路径片段（/ai/chat/{pathPrefix}） */
+        /**
+         * URL 路径片段（/ai/chat/{pathPrefix}）
+         */
         private final String pathPrefix;
         private final String value;
-        /** 静态开场白（不调 AI，省 token，由 /ai/chat/opening 返回） */
+        /**
+         * 静态开场白（不调 AI，省 token，由 /ai/chat/opening 返回）
+         */
         private final String opening;
 
         /**

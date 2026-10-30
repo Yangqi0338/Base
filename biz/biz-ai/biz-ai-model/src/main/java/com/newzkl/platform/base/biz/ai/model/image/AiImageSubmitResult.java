@@ -20,9 +20,9 @@ public class AiImageSubmitResult {
     private Long providerTaskId;
 
     /**
- * 供应商调用追踪号
- *
- * @ext 供应商侧链路标识, 供排障核对
- */
+     * 供应商调用追踪号
+     *
+     * @ext 供应商侧链路标识, 供排障核对
+     */
     private String traceId;
 }

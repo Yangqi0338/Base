@@ -29,13 +29,19 @@ import java.util.concurrent.atomic.AtomicLong;
 @Component
 public class AiSessionStoreImpl implements AiSessionStore {
 
-    /** 会话总量上限（超出按最久未访问淘汰） */
+    /**
+     * 会话总量上限（超出按最久未访问淘汰）
+     */
     private static final long MAX_SESSIONS = 100_000L;
 
-    /** 会话空闲过期时长（分钟） */
+    /**
+     * 会话空闲过期时长（分钟）
+     */
     private static final long TTL_MINUTES = 30L;
 
-    /** 回答占用超时时长（毫秒），与 SSE 默认超时对齐 */
+    /**
+     * 回答占用超时时长（毫秒），与 SSE 默认超时对齐
+     */
     private static final long ANSWER_TIMEOUT_MS = 120_000L;
 
     private static final String ID_PREFIX = "ai-";
@@ -43,19 +49,29 @@ public class AiSessionStoreImpl implements AiSessionStore {
     private static final String KEY_SEPARATOR = ":";
     private static final String UNKNOWN_CLIENT = "UNKNOWN";
 
-    /** 启动纪元（实例构造时确定，重启后变化） */
+    /**
+     * 启动纪元（实例构造时确定，重启后变化）
+     */
     private final String bootEpoch = String.valueOf(System.currentTimeMillis());
 
-    /** 会话 ID 序号（同一纪元内自增） */
+    /**
+     * 会话 ID 序号（同一纪元内自增）
+     */
     private final AtomicLong sequence = new AtomicLong();
 
-    /** 会话主存：sessionId → 会话持有对象 */
+    /**
+     * 会话主存：sessionId → 会话持有对象
+     */
     private final Cache<String, SessionHolder> sessionCache;
 
-    /** 复合键索引：账号+Agent+端 → sessionId */
+    /**
+     * 复合键索引：账号+Agent+端 → sessionId
+     */
     private final Cache<String, String> keyIndexCache;
 
-    /** 对话记忆（会话淘汰或丢弃时同步释放） */
+    /**
+     * 对话记忆（会话淘汰或丢弃时同步释放）
+     */
     private final AiChatMemory chatMemory;
 
     public AiSessionStoreImpl(AiChatMemory chatMemory) {

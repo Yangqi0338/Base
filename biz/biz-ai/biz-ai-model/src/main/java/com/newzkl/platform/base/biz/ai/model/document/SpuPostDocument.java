@@ -6,6 +6,8 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * 商品 SPU 文档实体
@@ -144,8 +146,8 @@ public class SpuPostDocument {
      *
      * @return 元数据键值
      */
-    public java.util.Map<String, Object> toMetadata() {
-        var meta = new java.util.LinkedHashMap<String, Object>();
+    public Map<String, Object> toMetadata() {
+        Map<String, Object> meta = new LinkedHashMap<>();
         meta.put("spuId", spuId);
         meta.put("supplierAccountId", supplierAccountId);
         meta.put("categoryId", categoryId);

@@ -43,23 +43,28 @@ import java.util.Set;
 @Component
 public class ShoppingGuideChatStrategy extends AbsRetrievalChatStrategy {
 
-    /** 触发推荐的动作名
+    /**
+     * 触发推荐的动作名
      */
     private static final String ACTION_RECOMMEND = "RECOMMEND";
 
-    /** 合法动作白名单
+    /**
+     * 合法动作白名单
      */
     private static final Set<String> ALLOWED_ACTIONS = Set.of("ASK", ACTION_RECOMMEND);
 
-    /** 意图数据初始权重
+    /**
+     * 意图数据初始权重
      */
     private static final int INTENT_WEIGHT = 1;
 
-    /** 候选过采样倍数（价格过滤在展开后执行，需要更大候选量）
+    /**
+     * 候选过采样倍数（价格过滤在展开后执行，需要更大候选量）
      */
     private static final int CANDIDATE_FACTOR = 3;
 
-    /** 元到分的换算系数
+    /**
+     * 元到分的换算系数
      */
     private static final long CENT_PER_YUAN = 100L;
 

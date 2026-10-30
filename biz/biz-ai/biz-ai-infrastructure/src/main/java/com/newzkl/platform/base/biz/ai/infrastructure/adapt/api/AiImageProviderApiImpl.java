@@ -13,7 +13,6 @@ import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawResult;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageSubmitResult;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneCapability;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;

@@ -31,23 +31,28 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class BiQueryPipeline {
 
-    /** 数据来源未装配话术
+    /**
+     * 数据来源未装配话术
      */
     private static final String DATA_UNAVAILABLE_REPLY = "抱歉，数据查询服务暂时不可用，请稍后再试";
 
-    /** 无可查数据话术
+    /**
+     * 无可查数据话术
      */
     private static final String NO_DATA_REPLY = "你当前还没有可查询的经营数据";
 
-    /** 校验不过话术
+    /**
+     * 校验不过话术
      */
     private static final String REJECT_REPLY = "这个问题我暂时回答不了，换个说法或调整一下范围再试试";
 
-    /** 查询失败话术
+    /**
+     * 查询失败话术
      */
     private static final String QUERY_FAIL_REPLY = "抱歉，暂时无法获取该数据，请稍后重试";
 
-    /** 查询空结果话术
+    /**
+     * 查询空结果话术
      */
     private static final String EMPTY_RESULT_REPLY = "暂无相关数据，可以换个时间范围或条件再问我";
 
@@ -56,7 +61,9 @@ public class BiQueryPipeline {
     private final BiQueryValidator queryValidator;
     private final BiResultRenderer resultRenderer;
 
-    /** BI 数据来源扩展点（plugin-bi 侧实现，可选装配） */
+    /**
+     * BI 数据来源扩展点（plugin-bi 侧实现，可选装配）
+     */
     private final ObjectProvider<BiDataProvider> dataProviderProvider;
 
     /**

@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -127,7 +128,7 @@ public class AiTaskCallLogDomain {
      */
     private void fillAccountName(List<AiTaskCallLogRes> records) {
         List<Long> accountIds = records.stream().map(AiTaskCallLogRes::getAccountId)
-                .filter(java.util.Objects::nonNull).distinct().toList();
+                .filter(Objects::nonNull).distinct().toList();
         if (CollUtil.isEmpty(accountIds)) {
             return;
         }

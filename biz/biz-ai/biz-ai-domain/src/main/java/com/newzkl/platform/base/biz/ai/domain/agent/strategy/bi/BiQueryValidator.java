@@ -32,11 +32,13 @@ import java.util.stream.Stream;
 @Component
 public class BiQueryValidator {
 
-    /** 查询条数上限（防大结果集拖垮链路）
+    /**
+     * 查询条数上限（防大结果集拖垮链路）
      */
     private static final int MAX_LIMIT = 200;
 
-    /** 查询条数默认值（模型未指定时）
+    /**
+     * 查询条数默认值（模型未指定时）
      */
     private static final int DEFAULT_LIMIT = 50;
 

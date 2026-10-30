@@ -87,10 +87,10 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
     private final UploadManager uploadManager = new UploadManager(new Configuration(Region.region2()));
 
     /**
- * 阿里云 OSS 客户端
- *
- * @ext 懒加载后全局复用
- */
+     * 阿里云 OSS 客户端
+     *
+     * @ext 懒加载后全局复用
+     */
     private volatile OSS ossClient;
 
     @Override
@@ -118,7 +118,7 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
         String accessKeySecret = aiProperties.getProductimgOssAccessKeySecret();
         String bucket = aiProperties.getProductimgOssBucket();
         if (StrUtil.hasBlank(endpoint, accessKeyId, accessKeySecret, bucket)) {
-            throw new PlatformException(BaseErrorCode.SERVER.getCode(), "阿里云 OSS 配置缺失");
+            ThrowsException.platform(BaseErrorCode.SERVER.getCode(), "阿里云 OSS 配置缺失");
         }
         // 只有平台自有域名的图片需要转发, 其它地址原样交给供应商
         if (!isPlatformImage(sourceUrl)) {
@@ -127,7 +127,7 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
         String key = ossKeyOf(sourceUrl);
         try (HttpResponse source = HttpRequest.get(sourceUrl).timeout(DOWNLOAD_TIMEOUT_MILLIS).executeAsync()) {
             if (source.getStatus() != 200) {
-                throw new PlatformException(BaseErrorCode.SERVER.getCode(),
+                ThrowsException.platform(BaseErrorCode.SERVER.getCode(),
                         "平台图片下载失败: HTTP " + source.getStatus());
             }
             try (InputStream body = source.bodyStream()) {
@@ -174,11 +174,11 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
     }
 
     /**
- * 生成转发对象键
- *
- * @param sourceUrl 源图片地址
- * @return 对象键
- */
+     * 生成转发对象键
+     *
+     * @param sourceUrl 源图片地址
+     * @return 对象键
+     */
     private static String ossKeyOf(String sourceUrl) {
         String path = URI.create(sourceUrl).getPath();
         String fileName = StrUtil.subAfter(path, '/', true);
@@ -201,10 +201,10 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
     }
 
     /**
- * 取阿里云 OSS 客户端
- *
- * @return OSS 客户端
- */
+     * 取阿里云 OSS 客户端
+     *
+     * @return OSS 客户端
+     */
     private OSS ossClient() {
         OSS client = ossClient;
         if (client == null) {
@@ -239,8 +239,8 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
     }
 
     /**
- * 容器销毁时关闭阿里云 OSS 客户端
- */
+     * 容器销毁时关闭阿里云 OSS 客户端
+     */
     @PreDestroy
     public void destroy() {
         if (ossClient != null) {
@@ -251,7 +251,7 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
     private void validateConfig() {
         if (StrUtil.hasBlank(QiniuProperties.accessKey, QiniuProperties.secretKey,
                 QiniuProperties.bucket, QiniuProperties.domain)) {
-            throw new PlatformException(BaseErrorCode.SERVER.getCode(), "图片存储配置缺失");
+            ThrowsException.platform(BaseErrorCode.SERVER.getCode(), "图片存储配置缺失");
         }
         try {
             URI domain = URI.create(QiniuProperties.domain);
@@ -263,7 +263,7 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
                 throw new IllegalArgumentException("invalid storage domain");
             }
         } catch (IllegalArgumentException e) {
-            throw new PlatformException(BaseErrorCode.SERVER.getCode(), "图片存储域名配置不合法");
+            ThrowsException.platform(BaseErrorCode.SERVER.getCode(), "图片存储域名配置不合法");
         }
     }
 
@@ -303,16 +303,16 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
     private String transferStream(String taskNo, int index, String providerUrl, String key) {
         try (HttpResponse source = HttpRequest.get(providerUrl).timeout(DOWNLOAD_TIMEOUT_MILLIS).executeAsync()) {
             if (source.getStatus() != 200) {
-                throw new PlatformException(BaseErrorCode.SERVER.getCode(), "图片下载失败: HTTP " + source.getStatus());
+                ThrowsException.platform(BaseErrorCode.SERVER.getCode(), "图片下载失败: HTTP " + source.getStatus());
             }
             InputStream body = source.bodyStream();
             if (body == null) {
-                throw new PlatformException(BaseErrorCode.SERVER.getCode(), "下载到空内容");
+                ThrowsException.platform(BaseErrorCode.SERVER.getCode(), "下载到空内容");
             }
             try (PushbackInputStream content = new PushbackInputStream(body)) {
                 int firstByte = content.read();
                 if (firstByte < 0) {
-                    throw new PlatformException(BaseErrorCode.SERVER.getCode(), "下载到空内容");
+                    ThrowsException.platform(BaseErrorCode.SERVER.getCode(), "下载到空内容");
                 }
                 content.unread(firstByte);
                 String mime = source.header("Content-Type");
@@ -346,7 +346,7 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
         String bucket = QiniuProperties.bucket;
         if (StrUtil.hasBlank(accessKey, secretKey, bucket)) {
             log.error("七牛配置缺失, 请检查 qiniuyun.config 下 access-key/secret-key/bucket");
-            throw new PlatformException(BaseErrorCode.SERVER.getCode(), "图片存储配置缺失");
+            ThrowsException.platform(BaseErrorCode.SERVER.getCode(), "图片存储配置缺失");
         }
         Response response = null;
         try {
@@ -354,13 +354,13 @@ public class AiImageStorageApiImpl implements AiImageStorageApi {
             String upToken = Auth.create(accessKey, secretKey).uploadToken(bucket, key);
             response = uploadManager.put(content, key, upToken, null, mime);
             if (!response.isOK()) {
-                throw new PlatformException(BaseErrorCode.SERVER.getCode(), "图片上传失败: HTTP " + response.statusCode);
+                ThrowsException.platform(BaseErrorCode.SERVER.getCode(), "图片上传失败: HTTP " + response.statusCode);
             }
             JSONObject json = JSONUtil.parseObj(response.bodyString());
             if (!key.equals(json.getStr("key"))) {
                 log.warn("生图转存上传对象键不一致 taskNo={} index={} key={} reqId={}",
                         taskNo, index, key, response.reqId);
-                throw new PlatformException(BaseErrorCode.SERVER.getCode(), "图片上传响应异常");
+                ThrowsException.platform(BaseErrorCode.SERVER.getCode(), "图片上传响应异常");
             }
             return json.getStr("key");
         } catch (PlatformException | BusinessException e) {

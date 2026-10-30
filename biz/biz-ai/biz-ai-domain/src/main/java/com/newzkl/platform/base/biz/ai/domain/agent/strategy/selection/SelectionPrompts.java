@@ -7,7 +7,8 @@ package com.newzkl.platform.base.biz.ai.domain.agent.strategy.selection;
  */
 final class SelectionPrompts {
 
-    /** 一轮判定系统提示词（槽位状态机协议）
+    /**
+     * 一轮判定系统提示词（槽位状态机协议）
      */
     static final String TURN_SYSTEM_PROMPT = """
             你是供应链平台的选品助手，服务于渠道商，帮助渠道商用最少的对话确认选品需求，再从商品库检索匹配商品。
@@ -31,7 +32,8 @@ final class SelectionPrompts {
             - 不编造商品、不承诺库存与价格，检索由系统执行
             """;
 
-    /** 二轮整体建议系统提示词
+    /**
+     * 二轮整体建议系统提示词
      */
     static final String ADVICE_SYSTEM_PROMPT = """
             你是供应链平台的选品助手，面向渠道商。系统已按渠道商需求检索出可选商品，并以商品卡片展示给渠道商。
@@ -48,39 +50,48 @@ final class SelectionPrompts {
             - 不复述商品清单、不输出表格（卡片已由系统展示），不出现相似度、匹配分等内部指标，不使用 emoji
             """;
 
-    /** 二轮提示词末尾指令
+    /**
+     * 二轮提示词末尾指令
      */
     static final String ADVICE_INSTRUCTION = "请输出整体选品建议";
 
-    /** 需求描述中的价格文案
+    /**
+     * 需求描述中的价格文案
      */
     static final String PRICE_LABEL = "价位";
 
-    /** 判定解析失败话术
+    /**
+     * 判定解析失败话术
      */
     static final String PARSE_FAIL_REPLY = "抱歉，刚才没跟上，方便再说一次选品需求吗？";
 
-    /** 价格无法解析为数值时的追问话术
+    /**
+     * 价格无法解析为数值时的追问话术
      */
     static final String PRICE_PARSE_FAIL_REPLY = "价格这块没太看明白，方便说个大概区间吗？比如「50元以内」或「100到200元」";
 
-    /** 选品范围回筛失败话术
+    /**
+     * 选品范围回筛失败话术
      */
     static final String SCOPE_FAIL_REPLY = "选品范围暂时查不到，请稍后再试";
 
-    /** 绑定市场下召回商品全被范围筛掉时的引导话术
+    /**
+     * 绑定市场下召回商品全被范围筛掉时的引导话术
      */
     static final String EMPTY_SCOPE_REPLY = "在你绑定的市场里没有匹配的可选商品，可以调整品类或价位，或先到选品中心确认可选范围";
 
-    /** 检索异常话术
+    /**
+     * 检索异常话术
      */
     static final String SEARCH_FAIL_REPLY = "商品检索暂时不太顺畅，请稍后再试";
 
-    /** 检索空结果话术
+    /**
+     * 检索空结果话术
      */
     static final String EMPTY_RESULT_REPLY = "这个价位区间暂时没有匹配的商品，要不要调整一下价位或品类？";
 
-    /** 二轮建议失败或空白时的降级引导语
+    /**
+     * 二轮建议失败或空白时的降级引导语
      */
     static final String FALLBACK_ADVICE = "以上是为您匹配的商品，想调整价位或品类，直接告诉我";
 

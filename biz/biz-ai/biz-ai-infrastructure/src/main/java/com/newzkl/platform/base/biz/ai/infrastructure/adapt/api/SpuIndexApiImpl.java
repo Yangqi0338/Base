@@ -15,6 +15,7 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -118,7 +119,7 @@ public class SpuIndexApiImpl implements SpuIndexApi {
         // 按 @EmbedField 字段拼接 Embedding 文本
         String embedText = doc.toEmbeddingText();
         // 按 @MetaField 字段提取 metadata（不过 Embedding，存入 Qdrant payload）
-        var metadata = doc.toMetadata();
+        Map<String, Object> metadata = doc.toMetadata();
         // 用 spuId 做 Qdrant point ID
         String pointId = doc.pointId();
         // 所属 collection
