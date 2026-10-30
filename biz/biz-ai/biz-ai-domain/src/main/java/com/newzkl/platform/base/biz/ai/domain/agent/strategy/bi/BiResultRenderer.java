@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -21,7 +22,8 @@ import java.util.stream.Stream;
 @Component
 public class BiResultRenderer {
 
-    /** 表格展示条数上限
+    /**
+     * 表格展示条数上限
      */
     private static final int TABLE_MAX_ROWS = 50;
 
@@ -41,7 +43,7 @@ public class BiResultRenderer {
         }
 
         StringBuilder md = new StringBuilder();
-        var headers = rows.get(0).keySet();
+        Set<String> headers = rows.get(0).keySet();
 
         md.append("| ").append(headers.stream().map(h -> businessName(labels, h))
                 .collect(Collectors.joining(" | "))).append(" |\n");
@@ -49,7 +51,7 @@ public class BiResultRenderer {
 
         int limit = Math.min(rows.size(), TABLE_MAX_ROWS);
         for (int i = 0; i < limit; i++) {
-            var row = rows.get(i);
+            Map<String, Object> row = rows.get(i);
             md.append("| ");
             md.append(headers.stream().map(h -> mdCell(row.get(h))).collect(Collectors.joining(" | ")));
             md.append(" |\n");

@@ -6,6 +6,8 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * 用户想法/需求文档实体（Qdrant collection: user_think_posts）
@@ -107,8 +109,8 @@ public class UserThinkPostDocument {
      *
      * @return 元数据键值
      */
-    public java.util.Map<String, Object> toMetadata() {
-        var meta = new java.util.LinkedHashMap<String, Object>();
+    public Map<String, Object> toMetadata() {
+        Map<String, Object> meta = new LinkedHashMap<>();
         meta.put("accountId", accountId);
         if (identity != null) meta.put("identity", identity);
         if (client != null) meta.put("client", client);

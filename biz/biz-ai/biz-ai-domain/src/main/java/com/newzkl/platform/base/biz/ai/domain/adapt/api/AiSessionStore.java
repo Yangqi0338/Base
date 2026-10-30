@@ -63,10 +63,10 @@ public interface AiSessionStore {
     void release(String sessionId);
 
     /**
- * 主动丢弃会话（会话关联的记忆等资源随之释放）
- *
- * @param sessionId 会话 ID（为空时忽略）
- */
+     * 主动丢弃会话（会话关联的记忆等资源随之释放）
+     *
+     * @param sessionId 会话 ID（为空时忽略）
+     */
     void invalidate(String sessionId);
 
     /**

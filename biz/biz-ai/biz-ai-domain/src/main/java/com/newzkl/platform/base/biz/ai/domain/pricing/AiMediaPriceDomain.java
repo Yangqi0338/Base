@@ -5,7 +5,6 @@ import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiMediaPriceRepository;
 import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceDTO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -68,7 +67,7 @@ public class AiMediaPriceDomain {
     public AiMediaPriceDTO requireConfigured(AiEnum.MediaPriceCode code) {
         AiMediaPriceDTO price = repository.find(code);
         if (price == null || Money.isNull(price.getUnitPrice()) || Money.isNull(price.getModelCost())) {
-            throw new PlatformException(BaseErrorCode.SERVER.getCode(), "价格档位未配置: " + code);
+            ThrowsException.platform(BaseErrorCode.SERVER.getCode(), "价格档位未配置: " + code);
         }
         return price;
     }

@@ -35,11 +35,13 @@ public class PriceView {
      */
     private String cardLabel;
 
-    /** 销售价口径（面向消费者）
+    /**
+     * 销售价口径（面向消费者）
      */
     private static final PriceView SALE = new PriceView("salePriceMinCent", "salePriceMaxCent", "售价");
 
-    /** 供货价口径（面向渠道商，禁止下发给消费者）
+    /**
+     * 供货价口径（面向渠道商，禁止下发给消费者）
      */
     private static final PriceView SUPPLY = new PriceView("supplyPriceMinCent", "supplyPriceMaxCent", "供货价");
 

@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.ai.application.image.service.impl;
 
-import cn.hutool.core.util.StrUtil;
 import com.newzkl.platform.base.biz.ai.application.image.service.AiImageService;
 import com.newzkl.platform.base.biz.ai.domain.image.AiImageDomain;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;

@@ -32,15 +32,18 @@ import java.util.Set;
 @Component
 public class SelectionChatStrategy extends AbsRetrievalChatStrategy {
 
-    /** 触发检索的动作名
+    /**
+     * 触发检索的动作名
      */
     private static final String ACTION_SEARCH = "SEARCH";
 
-    /** 合法动作白名单
+    /**
+     * 合法动作白名单
      */
     private static final Set<String> ALLOWED_ACTIONS = Set.of("ASK", "SUMMARIZE", ACTION_SEARCH);
 
-    /** 候选过采样倍数（价格与市场归属两重条件都在召回后生效，需放大候选量）
+    /**
+     * 候选过采样倍数（价格与市场归属两重条件都在召回后生效，需放大候选量）
      */
     private static final int CANDIDATE_FACTOR = 5;
 

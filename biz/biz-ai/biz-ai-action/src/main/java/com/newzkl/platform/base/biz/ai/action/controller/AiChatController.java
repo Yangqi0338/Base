@@ -15,7 +15,6 @@ import com.newzkl.platform.base.biz.ai.model.session.AiSession;
 import com.newzkl.platform.base.common.core.ai.model.AiChatChunk;
 import com.newzkl.platform.base.common.core.ai.sse.AiSseEmitter;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
@@ -92,7 +91,9 @@ public class AiChatController {
         ));
     }
 
-    /** 经营助手（各身份通用） */
+    /**
+     * 经营助手（各身份通用）
+     */
     @RoleLimit(client = {AccountEnum.Client.ADMIN, AccountEnum.Client.CHANNEL, AccountEnum.Client.SUPPLIER})
     @PostMapping(value = "/bi", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     @ApiPending
@@ -100,7 +101,9 @@ public class AiChatController {
         return doStream(AiEnum.AgentType.BI_ASSISTANT, req);
     }
 
-    /** 选品助手（渠道商） */
+    /**
+     * 选品助手（渠道商）
+     */
     @RoleLimit(client = {AccountEnum.Client.CHANNEL})
     @PostMapping(value = "/selection", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     @ApiPending
@@ -108,7 +111,9 @@ public class AiChatController {
         return doStream(AiEnum.AgentType.SELECTION, req);
     }
 
-    /** 购物导购（会员消费者） */
+    /**
+     * 购物导购（会员消费者）
+     */
     @RoleLimit(client = {AccountEnum.Client.USER})
     @PostMapping(value = "/shopping", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     @ApiPending

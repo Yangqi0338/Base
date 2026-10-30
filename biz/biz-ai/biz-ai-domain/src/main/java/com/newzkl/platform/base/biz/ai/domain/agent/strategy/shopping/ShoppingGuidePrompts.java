@@ -7,7 +7,8 @@ package com.newzkl.platform.base.biz.ai.domain.agent.strategy.shopping;
  */
 final class ShoppingGuidePrompts {
 
-    /** 一轮意图判定系统提示词
+    /**
+     * 一轮意图判定系统提示词
      */
     static final String TURN_SYSTEM_PROMPT = """
             你是供应链平台的购物导购，服务于普通会员消费者，帮用户快速找到想要的商品。
@@ -27,7 +28,8 @@ final class ShoppingGuidePrompts {
             - 不编造商品、不承诺库存与价格，推荐由系统执行
             """;
 
-    /** 二轮导购话术系统提示词
+    /**
+     * 二轮导购话术系统提示词
      */
     static final String ADVICE_SYSTEM_PROMPT = """
             你是购物导购。系统已按用户需求检索出匹配商品，并以商品卡片展示给用户。
@@ -38,27 +40,33 @@ final class ShoppingGuidePrompts {
             禁止：复述商品列表或输出表格（卡片已由系统展示）；编造列表之外的商品信息；出现相似度、匹配分等内部指标；使用 emoji
             """;
 
-    /** 二轮提示词末尾指令
+    /**
+     * 二轮提示词末尾指令
      */
     static final String ADVICE_INSTRUCTION = "请输出导购推荐话术";
 
-    /** 需求描述中的价格文案
+    /**
+     * 需求描述中的价格文案
      */
     static final String PRICE_LABEL = "预算";
 
-    /** 判定解析失败话术
+    /**
+     * 判定解析失败话术
      */
     static final String PARSE_FAIL_REPLY = "抱歉没听清，想买点什么？说个品类或用途，我帮你挑";
 
-    /** 检索异常话术
+    /**
+     * 检索异常话术
      */
     static final String SEARCH_FAIL_REPLY = "商品暂时查不到，稍后再试试";
 
-    /** 检索空结果话术
+    /**
+     * 检索空结果话术
      */
     static final String EMPTY_RESULT_REPLY = "没找到太合适的，换个说法或者调整下预算试试？";
 
-    /** 二轮话术失败或空白时的降级引导语
+    /**
+     * 二轮话术失败或空白时的降级引导语
      */
     static final String FALLBACK_ADVICE = "这几款是为您挑的，想调整预算或风格随时告诉我";
 

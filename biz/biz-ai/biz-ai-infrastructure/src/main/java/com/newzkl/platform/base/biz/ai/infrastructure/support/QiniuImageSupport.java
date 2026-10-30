@@ -13,7 +13,8 @@ package com.newzkl.platform.base.biz.ai.infrastructure.support;
  */
 public final class QiniuImageSupport {
 
-    /** 压缩处理参数（限定长边等比缩放到 448 像素，原图更小不放大）
+    /**
+     * 压缩处理参数（限定长边等比缩放到 448 像素，原图更小不放大）
      */
     private static final String COMPRESS_SPEC = "imageView2/3/w/448/h/448";
 

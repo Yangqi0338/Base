@@ -31,11 +31,11 @@ public class AiImageSettlementDomain {
     private final AiWalletApi walletApi;
 
     /**
- * 建单并预扣
- *
- * @param task    任务快照
- * @param revenue 预扣金额
- */
+     * 建单并预扣
+     *
+     * @param task    任务快照
+     * @param revenue 预扣金额
+     */
     @Transactional(rollbackFor = Exception.class)
     public void reserve(AiTaskDTO task, Money revenue) {
         taskRepository.save(task);
@@ -43,27 +43,27 @@ public class AiImageSettlementDomain {
     }
 
     /**
- * 标记已提交供应商
- *
- * @param taskNo          本平台任务号
- * @param providerTaskId  供应商任务号
- * @param providerTraceId 供应商调用追踪号
- * @param attemptCount    提交尝试次数
- * @return 是否写入成功, false 表示任务不在待生成态(异常)
- */
+     * 标记已提交供应商
+     *
+     * @param taskNo          本平台任务号
+     * @param providerTaskId  供应商任务号
+     * @param providerTraceId 供应商调用追踪号
+     * @param attemptCount    提交尝试次数
+     * @return 是否写入成功, false 表示任务不在待生成态(异常)
+     */
     @Transactional(rollbackFor = Exception.class)
     public boolean markGenerating(String taskNo, Long providerTaskId, String providerTraceId, Integer attemptCount) {
         return taskRepository.updateProviderSubmitted(taskNo, providerTaskId, providerTraceId, attemptCount) > 0;
     }
 
     /**
- * 置失败并返还营销金
- *
- * @param task       任务快照
- * @param detailJson 供应商原始结果
- * @param errorMsg   失败原因
- * @return 是否由本次流转进入终态, false 表示已被并发抢先
- */
+     * 置失败并返还营销金
+     *
+     * @param task       任务快照
+     * @param detailJson 供应商原始结果
+     * @param errorMsg   失败原因
+     * @return 是否由本次流转进入终态, false 表示已被并发抢先
+     */
     @Transactional(rollbackFor = Exception.class)
     public boolean failAndRefund(AiTaskDTO task, String detailJson, String errorMsg) {
         if (taskRepository.updateFailed(task.getTaskNo(), detailJson, errorMsg) <= 0) {
@@ -74,13 +74,13 @@ public class AiImageSettlementDomain {
     }
 
     /**
- * 置失败但不返还
- *
- * @param task       任务快照
- * @param detailJson 供应商原始结果
- * @param errorMsg   失败原因
- * @return 是否由本次流转进入终态, false 表示已被并发抢先
- */
+     * 置失败但不返还
+     *
+     * @param task       任务快照
+     * @param detailJson 供应商原始结果
+     * @param errorMsg   失败原因
+     * @return 是否由本次流转进入终态, false 表示已被并发抢先
+     */
     @Transactional(rollbackFor = Exception.class)
     public boolean failWithoutRefund(AiTaskDTO task, String detailJson, String errorMsg) {
         return taskRepository.updateFailed(task.getTaskNo(), detailJson, errorMsg) > 0;

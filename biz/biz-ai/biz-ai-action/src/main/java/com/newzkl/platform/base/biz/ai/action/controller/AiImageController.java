@@ -5,7 +5,6 @@ import com.newzkl.platform.base.biz.ai.application.image.service.AiImageService;
 import com.newzkl.platform.base.biz.ai.model.image.*;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelConfigRes;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
@@ -23,7 +22,7 @@ import java.util.List;
 /**
  * AI 智能做图入口（供应商工作台）
  *
- * <p>主链路: 查钱包 → 传商品图+选场景发起生成; 生图结果与历史统一由创作记录入口提供。
+ * <p>主链路: 查钱包 → 传商品图+选场景发起生成; 生图结果与历史统一由创作记录入口提供
  * 消耗统一走营销金账户; 内容审核与平台 OSS 存储待接入</p>
  *
  * @author Reach

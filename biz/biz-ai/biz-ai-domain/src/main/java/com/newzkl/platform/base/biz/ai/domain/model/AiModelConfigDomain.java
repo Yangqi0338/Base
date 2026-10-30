@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.ai.domain.model;
 
-import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -12,7 +11,6 @@ import com.newzkl.platform.base.biz.ai.model.model.AiModelSaveReq;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneRes;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -48,9 +46,9 @@ public class AiModelConfigDomain {
      * @return 模型及场景配置
      */
     public AiModelConfigRes detail(Long modelId) {
-        return repository.findById(modelId)
-                .map(dto -> TransferUtils.transfer(dto, AiModelConfigRes.class))
-                .orElseThrow(() -> new BusinessException(BaseErrorCode.NODATA.getCode(), "模型记录不存在"));
+        AiModelDTO model = repository.findById(modelId).orElse(null);
+        ThrowsException.isNull(model, BaseErrorCode.NODATA, "模型记录不存在");
+        return TransferUtils.transfer(model, AiModelConfigRes.class);
     }
 
     /**
@@ -108,12 +106,10 @@ public class AiModelConfigDomain {
     }
 
     private AiEnum.ModelSceneCode parseScene(String code) {
-        try {
-            return Arrays.stream(AiEnum.ModelSceneCode.values())
-                    .filter(item -> item.name().equals(code))
-                    .findFirst().orElseThrow(() -> new IllegalArgumentException());
-        } catch (IllegalArgumentException e) {
-            throw new BusinessException(BaseErrorCode.PARAM.getCode(), "不支持的模型场景");
-        }
+        AiEnum.ModelSceneCode parsed = Arrays.stream(AiEnum.ModelSceneCode.values())
+                .filter(item -> item.name().equals(code))
+                .findFirst().orElse(null);
+        ThrowsException.isNull(parsed, BaseErrorCode.PARAM, "不支持的模型场景");
+        return parsed;
     }
 }

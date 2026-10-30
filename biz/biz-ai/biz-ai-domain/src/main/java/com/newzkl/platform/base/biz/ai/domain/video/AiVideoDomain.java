@@ -33,6 +33,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -65,7 +66,32 @@ public class AiVideoDomain {
     /**
      * 人工核对任务重扫间隔分钟数
      */
-    private static final long WATERMARK_REVIEW_MINUTES = 15L;
+    private static final long REVIEW_DELAY_MINUTES = 15L;
+
+    /**
+     * 生成硬截止时长(小时)
+     */
+    private static final long HARD_DEADLINE_HOURS = 48L;
+
+    /**
+     * 人工核对临期抢救窗口(小时)
+     */
+    private static final long RESCUE_WINDOW_HOURS = 2L;
+
+    /**
+     * 异常退避秒数
+     */
+    private static final long RETRY_BACKOFF_SECONDS = 120L;
+
+    /**
+     * 最小轮询间隔(秒)
+     */
+    private static final long MIN_POLL_SECONDS = 30L;
+
+    /**
+     * 提交结果落库最大尝试次数
+     */
+    private static final int PERSIST_MAX_ATTEMPTS = 3;
 
     private static final String MESSAGE_QUOTA_FULL = "当前视频生成任务已满，请稍后再试，本次未扣费";
     private static final String MESSAGE_UNKNOWN = "供应商受理状态暂无法确认，请联系客服核对，平台不会重复提交";
@@ -75,6 +101,16 @@ public class AiVideoDomain {
      * 输入摘要长度上限
      */
     private static final int SUMMARY_MAX_LENGTH = 200;
+
+    /**
+     * 干预提示词长度上限
+     */
+    private static final int PROMPT_MAX_LENGTH = 3000;
+
+    /**
+     * 首帧广告图大小默认上限(KB)
+     */
+    private static final int DEFAULT_INPUT_IMAGE_SIZE_MAX_KB = 10 * 1024;
 
     /**
      * 首帧广告图允许的格式
@@ -117,10 +153,10 @@ public class AiVideoDomain {
     }
 
     /**
- * 查视频页可用模型与场景配置
- *
- * @return 可用模型列表, 无可用模型返回空列表
- */
+     * 查视频页可用模型与场景配置
+     *
+     * @return 可用模型列表, 无可用模型返回空列表
+     */
     public List<AiModelConfigRes> availableModels() {
         return modelConfig.availableModels(AiEnum.ModelType.VIDEO);
     }
@@ -139,13 +175,13 @@ public class AiVideoDomain {
     }
 
     /**
- * 创建视频任务
- *
- * @param accountId 当前账号
- * @param req 生成参数
- * @param config 运行参数
- * @return 创建结果或满额提示
- */
+     * 创建视频任务
+     *
+     * @param accountId 当前账号
+     * @param req 生成参数
+     * @param config 运行参数
+     * @return 创建结果或满额提示
+     */
     public AiVideoGenerateRes create(Long accountId, AiVideoGenerateReq req, AiVideoRuntimeConfigDTO config) {
         AiTaskDTO existing = tasks.getByIdempotentKey(AiEnum.TaskBizType.VIDEO, accountId, req.getIdempotentKey());
         if (existing != null) {
@@ -165,12 +201,13 @@ public class AiVideoDomain {
             ThrowsException.isTrue(scene.getResolutions() == null || scene.getResolutions().isEmpty()
                     || !scene.getResolutions().contains(resolution), BaseErrorCode.PARAM.getCode(), "视频分辨率不在模型场景支持范围");
             ThrowsException.isTrue(StrUtil.isNotBlank(req.getPrompt())
-                    && req.getPrompt().length() > Math.min(3000, scene.getDescriptionLimit() == null
-                    ? 3000 : scene.getDescriptionLimit()), BaseErrorCode.PARAM.getCode(), "干预提示词长度超出限制");
+                    && req.getPrompt().length() > Math.min(PROMPT_MAX_LENGTH, scene.getDescriptionLimit() == null
+                    ? PROMPT_MAX_LENGTH : scene.getDescriptionLimit()), BaseErrorCode.PARAM.getCode(), "干预提示词长度超出限制");
             ThrowsException.isTrue(req.getImageUrl() == null || !req.getImageUrl().startsWith("https://"),
                     BaseErrorCode.PARAM.getCode(), "首帧广告图必须使用平台 HTTPS 地址");
             PlatformFileMeta meta = files.verify(req.getImageUrl());
-            long maximum = (scene.getInputImageSizeMaxKb() == null ? 10 * 1024 : scene.getInputImageSizeMaxKb()) * 1024L;
+            long maximum = (scene.getInputImageSizeMaxKb() == null
+                    ? DEFAULT_INPUT_IMAGE_SIZE_MAX_KB : scene.getInputImageSizeMaxKb()) * 1024L;
             ThrowsException.isTrue(meta == null || meta.getSizeBytes() == null || meta.getSizeBytes() <= 0 || meta.getSizeBytes() > maximum, BaseErrorCode.PARAM.getCode(), "首帧广告图大小不符合要求");
             String format = meta.getFormat() == null ? "" : meta.getFormat().toLowerCase(Locale.ROOT);
             ThrowsException.isFalse(IMAGE_FORMATS.contains(format), BaseErrorCode.PARAM.getCode(), "首帧广告图格式不符合要求");
@@ -236,7 +273,7 @@ public class AiVideoDomain {
         task.setStatus(AiEnum.TaskStatus.SUBMITTING);
         task.setAttemptCount(1);
         task.setProviderSubmittedAt(LocalDateTime.now());
-        task.setHardDeadline(task.getProviderSubmittedAt().plusHours(48));
+        task.setHardDeadline(task.getProviderSubmittedAt().plusHours(HARD_DEADLINE_HOURS));
         task.setNextActionAt(LocalDateTime.now().plusSeconds(config.getLeaseSeconds()));
         if (!settlement.update(task, AiEnum.TaskStatus.PENDING)) {
             return result(task, "任务正在处理中，请勿重复提交");
@@ -269,7 +306,7 @@ public class AiVideoDomain {
         task.setStatus(AiEnum.TaskStatus.GENERATING);
         task.setNextActionAt(LocalDateTime.now().plusSeconds(config.getPollSeconds()));
         boolean saved = false;
-        for (int attempt = 0; attempt < 3 && !saved; attempt++) {
+        for (int attempt = 0; attempt < PERSIST_MAX_ATTEMPTS && !saved; attempt++) {
             try {
                 saved = settlement.update(task, AiEnum.TaskStatus.SUBMITTING);
             } catch (RuntimeException exception) {
@@ -295,7 +332,8 @@ public class AiVideoDomain {
             return false;
         }
         AiEnum.TaskStatus expected = task.getStatus();
-        if (task.getHardDeadline() != null && task.getHardDeadline().isBefore(LocalDateTime.now().plusHours(2))) {
+        if (task.getHardDeadline() != null
+                && task.getHardDeadline().isBefore(LocalDateTime.now().plusHours(RESCUE_WINDOW_HOURS))) {
             log.warn("视频任务进入临期抢救窗口 taskNo={} status={}", task.getTaskNo(), expected);
         }
         task.setNextActionAt(LocalDateTime.now().plusSeconds(config.getLeaseSeconds()));
@@ -328,7 +366,7 @@ public class AiVideoDomain {
                 // 留在待核对状态仍会被扫描, 供应商若补出结果可继续转存
                 task.setStatus(AiEnum.TaskStatus.DELIVERY_REVIEW);
                 task.setErrorMsg("视频生成超期未出图，请人工核对，不自动退款");
-                task.setNextActionAt(LocalDateTime.now().plusMinutes(15));
+                task.setNextActionAt(LocalDateTime.now().plusMinutes(REVIEW_DELAY_MINUTES));
                 settlement.update(task, expected);
                 recordFinal(task, AiEnum.TaskCallLogStatus.TIMEOUT, task.getErrorMsg());
                 log.error("视频生成超期未出图转人工核对 taskNo={}", task.getTaskNo());
@@ -344,11 +382,11 @@ public class AiVideoDomain {
                 if (task.getHardDeadline() != null && !task.getHardDeadline().isAfter(LocalDateTime.now())) {
                     task.setStatus(AiEnum.TaskStatus.DELIVERY_REVIEW);
                     task.setErrorMsg("视频转存期限已到，请人工核对，不自动退款");
-                    task.setNextActionAt(LocalDateTime.now().plusMinutes(15));
+                    task.setNextActionAt(LocalDateTime.now().plusMinutes(REVIEW_DELAY_MINUTES));
                     settlement.update(task, expected);
                     log.error("视频交付待核对 taskNo={}", task.getTaskNo());
                 } else {
-                    task.setNextActionAt(LocalDateTime.now().plusSeconds(Math.max(30, config.getPollSeconds())));
+                    task.setNextActionAt(LocalDateTime.now().plusSeconds(Math.max(MIN_POLL_SECONDS, config.getPollSeconds())));
                     settlement.update(task, expected);
                     log.error("视频转存待重试 taskNo={}", task.getTaskNo());
                 }
@@ -369,7 +407,7 @@ public class AiVideoDomain {
             settlement.update(task, expected);
             return false;
         }
-        List<AiVideoResultDTO> stored = new java.util.ArrayList<>();
+        List<AiVideoResultDTO> stored = new ArrayList<>();
         for (int resultIndex = 0; resultIndex < source.size(); resultIndex++) {
             AiVideoResultDTO item = source.get(resultIndex);
             if (item.getProviderVideoUrl() == null) {
@@ -506,7 +544,7 @@ public class AiVideoDomain {
                 log.error("视频任务推进异常 taskNo={} status={}", task.getTaskNo(), task.getStatus(), exception);
                 if (original == AiEnum.TaskStatus.GENERATING || original == AiEnum.TaskStatus.STORING) {
                     task.setStatus(original);
-                    task.setNextActionAt(LocalDateTime.now().plusSeconds(120));
+                    task.setNextActionAt(LocalDateTime.now().plusSeconds(RETRY_BACKOFF_SECONDS));
                     try {
                         settlement.update(task, original);
                     } catch (RuntimeException persistenceFailure) {
@@ -526,7 +564,7 @@ public class AiVideoDomain {
     private void markExpiredMissingResult(AiTaskDTO task) {
         if (task.getHardDeadline() != null && !task.getHardDeadline().isAfter(LocalDateTime.now())) {
             task.setStatus(AiEnum.TaskStatus.DELIVERY_REVIEW);
-            task.setNextActionAt(LocalDateTime.now().plusMinutes(15));
+            task.setNextActionAt(LocalDateTime.now().plusMinutes(REVIEW_DELAY_MINUTES));
             task.setErrorMsg("供应商成功结果缺失，需要人工核对，不自动退款");
             log.error("视频产物缺失需要人工核对 taskNo={}", task.getTaskNo());
         }
@@ -550,7 +588,7 @@ public class AiVideoDomain {
         task.setStatus(AiEnum.TaskStatus.DELIVERY_REVIEW);
         task.setErrorMsg(expired(task) ? "视频水印处理超期，请人工核对，不自动退款"
                 : "视频水印多次处理失败，请人工核对，不自动退款");
-        task.setNextActionAt(LocalDateTime.now().plusMinutes(WATERMARK_REVIEW_MINUTES));
+        task.setNextActionAt(LocalDateTime.now().plusMinutes(REVIEW_DELAY_MINUTES));
         task.setResultDetail(JSONUtil.toJsonStr(source));
         settlement.update(task, expected);
         log.error("视频水印处理未完成转人工核对 taskNo={} index={}", task.getTaskNo(), index);
@@ -568,24 +606,24 @@ public class AiVideoDomain {
     }
 
     /**
- * 水印提交哨兵是否已超时
- *
- * @param item 产物进度
- * @return 是否超时, 无提交时间视为超时
- */
+     * 水印提交哨兵是否已超时
+     *
+     * @param item 产物进度
+     * @return 是否超时, 无提交时间视为超时
+     */
     private static boolean watermarkSubmissionTimedOut(AiVideoResultDTO item) {
         return item.getWatermarkSubmittedAt() == null
                 || System.currentTimeMillis() - item.getWatermarkSubmittedAt() >= WATERMARK_SUBMIT_TIMEOUT_MILLIS;
     }
 
     /**
- * 落一条发起前被拦截的调用日志
- *
- * @param accountId 账号 ID
- * @param req       生成参数
- * @param errorCode 错误码
- * @param errorMsg  拦截原因
- */
+     * 落一条发起前被拦截的调用日志
+     *
+     * @param accountId 账号 ID
+     * @param req       生成参数
+     * @param errorCode 错误码
+     * @param errorMsg  拦截原因
+     */
     private void recordCreateRejected(Long accountId, AiVideoGenerateReq req, String errorCode, String errorMsg) {
         try {
             callLogDomain.recordRejected(new AiTaskCallLogContext(AiEnum.TaskBizType.VIDEO, accountId, null,
@@ -597,13 +635,13 @@ public class AiVideoDomain {
     }
 
     /**
- * 落一条调用尝试日志
- *
- * @param context    日志上下文
- * @param attempt    第几次尝试
- * @param durationMs 耗时
- * @param errorMsg   失败原因
- */
+     * 落一条调用尝试日志
+     *
+     * @param context    日志上下文
+     * @param attempt    第几次尝试
+     * @param durationMs 耗时
+     * @param errorMsg   失败原因
+     */
     private void recordAttempt(AiTaskCallLogContext context, int attempt, long durationMs, String errorMsg) {
         try {
             callLogDomain.recordAttempt(context, attempt, durationMs, errorMsg);
@@ -613,12 +651,12 @@ public class AiVideoDomain {
     }
 
     /**
- * 补一条终态调用日志(成功/失败)
- *
- * @param task     任务(含定价快照)
- * @param status   日志状态
- * @param errorMsg 失败原因
- */
+     * 补一条终态调用日志(成功/失败)
+     *
+     * @param task     任务(含定价快照)
+     * @param status   日志状态
+     * @param errorMsg 失败原因
+     */
     private void recordFinal(AiTaskDTO task, AiEnum.TaskCallLogStatus status, String errorMsg) {
         try {
             callLogDomain.recordFinal(taskContext(task, null), status, attemptOf(task),
@@ -654,11 +692,11 @@ public class AiVideoDomain {
     }
 
     /**
- * 任务的提交尝试次数
- *
- * @param task 任务
- * @return 尝试次数, 未落库视为 1 次
- */
+     * 任务的提交尝试次数
+     *
+     * @param task 任务
+     * @return 尝试次数, 未落库视为 1 次
+     */
     private static int attemptOf(AiTaskDTO task) {
         return task.getAttemptCount() != null ? task.getAttemptCount() : 1;
     }

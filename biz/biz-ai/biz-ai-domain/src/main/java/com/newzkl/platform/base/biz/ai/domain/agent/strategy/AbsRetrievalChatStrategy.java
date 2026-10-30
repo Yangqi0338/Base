@@ -53,22 +53,29 @@ import java.util.Set;
 @Slf4j
 public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
 
-    /** 检索条数
+    /**
+     * 检索条数
      */
     protected static final int TOP_K = 10;
 
-    /** 候选过采样倍数（召回混入主图点且业务筛选会再损耗，过采样保证文本点凑满条数）
+    /**
+     * 候选过采样倍数（召回混入主图点且业务筛选会再损耗，过采样保证文本点凑满条数）
      */
     private static final int CANDIDATE_FACTOR = 2;
 
-    /** 判定失败统一话术（各 Agent 共用）
+    /**
+     * 判定失败统一话术（各 Agent 共用）
      */
     protected static final String TURN_FAIL_REPLY = "回答生成失败，请稍后再试";
 
-    /** 追问动作名（价格解析失败时回到追问） */
+    /**
+     * 追问动作名（价格解析失败时回到追问）
+     */
     protected static final String ACTION_ASK = "ASK";
 
-    /** 价格缺失项名（回到追问时提示缺失价格区间） */
+    /**
+     * 价格缺失项名（回到追问时提示缺失价格区间）
+     */
     private static final String PRICE_MISSING_NAME = "priceRange";
 
     protected final AiChatGateway chatGateway;
@@ -84,82 +91,122 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
 
     // ==================== 子类差异（钩子）====================
 
-    /** 日志标识（如 选品 / 导购） */
+    /**
+     * 日志标识（如 选品 / 导购）
+     */
     protected abstract String logTag();
 
-    /** 一轮判定系统提示词 */
+    /**
+     * 一轮判定系统提示词
+     */
     protected abstract String turnPrompt();
 
-    /** 二轮整体话术系统提示词 */
+    /**
+     * 二轮整体话术系统提示词
+     */
     protected abstract String advicePrompt();
 
-    /** 二轮提示词末尾指令（如 请输出整体选品建议） */
+    /**
+     * 二轮提示词末尾指令（如 请输出整体选品建议）
+     */
     protected abstract String adviceInstruction();
 
-    /** 触发检索的动作名 */
+    /**
+     * 触发检索的动作名
+     */
     protected abstract String searchAction();
 
-    /** 合法动作白名单（不在白名单的判定视为解析失败） */
+    /**
+     * 合法动作白名单（不在白名单的判定视为解析失败）
+     */
     protected abstract Set<String> allowedActions();
 
-    /** 判定 JSON 的槽位字段 → 需求槽位
+    /**
+     * 判定 JSON 的槽位字段 → 需求槽位
      *
      * <p>返回 null 表示模型给出的价格无法解析为数值，模板会改为追问价位而非静默丢弃价格
      */
     protected abstract DemandSlots toSlots(JSONObject slots);
 
-    /** 需求描述中的价格文案（如 价位 / 预算） */
+    /**
+     * 需求描述中的价格文案（如 价位 / 预算）
+     */
     protected abstract String priceLabel();
 
-    /** 价格口径（决定价格过滤字段与卡片价格标签，不同身份可见价格不同） */
+    /**
+     * 价格口径（决定价格过滤字段与卡片价格标签，不同身份可见价格不同）
+     */
     protected abstract PriceView priceView();
 
-    /** 判定解析失败话术 */
+    /**
+     * 判定解析失败话术
+     */
     protected abstract String parseFailReply();
 
-    /** 价格无法解析为数值时的追问话术（默认沿用判定失败话术） */
+    /**
+     * 价格无法解析为数值时的追问话术（默认沿用判定失败话术）
+     */
     protected String priceParseFailReply() {
         return parseFailReply();
     }
 
-    /** 检索异常话术 */
+    /**
+     * 检索异常话术
+     */
     protected abstract String searchFailReply();
 
-    /** 检索空结果话术 */
+    /**
+     * 检索空结果话术
+     */
     protected abstract String emptyResultReply();
 
-    /** 二轮话术失败或空白时的降级引导语 */
+    /**
+     * 二轮话术失败或空白时的降级引导语
+     */
     protected abstract String fallbackAdvice();
 
-    /** 每轮进入判定前的动作（默认无，可做意图沉淀等副作用） */
+    /**
+     * 每轮进入判定前的动作（默认无，可做意图沉淀等副作用）
+     */
     protected void beforeTurn(AiAgentChatReq req) {
     }
 
-    /** 回筛范围（默认无范围限制，返回 null 表示不限制；入参为召回命中的商品 ID，只回查这批商品的归属） */
+    /**
+     * 回筛范围（默认无范围限制，返回 null 表示不限制；入参为召回命中的商品 ID，只回查这批商品的归属）
+     */
     protected SelectionScope resolveScope(Long accountId, List<Long> recalledSpuIds) {
         return null;
     }
 
-    /** 范围回筛失败话术（默认与空结果话术同，失败时不降级为不过滤，避免越权放量） */
+    /**
+     * 范围回筛失败话术（默认与空结果话术同，失败时不降级为不过滤，避免越权放量）
+     */
     protected String scopeFailReply() {
         return emptyResultReply();
     }
 
-    /** 绑定市场下召回结果被筛空时的话术（默认与空结果话术同） */
+    /**
+     * 绑定市场下召回结果被筛空时的话术（默认与空结果话术同）
+     */
     protected String emptyScopeReply() {
         return emptyResultReply();
     }
 
-    /** 检索前动作（默认无） */
+    /**
+     * 检索前动作（默认无）
+     */
     protected void beforeRetrieve(AiAgentChatReq req, DemandSlots slots) {
     }
 
-    /** 检索所在集合（默认商品集合，可切换版本或分库） */
+    /**
+     * 检索所在集合（默认商品集合，可切换版本或分库）
+     */
     protected String collection() {
         return AiCollectionEnum.SPU_POSTS.getCode();
     }
 
-    /** 槽位 → 向量检索过滤条件（默认仅价格区间相交，全空返回空 Map 不过滤）
+    /**
+     * 槽位 → 向量检索过滤条件（默认仅价格区间相交，全空返回空 Map 不过滤）
      *
      * <p>可见性与归属类条件不在向量侧过滤，故不接收范围，改由 {@link #postRecallFilter} 处理
      */
@@ -182,17 +229,23 @@ public abstract class AbsRetrievalChatStrategy implements AiAgentChatStrategy {
         return hits;
     }
 
-    /** 检索命中 → 对外展示单元（默认一个命中一条，子类可展开为同一商品的多个在售来源） */
+    /**
+     * 检索命中 → 对外展示单元（默认一个命中一条，子类可展开为同一商品的多个在售来源）
+     */
     protected List<DisplayProduct> expand(List<VectorStoreGateway.VectorSearchResult> hits, DemandSlots slots) {
         return ProductCardSupport.toDisplayProducts(hits, priceView());
     }
 
-    /** 候选过采样倍数（价格过滤在展示单元阶段执行的子类需要放大候选） */
+    /**
+     * 候选过采样倍数（价格过滤在展示单元阶段执行的子类需要放大候选）
+     */
     protected int candidateFactor() {
         return CANDIDATE_FACTOR;
     }
 
-    /** 单轮下发卡片上限 */
+    /**
+     * 单轮下发卡片上限
+     */
     protected int cardLimit() {
         return TOP_K;
     }

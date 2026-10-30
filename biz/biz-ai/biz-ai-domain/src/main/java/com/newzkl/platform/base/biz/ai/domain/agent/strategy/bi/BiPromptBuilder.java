@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -19,11 +20,13 @@ import java.util.stream.Collectors;
 @Component
 public class BiPromptBuilder {
 
-    /** 一轮组装查询请求的指令前缀
+    /**
+     * 一轮组装查询请求的指令前缀
      */
     static final String QUERY_INSTRUCTION = "请根据以下用户问题，组装查询请求（返回 JSON）或直接回答：";
 
-    /** 二轮解读系统提示词（固定回答模板 + 客户可见护栏）
+    /**
+     * 二轮解读系统提示词（固定回答模板 + 客户可见护栏）
      */
     private static final String SUMMARY_SYSTEM_PROMPT = """
             你是面向业务用户的经营数据分析助理，基于实际执行的查询结果回答用户问题。
@@ -79,7 +82,7 @@ public class BiPromptBuilder {
         sb.append("用户问题：").append(userMessage).append("\n\n");
         sb.append("实际执行的查询：").append(describeQuery(query)).append("\n\n");
 
-        var headers = rows.get(0).keySet();
+        Set<String> headers = rows.get(0).keySet();
         sb.append("字段业务名称对照（对用户只能使用业务名称，禁止出现英文标识）：\n");
         for (String header : headers) {
             sb.append("- ").append(header).append(" = ").append(labels.getOrDefault(header, "指标")).append("\n");
@@ -90,7 +93,7 @@ public class BiPromptBuilder {
         sb.append("| ").append(headers.stream().map(h -> "---").collect(Collectors.joining(" | "))).append(" |\n");
         int limit = Math.min(rows.size(), 50);
         for (int i = 0; i < limit; i++) {
-            var row = rows.get(i);
+            Map<String, Object> row = rows.get(i);
             sb.append("| ");
             sb.append(headers.stream().map(h -> mdCell(row.get(h))).collect(Collectors.joining(" | ")));
             sb.append(" |\n");
@@ -116,7 +119,7 @@ public class BiPromptBuilder {
 
             if (!meta.getMetricFields().isEmpty()) {
                 sb.append("**可查询指标：**\n");
-                for (var f : meta.getMetricFields()) {
+                for (BiTableMeta.FieldMeta f : meta.getMetricFields()) {
                     sb.append("- `").append(f.getName()).append("`（").append(f.getDescription());
                     if (f.getUnit() != null) {
                         sb.append("，单位：").append(f.getUnit());
@@ -131,7 +134,7 @@ public class BiPromptBuilder {
 
             if (!meta.getWindowFields().isEmpty()) {
                 sb.append("**可分组维度：**\n");
-                for (var f : meta.getWindowFields()) {
+                for (BiTableMeta.FieldMeta f : meta.getWindowFields()) {
                     sb.append("- `").append(f.getName()).append("`（").append(f.getDescription());
                     if (f.getAiHint() != null) {
                         sb.append(" — ").append(f.getAiHint());
@@ -142,7 +145,7 @@ public class BiPromptBuilder {
 
             if (meta.getFilterFields() != null && !meta.getFilterFields().isEmpty()) {
                 sb.append("**可过滤条件：**\n");
-                for (var f : meta.getFilterFields()) {
+                for (BiTableMeta.FieldMeta f : meta.getFilterFields()) {
                     sb.append("- `").append(f.getName()).append("`（").append(f.getDescription());
                     if (f.getAiHint() != null) {
                         sb.append(" — ").append(f.getAiHint());
@@ -153,7 +156,7 @@ public class BiPromptBuilder {
 
             if (!meta.getTimeFields().isEmpty()) {
                 sb.append("**时间范围：**\n");
-                for (var f : meta.getTimeFields()) {
+                for (BiTableMeta.FieldMeta f : meta.getTimeFields()) {
                     sb.append("- `").append(f.getName()).append("`（").append(f.getDescription());
                     if (f.getDefaultValue() != null) {
                         sb.append("，默认：").append(f.getDefaultValue());
@@ -168,7 +171,7 @@ public class BiPromptBuilder {
 
             if (!meta.getDerivedMetrics().isEmpty()) {
                 sb.append("**派生指标（自动计算）：**\n");
-                for (var d : meta.getDerivedMetrics()) {
+                for (BiTableMeta.DerivedMetric d : meta.getDerivedMetrics()) {
                     sb.append("- `").append(d.getName()).append("` = `").append(d.getFormula()).append("`");
                     if (d.getUnit() != null) {
                         sb.append("（").append(d.getUnit()).append("）");

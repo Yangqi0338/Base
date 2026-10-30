@@ -55,10 +55,10 @@ public class AiModelSaveReq {
     private String icon;
 
     /**
- * 场景配置列表
- *
- * @ext 至少一个; 按场景编码逐条合并, 未提交的场景不处理; 编码须与模型能力类型匹配
- */
+     * 场景配置列表
+     *
+     * @ext 至少一个; 按场景编码逐条合并, 未提交的场景不处理; 编码须与模型能力类型匹配
+     */
     @NotEmpty
     @Valid
     private List<AiModelSceneSaveReq> scenes;

@@ -7,7 +7,7 @@ import com.newzkl.platform.base.biz.ai.infrastructure.entity.AiCallLogDO;
 import com.newzkl.platform.base.biz.ai.model.metering.AiCallRecord;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Repository;
 
 /**
  * AI 调用日志仓储实现
@@ -15,15 +15,17 @@ import org.springframework.stereotype.Component;
  * @author KC
  */
 @Slf4j
-@Component
+@Repository
 @RequiredArgsConstructor
 public class AiCallLogRepositoryImpl extends RepositorySupport implements AiCallLogRepository {
 
-    /** 错误信息入库长度上限
+    /**
+     * 错误信息入库长度上限
      */
     private static final int ERROR_MESSAGE_MAX_LENGTH = 500;
 
-    /** 对话调用类型标识
+    /**
+     * 对话调用类型标识
      */
     private static final String CALL_TYPE_CHAT = "CHAT";
 

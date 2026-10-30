@@ -27,6 +27,7 @@ import com.newzkl.platform.base.biz.ai.model.image.AiImageWalletRes;
 import com.newzkl.platform.base.biz.ai.model.event.AiGenerateEvent;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelConfigRes;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneCapability;
+import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO;
 import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceDTO;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskDTO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
@@ -50,7 +51,7 @@ import java.util.List;
 public class AiImageDomain {
 
     /**
-     * 提交供应商的最大尝试次数(1 次重试)
+     * 提交供应商的最大尝试次数(当前不重试)
      */
     private static final int SUBMIT_MAX_ATTEMPTS = 1;
 
@@ -60,8 +61,8 @@ public class AiImageDomain {
     private static final AiEnum.TaskBizType BIZ_TYPE = AiEnum.TaskBizType.IMAGE;
 
     /**
- * 供应商生成类状态: 需回源供应商推进
- */
+     * 供应商生成类状态: 需回源供应商推进
+     */
     private static final List<AiEnum.TaskStatus> POLLING_STATUSES =
             List.of(AiEnum.TaskStatus.PENDING, AiEnum.TaskStatus.GENERATING);
 
@@ -109,6 +110,12 @@ public class AiImageDomain {
      * @ext 供应商硬约束: 输入图宽和高均须在 240~8000 像素之间
      */
     private static final int IMAGE_PIXEL_MAX = 8000;
+
+    /**
+     * 输入图单边像素默认下限
+     * @ext 场景未配置时按供应商硬约束的下限取值
+     */
+    private static final int DEFAULT_INPUT_IMAGE_MIN_PIXEL = 240;
 
     /**
      * KB → 字节换算
@@ -163,10 +170,10 @@ public class AiImageDomain {
     }
 
     /**
- * 查做图页可用模型及各场景能力参数
- *
- * @return 可用模型列表, 无可用模型返回空列表
- */
+     * 查做图页可用模型及各场景能力参数
+     *
+     * @return 可用模型列表, 无可用模型返回空列表
+     */
     public List<AiModelConfigRes> availableModels() {
         return modelConfigApi.availableModels(AiEnum.ModelType.IMAGE);
     }
@@ -185,12 +192,12 @@ public class AiImageDomain {
     }
 
     /**
- * 发起生图任务
- *
- * @param accountId 账号 ID
- * @param req       发起请求
- * @return 发起结果
- */
+     * 发起生图任务
+     *
+     * @param accountId 账号 ID
+     * @param req       发起请求
+     * @return 发起结果
+     */
     public AiImageGenerateRes create(Long accountId, AiImageDrawRequest req) {
         AiTaskDTO exist = taskRepository.getByIdempotentKey(BIZ_TYPE, accountId, req.getIdempotentKey());
         if (exist != null) {
@@ -201,7 +208,7 @@ public class AiImageDomain {
         AiImageDrawCommand command;
         AiImagePrice quote;
         try {
-            com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO sceneConfig =
+            AiModelSceneDTO sceneConfig =
                     modelConfigApi.requireImageScene(req.getModelId(), req.getScene().name());
             AiImageSceneStrategy strategy = strategyFactory.get(req.getScene());
             command = strategy.build(req);
@@ -264,14 +271,14 @@ public class AiImageDomain {
     }
 
     /**
- * 按模型场景配置补齐绘图指令的默认出图参数
- *
- * @param command 场景策略装配的原始绘图指令
- * @param config   模型场景配置
- * @return 补齐默认值后的绘图指令
- */
+     * 按模型场景配置补齐绘图指令的默认出图参数
+     *
+     * @param command 场景策略装配的原始绘图指令
+     * @param config   模型场景配置
+     * @return 补齐默认值后的绘图指令
+     */
     private static AiImageDrawCommand applySceneDefaults(AiImageDrawCommand command,
-                                                         com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO config) {
+                                                         AiModelSceneDTO config) {
         Boolean people = command.getPeople();
         if (command.getScene() == AiEnum.ImageScene.SCENE && people == null) {
             people = extPeopleEnabled(config.getExt());
@@ -312,15 +319,17 @@ public class AiImageDomain {
      * @param config  模型场景配置
      */
     private void validateImageMeta(AiImageDrawCommand command,
-                                   com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO config) {
+                                   AiModelSceneDTO config) {
         List<String> imageUrls = command.getImageUrls();
         if (imageUrls == null || imageUrls.isEmpty()) {
             return;
         }
         Integer sizeLimitKb = config.getInputImageSizeMaxKb();
-        int minWidth = config.getInputImageWidthMin() == null ? 240 : config.getInputImageWidthMin();
+        int minWidth = config.getInputImageWidthMin() == null
+                ? DEFAULT_INPUT_IMAGE_MIN_PIXEL : config.getInputImageWidthMin();
         int maxWidth = config.getInputImageWidthMax() == null ? IMAGE_PIXEL_MAX : config.getInputImageWidthMax();
-        int minHeight = config.getInputImageHeightMin() == null ? 240 : config.getInputImageHeightMin();
+        int minHeight = config.getInputImageHeightMin() == null
+                ? DEFAULT_INPUT_IMAGE_MIN_PIXEL : config.getInputImageHeightMin();
         int maxHeight = config.getInputImageHeightMax() == null ? IMAGE_PIXEL_MAX : config.getInputImageHeightMax();
         int ratioMax = config.getInputImageRatioMax() == null
                 ? AiModelSceneCapability.IMAGE_RATIO_MAX : config.getInputImageRatioMax();
@@ -365,7 +374,7 @@ public class AiImageDomain {
      * @param config  模型场景配置
      */
     private static void validateSceneConfig(AiImageDrawCommand command,
-                                            com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO config) {
+                                            AiModelSceneDTO config) {
         ThrowsException.isTrue(config.getInputImageCount() != null && command.getImageUrls() != null
                 && command.getImageUrls().size() > config.getInputImageCount(), BaseErrorCode.PARAM.getCode(), "商品图数量超过模型场景限制");
         String description = descriptionOf(command);
@@ -405,7 +414,7 @@ public class AiImageDomain {
      * @param config  模型场景配置
      */
     private static void validateOutputSize(AiImageDrawCommand command,
-                                           com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO config) {
+                                           AiModelSceneDTO config) {
         int[] pixels = AiModelSceneCapability.ratioPixels(command.getScene(), command.getRatio());
         if (pixels == null) {
             return;
@@ -449,12 +458,12 @@ public class AiImageDomain {
     }
 
     /**
- * 推进未完成任务
- *
- * @param limit          单轮最多处理条数
- * @param timeoutSeconds 未出图判定超时的秒数
- * @return 本轮进入终态的任务数
- */
+     * 推进未完成任务
+     *
+     * @param limit          单轮最多处理条数
+     * @param timeoutSeconds 未出图判定超时的秒数
+     * @return 本轮进入终态的任务数
+     */
     public int pollUnfinished(int limit, long timeoutSeconds) {
         // 单轮总量控制在 limit 内: 生成类优先占额(回源最耗时且直接决定任务成败), 残余额度给滞后的转存类;
         // 生成批占满则本轮只推进生成, 转存批留待后续轮次
@@ -536,12 +545,12 @@ public class AiImageDomain {
     }
 
     /**
- * 转存供应商图片到我方存储并置成功
- *
- * @param task           任务
- * @param timeoutSeconds 转存超时阈值(秒)
- * @return 是否已进入终态
- */
+     * 转存供应商图片到我方存储并置成功
+     *
+     * @param task           任务
+     * @param timeoutSeconds 转存超时阈值(秒)
+     * @return 是否已进入终态
+     */
     private boolean transferToStorage(AiTaskDTO task, long timeoutSeconds) {
         List<String> providerUrls = task.getProviderUrls();
         if (providerUrls == null || providerUrls.isEmpty()) {
@@ -578,12 +587,12 @@ public class AiImageDomain {
     }
 
     /**
- * 产出张数不足提示
- *
- * @param task   任务(携计费张数快照)
- * @param result 查询结果
- * @return 不足提示, 张数达标返回 null
- */
+     * 产出张数不足提示
+     *
+     * @param task   任务(携计费张数快照)
+     * @param result 查询结果
+     * @return 不足提示, 张数达标返回 null
+     */
     private static String shortfallMessage(AiTaskDTO task, AiImageDrawResult result) {
         int expected = task.getQuantity() == null ? 0 : task.getQuantity();
         int actual = result.getImageUrls() == null ? 0 : result.getImageUrls().size();
@@ -627,14 +636,14 @@ public class AiImageDomain {
     }
 
     /**
- * 提交供应商
- *
- * @param command   绘制指令
- * @param accountId 账号 ID
- * @param taskNo    本平台任务号
- * @param quote     任务定价快照
- * @return 提交结果(供应商任务号、调用追踪号 + 尝试次数)
- */
+     * 提交供应商
+     *
+     * @param command   绘制指令
+     * @param accountId 账号 ID
+     * @param taskNo    本平台任务号
+     * @param quote     任务定价快照
+     * @return 提交结果(供应商任务号、调用追踪号 + 尝试次数)
+     */
     private SubmitOutcome submit(AiImageDrawCommand command, Long accountId, String taskNo, AiImagePrice quote) {
         AiTaskCallLogContext logContext = attemptContext(command, accountId, taskNo, quote);
         int attempt = 0;
@@ -674,13 +683,13 @@ public class AiImageDomain {
     }
 
     /**
- * 落一条调用尝试日志
- *
- * @param context    日志上下文
- * @param attempt    第几次尝试
- * @param durationMs 耗时
- * @param errorMsg   失败原因
- */
+     * 落一条调用尝试日志
+     *
+     * @param context    日志上下文
+     * @param attempt    第几次尝试
+     * @param durationMs 耗时
+     * @param errorMsg   失败原因
+     */
     private void recordAttempt(AiTaskCallLogContext context, int attempt, long durationMs, String errorMsg) {
         try {
             callLogDomain.recordAttempt(context, attempt, durationMs, errorMsg);
@@ -690,24 +699,24 @@ public class AiImageDomain {
     }
 
     /**
- * 补一条终态调用日志(成功/失败/超时/审核拦截)
- *
- * @param task     任务(含定价与尝试次数快照)
- * @param status   日志状态
- * @param errorMsg 失败原因
- */
+     * 补一条终态调用日志(成功/失败/超时/审核拦截)
+     *
+     * @param task     任务(含定价与尝试次数快照)
+     * @param status   日志状态
+     * @param errorMsg 失败原因
+     */
     private void recordFinal(AiTaskDTO task, AiEnum.TaskCallLogStatus status, String errorMsg) {
         callLogDomain.recordFinal(finalContext(task), status, attemptOf(task),
                 elapsedMs(task.getCreateTime()), errorMsg);
     }
 
     /**
- * 落一条发起前被拦截的调用日志
- *
- * @param accountId 账号 ID
- * @param req       发起请求
- * @param e         拦截异常
- */
+     * 落一条发起前被拦截的调用日志
+     *
+     * @param accountId 账号 ID
+     * @param req       发起请求
+     * @param e         拦截异常
+     */
     private void recordIntercept(Long accountId, AiImageDrawRequest req, RuntimeException e) {
         try {
             AiEnum.ImageScene scene = req.getScene();
@@ -767,11 +776,11 @@ public class AiImageDomain {
     }
 
     /**
- * 终态日志上下文(取任务上已冻结的快照, 与扣费/返还同源)
- *
- * @param task 任务
- * @return 日志上下文
- */
+     * 终态日志上下文(取任务上已冻结的快照, 与扣费/返还同源)
+     *
+     * @param task 任务
+     * @return 日志上下文
+     */
     private AiTaskCallLogContext finalContext(AiTaskDTO task) {
         return new AiTaskCallLogContext(BIZ_TYPE, task.getAccountId(), task.getTaskNo(),
                 task.getScene(), sceneValue(task.getScene()), modelName(task.getModelId()),
@@ -780,11 +789,11 @@ public class AiImageDomain {
     }
 
     /**
- * 任务的提交尝试次数
- *
- * @param task 任务
- * @return 尝试次数, 未落库视为 1 次
- */
+     * 任务的提交尝试次数
+     *
+     * @param task 任务
+     * @return 尝试次数, 未落库视为 1 次
+     */
     private static int attemptOf(AiTaskDTO task) {
         return task.getAttemptCount() != null ? task.getAttemptCount() : 1;
     }
@@ -902,13 +911,13 @@ public class AiImageDomain {
     }
 
     /**
- * 提交结果
- *
- * @param providerTaskId  供应商任务号, 全失败为空
- * @param providerTraceId 供应商调用追踪号, 全失败为空
- * @param attempts        提交尝试次数
- * @param providerRejected 是否供应商明确拒绝(可确认未创建任务)
- */
+     * 提交结果
+     *
+     * @param providerTaskId  供应商任务号, 全失败为空
+     * @param providerTraceId 供应商调用追踪号, 全失败为空
+     * @param attempts        提交尝试次数
+     * @param providerRejected 是否供应商明确拒绝(可确认未创建任务)
+     */
     private static final class SubmitOutcome {
 
         private final Long providerTaskId;

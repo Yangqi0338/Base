@@ -52,13 +52,19 @@ public class PromptTemplateSceneQuery extends QuerySupport {
         ID_ASC(1, "id", "ASC"),
         ;
 
-        /** 排序编码 */
+        /**
+         * 排序编码
+         */
         private final Integer code;
 
-        /** 排序字段 */
+        /**
+         * 排序字段
+         */
         private final String field;
 
-        /** 排序方向 */
+        /**
+         * 排序方向
+         */
         private final String mode;
     }
 }

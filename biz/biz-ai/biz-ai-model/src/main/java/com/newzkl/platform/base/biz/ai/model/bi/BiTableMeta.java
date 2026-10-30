@@ -9,7 +9,7 @@ import java.util.List;
 /**
  * BI 字段元数据（描述一个宽表的全部字段信息，供 AI 组装查询）
  *
- * <p>每个身份（如供应商）的每个宽表（如 SupplierGoodsSalesDO）对应一个实例。
+ * <p>每个身份（如供应商）的每个宽表（如 SupplierGoodsSalesDO）对应一个实例
  * 由 BiDataProvider SPI 按需提供，供 AI 组装查询使用</p>
  *
  * @author KC

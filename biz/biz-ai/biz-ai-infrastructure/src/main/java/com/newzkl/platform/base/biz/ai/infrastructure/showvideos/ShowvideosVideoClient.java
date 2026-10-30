@@ -7,7 +7,7 @@ import cn.hutool.http.HttpResponse;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.common.core.ai.config.AiProperties;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -121,7 +121,7 @@ public class ShowvideosVideoClient {
     private String execute(HttpRequest request) {
         try (HttpResponse response = request.execute()) {
             if (!response.isOk()) {
-                throw new PlatformException(BaseErrorCode.REMOTE.getCode(),
+                ThrowsException.platform(BaseErrorCode.REMOTE.getCode(),
                         "视频生成接口 HTTP " + response.getStatus() + ": " + StrUtil.brief(response.body(), 200));
             }
             return response.body();
@@ -137,7 +137,7 @@ public class ShowvideosVideoClient {
      */
     private <T> T parse(String body, Class<T> type) {
         if (body == null || body.isBlank()) {
-            throw new PlatformException(BaseErrorCode.REMOTE.getCode(), "视频生成响应为空");
+            ThrowsException.platform(BaseErrorCode.REMOTE.getCode(), "视频生成响应为空");
         }
         return JSONUtil.toBean(body, type);
     }

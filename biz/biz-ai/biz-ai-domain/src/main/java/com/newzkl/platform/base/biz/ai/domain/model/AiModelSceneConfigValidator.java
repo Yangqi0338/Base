@@ -9,7 +9,6 @@ import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneCapability;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneSaveReq;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 
 import java.util.Collection;
 import java.util.Set;

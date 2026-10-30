@@ -1,7 +1,6 @@
 package com.newzkl.platform.base.biz.ai.infrastructure.adapt.repository;
 
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
@@ -11,9 +10,9 @@ import com.newzkl.platform.base.biz.ai.infrastructure.dao.AiTaskDAO;
 import com.newzkl.platform.base.biz.ai.infrastructure.entity.AiTaskDO;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskDTO;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskQuery;
+import com.newzkl.platform.base.biz.ai.model.video.AiVideoTaskScanQuery;
+import com.newzkl.platform.base.biz.ai.model.video.AiVideoTaskUpdateCommand;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
-import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
@@ -33,7 +32,7 @@ public class AiTaskRepositoryImpl extends RepositorySupport implements AiTaskRep
     private final AiTaskDAO dao;
 
     @Override
-    public int updateVideo(com.newzkl.platform.base.biz.ai.model.video.AiVideoTaskUpdateCommand command) {
+    public int updateVideo(AiVideoTaskUpdateCommand command) {
         AiTaskDTO task = command.getTask();
         AiTaskQuery query = new AiTaskQuery();
         query.setTaskNo(task.getTaskNo());
@@ -59,7 +58,7 @@ public class AiTaskRepositoryImpl extends RepositorySupport implements AiTaskRep
     }
 
     @Override
-    public List<AiTaskDTO> scanVideo(com.newzkl.platform.base.biz.ai.model.video.AiVideoTaskScanQuery query) {
+    public List<AiTaskDTO> scanVideo(AiVideoTaskScanQuery query) {
         AiTaskQuery taskQuery = scanQuery(query);
         return dao.selectPage(new Page<AiTaskDO>(1, query.getLimit(), false), dao.getLw(taskQuery))
                 .getRecords().stream().map(AiTaskRepositoryImpl::toDTO).toList();
@@ -195,7 +194,7 @@ public class AiTaskRepositoryImpl extends RepositorySupport implements AiTaskRep
      * @param scanQuery 待扫描状态与到期时间
      * @return 查询条件
      */
-    private static AiTaskQuery scanQuery(com.newzkl.platform.base.biz.ai.model.video.AiVideoTaskScanQuery scanQuery) {
+    private static AiTaskQuery scanQuery(AiVideoTaskScanQuery scanQuery) {
         AiTaskQuery query = new AiTaskQuery();
         query.setBizType(AiEnum.TaskBizType.VIDEO);
         query.setStatuses(List.copyOf(scanQuery.getStatuses()));

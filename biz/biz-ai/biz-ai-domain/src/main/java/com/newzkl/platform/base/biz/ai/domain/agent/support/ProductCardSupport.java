@@ -16,19 +16,23 @@ import java.util.stream.Collectors;
  */
 public final class ProductCardSupport {
 
-    /** 价格单位换算（元 ↔ 分）
+    /**
+     * 价格单位换算（元 ↔ 分）
      */
     private static final long PRICE_UNIT = 100L;
 
-    /** 标题退化截断长度（存量索引无商品名时的占位口径）
+    /**
+     * 标题退化截断长度（存量索引无商品名时的占位口径）
      */
     private static final int TITLE_MAX_LENGTH = 40;
 
-    /** 已推荐摘要分隔文案
+    /**
+     * 已推荐摘要分隔文案
      */
     private static final String RECOMMENDED_PREFIX = "\n已推荐：";
 
-    /** 已推荐标题连接符
+    /**
+     * 已推荐标题连接符
      */
     private static final String RECOMMENDED_JOINER = "、";
 

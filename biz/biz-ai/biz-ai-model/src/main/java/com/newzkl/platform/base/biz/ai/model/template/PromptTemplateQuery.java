@@ -71,13 +71,19 @@ public class PromptTemplateQuery extends PageQuery {
          */
         DEFAULT(-1, "sort,id", "ASC");
 
-        /** 排序编码 */
+        /**
+         * 排序编码
+         */
         private final Integer code;
 
-        /** 排序字段, 多字段逗号分隔 */
+        /**
+         * 排序字段, 多字段逗号分隔
+         */
         private final String field;
 
-        /** 排序方向, 多字段逗号分隔 */
+        /**
+         * 排序方向, 多字段逗号分隔
+         */
         private final String mode;
     }
 }
