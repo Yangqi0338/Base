@@ -208,6 +208,14 @@ public interface OrderRepository {
     List<DeliverVO> deliverListByOrderNo(String orderNo);
 
     /**
+     * 按主键查发货单
+     *
+     * @param id 发货单 ID (正数)
+     * @return 发货单; 不存在返回 null
+     */
+    DeliverVO deliver(Long id);
+
+    /**
      * 按物流单号前缀查交易单号 (测试环境加速订单流转用)
      *
      * <p>只匹配 deliver 表 express_no 前缀。调用方须先确认前缀非空且非生产环境,

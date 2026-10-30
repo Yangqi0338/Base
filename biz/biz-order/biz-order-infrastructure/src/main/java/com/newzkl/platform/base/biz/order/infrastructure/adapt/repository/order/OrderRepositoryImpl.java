@@ -235,11 +235,20 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
         if (toState == OrderEnum.State.CLOSE) {
             orderDO.setCloseTime(LocalDateTime.now());
         }
+        // 履约时间随主单状态回填, 出参免去回查状态记录
+        if (toState == OrderEnum.State.WAIT_RECEIVE) {
+            orderDO.setDeliveredTime(LocalDateTime.now());
+        }
+        if (toState == OrderEnum.State.DOWN_RECEIVE) {
+            orderDO.setReceiveTime(LocalDateTime.now());
+        }
         OrderQuery query = new OrderQuery();
         query.setOrderNoList(orderNoList);
         query.setOrderState(sourceState);
         return orderDAO.update(orderDAO.getLw(query).toUpdate()
                 .notEmptySet(OrderDO::getCloseTime, orderDO.getCloseTime())
+                .notEmptySet(OrderDO::getDeliveredTime, orderDO.getDeliveredTime())
+                .notEmptySet(OrderDO::getReceiveTime, orderDO.getReceiveTime())
                 .notEmptySet(OrderDO::getOrderExt, orderExt)
                 .append(OrderDO::getOrderStateLog, toState)
                 .set(OrderDO::getOrderState, toState)
@@ -429,6 +438,12 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
         DeliverQuery deliverQuery = new DeliverQuery();
         deliverQuery.setOrderNo(orderNo);
         return deliverListByQuery(deliverQuery);
+    }
+
+    @Override
+    public DeliverVO deliver(Long id) {
+        DeliverDO deliverDO = deliverDAO.selectById(id);
+        return deliverDO == null ? null : TransferUtils.transfer(deliverDO, DeliverVO.class);
     }
 
     @Override

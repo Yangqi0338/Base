@@ -97,6 +97,15 @@ public class OrderEnum {
         }
 
         /**
+         * 允许修改物流信息的状态集合
+         *
+         * <p>仅收货前: 整单待收货, 或拆单未发完时主单仍为待发货; 已收货/已完成/已关闭一律不可改</p>
+         */
+        public static Set<OrderEnum.State> getAllowEditDeliverStates() {
+            return Set.of(WAIT_DELIVER, WAIT_RECEIVE);
+        }
+
+        /**
          * 允许仅退款的状态
          */
         public static Set<OrderEnum.State> getMoneyOrderStates() {

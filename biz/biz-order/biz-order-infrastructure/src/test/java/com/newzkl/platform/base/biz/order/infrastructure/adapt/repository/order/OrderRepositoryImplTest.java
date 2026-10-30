@@ -12,6 +12,7 @@ import com.newzkl.platform.base.common.core.model.enums.EvidenceStateEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.handler.MoneyTypeHandler;
 import com.newzkl.platform.base.common.ddd.model.dto.ExecutorDTO;
+import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.dromara.mpe.autofill.annotation.handler.CustomJacksonTypeHandler;
@@ -24,7 +25,10 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
@@ -57,6 +61,7 @@ class OrderRepositoryImplTest {
         configuration.getTypeHandlerRegistry().register(ShipVO.class, CustomJacksonTypeHandler.class);
         configuration.getTypeHandlerRegistry().register(OrderExt.class, CustomJacksonTypeHandler.class);
         configuration.getTypeHandlerRegistry().register(ExecutorDTO.class, CustomJacksonTypeHandler.class);
+        configuration.getTypeHandlerRegistry().register(List.class, CustomJacksonTypeHandler.class);
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(configuration, ""), OrderDO.class);
     }
 
@@ -94,11 +99,52 @@ class OrderRepositoryImplTest {
         assertEquals(0, orderRepository.markEvidence(999999L, EvidenceStateEnum.SUCCESS, "CKC-x", null));
     }
 
+    @Test
+    @DisplayName("batchUpdateOrderState: 转待收货回填 delivered_time, 不写 receive_time")
+    void batchUpdateOrderState_waitReceive_setsDeliveredTime() {
+        stubGetLwReal();
+        when(orderDAO.update(any(Wrapper.class))).thenReturn(1);
+
+        int rows = orderRepository.batchUpdateOrderState(List.of("O202610300000000001"),
+                OrderEnum.State.WAIT_DELIVER, OrderEnum.State.WAIT_RECEIVE, null);
+
+        assertEquals(1, rows);
+        String sqlSet = captureSqlSet();
+        assertTrue(sqlSet.contains("delivered_time"), "应回填发货完成时间, 实际: " + sqlSet);
+        assertFalse(sqlSet.contains("receive_time"), "待收货不应写收货时间, 实际: " + sqlSet);
+    }
+
+    @Test
+    @DisplayName("batchUpdateOrderState: 转已收货回填 receive_time, 不写 delivered_time")
+    void batchUpdateOrderState_downReceive_setsReceiveTime() {
+        stubGetLwReal();
+        when(orderDAO.update(any(Wrapper.class))).thenReturn(1);
+
+        int rows = orderRepository.batchUpdateOrderState(List.of("O202610300000000001"),
+                OrderEnum.State.WAIT_RECEIVE, OrderEnum.State.DOWN_RECEIVE, null);
+
+        assertEquals(1, rows);
+        String sqlSet = captureSqlSet();
+        assertTrue(sqlSet.contains("receive_time"), "应回填确认收货时间, 实际: " + sqlSet);
+        assertFalse(sqlSet.contains("delivered_time"), "已收货不应重写发货完成时间, 实际: " + sqlSet);
+    }
+
     /**
      * 让 DAO 的 getLw default 方法走真实实现 (组装 BaseLambdaQueryWrapper, orderIdList→id IN)
      */
-    private void stubGetLwReal() {
-        when(orderDAO.getLw(any(OrderQuery.class))).thenCallRealMethod();
+    private void stubGetLwReal() {        when(orderDAO.getLw(any(OrderQuery.class))).thenCallRealMethod();
+    }
+
+    /**
+     * 取 update wrapper 的 set 段
+     *
+     * @return SQL set 片段
+     */
+    @SuppressWarnings("unchecked")
+    private String captureSqlSet() {
+        ArgumentCaptor<Wrapper<OrderDO>> captor = ArgumentCaptor.forClass(Wrapper.class);
+        verify(orderDAO).update(captor.capture());
+        return ((LambdaUpdateWrapper<OrderDO>) captor.getValue()).getSqlSet();
     }
 
     /**

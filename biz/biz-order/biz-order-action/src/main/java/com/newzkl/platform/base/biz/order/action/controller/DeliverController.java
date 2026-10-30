@@ -78,7 +78,8 @@ public class DeliverController {
      * 修改物流单号
      *
      * <p>{@code expressCompanyName} 同 {@code deliverCreate}: 必须在快递公司编码表内, 落库前归一化。
-     * {@code id} 传负数表示删除该发货单, 此时不校验公司名</p>
+     * {@code id} 传负数表示删除该发货单, 此时不校验公司名。仅待发货/待收货订单可改,
+     * 已收货、已完成、已关闭一律拦截</p>
      */
     @PostMapping("deliverEdit")
     @FuncPermission("修改物流单号")

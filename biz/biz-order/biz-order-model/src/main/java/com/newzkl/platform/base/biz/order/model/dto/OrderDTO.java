@@ -131,6 +131,18 @@ public class OrderDTO extends BaseDTO {
      */
     private LocalDateTime closeTime;
     /**
+     * 发货完成时间
+     *
+     * <p>主单全部发完转待收货时回填</p>
+     */
+    private LocalDateTime deliveredTime;
+    /**
+     * 确认收货时间
+     *
+     * <p>主单转已收货时回填</p>
+     */
+    private LocalDateTime receiveTime;
+    /**
      * 是否有售后
      */
     private CommonEnum.YesOrNo refund;

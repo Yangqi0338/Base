@@ -21,7 +21,8 @@ public enum DeliverErrorCode implements ErrorCode {
      */
     DELIVER_OVER(2302, "发货数量超出! SKU_ID : {}"),
     UPDATE_DELIVER_NUM(2303, "更新发货数量失败! SKU_ID : {}"),
-    ORDER_REFUNDING(2304, "订单存在售后中的商品，暂不能发货");
+    ORDER_REFUNDING(2304, "订单存在售后中的商品，暂不能发货"),
+    DELIVER_EDIT_STATE_CANNOT(2305, "当前订单状态【{}】不允许修改物流信息");
 
     /**
      * 构造函数

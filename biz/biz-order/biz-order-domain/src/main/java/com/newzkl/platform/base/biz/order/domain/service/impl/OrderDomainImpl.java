@@ -652,19 +652,30 @@ public class OrderDomainImpl implements OrderDomain {
 
     @Override
     public void deliverEdit(DeliverCodeCommand deliverCommand) {
-        if (deliverCommand.getId() != null) {
-            if (deliverCommand.getId() > 0) {
-                Deliver deliver = new Deliver();
-                deliver.setId(deliverCommand.getId());
-                deliver.setExpressNo(deliverCommand.getExpressNo());
-                deliver.setExpressCompanyName(LogisticsMethod.normalizeCompanyName(deliverCommand.getExpressCompanyName()));
-                deliver.setExpressMobile(deliverCommand.getExpressMobile());
-                orderRepository.deliverSave(deliver);
-            } else {
-                orderRepository.deliverDelete(deliverCommand.getId());
-            }
-        } else {
+        Long id = deliverCommand.getId();
+        if (id == null) {
             ThrowsException.exception(BaseErrorCode.PARAM, "ID不能为空！");
+        }
+        long deliverId = Math.abs(id);
+        DeliverVO deliverVO = orderRepository.deliver(deliverId);
+        ThrowsException.isTrue(deliverVO == null, BaseErrorCode.NODATA, "发货单");
+        OrderQuery query = new OrderQuery();
+        query.setOrderNo(deliverVO.getOrderNo());
+        OrderDTO order = orderRepository.order(query);
+        ThrowsException.isTrue(order == null, OrderErrorCode.NOT_EXISTS);
+        // 收货后不可再改物流: 已收货/已完成/已关闭拦截; 拆单未发完时主单仍为待发货, 放行
+        OrderEnum.State state = order.getOrderState();
+        ThrowsException.isFalse(OrderEnum.State.getAllowEditDeliverStates().contains(state),
+                DeliverErrorCode.DELIVER_EDIT_STATE_CANNOT, state == null ? "未知" : state.getValue());
+        if (id > 0) {
+            Deliver deliver = new Deliver();
+            deliver.setId(deliverId);
+            deliver.setExpressNo(deliverCommand.getExpressNo());
+            deliver.setExpressCompanyName(LogisticsMethod.normalizeCompanyName(deliverCommand.getExpressCompanyName()));
+            deliver.setExpressMobile(deliverCommand.getExpressMobile());
+            orderRepository.deliverSave(deliver);
+        } else {
+            orderRepository.deliverDelete(deliverId);
         }
     }
 
