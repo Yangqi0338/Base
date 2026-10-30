@@ -6,6 +6,7 @@ import com.newzkl.platform.base.common.core.mq.infrastructure.annotation.MQConsu
 import com.newzkl.platform.base.common.core.mq.infrastructure.consumer.AbstractMessageMQPushConsumer;
 import com.newzkl.platform.base.common.core.mq.model.constant.MQ;
 import com.newzkl.platform.base.common.ddd.facade.GoodsPaySuccessEvent;
+import com.newzkl.platform.base.common.ddd.facade.SkuOrderMessageVO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -31,8 +32,12 @@ public class MarketPaySuccessSellNumConsumer extends AbstractMessageMQPushConsum
                     message == null ? null : message.getOrderId());
             return;
         }
-        log.info("[market][sell-num] 支付成功市场销量累加, orderId={}, itemCount={}",
-                message.getOrderId(), message.getSkuOrderList().size());
+        int quantityTotal = message.getSkuOrderList().stream()
+                .filter(item -> item != null && item.getCount() != null && item.getCount() > 0)
+                .mapToInt(SkuOrderMessageVO::getCount)
+                .sum();
+        log.info("[market][sell-num] 支付成功市场销量累加, orderId={}, skuOrderLineCount={}, quantityTotal={}",
+                message.getOrderId(), message.getSkuOrderList().size(), quantityTotal);
         marketDomain.increaseSellNum(message.getSkuOrderList());
         log.info("[market][sell-num] 支付成功市场销量累加完成, orderId={}", message.getOrderId());
     }

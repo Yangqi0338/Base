@@ -209,8 +209,9 @@ public class MarketDomainImpl implements MarketDomain {
         });
         marketDeltaMap.forEach((marketId, delta) -> marketRepository.alterMarketData(
                 UpdateMarketDataReq.buildUpdateMarketDataReq(marketId, MarketEnum.NumType.SELL_NUM, delta)));
-        log.info("[market][sell-num] 市场销量累加完成 itemCount={} spuCount={} marketCount={}",
-                skuOrderList.size(), spuDeltaMap.size(), marketDeltaMap.size());
+        int quantityTotal = spuDeltaMap.values().stream().mapToInt(Integer::intValue).sum();
+        log.info("[market][sell-num] 市场销量累加完成 skuOrderLineCount={} quantityTotal={} spuCount={} marketCount={}",
+                skuOrderList.size(), quantityTotal, spuDeltaMap.size(), marketDeltaMap.size());
     }
 
     @Override
