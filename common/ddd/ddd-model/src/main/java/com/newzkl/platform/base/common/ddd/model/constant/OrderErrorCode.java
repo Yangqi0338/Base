@@ -51,6 +51,7 @@ public enum OrderErrorCode implements ErrorCode {
     SKU_STATE_TRANSIT_INVALID(2022, "SKU订单状态流转非法: {}"),
     STATE_DERIVE_FAILED(2023, "订单状态推导失败: {}"),
     SKU_STATE_DERIVE_FAILED(2024, "SKU订单状态推导失败: {}"),
+    RECEIVE_REFUNDING(2025, "订单存在售后中的商品，暂不能确认收货"),
     ;
 
     /**

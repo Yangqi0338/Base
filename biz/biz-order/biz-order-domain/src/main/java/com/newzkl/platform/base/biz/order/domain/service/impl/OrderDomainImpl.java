@@ -7,6 +7,7 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.*;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
+import com.newzkl.platform.base.biz.order.domain.adapt.repository.RefundRepository;
 import com.newzkl.platform.base.biz.order.domain.freight.FreightDomain;
 import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
 import com.newzkl.platform.base.biz.order.domain.service.SettleDomain;
@@ -15,6 +16,7 @@ import com.newzkl.platform.base.biz.order.model.pallet.FreightCalcCommand;
 import com.newzkl.platform.base.biz.order.model.req.*;
 import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.OrderStateRecordQuery;
+import com.newzkl.platform.base.biz.order.model.req.query.RefundQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SkuOrderQuery;
 import com.newzkl.platform.base.biz.order.model.res.*;
 import com.newzkl.platform.base.biz.order.model.support.api.StoreRPCVO;
@@ -24,6 +26,7 @@ import com.newzkl.platform.base.common.core.logistics.LogisticsMethod;
 import com.newzkl.platform.base.common.core.logistics.LogisticsTrack;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
+import com.newzkl.platform.base.common.core.model.exception.ErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.model.money.Money;
@@ -41,6 +44,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.vo.AccountInfo;
 import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
 import lombok.RequiredArgsConstructor;
@@ -67,6 +71,7 @@ import static com.baomidou.mybatisplus.extension.ddl.DdlScriptErrorHandler.Print
 public class OrderDomainImpl implements OrderDomain {
 
     private final OrderRepository orderRepository;
+    private final RefundRepository refundRepository;
     private final ChannelApi channelApi;
     private final SupplierApi supplierApi;
     private final LocalMessageApi localMessageApi;
@@ -118,6 +123,7 @@ public class OrderDomainImpl implements OrderDomain {
         DeliverRes deliverRes = new DeliverRes();
         //订单检查
         ThrowsException.isTrue(OrderEnum.State.WAIT_DELIVER != order.getOrderState(), DeliverErrorCode.ORDER_STATE_CANNOT, orderNo);
+        assertNoRefundingOrder(orderNo, DeliverErrorCode.ORDER_REFUNDING);
 
         //已发货信息查询
         List<AlreadyDeliverRes> alreadyDeliverResList;
@@ -204,6 +210,22 @@ public class OrderDomainImpl implements OrderDomain {
     }
 
     /**
+     * 校验订单不存在售后中记录
+     *
+     * <p>发货与确认收货属正向履约, 售后未完结时必须停住, 否则正向动作会越过售后状态;
+     * 售后完成后订单由状态收敛置为 CLOSE, 不再进入正向流程</p>
+     *
+     * @param orderNo   交易单号
+     * @param errorCode 拦截错误码
+     */
+    private void assertNoRefundingOrder(String orderNo, ErrorCode errorCode) {
+        RefundQuery refundQuery = new RefundQuery();
+        refundQuery.setOrderNo(orderNo);
+        refundQuery.setRefundStateList(new ArrayList<>(RefundEnum.State.getRefundingStates()));
+        ThrowsException.isTrue(refundRepository.countRefund(refundQuery) > 0, errorCode);
+    }
+
+    /**
      * 发货前校验供应商结算配置
      *
      * <p>与收货节点同口径: SKU 快照优先, 快照为空回查供应商账期配置, 两者皆空拒绝发货;
@@ -247,6 +269,7 @@ public class OrderDomainImpl implements OrderDomain {
             return new ReceiveSkuOrderRes();
         }
         ThrowsException.isTrue(order.getOrderState() != OrderEnum.State.WAIT_RECEIVE, BaseErrorCode.PARAM, "订单状态非可收货状态:" + orderNo);
+        assertNoRefundingOrder(orderNo, OrderErrorCode.RECEIVE_REFUNDING);
         if (ObjectUtil.isEmpty(skuOrderNoList)) {
             // 只查待收货SKU, 排除已关闭SKU (CLOSE状态会导致批更新匹配失败)
             SkuOrderQuery tempQuery = new SkuOrderQuery();

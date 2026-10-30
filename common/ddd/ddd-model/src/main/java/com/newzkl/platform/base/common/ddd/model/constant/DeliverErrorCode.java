@@ -20,7 +20,8 @@ public enum DeliverErrorCode implements ErrorCode {
      * 一般异常 2302-2399
      */
     DELIVER_OVER(2302, "发货数量超出! SKU_ID : {}"),
-    UPDATE_DELIVER_NUM(2303, "更新发货数量失败! SKU_ID : {}");
+    UPDATE_DELIVER_NUM(2303, "更新发货数量失败! SKU_ID : {}"),
+    ORDER_REFUNDING(2304, "订单存在售后中的商品，暂不能发货");
 
     /**
      * 构造函数

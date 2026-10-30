@@ -7,6 +7,7 @@ import com.newzkl.platform.base.biz.order.domain.adapt.api.LocalMessageApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.PayApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.SupplierApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
+import com.newzkl.platform.base.biz.order.domain.adapt.repository.RefundRepository;
 import com.newzkl.platform.base.biz.order.domain.freight.FreightDomain;
 import com.newzkl.platform.base.biz.order.domain.service.SettleDomain;
 import com.newzkl.platform.base.biz.order.model.dto.Deliver;
@@ -67,6 +68,8 @@ class OrderDomainDeliverSettlementConfigTest {
 
     @Mock
     private OrderRepository orderRepository;
+    @Mock
+    private RefundRepository refundRepository;
     @Mock
     private ChannelApi channelApi;
     @Mock
@@ -146,6 +149,7 @@ class OrderDomainDeliverSettlementConfigTest {
         order.setSupplierId(SUPPLIER_ID);
         when(orderRepository.order(any(OrderQuery.class))).thenReturn(order);
         when(orderRepository.updateSkuDeliverCount(anyString(), any(DeliverItemVO.class))).thenReturn(1);
+        when(refundRepository.countRefund(any())).thenReturn(0);
     }
 
     /**

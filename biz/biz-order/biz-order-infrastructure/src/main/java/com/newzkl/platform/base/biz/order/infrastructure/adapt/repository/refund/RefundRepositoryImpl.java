@@ -190,11 +190,7 @@ public class RefundRepositoryImpl extends RepositorySupport implements RefundRep
         RefundQuery query = RefundQuery.builder()
                 .memberId(CollUtil.getFirst(orderQuery.getMemberIdList()))
                 .storeId(orderQuery.getStoreId())
-                .refundStateList(CollUtil.newArrayList(
-                        RefundEnum.State.CHANNEL_WAIT, RefundEnum.State.SUPPLIER_WAIT,
-                        RefundEnum.State.FREIGHT_WAIT, RefundEnum.State.RECEIVE_WAIT,
-                        RefundEnum.State.PLATFORM_WAIT, RefundEnum.State.MONEY_ING
-                )).build();
+                .refundStateList(List.copyOf(RefundEnum.State.getRefundingStates())).build();
         return refundDAO.selectCount(refundDAO.getLw(query)).intValue();
     }
 

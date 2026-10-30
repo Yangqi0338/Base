@@ -37,6 +37,17 @@ public interface AccountFacade {
     List<AccountGroupVO> listAccountByIds(AccountIdListRpcQuery query);
 
     /**
+     * 按账号列出所属租户的员工账号ID
+     *
+     * <p>以 mainAccountId 定位租户 (主账号为 0, 员工为主账号ID), 返回该租户下全部员工账号ID,
+     * 不含主账号本身。供角色人数等需要按租户收敛的场景使用</p>
+     *
+     * @param query 查询条件 (所属端 + 租户内任意账号ID)
+     * @return 员工账号ID列表
+     */
+    List<Long> listStaffAccountIds(AccountIdRpcQuery query);
+
+    /**
      * 按昵称查会员账号ID
      *
      * @param query 查询条件 (会员昵称)

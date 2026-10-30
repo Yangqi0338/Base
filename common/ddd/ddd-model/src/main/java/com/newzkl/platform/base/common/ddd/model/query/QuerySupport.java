@@ -77,7 +77,28 @@ public class QuerySupport {
         if (this.sortField == null) {
             this.sortField = CollUtil.newArrayList();
         }
-        this.sortField.addAll(sortField);
+        sortField.forEach(field -> this.sortField.add(toRealSortField(field)));
+    }
+
+    /**
+     * 前端排序字段兼容: 数字码原样保留, 驼峰列名转下划线
+     *
+     * <p>只在本 setter(接口入参绑定)转换, 不放 getSortItems: 程序内 addSortField 可能传入
+     * SQL 别名或表达式(如 XML 中的 maxProfit / RAND()), 统一转换会破坏这些排序</p>
+     *
+     * @param field 排序字段
+     * @return 真实排序字段
+     */
+    private static String toRealSortField(String field) {
+        if (StrUtil.isBlank(field) || NumberUtil.isNumber(field)) {
+            return field;
+        }
+        for (int i = 0; i < field.length(); i++) {
+            if (Character.isUpperCase(field.charAt(i))) {
+                return StrUtil.toUnderlineCase(field);
+            }
+        }
+        return field;
     }
 
     /**

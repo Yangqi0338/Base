@@ -50,7 +50,7 @@ class OrderDomainImplOrderAggTest {
     @DisplayName("订单不存在抛业务异常")
     void orderAggVO_shouldThrowWhenOrderMissing() {
         when(orderRepository.order(any(OrderQuery.class))).thenReturn(null);
-        OrderDomainImpl domain = new OrderDomainImpl(orderRepository, channelApi, supplierApi, localMessageApi,
+        OrderDomainImpl domain = new OrderDomainImpl(orderRepository, null, channelApi, supplierApi, localMessageApi,
                 goodsApi, balancePayApi, freightDomain, settleDomain);
 
         assertThrows(BusinessException.class, () -> domain.orderAggVO(new OrderQuery()));

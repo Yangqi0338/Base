@@ -24,6 +24,10 @@ public class AccountQuery extends BizPageQuery {
      */
     private Long pid;
     /**
+     * 顶层主账号ID (查询)
+     */
+    private Long mainAccountId;
+    /**
      * 昵称 (查询)
      */
     private String nickname;

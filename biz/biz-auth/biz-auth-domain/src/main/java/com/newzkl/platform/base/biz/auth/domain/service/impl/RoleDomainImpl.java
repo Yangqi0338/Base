@@ -4,6 +4,7 @@ import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.auth.domain.adapt.api.AccountApi;
 import com.newzkl.platform.base.biz.auth.domain.adapt.repository.RelationRepository;
 import com.newzkl.platform.base.biz.auth.domain.adapt.repository.RoleRepository;
 import com.newzkl.platform.base.biz.auth.domain.service.RelationDomain;
@@ -45,6 +46,7 @@ public class RoleDomainImpl implements RoleDomain {
     private final RelationRepository relationRepository;
     private final RelationDomain relationDomain;
     private final AccountPermissionRecalculator recalculator;
+    private final AccountApi accountApi;
 
     @Override
     public Long create(RoleReq req) {
@@ -105,7 +107,6 @@ public class RoleDomainImpl implements RoleDomain {
                 .stream().map(Long::valueOf).toList();
         vo.setAccountIds(accountIds);
         vo.setPermissionIds(permIds);
-        vo.setAccountCount(accountIds.size());
         return vo;
     }
 
@@ -119,9 +120,12 @@ public class RoleDomainImpl implements RoleDomain {
             return voPage;
         }
         List<String> roleCodes = page.getRecords().stream().map(RoleDTO::getCode).toList();
+        // 供应商/渠道商端角色跨租户共用同一 code, 人数只计本租户员工; 平台端计全端账号
+        Set<Long> staffAccountIds = tenantStaffAccountIds(client);
         // 本页角色一次取齐绑定关系再按角色汇总, 避免逐角色查询
         Map<String, Long> accountCountMap = relationRepository
                 .listByTarget(client, PermissionEnum.RelationType.ACCOUNT_ROLE, roleCodes).stream()
+                .filter(r -> staffAccountIds == null || staffAccountIds.contains(Long.valueOf(r.getSource())))
                 .collect(Collectors.groupingBy(PermissionRelationDTO::getTarget, Collectors.counting()));
         List<RoleRes> records = page.getRecords().stream().map(d -> {
             RoleRes vo = TransferUtils.transfer(d, RoleRes::new);
@@ -130,6 +134,25 @@ public class RoleDomainImpl implements RoleDomain {
         }).toList();
         voPage.setRecords(records);
         return voPage;
+    }
+
+    /**
+     * 租户型端的员工账号范围
+     *
+     * <p>供应商/渠道商(含脉脉通渠道商)的角色跨租户共用同一 code, 人数只计本租户员工;
+     * 角色与账号关系只带账号 id, 无租户字段, 故先取员工 id 再过滤。
+     * 平台端返回 null 表示不限, 直接统计全端账号</p>
+     *
+     * @param client 当前端
+     * @return 员工账号ID集合, 平台端返回 null
+     */
+    private Set<Long> tenantStaffAccountIds(AccountEnum.Client client) {
+        if (client != AccountEnum.Client.SUPPLIER
+                && client != AccountEnum.Client.CHANNEL
+                && client != AccountEnum.Client.MMT_CHANNEL) {
+            return null;
+        }
+        return new HashSet<>(accountApi.staffAccountIds(client, SecurityUtils.getAccountId()));
     }
 
     @Override

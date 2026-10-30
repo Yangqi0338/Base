@@ -62,6 +62,25 @@ public class AccountFacadeProvider implements AccountFacade {
     }
 
     @Override
+    public List<Long> listStaffAccountIds(AccountIdRpcQuery rpcQuery) {
+        Long accountId = rpcQuery.getAccountId();
+        if (accountId == null) {
+            return List.of();
+        }
+        AccountVO self = accountRepository.account(rpcQuery.getClient(), accountId);
+        if (self == null) {
+            return List.of();
+        }
+        // pid 兼作邀请关系, 不能定位租户; mainAccountId 主账号为 0, 员工为主账号ID
+        Long mainAccountId = self.getMainAccountId();
+        Long tenantId = mainAccountId == null || mainAccountId == 0 ? self.getId() : mainAccountId;
+        AccountQuery query = new AccountQuery();
+        query.setClient(rpcQuery.getClient());
+        query.setMainAccountId(tenantId);
+        return accountRepository.findIdList(query);
+    }
+
+    @Override
     public List<Long> queryMember(MemberNicknameRpcQuery rpcQuery) {
         String nickname = rpcQuery.getNickname();
         AccountQuery query = new AccountQuery();

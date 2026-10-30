@@ -6,6 +6,10 @@ import com.newzkl.platform.base.common.core.model.enums.IEnum;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.Set;
+
 /**
  * @Description: 售后相关枚举
  * @Author: niu
@@ -70,6 +74,13 @@ public class RefundEnum {
         CLOSE(-4, "已关闭"),
         ;
 
+        /**
+         * 售后中状态集合
+         */
+        private static final Set<State> REFUNDING_STATES = Collections.unmodifiableSet(EnumSet.of(
+                CHANNEL_WAIT, SUPPLIER_WAIT, FREIGHT_WAIT, RECEIVE_WAIT,
+                PLATFORM_WAIT, PLATFORM_ING, MONEY_ING));
+
         @EnumValue
         @JsonValue
         private final Integer code;
@@ -85,6 +96,17 @@ public class RefundEnum {
                 }
             }
             return null;
+        }
+
+        /**
+         * 取售后中状态集合
+         *
+         * <p>仅含进行中的状态, 已完成、已拒绝、已关闭均不属于售后中</p>
+         *
+         * @return 不可变状态集合
+         */
+        public static Set<State> getRefundingStates() {
+            return REFUNDING_STATES;
         }
     }
 

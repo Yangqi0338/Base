@@ -132,6 +132,10 @@ public class SpuQuery extends BizPageQuery implements Serializable {
     @Getter
     public enum SpuSortType implements SortField {
         /**
+         * 综合推荐(默认顺序), 等价主键倒序
+         */
+        DEFAULT(1, "id"),
+        /**
          * 销量 (真实值, 不含虚拟销量)
          */
         SALE_NUM(2, "sell_num"),

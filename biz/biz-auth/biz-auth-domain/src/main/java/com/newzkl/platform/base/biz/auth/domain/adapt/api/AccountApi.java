@@ -42,4 +42,15 @@ public interface AccountApi {
      * @return 是否回写成功
      */
     boolean bindWx(AccountEnum.Identity identity, Long accountId, String openId, String unionId);
+
+    /**
+     * 列出租户员工账号ID
+     *
+     * <p>用于供应商/渠道商端按租户收敛数据, 传租户内任意登录账号, 返回该租户主账号名下的子账号ID</p>
+     *
+     * @param client    所属端
+     * @param accountId 租户内任意账号ID
+     * @return 员工账号ID列表
+     */
+    List<Long> staffAccountIds(AccountEnum.Client client, Long accountId);
 }
