@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.domain.service.impl;
 
+import com.newzkl.platform.base.biz.goods.domain.adapt.api.DistributionApi;
 import com.newzkl.platform.base.biz.goods.domain.adapt.repository.ThirdPartyGoodsRepository;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuRepository;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuDTO;
@@ -12,8 +13,11 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -37,6 +41,9 @@ class ThirdPartyGoodsDomainImplTest {
     @Mock
     private SpuRepository spuRepository;
 
+    @Mock
+    private DistributionApi distributionApi;
+
     @InjectMocks
     private ThirdPartyGoodsDomainImpl thirdPartyGoodsDomain;
 
@@ -52,6 +59,7 @@ class ThirdPartyGoodsDomainImplTest {
 
         assertThat(spuId).isNull();
         verify(spuRepository, never()).spuUpdate(any());
+        verify(distributionApi, never()).down(anyList());
     }
 
     /**
@@ -71,6 +79,19 @@ class ThirdPartyGoodsDomainImplTest {
         assertThat(update.getId()).isEqualTo(99L);
         assertThat(update.getState()).isEqualTo(SpuEnum.State.PLATFORM_DOWN);
         assertThat(update.getOutState()).isEqualTo(0);
+    }
+
+    /**
+     * 命中 SPU: 以命中的 spuId 联动全部渠道铺货行下架
+     */
+    @Test
+    @DisplayName("命中 SPU 联动渠道铺货下架")
+    void syncSpuOutState_cascadesChannelDistributionDown() {
+        when(spuRepository.spuId(SpuEnum.ChannelType.OUT, "hdh-4")).thenReturn(101L);
+
+        thirdPartyGoodsDomain.syncSpuOutState("hdh-4", 1);
+
+        verify(distributionApi).down(List.of(101L));
     }
 
     /**
