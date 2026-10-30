@@ -30,6 +30,12 @@ interface HuiFuApi {
     AmountRes.PayStateRes payState(@JSONBody AmountReq.PayStateReq req);
 
     /**
+     * 扫码交易关单
+     */
+    @Post(url = "/v2/trade/payment/scanpay/close")
+    AmountRes.CloseRes close(@JSONBody AmountReq.CloseReq req);
+
+    /**
      * 汇付扫码交易原路退款
      * 交易发生之后一段时间内，由于用户或者商户的原因需要退款时，商户可以通过本接口将支付款退还给用户，退款成功资金将原路返回
      */

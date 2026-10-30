@@ -229,6 +229,22 @@ public class HuiFuMethod {
     }
 
     /**
+     * 汇付扫码交易关单
+     *
+     * @param request 关单请求
+     * @return 关单结果 (transStat 关单状态, orgTransStat 原交易状态)
+     */
+    public static HuiFuPayCloseRes close(HuiFuPayCloseReq request) {
+        log.info("请求原始数据:{}", JSONUtil.toJsonStr(request));
+        CloseReq req = new CloseReq();
+        req.setOrg_req_date(request.getOrgReqDate());
+        req.setOrg_req_seq_id(request.getOrgReqSeqId());
+        CloseRes res = api.close(req);
+        // 转化业务类
+        return buildRes(res, HuiFuPayCloseRes.class);
+    }
+
+    /**
      * 汇付扫码交易原路退款
      * 交易发生之后一段时间内，由于用户或者商户的原因需要退款时，商户可以通过本接口将支付款退还给用户，退款成功资金将原路返回
      *

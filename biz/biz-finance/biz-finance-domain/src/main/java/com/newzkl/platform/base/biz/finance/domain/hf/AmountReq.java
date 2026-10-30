@@ -118,6 +118,30 @@ abstract class AmountReq {
     }
 
     /**
+     * 汇付扫码交易关单请求
+     *
+     * @author KC
+     */
+    @EqualsAndHashCode(callSuper = true)
+    @Data
+    static class CloseReq extends Base.Req {
+
+        /**
+         * 原交易请求日期 String(8) Y 格式：yyyyMMdd
+         */
+        @NotBlank(message = "原交易请求日期不能为空")
+        @Pattern(regexp = "^\\d{8}$", message = "原交易请求日期格式必须为yyyyMMdd")
+        private String org_req_date;
+
+        /**
+         * 原交易请求流水号 String(128) Y
+         */
+        @NotBlank(message = "原交易请求流水号不能为空")
+        @Size(max = 128, message = "原交易请求流水号长度不能超过128位")
+        private String org_req_seq_id;
+    }
+
+    /**
      * 汇付取现请求
      *
      * @author niu

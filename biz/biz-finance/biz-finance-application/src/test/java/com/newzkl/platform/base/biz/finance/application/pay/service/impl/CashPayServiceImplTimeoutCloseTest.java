@@ -12,7 +12,7 @@ import com.newzkl.platform.base.biz.finance.domain.adapt.api.StoreApi;
 import com.newzkl.platform.base.biz.finance.domain.hf.HuiFuMethod;
 import com.newzkl.platform.base.biz.finance.domain.pay.service.PaymentDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
-import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuPayStateRes;
+import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuPayCloseRes;
 import com.newzkl.platform.base.biz.finance.model.pay.vo.PaymentVO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
@@ -45,8 +45,8 @@ import static org.mockito.Mockito.when;
  * <p>关单基准已从「最后更新时间」改为支付单落库时预写的 {@code cancel_time}:
  * 查询上界由编排层传「当前时刻」, 不再由调用方传超时分钟数, 因而 XxlJob 原有的分钟参数失效、
  * TTL 改由 Nacos {@code platform.fi.payment.cancel-minutes} 控制。本测试锁定三处行为:
- * ①查询上界是当前时刻而非 now-minus-N; ②汇付已成功不关单 (留人工核查);
- * ③汇付失败或初始才关单。</p>
+ * ①查询上界是当前时刻而非 now-minus-N; ②汇付原交易已成功不关单 (留人工核查);
+ * ③汇付关单成功或查无交易才关本地单。</p>
  *
  * @author KC
  */
@@ -108,7 +108,7 @@ class CashPayServiceImplTimeoutCloseTest {
     void closeWhenCancelTimeReached() {
         when(orderPayService.listTimeoutPending(any(LocalDateTime.class), anyInt()))
                 .thenReturn(List.of(payment("T001", LocalDateTime.now().minusMinutes(1))));
-        huiFuMethod.when(() -> HuiFuMethod.payState(any())).thenReturn(payState(HuiFuMethod.TRANS_STAT_INIT));
+        huiFuMethod.when(() -> HuiFuMethod.close(any())).thenReturn(closeRes("S", "I"));
         when(orderPayService.closePending(anyString())).thenReturn(true);
 
         LocalDateTime before = LocalDateTime.now();
@@ -128,7 +128,7 @@ class CashPayServiceImplTimeoutCloseTest {
     void skipWhenHuifuSucceeded() {
         when(orderPayService.listTimeoutPending(any(LocalDateTime.class), anyInt()))
                 .thenReturn(List.of(payment("T002", LocalDateTime.now().minusMinutes(5))));
-        huiFuMethod.when(() -> HuiFuMethod.payState(any())).thenReturn(payState(HuiFuMethod.TRANS_STAT_SUCCESS));
+        huiFuMethod.when(() -> HuiFuMethod.close(any())).thenReturn(closeRes("S", "S"));
 
         int closed = cashPayService.closeTimeoutPayments();
 
@@ -141,19 +141,19 @@ class CashPayServiceImplTimeoutCloseTest {
     void skipWhenHuifuProcessing() {
         when(orderPayService.listTimeoutPending(any(LocalDateTime.class), anyInt()))
                 .thenReturn(List.of(payment("T003", LocalDateTime.now().minusMinutes(5))));
-        huiFuMethod.when(() -> HuiFuMethod.payState(any())).thenReturn(payState(HuiFuMethod.TRANS_STAT_PROCESSING));
+        huiFuMethod.when(() -> HuiFuMethod.close(any())).thenReturn(closeRes("P", "I"));
 
         assertEquals(0, cashPayService.closeTimeoutPayments());
         verify(orderPayService, never()).closePending(anyString());
     }
 
     @Test
-    @DisplayName("汇付查询失败: 跳过关闭, 留待下轮")
-    void skipWhenPayStateQueryFailed() {
+    @DisplayName("汇付关单无响应: 跳过关闭, 留待下轮")
+    void skipWhenCloseNoResponse() {
         when(orderPayService.listTimeoutPending(any(LocalDateTime.class), anyInt()))
                 .thenReturn(List.of(payment("T004", LocalDateTime.now().minusMinutes(5))));
         // 查询返回空代表失败/缺标识, 编排层应跳过
-        huiFuMethod.when(() -> HuiFuMethod.payState(any())).thenReturn(null);
+        huiFuMethod.when(() -> HuiFuMethod.close(any())).thenReturn(null);
 
         assertEquals(0, cashPayService.closeTimeoutPayments());
         verify(orderPayService, never()).closePending(anyString());
@@ -169,12 +169,12 @@ class CashPayServiceImplTimeoutCloseTest {
     }
 
     @Test
-    @DisplayName("trans_stat=S 但 acct_stat=I: 未入账, 仍关闭")
-    void closeWhenTransSuccessButAcctInitial() {
+    @DisplayName("汇付查无此交易: 视为未支付, 关闭")
+    void closeWhenTradeNotFound() {
         when(orderPayService.listTimeoutPending(any(LocalDateTime.class), anyInt()))
                 .thenReturn(List.of(payment("T005", LocalDateTime.now().minusMinutes(5))));
-        huiFuMethod.when(() -> HuiFuMethod.payState(any()))
-                .thenReturn(payState(HuiFuMethod.TRANS_STAT_SUCCESS, HuiFuMethod.TRANS_STAT_INIT));
+        huiFuMethod.when(() -> HuiFuMethod.close(any()))
+                .thenReturn(closeRes("20000004", false, null, null));
         when(orderPayService.closePending("T005")).thenReturn(true);
 
         int closed = cashPayService.closeTimeoutPayments();
@@ -184,46 +184,43 @@ class CashPayServiceImplTimeoutCloseTest {
     }
 
     @Test
-    @DisplayName("trans_stat=S 且 acct_stat=S: 已入账, 不关闭")
-    void skipWhenTransAndAcctSuccess() {
+    @DisplayName("汇付关单失败: 跳过关闭, 留人工")
+    void skipWhenCloseFailed() {
         when(orderPayService.listTimeoutPending(any(LocalDateTime.class), anyInt()))
                 .thenReturn(List.of(payment("T006", LocalDateTime.now().minusMinutes(5))));
-        huiFuMethod.when(() -> HuiFuMethod.payState(any()))
-                .thenReturn(payState(HuiFuMethod.TRANS_STAT_SUCCESS, HuiFuMethod.TRANS_STAT_SUCCESS));
+        huiFuMethod.when(() -> HuiFuMethod.close(any()))
+                .thenReturn(closeRes("10000018", false, null, null));
 
         assertEquals(0, cashPayService.closeTimeoutPayments());
         verify(orderPayService, never()).closePending(anyString());
     }
 
     /**
-     * 构造汇付查询成功返回
+     * 构造汇付关单成功返回
      *
-     * <p>必须置 {@code respState=YES}, 否则 {@code isSuccess()} 为 false, 编排层会按查询失败跳过,
-     * 导致本应关闭的单不被关闭。</p>
-     *
-     * @param transStat 汇付交易状态
-     * @param acctStat  汇付账务状态
-     * @return 汇付支付状态结果
+     * @param transStat    关单状态
+     * @param orgTransStat 原交易状态
+     * @return 汇付关单结果
      */
-    private HuiFuPayStateRes payState(String transStat, String acctStat) {
-        HuiFuPayStateRes res = payState(transStat);
-        res.setAcctStat(acctStat);
-        return res;
+    private HuiFuPayCloseRes closeRes(String transStat, String orgTransStat) {
+        return closeRes("00000000", true, transStat, orgTransStat);
     }
 
     /**
-     * 构造汇付查询成功返回
+     * 构造汇付关单返回
      *
-     * <p>必须置 {@code respState=YES}, 否则 {@code isSuccess()} 为 false, 编排层会按查询失败跳过,
-     * 导致本应关闭的单不被关闭。</p>
-     *
-     * @param transStat 汇付交易状态
-     * @return 汇付支付状态结果
+     * @param respCode     汇付业务码
+     * @param success      是否受理成功
+     * @param transStat    关单状态
+     * @param orgTransStat 原交易状态
+     * @return 汇付关单结果
      */
-    private HuiFuPayStateRes payState(String transStat) {
-        HuiFuPayStateRes res = new HuiFuPayStateRes();
+    private HuiFuPayCloseRes closeRes(String respCode, boolean success, String transStat, String orgTransStat) {
+        HuiFuPayCloseRes res = new HuiFuPayCloseRes();
+        res.setRespCode(respCode);
+        res.setRespState(success ? CommonEnum.YesOrNo.YES : CommonEnum.YesOrNo.NO);
         res.setTransStat(transStat);
-        res.setRespState(CommonEnum.YesOrNo.YES);
+        res.setOrgTransStat(orgTransStat);
         return res;
     }
 

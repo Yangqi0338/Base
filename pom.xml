@@ -66,6 +66,7 @@
         <forest.version>1.7.6</forest.version>
         <jsoup.version>1.15.3</jsoup.version>
         <qdox.version>2.1.0</qdox.version>
+        <jetbrains-annotations.version>24.1.0</jetbrains-annotations.version>
 
         <flatten-maven-plugin.version>1.6.0</flatten-maven-plugin.version>
     </properties>
@@ -296,6 +297,11 @@
                 <groupId>com.thoughtworks.qdox</groupId>
                 <artifactId>qdox</artifactId>
                 <version>${qdox.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.jetbrains</groupId>
+                <artifactId>annotations</artifactId>
+                <version>${jetbrains-annotations.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.huaweicloud.sdk</groupId>
