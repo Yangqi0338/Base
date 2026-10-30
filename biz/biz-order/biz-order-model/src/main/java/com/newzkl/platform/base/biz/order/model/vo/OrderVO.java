@@ -4,7 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
-import com.newzkl.platform.base.common.core.model.enums.EvidenceStateEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.blockchain.BlockchainEnum.State;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
@@ -157,9 +157,9 @@ public class OrderVO extends BaseRes {
 
     /**
      * 链上存证状态
-     * @ext 与存证记录表 evidence_state 同值域, 见 {@link EvidenceStateEnum} (2=已上链终态); null=排队中/未上链
+     * @ext 与存证记录表 evidence_state 同值域, 见 {@link State} (2=已上链终态); null=排队中/未上链
      */
-    private EvidenceStateEnum evidenceState;
+    private State evidenceState;
     /**
      * 链上存证编号
      * @ext 上链成功后回填, 格式 CKC-{yyyyMMdd}-{雪花36进制}
