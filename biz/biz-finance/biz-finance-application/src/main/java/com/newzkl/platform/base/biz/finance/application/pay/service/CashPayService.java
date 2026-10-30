@@ -51,6 +51,16 @@ public interface CashPayService {
     HuiFuPayRes repay(String tradeNo);
 
     /**
+     * 主动关闭待支付支付单
+     *
+     * <p>仅 {@code PENDING} 可关闭; 先查汇付状态, 已成功或处理中拒绝,
+     * 失败或初始才置为 {@code CLOSED}。已关闭幂等返回, 查询失败拒绝。</p>
+     *
+     * @param tradeNo 支付单号
+     */
+    void closePayment(String tradeNo);
+
+    /**
      * 关闭已到取消时刻的待支付支付单
      *
      * <p>取消时刻由支付单落库时预写 ({@code create_time + 配置 TTL}), 不由本方法传入。

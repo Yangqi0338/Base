@@ -168,6 +168,49 @@ class CashPayServiceImplTimeoutCloseTest {
         verify(orderPayService, never()).closePending(anyString());
     }
 
+    @Test
+    @DisplayName("trans_stat=S 但 acct_stat=I: 未入账, 仍关闭")
+    void closeWhenTransSuccessButAcctInitial() {
+        when(orderPayService.listTimeoutPending(any(LocalDateTime.class), anyInt()))
+                .thenReturn(List.of(payment("T005", LocalDateTime.now().minusMinutes(5))));
+        huiFuMethod.when(() -> HuiFuMethod.payState(any()))
+                .thenReturn(payState(HuiFuMethod.TRANS_STAT_SUCCESS, HuiFuMethod.TRANS_STAT_INIT));
+        when(orderPayService.closePending("T005")).thenReturn(true);
+
+        int closed = cashPayService.closeTimeoutPayments();
+
+        assertEquals(1, closed);
+        verify(orderPayService).closePending("T005");
+    }
+
+    @Test
+    @DisplayName("trans_stat=S 且 acct_stat=S: 已入账, 不关闭")
+    void skipWhenTransAndAcctSuccess() {
+        when(orderPayService.listTimeoutPending(any(LocalDateTime.class), anyInt()))
+                .thenReturn(List.of(payment("T006", LocalDateTime.now().minusMinutes(5))));
+        huiFuMethod.when(() -> HuiFuMethod.payState(any()))
+                .thenReturn(payState(HuiFuMethod.TRANS_STAT_SUCCESS, HuiFuMethod.TRANS_STAT_SUCCESS));
+
+        assertEquals(0, cashPayService.closeTimeoutPayments());
+        verify(orderPayService, never()).closePending(anyString());
+    }
+
+    /**
+     * 构造汇付查询成功返回
+     *
+     * <p>必须置 {@code respState=YES}, 否则 {@code isSuccess()} 为 false, 编排层会按查询失败跳过,
+     * 导致本应关闭的单不被关闭。</p>
+     *
+     * @param transStat 汇付交易状态
+     * @param acctStat  汇付账务状态
+     * @return 汇付支付状态结果
+     */
+    private HuiFuPayStateRes payState(String transStat, String acctStat) {
+        HuiFuPayStateRes res = payState(transStat);
+        res.setAcctStat(acctStat);
+        return res;
+    }
+
     /**
      * 构造汇付查询成功返回
      *

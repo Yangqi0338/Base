@@ -22,7 +22,7 @@ public class HuiFuPayStateReq {
     private String reqSeqId;
 
     /**
-     * 原交易请求日期 yyyyMMdd
+     * 原交易请求日期 yyyyMMdd, 查单必填
      */
     private String reqDate;
 

@@ -4,6 +4,7 @@ import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.finance.application.pay.service.CashPayService;
 import com.newzkl.platform.base.biz.finance.domain.pay.service.PaymentDomain;
+import com.newzkl.platform.base.biz.finance.model.pay.req.PaymentCloseCommand;
 import com.newzkl.platform.base.biz.finance.model.pay.req.PaymentQuery;
 import com.newzkl.platform.base.biz.finance.model.pay.req.PaymentRepayCommand;
 import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuPayRes;
@@ -65,5 +66,21 @@ public class PaymentController {
     @ApiPending
     public PlatformResult<HuiFuPayRes> repay(@RequestBody @Validated PaymentRepayCommand command) {
         return PlatformResult.success(cashPayService.repay(command.getTradeNo()));
+    }
+
+    /**
+     * 主动关闭支付单
+     *
+     * <p>仅待支付支付单可关闭; 先查汇付状态, 已成功或处理中拒绝, 失败或初始才关闭。
+     * 已关闭幂等返回, 查询失败拒绝。</p>
+     *
+     * @param command 支付单号
+     * @return 空结果
+     */
+    @PostMapping("/close")
+    @ApiPending
+    public PlatformResult<Void> close(@RequestBody @Validated PaymentCloseCommand command) {
+        cashPayService.closePayment(command.getTradeNo());
+        return PlatformResult.success();
     }
 }

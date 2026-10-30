@@ -311,6 +311,54 @@ public class CashPayServiceImpl implements CashPayService {
         return buildReplayRes(payment);
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void closePayment(String tradeNo) {
+        ThrowsException.isBlank(tradeNo, "支付单号不能为空");
+        TradeOrderInfoRes payment = orderPayService.tradeOrderQuery(tradeNo);
+        ThrowsException.isNull(payment, BaseErrorCode.PARAM, "支付单不存在");
+        assertPaymentOwner(payment);
+        PaymentEnum.PayState payState = payment.getPayState();
+        if (PaymentEnum.PayState.CLOSED == payState) {
+            return;
+        }
+        ThrowsException.isTrue(PaymentEnum.PayState.SUCCESS == payState,
+                FinanceErrorCode.STATE_ERROR.getCode(), "支付单已支付成功, 不能关闭");
+        ThrowsException.isTrue(PaymentEnum.PayState.PENDING != payState,
+                FinanceErrorCode.STATE_ERROR.getCode(), "仅待支付支付单可关闭");
+
+        HuiFuPayStateRes huiFuPayState = queryHuifuPayState(payment);
+        ThrowsException.isTrue(huiFuPayState == null, FinanceErrorCode.STATE_ERROR.getCode(),
+                "汇付支付状态查询失败, 不能关闭");
+        String transStat = huiFuPayState.getTransStat();
+        String acctStat = huiFuPayState.getAcctStat();
+        // 账务状态优先: trans_stat 在查单响应中可能是请求结果, 入账成功以 acct_stat=S 为准
+        String actualStat = StrUtil.isNotBlank(acctStat) ? acctStat : transStat;
+        boolean tradeNotFound = HuifuEnum.BizResCode.TRADE_NOT_FOUND.getCode().equals(huiFuPayState.getRespCode());
+        if (!tradeNotFound) {
+            if (HuiFuMethod.TRANS_STAT_SUCCESS.equals(transStat)
+                    && HuiFuMethod.TRANS_STAT_FAIL.equals(acctStat)) {
+                log.error("支付单主动关闭失败, 交易成功但入账失败, 需人工核查: tradeNo={}, orderNo={}, payAmount={}",
+                        tradeNo, payment.getOrderNo(), payment.getPayAmount());
+                ThrowsException.exceptionMsg(FinanceErrorCode.STATE_ERROR, "汇付交易成功但入账失败, 不能关闭");
+            }
+            if (HuiFuMethod.TRANS_STAT_SUCCESS.equals(actualStat)) {
+                log.error("支付单主动关闭失败, 汇付已成功, 需人工核查退款: tradeNo={}, orderNo={}, payAmount={}",
+                        tradeNo, payment.getOrderNo(), payment.getPayAmount());
+                ThrowsException.exceptionMsg(FinanceErrorCode.STATE_ERROR, "汇付已支付成功, 不能关闭");
+            }
+            ThrowsException.isTrue(HuiFuMethod.TRANS_STAT_PROCESSING.equals(actualStat),
+                    FinanceErrorCode.STATE_ERROR.getCode(), "汇付支付处理中, 不能关闭");
+            ThrowsException.isTrue(!HuiFuMethod.TRANS_STAT_FAIL.equals(actualStat)
+                            && !HuiFuMethod.TRANS_STAT_INIT.equals(actualStat),
+                    FinanceErrorCode.STATE_ERROR.getCode(), "汇付支付状态未知, 不能关闭");
+        }
+        ThrowsException.isFalse(orderPayService.closePending(tradeNo),
+                FinanceErrorCode.STATE_ERROR.getCode(), "支付单状态已变更, 关闭失败");
+        log.info("支付单主动关闭: tradeNo={}, orderNo={}, transStat={}, acctStat={}, actualStat={}",
+                tradeNo, payment.getOrderNo(), transStat, acctStat, tradeNotFound ? "NOT_FOUND" : actualStat);
+    }
+
     /**
      * 校验支付凭证未过期
      *
@@ -372,22 +420,36 @@ public class CashPayServiceImpl implements CashPayService {
                     continue;
                 }
                 String transStat = payState.getTransStat();
-                if (HuiFuMethod.TRANS_STAT_SUCCESS.equals(transStat)) {
-                    log.error("支付单超时但汇付已成功, 未关闭, 需人工核查: tradeNo={}, orderNo={}, payAmount={}",
-                            tradeNo, payment.getOrderNo(), payment.getPayAmount());
-                    continue;
-                }
-                if (HuiFuMethod.TRANS_STAT_PROCESSING.equals(transStat)) {
-                    log.info("支付单汇付处理中, 跳过关闭: tradeNo={}", tradeNo);
-                    continue;
-                }
-                if (!HuiFuMethod.TRANS_STAT_FAIL.equals(transStat) && !HuiFuMethod.TRANS_STAT_INIT.equals(transStat)) {
-                    log.warn("支付单汇付状态未知, 跳过关闭: tradeNo={}, transStat={}", tradeNo, transStat);
-                    continue;
+                String acctStat = payState.getAcctStat();
+                // 账务状态优先: trans_stat 在查单响应中可能是请求结果, 入账成功以 acct_stat=S 为准
+                String actualStat = StrUtil.isNotBlank(acctStat) ? acctStat : transStat;
+                boolean tradeNotFound = HuifuEnum.BizResCode.TRADE_NOT_FOUND.getCode().equals(payState.getRespCode());
+                if (!tradeNotFound) {
+                    if (HuiFuMethod.TRANS_STAT_SUCCESS.equals(transStat)
+                            && HuiFuMethod.TRANS_STAT_FAIL.equals(acctStat)) {
+                        log.error("支付单交易成功但入账失败, 未关闭, 需人工核查: tradeNo={}, orderNo={}, payAmount={}",
+                                tradeNo, payment.getOrderNo(), payment.getPayAmount());
+                        continue;
+                    }
+                    if (HuiFuMethod.TRANS_STAT_SUCCESS.equals(actualStat)) {
+                        log.error("支付单超时但汇付已成功, 未关闭, 需人工核查: tradeNo={}, orderNo={}, payAmount={}",
+                                tradeNo, payment.getOrderNo(), payment.getPayAmount());
+                        continue;
+                    }
+                    if (HuiFuMethod.TRANS_STAT_PROCESSING.equals(actualStat)) {
+                        log.info("支付单汇付处理中, 跳过关闭: tradeNo={}", tradeNo);
+                        continue;
+                    }
+                    if (!HuiFuMethod.TRANS_STAT_FAIL.equals(actualStat) && !HuiFuMethod.TRANS_STAT_INIT.equals(actualStat)) {
+                        log.warn("支付单汇付状态未知, 跳过关闭: tradeNo={}, transStat={}, acctStat={}",
+                                tradeNo, transStat, acctStat);
+                        continue;
+                    }
                 }
                 if (orderPayService.closePending(tradeNo)) {
                     closed++;
-                    log.info("支付单超时关闭: tradeNo={}, orderNo={}, transStat={}", tradeNo, payment.getOrderNo(), transStat);
+                    log.info("支付单超时关闭: tradeNo={}, orderNo={}, transStat={}, acctStat={}, actualStat={}",
+                            tradeNo, payment.getOrderNo(), transStat, acctStat, tradeNotFound ? "NOT_FOUND" : actualStat);
                 }
             } catch (Exception e) {
                 log.warn("支付单超时关闭异常, 跳过: tradeNo={}", tradeNo, e);
@@ -397,29 +459,57 @@ public class CashPayServiceImpl implements CashPayService {
     }
 
     /**
-     * 查询超时支付单的汇付状态
+     * 查询支付单的汇付状态
      *
      * @param payment 支付单
      * @return 汇付状态; 查询失败或缺查询标识返回 null
      */
     private HuiFuPayStateRes queryHuifuPayState(PaymentVO payment) {
+        return queryHuifuPayState(payment.getTripartiteTradeNo(), payment.getTradeNo(), payment.getCreateTime());
+    }
+
+    /**
+     * 查询支付单的汇付状态
+     *
+     * @param payment 支付单
+     * @return 汇付状态; 查询失败或缺查询标识返回 null
+     */
+    private HuiFuPayStateRes queryHuifuPayState(TradeOrderInfoRes payment) {
+        return queryHuifuPayState(payment.getTripartiteTradeNo(), payment.getTradeNo(), payment.getCreateTime());
+    }
+
+    /**
+     * 查询汇付状态
+     *
+     * @param tripartiteTradeNo 汇付交易号
+     * @param tradeNo           平台支付单号
+     * @param requestTime       原交易请求时间, 汇付查单必填请求日期
+     * @return 汇付状态; 查询失败或缺查询标识返回 null
+     */
+    private HuiFuPayStateRes queryHuifuPayState(String tripartiteTradeNo, String tradeNo, LocalDateTime requestTime) {
         HuiFuPayStateReq req = new HuiFuPayStateReq();
-        if (StrUtil.isNotBlank(payment.getTripartiteTradeNo())) {
-            req.setHuifuTradeNo(payment.getTripartiteTradeNo());
-        } else if (StrUtil.isNotBlank(payment.getTradeNo()) && payment.getUpdateTime() != null) {
-            req.setReqSeqId(payment.getTradeNo());
-            req.setReqDate(payment.getUpdateTime().format(DateTimeFormatter.BASIC_ISO_DATE));
-        } else if (StrUtil.isNotBlank(payment.getTradeNo()) && payment.getCreateTime() != null) {
-            req.setReqSeqId(payment.getTradeNo());
-            req.setReqDate(payment.getCreateTime().format(DateTimeFormatter.BASIC_ISO_DATE));
+        if (StrUtil.isNotBlank(tripartiteTradeNo)) {
+            req.setHuifuTradeNo(tripartiteTradeNo);
+        } else if (StrUtil.isNotBlank(tradeNo)) {
+            req.setReqSeqId(tradeNo);
         } else {
-            log.warn("支付单缺少汇付查询标识, 跳过关闭: tradeNo={}", payment.getTradeNo());
+            log.warn("支付单缺少汇付查询标识, 跳过查询: tradeNo={}", tradeNo);
             return null;
         }
+        if (requestTime == null) {
+            log.warn("支付单缺少原交易请求时间, 跳过查询: tradeNo={}", tradeNo);
+            return null;
+        }
+        req.setReqDate(requestTime.format(DateTimeFormatter.BASIC_ISO_DATE));
         HuiFuPayStateRes res = HuiFuMethod.payState(req);
-        if (res == null || !res.isSuccess()) {
-            log.warn("支付单汇付查询失败, 跳过关闭: tradeNo={}, respCode={}, respDesc={}", payment.getTradeNo(),
-                    res == null ? null : res.getRespCode(), res == null ? null : res.getRespDesc());
+        if (res == null) {
+            log.warn("支付单汇付查询无响应, 跳过: tradeNo={}", tradeNo);
+            return null;
+        }
+        // 查无此交易说明尚未支付, 允许按未支付处理; 其余失败仍按查询失败跳过
+        if (!res.isSuccess() && !HuifuEnum.BizResCode.TRADE_NOT_FOUND.getCode().equals(res.getRespCode())) {
+            log.warn("支付单汇付查询失败: tradeNo={}, respCode={}, respDesc={}", tradeNo,
+                    res.getRespCode(), res.getRespDesc());
             return null;
         }
         return res;

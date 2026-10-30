@@ -2,7 +2,9 @@ package com.newzkl.platform.base.biz.finance.domain.hf;
 
 import cn.hutool.core.util.EnumUtil;
 import com.newzkl.platform.base.biz.finance.model.pay.req.huifu.HuiFuPayReq;
+import com.newzkl.platform.base.biz.finance.model.pay.req.huifu.HuiFuPayStateReq;
 import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuPayRes;
+import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuPayStateRes;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
@@ -11,6 +13,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -115,6 +118,40 @@ class HuiFuMethodRespCodeTest {
         assertFalse(HuifuEnum.BizResCode.isSuccess("20000000"), "重复交易是失败码");
         assertFalse(HuifuEnum.BizResCode.isSuccess("99999999"), "系统异常是失败码");
         assertFalse(HuifuEnum.BizResCode.isSuccess(null), "null 不得判成功");
+    }
+
+    @Test
+    @DisplayName("查单: 使用汇付交易号时仍带原交易请求日期")
+    void sendOrgReqDateWhenQueryByHuifuTradeNo() {
+        when(api.payState(any())).thenReturn(new AmountRes.PayStateRes());
+        HuiFuPayStateReq req = new HuiFuPayStateReq();
+        req.setHuifuTradeNo("HF20261030001");
+        req.setReqDate("20261030");
+
+        HuiFuMethod.payState(req);
+
+        ArgumentCaptor<AmountReq.PayStateReq> captor = ArgumentCaptor.forClass(AmountReq.PayStateReq.class);
+        verify(api).payState(captor.capture());
+        assertEquals("HF20261030001", captor.getValue().getOrg_hf_seq_id());
+        assertEquals("20261030", captor.getValue().getOrg_req_date());
+    }
+
+    @Test
+    @DisplayName("查单: trans_stat 原样映射, 不被 resp_code 成功态覆盖")
+    void mapTransStatFromQueryData() {
+        AmountRes.PayStateRes res = new AmountRes.PayStateRes();
+        res.setResp_code("00000000");
+        res.setTrans_stat("I");
+        res.setAcct_stat("I");
+        when(api.payState(any())).thenReturn(res);
+        HuiFuPayStateReq req = new HuiFuPayStateReq();
+        req.setHuifuTradeNo("HF20261030001");
+        req.setReqDate("20261030");
+
+        HuiFuPayStateRes out = HuiFuMethod.payState(req);
+
+        assertEquals("I", out.getTransStat());
+        assertEquals("I", out.getAcctStat());
     }
 
     private AmountRes.PayRes payRes(String respCode, String respDesc, String qrCode, String payInfo) {
