@@ -52,37 +52,6 @@ abstract class AmountRes {
 
     @EqualsAndHashCode(callSuper = true)
     @Data
-    static class CloseRes extends Base.Res implements PayBaseRes {
-
-        /**
-         * 原交易请求日期
-         */
-        private String org_req_date;
-
-        /**
-         * 原交易请求流水号
-         */
-        private String org_req_seq_id;
-
-        /**
-         * 原交易全局流水号
-         */
-        private String org_hf_seq_id;
-
-        /**
-         * 原交易状态
-         */
-        private String org_trans_stat;
-
-        /**
-         * 关单状态
-         */
-        private String trans_stat;
-
-    }
-
-    @EqualsAndHashCode(callSuper = true)
-    @Data
     static class RefundRes extends AmountNotifyRes {
 
         /**

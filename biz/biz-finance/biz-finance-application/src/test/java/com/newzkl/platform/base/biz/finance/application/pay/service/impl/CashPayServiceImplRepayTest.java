@@ -179,30 +179,29 @@ class CashPayServiceImplRepayTest {
     }
 
     @Test
-    @DisplayName("已过 cancel_time: 拒绝回放")
-    void rejectExpiredCredential() {
+    @DisplayName("已过 cancel_time: 仍正常回放")
+    void replayAfterCancelTime() {
         PaymentCredentialVO credential = credential(HuifuEnum.HuiFuTradeType.A_NATIVE,
                 null, "https://qr.alipay.com/bax01");
         when(orderPayService.tradeOrderQuery(TRADE_NO)).thenReturn(payment(PaymentEnum.PayType.ALIPAY,
                 PaymentEnum.PayState.PENDING, JSONUtil.toJsonStr(credential), LocalDateTime.now().minusMinutes(1)));
 
-        BusinessException ex = assertThrows(BusinessException.class, () -> cashPayService.repay(TRADE_NO));
+        HuiFuPayRes res = cashPayService.repay(TRADE_NO);
 
-        assertTrue(ex.equalsCode(FinanceErrorCode.STATE_ERROR));
-        assertEquals("支付凭证已过期, 请重新下单", ex.getMessage());
+        assertEquals("https://qr.alipay.com/bax01", res.getQrCode());
     }
 
     @Test
-    @DisplayName("cancel_time 为 null (存量数据异常): 从严拒绝, 不静默放行")
-    void rejectNullCancelTime() {
+    @DisplayName("cancel_time 为 null: 仍正常回放")
+    void replayWhenCancelTimeNull() {
         PaymentCredentialVO credential = credential(HuifuEnum.HuiFuTradeType.A_NATIVE,
                 null, "https://qr.alipay.com/bax01");
         when(orderPayService.tradeOrderQuery(TRADE_NO)).thenReturn(payment(PaymentEnum.PayType.ALIPAY,
                 PaymentEnum.PayState.PENDING, JSONUtil.toJsonStr(credential), null));
 
-        BusinessException ex = assertThrows(BusinessException.class, () -> cashPayService.repay(TRADE_NO));
+        HuiFuPayRes res = cashPayService.repay(TRADE_NO);
 
-        assertEquals("支付凭证已过期, 请重新下单", ex.getMessage());
+        assertEquals("https://qr.alipay.com/bax01", res.getQrCode());
     }
 
     @Test

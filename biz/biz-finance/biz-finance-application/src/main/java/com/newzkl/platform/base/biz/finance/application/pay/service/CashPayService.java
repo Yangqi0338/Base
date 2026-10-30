@@ -61,8 +61,8 @@ public interface CashPayService {
     /**
      * 主动关闭待支付支付单
      *
-     * <p>调用汇付扫码关单: 原交易已成功则拒绝; 关单成功、查无交易或原交易失败才落
-     * {@code CLOSED}。已关闭幂等返回。</p>
+     * <p>仅改平台支付单状态, 不调用汇付关单: {@code PENDING -> CLOSED}。
+     * 已关闭幂等返回, 已成功拒绝。</p>
      *
      * @param tradeNo 支付单号
      */
@@ -71,9 +71,8 @@ public interface CashPayService {
     /**
      * 关闭已到取消时刻的待支付支付单
      *
-     * <p>取消时刻由支付单落库时预写 ({@code create_time + 配置 TTL}), 不由本方法传入。
-     * 逐笔调汇付关单: 原交易成功转人工; 关单成功、查无交易或原交易失败才关闭;
-     * 处理中或关单失败跳过, 留待下轮。</p>
+     * <p>取消时刻由支付单落库时预写 ({@code create_time + 配置 TTL})。
+     * 只关平台支付单, 不查汇付状态、不调汇付关单; 到期待支付单一律置 {@code CLOSED}。</p>
      *
      * @return 本轮关闭数量
      */

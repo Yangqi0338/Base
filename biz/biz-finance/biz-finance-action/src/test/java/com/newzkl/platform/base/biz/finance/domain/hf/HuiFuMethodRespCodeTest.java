@@ -1,7 +1,6 @@
 package com.newzkl.platform.base.biz.finance.domain.hf;
 
 import cn.hutool.core.util.EnumUtil;
-import com.newzkl.platform.base.biz.finance.model.pay.req.huifu.HuiFuPayCloseReq;
 import com.newzkl.platform.base.biz.finance.model.pay.req.huifu.HuiFuPayReq;
 import com.newzkl.platform.base.biz.finance.model.pay.req.huifu.HuiFuPayStateReq;
 import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuPayRes;
@@ -153,22 +152,6 @@ class HuiFuMethodRespCodeTest {
 
         assertEquals("I", out.getTransStat());
         assertEquals("I", out.getAcctStat());
-    }
-
-    @Test
-    @DisplayName("关单: 带原交易请求日期与流水号")
-    void sendCloseOriginalOrder() {
-        when(api.close(any())).thenReturn(new AmountRes.CloseRes());
-        HuiFuPayCloseReq req = new HuiFuPayCloseReq();
-        req.setOrgReqDate("20261030");
-        req.setOrgReqSeqId("P20261030001");
-
-        HuiFuMethod.close(req);
-
-        ArgumentCaptor<AmountReq.CloseReq> captor = ArgumentCaptor.forClass(AmountReq.CloseReq.class);
-        verify(api).close(captor.capture());
-        assertEquals("20261030", captor.getValue().getOrg_req_date());
-        assertEquals("P20261030001", captor.getValue().getOrg_req_seq_id());
     }
 
     private AmountRes.PayRes payRes(String respCode, String respDesc, String qrCode, String payInfo) {
