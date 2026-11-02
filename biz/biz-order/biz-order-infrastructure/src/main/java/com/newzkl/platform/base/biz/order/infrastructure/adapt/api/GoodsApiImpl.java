@@ -23,6 +23,7 @@ import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.*;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
+import com.newzkl.platform.base.common.ddd.model.constant.OrderErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum;
@@ -148,8 +149,8 @@ public class GoodsApiImpl implements GoodsApi {
         Optional<StoreGoodsDetailRpcVO> unlisted = storeGoods.stream()
                 .filter(x -> StoreGoodsEnum.State.LISTED != StoreGoodsEnum.State.getState(x.getGoodsState()))
                 .findFirst();
-        unlisted.ifPresent(orderGoodsInfoVO -> ThrowsException.exception(BaseErrorCode.PARAM.getCode(),
-                "商品未上架,spuId为：" + resolveSpuId(orderGoodsInfoVO)));
+        unlisted.ifPresent(orderGoodsInfoVO -> ThrowsException.exception(
+                OrderErrorCode.GOODS_NOT_LISTED, resolveSpuId(orderGoodsInfoVO)));
 
         // 是否有未上架的商品
         Optional<StoreGoodsDetailRpcVO> first = storeGoods.stream()

@@ -665,7 +665,7 @@ public class SpuDomainImpl implements SpuDomain {
     @Transactional(rollbackFor = Exception.class)
     public void spuAuditSuccess(SpuVO spuCommand, Map<Long, String> skuSalePriceMap) {
         ThrowsException.isTrue(SpuEnum.ChannelType.OUT == spuCommand.getChannelType(),
-                BaseErrorCode.CUSTOM, "外部商品不支持审核上架");
+                SpuErrorCode.THIRD_PARTY_AUDIT_NOT_SUPPORTED);
         // 解析平台改价: 命中项进待落库列表, 价格统计按全量 SKU (改后价优先) 取极值
         List<SkuDTO> skuUpdateList = new ArrayList<>();
         List<Money> salePriceList = new ArrayList<>();
@@ -752,14 +752,14 @@ public class SpuDomainImpl implements SpuDomain {
      */
     private void refreshThirdPartyGoodsBeforeListing(SpuDTO spu) {
         GoodsPalletApi goodsPalletApi = goodsPalletApiProvider.getIfAvailable();
-        ThrowsException.isTrue(goodsPalletApi == null, BaseErrorCode.CUSTOM, "未装配第三方商品刷新能力，无法上架");
+        ThrowsException.isTrue(goodsPalletApi == null, SpuErrorCode.THIRD_PARTY_REFRESH_UNAVAILABLE);
         ThirdPartyGoodsSnapshotDTO snapshot = goodsPalletApi.getProductById(spu.getOutSpuId());
         ThrowsException.isTrue(snapshot == null || CollUtil.isEmpty(snapshot.getSkuList()),
-                BaseErrorCode.CUSTOM, "未获取到第三方商品最新数据，无法上架");
+                SpuErrorCode.THIRD_PARTY_DATA_UNAVAILABLE);
         ThrowsException.isTrue(snapshot.getIsDelete() != null && snapshot.getIsDelete() == 1,
-                BaseErrorCode.CUSTOM, "第三方商品已删除，无法上架");
+                SpuErrorCode.THIRD_PARTY_GOODS_DELETED);
         ThrowsException.isTrue(snapshot.getOutState() == null || snapshot.getOutState() != 0,
-                BaseErrorCode.CUSTOM, "第三方商品已下架，无法上架");
+                SpuErrorCode.THIRD_PARTY_GOODS_OFF_SHELF);
         syncThirdPartyGoods(snapshot);
         SkuQuery skuQuery = new SkuQuery();
         skuQuery.setSpuId(spu.getId());
@@ -776,12 +776,11 @@ public class SpuDomainImpl implements SpuDomain {
                 .filter(sku -> sku.getExpand() == null || sku.getExpand().getSalesStatus() == null
                         || Integer.valueOf(1).equals(sku.getExpand().getSalesStatus()))
                 .toList();
-        ThrowsException.isTrue(CollUtil.isEmpty(availableSkuList), BaseErrorCode.CUSTOM,
-                "商品没有可售SKU，无法上架");
+        ThrowsException.isTrue(CollUtil.isEmpty(availableSkuList), SpuErrorCode.NO_AVAILABLE_SKU);
         for (SkuDTO sku : availableSkuList) {
             ThrowsException.isTrue(!isPresent(sku.getSalePrice()) || !isPresent(sku.getSupplyPrice())
                             || !sku.getSalePrice().greaterThan(sku.getSupplyPrice()),
-                    BaseErrorCode.CUSTOM, "商品采购价必须大于供货价，无法上架");
+                    SpuErrorCode.PURCHASE_PRICE_NOT_GREATER_THAN_SUPPLY);
         }
     }
 
@@ -809,7 +808,7 @@ public class SpuDomainImpl implements SpuDomain {
     public void spuSubmit(Long spuId) {
         SpuDTO existing = spuRepository.detail(spuId);
         ThrowsException.isTrue(existing != null && SpuEnum.ChannelType.OUT == existing.getChannelType(),
-                BaseErrorCode.CUSTOM, "外部商品不支持审核");
+                SpuErrorCode.THIRD_PARTY_AUDIT_NOT_SUPPORTED);
         // 状态修改: CAS 仅未提交/已拒绝/已终止可进入待审核; 重复提交或已通过再次提交在此被拦截,
         // 否则调用方会重复扣减商品位
         SpuDTO spuUpdate = new SpuDTO();

@@ -31,6 +31,7 @@ import com.newzkl.platform.base.common.ddd.facade.SkuOrderMessageVO;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.constant.MarketErrorCode;
 import com.newzkl.platform.base.common.ddd.model.constant.SpuErrorCode;
+import com.newzkl.platform.base.common.ddd.model.constant.StoreErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
@@ -485,7 +486,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
      */
     private void validateStorePurchased(Long channelId) {
         if (!isStorePurchased(channelId)) {
-            throw new BusinessException(BaseErrorCode.CUSTOM, "未购买门店，无法上架商品");
+            throw new BusinessException(StoreErrorCode.STORE_NOT_PURCHASED);
         }
     }
 
@@ -519,7 +520,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
                 continue;
             }
             ThrowsException.isTrue(StoreGoodsEnum.State.PLATFORM_UNLISTED == row.getState()
-                    || StoreGoodsEnum.State.PLATFORM_STORE_UNLISTED == row.getState(), BaseErrorCode.CUSTOM, "商品已平台下架，无法上架");
+                    || StoreGoodsEnum.State.PLATFORM_STORE_UNLISTED == row.getState(), StoreErrorCode.GOODS_PLATFORM_UNLISTED);
         }
         Map<Long, SpuEnum.State> spuStateMap = querySpuStateMap(rows);
         for (StoreGoodsDTO row : rows) {
@@ -530,7 +531,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             if (spuId == null) {
                 continue;
             }
-            ThrowsException.isTrue(SpuEnum.State.SALE != spuStateMap.get(spuId), BaseErrorCode.CUSTOM, "商品未在售，无法上架");
+            ThrowsException.isTrue(SpuEnum.State.SALE != spuStateMap.get(spuId), StoreErrorCode.GOODS_NOT_ON_SALE);
         }
     }
 
@@ -692,9 +693,9 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
                 : submittedSellPrices.getOrDefault(row.getId(), row.getSellPrice());
         Money supplierPrice = row.getSupplierPrice();
         ThrowsException.isTrue(Money.isNull(supplierPrice) || !supplierPrice.greaterThanZero(),
-                BaseErrorCode.CUSTOM, "采购价缺失或无效，无法上架");
+                StoreErrorCode.PURCHASE_PRICE_INVALID);
         ThrowsException.isTrue(Money.isNull(sellPrice) || sellPrice.smallerThan(supplierPrice),
-                BaseErrorCode.CUSTOM, "销售价不能低于采购价");
+                StoreErrorCode.SELL_PRICE_BELOW_PURCHASE);
     }
 
     /**
@@ -1097,7 +1098,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
                                 .contains(row.getSkuId());
                     })
                     .toList();
-            ThrowsException.isTrue(CollUtil.isEmpty(effectiveRows), BaseErrorCode.CUSTOM, "SKU不可售，无法上架");
+            ThrowsException.isTrue(CollUtil.isEmpty(effectiveRows), StoreErrorCode.SKU_NOT_AVAILABLE);
             validateBeforeListing(effectiveRows);
             for (StoreGoodsDTO row : effectiveRows) {
                 validateSellPrice(row.getSellPrice());
@@ -1261,7 +1262,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     @Override
     public void delGoods(Long goodsId) {
         int effectRow = storeGoodsRepository.delGoods(goodsId, SecurityUtils.getAccountId());
-        ThrowsException.isTrue(effectRow <= 0, BaseErrorCode.CUSTOM, "商品不存在或非下架状态");
+        ThrowsException.isTrue(effectRow <= 0, StoreErrorCode.GOODS_NOT_EXIST_OR_NOT_UNLISTED);
     }
 
     @Override
@@ -1279,7 +1280,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         Long deletableCount = storeGoodsRepository.countDeletableGoods(uniqueGoodsIdList, accountId);
 
         // 校验数据是否全部存在且符合删除条件
-        ThrowsException.isFalse(deletableCount.equals((long) uniqueGoodsIdList.size()), BaseErrorCode.CUSTOM, "部分商品不存在或不符合删除条件(未上架商品)");
+        ThrowsException.isFalse(deletableCount.equals((long) uniqueGoodsIdList.size()), StoreErrorCode.GOODS_NOT_DELETABLE);
         uniqueGoodsIdList.forEach(goodsId -> {
             storeGoodsRepository.delGoods(goodsId, accountId);
         });
@@ -1401,7 +1402,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             return;
         }
         ApiSpuVO spu = goodsApi.spu(spuId);
-        ThrowsException.isTrue(spu != null && SpuEnum.State.PLATFORM_DOWN == spu.getState(), BaseErrorCode.CUSTOM, "商品已平台下架，无法进行门店上下架操作");
+        ThrowsException.isTrue(spu != null && SpuEnum.State.PLATFORM_DOWN == spu.getState(), StoreErrorCode.GOODS_PLATFORM_UNLISTED_FOR_STORE);
     }
 
     @Override
@@ -1576,7 +1577,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         boolean blocked = storeGoodsRepository.queryDistributionsList(query).stream()
                 .anyMatch(row -> StoreGoodsEnum.State.LISTED == row.getState()
                         || (row.getSellNum() != null && row.getSellNum() > 0));
-        ThrowsException.isTrue(blocked, BaseErrorCode.CUSTOM, "商品已上架或有销量，无法取消选品");
+        ThrowsException.isTrue(blocked, StoreErrorCode.GOODS_LISTED_OR_HAS_SALES);
         storeGoodsRepository.cancelSelected(goodsId, channelId);
     }
 

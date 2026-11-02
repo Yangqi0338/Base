@@ -23,6 +23,13 @@ public enum SpuErrorCode implements ErrorCode {
     NOT_EXIST_OR_STATE_ERROR(1104, "商品不存在或无法修改状态"),
     AUDIT_STATE(1105, "商品审核状态不允许该操作"),
     GOODS_OFF_SHELF(1106, "该商品已下架，请刷新"),
+    THIRD_PARTY_AUDIT_NOT_SUPPORTED(1107, "外部商品不支持审核"),
+    THIRD_PARTY_REFRESH_UNAVAILABLE(1108, "未装配第三方商品刷新能力，无法上架"),
+    THIRD_PARTY_DATA_UNAVAILABLE(1109, "未获取到第三方商品最新数据，无法上架"),
+    THIRD_PARTY_GOODS_DELETED(1110, "第三方商品已删除，无法上架"),
+    THIRD_PARTY_GOODS_OFF_SHELF(1111, "第三方商品已下架，无法上架"),
+    NO_AVAILABLE_SKU(1112, "商品没有可售SKU，无法上架"),
+    PURCHASE_PRICE_NOT_GREATER_THAN_SUPPLY(1113, "商品采购价必须大于供货价，无法上架"),
     ;
 
     /**
