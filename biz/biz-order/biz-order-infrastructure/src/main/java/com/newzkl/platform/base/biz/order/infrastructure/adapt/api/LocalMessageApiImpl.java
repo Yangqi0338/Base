@@ -332,6 +332,6 @@ public class LocalMessageApiImpl implements LocalMessageApi {
         // 必须投递对象而非裸字符串: MQUtil 仅对非 String 内容推断 messageClass,
         // 且消费端按 JSON 对象反序列化, 裸字符串会导致 local_message.message_class 为空且消费解析失败
         MQUtil.sendDelayed(MQ.Tag.TIME_OUT_CLOSE_ORDER_EVENT, new OrderExpireCloseEvent(orderNo),
-                MQEnum.DelayTimeLevel.MINUTE_30.getLevel());
+                MQEnum.DelayTimeLevel.MINUTE_1.getLevel());
     }
 }

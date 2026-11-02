@@ -242,6 +242,7 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
         if (toState == OrderEnum.State.DOWN_RECEIVE) {
             orderDO.setReceiveTime(LocalDateTime.now());
         }
+        orderDO.setOrderExt(orderExt);
         OrderQuery query = new OrderQuery();
         query.setOrderNoList(orderNoList);
         query.setOrderState(sourceState);
@@ -249,7 +250,7 @@ public class OrderRepositoryImpl extends RepositorySupport implements OrderRepos
                 .notEmptySet(OrderDO::getCloseTime, orderDO.getCloseTime())
                 .notEmptySet(OrderDO::getDeliveredTime, orderDO.getDeliveredTime())
                 .notEmptySet(OrderDO::getReceiveTime, orderDO.getReceiveTime())
-                .notEmptySet(OrderDO::getOrderExt, orderExt)
+                .notEmptySet(OrderDO::getOrderExt, orderDO.getOrderExt())
                 .append(OrderDO::getOrderStateLog, toState)
                 .set(OrderDO::getOrderState, toState)
         );

@@ -54,43 +54,4 @@ public class StoreStyleEnum {
         private final Integer code;
         private final String value;
     }
-
-    /**
-     * 样板店订单类型
-     */
-    public enum ModeShopOrderType {
-
-        ORDER("下单"),
-        PAY("支付"),
-        ;
-        private String desc;
-
-        ModeShopOrderType(String desc) {
-            this.desc = desc;
-        }
-    }
-
-    /**
-     * 模板状态
-     */
-    @Getter
-    @AllArgsConstructor
-    public enum TemplateState implements IEnum<Integer> {
-        DEFAULT(-1, "默认"),
-        DISABLE(0, "禁用"),
-        ENABLE(1, "启用"),
-        AUDITING(2, "待审核");
-
-        /**
-         * 状态编码
-         */
-        @JsonValue
-        @EnumValue
-        private final Integer code;
-
-        /**
-         * 状态名称
-         */
-        private final String value;
-    }
 }
