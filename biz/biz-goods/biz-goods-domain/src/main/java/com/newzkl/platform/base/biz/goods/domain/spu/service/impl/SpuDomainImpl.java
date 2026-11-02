@@ -16,11 +16,15 @@ import com.newzkl.platform.base.biz.goods.domain.adapt.api.EventApi;
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.MaterialVideoApi;
 import com.newzkl.platform.base.biz.goods.domain.brand.repository.BrandRepository;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuCategoryRepository;
+import com.newzkl.platform.base.biz.goods.domain.spi.GoodsPalletApi;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuRepository;
 import com.newzkl.platform.base.biz.goods.domain.spu.service.SpuDomain;
 import com.newzkl.platform.base.biz.goods.model.dto.SpuAttributeDiffRes;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SkuDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuDTO;
+import com.newzkl.platform.base.biz.goods.model.goods.dto.thirdparty.ThirdPartyGoodsSnapshotDTO;
+import com.newzkl.platform.base.biz.goods.model.goods.dto.thirdparty.ThirdPartySkuChannelSnapshotDTO;
+import com.newzkl.platform.base.biz.goods.model.goods.dto.thirdparty.ThirdPartySkuSnapshotDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.video.MaterialVideoDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.query.spu.SpuCategoryQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuCategoryReq;
@@ -51,6 +55,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.sys.DictEnum;
 import com.newzkl.platform.base.common.ddd.utils.BizUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -89,6 +94,7 @@ public class SpuDomainImpl implements SpuDomain {
     private final AccountBriefApi accountBriefApi;
     private final MaterialVideoApi materialVideoApi;
     private final DictApi dictApi;
+    private final ObjectProvider<GoodsPalletApi> goodsPalletApiProvider;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -215,6 +221,286 @@ public class SpuDomainImpl implements SpuDomain {
         log.info("[goods][spu] 商品编辑完成 spuId={} addSku={} deleteSku={} updateSku={}",
                 spuDTO.getId(), result.getAddSkuIdList().size(), result.getDeleteSkuIdList().size(),
                 result.getUpdateSkuIdList().size());
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void syncThirdPartyGoods(ThirdPartyGoodsSnapshotDTO snapshot) {
+        if (snapshot == null || StrUtil.isBlank(snapshot.getOutSpuId())
+                || CollUtil.isEmpty(snapshot.getSkuList())) {
+            return;
+        }
+        Long spuId = spuRepository.spuId(SpuEnum.ChannelType.OUT, snapshot.getOutSpuId());
+        if (spuId == null) {
+            log.warn("[goods][spu] 第三方商品同步查无 SPU outSpuId={}", snapshot.getOutSpuId());
+            return;
+        }
+        SpuDTO spu = spuRepository.detail(spuId);
+        if (spu == null) {
+            log.warn("[goods][spu] 第三方商品同步查无详情 spuId={}", spuId);
+            return;
+        }
+        SkuQuery skuQuery = new SkuQuery();
+        skuQuery.setSpuId(spuId);
+        List<SkuDTO> currentSkuList = spuRepository.skuVOList(skuQuery);
+        List<SkuDTO> mergedSkuList = buildThirdPartySkuList(spu, currentSkuList, snapshot.getSkuList());
+        applyThirdPartySpuFields(spu, snapshot, mergedSkuList);
+        spu.setSkuList(mergedSkuList);
+        spuUpdate(spu);
+        updateThirdPartySaleAttributes(spuId, snapshot.getSkuList(), spu.getSpuParamAttributeList());
+        distributionApi.refreshSnapshot(spuId);
+        long inactiveCount = mergedSkuList.stream()
+                .filter(sku -> sku.getExpand() != null && Integer.valueOf(0).equals(sku.getExpand().getSalesStatus()))
+                .count();
+        log.info("[goods][spu] 第三方商品数据同步完成 spuId={} outSpuId={} skuCount={} inactiveSkuCount={}",
+                spuId, snapshot.getOutSpuId(), mergedSkuList.size(), inactiveCount);
+    }
+
+    /**
+     * 合并第三方 SKU 快照与本地 SKU
+     *
+     * <p>按外部 SKU ID 对齐: 命中则保留平台采购价/建议销售价并覆盖第三方字段;
+     * 未命中的本地 SKU 保留并置不可售, 不删除本地行</p>
+     *
+     * @param spu             本地商品
+     * @param currentSkuList  本地 SKU 列表
+     * @param snapshotSkuList 第三方 SKU 快照
+     * @return 待落库 SKU 列表
+     */
+    private List<SkuDTO> buildThirdPartySkuList(SpuDTO spu, List<SkuDTO> currentSkuList,
+                                                List<ThirdPartySkuSnapshotDTO> snapshotSkuList) {
+        Map<String, SkuDTO> currentByOutSkuId = new HashMap<>();
+        for (SkuDTO current : currentSkuList) {
+            if (StrUtil.isNotBlank(current.getOutSkuId())) {
+                currentByOutSkuId.put(current.getOutSkuId(), current);
+            }
+        }
+        List<SkuDTO> mergedSkuList = new ArrayList<>();
+        Set<String> incomingOutSkuIds = new HashSet<>();
+        for (ThirdPartySkuSnapshotDTO snapshotSku : snapshotSkuList) {
+            if (snapshotSku == null || StrUtil.isBlank(snapshotSku.getOutSkuId())
+                    || !incomingOutSkuIds.add(snapshotSku.getOutSkuId())) {
+                continue;
+            }
+            SkuDTO current = currentByOutSkuId.get(snapshotSku.getOutSkuId());
+            SkuDTO sku = current == null ? newThirdPartySku(spu) : copySku(current);
+            applyThirdPartySkuFields(sku, spu, snapshotSku);
+            mergedSkuList.add(sku);
+        }
+        for (SkuDTO current : currentSkuList) {
+            if (StrUtil.isNotBlank(current.getOutSkuId()) && incomingOutSkuIds.contains(current.getOutSkuId())) {
+                continue;
+            }
+            // 无外部 SKU ID 的存量行同样保留并置不可售, 避免被 spuUpdate 删除
+            SkuDTO sku = copySku(current);
+            sku.getExpand().setSalesStatus(0);
+            mergedSkuList.add(sku);
+        }
+        return mergedSkuList;
+    }
+
+    /**
+     * 构建新增第三方 SKU
+     */
+    private SkuDTO newThirdPartySku(SpuDTO spu) {
+        SkuDTO sku = new SkuDTO();
+        sku.setSpuId(spu.getId());
+        sku.setAccountId(spu.getAccountId());
+        sku.setIdentity(spu.getIdentity() == null ? null : spu.getIdentity().name());
+        sku.setExpand(new SkuExpandVO());
+        return sku;
+    }
+
+    /**
+     * 复制本地 SKU, 保留平台专属价格与身份字段
+     */
+    private SkuDTO copySku(SkuDTO source) {
+        SkuDTO target = new SkuDTO();
+        target.setId(source.getId());
+        target.setCode(source.getCode());
+        target.setName(source.getName());
+        target.setImg(source.getImg());
+        target.setMarketPrice(source.getMarketPrice());
+        target.setSupplyPrice(source.getSupplyPrice());
+        target.setSalePrice(source.getSalePrice());
+        target.setUnitPrice(source.getUnitPrice());
+        target.setSaleAttribute(source.getSaleAttribute());
+        target.setSpuId(source.getSpuId());
+        target.setOutSkuId(source.getOutSkuId());
+        target.setFullName(source.getFullName());
+        target.setBuyStartQty(source.getBuyStartQty());
+        target.setAccountId(source.getAccountId());
+        target.setIdentity(source.getIdentity());
+        SkuExpandVO expand = new SkuExpandVO();
+        if (source.getExpand() != null) {
+            expand.setChannelType(source.getExpand().getChannelType());
+            expand.setItemCode(source.getExpand().getItemCode());
+            expand.setUnit(source.getExpand().getUnit());
+            expand.setSalesStatus(source.getExpand().getSalesStatus());
+        }
+        target.setExpand(expand);
+        return target;
+    }
+
+    /**
+     * 覆盖第三方 SKU 字段, 并按选品渠道匹配价格与销售状态
+     */
+    private void applyThirdPartySkuFields(SkuDTO sku, SpuDTO spu, ThirdPartySkuSnapshotDTO snapshotSku) {
+        sku.setOutSkuId(snapshotSku.getOutSkuId());
+        if (StrUtil.isNotBlank(snapshotSku.getImg())) {
+            sku.setImg(snapshotSku.getImg());
+        }
+        if (CollUtil.isNotEmpty(snapshotSku.getSaleAttributes())) {
+            sku.setSaleAttribute(snapshotSku.getSaleAttributes());
+            sku.setName(buildSkuName(spu.getName(), snapshotSku.getSaleAttributes()));
+        }
+        if (snapshotSku.getBuyStartQty() != null) {
+            sku.setBuyStartQty(snapshotSku.getBuyStartQty());
+        }
+        SkuExpandVO expand = sku.getExpand() == null ? new SkuExpandVO() : sku.getExpand();
+        sku.setExpand(expand);
+        if (StrUtil.isNotBlank(snapshotSku.getUnit())) {
+            expand.setUnit(snapshotSku.getUnit());
+        }
+        ThirdPartySkuChannelSnapshotDTO channel = resolveChannel(expand, snapshotSku);
+        if (channel == null) {
+            expand.setSalesStatus(0);
+            log.warn("[goods][spu] 第三方商品渠道不匹配, SKU 置不可售 outSpuId={} outSkuId={} channelType={}",
+                    spu.getOutSpuId(), snapshotSku.getOutSkuId(), expand.getChannelType());
+            return;
+        }
+        if (isPresent(channel.getSupplyPrice())) {
+            sku.setSupplyPrice(channel.getSupplyPrice());
+        }
+        if (isPresent(channel.getMarketPrice())) {
+            sku.setMarketPrice(channel.getMarketPrice());
+        }
+        expand.setChannelType(channel.getChannelType());
+        if (StrUtil.isNotBlank(channel.getItemCode())) {
+            expand.setItemCode(channel.getItemCode());
+        }
+        if (channel.getMinBuyNum() != null) {
+            sku.setBuyStartQty(channel.getMinBuyNum());
+        }
+        expand.setSalesStatus(channel.getSalesStatus() != null && channel.getSalesStatus() == 0 ? 0 : 1);
+        if (sku.getId() == null) {
+            // 新增 SKU 平台尚未定价, 沿用选品默认口径, 上架门禁会阻止低于成本的商品
+            sku.setSalePrice(sku.getSupplyPrice());
+            sku.setUnitPrice(sku.getMarketPrice());
+        }
+    }
+
+    /**
+     * 匹配本地已记录的选品渠道; 唯一渠道直接使用, 多渠道无法命中返回 null
+     */
+    private ThirdPartySkuChannelSnapshotDTO resolveChannel(SkuExpandVO expand, ThirdPartySkuSnapshotDTO snapshotSku) {
+        List<ThirdPartySkuChannelSnapshotDTO> channels = snapshotSku.getChannels();
+        if (CollUtil.isEmpty(channels)) {
+            return null;
+        }
+        String channelType = expand.getChannelType();
+        if (StrUtil.isNotBlank(channelType)) {
+            for (ThirdPartySkuChannelSnapshotDTO channel : channels) {
+                if (channel != null && channelType.equals(channel.getChannelType())) {
+                    return channel;
+                }
+            }
+            return null;
+        }
+        return channels.size() == 1 ? channels.get(0) : null;
+    }
+
+    /**
+     * 按规格属性拼接 SKU 名称
+     */
+    private String buildSkuName(String spuName, List<SkuSaleAttributeVO> saleAttributes) {
+        if (CollUtil.isEmpty(saleAttributes)) {
+            return spuName;
+        }
+        String values = saleAttributes.stream()
+                .map(SkuSaleAttributeVO::getValue)
+                .filter(StrUtil::isNotBlank)
+                .collect(Collectors.joining("/"));
+        return StrUtil.isBlank(values) ? spuName : spuName + "-" + values;
+    }
+
+    /**
+     * 覆盖第三方商品展示字段, 不触碰平台分类/品牌/价格与扩展快照
+     */
+    private void applyThirdPartySpuFields(SpuDTO spu, ThirdPartyGoodsSnapshotDTO snapshot, List<SkuDTO> mergedSkuList) {
+        if (StrUtil.isNotBlank(snapshot.getName())) {
+            spu.setName(snapshot.getName());
+        }
+        if (StrUtil.isNotBlank(snapshot.getOriginalName())) {
+            spu.setTitle(snapshot.getOriginalName());
+        }
+        if (CollUtil.isNotEmpty(snapshot.getImageList())) {
+            spu.setImg(CollUtil.getFirst(snapshot.getImageList()));
+            spu.setScrollImg(CollUtil.join(snapshot.getImageList(), ","));
+        }
+        if (StrUtil.isNotBlank(snapshot.getRichDesc())) {
+            spu.setDetail(snapshot.getRichDesc());
+        }
+        if (CollUtil.isNotEmpty(snapshot.getSellingPoints())) {
+            spu.setSearchKey(CollUtil.join(snapshot.getSellingPoints(), ","));
+        }
+        if (snapshot.getOutState() != null) {
+            spu.setOutState(snapshot.getOutState());
+        }
+        spu.setSpecType(mergedSkuList.size() > 1
+                ? SpuEnum.SpecType.MULTIPLE.name() : SpuEnum.SpecType.SINGLE.name());
+    }
+
+    /**
+     * 直接覆写商品销售属性
+     *
+     * <p>不走 spuUpdate 的属性差异处理, 避免把第三方规格变化误判为 SKU 删除或覆盖冲突</p>
+     *
+     * @param spuId           商品主键
+     * @param snapshotSkuList 第三方 SKU 快照
+     * @param paramAttributes 当前参数属性
+     */
+    private void updateThirdPartySaleAttributes(Long spuId, List<ThirdPartySkuSnapshotDTO> snapshotSkuList,
+                                                List<SpuAttributeVO> paramAttributes) {
+        List<SpuAttributeVO> saleAttributes = buildThirdPartySaleAttributes(snapshotSkuList);
+        if (CollUtil.isEmpty(saleAttributes)) {
+            return;
+        }
+        SpuDTO attributePatch = new SpuDTO();
+        attributePatch.setId(spuId);
+        attributePatch.setSpuSaleAttributeList(saleAttributes);
+        attributePatch.setSpuParamAttributeList(paramAttributes);
+        spuRepository.spuUpdate(attributePatch);
+    }
+
+    /**
+     * 按第三方 SKU 规格属性聚合商品销售属性
+     *
+     * @param snapshotSkuList 第三方 SKU 快照
+     * @return 商品销售属性
+     */
+    private List<SpuAttributeVO> buildThirdPartySaleAttributes(List<ThirdPartySkuSnapshotDTO> snapshotSkuList) {
+        Map<String, Set<String>> attributeValueMap = new LinkedHashMap<>();
+        for (ThirdPartySkuSnapshotDTO snapshotSku : snapshotSkuList) {
+            if (snapshotSku == null || CollUtil.isEmpty(snapshotSku.getSaleAttributes())) {
+                continue;
+            }
+            for (SkuSaleAttributeVO attribute : snapshotSku.getSaleAttributes()) {
+                if (attribute == null || StrUtil.isBlank(attribute.getName())) {
+                    continue;
+                }
+                attributeValueMap.computeIfAbsent(attribute.getName().trim(), key -> new LinkedHashSet<>())
+                        .add(StrUtil.nullToEmpty(attribute.getValue()).trim());
+            }
+        }
+        List<SpuAttributeVO> attributeList = new ArrayList<>(attributeValueMap.size());
+        attributeValueMap.forEach((name, values) -> {
+            SpuAttributeVO attribute = new SpuAttributeVO();
+            attribute.setName(name);
+            attribute.setValue(JSON.toJSONString(values));
+            attributeList.add(attribute);
+        });
+        return attributeList;
     }
 
     @Override
@@ -378,6 +664,8 @@ public class SpuDomainImpl implements SpuDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void spuAuditSuccess(SpuVO spuCommand, Map<Long, String> skuSalePriceMap) {
+        ThrowsException.isTrue(SpuEnum.ChannelType.OUT == spuCommand.getChannelType(),
+                BaseErrorCode.CUSTOM, "外部商品不支持审核上架");
         // 解析平台改价: 命中项进待落库列表, 价格统计按全量 SKU (改后价优先) 取极值
         List<SkuDTO> skuUpdateList = new ArrayList<>();
         List<Money> salePriceList = new ArrayList<>();
@@ -425,18 +713,25 @@ public class SpuDomainImpl implements SpuDomain {
         }
         SpuQuery spuQuery = new SpuQuery();
         spuQuery.setIdList(spuIdList);
-        List<SpuStateVO> stateList = spuRepository.spuList(spuQuery, SpuStateVO.class);
-        for (SpuStateVO state : stateList) {
+        List<SpuDTO> spuList = spuRepository.spuList(spuQuery, SpuDTO.class);
+        for (SpuDTO spu : spuList) {
             if (CommonEnum.YesOrNo.YES == enable) {
-                if (CollUtil.newArrayList(SpuEnum.State.DOWN, SpuEnum.State.PLATFORM_DOWN).contains(state.getState())) {
+                if (CollUtil.newArrayList(SpuEnum.State.DOWN, SpuEnum.State.PLATFORM_DOWN).contains(spu.getState())) {
                     continue;
                 }
             } else {
-                if (SpuEnum.State.SALE == state.getState()) {
+                if (SpuEnum.State.SALE == spu.getState()) {
                     continue;
                 }
             }
             ThrowsException.exception(SpuErrorCode.NOT_EXIST_OR_STATE_ERROR);
+        }
+        if (CommonEnum.YesOrNo.YES == enable) {
+            for (SpuDTO spu : spuList) {
+                if (SpuEnum.ChannelType.OUT == spu.getChannelType()) {
+                    refreshThirdPartyGoodsBeforeListing(spu);
+                }
+            }
         }
         int result = updateSpuState(spuIdList, targetState);
         // 发上下架事件, 原状态未知传 null
@@ -446,6 +741,48 @@ public class SpuDomainImpl implements SpuDomain {
         log.info("[goods][spu] 商品上下架完成 enable={} targetState={} spuCount={} affected={}",
                 enable, targetState, spuIdList == null ? 0 : spuIdList.size(), result);
         return result;
+    }
+
+    /**
+     * 外部商品上架前强刷最新数据并校验价格门槛
+     *
+     * <p>刷新失败、无有效 SKU 或任一 SKU 采购价不大于供货价时拒绝上架</p>
+     *
+     * @param spu 待上架的外部商品
+     */
+    private void refreshThirdPartyGoodsBeforeListing(SpuDTO spu) {
+        GoodsPalletApi goodsPalletApi = goodsPalletApiProvider.getIfAvailable();
+        ThrowsException.isTrue(goodsPalletApi == null, BaseErrorCode.CUSTOM, "未装配第三方商品刷新能力，无法上架");
+        ThirdPartyGoodsSnapshotDTO snapshot = goodsPalletApi.getProductById(spu.getOutSpuId());
+        ThrowsException.isTrue(snapshot == null || CollUtil.isEmpty(snapshot.getSkuList()),
+                BaseErrorCode.CUSTOM, "未获取到第三方商品最新数据，无法上架");
+        ThrowsException.isTrue(snapshot.getIsDelete() != null && snapshot.getIsDelete() == 1,
+                BaseErrorCode.CUSTOM, "第三方商品已删除，无法上架");
+        ThrowsException.isTrue(snapshot.getOutState() == null || snapshot.getOutState() != 0,
+                BaseErrorCode.CUSTOM, "第三方商品已下架，无法上架");
+        syncThirdPartyGoods(snapshot);
+        SkuQuery skuQuery = new SkuQuery();
+        skuQuery.setSpuId(spu.getId());
+        validateThirdPartyListingPrice(spuRepository.skuVOList(skuQuery));
+    }
+
+    /**
+     * 校验可售 SKU 的采购价必须大于供货价
+     *
+     * @param skuList 商品全量 SKU
+     */
+    private void validateThirdPartyListingPrice(List<SkuDTO> skuList) {
+        List<SkuDTO> availableSkuList = skuList.stream()
+                .filter(sku -> sku.getExpand() == null || sku.getExpand().getSalesStatus() == null
+                        || Integer.valueOf(1).equals(sku.getExpand().getSalesStatus()))
+                .toList();
+        ThrowsException.isTrue(CollUtil.isEmpty(availableSkuList), BaseErrorCode.CUSTOM,
+                "商品没有可售SKU，无法上架");
+        for (SkuDTO sku : availableSkuList) {
+            ThrowsException.isTrue(!isPresent(sku.getSalePrice()) || !isPresent(sku.getSupplyPrice())
+                            || !sku.getSalePrice().greaterThan(sku.getSupplyPrice()),
+                    BaseErrorCode.CUSTOM, "商品采购价必须大于供货价，无法上架");
+        }
     }
 
     @Override
@@ -470,6 +807,9 @@ public class SpuDomainImpl implements SpuDomain {
 
     @Override
     public void spuSubmit(Long spuId) {
+        SpuDTO existing = spuRepository.detail(spuId);
+        ThrowsException.isTrue(existing != null && SpuEnum.ChannelType.OUT == existing.getChannelType(),
+                BaseErrorCode.CUSTOM, "外部商品不支持审核");
         // 状态修改: CAS 仅未提交/已拒绝/已终止可进入待审核; 重复提交或已通过再次提交在此被拦截,
         // 否则调用方会重复扣减商品位
         SpuDTO spuUpdate = new SpuDTO();

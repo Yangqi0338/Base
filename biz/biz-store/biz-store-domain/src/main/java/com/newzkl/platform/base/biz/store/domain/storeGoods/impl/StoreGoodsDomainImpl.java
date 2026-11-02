@@ -93,16 +93,52 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         StoreGoodsQuery storeGoodsQuery = new StoreGoodsQuery();
         storeGoodsQuery.setSpuIdList(spuIds);
 
-        StoreGoodsDTO storeGoodsDTO = new StoreGoodsDTO();
         if (SpuEnum.State.SALE == enable) {
-            // 平台重新上架: 只解除平台下架禁售, 由渠道商自行上架
-            storeGoodsQuery.setState(StoreGoodsEnum.State.PLATFORM_UNLISTED);
-            storeGoodsDTO.setState(StoreGoodsEnum.State.UNLISTED);
-        } else {
-            // 平台/供应商下架: 只覆盖已上架、已下架两态, 待上架等其它态保持原样
-            storeGoodsQuery.setStateList(List.of(StoreGoodsEnum.State.LISTED, StoreGoodsEnum.State.UNLISTED));
-            storeGoodsDTO.setState(StoreGoodsEnum.State.PLATFORM_UNLISTED);
+            // 平台重新上架: 只恢复商品级行与可售 SKU 行, 不可售 SKU 行保持平台下架
+            List<StoreGoodsDTO> rows = storeGoodsRepository.queryDistributionsList(storeGoodsQuery);
+            if (CollUtil.isEmpty(rows)) {
+                // 无铺货行时保留原批量恢复口径
+                StoreGoodsDTO emptyRestoreDTO = new StoreGoodsDTO();
+                emptyRestoreDTO.setState(StoreGoodsEnum.State.UNLISTED);
+                StoreGoodsQuery emptyRestoreQuery = new StoreGoodsQuery();
+                emptyRestoreQuery.setSpuIdList(spuIds);
+                emptyRestoreQuery.setState(StoreGoodsEnum.State.PLATFORM_UNLISTED);
+                storeGoodsRepository.update(emptyRestoreDTO, emptyRestoreQuery);
+                return;
+            }
+            Map<Long, Set<Long>> unavailableSkuIdMap = new HashMap<>();
+            List<Long> restoreIdList = new ArrayList<>();
+            for (StoreGoodsDTO row : rows) {
+                if (StoreGoodsEnum.State.PLATFORM_UNLISTED != row.getState()) {
+                    continue;
+                }
+                if (StoreGoodsEnum.Type.SPU == row.getDataType()) {
+                    restoreIdList.add(row.getId());
+                    continue;
+                }
+                Long spuId = resolveSpuId(row, rows);
+                if (spuId == null || row.getSkuId() == null) {
+                    continue;
+                }
+                if (!unavailableSkuIdMap.computeIfAbsent(spuId, this::unavailableSkuIdSet)
+                        .contains(row.getSkuId())) {
+                    restoreIdList.add(row.getId());
+                }
+            }
+            if (CollUtil.isEmpty(restoreIdList)) {
+                return;
+            }
+            StoreGoodsDTO restoreDTO = new StoreGoodsDTO();
+            restoreDTO.setState(StoreGoodsEnum.State.UNLISTED);
+            StoreGoodsQuery restoreQuery = new StoreGoodsQuery();
+            restoreQuery.setIdList(restoreIdList);
+            storeGoodsRepository.update(restoreDTO, restoreQuery);
+            return;
         }
+        // 平台/供应商下架: 只覆盖已上架、已下架两态, 待上架等其它态保持原样
+        storeGoodsQuery.setStateList(List.of(StoreGoodsEnum.State.LISTED, StoreGoodsEnum.State.UNLISTED));
+        StoreGoodsDTO storeGoodsDTO = new StoreGoodsDTO();
+        storeGoodsDTO.setState(StoreGoodsEnum.State.PLATFORM_UNLISTED);
         storeGoodsRepository.update(storeGoodsDTO, storeGoodsQuery);
     }
 
@@ -173,7 +209,8 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             return 0;
         }
 
-        Map<Long, ApiSkuVO> skuMap = goodsApi.skuList(spuId).stream()
+        List<ApiSkuVO> skuList = goodsApi.skuList(spuId);
+        Map<Long, ApiSkuVO> skuMap = (skuList == null ? List.<ApiSkuVO>of() : skuList).stream()
                 .filter(sku -> sku.getId() != null)
                 .collect(Collectors.toMap(ApiSkuVO::getId, sku -> sku, (left, right) -> left));
         StoreGoodsInfo spuInfo = buildSpuSnapshot(spu);
@@ -193,7 +230,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
                                 snapshotScopeKey(row.getChannelId(), row.getStoreId()), key -> new HashSet<>())
                         .add(row.getSkuId());
                 ApiSkuVO sku = skuMap.get(row.getSkuId());
-                if (sku != null) {
+                if (sku != null && isAvailableSku(sku)) {
                     update.setSupplierPrice(sku.getSalePrice());
                     update.setUnitPrice(sku.getUnitPrice());
                 }
@@ -212,7 +249,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             Set<Long> existingSkuIds = existingSkuIdsByScope.computeIfAbsent(
                     snapshotScopeKey(parent.getChannelId(), parent.getStoreId()), key -> new HashSet<>());
             for (ApiSkuVO sku : skuMap.values()) {
-                if (!existingSkuIds.add(sku.getId())) {
+                if (!isAvailableSku(sku) || !existingSkuIds.add(sku.getId())) {
                     continue;
                 }
                 newRows.add(buildNewSkuRow(parent, spu, sku, spuInfo));
@@ -347,6 +384,16 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             distributions.add(distribution);
         }
 
+        if (stateChanged && StoreGoodsEnum.State.LISTED == goodsState) {
+            // 按商品上架跳过不可售 SKU 行, 避免其被一起置为已上架
+            Set<Long> unavailableSkuIds = unavailableSkuIdSet(resolveSpuId(spuRow, dbRows));
+            distributions.removeIf(distribution -> {
+                StoreGoodsDTO dbRow = dbRowMap.get(distribution.getId());
+                return dbRow != null && StoreGoodsEnum.Type.SKU == dbRow.getDataType()
+                        && dbRow.getSkuId() != null && unavailableSkuIds.contains(dbRow.getSkuId());
+            });
+        }
+
         StateNotifyDTO stateNotifyDTO = new StateNotifyDTO();
         stateNotifyDTO.setChannelId(req.getChannelId());
         stateNotifyDTO.setDistributionId(spuRow.getId());
@@ -466,18 +513,88 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
      */
     private void validateBeforeListing(List<StoreGoodsDTO> rows) {
         ThrowsException.isTrue(CollUtil.isEmpty(rows), BaseErrorCode.NODATA.getCode(), "商品不存在");
+        Map<Long, Set<Long>> unavailableSkuIdMap = new HashMap<>();
         for (StoreGoodsDTO row : rows) {
+            if (isUnavailableSkuRow(row, unavailableSkuIdMap, rows)) {
+                continue;
+            }
             ThrowsException.isTrue(StoreGoodsEnum.State.PLATFORM_UNLISTED == row.getState()
                     || StoreGoodsEnum.State.PLATFORM_STORE_UNLISTED == row.getState(), BaseErrorCode.CUSTOM, "商品已平台下架，无法上架");
         }
         Map<Long, SpuEnum.State> spuStateMap = querySpuStateMap(rows);
         for (StoreGoodsDTO row : rows) {
-            Long spuId = resolveSpuId(row);
+            if (isUnavailableSkuRow(row, unavailableSkuIdMap, rows)) {
+                continue;
+            }
+            Long spuId = resolveSpuId(row, rows);
             if (spuId == null) {
                 continue;
             }
             ThrowsException.isTrue(SpuEnum.State.SALE != spuStateMap.get(spuId), BaseErrorCode.CUSTOM, "商品未在售，无法上架");
         }
+    }
+
+    /**
+     * 判断铺货行是否为不可售外部 SKU
+     *
+     * @param row                 铺货行
+     * @param availableSkuIdMap   商品可售 SKU 缓存
+     * @return 不可售 SKU 行返回 true
+     */
+    private boolean isUnavailableSkuRow(StoreGoodsDTO row, Map<Long, Set<Long>> unavailableSkuIdMap,
+                                        List<StoreGoodsDTO> scopeRows) {
+        if (StoreGoodsEnum.Type.SKU != row.getDataType() || row.getSkuId() == null) {
+            return false;
+        }
+        Long spuId = resolveSpuId(row, scopeRows);
+        if (spuId == null) {
+            return false;
+        }
+        return unavailableSkuIdMap.computeIfAbsent(spuId, this::unavailableSkuIdSet).contains(row.getSkuId());
+    }
+
+    /**
+     * 查询商品不可售 SKU 主键集合
+     *
+     * @param spuId 商品主键
+     * @return 不可售 SKU 主键集合, 空集表示无不可售 SKU 或未取到数据
+     */
+    private Set<Long> unavailableSkuIdSet(Long spuId) {
+        List<ApiSkuVO> skuList = goodsApi.skuList(spuId);
+        if (CollUtil.isEmpty(skuList)) {
+            return Collections.emptySet();
+        }
+        return skuList.stream()
+                .filter(sku -> sku.getId() != null && !isAvailableSku(sku))
+                .map(ApiSkuVO::getId)
+                .collect(Collectors.toSet());
+    }
+
+    /**
+     * 判断外部 SKU 是否可售
+     *
+     * @param sku 外部 SKU
+     * @return 销售状态为空或为可售时返回 true
+     */
+    private boolean isAvailableSku(ApiSkuVO sku) {
+        return sku.getSalesStatus() == null || Integer.valueOf(1).equals(sku.getSalesStatus());
+    }
+
+    /**
+     * 过滤不可售 SKU 铺货行, 保留商品级行与可售 SKU 行
+     *
+     * @param rows 铺货行
+     * @return 可参与上架的铺货行
+     */
+    private List<StoreGoodsDTO> filterAvailableRows(List<StoreGoodsDTO> rows) {
+        if (CollUtil.isEmpty(rows)) {
+            return rows;
+        }
+        Set<Long> unavailableSkuIds = unavailableSkuIdSet(resolveSpuId(rows.get(0), rows));
+        return rows.stream()
+                .filter(row -> StoreGoodsEnum.Type.SPU == row.getDataType()
+                        || (row.getSkuId() != null && !unavailableSkuIds.contains(row.getSkuId())))
+                .toList();
     }
 
     /**
@@ -520,7 +637,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     private void validateListingPurchasePrice(List<StoreGoodsDTO> rows, Map<Long, Money> submittedSellPrices) {
         Map<String, List<StoreGoodsDTO>> scopeRows = new LinkedHashMap<>();
         for (StoreGoodsDTO row : rows) {
-            Long spuId = resolveSpuId(row);
+            Long spuId = resolveSpuId(row, rows);
             if (spuId == null) {
                 continue;
             }
@@ -528,8 +645,11 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             scopeRows.computeIfAbsent(scopeKey, key -> loadListingScopeRows(row, spuId));
         }
         for (List<StoreGoodsDTO> scope : scopeRows.values()) {
+            Long scopeSpuId = resolveSpuId(scope.get(0), scope);
+            Set<Long> unavailableSkuIds = scopeSpuId == null ? Collections.emptySet() : unavailableSkuIdSet(scopeSpuId);
             List<StoreGoodsDTO> skuRows = scope.stream()
                     .filter(row -> StoreGoodsEnum.Type.SKU == row.getDataType())
+                    .filter(row -> row.getSkuId() != null && !unavailableSkuIds.contains(row.getSkuId()))
                     .toList();
             if (CollUtil.isNotEmpty(skuRows)) {
                 skuRows.forEach(row -> validateListingPrice(row, submittedSellPrices));
@@ -585,7 +705,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
      */
     private Map<Long, SpuEnum.State> querySpuStateMap(List<StoreGoodsDTO> rows) {
         List<Long> spuIds = rows.stream()
-                .map(StoreGoodsDomainImpl::resolveSpuId)
+                .map(row -> resolveSpuId(row, rows))
                 .filter(Objects::nonNull)
                 .distinct()
                 .collect(Collectors.toList());
@@ -613,6 +733,33 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
      */
     private static Long resolveSpuId(StoreGoodsDTO row) {
         return row.getSpuId() != null ? row.getSpuId() : row.getGoodsId();
+    }
+
+    /**
+     * 解析商品ID, 兼容旧数据 SKU 行 goodsId 指向父行主键
+     *
+     * @param row       铺货行
+     * @param scopeRows 同一批铺货行
+     * @return 商品ID, 无法解析返回 null
+     */
+    private static Long resolveSpuId(StoreGoodsDTO row, List<StoreGoodsDTO> scopeRows) {
+        if (row == null) {
+            return null;
+        }
+        if (row.getSpuId() != null) {
+            return row.getSpuId();
+        }
+        Long goodsId = row.getGoodsId();
+        if (goodsId == null) {
+            return null;
+        }
+        Long parentSpuId = scopeRows.stream()
+                .filter(it -> StoreGoodsEnum.Type.SPU == it.getDataType() && Objects.equals(it.getId(), goodsId))
+                .map(StoreGoodsDTO::getSpuId)
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(null);
+        return parentSpuId != null ? parentSpuId : goodsId;
     }
 
     /**
@@ -791,6 +938,11 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
      */
     private void saveDistributions(Long channelId, Long goodsId, String spuCode,
                                    List<DistributionGoodsInfoVO> distributionGoodsInfos) {
+        Set<Long> unavailableSkuIds = unavailableSkuIdSet(goodsId);
+        if (CollUtil.isNotEmpty(unavailableSkuIds)) {
+            distributionGoodsInfos.removeIf(info -> info.getSkuId() != null && info.getSkuId() != 0
+                    && unavailableSkuIds.contains(info.getSkuId()));
+        }
         Long newGoodsId = SnowflakeGenerator.getSnowflakeId();
         List<StoreGoodsDTO> storeGoodsList = new ArrayList<>();
         distributionGoodsInfos.forEach(x -> {
@@ -930,19 +1082,33 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         ThrowsException.isTrue(idList.isEmpty(), BaseErrorCode.PARAM, "铺货记录ID不能为空");
         List<StoreGoodsDTO> dbRows = storeGoodsRepository.queryDistributionsByIds(req.getChannelId(), idList);
         ThrowsException.isTrue(dbRows == null || dbRows.size() != idList.size(), BaseErrorCode.NODATA.getCode(), "商品不存在");
+        List<StoreGoodsDTO> effectiveRows = dbRows;
         if (StoreGoodsEnum.State.LISTED == goodsState) {
             validateStorePurchased(req.getChannelId());
-            validateBeforeListing(dbRows);
-            for (StoreGoodsDTO row : dbRows) {
+            Map<Long, Set<Long>> unavailableSkuIdMap = new HashMap<>();
+            effectiveRows = dbRows.stream()
+                    .filter(row -> {
+                        if (StoreGoodsEnum.Type.SKU != row.getDataType() || row.getSkuId() == null) {
+                            return true;
+                        }
+                        Long spuId = resolveSpuId(row, dbRows);
+                        return spuId == null
+                                || !unavailableSkuIdMap.computeIfAbsent(spuId, this::unavailableSkuIdSet)
+                                .contains(row.getSkuId());
+                    })
+                    .toList();
+            ThrowsException.isTrue(CollUtil.isEmpty(effectiveRows), BaseErrorCode.CUSTOM, "SKU不可售，无法上架");
+            validateBeforeListing(effectiveRows);
+            for (StoreGoodsDTO row : effectiveRows) {
                 validateSellPrice(row.getSellPrice());
             }
-            validateListingPurchasePrice(dbRows, Collections.emptyMap());
+            validateListingPurchasePrice(effectiveRows, Collections.emptyMap());
         }
         StoreGoodsQuery query = new StoreGoodsQuery();
-        query.setIdList(idList);
+        query.setIdList(effectiveRows.stream().map(StoreGoodsDTO::getId).toList());
         query.setChannelId(req.getChannelId());
         int effectRows = storeGoodsRepository.update(buildStateAlterDto(goodsState), query);
-        notifyAfterStateAlter(goodsState, req.getChannelId(), dbRows, effectRows);
+        notifyAfterStateAlter(goodsState, req.getChannelId(), effectiveRows, effectRows);
     }
 
     /**
@@ -961,17 +1127,28 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         query.setStoreId(req.getStoreId());
         List<StoreGoodsDTO> dbRows = storeGoodsRepository.queryDistributionsList(query);
         ThrowsException.isTrue(CollUtil.isEmpty(dbRows), BaseErrorCode.NODATA.getCode(), "商品不存在");
+        List<StoreGoodsDTO> effectiveRows = dbRows;
         if (StoreGoodsEnum.State.LISTED == goodsState) {
-            StoreGoodsDTO parentRow = CollUtil.findOne(dbRows, it -> StoreGoodsEnum.Type.SPU == it.getDataType());
+            // 按商品上架只上架商品级行与可售 SKU 行, 不可售 SKU 行保持平台下架
+            effectiveRows = filterAvailableRows(dbRows);
+            StoreGoodsDTO parentRow = CollUtil.findOne(effectiveRows, it -> StoreGoodsEnum.Type.SPU == it.getDataType());
             ThrowsException.isTrue(parentRow == null, BaseErrorCode.NODATA.getCode(), "商品不存在");
             validateStorePurchased(req.getChannelId());
             // 平台下架/平台门店下架: 父行与本次范围内任一行命中都拒绝, 不留"规格行可上架"的旁路
-            validateBeforeListing(dbRows);
+            validateBeforeListing(effectiveRows);
             validateSellPrice(parentRow.getSellPrice());
-            validateListingPurchasePrice(dbRows, Collections.emptyMap());
+            validateListingPurchasePrice(effectiveRows, Collections.emptyMap());
         }
-        int effectRows = storeGoodsRepository.update(buildStateAlterDto(goodsState), query);
-        notifyAfterStateAlter(goodsState, req.getChannelId(), dbRows, effectRows);
+        int effectRows;
+        if (StoreGoodsEnum.State.LISTED == goodsState) {
+            StoreGoodsQuery effectiveQuery = new StoreGoodsQuery();
+            effectiveQuery.setIdList(effectiveRows.stream().map(StoreGoodsDTO::getId).toList());
+            effectiveQuery.setChannelId(req.getChannelId());
+            effectRows = storeGoodsRepository.update(buildStateAlterDto(goodsState), effectiveQuery);
+        } else {
+            effectRows = storeGoodsRepository.update(buildStateAlterDto(goodsState), query);
+        }
+        notifyAfterStateAlter(goodsState, req.getChannelId(), effectiveRows, effectRows);
     }
 
     /**

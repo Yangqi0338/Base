@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.goods.domain.spu.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuDTO;
+import com.newzkl.platform.base.biz.goods.model.goods.dto.thirdparty.ThirdPartyGoodsSnapshotDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.query.spu.SpuCategoryQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuCategoryReq;
 import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuPurchasePriceUpdateCommand;
@@ -47,6 +48,16 @@ public interface SpuDomain {
      * spu修改
      */
     SpuUpdateRes spuUpdate(SpuDTO spuDTO);
+
+    /**
+     * 同步第三方商品快照
+     *
+     * <p>只覆盖第三方商品字段, 保留平台分类/品牌/采购价/建议销售价等平台专属字段;
+     * SKU 按外部 SKU ID 对齐, 缺失或渠道不可售的 SKU 置不可售且不删除本地行</p>
+     *
+     * @param snapshot 第三方商品快照
+     */
+    void syncThirdPartyGoods(ThirdPartyGoodsSnapshotDTO snapshot);
     /**
      * 商品审批通过
      * @param spuVO 供应商提交的商品
