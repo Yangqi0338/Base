@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.domain.spi;
 
+import com.newzkl.platform.base.biz.goods.model.goods.dto.thirdparty.ThirdPartyGoodsSnapshotDTO;
 import com.newzkl.platform.base.biz.goods.model.pallet.*;
 
 import java.util.List;
@@ -15,20 +16,12 @@ import java.util.List;
 public interface GoodsPalletApi {
 
     /**
-     * 根据商品ID获取商品信息
+     * 根据商品ID获取商品同步快照
      *
      * @param productId 商品ID（第三方货盘的商品ID）
-     * @return 商品详情，如果不存在返回 null
+     * @return 商品同步快照，不存在或查询失败返回 null
      */
-    PalletProductDetail getProductById(String productId);
-
-    /**
-     * 批量获取商品信息
-     *
-     * @param productIds 商品ID列表
-     * @return 商品详情列表，不包含不存在的商品
-     */
-    List<PalletProductDetail> batchGetProducts(List<String> productIds);
+    ThirdPartyGoodsSnapshotDTO getProductById(String productId);
 
     /**
      * 获取类目列表

@@ -79,4 +79,9 @@ public class ApiSkuVO implements Serializable {
      * 外部SkuId
      */
     private String outSkuId;
+
+    /**
+     * 外部 SKU 销售状态 0 不可售 1 可售; 空按可售兼容存量数据
+     */
+    private Integer salesStatus;
 }

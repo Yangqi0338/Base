@@ -57,7 +57,7 @@ class SpuDomainImplSellNumTest {
     @BeforeEach
     void setUp() {
         spuDomain = new SpuDomainImpl(spuRepository, spuCategoryRepository, brandRepository, eventApi,
-                distributionApi, accountBriefApi, materialVideoApi, dictApi);
+                distributionApi, accountBriefApi, materialVideoApi, dictApi, null);
     }
 
     @Test

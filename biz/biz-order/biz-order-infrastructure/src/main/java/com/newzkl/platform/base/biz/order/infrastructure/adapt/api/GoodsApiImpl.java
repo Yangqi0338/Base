@@ -144,6 +144,13 @@ public class GoodsApiImpl implements GoodsApi {
             storeGoods.add(row);
         }
 
+        // 铺货行必须已上架: 平台下架/不可售/下架/待上架行不允许下单
+        Optional<StoreGoodsDetailRpcVO> unlisted = storeGoods.stream()
+                .filter(x -> StoreGoodsEnum.State.LISTED != StoreGoodsEnum.State.getState(x.getGoodsState()))
+                .findFirst();
+        unlisted.ifPresent(orderGoodsInfoVO -> ThrowsException.exception(BaseErrorCode.PARAM.getCode(),
+                "商品未上架,spuId为：" + resolveSpuId(orderGoodsInfoVO)));
+
         // 是否有未上架的商品
         Optional<StoreGoodsDetailRpcVO> first = storeGoods.stream()
                 .filter(x -> x.getSpuState() != SpuEnum.State.SALE).findFirst();

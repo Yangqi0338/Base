@@ -88,7 +88,7 @@ class StoreGoodsDomainImplRandomSelectedTest {
     @DisplayName("一级分类展开为自身与全部下级分类后按集合查询")
     void randomSelectedGoodsPageExpandsCategorySubtree() {
         DistributionRandomQuery query = query(ROOT_CATEGORY_ID);
-        when(goodsApi.categoryIdListWithDescendants(ROOT_CATEGORY_ID)).thenReturn(List.of(1L, 2L, 3L));
+        when(goodsApi.categoryIdListWithDescendants(List.of(ROOT_CATEGORY_ID))).thenReturn(List.of(1L, 2L, 3L));
         when(storeGoodsRepository.randomSelectedGoodsPage(any())).thenReturn(new Page<StoreGoodsDTO>(1, 10));
 
         storeGoodsDomain.randomSelectedGoodsPage(query);
@@ -103,7 +103,7 @@ class StoreGoodsDomainImplRandomSelectedTest {
     @DisplayName("分类无匹配下级时直接返回空页")
     void randomSelectedGoodsPageReturnsEmptyPageWhenCategoryMissing() {
         DistributionRandomQuery query = query(MISSING_CATEGORY_ID);
-        when(goodsApi.categoryIdListWithDescendants(MISSING_CATEGORY_ID)).thenReturn(List.of());
+        when(goodsApi.categoryIdListWithDescendants(List.of(MISSING_CATEGORY_ID))).thenReturn(List.of());
 
         Page<DistributionRandomVO> page = storeGoodsDomain.randomSelectedGoodsPage(query);
 
@@ -131,7 +131,7 @@ class StoreGoodsDomainImplRandomSelectedTest {
         query.setCategoryId(ROOT_CATEGORY_ID);
         query.setPageNo(1);
         query.setPageSize(10);
-        when(goodsApi.categoryIdListWithDescendants(ROOT_CATEGORY_ID)).thenReturn(List.of(1L, 2L, 3L));
+        when(goodsApi.categoryIdListWithDescendants(List.of(ROOT_CATEGORY_ID))).thenReturn(List.of(1L, 2L, 3L));
         when(storeGoodsRepository.page(any())).thenReturn(new Page<StoreGoodsDTO>(1, 10));
         when(goodsApi.spuList(anyList())).thenReturn(List.of());
 
@@ -139,8 +139,7 @@ class StoreGoodsDomainImplRandomSelectedTest {
 
         ArgumentCaptor<StoreGoodsQuery> captor = ArgumentCaptor.forClass(StoreGoodsQuery.class);
         verify(storeGoodsRepository).page(captor.capture());
-        assertEquals(List.of(1L, 2L, 3L), captor.getValue().getSpuCategoryIdList());
-        assertNull(captor.getValue().getCategoryId());
+        assertEquals(List.of(1L, 2L, 3L), captor.getValue().getCategoryIdList());
     }
 
     private DistributionRandomQuery query(Long categoryId) {
