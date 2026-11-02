@@ -174,6 +174,8 @@ public class PurseEnum implements Serializable {
         BLOCKCHAIN_DEDUCT(26, "上链扣费"),
         /** 上链失败返还 */
         BLOCKCHAIN_REFUND(27, "上链失败返还"),
+        /** 区块链账户充值 */
+        BLOCKCHAIN_RECHARGE(28, "区块链账户充值"),
         ;
 
         @EnumValue

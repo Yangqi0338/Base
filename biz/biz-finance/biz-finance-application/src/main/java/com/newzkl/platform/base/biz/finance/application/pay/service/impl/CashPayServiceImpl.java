@@ -146,6 +146,21 @@ public class CashPayServiceImpl implements CashPayService {
                             PurseEnum.AlterType.SUPPLIER_OPERATOR_RECHARGE);
                     accountPurseService.addAmount(supplierRecharge);
                     break;
+                case BLOCK_CHAIN_RECHARGE:
+                    // 2、增加链账户余额 + 变动记录修改
+                    // 通用充值无兜底角色: 按支付单身份解析钱包账户类型; 解析失败阻断动账留对账(错账不可逆, 勿默认 MEMBER)
+                    PurseEnum.User blockChainUser = PurseEnum.User.getByRole(tradeOrder.getIdentity());
+                    if (blockChainUser == null) {
+                        log.error("区块链账户充值身份无法映射钱包账户类型, 阻断动账需对账, tradeNo={}, identity={}",
+                                tradeNo, tradeOrder.getIdentity());
+                        break;
+                    }
+                    AccountPurseAlterRecordReq blockChainRecharge = buildAccountPurseAlterRecord(tradeOrder,
+                            blockChainUser,
+                            PurseEnum.Type.BLOCK_CHAIN,
+                            PurseEnum.AlterType.BLOCKCHAIN_RECHARGE);
+                    accountPurseService.addAmount(blockChainRecharge);
+                    break;
                 case DIVIDEND_BONUS:
                     break;
                 case GOODS_SEAT:

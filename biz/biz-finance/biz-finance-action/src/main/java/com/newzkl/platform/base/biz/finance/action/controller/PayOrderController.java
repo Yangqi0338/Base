@@ -117,6 +117,31 @@ public class PayOrderController {
     }
 
     /**
+     * 充值区块链账户
+     *
+     * <p>通用充值入口, 不做角色专属阈值: 按字典 {@code ORDER_CONFIG} 的单笔充值上下限校验
+     * (单位元, 缺键回退 1~100000), 汇付拉起支付前再复核一次。回调后入钱包
+     * {@code BLOCK_CHAIN} 科目。orderInfo 直接存充值金额字符串</p>
+     *
+     * @param rechargeAmount 充值金额 (元)
+     * @param payType        支付方式 1:微信 2:支付宝 5:微信网页支付
+     * @return 汇付支付结果
+     */
+    @FuncPermission("充值区块链账户")
+    @PostMapping("/blockChainRecharge/{rechargeAmount}/{payType}")
+    @ApiPending
+    public PlatformResult<HuiFuPayRes> blockChainRecharge(@PathVariable("rechargeAmount") BigDecimal rechargeAmount,
+                                                   @PathVariable("payType") PaymentEnum.PayType payType) {
+        Money money = Money.of(rechargeAmount);
+        assertRechargeAmountInRange(EarningsEnum.ConsumeType.BLOCK_CHAIN_RECHARGE, money);
+
+        OrderPayReq orderPayReq = buildOrderPayReq(EarningsEnum.ConsumeType.BLOCK_CHAIN_RECHARGE, money, payType);
+        orderPayReq.setOrderInfo(rechargeAmount.toPlainString());
+        orderPayReq.setGoodsInfo(EarningsEnum.ConsumeType.BLOCK_CHAIN_RECHARGE.getValue());
+        return PlatformResult.success(cashPayService.orderPay(orderPayReq));
+    }
+
+    /**
      * 按字典订单配置校验充值单笔上下限
      *
      * <p>字典读不到时 {@link DictApi#queryOrderConfig()} 已回填默认值 (100 / 10000000 分,

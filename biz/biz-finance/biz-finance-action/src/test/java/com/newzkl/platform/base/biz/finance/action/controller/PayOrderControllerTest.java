@@ -240,6 +240,52 @@ class PayOrderControllerTest {
         verify(accountPurseConfigDomain, never()).defaultChannelConfig();
     }
 
+    @Test
+    @DisplayName("区块链账户充值: 按 BLOCK_CHAIN_RECHARGE 类型组装入参, 不校验渠道字典阈值")
+    void blockChainRechargeShouldBuildRequest() {
+        when(cashPayService.orderPay(any())).thenReturn(new HuiFuPayRes());
+
+        PlatformResult<HuiFuPayRes> result = payOrderController.blockChainRecharge(BigDecimal.valueOf(300), PaymentEnum.PayType.ALIPAY);
+
+        assertTrue(result.isSuccess());
+        OrderPayReq req = captureOrderPayReq();
+        assertEquals(EarningsEnum.ConsumeType.BLOCK_CHAIN_RECHARGE, req.getConsumeType());
+        assertEquals("300", req.getOrderInfo());
+        assertEquals(EarningsEnum.ConsumeType.BLOCK_CHAIN_RECHARGE.getValue(), req.getGoodsInfo());
+        assertEquals(ACCOUNT_ID, req.getAccountId());
+        assertEquals(PaymentEnum.PayType.ALIPAY, req.getPayType());
+        verify(accountPurseConfigDomain, never()).defaultChannelConfig();
+    }
+
+    @Test
+    @DisplayName("区块链账户充值: 超出单笔上下限拒绝, 不拉起支付")
+    void blockChainRechargeShouldRejectAmountOutOfRange() {
+        BusinessException low = assertThrows(BusinessException.class,
+                () -> payOrderController.blockChainRecharge(new BigDecimal("0.5"), PaymentEnum.PayType.WX));
+        BusinessException high = assertThrows(BusinessException.class,
+                () -> payOrderController.blockChainRecharge(new BigDecimal("100001"), PaymentEnum.PayType.WX));
+
+        assertTrue(low.equalsCode(FinanceErrorCode.RECHARGE_AMOUNT_OUT_OF_RANGE));
+        assertTrue(high.equalsCode(FinanceErrorCode.RECHARGE_AMOUNT_OUT_OF_RANGE));
+        verify(cashPayService, never()).orderPay(any());
+    }
+
+    @Test
+    @DisplayName("区块链账户充值: 上下限取字典配置 (1000~50000 分 = 10~500 元), 边界放行")
+    void blockChainRechargeShouldUseConfiguredRange() {
+        orderConfigRef.set(orderConfig(1_000L, 50_000L));
+        when(cashPayService.orderPay(any())).thenReturn(new HuiFuPayRes());
+
+        payOrderController.blockChainRecharge(new BigDecimal("10"), PaymentEnum.PayType.WX);
+        payOrderController.blockChainRecharge(new BigDecimal("500"), PaymentEnum.PayType.WX);
+        assertThrows(BusinessException.class,
+                () -> payOrderController.blockChainRecharge(new BigDecimal("9.99"), PaymentEnum.PayType.WX));
+        assertThrows(BusinessException.class,
+                () -> payOrderController.blockChainRecharge(new BigDecimal("500.01"), PaymentEnum.PayType.WX));
+
+        verify(cashPayService, times(2)).orderPay(any());
+    }
+
     private OrderPayReq captureOrderPayReq() {
         ArgumentCaptor<OrderPayReq> captor = ArgumentCaptor.forClass(OrderPayReq.class);
         verify(cashPayService).orderPay(captor.capture());
