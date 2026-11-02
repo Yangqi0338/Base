@@ -3,10 +3,12 @@ package com.newzkl.platform.base.common.ddd.model.enums.blockchain;
 import cn.hutool.json.JSONString;
 import com.baomidou.mybatisplus.annotation.EnumValue;
 import com.newzkl.platform.base.common.core.model.enums.IEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import com.fasterxml.jackson.annotation.JsonValue;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
+import java.util.List;
 import java.util.stream.Stream;
 
 /**
@@ -35,21 +37,23 @@ public class BlockchainEnum {
 
         /**
          * 商品审核通过
-         * @ext 受区块链配置管控, 开关字段 BlockchainConfigVO.spuAudit
+         * @ext 受区块链配置管控, 开关字段 BlockchainConfigVO.spuAudit; 上链归属仅供应商一条
          */
-        GOODS_AUDIT(1, "商品审核通过", "goods:spu:audit:pass"),
+        GOODS_AUDIT(1, "商品审核通过", "goods:spu:audit:pass", PurseEnum.User.SUPPLIER),
 
         /**
          * 订单支付成功
-         * @ext 受区块链配置管控, 开关字段 BlockchainConfigVO.orderPay
+         * @ext 受区块链配置管控, 开关字段 BlockchainConfigVO.orderPay; 供应商/渠道商/客户各出一条存证
          */
-        ORDER_PAY(2, "订单支付成功", "goodsorder:paysuccess"),
+        ORDER_PAY(2, "订单支付成功", "goodsorder:paysuccess",
+                PurseEnum.User.SUPPLIER, PurseEnum.User.CHANNEL, PurseEnum.User.MEMBER),
 
         /**
          * 物流发货 (供应商提交发货物流信息事件, handler 未落地先预埋: 事件 tag 已定, 处理器待业务实现)
-         * @ext 受区块链配置管控, 开关字段 BlockchainConfigVO.logisticsDelivery
+         * @ext 受区块链配置管控, 开关字段 BlockchainConfigVO.logisticsDelivery; 供应商/渠道商/客户各出一条存证
          */
-        LOGISTICS_DELIVERY(3, "物流发货", "order:delivery");
+        LOGISTICS_DELIVERY(3, "物流发货", "order:delivery",
+                PurseEnum.User.SUPPLIER, PurseEnum.User.CHANNEL, PurseEnum.User.MEMBER);
 
         /**
          * 业务类型码
@@ -69,10 +73,19 @@ public class BlockchainEnum {
          */
         private final String event;
 
-        BizType(int code, String desc, String event) {
+        /**
+         * 上链归属角色 (同一业务单据按角色各出一条存证记录, 归属 accountId 缺失的角色跳过)
+         *
+         * @ext 复用钱包账户口径 PurseEnum.User, 其 code 即存证记录 account_type;
+         *      存证幂等键相应为 bizType+bizNo+account_type 三元组
+         */
+        private final List<PurseEnum.User> chainRoles;
+
+        BizType(int code, String desc, String event, PurseEnum.User... chainRoles) {
             this.code = code;
             this.desc = desc;
             this.event = event;
+            this.chainRoles = List.of(chainRoles);
         }
 
         /**
