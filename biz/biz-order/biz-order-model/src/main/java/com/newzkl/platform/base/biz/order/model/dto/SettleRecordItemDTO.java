@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.order.model.dto;
 import com.newzkl.platform.base.common.core.model.money.Money;
 
 import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
+import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
 import lombok.Data;
 
 /**
@@ -22,7 +23,7 @@ public class SettleRecordItemDTO extends BaseDTO {
 	 *
 	 * @ext 0 商品 / 1 运费 / 2 售后冲正
 	 */
-	private Integer settleSource;
+	private SettleEnum.ItemSource settleSource;
 	/**
 	 * SPU_ID
 	 */
@@ -57,7 +58,4 @@ public class SettleRecordItemDTO extends BaseDTO {
 	 * <p>明细合计恒等于单头 settleMoney</p>
 	 */
 	private Money settleMoney;
-
-	public void init() {
-	}
 }

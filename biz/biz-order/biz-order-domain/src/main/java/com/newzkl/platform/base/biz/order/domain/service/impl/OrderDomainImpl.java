@@ -27,7 +27,6 @@ import com.newzkl.platform.base.common.core.logistics.LogisticsTrack;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
@@ -41,10 +40,10 @@ import com.newzkl.platform.base.common.ddd.model.constant.DeliverErrorCode;
 import com.newzkl.platform.base.common.ddd.model.constant.OrderErrorCode;
 import com.newzkl.platform.base.common.ddd.model.constant.SpuErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
 import com.newzkl.platform.base.common.ddd.model.vo.AccountInfo;
 import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
 import lombok.RequiredArgsConstructor;
@@ -296,12 +295,12 @@ public class OrderDomainImpl implements OrderDomain {
                 if (skuOrderVO.getSupplierId() == null) {
                     skuOrderVO.setSupplierId(order.getSupplierId());
                 }
-                EarningsEnum.SettleType settleOrderType = skuOrderVO.getSettleOrderType();
+                SettleEnum.Type settleOrderType = skuOrderVO.getSettleOrderType();
                 if (settleOrderType == null) {
                     settleOrderType = supplierApi.settleOrderType(skuOrderVO.getSupplierId());
                 }
                 ThrowsException.isTrue(settleOrderType == null, BaseErrorCode.PARAM, "供应商结算配置异常");
-                if (EarningsEnum.SettleType.RECEIVE == settleOrderType) {
+                if (SettleEnum.Type.RECEIVE == settleOrderType) {
                     // 历史/新单该列都可能为 NULL, 只有显式 YES 才视为已结算发送
                     if (CommonEnum.YesOrNo.YES != skuOrderVO.getSettleSendState()) {
                         waitSettlementOrder.add(skuOrderVO);
@@ -342,7 +341,7 @@ public class OrderDomainImpl implements OrderDomain {
         // 2. 结算与分润
         List<Long> waitSettlementOrderId = new ArrayList<>();
         List<SkuOrderDTO> waitSettlementOrder = new ArrayList<>();
-        EarningsEnum.SettleType settleType = null;
+        SettleEnum.Type settleType = null;
         SkuOrderQuery skuOrderQuery = new SkuOrderQuery();
         skuOrderQuery.setSkuOrderNoList(skuOrderNoList);
         List<SkuOrderDTO> skuOrderVOList = orderRepository.skuOrderList(skuOrderQuery).getRecords();
@@ -353,13 +352,13 @@ public class OrderDomainImpl implements OrderDomain {
                 if (skuOrderVO.getSupplierId() == null) {
                     skuOrderVO.setSupplierId(order.getSupplierId());
                 }
-                EarningsEnum.SettleType settleOrderType = skuOrderVO.getSettleOrderType();
+                SettleEnum.Type settleOrderType = skuOrderVO.getSettleOrderType();
                 if (settleOrderType == null) {
                     settleOrderType = supplierApi.settleOrderType(skuOrderVO.getSupplierId());
                 }
                 ThrowsException.isTrue(settleOrderType == null, BaseErrorCode.PARAM, "供应商结算配置异常");
                 settleType = settleOrderType;
-                if (EarningsEnum.SettleType.ORDER_SUCCESS == settleOrderType || EarningsEnum.SettleType.COMPLETE_DELAY == settleOrderType) {
+                if (SettleEnum.Type.ORDER_SUCCESS == settleOrderType || SettleEnum.Type.COMPLETE_DELAY == settleOrderType) {
                     // 历史/新单该列都可能为 NULL, 只有显式 YES 才视为已结算发送
                     if (CommonEnum.YesOrNo.YES != skuOrderVO.getSettleSendState()) {
                         waitSettlementOrder.add(skuOrderVO);
@@ -977,7 +976,7 @@ public class OrderDomainImpl implements OrderDomain {
         }
         for (StoreGoodsDetailRpcVO orderGoodsInfoVO : goodsInfo) {
             Long spuId = resolveSpuId(orderGoodsInfoVO);
-            EarningsEnum.SettleType settleOrderType = supplierApi.settleOrderType(orderGoodsInfoVO.getSupplierId());
+            SettleEnum.Type settleOrderType = supplierApi.settleOrderType(orderGoodsInfoVO.getSupplierId());
             SkuOrderVO skuOrder = buildSkuOrder(orderGoodsInfoVO, orderNo, channelNowServiceFee, settleOrderType, now);
             if (freightFilledSpuId.add(spuId)) {
                 skuOrder.getAmount().setFreightAmount(Optional.ofNullable(goodsFreight.get(spuId)).orElse(Money.ZERO));
@@ -1102,8 +1101,8 @@ public class OrderDomainImpl implements OrderDomain {
     }
 
     private SkuOrderVO buildSkuOrder(StoreGoodsDetailRpcVO orderGoodsInfoVO, String orderNo,
-                                      ChannelNowServiceFeeRes channelNowServiceFee,
-                                      EarningsEnum.SettleType settleOrderType, LocalDateTime time) {
+                                     ChannelNowServiceFeeRes channelNowServiceFee,
+                                     SettleEnum.Type settleOrderType, LocalDateTime time) {
 
         SkuOrderVO skuOrder = new SkuOrderVO();
         skuOrder.setOrderNo(orderNo);

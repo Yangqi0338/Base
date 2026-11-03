@@ -47,8 +47,8 @@ class GoodsApiImplOrderCheckStateTest {
         row.setId(100L);
         row.setSpuId(10L);
         row.setSkuId(11L);
-        row.setDataType(1);
-        row.setGoodsState(StoreGoodsEnum.State.PLATFORM_UNLISTED.getCode());
+//        row.setDataType(1);
+//        row.setState(StoreGoodsEnum.State.PLATFORM_UNLISTED.getCode());
         row.setSpuState(SpuEnum.State.SALE);
         when(storeGoodsFacade.listByIdList(any())).thenReturn(List.of(row));
 

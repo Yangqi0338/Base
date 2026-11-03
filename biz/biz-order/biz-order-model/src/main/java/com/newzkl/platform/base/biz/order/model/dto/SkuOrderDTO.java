@@ -1,18 +1,14 @@
 package com.newzkl.platform.base.biz.order.model.dto;
 
-import cn.hutool.core.util.NumberUtil;
-
 import com.newzkl.platform.base.biz.order.model.vo.OrderAmountVO;
 import com.newzkl.platform.base.biz.order.model.vo.OrderSkuInfo;
 import com.newzkl.platform.base.biz.order.model.vo.OrderSpuInfo;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
-import com.newzkl.platform.base.common.core.model.money.Money;
-import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.newzkl.platform.base.common.ddd.facade.ChannelNowServiceFeeRes;
 import com.newzkl.platform.base.common.ddd.facade.SettlementConfigVO;
 import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum;
 import com.newzkl.platform.base.common.ddd.utils.BizUtil;
 import lombok.Data;
@@ -109,7 +105,7 @@ public class SkuOrderDTO extends BaseDTO {
     /**
      * 结算节点
      */
-    private EarningsEnum.SettleType settleOrderType;
+    private SettleEnum.Type settleOrderType;
     /**
      * 结算发送状态
      */

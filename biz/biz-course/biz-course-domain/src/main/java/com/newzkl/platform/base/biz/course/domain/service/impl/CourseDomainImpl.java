@@ -62,6 +62,7 @@ public class CourseDomainImpl implements CourseDomain {
     private final CourseChapterWatchRecordRepository courseChapterWatchRecordRepository;
     private final CourseChapterWatchRecordDomain courseChapterWatchRecordDomain;
     private final CourseAccountRelationRepository courseAccountRelationRepository;
+    private final LecturerRepository lecturerRepository;
     private final AccountApi accountApi;
     private final OrderPayApi orderPayApi;
 
@@ -123,17 +124,35 @@ public class CourseDomainImpl implements CourseDomain {
 
     @Override
     public IPage<CourseRes> pageQuery(CourseQuery query) {
+        resolveLecturerFilter(query);
         return courseRepository.pageList(query);
     }
 
     @Override
     public IPage<AppCourseRes> appPageQuery(CourseQuery query) {
+        resolveLecturerFilter(query);
         Page<CourseRes> source = courseRepository.pageList(query);
         Page<AppCourseRes> target = new Page<>(source.getCurrent(), source.getSize(), source.getTotal());
         List<AppCourseRes> records = TransferUtils.transfers(source.getRecords(), AppCourseRes::new);
         fillIsPay(records);
         target.setRecords(fillWatchCount(records));
         return target;
+    }
+
+    /**
+     * 解析金牌讲师筛选条件
+     *
+     * <p>课程表无讲师金牌标识, 需先按 {@code lecturer.is_top} 查出讲师主键集合, 再回滤课程;
+     * 跨表条件由 domain 解析, 仓储只接收解析后的 {@code lecturerIds}。金牌码值非法时
+     * 以空集合保持结果为空, 与原 {@code eq(isTop)} 恒不命中的口径一致。</p>
+     *
+     * @param query 课程查询条件
+     */
+    private void resolveLecturerFilter(CourseQuery query) {
+        if (query.getIsTop() == null) {
+            return;
+        }
+        query.setLecturerIds(lecturerRepository.idListByIsTop(query.getIsTop()));
     }
 
     @Override

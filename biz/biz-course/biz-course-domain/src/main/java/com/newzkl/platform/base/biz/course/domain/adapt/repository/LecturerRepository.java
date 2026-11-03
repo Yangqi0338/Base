@@ -47,6 +47,13 @@ public interface LecturerRepository {
     List<LecturerRes> listAllEnabled();
 
     /**
+     * 按金牌标识查讲师主键集合
+     * @param isTop 是否金牌
+     * @return 讲师主键列表, 永远非 null
+     */
+    List<Long> idListByIsTop(CommonEnum.YesOrNo isTop);
+
+    /**
      * 按主体账号ID查讲师
      *
      * @param mainAccountId 主体账号ID

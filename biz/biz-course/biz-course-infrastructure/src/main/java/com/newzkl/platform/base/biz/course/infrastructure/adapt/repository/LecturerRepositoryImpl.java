@@ -57,6 +57,13 @@ public class LecturerRepositoryImpl extends RepositorySupport implements Lecture
     }
 
     @Override
+    public List<Long> idListByIsTop(CommonEnum.YesOrNo isTop) {
+        LecturerQuery query = new LecturerQuery();
+        query.setIsTop(isTop);
+        return listOneField(lecturerDAO, lecturerDAO.getLw(query), LecturerDO::getId);
+    }
+
+    @Override
     public LecturerRes getByMainAccountId(Long mainAccountId) {
         if (mainAccountId == null) {
             return null;

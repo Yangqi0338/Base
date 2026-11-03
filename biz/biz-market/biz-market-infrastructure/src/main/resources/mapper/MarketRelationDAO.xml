@@ -19,26 +19,6 @@
         <result column="expand" jdbcType="LONGVARCHAR" property="expand"/>
     </resultMap>
 
-    <!-- 统计SPU关联的市场数量 (迁移自 new-scm MarketGoodsRelationDAO.xml 的 getSpuRelevancyMarketNum) -->
-    <select id="getSpuRelevancyMarketNum"
-            resultType="com.newzkl.platform.base.common.ddd.facade.SpuRelevancyMarketVO">
-        SELECT
-            a.target_id as spuId,
-            COUNT(DISTINCT a.market_id) as marketNum
-        FROM
-            market_relation a
-        WHERE
-            a.relation_type = 2
-            <if test="spuIdList != null and spuIdList.size() > 0">
-                AND a.target_id IN
-                <foreach collection="spuIdList" item="item" separator="," close=")" open="(">
-                    #{item}
-                </foreach>
-            </if>
-        GROUP BY
-            a.target_id
-    </select>
-
     <!-- 市场商品关系列表 (迁移自 new-scm MarketGoodsRelationDAO.xml 的 queryGoodsRelationList) -->
     <!-- 源侧为裸参数, Base 签名是 @Param("req"), 全部加 req. 前缀 -->
     <select id="queryGoodsRelationList" resultMap="GoodsRelationListResultMap">
@@ -135,59 +115,6 @@
         <if test="req.timeSort == null and req.priceSort == null  and req.profitSort == null">
             order by mgr.create_time desc
         </if>
-    </select>
-
-    <!-- 平台添加市场商品-查询未添加商品 (迁移自 new-scm MarketGoodsRelationDAO.xml 的 platformQueryMarketNotAddGoodsList) -->
-    <select id="platformQueryMarketNotAddGoodsList" resultMap="GoodsRelationListResultMap">
-        select sp.id as goods_id,sp.`name`,sp.img,sp.sell_num as sale_num,mgr.id,sp.state,sp.market_price
-        from spu sp
-        left join market_relation mgr on sp.id = mgr.target_id and mgr.market_id = #{req.marketId} and mgr.relation_type = 2
-        where sp.audit_state = 2
-        <if test="req.goodsName != null">
-            and sp.name like CONCAT('%',#{req.goodsName},'%')
-        </if>
-        order by sp.create_time desc
-    </select>
-
-    <!-- 渠道商市场未选商品列表 (迁移自 new-scm MarketGoodsRelationDAO.xml 的 channelMarketGoodsList) -->
-    <!-- SELECT_GOODS(选品行)消亡: mgrn join 移除, choose 恒 0; mb = MARKET_CHANNEL(1) 行 -->
-    <select id="channelMarketNotSelectedGoodsList"
-            resultType="com.newzkl.platform.base.biz.market.model.vo.relation.GoodsRelationListVO">
-        select mgry.id,
-        mgry.market_id,
-        sp.`name` as goodsName,sp.img as goodsPicture,
-        sp.sale_price,sp.state,sp.unit_price,
-        0 as choose,
-        sp.create_time as time,
-
-        <!-- 排序字段 -->
-        sp.sell_num as sellNum,
-        (sp.unit_price - sp.sale_price) as maxProfit,
-        sp.market_price as marketPrice,
-        sp.sale_price as salePriceBegan,
-        sp.create_time as createTime
-    from market_relation mb
-        inner join market_relation mgry on mb.market_id = mgry.market_id and mgry.relation_type = 2
-        inner join spu sp on mgry.target_id = sp.id
-    where
-        mb.target_id = #{req.accountId}
-        and mb.relation_type = 1
-        and mb.market_id = #{req.marketId}
-        ${req.buildInSQL('marketIdList','mb.market_id')}
-        <if test="req.goodsName != null">
-            and sp.name like CONCAT('%',#{req.goodsName},'%')
-        </if>
-        <if test="req.categoryId != null">
-            and sp.category_id = #{req.categoryId}
-        </if>
-        <if test="req.salePriceL != null and req.salePriceR != null">
-            and (sp.sale_price between #{req.salePriceL} and #{req.salePriceR} or sp.sale_price between
-            #{req.salePriceL} and #{req.salePriceR})
-        </if>
-        ${req.buildBetweenSQL('sp.unit_price','unitPriceL','unitPriceR')}
-        ${req.buildBetweenSQL('(sp.unit_price - sp.sale_price)','maxProfitL','maxProfitR')}
-        ${req.buildBetweenSQL('sp.sell_num','sellNumL','sellNumR')}
-        ${req.sortSQL}
     </select>
 
     <!-- 开放API-渠道商SPU关系列表 (迁移自 new-scm MarketGoodsRelationDAO.xml 的 selectList) -->

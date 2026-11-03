@@ -78,34 +78,6 @@ public class MarketGoodsController {
     }
 
     /**
-     * 平台市场添加商品查询商品列表
-     *
-     * @param req 查询条件
-     * @return 商品列表
-     */
-    @PostMapping("/platformQueryMarketNotAddGoodsList")
-    @ApiPending
-    public PlatformResult<Page<GoodsRelationListVO>> platformQueryMarketNotAddGoodsList(@RequestBody PlatformQueryMarketNotAddGoodsReq req) {
-        req.setAccountId(SecurityUtils.getAccountId());
-        return PlatformResult.success(goodsRelationDomain.platformQueryMarketNotAddGoodsList(req));
-    }
-
-    /**
-     * 渠道商选品查询市场商品
-     *
-     * <p>鉴权说明: 限定仅渠道商可访问, 角色校验由入口 (网关 / 鉴权基建) 统一承担。</p>
-     *
-     * @param req 查询条件
-     * @return 商品列表
-     */
-    @PostMapping("/channelMarketNotSelectedGoodsList")
-    @ApiPending
-    public PlatformResult<Page<GoodsRelationListVO>> channelMarketNotSelectedGoodsList(@RequestBody PlatformQueryMarketNotAddGoodsReq req) {
-        req.setAccountId(SecurityUtils.getAccountId());
-        return PlatformResult.success(goodsRelationDomain.channelMarketNotSelectedGoodsList(req));
-    }
-
-    /**
      * 渠道商查询选品列表
      *
      * @param req 查询条件

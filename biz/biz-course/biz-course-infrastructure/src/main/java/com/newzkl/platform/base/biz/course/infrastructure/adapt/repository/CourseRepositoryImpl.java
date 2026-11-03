@@ -4,24 +4,19 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.course.domain.adapt.repository.CourseRepository;
 import com.newzkl.platform.base.biz.course.infrastructure.convert.CourseUnitConverter;
 import com.newzkl.platform.base.biz.course.infrastructure.dao.CourseDAO;
-import com.newzkl.platform.base.biz.course.infrastructure.dao.LecturerDAO;
 import com.newzkl.platform.base.biz.course.infrastructure.entity.CourseDO;
-import com.newzkl.platform.base.biz.course.infrastructure.entity.LecturerDO;
 import com.newzkl.platform.base.biz.course.model.course.query.CourseQuery;
 import com.newzkl.platform.base.biz.course.model.course.req.CourseDetailReq;
 import com.newzkl.platform.base.biz.course.model.course.req.CourseReq;
 import com.newzkl.platform.base.biz.course.model.course.res.CourseRes;
 import com.newzkl.platform.base.biz.course.model.course.vo.CourseExpandVO;
-import com.newzkl.platform.base.biz.course.model.lecturer.query.LecturerQuery;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
-import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -38,8 +33,6 @@ import java.util.List;
 public class CourseRepositoryImpl extends RepositorySupport implements CourseRepository {
 
     private final CourseDAO courseDAO;
-
-    private final LecturerDAO lecturerDAO;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -83,39 +76,15 @@ public class CourseRepositoryImpl extends RepositorySupport implements CourseRep
 
     @Override
     public Page<CourseRes> pageList(CourseQuery query) {
-        Page<CourseDO> page = courseDAO.selectPage(RepositorySupport.page(query), getLw(query));
+        Page<CourseDO> page = courseDAO.selectPage(RepositorySupport.page(query), courseDAO.getLw(query));
         return TransferUtils.transferPage(page, this::toRes);
-    }
-
-    /**
-     * 构建课程分页查询条件
-     *
-     * @param query 查询条件
-     * @return 查询条件包装
-     */
-    private BaseLambdaQueryWrapper<CourseDO> getLw(CourseQuery query) {
-        if (query.getIsTop() == null) {
-            return courseDAO.getLw(query);
-        }
-        CommonEnum.YesOrNo lecturerIsTop = CommonEnum.YesOrNo.getByCode(query.getIsTop());
-        List<Long> lecturerIds;
-        if (lecturerIsTop == null) {
-            // 非法金牌码值: 原 eq(isTop) 条件恒不命中, 以空集合保持结果为空
-            lecturerIds = Collections.emptyList();
-        } else {
-            LecturerQuery lecturerQuery = new LecturerQuery();
-            lecturerQuery.setIsTop(lecturerIsTop);
-            lecturerIds = listOneField(lecturerDAO, lecturerDAO.getLw(lecturerQuery), LecturerDO::getId);
-        }
-        query.setLecturerIds(lecturerIds);
-        return courseDAO.getLw(query);
     }
 
     @Override
     public List<CourseRes> listByCategoryId(Long categoryId) {
         CourseQuery query = new CourseQuery();
         query.setCategoryId(categoryId);
-        query.setIsEnabled(CommonEnum.YesOrNo.YES.getCode());
+        query.setIsEnabled(CommonEnum.YesOrNo.YES);
         return TransferUtils.transfers(courseDAO.selectList(courseDAO.getLw(query)), this::toRes);
     }
 

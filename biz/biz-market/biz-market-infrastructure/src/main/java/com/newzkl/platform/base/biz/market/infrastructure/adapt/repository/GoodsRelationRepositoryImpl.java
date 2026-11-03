@@ -36,14 +36,6 @@ public class GoodsRelationRepositoryImpl extends RepositorySupport implements Go
     private final MarketRelationDAO marketRelationDAO;
 
     @Override
-    public List<SpuRelevancyMarketVO> getSpuRelevancyMarketNum(List<Long> spuIdList) {
-        if (CollectionUtils.isEmpty(spuIdList)) {
-            return new ArrayList<>();
-        }
-        return marketRelationDAO.getSpuRelevancyMarketNum(spuIdList);
-    }
-
-    @Override
     public List<Long> channelSelectableSpuIds(Long channelId, List<Long> spuIds) {
         if (channelId == null || CollectionUtils.isEmpty(spuIds)) {
             return new ArrayList<>();
@@ -125,16 +117,6 @@ public class GoodsRelationRepositoryImpl extends RepositorySupport implements Go
     @Override
     public Page<GoodsRelationListVO> queryClientBindMarketGoodsRelationList(GoodsListQuery req) {
         return marketRelationDAO.queryClientBindMarketGoodsRelationList(RepositorySupport.page(req), req);
-    }
-
-    @Override
-    public Page<GoodsRelationListVO> platformQueryMarketNotAddGoodsList(PlatformQueryMarketNotAddGoodsReq req) {
-        return marketRelationDAO.platformQueryMarketNotAddGoodsList(RepositorySupport.page(req), req);
-    }
-
-    @Override
-    public Page<GoodsRelationListVO> channelMarketNotSelectedGoodsList(PlatformQueryMarketNotAddGoodsReq req) {
-        return marketRelationDAO.channelMarketNotSelectedGoodsList(RepositorySupport.page(req), req);
     }
 
     @Override

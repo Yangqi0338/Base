@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.order.model.vo;
 
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -42,7 +43,7 @@ public class SettleOrderWaitVO extends BaseRes {
     /**
      * 类型 0 商品 1 运费 2 售后冲正
      */
-    private Integer type;
+    private SettleEnum.ItemSource type;
     /**
      * 订单结算金额 (负额行为负数)
      *

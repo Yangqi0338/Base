@@ -21,9 +21,9 @@ import com.newzkl.platform.base.biz.order.model.vo.DeliverItemVO;
 import com.newzkl.platform.base.biz.order.model.vo.OrderSpuInfo;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -107,7 +107,7 @@ class OrderDomainDeliverSettlementConfigTest {
     void shouldAllowWhenSupplierConfigExists() {
         givenDeliverableOrder();
         givenSkuOrders(skuOrder(SpuEnum.ChannelType.SELECTION, null));
-        when(supplierApi.settleOrderType(SUPPLIER_ID)).thenReturn(EarningsEnum.SettleType.RECEIVE);
+        when(supplierApi.settleOrderType(SUPPLIER_ID)).thenReturn(SettleEnum.Type.RECEIVE);
 
         orderDomain.deliverCreate(deliverCommand());
 
@@ -118,7 +118,7 @@ class OrderDomainDeliverSettlementConfigTest {
     @DisplayName("③ 快照已有结算方式: 不查供应商配置也放行")
     void shouldAllowWithoutSupplierLookupWhenSnapshotExists() {
         givenDeliverableOrder();
-        givenSkuOrders(skuOrder(SpuEnum.ChannelType.SELECTION, EarningsEnum.SettleType.ORDER_SUCCESS));
+        givenSkuOrders(skuOrder(SpuEnum.ChannelType.SELECTION, SettleEnum.Type.ORDER_SUCCESS));
 
         orderDomain.deliverCreate(deliverCommand());
 
@@ -170,7 +170,7 @@ class OrderDomainDeliverSettlementConfigTest {
      * @param settleOrderType 结算方式快照, 可空
      * @return SKU 订单
      */
-    private SkuOrderDTO skuOrder(SpuEnum.ChannelType channelType, EarningsEnum.SettleType settleOrderType) {
+    private SkuOrderDTO skuOrder(SpuEnum.ChannelType channelType, SettleEnum.Type settleOrderType) {
         OrderSpuInfo spuInfo = new OrderSpuInfo();
         spuInfo.setChannelType(channelType);
         SkuOrderDTO skuOrder = new SkuOrderDTO();

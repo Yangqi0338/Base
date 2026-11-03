@@ -2,7 +2,7 @@ package com.newzkl.platform.base.biz.order.model.res;
 
 
 import com.newzkl.platform.base.biz.order.model.dto.SkuOrderDTO;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 
@@ -28,5 +28,5 @@ public class CompleteSkuOrderRes {
     /**
      * 结算类型
      */
-    private EarningsEnum.SettleType settleType;
+    private SettleEnum.Type settleType;
 }

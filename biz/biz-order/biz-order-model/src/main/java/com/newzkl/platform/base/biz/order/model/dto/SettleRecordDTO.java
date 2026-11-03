@@ -64,14 +64,10 @@ public class SettleRecordDTO extends BaseDTO {
 	private SettleEnum.RecordType recordType;
 	/**
 	 * 原结算单ID
-	 *
-	 * <p>仅反向结算单使用: 指向被冲正的原结算单</p>
 	 */
 	private Long reverseOfRecordId;
 	/**
 	 * 是否已结算
-	 *
-	 * @ext NO 未结算 (可追加重算) / YES 已结算 (不得再追加)
 	 */
 	private CommonEnum.YesOrNo settled;
 }

@@ -2,7 +2,6 @@ package com.newzkl.platform.base.biz.order.infrastructure.entity;
 
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.newzkl.platform.base.biz.order.model.vo.OrderSpuInfo;
 import com.newzkl.platform.base.common.core.model.money.Money;
 
@@ -12,15 +11,13 @@ import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import com.newzkl.platform.base.common.core.mybatis.handler.IEnumCommaListTypeHandler;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessCode;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import org.dromara.autotable.annotation.ColumnType;
 import org.dromara.autotable.annotation.Index;
-import org.dromara.autotable.annotation.mysql.MysqlTypeConstant;
 import org.dromara.mpe.autofill.annotation.JsonSerializable;
 
 import java.time.LocalDateTime;
@@ -170,7 +167,7 @@ public class SkuOrderDO extends BaseDO {
     /**
      * 结算节点
      */
-    private EarningsEnum.SettleType settleOrderType;
+    private SettleEnum.Type settleOrderType;
     /**
      * 结算发送状态
      */

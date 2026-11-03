@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.order.model.dto;
 
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
+import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
 import lombok.Data;
 
 /**
@@ -56,7 +57,7 @@ public class SettleOrderItem extends BaseDTO {
      *
      * @ext 0 商品 / 1 运费 / 2 售后冲正
      */
-    private Integer itemSource;
+    private SettleEnum.ItemSource itemSource;
     /**
      * 件数
      */

@@ -5,6 +5,7 @@ import com.newzkl.platform.base.biz.order.domain.service.SettleDomain;
 import com.newzkl.platform.base.biz.order.model.req.SettleTypeListReq;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleRecordItemQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleRecordQuery;
+import com.newzkl.platform.base.biz.order.model.res.SettleRecordRes;
 import com.newzkl.platform.base.biz.order.model.vo.*;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 
@@ -42,11 +43,11 @@ public class SettleController {
      * @return
      */
     @PostMapping("settleRecordPage")
-    public PlatformResult<Page<SettleRecordVO>> settlePage(@RequestBody SettleRecordQuery settleRecordQuery) {
+    public PlatformResult<Page<SettleRecordRes>> settlePage(@RequestBody SettleRecordQuery settleRecordQuery) {
         if(AccountEnum.Identity.SUPPLIER == SecurityUtils.getIdentity()){
             settleRecordQuery.setSupplierId(SecurityUtils.getAccountId());
         }
-        Page<SettleRecordVO> settleRecordVOPageInfo = settleDomain.settleRecordVOList(settleRecordQuery);
+        Page<SettleRecordRes> settleRecordVOPageInfo = settleDomain.settleRecordVOList(settleRecordQuery);
         return PlatformResult.success(settleRecordVOPageInfo);
     }
     /**
@@ -76,7 +77,7 @@ public class SettleController {
 
         // 供应商仅可查归属自己的结算单; 其余身份一律按越权处理, 回空列表不报错
         if (!platformIdentity) {
-            SettleRecordVO settleRecord = AccountEnum.Identity.SUPPLIER == identity
+            SettleRecordRes settleRecord = AccountEnum.Identity.SUPPLIER == identity
                     ? settleDomain.settleRecordVO(settleTypeListReq.getSettleRecordId()) : null;
             boolean ownRecord = settleRecord != null && SecurityUtils.getAccountId() != null
                     && SecurityUtils.getAccountId().equals(settleRecord.getSupplierId());
@@ -94,7 +95,7 @@ public class SettleController {
      * @return
      */
     @PostMapping("settleRecordVO")
-    public PlatformResult<SettleRecordVO> settleRecordVO(@RequestBody IdCommand idObj) {
+    public PlatformResult<SettleRecordRes> settleRecordVO(@RequestBody IdCommand idObj) {
         return PlatformResult.success(settleDomain.settleRecordVO(idObj.getId()));
     }
 }

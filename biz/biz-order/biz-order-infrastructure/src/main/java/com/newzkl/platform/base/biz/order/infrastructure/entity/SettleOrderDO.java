@@ -7,6 +7,7 @@ import com.newzkl.platform.base.common.core.model.money.Money;
 
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.dromara.autotable.annotation.Index;
@@ -57,8 +58,6 @@ public class SettleOrderDO extends BaseDO {
     private Long orderId;
     /**
      * 下单时间快照
-     *
-     * <p>建行时从 {@code order.create_time} 回填, 出参 createOrderTime 直读本列, 免 join。</p>
      */
     private LocalDateTime createOrderTime;
     /**
@@ -99,7 +98,7 @@ public class SettleOrderDO extends BaseDO {
      * @ext 0 正向待结算 / 1 售后反向
      */
     @Index
-    private Integer settleScene;
+    private SettleEnum.Scene settleScene;
     /**
      * 反向关联键
      *
@@ -112,32 +111,24 @@ public class SettleOrderDO extends BaseDO {
      *
      * <p>0 订单完成即结 / 1 收货即结 / 2 订单完成后N天 (取订单快照, 空则读供应商配置)</p>
      */
-    private Integer settleType;
+    private SettleEnum.Type settleType;
     /**
      * 最后驱动节点
      *
      * @ext 0 下单 / 1 支付 / 2 发货 / 3 收货 / 4 完成 / 5 取消 / 6 售后
      */
-    private Integer triggerNode;
+    private SettleEnum.Node triggerNode;
     /**
      * 是否已结算
-     *
-     * <p>二态: NO 未结算 / YES 已结算。容器自发货节点才建, 而取消订单只能在发货前操作,
-     * 故本表无撤销态; 存量旧值 2 (原已撤销) 由回刷 SQL 置为逻辑删除。</p>
      */
     @Index
-    @OldColumnName("settle_state")
     private CommonEnum.YesOrNo settled;
     /**
      * 结算时间
-     *
-     * <p>已结算时记录结算时刻</p>
      */
     private LocalDateTime settleTime;
     /**
      * 结算单ID
-     *
-     * <p>已结算后回填所属 settle_record</p>
      */
     @Index
     private Long settleRecordId;

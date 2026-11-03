@@ -10,7 +10,6 @@ import com.newzkl.platform.base.biz.order.model.req.query.SettleOrderQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleRecordItemQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleRecordQuery;
 import com.newzkl.platform.base.biz.order.model.vo.SettleOrderWaitVO;
-import com.newzkl.platform.base.biz.order.model.vo.SettleRecordVO;
 import com.newzkl.platform.base.common.ddd.facade.SettlementConfigVO;
 import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
 
@@ -33,7 +32,7 @@ public interface SettleRepository {
      * @param settleRecordId 结算单ID
      * @return 结算单; 无则 null
      */
-    SettleRecordVO settleRecordVO(Long settleRecordId);
+    SettleRecordDTO settleRecordVO(Long settleRecordId);
 
     /**
      * 按供应商 + 归属日期 + 类型查结算单 (一天一供应商一单)
@@ -46,21 +45,12 @@ public interface SettleRepository {
     SettleRecordDTO settleRecordBySupplierAndDate(Long supplierId, LocalDate settleDate, SettleEnum.RecordType recordType);
 
     /**
-     * 按归属日期 + 类型查全部结算单 (job 结算昨日用)
-     *
-     * @param settleDate 归属结算日
-     * @param recordType 结算单类型
-     * @return 结算单列表, 无则空列表
-     */
-    List<SettleRecordDTO> settleRecordListByDate(LocalDate settleDate, SettleEnum.RecordType recordType);
-
-    /**
      * 结算单分页
      *
      * @param query 查询条件
      * @return 结算单分页
      */
-    Page<SettleRecordVO> settleRecordVOList(SettleRecordQuery query);
+    Page<SettleRecordDTO> settleRecordVOList(SettleRecordQuery query);
 
     /**
      * 结算单明细分页

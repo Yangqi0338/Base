@@ -116,9 +116,8 @@ public class OrderPayRepositoryImpl extends RepositorySupport implements OrderPa
         PaymentQuery query = new PaymentQuery();
         query.setExactOrderNo(orderNo);
         query.setOrderByIdDesc(true);
-        // 同一订单可多次拉起支付, 这里取最新一条; selectOne 会在多行时直接抛 TooManyResults
-        java.util.List<PaymentDO> paymentList = paymentDAO.selectList(paymentDAO.getLw(query));
-        PaymentDO payment = paymentList == null || paymentList.isEmpty() ? null : paymentList.get(0);
+        // 同一订单可多次拉起支付, 这里取最新一条: 基类 getOne 内部按 limit 1 取首行, 不会像 selectOne 在多行时抛 TooManyResults
+        PaymentDO payment = getOne(paymentDAO, paymentDAO.getLw(query));
         if (payment == null) {
             return null;
         }

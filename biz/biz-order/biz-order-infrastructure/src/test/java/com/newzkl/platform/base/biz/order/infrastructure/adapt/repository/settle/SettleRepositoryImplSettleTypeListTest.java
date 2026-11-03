@@ -200,7 +200,7 @@ class SettleRepositoryImplSettleTypeListTest {
     private SettleOrderItem item(Long id, Integer itemSource, Long goodsAmount, Long freightAmount, Long refundAmount) {
         SettleOrderItem item = new SettleOrderItem();
         item.setId(id);
-        item.setItemSource(itemSource);
+//        item.setItemSource(itemSource);
         item.setSpuId(8001L);
         item.setSkuId(9001L);
         if (goodsAmount != null) {

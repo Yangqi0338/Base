@@ -108,9 +108,9 @@ public class SettleTaskJobHandler {
      */
     private SettleOrderQuery dueQuery(LocalDate today) {
         SettleOrderQuery query = new SettleOrderQuery();
-        query.setSettledList(List.of(CommonEnum.YesOrNo.NO));
+        query.setSettled(CommonEnum.YesOrNo.NO);
         if (!SecurityContextHolder.isDev()) {
-            query.setSettleDateEnd(today);
+            query.setSettleDates(new LocalDate[]{null, today});
         }
         return query;
     }

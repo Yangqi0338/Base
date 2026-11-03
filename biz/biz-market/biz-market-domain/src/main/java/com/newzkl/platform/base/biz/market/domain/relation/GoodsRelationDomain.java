@@ -30,16 +30,6 @@ public interface GoodsRelationDomain {
     List<Long> saveGoodsRelation(SaveGoodsRelationReq req);
 
     /**
-     * 商品关联的市场数量
-     */
-    List<SpuRelevancyMarketVO> getSpuRelevancyMarketNum(List<Long> spuIdList);
-
-    /**
-     * 分页查询商品关系列表
-     */
-    Page<MarketGoodsRelationDTO> queryGoodsRelationPage(GoodsRelationQuery query);
-
-    /**
      * 不分页查询商品关系列表
      */
     List<MarketGoodsRelationDTO> queryGoodsRelationListByDTO(GoodsRelationQuery query);
@@ -58,16 +48,6 @@ public interface GoodsRelationDomain {
      * 查询客户绑定市场商品关系列表
      */
     Page<GoodsRelationListVO> queryClientBindMarketGoodsRelationList(GoodsListQuery req);
-
-    /**
-     * 平台市场添加商品查询商品列表
-     */
-    Page<GoodsRelationListVO> platformQueryMarketNotAddGoodsList(PlatformQueryMarketNotAddGoodsReq req);
-
-    /**
-     * 渠道商选品查询市场商品
-     */
-    Page<GoodsRelationListVO> channelMarketNotSelectedGoodsList(PlatformQueryMarketNotAddGoodsReq req);
 
     /**
      * 渠道商取消选品

@@ -5,8 +5,10 @@ import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.MarketRepository;
 import com.newzkl.platform.base.biz.market.domain.market.MarketDomain;
-import com.newzkl.platform.base.biz.market.model.dto.market.MarketBindDTO;
+import com.newzkl.platform.base.biz.market.model.assembler.market.MarketAssembler;
+import com.newzkl.platform.base.biz.market.model.dto.market.MarketChannelRelationDTO;
 import com.newzkl.platform.base.biz.market.model.dto.market.MarketDTO;
+import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsRelationQuery;
 import com.newzkl.platform.base.biz.market.model.query.market.AppBindMarketGoodsQuery;
 import com.newzkl.platform.base.biz.market.model.query.market.MarketQuery;
 import com.newzkl.platform.base.biz.market.model.req.market.BindMarketListReq;
@@ -16,13 +18,13 @@ import com.newzkl.platform.base.biz.market.model.req.market.UpdateMarketDataReq;
 import com.newzkl.platform.base.biz.market.model.vo.market.*;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.GoodsSalesSummary;
 import com.newzkl.platform.base.common.ddd.facade.MarketRpcVO;
 import com.newzkl.platform.base.common.ddd.facade.SkuOrderMessageVO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.GoodsRelationEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.market.MarketEnum;
 import com.newzkl.platform.base.common.ddd.spi.GoodsSalesProvider;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +34,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -45,6 +49,9 @@ public class MarketDomainImpl implements MarketDomain {
 
     private final MarketRepository marketRepository;
 
+    /** 市场 DTO → 对外视图装配器 */
+    private final MarketAssembler marketAssembler;
+
     /** 商品销量提供方(公共反向扩展点): 未装配时跳过销量回填 */
     private final ObjectProvider<GoodsSalesProvider> goodsSalesProvider;
 
@@ -55,7 +62,7 @@ public class MarketDomainImpl implements MarketDomain {
 
     @Override
     public Page<MarketRes> queryMarketList(MarketQuery query) {
-        Page<MarketRes> page = marketRepository.queryMarketList(query);
+        Page<MarketRes> page = TransferUtils.transferPage(marketRepository.queryMarketList(query), marketAssembler::req2VO);
         fillSellAmount(page.getRecords());
         return page;
     }
@@ -107,7 +114,9 @@ public class MarketDomainImpl implements MarketDomain {
 
     @Override
     public MarketRes queryMarket(Long marketId) {
-        return marketRepository.queryMarket(marketId);
+        MarketDTO market = marketRepository.queryMarket(marketId);
+        ThrowsException.isNull(market, BaseErrorCode.NODATA, "市场不存在");
+        return TransferUtils.transfer(market, marketAssembler::req2VO);
     }
 
     @Override
@@ -124,19 +133,18 @@ public class MarketDomainImpl implements MarketDomain {
      * 渠道商绑定市场, 新建绑定关系时累加市场 sub_bind_num
      */
     private Long bindMarket(ClientBindMarketReq req) {
-        MarketBindDTO exist = marketRepository.queryAccountIsBindMarket(req);
-        MarketBindDTO marketBindDTO = TransferUtils.transfer(req, MarketBindDTO::new);
-        marketBindDTO.setState(CommonEnum.YesOrNo.YES);
+        MarketChannelRelationDTO exist = marketRepository.queryAccountIsBindMarket(req);
+        MarketChannelRelationDTO marketChannelRelationDTO = TransferUtils.transfer(req, MarketChannelRelationDTO::new);
+        marketChannelRelationDTO.setState(CommonEnum.YesOrNo.YES);
         if (exist == null) {
-            marketBindDTO.setCreateTime(LocalDateTime.now());
-            marketRepository.createMarketBind(marketBindDTO);
+            marketRepository.createMarketBind(marketChannelRelationDTO);
             marketRepository.alterMarketData(UpdateMarketDataReq.buildUpdateMarketDataReq(
                     req.getMarketId(), MarketEnum.NumType.SUB_BIND_NUM, 1));
         } else {
-            marketBindDTO.setId(exist.getId());
-            marketRepository.updateMarketBind(marketBindDTO);
+            marketChannelRelationDTO.setId(exist.getId());
+            marketRepository.updateMarketBind(marketChannelRelationDTO);
         }
-        return marketBindDTO.getId();
+        return marketChannelRelationDTO.getId();
     }
 
     @Override
@@ -149,7 +157,7 @@ public class MarketDomainImpl implements MarketDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deBindMarket(Long id, Long operatorId) {
-        MarketBindDTO bind = marketRepository.queryMarketBind(id);
+        MarketChannelRelationDTO bind = marketRepository.queryMarketBind(id);
         ThrowsException.isNull(bind, BaseErrorCode.NODATA, "市场绑定记录不存在");
         ThrowsException.isFalse(Objects.equals(bind.getUserId(), operatorId), BaseErrorCode.NO_AUTH);
         if (CommonEnum.YesOrNo.NO == bind.getState()) {
@@ -160,15 +168,105 @@ public class MarketDomainImpl implements MarketDomain {
                 bind.getMarketId(), MarketEnum.NumType.SUB_BIND_NUM, -1));
     }
 
+    /**
+     * 渠道商绑定市场列表: 绑定关系与市场两张表分别取数后在此组装
+     *
+     * @param req 查询入参(绑定账号 + 市场名称/分类过滤 + 排序)
+     * @return 绑定市场视图, 视图主键为绑定关系主键
+     */
     @Override
     public List<BindMarketVO> queryBindMarket(BindMarketListReq req) {
-        return marketRepository.queryBindMarket(req);
+        if (req.getBindAccountId() == null) {
+            return Collections.emptyList();
+        }
+        GoodsRelationQuery bindQuery = new GoodsRelationQuery();
+        bindQuery.setTargetId(req.getBindAccountId());
+        bindQuery.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_CHANNEL);
+        // 按绑定账号查询无排序, 复用 getLw 口径时关闭默认 id 排序
+        bindQuery.setIdSortEnabled(false);
+        Map<Long, Long> marketIdToBindId = marketRepository.bindList(bindQuery).stream()
+                .collect(Collectors.toMap(MarketChannelRelationDTO::getMarketId, MarketChannelRelationDTO::getId, (first, second) -> first));
+        if (marketIdToBindId.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        MarketQuery marketQuery = new MarketQuery();
+        marketQuery.resetQueryList();
+        marketQuery.setIdList(CollUtil.newArrayList(marketIdToBindId.keySet()));
+        marketQuery.setMarketName(req.getMarketName());
+        marketQuery.setCategoryId(req.getCategoryId());
+        return marketRepository.queryMarketList(marketQuery).getRecords().stream()
+                .sorted(bindMarketComparator(req))
+                .map(market -> toBindMarketVO(marketIdToBindId.get(market.getId()), market))
+                .collect(Collectors.toList());
     }
 
+    /**
+     * 绑定市场排序: 时间优先于数量, 1 降序 2 升序, 均未传按创建时间降序
+     *
+     * @param req 查询入参
+     * @return 市场比较器
+     */
+    private Comparator<MarketDTO> bindMarketComparator(BindMarketListReq req) {
+        if (req.getTimeSort() != null) {
+            return req.getTimeSort() == 1
+                    ? Comparator.comparing(MarketDTO::getCreateTime, Comparator.nullsLast(Comparator.reverseOrder()))
+                    : Comparator.comparing(MarketDTO::getCreateTime, Comparator.nullsLast(Comparator.naturalOrder()));
+        }
+        if (req.getNumSort() != null) {
+            return req.getNumSort() == 1
+                    ? Comparator.comparingInt((MarketDTO m) -> m.getGoodsNum() == null ? 0 : m.getGoodsNum()).reversed()
+                    : Comparator.comparingInt((MarketDTO m) -> m.getGoodsNum() == null ? 0 : m.getGoodsNum());
+        }
+        return Comparator.comparing(MarketDTO::getCreateTime, Comparator.nullsLast(Comparator.reverseOrder()));
+    }
+
+    /**
+     * 绑定市场视图组装: 主键取绑定关系 id, 展示字段取市场
+     *
+     * @param bindId 绑定关系主键
+     * @param market 市场
+     * @return 绑定市场视图
+     */
+    private BindMarketVO toBindMarketVO(Long bindId, MarketDTO market) {
+        BindMarketVO vo = new BindMarketVO();
+        vo.setId(bindId);
+        vo.setMarketId(market.getId());
+        vo.setMarketName(market.getMarketName());
+        vo.setMarketLogo(market.getMarketLogo());
+        vo.setMarketDesc(market.getMarketDesc());
+        vo.setGoodsNum(market.getGoodsNum());
+        vo.setSubBindNum(market.getSubBindNum());
+        vo.setMarketType(market.getMarketType() == null ? null : market.getMarketType().getCode());
+        return vo;
+    }
+
+    /**
+     * 市场已绑用户列表
+     *
+     * @param req 查询入参(市场 id + 可选用户范围)
+     * @return 市场用户视图, 按绑定关系 id 降序
+     */
     @Override
     public List<MarketUserVO> queryMarketUser(MarketUserReq req) {
-        return marketRepository.queryMarketUser(req);
+        if (req.getMarketId() == null) {
+            return Collections.emptyList();
+        }
+        GoodsRelationQuery query = new GoodsRelationQuery();
+        query.setMarketId(req.getMarketId());
+        query.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_CHANNEL);
+        query.setGoodsIdList(req.getUserIds());
+        return marketRepository.bindList(query).stream().map(bind -> {
+            MarketUserVO vo = new MarketUserVO();
+            vo.setId(bind.getId());
+            vo.setClientId(bind.getUserId());
+            vo.setUserName(bind.getUserName());
+            vo.setBindTime(bind.getCreateTime());
+            return vo;
+        }).collect(Collectors.toList());
     }
+
+
 
     @Override
     public void alterMarketData(UpdateMarketDataReq req) {

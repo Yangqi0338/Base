@@ -22,11 +22,6 @@ import java.util.List;
 public interface GoodsRelationRepository {
 
     /**
-     * 商品关联的市场数量
-     */
-    List<SpuRelevancyMarketVO> getSpuRelevancyMarketNum(List<Long> spuIdList);
-
-    /**
      * 分页查询商品关系列表
      */
     Page<MarketGoodsRelationDTO> queryGoodsRelationPage(GoodsRelationQuery query);
@@ -47,10 +42,6 @@ public interface GoodsRelationRepository {
     Page<GoodsRelationListVO> queryGoodsRelationList(GoodsListQuery req);
 
     Page<GoodsRelationListVO> queryClientBindMarketGoodsRelationList(GoodsListQuery req);
-
-    Page<GoodsRelationListVO> platformQueryMarketNotAddGoodsList(PlatformQueryMarketNotAddGoodsReq req);
-
-    Page<GoodsRelationListVO> channelMarketNotSelectedGoodsList(PlatformQueryMarketNotAddGoodsReq req);
 
     Page<ApiChannelSpuRelationVO> channelSpuRelationList(GoodsListQuery query);
 

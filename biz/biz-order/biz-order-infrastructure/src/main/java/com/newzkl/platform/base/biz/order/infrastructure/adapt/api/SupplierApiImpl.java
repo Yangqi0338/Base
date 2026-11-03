@@ -11,7 +11,7 @@ import com.newzkl.platform.base.biz.order.model.support.api.ReceiveAddressOutVO;
 import com.newzkl.platform.base.biz.order.model.support.api.SupplierRefundVO;
 import com.newzkl.platform.base.common.ddd.facade.SettlementConfigOutVO;
 import com.newzkl.platform.base.common.ddd.facade.SupplierOutVO;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
 import lombok.extern.slf4j.Slf4j;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import org.springframework.stereotype.Service;
@@ -49,7 +49,7 @@ public class SupplierApiImpl implements SupplierApi {
     }
 
     @Override
-    public EarningsEnum.SettleType settleOrderType(Long supplierId) {
+    public SettleEnum.Type settleOrderType(Long supplierId) {
         SettlementConfigOutVO settlementConfigOutVO = CollUtil.getFirst(settlementConfigBatch(CollUtil.newArrayList(supplierId)));
         return settlementConfigOutVO == null || settlementConfigOutVO.getConfig() == null
                 ? null : settlementConfigOutVO.getConfig().getOrderType();

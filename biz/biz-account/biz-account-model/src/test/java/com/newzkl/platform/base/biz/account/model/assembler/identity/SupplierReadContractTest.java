@@ -17,7 +17,7 @@ import com.newzkl.platform.base.common.core.model.money.MoneyJsonSerializer;
 import com.newzkl.platform.base.common.ddd.facade.SettlementConfigVO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.SupplierEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -79,7 +79,7 @@ class SupplierReadContractTest {
         vo.setShouldPromisePayAmount(Money.of("5000"));
         vo.setInTime(LocalDateTime.of(2026, 10, 1, 10, 0));
         SettlementConfigVO periodSetConfig = new SettlementConfigVO();
-        periodSetConfig.setOrderType(EarningsEnum.SettleType.RECEIVE);
+        periodSetConfig.setOrderType(SettleEnum.Type.RECEIVE);
         vo.setPeriodSetConfig(periodSetConfig);
 
         SupplierRes res = assembler.vo2Res(vo);

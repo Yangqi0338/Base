@@ -31,7 +31,6 @@ import com.newzkl.platform.base.common.ddd.facade.*;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.constant.OrderErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
@@ -111,14 +110,10 @@ public class OrderServiceImpl implements OrderService {
             command.setSettleType(completeSkuOrderRes.getSettleType());
             List<SettleOrderItemCommand> items = new ArrayList<>();
             for (SkuOrderDTO skuOrder : waitSettlementOrder) {
-                SettleOrderItemCommand item = new SettleOrderItemCommand();
-                item.setSupplierId(skuOrder.getSupplierId());
+                SettleOrderItemCommand item = TransferUtils.transfer(skuOrder, SettleOrderItemCommand.class);
                 item.setSkuOrderId(skuOrder.getId());
-                item.setSkuOrderNo(skuOrder.getSkuOrderNo());
-                item.setSpuId(skuOrder.getSpuId());
-                item.setSkuId(skuOrder.getSkuId());
                 item.setSkuCount(skuOrder.getCount());
-                item.setItemSource(SettleEnum.ItemSource.GOODS.getCode());
+                item.setItemSource(SettleEnum.ItemSource.GOODS);
                 if (skuOrder.getAmount() != null) {
                     item.setGoodsAmount(skuOrder.getAmount().getSupplierAmount());
                     item.setSettleMoney(skuOrder.getAmount().getSupplierAmount());
@@ -169,7 +164,7 @@ public class OrderServiceImpl implements OrderService {
             SettleOrderItemCommand freightItem = new SettleOrderItemCommand();
             freightItem.setSupplierId(head.getSupplierId());
             freightItem.setSpuId(head.getSpuId());
-            freightItem.setItemSource(SettleEnum.ItemSource.FREIGHT.getCode());
+            freightItem.setItemSource(SettleEnum.ItemSource.FREIGHT);
             freightItem.setSkuCount(group.size());
             freightItem.setFreightAmount(freight);
             freightItem.setSettleMoney(freight);
@@ -210,7 +205,7 @@ public class OrderServiceImpl implements OrderService {
      * @return 节点入参
      */
     private SettleOrderNodeCommand buildSettleNodeCommand(String orderNo, List<SkuOrderVO> skuOrderList,
-                                                          SettleEnum.Node node, EarningsEnum.SettleType settleType) {
+                                                          SettleEnum.Node node, SettleEnum.Type settleType) {
         SettleOrderNodeCommand command = new SettleOrderNodeCommand();
         command.setOrderNo(orderNo);
         command.setSupplierId(skuOrderList.get(0).getSupplierId());
@@ -237,7 +232,7 @@ public class OrderServiceImpl implements OrderService {
             item.setSpuId(skuOrder.getSpuId());
             item.setSkuId(skuOrder.getSkuId());
             item.setSkuCount(skuOrder.getCount());
-            item.setItemSource(SettleEnum.ItemSource.GOODS.getCode());
+            item.setItemSource(SettleEnum.ItemSource.GOODS);
             OrderAmountVO amount = skuOrder.getAmount();
             if (amount != null) {
                 item.setGoodsAmount(amount.getSupplierAmount());

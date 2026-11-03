@@ -19,7 +19,7 @@ import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.ChannelNowServiceFeeRes;
 import com.newzkl.platform.base.common.ddd.facade.StoreGoodsDetailRpcVO;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -240,7 +240,7 @@ class OrderSupplierAmountTest {
      */
     private OrderCreateRes createOrder(OrderGoodsCheckV2Res data) {
         when(channelApi.queryNowServiceFee(anyLong())).thenReturn(new ChannelNowServiceFeeRes(CHANNEL_ID, 5.0));
-        when(supplierApi.settleOrderType(any())).thenReturn(EarningsEnum.SettleType.RECEIVE);
+        when(supplierApi.settleOrderType(any())).thenReturn(SettleEnum.Type.RECEIVE);
         when(freightDomain.calculateFreight(any())).thenReturn(Money.of(FREIGHT_CENT));
         when(goodsApi.batchQueryStoreInfo(anyList())).thenReturn(Collections.emptyList());
 

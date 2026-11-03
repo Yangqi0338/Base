@@ -1,11 +1,13 @@
 package com.newzkl.platform.base.biz.order.domain.config;
 
+import com.newzkl.platform.base.common.ddd.model.properties.AuthProperties;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -36,7 +38,11 @@ public class SettleCycleProperties {
      * 计划结算时刻 = 到期时刻 + 本时长, 故小时/分钟级配置能在当天验证结算时刻推算。
      * 未配置、留空、0 或格式非法时走真实账期推算 —— 生产留空即恢复。</p>
      */
-    private String overridePeriod;
+    public static String overridePeriod;
+
+    public void setOverridePeriod(String overridePeriod) {
+        SettleCycleProperties.overridePeriod = overridePeriod;
+    }
 
     /**
      * 解析覆盖时长
@@ -45,7 +51,7 @@ public class SettleCycleProperties {
      *
      * @return 覆盖时长; 未配置 / 为 0 / 非法时 null
      */
-    public Duration overrideDuration() {
+    public static Duration overrideDuration() {
         if (overridePeriod == null || overridePeriod.isBlank()) {
             return null;
         }

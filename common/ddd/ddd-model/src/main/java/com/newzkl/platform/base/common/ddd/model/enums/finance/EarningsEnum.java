@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonValue;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.enums.IEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
@@ -116,7 +117,7 @@ public class EarningsEnum implements Serializable {
     @Getter
     public enum EarningType {
         /** 商品渠道商分润 */
-        GOODS_CHANNEL(ConsumeType.GOODS, Type.CHANNEL, PurseEnum.User.CHANNEL, "商品渠道商分润"),
+        GOODS_CHANNEL(ConsumeType.GOODS, EarningsEnum.Type.CHANNEL, PurseEnum.User.CHANNEL, "商品渠道商分润"),
         ;
 
         private final ConsumeType consumeType;
@@ -159,44 +160,9 @@ public class EarningsEnum implements Serializable {
     }
 
     /**
-     * 供应商结算节点类型
-     *
-     * @author KC
-     */
-    @Getter
-    @AllArgsConstructor
-    public enum SettleType {
-        /** 订单完成即结算 */
-        ORDER_SUCCESS(0, "订单完成"),
-        /** 收货完成即结算 */
-        RECEIVE(1, "收货完成"),
-        /** 订单完成后 N 天结算, N 取 periodSetConfig.orderTypeDay */
-        COMPLETE_DELAY(2, "订单完成后N天结算"),
-        ;
-
-        @JsonValue
-        @EnumValue
-        private final Integer code;
-        private final String value;
-
-        /**
-         * 根据编码获取枚举
-         *
-         * @param code 编码
-         * @return 匹配的枚举, 未匹配返回 null
-         */
-        public static SettleType getByCode(Integer code) {
-            return Stream.of(SettleType.values())
-                    .filter(it -> it.getCode().equals(code))
-                    .findFirst()
-                    .orElse(null);
-        }
-    }
-
-    /**
      * 结算周期类型
      *
-     * <p>与 {@link SettleType} 同口径: {@code code} 同时用于 JSON 序列化 ({@code @JsonValue})
+     * <p>与 {@link SettleEnum.Type} 同口径: {@code code} 同时用于 JSON 序列化 ({@code @JsonValue})
      * 与 MyBatis-Plus 枚举落库 ({@code @EnumValue})，避免出参变成枚举名/ordinal。</p>
      */
     @Getter

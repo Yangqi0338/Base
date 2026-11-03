@@ -35,31 +35,18 @@ public class GoodsRelationQuery extends PageQuery {
      */
     private Long categoryId;
     /**
-     * 商品id集合
+     * 目标 id集合
      */
-    private List<Long> goodsIdList;
+    private List<Long> targetIdList;
     public void setGoodsId(Long goodsId){
-        goodsIdList = doWrapperList(goodsIdList, goodsId);
+        targetIdList = doWrapperList(targetIdList, goodsId);
     }
-
-    /**
-     * 设置目标id (单值)
-     *
-     * @param targetId 目标id
-     */
     public void setTargetId(Long targetId) {
-        this.goodsIdList = doWrapperList(this.goodsIdList, targetId);
+        this.targetIdList = doWrapperList(this.targetIdList, targetId);
     }
-
-    /**
-     * 设置目标id集合
-     *
-     * @param targetIdList 目标id集合
-     */
-    public void setTargetIdList(List<Long> targetIdList) {
-        this.goodsIdList = targetIdList;
+    public void setGoodsIdList(List<Long> goodsIdList) {
+        this.targetIdList = goodsIdList;
     }
-
     /**
      * 是否追加 id 排序
      */
@@ -70,10 +57,6 @@ public class GoodsRelationQuery extends PageQuery {
      */
     private GoodsRelationEnum.GoodsRelation relationType;
 
-    /**
-     * 商品上下架状态 : 2 上架 3 下架
-     */
-    private String spuState;
     /**
      * 时间排序 1 升序 2 降序
      */

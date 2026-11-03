@@ -2,17 +2,12 @@ package com.newzkl.platform.base.biz.market.domain.relation.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.collection.CollectionUtil;
-import cn.hutool.core.util.NumberUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.FinanceApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.GoodsApi;
-import com.newzkl.platform.base.biz.market.domain.adapt.repository.GoodsRelationRepository;
-import com.newzkl.platform.base.biz.market.domain.adapt.repository.MarketRepository;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.StoreGoodsApi;
-import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.BusinessException;
-import com.newzkl.platform.base.common.ddd.model.constant.SpuErrorCode;
-import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
+import com.newzkl.platform.base.biz.market.domain.adapt.repository.GoodsRelationRepository;
+import com.newzkl.platform.base.biz.market.domain.market.MarketDomain;
 import com.newzkl.platform.base.biz.market.domain.relation.GoodsRelationDomain;
 import com.newzkl.platform.base.biz.market.model.dto.relation.ChannelSelectionScopeDTO;
 import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsDistributionDTO;
@@ -26,27 +21,21 @@ import com.newzkl.platform.base.biz.market.model.req.relation.SaveGoodsRelationR
 import com.newzkl.platform.base.biz.market.model.vo.market.BindMarketVO;
 import com.newzkl.platform.base.biz.market.model.vo.relation.GoodsRelationListVO;
 import com.newzkl.platform.base.biz.market.model.vo.relation.MarketRelationExpand;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.ApiChannelSpuRelationVO;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
-import com.newzkl.platform.base.common.ddd.facade.SpuQuery;
 import com.newzkl.platform.base.common.ddd.facade.SpuRelevancyMarketVO;
-import com.newzkl.platform.base.common.ddd.model.enums.goods.GoodsRelationEnum;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
-import com.newzkl.platform.base.common.core.model.money.Money;
-import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
-import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
+import com.newzkl.platform.base.common.ddd.model.constant.SpuErrorCode;
+import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.GoodsRelationEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -62,20 +51,10 @@ import java.util.stream.Collectors;
 public class GoodsRelationDomainImpl implements GoodsRelationDomain {
 
     private final GoodsRelationRepository goodsRelationRepository;
-    private final MarketRepository marketRepository;
+    private final MarketDomain marketDomain;
     private final StoreGoodsApi storeGoodsApi;
     private final FinanceApi financeApi;
     private final GoodsApi goodsApi;
-
-    /**
-     * 升序排序方向字面量
-     */
-    private static final String ASC_SORT_MODE = "ASC";
-
-    /**
-     * 降序排序方向字面量
-     */
-    private static final String DESC_SORT_MODE = "DESC";
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -108,18 +87,8 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
     }
 
     @Override
-    public Page<MarketGoodsRelationDTO> queryGoodsRelationPage(GoodsRelationQuery query) {
-        return goodsRelationRepository.queryGoodsRelationPage(query);
-    }
-
-    @Override
     public List<MarketGoodsRelationDTO> queryGoodsRelationListByDTO(GoodsRelationQuery query) {
         return goodsRelationRepository.queryGoodsRelationListByDTO(query);
-    }
-
-    @Override
-    public List<SpuRelevancyMarketVO> getSpuRelevancyMarketNum(List<Long> spuIdList) {
-        return goodsRelationRepository.getSpuRelevancyMarketNum(spuIdList);
     }
 
     @Override
@@ -130,52 +99,42 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
     /**
      * 渠道商选品候选列表
      *
-     * @param req 选品查询入参(分页 + 名称 + 分类 + 价格区间 + 市场 + 排序方案码)
+     * @param query 选品查询入参(分页 + 名称 + 分类 + 价格区间 + 市场 + 排序方案码)
      * @return 选品候选分页
      */
     @Override
-    public Page<GoodsRelationListVO> channelQuerySelectGoodsList(MarketGoodsQuery req) {
+    public Page<GoodsRelationListVO> channelQuerySelectGoodsList(MarketGoodsQuery query) {
         Long channelId = SecurityUtils.getAccountId();
 
         // 1. 查询渠道商配置
         ChannelEnum.PalletScope palletScope = financeApi.getPalletScope(channelId);
-
-        SpuQuery spuQuery = new SpuQuery().reset(req);
-        spuQuery.setName(req.getGoodsName());
-        // 排序: 前端只传方案码, 方向由方案码决定(见 resolveSortMode)
-        spuQuery.setSortField(req.getSortField());
-        List<String> sortMode = resolveSortMode(req);
-        if (CollUtil.isNotEmpty(sortMode)) {
-            spuQuery.setSortMode(sortMode);
-        }
-        // 筛选: 平台分类 + 销售价区间(入参单位为元, SPU 查询按分比较)
-        if (req.getCategoryId() != null) {
-            spuQuery.setCategoryId(req.getCategoryId());
-        }
-        if (req.getSalePriceL() != null) {
-            spuQuery.setSalePriceStart(Money.of(BigDecimal.valueOf(req.getSalePriceL())));
-        }
-        if (req.getSalePriceR() != null) {
-            spuQuery.setSalePriceEnd(Money.of(BigDecimal.valueOf(req.getSalePriceR())));
-        }
         if (ChannelEnum.PalletScope.BIND_MARKET == palletScope) {
             // 绑定的市场商品：查询绑定了什么市场，市场有什么商品，将并集的 spu id 传入 spu facade
-            List<MarketGoodsRelationDTO> relationList = queryBindMarketGoods(req, channelId);
+            List<MarketGoodsRelationDTO> relationList = queryBindMarketGoods(query, channelId);
             List<Long> allSpuIds = relationList.stream().map(MarketGoodsRelationDTO::getGoodsId).distinct().toList();
             if (CollUtil.isEmpty(allSpuIds)) {
                 // 空候选 = 空范围: 不回落到"全平台", 也不进 spuPage
                 log.debug("[market][selection] 绑定市场候选集为空, 返回空分页: channelId={}", channelId);
-                return emptyPage(req);
+                return emptyPage(query);
             }
-            spuQuery.setIdList(allSpuIds);
+            query.setGoodIds(allSpuIds);
         }
 
         // 全平台商品：通过 facade 获取全部 spu 数据(BIND_MARKET 时由 idList 收敛为绑定市场商品)
-        Page<GoodsRelationListVO> spuPage = queryAllPlatformGoods(spuQuery);
+        Page<ApiSpuVO> spuPage = goodsApi.spuSalePage(query);
 
+        // 转换为 GoodsRelationListVO
+        Page<GoodsRelationListVO> page = TransferUtils.transferPage(spuPage, (spu) -> {
+            GoodsRelationListVO vo = TransferUtils.transfer(spu, GoodsRelationListVO.class);
+            vo.setGoodsId(spu.getId());
+            vo.setGoodsName(spu.getName());
+            vo.setGoodsPicture(spu.getImg());
+            vo.setState(spu.getState());
+            return vo;
+        });
         // 批量回填选品标记
-        fillChoose(spuPage.getRecords(), channelId);
-        return spuPage;
+        fillChoose(page.getRecords(), channelId);
+        return page;
     }
 
     /**
@@ -193,59 +152,6 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
     }
 
     /**
-     * 解析排序方向
-     *
-     * @param req 查询入参
-     * @return 与 {@code sortField} 按下标对应的方向列表; 无排序字段且未显式传方向时返回 null
-     */
-    private List<String> resolveSortMode(MarketGoodsQuery req) {
-        if (CollUtil.isNotEmpty(req.getSortMode())) {
-            return req.getSortMode();
-        }
-        if (CollUtil.isEmpty(req.getSortField())) {
-            return null;
-        }
-        return req.getSortField().stream().map(this::defaultSortMode).toList();
-    }
-
-    /**
-     * 单个排序方案码的默认方向
-     *
-     * @param sortCode 排序方案码(数字字符串)
-     * @return {@code ASC} / {@code DESC}
-     */
-    private String defaultSortMode(String sortCode) {
-        if (!NumberUtil.isNumber(sortCode)) {
-            return DESC_SORT_MODE;
-        }
-        return SpuQuery.SpuSortType.SUPPLIER_PRICE.getCode().equals(NumberUtil.parseInt(sortCode))
-                ? ASC_SORT_MODE
-                : DESC_SORT_MODE;
-    }
-
-    /**
-     * 全平台商品：通过 facade 获取全部 spu 数据
-     *
-     * <p>查询条件由调用方构建(含 palletScope 范围收敛), 此处仅追加在售状态过滤</p>
-     *
-     * @param spuQuery SPU 查询条件
-     */
-    private Page<GoodsRelationListVO> queryAllPlatformGoods(SpuQuery spuQuery) {
-        spuQuery.setState(SpuEnum.State.SALE);
-        Page<ApiSpuVO> spuPage = goodsApi.spuPage(spuQuery);
-
-        // 转换为 GoodsRelationListVO
-        return TransferUtils.transferPage(spuPage, (spu)-> {
-            GoodsRelationListVO vo = TransferUtils.transfer(spu, GoodsRelationListVO.class);
-            vo.setGoodsId(spu.getId());
-            vo.setGoodsName(spu.getName());
-            vo.setGoodsPicture(spu.getImg());
-            vo.setState(spu.getState());
-            return vo;
-        });
-    }
-
-    /**
      * 取渠道商已绑市场下的商品关系全集
      *
      * @param req       选品查询入参(仅取 marketId)
@@ -256,7 +162,7 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
         // 1. 查询渠道商绑定的市场
         BindMarketListReq bindReq = new BindMarketListReq();
         bindReq.setBindAccountId(channelId);
-        List<BindMarketVO> bindMarkets = marketRepository.queryBindMarket(bindReq);
+        List<BindMarketVO> bindMarkets = marketDomain.queryBindMarket(bindReq);
 
         if (CollUtil.isEmpty(bindMarkets)) {
             return new ArrayList<>();
@@ -300,16 +206,6 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
     @Override
     public Page<GoodsRelationListVO> queryClientBindMarketGoodsRelationList(GoodsListQuery req) {
         return goodsRelationRepository.queryClientBindMarketGoodsRelationList(req);
-    }
-
-    @Override
-    public Page<GoodsRelationListVO> platformQueryMarketNotAddGoodsList(PlatformQueryMarketNotAddGoodsReq req) {
-        return goodsRelationRepository.platformQueryMarketNotAddGoodsList(req);
-    }
-
-    @Override
-    public Page<GoodsRelationListVO> channelMarketNotSelectedGoodsList(PlatformQueryMarketNotAddGoodsReq req) {
-        return goodsRelationRepository.channelMarketNotSelectedGoodsList(req);
     }
 
     @Override
@@ -386,7 +282,7 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
         if (scope.getPalletScope() == ChannelEnum.PalletScope.BIND_MARKET) {
             BindMarketListReq bindReq = new BindMarketListReq();
             bindReq.setBindAccountId(channelId);
-            List<Long> boundMarketIds = marketRepository.queryBindMarket(bindReq).stream()
+            List<Long> boundMarketIds = marketDomain.queryBindMarket(bindReq).stream()
                     .map(BindMarketVO::getMarketId)
                     .filter(Objects::nonNull)
                     .toList();

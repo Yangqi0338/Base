@@ -2,8 +2,6 @@ package com.newzkl.platform.base.biz.order.infrastructure.adapt.repository.settl
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.SupplierApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.SettleRepository;
@@ -22,7 +20,7 @@ import com.newzkl.platform.base.biz.order.model.req.query.SettleOrderQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleRecordItemQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SettleRecordQuery;
 import com.newzkl.platform.base.biz.order.model.vo.SettleOrderWaitVO;
-import com.newzkl.platform.base.biz.order.model.vo.SettleRecordVO;
+import com.newzkl.platform.base.biz.order.model.res.SettleRecordRes;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
@@ -61,33 +59,24 @@ public class SettleRepositoryImpl extends RepositorySupport implements SettleRep
     // ==================== settle_record ====================
 
     @Override
-    public SettleRecordVO settleRecordVO(Long settleRecordId) {
+    public SettleRecordDTO settleRecordVO(Long settleRecordId) {
         SettleRecordDO settleRecordDO = settleRecordDAO.selectById(settleRecordId);
-        return settleRecordDO == null ? null : TransferUtils.transfer(settleRecordDO, SettleRecordVO.class);
-    }
-
-    @Override
-    public SettleRecordDTO settleRecordBySupplierAndDate(Long supplierId, LocalDate settleDate, SettleEnum.RecordType recordType) {
-        SettleRecordDO settleRecordDO = settleRecordDAO.selectOne(new LambdaQueryWrapper<SettleRecordDO>()
-                .eq(SettleRecordDO::getSupplierId, supplierId)
-                .eq(SettleRecordDO::getSettleDate, settleDate)
-                .eq(SettleRecordDO::getRecordType, recordType)
-                .last("limit 1"), false);
         return settleRecordDO == null ? null : TransferUtils.transfer(settleRecordDO, SettleRecordDTO.class);
     }
 
     @Override
-    public List<SettleRecordDTO> settleRecordListByDate(LocalDate settleDate, SettleEnum.RecordType recordType) {
-        List<SettleRecordDO> list = settleRecordDAO.selectList(new LambdaQueryWrapper<SettleRecordDO>()
-                .eq(SettleRecordDO::getSettleDate, settleDate)
-                .eq(recordType != null, SettleRecordDO::getRecordType, recordType));
-        return TransferUtils.transfers(list, SettleRecordDTO.class);
+    public SettleRecordDTO settleRecordBySupplierAndDate(Long supplierId, LocalDate settleDate, SettleEnum.RecordType recordType) {
+        SettleRecordQuery query = new SettleRecordQuery();
+        query.setSupplierId(supplierId);
+        query.setSettleDate(settleDate);
+        query.setRecordType(recordType);
+        return TransferUtils.transfer(getOne(settleRecordDAO, settleRecordDAO.getLw(query)), SettleRecordDTO.class);
     }
 
     @Override
-    public Page<SettleRecordVO> settleRecordVOList(SettleRecordQuery query) {
+    public Page<SettleRecordDTO> settleRecordVOList(SettleRecordQuery query) {
         Page<SettleRecordDO> page = settleRecordDAO.selectPage(RepositorySupport.page(query), settleRecordDAO.getLw(query));
-        return TransferUtils.transferPage(page, SettleRecordVO.class);
+        return TransferUtils.transferPage(page, SettleRecordDTO.class);
     }
 
     @Override
@@ -109,11 +98,12 @@ public class SettleRepositoryImpl extends RepositorySupport implements SettleRep
         if (settleRecordId == null) {
             return 0;
         }
+        SettleRecordQuery query = new SettleRecordQuery();
+        query.setId(settleRecordId);
+        query.setSettled(CommonEnum.YesOrNo.NO);
         // CAS: 仅未结算单可标记, 命中 0 行说明并发下已被他人结算, 调用方不得再打款/发消息;
         // 命中即把 settle_time 由"计划结算时刻"覆盖为实际结算时刻
-        return settleRecordDAO.update(null, new LambdaUpdateWrapper<SettleRecordDO>()
-                .eq(SettleRecordDO::getId, settleRecordId)
-                .eq(SettleRecordDO::getSettled, CommonEnum.YesOrNo.NO)
+        return settleRecordDAO.update(null, settleRecordDAO.getLw(query).toUpdate()
                 .set(SettleRecordDO::getSettled, CommonEnum.YesOrNo.YES)
                 .set(SettleRecordDO::getSettleTime, settleTime));
     }
@@ -128,19 +118,15 @@ public class SettleRepositoryImpl extends RepositorySupport implements SettleRep
         if (settleRecordId == null) {
             return;
         }
-        settleRecordItemDAO.delete(new LambdaQueryWrapper<SettleRecordItemDO>()
-                .eq(SettleRecordItemDO::getSettleRecordId, settleRecordId));
+        SettleRecordItemQuery query = new SettleRecordItemQuery();
+        query.setSettleRecordId(settleRecordId);
+        settleRecordItemDAO.delete(settleRecordItemDAO.getLw(query));
     }
 
     @Override
     public void settleRecordItemSaveBatch(List<SettleRecordItemDTO> settleRecordItemList) {
         if (ObjectUtil.isEmpty(settleRecordItemList)) {
             return;
-        }
-        for (SettleRecordItemDTO item : settleRecordItemList) {
-            if (item.getId() == null) {
-                item.setId(SnowflakeGenerator.getSnowflakeId());
-            }
         }
         settleRecordItemDAO.insert(TransferUtils.transfers(settleRecordItemList, SettleRecordItemDO.class));
     }
@@ -149,8 +135,8 @@ public class SettleRepositoryImpl extends RepositorySupport implements SettleRep
 
     @Override
     public SettleOrder settleOrderBySupplierSpu(String orderNo, Long supplierId, Long spuId, SettleEnum.Scene scene, Long reverseRef) {
-        SettleOrderDO settleOrderDO = settleOrderDAO.selectOne(
-                settleOrderDAO.getLwBySupplierSpu(orderNo, supplierId, spuId, scene.getCode(), reverseRef).last("limit 1"), false);
+        SettleOrderDO settleOrderDO = getOne(settleOrderDAO,
+                settleOrderDAO.getLwBySupplierSpu(orderNo, supplierId, spuId, scene.getCode(), reverseRef));
         if (settleOrderDO != null) {
             return TransferUtils.transfer(settleOrderDO, SettleOrder.class);
         }
@@ -158,9 +144,9 @@ public class SettleRepositoryImpl extends RepositorySupport implements SettleRep
             return null;
         }
         // 新旧双模: 精确 SPU 行不存在时复用该订单该供应商的存量旧行 (spu_id 为空), 避免重复建一行
-        SettleOrderDO legacy = settleOrderDAO.selectOne(
-                settleOrderDAO.getLwBySupplierSpu(orderNo, supplierId, null, scene.getCode(), reverseRef).last("limit 1"), false);
-        return legacy == null ? null : TransferUtils.transfer(legacy, SettleOrder.class);
+        SettleOrderDO legacy = getOne(settleOrderDAO,
+                settleOrderDAO.getLwBySupplierSpu(orderNo, supplierId, null, scene.getCode(), reverseRef));
+        return TransferUtils.transfer(legacy, SettleOrder.class);
     }
 
     @Override
@@ -170,17 +156,18 @@ public class SettleRepositoryImpl extends RepositorySupport implements SettleRep
 
     @Override
     public List<SettleOrder> settleOrderListBySupplierDate(Long supplierId, LocalDate settleDate, SettleEnum.Scene scene) {
-        List<SettleOrderDO> list = settleOrderDAO.selectList(new LambdaQueryWrapper<SettleOrderDO>()
-                .eq(SettleOrderDO::getSupplierId, supplierId)
-                .eq(SettleOrderDO::getSettleDate, settleDate)
-                .eq(SettleOrderDO::getSettleScene, scene.getCode()));
-        return TransferUtils.transfers(list, SettleOrder.class);
+        SettleOrderQuery query = new SettleOrderQuery();
+        query.setSupplierId(supplierId);
+        query.setSettleDate(settleDate);
+        query.setSettleScene(scene);
+        return TransferUtils.transfers(settleOrderDAO.selectList(settleOrderDAO.getLw(query)), SettleOrder.class);
     }
 
     @Override
     public List<SettleOrder> settleOrderListByOrderNo(String orderNo) {
-        return TransferUtils.transfers(settleOrderDAO.selectList(new LambdaQueryWrapper<SettleOrderDO>()
-                .eq(SettleOrderDO::getOrderNo, orderNo)), SettleOrder.class);
+        SettleOrderQuery query = new SettleOrderQuery();
+        query.setOrderNo(orderNo);
+        return TransferUtils.transfers(settleOrderDAO.selectList(settleOrderDAO.getLw(query)), SettleOrder.class);
     }
 
     @Override
@@ -200,8 +187,9 @@ public class SettleRepositoryImpl extends RepositorySupport implements SettleRep
         if (settleOrderId == null) {
             return 0;
         }
-        return settleOrderDAO.update(null, new LambdaUpdateWrapper<SettleOrderDO>()
-                .eq(SettleOrderDO::getId, settleOrderId)
+        SettleOrderQuery query = new SettleOrderQuery();
+        query.setId(settleOrderId);
+        return settleOrderDAO.update(null, settleOrderDAO.getLw(query).toUpdate()
                 .set(SettleOrderDO::getSettleDate, settleDate)
                 .set(SettleOrderDO::getSettleType, settleType)
                 .set(SettleOrderDO::getTriggerNode, triggerNode));
@@ -212,10 +200,11 @@ public class SettleRepositoryImpl extends RepositorySupport implements SettleRep
         if (ObjectUtil.isEmpty(settleOrderIdList)) {
             return 0;
         }
+        SettleOrderQuery query = new SettleOrderQuery();
+        query.setIdList(settleOrderIdList);
+        query.setSettled(CommonEnum.YesOrNo.NO);
         // CAS: 仅未结算行可标记, 命中 0 行说明并发下已被他人结算
-        return settleOrderDAO.update(null, new LambdaUpdateWrapper<SettleOrderDO>()
-                .in(SettleOrderDO::getId, settleOrderIdList)
-                .eq(SettleOrderDO::getSettled, CommonEnum.YesOrNo.NO)
+        return settleOrderDAO.update(null, settleOrderDAO.getLw(query).toUpdate()
                 .set(SettleOrderDO::getSettled, CommonEnum.YesOrNo.YES)
                 .set(SettleOrderDO::getSettleRecordId, settleRecordId)
                 .set(SettleOrderDO::getSettleTime, settleTime));
@@ -226,8 +215,9 @@ public class SettleRepositoryImpl extends RepositorySupport implements SettleRep
         if (ObjectUtil.isEmpty(settleOrderIdList) || settleRecordId == null) {
             return 0;
         }
-        return settleOrderDAO.update(null, new LambdaUpdateWrapper<SettleOrderDO>()
-                .in(SettleOrderDO::getId, settleOrderIdList)
+        SettleOrderQuery query = new SettleOrderQuery();
+        query.setIdList(settleOrderIdList);
+        return settleOrderDAO.update(null, settleOrderDAO.getLw(query).toUpdate()
                 .set(SettleOrderDO::getSettleRecordId, settleRecordId));
     }
 
@@ -268,8 +258,9 @@ public class SettleRepositoryImpl extends RepositorySupport implements SettleRep
 
     @Override
     public List<SettleOrderItem> settleOrderItemListByOrderSku(String orderNo, Long skuId) {
-        List<SettleOrderDO> orderDOList = settleOrderDAO.selectList(new LambdaQueryWrapper<SettleOrderDO>()
-                .eq(SettleOrderDO::getOrderNo, orderNo));
+        SettleOrderQuery query = new SettleOrderQuery();
+        query.setOrderNo(orderNo);
+        List<SettleOrderDO> orderDOList = settleOrderDAO.selectList(settleOrderDAO.getLw(query));
         List<SettleOrderItem> result = new ArrayList<>();
         for (SettleOrderDO orderDO : orderDOList) {
             if (orderDO.getSettleOrderItem() == null) {
@@ -294,8 +285,8 @@ public class SettleRepositoryImpl extends RepositorySupport implements SettleRep
         query.setSettleRecordId(req.getSettleRecordId());
         List<SettleOrder> settleOrderList = settleOrderList(query);
         // 单头的结算时间: 未结算的单是"计划结算时刻", 供明细行在结算前也能展示结算时间
-        SettleRecordVO settleRecord = settleRecordVO(req.getSettleRecordId());
-        LocalDateTime planSettleTime = settleRecord == null ? null : settleRecord.getSettleTime();
+        SettleRecordDO settleRecordDO = settleRecordDAO.selectById(req.getSettleRecordId());
+        LocalDateTime planSettleTime = settleRecordDO == null ? null : settleRecordDO.getSettleTime();
 
         List<SettleOrderWaitVO> result = new ArrayList<>();
         for (SettleOrder settleOrder : settleOrderList) {
@@ -373,7 +364,7 @@ public class SettleRepositoryImpl extends RepositorySupport implements SettleRep
         List<SettleOrderItem> remain = new ArrayList<>(orderDO.getSettleOrderItem());
         int before = remain.size();
         remain.removeIf(item -> skuId.equals(item.getSkuId())
-                && SettleEnum.ItemSource.GOODS.codeEquals(item.getItemSource()));
+                && SettleEnum.ItemSource.GOODS == item.getItemSource());
         if (before == remain.size()) {
             return 0;
         }
@@ -390,7 +381,7 @@ public class SettleRepositoryImpl extends RepositorySupport implements SettleRep
         }
         List<SettleOrderItem> remain = new ArrayList<>(orderDO.getSettleOrderItem());
         int before = remain.size();
-        remain.removeIf(item -> itemSource.codeEquals(item.getItemSource())
+        remain.removeIf(item -> itemSource == item.getItemSource()
                 && (refundId == null || refundId.equals(item.getRefundId()))
                 && (skuId == null || skuId.equals(item.getSkuId())));
         if (before == remain.size()) {

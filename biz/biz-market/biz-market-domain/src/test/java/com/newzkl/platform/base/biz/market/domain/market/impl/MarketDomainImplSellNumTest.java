@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.market.domain.market.impl;
 
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.MarketRepository;
+import com.newzkl.platform.base.biz.market.model.assembler.market.MarketAssemblerImpl;
 import com.newzkl.platform.base.biz.market.model.req.market.UpdateMarketDataReq;
 import com.newzkl.platform.base.common.ddd.facade.SkuOrderMessageVO;
 import com.newzkl.platform.base.common.ddd.model.enums.market.MarketEnum;
@@ -39,7 +40,7 @@ class MarketDomainImplSellNumTest {
     void setUp() {
         marketRepository = mock(MarketRepository.class);
         ObjectProvider<GoodsSalesProvider> provider = mock(ObjectProvider.class);
-        marketDomain = new MarketDomainImpl(marketRepository, provider);
+        marketDomain = new MarketDomainImpl(marketRepository, new MarketAssemblerImpl(), provider);
     }
 
     @Test

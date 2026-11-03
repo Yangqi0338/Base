@@ -1,6 +1,8 @@
 package com.newzkl.platform.base.biz.order.model.req.query;
 
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
 import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
 import com.newzkl.platform.base.common.ddd.model.query.PageQuery;
 import lombok.Data;
@@ -24,8 +26,10 @@ public class SettleRecordQuery extends BizPageQuery {
     private LocalDate settleDate;
     /**
      * 结算单类型
-     *
-     * @ext 0 正常结算单 / 1 反向结算单
      */
-    private Integer recordType;
+    private SettleEnum.RecordType recordType;
+    /**
+     * 是否已结算
+     */
+    private CommonEnum.YesOrNo settled;
 }

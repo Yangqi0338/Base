@@ -5,13 +5,11 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.infrastructure.entity.MarketRelationDO;
 import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsRelationQuery;
 import com.newzkl.platform.base.biz.market.model.query.relation.GoodsListQuery;
-import com.newzkl.platform.base.biz.market.model.req.relation.PlatformQueryMarketNotAddGoodsReq;
 import com.newzkl.platform.base.biz.market.model.vo.market.BindMarketGoodsRes;
 import com.newzkl.platform.base.biz.market.model.query.market.AppBindMarketGoodsQuery;
 import com.newzkl.platform.base.biz.market.model.vo.relation.GoodsRelationListVO;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.ddd.facade.ApiChannelSpuRelationVO;
-import com.newzkl.platform.base.common.ddd.facade.SpuRelevancyMarketVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.springframework.stereotype.Repository;
@@ -28,13 +26,6 @@ import java.util.List;
 public interface MarketRelationDAO extends BaseMapper<MarketRelationDO> {
 
     /**
-     * 统计SPU关联的市场数量
-     * @param spuIdList SPU ID列表
-     * @return key: 商品ID, value: 关联的市场数量
-     */
-    List<SpuRelevancyMarketVO> getSpuRelevancyMarketNum(@Param("spuIdList") List<Long> spuIdList);
-
-    /**
      * 绑定市场商品分页
      */
     Page<BindMarketGoodsRes> queryMarketGoods(Page<?> page, @Param("query") AppBindMarketGoodsQuery query);
@@ -42,15 +33,6 @@ public interface MarketRelationDAO extends BaseMapper<MarketRelationDO> {
     Page<GoodsRelationListVO> queryGoodsRelationList(Page<?> page, @Param("req") GoodsListQuery req);
 
     Page<GoodsRelationListVO> queryClientBindMarketGoodsRelationList(Page<?> page, @Param("req") GoodsListQuery req);
-
-    /**
-     * 平台添加市场商品 查询商品
-     * @param req
-     * @return
-     */
-    Page<GoodsRelationListVO> platformQueryMarketNotAddGoodsList(Page<?> page, @Param("req") PlatformQueryMarketNotAddGoodsReq req);
-
-    Page<GoodsRelationListVO> channelMarketNotSelectedGoodsList(Page<?> page, @Param("req") PlatformQueryMarketNotAddGoodsReq req);
 
     Page<ApiChannelSpuRelationVO> channelSpuRelationList(Page<?> page, @Param("req") GoodsListQuery req);
 
@@ -72,7 +54,7 @@ public interface MarketRelationDAO extends BaseMapper<MarketRelationDO> {
      */
     default BaseLambdaQueryWrapper<MarketRelationDO> getLw(GoodsRelationQuery query) {
         BaseLambdaQueryWrapper<MarketRelationDO> wrapper = new BaseLambdaQueryWrapper<>(MarketRelationDO.class);
-        wrapper.notEmptyIn(MarketRelationDO::getTargetId, query.getGoodsIdList());
+        wrapper.notEmptyIn(MarketRelationDO::getTargetId, query.getTargetIdList());
         wrapper.notEmptyIn(MarketRelationDO::getMarketId, query.getMarketIdList());
         wrapper.notEmptyEq(MarketRelationDO::getRelationType, query.getRelationType());
         if (Boolean.FALSE.equals(query.getIdSortEnabled())) {

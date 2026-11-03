@@ -13,7 +13,7 @@ import com.newzkl.platform.base.biz.order.model.vo.RefundSettleStateVO;
 import com.newzkl.platform.base.biz.order.model.vo.SettleOrderItemVO;
 import com.newzkl.platform.base.biz.order.model.vo.SettleOrderWaitVO;
 import com.newzkl.platform.base.biz.order.model.vo.SettleRecordItemVO;
-import com.newzkl.platform.base.biz.order.model.vo.SettleRecordVO;
+import com.newzkl.platform.base.biz.order.model.res.SettleRecordRes;
 import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
 
 import java.time.LocalDate;
@@ -58,7 +58,7 @@ public interface SettleDomain {
      * @param recordType 结算单类型 (0 正常 / 1 反向)
      * @return 已存在或新建的结算单
      */
-    SettleRecordVO createEmptySettleRecord(Long supplierId, LocalDate settleDate, SettleEnum.RecordType recordType);
+    SettleRecordRes createEmptySettleRecord(Long supplierId, LocalDate settleDate, SettleEnum.RecordType recordType);
 
     /**
      * 结算指定结算单 (job ①: 结算"昨天"的结算单)
@@ -77,7 +77,7 @@ public interface SettleDomain {
      * @param settleRecordQuery 查询条件
      * @return 分页
      */
-    Page<SettleRecordVO> settleRecordVOList(SettleRecordQuery settleRecordQuery);
+    Page<SettleRecordRes> settleRecordVOList(SettleRecordQuery settleRecordQuery);
 
     /**
      * 结算单明细分页
@@ -93,7 +93,7 @@ public interface SettleDomain {
      * @param settleRecordId 结算单ID
      * @return 结算单; 无则 null
      */
-    SettleRecordVO settleRecordVO(Long settleRecordId);
+    SettleRecordRes settleRecordVO(Long settleRecordId);
 
     /**
      * 待结算订单明细
