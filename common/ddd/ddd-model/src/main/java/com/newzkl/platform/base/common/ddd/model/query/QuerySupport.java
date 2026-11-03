@@ -109,6 +109,9 @@ public class QuerySupport {
     public void addDescSortField(String field) {
         addSortField(field, true);
     }
+    public void addDescSortField(SortField field) {
+        addSortField(StrUtil.toStringOrNull(field.getCode()), true);
+    }
     public <T> void addDescSortField(Function<T,?> function) {
         addSortField(LambdaUtil.getFieldName(function::apply), true);
     }

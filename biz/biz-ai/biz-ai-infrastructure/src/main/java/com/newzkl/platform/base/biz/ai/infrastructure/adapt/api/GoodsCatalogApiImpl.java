@@ -7,6 +7,7 @@ import com.newzkl.platform.base.biz.ai.model.goods.SpuSnapshot;
 import com.newzkl.platform.base.biz.goods.facade.ISpuFacade;
 import com.newzkl.platform.base.biz.goods.facade.model.SpuCursorRpcQuery;
 import com.newzkl.platform.base.biz.goods.facade.model.SpuIdRpcQuery;
+import com.newzkl.platform.base.biz.goods.facade.model.SpuRpcQuery;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
@@ -37,11 +38,14 @@ public class GoodsCatalogApiImpl implements GoodsCatalogApi {
     private ISpuFacade spuFacade;
 
     @Override
-    public List<SpuSnapshot> listSnapshots(Collection<Long> spuIds) {
+    public List<SpuSnapshot> listSnapshots(List<Long> spuIds) {
         if (CollUtil.isEmpty(spuIds)) {
             return List.of();
         }
-        List<ApiSpuVO> spuList = spuFacade.spuListByIds(SpuIdRpcQuery.of(new ArrayList<>(spuIds)));
+        SpuRpcQuery query = new SpuRpcQuery();
+        query.setIdList(spuIds);
+        query.resetQueryList();
+        List<ApiSpuVO> spuList = spuFacade.spuPage(query).getRecords();
         if (CollUtil.isEmpty(spuList)) {
             return List.of();
         }

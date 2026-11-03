@@ -1,10 +1,9 @@
 package com.newzkl.platform.base.biz.goods.infrastructure.dao;
 
-import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.newzkl.platform.base.biz.goods.infrastructure.entity.SpuDO;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
-import com.newzkl.platform.base.common.ddd.facade.SpuQuery;
+import com.newzkl.platform.base.biz.goods.model.goods.query.SpuQuery;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import org.apache.ibatis.annotations.Mapper;
 import org.springframework.stereotype.Repository;

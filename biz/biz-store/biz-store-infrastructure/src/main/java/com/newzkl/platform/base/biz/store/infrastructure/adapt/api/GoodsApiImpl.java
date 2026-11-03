@@ -4,11 +4,10 @@ import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.biz.goods.facade.ISpuFacade;
 import com.newzkl.platform.base.biz.goods.facade.model.CategoryIdRpcQuery;
 import com.newzkl.platform.base.biz.goods.facade.model.SkuQuery;
-import com.newzkl.platform.base.biz.goods.facade.model.SpuIdRpcQuery;
+import com.newzkl.platform.base.biz.goods.facade.model.SpuRpcQuery;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.common.ddd.facade.ApiSkuVO;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
-import com.newzkl.platform.base.common.ddd.facade.SpuQuery;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import org.springframework.stereotype.Component;
 
@@ -26,10 +25,7 @@ public class GoodsApiImpl implements GoodsApi {
         if (goodsId == null) {
             return null;
         }
-        SpuQuery query = new SpuQuery();
-        query.setId(goodsId);
-        List<ApiSpuVO> result = spuFacade.spu(query);
-        return CollUtil.getFirst(result);
+        return spuFacade.spu(goodsId);
     }
 
     @Override
@@ -44,7 +40,11 @@ public class GoodsApiImpl implements GoodsApi {
 
     @Override
     public List<ApiSpuVO> spuList(List<Long> goodsIds) {
-        return CollUtil.isEmpty(goodsIds) ? List.of() : spuFacade.spuListByIds(SpuIdRpcQuery.of(goodsIds));
+        if (CollUtil.isEmpty(goodsIds)) return List.of();
+        SpuRpcQuery query = new SpuRpcQuery();
+        query.setIdList(goodsIds);
+        query.resetQueryList();
+        return  spuFacade.spuPage(query).getRecords();
     }
 
     @Override

@@ -3,11 +3,13 @@ package com.newzkl.platform.base.biz.market.infrastructure.adapt.api;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.facade.ISpuFacade;
 import com.newzkl.platform.base.biz.goods.facade.model.SkuQuery;
+import com.newzkl.platform.base.biz.goods.facade.model.SpuRpcQuery;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.GoodsApi;
+import com.newzkl.platform.base.biz.market.model.query.relation.MarketGoodsQuery;
 import com.newzkl.platform.base.common.ddd.facade.ApiSkuVO;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
-import com.newzkl.platform.base.common.ddd.facade.SpuQuery;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -31,10 +33,7 @@ public class GoodsApiImpl implements GoodsApi {
         if (goodsId == null) {
             return null;
         }
-        SpuQuery query = new SpuQuery();
-        query.setId(goodsId);
-        List<ApiSpuVO> list = spuFacade.spu(query);
-        return (list != null && !list.isEmpty()) ? list.get(0) : null;
+        return spuFacade.spu(goodsId);
     }
 
     @Override
@@ -48,46 +47,30 @@ public class GoodsApiImpl implements GoodsApi {
     }
 
     @Override
-    public List<ApiSpuVO> spuList(List<Long> goodsIdList) {
-        if (goodsIdList == null || goodsIdList.isEmpty()) {
-            return new ArrayList<>();
-        }
-        SpuQuery query = new SpuQuery();
-        query.setIdList(goodsIdList);
-        return spuFacade.spu(query);
-    }
-
-    @Override
     public List<ApiSpuVO> spuListByIds(List<Long> goodsIdList) {
         if (goodsIdList == null || goodsIdList.isEmpty()) {
             return new ArrayList<>();
         }
-        return spuFacade.spuListByIds(com.newzkl.platform.base.biz.goods.facade.model.SpuIdRpcQuery.of(goodsIdList));
+        SpuRpcQuery query = new SpuRpcQuery();
+        query.setIdList(goodsIdList);
+        query.resetQueryList();
+        return  spuFacade.spuPage(query).getRecords();
     }
 
     @Override
-    public List<ApiSpuVO> spuQuery(SpuQuery spuQuery) {
-        if (spuQuery == null) {
-            return new ArrayList<>();
-        }
-        return spuFacade.spu(spuQuery);
-    }
-
-    @Override
-    public Page<ApiSpuVO> spuPage(SpuQuery spuQuery) {
-        if (spuQuery == null) {
+    public Page<ApiSpuVO> spuSalePage(MarketGoodsQuery marketGoodsQuery) {
+        if (marketGoodsQuery == null) {
             return new Page<>();
         }
-        return spuFacade.spuPage(spuQuery);
-    }
-
-    @Override
-    public List<ApiSkuVO> skuListByIds(List<Long> skuIdList) {
-        if (skuIdList == null || skuIdList.isEmpty()) {
-            return new ArrayList<>();
-        }
-        SkuQuery query = new SkuQuery();
-        query.setIdList(skuIdList);
-        return spuFacade.skuVOList(query);
+        // 可销售的
+        SpuRpcQuery spuRpcQuery = new SpuRpcQuery();
+        spuRpcQuery.setIdList(marketGoodsQuery.getGoodIds());
+        spuRpcQuery.setName(marketGoodsQuery.getGoodsName());
+        spuRpcQuery.setState(SpuEnum.State.SALE);
+        spuRpcQuery.setSalePriceStart(marketGoodsQuery.getSalePriceL());
+        spuRpcQuery.setSalePriceEnd(marketGoodsQuery.getSalePriceR());
+        spuRpcQuery.setCategoryId(marketGoodsQuery.getCategoryId());
+        spuRpcQuery.addDescSortField(SpuRpcQuery.SpuSortType.SALE_PRICE);
+        return spuFacade.spuPage(spuRpcQuery);
     }
 }

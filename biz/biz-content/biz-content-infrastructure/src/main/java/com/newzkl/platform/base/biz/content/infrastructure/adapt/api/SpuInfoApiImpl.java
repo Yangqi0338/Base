@@ -4,7 +4,9 @@ import com.newzkl.platform.base.biz.content.domain.adapt.api.SpuInfoApi;
 import com.newzkl.platform.base.biz.content.model.entity.SpuSimpleDTO;
 import com.newzkl.platform.base.biz.goods.facade.ISpuFacade;
 import com.newzkl.platform.base.biz.goods.facade.model.SpuIdRpcQuery;
+import com.newzkl.platform.base.biz.goods.facade.model.SpuRpcQuery;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import org.springframework.stereotype.Component;
 
@@ -28,8 +30,10 @@ public class SpuInfoApiImpl implements SpuInfoApi {
         if (spuIdList == null || spuIdList.isEmpty()) {
             return List.of();
         }
-        return TransferUtils.transfers(
-                spuFacade.spuListByIds(SpuIdRpcQuery.of(spuIdList)),
-                SpuSimpleDTO::new);
+        SpuRpcQuery query = new SpuRpcQuery();
+        query.setIdList(spuIdList);
+        query.resetQueryList();
+        List<ApiSpuVO> spuList = spuFacade.spuPage(query).getRecords();
+        return TransferUtils.transfers(spuList, SpuSimpleDTO::new);
     }
 }

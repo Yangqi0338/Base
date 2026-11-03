@@ -1,10 +1,11 @@
 package com.newzkl.platform.base.common.ddd.facade;
 
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.dto.BaseInfo;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
 import lombok.Data;
 
-import java.io.Serializable;
 import java.math.BigDecimal;
 
 /**
@@ -12,9 +13,7 @@ import java.math.BigDecimal;
  * @author yourname
  */
 @Data
-public class StoreGoodsDetailRpcVO implements Serializable {
-    /** 铺货表ID */
-    private Long id;
+public class StoreGoodsDetailRpcVO extends BaseInfo {
     /** 铺货表SPU ID */
     private Long goodsId;
     /** spu.id */
@@ -26,7 +25,7 @@ public class StoreGoodsDetailRpcVO implements Serializable {
     /** 市场id 0：自营 >0：市场id */
     private Long marketId;
     /** 数据类型 0：商品  1：sku */
-    private Integer dataType;
+    private StoreGoodsEnum.Type dataType;
     /** 销售价 */
     private Money sellPrice;
     /** 销量 */
@@ -34,7 +33,7 @@ public class StoreGoodsDetailRpcVO implements Serializable {
     /** 门店id */
     private Long storeId;
     /** 商品状态 1:下架  0：上架  -1：平台下架 */
-    private Integer goodsState;
+    private StoreGoodsEnum.State state;
     /** 渠道商id */
     private Long channelId;
     /** 零售价（铺货表） */
@@ -42,7 +41,7 @@ public class StoreGoodsDetailRpcVO implements Serializable {
     /** 供货价（铺货表） */
     private Money supplierPrice;
     /** 来源 */
-    private String source;
+    private StoreGoodsEnum.Source source;
     /** 拓展信息 */
     private String expand;
 

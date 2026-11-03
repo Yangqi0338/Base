@@ -19,13 +19,12 @@ public interface GoodsApi {
     /**
      * 按 SPU_ID 批量查询商品信息(含渠道类型)
      *
-     * @param accountId 账户ID(可空, 无渠道上下文时传 null)
      * @param spuIdList SPU_ID 列表
      * @return 商品信息列表
      */
-    List<ApiSpuVO> apiSpuVOList(Long accountId, List<Long> spuIdList);
+    List<ApiSpuVO> apiSpuVOList(List<Long> spuIdList);
 
-    StoreGoodsDetailOutVO selectBySkuId(Long channelId, Long storeId, Long skuId);
+    Long selectBySkuId(Long channelId, Long storeId, Long skuId);
 
     /**
      * 校验下单商品(V2)

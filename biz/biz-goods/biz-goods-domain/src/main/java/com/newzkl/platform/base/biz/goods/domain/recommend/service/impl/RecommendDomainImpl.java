@@ -10,7 +10,7 @@ import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.recommend.RecommendGoodsVO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
-import com.newzkl.platform.base.common.ddd.facade.SpuQuery;
+import com.newzkl.platform.base.biz.goods.model.goods.query.SpuQuery;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.RecommendEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import lombok.RequiredArgsConstructor;

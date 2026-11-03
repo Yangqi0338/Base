@@ -6,17 +6,7 @@ import com.newzkl.platform.base.biz.store.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreGoodsRepository;
 import com.newzkl.platform.base.biz.store.domain.storeGoods.StoreGoodsDomain;
 import com.newzkl.platform.base.biz.store.facade.StoreGoodsFacade;
-import com.newzkl.platform.base.biz.store.facade.model.CancelSelectedRpcReq;
-import com.newzkl.platform.base.biz.store.facade.model.ChannelGoodsRecordRpcVO;
-import com.newzkl.platform.base.biz.store.facade.model.ChannelGoodsRpcQuery;
-import com.newzkl.platform.base.biz.store.facade.model.DistributedGoodsRpcQuery;
-import com.newzkl.platform.base.biz.store.facade.model.ListedRecordRpcQuery;
-import com.newzkl.platform.base.biz.store.facade.model.ModelShopSyncRpcReq;
-import com.newzkl.platform.base.biz.store.facade.model.StoreGoodsIdsRpcQuery;
-import com.newzkl.platform.base.biz.store.facade.model.StoreGoodsRpcQuery;
-import com.newzkl.platform.base.biz.store.facade.model.SpuIdRpcReq;
-import com.newzkl.platform.base.biz.store.facade.model.StoreGoodsSkuRpcQuery;
-import com.newzkl.platform.base.biz.store.facade.model.UpDownReq;
+import com.newzkl.platform.base.biz.store.facade.model.*;
 import com.newzkl.platform.base.biz.store.model.dto.StoreGoodsDTO;
 import com.newzkl.platform.base.biz.store.model.query.StoreGoodsQuery;
 import com.newzkl.platform.base.common.core.model.money.Money;
@@ -29,11 +19,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Objects;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -162,7 +148,7 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
     }
 
     @Override
-    public StoreGoodsDetailRpcVO selectBySkuId(StoreGoodsSkuRpcQuery rpcQuery) {
+    public Long selectBySkuId(StoreGoodsSkuRpcQuery rpcQuery) {
         Long channelId = rpcQuery.getChannelId();
         Long storeId = rpcQuery.getStoreId();
         Long skuId = rpcQuery.getSkuId();
@@ -175,7 +161,8 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
         query.setSkuId(skuId);
         query.setDataType(StoreGoodsEnum.Type.SKU);
         StoreGoodsDTO storeGoods = storeGoodsDomain.queryDistributionsByCondition(query);
-        return storeGoods == null ? null : TransferUtils.transfer(storeGoods, StoreGoodsDetailRpcVO.class);
+        if (storeGoods == null) return null;
+        return storeGoods.getId();
     }
 
     @Override

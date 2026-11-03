@@ -1,17 +1,7 @@
 package com.newzkl.platform.base.biz.store.facade;
 
 
-import com.newzkl.platform.base.biz.store.facade.model.CancelSelectedRpcReq;
-import com.newzkl.platform.base.biz.store.facade.model.ChannelGoodsRecordRpcVO;
-import com.newzkl.platform.base.biz.store.facade.model.ChannelGoodsRpcQuery;
-import com.newzkl.platform.base.biz.store.facade.model.DistributedGoodsRpcQuery;
-import com.newzkl.platform.base.biz.store.facade.model.ListedRecordRpcQuery;
-import com.newzkl.platform.base.biz.store.facade.model.ModelShopSyncRpcReq;
-import com.newzkl.platform.base.biz.store.facade.model.StoreGoodsIdsRpcQuery;
-import com.newzkl.platform.base.biz.store.facade.model.StoreGoodsRpcQuery;
-import com.newzkl.platform.base.biz.store.facade.model.SpuIdRpcReq;
-import com.newzkl.platform.base.biz.store.facade.model.StoreGoodsSkuRpcQuery;
-import com.newzkl.platform.base.biz.store.facade.model.UpDownReq;
+import com.newzkl.platform.base.biz.store.facade.model.*;
 import com.newzkl.platform.base.common.ddd.facade.StoreGoodsDetailRpcVO;
 
 import java.util.List;
@@ -71,7 +61,7 @@ public interface StoreGoodsFacade {
      * @return 铺货明细, 不存在返回 null; 当前仅基础字段 (供 biz-order 再来一单取铺货ID),
      *         spu/sku 富化字段不做, 需要时参照 {@link #listByIdList} 补
      */
-    StoreGoodsDetailRpcVO selectBySkuId(StoreGoodsSkuRpcQuery query);
+    Long selectBySkuId(StoreGoodsSkuRpcQuery query);
 
     /**
      * 批量查询商品的已上架铺货记录明细（供下游按商品展开在售来源）

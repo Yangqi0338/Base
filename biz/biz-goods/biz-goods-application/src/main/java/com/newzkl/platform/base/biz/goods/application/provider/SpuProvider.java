@@ -4,10 +4,8 @@ import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.domain.spu.service.SpuDomain;
 import com.newzkl.platform.base.biz.goods.facade.ISpuFacade;
-import com.newzkl.platform.base.biz.goods.facade.model.CategoryIdRpcQuery;
-import com.newzkl.platform.base.biz.goods.facade.model.SkuQuery;
-import com.newzkl.platform.base.biz.goods.facade.model.SpuCursorRpcQuery;
-import com.newzkl.platform.base.biz.goods.facade.model.SpuIdRpcQuery;
+import com.newzkl.platform.base.biz.goods.facade.model.*;
+import com.newzkl.platform.base.biz.goods.model.goods.query.SpuQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SkuVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuVO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
@@ -45,34 +43,24 @@ public class SpuProvider implements ISpuFacade {
     }
 
     @Override
-    public List<ApiSpuVO> spu(SpuQuery spuQuery) {
-        spuQuery.resetQueryList();
-        List<SpuVO> spuVOList = spuDomain.querySpuPage(spuQuery).getRecords();
-        return TransferUtils.transfers(spuVOList, this::spuVO2SpuApiVO);
+    public ApiSpuVO spu(Long id) {
+        SpuQuery spuQuery = new SpuQuery();
+        spuQuery.setId(id);
+        SpuVO spuVO = spuDomain.voByQuery(spuQuery);
+        return TransferUtils.transfer(spuVO, this::spuVO2SpuApiVO);
     }
 
     @Override
-    public Page<ApiSpuVO> spuPage(SpuQuery spuQuery) {
-        Page<SpuVO> spuVOList = spuDomain.querySpuPage(spuQuery);
+    public Page<ApiSpuVO> spuPage(SpuRpcQuery spuQuery) {
+        SpuQuery query = TransferUtils.transfer(spuQuery, SpuQuery.class);
+        Page<SpuVO> spuVOList = spuDomain.querySpuPage(query);
         return TransferUtils.transferPage(spuVOList, this::spuVO2SpuApiVO);
     }
 
     @Override
-    public long countSpu(SpuQuery spuQuery) {
-        return spuDomain.countSpu(spuQuery);
-    }
-
-    @Override
-    public List<ApiSpuVO> spuListByIds(SpuIdRpcQuery query) {
-        List<Long> spuIdList = query.getSpuIdList();
-        if (CollUtil.isEmpty(spuIdList)) {
-            return List.of();
-        }
-        SpuQuery spuQuery = new SpuQuery();
-        spuQuery.setIdList(spuIdList);
-        spuQuery.resetQueryList();
-        // 走 listSelect: 不触碰登录身份, 供 MQ/定时任务等无登录态调用方取数
-        return TransferUtils.transfers(spuDomain.listSelect(spuQuery), this::spuVO2SpuApiVO);
+    public long countSpu(SpuRpcQuery spuQuery) {
+        SpuQuery query = TransferUtils.transfer(spuQuery, SpuQuery.class);
+        return spuDomain.countSpu(query);
     }
 
     @Override

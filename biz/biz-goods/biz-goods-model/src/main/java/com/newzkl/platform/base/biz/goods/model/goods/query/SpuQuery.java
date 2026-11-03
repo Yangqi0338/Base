@@ -1,4 +1,4 @@
-package com.newzkl.platform.base.common.ddd.facade;
+package com.newzkl.platform.base.biz.goods.model.goods.query;
 
 import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.common.core.model.money.Money;
@@ -131,18 +131,16 @@ public class SpuQuery extends BizPageQuery implements Serializable {
     @AllArgsConstructor
     @Getter
     public enum SpuSortType implements SortField {
-        /**
-         * 综合推荐(默认顺序), 等价主键倒序
-         */
+        /** 默认 */
         DEFAULT(1, "id"),
-        /**
-         * 销量 (真实值, 不含虚拟销量)
-         */
+        /** 销量 */
         SALE_NUM(2, "sell_num"),
         /** 供应商价格 */
         SUPPLIER_PRICE(3, "supply_price"),
         /** 利润 */
         PROFIT(4, "(unit_price - sale_price)"),
+        /** 采购价 */
+        SALE_PRICE(5, "sale_price"),
         ;
         private final Integer code;
         private final String field;

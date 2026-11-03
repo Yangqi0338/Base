@@ -117,8 +117,8 @@ public class CommitOrderImpl implements CommitOrder {
             orderCreateCommand.setChannelId(orderRes.getChannelId());
             List<OrderItemCommand> orderGoodsList = new ArrayList<>();
             skuOrderList.forEach(skuOrder -> {
-                StoreGoodsDetailOutVO storeGoodsRpcVO = goodsApi.selectBySkuId(orderRes.getChannelId(), orderRes.getStoreId(), skuOrder.getSkuId());
-                orderGoodsList.add(new OrderItemCommand(storeGoodsRpcVO.getId(), skuOrder.getSkuId(), skuOrder.getCount()));
+                Long storeGoodsId = goodsApi.selectBySkuId(orderRes.getChannelId(), orderRes.getStoreId(), skuOrder.getSkuId());
+                orderGoodsList.add(new OrderItemCommand(storeGoodsId, skuOrder.getSkuId(), skuOrder.getCount()));
             });
             orderCreateCommand.setOrderGoodsList(orderGoodsList);
             MemberOrderCreateCommand memberOrderCreateCommand = new MemberOrderCreateCommand();

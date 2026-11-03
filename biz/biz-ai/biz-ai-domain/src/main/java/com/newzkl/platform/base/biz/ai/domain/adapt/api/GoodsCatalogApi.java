@@ -23,7 +23,7 @@ public interface GoodsCatalogApi {
      * @param spuIds SPU 主键集合
      * @return 商品快照列表，查不到的商品不出现，无匹配返回空列表
      */
-    List<SpuSnapshot> listSnapshots(Collection<Long> spuIds);
+    List<SpuSnapshot> listSnapshots(List<Long> spuIds);
 
     /**
      * 游标分页取平台审核通过的商品 ID

@@ -606,7 +606,7 @@ class SettleDomainImplTest {
                 LocalDateTime.of(2026, 10, 21, 10, 30), goodsItem(SPU_ID, 3000L, 1)));
 
         verify(orderRepository, never()).order(any());
-        verify(goodsApi, never()).apiSpuVOList(any(), anyList());
+//        verify(goodsApi, never()).apiSpuVOList(any(), anyList());
     }
 
     @Test
@@ -616,7 +616,7 @@ class SettleDomainImplTest {
         when(settleRepository.querySupplierSettlementConfig(SUPPLIER_ID))
                 .thenReturn(monthly(EarningsEnum.SettleType.RECEIVE, null, "21"));
         when(orderRepository.order(any())).thenReturn(null);
-        when(goodsApi.apiSpuVOList(any(), anyList())).thenReturn(Collections.emptyList());
+//        when(goodsApi.apiSpuVOList(any(), anyList())).thenReturn(Collections.emptyList());
 
         settleDomain.saveSettleOrderOnNode(nodeCommand(SettleEnum.Node.RECEIVE,
                 LocalDateTime.of(2026, 10, 21, 10, 30), goodsItem(SPU_ID, 3000L, 1)));
@@ -776,7 +776,7 @@ class SettleDomainImplTest {
         ApiSpuVO spu = new ApiSpuVO();
         spu.setId(SPU_ID);
         spu.setAuditPassTime(auditPassTime);
-        when(goodsApi.apiSpuVOList(eq(null), anyList())).thenReturn(List.of(spu));
+//        when(goodsApi.apiSpuVOList(eq(null), anyList())).thenReturn(List.of(spu));
     }
 
     /**

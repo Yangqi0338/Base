@@ -1,10 +1,7 @@
 package com.newzkl.platform.base.biz.goods.facade;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.goods.facade.model.CategoryIdRpcQuery;
-import com.newzkl.platform.base.biz.goods.facade.model.SkuQuery;
-import com.newzkl.platform.base.biz.goods.facade.model.SpuCursorRpcQuery;
-import com.newzkl.platform.base.biz.goods.facade.model.SpuIdRpcQuery;
+import com.newzkl.platform.base.biz.goods.facade.model.*;
 import com.newzkl.platform.base.common.ddd.facade.*;
 
 import java.util.List;
@@ -22,9 +19,9 @@ public interface ISpuFacade {
      */
     List<ApiSkuVO> skuVOList(SkuQuery skuQuery);
 
-    List<ApiSpuVO> spu(SpuQuery spuQuery);
+    ApiSpuVO spu(Long id);
 
-    Page<ApiSpuVO> spuPage(SpuQuery spuQuery);
+    Page<ApiSpuVO> spuPage(SpuRpcQuery spuQuery);
 
     /**
      * 按条件统计 SPU 数量
@@ -34,17 +31,7 @@ public interface ISpuFacade {
      * @param spuQuery SPU 查询条件，必须包含非空账号范围
      * @return SPU 数量
      */
-    long countSpu(SpuQuery spuQuery);
-
-    /**
-     * 按 SPU 主键批量查询商品（系统级取数，供无登录态调用方使用）
-     *
-     * <p>出参与 {@link #spu(SpuQuery)} 同为 SPU 级契约, 但不含按当前登录身份装配的字段</p>
-     *
-     * @param query SPU 主键批量查询入参
-     * @return 商品契约列表，无匹配返回空列表
-     */
-    List<ApiSpuVO> spuListByIds(SpuIdRpcQuery query);
+    long countSpu(SpuRpcQuery spuQuery);
 
     /**
      * 游标分页取审核通过的商品 ID（系统级取数，供无登录态调用方遍历商品池）

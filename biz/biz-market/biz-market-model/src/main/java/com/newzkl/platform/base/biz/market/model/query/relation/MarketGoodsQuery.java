@@ -1,8 +1,12 @@
 package com.newzkl.platform.base.biz.market.model.query.relation;
 
+import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.query.PageQuery;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+
+import java.util.List;
 
 /**
  * 查询市场商品请求对象
@@ -33,14 +37,16 @@ public class MarketGoodsQuery extends PageQuery {
     /**
      * 销售价左
      */
-    private Integer salePriceL;
+    private Money salePriceL;
 
     /**
      * 销售价右
      */
-    private Integer salePriceR;
+    private Money salePriceR;
 
-    /** SPU状态 */
-    private String spuState;
+    /**
+     * SPU id 列表
+     */
+    private List<Long> goodIds;
 
 }

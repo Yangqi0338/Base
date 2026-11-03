@@ -718,7 +718,7 @@ public class OrderDomainImpl implements OrderDomain {
         List<Long> spuIdList = skuOrderList.stream().map(SkuOrderVO::getSpuId).distinct().collect(Collectors.toList());
         ThrowsException.isTrue(CollUtil.isEmpty(spuIdList), OrderErrorCode.SHIP_CHANGE_GOODS_EMPTY);
 
-        List<ApiSpuVO> apiSpuVOS = goodsApi.apiSpuVOList(null, spuIdList);
+        List<ApiSpuVO> apiSpuVOS = goodsApi.apiSpuVOList(spuIdList);
         ThrowsException.isTrue(CollUtil.isEmpty(apiSpuVOS), OrderErrorCode.SHIP_CHANGE_GOODS_NOT_FOUND);
 
         // 外部商品（channelType=2）不允许修改地址

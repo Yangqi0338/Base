@@ -672,7 +672,7 @@ public class SettleDomainImpl implements SettleDomain {
      * @return 审核通过时间; 无则 null
      */
     private LocalDateTime querySpuAuditPassTime(Long spuId) {
-        List<ApiSpuVO> spuList = goodsApi.apiSpuVOList(null, List.of(spuId));
+        List<ApiSpuVO> spuList = goodsApi.apiSpuVOList(List.of(spuId));
         if (ObjectUtils.isEmpty(spuList)) {
             return null;
         }

@@ -1,9 +1,11 @@
 package com.newzkl.platform.base.biz.order.infrastructure.adapt.api;
 
+import cn.hutool.core.util.NumberUtil;
 import com.newzkl.platform.base.biz.goods.facade.ISpuFacade;
 import com.newzkl.platform.base.biz.goods.facade.model.SkuQuery;
 import com.newzkl.platform.base.biz.goods.facade.model.SpuIdRpcQuery;
 
+import com.newzkl.platform.base.biz.goods.facade.model.SpuRpcQuery;
 import com.newzkl.platform.base.biz.store.facade.StoreGoodsFacade;
 import com.newzkl.platform.base.biz.store.facade.model.StoreBatchRpcQuery;
 import com.newzkl.platform.base.biz.store.facade.model.StoreGoodsIdsRpcQuery;
@@ -20,6 +22,7 @@ import com.newzkl.platform.base.biz.store.facade.model.StoreInfoRpcVO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
+import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.*;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
@@ -67,57 +70,19 @@ public class GoodsApiImpl implements GoodsApi {
     }
 
     @Override
-    public List<ApiSpuVO> apiSpuVOList(Long accountId, List<Long> spuIdList) {
-        // 系统级取数走 spuListByIds: 不经按登录身份装配的 querySpuPage(无登录态会报 NO_CLIENT),
-        // 也不受其分页默认条数截断
-        return spuFacade.spuListByIds(SpuIdRpcQuery.of(spuIdList));
+    public List<ApiSpuVO> apiSpuVOList(List<Long> spuIdList) {
+        SpuRpcQuery query = new SpuRpcQuery();
+        query.setIdList(spuIdList);
+        query.resetQueryList();
+        return  spuFacade.spuPage(query).getRecords();
     }
 
     /**
      * 按 SKU 查铺货
      */
     @Override
-    public StoreGoodsDetailOutVO selectBySkuId(Long channelId, Long storeId, Long skuId) {
-        StoreGoodsDetailRpcVO rpc = storeGoodsFacade.selectBySkuId(StoreGoodsSkuRpcQuery.of(channelId, storeId, skuId));
-        if (rpc == null) {
-            return null;
-        }
-        StoreGoodsDetailOutVO out = new StoreGoodsDetailOutVO();
-        out.setId(rpc.getId());
-        out.setGoodsId(rpc.getGoodsId());
-        out.setSpuId(rpc.getSpuId());
-        out.setSkuId(rpc.getSkuId());
-        out.setMarketId(rpc.getMarketId());
-        out.setDataType(rpc.getDataType());
-        out.setStoreId(rpc.getStoreId());
-        out.setChannelId(rpc.getChannelId());
-        out.setGoodsState(rpc.getGoodsState());
-        out.setSellNum(rpc.getSellNum());
-        out.setSellPrice(rpc.getSellPrice());
-        out.setUnitPrice(rpc.getUnitPrice());
-        out.setSupplierPrice(rpc.getSupplierPrice());
-        out.setSource(rpc.getSource());
-        out.setExpand(rpc.getExpand());
-        out.setSkuImg(rpc.getSkuImg());
-        out.setBarCode(rpc.getBarCode());
-        out.setSkuName(rpc.getSkuName());
-        out.setWeight(rpc.getWeight());
-        out.setVolume(rpc.getVolume());
-        out.setSkuSupplyPrice(rpc.getSkuSupplyPrice());
-        out.setOutSkuId(rpc.getOutSkuId());
-        out.setBuyStartQty(rpc.getBuyStartQty());
-        out.setSkuUnitPrice(rpc.getSkuUnitPrice());
-        out.setSaleAttribute(rpc.getSaleAttribute());
-        out.setSupplierId(rpc.getSupplierId());
-        out.setFreightTemplateId(rpc.getFreightTemplateId());
-        out.setSpuState(rpc.getSpuState() == null ? null : rpc.getSpuState().getCode());
-        out.setSpuImg(rpc.getSpuImg());
-        out.setSpuName(rpc.getSpuName());
-        out.setOutSpuId(rpc.getOutSpuId());
-        out.setChannelType(rpc.getChannelType() == null ? null : rpc.getChannelType().getCode());
-        out.setSpuSupplyPrice(rpc.getSpuSupplyPrice());
-        out.setBugNum(rpc.getBugNum());
-        return out;
+    public Long selectBySkuId(Long channelId, Long storeId, Long skuId) {
+        return storeGoodsFacade.selectBySkuId(StoreGoodsSkuRpcQuery.of(channelId, storeId, skuId));
     }
 
     @Override
@@ -132,7 +97,7 @@ public class GoodsApiImpl implements GoodsApi {
                 .collect(Collectors.toList());
         Map<Long, StoreGoodsDetailRpcVO> rowMap = idList.isEmpty() ? new HashMap<>()
                 : storeGoodsFacade.listByIdList(StoreGoodsIdsRpcQuery.of(idList)).stream()
-                .collect(Collectors.toMap(StoreGoodsDetailRpcVO::getId, it -> it, (a, b) -> a));
+                .collect(CommonUtil.groupingSingleBy(StoreGoodsDetailRpcVO::getId));
 
         List<StoreGoodsDetailRpcVO> storeGoods = new ArrayList<>(goodsList.size());
         for (GoodsVO goods : goodsList) {
@@ -147,7 +112,7 @@ public class GoodsApiImpl implements GoodsApi {
 
         // 铺货行必须已上架: 平台下架/不可售/下架/待上架行不允许下单
         Optional<StoreGoodsDetailRpcVO> unlisted = storeGoods.stream()
-                .filter(x -> StoreGoodsEnum.State.LISTED != StoreGoodsEnum.State.getState(x.getGoodsState()))
+                .filter(x -> StoreGoodsEnum.State.LISTED != x.getState())
                 .findFirst();
         unlisted.ifPresent(orderGoodsInfoVO -> ThrowsException.exception(
                 OrderErrorCode.GOODS_NOT_LISTED, resolveSpuId(orderGoodsInfoVO)));
@@ -189,8 +154,10 @@ public class GoodsApiImpl implements GoodsApi {
      */
     private StoreGoodsDetailRpcVO resolveStoreSkuRow(OrderGoodsCheckReq checkReq, GoodsVO goods,
                                                      StoreGoodsDetailRpcVO row) {
-        if (isSkuRow(row) && (goods.getSkuId() == null || goods.getSkuId().equals(row.getSkuId()))) {
-            return row;
+        if (row != null) {
+            if (StoreGoodsEnum.Type.SKU == row.getDataType() && (goods.getSkuId() == null || goods.getSkuId().equals(row.getSkuId()))) {
+                return row;
+            }
         }
         if (goods.getSkuId() == null) {
             return null;
@@ -199,25 +166,15 @@ public class GoodsApiImpl implements GoodsApi {
                 : (row != null ? row.getChannelId() : checkReq.getStoreId());
         Long storeId = checkReq.getStoreId() != null ? checkReq.getStoreId()
                 : (row != null ? row.getStoreId() : channelId);
-        StoreGoodsDetailRpcVO skuRow = storeGoodsFacade.selectBySkuId(
+        Long storeGoodsId = storeGoodsFacade.selectBySkuId(
                 StoreGoodsSkuRpcQuery.of(channelId, storeId, goods.getSkuId()));
-        if (skuRow == null) {
+        if (storeGoodsId == null) {
             return null;
         }
         // selectBySkuId 仅基础字段, 按主键回查补全 spu/sku 富化字段
         List<StoreGoodsDetailRpcVO> enriched = storeGoodsFacade.listByIdList(
-                StoreGoodsIdsRpcQuery.of(List.of(skuRow.getId())));
+                StoreGoodsIdsRpcQuery.of(List.of(storeGoodsId)));
         return enriched.isEmpty() ? null : enriched.get(0);
-    }
-
-    /**
-     * 判断铺货行是否为 SKU 级(dataType=1)
-     *
-     * @param row 铺货行, 可空
-     * @return true=SKU 级
-     */
-    private static boolean isSkuRow(StoreGoodsDetailRpcVO row) {
-        return row != null && Objects.equals(StoreGoodsEnum.Type.SKU.getCode().intValue(), row.getDataType());
     }
 
     /**

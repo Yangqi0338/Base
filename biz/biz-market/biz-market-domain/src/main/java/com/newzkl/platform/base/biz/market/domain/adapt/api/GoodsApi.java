@@ -1,9 +1,9 @@
 package com.newzkl.platform.base.biz.market.domain.adapt.api;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.market.model.query.relation.MarketGoodsQuery;
 import com.newzkl.platform.base.common.ddd.facade.ApiSkuVO;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
-import com.newzkl.platform.base.common.ddd.facade.SpuQuery;
 
 import java.util.List;
 
@@ -25,11 +25,6 @@ public interface GoodsApi {
     List<ApiSkuVO> skuList(Long goodsId);
 
     /**
-     * 批量查询 SPU
-     */
-    List<ApiSpuVO> spuList(List<Long> goodsIdList);
-
-    /**
      * 按主键批量查询SPU, 不附加当前登录身份范围
      */
     List<ApiSpuVO> spuListByIds(List<Long> goodsIdList);
@@ -40,18 +35,5 @@ public interface GoodsApi {
      * @param spuQuery 查询条件（含分页、名称过滤等）
      * @return SPU 列表
      */
-    List<ApiSpuVO> spuQuery(SpuQuery spuQuery);
-
-    /**
-     * 按条件查询 SPU 列表（分页）
-     *
-     * @param spuQuery 查询条件（含分页、名称过滤等）
-     * @return SPU 列表
-     */
-    Page<ApiSpuVO> spuPage(SpuQuery spuQuery);
-
-    /**
-     * 批量查询 SKU
-     */
-    List<ApiSkuVO> skuListByIds(List<Long> skuIdList);
+    Page<ApiSpuVO> spuSalePage(MarketGoodsQuery spuQuery);
 }
