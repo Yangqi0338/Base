@@ -282,13 +282,20 @@ public class LocalMessageApiImpl implements LocalMessageApi {
     }
 
     @Override
-    public void publishSettleDone(Long settleRecordId, Long supplierId, Money settleAmount,
+    public void publishSettleDone(Long settleRecordId, Long supplierId, Money settleAmount, Money depositAmount,
                                   LocalDateTime occurredAt) {
-        // 结算时刻由结算流程提供(结算单上的 settleTime), 本层不再打戳
-        SettleDoneEvent event = new SettleDoneEvent(settleRecordId, supplierId, settleAmount, occurredAt);
+        SettleDoneEvent event = new SettleDoneEvent(settleRecordId, supplierId, settleAmount, depositAmount,
+                occurredAt);
         MQUtil.send(MQ.Tag.ORDER_SETTLE_DONE, event);
-        log.info("结算完成事件已投递 tag={} settleRecordId={} supplierId={} settleAmount={}",
-                MQ.Tag.ORDER_SETTLE_DONE, settleRecordId, supplierId, settleAmount);
+        log.info("结算入账事件已投递 tag={} settleRecordId={} supplierId={} settleAmount={} depositAmount={}",
+                MQ.Tag.ORDER_SETTLE_DONE, settleRecordId, supplierId, settleAmount, depositAmount);
+    }
+
+    @Override
+    public void publishOrderDelivered(Long orderId, String orderNo, Long supplierId, LocalDateTime occurredAt) {
+        MQUtil.send(MQ.Tag.ORDER_DELIVERY_DONE, new OrderDeliveryDoneEvent(orderId, orderNo, supplierId, occurredAt));
+        log.info("订单全部发货完成事件已投递 tag={} orderId={} supplierId={}",
+                MQ.Tag.ORDER_DELIVERY_DONE, orderId, supplierId);
     }
 
     @Override
