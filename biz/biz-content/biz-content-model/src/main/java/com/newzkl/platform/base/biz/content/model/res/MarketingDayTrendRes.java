@@ -11,15 +11,15 @@ import java.util.List;
  * @author KC
  */
 @Data
-public class ChanmamaDayTrendRes implements Serializable {
+public class MarketingDayTrendRes implements Serializable {
 
     /**
      * 当前周期趋势
      */
-    private List<ChanmamaTrendPointRes> trends;
+    private List<MarketingTrendPointRes> trends;
 
     /**
      * 去年同期趋势
      */
-    private List<ChanmamaTrendPointRes> lastYearTrends;
+    private List<MarketingTrendPointRes> lastYearTrends;
 }

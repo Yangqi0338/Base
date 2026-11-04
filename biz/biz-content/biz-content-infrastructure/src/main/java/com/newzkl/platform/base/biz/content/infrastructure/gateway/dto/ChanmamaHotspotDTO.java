@@ -1,16 +1,17 @@
-package com.newzkl.platform.base.biz.content.model.res;
+package com.newzkl.platform.base.biz.content.infrastructure.gateway.dto;
 
+import com.fasterxml.jackson.databind.PropertyNamingStrategies;
+import com.fasterxml.jackson.databind.annotation.JsonNaming;
 import lombok.Data;
 
-import java.io.Serializable;
-
 /**
- * 蝉妈妈单日热点
+ * 蝉妈妈单日热点响应
  *
  * @author KC
  */
 @Data
-public class ChanmamaHotspotRes implements Serializable {
+@JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
+public class ChanmamaHotspotDTO {
 
     /**
      * 热点创建时间
@@ -40,25 +41,21 @@ public class ChanmamaHotspotRes implements Serializable {
 
     /**
      * 是否 AI 推荐
-     * @ext 0 否, 1 是
      */
     private Integer isAiRecommend;
 
     /**
      * 是否平台热榜热点
-     * @ext 0 否, 1 是
      */
     private Integer isHot;
 
     /**
      * 是否去年同期热点
-     * @ext 0 否, 1 是
      */
     private Integer isLastYearHotspot;
 
     /**
      * 是否新热点
-     * @ext 0 否, 1 是
      */
     private Integer isNew;
 

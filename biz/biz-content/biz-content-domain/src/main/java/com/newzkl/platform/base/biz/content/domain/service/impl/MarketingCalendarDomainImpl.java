@@ -2,19 +2,15 @@ package com.newzkl.platform.base.biz.content.domain.service.impl;
 
 import cn.hutool.core.util.StrUtil;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.ChanmamaApi;
-import com.newzkl.platform.base.biz.content.domain.adapt.repository.ChanmamaCacheRepository;
-import com.newzkl.platform.base.biz.content.domain.config.ChanmamaProperties;
-import com.newzkl.platform.base.biz.content.domain.service.ChanmamaCalendarDomain;
-import com.newzkl.platform.base.biz.content.model.req.ChanmamaCalendarReq;
-import com.newzkl.platform.base.biz.content.model.req.ChanmamaDayReq;
-import com.newzkl.platform.base.biz.content.model.res.ChanmamaCalendarRes;
-import com.newzkl.platform.base.biz.content.model.res.ChanmamaDayDetailRes;
-import com.newzkl.platform.base.biz.content.model.res.ChanmamaDayTrendRes;
-import com.newzkl.platform.base.common.core.model.enums.CacheKey;
+import com.newzkl.platform.base.biz.content.domain.service.MarketingCalendarDomain;
+import com.newzkl.platform.base.biz.content.model.req.MarketingCalendarReq;
+import com.newzkl.platform.base.biz.content.model.req.MarketingDayReq;
+import com.newzkl.platform.base.biz.content.model.res.MarketingCalendarRes;
+import com.newzkl.platform.base.biz.content.model.res.MarketingDayDetailRes;
+import com.newzkl.platform.base.biz.content.model.res.MarketingDayTrendRes;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -23,14 +19,13 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 /**
- * 蝉妈妈营销日历领域服务实现
+ * 营销日历领域服务实现
  *
  * @author KC
  */
-@Slf4j
 @Service
 @RequiredArgsConstructor
-public class ChanmamaCalendarDomainImpl implements ChanmamaCalendarDomain {
+public class MarketingCalendarDomainImpl implements MarketingCalendarDomain {
 
     /**
      * 日历查询最大跨度
@@ -55,10 +50,8 @@ public class ChanmamaCalendarDomainImpl implements ChanmamaCalendarDomain {
 
     private final ChanmamaApi chanmamaApi;
 
-    private final ChanmamaCacheRepository chanmamaCacheRepository;
-
     @Override
-    public List<ChanmamaCalendarRes> calendar(ChanmamaCalendarReq req) {
+    public List<MarketingCalendarRes> calendar(MarketingCalendarReq req) {
         LocalDate start = parseDate(req.getStartTime(), "开始日期");
         LocalDate end = parseDate(req.getEndTime(), "结束日期");
         if (start.isAfter(end)) {
@@ -67,46 +60,20 @@ public class ChanmamaCalendarDomainImpl implements ChanmamaCalendarDomain {
         if (ChronoUnit.DAYS.between(start, end) > MAX_CALENDAR_DAYS) {
             throw new BusinessException(BaseErrorCode.PARAM, "日历查询跨度不能超过500天");
         }
-        String key = StrUtil.format(CacheKey.CHANMAMA_CALENDAR, req.getStartTime(), req.getEndTime());
-        List<ChanmamaCalendarRes> cached = chanmamaCacheRepository.getCalendar(key);
-        if (cached != null) {
-            return cached;
-        }
-        log.info("蝉妈妈营销日历回源, key={}", key);
-        List<ChanmamaCalendarRes> data = chanmamaApi.marketingCalendar(req);
-        List<ChanmamaCalendarRes> result = data == null ? List.of() : data;
-        chanmamaCacheRepository.putCalendar(key, result, ChanmamaProperties.calendarTtlSeconds);
-        return result;
+        List<MarketingCalendarRes> data = chanmamaApi.marketingCalendar(req);
+        return data == null ? List.of() : data;
     }
 
     @Override
-    public ChanmamaDayDetailRes dayDetail(ChanmamaDayReq req) {
+    public MarketingDayDetailRes dayDetail(MarketingDayReq req) {
         validateDay(req);
-        String key = StrUtil.format(CacheKey.CHANMAMA_DAY_DETAIL,
-                req.getDay(), req.getFestivalType(), req.getTitle());
-        ChanmamaDayDetailRes cached = chanmamaCacheRepository.getDayDetail(key);
-        if (cached != null) {
-            return cached;
-        }
-        log.info("蝉妈妈单日热点回源, key={}", key);
-        ChanmamaDayDetailRes data = chanmamaApi.dayDetail(req);
-        chanmamaCacheRepository.putDayDetail(key, data, ChanmamaProperties.dayTtlSeconds);
-        return data;
+        return chanmamaApi.dayDetail(req);
     }
 
     @Override
-    public ChanmamaDayTrendRes dayTrend(ChanmamaDayReq req) {
+    public MarketingDayTrendRes dayTrend(MarketingDayReq req) {
         validateDay(req);
-        String key = StrUtil.format(CacheKey.CHANMAMA_DAY_TREND,
-                req.getDay(), req.getFestivalType(), req.getTitle());
-        ChanmamaDayTrendRes cached = chanmamaCacheRepository.getDayTrend(key);
-        if (cached != null) {
-            return cached;
-        }
-        log.info("蝉妈妈单日趋势回源, key={}", key);
-        ChanmamaDayTrendRes data = chanmamaApi.dayTrend(req);
-        chanmamaCacheRepository.putDayTrend(key, data, ChanmamaProperties.dayTtlSeconds);
-        return data;
+        return chanmamaApi.dayTrend(req);
     }
 
     /**
@@ -114,7 +81,7 @@ public class ChanmamaCalendarDomainImpl implements ChanmamaCalendarDomain {
      *
      * @param req 单日查询入参
      */
-    private void validateDay(ChanmamaDayReq req) {
+    private void validateDay(MarketingDayReq req) {
         parseDate(req.getDay(), "节点日期");
         if (StrUtil.isBlank(req.getTitle())) {
             throw new BusinessException(BaseErrorCode.PARAM, "节点标题不能为空");

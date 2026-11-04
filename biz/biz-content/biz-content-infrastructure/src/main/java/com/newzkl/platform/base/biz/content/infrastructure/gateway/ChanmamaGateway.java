@@ -4,18 +4,21 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.crypto.digest.DigestUtil;
 import cn.hutool.http.HttpRequest;
 import cn.hutool.http.HttpResponse;
-import cn.hutool.json.JSONArray;
-import cn.hutool.json.JSONObject;
-import cn.hutool.json.JSONUtil;
-import com.newzkl.platform.base.biz.content.domain.adapt.api.ChanmamaApi;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.newzkl.platform.base.biz.content.domain.config.ChanmamaProperties;
-import com.newzkl.platform.base.biz.content.model.req.ChanmamaCalendarReq;
-import com.newzkl.platform.base.biz.content.model.req.ChanmamaDayReq;
-import com.newzkl.platform.base.biz.content.model.res.ChanmamaCalendarRes;
-import com.newzkl.platform.base.biz.content.model.res.ChanmamaDayDetailRes;
-import com.newzkl.platform.base.biz.content.model.res.ChanmamaDayTrendRes;
-import com.newzkl.platform.base.biz.content.model.res.ChanmamaHotspotRes;
-import com.newzkl.platform.base.biz.content.model.res.ChanmamaTrendPointRes;
+import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaCalendarItemDTO;
+import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaCalendarQueryDTO;
+import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaDayDetailDTO;
+import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaDayQueryDTO;
+import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaDayTrendDTO;
+import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaHotspotDTO;
+import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaJwtPayloadDTO;
+import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaLoginDataDTO;
+import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaLoginReqDTO;
+import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaLoginResponse;
+import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaResponse;
 import com.newzkl.platform.base.common.core.model.enums.CacheKey;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
@@ -23,23 +26,21 @@ import com.newzkl.platform.base.common.core.redis.utils.RedisUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.Base64;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 蝉妈妈数据源网关
  *
- * <p>负责静默登录、登录态缓存与三项只读接口调用, 所有上游异常统一转为业务异常</p>
+ * <p>负责静默登录、登录态缓存与三项只读接口调用, 上游报文统一由强类型 DTO 承载</p>
  *
  * @author KC
  */
 @Slf4j
 @Component
-public class ChanmamaGateway implements ChanmamaApi {
+public class ChanmamaGateway {
 
     /**
      * 上游应用标识
@@ -108,61 +109,57 @@ public class ChanmamaGateway implements ChanmamaApi {
 
     private static final String API_LOGIN = "/v1/login/token";
 
-    @Override
-    public List<ChanmamaCalendarRes> marketingCalendar(ChanmamaCalendarReq req) {
-        Map<String, Object> query = new LinkedHashMap<>();
-        query.put("start_time", req.getStartTime());
-        query.put("end_time", req.getEndTime());
-        JSONObject root = execute("GET", API_CALENDAR, query, null);
-        return parseCalendar(root);
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper()
+            .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+
+    public List<ChanmamaCalendarItemDTO> marketingCalendar(ChanmamaCalendarQueryDTO query) {
+        String url = ChanmamaProperties.baseUrl + API_CALENDAR
+                + "?start_time=" + encode(query.getStartTime())
+                + "&end_time=" + encode(query.getEndTime());
+        ChanmamaResponse<List<ChanmamaCalendarItemDTO>> response = execute("GET", url, null,
+                new TypeReference<ChanmamaResponse<List<ChanmamaCalendarItemDTO>>>() {
+                });
+        return response.getData() == null ? List.of() : response.getData();
     }
 
-    @Override
-    public ChanmamaDayDetailRes dayDetail(ChanmamaDayReq req) {
-        JSONObject root = execute("POST", API_DAY_DETAIL, null, dayBody(req));
-        return parseDayDetail(root);
+    public ChanmamaDayDetailDTO dayDetail(ChanmamaDayQueryDTO query) {
+        ChanmamaResponse<ChanmamaDayDetailDTO> response = execute("POST",
+                ChanmamaProperties.baseUrl + API_DAY_DETAIL, query,
+                new TypeReference<ChanmamaResponse<ChanmamaDayDetailDTO>>() {
+                });
+        return response.getData();
     }
 
-    @Override
-    public ChanmamaDayTrendRes dayTrend(ChanmamaDayReq req) {
-        JSONObject root = execute("POST", API_DAY_TREND, null, dayBody(req));
-        return parseDayTrend(root);
-    }
-
-    /**
-     * 组装单日接口请求体
-     *
-     * @param req 单日查询入参
-     * @return 上游字段请求体
-     */
-    private Map<String, Object> dayBody(ChanmamaDayReq req) {
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("day", req.getDay());
-        body.put("title", req.getTitle());
-        body.put("festival_type", req.getFestivalType());
-        return body;
+    public ChanmamaDayTrendDTO dayTrend(ChanmamaDayQueryDTO query) {
+        ChanmamaResponse<ChanmamaDayTrendDTO> response = execute("POST",
+                ChanmamaProperties.baseUrl + API_DAY_TREND, query,
+                new TypeReference<ChanmamaResponse<ChanmamaDayTrendDTO>>() {
+                });
+        return response.getData();
     }
 
     /**
      * 执行上游请求, 登录态失效时重新登录并重试一次
      *
-     * @param method HTTP 方法
-     * @param path   上游路径
-     * @param query  GET 参数
-     * @param body   POST 请求体
-     * @return 解析后的响应根对象
+     * @param method  HTTP 方法
+     * @param url     完整地址
+     * @param body    POST 请求体
+     * @param typeRef 响应类型
+     * @param <T>     业务数据类型
+     * @return 解析后的响应
      */
-    private JSONObject execute(String method, String path, Map<String, Object> query, Map<String, Object> body) {
+    private <T> ChanmamaResponse<T> execute(String method, String url, Object body,
+                                            TypeReference<ChanmamaResponse<T>> typeRef) {
         String token = ensureToken();
-        JSONObject root = parseRoot(doHttp(method, path, query, body, token));
-        if (root.getInt("errCode", -1) == ERR_NOT_LOGIN) {
-            RedisUtil.del(CacheKey.CHANMAMA_AUTH_TOKEN);
+        ChanmamaResponse<T> response = parse(doHttp(method, url, body, token), typeRef);
+        if (response.getErrCode() != null && response.getErrCode() == ERR_NOT_LOGIN) {
+            RedisUtil.del(CacheKey.MARKETING_AUTH_TOKEN);
             token = login();
-            root = parseRoot(doHttp(method, path, query, body, token));
+            response = parse(doHttp(method, url, body, token), typeRef);
         }
-        check(root);
-        ensureNotEncrypted(root);
-        return root;
+        check(response);
+        ensureNotEncrypted(response.getData());
+        return response;
     }
 
     /**
@@ -171,7 +168,7 @@ public class ChanmamaGateway implements ChanmamaApi {
      * @return 上游登录凭证
      */
     private String ensureToken() {
-        String token = RedisUtil.get(CacheKey.CHANMAMA_AUTH_TOKEN);
+        String token = RedisUtil.get(CacheKey.MARKETING_AUTH_TOKEN);
         if (StrUtil.isNotBlank(token)) {
             return token;
         }
@@ -185,23 +182,26 @@ public class ChanmamaGateway implements ChanmamaApi {
      */
     private String login() {
         if (StrUtil.isBlank(ChanmamaProperties.username) || StrUtil.isBlank(ChanmamaProperties.password)) {
-            throw new BusinessException(BaseErrorCode.PARAM, "蝉妈妈账号未配置");
+            throw new BusinessException(BaseErrorCode.PARAM, "营销数据源账号未配置");
         }
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("appId", APP_ID);
-        body.put("timeStamp", System.currentTimeMillis() / 1000);
-        body.put("from_platform", "");
-        body.put("username", ChanmamaProperties.username);
-        body.put("password", DigestUtil.md5Hex(ChanmamaProperties.password));
-        JSONObject root = parseRoot(doHttp("POST", API_LOGIN, null, body, null));
-        check(root);
-        String token = extractToken(root);
+        ChanmamaLoginReqDTO request = new ChanmamaLoginReqDTO();
+        request.setAppId(APP_ID);
+        request.setTimeStamp(System.currentTimeMillis() / 1000);
+        request.setFromPlatform("");
+        request.setUsername(ChanmamaProperties.username);
+        request.setPassword(DigestUtil.md5Hex(ChanmamaProperties.password));
+        ChanmamaLoginResponse response = parse(doHttp("POST",
+                ChanmamaProperties.baseUrl + API_LOGIN, request, null),
+                new TypeReference<ChanmamaLoginResponse>() {
+                });
+        check(response);
+        String token = extractToken(response.getData());
         if (StrUtil.isBlank(token)) {
-            throw new BusinessException(BaseErrorCode.BUSY, "蝉妈妈登录未返回有效凭证");
+            throw new BusinessException(BaseErrorCode.BUSY, "营销数据源登录未返回有效凭证");
         }
         long ttlSeconds = tokenTtlSeconds(token);
-        RedisUtil.set(CacheKey.CHANMAMA_AUTH_TOKEN, token, ttlSeconds);
-        log.info("蝉妈妈静默登录成功, ttlSeconds={}", ttlSeconds);
+        RedisUtil.set(CacheKey.MARKETING_AUTH_TOKEN, token, ttlSeconds);
+        log.info("营销数据源静默登录成功, ttlSeconds={}", ttlSeconds);
         return token;
     }
 
@@ -209,16 +209,15 @@ public class ChanmamaGateway implements ChanmamaApi {
      * 发起 HTTP 请求
      *
      * @param method HTTP 方法
-     * @param path   上游路径
-     * @param query  GET 参数
+     * @param url    完整地址
      * @param body   POST 请求体
-     * @param token  登录凭证, 登录接口为空
+     * @param token  登录凭证
      * @return 响应文本
      */
-    private String doHttp(String method, String path, Map<String, Object> query, Map<String, Object> body, String token) {
+    private String doHttp(String method, String url, Object body, String token) {
         HttpRequest request = "GET".equals(method)
-                ? HttpRequest.get(ChanmamaProperties.baseUrl + path).form(query)
-                : HttpRequest.post(ChanmamaProperties.baseUrl + path).body(JSONUtil.toJsonStr(body));
+                ? HttpRequest.get(url)
+                : HttpRequest.post(url).body(write(body));
         request.header("Content-Type", "application/json")
                 .header("X-Client-Hash", CLIENT_HASH)
                 .header("X-Client-Version", CLIENT_VERSION)
@@ -231,77 +230,100 @@ public class ChanmamaGateway implements ChanmamaApi {
         }
         try (HttpResponse response = request.execute()) {
             if (!response.isOk()) {
-                throw new BusinessException(BaseErrorCode.BUSY, "蝉妈妈上游请求失败: " + response.getStatus());
+                throw new BusinessException(BaseErrorCode.BUSY, "营销数据源请求失败: " + response.getStatus());
             }
             return response.body();
         }
     }
 
     /**
-     * 解析响应根对象
+     * 反序列化响应
      *
-     * @param body 响应文本
-     * @return JSON 根对象
+     * @param body    响应文本
+     * @param typeRef 响应类型
+     * @param <T>     响应类型
+     * @return 响应对象
      */
-    private JSONObject parseRoot(String body) {
+    private <T> T parse(String body, TypeReference<T> typeRef) {
         try {
-            return JSONUtil.parseObj(body);
+            return OBJECT_MAPPER.readValue(body, typeRef);
         } catch (Exception e) {
-            log.warn("蝉妈妈响应解析失败, bodyLength={}", body == null ? 0 : body.length());
-            throw new BusinessException(BaseErrorCode.BUSY, "蝉妈妈响应解析失败");
+            log.warn("营销数据源响应解析失败, bodyLength={}", body == null ? 0 : body.length());
+            throw new BusinessException(BaseErrorCode.BUSY, "营销数据源响应解析失败");
         }
+    }
+
+    /**
+     * 序列化请求体
+     *
+     * @param body 请求体
+     * @return JSON 文本
+     */
+    private String write(Object body) {
+        try {
+            return OBJECT_MAPPER.writeValueAsString(body);
+        } catch (Exception e) {
+            throw new BusinessException(BaseErrorCode.BUSY, "营销数据源请求序列化失败");
+        }
+    }
+
+    /**
+     * URL 参数编码
+     *
+     * @param value 原始值
+     * @return 编码后的值
+     */
+    private String encode(String value) {
+        return URLEncoder.encode(StrUtil.nullToEmpty(value), StandardCharsets.UTF_8);
     }
 
     /**
      * 校验上游业务错误码
      *
-     * @param root 响应根对象
+     * @param response 上游响应
      */
-    private void check(JSONObject root) {
-        int errCode = root.getInt("errCode", -1);
+    private void check(ChanmamaResponse<?> response) {
+        int errCode = response.getErrCode() == null ? -1 : response.getErrCode();
         if (errCode == 0) {
             return;
         }
-        String message = StrUtil.maxLength(root.getStr("errMsg", "蝉妈妈上游返回异常"), MAX_ERROR_MESSAGE_LENGTH);
+        String message = StrUtil.maxLength(
+                StrUtil.blankToDefault(response.getErrMsg(), "营销数据源返回异常"), MAX_ERROR_MESSAGE_LENGTH);
         throw new BusinessException(BaseErrorCode.BUSY, message);
     }
 
     /**
      * 拦截上游加密响应
      *
-     * @param root 响应根对象
+     * @param data 业务数据
      */
-    private void ensureNotEncrypted(JSONObject root) {
-        Object data = root.get("data");
-        if (data instanceof JSONObject dataObject && Boolean.TRUE.equals(dataObject.getBool("is_encrypt"))) {
-            throw new BusinessException(BaseErrorCode.BUSY, "蝉妈妈响应已加密, 暂不支持");
+    private void ensureNotEncrypted(Object data) {
+        if (data instanceof ChanmamaDayDetailDTO detail && Boolean.TRUE.equals(detail.getIsEncrypt())) {
+            throw new BusinessException(BaseErrorCode.BUSY, "营销数据源响应已加密, 暂不支持");
+        }
+        if (data instanceof ChanmamaDayTrendDTO trend && Boolean.TRUE.equals(trend.getIsEncrypt())) {
+            throw new BusinessException(BaseErrorCode.BUSY, "营销数据源响应已加密, 暂不支持");
         }
     }
 
     /**
-     * 从登录响应提取登录凭证
+     * 提取登录凭证
      *
-     * @param root 登录响应根对象
+     * @param data 登录数据
      * @return 登录凭证, 未识别到返回 null
      */
-    private String extractToken(JSONObject root) {
-        Object data = root.get("data");
-        if (data instanceof CharSequence text) {
-            return StrUtil.trim(text.toString());
+    private String extractToken(ChanmamaLoginDataDTO data) {
+        if (data == null) {
+            return null;
         }
-        if (data instanceof JSONObject dataObject) {
-            for (String key : List.of("token", "access_token", "accessToken", "authorization")) {
-                String token = dataObject.getStr(key);
-                if (StrUtil.isNotBlank(token)) {
-                    return token;
-                }
-            }
+        if (StrUtil.isNotBlank(data.getToken())) {
+            return data.getToken();
         }
-        for (String key : List.of("token", "access_token", "accessToken", "authorization")) {
-            String token = root.getStr(key);
-            if (StrUtil.isNotBlank(token)) {
-                return token;
-            }
+        if (StrUtil.isNotBlank(data.getAccessToken())) {
+            return data.getAccessToken();
+        }
+        if (StrUtil.isNotBlank(data.getAuthorization())) {
+            return data.getAuthorization();
         }
         return null;
     }
@@ -316,15 +338,16 @@ public class ChanmamaGateway implements ChanmamaApi {
         try {
             String[] parts = token.split("\\.");
             if (parts.length >= 2) {
-                String payloadText = new String(Base64.getUrlDecoder().decode(padBase64(parts[1])), StandardCharsets.UTF_8);
-                Long expireTime = JSONUtil.parseObj(payloadText).getLong("exp");
+                String payloadText = new String(
+                        Base64.getUrlDecoder().decode(padBase64(parts[1])), StandardCharsets.UTF_8);
+                Long expireTime = OBJECT_MAPPER.readValue(payloadText, ChanmamaJwtPayloadDTO.class).getExp();
                 if (expireTime != null) {
                     long ttl = expireTime - System.currentTimeMillis() / 1000 - TOKEN_EXPIRE_SAFETY_SECONDS;
                     return Math.max(ttl, MIN_TOKEN_TTL_SECONDS);
                 }
             }
         } catch (Exception e) {
-            log.debug("蝉妈妈登录态过期时间解析失败, 使用默认缓存时长");
+            log.debug("营销数据源登录态过期时间解析失败, 使用默认缓存时长");
         }
         return Math.max(ChanmamaProperties.tokenTtlSeconds, MIN_TOKEN_TTL_SECONDS);
     }
@@ -340,124 +363,4 @@ public class ChanmamaGateway implements ChanmamaApi {
         return remainder == 0 ? text : text + "=".repeat(4 - remainder);
     }
 
-    /**
-     * 解析营销日历
-     *
-     * @param root 响应根对象
-     * @return 日历节点列表
-     */
-    private List<ChanmamaCalendarRes> parseCalendar(JSONObject root) {
-        Object data = root.get("data");
-        if (!(data instanceof JSONArray items)) {
-            return List.of();
-        }
-        List<ChanmamaCalendarRes> result = new ArrayList<>(items.size());
-        for (Object item : items) {
-            if (!(item instanceof JSONObject itemObject)) {
-                continue;
-            }
-            ChanmamaCalendarRes res = new ChanmamaCalendarRes();
-            res.setDay(itemObject.getLong("day"));
-            res.setEndDay(itemObject.getLong("end_day"));
-            res.setFestivalType(itemObject.getInt("festival_type"));
-            res.setRangeText(itemObject.getStr("range_text"));
-            res.setShowSurgeTag(itemObject.getInt("show_surge_tag"));
-            res.setTitle(itemObject.getStr("title"));
-            result.add(res);
-        }
-        return result;
-    }
-
-    /**
-     * 解析单日热点详情
-     *
-     * @param root 响应根对象
-     * @return 热点详情
-     */
-    private ChanmamaDayDetailRes parseDayDetail(JSONObject root) {
-        ChanmamaDayDetailRes res = new ChanmamaDayDetailRes();
-        JSONObject data = root.getJSONObject("data");
-        if (data == null) {
-            res.setHotspots(List.of());
-            return res;
-        }
-        res.setHotspots(parseHotspots(data.getJSONArray("hotspots")));
-        res.setIsBi(data.getInt("is_bi"));
-        res.setIsCy(data.getInt("is_cy"));
-        return res;
-    }
-
-    /**
-     * 解析单日趋势
-     *
-     * @param root 响应根对象
-     * @return 趋势数据
-     */
-    private ChanmamaDayTrendRes parseDayTrend(JSONObject root) {
-        ChanmamaDayTrendRes res = new ChanmamaDayTrendRes();
-        JSONObject data = root.getJSONObject("data");
-        if (data == null) {
-            res.setTrends(List.of());
-            res.setLastYearTrends(List.of());
-            return res;
-        }
-        res.setTrends(parseTrendPoints(data.getJSONArray("trends")));
-        res.setLastYearTrends(parseTrendPoints(data.getJSONArray("last_year_trends")));
-        return res;
-    }
-
-    /**
-     * 解析热点列表
-     *
-     * @param items 上游热点数组
-     * @return 热点列表, 永不为 null
-     */
-    private List<ChanmamaHotspotRes> parseHotspots(JSONArray items) {
-        if (items == null || items.isEmpty()) {
-            return List.of();
-        }
-        List<ChanmamaHotspotRes> result = new ArrayList<>(items.size());
-        for (Object item : items) {
-            if (!(item instanceof JSONObject itemObject)) {
-                continue;
-            }
-            ChanmamaHotspotRes res = new ChanmamaHotspotRes();
-            res.setCreateTime(itemObject.getLong("create_time"));
-            res.setHotInnerType(itemObject.getInt("hot_inner_type"));
-            res.setHotScore(itemObject.getLong("hot_score"));
-            res.setHotType(itemObject.getInt("hot_type"));
-            res.setIndex(itemObject.getInt("index"));
-            res.setIsAiRecommend(itemObject.getInt("is_ai_recommend"));
-            res.setIsHot(itemObject.getInt("is_hot"));
-            res.setIsLastYearHotspot(itemObject.getInt("is_last_year_hotspot"));
-            res.setIsNew(itemObject.getInt("is_new"));
-            res.setRk(itemObject.getStr("rk"));
-            res.setTitle(itemObject.getStr("title"));
-            result.add(res);
-        }
-        return result;
-    }
-
-    /**
-     * 解析趋势点列表
-     *
-     * @param items 上游趋势数组
-     * @return 趋势点列表, 永不为 null
-     */
-    private List<ChanmamaTrendPointRes> parseTrendPoints(JSONArray items) {
-        if (items == null || items.isEmpty()) {
-            return List.of();
-        }
-        List<ChanmamaTrendPointRes> result = new ArrayList<>(items.size());
-        for (Object item : items) {
-            if (!(item instanceof JSONObject itemObject)) {
-                continue;
-            }
-            ChanmamaTrendPointRes res = new ChanmamaTrendPointRes();
-            res.setTimestamp(itemObject.getLong("timestamp"));
-            res.setAwemeCount(itemObject.getLong("aweme_count"));
-            result.add(res);
-        }
-        return result;
-    }
 }

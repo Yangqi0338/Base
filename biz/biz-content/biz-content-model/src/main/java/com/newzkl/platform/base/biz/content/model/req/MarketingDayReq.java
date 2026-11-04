@@ -10,7 +10,7 @@ import java.io.Serializable;
  * @author KC
  */
 @Data
-public class ChanmamaDayReq implements Serializable {
+public class MarketingDayReq implements Serializable {
 
     /**
      * 节点日期

@@ -22,26 +22,26 @@ public interface CacheKey {
     String STORE_ACCOUNT_RELATION = "store:account:relation:{}";
 
     /**
-     * 蝉妈妈登录态
+     * 营销数据源登录态
      */
-    String CHANMAMA_AUTH_TOKEN = "content:chanmama:auth:token";
+    String MARKETING_AUTH_TOKEN = "content:marketing:auth:token";
 
     /**
-     * 蝉妈妈营销日历缓存
+     * 营销日历缓存
      * @ext 参数依次为 startTime、endTime
      */
-    String CHANMAMA_CALENDAR = "content:chanmama:calendar:{}:{}";
+    String MARKETING_CALENDAR = "content:marketing:calendar:{}:{}";
 
     /**
-     * 蝉妈妈单日热点详情缓存
+     * 营销单日热点详情缓存
      * @ext 参数依次为 day、festivalType、title
      */
-    String CHANMAMA_DAY_DETAIL = "content:chanmama:dayDetail:{}:{}:{}";
+    String MARKETING_DAY_DETAIL = "content:marketing:dayDetail:{}:{}:{}";
 
     /**
-     * 蝉妈妈单日营销热度趋势缓存
+     * 营销单日热度趋势缓存
      * @ext 参数依次为 day、festivalType、title
      */
-    String CHANMAMA_DAY_TREND = "content:chanmama:dayTrend:{}:{}:{}";
+    String MARKETING_DAY_TREND = "content:marketing:dayTrend:{}:{}:{}";
 
 }
