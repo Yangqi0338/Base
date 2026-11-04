@@ -202,6 +202,8 @@ public class RefundServiceImpl implements RefundService {
             return;
         }
         completeRefund(refund, memberRefundRes.getThirdTradeNo());
+        // 售后完成消息(occurredAt=退款成功时刻, 供应商工作台交易/商品销售退款口径)
+        localMessageApi.sendRefundPassMessage(refund, LocalDateTime.now());
     }
 
     /**
@@ -338,6 +340,8 @@ public class RefundServiceImpl implements RefundService {
             return;
         }
         completeRefund(refund, refund.getOutRefundId());
+        // 退款查询任务确认成功: 补发退款成功事件, 供应商工作台统计不漏单
+        localMessageApi.sendRefundPassMessage(refund, LocalDateTime.now());
     }
 
     @Override

@@ -21,11 +21,12 @@ public interface MQ {
         String ORDER_CREATE = "order:create";
         String ORDER_CREATE_BI_MESSAGE = "order-create-bi-message";
         /**
-         * 商品售后:售后通过
+         * 商品售后:退款成功(完成打款)
+         *
+         * <p>供应商工作台按供应商/订单/明细写交易与商品销售退款增量，替代存量售后通过事件</p>
          */
-        String REFUND_PASS = "refund:pass";
-        String REFUND_PASS_MESSAGE = "refund-pass-message";
-        String REFUND_PASS_BI_MESSAGE = "refund-pass-bi-message";
+        String ORDER_REFUND_SUCCESS = "order:refund:success";
+        String ORDER_REFUND_SUCCESS_BI_MESSAGE = "order-refund-success-bi-message";
         /**
          * 财务:分润消息
          */
@@ -175,20 +176,23 @@ public interface MQ {
          */
         String GOODS_SKU_PRICE_EVENT = "goods:sku:price";
         /**
-         * 订单:商品售出(订单全部支付成功, 整单一条消息: 订单头 + 全部 SKU 行)
+         * 订单:支付成功(整单一条消息: 订单头 + 全部 SKU 行)
          *
-         * <p>语义 = 该单成交的 SKU 销量(件)/货款额/C 端付款额 +, 并可派生出"某供应商本月供货订单 +1"。
-         * 负载尽量自包含(订单头 + 每行 SKU 原子字段), 订阅方按需取维度自行归集, 生产端不按端做筛选或聚合</p>
+         * <p>语义 = 该单成交的 SKU 销量(件)/货款额/C 端付款额 +, 供应商工作台按供应商/SPU/买家归集。
+         * 负载自包含(订单头 + 每行 SKU 原子字段 + 品牌快照), 生产端不按端做筛选或聚合</p>
          */
-        String ORDER_GOODS_SOLD = "order:goods:sold";
-        String ORDER_GOODS_SOLD_BI_MESSAGE = "order-goods-sold-bi-message";
+        String ORDER_PAY_SUCCESS = "order:pay:success";
+        String ORDER_PAY_SUCCESS_BI_MESSAGE = "order-pay-success-bi-message";
         /**
-         * 订单:供货商品退款(退款通过, 按"供应商 × SPU"逐条投递)
-         *
-         * <p>语义 = 该供应商该商品的销量/销售额 -; 方向与售出相反, 故单独一个 tag</p>
+         * 商品:详情访问(供应商工作台访客/流量)
          */
-        String ORDER_SUPPLY_SOLD_REFUND = "order:supply:sold-refund";
-        String ORDER_SUPPLY_SOLD_REFUND_BI_MESSAGE = "order-supply-sold-refund-bi-message";
+        String GOODS_VISIT = "goods:visit";
+        String GOODS_VISIT_BI_MESSAGE = "goods-visit-bi-message";
+        /**
+         * 商品:详情点击(供应商工作台点击人数)
+         */
+        String GOODS_CLICK = "goods:click";
+        String GOODS_CLICK_BI_MESSAGE = "goods-click-bi-message";
         /**
          * 订单:结算完成(生成结算单, 逐供应商投递, 金额单位为分)
          */

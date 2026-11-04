@@ -128,17 +128,6 @@ public interface LocalMessageApi {
     void publishOrderGoodsSold(OrderRes orderRes, LocalDateTime occurredAt);
 
     /**
-     * 发布供货商品退款事件
-     *
-     * <p>退款通过后按 SPU 聚合退款明细并投递(语义 = 该供应商该商品销量/销售额 -)。
-     * 只在售后成立(退款通过)时调用; 审核中/待退货不投</p>
-     *
-     * @param refund     售后单(含 supplierId 与明细 item[] 的 spuId/count/supplierAmount)
-     * @param occurredAt 业务真实发生时间(退款通过时刻)
-     */
-    void publishSupplyGoodsSoldRefund(RefundDTO refund, LocalDateTime occurredAt);
-
-    /**
      * 发布结算完成事件
      *
      * <p>按供应商生成结算单后逐条投递: 语义 = 该供应商本月结算金额 +结算金额,
@@ -146,7 +135,7 @@ public interface LocalMessageApi {
      *
      * @param settleRecordId 结算单主键
      * @param supplierId     归属供应商账号
-     * @param settleAmount   结算金额
+     * @param settleAmount   结算单总金额(单头权威值, 一张结算单一条消息)
      * @param occurredAt     业务真实发生时间(结算单生成时刻)
      */
     void publishSettleDone(Long settleRecordId, Long supplierId, Money settleAmount, LocalDateTime occurredAt);
