@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.order.infrastructure.adapt.api;
 import com.newzkl.platform.base.biz.finance.facade.PayFacade;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.*;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -49,7 +50,7 @@ public class PayApiImpl implements PayApi {
     }
 
     @Override
-    public void supplierSettle(SupplierSettleReq req) {
-        payFacade.supplierSettle(req);
+    public Money supplierSettle(SupplierSettleReq req) {
+        return payFacade.supplierSettle(req);
     }
 }

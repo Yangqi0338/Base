@@ -213,13 +213,14 @@ public class PayProvider implements PayFacade {
      * 故本方法**零显式 TOTAL 操作**
      *
      * @param req 结算请求, 含 settleAmount / joinSettleOrderNo
+     * @return 本次划入保证金(PROMISE)的金额, 供结算单回写 depositAmount; 无抽成或反向结算为 {@code Money.ZERO}
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void supplierSettle(SupplierSettleReq req) {
+    public Money supplierSettle(SupplierSettleReq req) {
         Money settleAmount = req.getSettleAmount();
         if (settleAmount == null || settleAmount.isZero()) {
-            return;
+            return Money.ZERO;
         }
         AccountPurseAlterRecordReq recordReq = TransferUtils.transfer(req, AccountPurseAlterRecordReq.class);
         // 关键字段全部显式 set: TransferUtils 是同名浅拷贝, 不匹配静默丢弃, 不可依赖
@@ -234,7 +235,7 @@ public class PayProvider implements PayFacade {
             purseDomain.subAmount(recordReq);
             log.info("供应商反向结算扣款 accountId={} amount={} settleRecord={}",
                     req.getAccountId(), settleAmount, req.getJoinSettleOrderNo());
-            return;
+            return Money.ZERO;
         }
         Money supplierDeposit = Money.ZERO;
         ConfigSupplierVO supplierConfigVO = purseConfigDomain.querySupplierConfig();
@@ -251,6 +252,7 @@ public class PayProvider implements PayFacade {
         recordReq.setPurseType(PurseEnum.Type.SUPPLIER_INCOME);
         recordReq.setAmount(req.getSettleAmount().subtract(supplierDeposit));
         purseDomain.addAmount(recordReq);
+        return supplierDeposit;
     }
 
 }

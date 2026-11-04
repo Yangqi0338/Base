@@ -106,6 +106,7 @@ class SettleTaskJobHandlerTest {
         ExecuteSettleRes res = new ExecuteSettleRes("SETTLE-A", Money.of(10000L));
         res.setSettleRecordId(RECORD_ID);
         when(settleDomain.settleSettleRecord(RECORD_ID)).thenReturn(res);
+        when(payApi.supplierSettle(any())).thenReturn(Money.of(1000L));
 
         ReturnT<String> result = jobHandler.settle(null);
 
@@ -116,6 +117,8 @@ class SettleTaskJobHandlerTest {
         assertEquals(SUPPLIER_ID, captor.getValue().getAccountId());
         assertEquals(10000L, captor.getValue().getSettleAmount().getCent());
         assertEquals("SETTLE-A", captor.getValue().getJoinSettleOrderNo());
+        // 保证金抽成回写结算单, 结算单才能对上实际到账 (settleMoney - depositAmount)
+        verify(settleRepository).settleRecordEditDeposit(RECORD_ID, Money.of(1000L));
     }
 
     @Test

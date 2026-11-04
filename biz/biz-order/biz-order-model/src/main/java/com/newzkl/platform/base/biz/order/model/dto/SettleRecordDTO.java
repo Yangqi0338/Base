@@ -55,6 +55,10 @@ public class SettleRecordDTO extends BaseDTO {
 	 */
 	private Money refundAmount;
 	/**
+	 * 保证金抽成金额
+	 */
+	private Money depositAmount;
+	/**
 	 * 标签
 	 */
 	private String label;

@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.order.domain.adapt.repository;
 
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.model.dto.SettleOrder;
 import com.newzkl.platform.base.biz.order.model.dto.SettleOrderItem;
@@ -71,6 +72,17 @@ public interface SettleRepository {
      * @return 影响行数
      */
     int settleRecordMarkSettled(Long settleRecordId, LocalDateTime settleTime);
+
+    /**
+     * 回写结算单保证金抽成金额
+     *
+     * <p>打款成功后由 job 调用, 金额取 finance 实际划入保证金(PROMISE)的部分</p>
+     *
+     * @param settleRecordId 结算单ID
+     * @param depositAmount  保证金抽成金额
+     * @return 影响行数
+     */
+    int settleRecordEditDeposit(Long settleRecordId, Money depositAmount);
 
     /**
      * 新增结算单

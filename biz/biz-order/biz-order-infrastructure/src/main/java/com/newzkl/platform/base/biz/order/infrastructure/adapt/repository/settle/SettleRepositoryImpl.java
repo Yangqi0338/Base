@@ -104,6 +104,17 @@ public class SettleRepositoryImpl extends RepositorySupport implements SettleRep
     }
 
     @Override
+    public int settleRecordEditDeposit(Long settleRecordId, Money depositAmount) {
+        if (settleRecordId == null || depositAmount == null) {
+            return 0;
+        }
+        SettleRecordDO update = new SettleRecordDO();
+        update.setId(settleRecordId);
+        update.setDepositAmount(depositAmount);
+        return settleRecordDAO.updateById(update);
+    }
+
+    @Override
     public void settleRecordEdit(SettleRecordDTO settleRecord) {
         settleRecordDAO.updateById(TransferUtils.transfer(settleRecord, SettleRecordDO.class));
     }
