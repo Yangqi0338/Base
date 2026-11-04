@@ -89,7 +89,6 @@ class RefundDomainPlatformTest {
         assertEquals("支持买家", captor.getValue().getRefundExt().getPlatformReason());
         verify(localMessageApi).publishRefundState(any(), eq(77L), eq(9L),
                 eq(RefundEnum.State.PLATFORM_ING), eq(RefundEnum.State.MONEY_ING));
-        verify(localMessageApi).publishSupplyGoodsSoldRefund(eq(refund), any());
     }
 
     @Test

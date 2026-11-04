@@ -2,6 +2,8 @@ package com.newzkl.platform.base.biz.order.infrastructure.adapt.api;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
+import com.newzkl.platform.base.biz.goods.facade.ISpuFacade;
+import com.newzkl.platform.base.biz.goods.facade.model.SpuRpcQuery;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.LocalMessageApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.MarketApi;
 import com.newzkl.platform.base.biz.order.facade.model.order.OrderStateRecordRPC;
@@ -17,6 +19,8 @@ import com.newzkl.platform.base.common.core.mq.infrastructure.utils.MQUtil;
 import com.newzkl.platform.base.common.core.mq.model.constant.MQ;
 import com.newzkl.platform.base.common.core.mq.model.enums.MQEnum;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
+import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
@@ -41,6 +45,10 @@ public class LocalMessageApiImpl implements LocalMessageApi {
     /** 市场关系出站端口: 售出事件携带商品归属市场快照 */
     private final MarketApi marketApi;
 
+    /** 商品域出站端口: 售出事件携带品牌快照 */
+    @RpcReference
+    private ISpuFacade spuFacade;
+
     @Override
     public void publishOrderCreated(Long orderId, Money amount, LocalDateTime occurredAt) {
         MQUtil.send(MQ.Tag.ORDER_CREATE, new OrderCreateEvent(orderId, amount, occurredAt));
@@ -56,13 +64,27 @@ public class LocalMessageApiImpl implements LocalMessageApi {
     @Override
     public void sendRefundPassMessage(RefundDTO refund, LocalDateTime occurredAt) {
         RefundPassEvent refundPassEvent = TransferUtils.transfer(refund, RefundPassEvent.class);
+        // 退款明细显式投影: 嵌套泛型 List 的通用拷贝不可靠, 供应商商品销售退款需要逐明细字段
+        if (refund.getItem() != null) {
+            refundPassEvent.setItem(refund.getItem().stream().map(item -> {
+                RefundPassEvent.Item eventItem = new RefundPassEvent.Item();
+                // RefundItemVO 只有 skuOrderNo 字符串, 无数值主键; 退款行按 skuId 退化明细键
+                eventItem.setSpuId(item.getSpuId());
+                eventItem.setSkuId(item.getSkuId());
+                eventItem.setCount(item.getCount());
+                eventItem.setSupplierAmount(item.getSupplierAmount());
+                return eventItem;
+            }).toList());
+        }
         // RefundDTO 关联键已改 String orderNo, 与事件的 Long orderId 不同名故不会自动映射;
         // 下游 BI 事实表(FactRefundDO/FactOrderDO/FactPaymentDO)统一按订单主键 Long 建外键,
         // 层折叠后 spuOrderId 即 order 主键(RefundDTO:228 setSpuOrderId(orderVO.getId())), 直接取用
         refundPassEvent.setOrderNo(refund.getOrderNo());
+        // 供应商交易/商品销售退款需要原订单主键; RefundDTO 有 orderId 但事件字段不同名, 手动透传
+        refundPassEvent.setOrderId(refund.getOrderId());
         // 业务真实发生时间(BI 宽表 eventTime 口径): RefundDTO 无同名属性, 需手动透传
         refundPassEvent.setOccurredAt(occurredAt);
-        MQUtil.send(MQ.Tag.REFUND_PASS, refundPassEvent);
+        MQUtil.send(MQ.Tag.ORDER_REFUND_SUCCESS, refundPassEvent);
     }
 
     @Override
@@ -93,10 +115,45 @@ public class LocalMessageApiImpl implements LocalMessageApi {
         event.setOccurredAt(occurredAt != null ? occurredAt : LocalDateTime.now());
         event.setOrderItemList(orderRes.getSkuOrderList().stream().map(LocalMessageApiImpl::toSoldItem).toList());
         fillMarketIds(event.getOrderItemList());
-        MQUtil.send(MQ.Tag.ORDER_GOODS_SOLD, event);
-        log.info("订单商品售出事件已投递 tag={} orderId={} orderNo={} itemCount={} occurredAt={}",
-                MQ.Tag.ORDER_GOODS_SOLD, orderRes.getId(), orderRes.getOrderNo(),
+        fillBrandIds(event.getOrderItemList());
+        MQUtil.send(MQ.Tag.ORDER_PAY_SUCCESS, event);
+        log.info("订单支付成功事件已投递 tag={} orderId={} orderNo={} itemCount={} occurredAt={}",
+                MQ.Tag.ORDER_PAY_SUCCESS, orderRes.getId(), orderRes.getOrderNo(),
                 CollUtil.size(event.getOrderItemList()), event.getOccurredAt());
+    }
+
+    /**
+     * 回填商品品牌快照
+     *
+     * <p>整单按 SPU 去重后一次反查; 反查失败只告警, 品牌维度缺失不影响交易/销量口径</p>
+     */
+    private void fillBrandIds(List<OrderGoodsSoldItem> itemList) {
+        if (CollUtil.isEmpty(itemList)) {
+            return;
+        }
+        List<Long> spuIds = itemList.stream()
+                .map(OrderGoodsSoldItem::getSpuId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        if (CollUtil.isEmpty(spuIds)) {
+            return;
+        }
+        try {
+            SpuRpcQuery query = new SpuRpcQuery();
+            query.setIdList(spuIds);
+            query.resetQueryList();
+            Map<Long, Long> brandIdMap = new HashMap<>();
+            for (ApiSpuVO spu : spuFacade.spuPage(query).getRecords()) {
+                if (spu.getId() != null) {
+                    brandIdMap.put(spu.getId(), spu.getBrandId());
+                }
+            }
+            itemList.forEach(item -> item.setBrandId(
+                    item.getSpuId() == null ? null : brandIdMap.get(item.getSpuId())));
+        } catch (Exception e) {
+            log.error("订单支付成功事件: 商品品牌反查失败, 本次不携带品牌快照, spuCount={}", spuIds.size(), e);
+        }
     }
 
     /**
@@ -173,38 +230,6 @@ public class LocalMessageApiImpl implements LocalMessageApi {
     }
 
     @Override
-    public void publishSupplyGoodsSoldRefund(RefundDTO refund, LocalDateTime occurredAt) {
-        if (refund == null || refund.getSupplierId() == null || CollUtil.isEmpty(refund.getItem())) {
-            return;
-        }
-        // 按 SPU 聚合退款明细: 一条 = 该供应商该商品本次退掉的件数与供货额
-        Map<Long, Integer> countBySpu = new LinkedHashMap<>();
-        Map<Long, Money> amountBySpu = new LinkedHashMap<>();
-        for (RefundItemVO item : refund.getItem()) {
-            if (item.getSpuId() == null) {
-                continue;
-            }
-            countBySpu.merge(item.getSpuId(), item.getCount() == null ? 0 : item.getCount(), Integer::sum);
-            if (item.getSupplierAmount() != null) {
-                amountBySpu.merge(item.getSpuId(), item.getSupplierAmount(), (a, b) -> a.add(b));
-            }
-        }
-        LocalDateTime eventTime = occurredAt != null ? occurredAt : LocalDateTime.now();
-        countBySpu.forEach((spuId, count) -> {
-            Money salesAmount = amountBySpu.get(spuId);
-            if (count == 0 && (salesAmount == null || salesAmount.getCent() == 0L)) {
-                return;
-            }
-            // 退款事件的事实单据 = 售后单(RefundDTO.id); orderId 仅售出事件填
-            MQUtil.send(MQ.Tag.ORDER_SUPPLY_SOLD_REFUND,
-                    new SupplyGoodsSoldEvent(refund.getSupplierId(), spuId, null, refund.getId(),
-                            count, salesAmount, eventTime));
-            log.info("供货商品退款事件已投递 tag={} refundId={} supplierId={} spuId={} count={} salesAmount={}",
-                    MQ.Tag.ORDER_SUPPLY_SOLD_REFUND, refund.getId(), refund.getSupplierId(), spuId, count, salesAmount);
-        });
-    }
-
-    @Override
     public void wakeUpEarningMessage(Long skuOrderId) {
         MQUtil.wakeUp(MQ.Tag.SETTLE + skuOrderId);
     }
@@ -257,10 +282,11 @@ public class LocalMessageApiImpl implements LocalMessageApi {
     }
 
     @Override
-    public void publishSettleDone(Long settleRecordId, Long supplierId, Money settleAmount, LocalDateTime occurredAt) {
+    public void publishSettleDone(Long settleRecordId, Long supplierId, Money settleAmount,
+                                  LocalDateTime occurredAt) {
         // 结算时刻由结算流程提供(结算单上的 settleTime), 本层不再打戳
-        MQUtil.send(MQ.Tag.ORDER_SETTLE_DONE,
-                new SettleDoneEvent(settleRecordId, supplierId, settleAmount, occurredAt));
+        SettleDoneEvent event = new SettleDoneEvent(settleRecordId, supplierId, settleAmount, occurredAt);
+        MQUtil.send(MQ.Tag.ORDER_SETTLE_DONE, event);
         log.info("结算完成事件已投递 tag={} settleRecordId={} supplierId={} settleAmount={}",
                 MQ.Tag.ORDER_SETTLE_DONE, settleRecordId, supplierId, settleAmount);
     }

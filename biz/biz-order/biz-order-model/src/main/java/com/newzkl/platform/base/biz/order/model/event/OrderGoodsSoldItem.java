@@ -35,6 +35,9 @@ public class OrderGoodsSoldItem implements Serializable {
     /** 商品(SKU)主键 */
     private Long skuId;
 
+    /** 品牌主键(成交时快照) */
+    private Long brandId;
+
     /** 门店侧商品(SPU)主键 */
     private Long storeSpuId;
 

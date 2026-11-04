@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.goods.infrastructure.adapt.repository;
 
 import cn.hutool.core.collection.CollUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -158,6 +159,24 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
     @Override
     public long countSpu(SpuQuery spuQuery) {
         return spuDAO.selectCount(spuDAO.getLw(spuQuery));
+    }
+
+    @Override
+    public long countOnShelfSku(Long accountId) {
+        if (accountId == null) {
+            return 0L;
+        }
+        SpuQuery query = new SpuQuery();
+        query.setAccountId(accountId);
+        query.setState(SpuEnum.State.SALE);
+        List<Long> spuIds = spuDAO.selectList(spuDAO.getLw(query)).stream()
+                .map(SpuDO::getId)
+                .filter(java.util.Objects::nonNull)
+                .toList();
+        if (CollUtil.isEmpty(spuIds)) {
+            return 0L;
+        }
+        return skuDAO.selectCount(new LambdaQueryWrapper<SkuDO>().in(SkuDO::getSpuId, spuIds));
     }
 
     @Override

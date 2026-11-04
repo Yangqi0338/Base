@@ -112,6 +112,14 @@ public interface SpuRepository {
     long countSpu(SpuQuery spuQuery);
 
     /**
+     * 统计供应商在售商品下的 SKU 数量
+     *
+     * @param accountId 供应商账号
+     * @return 在售 SPU 下未删除的 SKU 行数
+     */
+    long countOnShelfSku(Long accountId);
+
+    /**
      * sku分页查询
      */
     Page<SkuDTO> querySkuPage(SkuQuery skuQuery);

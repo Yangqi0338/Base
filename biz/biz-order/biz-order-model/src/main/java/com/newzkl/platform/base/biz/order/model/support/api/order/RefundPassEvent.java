@@ -27,6 +27,10 @@ public class RefundPassEvent implements Serializable {
      */
     private String orderNo;
     /**
+     * 订单主键(供应商交易/商品销售退款维度)
+     */
+    private Long orderId;
+    /**
      * 渠道商ID
      */
     private Long channelId;
@@ -156,5 +160,13 @@ public class RefundPassEvent implements Serializable {
          * 售后金额
          */
         private Integer refundAmount;
+        /**
+         * 供应商货款金额(退款金额口径)
+         */
+        private Money supplierAmount;
+        /**
+         * 品牌主键(退款明细可选快照)
+         */
+        private Long brandId;
     }
 }

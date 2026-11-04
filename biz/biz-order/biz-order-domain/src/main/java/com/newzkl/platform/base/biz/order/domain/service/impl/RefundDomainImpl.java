@@ -348,11 +348,6 @@ public class RefundDomainImpl implements RefundDomain {
         // 更新售后单状态
         updateState(refund, refundId, refund.getRefundState(), nextState);
 
-        if(refundPass){
-            // SKU/主单状态由 OrderDomain#orderRefundUpdateState 统一处理(改 sku + 收敛 + 投状态事件)
-            // 供货商品销售减项(BI): 退款通过 → 该供应商该商品销量/销售额 -
-            localMessageApi.publishSupplyGoodsSoldRefund(refund, LocalDateTime.now());
-        }
         return new RefundAuditRes(refundPass, skuOrderNoList, refund,nextState);
     }
 
@@ -370,10 +365,6 @@ public class RefundDomainImpl implements RefundDomain {
             skuOrderNoList.add(refundItemVO.getSkuOrderNo());
         }
         RefundAuditRes refundAuditRes = new RefundAuditRes(true, skuOrderNoList, refund,RefundEnum.State.MONEY_ING);
-
-        // SKU/主单状态由 OrderDomain#orderRefundUpdateState 统一处理(改 sku + 收敛 + 投状态事件)
-        // 供货商品销售减项(BI): 确认收货即售后成立 → 该供应商该商品销量/销售额 -
-        localMessageApi.publishSupplyGoodsSoldRefund(refund, LocalDateTime.now());
 
         refundAuditRes.setRefund(refund);
         return refundAuditRes;
@@ -481,8 +472,6 @@ public class RefundDomainImpl implements RefundDomain {
         refund.setRefundExt(refundExt);
         refund.setRefundState(RefundEnum.State.MONEY_ING);
         localMessageApi.sendRefundOperationRecord(refund, RefundEnum.State.PLATFORM_ING, RefundEnum.State.MONEY_ING, RefundEnum.RefundOperateTypeEnum.PLATFORM_PASS);
-        // 供货商品销售减项(BI): 平台裁决退款即售后成立
-        localMessageApi.publishSupplyGoodsSoldRefund(refund, LocalDateTime.now());
         List<String> skuOrderNoList = refund.getItem() == null ? new ArrayList<>()
                 : refund.getItem().stream().map(RefundItemVO::getSkuOrderNo).collect(Collectors.toList());
         return new RefundAuditRes(true, skuOrderNoList, refund, RefundEnum.State.MONEY_ING);

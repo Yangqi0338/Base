@@ -517,9 +517,16 @@ public class OrderServiceImpl implements OrderService {
      */
     public void channelPaySuccess(OrderRes orderRes) {
         // 状态修改
+        LocalDateTime paidAt = LocalDateTime.now();
+        OrderDTO orderEdit = new OrderDTO();
+        orderEdit.setId(orderRes.getId());
+        orderEdit.setPayTime(paidAt);
+        orderRepository.orderSave(orderEdit);
         int count = orderRepository.batchUpdateOrderState(Collections.singletonList(orderRes.getOrderNo()), OrderEnum.State.CHANNEL_WAIT_PAY, OrderEnum.State.SENDING, orderRes.getOrderExt());
         ThrowsException.isTrue(count < 1, BaseErrorCode.REPEAT);
         orderRepository.batchUpdateSkuOrderState(Collections.singletonList(orderRes.getOrderNo()), null, OrderEnum.State.SENDING);
+        // 渠道商余额支付成功同样投递支付成功事件, 供应商工作台统计不漏单
+        localMessageApi.publishOrderGoodsSold(orderRes, paidAt);
     }
 
     private BalancePayReq getBalancePayReq(OrderRes order) {
