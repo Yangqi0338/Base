@@ -14,9 +14,11 @@ import com.newzkl.platform.base.biz.order.model.vo.SettleOrderItemVO;
 import com.newzkl.platform.base.biz.order.model.vo.SettleOrderWaitVO;
 import com.newzkl.platform.base.biz.order.model.vo.SettleRecordItemVO;
 import com.newzkl.platform.base.biz.order.model.res.SettleRecordRes;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -63,13 +65,28 @@ public interface SettleDomain {
     /**
      * 结算指定结算单 (job ①: 结算"昨天"的结算单)
      *
-     * <p>重构单头/明细 → 待结算订单置已结算并回填单号 → 发布结算事件。
-     * 打款由应用层 (job) 在本方法事务提交后执行。</p>
+     * <p>重构单头/明细 → 待结算订单置已结算并回填单号。打款与入账事件由应用层 (job) 在
+     * 本方法事务提交后执行。</p>
      *
      * @param settleRecordId 结算单ID
      * @return 结算单号与应结金额
      */
     ExecuteSettleRes settleSettleRecord(Long settleRecordId);
+
+    /**
+     * 发布结算实际入账事件
+     *
+     * <p>打款成功且保证金抽成回写结算单后由 job 调用; 负载携带应结毛额与保证金抽成,
+     * 订阅方按 {@code settleAmount - depositAmount} 计入实际到收益账户金额</p>
+     *
+     * @param settleRecordId 结算单ID
+     * @param supplierId     归属供应商账号
+     * @param settleAmount   应结毛额
+     * @param depositAmount  保证金抽成
+     * @param occurredAt     实际入账时间
+     */
+    void publishSettleDone(Long settleRecordId, Long supplierId, Money settleAmount, Money depositAmount,
+                           LocalDateTime occurredAt);
 
     /**
      * 结算单分页

@@ -199,6 +199,11 @@ public interface MQ {
         String ORDER_SETTLE_DONE = "order:settle:done";
         String ORDER_SETTLE_DONE_BI_MESSAGE = "order-settle-done-bi-message";
         /**
+         * 订单:全部发货完成(主单进入待收货, 部分发货不投递)
+         */
+        String ORDER_DELIVERY_DONE = "order:delivery:done";
+        String ORDER_DELIVERY_DONE_BI_MESSAGE = "order-delivery-done-bi-message";
+        /**
          * AI 生成任务:生图/生视频任务创建成功后投递(一次任务一条, 供 BI 统计调用次数与生成内容数量)
          */
         String AI_GENERATE_EVENT = "ai:generate";

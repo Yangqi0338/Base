@@ -201,11 +201,33 @@ public class OrderDomainImpl implements OrderDomain {
             skuOrderCommand.setDeliveredTime(DateUtil.toLocalDateTime(new Date()));
             orderRepository.batchUpdateSkuOrderState(deliverSuccessSkuOrderNoList, OrderEnum.State.WAIT_DELIVER, OrderEnum.State.WAIT_RECEIVE, skuOrderCommand);
             //触发订单状态同步
-            tripOrderChange(List.of(orderNo), deliverSuccessSkuOrderNoList);
+            TripOrderChangeRes changeRes = tripOrderChange(List.of(orderNo), deliverSuccessSkuOrderNoList);
+            //主单进入待收货(全部有效 SKU 发货完成)时投递供货统计事件
+            publishDeliveryDoneIfFullyDelivered(order, changeRes);
         }
         //返回设置
         deliverRes.setOrderVO(TransferUtils.transfer(order, OrderVO.class));
         return deliverRes;
+    }
+
+    /**
+     * 主单进入待收货(全部有效 SKU 发货完成)时投递供货统计事件
+     *
+     * <p>部分发货不投递, 避免供货订单数按发货次数重复计数</p>
+     */
+    private void publishDeliveryDoneIfFullyDelivered(OrderDTO order, TripOrderChangeRes changeRes) {
+        boolean fullyDelivered = changeRes.getOrderStateChange().stream()
+                .anyMatch(item -> Objects.equals(order.getId(), item.getOrderId())
+                        && OrderEnum.State.WAIT_RECEIVE == item.getNewState());
+        if (!fullyDelivered) {
+            return;
+        }
+        if (order.getSupplierId() == null) {
+            log.warn("订单全部发货完成但缺少供应商, 发货统计事件跳过: orderNo=" + order.getOrderNo());
+            return;
+        }
+        localMessageApi.publishOrderDelivered(order.getId(), order.getOrderNo(), order.getSupplierId(),
+                LocalDateTime.now());
     }
 
     /**

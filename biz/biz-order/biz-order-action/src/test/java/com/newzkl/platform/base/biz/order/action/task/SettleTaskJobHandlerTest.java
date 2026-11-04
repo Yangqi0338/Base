@@ -119,6 +119,9 @@ class SettleTaskJobHandlerTest {
         assertEquals("SETTLE-A", captor.getValue().getJoinSettleOrderNo());
         // 保证金抽成回写结算单, 结算单才能对上实际到账 (settleMoney - depositAmount)
         verify(settleRepository).settleRecordEditDeposit(RECORD_ID, Money.of(1000L));
+        // 打款成功后才发布实际入账事件: 毛额 10000, 抽成 1000
+        verify(settleDomain).publishSettleDone(eq(RECORD_ID), eq(SUPPLIER_ID), eq(Money.of(10000L)),
+                eq(Money.of(1000L)), any());
     }
 
     @Test

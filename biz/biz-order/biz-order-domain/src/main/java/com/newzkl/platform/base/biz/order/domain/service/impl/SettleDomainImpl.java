@@ -300,11 +300,15 @@ public class SettleDomainImpl implements SettleDomain {
         // 行 CAS: 单头已由本事务占位, 行 CAS 失败属数据异常, 抛错回滚, 免得单头已置 YES 而行未结
         ThrowsException.isTrue(settleRepository.settleOrderMarkSettled(orderIds, settleRecordId, settleTime) == 0,
                 BaseErrorCode.REPEAT, "结算行已被并发结算, 本次结算回滚");
-        localMessageApi.publishSettleDone(settleRecordId, refreshed.getSupplierId(), refreshed.getSettleMoney(),
-                settleTime);
         res.setSettleRecordCode(refreshed.getCode());
         res.setSettleMoneyTotal(refreshed.getSettleMoney());
         return res;
+    }
+
+    @Override
+    public void publishSettleDone(Long settleRecordId, Long supplierId, Money settleAmount, Money depositAmount,
+                                  LocalDateTime occurredAt) {
+        localMessageApi.publishSettleDone(settleRecordId, supplierId, settleAmount, depositAmount, occurredAt);
     }
 
     @Override

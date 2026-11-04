@@ -30,12 +30,16 @@ public class SettleDoneEvent implements Serializable {
      */
     private Long supplierId;
     /**
-     * 结算金额
-     * @ext 订阅方按需累加/换算
+     * 结算单应结毛额
      */
     private Money settleAmount;
     /**
-     * 业务真实发生时间(结算单生成时刻)
+     * 保证金抽成金额
+     * @ext 实际到收益账户金额 = settleAmount - depositAmount
+     */
+    private Money depositAmount;
+    /**
+     * 实际入账时间
      */
     private LocalDateTime occurredAt;
 }
