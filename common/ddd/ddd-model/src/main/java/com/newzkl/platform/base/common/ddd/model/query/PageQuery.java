@@ -74,6 +74,7 @@ public class PageQuery extends QuerySupport {
     public <T extends PageQuery> T reset(PageQuery pageQuery) {
         this.pageNo = pageQuery.getPageNo();
         this.pageSize = pageQuery.getPageSize();
+        this.nonPaged = pageQuery.isNonPaged();
         return (T) this;
     }
 

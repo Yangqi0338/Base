@@ -64,6 +64,7 @@ public class GoodsApiImpl implements GoodsApi {
         }
         // 可销售的
         SpuRpcQuery spuRpcQuery = new SpuRpcQuery();
+        spuRpcQuery.reset(marketGoodsQuery);
         spuRpcQuery.setIdList(marketGoodsQuery.getGoodIds());
         spuRpcQuery.setName(marketGoodsQuery.getGoodsName());
         spuRpcQuery.setState(SpuEnum.State.SALE);
