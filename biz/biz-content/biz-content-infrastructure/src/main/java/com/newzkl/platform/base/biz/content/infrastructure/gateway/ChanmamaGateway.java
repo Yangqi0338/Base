@@ -1,7 +1,6 @@
 package com.newzkl.platform.base.biz.content.infrastructure.gateway;
 
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.crypto.digest.DigestUtil;
 import cn.hutool.http.HttpRequest;
 import cn.hutool.http.HttpResponse;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -94,7 +93,7 @@ public class ChanmamaGateway {
     private static final int ERR_NOT_LOGIN = 40004;
 
     /**
-     * CAS 账号密码错误码
+     * CAS 账号或验证码错误码
      */
     private static final int CAS_ERR_BAD_CREDENTIALS = 40100;
 
@@ -185,15 +184,20 @@ public class ChanmamaGateway {
      * @return 上游登录凭证
      */
     private String login() {
-        if (StrUtil.isBlank(ChanmamaProperties.username) || StrUtil.isBlank(ChanmamaProperties.password)) {
-            throw new BusinessException(BaseErrorCode.PARAM, "营销数据源账号未配置");
+        if (StrUtil.isBlank(ChanmamaProperties.username)) {
+            throw new BusinessException(BaseErrorCode.PARAM, "营销数据源手机号未配置");
+        }
+        if (StrUtil.isBlank(ChanmamaProperties.smsCode)) {
+            throw new BusinessException(BaseErrorCode.PARAM,
+                    "未配置短信验证码, 请人工在蝉妈妈发码后更新 platform.chanmama.sms-code");
         }
         ChanmamaCasAuthorizeReqDTO casRequest = new ChanmamaCasAuthorizeReqDTO();
         casRequest.setAppId(APP_ID);
-        casRequest.setGrantType("password");
         casRequest.setMobile(ChanmamaProperties.username);
-        casRequest.setPassword(DigestUtil.md5Hex(ChanmamaProperties.password));
         casRequest.setDevice("PC");
+        casRequest.setGrantType("code");
+        casRequest.setCode(ChanmamaProperties.smsCode);
+        log.info("营销数据源使用短信验证码登录");
         ChanmamaCasAuthorizeResponse casResponse = parse(
                 doCasHttp(ChanmamaProperties.casBaseUrl + CAS_API_AUTHORIZE, casRequest),
                 new TypeReference<ChanmamaCasAuthorizeResponse>() {
@@ -355,8 +359,13 @@ public class ChanmamaGateway {
             return;
         }
         String message = code == CAS_ERR_BAD_CREDENTIALS
-                ? "账号或密码错误"
+                ? "账号或验证码错误"
                 : StrUtil.blankToDefault(response.getMsg(), "营销数据源授权失败");
+        if (message.contains("验证码")) {
+            message = "短信验证码无效或已过期, 请重新发送并更新 platform.chanmama.sms-code";
+        } else if (message.contains("短信") || message.contains("非常用设备")) {
+            message = "账号触发短信认证, 请人工发码后更新 platform.chanmama.sms-code";
+        }
         throw new BusinessException(BaseErrorCode.BUSY, StrUtil.maxLength(message, MAX_ERROR_MESSAGE_LENGTH));
     }
 

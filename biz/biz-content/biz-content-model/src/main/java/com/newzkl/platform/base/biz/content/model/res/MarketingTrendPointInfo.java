@@ -1,8 +1,10 @@
 package com.newzkl.platform.base.biz.content.model.res;
 
-import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
+import com.newzkl.platform.base.common.ddd.model.dto.BaseInfo;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+
+import java.time.LocalDate;
 
 /**
  * 营销热度趋势点
@@ -11,13 +13,12 @@ import lombok.EqualsAndHashCode;
  */
 @EqualsAndHashCode(callSuper = true)
 @Data
-public class MarketingTrendPointRes extends BaseRes {
+public class MarketingTrendPointInfo extends BaseInfo {
 
     /**
      * 趋势日期
-     * @ext 格式 yyyy-MM-dd
      */
-    private String date;
+    private LocalDate date;
 
     /**
      * 相关视频数

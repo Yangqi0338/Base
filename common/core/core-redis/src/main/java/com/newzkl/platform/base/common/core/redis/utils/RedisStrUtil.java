@@ -20,7 +20,12 @@ import java.util.concurrent.TimeUnit;
 public class RedisStrUtil extends RedisInternalUtil {
 
     public static <T> void set(String key, T value) {
-        set(key, value, -1);
+        try {
+            RBucket<T> bucket = redissonClient.getBucket(key);
+            bucket.set(value);
+        } catch (RedisException e) {
+            throw new RuntimeException("设置Redis键值对失败: key=" + key, e);
+        }
     }
 
     public static <T> void set(String key, T value, long timeout) {

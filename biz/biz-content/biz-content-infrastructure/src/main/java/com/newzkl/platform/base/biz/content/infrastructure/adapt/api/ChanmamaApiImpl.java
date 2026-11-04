@@ -1,9 +1,6 @@
 package com.newzkl.platform.base.biz.content.infrastructure.adapt.api;
 
-import cn.hutool.core.util.StrUtil;
-import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.ChanmamaApi;
-import com.newzkl.platform.base.biz.content.domain.config.ChanmamaProperties;
 import com.newzkl.platform.base.biz.content.infrastructure.gateway.ChanmamaGateway;
 import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaCalendarItemDTO;
 import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaCalendarQueryDTO;
@@ -12,33 +9,29 @@ import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaD
 import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaDayTrendDTO;
 import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaHotspotDTO;
 import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaTrendPointDTO;
+import com.newzkl.platform.base.biz.content.model.dto.MarketingTrendDTO;
 import com.newzkl.platform.base.biz.content.model.req.MarketingCalendarReq;
 import com.newzkl.platform.base.biz.content.model.req.MarketingDayReq;
 import com.newzkl.platform.base.biz.content.model.res.MarketingCalendarRes;
-import com.newzkl.platform.base.biz.content.model.res.MarketingDayDetailRes;
-import com.newzkl.platform.base.biz.content.model.res.MarketingDayTrendRes;
-import com.newzkl.platform.base.biz.content.model.res.MarketingHotspotRes;
-import com.newzkl.platform.base.biz.content.model.res.MarketingTrendPointRes;
-import com.newzkl.platform.base.common.core.model.enums.CacheKey;
+import com.newzkl.platform.base.biz.content.model.res.MarketingHotspotInfo;
+import com.newzkl.platform.base.biz.content.model.res.MarketingTrendPointInfo;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
-import com.newzkl.platform.base.common.core.redis.utils.RedisUtil;
 import com.newzkl.platform.base.common.ddd.model.enums.content.MarketingEnum;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 
 /**
  * 蝉妈妈数据源端口实现
  *
- * <p>缓存优先, 未命中时经网关回源并写 Redis; 入参与出参均在此转换为项目格式</p>
+ * <p>负责入参/出参的项目格式转换, 不缓存数据; 数据由每日同步落库</p>
  *
  * @author KC
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class ChanmamaApiImpl implements ChanmamaApi {
@@ -52,48 +45,17 @@ public class ChanmamaApiImpl implements ChanmamaApi {
 
     @Override
     public List<MarketingCalendarRes> marketingCalendar(MarketingCalendarReq req) {
-        String key = StrUtil.format(CacheKey.MARKETING_CALENDAR, req.getStartTime(), req.getEndTime());
-        List<ChanmamaCalendarItemDTO> cached = getCalendar(key);
-        if (cached != null) {
-            return toCalendarRes(cached);
-        }
-        log.info("营销日历回源, key={}", key);
-        List<ChanmamaCalendarItemDTO> data = chanmamaGateway.marketingCalendar(calendarQuery(req));
-        List<ChanmamaCalendarItemDTO> result = data == null ? List.of() : data;
-        RedisUtil.set(key, JSONUtil.toJsonStr(result), ChanmamaProperties.calendarTtlSeconds);
-        return toCalendarRes(result);
+        return toCalendarRes(chanmamaGateway.marketingCalendar(calendarQuery(req)));
     }
 
     @Override
-    public MarketingDayDetailRes dayDetail(MarketingDayReq req) {
-        String key = StrUtil.format(CacheKey.MARKETING_DAY_DETAIL,
-                req.getDay(), req.getFestivalType(), req.getTitle());
-        ChanmamaDayDetailDTO cached = getDayDetail(key);
-        if (cached != null) {
-            return toDayDetailRes(cached);
-        }
-        log.info("营销单日热点回源, key={}", key);
-        ChanmamaDayDetailDTO data = chanmamaGateway.dayDetail(dayQuery(req));
-        if (data != null) {
-            RedisUtil.set(key, JSONUtil.toJsonStr(data), ChanmamaProperties.dayTtlSeconds);
-        }
-        return toDayDetailRes(data);
+    public List<MarketingHotspotInfo> dayDetail(MarketingDayReq req) {
+        return toHotspotInfos(chanmamaGateway.dayDetail(dayQuery(req)));
     }
 
     @Override
-    public MarketingDayTrendRes dayTrend(MarketingDayReq req) {
-        String key = StrUtil.format(CacheKey.MARKETING_DAY_TREND,
-                req.getDay(), req.getFestivalType(), req.getTitle());
-        ChanmamaDayTrendDTO cached = getDayTrend(key);
-        if (cached != null) {
-            return toDayTrendRes(cached);
-        }
-        log.info("营销单日趋势回源, key={}", key);
-        ChanmamaDayTrendDTO data = chanmamaGateway.dayTrend(dayQuery(req));
-        if (data != null) {
-            RedisUtil.set(key, JSONUtil.toJsonStr(data), ChanmamaProperties.dayTtlSeconds);
-        }
-        return toDayTrendRes(data);
+    public MarketingTrendDTO dayTrend(MarketingDayReq req) {
+        return toTrendDTO(chanmamaGateway.dayTrend(dayQuery(req)));
     }
 
     /**
@@ -146,9 +108,7 @@ public class ChanmamaApiImpl implements ChanmamaApi {
         MarketingCalendarRes res = new MarketingCalendarRes();
         res.setDay(formatDate(item.getDay()));
         res.setEndDay(formatDate(item.getEndDay()));
-        MarketingEnum.FestivalType festivalType = MarketingEnum.FestivalType.getByCode(item.getFestivalType());
-        res.setFestivalType(festivalType);
-        res.setFestivalTypeDesc(festivalType == null ? null : festivalType.getValue());
+        res.setFestivalType(MarketingEnum.FestivalType.getByCode(item.getFestivalType()));
         res.setRangeText(item.getRangeText());
         res.setSurge(CommonEnum.YesOrNo.getByCode(item.getShowSurgeTag()));
         res.setTitle(item.getTitle());
@@ -156,19 +116,16 @@ public class ChanmamaApiImpl implements ChanmamaApi {
     }
 
     /**
-     * 转换单日热点详情
+     * 转换热点列表
      *
      * @param data 上游详情
-     * @return 平台详情
+     * @return 平台热点列表
      */
-    MarketingDayDetailRes toDayDetailRes(ChanmamaDayDetailDTO data) {
-        MarketingDayDetailRes result = new MarketingDayDetailRes();
+    List<MarketingHotspotInfo> toHotspotInfos(ChanmamaDayDetailDTO data) {
         if (data == null || data.getHotspots() == null || data.getHotspots().isEmpty()) {
-            result.setHotspots(List.of());
-            return result;
+            return List.of();
         }
-        result.setHotspots(data.getHotspots().stream().map(this::toHotspotRes).toList());
-        return result;
+        return data.getHotspots().stream().map(this::toHotspotInfo).toList();
     }
 
     /**
@@ -177,8 +134,8 @@ public class ChanmamaApiImpl implements ChanmamaApi {
      * @param dto 上游热点
      * @return 平台热点
      */
-    private MarketingHotspotRes toHotspotRes(ChanmamaHotspotDTO dto) {
-        MarketingHotspotRes res = new MarketingHotspotRes();
+    private MarketingHotspotInfo toHotspotInfo(ChanmamaHotspotDTO dto) {
+        MarketingHotspotInfo res = new MarketingHotspotInfo();
         res.setTitle(dto.getTitle());
         res.setHotScore(dto.getHotScore());
         res.setIndex(dto.getIndex());
@@ -195,8 +152,8 @@ public class ChanmamaApiImpl implements ChanmamaApi {
      * @param data 上游趋势
      * @return 平台趋势
      */
-    MarketingDayTrendRes toDayTrendRes(ChanmamaDayTrendDTO data) {
-        MarketingDayTrendRes result = new MarketingDayTrendRes();
+    MarketingTrendDTO toTrendDTO(ChanmamaDayTrendDTO data) {
+        MarketingTrendDTO result = new MarketingTrendDTO();
         if (data == null) {
             result.setTrends(List.of());
             result.setLastYearTrends(List.of());
@@ -213,11 +170,11 @@ public class ChanmamaApiImpl implements ChanmamaApi {
      * @param points 上游趋势点
      * @return 平台趋势点
      */
-    private List<MarketingTrendPointRes> toTrendPoints(List<ChanmamaTrendPointDTO> points) {
+    List<MarketingTrendPointInfo> toTrendPoints(List<ChanmamaTrendPointDTO> points) {
         if (points == null || points.isEmpty()) {
             return List.of();
         }
-        return points.stream().map(this::toTrendPointRes).toList();
+        return points.stream().map(this::toTrendPointInfo).toList();
     }
 
     /**
@@ -226,8 +183,8 @@ public class ChanmamaApiImpl implements ChanmamaApi {
      * @param dto 上游趋势点
      * @return 平台趋势点
      */
-    private MarketingTrendPointRes toTrendPointRes(ChanmamaTrendPointDTO dto) {
-        MarketingTrendPointRes res = new MarketingTrendPointRes();
+    private MarketingTrendPointInfo toTrendPointInfo(ChanmamaTrendPointDTO dto) {
+        MarketingTrendPointInfo res = new MarketingTrendPointInfo();
         res.setDate(formatDate(dto.getTimestamp()));
         res.setAwemeCount(dto.getAwemeCount());
         return res;
@@ -237,79 +194,12 @@ public class ChanmamaApiImpl implements ChanmamaApi {
      * 秒级时间戳转东八区日期
      *
      * @param epochSeconds 秒级时间戳
-     * @return yyyy-MM-dd, 空值返回 null
+     * @return 日期, 空值返回 null
      */
-    private String formatDate(Long epochSeconds) {
+    private LocalDate formatDate(Long epochSeconds) {
         if (epochSeconds == null) {
             return null;
         }
-        return Instant.ofEpochSecond(epochSeconds).atZone(SOURCE_ZONE).toLocalDate().toString();
-    }
-
-    /**
-     * 读取营销日历缓存
-     *
-     * @param key 缓存键
-     * @return 上游节点, 未命中返回 null
-     */
-    private List<ChanmamaCalendarItemDTO> getCalendar(String key) {
-        String json = RedisUtil.get(key);
-        if (StrUtil.isBlank(json)) {
-            return null;
-        }
-        try {
-            return JSONUtil.toList(json, ChanmamaCalendarItemDTO.class);
-        } catch (Exception e) {
-            removeDirtyKey(key);
-            return null;
-        }
-    }
-
-    /**
-     * 读取单日热点详情缓存
-     *
-     * @param key 缓存键
-     * @return 上游详情, 未命中返回 null
-     */
-    private ChanmamaDayDetailDTO getDayDetail(String key) {
-        String json = RedisUtil.get(key);
-        if (StrUtil.isBlank(json)) {
-            return null;
-        }
-        try {
-            return JSONUtil.toBean(json, ChanmamaDayDetailDTO.class);
-        } catch (Exception e) {
-            removeDirtyKey(key);
-            return null;
-        }
-    }
-
-    /**
-     * 读取单日趋势缓存
-     *
-     * @param key 缓存键
-     * @return 上游趋势, 未命中返回 null
-     */
-    private ChanmamaDayTrendDTO getDayTrend(String key) {
-        String json = RedisUtil.get(key);
-        if (StrUtil.isBlank(json)) {
-            return null;
-        }
-        try {
-            return JSONUtil.toBean(json, ChanmamaDayTrendDTO.class);
-        } catch (Exception e) {
-            removeDirtyKey(key);
-            return null;
-        }
-    }
-
-    /**
-     * 清理无法反序列化的脏键
-     *
-     * @param key 缓存键
-     */
-    private void removeDirtyKey(String key) {
-        log.warn("营销缓存解析失败, 清理脏键: {}", key);
-        RedisUtil.del(key);
+        return Instant.ofEpochSecond(epochSeconds).atZone(SOURCE_ZONE).toLocalDate();
     }
 }

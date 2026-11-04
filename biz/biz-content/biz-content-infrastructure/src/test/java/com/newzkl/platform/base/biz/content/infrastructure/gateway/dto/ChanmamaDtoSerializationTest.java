@@ -52,19 +52,20 @@ class ChanmamaDtoSerializationTest {
     }
 
     @Test
-    void serializesCasAuthorizeRequestWithUpstreamKeys() throws Exception {
+    void serializesCasAuthorizeCodeRequest() throws Exception {
         ChanmamaCasAuthorizeReqDTO request = new ChanmamaCasAuthorizeReqDTO();
         request.setAppId(10000L);
-        request.setGrantType("password");
+        request.setGrantType("code");
         request.setMobile("13800000000");
-        request.setPassword("md5");
+        request.setCode("123456");
         request.setDevice("PC");
 
         String json = objectMapper.writeValueAsString(request);
 
         assertThat(json).contains("\"appid\":10000");
-        assertThat(json).contains("\"grant_type\":\"password\"");
+        assertThat(json).contains("\"grant_type\":\"code\"");
         assertThat(json).contains("\"mobile\":\"13800000000\"");
+        assertThat(json).contains("\"code\":\"123456\"");
         assertThat(json).contains("\"device\":\"PC\"");
     }
 

@@ -6,13 +6,14 @@ import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaD
 import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaDayTrendDTO;
 import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaHotspotDTO;
 import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaTrendPointDTO;
+import com.newzkl.platform.base.biz.content.model.dto.MarketingTrendDTO;
 import com.newzkl.platform.base.biz.content.model.res.MarketingCalendarRes;
-import com.newzkl.platform.base.biz.content.model.res.MarketingDayDetailRes;
-import com.newzkl.platform.base.biz.content.model.res.MarketingDayTrendRes;
+import com.newzkl.platform.base.biz.content.model.res.MarketingHotspotInfo;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.content.MarketingEnum;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -44,10 +45,9 @@ class ChanmamaApiImplConversionTest {
 
         assertThat(result).hasSize(1);
         MarketingCalendarRes res = result.get(0);
-        assertThat(res.getDay()).isEqualTo("2025-12-07");
-        assertThat(res.getEndDay()).isEqualTo("2025-12-07");
+        assertThat(res.getDay()).isEqualTo(LocalDate.of(2025, 12, 7));
+        assertThat(res.getEndDay()).isEqualTo(LocalDate.of(2025, 12, 7));
         assertThat(res.getFestivalType()).isEqualTo(MarketingEnum.FestivalType.SOLAR_TERM);
-        assertThat(res.getFestivalTypeDesc()).isEqualTo("节气");
         assertThat(res.getSurge()).isEqualTo(CommonEnum.YesOrNo.NO);
         assertThat(res.getTitle()).isEqualTo("大雪");
     }
@@ -68,14 +68,14 @@ class ChanmamaApiImplConversionTest {
         detail.setIsCy(0);
         detail.setIsEncrypt(false);
 
-        MarketingDayDetailRes result = chanmamaApi.toDayDetailRes(detail);
+        List<MarketingHotspotInfo> result = chanmamaApi.toHotspotInfos(detail);
 
-        assertThat(result.getHotspots()).hasSize(1);
-        assertThat(result.getHotspots().get(0).getTitle()).isEqualTo("双12冬日氛围感穿搭大赏");
-        assertThat(result.getHotspots().get(0).getHotScore()).isEqualTo(8048032L);
-        assertThat(result.getHotspots().get(0).getRecommend()).isEqualTo(CommonEnum.YesOrNo.YES);
-        assertThat(result.getHotspots().get(0).getPlatformHot()).isEqualTo(CommonEnum.YesOrNo.NO);
-        assertThat(result.getHotspots().get(0).getNewHot()).isEqualTo(CommonEnum.YesOrNo.YES);
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).getTitle()).isEqualTo("双12冬日氛围感穿搭大赏");
+        assertThat(result.get(0).getHotScore()).isEqualTo(8048032L);
+        assertThat(result.get(0).getRecommend()).isEqualTo(CommonEnum.YesOrNo.YES);
+        assertThat(result.get(0).getPlatformHot()).isEqualTo(CommonEnum.YesOrNo.NO);
+        assertThat(result.get(0).getNewHot()).isEqualTo(CommonEnum.YesOrNo.YES);
     }
 
     @Test
@@ -87,10 +87,10 @@ class ChanmamaApiImplConversionTest {
         trend.setTrends(List.of(dto));
         trend.setLastYearTrends(List.of(dto));
 
-        MarketingDayTrendRes result = chanmamaApi.toDayTrendRes(trend);
+        MarketingTrendDTO result = chanmamaApi.toTrendDTO(trend);
 
         assertThat(result.getTrends()).hasSize(1);
-        assertThat(result.getTrends().get(0).getDate()).matches("\\d{4}-\\d{2}-\\d{2}");
+        assertThat(result.getTrends().get(0).getDate()).isEqualTo(LocalDate.of(2025, 12, 19));
         assertThat(result.getTrends().get(0).getAwemeCount()).isEqualTo(25890L);
         assertThat(result.getLastYearTrends()).hasSize(1);
     }

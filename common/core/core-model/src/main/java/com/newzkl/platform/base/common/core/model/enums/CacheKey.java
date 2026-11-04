@@ -27,21 +27,9 @@ public interface CacheKey {
     String MARKETING_AUTH_TOKEN = "content:marketing:auth:token";
 
     /**
-     * 营销日历缓存
-     * @ext 参数依次为 startTime、endTime
+     * 营销节点类型关注集合
+     * @ext 参数为 accountId
      */
-    String MARKETING_CALENDAR = "content:marketing:calendar:{}:{}";
-
-    /**
-     * 营销单日热点详情缓存
-     * @ext 参数依次为 day、festivalType、title
-     */
-    String MARKETING_DAY_DETAIL = "content:marketing:dayDetail:{}:{}:{}";
-
-    /**
-     * 营销单日热度趋势缓存
-     * @ext 参数依次为 day、festivalType、title
-     */
-    String MARKETING_DAY_TREND = "content:marketing:dayTrend:{}:{}:{}";
+    String MARKETING_FESTIVAL_TYPES = "content:marketing:festivalTypes:{}";
 
 }

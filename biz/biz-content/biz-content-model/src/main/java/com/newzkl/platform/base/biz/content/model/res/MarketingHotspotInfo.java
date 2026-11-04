@@ -1,7 +1,7 @@
 package com.newzkl.platform.base.biz.content.model.res;
 
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
-import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
+import com.newzkl.platform.base.common.ddd.model.dto.BaseInfo;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -12,7 +12,7 @@ import lombok.EqualsAndHashCode;
  */
 @EqualsAndHashCode(callSuper = true)
 @Data
-public class MarketingHotspotRes extends BaseRes {
+public class MarketingHotspotInfo extends BaseInfo {
 
     /**
      * 热点标题

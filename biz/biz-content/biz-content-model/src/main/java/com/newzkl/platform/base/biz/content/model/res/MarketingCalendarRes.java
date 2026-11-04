@@ -6,6 +6,9 @@ import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.time.LocalDate;
+import java.util.List;
+
 /**
  * 营销日历节点
  *
@@ -17,25 +20,18 @@ public class MarketingCalendarRes extends BaseRes {
 
     /**
      * 节点开始日期
-     * @ext 格式 yyyy-MM-dd
      */
-    private String day;
+    private LocalDate day;
 
     /**
      * 节点结束日期
-     * @ext 格式 yyyy-MM-dd, 单日节点与 day 相同
      */
-    private String endDay;
+    private LocalDate endDay;
 
     /**
      * 节点类型
      */
     private MarketingEnum.FestivalType festivalType;
-
-    /**
-     * 节点类型描述
-     */
-    private String festivalTypeDesc;
 
     /**
      * 节点日期范围文案
@@ -52,4 +48,19 @@ public class MarketingCalendarRes extends BaseRes {
      * 节点标题
      */
     private String title;
+
+    /**
+     * 单日热点列表
+     */
+    private List<MarketingHotspotInfo> dayDetail;
+
+    /**
+     * 当前周期趋势
+     */
+    private List<MarketingTrendPointInfo> dayTrend;
+
+    /**
+     * 去年同期趋势
+     */
+    private List<MarketingTrendPointInfo> lastYearTrends;
 }

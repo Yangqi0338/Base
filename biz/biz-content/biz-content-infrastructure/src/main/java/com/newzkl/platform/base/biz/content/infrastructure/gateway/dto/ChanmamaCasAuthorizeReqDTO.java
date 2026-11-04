@@ -19,7 +19,7 @@ public class ChanmamaCasAuthorizeReqDTO {
 
     /**
      * 授权类型
-     * @ext 密码登录固定 password
+     * @ext 验证码登录固定 code
      */
     @JsonProperty("grant_type")
     private String grantType;
@@ -30,10 +30,9 @@ public class ChanmamaCasAuthorizeReqDTO {
     private String mobile;
 
     /**
-     * 登录密码
-     * @ext 提交前已做 MD5
+     * 短信验证码
      */
-    private String password;
+    private String code;
 
     /**
      * 登录设备

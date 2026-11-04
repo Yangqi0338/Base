@@ -1,10 +1,10 @@
 package com.newzkl.platform.base.biz.content.domain.adapt.api;
 
+import com.newzkl.platform.base.biz.content.model.dto.MarketingTrendDTO;
 import com.newzkl.platform.base.biz.content.model.req.MarketingCalendarReq;
 import com.newzkl.platform.base.biz.content.model.req.MarketingDayReq;
 import com.newzkl.platform.base.biz.content.model.res.MarketingCalendarRes;
-import com.newzkl.platform.base.biz.content.model.res.MarketingDayDetailRes;
-import com.newzkl.platform.base.biz.content.model.res.MarketingDayTrendRes;
+import com.newzkl.platform.base.biz.content.model.res.MarketingHotspotInfo;
 
 import java.util.List;
 
@@ -26,12 +26,12 @@ public interface ChanmamaApi {
     List<MarketingCalendarRes> marketingCalendar(MarketingCalendarReq req);
 
     /**
-     * 查询单日热点详情
+     * 查询单日热点列表
      *
      * @param req 节点日期、标题与类型
-     * @return 热点详情
+     * @return 热点列表
      */
-    MarketingDayDetailRes dayDetail(MarketingDayReq req);
+    List<MarketingHotspotInfo> dayDetail(MarketingDayReq req);
 
     /**
      * 查询单日营销热度趋势
@@ -39,5 +39,5 @@ public interface ChanmamaApi {
      * @param req 节点日期、标题与类型
      * @return 本期与去年同期趋势
      */
-    MarketingDayTrendRes dayTrend(MarketingDayReq req);
+    MarketingTrendDTO dayTrend(MarketingDayReq req);
 }

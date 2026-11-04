@@ -12,6 +12,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.deser.DeserializationProblemHandler;
 import com.fasterxml.jackson.databind.deser.ValueInstantiator;
 import com.fasterxml.jackson.databind.module.SimpleModule;
+import com.newzkl.platform.base.common.core.model.enums.EnumDeserializerModifier;
 import com.newzkl.platform.base.common.core.model.json.JsonTimeModule;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.money.MoneyCentJsonDeserializer;
@@ -76,10 +77,22 @@ public class JsonColumnObjectMapper extends ObjectMapper {
         module.addSerializer(Money.class, new MoneyCentJsonSerializer());
         module.addDeserializer(Money.class, new MoneyCentJsonDeserializer());
         registerModule(module);
+        registerModule(enumValueModule());
         registerModule(new JsonTimeModule());
         disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
         setSerializationInclusion(JsonInclude.Include.NON_NULL);
         addHandler(new NullOnMismatchHandler());
+    }
+
+    /**
+     * 枚举值反序列化模块
+     *
+     * @return 枚举模块
+     */
+    private static SimpleModule enumValueModule() {
+        SimpleModule module = new SimpleModule("enumValueModule");
+        module.setDeserializerModifier(new EnumDeserializerModifier());
+        return module;
     }
 
     /**
