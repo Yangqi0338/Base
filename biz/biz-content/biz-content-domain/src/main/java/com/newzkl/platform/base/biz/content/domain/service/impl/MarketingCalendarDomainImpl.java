@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.content.domain.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.StrUtil;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.ChanmamaApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MarketingCalendarRepository;
 import com.newzkl.platform.base.biz.content.domain.config.MarketingProperties;
@@ -23,6 +24,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -106,6 +108,10 @@ public class MarketingCalendarDomainImpl implements MarketingCalendarDomain {
             dto.setDayDetail(detail);
             dto.setDayTrend(dayTrend);
             dto.setLastYearTrends(lastYearTrends);
+            LocalDate resolvedEndDay = resolveEndDay(dto.getDay(), dto.getEndDay(),
+                    dto.getDayTrend(), dto.getRangeText());
+            dto.setEndDay(resolvedEndDay);
+            dto.setRangeText(resolveRangeText(dto.getDay(), resolvedEndDay, dto.getRangeText()));
             if (existing == null) {
                 marketingCalendarRepository.insert(dto);
             } else {
@@ -155,7 +161,113 @@ public class MarketingCalendarDomainImpl implements MarketingCalendarDomain {
      * @return 平台出参
      */
     private MarketingCalendarRes toRes(MarketingChanmamaCalendarDTO dto) {
-        return TransferUtils.transfer(dto, MarketingCalendarRes::new);
+        MarketingCalendarRes res = TransferUtils.transfer(dto, MarketingCalendarRes::new);
+        if (res == null) {
+            return null;
+        }
+        LocalDate resolvedEndDay = resolveEndDay(res.getDay(), res.getEndDay(),
+                res.getDayTrend(), res.getRangeText());
+        res.setEndDay(resolvedEndDay);
+        res.setRangeText(resolveRangeText(res.getDay(), resolvedEndDay, res.getRangeText()));
+        res.setDayDetail(limitList(res.getDayDetail(), MarketingProperties.dayDetailLimit));
+        res.setDayTrend(takeAround(res.getDayTrend(), res.getDay(), MarketingProperties.trendDays));
+        res.setLastYearTrends(takeAround(res.getLastYearTrends(),
+                res.getDay() == null ? null : res.getDay().minusYears(1), MarketingProperties.trendDays));
+        return res;
+    }
+
+    /**
+     * 重算节点结束日期
+     *
+     * <p>仅多日节点且上游 endDay 不晚于 day 时，用趋势最后日期兜底</p>
+     *
+     * @param day       开始日期
+     * @param endDay    上游结束日期
+     * @param trends    趋势
+     * @param rangeText 上游范围文案
+     * @return 结束日期
+     */
+    private LocalDate resolveEndDay(LocalDate day, LocalDate endDay,
+                                    List<MarketingTrendPointInfo> trends, String rangeText) {
+        if (day == null) {
+            return endDay;
+        }
+        boolean multiDay = StrUtil.isNotBlank(rangeText) && rangeText.contains("~");
+        if (multiDay && (endDay == null || !endDay.isAfter(day))) {
+            LocalDate lastDate = trends == null ? null : trends.stream()
+                    .map(MarketingTrendPointInfo::getDate)
+                    .filter(it -> it != null)
+                    .max(LocalDate::compareTo)
+                    .orElse(null);
+            if (lastDate != null && lastDate.isAfter(day)) {
+                return lastDate;
+            }
+        }
+        return endDay;
+    }
+
+    /**
+     * 重算范围文案
+     *
+     * @param day       开始日期
+     * @param endDay    结束日期
+     * @param rangeText 原范围文案
+     * @return 范围文案
+     */
+    private String resolveRangeText(LocalDate day, LocalDate endDay, String rangeText) {
+        if (day != null && endDay != null && endDay.isAfter(day)) {
+            return day + "~" + endDay;
+        }
+        return rangeText;
+    }
+
+    /**
+     * 限制列表条数
+     *
+     * @param list  列表
+     * @param limit 上限
+     * @param <T>   元素类型
+     * @return 截断后的列表
+     */
+    private <T> List<T> limitList(List<T> list, int limit) {
+        if (list == null || limit <= 0 || list.size() <= limit) {
+            return list;
+        }
+        return List.copyOf(list.subList(0, limit));
+    }
+
+    /**
+     * 以中心日期取趋势窗口
+     *
+     * @param points 趋势点
+     * @param center 中心日期
+     * @param limit  条数
+     * @return 窗口内趋势点
+     */
+    private List<MarketingTrendPointInfo> takeAround(List<MarketingTrendPointInfo> points,
+                                                     LocalDate center, int limit) {
+        if (points == null || points.isEmpty() || limit <= 0 || points.size() <= limit) {
+            return points;
+        }
+        int closest = 0;
+        long minDistance = Long.MAX_VALUE;
+        if (center != null) {
+            for (int i = 0; i < points.size(); i++) {
+                LocalDate date = points.get(i).getDate();
+                if (date == null) {
+                    continue;
+                }
+                long distance = Math.abs(ChronoUnit.DAYS.between(date, center));
+                if (distance < minDistance) {
+                    minDistance = distance;
+                    closest = i;
+                }
+            }
+        }
+        int start = Math.max(0, closest - (limit - 1) / 2);
+        int end = Math.min(points.size(), start + limit);
+        start = Math.max(0, end - limit);
+        return List.copyOf(points.subList(start, end));
     }
 
     /**

@@ -65,6 +65,8 @@ class MarketingCalendarDomainImplTest {
     @BeforeEach
     void setUp() {
         MarketingProperties.syncSleepMillis = 0;
+        MarketingProperties.dayDetailLimit = 10;
+        MarketingProperties.trendDays = 21;
     }
 
     @Test
@@ -111,6 +113,25 @@ class MarketingCalendarDomainImplTest {
         assertThat(result.getFestivalTypes()).containsExactly(MarketingEnum.FestivalType.SOLAR_TERM);
         verify(marketingCalendarRepository, never()).replaceFestivalTypes(any(), any());
         verifyNoInteractions(chanmamaApi);
+    }
+
+    @Test
+    void overviewLimitsDetailAndTrendAndCorrectsEndDay() {
+        MarketingCalendarQuery query = new MarketingCalendarQuery();
+        LocalDate day = LocalDate.of(2025, 12, 12);
+        MarketingChanmamaCalendarDTO dto = largeCalendarDto(day);
+        when(marketingCalendarRepository.getFestivalTypes(1L)).thenReturn(Set.of());
+        when(marketingCalendarRepository.list(any(), any(), anyList(), any()))
+                .thenReturn(List.of(dto));
+
+        MarketingCalendarOverviewRes result = marketingCalendarDomain.overview(query, 1L);
+
+        MarketingCalendarRes res = result.getList().get(0);
+        assertThat(res.getDayDetail()).hasSize(10);
+        assertThat(res.getDayTrend()).hasSize(21);
+        assertThat(res.getLastYearTrends()).hasSize(21);
+        assertThat(res.getEndDay()).isEqualTo(day.plusDays(9));
+        assertThat(res.getRangeText()).isEqualTo(day + "~" + day.plusDays(9));
     }
 
     @Test
@@ -173,6 +194,50 @@ class MarketingCalendarDomainImplTest {
         res.setSurge(CommonEnum.YesOrNo.NO);
         res.setTitle(title);
         return res;
+    }
+
+    /**
+     * 构造大数据量内部数据
+     *
+     * @param day 节点日期
+     * @return 内部数据
+     */
+    private MarketingChanmamaCalendarDTO largeCalendarDto(LocalDate day) {
+        MarketingChanmamaCalendarDTO dto = new MarketingChanmamaCalendarDTO();
+        dto.setDay(day);
+        dto.setEndDay(day);
+        dto.setFestivalType(MarketingEnum.FestivalType.ACTIVITY);
+        dto.setRangeText("2025-12-01~2025-12-12");
+        dto.setSurge(CommonEnum.YesOrNo.NO);
+        dto.setTitle("双12");
+        List<MarketingHotspotInfo> hotspots = new java.util.ArrayList<>();
+        for (int i = 0; i < 12; i++) {
+            MarketingHotspotInfo hotspot = new MarketingHotspotInfo();
+            hotspot.setTitle("热点" + i);
+            hotspots.add(hotspot);
+        }
+        dto.setDayDetail(hotspots);
+        dto.setDayTrend(points(day.minusDays(20), 30));
+        dto.setLastYearTrends(points(day.minusYears(1).minusDays(20), 30));
+        return dto;
+    }
+
+    /**
+     * 构造连续趋势点
+     *
+     * @param start 开始日期
+     * @param count 数量
+     * @return 趋势点
+     */
+    private List<MarketingTrendPointInfo> points(LocalDate start, int count) {
+        List<MarketingTrendPointInfo> points = new java.util.ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            MarketingTrendPointInfo point = new MarketingTrendPointInfo();
+            point.setDate(start.plusDays(i));
+            point.setAwemeCount((long) i);
+            points.add(point);
+        }
+        return points;
     }
 
     /**

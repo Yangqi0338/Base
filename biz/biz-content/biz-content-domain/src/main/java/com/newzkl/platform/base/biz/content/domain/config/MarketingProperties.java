@@ -24,11 +24,31 @@ public class MarketingProperties {
      */
     public static long syncSleepMillis = 300L;
 
+    /**
+     * 单日热点返回条数
+     * @ext 默认 10, 小于等于 0 不限制
+     */
+    public static int dayDetailLimit = 10;
+
+    /**
+     * 趋势返回天数
+     * @ext 默认 21, 以节点日期为中心取窗口; 小于等于 0 不限制
+     */
+    public static int trendDays = 21;
+
     public void setRangeDays(int rangeDays) {
         MarketingProperties.rangeDays = rangeDays;
     }
 
     public void setSyncSleepMillis(long syncSleepMillis) {
         MarketingProperties.syncSleepMillis = syncSleepMillis;
+    }
+
+    public void setDayDetailLimit(int dayDetailLimit) {
+        MarketingProperties.dayDetailLimit = dayDetailLimit;
+    }
+
+    public void setTrendDays(int trendDays) {
+        MarketingProperties.trendDays = trendDays;
     }
 }
