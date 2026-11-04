@@ -8,15 +8,17 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.newzkl.platform.base.biz.content.domain.config.ChanmamaProperties;
+import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaAccessTokenReqDTO;
 import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaCalendarItemDTO;
 import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaCalendarQueryDTO;
+import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaCasAuthorizeReqDTO;
+import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaCasAuthorizeResponse;
 import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaDayDetailDTO;
 import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaDayQueryDTO;
 import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaDayTrendDTO;
 import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaHotspotDTO;
 import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaJwtPayloadDTO;
 import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaLoginDataDTO;
-import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaLoginReqDTO;
 import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaLoginResponse;
 import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaResponse;
 import com.newzkl.platform.base.common.core.model.enums.CacheKey;
@@ -46,11 +48,6 @@ public class ChanmamaGateway {
      * 上游应用标识
      */
     private static final long APP_ID = 10000L;
-
-    /**
-     * 上游客户端哈希
-     */
-    private static final String CLIENT_HASH = "292cb2300759a95587e83c3f9cfb529b8ef328bc";
 
     /**
      * 上游客户端版本
@@ -97,6 +94,11 @@ public class ChanmamaGateway {
     private static final int ERR_NOT_LOGIN = 40004;
 
     /**
+     * CAS 账号密码错误码
+     */
+    private static final int CAS_ERR_BAD_CREDENTIALS = 40100;
+
+    /**
      * 错误信息最大长度
      */
     private static final int MAX_ERROR_MESSAGE_LENGTH = 200;
@@ -107,7 +109,9 @@ public class ChanmamaGateway {
 
     private static final String API_DAY_TREND = "/v2/hotSpotTracking/dayTrend";
 
-    private static final String API_LOGIN = "/v1/login/token";
+    private static final String CAS_API_AUTHORIZE = "/v2/cas/authorize";
+
+    private static final String API_ACCESS_TOKEN = "/v1/access/token";
 
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper()
             .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
@@ -184,18 +188,33 @@ public class ChanmamaGateway {
         if (StrUtil.isBlank(ChanmamaProperties.username) || StrUtil.isBlank(ChanmamaProperties.password)) {
             throw new BusinessException(BaseErrorCode.PARAM, "营销数据源账号未配置");
         }
-        ChanmamaLoginReqDTO request = new ChanmamaLoginReqDTO();
-        request.setAppId(APP_ID);
-        request.setTimeStamp(System.currentTimeMillis() / 1000);
-        request.setFromPlatform("");
-        request.setUsername(ChanmamaProperties.username);
-        request.setPassword(DigestUtil.md5Hex(ChanmamaProperties.password));
-        ChanmamaLoginResponse response = parse(doHttp("POST",
-                ChanmamaProperties.baseUrl + API_LOGIN, request, null),
+        ChanmamaCasAuthorizeReqDTO casRequest = new ChanmamaCasAuthorizeReqDTO();
+        casRequest.setAppId(APP_ID);
+        casRequest.setGrantType("password");
+        casRequest.setMobile(ChanmamaProperties.username);
+        casRequest.setPassword(DigestUtil.md5Hex(ChanmamaProperties.password));
+        casRequest.setDevice("PC");
+        ChanmamaCasAuthorizeResponse casResponse = parse(
+                doCasHttp(ChanmamaProperties.casBaseUrl + CAS_API_AUTHORIZE, casRequest),
+                new TypeReference<ChanmamaCasAuthorizeResponse>() {
+                });
+        checkCas(casResponse);
+        String casToken = extractToken(casResponse.getData());
+        if (StrUtil.isBlank(casToken)) {
+            throw new BusinessException(BaseErrorCode.BUSY, "营销数据源授权未返回有效凭证");
+        }
+        ChanmamaAccessTokenReqDTO accessRequest = new ChanmamaAccessTokenReqDTO();
+        accessRequest.setFromPlatform("");
+        accessRequest.setAppId(APP_ID);
+        accessRequest.setTimeStamp(System.currentTimeMillis() / 1000);
+        accessRequest.setToken(casToken);
+        accessRequest.setGrantType("cas");
+        ChanmamaLoginResponse accessResponse = parse(
+                doHttp("POST", ChanmamaProperties.baseUrl + API_ACCESS_TOKEN, accessRequest, null),
                 new TypeReference<ChanmamaLoginResponse>() {
                 });
-        check(response);
-        String token = extractToken(response.getData());
+        check(accessResponse);
+        String token = extractToken(accessResponse.getData());
         if (StrUtil.isBlank(token)) {
             throw new BusinessException(BaseErrorCode.BUSY, "营销数据源登录未返回有效凭证");
         }
@@ -219,12 +238,13 @@ public class ChanmamaGateway {
                 ? HttpRequest.get(url)
                 : HttpRequest.post(url).body(write(body));
         request.header("Content-Type", "application/json")
-                .header("X-Client-Hash", CLIENT_HASH)
+                .header("X-Client-Hash", ChanmamaProperties.clientHash)
                 .header("X-Client-Version", CLIENT_VERSION)
                 .header("X-Encrypt-Version", ENCRYPT_VERSION)
                 .header("X-Platform-Id", PLATFORM_ID)
                 .setConnectionTimeout(CONNECT_TIMEOUT_MILLIS)
                 .setReadTimeout(READ_TIMEOUT_MILLIS);
+        applyClientId(request);
         if (StrUtil.isNotBlank(token)) {
             request.header("Authorization", token);
         }
@@ -233,6 +253,38 @@ public class ChanmamaGateway {
                 throw new BusinessException(BaseErrorCode.BUSY, "营销数据源请求失败: " + response.getStatus());
             }
             return response.body();
+        }
+    }
+
+    /**
+     * 发起 CAS 授权请求
+     *
+     * @param url  完整地址
+     * @param body 授权请求体
+     * @return 响应文本
+     */
+    private String doCasHttp(String url, Object body) {
+        HttpRequest request = HttpRequest.post(url).body(write(body));
+        request.header("Content-Type", "application/json")
+                .setConnectionTimeout(CONNECT_TIMEOUT_MILLIS)
+                .setReadTimeout(READ_TIMEOUT_MILLIS);
+        applyClientId(request);
+        try (HttpResponse response = request.execute()) {
+            if (!response.isOk()) {
+                throw new BusinessException(BaseErrorCode.BUSY, "营销数据源授权失败: " + response.getStatus());
+            }
+            return response.body();
+        }
+    }
+
+    /**
+     * 追加客户端标识
+     *
+     * @param request 上游请求
+     */
+    private void applyClientId(HttpRequest request) {
+        if (StrUtil.isNotBlank(ChanmamaProperties.clientId)) {
+            request.header("X-Client-Id", ChanmamaProperties.clientId);
         }
     }
 
@@ -290,6 +342,22 @@ public class ChanmamaGateway {
         String message = StrUtil.maxLength(
                 StrUtil.blankToDefault(response.getErrMsg(), "营销数据源返回异常"), MAX_ERROR_MESSAGE_LENGTH);
         throw new BusinessException(BaseErrorCode.BUSY, message);
+    }
+
+    /**
+     * 校验 CAS 授权错误码
+     *
+     * @param response CAS 授权响应
+     */
+    private void checkCas(ChanmamaCasAuthorizeResponse response) {
+        int code = response.getCode() == null ? -1 : response.getCode();
+        if (code == 0) {
+            return;
+        }
+        String message = code == CAS_ERR_BAD_CREDENTIALS
+                ? "账号或密码错误"
+                : StrUtil.blankToDefault(response.getMsg(), "营销数据源授权失败");
+        throw new BusinessException(BaseErrorCode.BUSY, StrUtil.maxLength(message, MAX_ERROR_MESSAGE_LENGTH));
     }
 
     /**

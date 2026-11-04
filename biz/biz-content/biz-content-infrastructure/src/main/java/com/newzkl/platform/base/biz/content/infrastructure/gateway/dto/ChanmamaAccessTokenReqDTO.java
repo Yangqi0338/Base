@@ -4,12 +4,18 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
 
 /**
- * 蝉妈妈静默登录请求
+ * 蝉妈妈访问凭证换取请求
  *
  * @author KC
  */
 @Data
-public class ChanmamaLoginReqDTO {
+public class ChanmamaAccessTokenReqDTO {
+
+    /**
+     * 登录来源
+     */
+    @JsonProperty("from_platform")
+    private String fromPlatform;
 
     /**
      * 上游应用标识
@@ -22,20 +28,14 @@ public class ChanmamaLoginReqDTO {
     private Long timeStamp;
 
     /**
-     * 登录来源
-     * @ext 上游字段名为 from_platform
+     * CAS 授权凭证
      */
-    @JsonProperty("from_platform")
-    private String fromPlatform;
+    private String token;
 
     /**
-     * 登录手机号
+     * 授权类型
+     * @ext CAS 换票固定 cas
      */
-    private String username;
-
-    /**
-     * 登录密码
-     * @ext 提交前已做 MD5
-     */
-    private String password;
+    @JsonProperty("grant_type")
+    private String grantType;
 }

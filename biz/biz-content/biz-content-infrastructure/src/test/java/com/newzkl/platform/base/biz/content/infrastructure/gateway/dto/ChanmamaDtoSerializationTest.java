@@ -52,20 +52,48 @@ class ChanmamaDtoSerializationTest {
     }
 
     @Test
-    void serializesLoginRequestWithMixedKeys() throws Exception {
-        ChanmamaLoginReqDTO request = new ChanmamaLoginReqDTO();
+    void serializesCasAuthorizeRequestWithUpstreamKeys() throws Exception {
+        ChanmamaCasAuthorizeReqDTO request = new ChanmamaCasAuthorizeReqDTO();
         request.setAppId(10000L);
-        request.setTimeStamp(1765000000L);
-        request.setFromPlatform("");
-        request.setUsername("13800000000");
+        request.setGrantType("password");
+        request.setMobile("13800000000");
         request.setPassword("md5");
+        request.setDevice("PC");
 
         String json = objectMapper.writeValueAsString(request);
 
+        assertThat(json).contains("\"appid\":10000");
+        assertThat(json).contains("\"grant_type\":\"password\"");
+        assertThat(json).contains("\"mobile\":\"13800000000\"");
+        assertThat(json).contains("\"device\":\"PC\"");
+    }
+
+    @Test
+    void serializesAccessTokenRequestWithMixedKeys() throws Exception {
+        ChanmamaAccessTokenReqDTO request = new ChanmamaAccessTokenReqDTO();
+        request.setFromPlatform("");
+        request.setAppId(10000L);
+        request.setTimeStamp(1765000000L);
+        request.setToken("cas-token");
+        request.setGrantType("cas");
+
+        String json = objectMapper.writeValueAsString(request);
+
+        assertThat(json).contains("\"from_platform\":\"\"");
         assertThat(json).contains("\"appId\":10000");
         assertThat(json).contains("\"timeStamp\":1765000000");
-        assertThat(json).contains("\"from_platform\":\"\"");
-        assertThat(json).doesNotContain("\"app_id\"");
+        assertThat(json).contains("\"token\":\"cas-token\"");
+        assertThat(json).contains("\"grant_type\":\"cas\"");
+    }
+
+    @Test
+    void deserializesCasAuthorizeToken() throws Exception {
+        ChanmamaCasAuthorizeResponse response = objectMapper.readValue(
+                "{\"code\":0,\"msg\":\"\",\"data\":{\"token\":\"cas-token\"}}",
+                ChanmamaCasAuthorizeResponse.class);
+
+        assertThat(response.getCode()).isZero();
+        assertThat(response.getData().getToken()).isEqualTo("cas-token");
     }
 
     @Test
