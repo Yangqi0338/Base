@@ -165,7 +165,9 @@ public class SettleTaskJobHandler {
             supplierSettleReq.setAccountId(record.getSupplierId());
             supplierSettleReq.setSettleAmount(settleMoney);
             supplierSettleReq.setJoinSettleOrderNo(res.getSettleRecordCode());
-            payApi.supplierSettle(supplierSettleReq);
+            Money depositAmount = payApi.supplierSettle(supplierSettleReq);
+            // 回写保证金抽成: 结算单 settleMoney 为毛额, 实际到收益账户 = settleMoney - depositAmount
+            settleRepository.settleRecordEditDeposit(record.getId(), depositAmount == null ? Money.ZERO : depositAmount);
         } catch (Exception e) {
             log.error("结算打款失败, settleRecordId:" + record.getId(), e);
         }

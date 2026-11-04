@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.order.domain.adapt.api;
 
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.*;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -54,7 +55,13 @@ public interface PayApi {
     MemberRefundRes sellAfterRefundQuery(SellAfterRefundQueryReq req);
 
 
-    void supplierSettle(SupplierSettleReq req);
+    /**
+     * 供应商结算打款
+     *
+     * @param req 结算请求
+     * @return 本次划入保证金的金额, 回写结算单 depositAmount
+     */
+    Money supplierSettle(SupplierSettleReq req);
 
 
 }

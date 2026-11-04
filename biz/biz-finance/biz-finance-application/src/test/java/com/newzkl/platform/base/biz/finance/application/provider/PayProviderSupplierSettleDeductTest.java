@@ -79,11 +79,33 @@ class PayProviderSupplierSettleDeductTest {
     }
 
     @Test
+    @DisplayName("保证金抽成 10%: 42500 拆 4250 进 PROMISE / 38250 进收益, 返回 4250 供结算单回写")
+    void positiveSettleWithDepositShouldSplitAndReturnDeposit() {
+        ConfigSupplierVO config = new ConfigSupplierVO();
+        config.setDepositSettleSub(10);
+        when(purseConfigDomain.querySupplierConfig()).thenReturn(config);
+        // recordReq 在两次入账间被复用, 按调用时刻快照科目与金额
+        java.util.List<String> snapshots = new java.util.ArrayList<>();
+        org.mockito.Mockito.doAnswer(inv -> {
+            AccountPurseAlterRecordReq r = inv.getArgument(0);
+            snapshots.add(r.getPurseType() + ":" + r.getAmount().getCent());
+            return null;
+        }).when(purseDomain).addAmount(org.mockito.ArgumentMatchers.any(AccountPurseAlterRecordReq.class));
+        PayProvider provider = provider();
+
+        Money deposit = provider.supplierSettle(req(Money.of(4_250_000L)));
+
+        assertEquals(425_000L, deposit.getCent());
+        assertEquals(java.util.List.of(PurseEnum.Type.PROMISE + ":425000",
+                PurseEnum.Type.SUPPLIER_INCOME + ":3825000"), snapshots);
+    }
+
+    @Test
     @DisplayName("零结算额: 不动账")
     void zeroSettleShouldNotTouchPurse() {
         PayProvider provider = provider();
 
-        provider.supplierSettle(req(Money.ZERO));
+        assertEquals(0L, provider.supplierSettle(req(Money.ZERO)).getCent());
 
         verify(purseDomain, never()).addAmount(org.mockito.ArgumentMatchers.any(AccountPurseAlterRecordReq.class));
         verify(purseDomain, never()).subAmount(org.mockito.ArgumentMatchers.any(AccountPurseAlterRecordReq.class));

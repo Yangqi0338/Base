@@ -63,6 +63,13 @@ public class SettleRecordDO extends BaseDO {
 	 */
 	private Money refundAmount;
 	/**
+	 * 保证金抽成金额
+	 *
+	 * <p>打款时按供应商配置 depositSettleSub% 从结算金额划入保证金(PROMISE)的部分, 由打款结果回写;
+	 * 实际到收益账户 = settleMoney - depositAmount。未打款或反向单为 null/0</p>
+	 */
+	private Money depositAmount;
+	/**
 	 * 结算单类型
 	 *
 	 * @ext 0 正常结算单 / 1 反向结算单 (售后冲正, 金额为负), 见 SettleEnum.RecordType

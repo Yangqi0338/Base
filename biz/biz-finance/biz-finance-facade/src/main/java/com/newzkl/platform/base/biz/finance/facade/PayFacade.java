@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.finance.facade;
 
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.*;
 
 /**
@@ -37,5 +38,11 @@ public interface PayFacade {
 
     void channelSettle(ChannelSettleReq req);
 
-    void supplierSettle(SupplierSettleReq req);
+    /**
+     * 供应商结算入账
+     *
+     * @param req 结算请求, 含 settleAmount / joinSettleOrderNo
+     * @return 本次划入保证金(PROMISE)的金额, 无抽成或反向结算为 {@code Money.ZERO}
+     */
+    Money supplierSettle(SupplierSettleReq req);
 }
