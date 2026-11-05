@@ -182,8 +182,6 @@ public class MarketDomainImpl implements MarketDomain {
         GoodsRelationQuery bindQuery = new GoodsRelationQuery();
         bindQuery.setTargetId(req.getBindAccountId());
         bindQuery.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_CHANNEL);
-        // 按绑定账号查询无排序, 复用 getLw 口径时关闭默认 id 排序
-        bindQuery.setIdSortEnabled(false);
         Map<Long, Long> marketIdToBindId = marketRepository.bindList(bindQuery).stream()
                 .collect(Collectors.toMap(MarketChannelRelationDTO::getMarketId, MarketChannelRelationDTO::getId, (first, second) -> first));
         if (marketIdToBindId.isEmpty()) {

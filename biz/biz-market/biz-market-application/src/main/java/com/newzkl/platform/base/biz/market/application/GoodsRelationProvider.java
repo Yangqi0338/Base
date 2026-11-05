@@ -46,13 +46,13 @@ public class GoodsRelationProvider implements GoodsRelationFacade, GoodsDistribu
 
     @Override
     public Map<Long, List<Long>> queryMarketIdsBySpuIds(SpuMarketRpcQuery rpcQuery) {
-        Collection<Long> spuIds = rpcQuery.getSpuIds();
+        List<Long> spuIds = rpcQuery.getSpuIds();
         Map<Long, List<Long>> spuMarketMap = new HashMap<>();
         if (CollUtil.isEmpty(spuIds)) {
             return spuMarketMap;
         }
         GoodsRelationQuery query = new GoodsRelationQuery();
-        query.setGoodsIdList(new ArrayList<>(new LinkedHashSet<>(spuIds)));
+        query.setGoodsIdList(spuIds);
         query.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_GOODS);
         List<MarketGoodsRelationDTO> relations = goodsRelationDomain.queryGoodsRelationListByDTO(query);
         if (CollUtil.isEmpty(relations)) {

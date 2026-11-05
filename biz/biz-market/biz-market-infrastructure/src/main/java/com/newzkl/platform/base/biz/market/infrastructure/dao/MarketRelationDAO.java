@@ -57,16 +57,6 @@ public interface MarketRelationDAO extends BaseMapper<MarketRelationDO> {
         wrapper.notEmptyIn(MarketRelationDO::getTargetId, query.getTargetIdList());
         wrapper.notEmptyIn(MarketRelationDO::getMarketId, query.getMarketIdList());
         wrapper.notEmptyEq(MarketRelationDO::getRelationType, query.getRelationType());
-        if (Boolean.FALSE.equals(query.getIdSortEnabled())) {
-            wrapper.orderBy(query);
-            return wrapper;
-        }
-        // 时间排序：1 升序 2 降序，默认降序
-        if (query.getTimeSort() != null && query.getTimeSort() == 1) {
-            wrapper.orderByAsc(MarketRelationDO::getId);
-        } else {
-            wrapper.orderByDesc(MarketRelationDO::getId);
-        }
         wrapper.orderBy(query);
         return wrapper;
     }

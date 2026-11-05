@@ -76,13 +76,9 @@ public class GoodsRelationRepositoryImpl extends RepositorySupport implements Go
         GoodsRelationQuery targetQuery = new GoodsRelationQuery();
         targetQuery.setTargetId(spuId);
         targetQuery.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_GOODS);
-        // 原按 targetId 查询无排序, 复用 getLw 时关闭默认 id 排序保持旧 SQL
-        targetQuery.setIdSortEnabled(false);
         List<MarketRelationDO> relations = marketRelationDAO.selectList(marketRelationDAO.getLw(targetQuery));
         List<Long> marketIdList = relations.stream()
                 .map(MarketRelationDO::getMarketId)
-                .filter(Objects::nonNull)
-                .distinct()
                 .collect(Collectors.toList());
         if (CollectionUtils.isEmpty(marketIdList)) {
             return new ArrayList<>();
@@ -90,8 +86,6 @@ public class GoodsRelationRepositoryImpl extends RepositorySupport implements Go
         GoodsRelationQuery marketQuery = new GoodsRelationQuery();
         marketQuery.setMarketIdList(marketIdList);
         marketQuery.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_CHANNEL);
-        // 原按 marketIdList 查询无排序, 复用 getLw 时关闭默认 id 排序保持旧 SQL
-        marketQuery.setIdSortEnabled(false);
         List<MarketRelationDO> binds = marketRelationDAO.selectList(marketRelationDAO.getLw(marketQuery));
         return binds.stream()
                 .map(MarketRelationDO::getTargetId)

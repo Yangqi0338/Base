@@ -73,7 +73,6 @@ public class MarketRepositoryImpl extends RepositorySupport implements MarketRep
         GoodsRelationQuery query = new GoodsRelationQuery();
         query.setGoodsIdList(distinctSpuIds);
         query.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_GOODS);
-        query.setIdSortEnabled(false);
         List<MarketRelationDO> relations = marketRelationDAO.selectList(marketRelationDAO.getLw(query));
         if (CollUtil.isEmpty(relations)) {
             return Collections.emptyMap();
@@ -117,8 +116,6 @@ public class MarketRepositoryImpl extends RepositorySupport implements MarketRep
         query.setMarketId(req.getMarketId());
         query.setTargetId(req.getUserId());
         query.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_CHANNEL);
-        // 原按绑定关系查询无排序, 复用 getLw 时关闭默认 id 排序保持旧 SQL
-        query.setIdSortEnabled(false);
         return bind2DTO(getOne(marketRelationDAO, marketRelationDAO.getLw(query)));
     }
 

@@ -1,10 +1,12 @@
 package com.newzkl.platform.base.biz.market.model.dto.relation;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.GoodsRelationEnum;
 import com.newzkl.platform.base.common.ddd.model.query.PageQuery;
+import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 
 import java.util.List;
 
@@ -47,28 +49,12 @@ public class GoodsRelationQuery extends PageQuery {
     public void setGoodsIdList(List<Long> goodsIdList) {
         this.targetIdList = goodsIdList;
     }
-    /**
-     * 是否追加 id 排序
-     */
-    @JsonIgnore
-    private Boolean idSortEnabled;
+
     /**
      * 关系类型
      */
     private GoodsRelationEnum.GoodsRelation relationType;
 
-    /**
-     * 时间排序 1 升序 2 降序
-     */
-    private Integer timeSort;
-    /**
-     * 价格排序 1 升序 2 降序
-     */
-    private Integer priceSort;
-    /**
-     * 利润排序 1 升序 2 降序
-     */
-    private Integer profitSort;
     /**
      * 销售价左
      */
@@ -79,4 +65,33 @@ public class GoodsRelationQuery extends PageQuery {
      */
     private Integer salePriceR;
 
+    /**
+     * 市场关系排序方案
+     *
+     * <p>{@code market_relation} 单表查询只覆盖本表列; 需要按 SPU 价格/利润排序时
+     * 改用承载 spu join 的 XML 查询与其排序编码</p>
+     */
+    @AllArgsConstructor
+    @Getter
+    public enum SortField implements QuerySupport.SortField {
+        /**
+         * 默认排序, 主键倒序
+         */
+        DEFAULT(-1, "id", "DESC");
+
+        /**
+         * 排序编码
+         */
+        private final Integer code;
+
+        /**
+         * 排序字段, 多字段逗号分隔
+         */
+        private final String field;
+
+        /**
+         * 排序方向, 多字段逗号分隔
+         */
+        private final String mode;
+    }
 }
