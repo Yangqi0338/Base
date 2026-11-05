@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.application.material.service.MaterialService;
 import com.newzkl.platform.base.biz.content.model.res.MaterialBizRes;
 import com.newzkl.platform.base.biz.content.model.req.MaterialEditReq;
+import com.newzkl.platform.base.biz.content.model.req.MaterialNoListReq;
 import com.newzkl.platform.base.biz.content.model.req.MaterialNoReq;
 import com.newzkl.platform.base.biz.content.model.query.MaterialQuery;
 import com.newzkl.platform.base.biz.content.model.res.MaterialRes;
@@ -128,14 +129,14 @@ public class MaterialController {
     }
 
     /**
-     * 删除素材
+     * 批量删除素材
      *
-     * @param req 素材业务号
+     * @param req 素材业务号列表
      * @return 是否删除成功
      */
     @PostMapping("/delete")
-    public PlatformResult<Boolean> delete(@Valid @RequestBody MaterialNoReq req) {
-        materialService.delete(requireAccountId(), req.getMaterialNo());
+    public PlatformResult<Boolean> delete(@Valid @RequestBody MaterialNoListReq req) {
+        materialService.delete(requireAccountId(), req.getMaterialNoList());
         return PlatformResult.success(Boolean.TRUE);
     }
 

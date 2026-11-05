@@ -371,23 +371,30 @@ public class MaterialDomain {
     }
 
     /**
-     * 逻辑删除素材
+     * 批量逻辑删除素材
      *
-     * @param accountId  账号 ID
-     * @param materialNo 素材业务号
-     * @throws BusinessException 素材不存在或不属于当前账号时抛出
+     * <p>整批校验通过后一次性删除, 任一素材不存在或已被业务引用则整批失败</p>
+     *
+     * @param accountId   账号 ID
+     * @param materialNos 素材业务号列表, 重复业务号按一条处理
+     * @throws BusinessException 素材不存在或不属于当前账号、已被业务引用时抛出
      */
-    public void delete(Long accountId, String materialNo) {
-        MaterialDTO material = repository.findByNo(accountId, materialNo);
-        if (material == null) {
+    @Transactional(rollbackFor = Exception.class)
+    public void delete(Long accountId, List<String> materialNos) {
+        List<String> distinctNos = materialNos.stream().distinct().toList();
+        List<MaterialDTO> materials = repository.listByNos(accountId, distinctNos);
+        if (materials.size() != distinctNos.size()) {
             throw new BusinessException(BaseErrorCode.NODATA, "素材不存在");
         }
-        // 已被业务对象引用的素材不允许删除, 避免业务侧留下悬挂素材主键
-        MaterialEnum.BizType bizType = material.getBizType();
-        if (bizType != null && bizType.getCheckSource() == CommonEnum.YesOrNo.YES && materialRelationDomain.bound(material.getId())) {
-            throw new BusinessException(BaseErrorCode.BUSY, "该素材已绑定业务，请先解除绑定");
+        for (MaterialDTO material : materials) {
+            // 已被业务对象引用的素材不允许删除, 避免业务侧留下悬挂素材主键
+            MaterialEnum.BizType bizType = material.getBizType();
+            if (bizType != null && bizType.getCheckSource() == CommonEnum.YesOrNo.YES
+                    && materialRelationDomain.bound(material.getId())) {
+                throw new BusinessException(BaseErrorCode.BUSY, "该素材已绑定业务，请先解除绑定");
+            }
         }
-        if (repository.markDeleted(accountId, materialNo) == 0) {
+        if (repository.markDeleted(accountId, distinctNos) != distinctNos.size()) {
             throw new BusinessException(BaseErrorCode.NODATA, "素材不存在");
         }
     }

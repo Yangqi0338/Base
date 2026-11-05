@@ -10,6 +10,8 @@ import com.newzkl.platform.base.biz.content.model.res.MaterialUploadRes;
 import com.newzkl.platform.base.biz.content.model.req.SpuVideoUploadReq;
 import com.newzkl.platform.base.biz.content.model.req.ProjectVideoUploadReq;
 
+import java.util.List;
+
 /**
  * 素材库用例
  *
@@ -86,10 +88,12 @@ public interface MaterialService {
     void edit(Long accountId, MaterialEditReq req);
 
     /**
-     * 逻辑删除素材
+     * 批量逻辑删除素材
      *
-     * @param accountId  账号 ID
-     * @param materialNo 素材业务号
+     * <p>整批校验通过后一次性删除, 任一素材不存在或已被业务引用则整批失败</p>
+     *
+     * @param accountId   账号 ID
+     * @param materialNos 素材业务号列表
      */
-    void delete(Long accountId, String materialNo);
+    void delete(Long accountId, List<String> materialNos);
 }

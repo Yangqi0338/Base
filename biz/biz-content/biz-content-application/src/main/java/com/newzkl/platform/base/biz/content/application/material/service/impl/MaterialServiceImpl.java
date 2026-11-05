@@ -15,6 +15,8 @@ import com.newzkl.platform.base.biz.content.model.req.ProjectVideoUploadReq;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 /**
  * 素材库用例实现
  *
@@ -55,8 +57,8 @@ public class MaterialServiceImpl implements MaterialService {
     }
 
     @Override
-    public void delete(Long accountId, String materialNo) {
-        materialDomain.delete(accountId, materialNo);
+    public void delete(Long accountId, List<String> materialNos) {
+        materialDomain.delete(accountId, materialNos);
     }
 
     @Override

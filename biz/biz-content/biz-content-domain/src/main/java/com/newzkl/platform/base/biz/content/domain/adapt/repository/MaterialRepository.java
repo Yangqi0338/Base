@@ -121,11 +121,20 @@ public interface MaterialRepository {
     List<MaterialDTO> listByIds(List<Long> idList);
 
     /**
-     * 逻辑删除素材
+     * 按素材业务号批量查素材
      *
-     * @param accountId  账号 ID
-     * @param materialNo 素材业务号
-     * @return 影响行数, 0 表示不存在或非本账号素材
+     * @param accountId   账号 ID
+     * @param materialNos 素材业务号列表
+     * @return 素材列表, 不存在或非本账号素材不返回
      */
-    int markDeleted(Long accountId, String materialNo);
+    List<MaterialDTO> listByNos(Long accountId, List<String> materialNos);
+
+    /**
+     * 按素材业务号批量逻辑删除
+     *
+     * @param accountId   账号 ID
+     * @param materialNos 素材业务号列表
+     * @return 影响行数, 小于请求条数表示部分素材不存在或非本账号素材
+     */
+    int markDeleted(Long accountId, List<String> materialNos);
 }

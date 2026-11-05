@@ -100,6 +100,17 @@ public class MaterialRepositoryImpl extends RepositorySupport implements Materia
     }
 
     @Override
+    public List<MaterialDTO> listByNos(Long accountId, List<String> materialNos) {
+        if (materialNos == null || materialNos.isEmpty()) {
+            return List.of();
+        }
+        return dao.selectList(new BaseLambdaQueryWrapper<MaterialDO>()
+                        .eq(MaterialDO::getAccountId, accountId)
+                        .in(MaterialDO::getMaterialNo, materialNos))
+                .stream().map(this::toDTO).toList();
+    }
+
+    @Override
     public int updateContent(MaterialDTO material) {
         return dao.update(new MaterialDO(), dao.getUpdateLw(material.getAccountId(), material.getMaterialNo())
                 .set(MaterialDO::getName, material.getName())
@@ -134,10 +145,13 @@ public class MaterialRepositoryImpl extends RepositorySupport implements Materia
     }
 
     @Override
-    public int markDeleted(Long accountId, String materialNo) {
-        MaterialQuery query = accountQuery(accountId);
-        query.setMaterialNo(materialNo);
-        return dao.delete(dao.getLw(query));
+    public int markDeleted(Long accountId, List<String> materialNos) {
+        if (materialNos == null || materialNos.isEmpty()) {
+            return 0;
+        }
+        return dao.delete(new BaseLambdaQueryWrapper<MaterialDO>()
+                .eq(MaterialDO::getAccountId, accountId)
+                .in(MaterialDO::getMaterialNo, materialNos));
     }
 
     /**
