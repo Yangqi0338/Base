@@ -203,7 +203,9 @@ public class LocalMessageApiImpl implements LocalMessageApi {
         OrderAmountVO amount = skuOrder.getAmount();
         item.setOutSpuId(spuInfo.getOutId());
         item.setOutSkuId(skuInfo.getOutId());
-        item.setSupplierId(skuOrder.getSupplierId());
+        // SKU 行的 supplierId 在持久层回查后可能为空, 以成交时 SPU 快照的供应商归属兜底
+        item.setSupplierId(skuOrder.getSupplierId() != null
+                ? skuOrder.getSupplierId() : spuInfo.getSupplierId());
         item.setStoreId(skuOrder.getStoreId());
         item.setCount(skuOrder.getCount());
         item.setDeliverCount(skuOrder.getDeliverCount());
