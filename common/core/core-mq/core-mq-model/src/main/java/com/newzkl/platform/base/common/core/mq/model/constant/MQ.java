@@ -184,16 +184,6 @@ public interface MQ {
         String ORDER_PAY_SUCCESS = "order:pay:success";
         String ORDER_PAY_SUCCESS_BI_MESSAGE = "order-pay-success-bi-message";
         /**
-         * 商品:详情访问(供应商工作台访客/流量)
-         */
-        String GOODS_VISIT = "goods:visit";
-        String GOODS_VISIT_BI_MESSAGE = "goods-visit-bi-message";
-        /**
-         * 商品:详情点击(供应商工作台点击人数)
-         */
-        String GOODS_CLICK = "goods:click";
-        String GOODS_CLICK_BI_MESSAGE = "goods-click-bi-message";
-        /**
          * 订单:结算完成(生成结算单, 逐供应商投递, 金额单位为分)
          */
         String ORDER_SETTLE_DONE = "order:settle:done";
