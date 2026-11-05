@@ -50,5 +50,13 @@ public interface OrderService {
      */
     void closeOrder(String orderNo);
 
+    /**
+     * 三方回调关闭订单
+     *
+     * @param orderNo 交易单号
+     * @return true=已关闭或幂等, false=不可关闭
+     */
+    boolean thirdPartyCloseOrder(String orderNo);
+
     List<OrderStateCountVO> countOrderState(OrderQuery orderQuery);
 }

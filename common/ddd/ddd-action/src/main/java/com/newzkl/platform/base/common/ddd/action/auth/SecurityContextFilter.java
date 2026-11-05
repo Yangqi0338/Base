@@ -43,14 +43,13 @@ public class SecurityContextFilter implements Filter {
             String token = getToken(servletRequest);
             try {
                 if (StrUtil.isNotEmpty(token)) {
-                    SecurityContextHolder.set(TokenConstants.DETAILS_ACCOUNT_ID, String.valueOf(StpUtil.getExtra(token, TokenConstants.DETAILS_ACCOUNT_ID)));
+                    SecurityContextHolder.set(TokenConstants.DETAILS_ACCOUNT_ID, StrUtil.toStringOrEmpty(StpUtil.getExtra(token, TokenConstants.DETAILS_ACCOUNT_ID)));
                     SecurityContextHolder.set(TokenConstants.DETAILS_CLIENT, StpUtil.getExtra(token, TokenConstants.DETAILS_CLIENT));
                     SecurityContextHolder.set(TokenConstants.DETAILS_USERNAME, StpUtil.getExtra(token, TokenConstants.DETAILS_USERNAME));
                     SecurityContextHolder.set(TokenConstants.DETAILS_INFO, StpUtil.getExtra(token, TokenConstants.DETAILS_INFO));
                     SecurityContextHolder.set(TokenConstants.DETAILS_COMPANY_ROLE, StpUtil.getExtra(token, TokenConstants.DETAILS_COMPANY_ROLE));
-                    SecurityContextHolder.set(TokenConstants.DETAILS_UP_ID, String.valueOf(StpUtil.getExtra(token, TokenConstants.DETAILS_UP_ID)));
-                    SecurityContextHolder.set(TokenConstants.DETAILS_IDENTITY, String.valueOf(StpUtil.getExtra(token, TokenConstants.DETAILS_IDENTITY)));
-                    SecurityContextHolder.set(TokenConstants.DETAILS_IDENTITY, String.valueOf(StpUtil.getExtra(token, TokenConstants.DETAILS_IDENTITY)));
+                    SecurityContextHolder.set(TokenConstants.DETAILS_UP_ID, StrUtil.toStringOrEmpty(StpUtil.getExtra(token, TokenConstants.DETAILS_UP_ID)));
+                    SecurityContextHolder.set(TokenConstants.DETAILS_IDENTITY, StrUtil.toStringOrEmpty(StpUtil.getExtra(token, TokenConstants.DETAILS_IDENTITY)));
                 }
             } catch (Exception e) {
                 log.warn("子服务Token解析异常, token:{}", token);

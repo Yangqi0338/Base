@@ -96,6 +96,14 @@ public interface OrderDomain {
     TripOrderChangeRes tripOrderChange(List<String> orderNoList, List<String> skuOrderNoList);
 
     /**
+     * 三方回调关闭订单
+     *
+     * @param orderNo 交易单号
+     * @return true=已关闭或幂等, false=不可关闭
+     */
+    boolean thirdPartyCloseOrder(String orderNo);
+
+    /**
      * 退款通过后的订单状态同步
      *
      * <p>统一入口: 列表查交易单与 SKU 行 → SKU 行按退款结果置态(全退 CLOSE, 部分退保持,

@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.store.model.query;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
 import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
 import lombok.AllArgsConstructor;
@@ -60,6 +61,11 @@ public class StoreGoodsQuery extends BizPageQuery {
      * 渠道商id
      */
     private Long channelId;
+
+    /**
+     * 市场id
+     */
+    private Long marketId;
 
     /**
      * 零售价
@@ -121,6 +127,7 @@ public class StoreGoodsQuery extends BizPageQuery {
         UP_TIME(1, "(up_time IS NULL, up_time)"),
         SELL_AMOUNT(2, "(sell_num * sell_price)"),
         SELL_NUM(3, "sell_num"),
+        SUPPLIER_PRICE(4, "supplier_price"),
         ;
 
         private final Integer code;

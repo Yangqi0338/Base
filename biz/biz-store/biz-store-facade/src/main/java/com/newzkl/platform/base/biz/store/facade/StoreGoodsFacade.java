@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.store.facade;
 
 import com.newzkl.platform.base.biz.store.facade.model.*;
 import com.newzkl.platform.base.common.ddd.facade.StoreGoodsDetailRpcVO;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import java.util.List;
 import java.util.Map;
@@ -70,6 +71,14 @@ public interface StoreGoodsFacade {
      * @return 铺货记录明细，按商品 ID 升序、同商品内按售价升序；无记录返回空列表
      */
     List<ChannelGoodsRecordRpcVO> listListedRecords(ListedRecordRpcQuery query);
+
+    /**
+     * 分页查询渠道商在平台渠道商端已选中的 SPU 铺货行
+     *
+     * @param query 渠道商、筛选与分页条件
+     * @return 已选 SPU 分页; 入参渠道商为空时返回空分页
+     */
+    Page<StoreGoodsDetailRpcVO> pageChannelSelectedSpu(ChannelSelectedSpuRpcQuery query);
 
     /**
      * 过滤出目标渠道商尚未铺货的商品id子集(SPU 级判重, 供 useStyle 选品先算扣位数量)

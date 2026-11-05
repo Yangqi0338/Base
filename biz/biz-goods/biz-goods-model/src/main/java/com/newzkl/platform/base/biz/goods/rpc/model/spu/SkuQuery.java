@@ -17,6 +17,11 @@ public class SkuQuery extends BizPageQuery {
      */
     private List<Long> spuIdList;
 
+    /**
+     * 外部SKU标识集合 (查询)
+     */
+    private List<String> outSkuIdList;
+
     public void setSpuId(Long spuId) {
         this.spuIdList = doWrapperList(spuIdList, spuId);
     }

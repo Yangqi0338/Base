@@ -462,6 +462,13 @@ public class QuerySupport {
         return null;
     }
 
+    /* 赋值 */
+    public <T extends QuerySupport> T reset(QuerySupport querySupport) {
+        this.sortField = querySupport.getSortField();
+        this.sortMode = querySupport.getSortMode();
+        return (T) this;
+    }
+
     public interface SortField {
         String getField();
         Integer getCode();

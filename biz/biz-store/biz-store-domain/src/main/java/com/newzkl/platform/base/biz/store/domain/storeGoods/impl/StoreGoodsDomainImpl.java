@@ -833,6 +833,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             res.setBrandName(spu.getBrandName());
             res.setCategoryId(spu.getCategoryId());
             res.setCategoryName(spu.getCategoryName());
+            res.setSpuState(spu.getState());
         });
         return resPage;
     }

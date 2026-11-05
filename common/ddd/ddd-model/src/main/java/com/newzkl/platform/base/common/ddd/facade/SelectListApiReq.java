@@ -1,6 +1,12 @@
 package com.newzkl.platform.base.common.ddd.facade;
 
+import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
+import com.newzkl.platform.base.common.ddd.model.query.PageQuery;
+import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
+import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.Getter;
 
 import java.io.Serializable;
 import java.util.List;
@@ -11,7 +17,7 @@ import java.util.List;
  * @date 2024/1/1718:49
  */
 @Data
-public class SelectListApiReq implements Serializable {
+public class SelectListApiReq extends PageQuery {
     /**
      * SPU_ID集合:不传可查询所有选品
      */
@@ -21,29 +27,13 @@ public class SelectListApiReq implements Serializable {
      */
     private String spuName;
     /**
-     * 商品上下架状态 : 2 上架 3 下架
+     * 商品上下架状态
      */
-    private String spuState;
+    private StoreGoodsEnum.State spuState;
     /**
      * 分类ID
      */
     private Long categoryId;
-    /**
-     * 当前页:不传可查所有
-     */
-    private Integer pageNo = 0;
-    /**
-     * 每页的数量
-     */
-    private Integer pageSize = 0;
-    /**
-     * 排序字段 : 0 销量 , 1 金额
-     */
-    private List<Integer>  sortField;
-    /**
-     * 排序方式 : 0 升序 , 1 降序 , 与排序字段按下标一一对应
-     */
-    private List<Integer> sortMode;
     /**
      * 市场id
      */

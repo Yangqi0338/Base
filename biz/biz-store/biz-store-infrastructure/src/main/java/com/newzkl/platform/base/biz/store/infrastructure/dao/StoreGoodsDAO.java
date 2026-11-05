@@ -76,6 +76,7 @@ public interface StoreGoodsDAO extends BaseMapper<StoreGoodsDO> {
                 .notEmptyIn(StoreGoodsDO::getStoreId, query.getStoreIds())
                 .notEmptyEq(StoreGoodsDO::getSkuId, query.getSkuId())
                 .notEmptyEq(StoreGoodsDO::getChannelId, query.getChannelId())
+                .notEmptyEq(StoreGoodsDO::getMarketId, query.getMarketId())
                 .notEmptyEq(StoreGoodsDO::getDataType, query.getDataType())
                 .between(StoreGoodsDO::getSellPrice, query.getSellPrice())
                 .between(StoreGoodsDO::getSupplierPrice, query.getSupplierPrice())

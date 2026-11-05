@@ -44,6 +44,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import java.util.function.Function;
@@ -216,10 +217,14 @@ public class OrderFacadeImpl implements OrderFacade {
     /**
      * 会订货订单状态回调处理
      *
+     * <p>单次回调在事务内完成: 200 按包裹发货, 300 按回调 SKU 收货, 500/700 关闭订单,
+     * 任一环节失败抛出异常由控制器转 success=0 并回滚, 不得静默成功</p>
+     *
      * @param callbackRequest 回调请求参数 (含外部订单号 + 三方状态码 + 包裹列表)
-     * @return 处理成功返回 {@code true}, 否则 {@code false}
+     * @return 处理成功或同状态幂等返回 {@code true}, 否则 {@code false}
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public boolean handleStatusCallback(OrderCallbackRequest callbackRequest) {
         // 1. 解析外部订单号
         String userOrderNum = callbackRequest.getUserOrderNum();
@@ -229,8 +234,6 @@ public class OrderFacadeImpl implements OrderFacade {
         }
 
         // 2. 查询订单（确保存在）—— 经 domain 聚合读, 不直连 repository
-        OrderQuery query = new OrderQuery();
-        query.setOrderNo(userOrderNum);
         OrderRes orderRes = orderDomain.orderAggVO(userOrderNum);
         if (orderRes == null) {
             log.warn("未查询到订单，外部订单号：{}", userOrderNum);
@@ -246,7 +249,6 @@ public class OrderFacadeImpl implements OrderFacade {
             return false;
         }
 
-        // 4. 状态机校验转换合法性
         OrderEnum.State currentState = orderRes.getOrderState();
         if (currentState == null) {
             log.warn("状态解析失败，当前状态码：{}，目标状态码：{}，订单ID：{}", null, ourCode, orderRes.getId());
@@ -256,26 +258,47 @@ public class OrderFacadeImpl implements OrderFacade {
             log.info("订单状态未变更，无需处理，订单ID：{}，状态：{}", orderRes.getId(), currentState.getValue());
             return true;
         }
-        OrderEnum.State validatedTarget;
+
+        if (ourCode == OrderEnum.State.CLOSE) {
+            boolean closed = orderService.thirdPartyCloseOrder(orderRes.getOrderNo());
+            if (closed) {
+                log.info("订单关闭成功，订单ID：{}，{}→{}", orderRes.getId(), currentState.getValue(), ourCode.getValue());
+            } else {
+                log.warn("订单关闭失败，订单ID：{}，当前状态：{}", orderRes.getId(), currentState.getValue());
+            }
+            return closed;
+        }
+
+        // 1/100 仅做同状态幂等确认, 不跨过付款/派发节点强制推进
+        if (ourCode == OrderEnum.State.MEMBER_WAIT_PAY || ourCode == OrderEnum.State.WAIT_DELIVER) {
+            log.warn("订单状态与回调不一致，仅支持同状态幂等，订单ID：{}，当前状态：{}，回调状态：{}",
+                    orderRes.getId(), currentState.getValue(), ourCode.getValue());
+            return false;
+        }
+
         try {
-            validatedTarget = COrderStateMachine.transition(currentState, ourCode);
+            COrderStateMachine.transition(currentState, ourCode);
         } catch (IllegalArgumentException e) {
             log.error("状态转换非法，订单ID：{}，当前状态：{}，目标状态：{}，原因：{}",
                     orderRes.getId(), currentState.getValue(), ourCode.getValue(), e.getMessage());
             return false;
         }
+
         if (ourCode == OrderEnum.State.WAIT_RECEIVE) {
-            List<PkgInfo> pkgList = callbackRequest.getPkgList();
-            pkgList.forEach(pkgInfo -> {
-                String expressNum = pkgInfo.getExpressNum();
-                String expressCompany = pkgInfo.getExpressCompany();
-                List<ItemInfo> itemList = pkgInfo.getItemList();
-                List<String> skuIdList = itemList.stream().map(ItemInfo::getSkuId).collect(Collectors.toList());
-                orderDeliver(skuIdList, orderRes, expressCompany, expressNum, itemList);
-            });
+            boolean delivered = handleWaitReceive(orderRes, callbackRequest);
+            if (delivered) {
+                log.info("订单发货成功，订单ID：{}，{}→{}", orderRes.getId(), currentState.getValue(), ourCode.getValue());
+            }
+            return delivered;
         }
-        log.info("订单状态更新成功，订单ID：{}，{}→{}", orderRes.getId(), currentState.getValue(), validatedTarget.getValue());
-        return true;
+        if (ourCode == OrderEnum.State.DOWN_RECEIVE) {
+            boolean received = handleDownReceive(orderRes, callbackRequest);
+            if (received) {
+                log.info("订单收货成功，订单ID：{}，{}→{}", orderRes.getId(), currentState.getValue(), ourCode.getValue());
+            }
+            return received;
+        }
+        return false;
     }
 
     @Override
@@ -366,86 +389,224 @@ public class OrderFacadeImpl implements OrderFacade {
     }
 
     /**
-     * 会订货发货：外部SKU反查内部SKU, 按回调数量构建发货命令
+     * 待收货回调发货
      *
-     * @param outSkuIdList       外部SKU ID列表
-     * @param order              交易单(主键给发货命令, 单号给子表关联查询)
-     * @param expressCompanyName 快递公司名称
-     * @param expressNo          快递单号
-     * @param itemList           回调商品信息列表 (含外部SKU + 发货数量)
+     * <p>先完成全部包裹的商品映射与归属校验, 再逐包裹复用正常发货服务;
+     * 任一包裹缺物流/商品或 SKU 未映射时不发货</p>
+     *
+     * @param order           交易单
+     * @param callbackRequest 回调请求
+     * @return true=已提交发货, false=无可发货数据
      */
-    private void orderDeliver(List<String> outSkuIdList, OrderRes order, String expressCompanyName, String expressNo,
-                              List<ItemInfo> itemList) {
-        String orderNo = order == null ? null : order.getOrderNo();
-        if (CollUtil.isEmpty(outSkuIdList) || orderNo == null || StrUtil.isBlank(expressNo)
-                || CollUtil.isEmpty(itemList)) {
-            log.warn("发货参数不完整，订单ID：{}，外部SKU列表：{}，快递单号：{}，商品信息：{}", orderNo, outSkuIdList, expressNo, itemList);
-            return;
+    private boolean handleWaitReceive(OrderRes order, OrderCallbackRequest callbackRequest) {
+        List<PkgInfo> packages = packagesWithStatus(callbackRequest.getPkgList(), 200);
+        if (CollUtil.isEmpty(packages)) {
+            log.warn("待收货回调无待收货包裹，订单ID：{}", order.getId());
+            return false;
+        }
+        Map<String, Integer> outSkuCounts = collectOutSkuCounts(packages);
+        if (outSkuCounts == null) {
+            log.warn("待收货回调商品数据不完整，订单ID：{}", order.getId());
+            return false;
+        }
+        Map<String, ApiSkuVO> skuByOutId = querySkuByOutIds(outSkuCounts.keySet());
+        Set<Long> innerSkuIds = innerSkuIds(skuByOutId, outSkuCounts.keySet(), order.getId());
+        if (innerSkuIds == null) {
+            return false;
+        }
+        List<SkuOrderVO> orderSkuList = queryOrderSkuList(order.getOrderNo(), innerSkuIds);
+        Set<Long> orderSkuIds = orderSkuList.stream().map(SkuOrderVO::getSkuId).collect(Collectors.toSet());
+        if (!orderSkuIds.containsAll(innerSkuIds)) {
+            log.warn("回调商品不属于该订单，订单ID：{}，内部SKU：{}", order.getId(), innerSkuIds);
+            return false;
         }
 
-        // 外部SKU → 内部SKU 映射 (经 domain 端口, 跨域走 GoodsApi)
-        List<ApiSkuVO> apiSkuVOList = goodsApi.querySkuIdListByOutId(outSkuIdList);
-        if (CollUtil.isEmpty(apiSkuVOList)) {
-            log.warn("未查询到外部SKU对应的内部信息，外部SKU列表：{}，订单ID：{}", outSkuIdList, orderNo);
-            return;
+        List<DeliverCommand> commands = new ArrayList<>();
+        for (PkgInfo pkgInfo : packages) {
+            if (StrUtil.isBlank(pkgInfo.getExpressCompany()) || StrUtil.isBlank(pkgInfo.getExpressNum())) {
+                log.warn("待收货包裹缺少物流信息，订单ID：{}，包裹号：{}", order.getId(), pkgInfo.getPkgNo());
+                return false;
+            }
+            Map<String, Integer> packageCounts = collectItemCounts(pkgInfo.getItemList());
+            if (packageCounts == null || packageCounts.isEmpty()) {
+                log.warn("待收货包裹缺少商品信息，订单ID：{}，包裹号：{}", order.getId(), pkgInfo.getPkgNo());
+                return false;
+            }
+            List<DeliverItemCommand> deliverItems = packageCounts.entrySet().stream()
+                    .map(entry -> {
+                        DeliverItemCommand item = new DeliverItemCommand();
+                        item.setSkuId(skuByOutId.get(entry.getKey()).getId());
+                        item.setCount(entry.getValue());
+                        return item;
+                    })
+                    .collect(Collectors.toList());
+            DeliverCommand command = new DeliverCommand();
+            command.setOrderNo(order.getOrderNo());
+            command.setExpressCompanyName(pkgInfo.getExpressCompany());
+            command.setExpressNo(pkgInfo.getExpressNum());
+            command.setExpressMobile("");
+            command.setDeliverItemCommandList(deliverItems);
+            commands.add(command);
         }
-        Map<Long, String> innerIdToOutSkuMap = apiSkuVOList.stream()
-                .filter(sku -> StrUtil.isNotBlank(sku.getOutSkuId()))
-                .collect(Collectors.toMap(ApiSkuVO::getId, ApiSkuVO::getOutSkuId,
-                        (existing, replacement) -> {
-                            log.warn("内部SKU对应多个外部SKU，保留第一个。内部SKU：{}，外部SKU1：{}", existing, replacement);
-                            return existing;
-                        }));
+        commands.forEach(orderService::deliverCreate);
+        return true;
+    }
 
-        Map<String, Integer> outSkuToNumberMap = itemList.stream()
-                .filter(item -> StrUtil.isNotBlank(item.getSkuId()) && item.getNumber() != null && item.getNumber() > 0)
-                .collect(Collectors.toMap(ItemInfo::getSkuId, ItemInfo::getNumber,
-                        (existing, replacement) -> {
-                            log.warn("外部SKU对应多个数量，取合计。数量1：{}，数量2：{}", existing, replacement);
-                            return existing + replacement;
-                        }));
+    /**
+     * 已收货回调收货
+     *
+     * <p>只回收回调覆盖且仍待收货的 SKU 订单, 已收货/已关闭 SKU 跳过;
+     * 无待收货 SKU 时按幂等成功处理</p>
+     *
+     * @param order           交易单
+     * @param callbackRequest 回调请求
+     * @return true=已收货或幂等, false=数据不合法
+     */
+    private boolean handleDownReceive(OrderRes order, OrderCallbackRequest callbackRequest) {
+        List<PkgInfo> packages = packagesWithStatus(callbackRequest.getPkgList(), 300);
+        if (CollUtil.isEmpty(packages)) {
+            log.warn("已收货回调无已收货包裹，订单ID：{}", order.getId());
+            return false;
+        }
+        Map<String, Integer> outSkuCounts = collectOutSkuCounts(packages);
+        if (outSkuCounts == null) {
+            log.warn("已收货回调商品数据不完整，订单ID：{}", order.getId());
+            return false;
+        }
+        Map<String, ApiSkuVO> skuByOutId = querySkuByOutIds(outSkuCounts.keySet());
+        Set<Long> innerSkuIds = innerSkuIds(skuByOutId, outSkuCounts.keySet(), order.getId());
+        if (innerSkuIds == null) {
+            return false;
+        }
+        List<SkuOrderVO> orderSkuList = queryOrderSkuList(order.getOrderNo(), innerSkuIds);
+        Set<Long> orderSkuIds = orderSkuList.stream().map(SkuOrderVO::getSkuId).collect(Collectors.toSet());
+        if (!orderSkuIds.containsAll(innerSkuIds)) {
+            log.warn("回调商品不属于该订单，订单ID：{}，内部SKU：{}", order.getId(), innerSkuIds);
+            return false;
+        }
+        List<String> waitReceiveSkuOrderNos = orderSkuList.stream()
+                .filter(skuOrder -> skuOrder.getOrderState() == OrderEnum.State.WAIT_RECEIVE)
+                .map(SkuOrderVO::getSkuOrderNo)
+                .filter(StrUtil::isNotBlank)
+                .distinct()
+                .collect(Collectors.toList());
+        if (CollUtil.isEmpty(waitReceiveSkuOrderNos)) {
+            log.info("回调SKU均非待收货，按幂等处理，订单ID：{}", order.getId());
+            return true;
+        }
+        orderService.receiveSkuOrder(order.getOrderNo(), waitReceiveSkuOrderNos);
+        return true;
+    }
 
-        // 查订单下SKU信息 (经 queryService, 不直连 repository)
-        List<Long> innerSkuIdList = new ArrayList<>(innerIdToOutSkuMap.keySet());
+    /**
+     * 筛选指定子订单状态的包裹
+     *
+     * @param pkgList    包裹列表
+     * @param statusCode 子订单状态码
+     * @return 匹配的包裹
+     */
+    private List<PkgInfo> packagesWithStatus(List<PkgInfo> pkgList, int statusCode) {
+        if (CollUtil.isEmpty(pkgList)) {
+            return Collections.emptyList();
+        }
+        Integer target = statusCode;
+        return pkgList.stream()
+                .filter(pkgInfo -> pkgInfo != null && target.equals(pkgInfo.getOrderStatusCode()))
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * 汇总全部包裹的外部 SKU 数量
+     *
+     * @param packages 包裹列表
+     * @return 外部 SKU → 数量, 商品数据不合法返回 null
+     */
+    private Map<String, Integer> collectOutSkuCounts(List<PkgInfo> packages) {
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        for (PkgInfo pkgInfo : packages) {
+            Map<String, Integer> packageCounts = collectItemCounts(pkgInfo.getItemList());
+            if (packageCounts == null) {
+                return null;
+            }
+            packageCounts.forEach((outSkuId, count) -> counts.merge(outSkuId, count, Integer::sum));
+        }
+        return counts;
+    }
+
+    /**
+     * 汇总单个包裹的商品数量
+     *
+     * @param itemList 商品列表
+     * @return 外部 SKU → 数量, 商品数据不合法返回 null
+     */
+    private Map<String, Integer> collectItemCounts(List<ItemInfo> itemList) {
+        if (CollUtil.isEmpty(itemList)) {
+            return null;
+        }
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        for (ItemInfo item : itemList) {
+            if (item == null || StrUtil.isBlank(item.getSkuId())
+                    || item.getNumber() == null || item.getNumber() <= 0) {
+                return null;
+            }
+            counts.merge(item.getSkuId(), item.getNumber(), Integer::sum);
+        }
+        return counts;
+    }
+
+    /**
+     * 按外部 SKU 批量查询内部 SKU
+     *
+     * @param outSkuIds 外部 SKU 集合
+     * @return 外部 SKU → 内部 SKU
+     */
+    private Map<String, ApiSkuVO> querySkuByOutIds(Collection<String> outSkuIds) {
+        List<ApiSkuVO> skuList = goodsApi.querySkuIdListByOutId(new ArrayList<>(outSkuIds));
+        if (CollUtil.isEmpty(skuList)) {
+            return Collections.emptyMap();
+        }
+        return skuList.stream()
+                .filter(sku -> sku != null && StrUtil.isNotBlank(sku.getOutSkuId()))
+                .collect(Collectors.toMap(ApiSkuVO::getOutSkuId, Function.identity(),
+                        (existing, replacement) -> existing));
+    }
+
+    /**
+     * 取全部外部 SKU 对应的内部 SKU 主键
+     *
+     * @param skuByOutId 外部 SKU → 内部 SKU
+     * @param outSkuIds  外部 SKU 集合
+     * @param orderId    订单ID, 仅用于日志
+     * @return 内部 SKU 主键集合, 任一外部 SKU 未映射返回 null
+     */
+    private Set<Long> innerSkuIds(Map<String, ApiSkuVO> skuByOutId, Collection<String> outSkuIds, Long orderId) {
+        Set<Long> innerSkuIds = new LinkedHashSet<>();
+        for (String outSkuId : outSkuIds) {
+            ApiSkuVO sku = skuByOutId.get(outSkuId);
+            if (sku == null || sku.getId() == null) {
+                log.warn("存在未映射的外部SKU，订单ID：{}，外部SKU：{}", orderId, outSkuId);
+                return null;
+            }
+            innerSkuIds.add(sku.getId());
+        }
+        return innerSkuIds;
+    }
+
+    /**
+     * 查询订单下指定内部 SKU 的 SKU 订单
+     *
+     * @param orderNo 交易单号
+     * @param skuIds  内部 SKU 集合
+     * @return SKU 订单列表
+     */
+    private List<SkuOrderVO> queryOrderSkuList(String orderNo, Collection<Long> skuIds) {
         SkuOrderQuery skuOrderQuery = new SkuOrderQuery();
-        skuOrderQuery.setOrderNo(order.getOrderNo());
-        skuOrderQuery.setSkuIdList(innerSkuIdList);
-        List<SkuOrderVO> skuOrderVOList = queryService.skuOrderVOList(skuOrderQuery).getRecords();
-        if (CollUtil.isEmpty(skuOrderVOList)) {
-            log.warn("订单下无匹配的SKU信息，订单ID：{}，内部SKU列表：{}", orderNo, innerSkuIdList);
-            return;
+        skuOrderQuery.setOrderNo(orderNo);
+        skuOrderQuery.setSkuIdList(new ArrayList<>(skuIds));
+        Page<SkuOrderVO> page = queryService.skuOrderVOList(skuOrderQuery);
+        if (page == null || CollUtil.isEmpty(page.getRecords())) {
+            return Collections.emptyList();
         }
-
-        DeliverCommand deliverCommand = new DeliverCommand();
-        deliverCommand.setOrderNo(orderNo);
-        deliverCommand.setExpressCompanyName(expressCompanyName);
-        deliverCommand.setExpressNo(expressNo);
-        deliverCommand.setExpressMobile("");
-
-        List<DeliverItemCommand> deliverItemList = skuOrderVOList.stream().map(skuOrder -> {
-            Long innerSkuId = skuOrder.getSkuId();
-            String outSkuId = innerIdToOutSkuMap.get(innerSkuId);
-            if (StrUtil.isBlank(outSkuId)) {
-                log.warn("内部SKU未找到对应外部SKU，跳过发货。内部SKU：{}，订单ID：{}", innerSkuId, orderNo);
-                return null;
-            }
-            Integer deliverNum = outSkuToNumberMap.get(outSkuId);
-            if (deliverNum == null || deliverNum <= 0) {
-                log.warn("外部SKU未找到有效发货数量，跳过发货。外部SKU：{}，内部SKU：{}，订单ID：{}", outSkuId, innerSkuId, orderNo);
-                return null;
-            }
-            DeliverItemCommand itemCommand = new DeliverItemCommand();
-            itemCommand.setSkuId(innerSkuId);
-            itemCommand.setCount(deliverNum);
-            return itemCommand;
-        }).filter(Objects::nonNull).collect(Collectors.toList());
-
-        if (!CollUtil.isEmpty(deliverItemList)) {
-            deliverCommand.setDeliverItemCommandList(deliverItemList);
-            orderDomain.deliverCreate(deliverCommand);
-            log.info("订单发货命令已提交，订单ID：{}，快递单号：{}，发货商品数：{}", orderNo, expressNo, deliverItemList.size());
-        } else {
-            log.warn("订单无有效发货商品，跳过发货。订单ID：{}", orderNo);
-        }
+        return page.getRecords();
     }
 }

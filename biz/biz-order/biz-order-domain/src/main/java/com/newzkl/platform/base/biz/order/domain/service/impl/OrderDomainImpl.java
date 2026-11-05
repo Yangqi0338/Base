@@ -11,6 +11,7 @@ import com.newzkl.platform.base.biz.order.domain.adapt.repository.RefundReposito
 import com.newzkl.platform.base.biz.order.domain.freight.FreightDomain;
 import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
 import com.newzkl.platform.base.biz.order.domain.service.SettleDomain;
+import com.newzkl.platform.base.biz.order.domain.statemachine.OrderStateMachine;
 import com.newzkl.platform.base.biz.order.model.dto.*;
 import com.newzkl.platform.base.biz.order.model.pallet.FreightCalcCommand;
 import com.newzkl.platform.base.biz.order.model.req.*;
@@ -557,6 +558,69 @@ public class OrderDomainImpl implements OrderDomain {
                     order.getOutOrderNo(), order.getOrderState(), target);
         }
         return tripOrderChangeRes;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean thirdPartyCloseOrder(String orderNo) {
+        OrderQuery query = new OrderQuery();
+        query.setOrderNo(orderNo);
+        OrderDTO order = orderRepository.order(query);
+        if (order == null) {
+            log.warn(StrUtil.format("三方关闭订单不存在，orderNo：{}", orderNo));
+            return false;
+        }
+        OrderEnum.State currentState = order.getOrderState();
+        if (currentState == OrderEnum.State.CLOSE) {
+            return true;
+        }
+        if (currentState == null || !OrderStateMachine.canTransit(currentState, OrderEnum.State.CLOSE)) {
+            log.warn(StrUtil.format("三方关闭订单状态不允许，orderNo：{}，state：{}", orderNo, currentState));
+            return false;
+        }
+        SkuOrderQuery skuQuery = new SkuOrderQuery();
+        skuQuery.setOrderNo(orderNo);
+        List<SkuOrderDTO> skuOrders = orderRepository.skuOrderList(skuQuery).getRecords();
+        if (CollUtil.isEmpty(skuOrders)) {
+            log.warn(StrUtil.format("三方关闭订单无SKU，orderNo：{}", orderNo));
+            return false;
+        }
+        if (skuOrders.stream().anyMatch(sku -> sku.getOrderState() == OrderEnum.State.SUCCESS)) {
+            log.warn(StrUtil.format("三方关闭订单存在已完成SKU，orderNo：{}", orderNo));
+            return false;
+        }
+        Map<OrderEnum.State, List<SkuOrderDTO>> closableSkus = skuOrders.stream()
+                .filter(sku -> sku.getOrderState() != null
+                        && sku.getOrderState() != OrderEnum.State.CLOSE
+                        && sku.getOrderState() != OrderEnum.State.SUCCESS)
+                .collect(Collectors.groupingBy(SkuOrderDTO::getOrderState, LinkedHashMap::new, Collectors.toList()));
+        closableSkus.forEach((sourceState, skus) -> {
+            List<String> skuOrderNos = skus.stream().map(SkuOrderDTO::getSkuOrderNo).toList();
+            int rows = orderRepository.batchUpdateSkuOrderState(skuOrderNos, sourceState, OrderEnum.State.CLOSE,
+                    new SkuOrderCommand());
+            if (rows != skuOrderNos.size()) {
+                ThrowsException.platformMsg(BaseErrorCode.EXECUTE,
+                        "三方关闭SKU状态更新失败，orderNo：" + orderNo);
+            }
+        });
+        OrderExt orderExt = Optional.ofNullable(order.getOrderExt()).orElseGet(OrderExt::new);
+        orderExt.setCancelReason("会订货回调关闭");
+        orderExt.setCloseReason("会订货回调关闭");
+        int rows = orderRepository.batchUpdateOrderState(List.of(orderNo), currentState, OrderEnum.State.CLOSE,
+                orderExt);
+        if (rows <= 0) {
+            ThrowsException.platformMsg(BaseErrorCode.EXECUTE, "三方关闭订单状态更新失败，orderNo：" + orderNo);
+            return false;
+        }
+        closableSkus.forEach((sourceState, skus) -> skus.forEach(sku -> localMessageApi.publishSkuOrderState(
+                sku.getSkuOrderNo(), orderNo, order.getOutOrderNo(), order.getChannelId(), sku.getSupplierId(),
+                order.getOrderType(), sourceState, OrderEnum.State.CLOSE)));
+        localMessageApi.publishOrderState(order.getOrderType(), order.getChannelId(), order.getOutOrderNo(),
+                currentState, OrderEnum.State.CLOSE);
+        OrderVO orderVO = TransferUtils.transfer(order, OrderVO.class);
+        localMessageApi.sendOrderNewRecordEvent(Collections.singletonList(orderVO), currentState,
+                OrderEnum.State.CLOSE, AccountEnum.Identity.PLATFORM.getCode(), AccountEnum.Identity.PLATFORM);
+        return true;
     }
 
     @Override

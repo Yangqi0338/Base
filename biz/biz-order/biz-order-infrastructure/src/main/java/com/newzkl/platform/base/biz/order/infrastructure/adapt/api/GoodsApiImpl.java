@@ -63,9 +63,7 @@ public class GoodsApiImpl implements GoodsApi {
     @Override
     public List<ApiSkuVO> querySkuIdListByOutId(List<String> skuIdList) {
         SkuQuery skuQuery = new SkuQuery();
-        skuQuery.setIdList(skuIdList.stream()
-                .map(Long::valueOf)
-                .collect(Collectors.toList()));
+        skuQuery.setOutSkuIdList(skuIdList);
         return spuFacade.skuVOList(skuQuery);
     }
 

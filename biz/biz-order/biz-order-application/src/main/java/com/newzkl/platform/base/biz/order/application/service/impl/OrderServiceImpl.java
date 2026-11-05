@@ -310,7 +310,15 @@ public class OrderServiceImpl implements OrderService {
         }
         // 结算运费: 运费归供应商 (发货垫付), 落 settle_order_item(source=1 运费)
         settleDeliverFreight(orderVO.getOrderNo());
-        localMessageApi.sendOrderNewRecordEvent(Collections.singletonList(orderVO), orderVO.getOrderState(), OrderEnum.State.WAIT_RECEIVE, SecurityUtils.getAccountId(), SecurityUtils.getIdentity());
+        // 三方回调无登录态, 状态记录回退平台身份
+        Long operatorId = SecurityUtils.getAccountId();
+        AccountEnum.Identity operatorRoleId = SecurityUtils.getIdentity();
+        if (operatorId == null || operatorRoleId == null) {
+            operatorId = AccountEnum.Identity.PLATFORM.getCode();
+            operatorRoleId = AccountEnum.Identity.PLATFORM;
+        }
+        localMessageApi.sendOrderNewRecordEvent(Collections.singletonList(orderVO), orderVO.getOrderState(),
+                OrderEnum.State.WAIT_RECEIVE, operatorId, operatorRoleId);
     }
 
     @Override
@@ -345,6 +353,12 @@ public class OrderServiceImpl implements OrderService {
             });
             deliverCreate(deliverCommand);
         }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean thirdPartyCloseOrder(String orderNo) {
+        return orderDomain.thirdPartyCloseOrder(orderNo);
     }
 
     @Override

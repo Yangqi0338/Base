@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.store.model.vo;
 import cn.hutool.core.util.NumberUtil;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import com.newzkl.platform.base.common.ddd.model.vo.AccountInfo;
@@ -77,6 +78,11 @@ public class StoreGoodsRes extends BaseRes {
      * 状态
      */
     private StoreGoodsEnum.State state;
+
+    /**
+     * 平台商品状态
+     */
+    private SpuEnum.State spuState;
 
     /**
      * 商品信息

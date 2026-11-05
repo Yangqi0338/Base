@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.store.application;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.json.JSONUtil;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreGoodsRepository;
 import com.newzkl.platform.base.biz.store.domain.storeGoods.StoreGoodsDomain;
@@ -9,6 +10,8 @@ import com.newzkl.platform.base.biz.store.facade.StoreGoodsFacade;
 import com.newzkl.platform.base.biz.store.facade.model.*;
 import com.newzkl.platform.base.biz.store.model.dto.StoreGoodsDTO;
 import com.newzkl.platform.base.biz.store.model.query.StoreGoodsQuery;
+import com.newzkl.platform.base.biz.store.model.vo.StoreGoodsInfo;
+import com.newzkl.platform.base.biz.store.model.vo.StoreGoodsRes;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.ApiSkuVO;
@@ -54,6 +57,18 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
         }
         Map<Long, Integer> sellNumMap = storeGoodsDomain.channelSpuSellNum(query.getChannelId(), query.getSpuIdList());
         return sellNumMap == null ? new HashMap<>() : sellNumMap;
+    }
+
+    @Override
+    public Page<StoreGoodsDetailRpcVO> pageChannelSelectedSpu(ChannelSelectedSpuRpcQuery rpcQuery) {
+        if (rpcQuery == null || rpcQuery.getChannelId() == null) {
+            return new Page<>();
+        }
+        StoreGoodsQuery query = TransferUtils.transfer(rpcQuery, StoreGoodsQuery.class);
+        query.setDataType(StoreGoodsEnum.Type.SPU);
+
+        Page<StoreGoodsRes> page = storeGoodsDomain.queryDistributions(query);
+        return TransferUtils.transferPage(page, StoreGoodsProvider::toChannelSelectedSpu);
     }
 
     @Override
@@ -243,5 +258,25 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
     @Override
     public void cancelSelected(CancelSelectedRpcReq req) {
         storeGoodsDomain.cancelSelected(req.getGoodsId(), req.getChannelId());
+    }
+
+    /**
+     * 铺货 SPU 行转开放平台选品出参
+     *
+     * @param res 铺货 SPU 行
+     * @return 铺货详情
+     */
+    private static StoreGoodsDetailRpcVO toChannelSelectedSpu(StoreGoodsRes res) {
+        StoreGoodsDetailRpcVO vo = TransferUtils.transfer(res, StoreGoodsDetailRpcVO.class);
+        vo.setDataType(StoreGoodsEnum.Type.SPU);
+        StoreGoodsInfo info = res.getGoodsInfo();
+        if (info != null) {
+            vo.setSpuImg(info.getSpuImg());
+            vo.setSpuName(info.getSpuName() == null ? res.getName() : info.getSpuName());
+        } else {
+            vo.setSpuName(res.getName());
+        }
+        vo.setSpuState(res.getSpuState());
+        return vo;
     }
 }

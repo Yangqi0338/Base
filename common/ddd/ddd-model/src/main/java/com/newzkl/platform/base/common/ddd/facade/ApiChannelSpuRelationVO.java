@@ -1,5 +1,10 @@
 package com.newzkl.platform.base.common.ddd.facade;
 
+import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.dto.BaseInfo;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.market.MarketEnum;
+import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
@@ -11,7 +16,7 @@ import java.io.Serializable;
  * @date 2024/1/216:06
  */
 @Data
-public class ApiChannelSpuRelationVO implements Serializable {
+public class ApiChannelSpuRelationVO extends BaseRes {
     private static final long serialVersionUID = 1L;
     /**
      * spu_Id
@@ -32,7 +37,7 @@ public class ApiChannelSpuRelationVO implements Serializable {
      * 商品上下架状态 : 2 上架 3 下架
      */
     @NotNull
-    private String spuState;
+    private SpuEnum.State spuState;
     /**
      * 销售价起始: 单位分
      */
@@ -42,20 +47,15 @@ public class ApiChannelSpuRelationVO implements Serializable {
      */
     private Integer salePriceEnd;
 
-
-    /** 创建时间 */
-    private String createTime;
-
     /**
      * 市场类型：GENERAL-普通市场，SPECIAL-专区市场
      */
-    private String marketType;
+    private MarketEnum.MarketTypeEnum marketType;
 
-
-   /**
+    /**
      * 冗余: 建议零售价(to c)
      */
-    private Integer unitPrice;
+    private Money unitPrice;
 
     /**
      * 最小计价数
@@ -71,5 +71,5 @@ public class ApiChannelSpuRelationVO implements Serializable {
      * 金价更新时间
      */
     private String goldPriceUpdateTime;
-    
+
 }

@@ -72,9 +72,12 @@ public class PageQuery extends QuerySupport {
 
     /* 赋值 */
     public <T extends PageQuery> T reset(PageQuery pageQuery) {
-        this.pageNo = pageQuery.getPageNo();
-        this.pageSize = pageQuery.getPageSize();
+        Integer pageNo = pageQuery.getPageNo();
+        Integer pageSize = pageQuery.getPageSize();
+        this.pageNo = pageNo == null || pageNo < 1 ? 1 : pageNo;
+        this.pageSize = pageSize == null || pageSize < 1 ? 10 : pageSize;
         this.nonPaged = pageQuery.isNonPaged();
+        super.reset(pageQuery);
         return (T) this;
     }
 
