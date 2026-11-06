@@ -13,5 +13,5 @@ public interface WxacodeApi {
      * @param query 页面 query 串(如 {@code inviteCode=xx&imUserId=xx}, 值已 URL 编码)
      * @return 码图二进制, 微信侧失败抛 {@code PlatformException}
      */
-    WxacodeDTO fetchInviteQrcode(String query);
+    WxacodeDTO fetchQrcode(String query);
 }

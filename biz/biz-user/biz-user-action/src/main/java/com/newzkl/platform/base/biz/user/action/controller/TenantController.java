@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.user.action.controller;
 import cn.hutool.core.util.StrUtil;
 import com.newzkl.platform.base.biz.user.action.config.TenantConfig;
 import com.newzkl.platform.base.biz.user.domain.service.TenantUserInviteDomain;
+import com.newzkl.platform.base.biz.user.model.invite.res.GroupQrcodeRes;
 import com.newzkl.platform.base.biz.user.model.invite.res.InviteQrcodeRes;
 import com.newzkl.platform.base.biz.user.model.tenant.res.UserTenantRes;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
@@ -63,5 +64,16 @@ public class TenantController {
                                                   @RequestParam String imUserId) {
         log.info("生成邀请小程序码, inviteCode={}, imUserId={}", inviteCode, imUserId);
         return PlatformResult.success(tenantUserInviteDomain.inviteQrcode(inviteCode, imUserId));
+    }
+
+    /**
+     * 群小程序码
+     */
+    @GetMapping("tenant/group-qrcode")
+    @ApiPending
+    @FuncPermission("群小程序码")
+    public PlatformResult<GroupQrcodeRes> groupQrcode(@RequestParam String groupId) {
+        log.info("群小程序码, groupId={}", groupId);
+        return PlatformResult.success(tenantUserInviteDomain.groupQrcode(groupId));
     }
 }
