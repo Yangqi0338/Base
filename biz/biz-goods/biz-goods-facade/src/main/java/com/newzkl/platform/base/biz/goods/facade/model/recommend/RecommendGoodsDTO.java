@@ -45,6 +45,11 @@ public class RecommendGoodsDTO extends BaseDTO {
     private Long spuId;
 
     /**
+     * 商品ID
+     */
+    private Long goodId;
+
+    /**
      * 排序号(0起, 越小越靠前)
      */
     private Integer sort;
