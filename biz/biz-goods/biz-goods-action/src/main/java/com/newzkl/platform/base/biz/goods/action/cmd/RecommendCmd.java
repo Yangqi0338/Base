@@ -51,6 +51,10 @@ public class RecommendCmd {
          */
         @NotNull
         private Long spuId;
+        /**
+         * 商品ID
+         */
+        private Long goodId;
     }
 
     /**

@@ -110,6 +110,7 @@ public class RecommendDomainImpl implements RecommendDomain {
                         vo.setStoreName(storeNameMap.get(recommendGoodsDTO.getStoreId()));
                     }
                     vo.setSpuId(recommendGoodsDTO.getSpuId());
+                    vo.setGoodId(recommendGoodsDTO.getGoodId());
                     vo.setSort(recommendGoodsDTO.getSort());
                     SpuDTO spu = spuMap.get(recommendGoodsDTO.getSpuId());
                     if (spu != null) {

@@ -51,6 +51,7 @@ public class RecommendController {
                         .channelId(goods.getChannelId())
                         .storeId(goods.getStoreId())
                         .spuId(goods.getSpuId())
+                        .goodId(goods.getGoodId())
                         .build())
                 .toList();
         recommendDomain.recommendSave(SecurityUtils.getAccountId(), command.getType(), goodsList);

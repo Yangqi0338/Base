@@ -38,6 +38,11 @@ public class RecommendGoodsVO {
     private Long spuId;
 
     /**
+     * 商品ID
+     */
+    private Long goodId;
+
+    /**
      * 商品名称
      */
     private String name;
