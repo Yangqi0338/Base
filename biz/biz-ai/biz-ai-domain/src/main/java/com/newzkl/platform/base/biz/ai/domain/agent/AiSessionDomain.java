@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.domain.agent;
 
+import cn.hutool.core.util.StrUtil;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
@@ -78,7 +79,7 @@ public class AiSessionDomain {
      * @param sessionId 会话 ID（为空时跳过）
      */
     public void activate(String sessionId) {
-        if (isBlank(sessionId)) {
+        if (StrUtil.isBlank(sessionId)) {
             return;
         }
         sessionStore.touch(sessionId);
@@ -91,7 +92,7 @@ public class AiSessionDomain {
      * @throws BusinessException 会话已在回答中
      */
     public void occupy(String sessionId) {
-        if (isBlank(sessionId)) {
+        if (StrUtil.isBlank(sessionId)) {
             return;
         }
         ThrowsException.isFalse(sessionStore.occupy(sessionId), BaseErrorCode.BUSY.getCode(), "正在回答中，请稍候");
@@ -103,7 +104,7 @@ public class AiSessionDomain {
      * @param sessionId 会话 ID（为空时跳过）
      */
     public void release(String sessionId) {
-        if (isBlank(sessionId)) {
+        if (StrUtil.isBlank(sessionId)) {
             return;
         }
         try {
@@ -111,9 +112,5 @@ public class AiSessionDomain {
         } catch (Exception e) {
             log.warn("会话回答权释放失败: sessionId={}, {}", sessionId, e.getMessage());
         }
-    }
-
-    private boolean isBlank(String text) {
-        return text == null || text.isBlank();
     }
 }

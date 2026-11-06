@@ -2,18 +2,15 @@ package com.newzkl.platform.base.biz.ai.action.task;
 
 import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.GoodsCatalogApi;
-import com.newzkl.platform.base.biz.ai.domain.adapt.api.SpuIndexApi;
-import com.newzkl.platform.base.biz.ai.model.goods.SpuSnapshot;
+import com.newzkl.platform.base.biz.ai.domain.index.SpuIndexSyncDomain;
 import com.xxl.job.core.biz.model.ReturnT;
 import com.xxl.job.core.handler.annotation.XxlJob;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * 商品向量索引对齐任务（存量重建与事件丢失兜底共用同一实现）
@@ -40,7 +37,7 @@ public class SpuIndexAlignJob {
 
     private final GoodsCatalogApi goodsCatalogApi;
 
-    private final SpuIndexApi spuIndexApi;
+    private final SpuIndexSyncDomain spuIndexSyncDomain;
 
     /**
      * 对齐商品向量索引
@@ -85,21 +82,13 @@ public class SpuIndexAlignJob {
     private void alignBatch(List<Long> spuIds) {
         Set<Long> onShelfIds;
         try {
-            onShelfIds = goodsCatalogApi.listSnapshots(spuIds).stream()
-                    .filter(SpuSnapshot::isOnShelf)
-                    .map(snapshot -> snapshot.getIndexSource().getSpuId())
-                    .collect(Collectors.toSet());
+            onShelfIds = spuIndexSyncDomain.onShelfSpuIds(spuIds);
         } catch (Exception e) {
             log.error("商品快照取数失败，跳过本页 spuIdCount={}, {}", spuIds.size(), e.getMessage());
             return;
         }
-        List<Long> onShelfList = new ArrayList<>();
-        List<Long> offShelfList = new ArrayList<>();
-        for (Long spuId : spuIds) {
-            (onShelfIds.contains(spuId) ? onShelfList : offShelfList).add(spuId);
-        }
-        spuIndexApi.indexIfAbsent(onShelfList);
-        spuIndexApi.removeIfExists(offShelfList);
-        log.info("索引对齐本页完成 size={} onShelf={} offShelf={}", spuIds.size(), onShelfList.size(), offShelfList.size());
+        SpuIndexSyncDomain.SpuIndexSyncResult result = spuIndexSyncDomain.apply(spuIds, onShelfIds);
+        log.info("索引对齐本页完成 size={} onShelf={} offShelf={}",
+                spuIds.size(), result.onShelf(), result.offShelf());
     }
 }

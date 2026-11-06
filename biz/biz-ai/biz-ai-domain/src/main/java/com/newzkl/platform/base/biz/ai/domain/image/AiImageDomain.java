@@ -106,18 +106,6 @@ public class AiImageDomain {
     private static final int SUMMARY_MAX_LENGTH = 200;
 
     /**
-     * 输入图单边像素上限
-     * @ext 供应商硬约束: 输入图宽和高均须在 240~8000 像素之间
-     */
-    private static final int IMAGE_PIXEL_MAX = 8000;
-
-    /**
-     * 输入图单边像素默认下限
-     * @ext 场景未配置时按供应商硬约束的下限取值
-     */
-    private static final int DEFAULT_INPUT_IMAGE_MIN_PIXEL = 240;
-
-    /**
      * KB → 字节换算
      */
     private static final long BYTES_PER_KB = 1024L;
@@ -141,21 +129,11 @@ public class AiImageDomain {
      * @return 营销金余额与各场景单张售价
      */
     public AiImageWalletRes wallet(Long accountId) {
-        return new AiImageWalletRes(marketingBalance(accountId),
+        return new AiImageWalletRes(walletApi.marketingBalance(accountId),
                 unitPrice(AiEnum.MediaPriceCode.SCENE),
                 unitPrice(AiEnum.MediaPriceCode.WHITE_BG),
                 unitPrice(AiEnum.MediaPriceCode.MAIN_IMAGE_SET),
                 unitPrice(AiEnum.MediaPriceCode.DETAIL_PAGE_SET));
-    }
-
-    /**
-     * 查询营销金余额
-     *
-     * @param accountId 账号 ID
-     * @return 余额
-     */
-    private Money marketingBalance(Long accountId) {
-        return walletApi.marketingBalance(accountId);
     }
 
     /**
@@ -326,11 +304,13 @@ public class AiImageDomain {
         }
         Integer sizeLimitKb = config.getInputImageSizeMaxKb();
         int minWidth = config.getInputImageWidthMin() == null
-                ? DEFAULT_INPUT_IMAGE_MIN_PIXEL : config.getInputImageWidthMin();
-        int maxWidth = config.getInputImageWidthMax() == null ? IMAGE_PIXEL_MAX : config.getInputImageWidthMax();
+                ? AiModelSceneCapability.IMAGE_PIXEL_MIN : config.getInputImageWidthMin();
+        int maxWidth = config.getInputImageWidthMax() == null
+                ? AiModelSceneCapability.IMAGE_PIXEL_MAX : config.getInputImageWidthMax();
         int minHeight = config.getInputImageHeightMin() == null
-                ? DEFAULT_INPUT_IMAGE_MIN_PIXEL : config.getInputImageHeightMin();
-        int maxHeight = config.getInputImageHeightMax() == null ? IMAGE_PIXEL_MAX : config.getInputImageHeightMax();
+                ? AiModelSceneCapability.IMAGE_PIXEL_MIN : config.getInputImageHeightMin();
+        int maxHeight = config.getInputImageHeightMax() == null
+                ? AiModelSceneCapability.IMAGE_PIXEL_MAX : config.getInputImageHeightMax();
         int ratioMax = config.getInputImageRatioMax() == null
                 ? AiModelSceneCapability.IMAGE_RATIO_MAX : config.getInputImageRatioMax();
         List<String> formats = config.getSupportedFormats();
