@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.common.core.utils.spring;
 
 import cn.hutool.core.convert.Convert;
+import cn.hutool.core.map.MapUtil;
 import cn.hutool.core.util.ArrayUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.ttl.TransmittableThreadLocal;
@@ -48,13 +49,13 @@ public class SecurityContextHolder {
 
     public static <T> T get(String key, Class<T> clazz) {
         Map<String, Object> map = getLocalMap();
-        return (T) map.getOrDefault(key, null);
+        return MapUtil.get(map, key, clazz, null);
     }
 
     public static Map<String, Object> getLocalMap() {
         Map<String, Object> map = THREAD_LOCAL.get();
         if (map == null) {
-            map = new ConcurrentHashMap<String, Object>();
+            map = new ConcurrentHashMap<>();
             THREAD_LOCAL.set(map);
         }
         return map;
