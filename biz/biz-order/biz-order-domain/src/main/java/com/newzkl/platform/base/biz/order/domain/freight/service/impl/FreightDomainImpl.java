@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.order.domain.freight.service.impl;
 
+import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.domain.freight.FreightDomain;
 import com.newzkl.platform.base.biz.order.domain.freight.repository.FreightTemplateRepository;
@@ -194,18 +195,15 @@ public class FreightDomainImpl implements FreightDomain {
 
         for (RegionVO region : regions) {
             // 匹配区
-            if (region.getRegion() != null && shipArea.getDistrictCode() != null
-                    && region.getRegion().contains(shipArea.getDistrictCode().toString())) {
+            if (CollUtil.contains(region.getRegion(), shipArea.getDistrictCode())) {
                 return region;
             }
             // 匹配市
-            if (region.getCity() != null && shipArea.getCityCode() != null
-                    && region.getCity().contains(shipArea.getCityCode().toString())) {
+            if (CollUtil.contains(region.getCity(), shipArea.getCityCode())) {
                 return region;
             }
             // 匹配省
-            if (region.getProvince() != null && shipArea.getProvinceCode() != null
-                    && region.getProvince().contains(shipArea.getProvinceCode().toString())) {
+            if (CollUtil.contains(region.getProvince(), shipArea.getProvinceCode())) {
                 return region;
             }
         }

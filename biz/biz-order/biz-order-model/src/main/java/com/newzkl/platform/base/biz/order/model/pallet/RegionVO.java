@@ -4,6 +4,7 @@ import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 /**
  * 地区运费规则
@@ -19,15 +20,15 @@ public class RegionVO {
     /**
      * 省份编码列表
      */
-    private String province;
+    private List<Integer> province;
     /**
      * 城市编码列表
      */
-    private String city;
+    private List<Integer> city;
     /**
      * 区县编码列表
      */
-    private String region;
+    private List<Integer> region;
     /**
      * 类型 1:指定地区 2:不配送
      */
