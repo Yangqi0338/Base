@@ -3,6 +3,7 @@ package com.newzkl.platform.base.common.ddd.facade;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.dto.BaseInfo;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.market.MarketEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import jakarta.validation.constraints.NotNull;
@@ -34,10 +35,10 @@ public class ApiChannelSpuRelationVO extends BaseRes {
     @NotNull
     private String img;
     /**
-     * 商品上下架状态 : 2 上架 3 下架
+     * 商品上下架状态
      */
     @NotNull
-    private SpuEnum.State spuState;
+    private StoreGoodsEnum.State spuState;
     /**
      * 销售价起始: 单位分
      */
