@@ -177,7 +177,11 @@ public class OrderDTO extends BaseDTO {
 		this.channelId = orderCreateCommand.getChannelId();
 		this.remark = orderCreateCommand.getRemark();
 		this.orderType = orderCreateCommand.getOrderType();
-		this.orderState = OrderEnum.State.NEW;
+        if(OrderEnum.OrderType.MEMBER == orderCreateCommand.getOrderType()){
+            this.orderState = OrderEnum.State.NEW;
+        }else if(OrderEnum.OrderType.CHANNEL == orderCreateCommand.getOrderType()){
+            this.orderState = OrderEnum.State.CHANNEL_WAIT_PAY;
+        }
 		this.memberPayState = CommonEnum.YesOrNo.NO;
 		this.channelPayState = CommonEnum.YesOrNo.NO;
 
