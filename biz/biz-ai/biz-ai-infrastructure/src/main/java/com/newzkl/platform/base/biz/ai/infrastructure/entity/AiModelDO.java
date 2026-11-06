@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.ai.infrastructure.entity;
 
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -50,7 +51,8 @@ public class AiModelDO extends BaseDO {
 
     /**
      * 模型能力类型
-     * @ext 取 AiModelType 枚举名
+     *
+     * @see AiEnum.ModelType
      */
     @ColumnNotNull(true)
     @ColumnType(length = 32)
@@ -58,7 +60,8 @@ public class AiModelDO extends BaseDO {
 
     /**
      * 模型运行状态
-     * @ext 取 AiModelStatus 状态码
+     *
+     * @see AiEnum.ModelStatus
      */
     @ColumnNotNull(true)
     @ColumnType(value = MysqlTypeConstant.TINYINT)
