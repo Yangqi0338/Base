@@ -277,7 +277,7 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
         } else {
             vo.setSpuName(res.getName());
         }
-        vo.setSpuState(res.getSpuState());
+        vo.setState(res.getState());
         return vo;
     }
 }
