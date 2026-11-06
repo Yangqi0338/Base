@@ -13,11 +13,13 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -29,14 +31,47 @@ class PromptTemplateDomainTest {
         PromptTemplateDomain domain = new PromptTemplateDomain(repository);
         PromptTemplateCreateReq req = new PromptTemplateCreateReq(null, "HOME", "IMAGE_PROMPT",
                 List.of("SCENE", "MAIN_IMAGE_SET"), "家居生活", "商品置于家居环境", null, null);
-        when(repository.save(any(PromptTemplateDTO.class))).thenReturn(42L);
+        when(repository.insert(any(PromptTemplateDTO.class))).thenReturn(42L);
 
         assertEquals(42L, domain.save(req));
 
         ArgumentCaptor<PromptTemplateDTO> captor = ArgumentCaptor.forClass(PromptTemplateDTO.class);
-        verify(repository).save(captor.capture());
+        verify(repository).insert(captor.capture());
         assertEquals(List.of("SCENE", "MAIN_IMAGE_SET"), captor.getValue().getSceneCodes());
         assertEquals(0, captor.getValue().getStatus());
+        verify(repository).deleteScenesByTemplateId(42L);
+        verify(repository).insertScene(42L, "SCENE");
+        verify(repository).insertScene(42L, "MAIN_IMAGE_SET");
+    }
+
+    @Test
+    void updateKeepsTemplateCodeAndIncrementsVersion() {
+        PromptTemplateRepository repository = mock(PromptTemplateRepository.class);
+        PromptTemplateDomain domain = new PromptTemplateDomain(repository);
+        PromptTemplateCreateReq req = new PromptTemplateCreateReq(42L, "HOME", "IMAGE_PROMPT",
+                List.of("SCENE"), "家居生活", "商品置于家居环境", null, null);
+        when(repository.findById(42L)).thenReturn(PromptTemplateDTO.builder()
+                .id(42L).templateCode("HOME").version(3).build());
+
+        assertEquals(42L, domain.save(req));
+
+        ArgumentCaptor<PromptTemplateDTO> captor = ArgumentCaptor.forClass(PromptTemplateDTO.class);
+        verify(repository).update(captor.capture());
+        assertEquals(4, captor.getValue().getVersion());
+        verify(repository).deleteScenesByTemplateId(42L);
+    }
+
+    @Test
+    void updateRejectsChangedTemplateCode() {
+        PromptTemplateRepository repository = mock(PromptTemplateRepository.class);
+        PromptTemplateDomain domain = new PromptTemplateDomain(repository);
+        PromptTemplateCreateReq req = new PromptTemplateCreateReq(42L, "OTHER", "IMAGE_PROMPT",
+                List.of("SCENE"), "家居生活", "商品置于家居环境", null, null);
+        when(repository.findById(42L)).thenReturn(PromptTemplateDTO.builder()
+                .id(42L).templateCode("HOME").version(3).build());
+
+        assertThrows(BusinessException.class, () -> domain.save(req));
+        verify(repository, never()).update(any(PromptTemplateDTO.class));
     }
 
     @Test
@@ -45,7 +80,9 @@ class PromptTemplateDomainTest {
         PromptTemplateDomain domain = new PromptTemplateDomain(repository);
         PromptTemplateDTO home = PromptTemplateDTO.builder().id(1L).name("家居生活").content("家居").build();
         PromptTemplateDTO outdoor = PromptTemplateDTO.builder().id(2L).name("户外使用").content("户外").build();
-        when(repository.findRecommendations("IMAGE_PROMPT", "SCENE")).thenReturn(List.of(home, outdoor));
+        when(repository.findTemplateIdsBySceneCode("SCENE")).thenReturn(List.of(1L, 2L));
+        when(repository.findByTypeAndIds("IMAGE_PROMPT", List.of(1L, 2L))).thenReturn(List.of(home, outdoor));
+        when(repository.findSceneCodesByTemplateIds(List.of(1L, 2L))).thenReturn(Map.of());
 
         List<PromptTemplateRes> result = domain.recommend(new PromptTemplateRecommendQuery("IMAGE_PROMPT", "SCENE"));
 
@@ -75,7 +112,8 @@ class PromptTemplateDomainTest {
 
         verify(repository).updateStatus(42L, 1);
         verify(repository).updateStatus(42L, 0);
-        verify(repository).delete(42L);
+        verify(repository).deleteById(42L);
+        verify(repository).deleteScenesByTemplateId(42L);
     }
 
     @Test
@@ -88,10 +126,12 @@ class PromptTemplateDomainTest {
         stored.setRecords(List.of(dto));
         stored.setTotal(1);
         when(repository.page(query)).thenReturn(stored);
+        when(repository.findSceneCodesByTemplateIds(List.of(42L))).thenReturn(Map.of(42L, List.of("SCENE")));
 
         Page<PromptTemplateRes> result = domain.page(query);
 
         assertEquals(1, result.getTotal());
         assertEquals("生成白底商品图", result.getRecords().getFirst().getContent());
+        assertEquals(List.of("SCENE"), result.getRecords().getFirst().getSceneCodes());
     }
 }

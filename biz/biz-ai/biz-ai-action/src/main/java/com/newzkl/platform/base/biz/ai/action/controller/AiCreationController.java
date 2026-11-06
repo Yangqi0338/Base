@@ -2,7 +2,7 @@ package com.newzkl.platform.base.biz.ai.action.controller;
 
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.ai.application.creation.service.AiCreationService;
+import com.newzkl.platform.base.biz.ai.domain.creation.AiCreationDomain;
 import com.newzkl.platform.base.biz.ai.model.task.AiCreationRecordRes;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskQuery;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskResultReq;
@@ -32,7 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RoleLimit(client = {AccountEnum.Client.SUPPLIER})
 public class AiCreationController {
 
-    private final AiCreationService aiCreationService;
+    private final AiCreationDomain aiCreationDomain;
 
     /**
      * 分页查询创作记录
@@ -42,7 +42,7 @@ public class AiCreationController {
      */
     @PostMapping("/page")
     public PlatformResult<Page<AiCreationRecordRes>> page(@Valid @RequestBody AiTaskQuery query) {
-        return PlatformResult.success(aiCreationService.page(requireAccountId(), query));
+        return PlatformResult.success(aiCreationDomain.page(requireAccountId(), query));
     }
 
     /**
@@ -53,7 +53,7 @@ public class AiCreationController {
      */
     @PostMapping("/result")
     public PlatformResult<AiCreationRecordRes> result(@Valid @RequestBody AiTaskResultReq req) {
-        return PlatformResult.success(aiCreationService.result(requireAccountId(), req.getTaskNo()));
+        return PlatformResult.success(aiCreationDomain.result(requireAccountId(), req.getTaskNo()));
     }
 
     /**

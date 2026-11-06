@@ -183,26 +183,16 @@ public class AiImageDomain {
                     exist.getCost(), walletApi.marketingBalance(accountId), "请勿重复提交");
         }
 
-        AiImageDrawCommand command;
-        AiImagePrice quote;
+        PreparedDraw prepared;
         try {
-            AiModelSceneDTO sceneConfig =
-                    modelConfigApi.requireImageScene(req.getModelId(), req.getScene().name());
-            AiImageSceneStrategy strategy = strategyFactory.get(req.getScene());
-            command = strategy.build(req);
-            command = applySceneDefaults(command, sceneConfig);
-            validateSceneConfig(command, sceneConfig);
-            validateImageMeta(command, sceneConfig);
-            quote = quote(command);
-            ThrowsException.isFalse(quote.positive(), BaseErrorCode.PARAM.getCode(), "生图单价未配置或出图张数为0");
-
-            // TODO 商品图有效性校验(格式 jpg/png/webp、大小与分辨率下限): 上传走平台通用通道, 此处暂只校验非空
-            ThrowsException.isTrue(walletApi.marketingBalance(accountId).smallerThan(quote.getRevenue()), BaseErrorCode.PARAM.getCode(), "营销金余额不足，请先充值");
+            prepared = prepareDraw(accountId, req);
         } catch (PlatformException | BusinessException e) {
             // 未触达供应商即被拦下: 落一条 0 成本 0 营收日志, 异常照常抛给调用方
             recordIntercept(accountId, req, e);
             throw e;
         }
+        AiImageDrawCommand command = prepared.command();
+        AiImagePrice quote = prepared.quote();
 
         // TODO 生成前内容审核: 提示词模板 + 上传商品图一起过审, 先审后调, 不过审不扣费不调模型
         String taskNo = String.valueOf(SnowflakeGenerator.getSnowflakeId());
@@ -235,6 +225,29 @@ public class AiImageDomain {
         return new AiImageGenerateRes(taskNo, AiEnum.TaskStatus.GENERATING,
                 statusName(AiEnum.TaskStatus.GENERATING), quote.getRevenue(),
                 walletApi.marketingBalance(accountId), null);
+    }
+
+    /**
+     * 装配绘制指令并完成场景校验、取价与余额校验
+     *
+     * @param accountId 账号 ID
+     * @param req       发起请求
+     * @return 绘制指令与定价快照
+     */
+    private PreparedDraw prepareDraw(Long accountId, AiImageDrawRequest req) {
+        AiModelSceneDTO sceneConfig =
+                modelConfigApi.requireImageScene(req.getModelId(), req.getScene().name());
+        AiImageSceneStrategy strategy = strategyFactory.get(req.getScene());
+        AiImageDrawCommand command = applySceneDefaults(strategy.build(req), sceneConfig);
+        validateSceneConfig(command, sceneConfig);
+        validateImageMeta(command, sceneConfig);
+        AiImagePrice quote = quote(command);
+        ThrowsException.isFalse(quote.positive(), BaseErrorCode.PARAM.getCode(), "生图单价未配置或出图张数为0");
+
+        // TODO 商品图有效性校验(格式 jpg/png/webp、大小与分辨率下限): 上传走平台通用通道, 此处暂只校验非空
+        ThrowsException.isTrue(walletApi.marketingBalance(accountId).smallerThan(quote.getRevenue()),
+                BaseErrorCode.PARAM.getCode(), "营销金余额不足，请先充值");
+        return new PreparedDraw(command, quote);
     }
 
     /**
@@ -888,6 +901,15 @@ public class AiImageDomain {
     private static String sceneValue(String sceneCode) {
         AiEnum.ImageScene scene = sceneOf(sceneCode);
         return scene != null ? scene.getValue() : sceneCode;
+    }
+
+    /**
+     * 通过校验的绘制指令与定价快照
+     *
+     * @param command 绘制指令
+     * @param quote   定价快照
+     */
+    private record PreparedDraw(AiImageDrawCommand command, AiImagePrice quote) {
     }
 
     /**

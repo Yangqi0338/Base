@@ -1,7 +1,6 @@
 package com.newzkl.platform.base.biz.ai.infrastructure.adapt.repository;
 
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.PromptTemplateRepository;
 import com.newzkl.platform.base.biz.ai.infrastructure.dao.PromptTemplateDAO;
@@ -17,12 +16,17 @@ import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * AI 提示词模板仓储实现
+ *
+ * <p>每个方法只命中一次持久化动作, 模板与场景关联的组装由领域服务编排</p>
  */
 @Repository
 @RequiredArgsConstructor
@@ -34,8 +38,7 @@ public class PromptTemplateRepositoryImpl extends RepositorySupport implements P
     private final PromptTemplateSceneDAO sceneDAO;
 
     @Override
-    @Transactional
-    public Long save(PromptTemplateDTO template) {
+    public Long insert(PromptTemplateDTO template) {
         PromptTemplateDO entity = toEntity(template);
         try {
             dao.insert(entity);
@@ -43,76 +46,22 @@ public class PromptTemplateRepositoryImpl extends RepositorySupport implements P
             ThrowsException.exception(BaseErrorCode.EXIST_DATA.getCode(), "模板编码或名称已存在");
         }
         template.setId(entity.getId());
-        replaceScenes(template);
         return entity.getId();
     }
 
     @Override
-    @Transactional
-    public void replaceScenes(PromptTemplateDTO template) {
-        physicalDeleteQWrap(new BaseLambdaQueryWrapper<PromptTemplateSceneDO>()
-                .eq(PromptTemplateSceneDO::getTemplateId, template.getId()), PromptTemplateSceneDO.class);
-        if (template.getSceneCodes() == null) {
-            return;
-        }
-        for (String sceneCode : template.getSceneCodes().stream().distinct().toList()) {
-            PromptTemplateSceneDO relation = new PromptTemplateSceneDO();
-            relation.setTemplateId(template.getId());
-            relation.setSceneCode(sceneCode);
-            sceneDAO.insert(relation);
-        }
+    public PromptTemplateDTO findById(Long id) {
+        return toDTO(dao.selectById(id));
     }
 
     @Override
-    public Page<PromptTemplateDTO> page(PromptTemplateQuery query) {
-        // 链式经过 MP 的 eq 后会退化为 LambdaQueryWrapper, 用其接收以兼容后续 in 条件
-        LambdaQueryWrapper<PromptTemplateDO> wrapper = new BaseLambdaQueryWrapper<PromptTemplateDO>()
-                .notEmptyEq(PromptTemplateDO::getType, query.getType())
-                .notEmptyLike(PromptTemplateDO::getName, query.getName())
-                .eq(query.getStatus() != null, PromptTemplateDO::getStatus, query.getStatus())
-                .orderByAsc(PromptTemplateDO::getSort, PromptTemplateDO::getId);
-        if (query.getSceneCode() != null && !query.getSceneCode().isBlank()) {
-            List<Long> ids = sceneDAO.selectList(new BaseLambdaQueryWrapper<PromptTemplateSceneDO>()
-                            .eq(PromptTemplateSceneDO::getSceneCode, query.getSceneCode()))
-                    .stream().map(PromptTemplateSceneDO::getTemplateId).distinct().toList();
-            wrapper.in(PromptTemplateDO::getId, ids.isEmpty() ? List.of(-1L) : ids);
-        }
-        Page<PromptTemplateDO> page = dao.selectPage(RepositorySupport.page(query), wrapper);
-        Page<PromptTemplateDTO> result = TransferUtils.transferPage(page, PromptTemplateDTO.class);
-        result.getRecords().forEach(this::fillScenes);
-        return result;
-    }
-
-    @Override
-    public List<PromptTemplateDTO> findRecommendations(String type, String sceneCode) {
-        List<Long> ids = sceneDAO.selectList(new BaseLambdaQueryWrapper<PromptTemplateSceneDO>()
-                        .eq(PromptTemplateSceneDO::getSceneCode, sceneCode))
-                .stream().map(PromptTemplateSceneDO::getTemplateId).distinct().toList();
-        if (ids.isEmpty()) {
-            return List.of();
-        }
-        return dao.selectList(new BaseLambdaQueryWrapper<PromptTemplateDO>()
-                        .eq(PromptTemplateDO::getType, type)
-                        .in(PromptTemplateDO::getId, ids)
-                        .eq(PromptTemplateDO::getStatus, ENABLED_STATUS)
-                        .orderByAsc(PromptTemplateDO::getSort, PromptTemplateDO::getId))
-                .stream().map(this::toDTO).toList();
-    }
-
-    @Override
-    @Transactional
     public void update(PromptTemplateDTO template) {
-        PromptTemplateDO current = dao.selectById(template.getId());
-        ThrowsException.isTrue(current == null, BaseErrorCode.NODATA.getCode(), "提示词模板不存在");
-        ThrowsException.isFalse(current.getTemplateCode().equals(template.getTemplateCode()), BaseErrorCode.PARAM.getCode(), "模板编码不可修改");
         try {
-            PromptTemplateDO entity = toEntity(template);
-            entity.setVersion(current.getVersion() == null ? 1 : current.getVersion() + 1);
-            ThrowsException.isTrue(dao.updateById(entity) == 0, BaseErrorCode.NODATA.getCode(), "提示词模板不存在");
+            ThrowsException.isTrue(dao.updateById(toEntity(template)) == 0,
+                    BaseErrorCode.NODATA.getCode(), "提示词模板不存在");
         } catch (DuplicateKeyException e) {
             ThrowsException.exception(BaseErrorCode.EXIST_DATA.getCode(), "模板编码或名称已存在");
         }
-        replaceScenes(template);
     }
 
     @Override
@@ -124,27 +73,69 @@ public class PromptTemplateRepositoryImpl extends RepositorySupport implements P
     }
 
     @Override
-    @Transactional
-    public void delete(Long id) {
+    public void deleteById(Long id) {
         ThrowsException.isTrue(dao.deleteById(id) == 0, BaseErrorCode.NODATA.getCode(), "提示词模板不存在");
-        physicalDeleteQWrap(new BaseLambdaQueryWrapper<PromptTemplateSceneDO>()
-                .eq(PromptTemplateSceneDO::getTemplateId, id), PromptTemplateSceneDO.class);
     }
 
-    private void fillScenes(PromptTemplateDTO template) {
-        template.setSceneCodes(sceneDAO.selectList(new BaseLambdaQueryWrapper<PromptTemplateSceneDO>()
-                        .eq(PromptTemplateSceneDO::getTemplateId, template.getId())
+    @Override
+    public Page<PromptTemplateDTO> page(PromptTemplateQuery query) {
+        Page<PromptTemplateDO> page = dao.selectPage(RepositorySupport.page(query), dao.getLw(query));
+        return TransferUtils.transferPage(page, PromptTemplateDTO.class);
+    }
+
+    @Override
+    public List<Long> findTemplateIdsBySceneCode(String sceneCode) {
+        return sceneDAO.selectList(new BaseLambdaQueryWrapper<PromptTemplateSceneDO>()
+                        .eq(PromptTemplateSceneDO::getSceneCode, sceneCode))
+                .stream().map(PromptTemplateSceneDO::getTemplateId).distinct().toList();
+    }
+
+    @Override
+    public List<PromptTemplateDTO> findByTypeAndIds(String type, Collection<Long> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return dao.selectList(new BaseLambdaQueryWrapper<PromptTemplateDO>()
+                        .eq(PromptTemplateDO::getType, type)
+                        .in(PromptTemplateDO::getId, ids)
+                        .eq(PromptTemplateDO::getStatus, ENABLED_STATUS)
+                        .orderByAsc(PromptTemplateDO::getSort, PromptTemplateDO::getId))
+                .stream().map(PromptTemplateRepositoryImpl::toDTO).toList();
+    }
+
+    @Override
+    public Map<Long, List<String>> findSceneCodesByTemplateIds(Collection<Long> templateIds) {
+        if (templateIds.isEmpty()) {
+            return Map.of();
+        }
+        return sceneDAO.selectList(new BaseLambdaQueryWrapper<PromptTemplateSceneDO>()
+                        .in(PromptTemplateSceneDO::getTemplateId, templateIds)
                         .orderByAsc(PromptTemplateSceneDO::getId))
-                .stream().map(PromptTemplateSceneDO::getSceneCode).toList());
+                .stream()
+                .collect(Collectors.groupingBy(PromptTemplateSceneDO::getTemplateId,
+                        LinkedHashMap::new,
+                        Collectors.mapping(PromptTemplateSceneDO::getSceneCode, Collectors.toList())));
     }
 
-    private PromptTemplateDO toEntity(PromptTemplateDTO template) {
+    @Override
+    public void deleteScenesByTemplateId(Long templateId) {
+        physicalDeleteQWrap(new BaseLambdaQueryWrapper<PromptTemplateSceneDO>()
+                .eq(PromptTemplateSceneDO::getTemplateId, templateId), PromptTemplateSceneDO.class);
+    }
+
+    @Override
+    public void insertScene(Long templateId, String sceneCode) {
+        PromptTemplateSceneDO relation = new PromptTemplateSceneDO();
+        relation.setTemplateId(templateId);
+        relation.setSceneCode(sceneCode);
+        sceneDAO.insert(relation);
+    }
+
+    private static PromptTemplateDO toEntity(PromptTemplateDTO template) {
         return TransferUtils.transfer(template, PromptTemplateDO::new);
     }
 
-    private PromptTemplateDTO toDTO(PromptTemplateDO entity) {
-        PromptTemplateDTO template = TransferUtils.transfer(entity, PromptTemplateDTO.class);
-        fillScenes(template);
-        return template;
+    private static PromptTemplateDTO toDTO(PromptTemplateDO entity) {
+        return entity == null ? null : TransferUtils.transfer(entity, PromptTemplateDTO.class);
     }
 }
