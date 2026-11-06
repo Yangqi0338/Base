@@ -47,7 +47,7 @@ public class AiMediaPriceDomain {
      *
      * @param prices 待保存配置
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void save(List<AiMediaPriceDTO> prices) {
         ThrowsException.isTrue(prices == null || prices.isEmpty(), BaseErrorCode.PARAM.getCode(), "价格配置不能为空");
         for (AiMediaPriceDTO price : prices) {

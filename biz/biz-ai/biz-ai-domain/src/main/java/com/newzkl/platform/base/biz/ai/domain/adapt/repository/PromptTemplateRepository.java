@@ -4,30 +4,57 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateDTO;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateQuery;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 提示词模板持久化端口
+ *
+ * <p>每个方法只命中一次持久化动作; 模板与场景关联的组装、事务边界由领域服务编排</p>
  */
 public interface PromptTemplateRepository {
 
     /**
-     * 保存提示词模板
+     * 新增模板
      *
-     * @param template 待保存的模板
+     * @param template 待新增的模板
      * @return 模板主键
      */
-    Long save(PromptTemplateDTO template);
+    Long insert(PromptTemplateDTO template);
 
     /**
-     * 保存模板与 AI 使用场景关联
+     * 按主键查询模板
      *
-     * @param template 模板
+     * @param id 模板主键
+     * @return 模板, 不存在返回 null
      */
-    void replaceScenes(PromptTemplateDTO template);
+    PromptTemplateDTO findById(Long id);
 
     /**
-     * 分页查询提示词模板
+     * 按主键更新模板
+     *
+     * @param template 待更新的模板
+     */
+    void update(PromptTemplateDTO template);
+
+    /**
+     * 修改模板状态
+     *
+     * @param id     模板主键
+     * @param status 状态
+     */
+    void updateStatus(Long id, int status);
+
+    /**
+     * 按主键删除模板
+     *
+     * @param id 模板主键
+     */
+    void deleteById(Long id);
+
+    /**
+     * 分页查询模板
      *
      * @param query 查询条件
      * @return 模板分页
@@ -35,35 +62,44 @@ public interface PromptTemplateRepository {
     Page<PromptTemplateDTO> page(PromptTemplateQuery query);
 
     /**
-     * 查启用的单条模板
+     * 按使用场景查命中的模板主键
      *
-     * <p>同类型同场景有多条时取排序最靠前的一条</p>
-     *
-     * @param type     模板类型
-     * @param sceneCode 使用场景代码
-     * @return 启用模板, 无则空
+     * @param sceneCode 使用场景编码
+     * @return 模板主键集合, 无命中返回空集合
      */
-    List<PromptTemplateDTO> findRecommendations(String type, String sceneCode);
+    List<Long> findTemplateIdsBySceneCode(String sceneCode);
 
     /**
-     * 更新模板
+     * 查指定类型、主键集合内启用的模板
      *
-     * @param template 模板
+     * <p>按排序值与主键升序返回</p>
+     *
+     * @param type 模板类型
+     * @param ids  模板主键集合
+     * @return 启用模板, 无命中返回空集合
      */
-    void update(PromptTemplateDTO template);
+    List<PromptTemplateDTO> findByTypeAndIds(String type, Collection<Long> ids);
 
     /**
-     * 修改模板状态
+     * 批量查模板的场景编码
      *
-     * @param id 模板主键
-     * @param status 状态
+     * @param templateIds 模板主键集合
+     * @return 模板主键 → 场景编码列表, 无关联的模板不在结果中
      */
-    void updateStatus(Long id, int status);
+    Map<Long, List<String>> findSceneCodesByTemplateIds(Collection<Long> templateIds);
 
     /**
-     * 逻辑删除模板
+     * 删除模板的全部场景关联
      *
-     * @param id 模板主键
+     * @param templateId 模板主键
      */
-    void delete(Long id);
+    void deleteScenesByTemplateId(Long templateId);
+
+    /**
+     * 新增模板与场景的关联
+     *
+     * @param templateId 模板主键
+     * @param sceneCode  使用场景编码
+     */
+    void insertScene(Long templateId, String sceneCode);
 }

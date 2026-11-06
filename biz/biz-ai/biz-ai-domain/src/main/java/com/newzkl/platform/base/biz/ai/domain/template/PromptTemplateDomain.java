@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.domain.template;
 
+import cn.hutool.core.util.StrUtil;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
@@ -18,9 +19,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 /**
  * AI 提示词模板管理
+ *
+ * <p>模板与场景关联的读写编排、事务边界在本服务, 仓储只承载单次持久化动作</p>
  */
 @Service
 @RequiredArgsConstructor
@@ -37,15 +42,17 @@ public class PromptTemplateDomain {
      * @param req 模板内容
      * @return 模板主键
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public Long save(PromptTemplateCreateReq req) {
         validate(req.getType(), req.getSceneCodes());
-        ThrowsException.isTrue(req.getSceneCodes().stream().distinct().count() != req.getSceneCodes().size(), BaseErrorCode.PARAM.getCode(), "AI 使用场景不可重复");
+        ThrowsException.isTrue(req.getSceneCodes().stream().distinct().count() != req.getSceneCodes().size(),
+                BaseErrorCode.PARAM.getCode(), "AI 使用场景不可重复");
+        List<String> sceneCodes = req.getSceneCodes().stream().distinct().toList();
         PromptTemplateDTO template = PromptTemplateDTO.builder()
                 .id(req.getId())
                 .templateCode(req.getTemplateCode())
                 .type(req.getType())
-                .sceneCodes(req.getSceneCodes().stream().distinct().toList())
+                .sceneCodes(sceneCodes)
                 .name(req.getName())
                 .content(req.getContent())
                 .status(req.getId() == null ? 0 : null)
@@ -53,11 +60,14 @@ public class PromptTemplateDomain {
                 .remark(req.getRemark())
                 .version(1)
                 .build();
-        if (req.getId() == null) {
-            return repository.save(template);
+        Long templateId = req.getId();
+        if (templateId == null) {
+            templateId = repository.insert(template);
+        } else {
+            updateTemplate(template);
         }
-        repository.update(template);
-        return req.getId();
+        replaceScenes(templateId, sceneCodes);
+        return templateId;
     }
 
     /**
@@ -67,7 +77,12 @@ public class PromptTemplateDomain {
      * @return 模板分页
      */
     public Page<PromptTemplateRes> page(PromptTemplateQuery query) {
-        return TransferUtils.transferPage(repository.page(query), PromptTemplateRes.class);
+        if (StrUtil.isNotBlank(query.getSceneCode())) {
+            query.setTemplateIds(repository.findTemplateIdsBySceneCode(query.getSceneCode()));
+        }
+        Page<PromptTemplateDTO> dtoPage = repository.page(query);
+        fillSceneCodes(dtoPage.getRecords());
+        return TransferUtils.transferPage(dtoPage, PromptTemplateRes.class);
     }
 
     /**
@@ -78,8 +93,13 @@ public class PromptTemplateDomain {
      */
     public List<PromptTemplateRes> recommend(PromptTemplateRecommendQuery query) {
         validate(query.getType(), List.of(query.getSceneCode()));
-        return repository.findRecommendations(query.getType(), query.getSceneCode()).stream()
-                .map(item -> TransferUtils.transfer(item, PromptTemplateRes.class)).toList();
+        List<Long> templateIds = repository.findTemplateIdsBySceneCode(query.getSceneCode());
+        if (templateIds.isEmpty()) {
+            return List.of();
+        }
+        List<PromptTemplateDTO> templates = repository.findByTypeAndIds(query.getType(), templateIds);
+        fillSceneCodes(templates);
+        return templates.stream().map(item -> TransferUtils.transfer(item, PromptTemplateRes.class)).toList();
     }
 
     /**
@@ -105,8 +125,48 @@ public class PromptTemplateDomain {
      *
      * @param req 模板主键
      */
+    @Transactional(rollbackFor = Exception.class)
     public void delete(PromptTemplateStatusReq req) {
-        repository.delete(req.getId());
+        repository.deleteById(req.getId());
+        repository.deleteScenesByTemplateId(req.getId());
+    }
+
+    /**
+     * 校验模板存在且模板编码不可修改, 成功后递增编辑版本
+     *
+     * @param template 待更新的模板
+     */
+    private void updateTemplate(PromptTemplateDTO template) {
+        PromptTemplateDTO current = repository.findById(template.getId());
+        ThrowsException.isTrue(current == null, BaseErrorCode.NODATA.getCode(), "提示词模板不存在");
+        ThrowsException.isFalse(current.getTemplateCode().equals(template.getTemplateCode()),
+                BaseErrorCode.PARAM.getCode(), "模板编码不可修改");
+        template.setVersion(current.getVersion() == null ? 1 : current.getVersion() + 1);
+        repository.update(template);
+    }
+
+    /**
+     * 重建模板的场景关联
+     *
+     * @param templateId 模板主键
+     * @param sceneCodes 场景编码
+     */
+    private void replaceScenes(Long templateId, List<String> sceneCodes) {
+        repository.deleteScenesByTemplateId(templateId);
+        sceneCodes.forEach(sceneCode -> repository.insertScene(templateId, sceneCode));
+    }
+
+    /**
+     * 批量回填模板场景编码
+     *
+     * @param templates 模板列表
+     */
+    private void fillSceneCodes(List<PromptTemplateDTO> templates) {
+        List<Long> templateIds = templates.stream().map(PromptTemplateDTO::getId)
+                .filter(Objects::nonNull).distinct().toList();
+        Map<Long, List<String>> sceneCodes = templateIds.isEmpty()
+                ? Map.of() : repository.findSceneCodesByTemplateIds(templateIds);
+        templates.forEach(template -> template.setSceneCodes(sceneCodes.getOrDefault(template.getId(), List.of())));
     }
 
     private void validate(String type, List<String> sceneCodes) {

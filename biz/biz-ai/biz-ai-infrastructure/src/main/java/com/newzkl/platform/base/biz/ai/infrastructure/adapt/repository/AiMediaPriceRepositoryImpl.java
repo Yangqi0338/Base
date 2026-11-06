@@ -8,11 +8,15 @@ import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceDTO;
 import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceQuery;
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * AI 媒体价格仓储实现
@@ -25,10 +29,13 @@ public class AiMediaPriceRepositoryImpl extends RepositorySupport implements AiM
 
     @Override
     public List<AiMediaPriceDTO> list() {
+        Map<String, AiMediaPriceDO> configured = dao.selectList(new BaseLambdaQueryWrapper<>(AiMediaPriceDO.class))
+                .stream().collect(Collectors.toMap(AiMediaPriceDO::getPriceCode, Function.identity(),
+                        (first, second) -> first));
         return Arrays.stream(AiEnum.MediaPriceCode.values())
                 .map(code -> {
-                    AiMediaPriceDTO price = find(code);
-                    return price == null ? new AiMediaPriceDTO(code, Money.ZERO, Money.ZERO) : price;
+                    AiMediaPriceDO entity = configured.get(code.name());
+                    return entity == null ? new AiMediaPriceDTO(code, Money.ZERO, Money.ZERO) : toDTO(entity);
                 })
                 .toList();
     }

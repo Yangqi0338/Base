@@ -249,6 +249,53 @@ class AiVideoDomainTest {
         verify(quota).release("task-3");
     }
 
+    @Test
+    void keepsStoringWhenOriginalTransferFailsBeforeDeadline() {
+        AiTaskDTO task = taskWithoutStoredOriginal();
+        when(storage.transfer(any())).thenThrow(new IllegalStateException("转存失败"));
+        LocalDateTime before = LocalDateTime.now();
+
+        assertFalse(domain.advanceTask(task, config));
+
+        assertEquals(AiEnum.TaskStatus.STORING, task.getStatus());
+        assertTrue(task.getNextActionAt().isAfter(before.plusSeconds(25)));
+        verify(storage).transfer(any());
+    }
+
+    @Test
+    void stopsStoringWhenTransferredResultFailsToPersist() {
+        AiTaskDTO task = taskWithoutStoredOriginal();
+        AiVideoStoredFileDTO stored = new AiVideoStoredFileDTO();
+        stored.setKey("ai/video/task-1/0/video.mp4");
+        stored.setUrl("https://videos.example.com/ai/video/task-1/0/video.mp4");
+        when(storage.transfer(any())).thenReturn(stored);
+        when(tasks.updateVideo(any())).thenReturn(1, 0);
+
+        assertFalse(domain.advanceTask(task, config));
+
+        assertEquals(AiEnum.TaskStatus.STORING, task.getStatus());
+        verify(storage).transfer(any());
+        verify(tasks, times(2)).updateVideo(any());
+    }
+
+    @Test
+    void refreshesProviderResultWhenResultSnapshotIsEmpty() {
+        AiTaskDTO task = taskWithOriginal();
+        task.setResultDetail("[]");
+        AiVideoProviderResultDTO refreshed = new AiVideoProviderResultDTO();
+        AiVideoResultDTO result = new AiVideoResultDTO();
+        result.setProviderVideoUrl("https://provider.example.com/video.mp4");
+        refreshed.setResults(List.of(result));
+        when(provider.query(any())).thenReturn(refreshed);
+
+        assertFalse(domain.advanceTask(task, config));
+
+        assertEquals(AiEnum.TaskStatus.STORING, task.getStatus());
+        assertEquals("https://provider.example.com/video.mp4",
+                JSONUtil.toList(task.getResultDetail(), AiVideoResultDTO.class).get(0).getProviderVideoUrl());
+        verify(storage, never()).transfer(any());
+    }
+
     private AiTaskDTO task(AiEnum.TaskStatus status, String taskNo) {
         AiTaskDTO task = new AiTaskDTO();
         task.setTaskNo(taskNo);
@@ -256,6 +303,18 @@ class AiVideoDomainTest {
         task.setStatus(status);
         task.setVideoVersion(0L);
         task.setAttemptCount(1);
+        return task;
+    }
+
+    private AiTaskDTO taskWithoutStoredOriginal() {
+        AiVideoResultDTO result = new AiVideoResultDTO();
+        result.setProviderVideoUrl("https://provider.example.com/video.mp4");
+        AiTaskDTO task = new AiTaskDTO();
+        task.setTaskNo("task-1");
+        task.setStatus(AiEnum.TaskStatus.STORING);
+        task.setVideoVersion(0L);
+        task.setResultDetail(JSONUtil.toJsonStr(List.of(result)));
+        task.setHardDeadline(LocalDateTime.now().plusHours(5));
         return task;
     }
 
