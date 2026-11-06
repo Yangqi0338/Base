@@ -118,20 +118,6 @@ public class MarketController {
     }
 
     /**
-     * 解除绑定
-     *
-     * @param id 绑定ID
-     * @return 操作结果
-     */
-    @PostMapping("/deBindMarket/{id}")
-    @FuncPermission("解除绑定市场")
-    @ApiPending
-    public PlatformResult<Object> deBindMarket(@PathVariable Long id) {
-        marketDomain.deBindMarket(id, SecurityUtils.getAccountId());
-        return PlatformResult.success();
-    }
-
-    /**
      * 查询用户绑定市场列表
      *
      * @param req 查询条件

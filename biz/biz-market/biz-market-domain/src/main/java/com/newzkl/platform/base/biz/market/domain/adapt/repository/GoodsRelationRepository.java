@@ -41,12 +41,6 @@ public interface GoodsRelationRepository {
      */
     Page<GoodsRelationListVO> queryGoodsRelationList(GoodsListQuery req);
 
-    Page<GoodsRelationListVO> queryClientBindMarketGoodsRelationList(GoodsListQuery req);
-
-    Page<ApiChannelSpuRelationVO> channelSpuRelationList(GoodsListQuery query);
-
-    void updateMarketGoodsLabel(Long id, MarketRelationExpand expand);
-
     /**
      * 反查订阅指定 SPU 的渠道商账户ID列表
      *

@@ -2,7 +2,10 @@ package com.newzkl.platform.base.biz.market.model.req.relation;
 
 import com.newzkl.platform.base.common.ddd.model.enums.market.MarketEnum;
 import com.newzkl.platform.base.common.ddd.model.query.PageQuery;
+import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
+import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.Getter;
 
 import java.util.List;
 
@@ -78,54 +81,47 @@ public class PlatformQueryMarketNotAddGoodsReq extends PageQuery {
     private Integer choose;
 
     /**
-     * 时间排序 1 升序 2 降序
+     * 市场未选商品排序方案
+     *
+     * <p>字段取 {@code channelMarketNotSelectedGoodsList} 结果集别名</p>
      */
-    public void setTimeSort(int timeSort) {
-        if (timeSort == 1) {
-            addSortField("id");
-        } else if (timeSort == 2) {
-            addDescSortField("id");
-        }
-    }
+    @AllArgsConstructor
+    @Getter
+    public enum SortField implements QuerySupport.SortField {
+        /**
+         * 默认排序, 主键倒序
+         */
+        DEFAULT(-1, "id", "DESC"),
+        /**
+         * 主键
+         */
+        ID(1, "id", null),
+        /**
+         * 销售价
+         */
+        SALE_PRICE(2, "salePriceBegan", null),
+        /**
+         * 预估利润
+         */
+        MAX_PROFIT(3, "maxProfit", null),
+        /**
+         * 销量
+         */
+        SELL_NUM(4, "sellNum", null);
 
-    /**
-     * 价格排序 1 升序 2 降序
-     */
-    public void setPriceSort(int priceSort) {
-        if (priceSort == 1) {
-            addSortField("salePriceBegan");
-        } else if (priceSort == 2) {
-            addDescSortField("salePriceBegan");
-        }
-    }
+        /**
+         * 排序编码
+         */
+        private final Integer code;
 
-    /**
-     * 利润排序 1 升序 2 降序
-     */
-    public void setProfitSort(int profitSort) {
-        if (profitSort == 1) {
-            addSortField("maxProfit");
-        } else if (profitSort == 2) {
-            addDescSortField("maxProfit");
-        }
-    }
+        /**
+         * 排序字段, 多字段逗号分隔
+         */
+        private final String field;
 
-    /**
-     * 销量排序 1 升序 2 降序
-     */
-    public void setSellNumSort(int sellNumSort) {
-        if (sellNumSort == 1) {
-            addSortField("sellNum");
-        } else if (sellNumSort == 2) {
-            addDescSortField("sellNum");
-        }
-    }
-
-    public void setDescs(List<String> descs) {
-        descs.forEach(this::addDescSortField);
-    }
-
-    public void setAscs(List<String> ascs) {
-        ascs.forEach(this::addSortField);
+        /**
+         * 排序方向, 多字段逗号分隔
+         */
+        private final String mode;
     }
 }

@@ -46,14 +46,6 @@ public interface MarketDomain {
     Long appChannelBindMarket(ClientBindMarketReq req);
 
     /**
-     * 解除绑定市场
-     *
-     * @param id         绑定 id
-     * @param operatorId 操作人账号 id, 必须是绑定行的归属人
-     */
-    void deBindMarket(Long id, Long operatorId);
-
-    /**
      * 查询用户绑定市场列表
      */
     List<BindMarketVO> queryBindMarket(BindMarketListReq req);

@@ -2,8 +2,11 @@ package com.newzkl.platform.base.biz.market.model.query.relation;
 
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.query.PageQuery;
+import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 
 import java.util.List;
 
@@ -61,24 +64,6 @@ public class GoodsListQuery extends PageQuery {
      */
     private String spuState;
     /**
-     * 时间排序
-     *
-     * @ext 1 升序 2 降序
-     */
-    private Integer timeSort;
-    /**
-     * 价格排序
-     *
-     * @ext 1 升序 2 降序
-     */
-    private Integer priceSort;
-    /**
-     * 利润排序
-     *
-     * @ext 1 升序 2 降序
-     */
-    private Integer profitSort;
-    /**
      * 销售价左
      */
     private Integer salePriceL;
@@ -87,4 +72,46 @@ public class GoodsListQuery extends PageQuery {
      * 销售价右
      */
     private Integer salePriceR;
+
+    /**
+     * 商品关系列表排序方案
+     *
+     * <p>列名带表别名, 与 {@code MarketRelationDAO.xml} 的 join 结果集一致;
+     * 利润用价差表达式, 不依赖 select 别名</p>
+     */
+    @AllArgsConstructor
+    @Getter
+    public enum SortField implements QuerySupport.SortField {
+        /**
+         * 默认排序, 按关系创建时间倒序
+         */
+        DEFAULT(-1, "mgr.create_time", "DESC"),
+        /**
+         * 关系创建时间
+         */
+        CREATE_TIME(1, "mgr.create_time", null),
+        /**
+         * SPU 销售价
+         */
+        SALE_PRICE(2, "sp.sale_price", null),
+        /**
+         * 利润, 零售价减销售价
+         */
+        PROFIT(3, "(sp.unit_price - sp.sale_price)", null);
+
+        /**
+         * 排序编码
+         */
+        private final Integer code;
+
+        /**
+         * 排序字段, 多字段逗号分隔
+         */
+        private final String field;
+
+        /**
+         * 排序方向, 多字段逗号分隔
+         */
+        private final String mode;
+    }
 }

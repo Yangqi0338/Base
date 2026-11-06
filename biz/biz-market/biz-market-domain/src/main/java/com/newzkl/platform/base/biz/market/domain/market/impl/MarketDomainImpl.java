@@ -26,6 +26,7 @@ import com.newzkl.platform.base.common.ddd.facade.SkuOrderMessageVO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.GoodsRelationEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.market.MarketEnum;
+import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
 import com.newzkl.platform.base.common.ddd.spi.GoodsSalesProvider;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -154,20 +155,6 @@ public class MarketDomainImpl implements MarketDomain {
         return this.bindMarket(req);
     }
 
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public void deBindMarket(Long id, Long operatorId) {
-        MarketChannelRelationDTO bind = marketRepository.queryMarketBind(id);
-        ThrowsException.isNull(bind, BaseErrorCode.NODATA, "市场绑定记录不存在");
-        ThrowsException.isFalse(Objects.equals(bind.getUserId(), operatorId), BaseErrorCode.NO_AUTH);
-        if (CommonEnum.YesOrNo.NO == bind.getState()) {
-            return;
-        }
-        marketRepository.deBindMarket(id);
-        marketRepository.alterMarketData(UpdateMarketDataReq.buildUpdateMarketDataReq(
-                bind.getMarketId(), MarketEnum.NumType.SUB_BIND_NUM, -1));
-    }
-
     /**
      * 渠道商绑定市场列表: 绑定关系与市场两张表分别取数后在此组装
      *
@@ -200,21 +187,21 @@ public class MarketDomainImpl implements MarketDomain {
     }
 
     /**
-     * 绑定市场排序: 时间优先于数量, 1 降序 2 升序, 均未传按创建时间降序
+     * 绑定市场排序: 默认创建时间倒序, 编码 1 时间 / 2 商品数量, 方向取 sortMode
      *
      * @param req 查询入参
      * @return 市场比较器
      */
     private Comparator<MarketDTO> bindMarketComparator(BindMarketListReq req) {
-        if (req.getTimeSort() != null) {
-            return req.getTimeSort() == 1
-                    ? Comparator.comparing(MarketDTO::getCreateTime, Comparator.nullsLast(Comparator.reverseOrder()))
-                    : Comparator.comparing(MarketDTO::getCreateTime, Comparator.nullsLast(Comparator.naturalOrder()));
+        QuerySupport.SortItem sortItem = CollUtil.getFirst(req.getSortItems());
+        boolean asc = sortItem != null && "ASC".equalsIgnoreCase(sortItem.mode());
+        if (sortItem != null && BindMarketListReq.SortField.GOODS_NUM.getField().equals(sortItem.field())) {
+            Comparator<MarketDTO> byGoodsNum = Comparator.comparingInt(
+                    (MarketDTO market) -> market.getGoodsNum() == null ? 0 : market.getGoodsNum());
+            return asc ? byGoodsNum : byGoodsNum.reversed();
         }
-        if (req.getNumSort() != null) {
-            return req.getNumSort() == 1
-                    ? Comparator.comparingInt((MarketDTO m) -> m.getGoodsNum() == null ? 0 : m.getGoodsNum()).reversed()
-                    : Comparator.comparingInt((MarketDTO m) -> m.getGoodsNum() == null ? 0 : m.getGoodsNum());
+        if (asc) {
+            return Comparator.comparing(MarketDTO::getCreateTime, Comparator.nullsLast(Comparator.naturalOrder()));
         }
         return Comparator.comparing(MarketDTO::getCreateTime, Comparator.nullsLast(Comparator.reverseOrder()));
     }

@@ -4,14 +4,12 @@ import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.application.service.MarketGoodsService;
 import com.newzkl.platform.base.biz.market.domain.relation.GoodsRelationDomain;
-import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.biz.market.model.query.relation.GoodsListQuery;
 import com.newzkl.platform.base.biz.market.model.query.relation.MarketGoodsQuery;
 import com.newzkl.platform.base.biz.market.model.req.relation.PlatformQueryMarketNotAddGoodsReq;
 import com.newzkl.platform.base.biz.market.model.req.relation.SaveGoodsRelationReq;
 import com.newzkl.platform.base.biz.market.model.vo.relation.GoodsRelationListVO;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
-import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -59,22 +57,6 @@ public class MarketGoodsController {
     @PostMapping("/platformQueryMarketGoodsList")
     public PlatformResult<Page<GoodsRelationListVO>> platformQueryMarketGoodsList(@RequestBody GoodsListQuery req) {
         return PlatformResult.success(goodsRelationDomain.platformQueryMarketGoodsList(req));
-    }
-
-    /**
-     * 查询客户绑定市场商品关系列表
-     *
-     * @param req 查询条件
-     * @return 市场商品列表
-     */
-    @PostMapping("/queryClientBindMarketGoodsRelationList")
-    @ApiPending
-    public PlatformResult<Page<GoodsRelationListVO>> queryClientBindMarketGoodsRelationList(@RequestBody GoodsListQuery req) {
-        if (req.getUserId() == null) {
-            req.setUserId(SecurityUtils.getAccountId());
-        }
-        req.setBindType(AccountEnum.Identity.CHANNEL);
-        return PlatformResult.success(goodsRelationDomain.queryClientBindMarketGoodsRelationList(req));
     }
 
     /**

@@ -86,5 +86,4 @@ public interface MarketRepository {
 
     void alterMarketData(UpdateMarketDataReq req);
 
-    void deBindMarket(Long id);
 }

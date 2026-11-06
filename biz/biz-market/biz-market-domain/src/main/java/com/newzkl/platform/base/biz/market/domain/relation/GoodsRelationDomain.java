@@ -45,23 +45,9 @@ public interface GoodsRelationDomain {
     Page<GoodsRelationListVO> channelQuerySelectGoodsList(MarketGoodsQuery req);
 
     /**
-     * 查询客户绑定市场商品关系列表
-     */
-    Page<GoodsRelationListVO> queryClientBindMarketGoodsRelationList(GoodsListQuery req);
-
-    /**
      * 渠道商取消选品
      */
     void channelCancelSelected(Long id);
-    /**
-     * API选品关系
-     */
-    Page<ApiChannelSpuRelationVO> channelSpuRelationList(GoodsListQuery query);
-
-    /**
-     * 更新市场商品标签 (按账号+商品查询)
-     */
-    void updateMarketGoodsLabel(Long accountId, Long goodsId, String productLabel);
 
     /**
      * 反查订阅指定 SPU 的渠道商账户ID列表

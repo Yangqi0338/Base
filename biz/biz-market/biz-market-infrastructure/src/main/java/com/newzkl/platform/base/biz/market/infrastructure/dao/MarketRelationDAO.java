@@ -32,10 +32,6 @@ public interface MarketRelationDAO extends BaseMapper<MarketRelationDO> {
 
     Page<GoodsRelationListVO> queryGoodsRelationList(Page<?> page, @Param("req") GoodsListQuery req);
 
-    Page<GoodsRelationListVO> queryClientBindMarketGoodsRelationList(Page<?> page, @Param("req") GoodsListQuery req);
-
-    Page<ApiChannelSpuRelationVO> channelSpuRelationList(Page<?> page, @Param("req") GoodsListQuery req);
-
     /**
      * 候选中属于渠道商绑定市场的可选商品 ID
      *

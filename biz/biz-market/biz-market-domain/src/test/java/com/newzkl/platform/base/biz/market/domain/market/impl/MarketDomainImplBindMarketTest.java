@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.market.domain.market.impl;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.MarketRepository;
 import com.newzkl.platform.base.biz.market.model.assembler.market.MarketAssemblerImpl;
 import com.newzkl.platform.base.biz.market.model.dto.market.MarketChannelRelationDTO;
@@ -87,6 +88,12 @@ class MarketDomainImplBindMarketTest {
         return dto;
     }
 
+    private Page<MarketDTO> marketPage(MarketDTO... markets) {
+        Page<MarketDTO> page = new Page<>(1, 10, markets.length);
+        page.setRecords(List.of(markets));
+        return page;
+    }
+
     @Test
     @DisplayName("绑定账号为空 → 空列表, 不查库")
     void queryBindMarket_withoutBindAccount_shouldNotQuery() {
@@ -114,8 +121,8 @@ class MarketDomainImplBindMarketTest {
         LocalDateTime early = LocalDateTime.of(2026, 1, 1, 0, 0);
         LocalDateTime late = LocalDateTime.of(2026, 6, 1, 0, 0);
         when(marketRepository.bindList(any())).thenReturn(List.of(bind(501L, 11L), bind(502L, 12L)));
-//        when(marketRepository.marketList(any())).thenReturn(List.of(
-//                market(11L, early, 3), market(12L, late, 5)));
+        when(marketRepository.queryMarketList(any())).thenReturn(marketPage(
+                market(11L, early, 3), market(12L, late, 5)));
 
         BindMarketListReq req = new BindMarketListReq();
         req.setBindAccountId(CHANNEL_ID);
@@ -132,31 +139,34 @@ class MarketDomainImplBindMarketTest {
     }
 
     @Test
-    @DisplayName("数量排序 1 降序 2 升序, 优先于默认时间排序")
-    void queryBindMarket_numSort_shouldOverrideCreateTimeOrder() {
+    @DisplayName("数量排序: 编码 2 + 方向取 sortMode, 优先于默认时间排序")
+    void queryBindMarket_goodsNumSort_shouldFollowSortMode() {
         when(marketRepository.bindList(any())).thenReturn(List.of(bind(501L, 11L), bind(502L, 12L)));
-//        when(marketRepository.marketList(any())).thenReturn(List.of(
-//                market(11L, LocalDateTime.of(2026, 6, 1, 0, 0), 3),
-//                market(12L, LocalDateTime.of(2026, 1, 1, 0, 0), 5)));
+        when(marketRepository.queryMarketList(any())).thenReturn(marketPage(
+                market(11L, LocalDateTime.of(2026, 6, 1, 0, 0), 3),
+                market(12L, LocalDateTime.of(2026, 1, 1, 0, 0), 5)));
 
-        BindMarketListReq req = new BindMarketListReq();
-        req.setBindAccountId(CHANNEL_ID);
-        req.setNumSort(1);
-
+        BindMarketListReq descReq = new BindMarketListReq();
+        descReq.setBindAccountId(CHANNEL_ID);
+        descReq.setSortField(List.of("2"));
+        descReq.setSortMode(List.of("DESC"));
         assertEquals(List.of(12L, 11L),
-                marketDomain.queryBindMarket(req).stream().map(BindMarketVO::getMarketId).toList());
+                marketDomain.queryBindMarket(descReq).stream().map(BindMarketVO::getMarketId).toList());
 
-        req.setNumSort(2);
+        BindMarketListReq ascReq = new BindMarketListReq();
+        ascReq.setBindAccountId(CHANNEL_ID);
+        ascReq.setSortField(List.of("2"));
+        ascReq.setSortMode(List.of("ASC"));
         assertEquals(List.of(11L, 12L),
-                marketDomain.queryBindMarket(req).stream().map(BindMarketVO::getMarketId).toList());
+                marketDomain.queryBindMarket(ascReq).stream().map(BindMarketVO::getMarketId).toList());
     }
 
     @Test
     @DisplayName("市场名称与分类过滤条件随绑定市场 id 一并下推仓储")
     void queryBindMarket_shouldPassMarketFilters() {
         when(marketRepository.bindList(any())).thenReturn(List.of(bind(501L, 11L)));
-//        when(marketRepository.marketList(any())).thenReturn(List.of(
-//                market(11L, LocalDateTime.of(2026, 1, 1, 0, 0), 3)));
+        when(marketRepository.queryMarketList(any())).thenReturn(marketPage(
+                market(11L, LocalDateTime.of(2026, 1, 1, 0, 0), 3)));
 
         BindMarketListReq req = new BindMarketListReq();
         req.setBindAccountId(CHANNEL_ID);
@@ -165,7 +175,7 @@ class MarketDomainImplBindMarketTest {
         marketDomain.queryBindMarket(req);
 
         ArgumentCaptor<MarketQuery> captor = ArgumentCaptor.forClass(MarketQuery.class);
-//        verify(marketRepository).marketList(captor.capture());
+        verify(marketRepository).queryMarketList(captor.capture());
         MarketQuery marketQuery = captor.getValue();
         assertEquals(List.of(11L), marketQuery.getIdList());
         assertEquals("生鲜", marketQuery.getMarketName());

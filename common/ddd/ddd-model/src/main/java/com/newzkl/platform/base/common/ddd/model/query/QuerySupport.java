@@ -126,6 +126,16 @@ public class QuerySupport {
     }
 
     /**
+     * 添加升序排序字段
+     *
+     * @param field 排序字段名
+     */
+    public void addSortField(SortField field) {
+        addSortField(StrUtil.toStringOrNull(field.getCode()), false);
+    }
+
+
+    /**
      * 添加排序字段，可指定排序方向
      *
      * @param field  排序字段名

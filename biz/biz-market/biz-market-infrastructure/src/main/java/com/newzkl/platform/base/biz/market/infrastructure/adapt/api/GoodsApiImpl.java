@@ -71,7 +71,8 @@ public class GoodsApiImpl implements GoodsApi {
         spuRpcQuery.setSalePriceStart(marketGoodsQuery.getSalePriceL());
         spuRpcQuery.setSalePriceEnd(marketGoodsQuery.getSalePriceR());
         spuRpcQuery.setCategoryId(marketGoodsQuery.getCategoryId());
-        spuRpcQuery.addDescSortField(SpuRpcQuery.SpuSortType.SALE_PRICE);
+        // 未显式指定排序时按采购价倒序, 显式排序以请求为准
+        spuRpcQuery.initSortField(SpuRpcQuery.SpuSortType.SALE_PRICE.getField(), true);
         return spuFacade.spuPage(spuRpcQuery);
     }
 }

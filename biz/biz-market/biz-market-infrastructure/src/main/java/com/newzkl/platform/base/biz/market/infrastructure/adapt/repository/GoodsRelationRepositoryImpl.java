@@ -107,28 +107,4 @@ public class GoodsRelationRepositoryImpl extends RepositorySupport implements Go
     public Page<GoodsRelationListVO> queryGoodsRelationList(GoodsListQuery req) {
         return marketRelationDAO.queryGoodsRelationList(RepositorySupport.page(req), req);
     }
-
-    @Override
-    public Page<GoodsRelationListVO> queryClientBindMarketGoodsRelationList(GoodsListQuery req) {
-        return marketRelationDAO.queryClientBindMarketGoodsRelationList(RepositorySupport.page(req), req);
-    }
-
-    @Override
-    public Page<ApiChannelSpuRelationVO> channelSpuRelationList(GoodsListQuery query) {
-        return marketRelationDAO.channelSpuRelationList(RepositorySupport.page(query), query);
-    }
-
-    @Override
-    public void updateMarketGoodsLabel(Long id, MarketRelationExpand expand) {
-        // expand 是对象型 JSON 列: updateById 整列覆盖, 先读旧值再合并 (R39)
-        MarketRelationDO bind = marketRelationDAO.selectById(id);
-        MarketRelationExpand merged = bind == null || bind.getExpand() == null ? new MarketRelationExpand() : bind.getExpand();
-        if (expand != null) {
-            TransferUtils.transfer(expand, merged, cn.hutool.core.bean.copier.CopyOptions.create().setIgnoreNullValue(true));
-        }
-        MarketRelationDO relationDO = new MarketRelationDO();
-        relationDO.setId(id);
-        relationDO.setExpand(merged);
-        marketRelationDAO.updateById(relationDO);
-    }
 }

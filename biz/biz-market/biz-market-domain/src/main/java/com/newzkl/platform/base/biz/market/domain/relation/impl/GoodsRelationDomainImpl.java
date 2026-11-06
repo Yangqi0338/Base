@@ -204,11 +204,6 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
     }
 
     @Override
-    public Page<GoodsRelationListVO> queryClientBindMarketGoodsRelationList(GoodsListQuery req) {
-        return goodsRelationRepository.queryClientBindMarketGoodsRelationList(req);
-    }
-
-    @Override
     public void channelCancelSelected(Long id) {
         Long channelId = SecurityUtils.getAccountId();
         // 前端传铺货记录主键, 先定位 goods_id, 再按 goods_id + channel_id 删除全部(SPU+SKU)铺货记录
@@ -217,26 +212,6 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
             throw new BusinessException(SpuErrorCode.NOT_EXIST_OR_STATE_ERROR);
         }
         storeGoodsApi.cancelSelected(goodsId, channelId);
-    }
-
-    @Override
-    public Page<ApiChannelSpuRelationVO> channelSpuRelationList(GoodsListQuery query) {
-        return goodsRelationRepository.channelSpuRelationList(query);
-    }
-
-    @Override
-    public void updateMarketGoodsLabel(Long accountId, Long goodsId, String label) {
-        // 整合后 MARKET_GOODS 行为市场×商品粒度, 无渠道维度, 不按 accountId 过滤
-        GoodsRelationQuery query = new GoodsRelationQuery();
-        query.setGoodsId(goodsId);
-        query.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_GOODS);
-        List<MarketGoodsRelationDTO> list = queryGoodsRelationListByDTO(query);
-
-        list.forEach(relation -> {
-            MarketRelationExpand expand = new MarketRelationExpand();
-            expand.setLabel(label);
-            goodsRelationRepository.updateMarketGoodsLabel(relation.getId(), expand);
-        });
     }
 
     @Override

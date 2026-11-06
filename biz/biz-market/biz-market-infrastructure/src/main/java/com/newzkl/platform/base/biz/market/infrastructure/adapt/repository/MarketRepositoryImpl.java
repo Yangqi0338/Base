@@ -184,10 +184,4 @@ public class MarketRepositoryImpl extends RepositorySupport implements MarketRep
         );
     }
 
-    @Override
-    public void deBindMarket(Long id) {
-        // 整合后无 state/debindTime 列: 解绑 = 删行
-        marketRelationDAO.deleteById(id);
-    }
-
 }

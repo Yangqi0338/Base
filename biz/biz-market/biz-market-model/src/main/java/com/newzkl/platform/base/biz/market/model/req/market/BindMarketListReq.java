@@ -1,7 +1,10 @@
 package com.newzkl.platform.base.biz.market.model.req.market;
 
-import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
+import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 
 /**
  * 查询绑定市场请求对象
@@ -10,8 +13,9 @@ import lombok.Data;
  * @description: 查询绑定市场请求对象
  * @date
  */
+@EqualsAndHashCode(callSuper = true)
 @Data
-public class BindMarketListReq {
+public class BindMarketListReq extends QuerySupport {
 
     /**
      * 客户id
@@ -30,17 +34,38 @@ public class BindMarketListReq {
     private Long categoryId;
 
     /**
-     * 时间排序
-     *
-     * @ext 1：降序 2：升序
+     * 绑定市场排序方案
      */
-    private Integer timeSort;
+    @AllArgsConstructor
+    @Getter
+    public enum SortField implements QuerySupport.SortField {
+        /**
+         * 默认排序, 按市场创建时间倒序
+         */
+        DEFAULT(-1, "create_time", "DESC"),
+        /**
+         * 市场创建时间
+         */
+        CREATE_TIME(1, "create_time", null),
+        /**
+         * 市场商品数量
+         */
+        GOODS_NUM(2, "goods_num", null);
 
-    /**
-     * 数量排序
-     *
-     * @ext 1：降序 2：升序
-     */
-    private Integer numSort;
+        /**
+         * 排序编码
+         */
+        private final Integer code;
+
+        /**
+         * 排序字段
+         */
+        private final String field;
+
+        /**
+         * 排序方向
+         */
+        private final String mode;
+    }
 
 }
