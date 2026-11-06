@@ -46,7 +46,11 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class AiVideoDomain {
 
-    static final String WATERMARK_SUBMITTING = "SUBMITTING";
+    /**
+     * 水印提交中哨兵
+     * @ext 提交结果返回前以该值占位, 超时后按未提交回收重试
+     */
+    private static final String WATERMARK_SUBMITTING = "SUBMITTING";
 
     /**
      * 水印提交哨兵超时毫秒数
@@ -118,13 +122,13 @@ public class AiVideoDomain {
     private static final List<String> IMAGE_FORMATS =
             List.of("image/jpeg", "image/png", "image/webp", "jpg", "jpeg", "png", "webp");
 
-    private final AiTaskRepository tasks;
+    private final AiTaskRepository taskRepository;
     private final AiVideoSettlementDomain settlement;
-    private final AiVideoProviderApi provider;
-    private final AiVideoStorageApi storage;
-    private final AiModelConfigApi modelConfig;
-    private final AiMediaPriceDomain prices;
-    private final PlatformFileApi files;
+    private final AiVideoProviderApi providerApi;
+    private final AiVideoStorageApi storageApi;
+    private final AiModelConfigApi modelConfigApi;
+    private final AiMediaPriceDomain mediaPriceDomain;
+    private final PlatformFileApi platformFileApi;
     private final AiTaskCallLogDomain callLogDomain;
     private final AiWalletApi walletApi;
     private final AiGenerateEventApi eventApi;
@@ -148,7 +152,7 @@ public class AiVideoDomain {
      * @return 单条售价(营收), 未配置返回 0
      */
     private Money unitPrice(AiEnum.MediaPriceCode code) {
-        AiMediaPriceDTO price = prices.query(code);
+        AiMediaPriceDTO price = mediaPriceDomain.query(code);
         return price == null || Money.isNull(price.getUnitPrice()) ? Money.ZERO : price.getUnitPrice();
     }
 
@@ -158,7 +162,7 @@ public class AiVideoDomain {
      * @return 可用模型列表, 无可用模型返回空列表
      */
     public List<AiModelConfigRes> availableModels() {
-        return modelConfig.availableModels(AiEnum.ModelType.VIDEO);
+        return modelConfigApi.availableModels(AiEnum.ModelType.VIDEO);
     }
 
     /**
@@ -171,7 +175,7 @@ public class AiVideoDomain {
         if (modelId == null) {
             return null;
         }
-        return modelConfig.modelNames(List.of(modelId)).get(modelId);
+        return modelConfigApi.modelNames(List.of(modelId)).get(modelId);
     }
 
     /**
@@ -183,7 +187,8 @@ public class AiVideoDomain {
      * @return 创建结果或满额提示
      */
     public AiVideoGenerateRes create(Long accountId, AiVideoGenerateReq req, AiVideoRuntimeConfigDTO config) {
-        AiTaskDTO existing = tasks.getByIdempotentKey(AiEnum.TaskBizType.VIDEO, accountId, req.getIdempotentKey());
+        AiTaskDTO existing = taskRepository.getByIdempotentKey(
+                AiEnum.TaskBizType.VIDEO, accountId, req.getIdempotentKey());
         if (existing != null) {
             requireSameRequest(existing, req);
             return result(existing, "请勿重复提交");
@@ -194,7 +199,7 @@ public class AiVideoDomain {
         Money cost;
         Money modelCost;
         try {
-            scene = modelConfig.requireVideoScene(req.getModelId());
+            scene = modelConfigApi.requireVideoScene(req.getModelId());
             ratio = req.getRatio();
             ThrowsException.isTrue(scene.getRatios() == null || scene.getRatios().isEmpty() || !scene.getRatios().contains(ratio), BaseErrorCode.PARAM.getCode(), "视频比例不在模型场景支持范围");
             resolution = req.getResolution();
@@ -205,13 +210,13 @@ public class AiVideoDomain {
                     ? PROMPT_MAX_LENGTH : scene.getDescriptionLimit()), BaseErrorCode.PARAM.getCode(), "干预提示词长度超出限制");
             ThrowsException.isTrue(req.getImageUrl() == null || !req.getImageUrl().startsWith("https://"),
                     BaseErrorCode.PARAM.getCode(), "首帧广告图必须使用平台 HTTPS 地址");
-            PlatformFileMeta meta = files.verify(req.getImageUrl());
+            PlatformFileMeta meta = platformFileApi.verify(req.getImageUrl());
             long maximum = (scene.getInputImageSizeMaxKb() == null
                     ? DEFAULT_INPUT_IMAGE_SIZE_MAX_KB : scene.getInputImageSizeMaxKb()) * 1024L;
             ThrowsException.isTrue(meta == null || meta.getSizeBytes() == null || meta.getSizeBytes() <= 0 || meta.getSizeBytes() > maximum, BaseErrorCode.PARAM.getCode(), "首帧广告图大小不符合要求");
             String format = meta.getFormat() == null ? "" : meta.getFormat().toLowerCase(Locale.ROOT);
             ThrowsException.isFalse(IMAGE_FORMATS.contains(format), BaseErrorCode.PARAM.getCode(), "首帧广告图格式不符合要求");
-            AiMediaPriceDTO configured = prices.requireConfigured(AiVideoPricingRule.code(resolution));
+            AiMediaPriceDTO configured = mediaPriceDomain.requireConfigured(AiVideoPricingRule.code(resolution));
             // 视频按个计价: 单个任务产出 1 条视频, 定价即该档单价, 不随时长换算
             cost = configured.getUnitPrice();
             ThrowsException.isTrue(cost.smallerThan(Money.of("0.01")), BaseErrorCode.PARAM.getCode(), "视频价格配置无效");
@@ -280,7 +285,7 @@ public class AiVideoDomain {
         }
         AiVideoProviderResultDTO submitted;
         try {
-            submitted = provider.submitOnce(command);
+            submitted = providerApi.submitOnce(command);
         } catch (RuntimeException exception) {
             submitted = new AiVideoProviderResultDTO();
             submitted.setErrorCode("SUBMIT_ACCEPTANCE_UNKNOWN");
@@ -341,7 +346,7 @@ public class AiVideoDomain {
             return false;
         }
         if (task.getStatus() == AiEnum.TaskStatus.GENERATING) {
-            AiVideoProviderResultDTO result = provider.query(task.getProviderTaskId());
+            AiVideoProviderResultDTO result = providerApi.query(task.getProviderTaskId());
             task.setProviderStatus(result.getStatus() == null ? null : result.getStatus().getCode());
             if (result.getStatus() == AiEnum.VideoDrawStatus.SUCCESS) {
                 task.setProviderUrls(result.getResults() == null ? List.of() : result.getResults().stream()
@@ -400,7 +405,7 @@ public class AiVideoDomain {
         List<AiVideoResultDTO> source = task.getResultDetail() == null ? List.of()
                 : JSONUtil.toList(task.getResultDetail(), AiVideoResultDTO.class);
         if (source.isEmpty()) {
-            AiVideoProviderResultDTO refreshed = provider.query(task.getProviderTaskId());
+            AiVideoProviderResultDTO refreshed = providerApi.query(task.getProviderTaskId());
             task.setResultDetail(JSONUtil.toJsonStr(refreshed.getResults()));
             task.setNextActionAt(LocalDateTime.now().plusSeconds(config.getPollSeconds()));
             markExpiredMissingResult(task);
@@ -411,7 +416,7 @@ public class AiVideoDomain {
         for (int resultIndex = 0; resultIndex < source.size(); resultIndex++) {
             AiVideoResultDTO item = source.get(resultIndex);
             if (item.getProviderVideoUrl() == null) {
-                AiVideoProviderResultDTO refreshed = provider.query(task.getProviderTaskId());
+                AiVideoProviderResultDTO refreshed = providerApi.query(task.getProviderTaskId());
                 task.setResultDetail(JSONUtil.toJsonStr(refreshed.getResults()));
                 task.setNextActionAt(LocalDateTime.now().plusSeconds(config.getPollSeconds()));
                 markExpiredMissingResult(task);
@@ -423,7 +428,7 @@ public class AiVideoDomain {
                 command.setTaskNo(task.getTaskNo());
                 command.setIndex(resultIndex);
                 command.setSourceUrl(item.getProviderVideoUrl());
-                AiVideoStoredFileDTO video = storage.transfer(command);
+                AiVideoStoredFileDTO video = storageApi.transfer(command);
                 item.setVideoKey(video.getKey());
                 item.setVideoUrl(video.getUrl());
                 item.setVideoSizeBytes(video.getSizeBytes());
@@ -437,7 +442,7 @@ public class AiVideoDomain {
             if (item.getWatermarkedVideoUrl() == null) {
                 boolean watermarkSubmissionUnknown = WATERMARK_SUBMITTING.equals(
                         item.getWatermarkPersistentId());
-                AiVideoWatermarkProgressDTO watermark = storage.pollWatermark(
+                AiVideoWatermarkProgressDTO watermark = storageApi.pollWatermark(
                         task.getTaskNo(), resultIndex,
                         watermarkSubmissionUnknown ? null : item.getWatermarkPersistentId());
                 if (watermark.isComplete()) {
@@ -475,7 +480,7 @@ public class AiVideoDomain {
                         if (!settlement.update(task, expected)) {
                             return false;
                         }
-                        item.setWatermarkPersistentId(storage.submitWatermark(task.getTaskNo(), resultIndex));
+                        item.setWatermarkPersistentId(storageApi.submitWatermark(task.getTaskNo(), resultIndex));
                         task.setResultDetail(JSONUtil.toJsonStr(source));
                         task.setNextActionAt(LocalDateTime.now().plusSeconds(config.getPollSeconds()));
                         settlement.update(task, expected);
@@ -523,7 +528,7 @@ public class AiVideoDomain {
         query.setStatuses(statuses);
         query.setDueTime(LocalDateTime.now());
         query.setLimit(config.getBatchSize());
-        List<AiTaskDTO> list = tasks.scanVideo(query);
+        List<AiTaskDTO> list = taskRepository.scanVideo(query);
         int count = 0;
         for (AiTaskDTO task : list) {
             AiEnum.TaskStatus original = task.getStatus();

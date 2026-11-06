@@ -10,20 +10,17 @@ import lombok.Getter;
 import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
 
+import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
+
 import java.time.LocalDateTime;
 import java.util.List;
 
-import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
 /**
  * AI 生成任务分页查询条件
  *
- * <p>既服务创作记录混排查询, 也服务按业务类型单独的过滤查询</p>
- *
- * <p>汇聚 {@code AiTaskDAO} 原 {@code getLwByTaskNo}、{@code getLwByIdempotentKey}、
- * {@code getLwByVideoUpdate}、{@code getLwByScan}、{@code getLwByTaskNoAndStatus}、
- * {@code getLwByTaskNoAndStatuses} 与 {@code getLwByUnfinished} 的入参;
+ * <p>既服务创作记录混排查询, 也服务按业务类型单独的过滤查询;
  * 账号、任务号、幂等键、视频版本、状态集合、到期时间字段为空时不追加对应条件,
- * 排序由排序标记显式指定。</p>
+ * 排序由排序标记显式指定</p>
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
@@ -49,39 +46,38 @@ public class AiTaskQuery extends PageQuery {
 
     /**
      * 账号 ID
-     * @ext 汇聚自原 getLwByTaskNo/getLwByIdempotentKey 的账号入参, 为空时不追加条件
+     * @ext 为空时不追加条件
      */
     @JsonIgnore
     private Long accountId;
 
     /**
      * 本平台任务号
-     * @ext 汇聚自原 getLwByTaskNo 等任务号定位入参, 为空时不追加条件
+     * @ext 为空时不追加条件
      */
     private String taskNo;
 
     /**
      * 幂等键
-     * @ext 汇聚自原 getLwByIdempotentKey, 为空时不追加条件
+     * @ext 为空时不追加条件
      */
     private String idempotentKey;
 
     /**
      * 视频任务并发版本
-     * @ext 汇聚自原 getLwByVideoUpdate, 为空时不追加条件
+     * @ext 为空时不追加条件
      */
     private Long videoVersion;
 
     /**
      * 任务状态集合
-     * @ext 汇聚自原 getLwByScan/getLwByTaskNoAndStatuses/getLwByUnfinished,
-     * 为空时不追加条件; 单状态查询用 {@link #status}
+     * @ext 为空时不追加条件; 单状态查询用 {@link #status}
      */
     private List<AiEnum.TaskStatus> statuses;
 
     /**
      * 下次处理时间到期上限
-     * @ext 汇聚自原 getLwByScan, 为空时不追加条件
+     * @ext 为空时不追加条件
      */
     private LocalDateTime nextActionDueTime;
 
