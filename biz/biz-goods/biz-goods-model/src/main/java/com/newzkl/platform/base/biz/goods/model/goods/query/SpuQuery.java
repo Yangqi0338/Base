@@ -131,18 +131,19 @@ public class SpuQuery extends BizPageQuery implements Serializable {
     @AllArgsConstructor
     @Getter
     public enum SpuSortType implements SortField {
-        /** 默认 */
-        DEFAULT(1, "id"),
+        /** 默认, 主键倒序 */
+        DEFAULT(1, "id", "DESC"),
         /** 销量 */
-        SALE_NUM(2, "sell_num"),
-        /** 供应商价格 */
-        SUPPLIER_PRICE(3, "supply_price"),
+        SALE_NUM(2, "sell_num", null),
+        /** 供应商价格, 默认升序 */
+        SUPPLIER_PRICE(3, "supply_price", "ASC"),
         /** 利润 */
-        PROFIT(4, "(unit_price - sale_price)"),
+        PROFIT(4, "(unit_price - sale_price)", null),
         /** 采购价 */
-        SALE_PRICE(5, "sale_price"),
+        SALE_PRICE(5, "sale_price", null),
         ;
         private final Integer code;
         private final String field;
+        private final String mode;
     }
 }

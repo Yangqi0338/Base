@@ -22,8 +22,8 @@ public interface VideoCategoryDAO extends BaseMapper<VideoCategoryDO> {
      * <p>原 {@code getLwByPage}、{@code getLwById}、{@code getLwByIdList}、
      * {@code getLwByRecommendGroups} 与 {@code getLwByEnabled} 的条件已并入
      * {@link VideoCategoryQuery}: 分类名称、推荐人群、主键、主键集合、启用状态为空时不追加条件;
-     * 排序值升序、创建时间倒序由 {@link VideoCategoryQuery#getOrderBySortAndCreateTime()}
-     * 显式开启, 更新定位、按集合查询与权重查询维持原无排序语义。</p>
+     * 排序由 {@link VideoCategoryQuery.SortField} 编码表达: 分页与推荐人群查询传 1、2(排序值升序、创建时间倒序),
+     * 其余查询不设排序, 保持框架的 id 倒序兜底。</p>
      *
      * @param query 查询条件
      * @return 查询条件, 恒非 null
@@ -35,10 +35,6 @@ public interface VideoCategoryDAO extends BaseMapper<VideoCategoryDO> {
         wrapper.notEmptyLike(VideoCategoryDO::getName, query.getName());
         wrapper.likeList(VideoCategoryDO::getRecommendGroups, query.getRecommendGroups());
         wrapper.eq(query.getIsEnabled() != null, VideoCategoryDO::getIsEnabled, query.getIsEnabled());
-        if (Boolean.TRUE.equals(query.getOrderBySortAndCreateTime())) {
-            wrapper.orderByAsc(VideoCategoryDO::getSort);
-            wrapper.orderByDesc(VideoCategoryDO::getCreateTime);
-        }
         wrapper.orderBy(query);
         return wrapper;
     }

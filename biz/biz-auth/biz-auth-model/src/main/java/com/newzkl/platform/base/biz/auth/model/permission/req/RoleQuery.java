@@ -2,13 +2,16 @@ package com.newzkl.platform.base.biz.auth.model.permission.req;
 
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
-import lombok.Data;
+import lombok.Data;
+
+
 import lombok.Getter;
 import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
 
 import java.util.List;
-
+
+
 import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
 /**
  * 角色分页查询
@@ -43,7 +46,7 @@ public class RoleQuery extends BizPageQuery {
         /**
          * 默认排序
          */
-        DEFAULT(-1, "sort,create_time", "ASC,DESC");
+        DEFAULT(-1, "sort,id", "ASC,DESC");
 
         /** 排序编码 */
         private final Integer code;

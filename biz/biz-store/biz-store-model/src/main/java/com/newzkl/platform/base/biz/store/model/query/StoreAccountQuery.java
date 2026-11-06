@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.store.model.query;
 
+import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
 import lombok.Data;
@@ -16,11 +17,6 @@ public class StoreAccountQuery extends BizPageQuery {
      * 渠道商ID
      */
     private Long channelId;
-
-    /**
-     * 门店ID (查询)
-     */
-    private Long storeId;
 
     /**
      * 门店ID集合 (查询)
@@ -72,4 +68,8 @@ public class StoreAccountQuery extends BizPageQuery {
      * 拉黑状态, 见 {@link CommonEnum.YesOrNo}
      */
     private CommonEnum.YesOrNo relationType;
+
+    public void setStoreId(Long storeId) {
+        this.storeIdList = doWrapperList(storeIdList, storeId);
+    }
 }

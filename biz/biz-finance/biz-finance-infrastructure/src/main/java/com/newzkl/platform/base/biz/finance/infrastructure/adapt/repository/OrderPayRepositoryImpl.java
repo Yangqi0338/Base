@@ -115,7 +115,6 @@ public class OrderPayRepositoryImpl extends RepositorySupport implements OrderPa
         }
         PaymentQuery query = new PaymentQuery();
         query.setExactOrderNo(orderNo);
-        query.setOrderByIdDesc(true);
         // 同一订单可多次拉起支付, 这里取最新一条: 基类 getOne 内部按 limit 1 取首行, 不会像 selectOne 在多行时抛 TooManyResults
         PaymentDO payment = getOne(paymentDAO, paymentDAO.getLw(query));
         if (payment == null) {
@@ -126,7 +125,6 @@ public class OrderPayRepositoryImpl extends RepositorySupport implements OrderPa
 
     @Override
     public Page<PaymentVO> tradeOrderQuery(PaymentQuery query) {
-        query.setOrderByIdDesc(true);
         Page<PaymentDO> pageList = paymentDAO.selectPage(RepositorySupport.page(query), paymentDAO.getLw(query));
         return TransferUtils.transferPage(pageList, PaymentVO.class);
     }

@@ -7,8 +7,11 @@ import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
 import com.newzkl.platform.base.common.ddd.model.auth.OauthUserId;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
+import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 
 import java.util.List;
 
@@ -22,6 +25,9 @@ public class PaymentQuery extends BizPageQuery {
      * 交易单号
      */
     private List<String> tradeNoList;
+    public void setTradeNo(String tradeNo) {
+        this.tradeNoList = doWrapperList(this.tradeNoList, tradeNo);
+    }
 
     /**
      * 身份
@@ -32,6 +38,9 @@ public class PaymentQuery extends BizPageQuery {
      * 交易单号
      */
     private List<String> orderNoList;
+    public void setOrderNo(String orderNo) {
+        this.orderNoList = doWrapperList(this.orderNoList, orderNo);
+    }
 
     /**
      * 消费类型
@@ -63,29 +72,30 @@ public class PaymentQuery extends BizPageQuery {
     private String exactOrderNo;
 
     /**
-     * 是否按主键倒序
-     *
-     * <p>true 时 {@code getLw} 末尾追加 id 降序, 用于替代原
-     * {@code getLwOrderByIdDesc} / {@code getLwByOrderNo} 的固定排序; null 时不追加排序, 与原 {@code getLw} 一致。
-     * 不参与接口入参绑定。</p>
+     * 排序字段
      */
-    @JsonIgnore
-    private Boolean orderByIdDesc;
+    @AllArgsConstructor
+    @Getter
+    public enum SortField implements QuerySupport.SortField {
+        /**
+         * 排序项
+         */
+        DEFAULT(-1, "id", "DESC"),
+        ;
 
-    /**
-     * 设置单个交易单号
-     *
-     * <p>写入 {@link #tradeNoList}, 由 DAO 的 {@code notEmptyIn} 生成条件; 单元素时退化为等值匹配。
-     * 仅供内部构造查询条件, 不参与接口入参绑定。</p>
-     *
-     * @param tradeNo 交易单号
-     */
-    @JsonIgnore
-    public void setTradeNo(String tradeNo) {
-        this.tradeNoList = doWrapperList(this.tradeNoList, tradeNo);
-    }
+        /**
+         * 排序编码
+         */
+        private final Integer code;
 
-    public void setOrderNo(String orderNo) {
-        this.orderNoList = doWrapperList(this.orderNoList, orderNo);
+        /**
+         * 排序字段
+         */
+        private final String field;
+
+        /**
+         * 排序方向
+         */
+        private final String mode;
     }
 }

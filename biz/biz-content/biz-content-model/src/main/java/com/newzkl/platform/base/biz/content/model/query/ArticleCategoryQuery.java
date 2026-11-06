@@ -1,11 +1,13 @@
 package com.newzkl.platform.base.biz.content.model.query;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.newzkl.platform.base.common.ddd.model.enums.interaction.RecommendGroupEnum;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
+import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 
 import java.io.Serializable;
 import java.util.List;
@@ -32,9 +34,31 @@ public class ArticleCategoryQuery extends BizPageQuery implements Serializable {
     private CommonEnum.YesOrNo isEnabled;
 
     /**
-     * 是否按排序值升序、创建时间倒序
-     * @ext 仅分页查询置为 true; 为空时不追加排序
+     * 文章分类排序方案
      */
-    @JsonIgnore
-    private Boolean orderBySortAndCreateTime;
+    @AllArgsConstructor
+    @Getter
+    public enum SortField implements QuerySupport.SortField {
+        /**
+         * 排序值升序
+         */
+        DEFAULT(-1, "sort,id", "ASC,DESC"),
+        ;
+
+        /**
+         * 排序编码
+         */
+        private final Integer code;
+
+        /**
+         * 排序字段, 多字段逗号分隔
+         */
+        private final String field;
+
+        /**
+         * 排序方向, 多字段逗号分隔
+         */
+        private final String mode;
+    }
 }
+

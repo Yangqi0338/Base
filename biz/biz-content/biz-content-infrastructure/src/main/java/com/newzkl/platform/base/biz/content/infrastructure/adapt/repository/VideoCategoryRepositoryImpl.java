@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.VideoCategoryRepository;
 import com.newzkl.platform.base.biz.content.infrastructure.dao.VideoCategoryDAO;
 import com.newzkl.platform.base.biz.content.infrastructure.entity.VideoCategoryDO;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.interaction.RecommendGroupEnum;
 import com.newzkl.platform.base.biz.content.model.entity.VideoCategory;
 import com.newzkl.platform.base.biz.content.model.query.VideoCategoryQuery;
@@ -38,8 +39,6 @@ public class VideoCategoryRepositoryImpl extends RepositorySupport implements Vi
 
     @Override
     public Page<VideoCategoryRes> getCategoryPage(VideoCategoryQuery query) {
-        // 分页固定按排序值升序、创建时间倒序, 原 getLwByPage 内排序改由查询对象标记表达
-        query.setOrderBySortAndCreateTime(true);
         Page<VideoCategoryDO> page = videoCategoryDAO.selectPage(RepositorySupport.page(query),
                 videoCategoryDAO.getLw(query));
         return TransferUtils.transferPage(page, VideoCategoryRes.class);
@@ -91,8 +90,7 @@ public class VideoCategoryRepositoryImpl extends RepositorySupport implements Vi
         VideoCategoryQuery query = new VideoCategoryQuery();
         query.setRecommendGroups(recommendGroups);
         // 原 getLwByRecommendGroups 固定启用条件与排序
-        query.setIsEnabled(1);
-        query.setOrderBySortAndCreateTime(true);
+        query.setIsEnabled(CommonEnum.YesOrNo.YES);
         return TransferUtils.transfers(
                 videoCategoryDAO.selectList(videoCategoryDAO.getLw(query)),
                 VideoCategoryRes::new);
@@ -102,7 +100,7 @@ public class VideoCategoryRepositoryImpl extends RepositorySupport implements Vi
     public List<VideoCategoryWeightVO> getCategoryWeightList() {
         VideoCategoryQuery query = new VideoCategoryQuery();
         // 原 getLwByEnabled 仅固定启用条件, 无排序
-        query.setIsEnabled(1);
+        query.setIsEnabled(CommonEnum.YesOrNo.YES);
         List<VideoCategoryDO> list = videoCategoryDAO.selectList(videoCategoryDAO.getLw(query));
         List<VideoCategoryWeightVO> batchItems = list.stream()
                 .map(videoCategoryDO -> new VideoCategoryWeightVO(videoCategoryDO.getId(), videoCategoryDO.getWeight()))

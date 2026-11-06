@@ -19,10 +19,8 @@ public interface StoreAccountDAO extends BaseMapper<StoreAccountDO> {
      */
     default BaseLambdaQueryWrapper<StoreAccountDO> getLw(StoreAccountQuery req) {
         BaseLambdaQueryWrapper<StoreAccountDO> wrapper = new BaseLambdaQueryWrapper<>(StoreAccountDO.class);
-        wrapper.notEmptyEq(StoreAccountDO::getAccountId, req.getAccountId())
+        wrapper.notEmptyIn(StoreAccountDO::getAccountId, req.getAccountIdList())
                 .notEmptyEq(StoreAccountDO::getChannelId, req.getChannelId())
-                .notEmptyIn(StoreAccountDO::getAccountId, req.getAccountIdList())
-                .notEmptyEq(StoreAccountDO::getStoreId, req.getStoreId())
                 .notEmptyIn(StoreAccountDO::getStoreId, req.getStoreIdList())
                 .notEmptyEq(StoreAccountDO::getIsDefault, req.getIsDefault())
                 .notEmptyEq(StoreAccountDO::getRelationType, req.getRelationType())

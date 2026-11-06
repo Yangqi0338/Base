@@ -28,9 +28,8 @@ public interface UserFollowDAO extends BaseMapper<UserFollowDO> {
     default BaseLambdaQueryWrapper<UserFollowDO> getLw(UserFollowQuery query) {
         BaseLambdaQueryWrapper<UserFollowDO> lw = new BaseLambdaQueryWrapper<>(UserFollowDO.class);
         lw.notNullEq(UserFollowDO::getFollowerId, query.getFollowerId())
-                .notNullEq(UserFollowDO::getFollowingId, query.getFollowingId())
                 .notEmptyIn(UserFollowDO::getFollowingId, query.getFollowingIds());
-lw.orderBy(query);
+        lw.orderBy(query);
         return lw;
     }
 }

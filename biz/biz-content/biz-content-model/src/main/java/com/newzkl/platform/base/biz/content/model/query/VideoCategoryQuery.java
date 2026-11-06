@@ -1,10 +1,14 @@
 package com.newzkl.platform.base.biz.content.model.query;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.interaction.RecommendGroupEnum;
+import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
 import com.newzkl.platform.base.common.ddd.model.query.PageQuery;
+import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 
 import java.io.Serializable;
 import java.util.List;
@@ -16,7 +20,7 @@ import java.util.List;
  */
 @EqualsAndHashCode(callSuper = true)
 @Data
-public class VideoCategoryQuery extends PageQuery implements Serializable {
+public class VideoCategoryQuery extends BizPageQuery implements Serializable {
 
     /**
      * 分类名称(模糊匹配)
@@ -24,33 +28,41 @@ public class VideoCategoryQuery extends PageQuery implements Serializable {
     private String name;
 
     /**
-     * 分类主键
-     * @ext 汇聚自原 getLwById, 为空时不追加条件
-     */
-    private Long id;
-
-    /**
-     * 分类主键集合
-     * @ext 汇聚自原 getLwByIdList, 为空时不追加条件
-     */
-    private List<Long> idList;
-
-    /**
      * 推荐人群名称集合
-     * @ext 汇聚自原 getLwByRecommendGroups, 为空时不追加条件
      */
     private List<RecommendGroupEnum> recommendGroups;
 
     /**
      * 是否启用(0-禁用, 1-启用)
-     * @ext 汇聚自原 getLwByRecommendGroups/getLwByEnabled 的固定启用条件, 为空时不追加条件
      */
-    private Integer isEnabled;
+    private CommonEnum.YesOrNo isEnabled;
 
     /**
-     * 是否按排序值升序、创建时间倒序
-     * @ext 仅分页与推荐人群查询置为 true; 为空时不追加排序
+     * 视频分类排序方案
      */
-    @JsonIgnore
-    private Boolean orderBySortAndCreateTime;
+    @AllArgsConstructor
+    @Getter
+    public enum SortField implements QuerySupport.SortField {
+        /**
+         * 默认
+         */
+        DEFAULT(-1, "sort,id", "ASC,DESC"),
+        ;
+
+        /**
+         * 排序编码
+         */
+        private final Integer code;
+
+        /**
+         * 排序字段, 多字段逗号分隔
+         */
+        private final String field;
+
+        /**
+         * 排序方向, 多字段逗号分隔
+         */
+        private final String mode;
+    }
 }
+

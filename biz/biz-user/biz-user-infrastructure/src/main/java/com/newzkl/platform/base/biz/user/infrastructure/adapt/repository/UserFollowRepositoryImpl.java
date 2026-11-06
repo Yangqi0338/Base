@@ -94,7 +94,6 @@ public class UserFollowRepositoryImpl extends RepositorySupport implements UserF
     public List<UserFollowDTO> findFollowingList(Long follower) {
         UserFollowQuery query = new UserFollowQuery();
         query.setFollowerId(follower);
-        query.setOrderByIdDesc(Boolean.TRUE);
         List<UserFollowDO> doList = userFollowDAO.selectList(userFollowDAO.getLw(query));
         return doList.stream().map(this::toDomain).collect(Collectors.toList());
     }
@@ -102,7 +101,6 @@ public class UserFollowRepositoryImpl extends RepositorySupport implements UserF
     @Override
     public Page<UserFollowDTO> findFollowingPage(UserFollowQuery query) {
         query.setFollowerId(query.getUserId());
-        query.setOrderByIdDesc(Boolean.TRUE);
         Page<UserFollowDO> doPage = userFollowDAO.selectPage(RepositorySupport.page(query),
                 userFollowDAO.getLw(query));
         return TransferUtils.transferPage(doPage, this::toDomain);
@@ -112,7 +110,6 @@ public class UserFollowRepositoryImpl extends RepositorySupport implements UserF
     public List<UserFollowDTO> findFollowerList(Long following) {
         UserFollowQuery query = new UserFollowQuery();
         query.setFollowingId(following);
-        query.setOrderByIdDesc(Boolean.TRUE);
         List<UserFollowDO> doList = userFollowDAO.selectList(userFollowDAO.getLw(query));
         return doList.stream().map(this::toDomain).collect(Collectors.toList());
     }
@@ -120,7 +117,6 @@ public class UserFollowRepositoryImpl extends RepositorySupport implements UserF
     @Override
     public Page<UserFollowDTO> findFollowerPage(UserFollowQuery query) {
         query.setFollowingId(query.getUserId());
-        query.setOrderByIdDesc(Boolean.TRUE);
         Page<UserFollowDO> doPage = userFollowDAO.selectPage(RepositorySupport.page(query),
                 userFollowDAO.getLw(query));
         return TransferUtils.transferPage(doPage, this::toDomain);

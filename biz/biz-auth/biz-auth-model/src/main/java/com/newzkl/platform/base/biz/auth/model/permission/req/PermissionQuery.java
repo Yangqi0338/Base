@@ -3,14 +3,17 @@ package com.newzkl.platform.base.biz.auth.model.permission.req;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.auth.PermissionEnum;
 import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
-import lombok.Data;
+import lombok.Data;
+
+
 import lombok.Getter;
 import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
 
 import java.util.Collection;
 import java.util.List;
-
+
+
 import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
 /**
  * 角色分页查询
@@ -49,7 +52,7 @@ public class PermissionQuery extends BizPageQuery {
         /**
          * 默认排序
          */
-        DEFAULT(-1, "sort", "ASC");
+        DEFAULT(-1, "sort,id", "ASC");
 
         /** 排序编码 */
         private final Integer code;

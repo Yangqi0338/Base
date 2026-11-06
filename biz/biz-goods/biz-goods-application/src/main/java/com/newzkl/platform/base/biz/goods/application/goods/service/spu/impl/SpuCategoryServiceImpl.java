@@ -146,17 +146,4 @@ public class SpuCategoryServiceImpl implements SpuCategoryService {
         return fillSpuNum(spuCategoryRepository.categoryList(categoryQuery));
     }
 
-    /**
-     * app 市场分类列表
-     *
-     * <p>等价于平台归属 (accountId = 0) 的 {@link SpuCategoryServiceImpl#categoryList}。</p>
-     *
-     * @param categoryQuery 分类查询条件
-     * @return 分类列表
-     */
-    @Override
-    public List<SpuCategoryVO> appCategoryList(SpuCategoryQuery categoryQuery) {
-        categoryQuery.setAccountId(0L);
-        return fillSpuNum(spuCategoryRepository.categoryList(categoryQuery));
-    }
 }

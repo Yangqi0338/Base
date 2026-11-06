@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.content.infrastructure.adapt.repository;
 
+import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.ArticleCategoryRepository;
 import com.newzkl.platform.base.biz.content.infrastructure.dao.ArticleCategoryDAO;
@@ -30,8 +31,6 @@ public class ArticleCategoryRepositoryImpl extends RepositorySupport implements 
 
     @Override
     public Page<ArticleCategoryRes> getCategoryPage(ArticleCategoryQuery query) {
-        // 分页固定按排序值升序、创建时间倒序, 原 getLwByPage 内排序改由查询对象标记表达
-        query.setOrderBySortAndCreateTime(true);
         Page<ArticleCategoryDO> page = articleCategoryDAO.selectPage(RepositorySupport.page(query),
                 articleCategoryDAO.getLw(query));
         return TransferUtils.transferPage(page, ArticleCategoryRes.class);

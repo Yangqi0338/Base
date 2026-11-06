@@ -8,7 +8,6 @@ import com.newzkl.platform.base.biz.goods.model.goods.query.spu.SpuCategoryQuery
 import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuCategoryReq;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.SpuCategoryVO;
 import com.newzkl.platform.base.common.core.model.req.IdCommand;
-import com.newzkl.platform.base.common.ddd.utils.BizUtil;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
@@ -85,20 +84,6 @@ public class CategoryController {
     @PostMapping("categoryList")
     public PlatformResult<List<SpuCategoryVO>> categoryPage(@RequestBody SpuCategoryQuery categoryQuery) {
         return PlatformResult.success(spuDomain.categoryTree(categoryQuery));
-    }
-
-    /**
-     * app 市场分类树列表
-     *
-     * <p>固定查平台归属分类 (accountId = 0)。</p>
-     *
-     * @param categoryQuery 分类查询条件
-     * @return 分类树
-     */
-    @PostMapping("appCategoryList")
-    @ApiPending
-    public PlatformResult<List<SpuCategoryVO>> appCategoryList(@RequestBody SpuCategoryQuery categoryQuery) {
-        return PlatformResult.success(BizUtil.listToTree(spuCategoryService.appCategoryList(categoryQuery)));
     }
 
     /**

@@ -34,9 +34,4 @@ public interface SpuCategoryService {
      */
     List<SpuCategoryVO> categoryList(SpuCategoryQuery categoryQuery);
 
-    /**
-     * app市场分类查询列表
-     */
-    List<SpuCategoryVO> appCategoryList(SpuCategoryQuery categoryQuery);
-
 }
