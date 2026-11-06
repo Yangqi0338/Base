@@ -44,7 +44,7 @@ public class SecurityContextHolder {
 
     public static String get(String key) {
         Map<String, Object> map = getLocalMap();
-        return Convert.toStr(map.getOrDefault(key, StrUtil.EMPTY));
+        return MapUtil.get(map, key, String.class, StrUtil.EMPTY);
     }
 
     public static <T> T get(String key, Class<T> clazz) {
