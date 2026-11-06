@@ -32,7 +32,7 @@ public class WxacodeApiImpl implements WxacodeApi {
     private final WxMaConfig wxMaConfig;
 
     @Override
-    public WxacodeDTO fetchInviteQrcode(String query) {
+    public WxacodeDTO fetchQrcode(String query) {
         String path = StrUtil.isBlank(query) ? wxMaConfig.getPage()
                 : wxMaConfig.getPage() + "?" + query;
         if (path.length() > PATH_MAX_LENGTH) {

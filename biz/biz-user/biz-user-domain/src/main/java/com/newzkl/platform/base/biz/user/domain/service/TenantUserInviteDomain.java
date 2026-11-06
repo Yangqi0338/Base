@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.user.domain.service;
 
+import com.newzkl.platform.base.biz.user.model.invite.res.GroupQrcodeRes;
 import com.newzkl.platform.base.biz.user.model.invite.res.InviteQrcodeRes;
 
 /**
@@ -22,4 +23,16 @@ public interface TenantUserInviteDomain {
      * @return 码图 base64 + path
      */
     InviteQrcodeRes inviteQrcode(String inviteCode, String imUserId);
+
+    /**
+     * 生成群分享小程序码
+     *
+     * <p>与 {@link #inviteQrcode} 同走微信 {@code getwxacode}(appid 终身总量 10 万,
+     * 不可循环调用): query = {@code groupId=<群ID>}, 落地页 onLoad 直取 groupId。
+     * 群 ID 有效性属 IM 域, 本期不校验。</p>
+     *
+     * @param groupId 群ID(前端传入)
+     * @return 码图 base64 + path
+     */
+    GroupQrcodeRes groupQrcode(String groupId);
 }
