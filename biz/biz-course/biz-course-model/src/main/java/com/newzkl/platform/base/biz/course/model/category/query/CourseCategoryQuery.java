@@ -1,11 +1,12 @@
 package com.newzkl.platform.base.biz.course.model.category.query;
 
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
-import lombok.Data;
+import lombok.Data;
 import lombok.Getter;
 import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
-
+
 import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
 /**
  * 课程分类分页查询
@@ -41,6 +42,13 @@ public class CourseCategoryQuery extends BizPageQuery {
      * @ext 1-启用, 0-禁用; 为空查全部
      */
     private Integer isEnabled;
+
+    /**
+     * 身份口径
+     *
+     * @ext 为空按 CHANNEL, PLATFORM 为学习中心分类
+     */
+    private AccountEnum.Identity identity;
 
     /**
      * 排序字段

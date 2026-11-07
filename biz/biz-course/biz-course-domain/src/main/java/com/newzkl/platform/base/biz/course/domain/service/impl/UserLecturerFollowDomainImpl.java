@@ -12,6 +12,7 @@ import com.newzkl.platform.base.biz.course.model.lecturer.res.LecturerRes;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,7 +36,7 @@ public class UserLecturerFollowDomainImpl implements UserLecturerFollowDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean follow(UserFollowReq req) {
-        LecturerRes lecturer = lecturerRepository.detail(req.getLecturerId());
+        LecturerRes lecturer = lecturerRepository.detail(req.getLecturerId(), AccountEnum.Identity.CHANNEL);
         ThrowsException.isNull(lecturer, BaseErrorCode.NODATA, "讲师记录不存在");
         if (userLecturerFollowRepository.exists(req.getUserId(), req.getLecturerId())) {
             return true;

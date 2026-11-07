@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.course.model.lecturer.req;
 
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.req.BaseReq;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
@@ -66,4 +67,9 @@ public class LecturerReq extends BaseReq {
      * @ext 1-是, 0-否
      */
     private CommonEnum.YesOrNo isTop;
+
+    /**
+     * 身份口径, 默认 CHANNEL, PLATFORM 为学习中心发布人
+     */
+    private AccountEnum.Identity identity = AccountEnum.Identity.CHANNEL;
 }

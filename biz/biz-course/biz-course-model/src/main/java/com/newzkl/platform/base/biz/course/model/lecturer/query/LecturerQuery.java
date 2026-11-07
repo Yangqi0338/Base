@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.course.model.lecturer.query;
 
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -63,4 +64,11 @@ public class LecturerQuery extends BizPageQuery {
      * @ext 1-是, 0-否; 为空查全部
      */
     private CommonEnum.YesOrNo isTop;
+
+    /**
+     * 身份口径
+     *
+     * @ext 为空按 CHANNEL, PLATFORM 为学习中心发布人
+     */
+    private AccountEnum.Identity identity;
 }

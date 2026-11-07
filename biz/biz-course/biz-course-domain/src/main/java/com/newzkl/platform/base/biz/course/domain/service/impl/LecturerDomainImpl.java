@@ -17,6 +17,7 @@ import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,20 +48,20 @@ public class LecturerDomainImpl implements LecturerDomain {
         req.setId(null);
         Long id = lecturerRepository.save(req);
         fillCategoryName(id, req.getLecturerCategoryId());
-        return lecturerRepository.detail(id);
+        return lecturerRepository.detail(id, AccountEnum.Identity.CHANNEL);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public LecturerRes edit(LecturerReq req) {
         ThrowsException.isNull(req.getId(), BaseErrorCode.PARAM, "讲师主键不能为空");
-        LecturerRes exist = lecturerRepository.detail(req.getId());
+        LecturerRes exist = lecturerRepository.detail(req.getId(), AccountEnum.Identity.CHANNEL);
         ThrowsException.isNull(exist, BaseErrorCode.NODATA, "讲师记录不存在");
         ThrowsException.isTrue(lecturerRepository.existsByMainAccountId(req.getMainAccountId(), req.getId()),
                 BaseErrorCode.EXIST_DATA, "该主体账号的讲师");
         lecturerRepository.save(req);
         fillCategoryName(req.getId(), req.getLecturerCategoryId());
-        return lecturerRepository.detail(req.getId());
+        return lecturerRepository.detail(req.getId(), AccountEnum.Identity.CHANNEL);
     }
 
     @Override
@@ -77,13 +78,15 @@ public class LecturerDomainImpl implements LecturerDomain {
 
     @Override
     public LecturerRes getById(Long id) {
-        LecturerRes res = lecturerRepository.detail(id);
+        LecturerRes res = lecturerRepository.detail(id, AccountEnum.Identity.CHANNEL);
         ThrowsException.isNull(res, BaseErrorCode.NODATA, "讲师记录不存在");
         return res;
     }
 
     @Override
     public Page<LecturerRes> pageQuery(LecturerQuery query) {
+        // 讲师分页固定课程域口径, 防客户端传 identity 翻出学习发布人(PLATFORM)数据
+        query.setIdentity(AccountEnum.Identity.CHANNEL);
         Page<LecturerRes> pageList = lecturerRepository.pageList(query);
         List<LecturerRes> lecturerRecords = pageList.getRecords();
 
@@ -101,7 +104,7 @@ public class LecturerDomainImpl implements LecturerDomain {
 
     @Override
     public List<LecturerRes> listAllEnabled() {
-        return lecturerRepository.listAllEnabled();
+        return lecturerRepository.listAllEnabled(AccountEnum.Identity.CHANNEL);
     }
 
     @Override
@@ -113,7 +116,7 @@ public class LecturerDomainImpl implements LecturerDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean delete(Long id) {
-        LecturerRes exist = lecturerRepository.detail(id);
+        LecturerRes exist = lecturerRepository.detail(id, AccountEnum.Identity.CHANNEL);
         ThrowsException.isNull(exist, BaseErrorCode.NODATA, "讲师记录不存在");
         ThrowsException.isTrue(courseRepository.countByLecturerId(id) > 0,
                 BaseErrorCode.OPERATE_FAIL, "讲师下存在课程, 不允许删除");
@@ -149,7 +152,7 @@ public class LecturerDomainImpl implements LecturerDomain {
      * @return 是否成功
      */
     private boolean updateEnabled(Long id, CommonEnum.YesOrNo isEnabled) {
-        LecturerRes exist = lecturerRepository.detail(id);
+        LecturerRes exist = lecturerRepository.detail(id, AccountEnum.Identity.CHANNEL);
         ThrowsException.isNull(exist, BaseErrorCode.NODATA, "讲师记录不存在");
         return lecturerRepository.updateEnabled(id, isEnabled);
     }

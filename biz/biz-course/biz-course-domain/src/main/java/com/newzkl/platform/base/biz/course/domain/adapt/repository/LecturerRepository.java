@@ -5,6 +5,7 @@ import com.newzkl.platform.base.biz.course.model.lecturer.query.LecturerQuery;
 import com.newzkl.platform.base.biz.course.model.lecturer.req.LecturerReq;
 import com.newzkl.platform.base.biz.course.model.lecturer.res.LecturerRes;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 
 import java.util.List;
 
@@ -16,7 +17,7 @@ import java.util.List;
 public interface LecturerRepository {
 
     /**
-     * 新增或更新讲师
+     * 新增或更新讲师, 身份口径取 req.identity(默认 CHANNEL, 学习侧须先置 PLATFORM)
      *
      * @param req 讲师请求
      * @return 讲师主键
@@ -24,15 +25,16 @@ public interface LecturerRepository {
     Long save(LecturerReq req);
 
     /**
-     * 按主键查讲师
+     * 按主键查讲师(身份口径参数化)
      *
-     * @param id 讲师主键
+     * @param id       讲师主键
+     * @param identity 身份口径, 课程侧传 CHANNEL, 学习发布人传 PLATFORM
      * @return 讲师视图, 不存在返回 null
      */
-    LecturerRes detail(Long id);
+    LecturerRes detail(Long id, AccountEnum.Identity identity);
 
     /**
-     * 分页查讲师
+     * 分页查讲师, 身份口径取 query.identity, 为 null 时兜底 CHANNEL
      *
      * @param query 查询条件
      * @return 分页结果
@@ -40,11 +42,12 @@ public interface LecturerRepository {
     Page<LecturerRes> pageList(LecturerQuery query);
 
     /**
-     * 查全部启用讲师
+     * 查全部启用讲师(身份口径参数化)
      *
+     * @param identity 身份口径, 课程侧传 CHANNEL, 学习发布人传 PLATFORM
      * @return 讲师列表, 永远非 null
      */
-    List<LecturerRes> listAllEnabled();
+    List<LecturerRes> listAllEnabled(AccountEnum.Identity identity);
 
     /**
      * 按金牌标识查讲师主键集合

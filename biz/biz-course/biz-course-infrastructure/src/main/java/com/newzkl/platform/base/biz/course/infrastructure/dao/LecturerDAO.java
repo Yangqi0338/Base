@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.course.infrastructure.dao;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.newzkl.platform.base.biz.course.infrastructure.entity.LecturerDO;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.biz.course.model.lecturer.query.LecturerQuery;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import org.apache.ibatis.annotations.Mapper;
@@ -21,14 +22,17 @@ public interface LecturerDAO extends BaseMapper<LecturerDO> {
      *
      * <p>条件按 Query 字段非空/非空串追加, 全部为空时不附加任何过滤: 分页列表、
      * 全部启用讲师 (isEnabled)、按主体账号取讲师 (mainAccountId)、主体账号唯一性校验
-     * (mainAccountId + notId)、按金牌标识取讲师 (isTop) 均复用本方法。排序恒为主键倒序。</p>
-     *
-     * @param query 查询条件
+     * @param query 查询条件, identity 允许为 null(兜底 CHANNEL)
      * @return 查询条件包装, 恒非 null
      */
     default BaseLambdaQueryWrapper<LecturerDO> getLw(LecturerQuery query) {
+        AccountEnum.Identity identity = query.getIdentity();
+        if (identity == null) {
+            identity = AccountEnum.Identity.CHANNEL;
+        }
         BaseLambdaQueryWrapper<LecturerDO> wrapper = new BaseLambdaQueryWrapper<LecturerDO>()
                 .notEmptyIn(LecturerDO::getId, query.getIdList())
+                .notNullEq(LecturerDO::getIdentity, identity)
                 .notEmptyLike(LecturerDO::getLecturerName, query.getLecturerName())
                 .notEmptyLike(LecturerDO::getMainAccount, query.getMainAccount())
                 .notEmptyIn(LecturerDO::getMainAccountId, query.getMainAccountIds())

@@ -1,7 +1,10 @@
 package com.newzkl.platform.base.biz.course.infrastructure.entity;
 
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.newzkl.platform.base.biz.course.model.course.vo.CourseExpandVO;
+import com.newzkl.platform.base.common.core.mybatis.handler.NumberCommaListTypeHandler;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
@@ -10,9 +13,14 @@ import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.dromara.autotable.annotation.ColumnType;
+import org.dromara.autotable.annotation.TableIndex;
+import org.dromara.autotable.annotation.TableIndexes;
+import org.dromara.autotable.annotation.enums.IndexTypeEnum;
 import org.dromara.autotable.annotation.mysql.MysqlTypeConstant;
 import org.dromara.mpe.autofill.annotation.JsonSerializable;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -25,6 +33,9 @@ import java.util.Map;
 @EqualsAndHashCode(callSuper = true)
 @Data
 @TableName(autoResultMap = true)
+@TableIndexes({
+        @TableIndex(name = "uk_course_no", type = IndexTypeEnum.UNIQUE, fields = {"courseNo", "delFlag"}),
+})
 public class CourseDO extends BaseDO {
 
     /**
@@ -51,10 +62,35 @@ public class CourseDO extends BaseDO {
     private Long lecturerId;
 
     /**
-     * 课程分类ID
-     * @ext 关联课程分类表主键
+     * 课程分类ID串
+     * @ext 逗号分隔多个分类ID, 关联课程分类表主键
      */
-    private Long categoryId;
+    @TableField(value = "category_id", typeHandler = NumberCommaListTypeHandler.class)
+    private List<Long> categoryId;
+
+    /**
+     * 身份
+     * @ext 1002 渠道商课程, 1 平台学习内容, 两类数据共用本表以此区分(AccountEnum.Identity)
+     */
+    private AccountEnum.Identity identity;
+
+    /**
+     * 可见渠道
+     * @ext 逗号分隔, 枚举 SUPPLIER/CHANNEL/CONSUMER, 仅平台学习内容使用
+     */
+    private String channels;
+
+    /**
+     * 发布时间
+     * @ext 空则创建时回填当前时间, 仅平台学习内容使用
+     */
+    private LocalDateTime publishTime;
+
+    /**
+     * 综合排序权重
+     * @ext 0-999, 越大越靠前, 仅平台学习内容使用
+     */
+    private Integer sortValue;
 
     /**
      * 原价

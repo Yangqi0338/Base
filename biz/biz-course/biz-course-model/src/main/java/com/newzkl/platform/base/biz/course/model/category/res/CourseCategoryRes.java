@@ -50,4 +50,11 @@ public class CourseCategoryRes extends BaseRes {
      * 启用状态描述: 启用/禁用
      */
     private String isEnabledDesc;
+
+    /**
+     * 分类图标URL
+     *
+     * @ext 仅平台学习分类回显, 课程分类恒 null
+     */
+    private String iconUrl;
 }

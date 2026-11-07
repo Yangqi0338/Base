@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.course.model.category.req;
 
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.req.BaseReq;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -51,4 +52,16 @@ public class CourseCategoryReq extends BaseReq {
      */
     @NotNull(message = "启用状态不能为空")
     private CommonEnum.YesOrNo isEnabled = CommonEnum.YesOrNo.YES;
+
+    /**
+     * 分类图标URL
+     *
+     * @ext 仅平台学习分类使用, 课程分类不填
+     */
+    private String iconUrl;
+
+    /**
+     * 身份口径, 默认 CHANNEL, PLATFORM 为学习中心分类
+     */
+    private AccountEnum.Identity identity = AccountEnum.Identity.CHANNEL;
 }

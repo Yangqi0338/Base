@@ -1,0 +1,57 @@
+package com.newzkl.platform.base.biz.course.domain.service;
+
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.newzkl.platform.base.biz.course.model.course.query.CourseQuery;
+import com.newzkl.platform.base.biz.course.model.course.req.CourseReq;
+import com.newzkl.platform.base.biz.course.model.course.res.CourseRes;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+
+import java.util.List;
+
+/**
+ * 学习内容领域服务, 身份取当前登录人
+ *
+ * @author noah
+ */
+public interface LearningContentDomain {
+
+    /**
+     * 新增内容, 同时创建占位章节
+     */
+    CourseRes addContent(CourseReq req);
+
+    /**
+     * 编辑内容, 同步占位章节
+     */
+    CourseRes editContent(CourseReq req);
+
+    /**
+     * 按主键查内容
+     */
+    CourseRes getContentById(Long id);
+
+    /**
+     * 分页查内容
+     */
+    IPage<CourseRes> pageContent(CourseQuery query);
+
+    /**
+     * 删除内容, 上架中的内容不可删除
+     */
+    boolean deleteContent(Long id);
+
+    /**
+     * 批量上下架, 已是目标状态、不存在、上架不完整的内容跳过
+     */
+    void batchShelfContent(List<Long> idList, CommonEnum.YesOrNo isEnabled);
+
+    /**
+     * 供应商端分页查已上架且对供应商可见的内容
+     */
+    IPage<CourseRes> supplierContentPage(CourseQuery query);
+
+    /**
+     * 供应商端按主键查已上架且对供应商可见的内容
+     */
+    CourseRes supplierContentDetail(Long id);
+}

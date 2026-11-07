@@ -10,6 +10,7 @@ import com.newzkl.platform.base.biz.course.model.lecturer.res.LecturerRes;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,23 +37,29 @@ public class LecturerRepositoryImpl extends RepositorySupport implements Lecture
     }
 
     @Override
-    public LecturerRes detail(Long id) {
+    public LecturerRes detail(Long id, AccountEnum.Identity identity) {
         if (id == null) {
             return null;
         }
-        return TransferUtils.transfer(lecturerDAO.selectById(id), LecturerRes::new);
+        // 走 getLw 附带身份口径, 跨域 ID 传入时返回 null(记录不存在)
+        LecturerQuery query = new LecturerQuery();
+        query.setIdList(List.of(id));
+        query.setIdentity(identity);
+        return TransferUtils.transfer(getOne(lecturerDAO, lecturerDAO.getLw(query)), LecturerRes::new);
     }
 
     @Override
     public Page<LecturerRes> pageList(LecturerQuery query) {
-        Page<LecturerDO> page = lecturerDAO.selectPage(RepositorySupport.page(query), lecturerDAO.getLw(query));
+        Page<LecturerDO> page = lecturerDAO.selectPage(RepositorySupport.page(query),
+                lecturerDAO.getLw(query));
         return TransferUtils.transferPage(page, LecturerRes::new);
     }
 
     @Override
-    public List<LecturerRes> listAllEnabled() {
+    public List<LecturerRes> listAllEnabled(AccountEnum.Identity identity) {
         LecturerQuery query = new LecturerQuery();
         query.setIsEnabled(CommonEnum.YesOrNo.YES);
+        query.setIdentity(identity);
         return TransferUtils.transfers(lecturerDAO.selectList(lecturerDAO.getLw(query)), LecturerRes::new);
     }
 

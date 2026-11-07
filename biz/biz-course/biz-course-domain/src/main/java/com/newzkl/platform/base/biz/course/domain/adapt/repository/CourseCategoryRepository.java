@@ -5,6 +5,7 @@ import com.newzkl.platform.base.biz.course.model.category.query.CourseCategoryQu
 import com.newzkl.platform.base.biz.course.model.category.req.CourseCategoryReq;
 import com.newzkl.platform.base.biz.course.model.category.res.CourseCategoryRes;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 
 import java.util.List;
 
@@ -18,23 +19,24 @@ public interface CourseCategoryRepository {
     /**
      * 新增或更新分类
      *
-     * @param req 分类请求
+     * @param req 分类请求, 内置 identity 字段
      * @return 分类主键
      */
     Long save(CourseCategoryReq req);
 
     /**
-     * 按主键查分类
+     * 按主键查分类(身份口径参数化)
      *
-     * @param id 分类主键
+     * @param id       分类主键
+     * @param identity 身份口径, 课程侧传 CHANNEL, 学习侧传 PLATFORM
      * @return 分类视图, 不存在返回 null
      */
-    CourseCategoryRes detail(Long id);
+    CourseCategoryRes detail(Long id, AccountEnum.Identity identity);
 
     /**
      * 分页查分类
      *
-     * @param query 查询条件
+     * @param query 查询条件, 内置 identity 字段
      * @return 分页结果
      */
     Page<CourseCategoryRes> pageList(CourseCategoryQuery query);
@@ -56,13 +58,14 @@ public interface CourseCategoryRepository {
     boolean updateEnabled(Long id, CommonEnum.YesOrNo isEnabled);
 
     /**
-     * 判断分类名称是否已存在
+     * 判断分类名称是否已存在(身份口径参数化)
      *
      * @param categoryName 分类名称
      * @param excludeId    排除的主键, 编辑场景传自身 id, 新增传 null
+     * @param identity     身份口径, 学习侧传 PLATFORM
      * @return 是否存在
      */
-    boolean existsByName(String categoryName, Long excludeId);
+    boolean existsByName(String categoryName, Long excludeId, AccountEnum.Identity identity);
 
     /**
      * 逻辑删除分类
@@ -79,4 +82,13 @@ public interface CourseCategoryRepository {
      * @return 是否恢复成功
      */
     boolean recover(Long id);
+
+    /**
+     * 统计引用指定分类且上架中的学习内容数
+     *
+     * @param categoryId 分类主键
+     * @param identity   身份口径, 学习侧传 PLATFORM
+     * @return 上架中内容数
+     */
+    long countEnabledCourseRef(Long categoryId, AccountEnum.Identity identity);
 }

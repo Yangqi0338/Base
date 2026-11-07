@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.course.infrastructure.entity;
 
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import lombok.Data;
@@ -82,4 +83,10 @@ public class LecturerDO extends BaseDO {
      * @ext 0-否, 1-是
      */
     private CommonEnum.YesOrNo isTop;
+
+    /**
+     * 身份
+     * @ext 1002 渠道商讲师, 1 平台发布人, 两类数据共用本表以此区分(AccountEnum.Identity)
+     */
+    private AccountEnum.Identity identity;
 }
