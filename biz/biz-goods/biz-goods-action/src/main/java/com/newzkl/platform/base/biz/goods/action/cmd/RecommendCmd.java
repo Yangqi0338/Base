@@ -54,7 +54,7 @@ public class RecommendCmd {
         /**
          * 商品ID
          */
-        private Long goodId;
+        private Long goodsId;
     }
 
     /**

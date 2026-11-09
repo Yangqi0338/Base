@@ -41,7 +41,7 @@ public class  GoodsRecommendDO extends BaseDO {
     /**
      * 商品ID
      */
-    private Long goodId;
+    private Long goodsId;
 
     /**
      * 排序号(0起, 越小越靠前)
