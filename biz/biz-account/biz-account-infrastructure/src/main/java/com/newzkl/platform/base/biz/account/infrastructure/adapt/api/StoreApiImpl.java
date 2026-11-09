@@ -45,4 +45,14 @@ public class StoreApiImpl implements StoreApi {
         vo.setLogo(rpcVO.getLogo());
         return vo;
     }
+
+    @Override
+    public boolean edit(Long accountId, Long storeType, String storeName, String address) {
+        StoreRegisterReq req = new StoreRegisterReq();
+        req.setChannelId(accountId);
+        req.setStoreType(storeType);
+        req.setStoreName(storeName);
+        req.setAddress(address);
+        return storeFacade.edit(req);
+    }
 }

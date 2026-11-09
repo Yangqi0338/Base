@@ -58,6 +58,22 @@ public class StoreFacadeImpl implements StoreFacade {
     }
 
     @Override
+    public boolean edit(StoreRegisterReq req) {
+        Long accountId = req.getChannelId();
+
+        StoreReq storeReq = new StoreReq();
+        storeReq.setId(accountId);
+        storeReq.setChannelId(accountId);
+        storeReq.setName(Opt.ofNullable(req.getStoreName()).orElse("主营门店"));
+        storeReq.setAddress(req.getAddress());
+        storeReq.setType(req.getStoreType());
+        storeReq.setContactName(req.getContactName());
+        storeReq.setContactPhone(req.getContactPhone());
+
+        return storeDomain.storeEdit(storeReq) > 0;
+    }
+
+    @Override
     public List<StoreInfoRpcVO> batchQueryStoreInfo(StoreBatchRpcQuery query) {
         StoreQuery storeQuery = new StoreQuery();
         storeQuery.setIdList(query.getStoreIdList());

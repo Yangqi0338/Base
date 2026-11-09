@@ -14,6 +14,8 @@ public interface StoreFacade {
 
     boolean openStore(StoreRegisterReq req);
 
+    boolean edit(StoreRegisterReq req);
+
     /**
      * 批量查询门店基础信息
      *

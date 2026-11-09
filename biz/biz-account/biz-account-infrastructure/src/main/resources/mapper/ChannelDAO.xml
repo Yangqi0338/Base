@@ -3,35 +3,6 @@
 
 <mapper namespace="com.newzkl.platform.base.biz.account.infrastructure.dao.ChannelDAO">
 
-    <!-- 源取 channel.up_operator_id/up_dealer_id; Base 上级关系收敛 account.pid, direct_role_id 需 Java 解析 p_role_list, SQL 不填 -->
-    <select id="channelUpId" resultType="com.newzkl.platform.base.biz.account.model.res.UpIdRes">
-        select
-        a.pid as one_id
-        from account a
-        where a.id = #{accountId,jdbcType=BIGINT} and a.del_flag = 0
-    </select>
-
-    <!-- Base 已无 total_order_number 等冗余统计列(收敛 count_sale 表), 源清零语句无目标列, 退化 no-op 待裁决 -->
-    <update id="resetUserOrderCount">
-        update channel set update_time = update_time where 1 = 0
-    </update>
-
-    <update id="columnByQuery">
-        update channel t set
-        <foreach collection="columnList" item="column" separator="," close="" open="">
-            t.`${column.name}` = t.`${column.name}` + #{column.count,jdbcType=INTEGER}
-        </foreach>
-        <where>
-            ${ew.sqlSegment}
-        </where>
-    </update>
-
-    <select id="hasStore" resultType="java.lang.Integer">
-        select store_permission
-        from channel
-        where id = #{accountId,jdbcType=BIGINT} and del_flag = 0
-    </select>
-
     <!-- 渠道商筛选下拉: FIND_IN_SET 的 1002=CHANNEL, 1004=MMT_CHANNEL (AccountEnum.Identity);
          只滤 del_flag 不滤状态, 筛历史单据需覆盖已注销/封禁渠道 -->
     <select id="selectDropdownList" resultType="com.newzkl.platform.base.biz.account.model.dto.ChannelDropdownDTO">

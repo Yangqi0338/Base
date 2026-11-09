@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.account.domain.adapt.api;
 
+import jakarta.validation.constraints.NotNull;
+
 /**
  * 门店
  */
@@ -17,10 +19,12 @@ public interface StoreApi {
     boolean openStore(Long accountId, Long storeType, String storeName, String address);
 
     /**
- * 查渠道商数字门店基础信息
- *
- * @param channelId 渠道商ID
- * @return 门店名称 + LOGO, 未开店返回 null
- */
+     * 查渠道商数字门店基础信息
+     *
+     * @param channelId 渠道商ID
+     * @return 门店名称 + LOGO, 未开店返回 null
+     */
     StoreBriefVO storeBriefByChannelId(Long channelId);
+
+    boolean edit(Long id, Long storeType, String storeName, String storeAddress);
 }

@@ -91,4 +91,14 @@ public class ChannelReq extends BaseReq {
      */
     private String contactsWay;
 
+    /**
+     * 门店类型
+     */
+    private Long storeType;
+
+    /**
+     * 门店地址
+     */
+    private String storeAddress;
+
 }

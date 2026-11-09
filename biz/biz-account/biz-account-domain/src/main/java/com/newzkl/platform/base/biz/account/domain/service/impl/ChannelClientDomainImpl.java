@@ -108,26 +108,15 @@ public class ChannelClientDomainImpl extends IdentityAccountSupport implements C
      * @param channelReq 渠道商修改入参
      */
     private void openStoreOnGrant(ChannelVO current, ChannelReq channelReq) {
-        if (current == null
-                || current.getStorePermission() != CommonEnum.YesOrNo.NO
-                || channelReq.getStorePermission() != CommonEnum.YesOrNo.YES
-                || SecurityUtils.getClient() != AccountEnum.Client.ADMIN) {
+        if (current == null) return;
+        String storeName = StrUtil.blankToDefault(channelReq.getStoreName(), current.getStoreName());
+        if (current.getStorePermission() == CommonEnum.YesOrNo.NO
+                && channelReq.getStorePermission() == CommonEnum.YesOrNo.YES
+                && SecurityUtils.getClient() == AccountEnum.Client.ADMIN) {
+            storeApi.openStore(channelReq.getId(), channelReq.getStoreType(), storeName, channelReq.getStoreAddress());
             return;
         }
-        String storeName = StrUtil.blankToDefault(channelReq.getStoreName(), current.getStoreName());
-        storeApi.openStore(channelReq.getId(), null, storeName, null);
-    }
-
-    @Override
-    public int channelDelete(List<Long> channelIdList) {
-        return channelRepository.channelDelete(channelIdList);
-    }
-
-    @Override
-    public void channelEdit(List<EditColumnVO> editColumnList, Long id) {
-        ChannelQuery query = new ChannelQuery();
-        query.setId(id);
-        channelRepository.channelEdit(editColumnList, query);
+        storeApi.edit(channelReq.getId(), channelReq.getStoreType(), storeName, channelReq.getStoreAddress());
     }
 
     @Override

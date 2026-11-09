@@ -35,14 +35,6 @@ public interface ChannelDAO extends BaseMapper<ChannelDO> {
         return wrapper;
     }
 
-    UpIdRes channelUpId(@Param("accountId") Long accountId);
-
-    void resetUserOrderCount();
-
-    void columnByQuery(@Param("columnList") List<EditColumnVO> columnList, @Param(Constants.WRAPPER) AbstractWrapper<ChannelDO, ?, ?> wrapper);
-
-    Integer hasStore(@Param("accountId") Long accountId);
-
     /**
      * 渠道商下拉行: channel join account, 命中渠道商身份
      *

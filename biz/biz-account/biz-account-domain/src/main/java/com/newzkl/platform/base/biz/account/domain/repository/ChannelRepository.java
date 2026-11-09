@@ -21,8 +21,6 @@ public interface ChannelRepository {
 
     int channelDelete(List<Long> channelIdList);
 
-    void channelEdit(List<EditColumnVO> columnList, ChannelQuery channelQuery);
-
     ChannelVO channel(Long channelId);
 
     Page<ChannelVO> pageList(ChannelQuery channelQuery);

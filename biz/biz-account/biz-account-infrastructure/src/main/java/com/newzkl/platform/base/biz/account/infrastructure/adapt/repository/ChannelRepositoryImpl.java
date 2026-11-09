@@ -48,11 +48,6 @@ public class ChannelRepositoryImpl extends RepositorySupport implements ChannelR
     }
 
     @Override
-    public void channelEdit(List<EditColumnVO> columnList, ChannelQuery query) {
-        channelDAO.columnByQuery(columnList, channelDAO.getLw(query));
-    }
-
-    @Override
     public ChannelVO channel(Long channelId) {
         ChannelDO channelDO = channelDAO.selectById(channelId);
         return TransferUtils.transfer(channelDO, ChannelVO.class);
