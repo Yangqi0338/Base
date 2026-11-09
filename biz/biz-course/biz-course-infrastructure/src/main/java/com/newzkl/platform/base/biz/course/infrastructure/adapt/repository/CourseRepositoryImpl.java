@@ -51,11 +51,6 @@ public class CourseRepositoryImpl extends RepositorySupport implements CourseRep
         return courseDO.getId();
     }
 
-    @Transactional(rollbackFor = Exception.class)
-    public Long saveLearningBase(CourseReq req) {
-        return saveBase(req);
-    }
-
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean saveDetail(CourseDetailReq req) {

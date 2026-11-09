@@ -51,7 +51,8 @@ public class LearningCategoryDomainImpl implements LearningCategoryDomain {
 
     @Override
     public boolean changeCategoryEnable(Long id, boolean enable) {
-        return setCategoryEnabled(id, enable ? CommonEnum.YesOrNo.YES : CommonEnum.YesOrNo.NO);
+        getCategoryById(id);
+        return courseCategoryRepository.updateEnabled(id, enable ? CommonEnum.YesOrNo.YES : CommonEnum.YesOrNo.NO);
     }
 
     @Override
@@ -83,10 +84,5 @@ public class LearningCategoryDomainImpl implements LearningCategoryDomain {
         AccountEnum.Identity identity = SecurityUtils.getIdentity();
         ThrowsException.isNull(identity, BaseErrorCode.NO_AUTH, "当前登录身份无效");
         return identity;
-    }
-
-    private boolean setCategoryEnabled(Long id, CommonEnum.YesOrNo isEnabled) {
-        getCategoryById(id);
-        return courseCategoryRepository.updateEnabled(id, isEnabled);
     }
 }
