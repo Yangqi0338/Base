@@ -1,13 +1,10 @@
 package com.newzkl.platform.base.biz.account.action.controller;
-import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
-import com.newzkl.platform.base.biz.account.application.service.AccountService;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
+import com.newzkl.platform.base.biz.account.application.service.ChannelService;
 import com.newzkl.platform.base.biz.account.domain.service.ChannelClientDomain;
-import com.newzkl.platform.base.biz.account.model.assembler.RegisterAssembler;
 import com.newzkl.platform.base.biz.account.model.dto.ChannelDTO;
-import com.newzkl.platform.base.biz.account.model.req.AdminRegisterIdentityReq;
 import com.newzkl.platform.base.biz.account.model.req.BIOperatorQuery;
-import com.newzkl.platform.base.biz.account.model.req.ChannelRegisterReq;
 import com.newzkl.platform.base.biz.account.model.req.ChannelReq;
 import com.newzkl.platform.base.biz.account.model.res.ChannelDropdownRes;
 import com.newzkl.platform.base.biz.account.model.res.ChannelRes;
@@ -38,48 +35,42 @@ import java.util.List;
 public class ChannelController {
 
     private final ChannelClientDomain channelClientDomain;
-    private final AccountService accountService;
-    private final RegisterAssembler registerAssembler;
+    private final ChannelService channelService;
 
     /**
-     * 渠道商新增
+     * 渠道商保存（新增或修改）
      *
-     * <p>收渠道商专用入参 {@link ChannelRegisterReq}, 端内转 {@link AdminRegisterIdentityReq}:
-     * identity 固定 CHANNEL, 角色由 roleIdList 指定并在注册链绑定。渠道商业务字段 (公司信息/联系人等)
-     * 由注册链按昵称兜底, 其余走 {@link #channelEdit} 补充。</p>
+     * <p>根据 id 是否为空判断新增还是修改。鉴权逻辑：</p>
+     * <ul>
+     *   <li>新增：仅 ADMIN 可新增</li>
+     *   <li>修改：ADMIN 必须显式传 ID；CHANNEL/MMT_CHANNEL 强制使用当前登录账号 ID</li>
+     * </ul>
      *
-     * @param req 渠道商注册请求
-     * @return 新建账号 ID
-     */
-    @RoleLimit(client = AccountEnum.Client.ADMIN)
-    @PostMapping("/create")
-    @FuncPermission("新建渠道商")
-    public PlatformResult<Long> create(@RequestBody @Validated ChannelRegisterReq req) {
-        log.info("新增渠道商");
-        AdminRegisterIdentityReq registerReq = registerAssembler.channelReq2AdminReq(req);
-        registerReq.setIdentity(AccountEnum.Identity.CHANNEL);
-        return PlatformResult.success(accountService.identityCreate(registerReq));
-    }
-
-    /**
-     * 渠道商修改
-     *
-     * <p>保留旧鉴权语义: 平台端必须显式传 ID; 渠道商端强制改写为当前登录账号; 其余角色抛参数异常。</p>
-     *
-     * @param req 渠道商修改请求
-     * @return 空结果
+     * @param req 渠道商保存请求
+     * @return 账号 ID
      */
     @RoleLimit(client = {AccountEnum.Client.ADMIN, AccountEnum.Client.CHANNEL, AccountEnum.Client.MMT_CHANNEL})
-    @PostMapping("/channelEdit")
-    @FuncPermission("渠道商修改")
-    public PlatformResult<Void> channelEdit(@Validated @RequestBody ChannelReq req) {
-        if (AccountEnum.Client.ADMIN == SecurityUtils.getClient()) {
-            CommonUtil.validate(req, ChannelReq::getId);
-        } else if (AccountEnum.Identity.CHANNEL == SecurityUtils.getIdentity()) {
-            req.setId(SecurityUtils.getAccountId());
+    @PostMapping("/save")
+    @FuncPermission("渠道商保存")
+    public PlatformResult<Long> save(@RequestBody @Validated ChannelReq req) {
+        // 新增模式：仅 ADMIN 可新增
+        if (req.getId() == null) {
+            if (AccountEnum.Client.ADMIN != SecurityUtils.getClient()) {
+                throw new IllegalArgumentException("仅平台管理员可新增渠道商");
+            }
+            log.info("新增渠道商");
+        } else {
+            // 修改模式：鉴权逻辑
+            log.info("修改渠道商，id: {}", req.getId());
+            if (AccountEnum.Client.ADMIN == SecurityUtils.getClient()) {
+                CommonUtil.validate(req, ChannelReq::getId);
+            } else if (AccountEnum.Identity.CHANNEL == SecurityUtils.getIdentity()) {
+                req.setId(SecurityUtils.getAccountId());
+            }
         }
-        channelClientDomain.channelEdit(req);
-        return PlatformResult.success();
+
+        Long accountId = channelService.channelSave(req);
+        return PlatformResult.success(accountId);
     }
 
     public static void main(String[] args) {

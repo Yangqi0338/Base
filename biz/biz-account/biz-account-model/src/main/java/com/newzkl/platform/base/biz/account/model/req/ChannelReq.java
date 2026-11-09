@@ -4,34 +4,29 @@ import com.newzkl.platform.base.common.ddd.model.req.BaseReq;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
+import jakarta.validation.constraints.NotEmpty;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.util.List;
+
 /**
- * 渠道商
+ * 渠道商保存请求（兼容新增和修改）
+ *
+ * <p>id 为 null 时为新增，id 有值时为修改。
+ * 新增时需要 phone、nickname、roleIdList；修改时这些字段可选。</p>
  *
  * @author fang
+ * @author KC
  */
 @EqualsAndHashCode(callSuper = true)
 @Data
-public class ChannelReq extends BaseReq {
-    /**
-     * 登录名称(手机号) (查询)
-     */
-    private String username;
-    /**
-     * 状态
-     */
-    private ChannelEnum.State state;
+public class ChannelReq extends ChannelRegisterReq {
     /**
      * 渠道商名称 (查询)
      * @ext 渠道名称
      */
     private String name;
-    /**
-     * 头像
-     */
-    private String headImg;
     /**
      * 审批状态
      */

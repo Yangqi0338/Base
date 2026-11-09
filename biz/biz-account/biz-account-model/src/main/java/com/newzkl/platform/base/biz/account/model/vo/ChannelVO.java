@@ -120,10 +120,6 @@ public class ChannelVO extends BaseRes {
      */
     private String realName;
     /**
-     * 联表:角色ID集合
-     */
-    private String roleIdList;
-    /**
      * 联表:数字门店地址
      */
     private String storeUrl;
