@@ -12,6 +12,7 @@ import com.newzkl.platform.base.biz.ai.model.model.AiModelDTO;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelQuery;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneQuery;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
@@ -30,16 +31,11 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class AiModelRepositoryImpl extends RepositorySupport implements AiModelRepository {
 
-    private static final int RUNNING = 1;
-    private static final int ENABLED = 1;
-
     private final AiModelDAO modelDAO;
     private final AiModelSceneDAO sceneDAO;
 
     @Override
     public Page<AiModelDTO> page(AiModelQuery query) {
-        // 分页默认按主键倒序, 原 getLw 内固定排序改由查询对象标记表达
-        query.setOrderByIdDesc(true);
         Page<AiModelDO> page = modelDAO.selectPage(RepositorySupport.page(query), modelDAO.getLw(query));
         Page<AiModelDTO> result = TransferUtils.transferPage(page, AiModelDTO.class);
         result.getRecords().forEach(this::fillScenes);
@@ -52,7 +48,7 @@ public class AiModelRepositoryImpl extends RepositorySupport implements AiModelR
         if (entity == null) {
             return Optional.empty();
         }
-        AiModelDTO dto = toDTO(entity);
+        AiModelDTO dto = TransferUtils.transfer(entity, AiModelDTO.class);
         fillScenes(dto);
         return Optional.of(dto);
     }
@@ -65,7 +61,7 @@ public class AiModelRepositoryImpl extends RepositorySupport implements AiModelR
         if (entity == null) {
             return Optional.empty();
         }
-        AiModelDTO dto = toDTO(entity);
+        AiModelDTO dto = TransferUtils.transfer(entity, AiModelDTO.class);
         fillScenes(dto);
         return Optional.of(dto);
     }
@@ -73,14 +69,14 @@ public class AiModelRepositoryImpl extends RepositorySupport implements AiModelR
     @Override
     public Optional<AiModelSceneDTO> findEnabledScene(Long modelId, AiEnum.ModelSceneCode sceneCode) {
         AiModelDO model = modelDAO.selectById(modelId);
-        if (model == null || !AiEnum.ModelType.valueOf(model.getModelType()).equals(sceneCode.getModelType())
-                || model.getStatus() != RUNNING) {
+        if (model == null || model.getModelType() != sceneCode.getModelType()
+                || model.getStatus() != AiEnum.ModelStatus.RUNNING) {
             return Optional.empty();
         }
         AiModelSceneQuery query = new AiModelSceneQuery();
         query.setModelId(modelId);
         query.setSceneCode(sceneCode.name());
-        query.setEnabled(ENABLED);
+        query.setEnabled(CommonEnum.YesOrNo.YES);
         AiModelSceneDO entity = getOne(sceneDAO, sceneDAO.getLw(query));
         return Optional.ofNullable(toSceneDTO(entity));
     }
@@ -97,28 +93,26 @@ public class AiModelRepositoryImpl extends RepositorySupport implements AiModelR
     @Override
     public int countRunningByType(AiEnum.ModelType type) {
         BaseLambdaQueryWrapper<AiModelDO> wrapper = new BaseLambdaQueryWrapper<>(AiModelDO.class);
-        wrapper.eq(AiModelDO::getModelType, type.name());
-        wrapper.eq(AiModelDO::getStatus, RUNNING);
+        wrapper.eq(AiModelDO::getModelType, type);
+        wrapper.eq(AiModelDO::getStatus, AiEnum.ModelStatus.RUNNING);
         return Math.toIntExact(modelDAO.selectCount(wrapper));
     }
 
     @Override
-    public List<AiModelDTO> listByIds(Collection<Long> ids) {
+    public List<AiModelDTO> listByIds(List<Long> ids) {
         if (ids == null || ids.isEmpty()) {
             return List.of();
         }
         AiModelQuery query = new AiModelQuery();
-        query.setIdList(new ArrayList<>(ids));
-        return modelDAO.selectList(modelDAO.getLw(query)).stream()
-                .map(this::toDTO)
-                .toList();
+        query.setIdList(ids);
+        return TransferUtils.transfers(modelDAO.selectList(modelDAO.getLw(query)), AiModelDTO.class);
     }
 
     @Override
     public Long save(AiModelDTO model) {
         AiModelDO entity = TransferUtils.transfer(model, AiModelDO::new);
-        entity.setModelType(model.getModelType().name());
-        entity.setStatus(RUNNING);
+        entity.setModelType(model.getModelType());
+        entity.setStatus(AiEnum.ModelStatus.RUNNING);
         if (entity.getId() == null) {
             modelDAO.insert(entity);
         } else {
@@ -146,15 +140,13 @@ public class AiModelRepositoryImpl extends RepositorySupport implements AiModelR
     private void fillScenes(AiModelDTO model) {
         AiModelSceneQuery query = new AiModelSceneQuery();
         query.setModelId(model.getId());
-        query.setOrderByIdAsc(true);
+        query.addSortField(AiModelSceneQuery.SortField.DEFAULT);
         List<AiModelSceneDO> scenes = sceneDAO.selectList(sceneDAO.getLw(query));
         model.setScenes(scenes.stream().map(this::toSceneDTO).toList());
     }
 
     private AiModelDTO toDTO(AiModelDO entity) {
-        AiModelDTO dto = TransferUtils.transfer(entity, AiModelDTO.class);
-        dto.setModelType(AiEnum.ModelType.valueOf(entity.getModelType()));
-        return dto;
+        return TransferUtils.transfer(entity, AiModelDTO.class);
     }
 
     private AiModelSceneDTO toSceneDTO(AiModelSceneDO entity) {

@@ -9,6 +9,7 @@ import com.newzkl.platform.base.biz.ai.model.model.AiModelConfigRes;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelDTO;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
+import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -57,13 +58,12 @@ public class AiModelConfigApiImpl implements AiModelConfigApi {
     }
 
     @Override
-    public Map<Long, String> modelNames(Collection<Long> ids) {
+    public Map<Long, String> modelNames(List<Long> ids) {
         if (ids == null || ids.isEmpty()) {
             return Map.of();
         }
         return repository.listByIds(ids).stream()
-                .filter(dto -> dto.getId() != null && dto.getModelName() != null)
-                .collect(Collectors.toMap(AiModelDTO::getId, AiModelDTO::getModelName, (left, right) -> left));
+                .collect(CommonUtil.toMap(AiModelDTO::getId, AiModelDTO::getModelName));
     }
 
     @Override

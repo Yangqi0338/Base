@@ -74,7 +74,7 @@ public interface AiModelRepository {
      * @param ids 模型 ID 集合
      * @return 命中的模型列表, 空集合直接返回空列表
      */
-    List<AiModelDTO> listByIds(Collection<Long> ids);
+    List<AiModelDTO> listByIds(List<Long> ids);
 
     /**
      * 保存模型及场景配置

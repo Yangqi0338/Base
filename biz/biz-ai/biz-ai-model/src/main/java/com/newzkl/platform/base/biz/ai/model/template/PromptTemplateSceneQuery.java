@@ -4,7 +4,9 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
 
 
-
+
+
+
 import lombok.Getter;
 import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
@@ -34,13 +36,6 @@ public class PromptTemplateSceneQuery extends QuerySupport {
     private String sceneCode;
 
     /**
-     * 是否按主键升序
-     * @ext 仅回填模板场景编码列表时置为 true; 为空时不追加排序
-     */
-    @JsonIgnore
-    private Boolean orderByIdAsc;
-
-    /**
      * 排序字段
      */
     @AllArgsConstructor
@@ -49,7 +44,7 @@ public class PromptTemplateSceneQuery extends QuerySupport {
         /**
          * 排序项
          */
-        ID_ASC(1, "id", "ASC"),
+        DEFAULT(-1, "id", "DESC"),
         ;
 
         /**

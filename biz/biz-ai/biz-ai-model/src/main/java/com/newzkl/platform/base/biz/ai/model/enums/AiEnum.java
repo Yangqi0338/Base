@@ -99,13 +99,19 @@ public class AiEnum {
      */
     @Getter
     @AllArgsConstructor
-    public enum ModelType {
+    public enum ModelType implements IEnum<String> {
 
         /** 生图 */
-        IMAGE("生图"),
+        IMAGE("IMAGE","生图"),
         /** 生视频 */
-        VIDEO("生视频");
+        VIDEO("VIDEO","生视频");
 
+        /**
+         * 类型展示名
+         */
+        @EnumValue
+        @JsonValue
+        private final String code;
         /**
          * 类型展示名
          */
@@ -117,7 +123,7 @@ public class AiEnum {
      */
     @Getter
     @AllArgsConstructor
-    public enum ModelStatus {
+    public enum ModelStatus implements IEnum<Integer> {
 
         /** 运行中 */
         RUNNING(1, "运行中");
@@ -125,6 +131,8 @@ public class AiEnum {
         /**
          * 状态码
          */
+        @EnumValue
+        @JsonValue
         private final Integer code;
 
         /**
@@ -226,14 +234,20 @@ public class AiEnum {
      */
     @Getter
     @AllArgsConstructor
-    public enum TaskBizType {
+    public enum TaskBizType implements IEnum<String> {
 
         /** 生图 */
-        IMAGE("生图"),
+        IMAGE("IMAGE","生图"),
         /** 生视频 */
-        VIDEO("生视频"),
+        VIDEO("VIDEO","生视频"),
         ;
 
+        /**
+         * 状态码
+         */
+        @EnumValue
+        @JsonValue
+        private final String code;
         /**
          * 类型展示名
          */

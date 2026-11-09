@@ -14,13 +14,6 @@ public interface PromptTemplateSceneDAO extends BaseMapper<PromptTemplateSceneDO
 
     /**
      * 构建模板场景关联查询条件
-     *
-     * <p>原 {@code getLwBySceneCode}、{@code getLwByTemplateId} 与
-     * {@code getLwByTemplateIdOrderById} 的条件已并入 {@link PromptTemplateSceneQuery}:
-     * 模板主键、场景编码为空时不追加条件; 主键升序由
-     * {@link PromptTemplateSceneQuery#getOrderByIdAsc()} 显式开启,
-     * 关联删除与按模板查询维持原无排序语义。</p>
-     *
      * @param query 查询条件
      * @return 查询条件, 恒非 null
      */
@@ -28,9 +21,6 @@ public interface PromptTemplateSceneDAO extends BaseMapper<PromptTemplateSceneDO
         BaseLambdaQueryWrapper<PromptTemplateSceneDO> wrapper = new BaseLambdaQueryWrapper<>(PromptTemplateSceneDO.class);
         wrapper.notEmptyEq(PromptTemplateSceneDO::getTemplateId, query.getTemplateId());
         wrapper.notEmptyEq(PromptTemplateSceneDO::getSceneCode, query.getSceneCode());
-        if (Boolean.TRUE.equals(query.getOrderByIdAsc())) {
-            query.initSortField("1", false);
-        }
         wrapper.orderBy(query);
         return wrapper;
     }

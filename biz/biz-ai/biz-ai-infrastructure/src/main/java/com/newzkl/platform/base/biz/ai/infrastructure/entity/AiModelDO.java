@@ -51,21 +51,19 @@ public class AiModelDO extends BaseDO {
 
     /**
      * 模型能力类型
-     *
-     * @see AiEnum.ModelType
+     * @ext 取 AiModelType 枚举名
      */
-    @ColumnNotNull(true)
+    @ColumnNotNull
     @ColumnType(length = 32)
-    private String modelType;
+    private AiEnum.ModelType modelType;
 
     /**
      * 模型运行状态
-     *
-     * @see AiEnum.ModelStatus
+     * @ext 取 AiModelStatus 状态码
      */
     @ColumnNotNull(true)
     @ColumnType(value = MysqlTypeConstant.TINYINT)
-    private Integer status;
+    private AiEnum.ModelStatus status;
 
     /**
      * 模型图标

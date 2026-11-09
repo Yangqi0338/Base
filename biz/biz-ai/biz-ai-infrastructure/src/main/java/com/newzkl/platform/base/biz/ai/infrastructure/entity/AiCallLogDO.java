@@ -43,7 +43,7 @@ public class AiCallLogDO extends BaseDO {
     private String agentType;
 
     /**
-     * 会话 ID
+     * 会话 ID+
      * @ext 会话为内存态, 服务重启后失效更换
      */
     private String sessionId;

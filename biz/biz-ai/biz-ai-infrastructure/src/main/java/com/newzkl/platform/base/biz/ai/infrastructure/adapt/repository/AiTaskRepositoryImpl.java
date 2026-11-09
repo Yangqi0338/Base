@@ -142,7 +142,7 @@ public class AiTaskRepositoryImpl extends RepositorySupport implements AiTaskRep
         AiTaskQuery query = new AiTaskQuery();
         query.setBizType(bizType);
         query.setStatuses(List.copyOf(statuses));
-        query.setOrderByIdAsc(true);
+        query.addSortField(AiTaskQuery.SortField.DEFAULT);
         // searchCount=false: 轮询只取数据不要总数, 避免多一次 count
         Page<AiTaskDO> doPage = dao.selectPage(new Page<>(1, limit, false), dao.getLw(query));
         return doPage.getRecords().stream().map(AiTaskRepositoryImpl::toDTO).toList();
@@ -152,8 +152,6 @@ public class AiTaskRepositoryImpl extends RepositorySupport implements AiTaskRep
     public Page<AiTaskDTO> page(AiEnum.TaskBizType bizType, Long accountId, AiTaskQuery query) {
         query.setAccountId(accountId);
         query.setBizType(bizType);
-        // 分页固定按主键倒序, 原 getLw 内排序改由查询对象标记表达
-        query.setOrderByIdDesc(true);
         Page<AiTaskDO> doPage = dao.selectPage(RepositorySupport.page(query), dao.getLw(query));
         Page<AiTaskDTO> dtoPage = new Page<>(doPage.getCurrent(), doPage.getSize(), doPage.getTotal());
         dtoPage.setRecords(doPage.getRecords().stream().map(AiTaskRepositoryImpl::toDTO).toList());
@@ -199,7 +197,7 @@ public class AiTaskRepositoryImpl extends RepositorySupport implements AiTaskRep
         query.setBizType(AiEnum.TaskBizType.VIDEO);
         query.setStatuses(List.copyOf(scanQuery.getStatuses()));
         query.setNextActionDueTime(scanQuery.getDueTime());
-        query.setOrderByNextActionAtAsc(true);
+        query.addSortField(AiTaskQuery.SortField.NEXT_ACTION);
         return query;
     }
 

@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.infrastructure.dao;
 
+import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.newzkl.platform.base.biz.ai.infrastructure.entity.PromptTemplateDO;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateQuery;
@@ -18,9 +19,6 @@ public interface PromptTemplateDAO extends BaseMapper<PromptTemplateDO> {
     /**
      * 构建提示词模板查询条件
      *
-     * <p>场景过滤命中的模板 ID 由 {@link PromptTemplateQuery#getTemplateIds()} 承载,
-     * null 表示不按场景过滤。</p>
-     *
      * @param query 查询参数
      * @return 查询条件, 恒非 null
      */
@@ -29,11 +27,11 @@ public interface PromptTemplateDAO extends BaseMapper<PromptTemplateDO> {
         // 链式经过 MP 的 eq 后会退化为 LambdaQueryWrapper, 扩展方法须写在前面
         wrapper.notEmptyEq(PromptTemplateDO::getType, query.getType())
                 .notEmptyLike(PromptTemplateDO::getName, query.getName())
-                .eq(query.getStatus() != null, PromptTemplateDO::getStatus, query.getStatus());
-        Collection<Long> ids = query.getTemplateIds();
-        if (ids != null) {
-            wrapper.in(PromptTemplateDO::getId, ids.isEmpty() ? List.of(-1L) : ids);
+                .notEmptyEq(PromptTemplateDO::getStatus, query.getStatus());
+        if (CollUtil.isEmpty(query.getIdList())) {
+            query.setId(-1L);
         }
+        wrapper.in(PromptTemplateDO::getId, query.getIdList());
         wrapper.orderBy(query);
         return wrapper;
     }

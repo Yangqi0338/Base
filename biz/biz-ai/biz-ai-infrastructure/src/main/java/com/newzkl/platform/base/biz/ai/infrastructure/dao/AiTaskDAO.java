@@ -31,29 +31,15 @@ public interface AiTaskDAO extends BaseMapper<AiTaskDO> {
         BaseLambdaQueryWrapper<AiTaskDO> wrapper = new BaseLambdaQueryWrapper<>(AiTaskDO.class);
         // Base 扩展方法必须写在继承方法之前: 链式经过 eq/in 后会退化为 LambdaQueryWrapper, 再调 notEmptyEq 会编译不过
         wrapper.notEmptyEq(AiTaskDO::getScene, query.getScene());
-        wrapper.eq(query.getAccountId() != null, AiTaskDO::getAccountId, query.getAccountId());
-        wrapper.eq(query.getBizType() != null, AiTaskDO::getBizType,
-                query.getBizType() == null ? null : query.getBizType().name());
-        wrapper.eq(query.getStatus() != null, AiTaskDO::getStatus,
-                query.getStatus() == null ? null : query.getStatus().getCode());
+        wrapper.notEmptyEq(AiTaskDO::getAccountId, query.getAccountId());
+        wrapper.notEmptyEq(AiTaskDO::getBizType, query.getBizType());
         wrapper.notEmptyEq(AiTaskDO::getTaskNo, query.getTaskNo());
         wrapper.notEmptyEq(AiTaskDO::getIdempotentKey, query.getIdempotentKey());
-        wrapper.eq(query.getVideoVersion() != null, AiTaskDO::getVideoVersion, query.getVideoVersion());
-        if (query.getStatuses() != null && !query.getStatuses().isEmpty()) {
-            wrapper.in(AiTaskDO::getStatus, query.getStatuses().stream().map(AiEnum.TaskStatus::getCode).toList());
-        }
+        wrapper.notEmptyEq(AiTaskDO::getVideoVersion, query.getVideoVersion());
+        wrapper.notEmptyIn(AiTaskDO::getStatus, query.getStatuses());
         if (query.getNextActionDueTime() != null) {
             wrapper.and(condition -> condition.isNull(AiTaskDO::getNextActionAt)
                     .or().le(AiTaskDO::getNextActionAt, query.getNextActionDueTime()));
-        }
-        if (Boolean.TRUE.equals(query.getOrderByNextActionAtAsc())) {
-            query.initSortField("2", false);
-        }
-        if (Boolean.TRUE.equals(query.getOrderByIdAsc())) {
-            query.initSortField("1", false);
-        }
-        if (Boolean.TRUE.equals(query.getOrderByIdDesc())) {
-            query.initSortField("3", true);
         }
         wrapper.orderBy(query);
         return wrapper;

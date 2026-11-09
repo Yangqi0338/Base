@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.ai.model.task;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
+import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
 import com.newzkl.platform.base.common.ddd.model.query.PageQuery;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Size;
@@ -24,7 +25,7 @@ import java.util.List;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class AiTaskQuery extends PageQuery {
+public class AiTaskQuery extends BizPageQuery {
 
     /**
      * 业务类型
@@ -33,23 +34,11 @@ public class AiTaskQuery extends PageQuery {
     private AiEnum.TaskBizType bizType;
 
     /**
-     * 任务状态
-     */
-    private AiEnum.TaskStatus status;
-
-    /**
      * 场景代码
      * @ext 生图取场景枚举名
      */
     @Size(max = 32)
     private String scene;
-
-    /**
-     * 账号 ID
-     * @ext 为空时不追加条件
-     */
-    @JsonIgnore
-    private Long accountId;
 
     /**
      * 本平台任务号
@@ -71,36 +60,17 @@ public class AiTaskQuery extends PageQuery {
 
     /**
      * 任务状态集合
-     * @ext 为空时不追加条件; 单状态查询用 {@link #status}
      */
     private List<AiEnum.TaskStatus> statuses;
+    public void setStatus(AiEnum.TaskStatus status){
+        this.statuses = doWrapperList(this.statuses, status);
+    }
 
     /**
      * 下次处理时间到期上限
      * @ext 为空时不追加条件
      */
     private LocalDateTime nextActionDueTime;
-
-    /**
-     * 是否按主键倒序
-     * @ext 仅创作记录分页置为 true; 为空时不追加排序
-     */
-    @JsonIgnore
-    private Boolean orderByIdDesc;
-
-    /**
-     * 是否按主键升序
-     * @ext 仅未完成任务捡取置为 true; 为空时不追加排序
-     */
-    @JsonIgnore
-    private Boolean orderByIdAsc;
-
-    /**
-     * 是否按下次处理时间升序
-     * @ext 仅视频到期扫描置为 true; 为空时不追加排序
-     */
-    @JsonIgnore
-    private Boolean orderByNextActionAtAsc;
 
     @AssertTrue(message = "每页最多查询100条，且必须分页")
     public boolean isBoundedPage() {
@@ -116,15 +86,11 @@ public class AiTaskQuery extends PageQuery {
         /**
          * 排序项
          */
-        ID_ASC(1, "id", "ASC"),
+        DEFAULT(-1, "id", "DESC"),
         /**
          * 排序项
          */
-        NEXT_ACTION_ASC(2, "next_action_at", "ASC"),
-        /**
-         * 排序项
-         */
-        ID_DESC(3, "id", "DESC"),
+        NEXT_ACTION(1, "next_action_at", "DESC"),
         ;
 
         /**

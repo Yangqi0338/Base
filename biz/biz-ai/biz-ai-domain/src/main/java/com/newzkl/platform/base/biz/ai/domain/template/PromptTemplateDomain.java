@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.domain.template;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import cn.hutool.core.util.StrUtil;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
@@ -108,7 +109,7 @@ public class PromptTemplateDomain {
      * @param req 模板主键
      */
     public void enable(PromptTemplateStatusReq req) {
-        repository.updateStatus(req.getId(), 1);
+        repository.updateStatus(req.getId(), CommonEnum.YesOrNo.YES);
     }
 
     /**
@@ -117,7 +118,7 @@ public class PromptTemplateDomain {
      * @param req 模板主键
      */
     public void disable(PromptTemplateStatusReq req) {
-        repository.updateStatus(req.getId(), 0);
+        repository.updateStatus(req.getId(), CommonEnum.YesOrNo.NO);
     }
 
     /**

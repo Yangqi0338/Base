@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.domain.creation;
 
+import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.util.StrUtil;
@@ -111,8 +112,7 @@ public class AiCreationDomain {
         if (tasks == null || tasks.isEmpty()) {
             return List.of();
         }
-        Set<Long> modelIds = tasks.stream().map(AiTaskDTO::getModelId).filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+        List<Long> modelIds = CollUtil.map(tasks, AiTaskDTO::getModelId, true);
         Map<Long, String> modelNames = modelConfigApi.modelNames(modelIds);
         Set<String> uploadedNos = uploadedTaskNos(accountId, tasks);
         return tasks.stream().map(task -> toRes(task, modelNames.get(task.getModelId()), uploadedNos)).toList();

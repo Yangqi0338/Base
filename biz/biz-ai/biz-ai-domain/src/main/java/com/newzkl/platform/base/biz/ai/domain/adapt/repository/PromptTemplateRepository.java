@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.ai.domain.adapt.repository;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateDTO;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateQuery;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 
 import java.util.Collection;
 import java.util.List;
@@ -44,7 +45,7 @@ public interface PromptTemplateRepository {
      * @param id     模板主键
      * @param status 状态
      */
-    void updateStatus(Long id, int status);
+    void updateStatus(Long id, CommonEnum.YesOrNo status);
 
     /**
      * 按主键删除模板

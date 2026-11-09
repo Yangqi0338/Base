@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.ai.infrastructure.entity;
 
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -64,7 +65,7 @@ public class PromptTemplateDO extends BaseDO {
     @ColumnNotNull(true)
     @ColumnDefault("0")
     @ColumnType(value = MysqlTypeConstant.TINYINT)
-    private Integer status;
+    private CommonEnum.YesOrNo status;
 
     /**
      * 排序值

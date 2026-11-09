@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.ai.model.template;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
 import com.newzkl.platform.base.common.ddd.model.query.PageQuery;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.AssertTrue;
@@ -7,20 +9,23 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import lombok.Data;
+import lombok.Data;
+
+
 import lombok.Getter;
 import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
 
 import java.util.Collection;
-
+
+
 import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
 /**
  * 平台提示词模板分页查询条件
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class PromptTemplateQuery extends PageQuery {
+public class PromptTemplateQuery extends BizPageQuery {
 
     /**
      * 模板类型
@@ -45,15 +50,7 @@ public class PromptTemplateQuery extends PageQuery {
     /**
      * 启用状态
      */
-    @Min(0)
-    @Max(1)
-    private Integer status;
-
-    /**
-     * 场景过滤命中的模板 ID 集合（内部字段，不参与接口绑定）
-     */
-    @JsonIgnore
-    private Collection<Long> templateIds;
+    private CommonEnum.YesOrNo status;
 
     @AssertTrue(message = "每页最多查询100条，且必须分页")
     public boolean isBoundedPage() {
@@ -69,7 +66,7 @@ public class PromptTemplateQuery extends PageQuery {
         /**
          * 默认排序
          */
-        DEFAULT(-1, "sort,id", "ASC");
+        DEFAULT(-1, "sort,id", "DESC");
 
         /**
          * 排序编码

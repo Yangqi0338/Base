@@ -42,7 +42,7 @@ public interface AiModelConfigApi {
      * @param ids 模型 ID 集合
      * @return 模型 ID 到名称的映射, 空入参返回空映射
      */
-    Map<Long, String> modelNames(Collection<Long> ids);
+    Map<Long, String> modelNames(List<Long> ids);
 
     /**
      * 取生图场景配置, 模型与场景均需可用
