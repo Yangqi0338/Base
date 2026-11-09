@@ -43,7 +43,7 @@ public class AiTaskCallLogDO extends BaseDO {
 
     /**
      * 业务类型
-     * @ext 取 AiTaskBizType 枚举名
+     * @ext 取 AiEnum.TaskBizType 枚举名
      */
     @ColumnNotNull(true)
     @ColumnType(length = 32)

@@ -30,5 +30,5 @@ public interface AiImageProviderApi {
      * @param providerTaskId 供应商任务号
      * @return 查询结果
      */
-    AiImageDrawResult query(AiEnum.ImageScene scene, Long providerTaskId);
+    AiImageDrawResult query(AiEnum.ModelSceneCode scene, Long providerTaskId);
 }

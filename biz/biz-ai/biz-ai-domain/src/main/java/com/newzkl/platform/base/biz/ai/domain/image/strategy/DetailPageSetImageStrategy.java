@@ -17,13 +17,13 @@ import org.springframework.stereotype.Component;
 public class DetailPageSetImageStrategy implements AiImageSceneStrategy {
 
     @Override
-    public AiEnum.ImageScene scene() {
-        return AiEnum.ImageScene.DETAIL_PAGE_SET;
+    public AiEnum.ModelSceneCode scene() {
+        return AiEnum.ModelSceneCode.DETAIL_PAGE_SET;
     }
 
     @Override
     public AiImageDrawCommand build(AiImageDrawRequest req) {
-        return new AiImageDrawCommand(req.getModelId(), AiEnum.ImageScene.DETAIL_PAGE_SET,
+        return new AiImageDrawCommand(req.getModelId(), AiEnum.ModelSceneCode.DETAIL_PAGE_SET,
                 req.getImageUrls(), StrUtil.emptyToNull(req.getUserPrompt()), 5,
                 null, null, null, null);
     }

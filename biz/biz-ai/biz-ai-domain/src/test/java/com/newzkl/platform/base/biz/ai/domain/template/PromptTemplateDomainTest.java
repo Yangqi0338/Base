@@ -8,6 +8,7 @@ import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateQuery;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateRecommendQuery;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateRes;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateStatusReq;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -110,8 +111,8 @@ class PromptTemplateDomainTest {
         domain.disable(req);
         domain.delete(req);
 
-        verify(repository).updateStatus(42L, 1);
-        verify(repository).updateStatus(42L, 0);
+        verify(repository).updateStatus(42L, CommonEnum.YesOrNo.YES);
+        verify(repository).updateStatus(42L, CommonEnum.YesOrNo.NO);
         verify(repository).deleteById(42L);
         verify(repository).deleteScenesByTemplateId(42L);
     }

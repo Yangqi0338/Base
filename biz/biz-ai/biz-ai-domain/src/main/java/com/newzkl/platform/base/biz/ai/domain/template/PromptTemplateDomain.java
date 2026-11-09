@@ -79,7 +79,7 @@ public class PromptTemplateDomain {
      */
     public Page<PromptTemplateRes> page(PromptTemplateQuery query) {
         if (StrUtil.isNotBlank(query.getSceneCode())) {
-            query.setTemplateIds(repository.findTemplateIdsBySceneCode(query.getSceneCode()));
+            query.setIdList(repository.findTemplateIdsBySceneCode(query.getSceneCode()));
         }
         Page<PromptTemplateDTO> dtoPage = repository.page(query);
         fillSceneCodes(dtoPage.getRecords());

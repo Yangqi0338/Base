@@ -82,6 +82,7 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
                     ossUrls, command.getRatio(), command.getUserInput());
             case DETAIL_PAGE_SET -> productimgImageClient.submitDetailPageSet(
                     ossUrls.get(0), command.getUserPrompt());
+            case VIDEO_GENERATE -> throw new IllegalStateException("生图通道不支持视频场景");
         };
         return new AiImageSubmitResult(genId, null);
     }
@@ -110,7 +111,7 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
      * @return 查询结果
      */
     @Override
-    public AiImageDrawResult query(AiEnum.ImageScene scene, Long providerTaskId) {
+    public AiImageDrawResult query(AiEnum.ModelSceneCode scene, Long providerTaskId) {
         ProductimgImageRes.QueryResponse response = productimgImageClient.query(providerTaskId);
         AiEnum.ImageDrawStatus status = mapStatus(response.getGenStatus());
         String errorMsg = status == AiEnum.ImageDrawStatus.FAILED ? failReason(response) : null;
@@ -162,7 +163,7 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
      * @param response 查询响应
      * @return 出图地址列表, 执行中无出图返回空列表
      */
-    private List<String> imageUrls(AiEnum.ImageScene scene, ProductimgImageRes.QueryResponse response) {
+    private List<String> imageUrls(AiEnum.ModelSceneCode scene, ProductimgImageRes.QueryResponse response) {
         ProductimgImageRes.QueryData data = response.getData();
         if (data == null) {
             return List.of();
@@ -172,6 +173,7 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
             case SCENE -> data.getImgs() == null ? List.of() : data.getImgs();
             case MAIN_IMAGE_SET -> data.getOutputImages() == null ? List.of() : data.getOutputImages();
             case DETAIL_PAGE_SET -> detailPageUrls(data);
+            case VIDEO_GENERATE -> throw new IllegalStateException("生图通道不支持视频场景");
         };
     }
 

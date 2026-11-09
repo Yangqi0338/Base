@@ -16,7 +16,7 @@ public interface AiImageSceneStrategy {
      *
      * @return 场景
      */
-    AiEnum.ImageScene scene();
+    AiEnum.ModelSceneCode scene();
 
     /**
      * 装配绘制指令

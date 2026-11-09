@@ -19,15 +19,15 @@ import org.springframework.stereotype.Component;
 public class WhiteBackgroundImageStrategy implements AiImageSceneStrategy {
 
     @Override
-    public AiEnum.ImageScene scene() {
-        return AiEnum.ImageScene.WHITE_BG;
+    public AiEnum.ModelSceneCode scene() {
+        return AiEnum.ModelSceneCode.WHITE_BG;
     }
 
     @Override
     public AiImageDrawCommand build(AiImageDrawRequest req) {
         AiImageBackgroundSpec background = req.getBackground();
         ThrowsException.isTrue(background == null, BaseErrorCode.PARAM.getCode(), "白底图参数缺失");
-        return new AiImageDrawCommand(req.getModelId(), AiEnum.ImageScene.WHITE_BG,
+        return new AiImageDrawCommand(req.getModelId(), AiEnum.ModelSceneCode.WHITE_BG,
                 req.getImageUrls(), null, 1,
                 req.getRatio(), null, null,
                 new AiImageBackgroundSpec(background.getPrompt()));
