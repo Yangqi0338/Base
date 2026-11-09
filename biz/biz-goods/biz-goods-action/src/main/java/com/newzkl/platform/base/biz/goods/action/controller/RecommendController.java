@@ -47,12 +47,9 @@ public class RecommendController {
     @RoleLimit({AccountEnum.Identity.MMT_CHANNEL})
     public PlatformResult<Void> recommendSave(@Validated @RequestBody RecommendCmd.SaveCommand command) {
         List<RecommendGoodsDTO> goodsList = command.getGoodsList().stream()
-                .map(goods -> RecommendGoodsDTO.builder()
-                        .channelId(goods.getChannelId())
-                        .storeId(goods.getStoreId())
-                        .spuId(goods.getSpuId())
-                        .goodId(goods.getGoodId())
-                        .build())
+                .map(goods -> new RecommendGoodsDTO(null,
+                        goods.getChannelId(), goods.getStoreId(), null, goods.getSpuId(),
+                        goods.getGoodsId(), null))
                 .toList();
         recommendDomain.recommendSave(SecurityUtils.getAccountId(), command.getType(), goodsList);
         return PlatformResult.success();
@@ -82,7 +79,7 @@ public class RecommendController {
      */
     @PostMapping("recommendList")
     @FuncPermission("推荐位查询")
-    @RoleLimit({AccountEnum.Identity.MMT_CHANNEL,AccountEnum.Identity.MEMBER})
+    @RoleLimit({AccountEnum.Identity.MMT_CHANNEL, AccountEnum.Identity.MEMBER})
     public PlatformResult<List<RecommendGoodsVO>> recommendList(@Validated @RequestBody RecommendCmd.ListCommand command) {
         return PlatformResult.success(recommendDomain.recommendList(command.getType()));
     }

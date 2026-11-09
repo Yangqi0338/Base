@@ -40,7 +40,7 @@ public class RecommendGoodsVO {
     /**
      * 商品ID
      */
-    private Long goodId;
+    private Long goodsId;
 
     /**
      * 商品名称
