@@ -45,21 +45,21 @@ public enum LearningChannel implements IEnum<Integer> {
      * 渠道集合转列存储值
      *
      * @param channels 渠道集合, 空集合返回 null
-     * @return 枚举名逗号分隔串
+     * @return 枚举 code 逗号分隔串
      */
     public static String encode(List<LearningChannel> channels) {
         if (channels == null || channels.isEmpty()) {
             return null;
         }
         return channels.stream()
-                .map(Enum::name)
+                .map(channel -> channel.getCode().toString())
                 .collect(Collectors.joining(StrUtil.COMMA));
     }
 
     /**
      * 列存储值转渠道集合
      *
-     * @param encoded 枚举名逗号分隔串, 空串返回空集合; 未知名静默忽略
+     * @param encoded 枚举 code 逗号分隔串, 空串返回空集合; 未知名静默忽略
      * @return 渠道集合, 恒非 null
      */
     public static List<LearningChannel> decode(String encoded) {
@@ -69,10 +69,17 @@ public enum LearningChannel implements IEnum<Integer> {
         return Stream.of(encoded.split(StrUtil.COMMA))
                 .map(String::trim)
                 .filter(StrUtil::isNotBlank)
-                .map(name -> Arrays.stream(values())
-                        .filter(channel -> channel.name().equals(name))
-                        .findFirst()
-                        .orElse(null))
+                .map(codeStr -> {
+                    try {
+                        Integer code = Integer.parseInt(codeStr);
+                        return Arrays.stream(values())
+                                .filter(channel -> channel.getCode().equals(code))
+                                .findFirst()
+                                .orElse(null);
+                    } catch (NumberFormatException e) {
+                        return null;
+                    }
+                })
                 .filter(java.util.Objects::nonNull)
                 .collect(Collectors.toList());
     }

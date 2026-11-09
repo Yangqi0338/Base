@@ -34,7 +34,6 @@ import java.util.Objects;
 @Service
 @RequiredArgsConstructor
 public class LearningContentDomainImpl implements LearningContentDomain {
-
     private final CourseRepository courseRepository;
     private final CourseCategoryRepository courseCategoryRepository;
     private final CourseChapterRepository courseChapterRepository;
@@ -49,7 +48,7 @@ public class LearningContentDomainImpl implements LearningContentDomain {
             req.setPublishTime(LocalDateTime.now());
         }
         req.setCourseNo(courseRepository.nextPlatformCourseNo());
-        Long id = courseRepository.saveLearningBase(req);
+        Long id = courseRepository.saveBase(req);
         createPlaceholderChapter(id, req);
         return getContentById(id);
     }
@@ -60,7 +59,7 @@ public class LearningContentDomainImpl implements LearningContentDomain {
         getContentById(req.getId());
         checkContent(req);
         req.setIdentity(SecurityUtils.getIdentity());
-        courseRepository.saveLearningBase(req);
+        courseRepository.saveBase(req);
         syncPlaceholderChapter(req);
         return getContentById(req.getId());
     }
@@ -103,13 +102,17 @@ public class LearningContentDomainImpl implements LearningContentDomain {
     }
 
     @Override
-    public IPage<CourseRes> supplierContentPage(CourseQuery query) {
-        return courseRepository.pageSupplierVisible(query);
+    public IPage<CourseRes> visibleContentPage(CourseQuery query) {
+        query.setIdentity(SecurityUtils.getIdentity());
+        return courseRepository.pageVisible(query);
     }
 
     @Override
-    public CourseRes supplierContentDetail(Long id) {
-        CourseRes res = courseRepository.detailSupplierVisible(id);
+    public CourseRes visibleContentDetail(Long id) {
+        CourseQuery query = new CourseQuery();
+        query.setIdList(List.of(id));
+        query.setIdentity(SecurityUtils.getIdentity());
+        CourseRes res = courseRepository.detailVisible(id);
         ThrowsException.isNull(res, BaseErrorCode.NODATA, "内容不存在或已下架");
         return res;
     }

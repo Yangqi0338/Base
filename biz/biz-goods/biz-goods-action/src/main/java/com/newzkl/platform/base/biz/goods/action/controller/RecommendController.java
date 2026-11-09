@@ -44,7 +44,7 @@ public class RecommendController {
      */
     @PostMapping("recommendSave")
     @FuncPermission("推荐位保存")
-    @RoleLimit({AccountEnum.Identity.MMT_CHANNEL})
+    @RoleLimit({AccountEnum.Identity.MMT_CHANNEL, AccountEnum.Identity.CHANNEL})
     public PlatformResult<Void> recommendSave(@Validated @RequestBody RecommendCmd.SaveCommand command) {
         List<RecommendGoodsDTO> goodsList = command.getGoodsList().stream()
                 .map(goods -> new RecommendGoodsDTO(null,
@@ -63,7 +63,7 @@ public class RecommendController {
      */
     @PostMapping("recommendClear")
     @FuncPermission("推荐位清空")
-    @RoleLimit({AccountEnum.Identity.MMT_CHANNEL})
+    @RoleLimit({AccountEnum.Identity.MMT_CHANNEL, AccountEnum.Identity.CHANNEL})
     public PlatformResult<Void> recommendClear(@Validated @RequestBody RecommendCmd.ClearCommand command) {
         recommendDomain.recommendClear(command.getType());
         return PlatformResult.success();
@@ -79,7 +79,7 @@ public class RecommendController {
      */
     @PostMapping("recommendList")
     @FuncPermission("推荐位查询")
-    @RoleLimit({AccountEnum.Identity.MMT_CHANNEL, AccountEnum.Identity.MEMBER})
+    @RoleLimit({AccountEnum.Identity.MMT_CHANNEL, AccountEnum.Identity.CHANNEL, AccountEnum.Identity.MEMBER})
     public PlatformResult<List<RecommendGoodsVO>> recommendList(@Validated @RequestBody RecommendCmd.ListCommand command) {
         return PlatformResult.success(recommendDomain.recommendList(command.getType()));
     }

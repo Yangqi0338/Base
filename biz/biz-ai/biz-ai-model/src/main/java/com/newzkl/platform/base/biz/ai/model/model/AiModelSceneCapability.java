@@ -224,14 +224,14 @@ public final class AiModelSceneCapability {
      * @param ratio 出图比例
      * @return 宽高数组 [宽, 高], 比例为空或在场景不支持时返回 null
      */
-    public static int[] ratioPixels(AiEnum.ImageScene scene, String ratio) {
+    public static int[] ratioPixels(AiEnum.ModelSceneCode scene, String ratio) {
         if (ratio == null || ratio.isBlank()) {
             return null;
         }
         return switch (scene) {
             case WHITE_BG, SCENE -> PHOTO_RATIO_PIXELS.get(ratio);
             case MAIN_IMAGE_SET -> SUIT_RATIO_PIXELS.get(ratio);
-            case DETAIL_PAGE_SET -> null;
+            case DETAIL_PAGE_SET, VIDEO_GENERATE -> null;
         };
     }
 }

@@ -59,16 +59,10 @@ public class CourseReq extends BaseReq {
 
     /**
      * 课程分类ID, 关联课程分类表主键
+     * @ext 单分类时为Long值, 多分类时逗号分隔字符串(仅学习中心使用)
      */
     @NotNull(message = "课程分类ID不能为空")
-    private Long categoryId;
-
-    /**
-     * 分类名称
-     *
-     * @ext 服务端按 categoryId 回填的快照, 客户端传值不生效
-     */
-    private String categoryName;
+    private String categoryId;
 
     /**
      * 原价
@@ -98,9 +92,9 @@ public class CourseReq extends BaseReq {
     private Integer isEnabled = 1;
 
     /**
-     * 分类ID集合
+     * 课程分类ID集合
      *
-     * @ext 仅平台学习内容使用, 多选, 入库拼接逗号串; 课程侧单选走 {@code categoryId}, 不读本字段
+     * @ext 仅平台学习中心使用, 多选, 逗号分隔
      */
     private List<Long> categoryIds;
 

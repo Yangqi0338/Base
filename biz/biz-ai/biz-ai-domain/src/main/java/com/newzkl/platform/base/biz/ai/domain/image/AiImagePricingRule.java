@@ -30,6 +30,7 @@ public final class AiImagePricingRule {
             case WHITE_BG -> AiEnum.MediaPriceCode.WHITE_BG;
             case MAIN_IMAGE_SET -> AiEnum.MediaPriceCode.MAIN_IMAGE_SET;
             case DETAIL_PAGE_SET -> AiEnum.MediaPriceCode.DETAIL_PAGE_SET;
+            case VIDEO_GENERATE -> throw new IllegalStateException("生图链路不支持视频场景");
         };
     }
 

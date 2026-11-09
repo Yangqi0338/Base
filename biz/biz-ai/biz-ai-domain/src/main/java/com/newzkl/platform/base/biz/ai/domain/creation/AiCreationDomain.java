@@ -218,11 +218,11 @@ public class AiCreationDomain {
             if (task.getBizType() == AiEnum.TaskBizType.VIDEO) {
                 return StrUtil.nullToEmpty(params.getStr(FIELD_PROMPT));
             }
-            if (AiEnum.ImageScene.WHITE_BG.name().equals(task.getScene())) {
+            if (AiEnum.ModelSceneCode.WHITE_BG.name().equals(task.getScene())) {
                 JSONObject background = params.getJSONObject(FIELD_BACKGROUND);
                 return background == null ? "" : StrUtil.nullToEmpty(background.getStr(FIELD_PROMPT));
             }
-            if (AiEnum.ImageScene.MAIN_IMAGE_SET.name().equals(task.getScene())) {
+            if (AiEnum.ModelSceneCode.MAIN_IMAGE_SET.name().equals(task.getScene())) {
                 return StrUtil.nullToEmpty(params.getStr(FIELD_USER_INPUT));
             }
             return StrUtil.nullToEmpty(params.getStr(FIELD_USER_PROMPT));
@@ -246,8 +246,8 @@ public class AiCreationDomain {
         if (task.getBizType() == AiEnum.TaskBizType.VIDEO) {
             return VIDEO_SCENE_NAME;
         }
-        for (AiEnum.ImageScene it : AiEnum.ImageScene.values()) {
-            if (it.name().equals(scene)) {
+        for (AiEnum.ModelSceneCode it : AiEnum.ModelSceneCode.values()) {
+            if (it.getModelType() == AiEnum.ModelType.IMAGE && it.name().equals(scene)) {
                 return it.getValue();
             }
         }

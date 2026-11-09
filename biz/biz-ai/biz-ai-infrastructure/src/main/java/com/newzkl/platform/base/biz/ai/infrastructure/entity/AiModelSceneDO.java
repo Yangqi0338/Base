@@ -33,7 +33,7 @@ public class AiModelSceneDO extends BaseDO {
 
     /**
      * 场景编码
-     * @ext 取 AiModelSceneCode 枚举名
+     * @ext 取 AiEnum.ModelSceneCode 枚举名
      */
     @ColumnNotNull(true)
     @ColumnType(length = 32)

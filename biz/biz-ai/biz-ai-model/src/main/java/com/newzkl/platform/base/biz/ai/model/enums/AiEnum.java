@@ -293,31 +293,6 @@ public class AiEnum {
     }
 
     /**
-     * AI 生图场景
-     *
-     * <p>对应供应商工作台的场景卡片, 一张商品图按场景产出不同用途的图片物料</p>
-     */
-    @Getter
-    @AllArgsConstructor
-    public enum ImageScene {
-
-        /** 场景图: 营销广告套图 */
-        SCENE("场景图"),
-        /** 白底图: 商品图文广告图生成 */
-        WHITE_BG("白底图"),
-        /** 商品主图套图: 淘天详情页五张主图 */
-        MAIN_IMAGE_SET("商品主图套图"),
-        /** 商品详情页套图: 五屏商详长图 */
-        DETAIL_PAGE_SET("商品详情页套图"),
-        ;
-
-        /**
-         * 场景展示名
-         */
-        private final String value;
-    }
-
-    /**
      * 生图供应商任务状态
      *
      * <p>与供应商返回的状态值对齐, 由供应商通道实现负责映射</p>

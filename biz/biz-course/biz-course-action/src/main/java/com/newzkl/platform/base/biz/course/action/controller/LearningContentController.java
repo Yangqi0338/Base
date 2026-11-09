@@ -116,26 +116,24 @@ public class LearningContentController {
     }
 
     /**
-     * 供应商端分页查已上架学习内容
+     * 渠道/供应商/消费者端分页查已上架学习内容
      *
      * @param query 查询条件
      * @return 分页结果
      */
-    @PostMapping("/supplier/page")
-    @RoleLimit(AccountEnum.Identity.SUPPLIER)
-    public PlatformResult<IPage<CourseRes>> supplierPage(@RequestBody CourseQuery query) {
-        return PlatformResult.success(learningContentDomain.supplierContentPage(query));
+    @PostMapping("/visible/page")
+    public PlatformResult<IPage<CourseRes>> visiblePage(@RequestBody CourseQuery query) {
+        return PlatformResult.success(learningContentDomain.visibleContentPage(query));
     }
 
     /**
-     * 供应商端按主键查已上架学习内容
+     * 渠道/供应商/消费者端按主键查已上架学习内容
      *
      * @param id 内容主键
      * @return 内容视图
      */
-    @GetMapping("/supplier/get/{id}")
-    @RoleLimit(AccountEnum.Identity.SUPPLIER)
-    public PlatformResult<CourseRes> supplierGet(@PathVariable("id") Long id) {
-        return PlatformResult.success(learningContentDomain.supplierContentDetail(id));
+    @GetMapping("/visible/get/{id}")
+    public PlatformResult<CourseRes> visibleGet(@PathVariable("id") Long id) {
+        return PlatformResult.success(learningContentDomain.visibleContentDetail(id));
     }
 }

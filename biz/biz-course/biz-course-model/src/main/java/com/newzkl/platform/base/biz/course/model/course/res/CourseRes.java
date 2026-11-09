@@ -119,20 +119,6 @@ public class CourseRes extends BaseRes {
     private CourseExpandVO expand;
 
     /**
-     * 分类名称集合
-     *
-     * @ext 仅平台学习内容回显, 读 expand 快照填充, 写时定格
-     */
-    private List<String> categoryNames;
-
-    /**
-     * 发布人名称
-     *
-     * @ext 仅平台学习内容回显, 读 expand 讲师名称快照填充, 发布人删除后仍回显
-     */
-    private String publisherName;
-
-    /**
      * 最新标记
      *
      * @ext 仅平台学习内容回显, 发布时间近 7 天为 true

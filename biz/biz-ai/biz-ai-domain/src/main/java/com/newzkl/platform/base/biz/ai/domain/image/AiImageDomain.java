@@ -271,7 +271,7 @@ public class AiImageDomain {
     private static AiImageDrawCommand applySceneDefaults(AiImageDrawCommand command,
                                                          AiModelSceneDTO config) {
         Boolean people = command.getPeople();
-        if (command.getScene() == AiEnum.ImageScene.SCENE && people == null) {
+        if (command.getScene() == AiEnum.ModelSceneCode.SCENE && people == null) {
             people = extPeopleEnabled(config.getExt());
         }
         String ratio = command.getRatio();
@@ -395,6 +395,7 @@ public class AiImageDomain {
             case SCENE, DETAIL_PAGE_SET -> command.getUserPrompt();
             case MAIN_IMAGE_SET -> command.getUserInput();
             case WHITE_BG -> command.getBackground() == null ? null : command.getBackground().getPrompt();
+            case VIDEO_GENERATE -> throw new IllegalStateException("生图链路不支持视频场景");
         };
     }
 
@@ -510,7 +511,7 @@ public class AiImageDomain {
         }
         AiImageDrawResult result;
         try {
-            result = providerApi.query(AiEnum.ImageScene.valueOf(task.getScene()), task.getProviderTaskId());
+            result = providerApi.query(AiEnum.ModelSceneCode.valueOf(task.getScene()), task.getProviderTaskId());
         } catch (Exception e) {
             log.warn("生图结果回源失败 taskNo={}, {}", task.getTaskNo(), e.getMessage());
             return false;
@@ -712,7 +713,7 @@ public class AiImageDomain {
      */
     private void recordIntercept(Long accountId, AiImageDrawRequest req, RuntimeException e) {
         try {
-            AiEnum.ImageScene scene = req.getScene();
+            AiEnum.ModelSceneCode scene = req.getScene();
             AiTaskCallLogContext context = new AiTaskCallLogContext(BIZ_TYPE, accountId, null,
                     scene != null ? scene.name() : null, scene != null ? scene.getValue() : null,
                     modelName(req.getModelId()), Money.ZERO, Money.ZERO, null, null,
@@ -746,7 +747,7 @@ public class AiImageDomain {
      * @return 摘要文本
      */
     private static String interceptSummary(AiImageDrawRequest req) {
-        AiEnum.ImageScene scene = req.getScene();
+        AiEnum.ModelSceneCode scene = req.getScene();
         return StrUtil.format("{}|{}", scene != null ? scene.getValue() : null,
                 StrUtil.maxLength(req.getUserPrompt(), SUMMARY_MAX_LENGTH));
     }
@@ -880,12 +881,12 @@ public class AiImageDomain {
      * @param sceneCode 场景代码
      * @return 生图场景, 非生图场景码返回 null
      */
-    private static AiEnum.ImageScene sceneOf(String sceneCode) {
+    private static AiEnum.ModelSceneCode sceneOf(String sceneCode) {
         if (StrUtil.isBlank(sceneCode)) {
             return null;
         }
-        for (AiEnum.ImageScene it : AiEnum.ImageScene.values()) {
-            if (it.name().equals(sceneCode)) {
+        for (AiEnum.ModelSceneCode it : AiEnum.ModelSceneCode.values()) {
+            if (it.getModelType() == AiEnum.ModelType.IMAGE && it.name().equals(sceneCode)) {
                 return it;
             }
         }
@@ -899,7 +900,7 @@ public class AiImageDomain {
      * @return 展示名, 非生图场景码返回原代码
      */
     private static String sceneValue(String sceneCode) {
-        AiEnum.ImageScene scene = sceneOf(sceneCode);
+        AiEnum.ModelSceneCode scene = sceneOf(sceneCode);
         return scene != null ? scene.getValue() : sceneCode;
     }
 

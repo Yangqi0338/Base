@@ -1,13 +1,13 @@
 package com.newzkl.platform.base.biz.ai.infrastructure.dao;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.newzkl.platform.base.biz.ai.infrastructure.entity.PromptTemplateDO;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateQuery;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import org.apache.ibatis.annotations.Mapper;
 
-import java.util.Collection;
 import java.util.List;
 
 /**
@@ -28,10 +28,11 @@ public interface PromptTemplateDAO extends BaseMapper<PromptTemplateDO> {
         wrapper.notEmptyEq(PromptTemplateDO::getType, query.getType())
                 .notEmptyLike(PromptTemplateDO::getName, query.getName())
                 .notEmptyEq(PromptTemplateDO::getStatus, query.getStatus());
-        if (CollUtil.isEmpty(query.getIdList())) {
-            query.setId(-1L);
+        if (StrUtil.isNotBlank(query.getSceneCode())) {
+            // 场景无关联模板时用 -1 占位, 保证返回空页而不是全量
+            wrapper.in(PromptTemplateDO::getId,
+                    CollUtil.isEmpty(query.getIdList()) ? List.of(-1L) : query.getIdList());
         }
-        wrapper.in(PromptTemplateDO::getId, query.getIdList());
         wrapper.orderBy(query);
         return wrapper;
     }

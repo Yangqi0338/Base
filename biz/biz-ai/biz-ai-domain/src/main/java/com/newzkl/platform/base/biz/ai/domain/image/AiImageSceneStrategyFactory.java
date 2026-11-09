@@ -18,7 +18,7 @@ import java.util.Map;
 @Component
 public class AiImageSceneStrategyFactory {
 
-    private final Map<AiEnum.ImageScene, AiImageSceneStrategy> strategyMap = new EnumMap<>(AiEnum.ImageScene.class);
+    private final Map<AiEnum.ModelSceneCode, AiImageSceneStrategy> strategyMap = new EnumMap<>(AiEnum.ModelSceneCode.class);
 
     public AiImageSceneStrategyFactory(List<AiImageSceneStrategy> strategies) {
         for (AiImageSceneStrategy strategy : strategies) {
@@ -33,7 +33,7 @@ public class AiImageSceneStrategyFactory {
      * @return 场景策略
      * @throws BusinessException 场景未开放时抛出
      */
-    public AiImageSceneStrategy get(AiEnum.ImageScene scene) {
+    public AiImageSceneStrategy get(AiEnum.ModelSceneCode scene) {
         AiImageSceneStrategy strategy = strategyMap.get(scene);
         ThrowsException.isTrue(strategy == null, BaseErrorCode.PARAM.getCode(), scene.getValue() + "场景暂未开放");
         return strategy;

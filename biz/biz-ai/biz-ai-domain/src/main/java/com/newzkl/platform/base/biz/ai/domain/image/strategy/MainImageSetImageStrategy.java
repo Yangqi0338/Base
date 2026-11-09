@@ -17,13 +17,13 @@ import org.springframework.stereotype.Component;
 public class MainImageSetImageStrategy implements AiImageSceneStrategy {
 
     @Override
-    public AiEnum.ImageScene scene() {
-        return AiEnum.ImageScene.MAIN_IMAGE_SET;
+    public AiEnum.ModelSceneCode scene() {
+        return AiEnum.ModelSceneCode.MAIN_IMAGE_SET;
     }
 
     @Override
     public AiImageDrawCommand build(AiImageDrawRequest req) {
-        return new AiImageDrawCommand(req.getModelId(), AiEnum.ImageScene.MAIN_IMAGE_SET,
+        return new AiImageDrawCommand(req.getModelId(), AiEnum.ModelSceneCode.MAIN_IMAGE_SET,
                 req.getImageUrls(), null, 5,
                 req.getRatio(), null, StrUtil.emptyToNull(req.getUserInput()), null);
     }

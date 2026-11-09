@@ -27,7 +27,7 @@ public class AiImageDrawRequest {
     /**
      * 场景卡片
      */
-    private AiEnum.ImageScene scene;
+    private AiEnum.ModelSceneCode scene;
 
     /**
      * 商品图地址列表

@@ -9,6 +9,7 @@ import com.newzkl.platform.base.biz.ai.infrastructure.entity.PromptTemplateDO;
 import com.newzkl.platform.base.biz.ai.infrastructure.entity.PromptTemplateSceneDO;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateDTO;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateQuery;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
@@ -65,7 +66,7 @@ public class PromptTemplateRepositoryImpl extends RepositorySupport implements P
     }
 
     @Override
-    public void updateStatus(Long id, int status) {
+    public void updateStatus(Long id, CommonEnum.YesOrNo status) {
         PromptTemplateDO entity = new PromptTemplateDO();
         entity.setId(id);
         entity.setStatus(status);
