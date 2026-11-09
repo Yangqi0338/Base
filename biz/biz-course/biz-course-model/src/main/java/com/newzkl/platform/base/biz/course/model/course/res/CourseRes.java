@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.course.model.course.res;
 
+import cn.hutool.core.collection.CollUtil;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.newzkl.platform.base.biz.course.model.course.enums.LearningChannel;
 import com.newzkl.platform.base.biz.course.model.course.vo.CourseExpandVO;
@@ -117,6 +118,15 @@ public class CourseRes extends BaseRes {
 
     @JsonUnwrapped
     private CourseExpandVO expand;
+
+    /**
+     * 分类名称, 兼容历史单分类字段, 取 {@link #expand} 分类名称集合的首个
+     *
+     * @ext 只出不进, 仅序列化输出, 新端请使用平铺的 categoryNames
+     */
+    public String getCategoryName() {
+        return expand == null ? null : CollUtil.getFirst(expand.getCategoryNames());
+    }
 
     /**
      * 最新标记
