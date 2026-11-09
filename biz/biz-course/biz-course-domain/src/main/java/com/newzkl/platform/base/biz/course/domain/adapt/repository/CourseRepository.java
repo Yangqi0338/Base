@@ -136,16 +136,6 @@ public interface CourseRepository {
     List<Long> listIdsByTitleAndCategory(String title, Long categoryId);
 
     /**
-     * 新增或更新学习内容(学习侧字段装配, 身份取 req.identity)
-     *
-     * <p>多分类ID串/渠道枚举串/发布人名称冗余在此装配; 课程侧走 {@link #saveBase(CourseReq)}。</p>
-     *
-     * @param req 学习内容请求
-     * @return 内容主键
-     */
-    Long saveLearningBase(CourseReq req);
-
-    /**
      * 取平台学习内容下一个编号
      *
      * <p>{@code NP} + 最大序号加一(含已删), 与唯一索引配合由调用方做冲突重试。</p>
@@ -155,42 +145,40 @@ public interface CourseRepository {
     String nextPlatformCourseNo();
 
     /**
-     * 分页查平台学习内容(管理端口径, PLATFORM)
+     * 分页查对应身份可见学习内容
      *
-     * <p>回填 categoryNames/publisherName/latestFlag/channels/sortValue 学习回显字段。</p>
+     * <p>可见性口径单点: 平台发布+上架中+对应渠道+已到发布时间;
+     * 三级综合排序 sort_value 倒序、近7天发布优先、发布时间倒序、主键倒序;
+     * 回填 categoryNames/publisherName/latestFlag/channels 卡片字段。</p>
+     *
+     * @param query 查询条件(标题/分类过滤, 内置 identity 字段)
+     * @return 分页结果
+     */
+    Page<CourseRes> pageVisible(CourseQuery query);
+
+    /**
+     * 按主键查对应身份可见学习内容
+     *
+     * <p>可见性口径同 {@link #pageVisible(CourseQuery)}, 不可见返回 null。</p>
+     *
+     * @param id 内容主键
+     * @return 内容视图, 不可见或不存在返回 null
+     */
+    CourseRes detailVisible(Long id);
+
+    /**
+     * 按主键查学习内容详情
+     *
+     * @param id 内容主键
+     * @return 学习内容视图, 不存在返回 null
+     */
+    CourseRes detailLearning(Long id);
+
+    /**
+     * 分页查学习内容
      *
      * @param query 查询条件
      * @return 分页结果
      */
     Page<CourseRes> pageLearning(CourseQuery query);
-
-    /**
-     * 按主键查平台学习内容(管理端口径, PLATFORM)
-     *
-     * @param id 内容主键
-     * @return 内容视图, 不存在返回 null
-     */
-    CourseRes detailLearning(Long id);
-
-    /**
-     * 分页查供应商可见学习内容
-     *
-     * <p>可见性口径单点: 平台发布+上架中+含供应商渠道+已到发布时间;
-     * 三级综合排序 sort_value 倒序、近7天发布优先、发布时间倒序、主键倒序;
-     * 回填 categoryNames/publisherName/latestFlag/channels 卡片字段。</p>
-     *
-     * @param query 查询条件(标题/分类过滤)
-     * @return 分页结果
-     */
-    Page<CourseRes> pageSupplierVisible(CourseQuery query);
-
-    /**
-     * 按主键查供应商可见学习内容
-     *
-     * <p>可见性口径同 {@link #pageSupplierVisible(CourseQuery)}, 不可见返回 null。</p>
-     *
-     * @param id 内容主键
-     * @return 内容视图, 不可见或不存在返回 null
-     */
-    CourseRes detailSupplierVisible(Long id);
 }

@@ -15,6 +15,7 @@ import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -26,9 +27,7 @@ import java.util.List;
 /**
  * 课程仓储实现
  *
- * <p>价格入参单位元({@code Double})、库中单位分({@code Long}), 时长冗余字段库中单位百分秒,
- * 换算全部经 {@link CourseUnitConverter} 于读写边界完成。价格字段名在 Req/Res 与 DO 中同名异型,
- * Hutool 会静默按数值直拷造成量级错误, 故一律排除自动拷贝后显式换算填充。</p>
+ * <p>价格列单位为分, 入参单位为元, 换算在仓储实现完成。</p>
  *
  * @author KC
  */
@@ -43,11 +42,18 @@ public class CourseRepositoryImpl extends RepositorySupport implements CourseRep
     public Long saveBase(CourseReq req) {
         // 价格已 Money↔Money 同名同型, TransferUtils 直拷, 无需排除+手工换算
         CourseDO courseDO = TransferUtils.transfer(req, CourseDO::new);
-        // req.categoryId 为单值 Long, DO 已改 List 承载逗号串列, 直拷断开需显式包装
-        courseDO.setCategoryId(req.getCategoryId() == null ? null : List.of(req.getCategoryId()));
+        // TransferUtils 自动拷贝 categoryIds 列表到 categoryId List,
+        // 学习侧字段处理: 渠道枚举串、身份口径、扩展信息
+        courseDO.setChannels(LearningChannel.encode(req.getChannels()));
+        courseDO.setIdentity(req.getIdentity());
         courseDO.setExpand(TransferUtils.transfer(req, CourseExpandVO.class));
         courseDAO.insertOrUpdate(courseDO);
         return courseDO.getId();
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public Long saveLearningBase(CourseReq req) {
+        return saveBase(req);
     }
 
     @Override
@@ -117,8 +123,7 @@ public class CourseRepositoryImpl extends RepositorySupport implements CourseRep
         CourseQuery query = new CourseQuery();
         query.setId(id);
         // TODO 空值可能+1会报错
-        return courseDAO.update(null,
-                courseDAO.getLw(query).toUpdate().setIncrBy(CourseDO::getPurchaseCount, 1)) > 0;
+        return courseDAO.update(null, courseDAO.getLw(query).toUpdate().setIncrBy(CourseDO::getPurchaseCount, 1)) > 0;
     }
 
     @Override
@@ -185,31 +190,70 @@ public class CourseRepositoryImpl extends RepositorySupport implements CourseRep
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
-    public Long saveLearningBase(CourseReq req) {
-        CourseDO courseDO = TransferUtils.transfer(req, CourseDO::new);
-        // 学习侧字段显式装配: 多分类ID集合/渠道枚举串; 分类名/发布人名快照经同名拷贝入 expand
-        courseDO.setCategoryId(req.getCategoryIds());
-        courseDO.setChannels(LearningChannel.encode(req.getChannels()));
-        courseDO.setIdentity(req.getIdentity());
-        courseDO.setExpand(TransferUtils.transfer(req, CourseExpandVO.class));
-        courseDAO.insertOrUpdate(courseDO);
-        return courseDO.getId();
-    }
-
-    @Override
     public String nextPlatformCourseNo() {
         Long seq = courseDAO.maxPlatformCourseNoSeq();
         return "NP" + (seq == null ? 1 : seq + 1);
     }
 
     @Override
-    public Page<CourseRes> pageLearning(CourseQuery query) {
-        query.setIdentity(AccountEnum.Identity.PLATFORM);
-        Page<CourseDO> page = courseDAO.selectPage(RepositorySupport.page(query), courseDAO.getLw(query));
+    public Page<CourseRes> pageVisible(CourseQuery query) {
+        AccountEnum.Identity identity = query.getIdentity();
+        if (identity == null) {
+            identity = SecurityUtils.getIdentity();
+        }
+        Page<CourseDO> page = courseDAO.selectPage(RepositorySupport.page(query), visibleLw(query, identity));
         return TransferUtils.transferPage(page, this::toLearningRes);
     }
 
+    @Override
+    public CourseRes detailVisible(Long id) {
+        if (id == null) {
+            return null;
+        }
+        CourseQuery query = new CourseQuery();
+        query.setIdList(List.of(id));
+        query.setIdentity(SecurityUtils.getIdentity());
+        return toLearningRes(getOne(courseDAO, visibleLw(query, SecurityUtils.getIdentity())));
+    }
+
+    /**
+     * 构建可见性查询条件
+     */
+    private BaseLambdaQueryWrapper<CourseDO> visibleLw(CourseQuery query, AccountEnum.Identity identity) {
+        BaseLambdaQueryWrapper<CourseDO> wrapper = new BaseLambdaQueryWrapper<CourseDO>()
+                .notNullEq(CourseDO::getIdentity, AccountEnum.Identity.PLATFORM)
+                .notNullEq(CourseDO::getIsEnabled, CommonEnum.YesOrNo.YES);
+
+        // 供应商匹配 SUPPLIER(1)，渠道商匹配 CHANNEL(2)，消费者匹配 CONSUMER(3)
+        // 脉脉通渠道商登录也视为渠道商，匹配 CHANNEL(2) 的内容
+        if (identity == AccountEnum.Identity.SUPPLIER) {
+            wrapper.findInSet(CourseDO::getChannels, String.valueOf(LearningChannel.SUPPLIER.getCode()));
+        } else if (identity == AccountEnum.Identity.CHANNEL || identity == AccountEnum.Identity.MMT_CHANNEL) {
+            wrapper.findInSet(CourseDO::getChannels, String.valueOf(LearningChannel.CHANNEL.getCode()));
+        } else if (identity == AccountEnum.Identity.MEMBER) {
+            wrapper.findInSet(CourseDO::getChannels, String.valueOf(LearningChannel.CONSUMER.getCode()));
+        }
+
+        wrapper.notEmptyIn(CourseDO::getId, query.getIdList())
+                .notEmptyLike(CourseDO::getTitle, query.getTitle())
+                .findInSet(CourseDO::getCategoryId,
+                        query.getCategoryId() == null ? null : String.valueOf(query.getCategoryId()))
+                .in(CourseDO::getCategoryId, query.getCategoryIds() == null ? null : query.getCategoryIds().stream().map(String::valueOf).toList());
+        // 未设置发布时间的内容对渠道不可见; 时间口径与收藏/最近学习 join SQL 的 NOW() 保持一致
+        wrapper.isNotNull(CourseDO::getPublishTime);
+        wrapper.apply("publish_time <= NOW()");
+        wrapper.last(" ORDER BY sort_value DESC, "
+                + "(CASE WHEN publish_time >= DATE_SUB(NOW(), INTERVAL 7 DAY) THEN 1 ELSE 0 END) DESC, "
+                + "publish_time DESC, id DESC");
+        return wrapper;
+    }
+
+    /**
+     * 按主键查学习内容详情
+     *
+     * @param id 内容主键
+     * @return 学习内容视图, 不存在返回 null
+     */
     @Override
     public CourseRes detailLearning(Long id) {
         if (id == null) {
@@ -221,48 +265,17 @@ public class CourseRepositoryImpl extends RepositorySupport implements CourseRep
         return toLearningRes(getOne(courseDAO, courseDAO.getLw(query)));
     }
 
-    @Override
-    public Page<CourseRes> pageSupplierVisible(CourseQuery query) {
-        Page<CourseDO> page = courseDAO.selectPage(RepositorySupport.page(query), supplierVisibleLw(query));
-        return TransferUtils.transferPage(page, this::toLearningRes);
-    }
-
-    @Override
-    public CourseRes detailSupplierVisible(Long id) {
-        if (id == null) {
-            return null;
-        }
-        CourseQuery query = new CourseQuery();
-        query.setIdList(List.of(id));
-        return toLearningRes(getOne(courseDAO, supplierVisibleLw(query)));
-    }
-
     /**
-     * 供应商可见性口径单点 wrapper
-     *
-     * <p>可见 = 平台发布 + 上架中 + 含供应商渠道 + 已设置且已到发布时间;
-     * 叠加查询条件后追加三级综合排序(排序值倒序、近7天发布优先、发布时间倒序、主键倒序)。</p>
+     * 分页查学习内容
      *
      * @param query 查询条件
-     * @return 查询条件包装, 恒非 null
+     * @return 分页结果
      */
-    private BaseLambdaQueryWrapper<CourseDO> supplierVisibleLw(CourseQuery query) {
-        BaseLambdaQueryWrapper<CourseDO> wrapper = (BaseLambdaQueryWrapper<CourseDO>) new BaseLambdaQueryWrapper<CourseDO>()
-                .notNullEq(CourseDO::getIdentity, AccountEnum.Identity.PLATFORM)
-                .notNullEq(CourseDO::getIsEnabled, CommonEnum.YesOrNo.YES)
-                .findInSet(CourseDO::getChannels, AccountEnum.Identity.SUPPLIER.name())
-                .notEmptyIn(CourseDO::getId, query.getIdList())
-                .notEmptyLike(CourseDO::getTitle, query.getTitle())
-                .findInSet(CourseDO::getCategoryId,
-                        query.getCategoryId() == null ? null : String.valueOf(query.getCategoryId()))
-                .in(CourseDO::getCategoryId, query.getCategoryIds() == null ? null : query.getCategoryIds().stream().map(String::valueOf).toList());
-        // 未设置发布时间的内容对供应商不可见; 时间口径与收藏/最近学习 join SQL 的 NOW() 保持一致
-        wrapper.isNotNull(CourseDO::getPublishTime);
-        wrapper.apply("publish_time <= NOW()");
-        wrapper.last(" ORDER BY sort_value DESC, "
-                + "(CASE WHEN publish_time >= DATE_SUB(NOW(), INTERVAL 7 DAY) THEN 1 ELSE 0 END) DESC, "
-                + "publish_time DESC, id DESC");
-        return wrapper;
+    @Override
+    public com.baomidou.mybatisplus.extension.plugins.pagination.Page<CourseRes> pageLearning(CourseQuery query) {
+        query.setIdentity(AccountEnum.Identity.PLATFORM);
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<CourseDO> page = courseDAO.selectPage(RepositorySupport.page(query), courseDAO.getLw(query));
+        return TransferUtils.transferPage(page, this::toLearningRes);
     }
 
     /**
@@ -281,8 +294,6 @@ public class CourseRepositoryImpl extends RepositorySupport implements CourseRep
         res.setChannels(LearningChannel.decode(courseDO.getChannels()));
         res.setSortValue(courseDO.getSortValue());
         CourseExpandVO expand = courseDO.getExpand();
-        res.setCategoryNames(expand == null || expand.getCategoryNames() == null ? List.of() : expand.getCategoryNames());
-        res.setPublisherName(expand == null ? null : expand.getLecturerName());
         res.setLatestFlag(courseDO.getPublishTime() != null && courseDO.getPublishTime().isAfter(LocalDateTime.now().minusDays(7)));
         return res;
     }

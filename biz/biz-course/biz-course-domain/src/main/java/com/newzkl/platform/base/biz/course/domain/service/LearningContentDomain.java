@@ -46,12 +46,12 @@ public interface LearningContentDomain {
     void batchShelfContent(List<Long> idList, CommonEnum.YesOrNo isEnabled);
 
     /**
-     * 供应商端分页查已上架且对供应商可见的内容
+     * 渠道/供应商/消费者端分页查已上架且对应渠道可见的内容
      */
-    IPage<CourseRes> supplierContentPage(CourseQuery query);
+    IPage<CourseRes> visibleContentPage(CourseQuery query);
 
     /**
-     * 供应商端按主键查已上架且对供应商可见的内容
+     * 渠道/供应商/消费者端按主键查已上架且对应渠道可见的内容
      */
-    CourseRes supplierContentDetail(Long id);
+    CourseRes visibleContentDetail(Long id);
 }

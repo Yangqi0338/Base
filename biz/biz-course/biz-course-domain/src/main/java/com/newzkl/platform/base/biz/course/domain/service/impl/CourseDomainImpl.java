@@ -278,13 +278,29 @@ public class CourseDomainImpl implements CourseDomain {
     /**
      * 校验课程分类存在并回填分类名称快照
      *
-     * @param req 课程请求, 校验通过后写入 categoryName
+     * @param req 课程请求, 校验通过后写入 categoryName 和 categoryNames
      */
     private void checkCategory(CourseReq req) {
-        ThrowsException.isNull(req.getCategoryId(), BaseErrorCode.PARAM, "课程分类主键不能为空");
-        CourseCategoryRes category = courseCategoryRepository.detail(req.getCategoryId(), AccountEnum.Identity.CHANNEL);
-        ThrowsException.isNull(category, BaseErrorCode.NODATA, "课程分类记录不存在");
-        req.setCategoryName(category.getCategoryName());
+        // 兼容单分类和多分类场景
+        List<Long> categoryIdList;
+        if (req.getCategoryIds() != null && !req.getCategoryIds().isEmpty()) {
+            categoryIdList = req.getCategoryIds();
+            // 多分类场景回填逗号分隔的 categoryId 字符串
+            req.setCategoryId(String.join(",", categoryIdList.stream().map(String::valueOf).toList()));
+        } else {
+            // 单分类场景
+            ThrowsException.isNull(req.getCategoryId(), BaseErrorCode.PARAM, "课程分类主键不能为空");
+            categoryIdList = List.of(Long.valueOf(req.getCategoryId()));
+        }
+
+        List<String> categoryNames = new ArrayList<>();
+        for (Long categoryId : categoryIdList) {
+            CourseCategoryRes category = courseCategoryRepository.detail(categoryId, AccountEnum.Identity.CHANNEL);
+            ThrowsException.isNull(category, BaseErrorCode.NODATA, "课程分类记录不存在");
+            categoryNames.add(category.getCategoryName());
+        }
+        // 单分类时 categoryNames 保留列表，兼容返回格式
+        req.setCategoryNames(categoryNames);
     }
 
     /**
