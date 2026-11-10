@@ -44,7 +44,6 @@ import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessCodeUtil;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
-import com.newzkl.platform.base.common.ddd.facade.GoodsChangeEvent;
 import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.SkuOrderMessageVO;
 import com.newzkl.platform.base.biz.goods.model.goods.query.SpuQuery;
@@ -949,13 +948,11 @@ public class SpuDomainImpl implements SpuDomain {
                     SpuErrorCode.NOT_EXIST_OR_STATE_ERROR);
         }
 
-        // 与改价同事务登记商品变更事件; 铺货域消费后刷新快照并按需下架
+        // 与改价同事务登记价格事件; 铺货域消费后刷新快照并在采购价上涨时下架
         List<Long> changedSkuIdList = command.getSkuList().stream()
                 .map(SpuPurchasePriceUpdateCommand.SkuPurchasePriceItem::getSkuId)
                 .toList();
-        eventApi.publishGoodsChange(new GoodsChangeEvent(spu.getId(),
-                GoodsChangeEvent.ChangeType.PURCHASE_PRICE.getCode(), priceUp,
-                changedSkuIdList, LocalDateTime.now()));
+        eventApi.publishSkuPrice(spu.getId(), changedSkuIdList, priceUp);
         log.info("[goods][spu] 平台采购价修改完成 spuId={} skuCount={} priceUp={}",
                 spu.getId(), command.getSkuList().size(), priceUp);
     }

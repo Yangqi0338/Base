@@ -14,11 +14,15 @@ import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.content.Media;
+import org.springframework.util.MimeType;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -40,7 +44,7 @@ public class SpringAiChatGateway implements AiChatGateway {
 
     @Override
     public Flux<AiChatChunk> stream(AiChatRequest request) {
-        List<Message> messages = toSpringAiMessages(request.messages());
+        List<Message> messages = toSpringAiMessages(request);
         Prompt prompt = new Prompt(messages);
         AtomicReference<AiTokenUsage> usageRef = new AtomicReference<>();
 
@@ -58,7 +62,7 @@ public class SpringAiChatGateway implements AiChatGateway {
 
     @Override
     public AiChatChunk complete(AiChatRequest request) {
-        List<Message> messages = toSpringAiMessages(request.messages());
+        List<Message> messages = toSpringAiMessages(request);
         Prompt prompt = new Prompt(messages);
         ChatResponse response = chatModel.call(prompt);
         return new AiChatChunk(extractContent(response), "STOP", extractUsage(response));
@@ -96,15 +100,74 @@ public class SpringAiChatGateway implements AiChatGateway {
         return "";
     }
 
-    private List<Message> toSpringAiMessages(List<AiChatMessage> messages) {
-        List<Message> result = new ArrayList<>();
-        for (AiChatMessage msg : messages) {
+    /**
+     * 转换消息列表；图片仅挂到最后一条用户消息上，其余消息保持纯文本
+     */
+    private List<Message> toSpringAiMessages(AiChatRequest request) {
+        List<AiChatMessage> rawMessages = request.messages();
+        List<String> imageUrls = request.imageUrls() == null ? List.of() : request.imageUrls();
+        int lastUserIndex = lastUserIndex(rawMessages);
+        List<Message> result = new ArrayList<>(rawMessages.size());
+        for (int i = 0; i < rawMessages.size(); i++) {
+            AiChatMessage msg = rawMessages.get(i);
             switch (msg.role()) {
                 case SYSTEM -> result.add(new SystemMessage(msg.content()));
-                case USER -> result.add(new UserMessage(msg.content()));
+                case USER -> result.add(userMessage(msg.content(), i == lastUserIndex ? imageUrls : List.of()));
                 case ASSISTANT, TOOL -> result.add(new AssistantMessage(msg.content()));
             }
         }
         return result;
+    }
+
+    /**
+     * 构造用户消息（无图片时退化为纯文本消息）
+     */
+    private Message userMessage(String text, List<String> imageUrls) {
+        if (imageUrls.isEmpty()) {
+            return new UserMessage(text);
+        }
+        return UserMessage.builder().text(text).media(toMedias(imageUrls)).build();
+    }
+
+    /**
+     * 图片 URL → Spring AI 媒体对象（按 URL 后缀推断 MIME，无法识别时按 JPEG）
+     */
+    private List<Media> toMedias(List<String> imageUrls) {
+        List<Media> medias = new ArrayList<>(imageUrls.size());
+        for (String imageUrl : imageUrls) {
+            medias.add(new Media(mimeTypeOf(imageUrl), URI.create(imageUrl)));
+        }
+        return medias;
+    }
+
+    /**
+     * 按图片 URL 后缀推断 MIME 类型
+     */
+    private MimeType mimeTypeOf(String imageUrl) {
+        String path = URI.create(imageUrl).getPath();
+        String lower = path == null ? "" : path.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(".png")) {
+            return Media.Format.IMAGE_PNG;
+        }
+        if (lower.endsWith(".webp")) {
+            return Media.Format.IMAGE_WEBP;
+        }
+        if (lower.endsWith(".gif")) {
+            return Media.Format.IMAGE_GIF;
+        }
+        return Media.Format.IMAGE_JPEG;
+    }
+
+    /**
+     * 最后一条用户消息的下标（无用户消息返回 -1）
+     */
+    private int lastUserIndex(List<AiChatMessage> messages) {
+        int lastUserIndex = -1;
+        for (int i = 0; i < messages.size(); i++) {
+            if (messages.get(i).role() == AiChatRole.USER) {
+                lastUserIndex = i;
+            }
+        }
+        return lastUserIndex;
     }
 }

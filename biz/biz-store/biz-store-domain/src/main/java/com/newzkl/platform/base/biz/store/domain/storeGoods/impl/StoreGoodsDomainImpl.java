@@ -236,7 +236,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         query.setSpuId(spuId);
         List<StoreGoodsDTO> rows = storeGoodsRepository.queryDistributionsList(query);
         if (CollUtil.isEmpty(rows)) {
-            log.info("[store][goods-change] 商品无铺货行, 跳下架 spuId={}", spuId);
+            log.info("[store][sku-price] 商品无铺货行, 跳下架 spuId={}", spuId);
             return;
         }
         List<StoreGoodsDTO> listedRows = rows.stream()
@@ -266,7 +266,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             notifyStateChange(PurseEnum.User.CHANNEL, StoreGoodsEnum.State.UNLISTED,
                     notifyRow.getChannelId(), notifyRow.getId(), resolveSpuId(notifyRow, rows));
         }
-        log.info("[store][goods-change] 信息变更下架完成 spuId={} effectRows={}", spuId, effectRows);
+        log.info("[store][sku-price] 采购价上涨下架完成 spuId={} effectRows={}", spuId, effectRows);
     }
 
     /**

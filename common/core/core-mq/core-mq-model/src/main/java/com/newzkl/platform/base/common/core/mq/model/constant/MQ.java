@@ -175,12 +175,8 @@ public interface MQ {
          * 商品:SKU 价格变更
          */
         String GOODS_SKU_PRICE_EVENT = "goods:sku:price";
-        /**
-         * 商品:通用变更事件(铺货域消费后刷新快照并按采购价上涨联动下架)
-         */
-        String GOODS_CHANGE_EVENT = "goods:change";
-        /** 铺货域商品变更事件消费组 */
-        String STORE_GOODS_CHANGE_MESSAGE = "store-goods-change-message";
+        /** 铺货域价格变更事件消费组(采购价上涨联动下架并刷新快照) */
+        String STORE_GOODS_SKU_PRICE_MESSAGE = "store-goods-sku-price-message";
         /**
          * 订单:支付成功(整单一条消息: 订单头 + 全部 SKU 行)
          *

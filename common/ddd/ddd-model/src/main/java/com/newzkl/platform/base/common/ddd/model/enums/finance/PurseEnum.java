@@ -85,6 +85,10 @@ public class PurseEnum implements Serializable {
         GOODS_SEAT(5, false, "商品位"),
         /** 区块链账户 */
         BLOCK_CHAIN(6, false, "区块链账户"),
+        /**
+         * 算力账户
+         */
+        COMPUTING(7, false, "算力账户"),
         ;
 
         @EnumValue
