@@ -5,6 +5,7 @@ import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.DictApi;
 import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigSupplierVO;
+import com.newzkl.platform.base.biz.finance.model.purse.vo.ComputingConfigVO;
 import com.newzkl.platform.base.biz.sys.facade.IDictFacade;
 import com.newzkl.platform.base.biz.sys.facade.model.DictRpcQuery;
 import com.newzkl.platform.base.biz.sys.facade.model.DictRpcReq;
@@ -101,6 +102,36 @@ public class DictApiImpl implements DictApi {
         orderConfig.setRechargeMinAmount(orderConfig.rechargeMinAmountOrDefault());
         orderConfig.setRechargeMaxAmount(orderConfig.rechargeMaxAmountOrDefault());
         return orderConfig;
+    }
+
+    /**
+     * 查询算力账户配置
+     *
+     * <p>字典未配置 / JSON 非法时返回 {@code ratio} 为 null 的对象, 由领域层决定拒绝充值,
+     * 不在此处静默兜底一个比例</p>
+     *
+     * @return 算力账户配置, 恒非 null
+     */
+    @Override
+    public ComputingConfigVO queryComputingConfig() {
+        try {
+            String value = dictFacade.get(DictRpcQuery.of(DictEnum.Key.COMPUTING_CONFIG.getCode()));
+            if (StrUtil.isNotBlank(value)) {
+                ComputingConfigVO config = JSONUtil.toBean(value, ComputingConfigVO.class);
+                if (config != null) {
+                    return config;
+                }
+            }
+        } catch (Exception e) {
+            // 配置损坏按未配置处理, 由领域层拒绝充值, 避免用错误比例换算
+            log.error("[finance][dict] 算力账户配置解析失败, 按未配置处理", e);
+        }
+        return new ComputingConfigVO();
+    }
+
+    @Override
+    public void saveComputingConfig(ComputingConfigVO config) {
+        dictFacade.set(DictRpcReq.of(DictEnum.Key.COMPUTING_CONFIG.getCode(), JSONUtil.toJsonStr(config)));
     }
 
 }

@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.finance.infrastructure.adapt.api;
 
 import com.newzkl.platform.base.biz.sys.facade.IDictFacade;
 import com.newzkl.platform.base.biz.sys.facade.model.DictRpcQuery;
+import com.newzkl.platform.base.biz.finance.model.purse.vo.ComputingConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -10,6 +11,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -125,5 +127,31 @@ class DictApiImplTest {
 
         assertEquals(100L, config.getRechargeMinAmount().getCent());
         assertEquals(5000L, config.getRechargeMaxAmount().getCent());
+    }
+
+    @Test
+    @DisplayName("算力兑换比例: 已配置时读出整数比例")
+    void queryComputingConfig_shouldParseRatio() {
+        when(dictFacade.get(any(DictRpcQuery.class))).thenReturn("{\"ratio\":100}");
+
+        ComputingConfigVO config = dictApi.queryComputingConfig();
+
+        assertEquals(100, config.getRatio());
+    }
+
+    @Test
+    @DisplayName("算力兑换比例: 字典未配置时返回 null, 不内置默认比例")
+    void queryComputingConfig_shouldReturnNullRatioWhenMissing() {
+        when(dictFacade.get(any(DictRpcQuery.class))).thenReturn(null);
+
+        assertNull(dictApi.queryComputingConfig().getRatio());
+    }
+
+    @Test
+    @DisplayName("算力兑换比例: 字典值损坏时返回 null, 不抛异常")
+    void queryComputingConfig_shouldReturnNullRatioWhenBroken() {
+        when(dictFacade.get(any(DictRpcQuery.class))).thenReturn("not-a-json");
+
+        assertNull(dictApi.queryComputingConfig().getRatio());
     }
 }

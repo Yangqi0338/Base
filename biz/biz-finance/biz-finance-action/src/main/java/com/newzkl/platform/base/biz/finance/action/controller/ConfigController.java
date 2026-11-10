@@ -7,7 +7,10 @@ import com.newzkl.platform.base.biz.finance.model.account.req.ServiceFeeConfigEd
 import com.newzkl.platform.base.biz.finance.model.account.res.BatchQueryConfigChannelRes;
 import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigSupplierVO;
 import com.newzkl.platform.base.biz.finance.model.account.vo.ServiceFeeConfigVO;
+import com.newzkl.platform.base.biz.finance.model.purse.vo.ComputingConfigVO;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
+import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.core.model.req.IdCommand;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import jakarta.validation.Valid;
@@ -97,6 +100,36 @@ public class ConfigController {
     @PostMapping("/saveSupplierConfig")
     public PlatformResult<Boolean> saveSupplierConfig(@RequestBody ConfigSupplierVO configSupplierVO) {
         accountPurseConfigDomain.saveSupplierConfig(configSupplierVO);
+        return PlatformResult.success();
+    }
+
+    /**
+     * 查询算力账户兑换比例
+     *
+     * <p>未配置时 {@code ratio} 为 null; 供应商端只读</p>
+     *
+     * @return 算力账户配置
+     */
+    @RoleLimit(client = {AccountEnum.Client.ADMIN, AccountEnum.Client.SUPPLIER})
+    @FuncPermission("算力账户兑换比例查询")
+    @PostMapping("/queryComputingConfig")
+    public PlatformResult<ComputingConfigVO> queryComputingConfig() {
+        return PlatformResult.success(accountPurseConfigDomain.queryComputingConfig());
+    }
+
+    /**
+     * 保存算力账户兑换比例
+     *
+     * <p>比例含义为 1 元 = N 算力, N 为正整数</p>
+     *
+     * @param config 算力账户配置
+     * @return 空结果
+     */
+    @RoleLimit(client = AccountEnum.Client.ADMIN)
+    @FuncPermission("算力账户兑换比例保存")
+    @PostMapping("/saveComputingConfig")
+    public PlatformResult<Void> saveComputingConfig(@RequestBody ComputingConfigVO config) {
+        accountPurseConfigDomain.saveComputingConfig(config);
         return PlatformResult.success();
     }
 }
