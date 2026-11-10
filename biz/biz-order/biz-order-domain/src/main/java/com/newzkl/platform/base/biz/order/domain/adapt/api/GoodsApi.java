@@ -6,6 +6,7 @@ import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.ddd.facade.*;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 商品 SPU 出站端口
@@ -42,4 +43,17 @@ public interface GoodsApi {
      * @return 门店信息列表, 恒非 null
      */
     List<StoreRPCVO> batchQueryStoreInfo(List<Long> storeIdList);
+
+    /**
+     * 批量扣减 SKU 库存
+     *
+     * <p>支付成功后调用，不做超卖校验，直接扣减并发布库存变更事件。</p>
+     *
+     * @param skuQuantityMap skuId → 购买数量
+     * @param spuIdMap       skuId → spuId（冗余，供事件携带）
+     * @param orderNo        订单号（用于事件溯源）
+     */
+    void deductStock(Map<Long, Integer> skuQuantityMap,
+                     Map<Long, Long> spuIdMap,
+                     String orderNo);
 }

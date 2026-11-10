@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.goods.infrastructure.adapt.api;
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.EventApi;
 import com.newzkl.platform.base.biz.goods.model.goods.event.GoodsSaleStateEvent;
 import com.newzkl.platform.base.biz.goods.model.goods.event.SkuEditEvent;
+import com.newzkl.platform.base.biz.goods.model.goods.event.SkuStockChangeEvent;
 import com.newzkl.platform.base.biz.goods.model.goods.event.SpuAuditEvent;
 import com.newzkl.platform.base.biz.goods.model.goods.event.SpuEditEvent;
 import com.newzkl.platform.base.common.core.mq.infrastructure.utils.MQUtil;
@@ -90,6 +91,14 @@ public class GoodsMessageApiImpl implements EventApi {
     @Override
     public void publishSpuAuditStop(Long spuId, Long accountId) {
         sendSpuAudit(MQ.Tag.GOODS_SPU_AUDIT_STOP, spuId, accountId, AuditEnum.State.STOP);
+    }
+
+    @Override
+    public void publishStockChange(Long skuId, Long spuId, int delta, String orderNo) {
+        SkuStockChangeEvent event = new SkuStockChangeEvent(skuId, spuId, delta, orderNo, LocalDateTime.now());
+        MQUtil.send(MQ.Tag.STOCK_CHANGE, event);
+        log.info("库存变更事件已投递 tag={} skuId={} delta={} orderNo={}",
+                MQ.Tag.STOCK_CHANGE, skuId, delta, orderNo);
     }
 
     /**

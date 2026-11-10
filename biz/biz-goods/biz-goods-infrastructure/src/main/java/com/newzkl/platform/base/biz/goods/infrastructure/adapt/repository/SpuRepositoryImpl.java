@@ -16,6 +16,7 @@ import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.SpuCategoryVO;
 import com.newzkl.platform.base.biz.goods.rpc.model.spu.SkuQuery;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
+import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaUpdateWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.biz.goods.model.goods.query.SpuQuery;
@@ -239,6 +240,12 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
         skuDAO.delete(skuDAO.getLw(skuDelete));
     }
 
+    @Override
+    public void deductStock(Long skuId, int quantity) {
+        skuDAO.update(null, new BaseLambdaUpdateWrapper<>(SkuDO.class)
+                .setDecrBy(SkuDO::getStock, quantity)
+                .eq(SkuDO::getId, skuId));
+    }
 
     @Override
     public List<SpuCategoryVO> countSpuByCategory(List<Long> categoryIdList) {

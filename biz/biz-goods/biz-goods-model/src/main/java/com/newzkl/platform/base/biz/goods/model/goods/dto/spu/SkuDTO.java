@@ -8,6 +8,7 @@ import jakarta.validation.constraints.NotEmpty;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -79,6 +80,18 @@ public class SkuDTO extends BaseDTO {
       * 账号ID(归属供应商)
       */
      private Long accountId;
+     /**
+      * 重量（千克）
+      */
+     private BigDecimal weight;
+     /**
+      * 体积（m³）
+      */
+     private BigDecimal volume;
+     /**
+      * 库存数量
+      */
+     private Integer stock;
      /**
       * 归属身份
       */

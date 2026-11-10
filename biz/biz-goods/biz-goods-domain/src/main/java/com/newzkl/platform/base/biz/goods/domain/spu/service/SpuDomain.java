@@ -6,6 +6,7 @@ import com.newzkl.platform.base.biz.goods.model.goods.dto.thirdparty.ThirdPartyG
 import com.newzkl.platform.base.biz.goods.model.goods.query.spu.SpuCategoryQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuCategoryReq;
 import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuPurchasePriceUpdateCommand;
+import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SkuStockDeductCommand;
 import com.newzkl.platform.base.biz.goods.model.goods.res.spu.SpuAuditRes;
 import com.newzkl.platform.base.biz.goods.model.goods.res.spu.SpuUpdateRes;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.brand.SpuCategoryVO;
@@ -225,4 +226,15 @@ public interface SpuDomain {
      * @return 短视频列表, 未绑定返回空列表
      */
     List<SpuVO.VideoVO> videoList(Long spuId);
+
+    /**
+     * 批量扣减 SKU 库存并发布变更事件
+     *
+     * <p>不校验库存充足性（不做超卖拦截），每行独立原子扣减后发 MQ 事件。
+     * 扣减失败（SKU 不存在等）仅记录日志，不回滚其他行。</p>
+     *
+     * @param items   扣减明细
+     * @param orderNo 来源订单号（用于事件溯源）
+     */
+    void deductStock(List<SkuStockDeductCommand> items, String orderNo);
 }

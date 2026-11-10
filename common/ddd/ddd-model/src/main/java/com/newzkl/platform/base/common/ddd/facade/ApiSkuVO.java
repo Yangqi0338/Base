@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -36,7 +37,7 @@ public class ApiSkuVO implements Serializable {
     /**
      * 重量(千克)
      */
-    private Double weight;
+    private BigDecimal weight;
     /**
      * 名称
      */
@@ -44,7 +45,7 @@ public class ApiSkuVO implements Serializable {
     /**
      * 体积(m3)
      */
-    private Double volume;
+    private BigDecimal volume;
     /**
      * spuId
      */

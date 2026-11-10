@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.newzkl.platform.base.common.core.model.enums.IEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
@@ -71,6 +72,11 @@ public class BaseLambdaUpdateWrapper<T> extends LambdaUpdateWrapper<T> {
 
     public BaseLambdaUpdateWrapper<T> setIncrBy(SFunction<T, ?> column, Money money) {
         super.setIncrBy(money.greaterThanZero(), column, money.getCent());
+        return this;
+    }
+
+    public BaseLambdaUpdateWrapper<T> setDecrBy(SFunction<T, ?> column, Number num) {
+        super.setDecrBy(CommonUtil.biggerThanZero(num), column, num);
         return this;
     }
 

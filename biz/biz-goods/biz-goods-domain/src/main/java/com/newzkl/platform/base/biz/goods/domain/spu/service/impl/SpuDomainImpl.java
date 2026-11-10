@@ -29,6 +29,7 @@ import com.newzkl.platform.base.biz.goods.model.goods.dto.video.MaterialVideoDTO
 import com.newzkl.platform.base.biz.goods.model.goods.query.spu.SpuCategoryQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuCategoryReq;
 import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuPurchasePriceUpdateCommand;
+import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SkuStockDeductCommand;
 import com.newzkl.platform.base.biz.goods.model.goods.res.spu.SpuAuditRes;
 import com.newzkl.platform.base.biz.goods.model.goods.res.spu.SpuUpdateRes;
 import com.newzkl.platform.base.biz.goods.model.goods.entity.BrandDTO;
@@ -1753,6 +1754,24 @@ public class SpuDomainImpl implements SpuDomain {
             video.setDurationMs(material.getDurationMs());
             return video;
         }).toList();
+    }
+
+    @Override
+    public void deductStock(List<SkuStockDeductCommand> items, String orderNo) {
+        if (CollUtil.isEmpty(items)) {
+            return;
+        }
+        for (SkuStockDeductCommand item : items) {
+            try {
+                spuRepository.deductStock(item.getSkuId(), item.getQuantity());
+                eventApi.publishStockChange(item.getSkuId(), item.getSpuId(), -item.getQuantity(), orderNo);
+                log.info("[goods][stock] 库存扣减成功 skuId={} qty={} orderNo={}",
+                        item.getSkuId(), item.getQuantity(), orderNo);
+            } catch (Exception e) {
+                log.error("[goods][stock] 库存扣减失败 skuId={} qty={} orderNo={}",
+                        item.getSkuId(), item.getQuantity(), orderNo, e);
+            }
+        }
     }
 
 }

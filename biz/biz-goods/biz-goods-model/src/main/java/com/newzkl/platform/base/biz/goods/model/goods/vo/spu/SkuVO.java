@@ -5,6 +5,7 @@ import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import jakarta.validation.constraints.NotEmpty;
 import lombok.Data;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -79,6 +80,14 @@ public class SkuVO extends BaseRes {
       * 归属身份
       */
      private String identity;
+     /**
+      * 重量（千克）
+      */
+     private BigDecimal weight;
+     /**
+      * 体积（m³）
+      */
+     private BigDecimal volume;
      /**
       * 追加: 扩展字段
       */

@@ -52,4 +52,14 @@ public interface ISpuFacade {
      * @return 分类主键列表, 无匹配返回空列表
      */
     List<Long> categoryIdListWithDescendants(CategoryIdRpcQuery query);
+
+    /**
+     * 批量扣减 SKU 库存
+     *
+     * <p>不校验库存充足性（不做超卖拦截），成功后发布 {@code stock:change} 事件。
+     * 单行失败仅记录日志，不影响其他行。</p>
+     *
+     * @param req 扣减请求（含订单号和明细列表）
+     */
+    void deductStock(SkuStockDeductRpcReq req);
 }

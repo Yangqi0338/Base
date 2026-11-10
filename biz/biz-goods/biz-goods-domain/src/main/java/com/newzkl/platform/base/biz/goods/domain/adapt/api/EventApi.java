@@ -97,4 +97,16 @@ public interface EventApi {
      * @param accountId 归属供应商账号
      */
     void publishSpuAuditStop(Long spuId, Long accountId);
+
+    /**
+     * 发布 SKU 库存变更事件
+     *
+     * <p>库存原子扣减/增加后投递，订阅方按 tag {@code stock:change} 消费</p>
+     *
+     * @param skuId    SKU 主键
+     * @param spuId    SPU 主键（冗余，供订阅方聚合商品维度使用）
+     * @param delta    变更量（负=扣减，正=增加）
+     * @param orderNo  关联单号（无则传 null）
+     */
+    void publishStockChange(Long skuId, Long spuId, int delta, String orderNo);
 }

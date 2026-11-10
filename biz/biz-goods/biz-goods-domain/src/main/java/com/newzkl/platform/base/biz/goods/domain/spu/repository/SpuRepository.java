@@ -162,4 +162,15 @@ public interface SpuRepository {
 
     int editStateById(SpuEnum.State state, List<Long> spuIdList);
 
+    /**
+     * 原子扣减 SKU 库存
+     *
+     * <p>执行 {@code UPDATE sku SET stock = stock - quantity WHERE id = skuId}，
+     * 不校验库存是否充足（不做超卖拦截）。</p>
+     *
+     * @param skuId    SKU 主键
+     * @param quantity 扣减数量（正整数）
+     */
+    void deductStock(Long skuId, int quantity);
+
 }

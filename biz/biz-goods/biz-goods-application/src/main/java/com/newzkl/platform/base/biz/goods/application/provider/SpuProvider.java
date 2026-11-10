@@ -6,6 +6,7 @@ import com.newzkl.platform.base.biz.goods.domain.spu.service.SpuDomain;
 import com.newzkl.platform.base.biz.goods.facade.ISpuFacade;
 import com.newzkl.platform.base.biz.goods.facade.model.*;
 import com.newzkl.platform.base.biz.goods.model.goods.query.SpuQuery;
+import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SkuStockDeductCommand;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SkuVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuVO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
@@ -94,6 +95,19 @@ public class SpuProvider implements ISpuFacade {
     private ApiSkuVO skuVO2SkuApiVO(SkuVO skuVO) {
         ApiSkuVO apiSkuVO = TransferUtils.transfer(skuVO.getExpand(), ApiSkuVO::new);
         TransferUtils.transfer(skuVO, apiSkuVO);
+        apiSkuVO.setWeight(skuVO.getWeight());
+        apiSkuVO.setVolume(skuVO.getVolume());
         return apiSkuVO;
+    }
+
+    @Override
+    public void deductStock(SkuStockDeductRpcReq req) {
+        if (req == null || CollUtil.isEmpty(req.getItems())) {
+            return;
+        }
+        List<SkuStockDeductCommand> commands = req.getItems().stream()
+                .map(item -> new SkuStockDeductCommand(item.getSkuId(), item.getSpuId(), item.getQuantity()))
+                .collect(java.util.stream.Collectors.toList());
+        spuDomain.deductStock(commands, req.getOrderNo());
     }
 }

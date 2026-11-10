@@ -8,8 +8,10 @@ import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.dromara.autotable.annotation.Index;
+import org.dromara.mpe.autofill.annotation.DefaultValue;
 import org.dromara.mpe.autofill.annotation.JsonSerializable;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -76,6 +78,19 @@ public class SkuDO extends BaseDO {
 	 * 账号ID(归属供应商)
 	 */
 	private Long accountId;
+	/**
+	 * 重量（千克）
+	 */
+	private BigDecimal weight;
+	/**
+	 * 体积（m³）
+	 */
+	private BigDecimal volume;
+	/**
+	 * 库存数量
+	 */
+    @DefaultValue("0")
+	private Integer stock;
 	/**
 	 * 归属身份
 	 */

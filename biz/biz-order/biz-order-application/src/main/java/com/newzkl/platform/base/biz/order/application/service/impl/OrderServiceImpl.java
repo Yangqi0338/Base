@@ -511,6 +511,20 @@ public class OrderServiceImpl implements OrderService {
         orderRepository.batchUpdateSkuOrderState(Arrays.asList(orderNo), OrderEnum.State.CHANNEL_WAIT_PAY, OrderEnum.State.SENDING);
         // 1、扣减库存
         OrderExt orderExt = orderRes.getOrderExt();
+        List<SkuOrderVO> skuOrderList = orderRes.getSkuOrderList();
+        if (!CollUtil.isEmpty(skuOrderList)) {
+            Map<Long, Integer> skuQuantityMap = new HashMap<>();
+            Map<Long, Long> spuIdMap = new HashMap<>();
+            skuOrderList.forEach(sku -> {
+                if (sku.getSkuId() != null && sku.getCount() != null) {
+                    skuQuantityMap.merge(sku.getSkuId(), sku.getCount(), Integer::sum);
+                    if (sku.getSpuId() != null) {
+                        spuIdMap.put(sku.getSkuId(), sku.getSpuId());
+                    }
+                }
+            });
+            goodsApi.deductStock(skuQuantityMap, spuIdMap, orderNo);
+        }
 
         // 2、请求第三方下单
         List<OrderSkuVO> outGoods = orderExt != null ? orderExt.getOutGoods() : null;

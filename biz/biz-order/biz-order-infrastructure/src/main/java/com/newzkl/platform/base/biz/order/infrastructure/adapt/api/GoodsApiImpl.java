@@ -3,6 +3,8 @@ package com.newzkl.platform.base.biz.order.infrastructure.adapt.api;
 import cn.hutool.core.util.NumberUtil;
 import com.newzkl.platform.base.biz.goods.facade.ISpuFacade;
 import com.newzkl.platform.base.biz.goods.facade.model.SkuQuery;
+import com.newzkl.platform.base.biz.goods.facade.model.SkuStockDeductItem;
+import com.newzkl.platform.base.biz.goods.facade.model.SkuStockDeductRpcReq;
 import com.newzkl.platform.base.biz.goods.facade.model.SpuIdRpcQuery;
 
 import com.newzkl.platform.base.biz.goods.facade.model.SpuRpcQuery;
@@ -273,5 +275,26 @@ public class GoodsApiImpl implements GoodsApi {
         }
         List<StoreInfoRpcVO> list = storeFacade.batchQueryStoreInfo(StoreBatchRpcQuery.of(storeIdList));
         return TransferUtils.transfers(list, StoreRPCVO.class);
+    }
+
+    @Override
+    public void deductStock(Map<Long, Integer> skuQuantityMap,
+                            Map<Long, Long> spuIdMap,
+                            String orderNo) {
+        if (skuQuantityMap == null || skuQuantityMap.isEmpty()) {
+            return;
+        }
+        SkuStockDeductRpcReq req = new SkuStockDeductRpcReq();
+        req.setOrderNo(orderNo);
+        List<SkuStockDeductItem> items = new ArrayList<>();
+        skuQuantityMap.forEach((skuId, qty) -> {
+            SkuStockDeductItem item = new SkuStockDeductItem();
+            item.setSkuId(skuId);
+            item.setSpuId(spuIdMap != null ? spuIdMap.get(skuId) : null);
+            item.setQuantity(qty);
+            items.add(item);
+        });
+        req.setItems(items);
+        spuFacade.deductStock(req);
     }
 }
