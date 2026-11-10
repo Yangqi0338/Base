@@ -62,9 +62,13 @@ public class StoreGoodsDTO extends BaseDTO {
     private Long storeId;
 
     /**
-     * 商品状态 0:下架  1：上架  -1：回收站
+     * 商品状态 0:上架  1：下架
      */
     private StoreGoodsEnum.State state;
+    /**
+     * 下架子状态
+     */
+    private StoreGoodsEnum.SubState subState;
     /**
      * 渠道商id
      */

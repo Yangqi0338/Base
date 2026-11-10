@@ -19,6 +19,8 @@ public class DistributionsUpdateReq {
 
     /**
      * 状态
+     *
+     * <p>仅 0 上架 / 1 下架; 下架原因由服务端按渠道商操作落为「渠道商自行下架」</p>
      */
     private StoreGoodsEnum.State goodsState;
 

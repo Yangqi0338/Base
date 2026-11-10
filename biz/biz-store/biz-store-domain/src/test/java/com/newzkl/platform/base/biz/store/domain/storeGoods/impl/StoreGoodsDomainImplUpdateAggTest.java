@@ -167,7 +167,8 @@ class StoreGoodsDomainImplUpdateAggTest {
                 updateReq(SPU_DISTRIBUTION_ID, StoreGoodsEnum.State.LISTED, "10.00"),
                 updateReq(SKU_DISTRIBUTION_ID_1, StoreGoodsEnum.State.LISTED, "10.00"));
         StoreGoodsDTO parent = dbRow(SPU_DISTRIBUTION_ID, StoreGoodsEnum.Type.SPU);
-        parent.setState(StoreGoodsEnum.State.PLATFORM_UNLISTED);
+        parent.setState(StoreGoodsEnum.State.UNLISTED);
+        parent.setSubState(StoreGoodsEnum.SubState.PLATFORM_UNLISTED);
         when(storeGoodsRepository.queryDistributionsByIds(eq(CHANNEL_ID), anyList()))
                 .thenReturn(List.of(parent, dbRow(SKU_DISTRIBUTION_ID_1, StoreGoodsEnum.Type.SKU)));
 
@@ -175,6 +176,25 @@ class StoreGoodsDomainImplUpdateAggTest {
 
         assertTrue(exception.getMessage().contains("选品无效或错误的状态"), exception.getMessage());
         verify(storeGoodsRepository, never()).batchUpdateStoreGoods(any());
+    }
+
+    @Test
+    @DisplayName("渠道商下架平台门店下架行: 保留平台禁售子状态")
+    void shouldPreservePlatformStoreSubStateOnAggUnlist() {
+        StoreGoodsUpdateAggReq req = aggReq(
+                updateReq(SPU_DISTRIBUTION_ID, StoreGoodsEnum.State.UNLISTED, "10.00"));
+        StoreGoodsDTO parent = dbRow(SPU_DISTRIBUTION_ID, StoreGoodsEnum.Type.SPU);
+        parent.setState(StoreGoodsEnum.State.UNLISTED);
+        parent.setSubState(StoreGoodsEnum.SubState.PLATFORM_STORE_UNLISTED);
+        when(storeGoodsRepository.queryDistributionsByIds(eq(CHANNEL_ID), anyList()))
+                .thenReturn(List.of(parent));
+
+        storeGoodsDomain.updateAgg(req);
+
+        ArgumentCaptor<List<StoreGoodsDTO>> captor = ArgumentCaptor.forClass(List.class);
+        verify(storeGoodsRepository).batchUpdateStoreGoods(captor.capture());
+        assertEquals(StoreGoodsEnum.SubState.PLATFORM_STORE_UNLISTED,
+                captor.getValue().get(0).getSubState(), "平台禁售原因不得被洗成渠道商自行下架");
     }
 
     @Test

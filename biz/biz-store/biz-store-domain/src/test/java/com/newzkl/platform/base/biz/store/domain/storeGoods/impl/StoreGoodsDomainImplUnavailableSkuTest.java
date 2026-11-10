@@ -71,9 +71,12 @@ class StoreGoodsDomainImplUnavailableSkuTest {
     @DisplayName("平台重新上架只恢复可售 SKU 行")
     void restoresOnlyAvailableSkuRows() {
         when(storeGoodsRepository.queryDistributionsList(any())).thenReturn(List.of(
-                row(1L, StoreGoodsEnum.Type.SPU, 0L, StoreGoodsEnum.State.PLATFORM_UNLISTED),
-                row(2L, StoreGoodsEnum.Type.SKU, 11L, StoreGoodsEnum.State.PLATFORM_UNLISTED),
-                row(3L, StoreGoodsEnum.Type.SKU, 12L, StoreGoodsEnum.State.PLATFORM_UNLISTED)));
+                row(1L, StoreGoodsEnum.Type.SPU, 0L, StoreGoodsEnum.State.UNLISTED,
+                        StoreGoodsEnum.SubState.PLATFORM_UNLISTED),
+                row(2L, StoreGoodsEnum.Type.SKU, 11L, StoreGoodsEnum.State.UNLISTED,
+                        StoreGoodsEnum.SubState.PLATFORM_UNLISTED),
+                row(3L, StoreGoodsEnum.Type.SKU, 12L, StoreGoodsEnum.State.UNLISTED,
+                        StoreGoodsEnum.SubState.PLATFORM_UNLISTED)));
         when(goodsApi.skuList(SPU_ID)).thenReturn(List.of(sku(11L, 1), sku(12L, 0)));
 
         storeGoodsDomain.upDownEvent(SpuEnum.State.SALE, List.of(SPU_ID));
@@ -82,6 +85,7 @@ class StoreGoodsDomainImplUnavailableSkuTest {
         ArgumentCaptor<StoreGoodsDTO> dtoCaptor = ArgumentCaptor.forClass(StoreGoodsDTO.class);
         verify(storeGoodsRepository).update(dtoCaptor.capture(), queryCaptor.capture());
         assertEquals(StoreGoodsEnum.State.UNLISTED, dtoCaptor.getValue().getState());
+        assertEquals(StoreGoodsEnum.SubState.NONE, dtoCaptor.getValue().getSubState());
         assertEquals(List.of(1L, 2L), queryCaptor.getValue().getIdList());
     }
 
@@ -95,9 +99,12 @@ class StoreGoodsDomainImplUnavailableSkuTest {
         spu.setState(SpuEnum.State.SALE);
         when(goodsApi.spuList(List.of(SPU_ID))).thenReturn(List.of(spu));
         when(storeGoodsRepository.queryDistributionsList(any())).thenReturn(List.of(
-                pricedRow(1L, StoreGoodsEnum.Type.SPU, 0L, StoreGoodsEnum.State.UNLISTED),
-                pricedRow(2L, StoreGoodsEnum.Type.SKU, 11L, StoreGoodsEnum.State.UNLISTED),
-                pricedRow(3L, StoreGoodsEnum.Type.SKU, 12L, StoreGoodsEnum.State.PLATFORM_UNLISTED)));
+                pricedRow(1L, StoreGoodsEnum.Type.SPU, 0L, StoreGoodsEnum.State.UNLISTED,
+                        StoreGoodsEnum.SubState.NONE),
+                pricedRow(2L, StoreGoodsEnum.Type.SKU, 11L, StoreGoodsEnum.State.UNLISTED,
+                        StoreGoodsEnum.SubState.NONE),
+                pricedRow(3L, StoreGoodsEnum.Type.SKU, 12L, StoreGoodsEnum.State.UNLISTED,
+                        StoreGoodsEnum.SubState.PLATFORM_UNLISTED)));
         when(storeGoodsRepository.update(any(), any())).thenReturn(0);
 
         GoodsStateAlterReq req = new GoodsStateAlterReq();
@@ -121,7 +128,8 @@ class StoreGoodsDomainImplUnavailableSkuTest {
         when(goodsApi.spu(SPU_ID)).thenReturn(spu);
         when(goodsApi.skuList(SPU_ID)).thenReturn(List.of(sku(11L, 1), sku(12L, 0)));
         when(storeGoodsRepository.queryDistributionsList(any())).thenReturn(List.of(
-                row(1L, StoreGoodsEnum.Type.SPU, 0L, StoreGoodsEnum.State.UNLISTED)));
+                row(1L, StoreGoodsEnum.Type.SPU, 0L, StoreGoodsEnum.State.UNLISTED,
+                        StoreGoodsEnum.SubState.NONE)));
 
         storeGoodsDomain.refreshSnapshot(SPU_ID);
 
@@ -154,20 +162,23 @@ class StoreGoodsDomainImplUnavailableSkuTest {
         assertEquals(11L, captor.getValue().get(0).getSkuId());
     }
 
-    private StoreGoodsDTO row(Long id, StoreGoodsEnum.Type type, Long skuId, StoreGoodsEnum.State state) {
+    private StoreGoodsDTO row(Long id, StoreGoodsEnum.Type type, Long skuId, StoreGoodsEnum.State state,
+                              StoreGoodsEnum.SubState subState) {
         StoreGoodsDTO row = new StoreGoodsDTO();
         row.setId(id);
         row.setSpuId(SPU_ID);
         row.setSkuId(skuId);
         row.setDataType(type);
         row.setState(state);
+        row.setSubState(subState);
         row.setChannelId(CHANNEL_ID);
         row.setStoreId(CHANNEL_ID);
         return row;
     }
 
-    private StoreGoodsDTO pricedRow(Long id, StoreGoodsEnum.Type type, Long skuId, StoreGoodsEnum.State state) {
-        StoreGoodsDTO row = row(id, type, skuId, state);
+    private StoreGoodsDTO pricedRow(Long id, StoreGoodsEnum.Type type, Long skuId, StoreGoodsEnum.State state,
+                                    StoreGoodsEnum.SubState subState) {
+        StoreGoodsDTO row = row(id, type, skuId, state, subState);
         row.setSellPrice(Money.of(10000));
         row.setSupplierPrice(Money.of(8000));
         return row;

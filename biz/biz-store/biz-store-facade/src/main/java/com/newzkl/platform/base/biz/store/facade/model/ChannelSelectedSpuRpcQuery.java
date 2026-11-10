@@ -34,7 +34,9 @@ public class ChannelSelectedSpuRpcQuery extends BizPageQuery {
     private String name;
 
     /**
-     * 平台商品状态
+     * 平台商品上下架状态
+     *
+     * <p>仅 0 上架 / 1 下架</p>
      */
     private StoreGoodsEnum.State state;
 

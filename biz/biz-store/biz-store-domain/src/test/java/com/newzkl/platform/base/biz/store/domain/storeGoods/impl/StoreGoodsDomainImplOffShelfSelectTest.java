@@ -153,7 +153,8 @@ class StoreGoodsDomainImplOffShelfSelectTest {
         verify(storeGoodsRepository).save(spuCaptor.capture());
         StoreGoodsDTO spuRow = spuCaptor.getValue();
         assertEquals(StoreGoodsEnum.Type.SPU, spuRow.getDataType());
-        assertEquals(StoreGoodsEnum.State.PENDING_LISTING, spuRow.getState());
+        assertEquals(StoreGoodsEnum.State.UNLISTED, spuRow.getState());
+        assertEquals(StoreGoodsEnum.SubState.PENDING_LISTING, spuRow.getSubState());
         assertEquals("SPU-9001", spuRow.getSpuCode());
         verify(storeGoodsRepository).batchSave(anyList());
     }

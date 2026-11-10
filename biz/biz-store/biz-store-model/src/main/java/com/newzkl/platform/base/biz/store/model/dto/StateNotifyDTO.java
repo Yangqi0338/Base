@@ -12,6 +12,12 @@ public class StateNotifyDTO {
      */
     private StoreGoodsEnum.State goodsState;
 
+    /**
+     * 下架子状态
+     * @see StoreGoodsEnum.SubState
+     */
+    private StoreGoodsEnum.SubState subState;
+
     private Long channelId;
 
     /**

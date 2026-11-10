@@ -8,6 +8,7 @@ import com.newzkl.platform.base.biz.goods.model.goods.event.SpuAuditEvent;
 import com.newzkl.platform.base.biz.goods.model.goods.event.SpuEditEvent;
 import com.newzkl.platform.base.common.core.mq.infrastructure.utils.MQUtil;
 import com.newzkl.platform.base.common.core.mq.model.constant.MQ;
+import com.newzkl.platform.base.common.ddd.facade.GoodsChangeEvent;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -111,5 +112,17 @@ public class GoodsMessageApiImpl implements EventApi {
         MQUtil.send(tag, new SpuAuditEvent(spuId, accountId, auditState.getCode(), LocalDateTime.now()));
         log.info("商品业务事件已投递 tag={} spuId={} accountId={} auditState={}",
                 tag, spuId, accountId, auditState.getCode());
+    }
+
+    @Override
+    public void publishGoodsChange(GoodsChangeEvent event) {
+        if (event == null || event.getSpuId() == null) {
+            log.warn("商品变更事件缺少商品主键, 跳过投递: {}", event);
+            return;
+        }
+        MQUtil.send(MQ.Tag.GOODS_CHANGE_EVENT, event);
+        log.info("商品变更事件已投递 tag={} spuId={} changeType={} priceUp={} skuCount={}",
+                MQ.Tag.GOODS_CHANGE_EVENT, event.getSpuId(), event.getChangeType(), event.getPriceUp(),
+                event.getSkuIdList() == null ? 0 : event.getSkuIdList().size());
     }
 }

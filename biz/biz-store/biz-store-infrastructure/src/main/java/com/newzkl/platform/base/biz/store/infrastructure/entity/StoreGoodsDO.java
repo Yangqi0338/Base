@@ -79,6 +79,14 @@ public class StoreGoodsDO extends BaseDO {
     @OldColumnName("goodsState")
     private StoreGoodsEnum.State state;
     /**
+     * 下架子状态
+     *
+     * <p>描述下架原因与是否允许渠道商重新上架；上架态固定为无</p>
+     */
+    @Index
+    @ColumnDefault("0")
+    private StoreGoodsEnum.SubState subState;
+    /**
      * 渠道商id
      */
     @Index

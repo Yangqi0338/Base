@@ -66,6 +66,7 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
         }
         StoreGoodsQuery query = TransferUtils.transfer(rpcQuery, StoreGoodsQuery.class);
         query.setState(rpcQuery.getState());
+        query.setCategoryId(rpcQuery.getCategoryId());
         query.setDataType(StoreGoodsEnum.Type.SPU);
 
         Page<StoreGoodsRes> page = storeGoodsDomain.queryDistributions(query);

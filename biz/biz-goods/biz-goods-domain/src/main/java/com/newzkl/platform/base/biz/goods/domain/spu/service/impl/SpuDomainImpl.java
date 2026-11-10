@@ -44,6 +44,7 @@ import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessCodeUtil;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
+import com.newzkl.platform.base.common.ddd.facade.GoodsChangeEvent;
 import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.SkuOrderMessageVO;
 import com.newzkl.platform.base.biz.goods.model.goods.query.SpuQuery;
@@ -83,9 +84,11 @@ public class SpuDomainImpl implements SpuDomain {
 
     /**
      * 平台可修改采购价的商品状态
+     *
+     * <p>仓库中、初始化商品尚未进入销售链路，不允许改采购价</p>
      */
-    private static final List<SpuEnum.State> PURCHASE_PRICE_EDITABLE_STATES =
-            List.of(SpuEnum.State.PLATFORM_DOWN, SpuEnum.State.DOWN);
+    private static final Set<SpuEnum.State> PURCHASE_PRICE_EDITABLE_STATES =
+            Set.of(SpuEnum.State.PLATFORM_DOWN, SpuEnum.State.SALE, SpuEnum.State.DOWN);
 
     private final SpuRepository spuRepository;
     private final SpuCategoryRepository spuCategoryRepository;
@@ -903,6 +906,7 @@ public class SpuDomainImpl implements SpuDomain {
                 .collect(Collectors.toMap(SkuDTO::getId, sku -> sku, (left, right) -> left));
 
         Set<Long> submittedSkuIds = new HashSet<>();
+        boolean priceUp = false;
         for (SpuPurchasePriceUpdateCommand.SkuPurchasePriceItem item : command.getSkuList()) {
             ThrowsException.isTrue(item == null || item.getSkuId() == null,
                     BaseErrorCode.PARAM, "SKU 不能为空");
@@ -919,6 +923,10 @@ public class SpuDomainImpl implements SpuDomain {
                     BaseErrorCode.PARAM, "SKU 供货价缺失，无法修改采购价");
             ThrowsException.isTrue(newSalePrice.smallerThan(sku.getSupplyPrice()),
                     BaseErrorCode.PARAM, "采购价不能低于供货价");
+            // 覆盖前比较旧价: 任一 SKU 严格上涨即标记, 供铺货域决定是否联动下架
+            if (!Money.isNull(sku.getSalePrice()) && newSalePrice.greaterThan(sku.getSalePrice())) {
+                priceUp = true;
+            }
             sku.setSalePrice(newSalePrice);
         }
 
@@ -930,7 +938,7 @@ public class SpuDomainImpl implements SpuDomain {
         priceUpdate.setSalePrice(spu.getSalePrice());
         priceUpdate.setMaxProfit(spu.getMaxProfit());
         priceUpdate.setExpand(spu.getExpand());
-        int effectRows = spuRepository.spuPurchasePriceEdit(priceUpdate, PURCHASE_PRICE_EDITABLE_STATES);
+        int effectRows = spuRepository.spuPurchasePriceEdit(priceUpdate);
         ThrowsException.isTrue(effectRows != 1, SpuErrorCode.NOT_EXIST_OR_STATE_ERROR);
 
         for (SpuPurchasePriceUpdateCommand.SkuPurchasePriceItem item : command.getSkuList()) {
@@ -941,10 +949,15 @@ public class SpuDomainImpl implements SpuDomain {
                     SpuErrorCode.NOT_EXIST_OR_STATE_ERROR);
         }
 
-        // 与改价同事务刷新铺货采购价快照; 失败由 @Transactional 整体回滚
-        distributionApi.refreshSnapshot(spu.getId());
-        log.info("[goods][spu] 平台采购价修改完成 spuId={} skuCount={}",
-                spu.getId(), command.getSkuList().size());
+        // 与改价同事务登记商品变更事件; 铺货域消费后刷新快照并按需下架
+        List<Long> changedSkuIdList = command.getSkuList().stream()
+                .map(SpuPurchasePriceUpdateCommand.SkuPurchasePriceItem::getSkuId)
+                .toList();
+        eventApi.publishGoodsChange(new GoodsChangeEvent(spu.getId(),
+                GoodsChangeEvent.ChangeType.PURCHASE_PRICE.getCode(), priceUp,
+                changedSkuIdList, LocalDateTime.now()));
+        log.info("[goods][spu] 平台采购价修改完成 spuId={} skuCount={} priceUp={}",
+                spu.getId(), command.getSkuList().size(), priceUp);
     }
 
     @Override

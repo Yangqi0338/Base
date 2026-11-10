@@ -150,15 +150,14 @@ class StoreGoodsDomainImplStateNotifyTest {
     }
 
     @Test
-    @DisplayName("F3 平台下架: 不返商品位, 仅置收藏失效")
-    void shouldOnlyInvalidateCollectionOnPlatformUnlisted() {
+    @DisplayName("F3 平台下架: 不返商品位、不扣位")
+    void shouldNotReturnSeatOnPlatformUnlisted() {
         when(storeGoodsRepository.queryDistributionsList(any())).thenReturn(List.of(
                 row(SPU_DISTRIBUTION_ID, StoreGoodsEnum.Type.SPU, StoreGoodsEnum.State.LISTED, "39.90")));
         when(storeGoodsRepository.update(any(), any())).thenReturn(1);
 
-        storeGoodsDomain.alterGoodsState(stateReq(StoreGoodsEnum.State.PLATFORM_UNLISTED));
+        storeGoodsDomain.upDownEvent(SpuEnum.State.PLATFORM_DOWN, List.of(SPU_ID));
 
-        verify(userCollectionApi).validUserCollection(List.of(SPU_DISTRIBUTION_ID), Boolean.FALSE);
         verify(goodsSeatApi, never()).addChannelGoodsSeat(any(), any(), any(), any());
         verify(goodsSeatApi, never()).subChannelGoodsSeat(any(), any(), any(), any());
     }
@@ -192,11 +191,11 @@ class StoreGoodsDomainImplStateNotifyTest {
     }
 
     @Test
-    @DisplayName("F4 上架守卫: 平台门店下架(PLATFORM_STORE_UNLISTED)同样拒绝渠道商上架")
+    @DisplayName("F4 上架守卫: 平台门店下架同样拒绝渠道商上架")
     void shouldRejectListingWhenPlatformStoreUnlisted() {
         when(storeGoodsRepository.queryDistributionsList(any())).thenReturn(List.of(
-                row(SPU_DISTRIBUTION_ID, StoreGoodsEnum.Type.SPU,
-                        StoreGoodsEnum.State.PLATFORM_STORE_UNLISTED, "39.90")));
+                row(SPU_DISTRIBUTION_ID, StoreGoodsEnum.Type.SPU, StoreGoodsEnum.State.UNLISTED,
+                        StoreGoodsEnum.SubState.PLATFORM_STORE_UNLISTED, "39.90")));
 
         BusinessException exception = assertThrows(BusinessException.class,
                 () -> storeGoodsDomain.alterGoodsState(stateReq(StoreGoodsEnum.State.LISTED)));
@@ -210,7 +209,8 @@ class StoreGoodsDomainImplStateNotifyTest {
     @DisplayName("F3 平台门店上架=解除禁售: 不扣商品位、不改收藏(不代渠道商上架)")
     void shouldNotNotifyOnPlatformStoreListed() {
         when(storeGoodsRepository.detail(any())).thenReturn(
-                row(SPU_DISTRIBUTION_ID, StoreGoodsEnum.Type.SPU, StoreGoodsEnum.State.PLATFORM_STORE_UNLISTED, "39.90"));
+                row(SPU_DISTRIBUTION_ID, StoreGoodsEnum.Type.SPU, StoreGoodsEnum.State.UNLISTED,
+                        StoreGoodsEnum.SubState.PLATFORM_STORE_UNLISTED, "39.90"));
         when(goodsApi.spu(SPU_ID)).thenReturn(onSaleSpu());
 
         storeGoodsDomain.platformStoreListed(SPU_DISTRIBUTION_ID);
@@ -318,10 +318,26 @@ class StoreGoodsDomainImplStateNotifyTest {
      */
     private static StoreGoodsDTO row(Long id, StoreGoodsEnum.Type dataType, StoreGoodsEnum.State state,
                                      String sellPriceYuan) {
+        return row(id, dataType, state, StoreGoodsEnum.SubState.NONE, sellPriceYuan);
+    }
+
+    /**
+     * 组装铺货行(指定子状态)
+     *
+     * @param id            铺货记录主键
+     * @param dataType      数据类型
+     * @param state         库内状态
+     * @param subState      库内子状态
+     * @param sellPriceYuan 库内售价(元)
+     * @return 铺货行
+     */
+    private static StoreGoodsDTO row(Long id, StoreGoodsEnum.Type dataType, StoreGoodsEnum.State state,
+                                     StoreGoodsEnum.SubState subState, String sellPriceYuan) {
         StoreGoodsDTO row = new StoreGoodsDTO();
         row.setId(id);
         row.setDataType(dataType);
         row.setState(state);
+        row.setSubState(subState);
         row.setSpuId(SPU_ID);
         row.setGoodsId(SPU_ID);
         row.setChannelId(CHANNEL_ID);

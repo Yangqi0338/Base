@@ -30,6 +30,15 @@ public class StoreGoodsQuery extends BizPageQuery {
     }
 
     /**
+     * 下架子状态
+     */
+    private List<StoreGoodsEnum.SubState> subStateList;
+
+    public void setSubState(StoreGoodsEnum.SubState subState) {
+        this.subStateList = doWrapperList(subStateList, subState);
+    }
+
+    /**
      * 状态 (排除)
      */
     private StoreGoodsEnum.State stateNot;

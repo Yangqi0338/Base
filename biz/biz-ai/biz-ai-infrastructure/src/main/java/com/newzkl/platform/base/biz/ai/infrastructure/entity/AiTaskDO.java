@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.ai.infrastructure.entity;
 
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import lombok.Data;
@@ -41,11 +42,10 @@ public class AiTaskDO extends BaseDO {
 
     /**
      * 业务类型
-     * @ext 取 AiEnum.TaskBizType 枚举名
      */
     @ColumnNotNull(true)
     @ColumnType(length = 32)
-    private String bizType;
+    private AiEnum.TaskBizType bizType;
 
     /**
      * 账号 ID
@@ -68,11 +68,10 @@ public class AiTaskDO extends BaseDO {
 
     /**
      * 任务状态
-     * @ext 取 AiEnum.TaskStatus 状态码
      */
     @ColumnNotNull(true)
     @ColumnType(value = MysqlTypeConstant.TINYINT)
-    private Integer status;
+    private AiEnum.TaskStatus status;
 
     /**
      * 供应商任务号

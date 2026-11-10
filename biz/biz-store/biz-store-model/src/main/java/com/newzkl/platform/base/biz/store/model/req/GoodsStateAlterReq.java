@@ -34,7 +34,8 @@ public class GoodsStateAlterReq {
      * 更新商品状态
      *
      * <p>取值与 {@code StoreGoodsEnum.State} 的 code 一致(前端 {@code DISTRIBUTION_GOODS_STATE} 同值):
-     * 0 上架, 1 下架, -1 平台下架, 2 待上架, 3 平台门店下架; 非法码显式报错, 不做静默忽略</p>
+     * 0 上架, 1 下架; 平台下架、待上架、平台门店下架等改用子状态表达, 不再作为入参.
+     * 非法码显式报错, 不做静默忽略</p>
      */
     private Integer state;
 

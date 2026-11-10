@@ -73,11 +73,11 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
      *
      * <p>方向口径:</p>
      * <ul>
-     *   <li>目标态 {@link SpuEnum.State#SALE}(平台重新上架): 仅把 {@code PLATFORM_UNLISTED} 恢复为
-     *       {@code UNLISTED}(下架态), <b>不直接置 {@code LISTED}</b>, 不替渠道商上架;</li>
-     *   <li>其余目标态(平台下架 {@code PLATFORM_DOWN} / 供应商下架 {@code DOWN}): 仅覆盖
-     *       {@code LISTED}/{@code UNLISTED} 两态为 {@code PLATFORM_UNLISTED},
-     *       {@code PENDING_LISTING}/{@code PLATFORM_STORE_UNLISTED} 等保持原样。</li>
+     *   <li>目标态 {@link SpuEnum.State#SALE}(平台重新上架): 仅把子状态为平台下架的行恢复为
+     *       {@code UNLISTED + NONE}(无原因下架), <b>不直接置 {@code LISTED}</b>, 不替渠道商上架;</li>
+     *   <li>其余目标态(平台下架 {@code PLATFORM_DOWN} / 供应商下架 {@code DOWN}): 仅覆盖已上架行与
+     *       无原因/渠道商自行下架/信息变更下架的行，统一落为 {@code UNLISTED + PLATFORM_UNLISTED};
+     *       待上架、平台门店下架等子状态保持原样。</li>
      * </ul>
      *
      * <p>空 {@code spuIdList} 直接返回(幂等); 重复上下架按条件更新, 对库无副作用。</p>
@@ -101,16 +101,17 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
                 // 无铺货行时保留原批量恢复口径
                 StoreGoodsDTO emptyRestoreDTO = new StoreGoodsDTO();
                 emptyRestoreDTO.setState(StoreGoodsEnum.State.UNLISTED);
+                emptyRestoreDTO.setSubState(StoreGoodsEnum.SubState.NONE);
                 StoreGoodsQuery emptyRestoreQuery = new StoreGoodsQuery();
                 emptyRestoreQuery.setSpuIdList(spuIds);
-                emptyRestoreQuery.setState(StoreGoodsEnum.State.PLATFORM_UNLISTED);
+                emptyRestoreQuery.setSubState(StoreGoodsEnum.SubState.PLATFORM_UNLISTED);
                 storeGoodsRepository.update(emptyRestoreDTO, emptyRestoreQuery);
                 return;
             }
             Map<Long, Set<Long>> unavailableSkuIdMap = new HashMap<>();
             List<Long> restoreIdList = new ArrayList<>();
             for (StoreGoodsDTO row : rows) {
-                if (StoreGoodsEnum.State.PLATFORM_UNLISTED != row.getState()) {
+                if (StoreGoodsEnum.SubState.PLATFORM_UNLISTED != row.getSubState()) {
                     continue;
                 }
                 if (StoreGoodsEnum.Type.SPU == row.getDataType()) {
@@ -131,16 +132,48 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             }
             StoreGoodsDTO restoreDTO = new StoreGoodsDTO();
             restoreDTO.setState(StoreGoodsEnum.State.UNLISTED);
+            restoreDTO.setSubState(StoreGoodsEnum.SubState.NONE);
             StoreGoodsQuery restoreQuery = new StoreGoodsQuery();
             restoreQuery.setIdList(restoreIdList);
             storeGoodsRepository.update(restoreDTO, restoreQuery);
             return;
         }
-        // 平台/供应商下架: 只覆盖已上架、已下架两态, 待上架等其它态保持原样
-        storeGoodsQuery.setStateList(List.of(StoreGoodsEnum.State.LISTED, StoreGoodsEnum.State.UNLISTED));
+        // 平台/供应商下架: 已上架行与可下架原因行统一落为平台下架; 待上架/平台门店下架保持原样
+        List<Long> downIdList = storeGoodsRepository.queryDistributionsList(storeGoodsQuery).stream()
+                .filter(StoreGoodsDomainImpl::isPlatformDownTarget)
+                .map(StoreGoodsDTO::getId)
+                .filter(Objects::nonNull)
+                .toList();
+        if (CollUtil.isEmpty(downIdList)) {
+            return;
+        }
         StoreGoodsDTO storeGoodsDTO = new StoreGoodsDTO();
-        storeGoodsDTO.setState(StoreGoodsEnum.State.PLATFORM_UNLISTED);
-        storeGoodsRepository.update(storeGoodsDTO, storeGoodsQuery);
+        storeGoodsDTO.setState(StoreGoodsEnum.State.UNLISTED);
+        storeGoodsDTO.setSubState(StoreGoodsEnum.SubState.PLATFORM_UNLISTED);
+        StoreGoodsQuery downQuery = new StoreGoodsQuery();
+        downQuery.setIdList(downIdList);
+        storeGoodsRepository.update(storeGoodsDTO, downQuery);
+    }
+
+    /**
+     * 判断平台下架是否覆盖该铺货行
+     *
+     * <p>已上架行，以及无原因/渠道商自行下架/信息变更下架的行可被平台下架覆盖；
+     * 待上架与平台门店下架保持原状。</p>
+     *
+     * @param row 铺货行
+     * @return 需要落为平台下架时返回 true
+     */
+    private static boolean isPlatformDownTarget(StoreGoodsDTO row) {
+        if (StoreGoodsEnum.State.LISTED == row.getState()) {
+            return true;
+        }
+        if (StoreGoodsEnum.State.UNLISTED != row.getState()) {
+            return false;
+        }
+        return StoreGoodsEnum.SubState.NONE == row.getSubState()
+                || StoreGoodsEnum.SubState.CHANNEL_UNLISTED == row.getSubState()
+                || StoreGoodsEnum.SubState.GOODS_CHANGED_UNLISTED == row.getSubState();
     }
 
     @Override
@@ -190,8 +223,57 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     /**
      * {@inheritDoc}
      *
+     * <p>只命中当前已上架行；条件更新带 {@code state = LISTED}，重复消费或并发消费时
+     * 第二次更新命中 0 行，不重复返还商品位。</p>
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void downByGoodsChange(Long spuId) {
+        if (spuId == null) {
+            return;
+        }
+        StoreGoodsQuery query = new StoreGoodsQuery();
+        query.setSpuId(spuId);
+        List<StoreGoodsDTO> rows = storeGoodsRepository.queryDistributionsList(query);
+        if (CollUtil.isEmpty(rows)) {
+            log.info("[store][goods-change] 商品无铺货行, 跳下架 spuId={}", spuId);
+            return;
+        }
+        List<StoreGoodsDTO> listedRows = rows.stream()
+                .filter(row -> StoreGoodsEnum.State.LISTED == row.getState())
+                .toList();
+        if (CollUtil.isEmpty(listedRows)) {
+            return;
+        }
+        StoreGoodsDTO update = new StoreGoodsDTO();
+        update.setState(StoreGoodsEnum.State.UNLISTED);
+        update.setSubState(StoreGoodsEnum.SubState.GOODS_CHANGED_UNLISTED);
+        StoreGoodsQuery updateQuery = new StoreGoodsQuery();
+        updateQuery.setSpuId(spuId);
+        updateQuery.setState(StoreGoodsEnum.State.LISTED);
+        int effectRows = storeGoodsRepository.update(update, updateQuery);
+        if (effectRows <= 0) {
+            return;
+        }
+        // 商品位按商品级行返还; 无商品级行时退化为首个已上架行, 避免按 SKU 行重复返位
+        List<StoreGoodsDTO> notifyRows = listedRows.stream()
+                .filter(row -> StoreGoodsEnum.Type.SPU == row.getDataType())
+                .toList();
+        if (CollUtil.isEmpty(notifyRows)) {
+            notifyRows = List.of(listedRows.get(0));
+        }
+        for (StoreGoodsDTO notifyRow : notifyRows) {
+            notifyStateChange(PurseEnum.User.CHANNEL, StoreGoodsEnum.State.UNLISTED,
+                    notifyRow.getChannelId(), notifyRow.getId(), resolveSpuId(notifyRow, rows));
+        }
+        log.info("[store][goods-change] 信息变更下架完成 spuId={} effectRows={}", spuId, effectRows);
+    }
+
+    /**
+     * {@inheritDoc}
+     *
      * <p>SPU 行取 SPU 聚合价, SKU 行取对应 SKU 价; 已删除 SKU 的存量行只刷文本, 不篡改价格。
-     * 规格新增产生的缺失 SKU 补 PENDING_LISTING 行, 售价留空由门店定价。</p>
+     * 规格新增产生的缺失 SKU 补待上架行, 售价留空由门店定价。</p>
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -299,7 +381,8 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         row.setUnitPrice(sku.getUnitPrice());
         row.setSupplierPrice(sku.getSalePrice());
         row.setGoodsInfo(TransferUtils.transfer(spuInfo, StoreGoodsInfo::new));
-        row.setState(StoreGoodsEnum.State.PENDING_LISTING);
+        row.setState(StoreGoodsEnum.State.UNLISTED);
+        row.setSubState(StoreGoodsEnum.SubState.PENDING_LISTING);
         row.setSellNum(0);
         row.setVirtualSaleNum(0);
         return row;
@@ -373,14 +456,25 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             goodsState = null;
             stateChanged = false;
         }
-        if (stateChanged && StoreGoodsEnum.State.PLATFORM_UNLISTED == spuRow.getState()) {
+        if (stateChanged && StoreGoodsEnum.SubState.PLATFORM_UNLISTED == spuRow.getSubState()) {
             throw invalidDistributionException();
         }
         List<StoreGoodsDTO> distributions = new ArrayList<>(updateReqs.size());
         for (DistributionsUpdateReq updateReq : updateReqs) {
             StoreGoodsDTO distribution = TransferUtils.transfer(updateReq, StoreGoodsDTO::new);
             if (stateChanged) {
-                distribution.setState(updateReq.getGoodsState() != null ? updateReq.getGoodsState() : goodsState);
+                StoreGoodsEnum.State rowState = updateReq.getGoodsState() != null
+                        ? updateReq.getGoodsState() : goodsState;
+                StoreGoodsEnum.SubState rowSubState = rowState == StoreGoodsEnum.State.LISTED
+                        ? StoreGoodsEnum.SubState.NONE : StoreGoodsEnum.SubState.CHANNEL_UNLISTED;
+                StoreGoodsDTO dbRow = dbRowMap.get(updateReq.getId());
+                // 平台禁售原因不可被渠道商下架动作洗成可上架子状态
+                if (rowState == StoreGoodsEnum.State.UNLISTED && dbRow != null
+                        && dbRow.getSubState() != null && !dbRow.getSubState().isCanList()) {
+                    rowSubState = dbRow.getSubState();
+                }
+                distribution.setState(rowState);
+                distribution.setSubState(rowSubState);
             }
             distributions.add(distribution);
         }
@@ -407,6 +501,11 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
                 validateSellPrice(distribution.getSellPrice());
             }
         }
+        // 子状态以父行实际落库值为准: 平台禁售原因不会被渠道商下架动作覆盖
+        StoreGoodsDTO parentDistribution = CollUtil.findOne(distributions,
+                it -> Objects.equals(spuRow.getId(), it.getId()));
+        stateNotifyDTO.setSubState(goodsState == null || parentDistribution == null
+                ? null : parentDistribution.getSubState());
 
         if (stateChanged && StoreGoodsEnum.State.LISTED == goodsState) {
             // 上架一次只允许单个 SPU/门店: 混合范围会绕开父行上架守卫与售价下限校验
@@ -460,6 +559,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
      */
     private static boolean hasPersistableChange(StoreGoodsDTO row) {
         return row.getState() != null
+                || row.getSubState() != null
                 || row.getSellPrice() != null
                 || row.getGoodsInfo() != null
                 || row.getUpTime() != null;
@@ -519,8 +619,8 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             if (isUnavailableSkuRow(row, unavailableSkuIdMap, rows)) {
                 continue;
             }
-            ThrowsException.isTrue(StoreGoodsEnum.State.PLATFORM_UNLISTED == row.getState()
-                    || StoreGoodsEnum.State.PLATFORM_STORE_UNLISTED == row.getState(), StoreErrorCode.GOODS_PLATFORM_UNLISTED);
+            ThrowsException.isTrue(row.getSubState() != null && !row.getSubState().isCanList(),
+                    StoreErrorCode.GOODS_PLATFORM_UNLISTED);
         }
         Map<Long, SpuEnum.State> spuStateMap = querySpuStateMap(rows);
         for (StoreGoodsDTO row : rows) {
@@ -1106,6 +1206,15 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             }
             validateListingPurchasePrice(effectiveRows, Collections.emptyMap());
         }
+        if (StoreGoodsEnum.State.UNLISTED == goodsState) {
+            // 平台禁售原因不可被渠道商下架动作覆盖
+            effectiveRows = dbRows.stream()
+                    .filter(row -> row.getSubState() == null || row.getSubState().isCanList())
+                    .toList();
+            if (CollUtil.isEmpty(effectiveRows)) {
+                return;
+            }
+        }
         StoreGoodsQuery query = new StoreGoodsQuery();
         query.setIdList(effectiveRows.stream().map(StoreGoodsDTO::getId).toList());
         query.setChannelId(req.getChannelId());
@@ -1141,15 +1250,19 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             validateSellPrice(parentRow.getSellPrice());
             validateListingPurchasePrice(effectiveRows, Collections.emptyMap());
         }
-        int effectRows;
-        if (StoreGoodsEnum.State.LISTED == goodsState) {
-            StoreGoodsQuery effectiveQuery = new StoreGoodsQuery();
-            effectiveQuery.setIdList(effectiveRows.stream().map(StoreGoodsDTO::getId).toList());
-            effectiveQuery.setChannelId(req.getChannelId());
-            effectRows = storeGoodsRepository.update(buildStateAlterDto(goodsState), effectiveQuery);
-        } else {
-            effectRows = storeGoodsRepository.update(buildStateAlterDto(goodsState), query);
+        if (StoreGoodsEnum.State.UNLISTED == goodsState) {
+            // 平台禁售原因不可被渠道商下架动作覆盖
+            effectiveRows = dbRows.stream()
+                    .filter(row -> row.getSubState() == null || row.getSubState().isCanList())
+                    .toList();
+            if (CollUtil.isEmpty(effectiveRows)) {
+                return;
+            }
         }
+        StoreGoodsQuery effectiveQuery = new StoreGoodsQuery();
+        effectiveQuery.setIdList(effectiveRows.stream().map(StoreGoodsDTO::getId).toList());
+        effectiveQuery.setChannelId(req.getChannelId());
+        int effectRows = storeGoodsRepository.update(buildStateAlterDto(goodsState), effectiveQuery);
         notifyAfterStateAlter(goodsState, req.getChannelId(), effectiveRows, effectRows);
     }
 
@@ -1171,9 +1284,10 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         }
         StoreGoodsDTO notifyRow = CollUtil.findOne(dbRows, it -> StoreGoodsEnum.Type.SPU == it.getDataType());
         if (notifyRow == null) {
-            notifyRow = dbRows.get(0);
+            // 商品位按商品级行扣减, 无商品级行时无法确定扣位键, 不做返位
+            return;
         }
-        if (notifyRow == null || notifyRow.getState() == target) {
+        if (notifyRow.getState() == target) {
             return;
         }
         notifyStateChange(PurseEnum.User.getByRole(SecurityUtils.getIdentity()), target, channelId, notifyRow.getId(), resolveSpuId(notifyRow));
@@ -1208,13 +1322,8 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
                 log.info("铺货下架联动: channelId={}, storeGoodsId={}, spuId={}, 返1商品位+收藏置失效",
                         channelId, storeGoodsId, spuId);
             }
-            case PLATFORM_UNLISTED, PLATFORM_STORE_UNLISTED -> {
-                userCollectionApi.validUserCollection(List.of(storeGoodsId), Boolean.FALSE);
-                log.info("铺货平台下架联动: channelId={}, storeGoodsId={}, spuId={}, 目标态={}, 不返位+收藏置失效",
-                        channelId, storeGoodsId, spuId, target);
-            }
             default -> {
-                // 待上架等中间态无商品位/收藏联动
+                // 无其它上下架状态
             }
         }
     }
@@ -1230,6 +1339,8 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     private static StoreGoodsDTO buildStateAlterDto(StoreGoodsEnum.State goodsState) {
         StoreGoodsDTO dto = new StoreGoodsDTO();
         dto.setState(goodsState);
+        dto.setSubState(goodsState == StoreGoodsEnum.State.LISTED
+                ? StoreGoodsEnum.SubState.NONE : StoreGoodsEnum.SubState.CHANNEL_UNLISTED);
         if (StoreGoodsEnum.State.LISTED == goodsState) {
             dto.setUpTime(LocalDateTime.now());
         }
@@ -1254,7 +1365,8 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         storeGoods.setSource(StoreGoodsEnum.Source.GOODS_DISTRIBUTION);
         storeGoods.setStoreId(channelId);
         storeGoods.setChannelId(channelId);
-        storeGoods.setState(StoreGoodsEnum.State.PENDING_LISTING);
+        storeGoods.setState(StoreGoodsEnum.State.UNLISTED);
+        storeGoods.setSubState(StoreGoodsEnum.SubState.PENDING_LISTING);
         storeGoods.setSupplierPrice(distributionGoodsInfoVO.getSellPrice());
         storeGoods.setSellPrice(Money.ZERO);
         storeGoods.setUpTime(LocalDateTime.now());
@@ -1367,10 +1479,9 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         StoreGoodsDTO row = queryDistributionById(id);
         assertSpuNotPlatformDown(row);
         storeGoodsRepository.platformStoreUnlisted(id);
-        // 幂等: 已是 PLATFORM_STORE_UNLISTED 时不重复通知
-        if (StoreGoodsEnum.State.PLATFORM_STORE_UNLISTED != row.getState()) {
-            // User不知道是谁 暂时注释 TODO
-//            notifyStateChange(PurseEnum.User.getByRole(SecurityUtils.getIdentity()), StoreGoodsEnum.State.PLATFORM_STORE_UNLISTED, row.getChannelId(), id, resolveSpuId(row));
+        // 幂等: 已是平台门店下架时不重复通知; 门店禁售不返商品位, 仅置收藏失效
+        if (StoreGoodsEnum.SubState.PLATFORM_STORE_UNLISTED != row.getSubState()) {
+            userCollectionApi.validUserCollection(List.of(id), Boolean.FALSE);
         }
     }
 
@@ -1679,7 +1790,8 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         target.setSpuCategoryId(source.getSpuCategoryId());
         target.setStoreId(channelId);
         target.setChannelId(channelId);
-        target.setState(StoreGoodsEnum.State.PENDING_LISTING);
+        target.setState(StoreGoodsEnum.State.UNLISTED);
+        target.setSubState(StoreGoodsEnum.SubState.PENDING_LISTING);
         target.setSellNum(0);
         target.setVirtualSaleNum(RandomUtil.randomInt(0, 1001));
         target.setUpTime(null);

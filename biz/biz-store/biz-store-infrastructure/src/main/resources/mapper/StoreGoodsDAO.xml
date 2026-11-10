@@ -12,6 +12,7 @@
         data_type,
         store_id,
         state,
+        sub_state,
         sell_price,
         supplier_price,
         channel_id,

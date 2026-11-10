@@ -42,7 +42,7 @@ public class AiTaskRepositoryImpl extends RepositorySupport implements AiTaskRep
         return dao.update(null, dao.getLw(query)
                 .toUpdate()
                 .set(AiTaskDO::getVideoVersion, command.getExpectedVersion() + 1)
-                .set(AiTaskDO::getStatus, task.getStatus().getCode())
+                .set(AiTaskDO::getStatus, task.getStatus())
                 .set(AiTaskDO::getAttemptCount, task.getAttemptCount())
                 .set(AiTaskDO::getProviderTaskId, task.getProviderTaskId())
                 .set(AiTaskDO::getProviderStatus, task.getProviderStatus())
@@ -101,7 +101,7 @@ public class AiTaskRepositoryImpl extends RepositorySupport implements AiTaskRep
                 .set(AiTaskDO::getProviderTaskId, providerTaskId)
                 .set(AiTaskDO::getProviderTraceId, providerTraceId)
                 .set(AiTaskDO::getAttemptCount, attemptCount)
-                .set(AiTaskDO::getStatus, AiEnum.TaskStatus.GENERATING.getCode()));
+                .set(AiTaskDO::getStatus, AiEnum.TaskStatus.GENERATING));
     }
 
     @Override
@@ -112,7 +112,7 @@ public class AiTaskRepositoryImpl extends RepositorySupport implements AiTaskRep
                 .toUpdate()
                 .set(AiTaskDO::getProviderUrls, providerUrls == null ? null : JSONUtil.toJsonStr(providerUrls))
                 .set(AiTaskDO::getResultDetail, detailJson)
-                .set(AiTaskDO::getStatus, AiEnum.TaskStatus.STORING.getCode()));
+                .set(AiTaskDO::getStatus, AiEnum.TaskStatus.STORING));
     }
 
     @Override
@@ -121,7 +121,7 @@ public class AiTaskRepositoryImpl extends RepositorySupport implements AiTaskRep
         return dao.update(null, dao.getLw(query)
                 .toUpdate()
                 .set(AiTaskDO::getOssUrls, ossUrls == null ? null : JSONUtil.toJsonStr(ossUrls))
-                .set(AiTaskDO::getStatus, AiEnum.TaskStatus.SUCCESS.getCode())
+                .set(AiTaskDO::getStatus, AiEnum.TaskStatus.SUCCESS)
                 .set(AiTaskDO::getFinishTime, LocalDateTime.now()));
     }
 
@@ -133,7 +133,7 @@ public class AiTaskRepositoryImpl extends RepositorySupport implements AiTaskRep
                 .toUpdate()
                 .set(AiTaskDO::getResultDetail, detailJson)
                 .set(AiTaskDO::getErrorMsg, errorMsg)
-                .set(AiTaskDO::getStatus, AiEnum.TaskStatus.FAILED.getCode())
+                .set(AiTaskDO::getStatus, AiEnum.TaskStatus.FAILED)
                 .set(AiTaskDO::getFinishTime, LocalDateTime.now()));
     }
 
@@ -210,11 +210,11 @@ public class AiTaskRepositoryImpl extends RepositorySupport implements AiTaskRep
     private static AiTaskDO toDO(AiTaskDTO dto) {
         AiTaskDO entity = new AiTaskDO();
         entity.setTaskNo(dto.getTaskNo());
-        entity.setBizType(dto.getBizType() != null ? dto.getBizType().name() : null);
+        entity.setBizType(dto.getBizType());
         entity.setAccountId(dto.getAccountId());
         entity.setModelId(dto.getModelId());
         entity.setScene(dto.getScene());
-        entity.setStatus(dto.getStatus() != null ? dto.getStatus().getCode() : null);
+        entity.setStatus(dto.getStatus());
         entity.setProviderTaskId(dto.getProviderTaskId());
         entity.setProviderStatus(dto.getProviderStatus());
         entity.setCost(dto.getCost());
@@ -250,11 +250,11 @@ public class AiTaskRepositoryImpl extends RepositorySupport implements AiTaskRep
         AiTaskDTO dto = new AiTaskDTO();
         dto.setId(entity.getId());
         dto.setTaskNo(entity.getTaskNo());
-        dto.setBizType(StrUtil.isBlank(entity.getBizType()) ? null : AiEnum.TaskBizType.valueOf(entity.getBizType()));
+        dto.setBizType(entity.getBizType());
         dto.setAccountId(entity.getAccountId());
         dto.setModelId(entity.getModelId());
         dto.setScene(entity.getScene());
-        dto.setStatus(AiEnum.TaskStatus.getByCode(entity.getStatus()));
+        dto.setStatus(entity.getStatus());
         dto.setProviderTaskId(entity.getProviderTaskId());
         dto.setProviderStatus(entity.getProviderStatus());
         dto.setCost(entity.getCost());

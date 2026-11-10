@@ -176,6 +176,12 @@ public interface MQ {
          */
         String GOODS_SKU_PRICE_EVENT = "goods:sku:price";
         /**
+         * 商品:通用变更事件(铺货域消费后刷新快照并按采购价上涨联动下架)
+         */
+        String GOODS_CHANGE_EVENT = "goods:change";
+        /** 铺货域商品变更事件消费组 */
+        String STORE_GOODS_CHANGE_MESSAGE = "store-goods-change-message";
+        /**
          * 订单:支付成功(整单一条消息: 订单头 + 全部 SKU 行)
          *
          * <p>语义 = 该单成交的 SKU 销量(件)/货款额/C 端付款额 +, 供应商工作台按供应商/SPU/买家归集。

@@ -120,13 +120,12 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
     }
 
     @Override
-    public int spuPurchasePriceEdit(SpuDTO spu, List<SpuEnum.State> expectStateList) {
+    public int spuPurchasePriceEdit(SpuDTO spu) {
         SpuDO spuDO = toDO(spu);
         spuDO.preUpdate();
         LambdaUpdateWrapper<SpuDO> updateWrapper = Wrappers.<SpuDO>lambdaUpdate()
                 .eq(SpuDO::getId, spu.getId())
-                .eq(SpuDO::getChannelType, SpuEnum.ChannelType.SELECTION)
-                .in(SpuDO::getState, expectStateList);
+                .eq(SpuDO::getChannelType, SpuEnum.ChannelType.SELECTION);
         return spuDAO.update(spuDO, updateWrapper);
     }
 

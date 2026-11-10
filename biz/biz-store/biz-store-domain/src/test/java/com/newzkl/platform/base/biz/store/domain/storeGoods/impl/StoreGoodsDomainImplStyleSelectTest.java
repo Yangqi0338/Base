@@ -110,7 +110,8 @@ class StoreGoodsDomainImplStyleSelectTest {
         assertEquals(SPU_ID, spuRow.getSpuId());
         assertEquals(CHANNEL_ID, spuRow.getChannelId());
         assertEquals(CHANNEL_ID, spuRow.getStoreId());
-        assertEquals(StoreGoodsEnum.State.PENDING_LISTING, spuRow.getState());
+        assertEquals(StoreGoodsEnum.State.UNLISTED, spuRow.getState());
+        assertEquals(StoreGoodsEnum.SubState.PENDING_LISTING, spuRow.getSubState());
         assertEquals(1000L, spuRow.getSupplierPrice().getCent());
 
         ArgumentCaptor<List<StoreGoodsDTO>> skuCaptor = ArgumentCaptor.forClass(List.class);
