@@ -39,11 +39,11 @@ public class ChannelServiceImpl implements ChannelService {
             AdminRegisterIdentityReq adminRegisterReq = registerAssembler.channelReq2AdminReq(channelReq);
             adminRegisterReq.setState(AccountEnum.State.ENABLE);
             adminRegisterReq.setIdentity(AccountEnum.Identity.CHANNEL);
-            return accountService.identityCreate(adminRegisterReq);
-        } else {
-            // 修改模式：更新渠道商信息
-            channelClientDomain.channelEdit(channelReq);
-            return channelReq.getId();
+            Long id = accountService.identityCreate(adminRegisterReq);
+            channelReq.setId(id);
         }
+        // 更新渠道商信息
+        channelClientDomain.channelEdit(channelReq);
+        return channelReq.getId();
     }
 }

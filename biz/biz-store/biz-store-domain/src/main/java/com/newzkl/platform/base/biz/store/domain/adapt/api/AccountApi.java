@@ -1,7 +1,9 @@
 package com.newzkl.platform.base.biz.store.domain.adapt.api;
 import com.newzkl.platform.base.common.ddd.facade.ChannelStoreVO;
+import com.newzkl.platform.base.common.ddd.model.vo.AccountInfo;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 账户域跨服务出站端口
@@ -25,4 +27,12 @@ public interface AccountApi {
      * @return 会员分组信息列表, 无则空集合
      */
     List<AccountGroupInfo> queryMemberByAccountIdList(List<Long> accountIdList);
+
+    /**
+     * 按渠道商ID列表批量查询会员分组信息
+     *
+     * @param accountIdList 会员ID列表
+     * @return 会员分组信息列表, 无则空集合
+     */
+    Map<Long, AccountInfo> queryChannel(List<Long> accountIdList);
 }

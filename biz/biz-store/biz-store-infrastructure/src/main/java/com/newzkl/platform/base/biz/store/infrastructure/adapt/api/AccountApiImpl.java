@@ -10,14 +10,17 @@ import com.newzkl.platform.base.biz.account.facade.model.MemberNicknameRpcQuery;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.AccountApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.AccountBaseInfo;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.AccountGroupInfo;
+import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.AccountGroupVO;
 import com.newzkl.platform.base.common.ddd.facade.ChannelStoreVO;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.vo.AccountInfo;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * {@code AccountApi} 实现
@@ -40,5 +43,13 @@ public class AccountApiImpl implements AccountApi {
         List<AccountGroupVO> accountList = accountFacade.listAccountByIds(
                 AccountIdListRpcQuery.of(AccountEnum.Client.USER, accountIdList));
         return TransferUtils.transfers(accountList, AccountGroupInfo.class);
+    }
+
+    @Override
+    public Map<Long, AccountInfo> queryChannel(List<Long> accountIdList) {
+        return accountFacade.listAccountByIds(
+                AccountIdListRpcQuery.of(AccountEnum.Client.CHANNEL, accountIdList)
+                ).stream().collect(CommonUtil.toMap(AccountGroupVO::getId,
+                (vo)-> TransferUtils.transfer(vo, AccountInfo.class)));
     }
 }

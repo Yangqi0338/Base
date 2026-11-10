@@ -47,21 +47,6 @@ public class ChannelApiImpl implements ChannelApi {
     }
 
     @Override
-    public Map<Long, AccountInfo> channelInfoMap(List<Long> channelIdList) {
-        if (CollUtil.isEmpty(channelIdList)) {
-            return Collections.emptyMap();
-        }
-        ChannelRpcQuery query = new ChannelRpcQuery();
-        query.setIdList(channelIdList);
-        List<ChannelOutVO> channelList = channelFacade.channelList(query);
-        Map<Long, AccountInfo> nameMap = new HashMap<>(channelList.size());
-        for (ChannelOutVO channel : channelList) {
-            nameMap.put(channel.getId(), TransferUtils.transfer(channel, AccountInfo.class));
-        }
-        return nameMap;
-    }
-
-    @Override
     public ChannelConfigVO getConfig() {
         String value = dictFacade.get(DictRpcQuery.of(DictEnum.Key.CHANNEL_CONFIG.getCode()));
         ChannelConfigVO channelConfigVO = JSONUtil.toBean(value, ChannelConfigVO.class);

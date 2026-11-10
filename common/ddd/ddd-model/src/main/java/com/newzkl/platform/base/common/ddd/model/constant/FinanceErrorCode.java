@@ -19,6 +19,8 @@ public enum FinanceErrorCode implements ErrorCode {
     STATE_ERROR(2400, "订单状态异常"),
     /** 未创建三方账户 */
     NOT_OPEN_ACCOUNT(2401, "未创建三方账户"),
+    /** 算力兑换比例未配置 */
+    COMPUTING_RATIO_NOT_CONFIGURED(2402, "算力兑换比例未配置"),
     /** 小于最小提现金额 */
     LESS_THAN_MINIMUM_WITHDRAWAL_AMOUNT(4001, "小于最小提现金额"),
     /** 大于单日提现最高金额 */
