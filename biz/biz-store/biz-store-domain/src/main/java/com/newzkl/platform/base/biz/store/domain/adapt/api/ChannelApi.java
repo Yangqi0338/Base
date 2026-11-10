@@ -17,12 +17,4 @@ public interface ChannelApi {
     CommonEnum.YesOrNo getStorePermission(Long accountId);
 
     ChannelConfigVO getConfig();
-
-    /**
-     * 批量查询渠道商名称
-     *
-     * @param channelIdList 渠道商ID列表
-     * @return 渠道商ID -> 名称, 查不到的键不在结果中
-     */
-    Map<Long, AccountInfo> channelInfoMap(List<Long> channelIdList);
 }

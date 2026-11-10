@@ -67,6 +67,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     private final UserCollectionApi userCollectionApi;
     /** 商品销量提供方(反向扩展点): 未装配时跳过销量回填 */
     private final ObjectProvider<GoodsSalesProvider> goodsSalesProvider;
+    private final AccountApi accountApi;
 
     /**
      * {@inheritDoc}
@@ -639,7 +640,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
      * 判断铺货行是否为不可售外部 SKU
      *
      * @param row                 铺货行
-     * @param availableSkuIdMap   商品可售 SKU 缓存
+     * @param unavailableSkuIdMap   商品不可售 SKU 缓存
      * @return 不可售 SKU 行返回 true
      */
     private boolean isUnavailableSkuRow(StoreGoodsDTO row, Map<Long, Set<Long>> unavailableSkuIdMap,
@@ -913,7 +914,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
                 .distinct()
                 .toList();
 
-        Map<Long, AccountInfo> channelInfoMap = channelApi.channelInfoMap(channelIdList);
+        Map<Long, AccountInfo> channelInfoMap = accountApi.queryChannel(channelIdList);
         resPage.getRecords().forEach(res -> res.setChannel(channelInfoMap.get(res.getChannelId())));
 
         // 回填品牌/分类信息 (brandId/brandName/categoryId/categoryName 取自 SPU, 批量一次 RPC)
