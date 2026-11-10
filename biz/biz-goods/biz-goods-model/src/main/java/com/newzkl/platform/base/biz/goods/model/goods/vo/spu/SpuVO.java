@@ -63,7 +63,7 @@ public class SpuVO extends BaseRes implements Serializable {
      */
     private String outSpuId;
     /**
-     * 账号ID (查询) 0 平台 1 怡亚通
+     * 账号ID (查询) 0 平台
      */
     private Long accountId;
     /**

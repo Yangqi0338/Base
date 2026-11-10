@@ -2,7 +2,7 @@ package com.newzkl.platform.base.biz.order.domain.freight;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.model.pallet.FreightCalcCommand;
-import com.newzkl.platform.base.biz.order.model.pallet.FreightTemplate;
+import com.newzkl.platform.base.biz.order.model.pallet.FreightTemplateDTO;
 import com.newzkl.platform.base.biz.order.model.pallet.FreightTemplateQuery;
 import com.newzkl.platform.base.biz.order.model.pallet.FreightTemplateReq;
 import com.newzkl.platform.base.biz.order.model.pallet.FreightTemplateVO;
@@ -32,7 +32,7 @@ public interface FreightDomain {
     /**
      * 运费模板实体
      */
-    FreightTemplate freightTemplate(Long templateId);
+    FreightTemplateDTO freightTemplate(Long templateId);
 
     /**
      * 运费模板编辑

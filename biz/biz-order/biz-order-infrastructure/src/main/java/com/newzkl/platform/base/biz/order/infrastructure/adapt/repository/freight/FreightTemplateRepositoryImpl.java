@@ -6,7 +6,7 @@ import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.biz.order.domain.freight.repository.FreightTemplateRepository;
 import com.newzkl.platform.base.biz.order.infrastructure.dao.FreightTemplateDAO;
 import com.newzkl.platform.base.biz.order.infrastructure.entity.FreightTemplateDO;
-import com.newzkl.platform.base.biz.order.model.pallet.FreightTemplate;
+import com.newzkl.platform.base.biz.order.model.pallet.FreightTemplateDTO;
 import com.newzkl.platform.base.biz.order.model.pallet.FreightTemplateQuery;
 import com.newzkl.platform.base.biz.order.model.pallet.FreightTemplateVO;
 import lombok.RequiredArgsConstructor;
@@ -26,20 +26,20 @@ public class FreightTemplateRepositoryImpl extends RepositorySupport implements 
     private final FreightTemplateDAO freightTemplateDAO;
 
     @Override
-    public Long save(FreightTemplate freightTemplate) {
+    public Long save(FreightTemplateDTO freightTemplate) {
         FreightTemplateDO freightTemplateDO = TransferUtils.transfer(freightTemplate, FreightTemplateDO.class);
         freightTemplateDAO.insert(freightTemplateDO);
         return freightTemplateDO.getId();
     }
 
     @Override
-    public FreightTemplate findById(Long id) {
+    public FreightTemplateDTO findById(Long id) {
         FreightTemplateDO freightTemplateDO = freightTemplateDAO.selectById(id);
-        return TransferUtils.transfer(freightTemplateDO, FreightTemplate.class);
+        return TransferUtils.transfer(freightTemplateDO, FreightTemplateDTO.class);
     }
 
     @Override
-    public void update(FreightTemplate freightTemplate) {
+    public void update(FreightTemplateDTO freightTemplate) {
         FreightTemplateDO freightTemplateDO = TransferUtils.transfer(freightTemplate, FreightTemplateDO.class);
         freightTemplateDAO.updateById(freightTemplateDO);
     }

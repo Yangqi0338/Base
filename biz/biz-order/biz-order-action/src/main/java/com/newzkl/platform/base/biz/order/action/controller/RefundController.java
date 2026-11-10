@@ -147,7 +147,7 @@ public class RefundController {
      */
     @GetMapping("allExpress")
     public PlatformResult<List<Map<String, String>>> allExpress() {
-        return PlatformResult.success(ExpressEnum.ExpressType.listAllWithMap());
+        return PlatformResult.success(ExpressEnum.Type.listAllWithMap());
     }
 
     /**

@@ -24,9 +24,8 @@ public interface FreightTemplateDAO extends BaseMapper<FreightTemplateDO> {
      */
     default BaseLambdaQueryWrapper<FreightTemplateDO> getLw(FreightTemplateQuery query) {
         BaseLambdaQueryWrapper<FreightTemplateDO> wrapper = new BaseLambdaQueryWrapper<FreightTemplateDO>();
-        wrapper.eq(FreightTemplateDO::getDelFlag, 0);
-        wrapper.eq(query.getAccountId() != null, FreightTemplateDO::getAccountId, query.getAccountId());
-        wrapper.like(query.getName() != null, FreightTemplateDO::getName, query.getName());
+        wrapper.notEmptyEq(FreightTemplateDO::getAccountId, query.getAccountId());
+        wrapper.notEmptyLike(FreightTemplateDO::getName, query.getName());
         wrapper.orderBy(query);
         return wrapper;
     }

@@ -1,6 +1,8 @@
 package com.newzkl.platform.base.biz.order.model.pallet;
 
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.dto.BaseInfo;
+import com.newzkl.platform.base.common.ddd.model.enums.order.ExpressEnum;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -12,11 +14,7 @@ import java.util.List;
  * @author KC
  */
 @Data
-public class RegionVO {
-    /**
-     * 地区ID
-     */
-    private Long id;
+public class RegionVO extends BaseInfo {
     /**
      * 省份编码列表
      */
@@ -32,7 +30,7 @@ public class RegionVO {
     /**
      * 类型 1:指定地区 2:不配送
      */
-    private Integer type;
+    private ExpressEnum.RegionType type;
     /**
      * 首件/首重/首体积
      */

@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.order.model.pallet;
 
+import com.newzkl.platform.base.common.ddd.model.enums.order.ExpressEnum;
 import lombok.Data;
 
 /**
@@ -12,7 +13,7 @@ public class FreePostConditionVO {
     /**
      * 包邮条件类型 1:满件包邮 2:满金额包邮
      */
-    private Integer type;
+    private ExpressEnum.FreePostType type;
     /**
      * 条件值
      */

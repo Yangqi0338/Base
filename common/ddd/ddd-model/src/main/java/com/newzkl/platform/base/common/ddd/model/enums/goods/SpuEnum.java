@@ -33,8 +33,6 @@ public class SpuEnum {
     public enum SpuChannelSource implements IEnum<Integer> {
         /** 平台 */
         PLATFORM(0, "平台"),
-        /** 怡亚通 */
-        YYT(1, "怡亚通"),
         /** 会订货 */
         HDH(2, "会订货"),
         ;

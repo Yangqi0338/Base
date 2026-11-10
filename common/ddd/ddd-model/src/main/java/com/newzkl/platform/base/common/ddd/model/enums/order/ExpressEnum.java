@@ -1,6 +1,9 @@
 package com.newzkl.platform.base.common.ddd.model.enums.order;
 
 import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.annotation.EnumValue;
+import com.fasterxml.jackson.annotation.JsonValue;
+import com.newzkl.platform.base.common.core.model.enums.IEnum;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
@@ -16,7 +19,7 @@ public class ExpressEnum {
      */
     @Getter
     @AllArgsConstructor
-    public enum ExpressType {
+    public enum Type {
         顺丰速运("顺丰速运","shunfeng"),
         圆通速递("圆通速递","yuantong"),
         中通快递("中通快递","zhongtong"),
@@ -74,20 +77,20 @@ public class ExpressEnum {
         private String code;
         private String value;
 
-        public static ExpressEnum.ExpressType getByCodeLike(String code) {
+        public static Type getByCodeLike(String code) {
             if(StrUtil.isEmpty(code)){
                 return null;
             }
-            return Stream.of(ExpressEnum.ExpressType.values())
+            return Stream.of(Type.values())
                     .filter(extension -> extension.code.indexOf(code) >= 0)
                     .findFirst()
                     .orElse(null);
         }
-        public static ExpressEnum.ExpressType getByValue(String value) {
+        public static Type getByValue(String value) {
             if(StrUtil.isEmpty(value)){
                 return null;
             }
-            return Stream.of(ExpressEnum.ExpressType.values())
+            return Stream.of(Type.values())
                     .filter(extension -> extension.value.equals(value))
                     .findFirst()
                     .orElse(null);
@@ -95,7 +98,7 @@ public class ExpressEnum {
 
         public static List<Map<String, String>> listAllWithMap() {
             List<Map<String, String>> list = new ArrayList<>();
-            for (ExpressType type : ExpressType.values()) {
+            for (Type type : Type.values()) {
                 Map<String, String> map = new HashMap<>();
                 map.put("code", type.getCode());
                 map.put("value", type.getValue());
@@ -105,5 +108,61 @@ public class ExpressEnum {
             }
             return list;
         }
+    }
+
+    /**
+     * 计价类型
+     */
+    @Getter
+    @AllArgsConstructor
+    public enum PriceType implements IEnum<Integer> {
+        /** 按件数 */
+        NUMBER(1, "按件数"),
+        /** 按重量 */
+        WEIGHT(2, "按重量"),
+        /** 按体积 */
+        VOLUME(3, "按体积")
+        ;
+
+        @EnumValue
+        @JsonValue
+        private final Integer code;
+        private final String value;
+    }
+
+    /**
+     * 包邮类型
+     */
+    @Getter
+    @AllArgsConstructor
+    public enum FreePostType implements IEnum<Integer> {
+        /** 满件包邮 */
+        NUMBER(1, "满件包邮"),
+        /** 满金额包邮 */
+        MONEY(2, "满金额包邮"),
+        ;
+
+        @EnumValue
+        @JsonValue
+        private final Integer code;
+        private final String value;
+    }
+
+    /**
+     * 地区类型
+     */
+    @Getter
+    @AllArgsConstructor
+    public enum RegionType implements IEnum<Integer> {
+        /** 指定地区 */
+        ONLY(1, "指定地区"),
+        /** 不配送 */
+        NONE(2, "不配送"),
+        ;
+
+        @EnumValue
+        @JsonValue
+        private final Integer code;
+        private final String value;
     }
 }

@@ -2,6 +2,8 @@ package com.newzkl.platform.base.biz.order.model.pallet;
 
 import cn.hutool.core.util.ObjectUtil;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
+import com.newzkl.platform.base.common.ddd.model.enums.order.ExpressEnum;
 import lombok.Data;
 
 import java.util.ArrayList;
@@ -13,11 +15,7 @@ import java.util.List;
  * @author KC
  */
 @Data
-public class FreightTemplate {
-    /**
-     * ID
-     */
-    private Long id;
+public class FreightTemplateDTO extends BaseDTO {
     /**
      * 账号ID
      */
@@ -27,25 +25,25 @@ public class FreightTemplate {
      */
     private String name;
     /**
-     * 是否包邮 0：不包邮  1：包邮
+     * 是否包邮
      */
-    private Integer freePost;
+    private CommonEnum.YesOrNo freePost;
     /**
      * 是否合并计算
      */
-    private Integer isGroupCalculate;
+    private CommonEnum.YesOrNo isGroupCalculate;
     /**
-     * 计价方式 1:按件数 2:按重量 3:按体积
+     * 计价方式
      */
-    private Integer pricingManner;
+    private ExpressEnum.PriceType pricingManner;
     /**
-     * 是否指定条件包邮; 落库 0/1, 见 {@link CommonEnum.YesOrNo}
+     * 是否指定条件包邮;
      */
     private CommonEnum.YesOrNo isFreePostCondition;
     /**
      * 是否默认模板
      */
-    private Integer isDefault;
+    private CommonEnum.YesOrNo isDefault;
     /**
      * 包邮条件
      */
@@ -57,7 +55,7 @@ public class FreightTemplate {
 
     public void init() {
         if (this.freePost == null) {
-            this.freePost = 0;
+            this.freePost = CommonEnum.YesOrNo.NO;
         }
         if (this.freePostCondition == null) {
             this.freePostCondition = new FreePostConditionVO();

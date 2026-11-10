@@ -6,13 +6,17 @@ import com.newzkl.platform.base.biz.order.domain.freight.FreightDomain;
 import com.newzkl.platform.base.biz.order.domain.freight.repository.FreightTemplateRepository;
 import com.newzkl.platform.base.biz.order.domain.spi.OrderPalletApi;
 import com.newzkl.platform.base.biz.order.model.pallet.*;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.order.ExpressEnum;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,11 +31,6 @@ import java.util.ServiceLoader;
 @Service
 @RequiredArgsConstructor
 public class FreightDomainImpl implements FreightDomain {
-
-    /**
-     * 会订货货盘模板ID
-     */
-    private static final long HDH_TEMPLATE_ID = 2L;
 
     private final FreightTemplateRepository freightTemplateRepository;
 
@@ -61,19 +60,19 @@ public class FreightDomainImpl implements FreightDomain {
 
     @Override
     public Long freightTemplateSave(FreightTemplateReq req) {
-        FreightTemplate freightTemplate = TransferUtils.transfer(req, FreightTemplate.class);
+        FreightTemplateDTO freightTemplate = TransferUtils.transfer(req, FreightTemplateDTO.class);
         freightTemplate.init();
         return freightTemplateRepository.save(freightTemplate);
     }
 
     @Override
-    public FreightTemplate freightTemplate(Long templateId) {
+    public FreightTemplateDTO freightTemplate(Long templateId) {
         return freightTemplateRepository.findById(templateId);
     }
 
     @Override
     public void freightTemplateEdit(FreightTemplateReq req) {
-        FreightTemplate freightTemplate = TransferUtils.transfer(req, FreightTemplate.class);
+        FreightTemplateDTO freightTemplate = TransferUtils.transfer(req, FreightTemplateDTO.class);
         freightTemplate.init();
         freightTemplateRepository.update(freightTemplate);
     }
@@ -95,7 +94,7 @@ public class FreightDomainImpl implements FreightDomain {
         Long templateId = command.getTemplateId();
 
         // 第三方货盘运费计算
-        if (templateId == HDH_TEMPLATE_ID) {
+        if (templateId == SpuEnum.SpuChannelSource.HDH.getCode().longValue()) {
             return calculatePalletFreight(command);
         }
 
@@ -163,20 +162,20 @@ public class FreightDomainImpl implements FreightDomain {
      * 本地运费模板计算
      */
     private Money calculateLocalFreight(FreightCalcCommand command) {
-        FreightTemplate template = freightTemplateRepository.findById(command.getTemplateId());
+        FreightTemplateDTO template = freightTemplateRepository.findById(command.getTemplateId());
         if (template == null) {
             log.warn("运费模板不存在，templateId={}", command.getTemplateId());
             return Money.ZERO;
         }
 
         // 包邮
-        if (template.getFreePost() != null && template.getFreePost() == 1) {
+        if (template.getFreePost() == CommonEnum.YesOrNo.YES) {
             return Money.ZERO;
         }
 
         // 匹配地区规则
         RegionVO matchedRegion = matchRegion(template.getRegionSpec(), command.getShipArea());
-        if (matchedRegion == null || matchedRegion.getType() == 2) {
+        if (matchedRegion == null || matchedRegion.getType() == ExpressEnum.RegionType.NONE) {
             log.warn("不支持配送，spuId={}", command.getSpuId());
             return Money.ZERO;
         }
@@ -214,25 +213,16 @@ public class FreightDomainImpl implements FreightDomain {
     /**
      * 计算运费
      */
-    private Money calculate(Integer pricingManner, RegionVO region, FreightGoodsData goodsData) {
+    private Money calculate(ExpressEnum.PriceType pricingManner, RegionVO region, FreightGoodsData goodsData) {
         if (region == null) {
             return Money.ZERO;
         }
 
-        java.math.BigDecimal count;
-        switch (pricingManner) {
-            case 1: // 按件数
-                count = new java.math.BigDecimal(goodsData.getNum());
-                break;
-            case 2: // 按重量
-                count = goodsData.getWeight();
-                break;
-            case 3: // 按体积
-                count = goodsData.getVolume();
-                break;
-            default:
-                return Money.ZERO;
-        }
+        BigDecimal count = switch (pricingManner) {
+            case NUMBER -> new BigDecimal(goodsData.getNum());
+            case WEIGHT -> goodsData.getWeight();
+            case VOLUME -> goodsData.getVolume();
+        };
 
         // 首件之内则返回首费
         if (region.getFirstPiece().compareTo(count) >= 0) {
@@ -240,8 +230,8 @@ public class FreightDomainImpl implements FreightDomain {
         }
 
         // 计算续费
-        java.math.BigDecimal extraPieces = count.subtract(region.getFirstPiece());
-        java.math.BigDecimal extraUnits = extraPieces.divide(region.getSecondPiece(), 0, java.math.RoundingMode.UP);
+        BigDecimal extraPieces = count.subtract(region.getFirstPiece());
+        BigDecimal extraUnits = extraPieces.divide(region.getSecondPiece(), 0, java.math.RoundingMode.UP);
         return region.getFirstAmount().add(region.getSecondAmount().multiply(extraUnits.intValue()));
     }
 }

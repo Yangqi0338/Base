@@ -3,7 +3,7 @@ package com.newzkl.platform.base.biz.order.action.controller;
 import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.domain.freight.FreightDomain;
-import com.newzkl.platform.base.biz.order.model.pallet.FreightTemplate;
+import com.newzkl.platform.base.biz.order.model.pallet.FreightTemplateDTO;
 import com.newzkl.platform.base.biz.order.model.pallet.FreightTemplateQuery;
 import com.newzkl.platform.base.biz.order.model.pallet.FreightTemplateReq;
 import com.newzkl.platform.base.biz.order.model.pallet.FreightTemplateVO;
@@ -85,7 +85,7 @@ public class FreightController {
      * 运费模板详情
      */
     @GetMapping("freightTemplate")
-    public PlatformResult<FreightTemplate> freightTemplate(@RequestParam("id") Long id) {
+    public PlatformResult<FreightTemplateDTO> freightTemplate(@RequestParam("id") Long id) {
         return PlatformResult.success(freightDomain.freightTemplate(id));
     }
 
