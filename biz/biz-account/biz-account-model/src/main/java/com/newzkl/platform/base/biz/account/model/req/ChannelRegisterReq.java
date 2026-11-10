@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.account.model.req;
 
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
 import com.newzkl.platform.base.common.ddd.model.req.BaseReq;
 import jakarta.validation.constraints.NotEmpty;
 import lombok.Data;
@@ -57,5 +58,5 @@ public class ChannelRegisterReq extends BaseReq {
     /**
      * 账号状态
      */
-    private AccountEnum.State state = AccountEnum.State.ENABLE;
+    private ChannelEnum.State state = ChannelEnum.State.IN;
 }

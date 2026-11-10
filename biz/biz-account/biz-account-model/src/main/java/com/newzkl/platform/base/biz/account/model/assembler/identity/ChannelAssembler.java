@@ -20,15 +20,6 @@ import org.mapstruct.Mapping;
 @Mapper(componentModel = "spring", uses = {BaseConvert.class})
 public interface ChannelAssembler extends BaseAssembler<ChannelReq, ChannelVO> {
 
-    /**
-     * 渠道商请求转视图
-     *
-     * <p>roleIdList 在新增场景使用，不映射到 ChannelVO（VO 中为 String 类型且用途不同）</p>
-     */
-    @Override
-    @Mapping(target = "roleIdList", ignore = true)
-    ChannelVO req2VO(ChannelReq entity);
-
     IdentityAccountQuery query2IdentityQuery(ChannelQuery channelQuery);
 
     /**

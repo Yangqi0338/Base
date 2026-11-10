@@ -7,6 +7,7 @@ import com.newzkl.platform.base.biz.account.model.req.MemberRegisterReq;
 import com.newzkl.platform.base.common.ddd.model.BaseAssembler;
 import com.newzkl.platform.base.common.ddd.model.BaseConvert;
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 
 /**
  * 注册请求转换器 — 专用注册 Req → 通用 AdminRegisterIdentityReq
@@ -20,5 +21,6 @@ public interface RegisterAssembler extends BaseAssembler<MemberRegisterReq, Admi
 
     AdminRegisterIdentityReq empReq2AdminReq(EmpRegisterReq req);
 
+    @Mapping(target = "state", ignore = true)
     AdminRegisterIdentityReq channelReq2AdminReq(ChannelRegisterReq req);
 }

@@ -81,11 +81,11 @@ public class ChannelClientDomainImpl extends IdentityAccountSupport implements C
     public Boolean channelEdit(ChannelReq channelReq) {
         ChannelVO current = channelReq.getId() == null ? null : channelRepository.channel(channelReq.getId());
         // username/headImg 已随建模迁到 account 表(channel 表建表脚本已 DROP 两列), 命中时先落账号侧
-        if (StrUtil.isNotBlank(channelReq.getUsername()) || StrUtil.isNotBlank(channelReq.getHeadImg())) {
+        if (StrUtil.isNotBlank(channelReq.getUsername()) || StrUtil.isNotBlank(channelReq.getHead())) {
             // state 两侧同名不同义(渠道入驻状态 vs 账号启禁用), 放开会被 hutool 按名转枚举后抛异常, 故排除
             AccountReq accountReq = TransferUtils.transfer(channelReq, AccountReq::new,
                     (source, target) -> {
-                        target.setHead(source.getHeadImg());
+                        target.setHead(source.getHead());
                         target.setIdentity(AccountEnum.Identity.CHANNEL);
                     },
                     CopyOptions.create().setIgnoreProperties("state"));

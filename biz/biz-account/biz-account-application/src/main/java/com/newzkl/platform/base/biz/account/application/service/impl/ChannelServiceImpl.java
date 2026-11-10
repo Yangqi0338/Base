@@ -6,7 +6,6 @@ import com.newzkl.platform.base.biz.account.application.service.ChannelService;
 import com.newzkl.platform.base.biz.account.domain.service.ChannelClientDomain;
 import com.newzkl.platform.base.biz.account.model.assembler.RegisterAssembler;
 import com.newzkl.platform.base.biz.account.model.req.AdminRegisterIdentityReq;
-import com.newzkl.platform.base.biz.account.model.req.ChannelRegisterReq;
 import com.newzkl.platform.base.biz.account.model.req.ChannelReq;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
@@ -38,6 +37,7 @@ public class ChannelServiceImpl implements ChannelService {
 
             // 转换并调用注册服务
             AdminRegisterIdentityReq adminRegisterReq = registerAssembler.channelReq2AdminReq(channelReq);
+            adminRegisterReq.setState(AccountEnum.State.ENABLE);
             adminRegisterReq.setIdentity(AccountEnum.Identity.CHANNEL);
             return accountService.identityCreate(adminRegisterReq);
         } else {
