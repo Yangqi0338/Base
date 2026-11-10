@@ -43,6 +43,7 @@ public class StoreDomainImpl implements StoreDomain {
     @Transactional(rollbackFor = Exception.class)
     public Long storeSave(StoreReq storeReq) {
         StoreDTO item = TransferUtils.transfer(storeReq, StoreDTO::new);
+        item.setCategoryId(storeReq.getType());
         // 仅带负责人信息时写入扩展信息, 避免样式等局部更新覆盖已有负责人
         if (storeReq.getContactName() != null || storeReq.getContactPhone() != null) {
             item.setExtInfo(TransferUtils.transfer(storeReq, StoreExtInfo::new));
@@ -54,6 +55,7 @@ public class StoreDomainImpl implements StoreDomain {
     @Transactional(rollbackFor = Exception.class)
     public int storeEdit(StoreReq storeReq) {
         StoreDTO item = TransferUtils.transfer(storeReq, StoreDTO::new);
+        item.setCategoryId(storeReq.getType());
         item.setExtInfo(TransferUtils.transfer(storeReq, StoreExtInfo::new));
         return storeRepository.storeEdit(item);
     }
