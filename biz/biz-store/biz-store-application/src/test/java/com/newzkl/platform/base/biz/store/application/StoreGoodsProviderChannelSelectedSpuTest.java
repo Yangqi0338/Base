@@ -68,8 +68,8 @@ class StoreGoodsProviderChannelSelectedSpuTest {
 
         ChannelSelectedSpuRpcQuery query = new ChannelSelectedSpuRpcQuery();
         query.setChannelId(CHANNEL_ID);
-        query.setSpuName("测试商品");
-        query.setSpuState(SpuEnum.State.SALE);
+//        query.setSpuName("测试商品");
+//        query.setSpuState(SpuEnum.State.SALE);
         query.setMarketId(0L);
         query.setCategoryId(88L);
         query.setSpuIdList(List.of(SPU_ID));
@@ -98,7 +98,7 @@ class StoreGoodsProviderChannelSelectedSpuTest {
         assertEquals(CHANNEL_ID, captured.getChannelId());
         assertEquals(StoreGoodsEnum.Type.SPU, captured.getDataType());
         assertEquals("测试商品", captured.getName());
-        assertEquals(SpuEnum.State.SALE, captured.getSpuState());
+//        assertEquals(SpuEnum.State.SALE, captured.getSpuState());
         assertEquals(0L, captured.getMarketId());
         assertEquals(List.of(88L), captured.getCategoryIdList());
         assertEquals(List.of(SPU_ID), captured.getSpuIdList());

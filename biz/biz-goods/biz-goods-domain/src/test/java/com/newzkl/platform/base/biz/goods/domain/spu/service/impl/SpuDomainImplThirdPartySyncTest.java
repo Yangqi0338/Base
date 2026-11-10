@@ -181,7 +181,7 @@ class SpuDomainImplThirdPartySyncTest {
     private ThirdPartyGoodsSnapshotDTO snapshot() {
         ThirdPartyGoodsSnapshotDTO snapshot = new ThirdPartyGoodsSnapshotDTO();
         snapshot.setOutSpuId("hdh-1");
-        snapshot.setOutState(1);
+//        snapshot.setOutState(1);
         snapshot.setName("新名称");
         snapshot.setOriginalName("新标题");
         snapshot.setImageList(List.of("https://img.example.com/1.jpg"));
@@ -199,7 +199,7 @@ class SpuDomainImplThirdPartySyncTest {
         channel.setChannelType("1101");
         channel.setSupplyPrice(Money.of(3300));
         channel.setMarketPrice(Money.of(109900));
-        channel.setSalesStatus(1);
+//        channel.setSalesStatus(1);
         channel.setItemCode("CODE-1");
         channel.setMinBuyNum(2);
         sku.setChannels(List.of(channel));

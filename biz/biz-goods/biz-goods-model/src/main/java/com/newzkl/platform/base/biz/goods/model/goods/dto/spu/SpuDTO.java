@@ -4,6 +4,7 @@ import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuAttributeVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuExpandVO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.PalletGoodsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
@@ -126,7 +127,7 @@ public class SpuDTO extends BaseDTO {
     /**
      * 外部商品状态：0、已上架 1、已下架
      */
-    private Integer outState;
+    private PalletGoodsEnum.OutState outState;
     /**
      * 销售区域
      */

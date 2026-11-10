@@ -33,6 +33,7 @@ import com.newzkl.platform.base.common.ddd.model.constant.MarketErrorCode;
 import com.newzkl.platform.base.common.ddd.model.constant.SpuErrorCode;
 import com.newzkl.platform.base.common.ddd.model.constant.StoreErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.PalletGoodsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
 import com.newzkl.platform.base.common.ddd.model.vo.AccountInfo;
@@ -578,7 +579,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
      * @return 销售状态为空或为可售时返回 true
      */
     private boolean isAvailableSku(ApiSkuVO sku) {
-        return sku.getSalesStatus() == null || Integer.valueOf(1).equals(sku.getSalesStatus());
+        return sku.getSalesStatus() != PalletGoodsEnum.OutState.OFF_SHELF;
     }
 
     /**

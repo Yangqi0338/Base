@@ -15,7 +15,7 @@ Base/  (spring-boot-starter-parent, flatten ${revision})
 
 ## 关键约定
 
-- **arch-mode**: biz-system。业务域是纯库(无 main); 入口 starter 在 `building-scm` / `building-mmt`。
+- **arch-mode**: biz-system。业务域是纯库(无 main); 入口 starter 在 `scm` / `mmt`。
 - **common 两级**: `ddd/`(分层通用基类) + `core/`(技术中间件, 不反引 ddd)。
 - **groupId 逐级追加**: `com.newzkl.platform:Base` → `:common` → `:ddd`/`:core` → 叶子。
 - **processor 序**: lombok → record-builder(v44) → mapstruct-plus。
@@ -27,7 +27,7 @@ Base/  (spring-boot-starter-parent, flatten ${revision})
 
 ```bash
 mvn validate    # 结构校验
-mvn install     # 装本地仓 (供 building-scm/building-mmt 依赖)
+mvn install     # 装本地仓 (供 scm/mmt 依赖)
 ```
 
 Java 21 / Spring Boot 3.2.5 / Spring Cloud 2023.0.1 / Dubbo 3.3.2 / MyBatis-Plus 3.5.15。

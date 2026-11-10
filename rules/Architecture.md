@@ -1,7 +1,7 @@
 ---
 uses: [java, ddd, git]
 ddd-style: default          # 本团队方言
-arch-mode: biz-system       # 各服务域独立模块(无 starter)，入口 starter 在 building-scm/building-mmt
+arch-mode: biz-system       # 各服务域独立模块(无 starter)，入口 starter 在 scm/mmt
 constraints:
   - layer-dependency        # domain 不依赖 infra（依赖倒置）
   - do-not-leak             # 对外边界(facade/RPC)不暴露内部 model（防腐）
@@ -17,7 +17,7 @@ Base = 跨域中台底座单仓。含两块：
 - `common/` — 全项目共享底座（ddd 分层基类 + core 技术中间件）
 - `biz/` — 业务服务域库（biz-system 模式：各服务域独立 Maven 模块，**不含 starter/可执行 jar**）
 
-可执行入口 starter 在独立仓 `building-scm`(内供应链后台) / `building-mmt`(脉脉通 C 端)，依赖引入 Base 的 biz 模块组装启动。
+可执行入口 starter 在独立仓 `scm`(内供应链后台) / `mmt`(脉脉通 C 端)，依赖引入 Base 的 biz 模块组装启动。
 
 ## 架构模式：biz-system
 
@@ -25,7 +25,7 @@ Base = 跨域中台底座单仓。含两块：
 
 ## 中台拆细哲学（覆盖旧合并思路）
 
-**广义上不属于商品的，全拆成独立 biz + SPI 关联**。反对 building-old 的 mega-goods / mega-user 大合并。各 biz 独立，能力经 SPI 开放，biz 自带默认实现兜底。
+**广义上不属于商品的，全拆成独立 biz + SPI 关联**。反对 old 的 mega-goods / mega-user 大合并。各 biz 独立，能力经 SPI 开放，biz 自带默认实现兜底。
 
 ## common 两级结构
 
@@ -67,7 +67,7 @@ common/
 **【项目级 override】action 模块**（偏离 skill 默认 biz-system——默认 controller 在入口侧 starter）：
 - 各服务域自带 `<biz>-<服务域>-action` 模块（jar），controller + Command 落此，模块自包含、装配更干净。
 - 6 模块布局：model/domain/**action**/facade/application/infrastructure。
-- 入口 starter（building-scm/building-mmt）聚合各 biz-action，不再自写 controller。
+- 入口 starter（scm/mmt）聚合各 biz-action，不再自写 controller。
 - 无源 REST 的服务域（如 order，事件驱动）：action 建空壳模块（未来扩展位），**不臆造 controller**。
 - 鉴权注解 `@RoleLimit`(per-biz model，依赖 RoleEnum) / `@Limit`+`FuncCons`(ddd-action 全局) 为惰性标记，`TODO[auth-defer]`——拦截切面待入口 starter 鉴权基建接入。
 - 语义迁移：`SecurityUtils.getRole()`→`getRoleId()`；`PageInfo`→`IPage/Page` 直返（响应壳变，前端契约注意）；`PlatformException` 三参(含 boolean)→两参。

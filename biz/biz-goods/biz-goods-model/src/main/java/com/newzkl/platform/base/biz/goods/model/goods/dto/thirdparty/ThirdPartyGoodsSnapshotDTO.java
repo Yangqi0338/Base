@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.goods.model.goods.dto.thirdparty;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.PalletGoodsEnum;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -23,12 +25,12 @@ public class ThirdPartyGoodsSnapshotDTO implements Serializable {
     /**
      * 外部商品上下架状态 0 已上架 1 已下架
      */
-    private Integer outState;
+    private PalletGoodsEnum.OutState outState;
 
     /**
      * 外部商品是否删除 0 否 1 是
      */
-    private Integer isDelete;
+    private CommonEnum.YesOrNo isDelete;
 
     /**
      * 商品名称

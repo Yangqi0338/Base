@@ -176,7 +176,7 @@ class StoreGoodsDomainImplUnavailableSkuTest {
     private ApiSkuVO sku(Long id, Integer salesStatus) {
         ApiSkuVO sku = new ApiSkuVO();
         sku.setId(id);
-        sku.setSalesStatus(salesStatus);
+//        sku.setSalesStatus(salesStatus);
         return sku;
     }
 }

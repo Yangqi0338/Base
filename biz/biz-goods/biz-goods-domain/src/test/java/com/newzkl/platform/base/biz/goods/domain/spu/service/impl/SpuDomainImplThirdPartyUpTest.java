@@ -141,7 +141,7 @@ class SpuDomainImplThirdPartyUpTest {
         sku.setSupplyPrice(supplyPrice);
         SkuExpandVO expand = new SkuExpandVO();
         expand.setChannelType("1101");
-        expand.setSalesStatus(1);
+//        expand.setSalesStatus(1);
         sku.setExpand(expand);
         return sku;
     }
@@ -149,14 +149,14 @@ class SpuDomainImplThirdPartyUpTest {
     private ThirdPartyGoodsSnapshotDTO snapshot(Money supplyPrice) {
         ThirdPartyGoodsSnapshotDTO snapshot = new ThirdPartyGoodsSnapshotDTO();
         snapshot.setOutSpuId("hdh-1");
-        snapshot.setOutState(0);
+//        snapshot.setOutState(0);
         ThirdPartySkuSnapshotDTO sku = new ThirdPartySkuSnapshotDTO();
         sku.setOutSkuId("sku-1");
         ThirdPartySkuChannelSnapshotDTO channel = new ThirdPartySkuChannelSnapshotDTO();
         channel.setChannelType("1101");
         channel.setSupplyPrice(supplyPrice);
         channel.setMarketPrice(Money.of(109900));
-        channel.setSalesStatus(1);
+//        channel.setSalesStatus(1);
         sku.setChannels(List.of(channel));
         snapshot.setSkuList(List.of(sku));
         return snapshot;

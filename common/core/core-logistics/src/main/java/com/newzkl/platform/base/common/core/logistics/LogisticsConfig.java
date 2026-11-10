@@ -6,7 +6,7 @@ import org.springframework.context.annotation.Configuration;
 /**
  * 物流配置类
  *
- * <p>凭证只在入口 starter (building-scm / building-mmt) 配一次, 各 biz 域只依赖本模块不重复配置</p>
+ * <p>凭证只在入口 starter (scm / mmt) 配一次, 各 biz 域只依赖本模块不重复配置</p>
  */
 @Configuration
 @ConfigurationProperties(prefix = "platform.logistics")
