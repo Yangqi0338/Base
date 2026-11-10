@@ -15,7 +15,6 @@ import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuPurchasePriceUp
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.money.Money;
-import com.newzkl.platform.base.common.ddd.facade.GoodsChangeEvent;
 import com.newzkl.platform.base.common.ddd.model.constant.SpuErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,12 +32,12 @@ import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -125,15 +124,7 @@ class SpuDomainImplPurchasePriceUpdateTest {
                 && 12000L == sku.getSalePrice().getCent()));
         verify(spuRepository, never()).skuUpdate(argThat(sku -> SKU_ID_2.equals(sku.getId())));
         verify(distributionApi, never()).refreshSnapshot(any());
-
-        ArgumentCaptor<GoodsChangeEvent> eventCaptor = ArgumentCaptor.forClass(GoodsChangeEvent.class);
-        verify(eventApi).publishGoodsChange(eventCaptor.capture());
-        GoodsChangeEvent event = eventCaptor.getValue();
-        assertEquals(SPU_ID, event.getSpuId());
-        assertEquals(GoodsChangeEvent.ChangeType.PURCHASE_PRICE.getCode(), event.getChangeType());
-        assertTrue(event.getPriceUp(), "新价高于旧价应标记上涨");
-        assertEquals(List.of(SKU_ID_1), event.getSkuIdList());
-        assertNotNull(event.getChangedAt());
+        verify(eventApi).publishSkuPrice(SPU_ID, List.of(SKU_ID_1), true);
     }
 
     @Test
@@ -145,7 +136,7 @@ class SpuDomainImplPurchasePriceUpdateTest {
         spuDomain.updatePurchasePrice(command(item(SKU_ID_1, Money.of(12000L))));
 
         verify(spuRepository).skuUpdate(any());
-        verify(eventApi).publishGoodsChange(any());
+        verify(eventApi).publishSkuPrice(eq(SPU_ID), any(), any());
     }
 
     @Test
@@ -162,7 +153,7 @@ class SpuDomainImplPurchasePriceUpdateTest {
         }
         verify(spuRepository, never()).spuPurchasePriceEdit(any());
         verify(spuRepository, never()).skuUpdate(any());
-        verify(eventApi, never()).publishGoodsChange(any());
+        verify(eventApi, never()).publishSkuPrice(any(), any(), any());
     }
 
     @Test
@@ -175,7 +166,7 @@ class SpuDomainImplPurchasePriceUpdateTest {
 
         assertTrue(ex.equalsCode(SpuErrorCode.NOT_EXIST_OR_STATE_ERROR));
         verify(spuRepository, never()).spuPurchasePriceEdit(any());
-        verify(eventApi, never()).publishGoodsChange(any());
+        verify(eventApi, never()).publishSkuPrice(any(), any(), any());
     }
 
     @Test
@@ -187,7 +178,7 @@ class SpuDomainImplPurchasePriceUpdateTest {
                 () -> spuDomain.updatePurchasePrice(command(item(SKU_ID_1, Money.of(12000L)))));
 
         assertTrue(ex.equalsCode(SpuErrorCode.NOT_EXIST_OR_STATE_ERROR));
-        verify(eventApi, never()).publishGoodsChange(any());
+        verify(eventApi, never()).publishSkuPrice(any(), any(), any());
     }
 
     @Test
@@ -213,7 +204,7 @@ class SpuDomainImplPurchasePriceUpdateTest {
 
         assertTrue(ex.equalsCode(BaseErrorCode.PARAM));
         verify(spuRepository, never()).spuPurchasePriceEdit(any());
-        verify(eventApi, never()).publishGoodsChange(any());
+        verify(eventApi, never()).publishSkuPrice(any(), any(), any());
     }
 
     @Test
@@ -269,9 +260,7 @@ class SpuDomainImplPurchasePriceUpdateTest {
 
         verify(spuRepository).skuUpdate(argThat(sku -> SKU_ID_1.equals(sku.getId())
                 && 8000L == sku.getSalePrice().getCent()));
-        ArgumentCaptor<GoodsChangeEvent> eventCaptor = ArgumentCaptor.forClass(GoodsChangeEvent.class);
-        verify(eventApi).publishGoodsChange(eventCaptor.capture());
-        assertFalse(eventCaptor.getValue().getPriceUp(), "新价低于旧价不应标记上涨");
+        verify(eventApi).publishSkuPrice(SPU_ID, List.of(SKU_ID_1), false);
     }
 
     @Test
@@ -284,10 +273,7 @@ class SpuDomainImplPurchasePriceUpdateTest {
                 item(SKU_ID_1, Money.of(9000L)),
                 item(SKU_ID_2, Money.of(21000L))));
 
-        ArgumentCaptor<GoodsChangeEvent> eventCaptor = ArgumentCaptor.forClass(GoodsChangeEvent.class);
-        verify(eventApi).publishGoodsChange(eventCaptor.capture());
-        assertTrue(eventCaptor.getValue().getPriceUp());
-        assertEquals(List.of(SKU_ID_1, SKU_ID_2), eventCaptor.getValue().getSkuIdList());
+        verify(eventApi).publishSkuPrice(SPU_ID, List.of(SKU_ID_1, SKU_ID_2), true);
     }
 
     @Test
@@ -300,9 +286,7 @@ class SpuDomainImplPurchasePriceUpdateTest {
                 item(SKU_ID_1, Money.of(10000L)),
                 item(SKU_ID_2, Money.of(19000L))));
 
-        ArgumentCaptor<GoodsChangeEvent> eventCaptor = ArgumentCaptor.forClass(GoodsChangeEvent.class);
-        verify(eventApi).publishGoodsChange(eventCaptor.capture());
-        assertFalse(eventCaptor.getValue().getPriceUp());
+        verify(eventApi).publishSkuPrice(SPU_ID, List.of(SKU_ID_1, SKU_ID_2), false);
     }
 
     @Test
@@ -331,7 +315,7 @@ class SpuDomainImplPurchasePriceUpdateTest {
 
         assertTrue(ex.equalsCode(SpuErrorCode.NOT_EXIST_OR_STATE_ERROR));
         verify(spuRepository, never()).skuUpdate(any());
-        verify(eventApi, never()).publishGoodsChange(any());
+        verify(eventApi, never()).publishSkuPrice(any(), any(), any());
     }
 
     @Test
@@ -345,7 +329,7 @@ class SpuDomainImplPurchasePriceUpdateTest {
                 () -> spuDomain.updatePurchasePrice(command(item(SKU_ID_1, Money.of(12000L)))));
 
         assertTrue(ex.equalsCode(SpuErrorCode.NOT_EXIST_OR_STATE_ERROR));
-        verify(eventApi, never()).publishGoodsChange(any());
+        verify(eventApi, never()).publishSkuPrice(any(), any(), any());
     }
 
     @Test
@@ -353,7 +337,7 @@ class SpuDomainImplPurchasePriceUpdateTest {
     void shouldPropagateEventFailure() {
         stubDownSpuWithSkus();
         when(spuRepository.spuPurchasePriceEdit(any())).thenReturn(1);
-        doThrow(new RuntimeException("mq down")).when(eventApi).publishGoodsChange(any());
+        doThrow(new RuntimeException("mq down")).when(eventApi).publishSkuPrice(any(), any(), any());
 
         RuntimeException ex = assertThrows(RuntimeException.class,
                 () -> spuDomain.updatePurchasePrice(command(item(SKU_ID_1, Money.of(12000L)))));

@@ -1,7 +1,7 @@
 package com.newzkl.platform.base.biz.store.action.mq;
 
 import com.newzkl.platform.base.biz.store.domain.storeGoods.StoreGoodsDomain;
-import com.newzkl.platform.base.common.ddd.facade.GoodsChangeEvent;
+import com.newzkl.platform.base.common.ddd.facade.SkuEditEvent;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
@@ -18,12 +18,12 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 /**
- * 铺货域商品变更消费者测试
+ * 铺货域 SKU 价格变更消费者测试
  *
  * @author KC
  */
-@DisplayName("铺货域商品变更消费者")
-class StoreGoodsChangeConsumerTest {
+@DisplayName("铺货域 SKU 价格变更消费者")
+class StoreGoodsSkuPriceConsumerTest {
 
     private static final Long SPU_ID = 9001L;
 
@@ -31,7 +31,7 @@ class StoreGoodsChangeConsumerTest {
     @DisplayName("空消息或空商品ID: 跳过")
     void shouldSkipWhenMessageOrSpuMissing() {
         StoreGoodsDomain storeGoodsDomain = mock(StoreGoodsDomain.class);
-        StoreGoodsChangeConsumer consumer = consumer(storeGoodsDomain);
+        StoreGoodsSkuPriceConsumer consumer = consumer(storeGoodsDomain);
 
         consumer.remoteProcess(null, Map.of());
         consumer.remoteProcess(event(null, true), Map.of());
@@ -40,10 +40,21 @@ class StoreGoodsChangeConsumerTest {
     }
 
     @Test
+    @DisplayName("非采购价修改: 直接跳过")
+    void shouldSkipWhenPriceUpIsNull() {
+        StoreGoodsDomain storeGoodsDomain = mock(StoreGoodsDomain.class);
+        StoreGoodsSkuPriceConsumer consumer = consumer(storeGoodsDomain);
+
+        consumer.remoteProcess(event(SPU_ID, null), Map.of());
+
+        verifyNoInteractions(storeGoodsDomain);
+    }
+
+    @Test
     @DisplayName("采购价未上涨: 只刷新快照")
     void shouldOnlyRefreshWhenPriceNotUp() {
         StoreGoodsDomain storeGoodsDomain = mock(StoreGoodsDomain.class);
-        StoreGoodsChangeConsumer consumer = consumer(storeGoodsDomain);
+        StoreGoodsSkuPriceConsumer consumer = consumer(storeGoodsDomain);
 
         consumer.remoteProcess(event(SPU_ID, false), Map.of());
 
@@ -52,38 +63,25 @@ class StoreGoodsChangeConsumerTest {
     }
 
     @Test
-    @DisplayName("上涨标记缺失: 只刷新快照")
-    void shouldOnlyRefreshWhenPriceUpMissing() {
+    @DisplayName("采购价上涨: 先下架再刷新快照")
+    void shouldDownThenRefreshWhenPriceUp() {
         StoreGoodsDomain storeGoodsDomain = mock(StoreGoodsDomain.class);
-        StoreGoodsChangeConsumer consumer = consumer(storeGoodsDomain);
-
-        consumer.remoteProcess(event(SPU_ID, null), Map.of());
-
-        verify(storeGoodsDomain).refreshSnapshot(SPU_ID);
-        verify(storeGoodsDomain, never()).downByGoodsChange(SPU_ID);
-    }
-
-    @Test
-    @DisplayName("采购价上涨: 先刷新快照再下架")
-    void shouldRefreshThenDownWhenPriceUp() {
-        StoreGoodsDomain storeGoodsDomain = mock(StoreGoodsDomain.class);
-        StoreGoodsChangeConsumer consumer = consumer(storeGoodsDomain);
+        StoreGoodsSkuPriceConsumer consumer = consumer(storeGoodsDomain);
 
         consumer.remoteProcess(event(SPU_ID, true), Map.of());
 
         InOrder inOrder = inOrder(storeGoodsDomain);
-        inOrder.verify(storeGoodsDomain).refreshSnapshot(SPU_ID);
         inOrder.verify(storeGoodsDomain).downByGoodsChange(SPU_ID);
+        inOrder.verify(storeGoodsDomain).refreshSnapshot(SPU_ID);
     }
 
-    private StoreGoodsChangeConsumer consumer(StoreGoodsDomain storeGoodsDomain) {
-        StoreGoodsChangeConsumer consumer = new StoreGoodsChangeConsumer();
+    private StoreGoodsSkuPriceConsumer consumer(StoreGoodsDomain storeGoodsDomain) {
+        StoreGoodsSkuPriceConsumer consumer = new StoreGoodsSkuPriceConsumer();
         ReflectionTestUtils.setField(consumer, "storeGoodsDomain", storeGoodsDomain);
         return consumer;
     }
 
-    private GoodsChangeEvent event(Long spuId, Boolean priceUp) {
-        return new GoodsChangeEvent(spuId, GoodsChangeEvent.ChangeType.PURCHASE_PRICE.getCode(),
-                priceUp, List.of(1L), LocalDateTime.now());
+    private SkuEditEvent event(Long spuId, Boolean priceUp) {
+        return new SkuEditEvent(spuId, null, List.of(1L), LocalDateTime.now(), priceUp);
     }
 }

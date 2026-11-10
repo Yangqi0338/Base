@@ -1,7 +1,5 @@
 package com.newzkl.platform.base.biz.goods.domain.adapt.api;
 
-import com.newzkl.platform.base.common.ddd.facade.GoodsChangeEvent;
-
 import java.util.List;
 
 /**
@@ -69,10 +67,23 @@ public interface EventApi {
     /**
      * 发布 SKU 价格变更事件
      *
+     * <p>审核通过链路只通知价格变化, 调用方无需关心涨跌, 内部按 {@code priceUp = null} 投递</p>
+     *
      * @param spuId SPU 主键
      * @param skuIdList 改价的 SKU 主键列表
      */
     void publishSkuPrice(Long spuId, List<Long> skuIdList);
+
+    /**
+     * 发布 SKU 价格变更事件
+     *
+     * <p>平台改采购价时携带涨跌方向, 订阅方据此决定是否联动下架</p>
+     *
+     * @param spuId SPU 主键
+     * @param skuIdList 改价的 SKU 主键列表
+     * @param priceUp 采购价是否严格上涨; null 表示非采购价修改
+     */
+    void publishSkuPrice(Long spuId, List<Long> skuIdList, Boolean priceUp);
 
     /**
      * 发布 SPU 审核通过事件
@@ -111,13 +122,4 @@ public interface EventApi {
      * @param orderNo  关联单号（无则传 null）
      */
     void publishStockChange(Long skuId, Long spuId, int delta, String orderNo);
-
-    /**
-     * 发布通用商品变更事件
-     *
-     * <p>供商品域及工单域等需要通知铺货域的业务复用；订阅方按变更类型决定快照刷新与联动动作</p>
-     *
-     * @param event 商品变更事件
-     */
-    void publishGoodsChange(GoodsChangeEvent event);
 }

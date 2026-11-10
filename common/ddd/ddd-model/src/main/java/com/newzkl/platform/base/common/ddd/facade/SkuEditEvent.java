@@ -1,4 +1,4 @@
-package com.newzkl.platform.base.biz.goods.model.goods.event;
+package com.newzkl.platform.base.common.ddd.facade;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -12,7 +12,7 @@ import java.util.List;
  * SKU 变更事件
  *
  * <p>SKU 新增 / 删除 / 规格更新 / 改价四个 tag 共用本负载 事件类型由 tag 区分
- * 见 GoodsMessageApi#publishSkuAdd / publishSkuDelete / publishSkuEdit / publishSkuPrice</p>
+ * 见 EventApi#publishSkuAdd / publishSkuDelete / publishSkuEdit / publishSkuPrice</p>
  *
  * @author muc_fang
  */
@@ -38,4 +38,9 @@ public class SkuEditEvent implements Serializable {
      * 业务真实发生时间(由生产方携带)
      */
     private LocalDateTime occurredAt;
+    /**
+     * 采购价是否严格上涨
+     * @ext 仅改价事件有值; null 表示非采购价修改(如审核期改价), true/false 表示本次采购价修改是否严格上涨
+     */
+    private Boolean priceUp;
 }
