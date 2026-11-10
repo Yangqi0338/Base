@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.ai.domain.product;
 
+import com.newzkl.platform.base.biz.ai.model.product.AiProductParamVO;
+import com.newzkl.platform.base.biz.ai.model.product.AiProductSubtitleParamsRes;
 import com.newzkl.platform.base.common.core.ai.gateway.AiChatGateway;
 import com.newzkl.platform.base.common.core.ai.model.AiChatChunk;
 import com.newzkl.platform.base.common.core.ai.model.AiChatRequest;
@@ -12,6 +14,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -82,5 +85,116 @@ class AiProductDomainTest {
         AiProductDomain domain = new AiProductDomain(gateway);
 
         assertThrows(BusinessException.class, () -> domain.generateTitles(List.of("https://oss/a.jpg"), null));
+    }
+
+    @Test
+    void generateSubtitleAndParamsParsesJsonAndKeepsProductImagesFirst() {
+        AiChatGateway gateway = mock(AiChatGateway.class);
+        when(gateway.complete(any())).thenReturn(new AiChatChunk("""
+                ```json
+                {"subTitle":"纯棉透气宽松百搭","params":[{"name":"产地","value":"中国"},{"name":"材质","value":"100%棉"}]}
+                ```
+                """, "STOP", null));
+        AiProductDomain domain = new AiProductDomain(gateway);
+
+        AiProductSubtitleParamsRes res = domain.generateParams(
+                List.of("https://oss/p1.jpg", "https://oss/p2.jpg"),
+                List.of("https://oss/t1.jpg"), "纯棉短袖T恤");
+
+        assertEquals("纯棉透气宽松百搭", res.getSubTitle());
+        assertEquals(List.of(new AiProductParamVO("产地", "中国"), new AiProductParamVO("材质", "100%棉")),
+                res.getParams());
+        ArgumentCaptor<AiChatRequest> captor = ArgumentCaptor.forClass(AiChatRequest.class);
+        verify(gateway).complete(captor.capture());
+        assertEquals(List.of("https://oss/p1.jpg", "https://oss/p2.jpg", "https://oss/t1.jpg"),
+                captor.getValue().imageUrls());
+        assertNull(captor.getValue().model());
+    }
+
+    @Test
+    void generateSubtitleAndParamsReturnsEmptyWhenModelHasNoInfo() {
+        AiChatGateway gateway = mock(AiChatGateway.class);
+        when(gateway.complete(any())).thenReturn(new AiChatChunk(
+                "{\"subTitle\":\"\",\"params\":[]}", "STOP", null));
+        AiProductDomain domain = new AiProductDomain(gateway);
+
+        AiProductSubtitleParamsRes res = domain.generateParams(
+                List.of("https://oss/a.jpg"), null, "商品");
+
+        assertEquals("", res.getSubTitle());
+        assertTrue(res.getParams().isEmpty());
+    }
+
+    @Test
+    void generateSubtitleAndParamsReturnsEmptyOnRefusalText() {
+        AiChatGateway gateway = mock(AiChatGateway.class);
+        when(gateway.complete(any())).thenReturn(new AiChatChunk(
+                "抱歉，无法从图片与主标题中确认有效的商品信息。", "STOP", null));
+        AiProductDomain domain = new AiProductDomain(gateway);
+
+        AiProductSubtitleParamsRes res = domain.generateParams(
+                List.of("https://oss/a.jpg"), null, "商品");
+
+        assertEquals("", res.getSubTitle());
+        assertTrue(res.getParams().isEmpty());
+    }
+
+    @Test
+    void generateSubtitleAndParamsDropsPlaceholdersDuplicatesAndCapsCount() {
+        AiChatGateway gateway = mock(AiChatGateway.class);
+        when(gateway.complete(any())).thenReturn(new AiChatChunk("""
+                {"subTitle":"纯棉透气宽松百搭","params":[
+                {"name":"材质","value":"棉"},
+                {"name":"材质","value":"涤纶"},
+                {"name":"产地","value":"未知"},
+                {"name":"风格","value":"不详"},
+                {"name":"品牌","value":""},
+                {"name":"参数1","value":"值1"},
+                {"name":"参数2","value":"值2"},
+                {"name":"参数3","value":"值3"},
+                {"name":"参数4","value":"值4"},
+                {"name":"参数5","value":"值5"},
+                {"name":"参数6","value":"值6"},
+                {"name":"参数7","value":"值7"},
+                {"name":"参数8","value":"值8"},
+                {"name":"参数9","value":"值9"},
+                {"name":"参数10","value":"值10"}]}
+                """, "STOP", null));
+        AiProductDomain domain = new AiProductDomain(gateway);
+
+        AiProductSubtitleParamsRes res = domain.generateParams(
+                List.of("https://oss/a.jpg"), List.of(), "纯棉短袖T恤");
+
+        assertEquals("纯棉透气宽松百搭", res.getSubTitle());
+        assertEquals(10, res.getParams().size());
+        assertEquals(new AiProductParamVO("材质", "棉"), res.getParams().get(0));
+    }
+
+    @Test
+    void generateSubtitleAndParamsFallsBackToLines() {
+        AiChatGateway gateway = mock(AiChatGateway.class);
+        when(gateway.complete(any())).thenReturn(new AiChatChunk("""
+                纯棉透气宽松百搭
+                产地：中国
+                材质: 100%棉
+                """, "STOP", null));
+        AiProductDomain domain = new AiProductDomain(gateway);
+
+        AiProductSubtitleParamsRes res = domain.generateParams(
+                List.of("https://oss/a.jpg"), null, "纯棉短袖T恤");
+
+        assertEquals("纯棉透气宽松百搭", res.getSubTitle());
+        assertEquals(List.of(new AiProductParamVO("产地", "中国"), new AiProductParamVO("材质", "100%棉")),
+                res.getParams());
+    }
+
+    @Test
+    void generateSubtitleAndParamsThrowsWhenGatewayFails() {
+        AiChatGateway gateway = mock(AiChatGateway.class);
+        when(gateway.complete(any())).thenThrow(new IllegalStateException("timeout"));
+        AiProductDomain domain = new AiProductDomain(gateway);
+
+        assertThrows(BusinessException.class, () -> domain.generateParams(
+                List.of("https://oss/a.jpg"), null, "纯棉短袖T恤"));
     }
 }
