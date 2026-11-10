@@ -65,8 +65,8 @@ class SpuRepositoryPurchasePriceEditTest {
     }
 
     @Test
-    @DisplayName("仅 SELECTION 且状态命中时更新采购价与 expand")
-    void shouldUpdateSalePriceWithStateAndChannelTypeCondition() {
+    @DisplayName("仅 SELECTION 条件更新采购价与 expand, 不再限制上下架状态")
+    void shouldUpdateSalePriceWithChannelTypeCondition() {
         SpuDTO update = new SpuDTO();
         update.setId(SPU_ID);
         update.setSalePrice(Money.of(12000));
@@ -78,8 +78,7 @@ class SpuRepositoryPurchasePriceEditTest {
         update.setExpand(expand);
         when(spuDAO.update(any(), any())).thenReturn(1);
 
-        spuRepository.spuPurchasePriceEdit(update,
-                List.of(SpuEnum.State.PLATFORM_DOWN, SpuEnum.State.DOWN));
+        spuRepository.spuPurchasePriceEdit(update);
 
         ArgumentCaptor<SpuDO> entityCaptor = ArgumentCaptor.forClass(SpuDO.class);
         ArgumentCaptor<LambdaUpdateWrapper<SpuDO>> wrapperCaptor =
@@ -96,13 +95,9 @@ class SpuRepositoryPurchasePriceEditTest {
         LambdaUpdateWrapper<SpuDO> wrapper = wrapperCaptor.getValue();
         String where = wrapper.getCustomSqlSegment().toLowerCase();
         assertTrue(where.contains("channel_type"), "WHERE 应含商品类型条件, 实际: " + where);
-        assertTrue(where.contains("state"), "WHERE 应含状态条件, 实际: " + where);
+        assertTrue(!where.contains("state"), "WHERE 不应再含上下架状态条件, 实际: " + where);
         assertTrue(wrapper.getParamNameValuePairs().containsValue(SPU_ID), "WHERE 应绑定商品主键");
         assertTrue(wrapper.getParamNameValuePairs().containsValue(SpuEnum.ChannelType.SELECTION),
                 "WHERE 应绑定 SELECTION");
-        assertTrue(wrapper.getParamNameValuePairs().containsValue(SpuEnum.State.PLATFORM_DOWN),
-                "WHERE 应绑定 PLATFORM_DOWN");
-        assertTrue(wrapper.getParamNameValuePairs().containsValue(SpuEnum.State.DOWN),
-                "WHERE 应绑定 DOWN");
     }
 }

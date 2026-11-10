@@ -1,13 +1,11 @@
 package com.newzkl.platform.base.biz.ai.infrastructure.adapt.repository;
 
-import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiTaskCallLogRepository;
 import com.newzkl.platform.base.biz.ai.infrastructure.dao.AiTaskCallLogDAO;
 import com.newzkl.platform.base.biz.ai.infrastructure.entity.AiTaskCallLogDO;
 import com.newzkl.platform.base.biz.ai.model.calllog.AiTaskCallLogDTO;
 import com.newzkl.platform.base.biz.ai.model.calllog.AiTaskCallLogQuery;
-import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -46,12 +44,12 @@ public class AiTaskCallLogRepositoryImpl extends RepositorySupport implements Ai
         AiTaskCallLogDO entity = new AiTaskCallLogDO();
         entity.setCallNo(log.getCallNo());
         entity.setTaskNo(log.getTaskNo());
-        entity.setBizType(log.getBizType() != null ? log.getBizType().name() : null);
+        entity.setBizType(log.getBizType());
         entity.setAccountId(log.getAccountId());
         entity.setScene(log.getScene());
         entity.setSceneName(log.getSceneName());
         entity.setModel(log.getModel());
-        entity.setStatus(log.getStatus() != null ? log.getStatus().getCode() : null);
+        entity.setStatus(log.getStatus());
         entity.setRetried(log.getRetried());
         entity.setAttempt(log.getAttempt());
         entity.setDurationMs(log.getDurationMs());
@@ -79,12 +77,12 @@ public class AiTaskCallLogRepositoryImpl extends RepositorySupport implements Ai
         log.setId(entity.getId());
         log.setCallNo(entity.getCallNo());
         log.setTaskNo(entity.getTaskNo());
-        log.setBizType(StrUtil.isBlank(entity.getBizType()) ? null : AiEnum.TaskBizType.valueOf(entity.getBizType()));
+        log.setBizType(entity.getBizType());
         log.setAccountId(entity.getAccountId());
         log.setScene(entity.getScene());
         log.setSceneName(entity.getSceneName());
         log.setModel(entity.getModel());
-        log.setStatus(AiEnum.TaskCallLogStatus.getByCode(entity.getStatus()));
+        log.setStatus(entity.getStatus());
         log.setRetried(entity.getRetried());
         log.setAttempt(entity.getAttempt());
         log.setDurationMs(entity.getDurationMs());

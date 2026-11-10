@@ -62,7 +62,7 @@ public class PurseFacadeImpl implements PurseFacade {
 
     @Override
     public void initFinance(InitFinanceReq req) {
-        // 供应商3个账户 0：货款账户 3、保证金账户 4、营销账户  5、商品位
+        // 供应商账户: 总账户 + 保证金、商品货款结余、营销、商品位、算力
         List<AddAccountPurseReq> addAccountPurseReqs = new ArrayList<>();
 
         addAccountPurseReqs.add(buildAddAccountPurseReq(req, PurseEnum.Type.TOTAL));
@@ -72,6 +72,7 @@ public class PurseFacadeImpl implements PurseFacade {
             addAccountPurseReqs.add(buildAddAccountPurseReq(req, PurseEnum.Type.SUPPLIER_INCOME));
             addAccountPurseReqs.add(buildAddAccountPurseReq(req, PurseEnum.Type.MARKETING));
             addAccountPurseReqs.add(buildAddAccountPurseReq(req, PurseEnum.Type.GOODS_SEAT));
+            addAccountPurseReqs.add(buildAddAccountPurseReq(req, PurseEnum.Type.COMPUTING));
         }
 
         if (req.getPurseUser() == PurseEnum.User.CHANNEL || req.getPurseUser() == PurseEnum.User.MMT_CHANNEL) {

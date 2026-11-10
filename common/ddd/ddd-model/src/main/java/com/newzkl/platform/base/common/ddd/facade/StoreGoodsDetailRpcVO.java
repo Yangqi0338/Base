@@ -32,8 +32,19 @@ public class StoreGoodsDetailRpcVO extends BaseInfo {
     private Integer sellNum;
     /** 门店id */
     private Long storeId;
-    /** 商品状态 1:下架  0：上架  -1：平台下架 */
+    /** 商品状态 0:上架 1:下架 */
     private StoreGoodsEnum.State state;
+    /** 下架子状态 */
+    private StoreGoodsEnum.SubState subState;
+
+    /**
+     * 是否允许渠道商上架
+     *
+     * @return 无子状态或子状态允许上架时返回 true
+     */
+    public Boolean getCanList() {
+        return subState == null || subState.isCanList();
+    }
     /** 渠道商id */
     private Long channelId;
     /** 零售价（铺货表） */

@@ -63,16 +63,15 @@ public interface SpuRepository {
     int spuAuditStateEdit(SpuDTO spu, List<AuditEnum.State> expectAuditStateList, boolean clearLastRefuseReason);
 
     /**
-     * 按期望商品状态条件更新采购价与派生字段 (CAS)
+     * 按商品类型条件更新采购价与派生字段 (CAS)
      *
-     * <p>仅当库中当前 {@code state} 命中 {@code expectStateList} 且 {@code channel_type = SELECTION}
-     * 时写入；用于平台改采购价与并发上架之间的原子状态拦截。</p>
+     * <p>仅当库中商品未删除且 {@code channel_type = SELECTION} 时写入；不再以上下架状态
+     * 作为命中条件。用于平台改价与并发修改商品类型之间的原子拦截。</p>
      *
-     * @param spu             待更新字段 (id、salePrice、expand)
-     * @param expectStateList 期望的当前商品状态集合 (非空)
-     * @return 受影响行数, 0 表示状态或商品类型已不满足
+     * @param spu 待更新字段 (id、salePrice、expand)
+     * @return 受影响行数, 0 表示商品类型已不满足或商品不存在
      */
-    int spuPurchasePriceEdit(SpuDTO spu, List<SpuEnum.State> expectStateList);
+    int spuPurchasePriceEdit(SpuDTO spu);
 
     /**
      * spu批量删除

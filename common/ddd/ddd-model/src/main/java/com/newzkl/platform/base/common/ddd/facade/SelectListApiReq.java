@@ -28,6 +28,8 @@ public class SelectListApiReq extends PageQuery {
     private String spuName;
     /**
      * 商品上下架状态
+     *
+     * <p>仅 0 上架 / 1 下架；下架原因使用子状态筛选</p>
      */
     private StoreGoodsEnum.State spuState;
     /**

@@ -68,13 +68,13 @@ class StoreGoodsProviderChannelSelectedSpuTest {
 
         ChannelSelectedSpuRpcQuery query = new ChannelSelectedSpuRpcQuery();
         query.setChannelId(CHANNEL_ID);
-//        query.setSpuName("测试商品");
-//        query.setSpuState(SpuEnum.State.SALE);
+//        query.setName("测试商品");
+//        query.setState(StoreGoodsEnum.State.LISTED);
         query.setMarketId(0L);
         query.setCategoryId(88L);
         query.setSpuIdList(List.of(SPU_ID));
-        query.setPageNo(0);
-        query.setPageSize(0);
+        query.setPageNo(2);
+        query.setPageSize(20);
 
         Page<StoreGoodsDetailRpcVO> result = storeGoodsProvider.pageChannelSelectedSpu(query);
 
@@ -86,8 +86,9 @@ class StoreGoodsProviderChannelSelectedSpuTest {
         assertEquals("测试商品", vo.getSpuName());
         assertEquals("https://img", vo.getSpuImg());
         assertEquals(SpuEnum.State.SALE, vo.getSpuState());
-        assertEquals(StoreGoodsEnum.State.PENDING_LISTING.getCode(), vo.getState());
-        assertEquals(0, vo.getDataType());
+        assertEquals(StoreGoodsEnum.State.UNLISTED, vo.getState());
+        assertEquals(StoreGoodsEnum.SubState.PENDING_LISTING, vo.getSubState());
+        assertEquals(StoreGoodsEnum.Type.SPU, vo.getDataType());
         assertEquals(Money.of(1000L), vo.getSellPrice());
         assertEquals(Money.of(2000L), vo.getUnitPrice());
         assertEquals(Money.of(800L), vo.getSupplierPrice());
@@ -98,12 +99,12 @@ class StoreGoodsProviderChannelSelectedSpuTest {
         assertEquals(CHANNEL_ID, captured.getChannelId());
         assertEquals(StoreGoodsEnum.Type.SPU, captured.getDataType());
         assertEquals("测试商品", captured.getName());
-//        assertEquals(SpuEnum.State.SALE, captured.getSpuState());
+//        assertEquals(List.of(StoreGoodsEnum.State.LISTED), captured.getStateList());
         assertEquals(0L, captured.getMarketId());
         assertEquals(List.of(88L), captured.getCategoryIdList());
         assertEquals(List.of(SPU_ID), captured.getSpuIdList());
-        assertEquals(1, captured.getPageNo());
-        assertEquals(10, captured.getPageSize());
+        assertEquals(2, captured.getPageNo());
+        assertEquals(20, captured.getPageSize());
     }
 
     @Test
@@ -137,7 +138,8 @@ class StoreGoodsProviderChannelSelectedSpuTest {
         row.setUnitPrice(Money.of(2000L));
         row.setSupplierPrice(Money.of(800L));
         row.setSellNum(3);
-        row.setState(StoreGoodsEnum.State.PENDING_LISTING);
+        row.setState(StoreGoodsEnum.State.UNLISTED);
+        row.setSubState(StoreGoodsEnum.SubState.PENDING_LISTING);
         row.setSpuState(SpuEnum.State.SALE);
         row.setGoodsInfo(info);
         row.setStoreId(CHANNEL_ID);

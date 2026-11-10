@@ -19,7 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * @author KC
  */
-@Service
+@Service("accountChannelService")
 @RequiredArgsConstructor
 public class ChannelServiceImpl implements ChannelService {
 

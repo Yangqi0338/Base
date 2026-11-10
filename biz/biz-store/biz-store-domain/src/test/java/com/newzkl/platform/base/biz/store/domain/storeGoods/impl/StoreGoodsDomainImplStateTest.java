@@ -19,7 +19,6 @@ import com.newzkl.platform.base.biz.store.model.vo.DistributionRandomVO;
 import com.newzkl.platform.base.biz.store.model.vo.StoreGoodsRes;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
@@ -136,6 +135,7 @@ class StoreGoodsDomainImplStateTest {
         ArgumentCaptor<StoreGoodsQuery> queryCaptor = ArgumentCaptor.forClass(StoreGoodsQuery.class);
         verify(storeGoodsRepository).update(dtoCaptor.capture(), queryCaptor.capture());
         assertEquals(StoreGoodsEnum.State.LISTED, dtoCaptor.getValue().getState(), "批量目标状态");
+        assertEquals(StoreGoodsEnum.SubState.NONE, dtoCaptor.getValue().getSubState(), "上架子状态为无");
         assertNotNull(dtoCaptor.getValue().getUpTime(), "上架刷新上架时间");
         assertEquals(List.of(SPU_DISTRIBUTION_ID, SKU_DISTRIBUTION_ID), queryCaptor.getValue().getIdList(),
                 "批量条件按铺货记录主键");
@@ -166,7 +166,8 @@ class StoreGoodsDomainImplStateTest {
         GoodsStateAlterReq req = stateReq(StoreGoodsEnum.State.LISTED);
         req.setGoodsId(SPU_ID);
         when(storeGoodsRepository.queryDistributionsList(any())).thenReturn(List.of(
-                row(SPU_DISTRIBUTION_ID, StoreGoodsEnum.Type.SPU, StoreGoodsEnum.State.PLATFORM_UNLISTED, "39.90")));
+                row(SPU_DISTRIBUTION_ID, StoreGoodsEnum.Type.SPU, StoreGoodsEnum.State.UNLISTED,
+                        StoreGoodsEnum.SubState.PLATFORM_UNLISTED, "39.90")));
 
         BusinessException exception = assertThrows(BusinessException.class,
                 () -> storeGoodsDomain.alterGoodsState(req));
@@ -217,7 +218,7 @@ class StoreGoodsDomainImplStateTest {
                 row(SPU_DISTRIBUTION_ID, StoreGoodsEnum.Type.SPU, StoreGoodsEnum.State.UNLISTED, "39.90")));
         stubSpuState(SpuEnum.State.SALE);
 
-        PlatformException exception = assertThrows(PlatformException.class,
+        BusinessException exception = assertThrows(BusinessException.class,
                 () -> storeGoodsDomain.alterGoodsState(req));
 
         assertTrue(exception.getMessage().contains("未购买门店，无法上架商品"), exception.getMessage());
@@ -236,7 +237,7 @@ class StoreGoodsDomainImplStateTest {
                 row(SKU_DISTRIBUTION_ID, StoreGoodsEnum.Type.SKU, StoreGoodsEnum.State.UNLISTED, "39.90")));
         stubSpuState(SpuEnum.State.SALE);
 
-        PlatformException exception = assertThrows(PlatformException.class,
+        BusinessException exception = assertThrows(BusinessException.class,
                 () -> storeGoodsDomain.alterGoodsState(req));
 
         assertTrue(exception.getMessage().contains("未购买门店，无法上架商品"), exception.getMessage());
@@ -254,7 +255,7 @@ class StoreGoodsDomainImplStateTest {
                 row(SPU_DISTRIBUTION_ID, StoreGoodsEnum.Type.SPU, StoreGoodsEnum.State.UNLISTED, "39.90")));
         stubSpuState(SpuEnum.State.SALE);
 
-        PlatformException exception = assertThrows(PlatformException.class,
+        BusinessException exception = assertThrows(BusinessException.class,
                 () -> storeGoodsDomain.alterGoodsState(req));
 
         assertTrue(exception.getMessage().contains("未购买门店，无法上架商品"), exception.getMessage());
@@ -273,6 +274,20 @@ class StoreGoodsDomainImplStateTest {
         storeGoodsDomain.alterGoodsState(req);
 
         verify(storeGoodsRepository).update(any(), any());
+    }
+
+    @Test
+    @DisplayName("渠道商下架不得覆盖平台门店下架原因")
+    void shouldNotOverwritePlatformStoreUnlistedOnChannelUnlist() {
+        GoodsStateAlterReq req = stateReq(StoreGoodsEnum.State.UNLISTED);
+        req.setGoodsId(SPU_ID);
+        when(storeGoodsRepository.queryDistributionsList(any())).thenReturn(List.of(
+                row(SPU_DISTRIBUTION_ID, StoreGoodsEnum.Type.SPU, StoreGoodsEnum.State.UNLISTED,
+                        StoreGoodsEnum.SubState.PLATFORM_STORE_UNLISTED, "39.90")));
+
+        storeGoodsDomain.alterGoodsState(req);
+
+        verify(storeGoodsRepository, never()).update(any(), any());
     }
 
     @Test
@@ -312,21 +327,26 @@ class StoreGoodsDomainImplStateTest {
         List<StoreGoodsDTO> saved = captor.getValue();
         assertEquals(2, saved.size(), "下架请求不再整批跳过");
         saved.forEach(row -> assertEquals(StoreGoodsEnum.State.UNLISTED, row.getState(), "显式状态映射到每行"));
+        saved.forEach(row -> assertEquals(StoreGoodsEnum.SubState.CHANNEL_UNLISTED, row.getSubState(),
+                "渠道商下架子状态"));
         assertEquals(3550L, saved.get(1).getSellPrice().getCent(), "规格行售价落库");
     }
 
     @Test
-    @DisplayName("F4 详情出参: 状态显式映射为枚举(平台下架码 -1)")
+    @DisplayName("F4 详情出参: 上架状态与子状态分别序列化")
     void shouldMapDetailGoodsStateByEnumCode() throws Exception {
         StoreGoodsDTO dto = row(SPU_DISTRIBUTION_ID, StoreGoodsEnum.Type.SPU,
-                StoreGoodsEnum.State.PLATFORM_UNLISTED, "39.90");
+                StoreGoodsEnum.State.UNLISTED, StoreGoodsEnum.SubState.PLATFORM_UNLISTED, "39.90");
         when(storeGoodsRepository.queryDistributionsList(any())).thenReturn(List.of(dto));
 
         DistributionGoodsDetailRes res = storeGoodsDomain.getDistributionGoodsDetail(CHANNEL_ID, SPU_ID);
 
-        assertEquals(StoreGoodsEnum.State.PLATFORM_UNLISTED, res.getGoodsState(), "详情状态保持平台下架枚举");
+        assertEquals(StoreGoodsEnum.State.UNLISTED, res.getGoodsState(), "详情状态为下架");
+        assertEquals(StoreGoodsEnum.SubState.PLATFORM_UNLISTED, res.getSubState(), "详情子状态为平台下架");
+        assertFalse(res.getCanList(), "平台下架不可上架");
         JsonNode json = new ObjectMapper().readTree(new ObjectMapper().writeValueAsString(res));
-        assertEquals(-1, json.get("goodsState").asInt(), "出参状态码为 -1 而不是 ordinal");
+        assertEquals(1, json.get("goodsState").asInt(), "出参状态码为 1 而不是 ordinal");
+        assertEquals(-1, json.get("subState").asInt(), "出参子状态码为 -1");
     }
 
     @Test
@@ -398,29 +418,44 @@ class StoreGoodsDomainImplStateTest {
     }
 
     @Test
-    @DisplayName("F6 平台下架联动: 只覆盖已上架/已下架, 待上架不动")
+    @DisplayName("F6 平台下架联动: 已上架与可下架原因行落平台下架, 待上架/门店下架不动")
     void shouldOnlyOverwriteListedAndUnlistedOnDown() {
+        when(storeGoodsRepository.queryDistributionsList(any())).thenReturn(List.of(
+                row(1L, StoreGoodsEnum.Type.SPU, StoreGoodsEnum.State.LISTED, "39.90"),
+                row(2L, StoreGoodsEnum.Type.SPU, StoreGoodsEnum.State.UNLISTED,
+                        StoreGoodsEnum.SubState.CHANNEL_UNLISTED, "39.90"),
+                row(3L, StoreGoodsEnum.Type.SPU, StoreGoodsEnum.State.UNLISTED,
+                        StoreGoodsEnum.SubState.PENDING_LISTING, "39.90"),
+                row(4L, StoreGoodsEnum.Type.SPU, StoreGoodsEnum.State.UNLISTED,
+                        StoreGoodsEnum.SubState.PLATFORM_STORE_UNLISTED, "39.90")));
+
         storeGoodsDomain.upDownEvent(SpuEnum.State.PLATFORM_DOWN, List.of(SPU_ID));
 
         ArgumentCaptor<StoreGoodsDTO> dtoCaptor = ArgumentCaptor.forClass(StoreGoodsDTO.class);
         ArgumentCaptor<StoreGoodsQuery> queryCaptor = ArgumentCaptor.forClass(StoreGoodsQuery.class);
         verify(storeGoodsRepository).update(dtoCaptor.capture(), queryCaptor.capture());
-        assertEquals(StoreGoodsEnum.State.PLATFORM_UNLISTED, dtoCaptor.getValue().getState(), "下架落点");
-        assertEquals(List.of(StoreGoodsEnum.State.LISTED, StoreGoodsEnum.State.UNLISTED),
-                queryCaptor.getValue().getStateList(), "仅覆盖已上架/已下架两态");
+        assertEquals(StoreGoodsEnum.State.UNLISTED, dtoCaptor.getValue().getState(), "下架落点");
+        assertEquals(StoreGoodsEnum.SubState.PLATFORM_UNLISTED, dtoCaptor.getValue().getSubState(),
+                "平台下架子状态");
+        assertEquals(List.of(1L, 2L), queryCaptor.getValue().getIdList(), "仅覆盖已上架与渠道商下架行");
     }
 
     @Test
-    @DisplayName("F5 平台重新上架: 仅平台下架回下架, 不直接上架")
+    @DisplayName("F5 平台重新上架: 仅平台下架行恢复为无原因下架, 不直接上架")
     void shouldRestorePlatformUnlistedToUnlistedOnUp() {
+        when(storeGoodsRepository.queryDistributionsList(any())).thenReturn(List.of(
+                row(SPU_DISTRIBUTION_ID, StoreGoodsEnum.Type.SPU, StoreGoodsEnum.State.UNLISTED,
+                        StoreGoodsEnum.SubState.PLATFORM_UNLISTED, "39.90")));
+
         storeGoodsDomain.upDownEvent(SpuEnum.State.SALE, List.of(SPU_ID));
 
         ArgumentCaptor<StoreGoodsDTO> dtoCaptor = ArgumentCaptor.forClass(StoreGoodsDTO.class);
         ArgumentCaptor<StoreGoodsQuery> queryCaptor = ArgumentCaptor.forClass(StoreGoodsQuery.class);
         verify(storeGoodsRepository).update(dtoCaptor.capture(), queryCaptor.capture());
         assertEquals(StoreGoodsEnum.State.UNLISTED, dtoCaptor.getValue().getState(), "恢复为下架态而非上架");
-        assertEquals(List.of(StoreGoodsEnum.State.PLATFORM_UNLISTED), queryCaptor.getValue().getStateList(),
-                "只回平台下架态, LISTED 等其它态不动");
+        assertEquals(StoreGoodsEnum.SubState.NONE, dtoCaptor.getValue().getSubState(), "恢复为无原因下架");
+        assertEquals(List.of(SPU_DISTRIBUTION_ID), queryCaptor.getValue().getIdList(),
+                "只恢复平台下架行");
     }
 
     @Test
@@ -439,7 +474,8 @@ class StoreGoodsDomainImplStateTest {
                 .getMessage().contains("商品不存在"));
 
         when(storeGoodsRepository.detail(any())).thenReturn(
-                row(SPU_DISTRIBUTION_ID, StoreGoodsEnum.Type.SPU, StoreGoodsEnum.State.PLATFORM_STORE_UNLISTED, "39.90"));
+                row(SPU_DISTRIBUTION_ID, StoreGoodsEnum.Type.SPU, StoreGoodsEnum.State.UNLISTED,
+                        StoreGoodsEnum.SubState.PLATFORM_STORE_UNLISTED, "39.90"));
         ApiSpuVO spu = new ApiSpuVO();
         spu.setId(SPU_ID);
         spu.setState(SpuEnum.State.PLATFORM_DOWN);
@@ -506,10 +542,26 @@ class StoreGoodsDomainImplStateTest {
      */
     private static StoreGoodsDTO row(Long id, StoreGoodsEnum.Type dataType, StoreGoodsEnum.State state,
                                      String sellPriceYuan) {
+        return row(id, dataType, state, StoreGoodsEnum.SubState.NONE, sellPriceYuan);
+    }
+
+    /**
+     * 组装铺货行(指定子状态)
+     *
+     * @param id            铺货记录主键
+     * @param dataType      数据类型
+     * @param state         库内状态
+     * @param subState      库内子状态
+     * @param sellPriceYuan 库内售价(元)
+     * @return 铺货行
+     */
+    private static StoreGoodsDTO row(Long id, StoreGoodsEnum.Type dataType, StoreGoodsEnum.State state,
+                                     StoreGoodsEnum.SubState subState, String sellPriceYuan) {
         StoreGoodsDTO row = new StoreGoodsDTO();
         row.setId(id);
         row.setDataType(dataType);
         row.setState(state);
+        row.setSubState(subState);
         row.setSpuId(SPU_ID);
         row.setGoodsId(SPU_ID);
         row.setChannelId(CHANNEL_ID);

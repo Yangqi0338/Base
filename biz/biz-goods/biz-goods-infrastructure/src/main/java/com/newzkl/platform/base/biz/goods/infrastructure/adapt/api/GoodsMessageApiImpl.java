@@ -2,12 +2,12 @@ package com.newzkl.platform.base.biz.goods.infrastructure.adapt.api;
 
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.EventApi;
 import com.newzkl.platform.base.biz.goods.model.goods.event.GoodsSaleStateEvent;
-import com.newzkl.platform.base.biz.goods.model.goods.event.SkuEditEvent;
 import com.newzkl.platform.base.biz.goods.model.goods.event.SkuStockChangeEvent;
 import com.newzkl.platform.base.biz.goods.model.goods.event.SpuAuditEvent;
 import com.newzkl.platform.base.biz.goods.model.goods.event.SpuEditEvent;
 import com.newzkl.platform.base.common.core.mq.infrastructure.utils.MQUtil;
 import com.newzkl.platform.base.common.core.mq.model.constant.MQ;
+import com.newzkl.platform.base.common.ddd.facade.SkuEditEvent;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -34,7 +34,7 @@ public class GoodsMessageApiImpl implements EventApi {
     @Override
     public void publishSkuEdit(Long spuId, List<Long> skuIdList) {
         MQUtil.send(MQ.Tag.GOODS_SKU_EDIT_EVENT,
-                new SkuEditEvent(spuId, null, skuIdList, LocalDateTime.now()));
+                new SkuEditEvent(spuId, null, skuIdList, LocalDateTime.now(), null));
         log.info("商品业务事件已投递 tag={} spuId={} skuIdList={}",
                 MQ.Tag.GOODS_SKU_EDIT_EVENT, spuId, skuIdList);
     }
@@ -42,7 +42,7 @@ public class GoodsMessageApiImpl implements EventApi {
     @Override
     public void publishSkuAdd(Long spuId, Long accountId, List<Long> skuIdList) {
         MQUtil.send(MQ.Tag.GOODS_SKU_ADD_EVENT,
-                new SkuEditEvent(spuId, accountId, skuIdList, LocalDateTime.now()));
+                new SkuEditEvent(spuId, accountId, skuIdList, LocalDateTime.now(), null));
         log.info("商品业务事件已投递 tag={} spuId={} accountId={} skuIdList={}",
                 MQ.Tag.GOODS_SKU_ADD_EVENT, spuId, accountId, skuIdList);
     }
@@ -50,7 +50,7 @@ public class GoodsMessageApiImpl implements EventApi {
     @Override
     public void publishSkuDelete(Long spuId, Long accountId, List<Long> skuIdList) {
         MQUtil.send(MQ.Tag.GOODS_SKU_DELETE_EVENT,
-                new SkuEditEvent(spuId, accountId, skuIdList, LocalDateTime.now()));
+                new SkuEditEvent(spuId, accountId, skuIdList, LocalDateTime.now(), null));
         log.info("商品业务事件已投递 tag={} spuId={} accountId={} skuIdList={}",
                 MQ.Tag.GOODS_SKU_DELETE_EVENT, spuId, accountId, skuIdList);
     }
@@ -72,10 +72,15 @@ public class GoodsMessageApiImpl implements EventApi {
 
     @Override
     public void publishSkuPrice(Long spuId, List<Long> skuIdList) {
+        publishSkuPrice(spuId, skuIdList, null);
+    }
+
+    @Override
+    public void publishSkuPrice(Long spuId, List<Long> skuIdList, Boolean priceUp) {
         MQUtil.send(MQ.Tag.GOODS_SKU_PRICE_EVENT,
-                new SkuEditEvent(spuId, null, skuIdList, LocalDateTime.now()));
-        log.info("商品业务事件已投递 tag={} spuId={} skuIdList={}",
-                MQ.Tag.GOODS_SKU_PRICE_EVENT, spuId, skuIdList);
+                new SkuEditEvent(spuId, null, skuIdList, LocalDateTime.now(), priceUp));
+        log.info("商品业务事件已投递 tag={} spuId={} skuIdList={} priceUp={}",
+                MQ.Tag.GOODS_SKU_PRICE_EVENT, spuId, skuIdList, priceUp);
     }
 
     @Override

@@ -57,6 +57,16 @@ public interface StoreGoodsDomain {
     int refreshSnapshot(Long spuId);
 
     /**
+     * 商品信息变更联动下架
+     *
+     * <p>把该商品下所有已上架铺货行置为 {@code UNLISTED + 商品信息变更下架}；
+     * 非已上架行保持原状。仅实际命中行时返还商品位并把收藏置失效，重复调用幂等。</p>
+     *
+     * @param spuId SPU 主键
+     */
+    void downByGoodsChange(Long spuId);
+
+    /**
      * SPU和SKU聚合商品修改
      */
     StateNotifyDTO updateAgg(StoreGoodsUpdateAggReq req);

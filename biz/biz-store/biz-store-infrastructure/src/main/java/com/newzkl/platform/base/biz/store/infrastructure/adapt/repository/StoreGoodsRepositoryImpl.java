@@ -234,7 +234,7 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
     /**
      * {@inheritDoc}
      *
-     * <p>落点口径: 平台门店上架 = 解除平台门店禁售, 置 {@code UNLISTED}(下架态),
+     * <p>落点口径: 平台门店上架 = 解除平台门店禁售, 置 {@code UNLISTED + NONE}(下架态),
      * 由渠道商自行上架; 不直接置 {@code LISTED}, 避免平台绕过渠道商售价与上架动作</p>
      */
     @Override
@@ -242,6 +242,7 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
         StoreGoodsDO distributionDO = new StoreGoodsDO();
         distributionDO.setId(id);
         distributionDO.setState(StoreGoodsEnum.State.UNLISTED);
+        distributionDO.setSubState(StoreGoodsEnum.SubState.NONE);
         storeGoodsDAO.updateById(distributionDO);
     }
 
@@ -249,7 +250,8 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
     public void platformStoreUnlisted(Long id) {
         StoreGoodsDO distributionDO = new StoreGoodsDO();
         distributionDO.setId(id);
-        distributionDO.setState(StoreGoodsEnum.State.PLATFORM_STORE_UNLISTED);
+        distributionDO.setState(StoreGoodsEnum.State.UNLISTED);
+        distributionDO.setSubState(StoreGoodsEnum.SubState.PLATFORM_STORE_UNLISTED);
         storeGoodsDAO.updateById(distributionDO);
     }
 

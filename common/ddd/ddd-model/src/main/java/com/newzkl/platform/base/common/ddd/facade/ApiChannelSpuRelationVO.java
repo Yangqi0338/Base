@@ -36,6 +36,8 @@ public class ApiChannelSpuRelationVO extends BaseRes {
     private String img;
     /**
      * 商品上下架状态
+     *
+     * <p>仅 0 上架 / 1 下架</p>
      */
     @NotNull
     private StoreGoodsEnum.State spuState;

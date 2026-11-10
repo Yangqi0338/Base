@@ -66,6 +66,7 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
         }
         StoreGoodsQuery query = TransferUtils.transfer(rpcQuery, StoreGoodsQuery.class);
         query.setState(rpcQuery.getState());
+        query.setCategoryId(rpcQuery.getCategoryId());
         query.setDataType(StoreGoodsEnum.Type.SPU);
 
         Page<StoreGoodsRes> page = storeGoodsDomain.queryDistributions(query);
@@ -125,8 +126,8 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
                 detail.setSkuImg(sku.getImg());
                 detail.setBarCode(sku.getBarCode());
                 detail.setSkuName(sku.getName());
-                detail.setWeight(sku.getWeight() != null ? java.math.BigDecimal.valueOf(sku.getWeight()) : null);
-                detail.setVolume(sku.getVolume() != null ? java.math.BigDecimal.valueOf(sku.getVolume()) : null);
+                detail.setWeight(sku.getWeight());
+                detail.setVolume(sku.getVolume());
                 detail.setSkuSupplyPrice(sku.getSupplyPrice());
                 detail.setOutSkuId(sku.getOutSkuId());
                 detail.setBuyStartQty(sku.getBuyStartQty());

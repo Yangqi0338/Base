@@ -80,6 +80,20 @@ public class StoreGoodsRes extends BaseRes {
     private StoreGoodsEnum.State state;
 
     /**
+     * 下架子状态
+     */
+    private StoreGoodsEnum.SubState subState;
+
+    /**
+     * 是否允许渠道商上架
+     *
+     * @return 无子状态或子状态允许上架时返回 true
+     */
+    public Boolean getCanList() {
+        return subState == null || subState.isCanList();
+    }
+
+    /**
      * 平台商品状态
      */
     private SpuEnum.State spuState;

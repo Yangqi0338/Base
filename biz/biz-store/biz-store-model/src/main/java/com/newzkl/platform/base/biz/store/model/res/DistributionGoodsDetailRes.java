@@ -91,9 +91,23 @@ public class DistributionGoodsDetailRes extends BaseRes {
      * 商品状态
      *
      * <p>与列表出参 {@code StoreGoodsRes#state} 同类型, 持枚举值对象; 出参经枚举上的
-     * {@code @JsonValue} 序列化为状态码: 0 上架 / 1 下架 / -1 平台下架 / 2 待上架 / 3 平台门店下架.</p>
+     * {@code @JsonValue} 序列化为状态码: 0 上架 / 1 下架.</p>
      */
     private StoreGoodsEnum.State goodsState;
+
+    /**
+     * 下架子状态
+     */
+    private StoreGoodsEnum.SubState subState;
+
+    /**
+     * 是否允许渠道商上架
+     *
+     * @return 无子状态或子状态允许上架时返回 true
+     */
+    public Boolean getCanList() {
+        return subState == null || subState.isCanList();
+    }
 
     /**
      * 渠道商id

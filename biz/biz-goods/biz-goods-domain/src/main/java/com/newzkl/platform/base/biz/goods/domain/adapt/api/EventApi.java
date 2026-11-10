@@ -67,10 +67,23 @@ public interface EventApi {
     /**
      * 发布 SKU 价格变更事件
      *
+     * <p>审核通过链路只通知价格变化, 调用方无需关心涨跌, 内部按 {@code priceUp = null} 投递</p>
+     *
      * @param spuId SPU 主键
      * @param skuIdList 改价的 SKU 主键列表
      */
     void publishSkuPrice(Long spuId, List<Long> skuIdList);
+
+    /**
+     * 发布 SKU 价格变更事件
+     *
+     * <p>平台改采购价时携带涨跌方向, 订阅方据此决定是否联动下架</p>
+     *
+     * @param spuId SPU 主键
+     * @param skuIdList 改价的 SKU 主键列表
+     * @param priceUp 采购价是否严格上涨; null 表示非采购价修改
+     */
+    void publishSkuPrice(Long spuId, List<Long> skuIdList, Boolean priceUp);
 
     /**
      * 发布 SPU 审核通过事件

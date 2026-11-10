@@ -67,6 +67,7 @@ public interface StoreGoodsDAO extends BaseMapper<StoreGoodsDO> {
         BaseLambdaQueryWrapper<StoreGoodsDO> wrapper = new BaseLambdaQueryWrapper<StoreGoodsDO>()
                 .notEmptyIn(StoreGoodsDO::getId, query.getIdList())
                 .notEmptyIn(StoreGoodsDO::getState, query.getStateList())
+                .notEmptyIn(StoreGoodsDO::getSubState, query.getSubStateList())
                 .notNullNe(StoreGoodsDO::getState, query.getStateNot())
                 .notEmptyLike(StoreGoodsDO::getName, query.getName())
                 .notEmptyEq(StoreGoodsDO::getSpuCode, query.getSpuCode())
