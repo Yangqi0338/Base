@@ -1,6 +1,8 @@
 package com.newzkl.platform.base.biz.goods.model.goods.dto.thirdparty;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.PalletGoodsEnum;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -29,9 +31,9 @@ public class ThirdPartySkuChannelSnapshotDTO implements Serializable {
     private Money marketPrice;
 
     /**
-     * 渠道销售状态 0 不可售 1 可售
+     * 渠道销售状态
      */
-    private Integer salesStatus;
+    private PalletGoodsEnum.OutState salesStatus;
 
     /**
      * 外部商品编码

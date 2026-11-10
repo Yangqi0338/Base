@@ -42,9 +42,9 @@
 ## 关键事实（防重开丢）
 
 - groupId `com.newzkl.platform`，包根 `com.newzkl.platform.base.common.{ddd,core}.*`
-- biz-system：Base 业务域是纯库（无 starter）；入口 starter 在 `building-scm`/`building-mmt`
+- biz-system：Base 业务域是纯库（无 starter）；入口 starter 在 `scm`/`mmt`
 - common 两级：`ddd/`(model/domain/application/action/infrastructure) + `core/`(utils/redis/rocketmq)
-- 中台拆细：广义不属于商品的全拆独立 biz + SPI，反 building-old 大合并
+- 中台拆细：广义不属于商品的全拆独立 biz + SPI，反 old 大合并
 - 参考源：`/d/project/adopt-chicken-deploy`(模板) + `/d/project/zhongze/adopt-chicken`(codegraph)
 
 ## Git 提交规范

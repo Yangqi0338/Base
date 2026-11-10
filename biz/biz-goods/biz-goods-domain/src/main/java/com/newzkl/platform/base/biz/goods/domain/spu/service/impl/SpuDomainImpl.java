@@ -51,6 +51,7 @@ import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.constant.SpuErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.PalletGoodsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.sys.DictEnum;
 import com.newzkl.platform.base.common.ddd.utils.BizUtil;
@@ -253,7 +254,7 @@ public class SpuDomainImpl implements SpuDomain {
         updateThirdPartySaleAttributes(spuId, snapshot.getSkuList(), spu.getSpuParamAttributeList());
         distributionApi.refreshSnapshot(spuId);
         long inactiveCount = mergedSkuList.stream()
-                .filter(sku -> sku.getExpand() != null && Integer.valueOf(0).equals(sku.getExpand().getSalesStatus()))
+                .filter(sku -> sku.getExpand() != null && sku.getExpand().getSalesStatus() == PalletGoodsEnum.OutState.OFF_SHELF)
                 .count();
         log.info("[goods][spu] 第三方商品数据同步完成 spuId={} outSpuId={} skuCount={} inactiveSkuCount={}",
                 spuId, snapshot.getOutSpuId(), mergedSkuList.size(), inactiveCount);
@@ -296,7 +297,7 @@ public class SpuDomainImpl implements SpuDomain {
             }
             // 无外部 SKU ID 的存量行同样保留并置不可售, 避免被 spuUpdate 删除
             SkuDTO sku = copySku(current);
-            sku.getExpand().setSalesStatus(0);
+            sku.getExpand().setSalesStatus(PalletGoodsEnum.OutState.OFF_SHELF);
             mergedSkuList.add(sku);
         }
         return mergedSkuList;
@@ -367,7 +368,7 @@ public class SpuDomainImpl implements SpuDomain {
         }
         ThirdPartySkuChannelSnapshotDTO channel = resolveChannel(expand, snapshotSku);
         if (channel == null) {
-            expand.setSalesStatus(0);
+            expand.setSalesStatus(PalletGoodsEnum.OutState.OFF_SHELF);
             log.warn("[goods][spu] 第三方商品渠道不匹配, SKU 置不可售 outSpuId={} outSkuId={} channelType={}",
                     spu.getOutSpuId(), snapshotSku.getOutSkuId(), expand.getChannelType());
             return;
@@ -385,7 +386,7 @@ public class SpuDomainImpl implements SpuDomain {
         if (channel.getMinBuyNum() != null) {
             sku.setBuyStartQty(channel.getMinBuyNum());
         }
-        expand.setSalesStatus(channel.getSalesStatus() != null && channel.getSalesStatus() == 0 ? 0 : 1);
+        expand.setSalesStatus(channel.getSalesStatus());
         if (sku.getId() == null) {
             // 新增 SKU 平台尚未定价, 沿用选品默认口径, 上架门禁会阻止低于成本的商品
             sku.setSalePrice(sku.getSupplyPrice());
@@ -753,15 +754,16 @@ public class SpuDomainImpl implements SpuDomain {
      *
      * @param spu 待上架的外部商品
      */
-    private void refreshThirdPartyGoodsBeforeListing(SpuDTO spu) {
+    @Transactional(rollbackFor = Exception.class)
+    public void refreshThirdPartyGoodsBeforeListing(SpuDTO spu) {
         GoodsPalletApi goodsPalletApi = goodsPalletApiProvider.getIfAvailable();
         ThrowsException.isTrue(goodsPalletApi == null, SpuErrorCode.THIRD_PARTY_REFRESH_UNAVAILABLE);
         ThirdPartyGoodsSnapshotDTO snapshot = goodsPalletApi.getProductById(spu.getOutSpuId());
         ThrowsException.isTrue(snapshot == null || CollUtil.isEmpty(snapshot.getSkuList()),
                 SpuErrorCode.THIRD_PARTY_DATA_UNAVAILABLE);
-        ThrowsException.isTrue(snapshot.getIsDelete() != null && snapshot.getIsDelete() == 1,
+        ThrowsException.isTrue(snapshot.getIsDelete() == CommonEnum.YesOrNo.YES,
                 SpuErrorCode.THIRD_PARTY_GOODS_DELETED);
-        ThrowsException.isTrue(snapshot.getOutState() == null || snapshot.getOutState() != 0,
+        ThrowsException.isTrue(snapshot.getOutState() != PalletGoodsEnum.OutState.ON_SHELF,
                 SpuErrorCode.THIRD_PARTY_GOODS_OFF_SHELF);
         syncThirdPartyGoods(snapshot);
         SkuQuery skuQuery = new SkuQuery();
@@ -776,8 +778,7 @@ public class SpuDomainImpl implements SpuDomain {
      */
     private void validateThirdPartyListingPrice(List<SkuDTO> skuList) {
         List<SkuDTO> availableSkuList = skuList.stream()
-                .filter(sku -> sku.getExpand() == null || sku.getExpand().getSalesStatus() == null
-                        || Integer.valueOf(1).equals(sku.getExpand().getSalesStatus()))
+                .filter(sku -> sku.getExpand() == null || sku.getExpand().getSalesStatus() != PalletGoodsEnum.OutState.OFF_SHELF)
                 .toList();
         ThrowsException.isTrue(CollUtil.isEmpty(availableSkuList), SpuErrorCode.NO_AVAILABLE_SKU);
         for (SkuDTO sku : availableSkuList) {

@@ -15,10 +15,10 @@ priority: reference
 | `common/core` | 技术中间件 |
 | `biz` | 业务服务域 |
 | `Plugin` | 插件扩展域，独立 Git 仓 |
-| `building-scm` | 入口 starter 与技能安装器 |
+| `scm` | 入口 starter 与技能安装器 |
 
 ## 项目间关联
 
-- Base 被 `building-scm`、`building-mmt` 依赖组装。
+- Base 被 `scm`、`mmt` 依赖组装。
 - `Plugin` 通过公开契约依赖 Base，不直接侵入 Base infrastructure。
 - 具体单元能力、红线、问题和代码关系分别以该单元的 `SKILL.md`、`rules/`、CodeGraph 为准。

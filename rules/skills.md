@@ -5,7 +5,7 @@ priority: high
 ---
 # Base Skills — 主管层施工路由
 
-本文件是主管层路由协议，不是业务规则。它负责识别目标单元、指定应加载的单元技能、约束跨单元交接和统一验收。每个 Maven 子项目只关注自身的 `SKILL.md` 与本地 `rules/` 三文件；不要在子项目复制本文件或 `Project.md`。运行 `building-scm/scripts/install-skills.ps1` 可安装 Base、Plugin 子项目技能到本机 Codex/Claude Code。
+本文件是主管层路由协议，不是业务规则。它负责识别目标单元、指定应加载的单元技能、约束跨单元交接和统一验收。每个 Maven 子项目只关注自身的 `SKILL.md` 与本地 `rules/` 三文件；不要在子项目复制本文件或 `Project.md`。运行 `scm/scripts/install-skills.ps1` 可安装 Base、Plugin 子项目技能到本机 Codex/Claude Code。
 
 ## 路径路由
 

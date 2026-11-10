@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.goods.model.goods.vo.spu;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.PalletGoodsEnum;
 import lombok.Data;
 
 /**
@@ -22,7 +24,7 @@ public class SkuExpandVO {
      */
     private String unit;
     /**
-     * 外部 SKU 销售状态 0 不可售 1 可售; 空按可售兼容存量数据
+     * 外部 SKU 销售状态
      */
-    private Integer salesStatus;
+    private PalletGoodsEnum.OutState salesStatus;
 }
