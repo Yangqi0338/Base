@@ -173,4 +173,20 @@ public interface SpuRepository {
      */
     void deductStock(Long skuId, int quantity);
 
+    /**
+     * 原子追加 SKU 库存
+     *
+     * @param skuId    SKU 主键
+     * @param quantity 追加数量（正整数）
+     */
+    void addStock(Long skuId, int quantity);
+
+    /**
+     * 按主键查询单个 SKU
+     *
+     * @param skuId SKU 主键
+     * @return SKU DTO，不存在返回 null
+     */
+    SkuDTO findSkuById(Long skuId);
+
 }

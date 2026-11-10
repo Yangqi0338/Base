@@ -248,6 +248,19 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
     }
 
     @Override
+    public void addStock(Long skuId, int quantity) {
+        skuDAO.update(null, new BaseLambdaUpdateWrapper<>(SkuDO.class)
+                .setIncrBy(SkuDO::getStock, quantity)
+                .eq(SkuDO::getId, skuId));
+    }
+
+    @Override
+    public SkuDTO findSkuById(Long skuId) {
+        SkuDO skuDO = skuDAO.selectById(skuId);
+        return skuDO == null ? null : TransferUtils.transfer(skuDO, SkuDTO.class);
+    }
+
+    @Override
     public List<SpuCategoryVO> countSpuByCategory(List<Long> categoryIdList) {
         if (CollUtil.isEmpty(categoryIdList)) {
             return List.of();

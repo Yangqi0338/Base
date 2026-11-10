@@ -237,4 +237,16 @@ public interface SpuDomain {
      * @param orderNo 来源订单号（用于事件溯源）
      */
     void deductStock(List<SkuStockDeductCommand> items, String orderNo);
+
+    /**
+     * 供应商追加 SKU 库存
+     *
+     * <p>校验：调用方须为 SUPPLIER 身份、SKU 归属调用方账号、SKU 所属 SPU 非三方货盘商品。
+     * 追加后发布 {@code stock:change} 事件（delta 为正）。</p>
+     *
+     * @param skuId      SKU 主键
+     * @param quantity   追加数量（正整数）
+     * @param operatorId 操作账号 ID（用于事件溯源）
+     */
+    void addStock(Long skuId, int quantity, Long operatorId);
 }

@@ -1774,4 +1774,29 @@ public class SpuDomainImpl implements SpuDomain {
         }
     }
 
+    @Override
+    public void addStock(Long skuId, int quantity, Long operatorId) {
+        SkuDTO sku = spuRepository.findSkuById(skuId);
+        ThrowsException.isTrue(sku == null, BaseErrorCode.PARAM, "SKU 不存在");
+
+        // 校验 SKU 归属当前供应商账号
+        ThrowsException.isTrue(!operatorId.equals(sku.getAccountId()), BaseErrorCode.NO_AUTH, "无权操作他人商品库存");
+
+        // 校验非三方货盘商品（三方商品 outSkuId 不为空且 channelType 不为空）
+        SkuExpandVO expand = sku.getExpand();
+        boolean isThirdParty = expand != null
+                && StrUtil.isNotBlank(expand.getChannelType())
+                && StrUtil.isNotBlank(expand.getItemCode());
+        ThrowsException.isTrue(isThirdParty, BaseErrorCode.PARAM, "三方货盘商品库存由 API 同步，无需手动追加");
+
+        // 追加库存：UPDATE sku SET stock = stock + quantity
+        spuRepository.addStock(skuId, quantity);
+
+        // 查 spuId 用于事件
+        SpuDTO spu = spuRepository.detail(sku.getSpuId());
+        Long spuId = spu != null ? spu.getId() : null;
+        eventApi.publishStockChange(skuId, spuId, quantity, null);
+        log.info("[goods][stock] 库存追加成功 skuId={} qty={} operatorId={}", skuId, quantity, operatorId);
+    }
+
 }

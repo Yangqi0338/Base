@@ -9,6 +9,7 @@ import com.newzkl.platform.base.biz.goods.domain.spu.service.SpuDomain;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SkuDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuPurchasePriceUpdateCommand;
+import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SkuStockAddCommand;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.MarketSimpleSpuVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SkuVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuVO;
@@ -271,5 +272,18 @@ public class SpuController {
             ThrowsException.exception(BaseErrorCode.NOT_SERVICE);
         }
         return PlatformResult.success(spuDomain.querySpuPage(spuQuery));
+    }
+
+    /**
+     * 追加 SKU 库存
+     *
+     * <p>仅供应商角色可调用；会订货等三方货盘商品库存由 API 同步，不在此接口维护。</p>
+     */
+    @PostMapping("skuStockAdd")
+    @RoleLimit({AccountEnum.Identity.SUPPLIER})
+    @FuncPermission("追加商品库存")
+    public PlatformResult<Void> skuStockAdd(@Validated @RequestBody SkuStockAddCommand cmd) {
+        spuDomain.addStock(cmd.getSkuId(), cmd.getQuantity(), SecurityUtils.getAccountId());
+        return PlatformResult.success();
     }
 }

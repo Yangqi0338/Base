@@ -85,4 +85,9 @@ public class ApiSkuVO implements Serializable {
      * 外部 SKU 销售状态 0 不可售 1 可售; 空按可售兼容存量数据
      */
     private Integer salesStatus;
+
+    /**
+     * 库存数量（平台供应商商品专用；会订货等第三方货盘为 null）
+     */
+    private Integer stock;
 }

@@ -151,6 +151,11 @@ public class StoreGoodsRes extends BaseRes {
      */
     private String categoryName;
 
+    /**
+     * 平台商品预计库存（SPU 下所有 SKU 库存总和；会订货等第三方货盘为 null）
+     */
+    private Integer stock;
+
     public Money getMinProfit(){
         if (sellPrice == null || supplierPrice == null) return Money.ZERO;
         return this.getSellPrice().subtract(this.getSupplierPrice());

@@ -835,6 +835,21 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             res.setCategoryName(spu.getCategoryName());
             res.setSpuState(spu.getState());
         });
+
+        // 回填 SKU 库存（SPU 粒度：所有 SKU stock 求和；会订货等三方货盘 stock 为 null 不汇总）
+        List<ApiSkuVO> allSkus = goodsApi.skuListBySpuIds(spuIdList);
+        Map<Long, Integer> spuStockMap = allSkus.stream()
+                .filter(sku -> sku.getStock() != null)
+                .collect(Collectors.groupingBy(
+                        ApiSkuVO::getSpuId,
+                        Collectors.summingInt(ApiSkuVO::getStock)));
+        resPage.getRecords().forEach(res -> {
+            Integer total = spuStockMap.get(res.getSpuId());
+            if (total != null) {
+                res.setStock(total);
+            }
+        });
+
         return resPage;
     }
 
