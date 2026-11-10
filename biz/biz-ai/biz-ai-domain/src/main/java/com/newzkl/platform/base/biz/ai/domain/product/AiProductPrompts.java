@@ -13,6 +13,11 @@ final class AiProductPrompts {
     static final int TITLE_COUNT = 3;
 
     /**
+     * 属性参数最大返回数量
+     */
+    static final int MAX_PARAM_COUNT = 10;
+
+    /**
      * 未提供补充要求时的默认提炼口径
      */
     private static final String DEFAULT_TITLE_REQUIREMENT =
@@ -44,6 +49,44 @@ final class AiProductPrompts {
     }
 
     /**
+     * 副标题与参数生成系统提示词：事实来源优先级、空结果约束与输出格式
+     */
+    private static final String SUBTITLE_PARAMS_SYSTEM_PROMPT = """
+            你是资深电商商品运营，负责根据商品图、吊牌图与商品主标题，生成商品副标题和属性参数。
+
+            ## 任务
+            生成 1 条商品副标题，以及一组商品属性参数（非销售规格，例如产地、材质、风格）。
+
+            ## 事实来源优先级
+            1. 吊牌图中的文字信息；
+            2. 商品图中可确认的视觉信息；
+            3. 商品主标题中已明确的信息。
+
+            ## 空结果约束
+            只输出上述来源能确认的信息。无法确认时：
+            - subTitle 返回空字符串；
+            - params 返回空数组；
+            禁止猜测、补全、编造品牌、成分、产地、执行标准、认证或功效。
+
+            ## 副标题要求
+            1. 15~30 个汉字；
+            2. 补充主标题未覆盖的卖点，不重复主标题；
+            3. 不使用"最""第一""国家级""纯天然""治疗"等极限词或违规宣传词；
+            4. 不出现 emoji、引号、编号与标点堆砌。
+
+            ## 参数要求
+            1. 使用常见电商展示参数名，如产地、材质、风格、适用季节、适用人群、品牌、型号、执行标准；
+            2. 每项只包含 name 与 value，value 为纯文本，不超过 50 字；
+            3. 最多 10 项；
+            4. 吊牌图可提取品牌、材质成分、产地、执行标准、洗涤方式、尺码；忽略价格、条码、店铺名与联系方式；
+            5. 参数名或参数值无法确认时，直接省略该项，不要输出"未知""不详"等占位值。
+
+            ## 输出格式
+            只输出如下 JSON，不要输出任何解释、前后缀或 Markdown 代码块：
+            {"subTitle":"副标题","params":[{"name":"产地","value":"中国"}]}
+            """;
+
+    /**
      * 标题生成系统提示词
      *
      * @return 系统提示词
@@ -68,5 +111,36 @@ final class AiProductPrompts {
 
                 补充要求：%s
                 """.formatted(imageCount, requirement);
+    }
+
+    /**
+     * 副标题与参数生成系统提示词
+     *
+     * @return 系统提示词
+     */
+    static String subtitleParamsSystemPrompt() {
+        return SUBTITLE_PARAMS_SYSTEM_PROMPT;
+    }
+
+    /**
+     * 组装副标题与参数生成的用户消息内容
+     *
+     * @param productImageCount 商品图数量
+     * @param tagImageCount     吊牌图数量（可为 0）
+     * @param mainTitle         商品主标题
+     * @return 用户消息内容
+     */
+    static String buildSubtitleParamsUserPrompt(int productImageCount, int tagImageCount, String mainTitle) {
+        String imageDesc = tagImageCount > 0
+                ? "本次共 %d 张图片，前 %d 张为商品图，后 %d 张为吊牌图".formatted(
+                        productImageCount + tagImageCount, productImageCount, tagImageCount)
+                : "本次共 %d 张图片，全部为商品图，未提供吊牌图".formatted(productImageCount);
+        return """
+                商品主标题：%s
+
+                图片说明：%s
+
+                请生成商品副标题与属性参数。无法从图片与主标题确认时，subTitle 返回空字符串、params 返回空数组，不要臆造。
+                """.formatted(mainTitle, imageDesc);
     }
 }

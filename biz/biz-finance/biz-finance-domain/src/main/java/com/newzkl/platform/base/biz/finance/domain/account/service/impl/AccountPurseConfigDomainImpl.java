@@ -5,28 +5,28 @@ import cn.hutool.core.map.MapUtil;
 import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
+import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseConfigDomain;
+import com.newzkl.platform.base.biz.finance.domain.adapt.api.DictApi;
 import com.newzkl.platform.base.biz.finance.domain.adapt.repository.AccountPurseConfigRepository;
 import com.newzkl.platform.base.biz.finance.domain.adapt.repository.ConfigChannelRepository;
-import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseConfigDomain;
 import com.newzkl.platform.base.biz.finance.model.account.req.BatchQueryConfigChannelQuery;
-import com.newzkl.platform.base.common.ddd.facade.AmountRateDTO;
-import com.newzkl.platform.base.common.ddd.facade.ChargeConfigChannelReq;
 import com.newzkl.platform.base.biz.finance.model.account.res.BatchQueryConfigChannelRes;
 import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigChannelVO;
 import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigSupplierVO;
 import com.newzkl.platform.base.biz.finance.model.account.vo.ServiceFeeConfigVO;
+import com.newzkl.platform.base.biz.finance.model.purse.vo.ComputingConfigVO;
+import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
+import com.newzkl.platform.base.common.ddd.facade.AmountRateDTO;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
+import com.newzkl.platform.base.common.ddd.facade.ChargeConfigChannelReq;
+import com.newzkl.platform.base.common.ddd.model.constant.FinanceErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
+import java.util.*;
 
 /**
  * @author niu
@@ -40,6 +40,8 @@ public class AccountPurseConfigDomainImpl implements AccountPurseConfigDomain {
     private final AccountPurseConfigRepository accountPurseConfigRepository;
 
     private final ConfigChannelRepository channelConfigRepository;
+
+    private final DictApi dictApi;
 
 
 
@@ -172,6 +174,40 @@ public class AccountPurseConfigDomainImpl implements AccountPurseConfigDomain {
     @Override
     public ChannelConfigVO defaultChannelConfig() {
         return accountPurseConfigRepository.defaultChannelConfig();
+    }
+
+    @Override
+    public ComputingConfigVO queryComputingConfig() {
+        return dictApi.queryComputingConfig();
+    }
+
+    /**
+     * 保存算力账户配置
+     *
+     * <p>比例只有整数口径: 1 元 = N 算力, N 为正整数; 不内置默认比例, 由
+     * {@link #requireRatio()} 在未配置时拒绝充值</p>
+     *
+     * @param config 算力账户配置
+     */
+    @Override
+    public void saveComputingConfig(ComputingConfigVO config) {
+        Integer ratio = config == null ? null : config.getRatio();
+        ThrowsException.isTrue(ratio == null, BaseErrorCode.PARAM, "算力兑换比例不能为空");
+        dictApi.saveComputingConfig(config);
+    }
+
+    /**
+     * 获取算力充值所需的兑换比例
+     *
+     * <p>比例缺失属于平台配置事故, 静默兜底默认比例会造成错价与资损, 因此直接拒绝充值</p>
+     *
+     * @return 兑换比例 (1 元 = N 算力)
+     */
+    @Override
+    public int requireRatio() {
+        Integer ratio = dictApi.queryComputingConfig().getRatio();
+        ThrowsException.isTrue(ratio == null, FinanceErrorCode.COMPUTING_RATIO_NOT_CONFIGURED);
+        return ratio;
     }
 
     /**
