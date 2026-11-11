@@ -183,6 +183,7 @@ public class PurseFacadeImpl implements PurseFacade {
             vo.setPurseType(purse.getPurseType());
             vo.setAmount(purse.getAmount());
             vo.setTotalAmount(purse.getTotalAmount());
+            vo.setComputingNum(purse.getComputingNum());
             result.add(vo);
         }
         return result;

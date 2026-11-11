@@ -53,8 +53,12 @@ public class ComputingRechargeServiceImpl implements ComputingRechargeService {
             // 供应商营销金即时结算: 先落支付单拿 tradeNo 作关联键, 同一事务内读一次比例换算后扣金加算力
             String tradeNo = paymentDomain.saveOrderPayRecord(orderPayReq, null);
             long computing = accountPurseConfigDomain.convertToComputing(rechargeAmount);
-            accountPurseDomain.subAmount(buildRecordReq(PurseEnum.Type.MARKETING, rechargeAmount, tradeNo, rechargeAmount, computing));
-            accountPurseDomain.addAmount(buildRecordReq(PurseEnum.Type.COMPUTING, Money.of(computing), tradeNo, rechargeAmount, computing));
+            // 营销金扣款流水保留「充值x元，到账y算力」; 算力入账流水按「关联单号/充值金额/备注」结构
+            accountPurseDomain.subAmount(buildRecordReq(PurseEnum.Type.MARKETING, rechargeAmount, tradeNo,
+                    ComputingRechargeService.rechargeRemark(rechargeAmount, computing)));
+            accountPurseDomain.addAmount(buildRecordReq(PurseEnum.Type.COMPUTING, Money.of(computing), tradeNo,
+                    ComputingRechargeService.alterRemark(tradeNo, rechargeAmount,
+                            ComputingRechargeService.payRemark(PaymentEnum.PayType.MARKETING))));
             // 余额即时支付无三方回调: 支付单直接置成功, 避免残留「待支付」单
             if (!paymentDomain.alterPayState(tradeNo, null)) {
                 throw new PlatformException(BaseErrorCode.SERVER, "支付单状态更新失败");
@@ -93,12 +97,11 @@ public class ComputingRechargeServiceImpl implements ComputingRechargeService {
      * @param purseType 动账科目 (营销金扣款为 MARKETING, 算力入账为 COMPUTING)
      * @param amount    变动额度 (营销金行为元金额, 算力行为算力整值)
      * @param tradeNo   支付单号 (两条流水共用同一关联键)
-     * @param rechargeAmount 充值金额 (元), 仅用于备注展示
-     * @param computing 本次兑换到账算力值
+     * @param remark    动账备注
      * @return 变动记录请求
      */
     private AccountPurseAlterRecordReq buildRecordReq(PurseEnum.Type purseType, Money amount,
-                                                      String tradeNo, Money rechargeAmount, long computing) {
+                                                      String tradeNo, String remark) {
         AccountPurseAlterRecordReq req = new AccountPurseAlterRecordReq();
         req.setAccountId(SecurityUtils.getAccountId());
         req.setAccountType(PurseEnum.User.SUPPLIER);
@@ -106,7 +109,7 @@ public class ComputingRechargeServiceImpl implements ComputingRechargeService {
         req.setAmount(amount);
         req.setAlterType(PurseEnum.AlterType.COMPUTING_RECHARGE);
         req.setJoinRecordKey(tradeNo);
-        req.setRemark(ComputingRechargeService.rechargeRemark(rechargeAmount, computing));
+        req.setRemark(remark);
         return req;
     }
 }

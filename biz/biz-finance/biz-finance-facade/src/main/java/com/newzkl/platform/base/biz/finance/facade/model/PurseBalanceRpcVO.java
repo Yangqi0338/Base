@@ -23,4 +23,10 @@ public class PurseBalanceRpcVO implements Serializable {
 
     /** 累计额度 */
     private Money totalAmount;
+
+    /**
+     * 算力余额
+     * @ext 仅 COMPUTING 科目有值; 该科目 amount 出参已清空, 消费方取本字段
+     */
+    private Long computingNum;
 }
