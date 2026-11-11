@@ -977,6 +977,8 @@ public class SpuDomainImpl implements SpuDomain {
         }
         // 销量回填: 平台/供应商取存储值, 渠道商按店铺行汇总
         fillSaleNum(spuPage.getRecords());
+        // SKU 回填: 列表页批量查 SKU, 供总库存计算与 SKU 数量展示
+        fillSkuList(spuPage.getRecords(), spuIdList);
         // 供应商名称来自 expand.accountName 快照 (创建/修改时写入), 读侧无需再查账号
 
         return spuPage;
@@ -1026,6 +1028,26 @@ public class SpuDomainImpl implements SpuDomain {
                 vo.setSellNum(finalSellNumMap.getOrDefault(vo.getId(), 0));
             }
         });
+    }
+
+    /**
+     * 回填商品 SKU 列表
+     *
+     * <p>列表页按当前页 SPU 一次批量查 SKU, 供总库存计算与 SKU 数量展示; 无 SKU 的 SPU 置空列表</p>
+     *
+     * @param records   当前页商品
+     * @param spuIdList 当前页 SPU 主键
+     */
+    private void fillSkuList(List<SpuVO> records, List<Long> spuIdList) {
+        if (CollUtil.isEmpty(records) || CollUtil.isEmpty(spuIdList)) {
+            return;
+        }
+        SkuQuery skuQuery = new SkuQuery();
+        skuQuery.setSpuIdList(spuIdList);
+        List<SkuVO> skuList = TransferUtils.transfers(spuRepository.skuVOList(skuQuery), SkuVO.class);
+        Map<Long, List<SkuVO>> skuMap = skuList.stream()
+                .collect(Collectors.groupingBy(SkuVO::getSpuId));
+        records.forEach(vo -> vo.setSkuList(skuMap.getOrDefault(vo.getId(), new ArrayList<>())));
     }
 
     /**
@@ -1395,6 +1417,7 @@ public class SpuDomainImpl implements SpuDomain {
         Money minSalePrice = null;
         Money maxSalePrice = null;
         Money minUnitPrice = null;
+        Money maxUnitPrice = null;
         Money maxProfit = null;
 
         // 单次遍历收集所有统计数据
@@ -1420,6 +1443,7 @@ public class SpuDomainImpl implements SpuDomain {
             // 单价统计
             if (isPresent(skuDTO.getUnitPrice())) {
                 minUnitPrice = minMoney(minUnitPrice, skuDTO.getUnitPrice());
+                maxUnitPrice = maxMoney(maxUnitPrice, skuDTO.getUnitPrice());
             }
 
             // 计算最大利润（市场价 - 销售价）
@@ -1444,6 +1468,8 @@ public class SpuDomainImpl implements SpuDomain {
         spu.getExpand().setSalePriceEnd(maxSalePrice);
 
         spu.setUnitPrice(minUnitPrice);
+        spu.getExpand().setUnitPriceBegan(minUnitPrice);
+        spu.getExpand().setUnitPriceEnd(maxUnitPrice);
         spu.setMaxProfit(maxProfit);
     }
 

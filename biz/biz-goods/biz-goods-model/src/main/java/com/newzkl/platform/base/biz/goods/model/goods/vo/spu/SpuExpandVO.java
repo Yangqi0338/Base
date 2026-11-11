@@ -56,4 +56,12 @@ public class SpuExpandVO implements Serializable {
      * 供货价结束
      */
     private Money supplierPriceEnd;
+    /**
+     * 建议零售价起始
+     */
+    private Money unitPriceBegan;
+    /**
+     * 建议零售价结束
+     */
+    private Money unitPriceEnd;
 }
