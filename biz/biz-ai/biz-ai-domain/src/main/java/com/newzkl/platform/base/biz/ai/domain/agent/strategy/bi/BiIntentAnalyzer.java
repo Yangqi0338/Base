@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.domain.agent.strategy.bi;
 
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import org.springframework.stereotype.Component;
 
 import java.util.regex.Pattern;
@@ -26,10 +27,10 @@ public class BiIntentAnalyzer {
      * @param message 用户问题
      * @return 问题意图，无法识别时为数据查询
      */
-    public BiIntent analyze(String message) {
+    public AiEnum.BiIntent analyze(String message) {
         if (message == null || message.isBlank()) {
-            return BiIntent.DATA_QUERY;
+            return AiEnum.BiIntent.DATA_QUERY;
         }
-        return REPORT_PATTERN.matcher(message).find() ? BiIntent.INDUSTRY_REPORT : BiIntent.DATA_QUERY;
+        return REPORT_PATTERN.matcher(message).find() ? AiEnum.BiIntent.INDUSTRY_REPORT : AiEnum.BiIntent.DATA_QUERY;
     }
 }

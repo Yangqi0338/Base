@@ -95,6 +95,20 @@ public class AiEnum {
     }
 
     /**
+     * 经营助手用户意图
+     *
+     * <p>经营助手对话入口按问题类型分流，不落库、不对外输出</p>
+     */
+    public enum BiIntent {
+
+        /** 经营数据查询 */
+        DATA_QUERY,
+
+        /** 行业分析报告 */
+        INDUSTRY_REPORT;
+    }
+
+    /**
      * AI 模型能力类型
      */
     @Getter

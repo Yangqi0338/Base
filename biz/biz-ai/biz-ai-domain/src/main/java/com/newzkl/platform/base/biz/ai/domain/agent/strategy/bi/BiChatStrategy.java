@@ -37,7 +37,7 @@ public class BiChatStrategy implements AiAgentChatStrategy {
      */
     @Override
     public Flux<AiChatChunk> chatStream(AiAgentChatReq req) {
-        if (intentAnalyzer.analyze(req.getMessage()) == BiIntent.INDUSTRY_REPORT) {
+        if (intentAnalyzer.analyze(req.getMessage()) == AiEnum.BiIntent.INDUSTRY_REPORT) {
             return reportPipeline.answer(req);
         }
         return queryPipeline.answer(req);
