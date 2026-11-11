@@ -120,7 +120,7 @@ public class ConfigController {
     /**
      * 保存算力账户兑换比例
      *
-     * <p>比例含义为 1 元 = N 算力, N 为正整数</p>
+     * <p>比例含义为 1 分 = N 算力, N 为正整数</p>
      *
      * @param config 算力账户配置
      * @return 空结果
