@@ -18,7 +18,7 @@ public class ComputingConfigVO implements Serializable {
     private static final long serialVersionUID = 1L;
 
     /**
-     * 兑换比例: 1 元 = N 算力, 正整数
+     * 兑换比例: 1 分 = N 算力, 正整数
      */
     private Integer ratio;
 }

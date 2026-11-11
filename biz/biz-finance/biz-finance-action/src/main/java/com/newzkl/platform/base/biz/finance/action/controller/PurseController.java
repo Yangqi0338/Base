@@ -21,14 +21,20 @@ import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseAlterReco
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.WithdrawAmountVO;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
+import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.math.BigDecimal;
 
 import java.util.List;
 
@@ -230,5 +236,29 @@ public class PurseController {
     public PlatformResult<PayBaseResult> channelPurchaseGoodsSeat(@RequestBody ChannelPurchaseGoodsSeatReq req) {
         req.setChannelId(SecurityUtils.getAccountId());
         return PlatformResult.success(cashPayService.channelPurchaseGoodsSeat(req));
+    }
+
+    /**
+     * 供应商充值算力
+     *
+     * <p>单一充值端口按支付方式分流: 营销金余额 (payType=3) 单事务即时结算, 返回
+     * {@code BalancePayResult}; 微信/支付宝/微信网页拉起汇付支付, 返回 {@code HuiFuPayRes}。
+     * 到账算力 = 充值金额分值 × 平台配置比例 (字典 {@code COMPUTING_CONFIG}, 口径 1 分 = N 算力),
+     * 三方支付在回调时按当前比例换算入账</p>
+     *
+     * <p>充值金额按字典 {@code ORDER_CONFIG} 的单笔上下限校验 (单位元, 缺键回退 1~100000),
+     * 与 {@code supplierRecharge} 同口径</p>
+     *
+     * @param rechargeAmount 充值金额 (元)
+     * @param payType        支付方式 1:微信 2:支付宝 5:微信网页支付 3:营销金余额
+     * @return 支付结果 (营销金返 {@code BalancePayResult}, 三方返 {@code HuiFuPayRes})
+     */
+    @FuncPermission("供应商充值算力")
+    @RoleLimit(client = AccountEnum.Client.SUPPLIER)
+    @PostMapping("/computingRecharge/{rechargeAmount}/{payType}")
+    @ApiPending
+    public PlatformResult<PayBaseResult> computingRecharge(@PathVariable("rechargeAmount") BigDecimal rechargeAmount,
+                                                           @PathVariable("payType") PaymentEnum.PayType payType) {
+        return PlatformResult.success(cashPayService.supplierComputingRecharge(Money.of(rechargeAmount), payType));
     }
 }

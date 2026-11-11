@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.finance.application.pay.service.impl;
 
+import com.newzkl.platform.base.biz.finance.application.purse.service.ComputingRechargeService;
 import com.newzkl.platform.base.biz.finance.application.purse.service.GoodsSeatService;
 import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseConfigDomain;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.AccountApi;
@@ -60,6 +61,9 @@ class CashPayServiceImplTimeoutCloseTest {
     private GoodsSeatService goodsSeatService;
 
     @Mock
+    private ComputingRechargeService computingRechargeService;
+
+    @Mock
     private NotifyApi notifyApi;
 
     @Mock
@@ -82,7 +86,7 @@ class CashPayServiceImplTimeoutCloseTest {
     @BeforeEach
     void setUp() {
         cashPayService = new CashPayServiceImpl(orderPayService, accountPurseService, accountPurseConfigDomain,
-                dictApi, goodsSeatService, notifyApi, courseApi, accountApi, storeApi, packOrderApi, orderApi);
+                dictApi, goodsSeatService, computingRechargeService, notifyApi, courseApi, accountApi, storeApi, packOrderApi, orderApi);
     }
 
     @Test

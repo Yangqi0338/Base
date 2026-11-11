@@ -5,6 +5,7 @@ import com.newzkl.platform.base.biz.finance.domain.adapt.repository.AccountPurse
 import com.newzkl.platform.base.biz.finance.domain.adapt.repository.ConfigChannelRepository;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.ComputingConfigVO;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -101,5 +102,32 @@ class AccountPurseConfigDomainImplComputingConfigTest {
         when(dictApi.queryComputingConfig()).thenReturn(config(100));
 
         assertEquals(100, accountPurseConfigDomain.requireRatio());
+    }
+
+    @Test
+    @DisplayName("换算: 充值金额分值 × 比例, 恒为整数不取整")
+    void convertToComputing_shouldMultiplyCentByRatio() {
+        when(dictApi.queryComputingConfig()).thenReturn(config(1));
+        assertEquals(1000L, accountPurseConfigDomain.convertToComputing(Money.of(1000L)));
+
+        when(dictApi.queryComputingConfig()).thenReturn(config(7));
+        assertEquals(7000L, accountPurseConfigDomain.convertToComputing(Money.of(1000L)));
+    }
+
+    @Test
+    @DisplayName("换算: 比例未配置时拒绝")
+    void convertToComputing_shouldRejectWhenRatioMissing() {
+        when(dictApi.queryComputingConfig()).thenReturn(new ComputingConfigVO());
+
+        assertThrows(BusinessException.class, () -> accountPurseConfigDomain.convertToComputing(Money.of(1000L)));
+    }
+
+    @Test
+    @DisplayName("换算: 乘积溢出 long 时显式失败")
+    void convertToComputing_shouldRejectOverflow() {
+        when(dictApi.queryComputingConfig()).thenReturn(config(2));
+
+        assertThrows(ArithmeticException.class,
+                () -> accountPurseConfigDomain.convertToComputing(Money.of(Long.MAX_VALUE)));
     }
 }

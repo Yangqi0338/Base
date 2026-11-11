@@ -51,6 +51,7 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
         }
         List<AccountPurseVO> purseList = accountPurseRepository.queryAccountPurse(req);
         purseList.forEach(this::fillSeatNum);
+        purseList.forEach(this::fillComputingNum);
         return purseList;
     }
 
@@ -68,6 +69,25 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
         }
         Money amount = purseVO.getAmount();
         purseVO.setSeatNum(Money.isNull(amount) ? 0 : Math.toIntExact(amount.getCent()));
+    }
+
+    /**
+     * 回填算力余额的整型出参
+     *
+     * <p>算力账户复用 {@code amount}(Money) 装算力整值, <b>1 分 = 1 个算力</b>:
+     * 出参仅下发整型 {@code computingNum}, 同时清空 {@code amount}/{@code totalAmount},
+     * 杜绝前端把算力值误读为人民币金额; 非算力账户保持 null。</p>
+     *
+     * @param purseVO 账户视图, 原地填充
+     */
+    private void fillComputingNum(AccountPurseVO purseVO) {
+        if (purseVO == null || purseVO.getPurseType() != PurseEnum.Type.COMPUTING) {
+            return;
+        }
+        Money amount = purseVO.getAmount();
+        purseVO.setComputingNum(Money.isNull(amount) ? 0L : amount.getCent());
+        purseVO.setAmount(null);
+        purseVO.setTotalAmount(null);
     }
 
     @Override

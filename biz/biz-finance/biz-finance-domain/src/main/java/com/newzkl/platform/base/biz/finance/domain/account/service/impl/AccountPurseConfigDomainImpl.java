@@ -7,6 +7,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseConfigDomain;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.DictApi;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.biz.finance.domain.adapt.repository.AccountPurseConfigRepository;
 import com.newzkl.platform.base.biz.finance.domain.adapt.repository.ConfigChannelRepository;
 import com.newzkl.platform.base.biz.finance.model.account.req.BatchQueryConfigChannelQuery;
@@ -184,7 +185,7 @@ public class AccountPurseConfigDomainImpl implements AccountPurseConfigDomain {
     /**
      * 保存算力账户配置
      *
-     * <p>比例只有整数口径: 1 元 = N 算力, N 为正整数; 不内置默认比例, 由
+     * <p>比例只有整数口径: 1 分 = N 算力, N 为正整数; 不内置默认比例, 由
      * {@link #requireRatio()} 在未配置时拒绝充值</p>
      *
      * @param config 算力账户配置
@@ -193,6 +194,8 @@ public class AccountPurseConfigDomainImpl implements AccountPurseConfigDomain {
     public void saveComputingConfig(ComputingConfigVO config) {
         Integer ratio = config == null ? null : config.getRatio();
         ThrowsException.isTrue(ratio == null, BaseErrorCode.PARAM, "算力兑换比例不能为空");
+        // 配置入口限定正整数且封顶: 0/负数会反向动账, 超大比例放大单笔算力入账的溢出与错价风险
+        ThrowsException.isTrue(ratio <= 0 || ratio > 1_000_000, BaseErrorCode.PARAM, "算力兑换比例必须为 1~1000000 的正整数");
         dictApi.saveComputingConfig(config);
     }
 
@@ -201,13 +204,27 @@ public class AccountPurseConfigDomainImpl implements AccountPurseConfigDomain {
      *
      * <p>比例缺失属于平台配置事故, 静默兜底默认比例会造成错价与资损, 因此直接拒绝充值</p>
      *
-     * @return 兑换比例 (1 元 = N 算力)
+     * @return 兑换比例 (1 分 = N 算力)
      */
     @Override
     public int requireRatio() {
         Integer ratio = dictApi.queryComputingConfig().getRatio();
         ThrowsException.isTrue(ratio == null, FinanceErrorCode.COMPUTING_RATIO_NOT_CONFIGURED);
         return ratio;
+    }
+
+    /**
+     * 将充值金额换算为算力整值
+     *
+     * <p>分值 × 比例的纯整数乘法: 乘积恒为整数无需取整; 溢出由
+     * {@code multiplyExact} 显式抛出, 避免静默环绕产生错账</p>
+     *
+     * @param money 充值金额 (元)
+     * @return 算力整值
+     */
+    @Override
+    public long convertToComputing(Money money) {
+        return Math.multiplyExact(money.getCent(), requireRatio());
     }
 
     /**
