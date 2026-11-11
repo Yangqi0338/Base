@@ -1,7 +1,6 @@
 package com.newzkl.platform.base.biz.finance.domain.adapt.api;
 
 import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigSupplierVO;
-import com.newzkl.platform.base.biz.finance.model.purse.vo.ComputingConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
 
@@ -12,12 +11,20 @@ import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
  */
 public interface DictApi {
 
+    /**
+     * 查询供应商配置 ({@code DictEnum.Key.SUPPLIER_CONFIG}, 字典码 1004)
+     *
+     * <p>字典值含供应商字段与算力兑换比例 {@code ratio}; 未配置或 JSON 非法时返回默认对象,
+     * {@code ratio} 保持 null</p>
+     *
+     * @return 供应商配置, 恒非 null
+     */
     ConfigSupplierVO querySupplierConfig();
 
     /**
-     * 保存供应商配置
+     * 保存供应商配置 (整体覆盖写字典 1004)
      *
-     * @param configSupplierVO 供应商配置
+     * @param configSupplierVO 供应商配置, 含算力兑换比例
      */
     void saveSupplierConfig(ConfigSupplierVO configSupplierVO);
 
@@ -35,21 +42,4 @@ public interface DictApi {
      * @return 订单配置, 恒非 null
      */
     OrderConfigVO queryOrderConfig();
-
-    /**
-     * 查询算力账户配置 ({@code DictEnum.Key.COMPUTING_CONFIG}, 字典码 1012)
-     *
-     * <p>未配置或字典值损坏时返回 {@code ratio} 为 null 的对象, 不内置默认比例;
-     * 是否需要默认值由领域层决定</p>
-     *
-     * @return 算力账户配置, 恒非 null
-     */
-    ComputingConfigVO queryComputingConfig();
-
-    /**
-     * 保存算力账户配置 (整体覆盖写)
-     *
-     * @param config 算力账户配置
-     */
-    void saveComputingConfig(ComputingConfigVO config);
 }

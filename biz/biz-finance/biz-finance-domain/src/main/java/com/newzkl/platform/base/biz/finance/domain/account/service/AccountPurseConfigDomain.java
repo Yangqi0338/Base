@@ -7,7 +7,6 @@ import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigChannelVO;
 import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigSupplierVO;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.biz.finance.model.account.vo.ServiceFeeConfigVO;
-import com.newzkl.platform.base.biz.finance.model.purse.vo.ComputingConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
 
 import java.util.List;
@@ -81,14 +80,18 @@ public interface AccountPurseConfigDomain {
     List<BatchQueryConfigChannelRes> batchQueryChannelConfig(BatchQueryConfigChannelQuery req);
 
     /**
-     * 查询供应商配置
+     * 查询供应商配置 (含算力兑换比例)
      *
-     * @return
+     * <p>字典未配置或值损坏时返回默认字段, 比例为空, 不抛异常</p>
+     *
+     * @return 供应商配置, 恒非 null
      */
     ConfigSupplierVO querySupplierConfig();
 
     /**
-     * 保存供应商配置
+     * 保存供应商配置 (整体覆盖写, 含算力兑换比例)
+     *
+     * <p>算力兑换比例必填且为 1~1000000 的正整数</p>
      *
      * @param configSupplierVO 供应商配置
      */
@@ -104,27 +107,9 @@ public interface AccountPurseConfigDomain {
     ChannelConfigVO defaultChannelConfig();
 
     /**
-     * 查询算力账户配置
-     *
-     * <p>未配置时返回 {@code ratio} 为 null 的对象, 不内置默认比例</p>
-     *
-     * @return 算力账户配置, 恒非 null
-     */
-    ComputingConfigVO queryComputingConfig();
-
-    /**
-     * 保存算力账户配置 (整体覆盖写)
-     *
-     * <p>比例含义: 1 分 = N 算力, N 为正整数</p>
-     *
-     * @param config 算力账户配置
-     */
-    void saveComputingConfig(ComputingConfigVO config);
-
-    /**
      * 获取算力充值所需的兑换比例
      *
-     * <p>算力充值链路唯一读取入口: 未配置 / 非法时直接抛业务异常拒绝充值,
+     * <p>算力充值链路唯一读取入口: 从供应商配置取比例, 未配置 / 非法时直接抛业务异常拒绝充值,
      * 不允许调用方自行兜底默认比例</p>
      *
      * @return 兑换比例 (1 分 = N 算力), 恒为正整数
