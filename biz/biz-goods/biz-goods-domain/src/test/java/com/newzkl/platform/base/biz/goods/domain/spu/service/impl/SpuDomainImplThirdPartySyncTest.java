@@ -75,7 +75,7 @@ class SpuDomainImplThirdPartySyncTest {
 
     @Test
     @DisplayName("覆盖会订货字段并保留平台字段")
-    void syncsThirdPartyFieldsAndKeepsPlatformFields() throws ReflectiveOperationException {
+    void syncsThirdPartyFieldsAndKeepsPlatformFields() {
         when(spuRepository.spuId(SpuEnum.ChannelType.OUT, "hdh-1")).thenReturn(10L);
         when(spuRepository.detail(10L)).thenReturn(currentSpu());
         when(spuRepository.skuVOList(any())).thenReturn(List.of(currentSku()));
@@ -101,7 +101,7 @@ class SpuDomainImplThirdPartySyncTest {
         assertEquals(8000, sku.getUnitPrice().getCent());
         assertEquals(3300, sku.getSupplyPrice().getCent());
         assertEquals(109900, sku.getMarketPrice().getCent());
-        assertEquals("CODE-1", SkuDTO.class.getDeclaredField("itemCode").get(sku));
+        assertEquals("CODE-1", sku.getItemCode());
         assertEquals(1, sku.getExpand().getSalesStatus());
         verify(distributionApi).refreshSnapshot(10L);
     }

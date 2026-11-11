@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.infrastructure.dao;
 
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.newzkl.platform.base.biz.goods.infrastructure.entity.SkuDO;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
@@ -25,7 +26,8 @@ public interface SkuDAO extends BaseMapper<SkuDO> {
         BaseLambdaQueryWrapper<SkuDO> wrapper = new BaseLambdaQueryWrapper<SkuDO>()
                 .notEmptyIn(SkuDO::getId, query.getIdList())
                 .notEmptyIn(SkuDO::getSpuId, query.getSpuIdList())
-                .notEmptyIn(SkuDO::getOutSkuId, query.getOutSkuIdList());
+                .notEmptyIn(SkuDO::getOutSkuId, query.getOutSkuIdList())
+                .notEmptyEq(SkuDO::getItemCode, query.getItemCode());
         wrapper.orderBy(query);
         return wrapper;
     }

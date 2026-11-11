@@ -36,15 +36,15 @@ class SpuRepositorySkuItemCodeTest {
     @Test
     @DisplayName("批量创建: DTO 顶层编码映射到 DO")
     @SuppressWarnings("unchecked")
-    void skuListSave_shouldMapItemCode() throws ReflectiveOperationException {
+    void skuListSave_shouldMapItemCode() {
         SkuDTO sku = new SkuDTO();
-        SkuDTO.class.getDeclaredField("itemCode").set(sku, "MERCHANT-001");
+        sku.setItemCode("MERCHANT-001");
 
         spuRepository.skuListSave(List.of(sku));
 
         ArgumentCaptor<List<SkuDO>> captor = ArgumentCaptor.forClass(List.class);
         verify(skuDAO).insert(captor.capture());
         SkuDO saved = captor.getValue().get(0);
-        assertEquals("MERCHANT-001", SkuDO.class.getDeclaredField("itemCode").get(saved));
+        assertEquals("MERCHANT-001", saved.getItemCode());
     }
 }

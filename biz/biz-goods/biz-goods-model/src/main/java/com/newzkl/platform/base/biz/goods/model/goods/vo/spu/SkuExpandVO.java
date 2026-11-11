@@ -16,10 +16,6 @@ public class SkuExpandVO {
      */
     private String channelType;
     /**
-     * 商品编码
-     */
-    private String itemCode;
-    /**
      * 单位
      */
     private String unit;

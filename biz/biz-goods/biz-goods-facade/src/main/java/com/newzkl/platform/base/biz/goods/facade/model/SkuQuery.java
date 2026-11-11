@@ -22,6 +22,11 @@ public class SkuQuery extends BizPageQuery {
      */
     private List<String> outSkuIdList;
 
+    /**
+     * 外部商品编码 (精确查询)
+     */
+    private String itemCode;
+
     public void setSpuId(Long spuId) {
         this.spuIdList = doWrapperList(spuIdList, spuId);
     }

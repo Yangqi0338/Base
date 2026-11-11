@@ -441,13 +441,13 @@ class SpuDomainImplTest {
     @Test
     @DisplayName("SPU 创建: SKU 顶层外部商品编码原样保存")
     @SuppressWarnings("unchecked")
-    void spuCreate_shouldSaveSkuItemCode() throws ReflectiveOperationException {
+    void spuCreate_shouldSaveSkuItemCode() {
         SpuDTO cmd = new SpuDTO();
         cmd.setAccountId(ACCOUNT_ID);
         cmd.setChannelType(SpuEnum.ChannelType.SELECTION);
         SkuDTO coded = new SkuDTO();
         coded.setSupplyPrice(Money.of("5"));
-        setItemCode(coded, "MERCHANT-001");
+        coded.setItemCode("MERCHANT-001");
         SkuDTO uncoded = new SkuDTO();
         uncoded.setSupplyPrice(Money.of("6"));
         cmd.setSkuList(List.of(coded, uncoded));
@@ -458,20 +458,20 @@ class SpuDomainImplTest {
         ArgumentCaptor<List<SkuDTO>> captor = ArgumentCaptor.forClass(List.class);
         verify(spuRepository).skuListSave(captor.capture());
         List<SkuDTO> saved = captor.getValue();
-        assertEquals("MERCHANT-001", itemCode(saved.get(0)));
-        assertEquals(null, itemCode(saved.get(1)));
+        assertEquals("MERCHANT-001", saved.get(0).getItemCode());
+        assertEquals(null, saved.get(1).getItemCode());
         assertTrue(saved.get(0).getCode().matches("P\\d{12}-001"));
         assertTrue(saved.get(1).getCode().matches("P\\d{12}-002"));
     }
 
     @Test
     @DisplayName("SKU 库存: 顶层编码存在的三方货盘禁止手工追加")
-    void addStock_shouldRejectThirdPartySkuWithTopLevelItemCode() throws ReflectiveOperationException {
+    void addStock_shouldRejectThirdPartySkuWithTopLevelItemCode() {
         SkuDTO sku = new SkuDTO();
         sku.setId(1L);
         sku.setSpuId(SPU_ID);
         sku.setAccountId(ACCOUNT_ID);
-        setItemCode(sku, "HDH-001");
+        sku.setItemCode("HDH-001");
         SkuExpandVO expand = new SkuExpandVO();
         expand.setChannelType("1101");
         sku.setExpand(expand);
@@ -480,14 +480,6 @@ class SpuDomainImplTest {
         assertThrows(BusinessException.class, () -> spuDomain.addStock(1L, 1, ACCOUNT_ID));
 
         verify(spuRepository, never()).addStock(any(), eq(1));
-    }
-
-    private static void setItemCode(SkuDTO sku, String itemCode) throws ReflectiveOperationException {
-        SkuDTO.class.getDeclaredField("itemCode").set(sku, itemCode);
-    }
-
-    private static String itemCode(SkuDTO sku) throws ReflectiveOperationException {
-        return (String) SkuDTO.class.getDeclaredField("itemCode").get(sku);
     }
 
     /**
