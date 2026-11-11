@@ -73,17 +73,30 @@ public class SecurityUtils {
     }
 
     public static AccountEnum.Client getClient() {
+        AccountEnum.Client client = getClientOrNull();
+        if (client == null && isFacade()) {
+            // 内部调用无登录态: 不校验端标识, 回 null 由调用方按"非渠道/非供应商"分支取数
+            return null;
+        }
+        ThrowsException.isTrue(client == null, AccountErrorCode.NO_CLIENT);
+        return client;
+    }
+
+    /**
+     * 宽松获取当前请求客户端
+     *
+     * <p>先取请求头 client, 再回落 token extra clientList 首值, 均取不到回 null;
+     * 供 JSON 序列化等不能因缺端标识而失败的链路使用</p>
+     *
+     * @return 当前客户端, 无身份上下文时 null
+     */
+    public static AccountEnum.Client getClientOrNull() {
         // 先检查前端有没有指定Client
         AccountEnum.Client client = doGetRequestClient();
         if (client == null) {
             String clientList = SecurityContextHolder.get(TokenConstants.DETAILS_CLIENT, String.class);
             client = AccountEnum.Client.getByCode(CollUtil.getFirst(StrUtil.split(clientList,',')));
         }
-        if (client == null && isFacade()) {
-            // 内部调用无登录态: 不校验端标识, 回 null 由调用方按"非渠道/非供应商"分支取数
-            return null;
-        }
-        ThrowsException.isTrue(client == null, AccountErrorCode.NO_CLIENT);
         return client;
     }
 

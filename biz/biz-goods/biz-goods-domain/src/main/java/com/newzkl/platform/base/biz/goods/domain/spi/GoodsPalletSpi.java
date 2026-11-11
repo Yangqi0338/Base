@@ -13,7 +13,7 @@ import java.util.List;
  *
  * @author KC
  */
-public interface GoodsPalletApi {
+public interface GoodsPalletSpi {
 
     /**
      * 根据商品ID获取商品同步快照

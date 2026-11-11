@@ -12,7 +12,7 @@ import java.util.List;
  *
  * @author KC
  */
-public interface OrderPalletApi {
+public interface OrderPalletSpi {
 
     /**
      * 计算运费

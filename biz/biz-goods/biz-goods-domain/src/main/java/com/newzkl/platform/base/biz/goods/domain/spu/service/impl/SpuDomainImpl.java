@@ -16,7 +16,7 @@ import com.newzkl.platform.base.biz.goods.domain.adapt.api.EventApi;
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.MaterialVideoApi;
 import com.newzkl.platform.base.biz.goods.domain.brand.repository.BrandRepository;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuCategoryRepository;
-import com.newzkl.platform.base.biz.goods.domain.spi.GoodsPalletApi;
+import com.newzkl.platform.base.biz.goods.domain.spi.GoodsPalletSpi;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuRepository;
 import com.newzkl.platform.base.biz.goods.domain.spu.service.SpuDomain;
 import com.newzkl.platform.base.biz.goods.model.dto.SpuAttributeDiffRes;
@@ -98,7 +98,7 @@ public class SpuDomainImpl implements SpuDomain {
     private final AccountBriefApi accountBriefApi;
     private final MaterialVideoApi materialVideoApi;
     private final DictApi dictApi;
-    private final ObjectProvider<GoodsPalletApi> goodsPalletApiProvider;
+    private final ObjectProvider<GoodsPalletSpi> goodsPalletApiProvider;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -756,7 +756,7 @@ public class SpuDomainImpl implements SpuDomain {
      */
     @Transactional(rollbackFor = Exception.class)
     public void refreshThirdPartyGoodsBeforeListing(SpuDTO spu) {
-        GoodsPalletApi goodsPalletApi = goodsPalletApiProvider.getIfAvailable();
+        GoodsPalletSpi goodsPalletApi = goodsPalletApiProvider.getIfAvailable();
         ThrowsException.isTrue(goodsPalletApi == null, SpuErrorCode.THIRD_PARTY_REFRESH_UNAVAILABLE);
         ThirdPartyGoodsSnapshotDTO snapshot = goodsPalletApi.getProductById(spu.getOutSpuId());
         ThrowsException.isTrue(snapshot == null || CollUtil.isEmpty(snapshot.getSkuList()),

@@ -4,7 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.domain.freight.FreightDomain;
 import com.newzkl.platform.base.biz.order.domain.freight.repository.FreightTemplateRepository;
-import com.newzkl.platform.base.biz.order.domain.spi.OrderPalletApi;
+import com.newzkl.platform.base.biz.order.domain.spi.OrderPalletSpi;
 import com.newzkl.platform.base.biz.order.model.pallet.*;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
@@ -37,22 +37,22 @@ public class FreightDomainImpl implements FreightDomain {
     /**
      * SPI 加载的订单货盘处理器
      */
-    private OrderPalletApi orderPalletApi;
+    private OrderPalletSpi orderPalletApi;
 
     /**
      * 初始化 SPI
      */
     @PostConstruct
     public void init() {
-        ServiceLoader<OrderPalletApi> loader = ServiceLoader.load(OrderPalletApi.class);
-        for (OrderPalletApi api : loader) {
+        ServiceLoader<OrderPalletSpi> loader = ServiceLoader.load(OrderPalletSpi.class);
+        for (OrderPalletSpi api : loader) {
             this.orderPalletApi = api;
-            log.info("加载 OrderPalletApi 实现：{}", api.getClass().getName());
+            log.info("加载 OrderPalletSpi 实现：{}", api.getClass().getName());
             break;
         }
 
         if (this.orderPalletApi == null) {
-            log.warn("未找到 OrderPalletApi 实现，第三方货盘运费计算将不可用");
+            log.warn("未找到 OrderPalletSpi 实现，第三方货盘运费计算将不可用");
         }
     }
 
@@ -124,7 +124,7 @@ public class FreightDomainImpl implements FreightDomain {
      */
     private Money calculatePalletFreight(FreightCalcCommand command) {
         if (orderPalletApi == null) {
-            log.warn("OrderPalletApi 未加载，返回零运费");
+            log.warn("OrderPalletSpi 未加载，返回零运费");
             return Money.ZERO;
         }
 

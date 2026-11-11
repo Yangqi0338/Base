@@ -37,6 +37,7 @@ class JacksonConfigTest {
         mapper = new ObjectMapper()
                 .registerModule(config.enumDeserializeModule())
                 .registerModule(config.jsonTranslateModule())
+                .registerModule(config.jsonClientFilterModule())
                 .registerModule(config.jsonTimeModule())
                 .registerModule(config.jsonUnwrappedCamelModule())
                 .registerModule(config.longToStringModule());

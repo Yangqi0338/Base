@@ -6,7 +6,7 @@ import com.newzkl.platform.base.biz.goods.domain.adapt.api.DistributionApi;
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.EventApi;
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.MaterialVideoApi;
 import com.newzkl.platform.base.biz.goods.domain.brand.repository.BrandRepository;
-import com.newzkl.platform.base.biz.goods.domain.spi.GoodsPalletApi;
+import com.newzkl.platform.base.biz.goods.domain.spi.GoodsPalletSpi;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuCategoryRepository;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuRepository;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SkuDTO;
@@ -66,9 +66,9 @@ class SpuDomainImplThirdPartyUpTest {
     @Mock
     private DictApi dictApi;
     @Mock
-    private ObjectProvider<GoodsPalletApi> goodsPalletApiProvider;
+    private ObjectProvider<GoodsPalletSpi> goodsPalletApiProvider;
     @Mock
-    private GoodsPalletApi goodsPalletApi;
+    private GoodsPalletSpi goodsPalletApi;
 
     private SpuDomainImpl spuDomain;
 

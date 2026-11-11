@@ -9,6 +9,7 @@ import com.newzkl.platform.base.common.core.model.json.JsonTimeModule;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.money.MoneyJsonDeserializer;
 import com.newzkl.platform.base.common.core.model.money.MoneyJsonSerializer;
+import com.newzkl.platform.base.common.ddd.model.annotation.JsonClientFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -69,6 +70,18 @@ public class JacksonConfig {
     public Module jsonTranslateModule() {
         SimpleModule module = new SimpleModule("jsonTranslateModule");
         module.setSerializerModifier(new JsonTranslateSerializerModifier());
+        return module;
+    }
+
+    /**
+     * {@link JsonClientFilter} 身份过滤模块 — 标注字段按当前请求 client 决定输出
+     *
+     * @return Jackson 模块
+     */
+    @Bean
+    public Module jsonClientFilterModule() {
+        SimpleModule module = new SimpleModule("jsonClientFilterModule");
+        module.setSerializerModifier(new JsonClientFilterSerializerModifier());
         return module;
     }
 
