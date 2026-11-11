@@ -49,8 +49,8 @@ public class ComputingRechargeServiceImpl implements ComputingRechargeService {
 
         OrderPayReq orderPayReq = buildOrderPayReq(rechargeAmount, payType);
 
-        if (PaymentEnum.PayType.PURCHASE == payType) {
-            // 营销金即时结算: 先落支付单拿 tradeNo 作关联键, 同一事务内读一次比例换算后扣金加算力
+        if (PaymentEnum.PayType.MARKETING == payType) {
+            // 供应商营销金即时结算: 先落支付单拿 tradeNo 作关联键, 同一事务内读一次比例换算后扣金加算力
             String tradeNo = paymentDomain.saveOrderPayRecord(orderPayReq, null);
             long computing = accountPurseConfigDomain.convertToComputing(rechargeAmount);
             accountPurseDomain.subAmount(buildRecordReq(PurseEnum.Type.MARKETING, rechargeAmount, tradeNo, rechargeAmount, computing));
