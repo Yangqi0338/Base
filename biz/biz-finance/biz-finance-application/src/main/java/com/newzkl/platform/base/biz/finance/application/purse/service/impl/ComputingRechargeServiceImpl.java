@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.finance.application.purse.service.impl;
 
-import cn.hutool.core.util.StrUtil;
 import com.newzkl.platform.base.biz.finance.application.purse.service.ComputingRechargeService;
 import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseConfigDomain;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.DictApi;
@@ -54,8 +53,8 @@ public class ComputingRechargeServiceImpl implements ComputingRechargeService {
             // 营销金即时结算: 先落支付单拿 tradeNo 作关联键, 同一事务内读一次比例换算后扣金加算力
             String tradeNo = paymentDomain.saveOrderPayRecord(orderPayReq, null);
             long computing = accountPurseConfigDomain.convertToComputing(rechargeAmount);
-            accountPurseDomain.subAmount(buildRecordReq(PurseEnum.Type.MARKETING, rechargeAmount, tradeNo, computing));
-            accountPurseDomain.addAmount(buildRecordReq(PurseEnum.Type.COMPUTING, Money.of(computing), tradeNo, computing));
+            accountPurseDomain.subAmount(buildRecordReq(PurseEnum.Type.MARKETING, rechargeAmount, tradeNo, rechargeAmount, computing));
+            accountPurseDomain.addAmount(buildRecordReq(PurseEnum.Type.COMPUTING, Money.of(computing), tradeNo, rechargeAmount, computing));
             // 余额即时支付无三方回调: 支付单直接置成功, 避免残留「待支付」单
             if (!paymentDomain.alterPayState(tradeNo, null)) {
                 throw new PlatformException(BaseErrorCode.SERVER, "支付单状态更新失败");
@@ -94,11 +93,12 @@ public class ComputingRechargeServiceImpl implements ComputingRechargeService {
      * @param purseType 动账科目 (营销金扣款为 MARKETING, 算力入账为 COMPUTING)
      * @param amount    变动额度 (营销金行为元金额, 算力行为算力整值)
      * @param tradeNo   支付单号 (两条流水共用同一关联键)
-     * @param computing 本次兑换到账算力值 (remark 显式标注单位, 避免算力流水被误读为金额)
+     * @param rechargeAmount 充值金额 (元), 仅用于备注展示
+     * @param computing 本次兑换到账算力值
      * @return 变动记录请求
      */
     private AccountPurseAlterRecordReq buildRecordReq(PurseEnum.Type purseType, Money amount,
-                                                      String tradeNo, long computing) {
+                                                      String tradeNo, Money rechargeAmount, long computing) {
         AccountPurseAlterRecordReq req = new AccountPurseAlterRecordReq();
         req.setAccountId(SecurityUtils.getAccountId());
         req.setAccountType(PurseEnum.User.SUPPLIER);
@@ -106,7 +106,7 @@ public class ComputingRechargeServiceImpl implements ComputingRechargeService {
         req.setAmount(amount);
         req.setAlterType(PurseEnum.AlterType.COMPUTING_RECHARGE);
         req.setJoinRecordKey(tradeNo);
-        req.setRemark(StrUtil.format("算力充值, 到账 {} 算力", computing));
+        req.setRemark(ComputingRechargeService.rechargeRemark(rechargeAmount, computing));
         return req;
     }
 }

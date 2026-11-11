@@ -122,6 +122,7 @@ class CashPayServiceImplComputingRechargeCallbackTest {
         assertEquals(PurseEnum.AlterType.COMPUTING_RECHARGE, record.getAlterType());
         assertEquals(TRADE_NO, record.getJoinRecordKey());
         assertEquals(SUPPLIER_ID, record.getAccountId());
+        assertEquals("充值10元，到账7000算力", record.getRemark());
     }
 
     @Test

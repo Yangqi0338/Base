@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.finance.application.purse.service;
 
+import cn.hutool.core.util.StrUtil;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.OrderPayReq;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
@@ -10,6 +11,22 @@ import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
  * @author KC
  */
 public interface ComputingRechargeService {
+
+    /**
+     * 算力充值动账备注
+     *
+     * <p>余额支付与三方回调共用同一口径, 同时写明充值元金额与到账算力值,
+     * 避免算力流水被误读为人民币金额</p>
+     *
+     * @param rechargeAmount 充值金额 (元)
+     * @param computing      到账算力值
+     * @return 动账备注, 如「充值100元，到账10000算力」
+     */
+    static String rechargeRemark(Money rechargeAmount, long computing) {
+        String yuan = rechargeAmount == null
+                ? "0" : rechargeAmount.getAmount().stripTrailingZeros().toPlainString();
+        return StrUtil.format("充值{}元，到账{}算力", yuan, computing);
+    }
 
     /**
      * 供应商算力充值: 按支付方式分流营销金即时结算与三方支付

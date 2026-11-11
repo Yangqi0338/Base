@@ -89,11 +89,13 @@ class ComputingRechargeServiceImplTest {
         assertEquals(TEN_YUAN, goldSub.getAmount());
         assertEquals(PurseEnum.AlterType.COMPUTING_RECHARGE, goldSub.getAlterType());
         assertEquals("T1", goldSub.getJoinRecordKey());
+        assertEquals("充值10元，到账7000算力", goldSub.getRemark());
         // 加算力 (整值), 同一 tradeNo
         AccountPurseAlterRecordReq computingAdd = captureAddReq();
         assertEquals(PurseEnum.Type.COMPUTING, computingAdd.getPurseType());
         assertEquals(Money.of(7000L), computingAdd.getAmount());
         assertEquals("T1", computingAdd.getJoinRecordKey());
+        assertEquals("充值10元，到账7000算力", computingAdd.getRemark());
         verify(paymentDomain).alterPayState("T1", null);
     }
 
