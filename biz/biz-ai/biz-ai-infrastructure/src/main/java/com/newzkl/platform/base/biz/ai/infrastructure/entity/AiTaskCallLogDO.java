@@ -2,7 +2,6 @@ package com.newzkl.platform.base.biz.ai.infrastructure.entity;
 
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
-import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -98,15 +97,15 @@ public class AiTaskCallLogDO extends BaseDO {
 
     /**
      * 模型成本
-     * @ext 金额(分)
+     * @ext 算力(个)
      */
-    private Money modelCost;
+    private Long modelCost;
 
     /**
      * 营收
-     * @ext 金额(分)
+     * @ext 算力(个)
      */
-    private Money revenue;
+    private Long revenue;
 
     /**
      * 计费数量

@@ -5,7 +5,6 @@ import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiMediaPriceRepository;
 import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceDTO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -66,7 +65,7 @@ public class AiMediaPriceDomain {
      */
     public AiMediaPriceDTO requireConfigured(AiEnum.MediaPriceCode code) {
         AiMediaPriceDTO price = repository.find(code);
-        if (price == null || Money.isNull(price.getUnitPrice()) || Money.isNull(price.getModelCost())) {
+        if (price == null || price.getUnitPrice() == null || price.getModelCost() == null) {
             ThrowsException.platform(BaseErrorCode.SERVER.getCode(), "价格档位未配置: " + code);
         }
         return price;
@@ -79,7 +78,7 @@ public class AiMediaPriceDomain {
      */
     private void validate(AiMediaPriceDTO price) {
         ThrowsException.isTrue(price == null || price.getCode() == null
-                || Money.isNull(price.getModelCost()) || Money.isNull(price.getUnitPrice())
-                || price.getModelCost().smallerThanZero() || price.getUnitPrice().smallerThanZero(), BaseErrorCode.PARAM.getCode(), "价格配置无效");
+                || price.getModelCost() == null || price.getUnitPrice() == null
+                || price.getModelCost() < 0 || price.getUnitPrice() < 0, BaseErrorCode.PARAM.getCode(), "价格配置无效");
     }
 }

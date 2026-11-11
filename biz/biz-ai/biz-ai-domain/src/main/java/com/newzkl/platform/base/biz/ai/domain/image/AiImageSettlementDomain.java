@@ -3,7 +3,6 @@ package com.newzkl.platform.base.biz.ai.domain.image;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiWalletApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiTaskRepository;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskDTO;
-import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -31,13 +30,13 @@ public class AiImageSettlementDomain {
     private final AiWalletApi walletApi;
 
     /**
-     * 建单并预扣
+     * 建单并预扣算力
      *
      * @param task    任务快照
-     * @param revenue 预扣金额
+     * @param revenue 预扣算力
      */
     @Transactional(rollbackFor = Exception.class)
-    public void reserve(AiTaskDTO task, Money revenue) {
+    public void reserve(AiTaskDTO task, Long revenue) {
         taskRepository.save(task);
         walletApi.deduct(task.getAccountId(), revenue, task.getTaskNo(), REMARK_DEDUCT);
     }
@@ -57,7 +56,7 @@ public class AiImageSettlementDomain {
     }
 
     /**
-     * 置失败并返还营销金
+     * 置失败并返还算力
      *
      * @param task       任务快照
      * @param detailJson 供应商原始结果

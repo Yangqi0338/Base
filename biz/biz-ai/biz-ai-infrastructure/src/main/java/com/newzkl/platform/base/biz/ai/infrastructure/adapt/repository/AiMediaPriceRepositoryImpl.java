@@ -7,7 +7,6 @@ import com.newzkl.platform.base.biz.ai.infrastructure.entity.AiMediaPriceDO;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceDTO;
 import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceQuery;
-import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -35,7 +34,7 @@ public class AiMediaPriceRepositoryImpl extends RepositorySupport implements AiM
         return Arrays.stream(AiEnum.MediaPriceCode.values())
                 .map(code -> {
                     AiMediaPriceDO entity = configured.get(code.name());
-                    return entity == null ? new AiMediaPriceDTO(code, Money.ZERO, Money.ZERO) : toDTO(entity);
+                    return entity == null ? new AiMediaPriceDTO(code, 0L, 0L) : toDTO(entity);
                 })
                 .toList();
     }

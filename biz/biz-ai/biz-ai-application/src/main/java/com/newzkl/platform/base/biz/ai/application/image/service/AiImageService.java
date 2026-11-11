@@ -28,7 +28,7 @@ public interface AiImageService {
      * 查做图钱包概览
      *
      * @param accountId 账号 ID
-     * @return 营销金余额与各场景单价
+     * @return 算力余额与各场景单价
      */
     AiImageWalletRes wallet(Long accountId);
 

@@ -1,7 +1,6 @@
 package com.newzkl.platform.base.biz.ai.model.image;
 
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
-import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -30,14 +29,14 @@ public class AiImageGenerateRes {
     private String statusName;
 
     /**
-     * 本次冻结消耗
+     * 本次冻结消耗算力
      */
-    private Money cost;
+    private Long cost;
 
     /**
-     * 扣减后营销金余额
+     * 扣减后算力余额
      */
-    private Money balance;
+    private Long balance;
 
     /**
      * 附加提示
