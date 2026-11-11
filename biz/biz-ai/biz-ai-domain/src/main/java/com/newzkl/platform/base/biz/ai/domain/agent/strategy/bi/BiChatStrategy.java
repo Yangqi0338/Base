@@ -4,6 +4,7 @@ import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.domain.agent.AiAgentChatStrategy;
 import com.newzkl.platform.base.biz.ai.model.agent.AiAgentChatReq;
 import com.newzkl.platform.base.common.core.ai.model.AiChatChunk;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
@@ -32,12 +33,13 @@ public class BiChatStrategy implements AiAgentChatStrategy {
     /**
      * 回答经营问题
      *
-     * <p>先按关键词判定意图：行业分析报告走报告管线，其余走经营数据查询管线；
+     * <p>行业分析报告仅对供应商端开放：供应商命中报告意图时走报告管线，其余端与其余问题走经营数据查询管线；
      * 查询与报告均在各自管线内增量下发，用量随帧带出供上层计量</p>
      */
     @Override
     public Flux<AiChatChunk> chatStream(AiAgentChatReq req) {
-        if (intentAnalyzer.analyze(req.getMessage()) == AiEnum.BiIntent.INDUSTRY_REPORT) {
+        if (req.getClient() == AccountEnum.Client.SUPPLIER
+                && intentAnalyzer.analyze(req.getMessage()) == AiEnum.BiIntent.INDUSTRY_REPORT) {
             return reportPipeline.answer(req);
         }
         return queryPipeline.answer(req);
