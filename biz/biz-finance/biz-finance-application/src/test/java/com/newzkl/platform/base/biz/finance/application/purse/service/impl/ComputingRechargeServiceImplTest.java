@@ -74,7 +74,7 @@ class ComputingRechargeServiceImplTest {
         when(accountPurseConfigDomain.convertToComputing(TEN_YUAN)).thenReturn(7000L);
         when(paymentDomain.alterPayState("T1", null)).thenReturn(true);
 
-        OrderPayReq result = computingRechargeService.supplierComputingRecharge(TEN_YUAN, PaymentEnum.PayType.PURCHASE);
+        OrderPayReq result = computingRechargeService.supplierComputingRecharge(TEN_YUAN, PaymentEnum.PayType.MARKETING);
 
         assertNull(result);
         // 支付单存元金额, orderInfo 为金额字符串
@@ -108,7 +108,7 @@ class ComputingRechargeServiceImplTest {
         doThrow(new BusinessException(500, "账户余额不足")).when(accountPurseDomain).subAmount(any(AccountPurseAlterRecordReq[].class));
 
         assertThrows(BusinessException.class,
-                () -> computingRechargeService.supplierComputingRecharge(TEN_YUAN, PaymentEnum.PayType.PURCHASE));
+                () -> computingRechargeService.supplierComputingRecharge(TEN_YUAN, PaymentEnum.PayType.MARKETING));
 
         verify(accountPurseDomain, never()).addAmount(any(AccountPurseAlterRecordReq[].class));
         verify(paymentDomain, never()).alterPayState(any(), isNull());
@@ -122,7 +122,7 @@ class ComputingRechargeServiceImplTest {
         when(accountPurseConfigDomain.convertToComputing(TEN_YUAN)).thenThrow(new BusinessException(2402, "算力兑换比例未配置"));
 
         assertThrows(BusinessException.class,
-                () -> computingRechargeService.supplierComputingRecharge(TEN_YUAN, PaymentEnum.PayType.PURCHASE));
+                () -> computingRechargeService.supplierComputingRecharge(TEN_YUAN, PaymentEnum.PayType.MARKETING));
 
         verify(accountPurseDomain, never()).subAmount(any(AccountPurseAlterRecordReq[].class));
         verify(accountPurseDomain, never()).addAmount(any(AccountPurseAlterRecordReq[].class));
@@ -152,7 +152,7 @@ class ComputingRechargeServiceImplTest {
 
         // 字典缺键回退默认下限 1 元, 0.5 元被拒
         assertThrows(BusinessException.class,
-                () -> computingRechargeService.supplierComputingRecharge(Money.of(50L), PaymentEnum.PayType.PURCHASE));
+                () -> computingRechargeService.supplierComputingRecharge(Money.of(50L), PaymentEnum.PayType.MARKETING));
         verify(paymentDomain, never()).saveOrderPayRecord(any(), any());
     }
 

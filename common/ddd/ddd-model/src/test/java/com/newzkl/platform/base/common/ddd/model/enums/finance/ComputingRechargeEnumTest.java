@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.common.ddd.model.enums.finance;
 
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum.ConsumeType;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum.PayType;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum.AlterType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -30,5 +31,12 @@ class ComputingRechargeEnumTest {
     @DisplayName("isRecharge: 算力充值受单笔充值上下限约束")
     void computingRecharge_isRecharge() {
         assertTrue(ConsumeType.COMPUTING_RECHARGE.isRecharge());
+    }
+
+    @Test
+    @DisplayName("支付方式契约: 营销金余额独立为 6, 不复用采购金 3")
+    void payType_shouldSeparateMarketingFromPurchase() {
+        assertEquals(3, PayType.PURCHASE.getCode());
+        assertEquals(6, PayType.MARKETING.getCode());
     }
 }
