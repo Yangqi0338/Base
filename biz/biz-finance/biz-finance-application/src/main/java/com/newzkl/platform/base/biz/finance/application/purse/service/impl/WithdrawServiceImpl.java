@@ -74,6 +74,10 @@ public class WithdrawServiceImpl implements WithdrawService {
             accountPurseService.refundAddAmount(recordReq);
             return new HuiFuRollOutRes();
         }
+        // 算力不可提现: 存量算力申请禁止出款; 拒绝分支已在上方退还算力
+        ThrowsException.isTrue(rollOutApplyVO.getPurseType() == PurseEnum.Type.COMPUTING,
+                FinanceErrorCode.COMPUTING_WITHDRAW_NOT_ALLOWED);
+
         // 3、修改账户变动记录remark为审核结果 TODO
 
         //4、提现 (dev 亦走真实汇付, 出款金额由 HuiFuMethod.decorateAmount 降为测试值, 真实金额随 remark 上报)
@@ -91,6 +95,10 @@ public class WithdrawServiceImpl implements WithdrawService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void rollOutApply(RollOutApplyReq req) {
+        // 算力仅用于 AI 消耗, 不允许转出提现; 须在扣款与落申请前拦截
+        ThrowsException.isTrue(req.getPurseType() == PurseEnum.Type.COMPUTING,
+                FinanceErrorCode.COMPUTING_WITHDRAW_NOT_ALLOWED);
+
         // 获取渠道商提现配置
         ChannelConfigVO channelConfigVO = accountPurseConfigRepository.defaultChannelConfig();
         // 检查提现申请

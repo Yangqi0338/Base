@@ -21,6 +21,10 @@ public enum FinanceErrorCode implements ErrorCode {
     NOT_OPEN_ACCOUNT(2401, "未创建三方账户"),
     /** 算力兑换比例未配置 */
     COMPUTING_RATIO_NOT_CONFIGURED(2402, "算力兑换比例未配置"),
+    /** 算力账户不可提现 */
+    COMPUTING_WITHDRAW_NOT_ALLOWED(2403, "算力账户不可提现"),
+    /** 算力余额不足 */
+    COMPUTING_BALANCE_NOT_ENOUGH(2404, "算力余额不足，请先充值"),
     /** 小于最小提现金额 */
     LESS_THAN_MINIMUM_WITHDRAWAL_AMOUNT(4001, "小于最小提现金额"),
     /** 大于单日提现最高金额 */

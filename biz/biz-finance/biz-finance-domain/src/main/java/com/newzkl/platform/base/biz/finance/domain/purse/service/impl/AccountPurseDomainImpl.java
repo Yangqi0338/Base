@@ -51,6 +51,7 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
         }
         List<AccountPurseVO> purseList = accountPurseRepository.queryAccountPurse(req);
         purseList.forEach(this::fillSeatNum);
+        purseList.forEach(this::fillComputingNum);
         return purseList;
     }
 
@@ -68,6 +69,25 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
         }
         Money amount = purseVO.getAmount();
         purseVO.setSeatNum(Money.isNull(amount) ? 0 : Math.toIntExact(amount.getCent()));
+    }
+
+    /**
+     * 回填算力余额的整型出参
+     *
+     * <p>算力账户复用 {@code amount}(Money) 装算力整值, <b>1 分 = 1 个算力</b>:
+     * 出参仅下发整型 {@code computingNum}, 同时清空 {@code amount}/{@code totalAmount},
+     * 杜绝前端把算力值误读为人民币金额; 非算力账户保持 null。</p>
+     *
+     * @param purseVO 账户视图, 原地填充
+     */
+    private void fillComputingNum(AccountPurseVO purseVO) {
+        if (purseVO == null || purseVO.getPurseType() != PurseEnum.Type.COMPUTING) {
+            return;
+        }
+        Money amount = purseVO.getAmount();
+        purseVO.setComputingNum(Money.isNull(amount) ? 0L : amount.getCent());
+        purseVO.setAmount(null);
+        purseVO.setTotalAmount(null);
     }
 
     @Override
@@ -181,38 +201,54 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
     @Override
     public Page<AccountPurseAlterRecordVO> queryAccountPurseAlterRecords(AccountPurseAlterRecordQuery req) {
         Page<AccountPurseAlterRecordVO> page = accountPurseRepository.queryAccountPurseAlterRecords(req);
-        page.getRecords().forEach(this::fillSeatRecordDisplay);
+        page.getRecords().forEach(this::fillRecordDisplay);
         return page;
     }
 
     @Override
     public Page<AccountPurseAlterRecordVO> queryChannelRollOutRecords(AccountPurseAlterRecordQuery req) {
         Page<AccountPurseAlterRecordVO> page = accountPurseRepository.queryChannelRollOutRecords(req);
-        page.getRecords().forEach(this::fillSeatRecordDisplay);
+        page.getRecords().forEach(this::fillRecordDisplay);
         return page;
     }
 
     /**
-     * 商品位流水出参口径: amount ×100 展示, 并回填整型席位数
+     * 非资金科目流水的出参口径: 商品位放大金额并回填席位数, 算力回填整型并清空金额
      *
-     * <p>商品位在库中按 <b>1 席 = 1 分</b> 存储; 展示口径按 "<b>100 分 = 1 席</b>" (1.0 = 1 个),
-     * 故 amount 放大 100 倍 (1 席存 1 分 → 出参 100 分 = "1.00"), 同时 seatNum 保留原始个数。
-     * 非商品位流水 (资金科目) 原样返回; 金额为空语义时 seatNum 记 0, amount 保持空不变。</p>
+     * <p>商品位在库中按 <b>1 席 = 1 分</b> 存储, 展示口径按 "<b>100 分 = 1 席</b>" (1.0 = 1 个):
+     * amount 放大 100 倍 (1 席存 1 分 → 出参 100 分 = "1.00"), 同时 seatNum 保留原始个数;
+     * 金额为空语义时 seatNum 记 0, amount 保持空不变。</p>
+     *
+     * <p>算力在库中按 <b>1 分槽位 = 1 个算力</b> 存储, 出参只下发整型 {@code computingNum}
+     * 并清空 {@code amount}, 避免算力值被误读为人民币金额。</p>
+     *
+     * <p>资金科目流水原样返回。</p>
      *
      * @param record 变动记录, 原地填充
      */
-    private void fillSeatRecordDisplay(AccountPurseAlterRecordVO record) {
-        if (record == null || record.getPurseType() != PurseEnum.Type.GOODS_SEAT) {
+    private void fillRecordDisplay(AccountPurseAlterRecordVO record) {
+        if (record == null || record.getPurseType() == null) {
             return;
         }
         Money amount = record.getAmount();
-        if (Money.isNull(amount)) {
-            record.setSeatNum(0);
-            return;
+        switch (record.getPurseType()) {
+            case GOODS_SEAT -> {
+                if (Money.isNull(amount)) {
+                    record.setSeatNum(0);
+                    return;
+                }
+                long seatCent = amount.getCent();
+                record.setSeatNum(Math.toIntExact(seatCent));
+                record.setAmount(Money.of(seatCent * 100));
+            }
+            case COMPUTING -> {
+                record.setComputingNum(Money.isNull(amount) ? 0L : amount.getCent());
+                record.setAmount(null);
+            }
+            default -> {
+                // 资金科目流水保持原样
+            }
         }
-        long seatCent = amount.getCent();
-        record.setSeatNum(Math.toIntExact(seatCent));
-        record.setAmount(Money.of(seatCent * 100));
     }
 
     @Override

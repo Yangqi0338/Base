@@ -1,7 +1,6 @@
 package com.newzkl.platform.base.biz.ai.model.task;
 
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
-import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -98,9 +97,9 @@ public class AiCreationRecordRes {
     private String errorMsg;
 
     /**
-     * 冻结消耗
+     * 冻结消耗算力
      */
-    private Money cost;
+    private Long cost;
 
     /**
      * 是否已转入素材库

@@ -281,16 +281,11 @@ public class CourseDomainImpl implements CourseDomain {
      * @param req 课程请求, 校验通过后写入 categoryName 和 categoryNames
      */
     private void checkCategory(CourseReq req) {
-        // 兼容单分类和多分类场景
-        List<Long> categoryIdList;
-        if (req.getCategoryIds() != null && !req.getCategoryIds().isEmpty()) {
-            categoryIdList = req.getCategoryIds();
-            // 多分类场景回填逗号分隔的 categoryId 字符串
-            req.setCategoryId(String.join(",", categoryIdList.stream().map(String::valueOf).toList()));
-        } else {
-            // 单分类场景
-            ThrowsException.isNull(req.getCategoryId(), BaseErrorCode.PARAM, "课程分类主键不能为空");
-            categoryIdList = List.of(Long.valueOf(req.getCategoryId()));
+        // 分类ID串逗号分隔, 兼容单分类和多分类场景
+        ThrowsException.isNull(req.getCategoryId(), BaseErrorCode.PARAM, "课程分类主键不能为空");
+        List<Long> categoryIdList = new ArrayList<>();
+        for (String part : req.getCategoryId().split(",")) {
+            categoryIdList.add(Long.valueOf(part.trim()));
         }
 
         List<String> categoryNames = new ArrayList<>();

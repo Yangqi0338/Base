@@ -1,21 +1,19 @@
 package com.newzkl.platform.base.biz.finance.application.pay.service.impl;
 
-import com.newzkl.platform.base.common.core.model.exception.BusinessException;
-import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.finance.application.pay.service.CashPayService;
+import com.newzkl.platform.base.biz.finance.application.purse.service.ComputingRechargeService;
+import com.newzkl.platform.base.biz.finance.application.purse.service.GoodsSeatService;
 import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseConfigDomain;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.*;
-import com.newzkl.platform.base.biz.finance.application.purse.service.GoodsSeatService;
 import com.newzkl.platform.base.biz.finance.domain.hf.HuiFuMethod;
 import com.newzkl.platform.base.biz.finance.domain.pay.service.PaymentDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
 import com.newzkl.platform.base.biz.finance.model.pay.req.huifu.HuiFuPayReq;
 import com.newzkl.platform.base.biz.finance.model.pay.res.*;
 import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuPayRes;
-import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuPayNotifyRes;
 import com.newzkl.platform.base.biz.finance.model.pay.vo.PaymentCredentialVO;
 import com.newzkl.platform.base.biz.finance.model.pay.vo.PaymentVO;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordReq;
@@ -24,7 +22,8 @@ import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseGood
 import com.newzkl.platform.base.common.core.model.enums.CacheKey;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.redis.RedisEnum;
 import com.newzkl.platform.base.common.core.redis.utils.RedisUtil;
@@ -76,6 +75,7 @@ public class CashPayServiceImpl implements CashPayService {
     private final AccountPurseConfigDomain accountPurseConfigDomain;
     private final DictApi dictApi;
     private final GoodsSeatService goodsSeatService;
+    private final ComputingRechargeService computingRechargeService;
     private final NotifyApi notifyApi;
     private final CourseApi courseApi;
     private final AccountApi accountApi;
@@ -145,6 +145,17 @@ public class CashPayServiceImpl implements CashPayService {
                             PurseEnum.Type.MARKETING,
                             PurseEnum.AlterType.SUPPLIER_OPERATOR_RECHARGE);
                     accountPurseService.addAmount(supplierRecharge);
+                    break;
+                case COMPUTING_RECHARGE:
+                    // 2、算力入账: 按回调时点当前比例换算 (分 × ratio), 不做下单比例快照
+                    AccountPurseAlterRecordReq computingRecharge = buildAccountPurseAlterRecord(tradeOrder,
+                            PurseEnum.User.SUPPLIER,
+                            PurseEnum.Type.COMPUTING,
+                            PurseEnum.AlterType.COMPUTING_RECHARGE);
+                    long computing = accountPurseConfigDomain.convertToComputing(tradeOrder.getPayAmount());
+                    computingRecharge.setAmount(Money.of(computing));
+                    computingRecharge.setRemark(ComputingRechargeService.rechargeRemark(tradeOrder.getPayAmount(), computing));
+                    accountPurseService.addAmount(computingRecharge);
                     break;
                 case BLOCK_CHAIN_RECHARGE:
                     // 2、增加链账户余额 + 变动记录修改
@@ -404,6 +415,18 @@ public class CashPayServiceImpl implements CashPayService {
             return;
         }
         ThrowsException.isFalse(Objects.equals(payment.getAccountId(), SecurityUtils.getAccountId()), BaseErrorCode.NO_AUTH);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public PayBaseResult supplierComputingRecharge(Money rechargeAmount, PaymentEnum.PayType payType) {
+        OrderPayReq orderPayReq = computingRechargeService.supplierComputingRecharge(rechargeAmount, payType);
+        if (orderPayReq == null) {
+            BalancePayResult payBaseResult = new BalancePayResult();
+            payBaseResult.setPayState(true);
+            return payBaseResult;
+        }
+        return orderPay(orderPayReq);
     }
 
     @Override

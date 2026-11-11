@@ -3,16 +3,21 @@ package com.newzkl.platform.base.biz.ai.domain.video;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiVideoProviderApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiVideoStorageApi;
+import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiWalletApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiTaskRepository;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiVideoQuotaRepository;
+import com.newzkl.platform.base.biz.ai.domain.pricing.AiMediaPriceDomain;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
+import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceDTO;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskDTO;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoProviderResultDTO;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoResultDTO;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoRuntimeConfigDTO;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoStoredFileDTO;
+import com.newzkl.platform.base.biz.ai.model.video.AiVideoWalletRes;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoWatermarkProgressDTO;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;
@@ -35,6 +40,8 @@ class AiVideoDomainTest {
     private AiVideoProviderApi provider;
     private AiVideoStorageApi storage;
     private AiVideoQuotaRepository quota;
+    private AiWalletApi walletApi;
+    private AiMediaPriceDomain mediaPriceDomain;
     private AiVideoDomain domain;
     private AiVideoRuntimeConfigDTO config;
 
@@ -44,17 +51,34 @@ class AiVideoDomainTest {
         provider = mock(AiVideoProviderApi.class);
         storage = mock(AiVideoStorageApi.class);
         quota = mock(AiVideoQuotaRepository.class);
-        AiVideoSettlementDomain settlement = new AiVideoSettlementDomain(tasks, quota, mock(
-                com.newzkl.platform.base.biz.ai.domain.adapt.api.AiWalletApi.class));
+        walletApi = mock(AiWalletApi.class);
+        mediaPriceDomain = mock(AiMediaPriceDomain.class);
+        AiVideoSettlementDomain settlement = new AiVideoSettlementDomain(tasks, quota, walletApi);
         domain = new AiVideoDomain(tasks, settlement, provider, storage,
                 mock(com.newzkl.platform.base.biz.ai.domain.adapt.api.AiModelConfigApi.class),
-                mock(com.newzkl.platform.base.biz.ai.domain.pricing.AiMediaPriceDomain.class),
+                mediaPriceDomain,
                 mock(com.newzkl.platform.base.biz.ai.domain.adapt.api.PlatformFileApi.class),
                 mock(com.newzkl.platform.base.biz.ai.domain.calllog.AiTaskCallLogDomain.class),
-                mock(com.newzkl.platform.base.biz.ai.domain.adapt.api.AiWalletApi.class),
+                walletApi,
                 mock(com.newzkl.platform.base.biz.ai.domain.adapt.api.AiGenerateEventApi.class));
         config = new AiVideoRuntimeConfigDTO();
         when(tasks.updateVideo(any())).thenReturn(1);
+    }
+
+    @Test
+    @DisplayName("钱包概览: 读取算力余额与各分辨率算力单价, 不读取营销金")
+    void wallet_shouldReturnComputingBalanceAndUnitPrices() {
+        when(walletApi.computingBalance(1001L)).thenReturn(5000L);
+        when(mediaPriceDomain.query(AiEnum.MediaPriceCode.VIDEO_720P))
+                .thenReturn(new AiMediaPriceDTO(AiEnum.MediaPriceCode.VIDEO_720P, 300L, 300L));
+        when(mediaPriceDomain.query(AiEnum.MediaPriceCode.VIDEO_1080P))
+                .thenReturn(new AiMediaPriceDTO(AiEnum.MediaPriceCode.VIDEO_1080P, 500L, 500L));
+
+        AiVideoWalletRes res = domain.wallet(1001L);
+
+        assertEquals(5000L, res.getBalance());
+        assertEquals(300L, res.getUnitPrice720P());
+        assertEquals(500L, res.getUnitPrice1080P());
     }
 
     @Test

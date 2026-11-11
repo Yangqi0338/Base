@@ -1,7 +1,6 @@
 package com.newzkl.platform.base.biz.ai.model.task;
 
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
-import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -65,15 +64,15 @@ public class AiTaskDTO {
 
     /**
      * 冻结消耗
-     * @ext 预扣时冻结, 返还与核销一律读此快照
+     * @ext 算力(个); 预扣时冻结, 返还与核销一律读此快照
      */
-    private Money cost;
+    private Long cost;
 
     /**
      * 模型成本
-     * @ext 平台成本的冻结快照, 仅用于调用日志计费展示
+     * @ext 算力(个); 平台成本的冻结快照, 仅用于调用日志计费展示
      */
-    private Money modelCost;
+    private Long modelCost;
 
     /**
      * 计费张数

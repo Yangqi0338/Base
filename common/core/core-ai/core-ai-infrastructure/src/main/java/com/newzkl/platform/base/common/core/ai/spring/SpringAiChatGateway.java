@@ -15,6 +15,7 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.content.Media;
+import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.util.MimeType;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -23,6 +24,7 @@ import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -36,6 +38,11 @@ import java.util.concurrent.atomic.AtomicReference;
 @Slf4j
 public class SpringAiChatGateway implements AiChatGateway {
 
+    /**
+     * 百炼联网搜索参数名（OpenAI 兼容端点透传至请求体）
+     */
+    private static final String ENABLE_SEARCH = "enable_search";
+
     private final ChatModel chatModel;
 
     public SpringAiChatGateway(ChatModel chatModel) {
@@ -44,8 +51,7 @@ public class SpringAiChatGateway implements AiChatGateway {
 
     @Override
     public Flux<AiChatChunk> stream(AiChatRequest request) {
-        List<Message> messages = toSpringAiMessages(request);
-        Prompt prompt = new Prompt(messages);
+        Prompt prompt = toPrompt(request);
         AtomicReference<AiTokenUsage> usageRef = new AtomicReference<>();
 
         return chatModel.stream(prompt)
@@ -62,10 +68,22 @@ public class SpringAiChatGateway implements AiChatGateway {
 
     @Override
     public AiChatChunk complete(AiChatRequest request) {
-        List<Message> messages = toSpringAiMessages(request);
-        Prompt prompt = new Prompt(messages);
+        Prompt prompt = toPrompt(request);
         ChatResponse response = chatModel.call(prompt);
         return new AiChatChunk(extractContent(response), "STOP", extractUsage(response));
+    }
+
+    /**
+     * 构造模型调用提示词（开启联网搜索时按请求附加搜索参数，未开启保持默认装配参数）
+     */
+    private Prompt toPrompt(AiChatRequest request) {
+        List<Message> messages = toSpringAiMessages(request);
+        if (!request.enableSearch()) {
+            return new Prompt(messages);
+        }
+        return new Prompt(messages, OpenAiChatOptions.builder()
+                .extraBody(Map.of(ENABLE_SEARCH, true))
+                .build());
     }
 
     /**

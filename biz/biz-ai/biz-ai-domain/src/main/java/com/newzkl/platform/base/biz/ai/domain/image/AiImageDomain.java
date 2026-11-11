@@ -32,8 +32,8 @@ import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceDTO;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskDTO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
-import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
+import com.newzkl.platform.base.common.ddd.model.constant.FinanceErrorCode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -74,29 +74,29 @@ public class AiImageDomain {
     /**
      * 提交失败提示
      */
-    private static final String MESSAGE_SUBMIT_FAILED = "模型调用失败，营销金已退回";
+    private static final String MESSAGE_SUBMIT_FAILED = "模型调用失败，算力已退回";
 
     /**
      * 提交结果未知提示
-     * @ext 传输层异常时供应商可能已受理并计费, 不属明确失败, 故不返还营销金
+     * @ext 传输层异常时供应商可能已受理并计费, 不属明确失败, 故不返还算力
      */
     private static final String MESSAGE_SUBMIT_UNKNOWN = "模型调用结果未知";
 
     /**
      * 出图结果为空提示
-     * @ext 供应商判成功却无图, 不属明确失败, 故不返还营销金
+     * @ext 供应商判成功却无图, 不属明确失败, 故不返还算力
      */
     private static final String MESSAGE_EMPTY_IMAGE = "供应商出图结果为空";
 
     /**
      * 转存超时提示
-     * @ext 供应商已出图成功, 仅我方转存未成, 故不返还营销金
+     * @ext 供应商已出图成功, 仅我方转存未成, 故不返还算力
      */
     private static final String MESSAGE_TRANSFER_TIMEOUT = "图片转存超时";
 
     /**
      * 生成超时提示
-     * @ext 供应商仍在生成未确认失败, 不属明确失败, 故不返还营销金
+     * @ext 供应商仍在生成未确认失败, 不属明确失败, 故不返还算力
      */
     private static final String MESSAGE_TIMEOUT = "生成超时";
 
@@ -126,10 +126,10 @@ public class AiImageDomain {
      * 查做图钱包概览
      *
      * @param accountId 账号 ID
-     * @return 营销金余额与各场景单张售价
+     * @return 算力余额与各场景单张售价
      */
     public AiImageWalletRes wallet(Long accountId) {
-        return new AiImageWalletRes(walletApi.marketingBalance(accountId),
+        return new AiImageWalletRes(walletApi.computingBalance(accountId),
                 unitPrice(AiEnum.MediaPriceCode.SCENE),
                 unitPrice(AiEnum.MediaPriceCode.WHITE_BG),
                 unitPrice(AiEnum.MediaPriceCode.MAIN_IMAGE_SET),
@@ -140,11 +140,11 @@ public class AiImageDomain {
      * 取某价格档的单张售价
      *
      * @param code 价格档位
-     * @return 单张售价(营收), 未配置返回 0
+     * @return 单张售价(算力), 未配置返回 0
      */
-    private Money unitPrice(AiEnum.MediaPriceCode code) {
+    private Long unitPrice(AiEnum.MediaPriceCode code) {
         AiMediaPriceDTO price = mediaPriceDomain.query(code);
-        return price == null || Money.isNull(price.getUnitPrice()) ? Money.ZERO : price.getUnitPrice();
+        return price == null || price.getUnitPrice() == null ? 0L : price.getUnitPrice();
     }
 
     /**
@@ -180,7 +180,7 @@ public class AiImageDomain {
         AiTaskDTO exist = taskRepository.getByIdempotentKey(BIZ_TYPE, accountId, req.getIdempotentKey());
         if (exist != null) {
             return new AiImageGenerateRes(exist.getTaskNo(), exist.getStatus(), statusName(exist.getStatus()),
-                    exist.getCost(), walletApi.marketingBalance(accountId), "请勿重复提交");
+                    exist.getCost(), walletApi.computingBalance(accountId), "请勿重复提交");
         }
 
         PreparedDraw prepared;
@@ -213,7 +213,7 @@ public class AiImageDomain {
                 settlement.failWithoutRefund(task, null, message);
             }
             return new AiImageGenerateRes(taskNo, AiEnum.TaskStatus.FAILED,
-                    statusName(AiEnum.TaskStatus.FAILED), quote.getRevenue(), walletApi.marketingBalance(accountId),
+                    statusName(AiEnum.TaskStatus.FAILED), quote.getRevenue(), walletApi.computingBalance(accountId),
                     message);
         }
         if (!settlement.markGenerating(taskNo, outcome.getProviderTaskId(), outcome.getProviderTraceId(),
@@ -224,7 +224,7 @@ public class AiImageDomain {
         }
         return new AiImageGenerateRes(taskNo, AiEnum.TaskStatus.GENERATING,
                 statusName(AiEnum.TaskStatus.GENERATING), quote.getRevenue(),
-                walletApi.marketingBalance(accountId), null);
+                walletApi.computingBalance(accountId), null);
     }
 
     /**
@@ -245,8 +245,8 @@ public class AiImageDomain {
         ThrowsException.isFalse(quote.positive(), BaseErrorCode.PARAM.getCode(), "生图单价未配置或出图张数为0");
 
         // TODO 商品图有效性校验(格式 jpg/png/webp、大小与分辨率下限): 上传走平台通用通道, 此处暂只校验非空
-        ThrowsException.isTrue(walletApi.marketingBalance(accountId).smallerThan(quote.getRevenue()),
-                BaseErrorCode.PARAM.getCode(), "营销金余额不足，请先充值");
+        ThrowsException.isTrue(walletApi.computingBalance(accountId) < quote.getRevenue(),
+                FinanceErrorCode.COMPUTING_BALANCE_NOT_ENOUGH);
         return new PreparedDraw(command, quote);
     }
 
@@ -560,7 +560,7 @@ public class AiImageDomain {
             ossUrls = storageApi.transfer(task.getTaskNo(), providerUrls);
         } catch (Exception e) {
             if (timedOut(task, timeoutSeconds)) {
-                // 供应商已成功出图, 转存未成不属生图失败: 置失败并告警, 不返还营销金
+                // 供应商已成功出图, 转存未成不属生图失败: 置失败并告警, 不返还算力
                 if (settlement.failWithoutRefund(task, task.getResultDetail(), MESSAGE_TRANSFER_TIMEOUT)) {
                     recordFinal(task, AiEnum.TaskCallLogStatus.TIMEOUT, MESSAGE_TRANSFER_TIMEOUT);
                     log.warn("生图转存超时未返还 taskNo={} accountId={} cost={} count={}",
@@ -597,7 +597,7 @@ public class AiImageDomain {
     }
 
     /**
-     * 超时收尾: 置失败 + 返还营销金(仅一次) + 落超时日志
+     * 超时收尾: 置失败 + 返还算力(仅一次) + 落超时日志
      *
      * @param task           任务
      * @param timeoutSeconds 超时阈值(秒)
@@ -716,7 +716,7 @@ public class AiImageDomain {
             AiEnum.ModelSceneCode scene = req.getScene();
             AiTaskCallLogContext context = new AiTaskCallLogContext(BIZ_TYPE, accountId, null,
                     scene != null ? scene.name() : null, scene != null ? scene.getValue() : null,
-                    modelName(req.getModelId()), Money.ZERO, Money.ZERO, null, null,
+                    modelName(req.getModelId()), 0L, 0L, null, null,
                     interceptSummary(req), errorCode(e));
             callLogDomain.recordRejected(context, e.getMessage());
         } catch (Exception ex) {

@@ -25,7 +25,6 @@ import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO;
 import com.newzkl.platform.base.biz.ai.model.storage.PlatformFileMeta;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
-import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -99,7 +98,7 @@ public class AiVideoDomain {
 
     private static final String MESSAGE_QUOTA_FULL = "当前视频生成任务已满，请稍后再试，本次未扣费";
     private static final String MESSAGE_UNKNOWN = "供应商受理状态暂无法确认，请联系客服核对，平台不会重复提交";
-    private static final String MESSAGE_SUBMIT_FAILED = "视频生成提交失败，营销金已退回";
+    private static final String MESSAGE_SUBMIT_FAILED = "视频生成提交失败，算力已退回";
 
     /**
      * 输入摘要长度上限
@@ -137,10 +136,10 @@ public class AiVideoDomain {
      * 查视频生成钱包概览
      *
      * @param accountId 账号 ID
-     * @return 营销金余额与各分辨率档单价
+     * @return 算力余额与各分辨率档单价
      */
     public AiVideoWalletRes wallet(Long accountId) {
-        return new AiVideoWalletRes(walletApi.marketingBalance(accountId),
+        return new AiVideoWalletRes(walletApi.computingBalance(accountId),
                 unitPrice(AiEnum.MediaPriceCode.VIDEO_720P),
                 unitPrice(AiEnum.MediaPriceCode.VIDEO_1080P));
     }
@@ -149,11 +148,11 @@ public class AiVideoDomain {
      * 取某价格档的单价
      *
      * @param code 价格档位
-     * @return 单条售价(营收), 未配置返回 0
+     * @return 单条售价(算力), 未配置返回 0
      */
-    private Money unitPrice(AiEnum.MediaPriceCode code) {
+    private Long unitPrice(AiEnum.MediaPriceCode code) {
         AiMediaPriceDTO price = mediaPriceDomain.query(code);
-        return price == null || Money.isNull(price.getUnitPrice()) ? Money.ZERO : price.getUnitPrice();
+        return price == null || price.getUnitPrice() == null ? 0L : price.getUnitPrice();
     }
 
     /**
@@ -208,8 +207,8 @@ public class AiVideoDomain {
         AiModelSceneDTO scene = prepared.scene();
         String ratio = prepared.ratio();
         String resolution = prepared.resolution();
-        Money cost = prepared.cost();
-        Money modelCost = prepared.modelCost();
+        Long cost = prepared.cost();
+        Long modelCost = prepared.modelCost();
         AiVideoSubmitCommand command = new AiVideoSubmitCommand();
         command.setImageUrl(req.getImageUrl());
         command.setPrompt(req.getPrompt());
@@ -279,8 +278,8 @@ public class AiVideoDomain {
         ThrowsException.isFalse(IMAGE_FORMATS.contains(format), BaseErrorCode.PARAM.getCode(), "首帧广告图格式不符合要求");
         AiMediaPriceDTO configured = mediaPriceDomain.requireConfigured(AiVideoPricingRule.code(resolution));
         // 视频按个计价: 单个任务产出 1 条视频, 定价即该档单价, 不随时长换算
-        Money cost = configured.getUnitPrice();
-        ThrowsException.isTrue(cost.smallerThan(Money.of("0.01")), BaseErrorCode.PARAM.getCode(), "视频价格配置无效");
+        Long cost = configured.getUnitPrice();
+        ThrowsException.isTrue(cost == null || cost <= 0, BaseErrorCode.PARAM.getCode(), "视频价格配置无效");
         return new PreparedVideoCreate(scene, ratio, resolution, cost, configured.getModelCost());
     }
 
@@ -694,7 +693,7 @@ public class AiVideoDomain {
     private void recordCreateRejected(Long accountId, AiVideoGenerateReq req, String errorCode, String errorMsg) {
         try {
             callLogDomain.recordRejected(new AiTaskCallLogContext(AiEnum.TaskBizType.VIDEO, accountId, null,
-                    null, null, modelName(req.getModelId()), Money.ZERO, Money.ZERO, null, null,
+                    null, null, modelName(req.getModelId()), 0L, 0L, null, null,
                     reqSummary(req), errorCode), errorMsg);
         } catch (Exception e) {
             log.warn("视频拦截日志落库失败 accountId={}, {}", accountId, e.getMessage());
@@ -806,6 +805,6 @@ public class AiVideoDomain {
      * @param modelCost  模型成本
      */
     private record PreparedVideoCreate(AiModelSceneDTO scene, String ratio, String resolution,
-                                       Money cost, Money modelCost) {
+                                       Long cost, Long modelCost) {
     }
 }

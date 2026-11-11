@@ -1,7 +1,6 @@
 package com.newzkl.platform.base.biz.ai.infrastructure.entity;
 
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -29,15 +28,15 @@ public class AiMediaPriceDO extends BaseDO {
 
     /**
      * 模型成本
-     * @ext 金额(分)
+     * @ext 算力(个)
      */
     @ColumnNotNull(true)
-    private Money modelCost;
+    private Long modelCost;
 
     /**
      * 平台售价
-     * @ext 金额(分)
+     * @ext 算力(个)
      */
     @ColumnNotNull(true)
-    private Money unitPrice;
+    private Long unitPrice;
 }

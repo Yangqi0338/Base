@@ -62,6 +62,14 @@ public class AccountPurseAlterRecordVO extends BaseRes {
     private Integer seatNum;
 
     /**
+     * 算力值 (整型, 仅 {@link PurseEnum.Type#COMPUTING} 流水有值)
+     *
+     * <p>库中按 1 分槽位 = 1 个算力存储; 本字段为算力整值, 供前端直接展示,
+     * 同时 {@code amount} 置空, 避免算力值被误读为人民币金额; 非算力流水为 null。</p>
+     */
+    private Long computingNum;
+
+    /**
      * 关联记录id (数值主键, 如 spuId)
      */
     private Long joinRecordId;

@@ -5,7 +5,6 @@ import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.DictApi;
 import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigSupplierVO;
-import com.newzkl.platform.base.biz.finance.model.purse.vo.ComputingConfigVO;
 import com.newzkl.platform.base.biz.sys.facade.IDictFacade;
 import com.newzkl.platform.base.biz.sys.facade.model.DictRpcQuery;
 import com.newzkl.platform.base.biz.sys.facade.model.DictRpcReq;
@@ -22,8 +21,8 @@ import org.springframework.stereotype.Component;
  *
  * <p>经 {@link IDictFacade} 调 biz-sys 字典能力。</p>
  *
- * <p>字典值为 JSON 字符串, 反序列化 / null 兜底由调用方仓储负责
- * (见 {@code AccountPurseConfigRepositoryImpl}/{@code WithdrawRepositoryImpl})。</p>
+ * <p>字典值为 JSON 字符串: 供应商配置与订单配置在此完成反序列化与缺省兜底,
+ * 其余配置由调用方按业务口径处理</p>
  *
  * @author KC
  */
@@ -34,17 +33,33 @@ public class DictApiImpl implements DictApi {
     @RpcReference
     private IDictFacade dictFacade;
 
+    /**
+     * 查询供应商配置
+     *
+     * <p>字典 {@code SUPPLIER_CONFIG} (1004) 的 JSON 结构含供应商字段与算力兑换比例; 未配置 /
+     * JSON 非法时返回默认对象, {@code ratio} 保持 null, 由充值链路决定拒绝充值</p>
+     *
+     * @return 供应商配置, 恒非 null
+     */
     @Override
     public ConfigSupplierVO querySupplierConfig() {
         String value = dictFacade.get(DictRpcQuery.of(DictEnum.Key.SUPPLIER_CONFIG.getCode()));
-        ConfigSupplierVO configSupplierVO = JSONUtil.toBean(value, ConfigSupplierVO.class);
-        if (configSupplierVO == null) {
-            configSupplierVO = new ConfigSupplierVO();
-            configSupplierVO.setSkuSpaceFee(0);
-            configSupplierVO.setDepositSettleSub(0);
-            configSupplierVO.setWithdrawRate(5);
-            configSupplierVO.setPurchaseMinimumNum(1);
+        try {
+            if (StrUtil.isNotBlank(value)) {
+                ConfigSupplierVO configSupplierVO = JSONUtil.toBean(value, ConfigSupplierVO.class);
+                if (configSupplierVO != null) {
+                    return configSupplierVO;
+                }
+            }
+        } catch (Exception e) {
+            // 字典值损坏不能把配置读取与充值入口打挂: 记日志后按未配置处理, 比例缺失时由领域层拒绝充值
+            log.error("[finance][dict] 供应商配置解析失败, 按未配置处理", e);
         }
+        ConfigSupplierVO configSupplierVO = new ConfigSupplierVO();
+        configSupplierVO.setSkuSpaceFee(0);
+        configSupplierVO.setDepositSettleSub(0);
+        configSupplierVO.setWithdrawRate(5);
+        configSupplierVO.setPurchaseMinimumNum(1);
         return configSupplierVO;
     }
 
@@ -102,36 +117,6 @@ public class DictApiImpl implements DictApi {
         orderConfig.setRechargeMinAmount(orderConfig.rechargeMinAmountOrDefault());
         orderConfig.setRechargeMaxAmount(orderConfig.rechargeMaxAmountOrDefault());
         return orderConfig;
-    }
-
-    /**
-     * 查询算力账户配置
-     *
-     * <p>字典未配置 / JSON 非法时返回 {@code ratio} 为 null 的对象, 由领域层决定拒绝充值,
-     * 不在此处静默兜底一个比例</p>
-     *
-     * @return 算力账户配置, 恒非 null
-     */
-    @Override
-    public ComputingConfigVO queryComputingConfig() {
-        try {
-            String value = dictFacade.get(DictRpcQuery.of(DictEnum.Key.COMPUTING_CONFIG.getCode()));
-            if (StrUtil.isNotBlank(value)) {
-                ComputingConfigVO config = JSONUtil.toBean(value, ComputingConfigVO.class);
-                if (config != null) {
-                    return config;
-                }
-            }
-        } catch (Exception e) {
-            // 配置损坏按未配置处理, 由领域层拒绝充值, 避免用错误比例换算
-            log.error("[finance][dict] 算力账户配置解析失败, 按未配置处理", e);
-        }
-        return new ComputingConfigVO();
-    }
-
-    @Override
-    public void saveComputingConfig(ComputingConfigVO config) {
-        dictFacade.set(DictRpcReq.of(DictEnum.Key.COMPUTING_CONFIG.getCode(), JSONUtil.toJsonStr(config)));
     }
 
 }

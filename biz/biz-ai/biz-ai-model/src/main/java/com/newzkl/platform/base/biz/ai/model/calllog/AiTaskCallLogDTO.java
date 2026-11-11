@@ -1,7 +1,6 @@
 package com.newzkl.platform.base.biz.ai.model.calllog;
 
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
-import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -82,15 +81,15 @@ public class AiTaskCallLogDTO {
 
     /**
      * 模型成本
-     * @ext 平台付给供应商的成本价快照
+     * @ext 算力(个); 平台付给供应商的成本价快照
      */
-    private Money modelCost;
+    private Long modelCost;
 
     /**
      * 营收
-     * @ext 向供应商收取的售价快照
+     * @ext 算力(个); 向供应商收取的售价快照
      */
-    private Money revenue;
+    private Long revenue;
 
     /**
      * 计费数量
