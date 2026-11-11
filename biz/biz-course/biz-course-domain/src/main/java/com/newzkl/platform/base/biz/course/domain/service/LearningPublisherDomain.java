@@ -1,9 +1,9 @@
 package com.newzkl.platform.base.biz.course.domain.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.newzkl.platform.base.biz.course.model.lecturer.query.LecturerQuery;
-import com.newzkl.platform.base.biz.course.model.lecturer.req.LecturerReq;
-import com.newzkl.platform.base.biz.course.model.lecturer.res.LecturerRes;
+import com.newzkl.platform.base.biz.course.model.learning.query.LearningPublisherQuery;
+import com.newzkl.platform.base.biz.course.model.learning.req.LearningPublisherReq;
+import com.newzkl.platform.base.biz.course.model.learning.res.LearningPublisherRes;
 
 import java.util.List;
 
@@ -17,12 +17,12 @@ public interface LearningPublisherDomain {
     /**
      * 新增发布人
      */
-    LecturerRes addPublisher(LecturerReq req);
+    LearningPublisherRes addPublisher(LearningPublisherReq req);
 
     /**
      * 编辑发布人
      */
-    LecturerRes editPublisher(LecturerReq req);
+    LearningPublisherRes editPublisher(LearningPublisherReq req);
 
     /**
      * 启用/禁用发布人
@@ -36,17 +36,17 @@ public interface LearningPublisherDomain {
     /**
      * 按主键查发布人
      */
-    LecturerRes getPublisherById(Long id);
+    LearningPublisherRes getPublisherById(Long id);
 
     /**
      * 分页查发布人
      */
-    IPage<LecturerRes> pagePublisher(LecturerQuery query);
+    IPage<LearningPublisherRes> pagePublisher(LearningPublisherQuery query);
 
     /**
      * 查全部启用发布人
      */
-    List<LecturerRes> listPublisherEnabled();
+    List<LearningPublisherRes> listPublisherEnabled();
 
     /**
      * 删除发布人

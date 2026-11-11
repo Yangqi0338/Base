@@ -1,0 +1,102 @@
+package com.newzkl.platform.base.biz.course.model.learning.res;
+
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
+import com.newzkl.platform.base.biz.course.model.course.enums.LearningChannel;
+import com.newzkl.platform.base.biz.course.model.course.vo.CourseExpandVO;
+import com.newzkl.platform.base.common.core.model.annotation.JsonTranslate;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * 学习内容出参
+ *
+ * <p>{@code id}/{@code createTime}/{@code updateTime} 继承自 {@code BaseRes}。</p>
+ *
+ * @author noah
+ */
+@EqualsAndHashCode(callSuper = true)
+@Data
+public class LearningContentRes extends BaseRes {
+
+    /**
+     * 内容编号
+     */
+    private String contentNo;
+
+    /**
+     * 内容标题
+     */
+    private String title;
+
+    /**
+     * 内容摘要
+     */
+    private String summary;
+
+    /**
+     * 封面图URL
+     */
+    private String coverImage;
+
+    /**
+     * 正文内容
+     *
+     * <p>富文本</p>
+     */
+    private String details;
+
+    /**
+     * 内容分类ID集合
+     */
+    private List<Long> categoryIds;
+
+    /**
+     * 发布人ID
+     */
+    private Long publisherId;
+
+    /**
+     * 发布渠道集合
+     */
+    private List<LearningChannel> channels;
+
+    /**
+     * 发布时间
+     */
+    private LocalDateTime publishTime;
+
+    /**
+     * 排序值
+     *
+     * @ext 1-999, 未填为 0, 数值越大排序越靠前
+     */
+    private Integer sortValue;
+
+    /**
+     * 上下架状态
+     *
+     * @ext 1-已上架, 0-已下架
+     */
+    @JsonTranslate(index = 1)
+    private CommonEnum.YesOrNo isEnabled;
+
+    /**
+     * 最新标记
+     *
+     * @ext 发布时间近 7 天为 true
+     */
+    private Boolean latestFlag;
+
+    @JsonUnwrapped
+    private CourseExpandVO expand;
+
+    public String getPublishName() {
+        return Objects.nonNull(expand) ? expand.getLecturerName() : null;
+    }
+}

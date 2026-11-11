@@ -7,11 +7,12 @@ import com.newzkl.platform.base.biz.course.domain.adapt.repository.CourseChapter
 import com.newzkl.platform.base.biz.course.domain.adapt.repository.CourseRepository;
 import com.newzkl.platform.base.biz.course.domain.adapt.repository.LecturerRepository;
 import com.newzkl.platform.base.biz.course.domain.service.LearningContentDomain;
-import com.newzkl.platform.base.biz.course.model.chapter.req.CourseChapterReq;
-import com.newzkl.platform.base.biz.course.model.course.query.CourseQuery;
-import com.newzkl.platform.base.biz.course.model.course.req.CourseReq;
-import com.newzkl.platform.base.biz.course.model.course.res.CourseRes;
 import com.newzkl.platform.base.biz.course.model.category.res.CourseCategoryRes;
+import com.newzkl.platform.base.biz.course.model.chapter.req.CourseChapterReq;
+import com.newzkl.platform.base.biz.course.model.course.vo.CourseExpandVO;
+import com.newzkl.platform.base.biz.course.model.learning.query.LearningContentQuery;
+import com.newzkl.platform.base.biz.course.model.learning.req.LearningContentReq;
+import com.newzkl.platform.base.biz.course.model.learning.res.LearningContentRes;
 import com.newzkl.platform.base.biz.course.model.lecturer.res.LecturerRes;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
@@ -41,45 +42,42 @@ public class LearningContentDomainImpl implements LearningContentDomain {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public CourseRes addContent(CourseReq req) {
-        checkContent(req);
-        req.setIdentity(SecurityUtils.getIdentity());
+    public LearningContentRes addContent(LearningContentReq req) {
+        CourseExpandVO expand = checkContent(req);
         if (req.getPublishTime() == null) {
             req.setPublishTime(LocalDateTime.now());
         }
-        req.setCourseNo(courseRepository.nextPlatformCourseNo());
-        Long id = courseRepository.saveBase(req);
+        Long id = courseRepository.saveLearning(req, expand);
         createPlaceholderChapter(id, req);
         return getContentById(id);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public CourseRes editContent(CourseReq req) {
+    public LearningContentRes editContent(LearningContentReq req) {
         getContentById(req.getId());
-        checkContent(req);
-        req.setIdentity(SecurityUtils.getIdentity());
-        courseRepository.saveBase(req);
-        syncPlaceholderChapter(req);
+        CourseExpandVO expand = checkContent(req);
+        courseRepository.saveLearning(req, expand);
+        syncPlaceholderChapter(req.getId());
         return getContentById(req.getId());
     }
 
     @Override
-    public CourseRes getContentById(Long id) {
-        CourseRes res = courseRepository.detailLearning(id);
+    public LearningContentRes getContentById(Long id) {
+        LearningContentRes res = courseRepository.detailLearning(id);
         ThrowsException.isNull(res, BaseErrorCode.NODATA, "学习内容记录不存在");
         return res;
     }
 
     @Override
-    public IPage<CourseRes> pageContent(CourseQuery query) {
+    public IPage<LearningContentRes> pageContent(LearningContentQuery query) {
         return courseRepository.pageLearning(query);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean deleteContent(Long id) {
-        CourseRes exist = getContentById(id);
+        LearningContentRes exist = getContentById(id);
         ThrowsException.isTrue(exist.getIsEnabled() == CommonEnum.YesOrNo.YES, BaseErrorCode.PARAM, "上架中的内容不可删除, 请先下架");
         return courseRepository.delete(List.of(id));
     }
@@ -90,7 +88,7 @@ public class LearningContentDomainImpl implements LearningContentDomain {
         ThrowsException.isTrue(idList == null || idList.isEmpty(), BaseErrorCode.PARAM, "内容主键列表不能为空");
         ThrowsException.isNull(isEnabled, BaseErrorCode.PARAM, "目标状态不能为空");
         for (Long id : idList) {
-            CourseRes exist = courseRepository.detailLearning(id);
+            LearningContentRes exist = courseRepository.detailLearning(id);
             if (exist == null || exist.getIsEnabled() == isEnabled) {
                 continue;
             }
@@ -102,76 +100,88 @@ public class LearningContentDomainImpl implements LearningContentDomain {
     }
 
     @Override
-    public IPage<CourseRes> visibleContentPage(CourseQuery query) {
-        query.setIdentity(SecurityUtils.getIdentity());
+    public IPage<LearningContentRes> visibleContentPage(LearningContentQuery query) {
         return courseRepository.pageVisible(query);
     }
 
     @Override
-    public CourseRes visibleContentDetail(Long id) {
-        CourseQuery query = new CourseQuery();
-        query.setIdList(List.of(id));
-        query.setIdentity(SecurityUtils.getIdentity());
-        CourseRes res = courseRepository.detailVisible(id);
+    public LearningContentRes visibleContentDetail(Long id) {
+        LearningContentRes res = courseRepository.detailVisible(id);
         ThrowsException.isNull(res, BaseErrorCode.NODATA, "内容不存在或已下架");
         return res;
     }
 
-    private boolean isShapeComplete(CourseRes content) {
-        return StrUtil.isNotBlank(content.getVideoUrl()) || StrUtil.isNotBlank(content.getDetails());
+    /**
+     * 上架完整性校验
+     *
+     * <p>内容不区分图文/视频形态, 正文富文本非空即完整</p>
+     *
+     * @param content 内容出参
+     * @return 是否完整
+     */
+    private boolean isShapeComplete(LearningContentRes content) {
+        return StrUtil.isNotBlank(content.getDetails());
     }
 
-    private void checkContent(CourseReq req) {
-        int titleLength = StrUtil.trimToEmpty(req.getTitle()).length();
-        ThrowsException.isTrue(titleLength < 10 || titleLength > 50, BaseErrorCode.PARAM, "标题需为10-50字");
-        int introLength = StrUtil.trimToEmpty(req.getIntro()).length();
-        ThrowsException.isTrue(introLength < 10 || introLength > 200, BaseErrorCode.PARAM, "摘要需为10-200字");
-        ThrowsException.isTrue(req.getSortValue() == null || req.getSortValue() < 1 || req.getSortValue() > 999,
-                BaseErrorCode.PARAM, "排序值需为1-999");
-        ThrowsException.isTrue(req.getChannels() == null || req.getChannels().isEmpty(),
-                BaseErrorCode.PARAM, "可见渠道不能为空");
-        ThrowsException.isTrue(StrUtil.isBlank(req.getVideoUrl()) && StrUtil.isBlank(req.getDetails()),
-                BaseErrorCode.PARAM, "视频地址与图文详情至少填写一项");
-        ThrowsException.isTrue(req.getCategoryIds() == null || req.getCategoryIds().isEmpty(),
-                BaseErrorCode.PARAM, "分类不能为空");
+    /**
+     * 内容写前跨库校验并构建扩展快照
+     *
+     * <p>必填/长度/取值范围等字段级约束由 {@code LearningContentReq} 的 jakarta 校验注解在入口层完成,
+     * 此处只做分类与发布人的存在性校验; 分类名称/发布人名称快照由服务端回填, 经 expand 落库,
+     * 客户端传值不生效</p>
+     *
+     * @param req 学习内容入参
+     * @return 扩展快照(分类名称/发布人名称), 随写参数落库
+     */
+    private CourseExpandVO checkContent(LearningContentReq req) {
         List<String> categoryNames = new ArrayList<>();
         for (Long categoryId : req.getCategoryIds()) {
             CourseCategoryRes category = courseCategoryRepository.detail(categoryId, SecurityUtils.getIdentity());
             ThrowsException.isNull(category, BaseErrorCode.NODATA, "学习分类记录不存在");
             categoryNames.add(category.getCategoryName());
         }
-        // 分类名称快照由服务端回填, 经 expand 落库, 客户端传值不生效
-        req.setCategoryNames(categoryNames);
-        ThrowsException.isNull(req.getLecturerId(), BaseErrorCode.PARAM, "发布人不能为空");
-        LecturerRes publisher = lecturerRepository.detail(req.getLecturerId(), SecurityUtils.getIdentity());
+        LecturerRes publisher = lecturerRepository.detail(req.getPublisherId(), SecurityUtils.getIdentity());
         ThrowsException.isNull(publisher, BaseErrorCode.NODATA, "发布人记录不存在");
-        req.setLecturerName(publisher.getLecturerName());
+        CourseExpandVO expand = new CourseExpandVO();
+        expand.setCategoryNames(categoryNames);
+        expand.setLecturerName(publisher.getLecturerName());
+        return expand;
     }
 
-    private void createPlaceholderChapter(Long courseId, CourseReq req) {
+    /**
+     * 新增后创建占位章节
+     *
+     * <p>内容不区分图文/视频形态, 占位章节不挂媒体地址</p>
+     *
+     * @param courseId 内容主键
+     * @param req      学习内容入参
+     */
+    private void createPlaceholderChapter(Long courseId, LearningContentReq req) {
         CourseChapterReq chapter = new CourseChapterReq();
         chapter.setCourseId(courseId);
         chapter.setTitle("第一章");
         chapter.setChapterNum(1);
         chapter.setDurationCentisecond(0.0);
-        chapter.setSelfMediaUrl(req.getVideoUrl());
         chapter.setPublishTime(req.getPublishTime());
         courseChapterRepository.save(chapter);
     }
 
-    private void syncPlaceholderChapter(CourseReq req) {
-        courseChapterRepository.listByCourseId(req.getId()).stream()
+    /**
+     * 编辑后同步占位章节
+     *
+     * @param courseId 内容主键
+     */
+    private void syncPlaceholderChapter(Long courseId) {
+        courseChapterRepository.listByCourseId(courseId).stream()
                 .filter(chapter -> Objects.equals(chapter.getChapterNum(), 1))
                 .findFirst()
                 .ifPresent(chapter -> {
                     CourseChapterReq update = new CourseChapterReq();
                     update.setId(chapter.getId());
-                    update.setCourseId(req.getId());
+                    update.setCourseId(courseId);
                     update.setTitle("第一章");
                     update.setChapterNum(1);
-                    update.setSelfMediaUrl(req.getVideoUrl());
                     courseChapterRepository.save(update);
                 });
     }
 }
-

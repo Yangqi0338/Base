@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.course.model.course.req;
 
-import com.newzkl.platform.base.biz.course.model.course.enums.LearningChannel;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.req.BaseReq;
@@ -10,7 +9,6 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import jakarta.validation.constraints.Size;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -92,60 +90,11 @@ public class CourseReq extends BaseReq {
     private Integer isEnabled = 1;
 
     /**
-     * 课程分类ID集合
-     *
-     * @ext 仅平台学习中心使用, 多选, 逗号分隔
-     */
-    private List<Long> categoryIds;
-
-    /**
      * 分类名称集合
      *
-     * @ext 服务端按 categoryIds 回填的快照, 客户端传值不生效
+     * @ext 服务端回填的快照, 客户端传值不生效
      */
     private List<String> categoryNames;
-
-    /**
-     * 可见渠道集合
-     *
-     * @ext 仅平台学习内容使用, 入库以枚举名逗号串存储
-     */
-    private List<LearningChannel> channels;
-
-    /**
-     * 发布时间
-     *
-     * @ext 仅平台学习内容使用, 新增时为空自动回填当前时间
-     */
-    private LocalDateTime publishTime;
-
-    /**
-     * 排序值
-     *
-     * @ext 仅平台学习内容使用, 0-999 越大越靠前, 空默认 0; 校验在学习分支内做
-     */
-    private Integer sortValue;
-
-    /**
-     * 封面图URL
-     *
-     * @ext 仅平台学习内容使用, 课程侧详情经 {@code CourseDetailReq} 维护, 不读本字段
-     */
-    private String coverImage;
-
-    /**
-     * 视频地址
-     *
-     * @ext 仅平台学习内容使用, 与 details 至少其一非空, 形态按有值推断
-     */
-    private String videoUrl;
-
-    /**
-     * 图文详情
-     *
-     * @ext 仅平台学习内容使用, 富文本, 与 videoUrl 至少其一非空, 形态按有值推断
-     */
-    private String details;
 
     /**
      * 身份口径, 默认 CHANNEL, PLATFORM 为学习中心内容

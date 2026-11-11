@@ -5,6 +5,10 @@ import com.newzkl.platform.base.biz.course.model.course.query.CourseQuery;
 import com.newzkl.platform.base.biz.course.model.course.req.CourseDetailReq;
 import com.newzkl.platform.base.biz.course.model.course.req.CourseReq;
 import com.newzkl.platform.base.biz.course.model.course.res.CourseRes;
+import com.newzkl.platform.base.biz.course.model.course.vo.CourseExpandVO;
+import com.newzkl.platform.base.biz.course.model.learning.query.LearningContentQuery;
+import com.newzkl.platform.base.biz.course.model.learning.req.LearningContentReq;
+import com.newzkl.platform.base.biz.course.model.learning.res.LearningContentRes;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 
@@ -136,35 +140,38 @@ public interface CourseRepository {
     List<Long> listIdsByTitleAndCategory(String title, Long categoryId);
 
     /**
-     * 取平台学习内容下一个编号
+     * 新增或更新学习内容
      *
-     * <p>{@code NP} + 最大序号加一(含已删), 与唯一索引配合由调用方做冲突重试。</p>
+     * <p>新增时自动生成 {@code NP} 前缀编号(最大序号加一, 含已删), 身份口径固定 PLATFORM,
+     * 上架状态固定已上架; 分类ID/渠道/发布时间/排序值等由学习入参同名映射落库。</p>
      *
-     * @return 编号, 如 {@code NP1}
+     * @param req    学习内容入参
+     * @param expand 服务端回填的扩展快照(分类名称/发布人名称), 写时定格
+     * @return 内容主键
      */
-    String nextPlatformCourseNo();
+    Long saveLearning(LearningContentReq req, CourseExpandVO expand);
 
     /**
      * 分页查对应身份可见学习内容
      *
      * <p>可见性口径单点: 平台发布+上架中+对应渠道+已到发布时间;
      * 三级综合排序 sort_value 倒序、近7天发布优先、发布时间倒序、主键倒序;
-     * 回填 categoryNames/publisherName/latestFlag/channels 卡片字段。</p>
+     * 回填 contentNo/summary/publisherId/channels/latestFlag/expand 快照等卡片字段。</p>
      *
-     * @param query 查询条件(标题/分类过滤, 内置 identity 字段)
+     * @param query 查询条件(标题/分类过滤)
      * @return 分页结果
      */
-    Page<CourseRes> pageVisible(CourseQuery query);
+    Page<LearningContentRes> pageVisible(LearningContentQuery query);
 
     /**
      * 按主键查对应身份可见学习内容
      *
-     * <p>可见性口径同 {@link #pageVisible(CourseQuery)}, 不可见返回 null。</p>
+     * <p>可见性口径同 {@link #pageVisible(LearningContentQuery)}, 不可见返回 null。</p>
      *
      * @param id 内容主键
      * @return 内容视图, 不可见或不存在返回 null
      */
-    CourseRes detailVisible(Long id);
+    LearningContentRes detailVisible(Long id);
 
     /**
      * 按主键查学习内容详情
@@ -172,7 +179,7 @@ public interface CourseRepository {
      * @param id 内容主键
      * @return 学习内容视图, 不存在返回 null
      */
-    CourseRes detailLearning(Long id);
+    LearningContentRes detailLearning(Long id);
 
     /**
      * 分页查学习内容
@@ -180,5 +187,5 @@ public interface CourseRepository {
      * @param query 查询条件
      * @return 分页结果
      */
-    Page<CourseRes> pageLearning(CourseQuery query);
+    Page<LearningContentRes> pageLearning(LearningContentQuery query);
 }

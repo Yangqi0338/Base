@@ -1,9 +1,9 @@
 package com.newzkl.platform.base.biz.course.domain.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.newzkl.platform.base.biz.course.model.course.query.CourseQuery;
-import com.newzkl.platform.base.biz.course.model.course.req.CourseReq;
-import com.newzkl.platform.base.biz.course.model.course.res.CourseRes;
+import com.newzkl.platform.base.biz.course.model.learning.query.LearningContentQuery;
+import com.newzkl.platform.base.biz.course.model.learning.req.LearningContentReq;
+import com.newzkl.platform.base.biz.course.model.learning.res.LearningContentRes;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 
 import java.util.List;
@@ -18,22 +18,22 @@ public interface LearningContentDomain {
     /**
      * 新增内容, 同时创建占位章节
      */
-    CourseRes addContent(CourseReq req);
+    LearningContentRes addContent(LearningContentReq req);
 
     /**
      * 编辑内容, 同步占位章节
      */
-    CourseRes editContent(CourseReq req);
+    LearningContentRes editContent(LearningContentReq req);
 
     /**
      * 按主键查内容
      */
-    CourseRes getContentById(Long id);
+    LearningContentRes getContentById(Long id);
 
     /**
      * 分页查内容
      */
-    IPage<CourseRes> pageContent(CourseQuery query);
+    IPage<LearningContentRes> pageContent(LearningContentQuery query);
 
     /**
      * 删除内容, 上架中的内容不可删除
@@ -48,10 +48,10 @@ public interface LearningContentDomain {
     /**
      * 渠道/供应商/消费者端分页查已上架且对应渠道可见的内容
      */
-    IPage<CourseRes> visibleContentPage(CourseQuery query);
+    IPage<LearningContentRes> visibleContentPage(LearningContentQuery query);
 
     /**
      * 渠道/供应商/消费者端按主键查已上架且对应渠道可见的内容
      */
-    CourseRes visibleContentDetail(Long id);
+    LearningContentRes visibleContentDetail(Long id);
 }

@@ -1,9 +1,9 @@
 package com.newzkl.platform.base.biz.course.domain.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.newzkl.platform.base.biz.course.model.category.query.CourseCategoryQuery;
-import com.newzkl.platform.base.biz.course.model.category.req.CourseCategoryReq;
-import com.newzkl.platform.base.biz.course.model.category.res.CourseCategoryRes;
+import com.newzkl.platform.base.biz.course.model.learning.query.LearningCategoryQuery;
+import com.newzkl.platform.base.biz.course.model.learning.req.LearningCategoryReq;
+import com.newzkl.platform.base.biz.course.model.learning.res.LearningCategoryRes;
 
 import java.util.List;
 
@@ -17,12 +17,12 @@ public interface LearningCategoryDomain {
     /**
      * 新增分类, 编号由业务码生成
      */
-    CourseCategoryRes addCategory(CourseCategoryReq req);
+    LearningCategoryRes addCategory(LearningCategoryReq req);
 
     /**
      * 编辑分类, 名称需唯一
      */
-    CourseCategoryRes editCategory(CourseCategoryReq req);
+    LearningCategoryRes editCategory(LearningCategoryReq req);
 
     /**
      * 启用/禁用分类
@@ -36,17 +36,17 @@ public interface LearningCategoryDomain {
     /**
      * 按主键查分类
      */
-    CourseCategoryRes getCategoryById(Long id);
+    LearningCategoryRes getCategoryById(Long id);
 
     /**
      * 分页查分类
      */
-    IPage<CourseCategoryRes> pageCategory(CourseCategoryQuery query);
+    IPage<LearningCategoryRes> pageCategory(LearningCategoryQuery query);
 
     /**
      * 查全部启用分类
      */
-    List<CourseCategoryRes> listCategoryEnabled();
+    List<LearningCategoryRes> listCategoryEnabled();
 
     /**
      * 删除分类, 被上架内容引用时拒绝

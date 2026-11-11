@@ -2,7 +2,6 @@ package com.newzkl.platform.base.biz.course.model.course.res;
 
 import cn.hutool.core.collection.CollUtil;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
-import com.newzkl.platform.base.biz.course.model.course.enums.LearningChannel;
 import com.newzkl.platform.base.biz.course.model.course.vo.CourseExpandVO;
 import com.newzkl.platform.base.common.core.model.annotation.JsonTranslate;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
@@ -10,9 +9,6 @@ import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-
-import java.time.LocalDateTime;
-import java.util.List;
 
 /**
  * 课程出参
@@ -127,32 +123,4 @@ public class CourseRes extends BaseRes {
     public String getCategoryName() {
         return expand == null ? null : CollUtil.getFirst(expand.getCategoryNames());
     }
-
-    /**
-     * 最新标记
-     *
-     * @ext 仅平台学习内容回显, 发布时间近 7 天为 true
-     */
-    private Boolean latestFlag;
-
-    /**
-     * 排序值
-     *
-     * @ext 仅平台学习内容回显, 0-999 越大越靠前
-     */
-    private Integer sortValue;
-
-    /**
-     * 可见渠道集合
-     *
-     * @ext 仅平台学习内容回显, 由枚举名逗号串拆分
-     */
-    private List<LearningChannel> channels;
-
-    /**
-     * 发布时间
-     *
-     * @ext 仅平台学习内容回显
-     */
-    private LocalDateTime publishTime;
 }
