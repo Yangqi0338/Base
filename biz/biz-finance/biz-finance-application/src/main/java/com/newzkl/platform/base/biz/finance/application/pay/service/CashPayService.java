@@ -17,6 +17,18 @@ import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
 public interface CashPayService {
 
     /**
+     * 供应商算力充值支付编排
+     *
+     * <p>营销金余额支付即时结算完成, 直接回余额支付成功结果;
+     * 三方支付拉起汇付返回支付凭证</p>
+     *
+     * @param rechargeAmount 充值金额 (元)
+     * @param payType        支付方式
+     * @return 余额支付返回支付成功结果, 三方支付返回汇付支付结果
+     */
+    PayBaseResult supplierComputingRecharge(Money rechargeAmount, PaymentEnum.PayType payType);
+
+    /**
      * 更新支付状态
      *
      * @param tradeNo      交易号

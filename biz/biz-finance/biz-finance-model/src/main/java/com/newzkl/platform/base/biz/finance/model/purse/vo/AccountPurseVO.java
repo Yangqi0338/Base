@@ -63,6 +63,15 @@ public class AccountPurseVO {
     private Integer seatNum;
 
     /**
+     * 算力余额 (整型, 仅 {@link PurseEnum.Type#COMPUTING} 账户有值)
+     *
+     * <p>算力账户复用 {@code amount}(Money) 装算力整值, 口径为 <b>1 分 = 1 个算力</b>:
+     * 出参仅下发本整型字段, 同时清空 {@code amount}/{@code totalAmount},
+     * 杜绝前端把算力值误读为人民币金额; 非算力账户为 null。</p>
+     */
+    private Long computingNum;
+
+    /**
      * 开户时间
      */
     private LocalDateTime createTime;

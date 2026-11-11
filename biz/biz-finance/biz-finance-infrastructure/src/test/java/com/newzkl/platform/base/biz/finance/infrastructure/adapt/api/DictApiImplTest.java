@@ -1,12 +1,17 @@
 package com.newzkl.platform.base.biz.finance.infrastructure.adapt.api;
 
+import cn.hutool.json.JSONObject;
+import cn.hutool.json.JSONUtil;
+import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigSupplierVO;
 import com.newzkl.platform.base.biz.sys.facade.IDictFacade;
 import com.newzkl.platform.base.biz.sys.facade.model.DictRpcQuery;
-import com.newzkl.platform.base.biz.finance.model.purse.vo.ComputingConfigVO;
+import com.newzkl.platform.base.biz.sys.facade.model.DictRpcReq;
 import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
+import com.newzkl.platform.base.common.ddd.model.enums.sys.DictEnum;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -14,18 +19,19 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * 字典订单配置读取测试
+ * 字典配置读写测试
  *
- * <p>充值单笔上下限从字典 {@code ORDER_CONFIG} (1002) 的 {@code rechargeMinAmount}/
- * {@code rechargeMaxAmount} 读取, <b>字典单位分</b> (100 = 1 元); 字典缺键或值损坏时回退
- * 默认 100 / 10000000 分 (1 / 100000 元), 不得让 null 流到校验比较处。</p>
+ * <p>订单配置从字典 {@code ORDER_CONFIG} (1002) 读取充值上下限, <b>字典单位分</b>
+ * (100 = 1 元); 供应商配置从字典 {@code SUPPLIER_CONFIG} (1004) 读取供应商字段与算力兑换比例。
+ * 字典缺键或值损坏时回退默认值, 不得让 null 流到校验比较处</p>
  *
  * @author KC
  */
-@DisplayName("订单配置字典读取")
+@DisplayName("字典配置读写")
 class DictApiImplTest {
 
     private IDictFacade dictFacade;
@@ -130,28 +136,70 @@ class DictApiImplTest {
     }
 
     @Test
-    @DisplayName("算力兑换比例: 已配置时读出整数比例")
-    void queryComputingConfig_shouldParseRatio() {
-        when(dictFacade.get(any(DictRpcQuery.class))).thenReturn("{\"ratio\":100}");
+    @DisplayName("供应商配置: 已配置时读出供应商字段与算力比例")
+    void querySupplierConfig_shouldParseSupplierFieldsAndRatio() {
+        when(dictFacade.get(any(DictRpcQuery.class))).thenReturn(
+                "{\"depositSettleSub\":5,\"skuSpaceFee\":100,\"purchaseMinimumNum\":2,"
+                        + "\"withdrawRate\":6,\"skipPromiseAudit\":1,\"ratio\":100}");
 
-        ComputingConfigVO config = dictApi.queryComputingConfig();
+        ConfigSupplierVO config = dictApi.querySupplierConfig();
 
+        assertEquals(5, config.getDepositSettleSub());
+        assertEquals(100, config.getSkuSpaceFee());
+        assertEquals(2, config.getPurchaseMinimumNum());
+        assertEquals(6, config.getWithdrawRate());
+        assertEquals(1, config.getSkipPromiseAudit());
         assertEquals(100, config.getRatio());
     }
 
     @Test
-    @DisplayName("算力兑换比例: 字典未配置时返回 null, 不内置默认比例")
-    void queryComputingConfig_shouldReturnNullRatioWhenMissing() {
+    @DisplayName("供应商配置: 字典未配置时返回默认字段且比例为 null")
+    void querySupplierConfig_shouldReturnDefaultsWhenMissing() {
         when(dictFacade.get(any(DictRpcQuery.class))).thenReturn(null);
 
-        assertNull(dictApi.queryComputingConfig().getRatio());
+        ConfigSupplierVO config = dictApi.querySupplierConfig();
+
+        assertEquals(0, config.getSkuSpaceFee());
+        assertEquals(0, config.getDepositSettleSub());
+        assertEquals(5, config.getWithdrawRate());
+        assertEquals(1, config.getPurchaseMinimumNum());
+        assertNull(config.getRatio());
     }
 
     @Test
-    @DisplayName("算力兑换比例: 字典值损坏时返回 null, 不抛异常")
-    void queryComputingConfig_shouldReturnNullRatioWhenBroken() {
+    @DisplayName("供应商配置: 字典值损坏时返回默认字段且比例为 null, 不抛异常")
+    void querySupplierConfig_shouldReturnDefaultsWhenBroken() {
         when(dictFacade.get(any(DictRpcQuery.class))).thenReturn("not-a-json");
 
-        assertNull(dictApi.queryComputingConfig().getRatio());
+        ConfigSupplierVO config = dictApi.querySupplierConfig();
+
+        assertNotNull(config);
+        assertEquals(0, config.getSkuSpaceFee());
+        assertNull(config.getRatio());
+    }
+
+    @Test
+    @DisplayName("保存供应商配置: 比例与供应商字段写入同一字典值")
+    void saveSupplierConfig_shouldWriteRatioIntoSupplierConfigDict() {
+        ConfigSupplierVO config = new ConfigSupplierVO();
+        config.setDepositSettleSub(5);
+        config.setSkuSpaceFee(100);
+        config.setPurchaseMinimumNum(2);
+        config.setWithdrawRate(6);
+        config.setSkipPromiseAudit(1);
+        config.setRatio(100);
+
+        dictApi.saveSupplierConfig(config);
+
+        ArgumentCaptor<DictRpcReq> captor = ArgumentCaptor.forClass(DictRpcReq.class);
+        verify(dictFacade).set(captor.capture());
+        assertEquals(DictEnum.Key.SUPPLIER_CONFIG.getCode(), captor.getValue().getCode());
+        JSONObject saved = JSONUtil.parseObj(captor.getValue().getValue());
+        assertEquals(5, saved.getInt("depositSettleSub"));
+        assertEquals(100, saved.getInt("skuSpaceFee"));
+        assertEquals(2, saved.getInt("purchaseMinimumNum"));
+        assertEquals(6, saved.getInt("withdrawRate"));
+        assertEquals(1, saved.getInt("skipPromiseAudit"));
+        assertEquals(100, saved.getInt("ratio"));
     }
 }
