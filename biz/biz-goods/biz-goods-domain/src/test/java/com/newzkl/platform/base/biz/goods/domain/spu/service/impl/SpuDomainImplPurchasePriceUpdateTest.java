@@ -116,6 +116,8 @@ class SpuDomainImplPurchasePriceUpdateTest {
         assertEquals(12000L, saved.getSalePrice().getCent(), "SPU 采购价取全量最小");
         assertEquals(12000L, saved.getExpand().getSalePriceBegan().getCent(), "区间起点");
         assertEquals(30000L, saved.getExpand().getSalePriceEnd().getCent(), "区间终点");
+        assertEquals(20000L, saved.getExpand().getUnitPriceBegan().getCent(), "建议零售价区间起点取全量最小");
+        assertEquals(50000L, saved.getExpand().getUnitPriceEnd().getCent(), "建议零售价区间终点取全量最大");
         assertEquals(10000L, saved.getMaxProfit().getCent(), "maxProfit 只算不落库");
         assertEquals("supplier-A", saved.getExpand().getAccountName(), "expand 其他字段保留");
         assertEquals("category-A", saved.getExpand().getCategoryName());

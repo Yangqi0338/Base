@@ -89,6 +89,10 @@ public class SkuVO extends BaseRes {
       */
      private BigDecimal volume;
      /**
+      * 库存数量
+      */
+     private Integer stock;
+     /**
       * 追加: 扩展字段
       */
      private SkuExpandVO expand;

@@ -263,6 +263,26 @@ public class SpuVO extends BaseRes implements Serializable {
     }
 
     /**
+     * 取总库存
+     *
+     * <p>无独立字段, 按 skuList 各 SKU 库存求和; SKU 库存为空按 0 计, 无 SKU 返回 0</p>
+     *
+     * @return 总库存
+     */
+    public Integer getStock() {
+        if (skuList == null || skuList.isEmpty()) {
+            return 0;
+        }
+        int stock = 0;
+        for (SkuVO sku : skuList) {
+            if (sku.getStock() != null) {
+                stock += sku.getStock();
+            }
+        }
+        return stock;
+    }
+
+    /**
      * 关联短视频素材主键列表
      */
     private List<Long> videoIds;
