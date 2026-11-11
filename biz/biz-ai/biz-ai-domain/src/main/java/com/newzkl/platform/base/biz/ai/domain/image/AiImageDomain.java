@@ -33,6 +33,7 @@ import com.newzkl.platform.base.biz.ai.model.task.AiTaskDTO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
+import com.newzkl.platform.base.common.ddd.model.constant.FinanceErrorCode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -245,7 +246,7 @@ public class AiImageDomain {
 
         // TODO 商品图有效性校验(格式 jpg/png/webp、大小与分辨率下限): 上传走平台通用通道, 此处暂只校验非空
         ThrowsException.isTrue(walletApi.computingBalance(accountId) < quote.getRevenue(),
-                BaseErrorCode.PARAM.getCode(), "算力余额不足，请先充值");
+                FinanceErrorCode.COMPUTING_BALANCE_NOT_ENOUGH);
         return new PreparedDraw(command, quote);
     }
 
