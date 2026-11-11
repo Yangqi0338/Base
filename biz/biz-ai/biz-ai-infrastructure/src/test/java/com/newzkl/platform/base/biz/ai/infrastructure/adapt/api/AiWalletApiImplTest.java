@@ -45,11 +45,11 @@ class AiWalletApiImplTest {
     private AiWalletApiImpl walletApi;
 
     @Test
-    @DisplayName("余额: 读取算力科目并转为整值")
-    void computingBalance_shouldReadComputingPurse() {
+    @DisplayName("余额: 读取算力科目的整型 computingNum")
+    void computingBalance_shouldReadComputingNum() {
         PurseBalanceRpcVO purse = new PurseBalanceRpcVO();
         purse.setPurseType(PurseEnum.Type.COMPUTING);
-        purse.setAmount(Money.of(1500L));
+        purse.setComputingNum(1500L);
         when(purseFacade.queryAccountPurse(any(AccountPurseRpcQuery.class))).thenReturn(List.of(purse));
 
         assertEquals(1500L, walletApi.computingBalance(ACCOUNT_ID));
@@ -75,6 +75,7 @@ class AiWalletApiImplTest {
         assertEquals(PurseEnum.AlterType.AI_TASK_DEDUCT, req.getAlterType());
         assertEquals(Money.of(150L), req.getAmount());
         assertEquals("T1", req.getBizNo());
+        assertEquals("关联单号:{T1},备注:{AI生图扣减}", req.getRemark());
     }
 
     @Test
@@ -99,5 +100,6 @@ class AiWalletApiImplTest {
         assertEquals(PurseEnum.Type.COMPUTING, req.getPurseType());
         assertEquals(PurseEnum.AlterType.AI_TASK_REFUND, req.getAlterType());
         assertEquals(Money.of(150L), req.getAmount());
+        assertEquals("关联单号:{T1},备注:{AI生图失败返还}", req.getRemark());
     }
 }

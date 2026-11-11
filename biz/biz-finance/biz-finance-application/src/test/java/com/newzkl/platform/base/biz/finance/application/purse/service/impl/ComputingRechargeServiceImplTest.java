@@ -95,7 +95,7 @@ class ComputingRechargeServiceImplTest {
         assertEquals(PurseEnum.Type.COMPUTING, computingAdd.getPurseType());
         assertEquals(Money.of(7000L), computingAdd.getAmount());
         assertEquals("T1", computingAdd.getJoinRecordKey());
-        assertEquals("充值10元，到账7000算力", computingAdd.getRemark());
+        assertEquals("关联单号:{T1},充值金额:{¥10.00},备注:{运营账户支付}", computingAdd.getRemark());
         verify(paymentDomain).alterPayState("T1", null);
     }
 

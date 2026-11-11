@@ -19,6 +19,7 @@ import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.redis.utils.RedisUtil;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -122,7 +123,7 @@ class CashPayServiceImplComputingRechargeCallbackTest {
         assertEquals(PurseEnum.AlterType.COMPUTING_RECHARGE, record.getAlterType());
         assertEquals(TRADE_NO, record.getJoinRecordKey());
         assertEquals(SUPPLIER_ID, record.getAccountId());
-        assertEquals("充值10元，到账7000算力", record.getRemark());
+        assertEquals("关联单号:{T20261111001},充值金额:{¥10.00},备注:{微信支付}", record.getRemark());
     }
 
     @Test
@@ -146,6 +147,7 @@ class CashPayServiceImplComputingRechargeCallbackTest {
         tradeOrder.setAccountId(SUPPLIER_ID);
         tradeOrder.setIdentity(AccountEnum.Identity.SUPPLIER);
         tradeOrder.setPayAmount(Money.of(1000L));
+        tradeOrder.setPayType(PaymentEnum.PayType.WX);
         tradeOrder.setConsumeType(EarningsEnum.ConsumeType.COMPUTING_RECHARGE);
         return tradeOrder;
     }

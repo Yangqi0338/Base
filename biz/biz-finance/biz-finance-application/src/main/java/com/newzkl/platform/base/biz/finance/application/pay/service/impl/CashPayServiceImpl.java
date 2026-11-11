@@ -154,7 +154,8 @@ public class CashPayServiceImpl implements CashPayService {
                             PurseEnum.AlterType.COMPUTING_RECHARGE);
                     long computing = accountPurseConfigDomain.convertToComputing(tradeOrder.getPayAmount());
                     computingRecharge.setAmount(Money.of(computing));
-                    computingRecharge.setRemark(ComputingRechargeService.rechargeRemark(tradeOrder.getPayAmount(), computing));
+                    computingRecharge.setRemark(ComputingRechargeService.alterRemark(tradeNo,
+                            tradeOrder.getPayAmount(), ComputingRechargeService.payRemark(tradeOrder.getPayType())));
                     accountPurseService.addAmount(computingRecharge);
                     break;
                 case BLOCK_CHAIN_RECHARGE:

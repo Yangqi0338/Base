@@ -15,6 +15,8 @@ import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import org.springframework.stereotype.Component;
 
+import java.util.Objects;
+
 /**
  * AI 算力钱包端口实现
  *
@@ -46,12 +48,12 @@ public class AiWalletApiImpl implements AiWalletApi {
         query.setAccountId(accountId);
         query.setIdentity(IDENTITY);
         query.setPurseType(PURSE_TYPE);
+        // 算力科目的 amount 出参已清空, 余额只能取整型 computingNum
         return purseFacade.queryAccountPurse(query).stream()
                 .filter(purse -> PURSE_TYPE == purse.getPurseType())
-                .map(PurseBalanceRpcVO::getAmount)
-                .filter(amount -> !Money.isNull(amount))
+                .map(PurseBalanceRpcVO::getComputingNum)
+                .filter(Objects::nonNull)
                 .findFirst()
-                .map(Money::getCent)
                 .orElse(0L);
     }
 
@@ -89,7 +91,8 @@ public class AiWalletApiImpl implements AiWalletApi {
         req.setAmount(Money.of(computing));
         req.setAlterType(alterType);
         req.setBizNo(bizNo);
-        req.setRemark(remark);
+        // 动账备注结构固定为「关联单号 + 备注」, 单号取 ai_task.taskNo
+        req.setRemark("关联单号:{" + bizNo + "},备注:{" + remark + "}");
         return req;
     }
 }
