@@ -139,6 +139,8 @@ public class AiEnum {
     @AllArgsConstructor
     public enum ModelStatus implements IEnum<Integer> {
 
+        /** 已停用 */
+        DISABLED(0, "已停用"),
         /** 运行中 */
         RUNNING(1, "运行中");
 

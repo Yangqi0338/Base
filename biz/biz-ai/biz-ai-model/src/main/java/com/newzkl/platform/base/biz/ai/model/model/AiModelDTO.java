@@ -41,9 +41,8 @@ public class AiModelDTO {
 
     /**
      * 模型运行状态
-     * @ext 取 AiEnum.ModelStatus 状态码
      */
-    private Integer status;
+    private AiEnum.ModelStatus status;
 
     /**
      * 模型图标
