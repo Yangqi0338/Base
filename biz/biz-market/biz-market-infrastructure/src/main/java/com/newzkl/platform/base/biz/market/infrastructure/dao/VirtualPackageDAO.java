@@ -1,9 +1,9 @@
-package com.newzkl.platform.base.biz.goods.infrastructure.dao;
+package com.newzkl.platform.base.biz.market.infrastructure.dao;
 
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.newzkl.platform.base.biz.goods.infrastructure.entity.VirtualPackageDO;
-import com.newzkl.platform.base.biz.goods.model.goods.query.virtual.VirtualPackageQuery;
+import com.newzkl.platform.base.biz.market.infrastructure.entity.VirtualPackageDO;
+import com.newzkl.platform.base.biz.market.model.query.market.VirtualPackageQuery;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import org.apache.ibatis.annotations.Mapper;
 
@@ -36,12 +36,8 @@ public interface VirtualPackageDAO extends BaseMapper<VirtualPackageDO> {
                     .like(VirtualPackageDO::getPackageName, req.getSearchContent())
             );
         }
-        if (Boolean.TRUE.equals(req.getIdDesc())) {
-            wrapper.orderByDesc(VirtualPackageDO::getId);
-        } else {
-            wrapper.orderByAsc(VirtualPackageDO::getSort);
-            wrapper.orderByDesc(VirtualPackageDO::getId);
-        }
+        wrapper.orderByAsc(VirtualPackageDO::getSort);
+        wrapper.orderByDesc(VirtualPackageDO::getId);
         wrapper.orderBy(req);
         return wrapper;
     }

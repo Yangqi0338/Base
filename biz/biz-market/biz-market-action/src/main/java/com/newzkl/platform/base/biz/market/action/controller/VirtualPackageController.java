@@ -1,12 +1,12 @@
-package com.newzkl.platform.base.biz.goods.action.controller;
+package com.newzkl.platform.base.biz.market.action.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.goods.domain.virtual.service.VirtualPackageDomain;
-import com.newzkl.platform.base.biz.goods.model.goods.query.virtual.VirtualPackageQuery;
-import com.newzkl.platform.base.biz.goods.model.goods.req.virtual.VirtualPackageCreateReq;
-import com.newzkl.platform.base.biz.goods.model.goods.req.virtual.VirtualPackageStateReq;
-import com.newzkl.platform.base.biz.goods.model.goods.req.virtual.VirtualPackageUpdateReq;
-import com.newzkl.platform.base.biz.goods.model.goods.res.virtual.VirtualPackageRes;
+import com.newzkl.platform.base.biz.market.domain.market.VirtualPackageDomain;
+import com.newzkl.platform.base.biz.market.model.query.market.VirtualPackageQuery;
+import com.newzkl.platform.base.biz.market.model.req.market.VirtualPackageCreateReq;
+import com.newzkl.platform.base.biz.market.model.req.market.VirtualPackageStateReq;
+import com.newzkl.platform.base.biz.market.model.req.market.VirtualPackageUpdateReq;
+import com.newzkl.platform.base.biz.market.model.vo.market.VirtualPackageRes;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
@@ -32,7 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 @Slf4j
 @FuncPermission(value = "通用套餐", client = {AccountEnum.Client.ADMIN, AccountEnum.Client.SUPPLIER,
-        AccountEnum.Client.CHANNEL})
+        AccountEnum.Client.CHANNEL, AccountEnum.Client.MMT_CHANNEL})
 public class VirtualPackageController {
 
     private final VirtualPackageDomain virtualPackageDomain;
@@ -107,12 +107,10 @@ public class VirtualPackageController {
      * @return 可售套餐分页
      */
     @PostMapping("/salePage")
-    @FuncPermission(value = "查询可售通用套餐", client = {AccountEnum.Client.SUPPLIER, AccountEnum.Client.CHANNEL})
+    @FuncPermission(value = "查询可售通用套餐", client = {AccountEnum.Client.SUPPLIER, AccountEnum.Client.CHANNEL, AccountEnum.Client.MMT_CHANNEL})
     public PlatformResult<Page<VirtualPackageRes>> salePage(@Validated @RequestBody VirtualPackageQuery req) {
         req.setIdentity(SecurityUtils.getIdentity());
         req.setState(CommonEnum.YesOrNo.YES);
-        // 可售列表固定按排序值升序, 不允许客户端改排序
-        req.setIdDesc(Boolean.FALSE);
         return PlatformResult.success(virtualPackageDomain.salePage(req));
     }
 
@@ -123,7 +121,7 @@ public class VirtualPackageController {
      * @return 套餐详情
      */
     @GetMapping("/saleDetail")
-    @FuncPermission(value = "查询可售通用套餐", client = {AccountEnum.Client.SUPPLIER, AccountEnum.Client.CHANNEL})
+    @FuncPermission(value = "查询可售通用套餐", client = {AccountEnum.Client.SUPPLIER, AccountEnum.Client.CHANNEL, AccountEnum.Client.MMT_CHANNEL})
     public PlatformResult<VirtualPackageRes> saleDetail(@RequestParam("id") Long id) {
         return PlatformResult.success(virtualPackageDomain.saleDetail(id, SecurityUtils.getIdentity()));
     }

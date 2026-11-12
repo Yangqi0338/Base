@@ -1,12 +1,12 @@
-package com.newzkl.platform.base.biz.goods.domain.virtual.service;
+package com.newzkl.platform.base.biz.market.domain.market;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.goods.model.goods.entity.VirtualPackageDTO;
-import com.newzkl.platform.base.biz.goods.model.goods.query.virtual.VirtualPackageQuery;
-import com.newzkl.platform.base.biz.goods.model.goods.req.virtual.VirtualPackageCreateReq;
-import com.newzkl.platform.base.biz.goods.model.goods.req.virtual.VirtualPackageStateReq;
-import com.newzkl.platform.base.biz.goods.model.goods.req.virtual.VirtualPackageUpdateReq;
-import com.newzkl.platform.base.biz.goods.model.goods.res.virtual.VirtualPackageRes;
+import com.newzkl.platform.base.biz.market.model.dto.market.VirtualPackageDTO;
+import com.newzkl.platform.base.biz.market.model.query.market.VirtualPackageQuery;
+import com.newzkl.platform.base.biz.market.model.req.market.VirtualPackageCreateReq;
+import com.newzkl.platform.base.biz.market.model.req.market.VirtualPackageStateReq;
+import com.newzkl.platform.base.biz.market.model.req.market.VirtualPackageUpdateReq;
+import com.newzkl.platform.base.biz.market.model.vo.market.VirtualPackageRes;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 
 /**
