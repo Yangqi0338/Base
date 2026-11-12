@@ -101,4 +101,29 @@ class SkuDAOFilterTest {
 
         assertFalse(sql.contains("out_sku_id"), "空集合不应拼条件, 实际: " + sql);
     }
+
+    @Test
+    @DisplayName("外部商品编码: 拼 item_code 等值条件")
+    void getLw_itemCode_shouldEmitExactCondition() {
+        SkuQuery query = query();
+        query.setItemCode("MERCHANT-001");
+
+        LambdaQueryWrapper<SkuDO> wrapper = dao().getLw(query);
+        String sql = sql(wrapper);
+
+        assertTrue(sql.contains("item_code ="), "应按外部商品编码精确过滤, 实际: " + sql);
+        assertTrue(wrapper.getParamNameValuePairs().containsValue("MERCHANT-001"),
+                "编码参数应绑定到查询, 实际: " + wrapper.getParamNameValuePairs());
+    }
+
+    @Test
+    @DisplayName("外部商品编码为空白: 不拼 item_code 条件")
+    void getLw_blankItemCode_shouldNotEmitCondition() {
+        SkuQuery query = query();
+        query.setItemCode(" ");
+
+        String sql = sql(dao().getLw(query));
+
+        assertFalse(sql.contains("item_code"), "空白编码不应拼条件, 实际: " + sql);
+    }
 }

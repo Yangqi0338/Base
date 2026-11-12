@@ -130,7 +130,7 @@ public final class ProductimgImageRes {
 
         /**
          * 失败详情
-         * @ext 供应商判失败时在 data 内给出, 顶层 message 恒为 success 不可用于定位
+         * @ext 常规失败在 data 内给出; 参数校验类失败改由顶层 message 承载错误 JSON
          */
         private String message;
     }

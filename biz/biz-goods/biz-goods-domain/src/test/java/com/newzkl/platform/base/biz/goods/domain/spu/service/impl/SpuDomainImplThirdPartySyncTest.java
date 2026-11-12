@@ -101,6 +101,7 @@ class SpuDomainImplThirdPartySyncTest {
         assertEquals(8000, sku.getUnitPrice().getCent());
         assertEquals(3300, sku.getSupplyPrice().getCent());
         assertEquals(109900, sku.getMarketPrice().getCent());
+        assertEquals("CODE-1", sku.getItemCode());
         assertEquals(1, sku.getExpand().getSalesStatus());
         verify(distributionApi).refreshSnapshot(10L);
     }

@@ -11,6 +11,7 @@ import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuCategoryRepos
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuRepository;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SkuDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuDTO;
+import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SkuExpandVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SkuVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuVO;
 import com.newzkl.platform.base.common.core.model.constants.TokenConstants;
@@ -435,6 +436,50 @@ class SpuDomainImplTest {
         assertTrue(codes.get(1).matches("P\\d{12}"), "重试编码格式错误: " + codes.get(1));
         assertNotEquals(codes.get(0), codes.get(1), "重试应生成新编码");
         verify(spuRepository, times(2)).spuSave(any());
+    }
+
+    @Test
+    @DisplayName("SPU 创建: SKU 顶层外部商品编码原样保存")
+    @SuppressWarnings("unchecked")
+    void spuCreate_shouldSaveSkuItemCode() {
+        SpuDTO cmd = new SpuDTO();
+        cmd.setAccountId(ACCOUNT_ID);
+        cmd.setChannelType(SpuEnum.ChannelType.SELECTION);
+        SkuDTO coded = new SkuDTO();
+        coded.setSupplyPrice(Money.of("5"));
+        coded.setItemCode("MERCHANT-001");
+        SkuDTO uncoded = new SkuDTO();
+        uncoded.setSupplyPrice(Money.of("6"));
+        cmd.setSkuList(List.of(coded, uncoded));
+        when(spuRepository.spuSave(any())).thenReturn(123L);
+
+        spuDomain.spuCreate(cmd);
+
+        ArgumentCaptor<List<SkuDTO>> captor = ArgumentCaptor.forClass(List.class);
+        verify(spuRepository).skuListSave(captor.capture());
+        List<SkuDTO> saved = captor.getValue();
+        assertEquals("MERCHANT-001", saved.get(0).getItemCode());
+        assertEquals(null, saved.get(1).getItemCode());
+        assertTrue(saved.get(0).getCode().matches("P\\d{12}-001"));
+        assertTrue(saved.get(1).getCode().matches("P\\d{12}-002"));
+    }
+
+    @Test
+    @DisplayName("SKU 库存: 顶层编码存在的三方货盘禁止手工追加")
+    void addStock_shouldRejectThirdPartySkuWithTopLevelItemCode() {
+        SkuDTO sku = new SkuDTO();
+        sku.setId(1L);
+        sku.setSpuId(SPU_ID);
+        sku.setAccountId(ACCOUNT_ID);
+        sku.setItemCode("HDH-001");
+        SkuExpandVO expand = new SkuExpandVO();
+        expand.setChannelType("1101");
+        sku.setExpand(expand);
+        when(spuRepository.findSkuById(1L)).thenReturn(sku);
+
+        assertThrows(BusinessException.class, () -> spuDomain.addStock(1L, 1, ACCOUNT_ID));
+
+        verify(spuRepository, never()).addStock(any(), eq(1));
     }
 
     /**

@@ -2,6 +2,8 @@ package com.newzkl.platform.base.biz.ai.infrastructure.adapt.api;
 
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.json.JSONConfig;
+import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiImageProviderApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiImageStorageApi;
@@ -122,7 +124,8 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
     /**
      * 提取供应商失败原因
      *
-     * <p>供应商判失败时顶层 message 仍是 success, 真实原因在 data 的 message 与 type 内;
+     * <p>常规失败的原因在 data 的 message 与 type 内; 参数校验类失败(如工作流开始节点必填项缺失)不回 data,
+     * 而是把错误 JSON 放在顶层 message 内, 取其 error 文案;
      * 都取不到时返回 null, 由上层以状态文案兜底</p>
      *
      * @param response 查询响应
@@ -133,6 +136,15 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
         String detail = data == null ? null : data.getMessage();
         if (StrUtil.isBlank(detail)) {
             detail = data == null ? null : data.getType();
+        }
+        if (StrUtil.isBlank(detail)) {
+            String message = response.getMessage();
+            if (JSONUtil.isTypeJSONObject(message)) {
+                JSONObject messageJson = JSONUtil.parseObj(message, JSONConfig.create().setIgnoreError(true));
+                detail = StrUtil.blankToDefault(messageJson.getStr("error"), messageJson.getStr("type"));
+            } else {
+                detail = message;
+            }
         }
         return StrUtil.isBlank(detail) ? null : StrUtil.brief(detail, FAIL_REASON_MAX_LENGTH);
     }

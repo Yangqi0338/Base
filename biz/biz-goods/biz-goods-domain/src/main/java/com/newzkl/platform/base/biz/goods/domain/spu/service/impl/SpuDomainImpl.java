@@ -331,6 +331,7 @@ public class SpuDomainImpl implements SpuDomain {
         target.setSaleAttribute(source.getSaleAttribute());
         target.setSpuId(source.getSpuId());
         target.setOutSkuId(source.getOutSkuId());
+        target.setItemCode(source.getItemCode());
         target.setFullName(source.getFullName());
         target.setBuyStartQty(source.getBuyStartQty());
         target.setAccountId(source.getAccountId());
@@ -338,7 +339,6 @@ public class SpuDomainImpl implements SpuDomain {
         SkuExpandVO expand = new SkuExpandVO();
         if (source.getExpand() != null) {
             expand.setChannelType(source.getExpand().getChannelType());
-            expand.setItemCode(source.getExpand().getItemCode());
             expand.setUnit(source.getExpand().getUnit());
             expand.setSalesStatus(source.getExpand().getSalesStatus());
         }
@@ -381,7 +381,7 @@ public class SpuDomainImpl implements SpuDomain {
         }
         expand.setChannelType(channel.getChannelType());
         if (StrUtil.isNotBlank(channel.getItemCode())) {
-            expand.setItemCode(channel.getItemCode());
+            sku.setItemCode(channel.getItemCode());
         }
         if (channel.getMinBuyNum() != null) {
             sku.setBuyStartQty(channel.getMinBuyNum());
@@ -1819,11 +1819,11 @@ public class SpuDomainImpl implements SpuDomain {
         // 校验 SKU 归属当前供应商账号
         ThrowsException.isTrue(!operatorId.equals(sku.getAccountId()), BaseErrorCode.NO_AUTH, "无权操作他人商品库存");
 
-        // 校验非三方货盘商品（三方商品 outSkuId 不为空且 channelType 不为空）
+        // 校验非三方货盘商品（三方商品 channelType 与 itemCode 不为空）
         SkuExpandVO expand = sku.getExpand();
         boolean isThirdParty = expand != null
                 && StrUtil.isNotBlank(expand.getChannelType())
-                && StrUtil.isNotBlank(expand.getItemCode());
+                && StrUtil.isNotBlank(sku.getItemCode());
         ThrowsException.isTrue(isThirdParty, BaseErrorCode.PARAM, "三方货盘商品库存由 API 同步，无需手动追加");
 
         // 追加库存：UPDATE sku SET stock = stock + quantity

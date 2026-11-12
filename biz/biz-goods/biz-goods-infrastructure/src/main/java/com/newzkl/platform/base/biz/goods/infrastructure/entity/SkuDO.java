@@ -27,6 +27,10 @@ public class SkuDO extends BaseDO {
 	 */
 	private String code;
 	/**
+	 * 外部商品编码
+	 */
+	private String itemCode;
+	/**
 	 * 图片
 	 */
 	private String img;

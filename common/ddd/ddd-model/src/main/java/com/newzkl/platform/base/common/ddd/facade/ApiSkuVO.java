@@ -83,6 +83,11 @@ public class ApiSkuVO implements Serializable {
     private String outSkuId;
 
     /**
+     * 外部商品编码
+     */
+    private String itemCode;
+
+    /**
      * 外部 SKU 销售状态
      */
     private PalletGoodsEnum.OutState salesStatus;
