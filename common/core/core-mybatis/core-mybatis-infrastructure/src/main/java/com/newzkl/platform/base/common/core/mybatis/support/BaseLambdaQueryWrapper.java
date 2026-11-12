@@ -307,7 +307,8 @@ public class BaseLambdaQueryWrapper<T> extends LambdaQueryWrapper<T> {
         this.and(wrapper -> {
             wrapper.and(i -> {
                 for (int k = 0; k < split.size(); k++) {
-                    i.apply("FIND_IN_SET({0}," + column + ")", split.get(k)).or(k < split.size() - 1);
+                    // lambda 须先解析为物理列名, 直接拼接会把 SFunction toString 带进 SQL
+                    i.apply("FIND_IN_SET({0}," + columnToString(column) + ")", split.get(k)).or(k < split.size() - 1);
                 }
             });
         });
