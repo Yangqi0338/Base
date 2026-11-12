@@ -1,7 +1,9 @@
 package com.newzkl.platform.base.biz.course.domain.adapt.repository;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.course.model.learning.res.LearningRecentWatchRes;
 import com.newzkl.platform.base.biz.course.model.watch.query.CourseChapterWatchRecordQuery;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.biz.course.model.watch.req.CourseChapterWatchRecordReq;
 import com.newzkl.platform.base.biz.course.model.watch.res.CourseChapterWatchRecordRes;
 import com.newzkl.platform.base.biz.course.model.watch.res.CourseWatchStatisticRes;
@@ -65,6 +67,16 @@ public interface CourseChapterWatchRecordRepository {
      * @return 统计列表, 永远非 null
      */
     List<CourseWatchStatisticRes> batchStatWatchedChapter(Long userId, List<Long> courseIdList);
+
+    /**
+     * 按内容聚合查用户最近观看的内容列表, 按最近观看时间倒序
+     *
+     * @param userId   用户ID
+     * @param identity 内容身份口径
+     * @param limit    返回条数上限
+     * @return 最近观看统计列表, 永远非 null
+     */
+    List<LearningRecentWatchRes> listRecentByUserId(Long userId, AccountEnum.Identity identity, Integer limit);
 
     /**
      * 逻辑删除观看记录

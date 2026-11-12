@@ -1,6 +1,6 @@
-package com.newzkl.platform.base.biz.goods.model.goods.res.virtual;
+package com.newzkl.platform.base.biz.market.model.vo.market;
 
-import com.newzkl.platform.base.biz.goods.model.goods.entity.VirtualPackageDTO;
+import com.newzkl.platform.base.biz.market.model.dto.market.VirtualPackageDTO;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.Data;
 

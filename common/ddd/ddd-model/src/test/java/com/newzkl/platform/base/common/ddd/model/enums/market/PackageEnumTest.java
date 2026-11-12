@@ -1,4 +1,4 @@
-package com.newzkl.platform.base.common.ddd.model.enums.goods;
+package com.newzkl.platform.base.common.ddd.model.enums.market;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.newzkl.platform.base.common.ddd.model.constant.PackageErrorCode;

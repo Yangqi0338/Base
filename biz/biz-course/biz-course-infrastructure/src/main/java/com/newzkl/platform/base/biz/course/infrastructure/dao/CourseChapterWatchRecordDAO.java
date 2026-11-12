@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.course.infrastructure.dao;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.newzkl.platform.base.biz.course.infrastructure.entity.CourseChapterWatchRecordDO;
+import com.newzkl.platform.base.biz.course.model.learning.res.LearningRecentWatchRes;
 import com.newzkl.platform.base.biz.course.model.watch.query.CourseChapterWatchRecordQuery;
 import com.newzkl.platform.base.biz.course.model.watch.res.CourseWatchStatisticRes;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
@@ -67,4 +68,25 @@ public interface CourseChapterWatchRecordDAO extends BaseMapper<CourseChapterWat
             + "</script>")
     List<CourseWatchStatisticRes> batchStatWatchedChapter(@Param("userId") Long userId,
                                                           @Param("courseIdList") List<Long> courseIdList);
+
+    /**
+     * 按内容聚合查用户最近观看的内容列表
+     *
+     * <p>按内容分组取最近一次观看时间倒序, join 课程表按身份口径过滤, 内容不存在或已删除的行不返回</p>
+     *
+     * @param userId   用户ID
+     * @param identity 内容身份口径
+     * @param limit    返回条数上限
+     * @return 最近观看统计列表
+     */
+    @Select("SELECT wr.course_id AS courseId, MAX(wr.watch_time) AS watchTime "
+            + "FROM course_chapter_watch_record wr "
+            + "JOIN course c ON c.id = wr.course_id AND c.identity = #{identity} AND c.del_flag = 0 "
+            + "WHERE wr.user_id = #{userId} AND wr.del_flag = 0 "
+            + "GROUP BY wr.course_id "
+            + "ORDER BY watchTime DESC "
+            + "LIMIT #{limit}")
+    List<LearningRecentWatchRes> listRecentByUserId(@Param("userId") Long userId,
+                                                    @Param("identity") Long identity,
+                                                    @Param("limit") Integer limit);
 }

@@ -93,6 +93,20 @@ public class LearningContentRes extends BaseRes {
      */
     private Boolean latestFlag;
 
+    /**
+     * 当前登录账号是否已收藏
+     *
+     * @ext 仅内容详情端点回填, 其余端点为 null
+     */
+    private Boolean isCollected;
+
+    /**
+     * 收藏时间
+     *
+     * @ext 仅收藏列表端点回填, 其余端点为 null
+     */
+    private LocalDateTime collectTime;
+
     @JsonUnwrapped
     private CourseExpandVO expand;
 

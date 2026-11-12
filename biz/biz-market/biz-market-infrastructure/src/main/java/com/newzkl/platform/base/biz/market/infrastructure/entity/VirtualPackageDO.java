@@ -1,4 +1,4 @@
-package com.newzkl.platform.base.biz.goods.infrastructure.entity;
+package com.newzkl.platform.base.biz.market.infrastructure.entity;
 
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -9,7 +9,7 @@ import com.newzkl.platform.base.common.core.mybatis.handler.IEnumCommaListTypeHa
 import com.newzkl.platform.base.common.core.utils.generator.BusinessCode;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.goods.PackageEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.market.PackageEnum;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.dromara.autotable.annotation.ColumnDefault;

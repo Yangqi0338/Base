@@ -4,11 +4,13 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.course.domain.adapt.repository.CourseChapterWatchRecordRepository;
 import com.newzkl.platform.base.biz.course.infrastructure.dao.CourseChapterWatchRecordDAO;
 import com.newzkl.platform.base.biz.course.infrastructure.entity.CourseChapterWatchRecordDO;
+import com.newzkl.platform.base.biz.course.model.learning.res.LearningRecentWatchRes;
 import com.newzkl.platform.base.biz.course.model.watch.query.CourseChapterWatchRecordQuery;
 import com.newzkl.platform.base.biz.course.model.watch.req.CourseChapterWatchRecordReq;
 import com.newzkl.platform.base.biz.course.model.watch.res.CourseChapterWatchRecordRes;
 import com.newzkl.platform.base.biz.course.model.watch.res.CourseWatchStatisticRes;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import lombok.RequiredArgsConstructor;
@@ -84,6 +86,14 @@ public class CourseChapterWatchRecordRepositoryImpl extends RepositorySupport im
             return Collections.emptyList();
         }
         return courseChapterWatchRecordDAO.batchStatWatchedChapter(userId, courseIdList);
+    }
+
+    @Override
+    public List<LearningRecentWatchRes> listRecentByUserId(Long userId, AccountEnum.Identity identity, Integer limit) {
+        if (userId == null || identity == null || limit == null || limit <= 0) {
+            return Collections.emptyList();
+        }
+        return courseChapterWatchRecordDAO.listRecentByUserId(userId, identity.getCode(), limit);
     }
 
     @Override
