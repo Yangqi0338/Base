@@ -227,6 +227,17 @@ public interface OrderDomain {
     List<LogisticsTrack> orderTrack(String orderNo);
 
     /**
+     * 扫描物流签收发货单并投递签收事件
+     *
+     * <p>定时任务入口: 取未标记签收且有运单号的发货单, 逐条查快递轨迹,
+     * 已签收(signed==true)的投递物流签收事件并 CAS 回写标记, 未签收跳过;
+     * 单条查询或处理失败只记日志不中断整批</p>
+     *
+     * @return 本次投递签收事件的包裹条数
+     */
+    int scanLogisticsSigned();
+
+    /**
      * 新增订单状态记录（含领域规则校验）
      * @param entity 订单状态记录领域模型
      * @return 新增后的领域模型

@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.order.domain.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateUtil;
+import cn.hutool.core.date.LocalDateTimeUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -13,8 +14,10 @@ import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
 import com.newzkl.platform.base.biz.order.domain.service.SettleDomain;
 import com.newzkl.platform.base.biz.order.domain.statemachine.OrderStateMachine;
 import com.newzkl.platform.base.biz.order.model.dto.*;
+import com.newzkl.platform.base.biz.order.model.event.LogisticsSignedEvent;
 import com.newzkl.platform.base.biz.order.model.pallet.FreightCalcCommand;
 import com.newzkl.platform.base.biz.order.model.req.*;
+import com.newzkl.platform.base.biz.order.model.req.query.DeliverQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.OrderStateRecordQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.RefundQuery;
@@ -968,6 +971,95 @@ public class OrderDomainImpl implements OrderDomain {
             }
         }
         return tracks;
+    }
+
+    @Override
+    public int scanLogisticsSigned() {
+        // 扫描窗口 = 待收货交易单的发货单 (自动/人工收货后离开窗口); 签收防重由上链记录表 (biz_type, biz_no) 幂等兜底
+        OrderQuery orderQuery = new OrderQuery();
+        orderQuery.setOrderStateList(List.of(OrderEnum.State.WAIT_RECEIVE));
+        List<String> orderNos = orderRepository.orderNoList(orderQuery);
+        if (CollUtil.isEmpty(orderNos)) {
+            return 0;
+        }
+        DeliverQuery query = new DeliverQuery();
+        query.setOrderNoList(orderNos);
+        // 运单号空白的发货单查不到轨迹, 内存过滤留待补录运单号后的下一轮
+        List<DeliverVO> deliverList = orderRepository.deliverListByQuery(query).stream()
+                .filter(deliver -> StrUtil.isNotBlank(deliver.getExpressNo()))
+                .toList();
+        if (CollUtil.isEmpty(deliverList)) {
+            return 0;
+        }
+        int signedCount = 0;
+        for (DeliverVO deliver : deliverList) {
+            // 单条失败只记日志, 不中断整批(避免脏数据卡死其余包裹签收)
+            try {
+                if (scanOneSigned(deliver)) {
+                    signedCount++;
+                }
+            } catch (Exception e) {
+                log.error(StrUtil.format("物流签收扫描单条处理失败, orderNo={}, expressNo={}",
+                        deliver.getOrderNo(), deliver.getExpressNo()), e);
+            }
+        }
+        log.debug(StrUtil.format("物流签收扫描完成, 扫描包裹 {} 条, 投递签收事件 {} 条", deliverList.size(), signedCount));
+        return signedCount;
+    }
+
+    /**
+     * 扫描单个发货单: 查轨迹, 已签收则投递签收事件
+     *
+     * <p>已投递的重复事件经上链记录表 (biz_type, biz_no=运单号) 幂等兜底, 不产生第二条存证</p>
+     *
+     * @param deliver 发货单
+     * @return true = 本次已投递签收事件
+     */
+    private boolean scanOneSigned(DeliverVO deliver) {
+        LogisticsTrack track = LogisticsMethod.queryTrack(deliver.getExpressCompanyName(), deliver.getExpressNo());
+        if (!Boolean.TRUE.equals(track.getSigned())) {
+            return false;
+        }
+        OrderQuery orderQuery = new OrderQuery();
+        orderQuery.setOrderNo(deliver.getOrderNo());
+        OrderDTO order = orderRepository.order(orderQuery);
+        if (order == null) {
+            // 交易单缺失无法组事件 (脏数据人工介入), 每轮 warn 提示
+            log.warn(StrUtil.format("物流签收扫描未找到交易单, 跳过, orderNo={}, expressNo={}",
+                    deliver.getOrderNo(), deliver.getExpressNo()));
+            return false;
+        }
+        LogisticsSignedEvent event = new LogisticsSignedEvent();
+        event.setOrderId(order.getId());
+        event.setOrderNo(order.getOrderNo());
+        event.setOutOrderNo(order.getOutOrderNo());
+        event.setExpressCompanyName(deliver.getExpressCompanyName());
+        event.setExpressCompanyCode(track.getExpressCompanyCode());
+        event.setExpressNo(deliver.getExpressNo());
+        event.setSupplierId(order.getSupplierId());
+        event.setChannelId(order.getChannelId());
+        event.setOrderType(order.getOrderType());
+        event.setSignedAt(signedAtOf(track));
+        localMessageApi.publishOrderSigned(event);
+        return true;
+    }
+
+    /**
+     * 取物流签收时间: 轨迹节点时间倒序, 取首节点时间解析, 解析失败取当前时刻
+     *
+     * @param track 快递轨迹
+     * @return 签收时间
+     */
+    private LocalDateTime signedAtOf(LogisticsTrack track) {
+        if (CollUtil.isEmpty(track.getNodes()) || StrUtil.isBlank(track.getNodes().get(0).getTime())) {
+            return LocalDateTime.now();
+        }
+        try {
+            return LocalDateTimeUtil.parse(track.getNodes().get(0).getTime());
+        } catch (Exception e) {
+            log.warn(StrUtil.format("物流签收时间解析失败, 取扫描时刻, expressNo={}", track.getExpressNo()));
+            return LocalDateTime.now();
+        }
     }
 
     /**

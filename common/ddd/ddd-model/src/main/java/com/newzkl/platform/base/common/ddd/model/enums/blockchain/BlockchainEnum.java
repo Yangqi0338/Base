@@ -36,7 +36,22 @@ public class BlockchainEnum {
         /**
          * 物流发货
          */
-        LOGISTICS_DELIVERY(3, "物流发货", "order:delivery", PurseEnum.User.SUPPLIER);
+        LOGISTICS_DELIVERY(3, "物流发货", "order:delivery", PurseEnum.User.SUPPLIER),
+
+        /**
+         * 物流签收 (定时任务扫物流已签收发货单投递, 一包裹一条存证)
+         */
+        LOGISTICS_SIGNED(4, "物流签收", "order:logistics:signed", PurseEnum.User.SUPPLIER),
+
+        /**
+         * 订单确认收货 (复用交易单状态变更事件, handler 按目标态过滤)
+         */
+        ORDER_RECEIVE(5, "订单确认收货", "order:state", PurseEnum.User.SUPPLIER),
+
+        /**
+         * 结算打款完成
+         */
+        ORDER_SETTLE(6, "结算打款完成", "order:settle:done", PurseEnum.User.SUPPLIER);
 
         /**
          * 业务类型码

@@ -301,6 +301,13 @@ public class LocalMessageApiImpl implements LocalMessageApi {
     }
 
     @Override
+    public void publishOrderSigned(LogisticsSignedEvent event) {
+        MQUtil.send(MQ.Tag.ORDER_LOGISTICS_SIGNED, event);
+        log.info("订单物流签收事件已投递 tag={} orderNo={} expressNo={} signedAt={}",
+                MQ.Tag.ORDER_LOGISTICS_SIGNED, event.getOrderNo(), event.getExpressNo(), event.getSignedAt());
+    }
+
+    @Override
     public void sendRefundOperationRecord(RefundDTO refund, RefundEnum.State from, RefundEnum.State to, RefundEnum.RefundOperateTypeEnum refundOperateTypeEnum) {
         try {
             String operationContent = refundOperateTypeEnum.getValue();

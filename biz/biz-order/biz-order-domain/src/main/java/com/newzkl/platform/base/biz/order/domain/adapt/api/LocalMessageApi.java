@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.order.domain.adapt.api;
 
 import com.newzkl.platform.base.biz.order.model.dto.RefundDTO;
+import com.newzkl.platform.base.biz.order.model.event.LogisticsSignedEvent;
 import com.newzkl.platform.base.biz.order.model.req.DeliverCommand;
 import com.newzkl.platform.base.biz.order.model.vo.OrderRes;
 import com.newzkl.platform.base.biz.order.model.vo.OrderVO;
@@ -154,4 +155,14 @@ public interface LocalMessageApi {
      * @param occurredAt 全部发货完成时间
      */
     void publishOrderDelivered(Long orderId, String orderNo, Long supplierId, LocalDateTime occurredAt);
+
+    /**
+     * 发布物流签收事件
+     *
+     * <p>定时任务扫描物流已签收的发货单后逐包裹发布: 一个运单号一条消息。
+     * 重复投递由订阅侧按运单号幂等兜底, 投递成功但后续标记失败时下轮会重发</p>
+     *
+     * @param event 物流签收事件负载(交易单归属 + 包裹信息 + 签收时间)
+     */
+    void publishOrderSigned(LogisticsSignedEvent event);
 }

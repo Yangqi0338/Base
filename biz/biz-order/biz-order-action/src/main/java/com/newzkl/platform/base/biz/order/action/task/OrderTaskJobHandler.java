@@ -271,6 +271,18 @@ public class OrderTaskJobHandler {
         return new ReturnT<>(SUCCESS);
     }
     /**
+     * 物流签收扫描
+     *
+     * <p>扫未标记签收的发货单查快递轨迹, 已签收的投递签收事件(上链存证订阅)并回写标记;
+     * 单条失败不中断整批, 未签收包裹下轮重查(轨迹查询带缓存)</p>
+     */
+    @XxlJob("orderSignedScan")
+    public ReturnT<String> orderSignedScan(String param) {
+        int signedCount = orderDomain.scanLogisticsSigned();
+        log.info("物流签收扫描任务执行完成, 投递签收事件 {} 条", signedCount);
+        return new ReturnT<>(SUCCESS);
+    }
+    /**
      * 自动完成
      */
     //@Scheduled(cron = "0 0/1 * * * ? ")

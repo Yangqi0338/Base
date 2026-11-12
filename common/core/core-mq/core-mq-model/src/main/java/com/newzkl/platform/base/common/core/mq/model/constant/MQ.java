@@ -196,6 +196,10 @@ public interface MQ {
         String ORDER_DELIVERY_DONE = "order:delivery:done";
         String ORDER_DELIVERY_DONE_BI_MESSAGE = "order-delivery-done-bi-message";
         /**
+         * 订单:物流签收(定时任务扫物流已签收的发货单投递, 一包裹一条)
+         */
+        String ORDER_LOGISTICS_SIGNED = "order:logistics:signed";
+        /**
          * AI 生成任务:生图/生视频任务创建成功后投递(一次任务一条, 供 BI 统计调用次数与生成内容数量)
          */
         String AI_GENERATE_EVENT = "ai:generate";
