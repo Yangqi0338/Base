@@ -1,0 +1,32 @@
+package com.newzkl.platform.base.biz.finance.model.pay.res;
+
+import com.newzkl.platform.base.common.core.model.money.Money;
+import lombok.Data;
+
+import java.io.Serializable;
+
+/**
+ * 商品位购买订单信息
+ *
+ * <p>支付单 {@code order_info} 快照: 三方支付回调按购买数量加商品位额度, 不依赖套餐目录</p>
+ */
+@Data
+public class GoodsSeatOrderInfo implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * 商品位名称
+     */
+    private String seatPackageName;
+
+    /**
+     * 购买单价 (元)
+     */
+    private Money purchasePrice;
+
+    /**
+     * 购买数量 (个)
+     */
+    private Integer purchaseNum;
+}

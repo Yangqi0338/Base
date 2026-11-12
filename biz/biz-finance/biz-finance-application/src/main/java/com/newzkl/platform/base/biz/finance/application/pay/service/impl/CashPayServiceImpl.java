@@ -177,7 +177,7 @@ public class CashPayServiceImpl implements CashPayService {
                     break;
                 case GOODS_SEAT:
                     // 回调场景: 三方支付已完成, 只需增加商品位额度
-                    SeatPackageOrderInfo seatInfo = JSONUtil.toBean(tradeOrder.getOrderInfo(), SeatPackageOrderInfo.class);
+                    GoodsSeatOrderInfo seatInfo = JSONUtil.toBean(tradeOrder.getOrderInfo(), GoodsSeatOrderInfo.class);
                     if (seatInfo != null && seatInfo.getPurchaseNum() > 0) {
                         goodsSeatService.channelPurchaseGoodsSeat(accountId, seatInfo.getPurchaseNum(),
                                 tradeOrder.getPayAmount(), tradeOrder.getPayType(), tradeOrder.getIdentity(),
