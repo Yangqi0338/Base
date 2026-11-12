@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.course.infrastructure.adapt.repository;
 
+import cn.hutool.core.bean.copier.CopyOptions;
 import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.course.domain.adapt.repository.CourseRepository;
@@ -199,8 +200,9 @@ public class CourseRepositoryImpl extends RepositorySupport implements CourseRep
             return null;
         }
         // 价格 Money→Money 直拷; 仅时长(百分秒→秒)仍需换算
-        CourseRes res = TransferUtils.transfer(courseDO, CourseRes::new);
-        // DO.categoryId 已改 List 承载逗号串列, 课程侧契约仍为单值, 取首个
+        // DO.categoryId 已改 List 承载逗号串列, 与 Res 单值类型不一致, 拷贝时排除防转换异常, 取首个单独回填
+        CourseRes res = TransferUtils.transfer(courseDO, CourseRes::new,
+                CopyOptions.create().setIgnoreProperties("categoryId"));
         res.setCategoryId(courseDO.getCategoryId() == null ? null
                 : courseDO.getCategoryId().stream().findFirst().orElse(null));
         res.setTotalDurationSeconds(CourseUnitConverter.centisecondToSeconds(courseDO.getTotalDurationCentisecond()));

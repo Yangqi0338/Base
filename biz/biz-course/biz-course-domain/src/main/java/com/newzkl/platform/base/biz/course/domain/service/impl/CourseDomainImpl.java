@@ -69,7 +69,6 @@ public class CourseDomainImpl implements CourseDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public CourseRes add(CourseReq req) {
-        checkCategory(req);
         Long id = courseRepository.saveBase(req);
         return courseRepository.detail(id);
     }

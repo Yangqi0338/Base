@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.course.model.learning.req;
 
 import com.newzkl.platform.base.common.ddd.model.req.BaseReq;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -31,4 +32,12 @@ public class LearningPublisherReq extends BaseReq {
      */
     @NotBlank(message = "发布人头像不能为空")
     private String avatarUrl;
+
+    /**
+     * 是否启用
+     *
+     * @ext 1-启用, 0-禁用
+     */
+    @NotNull(message = "启用状态不能为空")
+    private Integer isEnabled;
 }

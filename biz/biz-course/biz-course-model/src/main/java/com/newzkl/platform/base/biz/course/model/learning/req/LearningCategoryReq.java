@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.course.model.learning.req;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.req.BaseReq;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -31,4 +32,11 @@ public class LearningCategoryReq extends BaseReq {
      */
     @NotBlank(message = "分类图标不能为空")
     private String iconUrl;
+
+    /**
+     * 启用状态
+     *
+     * @ext 新增/编辑不传默认启用, 传 0 表示停用; 单独启停也可走 changeEnable 端点
+     */
+    private CommonEnum.YesOrNo isEnabled;
 }
