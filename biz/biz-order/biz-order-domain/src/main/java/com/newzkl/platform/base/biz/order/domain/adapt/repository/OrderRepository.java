@@ -15,7 +15,6 @@ import com.newzkl.platform.base.biz.order.model.res.AlreadyDeliverRes;
 import com.newzkl.platform.base.biz.order.model.res.OrderCreateRes;
 import com.newzkl.platform.base.biz.order.model.vo.*;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.blockchain.BlockchainEnum.State;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
 
@@ -244,18 +243,4 @@ public interface OrderRepository {
     List<OrderStateRecordEntity> recordListByOrderNo(String orderNo);
 
     List<String> orderNoList(OrderQuery orderQuery);
-
-    /**
-     * 回填订单链上存证三字段 (上链成功后置, 幂等)
-     *
-     * <p>由存证插件节点 handler 在 onSuccess 中调用; 重试会重复进入, 实现幂等(至少一次);
-     * chainTxHash 伪存证为 null, 显式置空</p>
-     *
-     * @param orderId 订单主键 (存证 bizNo)
-     * @param state 存证状态
-     * @param evidenceNo 存证编号
-     * @param chainTxHash 链上交易 hash (可为 null)
-     * @return 更新行数 (订单不存在为 0)
-     */
-    int markEvidence(Long orderId, State state, String evidenceNo, String chainTxHash);
 }
