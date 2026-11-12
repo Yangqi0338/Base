@@ -19,6 +19,7 @@ public enum BusinessType {
     STORE_STYLE_TEMPLATE("STT", "门店样式模板", new IdentityMixGenerator()),
     /* 席位 */
     SEAT_PACKAGE("SEP", "席位套餐"),
+    VIRTUAL_PACKAGE("VP", "通用套餐"),
     /* 商品 */
     SPU("P", "商品", new DateTimeGenerator("yyMMddHHmm", 2)),
     SKU("", "SKU", new AppendGenerator()),

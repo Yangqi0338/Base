@@ -6,15 +6,13 @@ import cn.hutool.core.util.NumberUtil;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.finance.application.purse.service.GoodsSeatService;
 import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseConfigDomain;
-import com.newzkl.platform.base.biz.finance.domain.adapt.api.SeatPackageApi;
 import com.newzkl.platform.base.biz.finance.domain.pay.service.PaymentDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
 import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigSupplierVO;
-import com.newzkl.platform.base.biz.finance.model.pay.res.SeatPackageOrderInfo;
+import com.newzkl.platform.base.biz.finance.model.pay.res.GoodsSeatOrderInfo;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.ChannelPurchaseGoodsSeatReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseGoodsSeatReq;
-import com.newzkl.platform.base.biz.finance.model.support.SeatPackageApiVO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.money.Money;
@@ -55,7 +53,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class GoodsSeatServiceImpl implements GoodsSeatService {
 
     private final AccountPurseDomain accountPurseDomain;
-    private final SeatPackageApi seatPackageApi;
     private final AccountPurseConfigDomain accountPurseConfigDomain;
     private final PaymentDomain paymentDomain;
 
@@ -69,11 +66,8 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
         Integer purchaseNum = req.getPurchaseNum();
 
         if (seatPackageId != null && seatPackageId != 0L) {
-            // 选定套餐: 数量与价格取套餐 (跨域 biz-goods)
-            SeatPackageApiVO seatPackage = seatPackageApi.seatPackageVO(seatPackageId);
-            ThrowsException.isTrue(seatPackage == null, BaseErrorCode.PARAM, "错误的席位套餐");
-            req.setPurchaseNum(seatPackage.getSeatNum());
-            req.setPurchasePrice(seatPackage.getPackagePrice());
+            // TODO 通用套餐下单支付由后续变更接入; 本期仅保留自定义数量购买
+            ThrowsException.exception(BaseErrorCode.PARAM, "套餐购买暂未开放，请按自定义数量购买");
         } else {
             // 自定义套餐: 校验最小量, 单价取供应商配置商品位费用
             ThrowsException.isTrue(purchaseNum == null || purchaseNum <= 0, BaseErrorCode.PARAM, "购买数量不大于0");
@@ -91,7 +85,7 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
         Money totalFee = req.getPurchasePrice();
         ThrowsException.isFalse(totalFee.greaterThanZero(), BaseErrorCode.PARAM, "实付金额不大于0");
 
-        String orderInfo = JSONUtil.toJsonStr(TransferUtils.transfer(req, SeatPackageOrderInfo::new));
+        String orderInfo = JSONUtil.toJsonStr(TransferUtils.transfer(req, GoodsSeatOrderInfo::new));
         // 席位购买无优惠: 订单金额即实付金额 (purchasePrice 已是总价, 不能再乘数量, 否则订单金额翻倍)
         OrderPayReq orderPayReq = buildOrderPayReq(supplierId, totalFee, totalFee,
                 orderInfo, "商品席位购买", payType, EarningsEnum.ConsumeType.GOODS_SEAT);
@@ -122,11 +116,8 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
         Integer purchaseNum = req.getPurchaseNum();
 
         if (seatPackageId != null && seatPackageId != 0L) {
-            // 选定套餐: 数量与价格取套餐 (跨域 biz-goods)
-            SeatPackageApiVO seatPackage = seatPackageApi.seatPackageVO(seatPackageId);
-            ThrowsException.isTrue(seatPackage == null, BaseErrorCode.PARAM, "错误的席位套餐");
-            req.setPurchaseNum(seatPackage.getSeatNum());
-            req.setPurchasePrice(seatPackage.getPackagePrice());
+            // TODO 通用套餐下单支付由后续变更接入; 本期仅保留自定义数量购买
+            ThrowsException.exception(BaseErrorCode.PARAM, "套餐购买暂未开放，请按自定义数量购买");
         } else {
             // 自定义套餐: 校验最小量, 单价取渠道配置原价
             ThrowsException.isTrue(purchaseNum == null || purchaseNum <= 0, BaseErrorCode.PARAM, "购买数量不大于0");
@@ -145,7 +136,7 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
         Money totalFee = req.getPurchasePrice();
         ThrowsException.isFalse(totalFee.greaterThanZero(), BaseErrorCode.PARAM, "实付金额不大于0");
 
-        String orderInfo = JSONUtil.toJsonStr(TransferUtils.transfer(req, SeatPackageOrderInfo::new));
+        String orderInfo = JSONUtil.toJsonStr(TransferUtils.transfer(req, GoodsSeatOrderInfo::new));
         // 席位购买无优惠: 订单金额即实付金额 (purchasePrice 已是总价, 不能再乘数量)
         OrderPayReq orderPayReq = buildOrderPayReq(channelId, totalFee, totalFee,
                 orderInfo, "商品席位购买", payType, EarningsEnum.ConsumeType.GOODS_SEAT);

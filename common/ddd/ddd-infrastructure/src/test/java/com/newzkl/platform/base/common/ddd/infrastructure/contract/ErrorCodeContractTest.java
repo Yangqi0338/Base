@@ -8,6 +8,7 @@ import com.newzkl.platform.base.common.ddd.model.constant.FinanceErrorCode;
 import com.newzkl.platform.base.common.ddd.model.constant.MarketErrorCode;
 import com.newzkl.platform.base.common.ddd.model.constant.OrderErrorCode;
 import com.newzkl.platform.base.common.ddd.model.constant.PackOrderErrorCode;
+import com.newzkl.platform.base.common.ddd.model.constant.PackageErrorCode;
 import com.newzkl.platform.base.common.ddd.model.constant.RefundErrorCode;
 import com.newzkl.platform.base.common.ddd.model.constant.SpuErrorCode;
 import com.newzkl.platform.base.common.ddd.model.constant.StoreErrorCode;
@@ -52,6 +53,7 @@ class ErrorCodeContractTest {
         CODE_RANGES.put(RefundErrorCode.class, new int[][]{{2200, 2299}});
         CODE_RANGES.put(DeliverErrorCode.class, new int[][]{{2300, 2399}});
         CODE_RANGES.put(FinanceErrorCode.class, new int[][]{{2400, 2499}, {4000, 4099}});
+        CODE_RANGES.put(PackageErrorCode.class, new int[][]{{2500, 2599}});
         CODE_RANGES.put(MarketErrorCode.class, new int[][]{{4100, 4199}});
         CODE_RANGES.put(StoreErrorCode.class, new int[][]{{4200, 4299}});
         CODE_RANGES.put(SupplierErrorCode.class, new int[][]{{4700, 4799}});

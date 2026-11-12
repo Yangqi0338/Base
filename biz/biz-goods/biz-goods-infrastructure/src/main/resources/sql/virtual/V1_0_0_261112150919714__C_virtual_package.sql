@@ -1,0 +1,33 @@
+CREATE TABLE `virtual_package` (
+  `id` bigint NOT NULL COMMENT '主键ID',
+  `package_code` varchar(255) NULL COMMENT '套餐编码',
+  `package_name` varchar(255) NULL COMMENT '套餐名称',
+  `package_type` int NULL COMMENT '套餐类型: 1 席位 / 2 算力 / 3 上链次数[1席位,2算力,3上链次数]',
+  `badge_text` varchar(255) NULL COMMENT '套餐角标文案',
+  `package_describe` varchar(255) NULL COMMENT '套餐描述',
+  `base_quota` bigint NULL COMMENT '基础额度 (单位由套餐类型决定: 个 / 算力 / 次)',
+  `gift_quota` bigint NULL DEFAULT 0 COMMENT '赠送额度 (与基础额度同单位, 可为 0)',
+  `package_price` bigint NULL COMMENT '套餐现价 (元, 0 表示免费)',
+  `original_price` bigint NULL COMMENT '划线原价 (元, 空或 0 表示不展示)',
+  `quota_unit_price` bigint NULL COMMENT '额度单价 (元/单位, 结算模式为按单价折算时必填)',
+  `settlement_mode` int NULL COMMENT '结算模式: 1 额度直入槽位 / 2 额度按单价折算[1额度直入槽位,2额度按单价折算]',
+  `sale_scope` varchar(255) NULL COMMENT '可售身份集合 (逗号拼接, 如 1001,1002)',
+  `purchase_limit` int NULL COMMENT '限购数量 (null 表示不限购)',
+  `limit_dimension` int NULL COMMENT '限购维度: 1 账号+套餐 / 2 账号+类型[1账号+套餐,2账号+类型]',
+  `validity_hours` int NULL COMMENT '有效期小时数 (null 表示永久有效)',
+  `sort` int NULL DEFAULT 0 COMMENT '展示排序 (同类型内升序)',
+  `state` int NULL COMMENT '状态: 是/否, 落库 1/0[1是|启用,0否|禁用]',
+  `executor` json NULL COMMENT '操作人信息',
+  `update_time` datetime NULL COMMENT '更新时间',
+  `del_flag` int NULL DEFAULT 0 COMMENT '逻辑删除标记(正常 0, 删除为 NULL(确保唯一索引生效))',
+  `creator_id` bigint NULL COMMENT '创建人id',
+  `create_time` datetime NULL COMMENT '创建时间',
+  PRIMARY KEY (`id`),
+  INDEX `auto_idx_type_state_sort`(`package_type`, `state`, `sort`),
+  INDEX `auto_idx_virtual_package_state`(`state`) COMMENT '状态: 是/否, 落库 1/0',
+  UNIQUE INDEX `auto_idx_uk_package_code`(`package_code`, `del_flag`),
+  UNIQUE INDEX `auto_idx_uk_type_name`(`package_type`, `package_name`, `del_flag`)
+) COMMENT = '通用套餐(virtual_package)持久化对象
+
+<p>席位 / 算力 / 上链次数三类套餐共用一张表: 类型只决定额度单位与目标钱包科目,
+额度、赠送、可售身份、限购、有效期、结算方式均为配置项</p>';

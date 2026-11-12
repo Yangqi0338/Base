@@ -1,14 +1,12 @@
 package com.newzkl.platform.base.biz.finance.application.purse.service.impl;
 
 import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseConfigDomain;
-import com.newzkl.platform.base.biz.finance.domain.adapt.api.SeatPackageApi;
 import com.newzkl.platform.base.biz.finance.domain.pay.service.PaymentDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
 import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigSupplierVO;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.ChannelPurchaseGoodsSeatReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseGoodsSeatReq;
-import com.newzkl.platform.base.biz.finance.model.support.SeatPackageApiVO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.money.Money;
@@ -59,9 +57,6 @@ class GoodsSeatServiceImplTest {
     private AccountPurseDomain accountPurseDomain;
 
     @Mock
-    private SeatPackageApi seatPackageApi;
-
-    @Mock
     private AccountPurseConfigDomain accountPurseConfigDomain;
 
     @Mock
@@ -71,7 +66,7 @@ class GoodsSeatServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        goodsSeatService = new GoodsSeatServiceImpl(accountPurseDomain, seatPackageApi,
+        goodsSeatService = new GoodsSeatServiceImpl(accountPurseDomain,
                 accountPurseConfigDomain, paymentDomain);
     }
 
@@ -109,26 +104,19 @@ class GoodsSeatServiceImplTest {
     }
 
     /**
-     * 套餐购买: 数量/价格取套餐, 订单金额=套餐总价
+     * 套餐购买入口本期关闭: 通用套餐下单支付由后续变更接入
      */
     @Test
-    @DisplayName("供应商购买席位: 套餐价格直接作为订单金额")
-    void supplierPurchaseByPackage() {
+    @DisplayName("供应商购买席位: 指定套餐ID时拒绝并提示暂未开放")
+    void supplierPurchaseByPackageShouldBeRejected() {
         SupplierPurchaseGoodsSeatReq req = supplierReq(PaymentEnum.PayType.PURCHASE, 9L, null);
-        SeatPackageApiVO seatPackage = new SeatPackageApiVO();
-        seatPackage.setSeatNum(5);
-        seatPackage.setPackagePrice(Money.of("500"));
-        when(seatPackageApi.seatPackageVO(9L)).thenReturn(seatPackage);
-        when(paymentDomain.saveOrderPayRecord(any(), isNull())).thenReturn("T2");
-        when(paymentDomain.alterPayState("T2", null)).thenReturn(true);
 
-        goodsSeatService.supplierPurchaseGoodsSeat(req);
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> goodsSeatService.supplierPurchaseGoodsSeat(req));
 
-        OrderPayReq payReq = capturePayReq();
-        assertEquals(Money.of("500"), payReq.getOrderAmount());
-        assertEquals(Money.of("500"), payReq.getPayAmount());
-        AccountPurseAlterRecordReq seatAdd = captureAdd();
-        assertEquals(Money.of(5), seatAdd.getAmount());
+        assertTrue(ex.getMessage().contains("暂未开放"));
+        verify(paymentDomain, never()).saveOrderPayRecord(any(), any());
+        verify(accountPurseDomain, never()).addAmount(any());
     }
 
     /**
