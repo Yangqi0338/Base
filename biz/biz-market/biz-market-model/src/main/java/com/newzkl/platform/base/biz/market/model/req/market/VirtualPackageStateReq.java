@@ -1,4 +1,4 @@
-package com.newzkl.platform.base.biz.goods.model.goods.req.virtual;
+package com.newzkl.platform.base.biz.market.model.req.market;
 
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import jakarta.validation.constraints.NotNull;

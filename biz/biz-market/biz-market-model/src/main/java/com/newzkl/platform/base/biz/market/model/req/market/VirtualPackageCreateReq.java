@@ -1,8 +1,8 @@
-package com.newzkl.platform.base.biz.goods.model.goods.req.virtual;
+package com.newzkl.platform.base.biz.market.model.req.market;
 
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.goods.PackageEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.market.PackageEnum;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;

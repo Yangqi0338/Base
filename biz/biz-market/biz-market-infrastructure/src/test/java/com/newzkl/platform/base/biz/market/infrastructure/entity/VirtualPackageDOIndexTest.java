@@ -1,4 +1,4 @@
-package com.newzkl.platform.base.biz.goods.infrastructure.entity;
+package com.newzkl.platform.base.biz.market.infrastructure.entity;
 
 import org.dromara.autotable.annotation.TableIndex;
 import org.dromara.autotable.annotation.TableIndexes;

@@ -1,15 +1,15 @@
-package com.newzkl.platform.base.biz.goods.infrastructure.adapt.repository;
+package com.newzkl.platform.base.biz.market.infrastructure.adapt.repository;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.goods.domain.virtual.repository.VirtualPackageRepository;
-import com.newzkl.platform.base.biz.goods.infrastructure.dao.VirtualPackageDAO;
-import com.newzkl.platform.base.biz.goods.infrastructure.entity.VirtualPackageDO;
-import com.newzkl.platform.base.biz.goods.model.goods.entity.VirtualPackageDTO;
-import com.newzkl.platform.base.biz.goods.model.goods.query.virtual.VirtualPackageQuery;
+import com.newzkl.platform.base.biz.market.domain.adapt.repository.VirtualPackageRepository;
+import com.newzkl.platform.base.biz.market.infrastructure.dao.VirtualPackageDAO;
+import com.newzkl.platform.base.biz.market.infrastructure.entity.VirtualPackageDO;
+import com.newzkl.platform.base.biz.market.model.dto.market.VirtualPackageDTO;
+import com.newzkl.platform.base.biz.market.model.query.market.VirtualPackageQuery;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
-import com.newzkl.platform.base.common.ddd.model.enums.goods.PackageEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.market.PackageEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 

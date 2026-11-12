@@ -1,6 +1,8 @@
 package com.newzkl.platform.base.common.core.mybatis.support;
 
+import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.SharedString;
 import com.baomidou.mybatisplus.core.conditions.segments.MergeSegments;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -11,6 +13,7 @@ import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -70,8 +73,13 @@ public class BaseLambdaUpdateWrapper<T> extends LambdaUpdateWrapper<T> {
         return this;
     }
 
+    public BaseLambdaUpdateWrapper<T> setDecrBy(SFunction<T, ?> column, Money money) {
+        setDecrBy(money.greaterThanZero(), column, money.getCent());
+        return this;
+    }
+
     public BaseLambdaUpdateWrapper<T> setIncrBy(SFunction<T, ?> column, Money money) {
-        super.setIncrBy(money.greaterThanZero(), column, money.getCent());
+        setIncrBy(money.greaterThanZero(), column, money.getCent());
         return this;
     }
 
@@ -82,6 +90,40 @@ public class BaseLambdaUpdateWrapper<T> extends LambdaUpdateWrapper<T> {
 
     public BaseLambdaUpdateWrapper<T> setIncrBy(SFunction<T, ?> column, Number num) {
         super.setIncrBy(num != null, column, num);
+        return this;
+    }
+
+    public BaseLambdaUpdateWrapper<T> setDecrBy(boolean condition, SFunction<T, ?> column, Money money) {
+        setDecrBy(money.greaterThanZero(), column, money.getCent());
+        return this;
+    }
+
+    public BaseLambdaUpdateWrapper<T> setIncrBy(boolean condition, SFunction<T, ?> column, Money money) {
+        setIncrBy(money.greaterThanZero(), column, money.getCent());
+        return this;
+    }
+
+    @Override
+    public BaseLambdaUpdateWrapper<T> setDecrBy(boolean condition, SFunction<T, ?> column, Number val) {
+        super.setDecrBy(condition, column, val);
+        return this;
+    }
+
+    @Override
+    public BaseLambdaUpdateWrapper<T> setIncrBy(boolean condition, SFunction<T, ?> column, Number val) {
+        super.setIncrBy(condition, column, val);
+        return this;
+    }
+
+    public BaseLambdaUpdateWrapper<T> setMinTime(SFunction<T, ?> column) {
+        return setMinTime(column, LocalDateTime.now());
+    }
+
+    public BaseLambdaUpdateWrapper<T> setMinTime(SFunction<T, ?> column, LocalDateTime time) {
+        if (time != null) {
+            String realColumn = columnToString(column);
+            this.setSql(StrUtil.indexedFormat("{0} = IFNULL(LEAST({0}, {1}), {1})", realColumn, DateUtil.formatLocalDateTime(time)));
+        }
         return this;
     }
 
@@ -96,11 +138,5 @@ public class BaseLambdaUpdateWrapper<T> extends LambdaUpdateWrapper<T> {
 
     public BaseLambdaUpdateWrapper<T> setIncrCount(SFunction<T, ?> column) {
         return setIncrBy(column, 1);
-    }
-
-    @Override
-    public BaseLambdaUpdateWrapper<T> setIncrBy(boolean condition, SFunction<T, ?> column, Number val) {
-        super.setIncrBy(condition, column, val);
-        return this;
     }
 }

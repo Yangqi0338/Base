@@ -1,4 +1,4 @@
-package com.newzkl.platform.base.common.ddd.model.enums.goods;
+package com.newzkl.platform.base.common.ddd.model.enums.market;
 
 import com.baomidou.mybatisplus.annotation.EnumValue;
 import com.fasterxml.jackson.annotation.JsonValue;

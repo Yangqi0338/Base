@@ -1,9 +1,9 @@
-package com.newzkl.platform.base.biz.goods.domain.virtual.repository;
+package com.newzkl.platform.base.biz.market.domain.adapt.repository;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.goods.model.goods.entity.VirtualPackageDTO;
-import com.newzkl.platform.base.biz.goods.model.goods.query.virtual.VirtualPackageQuery;
-import com.newzkl.platform.base.common.ddd.model.enums.goods.PackageEnum;
+import com.newzkl.platform.base.biz.market.model.dto.market.VirtualPackageDTO;
+import com.newzkl.platform.base.biz.market.model.query.market.VirtualPackageQuery;
+import com.newzkl.platform.base.common.ddd.model.enums.market.PackageEnum;
 
 import java.util.List;
 

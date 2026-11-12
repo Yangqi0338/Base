@@ -1,10 +1,10 @@
-package com.newzkl.platform.base.biz.goods.model.goods.entity;
+package com.newzkl.platform.base.biz.market.model.dto.market;
 
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.goods.PackageEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.market.PackageEnum;
 import lombok.Data;
 
 import java.util.List;
