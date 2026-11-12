@@ -67,6 +67,36 @@ class AiCreationDomainTest {
         assertNull(record.getWatermarkedVideoUrl());
     }
 
+    @Test
+    void exposesDesignFailureRefundMessage() {
+        AiTaskDTO task = new AiTaskDTO();
+        task.setTaskNo("task-1");
+        task.setBizType(AiEnum.TaskBizType.IMAGE);
+        task.setScene(AiEnum.ModelSceneCode.IMAGE_DESIGN.name());
+        task.setStatus(AiEnum.TaskStatus.FAILED);
+        task.setErrorMsg("模型调用失败，算力已退回");
+        when(repository.getByTaskNo(1L, "task-1")).thenReturn(task);
+
+        AiCreationRecordRes record = domain.result(1L, "task-1");
+
+        assertEquals("模型调用失败，算力已退回", record.getErrorMsg());
+    }
+
+    @Test
+    void keepsGenericFailureMessageForOtherScenes() {
+        AiTaskDTO task = new AiTaskDTO();
+        task.setTaskNo("task-1");
+        task.setBizType(AiEnum.TaskBizType.IMAGE);
+        task.setScene(AiEnum.ModelSceneCode.SCENE.name());
+        task.setStatus(AiEnum.TaskStatus.FAILED);
+        task.setErrorMsg("模型调用失败");
+        when(repository.getByTaskNo(1L, "task-1")).thenReturn(task);
+
+        AiCreationRecordRes record = domain.result(1L, "task-1");
+
+        assertEquals("当前服务繁忙，本次操作未产生费用，请稍后重试", record.getErrorMsg());
+    }
+
     private AiTaskDTO video(AiEnum.TaskStatus status) {
         AiVideoResultDTO result = new AiVideoResultDTO();
         result.setVideoUrl("https://videos.example.com/original.mp4");

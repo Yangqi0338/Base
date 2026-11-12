@@ -10,10 +10,21 @@ import com.newzkl.platform.base.biz.ai.model.image.AiImageMeta;
 public interface AiImageMetaApi {
 
     /**
-     * 查询图片元信息
+     * 查询图片元信息（跟随跳转）
      *
      * @param imageUrl 图片地址
      * @return 图片元信息, 取不到返回 null
      */
-    AiImageMeta query(String imageUrl);
+    default AiImageMeta query(String imageUrl) {
+        return query(imageUrl, true);
+    }
+
+    /**
+     * 查询图片元信息
+     *
+     * @param imageUrl        图片地址
+     * @param followRedirects 是否跟随跳转; 图片设计传 false, 避免跳转到非公网地址
+     * @return 图片元信息, 取不到返回 null
+     */
+    AiImageMeta query(String imageUrl, boolean followRedirects);
 }

@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.ai.domain.adapt.api;
 
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelConfigRes;
+import com.newzkl.platform.base.biz.ai.model.model.AiModelDTO;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO;
 
 import java.util.Collection;
@@ -52,4 +53,12 @@ public interface AiModelConfigApi {
      * @return 场景配置
      */
     AiModelSceneDTO requireImageScene(Long modelId, String sceneCode);
+
+    /**
+     * 取运行中的生图模型主体
+     *
+     * @param modelId 模型 ID
+     * @return 模型主体(含模型编码与供应商代码)
+     */
+    AiModelDTO requireImageModel(Long modelId);
 }

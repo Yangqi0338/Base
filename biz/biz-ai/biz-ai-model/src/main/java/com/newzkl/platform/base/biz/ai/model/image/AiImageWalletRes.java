@@ -7,7 +7,7 @@ import lombok.NoArgsConstructor;
 /**
  * AI 做图钱包概览
  *
- * <p>算力余额 + 各场景单张算力售价; 场景图、白底图、商品主图套图、商品详情页套图各一档</p>
+ * <p>算力余额 + 各场景单张算力售价; 场景图、白底图、商品主图套图、商品详情页套图、图片设计各一档</p>
  */
 @Data
 @NoArgsConstructor
@@ -38,4 +38,9 @@ public class AiImageWalletRes {
      * 商品详情页套图单张售价(算力)
      */
     private Long detailPageSetUnitPrice;
+
+    /**
+     * 图片设计单张售价(算力)
+     */
+    private Long imageDesignUnitPrice;
 }

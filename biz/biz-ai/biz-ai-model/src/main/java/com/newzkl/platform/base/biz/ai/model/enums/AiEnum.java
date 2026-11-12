@@ -174,6 +174,8 @@ public class AiEnum {
         MAIN_IMAGE_SET("商品主图套图", ModelType.IMAGE),
         /** 商品详情页套图: 五屏商详长图 */
         DETAIL_PAGE_SET("商品详情页套图", ModelType.IMAGE),
+        /** 图片设计: 按文字描述与可选参考图生成单张图片 */
+        IMAGE_DESIGN("图片设计", ModelType.IMAGE),
         /** 图生视频: 商品图生成视频物料 */
         VIDEO_GENERATE("图生视频", ModelType.VIDEO);
 
@@ -376,6 +378,8 @@ public class AiEnum {
         MAIN_IMAGE_SET,
         /** 商品详情页套图 */
         DETAIL_PAGE_SET,
+        /** 图片设计 */
+        IMAGE_DESIGN,
         /** 图生视频: 720P */
         VIDEO_720P,
         /** 图生视频: 1080P */

@@ -104,6 +104,7 @@ public final class AiModelSceneCapability {
             AiEnum.ModelSceneCode.WHITE_BG, Set.of("1:1", "3:4", "4:3", "9:16", "16:9"),
             AiEnum.ModelSceneCode.SCENE, Set.of("1:1", "3:4", "4:3", "9:16", "16:9"),
             AiEnum.ModelSceneCode.MAIN_IMAGE_SET, Set.of("1:1", "3:4"),
+            AiEnum.ModelSceneCode.IMAGE_DESIGN, Set.of("1:1"),
             AiEnum.ModelSceneCode.VIDEO_GENERATE, Set.of("16:9", "4:3", "1:1", "3:4", "9:16"));
 
     /**
@@ -116,6 +117,13 @@ public final class AiModelSceneCapability {
             "4:3", new int[]{2000, 1500},
             "9:16", new int[]{900, 1600},
             "16:9", new int[]{1600, 900});
+
+    /**
+     * 图片设计的比例到输出像素
+     * @ext 千问图片接口按宽高传参, 本期仅开放 1:1
+     */
+    private static final Map<String, int[]> DESIGN_RATIO_PIXELS = Map.of(
+            "1:1", new int[]{1024, 1024});
 
     /**
      * 主图套图的比例到输出像素
@@ -141,6 +149,7 @@ public final class AiModelSceneCapability {
             AiEnum.ModelSceneCode.SCENE, 1,
             AiEnum.ModelSceneCode.MAIN_IMAGE_SET, 5,
             AiEnum.ModelSceneCode.DETAIL_PAGE_SET, 1,
+            AiEnum.ModelSceneCode.IMAGE_DESIGN, 1,
             AiEnum.ModelSceneCode.VIDEO_GENERATE, 1);
 
     /**
@@ -152,6 +161,7 @@ public final class AiModelSceneCapability {
             AiEnum.ModelSceneCode.SCENE, 1000,
             AiEnum.ModelSceneCode.MAIN_IMAGE_SET, 1000,
             AiEnum.ModelSceneCode.DETAIL_PAGE_SET, 2500,
+            AiEnum.ModelSceneCode.IMAGE_DESIGN, 1000,
             AiEnum.ModelSceneCode.VIDEO_GENERATE, 3000);
 
     /**
@@ -162,7 +172,8 @@ public final class AiModelSceneCapability {
             AiEnum.ModelSceneCode.WHITE_BG, 1,
             AiEnum.ModelSceneCode.SCENE, 5,
             AiEnum.ModelSceneCode.MAIN_IMAGE_SET, 5,
-            AiEnum.ModelSceneCode.DETAIL_PAGE_SET, 5);
+            AiEnum.ModelSceneCode.DETAIL_PAGE_SET, 5,
+            AiEnum.ModelSceneCode.IMAGE_DESIGN, 1);
 
     private AiModelSceneCapability() {
     }
@@ -231,6 +242,7 @@ public final class AiModelSceneCapability {
         return switch (scene) {
             case WHITE_BG, SCENE -> PHOTO_RATIO_PIXELS.get(ratio);
             case MAIN_IMAGE_SET -> SUIT_RATIO_PIXELS.get(ratio);
+            case IMAGE_DESIGN -> DESIGN_RATIO_PIXELS.get(ratio);
             case DETAIL_PAGE_SET, VIDEO_GENERATE -> null;
         };
     }

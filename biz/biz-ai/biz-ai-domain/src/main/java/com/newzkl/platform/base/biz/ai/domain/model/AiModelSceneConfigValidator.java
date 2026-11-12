@@ -108,6 +108,7 @@ public final class AiModelSceneConfigValidator {
             case SCENE -> checkSceneImage(code, scene);
             case MAIN_IMAGE_SET -> checkFixedOutputCount(code, scene, AiModelSceneCapability.MAIN_IMAGE_SET_OUTPUT_COUNT);
             case DETAIL_PAGE_SET -> checkFixedOutputCount(code, scene, AiModelSceneCapability.DETAIL_PAGE_SET_OUTPUT_COUNT);
+            case IMAGE_DESIGN -> checkImageDesign(code, scene);
             default -> {
             }
         }
@@ -128,6 +129,12 @@ public final class AiModelSceneConfigValidator {
                 AiModelSceneCapability.outputCountMax(code));
         checkLowerLimit(code, "出图数量上限", scene.getOutputCountLimit(), 1);
         checkOutputCountMin(code, scene);
+        checkRatioRequired(code, scene);
+    }
+
+    // 图片设计: 单次固定产出 1 张, 须配置出图比例; 文本长度与输入图数量走通用上限
+    private static void checkImageDesign(AiEnum.ModelSceneCode code, AiModelSceneSaveReq scene) {
+        checkFixedOutputCount(code, scene, 1);
         checkRatioRequired(code, scene);
     }
 

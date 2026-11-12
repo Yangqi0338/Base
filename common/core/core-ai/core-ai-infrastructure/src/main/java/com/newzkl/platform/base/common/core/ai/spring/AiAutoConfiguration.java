@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.common.core.ai.spring;
 
+import com.newzkl.platform.base.common.core.ai.config.AiProperties;
 import com.newzkl.platform.base.common.core.ai.config.QdrantProperties;
 import com.newzkl.platform.base.common.core.ai.gateway.AiChatGateway;
 import com.newzkl.platform.base.common.core.ai.gateway.AiEmbeddingGateway;
@@ -19,7 +20,11 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.web.client.RestClient;
 
+import java.time.Duration;
 import java.util.Map;
 
 /**
@@ -29,7 +34,7 @@ import java.util.Map;
  */
 @Slf4j
 @Configuration
-@EnableConfigurationProperties(QdrantProperties.class)
+@EnableConfigurationProperties({QdrantProperties.class, AiProperties.Image.class})
 public class AiAutoConfiguration {
 
     // ==================== Chat（Kimi，OpenAI 兼容端点）====================
@@ -108,12 +113,26 @@ public class AiAutoConfiguration {
         return new SpringAiEmbeddingGateway(textModel, imageModel);
     }
 
-    // ==================== Image（占位，走蜂鸟 AI）====================
+    // ==================== Image（千问，OpenAI 兼容图片端点）====================
 
     @Bean
     @ConditionalOnMissingBean
     public AiImageGateway aiImageGateway() {
-        return new NoopImageGateway();
+        String baseUrl = AiProperties.Image.baseUrl;
+        String apiKey = AiProperties.Image.apiKey;
+        String model = AiProperties.Image.model;
+        String size = AiProperties.Image.size;
+        int timeoutSeconds = AiProperties.Image.timeoutSeconds;
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(Duration.ofSeconds(10));
+        factory.setReadTimeout(Duration.ofSeconds(timeoutSeconds));
+        RestClient restClient = RestClient.builder()
+                .baseUrl(baseUrl)
+                .requestFactory(factory)
+                .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + (apiKey == null ? "" : apiKey))
+                .build();
+        log.info("AiImageGateway 装配：model={}, baseUrl={}, timeout={}s", model, baseUrl, timeoutSeconds);
+        return new QwenImageGateway(restClient, model, size);
     }
 
     // ==================== 向量存储（Qdrant，spu_posts→多模态模型，user_think_posts→文本模型）====================

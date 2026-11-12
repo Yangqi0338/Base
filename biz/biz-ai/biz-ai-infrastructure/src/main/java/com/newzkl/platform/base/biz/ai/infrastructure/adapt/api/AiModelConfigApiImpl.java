@@ -58,6 +58,15 @@ public class AiModelConfigApiImpl implements AiModelConfigApi {
     }
 
     @Override
+    public AiModelDTO requireImageModel(Long modelId) {
+        AiModelDTO model = repository.findById(modelId).orElse(null);
+        ThrowsException.isNull(model, BaseErrorCode.PARAM, "模型不存在");
+        ThrowsException.isTrue(model.getModelType() != AiEnum.ModelType.IMAGE, BaseErrorCode.PARAM.getCode(), "模型不是生图模型");
+        ThrowsException.isTrue(model.getStatus() != AiEnum.ModelStatus.RUNNING, BaseErrorCode.PARAM.getCode(), "模型未运行");
+        return model;
+    }
+
+    @Override
     public Map<Long, String> modelNames(List<Long> ids) {
         if (ids == null || ids.isEmpty()) {
             return Map.of();

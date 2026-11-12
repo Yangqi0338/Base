@@ -44,6 +44,16 @@ class AiImagePricingRuleTest {
     }
 
     @Test
+    @DisplayName("图片设计: 映射 IMAGE_DESIGN 档且固定 1 张")
+    void priceCode_shouldMapImageDesign() {
+        AiImageDrawCommand command = new AiImageDrawCommand(1L, AiEnum.ModelSceneCode.IMAGE_DESIGN,
+                List.of(), "设计一张海报", 1, "1:1", null, null, null);
+
+        assertEquals(AiEnum.MediaPriceCode.IMAGE_DESIGN, AiImagePricingRule.priceCode(command));
+        assertEquals(1, AiImagePricingRule.quantity(command));
+    }
+
+    @Test
     @DisplayName("倍乘溢出: 显式抛算术异常")
     void times_shouldFailOnOverflow() {
         AiImagePrice unit = new AiImagePrice(Long.MAX_VALUE, 1L);

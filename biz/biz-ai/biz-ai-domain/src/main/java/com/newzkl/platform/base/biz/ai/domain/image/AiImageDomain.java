@@ -19,6 +19,7 @@ import com.newzkl.platform.base.biz.ai.domain.pricing.AiMediaPriceDomain;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawCommand;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawRequest;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawResult;
+import com.newzkl.platform.base.biz.ai.model.image.AiImageDesignResult;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageGenerateRes;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageMeta;
 import com.newzkl.platform.base.biz.ai.model.image.AiImagePrice;
@@ -26,10 +27,12 @@ import com.newzkl.platform.base.biz.ai.model.image.AiImageSubmitResult;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageWalletRes;
 import com.newzkl.platform.base.biz.ai.model.event.AiGenerateEvent;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelConfigRes;
+import com.newzkl.platform.base.biz.ai.model.model.AiModelDTO;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneCapability;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO;
 import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceDTO;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskDTO;
+import com.newzkl.platform.base.common.core.ai.gateway.AiImageGateway;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
@@ -106,6 +109,21 @@ public class AiImageDomain {
     private static final int SUMMARY_MAX_LENGTH = 200;
 
     /**
+     * 图片设计支持的供应商代码
+     */
+    private static final String SUPPORTED_DESIGN_PROVIDER = "qwen";
+
+    /**
+     * 图片设计转存中提示
+     */
+    private static final String MESSAGE_DESIGN_STORING = "图片已生成，正在转存，请稍后在创作记录查看";
+
+    /**
+     * 图片设计替代文本长度上限
+     */
+    private static final int DESIGN_ALT_MAX_LENGTH = 100;
+
+    /**
      * KB → 字节换算
      */
     private static final long BYTES_PER_KB = 1024L;
@@ -121,6 +139,7 @@ public class AiImageDomain {
     private final AiMediaPriceDomain mediaPriceDomain;
     private final AiImageMetaApi imageMetaApi;
     private final AiGenerateEventApi eventApi;
+    private final AiImageGateway imageGateway;
 
     /**
      * 查做图钱包概览
@@ -133,7 +152,8 @@ public class AiImageDomain {
                 unitPrice(AiEnum.MediaPriceCode.SCENE),
                 unitPrice(AiEnum.MediaPriceCode.WHITE_BG),
                 unitPrice(AiEnum.MediaPriceCode.MAIN_IMAGE_SET),
-                unitPrice(AiEnum.MediaPriceCode.DETAIL_PAGE_SET));
+                unitPrice(AiEnum.MediaPriceCode.DETAIL_PAGE_SET),
+                unitPrice(AiEnum.MediaPriceCode.IMAGE_DESIGN));
     }
 
     /**
@@ -228,6 +248,199 @@ public class AiImageDomain {
     }
 
     /**
+     * 图片设计同步生图
+     *
+     * <p>复用既有任务、取价、预扣、调用日志与平台存储转存; 供应商明确拒绝返还算力,
+     * 超时/结果未知不返还; 转存失败保持转存中, 由既有轮询继续</p>
+     *
+     * @param accountId 账号 ID
+     * @param req       绘制请求
+     * @return 生图结果
+     */
+    public AiImageDesignResult drawDesign(Long accountId, AiImageDrawRequest req) {
+        AiTaskDTO exist = taskRepository.getByIdempotentKey(BIZ_TYPE, accountId, req.getIdempotentKey());
+        if (exist != null) {
+            return idempotentDesignResult(accountId, req, exist);
+        }
+
+        AiModelDTO model = modelConfigApi.requireImageModel(req.getModelId());
+        ThrowsException.isFalse(SUPPORTED_DESIGN_PROVIDER.equalsIgnoreCase(model.getProviderCode()),
+                BaseErrorCode.PARAM.getCode(), "该模型不支持图片设计");
+
+        PreparedDraw prepared;
+        try {
+            prepared = prepareDraw(accountId, req);
+        } catch (PlatformException | BusinessException e) {
+            recordIntercept(accountId, req, e);
+            throw e;
+        }
+        AiImageDrawCommand command = prepared.command();
+        AiImagePrice quote = prepared.quote();
+
+        String taskNo = String.valueOf(SnowflakeGenerator.getSnowflakeId());
+        AiTaskDTO task = buildTask(accountId, taskNo, req, command, quote);
+        settlement.reserve(task, quote.getRevenue());
+        eventApi.publish(new AiGenerateEvent(BIZ_TYPE, taskNo, accountId, task.getModelId(), task.getScene(),
+                task.getQuantity(), LocalDateTime.now()));
+
+        long startMs = System.currentTimeMillis();
+        AiTaskCallLogContext logContext = attemptContext(command, accountId, taskNo, quote);
+        String providerUrl;
+        try {
+            providerUrl = callDesignGateway(command, model);
+        } catch (BusinessException e) {
+            String message = designFailMessage(e.getMessage(), true);
+            settlement.failAndRefund(task, null, message);
+            recordDesignFinal(logContext, AiEnum.TaskCallLogStatus.FAILED, startMs, message);
+            return failedDesignResult(accountId, taskNo, quote, message);
+        } catch (Exception e) {
+            String message = designFailMessage(e.getMessage(), false);
+            settlement.failWithoutRefund(task, null, message);
+            recordDesignFinal(logContext, AiEnum.TaskCallLogStatus.FAILED, startMs, message);
+            return failedDesignResult(accountId, taskNo, quote, message);
+        }
+
+        if (taskRepository.updateGenerated(taskNo, List.of(providerUrl), null) <= 0) {
+            log.warn("图片设计出图落库未命中 taskNo={}", taskNo);
+        }
+        recordDesignFinal(logContext, AiEnum.TaskCallLogStatus.SUCCESS, startMs, null);
+
+        List<String> storedUrls;
+        try {
+            storedUrls = storageApi.transfer(taskNo, List.of(providerUrl));
+        } catch (Exception e) {
+            log.error("图片设计转存失败 taskNo={}, {}", taskNo, e.getMessage());
+            return new AiImageDesignResult(taskNo, AiEnum.TaskStatus.STORING, null, null, null,
+                    designAlt(command.getUserPrompt()), quote.getRevenue(),
+                    walletApi.computingBalance(accountId), MESSAGE_DESIGN_STORING);
+        }
+        if (storedUrls == null || storedUrls.isEmpty()) {
+            log.error("图片设计转存结果为空 taskNo={}", taskNo);
+            return new AiImageDesignResult(taskNo, AiEnum.TaskStatus.STORING, null, null, null,
+                    designAlt(command.getUserPrompt()), quote.getRevenue(),
+                    walletApi.computingBalance(accountId), MESSAGE_DESIGN_STORING);
+        }
+        if (taskRepository.updateStored(taskNo, storedUrls) <= 0) {
+            log.warn("图片设计转存落库未命中 taskNo={}", taskNo);
+        }
+        String imageUrl = storedUrls.get(0);
+        AiImageMeta meta = designImageMeta(taskNo, imageUrl);
+        return new AiImageDesignResult(taskNo, AiEnum.TaskStatus.SUCCESS, imageUrl,
+                meta == null ? null : meta.getWidth(), meta == null ? null : meta.getHeight(),
+                designAlt(command.getUserPrompt()), quote.getRevenue(),
+                walletApi.computingBalance(accountId), null);
+    }
+
+    /**
+     * 调用图片设计网关
+     *
+     * @param command 绘制指令
+     * @param model   模型配置
+     * @return 供应商图片 URL
+     */
+    private String callDesignGateway(AiImageDrawCommand command, AiModelDTO model) {
+        int[] pixels = AiModelSceneCapability.ratioPixels(command.getScene(), command.getRatio());
+        String size = pixels == null ? null : pixels[0] + "x" + pixels[1];
+        List<String> imageUrls = command.getImageUrls();
+        if (imageUrls == null || imageUrls.isEmpty()) {
+            return imageGateway.generate(command.getUserPrompt(), model.getModelCode(), size);
+        }
+        return imageGateway.edit(command.getUserPrompt(), imageUrls.get(0), model.getModelCode(), size);
+    }
+
+    /**
+     * 幂等命中的结果
+     *
+     * @param accountId 账号 ID
+     * @param req       绘制请求
+     * @param task      既有任务
+     * @return 生图结果
+     */
+    private AiImageDesignResult idempotentDesignResult(Long accountId, AiImageDrawRequest req, AiTaskDTO task) {
+        if (task.getStatus() == AiEnum.TaskStatus.SUCCESS
+                && task.getOssUrls() != null && !task.getOssUrls().isEmpty()) {
+            String imageUrl = task.getOssUrls().get(0);
+            AiImageMeta meta = designImageMeta(task.getTaskNo(), imageUrl);
+            return new AiImageDesignResult(task.getTaskNo(), task.getStatus(), imageUrl,
+                    meta == null ? null : meta.getWidth(), meta == null ? null : meta.getHeight(),
+                    designAlt(req.getUserPrompt()), task.getCost(),
+                    walletApi.computingBalance(accountId), null);
+        }
+        return new AiImageDesignResult(task.getTaskNo(), task.getStatus(), null, null, null,
+                null, task.getCost(), walletApi.computingBalance(accountId), "请勿重复提交");
+    }
+
+    /**
+     * 读取平台存储图片元信息
+     *
+     * @param taskNo   任务号
+     * @param imageUrl 平台图片地址
+     * @return 元信息, 读取失败返回 null
+     */
+    private AiImageMeta designImageMeta(String taskNo, String imageUrl) {
+        try {
+            return imageMetaApi.query(imageUrl, false);
+        } catch (Exception e) {
+            log.warn("图片设计元信息读取失败 taskNo={}, {}", taskNo, e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * 图片设计替代文本
+     *
+     * @param prompt 用户描述
+     * @return 截断后的替代文本
+     */
+    private static String designAlt(String prompt) {
+        return StrUtil.maxLength(prompt, DESIGN_ALT_MAX_LENGTH);
+    }
+
+    /**
+     * 图片设计失败结果
+     *
+     * @param accountId 账号 ID
+     * @param taskNo    任务号
+     * @param quote     定价快照
+     * @param message   失败提示
+     * @return 失败结果
+     */
+    private AiImageDesignResult failedDesignResult(Long accountId, String taskNo, AiImagePrice quote,
+                                                   String message) {
+        return new AiImageDesignResult(taskNo, AiEnum.TaskStatus.FAILED, null, null, null,
+                null, quote.getRevenue(), walletApi.computingBalance(accountId), message);
+    }
+
+    /**
+     * 图片设计终态日志（落库失败不影响主流程）
+     *
+     * @param context  日志上下文
+     * @param status   日志状态
+     * @param startMs  请求开始时间
+     * @param errorMsg 失败原因
+     */
+    private void recordDesignFinal(AiTaskCallLogContext context, AiEnum.TaskCallLogStatus status,
+                                   long startMs, String errorMsg) {
+        try {
+            callLogDomain.recordFinal(context, status, 1, System.currentTimeMillis() - startMs, errorMsg);
+        } catch (Exception e) {
+            log.warn("图片设计调用日志落库失败 taskNo={}, {}", context.getTaskNo(), e.getMessage());
+        }
+    }
+
+    /**
+     * 图片设计失败提示
+     *
+     * @param detail   原始提示
+     * @param refunded 是否已返还算力
+     * @return 带返还口径的提示
+     */
+    private static String designFailMessage(String detail, boolean refunded) {
+        String message = StrUtil.blankToDefault(detail, "图片生成失败");
+        return message + (refunded ? "，算力已退回" : "，算力未退回");
+    }
+
+    /**
      * 装配绘制指令并完成场景校验、取价与余额校验
      *
      * @param accountId 账号 ID
@@ -240,6 +453,9 @@ public class AiImageDomain {
         AiImageSceneStrategy strategy = strategyFactory.get(req.getScene());
         AiImageDrawCommand command = applySceneDefaults(strategy.build(req), sceneConfig);
         validateSceneConfig(command, sceneConfig);
+        if (command.getScene() == AiEnum.ModelSceneCode.IMAGE_DESIGN) {
+            validateImageUrls(command.getImageUrls());
+        }
         validateImageMeta(command, sceneConfig);
         AiImagePrice quote = quote(command);
         ThrowsException.isFalse(quote.positive(), BaseErrorCode.PARAM.getCode(), "生图单价未配置或出图张数为0");
@@ -302,6 +518,20 @@ public class AiImageDomain {
     }
 
     /**
+     * 校验参考图地址为公网可访问形态
+     *
+     * @param imageUrls 参考图地址列表
+     */
+    private static void validateImageUrls(List<String> imageUrls) {
+        if (imageUrls == null || imageUrls.isEmpty()) {
+            return;
+        }
+        for (String imageUrl : imageUrls) {
+            AiImageUrlValidator.validate(imageUrl);
+        }
+    }
+
+    /**
      * 校验输入图元信息(大小/格式/分辨率)是否在场景能力范围内
      *
      * <p>经图片地址取元信息, 取不到即拒绝, 避免绕过大小/格式/分辨率校验</p>
@@ -327,8 +557,9 @@ public class AiImageDomain {
         int ratioMax = config.getInputImageRatioMax() == null
                 ? AiModelSceneCapability.IMAGE_RATIO_MAX : config.getInputImageRatioMax();
         List<String> formats = config.getSupportedFormats();
+        boolean followRedirects = command.getScene() != AiEnum.ModelSceneCode.IMAGE_DESIGN;
         for (String imageUrl : imageUrls) {
-            AiImageMeta meta = imageMetaApi.query(imageUrl);
+            AiImageMeta meta = imageMetaApi.query(imageUrl, followRedirects);
             if (meta == null) {
                 log.warn("输入图元信息取不到, 拒绝生成 url={}", imageUrl);
                 ThrowsException.exception(BaseErrorCode.PARAM.getCode(), "输入图元信息读取失败, 请检查图片地址");
@@ -392,7 +623,7 @@ public class AiImageDomain {
      */
     private static String descriptionOf(AiImageDrawCommand command) {
         return switch (command.getScene()) {
-            case SCENE, DETAIL_PAGE_SET -> command.getUserPrompt();
+            case SCENE, DETAIL_PAGE_SET, IMAGE_DESIGN -> command.getUserPrompt();
             case MAIN_IMAGE_SET -> command.getUserInput();
             case WHITE_BG -> command.getBackground() == null ? null : command.getBackground().getPrompt();
             case VIDEO_GENERATE -> throw new IllegalStateException("生图链路不支持视频场景");

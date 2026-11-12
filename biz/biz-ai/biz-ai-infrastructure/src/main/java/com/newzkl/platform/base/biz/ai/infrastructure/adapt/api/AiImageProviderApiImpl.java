@@ -84,6 +84,7 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
                     ossUrls, command.getRatio(), command.getUserInput());
             case DETAIL_PAGE_SET -> productimgImageClient.submitDetailPageSet(
                     ossUrls.get(0), command.getUserPrompt());
+            case IMAGE_DESIGN -> throw new IllegalStateException("图片设计不支持异步供应商通道");
             case VIDEO_GENERATE -> throw new IllegalStateException("生图通道不支持视频场景");
         };
         return new AiImageSubmitResult(genId, null);
@@ -185,6 +186,7 @@ public class AiImageProviderApiImpl implements AiImageProviderApi {
             case SCENE -> data.getImgs() == null ? List.of() : data.getImgs();
             case MAIN_IMAGE_SET -> data.getOutputImages() == null ? List.of() : data.getOutputImages();
             case DETAIL_PAGE_SET -> detailPageUrls(data);
+            case IMAGE_DESIGN -> throw new IllegalStateException("图片设计不支持异步供应商通道");
             case VIDEO_GENERATE -> throw new IllegalStateException("生图通道不支持视频场景");
         };
     }

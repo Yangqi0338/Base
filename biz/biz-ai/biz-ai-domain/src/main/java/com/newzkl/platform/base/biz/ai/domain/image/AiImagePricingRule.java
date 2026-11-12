@@ -19,7 +19,7 @@ public final class AiImagePricingRule {
     /**
      * 按场景与参数解析价格档位
      *
-     * <p>场景图、白底图、商品主图套图与商品详情页套图各一档</p>
+     * <p>场景图、白底图、商品主图套图、商品详情页套图与图片设计各一档</p>
      *
      * @param command 绘制指令
      * @return 价格档位编码
@@ -30,6 +30,7 @@ public final class AiImagePricingRule {
             case WHITE_BG -> AiEnum.MediaPriceCode.WHITE_BG;
             case MAIN_IMAGE_SET -> AiEnum.MediaPriceCode.MAIN_IMAGE_SET;
             case DETAIL_PAGE_SET -> AiEnum.MediaPriceCode.DETAIL_PAGE_SET;
+            case IMAGE_DESIGN -> AiEnum.MediaPriceCode.IMAGE_DESIGN;
             case VIDEO_GENERATE -> throw new IllegalStateException("生图链路不支持视频场景");
         };
     }

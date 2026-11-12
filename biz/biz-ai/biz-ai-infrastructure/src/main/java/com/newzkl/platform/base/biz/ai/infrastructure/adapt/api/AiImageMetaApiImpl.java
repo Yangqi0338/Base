@@ -34,15 +34,15 @@ public class AiImageMetaApiImpl implements AiImageMetaApi {
     private static final int TIMEOUT_MILLIS = 5_000;
 
     @Override
-    public AiImageMeta query(String imageUrl) {
+    public AiImageMeta query(String imageUrl, boolean followRedirects) {
         if (StrUtil.isBlank(imageUrl)) {
             return null;
         }
-        AiImageMeta byImageInfo = queryByImageInfo(imageUrl);
+        AiImageMeta byImageInfo = queryByImageInfo(imageUrl, followRedirects);
         if (byImageInfo != null) {
             return byImageInfo;
         }
-        return queryByHead(imageUrl);
+        return queryByHead(imageUrl, followRedirects);
     }
 
     /**
@@ -51,9 +51,10 @@ public class AiImageMetaApiImpl implements AiImageMetaApi {
      * @param imageUrl 图片地址
      * @return 元信息, 不可用时返回 null
      */
-    private AiImageMeta queryByImageInfo(String imageUrl) {
+    private AiImageMeta queryByImageInfo(String imageUrl, boolean followRedirects) {
         String url = StrUtil.contains(imageUrl, '?') ? imageUrl + "&" + IMAGE_INFO : imageUrl + "?" + IMAGE_INFO;
-        try (HttpResponse response = HttpRequest.get(url).timeout(TIMEOUT_MILLIS).execute()) {
+        try (HttpResponse response = HttpRequest.get(url).timeout(TIMEOUT_MILLIS)
+                .setFollowRedirects(followRedirects).execute()) {
             if (response.getStatus() != 200) {
                 return null;
             }
@@ -81,8 +82,9 @@ public class AiImageMetaApiImpl implements AiImageMetaApi {
      * @param imageUrl 图片地址
      * @return 仅含大小的元信息, 取不到返回 null
      */
-    private AiImageMeta queryByHead(String imageUrl) {
-        try (HttpResponse response = HttpRequest.head(imageUrl).timeout(TIMEOUT_MILLIS).execute()) {
+    private AiImageMeta queryByHead(String imageUrl, boolean followRedirects) {
+        try (HttpResponse response = HttpRequest.head(imageUrl).timeout(TIMEOUT_MILLIS)
+                .setFollowRedirects(followRedirects).execute()) {
             long contentLength = response.contentLength();
             if (contentLength <= 0) {
                 return null;

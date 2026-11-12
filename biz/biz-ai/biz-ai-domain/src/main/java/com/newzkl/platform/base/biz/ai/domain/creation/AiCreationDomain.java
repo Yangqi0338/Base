@@ -170,11 +170,25 @@ public class AiCreationDomain {
         if (video) {
             fillVideo(task, res);
         }
-        res.setErrorMsg(task.getStatus() == AiEnum.TaskStatus.FAILED ? "当前服务繁忙，本次操作未产生费用，请稍后重试" : null);
+        res.setErrorMsg(task.getStatus() == AiEnum.TaskStatus.FAILED ? failMessageOf(task) : null);
         res.setCost(task.getCost());
         res.setMaterialUploaded(uploadedTaskNos.contains(task.getTaskNo()));
         res.setCreateTime(task.getCreateTime());
         return res;
+    }
+
+    /**
+     * 失败提示（图片设计按实际返还口径返回，其余场景沿用统一文案）
+     *
+     * @param task 任务
+     * @return 失败提示
+     */
+    private static String failMessageOf(AiTaskDTO task) {
+        if (AiEnum.ModelSceneCode.IMAGE_DESIGN.name().equals(task.getScene())
+                && StrUtil.isNotBlank(task.getErrorMsg())) {
+            return task.getErrorMsg();
+        }
+        return "当前服务繁忙，本次操作未产生费用，请稍后重试";
     }
 
     /**

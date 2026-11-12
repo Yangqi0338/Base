@@ -13,7 +13,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * AI SSE 流式发射器（平台封装，继承 SseEmitter）
@@ -28,6 +31,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * data: {"type":"thinking","content":"思考片段"}    ← 思考内容增量（仅行业分析报告链路）
  * data: {"type":"markdown","content":"完整markdown"} ← 完整结果
  * data: {"type":"products","products":[{...}]}      ← 结构化商品卡片（选品检索轮）
+ * data: {"type":"image","url":"...","width":1024,"height":1024,"alt":"..."} ← 图片设计结果
  * data: {"type":"error","message":"错误描述"}        ← 错误
  * data: {"type":"done"}                              ← 结束
  * </pre>
@@ -44,6 +48,7 @@ public class AiSseEmitter extends SseEmitter {
     private final StringBuilder buffer = new StringBuilder();
     private final AtomicBoolean done = new AtomicBoolean();
     private final Disposable.Swap subscription = Disposables.swap();
+    private final AtomicReference<ScheduledExecutorService> heartbeat = new AtomicReference<>();
 
     public AiSseEmitter() {
         this(DEFAULT_TIMEOUT);
@@ -122,6 +127,54 @@ public class AiSseEmitter extends SseEmitter {
     }
 
     /**
+     * 发送图片结果（图片地址由业务层转存后的平台地址）
+     *
+     * @param url    平台图片地址
+     * @param width  图片宽度，未知为空
+     * @param height 图片高度，未知为空
+     * @param alt    替代文本
+     */
+    public AiSseEmitter sendImage(String url, Integer width, Integer height, String alt) throws IOException {
+        if (done.get() || url == null || url.isEmpty()) return this;
+        sendEvent(new ImageEvent(url, width, height, alt));
+        return this;
+    }
+
+    /**
+     * 启动心跳（等待生图期间保持连接）
+     *
+     * @param intervalMs 心跳间隔（毫秒），小于等于 0 时不启动
+     */
+    public AiSseEmitter startHeartbeat(long intervalMs) {
+        if (intervalMs <= 0 || done.get()) {
+            return this;
+        }
+        ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(runnable -> {
+            Thread thread = new Thread(runnable, "ai-sse-heartbeat");
+            thread.setDaemon(true);
+            return thread;
+        });
+        if (!heartbeat.compareAndSet(null, scheduler)) {
+            scheduler.shutdownNow();
+            return this;
+        }
+        scheduler.scheduleAtFixedRate(() -> {
+            if (done.get()) {
+                stopHeartbeat();
+                return;
+            }
+            try {
+                sendHeartbeat();
+            } catch (Exception e) {
+                log.debug("AI SSE 心跳发送失败，连接可能已断开");
+                stopHeartbeat();
+                doComplete();
+            }
+        }, intervalMs, intervalMs, TimeUnit.MILLISECONDS);
+        return this;
+    }
+
+    /**
      * 发送错误
      */
     public AiSseEmitter sendError(String message) throws IOException {
@@ -161,14 +214,31 @@ public class AiSseEmitter extends SseEmitter {
 
     // ==================== 内部 ====================
 
-    private void sendEvent(Object event) throws IOException {
+    protected void sendEvent(Object event) throws IOException {
         String json = JSONUtil.toJsonStr(event);
         super.send(SseEmitter.event().data(json));
     }
 
+    /**
+     * 发送心跳注释帧
+     *
+     * <p>注释帧不携带 data, 不改变既有事件类型语义</p>
+     */
+    protected void sendHeartbeat() throws IOException {
+        super.send(SseEmitter.event().comment("ping"));
+    }
+
     private void doComplete() {
         if (done.compareAndSet(false, true)) {
+            stopHeartbeat();
             closeSubscription();
+        }
+    }
+
+    private void stopHeartbeat() {
+        ScheduledExecutorService scheduler = heartbeat.getAndSet(null);
+        if (scheduler != null) {
+            scheduler.shutdownNow();
         }
     }
 
@@ -176,6 +246,7 @@ public class AiSseEmitter extends SseEmitter {
         try {
             subscription.dispose();
         } finally {
+            stopHeartbeat();
             super.complete();
         }
     }
@@ -245,6 +316,22 @@ public class AiSseEmitter extends SseEmitter {
 
         public ProductsEvent(List<Map<String, Object>> products) {
             this("products", products);
+        }
+    }
+
+    /** 图片结果
+     */
+    @Getter
+    @RequiredArgsConstructor
+    public static class ImageEvent {
+        private final String type;
+        private final String url;
+        private final Integer width;
+        private final Integer height;
+        private final String alt;
+
+        public ImageEvent(String url, Integer width, Integer height, String alt) {
+            this("image", url, width, height, alt);
         }
     }
 

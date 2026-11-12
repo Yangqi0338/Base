@@ -146,6 +146,63 @@ public class AiProperties {
     /** SSE 超时（毫秒） */
     private long sseTimeoutMs = 120_000L;
 
+    // ==================== 图片生成网关（千问 OpenAI 兼容端点）====================
+
+    /**
+     * 图片生成网关配置
+     *
+     * <p>字段为静态属性, 由 Spring 绑定后全局只读使用
+     */
+    @ConfigurationProperties(prefix = "platform.ai.image")
+    public static class Image {
+
+        /**
+         * 图片生成 base-url（OpenAI 兼容端点）
+         */
+        public static String baseUrl = "https://dashscope.aliyuncs.com/compatible-mode/v1";
+
+        /**
+         * 图片生成 API Key
+         * @ext 敏感, 放 Nacos; 为空时应用仍可启动, 调用期返回可读错误
+         */
+        public static String apiKey;
+
+        /**
+         * 默认图片模型名
+         */
+        public static String model = "qwen-image-2.1-turbo";
+
+        /**
+         * 默认出图尺寸（宽x高）
+         */
+        public static String size = "1024x1024";
+
+        /**
+         * HTTP 读超时（秒）
+         */
+        public static int timeoutSeconds = 600;
+
+        public void setBaseUrl(String baseUrl) {
+            Image.baseUrl = baseUrl;
+        }
+
+        public void setApiKey(String apiKey) {
+            Image.apiKey = apiKey;
+        }
+
+        public void setModel(String model) {
+            Image.model = model;
+        }
+
+        public void setSize(String size) {
+            Image.size = size;
+        }
+
+        public void setTimeoutSeconds(int timeoutSeconds) {
+            Image.timeoutSeconds = timeoutSeconds;
+        }
+    }
+
     // ==================== 提示词（按身份+模块路由）====================
 
     /**

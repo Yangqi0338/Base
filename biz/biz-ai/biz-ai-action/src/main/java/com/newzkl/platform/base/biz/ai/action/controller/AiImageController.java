@@ -1,10 +1,16 @@
 package com.newzkl.platform.base.biz.ai.action.controller;
 
+import cn.hutool.core.util.StrUtil;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
+import com.newzkl.platform.base.biz.ai.application.image.service.AiImageDesignService;
 import com.newzkl.platform.base.biz.ai.application.image.service.AiImageService;
 import com.newzkl.platform.base.biz.ai.model.image.*;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelConfigRes;
+import com.newzkl.platform.base.common.core.ai.config.AiProperties;
+import com.newzkl.platform.base.common.core.ai.sse.AiSseEmitter;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
@@ -12,11 +18,15 @@ import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+import java.io.IOException;
 import java.util.List;
 
 /**
@@ -27,6 +37,7 @@ import java.util.List;
  *
  * @author Reach
  */
+@Slf4j
 @RestController
 @RequiredArgsConstructor
 @RoleLimit(client = {AccountEnum.Client.SUPPLIER})
@@ -34,6 +45,7 @@ import java.util.List;
 public class AiImageController {
 
     private final AiImageService aiImageService;
+    private final AiImageDesignService aiImageDesignService;
 
     /**
      * 查做图页可用模型与场景配置
@@ -109,6 +121,70 @@ public class AiImageController {
     public PlatformResult<AiImageGenerateRes> generateDetailPage(
             @Valid @RequestBody AiImageDetailPageGenerateReq req) {
         return PlatformResult.success(aiImageService.generateDetailPage(requireAccountId(), req));
+    }
+
+    /**
+     * 图片设计生图（SSE，推理文案 + 图片结果）
+     *
+     * @param req 图片设计请求
+     * @return SSE 流
+     */
+    @PostMapping(value = "/design/generate", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    @ApiPending
+    public SseEmitter designGenerate(@Valid @RequestBody AiImageDesignGenerateReq req) {
+        AiSseEmitter sse = new AiSseEmitter(designTimeoutMs());
+        Long accountId = SecurityUtils.getAccountId();
+        sse.submit(() -> {
+            sse.startHeartbeat(15_000L);
+            try {
+                if (accountId == null) {
+                    sse.sendError("请先登录");
+                    sse.sendDone();
+                    return;
+                }
+                AiImageDesignResult result = aiImageDesignService.design(accountId, req, delta -> {
+                    try {
+                        sse.sendDelta(delta);
+                    } catch (IOException ignored) {
+                    }
+                });
+                if (StrUtil.isNotBlank(result.imageUrl())) {
+                    try {
+                        sse.sendImage(result.imageUrl(), result.width(), result.height(), result.alt());
+                    } catch (IOException ignored) {
+                    }
+                } else if (StrUtil.isNotBlank(result.message())) {
+                    try {
+                        sse.sendError(result.message());
+                    } catch (IOException ignored) {
+                    }
+                }
+                sse.sendDone();
+            } catch (BusinessException | PlatformException e) {
+                try {
+                    sse.sendError(e.getMessage());
+                } catch (IOException ignored) {
+                }
+                sse.sendDone();
+            } catch (Exception e) {
+                log.error("图片设计失败: accountId={}", accountId, e);
+                try {
+                    sse.sendError("图片生成失败，请稍后重试");
+                } catch (IOException ignored) {
+                }
+                sse.sendDone();
+            }
+        });
+        return sse;
+    }
+
+    /**
+     * 图片设计 SSE 超时（文本预算 + 网关超时 + 转存预算 + 缓冲）
+     *
+     * @return 超时毫秒数
+     */
+    private static long designTimeoutMs() {
+        return (AiProperties.Image.timeoutSeconds + 150L) * 1000L;
     }
 
     /**
