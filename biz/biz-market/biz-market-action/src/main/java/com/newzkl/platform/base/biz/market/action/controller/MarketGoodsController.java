@@ -10,6 +10,7 @@ import com.newzkl.platform.base.biz.market.model.req.relation.PlatformQueryMarke
 import com.newzkl.platform.base.biz.market.model.req.relation.SaveGoodsRelationReq;
 import com.newzkl.platform.base.biz.market.model.vo.relation.GoodsRelationListVO;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
+import com.newzkl.platform.base.common.ddd.action.evidence.ChainEvidenceView;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -65,6 +66,7 @@ public class MarketGoodsController {
      * @param req 查询条件
      * @return 选品列表
      */
+    @ChainEvidenceView
     @PostMapping("/channelQuerySelectGoodsList")
     public PlatformResult<Page<GoodsRelationListVO>> channelQuerySelectGoodsList(@RequestBody MarketGoodsQuery req) {
         return PlatformResult.success(goodsRelationDomain.channelQuerySelectGoodsList(req));

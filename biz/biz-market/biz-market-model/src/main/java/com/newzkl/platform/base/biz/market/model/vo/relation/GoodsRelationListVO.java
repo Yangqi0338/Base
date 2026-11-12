@@ -1,6 +1,9 @@
 package com.newzkl.platform.base.biz.market.model.vo.relation;
 
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.annotation.ChainBizNoField;
+import com.newzkl.platform.base.common.ddd.model.enums.blockchain.BlockchainEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import lombok.Data;
 
@@ -20,8 +23,9 @@ public class GoodsRelationListVO {
     private Long id;
 
     /**
-     * 商品id
+     * 商品id (存证业务编号, 商品审核通过存证以 spuId 取号)
      */
+    @ChainBizNoField(bizType = BlockchainEnum.BizType.GOODS_AUDIT, accountType = PurseEnum.User.SUPPLIER)
     private Long goodsId;
 
     /**
