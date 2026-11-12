@@ -23,6 +23,7 @@ import com.newzkl.platform.base.biz.course.model.course.req.CourseDetailReq;
 import com.newzkl.platform.base.biz.course.model.course.req.CourseReq;
 import com.newzkl.platform.base.biz.course.model.course.res.AppCourseRes;
 import com.newzkl.platform.base.biz.course.model.course.res.CourseRes;
+import com.newzkl.platform.base.biz.course.model.lecturer.res.LecturerRes;
 import com.newzkl.platform.base.biz.course.model.purchase.query.UserPurchasedCoursePageReq;
 import com.newzkl.platform.base.biz.course.model.purchase.req.CoursePurchaseReq;
 import com.newzkl.platform.base.biz.course.model.purchase.res.CoursePurchaseCreateRes;
@@ -157,15 +158,49 @@ public class CourseDomainImpl implements CourseDomain {
     @Override
     public AppCourseRes appGetById(Long id) {
         AppCourseRes detail = TransferUtils.transfer(getById(id), AppCourseRes.class);
-        fillIsPay(fillWatchCount(List.of(detail)));
+        fillIsPay(fillWatchCount(fillLecturerInfo(List.of(detail))));
         return detail;
     }
 
     @Override
     public CourseRes appGetByCourseNo(String courseNo) {
         AppCourseRes detail = TransferUtils.transfer(getByCourseNo(courseNo), AppCourseRes.class);
-        fillIsPay(fillWatchCount(List.of(detail)));
+        fillIsPay(fillWatchCount(fillLecturerInfo(List.of(detail))));
         return detail;
+    }
+
+    /**
+     * 回填 C 端课程视图的讲师头像与讲师分类名称
+     *
+     * <p>课程侧讲师身份口径为 CHANNEL, 经 {@code lecturerRepository.detail} 逐个查询后
+     * 内存拼装; 讲师ID为空或讲师缺失(已删)时静默跳过, 不阻断详情查询。</p>
+     *
+     * @param records C 端课程视图列表
+     * @return 回填后的课程视图列表
+     */
+    private List<AppCourseRes> fillLecturerInfo(List<AppCourseRes> records) {
+        List<Long> lecturerIdList = records.stream()
+                .map(CourseRes::getLecturerId)
+                .filter(Objects::nonNull)
+                .distinct().toList();
+        if (lecturerIdList.isEmpty()) {
+            return records;
+        }
+        Map<Long, LecturerRes> lecturerMap = new HashMap<>(lecturerIdList.size());
+        for (Long lecturerId : lecturerIdList) {
+            LecturerRes lecturer = lecturerRepository.detail(lecturerId, AccountEnum.Identity.CHANNEL);
+            if (lecturer != null) {
+                lecturerMap.put(lecturerId, lecturer);
+            }
+        }
+        records.forEach(item -> {
+            LecturerRes lecturer = lecturerMap.get(item.getLecturerId());
+            if (lecturer != null) {
+                item.setLecturerAvatarUrl(lecturer.getAvatarUrl());
+                item.setLecturerCategoryName(lecturer.getLecturerCategoryName());
+            }
+        });
+        return records;
     }
 
     @Override
