@@ -159,7 +159,7 @@ class MaterialDomainEditTest {
     @Test
     void duplicateUrlFailsBeforeRemoteRead() {
         when(repository.findByNo(7L, "M1")).thenReturn(storedVideo());
-        when(repository.existsUrls(7L, List.of("https://cdn/new.mp4")))
+        when(repository.existsUrls(7L, null, List.of("https://cdn/new.mp4")))
                 .thenReturn(List.of("https://cdn/new.mp4"));
         MaterialEditReq req = editRequest();
         req.setUrl("https://cdn/new.mp4");

@@ -2,7 +2,7 @@ package com.newzkl.platform.base.biz.finance.model.purse.req;
 
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.newzkl.platform.base.biz.finance.model.pay.vo.CommitInfoExt;
-import com.newzkl.platform.base.biz.finance.model.purse.vo.PurseExt;
+import com.newzkl.platform.base.biz.finance.model.purse.vo.ThirdPartyPurseExt;
 import jakarta.validation.Valid;
 import lombok.Data;
 
@@ -34,6 +34,6 @@ public class EntUserApplyAccountReq<AccountReq extends EntUserOpenAccountReq, Ca
      */
     @Valid
     @JsonUnwrapped
-    private PurseExt purseExt;
+    private ThirdPartyPurseExt thirdPartyPurseExt;
 
 }

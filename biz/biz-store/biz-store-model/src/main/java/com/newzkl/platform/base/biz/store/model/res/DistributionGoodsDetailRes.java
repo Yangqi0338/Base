@@ -57,7 +57,7 @@ public class DistributionGoodsDetailRes extends BaseRes {
     /**
      * 视频
      */
-    private String video;
+    private List<String> video;
 
     /**
      * 数据类型 0：商品  1：sku

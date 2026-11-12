@@ -1,7 +1,7 @@
 package com.newzkl.platform.base.biz.content.application.material.service.impl;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.content.application.material.config.MaterialProperties;
+import com.newzkl.platform.base.biz.content.domain.config.MaterialProperties;
 import com.newzkl.platform.base.biz.content.application.material.service.MaterialService;
 import com.newzkl.platform.base.biz.content.domain.material.MaterialDomain;
 import com.newzkl.platform.base.biz.content.model.res.MaterialBizRes;

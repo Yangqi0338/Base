@@ -1,17 +1,36 @@
 package com.newzkl.platform.base.biz.goods.domain.adapt.api;
 
 import com.newzkl.platform.base.biz.goods.model.goods.dto.video.MaterialVideoDTO;
+import com.newzkl.platform.base.common.ddd.model.vo.MaterialInfo;
 
 import java.util.List;
 
 /**
  * SPU 短视频关联端口
  *
- * <p>素材与关联表均在 content 域; 商品短视频绑定在素材上传时完成, 本端口只保留读取能力</p>
+ * <p>素材与关联表均在 content 域; 由内容域管理素材复制、复用与关联</p>
  *
  * @author KC
  */
 public interface MaterialVideoApi {
+
+    /**
+     * 解析、复用或创建商品短视频素材
+     *
+     * @param accountId 商品所属账号
+     * @param material 选用的素材 ID 或视频地址
+     * @return 已准备的短视频素材
+     */
+    MaterialVideoDTO prepareSpuVideo(Long accountId, MaterialInfo material);
+
+    /**
+     * 将已准备的素材关联到新建商品
+     *
+     * @param accountId 商品所属账号
+     * @param spuId 新建商品 ID
+     * @param materialIds 已准备的素材 ID 列表
+     */
+    void appendSpuVideoRelations(Long accountId, Long spuId, List<Long> materialIds);
 
     /**
      * 查询 SPU 绑定的短视频

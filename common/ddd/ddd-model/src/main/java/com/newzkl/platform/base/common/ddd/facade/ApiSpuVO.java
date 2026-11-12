@@ -54,7 +54,7 @@ public class ApiSpuVO implements Serializable {
     /**
      * 视频
      */
-    private String video;
+    private List<String> video;
     /**
      * 详情 : 格式为 url字符串, 逗号隔开
      */

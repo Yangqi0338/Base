@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.domain.spu.service;
 
+import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuReq;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.thirdparty.ThirdPartyGoodsSnapshotDTO;
@@ -33,7 +34,7 @@ public interface SpuDomain {
     /**
      * spu创建
      */
-    Long spuCreate(SpuDTO spuDTO);
+    Long spuCreate(SpuReq req);
 
     /**
      * spu删除并新增

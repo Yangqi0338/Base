@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.goods.model.goods.vo.spu;
 
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
@@ -49,7 +50,8 @@ public class SpuVO extends BaseRes implements Serializable {
     /**
      * 视频
      */
-    private String video;
+    @JsonFormat(with = JsonFormat.Feature.ACCEPT_SINGLE_VALUE_AS_ARRAY)
+    private List<String> video;
     /**
      * 详情
      */

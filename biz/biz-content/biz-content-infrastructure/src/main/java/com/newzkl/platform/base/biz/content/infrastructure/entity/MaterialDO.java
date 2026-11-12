@@ -1,6 +1,8 @@
 package com.newzkl.platform.base.biz.content.infrastructure.entity;
 
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.FieldStrategy;
 import com.newzkl.platform.base.common.ddd.model.enums.content.MaterialEnum;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import lombok.Data;
@@ -25,7 +27,7 @@ import org.dromara.autotable.annotation.mysql.MysqlTypeConstant;
 @TableIndexes({
         @TableIndex(name = "material_no", type = IndexTypeEnum.UNIQUE, fields = {"materialNo"}),
         @TableIndex(name = "account_url", type = IndexTypeEnum.UNIQUE,
-                fields = {"accountId", "url", "delFlag"}),
+                fields = {"accountId", "bizTypeKey", "url", "delFlag"}),
         @TableIndex(name = "account_type_id", fields = {"accountId", "mediaType", "delFlag", "id"}),
         @TableIndex(name = "account_biz_id", fields = {"accountId", "bizType", "delFlag", "id"})
 })
@@ -72,6 +74,14 @@ public class MaterialDO extends BaseDO {
     private MaterialEnum.BizType bizType;
 
     /**
+     * 素材去重业务维度
+     * @ext 普通素材的空业务类型归一为 0，避免唯一索引跳过 NULL
+     */
+    @ColumnType("tinyint GENERATED ALWAYS AS (IFNULL(biz_type, 0)) STORED")
+    @TableField(insertStrategy = FieldStrategy.NEVER, updateStrategy = FieldStrategy.NEVER)
+    private Integer bizTypeKey;
+
+    /**
      * 素材展示名
      * @ext 同账号重名时后端自动追加后缀
      */
@@ -80,7 +90,7 @@ public class MaterialDO extends BaseDO {
 
     /**
      * 素材地址
-     * @ext 平台存储的公网地址, 与账号组成唯一索引防重复登记
+     * @ext 同账号同业务类型内唯一，跨业务允许复用媒体地址
      */
     @ColumnNotNull(true)
     @ColumnType(length = 512)

@@ -1,4 +1,4 @@
-package com.newzkl.platform.base.biz.content.application.material.config;
+package com.newzkl.platform.base.biz.content.domain.config;
 
 import com.newzkl.platform.base.biz.content.model.entity.MaterialLimits;
 import lombok.Data;

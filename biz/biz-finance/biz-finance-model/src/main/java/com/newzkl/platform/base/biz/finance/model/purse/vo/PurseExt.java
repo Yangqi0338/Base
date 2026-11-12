@@ -2,37 +2,22 @@ package com.newzkl.platform.base.biz.finance.model.purse.vo;
 
 import lombok.Data;
 
+import java.util.List;
+
 /**
- * 三方账户开户资料扩展
- *
- * <p>与 {@code commit_info}(提交给三方的整份资料) 隔离: 本对象只放影像资料地址,
- * 出入参经 {@code @JsonUnwrapped} 平展为顶层字段, 前端不感知嵌套</p>
+ * 账户扩展
+
  */
 @Data
 public class PurseExt {
 
     /**
-     * 营业执照照片地址
+     * 客户名称
      */
-    private String licensePhotoUrl;
+    private String accountName;
 
     /**
-     * 账号人证件正面照片地址
+     * 过期时间
      */
-    private String accountCertFrontUrl;
-
-    /**
-     * 账号人证件反面照片地址
-     */
-    private String accountCertBackUrl;
-
-    /**
-     * 法人证件正面照片地址(企业开户才有)
-     */
-    private String legalCertFrontUrl;
-
-    /**
-     * 法人证件反面照片地址(企业开户才有)
-     */
-    private String legalCertBackUrl;
+    private List<TermAmountVO> expireTimes;
 }

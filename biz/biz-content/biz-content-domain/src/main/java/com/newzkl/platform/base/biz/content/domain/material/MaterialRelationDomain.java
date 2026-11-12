@@ -35,6 +35,33 @@ public class MaterialRelationDomain {
     private final SpuInfoApi spuInfoApi;
 
     /**
+     * 为商品追加多个短视频关联
+     *
+     * @param accountId 当前账号 ID
+     * @param spuId 商品 ID
+     * @param materialIds 已校验的商品短视频 ID，按展示顺序
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void appendSpuVideoRelations(Long accountId, Long spuId, List<Long> materialIds) {
+        List<SpuSimpleDTO> spuList = spuInfoApi.listByIds(List.of(spuId));
+        if (spuList.size() != 1 || !Objects.equals(accountId, spuList.get(0).getAccountId())) {
+            throw new BusinessException(BaseErrorCode.PARAM, "商品不存在或不属于当前账号");
+        }
+        List<MaterialRelationDTO> existing = relationRepository.listByBiz(MaterialEnum.BizType.SPU_VIDEO, spuId);
+        List<Long> existingIds = existing.stream().map(MaterialRelationDTO::getMaterialId).toList();
+        int sort = existing.stream().map(MaterialRelationDTO::getSort).filter(Objects::nonNull)
+                .mapToInt(Integer::intValue).max().orElse(-1) + 1;
+        List<MaterialRelationDTO> added = new ArrayList<>();
+        for (Long materialId : materialIds.stream().distinct().toList()) {
+            if (!existingIds.contains(materialId)) {
+                added.add(MaterialRelationDTO.builder().materialId(materialId).bizId(spuId)
+                        .type(MaterialEnum.BizType.SPU_VIDEO).sort(sort++).build());
+            }
+        }
+        relationRepository.insertBatch(added);
+    }
+
+    /**
      * 为素材绑定多个 SPU
      *
      * <p>先清空该素材已有商品短视频关联, 再按入参顺序重建</p>

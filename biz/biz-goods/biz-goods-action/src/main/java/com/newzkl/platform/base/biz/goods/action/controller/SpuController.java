@@ -1,5 +1,8 @@
 package com.newzkl.platform.base.biz.goods.action.controller;
 
+import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SkuReq;
+import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuReq;
 import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.action.cmd.SpuCmd;
@@ -18,7 +21,6 @@ import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.model.req.IdCommand;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
-import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
 import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
 import com.newzkl.platform.base.biz.goods.model.goods.query.SpuQuery;
@@ -68,26 +70,19 @@ public class SpuController {
 
     /**
      * 创建商品
-     * @param spuDTO 商品请求
+     * @param req 商品请求
      * @return 商品主键
      */
     @RoleLimit({AccountEnum.Identity.SUPPLIER})
     @PostMapping("spuCreate")
     @FuncPermission("创建商品")
-    public PlatformResult<Long> spuCreate(@Validated @RequestBody SpuDTO spuDTO) {
-        AccountEnum.Identity identity = SecurityUtils.getIdentity();
-        for (SkuDTO skuDTO : spuDTO.getSkuList()) {
+    public PlatformResult<Long> spuCreate(@Validated @RequestBody SpuReq req) {
+        for (SkuReq skuDTO : req.getSkuList()) {
             ThrowsException.isTrue(skuDTO.getSupplyPrice() == null || skuDTO.getSupplyPrice().isNull(), BaseErrorCode.PARAM, "缺少供货价");
-            // 编码由后端生成, 不采信入参
-            skuDTO.setCode(null);
         }
-        spuDTO.setCode(null);
-        // 真实销量为只读统计列, 不接受前端入参
-        spuDTO.setSellNum(null);
-        spuDTO.setChannelType(SpuEnum.ChannelType.SELECTION);
-        spuDTO.setIdentity(identity);
-        spuDTO.setAccountId(SecurityUtils.getAccountId());
-        return PlatformResult.success(spuDomain.spuCreate(spuDTO));
+        req.setIdentity(SecurityUtils.getIdentity());
+        req.setAccountId(SecurityUtils.getAccountId());
+        return PlatformResult.success(spuDomain.spuCreate(req));
     }
 
     /**

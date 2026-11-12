@@ -68,7 +68,7 @@ public class SpuDTO extends BaseDTO {
     /**
      * 视频
      */
-    private String video;
+    private List<String> video;
     /**
      * 详情
      */

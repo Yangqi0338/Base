@@ -81,7 +81,7 @@ public class AccountTripartitePurseVO extends BaseRes {
      * 开户资料影像 (出参经 @JsonUnwrapped 平展为顶层字段)
      */
     @JsonUnwrapped
-    private PurseExt purseExt;
+    private ThirdPartyPurseExt thirdPartyPurseExt;
 
     public LocalDateTime getTime() {
         return createTime;

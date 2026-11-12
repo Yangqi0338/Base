@@ -60,7 +60,7 @@ public interface AccountPurseDomain {
 
     /**
      * 退回增加金额 + 变动记录
-     * NOTE 减了余额后需要无痕回滚(增)
+     * 先减再加
      * @param reqs 账户变动记录修改
      */
     void refundAddAmount(AccountPurseAlterRecordReq... reqs);
@@ -84,7 +84,7 @@ public interface AccountPurseDomain {
 
     /**
      * 回滚账户金额 + 变动记录
-     * NOTE 加了余额后需要无痕回滚(减)
+     * 先加再减
      * 强制检查余额
      * @param reqs 账户变动记录修改
      */

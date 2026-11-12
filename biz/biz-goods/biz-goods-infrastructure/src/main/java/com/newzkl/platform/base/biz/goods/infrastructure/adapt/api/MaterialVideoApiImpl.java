@@ -2,6 +2,8 @@ package com.newzkl.platform.base.biz.goods.infrastructure.adapt.api;
 
 import com.newzkl.platform.base.biz.content.facade.MaterialRelationFacade;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuIdsRpcQuery;
+import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuVideoBindRpcCommand;
+import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuVideoRelationsRpcCommand;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuVideoRpcQuery;
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.MaterialVideoApi;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.video.MaterialVideoDTO;
@@ -9,6 +11,8 @@ import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+
+import com.newzkl.platform.base.common.ddd.model.vo.MaterialInfo;
 
 import java.util.List;
 
@@ -25,6 +29,24 @@ public class MaterialVideoApiImpl implements MaterialVideoApi {
 
     @RpcReference
     private MaterialRelationFacade materialRelationFacade;
+
+    @Override
+    public MaterialVideoDTO prepareSpuVideo(Long accountId, MaterialInfo material) {
+        MaterialSpuVideoBindRpcCommand command = new MaterialSpuVideoBindRpcCommand();
+        command.setAccountId(accountId);
+        command.setMaterialId(material.getId());
+        command.setUrl(material.getUrl());
+        return TransferUtils.transfer(materialRelationFacade.prepareSpuVideo(command), MaterialVideoDTO.class);
+    }
+
+    @Override
+    public void appendSpuVideoRelations(Long accountId, Long spuId, List<Long> materialIds) {
+        MaterialSpuVideoRelationsRpcCommand command = new MaterialSpuVideoRelationsRpcCommand();
+        command.setAccountId(accountId);
+        command.setSpuId(spuId);
+        command.setMaterialIds(materialIds);
+        materialRelationFacade.appendSpuVideoRelations(command);
+    }
 
     @Override
     public List<MaterialVideoDTO> listSpuVideos(Long spuId) {

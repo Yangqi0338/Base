@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.content.domain.adapt.repository;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.model.entity.MaterialDTO;
 import com.newzkl.platform.base.biz.content.model.query.MaterialQuery;
+import com.newzkl.platform.base.common.ddd.model.enums.content.MaterialEnum;
 
 import java.util.List;
 
@@ -63,15 +64,36 @@ public interface MaterialRepository {
     List<String> listDisplayNames(Long accountId);
 
     /**
-     * 查账号下已存在的素材地址
-     *
-     * <p>用于上传前幂等去重, 避免重复登记同一条素材</p>
+     * 查询同账号同业务类型已存在的素材地址
      *
      * @param accountId 账号 ID
-     * @param urls      待校验地址
-     * @return 已存在的地址集合
+     * @param bizType 业务类型，空值仅查普通素材
+     * @param urls 待校验地址
+     * @return 已存在地址
      */
-    List<String> existsUrls(Long accountId, List<String> urls);
+    List<String> existsUrls(Long accountId, MaterialEnum.BizType bizType, List<String> urls);
+
+    /**
+     * 查询同业务类型的指定地址素材
+     *
+     * @param accountId 账号 ID
+     * @param bizType 业务类型，空值仅查普通素材
+     * @param url 素材地址
+     * @return 素材，未命中返回 null
+     */
+    MaterialDTO findByUrl(Long accountId, MaterialEnum.BizType bizType, String url);
+
+    /**
+     * 锁定读取同业务类型的指定地址素材
+     *
+     * <p>并发复制唯一键冲突后使用当前读，避免事务快照看不到已提交素材</p>
+     *
+     * @param accountId 账号 ID
+     * @param bizType 业务类型，空值仅查普通素材
+     * @param url 素材地址
+     * @return 素材，未命中返回 null
+     */
+    MaterialDTO findByUrlForUpdate(Long accountId, MaterialEnum.BizType bizType, String url);
 
     /**
      * 查账号下已登记 AI 素材的来源业务号
@@ -109,6 +131,17 @@ public interface MaterialRepository {
      * @return 素材列表, 不存在或非本账号素材不返回
      */
     List<MaterialDTO> listByIds(Long accountId, List<Long> idList);
+
+    /**
+     * 锁定读取当前账号的素材
+     *
+     * <p>关联刚复用的并发素材时使用当前读，避免事务快照看不到已提交记录</p>
+     *
+     * @param accountId 账号 ID
+     * @param idList 素材 ID 列表
+     * @return 当前可见的本账号素材
+     */
+    List<MaterialDTO> listByIdsForUpdate(Long accountId, List<Long> idList);
 
     /**
      * 按主键批量查素材 (不限账号)
