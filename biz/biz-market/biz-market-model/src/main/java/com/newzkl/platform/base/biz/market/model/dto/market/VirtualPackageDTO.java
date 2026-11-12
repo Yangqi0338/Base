@@ -63,16 +63,6 @@ public class VirtualPackageDTO extends BaseDTO {
     private Money originalPrice;
 
     /**
-     * 额度单价 (元/单位)
-     */
-    private Money quotaUnitPrice;
-
-    /**
-     * 结算模式
-     */
-    private PackageEnum.SettlementMode settlementMode;
-
-    /**
      * 可售身份集合
      */
     private List<AccountEnum.Identity> saleScope;

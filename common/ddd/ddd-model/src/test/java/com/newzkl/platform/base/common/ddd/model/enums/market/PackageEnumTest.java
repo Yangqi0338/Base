@@ -36,8 +36,6 @@ class PackageEnumTest {
         ObjectMapper objectMapper = new ObjectMapper();
         assertEquals("1", objectMapper.writeValueAsString(PackageEnum.Type.SEAT));
         assertEquals("3", objectMapper.writeValueAsString(PackageEnum.Type.BLOCKCHAIN));
-        assertEquals("1", objectMapper.writeValueAsString(PackageEnum.SettlementMode.UNIT_SLOT));
-        assertEquals("2", objectMapper.writeValueAsString(PackageEnum.SettlementMode.UNIT_PRICE));
     }
 
     @Test

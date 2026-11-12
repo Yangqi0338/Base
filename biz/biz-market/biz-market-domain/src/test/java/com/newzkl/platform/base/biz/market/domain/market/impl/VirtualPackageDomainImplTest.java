@@ -1,7 +1,6 @@
 package com.newzkl.platform.base.biz.market.domain.market.impl;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.DictApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.VirtualPackageRepository;
 import com.newzkl.platform.base.biz.market.model.dto.market.VirtualPackageDTO;
@@ -69,22 +68,6 @@ class VirtualPackageDomainImplTest {
     }
 
     @Test
-    @DisplayName("未填结算模式时默认额度直入槽位")
-    void shouldDefaultSettlementModeToUnitSlot() throws Exception {
-        VirtualPackageCreateReq req = new ObjectMapper().readValue(
-                "{\"packageName\":\"默认结算\",\"packageType\":1,\"baseQuota\":100,\"saleScope\":[1001]}",
-                VirtualPackageCreateReq.class);
-        assertEquals(PackageEnum.SettlementMode.UNIT_SLOT, req.getSettlementMode());
-
-        when(virtualPackageRepository.countByTypeAndName(any(), any(), any())).thenReturn(0L);
-        virtualPackageDomain.create(req);
-
-        ArgumentCaptor<VirtualPackageDTO> captor = ArgumentCaptor.forClass(VirtualPackageDTO.class);
-        verify(virtualPackageRepository).create(captor.capture());
-        assertEquals(PackageEnum.SettlementMode.UNIT_SLOT, captor.getValue().getSettlementMode());
-    }
-
-    @Test
     @DisplayName("同类型套餐名称重复拒绝创建")
     void shouldRejectDuplicateName() {
         when(virtualPackageRepository.countByTypeAndName(eq(PackageEnum.Type.SEAT), eq("基础席位"), any()))
@@ -118,18 +101,6 @@ class VirtualPackageDomainImplTest {
         BusinessException exception = assertThrows(BusinessException.class,
                 () -> virtualPackageDomain.create(req));
         assertTrue(exception.equalsCode(PackageErrorCode.PACKAGE_PRICE_INVALID));
-    }
-
-    @Test
-    @DisplayName("按单价折算缺少额度单价拒绝创建")
-    void shouldRejectUnitPriceModeWithoutPrice() {
-        VirtualPackageCreateReq req = createReq();
-        req.setSettlementMode(PackageEnum.SettlementMode.UNIT_PRICE);
-        req.setQuotaUnitPrice(null);
-
-        BusinessException exception = assertThrows(BusinessException.class,
-                () -> virtualPackageDomain.create(req));
-        assertTrue(exception.equalsCode(PackageErrorCode.PACKAGE_UNIT_PRICE_REQUIRED));
     }
 
     @Test
@@ -319,7 +290,6 @@ class VirtualPackageDomainImplTest {
         req.setBaseQuota(300L);
         req.setGiftQuota(0L);
         req.setPackagePrice(Money.of(19900L));
-        req.setSettlementMode(PackageEnum.SettlementMode.UNIT_SLOT);
         req.setSaleScope(List.of(AccountEnum.Identity.SUPPLIER, AccountEnum.Identity.CHANNEL,
                 AccountEnum.Identity.SUPPLIER));
         req.setValidityHours(24);
@@ -335,7 +305,6 @@ class VirtualPackageDomainImplTest {
         req.setBaseQuota(300L);
         req.setGiftQuota(0L);
         req.setPackagePrice(Money.of(19900L));
-        req.setSettlementMode(PackageEnum.SettlementMode.UNIT_SLOT);
         req.setSaleScope(List.of(AccountEnum.Identity.SUPPLIER));
         return req;
     }
@@ -349,7 +318,6 @@ class VirtualPackageDomainImplTest {
         dto.setBaseQuota(300L);
         dto.setGiftQuota(0L);
         dto.setPackagePrice(Money.of(19900L));
-        dto.setSettlementMode(PackageEnum.SettlementMode.UNIT_SLOT);
         dto.setSaleScope(List.of(AccountEnum.Identity.SUPPLIER));
         dto.setState(CommonEnum.YesOrNo.YES);
         return dto;

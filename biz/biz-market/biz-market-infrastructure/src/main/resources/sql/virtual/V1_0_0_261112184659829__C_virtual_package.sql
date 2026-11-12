@@ -9,8 +9,6 @@ CREATE TABLE `virtual_package` (
   `gift_quota` bigint NULL DEFAULT 0 COMMENT '赠送额度 (与基础额度同单位, 可为 0)',
   `package_price` bigint NULL COMMENT '套餐现价 (元, 0 表示免费)',
   `original_price` bigint NULL COMMENT '划线原价 (元, 空或 0 表示不展示)',
-  `quota_unit_price` bigint NULL COMMENT '额度单价 (元/单位, 结算模式为按单价折算时必填)',
-  `settlement_mode` int NULL COMMENT '结算模式: 1 额度直入槽位 / 2 额度按单价折算[1额度直入槽位,2额度按单价折算]',
   `sale_scope` varchar(255) NULL COMMENT '可售身份集合 (逗号拼接, 如 1001,1002)',
   `purchase_limit` int NULL COMMENT '限购数量 (null 表示不限购)',
   `limit_dimension` int NULL COMMENT '限购维度: 1 账号+套餐 / 2 账号+类型[1账号+套餐,2账号+类型]',
@@ -30,4 +28,4 @@ CREATE TABLE `virtual_package` (
 ) COMMENT = '通用套餐(virtual_package)持久化对象
 
 <p>席位 / 算力 / 上链次数三类套餐共用一张表: 类型只决定额度单位与目标钱包科目,
-额度、赠送、可售身份、限购、有效期、结算方式均为配置项</p>';
+额度、赠送、可售身份、限购、有效期均为配置项</p>';

@@ -24,7 +24,7 @@ import java.util.List;
  * 通用套餐(virtual_package)持久化对象
  *
  * <p>席位 / 算力 / 上链次数三类套餐共用一张表: 类型只决定额度单位与目标钱包科目,
- * 额度、赠送、可售身份、限购、有效期、结算方式均为配置项</p>
+ * 额度、赠送、可售身份、限购、有效期均为配置项</p>
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
@@ -82,16 +82,6 @@ public class VirtualPackageDO extends BaseDO {
      * 划线原价 (元, 空或 0 表示不展示)
      */
     private Money originalPrice;
-
-    /**
-     * 额度单价 (元/单位, 结算模式为按单价折算时必填)
-     */
-    private Money quotaUnitPrice;
-
-    /**
-     * 结算模式: 1 额度直入槽位 / 2 额度按单价折算
-     */
-    private PackageEnum.SettlementMode settlementMode;
 
     /**
      * 可售身份集合 (逗号拼接, 如 1001,1002)

@@ -77,17 +77,6 @@ public class VirtualPackageUpdateReq implements Serializable {
     private Money originalPrice;
 
     /**
-     * 额度单价 (元/单位)
-     */
-    private Money quotaUnitPrice;
-
-    /**
-     * 结算模式
-     */
-    @NotNull(message = "结算模式不能为空")
-    private PackageEnum.SettlementMode settlementMode;
-
-    /**
      * 可售身份集合
      */
     @NotEmpty(message = "可售身份不能为空")

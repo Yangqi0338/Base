@@ -10,7 +10,7 @@ import lombok.Getter;
 /**
  * 通用套餐枚举
  *
- * <p>套餐类型只映射额度单位与目标钱包科目; 可售身份、结算方式、限购均落套餐配置,
+ * <p>套餐类型只映射额度单位与目标钱包科目; 可售身份、限购均落套餐配置,
  * 不在类型上做分支</p>
  */
 public class PackageEnum {
@@ -59,37 +59,6 @@ public class PackageEnum {
          * 目标钱包科目
          */
         private final PurseEnum.Type purseType;
-    }
-
-    /**
-     * 结算模式
-     */
-    @Getter
-    @AllArgsConstructor
-    public enum SettlementMode implements IEnum<Integer> {
-
-        /**
-         * 额度直入槽位: 1 分槽位 = 1 个单位
-         */
-        UNIT_SLOT(1, "额度直入槽位"),
-
-        /**
-         * 额度按单价折算: 分槽位 = 额度 × 额度单价
-         */
-        UNIT_PRICE(2, "额度按单价折算"),
-        ;
-
-        /**
-         * 模式编码
-         */
-        @EnumValue
-        @JsonValue
-        private final Integer code;
-
-        /**
-         * 模式名称
-         */
-        private final String value;
     }
 
     /**
