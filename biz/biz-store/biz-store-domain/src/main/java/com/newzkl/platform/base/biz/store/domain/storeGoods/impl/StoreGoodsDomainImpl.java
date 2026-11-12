@@ -908,6 +908,8 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
 
         // StoreName和skuIds
         Page<StoreGoodsRes> resPage = TransferUtils.transferPage(page, StoreGoodsRes.class);
+        // 标签先置空列表, 后按当前商品主数据回填 (快照可能过期)
+        resPage.getRecords().forEach(res -> res.setTagList(List.of()));
         // 回填渠道商名称 (channelId 由 DTO 同名拷贝, 批量一次 RPC)
         List<Long> channelIdList = resPage.getRecords().stream()
                 .map(StoreGoodsRes::getChannelId)
@@ -936,6 +938,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             res.setCategoryId(spu.getCategoryId());
             res.setCategoryName(spu.getCategoryName());
             res.setSpuState(spu.getState());
+            res.setTagList(spu.getTagList() == null ? List.of() : spu.getTagList());
         });
 
         // 回填 SKU 库存（SPU 粒度：所有 SKU stock 求和；会订货等三方货盘 stock 为 null 不汇总）
@@ -1620,6 +1623,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         if (response != null) {
             // 字段名不同(state → goodsState)且出参为枚举: 不能依赖同名 Bean 拷贝, 必须显式映射
             response.setGoodsState(distributionDetailList.get(0).getState());
+            response.setTagList(List.of());
             //查询spu详情
             ApiSpuVO apiSpuVO = goodsApi.spu(response.getSpuId());
             if (apiSpuVO != null) {
@@ -1635,6 +1639,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
                 response.setFreightTemplateName(apiSpuVO.getFreightTemplateName());
                 response.setDeliverTimeType(apiSpuVO.getDeliverTimeType());
                 response.setMaxDeliverDay(apiSpuVO.getMaxDeliverDay());
+                response.setTagList(apiSpuVO.getTagList() == null ? List.of() : apiSpuVO.getTagList());
                 response.setImg(apiSpuVO.getImg());
                 response.setVideo(apiSpuVO.getVideo());
                 response.setScrollImg(apiSpuVO.getScrollImg());

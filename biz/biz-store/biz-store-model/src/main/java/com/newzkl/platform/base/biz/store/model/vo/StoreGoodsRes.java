@@ -8,6 +8,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import com.newzkl.platform.base.common.ddd.model.vo.AccountInfo;
+import com.newzkl.platform.base.common.ddd.model.vo.GoodsTagVO;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -174,6 +175,11 @@ public class StoreGoodsRes extends BaseRes {
      * 平台商品预计库存（SPU 下所有 SKU 库存总和；会订货等第三方货盘为 null）
      */
     private Integer stock;
+
+    /**
+     * 商品标签列表 (按优先级从高到低)
+     */
+    private List<GoodsTagVO> tagList;
 
     public Money getMinProfit(){
         if (sellPrice == null || supplierPrice == null) return Money.ZERO;
