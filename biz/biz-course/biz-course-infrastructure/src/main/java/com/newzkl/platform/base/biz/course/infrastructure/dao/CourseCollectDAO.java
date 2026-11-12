@@ -23,10 +23,11 @@ public interface CourseCollectDAO extends BaseMapper<CourseCollectDO> {
      * @return 查询条件包装
      */
     default BaseLambdaQueryWrapper<CourseCollectDO> getLw(LearningCollectQuery query) {
-        return new BaseLambdaQueryWrapper<CourseCollectDO>()
+        BaseLambdaQueryWrapper<CourseCollectDO> wrapper = new BaseLambdaQueryWrapper<CourseCollectDO>()
                 .notNullEq(CourseCollectDO::getUserId, query.getAccountId())
-                .notNullEq(CourseCollectDO::getIdentity, query.getIdentity())
-                .orderByDesc(CourseCollectDO::getCreateTime);
+                .notNullEq(CourseCollectDO::getIdentity, query.getIdentity());
+        wrapper.orderByDesc(CourseCollectDO::getCreateTime);
+        return wrapper;
     }
 
     /**
