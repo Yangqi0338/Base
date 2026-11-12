@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.order.action.controller;
 
+import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.action.cmd.OrderCmd;
 import com.newzkl.platform.base.biz.order.application.service.CommitOrder;
@@ -260,13 +261,19 @@ public class OrderController {
             orderQuery.setSpuChannelType(null);
         } else if (AccountEnum.Identity.SUPPLIER == identity) {
             orderQuery.setSupplierId(accountId);
-            orderQuery.setOrderStateList(Arrays.asList(
+            List<OrderEnum.State> canSearchStateList = Arrays.asList(
                     OrderEnum.State.WAIT_DELIVER,
                     OrderEnum.State.WAIT_RECEIVE,
                     OrderEnum.State.DOWN_RECEIVE,
                     OrderEnum.State.SUCCESS,
                     OrderEnum.State.CLOSE
-            ));
+            );
+            List<OrderEnum.State> searchOrderStateList = orderQuery.getOrderStateList();
+            // 传入有值，且在允许范围内，则覆盖值
+            if (CollUtil.isNotEmpty(searchOrderStateList) && canSearchStateList.containsAll(searchOrderStateList)) {
+                canSearchStateList = searchOrderStateList;
+            }
+            orderQuery.setOrderStateList(canSearchStateList);
         } else if (AccountEnum.Identity.MEMBER == identity) {
             orderQuery.setMemberId(accountId);
             // 会员默认只看未删除订单; 显式传值时不覆盖

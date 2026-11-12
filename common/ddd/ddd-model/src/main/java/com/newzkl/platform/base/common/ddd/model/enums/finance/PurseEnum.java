@@ -82,9 +82,9 @@ public class PurseEnum implements Serializable {
         /** 营销账户 */
         MARKETING(4, false, "营销账户"),
         /** 商品位 */
-        GOODS_SEAT(5, false, "商品位"),
+        GOODS_SEAT(5, false, "商品位", false, true),
         /** 区块链账户 */
-        BLOCK_CHAIN(6, false, "区块链账户"),
+        BLOCK_CHAIN(6, false, "区块链账户", false, true),
         /**
          * 算力账户
          */
@@ -98,8 +98,15 @@ public class PurseEnum implements Serializable {
          * 是否计入总账户
          */
         private final boolean totalRelation;
+        /**
+         * 是否是分单位
+         */
+        private final boolean centUnit;
         /** 能否为负数 */
         private final boolean isNegative;
+        /** 是否有期限金额 */
+        private final boolean hasTerm;
+        /** 文本 */
         private final String value;
 
         public static Type findByType(Integer type) {
@@ -109,11 +116,29 @@ public class PurseEnum implements Serializable {
                     .orElse(null);
         }
 
+        Type(Integer code, boolean totalRelation, String value, boolean centUnit) {
+            this(code, totalRelation, value, false, centUnit, false);
+        }
+
+        Type(Integer code, boolean totalRelation, boolean isNegative, String value) {
+            this(code, totalRelation, value, isNegative, true, false);
+        }
+
         Type(Integer code, boolean totalRelation, String value) {
+            this(code, totalRelation, false, value);
+        }
+        Type(Integer code, boolean totalRelation, String value, boolean centUnit, boolean hasTerm) {
+            this(code, totalRelation, value, false, centUnit, hasTerm);
+        }
+
+
+        Type(Integer code, boolean totalRelation, String value, boolean isNegative, boolean centUnit, boolean hasTerm) {
             this.code = code;
             this.value = value;
             this.totalRelation = totalRelation;
-            this.isNegative = false;
+            this.isNegative = isNegative;
+            this.hasTerm = hasTerm;
+            this.centUnit = centUnit;
         }
     }
 
@@ -238,4 +263,19 @@ public class PurseEnum implements Serializable {
         private final String desc;
     }
 
+    /**
+     * 三方账号状态
+     */
+    @Getter
+    @AllArgsConstructor
+    public enum TermType implements IEnum<Integer> {
+        /** 赠送 */
+        GIFT(0, "赠送"),
+        ;
+
+        @EnumValue
+        @JsonValue
+        private final Integer code;
+        private final String value;
+    }
 }

@@ -105,10 +105,16 @@ public class SpuEnum {
     @Getter
     @AllArgsConstructor
     public enum DeliverTimeType implements IEnum<Integer> {
-        /** 3日内 */
-        DAY_LESS_3(0, "3日内"),
-        /** 大于3日 */
-        DAY_MORE_3(1, "大于3日"),
+        /** 三天内发货 */
+        DAY_LESS_3(0, "三天内发货"),
+        /** 七天内发货 */
+        DAY_LESS_7(1, "七天内发货"),
+        /** 24小时发货 */
+        DAY_LESS_1(2, "24小时发货"),
+        /** 48小时发货 */
+        DAY_LESS_2(3, "48小时发货"),
+        /** 大于七天 */
+        DAY_MORE_7(4, "大于七天"),
         ;
         @EnumValue
         @JsonValue
