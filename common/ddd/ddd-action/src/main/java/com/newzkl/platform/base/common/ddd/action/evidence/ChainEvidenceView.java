@@ -8,11 +8,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * 区块链存证展示增强方法标记
- *
- * <p>标注在需要回填存证展示字段的 {@code @RestController} 方法上, 切面只拦截本注解标记的方法,
- * 未标注方法零拦截零开销。方法出参内的对象按 {@link ChainBizNoField} 字段/getter 标注取号
- * 反查存证, 在序列化层注入到标注字段同级</p>
+ * 存证展示增强方法标记, 出参对象按 {@link ChainBizNoField} 标注取号, 注入 chain 对象到标注字段同级
  *
  * @author noah
  */
