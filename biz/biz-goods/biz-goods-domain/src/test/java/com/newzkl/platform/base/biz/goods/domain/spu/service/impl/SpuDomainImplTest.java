@@ -1,5 +1,9 @@
 package com.newzkl.platform.base.biz.goods.domain.spu.service.impl;
 
+import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.biz.goods.model.goods.dto.video.MaterialVideoDTO;
+import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SkuReq;
+import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuReq;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.AccountBriefApi;
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.DictApi;
@@ -22,6 +26,7 @@ import com.newzkl.platform.base.biz.goods.model.goods.query.SpuQuery;
 import com.newzkl.platform.base.common.ddd.model.constant.SpuErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
+import com.newzkl.platform.base.common.ddd.model.vo.MaterialInfo;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -428,7 +433,7 @@ class SpuDomainImplTest {
             return 123L;
         });
 
-        Long spuId = spuDomain.spuCreate(cmd);
+        Long spuId = spuDomain.spuCreate(createRequest(cmd));
 
         assertEquals(123L, spuId);
         assertEquals(2, codes.size());
@@ -453,7 +458,7 @@ class SpuDomainImplTest {
         cmd.setSkuList(List.of(coded, uncoded));
         when(spuRepository.spuSave(any())).thenReturn(123L);
 
-        spuDomain.spuCreate(cmd);
+        spuDomain.spuCreate(createRequest(cmd));
 
         ArgumentCaptor<List<SkuDTO>> captor = ArgumentCaptor.forClass(List.class);
         verify(spuRepository).skuListSave(captor.capture());
@@ -462,6 +467,131 @@ class SpuDomainImplTest {
         assertEquals(null, saved.get(1).getItemCode());
         assertTrue(saved.get(0).getCode().matches("P\\d{12}-001"));
         assertTrue(saved.get(1).getCode().matches("P\\d{12}-002"));
+    }
+
+    @Test
+    @DisplayName("SPU 创建: 素材按入参顺序解析为视频地址")
+    void spuCreate_shouldAppendMarketingVideo() {
+        SpuReq request = marketingRequest();
+        MaterialInfo selected = new MaterialInfo();
+        selected.setId(80001L);
+        MaterialInfo uploaded = new MaterialInfo();
+        uploaded.setUrl("https://cdn.example/upload.mp4");
+        request.setVideo(List.of(selected, uploaded));
+        MaterialVideoDTO reused = new MaterialVideoDTO();
+        reused.setId(80001L);
+        reused.setUrl("https://cdn.example/selected.mp4");
+        MaterialVideoDTO created = new MaterialVideoDTO();
+        created.setId(80002L);
+        created.setUrl("https://cdn.example/upload.mp4");
+        when(spuRepository.spuSave(any())).thenReturn(SPU_ID);
+        when(materialVideoApi.prepareSpuVideo(ACCOUNT_ID, selected)).thenReturn(reused);
+        when(materialVideoApi.prepareSpuVideo(ACCOUNT_ID, uploaded)).thenReturn(created);
+
+        assertEquals(SPU_ID, spuDomain.spuCreate(request));
+
+        verify(materialVideoApi).appendSpuVideoRelations(ACCOUNT_ID, SPU_ID, List.of(80001L, 80002L));
+        ArgumentCaptor<SpuDTO> captor = ArgumentCaptor.forClass(SpuDTO.class);
+        verify(spuRepository).spuSave(captor.capture());
+        assertEquals(SpuEnum.ChannelType.SELECTION, captor.getValue().getChannelType());
+        assertEquals(SpuEnum.State.STORE, captor.getValue().getState());
+        assertEquals(List.of("https://cdn.example/selected.mp4", "https://cdn.example/upload.mp4"),
+                captor.getValue().getVideo(), "仅保存解析后的实际视频地址");
+    }
+
+    @Test
+    @DisplayName("SPU 创建: 未选素材时不追加视频")
+    void spuCreate_shouldKeepVideosWhenMaterialAbsent() {
+        SpuReq request = marketingRequest();
+        when(spuRepository.spuSave(any())).thenReturn(SPU_ID);
+
+        assertEquals(SPU_ID, spuDomain.spuCreate(request));
+
+        verify(materialVideoApi, never()).prepareSpuVideo(any(), any());
+        verify(materialVideoApi, never()).appendSpuVideoRelations(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("SPU 创建: 素材绑定失败向外传播异常")
+    void spuCreate_shouldPropagateMaterialFailure() {
+        SpuReq request = marketingRequest();
+        MaterialInfo selected = new MaterialInfo();
+        selected.setId(80001L);
+        request.setVideo(List.of(selected));
+        when(materialVideoApi.prepareSpuVideo(ACCOUNT_ID, selected))
+                .thenThrow(new IllegalArgumentException("素材不属于当前账号"));
+
+        assertThrows(IllegalArgumentException.class, () -> spuDomain.spuCreate(request));
+
+        verify(materialVideoApi, never()).appendSpuVideoRelations(any(), any(), any());
+        verify(spuRepository, never()).spuSave(any());
+    }
+
+    @Test
+    @DisplayName("SPU 创建: 地址复用后再次修改同素材时拒绝不一致路径")
+    void spuCreate_shouldRejectConflictingResolvedMaterialUrls() {
+        SpuReq request = marketingRequest();
+        MaterialInfo first = new MaterialInfo();
+        first.setUrl("https://cdn.example/first.mp4");
+        MaterialInfo second = new MaterialInfo();
+        second.setId(80001L);
+        second.setUrl("https://cdn.example/second.mp4");
+        request.setVideo(List.of(first, second));
+        MaterialVideoDTO initial = new MaterialVideoDTO();
+        initial.setId(80001L);
+        initial.setUrl("https://cdn.example/first.mp4");
+        MaterialVideoDTO changed = new MaterialVideoDTO();
+        changed.setId(80001L);
+        changed.setUrl("https://cdn.example/second.mp4");
+        when(materialVideoApi.prepareSpuVideo(ACCOUNT_ID, first)).thenReturn(initial);
+        when(materialVideoApi.prepareSpuVideo(ACCOUNT_ID, second)).thenReturn(changed);
+
+        assertThrows(BusinessException.class, () -> spuDomain.spuCreate(request));
+
+        verify(spuRepository, never()).spuSave(any());
+        verify(materialVideoApi, never()).appendSpuVideoRelations(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("SPU 创建: 相同素材和路径可重复选择")
+    void spuCreate_shouldAllowRepeatedMaterialWithSameUrl() {
+        SpuReq request = marketingRequest();
+        MaterialInfo first = new MaterialInfo();
+        first.setId(80001L);
+        first.setUrl("https://cdn.example/same.mp4");
+        request.setVideo(List.of(first, first));
+        MaterialVideoDTO prepared = new MaterialVideoDTO();
+        prepared.setId(80001L);
+        prepared.setUrl("https://cdn.example/same.mp4");
+        when(materialVideoApi.prepareSpuVideo(ACCOUNT_ID, first)).thenReturn(prepared);
+        when(spuRepository.spuSave(any())).thenReturn(SPU_ID);
+
+        assertEquals(SPU_ID, spuDomain.spuCreate(request));
+
+        ArgumentCaptor<SpuDTO> captor = ArgumentCaptor.forClass(SpuDTO.class);
+        verify(spuRepository).spuSave(captor.capture());
+        assertEquals(List.of("https://cdn.example/same.mp4", "https://cdn.example/same.mp4"),
+                captor.getValue().getVideo());
+    }
+
+    @Test
+    @DisplayName("SPU 创建: 请求边界拒绝空视频元素")
+    void spuCreate_shouldRejectNullVideoElements() {
+        SpuReq request = marketingRequest();
+        request.setVideo(java.util.Collections.singletonList(null));
+        assertThrows(BusinessException.class, () -> spuDomain.spuCreate(request));
+
+        verify(materialVideoApi, never()).prepareSpuVideo(any(), any());
+        verify(spuRepository, never()).spuSave(any());
+    }
+
+    private SpuReq marketingRequest() {
+        SpuReq request = new SpuReq();
+        request.setAccountId(ACCOUNT_ID);
+        SkuReq sku = new SkuReq();
+        sku.setSupplyPrice(Money.of("5"));
+        request.setSkuList(List.of(sku));
+        return request;
     }
 
     @Test
@@ -480,6 +610,21 @@ class SpuDomainImplTest {
         assertThrows(BusinessException.class, () -> spuDomain.addStock(1L, 1, ACCOUNT_ID));
 
         verify(spuRepository, never()).addStock(any(), eq(1));
+    }
+
+    /**
+     * 将既有创建样例适配为前端请求
+     *
+     * @param source 商品样例
+     * @return 创建请求
+     */
+    private SpuReq createRequest(SpuDTO source) {
+        SpuReq request =
+                TransferUtils.transfer(source,
+                        SpuReq.class, null, cn.hutool.core.bean.copier.CopyOptions.create().setIgnoreProperties("video"));
+        request.setSkuList(TransferUtils.transfers(
+                source.getSkuList(), SkuReq::new));
+        return request;
     }
 
     /**

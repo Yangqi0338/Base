@@ -7,6 +7,8 @@ import com.newzkl.platform.base.biz.content.domain.adapt.api.SpuInfoApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRelationRepository;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRepository;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.ProjectRepository;
+import com.newzkl.platform.base.biz.content.domain.config.MaterialProperties;
+import com.newzkl.platform.base.biz.content.facade.model.MaterialVideoVO;
 import com.newzkl.platform.base.biz.content.model.entity.*;
 import com.newzkl.platform.base.biz.content.model.query.MaterialQuery;
 import com.newzkl.platform.base.biz.content.model.req.MaterialEditReq;
@@ -81,6 +83,133 @@ public class MaterialDomain {
     private final MaterialRelationRepository materialRelationRepository;
     private final SpuInfoApi spuInfoApi;
     private final ProjectRepository projectRepository;
+    private final MaterialProperties materialProperties;
+
+    /**
+     * 准备商品营销短视频素材
+     *
+     * <p>按业务类型与地址复用素材；商品短视频允许更新地址，其他业务素材保留原记录</p>
+     *
+     * @param accountId 当前账号 ID
+     * @param materialId 选中素材 ID，可空
+     * @param url 视频地址，可空；未选素材时必填
+     * @return 正确业务类型的短视频素材
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public MaterialVideoVO prepareSpuVideo(Long accountId, Long materialId, String url) {
+        MaterialDTO source = null;
+        if (materialId != null) {
+            List<MaterialDTO> sources = repository.listByIds(accountId, List.of(materialId));
+            if (sources.isEmpty()) {
+                throw new BusinessException(BaseErrorCode.NODATA, "素材不存在");
+            }
+            source = sources.get(0);
+            if (source.getMediaType() != MaterialEnum.MediaType.VIDEO) {
+                throw new BusinessException(BaseErrorCode.PARAM, "素材必须为视频");
+            }
+        }
+        boolean suppliedUrl = url != null && !url.isBlank();
+        String targetUrl = suppliedUrl ? url : source == null ? null : source.getUrl();
+        if (targetUrl == null || targetUrl.isBlank()) {
+            throw new BusinessException(BaseErrorCode.PARAM, "素材视频地址不能为空");
+        }
+        boolean updateSelected = source != null && source.getBizType() == MaterialEnum.BizType.SPU_VIDEO;
+        if (updateSelected && Objects.equals(source.getUrl(), targetUrl)) {
+            return toVideoVO(source);
+        }
+        MaterialDTO target = repository.findByUrl(accountId, MaterialEnum.BizType.SPU_VIDEO, targetUrl);
+        if (target == null) {
+            target = updateSelected ? source : MaterialDTO.builder()
+                    .materialNo(String.valueOf(SnowflakeGenerator.getSnowflakeId()))
+                    .accountId(accountId).bizType(MaterialEnum.BizType.SPU_VIDEO)
+                    .mediaType(MaterialEnum.MediaType.VIDEO)
+                    .source(source == null ? MaterialEnum.Source.LOCAL : source.getSource())
+                    .sourceBizNo(source == null ? null : source.getSourceBizNo())
+                    .name(source == null ? fileNameOf(targetUrl) : source.getName())
+                    .format(source == null ? null : source.getFormat())
+                    .sizeBytes(source == null ? null : source.getSizeBytes())
+                    .width(source == null ? null : source.getWidth())
+                    .height(source == null ? null : source.getHeight())
+                    .durationMs(source == null ? null : source.getDurationMs())
+                    .coverUrl(source == null ? null : source.getCoverUrl()).build();
+            if (source == null && target.getName().length() > MAX_NAME_LENGTH) {
+                target.setName(target.getName().substring(0, MAX_NAME_LENGTH));
+            }
+            boolean changedUrl = source == null || !Objects.equals(source.getUrl(), targetUrl);
+            if (source == null || suppliedUrl) {
+                MaterialFileMeta meta = fileApi.verify(targetUrl);
+                String format = normalizeFormat(meta.getFormat());
+                if (!VIDEO_FORMAT.equals(format)) {
+                    throw new BusinessException(BaseErrorCode.PARAM, "视频格式仅支持 MP4");
+                }
+                validateVideoSize(meta.getSizeBytes() == null ? 0L : meta.getSizeBytes(),
+                        materialProperties.getVideoMaxBytes());
+                target.setFormat(format);
+                target.setSizeBytes(meta.getSizeBytes());
+            }
+            target.setUrl(targetUrl);
+            if (changedUrl) {
+                target.setWidth(null);
+                target.setHeight(null);
+                target.setDurationMs(null);
+                target.setCoverUrl(null);
+            }
+            try {
+                if (updateSelected) {
+                    if (repository.updateContent(target) == 0) {
+                        throw new BusinessException(BaseErrorCode.NODATA, "素材不存在");
+                    }
+                } else {
+                    repository.save(target);
+                }
+            } catch (DuplicateKeyException e) {
+                // 唯一键仲裁并发复制或更新；当前读可见事务快照之后提交的目标素材
+                target = repository.findByUrlForUpdate(accountId, MaterialEnum.BizType.SPU_VIDEO, targetUrl);
+                if (target == null) {
+                    throw e;
+                }
+            }
+        }
+        if (target.getMediaType() != MaterialEnum.MediaType.VIDEO) {
+            throw new BusinessException(BaseErrorCode.PARAM, "素材必须为视频");
+        }
+        return toVideoVO(target);
+    }
+
+    /**
+     * 为商品追加已准备的营销短视频关联
+     *
+     * @param accountId 当前账号 ID
+     * @param spuId 商品 ID
+     * @param materialIds 已准备的商品短视频 ID，按展示顺序
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void appendSpuVideoRelations(Long accountId, Long spuId, List<Long> materialIds) {
+        List<Long> ids = materialIds.stream().distinct().toList();
+        if (ids.isEmpty()) {
+            return;
+        }
+        List<MaterialDTO> materials = repository.listByIdsForUpdate(accountId, ids);
+        if (materials.size() != ids.size()) {
+            throw new BusinessException(BaseErrorCode.NODATA, "素材不存在");
+        }
+        if (materials.stream().anyMatch(material -> material.getBizType() != MaterialEnum.BizType.SPU_VIDEO
+                || material.getMediaType() != MaterialEnum.MediaType.VIDEO)) {
+            throw new BusinessException(BaseErrorCode.PARAM, "素材必须为商品短视频");
+        }
+        materialRelationDomain.appendSpuVideoRelations(accountId, spuId, ids);
+    }
+
+    private MaterialVideoVO toVideoVO(MaterialDTO material) {
+        MaterialVideoVO video = new MaterialVideoVO();
+        video.setId(material.getId());
+        video.setMaterialNo(material.getMaterialNo());
+        video.setName(material.getName());
+        video.setUrl(material.getUrl());
+        video.setCoverUrl(material.getCoverUrl());
+        video.setDurationMs(material.getDurationMs());
+        return video;
+    }
 
     /**
      * 上传商品短视频素材并绑定多个 SPU
@@ -191,7 +320,7 @@ public class MaterialDomain {
             throw new BusinessException(BaseErrorCode.BUSY,
                     "素材库最多存储 " + limits.getMaxCount() + " 条素材，请清理后重试");
         }
-        Set<String> storedUrls = new HashSet<>(repository.existsUrls(accountId,
+        Set<String> storedUrls = new HashSet<>(repository.existsUrls(accountId, req.getBizType(),
                 items.stream().map(MaterialUploadItemReq::getUrl).distinct().toList()));
         Set<String> displayNames = new HashSet<>(repository.listDisplayNames(accountId));
         Set<String> batchUrls = new HashSet<>();
@@ -330,7 +459,7 @@ public class MaterialDomain {
             throw new BusinessException(BaseErrorCode.NODATA, "素材不存在");
         }
         boolean sameUrl = Objects.equals(material.getUrl(), req.getUrl());
-        if (!sameUrl && !repository.existsUrls(accountId, List.of(req.getUrl())).isEmpty()) {
+        if (!sameUrl && !repository.existsUrls(accountId, material.getBizType(), List.of(req.getUrl())).isEmpty()) {
             throw new BusinessException(BaseErrorCode.PARAM, "素材已存在");
         }
         MaterialFileMeta meta = fileApi.verify(req.getUrl());
@@ -476,10 +605,7 @@ public class MaterialDomain {
         if (!VIDEO_FORMAT.equals(format)) {
             throw new BusinessException(BaseErrorCode.PARAM, "视频格式仅支持 MP4");
         }
-        if (limits.getVideoMaxBytes() != null && sizeBytes > limits.getVideoMaxBytes()) {
-            throw new BusinessException(BaseErrorCode.PARAM,
-                    "单个视频不能超过 " + toMega(limits.getVideoMaxBytes()) + "MB");
-        }
+        validateVideoSize(sizeBytes, limits.getVideoMaxBytes());
         if (durationMs == null) {
             throw new BusinessException(BaseErrorCode.PARAM, "视频时长缺失，无法校验");
         }
@@ -499,6 +625,12 @@ public class MaterialDomain {
      */
     private int batchMax(MaterialEnum.MediaType mediaType, MaterialLimits limits) {
         return mediaType == MaterialEnum.MediaType.VIDEO ? limits.getVideoBatchMax() : limits.getImageBatchMax();
+    }
+
+    private void validateVideoSize(long sizeBytes, Long maxBytes) {
+        if (maxBytes != null && sizeBytes > maxBytes) {
+            throw new BusinessException(BaseErrorCode.PARAM, "单个视频不能超过 " + toMega(maxBytes) + "MB");
+        }
     }
 
     /**

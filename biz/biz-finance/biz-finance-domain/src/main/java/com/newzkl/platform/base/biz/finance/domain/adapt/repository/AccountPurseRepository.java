@@ -4,11 +4,12 @@ package com.newzkl.platform.base.biz.finance.domain.adapt.repository;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.finance.model.purse.req.*;
 import com.newzkl.platform.base.biz.finance.model.purse.res.BatchQueryAccountPurseRes;
-import com.newzkl.platform.base.biz.finance.model.purse.res.TotalSupplierSettleDataRes;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseAlterRecordVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountTripartitePurseVO;
+import com.newzkl.platform.base.biz.finance.model.purse.vo.TermAmountVO;
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 
 import java.util.List;
 
@@ -79,20 +80,26 @@ public interface AccountPurseRepository {
      * @param query 查询账户对象
      * @param amount      金额
      * @param isAddTotal  是否增加总消费
-     * @param isAddTotalPurse  是否增加总金额
+     * @param type 账号类型
      */
-    int addAccountPurseAmount(AccountPurseQuery query, Money amount, boolean isAddTotal, boolean isAddTotalPurse);
+    int addAccountPurseAmount(AccountPurseQuery query, Money amount, boolean isAddTotal, PurseEnum.Type type, TermAmountVO expire);
 
     /**
      * 增加客户账户金额
      * @param query 查询账户对象
      * @param amount      金额
      * @param isSubTotal  是否扣减总消费 备注：一些客户多个账户，但多账户不同的逻辑，并非全部为收益账户
-     * @param isSubTotalPurse  是否扣减总账户
-     * @param isNegative  是否可以扣到负数
+     * @param type 账号类型
      * @return
      */
-    int subAccountPurseAmount(AccountPurseQuery query, Money amount, boolean isSubTotal, boolean isSubTotalPurse, boolean isNegative);
+    int subAccountPurseAmount(AccountPurseQuery query, Money amount, boolean isSubTotal, PurseEnum.Type type, List<TermAmountVO> expires);
+
+    /**
+     * 获取期限价格
+     * @param query 查询账户对象
+     * @return
+     */
+    List<TermAmountVO> getTermAmount(AccountPurseQuery query);
 
     /**
      * 保存客户账户变动记录

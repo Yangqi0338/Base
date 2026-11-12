@@ -1,5 +1,8 @@
 package com.newzkl.platform.base.biz.goods.domain.spu.service.impl;
 
+import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuReq;
+import cn.hutool.core.bean.copier.CopyOptions;
+import com.newzkl.platform.base.common.ddd.model.vo.MaterialInfo;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
@@ -132,8 +135,30 @@ public class SpuDomainImpl implements SpuDomain {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Long spuCreate(SpuDTO spuDTO) {
-        boolean autoCode = StrUtil.isEmpty(spuDTO.getCode());
+    public Long spuCreate(SpuReq req) {
+        if (CollUtil.isNotEmpty(req.getVideo())) {
+            for (MaterialInfo material : req.getVideo()) {
+                ThrowsException.isTrue(material == null, BaseErrorCode.PARAM, "视频素材不能为空");
+            }
+        }
+        SpuDTO spuDTO = TransferUtils.transfer(req, SpuDTO.class, null,
+                CopyOptions.create().setIgnoreProperties("video"));
+        spuDTO.setChannelType(SpuEnum.ChannelType.SELECTION);
+        spuDTO.setSkuList(TransferUtils.transfers(req.getSkuList(), SkuDTO::new));
+        List<Long> materialIds = new ArrayList<>();
+        Map<Long, String> resolvedUrls = new HashMap<>();
+        List<String> videos = new ArrayList<>();
+        if (CollUtil.isNotEmpty(req.getVideo())) {
+            for (MaterialInfo material : req.getVideo()) {
+                MaterialVideoDTO prepared = materialVideoApi.prepareSpuVideo(req.getAccountId(), material);
+                String previousUrl = resolvedUrls.putIfAbsent(prepared.getId(), prepared.getUrl());
+                ThrowsException.isTrue(previousUrl != null && !previousUrl.equals(prepared.getUrl()),
+                        BaseErrorCode.PARAM, "同一视频素材不能指定不同地址");
+                materialIds.add(prepared.getId());
+                videos.add(prepared.getUrl());
+            }
+        }
+        spuDTO.setVideo(videos);
         // 构建并保存SKU
         List<SkuDTO> skuDTOList = buildSkuList(spuDTO);
 
@@ -141,17 +166,20 @@ public class SpuDomainImpl implements SpuDomain {
         SpuDTO spu = buildSpu(spuDTO, false, skuDTOList);
 
         // 属性直接映射到 SPU（JSON 列）; 销售属性缺省时按 SKU 聚合
-        spu.setSpuSaleAttributeList(resolveSaleAttributes(spuDTO.getSpuSaleAttributeList(), skuDTOList));
-        spu.setSpuParamAttributeList(spuDTO.getSpuParamAttributeList());
+        spu.setSpuSaleAttributeList(resolveSaleAttributes(req.getSpuSaleAttributeList(), skuDTOList));
+        spu.setSpuParamAttributeList(req.getSpuParamAttributeList());
 
         // 持久化
-        Long spuId = saveSpuWithCodeRetry(spu, autoCode);
+        Long spuId = saveSpuWithCodeRetry(spu, true);
 
         // 设置SKU的spuId与编码
         bindSku(skuDTOList, spuId, spu.getCode());
 
         if (ObjectUtil.isNotEmpty(skuDTOList)) {
             spuRepository.skuListSave(skuDTOList);
+        }
+        if (!materialIds.isEmpty()) {
+            materialVideoApi.appendSpuVideoRelations(spu.getAccountId(), spuId, materialIds);
         }
         log.info("[goods][spu] 商品创建完成 spuId={} accountId={} skuCount={}",
                 spuId, spu.getAccountId(), skuDTOList.size());

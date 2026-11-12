@@ -1,6 +1,8 @@
 package com.newzkl.platform.base.biz.goods.infrastructure.entity;
 
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.newzkl.platform.base.biz.goods.infrastructure.handler.SpuVideoTypeHandler;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuAttributeVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuExpandVO;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
@@ -56,7 +58,9 @@ public class SpuDO extends BaseDO {
 	/**
 	 * 视频
 	 */
-	private String video;
+	@TableField(typeHandler = SpuVideoTypeHandler.class)
+    @ColumnType(value = MysqlTypeConstant.TEXT)
+    private List<String> video;
 	/**
 	 * 详情
 	 */

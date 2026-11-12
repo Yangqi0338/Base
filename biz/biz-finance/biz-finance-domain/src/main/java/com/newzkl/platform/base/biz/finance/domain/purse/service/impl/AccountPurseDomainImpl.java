@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.finance.domain.purse.service.impl;
 
+import com.newzkl.platform.base.biz.finance.model.purse.vo.TermAmountVO;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
@@ -14,17 +15,18 @@ import com.newzkl.platform.base.biz.finance.model.purse.res.BatchQueryAccountPur
 import com.newzkl.platform.base.biz.finance.model.purse.res.TotalSupplierSettleDataRes;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseAlterRecordVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseVO;
+import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -167,17 +169,28 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
             query.setPurseType(purseType);
 
             int rows = 0;
-            // 出账须命中的行数: 计入总账户的科目同条 UPDATE 连带扣 TOTAL 行, 两行都要过守卫
-            int expectRows = 1;
             if (earningAlterType == EarningsEnum.PurseAlterTypeEnum.IN) {
-                rows = accountPurseRepository.addAccountPurseAmount(query, req.getAmount(), relateAward, purseType.isTotalRelation());
+                rows = accountPurseRepository.addAccountPurseAmount(query, req.getAmount(), relateAward, purseType, req.getExpire());
             } else if (earningAlterType == EarningsEnum.PurseAlterTypeEnum.OUT) {
-                rows = accountPurseRepository.subAccountPurseAmount(query, req.getAmount(), relateAward, purseType.isTotalRelation(), purseType.isNegative());
-                expectRows = purseType.isTotalRelation() ? 2 : 1;
+                final Money[] amount = {req.getAmount()};
+                List<TermAmountVO> termAmountList = new ArrayList<>();
+                if (purseType.isHasTerm()) {
+                    termAmountList = accountPurseRepository.getTermAmount(query);
+                    final boolean[] isBreak = {false};
+                    termAmountList.removeIf(vo-> {
+                        Money termAmount = vo.getAmount();
+                        if (amount[0].greaterThan(termAmount)) {
+                            amount[0] = amount[0].subtract(termAmount);
+                        }else {
+                            isBreak[0] = true;
+                        }
+                        return isBreak[0];
+                    });
+                }
+                rows = accountPurseRepository.subAccountPurseAmount(query, amount[0], relateAward, purseType, termAmountList);
             }
-            // 命中行数不足 = 账户不存在 或 出账守卫(amount >= 扣款额)不成立, 必须抛异常回滚, 否则流水已落而余额未动;
-            // 出账只命中 1 行(科目余额不足而 TOTAL 足)时仅 TOTAL 被扣, 同样视为余额不足
-            ThrowsException.isTrue(rows < expectRows && exception, BaseErrorCode.CUSTOM, StrUtil.format("账户余额不足或账户不存在, accountId={}, accountType={}, purseType={}, amount={}",
+            // 出账守卫(amount >= 扣款额)不成立, 必须抛异常回滚, 否则流水已落而余额未动;
+            ThrowsException.isTrue(rows > 0 && exception, BaseErrorCode.CUSTOM, StrUtil.format("账户余额不足或账户不存在, accountId={}, accountType={}, purseType={}, amount={}",
                                 req.getAccountId(), req.getAccountType(), purseType, req.getAmount().getCent()));
 
             AccountPurseAlterRecordVO recordVO = accountPurseAlterRecordAssembler.req2VO(req);

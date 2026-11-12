@@ -2,9 +2,12 @@ package com.newzkl.platform.base.biz.content.infrastructure.gateway;
 
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRelationRepository;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRepository;
+import com.newzkl.platform.base.biz.content.domain.material.MaterialDomain;
 import com.newzkl.platform.base.biz.content.facade.MaterialRelationFacade;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuIdsRpcQuery;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuVideoRpcQuery;
+import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuVideoBindRpcCommand;
+import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuVideoRelationsRpcCommand;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialVideoVO;
 import com.newzkl.platform.base.biz.content.model.entity.MaterialDTO;
 import com.newzkl.platform.base.common.ddd.model.enums.content.MaterialEnum;
@@ -21,7 +24,7 @@ import java.util.stream.Collectors;
 /**
  * 素材关联跨域服务实现
  *
- * <p>读取时关联表与素材表在内存组装; 绑定写入已收敛到素材上传链路</p>
+ * <p>读取时组装关联与素材，营销视频写入由素材领域服务处理</p>
  *
  * @author KC
  */
@@ -31,6 +34,17 @@ public class MaterialRelationFacadeImpl implements MaterialRelationFacade {
 
     private final MaterialRelationRepository materialRelationRepository;
     private final MaterialRepository materialRepository;
+    private final MaterialDomain materialDomain;
+
+    @Override
+    public MaterialVideoVO prepareSpuVideo(MaterialSpuVideoBindRpcCommand command) {
+        return materialDomain.prepareSpuVideo(command.getAccountId(), command.getMaterialId(), command.getUrl());
+    }
+
+    @Override
+    public void appendSpuVideoRelations(MaterialSpuVideoRelationsRpcCommand command) {
+        materialDomain.appendSpuVideoRelations(command.getAccountId(), command.getSpuId(), command.getMaterialIds());
+    }
 
     @Override
     public List<MaterialVideoVO> listSpuVideos(MaterialSpuVideoRpcQuery query) {

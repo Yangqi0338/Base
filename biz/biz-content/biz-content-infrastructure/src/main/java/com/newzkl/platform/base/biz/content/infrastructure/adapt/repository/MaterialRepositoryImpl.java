@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.content.infrastructure.adapt.repository;
 
+import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRepository;
 import com.newzkl.platform.base.biz.content.infrastructure.dao.MaterialDAO;
@@ -8,6 +9,7 @@ import com.newzkl.platform.base.biz.content.model.entity.MaterialDTO;
 import com.newzkl.platform.base.biz.content.model.query.MaterialQuery;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
+import com.newzkl.platform.base.common.ddd.model.enums.content.MaterialEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
@@ -58,7 +60,7 @@ public class MaterialRepositoryImpl extends RepositorySupport implements Materia
     @Override
     public int countOrdinaryByAccount(Long accountId) {
         BaseLambdaQueryWrapper<MaterialDO> wrapper = dao.getLw(accountQuery(accountId));
-        wrapper.isNull(true, MaterialDO::getBizType);
+        wrapper.isNull(MaterialDO::getBizType);
         Long count = dao.selectCount(wrapper);
         return count == null ? 0 : count.intValue();
     }
@@ -70,14 +72,40 @@ public class MaterialRepositoryImpl extends RepositorySupport implements Materia
     }
 
     @Override
-    public List<String> existsUrls(Long accountId, List<String> urls) {
+    public List<String> existsUrls(Long accountId, MaterialEnum.BizType bizType, List<String> urls) {
         if (urls == null || urls.isEmpty()) {
             return List.of();
         }
         MaterialQuery query = accountQuery(accountId);
         query.setUrls(urls);
-        return dao.selectList(dao.getLw(query))
+        query.setBizType(bizType);
+        BaseLambdaQueryWrapper<MaterialDO> wrapper = dao.getLw(query);
+        wrapper.isNull(bizType == null, MaterialDO::getBizType);
+        return dao.selectList(wrapper)
                 .stream().map(MaterialDO::getUrl).toList();
+    }
+
+    @Override
+    public MaterialDTO findByUrl(Long accountId, MaterialEnum.BizType bizType, String url) {
+        MaterialDO entity = getOne(dao, urlQuery(accountId, bizType, url));
+        return entity == null ? null : toDTO(entity);
+    }
+
+    @Override
+    public MaterialDTO findByUrlForUpdate(Long accountId, MaterialEnum.BizType bizType, String url) {
+        BaseLambdaQueryWrapper<MaterialDO> wrapper = urlQuery(accountId, bizType, url);
+        wrapper.last("FOR UPDATE");
+        MaterialDO entity = CollUtil.getFirst(dao.selectList(wrapper));
+        return entity == null ? null : toDTO(entity);
+    }
+
+    private BaseLambdaQueryWrapper<MaterialDO> urlQuery(Long accountId, MaterialEnum.BizType bizType, String url) {
+        BaseLambdaQueryWrapper<MaterialDO> wrapper = new BaseLambdaQueryWrapper<>(MaterialDO.class);
+        wrapper.eq(MaterialDO::getAccountId, accountId)
+                .eq(MaterialDO::getUrl, url)
+                .eq(bizType != null, MaterialDO::getBizType, bizType)
+                .isNull(bizType == null, MaterialDO::getBizType);
+        return wrapper;
     }
 
     @Override
@@ -132,6 +160,18 @@ public class MaterialRepositoryImpl extends RepositorySupport implements Materia
         query.setIdList(idList);
         return dao.selectList(dao.getLw(query))
                 .stream().map(this::toDTO).toList();
+    }
+
+    @Override
+    public List<MaterialDTO> listByIdsForUpdate(Long accountId, List<Long> idList) {
+        if (idList == null || idList.isEmpty()) {
+            return List.of();
+        }
+        MaterialQuery query = accountQuery(accountId);
+        query.setIdList(idList);
+        BaseLambdaQueryWrapper<MaterialDO> wrapper = dao.getLw(query);
+        wrapper.last("FOR UPDATE");
+        return dao.selectList(wrapper).stream().map(this::toDTO).toList();
     }
 
     @Override

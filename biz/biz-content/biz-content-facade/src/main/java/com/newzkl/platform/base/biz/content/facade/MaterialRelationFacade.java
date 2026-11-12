@@ -1,6 +1,8 @@
 package com.newzkl.platform.base.biz.content.facade;
 
 import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuIdsRpcQuery;
+import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuVideoBindRpcCommand;
+import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuVideoRelationsRpcCommand;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuVideoRpcQuery;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialVideoVO;
 
@@ -9,11 +11,26 @@ import java.util.List;
 /**
  * 素材关联跨域服务
  *
- * <p>商品短视频绑定在素材上传时由内容域完成, 本 facade 只保留商品域读取能力</p>
+ * <p>提供商品短视频查询与营销视频追加关联能力</p>
  *
  * @author KC
  */
 public interface MaterialRelationFacade {
+
+    /**
+     * 准备商品营销短视频素材
+     *
+     * @param command 当前账号、可选素材 ID 与视频地址
+     * @return 商品短视频素材，其他业务素材按业务类型复制或复用
+     */
+    MaterialVideoVO prepareSpuVideo(MaterialSpuVideoBindRpcCommand command);
+
+    /**
+     * 为商品追加已准备的营销短视频关联
+     *
+     * @param command 当前账号、商品 ID 与有序素材 ID 列表
+     */
+    void appendSpuVideoRelations(MaterialSpuVideoRelationsRpcCommand command);
 
     /**
      * 查询 SPU 绑定的短视频

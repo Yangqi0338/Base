@@ -1,11 +1,13 @@
 package com.newzkl.platform.base.biz.finance.infrastructure.adapt.repository;
+import cn.hutool.core.lang.Opt;
+import com.newzkl.platform.base.biz.finance.model.purse.vo.*;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
+import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.ddd.facade.AccountGroupVO;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
-import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -19,9 +21,6 @@ import com.newzkl.platform.base.biz.finance.infrastructure.entity.AccountTripart
 import com.newzkl.platform.base.biz.finance.model.assembler.AccountPurseAssembler;
 import com.newzkl.platform.base.biz.finance.model.purse.req.*;
 import com.newzkl.platform.base.biz.finance.model.purse.res.BatchQueryAccountPurseRes;
-import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseAlterRecordVO;
-import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseVO;
-import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountTripartitePurseVO;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.AccountApi;
@@ -31,7 +30,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * @author niu
@@ -126,49 +129,76 @@ public class AccountPurseRepositoryImpl extends RepositorySupport implements Acc
             accountTripartite.setBankNo(accountTripartitePurse.getBankNo());
             accountTripartite.setCreateTime(accountTripartitePurse.getCreateTime());
             accountTripartite.setCommitInfo(accountTripartitePurse.getCommitInfo());
-            accountTripartite.setPurseExt(accountTripartitePurse.getPurseExt());
+            accountTripartite.setThirdPartyPurseExt(accountTripartitePurse.getPurseExt());
         }
         return accountTripartite;
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public int addAccountPurseAmount(AccountPurseQuery query, Money amount, boolean isAddTotal, boolean isAddTotalPurse) {
-        if (isAddTotalPurse) {
+    public int addAccountPurseAmount(AccountPurseQuery query, Money amount, boolean isAddTotal, PurseEnum.Type type, TermAmountVO expire) {
+        if (type.isTotalRelation()) {
             // 非总账号且要增加总账户资金
             // QuerySupport#add 在 list 为 null 时是在**新 list** 上追加并返回, 不改原对象,
             // 丢返回值会让 TOTAL 静默丢失, 必须赋回
             query.setPurseTypeList(query.add(query.getPurseTypeList(), PurseEnum.Type.TOTAL));
         }
+        amount = Money.ZERO.add(amount);
 
-        // 余额列历史存在 NULL (旧开户写 NULL), NULL + N 恒为 NULL, 累加前必须 COALESCE 归零;
-        // 金额取自 Money.getCent() (long), 非外部拼接串, 直接落 SQL 段无注入面
-        long cent = amount.getCent();
+        LocalDateTime expireTime = null;
+        Money termAmount = Money.ZERO;
+        if (type.isHasTerm() && expire != null) {
+            termAmount = termAmount.add(expire.getAmount());
+            amount = amount.add(termAmount);
+            expireTime = expire.getTime();
+        }
         LambdaUpdateWrapper<AccountPurseDO> uw = accountPurseDAO.getLw(query)
                 .toUpdate()
-                .setSql("amount = COALESCE(amount, 0) + " + cent)
-                .setSql(isAddTotal,"total_amount = COALESCE(total_amount, 0) + " + cent);
+                .setIncrBy(AccountPurseDO::getAmount, amount)
+                .setIncrBy(AccountPurseDO::getTermAmount, termAmount)
+                .setMinTime(AccountPurseDO::getExpireTime, expireTime)
+//                .set(AccountPurseDO::getExt, )
+                .setIncrBy(isAddTotal,AccountPurseDO::getTotalAmount, amount);
         return accountPurseDAO.update(uw);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public int subAccountPurseAmount(AccountPurseQuery query, Money amount, boolean isSubTotal, boolean isSubTotalPurse, boolean isNegative) {
-        if (isSubTotalPurse) {
+    public int subAccountPurseAmount(AccountPurseQuery query, Money amount, boolean isSubTotal, PurseEnum.Type type, List<TermAmountVO> expires) {
+        if (type.isTotalRelation()) {
             // 非总账号且要增加总账户资金
-            // 同 addAccountPurseAmount: QuerySupport#add 对 null list 返回新 list, 丢返回值即静默丢 TOTAL
             query.setPurseTypeList(query.add(query.getPurseTypeList(), PurseEnum.Type.TOTAL));
         }
 
-        long cent = amount.getCent();
-        LambdaUpdateWrapper<AccountPurseDO> uw = accountPurseDAO.getLw(query)
+        LocalDateTime expireTime = null;
+        Money termAmount = Money.ZERO;
+
+        BaseLambdaQueryWrapper<AccountPurseDO> queryWrapper = accountPurseDAO.getLw(query);
+
+        // 若是不允许负数, 则余额必须不小于本次扣款额
+        queryWrapper.ge(!type.isNegative(), AccountPurseDO::getAmount, amount);
+        LambdaUpdateWrapper<AccountPurseDO> uw = queryWrapper
                 .toUpdate()
-                // 若是不允许负数, 则余额必须不小于本次扣款额
-                .ge(!isNegative, AccountPurseDO::getAmount, cent)
-                // 扣减同样 COALESCE: 允许负数的科目历史 NULL 行, 扣款不能继续 NULL 蔓延
-                .setSql("amount = COALESCE(amount, 0) - " + cent);
+                // 扣减
+                .setDecrBy(AccountPurseDO::getAmount, amount)
+                .setIncrBy(AccountPurseDO::getTermAmount, termAmount)
+                .setMinTime(AccountPurseDO::getExpireTime, expireTime)
+                .setDecrBy(isSubTotal, AccountPurseDO::getTotalAmount, amount)
+                ;
 
         return accountPurseDAO.update(uw);
+    }
+
+    @Override
+    public List<TermAmountVO> getTermAmount(AccountPurseQuery query) {
+        BaseLambdaQueryWrapper<AccountPurseDO> queryWrapper = accountPurseDAO.getLw(query);
+        queryWrapper.ge(AccountPurseDO::getTermAmount, 0);
+        AccountPurseDO accountPurseDO = getOne(accountPurseDAO, queryWrapper);
+        List<TermAmountVO> result = new ArrayList<>();
+        if (accountPurseDO != null) {
+            result = Opt.ofNullable(accountPurseDO.getExt()).map(PurseExt::getExpireTimes).orElse(new ArrayList<>());
+        }
+        return result.stream().sorted(Comparator.comparing(TermAmountVO::getTime)).collect(Collectors.toList());
     }
 
     @Override

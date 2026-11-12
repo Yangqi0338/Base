@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.finance.model.purse.req;
 
 
+import com.newzkl.platform.base.biz.finance.model.purse.vo.TermAmountVO;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.Data;
@@ -51,4 +52,9 @@ public class AccountPurseAlterRecordReq implements Serializable {
      * 备注
      */
     private String remark;
+
+    /**
+     * 过期时间
+     */
+    private TermAmountVO expire;
 }

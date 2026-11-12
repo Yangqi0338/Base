@@ -7,6 +7,8 @@
 | 待补 | 先查询 | 待补 | 待补 | 待补 | 待补 | 待补 |
 | HTTP POST | MaterialController.detail | /material/detail | MaterialNoReq | SUPPLIER，当前登录 accountId | MaterialServiceImpl.detail → MaterialDomain.detail → MaterialRepository.findByNo | 2026-10-22 |
 | HTTP POST | MaterialController.edit | /material/edit | MaterialEditReq | SUPPLIER，当前登录 accountId | MaterialServiceImpl.edit → MaterialDomain.edit → MaterialFileApi.verify / MaterialRepository.updateContent | 2026-10-22 |
+| RPC | MaterialRelationFacade.prepareSpuVideo | prepareSpuVideo | MaterialSpuVideoBindRpcCommand | 调用方传入当前 accountId，内容域校验源素材归属 | MaterialRelationFacadeImpl → MaterialDomain.prepareSpuVideo → MaterialRepository / MaterialFileApi | 2026-11-12 源码核对；Base CodeGraph 未初始化 |
+| RPC | MaterialRelationFacade.appendSpuVideoRelations | appendSpuVideoRelations | MaterialSpuVideoRelationsRpcCommand | 内容域校验素材与 SPU 账号归属 | MaterialRelationFacadeImpl → MaterialDomain.appendSpuVideoRelations → MaterialRelationDomain → MaterialRelationRepository | 2026-11-12 源码核对；Base CodeGraph 未初始化 |
 
 能力卡片、编辑缺省规则与关键测试见 [material 契约](D:/project/zhai/rebuild/docs/planning/104-material-detail-edit/material-contract.md)。详情与编辑仅处理账号下素材，不自动改变商品关联。
 
