@@ -27,6 +27,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -302,6 +303,17 @@ public class CourseRepositoryImpl extends RepositorySupport implements CourseRep
         wrapper.orderBy(query);
         Page<CourseDO> page = courseDAO.selectPage(RepositorySupport.page(query), wrapper);
         return TransferUtils.transferPage(page, this::toLearningContentRes);
+    }
+
+    @Override
+    public List<LearningContentRes> listLearningByIds(List<Long> idList) {
+        if (idList == null || idList.isEmpty()) {
+            return Collections.emptyList();
+        }
+        CourseQuery query = new CourseQuery();
+        query.setIdList(idList);
+        query.setIdentity(AccountEnum.Identity.PLATFORM);
+        return TransferUtils.transfers(courseDAO.selectList(courseDAO.getLw(query)), this::toLearningContentRes);
     }
 
     /**

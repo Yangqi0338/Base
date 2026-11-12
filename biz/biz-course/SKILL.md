@@ -43,7 +43,7 @@ version: "1.1"
 
 ### 能力1：需求拆解与课程能力查找
 
-新增课程、分类、拥有关系或章节观看需求时，先读取 `rules/docs/capability-template.md`，再按关键词加载 `course-catalog.md`、`course-ownership.md` 或 `watch-record.md`。涉及购买、礼包、账户、订单、支付或财务时，同时读取对应单元技能，明确跨域契约后再拆解。
+新增课程、分类、拥有关系、章节观看、收藏或最近学习需求时，先读取 `rules/docs/capability-template.md`，再按关键词加载 `course-catalog.md`、`course-ownership.md`、`watch-record.md` 或 `learning-collect-recent.md`。涉及购买、礼包、账户、订单、支付或财务时，同时读取对应单元技能，明确跨域契约后再拆解。
 
 ### 能力2：代码关系与影响评估
 
@@ -70,6 +70,7 @@ version: "1.1"
 | 能力 | 前置条件 | 当前链路 | 业务红线 | 详细资料 |
 |---|---|---|---|---|
 | 课程与分类 | 课程状态、编码、分类关系已确认 | CourseDomain -> repository/DAO | 课程编码不可随意修改；有课程的分类不可直接删 | rules/docs/course-catalog.md |
+| 收藏与最近学习 | 登录态 userId、内容 identity=PLATFORM | LearningContentDomain -> CourseCollectRepository / watch_record 聚合查询 | userId 不信任入参；渠道商课程不进；删除内容不回显 | rules/docs/learning-collect-recent.md |
 | 课程拥有关系 | `courseId`、`accountId`、当前 `identity` | purchase/payment port -> relation repository | 不能只按 accountId 授权；支付未成功不得写拥有关系 | rules/docs/course-ownership.md |
 | 章节观看 | 章节存在、事件携带 userId | bufferWatch -> Redis -> syncBucketToDb -> DB | 重复观看累加；消费端不能重新读当前登录态 | rules/docs/watch-record.md |
 

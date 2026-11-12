@@ -4,6 +4,8 @@
 
 | 类型 | 类/处理器 | Endpoint/Topic/Job | 输入 | 身份/权限 | 下游 | CodeGraph 查询日期 |
 |---|---|---|---|---|---|---|
-| 待补 | 先查询 | 待补 | 待补 | 待补 | 待补 | 待补 |
+| HTTP | LearningContentController | POST /learning/content/collect/{courseId}?isCollect= | courseId + isCollect | 登录态(userId 服务端取) | LearningContentDomain#collect -> CourseCollectRepository | 2026-11-12(源码确认) |
+| HTTP | LearningContentController | POST /learning/content/collect/page | LearningCollectQuery | 登录态覆写 accountId/identity | LearningContentDomain#pageCollect -> CourseCollectRepository + CourseRepository | 2026-11-12(源码确认) |
+| HTTP | LearningContentController | GET /learning/content/recent?limit= | limit(可选) | 登录态(userId 服务端取) | LearningContentDomain#recentLearning -> CourseChapterWatchRecordRepository + CourseRepository | 2026-11-12(源码确认) |
 
 禁止使用猜测路径；新增入口后同步 SKILL.md 的端点表。

@@ -188,4 +188,12 @@ public interface CourseRepository {
      * @return 分页结果
      */
     Page<LearningContentRes> pageLearning(LearningContentQuery query);
+
+    /**
+     * 按主键集合查学习内容, 身份口径固定 PLATFORM, 不校验上下架
+     *
+     * @param idList 内容主键集合
+     * @return 学习内容视图列表, 永远非 null
+     */
+    List<LearningContentRes> listLearningByIds(List<Long> idList);
 }

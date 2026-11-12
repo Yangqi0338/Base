@@ -2,9 +2,11 @@ package com.newzkl.platform.base.biz.course.action.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.newzkl.platform.base.biz.course.domain.service.LearningContentDomain;
+import com.newzkl.platform.base.biz.course.model.learning.query.LearningCollectQuery;
 import com.newzkl.platform.base.biz.course.model.learning.query.LearningContentQuery;
 import com.newzkl.platform.base.biz.course.model.learning.req.LearningContentReq;
 import com.newzkl.platform.base.biz.course.model.learning.res.LearningContentRes;
+import com.newzkl.platform.base.biz.course.model.learning.res.LearningRecentRes;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
@@ -22,6 +24,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 /**
  * 学习内容管理
@@ -136,5 +140,41 @@ public class LearningContentController {
     @GetMapping("/visible/get/{id}")
     public PlatformResult<LearningContentRes> visibleGet(@PathVariable("id") Long id) {
         return PlatformResult.success(learningContentDomain.visibleContentDetail(id));
+    }
+
+    /**
+     * 收藏或取消收藏内容, 收藏人取当前登录人
+     *
+     * @param courseId  内容主键
+     * @param isCollect 目标状态 1-收藏 0-取消收藏
+     * @return 无返回数据
+     */
+    @PostMapping("/collect/{courseId}")
+    public PlatformResult<Void> collect(@PathVariable("courseId") Long courseId,
+                                        @RequestParam CommonEnum.YesOrNo isCollect) {
+        learningContentDomain.collect(courseId, isCollect);
+        return PlatformResult.success();
+    }
+
+    /**
+     * 分页查当前登录人的收藏内容, 按收藏时间倒序
+     *
+     * @param query 查询条件
+     * @return 分页结果
+     */
+    @PostMapping("/collect/page")
+    public PlatformResult<IPage<LearningContentRes>> collectPage(@RequestBody LearningCollectQuery query) {
+        return PlatformResult.success(learningContentDomain.pageCollect(query));
+    }
+
+    /**
+     * 查当前登录人最近学习的内容, 按最近学习时间倒序
+     *
+     * @param limit 返回条数上限
+     * @return 最近学习列表
+     */
+    @GetMapping("/recent")
+    public PlatformResult<List<LearningRecentRes>> recent(@RequestParam(value = "limit", required = false) Integer limit) {
+        return PlatformResult.success(learningContentDomain.recentLearning(limit));
     }
 }
