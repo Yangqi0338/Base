@@ -11,6 +11,8 @@ import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.ExpressEnum;
+import com.newzkl.platform.base.common.ddd.model.vo.FreePostConditionVO;
+import com.newzkl.platform.base.common.ddd.model.vo.RegionVO;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

@@ -1,7 +1,9 @@
-package com.newzkl.platform.base.biz.order.model.pallet;
+package com.newzkl.platform.base.common.ddd.model.vo;
 
 import com.newzkl.platform.base.common.ddd.model.enums.order.ExpressEnum;
 import lombok.Data;
+
+import java.io.Serializable;
 
 /**
  * 包邮条件
@@ -9,11 +11,13 @@ import lombok.Data;
  * @author KC
  */
 @Data
-public class FreePostConditionVO {
+public class FreePostConditionVO implements Serializable {
+
     /**
      * 包邮条件类型 1:满件包邮 2:满金额包邮
      */
     private ExpressEnum.FreePostType type;
+
     /**
      * 条件值
      */

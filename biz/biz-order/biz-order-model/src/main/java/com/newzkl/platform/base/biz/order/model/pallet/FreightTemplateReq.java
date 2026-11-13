@@ -3,6 +3,8 @@ package com.newzkl.platform.base.biz.order.model.pallet;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.ExpressEnum;
 import com.newzkl.platform.base.common.ddd.model.req.BaseReq;
+import com.newzkl.platform.base.common.ddd.model.vo.FreePostConditionVO;
+import com.newzkl.platform.base.common.ddd.model.vo.RegionVO;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;

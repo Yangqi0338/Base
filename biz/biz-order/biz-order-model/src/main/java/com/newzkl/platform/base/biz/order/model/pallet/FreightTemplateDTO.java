@@ -4,6 +4,8 @@ import cn.hutool.core.util.ObjectUtil;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
 import com.newzkl.platform.base.common.ddd.model.enums.order.ExpressEnum;
+import com.newzkl.platform.base.common.ddd.model.vo.FreePostConditionVO;
+import com.newzkl.platform.base.common.ddd.model.vo.RegionVO;
 import lombok.Data;
 
 import java.util.ArrayList;
