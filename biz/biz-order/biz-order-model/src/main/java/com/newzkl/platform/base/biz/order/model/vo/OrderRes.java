@@ -5,6 +5,9 @@ import cn.hutool.core.util.DesensitizedUtil;
 
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.utils.common.PatternUtil;
+import com.newzkl.platform.base.common.ddd.model.annotation.ChainBizNoField;
+import com.newzkl.platform.base.common.ddd.model.enums.blockchain.BlockchainEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import lombok.Data;
 
@@ -21,6 +24,17 @@ public class OrderRes extends OrderVO {
      * sku 订单
      */
     private List<SkuOrderVO> skuOrderList;
+
+    /**
+     * 交易单 id (存证业务编号, 订单支付成功存证以交易单主键取号)
+     *
+     * @return 主键
+     */
+    @Override
+    @ChainBizNoField(bizType = BlockchainEnum.BizType.ORDER_PAY, accountType = PurseEnum.User.SUPPLIER)
+    public Long getId() {
+        return super.getId();
+    }
 
     /**
      * 收货信息脱敏
