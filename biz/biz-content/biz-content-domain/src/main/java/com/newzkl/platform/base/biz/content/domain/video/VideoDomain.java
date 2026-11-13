@@ -38,7 +38,7 @@ public class VideoDomain {
      *
      * @param accountId 当前账号ID（渠道商）
      * @param materialId 素材ID
-     * @param goodsId 商品ID（SPU主键）
+     * @param goodsId 门店商品记录ID（storeGoodsId）
      * @param videoCategoryId 视频分类ID（可选）
      * @return 创建的视频ID
      */

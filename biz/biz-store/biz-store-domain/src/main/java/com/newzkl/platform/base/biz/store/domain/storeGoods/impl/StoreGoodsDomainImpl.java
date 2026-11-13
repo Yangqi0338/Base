@@ -546,6 +546,36 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             storeGoodsRepository.batchUpdateStoreGoods(changedRows);
         }
 
+        // 处理营销视频：批量更新中只要有一个请求带了 materialId，就创建商品视频
+        for (DistributionsUpdateReq updateReq : updateReqs) {
+            Long materialId = updateReq.getMaterialId();
+            Long videoId = spuRow.getVideoId();
+            Long storeGoodsId = spuRow.getId();
+            if (videoId != null) {
+                // 如果已有关联视频，先下架
+                try {
+                    contentApi.offlineGoodsVideo(videoId);
+                    log.info("下架旧营销视频: storeGoodsId={}, oldVideoId={}", storeGoodsId, videoId);
+                } catch (Exception e) {
+                    log.error("下架旧营销视频失败: storeGoodsId={}, oldVideoId={}, error={}",
+                            storeGoodsId, videoId, e.getMessage(), e);
+                }
+
+                // 创建新视频
+                Long newVideoId = contentApi.createGoodsVideo(req.getChannelId(), materialId, storeGoodsId, updateReq.getVideoCategoryId());
+                // 更新门店商品的 videoId
+                StoreGoodsDTO updateDTO = new StoreGoodsDTO();
+                updateDTO.setId(storeGoodsId);
+                updateDTO.setVideoId(newVideoId);
+                StoreGoodsInfo storeGoodsInfo = new StoreGoodsInfo();
+                storeGoodsInfo.setMaterialId(materialId);
+                updateDTO.setGoodsInfo(storeGoodsInfo);
+                // 更新 goodsInfo 中的 materialId
+                storeGoodsRepository.update(updateDTO, null);
+            }
+        }
+
+
         // 状态联动(F3): 仅请求显式带 goodsState 且与父行原状态不同才通知, 纯改价不通知
         if (stateChanged && spuRow.getState() != goodsState) {
             notifyStateChange(PurseEnum.User.getByRole(SecurityUtils.getIdentity()), goodsState, req.getChannelId(), spuRow.getId(), resolveSpuId(spuRow));
@@ -1654,7 +1684,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
                 response.setDeliverTimeType(apiSpuVO.getDeliverTimeType());
                 response.setMaxDeliverDay(apiSpuVO.getMaxDeliverDay());
                 response.setImg(apiSpuVO.getImg());
-//                response.setVideo(apiSpuVO.getVideo());
+                response.setVideo(apiSpuVO.getVideo());
                 response.setScrollImg(apiSpuVO.getScrollImg());
                 response.setDealNum(apiSpuVO.getDealNum());
 
@@ -1843,9 +1873,6 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         ThrowsException.isTrue(storeGoods == null, BaseErrorCode.NODATA);
         ThrowsException.isTrue(!storeGoods.getChannelId().equals(channelId), BaseErrorCode.NO_AUTH, "无权操作此商品");
 
-        // 获取 SPU ID
-        Long spuId = storeGoods.getSpuId();
-
         // 如果已有关联视频，先下架
         if (storeGoods.getVideoId() != null) {
             try {
@@ -1858,20 +1885,16 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         }
 
         // 创建新视频
-        Long newVideoId = contentApi.createGoodsVideo(channelId, materialId, spuId, videoCategoryId);
+        Long newVideoId = contentApi.createGoodsVideo(channelId, materialId, storeGoodsId, videoCategoryId);
 
         // 更新门店商品的 videoId
         StoreGoodsDTO updateDTO = new StoreGoodsDTO();
         updateDTO.setId(storeGoodsId);
         updateDTO.setVideoId(newVideoId);
-
+        StoreGoodsInfo storeGoodsInfo = new StoreGoodsInfo();
+        storeGoodsInfo.setMaterialId(materialId);
+        updateDTO.setGoodsInfo(storeGoodsInfo);
         // 更新 goodsInfo 中的 materialId
-        if (storeGoods.getGoodsInfo() != null) {
-            StoreGoodsInfo storeGoodsInfo = new StoreGoodsInfo();
-            storeGoodsInfo.setMaterialId(materialId);
-            updateDTO.setGoodsInfo(storeGoodsInfo);
-            storeGoods.getGoodsInfo().setMaterialId(materialId);
-        }
         storeGoodsRepository.update(updateDTO, null);
 
         log.info("门店商品关联营销视频成功: storeGoodsId={}, videoId={}, materialId={}",

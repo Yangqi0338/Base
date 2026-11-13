@@ -22,7 +22,7 @@ public class GoodsVideoCreateRpcCommand {
     /** 素材ID */
     private Long materialId;
 
-    /** 商品ID（SPU主键） */
+    /** 门店商品记录ID（storeGoodsId） */
     private Long goodsId;
 
     /** 视频分类ID（可选） */

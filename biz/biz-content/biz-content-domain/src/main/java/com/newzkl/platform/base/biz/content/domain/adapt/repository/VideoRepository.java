@@ -111,7 +111,7 @@ public interface VideoRepository {
     /**
      * 按商品ID查询商品视频
      *
-     * @param goodsId 商品ID（SPU主键）
+     * @param goodsId 门店商品记录ID（storeGoodsId）
      * @return 商品视频领域实体，未找到返回 null
      */
     VideoDTO findByGoodsId(Long goodsId);

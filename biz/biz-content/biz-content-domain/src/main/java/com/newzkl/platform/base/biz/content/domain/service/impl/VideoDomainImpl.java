@@ -5,6 +5,7 @@ import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.AccountApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.InteractionApi;
+import com.newzkl.platform.base.biz.content.domain.adapt.api.StoreGoodsApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.VideoInteractionSummaryRes;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.VideoCategoryRepository;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.VideoRepository;
@@ -22,6 +23,8 @@ import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.ddd.facade.AccountGroupVO;
+import com.newzkl.platform.base.common.ddd.facade.StoreGoodsDetailRpcVO;
+import com.newzkl.platform.base.common.ddd.model.enums.content.VideoEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.interaction.InteractionEnum;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import lombok.RequiredArgsConstructor;
@@ -46,6 +49,7 @@ public class VideoDomainImpl implements VideoDomain {
 
     private final AccountApi accountApi;
     private final InteractionApi interactionApi;
+    private final StoreGoodsApi storeGoodsApi;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -209,6 +213,7 @@ public class VideoDomainImpl implements VideoDomain {
 
         // 转换为 RecommendVideoVO
         List<RecommendVideoVO> recommendList = BeanUtil.copyToList(allVideoDTOS, RecommendVideoVO.class);
+        fillStoreGoodsForRecommend(recommendList, allVideoDTOS);
 
         // 填充发布人昵称头像(参考 getVideoPage, 旧 fillIssuerNicknameForRecommend)
         Map<Long, AccountGroupVO> accountMap = listAccountMap(recommendList.stream()
@@ -225,6 +230,34 @@ public class VideoDomainImpl implements VideoDomain {
         fillFollowStatusForRecommend(recommendList);
         fillActionCountForRecommend(recommendList);
         return recommendList;
+    }
+
+    private void fillStoreGoodsForRecommend(List<RecommendVideoVO> recommendList, List<VideoDTO> videos) {
+        Map<Long, Long> storeGoodsIdByVideoId = videos.stream()
+                .filter(video -> video.getType() == VideoEnum.Type.GOODS_VIDEO)
+                .filter(video -> video.getGoodsId() != null)
+                .collect(Collectors.toMap(VideoDTO::getId, VideoDTO::getGoodsId,
+                        (existing, replacement) -> existing));
+        if (storeGoodsIdByVideoId.isEmpty()) {
+            return;
+        }
+
+        List<Long> storeGoodsIdList = storeGoodsIdByVideoId.values().stream()
+                .distinct()
+                .collect(Collectors.toList());
+        List<StoreGoodsDetailRpcVO> storeGoodsList = storeGoodsApi.listByIds(storeGoodsIdList);
+        if (CollUtil.isEmpty(storeGoodsList)) {
+            return;
+        }
+        Map<Long, StoreGoodsDetailRpcVO> storeGoodsMap = storeGoodsList.stream()
+                .collect(Collectors.toMap(StoreGoodsDetailRpcVO::getId, storeGoods -> storeGoods,
+                        (existing, replacement) -> existing));
+        recommendList.forEach(video -> {
+            Long storeGoodsId = storeGoodsIdByVideoId.get(video.getId());
+            if (storeGoodsId != null) {
+                video.setStoreGoods(storeGoodsMap.get(storeGoodsId));
+            }
+        });
     }
 
     @Override

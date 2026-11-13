@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.content.model.vo;
 
+import com.newzkl.platform.base.common.ddd.facade.StoreGoodsDetailRpcVO;
+import com.newzkl.platform.base.common.ddd.model.enums.content.VideoEnum;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -71,4 +73,16 @@ public class RecommendVideoVO implements Serializable {
      * 是否已点赞
      */
     private Boolean isLike;
+
+    /**
+     * 视频类型
+     */
+    private VideoEnum.Type type;
+
+    /**
+     * 门店商品详情
+     *
+     * @ext 仅商品视频按关联门店商品记录查询命中时返回
+     */
+    private StoreGoodsDetailRpcVO storeGoods;
 }
