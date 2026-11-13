@@ -6,7 +6,6 @@ import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRela
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRepository;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.ProjectRepository;
 import com.newzkl.platform.base.biz.content.domain.material.MaterialDomain;
-import com.newzkl.platform.base.biz.content.domain.material.MaterialRelationDomain;
 import com.newzkl.platform.base.biz.content.domain.config.MaterialProperties;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialVideoVO;
 import com.newzkl.platform.base.biz.content.model.entity.MaterialDTO;
@@ -37,8 +36,8 @@ class MaterialSpuVideoAppendTest {
     private final SpuInfoApi spuInfoApi = mock(SpuInfoApi.class);
     private final MaterialFileApi fileApi = mock(MaterialFileApi.class);
     private final MaterialProperties materialProperties = new MaterialProperties();
-    private final MaterialRelationDomain relationDomain = new MaterialRelationDomain(relations, spuInfoApi);
-    private final MaterialDomain domain = new MaterialDomain(repository, fileApi, relationDomain,
+
+    private final MaterialDomain domain = new MaterialDomain(repository, fileApi,
             relations, spuInfoApi, mock(ProjectRepository.class), materialProperties);
 
     @BeforeEach

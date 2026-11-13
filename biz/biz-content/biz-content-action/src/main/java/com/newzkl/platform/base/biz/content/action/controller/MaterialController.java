@@ -1,17 +1,13 @@
 package com.newzkl.platform.base.biz.content.action.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.content.application.material.service.MaterialService;
-import com.newzkl.platform.base.biz.content.model.res.MaterialBizRes;
-import com.newzkl.platform.base.biz.content.model.req.MaterialEditReq;
-import com.newzkl.platform.base.biz.content.model.req.MaterialNoListReq;
-import com.newzkl.platform.base.biz.content.model.req.MaterialNoReq;
+import com.newzkl.platform.base.biz.content.domain.material.MaterialDomain;
+import com.newzkl.platform.base.biz.content.facade.model.MaterialVideoVO;
 import com.newzkl.platform.base.biz.content.model.query.MaterialQuery;
+import com.newzkl.platform.base.biz.content.model.req.*;
+import com.newzkl.platform.base.biz.content.model.res.MaterialBizRes;
 import com.newzkl.platform.base.biz.content.model.res.MaterialRes;
-import com.newzkl.platform.base.biz.content.model.req.MaterialUploadReq;
 import com.newzkl.platform.base.biz.content.model.res.MaterialUploadRes;
-import com.newzkl.platform.base.biz.content.model.req.SpuVideoUploadReq;
-import com.newzkl.platform.base.biz.content.model.req.ProjectVideoUploadReq;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
@@ -20,10 +16,9 @@ import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 /**
  * 供应商素材库入口
@@ -41,7 +36,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/material")
 public class MaterialController {
 
-    private final MaterialService materialService;
+    private final MaterialDomain materialDomain;
 
     /**
      * 上传素材（图片或视频, 按媒体类型区分）
@@ -53,7 +48,7 @@ public class MaterialController {
      */
     @PostMapping("/upload")
     public PlatformResult<MaterialUploadRes> upload(@Valid @RequestBody MaterialUploadReq req) {
-        return PlatformResult.success(materialService.upload(requireAccountId(), req));
+        return PlatformResult.success(materialDomain.upload(requireAccountId(), req));
     }
 
     /**
@@ -66,7 +61,7 @@ public class MaterialController {
      */
     @PostMapping("/spuVideo/upload")
     public PlatformResult<MaterialUploadRes> uploadSpuVideo(@Valid @RequestBody SpuVideoUploadReq req) {
-        return PlatformResult.success(materialService.uploadSpuVideo(requireAccountId(), req));
+        return PlatformResult.success(materialDomain.uploadSpuVideo(requireAccountId(), req));
     }
 
     /**
@@ -80,7 +75,7 @@ public class MaterialController {
      */
     @PostMapping("/projectVideo/upload")
     public PlatformResult<MaterialUploadRes> uploadProjectVideo(@Valid @RequestBody ProjectVideoUploadReq req) {
-        return PlatformResult.success(materialService.uploadProjectVideo(requireAccountId(), req));
+        return PlatformResult.success(materialDomain.uploadProjectVideo(requireAccountId(), req));
     }
 
     /**
@@ -91,7 +86,7 @@ public class MaterialController {
      */
     @PostMapping("/page")
     public PlatformResult<Page<MaterialRes>> page(@Valid @RequestBody MaterialQuery query) {
-        return PlatformResult.success(materialService.page(requireAccountId(), query));
+        return PlatformResult.success(materialDomain.page(requireAccountId(), query));
     }
 
     /**
@@ -102,7 +97,7 @@ public class MaterialController {
      */
     @PostMapping("/businessPage")
     public PlatformResult<Page<MaterialBizRes>> businessPage(@Valid @RequestBody MaterialQuery query) {
-        return PlatformResult.success(materialService.businessPage(requireAccountId(), query));
+        return PlatformResult.success(materialDomain.businessPage(requireAccountId(), query));
     }
 
     /**
@@ -113,7 +108,7 @@ public class MaterialController {
      */
     @PostMapping("/detail")
     public PlatformResult<MaterialRes> detail(@Valid @RequestBody MaterialNoReq req) {
-        return PlatformResult.success(materialService.detail(requireAccountId(), req.getMaterialNo()));
+        return PlatformResult.success(materialDomain.detail(requireAccountId(), req.getMaterialNo()));
     }
 
     /**
@@ -124,7 +119,7 @@ public class MaterialController {
      */
     @PostMapping("/edit")
     public PlatformResult<Boolean> edit(@Valid @RequestBody MaterialEditReq req) {
-        materialService.edit(requireAccountId(), req);
+        materialDomain.edit(requireAccountId(), req);
         return PlatformResult.success(Boolean.TRUE);
     }
 
@@ -136,7 +131,7 @@ public class MaterialController {
      */
     @PostMapping("/delete")
     public PlatformResult<Boolean> delete(@Valid @RequestBody MaterialNoListReq req) {
-        materialService.delete(requireAccountId(), req.getMaterialNoList());
+        materialDomain.delete(requireAccountId(), req.getMaterialNoList());
         return PlatformResult.success(Boolean.TRUE);
     }
 
@@ -151,5 +146,16 @@ public class MaterialController {
             throw new BusinessException(BaseErrorCode.USER_NOT_LOGIN, "请先登录");
         }
         return accountId;
+    }
+
+    /**
+     * 查询商品（SPU）绑定的营销视频
+     *
+     * @param spuId SPU 主键
+     * @return 营销视频列表
+     */
+    @GetMapping("/listSpuVideos/{spuId}")
+    public PlatformResult<List<MaterialVideoVO>> listSpuVideos(@PathVariable Long spuId) {
+        return PlatformResult.success(materialDomain.listSpuVideos(spuId));
     }
 }

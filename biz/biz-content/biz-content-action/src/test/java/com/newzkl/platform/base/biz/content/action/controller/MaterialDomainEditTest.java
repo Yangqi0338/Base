@@ -3,7 +3,6 @@ package com.newzkl.platform.base.biz.content.action.controller;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.MaterialFileApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRepository;
 import com.newzkl.platform.base.biz.content.domain.material.MaterialDomain;
-import com.newzkl.platform.base.biz.content.domain.material.MaterialRelationDomain;
 import com.newzkl.platform.base.biz.content.model.entity.MaterialDTO;
 import com.newzkl.platform.base.biz.content.model.entity.MaterialLimits;
 import com.newzkl.platform.base.biz.content.model.req.MaterialEditReq;

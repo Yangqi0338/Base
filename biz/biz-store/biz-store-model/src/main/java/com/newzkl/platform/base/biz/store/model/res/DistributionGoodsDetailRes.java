@@ -55,11 +55,6 @@ public class DistributionGoodsDetailRes extends BaseRes {
     private String img;
 
     /**
-     * 视频
-     */
-    private List<String> video;
-
-    /**
      * 数据类型 0：商品  1：sku
      */
     private StoreGoodsEnum.Type dataType;
@@ -275,27 +270,5 @@ public class DistributionGoodsDetailRes extends BaseRes {
          */
         private Money unitPrice;
 
-    }
-
-    /**
-     * 商品视频
-     */
-    private List<VideoVO> videoList;
-
-    @Data
-    public static class VideoVO implements Serializable {
-        /**
-         * 视频路径
-         */
-        private String path;
-        /**
-         * 商品id
-         */
-        private Long spuId;
-
-        /**
-         * 封面路径
-         */
-        private String coverPath;
     }
 }
