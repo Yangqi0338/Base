@@ -137,6 +137,7 @@ public class CourseDomainImpl implements CourseDomain {
         List<AppCourseRes> records = TransferUtils.transfers(source.getRecords(), AppCourseRes::new);
         fillIsPay(records);
         target.setRecords(fillWatchCount(records));
+        records.forEach(this::fillChapterList);
         return target;
     }
 
