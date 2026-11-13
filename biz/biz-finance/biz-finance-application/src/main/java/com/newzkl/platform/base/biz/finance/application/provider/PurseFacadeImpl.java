@@ -75,6 +75,7 @@ public class PurseFacadeImpl implements PurseFacade {
             addAccountPurseReqs.add(buildAddAccountPurseReq(req, PurseEnum.Type.MARKETING));
             addAccountPurseReqs.add(buildAddAccountPurseReq(req, PurseEnum.Type.GOODS_SEAT));
             addAccountPurseReqs.add(buildAddAccountPurseReq(req, PurseEnum.Type.COMPUTING));
+            addAccountPurseReqs.add(buildAddAccountPurseReq(req, PurseEnum.Type.BLOCK_CHAIN));
         }
 
         if (req.getPurseUser() == PurseEnum.User.CHANNEL || req.getPurseUser() == PurseEnum.User.MMT_CHANNEL) {
