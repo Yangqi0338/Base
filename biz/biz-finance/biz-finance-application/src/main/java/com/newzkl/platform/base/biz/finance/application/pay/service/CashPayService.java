@@ -5,6 +5,7 @@ import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseGood
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.OrderPayReq;
 import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuPayRes;
+import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseComputingPackageReq;
 import com.newzkl.platform.base.common.ddd.facade.PayBaseResult;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
@@ -17,16 +18,15 @@ import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
 public interface CashPayService {
 
     /**
-     * 供应商算力充值支付编排
+     * 供应商算力套餐购买支付编排
      *
-     * <p>营销金余额支付即时结算完成, 直接回余额支付成功结果;
+     * <p>营销金余额或免费套餐即时结算完成, 直接回余额支付成功结果;
      * 三方支付拉起汇付返回支付凭证</p>
      *
-     * @param rechargeAmount 充值金额 (元)
-     * @param payType        支付方式
+     * @param req 套餐ID + 支付方式
      * @return 余额支付返回支付成功结果, 三方支付返回汇付支付结果
      */
-    PayBaseResult supplierComputingRecharge(Money rechargeAmount, PaymentEnum.PayType payType);
+    PayBaseResult supplierPurchaseComputingPackage(SupplierPurchaseComputingPackageReq req);
 
     /**
      * 更新支付状态

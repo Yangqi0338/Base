@@ -149,19 +149,42 @@ public class AccountPurseRepositoryImpl extends RepositorySupport implements Acc
 
         LocalDateTime expireTime = null;
         Money termAmount = Money.ZERO;
+        PurseExt purseExt = null;
         if (type.isHasTerm() && expire != null) {
             // expire.amount 是 amount 中的限时部分, 不能再叠加到余额, 否则充值金额翻倍
             termAmount = termAmount.add(expire.getAmount());
             expireTime = expire.getTime();
+            // 追加限时明细: 过期任务按 ext.expireTimes 扫描; 用单账户条件查询, 避免 purseTypeList 含 TOTAL 时命中多行
+            LambdaQueryWrapper<AccountPurseDO> accountQuery = new LambdaQueryWrapper<>();
+            accountQuery.eq(AccountPurseDO::getAccountId, query.getAccountId())
+                    .eq(AccountPurseDO::getAccountType, query.getAccountType())
+                    .eq(AccountPurseDO::getPurseType, type);
+            AccountPurseDO account = accountPurseDAO.selectOne(accountQuery);
+            if (account != null) {
+                purseExt = account.getExt() == null ? new PurseExt() : account.getExt();
+                List<TermAmountVO> expireTimes = purseExt.getExpireTimes() == null
+                        ? new ArrayList<>() : new ArrayList<>(purseExt.getExpireTimes());
+                expireTimes.add(expire);
+                purseExt.setExpireTimes(expireTimes);
+            }
         }
         LambdaUpdateWrapper<AccountPurseDO> uw = accountPurseDAO.getLw(query)
                 .toUpdate()
                 .setIncrBy(AccountPurseDO::getAmount, amount)
                 .setIncrBy(AccountPurseDO::getTermAmount, termAmount)
                 .setMinTime(AccountPurseDO::getExpireTime, expireTime)
-//                .set(AccountPurseDO::getExt, )
-                .setIncrBy(isAddTotal,AccountPurseDO::getTotalAmount, amount);
-        return accountPurseDAO.update(uw);
+                .setIncrBy(isAddTotal, AccountPurseDO::getTotalAmount, amount);
+        int rows = accountPurseDAO.update(uw);
+        if (purseExt != null) {
+            // ext 只写科目行, 不能跟随计入总账户的 UPDATE 写到 TOTAL 行
+            LambdaUpdateWrapper<AccountPurseDO> extUpdate = new LambdaUpdateWrapper<>();
+            extUpdate.eq(AccountPurseDO::getAccountId, query.getAccountId())
+                    .eq(AccountPurseDO::getAccountType, query.getAccountType())
+                    .eq(AccountPurseDO::getPurseType, type)
+                    .set(AccountPurseDO::getExt, purseExt);
+            accountPurseDAO.update(extUpdate);
+        }
+        return rows;
     }
 
     @Override
