@@ -135,5 +135,15 @@ public interface AccountPurseRepository {
 
     Money querySupplierSellAfter();
 
+    /**
+     * 清理所有钱包账户中已过期的限时余额
+     *
+     * <p>扫描 {@code expireTime <= now} 的账户记录,
+     * 从 {@code ext.expireTimes} 移除过期项并扣减 {@code termAmount}/{@code amount}。</p>
+     *
+     * @return 清理的账户数
+     */
+    int cleanExpiredTermAmount();
+
 
 }

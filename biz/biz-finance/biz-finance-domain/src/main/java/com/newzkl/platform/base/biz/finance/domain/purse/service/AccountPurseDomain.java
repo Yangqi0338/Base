@@ -8,6 +8,8 @@ import com.newzkl.platform.base.biz.finance.model.purse.res.TotalSupplierSettleD
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseAlterRecordVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.WithdrawAmountVO;
+import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -132,4 +134,34 @@ public interface AccountPurseDomain {
      * @return
      */
     TotalSupplierSettleDataRes querySupplierSettleData();
+
+    /**
+     * 清理所有钱包账户中已过期的限时余额
+     *
+     * <p>扫描所有账户的 {@code expireTime <= now} 记录,
+     * 从 {@code ext.expireTimes} 移除过期项并扣减 {@code termAmount}/{@code amount}。</p>
+     *
+     * @return 清理的账户数
+     */
+    int cleanExpiredTermAmount();
+
+    /**
+     * 套餐充值: 同时充值基础金额 + 限时赠送金额
+     *
+     * <p>用于 VirtualPackage 购买场景: 基础额度立即到账永久有效,
+     * 赠送额度按配置有效期计入限时余额。</p>
+     *
+     * @param accountId 账户ID
+     * @param accountType 账户类型
+     * @param purseType 钱包类型
+     * @param baseAmount 基础金额 (永久有效)
+     * @param giftAmount 赠送金额 (限时有效)
+     * @param validityHours 赠送金额有效期小时数 (null = 永久, 走基础充值)
+     * @param alterType 变动类型
+     * @param joinRecordKey 关联业务键
+     * @param remark 备注
+     */
+    void rechargeWithGift(Long accountId, PurseEnum.User accountType, PurseEnum.Type purseType,
+                          Money baseAmount, Money giftAmount, Integer validityHours,
+                          PurseEnum.AlterType alterType, String joinRecordKey, String remark);
 }

@@ -25,6 +25,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -279,5 +280,66 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
         data.setTotalSettle(accountPurseRepository.querySupplierTotalSettle());
         data.setSellAfter(accountPurseRepository.querySupplierSellAfter());
         return data;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int cleanExpiredTermAmount() {
+        return accountPurseRepository.cleanExpiredTermAmount();
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void rechargeWithGift(Long accountId, PurseEnum.User accountType, PurseEnum.Type purseType,
+                                  Money baseAmount, Money giftAmount, Integer validityHours,
+                                  PurseEnum.AlterType alterType, String joinRecordKey, String remark) {
+        // 参数校验
+        ThrowsException.isNull(accountId, BaseErrorCode.PARAM, "账户ID不能为空");
+        ThrowsException.isNull(accountType, BaseErrorCode.PARAM, "账户类型不能为空");
+        ThrowsException.isNull(purseType, BaseErrorCode.PARAM, "钱包类型不能为空");
+        ThrowsException.isNull(alterType, BaseErrorCode.PARAM, "变动类型不能为空");
+
+        Money base = Money.isNull(baseAmount) ? Money.ZERO : baseAmount;
+        Money gift = Money.isNull(giftAmount) ? Money.ZERO : giftAmount;
+
+        ThrowsException.isTrue(!base.add(gift).greaterThan(Money.ZERO),
+                BaseErrorCode.PARAM, "充值金额必须大于0");
+
+        // 基础金额充值 (永久有效)
+        if (base.greaterThan(Money.ZERO)) {
+            AccountPurseAlterRecordReq baseReq = new AccountPurseAlterRecordReq();
+            baseReq.setAccountId(accountId);
+            baseReq.setAccountType(accountType);
+            baseReq.setPurseType(purseType);
+            baseReq.setAmount(base);
+            baseReq.setAlterType(alterType);
+            baseReq.setJoinRecordKey(joinRecordKey);
+            baseReq.setRemark(remark);
+            baseReq.setExpire(null); // 永久有效
+            addAmount(baseReq);
+        }
+
+        // 赠送金额充值 (限时有效)
+        if (gift.greaterThan(Money.ZERO)) {
+            TermAmountVO termAmountVO = null;
+            if (validityHours != null && validityHours > 0) {
+                termAmountVO = new TermAmountVO();
+                termAmountVO.setType(PurseEnum.TermType.GIFT);
+                termAmountVO.setTime(LocalDateTime.now().plusHours(validityHours));
+                termAmountVO.setAmount(gift);
+                termAmountVO.setTotalAmount(gift);
+            }
+
+            AccountPurseAlterRecordReq giftReq = new AccountPurseAlterRecordReq();
+            giftReq.setAccountId(accountId);
+            giftReq.setAccountType(accountType);
+            giftReq.setPurseType(purseType);
+            giftReq.setAmount(Money.ZERO); // 赠送金额不计入普通amount，只走termAmount
+            giftReq.setAlterType(alterType);
+            giftReq.setJoinRecordKey(joinRecordKey);
+            giftReq.setRemark(remark + "(赠送)");
+            giftReq.setExpire(termAmountVO);
+            addAmount(giftReq);
+        }
     }
 }

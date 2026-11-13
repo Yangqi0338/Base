@@ -228,4 +228,65 @@ public class AccountPurseRepositoryImpl extends RepositorySupport implements Acc
     public Money querySupplierSellAfter() {
         return accountPurseAlterRecordDAO.querySupplierSettleData(PurseEnum.AlterType.SELL_AFTER.getCode());
     }
+
+    @Transactional(rollbackFor = Exception.class)
+    public int cleanExpiredTermAmount() {
+        LocalDateTime now = LocalDateTime.now();
+
+        // 查询所有有限时余额且最早过期时间已到的账户
+        BaseLambdaQueryWrapper<AccountPurseDO> queryWrapper = new BaseLambdaQueryWrapper<>(AccountPurseDO.class);
+        queryWrapper.gt(AccountPurseDO::getTermAmount, Money.ZERO)
+                .le(AccountPurseDO::getExpireTime, now);
+
+        List<AccountPurseDO> expiredAccounts = accountPurseDAO.selectList(queryWrapper);
+        if (CollUtil.isEmpty(expiredAccounts)) {
+            return 0;
+        }
+
+        int cleanedCount = 0;
+        for (AccountPurseDO account : expiredAccounts) {
+            PurseExt ext = account.getExt();
+            if (ext == null || CollUtil.isEmpty(ext.getExpireTimes())) {
+                continue;
+            }
+
+            List<TermAmountVO> expireTimes = ext.getExpireTimes();
+            Money totalExpiredAmount = Money.ZERO;
+            LocalDateTime newEarliestExpireTime = null;
+
+            // 过滤掉已过期的记录，累加过期金额
+            List<TermAmountVO> validTerms = new ArrayList<>();
+            for (TermAmountVO term : expireTimes) {
+                if (term.getTime() != null && term.getTime().isAfter(now)) {
+                    validTerms.add(term);
+                    // 记录最早的未过期时间
+                    if (newEarliestExpireTime == null || term.getTime().isBefore(newEarliestExpireTime)) {
+                        newEarliestExpireTime = term.getTime();
+                    }
+                } else {
+                    // 累加过期金额
+                    if (term.getAmount() != null) {
+                        totalExpiredAmount = totalExpiredAmount.add(term.getAmount());
+                    }
+                }
+            }
+
+            // 如果有过期金额需要清理
+            if (totalExpiredAmount.greaterThan(Money.ZERO)) {
+                ext.setExpireTimes(validTerms);
+
+                LambdaUpdateWrapper<AccountPurseDO> uw = new LambdaUpdateWrapper<>();
+                uw.eq(AccountPurseDO::getId, account.getId())
+                  .setDecrBy(AccountPurseDO::getTermAmount, totalExpiredAmount.getCent())
+                  .setDecrBy(AccountPurseDO::getAmount, totalExpiredAmount.getCent())
+                  .set(AccountPurseDO::getExpireTime, newEarliestExpireTime)
+                  .set(AccountPurseDO::getExt, ext);
+
+                accountPurseDAO.update(uw);
+                cleanedCount++;
+            }
+        }
+
+        return cleanedCount;
+    }
 }
