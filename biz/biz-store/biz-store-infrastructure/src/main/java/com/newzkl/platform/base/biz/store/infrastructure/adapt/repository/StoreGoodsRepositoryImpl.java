@@ -59,6 +59,9 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
 
     @Override
     public int update(StoreGoodsDTO dto, StoreGoodsQuery query) {
+        if (query == null) {
+            return storeGoodsDAO.updateById(TransferUtils.transfer(dto, StoreGoodsDO.class));
+        }
         return storeGoodsDAO.update(TransferUtils.transfer(dto, StoreGoodsDO.class), storeGoodsDAO.getLw(query));
     }
 
