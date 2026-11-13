@@ -96,28 +96,6 @@ class HuiFuMethodRechargeLimitTest {
     }
 
     @Test
-    @DisplayName("拉起支付: 区块链账户充值按充值类复核, 越界在调用汇付前拒绝")
-    void payShouldRejectBlockChainRechargeOutOfRangeBeforeCallingApi() {
-        BusinessException low = assertThrows(BusinessException.class,
-                () -> HuiFuMethod.pay(payReq(EarningsEnum.ConsumeType.BLOCK_CHAIN_RECHARGE, "0.5", null, null)));
-        BusinessException high = assertThrows(BusinessException.class,
-                () -> HuiFuMethod.pay(payReq(EarningsEnum.ConsumeType.BLOCK_CHAIN_RECHARGE, "100001", null, null)));
-
-        assertTrue(low.equalsCode(FinanceErrorCode.RECHARGE_AMOUNT_OUT_OF_RANGE));
-        assertTrue(high.equalsCode(FinanceErrorCode.RECHARGE_AMOUNT_OUT_OF_RANGE));
-        verify(api, never()).pay(any());
-    }
-
-    @Test
-    @DisplayName("拉起支付: 区块链账户充值区间内照常调用汇付")
-    void payShouldCallApiWhenBlockChainRechargeInRange() {
-        IllegalStateException ex = assertThrows(IllegalStateException.class,
-                () -> HuiFuMethod.pay(payReq(EarningsEnum.ConsumeType.BLOCK_CHAIN_RECHARGE, "100", null, null)));
-
-        assertEquals("huifu-api-called", ex.getMessage());
-    }
-
-    @Test
     @DisplayName("直接调用: 空配置回退默认区间")
     void assertShouldFallbackToDefaultWhenAmountsNull() {
         assertDoesNotThrow(() -> HuiFuMethod.assertRechargeAmountInRange(

@@ -44,8 +44,9 @@ public class EarningsEnum implements Serializable {
         STORE(8, "数智门店"),
         /** 课程 */
         COURSE(9, "课程"),
-        /** 区块链账户充值 */
-        BLOCK_CHAIN_RECHARGE(10, "区块链账户充值"),
+
+        /** 区块链套餐购买 (沿用已下线的区块链账户充值码位 10, 存量待支付回调走套餐分支) */
+        BLOCK_CHAIN_PACKAGE(10, "区块链套餐购买"),
         /** 算力账户充值 */
         COMPUTING_RECHARGE(11, "算力账户充值"),
         /** 算力套餐 */
@@ -62,11 +63,10 @@ public class EarningsEnum implements Serializable {
          *
          * <p>充值类消费受 {@code FinanceProperties} 单笔充值上下限约束</p>
          *
-         * @return 渠道商充值、供应商运营账户充值、区块链账户充值、算力账户充值返回 true
+         * @return 渠道商充值、供应商运营账户充值、算力账户充值返回 true
          */
         public boolean isRecharge() {
-            return this == RECHARGE || this == SUPPLIER_RECHARGE || this == BLOCK_CHAIN_RECHARGE
-                    || this == COMPUTING_RECHARGE;
+            return this == RECHARGE || this == SUPPLIER_RECHARGE || this == COMPUTING_RECHARGE;
         }
 
         public static ConsumeType getByType(Integer consumeType) {

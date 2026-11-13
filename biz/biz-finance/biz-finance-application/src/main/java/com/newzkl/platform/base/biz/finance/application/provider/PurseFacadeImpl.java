@@ -31,6 +31,7 @@ import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.core.redis.aspect.DistributedLock;
 import com.newzkl.platform.base.common.ddd.facade.AccountPurseRpcQuery;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import lombok.extern.slf4j.Slf4j;
@@ -82,6 +83,8 @@ public class PurseFacadeImpl implements PurseFacade {
             addAccountPurseReqs.add(buildAddAccountPurseReq(req, PurseEnum.Type.PURCHASE));
             addAccountPurseReqs.add(buildAddAccountPurseReq(req, PurseEnum.Type.GOODS_SEAT));
             addAccountPurseReqs.add(buildAddAccountPurseReq(req, PurseEnum.Type.GOODS_INCOME));
+            // 渠道商也可购买上链次数套餐, 建户即带上 BLOCK_CHAIN 科目 (存量户由购买入账兜底补建)
+            addAccountPurseReqs.add(buildAddAccountPurseReq(req, PurseEnum.Type.BLOCK_CHAIN));
         }
 
         AccountPurseQuery query = new AccountPurseQuery();
@@ -187,6 +190,8 @@ public class PurseFacadeImpl implements PurseFacade {
             vo.setAmount(purse.getAmount());
             vo.setTotalAmount(purse.getTotalAmount());
             vo.setComputingNum(purse.getComputingNum());
+            // 链账户双槽位: 领域层已拆槽, amount=基础次数, termAmount=赠送次数, 可用 = 两者之和
+            vo.setTermAmount(purse.getTermAmount());
             result.add(vo);
         }
         return result;
@@ -206,13 +211,15 @@ public class PurseFacadeImpl implements PurseFacade {
     }
 
     @Override
+    @DistributedLock(key = "'purse:alter:' + #rpcReq.accountId + ':' + #rpcReq.purseType")
     public void purseDeduct(PurseAlterRpcReq rpcReq) {
-        // 幂等: 同业务单号同类型的出账只允许一次, 兜住重放与重复提交
+        // 幂等: 同业务单号同类型的出账只允许一次, 兜住重放与重复提交 (分布式锁内查重, 兜住并发窗口)
         ThrowsException.isTrue(existsAlterRecord(rpcReq), BaseErrorCode.REPEAT, "重复的动账请求: " + rpcReq.getBizNo());
         accountPurseDomain.subAmount(toAlterRecordReq(rpcReq));
     }
 
     @Override
+    @DistributedLock(key = "'purse:alter:' + #rpcReq.accountId + ':' + #rpcReq.purseType")
     public void purseRefund(PurseAlterRpcReq rpcReq) {
         // 幂等: 同业务单号同类型的返还只入账一次, 兜住重放/人工补单/事务重试, 防重复加钱
         if (rpcReq.getBizNo() != null && !rpcReq.getBizNo().isBlank() && existsAlterRecord(rpcReq)) {
@@ -314,7 +321,7 @@ public class PurseFacadeImpl implements PurseFacade {
         // 根据 alterType 推断 purseType
         return switch (alterType) {
             case COMPUTING_RECHARGE -> PurseEnum.Type.COMPUTING;
-            case BLOCKCHAIN_RECHARGE -> PurseEnum.Type.BLOCK_CHAIN;
+            case BLOCKCHAIN_PACKAGE_BUY -> PurseEnum.Type.BLOCK_CHAIN;
             case RECHARGE -> PurseEnum.Type.PURCHASE;
             case GOODS_POSITION_BUY, PLATFORM_GIFT_GOODS_SEAT -> PurseEnum.Type.GOODS_SEAT;
             case SUPPLIER_PROMISE -> PurseEnum.Type.PROMISE;

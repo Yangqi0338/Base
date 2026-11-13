@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.finance.application.pay.service;
 
+import com.newzkl.platform.base.biz.finance.model.purse.req.BlockchainPackagePurchaseReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.ChannelPurchaseGoodsSeatReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseGoodsSeatReq;
 import com.newzkl.platform.base.common.core.model.money.Money;
@@ -93,6 +94,28 @@ public interface CashPayService {
     PayBaseResult supplierPurchaseGoodsSeat(SupplierPurchaseGoodsSeatReq req);
 
     PayBaseResult channelPurchaseGoodsSeat(ChannelPurchaseGoodsSeatReq req);
+
+    /**
+     * 供应商购买区块链套餐支付编排
+     *
+     * <p>营销金余额支付即时结算完成, 直接回余额支付成功结果;
+     * 三方支付拉起汇付返回支付凭证, 回调侧按订单快照入账</p>
+     *
+     * @param req 购买入参 (supplierId / packageId / payType)
+     * @return 余额支付返回支付成功结果, 三方支付返回汇付支付结果
+     */
+    PayBaseResult supplierPurchaseBlockchainPackage(BlockchainPackagePurchaseReq req);
+
+    /**
+     * 渠道商购买区块链套餐支付编排
+     *
+     * <p>采购金余额支付即时结算完成, 直接回余额支付成功结果;
+     * 三方支付拉起汇付返回支付凭证, 回调侧按订单快照入账</p>
+     *
+     * @param req 购买入参 (channelId / packageId / payType)
+     * @return 余额支付返回支付成功结果, 三方支付返回汇付支付结果
+     */
+    PayBaseResult channelPurchaseBlockchainPackage(BlockchainPackagePurchaseReq req);
 
     HuiFuPayRes recharge(EarningsEnum.ConsumeType consumeType, PaymentEnum.PayType payType, Money money);
 }
