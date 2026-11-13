@@ -32,7 +32,6 @@ import java.util.List;
  */
 @RestController
 @RequiredArgsConstructor
-@RoleLimit(value = {AccountEnum.Identity.SUPPLIER})
 @RequestMapping("/material")
 public class MaterialController {
 
