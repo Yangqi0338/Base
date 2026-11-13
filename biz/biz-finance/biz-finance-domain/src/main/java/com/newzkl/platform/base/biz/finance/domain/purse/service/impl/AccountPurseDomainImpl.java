@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.finance.domain.purse.service.impl;
 
-import com.newzkl.platform.base.biz.finance.model.purse.vo.TermAmountVO;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
@@ -27,7 +26,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -173,22 +171,8 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
             if (earningAlterType == EarningsEnum.PurseAlterTypeEnum.IN) {
                 rows = accountPurseRepository.addAccountPurseAmount(query, req.getAmount(), relateAward, purseType, req.getExpire());
             } else if (earningAlterType == EarningsEnum.PurseAlterTypeEnum.OUT) {
-                final Money[] amount = {req.getAmount()};
-                List<TermAmountVO> termAmountList = new ArrayList<>();
-                if (purseType.isHasTerm()) {
-                    termAmountList = accountPurseRepository.getTermAmount(query);
-                    final boolean[] isBreak = {false};
-                    termAmountList.removeIf(vo-> {
-                        Money termAmount = vo.getAmount();
-                        if (amount[0].greaterThan(termAmount)) {
-                            amount[0] = amount[0].subtract(termAmount);
-                        }else {
-                            isBreak[0] = true;
-                        }
-                        return isBreak[0];
-                    });
-                }
-                rows = accountPurseRepository.subAccountPurseAmount(query, amount[0], relateAward, purseType, termAmountList);
+                // 限时明细的核销在仓储层同一事务内完成: 加行锁读取 ext, 按到期时间升序核销并回写 term_amount/ext
+                rows = accountPurseRepository.subAccountPurseAmount(query, req.getAmount(), relateAward, purseType);
             }
             // 出账须命中的行数: 计入总账户的科目同条 UPDATE 连带扣 TOTAL 行, 两行都要过守卫
             int expectRows = earningAlterType == EarningsEnum.PurseAlterTypeEnum.OUT && purseType.isTotalRelation() ? 2 : 1;
