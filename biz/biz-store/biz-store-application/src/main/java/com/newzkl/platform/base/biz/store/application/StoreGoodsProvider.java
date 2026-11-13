@@ -177,7 +177,7 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
         query.setStoreId(storeId);
         query.setSkuId(skuId);
         query.setDataType(StoreGoodsEnum.Type.SKU);
-        StoreGoodsDTO storeGoods = storeGoodsDomain.queryDistributionsByCondition(query);
+        StoreGoodsDTO storeGoods = storeGoodsDomain.detail(query);
         if (storeGoods == null) return null;
         return storeGoods.getId();
     }

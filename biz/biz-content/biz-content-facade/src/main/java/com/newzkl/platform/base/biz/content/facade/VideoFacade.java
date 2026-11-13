@@ -18,4 +18,11 @@ public interface VideoFacade {
      * @return 创建的视频ID
      */
     Long createGoodsVideo(GoodsVideoCreateRpcCommand command);
+
+    /**
+     * 下架商品营销视频
+     *
+     * @param videoId 视频ID
+     */
+    void offlineGoodsVideo(Long videoId);
 }

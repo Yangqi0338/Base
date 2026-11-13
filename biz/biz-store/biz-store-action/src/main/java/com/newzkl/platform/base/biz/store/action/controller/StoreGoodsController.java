@@ -7,6 +7,7 @@ import com.newzkl.platform.base.biz.store.application.service.StoreGoodsService;
 import com.newzkl.platform.base.biz.store.domain.storeGoods.StoreGoodsDomain;
 import com.newzkl.platform.base.biz.store.model.query.DistributionRandomQuery;
 import com.newzkl.platform.base.biz.store.model.query.StoreGoodsQuery;
+import com.newzkl.platform.base.biz.store.model.req.StoreGoodsBindVideoReq;
 import com.newzkl.platform.base.biz.store.model.req.StoreGoodsUpdateAggReq;
 import com.newzkl.platform.base.biz.store.model.req.GoodsStateAlterReq;
 import com.newzkl.platform.base.biz.store.model.res.DistributionGoodsDetailRes;
@@ -18,8 +19,10 @@ import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.core.model.req.IdCommand;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -266,5 +269,18 @@ public class StoreGoodsController {
             query.setStoreId(SecurityUtils.getAccountId());
         }
         return PlatformResult.success(storeGoodsDomain.queryRandomDistribution(query));
+    }
+
+    /**
+     * 门店商品关联营销视频
+     *
+     * @param req 关联请求
+     * @return 成功结果
+     */
+    @PostMapping("/bindVideo")
+    public PlatformResult<Void> bindVideo(@Validated @RequestBody StoreGoodsBindVideoReq req) {
+        Long channelId = SecurityUtils.getAccountId();
+        storeGoodsDomain.bindVideo(channelId, req.getStoreGoodsId(), req.getMaterialId(), req.getVideoCategoryId());
+        return PlatformResult.success();
     }
 }

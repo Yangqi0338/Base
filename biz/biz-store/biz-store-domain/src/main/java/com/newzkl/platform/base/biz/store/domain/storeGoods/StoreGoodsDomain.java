@@ -172,7 +172,7 @@ public interface StoreGoodsDomain {
     /**
      * 查询铺货表数据
      */
-    StoreGoodsDTO queryDistributionsByCondition(StoreGoodsQuery query);
+    StoreGoodsDTO detail(StoreGoodsQuery query);
 
     /**
      * 查询门店信息
@@ -213,4 +213,18 @@ public interface StoreGoodsDomain {
      * @return 实际新增条数(SPU+SKU 行数)
      */
     int syncModelShopGoods(Long modelShopChannelId, Long channelId, List<Long> spuIdList);
+
+    /**
+     * 门店商品关联营销视频
+     *
+     * <p>一个门店商品只能有一个启用的营销视频；
+     * 若已有关联视频，则下架旧视频并关联新视频</p>
+     *
+     * @param channelId 渠道商ID
+     * @param storeGoodsId 门店商品ID
+     * @param materialId 素材ID
+     * @param videoCategoryId 视频分类ID（可选）
+     */
+    void bindVideo(Long channelId, Long storeGoodsId, Long materialId, Long videoCategoryId);
+
 }

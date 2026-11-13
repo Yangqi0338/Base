@@ -546,25 +546,6 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             storeGoodsRepository.batchUpdateStoreGoods(changedRows);
         }
 
-        // 处理营销视频：批量更新中只要有一个请求带了 materialId，就创建商品视频
-        DistributionsUpdateReq reqWithMaterial = CollUtil.findOne(updateReqs,
-                it -> it.getMaterialId() != null);
-        if (reqWithMaterial != null) {
-            Long materialId = reqWithMaterial.getMaterialId();
-            Long videoCategoryId = reqWithMaterial.getVideoCategoryId();
-            Long spuId = resolveSpuId(spuRow);
-
-            try {
-                contentApi.createGoodsVideo(req.getChannelId(), materialId, spuId, videoCategoryId);
-                log.info("商品视频创建成功: channelId={}, spuId={}, materialId={}",
-                        req.getChannelId(), spuId, materialId);
-            } catch (Exception e) {
-                log.error("商品视频创建失败: channelId={}, spuId={}, materialId={}, error={}",
-                        req.getChannelId(), spuId, materialId, e.getMessage(), e);
-                // 视频创建失败不影响上架流程，只记录日志
-            }
-        }
-
         // 状态联动(F3): 仅请求显式带 goodsState 且与父行原状态不同才通知, 纯改价不通知
         if (stateChanged && spuRow.getState() != goodsState) {
             notifyStateChange(PurseEnum.User.getByRole(SecurityUtils.getIdentity()), goodsState, req.getChannelId(), spuRow.getId(), resolveSpuId(spuRow));
@@ -1130,7 +1111,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         query.setStoreId(channelId);
         query.setSpuId(spuId);
         query.setDataType(StoreGoodsEnum.Type.SPU);
-        StoreGoodsDTO spuRow = storeGoodsRepository.queryOneDistributions(query);
+        StoreGoodsDTO spuRow = storeGoodsRepository.detail(query);
         return spuRow == null ? null : spuRow.getId();
     }
 
@@ -1358,6 +1339,21 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
                     goodsSeatApi.addChannelGoodsSeat(user, channelId, 1, String.valueOf(storeGoodsId));
                 }
                 userCollectionApi.validUserCollection(List.of(storeGoodsId), Boolean.FALSE);
+
+                // 下架联动：下架关联的营销视频
+                StoreGoodsQuery goodsQuery = new StoreGoodsQuery();
+                goodsQuery.setId(storeGoodsId);
+                StoreGoodsDTO storeGoods = storeGoodsRepository.detail(goodsQuery);
+                if (storeGoods != null && storeGoods.getVideoId() != null) {
+                    try {
+                        contentApi.offlineGoodsVideo(storeGoods.getVideoId());
+                        log.info("下架联动营销视频: storeGoodsId={}, videoId={}", storeGoodsId, storeGoods.getVideoId());
+                    } catch (Exception e) {
+                        log.error("下架联动营销视频失败: storeGoodsId={}, videoId={}, error={}",
+                                storeGoodsId, storeGoods.getVideoId(), e.getMessage(), e);
+                    }
+                }
+
                 log.info("铺货下架联动: channelId={}, storeGoodsId={}, spuId={}, 返1商品位+收藏置失效",
                         channelId, storeGoodsId, spuId);
             }
@@ -1622,8 +1618,8 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     }
 
     @Override
-    public StoreGoodsDTO queryDistributionsByCondition(StoreGoodsQuery query) {
-        return storeGoodsRepository.queryOneDistributions(query);
+    public StoreGoodsDTO detail(StoreGoodsQuery query) {
+        return storeGoodsRepository.detail(query);
     }
 
     @Override
@@ -1835,6 +1831,51 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         target.setVirtualSaleNum(RandomUtil.randomInt(0, 1001));
         target.setUpTime(null);
         return target;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void bindVideo(Long channelId, Long storeGoodsId, Long materialId, Long videoCategoryId) {
+        // 查询门店商品
+        StoreGoodsQuery goodsQuery = new StoreGoodsQuery();
+        goodsQuery.setId(storeGoodsId);
+        StoreGoodsDTO storeGoods = storeGoodsRepository.detail(goodsQuery);
+        ThrowsException.isTrue(storeGoods == null, BaseErrorCode.NODATA);
+        ThrowsException.isTrue(!storeGoods.getChannelId().equals(channelId), BaseErrorCode.NO_AUTH, "无权操作此商品");
+
+        // 获取 SPU ID
+        Long spuId = storeGoods.getSpuId();
+
+        // 如果已有关联视频，先下架
+        if (storeGoods.getVideoId() != null) {
+            try {
+                contentApi.offlineGoodsVideo(storeGoods.getVideoId());
+                log.info("下架旧营销视频: storeGoodsId={}, oldVideoId={}", storeGoodsId, storeGoods.getVideoId());
+            } catch (Exception e) {
+                log.error("下架旧营销视频失败: storeGoodsId={}, oldVideoId={}, error={}",
+                        storeGoodsId, storeGoods.getVideoId(), e.getMessage(), e);
+            }
+        }
+
+        // 创建新视频
+        Long newVideoId = contentApi.createGoodsVideo(channelId, materialId, spuId, videoCategoryId);
+
+        // 更新门店商品的 videoId
+        StoreGoodsDTO updateDTO = new StoreGoodsDTO();
+        updateDTO.setId(storeGoodsId);
+        updateDTO.setVideoId(newVideoId);
+
+        // 更新 goodsInfo 中的 materialId
+        if (storeGoods.getGoodsInfo() != null) {
+            StoreGoodsInfo storeGoodsInfo = new StoreGoodsInfo();
+            storeGoodsInfo.setMaterialId(materialId);
+            updateDTO.setGoodsInfo(storeGoodsInfo);
+            storeGoods.getGoodsInfo().setMaterialId(materialId);
+        }
+        storeGoodsRepository.update(updateDTO, null);
+
+        log.info("门店商品关联营销视频成功: storeGoodsId={}, videoId={}, materialId={}",
+                storeGoodsId, newVideoId, materialId);
     }
 
 }

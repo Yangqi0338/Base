@@ -133,4 +133,9 @@ public class StoreGoodsDO extends BaseDO {
      * 上架时间
      */
     private LocalDateTime upTime;
+
+    /**
+     * 营销视频ID
+     */
+    private Long videoId;
 }
