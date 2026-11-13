@@ -42,6 +42,24 @@ class OrderTagSnapshotTest {
         assertTrue(order.getSpuInfoList().getFirst().getTags().isEmpty());
     }
 
+    @Test
+    void captureIgnoresMissingOrNonNumericSpuId() {
+        OrderSpuInfo missing = new OrderSpuInfo();
+        OrderSpuInfo invalid = new OrderSpuInfo();
+        invalid.setId("legacy");
+        SkuOrderVO sku = new SkuOrderVO();
+        sku.setSpuInfo(missing);
+        OrderRes order = new OrderRes();
+        order.setSpuInfoList(List.of(missing, invalid));
+        order.setSkuOrderList(List.of(sku));
+
+        domain.capture(order);
+
+        assertTrue(missing.getTags().isEmpty());
+        assertTrue(invalid.getTags().isEmpty());
+        verifyNoInteractions(api);
+    }
+
     private OrderRes order() {
         OrderSpuInfo first = new OrderSpuInfo();
         first.setId("1");

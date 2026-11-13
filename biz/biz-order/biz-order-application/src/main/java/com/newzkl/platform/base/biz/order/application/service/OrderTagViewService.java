@@ -41,7 +41,12 @@ public class OrderTagViewService {
             order.getSkuOrderList().forEach(sku -> originals.add(sku.getSpuInfo()));
         }
         Map<Long, OrderSpuInfo> bySpu = new LinkedHashMap<>();
-        originals.stream().filter(Objects::nonNull).forEach(info -> bySpu.putIfAbsent(Long.valueOf(info.getId()), info));
+        originals.stream().filter(Objects::nonNull).forEach(info -> {
+            Long spuId = info.numericId();
+            if (spuId != null) {
+                bySpu.putIfAbsent(spuId, info);
+            }
+        });
         List<SpuTagsVO> snapshots = bySpu.entrySet().stream().map(entry -> {
             OrderSpuInfo info = entry.getValue();
             return new SpuTagsVO(entry.getKey(),
@@ -113,7 +118,8 @@ public class OrderTagViewService {
             return null;
         }
         OrderSpuInfo copy = TransferUtils.transfer(info, OrderSpuInfo.class);
-        copy.setTags(visible.getOrDefault(Long.valueOf(info.getId()), List.of()));
+        Long spuId = info.numericId();
+        copy.setTags(spuId == null ? List.of() : visible.getOrDefault(spuId, List.of()));
         return copy;
     }
 }

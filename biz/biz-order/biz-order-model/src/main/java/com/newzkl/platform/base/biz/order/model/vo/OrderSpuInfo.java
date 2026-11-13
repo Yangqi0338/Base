@@ -27,6 +27,24 @@ public class OrderSpuInfo implements Serializable {
     private String id;
 
     /**
+     * 解析平台商品主键
+     *
+     * <p>历史订单快照的 id 可能为空或非数字, 解析失败时返回空, 由调用方跳过标签</p>
+     *
+     * @return 平台商品主键, 无法解析时为空
+     */
+    public Long numericId() {
+        if (id == null || id.isBlank()) {
+            return null;
+        }
+        try {
+            return Long.valueOf(id);
+        } catch (NumberFormatException exception) {
+            return null;
+        }
+    }
+
+    /**
      * 名称
      */
     private String name;
