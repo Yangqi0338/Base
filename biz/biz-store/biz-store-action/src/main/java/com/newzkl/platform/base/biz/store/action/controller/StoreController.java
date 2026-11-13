@@ -50,6 +50,7 @@ public class StoreController {
     public PlatformResult<Void> storeEdit(@Validated @RequestBody StoreCmd.Edit edit) {
         StoreReq storeReq = edit.getStoreReq();
         storeReq.setId(edit.getId());
+        storeReq.setType(null);
         storeDomain.storeEdit(storeReq);
         return PlatformResult.success();
     }

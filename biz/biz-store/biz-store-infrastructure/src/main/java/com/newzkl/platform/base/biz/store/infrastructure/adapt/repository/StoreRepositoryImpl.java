@@ -33,8 +33,6 @@ public class StoreRepositoryImpl extends RepositorySupport implements StoreRepos
 
     @Override
     public int storeEdit(StoreDTO storeDTO) {
-        // 不能修改门店类型
-        storeDTO.setCategoryId(null);
         StoreQuery query = new StoreQuery();
         query.setId(storeDTO.getId());
         query.setChannelId(storeDTO.getChannelId());

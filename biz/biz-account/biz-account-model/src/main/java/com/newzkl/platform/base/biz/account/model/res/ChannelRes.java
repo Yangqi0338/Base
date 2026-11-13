@@ -53,19 +53,4 @@ public class ChannelRes extends ChannelDTO {
      * 三方账户权限
      */
     private CommonEnum.YesOrNo tripartiteAccountPermission;
-
-
-
-    /**
-     * 总订单笔数
-     */
-    private Integer totalOrderNumber;
-    /**
-     * 总售后笔数
-     */
-    private Integer totalRefundNumber;
-    /**
-     * 总售后金额
-     */
-    private Money totalRefundAmount;
 }
