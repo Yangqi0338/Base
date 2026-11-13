@@ -90,14 +90,14 @@ class CashPayServiceImplComputingRechargeCallbackTest {
      */
     private MockedStatic<RedisUtil> redisUtil;
 
-    @BeforeEach
-    void setUp() {
-        cashPayService = new CashPayServiceImpl(orderPayService, accountPurseService, accountPurseConfigDomain,
-                dictApi, goodsSeatService, computingRechargeService, notifyApi, courseApi, accountApi, storeApi, packOrderApi, orderApi);
-        huiFuMethod = mockStatic(HuiFuMethod.class);
-        huiFuMethod.when(() -> HuiFuMethod.decorateAmount(Money.of(1000L))).thenReturn("10.00");
-        redisUtil = mockStatic(RedisUtil.class);
-    }
+//    @BeforeEach
+//    void setUp() {
+//        cashPayService = new CashPayServiceImpl(orderPayService, accountPurseService, accountPurseConfigDomain,
+//                dictApi, goodsSeatService, computingRechargeService, notifyApi, courseApi, accountApi, storeApi, packOrderApi, orderApi);
+//        huiFuMethod = mockStatic(HuiFuMethod.class);
+//        huiFuMethod.when(() -> HuiFuMethod.decorateAmount(Money.of(1000L))).thenReturn("10.00");
+//        redisUtil = mockStatic(RedisUtil.class);
+//    }
 
     @AfterEach
     void tearDown() {

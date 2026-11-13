@@ -203,20 +203,41 @@ public class PurseEnum implements Serializable {
         BLOCKCHAIN_DEDUCT(26, "上链扣费"),
         /** 上链失败返还 */
         BLOCKCHAIN_REFUND(27, "上链失败返还"),
-        /** 区块链账户充值 */
-        BLOCKCHAIN_RECHARGE(28, "区块链账户充值"),
         /** 算力账户充值 */
         COMPUTING_RECHARGE(29, "算力账户充值"),
         /** 套餐购买 (基础额度) */
         PACKAGE_BUY(30, "套餐购买"),
         /** 套餐赠送额度 */
         PACKAGE_GIFT(31, "套餐赠送"),
+        /** 上链扣费-赠送 (链账户扣次命中赠送槽位的部分) */
+        BLOCKCHAIN_DEDUCT_GIFT(32, "上链扣费-赠送"),
+        /** 上链返还-赠送 (上链失败返还命中赠送槽位的部分) */
+        BLOCKCHAIN_REFUND_GIFT(33, "上链返还-赠送"),
+        /** 区块链套餐购买 (替代已下线的区块链账户充值 28, 链账户购买扣款与充值入账统一走此类型) */
+        BLOCKCHAIN_PACKAGE_BUY(34, "区块链套餐购买"),
         ;
 
         @EnumValue
         @JsonValue
         private final Integer code;
         private final String value;
+
+        /**
+         * 双槽位科目的赠送槽配对流水类型
+         *
+         * <p>双槽位科目 (如 BLOCK_CHAIN) 一次动账可能同时命中基础槽与赠送槽, 落流水按槽位拆条:
+         * 基础部分用原类型, 赠送部分用本方法返回的配对类型, 两条共用业务单号;
+         * 无配对类型的动账返回 null, 单条落库</p>
+         *
+         * @return 赠送槽配对流水类型, 无配对返回 null
+         */
+        public AlterType giftPair() {
+            return switch (this) {
+                case BLOCKCHAIN_DEDUCT -> BLOCKCHAIN_DEDUCT_GIFT;
+                case BLOCKCHAIN_REFUND -> BLOCKCHAIN_REFUND_GIFT;
+                default -> null;
+            };
+        }
 
         /**
          * 通过code获取枚举实例

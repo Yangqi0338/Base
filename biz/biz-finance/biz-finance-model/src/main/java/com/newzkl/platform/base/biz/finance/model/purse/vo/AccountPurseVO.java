@@ -72,6 +72,15 @@ public class AccountPurseVO {
     private Long computingNum;
 
     /**
+     * 赠送次数余额 (仅 {@link PurseEnum.Type#BLOCK_CHAIN} 账户有值)
+     *
+     * <p>链账户双槽位记账: {@code amount} 为基础次数, 本字段为赠送次数,
+     * 可用上链次数 = 基础次数 + 赠送次数; 扣次先扣赠送、不足再扣基础;
+     * 非链账户账户为 null。</p>
+     */
+    private Money termAmount;
+
+    /**
      * 开户时间
      */
     private LocalDateTime createTime;

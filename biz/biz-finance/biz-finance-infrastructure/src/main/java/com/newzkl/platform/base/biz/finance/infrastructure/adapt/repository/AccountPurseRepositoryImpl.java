@@ -173,17 +173,27 @@ public class AccountPurseRepositoryImpl extends RepositorySupport implements Acc
         }
 
         LocalDateTime expireTime = null;
-        Money termAmount = Money.ZERO;
 
         BaseLambdaQueryWrapper<AccountPurseDO> queryWrapper = accountPurseDAO.getLw(query);
 
         // 若是不允许负数, 则余额必须不小于本次扣款额
         queryWrapper.ge(!type.isNegative(), AccountPurseDO::getAmount, amount);
+        // 期限扣减: expires 为调用方算出的本次由期限槽位承担的部分, 带非负守卫后扣减 termAmount 列;
+        // 空集时不触碰期限槽位, 未启用双槽位的历史调用方行为不变
+        Money termPart = Money.ZERO;
+        if (CollUtil.isNotEmpty(expires)) {
+            for (TermAmountVO expire : expires) {
+                if (expire.getAmount() != null) {
+                    termPart = termPart.add(expire.getAmount());
+                }
+            }
+            queryWrapper.ge(AccountPurseDO::getTermAmount, termPart);
+        }
         LambdaUpdateWrapper<AccountPurseDO> uw = queryWrapper
                 .toUpdate()
                 // 扣减
                 .setDecrBy(AccountPurseDO::getAmount, amount)
-                .setIncrBy(AccountPurseDO::getTermAmount, termAmount)
+                .setDecrBy(AccountPurseDO::getTermAmount, termPart)
                 .setMinTime(AccountPurseDO::getExpireTime, expireTime)
                 .setDecrBy(isSubTotal, AccountPurseDO::getTotalAmount, amount)
                 ;
