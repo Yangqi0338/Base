@@ -115,7 +115,9 @@ public class VideoRepositoryImpl extends RepositorySupport implements VideoRepos
 
     @Override
     public VideoDTO findByGoodsId(Long goodsId) {
-        VideoDO videoDO = videoDAO.selectOne(videoDAO.lambdaQuery().eq(VideoDO::getGoodsId, goodsId));
+        VideoQuery videoQuery = new VideoQuery();
+        videoQuery.setGoodsId(goodsId);
+        VideoDO videoDO = videoDAO.selectOne(videoDAO.getLw(videoQuery));
         return videoDO == null ? null : TransferUtils.transfer(videoDO, VideoDTO::new);
     }
 

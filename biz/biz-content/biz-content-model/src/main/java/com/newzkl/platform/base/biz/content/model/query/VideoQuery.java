@@ -1,6 +1,9 @@
 package com.newzkl.platform.base.biz.content.model.query;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.content.VideoEnum;
+import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
 import com.newzkl.platform.base.common.ddd.model.query.PageQuery;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -15,7 +18,7 @@ import java.util.List;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class VideoQuery extends PageQuery implements Serializable {
+public class VideoQuery extends BizPageQuery implements Serializable {
 
     /**
      * 视频名称
@@ -32,7 +35,7 @@ public class VideoQuery extends PageQuery implements Serializable {
      *
      * @ext 0-不显示, 1-显示
      */
-    private Integer isVisible;
+    private CommonEnum.YesOrNo isVisible;
 
     /**
      * 限制查询数量
@@ -45,34 +48,18 @@ public class VideoQuery extends PageQuery implements Serializable {
     private Boolean random;
 
     /**
-     * 发布人ID
-     */
-    private Long issuerId;
-
-    /**
-     * id集合
-     */
-    private List<Long> idList;
-
-    /**
      * 视频列表包含自己
      */
     private Boolean oneself;
 
     /**
-     * 创建时间左
-     */
-    private String createTimeL;
-
-    /**
-     * 创建时间右
-     */
-    private String createTimeR;
-
-    /**
      * 发布人ID集合
      */
     private List<Long> issuerIds;
+
+    public void setIssuerId(Long issuerId){
+        this.issuerIds = doWrapperList(this.issuerIds, issuerId);
+    }
 
     /**
      * 当前登录账号 ID
@@ -80,4 +67,14 @@ public class VideoQuery extends PageQuery implements Serializable {
      */
     @JsonIgnore
     private Long accountId;
+
+    /**
+     * 商品id
+     */
+    private Long goodsId;
+
+    /**
+     * 视频类型
+     */
+    private VideoEnum.Type type;
 }

@@ -57,10 +57,8 @@ public class VideoDO extends BaseDO {
 
     /**
      * 视频类型
-     * @ext 0=普通视频, 1=商品视频
      */
     @ColumnType(value = MysqlTypeConstant.TINYINT)
-    @ColumnComment("视频类型:0=普通视频,1=商品视频")
     private VideoEnum.Type type;
 
     /**
