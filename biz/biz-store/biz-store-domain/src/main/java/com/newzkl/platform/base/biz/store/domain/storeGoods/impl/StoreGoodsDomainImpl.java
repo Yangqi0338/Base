@@ -1658,7 +1658,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
                 response.setDeliverTimeType(apiSpuVO.getDeliverTimeType());
                 response.setMaxDeliverDay(apiSpuVO.getMaxDeliverDay());
                 response.setImg(apiSpuVO.getImg());
-                response.setVideo(apiSpuVO.getVideo());
+//                response.setVideo(apiSpuVO.getVideo());
                 response.setScrollImg(apiSpuVO.getScrollImg());
                 response.setDealNum(apiSpuVO.getDealNum());
 
