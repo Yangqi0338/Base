@@ -3,10 +3,14 @@ package com.newzkl.platform.base.biz.goods.model.goods.vo.spu;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.annotation.ChainBizNoField;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.blockchain.BlockchainEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
+import com.newzkl.platform.base.common.ddd.model.vo.GoodsTagVO;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
@@ -21,6 +25,18 @@ import java.util.List;
  */
 @Data
 public class SpuVO extends BaseRes implements Serializable {
+
+    /**
+     * 商品 id (存证业务编号, 商品审核通过存证以 spuId 取号)
+     *
+     * @return 主键
+     */
+    @Override
+    @ChainBizNoField(bizType = BlockchainEnum.BizType.GOODS_AUDIT, accountType = PurseEnum.User.SUPPLIER)
+    public Long getId() {
+        return super.getId();
+    }
+
     /**
      * 名称 (查询)
      */
@@ -93,6 +109,10 @@ public class SpuVO extends BaseRes implements Serializable {
      * 最大发货天数
      */
     private Integer maxDeliverDay;
+    /**
+     * 商品标签列表 (按优先级从高到低)
+     */
+    private List<GoodsTagVO> tagList;
     /**
      * 状态 0:仓库中 2:上架中 3:待上架 (查询)
      */

@@ -3,6 +3,7 @@ package com.newzkl.platform.base.common.ddd.facade;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
+import com.newzkl.platform.base.common.ddd.model.vo.GoodsTagVO;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
@@ -172,6 +173,11 @@ public class ApiSpuVO implements Serializable {
      */
     private Long accountId;
     private Money salePrice;
+
+    /**
+     * 商品标签列表 (按优先级从高到低)
+     */
+    private List<GoodsTagVO> tagList;
 
     /**
      * 商品信息

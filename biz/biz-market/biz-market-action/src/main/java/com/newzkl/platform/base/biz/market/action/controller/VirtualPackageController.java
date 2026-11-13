@@ -28,7 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
  * <p>席位 / 算力 / 上链次数三类套餐共用; 平台侧负责配置, 供应商与渠道商侧按可售身份查询</p>
  */
 @RestController
-@RequestMapping("/virtualPackage")
+@RequestMapping("/market/virtualPackage")
 @RequiredArgsConstructor
 @Slf4j
 @FuncPermission(value = "通用套餐", client = {AccountEnum.Client.ADMIN, AccountEnum.Client.SUPPLIER,

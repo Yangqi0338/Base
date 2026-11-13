@@ -54,6 +54,7 @@ import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.constant.SpuErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.GoodsTagEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.PalletGoodsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.sys.DictEnum;
@@ -1007,9 +1008,24 @@ public class SpuDomainImpl implements SpuDomain {
         fillSaleNum(spuPage.getRecords());
         // SKU 回填: 列表页批量查 SKU, 供总库存计算与 SKU 数量展示
         fillSkuList(spuPage.getRecords(), spuIdList);
+        // 标签回填: 按发货时效解析, 无命中给空列表
+        fillTags(spuPage.getRecords());
         // 供应商名称来自 expand.accountName 快照 (创建/修改时写入), 读侧无需再查账号
 
         return spuPage;
+    }
+
+    /**
+     * 回填商品标签
+     *
+     * @param records 当前页商品
+     */
+    private void fillTags(List<SpuVO> records) {
+        if (CollUtil.isEmpty(records)) {
+            return;
+        }
+        records.forEach(vo -> vo.setTagList(
+                GoodsTagEnum.resolve(vo.getDeliverTimeType(), vo.getUploadVideoFlag())));
     }
 
     @Override
@@ -1147,7 +1163,18 @@ public class SpuDomainImpl implements SpuDomain {
 
     @Override
     public SpuVO voByQuery(SpuQuery spuQuery) {
-        return TransferUtils.transfer(spuRepository.detail(spuQuery), SpuVO.class);
+        SpuVO spuVO = TransferUtils.transfer(spuRepository.detail(spuQuery), SpuVO.class);
+        if (spuVO != null) {
+            // 标签含短视频能力, 详情需单独查一次关联标记
+            Integer uploadVideoFlag = 0;
+            if (spuVO.getId() != null
+                    && CollUtil.contains(materialVideoApi.spuIdsWithVideos(List.of(spuVO.getId())), spuVO.getId())) {
+                uploadVideoFlag = 1;
+            }
+            spuVO.setUploadVideoFlag(uploadVideoFlag);
+            spuVO.setTagList(GoodsTagEnum.resolve(spuVO.getDeliverTimeType(), uploadVideoFlag));
+        }
+        return spuVO;
     }
 
     @Override

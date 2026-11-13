@@ -30,6 +30,7 @@ import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.constant.SpuErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.GoodsRelationEnum;
+import com.newzkl.platform.base.common.ddd.model.vo.GoodsTagVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -93,7 +94,31 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
 
     @Override
     public Page<GoodsRelationListVO> platformQueryMarketGoodsList(GoodsListQuery req) {
-        return goodsRelationRepository.queryGoodsRelationList(req);
+        Page<GoodsRelationListVO> page = goodsRelationRepository.queryGoodsRelationList(req);
+        fillTags(page.getRecords());
+        return page;
+    }
+
+    /**
+     * 批量回填选品列表商品标签
+     *
+     * <p>标签规则只在商品域维护, 此处按当前页商品批量取 facade 结果, 不在市场 SQL 复制标签判断</p>
+     *
+     * @param voList 商品列表
+     */
+    private void fillTags(List<GoodsRelationListVO> voList) {
+        if (CollUtil.isEmpty(voList)) {
+            return;
+        }
+        List<Long> goodsIds = voList.stream()
+                .map(GoodsRelationListVO::getGoodsId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        Map<Long, List<GoodsTagVO>> tagMap = goodsApi.spuListByIds(goodsIds).stream()
+                .filter(spu -> spu.getTagList() != null)
+                .collect(Collectors.toMap(ApiSpuVO::getId, ApiSpuVO::getTagList, (a, b) -> a));
+        voList.forEach(vo -> vo.setTagList(tagMap.getOrDefault(vo.getGoodsId(), List.of())));
     }
 
     /**
