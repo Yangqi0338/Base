@@ -25,6 +25,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -279,5 +280,17 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
         data.setTotalSettle(accountPurseRepository.querySupplierTotalSettle());
         data.setSellAfter(accountPurseRepository.querySupplierSellAfter());
         return data;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int cleanExpiredTermAmount() {
+        return accountPurseRepository.cleanExpiredTermAmount();
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void addAmountWithTerm(AccountPurseAlterRecordReq... reqs) {
+        doPurseAmount(true, true, EarningsEnum.PurseAlterTypeEnum.IN, reqs);
     }
 }

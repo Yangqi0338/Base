@@ -27,7 +27,7 @@ public class SkuDTO extends BaseDTO {
       */
      private String code;
      /**
-      * 外部商品编码
+      * 自定商品编码
       */
      private String itemCode;
      /**

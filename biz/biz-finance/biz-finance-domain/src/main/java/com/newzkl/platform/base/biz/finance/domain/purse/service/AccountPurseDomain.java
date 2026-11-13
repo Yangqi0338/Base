@@ -8,6 +8,8 @@ import com.newzkl.platform.base.biz.finance.model.purse.res.TotalSupplierSettleD
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseAlterRecordVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.WithdrawAmountVO;
+import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -132,4 +134,24 @@ public interface AccountPurseDomain {
      * @return
      */
     TotalSupplierSettleDataRes querySupplierSettleData();
+
+    /**
+     * 清理所有钱包账户中已过期的限时余额
+     *
+     * <p>扫描所有账户的 {@code expireTime <= now} 记录,
+     * 从 {@code ext.expireTimes} 移除过期项并扣减 {@code termAmount}/{@code amount}。</p>
+     *
+     * @return 清理的账户数
+     */
+    int cleanExpiredTermAmount();
+
+    /**
+     * 增加账户金额 + 变动记录 (支持限时金额)
+     *
+     * <p>在 {@link #addAmount} 基础上支持限时金额充值,
+     * 通过 {@code req.expire} 字段指定限时。用于套餐购买等赠送额度场景。</p>
+     *
+     * @param reqs 账户变动记录, 可携带 {@code expire} 字段
+     */
+    void addAmountWithTerm(AccountPurseAlterRecordReq... reqs);
 }
