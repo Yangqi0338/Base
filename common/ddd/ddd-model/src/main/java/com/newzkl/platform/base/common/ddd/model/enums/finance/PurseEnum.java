@@ -88,7 +88,7 @@ public class PurseEnum implements Serializable {
         /**
          * 算力账户
          */
-        COMPUTING(7, false, "算力账户"),
+        COMPUTING(7, false, "算力账户", false, true),
         ;
 
         @EnumValue

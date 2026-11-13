@@ -8,6 +8,7 @@ import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRela
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRepository;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.ProjectRepository;
 import com.newzkl.platform.base.biz.content.domain.config.MaterialProperties;
+import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuVideoRpcQuery;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialVideoVO;
 import com.newzkl.platform.base.biz.content.model.entity.*;
 import com.newzkl.platform.base.biz.content.model.query.MaterialQuery;
@@ -39,6 +40,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * 素材库管理
@@ -79,7 +82,6 @@ public class MaterialDomain {
 
     private final MaterialRepository repository;
     private final MaterialFileApi fileApi;
-    private final MaterialRelationDomain materialRelationDomain;
     private final MaterialRelationRepository materialRelationRepository;
     private final SpuInfoApi spuInfoApi;
     private final ProjectRepository projectRepository;
@@ -176,30 +178,6 @@ public class MaterialDomain {
         return toVideoVO(target);
     }
 
-    /**
-     * 为商品追加已准备的营销短视频关联
-     *
-     * @param accountId 当前账号 ID
-     * @param spuId 商品 ID
-     * @param materialIds 已准备的商品短视频 ID，按展示顺序
-     */
-    @Transactional(rollbackFor = Exception.class)
-    public void appendSpuVideoRelations(Long accountId, Long spuId, List<Long> materialIds) {
-        List<Long> ids = materialIds.stream().distinct().toList();
-        if (ids.isEmpty()) {
-            return;
-        }
-        List<MaterialDTO> materials = repository.listByIdsForUpdate(accountId, ids);
-        if (materials.size() != ids.size()) {
-            throw new BusinessException(BaseErrorCode.NODATA, "素材不存在");
-        }
-        if (materials.stream().anyMatch(material -> material.getBizType() != MaterialEnum.BizType.SPU_VIDEO
-                || material.getMediaType() != MaterialEnum.MediaType.VIDEO)) {
-            throw new BusinessException(BaseErrorCode.PARAM, "素材必须为商品短视频");
-        }
-        materialRelationDomain.appendSpuVideoRelations(accountId, spuId, ids);
-    }
-
     private MaterialVideoVO toVideoVO(MaterialDTO material) {
         MaterialVideoVO video = new MaterialVideoVO();
         video.setId(material.getId());
@@ -219,19 +197,18 @@ public class MaterialDomain {
      *
      * @param accountId 账号 ID
      * @param req       上传请求
-     * @param limits    平台限制参数
      * @return 成功与失败明细
      * @throws BusinessException 媒体类型非法、容量已满或商品不合法时抛出
      */
     @Transactional(rollbackFor = Exception.class)
-    public MaterialUploadRes uploadSpuVideo(Long accountId, SpuVideoUploadReq req, MaterialLimits limits) {
+    public MaterialUploadRes uploadSpuVideo(Long accountId, SpuVideoUploadReq req) {
         MaterialUploadReq uploadReq = new MaterialUploadReq(MaterialEnum.MediaType.VIDEO,
                 List.of(req.getItem()), MaterialEnum.BizType.SPU_VIDEO, null);
         uploadReq.setBizType(MaterialEnum.BizType.SPU_VIDEO);
-        MaterialUploadRes result = save(accountId, uploadReq, limits, MaterialEnum.Source.LOCAL);
+        MaterialUploadRes result = save(accountId, uploadReq, MaterialEnum.Source.LOCAL);
         if (CollUtil.isNotEmpty(result.getMaterials())) {
             Long materialId = result.getMaterials().get(0).getId();
-            materialRelationDomain.bindSpuVideos(accountId, materialId, req.getSpuIdList());
+            bindSpuVideos(accountId, materialId, req.getSpuIdList());
         }
         return result;
     }
@@ -244,18 +221,17 @@ public class MaterialDomain {
      *
      * @param accountId 账号 ID
      * @param req       上传请求
-     * @param limits    平台限制参数
      * @return 成功与失败明细
      * @throws BusinessException 项目不存在或媒体校验失败时抛出
      */
     @Transactional(rollbackFor = Exception.class)
-    public MaterialUploadRes uploadProjectVideo(Long accountId, ProjectVideoUploadReq req, MaterialLimits limits) {
+    public MaterialUploadRes uploadProjectVideo(Long accountId, ProjectVideoUploadReq req) {
         if (!projectRepository.existsProject(req.getProjectId())) {
             throw new BusinessException(BaseErrorCode.NODATA, "项目不存在");
         }
         MaterialUploadReq uploadReq = new MaterialUploadReq(MaterialEnum.MediaType.VIDEO,
                 List.of(req.getItem()), MaterialEnum.BizType.PROJECT_VIDEO, null);
-        MaterialUploadRes result = save(accountId, uploadReq, limits, MaterialEnum.Source.LOCAL);
+        MaterialUploadRes result = save(accountId, uploadReq, MaterialEnum.Source.LOCAL);
         if (CollUtil.isEmpty(result.getMaterials())) {
             String reason = CollUtil.isEmpty(result.getFailures()) ? "视频上传失败"
                     : result.getFailures().get(0).getReason();
@@ -284,12 +260,11 @@ public class MaterialDomain {
      *
      * @param accountId 账号 ID
      * @param req       上传请求
-     * @param limits    平台限制参数
      * @return 成功与失败明细
      * @throws BusinessException 媒体类型非法、批量超限或容量已满时抛出
      */
-    public MaterialUploadRes upload(Long accountId, MaterialUploadReq req, MaterialLimits limits) {
-        return save(accountId, req, limits, resolveSource(req));
+    public MaterialUploadRes upload(Long accountId, MaterialUploadReq req) {
+        return save(accountId, req, resolveSource(req));
     }
 
     /**
@@ -299,16 +274,16 @@ public class MaterialDomain {
      *
      * @param accountId 账号 ID
      * @param req       登记请求
-     * @param limits    平台限制参数
      * @param source    素材来源
      * @return 成功与失败明细
      * @throws BusinessException 媒体类型非法、批量超限或容量已满时抛出
      */
-    private MaterialUploadRes save(Long accountId, MaterialUploadReq req, MaterialLimits limits,
+    private MaterialUploadRes save(Long accountId, MaterialUploadReq req,
                                    MaterialEnum.Source source) {
         MaterialEnum.MediaType mediaType = req.getMediaType();
         List<MaterialUploadItemReq> items = req.getItems();
         String sourceBizNo = source == MaterialEnum.Source.AI ? req.getSourceBizNo() : null;
+        MaterialLimits limits = materialProperties.toLimits();
         int batchMax = batchMax(mediaType, limits);
         if (items.size() > batchMax) {
             throw new BusinessException(BaseErrorCode.PARAM,
@@ -333,7 +308,7 @@ public class MaterialDomain {
                 continue;
             }
             try {
-                materials.add(saveOne(accountId, mediaType, item, limits, displayNames, source, sourceBizNo,
+                materials.add(saveOne(accountId, mediaType, item, displayNames, source, sourceBizNo,
                         req.getBizType()));
             } catch (BusinessException e) {
                 failures.add(new MaterialUploadRes.Failure(url, e.getMessage()));
@@ -436,7 +411,7 @@ public class MaterialDomain {
         }
         MaterialRes res = toRes(material);
         if (material.getBizType() != null) {
-            res.setBusinessKeyStr(materialRelationDomain.businessKeysOfMaterial(material.getId()).stream()
+            res.setBusinessKeyStr(businessKeysOfMaterial(material.getId()).stream()
                     .map(String::valueOf)
                     .collect(java.util.stream.Collectors.joining(",")));
         }
@@ -450,10 +425,9 @@ public class MaterialDomain {
      *
      * @param accountId 账号 ID
      * @param req       素材业务号与编辑内容
-     * @param limits    平台限制参数
      * @throws BusinessException 素材不存在、地址重复或媒体校验失败时抛出
      */
-    public void edit(Long accountId, MaterialEditReq req, MaterialLimits limits) {
+    public void edit(Long accountId, MaterialEditReq req) {
         MaterialDTO material = repository.findByNo(accountId, req.getMaterialNo());
         if (material == null) {
             throw new BusinessException(BaseErrorCode.NODATA, "素材不存在");
@@ -476,9 +450,9 @@ public class MaterialDomain {
                 : item.getSizeBytes() != null ? item.getSizeBytes() : 0L;
         boolean video = material.getMediaType() == MaterialEnum.MediaType.VIDEO;
         if (video) {
-            validateVideo(format, sizeBytes, item.getDurationMs(), limits);
+            validateVideo(format, sizeBytes, item.getDurationMs());
         } else {
-            validateImage(format, sizeBytes, limits);
+            validateImage(format, sizeBytes);
         }
         Set<String> names = new HashSet<>(repository.listDisplayNames(accountId));
         names.remove(material.getName());
@@ -519,7 +493,7 @@ public class MaterialDomain {
             // 已被业务对象引用的素材不允许删除, 避免业务侧留下悬挂素材主键
             MaterialEnum.BizType bizType = material.getBizType();
             if (bizType != null && bizType.getCheckSource() == CommonEnum.YesOrNo.YES
-                    && materialRelationDomain.bound(material.getId())) {
+                    && bound(material.getId())) {
                 throw new BusinessException(BaseErrorCode.BUSY, "该素材已绑定业务，请先解除绑定");
             }
         }
@@ -534,7 +508,6 @@ public class MaterialDomain {
      * @param accountId    账号 ID
      * @param mediaType    媒体类型
      * @param item         上传条目
-     * @param limits       平台限制参数
      * @param displayNames 账号下已占用的展示名, 命中后追加后缀
      * @param source       素材来源
      * @param sourceBizNo  来源业务号, 本地上传为空
@@ -542,7 +515,7 @@ public class MaterialDomain {
      * @return 入库后的素材
      */
     private MaterialRes saveOne(Long accountId, MaterialEnum.MediaType mediaType, MaterialUploadItemReq item,
-                                MaterialLimits limits, Set<String> displayNames, MaterialEnum.Source source,
+                                Set<String> displayNames, MaterialEnum.Source source,
                                 String sourceBizNo, MaterialEnum.BizType bizType) {
         MaterialFileMeta meta = fileApi.verify(item.getUrl());
         String format = resolveFormat(meta, item);
@@ -550,9 +523,9 @@ public class MaterialDomain {
                 : item.getSizeBytes() != null ? item.getSizeBytes() : 0L;
         boolean video = mediaType == MaterialEnum.MediaType.VIDEO;
         if (video) {
-            validateVideo(format, sizeBytes, item.getDurationMs(), limits);
+            validateVideo(format, sizeBytes, item.getDurationMs());
         } else {
-            validateImage(format, sizeBytes, limits);
+            validateImage(format, sizeBytes);
         }
         MaterialDTO material = MaterialDTO.builder()
                 .materialNo(String.valueOf(SnowflakeGenerator.getSnowflakeId()))
@@ -579,13 +552,13 @@ public class MaterialDomain {
      *
      * @param format    归一的图片格式
      * @param sizeBytes 文件大小
-     * @param limits    平台限制参数
      * @throws BusinessException 格式或大小超限时抛出
      */
-    private void validateImage(String format, long sizeBytes, MaterialLimits limits) {
+    private void validateImage(String format, long sizeBytes) {
         if (!IMAGE_FORMATS.contains(format)) {
             throw new BusinessException(BaseErrorCode.PARAM, "图片格式仅支持 JPG、PNG、JPEG");
         }
+        MaterialLimits limits = materialProperties.toLimits();
         if (limits.getImageMaxBytes() != null && sizeBytes > limits.getImageMaxBytes()) {
             throw new BusinessException(BaseErrorCode.PARAM,
                     "单张图片不能超过 " + toMega(limits.getImageMaxBytes()) + "MB");
@@ -598,13 +571,13 @@ public class MaterialDomain {
      * @param format     归一的视频格式
      * @param sizeBytes  文件大小
      * @param durationMs 视频时长(毫秒)
-     * @param limits     平台限制参数
      * @throws BusinessException 格式、大小或时长超限时抛出
      */
-    private void validateVideo(String format, long sizeBytes, Integer durationMs, MaterialLimits limits) {
+    private void validateVideo(String format, long sizeBytes, Integer durationMs) {
         if (!VIDEO_FORMAT.equals(format)) {
             throw new BusinessException(BaseErrorCode.PARAM, "视频格式仅支持 MP4");
         }
+        MaterialLimits limits = materialProperties.toLimits();
         validateVideoSize(sizeBytes, limits.getVideoMaxBytes());
         if (durationMs == null) {
             throw new BusinessException(BaseErrorCode.PARAM, "视频时长缺失，无法校验");
@@ -750,5 +723,155 @@ public class MaterialDomain {
         res.setCoverUrl(material.getCoverUrl());
         res.setUploadTime(material.getCreateTime());
         return res;
+    }
+
+    /**
+     * 为商品追加多个短视频关联
+     *
+     * @param accountId 当前账号 ID
+     * @param spuId 商品 ID
+     * @param materialIds 已校验的商品短视频 ID，按展示顺序
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void appendSpuVideoRelations(Long accountId, Long spuId, List<Long> materialIds) {
+        List<Long> ids = materialIds.stream().distinct().toList();
+        if (ids.isEmpty()) {
+            return;
+        }
+        List<MaterialDTO> materials = repository.listByIdsForUpdate(accountId, ids);
+        if (materials.size() != ids.size()) {
+            throw new BusinessException(BaseErrorCode.NODATA, "素材不存在");
+        }
+        if (materials.stream().anyMatch(material -> material.getBizType() != MaterialEnum.BizType.SPU_VIDEO
+                || material.getMediaType() != MaterialEnum.MediaType.VIDEO)) {
+            throw new BusinessException(BaseErrorCode.PARAM, "素材必须为商品短视频");
+        }
+
+        List<SpuSimpleDTO> spuList = spuInfoApi.listByIds(List.of(spuId));
+        if (spuList.size() != 1 || !Objects.equals(accountId, spuList.get(0).getAccountId())) {
+            throw new BusinessException(BaseErrorCode.PARAM, "商品不存在或不属于当前账号");
+        }
+        List<MaterialRelationDTO> existing = materialRelationRepository.listByBiz(MaterialEnum.BizType.SPU_VIDEO, spuId);
+        List<Long> existingIds = existing.stream().map(MaterialRelationDTO::getMaterialId).toList();
+        int sort = existing.stream().map(MaterialRelationDTO::getSort).filter(Objects::nonNull)
+                .mapToInt(Integer::intValue).max().orElse(-1) + 1;
+        List<MaterialRelationDTO> added = new ArrayList<>();
+        for (Long materialId : materialIds.stream().distinct().toList()) {
+            if (!existingIds.contains(materialId)) {
+                added.add(MaterialRelationDTO.builder().materialId(materialId).bizId(spuId)
+                        .type(MaterialEnum.BizType.SPU_VIDEO).sort(sort++).build());
+            }
+        }
+        materialRelationRepository.insertBatch(added);
+    }
+
+    /**
+     * 为素材绑定多个 SPU
+     *
+     * <p>先清空该素材已有商品短视频关联, 再按入参顺序重建</p>
+     *
+     * @param accountId  账号 ID
+     * @param materialId 素材主键
+     * @param spuIdList  SPU 主键列表
+     * @throws BusinessException SPU 不存在或不属于当前账号时抛出
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void bindSpuVideos(Long accountId, Long materialId, List<Long> spuIdList) {
+        if (materialId == null) {
+            throw new BusinessException(BaseErrorCode.PARAM, "素材主键不能为空");
+        }
+        List<Long> idList = spuIdList == null ? List.of()
+                : spuIdList.stream().filter(Objects::nonNull).distinct().toList();
+        if (idList.isEmpty()) {
+            throw new BusinessException(BaseErrorCode.PARAM, "关联商品不能为空");
+        }
+        List<SpuSimpleDTO> spuList = spuInfoApi.listByIds(idList);
+        if (CollUtil.size(spuList) != idList.size()) {
+            throw new BusinessException(BaseErrorCode.PARAM, "商品不存在");
+        }
+        Map<Long, SpuSimpleDTO> spuMap = spuList.stream()
+                .collect(Collectors.toMap(SpuSimpleDTO::getId, Function.identity(), (left, right) -> left));
+        List<MaterialRelationDTO> relations = new ArrayList<>(idList.size());
+        for (int index = 0; index < idList.size(); index++) {
+            Long spuId = idList.get(index);
+            SpuSimpleDTO spu = spuMap.get(spuId);
+            if (spu == null || !Objects.equals(accountId, spu.getAccountId())) {
+                throw new BusinessException(BaseErrorCode.PARAM, "商品不存在或不属于当前账号");
+            }
+            relations.add(MaterialRelationDTO.builder()
+                    .materialId(materialId)
+                    .bizId(spuId)
+                    .type(MaterialEnum.BizType.SPU_VIDEO)
+                    .sort(index)
+                    .build());
+        }
+        materialRelationRepository.deleteByMaterialId(materialId);
+        materialRelationRepository.insertBatch(relations);
+    }
+
+    /**
+     * 查素材关联的业务主键列表
+     *
+     * @param materialId 素材主键
+     * @return 业务主键列表, 按关联顺序
+     */
+    public List<Long> businessKeysOfMaterial(Long materialId) {
+        return materialRelationRepository.listByMaterialId(materialId).stream()
+                .map(MaterialRelationDTO::getBizId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+    }
+
+    /**
+     * 判断素材是否仍被任一业务对象引用
+     *
+     * @param materialId 素材主键
+     * @return 被引用返回 true
+     */
+    public boolean bound(Long materialId) {
+        return materialRelationRepository.countByMaterialId(materialId) > 0;
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public List<MaterialVideoVO> listSpuVideos(Long spuId) {
+        List<MaterialRelationDTO> relations = materialRelationRepository
+                .listByBiz(MaterialEnum.BizType.SPU_VIDEO, spuId);
+        if (relations.isEmpty()) {
+            return List.of();
+        }
+        List<Long> materialIds = relations.stream()
+                .map(MaterialRelationDTO::getMaterialId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        Map<Long, MaterialDTO> materialMap = repository.listByIds(materialIds).stream()
+                .collect(Collectors.toMap(MaterialDTO::getId, Function.identity(), (left, right) -> left));
+        return relations.stream()
+                .map(relation -> toVideoVO(relation, materialMap.get(relation.getMaterialId())))
+                .filter(Objects::nonNull)
+                .toList();
+    }
+
+    /**
+     * 关联与素材组合成跨域视频视图
+     *
+     * @param relation 关联
+     * @param material 素材, 缺失时返回 null
+     * @return 视频视图
+     */
+    private MaterialVideoVO toVideoVO(MaterialRelationDTO relation, MaterialDTO material) {
+        if (material == null) {
+            return null;
+        }
+        MaterialVideoVO video = new MaterialVideoVO();
+        video.setId(material.getId());
+        video.setMaterialNo(material.getMaterialNo());
+        video.setName(material.getName());
+        video.setUrl(material.getUrl());
+        video.setCoverUrl(material.getCoverUrl());
+        video.setDurationMs(material.getDurationMs());
+        video.setSort(relation.getSort());
+        return video;
     }
 }

@@ -10,7 +10,6 @@ import com.newzkl.platform.base.common.ddd.model.enums.blockchain.BlockchainEnum
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
-import com.newzkl.platform.base.common.ddd.model.vo.GoodsTagVO;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
@@ -110,10 +109,6 @@ public class SpuVO extends BaseRes implements Serializable {
      * 最大发货天数
      */
     private Integer maxDeliverDay;
-    /**
-     * 商品标签列表 (按优先级从高到低)
-     */
-    private List<GoodsTagVO> tagList;
     /**
      * 状态 0:仓库中 2:上架中 3:待上架 (查询)
      */

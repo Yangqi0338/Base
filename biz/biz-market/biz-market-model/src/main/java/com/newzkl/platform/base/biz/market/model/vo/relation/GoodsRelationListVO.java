@@ -5,11 +5,9 @@ import com.newzkl.platform.base.common.ddd.model.annotation.ChainBizNoField;
 import com.newzkl.platform.base.common.ddd.model.enums.blockchain.BlockchainEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
-import com.newzkl.platform.base.common.ddd.model.vo.GoodsTagVO;
 import lombok.Data;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 /**
  * 商品关系列表查询
@@ -121,9 +119,4 @@ public class GoodsRelationListVO {
 
     /** 是否选中 */
     private Boolean choose= false;
-
-    /**
-     * 商品标签列表 (按优先级从高到低)
-     */
-    private List<GoodsTagVO> tagList;
 }

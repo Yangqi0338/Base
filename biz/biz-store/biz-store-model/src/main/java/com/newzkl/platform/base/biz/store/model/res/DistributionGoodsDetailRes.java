@@ -5,7 +5,6 @@ import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
-import com.newzkl.platform.base.common.ddd.model.vo.GoodsTagVO;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -54,11 +53,6 @@ public class DistributionGoodsDetailRes extends BaseRes {
      * 图片
      */
     private String img;
-
-    /**
-     * 视频
-     */
-    private List<String> video;
 
     /**
      * 数据类型 0：商品  1：sku
@@ -198,10 +192,6 @@ public class DistributionGoodsDetailRes extends BaseRes {
      * 最大发货天数
      */
     private Integer maxDeliverDay;
-    /**
-     * 商品标签列表 (按优先级从高到低)
-     */
-    private List<GoodsTagVO> tagList;
 
     /******************************ApiSpuVO字段end******************************************/
 
@@ -280,27 +270,5 @@ public class DistributionGoodsDetailRes extends BaseRes {
          */
         private Money unitPrice;
 
-    }
-
-    /**
-     * 商品视频
-     */
-    private List<VideoVO> videoList;
-
-    @Data
-    public static class VideoVO implements Serializable {
-        /**
-         * 视频路径
-         */
-        private String path;
-        /**
-         * 商品id
-         */
-        private Long spuId;
-
-        /**
-         * 封面路径
-         */
-        private String coverPath;
     }
 }

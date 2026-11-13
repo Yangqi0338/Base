@@ -1,18 +1,12 @@
 package com.newzkl.platform.base.biz.user.application.relation.service.impl;
 
-import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.biz.user.application.relation.service.UserHomePageService;
 import com.newzkl.platform.base.biz.user.domain.adapt.api.*;
 import com.newzkl.platform.base.biz.user.domain.adapt.repository.UserFollowRepository;
-import com.newzkl.platform.base.biz.user.domain.adapt.repository.UserInteractionRepository;
 import com.newzkl.platform.base.biz.user.model.relation.res.UserHomePageRes;
-import com.newzkl.platform.base.common.ddd.facade.StoreGoodsRandomRpcRes;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * 用户个人主页应用服务实现

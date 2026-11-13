@@ -5,6 +5,7 @@ import com.newzkl.platform.base.biz.content.domain.adapt.repository.VideoReposit
 import com.newzkl.platform.base.biz.content.domain.config.MaterialProperties;
 import com.newzkl.platform.base.biz.content.model.entity.MaterialDTO;
 import com.newzkl.platform.base.biz.content.model.entity.VideoDTO;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.ddd.model.enums.content.MaterialEnum;
@@ -66,6 +67,7 @@ public class VideoDomain {
         VideoDTO video = VideoDTO.builder()
                 .issuerId(accountId)
                 .type(VideoEnum.Type.GOODS_VIDEO)
+                .isVisible(CommonEnum.YesOrNo.YES)
                 .materialId(materialId)
                 .goodsId(goodsId)
                 .videoUrl(material.getUrl())
@@ -78,5 +80,19 @@ public class VideoDomain {
         log.info("创建商品视频成功: videoId={}, accountId={}, materialId={}, goodsId={}",
                 saved.getId(), accountId, materialId, goodsId);
         return saved.getId();
+    }
+
+    /**
+     * 下架商品营销视频
+     *
+     * @param videoId 视频ID
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void offlineGoodsVideo(Long videoId) {
+        VideoDTO video = videoRepository.getById(videoId);
+        ThrowsException.isTrue(video == null, BaseErrorCode.NODATA, "视频不存在");
+
+        videoRepository.deleteById(videoId);
+        log.info("下架商品视频成功: videoId={}, goodsId={}", videoId, video.getGoodsId());
     }
 }

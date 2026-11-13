@@ -1,6 +1,6 @@
 package com.newzkl.platform.base.biz.goods.infrastructure.adapt.api;
 
-import com.newzkl.platform.base.biz.content.facade.MaterialRelationFacade;
+import com.newzkl.platform.base.biz.content.facade.MaterialFacade;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuIdsRpcQuery;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuVideoBindRpcCommand;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuVideoRelationsRpcCommand;
@@ -28,7 +28,7 @@ import java.util.List;
 public class MaterialVideoApiImpl implements MaterialVideoApi {
 
     @RpcReference
-    private MaterialRelationFacade materialRelationFacade;
+    private MaterialFacade materialFacade;
 
     @Override
     public MaterialVideoDTO prepareSpuVideo(Long accountId, MaterialInfo material) {
@@ -36,7 +36,7 @@ public class MaterialVideoApiImpl implements MaterialVideoApi {
         command.setAccountId(accountId);
         command.setMaterialId(material.getId());
         command.setUrl(material.getUrl());
-        return TransferUtils.transfer(materialRelationFacade.prepareSpuVideo(command), MaterialVideoDTO.class);
+        return TransferUtils.transfer(materialFacade.prepareSpuVideo(command), MaterialVideoDTO.class);
     }
 
     @Override
@@ -45,7 +45,7 @@ public class MaterialVideoApiImpl implements MaterialVideoApi {
         command.setAccountId(accountId);
         command.setSpuId(spuId);
         command.setMaterialIds(materialIds);
-        materialRelationFacade.appendSpuVideoRelations(command);
+        materialFacade.appendSpuVideoRelations(command);
     }
 
     @Override
@@ -56,7 +56,7 @@ public class MaterialVideoApiImpl implements MaterialVideoApi {
         MaterialSpuVideoRpcQuery query = new MaterialSpuVideoRpcQuery();
         query.setSpuId(spuId);
         List<MaterialVideoDTO> videoList = TransferUtils.transfers(
-                materialRelationFacade.listSpuVideos(query), MaterialVideoDTO::new);
+                materialFacade.listSpuVideos(query), MaterialVideoDTO::new);
         if (videoList == null || videoList.isEmpty()) {
             log.debug("[goods][material-video] 商品无关联短视频 spuId={}", spuId);
         }
@@ -70,7 +70,7 @@ public class MaterialVideoApiImpl implements MaterialVideoApi {
         }
         MaterialSpuIdsRpcQuery query = new MaterialSpuIdsRpcQuery();
         query.setSpuIdList(spuIds);
-        List<Long> result = materialRelationFacade.spuIdsWithVideos(query);
+        List<Long> result = materialFacade.spuIdsWithVideos(query);
         log.debug("[goods][material-video] 批量查询短视频关联完成 spuCount={} hitCount={}",
                 spuIds.size(), result == null ? 0 : result.size());
         return result;

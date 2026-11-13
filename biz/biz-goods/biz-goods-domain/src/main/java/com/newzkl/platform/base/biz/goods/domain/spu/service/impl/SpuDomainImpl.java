@@ -20,8 +20,6 @@ import com.newzkl.platform.base.biz.goods.domain.adapt.api.MaterialVideoApi;
 import com.newzkl.platform.base.biz.goods.domain.brand.repository.BrandRepository;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuCategoryRepository;
 import com.newzkl.platform.base.biz.goods.domain.spi.GoodsPalletSpi;
-import com.newzkl.platform.base.biz.goods.domain.spu.tag.GoodsTagContextAssembler;
-import com.newzkl.platform.base.biz.goods.domain.spu.tag.GoodsTagResolver;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuRepository;
 import com.newzkl.platform.base.biz.goods.domain.spu.service.SpuDomain;
 import com.newzkl.platform.base.biz.goods.model.dto.SpuAttributeDiffRes;
@@ -104,8 +102,6 @@ public class SpuDomainImpl implements SpuDomain {
     private final MaterialVideoApi materialVideoApi;
     private final DictApi dictApi;
     private final ObjectProvider<GoodsPalletSpi> goodsPalletApiProvider;
-
-    private final GoodsTagResolver goodsTagResolver;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -586,6 +582,50 @@ public class SpuDomainImpl implements SpuDomain {
         return spuUpdateRes;
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void spuUpdate(SpuReq req) {
+        // 校验视频素材
+        if (CollUtil.isNotEmpty(req.getVideo())) {
+            for (MaterialInfo material : req.getVideo()) {
+                ThrowsException.isTrue(material == null, BaseErrorCode.PARAM, "视频素材不能为空");
+            }
+        }
+
+        // 准备素材并收集素材ID
+        List<Long> materialIds = new ArrayList<>();
+        Map<Long, String> resolvedUrls = new HashMap<>();
+        List<String> videos = new ArrayList<>();
+        if (CollUtil.isNotEmpty(req.getVideo())) {
+            for (MaterialInfo material : req.getVideo()) {
+                MaterialVideoDTO prepared = materialVideoApi.prepareSpuVideo(req.getAccountId(), material);
+                String previousUrl = resolvedUrls.putIfAbsent(prepared.getId(), prepared.getUrl());
+                ThrowsException.isTrue(previousUrl != null && !previousUrl.equals(prepared.getUrl()),
+                        BaseErrorCode.PARAM, "同一视频素材不能指定不同地址");
+                materialIds.add(prepared.getId());
+                videos.add(prepared.getUrl());
+            }
+        }
+
+        // 转换为 SpuDTO
+        SpuDTO spuDTO = TransferUtils.transfer(req, SpuDTO.class, null,
+                CopyOptions.create().setIgnoreProperties("video"));
+        spuDTO.setVideo(videos);
+        spuDTO.setSkuList(TransferUtils.transfers(req.getSkuList(), SkuDTO::new));
+
+        // 调用原有更新逻辑
+        spuUpdate(spuDTO);
+
+        // 更新素材关联
+        if (!materialIds.isEmpty()) {
+            materialVideoApi.appendSpuVideoRelations(req.getAccountId(), req.getId(), materialIds);
+        }
+
+        log.info("[goods][spu] 商品更新完成 spuId={} accountId={} materialCount={}",
+                req.getId(), req.getAccountId(), materialIds.size());
+    }
+
+
     /**
      * 依 SPU 更新结果发布商品业务事件
      *
@@ -1011,24 +1051,9 @@ public class SpuDomainImpl implements SpuDomain {
         fillSaleNum(spuPage.getRecords());
         // SKU 回填: 列表页批量查 SKU, 供总库存计算与 SKU 数量展示
         fillSkuList(spuPage.getRecords(), spuIdList);
-        // 标签回填: 按发货时效解析, 无命中给空列表
-        fillTags(spuPage.getRecords());
         // 供应商名称来自 expand.accountName 快照 (创建/修改时写入), 读侧无需再查账号
 
         return spuPage;
-    }
-
-    /**
-     * 回填商品标签
-     *
-     * @param records 当前页商品
-     */
-    private void fillTags(List<SpuVO> records) {
-        if (CollUtil.isEmpty(records)) {
-            return;
-        }
-        records.forEach(vo -> vo.setTagList(
-                goodsTagResolver.resolve(GoodsTagContextAssembler.fromSpuVO(vo))));
     }
 
     @Override
@@ -1166,18 +1191,7 @@ public class SpuDomainImpl implements SpuDomain {
 
     @Override
     public SpuVO voByQuery(SpuQuery spuQuery) {
-        SpuVO spuVO = TransferUtils.transfer(spuRepository.detail(spuQuery), SpuVO.class);
-        if (spuVO != null) {
-            // 标签含短视频能力, 详情需单独查一次关联标记
-            Integer uploadVideoFlag = 0;
-            if (spuVO.getId() != null
-                    && CollUtil.contains(materialVideoApi.spuIdsWithVideos(List.of(spuVO.getId())), spuVO.getId())) {
-                uploadVideoFlag = 1;
-            }
-            spuVO.setUploadVideoFlag(uploadVideoFlag);
-            spuVO.setTagList(goodsTagResolver.resolve(GoodsTagContextAssembler.fromSpuVO(spuVO)));
-        }
-        return spuVO;
+        return TransferUtils.transfer(spuRepository.detail(spuQuery), SpuVO.class);
     }
 
     @Override

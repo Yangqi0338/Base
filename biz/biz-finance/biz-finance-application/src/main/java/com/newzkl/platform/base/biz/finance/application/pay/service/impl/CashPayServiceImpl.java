@@ -20,6 +20,7 @@ import com.newzkl.platform.base.biz.finance.model.pay.vo.PaymentVO;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.BlockchainPackagePurchaseReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.ChannelPurchaseGoodsSeatReq;
+import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseComputingPackageReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseGoodsSeatReq;
 import com.newzkl.platform.base.common.core.model.enums.CacheKey;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
@@ -150,17 +151,14 @@ public class CashPayServiceImpl implements CashPayService {
                             PurseEnum.AlterType.SUPPLIER_OPERATOR_RECHARGE);
                     accountPurseService.addAmount(supplierRecharge);
                     break;
-                case COMPUTING_RECHARGE:
-                    // 2、算力入账: 按回调时点当前比例换算 (分 × ratio), 不做下单比例快照
-                    AccountPurseAlterRecordReq computingRecharge = buildAccountPurseAlterRecord(tradeOrder,
-                            PurseEnum.User.SUPPLIER,
-                            PurseEnum.Type.COMPUTING,
-                            PurseEnum.AlterType.COMPUTING_RECHARGE);
-                    long computing = accountPurseConfigDomain.convertToComputing(tradeOrder.getPayAmount());
-                    computingRecharge.setAmount(Money.of(computing));
-                    computingRecharge.setRemark(ComputingRechargeService.alterRemark(tradeNo,
-                            tradeOrder.getPayAmount(), ComputingRechargeService.payRemark(tradeOrder.getPayType())));
-                    accountPurseService.addAmount(computingRecharge);
+                case COMPUTING_PACKAGE:
+                    // 算力套餐回调: 按订单快照额度入账, 不做金额×比例换算, 不再校验限购
+                    ComputingPackageOrderInfo computingPackage = JSONUtil.toBean(tradeOrder.getOrderInfo(),
+                            ComputingPackageOrderInfo.class);
+                    if (computingPackage != null) {
+                        computingRechargeService.addComputingPackageQuota(tradeOrder.getAccountId(),
+                                tradeOrder.getIdentity(), computingPackage, tradeNo, tradeOrder.getPayType());
+                    }
                     break;
                 case BLOCK_CHAIN_PACKAGE:
                     // 回调场景: 三方支付已完成, 按订单快照双槽位入账 (基础次数 + 赠送次数), 不依赖套餐目录, 已付款不再校验限购
@@ -434,8 +432,9 @@ public class CashPayServiceImpl implements CashPayService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public PayBaseResult supplierComputingRecharge(Money rechargeAmount, PaymentEnum.PayType payType) {
-        OrderPayReq orderPayReq = computingRechargeService.supplierComputingRecharge(rechargeAmount, payType);
+    @DistributedLock(key = "'computingPackage:purchase:' + #req.supplierId")
+    public PayBaseResult supplierPurchaseComputingPackage(SupplierPurchaseComputingPackageReq req) {
+        OrderPayReq orderPayReq = computingRechargeService.purchaseComputingPackage(req);
         if (orderPayReq == null) {
             BalancePayResult payBaseResult = new BalancePayResult();
             payBaseResult.setPayState(true);

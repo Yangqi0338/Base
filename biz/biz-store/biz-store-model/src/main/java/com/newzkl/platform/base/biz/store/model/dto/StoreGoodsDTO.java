@@ -98,4 +98,9 @@ public class StoreGoodsDTO extends BaseDTO {
      * 上架时间
      */
     private LocalDateTime upTime;
+
+    /**
+     * 营销视频ID
+     */
+    private Long videoId;
 }

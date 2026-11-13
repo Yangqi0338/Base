@@ -92,14 +92,7 @@ public interface AccountPurseRepository {
      * @param type 账号类型
      * @return
      */
-    int subAccountPurseAmount(AccountPurseQuery query, Money amount, boolean isSubTotal, PurseEnum.Type type, List<TermAmountVO> expires);
-
-    /**
-     * 获取期限价格
-     * @param query 查询账户对象
-     * @return
-     */
-    List<TermAmountVO> getTermAmount(AccountPurseQuery query);
+    int subAccountPurseAmount(AccountPurseQuery query, Money amount, boolean isSubTotal, PurseEnum.Type type);
 
     /**
      * 保存客户账户变动记录

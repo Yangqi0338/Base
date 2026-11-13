@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.finance.domain.purse.service.impl;
 
-import com.newzkl.platform.base.biz.finance.model.purse.vo.TermAmountVO;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
@@ -27,7 +26,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -55,7 +53,6 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
         List<AccountPurseVO> purseList = accountPurseRepository.queryAccountPurse(req);
         purseList.forEach(this::fillSeatNum);
         purseList.forEach(this::fillComputingNum);
-        purseList.forEach(this::fillChainSlots);
         return purseList;
     }
 
@@ -92,34 +89,6 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
         purseVO.setComputingNum(Money.isNull(amount) ? 0L : amount.getCent());
         purseVO.setAmount(null);
         purseVO.setTotalAmount(null);
-    }
-
-    /**
-     * 回填链账户双槽位, 拆分基础次数与赠送次数出参
-     *
-     * <p>链账户在库中按 <b>1 分 = 1 次</b> 存储, amount 列记基础+赠送总次数 (扣减守卫按全额):
-     * 出参口径拆槽 —— {@code amount} 只保留基础次数, 赠送次数放 {@code termAmount},
-     * 可用上链次数 = 基础次数 + 赠送次数; 非链账户账户保持原样。</p>
-     *
-     * @param purseVO 账户视图, 原地填充
-     */
-    private void fillChainSlots(AccountPurseVO purseVO) {
-        if (purseVO == null || purseVO.getPurseType() != PurseEnum.Type.BLOCK_CHAIN) {
-            return;
-        }
-        Money termAmount = purseVO.getTermAmount();
-        if (Money.isNull(termAmount) || !termAmount.greaterThanZero()) {
-            purseVO.setTermAmount(Money.ZERO);
-            return;
-        }
-        Money amount = purseVO.getAmount();
-        if (!Money.isNull(amount) && amount.greaterThan(termAmount)) {
-            purseVO.setAmount(amount.subtract(termAmount));
-        } else {
-            // 异常数据兜底 (赠送 >= 总余额理论上不该出现): 全按赠送展示, 基础记 0
-            purseVO.setAmount(Money.ZERO);
-            purseVO.setTermAmount(amount);
-        }
     }
 
     @Override
@@ -199,41 +168,11 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
             query.setPurseType(purseType);
 
             int rows = 0;
-            // 期限槽位承担部分: OUT 为先扣期限后扣基础的拆分结果, IN 为返还时回补期限槽位的量
-            List<TermAmountVO> termAmountList = new ArrayList<>();
-            TermAmountVO slotExpire = req.getExpire();
             if (earningAlterType == EarningsEnum.PurseAlterTypeEnum.IN) {
-                // 链账户返还: 未显式携带限期时按原扣次流水的赠送部分对称回补 (先赠后基)
-                if (PurseEnum.Type.BLOCK_CHAIN == purseType && slotExpire == null && StrUtil.isNotBlank(req.getJoinRecordKey())) {
-                    slotExpire = chainRefundExpire(req);
-                }
-                rows = accountPurseRepository.addAccountPurseAmount(query, req.getAmount(), relateAward, purseType, slotExpire);
+                rows = accountPurseRepository.addAccountPurseAmount(query, req.getAmount(), relateAward, purseType, req.getExpire());
             } else if (earningAlterType == EarningsEnum.PurseAlterTypeEnum.OUT) {
-                final Money[] amount = {req.getAmount()};
-                if (PurseEnum.Type.BLOCK_CHAIN == purseType) {
-                    // 链账户双槽位: 先扣赠送槽 (termAmount) 余量落基础槽, 期限部分按列现值取小;
-                    // ext.expireTimes 无写入路径, 不走期限块拆分, amount 守卫按全额
-                    AccountPurseVO purse = CollUtil.getFirst(accountPurseRepository.queryAccountPurse(query));
-                    if (purse != null && !Money.isNull(purse.getTermAmount()) && purse.getTermAmount().greaterThanZero()) {
-                        Money termPart = amount[0].greaterThan(purse.getTermAmount()) ? purse.getTermAmount() : amount[0];
-                        TermAmountVO termChunk = new TermAmountVO();
-                        termChunk.setAmount(termPart);
-                        termAmountList = List.of(termChunk);
-                    }
-                } else if (purseType.isHasTerm()) {
-                    termAmountList = accountPurseRepository.getTermAmount(query);
-                    final boolean[] isBreak = {false};
-                    termAmountList.removeIf(vo-> {
-                        Money termAmount = vo.getAmount();
-                        if (amount[0].greaterThan(termAmount)) {
-                            amount[0] = amount[0].subtract(termAmount);
-                        }else {
-                            isBreak[0] = true;
-                        }
-                        return isBreak[0];
-                    });
-                }
-                rows = accountPurseRepository.subAccountPurseAmount(query, amount[0], relateAward, purseType, termAmountList);
+                // 限时明细的核销在仓储层同一事务内完成: 加行锁读取 ext, 按到期时间升序核销并回写 term_amount/ext
+                rows = accountPurseRepository.subAccountPurseAmount(query, req.getAmount(), relateAward, purseType);
             }
             // 出账须命中的行数: 计入总账户的科目同条 UPDATE 连带扣 TOTAL 行, 两行都要过守卫
             int expectRows = earningAlterType == EarningsEnum.PurseAlterTypeEnum.OUT && purseType.isTotalRelation() ? 2 : 1;
@@ -244,68 +183,9 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
 
             AccountPurseAlterRecordVO recordVO = accountPurseAlterRecordAssembler.req2VO(req);
             recordVO.setEarningAlterType(earningAlterType);
-            // 双槽位拆条: 动账跨基础/赠送槽时按槽位各落一条, 赠送部分用配对流水类型, 两条共用业务单号;
-            // OUT 的赠送部分 = 期限块合计, IN 的赠送部分 = 限期入账量
-            Money slotPart = Money.ZERO;
-            if (earningAlterType == EarningsEnum.PurseAlterTypeEnum.IN) {
-                if (slotExpire != null && slotExpire.getAmount() != null) {
-                    slotPart = slotExpire.getAmount();
-                }
-            } else {
-                for (TermAmountVO termChunk : termAmountList) {
-                    if (termChunk.getAmount() != null) {
-                        slotPart = slotPart.add(termChunk.getAmount());
-                    }
-                }
-            }
-            PurseEnum.AlterType slotType = req.getAlterType().giftPair();
-            if (slotType != null && slotPart.greaterThanZero()) {
-                recordVO.setAmount(req.getAmount().subtract(slotPart));
-                recordVOList.add(recordVO);
-                AccountPurseAlterRecordVO slotVO = accountPurseAlterRecordAssembler.req2VO(req);
-                slotVO.setEarningAlterType(earningAlterType);
-                slotVO.setAlterType(slotType);
-                slotVO.setAmount(slotPart);
-                recordVOList.add(slotVO);
-            } else {
-                recordVOList.add(recordVO);
-            }
+            recordVOList.add(recordVO);
         }
         saveAccountPurseAlterRecord(recordVOList);
-    }
-
-    /**
-     * 组装链账户返还的赠送槽回补限期对象
-     *
-     * <p>按同一业务单号的原扣次赠送流水 (BLOCKCHAIN_DEDUCT_GIFT) 合计回补量, 上限为本次返还量,
-     * 与扣减的先赠后基逆序对称; 无赠送流水返回 null, 全量回补基础槽</p>
-     *
-     * @param req 返还动账请求 (joinRecordKey 关联原扣次业务单号)
-     * @return 限期对象, 无赠送槽回补量返回 null
-     */
-    private TermAmountVO chainRefundExpire(AccountPurseAlterRecordReq req) {
-        AccountPurseAlterRecordQuery giftQuery = new AccountPurseAlterRecordQuery();
-        giftQuery.setAccountId(req.getAccountId());
-        giftQuery.setAccountType(req.getAccountType());
-        giftQuery.setPurseType(PurseEnum.Type.BLOCK_CHAIN);
-        giftQuery.setAlterTypeList(List.of(PurseEnum.AlterType.BLOCKCHAIN_DEDUCT_GIFT));
-        giftQuery.setJoinRecordKey(req.getJoinRecordKey());
-        giftQuery.resetQuerySingle();
-        Money giftTotal = Money.ZERO;
-        for (AccountPurseAlterRecordVO record : accountPurseRepository.queryAccountPurseAlterRecords(giftQuery).getRecords()) {
-            if (record.getAmount() != null) {
-                giftTotal = giftTotal.add(record.getAmount());
-            }
-        }
-        if (!giftTotal.greaterThanZero()) {
-            return null;
-        }
-        Money refundPart = req.getAmount().greaterThan(giftTotal) ? giftTotal : req.getAmount();
-        TermAmountVO expire = new TermAmountVO();
-        expire.setType(PurseEnum.TermType.GIFT);
-        expire.setAmount(refundPart);
-        expire.setTotalAmount(refundPart);
-        return expire;
     }
 
     @Override
@@ -334,7 +214,7 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
     }
 
     /**
-     * 非资金科目流水的出参口径: 商品位放大金额并回填席位数, 算力/上链回填次数整型并清空金额
+     * 非资金科目流水的出参口径: 商品位放大金额并回填席位数, 算力回填整型并清空金额
      *
      * <p>商品位在库中按 <b>1 席 = 1 分</b> 存储, 展示口径按 "<b>100 分 = 1 席</b>" (1.0 = 1 个):
      * amount 放大 100 倍 (1 席存 1 分 → 出参 100 分 = "1.00"), 同时 seatNum 保留原始个数;
@@ -342,9 +222,6 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
      *
      * <p>算力在库中按 <b>1 分槽位 = 1 个算力</b> 存储, 出参只下发整型 {@code computingNum}
      * 并清空 {@code amount}, 避免算力值被误读为人民币金额。</p>
-     *
-     * <p>上链流水在库中按 <b>1 分槽位 = 1 次</b> 存储, 出参只下发整型 {@code timesNum}
-     * 并清空 {@code amount} (对齐算力口径); 槽位来源由流水类型区分 (26/27 基础, 32/33 赠送)。</p>
      *
      * <p>资金科目流水原样返回。</p>
      *
@@ -367,11 +244,6 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
             }
             case COMPUTING -> {
                 record.setComputingNum(Money.isNull(amount) ? 0L : amount.getCent());
-                record.setAmount(null);
-            }
-            case BLOCK_CHAIN -> {
-                // 链账户流水: 库中 1 分 = 1 次, 出参只下发次数整型并清空金额
-                record.setTimesNum(Money.isNull(amount) ? 0 : Math.toIntExact(amount.getCent()));
                 record.setAmount(null);
             }
             default -> {

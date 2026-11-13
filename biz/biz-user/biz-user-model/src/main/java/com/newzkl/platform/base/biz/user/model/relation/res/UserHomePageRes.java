@@ -1,10 +1,9 @@
 package com.newzkl.platform.base.biz.user.model.relation.res;
 
-import com.newzkl.platform.base.common.core.model.money.Money;
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import lombok.Data;
 
 import java.io.Serializable;
-import java.util.List;
 
 /**
  * 用户个人主页信息
@@ -59,6 +58,7 @@ public class UserHomePageRes implements Serializable {
      * 门店信息
      * @ext 未开店时为 null
      */
+    @JsonUnwrapped(prefix = "store")
     private StoreInfo storeInfo;
 
     /**

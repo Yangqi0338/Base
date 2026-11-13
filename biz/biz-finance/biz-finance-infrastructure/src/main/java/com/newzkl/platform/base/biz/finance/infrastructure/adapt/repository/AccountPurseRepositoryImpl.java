@@ -36,7 +36,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
  * @author niu
@@ -149,68 +148,125 @@ public class AccountPurseRepositoryImpl extends RepositorySupport implements Acc
 
         LocalDateTime expireTime = null;
         Money termAmount = Money.ZERO;
+        PurseExt purseExt = null;
         if (type.isHasTerm() && expire != null) {
             // expire.amount 是 amount 中的限时部分, 不能再叠加到余额, 否则充值金额翻倍
             termAmount = termAmount.add(expire.getAmount());
             expireTime = expire.getTime();
+            // 追加限时明细: 过期任务按 ext.expireTimes 扫描; 用单账户条件查询, 避免 purseTypeList 含 TOTAL 时命中多行
+            LambdaQueryWrapper<AccountPurseDO> accountQuery = new LambdaQueryWrapper<>();
+            accountQuery.eq(AccountPurseDO::getAccountId, query.getAccountId())
+                    .eq(AccountPurseDO::getAccountType, query.getAccountType())
+                    .eq(AccountPurseDO::getPurseType, type);
+            AccountPurseDO account = accountPurseDAO.selectOne(accountQuery);
+            if (account != null) {
+                purseExt = account.getExt() == null ? new PurseExt() : account.getExt();
+                List<TermAmountVO> expireTimes = purseExt.getExpireTimes() == null
+                        ? new ArrayList<>() : new ArrayList<>(purseExt.getExpireTimes());
+                expireTimes.add(expire);
+                purseExt.setExpireTimes(expireTimes);
+            }
         }
         LambdaUpdateWrapper<AccountPurseDO> uw = accountPurseDAO.getLw(query)
                 .toUpdate()
                 .setIncrBy(AccountPurseDO::getAmount, amount)
                 .setIncrBy(AccountPurseDO::getTermAmount, termAmount)
                 .setMinTime(AccountPurseDO::getExpireTime, expireTime)
-//                .set(AccountPurseDO::getExt, )
-                .setIncrBy(isAddTotal,AccountPurseDO::getTotalAmount, amount);
-        return accountPurseDAO.update(uw);
+                .setIncrBy(isAddTotal, AccountPurseDO::getTotalAmount, amount);
+        int rows = accountPurseDAO.update(uw);
+        if (purseExt != null) {
+            // ext 只写科目行, 不能跟随计入总账户的 UPDATE 写到 TOTAL 行
+            LambdaUpdateWrapper<AccountPurseDO> extUpdate = new LambdaUpdateWrapper<>();
+            extUpdate.eq(AccountPurseDO::getAccountId, query.getAccountId())
+                    .eq(AccountPurseDO::getAccountType, query.getAccountType())
+                    .eq(AccountPurseDO::getPurseType, type)
+                    .set(AccountPurseDO::getExt, purseExt);
+            accountPurseDAO.update(extUpdate);
+        }
+        return rows;
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public int subAccountPurseAmount(AccountPurseQuery query, Money amount, boolean isSubTotal, PurseEnum.Type type, List<TermAmountVO> expires) {
+    public int subAccountPurseAmount(AccountPurseQuery query, Money amount, boolean isSubTotal, PurseEnum.Type type) {
         if (type.isTotalRelation()) {
             // 非总账号且要增加总账户资金
             query.setPurseTypeList(query.add(query.getPurseTypeList(), PurseEnum.Type.TOTAL));
         }
 
+        Money writeOffAmount = Money.ZERO;
         LocalDateTime expireTime = null;
+        PurseExt purseExt = null;
+        if (type.isHasTerm()) {
+            // 限时明细必须先加行锁再读改写: 并发扣款若各自按快照读改写 ext, 后提交的会覆盖先提交的核销结果
+            // 单账户条件查询, 避免 purseTypeList 含 TOTAL 时命中多行
+            LambdaQueryWrapper<AccountPurseDO> accountQuery = new LambdaQueryWrapper<>();
+            accountQuery.eq(AccountPurseDO::getAccountId, query.getAccountId())
+                    .eq(AccountPurseDO::getAccountType, query.getAccountType())
+                    .eq(AccountPurseDO::getPurseType, type)
+                    .last("FOR UPDATE");
+            AccountPurseDO account = accountPurseDAO.selectOne(accountQuery);
+            if (account != null && account.getExt() != null) {
+                purseExt = account.getExt();
+                List<TermAmountVO> expireTimes = purseExt.getExpireTimes() == null
+                        ? new ArrayList<>() : new ArrayList<>(purseExt.getExpireTimes());
+                expireTimes.sort(Comparator.comparing(TermAmountVO::getTime, Comparator.nullsLast(Comparator.naturalOrder())));
+
+                // 按到期时间升序逐条核销: 每条扣 min(剩余待扣, 明细余额), 用尽的移除, 未用尽的保留剩余金额
+                Money remainAmount = amount;
+                List<TermAmountVO> remainExpireTimes = new ArrayList<>();
+                for (TermAmountVO expire : expireTimes) {
+                    Money expireAmount = Opt.ofNullable(expire.getAmount()).orElse(Money.ZERO);
+                    if (!remainAmount.greaterThanZero() || !expireAmount.greaterThanZero()) {
+                        remainExpireTimes.add(expire);
+                        continue;
+                    }
+                    Money takeAmount = remainAmount.greaterThan(expireAmount) ? expireAmount : remainAmount;
+                    writeOffAmount = writeOffAmount.add(takeAmount);
+                    remainAmount = remainAmount.subtract(takeAmount);
+                    Money leftAmount = expireAmount.subtract(takeAmount);
+                    if (leftAmount.greaterThanZero()) {
+                        TermAmountVO remainExpire = new TermAmountVO();
+                        remainExpire.setType(expire.getType());
+                        remainExpire.setTime(expire.getTime());
+                        remainExpire.setAmount(leftAmount);
+                        remainExpire.setTotalAmount(expire.getTotalAmount());
+                        remainExpireTimes.add(remainExpire);
+                    }
+                }
+                purseExt.setExpireTimes(remainExpireTimes);
+                // 剩余明细为空时清空最早过期时间
+                expireTime = remainExpireTimes.isEmpty() ? null : remainExpireTimes.get(0).getTime();
+            }
+        }
 
         BaseLambdaQueryWrapper<AccountPurseDO> queryWrapper = accountPurseDAO.getLw(query);
 
         // 若是不允许负数, 则余额必须不小于本次扣款额
         queryWrapper.ge(!type.isNegative(), AccountPurseDO::getAmount, amount);
-        // 期限扣减: expires 为调用方算出的本次由期限槽位承担的部分, 带非负守卫后扣减 termAmount 列;
-        // 空集时不触碰期限槽位, 未启用双槽位的历史调用方行为不变
-        Money termPart = Money.ZERO;
-        if (CollUtil.isNotEmpty(expires)) {
-            for (TermAmountVO expire : expires) {
-                if (expire.getAmount() != null) {
-                    termPart = termPart.add(expire.getAmount());
-                }
-            }
-            queryWrapper.ge(AccountPurseDO::getTermAmount, termPart);
-        }
         LambdaUpdateWrapper<AccountPurseDO> uw = queryWrapper
                 .toUpdate()
-                // 扣减
+                // 扣减; 限时额度是 amount 中的一部分, 已核销的明细同步从 term_amount 扣减
                 .setDecrBy(AccountPurseDO::getAmount, amount)
-                .setDecrBy(AccountPurseDO::getTermAmount, termPart)
-                .setMinTime(AccountPurseDO::getExpireTime, expireTime)
+                .setDecrBy(AccountPurseDO::getTermAmount, writeOffAmount)
                 .setDecrBy(isSubTotal, AccountPurseDO::getTotalAmount, amount)
                 ;
-
-        return accountPurseDAO.update(uw);
-    }
-
-    @Override
-    public List<TermAmountVO> getTermAmount(AccountPurseQuery query) {
-        BaseLambdaQueryWrapper<AccountPurseDO> queryWrapper = accountPurseDAO.getLw(query);
-        queryWrapper.ge(AccountPurseDO::getTermAmount, 0);
-        AccountPurseDO accountPurseDO = getOne(accountPurseDAO, queryWrapper);
-        List<TermAmountVO> result = new ArrayList<>();
-        if (accountPurseDO != null) {
-            result = Opt.ofNullable(accountPurseDO.getExt()).map(PurseExt::getExpireTimes).orElse(new ArrayList<>());
+        if (purseExt != null) {
+            // 明细可能被扣空, expire_time 需显式置 null, 不能沿用 setMinTime(只保留更早值)
+            uw.set(AccountPurseDO::getExpireTime, expireTime);
         }
-        return result.stream().sorted(Comparator.comparing(TermAmountVO::getTime)).collect(Collectors.toList());
+
+        int rows = accountPurseDAO.update(uw);
+        if (rows > 0 && purseExt != null) {
+            // ext 只写科目行, 不能跟随计入总账户的 UPDATE 写到 TOTAL 行
+            LambdaUpdateWrapper<AccountPurseDO> extUpdate = new LambdaUpdateWrapper<>();
+            extUpdate.eq(AccountPurseDO::getAccountId, query.getAccountId())
+                    .eq(AccountPurseDO::getAccountType, query.getAccountType())
+                    .eq(AccountPurseDO::getPurseType, type)
+                    .set(AccountPurseDO::getExt, purseExt);
+            accountPurseDAO.update(extUpdate);
+        }
+        return rows;
     }
 
     @Override

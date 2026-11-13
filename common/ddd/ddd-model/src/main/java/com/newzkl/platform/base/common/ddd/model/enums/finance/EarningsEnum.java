@@ -49,6 +49,8 @@ public class EarningsEnum implements Serializable {
         BLOCK_CHAIN_PACKAGE(10, "区块链套餐购买"),
         /** 算力账户充值 */
         COMPUTING_RECHARGE(11, "算力账户充值"),
+        /** 算力套餐 */
+        COMPUTING_PACKAGE(12, "算力套餐"),
         ;
 
         @EnumValue
