@@ -28,4 +28,9 @@ public class ContentApiImpl implements ContentApi {
 
         return videoFacade.createGoodsVideo(command);
     }
+
+    @Override
+    public void offlineGoodsVideo(Long videoId) {
+        videoFacade.offlineGoodsVideo(videoId);
+    }
 }

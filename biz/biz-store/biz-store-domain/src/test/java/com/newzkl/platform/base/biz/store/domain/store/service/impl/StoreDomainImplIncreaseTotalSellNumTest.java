@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.store.domain.store.service.impl;
 
-import com.newzkl.platform.base.biz.store.domain.adapt.api.DistributionApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.UserFollowApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreRepository;
 import com.newzkl.platform.base.common.ddd.facade.SkuOrderMessageVO;

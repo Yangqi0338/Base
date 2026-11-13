@@ -26,4 +26,9 @@ public class VideoFacadeImpl implements VideoFacade {
                 command.getVideoCategoryId()
         );
     }
+
+    @Override
+    public void offlineGoodsVideo(Long videoId) {
+        videoDomain.offlineGoodsVideo(videoId);
+    }
 }

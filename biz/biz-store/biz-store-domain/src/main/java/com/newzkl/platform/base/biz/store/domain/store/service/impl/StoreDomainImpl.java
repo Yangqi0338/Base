@@ -2,7 +2,6 @@ package com.newzkl.platform.base.biz.store.domain.store.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.store.domain.adapt.api.DistributionApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.DistributionRandomInfo;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.UserFollowApi;
 import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreRepository;
@@ -37,7 +36,6 @@ public class StoreDomainImpl implements StoreDomain {
 
     private final StoreRepository storeRepository;
     private final UserFollowApi userFollowApi;
-    private final DistributionApi distributionApi;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -69,21 +67,7 @@ public class StoreDomainImpl implements StoreDomain {
 
     @Override
     public Page<StoreSearchRes> storeSearchPage(StoreQuery query) {
-        Page<StoreSearchRes> page = TransferUtils.transferPage(this.storePage(query), StoreSearchRes::new);
-
-        List<StoreSearchRes> records = page.getRecords();
-        if (CollUtil.isNotEmpty(records)) {
-            List<Long> collect = records.stream().map(StoreSearchRes::getId).collect(Collectors.toList());
-            Map<Long, List<DistributionRandomInfo>> longListMap = distributionApi.queryRandomDistributionByStoreIdList(collect, 3);
-            records.forEach(v -> {
-                List<DistributionRandomInfo> voList = longListMap.get(v.getId());
-                List<StoreSearchRes.GoodsVO> goodsVOList = TransferUtils.transfers(voList, StoreSearchRes.GoodsVO::new, (source, target) -> {
-                    target.setDistributionId(source.getId());
-                });
-                v.setGoodsVOList(goodsVOList);
-            });
-        }
-        return page;
+        return TransferUtils.transferPage(this.storePage(query), StoreSearchRes::new);
     }
 
     @Override

@@ -34,4 +34,9 @@ public class StoreGoodsInfo {
      */
     private Integer maxDeliverDay;
 
+    /**
+     * 素材ID
+     */
+    private Long materialId;
+
 }

@@ -79,4 +79,18 @@ public class VideoDomain {
                 saved.getId(), accountId, materialId, goodsId);
         return saved.getId();
     }
+
+    /**
+     * 下架商品营销视频
+     *
+     * @param videoId 视频ID
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void offlineGoodsVideo(Long videoId) {
+        VideoDTO video = videoRepository.getById(videoId);
+        ThrowsException.isTrue(video == null, BaseErrorCode.NODATA, "视频不存在");
+
+        videoRepository.deleteById(videoId);
+        log.info("下架商品视频成功: videoId={}, goodsId={}", videoId, video.getGoodsId());
+    }
 }

@@ -34,32 +34,7 @@ public class StoreSearchRes extends BaseRes {
     private Integer totalCustomers;
 
     /**
-     * 门店的随机商品数据
-     */
-    private List<GoodsVO> goodsVOList;
-
-    /**
      * 粉丝数量（门店账户的粉丝）
      */
     private Integer fanNumber;
-
-    @Data
-    public static class GoodsVO {
-        /**
-         * 商品id
-         */
-        private Long goodsId;
-        /**
-         * 铺货id
-         */
-        private Long distributionId;
-        /**
-         * 商品图片
-         */
-        private String img;
-        /**
-         * 销售价
-         */
-        private Money sellPrice;
-    }
 }

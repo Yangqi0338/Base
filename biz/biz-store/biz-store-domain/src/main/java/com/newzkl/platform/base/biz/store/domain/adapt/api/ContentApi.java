@@ -17,4 +17,11 @@ public interface ContentApi {
      * @return 创建的视频ID
      */
     Long createGoodsVideo(Long accountId, Long materialId, Long goodsId, Long videoCategoryId);
+
+    /**
+     * 下架营销视频
+     *
+     * @param videoId 视频ID
+     */
+    void offlineGoodsVideo(Long videoId);
 }
