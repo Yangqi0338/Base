@@ -5,7 +5,6 @@ import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
-import com.newzkl.platform.base.common.ddd.model.vo.GoodsTagVO;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -198,10 +197,6 @@ public class DistributionGoodsDetailRes extends BaseRes {
      * 最大发货天数
      */
     private Integer maxDeliverDay;
-    /**
-     * 商品标签列表 (按优先级从高到低)
-     */
-    private List<GoodsTagVO> tagList;
 
     /******************************ApiSpuVO字段end******************************************/
 
