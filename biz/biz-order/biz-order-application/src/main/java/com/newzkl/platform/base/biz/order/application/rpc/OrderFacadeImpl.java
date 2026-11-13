@@ -1,5 +1,8 @@
 package com.newzkl.platform.base.biz.order.application.rpc;
 
+import com.newzkl.platform.base.biz.order.application.service.OrderTagViewService;
+import com.newzkl.platform.base.common.ddd.model.vo.SpuTagsVO;
+import org.springframework.beans.factory.annotation.Autowired;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
@@ -69,6 +72,8 @@ public class OrderFacadeImpl implements OrderFacade {
     private final GoodsApi goodsApi;
     private final OrderRepository orderRepository;
     private final RefundRepository refundRepository;
+    @Autowired
+    private OrderTagViewService tagViewService;
 
     @Override
     public ApiOrderRes apiSubmitOrder(ApiOrderSubmitRpcReq rpcReq) {
@@ -101,9 +106,17 @@ public class OrderFacadeImpl implements OrderFacade {
         ApiOrderReq apiOrderReq = rpcQuery.getReq();
         //参数转换
         OrderQuery orderQuery = TransferUtils.transfer(apiOrderReq, OrderQuery.class);
+        ThrowsException.isTrue(rpcQuery.getChannelId() == null, BaseErrorCode.PARAM, "缺少调用账号");
+        orderQuery.setChannelId(rpcQuery.getChannelId());
         //分页查询
         Page<OrderVO> apiOrderPageVOPage = queryService.orderVOList(orderQuery);
-        return TransferUtils.transferPage(apiOrderPageVOPage,ApiOrderVO.class);
+        AccountEnum.Identity identity = AccountEnum.Identity.getByCode(rpcQuery.getViewerIdentityCode());
+        return TransferUtils.transferPage(apiOrderPageVOPage, order -> {
+            OrderRes visible = tagViewService.view(TransferUtils.transfer(order, OrderRes.class), identity);
+            ApiOrderVO response = TransferUtils.transfer(order, ApiOrderVO.class);
+            response.setSpuTags(spuTags(visible));
+            return response;
+        });
     }
 
     @Override
@@ -111,11 +124,28 @@ public class OrderFacadeImpl implements OrderFacade {
         String outOrderNo = rpcQuery.getOutOrderNo();
         OrderQuery orderQuery = new OrderQuery();
         orderQuery.setOutOrderNo(outOrderNo);
+        ThrowsException.isTrue(rpcQuery.getChannelId() == null, BaseErrorCode.PARAM, "缺少调用账号");
+        orderQuery.setChannelId(rpcQuery.getChannelId());
         OrderRes orderRes = orderDomain.orderAggVO(orderQuery);
+        orderRes = tagViewService.view(orderRes, AccountEnum.Identity.getByCode(rpcQuery.getViewerIdentityCode()));
         ApiOrderAggVO apiOrderAggVO = new ApiOrderAggVO();
         apiOrderAggVO.setOrder(TransferUtils.transfer(orderRes, ApiOrderVO.class));
-        apiOrderAggVO.setOrderItem(TransferUtils.transfers(orderRes.getSkuOrderList(), ApiSkuOrderVO.class));
+        apiOrderAggVO.getOrder().setSpuTags(spuTags(orderRes));
+        apiOrderAggVO.setOrderItem(TransferUtils.transfers(orderRes.getSkuOrderList(), sku -> {
+            ApiSkuOrderVO response = TransferUtils.transfer(sku, ApiSkuOrderVO.class);
+            response.setTags(sku.getSpuInfo() == null ? List.of() : sku.getSpuInfo().getTags());
+            return response;
+        }));
         return apiOrderAggVO;
+    }
+
+    private static List<SpuTagsVO> spuTags(OrderRes order) {
+        if (order.getSpuInfoList() == null) {
+            return List.of();
+        }
+        return order.getSpuInfoList().stream().map(info ->
+                new SpuTagsVO(Long.valueOf(info.getId()), info.getTags()))
+                .distinct().toList();
     }
 
     @Override

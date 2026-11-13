@@ -1,5 +1,9 @@
 package com.newzkl.platform.base.common.ddd.facade;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.newzkl.platform.base.common.ddd.model.vo.DisplayTagVO;
+import java.util.List;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.dto.BaseInfo;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
@@ -18,6 +22,17 @@ import java.io.Serializable;
  */
 @Data
 public class ApiChannelSpuRelationVO extends BaseRes {
+    /**
+     * 标签查询使用的平台原始商品主键
+     * <p>内部组装信息，不改变既有对外选品主键</p>
+     */
+    @JsonIgnore
+    private Long platformSpuId;
+    /**
+     * 当前访问者有权查看的商品标签
+     */
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private List<DisplayTagVO> tags = List.of();
     private static final long serialVersionUID = 1L;
     /**
      * spu_Id

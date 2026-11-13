@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.application.goods.service.goods.impl;
 
+import com.newzkl.platform.base.biz.goods.application.service.SpuTagQueryService;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.biz.goods.application.goods.service.goods.GoodsQueryService;
 import com.newzkl.platform.base.biz.goods.domain.adapt.api.FreightTemplateApi;
@@ -48,6 +49,7 @@ public class GoodsQueryServiceImpl implements GoodsQueryService {
 
     private final SpuDomain spuDomain;
     private final FreightTemplateApi freightTemplateApi;
+    private final SpuTagQueryService tagQueryService;
 
     /**
      * 查询 spu 详情
@@ -92,6 +94,7 @@ public class GoodsQueryServiceImpl implements GoodsQueryService {
                 .map(SpuVO.VideoVO::getId)
                 .toList());
         spuVO.setUploadVideoFlag(spuVO.getVideoList().isEmpty() ? 0 : 1);
+        tagQueryService.fill(List.of(spuVO));
         return spuVO;
     }
 }

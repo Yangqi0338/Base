@@ -1,5 +1,8 @@
 package com.newzkl.platform.base.biz.market.model.vo.relation;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.newzkl.platform.base.common.ddd.model.vo.DisplayTagVO;
+import java.util.List;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.annotation.ChainBizNoField;
 import com.newzkl.platform.base.common.ddd.model.enums.blockchain.BlockchainEnum;
@@ -18,6 +21,11 @@ import java.time.LocalDateTime;
  */
 @Data
 public class GoodsRelationListVO {
+    /**
+     * 当前访问者有权查看的商品标签
+     */
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private List<DisplayTagVO> tags = List.of();
 
     /** 主键ID */
     private Long id;

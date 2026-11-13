@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.order.facade.model.api.order;
 
 
+import com.newzkl.platform.base.common.ddd.model.vo.DisplayTagVO;
 import com.newzkl.platform.base.biz.order.facade.model.common.SkuSaleAttributeApiVO;
 import lombok.Data;
 
@@ -14,6 +15,10 @@ import java.util.List;
 */
 @Data
 public class ApiSkuOrderVO  implements Serializable {
+    /**
+     * 所属商品下单时的可见标签
+     */
+    private List<DisplayTagVO> tags = List.of();
     /**
      * SKU_ID
      */
