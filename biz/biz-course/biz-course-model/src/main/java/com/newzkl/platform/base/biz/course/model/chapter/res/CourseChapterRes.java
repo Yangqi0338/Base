@@ -1,6 +1,8 @@
 package com.newzkl.platform.base.biz.course.model.chapter.res;
 
 import cn.hutool.core.lang.Opt;
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
+import com.newzkl.platform.base.biz.course.model.watch.res.CourseChapterWatchRecordRes;
 import com.newzkl.platform.base.common.core.model.annotation.JsonTranslate;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
@@ -82,4 +84,9 @@ public class CourseChapterRes extends BaseRes {
      */
     @JsonTranslate(index = 1)
     private CommonEnum.YesOrNo isEnabled;
+
+    /**
+     * 当前用户观看记录, 仅 C 端详情查询时回填; 管理端或未登录为 null
+     */
+    private CourseChapterWatchRecordRes watchRecord;
 }

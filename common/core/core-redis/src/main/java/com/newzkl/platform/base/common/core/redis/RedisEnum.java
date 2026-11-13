@@ -116,8 +116,14 @@ public class RedisEnum {
         COURSE_CHAPTER_WATCH_BUCKET(ModuleEnum.COMMON, "course:chapter:watch:bucket", "章节观看事件缓冲队列"),
         /** 章节观看同步任务锁 (防多实例重复执行) */
         COURSE_CHAPTER_WATCH_SYNC_TASK_LOCK(ModuleEnum.COMMON, "course:chapter:watch:sync:task:lock", "章节观看同步任务锁"),
+        /** 章节观看记录缓存, s1 = 用户ID, s2 = 章节ID (Hash: watchDuration/playPosition/totalWatchTimes) */
+        COURSE_CHAPTER_WATCH_RECORD(ModuleEnum.COMMON, "course:watch:record:%s:%s", "章节观看记录缓存, s1 = 用户ID, s2 = 章节ID"),
         /** 课程购买防并发锁, s1 = 用户ID, s2 = 课程ID */
         COURSE_PURCHASE_LOCK(ModuleEnum.COMMON, "course:purchase:lock:%s:%s", "课程购买防并发锁, s1 = 用户ID, s2 = 课程ID"),
+
+        /* ============ BI 事件缓冲 ============ */
+        /** BI 事件缓冲队列, s = eventType 枚举名 (List, JSON 事件) */
+        BI_EVENT_BUFFER(ModuleEnum.COMMON, "bi:event:buffer:%s", "BI 事件缓冲队列, s = eventType"),
 
         /* ============ 找回密码 ============ */
         /** 找回密码 nonce 分布式锁, s = nonce */

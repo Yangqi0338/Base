@@ -225,45 +225,101 @@ public class PurseFacadeImpl implements PurseFacade {
 
     @Override
     public void purseRechargeWithTerm(PurseRechargeWithTermRpcReq rpcReq) {
-        // 幂等: 同业务单号同类型的充值只允许一次
-        if (rpcReq.getBizNo() != null && !rpcReq.getBizNo().isBlank()) {
-            PurseEnum.User purseUser = PurseEnum.User.getByRole(rpcReq.getIdentity());
-            if (purseUser != null && existsAlterRecordByBizNo(rpcReq.getAccountId(), purseUser,
-                    rpcReq.getPurseType(), rpcReq.getAlterType(), rpcReq.getBizNo())) {
-                log.warn("钱包限时充值重复请求已跳过 bizNo={} alterType={}", rpcReq.getBizNo(), rpcReq.getAlterType());
-                return;
-            }
-        }
-
         // 参数校验
         ThrowsException.isTrue(rpcReq == null || rpcReq.getAccountId() == null || rpcReq.getIdentity() == null
-                || rpcReq.getPurseType() == null || Money.isNull(rpcReq.getAmount())
                 || rpcReq.getAlterType() == null, BaseErrorCode.PARAM, "钱包充值参数不完整");
         PurseEnum.User purseUser = PurseEnum.User.getByRole(rpcReq.getIdentity());
         ThrowsException.isTrue(purseUser == null, BaseErrorCode.PARAM, "不支持的账户身份: " + rpcReq.getIdentity());
 
-        // 构建充值请求
-        AccountPurseAlterRecordReq req = new AccountPurseAlterRecordReq();
-        req.setAccountId(rpcReq.getAccountId());
-        req.setAccountType(purseUser);
-        req.setPurseType(rpcReq.getPurseType());
-        req.setAmount(rpcReq.getAmount());
-        req.setAlterType(rpcReq.getAlterType());
-        req.setJoinRecordKey(rpcReq.getBizNo());
-        req.setRemark(rpcReq.getRemark());
+        Money realAmount = Money.isNull(rpcReq.getAmount()) ? Money.ZERO : rpcReq.getAmount();
+        ThrowsException.isTrue(!realAmount.greaterThan(Money.ZERO) && CollUtil.isEmpty(rpcReq.getTermAmounts()),
+                BaseErrorCode.PARAM, "充值金额必须大于0");
 
-        // 设置限时金额
-        if (rpcReq.getExpireTime() != null) {
-            TermAmountVO expire = new TermAmountVO();
-            expire.setType(PurseEnum.TermType.GIFT);
-            expire.setTime(rpcReq.getExpireTime());
-            expire.setAmount(rpcReq.getAmount());
-            expire.setTotalAmount(rpcReq.getAmount());
-            req.setExpire(expire);
+        // 根据 alterType 自动推断 purseType
+        PurseEnum.Type purseType = inferPurseType(rpcReq.getAlterType(), purseUser);
+        ThrowsException.isTrue(purseType == null, BaseErrorCode.PARAM,
+                "无法从 alterType 推断钱包科目: " + rpcReq.getAlterType());
+
+        // 真实余额充值 (永久有效)
+        if (realAmount.greaterThan(Money.ZERO)) {
+            // 幂等检查
+            if (rpcReq.getBizNo() != null && !rpcReq.getBizNo().isBlank()
+                    && existsAlterRecordByBizNo(rpcReq.getAccountId(), purseUser, purseType,
+                    rpcReq.getAlterType(), rpcReq.getBizNo())) {
+                log.warn("钱包真实充值重复请求已跳过 bizNo={} alterType={}", rpcReq.getBizNo(), rpcReq.getAlterType());
+                return;
+            }
+
+            AccountPurseAlterRecordReq realReq = new AccountPurseAlterRecordReq();
+            realReq.setAccountId(rpcReq.getAccountId());
+            realReq.setAccountType(purseUser);
+            realReq.setPurseType(purseType);
+            realReq.setAmount(realAmount);
+            realReq.setAlterType(rpcReq.getAlterType());
+            realReq.setJoinRecordKey(rpcReq.getBizNo());
+            realReq.setRemark(rpcReq.getRemark());
+            realReq.setExpire(null); // 永久有效
+            accountPurseDomain.addAmountWithTerm(realReq);
         }
 
-        // 执行充值
-        accountPurseDomain.addAmountWithTerm(req);
+        // 限时赠送余额充值
+        if (CollUtil.isNotEmpty(rpcReq.getTermAmounts())) {
+            for (int i = 0; i < rpcReq.getTermAmounts().size(); i++) {
+                var rpcTerm = rpcReq.getTermAmounts().get(i);
+                if (rpcTerm == null || Money.isNull(rpcTerm.getAmount())
+                        || !rpcTerm.getAmount().greaterThan(Money.ZERO)) {
+                    continue;
+                }
+
+                // 幂等: 限时充值用单独的 bizNo (原 bizNo + term 序号)
+                String termBizNo = rpcReq.getBizNo() + "_term_" + i;
+                if (existsAlterRecordByBizNo(rpcReq.getAccountId(), purseUser, purseType,
+                        rpcReq.getAlterType(), termBizNo)) {
+                    log.warn("钱包限时充值重复请求已跳过 bizNo={} alterType={}", termBizNo, rpcReq.getAlterType());
+                    continue;
+                }
+
+                // RpcVO → VO 转换
+                TermAmountVO termAmount = new TermAmountVO();
+                termAmount.setType(rpcTerm.getType());
+                termAmount.setTime(rpcTerm.getTime());
+                termAmount.setAmount(rpcTerm.getAmount());
+                termAmount.setTotalAmount(rpcTerm.getTotalAmount());
+
+                AccountPurseAlterRecordReq termReq = new AccountPurseAlterRecordReq();
+                termReq.setAccountId(rpcReq.getAccountId());
+                termReq.setAccountType(purseUser);
+                termReq.setPurseType(purseType);
+                termReq.setAmount(Money.ZERO); // 赠送金额不计入真实 amount
+                termReq.setAlterType(rpcReq.getAlterType());
+                termReq.setJoinRecordKey(termBizNo);
+                termReq.setRemark(rpcReq.getRemark() + "(赠送)");
+                termReq.setExpire(termAmount);
+                accountPurseDomain.addAmountWithTerm(termReq);
+            }
+        }
+    }
+
+    /**
+     * 根据动账类型推断钱包科目
+     *
+     * @param alterType 动账类型
+     * @param accountType 账户类型
+     * @return 钱包科目, 无法推断时返回 null
+     */
+    private PurseEnum.Type inferPurseType(PurseEnum.AlterType alterType, PurseEnum.User accountType) {
+        if (alterType == null) {
+            return null;
+        }
+        // 根据 alterType 推断 purseType
+        return switch (alterType) {
+            case COMPUTING_RECHARGE -> PurseEnum.Type.COMPUTING;
+            case BLOCKCHAIN_RECHARGE -> PurseEnum.Type.BLOCK_CHAIN;
+            case RECHARGE -> PurseEnum.Type.PURCHASE;
+            case GOODS_POSITION_BUY, PLATFORM_GIFT_GOODS_SEAT -> PurseEnum.Type.GOODS_SEAT;
+            case SUPPLIER_PROMISE -> PurseEnum.Type.PROMISE;
+            default -> null;
+        };
     }
 
     /**

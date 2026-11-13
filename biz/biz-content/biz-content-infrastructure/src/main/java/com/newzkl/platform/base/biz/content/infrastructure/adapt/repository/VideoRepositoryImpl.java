@@ -112,4 +112,19 @@ public class VideoRepositoryImpl extends RepositorySupport implements VideoRepos
         Page<VideoDO> page = videoDAO.selectPage(RepositorySupport.page(query), videoDAO.getLw(query));
         return TransferUtils.transfers(page.getRecords(), VideoRes::new);
     }
+
+    @Override
+    public VideoDTO findByGoodsId(Long goodsId) {
+        VideoQuery videoQuery = new VideoQuery();
+        videoQuery.setGoodsId(goodsId);
+        VideoDO videoDO = videoDAO.selectOne(videoDAO.getLw(videoQuery));
+        return videoDO == null ? null : TransferUtils.transfer(videoDO, VideoDTO::new);
+    }
+
+    @Override
+    public VideoDTO saveAndReturn(VideoDTO video) {
+        VideoDO videoDO = TransferUtils.transfer(video, VideoDO::new);
+        videoDAO.insert(videoDO);
+        return TransferUtils.transfer(videoDO, VideoDTO::new);
+    }
 }

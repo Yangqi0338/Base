@@ -283,6 +283,23 @@ class VirtualPackageDomainImplTest {
         verify(dictApi, never()).get(any());
     }
 
+    @Test
+    @DisplayName("按类型查询套餐 ID 包含停用套餐")
+    void shouldListPackageIdsByTypeIncludingDisabled() {
+        VirtualPackageDTO disabled = existingPackage();
+        disabled.setId(2L);
+        disabled.setState(CommonEnum.YesOrNo.NO);
+        when(virtualPackageRepository.list(any())).thenReturn(List.of(existingPackage(), disabled));
+
+        List<Long> ids = virtualPackageDomain.listPackageIds(PackageEnum.Type.SEAT);
+
+        assertEquals(List.of(1L, 2L), ids);
+        ArgumentCaptor<VirtualPackageQuery> captor = ArgumentCaptor.forClass(VirtualPackageQuery.class);
+        verify(virtualPackageRepository).list(captor.capture());
+        assertEquals(PackageEnum.Type.SEAT, captor.getValue().getPackageType());
+        assertNull(captor.getValue().getState());
+    }
+
     private VirtualPackageCreateReq createReq() {
         VirtualPackageCreateReq req = new VirtualPackageCreateReq();
         req.setPackageName("基础席位");

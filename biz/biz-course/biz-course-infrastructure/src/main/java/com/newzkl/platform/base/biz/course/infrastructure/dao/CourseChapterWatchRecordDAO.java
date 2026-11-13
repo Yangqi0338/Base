@@ -50,6 +50,25 @@ public interface CourseChapterWatchRecordDAO extends BaseMapper<CourseChapterWat
     int addWatchTimes(@Param("id") Long id);
 
     /**
+     * 累加观看时长并覆盖最新播放位置
+     *
+     * @param userId                       用户ID
+     * @param courseChapterId              章节ID
+     * @param watchDurationDeltaCentisecond 本次增量时长, 单位百分秒
+     * @param lastWatchPositionCentisecond 最新播放位置, 单位百分秒
+     * @return 受影响行数
+     */
+    @Update("UPDATE course_chapter_watch_record "
+            + "SET watch_duration_centisecond = IFNULL(watch_duration_centisecond, 0) + #{delta}, "
+            + "last_watch_position_centisecond = #{position}, "
+            + "update_time = NOW() "
+            + "WHERE user_id = #{userId} AND course_chapter_id = #{courseChapterId} AND del_flag = 0")
+    int updateDuration(@Param("userId") Long userId,
+                       @Param("courseChapterId") Long courseChapterId,
+                       @Param("delta") int watchDurationDeltaCentisecond,
+                       @Param("position") int lastWatchPositionCentisecond);
+
+    /**
      * 批量统计用户在多个课程下的已观看章节数
      *
      * <p>只统计已观看({@code is_watched = 1})且未删除({@code del_flag = 0})的记录, 按课程分组计数。</p>

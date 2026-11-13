@@ -47,6 +47,16 @@ public class CourseChapterWatchRecordRes extends BaseRes {
     private CommonEnum.YesOrNo isWatched;
 
     /**
+     * 累计观看时长, 单位百分秒
+     */
+    private Integer watchDurationCentisecond;
+
+    /**
+     * 上次观看位置, 单位百分秒, 断点续播用
+     */
+    private Integer lastWatchPositionCentisecond;
+
+    /**
      * 累计观看次数
      */
     private Integer totalWatchTimes;

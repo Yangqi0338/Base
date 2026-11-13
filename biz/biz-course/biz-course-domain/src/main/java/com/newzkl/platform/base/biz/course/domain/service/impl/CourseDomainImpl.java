@@ -28,6 +28,7 @@ import com.newzkl.platform.base.biz.course.model.purchase.query.UserPurchasedCou
 import com.newzkl.platform.base.biz.course.model.purchase.req.CoursePurchaseReq;
 import com.newzkl.platform.base.biz.course.model.purchase.res.CoursePurchaseCreateRes;
 import com.newzkl.platform.base.biz.course.model.purchase.res.UserPurchasedCourseRes;
+import com.newzkl.platform.base.biz.course.model.watch.res.CourseChapterWatchRecordRes;
 import com.newzkl.platform.base.biz.course.model.watch.res.CourseWatchStatisticRes;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
@@ -159,6 +160,7 @@ public class CourseDomainImpl implements CourseDomain {
     public AppCourseRes appGetById(Long id) {
         AppCourseRes detail = TransferUtils.transfer(getById(id), AppCourseRes.class);
         fillIsPay(fillWatchCount(fillLecturerInfo(List.of(detail))));
+        fillChapterList(detail);
         return detail;
     }
 
@@ -166,6 +168,7 @@ public class CourseDomainImpl implements CourseDomain {
     public CourseRes appGetByCourseNo(String courseNo) {
         AppCourseRes detail = TransferUtils.transfer(getByCourseNo(courseNo), AppCourseRes.class);
         fillIsPay(fillWatchCount(fillLecturerInfo(List.of(detail))));
+        fillChapterList(detail);
         return detail;
     }
 
@@ -201,6 +204,40 @@ public class CourseDomainImpl implements CourseDomain {
             }
         });
         return records;
+    }
+
+    /**
+     * 回填 C 端课程详情的章节列表与当前用户观看记录
+     *
+     * <p>按章节数升序查课程下全部章节回填到 {@code chapterList};
+     * 课程免费标识由 {@link AppCourseRes#getIsFree()} 实时推导, 此处不设字段。
+     * 同时回填当前用户对各章节的观看记录({@code watchRecord})用于断点续播,
+     * 优先从 Redis 读取(plugin-bi 刷库时同步更新), miss 时穿透查 DB。
+     * 用户未登录时跳过观看记录回填, 章节列表正常返回。</p>
+     *
+     * @param res 课程详情视图
+     */
+    private void fillChapterList(AppCourseRes res) {
+        if (res.getId() == null) {
+            return;
+        }
+        List<CourseChapterRes> chapters = courseChapterRepository.listByCourseId(res.getId());
+        res.setChapterList(chapters);
+        Long userId = accountApi.currentUserId();
+        if (userId == null || chapters.isEmpty()) {
+            return;
+        }
+        // 逐章节查 Redis 缓存或 DB
+        for (CourseChapterRes chapter : chapters) {
+            try {
+                CourseChapterWatchRecordRes watchRecord = courseChapterWatchRecordRepository
+                        .getByUserIdAndChapterId(userId, chapter.getId());
+                chapter.setWatchRecord(watchRecord);
+            } catch (Exception e) {
+                log.error("[Course] 查询章节观看记录失败: userId={}, chapterId={}",
+                        userId, chapter.getId(), e);
+            }
+        }
     }
 
     @Override

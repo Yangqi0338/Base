@@ -49,6 +49,12 @@ public class MaterialProperties {
     private Integer videoBatchMax = 5;
 
     /**
+     * 素材转视频时的默认分类ID
+     * @ext 商品视频未指定分类时使用
+     */
+    public static final Long TRANSFER_VIDEO_DEFAULT_CATEGORY_ID = 843878595727621L;
+
+    /**
      * 装配素材限制参数
      *
      * @return 素材限制参数

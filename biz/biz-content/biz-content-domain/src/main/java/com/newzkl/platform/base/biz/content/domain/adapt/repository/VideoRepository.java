@@ -107,4 +107,20 @@ public interface VideoRepository {
      * @return 视频出参列表
      */
     List<VideoRes> userIssueVideoList(VideoQuery query);
+
+    /**
+     * 按商品ID查询商品视频
+     *
+     * @param goodsId 商品ID（SPU主键）
+     * @return 商品视频领域实体，未找到返回 null
+     */
+    VideoDTO findByGoodsId(Long goodsId);
+
+    /**
+     * 保存视频并返回主键
+     *
+     * @param video 视频领域实体
+     * @return 保存后的视频实体（含生成的主键）
+     */
+    VideoDTO saveAndReturn(VideoDTO video);
 }

@@ -98,9 +98,10 @@ public class SpuVO extends BaseRes implements Serializable {
      */
     private Long freightTemplateId;
     /**
-     * 运费模板名称
+     * 运费模板信息 (展开输出, 字段前缀 freightTemplate — 如 freightTemplateName / freightTemplateFreePost 等)
      */
-    private String freightTemplateName;
+    @JsonUnwrapped(prefix = "freightTemplate")
+    private FreightTemplateInfo freightTemplate;
     /**
      * 发货时效类型 0 三日内 1 大于三日 (查询)
      */

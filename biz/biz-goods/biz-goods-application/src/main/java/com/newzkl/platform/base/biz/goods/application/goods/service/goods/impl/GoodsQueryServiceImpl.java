@@ -2,7 +2,9 @@ package com.newzkl.platform.base.biz.goods.application.goods.service.goods.impl;
 
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.biz.goods.application.goods.service.goods.GoodsQueryService;
+import com.newzkl.platform.base.biz.goods.domain.adapt.api.FreightTemplateApi;
 import com.newzkl.platform.base.biz.goods.domain.spu.service.SpuDomain;
+import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.FreightTemplateInfo;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuVO;
 import com.newzkl.platform.base.biz.goods.rpc.model.spu.SkuQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.query.SpuQuery;
@@ -10,6 +12,9 @@ import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Map;
 
 /**
  * 商品查询应用服务实现
@@ -42,6 +47,7 @@ public class GoodsQueryServiceImpl implements GoodsQueryService {
     private static final String INDUSTRY_NAME_NONE = "暂无";
 
     private final SpuDomain spuDomain;
+    private final FreightTemplateApi freightTemplateApi;
 
     /**
      * 查询 spu 详情
@@ -58,6 +64,12 @@ public class GoodsQueryServiceImpl implements GoodsQueryService {
         spuQuery.setId(spuId);
         SpuVO spuVO = spuDomain.voByQuery(spuQuery);
         ThrowsException.isTrue(spuVO == null, BaseErrorCode.CUSTOM, "记录不存在:" + spuId);
+
+        // 填充运费模板信息
+        if (spuVO.getFreightTemplateId() != null) {
+            Map<Long, FreightTemplateInfo> templateMap = freightTemplateApi.mapByIds(List.of(spuVO.getFreightTemplateId()));
+            spuVO.setFreightTemplate(templateMap.get(spuVO.getFreightTemplateId()));
+        }
 
         // 销量直接取存储值 (spu.sell_num), 此处不再二次计算
 
