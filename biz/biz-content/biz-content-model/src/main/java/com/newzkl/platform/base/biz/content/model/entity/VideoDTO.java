@@ -2,7 +2,11 @@ package com.newzkl.platform.base.biz.content.model.entity;
 
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
+import com.newzkl.platform.base.common.ddd.model.enums.content.VideoEnum;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
@@ -13,6 +17,9 @@ import java.time.LocalDateTime;
  * @author KC
  */
 @Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class VideoDTO extends BaseDTO {
 
     /**
@@ -54,4 +61,19 @@ public class VideoDTO extends BaseDTO {
      * 点赞数
      */
     private Integer likeNum;
+
+    /**
+     * 视频类型
+     */
+    private VideoEnum.Type type;
+
+    /**
+     * 素材ID
+     */
+    private Long materialId;
+
+    /**
+     * 商品ID（SPU主键）
+     */
+    private Long goodsId;
 }
