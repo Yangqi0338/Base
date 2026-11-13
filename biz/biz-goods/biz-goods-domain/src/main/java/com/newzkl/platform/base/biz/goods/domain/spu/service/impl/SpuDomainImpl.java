@@ -20,6 +20,8 @@ import com.newzkl.platform.base.biz.goods.domain.adapt.api.MaterialVideoApi;
 import com.newzkl.platform.base.biz.goods.domain.brand.repository.BrandRepository;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuCategoryRepository;
 import com.newzkl.platform.base.biz.goods.domain.spi.GoodsPalletSpi;
+import com.newzkl.platform.base.biz.goods.domain.spu.tag.GoodsTagContextAssembler;
+import com.newzkl.platform.base.biz.goods.domain.spu.tag.GoodsTagResolver;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuRepository;
 import com.newzkl.platform.base.biz.goods.domain.spu.service.SpuDomain;
 import com.newzkl.platform.base.biz.goods.model.dto.SpuAttributeDiffRes;
@@ -54,7 +56,6 @@ import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.constant.SpuErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.goods.GoodsTagEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.PalletGoodsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.sys.DictEnum;
@@ -103,6 +104,8 @@ public class SpuDomainImpl implements SpuDomain {
     private final MaterialVideoApi materialVideoApi;
     private final DictApi dictApi;
     private final ObjectProvider<GoodsPalletSpi> goodsPalletApiProvider;
+
+    private final GoodsTagResolver goodsTagResolver;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -1025,7 +1028,7 @@ public class SpuDomainImpl implements SpuDomain {
             return;
         }
         records.forEach(vo -> vo.setTagList(
-                GoodsTagEnum.resolve(vo.getDeliverTimeType(), vo.getUploadVideoFlag())));
+                goodsTagResolver.resolve(GoodsTagContextAssembler.fromSpuVO(vo))));
     }
 
     @Override
@@ -1172,7 +1175,7 @@ public class SpuDomainImpl implements SpuDomain {
                 uploadVideoFlag = 1;
             }
             spuVO.setUploadVideoFlag(uploadVideoFlag);
-            spuVO.setTagList(GoodsTagEnum.resolve(spuVO.getDeliverTimeType(), uploadVideoFlag));
+            spuVO.setTagList(goodsTagResolver.resolve(GoodsTagContextAssembler.fromSpuVO(spuVO)));
         }
         return spuVO;
     }

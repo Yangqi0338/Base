@@ -6,7 +6,6 @@ import com.newzkl.platform.base.biz.goods.facade.model.SpuRpcQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuVO;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.GoodsTagEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -47,7 +46,8 @@ class SpuProviderTagTest {
         spu.setId(1L);
         spu.setName("goods-1");
         spu.setUploadVideoFlag(1);
-        spu.setTagList(GoodsTagEnum.resolve(SpuEnum.DeliverTimeType.DAY_LESS_2, 1));
+        spu.setTagList(List.of(GoodsTagEnum.SHORT_VIDEO.toVO(),
+                GoodsTagEnum.DELIVER_WITHIN_48H.toVO()));
         Page<SpuVO> page = new Page<>(1, 10);
         page.setRecords(List.of(spu));
         page.setTotal(1);

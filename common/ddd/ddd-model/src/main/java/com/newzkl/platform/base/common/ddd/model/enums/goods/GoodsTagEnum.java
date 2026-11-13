@@ -7,14 +7,11 @@ import com.newzkl.platform.base.common.ddd.model.vo.GoodsTagVO;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-
 /**
  * 商品标签枚举
  *
- * <p>标签文案、分组与展示优先级只在此维护; 未接入业务判断的标签只保留定义, 不对外输出</p>
+ * <p>标签文案、分组与展示优先级只在此维护; 是否命中由 {@code GoodsTagRule} 实现判断,
+ * 未接入业务判断的标签只保留定义, 不对外输出</p>
  *
  * @author KC
  */
@@ -58,27 +55,6 @@ public enum GoodsTagEnum implements IEnum<Integer> {
         @JsonValue
         private final Integer code;
         private final String value;
-    }
-
-    /**
-     * 解析商品标签
-     *
-     * <p>本期判断「短视频」与「48小时发货」, 其余标签只保留枚举定义</p>
-     *
-     * @param deliverTimeType 发货时效类型
-     * @param uploadVideoFlag 是否上传短视频 1 是 0 否
-     * @return 按优先级从高到低排序的标签列表, 无命中为空列表
-     */
-    public static List<GoodsTagVO> resolve(SpuEnum.DeliverTimeType deliverTimeType, Integer uploadVideoFlag) {
-        List<GoodsTagEnum> hits = new ArrayList<>();
-        if (uploadVideoFlag != null && uploadVideoFlag == 1) {
-            hits.add(SHORT_VIDEO);
-        }
-        if (SpuEnum.DeliverTimeType.DAY_LESS_2 == deliverTimeType) {
-            hits.add(DELIVER_WITHIN_48H);
-        }
-        hits.sort(Comparator.comparing(GoodsTagEnum::getPriority));
-        return hits.stream().map(GoodsTagEnum::toVO).toList();
     }
 
     /**
