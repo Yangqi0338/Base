@@ -40,6 +40,7 @@ public interface VideoDAO extends BaseMapper<VideoDO> {
                 .notEmptyIn(VideoDO::getId, query.getIdList())
                 .notEmptyEq(VideoDO::getGoodsId, query.getGoodsId())
                 .notEmptyEq(VideoDO::getType, query.getGoodsId())
+                .notNullNe(VideoDO::getIssuerId, query.getNotAccountId())
         ;
         wrapper.between(VideoDO::getCreateTime, query.getCreateTime());
         wrapper.ne(Boolean.FALSE.equals(query.getOneself()), VideoDO::getIssuerId, query.getAccountId());

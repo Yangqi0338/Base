@@ -79,7 +79,7 @@ public class VideoRepositoryImpl extends RepositorySupport implements VideoRepos
      * @return 视频数据对象列表
      */
     private List<VideoDO> listByQuery(VideoQuery query) {
-        query.setAccountId(Boolean.FALSE.equals(query.getOneself()) ? SecurityUtils.getAccountId() : null);
+        query.setNotAccountId(Boolean.FALSE.equals(query.getOneself()) ? SecurityUtils.getAccountId() : null);
         return videoDAO.selectList(videoDAO.getLw(query));
     }
 
