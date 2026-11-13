@@ -210,7 +210,10 @@ public class StoreGoodsRepositoryImpl extends RepositorySupport implements Store
         if (channelId == null || CollUtil.isEmpty(idList)) {
             return new ArrayList<>();
         }
-        return TransferUtils.transfers(storeGoodsDAO.queryDistributionsByIds(channelId, idList), StoreGoodsDTO.class);
+        StoreGoodsQuery goodsQuery = new StoreGoodsQuery();
+        goodsQuery.setIdList(idList);
+        goodsQuery.setChannelId(channelId);
+        return TransferUtils.transfers(storeGoodsDAO.selectList(storeGoodsDAO.getLw(goodsQuery)), StoreGoodsDTO.class);
     }
 
     @Override

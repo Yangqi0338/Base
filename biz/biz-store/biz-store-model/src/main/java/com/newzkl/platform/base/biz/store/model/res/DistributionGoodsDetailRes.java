@@ -1,6 +1,8 @@
 package com.newzkl.platform.base.biz.store.model.res;
 
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.newzkl.platform.base.common.ddd.model.vo.DisplayTagVO;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
@@ -16,6 +18,11 @@ import java.util.List;
  */
 @Data
 public class DistributionGoodsDetailRes extends BaseRes {
+    /**
+     * 当前访问者有权查看的商品标签
+     */
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private List<DisplayTagVO> tags = List.of();
     private static final long serialVersionUID = 1L;
 
     /******************************StoreGoods字段begin******************************************/
@@ -152,6 +159,11 @@ public class DistributionGoodsDetailRes extends BaseRes {
      * 商品图片
      */
     private String goodsPicture;
+
+    /**
+     * 商品视频路径列表
+     */
+    private List<String> video;
 
     /**
      * 冗余: 品牌名称

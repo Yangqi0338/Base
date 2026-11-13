@@ -2,10 +2,12 @@ package com.newzkl.platform.base.biz.order.facade.model.api.order;
 
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
+import com.newzkl.platform.base.common.ddd.model.vo.SpuTagsVO;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
-import jakarta.validation.constraints.NotNull;
 import java.io.Serializable;
+import java.util.List;
 
 /**
 * 订单信息
@@ -13,6 +15,10 @@ import java.io.Serializable;
 */
 @Data
 public class ApiOrderVO implements Serializable {
+    /**
+     * 各商品下单时的可见标签
+     */
+    private List<SpuTagsVO> spuTags = List.of();
     /**
      * 订单号
      */

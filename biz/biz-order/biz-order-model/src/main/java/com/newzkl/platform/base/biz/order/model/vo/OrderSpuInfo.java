@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.order.model.vo;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum;
+import com.newzkl.platform.base.common.ddd.model.vo.DisplayTagVO;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -15,6 +16,10 @@ import java.util.List;
  */
 @Data
 public class OrderSpuInfo implements Serializable {
+    /**
+     * 下单时完整标签，外部响应须按当前身份投影
+     */
+    private List<DisplayTagVO> tags = List.of();
 
     /**
      * id

@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.goods.model.goods.vo.spu;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.newzkl.platform.base.common.ddd.model.vo.DisplayTagVO;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.newzkl.platform.base.common.core.model.money.Money;
@@ -24,6 +26,11 @@ import java.util.List;
  */
 @Data
 public class SpuVO extends BaseRes implements Serializable {
+    /**
+     * 当前访问者有权查看的商品标签
+     */
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private List<DisplayTagVO> tags = List.of();
 
     /**
      * 商品 id (存证业务编号, 商品审核通过存证以 spuId 取号)

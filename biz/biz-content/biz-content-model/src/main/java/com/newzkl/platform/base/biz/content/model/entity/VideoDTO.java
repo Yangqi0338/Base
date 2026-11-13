@@ -73,7 +73,7 @@ public class VideoDTO extends BaseDTO {
     private Long materialId;
 
     /**
-     * 商品ID（SPU主键）
+     * 门店商品记录ID（storeGoodsId）
      */
     private Long goodsId;
 }

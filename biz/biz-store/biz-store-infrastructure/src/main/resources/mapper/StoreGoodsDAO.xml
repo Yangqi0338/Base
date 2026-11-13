@@ -2,37 +2,6 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.newzkl.platform.base.biz.store.infrastructure.dao.StoreGoodsDAO">
 
-    <!-- 铺货行标识列 (entity 字段口径): 供按主键批量回查复用; 只取判定父子、状态与售价所需列, 不碰 JSON 列 -->
-    <sql id="StoreGoods_Row_Column_List">
-        id,
-        goods_id,
-        spu_id,
-        sku_id,
-        market_id,
-        data_type,
-        store_id,
-        state,
-        sub_state,
-        sell_price,
-        supplier_price,
-        channel_id,
-        del_flag
-    </sql>
-
-    <!-- 按渠道商与铺货记录主键批量回查 (批量改价/上下架按主键判父子, 仅限本人名下未逻辑删除的行) -->
-    <select id="queryDistributionsByIds"
-            resultType="com.newzkl.platform.base.biz.store.infrastructure.entity.StoreGoodsDO">
-        SELECT
-        <include refid="StoreGoods_Row_Column_List"/>
-        FROM store_goods
-        WHERE channel_id = #{channelId}
-        AND del_flag = 0
-        AND id IN
-        <foreach collection="idList" item="id" open="(" separator="," close=")">
-            #{id}
-        </foreach>
-    </select>
-
     <!-- 查询门店铺货商品的分类列表 -->
     <select id="queryDistributionGoodsCategory"
             resultType="com.newzkl.platform.base.biz.store.model.vo.DistributionCategoryVO">
