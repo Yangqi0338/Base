@@ -146,22 +146,12 @@ public interface AccountPurseDomain {
     int cleanExpiredTermAmount();
 
     /**
-     * 套餐充值: 同时充值基础金额 + 限时赠送金额
+     * 增加账户金额 + 变动记录 (支持限时金额)
      *
-     * <p>用于 VirtualPackage 购买场景: 基础额度立即到账永久有效,
-     * 赠送额度按配置有效期计入限时余额。</p>
+     * <p>在 {@link #addAmount} 基础上支持限时金额充值,
+     * 通过 {@code req.expire} 字段指定限时。用于套餐购买等赠送额度场景。</p>
      *
-     * @param accountId 账户ID
-     * @param accountType 账户类型
-     * @param purseType 钱包类型
-     * @param baseAmount 基础金额 (永久有效)
-     * @param giftAmount 赠送金额 (限时有效)
-     * @param validityHours 赠送金额有效期小时数 (null = 永久, 走基础充值)
-     * @param alterType 变动类型
-     * @param joinRecordKey 关联业务键
-     * @param remark 备注
+     * @param reqs 账户变动记录, 可携带 {@code expire} 字段
      */
-    void rechargeWithGift(Long accountId, PurseEnum.User accountType, PurseEnum.Type purseType,
-                          Money baseAmount, Money giftAmount, Integer validityHours,
-                          PurseEnum.AlterType alterType, String joinRecordKey, String remark);
+    void addAmountWithTerm(AccountPurseAlterRecordReq... reqs);
 }
