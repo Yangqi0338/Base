@@ -19,6 +19,7 @@ import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.req.CodeCommand;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
+import com.newzkl.platform.base.common.ddd.action.evidence.ChainEvidenceView;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
 import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
 import com.newzkl.platform.base.common.ddd.facade.PayBaseResult;
@@ -197,6 +198,7 @@ public class OrderController {
      * @param orderQuery 交易单查询条件
      * @return 交易单聚合分页
      */
+    @ChainEvidenceView
     @PostMapping("orderPage")
     public PlatformResult<Page<OrderRes>> orderPage(@RequestBody OrderQuery orderQuery) {
         boolean b = appendOrderQuery(orderQuery);

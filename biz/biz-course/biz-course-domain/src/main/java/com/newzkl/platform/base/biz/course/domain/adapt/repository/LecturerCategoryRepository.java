@@ -63,4 +63,12 @@ public interface LecturerCategoryRepository {
      * @return 是否存在
      */
     boolean existsByName(String categoryName, Long excludeId);
+
+    /**
+     * 逻辑删除讲师分类
+     *
+     * @param id 分类主键
+     * @return 是否删除成功
+     */
+    boolean delete(Long id);
 }

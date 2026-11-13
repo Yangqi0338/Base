@@ -92,6 +92,14 @@ public interface LecturerRepository {
     boolean existsByMainAccountId(Long mainAccountId, Long excludeId);
 
     /**
+     * 统计引用指定分类的讲师数(不分身份口径, 删除分类前校验用)
+     *
+     * @param lecturerCategoryId 讲师分类主键
+     * @return 引用该分类的讲师数
+     */
+    long countByCategoryId(Long lecturerCategoryId);
+
+    /**
      * 关注数增减
      *
      * @param id    讲师主键

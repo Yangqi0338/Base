@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.course.model.follow.res;
 
+import com.newzkl.platform.base.common.core.model.annotation.JsonTranslate;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -84,6 +86,12 @@ public class UserFollowRes implements Serializable {
      * <p>当前恒为 null。</p>
      */
     private String channelHeadImg;
+
+    /**
+     * 是否金牌
+     */
+    @JsonTranslate
+    private CommonEnum.YesOrNo isTop;
 
     /**
      * 讲师分类ID

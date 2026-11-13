@@ -77,4 +77,10 @@ public class LecturerCategoryRepositoryImpl extends RepositorySupport implements
         query.setNotId(excludeId);
         return lecturerCategoryDAO.selectCount(lecturerCategoryDAO.getLw(query)) > 0;
     }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean delete(Long id) {
+        return lecturerCategoryDAO.deleteById(id) > 0;
+    }
 }
