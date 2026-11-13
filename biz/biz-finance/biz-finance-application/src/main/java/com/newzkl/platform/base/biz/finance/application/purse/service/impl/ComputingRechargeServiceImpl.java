@@ -1,32 +1,42 @@
 package com.newzkl.platform.base.biz.finance.application.purse.service.impl;
 
+import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.finance.application.purse.service.ComputingRechargeService;
-import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseConfigDomain;
-import com.newzkl.platform.base.biz.finance.domain.adapt.api.DictApi;
-import com.newzkl.platform.base.biz.finance.domain.hf.HuiFuMethod;
+import com.newzkl.platform.base.biz.finance.domain.adapt.api.VirtualPackageApi;
 import com.newzkl.platform.base.biz.finance.domain.pay.service.PaymentDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
+import com.newzkl.platform.base.biz.finance.model.pay.res.ComputingPackageOrderInfo;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordReq;
+import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseComputingPackageReq;
+import com.newzkl.platform.base.biz.finance.model.purse.vo.TermAmountVO;
+import com.newzkl.platform.base.biz.market.facade.model.VirtualPackageFacadeVO;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
-import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.OrderPayReq;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
+import com.newzkl.platform.base.common.ddd.model.constant.PackageErrorCode;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.market.PackageEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+import java.util.List;
+
 /**
- * 算力充值应用服务实现
+ * 算力套餐应用服务实现
  *
  * <p>事务上移 application 理由: 营销金兑换为跨科目编排 (落支付单 + 扣营销金 + 加算力 +
- * 支付单置成功), 需单事务保证要么全成要么全回滚, 单一 domain 服务无法覆盖;
- * 三方支付分支无动账, 事务内仅落支付单</p>
+ * 支付单置成功), 需单事务保证要么全成要么全回滚; 三方支付分支无动账, 事务内仅落支付单</p>
  *
  * @author KC
  */
@@ -35,31 +45,35 @@ import org.springframework.transaction.annotation.Transactional;
 public class ComputingRechargeServiceImpl implements ComputingRechargeService {
 
     private final AccountPurseDomain accountPurseDomain;
-    private final AccountPurseConfigDomain accountPurseConfigDomain;
     private final PaymentDomain paymentDomain;
-    private final DictApi dictApi;
+    private final VirtualPackageApi virtualPackageApi;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public OrderPayReq supplierComputingRecharge(Money rechargeAmount, PaymentEnum.PayType payType) {
-        // 单笔上下限: ORDER_CONFIG 字典 (缺键回退 1~100000 元), 与 supplierRecharge 同口径
-        OrderConfigVO orderConfig = dictApi.queryOrderConfig();
-        HuiFuMethod.assertRechargeAmountInRange(EarningsEnum.ConsumeType.COMPUTING_RECHARGE, rechargeAmount,
-                orderConfig.getRechargeMinAmount(), orderConfig.getRechargeMaxAmount());
+    public OrderPayReq purchaseComputingPackage(SupplierPurchaseComputingPackageReq req) {
+        Long supplierId = req.getSupplierId();
+        ThrowsException.isNull(supplierId, BaseErrorCode.PARAM, "供应商ID不能为空");
+        PaymentEnum.PayType payType = req.getPayType();
+        boolean tripartite = PaymentEnum.PayType.WX == payType || PaymentEnum.PayType.ALIPAY == payType
+                || PaymentEnum.PayType.WX_WEB == payType;
+        ThrowsException.isTrue(PaymentEnum.PayType.MARKETING != payType && !tripartite, BaseErrorCode.PARAM,
+                "不支持的支付方式, 余额支付请使用营销金");
 
-        OrderPayReq orderPayReq = buildOrderPayReq(rechargeAmount, payType);
+        VirtualPackageFacadeVO computingPackage = loadComputingPackage(supplierId, req.getComputingPackageId());
+        ComputingPackageOrderInfo orderInfo = buildOrderInfo(computingPackage);
+        Money packagePrice = computingPackage.getPackagePrice();
+        if (Money.isNull(packagePrice) || !packagePrice.greaterThanZero()) {
+            // 免费套餐无支付单, 用购买请求号作为限购计数键
+            addComputingPackageQuota(supplierId, AccountEnum.Identity.SUPPLIER, orderInfo,
+                    String.valueOf(SnowflakeGenerator.getSnowflakeId()));
+            return null;
+        }
 
+        OrderPayReq orderPayReq = buildOrderPayReq(supplierId, computingPackage, orderInfo, payType);
         if (PaymentEnum.PayType.MARKETING == payType) {
-            // 供应商营销金即时结算: 先落支付单拿 tradeNo 作关联键, 同一事务内读一次比例换算后扣金加算力
             String tradeNo = paymentDomain.saveOrderPayRecord(orderPayReq, null);
-            long computing = accountPurseConfigDomain.convertToComputing(rechargeAmount);
-            // 营销金扣款流水保留「充值x元，到账y算力」; 算力入账流水按「关联单号/充值金额/备注」结构
-            accountPurseDomain.subAmount(buildRecordReq(PurseEnum.Type.MARKETING, rechargeAmount, tradeNo,
-                    ComputingRechargeService.rechargeRemark(rechargeAmount, computing)));
-            accountPurseDomain.addAmount(buildRecordReq(PurseEnum.Type.COMPUTING, Money.of(computing), tradeNo,
-                    ComputingRechargeService.alterRemark(tradeNo, rechargeAmount,
-                            ComputingRechargeService.payRemark(PaymentEnum.PayType.MARKETING))));
-            // 余额即时支付无三方回调: 支付单直接置成功, 避免残留「待支付」单
+            boolean paid = deductMarketingAndAddComputing(supplierId, packagePrice, orderInfo, tradeNo);
+            ThrowsException.isFalse(paid, BaseErrorCode.PARAM, "营销金余额不足");
             if (!paymentDomain.alterPayState(tradeNo, null)) {
                 throw new PlatformException(BaseErrorCode.SERVER, "支付单状态更新失败");
             }
@@ -68,47 +82,170 @@ public class ComputingRechargeServiceImpl implements ComputingRechargeService {
         return orderPayReq;
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void addComputingPackageQuota(Long accountId, AccountEnum.Identity identity,
+                                         ComputingPackageOrderInfo orderInfo, String joinRecordKey) {
+        PurseEnum.User purseUser = PurseEnum.User.getByRole(identity);
+        ThrowsException.isNull(purseUser, BaseErrorCode.PARAM, "当前身份不支持算力入账");
+        ThrowsException.isTrue(PurseEnum.User.SUPPLIER != purseUser, BaseErrorCode.PARAM, "算力套餐仅支持供应商");
+
+        Long baseQuota = orderInfo.getBaseQuota();
+        if (baseQuota != null && baseQuota > 0) {
+            accountPurseDomain.addAmount(buildRecordReq(accountId, PurseEnum.Type.COMPUTING, Money.of(baseQuota),
+                    PurseEnum.AlterType.PACKAGE_BUY, orderInfo.getPackageId(), joinRecordKey,
+                    "套餐[" + orderInfo.getPackageName() + "]基础额度" + baseQuota + "算力"));
+        }
+
+        Long giftQuota = orderInfo.getGiftQuota();
+        if (giftQuota != null && giftQuota > 0) {
+            AccountPurseAlterRecordReq giftReq = buildRecordReq(accountId, PurseEnum.Type.COMPUTING,
+                    Money.of(giftQuota), PurseEnum.AlterType.PACKAGE_GIFT, orderInfo.getPackageId(), joinRecordKey,
+                    "套餐[" + orderInfo.getPackageName() + "]赠送额度" + giftQuota + "算力");
+            Integer validityHours = orderInfo.getValidityHours();
+            if (validityHours != null && validityHours > 0) {
+                TermAmountVO expire = new TermAmountVO();
+                expire.setType(PurseEnum.TermType.GIFT);
+                expire.setTime(LocalDateTime.now().plusHours(validityHours));
+                expire.setAmount(Money.of(giftQuota));
+                expire.setTotalAmount(Money.of(giftQuota));
+                giftReq.setExpire(expire);
+                accountPurseDomain.addAmountWithTerm(giftReq);
+            } else {
+                accountPurseDomain.addAmount(giftReq);
+            }
+        }
+    }
+
     /**
-     * 组装算力充值支付入参 (订单金额=实付金额, 均为元金额; orderInfo 存充值金额字符串)
+     * 校验算力套餐可售与限购
      *
-     * @param rechargeAmount 充值金额 (元)
-     * @param payType        支付方式
+     * @param supplierId  供应商ID
+     * @param packageId   套餐ID
+     * @return 套餐快照
+     */
+    private VirtualPackageFacadeVO loadComputingPackage(Long supplierId, Long packageId) {
+        VirtualPackageFacadeVO computingPackage = virtualPackageApi.getPackage(packageId);
+        ThrowsException.isNull(computingPackage, PackageErrorCode.PACKAGE_NOT_FOUND, "套餐不存在");
+        ThrowsException.isTrue(PackageEnum.Type.COMPUTING != computingPackage.getPackageType(),
+                BaseErrorCode.PARAM, "所选套餐不是算力套餐");
+        boolean onSale = CommonEnum.YesOrNo.YES == computingPackage.getState();
+        boolean scopeAllowed = computingPackage.getSaleScope() != null
+                && computingPackage.getSaleScope().contains(AccountEnum.Identity.SUPPLIER);
+        ThrowsException.isFalse(onSale && scopeAllowed, PackageErrorCode.PACKAGE_NOT_SALE);
+        checkPackagePurchaseLimit(supplierId, computingPackage);
+        return computingPackage;
+    }
+
+    /**
+     * 按限购维度统计已购次数
+     *
+     * @param supplierId       供应商ID
+     * @param computingPackage 套餐快照
+     */
+    private void checkPackagePurchaseLimit(Long supplierId, VirtualPackageFacadeVO computingPackage) {
+        Integer purchaseLimit = computingPackage.getPurchaseLimit();
+        if (purchaseLimit == null) {
+            return;
+        }
+        List<Long> packageIds = PackageEnum.LimitDimension.ACCOUNT_TYPE == computingPackage.getLimitDimension()
+                ? virtualPackageApi.listPackageIds(computingPackage.getPackageType())
+                : List.of(computingPackage.getId());
+        long purchasedCount = accountPurseDomain.countPackagePurchases(supplierId, PurseEnum.User.SUPPLIER,
+                packageIds);
+        ThrowsException.isTrue(purchasedCount >= purchaseLimit,
+                PackageErrorCode.PACKAGE_PURCHASE_LIMIT_EXCEEDED);
+    }
+
+    /**
+     * 套餐快照转订单快照
+     *
+     * @param computingPackage 套餐快照
+     * @return 订单快照
+     */
+    private ComputingPackageOrderInfo buildOrderInfo(VirtualPackageFacadeVO computingPackage) {
+        ComputingPackageOrderInfo orderInfo = new ComputingPackageOrderInfo();
+        orderInfo.setPackageId(computingPackage.getId());
+        orderInfo.setPackageName(computingPackage.getPackageName());
+        orderInfo.setPurchasePrice(computingPackage.getPackagePrice());
+        orderInfo.setBaseQuota(computingPackage.getBaseQuota());
+        orderInfo.setGiftQuota(computingPackage.getGiftQuota());
+        orderInfo.setValidityHours(computingPackage.getValidityHours());
+        return orderInfo;
+    }
+
+    /**
+     * 组装算力套餐支付入参
+     *
+     * @param supplierId       供应商ID
+     * @param computingPackage 套餐快照
+     * @param orderInfo        订单快照
+     * @param payType          支付方式
      * @return 支付入参
      */
-    private OrderPayReq buildOrderPayReq(Money rechargeAmount, PaymentEnum.PayType payType) {
+    private OrderPayReq buildOrderPayReq(Long supplierId, VirtualPackageFacadeVO computingPackage,
+                                         ComputingPackageOrderInfo orderInfo, PaymentEnum.PayType payType) {
+        Money packagePrice = computingPackage.getPackagePrice();
         OrderPayReq req = new OrderPayReq();
         req.setOrderNo(String.valueOf(SnowflakeGenerator.getSnowflakeId()));
-        req.setConsumeType(EarningsEnum.ConsumeType.COMPUTING_RECHARGE);
-        req.setOrderAmount(rechargeAmount);
-        req.setPayAmount(rechargeAmount);
-        req.setOrderInfo(rechargeAmount.toJSONString());
-        req.setGoodsInfo(EarningsEnum.ConsumeType.COMPUTING_RECHARGE.getValue());
-        req.setAccountId(SecurityUtils.getAccountId());
+        req.setConsumeType(EarningsEnum.ConsumeType.COMPUTING_PACKAGE);
+        req.setOrderAmount(packagePrice);
+        req.setPayAmount(packagePrice);
+        req.setOrderInfo(JSONUtil.toJsonStr(orderInfo));
+        req.setGoodsInfo(computingPackage.getPackageName());
+        req.setAccountId(supplierId);
         req.setAccountName(SecurityUtils.getUsername());
         req.setPayType(payType);
-        // 下单身份落支付单: 三方回调动账按身份校验, 缺失回调动账会拒执
-        req.setIdentity(SecurityUtils.getIdentity());
+        req.setIdentity(AccountEnum.Identity.SUPPLIER);
         return req;
     }
 
     /**
-     * 组装账户变动记录请求 (动账 + 记录一体)
+     * 扣营销金 + 按套餐额度加算力, 营销金不足返回 false
      *
-     * @param purseType 动账科目 (营销金扣款为 MARKETING, 算力入账为 COMPUTING)
-     * @param amount    变动额度 (营销金行为元金额, 算力行为算力整值)
-     * @param tradeNo   支付单号 (两条流水共用同一关联键)
-     * @param remark    动账备注
+     * @param supplierId 供应商ID
+     * @param totalFee   套餐价格
+     * @param orderInfo  订单快照
+     * @param tradeNo    支付单号
+     * @return 扣款成功返回 true
+     */
+    private boolean deductMarketingAndAddComputing(Long supplierId, Money totalFee,
+                                                   ComputingPackageOrderInfo orderInfo, String tradeNo) {
+        try {
+            accountPurseDomain.subAmount(buildRecordReq(supplierId, PurseEnum.Type.MARKETING, totalFee,
+                    PurseEnum.AlterType.COMPUTING_RECHARGE, orderInfo.getPackageId(), tradeNo,
+                    "购买算力套餐[" + orderInfo.getPackageName() + "]，扣营销金"
+                            + totalFee.getAmount().stripTrailingZeros().toPlainString() + "元"));
+        } catch (PlatformException | BusinessException e) {
+            return false;
+        }
+        addComputingPackageQuota(supplierId, AccountEnum.Identity.SUPPLIER, orderInfo, tradeNo);
+        return true;
+    }
+
+    /**
+     * 组装账户变动记录请求
+     *
+     * @param accountId     账号ID
+     * @param purseType     动账科目
+     * @param amount        变动额度 (营销金为元金额, 算力为算力整值)
+     * @param alterType     变动类型
+     * @param joinRecordId  数值关联主键 (套餐ID)
+     * @param joinRecordKey 关联键
+     * @param remark        动账备注
      * @return 变动记录请求
      */
-    private AccountPurseAlterRecordReq buildRecordReq(PurseEnum.Type purseType, Money amount,
-                                                      String tradeNo, String remark) {
+    private AccountPurseAlterRecordReq buildRecordReq(Long accountId, PurseEnum.Type purseType, Money amount,
+                                                      PurseEnum.AlterType alterType, Long joinRecordId,
+                                                      String joinRecordKey, String remark) {
         AccountPurseAlterRecordReq req = new AccountPurseAlterRecordReq();
-        req.setAccountId(SecurityUtils.getAccountId());
+        req.setAccountId(accountId);
         req.setAccountType(PurseEnum.User.SUPPLIER);
         req.setPurseType(purseType);
         req.setAmount(amount);
-        req.setAlterType(PurseEnum.AlterType.COMPUTING_RECHARGE);
-        req.setJoinRecordKey(tradeNo);
+        req.setAlterType(alterType);
+        req.setJoinRecordId(joinRecordId);
+        req.setJoinRecordKey(joinRecordKey);
         req.setRemark(remark);
         return req;
     }

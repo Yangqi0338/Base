@@ -18,6 +18,7 @@ import com.newzkl.platform.base.biz.finance.model.pay.vo.PaymentCredentialVO;
 import com.newzkl.platform.base.biz.finance.model.pay.vo.PaymentVO;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.ChannelPurchaseGoodsSeatReq;
+import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseComputingPackageReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseGoodsSeatReq;
 import com.newzkl.platform.base.common.core.model.enums.CacheKey;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
@@ -158,6 +159,15 @@ public class CashPayServiceImpl implements CashPayService {
                     computingRecharge.setRemark(ComputingRechargeService.alterRemark(tradeNo,
                             tradeOrder.getPayAmount(), ComputingRechargeService.payRemark(tradeOrder.getPayType())));
                     accountPurseService.addAmount(computingRecharge);
+                    break;
+                case COMPUTING_PACKAGE:
+                    // 算力套餐回调: 按订单快照额度入账, 不做金额×比例换算, 不再校验限购
+                    ComputingPackageOrderInfo computingPackage = JSONUtil.toBean(tradeOrder.getOrderInfo(),
+                            ComputingPackageOrderInfo.class);
+                    if (computingPackage != null) {
+                        computingRechargeService.addComputingPackageQuota(tradeOrder.getAccountId(),
+                                tradeOrder.getIdentity(), computingPackage, tradeNo);
+                    }
                     break;
                 case BLOCK_CHAIN_RECHARGE:
                     // 2、增加链账户余额 + 变动记录修改
@@ -429,8 +439,9 @@ public class CashPayServiceImpl implements CashPayService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public PayBaseResult supplierComputingRecharge(Money rechargeAmount, PaymentEnum.PayType payType) {
-        OrderPayReq orderPayReq = computingRechargeService.supplierComputingRecharge(rechargeAmount, payType);
+    @DistributedLock(key = "'computingPackage:purchase:' + #req.supplierId")
+    public PayBaseResult supplierPurchaseComputingPackage(SupplierPurchaseComputingPackageReq req) {
+        OrderPayReq orderPayReq = computingRechargeService.purchaseComputingPackage(req);
         if (orderPayReq == null) {
             BalancePayResult payBaseResult = new BalancePayResult();
             payBaseResult.setPayState(true);

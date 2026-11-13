@@ -7,6 +7,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -31,6 +32,13 @@ class ComputingRechargeEnumTest {
     @DisplayName("isRecharge: 算力充值受单笔充值上下限约束")
     void computingRecharge_isRecharge() {
         assertTrue(ConsumeType.COMPUTING_RECHARGE.isRecharge());
+    }
+
+    @Test
+    @DisplayName("算力套餐消费类型: 12, 不受金额充值上下限约束")
+    void computingPackage_shouldNotBeRecharge() {
+        assertEquals(12, ConsumeType.COMPUTING_PACKAGE.getCode());
+        assertFalse(ConsumeType.COMPUTING_PACKAGE.isRecharge());
     }
 
     @Test
