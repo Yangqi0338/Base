@@ -148,25 +148,13 @@ public class CashPayServiceImpl implements CashPayService {
                             PurseEnum.AlterType.SUPPLIER_OPERATOR_RECHARGE);
                     accountPurseService.addAmount(supplierRecharge);
                     break;
-                case COMPUTING_RECHARGE:
-                    // 2、算力入账: 按回调时点当前比例换算 (分 × ratio), 不做下单比例快照
-                    AccountPurseAlterRecordReq computingRecharge = buildAccountPurseAlterRecord(tradeOrder,
-                            PurseEnum.User.SUPPLIER,
-                            PurseEnum.Type.COMPUTING,
-                            PurseEnum.AlterType.COMPUTING_RECHARGE);
-                    long computing = accountPurseConfigDomain.convertToComputing(tradeOrder.getPayAmount());
-                    computingRecharge.setAmount(Money.of(computing));
-                    computingRecharge.setRemark(ComputingRechargeService.alterRemark(tradeNo,
-                            tradeOrder.getPayAmount(), ComputingRechargeService.payRemark(tradeOrder.getPayType())));
-                    accountPurseService.addAmount(computingRecharge);
-                    break;
                 case COMPUTING_PACKAGE:
                     // 算力套餐回调: 按订单快照额度入账, 不做金额×比例换算, 不再校验限购
                     ComputingPackageOrderInfo computingPackage = JSONUtil.toBean(tradeOrder.getOrderInfo(),
                             ComputingPackageOrderInfo.class);
                     if (computingPackage != null) {
                         computingRechargeService.addComputingPackageQuota(tradeOrder.getAccountId(),
-                                tradeOrder.getIdentity(), computingPackage, tradeNo);
+                                tradeOrder.getIdentity(), computingPackage, tradeNo, tradeOrder.getPayType());
                     }
                     break;
                 case BLOCK_CHAIN_RECHARGE:

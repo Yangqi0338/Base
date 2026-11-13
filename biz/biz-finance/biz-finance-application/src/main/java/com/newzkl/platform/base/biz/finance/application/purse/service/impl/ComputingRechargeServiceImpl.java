@@ -29,6 +29,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -65,7 +66,7 @@ public class ComputingRechargeServiceImpl implements ComputingRechargeService {
         if (Money.isNull(packagePrice) || !packagePrice.greaterThanZero()) {
             // 免费套餐无支付单, 用购买请求号作为限购计数键
             addComputingPackageQuota(supplierId, AccountEnum.Identity.SUPPLIER, orderInfo,
-                    String.valueOf(SnowflakeGenerator.getSnowflakeId()));
+                    String.valueOf(SnowflakeGenerator.getSnowflakeId()), payType);
             return null;
         }
 
@@ -85,23 +86,26 @@ public class ComputingRechargeServiceImpl implements ComputingRechargeService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void addComputingPackageQuota(Long accountId, AccountEnum.Identity identity,
-                                         ComputingPackageOrderInfo orderInfo, String joinRecordKey) {
+                                         ComputingPackageOrderInfo orderInfo, String joinRecordKey,
+                                         PaymentEnum.PayType payType) {
         PurseEnum.User purseUser = PurseEnum.User.getByRole(identity);
         ThrowsException.isNull(purseUser, BaseErrorCode.PARAM, "当前身份不支持算力入账");
         ThrowsException.isTrue(PurseEnum.User.SUPPLIER != purseUser, BaseErrorCode.PARAM, "算力套餐仅支持供应商");
 
+        // 基础额度与赠送额度备注口径一致, 两条流水的区分靠交易类型
+        String remark = packageRemark(joinRecordKey, orderInfo.getPackageName(), orderInfo.getPurchasePrice(),
+                payType);
         Long baseQuota = orderInfo.getBaseQuota();
         if (baseQuota != null && baseQuota > 0) {
             accountPurseDomain.addAmount(buildRecordReq(accountId, PurseEnum.Type.COMPUTING, Money.of(baseQuota),
-                    PurseEnum.AlterType.PACKAGE_BUY, orderInfo.getPackageId(), joinRecordKey,
-                    "套餐[" + orderInfo.getPackageName() + "]基础额度" + baseQuota + "算力"));
+                    PurseEnum.AlterType.PACKAGE_BUY, orderInfo.getPackageId(), joinRecordKey, remark));
         }
 
         Long giftQuota = orderInfo.getGiftQuota();
         if (giftQuota != null && giftQuota > 0) {
             AccountPurseAlterRecordReq giftReq = buildRecordReq(accountId, PurseEnum.Type.COMPUTING,
                     Money.of(giftQuota), PurseEnum.AlterType.PACKAGE_GIFT, orderInfo.getPackageId(), joinRecordKey,
-                    "套餐[" + orderInfo.getPackageName() + "]赠送额度" + giftQuota + "算力");
+                    remark);
             Integer validityHours = orderInfo.getValidityHours();
             if (validityHours != null && validityHours > 0) {
                 TermAmountVO expire = new TermAmountVO();
@@ -219,8 +223,27 @@ public class ComputingRechargeServiceImpl implements ComputingRechargeService {
         } catch (PlatformException | BusinessException e) {
             return false;
         }
-        addComputingPackageQuota(supplierId, AccountEnum.Identity.SUPPLIER, orderInfo, tradeNo);
+        addComputingPackageQuota(supplierId, AccountEnum.Identity.SUPPLIER, orderInfo, tradeNo,
+                PaymentEnum.PayType.MARKETING);
         return true;
+    }
+
+    /**
+     * 套餐动账备注: 基础额度与赠送额度格式一致, 交易类型列负责区分
+     *
+     * @param tradeNo     支付单号
+     * @param packageName 套餐名称
+     * @param payAmount   订单实付金额 (元)
+     * @param payType     支付方式
+     * @return 动账备注, 如「关联单号:{T1},套餐:{算力包},金额:{¥100.00},支付类型:{微信}」
+     */
+    private static String packageRemark(String tradeNo, String packageName, Money payAmount,
+                                        PaymentEnum.PayType payType) {
+        String yuan = Money.isNull(payAmount)
+                ? "0.00" : payAmount.getAmount().setScale(2, RoundingMode.HALF_UP).toPlainString();
+        String payTypeName = payType == null ? "" : payType.getValue();
+        return "关联单号:{" + tradeNo + "},套餐:{" + packageName + "},金额:{¥" + yuan
+                + "},支付类型:{" + payTypeName + "}";
     }
 
     /**
