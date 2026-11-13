@@ -52,6 +52,13 @@ public interface SpuDomain {
     SpuUpdateRes spuUpdate(SpuDTO spuDTO);
 
     /**
+     * spu修改（使用 SpuReq）
+     *
+     * @param req 商品请求
+     */
+    void spuUpdate(SpuReq req);
+
+    /**
      * 同步第三方商品快照
      *
      * <p>只覆盖第三方商品字段, 保留平台分类/品牌/采购价/建议销售价等平台专属字段;
