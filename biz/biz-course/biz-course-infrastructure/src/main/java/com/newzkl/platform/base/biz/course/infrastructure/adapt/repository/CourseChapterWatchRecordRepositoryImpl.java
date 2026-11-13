@@ -50,6 +50,14 @@ public class CourseChapterWatchRecordRepositoryImpl extends RepositorySupport im
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int updateDuration(Long userId, Long courseChapterId,
+                              int watchDurationDeltaCentisecond, int lastWatchPositionCentisecond) {
+        return courseChapterWatchRecordDAO.updateDuration(
+                userId, courseChapterId, watchDurationDeltaCentisecond, lastWatchPositionCentisecond);
+    }
+
+    @Override
     public CourseChapterWatchRecordRes getByUserIdAndChapterId(Long userId, Long courseChapterId) {
         if (userId == null || courseChapterId == null) {
             return null;

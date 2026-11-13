@@ -34,6 +34,21 @@ public interface CourseChapterWatchRecordRepository {
     boolean addWatchTimes(Long id);
 
     /**
+     * 更新累计观看时长与上次播放位置
+     *
+     * <p>采用累加语义: {@code watchDurationCentisecond} 在原值基础上加上增量;
+     * {@code lastWatchPositionCentisecond} 直接覆盖为最新值。</p>
+     *
+     * @param userId                       用户ID
+     * @param courseChapterId              章节ID
+     * @param watchDurationDeltaCentisecond 本次增量时长, 单位百分秒
+     * @param lastWatchPositionCentisecond 最新播放位置, 单位百分秒
+     * @return 影响行数
+     */
+    int updateDuration(Long userId, Long courseChapterId,
+                       int watchDurationDeltaCentisecond, int lastWatchPositionCentisecond);
+
+    /**
      * 按用户与章节查观看记录
      *
      * @param userId          用户ID
