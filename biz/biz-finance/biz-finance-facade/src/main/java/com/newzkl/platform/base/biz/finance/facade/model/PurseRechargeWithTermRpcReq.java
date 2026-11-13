@@ -6,12 +6,12 @@ import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import lombok.Data;
 
 import java.io.Serializable;
-import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 钱包限时充值入参
  *
- * <p>支持限时金额充值场景(套餐赠送额度等), 通过 {@code expireTime} 指定过期时间</p>
+ * <p>支持真实余额 + 限时赠送余额同时充值，用于套餐购买等场景</p>
  *
  * @author KC
  */
@@ -29,14 +29,15 @@ public class PurseRechargeWithTermRpcReq implements Serializable {
     private AccountEnum.Identity identity;
 
     /**
-     * 钱包科目
-     */
-    private PurseEnum.Type purseType;
-
-    /**
-     * 充值金额
+     * 真实充值金额 (永久有效)
      */
     private Money amount;
+
+    /**
+     * 限时赠送金额列表
+     * <p>null 或空列表 = 无赠送额度</p>
+     */
+    private List<TermAmountRpcVO> termAmounts;
 
     /**
      * 动账语义类型
@@ -52,10 +53,4 @@ public class PurseRechargeWithTermRpcReq implements Serializable {
      * 备注
      */
     private String remark;
-
-    /**
-     * 过期时间
-     * <p>null = 永久有效</p>
-     */
-    private LocalDateTime expireTime;
 }
