@@ -1,5 +1,8 @@
 package com.newzkl.platform.base.common.core.utils.generator.random;
 
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.context.annotation.Configuration;
+
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -7,10 +10,12 @@ import java.util.List;
 /**
  * 昵称 / 头像随机生成器的字库配置
  *
- * <p>纯静态字库, 如需外部覆盖可通过 setter 注入。</p>
+ * <p>纯静态字库, 默认值编译期内置; 可经配置中心 {@code generator.*} 覆盖, 由 setter 注入静态属性。</p>
  *
  * @author sijiwang
  */
+@Configuration
+@ConfigurationProperties(prefix = "generator")
 public class GeneratorProperties {
 
     // 1. 自然意象
@@ -44,14 +49,14 @@ public class GeneratorProperties {
     public static List<String> SUFFIXES = Arrays.asList("儿", "子", "君", "卿", "郎", "娘", "仙", "客");
 
     public static List<String> AVATAR_URLS = Collections.unmodifiableList(Arrays.asList(
-            "https://zztp.zzxyg88.com/pulseclear/avatar-8.png",
-            "https://zztp.zzxyg88.com/pulseclear/avatar-7.png",
-            "https://zztp.zzxyg88.com/pulseclear/avatar-6.png",
-            "https://zztp.zzxyg88.com/pulseclear/avatar-5.png",
-            "https://zztp.zzxyg88.com/pulseclear/avatar-4.png",
-            "https://zztp.zzxyg88.com/pulseclear/avatar-3.png",
-            "https://zztp.zzxyg88.com/pulseclear/avatar-2.png",
-            "https://zztp.zzxyg88.com/pulseclear/avatar-1.png"
+            "https://zztp.zzxyg88.com/maimaitong/imgs/square/Mask%20group@2x%20(1).png",
+            "https://zztp.zzxyg88.com/maimaitong/imgs/square/Mask%20group@2x%20(2).png",
+            "https://zztp.zzxyg88.com/maimaitong/imgs/square/Mask%20group@2x%20(3).png",
+            "https://zztp.zzxyg88.com/maimaitong/imgs/square/Mask%20group@2x%20(4).png",
+            "https://zztp.zzxyg88.com/maimaitong/imgs/square/Mask%20group@2x%20(5).png",
+            "https://zztp.zzxyg88.com/maimaitong/imgs/square/Mask%20group@2x%20(6).png",
+            "https://zztp.zzxyg88.com/maimaitong/imgs/square/Mask%20group@2x.png",
+            "https://zztp.zzxyg88.com/maimaitong/imgs/square/Rectangle%20106@2x.png"
     ));
 
     public void setNatureWords(List<String> natureWords) {
@@ -70,12 +75,12 @@ public class GeneratorProperties {
         GeneratorProperties.ELEGANCE_WORDS = eleganceWords;
     }
 
-    public void setPREFIXES(List<String> PREFIXES) {
-        GeneratorProperties.PREFIXES = PREFIXES;
+    public void setPrefixes(List<String> prefixes) {
+        GeneratorProperties.PREFIXES = prefixes;
     }
 
-    public void setSUFFIXES(List<String> SUFFIXES) {
-        GeneratorProperties.SUFFIXES = SUFFIXES;
+    public void setSuffixes(List<String> suffixes) {
+        GeneratorProperties.SUFFIXES = suffixes;
     }
 
     public void setAvatarUrls(List<String> avatarUrls) {
