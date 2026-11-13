@@ -74,7 +74,7 @@ class StoreGoodsDomainImplTagTest {
     @BeforeEach
     void setUp() {
         storeGoodsDomain = new StoreGoodsDomainImpl(storeGoodsRepository, goodsApi, marketApi,
-                channelApi, goodsSeatApi, userCollectionApi, goodsSalesProvider, accountApi);
+                channelApi, goodsSeatApi, userCollectionApi, goodsSalesProvider, accountApi, null);
     }
 
     @Test

@@ -65,7 +65,7 @@ public class VideoRepositoryImpl extends RepositorySupport implements VideoRepos
     @Override
     public List<VideoRes> listVideoResForMember(VideoQuery query) {
         if (AccountEnum.Identity.MEMBER.equals(SecurityUtils.getIdentity())) {
-            query.setIsVisible(1);
+            query.setIsVisible(CommonEnum.YesOrNo.YES);
         }
         return TransferUtils.transfers(listByQuery(query), VideoRes::new);
     }
@@ -108,7 +108,7 @@ public class VideoRepositoryImpl extends RepositorySupport implements VideoRepos
 
     @Override
     public List<VideoRes> userIssueVideoList(VideoQuery query) {
-        query.setIsVisible(1);
+        query.setIsVisible(CommonEnum.YesOrNo.YES);
         Page<VideoDO> page = videoDAO.selectPage(RepositorySupport.page(query), videoDAO.getLw(query));
         return TransferUtils.transfers(page.getRecords(), VideoRes::new);
     }
