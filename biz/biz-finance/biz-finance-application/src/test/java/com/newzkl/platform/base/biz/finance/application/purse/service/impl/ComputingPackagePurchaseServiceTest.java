@@ -163,7 +163,7 @@ class ComputingPackagePurchaseServiceTest {
         orderInfo.setValidityHours(12);
 
         computingRechargeService.addComputingPackageQuota(SUPPLIER_ID, AccountEnum.Identity.SUPPLIER, orderInfo,
-                "T9");
+                "T9", PaymentEnum.PayType.WX);
 
         AccountPurseAlterRecordReq base = captureAdd()[0];
         assertEquals(PurseEnum.AlterType.PACKAGE_BUY, base.getAlterType());

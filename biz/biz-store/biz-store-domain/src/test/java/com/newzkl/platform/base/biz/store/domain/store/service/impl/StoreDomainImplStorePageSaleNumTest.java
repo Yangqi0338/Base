@@ -46,9 +46,6 @@ class StoreDomainImplStorePageSaleNumTest {
     @Mock
     private UserFollowApi userFollowApi;
 
-    @Mock
-    private DistributionApi distributionApi;
-
     @InjectMocks
     private StoreDomainImpl storeDomain;
 

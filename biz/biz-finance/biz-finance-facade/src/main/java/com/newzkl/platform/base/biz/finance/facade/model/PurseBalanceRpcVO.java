@@ -29,4 +29,11 @@ public class PurseBalanceRpcVO implements Serializable {
      * @ext 仅 COMPUTING 科目有值; 该科目 amount 出参已清空, 消费方取本字段
      */
     private Long computingNum;
+
+    /**
+     * 赠送次数余额
+     * @ext 仅 BLOCK_CHAIN 科目有值; 链账户双槽位出参已拆槽: amount 为基础次数,
+     * 本字段为赠送次数 (1 分 = 1 次), 可用上链次数 = amount + 本字段
+     */
+    private Money termAmount;
 }

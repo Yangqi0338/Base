@@ -13,6 +13,7 @@ import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.req.BatchAccountPurseQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseComputingPackageReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseGoodsSeatReq;
+import com.newzkl.platform.base.biz.finance.model.purse.req.BlockchainPackagePurchaseReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.ChannelPurchaseGoodsSeatReq;
 import com.newzkl.platform.base.biz.finance.application.purse.service.GoodsSeatService;
 import com.newzkl.platform.base.common.ddd.facade.PayBaseResult;
@@ -232,6 +233,41 @@ public class PurseController {
     public PlatformResult<PayBaseResult> channelPurchaseGoodsSeat(@RequestBody ChannelPurchaseGoodsSeatReq req) {
         req.setChannelId(SecurityUtils.getAccountId());
         return PlatformResult.success(cashPayService.channelPurchaseGoodsSeat(req));
+    }
+
+    /**
+     * 供应商购买区块链套餐
+     *
+     * <p>选定上链次数套餐 (packageId) 购买, 到账次数 = 基础次数 + 赠送次数。
+     * 营销金支付即时结算, 微信/支付宝返回汇付拉起结果并落待付款记录。accountId 取当前登录账号</p>
+     *
+     * <p>出参契约: {@code PayBaseResult} 多态 —— 营销金分支为 {@code BalancePayResult},
+     * 三方分支为 {@code HuiFuPayRes}, 前端按支付方式取对应字段</p>
+     *
+     * @param req 购买入参
+     * @return 支付结果
+     */
+    @FuncPermission("供应商购买区块链套餐")
+    @PostMapping("/supplierPurchaseBlockchainPackage")
+    public PlatformResult<PayBaseResult> supplierPurchaseBlockchainPackage(@RequestBody BlockchainPackagePurchaseReq req) {
+        req.setAccountId(SecurityUtils.getAccountId());
+        return PlatformResult.success(cashPayService.supplierPurchaseBlockchainPackage(req));
+    }
+
+    /**
+     * 渠道商购买区块链套餐
+     *
+     * <p>与供应商入口同构, 余额科目换采购金, 身份按登录态解析 (渠道商/脉脉通渠道商)。
+     * accountId 取当前登录账号</p>
+     *
+     * @param req 购买入参
+     * @return 支付结果
+     */
+    @FuncPermission("渠道商购买区块链套餐")
+    @PostMapping("/channelPurchaseBlockchainPackage")
+    public PlatformResult<PayBaseResult> channelPurchaseBlockchainPackage(@RequestBody BlockchainPackagePurchaseReq req) {
+        req.setAccountId(SecurityUtils.getAccountId());
+        return PlatformResult.success(cashPayService.channelPurchaseBlockchainPackage(req));
     }
 
     /**

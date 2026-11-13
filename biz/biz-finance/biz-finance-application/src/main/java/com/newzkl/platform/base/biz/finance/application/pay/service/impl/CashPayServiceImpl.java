@@ -4,6 +4,7 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.finance.application.pay.service.CashPayService;
+import com.newzkl.platform.base.biz.finance.application.purse.service.BlockchainPackageService;
 import com.newzkl.platform.base.biz.finance.application.purse.service.ComputingRechargeService;
 import com.newzkl.platform.base.biz.finance.application.purse.service.GoodsSeatService;
 import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseConfigDomain;
@@ -17,6 +18,7 @@ import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuPayRes;
 import com.newzkl.platform.base.biz.finance.model.pay.vo.PaymentCredentialVO;
 import com.newzkl.platform.base.biz.finance.model.pay.vo.PaymentVO;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordReq;
+import com.newzkl.platform.base.biz.finance.model.purse.req.BlockchainPackagePurchaseReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.ChannelPurchaseGoodsSeatReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseComputingPackageReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseGoodsSeatReq;
@@ -77,6 +79,7 @@ public class CashPayServiceImpl implements CashPayService {
     private final AccountPurseConfigDomain accountPurseConfigDomain;
     private final DictApi dictApi;
     private final GoodsSeatService goodsSeatService;
+    private final BlockchainPackageService blockchainPackageService;
     private final ComputingRechargeService computingRechargeService;
     private final NotifyApi notifyApi;
     private final CourseApi courseApi;
@@ -148,41 +151,31 @@ public class CashPayServiceImpl implements CashPayService {
                             PurseEnum.AlterType.SUPPLIER_OPERATOR_RECHARGE);
                     accountPurseService.addAmount(supplierRecharge);
                     break;
-                case COMPUTING_RECHARGE:
-                    // 2、算力入账: 按回调时点当前比例换算 (分 × ratio), 不做下单比例快照
-                    AccountPurseAlterRecordReq computingRecharge = buildAccountPurseAlterRecord(tradeOrder,
-                            PurseEnum.User.SUPPLIER,
-                            PurseEnum.Type.COMPUTING,
-                            PurseEnum.AlterType.COMPUTING_RECHARGE);
-                    long computing = accountPurseConfigDomain.convertToComputing(tradeOrder.getPayAmount());
-                    computingRecharge.setAmount(Money.of(computing));
-                    computingRecharge.setRemark(ComputingRechargeService.alterRemark(tradeNo,
-                            tradeOrder.getPayAmount(), ComputingRechargeService.payRemark(tradeOrder.getPayType())));
-                    accountPurseService.addAmount(computingRecharge);
-                    break;
                 case COMPUTING_PACKAGE:
                     // 算力套餐回调: 按订单快照额度入账, 不做金额×比例换算, 不再校验限购
                     ComputingPackageOrderInfo computingPackage = JSONUtil.toBean(tradeOrder.getOrderInfo(),
                             ComputingPackageOrderInfo.class);
                     if (computingPackage != null) {
                         computingRechargeService.addComputingPackageQuota(tradeOrder.getAccountId(),
-                                tradeOrder.getIdentity(), computingPackage, tradeNo);
+                                tradeOrder.getIdentity(), computingPackage, tradeNo, tradeOrder.getPayType());
                     }
                     break;
-                case BLOCK_CHAIN_RECHARGE:
-                    // 2、增加链账户余额 + 变动记录修改
-                    // 通用充值无兜底角色: 按支付单身份解析钱包账户类型; 解析失败阻断动账留对账(错账不可逆, 勿默认 MEMBER)
-                    PurseEnum.User blockChainUser = PurseEnum.User.getByRole(tradeOrder.getIdentity());
-                    if (blockChainUser == null) {
-                        log.error("区块链账户充值身份无法映射钱包账户类型, 阻断动账需对账, tradeNo={}, identity={}",
-                                tradeNo, tradeOrder.getIdentity());
+                case BLOCK_CHAIN_PACKAGE:
+                    // 回调场景: 三方支付已完成, 按订单快照双槽位入账 (基础次数 + 赠送次数), 不依赖套餐目录, 已付款不再校验限购
+                    // 存量旧金额充值单 (原 consumeType=10) 复用码位后仍可能进入, orderInfo 为纯金额字符串,
+                    // 解析不出订单快照时阻断动账留对账 (错账不可逆, 勿静默跳过)
+                    if (!JSONUtil.isTypeJSON(tradeOrder.getOrderInfo())) {
+                        log.error("区块链套餐支付回调订单快照缺失, 阻断动账需对账, tradeNo={}, orderInfo={}",
+                                tradeNo, tradeOrder.getOrderInfo());
                         break;
                     }
-                    AccountPurseAlterRecordReq blockChainRecharge = buildAccountPurseAlterRecord(tradeOrder,
-                            blockChainUser,
-                            PurseEnum.Type.BLOCK_CHAIN,
-                            PurseEnum.AlterType.BLOCKCHAIN_RECHARGE);
-                    accountPurseService.addAmount(blockChainRecharge);
+                    BlockchainPackageOrderInfo chainInfo = JSONUtil.toBean(tradeOrder.getOrderInfo(),
+                            BlockchainPackageOrderInfo.class);
+                    if (chainInfo == null) {
+                        break;
+                    }
+                    blockchainPackageService.addBlockchainPackageQuota(accountId, tradeOrder.getIdentity(),
+                            chainInfo, tradeOrder.getTradeNo());
                     break;
                 case DIVIDEND_BONUS:
                     break;
@@ -467,6 +460,32 @@ public class CashPayServiceImpl implements CashPayService {
     @DistributedLock(key = "'goodsSeat:purchase:' + #req.channelId")
     public PayBaseResult channelPurchaseGoodsSeat(ChannelPurchaseGoodsSeatReq req) {
         OrderPayReq orderPayReq = goodsSeatService.channelPurchaseGoodsSeat(req);
+        if (orderPayReq == null) {
+            BalancePayResult payBaseResult = new BalancePayResult();
+            payBaseResult.setPayState(true);
+            return payBaseResult;
+        }
+        return orderPay(orderPayReq);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    @DistributedLock(key = "'blockchain:purchase:' + #req.accountId")
+    public PayBaseResult supplierPurchaseBlockchainPackage(BlockchainPackagePurchaseReq req) {
+        OrderPayReq orderPayReq = blockchainPackageService.supplierPurchaseBlockchainPackage(req);
+        if (orderPayReq == null) {
+            BalancePayResult payBaseResult = new BalancePayResult();
+            payBaseResult.setPayState(true);
+            return payBaseResult;
+        }
+        return orderPay(orderPayReq);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    @DistributedLock(key = "'blockchain:purchase:' + #req.accountId")
+    public PayBaseResult channelPurchaseBlockchainPackage(BlockchainPackagePurchaseReq req) {
+        OrderPayReq orderPayReq = blockchainPackageService.channelPurchaseBlockchainPackage(req);
         if (orderPayReq == null) {
             BalancePayResult payBaseResult = new BalancePayResult();
             payBaseResult.setPayState(true);

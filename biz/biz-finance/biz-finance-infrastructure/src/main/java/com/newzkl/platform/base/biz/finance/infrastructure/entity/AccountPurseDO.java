@@ -7,6 +7,7 @@ import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import org.dromara.autotable.annotation.ColumnDefault;
 import org.dromara.autotable.annotation.Index;
 import org.dromara.mpe.autofill.annotation.JsonSerializable;
 
@@ -45,7 +46,11 @@ public class AccountPurseDO extends BaseDO {
 
     /**
      * 带期限的金额
+     *
+     * <p>列默认值必须为 0: 建户 insert 不初始化本字段, 默认 NULL 时自增 SQL
+     * {@code term_amount = term_amount + N} 对 NULL 列结果仍为 NULL, 赠送增量静默丢失</p>
      */
+    @ColumnDefault("0")
     private Money termAmount;
 
     /**

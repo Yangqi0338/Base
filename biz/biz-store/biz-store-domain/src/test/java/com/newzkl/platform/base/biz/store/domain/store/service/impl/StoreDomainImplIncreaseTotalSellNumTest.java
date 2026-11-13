@@ -32,14 +32,12 @@ class StoreDomainImplIncreaseTotalSellNumTest {
     private StoreRepository storeRepository;
     @Mock
     private UserFollowApi userFollowApi;
-    @Mock
-    private DistributionApi distributionApi;
 
     private StoreDomainImpl storeDomain;
 
     @BeforeEach
     void setUp() {
-        storeDomain = new StoreDomainImpl(storeRepository, userFollowApi, distributionApi);
+        storeDomain = new StoreDomainImpl(storeRepository, userFollowApi);
     }
 
     @Test
