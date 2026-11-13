@@ -5,6 +5,7 @@ package com.newzkl.platform.base.biz.order.application.service;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.facade.model.order.OrderRelationVO;
 import com.newzkl.platform.base.biz.order.facade.model.order.OrderStateVO;
+import com.newzkl.platform.base.biz.order.model.dto.SettleOrder;
 import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SkuOrderQuery;
 import com.newzkl.platform.base.biz.order.model.vo.*;
@@ -65,4 +66,11 @@ public interface QueryService {
     Page<SkuOrderVO> skuOrderVOList(SkuOrderQuery orderQuery);
 
     Map<Long, List<DeliverVO>> orderDeliverInfo(String orderNo);
+    /**
+     * 结算单关联的订单维度结算行
+     *
+     * @param settleRecordId 结算记录主键
+     * @return 结算行列表 (行粒度=订单×SPU×供应商, 各行带交易单号), 无关联行返回空集合
+     */
+    List<SettleOrder> settleOrderListByRecord(Long settleRecordId);
 }

@@ -9,12 +9,14 @@ import com.newzkl.platform.base.biz.order.domain.adapt.api.ChannelApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.RefundRepository;
+import com.newzkl.platform.base.biz.order.domain.adapt.repository.SettleRepository;
 import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
 import com.newzkl.platform.base.biz.order.facade.model.order.OrderRelationVO;
 import com.newzkl.platform.base.biz.order.facade.model.order.OrderStateVO;
 import com.newzkl.platform.base.biz.order.model.dto.*;
 import com.newzkl.platform.base.biz.order.model.req.query.DeliverQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
+import com.newzkl.platform.base.biz.order.model.req.query.SettleOrderQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SkuOrderQuery;
 import com.newzkl.platform.base.biz.order.model.support.api.StoreRPCVO;
 import com.newzkl.platform.base.biz.order.model.vo.*;
@@ -45,6 +47,7 @@ public class QueryServiceImpl implements QueryService {
     private final RefundRepository refundRepository;
     private final AccountApi accountApi;
     private final GoodsApi goodsApi;
+    private final SettleRepository settleRepository;
 
     @Override
     public Page<OrderVO> orderVOList(OrderQuery orderQuery) {
@@ -178,6 +181,13 @@ public class QueryServiceImpl implements QueryService {
             }
         }
         return deliverVOList;
+    }
+
+    @Override
+    public List<SettleOrder> settleOrderListByRecord(Long settleRecordId) {
+        SettleOrderQuery query = new SettleOrderQuery();
+        query.setSettleRecordId(settleRecordId);
+        return settleRepository.settleOrderList(query);
     }
 
     /**
