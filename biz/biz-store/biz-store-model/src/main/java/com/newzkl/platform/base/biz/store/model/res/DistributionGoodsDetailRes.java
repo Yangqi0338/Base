@@ -154,6 +154,11 @@ public class DistributionGoodsDetailRes extends BaseRes {
     private String goodsPicture;
 
     /**
+     * 商品视频路径列表
+     */
+    private List<String> video;
+
+    /**
      * 冗余: 品牌名称
      */
     private String brandName;

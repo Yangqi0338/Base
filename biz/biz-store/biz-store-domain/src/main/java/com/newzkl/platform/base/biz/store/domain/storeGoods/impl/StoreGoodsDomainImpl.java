@@ -1654,7 +1654,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
                 response.setDeliverTimeType(apiSpuVO.getDeliverTimeType());
                 response.setMaxDeliverDay(apiSpuVO.getMaxDeliverDay());
                 response.setImg(apiSpuVO.getImg());
-//                response.setVideo(apiSpuVO.getVideo());
+                response.setVideo(apiSpuVO.getVideo());
                 response.setScrollImg(apiSpuVO.getScrollImg());
                 response.setDealNum(apiSpuVO.getDealNum());
 
@@ -1858,7 +1858,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         }
 
         // 创建新视频
-        Long newVideoId = contentApi.createGoodsVideo(channelId, materialId, spuId, videoCategoryId);
+        Long newVideoId = contentApi.createGoodsVideo(channelId, materialId, storeGoodsId, videoCategoryId);
 
         // 更新门店商品的 videoId
         StoreGoodsDTO updateDTO = new StoreGoodsDTO();
