@@ -1,10 +1,6 @@
 package com.newzkl.platform.base.biz.content.facade;
 
-import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuIdsRpcQuery;
-import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuVideoBindRpcCommand;
-import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuVideoRelationsRpcCommand;
-import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuVideoRpcQuery;
-import com.newzkl.platform.base.biz.content.facade.model.MaterialVideoVO;
+import com.newzkl.platform.base.biz.content.facade.model.*;
 
 import java.util.List;
 
@@ -15,7 +11,7 @@ import java.util.List;
  *
  * @author KC
  */
-public interface MaterialRelationFacade {
+public interface MaterialFacade {
 
     /**
      * 准备商品营销短视频素材
@@ -47,4 +43,20 @@ public interface MaterialRelationFacade {
      * @return 已绑定短视频的 SPU 主键列表
      */
     List<Long> spuIdsWithVideos(MaterialSpuIdsRpcQuery query);
+
+    /**
+     * 校验素材地址并回读文件信息
+     *
+     * @param query 查询入参(素材地址)
+     * @return 服务端认定的对象键、大小与格式
+     */
+    MaterialFileVO verify(MaterialFileRpcQuery query);
+
+    /**
+     * 批量判定 AI 来源业务号是否已登记为素材
+     *
+     * @param query 查询入参
+     * @return 已登记的业务号集合, 去重
+     */
+    List<String> registeredSourceBizNos(MaterialFileRpcQuery1 query);
 }
