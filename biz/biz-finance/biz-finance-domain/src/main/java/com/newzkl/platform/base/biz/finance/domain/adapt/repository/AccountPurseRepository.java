@@ -127,6 +127,16 @@ public interface AccountPurseRepository {
     Page<AccountPurseAlterRecordVO> queryChannelRollOutRecords(AccountPurseAlterRecordQuery req);
 
     /**
+     * 按购买请求号去重统计套餐购买次数
+     *
+     * @param accountId   账号ID
+     * @param accountType 客户类型
+     * @param packageIds  套餐ID集合
+     * @return 已购次数
+     */
+    long countPackagePurchases(Long accountId, PurseEnum.User accountType, List<Long> packageIds);
+
+    /**
      * 查询供应商累计结算数据
      *
      * @return
@@ -134,6 +144,16 @@ public interface AccountPurseRepository {
     Money querySupplierTotalSettle();
 
     Money querySupplierSellAfter();
+
+    /**
+     * 清理所有钱包账户中已过期的限时余额
+     *
+     * <p>扫描 {@code expireTime <= now} 的账户记录,
+     * 从 {@code ext.expireTimes} 移除过期项并扣减 {@code termAmount}/{@code amount}。</p>
+     *
+     * @return 清理的账户数
+     */
+    int cleanExpiredTermAmount();
 
 
 }

@@ -47,6 +47,10 @@
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>biz-order-facade</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.newzkl.platform.Base</groupId>
+            <artifactId>biz-market-facade</artifactId>
+        </dependency>
     </dependencies>
     <build>
         <plugins>

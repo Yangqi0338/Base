@@ -7,6 +7,7 @@ import com.newzkl.platform.base.biz.finance.facade.model.ChannelBalanceSyncRpcRe
 import com.newzkl.platform.base.biz.finance.facade.model.InitFinanceReq;
 import com.newzkl.platform.base.biz.finance.facade.model.PurseAlterRpcReq;
 import com.newzkl.platform.base.biz.finance.facade.model.PurseBalanceRpcVO;
+import com.newzkl.platform.base.biz.finance.facade.model.PurseRechargeWithTermRpcReq;
 import com.newzkl.platform.base.biz.finance.facade.model.SupplierPromiseRpcReq;
 import com.newzkl.platform.base.common.ddd.facade.AccountPurseRpcQuery;
 
@@ -102,5 +103,15 @@ public interface PurseFacade {
      * @param req 动账入参(账户/身份/科目/退还额/类型/业务单号)
      */
     void purseRefund(PurseAlterRpcReq req);
+
+    /**
+     * 钱包限时充值
+     *
+     * <p>按账户+身份+科目原子增加余额并落一条入账变动记录, 支持限时金额。
+     * 供跨域套餐购买等赠送额度场景调用, 通过 {@code expireTime} 指定过期时间</p>
+     *
+     * @param req 充值入参(账户/身份/科目/金额/类型/业务单号/过期时间)
+     */
+    void purseRechargeWithTerm(PurseRechargeWithTermRpcReq req);
 
 }

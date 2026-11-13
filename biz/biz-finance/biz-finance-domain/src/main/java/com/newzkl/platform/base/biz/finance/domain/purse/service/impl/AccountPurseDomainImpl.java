@@ -25,6 +25,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -189,8 +190,11 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
                 }
                 rows = accountPurseRepository.subAccountPurseAmount(query, amount[0], relateAward, purseType, termAmountList);
             }
-            // 出账守卫(amount >= 扣款额)不成立, 必须抛异常回滚, 否则流水已落而余额未动;
-            ThrowsException.isTrue(rows > 0 && exception, BaseErrorCode.CUSTOM, StrUtil.format("账户余额不足或账户不存在, accountId={}, accountType={}, purseType={}, amount={}",
+            // 出账须命中的行数: 计入总账户的科目同条 UPDATE 连带扣 TOTAL 行, 两行都要过守卫
+            int expectRows = earningAlterType == EarningsEnum.PurseAlterTypeEnum.OUT && purseType.isTotalRelation() ? 2 : 1;
+            // 命中行数不足 = 账户不存在 或 出账守卫(amount >= 扣款额)不成立, 必须抛异常回滚;
+            // 出账只命中 1 行(科目余额不足而 TOTAL 足)时仅 TOTAL 被扣, 同样视为余额不足
+            ThrowsException.isTrue(rows < expectRows && exception, BaseErrorCode.CUSTOM, StrUtil.format("账户余额不足或账户不存在, accountId={}, accountType={}, purseType={}, amount={}",
                                 req.getAccountId(), req.getAccountType(), purseType, req.getAmount().getCent()));
 
             AccountPurseAlterRecordVO recordVO = accountPurseAlterRecordAssembler.req2VO(req);
@@ -265,6 +269,14 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
     }
 
     @Override
+    public long countPackagePurchases(Long accountId, PurseEnum.User accountType, List<Long> packageIds) {
+        if (accountId == null || accountType == null || CollUtil.isEmpty(packageIds)) {
+            return 0L;
+        }
+        return accountPurseRepository.countPackagePurchases(accountId, accountType, packageIds);
+    }
+
+    @Override
     public AccountPurseAlterRecordVO queryMaxAmount(AccountPurseAlterRecordQuery req) {
         req.addDescSortField("amount");
         req.resetQuerySingle();
@@ -279,5 +291,17 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
         data.setTotalSettle(accountPurseRepository.querySupplierTotalSettle());
         data.setSellAfter(accountPurseRepository.querySupplierSellAfter());
         return data;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int cleanExpiredTermAmount() {
+        return accountPurseRepository.cleanExpiredTermAmount();
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void addAmountWithTerm(AccountPurseAlterRecordReq... reqs) {
+        doPurseAmount(true, true, EarningsEnum.PurseAlterTypeEnum.IN, reqs);
     }
 }

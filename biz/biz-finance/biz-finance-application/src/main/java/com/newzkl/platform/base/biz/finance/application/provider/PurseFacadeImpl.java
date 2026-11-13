@@ -14,6 +14,7 @@ import com.newzkl.platform.base.biz.finance.facade.model.ChannelBalanceSyncRpcRe
 import com.newzkl.platform.base.biz.finance.facade.model.InitFinanceReq;
 import com.newzkl.platform.base.biz.finance.facade.model.PurseAlterRpcReq;
 import com.newzkl.platform.base.biz.finance.facade.model.PurseBalanceRpcVO;
+import com.newzkl.platform.base.biz.finance.facade.model.PurseRechargeWithTermRpcReq;
 import com.newzkl.platform.base.biz.finance.facade.model.SupplierPromiseRpcReq;
 import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigSupplierVO;
 import com.newzkl.platform.base.biz.finance.model.pay.vo.CommitInfoExt;
@@ -24,6 +25,7 @@ import com.newzkl.platform.base.biz.finance.model.purse.req.AddAccountPurseReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AmountDistributionReq;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountTripartitePurseVO;
+import com.newzkl.platform.base.biz.finance.model.purse.vo.TermAmountVO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.money.Money;
@@ -220,6 +222,49 @@ public class PurseFacadeImpl implements PurseFacade {
         accountPurseDomain.refundAddAmount(toAlterRecordReq(rpcReq));
     }
 
+    @Override
+    public void purseRechargeWithTerm(PurseRechargeWithTermRpcReq rpcReq) {
+        // 幂等: 同业务单号同类型的充值只允许一次
+        if (rpcReq.getBizNo() != null && !rpcReq.getBizNo().isBlank()) {
+            PurseEnum.User purseUser = PurseEnum.User.getByRole(rpcReq.getIdentity());
+            if (purseUser != null && existsAlterRecordByBizNo(rpcReq.getAccountId(), purseUser,
+                    rpcReq.getPurseType(), rpcReq.getAlterType(), rpcReq.getBizNo())) {
+                log.warn("钱包限时充值重复请求已跳过 bizNo={} alterType={}", rpcReq.getBizNo(), rpcReq.getAlterType());
+                return;
+            }
+        }
+
+        // 参数校验
+        ThrowsException.isTrue(rpcReq == null || rpcReq.getAccountId() == null || rpcReq.getIdentity() == null
+                || rpcReq.getPurseType() == null || Money.isNull(rpcReq.getAmount())
+                || rpcReq.getAlterType() == null, BaseErrorCode.PARAM, "钱包充值参数不完整");
+        PurseEnum.User purseUser = PurseEnum.User.getByRole(rpcReq.getIdentity());
+        ThrowsException.isTrue(purseUser == null, BaseErrorCode.PARAM, "不支持的账户身份: " + rpcReq.getIdentity());
+
+        // 构建充值请求
+        AccountPurseAlterRecordReq req = new AccountPurseAlterRecordReq();
+        req.setAccountId(rpcReq.getAccountId());
+        req.setAccountType(purseUser);
+        req.setPurseType(rpcReq.getPurseType());
+        req.setAmount(rpcReq.getAmount());
+        req.setAlterType(rpcReq.getAlterType());
+        req.setJoinRecordKey(rpcReq.getBizNo());
+        req.setRemark(rpcReq.getRemark());
+
+        // 设置限时金额
+        if (rpcReq.getExpireTime() != null) {
+            TermAmountVO expire = new TermAmountVO();
+            expire.setType(PurseEnum.TermType.GIFT);
+            expire.setTime(rpcReq.getExpireTime());
+            expire.setAmount(rpcReq.getAmount());
+            expire.setTotalAmount(rpcReq.getAmount());
+            req.setExpire(expire);
+        }
+
+        // 执行充值
+        accountPurseDomain.addAmountWithTerm(req);
+    }
+
     /**
      * 判断同业务单号同类型的变动记录是否已存在
      *
@@ -237,13 +282,33 @@ public class PurseFacadeImpl implements PurseFacade {
         if (purseUser == null) {
             return false;
         }
+        return existsAlterRecordByBizNo(rpcReq.getAccountId(), purseUser,
+                rpcReq.getPurseType(), rpcReq.getAlterType(), rpcReq.getBizNo());
+    }
+
+    /**
+     * 按业务单号查询变动记录是否已存在
+     *
+     * @param accountId 账户ID
+     * @param accountType 账户类型
+     * @param purseType 钱包科目
+     * @param alterType 动账类型
+     * @param bizNo 业务单号
+     * @return 已存在返回 true
+     */
+    private boolean existsAlterRecordByBizNo(Long accountId, PurseEnum.User accountType,
+                                              PurseEnum.Type purseType, PurseEnum.AlterType alterType,
+                                              String bizNo) {
+        if (bizNo == null || bizNo.isBlank()) {
+            return false;
+        }
         AccountPurseAlterRecordQuery query = new AccountPurseAlterRecordQuery();
-        query.setAccountId(rpcReq.getAccountId());
+        query.setAccountId(accountId);
         // accountType 必须显式带上: 为空时 DAO 不拼该条件, 查重会跨客户类型误判/漏判
-        query.setAccountType(purseUser);
-        query.setPurseType(rpcReq.getPurseType());
-        query.setAlterType(rpcReq.getAlterType());
-        query.setJoinRecordKey(rpcReq.getBizNo());
+        query.setAccountType(accountType);
+        query.setPurseType(purseType);
+        query.setAlterType(alterType);
+        query.setJoinRecordKey(bizNo);
         query.resetQuerySingle();
         return CollUtil.isNotEmpty(accountPurseDomain.queryAccountPurseAlterRecords(query).getRecords());
     }

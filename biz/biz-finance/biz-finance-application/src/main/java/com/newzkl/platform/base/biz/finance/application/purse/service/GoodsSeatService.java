@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.finance.application.purse.service;
 
+import com.newzkl.platform.base.biz.finance.model.pay.res.GoodsSeatOrderInfo;
 import com.newzkl.platform.base.biz.finance.model.purse.req.ChannelPurchaseGoodsSeatReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseGoodsSeatReq;
 import com.newzkl.platform.base.common.core.model.money.Money;
@@ -93,6 +94,20 @@ public interface GoodsSeatService {
     Boolean channelPurchaseGoodsSeat(Long channelId, Integer purchaseNum, Money totalFee,
                                      PaymentEnum.PayType payMode, AccountEnum.Identity identity,
                                      String joinRecordKey);
+
+    /**
+     * 三方支付回调按套餐快照加商品位额度
+     *
+     * <p>按快照中的基础/赠送额度分别记 PACKAGE_BUY / PACKAGE_GIFT 流水,
+     * 共用支付单号; 不依赖套餐目录当前配置</p>
+     *
+     * @param accountId     账号ID
+     * @param identity      支付单身份
+     * @param orderInfo     套餐购买快照
+     * @param joinRecordKey 关联支付单号
+     */
+    void addSeatPackageQuota(Long accountId, AccountEnum.Identity identity, GoodsSeatOrderInfo orderInfo,
+                             String joinRecordKey);
 
     /**
      * 渠道商使用样板店样式时扣减商品位 (选品直接上架)

@@ -9,6 +9,7 @@ import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.finance.domain.adapt.repository.AccountPurseRepository;
@@ -34,6 +35,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -148,8 +150,8 @@ public class AccountPurseRepositoryImpl extends RepositorySupport implements Acc
         LocalDateTime expireTime = null;
         Money termAmount = Money.ZERO;
         if (type.isHasTerm() && expire != null) {
+            // expire.amount 是 amount 中的限时部分, 不能再叠加到余额, 否则充值金额翻倍
             termAmount = termAmount.add(expire.getAmount());
-            amount = amount.add(termAmount);
             expireTime = expire.getTime();
         }
         LambdaUpdateWrapper<AccountPurseDO> uw = accountPurseDAO.getLw(query)
@@ -220,6 +222,28 @@ public class AccountPurseRepositoryImpl extends RepositorySupport implements Acc
     }
 
     @Override
+    public long countPackagePurchases(Long accountId, PurseEnum.User accountType, List<Long> packageIds) {
+        if (accountId == null || accountType == null || CollUtil.isEmpty(packageIds)) {
+            return 0L;
+        }
+        // 一笔购买的基础/赠送流水共用 join_record_key, 按该键去重才与购买次数一致
+        QueryWrapper<AccountPurseAlterRecordDO> wrapper = new QueryWrapper<>();
+        wrapper.select("COUNT(DISTINCT join_record_key) AS packagePurchaseCount")
+                .eq("account_id", accountId)
+                .eq("account_type", accountType.getCode())
+                .in("join_record_id", packageIds)
+                .in("alter_type", List.of(PurseEnum.AlterType.PACKAGE_BUY.getCode(),
+                        PurseEnum.AlterType.PACKAGE_GIFT.getCode()));
+        List<Map<String, Object>> rows = accountPurseAlterRecordDAO.selectMaps(wrapper);
+        if (CollUtil.isEmpty(rows) || rows.get(0) == null || rows.get(0).isEmpty()) {
+            return 0L;
+        }
+        // 聚合列只有一列, 不依赖别名大小写
+        Object count = rows.get(0).values().iterator().next();
+        return count == null ? 0L : ((Number) count).longValue();
+    }
+
+    @Override
     public Money querySupplierTotalSettle() {
         return accountPurseAlterRecordDAO.querySupplierSettleData(PurseEnum.AlterType.SUPPLIER_SETTLE.getCode());
     }
@@ -227,5 +251,66 @@ public class AccountPurseRepositoryImpl extends RepositorySupport implements Acc
     @Override
     public Money querySupplierSellAfter() {
         return accountPurseAlterRecordDAO.querySupplierSettleData(PurseEnum.AlterType.SELL_AFTER.getCode());
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public int cleanExpiredTermAmount() {
+        LocalDateTime now = LocalDateTime.now();
+
+        // 查询所有有限时余额且最早过期时间已到的账户
+        BaseLambdaQueryWrapper<AccountPurseDO> queryWrapper = new BaseLambdaQueryWrapper<>(AccountPurseDO.class);
+        queryWrapper.gt(AccountPurseDO::getTermAmount, Money.ZERO)
+                .le(AccountPurseDO::getExpireTime, now);
+
+        List<AccountPurseDO> expiredAccounts = accountPurseDAO.selectList(queryWrapper);
+        if (CollUtil.isEmpty(expiredAccounts)) {
+            return 0;
+        }
+
+        int cleanedCount = 0;
+        for (AccountPurseDO account : expiredAccounts) {
+            PurseExt ext = account.getExt();
+            if (ext == null || CollUtil.isEmpty(ext.getExpireTimes())) {
+                continue;
+            }
+
+            List<TermAmountVO> expireTimes = ext.getExpireTimes();
+            Money totalExpiredAmount = Money.ZERO;
+            LocalDateTime newEarliestExpireTime = null;
+
+            // 过滤掉已过期的记录，累加过期金额
+            List<TermAmountVO> validTerms = new ArrayList<>();
+            for (TermAmountVO term : expireTimes) {
+                if (term.getTime() != null && term.getTime().isAfter(now)) {
+                    validTerms.add(term);
+                    // 记录最早的未过期时间
+                    if (newEarliestExpireTime == null || term.getTime().isBefore(newEarliestExpireTime)) {
+                        newEarliestExpireTime = term.getTime();
+                    }
+                } else {
+                    // 累加过期金额
+                    if (term.getAmount() != null) {
+                        totalExpiredAmount = totalExpiredAmount.add(term.getAmount());
+                    }
+                }
+            }
+
+            // 如果有过期金额需要清理
+            if (totalExpiredAmount.greaterThan(Money.ZERO)) {
+                ext.setExpireTimes(validTerms);
+
+                LambdaUpdateWrapper<AccountPurseDO> uw = new LambdaUpdateWrapper<>();
+                uw.eq(AccountPurseDO::getId, account.getId())
+                  .setDecrBy(AccountPurseDO::getTermAmount, totalExpiredAmount.getCent())
+                  .setDecrBy(AccountPurseDO::getAmount, totalExpiredAmount.getCent())
+                  .set(AccountPurseDO::getExpireTime, newEarliestExpireTime)
+                  .set(AccountPurseDO::getExt, ext);
+
+                accountPurseDAO.update(uw);
+                cleanedCount++;
+            }
+        }
+
+        return cleanedCount;
     }
 }
