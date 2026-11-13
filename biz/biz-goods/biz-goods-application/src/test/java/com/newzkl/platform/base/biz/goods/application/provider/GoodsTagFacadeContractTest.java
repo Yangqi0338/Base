@@ -1,0 +1,127 @@
+package com.newzkl.platform.base.biz.goods.application.provider;
+
+import com.newzkl.platform.base.biz.goods.domain.tag.*;
+import com.newzkl.platform.base.biz.goods.facade.model.*;
+import com.newzkl.platform.base.biz.goods.model.tag.*;
+import com.newzkl.platform.base.common.ddd.model.vo.*;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Test;
+import java.util.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+class GoodsTagFacadeContractTest {
+    private final SpuTagDomain domain = mock(SpuTagDomain.class);
+    private final DeliveryTimeTagDomain deliveryDomain = mock(DeliveryTimeTagDomain.class);
+    private final ShortVideoTagDomain shortVideoDomain = mock(ShortVideoTagDomain.class);
+    private final GoodsTagProvider provider = new GoodsTagProvider(
+            domain, deliveryDomain, shortVideoDomain, new SpuTagPolicy());
+
+    @Test
+    void groupsDeduplicatedProductsAndFiltersAtThePublicReadBoundary() {
+        SpuTagDTO tag = tag(1L, SpuTagDefinition.HIGH_MARGIN);
+        when(domain.list(List.of(1L))).thenReturn(List.of(tag));
+        when(deliveryDomain.derive(any())).thenReturn(List.of());
+        when(shortVideoDomain.derive(any())).thenReturn(List.of());
+        GoodsTagsRpcQuery query = new GoodsTagsRpcQuery();
+        query.setSpuIds(List.of(1L, 1L));
+        query.setIdentityCode(1000L);
+        assertEquals(List.of(new SpuTagsVO(1L, List.of())), provider.current(query));
+        query.setIdentityCode(1002L);
+        assertEquals(List.of(new DisplayTagVO("HIGH_MARGIN", null)),
+                provider.current(query).getFirst().tags());
+        GoodsTagCaptureRpcQuery capture = new GoodsTagCaptureRpcQuery();
+        capture.setSpuIds(List.of(1L));
+        assertEquals(List.of(new DisplayTagVO("HIGH_MARGIN", null)),
+                provider.capture(capture).getFirst().tags());
+    }
+
+    @Test
+    void deliveryDaysAreDerivedAndHistoryUsesStoredSnapshot() {
+        SpuTagDTO delivery = tag(1L, SpuTagDefinition.DELIVERY_TIME);
+        delivery.setDeliveryDays(3);
+        when(domain.list(List.of(1L))).thenReturn(List.of());
+        when(deliveryDomain.derive(List.of(1L))).thenReturn(List.of(delivery));
+        when(shortVideoDomain.derive(any())).thenReturn(List.of());
+        GoodsTagsRpcQuery current = new GoodsTagsRpcQuery();
+        current.setSpuIds(List.of(1L));
+        current.setIdentityCode(1000L);
+        assertEquals(List.of(new DisplayTagVO("DELIVERY_TIME", 3)),
+                provider.current(current).getFirst().tags());
+        GoodsTagHistoryRpcQuery history = new GoodsTagHistoryRpcQuery();
+        history.setSnapshots(List.of(new SpuTagsVO(1L, List.of(new DisplayTagVO("DELIVERY_TIME", 3)))));
+        history.setIdentityCode(1000L);
+        assertEquals(List.of(new DisplayTagVO("DELIVERY_TIME", 3)),
+                provider.historical(history).getFirst().tags());
+    }
+
+    @Test
+    void shortVideoIsDerivedAndPrecomputedHitsReuseTheCallerResult() {
+        when(domain.list(List.of(1L))).thenReturn(List.of());
+        when(deliveryDomain.derive(any())).thenReturn(List.of());
+        when(shortVideoDomain.derive(List.of(1L))).thenReturn(List.of(tag(1L, SpuTagDefinition.SHORT_VIDEO)));
+        GoodsTagsRpcQuery query = new GoodsTagsRpcQuery();
+        query.setSpuIds(List.of(1L));
+        query.setIdentityCode(1000L);
+        assertEquals(List.of(new DisplayTagVO("SHORT_VIDEO", null)),
+                provider.current(query).getFirst().tags());
+        assertEquals(List.of(new DisplayTagVO("SHORT_VIDEO", null)),
+                provider.current(query, Set.of(1L)).getFirst().tags());
+        assertTrue(provider.current(query, Set.of()).getFirst().tags().isEmpty());
+        verify(shortVideoDomain, times(1)).derive(List.of(1L));
+    }
+
+    @Test
+    void shortVideoFailureOnlyDropsShortVideo() {
+        when(domain.list(List.of(1L))).thenReturn(List.of(tag(1L, SpuTagDefinition.NEW_PRODUCT)));
+        when(deliveryDomain.derive(any())).thenReturn(List.of());
+        when(shortVideoDomain.derive(any())).thenThrow(new IllegalStateException("video unavailable"));
+        GoodsTagsRpcQuery query = new GoodsTagsRpcQuery();
+        query.setSpuIds(List.of(1L));
+        query.setIdentityCode(1000L);
+        assertEquals(List.of(new DisplayTagVO("NEW_PRODUCT", null)),
+                provider.current(query).getFirst().tags());
+    }
+
+    @Test
+    void persistedDerivedRowsAreIgnored() {
+        SpuTagDTO stale = tag(1L, SpuTagDefinition.DELIVERY_TIME);
+        stale.setDeliveryDays(9);
+        SpuTagDTO derived = tag(1L, SpuTagDefinition.DELIVERY_TIME);
+        derived.setDeliveryDays(5);
+        when(domain.list(List.of(1L))).thenReturn(List.of(stale));
+        when(deliveryDomain.derive(List.of(1L))).thenReturn(List.of(derived));
+        when(shortVideoDomain.derive(any())).thenReturn(List.of());
+        GoodsTagsRpcQuery query = new GoodsTagsRpcQuery();
+        query.setSpuIds(List.of(1L));
+        query.setIdentityCode(1000L);
+        assertEquals(List.of(new DisplayTagVO("DELIVERY_TIME", 5)),
+                provider.current(query).getFirst().tags());
+    }
+
+    @Test
+    void externalJsonOnlyContainsCodeAndDeliveryDays() throws Exception {
+        ObjectMapper mapper = new ObjectMapper();
+        assertEquals("{\"code\":\"NEW_PRODUCT\"}",
+                mapper.writeValueAsString(new DisplayTagVO("NEW_PRODUCT", null)));
+        assertEquals("{\"code\":\"DELIVERY_TIME\",\"deliveryDays\":3}",
+                mapper.writeValueAsString(new DisplayTagVO("DELIVERY_TIME", 3)));
+    }
+
+    @Test
+    void unknownIdentityAndEmptyRequestsNeverExpandAccess() {
+        GoodsTagsRpcQuery query = new GoodsTagsRpcQuery();
+        query.setSpuIds(List.of());
+        assertTrue(provider.current(query).isEmpty());
+        GoodsTagHistoryRpcQuery history = new GoodsTagHistoryRpcQuery();
+        history.setSnapshots(List.of());
+        assertTrue(provider.historical(history).isEmpty());
+    }
+
+    private SpuTagDTO tag(Long spuId, SpuTagDefinition definition) {
+        SpuTagDTO tag = new SpuTagDTO();
+        tag.setSpuId(spuId);
+        tag.setTagCode(definition);
+        return tag;
+    }
+}

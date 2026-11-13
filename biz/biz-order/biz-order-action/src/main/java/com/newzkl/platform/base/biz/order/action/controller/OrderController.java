@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.order.action.controller;
 
+import com.newzkl.platform.base.biz.order.application.service.OrderTagViewService;
 import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.action.cmd.OrderCmd;
@@ -55,6 +56,8 @@ public class OrderController {
 
     @Autowired
     private CommitOrder commitOrder;
+    @Autowired
+    private OrderTagViewService tagViewService;
 
     /**
      * C端下单
@@ -69,7 +72,8 @@ public class OrderController {
         memberOrderCreateCommand.setAccountId(SecurityUtils.getAccountId());
         memberOrderCreateCommand.setUserName(SecurityUtils.getUsername());
         memberOrderCreateCommand.setNickName(SecurityUtils.getInfo().getNickname());
-        return PlatformResult.success(commitOrder.createMemberPrePayOrder(orderCreate.getOrderCreateCommand(), memberOrderCreateCommand));
+        return PlatformResult.success(tagViewService.view(commitOrder.createMemberPrePayOrder(
+                orderCreate.getOrderCreateCommand(), memberOrderCreateCommand)));
     }
 
     /**
@@ -81,7 +85,7 @@ public class OrderController {
     @PostMapping("getOrderCreateRes")
     public PlatformResult<OrderCreateRes> getOrderCreateResByRedis(@RequestBody @Validated MemberOrderCreateCommand command) {
         command.setAccountId(SecurityUtils.getAccountId());
-        return PlatformResult.success(commitOrder.getOrderCreateResByRedis(command));
+        return PlatformResult.success(tagViewService.view(commitOrder.getOrderCreateResByRedis(command)));
     }
 
     /**
@@ -94,7 +98,7 @@ public class OrderController {
     @FuncPermission("提交订单")
     public PlatformResult<OrderRes> commitMemberPrePayOrder(@RequestBody @Validated CommitMemberOrderCommand command) {
         command.setAccountId(SecurityUtils.getAccountId());
-        return PlatformResult.success(commitOrder.commitMemberPrePayOrder(command));
+        return PlatformResult.success(tagViewService.view(commitOrder.commitMemberPrePayOrder(command)));
     }
 
 
@@ -176,7 +180,7 @@ public class OrderController {
     @PostMapping("createOrderAgain")
     @FuncPermission("再来一单")
     public PlatformResult<OrderCreateRes> createOrderAgain(@Validated @RequestBody CodeCommand command) {
-        return PlatformResult.success(commitOrder.createOrderAgain(command.getCodeList()));
+        return PlatformResult.success(tagViewService.view(commitOrder.createOrderAgain(command.getCodeList())));
     }
 
     /**
@@ -206,7 +210,7 @@ public class OrderController {
             return PlatformResult.success(new Page<>());
         }
         Page<OrderRes> listOrder = queryService.orderAggVOList(orderQuery);
-        return PlatformResult.success(listOrder);
+        return PlatformResult.success(tagViewService.view(listOrder));
     }
 
     /**
@@ -218,7 +222,7 @@ public class OrderController {
     @GetMapping("orderVO")
     public PlatformResult<OrderRes> orderVO(@RequestParam("orderNo") String orderNo) {
         OrderRes orderRes = queryService.orderAggVO(orderNo);
-        return PlatformResult.success(orderRes);
+        return PlatformResult.success(tagViewService.view(orderRes));
     }
 
     /**

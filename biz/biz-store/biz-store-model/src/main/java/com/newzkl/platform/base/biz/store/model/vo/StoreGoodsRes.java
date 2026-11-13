@@ -1,13 +1,14 @@
 package com.newzkl.platform.base.biz.store.model.vo;
 
 import cn.hutool.core.lang.Opt;
-import cn.hutool.core.util.NumberUtil;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import com.newzkl.platform.base.common.ddd.model.vo.AccountInfo;
+import com.newzkl.platform.base.common.ddd.model.vo.DisplayTagVO;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -20,6 +21,11 @@ import java.util.List;
  */
 @Data
 public class StoreGoodsRes extends BaseRes {
+    /**
+     * 当前访问者有权查看的商品标签
+     */
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private List<DisplayTagVO> tags = List.of();
 
     /**
      * 商品id

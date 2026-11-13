@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.order.domain.service.impl;
 
+import com.newzkl.platform.base.biz.order.domain.service.OrderTagDomain;
+import org.springframework.beans.factory.annotation.Autowired;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.date.LocalDateTimeUtil;
@@ -82,9 +84,13 @@ public class OrderDomainImpl implements OrderDomain {
     private final PayApi balancePayApi;
     private final FreightDomain freightDomain;
     private final SettleDomain settleDomain;
+    @Autowired
+    private OrderTagDomain orderTagDomain;
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void orderAggSave(OrderRes orderRes) {
+        orderTagDomain.capture(orderRes);
         try {
             orderRepository.orderSave(TransferUtils.transfer(orderRes,OrderDTO.class));
             orderRepository.skuOrderSave(TransferUtils.transfers(orderRes.getSkuOrderList(), SkuOrderDTO.class));

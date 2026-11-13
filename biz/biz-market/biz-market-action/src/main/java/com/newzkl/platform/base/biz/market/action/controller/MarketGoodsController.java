@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.market.action.controller;
 
+import com.newzkl.platform.base.biz.market.application.service.MarketGoodsTagService;
 import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.application.service.MarketGoodsService;
@@ -35,6 +36,7 @@ public class MarketGoodsController {
     private final GoodsRelationDomain goodsRelationDomain;
 
     private final MarketGoodsService marketGoodsService;
+    private final MarketGoodsTagService tagService;
 
     /**
      * 市场添加商品
@@ -57,7 +59,7 @@ public class MarketGoodsController {
      */
     @PostMapping("/platformQueryMarketGoodsList")
     public PlatformResult<Page<GoodsRelationListVO>> platformQueryMarketGoodsList(@RequestBody GoodsListQuery req) {
-        return PlatformResult.success(goodsRelationDomain.platformQueryMarketGoodsList(req));
+        return PlatformResult.success(tagService.fill(goodsRelationDomain.platformQueryMarketGoodsList(req)));
     }
 
     /**
@@ -69,7 +71,7 @@ public class MarketGoodsController {
     @ChainEvidenceView
     @PostMapping("/channelQuerySelectGoodsList")
     public PlatformResult<Page<GoodsRelationListVO>> channelQuerySelectGoodsList(@RequestBody MarketGoodsQuery req) {
-        return PlatformResult.success(goodsRelationDomain.channelQuerySelectGoodsList(req));
+        return PlatformResult.success(tagService.fill(goodsRelationDomain.channelQuerySelectGoodsList(req)));
     }
 
     /**

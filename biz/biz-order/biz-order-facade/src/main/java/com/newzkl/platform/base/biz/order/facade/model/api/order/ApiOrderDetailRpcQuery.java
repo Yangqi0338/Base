@@ -13,6 +13,10 @@ import java.io.Serializable;
  */
 @Data
 public class ApiOrderDetailRpcQuery implements Serializable {
+    /**
+     * 可信调用方解析的当前有效身份
+     */
+    private Long viewerIdentityCode;
 
     /**
      * 渠道商账号ID

@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.store.action.controller;
 
+import com.newzkl.platform.base.biz.store.application.service.StoreGoodsTagService;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.lang.Opt;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -47,6 +48,7 @@ public class StoreGoodsController {
 
     private final StoreGoodsDomain storeGoodsDomain;
     private final StoreGoodsService storeGoodsService;
+    private final StoreGoodsTagService tagService;
 
     /**
      * 查询铺货列表-渠道商
@@ -80,7 +82,7 @@ public class StoreGoodsController {
                 query.setStoreId(channelId);
             }
         }
-        return PlatformResult.success(storeGoodsDomain.queryDistributions(query));
+        return PlatformResult.success(tagService.fill(storeGoodsDomain.queryDistributions(query)));
     }
 
     /**

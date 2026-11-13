@@ -30,6 +30,10 @@ public enum SpuErrorCode implements ErrorCode {
     THIRD_PARTY_GOODS_OFF_SHELF(1111, "第三方商品已下架，无法上架"),
     NO_AVAILABLE_SKU(1112, "商品没有可售SKU，无法上架"),
     PURCHASE_PRICE_NOT_GREATER_THAN_SUPPLY(1113, "商品采购价必须大于供货价，无法上架"),
+    /** 标签参数或时间区间不合法 */
+    TAG_INVALID(1114, "商品标签参数或时间区间不合法"),
+    /** 标签为读时派生，不允许持久化 */
+    TAG_DERIVED(1115, "商品标签为读时派生，不允许持久化"),
     ;
 
     /**

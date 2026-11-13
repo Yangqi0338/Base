@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.action.controller;
 
+import com.newzkl.platform.base.biz.goods.application.service.SpuTagQueryService;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SkuReq;
 import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuReq;
@@ -50,6 +51,7 @@ public class SpuController {
     private final SpuDomain spuDomain;
     private final SpuService spuService;
     private final GoodsQueryService goodsQueryService;
+    private final SpuTagQueryService tagQueryService;
 
     /**
      * 平台修改采购价
@@ -187,7 +189,7 @@ public class SpuController {
             spuQuery.setAccountId(SecurityUtils.getAccountId());
             spuQuery.setIdentity(identity);
         }
-        return PlatformResult.success(spuDomain.querySpuPage(spuQuery));
+        return PlatformResult.success(tagQueryService.fill(spuDomain.querySpuPage(spuQuery)));
     }
 
     /**
@@ -229,7 +231,7 @@ public class SpuController {
     @PostMapping("marketQueryAllSpu")
     public PlatformResult<Page<SpuVO>> marketQueryAllSpu(@RequestBody SpuQuery spuQuery) {
         spuQuery.setState(SpuEnum.State.SALE);
-        return PlatformResult.success(spuDomain.querySpuPage(spuQuery));
+        return PlatformResult.success(tagQueryService.fill(spuDomain.querySpuPage(spuQuery)));
     }
 
     /**
@@ -243,7 +245,8 @@ public class SpuController {
     @PostMapping("marketSearchAllSpu")
     public PlatformResult<Page<MarketSimpleSpuVO>> marketSearchAllSpu(@RequestBody SpuQuery spuQuery) {
         spuQuery.setState(SpuEnum.State.SALE);
-        return PlatformResult.success(TransferUtils.transferPage(spuDomain.querySpuPage(spuQuery), MarketSimpleSpuVO.class));
+        return PlatformResult.success(TransferUtils.transferPage(
+                tagQueryService.fill(spuDomain.querySpuPage(spuQuery)), MarketSimpleSpuVO.class));
     }
 
     /**
