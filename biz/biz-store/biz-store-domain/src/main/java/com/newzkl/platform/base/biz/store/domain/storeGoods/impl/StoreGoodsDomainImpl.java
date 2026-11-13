@@ -5,8 +5,6 @@ import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.content.facade.VideoFacade;
-import com.newzkl.platform.base.biz.content.facade.model.GoodsVideoCreateRpcCommand;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.*;
 import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreGoodsRepository;
 import com.newzkl.platform.base.biz.store.domain.storeGoods.StoreGoodsDomain;
@@ -71,8 +69,8 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     /** 商品销量提供方(反向扩展点): 未装配时跳过销量回填 */
     private final ObjectProvider<GoodsSalesProvider> goodsSalesProvider;
     private final AccountApi accountApi;
-    /** 视频跨域服务: 创建商品营销视频 */
-    private final VideoFacade videoFacade;
+    /** 内容服务出站端口(biz-content): 创建商品营销视频 */
+    private final ContentApi contentApi;
 
     /**
      * {@inheritDoc}
@@ -557,14 +555,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             Long spuId = resolveSpuId(spuRow);
 
             try {
-                GoodsVideoCreateRpcCommand command = GoodsVideoCreateRpcCommand.builder()
-                        .accountId(req.getChannelId())
-                        .materialId(materialId)
-                        .goodsId(spuId)
-                        .videoCategoryId(videoCategoryId)
-                        .build();
-
-                videoFacade.createGoodsVideo(command);
+                contentApi.createGoodsVideo(req.getChannelId(), materialId, spuId, videoCategoryId);
                 log.info("商品视频创建成功: channelId={}, spuId={}, materialId={}",
                         req.getChannelId(), spuId, materialId);
             } catch (Exception e) {
