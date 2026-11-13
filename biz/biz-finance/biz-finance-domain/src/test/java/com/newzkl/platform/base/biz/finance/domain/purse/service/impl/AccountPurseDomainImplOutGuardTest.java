@@ -40,7 +40,7 @@ class AccountPurseDomainImplOutGuardTest {
     @Test
     @DisplayName("计入总账户科目只命中 TOTAL 一行: 视为余额不足抛错, 不落流水")
     void totalRelationOutHitOnlyOneRowShouldFail() {
-        when(accountPurseRepository.subAccountPurseAmount(any(), any(), anyBoolean(), any(), anyList())).thenReturn(1);
+        when(accountPurseRepository.subAccountPurseAmount(any(), any(), anyBoolean(), any())).thenReturn(1);
         AccountPurseDomainImpl domain = new AccountPurseDomainImpl(accountPurseRepository, accountPurseAlterRecordAssembler);
 
         assertThrows(BusinessException.class, () -> domain.subAmount(req(PurseEnum.Type.PURCHASE)));
@@ -50,7 +50,7 @@ class AccountPurseDomainImplOutGuardTest {
     @Test
     @DisplayName("计入总账户科目命中科目+TOTAL 两行: 扣款成功并落流水")
     void totalRelationOutHitTwoRowsShouldPass() {
-        when(accountPurseRepository.subAccountPurseAmount(any(), any(), anyBoolean(), any(), anyList())).thenReturn(2);
+        when(accountPurseRepository.subAccountPurseAmount(any(), any(), anyBoolean(), any())).thenReturn(2);
         stubAssembler();
         AccountPurseDomainImpl domain = new AccountPurseDomainImpl(accountPurseRepository, accountPurseAlterRecordAssembler);
 
@@ -61,7 +61,7 @@ class AccountPurseDomainImplOutGuardTest {
     @Test
     @DisplayName("不计入总账户科目命中一行即成功")
     void nonTotalRelationOutHitOneRowShouldPass() {
-        when(accountPurseRepository.subAccountPurseAmount(any(), any(), anyBoolean(), any(), anyList())).thenReturn(1);
+        when(accountPurseRepository.subAccountPurseAmount(any(), any(), anyBoolean(), any())).thenReturn(1);
         stubAssembler();
         AccountPurseDomainImpl domain = new AccountPurseDomainImpl(accountPurseRepository, accountPurseAlterRecordAssembler);
 
@@ -71,7 +71,7 @@ class AccountPurseDomainImplOutGuardTest {
     @Test
     @DisplayName("命中 0 行仍抛错")
     void outHitZeroRowShouldFail() {
-        when(accountPurseRepository.subAccountPurseAmount(any(), any(), anyBoolean(), any(), anyList())).thenReturn(0);
+        when(accountPurseRepository.subAccountPurseAmount(any(), any(), anyBoolean(), any())).thenReturn(0);
         AccountPurseDomainImpl domain = new AccountPurseDomainImpl(accountPurseRepository, accountPurseAlterRecordAssembler);
 
         assertThrows(BusinessException.class, () -> domain.subAmount(req(PurseEnum.Type.MARKETING)));
