@@ -102,23 +102,18 @@ public class SpuController {
     /**
      * 修改商品
      *
-     * @param spuDTO 商品请求
+     * @param req 商品请求
      * @return 空结果
      */
     @RoleLimit({AccountEnum.Identity.SUPPLIER})
     @PostMapping("spuUpdate")
     @FuncPermission("修改商品")
-    public PlatformResult<Void> spuUpdate(@RequestBody SpuDTO spuDTO) {
-        ThrowsException.isTrue(spuDTO.getId() == null, BaseErrorCode.PARAM, "请求参数不合法");
-        spuDTO.setState(null);
-        // 编码由后端持有, 不接受入参覆盖
-        spuDTO.setCode(null);
-        // 真实销量为只读统计列, 不接受前端入参
-        spuDTO.setSellNum(null);
-        if (spuDTO.getSkuList() != null) {
-            spuDTO.getSkuList().forEach(skuDTO -> skuDTO.setCode(null));
-        }
-        spuDomain.spuPreUpdate(spuDTO);
+    public PlatformResult<Void> spuUpdate(@Validated @RequestBody SpuReq req) {
+        ThrowsException.isTrue(req.getId() == null, BaseErrorCode.PARAM, "请求参数不合法");
+        req.setState(null);
+        req.setIdentity(SecurityUtils.getIdentity());
+        req.setAccountId(SecurityUtils.getAccountId());
+        spuDomain.spuUpdate(req);
         return PlatformResult.success();
     }
 
