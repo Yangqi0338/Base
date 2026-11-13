@@ -6,6 +6,7 @@ import cn.hutool.core.util.NumberUtil;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.finance.application.purse.service.GoodsSeatService;
 import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseConfigDomain;
+import com.newzkl.platform.base.biz.finance.domain.adapt.api.VirtualPackageApi;
 import com.newzkl.platform.base.biz.finance.domain.pay.service.PaymentDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
 import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigSupplierVO;
@@ -13,22 +14,29 @@ import com.newzkl.platform.base.biz.finance.model.pay.res.GoodsSeatOrderInfo;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.ChannelPurchaseGoodsSeatReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseGoodsSeatReq;
+import com.newzkl.platform.base.biz.finance.model.purse.vo.TermAmountVO;
+import com.newzkl.platform.base.biz.market.facade.model.VirtualPackageFacadeVO;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.money.Money;
-import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.OrderPayReq;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
+import com.newzkl.platform.base.common.ddd.model.constant.PackageErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.market.PackageEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 商品位应用服务实现
@@ -55,6 +63,7 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
     private final AccountPurseDomain accountPurseDomain;
     private final AccountPurseConfigDomain accountPurseConfigDomain;
     private final PaymentDomain paymentDomain;
+    private final VirtualPackageApi virtualPackageApi;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -62,14 +71,18 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
         Long supplierId = req.getSupplierId();
         ThrowsException.isNull(supplierId, BaseErrorCode.PARAM, "供应商ID不能为空");
         Long seatPackageId = req.getSeatPackageId();
-        PaymentEnum.PayType payType = req.getPayType();
-        Integer purchaseNum = req.getPurchaseNum();
 
+        GoodsSeatOrderInfo orderInfo;
+        String goodsInfo;
         if (seatPackageId != null && seatPackageId != 0L) {
-            // TODO 通用套餐下单支付由后续变更接入; 本期仅保留自定义数量购买
-            ThrowsException.exception(BaseErrorCode.PARAM, "套餐购买暂未开放，请按自定义数量购买");
+            // 套餐购买固定 1 份, 不使用 purchaseNum
+            VirtualPackageFacadeVO seatPackage = loadSeatPackage(supplierId, PurseEnum.User.SUPPLIER,
+                    seatPackageId, AccountEnum.Identity.SUPPLIER);
+            orderInfo = buildPackageOrderInfo(seatPackage);
+            goodsInfo = seatPackage.getPackageName();
         } else {
             // 自定义套餐: 校验最小量, 单价取供应商配置商品位费用
+            Integer purchaseNum = req.getPurchaseNum();
             ThrowsException.isTrue(purchaseNum == null || purchaseNum <= 0, BaseErrorCode.PARAM, "购买数量不大于0");
             ConfigSupplierVO supplierConfig = accountPurseConfigDomain.querySupplierConfig();
             if (supplierConfig == null) {
@@ -78,33 +91,11 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
             }
             Integer purchaseMinimumNum = supplierConfig.getPurchaseMinimumNum();
             ThrowsException.isTrue(purchaseMinimumNum != null && purchaseNum < purchaseMinimumNum, BaseErrorCode.PARAM, "购买数量不能小于最小购买数量" + purchaseMinimumNum);
-            req.setSeatPackageName("自定义套餐");
-            req.setPurchasePrice(Money.of(supplierConfig.getSkuSpaceFee()).multiply(purchaseNum));
+            orderInfo = buildCustomOrderInfo(Money.of(supplierConfig.getSkuSpaceFee()).multiply(purchaseNum), purchaseNum);
+            goodsInfo = "商品席位购买";
         }
-
-        Money totalFee = req.getPurchasePrice();
-        ThrowsException.isFalse(totalFee.greaterThanZero(), BaseErrorCode.PARAM, "实付金额不大于0");
-
-        String orderInfo = JSONUtil.toJsonStr(TransferUtils.transfer(req, GoodsSeatOrderInfo::new));
-        // 席位购买无优惠: 订单金额即实付金额 (purchasePrice 已是总价, 不能再乘数量, 否则订单金额翻倍)
-        OrderPayReq orderPayReq = buildOrderPayReq(supplierId, totalFee, totalFee,
-                orderInfo, "商品席位购买", payType, EarningsEnum.ConsumeType.GOODS_SEAT);
-
-        if (PaymentEnum.PayType.PURCHASE == payType) {
-            // 营销金即时结算: 先落支付单拿 tradeNo 作关联键, 再扣营销金 + 加商品位额度
-            String tradeNo = paymentDomain.saveOrderPayRecord(orderPayReq, null);
-            req.setJoinRecordKey(tradeNo);
-            ThrowsException.isFalse(deductGoldAndAddSeat(supplierId, PurseEnum.User.SUPPLIER, PurseEnum.Type.MARKETING,
-                    totalFee, req.getPurchaseNum(), tradeNo), BaseErrorCode.PARAM, "营销金余额不足");
-            // 余额即时支付无三方回调: 支付单直接置成功, 避免残留「待支付」单; 商品位已由
-            // deductGoldAndAddSeat 一次性加足, 不能再走 channelPurchaseGoodsSeat (会二次扣 PURCHASE 并二次加位)
-            if (!paymentDomain.alterPayState(tradeNo, null)) {
-                throw new PlatformException(BaseErrorCode.SERVER, "支付单状态更新失败");
-            }
-            // null 表示余额已扣且加位完成, 由 CashPayService 直接回余额支付结果
-            return null;
-        }
-        return orderPayReq;
+        return purchaseGoodsSeat(supplierId, PurseEnum.User.SUPPLIER, PurseEnum.Type.MARKETING,
+                PaymentEnum.PayType.MARKETING, "营销金余额不足", goodsInfo, orderInfo, req.getPayType());
     }
 
     @Override
@@ -112,14 +103,20 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
     public OrderPayReq channelPurchaseGoodsSeat(ChannelPurchaseGoodsSeatReq req) {
         Long channelId = req.getChannelId();
         Long seatPackageId = req.getSeatPackageId();
-        PaymentEnum.PayType payType = req.getPayType();
-        Integer purchaseNum = req.getPurchaseNum();
+        AccountEnum.Identity identity = SecurityUtils.getIdentity();
+        PurseEnum.User purseUser = PurseEnum.User.getByRole(identity);
 
+        GoodsSeatOrderInfo orderInfo;
+        String goodsInfo;
         if (seatPackageId != null && seatPackageId != 0L) {
-            // TODO 通用套餐下单支付由后续变更接入; 本期仅保留自定义数量购买
-            ThrowsException.exception(BaseErrorCode.PARAM, "套餐购买暂未开放，请按自定义数量购买");
+            // 套餐购买固定 1 份, 不使用 purchaseNum
+            ThrowsException.isNull(purseUser, BaseErrorCode.PARAM, "当前身份不支持购买商品位");
+            VirtualPackageFacadeVO seatPackage = loadSeatPackage(channelId, purseUser, seatPackageId, identity);
+            orderInfo = buildPackageOrderInfo(seatPackage);
+            goodsInfo = seatPackage.getPackageName();
         } else {
             // 自定义套餐: 校验最小量, 单价取渠道配置原价
+            Integer purchaseNum = req.getPurchaseNum();
             ThrowsException.isTrue(purchaseNum == null || purchaseNum <= 0, BaseErrorCode.PARAM, "购买数量不大于0");
             ChannelConfigVO channelConfig = accountPurseConfigDomain.defaultChannelConfig();
             if (channelConfig == null) {
@@ -129,30 +126,11 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
             Integer purchaseMinimumNum = channelConfig.getPurchaseMinimumNum();
             Money seatOriginalPrice = channelConfig.getSeatOriginalPrice();
             ThrowsException.isTrue(NumberUtil.compare(purchaseNum, purchaseMinimumNum) < 0, BaseErrorCode.PARAM, "购买数量不能小于最小购买数量" + purchaseMinimumNum);
-            req.setSeatPackageName("自定义套餐");
-            req.setPurchasePrice(seatOriginalPrice.multiply(purchaseNum));
+            orderInfo = buildCustomOrderInfo(seatOriginalPrice.multiply(purchaseNum), purchaseNum);
+            goodsInfo = "商品席位购买";
         }
-
-        Money totalFee = req.getPurchasePrice();
-        ThrowsException.isFalse(totalFee.greaterThanZero(), BaseErrorCode.PARAM, "实付金额不大于0");
-
-        String orderInfo = JSONUtil.toJsonStr(TransferUtils.transfer(req, GoodsSeatOrderInfo::new));
-        // 席位购买无优惠: 订单金额即实付金额 (purchasePrice 已是总价, 不能再乘数量)
-        OrderPayReq orderPayReq = buildOrderPayReq(channelId, totalFee, totalFee,
-                orderInfo, "商品席位购买", payType, EarningsEnum.ConsumeType.GOODS_SEAT);
-
-        if (PaymentEnum.PayType.PURCHASE == payType) {
-            // 采购金即时结算: 先落支付单拿关联键, 再扣采购金 + 加商品位额度
-            req.setJoinRecordKey(paymentDomain.saveOrderPayRecord(orderPayReq, null));
-            ThrowsException.isFalse(deductGoldAndAddSeat(channelId, PurseEnum.User.getByRole(SecurityUtils.getIdentity()),
-                    PurseEnum.Type.PURCHASE, totalFee, req.getPurchaseNum(), req.getJoinRecordKey()), BaseErrorCode.PARAM, "采购金余额不足");
-            // 余额即时支付无三方回调: 支付单直接置成功并回填支付时间, 否则购买记录残留「待支付」
-            if (!paymentDomain.alterPayState(req.getJoinRecordKey(), null)) {
-                throw new PlatformException(BaseErrorCode.SERVER, "支付单状态更新失败");
-            }
-            return null;
-        }
-        return orderPayReq;
+        return purchaseGoodsSeat(channelId, purseUser, PurseEnum.Type.PURCHASE,
+                PaymentEnum.PayType.PURCHASE, "采购金余额不足", goodsInfo, orderInfo, req.getPayType());
     }
 
     @Override
@@ -240,6 +218,235 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
                 PurseEnum.Type.GOODS_SEAT, Money.of(purchaseNum),
                 PurseEnum.AlterType.GOODS_POSITION_BUY, joinRecordKey));
         return true;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void addSeatPackageQuota(Long accountId, AccountEnum.Identity identity, GoodsSeatOrderInfo orderInfo,
+                                    String joinRecordKey) {
+        PurseEnum.User purseUser = PurseEnum.User.getByRole(identity);
+        ThrowsException.isNull(purseUser, BaseErrorCode.PARAM, "当前身份不支持商品位入账");
+        addPackageQuota(accountId, purseUser, orderInfo.getPackageId(), orderInfo.getSeatPackageName(),
+                orderInfo.getBaseQuota(), orderInfo.getGiftQuota(), orderInfo.getValidityHours(), joinRecordKey);
+    }
+
+    /**
+     * 校验套餐可售与限购
+     *
+     * @param accountId  账号ID
+     * @param purseUser  钱包客户类型
+     * @param packageId  套餐ID
+     * @param identity   当前身份
+     * @return 套餐快照
+     */
+    private VirtualPackageFacadeVO loadSeatPackage(Long accountId, PurseEnum.User purseUser, Long packageId,
+                                                   AccountEnum.Identity identity) {
+        VirtualPackageFacadeVO seatPackage = virtualPackageApi.getPackage(packageId);
+        ThrowsException.isNull(seatPackage, PackageErrorCode.PACKAGE_NOT_FOUND, "套餐不存在");
+        ThrowsException.isTrue(PackageEnum.Type.SEAT != seatPackage.getPackageType(), BaseErrorCode.PARAM,
+                "所选套餐不是商品席位套餐");
+        boolean onSale = CommonEnum.YesOrNo.YES == seatPackage.getState();
+        boolean scopeAllowed = seatPackage.getSaleScope() != null && seatPackage.getSaleScope().contains(identity);
+        ThrowsException.isFalse(onSale && scopeAllowed, PackageErrorCode.PACKAGE_NOT_SALE);
+        checkPackagePurchaseLimit(accountId, purseUser, seatPackage);
+        return seatPackage;
+    }
+
+    /**
+     * 按限购维度统计已购次数
+     *
+     * @param accountId  账号ID
+     * @param purseUser  钱包客户类型
+     * @param seatPackage 套餐快照
+     */
+    private void checkPackagePurchaseLimit(Long accountId, PurseEnum.User purseUser,
+                                           VirtualPackageFacadeVO seatPackage) {
+        Integer purchaseLimit = seatPackage.getPurchaseLimit();
+        if (purchaseLimit == null) {
+            return;
+        }
+        List<Long> packageIds = PackageEnum.LimitDimension.ACCOUNT_TYPE == seatPackage.getLimitDimension()
+                ? virtualPackageApi.listPackageIds(seatPackage.getPackageType())
+                : List.of(seatPackage.getId());
+        long purchasedCount = accountPurseDomain.countPackagePurchases(accountId, purseUser, packageIds);
+        ThrowsException.isTrue(purchasedCount >= purchaseLimit, PackageErrorCode.PACKAGE_PURCHASE_LIMIT_EXCEEDED);
+    }
+
+    /**
+     * 商品位购买主流程: 免费套餐直接入账, 余额即时结算, 三方返回支付单
+     *
+     * <p>套餐与自定义购买只在订单快照上不同; 是否写两条套餐流水由快照中的 packageId 决定</p>
+     *
+     * @param accountId       账号ID
+     * @param purseUser       钱包客户类型
+     * @param goldPurseType   余额科目 (供应商营销金 / 渠道商采购金)
+     * @param balancePayType  余额支付方式 (供应商 MARKETING / 渠道商 PURCHASE)
+     * @param insufficientMsg 余额不足提示
+     * @param goodsInfo       支付商品描述
+     * @param orderInfo       订单快照
+     * @param payType         支付方式
+     * @return 三方支付入参; 余额已结算或免费返回 null
+     */
+    private OrderPayReq purchaseGoodsSeat(Long accountId, PurseEnum.User purseUser, PurseEnum.Type goldPurseType,
+                                          PaymentEnum.PayType balancePayType, String insufficientMsg,
+                                          String goodsInfo, GoodsSeatOrderInfo orderInfo,
+                                          PaymentEnum.PayType payType) {
+        boolean tripartite = PaymentEnum.PayType.WX == payType || PaymentEnum.PayType.ALIPAY == payType
+                || PaymentEnum.PayType.WX_WEB == payType;
+        ThrowsException.isTrue(balancePayType != payType && !tripartite, BaseErrorCode.PARAM,
+                "不支持的支付方式, 余额支付请使用" + balancePayType.getValue());
+
+        Money totalFee = orderInfo.getPurchasePrice();
+        if (Money.isNull(totalFee) || !totalFee.greaterThanZero()) {
+            // 仅免费套餐允许跳过支付; 自定义数量购买仍须实付大于 0
+            ThrowsException.isTrue(orderInfo.getPackageId() == null || orderInfo.getPackageId() == 0L,
+                    BaseErrorCode.PARAM, "实付金额不大于0");
+            // 免费套餐无支付单, 用购买请求号作为限购计数键
+            addPackageQuota(accountId, purseUser, orderInfo.getPackageId(), orderInfo.getSeatPackageName(),
+                    orderInfo.getBaseQuota(), orderInfo.getGiftQuota(), orderInfo.getValidityHours(),
+                    String.valueOf(SnowflakeGenerator.getSnowflakeId()));
+            return null;
+        }
+
+        // 席位购买无优惠: 订单金额即实付金额
+        OrderPayReq orderPayReq = buildOrderPayReq(accountId, totalFee, totalFee, JSONUtil.toJsonStr(orderInfo),
+                goodsInfo, payType, EarningsEnum.ConsumeType.GOODS_SEAT);
+        if (balancePayType == payType) {
+            // 余额即时结算: 先落支付单拿 tradeNo 作关联键, 再扣余额 + 加额度
+            String tradeNo = paymentDomain.saveOrderPayRecord(orderPayReq, null);
+            boolean paid = orderInfo.getPackageId() != null && orderInfo.getPackageId() != 0L
+                    ? deductGoldAndAddPackage(accountId, purseUser, goldPurseType, totalFee, orderInfo, tradeNo)
+                    : deductGoldAndAddSeat(accountId, purseUser, goldPurseType, totalFee,
+                            orderInfo.getPurchaseNum(), tradeNo);
+            ThrowsException.isFalse(paid, BaseErrorCode.PARAM, insufficientMsg);
+            // 余额即时支付无三方回调: 支付单直接置成功, 避免残留「待支付」单
+            if (!paymentDomain.alterPayState(tradeNo, null)) {
+                throw new PlatformException(BaseErrorCode.SERVER, "支付单状态更新失败");
+            }
+            return null;
+        }
+        return orderPayReq;
+    }
+
+    /**
+     * 套餐快照转订单快照
+     *
+     * @param seatPackage 套餐快照
+     * @return 订单快照
+     */
+    private GoodsSeatOrderInfo buildPackageOrderInfo(VirtualPackageFacadeVO seatPackage) {
+        long baseQuota = seatPackage.getBaseQuota() == null ? 0L : seatPackage.getBaseQuota();
+        long giftQuota = seatPackage.getGiftQuota() == null ? 0L : seatPackage.getGiftQuota();
+        GoodsSeatOrderInfo orderInfo = new GoodsSeatOrderInfo();
+        orderInfo.setSeatPackageName(seatPackage.getPackageName());
+        orderInfo.setPurchasePrice(seatPackage.getPackagePrice());
+        // 购买数量仅作快照展示; 套餐回调按 packageId 分流, 不依赖该字段
+        long totalQuota = baseQuota + giftQuota;
+        orderInfo.setPurchaseNum(totalQuota <= Integer.MAX_VALUE ? (int) totalQuota : null);
+        orderInfo.setPackageId(seatPackage.getId());
+        orderInfo.setBaseQuota(baseQuota);
+        orderInfo.setGiftQuota(giftQuota);
+        orderInfo.setValidityHours(seatPackage.getValidityHours());
+        return orderInfo;
+    }
+
+    /**
+     * 自定义数量购买转订单快照
+     *
+     * @param purchasePrice 总价
+     * @param purchaseNum   购买数量
+     * @return 订单快照
+     */
+    private GoodsSeatOrderInfo buildCustomOrderInfo(Money purchasePrice, Integer purchaseNum) {
+        GoodsSeatOrderInfo orderInfo = new GoodsSeatOrderInfo();
+        orderInfo.setSeatPackageName("自定义套餐");
+        orderInfo.setPurchasePrice(purchasePrice);
+        orderInfo.setPurchaseNum(purchaseNum);
+        return orderInfo;
+    }
+
+    /**
+     * 扣余额 + 套餐额度入账, 余额不足返回 false
+     *
+     * @param accountId     账号ID
+     * @param purseUser     钱包客户类型
+     * @param goldPurseType 余额科目
+     * @param totalFee      套餐价格
+     * @param orderInfo     套餐订单快照
+     * @param joinRecordKey 关联支付单号
+     * @return 扣款成功返回 true
+     */
+    private boolean deductGoldAndAddPackage(Long accountId, PurseEnum.User purseUser, PurseEnum.Type goldPurseType,
+                                            Money totalFee, GoodsSeatOrderInfo orderInfo, String joinRecordKey) {
+        try {
+            accountPurseDomain.subAmount(buildRecordReq(accountId, purseUser, goldPurseType, totalFee,
+                    PurseEnum.AlterType.GOODS_POSITION_BUY, joinRecordKey));
+        } catch (PlatformException | BusinessException e) {
+            return false;
+        }
+        addPackageQuota(accountId, purseUser, orderInfo.getPackageId(), orderInfo.getSeatPackageName(),
+                orderInfo.getBaseQuota(), orderInfo.getGiftQuota(), orderInfo.getValidityHours(), joinRecordKey);
+        return true;
+    }
+
+    /**
+     * 按正额度写入基础/赠送流水, 同一笔购买共用 joinRecordKey
+     *
+     * <p>基础额度永久有效, 记普通入账; 赠送额度按套餐有效期走限时充值,
+     * 与 {@code PurseFacade#purseRechargeWithTerm} 同一领域路径</p>
+     *
+     * @param accountId     账号ID
+     * @param purseUser     钱包客户类型
+     * @param packageId     套餐ID
+     * @param packageName   套餐名称
+     * @param baseQuota     基础额度
+     * @param giftQuota     赠送额度
+     * @param validityHours 赠送额度有效期小时数 (null 或 <=0 表示永久)
+     * @param joinRecordKey 关联键 (支付单号 / 免费购买请求号)
+     */
+    private void addPackageQuota(Long accountId, PurseEnum.User purseUser, Long packageId, String packageName,
+                                 Long baseQuota, Long giftQuota, Integer validityHours, String joinRecordKey) {
+        if (baseQuota != null && baseQuota > 0) {
+            accountPurseDomain.addAmount(buildPackageRecord(accountId, purseUser, packageId, packageName, baseQuota,
+                    PurseEnum.AlterType.PACKAGE_BUY, "基础额度", joinRecordKey));
+        }
+        if (giftQuota != null && giftQuota > 0) {
+            AccountPurseAlterRecordReq giftReq = buildPackageRecord(accountId, purseUser, packageId, packageName,
+                    giftQuota, PurseEnum.AlterType.PACKAGE_GIFT, "赠送额度", joinRecordKey);
+            if (validityHours != null && validityHours > 0) {
+                TermAmountVO expire = new TermAmountVO();
+                expire.setType(PurseEnum.TermType.GIFT);
+                expire.setTime(LocalDateTime.now().plusHours(validityHours));
+                expire.setAmount(Money.of(giftQuota));
+                expire.setTotalAmount(Money.of(giftQuota));
+                giftReq.setExpire(expire);
+            }
+            accountPurseDomain.addAmountWithTerm(giftReq);
+        }
+    }
+
+    /**
+     * 组装套餐额度流水
+     *
+     * @param accountId     账号ID
+     * @param purseUser     钱包客户类型
+     * @param packageId     套餐ID
+     * @param packageName   套餐名称
+     * @param quota         额度
+     * @param alterType     流水类型
+     * @param quotaLabel    额度类型文案
+     * @param joinRecordKey 关联键
+     * @return 动账请求
+     */
+    private AccountPurseAlterRecordReq buildPackageRecord(Long accountId, PurseEnum.User purseUser, Long packageId,
+                                                          String packageName, long quota,
+                                                          PurseEnum.AlterType alterType, String quotaLabel,
+                                                          String joinRecordKey) {
+        AccountPurseAlterRecordReq req = buildRecordReq(accountId, purseUser, PurseEnum.Type.GOODS_SEAT,
+                Money.of(quota), alterType, joinRecordKey);
+        req.setJoinRecordId(packageId);
+        req.setRemark("套餐[" + packageName + "]" + quotaLabel + quota + "个");
+        return req;
     }
 
     /**

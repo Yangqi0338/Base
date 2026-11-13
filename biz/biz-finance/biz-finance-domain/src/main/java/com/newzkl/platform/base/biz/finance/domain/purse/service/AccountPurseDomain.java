@@ -121,6 +121,18 @@ public interface AccountPurseDomain {
     Page<AccountPurseAlterRecordVO> queryChannelRollOutRecords(AccountPurseAlterRecordQuery req);
 
     /**
+     * 按购买请求号去重统计套餐购买次数
+     *
+     * <p>同一笔购买的额度流水共用 joinRecordKey, 一笔购买只计一次</p>
+     *
+     * @param accountId   账号ID
+     * @param accountType 客户类型
+     * @param packageIds  套餐ID集合
+     * @return 已购次数
+     */
+    long countPackagePurchases(Long accountId, PurseEnum.User accountType, List<Long> packageIds);
+
+    /**
      * 查询客户账户变动记录
      *
      * @param req
