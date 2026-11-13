@@ -39,6 +39,12 @@ public class QiniuProperties {
      */
     public static Long expires = 3600L;
 
+    /**
+     * 视频第一帧获取规则
+     * @ext 拼接在视频URL后，示例: videoUrl + VIDEO_FRAME_RULE
+     */
+    public static final String VIDEO_FRAME_RULE = "?vframe/jpg/offset/0";
+
     public void setAccessKey(String accessKey) {
         QiniuProperties.accessKey = accessKey;
     }

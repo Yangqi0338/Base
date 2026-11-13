@@ -207,6 +207,10 @@ public class PurseEnum implements Serializable {
         BLOCKCHAIN_RECHARGE(28, "区块链账户充值"),
         /** 算力账户充值 */
         COMPUTING_RECHARGE(29, "算力账户充值"),
+        /** 套餐购买 (基础额度) */
+        PACKAGE_BUY(30, "套餐购买"),
+        /** 套餐赠送额度 */
+        PACKAGE_GIFT(31, "套餐赠送"),
         ;
 
         @EnumValue

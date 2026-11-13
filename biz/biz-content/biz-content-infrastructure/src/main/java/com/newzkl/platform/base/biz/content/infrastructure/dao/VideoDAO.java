@@ -36,11 +36,12 @@ public interface VideoDAO extends BaseMapper<VideoDO> {
         wrapper.notEmptyLike(VideoDO::getName, query.getName())
                 .notEmptyEq(VideoDO::getIsVisible, query.getIsVisible())
                 .notEmptyEq(VideoDO::getCategoryId, query.getCategoryId())
-                .notEmptyEq(VideoDO::getIssuerId, query.getIssuerId())
                 .notEmptyIn(VideoDO::getIssuerId, query.getIssuerIds())
-                .notEmptyIn(VideoDO::getId, query.getIdList());
-        wrapper.between(query.getCreateTimeL() != null && query.getCreateTimeR() != null,
-                VideoDO::getCreateTime, query.getCreateTimeL(), query.getCreateTimeR());
+                .notEmptyIn(VideoDO::getId, query.getIdList())
+                .notEmptyEq(VideoDO::getGoodsId, query.getGoodsId())
+                .notEmptyEq(VideoDO::getType, query.getGoodsId())
+        ;
+        wrapper.between(VideoDO::getCreateTime, query.getCreateTime());
         wrapper.ne(Boolean.FALSE.equals(query.getOneself()), VideoDO::getIssuerId, query.getAccountId());
 
         // 随机排序时 ORDER BY RAND() 独占排序, 不能再追加 Query 排序

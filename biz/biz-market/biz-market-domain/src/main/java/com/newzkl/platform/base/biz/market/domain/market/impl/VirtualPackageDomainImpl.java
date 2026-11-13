@@ -109,6 +109,15 @@ public class VirtualPackageDomainImpl implements VirtualPackageDomain {
     }
 
     @Override
+    public List<Long> listPackageIds(PackageEnum.Type packageType) {
+        VirtualPackageQuery query = new VirtualPackageQuery();
+        query.setPackageType(packageType);
+        return virtualPackageRepository.list(query).stream()
+                .map(VirtualPackageDTO::getId)
+                .toList();
+    }
+
+    @Override
     public Page<VirtualPackageRes> salePage(VirtualPackageQuery req) {
         Page<VirtualPackageRes> page = page(req);
         page.getRecords().forEach(res -> fillSeatPurchaseConfig(res, req.getIdentity()));
@@ -128,7 +137,7 @@ public class VirtualPackageDomainImpl implements VirtualPackageDomain {
 
     @Override
     public long purchasedCount(Long accountId, VirtualPackageDTO packageDTO) {
-        // TODO 下单支付链路接入后, 在此按限购维度统计购买记录; 本期无数据源固定返回 0
+        // 已购次数由财务域按动账流水统计; 本查询端口暂不回填
         return 0L;
     }
 

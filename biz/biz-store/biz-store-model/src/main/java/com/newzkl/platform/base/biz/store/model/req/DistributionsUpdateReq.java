@@ -34,4 +34,14 @@ public class DistributionsUpdateReq {
      */
     private Money sellPrice;
 
+    /**
+     * 营销视频素材ID（可选）
+     */
+    private Long materialId;
+
+    /**
+     * 视频分类ID（可选）
+     */
+    private Long videoCategoryId;
+
 }

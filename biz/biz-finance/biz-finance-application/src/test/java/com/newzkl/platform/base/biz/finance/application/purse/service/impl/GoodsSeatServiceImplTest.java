@@ -1,28 +1,44 @@
 package com.newzkl.platform.base.biz.finance.application.purse.service.impl;
 
 import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseConfigDomain;
+import com.newzkl.platform.base.biz.finance.domain.adapt.api.VirtualPackageApi;
 import com.newzkl.platform.base.biz.finance.domain.pay.service.PaymentDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
 import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigSupplierVO;
+import com.newzkl.platform.base.biz.finance.model.pay.res.GoodsSeatOrderInfo;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.ChannelPurchaseGoodsSeatReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseGoodsSeatReq;
+import com.newzkl.platform.base.biz.market.facade.model.VirtualPackageFacadeVO;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.OrderPayReq;
+import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
+import com.newzkl.platform.base.common.ddd.model.constant.PackageErrorCode;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.market.PackageEnum;
+import cn.hutool.json.JSONUtil;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDateTime;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -62,12 +78,15 @@ class GoodsSeatServiceImplTest {
     @Mock
     private PaymentDomain paymentDomain;
 
+    @Mock
+    private VirtualPackageApi virtualPackageApi;
+
     private GoodsSeatServiceImpl goodsSeatService;
 
     @BeforeEach
     void setUp() {
         goodsSeatService = new GoodsSeatServiceImpl(accountPurseDomain,
-                accountPurseConfigDomain, paymentDomain);
+                accountPurseConfigDomain, paymentDomain, virtualPackageApi);
     }
 
     /**
@@ -76,7 +95,7 @@ class GoodsSeatServiceImplTest {
     @Test
     @DisplayName("供应商购买席位: 营销金单次扣款+单次加位, 订单金额=实付")
     void supplierPurchaseByMarketingGold() {
-        SupplierPurchaseGoodsSeatReq req = supplierReq(PaymentEnum.PayType.PURCHASE, 0L, 3);
+        SupplierPurchaseGoodsSeatReq req = supplierReq(PaymentEnum.PayType.MARKETING, 0L, 3);
         when(accountPurseConfigDomain.querySupplierConfig()).thenReturn(supplierConfig(100, 1));
         when(paymentDomain.saveOrderPayRecord(any(), isNull())).thenReturn("T1");
         when(paymentDomain.alterPayState("T1", null)).thenReturn(true);
@@ -104,19 +123,424 @@ class GoodsSeatServiceImplTest {
     }
 
     /**
-     * 套餐购买入口本期关闭: 通用套餐下单支付由后续变更接入
+     * 供应商余额支付方式严格为营销金, 不接受采购金码
      */
     @Test
-    @DisplayName("供应商购买席位: 指定套餐ID时拒绝并提示暂未开放")
-    void supplierPurchaseByPackageShouldBeRejected() {
+    @DisplayName("供应商购买席位: 采购金支付方式拒绝")
+    void supplierShouldRejectPurchasePayType() {
         SupplierPurchaseGoodsSeatReq req = supplierReq(PaymentEnum.PayType.PURCHASE, 9L, null);
+        when(virtualPackageApi.getPackage(9L)).thenReturn(seatPackage(9L, Money.of(100L), 1L, 0L,
+                null, null, AccountEnum.Identity.SUPPLIER));
 
-        BusinessException ex = assertThrows(BusinessException.class,
+        BusinessException exception = assertThrows(BusinessException.class,
                 () -> goodsSeatService.supplierPurchaseGoodsSeat(req));
 
-        assertTrue(ex.getMessage().contains("暂未开放"));
+        assertTrue(exception.equalsCode(BaseErrorCode.PARAM));
+        assertTrue(exception.getMessage().contains("营销金"));
+        verify(paymentDomain, never()).saveOrderPayRecord(any(), any());
+        verify(accountPurseDomain, never()).subAmount(any());
+        verify(accountPurseDomain, never()).addAmount(any());
+        verify(accountPurseDomain, never()).addAmountWithTerm(any());
+    }
+
+    /**
+     * 渠道商余额支付方式严格为采购金, 不接受营销金码
+     */
+    @Test
+    @DisplayName("渠道商购买席位: 营销金支付方式拒绝")
+    void channelShouldRejectMarketingPayType() {
+        ChannelPurchaseGoodsSeatReq req = new ChannelPurchaseGoodsSeatReq();
+        req.setChannelId(ACCOUNT_ID);
+        req.setPayType(PaymentEnum.PayType.MARKETING);
+        req.setSeatPackageId(9L);
+        when(virtualPackageApi.getPackage(9L)).thenReturn(seatPackage(9L, Money.of(100L), 1L, 0L,
+                null, null, AccountEnum.Identity.CHANNEL));
+
+        try (MockedStatic<SecurityUtils> securityUtils = Mockito.mockStatic(SecurityUtils.class)) {
+            securityUtils.when(SecurityUtils::getIdentity).thenReturn(AccountEnum.Identity.CHANNEL);
+
+            BusinessException exception = assertThrows(BusinessException.class,
+                    () -> goodsSeatService.channelPurchaseGoodsSeat(req));
+
+            assertTrue(exception.equalsCode(BaseErrorCode.PARAM));
+            assertTrue(exception.getMessage().contains("采购金"));
+            verify(paymentDomain, never()).saveOrderPayRecord(any(), any());
+            verify(accountPurseDomain, never()).subAmount(any());
+            verify(accountPurseDomain, never()).addAmount(any());
+            verify(accountPurseDomain, never()).addAmountWithTerm(any());
+        }
+    }
+
+    /**
+     * 供应商套餐购买: 价格取套餐价, 基础+赠送额度分别落流水, 共用支付单号
+     */
+    @Test
+    @DisplayName("供应商购买套餐: 营销金扣款 + 基础/赠送双流水")
+    void supplierPurchaseByPackage() {
+        SupplierPurchaseGoodsSeatReq req = supplierReq(PaymentEnum.PayType.MARKETING, 9L, 99);
+        when(virtualPackageApi.getPackage(9L)).thenReturn(seatPackage(9L, Money.of(500L), 5L, 2L,
+                null, null, AccountEnum.Identity.SUPPLIER));
+        when(paymentDomain.saveOrderPayRecord(any(), isNull())).thenReturn("T2");
+        when(paymentDomain.alterPayState("T2", null)).thenReturn(true);
+
+        OrderPayReq result = goodsSeatService.supplierPurchaseGoodsSeat(req);
+
+        assertNull(result);
+        OrderPayReq payReq = capturePayReq();
+        assertEquals(Money.of(500), payReq.getOrderAmount());
+        assertEquals(Money.of(500), payReq.getPayAmount());
+        GoodsSeatOrderInfo orderInfo = JSONUtil.toBean(payReq.getOrderInfo(), GoodsSeatOrderInfo.class);
+        assertEquals(9L, orderInfo.getPackageId());
+        assertEquals(5L, orderInfo.getBaseQuota());
+        assertEquals(2L, orderInfo.getGiftQuota());
+        assertEquals(7, orderInfo.getPurchaseNum());
+
+        AccountPurseAlterRecordReq goldSub = captureSub();
+        assertEquals(PurseEnum.Type.MARKETING, goldSub.getPurseType());
+        assertEquals(Money.of(500), goldSub.getAmount());
+        assertEquals("T2", goldSub.getJoinRecordKey());
+
+        AccountPurseAlterRecordReq[] baseRecords = captureAddRecords();
+        assertEquals(1, baseRecords.length);
+        assertEquals(PurseEnum.AlterType.PACKAGE_BUY, baseRecords[0].getAlterType());
+        assertEquals(Money.of(5), baseRecords[0].getAmount());
+        assertEquals(9L, baseRecords[0].getJoinRecordId());
+        assertEquals("T2", baseRecords[0].getJoinRecordKey());
+        assertTrue(baseRecords[0].getRemark().contains("基础额度"));
+
+        AccountPurseAlterRecordReq[] giftRecords = captureAddWithTermRecords();
+        assertEquals(1, giftRecords.length);
+        assertEquals(PurseEnum.AlterType.PACKAGE_GIFT, giftRecords[0].getAlterType());
+        assertEquals(Money.of(2), giftRecords[0].getAmount());
+        assertEquals(9L, giftRecords[0].getJoinRecordId());
+        assertEquals("T2", giftRecords[0].getJoinRecordKey());
+        assertTrue(giftRecords[0].getRemark().contains("赠送额度"));
+        verify(paymentDomain).alterPayState("T2", null);
+    }
+
+    /**
+     * 渠道商套餐购买: 采购金扣款, 身份取当前登录身份
+     */
+    @Test
+    @DisplayName("渠道商购买套餐: 采购金扣款 + 双流水")
+    void channelPurchaseByPackage() {
+        ChannelPurchaseGoodsSeatReq req = new ChannelPurchaseGoodsSeatReq();
+        req.setChannelId(ACCOUNT_ID);
+        req.setPayType(PaymentEnum.PayType.PURCHASE);
+        req.setSeatPackageId(9L);
+        when(virtualPackageApi.getPackage(9L)).thenReturn(seatPackage(9L, Money.of(300L), 2L, 1L,
+                null, null, AccountEnum.Identity.CHANNEL));
+        when(paymentDomain.saveOrderPayRecord(any(), isNull())).thenReturn("T3");
+        when(paymentDomain.alterPayState("T3", null)).thenReturn(true);
+
+        try (MockedStatic<SecurityUtils> securityUtils = Mockito.mockStatic(SecurityUtils.class)) {
+            securityUtils.when(SecurityUtils::getIdentity).thenReturn(AccountEnum.Identity.CHANNEL);
+
+            OrderPayReq result = goodsSeatService.channelPurchaseGoodsSeat(req);
+
+            assertNull(result);
+            AccountPurseAlterRecordReq goldSub = captureSub();
+            assertEquals(PurseEnum.Type.PURCHASE, goldSub.getPurseType());
+            assertEquals(PurseEnum.User.CHANNEL, goldSub.getAccountType());
+            assertEquals(Money.of(300), goldSub.getAmount());
+            AccountPurseAlterRecordReq[] baseRecords = captureAddRecords();
+            assertEquals(1, baseRecords.length);
+            assertEquals(PurseEnum.User.CHANNEL, baseRecords[0].getAccountType());
+            assertEquals(PurseEnum.AlterType.PACKAGE_BUY, baseRecords[0].getAlterType());
+
+            AccountPurseAlterRecordReq[] giftRecords = captureAddWithTermRecords();
+            assertEquals(1, giftRecords.length);
+            assertEquals(PurseEnum.User.CHANNEL, giftRecords[0].getAccountType());
+            assertEquals(PurseEnum.AlterType.PACKAGE_GIFT, giftRecords[0].getAlterType());
+        }
+    }
+
+    /**
+     * 免费套餐: 不落支付单, 直接入账, 购买请求号非空
+     */
+    @Test
+    @DisplayName("免费套餐: 不落支付单 + 双流水共用购买请求号")
+    void freePackageShouldAddQuotaWithoutPayment() {
+        SupplierPurchaseGoodsSeatReq req = supplierReq(PaymentEnum.PayType.MARKETING, 9L, null);
+        when(virtualPackageApi.getPackage(9L)).thenReturn(seatPackage(9L, Money.ZERO, 3L, 2L,
+                null, null, AccountEnum.Identity.SUPPLIER));
+
+        OrderPayReq result = goodsSeatService.supplierPurchaseGoodsSeat(req);
+
+        assertNull(result);
+        verify(paymentDomain, never()).saveOrderPayRecord(any(), any());
+        verify(paymentDomain, never()).alterPayState(any(), any());
+        AccountPurseAlterRecordReq[] baseRecords = captureAddRecords();
+        assertEquals(1, baseRecords.length);
+        assertNotNull(baseRecords[0].getJoinRecordKey());
+        assertFalse(baseRecords[0].getJoinRecordKey().isBlank());
+
+        AccountPurseAlterRecordReq[] giftRecords = captureAddWithTermRecords();
+        assertEquals(1, giftRecords.length);
+        assertEquals(baseRecords[0].getJoinRecordKey(), giftRecords[0].getJoinRecordKey());
+    }
+
+    /**
+     * 赠送额度为 0: 只落基础额度一条流水
+     */
+    @Test
+    @DisplayName("赠送额度为0: 只落一条 PACKAGE_BUY")
+    void baseOnlyPackageShouldWriteSingleBuyFlow() {
+        SupplierPurchaseGoodsSeatReq req = supplierReq(PaymentEnum.PayType.MARKETING, 9L, null);
+        when(virtualPackageApi.getPackage(9L)).thenReturn(seatPackage(9L, Money.of(100L), 5L, 0L,
+                null, null, AccountEnum.Identity.SUPPLIER));
+        when(paymentDomain.saveOrderPayRecord(any(), isNull())).thenReturn("T4");
+        when(paymentDomain.alterPayState("T4", null)).thenReturn(true);
+
+        goodsSeatService.supplierPurchaseGoodsSeat(req);
+
+        AccountPurseAlterRecordReq[] baseRecords = captureAddRecords();
+        assertEquals(1, baseRecords.length);
+        assertEquals(PurseEnum.AlterType.PACKAGE_BUY, baseRecords[0].getAlterType());
+        assertEquals(Money.of(5), baseRecords[0].getAmount());
+        verify(accountPurseDomain, never()).addAmountWithTerm(any());
+    }
+
+    /**
+     * 基础额度为 0: 只落赠送额度一条流水
+     */
+    @Test
+    @DisplayName("基础额度为0: 只落一条 PACKAGE_GIFT")
+    void giftOnlyPackageShouldWriteSingleGiftFlow() {
+        SupplierPurchaseGoodsSeatReq req = supplierReq(PaymentEnum.PayType.MARKETING, 9L, null);
+        when(virtualPackageApi.getPackage(9L)).thenReturn(seatPackage(9L, Money.of(100L), 0L, 2L,
+                null, null, AccountEnum.Identity.SUPPLIER));
+        when(paymentDomain.saveOrderPayRecord(any(), isNull())).thenReturn("T5");
+        when(paymentDomain.alterPayState("T5", null)).thenReturn(true);
+
+        goodsSeatService.supplierPurchaseGoodsSeat(req);
+
+        verify(accountPurseDomain, never()).addAmount(any());
+        AccountPurseAlterRecordReq[] giftRecords = captureAddWithTermRecords();
+        assertEquals(1, giftRecords.length);
+        assertEquals(PurseEnum.AlterType.PACKAGE_GIFT, giftRecords[0].getAlterType());
+        assertEquals(Money.of(2), giftRecords[0].getAmount());
+        assertNull(giftRecords[0].getExpire());
+    }
+
+    /**
+     * 赠送额度有效期: 按套餐 validityHours 设置限时充值
+     */
+    @Test
+    @DisplayName("赠送额度: 按套餐有效期走限时充值")
+    void giftQuotaShouldUseTermRecharge() {
+        SupplierPurchaseGoodsSeatReq req = supplierReq(PaymentEnum.PayType.MARKETING, 9L, null);
+        VirtualPackageFacadeVO seatPackage = seatPackage(9L, Money.ZERO, 0L, 2L,
+                null, null, AccountEnum.Identity.SUPPLIER);
+        seatPackage.setValidityHours(24);
+        when(virtualPackageApi.getPackage(9L)).thenReturn(seatPackage);
+
+        LocalDateTime before = LocalDateTime.now();
+        goodsSeatService.supplierPurchaseGoodsSeat(req);
+        LocalDateTime after = LocalDateTime.now();
+
+        verify(accountPurseDomain, never()).addAmount(any());
+        AccountPurseAlterRecordReq[] giftRecords = captureAddWithTermRecords();
+        assertEquals(1, giftRecords.length);
+        assertNotNull(giftRecords[0].getExpire());
+        assertEquals(PurseEnum.TermType.GIFT, giftRecords[0].getExpire().getType());
+        assertEquals(Money.of(2), giftRecords[0].getExpire().getAmount());
+        assertFalse(giftRecords[0].getExpire().getTime().isBefore(before.plusHours(24)));
+        assertFalse(giftRecords[0].getExpire().getTime().isAfter(after.plusHours(24)));
+    }
+
+    /**
+     * 达到限购: 账号+套餐维度只统计当前套餐
+     */
+    @Test
+    @DisplayName("限购: 账号+套餐达到上限拒绝")
+    void packagePurchaseLimitReachedShouldReject() {
+        SupplierPurchaseGoodsSeatReq req = supplierReq(PaymentEnum.PayType.MARKETING, 9L, null);
+        when(virtualPackageApi.getPackage(9L)).thenReturn(seatPackage(9L, Money.of(100L), 1L, 0L,
+                2, PackageEnum.LimitDimension.ACCOUNT_PACKAGE, AccountEnum.Identity.SUPPLIER));
+        when(accountPurseDomain.countPackagePurchases(ACCOUNT_ID, PurseEnum.User.SUPPLIER, List.of(9L)))
+                .thenReturn(2L);
+
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> goodsSeatService.supplierPurchaseGoodsSeat(req));
+
+        assertTrue(exception.equalsCode(PackageErrorCode.PACKAGE_PURCHASE_LIMIT_EXCEEDED));
         verify(paymentDomain, never()).saveOrderPayRecord(any(), any());
         verify(accountPurseDomain, never()).addAmount(any());
+        verify(accountPurseDomain, never()).addAmountWithTerm(any());
+    }
+
+    /**
+     * 按类型限购: 统计范围覆盖同类型全部套餐
+     */
+    @Test
+    @DisplayName("限购: 账号+类型使用同类型全部套餐ID")
+    void packageTypeLimitShouldUseAllPackageIds() {
+        SupplierPurchaseGoodsSeatReq req = supplierReq(PaymentEnum.PayType.MARKETING, 9L, null);
+        when(virtualPackageApi.getPackage(9L)).thenReturn(seatPackage(9L, Money.ZERO, 1L, 0L,
+                3, PackageEnum.LimitDimension.ACCOUNT_TYPE, AccountEnum.Identity.SUPPLIER));
+        when(virtualPackageApi.listPackageIds(PackageEnum.Type.SEAT)).thenReturn(List.of(9L, 10L));
+        when(accountPurseDomain.countPackagePurchases(ACCOUNT_ID, PurseEnum.User.SUPPLIER, List.of(9L, 10L)))
+                .thenReturn(1L);
+
+        goodsSeatService.supplierPurchaseGoodsSeat(req);
+
+        verify(virtualPackageApi).listPackageIds(PackageEnum.Type.SEAT);
+        verify(accountPurseDomain).countPackagePurchases(ACCOUNT_ID, PurseEnum.User.SUPPLIER, List.of(9L, 10L));
+        assertEquals(1, captureAddRecords().length);
+    }
+
+    /**
+     * 未配置限购: 不查流水
+     */
+    @Test
+    @DisplayName("限购: 未配置不统计")
+    void noPurchaseLimitShouldSkipCount() {
+        SupplierPurchaseGoodsSeatReq req = supplierReq(PaymentEnum.PayType.MARKETING, 9L, null);
+        when(virtualPackageApi.getPackage(9L)).thenReturn(seatPackage(9L, Money.ZERO, 1L, 0L,
+                null, null, AccountEnum.Identity.SUPPLIER));
+
+        goodsSeatService.supplierPurchaseGoodsSeat(req);
+
+        verify(accountPurseDomain, never()).countPackagePurchases(any(), any(), any());
+    }
+
+    /**
+     * 套餐不存在
+     */
+    @Test
+    @DisplayName("套餐不存在: 抛 PACKAGE_NOT_FOUND")
+    void missingPackageShouldReject() {
+        SupplierPurchaseGoodsSeatReq req = supplierReq(PaymentEnum.PayType.MARKETING, 9L, null);
+        when(virtualPackageApi.getPackage(9L)).thenReturn(null);
+
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> goodsSeatService.supplierPurchaseGoodsSeat(req));
+
+        assertTrue(exception.equalsCode(PackageErrorCode.PACKAGE_NOT_FOUND));
+    }
+
+    /**
+     * 非席位套餐
+     */
+    @Test
+    @DisplayName("非席位套餐: 参数错误拒绝")
+    void nonSeatPackageShouldReject() {
+        VirtualPackageFacadeVO computing = seatPackage(9L, Money.of(100L), 1L, 0L,
+                null, null, AccountEnum.Identity.SUPPLIER);
+        computing.setPackageType(PackageEnum.Type.COMPUTING);
+        when(virtualPackageApi.getPackage(9L)).thenReturn(computing);
+        SupplierPurchaseGoodsSeatReq req = supplierReq(PaymentEnum.PayType.MARKETING, 9L, null);
+
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> goodsSeatService.supplierPurchaseGoodsSeat(req));
+
+        assertTrue(exception.equalsCode(BaseErrorCode.PARAM));
+        assertTrue(exception.getMessage().contains("不是商品席位套餐"));
+    }
+
+    /**
+     * 停用或身份不在可售范围
+     */
+    @Test
+    @DisplayName("套餐不可售: 停用或身份不在范围均拒绝")
+    void packageNotSaleShouldReject() {
+        VirtualPackageFacadeVO disabled = seatPackage(9L, Money.of(100L), 1L, 0L,
+                null, null, AccountEnum.Identity.SUPPLIER);
+        disabled.setState(CommonEnum.YesOrNo.NO);
+        when(virtualPackageApi.getPackage(9L)).thenReturn(disabled);
+        SupplierPurchaseGoodsSeatReq req = supplierReq(PaymentEnum.PayType.MARKETING, 9L, null);
+
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> goodsSeatService.supplierPurchaseGoodsSeat(req));
+        assertTrue(exception.equalsCode(PackageErrorCode.PACKAGE_NOT_SALE));
+
+        VirtualPackageFacadeVO otherScope = seatPackage(9L, Money.of(100L), 1L, 0L,
+                null, null, AccountEnum.Identity.CHANNEL);
+        when(virtualPackageApi.getPackage(9L)).thenReturn(otherScope);
+        BusinessException scopeException = assertThrows(BusinessException.class,
+                () -> goodsSeatService.supplierPurchaseGoodsSeat(req));
+        assertTrue(scopeException.equalsCode(PackageErrorCode.PACKAGE_NOT_SALE));
+    }
+
+    /**
+     * 套餐余额不足: 不落额度流水、不置支付成功
+     */
+    @Test
+    @DisplayName("套餐营销金不足: 抛错且不加额度")
+    void packageMarketingGoldInsufficient() {
+        SupplierPurchaseGoodsSeatReq req = supplierReq(PaymentEnum.PayType.MARKETING, 9L, null);
+        when(virtualPackageApi.getPackage(9L)).thenReturn(seatPackage(9L, Money.of(100L), 1L, 0L,
+                null, null, AccountEnum.Identity.SUPPLIER));
+        when(paymentDomain.saveOrderPayRecord(any(), isNull())).thenReturn("T6");
+        doThrow(new BusinessException(BaseErrorCode.CUSTOM, "余额不足"))
+                .when(accountPurseDomain).subAmount(any());
+
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> goodsSeatService.supplierPurchaseGoodsSeat(req));
+
+        assertTrue(exception.getMessage().contains("营销金余额不足"));
+        verify(accountPurseDomain, never()).addAmount(any());
+        verify(accountPurseDomain, never()).addAmountWithTerm(any());
+        verify(paymentDomain, never()).alterPayState(any(), any());
+    }
+
+    /**
+     * 三方支付: 只返回支付单, 回调再入账
+     */
+    @Test
+    @DisplayName("套餐三方支付: 只返回支付单并携带套餐快照")
+    void packageThirdPartyPayShouldReturnOrder() {
+        SupplierPurchaseGoodsSeatReq req = supplierReq(PaymentEnum.PayType.WX, 9L, null);
+        VirtualPackageFacadeVO seatPackage = seatPackage(9L, Money.of(100L), 4L, 1L,
+                null, null, AccountEnum.Identity.SUPPLIER);
+        seatPackage.setValidityHours(24);
+        when(virtualPackageApi.getPackage(9L)).thenReturn(seatPackage);
+
+        OrderPayReq result = goodsSeatService.supplierPurchaseGoodsSeat(req);
+
+        assertNotNull(result);
+        assertEquals(Money.of(100), result.getPayAmount());
+        GoodsSeatOrderInfo orderInfo = JSONUtil.toBean(result.getOrderInfo(), GoodsSeatOrderInfo.class);
+        assertEquals(9L, orderInfo.getPackageId());
+        assertEquals(4L, orderInfo.getBaseQuota());
+        assertEquals(1L, orderInfo.getGiftQuota());
+        assertEquals(24, orderInfo.getValidityHours());
+        verify(accountPurseDomain, never()).subAmount(any());
+        verify(accountPurseDomain, never()).addAmount(any());
+        verify(accountPurseDomain, never()).addAmountWithTerm(any());
+        verify(paymentDomain, never()).saveOrderPayRecord(any(), any());
+    }
+
+    /**
+     * 回调入账: 按快照写双流水
+     */
+    @Test
+    @DisplayName("回调入账: 按套餐快照写基础/赠送流水")
+    void callbackShouldAddPackageQuota() {
+        GoodsSeatOrderInfo orderInfo = new GoodsSeatOrderInfo();
+        orderInfo.setPackageId(9L);
+        orderInfo.setSeatPackageName("基础席位");
+        orderInfo.setBaseQuota(5L);
+        orderInfo.setGiftQuota(2L);
+        orderInfo.setValidityHours(12);
+
+        goodsSeatService.addSeatPackageQuota(ACCOUNT_ID, AccountEnum.Identity.SUPPLIER, orderInfo, "T9");
+
+        AccountPurseAlterRecordReq[] baseRecords = captureAddRecords();
+        assertEquals(1, baseRecords.length);
+        assertEquals(PurseEnum.User.SUPPLIER, baseRecords[0].getAccountType());
+        assertEquals(PurseEnum.AlterType.PACKAGE_BUY, baseRecords[0].getAlterType());
+        assertEquals(9L, baseRecords[0].getJoinRecordId());
+        assertEquals("T9", baseRecords[0].getJoinRecordKey());
+
+        AccountPurseAlterRecordReq[] giftRecords = captureAddWithTermRecords();
+        assertEquals(1, giftRecords.length);
+        assertEquals(PurseEnum.AlterType.PACKAGE_GIFT, giftRecords[0].getAlterType());
+        assertEquals(9L, giftRecords[0].getJoinRecordId());
+        assertEquals("T9", giftRecords[0].getJoinRecordKey());
+        assertNotNull(giftRecords[0].getExpire());
+        assertEquals(PurseEnum.TermType.GIFT, giftRecords[0].getExpire().getType());
     }
 
     /**
@@ -134,6 +558,7 @@ class GoodsSeatServiceImplTest {
         assertEquals(Money.of(200), result.getPayAmount());
         verify(accountPurseDomain, never()).subAmount(any());
         verify(accountPurseDomain, never()).addAmount(any());
+        verify(accountPurseDomain, never()).addAmountWithTerm(any());
         verify(paymentDomain, never()).saveOrderPayRecord(any(), any());
     }
 
@@ -143,7 +568,7 @@ class GoodsSeatServiceImplTest {
     @Test
     @DisplayName("供应商购买席位: 营销金不足抛错且不加位")
     void supplierPurchaseMarketingGoldInsufficient() {
-        SupplierPurchaseGoodsSeatReq req = supplierReq(PaymentEnum.PayType.PURCHASE, 0L, 1);
+        SupplierPurchaseGoodsSeatReq req = supplierReq(PaymentEnum.PayType.MARKETING, 0L, 1);
         when(accountPurseConfigDomain.querySupplierConfig()).thenReturn(supplierConfig(100, 1));
         when(paymentDomain.saveOrderPayRecord(any(), isNull())).thenReturn("T3");
         doThrow(new BusinessException(BaseErrorCode.CUSTOM, "余额不足"))
@@ -165,7 +590,7 @@ class GoodsSeatServiceImplTest {
     @Test
     @DisplayName("供应商购买席位: supplierId 为空抛 PARAM")
     void supplierPurchaseWithoutSupplierId() {
-        SupplierPurchaseGoodsSeatReq req = supplierReq(PaymentEnum.PayType.PURCHASE, 0L, 1);
+        SupplierPurchaseGoodsSeatReq req = supplierReq(PaymentEnum.PayType.MARKETING, 0L, 1);
         req.setSupplierId(null);
 
         BusinessException ex = assertThrows(BusinessException.class,
@@ -367,6 +792,59 @@ class GoodsSeatServiceImplTest {
         config.setSkuSpaceFee(skuSpaceFee);
         config.setPurchaseMinimumNum(purchaseMinimumNum);
         return config;
+    }
+
+    /**
+     * 构造席位套餐快照
+     *
+     * @param id              套餐ID
+     * @param price           套餐现价
+     * @param baseQuota       基础额度
+     * @param giftQuota       赠送额度
+     * @param purchaseLimit   限购数量
+     * @param limitDimension  限购维度
+     * @param saleScope       可售身份
+     * @return 套餐快照
+     */
+    private VirtualPackageFacadeVO seatPackage(Long id, Money price, Long baseQuota, Long giftQuota,
+                                               Integer purchaseLimit, PackageEnum.LimitDimension limitDimension,
+                                               AccountEnum.Identity... saleScope) {
+        VirtualPackageFacadeVO seatPackage = new VirtualPackageFacadeVO();
+        seatPackage.setId(id);
+        seatPackage.setPackageName("基础席位");
+        seatPackage.setPackageType(PackageEnum.Type.SEAT);
+        seatPackage.setPackagePrice(price);
+        seatPackage.setBaseQuota(baseQuota);
+        seatPackage.setGiftQuota(giftQuota);
+        seatPackage.setPurchaseLimit(purchaseLimit);
+        seatPackage.setLimitDimension(limitDimension);
+        seatPackage.setState(CommonEnum.YesOrNo.YES);
+        seatPackage.setSaleScope(List.of(saleScope));
+        return seatPackage;
+    }
+
+    /**
+     * 捕获套餐基础额度入账流水
+     *
+     * @return 流水数组
+     */
+    private AccountPurseAlterRecordReq[] captureAddRecords() {
+        ArgumentCaptor<AccountPurseAlterRecordReq[]> captor =
+                ArgumentCaptor.forClass(AccountPurseAlterRecordReq[].class);
+        verify(accountPurseDomain).addAmount(captor.capture());
+        return captor.getValue();
+    }
+
+    /**
+     * 捕获套餐赠送额度限时充值流水
+     *
+     * @return 流水数组
+     */
+    private AccountPurseAlterRecordReq[] captureAddWithTermRecords() {
+        ArgumentCaptor<AccountPurseAlterRecordReq[]> captor =
+                ArgumentCaptor.forClass(AccountPurseAlterRecordReq[].class);
+        verify(accountPurseDomain).addAmountWithTerm(captor.capture());
+        return captor.getValue();
     }
 
     /**

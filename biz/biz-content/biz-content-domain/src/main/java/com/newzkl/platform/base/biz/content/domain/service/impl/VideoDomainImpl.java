@@ -18,6 +18,7 @@ import com.newzkl.platform.base.biz.content.model.entity.VideoCategory;
 import com.newzkl.platform.base.biz.content.model.res.VideoCategoryRes;
 import com.newzkl.platform.base.biz.content.model.vo.VideoCategoryWeightVO;
 import cn.hutool.core.bean.BeanUtil;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.ddd.facade.AccountGroupVO;
@@ -192,7 +193,7 @@ public class VideoDomainImpl implements VideoDomain {
             query.setCategoryId(category.getId());
             query.setLimit(map.get(category.getId()).getWeight()); // 只查询需要的数量
             query.setRandom(true); // 随机获取
-            query.setIsVisible(1);
+            query.setIsVisible(CommonEnum.YesOrNo.YES);
             query.setOneself(false);
             List<VideoDTO> videoDTOS = videoRepository.getVideoList(query);
             allVideoDTOS.addAll(videoDTOS);
@@ -241,7 +242,7 @@ public class VideoDomainImpl implements VideoDomain {
 
         query.setIssuerIds(new ArrayList<>(followedIds));
         // 只查询可见视频(与旧实现一致)
-        query.setIsVisible(1);
+        query.setIsVisible(CommonEnum.YesOrNo.YES);
         // 复用 getVideoPage 的分页查询与分类名/发布人昵称头像填充
         Page<VideoRes> videoPage = getVideoPage(query);
 

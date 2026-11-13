@@ -18,6 +18,7 @@ public enum PackageErrorCode implements ErrorCode {
     PACKAGE_NAME_DUPLICATE(2502, "同类型套餐名称已存在"),
     PACKAGE_QUOTA_INVALID(2503, "基础额度与赠送额度之和必须大于0"),
     PACKAGE_PRICE_INVALID(2504, "划线原价不能低于套餐现价"),
+    PACKAGE_PURCHASE_LIMIT_EXCEEDED(2505, "已达到套餐限购数量"),
     PACKAGE_LIMIT_DIMENSION_REQUIRED(2506, "配置限购数量时必须指定限购维度"),
     PACKAGE_TYPE_IMMUTABLE(2507, "套餐类型与套餐编码创建后不可修改"),
     ;

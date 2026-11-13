@@ -5,6 +5,8 @@ import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.content.facade.VideoFacade;
+import com.newzkl.platform.base.biz.content.facade.model.GoodsVideoCreateRpcCommand;
 import com.newzkl.platform.base.biz.store.domain.adapt.api.*;
 import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreGoodsRepository;
 import com.newzkl.platform.base.biz.store.domain.storeGoods.StoreGoodsDomain;
@@ -69,6 +71,8 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     /** 商品销量提供方(反向扩展点): 未装配时跳过销量回填 */
     private final ObjectProvider<GoodsSalesProvider> goodsSalesProvider;
     private final AccountApi accountApi;
+    /** 视频跨域服务: 创建商品营销视频 */
+    private final VideoFacade videoFacade;
 
     /**
      * {@inheritDoc}
@@ -543,6 +547,33 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         if (CollUtil.isNotEmpty(changedRows)) {
             storeGoodsRepository.batchUpdateStoreGoods(changedRows);
         }
+
+        // 处理营销视频：批量更新中只要有一个请求带了 materialId，就创建商品视频
+        DistributionsUpdateReq reqWithMaterial = CollUtil.findOne(updateReqs,
+                it -> it.getMaterialId() != null);
+        if (reqWithMaterial != null) {
+            Long materialId = reqWithMaterial.getMaterialId();
+            Long videoCategoryId = reqWithMaterial.getVideoCategoryId();
+            Long spuId = resolveSpuId(spuRow);
+
+            try {
+                GoodsVideoCreateRpcCommand command = GoodsVideoCreateRpcCommand.builder()
+                        .accountId(req.getChannelId())
+                        .materialId(materialId)
+                        .goodsId(spuId)
+                        .videoCategoryId(videoCategoryId)
+                        .build();
+
+                videoFacade.createGoodsVideo(command);
+                log.info("商品视频创建成功: channelId={}, spuId={}, materialId={}",
+                        req.getChannelId(), spuId, materialId);
+            } catch (Exception e) {
+                log.error("商品视频创建失败: channelId={}, spuId={}, materialId={}, error={}",
+                        req.getChannelId(), spuId, materialId, e.getMessage(), e);
+                // 视频创建失败不影响上架流程，只记录日志
+            }
+        }
+
         // 状态联动(F3): 仅请求显式带 goodsState 且与父行原状态不同才通知, 纯改价不通知
         if (stateChanged && spuRow.getState() != goodsState) {
             notifyStateChange(PurseEnum.User.getByRole(SecurityUtils.getIdentity()), goodsState, req.getChannelId(), spuRow.getId(), resolveSpuId(spuRow));

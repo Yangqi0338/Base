@@ -26,6 +26,7 @@ import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.redis.RedisEnum;
+import com.newzkl.platform.base.common.core.redis.aspect.DistributedLock;
 import com.newzkl.platform.base.common.core.redis.utils.RedisUtil;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
 import com.newzkl.platform.base.common.ddd.facade.*;
@@ -178,7 +179,15 @@ public class CashPayServiceImpl implements CashPayService {
                 case GOODS_SEAT:
                     // 回调场景: 三方支付已完成, 只需增加商品位额度
                     GoodsSeatOrderInfo seatInfo = JSONUtil.toBean(tradeOrder.getOrderInfo(), GoodsSeatOrderInfo.class);
-                    if (seatInfo != null && seatInfo.getPurchaseNum() > 0) {
+                    if (seatInfo == null) {
+                        break;
+                    }
+                    if (seatInfo.getPackageId() != null && seatInfo.getPackageId() != 0L) {
+                        // 套餐购买按订单快照入账, 不依赖套餐目录; 已付款不再校验限购
+                        goodsSeatService.addSeatPackageQuota(accountId, tradeOrder.getIdentity(), seatInfo,
+                                tradeOrder.getTradeNo());
+                    } else if (seatInfo.getPurchaseNum() != null && seatInfo.getPurchaseNum() > 0) {
+                        // 自定义数量购买: 只加额度, 不扣采购金
                         goodsSeatService.channelPurchaseGoodsSeat(accountId, seatInfo.getPurchaseNum(),
                                 tradeOrder.getPayAmount(), tradeOrder.getPayType(), tradeOrder.getIdentity(),
                                 tradeOrder.getTradeNo());
@@ -432,6 +441,7 @@ public class CashPayServiceImpl implements CashPayService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @DistributedLock(key = "'goodsSeat:purchase:' + #req.supplierId")
     public PayBaseResult supplierPurchaseGoodsSeat(SupplierPurchaseGoodsSeatReq req) {
         OrderPayReq orderPayReq = goodsSeatService.supplierPurchaseGoodsSeat(req);
         if (orderPayReq == null) {
@@ -443,6 +453,7 @@ public class CashPayServiceImpl implements CashPayService {
     }
 
     @Override
+    @DistributedLock(key = "'goodsSeat:purchase:' + #req.channelId")
     public PayBaseResult channelPurchaseGoodsSeat(ChannelPurchaseGoodsSeatReq req) {
         OrderPayReq orderPayReq = goodsSeatService.channelPurchaseGoodsSeat(req);
         if (orderPayReq == null) {

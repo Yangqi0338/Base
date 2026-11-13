@@ -43,6 +43,11 @@ public class AccountPurseAlterRecordReq implements Serializable {
     private PurseEnum.AlterType alterType;
 
     /**
+     * 数值关联主键 (如套餐 ID)
+     */
+    private Long joinRecordId;
+
+    /**
      * 字符串关联键 (如支付单号 tradeNo), 与 joinRecordId 互补:
      * Payment 对外主键是字符串业务单号, 塞不进数值列, 故另立此键
      */

@@ -29,4 +29,24 @@ public class GoodsSeatOrderInfo implements Serializable {
      * 购买数量 (个)
      */
     private Integer purchaseNum;
+
+    /**
+     * 套餐 ID (0 或空表示自定义数量购买)
+     */
+    private Long packageId;
+
+    /**
+     * 套餐基础额度 (个)
+     */
+    private Long baseQuota;
+
+    /**
+     * 套餐赠送额度 (个)
+     */
+    private Long giftQuota;
+
+    /**
+     * 赠送额度有效期小时数 (null 表示永久有效)
+     */
+    private Integer validityHours;
 }
