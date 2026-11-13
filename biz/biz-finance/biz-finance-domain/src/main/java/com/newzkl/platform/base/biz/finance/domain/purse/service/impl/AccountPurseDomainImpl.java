@@ -214,7 +214,7 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
     }
 
     /**
-     * 非资金科目流水的出参口径: 商品位放大金额并回填席位数, 算力回填整型并清空金额
+     * 非资金科目流水的出参口径: 商品位放大金额并回填席位数, 算力/上链次数回填整型并清空金额
      *
      * <p>商品位在库中按 <b>1 席 = 1 分</b> 存储, 展示口径按 "<b>100 分 = 1 席</b>" (1.0 = 1 个):
      * amount 放大 100 倍 (1 席存 1 分 → 出参 100 分 = "1.00"), 同时 seatNum 保留原始个数;
@@ -222,6 +222,9 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
      *
      * <p>算力在库中按 <b>1 分槽位 = 1 个算力</b> 存储, 出参只下发整型 {@code computingNum}
      * 并清空 {@code amount}, 避免算力值被误读为人民币金额。</p>
+     *
+     * <p>上链次数在库中按 <b>1 分槽位 = 1 次</b> 存储, 出参只下发整型 {@code timesNum}
+     * 并清空 {@code amount}, 避免次数被误读为人民币金额。</p>
      *
      * <p>资金科目流水原样返回。</p>
      *
@@ -244,6 +247,10 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
             }
             case COMPUTING -> {
                 record.setComputingNum(Money.isNull(amount) ? 0L : amount.getCent());
+                record.setAmount(null);
+            }
+            case BLOCK_CHAIN -> {
+                record.setTimesNum(Money.isNull(amount) ? 0 : Math.toIntExact(amount.getCent()));
                 record.setAmount(null);
             }
             default -> {
