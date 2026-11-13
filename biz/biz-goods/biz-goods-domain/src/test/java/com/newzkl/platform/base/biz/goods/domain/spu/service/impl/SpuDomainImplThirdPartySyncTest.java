@@ -9,6 +9,7 @@ import com.newzkl.platform.base.biz.goods.domain.brand.repository.BrandRepositor
 import com.newzkl.platform.base.biz.goods.domain.spi.GoodsPalletSpi;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuCategoryRepository;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuRepository;
+import com.newzkl.platform.base.biz.goods.domain.spu.tag.GoodsTagResolver;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SkuDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.thirdparty.ThirdPartyGoodsSnapshotDTO;
@@ -70,7 +71,8 @@ class SpuDomainImplThirdPartySyncTest {
     @BeforeEach
     void setUp() {
         spuDomain = new SpuDomainImpl(spuRepository, spuCategoryRepository, brandRepository,
-                eventApi, distributionApi, accountBriefApi, materialVideoApi, dictApi, goodsPalletApiProvider);
+                eventApi, distributionApi, accountBriefApi, materialVideoApi, dictApi, goodsPalletApiProvider,
+                new GoodsTagResolver(List.of()));
     }
 
     @Test

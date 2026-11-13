@@ -16,6 +16,7 @@ import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.GoodsTagEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
+import com.newzkl.platform.base.common.ddd.model.vo.GoodsTagVO;
 import com.newzkl.platform.base.common.ddd.spi.GoodsSalesProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -27,6 +28,7 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.beans.factory.ObjectProvider;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -127,7 +129,14 @@ class StoreGoodsDomainImplTagTest {
         spu.setDeliverTimeType(deliverWithin48h
                 ? SpuEnum.DeliverTimeType.DAY_LESS_2
                 : SpuEnum.DeliverTimeType.DAY_LESS_3);
-        spu.setTagList(GoodsTagEnum.resolve(spu.getDeliverTimeType(), hasVideo ? 1 : 0));
+        List<GoodsTagVO> tags = new ArrayList<>();
+        if (hasVideo) {
+            tags.add(GoodsTagEnum.SHORT_VIDEO.toVO());
+        }
+        if (deliverWithin48h) {
+            tags.add(GoodsTagEnum.DELIVER_WITHIN_48H.toVO());
+        }
+        spu.setTagList(tags);
         return spu;
     }
 }

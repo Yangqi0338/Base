@@ -9,6 +9,9 @@ import com.newzkl.platform.base.biz.goods.domain.adapt.api.MaterialVideoApi;
 import com.newzkl.platform.base.biz.goods.domain.brand.repository.BrandRepository;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuCategoryRepository;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuRepository;
+import com.newzkl.platform.base.biz.goods.domain.spu.tag.GoodsTagResolver;
+import com.newzkl.platform.base.biz.goods.domain.spu.tag.rule.DeliverWithin48hTagRule;
+import com.newzkl.platform.base.biz.goods.domain.spu.tag.rule.ShortVideoTagRule;
 import com.newzkl.platform.base.biz.goods.model.goods.dto.spu.SpuDTO;
 import com.newzkl.platform.base.biz.goods.model.goods.query.SpuQuery;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuVO;
@@ -69,7 +72,8 @@ class SpuDomainImplTagTest {
     @BeforeEach
     void setUp() {
         spuDomain = new SpuDomainImpl(spuRepository, spuCategoryRepository, brandRepository,
-                eventApi, distributionApi, accountBriefApi, materialVideoApi, dictApi, null);
+                eventApi, distributionApi, accountBriefApi, materialVideoApi, dictApi, null,
+                new GoodsTagResolver(List.of(new DeliverWithin48hTagRule(), new ShortVideoTagRule())));
         when(materialVideoApi.spuIdsWithVideos(any())).thenReturn(List.of());
     }
 

@@ -8,6 +8,7 @@ import com.newzkl.platform.base.biz.goods.domain.adapt.api.MaterialVideoApi;
 import com.newzkl.platform.base.biz.goods.domain.brand.repository.BrandRepository;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuCategoryRepository;
 import com.newzkl.platform.base.biz.goods.domain.spu.repository.SpuRepository;
+import com.newzkl.platform.base.biz.goods.domain.spu.tag.GoodsTagResolver;
 import com.newzkl.platform.base.common.ddd.facade.SkuOrderMessageVO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -57,7 +58,8 @@ class SpuDomainImplSellNumTest {
     @BeforeEach
     void setUp() {
         spuDomain = new SpuDomainImpl(spuRepository, spuCategoryRepository, brandRepository, eventApi,
-                distributionApi, accountBriefApi, materialVideoApi, dictApi, null);
+                distributionApi, accountBriefApi, materialVideoApi, dictApi, null,
+                new GoodsTagResolver(List.of()));
     }
 
     @Test
