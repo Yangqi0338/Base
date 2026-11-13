@@ -88,6 +88,18 @@ public class LecturerCategoryController {
     }
 
     /**
+     * 删除讲师分类, 分类下存在讲师时拒绝
+     *
+     * @param id 分类主键
+     * @return 是否成功
+     */
+    @PostMapping("/delete/{id}")
+    @FuncPermission("删除讲师分类")
+    public PlatformResult<Boolean> delete(@PathVariable("id") Long id) {
+        return PlatformResult.success(lecturerDomain.deleteCategory(id));
+    }
+
+    /**
      * 按主键查讲师分类
      *
      * @param id 分类主键

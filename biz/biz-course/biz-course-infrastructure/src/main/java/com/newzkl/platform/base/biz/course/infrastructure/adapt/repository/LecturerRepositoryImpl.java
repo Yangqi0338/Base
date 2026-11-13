@@ -110,6 +110,14 @@ public class LecturerRepositoryImpl extends RepositorySupport implements Lecture
     }
 
     @Override
+    public long countByCategoryId(Long lecturerCategoryId) {
+        if (lecturerCategoryId == null) {
+            return 0;
+        }
+        return lecturerDAO.countByCategoryId(lecturerCategoryId);
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean addFollowCount(Long id, int delta) {
         return lecturerDAO.addFollowCount(id, delta) > 0;

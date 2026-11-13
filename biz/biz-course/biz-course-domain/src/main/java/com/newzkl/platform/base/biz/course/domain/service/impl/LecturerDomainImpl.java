@@ -80,6 +80,12 @@ public class LecturerDomainImpl implements LecturerDomain {
     public LecturerRes getById(Long id) {
         LecturerRes res = lecturerRepository.detail(id, AccountEnum.Identity.CHANNEL);
         ThrowsException.isNull(res, BaseErrorCode.NODATA, "讲师记录不存在");
+        // 与分页同口径回填当前登录用户关注状态, 未登录或未关注保持默认 false
+        Long userId = SecurityUtils.getAccountId();
+        List<Long> lecturerIds = userLecturerFollowRepository.listFollowedLecturerIds(userId, List.of(res.getId()));
+        if (lecturerIds.contains(res.getId())) {
+            res.setIsFollow(true);
+        }
         return res;
     }
 
@@ -182,13 +188,23 @@ public class LecturerDomainImpl implements LecturerDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean enableCategory(Long id) {
-        return updateEnabled(id, CommonEnum.YesOrNo.YES);
+        return updateCategoryEnabled(id, CommonEnum.YesOrNo.YES);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean disableCategory(Long id) {
-        return updateEnabled(id, CommonEnum.YesOrNo.NO);
+        return updateCategoryEnabled(id, CommonEnum.YesOrNo.NO);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean deleteCategory(Long id) {
+        LecturerCategoryRes exist = lecturerCategoryRepository.detail(id);
+        ThrowsException.isNull(exist, BaseErrorCode.NODATA, "讲师分类记录不存在");
+        ThrowsException.isTrue(lecturerRepository.countByCategoryId(id) > 0,
+                BaseErrorCode.OPERATE_FAIL, "分类下存在讲师, 不允许删除");
+        return lecturerCategoryRepository.delete(id);
     }
 
     @Override

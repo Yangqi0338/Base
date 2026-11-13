@@ -47,6 +47,17 @@ public interface LecturerDAO extends BaseMapper<LecturerDO> {
     }
 
     /**
+     * 统计引用指定分类的讲师数(不分身份口径, 删除分类前校验用)
+     *
+     * @param lecturerCategoryId 讲师分类主键
+     * @return 引用该分类的讲师数
+     */
+    default long countByCategoryId(Long lecturerCategoryId) {
+        return selectCount(new BaseLambdaQueryWrapper<LecturerDO>()
+                .notNullEq(LecturerDO::getLecturerCategoryId, lecturerCategoryId));
+    }
+
+    /**
      * 关注数增减
      *
      * <p>以 SQL 原子增减避免读改写竞态, 结果不小于 0。</p>

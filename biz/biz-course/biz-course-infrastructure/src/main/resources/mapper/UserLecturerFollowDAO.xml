@@ -16,6 +16,7 @@
         l.personal_intro AS personal_intro,
         l.cover_image_url AS cover_image_url,
         l.avatar_url AS avatar_url,
+        l.is_top AS is_top,
         l.lecturer_category_id AS category_id,
         l.lecturer_category_name AS category_name
         FROM user_lecturer_follow uf
