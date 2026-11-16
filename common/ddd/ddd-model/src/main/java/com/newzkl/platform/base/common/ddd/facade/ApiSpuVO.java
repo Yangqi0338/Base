@@ -1,10 +1,12 @@
 package com.newzkl.platform.base.common.ddd.facade;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.newzkl.platform.base.common.ddd.model.vo.DisplayTagVO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
+import com.newzkl.platform.base.common.ddd.model.vo.FreightTemplateInfo;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
@@ -165,7 +167,8 @@ public class ApiSpuVO implements Serializable {
     /**
      * 运费模板名称
      */
-    private String freightTemplateName;
+    @JsonUnwrapped(prefix = "freightTemplate")
+    private FreightTemplateInfo freightTemplateInfo;
     /**
      * 发货时效类型
      */

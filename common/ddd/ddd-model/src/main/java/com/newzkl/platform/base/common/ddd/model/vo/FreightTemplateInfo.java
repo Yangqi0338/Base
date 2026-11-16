@@ -1,9 +1,7 @@
-package com.newzkl.platform.base.biz.goods.model.goods.vo.spu;
+package com.newzkl.platform.base.common.ddd.model.vo;
 
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.ExpressEnum;
-import com.newzkl.platform.base.common.ddd.model.vo.FreePostConditionVO;
-import com.newzkl.platform.base.common.ddd.model.vo.RegionVO;
 import lombok.Data;
 
 import java.io.Serializable;
