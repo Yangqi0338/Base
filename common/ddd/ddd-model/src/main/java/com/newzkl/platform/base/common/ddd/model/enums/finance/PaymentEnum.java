@@ -78,7 +78,7 @@ public class PaymentEnum implements Serializable {
         /** 微信网页支付: PC 扫码下单, 与小程序 WX 区分 */
         WX_WEB(5, "微信网页支付"),
         /** 营销金: 供应商营销账户余额支付 */
-        MARKETING(6, "营销金"),
+        MARKETING(6, "运营账户"),
         ;
 
         @EnumValue
