@@ -176,12 +176,14 @@ public class AccountPurseRepositoryImpl extends RepositorySupport implements Acc
         int rows = accountPurseDAO.update(uw);
         if (purseExt != null) {
             // ext 只写科目行, 不能跟随计入总账户的 UPDATE 写到 TOTAL 行
-            LambdaUpdateWrapper<AccountPurseDO> extUpdate = new LambdaUpdateWrapper<>();
-            extUpdate.eq(AccountPurseDO::getAccountId, query.getAccountId())
+            // SET 走实体元数据, @JsonSerializable 的 typeHandler 自动生效; Wrapper 只当 WHERE, 不能再调 set
+            LambdaUpdateWrapper<AccountPurseDO> extCondition = new LambdaUpdateWrapper<>();
+            extCondition.eq(AccountPurseDO::getAccountId, query.getAccountId())
                     .eq(AccountPurseDO::getAccountType, query.getAccountType())
-                    .eq(AccountPurseDO::getPurseType, type)
-                    .set(AccountPurseDO::getExt, purseExt);
-            accountPurseDAO.update(extUpdate);
+                    .eq(AccountPurseDO::getPurseType, type);
+            AccountPurseDO extUpdate = new AccountPurseDO();
+            extUpdate.setExt(purseExt);
+            accountPurseDAO.update(extUpdate, extCondition);
         }
         return rows;
     }
@@ -259,12 +261,14 @@ public class AccountPurseRepositoryImpl extends RepositorySupport implements Acc
         int rows = accountPurseDAO.update(uw);
         if (rows > 0 && purseExt != null) {
             // ext 只写科目行, 不能跟随计入总账户的 UPDATE 写到 TOTAL 行
-            LambdaUpdateWrapper<AccountPurseDO> extUpdate = new LambdaUpdateWrapper<>();
-            extUpdate.eq(AccountPurseDO::getAccountId, query.getAccountId())
+            // SET 走实体元数据, @JsonSerializable 的 typeHandler 自动生效; Wrapper 只当 WHERE, 不能再调 set
+            LambdaUpdateWrapper<AccountPurseDO> extCondition = new LambdaUpdateWrapper<>();
+            extCondition.eq(AccountPurseDO::getAccountId, query.getAccountId())
                     .eq(AccountPurseDO::getAccountType, query.getAccountType())
-                    .eq(AccountPurseDO::getPurseType, type)
-                    .set(AccountPurseDO::getExt, purseExt);
-            accountPurseDAO.update(extUpdate);
+                    .eq(AccountPurseDO::getPurseType, type);
+            AccountPurseDO extUpdate = new AccountPurseDO();
+            extUpdate.setExt(purseExt);
+            accountPurseDAO.update(extUpdate, extCondition);
         }
         return rows;
     }
