@@ -46,7 +46,7 @@ public class BlockchainEnum {
         /**
          * 订单确认收货 (复用交易单状态变更事件, handler 按目标态过滤)
          */
-        ORDER_RECEIVE(5, "订单确认收货", "order:state", PurseEnum.User.SUPPLIER),
+        ORDER_RECEIVE(5, "订单确认收货", "order:state:record:msg", PurseEnum.User.SUPPLIER),
 
         /**
          * 结算打款完成
