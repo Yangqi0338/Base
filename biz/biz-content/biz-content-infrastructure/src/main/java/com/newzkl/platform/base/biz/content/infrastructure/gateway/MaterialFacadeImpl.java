@@ -71,4 +71,10 @@ public class MaterialFacadeImpl implements MaterialFacade {
     public List<String> registeredSourceBizNos(MaterialFileRpcQuery1 query) {
         return materialRepository.existsSourceBizNos(query.getAccountId(), query.getSourceBizNos());
     }
+
+    @Override
+    public void importAiSpuVideo(MaterialAiVideoImportRpcCommand command) {
+        materialDomain.importAiSpuVideo(command.getAccountId(), command.getSpuId(), command.getTaskNo(),
+                command.getUrl(), command.getDurationMs());
+    }
 }

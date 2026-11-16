@@ -10,7 +10,9 @@ import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiModelConfigApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiVideoProviderApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiVideoStorageApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiWalletApi;
+import com.newzkl.platform.base.biz.ai.domain.adapt.api.MaterialImportApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.PlatformFileApi;
+import com.newzkl.platform.base.biz.ai.domain.adapt.api.SpuOwnershipApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiTaskRepository;
 import com.newzkl.platform.base.biz.ai.domain.calllog.AiTaskCallLogContext;
 import com.newzkl.platform.base.biz.ai.domain.calllog.AiTaskCallLogDomain;
@@ -101,6 +103,12 @@ public class AiVideoDomain {
     private static final String MESSAGE_SUBMIT_FAILED = "视频生成提交失败，算力已退回";
 
     /**
+     * AI 视频固定时长(毫秒)
+     * @ext TODO 供应商当前固定返回 15 秒, 待其返回真实时长后改为解析结果
+     */
+    private static final int AI_VIDEO_DURATION_MS = 15_000;
+
+    /**
      * 输入摘要长度上限
      */
     private static final int SUMMARY_MAX_LENGTH = 200;
@@ -131,6 +139,8 @@ public class AiVideoDomain {
     private final AiTaskCallLogDomain callLogDomain;
     private final AiWalletApi walletApi;
     private final AiGenerateEventApi eventApi;
+    private final SpuOwnershipApi spuOwnershipApi;
+    private final MaterialImportApi materialImportApi;
 
     /**
      * 查视频生成钱包概览
@@ -195,6 +205,7 @@ public class AiVideoDomain {
         PreparedVideoCreate prepared;
         try {
             prepared = prepareCreate(req);
+            requireOwnedSpu(accountId, req.getSpuId());
         } catch (PlatformException e) {
             // 未触达供应商即被拦下: 落一条 0 成本 0 营收日志, 异常照常抛给调用方
             recordCreateRejected(accountId, req, e.getCode(), e.getMessage());
@@ -248,6 +259,18 @@ public class AiVideoDomain {
         eventApi.publish(new AiGenerateEvent(task.getBizType(), task.getTaskNo(), accountId, task.getModelId(),
                 task.getScene(), task.getQuantity(), LocalDateTime.now()));
         return submit(task, command, config);
+    }
+
+    /**
+     * 校验请求携带的商品归属
+     *
+     * @param accountId 当前账号
+     * @param spuId     商品主键, 可空
+     */
+    private void requireOwnedSpu(Long accountId, Long spuId) {
+        if (spuId != null) {
+            spuOwnershipApi.requireOwned(accountId, spuId);
+        }
     }
 
     /**
@@ -439,7 +462,59 @@ public class AiVideoDomain {
         task.setResultDetail(JSONUtil.toJsonStr(stored));
         task.setStatus(AiEnum.TaskStatus.SUCCESS);
         task.setFinishTime(LocalDateTime.now());
-        return settlement.update(task, expected);
+        boolean saved = settlement.update(task, expected);
+        if (saved) {
+            importFirstResultBestEffort(task, stored);
+        }
+        return saved;
+    }
+
+    /**
+     * 转存首条原片为商品短视频素材, 失败只记日志不影响任务
+     *
+     * @param task   已完成任务
+     * @param stored 已转存产物
+     */
+    private void importFirstResultBestEffort(AiTaskDTO task, List<AiVideoResultDTO> stored) {
+        Long spuId = spuIdOf(task);
+        if (spuId == null || stored.isEmpty()) {
+            return;
+        }
+        String url = stored.get(0).getVideoUrl();
+        if (StrUtil.isBlank(url)) {
+            return;
+        }
+        try {
+            AiVideoMaterialImportCommand command = new AiVideoMaterialImportCommand();
+            command.setAccountId(task.getAccountId());
+            command.setSpuId(spuId);
+            command.setTaskNo(task.getTaskNo());
+            command.setUrl(url);
+            command.setDurationMs(AI_VIDEO_DURATION_MS);
+            materialImportApi.importSpuVideo(command);
+        } catch (Exception e) {
+            log.error("AI视频转存素材库失败 taskNo={} spuId={} url={}, {}",
+                    task.getTaskNo(), spuId, url, e.getMessage());
+        }
+    }
+
+    /**
+     * 从请求快照解析关联商品
+     *
+     * @param task 任务
+     * @return 商品主键, 未携带或解析失败返回 null
+     */
+    private Long spuIdOf(AiTaskDTO task) {
+        if (StrUtil.isBlank(task.getRequestParams())) {
+            return null;
+        }
+        try {
+            AiVideoGenerateReq req = JSONUtil.toBean(task.getRequestParams(), AiVideoGenerateReq.class);
+            return req == null ? null : req.getSpuId();
+        } catch (Exception e) {
+            log.warn("视频任务请求快照解析失败 taskNo={}, {}", task.getTaskNo(), e.getMessage());
+            return null;
+        }
     }
 
     /**
