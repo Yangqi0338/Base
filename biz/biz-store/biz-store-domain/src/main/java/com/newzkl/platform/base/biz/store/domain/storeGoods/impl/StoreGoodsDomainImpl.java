@@ -1681,7 +1681,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
                 response.setParamAttributeList(TransferUtils.transfers(apiSpuVO.getParamAttributeList(), DistributionGoodsDetailRes.Attribute::new));
                 response.setDetail(apiSpuVO.getDetail());
                 response.setFreightTemplateId(apiSpuVO.getFreightTemplateId());
-                response.setFreightTemplateInfo(apiSpuVO.getFreightTemplateInfo());
+                response.setFreightTemplate(apiSpuVO.getFreightTemplate());
                 response.setDeliverTimeType(apiSpuVO.getDeliverTimeType());
                 response.setMaxDeliverDay(apiSpuVO.getMaxDeliverDay());
                 response.setImg(apiSpuVO.getImg());

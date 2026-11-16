@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.store.model.res;
 
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.newzkl.platform.base.common.ddd.model.vo.DisplayTagVO;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
@@ -118,11 +119,6 @@ public class DistributionGoodsDetailRes extends BaseRes {
     private Long channelId;
 
     /**
-     * 创建时间
-     */
-    private LocalDateTime createTime;
-
-    /**
      * 供货价
      */
     private Money unitPrice;
@@ -196,7 +192,8 @@ public class DistributionGoodsDetailRes extends BaseRes {
     /**
      * 运费模板名称
      */
-    private FreightTemplateInfo freightTemplateInfo;
+    @JsonUnwrapped
+    private FreightTemplateInfo freightTemplate;
     /**
      * 发货时效类型 0 三日内 1 大于三日 (查询)
      */

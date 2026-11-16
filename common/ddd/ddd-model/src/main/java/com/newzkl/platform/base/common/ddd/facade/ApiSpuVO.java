@@ -168,7 +168,7 @@ public class ApiSpuVO implements Serializable {
      * 运费模板名称
      */
     @JsonUnwrapped(prefix = "freightTemplate")
-    private FreightTemplateInfo freightTemplateInfo;
+    private FreightTemplateInfo freightTemplate;
     /**
      * 发货时效类型
      */

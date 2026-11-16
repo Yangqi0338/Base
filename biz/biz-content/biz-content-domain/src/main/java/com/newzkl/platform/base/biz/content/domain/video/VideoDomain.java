@@ -85,12 +85,17 @@ public class VideoDomain {
     /**
      * 下架商品营销视频
      *
+     * <p>视频已不存在时视为已下架, 保证重复下架与失效引用清理的幂等性</p>
+     *
      * @param videoId 视频ID
      */
     @Transactional(rollbackFor = Exception.class)
     public void offlineGoodsVideo(Long videoId) {
         VideoDTO video = videoRepository.getById(videoId);
-        ThrowsException.isTrue(video == null, BaseErrorCode.NODATA, "视频不存在");
+        if (video == null) {
+            log.info("商品视频已不存在, 跳过下架: videoId={}", videoId);
+            return;
+        }
 
         videoRepository.deleteById(videoId);
         log.info("下架商品视频成功: videoId={}, goodsId={}", videoId, video.getGoodsId());
