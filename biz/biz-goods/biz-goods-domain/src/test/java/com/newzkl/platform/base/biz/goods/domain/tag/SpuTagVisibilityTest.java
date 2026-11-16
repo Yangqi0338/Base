@@ -17,7 +17,7 @@ class SpuTagVisibilityTest {
         List<SpuTagDTO> tags = List.of(tag(SpuTagDefinition.HIGH_MARGIN), tag(SpuTagDefinition.NEW_PRODUCT));
         for (Identity identity : Identity.values()) {
             List<String> expected = switch (identity) {
-                case PLATFORM, EMP, CHANNEL, MMT_CHANNEL -> List.of("HIGH_MARGIN", "NEW_PRODUCT");
+                case CHANNEL, MMT_CHANNEL -> List.of("HIGH_MARGIN", "NEW_PRODUCT");
                 default -> List.of("NEW_PRODUCT");
             };
             assertEquals(expected, policy.current(tags, identity, now).stream().map(DisplayTagVO::code).toList());
