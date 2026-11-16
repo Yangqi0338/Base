@@ -46,6 +46,11 @@ public class AiChatController {
 
     private static final String FALLBACK_ERROR = "回答生成失败，请稍后重试";
 
+    /**
+     * 经营助手 SSE 超时（毫秒）：覆盖联网检索、思考与长报告生成
+     */
+    private static final long BI_SSE_TIMEOUT_MS = 600_000L;
+
     private final AgentChatService agentChatService;
     private final AiSessionDomain sessionDomain;
 
@@ -125,7 +130,9 @@ public class AiChatController {
      * SSE 接线：解析会话并下发首帧，再订阅对话用例的增量流，转发为 delta/markdown/products/done 事件
      */
     private AiSseEmitter doStream(AiEnum.AgentType type, AiChatReq req) {
-        AiSseEmitter sse = new AiSseEmitter();
+        AiSseEmitter sse = type == AiEnum.AgentType.BI_ASSISTANT
+                ? new AiSseEmitter(BI_SSE_TIMEOUT_MS)
+                : new AiSseEmitter();
 
         Long accountId = SecurityUtils.getAccountId();
         AccountEnum.Identity identity = SecurityUtils.getIdentity();
