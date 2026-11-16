@@ -15,16 +15,17 @@ class GoodsTagFacadeContractTest {
     private final DeliveryTimeTagDomain deliveryDomain = mock(DeliveryTimeTagDomain.class);
     private final ShortVideoTagDomain shortVideoDomain = mock(ShortVideoTagDomain.class);
     private final FreeShippingTagDomain freeShippingDomain = mock(FreeShippingTagDomain.class);
+    private final HighMarginTagDomain highMarginDomain = mock(HighMarginTagDomain.class);
     private final GoodsTagProvider provider = new GoodsTagProvider(
-            domain, deliveryDomain, shortVideoDomain, freeShippingDomain, new SpuTagPolicy());
+            domain, deliveryDomain, shortVideoDomain, freeShippingDomain, highMarginDomain, new SpuTagPolicy());
 
     @Test
     void groupsDeduplicatedProductsAndFiltersAtThePublicReadBoundary() {
-        SpuTagDTO tag = tag(1L, SpuTagDefinition.HIGH_MARGIN);
-        when(domain.list(List.of(1L))).thenReturn(List.of(tag));
+        when(domain.list(List.of(1L))).thenReturn(List.of());
         when(deliveryDomain.derive(any())).thenReturn(List.of());
         when(shortVideoDomain.derive(any())).thenReturn(List.of());
         when(freeShippingDomain.derive(any())).thenReturn(List.of());
+        when(highMarginDomain.derive(List.of(1L))).thenReturn(List.of(tag(1L, SpuTagDefinition.HIGH_MARGIN)));
         GoodsTagsRpcQuery query = new GoodsTagsRpcQuery();
         query.setSpuIds(List.of(1L, 1L));
         query.setIdentityCode(1000L);
@@ -103,6 +104,20 @@ class GoodsTagFacadeContractTest {
         query.setIdentityCode(1000L);
         assertEquals(List.of(new DisplayTagVO("DELIVERY_TIME", 5)),
                 provider.current(query).getFirst().tags());
+    }
+
+    @Test
+    void persistedHighMarginRowsAreIgnoredBecauseTheCodeIsDerived() {
+        SpuTagDTO stale = tag(1L, SpuTagDefinition.HIGH_MARGIN);
+        when(domain.list(List.of(1L))).thenReturn(List.of(stale));
+        when(deliveryDomain.derive(any())).thenReturn(List.of());
+        when(shortVideoDomain.derive(any())).thenReturn(List.of());
+        when(freeShippingDomain.derive(any())).thenReturn(List.of());
+        when(highMarginDomain.derive(List.of(1L))).thenReturn(List.of());
+        GoodsTagsRpcQuery query = new GoodsTagsRpcQuery();
+        query.setSpuIds(List.of(1L));
+        query.setIdentityCode(1002L);
+        assertTrue(provider.current(query).getFirst().tags().isEmpty());
     }
 
     @Test

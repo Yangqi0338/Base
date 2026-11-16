@@ -19,7 +19,7 @@ public enum SpuTagDefinition implements IEnum<String> {
     /** 热卖 */
     HOT_SALE(true, false, false),
     /** 高毛利 */
-    HIGH_MARGIN(true, true, false),
+    HIGH_MARGIN(true, true, true),
     /** 增长快 */
     FAST_GROWTH(false, false, false),
     /** 知链·e存证 */
