@@ -13,29 +13,29 @@ import java.util.Set;
 @Getter
 public enum SpuTagDefinition implements IEnum<String> {
     /** 平台推荐 */
-    PLATFORM_RECOMMEND(false, false, false),
+    PLATFORM_RECOMMEND(false, false),
     /** 新品 */
-    NEW_PRODUCT(true, false, false),
+    NEW_PRODUCT(true, false),
     /** 热卖 */
-    HOT_SALE(true, false, false),
-    /** 高毛利 */
-    HIGH_MARGIN(true, true, false),
+    HOT_SALE(true, false),
+    /** 高毛利, 仅渠道商与脉脉通渠道商可见 */
+    HIGH_MARGIN(true, Set.of(Identity.CHANNEL, Identity.MMT_CHANNEL), true),
     /** 增长快 */
-    FAST_GROWTH(false, false, false),
+    FAST_GROWTH(false, false),
     /** 知链·e存证 */
-    CHAIN_EVIDENCE(true, false, false),
+    CHAIN_EVIDENCE(true, false),
     /** 短视频 */
-    SHORT_VIDEO(true, false, true),
+    SHORT_VIDEO(true, true),
     /** 低售后率 */
-    LOW_AFTER_SALES(true, false, false),
+    LOW_AFTER_SALES(true, false),
     /** 七天无理由 */
-    SEVEN_DAY_RETURN(false, false, false),
+    SEVEN_DAY_RETURN(false, false),
     /** 发货时效 */
-    DELIVERY_TIME(true, false, true),
+    DELIVERY_TIME(true, true),
     /** 包邮 */
-    FREE_SHIPPING(true, false, true),
+    FREE_SHIPPING(true, true),
     /** 供货稳定 */
-    STABLE_SUPPLY(true, false, false);
+    STABLE_SUPPLY(true, false);
 
     /**
      * 稳定标签编码
@@ -59,13 +59,15 @@ public enum SpuTagDefinition implements IEnum<String> {
      */
     private final Set<Identity> visibleIdentities;
 
-    SpuTagDefinition(boolean enabled, boolean sensitive, boolean derived) {
+    SpuTagDefinition(boolean enabled, boolean derived) {
+        this(enabled, Set.of(Identity.values()), derived);
+    }
+
+    SpuTagDefinition(boolean enabled, Set<Identity> visibleIdentities, boolean derived) {
         this.code = name();
         this.enabled = enabled;
         this.derived = derived;
-        this.visibleIdentities = sensitive
-                ? Set.of(Identity.PLATFORM, Identity.EMP, Identity.CHANNEL, Identity.MMT_CHANNEL)
-                : Set.of(Identity.values());
+        this.visibleIdentities = visibleIdentities;
     }
 
     /**

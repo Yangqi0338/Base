@@ -1,6 +1,6 @@
 # 订单标签事实与响应投影
 
-所有正式创建复用 OrderDomainImpl.orderAggCreate，在订单和 SKU 写入前由 OrderTagDomain 经本域 GoodsTagApi.capture 按原始 SPU 去重采集全部有效标签（含 `DELIVERY_TIME`/`SHORT_VIDEO`/`FREE_SHIPPING` 读时派生标签），保存在 OrderSpuInfo JSON。`FREE_SHIPPING` 在采集时按 SPU 的 `freightTemplateId` 批量查询运费模板、`freePost=YES` 命中，模板查询失败只丢该编码。OrderDomainImpl.orderAggSave 是既有订单的更新保存入口，只落库、不重新采集，支付或改价路径不会覆盖历史快照。快照只保存 `code` 和发货标签的可选 `deliveryDays`，不再单独保存参数映射。会员预览缓存不作为正式成交事实。重复订单沿用原唯一键失败路径，不覆盖已保存快照。历史快照的 `OrderSpuInfo.id` 为空或非数字时跳过标签查询与投影，不中断订单交易和响应。
+所有正式创建复用 OrderDomainImpl.orderAggCreate，在订单和 SKU 写入前由 OrderTagDomain 经本域 GoodsTagApi.capture 按原始 SPU 去重采集全部有效标签（含 `DELIVERY_TIME`/`SHORT_VIDEO`/`FREE_SHIPPING`/`HIGH_MARGIN` 读时派生标签），保存在 OrderSpuInfo JSON。`FREE_SHIPPING` 在采集时按 SPU 的 `freightTemplateId` 批量查询运费模板、`freePost=YES` 命中，模板查询失败只丢该编码；`HIGH_MARGIN` 在采集时按 SKU 建议零售价与采购价判定，毛利率 ≥ 30% 且毛利额 > 20 元、任一 SKU 达标即命中。OrderDomainImpl.orderAggSave 是既有订单的更新保存入口，只落库、不重新采集，支付或改价路径不会覆盖历史快照。快照只保存 `code` 和发货标签的可选 `deliveryDays`，不再单独保存参数映射。会员预览缓存不作为正式成交事实。重复订单沿用原唯一键失败路径，不覆盖已保存快照。历史快照的 `OrderSpuInfo.id` 为空或非数字时跳过标签查询与投影，不中断订单交易和响应。
 
 成功无命中保存空集合；标签采集异常记录日志并允许交易继续。订单/SKU 写入异常继续抛出并走本地事务。旧 JSON 缺字段兼容且不补当前标签。
 

@@ -4,9 +4,9 @@
 
 `DisplayTagVO` 只包含 `code` 和可选的 `deliveryDays`。`code` 为稳定编码；`deliveryDays` 只出现在 `DELIVERY_TIME`，其余标签为空。发货天数映射：`DAY_LESS_1`→1、`DAY_LESS_2`→2、`DAY_LESS_3`→3、`DAY_LESS_7`→7、`DAY_MORE_7` 且 `maxDeliverDay > 7`→该天数，否则为空（表示大于七天但未配置具体上限）。
 
-`DELIVERY_TIME` 由 `DeliveryTimeTagDomain` 按 SPU 发货配置在读取时派生；`SHORT_VIDEO` 由 `ShortVideoTagDomain` 经 `MaterialVideoApi.spuIdsWithVideos` 判断内容域 `SPU_VIDEO` 关联派生；`FREE_SHIPPING` 由 `FreeShippingTagDomain` 按 SPU 的 `freightTemplateId` 去重批量调用 `FreightTemplateApi`（`@RpcReference` → `FreightTemplateFacade.listByIds`）派生，模板 `freePost=YES` 命中，未配置模板、模板不存在或非包邮不命中。三者不写 `spu_tag`，`spu_tag` 只保存需要外部计算或人工维护的持久化标签；`GoodsTagProvider` 合并持久化标签与派生标签，派生结果覆盖同编码持久化行。商品列表/详情已有 `uploadVideoFlag` 时复用该标记，不重复查询内容域；其他入口单次批量查询。短视频或运费模板查询失败只丢对应编码并记录日志，其他标签正常返回。
+`DELIVERY_TIME` 由 `DeliveryTimeTagDomain` 按 SPU 发货配置在读取时派生；`SHORT_VIDEO` 由 `ShortVideoTagDomain` 经 `MaterialVideoApi.spuIdsWithVideos` 判断内容域 `SPU_VIDEO` 关联派生；`FREE_SHIPPING` 由 `FreeShippingTagDomain` 按 SPU 的 `freightTemplateId` 去重批量调用 `FreightTemplateApi`（`@RpcReference` → `FreightTemplateFacade.listByIds`）派生，模板 `freePost=YES` 命中，未配置模板、模板不存在或非包邮不命中；`HIGH_MARGIN` 由 `HighMarginTagDomain` 按 spuIds 一次批量读取 SKU，用建议零售价 `unitPrice` 与采购价 `supplyPrice` 配对计算：预计毛利额 = 建议零售价 − 采购价，预计毛利率 = 毛利额 ÷ 建议零售价；任一 SKU 同时满足毛利率 ≥ 30% 且毛利额 > 20 元即命中，价格缺失、为零或为负的 SKU 不参与判定。四者不写 `spu_tag`，`spu_tag` 只保存需要外部计算或人工维护的持久化标签；`GoodsTagProvider` 合并持久化标签与派生标签，派生结果覆盖同编码持久化行。商品列表/详情已有 `uploadVideoFlag` 时复用该标记，不重复查询内容域；其他入口单次批量查询。短视频或运费模板查询失败只丢对应编码并记录日志，其他标签正常返回。
 
-`SpuTagDefinition` 统一定义启停、身份名单和派生标记，不新增字典表或权限表。身份过滤不区分选品/铺货/订单场景：高毛利仅 PLATFORM(1)/EMP(2)/CHANNEL(1002)/MMT_CHANNEL(1004) 可见；其余启用标签对全部已识别身份可见；游客/未知身份为空。USER 客户端仍收敛为 MEMBER。
+`SpuTagDefinition` 统一定义启停、身份名单和派生标记，不新增字典表或权限表。身份过滤不区分选品/铺货/订单场景：高毛利仅 CHANNEL(1002)/MMT_CHANNEL(1004) 可见，平台管理员、平台员工、会员、供应商、服务商和游客均不可见；其余启用标签对全部已识别身份可见；游客/未知身份为空。USER 客户端仍收敛为 MEMBER。
 
 `SpuTagPolicy` 按开始包含、结束不包含过滤持久化标签有效期，按 `code` 稳定输出（仅确定性，不代表展示优先级），身份过滤后不截断。`spu_tag` 以 `(spu_id, tag_code)` 唯一，命中幂等写入，不命中物理移除；派生标签不可持久化。
 

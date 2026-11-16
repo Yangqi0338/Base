@@ -48,6 +48,7 @@ class SpuTagDomainTest {
         when(goods.detail(10001L)).thenReturn(new SpuDTO());
         assertThrows(BusinessException.class, () -> domain.maintain(tag(SpuTagDefinition.DELIVERY_TIME), true));
         assertThrows(BusinessException.class, () -> domain.maintain(tag(SpuTagDefinition.SHORT_VIDEO), true));
+        assertThrows(BusinessException.class, () -> domain.maintain(tag(SpuTagDefinition.HIGH_MARGIN), true));
         SpuTagDTO withDays = tag(SpuTagDefinition.NEW_PRODUCT);
         withDays.setDeliveryDays(3);
         assertThrows(BusinessException.class, () -> domain.maintain(withDays, true));
