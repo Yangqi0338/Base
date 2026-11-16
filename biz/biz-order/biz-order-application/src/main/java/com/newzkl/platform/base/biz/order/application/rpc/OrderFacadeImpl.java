@@ -143,8 +143,11 @@ public class OrderFacadeImpl implements OrderFacade {
         if (order.getSpuInfoList() == null) {
             return List.of();
         }
-        return order.getSpuInfoList().stream().map(info ->
-                new SpuTagsVO(Long.valueOf(info.getId()), info.getTags()))
+        return order.getSpuInfoList().stream().map(info -> {
+                    Long spuId = info == null ? null : info.numericId();
+                    return spuId == null ? null : new SpuTagsVO(spuId, info.getTags());
+                })
+                .filter(Objects::nonNull)
                 .distinct().toList();
     }
 

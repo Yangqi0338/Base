@@ -89,8 +89,18 @@ public class OrderDomainImpl implements OrderDomain {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void orderAggSave(OrderRes orderRes) {
+    public void orderAggCreate(OrderRes orderRes) {
         orderTagDomain.capture(orderRes);
+        saveOrderAgg(orderRes);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void orderAggSave(OrderRes orderRes) {
+        saveOrderAgg(orderRes);
+    }
+
+    private void saveOrderAgg(OrderRes orderRes) {
         try {
             orderRepository.orderSave(TransferUtils.transfer(orderRes,OrderDTO.class));
             orderRepository.skuOrderSave(TransferUtils.transfers(orderRes.getSkuOrderList(), SkuOrderDTO.class));
