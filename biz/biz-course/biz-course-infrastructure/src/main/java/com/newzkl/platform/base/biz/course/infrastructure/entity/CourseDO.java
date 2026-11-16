@@ -93,6 +93,16 @@ public class CourseDO extends BaseDO {
     private Integer sortValue;
 
     /**
+     * 热度指数
+     *
+     * <p>运营展示指数, 不代表真实浏览量或学习人数, 仅平台学习内容使用</p>
+     *
+     * @ext 0 为未初始化哨兵, 存量课程保持 0 不参与自增; 上架时随机初始化 120~400,
+     * 前 7 天每日自增 50~200, 第 8~30 天每日自增 10~100, 满 30 天永久停止
+     */
+    private Long hotValue;
+
+    /**
      * 原价
      */
     private Money originalPrice;

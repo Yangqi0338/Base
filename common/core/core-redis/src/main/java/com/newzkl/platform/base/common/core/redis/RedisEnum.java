@@ -159,6 +159,10 @@ public class RedisEnum {
         BI_ADMIN_AI_OVERVIEW(ModuleEnum.COMMON, "bi:admin:ai:overview", "AI 智能中心概览缓存"),
         /** AI 智能中心今日调用次数缓存 */
         BI_ADMIN_AI_TODAY_CALL_COUNT(ModuleEnum.COMMON, "bi:admin:ai:today:call-count", "AI 智能中心今日调用次数缓存"),
+        /** 学习中心今日访问概况缓存 */
+        BI_ADMIN_LEARNING_OVERVIEW(ModuleEnum.COMMON, "bi:admin:learning:overview", "学习中心今日访问概况缓存"),
+        /** 学习内容访问趋势缓存(s1=起始日, s2=结束日) */
+        BI_ADMIN_LEARNING_TREND(ModuleEnum.COMMON, "bi:admin:learning:trend:%s:%s", "学习内容访问趋势缓存(按区间)"),
         /** 供应商首页概览缓存(%s=账号ID) */
         BI_SUPPLIER_OVERVIEW(ModuleEnum.COMMON, "bi:supplier:overview:%s", "供应商首页概览缓存(按账号)"),
         /** 供应商待办总览缓存(%s=账号ID) */

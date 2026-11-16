@@ -91,6 +91,14 @@ public interface MQ {
         String COURSE_CHAPTER_WATCH_RECORD_EVENT = "course:chapter:watch:record";
         String COURSE_CHAPTER_WATCH_RECORD_MESSAGE = "course-chapter-watch-record-message";
         /**
+         * 学习内容访问(登录用户学习内容详情访问埋点事件, 负载: 内容主键 + 访问人账号 + 访问时间)
+         */
+        String LEARNING_CONTENT_VISIT_EVENT = "learning:content:visit:event";
+        /**
+         * 学习内容访问 BI 消费组(同 tag 唯一 BI 消费组)
+         */
+        String LEARNING_CONTENT_VISIT_EVENT_BI_MESSAGE = "learning-content-visit-event-bi-message";
+        /**
          * 退款操作记录
          */
         String REFUND_OPERATION_RECORD_EVENT = "refund:operation:record:msg";
