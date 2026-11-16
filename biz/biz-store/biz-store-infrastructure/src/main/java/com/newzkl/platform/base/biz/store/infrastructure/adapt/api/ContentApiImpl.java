@@ -19,6 +19,7 @@ public class ContentApiImpl implements ContentApi {
 
     @Override
     public Long createGoodsVideo(Long accountId, Long materialId, Long goodsId, Long videoCategoryId) {
+        if (materialId == null || goodsId == null) return null;
         GoodsVideoCreateRpcCommand command = GoodsVideoCreateRpcCommand.builder()
                 .accountId(accountId)
                 .materialId(materialId)
