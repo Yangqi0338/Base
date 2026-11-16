@@ -1,6 +1,6 @@
 package com.newzkl.platform.base.biz.goods.domain.adapt.api;
 
-import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.FreightTemplateInfo;
+import com.newzkl.platform.base.common.ddd.model.vo.FreightTemplateInfo;
 
 import java.util.Collection;
 import java.util.Map;

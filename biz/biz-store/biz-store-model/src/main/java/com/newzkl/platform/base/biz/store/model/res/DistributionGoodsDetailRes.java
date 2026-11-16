@@ -7,6 +7,7 @@ import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
+import com.newzkl.platform.base.common.ddd.model.vo.FreightTemplateInfo;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -195,7 +196,7 @@ public class DistributionGoodsDetailRes extends BaseRes {
     /**
      * 运费模板名称
      */
-    private String freightTemplateName;
+    private FreightTemplateInfo freightTemplateInfo;
     /**
      * 发货时效类型 0 三日内 1 大于三日 (查询)
      */

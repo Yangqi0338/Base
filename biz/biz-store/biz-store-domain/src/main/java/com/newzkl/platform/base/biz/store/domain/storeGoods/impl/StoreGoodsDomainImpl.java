@@ -37,6 +37,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.goods.PalletGoodsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
 import com.newzkl.platform.base.common.ddd.model.vo.AccountInfo;
+import com.newzkl.platform.base.common.ddd.model.vo.FreightTemplateInfo;
 import com.newzkl.platform.base.common.ddd.spi.GoodsSalesProvider;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -1680,7 +1681,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
                 response.setParamAttributeList(TransferUtils.transfers(apiSpuVO.getParamAttributeList(), DistributionGoodsDetailRes.Attribute::new));
                 response.setDetail(apiSpuVO.getDetail());
                 response.setFreightTemplateId(apiSpuVO.getFreightTemplateId());
-                response.setFreightTemplateName(apiSpuVO.getFreightTemplateName());
+                response.setFreightTemplateInfo(apiSpuVO.getFreightTemplateInfo());
                 response.setDeliverTimeType(apiSpuVO.getDeliverTimeType());
                 response.setMaxDeliverDay(apiSpuVO.getMaxDeliverDay());
                 response.setImg(apiSpuVO.getImg());

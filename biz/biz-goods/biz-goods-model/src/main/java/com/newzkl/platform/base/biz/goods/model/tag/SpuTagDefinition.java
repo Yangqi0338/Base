@@ -33,15 +33,30 @@ public enum SpuTagDefinition implements IEnum<String> {
     /** 发货时效 */
     DELIVERY_TIME(true, false, true),
     /** 包邮 */
-    FREE_SHIPPING(true, false, false),
+    FREE_SHIPPING(true, false, true),
     /** 供货稳定 */
     STABLE_SUPPLY(true, false, false);
 
+    /**
+     * 稳定标签编码
+     */
     @EnumValue
     @JsonValue
     private final String code;
+
+    /**
+     * 是否启用展示
+     */
     private final boolean enabled;
+
+    /**
+     * 是否读时派生
+     */
     private final boolean derived;
+
+    /**
+     * 可见身份名单
+     */
     private final Set<Identity> visibleIdentities;
 
     SpuTagDefinition(boolean enabled, boolean sensitive, boolean derived) {

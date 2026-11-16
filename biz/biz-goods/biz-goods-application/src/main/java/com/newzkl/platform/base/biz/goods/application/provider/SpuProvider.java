@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.goods.application.provider;
 
 import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.goods.domain.adapt.api.FreightTemplateApi;
 import com.newzkl.platform.base.biz.goods.domain.spu.service.SpuDomain;
 import com.newzkl.platform.base.biz.goods.facade.ISpuFacade;
 import com.newzkl.platform.base.biz.goods.facade.model.*;
@@ -13,12 +14,15 @@ import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.*;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
+import com.newzkl.platform.base.common.ddd.model.vo.FreightTemplateInfo;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 商品 facade 的本域实现
@@ -29,10 +33,11 @@ import java.util.List;
  */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class SpuProvider implements ISpuFacade {
 
-    @Autowired
-    private SpuDomain spuDomain;
+    private final SpuDomain spuDomain;
+    private final FreightTemplateApi freightTemplateApi;
 
     @Override
     public List<ApiSkuVO> skuVOList(SkuQuery skuQuery) {
@@ -48,6 +53,13 @@ public class SpuProvider implements ISpuFacade {
         SpuQuery spuQuery = new SpuQuery();
         spuQuery.setId(id);
         SpuVO spuVO = spuDomain.voByQuery(spuQuery);
+
+        Long freightTemplateId = spuVO.getFreightTemplateId();
+        if (freightTemplateId != null) {
+            Map<Long, FreightTemplateInfo> templateMap = freightTemplateApi.mapByIds(List.of(freightTemplateId));
+            spuVO.setFreightTemplate(templateMap.get(freightTemplateId));
+        }
+
         return TransferUtils.transfer(spuVO, this::spuVO2SpuApiVO);
     }
 

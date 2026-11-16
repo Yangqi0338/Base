@@ -29,7 +29,7 @@ class SpuTagVisibilityTest {
     void effectiveBoundaryIsInclusiveAndExpiryExclusiveWithoutLimitingResults() {
         SpuTagDTO future = tag(SpuTagDefinition.SHORT_VIDEO);
         future.setEffectiveTime(now.plusSeconds(1));
-        SpuTagDTO expired = tag(SpuTagDefinition.FREE_SHIPPING);
+        SpuTagDTO expired = tag(SpuTagDefinition.CHAIN_EVIDENCE);
         expired.setExpireTime(now);
         SpuTagDTO starts = tag(SpuTagDefinition.NEW_PRODUCT);
         starts.setEffectiveTime(now);
