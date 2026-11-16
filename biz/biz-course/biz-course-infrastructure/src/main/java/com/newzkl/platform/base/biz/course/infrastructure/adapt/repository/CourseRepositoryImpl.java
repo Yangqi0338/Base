@@ -26,6 +26,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
@@ -314,6 +315,49 @@ public class CourseRepositoryImpl extends RepositorySupport implements CourseRep
         query.setIdList(idList);
         query.setIdentity(AccountEnum.Identity.PLATFORM);
         return TransferUtils.transfers(courseDAO.selectList(courseDAO.getLw(query)), this::toLearningContentRes);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void updateEnabledWithInitHeat(Long id, CommonEnum.YesOrNo isEnabled, long initHeatValue) {
+        if (id == null) {
+            return;
+        }
+        CourseDO courseDO = new CourseDO();
+        courseDO.setId(id);
+        courseDO.setIsEnabled(isEnabled);
+        if (initHeatValue > 0) {
+            courseDO.setHotValue(initHeatValue);
+        }
+        courseDAO.updateById(courseDO);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void incrHeat(Long id, long heatIncr) {
+        if (id == null || heatIncr <= 0) {
+            // 原 eq(主键, null) 恒不命中, 保持 0 行更新返回 false
+            return;
+        }
+        CourseQuery query = new CourseQuery();
+        query.setId(id);
+        courseDAO.update(null, courseDAO.getLw(query).toUpdate()
+                .setIncrBy(CourseDO::getHotValue, heatIncr));
+    }
+
+    @Override
+    public List<LearningContentRes> listHeatIncrementCandidates(LocalDate statDate) {
+        if (statDate == null) {
+            return Collections.emptyList();
+        }
+        // 自增窗口第 1~30 天: 发布日落在 [统计日-29, 统计日], hot_value>0 过滤存量哨兵
+        BaseLambdaQueryWrapper<CourseDO> wrapper = new BaseLambdaQueryWrapper<CourseDO>()
+                .notNullEq(CourseDO::getIdentity, AccountEnum.Identity.PLATFORM)
+                .notNullEq(CourseDO::getIsEnabled, CommonEnum.YesOrNo.YES);
+        wrapper.gt(CourseDO::getHotValue, 0L);
+        wrapper.ge(CourseDO::getPublishTime, statDate.minusDays(29).atStartOfDay());
+        wrapper.lt(CourseDO::getPublishTime, statDate.plusDays(1).atStartOfDay());
+        return TransferUtils.transfers(courseDAO.selectList(wrapper), this::toLearningContentRes);
     }
 
     /**

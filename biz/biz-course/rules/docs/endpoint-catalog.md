@@ -9,3 +9,5 @@
 | HTTP | LearningContentController | GET /learning/content/recent?limit= | limit(可选) | 登录态(userId 服务端取) | LearningContentDomain#recentLearning -> CourseChapterWatchRecordRepository + CourseRepository | 2026-11-12(源码确认) |
 
 禁止使用猜测路径；新增入口后同步 SKILL.md 的端点表。
+| MQ | CourseContentVisitConsumer | tag course:content:visit:event / group course-content-visit-message | CourseContentVisitEvent(courseId/accountId/visitTime) | 事件源自 visibleContentDetail 埋点, 无登录态 | LearningContentDomain#recordVisitHeat -> CourseHeatActionRecordRepository + CourseRepository | 2026-11-16(源码确认) |
+| Job | CourseHeatDailyIncrementTask | @XxlJob courseHeatDailyIncrement | 无入参 | 无登录态 | @DistributedLock + DuplicationCheckStore 当天防重 -> LearningContentDomain#dailyIncrementHeat -> CourseRepository | 2026-11-16(源码确认) |

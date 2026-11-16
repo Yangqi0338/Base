@@ -7,6 +7,7 @@ import com.newzkl.platform.base.biz.course.domain.adapt.repository.CourseCategor
 import com.newzkl.platform.base.biz.course.domain.adapt.repository.CourseChapterRepository;
 import com.newzkl.platform.base.biz.course.domain.adapt.repository.CourseChapterWatchRecordRepository;
 import com.newzkl.platform.base.biz.course.domain.adapt.repository.CourseCollectRepository;
+import com.newzkl.platform.base.biz.course.domain.adapt.api.LearningHeatEventApi;
 import com.newzkl.platform.base.biz.course.domain.adapt.repository.CourseRepository;
 import com.newzkl.platform.base.biz.course.domain.adapt.repository.LecturerRepository;
 import com.newzkl.platform.base.biz.course.domain.service.LearningContentDomain;
@@ -27,14 +28,19 @@ import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -43,6 +49,7 @@ import java.util.stream.Collectors;
  *
  * @author noah
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class LearningContentDomainImpl implements LearningContentDomain {
@@ -52,6 +59,7 @@ public class LearningContentDomainImpl implements LearningContentDomain {
     private final LecturerRepository lecturerRepository;
     private final CourseCollectRepository courseCollectRepository;
     private final CourseChapterWatchRecordRepository courseChapterWatchRecordRepository;
+    private final LearningHeatEventApi learningHeatEventApi;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -109,7 +117,9 @@ public class LearningContentDomainImpl implements LearningContentDomain {
             if (isEnabled == CommonEnum.YesOrNo.YES && !isShapeComplete(exist)) {
                 continue;
             }
-            courseRepository.updateEnabled(id, isEnabled);
+            // 上架时对未初始化内容(hot_value=0, 含存量哨兵)随机初始化热度指数, 已初始化的不覆盖不重置窗口
+            long initHeat = exist.getHotValue() == null || exist.getHotValue() == 0 ? randomIn(ThreadLocalRandom.current(), 120, 400) : 0;
+            courseRepository.updateEnabledWithInitHeat(id, isEnabled, initHeat);
         }
     }
 
@@ -123,6 +133,15 @@ public class LearningContentDomainImpl implements LearningContentDomain {
         LearningContentRes res = courseRepository.detailVisible(id);
         ThrowsException.isNull(res, BaseErrorCode.NODATA, "内容不存在或已下架");
         fillCollectState(res);
+        // UV 计分埋点走 MQ 事件异步统计, 未登录不投递; 投递失败仅丢当次 UV 分不阻断访问
+        Long accountId = SecurityUtils.getAccountId();
+        if (accountId != null) {
+            try {
+                learningHeatEventApi.publishContentVisit(res.getId(), accountId);
+            } catch (Exception e) {
+                log.warn("内容访问事件投递失败, 丢弃本次 UV 计分: courseId={}, accountId={}", res.getId(), accountId, e);
+            }
+        }
         return res;
     }
 
@@ -143,11 +162,13 @@ public class LearningContentDomainImpl implements LearningContentDomain {
         ThrowsException.isNull(content, BaseErrorCode.NODATA, "学习内容记录不存在");
         Long deletedId = courseCollectRepository.getDeletedId(userId, courseId);
         if (deletedId != null) {
+            // 恢复删除行 = 曾经收藏过, 不再加分(防取消再收藏刷分)
             courseCollectRepository.recover(deletedId);
             return;
         }
         // detailLearning 身份口径固定 PLATFORM, 收藏行身份与其一致
         courseCollectRepository.save(userId, courseId, AccountEnum.Identity.PLATFORM);
+        recordFavoriteHeat(courseId);
     }
 
     @Override
@@ -197,6 +218,78 @@ public class LearningContentDomainImpl implements LearningContentDomain {
                 })
                 .filter(Objects::nonNull)
                 .toList();
+    }
+
+    @Override
+    public void dailyIncrementHeat(LocalDate statDate) {
+        List<LearningContentRes> candidates = courseRepository.listHeatIncrementCandidates(statDate);
+        for (LearningContentRes content : candidates) {
+            long dayNo = dayIndexOf(content.getPublishTime(), statDate);
+            long delta = heatDelta(dayNo, ThreadLocalRandom.current());
+            if (delta <= 0) {
+                continue;
+            }
+            // 单条失败只记日志, 不中断整批(脏数据课程不卡死其余内容自增)
+            try {
+                courseRepository.incrHeat(content.getId(), delta);
+            } catch (Exception e) {
+                log.error("热度指数每日自增失败, courseId={}, dayNo={}, delta={}", content.getId(), dayNo, delta, e);
+            }
+        }
+    }
+
+    @Override
+    public void incrVisitHeat(Long courseId) {
+        // UV 去重由调用方(统计消费端)按唯一键保证, 本方法只做原子累加
+        courseRepository.incrHeat(courseId, 10);
+    }
+
+    /**
+     * 记录收藏行为并计热度分
+     *
+     * <p>调用方须保证本次确为新增收藏行(course_collect 新 insert), 收藏表行本身即天然去重,
+     *
+     * @param courseId 内容主键
+     */
+    private void recordFavoriteHeat(Long courseId) {
+        courseRepository.incrHeat(courseId, randomIn(ThreadLocalRandom.current(), 80, 100));
+    }
+
+    /**
+     * 发布日到统计日的自增天序, 发布当日为第 1 天
+     *
+     * @param publishTime 发布时间, 为空返回 0(不计自增)
+     * @param statDate    统计日
+     * @return 自增天序, 从 1 起
+     */
+    static long dayIndexOf(LocalDateTime publishTime, LocalDate statDate) {
+        if (publishTime == null || statDate == null) {
+            return 0;
+        }
+        return ChronoUnit.DAYS.between(publishTime.toLocalDate(), statDate) + 1;
+    }
+
+    /**
+     * 按自增天序取当日热度增量
+     *
+     */
+    static long heatDelta(long dayNo, Random random) {
+        if (dayNo <= 0 || dayNo > 30) {
+            return 0;
+        }
+        return dayNo <= 7 ? randomIn(random, 50, 200) : randomIn(random, 10, 100);
+    }
+
+    /**
+     * 取闭区间随机值, 端点均含
+     *
+     * @param random 随机源
+     * @param min    下限(含)
+     * @param max    上限(含)
+     * @return min~max 内随机值, 含端点
+     */
+    static long randomIn(Random random, long min, long max) {
+        return min + (long) (random.nextDouble() * (max - min + 1));
     }
 
     /**

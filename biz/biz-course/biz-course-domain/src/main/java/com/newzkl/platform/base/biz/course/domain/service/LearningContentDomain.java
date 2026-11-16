@@ -8,6 +8,7 @@ import com.newzkl.platform.base.biz.course.model.learning.res.LearningContentRes
 import com.newzkl.platform.base.biz.course.model.learning.res.LearningRecentRes;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -60,7 +61,8 @@ public interface LearningContentDomain {
     /**
      * 收藏或取消收藏内容, 收藏人取当前登录人
      *
-     * <p>收藏为幂等动作, 已收藏时再次收藏无变更</p>
+     * <p>收藏为幂等动作, 已收藏时再次收藏无变更; 仅新增收藏行(course_collect 首次 insert)
+     * 随机加 80~100 热度分, 取消再收藏恢复删除行不加分(防刷分), 收藏行为不进访问统计宽表</p>
      *
      * @param courseId  内容主键
      * @param isCollect 目标状态 1-收藏 0-取消收藏
@@ -86,4 +88,25 @@ public interface LearningContentDomain {
      * @return 最近学习列表, 永远非 null
      */
     List<LearningRecentRes> recentLearning(Integer limit);
+
+    /**
+     * 热度指数每日自增, 供 xxl-job 每日调用
+     *
+     * <p>对自增窗口第 1~30 天的上架中内容按发布日分段随机加分: 第 1~7 天加 50~200,
+     * 第 8~30 天加 10~100, 满 30 天不再加分; 未初始化(hot_value=0)的存量内容不参与,
+     * 窗口锚定发布时间, 下架期间不加分也不顺延</p>
+     *
+     * @param statDate 统计日
+     */
+    void dailyIncrementHeat(LocalDate statDate);
+
+    /**
+     * 有效访问 UV 计热度分
+     *
+     * <p>UV 去重由统计消费方按内容/账号/统计日唯一键保证, 调用方须确保同一账号同内容同统计日
+     * 仅回调一次; 统计日取事件访问时间(迟到消息口径正确)</p>
+     *
+     * @param courseId 内容主键
+     */
+    void incrVisitHeat(Long courseId);
 }

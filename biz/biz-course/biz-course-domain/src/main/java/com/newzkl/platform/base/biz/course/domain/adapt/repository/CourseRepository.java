@@ -10,8 +10,8 @@ import com.newzkl.platform.base.biz.course.model.learning.query.LearningContentQ
 import com.newzkl.platform.base.biz.course.model.learning.req.LearningContentReq;
 import com.newzkl.platform.base.biz.course.model.learning.res.LearningContentRes;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -196,4 +196,37 @@ public interface CourseRepository {
      * @return 学习内容视图列表, 永远非 null
      */
     List<LearningContentRes> listLearningByIds(List<Long> idList);
+
+    /**
+     * 更新上下架状态并初始化热度指数
+     *
+     * <p>上架时对未初始化内容(hot_value=0)随机初始化热度指数, 与状态更新同一次落库;
+     * 已初始化内容传 0 保持原值</p>
+     *
+     * @param id            内容主键
+     * @param isEnabled     目标状态 1-上架 0-下架
+     * @param initHeatValue 热度指数初始化值, 0 表示不初始化保持原值
+     */
+    void updateEnabledWithInitHeat(Long id, CommonEnum.YesOrNo isEnabled, long initHeatValue);
+
+    /**
+     * 热度指数原子累加
+     *
+     * <p>单次 UPDATE 原子完成 {@code hot_value = hot_value + ?}</p>
+     *
+     * @param id       内容主键
+     * @param heatIncr 热度指数增量
+     */
+    void incrHeat(Long id, long heatIncr);
+
+    /**
+     * 查热度指数每日自增候选内容
+     *
+     * <p>口径: 身份固定 PLATFORM 且上架中且已初始化(hot_value>0)且发布日在 [统计日-29, 统计日] 内,
+     * 即自增窗口第 1~30 天的内容</p>
+     *
+     * @param statDate 统计日
+     * @return 候选内容视图列表(含主键/发布时间), 永远非 null
+     */
+    List<LearningContentRes> listHeatIncrementCandidates(LocalDate statDate);
 }

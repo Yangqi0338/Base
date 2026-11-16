@@ -17,7 +17,7 @@ class SpuTagVisibilityTest {
         List<SpuTagDTO> tags = List.of(tag(SpuTagDefinition.HIGH_MARGIN), tag(SpuTagDefinition.NEW_PRODUCT));
         for (Identity identity : Identity.values()) {
             List<String> expected = switch (identity) {
-                case PLATFORM, EMP, CHANNEL, MMT_CHANNEL -> List.of("HIGH_MARGIN", "NEW_PRODUCT");
+                case CHANNEL, MMT_CHANNEL -> List.of("HIGH_MARGIN", "NEW_PRODUCT");
                 default -> List.of("NEW_PRODUCT");
             };
             assertEquals(expected, policy.current(tags, identity, now).stream().map(DisplayTagVO::code).toList());
@@ -29,7 +29,7 @@ class SpuTagVisibilityTest {
     void effectiveBoundaryIsInclusiveAndExpiryExclusiveWithoutLimitingResults() {
         SpuTagDTO future = tag(SpuTagDefinition.SHORT_VIDEO);
         future.setEffectiveTime(now.plusSeconds(1));
-        SpuTagDTO expired = tag(SpuTagDefinition.FREE_SHIPPING);
+        SpuTagDTO expired = tag(SpuTagDefinition.CHAIN_EVIDENCE);
         expired.setExpireTime(now);
         SpuTagDTO starts = tag(SpuTagDefinition.NEW_PRODUCT);
         starts.setEffectiveTime(now);

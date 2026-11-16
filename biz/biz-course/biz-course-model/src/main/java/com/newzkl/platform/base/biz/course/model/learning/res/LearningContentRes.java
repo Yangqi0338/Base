@@ -87,6 +87,15 @@ public class LearningContentRes extends BaseRes {
     private CommonEnum.YesOrNo isEnabled;
 
     /**
+     * 热度指数
+     *
+     * <p>运营展示指数, 不代表真实浏览量或学习人数; 0 为未初始化哨兵, 存量内容保持 0</p>
+     *
+     * @ext 上架时随机初始化 120~400, 前 7 天每日自增 50~200, 第 8~30 天每日自增 10~100, 满 30 天停止
+     */
+    private Long hotValue;
+
+    /**
      * 最新标记
      *
      * @ext 发布时间近 7 天为 true

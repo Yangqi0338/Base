@@ -57,4 +57,10 @@ public class AiVideoGenerateReq {
      */
     @NotBlank
     private String resolution;
+
+    /**
+     * 关联商品主键
+     * @ext 选填; 携带时任务成功后自动转存首条原片为商品短视频并关联该商品
+     */
+    private Long spuId;
 }

@@ -80,6 +80,17 @@ public class MaterialDomain {
      */
     private static final int MAX_NAME_LENGTH = 255;
 
+    /**
+     * AI 视频素材展示名前缀
+     */
+    private static final String AI_VIDEO_NAME_PREFIX = "AI视频-";
+
+    /**
+     * 素材地址已存在时的失败原因
+     * @ext 与 {@link #save} 的预检文案保持一致
+     */
+    private static final String MATERIAL_EXISTS_REASON = "素材已存在";
+
     private final MaterialRepository repository;
     private final MaterialFileApi fileApi;
     private final MaterialRelationRepository materialRelationRepository;
@@ -254,6 +265,49 @@ public class MaterialDomain {
     }
 
     /**
+     * 转存 AI 生成视频为商品短视频素材并关联商品
+     *
+     * @param accountId  账号 ID
+     * @param spuId      关联商品 ID
+     * @param taskNo     AI 生成任务号
+     * @param url        原片视频地址
+     * @param durationMs 视频时长(毫秒)
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void importAiSpuVideo(Long accountId, Long spuId, String taskNo, String url, Integer durationMs) {
+        MaterialUploadReq req = new MaterialUploadReq(MaterialEnum.MediaType.VIDEO,
+                List.of(new MaterialUploadItemReq(url, AI_VIDEO_NAME_PREFIX + taskNo, null, null,
+                        null, null, durationMs, null)),
+                MaterialEnum.BizType.SPU_VIDEO, taskNo);
+        MaterialUploadRes result = save(accountId, req, MaterialEnum.Source.AI);
+        appendSpuVideoRelations(accountId, spuId, List.of(importMaterialId(accountId, url, result)));
+    }
+
+    /**
+     * 取导入后的素材主键, 已存在同业务同地址素材时复用
+     *
+     * @param accountId 账号 ID
+     * @param url       原片地址
+     * @param result    素材登记结果
+     * @return 素材主键
+     * @throws BusinessException 登记失败且无法复用已有素材时抛出
+     */
+    private Long importMaterialId(Long accountId, String url, MaterialUploadRes result) {
+        if (CollUtil.isNotEmpty(result.getMaterials())) {
+            return result.getMaterials().get(0).getId();
+        }
+        String reason = CollUtil.isEmpty(result.getFailures()) ? "素材登记失败"
+                : result.getFailures().get(0).getReason();
+        if (MATERIAL_EXISTS_REASON.equals(reason)) {
+            MaterialDTO existing = repository.findByUrl(accountId, MaterialEnum.BizType.SPU_VIDEO, url);
+            if (existing != null) {
+                return existing.getId();
+            }
+        }
+        throw new BusinessException(BaseErrorCode.PARAM, reason);
+    }
+
+    /**
      * 上传素材
      *
      * <p>请求携带来源业务号即按 AI 生成登记, 否则为本地上传, 两条口径共享全部校验、容量与幂等规则</p>
@@ -304,7 +358,7 @@ public class MaterialDomain {
         for (MaterialUploadItemReq item : items) {
             String url = item.getUrl();
             if (!batchUrls.add(url) || storedUrls.contains(url)) {
-                failures.add(new MaterialUploadRes.Failure(url, "素材已存在"));
+                failures.add(new MaterialUploadRes.Failure(url, MATERIAL_EXISTS_REASON));
                 continue;
             }
             try {
@@ -313,7 +367,7 @@ public class MaterialDomain {
             } catch (BusinessException e) {
                 failures.add(new MaterialUploadRes.Failure(url, e.getMessage()));
             } catch (DuplicateKeyException e) {
-                failures.add(new MaterialUploadRes.Failure(url, "素材已存在"));
+                failures.add(new MaterialUploadRes.Failure(url, MATERIAL_EXISTS_REASON));
             }
         }
         return new MaterialUploadRes(materials, failures);

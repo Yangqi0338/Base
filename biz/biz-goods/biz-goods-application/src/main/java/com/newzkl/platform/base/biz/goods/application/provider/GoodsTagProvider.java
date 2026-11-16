@@ -24,6 +24,8 @@ public class GoodsTagProvider implements GoodsTagFacade {
     private final SpuTagDomain domain;
     private final DeliveryTimeTagDomain deliveryTimeTagDomain;
     private final ShortVideoTagDomain shortVideoTagDomain;
+    private final FreeShippingTagDomain freeShippingTagDomain;
+    private final HighMarginTagDomain highMarginTagDomain;
     private final SpuTagPolicy policy;
 
     @Override
@@ -79,7 +81,18 @@ public class GoodsTagProvider implements GoodsTagFacade {
                 tag.getTagCode() != null && tag.getTagCode().isDerived()));
         append(merged, deliveryTimeTagDomain.derive(ids));
         append(merged, shortVideoTags(ids, shortVideoSpuIds));
+        append(merged, freeShippingTags(ids));
+        append(merged, highMarginTagDomain.derive(ids));
         return merged;
+    }
+
+    private List<SpuTagDTO> freeShippingTags(List<Long> ids) {
+        try {
+            return freeShippingTagDomain.derive(ids);
+        } catch (RuntimeException exception) {
+            log.error("包邮标签派生失败 spuIds={}", ids, exception);
+            return List.of();
+        }
     }
 
     private List<SpuTagDTO> shortVideoTags(List<Long> ids, Set<Long> shortVideoSpuIds) {
