@@ -74,4 +74,28 @@ class OrderTagFacadeContractTest {
         assertEquals(List.of(margin), info.getTags());
         verify(queryService).orderVOList(argThat(scope -> List.of(9L).equals(scope.getChannelIdList())));
     }
+
+    @Test
+    void detailIgnoresLegacyNonNumericSpuIds() {
+        OrderDomain domain = mock(OrderDomain.class);
+        GoodsTagApi tags = mock(GoodsTagApi.class);
+        OrderSpuInfo missing = new OrderSpuInfo();
+        missing.setTags(List.of(new DisplayTagVO("HIGH_MARGIN", null)));
+        OrderSpuInfo invalid = new OrderSpuInfo();
+        invalid.setId("legacy");
+        invalid.setTags(List.of(new DisplayTagVO("HIGH_MARGIN", null)));
+        OrderRes order = new OrderRes();
+        order.setSpuInfoList(List.of(missing, invalid));
+        when(domain.orderAggVO(any(com.newzkl.platform.base.biz.order.model.req.query.OrderQuery.class)))
+                .thenReturn(order);
+        OrderFacadeImpl facade = new OrderFacadeImpl(null, domain, null, null, null, null, null, null);
+        ReflectionTestUtils.setField(facade, "tagViewService", new OrderTagViewService(tags));
+        ApiOrderDetailRpcQuery query = ApiOrderDetailRpcQuery.of(42L, "external-order");
+        query.setViewerIdentityCode(1000L);
+
+        ApiOrderAggVO response = facade.apiDetail(query);
+
+        assertTrue(response.getOrder().getSpuTags().isEmpty());
+        verifyNoInteractions(tags);
+    }
 }

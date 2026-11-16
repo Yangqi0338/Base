@@ -32,7 +32,7 @@ public class OrderTagDomain {
             order.getSkuOrderList().forEach(sku -> copies.add(sku.getSpuInfo()));
         }
         copies.removeIf(Objects::isNull);
-        List<Long> ids = copies.stream().map(info -> Long.valueOf(info.getId())).distinct().toList();
+        List<Long> ids = copies.stream().map(OrderSpuInfo::numericId).filter(Objects::nonNull).distinct().toList();
         if (ids.isEmpty()) {
             return;
         }
@@ -44,7 +44,8 @@ public class OrderTagDomain {
             tags = Map.of();
         }
         for (OrderSpuInfo info : copies) {
-            info.setTags(tags.getOrDefault(Long.valueOf(info.getId()), List.of()));
+            Long spuId = info.numericId();
+            info.setTags(spuId == null ? List.of() : tags.getOrDefault(spuId, List.of()));
         }
     }
 }

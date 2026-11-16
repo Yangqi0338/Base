@@ -34,6 +34,24 @@ class OrderTagExposureTest {
     }
 
     @Test
+    void legacyMissingOrInvalidSpuIdDoesNotBreakProjection() {
+        GoodsTagApi api = mock(GoodsTagApi.class);
+        OrderSpuInfo missing = new OrderSpuInfo();
+        missing.setTags(List.of(new DisplayTagVO("HIGH_MARGIN", null)));
+        OrderSpuInfo invalid = new OrderSpuInfo();
+        invalid.setId("legacy");
+        invalid.setTags(List.of(new DisplayTagVO("HIGH_MARGIN", null)));
+        OrderRes order = new OrderRes();
+        order.setSpuInfoList(List.of(missing, invalid));
+
+        OrderRes response = new OrderTagViewService(api).view(order, Identity.MEMBER);
+
+        assertEquals(2, response.getSpuInfoList().size());
+        assertTrue(response.getSpuInfoList().stream().allMatch(info -> info.getTags().isEmpty()));
+        verifyNoInteractions(api);
+    }
+
+    @Test
     void memberJsonHasNoSensitiveCopyAndOriginalFactsRemainAvailable() throws Exception {
         GoodsTagApi api = mock(GoodsTagApi.class);
         DisplayTagVO margin = new DisplayTagVO("HIGH_MARGIN", null);

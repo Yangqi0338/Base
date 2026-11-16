@@ -27,8 +27,20 @@ import java.util.Map;
 public interface OrderDomain {
 
     /**
+     * 创建订单聚合
+     *
+     * <p>首次正式落库前采集商品标签快照, 后续保存不再重新采集</p>
+     *
+     * @param orderRes 待创建订单聚合
+     */
+    void orderAggCreate(OrderRes orderRes);
+
+    /**
      * 订单聚合保存
-     * @param orderRes
+     *
+     * <p>仅保存, 不采集标签; 首次创建必须走 {@link #orderAggCreate(OrderRes)}</p>
+     *
+     * @param orderRes 订单聚合
      */
     void orderAggSave(OrderRes orderRes);
     /**

@@ -84,7 +84,7 @@ public class CommitOrderImpl implements CommitOrder {
             orderRepository.savePrePayOrder(order, memberOrderCreateCommand);
             return order;
         }else if (OrderEnum.OrderType.CHANNEL == orderCreateCommand.getOrderType()){
-            orderDomain.orderAggSave(order.getOrderAgg());
+            orderDomain.orderAggCreate(order.getOrderAgg());
             // 7、后续扣减库存、扣减采购金、外部供应链订单请求创建订单放在支付后的异步处理中
             orderService.orderBalancePay(order.getOrderNo());
         }
@@ -200,7 +200,7 @@ public class CommitOrderImpl implements CommitOrder {
         ThrowsException.isTrue(Objects.isNull(order), OrderErrorCode.NOT_EXISTS);
 
         // 落库
-        orderDomain.orderAggSave(order.getOrderAgg());
+        orderDomain.orderAggCreate(order.getOrderAgg());
 
         // 删除缓存
         orderRepository.delPrePayOrder(
