@@ -28,7 +28,7 @@ public interface ComputingRechargeService {
      * 按订单快照加算力套餐额度
      *
      * <p>余额支付与三方回调共用: 基础额度记 PACKAGE_BUY, 赠送额度记 PACKAGE_GIFT;
-     * 赠送额度按 validityHours 走限时金额, 为空则永久有效</p>
+     * 赠送额度统一走限时充值路径入赠送槽, validityHours 为空时 time 为空表示永久</p>
      *
      * @param accountId     供应商ID
      * @param identity      支付单身份

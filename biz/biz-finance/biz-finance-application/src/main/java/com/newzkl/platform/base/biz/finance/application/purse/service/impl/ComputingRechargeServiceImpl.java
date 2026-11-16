@@ -106,18 +106,16 @@ public class ComputingRechargeServiceImpl implements ComputingRechargeService {
             AccountPurseAlterRecordReq giftReq = buildRecordReq(accountId, PurseEnum.Type.COMPUTING,
                     Money.of(giftQuota), PurseEnum.AlterType.PACKAGE_GIFT, orderInfo.getPackageId(), joinRecordKey,
                     remark);
+            // 赠送额度统一入赠送槽, 无有效期时 time 为空表示永久, 不能并入基础槽
             Integer validityHours = orderInfo.getValidityHours();
-            if (validityHours != null && validityHours > 0) {
-                TermAmountVO expire = new TermAmountVO();
-                expire.setType(PurseEnum.TermType.GIFT);
-                expire.setTime(LocalDateTime.now().plusHours(validityHours));
-                expire.setAmount(Money.of(giftQuota));
-                expire.setTotalAmount(Money.of(giftQuota));
-                giftReq.setExpire(expire);
-                accountPurseDomain.addAmountWithTerm(giftReq);
-            } else {
-                accountPurseDomain.addAmount(giftReq);
-            }
+            TermAmountVO expire = new TermAmountVO();
+            expire.setType(PurseEnum.TermType.GIFT);
+            expire.setTime(validityHours != null && validityHours > 0
+                    ? LocalDateTime.now().plusHours(validityHours) : null);
+            expire.setAmount(Money.of(giftQuota));
+            expire.setTotalAmount(Money.of(giftQuota));
+            giftReq.setExpire(expire);
+            accountPurseDomain.addAmountWithTerm(giftReq);
         }
     }
 

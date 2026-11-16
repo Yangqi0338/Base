@@ -106,6 +106,24 @@ class ComputingPackagePurchaseServiceTest {
     }
 
     @Test
+    @DisplayName("赠送额度无有效期: 仍走限时充值路径, time 为空表示永久")
+    void giftWithoutValidityShouldStillUseAddWithTerm() {
+        when(virtualPackageApi.getPackage(9L)).thenReturn(computingPackage(Money.of(100L), 1000L, 200L,
+                null, null));
+        when(paymentDomain.saveOrderPayRecord(any(), isNull())).thenReturn("T1");
+        when(paymentDomain.alterPayState("T1", null)).thenReturn(true);
+
+        computingRechargeService.purchaseComputingPackage(purchaseReq(PaymentEnum.PayType.MARKETING));
+
+        assertEquals(1, captureAdd().length);
+        AccountPurseAlterRecordReq gift = captureAddWithTerm()[0];
+        assertEquals(PurseEnum.AlterType.PACKAGE_GIFT, gift.getAlterType());
+        assertEquals(Money.of(200L), gift.getAmount());
+        assertNotNull(gift.getExpire());
+        assertNull(gift.getExpire().getTime());
+    }
+
+    @Test
     @DisplayName("免费套餐: 不落支付单, 直接入账")
     void freePackageShouldAddDirectly() {
         when(virtualPackageApi.getPackage(9L)).thenReturn(computingPackage(Money.ZERO, 5L, 0L, null, null));
