@@ -43,6 +43,21 @@ public class SpringAiChatGateway implements AiChatGateway {
      */
     private static final String ENABLE_SEARCH = "enable_search";
 
+    /**
+     * 百炼联网搜索策略参数名
+     */
+    private static final String SEARCH_OPTIONS = "search_options";
+
+    /**
+     * 强制联网搜索参数名（跳过模型意图判定，避免判定不联网导致搜索不触发）
+     */
+    private static final String FORCED_SEARCH = "forced_search";
+
+    /**
+     * Spring AI 思考内容元数据 key（OpenAI 兼容 reasoning_content 的映射）
+     */
+    private static final String REASONING_CONTENT = "reasoningContent";
+
     private final ChatModel chatModel;
 
     public SpringAiChatGateway(ChatModel chatModel) {
@@ -60,7 +75,7 @@ public class SpringAiChatGateway implements AiChatGateway {
                     if (usage != null) {
                         usageRef.set(usage);
                     }
-                    return new AiChatChunk(extractContent(response), null);
+                    return new AiChatChunk(extractContent(response), null, null, null, extractReasoning(response));
                 })
                 // 末帧需惰性构造：用量在流结束后才就绪，提前构造会取到空值
                 .concatWith(Mono.fromSupplier(() -> new AiChatChunk("", "STOP", usageRef.get())));
@@ -74,7 +89,7 @@ public class SpringAiChatGateway implements AiChatGateway {
     }
 
     /**
-     * 构造模型调用提示词（开启联网搜索时按请求附加搜索参数，未开启保持默认装配参数）
+     * 构造模型调用提示词（开启联网搜索时强制联网，未开启保持默认装配参数）
      */
     private Prompt toPrompt(AiChatRequest request) {
         List<Message> messages = toSpringAiMessages(request);
@@ -82,7 +97,7 @@ public class SpringAiChatGateway implements AiChatGateway {
             return new Prompt(messages);
         }
         return new Prompt(messages, OpenAiChatOptions.builder()
-                .extraBody(Map.of(ENABLE_SEARCH, true))
+                .extraBody(Map.of(ENABLE_SEARCH, true, SEARCH_OPTIONS, Map.of(FORCED_SEARCH, true)))
                 .build());
     }
 
@@ -116,6 +131,17 @@ public class SpringAiChatGateway implements AiChatGateway {
             }
         }
         return "";
+    }
+
+    /**
+     * 提取本次响应的思考内容（无思考信息返回 null）
+     */
+    private String extractReasoning(ChatResponse response) {
+        if (response == null || response.getResult() == null || response.getResult().getOutput() == null) {
+            return null;
+        }
+        Object reasoning = response.getResult().getOutput().getMetadata().get(REASONING_CONTENT);
+        return reasoning instanceof String text && !text.isEmpty() ? text : null;
     }
 
     /**

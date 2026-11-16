@@ -14,6 +14,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -56,6 +57,34 @@ class BiReportPipelineTest {
         assertFalse(request.messages().get(0).content().isBlank());
         assertEquals(AiChatRole.USER, request.messages().get(1).role());
         assertEquals(MESSAGE, request.messages().get(1).content());
+    }
+
+    @Test
+    void forwardsThinkingSeparatelyFromReportContent() {
+        when(gateway.stream(any(AiChatRequest.class))).thenReturn(Flux.just(
+                new AiChatChunk("", null, null, null, "先分析类目与价格带"),
+                new AiChatChunk("## 市场规模\n", null)));
+
+        List<AiChatChunk> chunks = pipeline.answer(req()).collectList().block();
+
+        assertEquals(3, chunks.size());
+        assertEquals("先分析类目与价格带", chunks.get(0).thinking());
+        assertEquals("", chunks.get(0).content());
+        assertEquals("## 市场规模\n", chunks.get(1).content());
+        assertNull(chunks.get(1).thinking());
+        assertEquals("STOP", chunks.get(2).finishReason());
+    }
+
+    @Test
+    void thinkingOnlyStillFallsBackToReadableReply() {
+        when(gateway.stream(any(AiChatRequest.class))).thenReturn(Flux.just(
+                new AiChatChunk("", null, null, null, "只有思考没有正文")));
+
+        List<AiChatChunk> chunks = pipeline.answer(req()).collectList().block();
+
+        AiChatChunk last = chunks.get(chunks.size() - 1);
+        assertEquals("STOP", last.finishReason());
+        assertEquals(BiReportPrompts.REPORT_FAIL_REPLY, last.content());
     }
 
     @Test

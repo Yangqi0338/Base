@@ -166,7 +166,8 @@ public class AiChatController {
             @Override
             protected void hookOnNext(AiChatChunk chunk) {
                 try {
-                    // 商品卡片优先下发，空文本由发射器跳过
+                    // 思考内容与商品卡片优先下发，空文本由发射器跳过
+                    sse.sendThinking(chunk.thinking());
                     sse.sendProducts(chunk.products());
                     sse.sendDelta(chunk.content());
                 } catch (Exception e) {

@@ -43,7 +43,7 @@ public class BiReportPipeline {
                 new AiChatMessage(AiChatRole.USER, req.getMessage())));
         StringBuilder report = new StringBuilder();
         return Flux.defer(() -> chatGateway.stream(request))
-                .map(chunk -> new AiChatChunk(chunk.content(), null, chunk.usage()))
+                .map(chunk -> new AiChatChunk(chunk.content(), null, chunk.usage(), null, chunk.thinking()))
                 .doOnNext(chunk -> {
                     if (chunk.content() != null) {
                         report.append(chunk.content());

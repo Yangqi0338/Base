@@ -25,6 +25,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * <pre>
  * data: {"type":"session","sessionId":"会话ID"}      ← 会话分配（先于任何 delta 与 LLM 调用下发）
  * data: {"type":"delta","content":"增量文本"}       ← 流式增量
+ * data: {"type":"thinking","content":"思考片段"}    ← 思考内容增量（仅行业分析报告链路）
  * data: {"type":"markdown","content":"完整markdown"} ← 完整结果
  * data: {"type":"products","products":[{...}]}      ← 结构化商品卡片（选品检索轮）
  * data: {"type":"error","message":"错误描述"}        ← 错误
@@ -90,6 +91,15 @@ public class AiSseEmitter extends SseEmitter {
         if (done.get() || delta == null || delta.isEmpty()) return this;
         buffer.append(delta);
         sendEvent(new DeltaEvent(delta));
+        return this;
+    }
+
+    /**
+     * 发送思考内容增量（与正文分离，不进入最终 markdown）
+     */
+    public AiSseEmitter sendThinking(String thinking) throws IOException {
+        if (done.get() || thinking == null || thinking.isEmpty()) return this;
+        sendEvent(new ThinkingEvent(thinking));
         return this;
     }
 
@@ -196,6 +206,19 @@ public class AiSseEmitter extends SseEmitter {
 
         public DeltaEvent(String content) {
             this("delta", content);
+        }
+    }
+
+    /** 思考内容增量
+     */
+    @Getter
+    @RequiredArgsConstructor
+    public static class ThinkingEvent {
+        private final String type;
+        private final String content;
+
+        public ThinkingEvent(String content) {
+            this("thinking", content);
         }
     }
 
