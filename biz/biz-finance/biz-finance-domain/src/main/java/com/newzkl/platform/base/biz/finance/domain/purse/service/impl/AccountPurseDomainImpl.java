@@ -246,11 +246,9 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
             }
             case COMPUTING -> {
                 record.setComputingNum(Money.isNull(amount) ? 0L : amount.getCent());
-                record.setAmount(null);
             }
             case BLOCK_CHAIN -> {
                 record.setTimesNum(Money.isNull(amount) ? 0 : Math.toIntExact(amount.getCent()));
-                record.setAmount(null);
             }
             default -> {
                 // 资金科目流水保持原样
