@@ -150,6 +150,11 @@ public class SpuDO extends BaseDO {
 	 */
     private LocalDateTime auditPassTime;
 	/**
+	 * 首次上架时间
+	 * @ext 仅首次进入在售状态时写入, 下架重上、修改商品或重新审核不重置
+	 */
+	private LocalDateTime firstListTime;
+	/**
 	 * 最后拒绝原因
 	 * @ext 状态变更至待用户提交前的最后一次拒绝原因
 	 */

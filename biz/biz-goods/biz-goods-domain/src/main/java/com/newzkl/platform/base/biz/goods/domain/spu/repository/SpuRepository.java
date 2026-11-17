@@ -162,6 +162,16 @@ public interface SpuRepository {
     int editStateById(SpuEnum.State state, List<Long> spuIdList);
 
     /**
+     * 首次进入在售状态时记录首次上架时间
+     *
+     * <p>仅写入一次: 已存在首次上架时间时不更新, 保证下架重上不重置</p>
+     *
+     * @param spuIdList SPU 主键集合
+     * @return 命中行数
+     */
+    int markFirstListTime(List<Long> spuIdList);
+
+    /**
      * 原子扣减 SKU 库存
      *
      * <p>执行 {@code UPDATE sku SET stock = stock - quantity WHERE id = skuId}，

@@ -15,7 +15,7 @@ public enum SpuTagDefinition implements IEnum<String> {
     /** 平台推荐 */
     PLATFORM_RECOMMEND(false, false),
     /** 新品 */
-    NEW_PRODUCT(true, false),
+    NEW_PRODUCT(true, true),
     /** 热卖 */
     HOT_SALE(true, false),
     /** 高毛利, 仅渠道商与脉脉通渠道商可见 */

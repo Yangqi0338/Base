@@ -18,20 +18,20 @@ class SpuTagDomainTest {
     @Test
     void repeatingOneTagAndRemovingItDoesNotAffectOtherTags() {
         when(goods.detail(10001L)).thenReturn(new SpuDTO());
-        domain.maintain(tag(SpuTagDefinition.NEW_PRODUCT), true);
-        domain.maintain(tag(SpuTagDefinition.NEW_PRODUCT), true);
         domain.maintain(tag(SpuTagDefinition.HOT_SALE), true);
+        domain.maintain(tag(SpuTagDefinition.HOT_SALE), true);
+        domain.maintain(tag(SpuTagDefinition.CHAIN_EVIDENCE), true);
         assertEquals(2, domain.list(List.of(10001L)).size());
-        domain.maintain(tag(SpuTagDefinition.NEW_PRODUCT), false);
-        assertEquals(List.of(SpuTagDefinition.HOT_SALE), domain.list(List.of(10001L)).stream()
+        domain.maintain(tag(SpuTagDefinition.HOT_SALE), false);
+        assertEquals(List.of(SpuTagDefinition.CHAIN_EVIDENCE), domain.list(List.of(10001L)).stream()
                 .map(SpuTagDTO::getTagCode).toList());
-        domain.maintain(tag(SpuTagDefinition.NEW_PRODUCT), true);
+        domain.maintain(tag(SpuTagDefinition.HOT_SALE), true);
         assertEquals(2, domain.list(List.of(10001L)).size());
     }
 
     @Test
     void rejectsInvalidIntervalsWithoutWriting() {
-        SpuTagDTO invalid = tag(SpuTagDefinition.NEW_PRODUCT);
+        SpuTagDTO invalid = tag(SpuTagDefinition.HOT_SALE);
         invalid.setEffectiveTime(LocalDateTime.of(2026, 11, 13, 12, 0));
         invalid.setExpireTime(invalid.getEffectiveTime());
         assertThrows(BusinessException.class, () -> domain.maintain(invalid, true));
@@ -40,7 +40,7 @@ class SpuTagDomainTest {
 
     @Test
     void rejectsMissingGoods() {
-        assertThrows(BusinessException.class, () -> domain.maintain(tag(SpuTagDefinition.NEW_PRODUCT), true));
+        assertThrows(BusinessException.class, () -> domain.maintain(tag(SpuTagDefinition.HOT_SALE), true));
     }
 
     @Test
@@ -49,7 +49,8 @@ class SpuTagDomainTest {
         assertThrows(BusinessException.class, () -> domain.maintain(tag(SpuTagDefinition.DELIVERY_TIME), true));
         assertThrows(BusinessException.class, () -> domain.maintain(tag(SpuTagDefinition.SHORT_VIDEO), true));
         assertThrows(BusinessException.class, () -> domain.maintain(tag(SpuTagDefinition.HIGH_MARGIN), true));
-        SpuTagDTO withDays = tag(SpuTagDefinition.NEW_PRODUCT);
+        assertThrows(BusinessException.class, () -> domain.maintain(tag(SpuTagDefinition.NEW_PRODUCT), true));
+        SpuTagDTO withDays = tag(SpuTagDefinition.HOT_SALE);
         withDays.setDeliveryDays(3);
         assertThrows(BusinessException.class, () -> domain.maintain(withDays, true));
         assertTrue(domain.list(List.of(10001L)).isEmpty());

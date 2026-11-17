@@ -26,6 +26,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -207,6 +208,18 @@ public class SpuRepositoryImpl extends RepositorySupport implements SpuRepositor
         query.setIdList(spuIdList);
         BaseLambdaQueryWrapper<SpuDO> wrapper = spuDAO.getLw(query);
         return spuDAO.update(null, wrapper.toUpdate().set(SpuDO::getState, state));
+    }
+
+    @Override
+    public int markFirstListTime(List<Long> spuIdList) {
+        if (CollUtil.isEmpty(spuIdList)) {
+            return 0;
+        }
+        LambdaUpdateWrapper<SpuDO> wrapper = Wrappers.<SpuDO>lambdaUpdate()
+                .in(SpuDO::getId, spuIdList)
+                .isNull(SpuDO::getFirstListTime)
+                .set(SpuDO::getFirstListTime, LocalDateTime.now());
+        return spuDAO.update(null, wrapper);
     }
 
     @Override

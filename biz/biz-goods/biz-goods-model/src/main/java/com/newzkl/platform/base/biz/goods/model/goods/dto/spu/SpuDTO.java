@@ -143,6 +143,12 @@ public class SpuDTO extends BaseDTO {
      */
     private LocalDateTime auditPassTime;
     /**
+     * 首次上架时间
+     *
+     * <p>仅首次进入在售状态时写入, 下架重上、修改商品或重新审核不重置。</p>
+     */
+    private LocalDateTime firstListTime;
+    /**
      * 内部属性: 最后拒绝原因: 状态变更未待用户提交前的最后一次拒绝原因
      */
     private String lastRefuseReason;

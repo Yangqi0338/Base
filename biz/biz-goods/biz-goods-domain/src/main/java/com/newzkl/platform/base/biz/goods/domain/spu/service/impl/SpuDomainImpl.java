@@ -756,6 +756,8 @@ public class SpuDomainImpl implements SpuDomain {
         // 同时清空上一次拒绝原因, 避免「拒绝后再次通过」仍携带旧驳回文案
         int rows = spuRepository.spuAuditStateEdit(spu, List.of(AuditEnum.State.AUDITING), true);
         ThrowsException.isTrue(rows == 0, SpuErrorCode.AUDIT_STATE);
+        // 审核通过同时直接置 SALE 上架, 首次上架时间在此写入且只写一次
+        spuRepository.markFirstListTime(List.of(spuCommand.getId()));
 
         // 平台改价落 SKU: 放在 CAS 之后, 未抢到审核态时不再改价
         skuUpdateList.forEach(spuRepository::skuUpdate);
@@ -810,6 +812,10 @@ public class SpuDomainImpl implements SpuDomain {
             }
         }
         int result = updateSpuState(spuIdList, targetState);
+        if (CommonEnum.YesOrNo.YES == enable) {
+            // 首次上架时间只写一次, 下架重上不重置
+            spuRepository.markFirstListTime(spuIdList);
+        }
         // 发上下架事件, 原状态未知传 null
         eventApi.publishSaleState(spuIdList, null, targetState.getCode());
         // 上下架即该 SPU 的 SKU 整体进出"在架集合", 补发 SKU 新增/删除事件供 BI 按数量增减

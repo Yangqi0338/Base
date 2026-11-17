@@ -26,6 +26,7 @@ public class GoodsTagProvider implements GoodsTagFacade {
     private final ShortVideoTagDomain shortVideoTagDomain;
     private final FreeShippingTagDomain freeShippingTagDomain;
     private final HighMarginTagDomain highMarginTagDomain;
+    private final NewProductTagDomain newProductTagDomain;
     private final SpuTagPolicy policy;
 
     @Override
@@ -83,6 +84,7 @@ public class GoodsTagProvider implements GoodsTagFacade {
         append(merged, shortVideoTags(ids, shortVideoSpuIds));
         append(merged, freeShippingTags(ids));
         append(merged, highMarginTagDomain.derive(ids));
+        append(merged, newProductTagDomain.derive(ids));
         return merged;
     }
 

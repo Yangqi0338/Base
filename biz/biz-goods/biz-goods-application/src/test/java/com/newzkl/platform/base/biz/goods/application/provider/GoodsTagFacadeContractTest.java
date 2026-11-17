@@ -16,8 +16,10 @@ class GoodsTagFacadeContractTest {
     private final ShortVideoTagDomain shortVideoDomain = mock(ShortVideoTagDomain.class);
     private final FreeShippingTagDomain freeShippingDomain = mock(FreeShippingTagDomain.class);
     private final HighMarginTagDomain highMarginDomain = mock(HighMarginTagDomain.class);
+    private final NewProductTagDomain newProductDomain = mock(NewProductTagDomain.class);
     private final GoodsTagProvider provider = new GoodsTagProvider(
-            domain, deliveryDomain, shortVideoDomain, freeShippingDomain, highMarginDomain, new SpuTagPolicy());
+            domain, deliveryDomain, shortVideoDomain, freeShippingDomain, highMarginDomain,
+            newProductDomain, new SpuTagPolicy());
 
     @Test
     void groupsDeduplicatedProductsAndFiltersAtThePublicReadBoundary() {
@@ -78,14 +80,14 @@ class GoodsTagFacadeContractTest {
 
     @Test
     void shortVideoFailureOnlyDropsShortVideo() {
-        when(domain.list(List.of(1L))).thenReturn(List.of(tag(1L, SpuTagDefinition.NEW_PRODUCT)));
+        when(domain.list(List.of(1L))).thenReturn(List.of(tag(1L, SpuTagDefinition.HOT_SALE)));
         when(deliveryDomain.derive(any())).thenReturn(List.of());
         when(shortVideoDomain.derive(any())).thenThrow(new IllegalStateException("video unavailable"));
         when(freeShippingDomain.derive(any())).thenReturn(List.of());
         GoodsTagsRpcQuery query = new GoodsTagsRpcQuery();
         query.setSpuIds(List.of(1L));
         query.setIdentityCode(1000L);
-        assertEquals(List.of(new DisplayTagVO("NEW_PRODUCT", null)),
+        assertEquals(List.of(new DisplayTagVO("HOT_SALE", null)),
                 provider.current(query).getFirst().tags());
     }
 
@@ -158,15 +160,33 @@ class GoodsTagFacadeContractTest {
 
     @Test
     void freeShippingFailureOnlyDropsFreeShipping() {
-        when(domain.list(List.of(1L))).thenReturn(List.of(tag(1L, SpuTagDefinition.NEW_PRODUCT)));
+        when(domain.list(List.of(1L))).thenReturn(List.of(tag(1L, SpuTagDefinition.HOT_SALE)));
         when(deliveryDomain.derive(any())).thenReturn(List.of());
         when(shortVideoDomain.derive(any())).thenReturn(List.of());
         when(freeShippingDomain.derive(any())).thenThrow(new IllegalStateException("freight unavailable"));
         GoodsTagsRpcQuery query = new GoodsTagsRpcQuery();
         query.setSpuIds(List.of(1L));
         query.setIdentityCode(1000L);
+        assertEquals(List.of(new DisplayTagVO("HOT_SALE", null)),
+                provider.current(query).getFirst().tags());
+    }
+
+    @Test
+    void newProductIsDerivedForCurrentViewAndCapture() {
+        when(domain.list(List.of(1L))).thenReturn(List.of());
+        when(deliveryDomain.derive(any())).thenReturn(List.of());
+        when(shortVideoDomain.derive(any())).thenReturn(List.of());
+        when(freeShippingDomain.derive(any())).thenReturn(List.of());
+        when(newProductDomain.derive(List.of(1L))).thenReturn(List.of(tag(1L, SpuTagDefinition.NEW_PRODUCT)));
+        GoodsTagsRpcQuery query = new GoodsTagsRpcQuery();
+        query.setSpuIds(List.of(1L));
+        query.setIdentityCode(1000L);
         assertEquals(List.of(new DisplayTagVO("NEW_PRODUCT", null)),
                 provider.current(query).getFirst().tags());
+        GoodsTagCaptureRpcQuery capture = new GoodsTagCaptureRpcQuery();
+        capture.setSpuIds(List.of(1L));
+        assertEquals(List.of(new DisplayTagVO("NEW_PRODUCT", null)),
+                provider.capture(capture).getFirst().tags());
     }
 
     private SpuTagDTO tag(Long spuId, SpuTagDefinition definition) {
