@@ -21,16 +21,6 @@ import java.util.Set;
 public class AiVideoSettlementDomain {
 
     /**
-     * 扣减动账备注
-     */
-    private static final String REMARK_DEDUCT = "AI生视频预扣";
-
-    /**
-     * 返还动账备注
-     */
-    private static final String REMARK_REFUND = "AI生视频失败返还";
-
-    /**
      * 活动生成态: 槽位只覆盖这些状态, 离开即释放
      */
     private static final Set<AiEnum.TaskStatus> ACTIVE_GENERATION_STATUSES = Set.of(
@@ -52,7 +42,7 @@ public class AiVideoSettlementDomain {
         if (existing != null) { return existing; }
         if (!quota.hold(task.getTaskNo())) { return null; }
         tasks.save(task);
-        wallet.deduct(task.getAccountId(), task.getCost(), task.getTaskNo(), REMARK_DEDUCT);
+        wallet.deduct(task.getAccountId(), task.getCost(), task.getTaskNo(), sceneRemark(task));
         return task;
     }
 
@@ -104,7 +94,17 @@ public class AiVideoSettlementDomain {
         task.setStatus(AiEnum.TaskStatus.FAILED);
         task.setFinishTime(LocalDateTime.now());
         if (!update(task, expected)) { return false; }
-        wallet.refund(task.getAccountId(), task.getCost(), task.getTaskNo(), REMARK_REFUND);
+        wallet.refund(task.getAccountId(), task.getCost(), task.getTaskNo(), sceneRemark(task));
         return true;
+    }
+
+    /**
+     * 动账备注取任务场景展示名
+     *
+     * @param task 任务快照
+     * @return 场景展示名
+     */
+    private static String sceneRemark(AiTaskDTO task) {
+        return AiEnum.ModelSceneCode.valueOf(task.getScene()).getValue();
     }
 }

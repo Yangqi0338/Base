@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.ai.domain.image;
 
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiWalletApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiTaskRepository;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -16,16 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AiImageSettlementDomain {
 
-    /**
-     * 扣减动账备注
-     */
-    private static final String REMARK_DEDUCT = "AI生图扣减";
-
-    /**
-     * 返还动账备注
-     */
-    private static final String REMARK_REFUND = "AI生图失败返还";
-
     private final AiTaskRepository taskRepository;
     private final AiWalletApi walletApi;
 
@@ -38,7 +29,7 @@ public class AiImageSettlementDomain {
     @Transactional(rollbackFor = Exception.class)
     public void reserve(AiTaskDTO task, Long revenue) {
         taskRepository.save(task);
-        walletApi.deduct(task.getAccountId(), revenue, task.getTaskNo(), REMARK_DEDUCT);
+        walletApi.deduct(task.getAccountId(), revenue, task.getTaskNo(), sceneRemark(task));
     }
 
     /**
@@ -68,7 +59,7 @@ public class AiImageSettlementDomain {
         if (taskRepository.updateFailed(task.getTaskNo(), detailJson, errorMsg) <= 0) {
             return false;
         }
-        walletApi.refund(task.getAccountId(), task.getCost(), task.getTaskNo(), REMARK_REFUND);
+        walletApi.refund(task.getAccountId(), task.getCost(), task.getTaskNo(), sceneRemark(task));
         return true;
     }
 
@@ -83,5 +74,15 @@ public class AiImageSettlementDomain {
     @Transactional(rollbackFor = Exception.class)
     public boolean failWithoutRefund(AiTaskDTO task, String detailJson, String errorMsg) {
         return taskRepository.updateFailed(task.getTaskNo(), detailJson, errorMsg) > 0;
+    }
+
+    /**
+     * 动账备注取任务场景展示名
+     *
+     * @param task 任务快照
+     * @return 场景展示名
+     */
+    private static String sceneRemark(AiTaskDTO task) {
+        return AiEnum.ModelSceneCode.valueOf(task.getScene()).getValue();
     }
 }

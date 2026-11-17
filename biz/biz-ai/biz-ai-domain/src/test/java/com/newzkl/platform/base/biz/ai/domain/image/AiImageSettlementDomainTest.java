@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.ai.domain.image;
 
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiWalletApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiTaskRepository;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskDTO;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -30,7 +31,7 @@ class AiImageSettlementDomainTest {
         settlement.reserve(task, 150L);
 
         verify(repository).save(task);
-        verify(walletApi).deduct(task.getAccountId(), 150L, task.getTaskNo(), "AI生图扣减");
+        verify(walletApi).deduct(task.getAccountId(), 150L, task.getTaskNo(), "场景图");
     }
 
     @Test
@@ -44,7 +45,7 @@ class AiImageSettlementDomainTest {
 
         settlement.failAndRefund(task, null, "boom");
 
-        verify(walletApi).refund(task.getAccountId(), 150L, task.getTaskNo(), "AI生图失败返还");
+        verify(walletApi).refund(task.getAccountId(), 150L, task.getTaskNo(), "场景图");
     }
 
     @Test
@@ -73,6 +74,7 @@ class AiImageSettlementDomainTest {
         AiTaskDTO task = new AiTaskDTO();
         task.setTaskNo("T1");
         task.setAccountId(90001L);
+        task.setScene(AiEnum.ModelSceneCode.SCENE.name());
         task.setCost(cost);
         return task;
     }

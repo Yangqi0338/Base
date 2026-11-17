@@ -42,6 +42,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -126,6 +127,7 @@ class AiVideoDomainTest {
 
         assertTrue(domain.create(1001L, generateReq(null), config).getTaskNo() != null);
         verifyNoInteractions(spuOwnershipApi);
+        verify(walletApi).deduct(eq(1001L), any(), anyString(), eq("图生视频"));
     }
 
     @Test
