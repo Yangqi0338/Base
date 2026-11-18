@@ -3,11 +3,16 @@ package com.newzkl.platform.base.biz.goods.application.provider;
 import com.newzkl.platform.base.biz.goods.domain.tag.*;
 import com.newzkl.platform.base.biz.goods.facade.model.*;
 import com.newzkl.platform.base.biz.goods.model.tag.*;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.ddd.model.vo.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import java.time.LocalDateTime;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 class GoodsTagFacadeContractTest {
@@ -187,6 +192,51 @@ class GoodsTagFacadeContractTest {
         capture.setSpuIds(List.of(1L));
         assertEquals(List.of(new DisplayTagVO("NEW_PRODUCT", null)),
                 provider.capture(capture).getFirst().tags());
+    }
+
+    @Test
+    void maintainMapsItemsAndPersistedReturnsStoredCodes() {
+        GoodsTagMaintainItem hit = new GoodsTagMaintainItem();
+        hit.setSpuId(1L);
+        hit.setTagCode("HOT_SALE");
+        hit.setHit(true);
+        hit.setEffectiveTime(LocalDateTime.of(2026, 11, 18, 0, 0));
+        hit.setExpireTime(LocalDateTime.of(2026, 11, 20, 0, 0));
+        GoodsTagMaintainItem stale = new GoodsTagMaintainItem();
+        stale.setSpuId(3L);
+        stale.setTagCode("HOT_SALE");
+        stale.setHit(false);
+        GoodsTagMaintainRpcCommand command = new GoodsTagMaintainRpcCommand();
+        command.setItems(List.of(hit, stale));
+
+        provider.maintain(command);
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<SpuTagDTO>> captor = ArgumentCaptor.forClass(List.class);
+        verify(domain).maintainBatch(captor.capture());
+        assertEquals(SpuTagDefinition.HOT_SALE, captor.getValue().getFirst().getTagCode());
+        assertEquals(1L, captor.getValue().getFirst().getSpuId());
+        assertEquals(LocalDateTime.of(2026, 11, 20, 0, 0), captor.getValue().getFirst().getExpireTime());
+        verify(domain).removeBatch(SpuTagDefinition.HOT_SALE, List.of(3L));
+
+        when(domain.listByCodes(List.of(SpuTagDefinition.HIGH_MARGIN)))
+                .thenReturn(List.of(tag(2L, SpuTagDefinition.HIGH_MARGIN)));
+        GoodsTagPersistedRpcQuery query = new GoodsTagPersistedRpcQuery();
+        query.setTagCodes(List.of("HIGH_MARGIN"));
+        assertEquals(List.of(new SpuTagCodeVO(2L, "HIGH_MARGIN")), provider.persisted(query));
+    }
+
+    @Test
+    void maintainRejectsUnknownCode() {
+        GoodsTagMaintainItem item = new GoodsTagMaintainItem();
+        item.setSpuId(1L);
+        item.setTagCode("UNKNOWN");
+        item.setHit(true);
+        GoodsTagMaintainRpcCommand command = new GoodsTagMaintainRpcCommand();
+        command.setItems(List.of(item));
+
+        assertThrows(BusinessException.class, () -> provider.maintain(command));
+        verifyNoInteractions(domain);
     }
 
     private SpuTagDTO tag(Long spuId, SpuTagDefinition definition) {

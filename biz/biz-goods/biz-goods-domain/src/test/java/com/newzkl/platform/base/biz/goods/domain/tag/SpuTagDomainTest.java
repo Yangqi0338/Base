@@ -16,43 +16,69 @@ class SpuTagDomainTest {
     private final SpuTagDomain domain = new SpuTagDomainImpl(repository, goods);
 
     @Test
-    void repeatingOneTagAndRemovingItDoesNotAffectOtherTags() {
-        when(goods.detail(10001L)).thenReturn(new SpuDTO());
-        domain.maintain(tag(SpuTagDefinition.HOT_SALE), true);
-        domain.maintain(tag(SpuTagDefinition.HOT_SALE), true);
-        domain.maintain(tag(SpuTagDefinition.CHAIN_EVIDENCE), true);
+    void batchMaintainWritesAllHitsWithOneSpuQuery() {
+        when(goods.listSelect(any())).thenReturn(List.of(spu(10001L), spu(10002L)));
+        SpuTagDTO first = tag(SpuTagDefinition.HOT_SALE);
+        SpuTagDTO second = tag(SpuTagDefinition.HOT_SALE);
+        second.setSpuId(10002L);
+
+        domain.maintainBatch(List.of(first, second));
+
+        assertEquals(2, domain.listByCodes(List.of(SpuTagDefinition.HOT_SALE)).size());
+        verify(goods, times(1)).listSelect(any());
+    }
+
+    @Test
+    void batchMaintainValidatesAllSpuBeforeWriting() {
+        when(goods.listSelect(any())).thenReturn(List.of(spu(10001L)));
+        SpuTagDTO first = tag(SpuTagDefinition.HOT_SALE);
+        SpuTagDTO second = tag(SpuTagDefinition.HOT_SALE);
+        second.setSpuId(10002L);
+
+        assertThrows(BusinessException.class, () -> domain.maintainBatch(List.of(first, second)));
+        assertTrue(domain.list(List.of(10001L)).isEmpty());
+    }
+
+    @Test
+    void removeBatchOnlyRemovesTargetCode() {
+        when(goods.listSelect(any())).thenReturn(List.of(spu(10001L)));
+        domain.maintainBatch(List.of(tag(SpuTagDefinition.HOT_SALE), tag(SpuTagDefinition.CHAIN_EVIDENCE)));
         assertEquals(2, domain.list(List.of(10001L)).size());
-        domain.maintain(tag(SpuTagDefinition.HOT_SALE), false);
+
+        domain.removeBatch(SpuTagDefinition.HOT_SALE, List.of(10001L));
+
         assertEquals(List.of(SpuTagDefinition.CHAIN_EVIDENCE), domain.list(List.of(10001L)).stream()
                 .map(SpuTagDTO::getTagCode).toList());
-        domain.maintain(tag(SpuTagDefinition.HOT_SALE), true);
-        assertEquals(2, domain.list(List.of(10001L)).size());
     }
 
     @Test
     void rejectsInvalidIntervalsWithoutWriting() {
         SpuTagDTO invalid = tag(SpuTagDefinition.HOT_SALE);
-        invalid.setEffectiveTime(LocalDateTime.of(2026, 11, 13, 12, 0));
         invalid.setExpireTime(invalid.getEffectiveTime());
-        assertThrows(BusinessException.class, () -> domain.maintain(invalid, true));
+        assertThrows(BusinessException.class, () -> domain.maintainBatch(List.of(invalid)));
         assertTrue(domain.list(List.of(10001L)).isEmpty());
     }
 
     @Test
     void rejectsMissingGoods() {
-        assertThrows(BusinessException.class, () -> domain.maintain(tag(SpuTagDefinition.HOT_SALE), true));
+        when(goods.listSelect(any())).thenReturn(List.of());
+        assertThrows(BusinessException.class, () -> domain.maintainBatch(List.of(tag(SpuTagDefinition.HOT_SALE))));
     }
 
     @Test
     void rejectsDerivedTagsAndDeliveryDaysOnPersistedTags() {
-        when(goods.detail(10001L)).thenReturn(new SpuDTO());
-        assertThrows(BusinessException.class, () -> domain.maintain(tag(SpuTagDefinition.DELIVERY_TIME), true));
-        assertThrows(BusinessException.class, () -> domain.maintain(tag(SpuTagDefinition.SHORT_VIDEO), true));
-        assertThrows(BusinessException.class, () -> domain.maintain(tag(SpuTagDefinition.HIGH_MARGIN), true));
-        assertThrows(BusinessException.class, () -> domain.maintain(tag(SpuTagDefinition.NEW_PRODUCT), true));
+        when(goods.listSelect(any())).thenReturn(List.of(spu(10001L)));
+        assertThrows(BusinessException.class,
+                () -> domain.maintainBatch(List.of(tag(SpuTagDefinition.DELIVERY_TIME))));
+        assertThrows(BusinessException.class,
+                () -> domain.maintainBatch(List.of(tag(SpuTagDefinition.SHORT_VIDEO))));
+        assertThrows(BusinessException.class,
+                () -> domain.maintainBatch(List.of(tag(SpuTagDefinition.HIGH_MARGIN))));
+        assertThrows(BusinessException.class,
+                () -> domain.maintainBatch(List.of(tag(SpuTagDefinition.NEW_PRODUCT))));
         SpuTagDTO withDays = tag(SpuTagDefinition.HOT_SALE);
         withDays.setDeliveryDays(3);
-        assertThrows(BusinessException.class, () -> domain.maintain(withDays, true));
+        assertThrows(BusinessException.class, () -> domain.maintainBatch(List.of(withDays)));
         assertTrue(domain.list(List.of(10001L)).isEmpty());
     }
 
@@ -61,19 +87,34 @@ class SpuTagDomainTest {
         assertTrue(domain.list(List.of()).isEmpty());
     }
 
+    private SpuDTO spu(Long id) {
+        SpuDTO spu = new SpuDTO();
+        spu.setId(id);
+        return spu;
+    }
+
     private SpuTagDTO tag(SpuTagDefinition definition) {
         SpuTagDTO tag = new SpuTagDTO();
         tag.setSpuId(10001L);
         tag.setTagCode(definition);
+        tag.setEffectiveTime(LocalDateTime.of(2026, 11, 18, 0, 0));
+        tag.setExpireTime(LocalDateTime.of(2026, 11, 20, 0, 0));
         return tag;
     }
 
     private static class MemoryRepository implements SpuTagRepository {
         private final Map<String, SpuTagDTO> data = new LinkedHashMap<>();
-        public void upsert(SpuTagDTO tag) { data.put(tag.getSpuId() + ":" + tag.getTagCode(), tag); }
-        public void remove(Long id, SpuTagDefinition code) { data.remove(id + ":" + code); }
+        public void upsertBatch(List<SpuTagDTO> tags) {
+            tags.forEach(tag -> data.put(tag.getSpuId() + ":" + tag.getTagCode(), tag));
+        }
         public List<SpuTagDTO> list(List<Long> ids) {
             return data.values().stream().filter(t -> ids.contains(t.getSpuId())).toList();
+        }
+        public List<SpuTagDTO> listByCodes(List<SpuTagDefinition> codes) {
+            return data.values().stream().filter(t -> codes.contains(t.getTagCode())).toList();
+        }
+        public void removeBatch(SpuTagDefinition code, List<Long> ids) {
+            ids.forEach(id -> data.remove(id + ":" + code));
         }
     }
 }

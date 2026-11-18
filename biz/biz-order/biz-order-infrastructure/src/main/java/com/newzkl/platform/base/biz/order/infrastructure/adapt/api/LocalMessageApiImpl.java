@@ -272,8 +272,15 @@ public class LocalMessageApiImpl implements LocalMessageApi {
     }
 
     @Override
-    public void publishRefundState(OrderEnum.OrderType orderType, Long channelId, Long refundId, RefundEnum.State sourceState, RefundEnum.State newState) {
-        MQUtil.send(MQ.Tag.REFUND_STATE_EVENT, new RefundStateEvent(refundId, channelId, orderType, sourceState, newState));
+    public void publishRefundState(RefundDTO refund, RefundEnum.State sourceState, RefundEnum.State newState) {
+        List<Long> spuIds = CollUtil.isEmpty(refund.getItem()) ? List.of() : refund.getItem().stream()
+                .filter(item -> item != null && item.getSpuId() != null)
+                .map(RefundItemVO::getSpuId)
+                .distinct()
+                .toList();
+        MQUtil.send(MQ.Tag.REFUND_STATE_EVENT, new RefundStateEvent(refund.getId(), refund.getOrderId(),
+                refund.getOrderNo(), refund.getChannelId(), refund.getOrderType(), sourceState, newState,
+                spuIds, LocalDateTime.now()));
     }
 
     @Override

@@ -87,8 +87,8 @@ class RefundDomainPlatformTest {
                 eq(RefundEnum.State.MONEY_ING));
         assertEquals(CommonEnum.YesOrNo.YES, captor.getValue().getRefundExt().getPlatformResult());
         assertEquals("支持买家", captor.getValue().getRefundExt().getPlatformReason());
-        verify(localMessageApi).publishRefundState(any(), eq(77L), eq(9L),
-                eq(RefundEnum.State.PLATFORM_ING), eq(RefundEnum.State.MONEY_ING));
+        verify(localMessageApi).publishRefundState(any(), eq(RefundEnum.State.PLATFORM_ING),
+                eq(RefundEnum.State.MONEY_ING));
     }
 
     @Test

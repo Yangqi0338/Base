@@ -20,15 +20,16 @@ public class SpuTagRepositoryImpl implements SpuTagRepository {
     private final SpuTagDAO dao;
 
     @Override
-    public void upsert(SpuTagDTO tag) {
-        SpuTagDO row = TransferUtils.transfer(tag, SpuTagDO.class);
-        row.setId(IdWorker.getId());
-        dao.upsert(row);
-    }
-
-    @Override
-    public void remove(Long spuId, SpuTagDefinition code) {
-        dao.delete(Wrappers.<SpuTagDO>lambdaQuery().eq(SpuTagDO::getSpuId, spuId).eq(SpuTagDO::getTagCode, code));
+    public void upsertBatch(List<SpuTagDTO> tags) {
+        if (tags.isEmpty()) {
+            return;
+        }
+        List<SpuTagDO> rows = tags.stream().map(tag -> {
+            SpuTagDO row = TransferUtils.transfer(tag, SpuTagDO.class);
+            row.setId(IdWorker.getId());
+            return row;
+        }).toList();
+        dao.upsertBatch(rows);
     }
 
     @Override
@@ -38,5 +39,24 @@ public class SpuTagRepositoryImpl implements SpuTagRepository {
         }
         return TransferUtils.transfers(dao.selectList(Wrappers.<SpuTagDO>lambdaQuery()
                 .in(SpuTagDO::getSpuId, spuIds)), SpuTagDTO.class);
+    }
+
+    @Override
+    public List<SpuTagDTO> listByCodes(List<SpuTagDefinition> codes) {
+        if (codes.isEmpty()) {
+            return List.of();
+        }
+        return TransferUtils.transfers(dao.selectList(Wrappers.<SpuTagDO>lambdaQuery()
+                .in(SpuTagDO::getTagCode, codes)), SpuTagDTO.class);
+    }
+
+    @Override
+    public void removeBatch(SpuTagDefinition code, List<Long> spuIds) {
+        if (spuIds.isEmpty()) {
+            return;
+        }
+        dao.delete(Wrappers.<SpuTagDO>lambdaQuery()
+                .eq(SpuTagDO::getTagCode, code)
+                .in(SpuTagDO::getSpuId, spuIds));
     }
 }

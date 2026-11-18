@@ -97,17 +97,15 @@ public interface LocalMessageApi {
                               OrderEnum.State sourceState, OrderEnum.State newState);
 
     /**
-     * 发布售后单状态变更业务事件
+     * 发布售后单创建与状态变更业务事件
      *
-     * <p>无条件发布 不做订单类型过滤: 由订阅方自行判定是否关心</p>
+     * <p>创建成功后 sourceState 为空; 无条件发布, 不做订单类型过滤, 由订阅方自行判定是否关心</p>
      *
-     * @param orderType   订单类型
-     * @param channelId   下单主体账户ID
-     * @param refundId    售后单ID
-     * @param sourceState 变更前状态
-     * @param newState    变更后状态
+     * @param refund      售后单
+     * @param sourceState 变更前状态, 创建时为空
+     * @param newState    当前状态
      */
-    void publishRefundState(OrderEnum.OrderType orderType, Long channelId, Long refundId, RefundEnum.State sourceState, RefundEnum.State newState);
+    void publishRefundState(RefundDTO refund, RefundEnum.State sourceState, RefundEnum.State newState);
 
     /**
      * 发布订单发货业务事件

@@ -1,19 +1,20 @@
 package com.newzkl.platform.base.biz.order.model.event;
 
-import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
-import jakarta.validation.constraints.NotNull;
+import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
+import java.time.LocalDateTime;
+import java.util.List;
 
 /**
- * 售后单状态变更业务事件
+ * 售后单事件
  *
- * <p>由 biz-order 在售后单状态迁移成功后无条件发布, 订阅方自行按 orderType 过滤。
- * 承载收件人与订单类型是为了让订阅方零回查即可路由 —— Base 不感知任何订阅方</p>
+ * <p>售后单创建成功与状态迁移成功后发布, 订阅方自行按 orderType 与状态过滤。
+ * 承载售后单、订单、商品与时间等业务事实, 让订阅方零回查即可处理 —— Base 不感知任何订阅方</p>
  *
  * @author KC
  */
@@ -28,6 +29,16 @@ public class RefundStateEvent implements Serializable {
     private Long refundId;
 
     /**
+     * 订单ID
+     */
+    private Long orderId;
+
+    /**
+     * 订单号
+     */
+    private String orderNo;
+
+    /**
      * 下单主体账户ID 乐态订单即渠道商
      */
     private Long channelId;
@@ -38,13 +49,23 @@ public class RefundStateEvent implements Serializable {
     private OrderEnum.OrderType orderType;
 
     /**
-     * 变更前状态
+     * 变更前状态, 创建时为空
      */
     private RefundEnum.State sourceState;
 
     /**
-     * 变更后状态
+     * 当前状态
      */
     private RefundEnum.State newState;
+
+    /**
+     * 涉及的商品ID, 已去重
+     */
+    private List<Long> spuIds;
+
+    /**
+     * 事件发生时间
+     */
+    private LocalDateTime occurredAt;
 
 }

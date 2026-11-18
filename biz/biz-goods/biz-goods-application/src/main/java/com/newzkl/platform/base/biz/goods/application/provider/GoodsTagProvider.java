@@ -5,6 +5,8 @@ import com.newzkl.platform.base.biz.goods.facade.model.*;
 import com.newzkl.platform.base.biz.goods.domain.tag.*;
 import com.newzkl.platform.base.biz.goods.model.tag.SpuTagDTO;
 import com.newzkl.platform.base.biz.goods.model.tag.SpuTagDefinition;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
+import com.newzkl.platform.base.common.ddd.model.constant.SpuErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum.Identity;
 import com.newzkl.platform.base.common.ddd.model.vo.*;
 import lombok.RequiredArgsConstructor;
@@ -73,6 +75,67 @@ public class GoodsTagProvider implements GoodsTagFacade {
         Identity identity = Identity.getByCode(query.getIdentityCode());
         return query.getSnapshots().stream().map(snapshot -> new SpuTagsVO(snapshot.spuId(),
                 policy.historical(snapshot.tags(), identity))).toList();
+    }
+
+    @Override
+    public void maintain(GoodsTagMaintainRpcCommand command) {
+        if (command.getItems() == null || command.getItems().isEmpty()) {
+            return;
+        }
+        List<GoodsTagMaintainItem> validItems = command.getItems().stream()
+                .filter(Objects::nonNull)
+                .toList();
+        if (validItems.isEmpty()) {
+            return;
+        }
+        Map<SpuTagDefinition, List<GoodsTagMaintainItem>> grouped = new LinkedHashMap<>();
+        for (GoodsTagMaintainItem item : validItems) {
+            ThrowsException.isTrue(item.getHit() == null, SpuErrorCode.TAG_INVALID);
+            SpuTagDefinition definition = SpuTagDefinition.fromCode(item.getTagCode());
+            ThrowsException.isTrue(definition == null, SpuErrorCode.TAG_INVALID);
+            grouped.computeIfAbsent(definition, key -> new ArrayList<>()).add(item);
+        }
+        grouped.forEach((definition, items) -> {
+            List<SpuTagDTO> hits = new ArrayList<>();
+            List<Long> misses = new ArrayList<>();
+            for (GoodsTagMaintainItem item : items) {
+                if (!item.getHit()) {
+                    if (item.getSpuId() != null) {
+                        misses.add(item.getSpuId());
+                    }
+                    continue;
+                }
+                SpuTagDTO tag = new SpuTagDTO();
+                tag.setSpuId(item.getSpuId());
+                tag.setTagCode(definition);
+                tag.setEffectiveTime(item.getEffectiveTime());
+                tag.setExpireTime(item.getExpireTime());
+                hits.add(tag);
+            }
+            if (!hits.isEmpty()) {
+                domain.maintainBatch(hits);
+            }
+            if (!misses.isEmpty()) {
+                domain.removeBatch(definition, misses);
+            }
+        });
+    }
+
+    @Override
+    public List<SpuTagCodeVO> persisted(GoodsTagPersistedRpcQuery query) {
+        if (query.getTagCodes() == null || query.getTagCodes().isEmpty()) {
+            return List.of();
+        }
+        List<SpuTagDefinition> codes = query.getTagCodes().stream()
+                .map(SpuTagDefinition::fromCode)
+                .filter(definition -> definition != null)
+                .toList();
+        if (codes.isEmpty()) {
+            return List.of();
+        }
+        return domain.listByCodes(codes).stream()
+                .map(tag -> new SpuTagCodeVO(tag.getSpuId(), tag.getTagCode().getCode()))
+                .toList();
     }
 
     private Map<Long, List<SpuTagDTO>> merged(List<Long> ids, Set<Long> shortVideoSpuIds) {

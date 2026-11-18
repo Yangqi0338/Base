@@ -4,6 +4,8 @@
 
 成功无命中保存空集合；标签采集异常记录日志并允许交易继续。订单/SKU 写入异常继续抛出并走本地事务。旧 JSON 缺字段兼容且不补当前标签。
 
+售后单创建成功与状态迁移成功后由 `RefundDomainImpl` 通过 `LocalMessageApi#publishRefundState` 发布 `RefundStateEvent`（`refund:state`），事件携带售后单、订单、商品、状态与发生时间；创建时 `sourceState` 为空，关闭时 `newState=CLOSE`。订阅方按需过滤，该事件不影响售后主流程和订单标签快照。
+
 OrderTagViewService 生成独立副本，经 GoodsTagApi.historical 使用当前身份过滤，保留历史编码和发货天数。不裁剪缓存或内部对象。
 
 | 入口 | 输出标签路径 |

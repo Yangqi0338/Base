@@ -12,6 +12,8 @@
 
 `SpuTagPolicy` 按开始包含、结束不包含过滤持久化标签有效期，按 `code` 稳定输出（仅确定性，不代表展示优先级），身份过滤后不截断。`spu_tag` 以 `(spu_id, tag_code)` 唯一，命中幂等写入，不命中物理移除；派生标签不可持久化。
 
+`HOT_SALE` 和 `LOW_AFTER_SALES` 由 `plugin-bi` 的每日任务生产：先按 `(orderId, spuId)` 采集支付、退款与售后事实，再按近 30 天有效支付订单数、同三级类目排名/均值判定，最后经 `GoodsTagFacade.persisted` 读取现有结果、`GoodsTagFacade.maintain` 批量写入或移除，并带失效时间。读取路径与订单快照不变，详见 `Plugin/plugin-bi/rules/docs/spu-stat-tags.md`。
+
 | 入口 | 请求 → 返回 | 链路 |
 |---|---|---|
 | POST /goods/spu/spuPage | SpuQuery → Page<SpuVO> | SpuController → SpuTagQueryService |

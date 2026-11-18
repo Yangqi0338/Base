@@ -78,9 +78,10 @@ public interface MQ {
          */
         String ORDER_STATE_EVENT = "order:state";
         /**
-         * 售后单:状态变更
+         * 售后单:创建与状态变更
          */
         String REFUND_STATE_EVENT = "refund:state";
+        String REFUND_STATE_BI_MESSAGE = "refund-state-bi-message";
         /**
          * 订单:SKU 行状态变更(每行一条, 退款通过等子单状态迁移时投递)
          */

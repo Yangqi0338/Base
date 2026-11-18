@@ -26,4 +26,20 @@ public interface GoodsTagFacade {
      * @return 可见历史标签
      */
     List<SpuTagsVO> historical(GoodsTagHistoryRpcQuery query);
+
+    /**
+     * 可信批量维护标签结果
+     *
+     * <p>每项必须显式给出 hit; hit=true 时必须给出 effectiveTime 与 expireTime</p>
+     *
+     * @param command 维护项
+     */
+    void maintain(GoodsTagMaintainRpcCommand command);
+
+    /**
+     * 读取持久化标签结果
+     * @param query 标签编码
+     * @return 持久化结果，不合入派生标签
+     */
+    List<SpuTagCodeVO> persisted(GoodsTagPersistedRpcQuery query);
 }

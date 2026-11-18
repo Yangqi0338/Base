@@ -200,6 +200,7 @@ public class RefundDomainImpl implements RefundDomain {
             ThrowsException.isTrue(count != 1, RefundErrorCode.SKU_REFUNDING_COUNT);
         }
         orderRepository.updateOrderRefund(refund.getOrderNo(), CommonEnum.YesOrNo.YES);
+        localMessageApi.publishRefundState(refund, null, refund.getRefundState());
         return refundCreateRes;
     }
 
@@ -540,14 +541,14 @@ public class RefundDomainImpl implements RefundDomain {
     public int updateState(RefundDTO refundEdit, Long refundId, RefundEnum.State sourceState, RefundEnum.State toState) {
         // 状态机校验: 非法流转在入口即失败, 与仓储层 CAS 构成双重保险
         RefundStateMachine.assertTransit(sourceState, toState);
-        // 事件所需的订单类型/下单主体以库中记录为准; 调用方同一事务内已读过该售后单则命中一级缓存, 不额外查库
+        // 事件所需的售后单、订单与商品以库中记录为准; 调用方同一事务内已读过该售后单则命中一级缓存, 不额外查库
         RefundDTO refund = refundRepository.refund(refundId);
         int effectRow = refundRepository.updateState(refundEdit, refundId, sourceState, toState);
         if (effectRow <= 0) {
             log.warn("售后状态未变更(已被并发流转或已处于目标态), refundId : {}, {} -> {}", refundId, sourceState, toState);
             ThrowsException.exception(RefundErrorCode.STATE_CONFLICT);
         }
-        localMessageApi.publishRefundState(refund.getOrderType(), refund.getChannelId(), refundId, sourceState, toState);
+        localMessageApi.publishRefundState(refund, sourceState, toState);
         return effectRow;
     }
 
@@ -562,7 +563,7 @@ public class RefundDomainImpl implements RefundDomain {
             log.warn("售后状态未变更(已被并发流转或已处于目标态), refundId : {}, {} -> {}", refundId, sourceState, toState);
             ThrowsException.exception(RefundErrorCode.STATE_CONFLICT);
         }
-        localMessageApi.publishRefundState(refund.getOrderType(), refund.getChannelId(), refundId, sourceState, toState);
+        localMessageApi.publishRefundState(refund, sourceState, toState);
         return effectRow;
     }
 
