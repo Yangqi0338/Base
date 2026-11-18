@@ -38,6 +38,8 @@ public enum BusinessType {
     COURSE_CATEGORY("CC", "课程分类"),
     COURSE("C", "课程"),
     LEARNING_CONTENT("NP", "学习内容"),
+    /* 泽舟共建 */
+    BRAND_COOP_APPLY("GC", "泽舟共建申请"),
     /* 用户 */
     USER_DEFAULT_AVATAR("", "默认头像", new AvatarGenerator()),
     USER_DEFAULT_NAME("", "默认用户名", new UserNameGenerator()),
