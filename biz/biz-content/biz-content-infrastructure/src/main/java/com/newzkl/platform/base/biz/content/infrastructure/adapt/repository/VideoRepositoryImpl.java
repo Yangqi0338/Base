@@ -67,6 +67,7 @@ public class VideoRepositoryImpl extends RepositorySupport implements VideoRepos
 
     @Override
     public Page<VideoRes> getVideoPage(VideoQuery query) {
+        query.setNotAccountId(Boolean.FALSE.equals(query.getOneself()) ? SecurityUtils.getAccountId() : null);
         Page<VideoDO> page = videoDAO.selectPage(RepositorySupport.page(query), videoDAO.getLw(query));
         return TransferUtils.transferPage(page, VideoRes.class);
     }
@@ -77,7 +78,7 @@ public class VideoRepositoryImpl extends RepositorySupport implements VideoRepos
     }
 
     private List<VideoDO> listByQuery(VideoQuery query) {
-        query.setAccountId(Boolean.FALSE.equals(query.getOneself()) ? SecurityUtils.getAccountId() : null);
+        query.setNotAccountId(Boolean.FALSE.equals(query.getOneself()) ? SecurityUtils.getAccountId() : null);
         return videoDAO.selectList(videoDAO.getLw(query));
     }
 

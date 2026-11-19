@@ -66,6 +66,12 @@ public class MaterialDomainImpl implements MaterialDomain {
     private final SpuInfoApi spuInfoApi;
     private final VideoRepository videoRepository;
 
+    /**
+     * 素材地址已存在时的失败原因
+     * @ext 与 {@link #save} 的预检文案保持一致
+     */
+    private static final String MATERIAL_EXISTS_REASON = "素材已存在";
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public MaterialVideoVO copyOrCreateVideo(Long accountId, MaterialEnum.BizType targetBizType,
@@ -158,8 +164,10 @@ public class MaterialDomainImpl implements MaterialDomain {
 
     private void resetAuditState(MaterialDTO material) {
         boolean requiresAudit = material.getBizType() == MaterialEnum.BizType.SPU_VIDEO;
-        material.setAuditState(requiresAudit ? AuditEnum.State.AUDITING : AuditEnum.State.SUCCESS);
-        material.setAuditTime(requiresAudit ? null : LocalDateTime.now());
+        material.setAuditState(AuditEnum.State.SUCCESS);
+        material.setAuditTime(LocalDateTime.now());
+//        material.setAuditState(requiresAudit ? AuditEnum.State.AUDITING : AuditEnum.State.SUCCESS);
+//        material.setAuditTime(requiresAudit ? null : LocalDateTime.now());
         material.setLastRefuseReason(null);
     }
 
@@ -247,6 +255,54 @@ public class MaterialDomainImpl implements MaterialDomain {
 
         ThrowsException.isNull(material, "素材");
         return material;
+    }
+
+    /**
+     * 转存 AI 生成视频为商品短视频素材并关联商品
+     *
+     * @param accountId  账号 ID
+     * @param spuId      关联商品 ID
+     * @param taskNo     AI 生成任务号
+     * @param url        原片视频地址
+     * @param durationMs 视频时长(毫秒)
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void importAiSpuVideo(Long accountId, Long spuId, String taskNo, String url, Integer durationMs) {
+        MaterialUploadItemReq materialUploadItemReq = new MaterialUploadItemReq();
+        materialUploadItemReq.setUrl(url);
+        materialUploadItemReq.setName("AI视频-" + taskNo);
+        materialUploadItemReq.setDurationMs(durationMs);
+        MaterialUploadReq req = new MaterialUploadReq(MaterialEnum.MediaType.VIDEO, List.of(materialUploadItemReq),
+                MaterialEnum.BizType.SPU_VIDEO, taskNo);
+        MaterialUploadRes result = save(accountId, req, MaterialEnum.Source.AI);
+        appendSpuVideoRelations(accountId, spuId, List.of(importMaterialId(accountId, url, result)));
+    }
+
+    /**
+     * 取导入后的素材主键, 已存在同业务同地址素材时复用
+     *
+     * @param accountId 账号 ID
+     * @param url       原片地址
+     * @param result    素材登记结果
+     * @return 素材主键
+     * @throws BusinessException 登记失败且无法复用已有素材时抛出
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Long importMaterialId(Long accountId, String url, MaterialUploadRes result) {
+        if (CollUtil.isNotEmpty(result.getMaterials())) {
+            return result.getMaterials().get(0).getId();
+        }
+        String reason = CollUtil.isEmpty(result.getFailures()) ? "素材登记失败"
+                : result.getFailures().get(0).getReason();
+        if ("素材已存在".equals(reason)) {
+            MaterialDTO existing =  materialByUrl(accountId, MaterialEnum.BizType.SPU_VIDEO, url);
+            if (existing != null) {
+                return existing.getId();
+            }
+        }
+        throw new BusinessException(BaseErrorCode.PARAM, reason);
     }
 
     @Override

@@ -62,6 +62,11 @@ public class VideoQuery extends BizPageQuery implements Serializable {
     }
 
     /**
+     * 当前登录账号 ID
+     */
+    private Long notAccountId;
+
+    /**
      * 商品id
      */
     private Long goodsId;

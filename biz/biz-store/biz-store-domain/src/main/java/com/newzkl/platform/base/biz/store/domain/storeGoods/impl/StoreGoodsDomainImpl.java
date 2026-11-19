@@ -552,6 +552,9 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             Long materialId = updateReq.getMaterialId();
             Long videoId = spuRow.getVideoId();
             Long storeGoodsId = spuRow.getId();
+            Long spuId = spuRow.getSpuId();
+            ApiSpuVO spu = goodsApi.spu(spuId);
+            ThrowsException.isTrue(spu == null || spu.getAccountId() == null, BaseErrorCode.NODATA, "商品供应商");
             if (videoId != null) {
                 // 如果已有关联视频，先下架
                 try {
@@ -563,7 +566,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
                 }
 
                 // 创建新视频
-                Long newVideoId = contentApi.createGoodsVideo(req.getChannelId(), materialId, storeGoodsId, updateReq.getVideoCategoryId());
+                Long newVideoId = contentApi.createGoodsVideo(req.getChannelId(), materialId, storeGoodsId, spuId, spu.getAccountId(), updateReq.getVideoCategoryId());
                 // 更新门店商品的 videoId
                 StoreGoodsDTO updateDTO = new StoreGoodsDTO();
                 updateDTO.setId(storeGoodsId);
