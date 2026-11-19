@@ -74,4 +74,11 @@ public class MaterialUploadItemReq {
      */
     @Size(max = 512)
     private String coverUrl;
+
+    /**
+     * 渠道视频展示商品名
+     * @ext 按素材与 SPU 关系保存，编辑未传时保留原值
+     */
+    @Size(max = 255)
+    private String videoShowSpuName;
 }

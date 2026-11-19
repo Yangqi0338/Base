@@ -198,6 +198,10 @@ public class MaterialDomainImpl implements MaterialDomain {
                 relationDTO.setBizId(spuId);
                 relationDTO.setType(MaterialEnum.BizType.SPU_VIDEO);
                 relationDTO.setSort(index.getAndIncrement());
+                MaterialRelationExpandVO expand = new MaterialRelationExpandVO();
+                expand.setMaterialName(result.getMaterials().getFirst().getName());
+                expand.setVideoShowSpuName(req.getItem().getVideoShowSpuName());
+                relationDTO.setExpand(expand);
                 relations.add(relationDTO);
             });
             MaterialRelationQuery deleteQuery = new MaterialRelationQuery();
@@ -464,6 +468,7 @@ public class MaterialDomainImpl implements MaterialDomain {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void edit(Long accountId, MaterialEditReq req) {
         MaterialDTO material = materialByNo(accountId, req.getMaterialNo());
         if (material == null) {
@@ -482,7 +487,8 @@ public class MaterialDomainImpl implements MaterialDomain {
                 sameUrl && req.getWidth() == null ? material.getWidth() : req.getWidth(),
                 sameUrl && req.getHeight() == null ? material.getHeight() : req.getHeight(),
                 sameUrl && req.getDurationMs() == null ? material.getDurationMs() : req.getDurationMs(),
-                sameUrl && req.getCoverUrl() == null ? material.getCoverUrl() : req.getCoverUrl());
+                sameUrl && req.getCoverUrl() == null ? material.getCoverUrl() : req.getCoverUrl(),
+                req.getVideoShowSpuName());
         String format = resolveFormat(meta, item);
         long sizeBytes = meta.getSizeBytes() != null ? meta.getSizeBytes()
                 : item.getSizeBytes() != null ? item.getSizeBytes() : 0L;
@@ -506,6 +512,30 @@ public class MaterialDomainImpl implements MaterialDomain {
         }
         if (repository.updateContent(material) == 0) {
             throw new BusinessException(BaseErrorCode.NODATA, "素材不存在");
+        }
+        updateVideoShowSpuName(material, req.getVideoShowSpuName());
+    }
+
+    private void updateVideoShowSpuName(MaterialDTO material, String videoShowSpuName) {
+        if (videoShowSpuName == null || material.getBizType() != MaterialEnum.BizType.SPU_VIDEO) {
+            return;
+        }
+        MaterialRelationQuery query = new MaterialRelationQuery();
+        query.setMaterialId(material.getId());
+        query.setBizType(MaterialEnum.BizType.SPU_VIDEO);
+        for (MaterialRelationDTO relation : materialRelationRepository.list(query)) {
+            MaterialRelationExpandVO expand = new MaterialRelationExpandVO();
+            if (relation.getExpand() != null) {
+                expand.setMaterialName(relation.getExpand().getMaterialName());
+            }
+            expand.setVideoShowSpuName(videoShowSpuName);
+            MaterialRelationDTO update = new MaterialRelationDTO();
+            update.setExpand(expand);
+            MaterialRelationQuery updateQuery = new MaterialRelationQuery();
+            updateQuery.setMaterialId(material.getId());
+            updateQuery.setBizId(relation.getBizId());
+            updateQuery.setBizType(MaterialEnum.BizType.SPU_VIDEO);
+            materialRelationRepository.update(updateQuery, update);
         }
     }
 

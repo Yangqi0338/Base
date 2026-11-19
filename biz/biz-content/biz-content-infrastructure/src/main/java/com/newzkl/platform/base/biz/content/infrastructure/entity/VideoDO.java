@@ -33,6 +33,18 @@ public class VideoDO extends BaseDO {
     private String name;
 
     /**
+     * 素材描述快照
+     */
+    @ColumnType(length = 1000)
+    private String description;
+
+    /**
+     * 渠道展示商品名快照
+     */
+    @ColumnType(length = 255)
+    private String spuName;
+
+    /**
      * 分类ID
      */
     private Long categoryId;

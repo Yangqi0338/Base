@@ -6,11 +6,13 @@ import com.newzkl.platform.base.biz.content.domain.adapt.repository.VideoReposit
 import com.newzkl.platform.base.biz.content.domain.config.MaterialProperties;
 import com.newzkl.platform.base.biz.content.domain.video.VideoDomain;
 import com.newzkl.platform.base.biz.content.model.entity.MaterialDTO;
+import com.newzkl.platform.base.biz.content.model.entity.MaterialRelationDTO;
 import com.newzkl.platform.base.biz.content.model.entity.VideoDTO;
 import com.newzkl.platform.base.biz.content.model.query.MaterialQuery;
 import com.newzkl.platform.base.biz.content.model.query.MaterialRelationQuery;
 import com.newzkl.platform.base.biz.content.model.query.VideoQuery;
 import com.newzkl.platform.base.biz.content.model.req.VideoReq;
+import com.newzkl.platform.base.biz.content.model.vo.MaterialRelationExpandVO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
@@ -58,8 +60,9 @@ public class VideoDomainImpl implements VideoDomain {
         relationQuery.setBizType(MaterialEnum.BizType.SPU_VIDEO);
         relationQuery.setBizId(spuId);
         relationQuery.setMaterialId(materialId);
-        boolean related = !materialRelationRepository.list(relationQuery).isEmpty();
-        ThrowsException.isTrue(!related, BaseErrorCode.PARAM, "素材未关联该商品");
+        List<MaterialRelationDTO> relations = materialRelationRepository.list(relationQuery);
+        ThrowsException.isTrue(relations.isEmpty(), BaseErrorCode.PARAM, "素材未关联该商品");
+        MaterialRelationExpandVO relationExpand = relations.getFirst().getExpand();
 
         VideoQuery currentQuery = new VideoQuery();
         currentQuery.setGoodsId(goodsId);
@@ -78,6 +81,8 @@ public class VideoDomainImpl implements VideoDomain {
         String coverUrl = material.getUrl() + QiniuProperties.VIDEO_FRAME_RULE;
         VideoReq video = new VideoReq();
         video.setName(material.getName());
+        video.setDescription(material.getDescription());
+        video.setSpuName(relationExpand == null ? null : relationExpand.getVideoShowSpuName());
         video.setCategoryId(videoCategoryId != null ? videoCategoryId : MaterialProperties.transferVideoDefaultCategoryId);
         video.setVideoUrl(material.getUrl());
         video.setVideoCoverUrl(coverUrl);

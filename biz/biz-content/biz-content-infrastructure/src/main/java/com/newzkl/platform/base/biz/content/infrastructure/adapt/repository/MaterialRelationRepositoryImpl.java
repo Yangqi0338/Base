@@ -51,4 +51,10 @@ public class MaterialRelationRepositoryImpl extends RepositorySupport implements
         dao.insert(entities);
     }
 
+    @Override
+    public int update(MaterialRelationQuery query, MaterialRelationDTO relation) {
+        MaterialRelationDO entity = TransferUtils.transfer(relation, MaterialRelationDO.class);
+        return dao.update(entity, dao.getLw(query));
+    }
+
 }

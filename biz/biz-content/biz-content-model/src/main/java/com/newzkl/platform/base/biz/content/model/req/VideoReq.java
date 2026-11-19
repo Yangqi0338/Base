@@ -22,6 +22,16 @@ public class VideoReq extends BaseReq {
     private String name;
 
     /**
+     * 素材描述快照
+     */
+    private String description;
+
+    /**
+     * 渠道展示商品名快照
+     */
+    private String spuName;
+
+    /**
      * 发布人id
      */
     private Long issuerId;

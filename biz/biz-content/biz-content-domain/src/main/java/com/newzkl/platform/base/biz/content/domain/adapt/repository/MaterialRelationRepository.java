@@ -45,4 +45,13 @@ public interface MaterialRelationRepository {
      * @param relations 关联列表
      */
     void insertBatch(List<MaterialRelationDTO> relations);
+
+    /**
+     * 按条件更新素材关联
+     *
+     * @param query 查询条件
+     * @param relation 待更新的非空字段
+     * @return 影响行数
+     */
+    int update(MaterialRelationQuery query, MaterialRelationDTO relation);
 }

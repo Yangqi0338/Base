@@ -14,4 +14,9 @@ public class MaterialRelationExpandVO {
      * 关联时的素材展示名
      */
     private String materialName;
+
+    /**
+     * 渠道视频展示商品名
+     */
+    private String videoShowSpuName;
 }

@@ -115,6 +115,20 @@ class VideoDomainImplRecommendTest {
         verify(videoRepository).getVideoList(argThat(query -> query.getState() == VideoEnum.State.NORMAL));
     }
 
+    @Test
+    void getRecommendListReturnsVideoDisplaySnapshots() {
+        VideoDTO video = video(31L, VideoEnum.Type.GOODS_VIDEO, null);
+        video.setDescription("视频描述快照");
+        video.setSpuName("商品展示名快照");
+        when(videoRepository.getVideoList(any())).thenReturn(List.of(video));
+
+        JsonNode response = objectMapper.valueToTree(videoDomain.getRecommendList());
+        JsonNode item = responseById(response, 31L);
+
+        assertThat(item.get("description").asText()).isEqualTo("视频描述快照");
+        assertThat(item.get("spuName").asText()).isEqualTo("商品展示名快照");
+    }
+
     private VideoDTO video(Long id, VideoEnum.Type type, Long storeGoodsId) {
         VideoDTO video = new VideoDTO();
         video.setId(id);
