@@ -41,7 +41,7 @@ public class SecurityUtils {
     public static Long getAccountId() {
         String s = SecurityContextHolder.get(TokenConstants.DETAILS_ACCOUNT_ID, String.class);
         Long accountId = NumberUtil.parseLong(s, null);
-        ThrowsException.isTrue(accountId == null, BaseErrorCode.USER_NOT_LOGIN, "请先登录");
+//        ThrowsException.isTrue(accountId == null, BaseErrorCode.USER_NOT_LOGIN, "请先登录");
         return accountId;
     }
 
