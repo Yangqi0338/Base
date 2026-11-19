@@ -1,5 +1,9 @@
 package com.newzkl.platform.base.biz.content.model.req;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.content.VideoEnum;
+import com.newzkl.platform.base.common.ddd.model.req.BaseReq;
+import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -10,12 +14,7 @@ import java.io.Serializable;
  * @author KC
  */
 @Data
-public class VideoReq implements Serializable {
-
-    /**
-     * 主键ID(新增时为空, 修改必填)
-     */
-    private Long id;
+public class VideoReq extends BaseReq {
 
     /**
      * 视频名称
@@ -47,5 +46,35 @@ public class VideoReq implements Serializable {
      *
      * @ext 0-不显示, 1-显示
      */
-    private Integer isVisible;
+    private CommonEnum.YesOrNo isVisible;
+
+    /**
+     * 视频类型
+     */
+    private VideoEnum.Type type;
+
+    /**
+     * 素材ID
+     */
+    private Long materialId;
+
+    /**
+     * 供应商ID
+     */
+    private Long supplierId;
+
+    /**
+     * 平台商品ID
+     */
+    private Long spuId;
+
+    /**
+     * 视频关联状态
+     */
+    private VideoEnum.State state;
+
+    /**
+     * 门店商品记录ID
+     */
+    private Long goodsId;
 }

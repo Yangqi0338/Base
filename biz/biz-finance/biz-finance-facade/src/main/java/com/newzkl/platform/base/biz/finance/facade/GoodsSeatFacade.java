@@ -15,20 +15,6 @@ import com.newzkl.platform.base.biz.finance.facade.model.SupplierGoodsSeatRpcReq
 public interface GoodsSeatFacade {
 
     /**
-     * 供应商提交SPU审核时扣减1个商品位
-     *
-     * @param req 商品位变动入参(供应商ID + SPU编码)
-     */
-    void supplierSubmitSubGoodsSeat(SupplierGoodsSeatRpcReq req);
-
-    /**
-     * SPU审核未通过或终止审核时返还1个商品位
-     *
-     * @param req 商品位变动入参(供应商ID + SPU编码)
-     */
-    void goodsAuditFailAddGoodsSeat(SupplierGoodsSeatRpcReq req);
-
-    /**
      * 渠道商使用样板店样式时扣减商品位 (选品直接上架)
      *
      * <p>从渠道商商品位额度扣 num, 记一条 GOODS_POSITION_SUB 变动,

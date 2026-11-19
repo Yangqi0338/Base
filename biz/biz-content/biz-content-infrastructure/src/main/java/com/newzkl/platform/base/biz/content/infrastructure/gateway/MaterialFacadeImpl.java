@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.content.infrastructure.gateway;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.MaterialFileApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRelationRepository;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRepository;
@@ -8,6 +9,11 @@ import com.newzkl.platform.base.biz.content.facade.MaterialFacade;
 import com.newzkl.platform.base.biz.content.facade.model.*;
 import com.newzkl.platform.base.biz.content.model.entity.MaterialDTO;
 import com.newzkl.platform.base.biz.content.model.entity.MaterialFileMeta;
+import com.newzkl.platform.base.biz.content.model.query.MaterialQuery;
+import com.newzkl.platform.base.biz.content.model.query.MaterialRelationQuery;
+import com.newzkl.platform.base.biz.content.model.res.MaterialBizRes;
+import com.newzkl.platform.base.biz.content.model.res.SpuSimpleVO;
+import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.content.MaterialEnum;
 import com.newzkl.platform.base.biz.content.model.entity.MaterialRelationDTO;
 import lombok.RequiredArgsConstructor;
@@ -34,7 +40,8 @@ public class MaterialFacadeImpl implements MaterialFacade {
 
     @Override
     public MaterialVideoVO prepareSpuVideo(MaterialSpuVideoBindRpcCommand command) {
-        return materialDomain.prepareSpuVideo(command.getAccountId(), command.getMaterialId(), command.getUrl());
+        return materialDomain.copyOrCreateVideo(command.getAccountId(), MaterialEnum.BizType.SPU_VIDEO,
+                command.getMaterialId(), command.getUrl());
     }
 
     @Override
@@ -52,8 +59,10 @@ public class MaterialFacadeImpl implements MaterialFacade {
         if (query.getSpuIdList() == null || query.getSpuIdList().isEmpty()) {
             return List.of();
         }
-        return materialRelationRepository
-                .listByBizIds(MaterialEnum.BizType.SPU_VIDEO, query.getSpuIdList()).stream()
+        MaterialRelationQuery relationQuery = new MaterialRelationQuery();
+        relationQuery.setBizType(MaterialEnum.BizType.SPU_VIDEO);
+        relationQuery.setBizIds(query.getSpuIdList());
+        return materialRelationRepository.list(relationQuery).stream()
                 .map(MaterialRelationDTO::getBizId)
                 .filter(Objects::nonNull)
                 .distinct()
@@ -69,7 +78,36 @@ public class MaterialFacadeImpl implements MaterialFacade {
 
     @Override
     public List<String> registeredSourceBizNos(MaterialFileRpcQuery1 query) {
-        return materialRepository.existsSourceBizNos(query.getAccountId(), query.getSourceBizNos());
+        MaterialQuery materialQuery = new MaterialQuery();
+        materialQuery.setAccountId(query.getAccountId());
+        materialQuery.setSourceBizNos(query.getSourceBizNos());
+        return materialRepository.list(materialQuery).stream()
+                .map(MaterialDTO::getSourceBizNo).filter(Objects::nonNull).distinct().toList();
+    }
+
+    @Override
+    public void passSpuVideos(MaterialAuditReq command) {
+        materialDomain.passSpuVideos(command.getSpuId());
+    }
+
+    @Override
+    public Page<MaterialBusinessItemRpcVO> businessPage(MaterialBusinessPageRpcQuery query) {
+        MaterialQuery materialQuery = TransferUtils.transfer(query, MaterialQuery.class);
+        materialQuery.setAccountId(query.getSupplierId());
+        Page<MaterialBizRes> source = materialDomain.businessPage(query.getSupplierId(), materialQuery);
+        return TransferUtils.transferPage(source, item -> {
+            MaterialBusinessItemRpcVO target = TransferUtils.transfer(item, MaterialBusinessItemRpcVO.class);
+            SpuSimpleRpcVO spu = new SpuSimpleRpcVO();
+            SpuSimpleVO sourceSpu = item.getSpu();
+            if (sourceSpu != null) {
+                spu.setId(sourceSpu.getId());
+                spu.setCode(sourceSpu.getCode());
+                spu.setName(sourceSpu.getName());
+                spu.setImg(sourceSpu.getImg());
+            }
+            target.setSpu(spu);
+            return target;
+        });
     }
 
     @Override

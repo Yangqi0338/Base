@@ -70,7 +70,7 @@ public class AiImageController {
     @PostMapping("/wallet")
     @ApiPending
     public PlatformResult<AiImageWalletRes> wallet() {
-        return PlatformResult.success(aiImageService.wallet(requireAccountId()));
+        return PlatformResult.success(aiImageService.wallet(SecurityUtils.getAccountId()));
     }
 
     /**
@@ -82,7 +82,7 @@ public class AiImageController {
     @PostMapping("/scene/generate")
     @ApiPending
     public PlatformResult<AiImageGenerateRes> generateScene(@Valid @RequestBody AiImageSceneGenerateReq req) {
-        return PlatformResult.success(aiImageService.generateScene(requireAccountId(), req));
+        return PlatformResult.success(aiImageService.generateScene(SecurityUtils.getAccountId(), req));
     }
 
     /**
@@ -94,7 +94,7 @@ public class AiImageController {
     @PostMapping("/white-background/generate")
     public PlatformResult<AiImageGenerateRes> generateWhiteBackground(
             @Valid @RequestBody AiImageWhiteBackgroundGenerateReq req) {
-        return PlatformResult.success(aiImageService.generateWhiteBackground(requireAccountId(), req));
+        return PlatformResult.success(aiImageService.generateWhiteBackground(SecurityUtils.getAccountId(), req));
     }
 
     /**
@@ -107,7 +107,7 @@ public class AiImageController {
     @ApiPending
     public PlatformResult<AiImageGenerateRes> generateMainImage(
             @Valid @RequestBody AiImageMainImageGenerateReq req) {
-        return PlatformResult.success(aiImageService.generateMainImage(requireAccountId(), req));
+        return PlatformResult.success(aiImageService.generateMainImage(SecurityUtils.getAccountId(), req));
     }
 
     /**
@@ -120,7 +120,7 @@ public class AiImageController {
     @ApiPending
     public PlatformResult<AiImageGenerateRes> generateDetailPage(
             @Valid @RequestBody AiImageDetailPageGenerateReq req) {
-        return PlatformResult.success(aiImageService.generateDetailPage(requireAccountId(), req));
+        return PlatformResult.success(aiImageService.generateDetailPage(SecurityUtils.getAccountId(), req));
     }
 
     /**
@@ -133,7 +133,7 @@ public class AiImageController {
     @ApiPending
     public SseEmitter designGenerate(@Valid @RequestBody AiImageDesignGenerateReq req) {
         AiSseEmitter sse = new AiSseEmitter(designTimeoutMs());
-        Long accountId = SecurityUtils.getAccountId();
+        Long accountId = SecurityUtils.getAccountIdOrNull();
         sse.submit(() -> {
             sse.startHeartbeat(15_000L);
             try {
@@ -185,16 +185,5 @@ public class AiImageController {
      */
     private static long designTimeoutMs() {
         return (AiProperties.Image.timeoutSeconds + 150L) * 1000L;
-    }
-
-    /**
-     * 取当前登录账号
-     *
-     * @return 账号 ID
-     */
-    private Long requireAccountId() {
-        Long accountId = SecurityUtils.getAccountId();
-        ThrowsException.isTrue(accountId == null, BaseErrorCode.USER_NOT_LOGIN.getCode(), "请先登录");
-        return accountId;
     }
 }

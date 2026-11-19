@@ -34,6 +34,12 @@ public class MaterialUploadItemReq {
     private String name;
 
     /**
+     * 素材描述
+     */
+    @Size(max = 1000)
+    private String description;
+
+    /**
      * 文件格式
      * @ext 扩展名口径, 如 jpg / png / mp4
      */

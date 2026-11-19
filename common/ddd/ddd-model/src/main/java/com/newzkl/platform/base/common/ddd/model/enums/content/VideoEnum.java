@@ -20,6 +20,25 @@ public class VideoEnum {
      *
      * @author KC
      */
+    /**
+     * 视频关联状态
+     */
+    @Getter
+    @AllArgsConstructor
+    public enum State implements IEnum<Integer> {
+
+        /** 正常关联 */
+        NORMAL(1, "正常"),
+        /** 无视频关联 */
+        UNBOUND(0, "无视频关联"),
+        ;
+
+        @EnumValue
+        @JsonValue
+        private final Integer code;
+        private final String value;
+    }
+
     @Getter
     @AllArgsConstructor
     public enum Type implements IEnum<Integer> {

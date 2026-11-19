@@ -202,6 +202,7 @@ class SpuDomainImplTest {
         assertEquals(AuditEnum.State.SUCCESS, saved.getAuditState());
         assertEquals(SpuEnum.State.SALE, saved.getState());
         verify(eventApi).publishSpuAuditPass(SPU_ID, ACCOUNT_ID);
+        verify(materialVideoApi).passSpuVideos(SPU_ID);
         // 通过时须显式清空拒绝原因 (updateById 跳过 null 字段)
         verify(spuRepository).spuAuditStateEdit(any(), eq(List.of(AuditEnum.State.AUDITING)), eq(true));
     }

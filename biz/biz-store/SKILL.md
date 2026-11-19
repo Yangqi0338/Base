@@ -1,4 +1,4 @@
-﻿---
+---
 name: biz-store
 description: biz-store 业务域 施工手册。涉及该 Maven 单元的需求分析、代码修改、评审、排障或跨单元协作时必须使用；按能力加载 rules/docs，并用 CodeGraph 取得真实代码关系。
 compatibility: Java 21, Maven, CodeGraph
@@ -88,6 +88,8 @@ version: "1.2"
 | 类型 | 类/处理器 | Endpoint/Topic/Job | 触发条件 | 身份/权限 | 下游链路 | CodeGraph 证据 |
 |---|---|---|---|---|---|---|
 | 待补 | 先用 CodeGraph 查询 | 待补 | 待补 | 待补 | 待补 | 命令 + 日期 |
+| HTTP POST | StoreGoodsController.bindVideo | /storeGoods/bindVideo | 渠道商关联已审核素材到门店选品 | CHANNEL，当前渠道商与供应商归属校验 | StoreGoodsDomainImpl.bindVideo → ContentApi → VideoFacade → VideoDomain | 2026-11-16 VideoDomainLifecycleTest |
+| RPC | StoreGoodsProvider.clearVideoMaterial | clearVideoMaterial | 素材商品解绑后清理渠道选品当前素材 | 内部 content → store 调用 | StoreGoodsApiImpl → StoreGoodsFacade → StoreGoodsProvider → StoreGoodsRepository | 2026-11-16 源码与 Maven 回归 |
 
 端点表只登记已确认的 route、消息消费者或任务入口。路径、HTTP 方法、参数、权限和调用方不得凭空填写。
 

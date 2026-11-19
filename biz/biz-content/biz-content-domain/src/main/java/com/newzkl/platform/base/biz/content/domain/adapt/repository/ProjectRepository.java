@@ -2,12 +2,8 @@ package com.newzkl.platform.base.biz.content.domain.adapt.repository;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.model.query.ProjectQuery;
-import com.newzkl.platform.base.biz.content.model.req.ProjectSaveReq;
-import com.newzkl.platform.base.biz.content.model.res.ProjectListRes;
-import com.newzkl.platform.base.biz.content.model.res.ProjectRes;
-import com.newzkl.platform.base.biz.content.model.res.ProjectVideoRes;
+import com.newzkl.platform.base.biz.content.model.res.ProjectDTO;
 
-import java.util.List;
 
 /**
  * 项目仓储端口
@@ -17,53 +13,28 @@ import java.util.List;
 public interface ProjectRepository {
 
     /**
-     * 项目详情 (含当前账号意向态)
+     * 项目详情
      *
-     * @param accountId 当前登录账号 id, 为空时意向态返回 false
      * @param id        项目主键
      * @return 项目详情, 不存在时返回 null
      */
-    ProjectRes detail(Long accountId, Long id);
-
-    /**
-     * 查询项目视频列表。
-     *
-     * @param projectId 项目主键
-     * @return 视频列表
-     */
-    List<ProjectVideoRes> queryProjectVideos(Long projectId);
-
-    /**
-     * 项目列表 (不分页)
-     *
-     * @param query 查询条件, accountId 决定意向态
-     * @return 项目列表, 永不为 null
-     */
-    List<ProjectListRes> queryList(ProjectQuery query);
+    ProjectDTO detail(Long id);
 
     /**
      * 项目分页
      *
-     * @param query 查询条件, accountId 决定意向态
+     * @param query 查询条件
      * @return 项目分页, 永不为 null
      */
-    Page<ProjectListRes> queryPage(ProjectQuery query);
+    Page<ProjectDTO> queryPage(ProjectQuery query);
 
     /**
      * 新增项目
      *
-     * @param req 保存请求
+     * @param project 项目数据
      * @return 新增项目主键
      */
-    Long insertProject(ProjectSaveReq req);
-
-    /**
-     * 批量新增项目视频关联 (入参空时跳过)
-     *
-     * @param req       保存请求
-     * @param projectId 项目主键
-     */
-    void insertProjectVideos(ProjectSaveReq req, Long projectId);
+    Long insertProject(ProjectDTO project);
 
     /**
      * 判断项目是否存在
@@ -76,17 +47,9 @@ public interface ProjectRepository {
     /**
      * 更新项目
      *
-     * @param req 保存请求, id 必填
+     * @param project 项目数据, id 必填
      */
-    void updateProject(ProjectSaveReq req);
-
-    /**
-     * 全量替换项目视频关联
-     *
-     * @param req       保存请求
-     * @param projectId 项目主键
-     */
-    void replaceProjectVideos(ProjectSaveReq req, Long projectId);
+    void updateProject(ProjectDTO project);
 
     /**
      * 删除项目
@@ -96,18 +59,29 @@ public interface ProjectRepository {
     void deleteProject(Long id);
 
     /**
-     * 删除项目下全部视频关联
+     * 查询账号是否意向该项目
      *
-     * @param id 项目主键
+     * @param accountId 账号 ID，为空时返回 false
+     * @param projectId 项目 ID
+     * @return 是否已意向
      */
-    void deleteProjectVideos(Long id);
+    boolean isInterested(Long accountId, Long projectId);
 
     /**
-     * 标记/取消意向
+     * 查询项目意向人数
      *
-     * @param accountId 当前登录账号 id
-     * @param id        项目主键
-     * @param interest  0 不感兴趣 1 感兴趣
+     * @param projectId 项目 ID
+     * @return 意向人数
      */
-    void interest(Long accountId, Long id, Integer interest);
+    int interestCount(Long projectId);
+
+    /**
+     * 保存账号的项目意向并同步意向人数
+     *
+     * @param accountId 账号 ID
+     * @param projectId 项目 ID
+     * @param interested 是否意向
+     */
+    void updateInterest(Long accountId, Long projectId, boolean interested);
+
 }

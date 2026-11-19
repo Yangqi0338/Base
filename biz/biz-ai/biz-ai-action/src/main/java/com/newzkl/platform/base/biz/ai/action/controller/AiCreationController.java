@@ -42,7 +42,7 @@ public class AiCreationController {
      */
     @PostMapping("/page")
     public PlatformResult<Page<AiCreationRecordRes>> page(@Valid @RequestBody AiTaskQuery query) {
-        return PlatformResult.success(aiCreationDomain.page(requireAccountId(), query));
+        return PlatformResult.success(aiCreationDomain.page(SecurityUtils.getAccountId(), query));
     }
 
     /**
@@ -53,17 +53,6 @@ public class AiCreationController {
      */
     @PostMapping("/result")
     public PlatformResult<AiCreationRecordRes> result(@Valid @RequestBody AiTaskResultReq req) {
-        return PlatformResult.success(aiCreationDomain.result(requireAccountId(), req.getTaskNo()));
-    }
-
-    /**
-     * 取当前登录账号
-     *
-     * @return 账号 ID
-     */
-    private Long requireAccountId() {
-        Long accountId = SecurityUtils.getAccountId();
-        ThrowsException.isTrue(accountId == null, BaseErrorCode.USER_NOT_LOGIN.getCode(), "请先登录");
-        return accountId;
+        return PlatformResult.success(aiCreationDomain.result(SecurityUtils.getAccountId(), req.getTaskNo()));
     }
 }

@@ -136,11 +136,6 @@ public class SpuDomainImpl implements SpuDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long spuCreate(SpuReq req) {
-        if (CollUtil.isNotEmpty(req.getVideo())) {
-            for (MaterialInfo material : req.getVideo()) {
-                ThrowsException.isTrue(material == null, BaseErrorCode.PARAM, "视频素材不能为空");
-            }
-        }
         SpuDTO spuDTO = TransferUtils.transfer(req, SpuDTO.class, null,
                 CopyOptions.create().setIgnoreProperties("video"));
         spuDTO.setChannelType(SpuEnum.ChannelType.SELECTION);
@@ -585,13 +580,6 @@ public class SpuDomainImpl implements SpuDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void spuUpdate(SpuReq req) {
-        // 校验视频素材
-        if (CollUtil.isNotEmpty(req.getVideo())) {
-            for (MaterialInfo material : req.getVideo()) {
-                ThrowsException.isTrue(material == null, BaseErrorCode.PARAM, "视频素材不能为空");
-            }
-        }
-
         // 准备素材并收集素材ID
         List<Long> materialIds = new ArrayList<>();
         Map<Long, String> resolvedUrls = new HashMap<>();
@@ -761,6 +749,7 @@ public class SpuDomainImpl implements SpuDomain {
 
         // 平台改价落 SKU: 放在 CAS 之后, 未抢到审核态时不再改价
         skuUpdateList.forEach(spuRepository::skuUpdate);
+        materialVideoApi.passSpuVideos(spuCommand.getId());
 
         Long accountId = spuCommand.getAccountId();
         // 审核通过: 待审核 -1

@@ -25,6 +25,16 @@ public class GoodsVideoCreateRpcCommand {
     /** 门店商品记录ID（storeGoodsId） */
     private Long goodsId;
 
+    /**
+     * 平台商品ID
+     */
+    private Long spuId;
+
+    /**
+     * 供应商ID
+     */
+    private Long supplierId;
+
     /** 视频分类ID（可选） */
     private Long videoCategoryId;
 }

@@ -28,4 +28,5 @@ public class StoreGoodsApiImpl implements StoreGoodsApi {
         }
         return storeGoodsFacade.listByIdList(StoreGoodsIdsRpcQuery.of(storeGoodsIdList));
     }
+
 }

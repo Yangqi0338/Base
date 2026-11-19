@@ -2,12 +2,17 @@ package com.newzkl.platform.base.biz.content.infrastructure.entity;
 
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.newzkl.platform.base.biz.content.model.vo.ProjectExpandVO;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
+import com.newzkl.platform.base.common.core.mybatis.handler.CharSequenceCommaListTypeHandler;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.dromara.autotable.annotation.ColumnType;
 import org.dromara.autotable.annotation.mysql.MysqlTypeConstant;
+import org.dromara.mpe.autofill.annotation.JsonSerializable;
+
+import java.util.List;
 
 /**
  * 项目数据对象
@@ -49,8 +54,6 @@ public class ProjectDO extends BaseDO {
 
     /**
      * 合作金额
-     *
-     * @ext 金额(分)
      */
     private Money basicAmount;
 
@@ -59,7 +62,8 @@ public class ProjectDO extends BaseDO {
      *
      * @ext 逗号分隔串
      */
-    private String flags;
+    @TableField(typeHandler = CharSequenceCommaListTypeHandler.class)
+    private List<String> flags;
 
     /**
      * 详情
@@ -68,12 +72,8 @@ public class ProjectDO extends BaseDO {
     private String detail;
 
     /**
-     * 意向人数
+     * 项目扩展信息
      */
-    private Integer interestNum;
-
-    /**
-     * 意向人
-     */
-    private String interestPerson;
+    @JsonSerializable
+    private ProjectExpandVO expand;
 }

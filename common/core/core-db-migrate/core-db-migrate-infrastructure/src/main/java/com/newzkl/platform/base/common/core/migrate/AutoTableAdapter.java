@@ -276,8 +276,7 @@ public class AutoTableAdapter extends CustomAutoTableMetadataAdapter implements 
                         }else {
                             if (NumberUtil.isLong(codeStr)) {
                                 value = MysqlTypeConstant.BIGINT;
-                            }
-                            if (NumberUtil.isInteger(codeStr)) {
+                            } else if (NumberUtil.isInteger(codeStr)) {
                                 int i = NumberUtil.parseInt(codeStr);
                                 short s = (short) i;
                                 if (i == s) {
@@ -285,8 +284,9 @@ public class AutoTableAdapter extends CustomAutoTableMetadataAdapter implements 
                                 }else {
                                     value = MysqlTypeConstant.SMALLINT;
                                 }
+                            }else {
+                                value = MysqlTypeConstant.TINYINT;
                             }
-
                         }
                     }
                 }

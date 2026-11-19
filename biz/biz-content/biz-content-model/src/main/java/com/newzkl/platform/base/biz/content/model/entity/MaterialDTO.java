@@ -1,6 +1,9 @@
 package com.newzkl.platform.base.biz.content.model.entity;
 
+import com.newzkl.platform.base.common.core.utils.generator.BusinessCode;
+import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
 import com.newzkl.platform.base.common.ddd.model.enums.content.MaterialEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -16,15 +19,9 @@ import java.time.LocalDateTime;
  * @author Reach
  */
 @Data
-@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class MaterialDTO {
-
-    /**
-     * 主键
-     */
-    private Long id;
+public class MaterialDTO extends BaseDTO {
 
     /**
      * 素材业务号
@@ -57,6 +54,26 @@ public class MaterialDTO {
      * 素材展示名
      */
     private String name;
+
+    /**
+     * 素材描述
+     */
+    private String description;
+
+    /**
+     * 审核状态
+     */
+    private AuditEnum.State auditState;
+
+    /**
+     * 审核完成时间
+     */
+    private LocalDateTime auditTime;
+
+    /**
+     * 最后拒绝原因
+     */
+    private String lastRefuseReason;
 
     /**
      * 素材地址
@@ -101,9 +118,4 @@ public class MaterialDTO {
      * @ext AI 来源时存生成任务号, 本地上传为空
      */
     private String sourceBizNo;
-
-    /**
-     * 创建时间
-     */
-    private LocalDateTime createTime;
 }

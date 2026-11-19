@@ -39,7 +39,10 @@ public interface VideoDAO extends BaseMapper<VideoDO> {
                 .notEmptyIn(VideoDO::getIssuerId, query.getIssuerIds())
                 .notEmptyIn(VideoDO::getId, query.getIdList())
                 .notEmptyEq(VideoDO::getGoodsId, query.getGoodsId())
-                .notEmptyEq(VideoDO::getType, query.getGoodsId())
+                .notEmptyEq(VideoDO::getMaterialId, query.getMaterialId())
+                .notEmptyEq(VideoDO::getSpuId, query.getSpuId())
+                .notEmptyEq(VideoDO::getType, query.getType())
+                .notEmptyEq(VideoDO::getState, query.getState())
                 .notNullNe(VideoDO::getIssuerId, query.getNotAccountId())
                 .between(VideoDO::getCreateTime, query.getCreateTime())
         ;

@@ -17,7 +17,7 @@ import org.apache.ibatis.annotations.Mapper;
 public interface ProjectDAO extends BaseMapper<ProjectDO> {
 
     /**
-     * 构建项目查询条件 (按创建时间倒序)
+     * 构建项目查询条件
      *
      * @param query 查询条件
      * @return 查询条件
@@ -31,10 +31,7 @@ public interface ProjectDAO extends BaseMapper<ProjectDO> {
                 .notNullEq(ProjectDO::getArea, query.getArea())
                 .doBetween(ProjectDO::getBasicAmount, query.getBasicStartAmount(), query.getBasicEndAmount())
                 .notEmptyLike(ProjectDO::getFlags, query.getFlags())
-                .notNullEq(ProjectDO::getInterestNum, query.getInterestNum())
-                .notEmptyLike(ProjectDO::getInterestPerson, query.getInterestPerson())
                 .between(ProjectDO::getCreateTime, query.getCreateTime());
-        wrapper.orderBy(query);
         return wrapper;
     }
 }

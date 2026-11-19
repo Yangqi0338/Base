@@ -1,11 +1,14 @@
 package com.newzkl.platform.base.biz.content.model.res;
 
 import com.newzkl.platform.base.common.ddd.model.enums.content.MaterialEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
+import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 素材查询结果
@@ -15,13 +18,7 @@ import java.time.LocalDateTime;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class MaterialRes {
-
-    /**
-     * 素材主键
-     * @ext 商品短视频绑定到 SPU 时以该主键作为 videoId
-     */
-    private Long id;
+public class MaterialRes extends BaseRes {
 
     /**
      * 素材业务号
@@ -48,12 +45,32 @@ public class MaterialRes {
      * 关联业务主键串
      * @ext 逗号拼接; bizType 非空时由关联表回填, 普通素材为空
      */
-    private String businessKeyStr;
+    private List<String> businessKey;
 
     /**
      * 素材展示名
      */
     private String name;
+
+    /**
+     * 素材描述
+     */
+    private String description;
+
+    /**
+     * 审核状态
+     */
+    private AuditEnum.State auditState;
+
+    /**
+     * 审核通过时间
+     */
+    private LocalDateTime auditTime;
+
+    /**
+     * 最后拒绝原因
+     */
+    private String lastRefuseReason;
 
     /**
      * 素材地址

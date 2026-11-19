@@ -3,7 +3,10 @@ package com.newzkl.platform.base.biz.content.infrastructure.entity;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.FieldStrategy;
+import com.newzkl.platform.base.common.core.utils.generator.BusinessCode;
+import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
 import com.newzkl.platform.base.common.ddd.model.enums.content.MaterialEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -13,6 +16,8 @@ import org.dromara.autotable.annotation.TableIndex;
 import org.dromara.autotable.annotation.TableIndexes;
 import org.dromara.autotable.annotation.enums.IndexTypeEnum;
 import org.dromara.autotable.annotation.mysql.MysqlTypeConstant;
+
+import java.time.LocalDateTime;
 
 /**
  * 素材数据实体
@@ -36,24 +41,22 @@ public class MaterialDO extends BaseDO {
     /**
      * 素材业务号
      */
-    @ColumnNotNull(true)
+    @ColumnNotNull
     @ColumnType(length = 64)
+    @BusinessCode(BusinessType.Material)
     private String materialNo;
 
     /**
      * 账号 ID
      * @ext 素材隔离键, 一切读写条件都带此字段
      */
-    @ColumnNotNull(true)
+    @ColumnNotNull
     private Long accountId;
 
     /**
      * 媒体类型
-     *
-     * <p>图片/视频二分</p>
      */
-    @ColumnNotNull(true)
-    @ColumnType(value = MysqlTypeConstant.TINYINT)
+    @ColumnNotNull
     private MaterialEnum.MediaType mediaType;
 
     /**
@@ -61,8 +64,7 @@ public class MaterialDO extends BaseDO {
      *
      * <p>区分素材进入素材库的业务入口</p>
      */
-    @ColumnNotNull(true)
-    @ColumnType(value = MysqlTypeConstant.TINYINT)
+    @ColumnNotNull
     private MaterialEnum.Source source;
 
     /**
@@ -70,7 +72,6 @@ public class MaterialDO extends BaseDO {
      *
      * <p>区分带业务素材与普通素材: 商品短视频/项目视频等; 普通素材为空。</p>
      */
-    @ColumnType(value = MysqlTypeConstant.TINYINT)
     private MaterialEnum.BizType bizType;
 
     /**
@@ -87,6 +88,28 @@ public class MaterialDO extends BaseDO {
      */
     @ColumnType(length = 255)
     private String name;
+
+    /**
+     * 素材描述
+     */
+    @ColumnType(length = 1000)
+    private String description;
+
+    /**
+     * 审核状态
+     */
+    private AuditEnum.State auditState;
+
+    /**
+     * 审核完成时间
+     */
+    private LocalDateTime auditTime;
+
+    /**
+     * 最后拒绝原因
+     */
+    @ColumnType(length = 500)
+    private String lastRefuseReason;
 
     /**
      * 素材地址

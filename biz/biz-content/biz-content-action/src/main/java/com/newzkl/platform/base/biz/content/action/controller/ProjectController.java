@@ -1,32 +1,21 @@
 package com.newzkl.platform.base.biz.content.action.controller;
-import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
-import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.content.domain.adapt.api.RegionApi;
 import com.newzkl.platform.base.biz.content.domain.service.ProjectDomain;
 import com.newzkl.platform.base.biz.content.model.query.ProjectQuery;
 import com.newzkl.platform.base.biz.content.model.req.ProjectSaveReq;
-import com.newzkl.platform.base.biz.content.model.res.ProjectListRes;
 import com.newzkl.platform.base.biz.content.model.res.ProjectRes;
-import com.newzkl.platform.base.common.ddd.facade.RegionSimpleVO;
-import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.core.model.check.UpdateCommand;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
+import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import jakarta.validation.groups.Default;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 
 /**
  * 平台-项目控制器
@@ -39,13 +28,7 @@ import java.util.List;
 @FuncPermission("平台-项目")
 public class ProjectController {
 
-    /**
-     * 顶层区域的父编码
-     */
-    private static final int TOP_PARENT_CODE = 0;
-
     private final ProjectDomain projectDomain;
-    private final RegionApi regionApi;
 
     /**
      * 项目详情
@@ -56,11 +39,7 @@ public class ProjectController {
     @GetMapping("/{id}")
     @ApiPending
     public PlatformResult<ProjectRes> detail(@PathVariable Long id) {
-        ProjectRes res = projectDomain.detail(id);
-        res.setProvinceName(findNameByCode(null, TOP_PARENT_CODE, res.getProvince()));
-        res.setCityName(findNameByCode(null, res.getProvince(), res.getCity()));
-        res.setAreaName(findNameByCode(null, res.getCity(), res.getArea()));
-        return PlatformResult.success(res);
+        return PlatformResult.success(projectDomain.detail(id));
     }
 
     /**
@@ -74,7 +53,7 @@ public class ProjectController {
     @FuncPermission("感兴趣")
     @ApiPending
     public PlatformResult<Void> interest(@PathVariable Long id, @PathVariable Integer interest) {
-        projectDomain.interest(id, interest);
+        projectDomain.interest(id, CommonEnum.YesOrNo.getByCode(interest));
         return PlatformResult.success();
     }
 
@@ -119,72 +98,15 @@ public class ProjectController {
     }
 
     /**
-     * 查询项目列表
-     *
-     * @param query 查询条件
-     * @return 列表
-     */
-    @PostMapping("/queryList")
-    @ApiPending
-    public PlatformResult<List<ProjectListRes>> queryList(@RequestBody ProjectQuery query) {
-        query.setAccountId(SecurityUtils.getAccountId());
-        return PlatformResult.success(fillRegionName(projectDomain.queryList(query)));
-    }
-
-    /**
      * 查询项目分页
      *
      * @param query 查询条件
      * @return 项目分页
      */
     @PostMapping("/queryPage")
-    public PlatformResult<Page<ProjectListRes>> queryPage(@RequestBody ProjectQuery query) {
+    public PlatformResult<Page<ProjectRes>> queryPage(@RequestBody ProjectQuery query) {
         query.setAccountId(SecurityUtils.getAccountId());
-        Page<ProjectListRes> page = projectDomain.queryPage(query);
-        // fillRegionName 是原地回填, 直接作用于分页对象的数据行
-        fillRegionName(page.getRecords());
-        return PlatformResult.success(page);
+        return PlatformResult.success(projectDomain.queryPage(query));
     }
 
-    /**
-     * 批量回填省/市/区名称
-     *
-     * @param resList 项目列表视图
-     * @return 回填后的列表 (原地修改)
-     */
-    private List<ProjectListRes> fillRegionName(List<ProjectListRes> resList) {
-        if (CollUtil.isEmpty(resList)) {
-            return resList;
-        }
-        List<RegionSimpleVO> areaList = regionApi.getRegionList(null, true);
-        resList.forEach(res -> {
-            res.setProvinceName(findNameByCode(areaList, TOP_PARENT_CODE, res.getProvince()));
-            res.setCityName(findNameByCode(areaList, res.getProvince(), res.getCity()));
-            res.setAreaName(findNameByCode(areaList, res.getCity(), res.getArea()));
-        });
-        return resList;
-    }
-
-    /**
-     * 按父编码与自身编码取区域名称
-     *
-     * @param areaList   已加载的区域列表, 为空时按 parentCode 现取
-     * @param parentCode 父编码
-     * @param code       区域编码
-     * @return 区域名称, 未命中返回空串
-     */
-    private String findNameByCode(List<RegionSimpleVO> areaList, Integer parentCode, Integer code) {
-        if (CollUtil.isEmpty(areaList)) {
-            if (code == null || parentCode == null) {
-                return "";
-            }
-            areaList = regionApi.getRegionList(parentCode, false);
-        }
-        if (code == null || parentCode == null) {
-            return "";
-        }
-        return areaList.stream()
-                .filter(it -> code.equals(it.getCode()) && parentCode.equals(it.getPid()))
-                .findFirst().map(RegionSimpleVO::getName).orElse("");
-    }
 }

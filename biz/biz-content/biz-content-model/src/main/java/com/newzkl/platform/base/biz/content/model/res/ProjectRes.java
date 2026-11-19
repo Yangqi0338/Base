@@ -1,5 +1,8 @@
 package com.newzkl.platform.base.biz.content.model.res;
 
+import cn.hutool.core.collection.CollUtil;
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
+import com.newzkl.platform.base.biz.content.model.vo.ProjectExpandVO;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import lombok.Data;
@@ -9,9 +12,6 @@ import java.util.List;
 
 /**
  * 项目详情视图对象
- *
- * <p>省/市/区名称三字段由
- * action 层用区域数据回填。</p>
  *
  * @author KC
  */
@@ -35,29 +35,14 @@ public class ProjectRes extends BaseRes {
     private Integer province;
 
     /**
-     * 省名称 (按 province 编码回填)
-     */
-    private String provinceName;
-
-    /**
      * 市编码
      */
     private Integer city;
 
     /**
-     * 市名称 (按 city 编码回填)
-     */
-    private String cityName;
-
-    /**
      * 区编码
      */
     private Integer area;
-
-    /**
-     * 区名称 (按 area 编码回填)
-     */
-    private String areaName;
 
     /**
      * 合作金额
@@ -80,7 +65,25 @@ public class ProjectRes extends BaseRes {
     private Boolean isInterest;
 
     /**
+     * 意向人数
+     */
+    private Integer interestNum;
+
+    /**
      * 视频列表 (按 index 升序)
      */
-    private List<ProjectVideoRes> videoList;
+    private List<MaterialVideoInfo> videoList;
+
+    /**
+     * 封面视频 (index 最小的一条)
+     */
+    public MaterialVideoInfo getCoverVideo(){
+        return CollUtil.getFirst(videoList);
+    }
+
+    /**
+     * 项目扩展信息
+     */
+    @JsonUnwrapped
+    private ProjectExpandVO expand;
 }

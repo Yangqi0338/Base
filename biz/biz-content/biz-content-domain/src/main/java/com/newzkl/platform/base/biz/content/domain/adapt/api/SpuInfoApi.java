@@ -19,5 +19,5 @@ public interface SpuInfoApi {
      * @param spuIdList SPU 主键列表
      * @return SPU 列表, 无匹配返回空列表
      */
-    List<SpuSimpleDTO> listByIds(List<Long> spuIdList);
+    List<SpuSimpleDTO> listByIds(Long accountId, List<Long> spuIdList);
 }

@@ -40,6 +40,18 @@ public class RedisEnum {
          */
         ROLE_APPLY_COMMAND(ModuleEnum.COMMON, "role:roleApplyCommand:%s:%s", "角色申请资料, s1 = 账号ID, s2 = 角色ID"),
 
+        /** 项目意向集合，s = 账号 ID */
+        INTEREST_PROJECT(null, "project:interest:%s", "项目意向集合，s = 账号 ID"),
+        /** 项目意向人数，s = 项目 ID */
+        PROJECT_INTEREST_NUM(null, "project:interestNum:%s", "项目意向人数，s = 项目 ID"),
+
+        /** 用户关联门店 ID 列表，s = 账号 ID */
+        STORE_ACCOUNT_RELATION(ModuleEnum.COMMON, "store:account:relation:%s", "用户关联门店 ID 列表"),
+        /** 营销数据源登录态 */
+        MARKETING_AUTH_TOKEN(ModuleEnum.COMMON, "content:marketing:auth:token", "营销数据源登录态"),
+        /** 营销节点类型关注集合，s = 账号 ID */
+        MARKETING_FESTIVAL_TYPES(ModuleEnum.COMMON, "content:marketing:festivalTypes:%s", "营销节点类型关注集合"),
+
         /* ============ 商品 ============ */
         /** 商品信息, s = SKU ID */
         SKU(ModuleEnum.GOODS, "sku:%s", "商品信息, s = SKU ID"),
@@ -58,7 +70,7 @@ public class RedisEnum {
         /** 供应商结算节点, s = 供应商ID */
         SETTLE_ORDER_TYPE(ModuleEnum.GOODS, "order:settle_type:%s", "供应商结算节点, s = 供应商ID"),
         /** 支付状态, s1 = 订单类型, s2 = 订单ID */
-        PAYMENT_STATE(ModuleEnum.GOODS, "payment:state:%s:%s", "支付状态, s1 = 订单类型, s2 = 订单ID"),
+        PAYMENT_STATE(ModuleEnum.COMMON, "payment:state:%s:%s", "支付状态, s1 = 订单类型, s2 = 订单ID"),
 
         /* ============ 财务 ============ */
         /** 供应商结算数据 */

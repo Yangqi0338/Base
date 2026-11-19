@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.content.facade;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.facade.model.*;
 
 import java.util.List;
@@ -66,4 +67,19 @@ public interface MaterialFacade {
      * @param command 当前账号、商品、任务号、原片地址与时长
      */
     void importAiSpuVideo(MaterialAiVideoImportRpcCommand command);
+
+    /**
+     * 通过商品当前关联的视频素材
+     *
+     * @param command 商品主键
+     */
+    void passSpuVideos(MaterialAuditReq command);
+
+    /**
+     * 查询供应商素材业务分页
+     *
+     * @param query 供应商、素材筛选和分页条件
+     * @return 素材及关联商品分页
+     */
+    Page<MaterialBusinessItemRpcVO> businessPage(MaterialBusinessPageRpcQuery query);
 }

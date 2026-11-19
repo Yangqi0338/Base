@@ -1,7 +1,6 @@
 package com.newzkl.platform.base.biz.content.model.req;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
@@ -21,13 +20,13 @@ public class SpuVideoUploadReq {
     /**
      * 视频条目
      */
-    @NotNull(message = "视频条目不能为空")
+    @NotNull
     @Valid
     private MaterialUploadItemReq item;
 
     /**
-     * 关联 SPU 主键列表 (可多选)
+     * 关联 SPU 主键列表
+     * @ext 空或空列表表示仅登记素材，不关联商品
      */
-    @NotEmpty(message = "关联商品不能为空")
     private List<Long> spuIdList;
 }

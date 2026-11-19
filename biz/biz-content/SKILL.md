@@ -1,4 +1,4 @@
-﻿---
+---
 name: biz-content
 description: biz-content 业务域 施工手册。涉及该 Maven 单元的需求分析、代码修改、评审、排障或跨单元协作时必须使用；按能力加载 rules/docs，并用 CodeGraph 取得真实代码关系。
 compatibility: Java 21, Maven, CodeGraph
@@ -92,6 +92,8 @@ version: "1.2"
 | HTTP POST | MaterialController.edit | /material/edit | 原生素材内容更新 | SUPPLIER，当前 accountId | MaterialServiceImpl → MaterialDomain.edit → MaterialFileApi / MaterialRepository.updateContent | 2026-10-22 sync / callers MaterialDomain.edit / callees MaterialRepositoryImpl.updateContent |
 | RPC | MaterialRelationFacade.prepareSpuVideo | prepareSpuVideo | 商品创建准备素材 | 当前 accountId，源素材账号归属校验 | MaterialRelationFacadeImpl → MaterialDomain.prepareSpuVideo → MaterialRepository / MaterialFileApi | 2026-11-12 源码核对；CodeGraph 未初始化 |
 | RPC | MaterialRelationFacade.appendSpuVideoRelations | appendSpuVideoRelations | 商品保存后追加关系 | 素材与 SPU 均属当前 accountId | MaterialRelationFacadeImpl → MaterialDomain.appendSpuVideoRelations → MaterialRelationDomain → MaterialRelationRepository | 2026-11-12 源码核对；CodeGraph 未初始化 |
+| HTTP POST | MaterialController.unbindSpuVideo | /material/spuVideo/unbind | 供应商解除素材与 SPU 关系 | SUPPLIER，当前 accountId | MaterialDomain.unbindSpuVideos → MaterialRelationRepository / VideoRepository / StoreGoodsApi | 2026-11-16 MaterialDomainUnbindTest |
+| RPC | MaterialFacade.submitAudit/passAudit/refuseAudit/passSpuVideos | 素材审核与商品审核联动 | 独立提交/审核或 SPU 审核通过 | 供应商归属、CAS 前置状态 | MaterialFacadeImpl → MaterialDomain → MaterialRepository.updateAuditState | 2026-11-16 MaterialAuditStateTest、SpuDomainImplTest |
 
 端点表只登记已确认的 route、消息消费者或任务入口。路径、HTTP 方法、参数、权限和调用方不得凭空填写。
 

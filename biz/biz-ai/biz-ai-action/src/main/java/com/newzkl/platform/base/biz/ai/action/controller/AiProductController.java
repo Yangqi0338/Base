@@ -44,7 +44,7 @@ public class AiProductController {
     @PostMapping("/title")
     @ApiPending
     public PlatformResult<AiProductGenerateRes> generateTitle(@Valid @RequestBody AiProductGenerateReq req) {
-        requireAccountId();
+        SecurityUtils.getAccountId();
         return PlatformResult.success(new AiProductGenerateRes(
                 aiProductDomain.generateTitles(req.getImageUrls(), req.getPrompt())));
     }
@@ -61,19 +61,8 @@ public class AiProductController {
     @ApiPending
     public PlatformResult<AiProductSubtitleParamsRes> generateParams(
             @Valid @RequestBody AiProductSubtitleParamsReq req) {
-        requireAccountId();
+        SecurityUtils.getAccountId();
         return PlatformResult.success(aiProductDomain.generateParams(
                 req.getImageUrls(), req.getTagImageUrls(), req.getMainTitle()));
-    }
-
-    /**
-     * 取当前登录账号
-     *
-     * @return 账号 ID
-     */
-    private Long requireAccountId() {
-        Long accountId = SecurityUtils.getAccountId();
-        ThrowsException.isTrue(accountId == null, BaseErrorCode.USER_NOT_LOGIN.getCode(), "请先登录");
-        return accountId;
     }
 }
