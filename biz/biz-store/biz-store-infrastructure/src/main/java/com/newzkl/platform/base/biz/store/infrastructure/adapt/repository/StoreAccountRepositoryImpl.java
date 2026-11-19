@@ -1,7 +1,6 @@
 package com.newzkl.platform.base.biz.store.infrastructure.adapt.repository;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.text.StrFormatter;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreAccountRepository;
 import com.newzkl.platform.base.biz.store.infrastructure.dao.StoreAccountDAO;
@@ -9,9 +8,9 @@ import com.newzkl.platform.base.biz.store.infrastructure.entity.StoreAccountDO;
 import com.newzkl.platform.base.biz.store.model.dto.StoreAccount;
 import com.newzkl.platform.base.biz.store.model.query.StoreAccountQuery;
 import com.newzkl.platform.base.biz.store.model.res.StoreAccountRes;
-import com.newzkl.platform.base.common.core.model.enums.CacheKey;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
+import com.newzkl.platform.base.common.core.redis.RedisEnum;
 import com.newzkl.platform.base.common.core.redis.utils.RedisUtil;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.RequiredArgsConstructor;
@@ -66,7 +65,7 @@ public class StoreAccountRepositoryImpl extends RepositorySupport implements Sto
                 .map(StoreAccountDO::getStoreId)
                 .collect(Collectors.toList());
 
-        String cacheKey = StrFormatter.format(CacheKey.STORE_ACCOUNT_RELATION, accountId);
+        String cacheKey = RedisEnum.Key.STORE_ACCOUNT_RELATION.getCode(accountId);
         RedisUtil.del(cacheKey);
         if (CollUtil.isNotEmpty(storeIdList)) {
             RedisUtil.lRPush(cacheKey, storeIdList.toArray());

@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.common.ddd.model.auth;
 
+import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ArrayUtil;
@@ -38,6 +39,13 @@ public class SecurityUtils {
     }
 
     public static Long getAccountId() {
+        String s = SecurityContextHolder.get(TokenConstants.DETAILS_ACCOUNT_ID, String.class);
+        Long accountId = NumberUtil.parseLong(s, null);
+        ThrowsException.isTrue(accountId == null, BaseErrorCode.USER_NOT_LOGIN, "请先登录");
+        return accountId;
+    }
+
+    public static Long getAccountIdOrNull() {
         String s = SecurityContextHolder.get(TokenConstants.DETAILS_ACCOUNT_ID, String.class);
         return NumberUtil.parseLong(s, null);
     }

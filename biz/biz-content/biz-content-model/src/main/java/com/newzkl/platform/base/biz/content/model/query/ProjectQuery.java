@@ -49,13 +49,4 @@ public class ProjectQuery extends BizPageQuery {
      */
     private String flags;
 
-    /**
-     * 意向人数 (精确匹配)
-     */
-    private Integer interestNum;
-
-    /**
-     * 意向人 (模糊匹配)
-     */
-    private String interestPerson;
 }

@@ -125,4 +125,5 @@ public interface StoreGoodsFacade {
      * @param req 商品ID与渠道商ID
      */
     void cancelSelected(CancelSelectedRpcReq req);
+
 }

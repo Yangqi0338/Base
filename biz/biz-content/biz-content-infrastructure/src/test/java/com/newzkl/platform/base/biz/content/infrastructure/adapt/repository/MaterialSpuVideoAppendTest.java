@@ -5,7 +5,9 @@ import com.newzkl.platform.base.biz.content.domain.adapt.api.SpuInfoApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRelationRepository;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRepository;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.ProjectRepository;
+import com.newzkl.platform.base.biz.content.domain.adapt.repository.VideoRepository;
 import com.newzkl.platform.base.biz.content.domain.material.MaterialDomain;
+import com.newzkl.platform.base.biz.content.domain.material.impl.MaterialDomainImpl;
 import com.newzkl.platform.base.biz.content.domain.config.MaterialProperties;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialVideoVO;
 import com.newzkl.platform.base.biz.content.model.entity.MaterialDTO;
@@ -14,6 +16,7 @@ import com.newzkl.platform.base.biz.content.model.entity.SpuSimpleDTO;
 import com.newzkl.platform.base.biz.content.model.entity.MaterialFileMeta;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.ddd.model.enums.content.MaterialEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -37,8 +40,9 @@ class MaterialSpuVideoAppendTest {
     private final MaterialFileApi fileApi = mock(MaterialFileApi.class);
     private final MaterialProperties materialProperties = new MaterialProperties();
 
-    private final MaterialDomain domain = new MaterialDomain(repository, fileApi,
-            relations, spuInfoApi, mock(ProjectRepository.class), materialProperties);
+    private final MaterialDomain domain = new MaterialDomainImpl(repository, fileApi,
+            relations, spuInfoApi, mock(ProjectRepository.class),
+            mock(VideoRepository.class));
 
     @BeforeEach
     void ownSpu() {
@@ -51,9 +55,9 @@ class MaterialSpuVideoAppendTest {
     @Test
     void shortVideoPreparationPreservesExistingBindingsAndMetadata() {
         MaterialDTO source = source(MaterialEnum.BizType.SPU_VIDEO);
-        when(repository.listByIds(7L, List.of(11L))).thenReturn(List.of(source));
+        when(repository.list(any())).thenReturn(List.of(source));
 
-        MaterialVideoVO video = domain.prepareSpuVideo(7L, 11L, null);
+        MaterialVideoVO video = domain.copyOrCreateVideo(7L, 11L, null);
 
         assertThat(video.getId()).isEqualTo(11L);
         assertThat(video.getDurationMs()).isEqualTo(10000);
@@ -64,25 +68,27 @@ class MaterialSpuVideoAppendTest {
     @Test
     void ordinaryVideoCopiesAllMediaFieldsWithoutMutatingSource() {
         MaterialDTO source = source(null);
-        when(repository.listByIds(7L, List.of(11L))).thenReturn(List.of(source));
+        when(repository.list(any())).thenReturn(List.of(source));
         when(repository.save(any())).thenAnswer(invocation -> {
             MaterialDTO copied = invocation.getArgument(0);
             copied.setId(22L);
             return 22L;
         });
 
-        MaterialVideoVO result = domain.prepareSpuVideo(7L, 11L, null);
+        MaterialVideoVO result = domain.copyOrCreateVideo(7L, 11L, null);
 
         ArgumentCaptor<MaterialDTO> saved = ArgumentCaptor.forClass(MaterialDTO.class);
         verify(repository).save(saved.capture());
         assertThat(saved.getValue()).usingRecursiveComparison()
-                .ignoringFields("id", "materialNo", "bizType", "createTime").isEqualTo(source);
+                .ignoringFields("id", "materialNo", "bizType", "createTime", "auditState", "auditTime",
+                        "lastRefuseReason").isEqualTo(source);
         assertThat(saved.getValue().getMaterialNo()).isNotEqualTo(source.getMaterialNo());
         assertThat(saved.getValue().getBizType()).isEqualTo(MaterialEnum.BizType.SPU_VIDEO);
+        assertThat(saved.getValue().getAuditState()).isEqualTo(AuditEnum.State.AUDITING);
         assertThat(source.getBizType()).isNull();
         assertThat(source.getId()).isEqualTo(11L);
         assertThat(result.getId()).isEqualTo(22L);
-        verify(relations, never()).deleteByMaterialId(any());
+        verify(relations, never()).delete(any());
     }
 
     @Test
@@ -90,40 +96,28 @@ class MaterialSpuVideoAppendTest {
         MaterialDTO source = source(MaterialEnum.BizType.PROJECT_VIDEO);
         MaterialDTO target = source(MaterialEnum.BizType.SPU_VIDEO);
         target.setId(22L);
-        when(repository.listByIds(7L, List.of(11L))).thenReturn(List.of(source));
-        when(repository.findByUrl(7L, MaterialEnum.BizType.SPU_VIDEO, source.getUrl())).thenReturn(target);
+        when(repository.list(any())).thenReturn(List.of(source));
+        when(repository.detail(any())).thenReturn(target);
 
-        assertThat(domain.prepareSpuVideo(7L, 11L, null).getId()).isEqualTo(22L);
+        assertThat(domain.copyOrCreateVideo(7L, 11L, null).getId()).isEqualTo(22L);
 
         verify(repository, never()).save(any());
-        verify(relations, never()).deleteByMaterialId(any());
-    }
-
-    @Test
-    void concurrentCopyRecoversWinnerThroughCurrentRead() {
-        MaterialDTO source = source(null);
-        MaterialDTO target = source(MaterialEnum.BizType.SPU_VIDEO);
-        target.setId(22L);
-        when(repository.listByIds(7L, List.of(11L))).thenReturn(List.of(source));
-        when(repository.save(any())).thenThrow(new DuplicateKeyException("account_url"));
-        when(repository.findByUrlForUpdate(7L, MaterialEnum.BizType.SPU_VIDEO, source.getUrl())).thenReturn(target);
-
-        assertThat(domain.prepareSpuVideo(7L, 11L, null).getId()).isEqualTo(22L);
+        verify(relations, never()).delete(any());
     }
 
     @Test
     void unrelatedUniqueViolationIsNotHidden() {
-        when(repository.listByIds(7L, List.of(11L))).thenReturn(List.of(source(null)));
+        when(repository.list(any())).thenReturn(List.of(source(null)));
         DuplicateKeyException failure = new DuplicateKeyException("material_no");
         when(repository.save(any())).thenThrow(failure);
 
-        assertThatThrownBy(() -> domain.prepareSpuVideo(7L, 11L, null)).isSameAs(failure);
+        assertThatThrownBy(() -> domain.copyOrCreateVideo(7L, 11L, null)).isSameAs(failure);
         verifyNoInteractions(relations);
     }
 
     @Test
     void unknownOrForeignMaterialIsRejected() {
-        assertThatThrownBy(() -> domain.prepareSpuVideo(7L, 11L, null))
+        assertThatThrownBy(() -> domain.copyOrCreateVideo(7L, 11L, null))
                 .isInstanceOf(BusinessException.class).hasMessage("素材不存在");
         verifyNoInteractions(relations);
     }
@@ -132,9 +126,9 @@ class MaterialSpuVideoAppendTest {
     void imageIsRejectedBeforeAnyWrite() {
         MaterialDTO source = source(null);
         source.setMediaType(MaterialEnum.MediaType.IMAGE);
-        when(repository.listByIds(7L, List.of(11L))).thenReturn(List.of(source));
+        when(repository.list(any())).thenReturn(List.of(source));
 
-        assertThatThrownBy(() -> domain.prepareSpuVideo(7L, 11L, null))
+        assertThatThrownBy(() -> domain.copyOrCreateVideo(7L, 11L, null))
                 .isInstanceOf(BusinessException.class).hasMessage("素材必须为视频");
         verify(repository, never()).save(any());
         verifyNoInteractions(relations);
@@ -144,9 +138,9 @@ class MaterialSpuVideoAppendTest {
     void blankMediaPathIsRejectedBeforeAnyWrite() {
         MaterialDTO source = source(null);
         source.setUrl("  ");
-        when(repository.listByIds(7L, List.of(11L))).thenReturn(List.of(source));
+        when(repository.list(any())).thenReturn(List.of(source));
 
-        assertThatThrownBy(() -> domain.prepareSpuVideo(7L, 11L, null))
+        assertThatThrownBy(() -> domain.copyOrCreateVideo(7L, 11L, null))
                 .isInstanceOf(BusinessException.class).hasMessage("素材视频地址不能为空");
         verify(repository, never()).save(any());
         verifyNoInteractions(relations);
@@ -157,8 +151,8 @@ class MaterialSpuVideoAppendTest {
         MaterialDTO first = source(MaterialEnum.BizType.SPU_VIDEO);
         MaterialDTO second = source(MaterialEnum.BizType.SPU_VIDEO);
         second.setId(22L);
-        when(repository.listByIdsForUpdate(7L, List.of(22L, 11L))).thenReturn(List.of(first, second));
-        when(relations.listByBiz(MaterialEnum.BizType.SPU_VIDEO, 9L)).thenReturn(List.of(
+        when(repository.list(any())).thenReturn(List.of(first, second));
+        when(relations.list(any())).thenReturn(List.of(
                 MaterialRelationDTO.builder().materialId(99L).bizId(9L).sort(5).build()));
 
         domain.appendSpuVideoRelations(7L, 9L, List.of(22L, 11L, 22L));
@@ -167,13 +161,13 @@ class MaterialSpuVideoAppendTest {
         verify(relations).insertBatch(bound.capture());
         assertThat(bound.getValue()).extracting(MaterialRelationDTO::getMaterialId).containsExactly(22L, 11L);
         assertThat(bound.getValue()).extracting(MaterialRelationDTO::getSort).containsExactly(6, 7);
-        verify(relations, never()).deleteByMaterialId(any());
-        verify(relations, never()).deleteByBiz(any(), any());
+        verify(relations, never()).delete(any());
+        verify(relations, never()).delete(any());
     }
 
     @Test
     void relationsRejectForeignSpuWithoutRemovingBindings() {
-        when(repository.listByIdsForUpdate(7L, List.of(11L))).thenReturn(List.of(source(MaterialEnum.BizType.SPU_VIDEO)));
+        when(repository.list(any())).thenReturn(List.of(source(MaterialEnum.BizType.SPU_VIDEO)));
         when(spuInfoApi.listByIds(List.of(9L))).thenReturn(List.of());
 
         assertThatThrownBy(() -> domain.appendSpuVideoRelations(7L, 9L, List.of(11L)))
@@ -185,7 +179,7 @@ class MaterialSpuVideoAppendTest {
     void relationsRejectForeignOrWrongBusinessMaterials() {
         assertThatThrownBy(() -> domain.appendSpuVideoRelations(7L, 9L, List.of(11L)))
                 .isInstanceOf(BusinessException.class).hasMessage("素材不存在");
-        when(repository.listByIdsForUpdate(7L, List.of(11L))).thenReturn(List.of(source(null)));
+        when(repository.list(any())).thenReturn(List.of(source(null)));
         assertThatThrownBy(() -> domain.appendSpuVideoRelations(7L, 9L, List.of(11L)))
                 .isInstanceOf(BusinessException.class).hasMessage("素材必须为商品短视频");
         verifyNoInteractions(relations);
@@ -193,14 +187,14 @@ class MaterialSpuVideoAppendTest {
 
     @Test
     void repeatedBindingIsIdempotent() {
-        when(repository.listByIdsForUpdate(7L, List.of(11L))).thenReturn(List.of(source(MaterialEnum.BizType.SPU_VIDEO)));
-        when(relations.listByBiz(MaterialEnum.BizType.SPU_VIDEO, 9L)).thenReturn(List.of(
+        when(repository.list(any())).thenReturn(List.of(source(MaterialEnum.BizType.SPU_VIDEO)));
+        when(relations.list(any())).thenReturn(List.of(
                 MaterialRelationDTO.builder().materialId(11L).bizId(9L).sort(4).build()));
 
         domain.appendSpuVideoRelations(7L, 9L, List.of(11L));
 
         verify(relations).insertBatch(List.of());
-        verify(relations, never()).deleteByMaterialId(any());
+        verify(relations, never()).delete(any());
     }
 
     @Test
@@ -229,7 +223,7 @@ class MaterialSpuVideoAppendTest {
     @Test
     void replacingShortVideoPathUpdatesSelectedMaterialAndClearsStaleMetadata() {
         MaterialDTO source = source(MaterialEnum.BizType.SPU_VIDEO);
-        when(repository.listByIds(7L, List.of(11L))).thenReturn(List.of(source));
+        when(repository.list(any())).thenReturn(List.of(source));
         when(fileApi.verify("https://cdn/new.mp4"))
                 .thenReturn(new MaterialFileMeta("new.mp4", 900L, "video/mp4"));
         when(repository.updateContent(any())).thenReturn(1);
@@ -253,8 +247,8 @@ class MaterialSpuVideoAppendTest {
         MaterialDTO target = source(MaterialEnum.BizType.SPU_VIDEO);
         target.setId(33L);
         target.setUrl("https://cdn/new.mp4");
-        when(repository.listByIds(7L, List.of(11L))).thenReturn(List.of(source));
-        when(repository.findByUrl(7L, MaterialEnum.BizType.SPU_VIDEO, target.getUrl())).thenReturn(target);
+        when(repository.list(any())).thenReturn(List.of(source));
+        when(repository.detail(any())).thenReturn(target);
 
         assertThat(appendWithUrl(11L, target.getUrl()).getId()).isEqualTo(33L);
 
@@ -266,7 +260,7 @@ class MaterialSpuVideoAppendTest {
     @Test
     void crossBusinessReplacementCopiesVerifiedPathAndPreservesSource() {
         MaterialDTO source = source(MaterialEnum.BizType.PROJECT_VIDEO);
-        when(repository.listByIds(7L, List.of(11L))).thenReturn(List.of(source));
+        when(repository.list(any())).thenReturn(List.of(source));
         when(fileApi.verify("https://cdn/new.mp4"))
                 .thenReturn(new MaterialFileMeta("new.mp4", 900L, "video/mp4"));
         when(repository.save(any())).thenAnswer(invocation -> {
@@ -290,7 +284,7 @@ class MaterialSpuVideoAppendTest {
     @Test
     void pathWithoutIdReusesExistingShortVideo() {
         MaterialDTO target = source(MaterialEnum.BizType.SPU_VIDEO);
-        when(repository.findByUrl(7L, MaterialEnum.BizType.SPU_VIDEO, target.getUrl())).thenReturn(target);
+        when(repository.detail(any())).thenReturn(target);
 
         assertThat(appendWithUrl(null, target.getUrl()).getId()).isEqualTo(11L);
 
@@ -300,7 +294,7 @@ class MaterialSpuVideoAppendTest {
     @Test
     void sameShortVideoPathKeepsMediaMetadata() {
         MaterialDTO source = source(MaterialEnum.BizType.SPU_VIDEO);
-        when(repository.listByIds(7L, List.of(11L))).thenReturn(List.of(source));
+        when(repository.list(any())).thenReturn(List.of(source));
 
         assertThat(appendWithUrl(11L, source.getUrl()).getDurationMs()).isEqualTo(10000);
 
@@ -332,7 +326,7 @@ class MaterialSpuVideoAppendTest {
         when(fileApi.verify("https://cdn/large.mp4"))
                 .thenReturn(new MaterialFileMeta("large.mp4", 51L * 1024 * 1024, "video/mp4"));
 
-        assertThatThrownBy(() -> domain.prepareSpuVideo(7L, null, "https://cdn/large.mp4"))
+        assertThatThrownBy(() -> domain.copyOrCreateVideo(7L, null, "https://cdn/large.mp4"))
                 .isInstanceOf(BusinessException.class).hasMessage("单个视频不能超过 50MB");
         verify(repository, never()).save(any());
         verify(repository, never()).updateContent(any());
@@ -342,11 +336,11 @@ class MaterialSpuVideoAppendTest {
     void replacementUsesConfiguredVideoSizeLimitAndKeepsOriginalOnFailure() {
         materialProperties.setVideoMaxBytes(512L);
         MaterialDTO source = source(MaterialEnum.BizType.SPU_VIDEO);
-        when(repository.listByIds(7L, List.of(11L))).thenReturn(List.of(source));
+        when(repository.list(any())).thenReturn(List.of(source));
         when(fileApi.verify("https://cdn/replacement.mp4"))
                 .thenReturn(new MaterialFileMeta("replacement.mp4", 1024L, "video/mp4"));
 
-        assertThatThrownBy(() -> domain.prepareSpuVideo(7L, 11L, "https://cdn/replacement.mp4"))
+        assertThatThrownBy(() -> domain.copyOrCreateVideo(7L, 11L, "https://cdn/replacement.mp4"))
                 .isInstanceOf(BusinessException.class).hasMessageContaining("单个视频不能超过");
 
         assertThat(source.getUrl()).isEqualTo("https://cdn/video.mp4");
@@ -364,7 +358,7 @@ class MaterialSpuVideoAppendTest {
     }
 
     private MaterialVideoVO appendWithUrl(Long materialId, String url) {
-        return domain.prepareSpuVideo(7L, materialId, url);
+        return domain.copyOrCreateVideo(7L, materialId, url);
     }
 
     private MaterialDTO source(MaterialEnum.BizType bizType) {

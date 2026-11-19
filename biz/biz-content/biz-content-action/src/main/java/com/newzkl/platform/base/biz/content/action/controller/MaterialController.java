@@ -5,11 +5,10 @@ import com.newzkl.platform.base.biz.content.domain.material.MaterialDomain;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialVideoVO;
 import com.newzkl.platform.base.biz.content.model.query.MaterialQuery;
 import com.newzkl.platform.base.biz.content.model.req.*;
+import com.newzkl.platform.base.biz.content.model.req.command.SpuVideoUnbindCommand;
 import com.newzkl.platform.base.biz.content.model.res.MaterialBizRes;
 import com.newzkl.platform.base.biz.content.model.res.MaterialRes;
 import com.newzkl.platform.base.biz.content.model.res.MaterialUploadRes;
-import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
@@ -32,6 +31,7 @@ import java.util.List;
  */
 @RestController
 @RequiredArgsConstructor
+@RoleLimit(client = AccountEnum.Client.SUPPLIER)
 @RequestMapping("/material")
 public class MaterialController {
 
@@ -47,7 +47,7 @@ public class MaterialController {
      */
     @PostMapping("/upload")
     public PlatformResult<MaterialUploadRes> upload(@Valid @RequestBody MaterialUploadReq req) {
-        return PlatformResult.success(materialDomain.upload(requireAccountId(), req));
+        return PlatformResult.success(materialDomain.upload(SecurityUtils.getAccountId(), req));
     }
 
     /**
@@ -60,21 +60,7 @@ public class MaterialController {
      */
     @PostMapping("/spuVideo/upload")
     public PlatformResult<MaterialUploadRes> uploadSpuVideo(@Valid @RequestBody SpuVideoUploadReq req) {
-        return PlatformResult.success(materialDomain.uploadSpuVideo(requireAccountId(), req));
-    }
-
-    /**
-     * 上传项目视频素材
-     *
-     * <p>媒体类型固定为视频、来源固定本地上传、业务类型固定项目视频;
-     * 请求携带项目主键与单条视频, 登记素材并写项目视频关联</p>
-     *
-     * @param req 上传请求
-     * @return 成功与失败明细
-     */
-    @PostMapping("/projectVideo/upload")
-    public PlatformResult<MaterialUploadRes> uploadProjectVideo(@Valid @RequestBody ProjectVideoUploadReq req) {
-        return PlatformResult.success(materialDomain.uploadProjectVideo(requireAccountId(), req));
+        return PlatformResult.success(materialDomain.uploadSpuVideo(SecurityUtils.getAccountId(), req));
     }
 
     /**
@@ -85,7 +71,8 @@ public class MaterialController {
      */
     @PostMapping("/page")
     public PlatformResult<Page<MaterialRes>> page(@Valid @RequestBody MaterialQuery query) {
-        return PlatformResult.success(materialDomain.page(requireAccountId(), query));
+        query.setAccountId(SecurityUtils.getAccountId());
+        return PlatformResult.success(materialDomain.page(query));
     }
 
     /**
@@ -96,7 +83,7 @@ public class MaterialController {
      */
     @PostMapping("/businessPage")
     public PlatformResult<Page<MaterialBizRes>> businessPage(@Valid @RequestBody MaterialQuery query) {
-        return PlatformResult.success(materialDomain.businessPage(requireAccountId(), query));
+        return PlatformResult.success(materialDomain.businessPage(SecurityUtils.getAccountId(), query));
     }
 
     /**
@@ -107,7 +94,10 @@ public class MaterialController {
      */
     @PostMapping("/detail")
     public PlatformResult<MaterialRes> detail(@Valid @RequestBody MaterialNoReq req) {
-        return PlatformResult.success(materialDomain.detail(requireAccountId(), req.getMaterialNo()));
+        MaterialQuery query = new MaterialQuery();
+        query.setAccountId(SecurityUtils.getAccountId());
+        query.setMaterialNo(req.getMaterialNo());
+        return PlatformResult.success(materialDomain.detail(query));
     }
 
     /**
@@ -118,7 +108,7 @@ public class MaterialController {
      */
     @PostMapping("/edit")
     public PlatformResult<Boolean> edit(@Valid @RequestBody MaterialEditReq req) {
-        materialDomain.edit(requireAccountId(), req);
+        materialDomain.edit(SecurityUtils.getAccountId(), req);
         return PlatformResult.success(Boolean.TRUE);
     }
 
@@ -130,21 +120,20 @@ public class MaterialController {
      */
     @PostMapping("/delete")
     public PlatformResult<Boolean> delete(@Valid @RequestBody MaterialNoListReq req) {
-        materialDomain.delete(requireAccountId(), req.getMaterialNoList());
+        materialDomain.delete(SecurityUtils.getAccountId(), req.getMaterialNoList());
         return PlatformResult.success(Boolean.TRUE);
     }
 
     /**
-     * 取当前登录账号
+     * 解除视频素材与商品的关联
      *
-     * @return 账号 ID
+     * @param req 素材业务号与商品主键列表
+     * @return 是否成功
      */
-    private Long requireAccountId() {
-        Long accountId = SecurityUtils.getAccountId();
-        if (accountId == null) {
-            throw new BusinessException(BaseErrorCode.USER_NOT_LOGIN, "请先登录");
-        }
-        return accountId;
+    @PostMapping("/spuVideo/unbind")
+    public PlatformResult<Boolean> unbindSpuVideo(@Valid @RequestBody SpuVideoUnbindCommand req) {
+        materialDomain.unbindSpuVideos(SecurityUtils.getAccountId(), req.materialNo(), req.spuIdList());
+        return PlatformResult.success(Boolean.TRUE);
     }
 
     /**

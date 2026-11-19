@@ -20,7 +20,7 @@ import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaJ
 import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaLoginDataDTO;
 import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaLoginResponse;
 import com.newzkl.platform.base.biz.content.infrastructure.gateway.dto.ChanmamaResponse;
-import com.newzkl.platform.base.common.core.model.enums.CacheKey;
+import com.newzkl.platform.base.common.core.redis.RedisEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.redis.utils.RedisUtil;
@@ -156,7 +156,7 @@ public class ChanmamaGateway {
         String token = ensureToken();
         ChanmamaResponse<T> response = parse(doHttp(method, url, body, token), typeRef);
         if (response.getErrCode() != null && response.getErrCode() == ERR_NOT_LOGIN) {
-            RedisUtil.del(CacheKey.MARKETING_AUTH_TOKEN);
+            RedisUtil.del(RedisEnum.Key.MARKETING_AUTH_TOKEN.getCode());
             token = login();
             response = parse(doHttp(method, url, body, token), typeRef);
         }
@@ -171,7 +171,7 @@ public class ChanmamaGateway {
      * @return 上游登录凭证
      */
     private String ensureToken() {
-        String token = RedisUtil.get(CacheKey.MARKETING_AUTH_TOKEN);
+        String token = RedisUtil.get(RedisEnum.Key.MARKETING_AUTH_TOKEN.getCode());
         if (StrUtil.isNotBlank(token)) {
             return token;
         }
@@ -223,7 +223,7 @@ public class ChanmamaGateway {
             throw new BusinessException(BaseErrorCode.BUSY, "营销数据源登录未返回有效凭证");
         }
         long ttlSeconds = tokenTtlSeconds(token);
-        RedisUtil.set(CacheKey.MARKETING_AUTH_TOKEN, token, ttlSeconds);
+        RedisUtil.set(RedisEnum.Key.MARKETING_AUTH_TOKEN.getCode(), token, ttlSeconds);
         log.info("营销数据源静默登录成功, ttlSeconds={}", ttlSeconds);
         return token;
     }

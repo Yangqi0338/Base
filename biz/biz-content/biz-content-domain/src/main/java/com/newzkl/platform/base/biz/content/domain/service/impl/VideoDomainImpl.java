@@ -22,8 +22,10 @@ import cn.hutool.core.bean.BeanUtil;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
+import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.AccountGroupVO;
 import com.newzkl.platform.base.common.ddd.facade.StoreGoodsDetailRpcVO;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.content.VideoEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.interaction.InteractionEnum;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
@@ -66,7 +68,9 @@ public class VideoDomainImpl implements VideoDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateVideo(VideoReq req) {
-        VideoDTO oldVideoDTO = videoRepository.getById(req.getId());
+        VideoQuery videoQuery = new VideoQuery();
+        videoQuery.setId(req.getId());
+        VideoDTO oldVideoDTO = videoRepository.detail(videoQuery);
 
         videoRepository.update(req);
 
@@ -80,7 +84,9 @@ public class VideoDomainImpl implements VideoDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteVideo(Long id) {
-        VideoDTO oldVideoDTO = videoRepository.getById(id);
+        VideoQuery videoQuery = new VideoQuery();
+        videoQuery.setId(id);
+        VideoDTO oldVideoDTO = videoRepository.detail(videoQuery);
         videoRepository.deleteById(id);
         // 更新分类视频数量
         videoCategoryRepository.updateVideoCount(oldVideoDTO.getCategoryId(), -1);
@@ -136,7 +142,10 @@ public class VideoDomainImpl implements VideoDomain {
 
     @Override
     public List<VideoRes> getVideoList(VideoQuery query) {
-        List<VideoRes> result = videoRepository.listVideoResForMember(query);
+        if (AccountEnum.Identity.MEMBER.equals(SecurityUtils.getIdentity())) {
+            query.setIsVisible(CommonEnum.YesOrNo.YES);
+        }
+        List<VideoRes> result = TransferUtils.transfers(videoRepository.getVideoList(query), VideoRes.class);
         if (CollUtil.isEmpty(result)) {
             return result;
         }
@@ -158,7 +167,12 @@ public class VideoDomainImpl implements VideoDomain {
 
     @Override
     public VideoRes getVideoById(Long id) {
-        VideoDTO videoDTO = videoRepository.getVideoByIdForView(id);
+        VideoQuery videoQuery = new VideoQuery();
+        videoQuery.setId(id);
+        if (AccountEnum.Identity.MEMBER == SecurityUtils.getIdentity()) {
+            videoQuery.setIsVisible(CommonEnum.YesOrNo.YES);
+        }
+        VideoDTO videoDTO = videoRepository.detail(videoQuery);
         VideoRes videoRes = BeanUtil.copyProperties(videoDTO, VideoRes.class);
         VideoCategory category = videoCategoryRepository.getById(videoRes.getCategoryId());
         if (category != null) {
@@ -198,6 +212,7 @@ public class VideoDomainImpl implements VideoDomain {
             query.setLimit(map.get(category.getId()).getWeight()); // 只查询需要的数量
             query.setRandom(true); // 随机获取
             query.setIsVisible(CommonEnum.YesOrNo.YES);
+            query.setState(VideoEnum.State.NORMAL);
             query.setOneself(false);
             List<VideoDTO> videoDTOS = videoRepository.getVideoList(query);
             allVideoDTOS.addAll(videoDTOS);
@@ -291,7 +306,8 @@ public class VideoDomainImpl implements VideoDomain {
 
     @Override
     public List<VideoRes> userIssueVideoList(VideoQuery query) {
-        List<VideoRes> list = videoRepository.userIssueVideoList(query);
+        query.setIsVisible(CommonEnum.YesOrNo.YES);
+        List<VideoRes> list = TransferUtils.transfers(videoRepository.getVideoList(query), VideoRes.class);
         if (CollUtil.isNotEmpty(list)) {
             Map<Long, AccountGroupVO> accountMap = listAccountMap(list.stream()
                     .map(VideoRes::getIssuerId)

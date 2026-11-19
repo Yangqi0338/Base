@@ -26,12 +26,13 @@ public class SpuInfoApiImpl implements SpuInfoApi {
     private ISpuFacade spuFacade;
 
     @Override
-    public List<SpuSimpleDTO> listByIds(List<Long> spuIdList) {
+    public List<SpuSimpleDTO> listByIds(Long accountId, List<Long> spuIdList) {
         if (spuIdList == null || spuIdList.isEmpty()) {
             return List.of();
         }
         SpuRpcQuery query = new SpuRpcQuery();
         query.setIdList(spuIdList);
+        query.setAccountId(accountId);
         query.resetQueryList();
         List<ApiSpuVO> spuList = spuFacade.spuPage(query).getRecords();
         return TransferUtils.transfers(spuList, SpuSimpleDTO::new);

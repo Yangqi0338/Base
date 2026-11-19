@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.content.model.res;
 
+import com.newzkl.platform.base.common.ddd.model.dto.BaseInfo;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -11,7 +12,7 @@ import lombok.EqualsAndHashCode;
  */
 @EqualsAndHashCode(callSuper = true)
 @Data
-public class ProjectVideoRes extends BaseRes {
+public class MaterialVideoInfo extends BaseInfo {
 
     /**
      * 名称
@@ -27,9 +28,4 @@ public class ProjectVideoRes extends BaseRes {
      * 顺序 (升序, 从 0 开始)
      */
     private Integer index;
-
-    /**
-     * 视频额外信息
-     */
-    private String extra;
 }

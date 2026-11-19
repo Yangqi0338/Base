@@ -23,6 +23,8 @@ public class VideoFacadeImpl implements VideoFacade {
                 command.getAccountId(),
                 command.getMaterialId(),
                 command.getGoodsId(),
+                command.getSpuId(),
+                command.getSupplierId(),
                 command.getVideoCategoryId()
         );
     }

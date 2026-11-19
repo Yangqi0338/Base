@@ -41,6 +41,8 @@ public enum BusinessType {
     /* 用户 */
     USER_DEFAULT_AVATAR("", "默认头像", new AvatarGenerator()),
     USER_DEFAULT_NAME("", "默认用户名", new UserNameGenerator()),
+    /* 素材 */
+    Material("", "素材", new SnowflakeGenerator()),
     ;
 
 

@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.common.core.model.exception;
 
+import cn.hutool.core.util.StrUtil;
 import lombok.Getter;
 
 /**
@@ -48,6 +49,16 @@ public class BusinessException extends RuntimeException {
      */
     public BusinessException(ErrorCode errorCode, String msg) {
         this(errorCode.getCode(), msg);
+    }
+
+    /**
+     * 以错误码枚举与自定义对外文案构造
+     *
+     * @param errorCode 错误码
+     * @param msg       对外文案
+     */
+    public BusinessException(ErrorCode errorCode, String msg, Object...args) {
+        this(errorCode.getCode(), StrUtil.format(msg, args));
     }
 
     /**

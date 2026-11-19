@@ -53,7 +53,7 @@ public class AiVideoController {
      */
     @PostMapping("/wallet")
     public PlatformResult<AiVideoWalletRes> wallet() {
-        return PlatformResult.success(service.wallet(requireAccountId()));
+        return PlatformResult.success(service.wallet(SecurityUtils.getAccountId()));
     }
 
     /**
@@ -64,16 +64,10 @@ public class AiVideoController {
      */
     @PostMapping("/generate")
     public PlatformResult<AiVideoGenerateRes> generate(@Valid @RequestBody AiVideoGenerateReq req) {
-        AiVideoGenerateRes result = service.generate(requireAccountId(), req);
+        AiVideoGenerateRes result = service.generate(SecurityUtils.getAccountId(), req);
         if (result != null && result.getTaskNo() == null) {
             return PlatformResult.fail(result, result.getMessage());
         }
         return PlatformResult.success(result);
-    }
-
-    private Long requireAccountId() {
-        Long accountId = SecurityUtils.getAccountId();
-        ThrowsException.isTrue(accountId == null, BaseErrorCode.USER_NOT_LOGIN.getCode(), "请先登录");
-        return accountId;
     }
 }

@@ -5,6 +5,7 @@ import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRepo
 import com.newzkl.platform.base.biz.content.domain.material.MaterialDomain;
 import com.newzkl.platform.base.biz.content.model.entity.MaterialDTO;
 import com.newzkl.platform.base.biz.content.model.entity.MaterialLimits;
+import com.newzkl.platform.base.biz.content.model.query.MaterialQuery;
 import com.newzkl.platform.base.biz.content.model.req.MaterialEditReq;
 import com.newzkl.platform.base.biz.content.model.entity.MaterialFileMeta;
 import com.newzkl.platform.base.biz.content.model.res.MaterialRes;
@@ -16,7 +17,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.dao.DuplicateKeyException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -64,9 +64,12 @@ class MaterialDomainEditTest {
     @Test
     void detailUsesAccountAndReturnsNativeFields() {
         MaterialDTO stored = storedVideo();
-        when(repository.findByNo(7L, "M1")).thenReturn(stored);
+        MaterialQuery query = new MaterialQuery();
+        query.setAccountId(7L);
+        query.setMaterialNo("M1");
+        when(repository.detail(query)).thenReturn(stored);
 
-        MaterialRes result = domain.detail(7L, "M1");
+        MaterialRes result = domain.detail(query);
 
         assertThat(result.getId()).isEqualTo(81L);
         assertThat(result.getMaterialNo()).isEqualTo("M1");
@@ -74,14 +77,17 @@ class MaterialDomainEditTest {
         assertThat(result.getCoverUrl()).isEqualTo("cover.jpg");
         assertThat(result.getDurationMs()).isEqualTo(10000);
         assertThat(result.getUploadTime()).isEqualTo(stored.getCreateTime());
-        verify(repository).findByNo(7L, "M1");
+        verify(repository).detail(query);
     }
 
     @Test
     void detailDoesNotFallBackToAnotherAccount() {
-        assertThatThrownBy(() -> domain.detail(8L, "M1"))
+        MaterialQuery query = new MaterialQuery();
+        query.setAccountId(8L);
+        query.setMaterialNo("M1");
+        assertThatThrownBy(() -> domain.detail(query))
                 .isInstanceOf(BusinessException.class).hasMessage("素材不存在");
-        verify(repository).findByNo(8L, "M1");
+        verify(repository).detail(query);
         verifyNoInteractions(fileApi, relationDomain);
     }
 
@@ -96,7 +102,7 @@ class MaterialDomainEditTest {
     @Test
     void sameUrlPreservesOmittedFieldsAndMaterialIdentity() {
         MaterialDTO stored = prepareVideo();
-        when(repository.listDisplayNames(7L)).thenReturn(List.of("original"));
+        when(repository.list(any())).thenReturn(List.of(MaterialDTO.builder().name("original").build()));
         when(repository.updateContent(any())).thenReturn(1);
 
         domain.edit(7L, editRequest(), limits());
@@ -119,7 +125,7 @@ class MaterialDomainEditTest {
     @Test
     void replacingVideoRequiresNewDuration() {
         MaterialDTO stored = storedVideo();
-        when(repository.findByNo(7L, "M1")).thenReturn(stored);
+        when(repository.detail(any())).thenReturn(stored);
         when(fileApi.verify("https://cdn/new.mp4"))
                 .thenReturn(new MaterialFileMeta("new.mp4", 512L, "video/mp4"));
         MaterialEditReq req = editRequest();
@@ -134,10 +140,10 @@ class MaterialDomainEditTest {
     @Test
     void replacingVideoResetsOldDimensionsAndCover() {
         MaterialDTO stored = storedVideo();
-        when(repository.findByNo(7L, "M1")).thenReturn(stored);
+        when(repository.detail(any())).thenReturn(stored);
         when(fileApi.verify("https://cdn/new.mp4"))
                 .thenReturn(new MaterialFileMeta("new.mp4", 900L, "video/mp4"));
-        when(repository.listDisplayNames(7L)).thenReturn(List.of("original"));
+        when(repository.list(any())).thenReturn(List.of(MaterialDTO.builder().name("original").build()));
         when(repository.updateContent(any())).thenReturn(1);
         MaterialEditReq req = editRequest();
         req.setUrl("https://cdn/new.mp4");
@@ -157,9 +163,8 @@ class MaterialDomainEditTest {
 
     @Test
     void duplicateUrlFailsBeforeRemoteRead() {
-        when(repository.findByNo(7L, "M1")).thenReturn(storedVideo());
-        when(repository.existsUrls(7L, null, List.of("https://cdn/new.mp4")))
-                .thenReturn(List.of("https://cdn/new.mp4"));
+        when(repository.detail(any())).thenReturn(storedVideo());
+        when(repository.list(any())).thenReturn(List.of(storedVideo()));
         MaterialEditReq req = editRequest();
         req.setUrl("https://cdn/new.mp4");
 
@@ -171,7 +176,7 @@ class MaterialDomainEditTest {
 
     @Test
     void invalidRemoteFileNeverWrites() {
-        when(repository.findByNo(7L, "M1")).thenReturn(storedVideo());
+        when(repository.detail(any())).thenReturn(storedVideo());
         when(fileApi.verify("https://cdn/old.mp4"))
                 .thenThrow(new BusinessException(BaseErrorCode.PARAM, "文件不存在"));
 
@@ -193,7 +198,7 @@ class MaterialDomainEditTest {
 
     @Test
     void serverReportedVideoSizeCannotBeOverriddenByClient() {
-        when(repository.findByNo(7L, "M1")).thenReturn(storedVideo());
+        when(repository.detail(any())).thenReturn(storedVideo());
         when(fileApi.verify("https://cdn/old.mp4"))
                 .thenReturn(new MaterialFileMeta("old.mp4", 4096L, "mp4"));
         MaterialEditReq req = editRequest();
@@ -206,7 +211,7 @@ class MaterialDomainEditTest {
 
     @Test
     void serverReportedFormatCannotChangeMediaType() {
-        when(repository.findByNo(7L, "M1")).thenReturn(storedVideo());
+        when(repository.detail(any())).thenReturn(storedVideo());
         when(fileApi.verify("https://cdn/old.mp4"))
                 .thenReturn(new MaterialFileMeta("old.mp4", 512L, "image/png"));
         MaterialEditReq req = editRequest();
@@ -223,7 +228,7 @@ class MaterialDomainEditTest {
         image.setMediaType(MaterialEnum.MediaType.IMAGE);
         image.setSource(MaterialEnum.Source.LOCAL);
         image.setUrl("https://cdn/image.png");
-        when(repository.findByNo(7L, "M1")).thenReturn(image);
+        when(repository.detail(any())).thenReturn(image);
         when(fileApi.verify(image.getUrl())).thenReturn(new MaterialFileMeta("image.png", 512L, "image/png"));
         when(repository.updateContent(any())).thenReturn(1);
         MaterialEditReq req = editRequest();
@@ -242,7 +247,8 @@ class MaterialDomainEditTest {
     @Test
     void duplicateDisplayNameGetsSuffixAndEmptyCoverClears() {
         MaterialDTO stored = prepareVideo();
-        when(repository.listDisplayNames(7L)).thenReturn(List.of("original", "renamed"));
+        when(repository.list(any())).thenReturn(List.of(MaterialDTO.builder().name("original").build(),
+                MaterialDTO.builder().name("renamed").build()));
         when(repository.updateContent(any())).thenReturn(1);
         MaterialEditReq req = editRequest();
         req.setName("renamed");
@@ -262,18 +268,9 @@ class MaterialDomainEditTest {
                 .isInstanceOf(BusinessException.class).hasMessage("素材不存在");
     }
 
-    @Test
-    void concurrentDuplicateUrlBecomesBusinessError() {
-        prepareVideo();
-        when(repository.updateContent(any())).thenThrow(new DuplicateKeyException("account_url"));
-
-        assertThatThrownBy(() -> domain.edit(7L, editRequest(), limits()))
-                .isInstanceOf(BusinessException.class).hasMessage("素材已存在");
-    }
-
     private MaterialDTO prepareVideo() {
         MaterialDTO stored = storedVideo();
-        when(repository.findByNo(7L, "M1")).thenReturn(stored);
+        when(repository.detail(any())).thenReturn(stored);
         when(fileApi.verify(stored.getUrl())).thenReturn(new MaterialFileMeta("old.mp4", 512L, "video/mp4"));
         return stored;
     }

@@ -22,7 +22,6 @@ import com.newzkl.platform.base.biz.finance.model.purse.req.BlockchainPackagePur
 import com.newzkl.platform.base.biz.finance.model.purse.req.ChannelPurchaseGoodsSeatReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseComputingPackageReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseGoodsSeatReq;
-import com.newzkl.platform.base.common.core.model.enums.CacheKey;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
@@ -230,7 +229,7 @@ public class CashPayServiceImpl implements CashPayService {
                     break;
             }
 
-            RedisUtil.set(StrUtil.format(CacheKey.PAYMENT_STATE, consumeType.getCode(), tradeNo),
+            RedisUtil.set(RedisEnum.Key.PAYMENT_STATE.getCode(consumeType.getCode(), tradeNo),
                     1L, PAY_STATE_EXPIRE_MINUTES, TimeUnit.MINUTES);
         } else {
             logUnmatchedPayCallback(tradeNo, thirdOrderNo);
@@ -289,7 +288,7 @@ public class CashPayServiceImpl implements CashPayService {
         // 落支付凭证: 同一支付单号不可二次拉起汇付 (幂等键 req_seq_id 固定), 重发只能回放本凭证
         savePayCredential(tradeNo, payRes);
         // 标记支付单待回调状态, 15 分钟过期
-        RedisUtil.set(StrUtil.format(CacheKey.PAYMENT_STATE, req.getConsumeType().getCode(), tradeNo),
+        RedisUtil.set(RedisEnum.Key.PAYMENT_STATE.getCode(req.getConsumeType().getCode(), tradeNo),
                 0L, PAY_STATE_EXPIRE_MINUTES, TimeUnit.MINUTES);
         // 缓存三方支付结果
         RedisUtil.set(RedisEnum.Key.ORDER_PAY_CACHE_PRE.getCode(req.getOrderNo()), payRes, PAY_CACHE_EXPIRE_MINUTES, TimeUnit.MINUTES);

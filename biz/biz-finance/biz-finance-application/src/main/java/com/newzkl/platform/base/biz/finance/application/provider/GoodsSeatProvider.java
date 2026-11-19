@@ -20,20 +20,6 @@ public class GoodsSeatProvider implements GoodsSeatFacade {
     private final GoodsSeatService goodsSeatService;
 
     @Override
-    public void supplierSubmitSubGoodsSeat(SupplierGoodsSeatRpcReq req) {
-        Long supplierId = req.getSupplierId();
-        String spuCode = req.getSpuCode();
-        goodsSeatService.supplierSubmitSubGoodsSeat(supplierId, spuCode);
-    }
-
-    @Override
-    public void goodsAuditFailAddGoodsSeat(SupplierGoodsSeatRpcReq req) {
-        Long supplierId = req.getSupplierId();
-        String spuCode = req.getSpuCode();
-        goodsSeatService.goodsAuditFailAddGoodsSeat(supplierId, spuCode);
-    }
-
-    @Override
     public void channelSubGoodsSeat(ChannelGoodsSeatRpcReq req) {
         Long channelId = req.getChannelId();
         Integer num = req.getNum();

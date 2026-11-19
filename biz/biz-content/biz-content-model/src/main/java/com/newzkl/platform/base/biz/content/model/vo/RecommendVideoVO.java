@@ -20,6 +20,11 @@ public class RecommendVideoVO implements Serializable {
     private Long id;
 
     /**
+     * 素材ID
+     */
+    private Long materialId;
+
+    /**
      * 视频名称
      */
     private String name;

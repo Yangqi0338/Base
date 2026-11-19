@@ -6,7 +6,7 @@ import com.newzkl.platform.base.biz.content.domain.adapt.repository.MarketingCal
 import com.newzkl.platform.base.biz.content.infrastructure.dao.MarketingChanmamaCalendarDAO;
 import com.newzkl.platform.base.biz.content.infrastructure.entity.MarketingChanmamaCalendarDO;
 import com.newzkl.platform.base.biz.content.model.dto.MarketingChanmamaCalendarDTO;
-import com.newzkl.platform.base.common.core.model.enums.CacheKey;
+import com.newzkl.platform.base.common.core.redis.RedisEnum;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.redis.utils.RedisUtil;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
@@ -64,7 +64,7 @@ public class MarketingCalendarRepositoryImpl extends RepositorySupport implement
         if (accountId == null) {
             return Set.of();
         }
-        String json = RedisUtil.get(StrUtil.format(CacheKey.MARKETING_FESTIVAL_TYPES, accountId));
+        String json = RedisUtil.get(RedisEnum.Key.MARKETING_FESTIVAL_TYPES.getCode(accountId));
         if (StrUtil.isBlank(json)) {
             return Set.of();
         }
@@ -87,7 +87,7 @@ public class MarketingCalendarRepositoryImpl extends RepositorySupport implement
         if (accountId == null) {
             return;
         }
-        String key = StrUtil.format(CacheKey.MARKETING_FESTIVAL_TYPES, accountId);
+        String key = RedisEnum.Key.MARKETING_FESTIVAL_TYPES.getCode(accountId);
         if (festivalTypes == null || festivalTypes.isEmpty()) {
             RedisUtil.del(key);
             return;

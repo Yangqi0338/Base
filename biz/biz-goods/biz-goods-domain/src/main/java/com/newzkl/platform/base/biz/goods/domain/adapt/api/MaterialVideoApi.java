@@ -47,4 +47,11 @@ public interface MaterialVideoApi {
      * @return 已绑定短视频的 SPU 主键列表
      */
     List<Long> spuIdsWithVideos(List<Long> spuIds);
+
+    /**
+     * 通过商品当前关联的视频素材
+     *
+     * @param spuId 商品主键
+     */
+    void passSpuVideos(Long spuId);
 }

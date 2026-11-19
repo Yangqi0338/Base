@@ -8,9 +8,9 @@ import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.finance.application.pay.service.CashPayService;
 import com.newzkl.platform.base.biz.finance.application.purse.service.WithdrawService;
 import com.newzkl.platform.base.biz.finance.domain.hf.HuiFuMethod;
-import com.newzkl.platform.base.common.core.model.enums.CacheKey;
 import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuAsyncRes;
 import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuPayNotifyRes;
+import com.newzkl.platform.base.common.core.redis.RedisEnum;
 import com.newzkl.platform.base.common.core.redis.utils.RedisUtil;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import jakarta.servlet.http.HttpServletRequest;
@@ -93,7 +93,7 @@ public class PayNotifyController {
     @GetMapping("/state")
     public PlatformResult<Long> state(@RequestParam("businessKey") String businessKey,
                                  @RequestParam("key") String key) {
-        Long state = RedisUtil.get(StrUtil.format(CacheKey.PAYMENT_STATE, businessKey, key));
+        Long state = RedisUtil.get(RedisEnum.Key.PAYMENT_STATE.getCode(businessKey, key));
         return PlatformResult.success(Opt.ofNullable(state).orElse(0L));
     }
 

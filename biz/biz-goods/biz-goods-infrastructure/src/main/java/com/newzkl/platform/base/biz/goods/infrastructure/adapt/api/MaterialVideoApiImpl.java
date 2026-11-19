@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.goods.infrastructure.adapt.api;
 
 import com.newzkl.platform.base.biz.content.facade.MaterialFacade;
+import com.newzkl.platform.base.biz.content.facade.model.MaterialAuditReq;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuIdsRpcQuery;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuVideoBindRpcCommand;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuVideoRelationsRpcCommand;
@@ -74,5 +75,12 @@ public class MaterialVideoApiImpl implements MaterialVideoApi {
         log.debug("[goods][material-video] 批量查询短视频关联完成 spuCount={} hitCount={}",
                 spuIds.size(), result == null ? 0 : result.size());
         return result;
+    }
+
+    @Override
+    public void passSpuVideos(Long spuId) {
+        MaterialAuditReq auditReq = new MaterialAuditReq();
+        auditReq.setSpuId(spuId);
+        materialFacade.passSpuVideos(auditReq);
     }
 }

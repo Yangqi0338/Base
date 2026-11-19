@@ -3,6 +3,8 @@ package com.newzkl.platform.base.biz.content.infrastructure.adapt.repository;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRelationRepository;
 import com.newzkl.platform.base.biz.content.infrastructure.dao.MaterialRelationDAO;
 import com.newzkl.platform.base.biz.content.infrastructure.entity.MaterialRelationDO;
+import com.newzkl.platform.base.biz.content.model.query.MaterialRelationQuery;
+import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.content.MaterialEnum;
 import com.newzkl.platform.base.biz.content.model.entity.MaterialRelationDTO;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
@@ -23,54 +25,19 @@ public class MaterialRelationRepositoryImpl extends RepositorySupport implements
     private final MaterialRelationDAO dao;
 
     @Override
-    public List<MaterialRelationDTO> listByBiz(MaterialEnum.BizType type, Long bizId) {
-        return dao.selectList(dao.getLwByBiz(type, bizId)).stream().map(this::toDTO).toList();
+    public List<MaterialRelationDTO> list(MaterialRelationQuery query) {
+        return TransferUtils.transfers(dao.selectList(dao.getLw(query)), MaterialRelationDTO.class);
     }
 
     @Override
-    public List<MaterialRelationDTO> listByBizIds(MaterialEnum.BizType type, List<Long> bizIds) {
-        if (bizIds == null || bizIds.isEmpty()) {
-            return List.of();
-        }
-        return dao.selectList(dao.getLwByBizIds(type, bizIds)).stream().map(this::toDTO).toList();
-    }
-
-    @Override
-    public List<MaterialRelationDTO> listByMaterialIds(MaterialEnum.BizType type, List<Long> materialIds) {
-        if (materialIds == null || materialIds.isEmpty()) {
-            return List.of();
-        }
-        return dao.selectList(dao.getLwByMaterialIds(type, materialIds)).stream().map(this::toDTO).toList();
-    }
-
-    @Override
-    public List<MaterialRelationDTO> listByMaterialId(Long materialId) {
-        if (materialId == null) {
-            return List.of();
-        }
-        return dao.selectList(dao.getLwByMaterialId(materialId)).stream().map(this::toDTO).toList();
-    }
-
-    @Override
-    public int countByMaterialId(Long materialId) {
-        if (materialId == null) {
-            return 0;
-        }
-        Long count = dao.selectCount(dao.getLwByMaterialId(materialId));
+    public int count(MaterialRelationQuery query) {
+        Long count = dao.selectCount(dao.getLw(query));
         return count == null ? 0 : count.intValue();
     }
 
     @Override
-    public int deleteByBiz(MaterialEnum.BizType type, Long bizId) {
-        return dao.delete(dao.getLwByBiz(type, bizId));
-    }
-
-    @Override
-    public int deleteByMaterialId(Long materialId) {
-        if (materialId == null) {
-            return 0;
-        }
-        return dao.delete(dao.getLwByMaterialId(materialId));
+    public int delete(MaterialRelationQuery query) {
+        return dao.delete(dao.getLw(query));
     }
 
     @Override
@@ -78,46 +45,10 @@ public class MaterialRelationRepositoryImpl extends RepositorySupport implements
         if (relations == null || relations.isEmpty()) {
             return;
         }
-        List<MaterialRelationDO> entities = relations.stream().map(this::toEntity).toList();
-        entities.forEach(MaterialRelationDO::preInsert);
+        List<MaterialRelationDO> entities = TransferUtils.transfers(relations, MaterialRelationDO.class, (dto, DO) -> {
+            DO.preInsert();
+        });
         dao.insert(entities);
     }
 
-    /**
-     * 持久化数据转实体
-     *
-     * @param relation 素材关联
-     * @return 关联实体
-     */
-    private MaterialRelationDO toEntity(MaterialRelationDTO relation) {
-        MaterialRelationDO entity = new MaterialRelationDO();
-        entity.setMaterialId(relation.getMaterialId());
-        entity.setBizId(relation.getBizId());
-        entity.setType(relation.getType());
-        entity.setName(relation.getName());
-        entity.setUrl(relation.getUrl());
-        entity.setSort(relation.getSort());
-        entity.setExtra(relation.getExtra());
-        return entity;
-    }
-
-    /**
-     * 实体转持久化数据
-     *
-     * @param entity 关联实体
-     * @return 素材关联
-     */
-    private MaterialRelationDTO toDTO(MaterialRelationDO entity) {
-        MaterialRelationDTO relation = new MaterialRelationDTO();
-        relation.setId(entity.getId());
-        relation.setMaterialId(entity.getMaterialId());
-        relation.setBizId(entity.getBizId());
-        relation.setType(entity.getType());
-        relation.setName(entity.getName());
-        relation.setUrl(entity.getUrl());
-        relation.setSort(entity.getSort());
-        relation.setExtra(entity.getExtra());
-        relation.setCreateTime(entity.getCreateTime());
-        return relation;
-    }
 }

@@ -13,10 +13,13 @@ public interface ContentApi {
      * @param accountId 当前账号ID（渠道商）
      * @param materialId 素材ID
      * @param goodsId 门店商品记录ID（storeGoodsId）
+     * @param spuId 平台商品ID
+     * @param supplierId 供应商ID
      * @param videoCategoryId 视频分类ID（可选）
      * @return 创建的视频ID
      */
-    Long createGoodsVideo(Long accountId, Long materialId, Long goodsId, Long videoCategoryId);
+    Long createGoodsVideo(Long accountId, Long materialId, Long goodsId, Long spuId, Long supplierId,
+                          Long videoCategoryId);
 
     /**
      * 下架营销视频

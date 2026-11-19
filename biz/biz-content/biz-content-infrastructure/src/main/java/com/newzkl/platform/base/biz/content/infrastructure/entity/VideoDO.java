@@ -11,6 +11,8 @@ import lombok.Data;
 import org.dromara.autotable.annotation.ColumnComment;
 import org.dromara.autotable.annotation.ColumnType;
 import org.dromara.autotable.annotation.Index;
+import org.dromara.autotable.annotation.TableIndex;
+import org.dromara.autotable.annotation.TableIndexes;
 import org.dromara.autotable.annotation.mysql.MysqlTypeConstant;
 
 import java.time.LocalDateTime;
@@ -22,6 +24,7 @@ import java.time.LocalDateTime;
  */
 @Data
 @TableName(autoResultMap = true)
+@TableIndexes(@TableIndex(name = "material_spu_state", fields = {"materialId", "spuId", "state"}))
 public class VideoDO extends BaseDO {
 
     /**
@@ -58,21 +61,31 @@ public class VideoDO extends BaseDO {
     /**
      * 视频类型
      */
-    @ColumnType(value = MysqlTypeConstant.TINYINT)
     private VideoEnum.Type type;
 
     /**
      * 素材ID
-     * @ext 关联素材库
      */
-    @ColumnComment("素材ID")
     private Long materialId;
 
     /**
-     * 商品ID
-     * @ext SPU主键，商品视频专用
+     * 供应商ID
+     */
+    private Long supplierId;
+
+    /**
+     * 平台商品ID
+     */
+    private Long spuId;
+
+    /**
+     * 视频关联状态
+     */
+    private VideoEnum.State state;
+
+    /**
+     * 门店商品记录ID
      */
     @Index
-    @ColumnComment("商品ID(SPU主键)")
     private Long goodsId;
 }

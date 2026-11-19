@@ -18,11 +18,14 @@ public class ContentApiImpl implements ContentApi {
     private VideoFacade videoFacade;
 
     @Override
-    public Long createGoodsVideo(Long accountId, Long materialId, Long goodsId, Long videoCategoryId) {
+    public Long createGoodsVideo(Long accountId, Long materialId, Long goodsId, Long spuId, Long supplierId,
+                                 Long videoCategoryId) {
         GoodsVideoCreateRpcCommand command = GoodsVideoCreateRpcCommand.builder()
                 .accountId(accountId)
                 .materialId(materialId)
                 .goodsId(goodsId)
+                .spuId(spuId)
+                .supplierId(supplierId)
                 .videoCategoryId(videoCategoryId)
                 .build();
 

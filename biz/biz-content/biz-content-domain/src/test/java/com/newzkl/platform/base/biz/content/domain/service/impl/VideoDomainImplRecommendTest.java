@@ -97,6 +97,7 @@ class VideoDomainImplRecommendTest {
         assertThat(second.get("storeGoods").get("id").asLong()).isEqualTo(2002L);
         assertThat(duplicate.get("storeGoods").get("id").asLong()).isEqualTo(2001L);
         assertThat(first.get("type").asInt()).isEqualTo(1);
+        assertThat(first.get("materialId").asLong()).isEqualTo(1021L);
         assertThat(second.get("type").asInt()).isEqualTo(1);
         assertThat(missing.has("storeGoods")).isTrue();
         assertThat(missing.get("storeGoods").isNull()).isTrue();
@@ -104,9 +105,20 @@ class VideoDomainImplRecommendTest {
                 && ids.containsAll(List.of(2001L, 2002L, 2003L))));
     }
 
+    @Test
+    void getRecommendListOnlyRequestsNormallyLinkedVideos() {
+        when(videoRepository.getVideoList(any()))
+                .thenReturn(List.of(video(11L, VideoEnum.Type.NORMAL, null)));
+
+        videoDomain.getRecommendList();
+
+        verify(videoRepository).getVideoList(argThat(query -> query.getState() == VideoEnum.State.NORMAL));
+    }
+
     private VideoDTO video(Long id, VideoEnum.Type type, Long storeGoodsId) {
         VideoDTO video = new VideoDTO();
         video.setId(id);
+        video.setMaterialId(id + 1000L);
         video.setType(type);
         video.setGoodsId(storeGoodsId);
         video.setIssuerId(100L);

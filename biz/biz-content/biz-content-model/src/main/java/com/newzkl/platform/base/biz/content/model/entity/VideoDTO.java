@@ -73,6 +73,21 @@ public class VideoDTO extends BaseDTO {
     private Long materialId;
 
     /**
+     * 供应商ID
+     */
+    private Long supplierId;
+
+    /**
+     * 平台商品ID
+     */
+    private Long spuId;
+
+    /**
+     * 视频关联状态
+     */
+    private VideoEnum.State state;
+
+    /**
      * 门店商品记录ID（storeGoodsId）
      */
     private Long goodsId;

@@ -1843,22 +1843,17 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         ThrowsException.isTrue(storeGoods == null, BaseErrorCode.NODATA);
         ThrowsException.isTrue(!storeGoods.getChannelId().equals(channelId), BaseErrorCode.NO_AUTH, "无权操作此商品");
 
-        // 获取 SPU ID
         Long spuId = storeGoods.getSpuId();
+        ApiSpuVO spu = goodsApi.spu(spuId);
+        ThrowsException.isTrue(spu == null || spu.getAccountId() == null, BaseErrorCode.NODATA, "商品供应商");
 
-        // 如果已有关联视频，先下架
         if (storeGoods.getVideoId() != null) {
-            try {
-                contentApi.offlineGoodsVideo(storeGoods.getVideoId());
-                log.info("下架旧营销视频: storeGoodsId={}, oldVideoId={}", storeGoodsId, storeGoods.getVideoId());
-            } catch (Exception e) {
-                log.error("下架旧营销视频失败: storeGoodsId={}, oldVideoId={}, error={}",
-                        storeGoodsId, storeGoods.getVideoId(), e.getMessage(), e);
-            }
+            contentApi.offlineGoodsVideo(storeGoods.getVideoId());
+            log.info("下架旧营销视频: storeGoodsId={}, oldVideoId={}", storeGoodsId, storeGoods.getVideoId());
         }
 
-        // 创建新视频
-        Long newVideoId = contentApi.createGoodsVideo(channelId, materialId, storeGoodsId, videoCategoryId);
+        Long newVideoId = contentApi.createGoodsVideo(channelId, materialId, storeGoodsId, spuId,
+                spu.getAccountId(), videoCategoryId);
 
         // 更新门店商品的 videoId
         StoreGoodsDTO updateDTO = new StoreGoodsDTO();
