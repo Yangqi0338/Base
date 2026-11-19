@@ -5,6 +5,7 @@ import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiImageStorageApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiVideoProviderApi;
 import com.newzkl.platform.base.biz.ai.infrastructure.showvideos.ShowvideosVideoClient;
 import com.newzkl.platform.base.biz.ai.infrastructure.showvideos.ShowvideosVideoRes;
+import com.newzkl.platform.base.biz.ai.infrastructure.showvideos.VideoQueueFullException;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoProviderResultDTO;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoResultDTO;
@@ -64,6 +65,8 @@ public class AiVideoProviderApiImpl implements AiVideoProviderApi {
         body.put("ratio", command.getRatio());
         try {
             return decodeSubmit(showvideosVideoClient.submitAd(submitPath(command.getResolution()), body));
+        } catch (VideoQueueFullException e) {
+            return retryable();
         } catch (RuntimeException e) {
             AiVideoProviderResultDTO result = new AiVideoProviderResultDTO();
             result.setAccepted(false);
@@ -158,6 +161,21 @@ public class AiVideoProviderApiImpl implements AiVideoProviderApi {
             return AiEnum.VideoDrawStatus.FAILED;
         }
         return AiEnum.VideoDrawStatus.GENERATING;
+    }
+
+    /**
+     * 组装可稍后重试的临时拒绝结果
+     *
+     * @return 可重试结果
+     */
+    private AiVideoProviderResultDTO retryable() {
+        AiVideoProviderResultDTO result = new AiVideoProviderResultDTO();
+        result.setAccepted(false);
+        result.setRejected(false);
+        result.setRetryable(true);
+        result.setErrorCode("QUEUE_FULL");
+        result.setResults(List.of());
+        return result;
     }
 
     /**

@@ -30,6 +30,12 @@ public interface AiTaskRepository {
     List<AiTaskDTO> scanVideo(AiVideoTaskScanQuery query);
 
     /**
+     * 是否存在等待重试的视频任务
+     * @return 已进入提交或排队流程的待提交任务存在时返回 true
+     */
+    boolean existsQueuedVideo();
+
+    /**
      * 保存任务
      *
      * @param task 待保存任务

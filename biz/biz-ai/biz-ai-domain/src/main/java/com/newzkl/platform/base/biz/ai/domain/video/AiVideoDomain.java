@@ -79,6 +79,11 @@ public class AiVideoDomain {
     private static final long HARD_DEADLINE_HOURS = 48L;
 
     /**
+     * 排队等待重试硬截止时长(小时)
+     */
+    private static final long QUEUE_DEADLINE_HOURS = 2L;
+
+    /**
      * 人工核对临期抢救窗口(小时)
      */
     private static final long RESCUE_WINDOW_HOURS = 2L;
@@ -98,8 +103,15 @@ public class AiVideoDomain {
      */
     private static final int PERSIST_MAX_ATTEMPTS = 3;
 
+    /**
+     * 供应商队列满后的重试间隔秒数
+     */
+    private static final long QUEUE_RETRY_SECONDS = 60L;
+
     private static final String MESSAGE_UNKNOWN = "供应商受理状态暂无法确认，请联系客服核对，平台不会重复提交";
     private static final String MESSAGE_SUBMIT_FAILED = "视频生成提交失败，算力已退回";
+    private static final String MESSAGE_QUEUED = "当前视频生成任务较多，已加入排队，稍后自动提交，请勿重复提交";
+    private static final String MESSAGE_QUEUE_TIMEOUT = "视频生成排队超时，算力已退回";
 
     /**
      * AI 视频固定时长(毫秒)
@@ -250,7 +262,11 @@ public class AiVideoDomain {
         // 任务已落库即视为一次调用(后续失败/超期仍计入), 供 BI 统计
         eventApi.publish(new AiGenerateEvent(task.getBizType(), task.getTaskNo(), accountId, task.getModelId(),
                 task.getScene(), task.getQuantity(), LocalDateTime.now()));
-        return submit(task, command, config);
+        if (taskRepository.existsQueuedVideo()) {
+            // 已有排队任务时新任务排在队尾, 避免插到等待重试的任务之前
+            return queueForRetry(task, AiEnum.TaskStatus.PENDING);
+        }
+        return submit(task, command, config).response();
     }
 
     /**
@@ -298,17 +314,24 @@ public class AiVideoDomain {
         return new PreparedVideoCreate(scene, ratio, resolution, cost, configured.getModelCost());
     }
 
-    private AiVideoGenerateRes submit(AiTaskDTO task, AiVideoSubmitCommand command, AiVideoRuntimeConfigDTO config) {
-        if (task.getStatus() != AiEnum.TaskStatus.PENDING || !Integer.valueOf(0).equals(task.getAttemptCount())) {
-            return result(task, "任务正在处理中，请勿重复提交");
+    private SubmitOutcome submit(AiTaskDTO task, AiVideoSubmitCommand command, AiVideoRuntimeConfigDTO config) {
+        if (task.getStatus() != AiEnum.TaskStatus.PENDING) {
+            return new SubmitOutcome(result(task, "任务正在处理中，请勿重复提交"), false);
         }
+        int attempt = (task.getAttemptCount() == null ? 0 : task.getAttemptCount()) + 1;
+        if (expired(task)) {
+            return new SubmitOutcome(abandonQueued(task), false);
+        }
+        LocalDateTime submittedAt = LocalDateTime.now();
         task.setStatus(AiEnum.TaskStatus.SUBMITTING);
-        task.setAttemptCount(1);
-        task.setProviderSubmittedAt(LocalDateTime.now());
-        task.setHardDeadline(task.getProviderSubmittedAt().plusHours(HARD_DEADLINE_HOURS));
-        task.setNextActionAt(LocalDateTime.now().plusSeconds(config.getLeaseSeconds()));
+        task.setAttemptCount(attempt);
+        task.setProviderSubmittedAt(submittedAt);
+        if (task.getHardDeadline() == null) {
+            task.setHardDeadline(submittedAt.plusHours(QUEUE_DEADLINE_HOURS));
+        }
+        task.setNextActionAt(submittedAt.plusSeconds(config.getLeaseSeconds()));
         if (!settlement.update(task, AiEnum.TaskStatus.PENDING)) {
-            return result(task, "任务正在处理中，请勿重复提交");
+            return new SubmitOutcome(result(task, "任务正在处理中，请勿重复提交"), false);
         }
         AiVideoProviderResultDTO submitted;
         try {
@@ -318,12 +341,16 @@ public class AiVideoDomain {
             submitted.setErrorCode("SUBMIT_ACCEPTANCE_UNKNOWN");
             log.error("视频提交受理待核对 taskNo={}", task.getTaskNo());
         }
+        if (submitted.isRetryable()) {
+            log.info("视频生成供应商队列已满, 任务排队重试 taskNo={} attempt={}", task.getTaskNo(), attempt);
+            return new SubmitOutcome(queueForRetry(task, AiEnum.TaskStatus.SUBMITTING), true);
+        }
         if (submitted.isRejected()) {
             task.setErrorMsg(submitted.getErrorCode());
             settlement.failAndRefund(task);
             recordAttempt(taskContext(task, submitted.getErrorCode()), attemptOf(task),
                     elapsedMs(task.getProviderSubmittedAt()), MESSAGE_SUBMIT_FAILED);
-            return result(task, MESSAGE_SUBMIT_FAILED);
+            return new SubmitOutcome(result(task, MESSAGE_SUBMIT_FAILED), false);
         }
         if (!submitted.isAccepted() || submitted.getProviderTaskId() == null) {
             task.setStatus(AiEnum.TaskStatus.ACCEPTANCE_UNKNOWN);
@@ -331,14 +358,15 @@ public class AiVideoDomain {
             settlement.update(task, AiEnum.TaskStatus.SUBMITTING);
             recordAttempt(taskContext(task, submitted.getErrorCode()), attemptOf(task),
                     elapsedMs(task.getProviderSubmittedAt()), MESSAGE_UNKNOWN);
-            return result(task, MESSAGE_UNKNOWN);
+            return new SubmitOutcome(result(task, MESSAGE_UNKNOWN), false);
         }
         task.setProviderTaskId(submitted.getProviderTaskId());
         task.setProviderTraceId(submitted.getTraceId());
         task.setStatus(AiEnum.TaskStatus.GENERATING);
+        task.setHardDeadline(LocalDateTime.now().plusHours(HARD_DEADLINE_HOURS));
         task.setNextActionAt(LocalDateTime.now().plusSeconds(config.getPollSeconds()));
         boolean saved = false;
-        for (int attempt = 0; attempt < PERSIST_MAX_ATTEMPTS && !saved; attempt++) {
+        for (int persistAttempt = 0; persistAttempt < PERSIST_MAX_ATTEMPTS && !saved; persistAttempt++) {
             try {
                 saved = settlement.update(task, AiEnum.TaskStatus.SUBMITTING);
             } catch (RuntimeException exception) {
@@ -350,7 +378,48 @@ public class AiVideoDomain {
             log.error("视频已受理需要人工核对 taskNo={} providerTaskId={} traceId={}",
                     task.getTaskNo(), task.getProviderTaskId(), task.getProviderTraceId());
         }
-        return result(task, null);
+        return new SubmitOutcome(result(task, null), false);
+    }
+
+    /**
+     * 进入排队等待重试
+     *
+     * @param task 待排队任务
+     * @param expected 更新前状态
+     * @return 排队结果
+     */
+    private AiVideoGenerateRes queueForRetry(AiTaskDTO task, AiEnum.TaskStatus expected) {
+        LocalDateTime now = LocalDateTime.now();
+        task.setStatus(AiEnum.TaskStatus.PENDING);
+        task.setNextActionAt(now.plusSeconds(QUEUE_RETRY_SECONDS));
+        if (task.getHardDeadline() == null) {
+            task.setHardDeadline(now.plusHours(QUEUE_DEADLINE_HOURS));
+        }
+        settlement.update(task, expected);
+        return result(task, MESSAGE_QUEUED);
+    }
+
+    /**
+     * 排队超期置失败并退款
+     *
+     * @param task 排队超期任务
+     * @return 失败结果
+     */
+    private AiVideoGenerateRes abandonQueued(AiTaskDTO task) {
+        task.setErrorMsg(MESSAGE_QUEUE_TIMEOUT);
+        if (settlement.failAndRefund(task)) {
+            recordFinal(task, AiEnum.TaskCallLogStatus.TIMEOUT, MESSAGE_QUEUE_TIMEOUT);
+        }
+        return result(task, MESSAGE_QUEUE_TIMEOUT);
+    }
+
+    /**
+     * 提交结果与排队标记
+     *
+     * @param response 接口响应
+     * @param queueFull 是否因供应商队列满进入等待
+     */
+    private record SubmitOutcome(AiVideoGenerateRes response, boolean queueFull) {
     }
 
     /**
@@ -647,8 +716,34 @@ public class AiVideoDomain {
      * @return 进入终态或转存阶段的数量
      */
     public int advance(AiVideoRuntimeConfigDTO config) {
-        int count = advanceBatch(config, List.of(AiEnum.TaskStatus.PENDING, AiEnum.TaskStatus.GENERATING, AiEnum.TaskStatus.SUBMITTING));
+        submitQueued(config);
+        int count = advanceBatch(config, List.of(AiEnum.TaskStatus.GENERATING, AiEnum.TaskStatus.SUBMITTING));
         return count + advanceBatch(config, List.of(AiEnum.TaskStatus.STORING, AiEnum.TaskStatus.DELIVERY_REVIEW));
+    }
+
+    /**
+     * 提交到期的排队任务
+     *
+     * <p>命中供应商队列满即停止本轮后续提交, 生成中任务仍由 {@link #advanceBatch} 继续推进</p>
+     *
+     * @param config 运行参数
+     */
+    private void submitQueued(AiVideoRuntimeConfigDTO config) {
+        AiVideoTaskScanQuery query = new AiVideoTaskScanQuery();
+        query.setStatuses(List.of(AiEnum.TaskStatus.PENDING));
+        query.setDueTime(LocalDateTime.now());
+        query.setLimit(config.getBatchSize());
+        for (AiTaskDTO task : taskRepository.scanVideo(query)) {
+            try {
+                AiVideoSubmitCommand command = JSONUtil.toBean(task.getVideoSubmitParams(), AiVideoSubmitCommand.class);
+                if (submit(task, command, config).queueFull()) {
+                    // 队列满时后续排队任务提交也只会被拒, 本轮停止; 生成中任务照常推进
+                    break;
+                }
+            } catch (RuntimeException exception) {
+                log.error("视频排队任务提交异常 taskNo={} status={}", task.getTaskNo(), task.getStatus(), exception);
+            }
+        }
     }
 
     private int advanceBatch(AiVideoRuntimeConfigDTO config, List<AiEnum.TaskStatus> statuses) {
@@ -661,10 +756,7 @@ public class AiVideoDomain {
         for (AiTaskDTO task : list) {
             AiEnum.TaskStatus original = task.getStatus();
             try {
-                if (task.getStatus() == AiEnum.TaskStatus.PENDING) {
-                    AiVideoSubmitCommand command = JSONUtil.toBean(task.getVideoSubmitParams(), AiVideoSubmitCommand.class);
-                    submit(task, command, config);
-                } else if (task.getStatus() == AiEnum.TaskStatus.SUBMITTING) {
+                if (task.getStatus() == AiEnum.TaskStatus.SUBMITTING) {
                     task.setStatus(AiEnum.TaskStatus.ACCEPTANCE_UNKNOWN);
                     task.setErrorMsg("SUBMIT_ACCEPTANCE_UNKNOWN");
                     settlement.update(task, AiEnum.TaskStatus.SUBMITTING);

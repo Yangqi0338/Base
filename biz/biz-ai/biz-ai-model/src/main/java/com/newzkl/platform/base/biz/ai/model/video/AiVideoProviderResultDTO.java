@@ -40,6 +40,12 @@ public class AiVideoProviderResultDTO {
     private boolean rejected;
 
     /**
+     * 是否临时未受理、可稍后重试
+     * @ext 供应商队列满等临时拒绝, 未建立供应商任务
+     */
+    private boolean retryable;
+
+    /**
      * 供应商产出明细
      */
     private List<AiVideoResultDTO> results;

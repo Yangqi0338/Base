@@ -67,15 +67,16 @@ public class AiVideoSettlementDomain {
     }
 
     /**
-     * 对明确失败退款
-     * @param task 明确拒绝或生成失败任务
+     * 对明确失败或排队超期退款
+     * @param task 明确拒绝、生成失败或排队超期任务
      * @return 是否首次退款
      */
     @Transactional(rollbackFor = Exception.class)
     public boolean failAndRefund(AiTaskDTO task) {
         AiEnum.TaskStatus expected = task.getStatus();
-        if (expected != AiEnum.TaskStatus.SUBMITTING && expected != AiEnum.TaskStatus.GENERATING) {
-            throw new IllegalStateException("只有明确失败的视频任务可以自动退款");
+        if (expected != AiEnum.TaskStatus.SUBMITTING && expected != AiEnum.TaskStatus.GENERATING
+                && expected != AiEnum.TaskStatus.PENDING) {
+            throw new IllegalStateException("只有明确失败或排队超期的视频任务可以自动退款");
         }
         task.setStatus(AiEnum.TaskStatus.FAILED);
         task.setFinishTime(LocalDateTime.now());

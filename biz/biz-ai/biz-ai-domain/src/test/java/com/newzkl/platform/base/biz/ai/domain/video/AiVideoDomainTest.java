@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.ai.domain.video;
 
 import cn.hutool.json.JSONUtil;
+import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiGenerateEventApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiModelConfigApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiVideoProviderApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiVideoStorageApi;
@@ -9,6 +10,7 @@ import com.newzkl.platform.base.biz.ai.domain.adapt.api.MaterialImportApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.PlatformFileApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.SpuOwnershipApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiTaskRepository;
+import com.newzkl.platform.base.biz.ai.domain.calllog.AiTaskCallLogDomain;
 import com.newzkl.platform.base.biz.ai.domain.pricing.AiMediaPriceDomain;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO;
@@ -16,11 +18,14 @@ import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceDTO;
 import com.newzkl.platform.base.biz.ai.model.storage.PlatformFileMeta;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskDTO;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoGenerateReq;
+import com.newzkl.platform.base.biz.ai.model.video.AiVideoGenerateRes;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoMaterialImportCommand;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoProviderResultDTO;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoResultDTO;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoRuntimeConfigDTO;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoStoredFileDTO;
+import com.newzkl.platform.base.biz.ai.model.video.AiVideoSubmitCommand;
+import com.newzkl.platform.base.biz.ai.model.video.AiVideoTaskUpdateCommand;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoWalletRes;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoWatermarkProgressDTO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
@@ -36,10 +41,13 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -61,6 +69,8 @@ class AiVideoDomainTest {
     private PlatformFileApi platformFileApi;
     private SpuOwnershipApi spuOwnershipApi;
     private MaterialImportApi materialImportApi;
+    private AiTaskCallLogDomain callLogDomain;
+    private AiGenerateEventApi eventApi;
     private AiVideoDomain domain;
     private AiVideoRuntimeConfigDTO config;
 
@@ -75,12 +85,14 @@ class AiVideoDomainTest {
         platformFileApi = mock(PlatformFileApi.class);
         spuOwnershipApi = mock(SpuOwnershipApi.class);
         materialImportApi = mock(MaterialImportApi.class);
+        callLogDomain = mock(AiTaskCallLogDomain.class);
+        eventApi = mock(AiGenerateEventApi.class);
         AiVideoSettlementDomain settlement = new AiVideoSettlementDomain(tasks, walletApi);
         domain = new AiVideoDomain(tasks, settlement, provider, storage,
                 modelConfigApi, mediaPriceDomain, platformFileApi,
-                mock(com.newzkl.platform.base.biz.ai.domain.calllog.AiTaskCallLogDomain.class),
+                callLogDomain,
                 walletApi,
-                mock(com.newzkl.platform.base.biz.ai.domain.adapt.api.AiGenerateEventApi.class),
+                eventApi,
                 spuOwnershipApi, materialImportApi);
         config = new AiVideoRuntimeConfigDTO();
         when(tasks.updateVideo(any())).thenReturn(1);
@@ -133,6 +145,140 @@ class AiVideoDomainTest {
 
         assertTrue(domain.create(1001L, generateReq(9L), config).getTaskNo() != null);
         verify(spuOwnershipApi).requireOwned(1001L, 9L);
+    }
+
+    @Test
+    void createQueuesTaskWhenProviderQueueFull() {
+        mockPreparedCreate();
+        when(provider.submitOnce(any())).thenReturn(retryable());
+
+        AiVideoGenerateRes res = domain.create(1001L, generateReq(null), config);
+
+        assertTrue(res.getTaskNo() != null);
+        assertEquals(AiEnum.TaskStatus.PENDING, res.getStatus());
+        assertEquals("当前视频生成任务较多，已加入排队，稍后自动提交，请勿重复提交", res.getMessage());
+        ArgumentCaptor<AiVideoTaskUpdateCommand> updates = ArgumentCaptor.forClass(AiVideoTaskUpdateCommand.class);
+        verify(tasks, times(2)).updateVideo(updates.capture());
+        AiTaskDTO queued = updates.getAllValues().get(1).getTask();
+        assertEquals(AiEnum.TaskStatus.PENDING, queued.getStatus());
+        assertEquals(1, queued.getAttemptCount());
+        assertTrue(queued.getNextActionAt().isAfter(LocalDateTime.now().plusSeconds(50)));
+        assertTrue(queued.getHardDeadline().isAfter(LocalDateTime.now().plusHours(1)));
+        assertTrue(queued.getHardDeadline().isBefore(LocalDateTime.now().plusHours(3)));
+        verify(walletApi).deduct(eq(1001L), any(), anyString(), eq("图生视频"));
+        verify(walletApi, never()).refund(any(), any(), anyString(), anyString());
+    }
+
+    @Test
+    void keepsQueuedTaskWhenRetryStillQueueFull() {
+        AiTaskDTO task = queuedTask("task-6");
+        when(tasks.scanVideo(any())).thenReturn(List.of(task), List.of());
+        when(provider.submitOnce(any())).thenReturn(retryable());
+
+        domain.advance(config);
+
+        assertEquals(AiEnum.TaskStatus.PENDING, task.getStatus());
+        assertEquals(2, task.getAttemptCount());
+        assertTrue(task.getNextActionAt().isAfter(LocalDateTime.now().plusSeconds(50)));
+    }
+
+    @Test
+    void retriesQueuedTaskWhenDue() {
+        AiTaskDTO task = queuedTask("task-4");
+        when(tasks.scanVideo(any())).thenReturn(List.of(task), List.of());
+        when(provider.submitOnce(any())).thenReturn(accepted());
+
+        domain.advance(config);
+
+        assertEquals(AiEnum.TaskStatus.GENERATING, task.getStatus());
+        assertEquals(2, task.getAttemptCount());
+        assertEquals(123L, task.getProviderTaskId());
+        assertTrue(task.getHardDeadline().isAfter(LocalDateTime.now().plusHours(47)));
+        verify(walletApi, never()).deduct(any(), any(), anyString(), anyString());
+    }
+
+    @Test
+    void failsAndRefundsWhenQueueWaitExpires() {
+        AiTaskDTO task = queuedTask("task-5");
+        task.setHardDeadline(LocalDateTime.now().minusSeconds(1));
+        when(tasks.scanVideo(any())).thenReturn(List.of(task), List.of());
+
+        domain.advance(config);
+
+        assertEquals(AiEnum.TaskStatus.FAILED, task.getStatus());
+        verify(walletApi).refund(eq(1001L), eq(100L), eq("task-5"), anyString());
+        verify(provider, never()).submitOnce(any());
+        verify(callLogDomain).recordFinal(any(), eq(AiEnum.TaskCallLogStatus.TIMEOUT),
+                anyInt(), anyLong(), eq("视频生成排队超时，算力已退回"));
+    }
+
+    @Test
+    void queuesNewTaskWhenRetryTaskWaiting() {
+        mockPreparedCreate();
+        when(tasks.existsQueuedVideo()).thenReturn(true);
+
+        AiVideoGenerateRes res = domain.create(1001L, generateReq(null), config);
+
+        assertTrue(res.getTaskNo() != null);
+        assertEquals(AiEnum.TaskStatus.PENDING, res.getStatus());
+        assertEquals("当前视频生成任务较多，已加入排队，稍后自动提交，请勿重复提交", res.getMessage());
+        verify(provider, never()).submitOnce(any());
+        verify(walletApi).deduct(eq(1001L), any(), anyString(), eq("图生视频"));
+        ArgumentCaptor<AiVideoTaskUpdateCommand> updates = ArgumentCaptor.forClass(AiVideoTaskUpdateCommand.class);
+        verify(tasks).updateVideo(updates.capture());
+        AiTaskDTO queued = updates.getValue().getTask();
+        assertEquals(AiEnum.TaskStatus.PENDING, queued.getStatus());
+        assertEquals(0, queued.getAttemptCount());
+        assertTrue(queued.getNextActionAt().isAfter(LocalDateTime.now().plusSeconds(50)));
+        assertNotNull(queued.getHardDeadline());
+        assertTrue(queued.getHardDeadline().isAfter(LocalDateTime.now().plusHours(1)));
+        assertTrue(queued.getHardDeadline().isBefore(LocalDateTime.now().plusHours(3)));
+    }
+
+    @Test
+    void stopsSubmittingQueuedTasksAfterQueueFull() {
+        AiTaskDTO first = queuedTask("task-7");
+        AiTaskDTO second = queuedTask("task-8");
+        when(tasks.scanVideo(any())).thenReturn(List.of(first, second), List.of());
+        when(provider.submitOnce(any())).thenReturn(retryable());
+
+        domain.advance(config);
+
+        verify(provider, times(1)).submitOnce(any());
+        assertEquals(AiEnum.TaskStatus.PENDING, first.getStatus());
+        assertEquals(AiEnum.TaskStatus.PENDING, second.getStatus());
+        assertTrue(first.getNextActionAt().isAfter(LocalDateTime.now().plusSeconds(50)));
+        assertTrue(second.getNextActionAt().isBefore(LocalDateTime.now()));
+    }
+
+    @Test
+    void keepsAdvancingGeneratingTaskAfterRetryQueueFull() {
+        AiTaskDTO queued = queuedTask("task-9");
+        AiTaskDTO generating = task(AiEnum.TaskStatus.GENERATING, "task-10");
+        generating.setProviderTaskId(100L);
+        when(tasks.scanVideo(any())).thenReturn(List.of(queued), List.of(generating), List.of());
+        when(provider.submitOnce(any())).thenReturn(retryable());
+        when(provider.query(100L)).thenReturn(new AiVideoProviderResultDTO());
+
+        domain.advance(config);
+
+        verify(provider).submitOnce(any());
+        verify(provider).query(100L);
+        assertEquals(AiEnum.TaskStatus.GENERATING, generating.getStatus());
+    }
+
+    @Test
+    void expiresQueuedTaskOnFirstSubmitWhenDeadlinePassed() {
+        AiTaskDTO task = queuedTask("task-11");
+        task.setAttemptCount(0);
+        task.setHardDeadline(LocalDateTime.now().minusSeconds(1));
+        when(tasks.scanVideo(any())).thenReturn(List.of(task), List.of());
+
+        domain.advance(config);
+
+        assertEquals(AiEnum.TaskStatus.FAILED, task.getStatus());
+        verify(provider, never()).submitOnce(any());
+        verify(walletApi).refund(eq(1001L), eq(100L), eq("task-11"), anyString());
     }
 
     @Test
@@ -374,7 +520,7 @@ class AiVideoDomainTest {
     @Test
     void marksAcceptanceUnknownWhenSubmissionCannotBeConfirmed() {
         AiTaskDTO task = task(AiEnum.TaskStatus.SUBMITTING, "task-2");
-        when(tasks.scanVideo(any())).thenReturn(List.of(task), List.of());
+        when(tasks.scanVideo(any())).thenReturn(List.of(), List.of(task), List.of());
 
         domain.advance(config);
 
@@ -474,6 +620,31 @@ class AiVideoDomainTest {
         result.setRejected(false);
         result.setProviderTaskId(123L);
         return result;
+    }
+
+    private static AiVideoProviderResultDTO retryable() {
+        AiVideoProviderResultDTO result = new AiVideoProviderResultDTO();
+        result.setAccepted(false);
+        result.setRejected(false);
+        result.setRetryable(true);
+        result.setErrorCode("QUEUE_FULL");
+        return result;
+    }
+
+    private static AiTaskDTO queuedTask(String taskNo) {
+        AiTaskDTO task = new AiTaskDTO();
+        task.setTaskNo(taskNo);
+        task.setBizType(AiEnum.TaskBizType.VIDEO);
+        task.setStatus(AiEnum.TaskStatus.PENDING);
+        task.setScene(AiEnum.ModelSceneCode.VIDEO_GENERATE.name());
+        task.setVideoVersion(0L);
+        task.setAttemptCount(1);
+        task.setAccountId(1001L);
+        task.setCost(100L);
+        task.setHardDeadline(LocalDateTime.now().plusHours(1));
+        task.setNextActionAt(LocalDateTime.now().minusSeconds(1));
+        task.setVideoSubmitParams(JSONUtil.toJsonStr(new AiVideoSubmitCommand()));
+        return task;
     }
 
     private AiTaskDTO successTaskWithSpu() {

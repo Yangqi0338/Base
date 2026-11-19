@@ -65,6 +65,11 @@ public class AiTaskRepositoryImpl extends RepositorySupport implements AiTaskRep
     }
 
     @Override
+    public boolean existsQueuedVideo() {
+        return dao.selectCount(dao.getQueuedLw()) > 0;
+    }
+
+    @Override
     public Long save(AiTaskDTO task) {
         AiTaskDO entity = toDO(task);
         try {

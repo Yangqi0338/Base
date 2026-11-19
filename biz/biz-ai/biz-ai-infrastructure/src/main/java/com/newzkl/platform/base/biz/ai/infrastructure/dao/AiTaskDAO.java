@@ -14,6 +14,22 @@ import org.apache.ibatis.annotations.Mapper;
 public interface AiTaskDAO extends BaseMapper<AiTaskDO> {
 
     /**
+     * 构建等待重试视频任务查询条件
+     *
+     * <p>已进入提交或排队流程的待提交任务以 {@code hard_deadline} 非空识别,
+     * 排除创建后尚未提交的任务</p>
+     *
+     * @return 查询条件, 恒非 null
+     */
+    default BaseLambdaQueryWrapper<AiTaskDO> getQueuedLw() {
+        BaseLambdaQueryWrapper<AiTaskDO> wrapper = new BaseLambdaQueryWrapper<>(AiTaskDO.class);
+        wrapper.eq(AiTaskDO::getBizType, AiEnum.TaskBizType.VIDEO);
+        wrapper.eq(AiTaskDO::getStatus, AiEnum.TaskStatus.PENDING);
+        wrapper.isNotNull(AiTaskDO::getHardDeadline);
+        return wrapper;
+    }
+
+    /**
      * 构建 AI 生成任务查询条件
      *
      * <p>各查询字段的条件分支:</p>

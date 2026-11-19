@@ -39,6 +39,16 @@ public class ShowvideosVideoClient {
     private static final int CHUNK_SIZE = 4096;
 
     /**
+     * 错误响应体截断长度
+     */
+    private static final int ERROR_BODY_MAX_LENGTH = 200;
+
+    /**
+     * 供应商异步队列满业务码
+     */
+    private static final String QUEUE_FULL_CODE = "7001";
+
+    /**
      * 接口路径前缀
      */
     private static final String PATH_PREFIX = "/maigc/api/starlink/video/";
@@ -120,11 +130,34 @@ public class ShowvideosVideoClient {
      */
     private String execute(HttpRequest request) {
         try (HttpResponse response = request.execute()) {
+            String body = response.body();
             if (!response.isOk()) {
+                if (isQueueFullResponse(response.getStatus(), body)) {
+                    throw new VideoQueueFullException(StrUtil.brief(body, ERROR_BODY_MAX_LENGTH));
+                }
                 ThrowsException.platform(BaseErrorCode.REMOTE.getCode(),
-                        "视频生成接口 HTTP " + response.getStatus() + ": " + StrUtil.brief(response.body(), 200));
+                        "视频生成接口 HTTP " + response.getStatus() + ": "
+                                + StrUtil.brief(body, ERROR_BODY_MAX_LENGTH));
             }
-            return response.body();
+            return body;
+        }
+    }
+
+    /**
+     * 是否供应商队列满响应
+     *
+     * @param status HTTP 状态
+     * @param body 响应体
+     * @return HTTP 400 且业务码为 7001 时返回 true
+     */
+    private static boolean isQueueFullResponse(int status, String body) {
+        if (status != 400 || StrUtil.isBlank(body)) {
+            return false;
+        }
+        try {
+            return QUEUE_FULL_CODE.equals(JSONUtil.parseObj(body).getStr("code"));
+        } catch (RuntimeException e) {
+            return false;
         }
     }
 
