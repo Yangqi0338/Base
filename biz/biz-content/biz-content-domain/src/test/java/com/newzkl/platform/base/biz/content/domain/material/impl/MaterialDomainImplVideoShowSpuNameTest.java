@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.content.domain.material.impl;
 
 import com.newzkl.platform.base.biz.content.domain.adapt.api.MaterialFileApi;
+import com.newzkl.platform.base.biz.content.domain.adapt.api.MaterialMessageApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.SpuInfoApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRelationRepository;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRepository;
@@ -34,8 +35,9 @@ class MaterialDomainImplVideoShowSpuNameTest {
     private final MaterialFileApi fileApi = mock(MaterialFileApi.class);
     private final MaterialRelationRepository relations = mock(MaterialRelationRepository.class);
     private final SpuInfoApi spuInfoApi = mock(SpuInfoApi.class);
+    private final MaterialMessageApi messageApi = mock(MaterialMessageApi.class);
     private final MaterialDomainImpl domain = new MaterialDomainImpl(repository, fileApi, relations, spuInfoApi,
-            mock(VideoRepository.class));
+            mock(VideoRepository.class), messageApi);
 
     @BeforeEach
     void setUp() {
@@ -86,6 +88,7 @@ class MaterialDomainImplVideoShowSpuNameTest {
         verify(relations).update(any(), captor.capture());
         assertThat(captor.getValue().getExpand().getMaterialName()).isEqualTo("关系素材名");
         assertThat(captor.getValue().getExpand().getVideoShowSpuName()).isEqualTo("新展示名");
+        verify(messageApi).publishEdit(11L);
     }
 
     @Test
@@ -98,6 +101,7 @@ class MaterialDomainImplVideoShowSpuNameTest {
         domain.edit(7L, editRequest(null));
 
         verify(relations, org.mockito.Mockito.never()).update(any(), any());
+        verify(messageApi, org.mockito.Mockito.never()).publishEdit(any());
     }
 
     private void prepareEdit(MaterialRelationExpandVO expand, String ignored) {

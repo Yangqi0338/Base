@@ -31,4 +31,11 @@ public interface VideoDomain {
      * @param videoId 视频ID
      */
     void offlineGoodsVideo(Long videoId);
+
+    /**
+     * 同步素材最新展示信息到正常关联视频
+     *
+     * @param materialId 素材主键
+     */
+    void syncMaterialDisplay(Long materialId);
 }

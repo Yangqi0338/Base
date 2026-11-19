@@ -145,6 +145,11 @@ public interface MQ {
          */
         String GOODS_SPU_EDIT_EVENT = "goods:spu:edit";
         /**
+         * 素材:展示信息编辑后同步正常渠道视频
+         */
+        String MATERIAL_EDIT_EVENT = "material:edit";
+        String MATERIAL_EDIT_VIDEO_MESSAGE = "material-edit-video-message";
+        /**
          * 商品:SPU 审核通过
          */
         String GOODS_SPU_AUDIT_PASS = "goods:spu:audit:pass";

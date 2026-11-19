@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.MaterialFileApi;
+import com.newzkl.platform.base.biz.content.domain.adapt.api.MaterialMessageApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.SpuInfoApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRelationRepository;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.VideoRepository;
@@ -65,6 +66,7 @@ public class MaterialDomainImpl implements MaterialDomain {
     private final MaterialRelationRepository materialRelationRepository;
     private final SpuInfoApi spuInfoApi;
     private final VideoRepository videoRepository;
+    private final MaterialMessageApi materialMessageApi;
 
     /**
      * 素材地址已存在时的失败原因
@@ -474,6 +476,8 @@ public class MaterialDomainImpl implements MaterialDomain {
         if (material == null) {
             throw new BusinessException(BaseErrorCode.NODATA, "素材不存在");
         }
+        String originalName = material.getName();
+        String originalDescription = material.getDescription();
         boolean sameUrl = Objects.equals(material.getUrl(), req.getUrl());
         if (!sameUrl && !existingUrls(accountId, material.getBizType(), List.of(req.getUrl())).isEmpty()) {
             throw new BusinessException(BaseErrorCode.PARAM, "素材已存在");
@@ -513,17 +517,28 @@ public class MaterialDomainImpl implements MaterialDomain {
         if (repository.updateContent(material) == 0) {
             throw new BusinessException(BaseErrorCode.NODATA, "素材不存在");
         }
-        updateVideoShowSpuName(material, req.getVideoShowSpuName());
+        boolean relationDisplayChanged = updateVideoShowSpuName(material, req.getVideoShowSpuName());
+        boolean displayChanged = !Objects.equals(originalName, material.getName())
+                || !Objects.equals(originalDescription, material.getDescription()) || relationDisplayChanged;
+        if (displayChanged && material.getBizType() == MaterialEnum.BizType.SPU_VIDEO) {
+            materialMessageApi.publishEdit(material.getId());
+        }
     }
 
-    private void updateVideoShowSpuName(MaterialDTO material, String videoShowSpuName) {
+    private boolean updateVideoShowSpuName(MaterialDTO material, String videoShowSpuName) {
         if (videoShowSpuName == null || material.getBizType() != MaterialEnum.BizType.SPU_VIDEO) {
-            return;
+            return false;
         }
+        boolean changed = false;
         MaterialRelationQuery query = new MaterialRelationQuery();
         query.setMaterialId(material.getId());
         query.setBizType(MaterialEnum.BizType.SPU_VIDEO);
         for (MaterialRelationDTO relation : materialRelationRepository.list(query)) {
+            String oldVideoShowSpuName = relation.getExpand() == null ? null
+                    : relation.getExpand().getVideoShowSpuName();
+            if (Objects.equals(oldVideoShowSpuName, videoShowSpuName)) {
+                continue;
+            }
             MaterialRelationExpandVO expand = new MaterialRelationExpandVO();
             if (relation.getExpand() != null) {
                 expand.setMaterialName(relation.getExpand().getMaterialName());
@@ -536,7 +551,9 @@ public class MaterialDomainImpl implements MaterialDomain {
             updateQuery.setBizId(relation.getBizId());
             updateQuery.setBizType(MaterialEnum.BizType.SPU_VIDEO);
             materialRelationRepository.update(updateQuery, update);
+            changed = true;
         }
+        return changed;
     }
 
     @Override

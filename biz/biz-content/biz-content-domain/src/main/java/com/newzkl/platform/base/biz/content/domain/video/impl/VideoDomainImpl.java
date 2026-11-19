@@ -26,6 +26,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * 商品视频领域服务实现
@@ -113,5 +116,45 @@ public class VideoDomainImpl implements VideoDomain {
             videoRepository.updateState(query, VideoEnum.State.UNBOUND);
         }
         log.info("下架商品视频成功: videoId={}, goodsId={}", videoId, video.getGoodsId());
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void syncMaterialDisplay(Long materialId) {
+        MaterialQuery materialQuery = new MaterialQuery();
+        materialQuery.setId(materialId);
+        MaterialDTO material = materialRepository.detail(materialQuery);
+        if (material == null || material.getMediaType() != MaterialEnum.MediaType.VIDEO
+                || material.getBizType() != MaterialEnum.BizType.SPU_VIDEO) {
+            return;
+        }
+        MaterialRelationQuery relationQuery = new MaterialRelationQuery();
+        relationQuery.setMaterialId(materialId);
+        relationQuery.setBizType(MaterialEnum.BizType.SPU_VIDEO);
+        Map<Long, MaterialRelationDTO> relations = materialRelationRepository.list(relationQuery).stream()
+                .filter(relation -> relation.getBizId() != null)
+                .collect(Collectors.toMap(MaterialRelationDTO::getBizId, relation -> relation, (left, right) -> left));
+        VideoQuery videoQuery = new VideoQuery();
+        videoQuery.setMaterialId(materialId);
+        videoQuery.setState(VideoEnum.State.NORMAL);
+        for (VideoDTO video : videoRepository.getVideoList(videoQuery)) {
+            MaterialRelationDTO relation = relations.get(video.getSpuId());
+            if (relation == null) {
+                continue;
+            }
+            MaterialRelationExpandVO expand = relation.getExpand();
+            String spuName = expand == null ? null : expand.getVideoShowSpuName();
+            if (Objects.equals(video.getName(), material.getName())
+                    && Objects.equals(video.getDescription(), material.getDescription())
+                    && Objects.equals(video.getSpuName(), spuName)) {
+                continue;
+            }
+            VideoReq update = new VideoReq();
+            update.setId(video.getId());
+            update.setName(material.getName());
+            update.setDescription(material.getDescription());
+            update.setSpuName(spuName);
+            videoRepository.update(update);
+        }
     }
 }
