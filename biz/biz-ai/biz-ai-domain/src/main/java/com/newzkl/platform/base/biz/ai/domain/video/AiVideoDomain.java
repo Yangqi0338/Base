@@ -98,7 +98,6 @@ public class AiVideoDomain {
      */
     private static final int PERSIST_MAX_ATTEMPTS = 3;
 
-    private static final String MESSAGE_QUOTA_FULL = "当前视频生成任务已满，请稍后再试，本次未扣费";
     private static final String MESSAGE_UNKNOWN = "供应商受理状态暂无法确认，请联系客服核对，平台不会重复提交";
     private static final String MESSAGE_SUBMIT_FAILED = "视频生成提交失败，算力已退回";
 
@@ -193,7 +192,7 @@ public class AiVideoDomain {
      * @param accountId 当前账号
      * @param req 生成参数
      * @param config 运行参数
-     * @return 创建结果或满额提示
+     * @return 创建结果
      */
     public AiVideoGenerateRes create(Long accountId, AiVideoGenerateReq req, AiVideoRuntimeConfigDTO config) {
         AiTaskDTO existing = taskRepository.getByIdempotentKey(
@@ -244,13 +243,6 @@ public class AiVideoDomain {
         task.setVideoSubmitParams(JSONUtil.toJsonStr(command));
         task.setNextActionAt(LocalDateTime.now());
         AiTaskDTO reserved = settlement.reserve(task, config);
-        if (reserved == null) {
-            // 并发任务已满: 未创建任务未触达供应商, 落一条 0 成本 0 营收日志
-            recordCreateRejected(accountId, req, null, MESSAGE_QUOTA_FULL);
-            AiVideoGenerateRes full = new AiVideoGenerateRes();
-            full.setMessage(MESSAGE_QUOTA_FULL);
-            return full;
-        }
         if (!task.getTaskNo().equals(reserved.getTaskNo())) {
             requireSameRequest(reserved, req);
             return result(reserved, "请勿重复提交");

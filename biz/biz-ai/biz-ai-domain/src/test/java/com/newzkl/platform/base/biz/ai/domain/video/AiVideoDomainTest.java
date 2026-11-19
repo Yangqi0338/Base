@@ -9,7 +9,6 @@ import com.newzkl.platform.base.biz.ai.domain.adapt.api.MaterialImportApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.PlatformFileApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.SpuOwnershipApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiTaskRepository;
-import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiVideoQuotaRepository;
 import com.newzkl.platform.base.biz.ai.domain.pricing.AiMediaPriceDomain;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO;
@@ -56,7 +55,6 @@ class AiVideoDomainTest {
     private AiTaskRepository tasks;
     private AiVideoProviderApi provider;
     private AiVideoStorageApi storage;
-    private AiVideoQuotaRepository quota;
     private AiWalletApi walletApi;
     private AiMediaPriceDomain mediaPriceDomain;
     private AiModelConfigApi modelConfigApi;
@@ -71,14 +69,13 @@ class AiVideoDomainTest {
         tasks = mock(AiTaskRepository.class);
         provider = mock(AiVideoProviderApi.class);
         storage = mock(AiVideoStorageApi.class);
-        quota = mock(AiVideoQuotaRepository.class);
         walletApi = mock(AiWalletApi.class);
         mediaPriceDomain = mock(AiMediaPriceDomain.class);
         modelConfigApi = mock(AiModelConfigApi.class);
         platformFileApi = mock(PlatformFileApi.class);
         spuOwnershipApi = mock(SpuOwnershipApi.class);
         materialImportApi = mock(MaterialImportApi.class);
-        AiVideoSettlementDomain settlement = new AiVideoSettlementDomain(tasks, quota, walletApi);
+        AiVideoSettlementDomain settlement = new AiVideoSettlementDomain(tasks, walletApi);
         domain = new AiVideoDomain(tasks, settlement, provider, storage,
                 modelConfigApi, mediaPriceDomain, platformFileApi,
                 mock(com.newzkl.platform.base.biz.ai.domain.calllog.AiTaskCallLogDomain.class),
@@ -122,7 +119,6 @@ class AiVideoDomainTest {
     @Test
     void createSkipsSpuValidationWhenSpuAbsent() {
         mockPreparedCreate();
-        when(quota.hold(anyString())).thenReturn(true);
         when(provider.submitOnce(any())).thenReturn(accepted());
 
         assertTrue(domain.create(1001L, generateReq(null), config).getTaskNo() != null);
@@ -133,7 +129,6 @@ class AiVideoDomainTest {
     @Test
     void createValidatesOwnedSpuBeforeReserve() {
         mockPreparedCreate();
-        when(quota.hold(anyString())).thenReturn(true);
         when(provider.submitOnce(any())).thenReturn(accepted());
 
         assertTrue(domain.create(1001L, generateReq(9L), config).getTaskNo() != null);
@@ -377,18 +372,17 @@ class AiVideoDomainTest {
     }
 
     @Test
-    void releasesSlotWhenAcceptanceBecomesUnknown() {
+    void marksAcceptanceUnknownWhenSubmissionCannotBeConfirmed() {
         AiTaskDTO task = task(AiEnum.TaskStatus.SUBMITTING, "task-2");
         when(tasks.scanVideo(any())).thenReturn(List.of(task), List.of());
 
         domain.advance(config);
 
         assertEquals(AiEnum.TaskStatus.ACCEPTANCE_UNKNOWN, task.getStatus());
-        verify(quota).release("task-2");
     }
 
     @Test
-    void releasesSlotWhenGenerationExpiresToDeliveryReview() {
+    void movesExpiredGenerationToDeliveryReview() {
         AiTaskDTO task = task(AiEnum.TaskStatus.GENERATING, "task-3");
         task.setProviderTaskId(100L);
         task.setHardDeadline(LocalDateTime.now().minusSeconds(1));
@@ -397,7 +391,6 @@ class AiVideoDomainTest {
         assertTrue(domain.advanceTask(task, config));
 
         assertEquals(AiEnum.TaskStatus.DELIVERY_REVIEW, task.getStatus());
-        verify(quota).release("task-3");
     }
 
     @Test

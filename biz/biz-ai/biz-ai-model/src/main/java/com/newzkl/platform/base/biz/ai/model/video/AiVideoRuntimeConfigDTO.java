@@ -6,10 +6,6 @@ import lombok.Data;
 @Data
 public class AiVideoRuntimeConfigDTO {
     /**
-     * 全局生成上限
-     */
-    public static final int GLOBAL_LIMIT = 5;
-    /**
      * 查询间隔秒数
      */
     private int pollSeconds = 30;
