@@ -132,6 +132,18 @@ class RefundDTOTest {
         assertEquals(1_200L, refund.getChannelMarginAmount().getCent());
     }
 
+    @Test
+    @DisplayName("退款初始化保留视频营销来源")
+    void shouldKeepVideoMarketingSource() {
+        OrderRes order = order(sku(1001L, 1, 1_000L, 800L, 500L, 0L, 0L));
+        order.setVideoId(99L);
+
+        RefundDTO refund = refund(order, Map.of(1001L, refundInfo(1001L, 1, 0, 0)),
+                Money.ZERO, item(1001L, 1));
+
+        assertEquals(99L, refund.getVideoId());
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private static RefundDTO refund(OrderRes order, Map<Long, SkuRefundDTO> skuRefundResMap,

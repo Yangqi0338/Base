@@ -58,6 +58,10 @@ public class OrderDTO extends BaseDTO {
 	 * 订单备注
 	 */
 	private String remark;
+		/**
+		 * 视频营销来源ID
+		 */
+		private Long videoId;
 	/**
 	 * 金额
 	 */
@@ -157,6 +161,7 @@ public class OrderDTO extends BaseDTO {
 		this.shipVO = orderCreateCommand.getShipVO();
 		this.channelId = orderCreateCommand.getChannelId();
 		this.remark = orderCreateCommand.getRemark();
+			this.videoId = orderCreateCommand.getVideoId();
 		this.orderType = orderCreateCommand.getOrderType();
         if(OrderEnum.OrderType.MEMBER == orderCreateCommand.getOrderType()){
             this.orderState = OrderEnum.State.NEW;

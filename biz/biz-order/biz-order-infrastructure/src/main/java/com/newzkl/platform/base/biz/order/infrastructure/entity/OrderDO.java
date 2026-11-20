@@ -68,6 +68,12 @@ public class OrderDO extends BaseDO {
     private Long channelId;
 
     /**
+     * 视频营销来源ID
+     */
+    @Index
+    private Long videoId;
+
+    /**
      * 供应商ID
      */
     private Long supplierId;

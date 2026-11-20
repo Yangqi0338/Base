@@ -47,6 +47,10 @@ public class RefundDTO extends BaseDTO {
 	 */
 	private Long orderId;
 	/**
+	 * 视频营销来源ID
+	 */
+	private Long videoId;
+	/**
 	 * 申请人角色
 	 */
 	private AccountEnum.Identity createRole;
@@ -270,6 +274,7 @@ public class RefundDTO extends BaseDTO {
 		this.memberId = orderRes.getMemberId();
 		this.setOrderNo(orderRes.getOrderNo());
 		this.setOrderId(orderRes.getId());
+		this.setVideoId(orderRes.getVideoId());
 		this.setSupplierId(orderRes.getSupplierId());
 		this.setChannelId(orderRes.getChannelId());
 		// 仓库/金额字段同样按退款比例折算, 与明细口径一致

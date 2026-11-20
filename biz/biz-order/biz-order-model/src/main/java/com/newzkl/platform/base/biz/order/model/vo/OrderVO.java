@@ -41,6 +41,10 @@ public class OrderVO extends BaseRes {
      */
      private Long channelId;
      /**
+      * 视频营销来源ID
+      */
+     private Long videoId;
+     /**
      * 订单备注
      */
      private String remark;
