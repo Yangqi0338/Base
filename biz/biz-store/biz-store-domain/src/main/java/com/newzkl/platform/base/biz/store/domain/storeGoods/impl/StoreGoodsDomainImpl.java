@@ -555,7 +555,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             Long spuId = spuRow.getSpuId();
             ApiSpuVO spu = goodsApi.spu(spuId);
             ThrowsException.isTrue(spu == null || spu.getAccountId() == null, BaseErrorCode.NODATA, "商品供应商");
-            if (videoId != null) {
+            if (videoId != null && materialId != null) {
                 // 如果已有关联视频，先下架
                 try {
                     contentApi.offlineGoodsVideo(videoId);
