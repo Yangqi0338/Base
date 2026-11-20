@@ -85,7 +85,6 @@ public class CashPayServiceImpl implements CashPayService {
     private final CourseApi courseApi;
     private final AccountApi accountApi;
     private final StoreApi storeApi;
-    private final PackOrderApi packOrderApi;
     private final OrderApi orderApi;
 
     @Override
@@ -102,21 +101,11 @@ public class CashPayServiceImpl implements CashPayService {
             ThrowsException.isTrue(tradeOrder.getPayAmount() == null || transactionAmount == null
                     || !HuiFuMethod.decorateAmount(tradeOrder.getPayAmount()).equals(transactionAmount), FinanceErrorCode.STATE_ERROR, "汇付回调金额不匹配, tradeNo={}");
 
-            // 支付单业务单号(payment.order_no): GOODS=order 表 order_no, PICK_PACK=pack 订单 id 数字串, 其余类型仅落表
+            // 支付单业务单号(payment.order_no): GOODS=order 表 order_no, 其余类型仅落表
             String orderNo = tradeOrder.getOrderNo();
             Long accountId = tradeOrder.getAccountId();
             EarningsEnum.ConsumeType consumeType = tradeOrder.getConsumeType();
             switch (consumeType) {
-                case PICK_PACK:
-                    // 礼包无独立业务单号, order_no 存 pack 订单 id
-                    Long packOrderId = Long.valueOf(orderNo);
-                    log.info("查询订单信息 :" + packOrderId);
-                    PackOrderRpcVO packOrderRpcVO = packOrderApi.packOrderVO(packOrderId);
-                    // 修正为账号升级判断
-                    log.info("账号升级判断: " + accountId + ":" + packOrderRpcVO.getPackLevel());
-                    log.info("通知礼包订单:" + packOrderId);
-                    packOrderApi.paySuccess(packOrderId);
-                    break;
                 case RECHARGE:
                     // 2、增加账户余额 + 变动记录修改
                     // 动账账户类型按支付单身份区分渠道商(CHANNEL)/脉脉通渠道商(MMT_CHANNEL); 存量单无身份沿用旧口径 CHANNEL

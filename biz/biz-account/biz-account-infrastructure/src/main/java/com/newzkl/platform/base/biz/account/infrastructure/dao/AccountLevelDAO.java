@@ -24,6 +24,8 @@ public interface AccountLevelDAO extends BaseMapper<LevelDO> {
         BaseLambdaQueryWrapper<LevelDO> wrapper = new BaseLambdaQueryWrapper<>();
         wrapper.notEmptyIn(LevelDO::getId, query.getIdList())
                 .notNullEq(LevelDO::getType, query.getType())
+                .notNullEq(LevelDO::getPlanType, query.getPlanType())
+                .notNullEq(LevelDO::getEnable, query.getEnable())
                 .notNullEq(LevelDO::getValue, query.getValue());
         wrapper.orderBy(query);
         return wrapper;
