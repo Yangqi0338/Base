@@ -149,6 +149,8 @@ public class CommonController {
     /**
      * 查询 app 版本列表
      *
+     * <p>{@code appCode} 与 {@code appName} 都未传时直接返回空分页</p>
+     *
      * <p>TODO[auth-defer]: 鉴权注解整体延后, 暂由网关侧兜住。</p>
      *
      * @param req 查询条件

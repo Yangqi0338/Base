@@ -82,6 +82,7 @@ public class LocalMessageApiImpl implements LocalMessageApi {
         refundPassEvent.setOrderNo(refund.getOrderNo());
         // 供应商交易/商品销售退款需要原订单主键; RefundDTO 有 orderId 但事件字段不同名, 手动透传
         refundPassEvent.setOrderId(refund.getOrderId());
+        refundPassEvent.setVideoId(refund.getVideoId());
         // 业务真实发生时间(BI 宽表 eventTime 口径): RefundDTO 无同名属性, 需手动透传
         refundPassEvent.setOccurredAt(occurredAt);
         MQUtil.send(MQ.Tag.ORDER_REFUND_SUCCESS, refundPassEvent);
@@ -97,6 +98,7 @@ public class LocalMessageApiImpl implements LocalMessageApi {
         event.setOrderId(orderRes.getId());
         event.setOrderNo(orderRes.getOrderNo());
         event.setChannelId(orderRes.getChannelId());
+        event.setVideoId(orderRes.getVideoId());
         event.setMemberId(orderRes.getMemberId());
         event.setStoreId(orderRes.getStoreId());
         event.setOrderType(orderRes.getOrderType());

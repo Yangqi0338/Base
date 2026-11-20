@@ -25,6 +25,10 @@ public class AppVersionDO extends BaseDO {
      */
     private String appName;
     /**
+     * app logo
+     */
+    private String logo;
+    /**
      * app 版本
      */
     @Index
