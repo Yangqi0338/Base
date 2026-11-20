@@ -78,6 +78,9 @@ public class OrderGoodsSoldEvent implements Serializable {
     /** 支付时刻 */
     private LocalDateTime payTime;
 
+    /** 视频营销来源ID */
+    private Long videoId;
+
     /** 业务真实发生时间(支付成功时刻, 供订阅方做时间归属) */
     private LocalDateTime occurredAt;
 
