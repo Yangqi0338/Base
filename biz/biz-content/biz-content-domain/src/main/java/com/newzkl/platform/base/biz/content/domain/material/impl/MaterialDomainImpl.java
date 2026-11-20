@@ -833,7 +833,7 @@ public class MaterialDomainImpl implements MaterialDomain {
         if (relations.isEmpty()) {
             return List.of();
         }
-        List<Long> materialIds = relations.stream().map(MaterialRelationDTO::getMaterialId).distinct().toList();
+        List<Long> materialIds = relations.stream().map(MaterialRelationDTO::getMaterialId).distinct().collect(Collectors.toList());
         Map<Long, MaterialDTO> materials = materialsByIds(null, materialIds).stream()
                 .collect(Collectors.toMap(MaterialDTO::getId, Function.identity()));
         return relations.stream().filter(relation -> materials.containsKey(relation.getMaterialId()))

@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.content.model.res;
 
 import com.newzkl.platform.base.biz.content.model.vo.MaterialRelationExpandVO;
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.newzkl.platform.base.common.ddd.model.enums.content.MaterialEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
@@ -52,6 +53,7 @@ public class MaterialRes extends BaseRes {
      * 首条素材关系扩展
      * @ext 有 bizType 时按关系 sort/id 升序取首条，普通素材为空，无关系时为空对象
      */
+    @JsonUnwrapped
     private MaterialRelationExpandVO expandVO;
 
     /**
