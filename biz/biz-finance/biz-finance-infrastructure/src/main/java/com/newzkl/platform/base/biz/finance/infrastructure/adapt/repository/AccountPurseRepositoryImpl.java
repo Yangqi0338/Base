@@ -72,7 +72,11 @@ public class AccountPurseRepositoryImpl extends RepositorySupport implements Acc
     public List<AccountPurseVO> queryAccountPurse(AccountPurseQuery req) {
         LambdaQueryWrapper<AccountPurseDO> queryWrapper = accountPurseDAO.getLw(req);
         List<AccountPurseDO> entityList = accountPurseDAO.selectList(queryWrapper);
-        return TransferUtils.transfers(entityList, AccountPurseVO.class);
+        List<AccountPurseVO> purseList = TransferUtils.transfers(entityList, AccountPurseVO.class);
+        for (int i = 0; i < purseList.size(); i++) {
+            fillGiftAmount(purseList.get(i), entityList.get(i));
+        }
+        return purseList;
     }
 
     @Override
@@ -81,6 +85,7 @@ public class AccountPurseRepositoryImpl extends RepositorySupport implements Acc
         AccountPurseDO entity = accountPurseDAO.selectOne(queryWrapper);
         ThrowsException.isNull(entity, "账户不能为空");
         AccountPurseVO accountPurseVO = TransferUtils.transfer(entity, AccountPurseVO::new);
+        fillGiftAmount(accountPurseVO, entity);
         AccountGroupVO account = accountApi.account(
                 entity.getAccountType().getIdentity().getClient(),
                 SecurityUtils.getAccountId());
@@ -89,6 +94,30 @@ public class AccountPurseRepositoryImpl extends RepositorySupport implements Acc
             accountPurseVO.setName(account.getNickname());
         }
         return accountPurseVO;
+    }
+
+    /**
+     * 按 GIFT 明细汇总剩余赠送额度
+     *
+     * <p>仅商品位/算力/上链次数科目返回; 基础额度由 amount 减去赠送额度得到</p>
+     *
+     * @param purseVO 账户视图, 原地填充
+     * @param entity  账户持久化对象
+     */
+    private void fillGiftAmount(AccountPurseVO purseVO, AccountPurseDO entity) {
+        if (purseVO == null) {
+            return;
+        }
+        Money giftAmount = Money.ZERO;
+        PurseExt ext = entity.getExt();
+        if (ext != null && CollUtil.isNotEmpty(ext.getExpireTimes())) {
+            for (TermAmountVO term : ext.getExpireTimes()) {
+                if (term.getType() == PurseEnum.TermType.GIFT && term.getAmount() != null) {
+                    giftAmount = giftAmount.add(term.getAmount());
+                }
+            }
+        }
+        purseVO.setGiftAmount(giftAmount);
     }
 
 
@@ -150,9 +179,12 @@ public class AccountPurseRepositoryImpl extends RepositorySupport implements Acc
         Money termAmount = Money.ZERO;
         PurseExt purseExt = null;
         if (type.isHasTerm() && expire != null) {
-            // expire.amount 是 amount 中的限时部分, 不能再叠加到余额, 否则充值金额翻倍
-            termAmount = termAmount.add(expire.getAmount());
-            expireTime = expire.getTime();
+            // expire.amount 是 amount 中的限时部分, 不能再叠加到余额, 否则充值金额翻倍;
+            // 到期时间为空表示永久赠送, 只落类型明细用于基础/赠送拆分, 不计入 termAmount
+            if (expire.getTime() != null) {
+                termAmount = termAmount.add(expire.getAmount());
+                expireTime = expire.getTime();
+            }
             // 追加限时明细: 过期任务按 ext.expireTimes 扫描; 用单账户条件查询, 避免 purseTypeList 含 TOTAL 时命中多行
             LambdaQueryWrapper<AccountPurseDO> accountQuery = new LambdaQueryWrapper<>();
             accountQuery.eq(AccountPurseDO::getAccountId, query.getAccountId())
@@ -196,7 +228,7 @@ public class AccountPurseRepositoryImpl extends RepositorySupport implements Acc
             query.setPurseTypeList(query.add(query.getPurseTypeList(), PurseEnum.Type.TOTAL));
         }
 
-        Money writeOffAmount = Money.ZERO;
+        Money termWriteOffAmount = Money.ZERO;
         LocalDateTime expireTime = null;
         PurseExt purseExt = null;
         if (type.isHasTerm()) {
@@ -224,7 +256,9 @@ public class AccountPurseRepositoryImpl extends RepositorySupport implements Acc
                         continue;
                     }
                     Money takeAmount = remainAmount.greaterThan(expireAmount) ? expireAmount : remainAmount;
-                    writeOffAmount = writeOffAmount.add(takeAmount);
+                    if (expire.getTime() != null) {
+                        termWriteOffAmount = termWriteOffAmount.add(takeAmount);
+                    }
                     remainAmount = remainAmount.subtract(takeAmount);
                     Money leftAmount = expireAmount.subtract(takeAmount);
                     if (leftAmount.greaterThanZero()) {
@@ -248,9 +282,10 @@ public class AccountPurseRepositoryImpl extends RepositorySupport implements Acc
         queryWrapper.ge(!type.isNegative(), AccountPurseDO::getAmount, amount);
         LambdaUpdateWrapper<AccountPurseDO> uw = queryWrapper
                 .toUpdate()
-                // 扣减; 限时额度是 amount 中的一部分, 已核销的明细同步从 term_amount 扣减
+                // 扣减; 限时额度是 amount 中的一部分, 已核销的限时明细同步从 term_amount 扣减;
+                // 永久赠送明细只从 amount 扣减, 不影响 term_amount
                 .setDecrBy(AccountPurseDO::getAmount, amount)
-                .setDecrBy(AccountPurseDO::getTermAmount, writeOffAmount)
+                .setDecrBy(AccountPurseDO::getTermAmount, termWriteOffAmount)
                 .setDecrBy(isSubTotal, AccountPurseDO::getTotalAmount, amount)
                 ;
         if (purseExt != null) {
@@ -348,13 +383,14 @@ public class AccountPurseRepositoryImpl extends RepositorySupport implements Acc
             Money totalExpiredAmount = Money.ZERO;
             LocalDateTime newEarliestExpireTime = null;
 
-            // 过滤掉已过期的记录，累加过期金额
+            // 过滤掉已过期的记录，累加过期金额; 到期时间为空表示永久有效, 必须保留
             List<TermAmountVO> validTerms = new ArrayList<>();
             for (TermAmountVO term : expireTimes) {
-                if (term.getTime() != null && term.getTime().isAfter(now)) {
+                if (term.getTime() == null || term.getTime().isAfter(now)) {
                     validTerms.add(term);
-                    // 记录最早的未过期时间
-                    if (newEarliestExpireTime == null || term.getTime().isBefore(newEarliestExpireTime)) {
+                    // 记录最早的未过期时间, 永久明细不参与最早到期时间计算
+                    if (term.getTime() != null
+                            && (newEarliestExpireTime == null || term.getTime().isBefore(newEarliestExpireTime))) {
                         newEarliestExpireTime = term.getTime();
                     }
                 } else {

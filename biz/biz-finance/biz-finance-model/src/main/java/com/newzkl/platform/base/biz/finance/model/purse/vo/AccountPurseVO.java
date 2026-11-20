@@ -72,13 +72,20 @@ public class AccountPurseVO {
     private Long computingNum;
 
     /**
-     * 赠送次数余额 (仅 {@link PurseEnum.Type#BLOCK_CHAIN} 账户有值)
+     * 限时额度 (可用总额中的限时部分)
      *
-     * <p>链账户双槽位记账: {@code amount} 为基础次数, 本字段为赠送次数,
-     * 可用上链次数 = 基础次数 + 赠送次数; 扣次先扣赠送、不足再扣基础;
-     * 非链账户账户为 null。</p>
+     * <p>{@code amount} 为可用总额, 本字段是其中带到期时间的部分, 不能与
+     * {@code amount} 重复相加; 扣减按到期时间升序核销, 非限时科目为 null。</p>
      */
     private Money termAmount;
+
+    /**
+     * 赠送额度 (剩余赠送部分)
+     *
+     * <p>仅商品位/算力/上链次数科目有值, 由 ext.expireTimes 中的 GIFT 明细汇总,
+     * 包含限时与永久赠送; 基础额度 = amount - giftAmount</p>
+     */
+    private Money giftAmount;
 
     /**
      * 开户时间

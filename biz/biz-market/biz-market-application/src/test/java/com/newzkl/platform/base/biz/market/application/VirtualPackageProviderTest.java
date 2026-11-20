@@ -56,7 +56,8 @@ class VirtualPackageProviderTest {
         assertEquals(List.of(AccountEnum.Identity.SUPPLIER), snapshot.getSaleScope());
         assertEquals(2, snapshot.getPurchaseLimit());
         assertEquals(PackageEnum.LimitDimension.ACCOUNT_PACKAGE, snapshot.getLimitDimension());
-        assertEquals(24, snapshot.getValidityHours());
+        assertEquals(24, snapshot.getBaseValidityHours());
+        assertEquals(48, snapshot.getGiftValidityHours());
         assertEquals(CommonEnum.YesOrNo.YES, snapshot.getState());
     }
 
@@ -93,7 +94,8 @@ class VirtualPackageProviderTest {
         dto.setSaleScope(List.of(AccountEnum.Identity.SUPPLIER));
         dto.setPurchaseLimit(2);
         dto.setLimitDimension(PackageEnum.LimitDimension.ACCOUNT_PACKAGE);
-        dto.setValidityHours(24);
+        dto.setBaseValidityHours(24);
+        dto.setGiftValidityHours(48);
         dto.setState(CommonEnum.YesOrNo.YES);
         return dto;
     }

@@ -63,6 +63,16 @@ public class VirtualPackageDTO extends BaseDTO {
     private Money originalPrice;
 
     /**
+     * 划线原价描述
+     */
+    private String originalPriceDesc;
+
+    /**
+     * 权益说明
+     */
+    private List<String> benefitDescriptions;
+
+    /**
      * 可售身份集合
      */
     private List<AccountEnum.Identity> saleScope;
@@ -78,9 +88,14 @@ public class VirtualPackageDTO extends BaseDTO {
     private PackageEnum.LimitDimension limitDimension;
 
     /**
-     * 有效期小时数 (null 表示永久有效)
+     * 基础额度有效期小时数 (null 表示永久有效)
      */
-    private Integer validityHours;
+    private Integer baseValidityHours;
+
+    /**
+     * 赠送额度有效期小时数 (null 表示永久有效)
+     */
+    private Integer giftValidityHours;
 
     /**
      * 展示排序

@@ -65,9 +65,14 @@ public class VirtualPackageFacadeVO implements Serializable {
     private PackageEnum.LimitDimension limitDimension;
 
     /**
-     * 有效期小时数 (null 表示永久有效)
+     * 基础额度有效期小时数 (null 表示永久有效)
      */
-    private Integer validityHours;
+    private Integer baseValidityHours;
+
+    /**
+     * 赠送额度有效期小时数 (null 表示永久有效)
+     */
+    private Integer giftValidityHours;
 
     /**
      * 状态

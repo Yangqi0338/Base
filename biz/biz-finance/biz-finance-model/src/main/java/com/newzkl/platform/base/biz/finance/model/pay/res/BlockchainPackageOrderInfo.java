@@ -42,9 +42,18 @@ public class BlockchainPackageOrderInfo implements Serializable {
     private Long giftQuota;
 
     /**
-     * 赠送次数有效期小时数 (null 表示永久)
-     *
-     * @ext 当前版本不启用有效期, 恒为 null; 字段保留供未来快照兼容
+     * 基础次数有效期小时数 (null 表示永久有效)
+     */
+    private Integer baseValidityHours;
+
+    /**
+     * 赠送次数有效期小时数 (null 表示永久有效)
+     */
+    private Integer giftValidityHours;
+
+    /**
+     * 赠送次数有效期小时数
+     * @ext 历史支付快照字段, 仅回调兜底; 新快照写入 giftValidityHours
      */
     private Integer validityHours;
 }

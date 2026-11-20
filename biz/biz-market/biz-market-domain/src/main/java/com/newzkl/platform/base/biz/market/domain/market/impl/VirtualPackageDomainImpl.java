@@ -45,7 +45,8 @@ public class VirtualPackageDomainImpl implements VirtualPackageDomain {
     @Override
     public void create(VirtualPackageCreateReq req) {
         validateConfig(req.getBaseQuota(), req.getGiftQuota(), req.getPackagePrice(), req.getOriginalPrice(),
-                req.getPurchaseLimit(), req.getLimitDimension(), req.getValidityHours());
+                req.getPurchaseLimit(), req.getLimitDimension(), req.getBaseValidityHours(),
+                req.getGiftValidityHours());
         ThrowsException.isTrue(
                 virtualPackageRepository.countByTypeAndName(req.getPackageType(), req.getPackageName(), null) > 0,
                 PackageErrorCode.PACKAGE_NAME_DUPLICATE);
@@ -65,7 +66,8 @@ public class VirtualPackageDomainImpl implements VirtualPackageDomain {
         ThrowsException.isTrue(!existing.getPackageType().equals(req.getPackageType()),
                 PackageErrorCode.PACKAGE_TYPE_IMMUTABLE);
         validateConfig(req.getBaseQuota(), req.getGiftQuota(), req.getPackagePrice(), req.getOriginalPrice(),
-                req.getPurchaseLimit(), req.getLimitDimension(), req.getValidityHours());
+                req.getPurchaseLimit(), req.getLimitDimension(), req.getBaseValidityHours(),
+                req.getGiftValidityHours());
         ThrowsException.isTrue(
                 virtualPackageRepository.countByTypeAndName(req.getPackageType(), req.getPackageName(), req.getId()) > 0,
                 PackageErrorCode.PACKAGE_NAME_DUPLICATE);
@@ -82,7 +84,7 @@ public class VirtualPackageDomainImpl implements VirtualPackageDomain {
         if (CommonEnum.YesOrNo.YES == req.getState()) {
             validateConfig(existing.getBaseQuota(), existing.getGiftQuota(), existing.getPackagePrice(),
                     existing.getOriginalPrice(), existing.getPurchaseLimit(), existing.getLimitDimension(),
-                    existing.getValidityHours());
+                    existing.getBaseValidityHours(), existing.getGiftValidityHours());
         }
         VirtualPackageDTO packageDTO = new VirtualPackageDTO();
         packageDTO.setId(req.getId());
@@ -162,7 +164,7 @@ public class VirtualPackageDomainImpl implements VirtualPackageDomain {
      */
     private void validateConfig(Long baseQuota, Long giftQuota, Money packagePrice, Money originalPrice,
                                 Integer purchaseLimit, PackageEnum.LimitDimension limitDimension,
-                                Integer validityHours) {
+                                Integer baseValidityHours, Integer giftValidityHours) {
         long base = baseQuota == null ? 0L : baseQuota;
         long gift = giftQuota == null ? 0L : giftQuota;
         ThrowsException.isTrue(base < 0 || gift < 0 || base + gift <= 0, PackageErrorCode.PACKAGE_QUOTA_INVALID);
@@ -173,7 +175,10 @@ public class VirtualPackageDomainImpl implements VirtualPackageDomain {
 
         ThrowsException.isTrue(purchaseLimit != null && limitDimension == null,
                 PackageErrorCode.PACKAGE_LIMIT_DIMENSION_REQUIRED);
-        ThrowsException.isTrue(validityHours != null && validityHours <= 0, BaseErrorCode.PARAM, "有效期小时数必须大于0");
+        ThrowsException.isTrue(baseValidityHours != null && baseValidityHours <= 0, BaseErrorCode.PARAM,
+                "基础额度有效期小时数必须大于0");
+        ThrowsException.isTrue(giftValidityHours != null && giftValidityHours <= 0, BaseErrorCode.PARAM,
+                "赠送额度有效期小时数必须大于0");
     }
 
     /**

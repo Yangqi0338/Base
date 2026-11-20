@@ -93,7 +93,8 @@ public class BlockchainPackageServiceImpl implements BlockchainPackageService {
         // 存量渠道商无 BLOCK_CHAIN 科目在户, 入账前兜底补建 (initFinance 只对增量生效)
         ensureBlockchainPurse(accountId, purseUser);
         addPackageQuota(accountId, purseUser, orderInfo.getPackageId(), orderInfo.getPackageName(),
-                orderInfo.getBaseQuota(), orderInfo.getGiftQuota(), orderInfo.getValidityHours(), joinRecordKey);
+                orderInfo.getBaseQuota(), orderInfo.getGiftQuota(), orderInfo.getBaseValidityHours(),
+                orderInfo.getGiftValidityHours(), orderInfo.getValidityHours(), joinRecordKey);
     }
 
     /**
@@ -170,7 +171,8 @@ public class BlockchainPackageServiceImpl implements BlockchainPackageService {
         if (Money.isNull(totalFee) || !totalFee.greaterThanZero()) {
             // 免费套餐无支付单, 用购买请求号作关联键与限购计数键
             addPackageQuota(accountId, purseUser, orderInfo.getPackageId(), orderInfo.getPackageName(),
-                    orderInfo.getBaseQuota(), orderInfo.getGiftQuota(), orderInfo.getValidityHours(),
+                    orderInfo.getBaseQuota(), orderInfo.getGiftQuota(), orderInfo.getBaseValidityHours(),
+                    orderInfo.getGiftValidityHours(), orderInfo.getValidityHours(),
                     String.valueOf(SnowflakeGenerator.getSnowflakeId()));
             return null;
         }
@@ -204,7 +206,8 @@ public class BlockchainPackageServiceImpl implements BlockchainPackageService {
         orderInfo.setPackageId(chainPackage.getId());
         orderInfo.setBaseQuota(chainPackage.getBaseQuota());
         orderInfo.setGiftQuota(chainPackage.getGiftQuota());
-        orderInfo.setValidityHours(chainPackage.getValidityHours());
+        orderInfo.setBaseValidityHours(chainPackage.getBaseValidityHours());
+        orderInfo.setGiftValidityHours(chainPackage.getGiftValidityHours());
         return orderInfo;
     }
 
@@ -231,46 +234,71 @@ public class BlockchainPackageServiceImpl implements BlockchainPackageService {
             return false;
         }
         addPackageQuota(accountId, purseUser, orderInfo.getPackageId(), orderInfo.getPackageName(),
-                orderInfo.getBaseQuota(), orderInfo.getGiftQuota(), orderInfo.getValidityHours(), joinRecordKey);
+                orderInfo.getBaseQuota(), orderInfo.getGiftQuota(), orderInfo.getBaseValidityHours(),
+                orderInfo.getGiftValidityHours(), orderInfo.getValidityHours(), joinRecordKey);
         return true;
     }
 
     /**
-     * 按正额度写入基础/赠送双槽位流水, 同一笔购买共用 joinRecordKey
+     * 按正额度写入基础/赠送流水, 同一笔购买共用 joinRecordKey
      *
-     * <p>基础次数记 {@code PACKAGE_BUY} 入基础槽 ({@code amount}); 赠送次数记 {@code PACKAGE_GIFT}
-     * 走限时充值路径入赠送槽 ({@code termAmount}), 必带 expire 对象 (time=null 表示永久),
-     * 否则赠送增量并入基础槽丢槽位</p>
+     * <p>基础与赠送各自按有效期决定入账方式: 有效期非空走限时充值,
+     * 为空走普通入账; 赠送次数兼容历史快照的单值有效期</p>
      *
-     * @param accountId     账号ID
-     * @param purseUser     钱包客户类型
-     * @param packageId     套餐ID
-     * @param packageName   套餐名称
-     * @param baseQuota     基础次数
-     * @param giftQuota     赠送次数
-     * @param validityHours 赠送次数有效期小时数 (null 或 <=0 表示永久)
-     * @param joinRecordKey 关联键 (支付单号 / 免费购买请求号)
+     * @param accountId           账号ID
+     * @param purseUser           钱包客户类型
+     * @param packageId           套餐ID
+     * @param packageName         套餐名称
+     * @param baseQuota           基础次数
+     * @param giftQuota           赠送次数
+     * @param baseValidityHours   基础次数有效期小时数 (null 或 <=0 表示永久)
+     * @param giftValidityHours   赠送次数有效期小时数 (null 或 <=0 表示永久)
+     * @param legacyValidityHours 历史快照赠送有效期小时数 (仅赠送兜底)
+     * @param joinRecordKey       关联键 (支付单号 / 免费购买请求号)
      */
     private void addPackageQuota(Long accountId, PurseEnum.User purseUser, Long packageId, String packageName,
-                                 Long baseQuota, Long giftQuota, Integer validityHours, String joinRecordKey) {
+                                 Long baseQuota, Long giftQuota, Integer baseValidityHours,
+                                 Integer giftValidityHours, Integer legacyValidityHours, String joinRecordKey) {
         long base = baseQuota == null ? 0L : baseQuota;
         long gift = giftQuota == null ? 0L : giftQuota;
         if (base > 0) {
-            accountPurseDomain.addAmount(buildPackageRecord(accountId, purseUser, packageId, packageName, base,
-                    PurseEnum.AlterType.PACKAGE_BUY, "基础次数", joinRecordKey));
+            AccountPurseAlterRecordReq baseReq = buildPackageRecord(accountId, purseUser, packageId, packageName,
+                    base, PurseEnum.AlterType.PACKAGE_BUY, "基础次数", joinRecordKey);
+            addQuota(baseReq, base, baseValidityHours, PurseEnum.TermType.BASE);
         }
         if (gift > 0) {
             AccountPurseAlterRecordReq giftReq = buildPackageRecord(accountId, purseUser, packageId, packageName,
                     gift, PurseEnum.AlterType.PACKAGE_GIFT, "赠送次数", joinRecordKey);
-            TermAmountVO expire = new TermAmountVO();
-            expire.setType(PurseEnum.TermType.GIFT);
-            expire.setTime(validityHours != null && validityHours > 0
-                    ? LocalDateTime.now().plusHours(validityHours) : null);
-            expire.setAmount(Money.of(gift));
-            expire.setTotalAmount(Money.of(gift));
-            giftReq.setExpire(expire);
-            accountPurseDomain.addAmountWithTerm(giftReq);
+            Integer effectiveValidity = giftValidityHours != null ? giftValidityHours : legacyValidityHours;
+            addQuota(giftReq, gift, effectiveValidity, PurseEnum.TermType.GIFT);
         }
+    }
+
+    /**
+     * 按有效期写入额度
+     *
+     * <p>赠送额度始终落 GIFT 明细 (有效期为空时 time 为空), 用于基础/赠送拆分;
+     * 基础额度仅在有效期非空时落 BASE 限时明细, 否则走普通入账</p>
+     *
+     * @param req           额度流水请求
+     * @param quota         额度
+     * @param validityHours 有效期小时数 (null 或 <=0 表示永久)
+     * @param termType      额度类型
+     */
+    private void addQuota(AccountPurseAlterRecordReq req, long quota, Integer validityHours,
+                          PurseEnum.TermType termType) {
+        boolean limited = validityHours != null && validityHours > 0;
+        if (limited || PurseEnum.TermType.GIFT == termType) {
+            TermAmountVO expire = new TermAmountVO();
+            expire.setType(termType);
+            expire.setTime(limited ? LocalDateTime.now().plusHours(validityHours) : null);
+            expire.setAmount(Money.of(quota));
+            expire.setTotalAmount(Money.of(quota));
+            req.setExpire(expire);
+            accountPurseDomain.addAmountWithTerm(req);
+            return;
+        }
+        accountPurseDomain.addAmount(req);
     }
 
     /**

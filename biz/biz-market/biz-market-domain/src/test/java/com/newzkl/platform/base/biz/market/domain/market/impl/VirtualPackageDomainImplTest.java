@@ -10,6 +10,7 @@ import com.newzkl.platform.base.biz.market.model.req.market.VirtualPackageStateR
 import com.newzkl.platform.base.biz.market.model.req.market.VirtualPackageUpdateReq;
 import com.newzkl.platform.base.biz.market.model.vo.market.VirtualPackageRes;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.constant.PackageErrorCode;
@@ -65,6 +66,10 @@ class VirtualPackageDomainImplTest {
         verify(virtualPackageRepository).create(captor.capture());
         assertEquals(CommonEnum.YesOrNo.NO, captor.getValue().getState());
         assertEquals(2, captor.getValue().getSaleScope().size());
+        assertEquals("限时特惠", captor.getValue().getOriginalPriceDesc());
+        assertEquals(List.of("专属客服", "优先审核"), captor.getValue().getBenefitDescriptions());
+        assertEquals(24, captor.getValue().getBaseValidityHours());
+        assertEquals(48, captor.getValue().getGiftValidityHours());
     }
 
     @Test
@@ -101,6 +106,17 @@ class VirtualPackageDomainImplTest {
         BusinessException exception = assertThrows(BusinessException.class,
                 () -> virtualPackageDomain.create(req));
         assertTrue(exception.equalsCode(PackageErrorCode.PACKAGE_PRICE_INVALID));
+    }
+
+    @Test
+    @DisplayName("基础额度有效期小于等于0拒绝创建")
+    void shouldRejectNonPositiveBaseValidity() {
+        VirtualPackageCreateReq req = createReq();
+        req.setBaseValidityHours(0);
+
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> virtualPackageDomain.create(req));
+        assertTrue(exception.equalsCode(BaseErrorCode.PARAM));
     }
 
     @Test
@@ -212,6 +228,10 @@ class VirtualPackageDomainImplTest {
         assertEquals("个", res.getQuotaUnit());
         assertEquals(300L, res.getTotalQuota());
         assertEquals(0L, res.getPurchasedCount());
+        assertEquals("限时特惠", res.getOriginalPriceDesc());
+        assertEquals(List.of("专属客服", "优先审核"), res.getBenefitDescriptions());
+        assertEquals(24, res.getBaseValidityHours());
+        assertEquals(48, res.getGiftValidityHours());
     }
 
     @Test
@@ -309,7 +329,10 @@ class VirtualPackageDomainImplTest {
         req.setPackagePrice(Money.of(19900L));
         req.setSaleScope(List.of(AccountEnum.Identity.SUPPLIER, AccountEnum.Identity.CHANNEL,
                 AccountEnum.Identity.SUPPLIER));
-        req.setValidityHours(24);
+        req.setGiftValidityHours(48);
+        req.setBaseValidityHours(24);
+        req.setOriginalPriceDesc("限时特惠");
+        req.setBenefitDescriptions(List.of("专属客服", "优先审核"));
         req.setSort(1);
         return req;
     }
@@ -336,6 +359,10 @@ class VirtualPackageDomainImplTest {
         dto.setGiftQuota(0L);
         dto.setPackagePrice(Money.of(19900L));
         dto.setSaleScope(List.of(AccountEnum.Identity.SUPPLIER));
+        dto.setOriginalPriceDesc("限时特惠");
+        dto.setBenefitDescriptions(List.of("专属客服", "优先审核"));
+        dto.setBaseValidityHours(24);
+        dto.setGiftValidityHours(48);
         dto.setState(CommonEnum.YesOrNo.YES);
         return dto;
     }

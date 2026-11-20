@@ -41,7 +41,18 @@ public class ComputingPackageOrderInfo implements Serializable {
     private Long giftQuota;
 
     /**
+     * 基础额度有效期小时数 (null 表示永久有效)
+     */
+    private Integer baseValidityHours;
+
+    /**
      * 赠送额度有效期小时数 (null 表示永久有效)
+     */
+    private Integer giftValidityHours;
+
+    /**
+     * 赠送额度有效期小时数
+     * @ext 历史支付快照字段, 仅回调兜底; 新快照写入 giftValidityHours
      */
     private Integer validityHours;
 }

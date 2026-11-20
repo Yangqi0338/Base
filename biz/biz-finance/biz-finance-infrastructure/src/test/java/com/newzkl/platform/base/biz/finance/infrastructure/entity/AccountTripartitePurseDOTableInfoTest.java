@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableFieldInfo;
 import com.baomidou.mybatisplus.core.metadata.TableInfo;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
-import com.newzkl.platform.base.biz.finance.model.purse.vo.PurseExt;
+import com.newzkl.platform.base.biz.finance.model.purse.vo.ThirdPartyPurseExt;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.handler.MoneyTypeHandler;
 import com.newzkl.platform.base.common.ddd.model.dto.ExecutorDTO;
@@ -31,7 +31,7 @@ class AccountTripartitePurseDOTableInfoTest {
     void initTableInfo_shouldResolveJsonColumns() {
         MybatisConfiguration configuration = new MybatisConfiguration();
         configuration.getTypeHandlerRegistry().register(Money.class, MoneyTypeHandler.class);
-        configuration.getTypeHandlerRegistry().register(PurseExt.class, CustomJacksonTypeHandler.class);
+        configuration.getTypeHandlerRegistry().register(ThirdPartyPurseExt.class, CustomJacksonTypeHandler.class);
         configuration.getTypeHandlerRegistry().register(ExecutorDTO.class, CustomJacksonTypeHandler.class);
 
         TableInfo tableInfo = assertDoesNotThrow(() -> TableInfoHelper.initTableInfo(
@@ -42,7 +42,7 @@ class AccountTripartitePurseDOTableInfoTest {
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("purseExt 应映射到 purse_ext 列"));
 
-        assertEquals(PurseExt.class, purseExtField.getPropertyType());
+        assertEquals(ThirdPartyPurseExt.class, purseExtField.getPropertyType());
     }
 }
 
