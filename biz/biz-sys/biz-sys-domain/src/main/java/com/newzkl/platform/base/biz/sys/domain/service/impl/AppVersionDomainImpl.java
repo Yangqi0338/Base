@@ -37,7 +37,7 @@ public class AppVersionDomainImpl implements AppVersionDomain {
     }
 
     @Override
-    public AppVersionVO queryAppNewVersion(String appName) {
-        return appVersionRepository.queryAppNewVersion(appName);
+    public AppVersionVO queryAppNewVersion(String appCode) {
+        return appVersionRepository.queryAppNewVersion(appCode);
     }
 }

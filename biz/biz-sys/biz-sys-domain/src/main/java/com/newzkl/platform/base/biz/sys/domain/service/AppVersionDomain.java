@@ -36,8 +36,8 @@ public interface AppVersionDomain {
     /**
      * 查询指定 app 最新版本
      *
-     * @param appName app 名称
+     * @param appCode app 名称
      * @return app 版本视图对象
      */
-    AppVersionVO queryAppNewVersion(String appName);
+    AppVersionVO queryAppNewVersion(String appCode);
 }

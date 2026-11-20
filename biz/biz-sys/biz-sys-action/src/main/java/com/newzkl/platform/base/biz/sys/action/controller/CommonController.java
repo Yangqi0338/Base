@@ -151,8 +151,6 @@ public class CommonController {
      *
      * <p>{@code appCode} 与 {@code appName} 都未传时直接返回空分页</p>
      *
-     * <p>TODO[auth-defer]: 鉴权注解整体延后, 暂由网关侧兜住。</p>
-     *
      * @param req 查询条件
      * @return app 版本分页
      */
@@ -183,13 +181,13 @@ public class CommonController {
      *
      * <p>TODO[auth-defer]: 鉴权注解整体延后, 暂由网关侧兜住。</p>
      *
-     * @param appName app 名称
+     * @param appCode app 名称
      * @return app 版本视图对象
      */
-    @PostMapping("/queryAppNewVersion/{appName}")
+    @PostMapping("/queryAppNewVersion/{appCode}")
     @ApiPending
-    public PlatformResult<AppVersionVO> queryAppNewVersion(@PathVariable String appName) {
-        return PlatformResult.success(appVersionDomain.queryAppNewVersion(appName));
+    public PlatformResult<AppVersionVO> queryAppNewVersion(@PathVariable String appCode) {
+        return PlatformResult.success(appVersionDomain.queryAppNewVersion(appCode));
     }
 
     /**

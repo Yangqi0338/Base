@@ -34,9 +34,9 @@ public class AppVersionRepositoryImpl extends RepositorySupport implements AppVe
     }
 
     @Override
-    public AppVersionVO queryAppNewVersion(String appName) {
+    public AppVersionVO queryAppNewVersion(String appCode) {
         AppVersionQuery query = new AppVersionQuery();
-        query.setAppName(appName);
+        query.setAppCode(appCode);
         AppVersionDO appVersion = getOne(appVersionDAO, appVersionDAO.getLw(query));
         return TransferUtils.transfer(appVersion, AppVersionVO.class);
     }

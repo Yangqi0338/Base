@@ -130,7 +130,6 @@ public class VirtualPackageDO extends BaseDO {
     /**
      * 赠送额度有效期小时数 (null 表示永久有效)
      */
-    @OldColumnName("validity_hours")
     private Integer giftValidityHours;
 
     /**
