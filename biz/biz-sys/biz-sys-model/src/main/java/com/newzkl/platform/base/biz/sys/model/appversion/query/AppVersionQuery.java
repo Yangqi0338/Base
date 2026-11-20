@@ -14,6 +14,10 @@ import lombok.EqualsAndHashCode;
 public class AppVersionQuery extends PageQuery {
 
     /**
+     * 应用编码
+     */
+    private String appCode;
+    /**
      * app 名称
      */
     private String appName;

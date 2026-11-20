@@ -21,6 +21,10 @@ public class AppVersionVO extends BaseRes {
      */
     private String appName;
     /**
+     * app logo
+     */
+    private String logo;
+    /**
      * app 版本
      */
     private String appVersion;

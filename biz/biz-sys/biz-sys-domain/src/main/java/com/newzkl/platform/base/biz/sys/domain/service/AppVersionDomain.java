@@ -19,6 +19,8 @@ public interface AppVersionDomain {
      * <p>出参分页对象, 前端读 {@code records}/{@code total}/{@code current}/{@code size};
      * 只要数据行的内部调用方自行 {@code getRecords()}</p>
      *
+     * <p>{@code appCode} 与 {@code appName} 都未传时直接返回空分页, 不查库</p>
+     *
      * @param query 查询条件
      * @return app 版本分页
      */
