@@ -916,8 +916,8 @@ public class MaterialDomainImpl implements MaterialDomain {
      * @return 视频视图
      */
     private MaterialVideoVO toVideoVO(MaterialRelationDTO relation, MaterialDTO material) {
-        MaterialVideoVO video = TransferUtils.transfer(material, MaterialVideoVO.class);
-        TransferUtils.transfer(relation, video);
+        MaterialVideoVO video = TransferUtils.transfer(relation, MaterialVideoVO.class);
+        TransferUtils.transfer(material, video);
         return video;
     }
 }
