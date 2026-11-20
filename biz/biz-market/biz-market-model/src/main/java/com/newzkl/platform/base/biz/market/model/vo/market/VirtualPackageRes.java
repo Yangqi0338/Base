@@ -27,6 +27,18 @@ public class VirtualPackageRes extends VirtualPackageDTO {
     private Long purchasedCount;
 
     /**
+     * 等级名称
+     * @ext 仅服务套餐填充, 其余类型为空
+     */
+    private String levelName;
+
+    /**
+     * 等级值
+     * @ext 仅服务套餐填充, 其余类型为空
+     */
+    private Integer levelValue;
+
+    /**
      * 席位原价 (元/个)
      * @ext 仅席位套餐的供应商/渠道商可售查询填充, 其余场景为空
      */

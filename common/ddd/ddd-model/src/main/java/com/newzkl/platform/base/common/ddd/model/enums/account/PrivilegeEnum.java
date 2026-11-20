@@ -1,4 +1,4 @@
-package com.newzkl.platform.base.biz.account.model.level.enums;
+package com.newzkl.platform.base.common.ddd.model.enums.account;
 
 import com.baomidou.mybatisplus.annotation.EnumValue;
 import com.fasterxml.jackson.annotation.JsonValue;
@@ -8,6 +8,8 @@ import lombok.Getter;
 
 /**
  * 权益枚举
+ *
+ * <p>作为账户域与套餐目录的公共语义, 落在 ddd-model 供跨域契约引用</p>
  *
  * @author KC
  */

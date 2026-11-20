@@ -1,10 +1,10 @@
 package com.newzkl.platform.base.biz.account.model.level.res;
 
-import com.newzkl.platform.base.biz.account.model.level.enums.PrivilegeEnum;
 import com.newzkl.platform.base.biz.account.model.level.vo.ConditionVO;
 import com.newzkl.platform.base.biz.account.model.level.vo.PermissionVO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.account.PrivilegeEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import lombok.Data;
 import lombok.EqualsAndHashCode;

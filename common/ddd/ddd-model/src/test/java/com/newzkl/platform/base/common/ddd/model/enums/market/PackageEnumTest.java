@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
  * 通用套餐枚举契约测试
@@ -28,6 +29,9 @@ class PackageEnumTest {
 
         assertEquals("次", PackageEnum.Type.BLOCKCHAIN.getQuotaUnit());
         assertEquals(PurseEnum.Type.BLOCK_CHAIN, PackageEnum.Type.BLOCKCHAIN.getPurseType());
+
+        assertEquals("项", PackageEnum.Type.SERVICE.getQuotaUnit());
+        assertNull(PackageEnum.Type.SERVICE.getPurseType());
     }
 
     @Test
@@ -36,6 +40,7 @@ class PackageEnumTest {
         ObjectMapper objectMapper = new ObjectMapper();
         assertEquals("1", objectMapper.writeValueAsString(PackageEnum.Type.SEAT));
         assertEquals("3", objectMapper.writeValueAsString(PackageEnum.Type.BLOCKCHAIN));
+        assertEquals("4", objectMapper.writeValueAsString(PackageEnum.Type.SERVICE));
     }
 
     @Test

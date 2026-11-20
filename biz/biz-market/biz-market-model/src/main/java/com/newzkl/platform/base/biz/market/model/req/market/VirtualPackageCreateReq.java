@@ -35,6 +35,12 @@ public class VirtualPackageCreateReq implements Serializable {
     private PackageEnum.Type packageType;
 
     /**
+     * 关联权益等级ID
+     * @ext 服务套餐必填, 其余类型为空
+     */
+    private Long levelId;
+
+    /**
      * 套餐角标文案
      */
     @Size(max = 6, message = "套餐角标长度不能超过6")
@@ -48,7 +54,6 @@ public class VirtualPackageCreateReq implements Serializable {
     /**
      * 基础额度
      */
-    @NotNull(message = "基础额度不能为空")
     @Min(value = 0, message = "基础额度不能小于0")
     private Long baseQuota;
 

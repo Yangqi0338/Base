@@ -35,6 +35,12 @@ public class VirtualPackageFacadeVO implements Serializable {
     private PackageEnum.Type packageType;
 
     /**
+     * 关联权益等级ID
+     * @ext 仅服务套餐使用, 其余类型为空
+     */
+    private Long levelId;
+
+    /**
      * 基础额度
      */
     private Long baseQuota;

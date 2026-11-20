@@ -45,6 +45,14 @@ class VirtualPackageDOIndexTest {
         assertEquals(IndexTypeEnum.NORMAL, index.type());
     }
 
+    @Test
+    @DisplayName("等级ID普通索引存在且非唯一")
+    void shouldDeclareLevelIdNormalIndex() {
+        TableIndex index = findIndex("level_id");
+        assertArrayEquals(new String[]{"levelId"}, index.fields());
+        assertEquals(IndexTypeEnum.NORMAL, index.type());
+    }
+
     private TableIndex findIndex(String name) {
         TableIndexes indexes = VirtualPackageDO.class.getAnnotation(TableIndexes.class);
         assertNotNull(indexes, "VirtualPackageDO 必须声明 @TableIndexes");

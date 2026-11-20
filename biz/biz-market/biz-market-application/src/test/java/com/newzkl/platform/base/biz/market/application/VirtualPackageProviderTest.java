@@ -83,6 +83,25 @@ class VirtualPackageProviderTest {
         assertEquals(List.of(1L, 2L), virtualPackageProvider.listPackageIds(query));
     }
 
+    @Test
+    @DisplayName("服务套餐快照带等级ID")
+    void shouldMapServiceLevelId() {
+        VirtualPackageDTO service = new VirtualPackageDTO();
+        service.setId(2L);
+        service.setPackageName("企业服务年包");
+        service.setPackageType(PackageEnum.Type.SERVICE);
+        service.setLevelId(1L);
+        service.setState(CommonEnum.YesOrNo.YES);
+        when(virtualPackageDomain.get(2L)).thenReturn(service);
+        VirtualPackageRpcQuery query = new VirtualPackageRpcQuery();
+        query.setPackageId(2L);
+
+        VirtualPackageFacadeVO snapshot = virtualPackageProvider.getPackage(query);
+
+        assertEquals(PackageEnum.Type.SERVICE, snapshot.getPackageType());
+        assertEquals(1L, snapshot.getLevelId());
+    }
+
     private VirtualPackageDTO seatPackage() {
         VirtualPackageDTO dto = new VirtualPackageDTO();
         dto.setId(1L);

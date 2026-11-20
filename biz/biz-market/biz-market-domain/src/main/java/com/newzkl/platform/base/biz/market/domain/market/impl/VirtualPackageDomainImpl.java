@@ -4,8 +4,10 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.DictApi;
+import com.newzkl.platform.base.biz.market.domain.adapt.api.PrivilegeLevelApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.VirtualPackageRepository;
 import com.newzkl.platform.base.biz.market.domain.market.VirtualPackageDomain;
+import com.newzkl.platform.base.biz.market.model.dto.market.PrivilegeLevelDTO;
 import com.newzkl.platform.base.biz.market.model.dto.market.VirtualPackageDTO;
 import com.newzkl.platform.base.biz.market.model.query.market.VirtualPackageQuery;
 import com.newzkl.platform.base.biz.market.model.req.market.VirtualPackageCreateReq;
@@ -42,11 +44,14 @@ public class VirtualPackageDomainImpl implements VirtualPackageDomain {
 
     private final DictApi dictApi;
 
+    private final PrivilegeLevelApi privilegeLevelApi;
+
     @Override
     public void create(VirtualPackageCreateReq req) {
-        validateConfig(req.getBaseQuota(), req.getGiftQuota(), req.getPackagePrice(), req.getOriginalPrice(),
-                req.getPurchaseLimit(), req.getLimitDimension(), req.getBaseValidityHours(),
+        validateConfig(req.getPackageType(), req.getBaseQuota(), req.getGiftQuota(), req.getPackagePrice(),
+                req.getOriginalPrice(), req.getPurchaseLimit(), req.getLimitDimension(), req.getBaseValidityHours(),
                 req.getGiftValidityHours());
+        validateLevel(req.getPackageType(), req.getLevelId(), req.getSaleScope());
         ThrowsException.isTrue(
                 virtualPackageRepository.countByTypeAndName(req.getPackageType(), req.getPackageName(), null) > 0,
                 PackageErrorCode.PACKAGE_NAME_DUPLICATE);
@@ -65,9 +70,10 @@ public class VirtualPackageDomainImpl implements VirtualPackageDomain {
         VirtualPackageDTO existing = get(req.getId());
         ThrowsException.isTrue(!existing.getPackageType().equals(req.getPackageType()),
                 PackageErrorCode.PACKAGE_TYPE_IMMUTABLE);
-        validateConfig(req.getBaseQuota(), req.getGiftQuota(), req.getPackagePrice(), req.getOriginalPrice(),
-                req.getPurchaseLimit(), req.getLimitDimension(), req.getBaseValidityHours(),
+        validateConfig(req.getPackageType(), req.getBaseQuota(), req.getGiftQuota(), req.getPackagePrice(),
+                req.getOriginalPrice(), req.getPurchaseLimit(), req.getLimitDimension(), req.getBaseValidityHours(),
                 req.getGiftValidityHours());
+        validateLevel(req.getPackageType(), req.getLevelId(), req.getSaleScope());
         ThrowsException.isTrue(
                 virtualPackageRepository.countByTypeAndName(req.getPackageType(), req.getPackageName(), req.getId()) > 0,
                 PackageErrorCode.PACKAGE_NAME_DUPLICATE);
@@ -82,9 +88,10 @@ public class VirtualPackageDomainImpl implements VirtualPackageDomain {
     public void changeState(VirtualPackageStateReq req) {
         VirtualPackageDTO existing = get(req.getId());
         if (CommonEnum.YesOrNo.YES == req.getState()) {
-            validateConfig(existing.getBaseQuota(), existing.getGiftQuota(), existing.getPackagePrice(),
-                    existing.getOriginalPrice(), existing.getPurchaseLimit(), existing.getLimitDimension(),
-                    existing.getBaseValidityHours(), existing.getGiftValidityHours());
+            validateConfig(existing.getPackageType(), existing.getBaseQuota(), existing.getGiftQuota(),
+                    existing.getPackagePrice(), existing.getOriginalPrice(), existing.getPurchaseLimit(),
+                    existing.getLimitDimension(), existing.getBaseValidityHours(), existing.getGiftValidityHours());
+            validateLevel(existing.getPackageType(), existing.getLevelId(), existing.getSaleScope());
         }
         VirtualPackageDTO packageDTO = new VirtualPackageDTO();
         packageDTO.setId(req.getId());
@@ -151,34 +158,95 @@ public class VirtualPackageDomainImpl implements VirtualPackageDomain {
      */
     private VirtualPackageRes toRes(VirtualPackageDTO packageDTO) {
         VirtualPackageRes res = TransferUtils.transfer(packageDTO, VirtualPackageRes::new);
+        res.setPurchasedCount(0L);
+        if (PackageEnum.Type.SERVICE == packageDTO.getPackageType()) {
+            fillLevel(res, packageDTO.getLevelId());
+            return res;
+        }
         long baseQuota = packageDTO.getBaseQuota() == null ? 0L : packageDTO.getBaseQuota();
         long giftQuota = packageDTO.getGiftQuota() == null ? 0L : packageDTO.getGiftQuota();
         res.setTotalQuota(baseQuota + giftQuota);
         res.setQuotaUnit(packageDTO.getPackageType().getQuotaUnit());
-        res.setPurchasedCount(0L);
         return res;
     }
 
     /**
-     * 校验套餐配置完整性
+     * 服务套餐填充等级名称与等级值
+     *
+     * @param res     套餐出参
+     * @param levelId 关联等级ID
      */
-    private void validateConfig(Long baseQuota, Long giftQuota, Money packagePrice, Money originalPrice,
-                                Integer purchaseLimit, PackageEnum.LimitDimension limitDimension,
+    private void fillLevel(VirtualPackageRes res, Long levelId) {
+        if (levelId == null) {
+            return;
+        }
+        PrivilegeLevelDTO level = privilegeLevelApi.level(levelId);
+        if (level == null) {
+            return;
+        }
+        res.setLevelName(level.getName());
+        res.setLevelValue(level.getValue());
+    }
+
+    /**
+     * 校验套餐配置完整性
+     *
+     * @param packageType      套餐类型
+     * @param baseQuota        基础额度
+     * @param giftQuota        赠送额度
+     * @param packagePrice     套餐现价
+     * @param originalPrice    划线原价
+     * @param purchaseLimit    限购数量
+     * @param limitDimension   限购维度
+     * @param baseValidityHours 基础有效期小时数
+     * @param giftValidityHours 赠送有效期小时数
+     */
+    private void validateConfig(PackageEnum.Type packageType, Long baseQuota, Long giftQuota, Money packagePrice,
+                                Money originalPrice, Integer purchaseLimit, PackageEnum.LimitDimension limitDimension,
                                 Integer baseValidityHours, Integer giftValidityHours) {
         long base = baseQuota == null ? 0L : baseQuota;
         long gift = giftQuota == null ? 0L : giftQuota;
-        ThrowsException.isTrue(base < 0 || gift < 0 || base + gift <= 0, PackageErrorCode.PACKAGE_QUOTA_INVALID);
+        if (PackageEnum.Type.SERVICE == packageType) {
+            ThrowsException.isTrue(base != 0 || gift != 0, PackageErrorCode.PACKAGE_SERVICE_QUOTA_FORBIDDEN);
+            ThrowsException.isTrue(purchaseLimit != null || limitDimension != null,
+                    PackageErrorCode.PACKAGE_SERVICE_LIMIT_FORBIDDEN);
+            ThrowsException.isTrue(baseValidityHours == null || baseValidityHours <= 0,
+                    PackageErrorCode.PACKAGE_SERVICE_VALIDITY_REQUIRED);
+        } else {
+            ThrowsException.isTrue(base < 0 || gift < 0 || base + gift <= 0, PackageErrorCode.PACKAGE_QUOTA_INVALID);
+            ThrowsException.isTrue(purchaseLimit != null && limitDimension == null,
+                    PackageErrorCode.PACKAGE_LIMIT_DIMENSION_REQUIRED);
+        }
 
         long priceCent = packagePrice == null ? 0L : packagePrice.getCent();
         long originalCent = originalPrice == null ? 0L : originalPrice.getCent();
         ThrowsException.isTrue(originalCent > 0 && originalCent < priceCent, PackageErrorCode.PACKAGE_PRICE_INVALID);
 
-        ThrowsException.isTrue(purchaseLimit != null && limitDimension == null,
-                PackageErrorCode.PACKAGE_LIMIT_DIMENSION_REQUIRED);
         ThrowsException.isTrue(baseValidityHours != null && baseValidityHours <= 0, BaseErrorCode.PARAM,
                 "基础额度有效期小时数必须大于0");
         ThrowsException.isTrue(giftValidityHours != null && giftValidityHours <= 0, BaseErrorCode.PARAM,
                 "赠送额度有效期小时数必须大于0");
+    }
+
+    /**
+     * 校验套餐与权益等级的关联
+     *
+     * @param packageType 套餐类型
+     * @param levelId     关联等级ID
+     * @param saleScope   可售身份
+     */
+    private void validateLevel(PackageEnum.Type packageType, Long levelId, List<AccountEnum.Identity> saleScope) {
+        if (PackageEnum.Type.SERVICE != packageType) {
+            ThrowsException.isTrue(levelId != null, PackageErrorCode.PACKAGE_LEVEL_FORBIDDEN);
+            return;
+        }
+        ThrowsException.isTrue(levelId == null, PackageErrorCode.PACKAGE_LEVEL_REQUIRED);
+        PrivilegeLevelDTO level = privilegeLevelApi.level(levelId);
+        ThrowsException.isTrue(level == null, PackageErrorCode.PACKAGE_LEVEL_NOT_FOUND);
+        boolean scopeMatched = saleScope.stream()
+                .filter(Objects::nonNull)
+                .allMatch(identity -> identity.getClient() == level.getClient());
+        ThrowsException.isTrue(!scopeMatched, PackageErrorCode.PACKAGE_LEVEL_SCOPE_MISMATCH);
     }
 
     /**

@@ -1,7 +1,7 @@
 package com.newzkl.platform.base.biz.account.infrastructure.entity;
 
-import com.newzkl.platform.base.biz.account.model.level.enums.PrivilegeEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.account.PrivilegeEnum;
 import org.dromara.autotable.annotation.TableIndex;
 import org.dromara.autotable.annotation.TableIndexes;
 import org.dromara.autotable.annotation.enums.IndexTypeEnum;

@@ -36,7 +36,8 @@ import java.util.List;
 @TableIndexes({
         @TableIndex(name = "uk_package_code", type = IndexTypeEnum.UNIQUE, fields = {"packageCode", "delFlag"}),
         @TableIndex(name = "uk_type_name", type = IndexTypeEnum.UNIQUE, fields = {"packageType", "packageName", "delFlag"}),
-        @TableIndex(name = "type_state_sort", fields = {"packageType", "state", "sort"})
+        @TableIndex(name = "type_state_sort", fields = {"packageType", "state", "sort"}),
+        @TableIndex(name = "level_id", fields = {"levelId"})
 })
 public class VirtualPackageDO extends BaseDO {
 
@@ -52,9 +53,15 @@ public class VirtualPackageDO extends BaseDO {
     private String packageName;
 
     /**
-     * 套餐类型: 1 席位 / 2 算力 / 3 上链次数
+     * 套餐类型: 1 席位 / 2 算力 / 3 上链次数 / 4 服务权益
      */
     private PackageEnum.Type packageType;
+
+    /**
+     * 关联权益等级ID
+     * @ext 仅服务套餐使用, 其余类型为空; 只建普通索引, 同一等级允许多个套餐
+     */
+    private Long levelId;
 
     /**
      * 套餐角标文案

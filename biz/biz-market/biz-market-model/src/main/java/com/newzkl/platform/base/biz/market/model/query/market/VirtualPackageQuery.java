@@ -24,6 +24,11 @@ public class VirtualPackageQuery extends PageQuery {
     private PackageEnum.Type packageType;
 
     /**
+     * 关联权益等级ID
+     */
+    private Long levelId;
+
+    /**
      * 状态
      */
     private CommonEnum.YesOrNo state;

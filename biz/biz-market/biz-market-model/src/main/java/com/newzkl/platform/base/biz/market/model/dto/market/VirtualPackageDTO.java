@@ -33,6 +33,12 @@ public class VirtualPackageDTO extends BaseDTO {
     private PackageEnum.Type packageType;
 
     /**
+     * 关联权益等级ID
+     * @ext 仅服务套餐使用, 其余类型为空
+     */
+    private Long levelId;
+
+    /**
      * 套餐角标文案
      */
     private String badgeText;

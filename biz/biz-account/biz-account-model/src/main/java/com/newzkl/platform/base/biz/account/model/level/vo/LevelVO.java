@@ -1,8 +1,8 @@
 package com.newzkl.platform.base.biz.account.model.level.vo;
 
-import com.newzkl.platform.base.biz.account.model.level.enums.PrivilegeEnum;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.account.PrivilegeEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import lombok.Data;
 import lombok.EqualsAndHashCode;

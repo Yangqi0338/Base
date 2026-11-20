@@ -80,6 +80,13 @@ public class AccountPurseVO {
     private Money termAmount;
 
     /**
+     * 赠送额度 (可用总额中的赠送部分)
+     *
+     * <p>按赠送明细汇总, 基础额度 = {@code amount} - 本字段; 无赠送明细时为 0。</p>
+     */
+    private Money giftAmount;
+
+    /**
      * 开户时间
      */
     private LocalDateTime createTime;
