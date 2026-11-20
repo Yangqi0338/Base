@@ -1,0 +1,75 @@
+package com.newzkl.platform.base.biz.account.model.entitlement.res;
+
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.account.EntitlementEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.account.PrivilegeEnum;
+import lombok.Data;
+
+import java.io.Serializable;
+import java.time.LocalDateTime;
+
+/**
+ * 当前权益出参
+ *
+ * @author KC
+ */
+@Data
+public class EntitlementRes implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * 权益ID
+     */
+    private Long id;
+
+    /**
+     * 端
+     */
+    private AccountEnum.Client client;
+
+    /**
+     * 权益场景
+     */
+    private PrivilegeEnum.PlanType planType;
+
+    /**
+     * 等级ID
+     */
+    private Long levelId;
+
+    /**
+     * 等级名称
+     */
+    private String levelName;
+
+    /**
+     * 等级值
+     */
+    private Integer levelValue;
+
+    /**
+     * 套餐ID
+     */
+    private Long packageId;
+
+    /**
+     * 套餐名称
+     */
+    private String packageName;
+
+    /**
+     * 开始时间
+     */
+    private LocalDateTime startTime;
+
+    /**
+     * 到期时间
+     */
+    private LocalDateTime endTime;
+
+    /**
+     * 权益状态
+     */
+    private EntitlementEnum.State state;
+}

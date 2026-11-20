@@ -1,0 +1,36 @@
+package com.newzkl.platform.base.common.ddd.model.constant;
+
+import com.newzkl.platform.base.common.core.model.exception.ErrorCode;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+
+/**
+ * 账号权益错误码
+ *
+ * <p>号段 2600-2699</p>
+ *
+ * @author KC
+ */
+@Getter
+@AllArgsConstructor
+public enum EntitlementErrorCode implements ErrorCode {
+
+    ENTITLEMENT_INVALID(2600, "权益参数不完整"),
+    ENTITLEMENT_VALIDITY_INVALID(2601, "套餐有效期必须大于0"),
+    ENTITLEMENT_LEVEL_NOT_FOUND(2602, "权益等级不存在"),
+    ENTITLEMENT_LEVEL_DISABLED(2603, "权益等级未启用"),
+    ENTITLEMENT_LEVEL_MISMATCH(2604, "权益等级与端或权益场景不匹配"),
+    ENTITLEMENT_DOWNGRADE_REJECTED(2605, "当前等级更高，到期后再购买或兑换"),
+    ENTITLEMENT_NOT_FOUND(2606, "权益不存在"),
+    ;
+
+    /**
+     * 错误码
+     */
+    private final Integer code;
+
+    /**
+     * 错误文案
+     */
+    private final String message;
+}
