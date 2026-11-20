@@ -43,6 +43,10 @@ public class OrderCreateCommand {
      */
     private String remark;
     /**
+     * 视频营销来源ID
+     */
+    private Long videoId;
+    /**
      * 外部订单号
      */
     private String outOrderNo;
