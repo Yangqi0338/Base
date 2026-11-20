@@ -34,6 +34,7 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -47,6 +48,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -136,7 +138,7 @@ class GoodsSeatServiceImplTest {
                 () -> goodsSeatService.supplierPurchaseGoodsSeat(req));
 
         assertTrue(exception.equalsCode(BaseErrorCode.PARAM));
-        assertTrue(exception.getMessage().contains("营销金"));
+        assertTrue(exception.getMessage().contains(PaymentEnum.PayType.MARKETING.getValue()));
         verify(paymentDomain, never()).saveOrderPayRecord(any(), any());
         verify(accountPurseDomain, never()).subAmount(any());
         verify(accountPurseDomain, never()).addAmount(any());
@@ -200,21 +202,20 @@ class GoodsSeatServiceImplTest {
         assertEquals(Money.of(500), goldSub.getAmount());
         assertEquals("T2", goldSub.getJoinRecordKey());
 
-        AccountPurseAlterRecordReq[] baseRecords = captureAddRecords();
-        assertEquals(1, baseRecords.length);
-        assertEquals(PurseEnum.AlterType.PACKAGE_BUY, baseRecords[0].getAlterType());
-        assertEquals(Money.of(5), baseRecords[0].getAmount());
-        assertEquals(9L, baseRecords[0].getJoinRecordId());
-        assertEquals("T2", baseRecords[0].getJoinRecordKey());
-        assertTrue(baseRecords[0].getRemark().contains("基础额度"));
+        AccountPurseAlterRecordReq baseRecord = captureAddRecords()[0];
+        assertEquals(Money.of(5), baseRecord.getAmount());
+        assertEquals(9L, baseRecord.getJoinRecordId());
+        assertEquals("T2", baseRecord.getJoinRecordKey());
+        assertTrue(baseRecord.getRemark().contains("基础额度"));
 
-        AccountPurseAlterRecordReq[] giftRecords = captureAddWithTermRecords();
-        assertEquals(1, giftRecords.length);
-        assertEquals(PurseEnum.AlterType.PACKAGE_GIFT, giftRecords[0].getAlterType());
-        assertEquals(Money.of(2), giftRecords[0].getAmount());
-        assertEquals(9L, giftRecords[0].getJoinRecordId());
-        assertEquals("T2", giftRecords[0].getJoinRecordKey());
-        assertTrue(giftRecords[0].getRemark().contains("赠送额度"));
+        AccountPurseAlterRecordReq giftRecord = captureAddWithTermRecords()[0];
+        assertEquals(Money.of(2), giftRecord.getAmount());
+        assertEquals(9L, giftRecord.getJoinRecordId());
+        assertEquals("T2", giftRecord.getJoinRecordKey());
+        assertTrue(giftRecord.getRemark().contains("赠送额度"));
+        assertNotNull(giftRecord.getExpire());
+        assertEquals(PurseEnum.TermType.GIFT, giftRecord.getExpire().getType());
+        assertNull(giftRecord.getExpire().getTime());
         verify(paymentDomain).alterPayState("T2", null);
     }
 
@@ -243,15 +244,12 @@ class GoodsSeatServiceImplTest {
             assertEquals(PurseEnum.Type.PURCHASE, goldSub.getPurseType());
             assertEquals(PurseEnum.User.CHANNEL, goldSub.getAccountType());
             assertEquals(Money.of(300), goldSub.getAmount());
-            AccountPurseAlterRecordReq[] baseRecords = captureAddRecords();
-            assertEquals(1, baseRecords.length);
-            assertEquals(PurseEnum.User.CHANNEL, baseRecords[0].getAccountType());
-            assertEquals(PurseEnum.AlterType.PACKAGE_BUY, baseRecords[0].getAlterType());
-
-            AccountPurseAlterRecordReq[] giftRecords = captureAddWithTermRecords();
-            assertEquals(1, giftRecords.length);
-            assertEquals(PurseEnum.User.CHANNEL, giftRecords[0].getAccountType());
-            assertEquals(PurseEnum.AlterType.PACKAGE_GIFT, giftRecords[0].getAlterType());
+            AccountPurseAlterRecordReq baseRecord = captureAddRecords()[0];
+            assertEquals(PurseEnum.User.CHANNEL, baseRecord.getAccountType());
+            AccountPurseAlterRecordReq giftRecord = captureAddWithTermRecords()[0];
+            assertEquals(PurseEnum.User.CHANNEL, giftRecord.getAccountType());
+            assertEquals(PurseEnum.TermType.GIFT, giftRecord.getExpire().getType());
+            assertNull(giftRecord.getExpire().getTime());
         }
     }
 
@@ -270,14 +268,12 @@ class GoodsSeatServiceImplTest {
         assertNull(result);
         verify(paymentDomain, never()).saveOrderPayRecord(any(), any());
         verify(paymentDomain, never()).alterPayState(any(), any());
-        AccountPurseAlterRecordReq[] baseRecords = captureAddRecords();
-        assertEquals(1, baseRecords.length);
-        assertNotNull(baseRecords[0].getJoinRecordKey());
-        assertFalse(baseRecords[0].getJoinRecordKey().isBlank());
-
-        AccountPurseAlterRecordReq[] giftRecords = captureAddWithTermRecords();
-        assertEquals(1, giftRecords.length);
-        assertEquals(baseRecords[0].getJoinRecordKey(), giftRecords[0].getJoinRecordKey());
+        AccountPurseAlterRecordReq baseRecord = captureAddRecords()[0];
+        AccountPurseAlterRecordReq giftRecord = captureAddWithTermRecords()[0];
+        assertNotNull(baseRecord.getJoinRecordKey());
+        assertFalse(baseRecord.getJoinRecordKey().isBlank());
+        assertEquals(baseRecord.getJoinRecordKey(), giftRecord.getJoinRecordKey());
+        assertNull(giftRecord.getExpire().getTime());
     }
 
     /**
@@ -320,7 +316,60 @@ class GoodsSeatServiceImplTest {
         assertEquals(1, giftRecords.length);
         assertEquals(PurseEnum.AlterType.PACKAGE_GIFT, giftRecords[0].getAlterType());
         assertEquals(Money.of(2), giftRecords[0].getAmount());
-        assertNull(giftRecords[0].getExpire());
+        assertNotNull(giftRecords[0].getExpire());
+        assertEquals(PurseEnum.TermType.GIFT, giftRecords[0].getExpire().getType());
+        assertNull(giftRecords[0].getExpire().getTime());
+    }
+
+    /**
+     * 基础额度有效期: 按套餐 baseValidityHours 设置限时充值
+     */
+    @Test
+    @DisplayName("基础额度: 按套餐有效期走限时充值")
+    void baseQuotaShouldUseTermRecharge() {
+        SupplierPurchaseGoodsSeatReq req = supplierReq(PaymentEnum.PayType.MARKETING, 9L, null);
+        VirtualPackageFacadeVO seatPackage = seatPackage(9L, Money.ZERO, 5L, 0L,
+                null, null, AccountEnum.Identity.SUPPLIER);
+        seatPackage.setBaseValidityHours(24);
+        when(virtualPackageApi.getPackage(9L)).thenReturn(seatPackage);
+
+        LocalDateTime before = LocalDateTime.now();
+        goodsSeatService.supplierPurchaseGoodsSeat(req);
+        LocalDateTime after = LocalDateTime.now();
+
+        verify(accountPurseDomain, never()).addAmount(any());
+        AccountPurseAlterRecordReq base = captureAddWithTermRecords()[0];
+        assertEquals(PurseEnum.AlterType.PACKAGE_BUY, base.getAlterType());
+        assertEquals(Money.of(5), base.getAmount());
+        assertNotNull(base.getExpire());
+        assertEquals(PurseEnum.TermType.BASE, base.getExpire().getType());
+        assertFalse(base.getExpire().getTime().isBefore(before.plusHours(24)));
+        assertFalse(base.getExpire().getTime().isAfter(after.plusHours(24)));
+    }
+
+    /**
+     * 基础与赠送分别按各自有效期入账
+     */
+    @Test
+    @DisplayName("基础与赠送: 分别按各自有效期入账")
+    void baseAndGiftShouldUseTheirOwnValidity() {
+        SupplierPurchaseGoodsSeatReq req = supplierReq(PaymentEnum.PayType.MARKETING, 9L, null);
+        VirtualPackageFacadeVO seatPackage = seatPackage(9L, Money.ZERO, 5L, 2L,
+                null, null, AccountEnum.Identity.SUPPLIER);
+        seatPackage.setBaseValidityHours(24);
+        seatPackage.setGiftValidityHours(48);
+        when(virtualPackageApi.getPackage(9L)).thenReturn(seatPackage);
+
+        goodsSeatService.supplierPurchaseGoodsSeat(req);
+
+        verify(accountPurseDomain, never()).addAmount(any());
+        AccountPurseAlterRecordReq[] records = captureAddWithTermRecords(2);
+        AccountPurseAlterRecordReq base = findByAlterType(records, PurseEnum.AlterType.PACKAGE_BUY);
+        AccountPurseAlterRecordReq gift = findByAlterType(records, PurseEnum.AlterType.PACKAGE_GIFT);
+        assertEquals(PurseEnum.TermType.BASE, base.getExpire().getType());
+        assertEquals(Money.of(5), base.getExpire().getAmount());
+        assertEquals(PurseEnum.TermType.GIFT, gift.getExpire().getType());
+        assertEquals(Money.of(2), gift.getExpire().getAmount());
     }
 
     /**
@@ -332,7 +381,7 @@ class GoodsSeatServiceImplTest {
         SupplierPurchaseGoodsSeatReq req = supplierReq(PaymentEnum.PayType.MARKETING, 9L, null);
         VirtualPackageFacadeVO seatPackage = seatPackage(9L, Money.ZERO, 0L, 2L,
                 null, null, AccountEnum.Identity.SUPPLIER);
-        seatPackage.setValidityHours(24);
+        seatPackage.setGiftValidityHours(24);
         when(virtualPackageApi.getPackage(9L)).thenReturn(seatPackage);
 
         LocalDateTime before = LocalDateTime.now();
@@ -494,7 +543,8 @@ class GoodsSeatServiceImplTest {
         SupplierPurchaseGoodsSeatReq req = supplierReq(PaymentEnum.PayType.WX, 9L, null);
         VirtualPackageFacadeVO seatPackage = seatPackage(9L, Money.of(100L), 4L, 1L,
                 null, null, AccountEnum.Identity.SUPPLIER);
-        seatPackage.setValidityHours(24);
+        seatPackage.setBaseValidityHours(12);
+        seatPackage.setGiftValidityHours(24);
         when(virtualPackageApi.getPackage(9L)).thenReturn(seatPackage);
 
         OrderPayReq result = goodsSeatService.supplierPurchaseGoodsSeat(req);
@@ -505,7 +555,9 @@ class GoodsSeatServiceImplTest {
         assertEquals(9L, orderInfo.getPackageId());
         assertEquals(4L, orderInfo.getBaseQuota());
         assertEquals(1L, orderInfo.getGiftQuota());
-        assertEquals(24, orderInfo.getValidityHours());
+        assertEquals(12, orderInfo.getBaseValidityHours());
+        assertEquals(24, orderInfo.getGiftValidityHours());
+        assertNull(orderInfo.getValidityHours());
         verify(accountPurseDomain, never()).subAmount(any());
         verify(accountPurseDomain, never()).addAmount(any());
         verify(accountPurseDomain, never()).addAmountWithTerm(any());
@@ -523,24 +575,47 @@ class GoodsSeatServiceImplTest {
         orderInfo.setSeatPackageName("基础席位");
         orderInfo.setBaseQuota(5L);
         orderInfo.setGiftQuota(2L);
+        orderInfo.setBaseValidityHours(12);
+        orderInfo.setGiftValidityHours(24);
+
+        goodsSeatService.addSeatPackageQuota(ACCOUNT_ID, AccountEnum.Identity.SUPPLIER, orderInfo, "T9");
+
+        verify(accountPurseDomain, never()).addAmount(any());
+        AccountPurseAlterRecordReq[] records = captureAddWithTermRecords(2);
+        AccountPurseAlterRecordReq baseRecord = findByAlterType(records, PurseEnum.AlterType.PACKAGE_BUY);
+        assertEquals(PurseEnum.User.SUPPLIER, baseRecord.getAccountType());
+        assertEquals(9L, baseRecord.getJoinRecordId());
+        assertEquals("T9", baseRecord.getJoinRecordKey());
+        assertEquals(PurseEnum.TermType.BASE, baseRecord.getExpire().getType());
+        assertEquals(Money.of(5), baseRecord.getExpire().getAmount());
+
+        AccountPurseAlterRecordReq giftRecord = findByAlterType(records, PurseEnum.AlterType.PACKAGE_GIFT);
+        assertEquals(9L, giftRecord.getJoinRecordId());
+        assertEquals("T9", giftRecord.getJoinRecordKey());
+        assertEquals(PurseEnum.TermType.GIFT, giftRecord.getExpire().getType());
+        assertEquals(Money.of(2), giftRecord.getExpire().getAmount());
+    }
+
+    /**
+     * 历史支付快照只有 validityHours: 作为赠送有效期兜底, 基础永久
+     */
+    @Test
+    @DisplayName("回调入账: 历史快照 validityHours 作为赠送有效期")
+    void callbackShouldFallbackToLegacyValidity() {
+        GoodsSeatOrderInfo orderInfo = new GoodsSeatOrderInfo();
+        orderInfo.setPackageId(9L);
+        orderInfo.setBaseQuota(5L);
+        orderInfo.setGiftQuota(2L);
         orderInfo.setValidityHours(12);
 
         goodsSeatService.addSeatPackageQuota(ACCOUNT_ID, AccountEnum.Identity.SUPPLIER, orderInfo, "T9");
 
-        AccountPurseAlterRecordReq[] baseRecords = captureAddRecords();
-        assertEquals(1, baseRecords.length);
-        assertEquals(PurseEnum.User.SUPPLIER, baseRecords[0].getAccountType());
-        assertEquals(PurseEnum.AlterType.PACKAGE_BUY, baseRecords[0].getAlterType());
-        assertEquals(9L, baseRecords[0].getJoinRecordId());
-        assertEquals("T9", baseRecords[0].getJoinRecordKey());
-
-        AccountPurseAlterRecordReq[] giftRecords = captureAddWithTermRecords();
-        assertEquals(1, giftRecords.length);
-        assertEquals(PurseEnum.AlterType.PACKAGE_GIFT, giftRecords[0].getAlterType());
-        assertEquals(9L, giftRecords[0].getJoinRecordId());
-        assertEquals("T9", giftRecords[0].getJoinRecordKey());
-        assertNotNull(giftRecords[0].getExpire());
-        assertEquals(PurseEnum.TermType.GIFT, giftRecords[0].getExpire().getType());
+        AccountPurseAlterRecordReq baseRecord = captureAddRecords()[0];
+        assertEquals(PurseEnum.AlterType.PACKAGE_BUY, baseRecord.getAlterType());
+        AccountPurseAlterRecordReq giftRecord = captureAddWithTermRecords()[0];
+        assertNotNull(giftRecord.getExpire());
+        assertEquals(PurseEnum.TermType.GIFT, giftRecord.getExpire().getType());
+        assertNotNull(giftRecord.getExpire().getTime());
     }
 
     /**
@@ -835,16 +910,41 @@ class GoodsSeatServiceImplTest {
         return captor.getValue();
     }
 
-    /**
-     * 捕获套餐赠送额度限时充值流水
-     *
-     * @return 流水数组
-     */
     private AccountPurseAlterRecordReq[] captureAddWithTermRecords() {
         ArgumentCaptor<AccountPurseAlterRecordReq[]> captor =
                 ArgumentCaptor.forClass(AccountPurseAlterRecordReq[].class);
         verify(accountPurseDomain).addAmountWithTerm(captor.capture());
         return captor.getValue();
+    }
+
+    /**
+     * 捕获多次限时充值调用并展平为单条数组
+     *
+     * @param expectedCalls 期望调用次数
+     * @return 展平后的流水数组
+     */
+    private AccountPurseAlterRecordReq[] captureAddWithTermRecords(int expectedCalls) {
+        ArgumentCaptor<AccountPurseAlterRecordReq[]> captor =
+                ArgumentCaptor.forClass(AccountPurseAlterRecordReq[].class);
+        verify(accountPurseDomain, times(expectedCalls)).addAmountWithTerm(captor.capture());
+        return captor.getAllValues().stream()
+                .flatMap(Arrays::stream)
+                .toArray(AccountPurseAlterRecordReq[]::new);
+    }
+
+    /**
+     * 按交易类型查找流水
+     *
+     * @param records   流水数组
+     * @param alterType 交易类型
+     * @return 命中的流水
+     */
+    private AccountPurseAlterRecordReq findByAlterType(AccountPurseAlterRecordReq[] records,
+                                                       PurseEnum.AlterType alterType) {
+        return Arrays.stream(records)
+                .filter(record -> record.getAlterType() == alterType)
+                .findFirst()
+                .orElseThrow();
     }
 
     /**

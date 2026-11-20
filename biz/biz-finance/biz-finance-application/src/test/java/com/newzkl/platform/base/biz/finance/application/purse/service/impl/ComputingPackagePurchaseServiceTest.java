@@ -26,6 +26,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -36,6 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -67,7 +69,7 @@ class ComputingPackagePurchaseServiceTest {
     @DisplayName("营销金购买: 扣营销金 + 基础/赠送算力入账, 赠送带有效期")
     void shouldPurchaseByMarketingGold() {
         when(virtualPackageApi.getPackage(9L)).thenReturn(computingPackage(Money.of(100L), 1000L, 200L,
-                24, null));
+                null, 24, null));
         when(paymentDomain.saveOrderPayRecord(any(), isNull())).thenReturn("T1");
         when(paymentDomain.alterPayState("T1", null)).thenReturn(true);
 
@@ -81,7 +83,9 @@ class ComputingPackagePurchaseServiceTest {
         assertEquals(9L, orderInfo.getPackageId());
         assertEquals(1000L, orderInfo.getBaseQuota());
         assertEquals(200L, orderInfo.getGiftQuota());
-        assertEquals(24, orderInfo.getValidityHours());
+        assertNull(orderInfo.getBaseValidityHours());
+        assertEquals(24, orderInfo.getGiftValidityHours());
+        assertNull(orderInfo.getValidityHours());
 
         AccountPurseAlterRecordReq marketingSub = captureSub();
         assertEquals(PurseEnum.Type.MARKETING, marketingSub.getPurseType());
@@ -106,27 +110,67 @@ class ComputingPackagePurchaseServiceTest {
     }
 
     @Test
-    @DisplayName("赠送额度无有效期: 仍走限时充值路径, time 为空表示永久")
-    void giftWithoutValidityShouldStillUseAddWithTerm() {
+    @DisplayName("赠送额度无有效期: 仍落 GIFT 明细, 不计入限时额度")
+    void giftWithoutValidityShouldStillTrackGift() {
         when(virtualPackageApi.getPackage(9L)).thenReturn(computingPackage(Money.of(100L), 1000L, 200L,
-                null, null));
+                null, null, null));
         when(paymentDomain.saveOrderPayRecord(any(), isNull())).thenReturn("T1");
         when(paymentDomain.alterPayState("T1", null)).thenReturn(true);
 
         computingRechargeService.purchaseComputingPackage(purchaseReq(PaymentEnum.PayType.MARKETING));
 
-        assertEquals(1, captureAdd().length);
+        AccountPurseAlterRecordReq base = captureAdd()[0];
+        assertEquals(PurseEnum.AlterType.PACKAGE_BUY, base.getAlterType());
         AccountPurseAlterRecordReq gift = captureAddWithTerm()[0];
         assertEquals(PurseEnum.AlterType.PACKAGE_GIFT, gift.getAlterType());
-        assertEquals(Money.of(200L), gift.getAmount());
         assertNotNull(gift.getExpire());
+        assertEquals(PurseEnum.TermType.GIFT, gift.getExpire().getType());
         assertNull(gift.getExpire().getTime());
+    }
+
+    @Test
+    @DisplayName("基础额度有效期: 走限时充值并写入 BASE 明细")
+    void baseValidityShouldUseTermRecharge() {
+        when(virtualPackageApi.getPackage(9L)).thenReturn(computingPackage(Money.of(100L), 1000L, 0L,
+                24, null, null));
+        when(paymentDomain.saveOrderPayRecord(any(), isNull())).thenReturn("T1");
+        when(paymentDomain.alterPayState("T1", null)).thenReturn(true);
+
+        computingRechargeService.purchaseComputingPackage(purchaseReq(PaymentEnum.PayType.MARKETING));
+
+        verify(accountPurseDomain, never()).addAmount(any());
+        AccountPurseAlterRecordReq base = captureAddWithTerm()[0];
+        assertEquals(PurseEnum.AlterType.PACKAGE_BUY, base.getAlterType());
+        assertEquals(Money.of(1000L), base.getAmount());
+        assertNotNull(base.getExpire());
+        assertEquals(PurseEnum.TermType.BASE, base.getExpire().getType());
+    }
+
+    @Test
+    @DisplayName("基础与赠送: 分别按各自有效期入账")
+    void baseAndGiftShouldUseTheirOwnValidity() {
+        when(virtualPackageApi.getPackage(9L)).thenReturn(computingPackage(Money.of(100L), 1000L, 200L,
+                24, 48, null));
+        when(paymentDomain.saveOrderPayRecord(any(), isNull())).thenReturn("T1");
+        when(paymentDomain.alterPayState("T1", null)).thenReturn(true);
+
+        computingRechargeService.purchaseComputingPackage(purchaseReq(PaymentEnum.PayType.MARKETING));
+
+        verify(accountPurseDomain, never()).addAmount(any());
+        AccountPurseAlterRecordReq[] records = captureAddWithTerm(2);
+        AccountPurseAlterRecordReq base = findByAlterType(records, PurseEnum.AlterType.PACKAGE_BUY);
+        AccountPurseAlterRecordReq gift = findByAlterType(records, PurseEnum.AlterType.PACKAGE_GIFT);
+        assertEquals(PurseEnum.TermType.BASE, base.getExpire().getType());
+        assertEquals(Money.of(1000L), base.getExpire().getAmount());
+        assertEquals(PurseEnum.TermType.GIFT, gift.getExpire().getType());
+        assertEquals(Money.of(200L), gift.getExpire().getAmount());
     }
 
     @Test
     @DisplayName("免费套餐: 不落支付单, 直接入账")
     void freePackageShouldAddDirectly() {
-        when(virtualPackageApi.getPackage(9L)).thenReturn(computingPackage(Money.ZERO, 5L, 0L, null, null));
+        when(virtualPackageApi.getPackage(9L)).thenReturn(computingPackage(Money.ZERO, 5L, 0L,
+                null, null, null));
 
         OrderPayReq result = computingRechargeService.purchaseComputingPackage(purchaseReq(PaymentEnum.PayType.MARKETING));
 
@@ -143,7 +187,7 @@ class ComputingPackagePurchaseServiceTest {
     @DisplayName("三方支付: 只返回支付单, 不动账")
     void thirdPartyPayShouldOnlyReturnOrder() {
         when(virtualPackageApi.getPackage(9L)).thenReturn(computingPackage(Money.of(100L), 1000L, 200L,
-                null, null));
+                null, null, null));
 
         OrderPayReq result = computingRechargeService.purchaseComputingPackage(purchaseReq(PaymentEnum.PayType.WX));
 
@@ -159,7 +203,7 @@ class ComputingPackagePurchaseServiceTest {
     @DisplayName("达到限购: 拒绝下单")
     void limitReachedShouldReject() {
         when(virtualPackageApi.getPackage(9L)).thenReturn(computingPackage(Money.of(100L), 1000L, 0L,
-                null, 1));
+                null, null, 1));
         when(accountPurseDomain.countPackagePurchases(SUPPLIER_ID, PurseEnum.User.SUPPLIER, List.of(9L)))
                 .thenReturn(1L);
 
@@ -178,6 +222,31 @@ class ComputingPackagePurchaseServiceTest {
         orderInfo.setPackageName("算力包");
         orderInfo.setBaseQuota(5L);
         orderInfo.setGiftQuota(2L);
+        orderInfo.setBaseValidityHours(12);
+        orderInfo.setGiftValidityHours(24);
+
+        computingRechargeService.addComputingPackageQuota(SUPPLIER_ID, AccountEnum.Identity.SUPPLIER, orderInfo,
+                "T9", PaymentEnum.PayType.WX);
+
+        verify(accountPurseDomain, never()).addAmount(any());
+        AccountPurseAlterRecordReq[] records = captureAddWithTerm(2);
+        AccountPurseAlterRecordReq base = findByAlterType(records, PurseEnum.AlterType.PACKAGE_BUY);
+        assertEquals(9L, base.getJoinRecordId());
+        assertEquals("T9", base.getJoinRecordKey());
+        assertEquals(PurseEnum.TermType.BASE, base.getExpire().getType());
+        AccountPurseAlterRecordReq gift = findByAlterType(records, PurseEnum.AlterType.PACKAGE_GIFT);
+        assertEquals(9L, gift.getJoinRecordId());
+        assertEquals("T9", gift.getJoinRecordKey());
+        assertEquals(PurseEnum.TermType.GIFT, gift.getExpire().getType());
+    }
+
+    @Test
+    @DisplayName("回调入账: 历史快照 validityHours 作为赠送有效期")
+    void callbackShouldFallbackToLegacyValidity() {
+        ComputingPackageOrderInfo orderInfo = new ComputingPackageOrderInfo();
+        orderInfo.setPackageId(9L);
+        orderInfo.setBaseQuota(5L);
+        orderInfo.setGiftQuota(2L);
         orderInfo.setValidityHours(12);
 
         computingRechargeService.addComputingPackageQuota(SUPPLIER_ID, AccountEnum.Identity.SUPPLIER, orderInfo,
@@ -185,14 +254,10 @@ class ComputingPackagePurchaseServiceTest {
 
         AccountPurseAlterRecordReq base = captureAdd()[0];
         assertEquals(PurseEnum.AlterType.PACKAGE_BUY, base.getAlterType());
-        assertEquals(9L, base.getJoinRecordId());
-        assertEquals("T9", base.getJoinRecordKey());
-
         AccountPurseAlterRecordReq gift = captureAddWithTerm()[0];
-        assertEquals(PurseEnum.AlterType.PACKAGE_GIFT, gift.getAlterType());
-        assertEquals(9L, gift.getJoinRecordId());
-        assertEquals("T9", gift.getJoinRecordKey());
         assertNotNull(gift.getExpire());
+        assertEquals(PurseEnum.TermType.GIFT, gift.getExpire().getType());
+        assertNotNull(gift.getExpire().getTime());
     }
 
     private SupplierPurchaseComputingPackageReq purchaseReq(PaymentEnum.PayType payType) {
@@ -204,7 +269,8 @@ class ComputingPackagePurchaseServiceTest {
     }
 
     private VirtualPackageFacadeVO computingPackage(Money price, Long baseQuota, Long giftQuota,
-                                                    Integer validityHours, Integer purchaseLimit) {
+                                                    Integer baseValidityHours, Integer giftValidityHours,
+                                                    Integer purchaseLimit) {
         VirtualPackageFacadeVO computingPackage = new VirtualPackageFacadeVO();
         computingPackage.setId(9L);
         computingPackage.setPackageName("算力包");
@@ -212,7 +278,8 @@ class ComputingPackagePurchaseServiceTest {
         computingPackage.setPackagePrice(price);
         computingPackage.setBaseQuota(baseQuota);
         computingPackage.setGiftQuota(giftQuota);
-        computingPackage.setValidityHours(validityHours);
+        computingPackage.setBaseValidityHours(baseValidityHours);
+        computingPackage.setGiftValidityHours(giftValidityHours);
         computingPackage.setPurchaseLimit(purchaseLimit);
         computingPackage.setLimitDimension(PackageEnum.LimitDimension.ACCOUNT_PACKAGE);
         computingPackage.setState(CommonEnum.YesOrNo.YES);
@@ -245,5 +312,22 @@ class ComputingPackagePurchaseServiceTest {
                 ArgumentCaptor.forClass(AccountPurseAlterRecordReq[].class);
         verify(accountPurseDomain).addAmountWithTerm(captor.capture());
         return captor.getValue();
+    }
+
+    private AccountPurseAlterRecordReq[] captureAddWithTerm(int expectedCalls) {
+        ArgumentCaptor<AccountPurseAlterRecordReq[]> captor =
+                ArgumentCaptor.forClass(AccountPurseAlterRecordReq[].class);
+        verify(accountPurseDomain, times(expectedCalls)).addAmountWithTerm(captor.capture());
+        return captor.getAllValues().stream()
+                .flatMap(Arrays::stream)
+                .toArray(AccountPurseAlterRecordReq[]::new);
+    }
+
+    private AccountPurseAlterRecordReq findByAlterType(AccountPurseAlterRecordReq[] records,
+                                                       PurseEnum.AlterType alterType) {
+        return Arrays.stream(records)
+                .filter(record -> record.getAlterType() == alterType)
+                .findFirst()
+                .orElseThrow();
     }
 }

@@ -35,6 +35,12 @@ public class VirtualPackageFacadeVO implements Serializable {
     private PackageEnum.Type packageType;
 
     /**
+     * 关联权益等级ID
+     * @ext 仅服务套餐使用, 其余类型为空
+     */
+    private Long levelId;
+
+    /**
      * 基础额度
      */
     private Long baseQuota;
@@ -65,9 +71,14 @@ public class VirtualPackageFacadeVO implements Serializable {
     private PackageEnum.LimitDimension limitDimension;
 
     /**
-     * 有效期小时数 (null 表示永久有效)
+     * 基础额度有效期小时数 (null 表示永久有效)
      */
-    private Integer validityHours;
+    private Integer baseValidityHours;
+
+    /**
+     * 赠送额度有效期小时数 (null 表示永久有效)
+     */
+    private Integer giftValidityHours;
 
     /**
      * 状态

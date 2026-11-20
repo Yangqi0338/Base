@@ -1,13 +1,14 @@
 package com.newzkl.platform.base.biz.account.model.level.vo;
 
-import cn.hutool.core.collection.CollUtil;
 import lombok.Data;
 
 import java.io.Serializable;
-import java.util.List;
+import java.util.Map;
 
 /**
- * 等级权限值对象
+ * 等级权益值对象
+ *
+ * <p>通用权益 JSON, 具体键值由各权益场景约定, 本期不参与接口鉴权</p>
  *
  * @author KC
  */
@@ -15,58 +16,7 @@ import java.util.List;
 public class PermissionVO implements Serializable {
 
     /**
-     * 直推奖配置
+     * 权益明细, 键值由各权益场景自定义
      */
-    private DirectConfig directConfig;
-
-    /**
-     * 直推奖配置
-     *
-     * @author KC
-     */
-    @Data
-    public static class DirectConfig implements Serializable {
-
-        /**
-         * 直接下属购买礼包收益开关
-         */
-        private boolean directPackBoolean;
-
-        /**
-         * 直接下属购买礼包收益百分比
-         */
-        private List<Double> directPack;
-
-        /**
-         * 收益分配类型: 0 固定比例 1 循环 3 推 1
-         */
-        private Integer directPackType;
-
-        /**
-         * 直接下属供应商订单金额收益开关
-         */
-        private boolean directSupplierOrderBoolean;
-
-        /**
-         * 直接下属供应商订单金额收益百分比
-         */
-        private double directSupplierOrder;
-
-        /**
-         * 校验直推礼包配置是否有效
-         *
-         * <p>固定比例需至少 1 档; 循环 3 推 1 需至少 3 档。</p>
-         *
-         * @return true 表示配置有效
-         */
-        public boolean checkActiveDirectPack() {
-            if (directPackType == null) {
-                return false;
-            }
-            if (directPackType == 0) {
-                return CollUtil.size(directPack) > 0;
-            }
-            return directPackType == 1 && CollUtil.size(directPack) >= 3;
-        }
-    }
+    private Map<String, Object> config;
 }

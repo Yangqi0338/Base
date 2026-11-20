@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
+import com.newzkl.platform.base.common.core.mybatis.handler.CharSequenceCommaListTypeHandler;
 import com.newzkl.platform.base.common.core.mybatis.handler.IEnumCommaListTypeHandler;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessCode;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
@@ -13,10 +14,13 @@ import com.newzkl.platform.base.common.ddd.model.enums.market.PackageEnum;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.dromara.autotable.annotation.ColumnDefault;
+import org.dromara.autotable.annotation.ColumnType;
 import org.dromara.autotable.annotation.Index;
+import org.dromara.autotable.annotation.OldColumnName;
 import org.dromara.autotable.annotation.TableIndex;
 import org.dromara.autotable.annotation.TableIndexes;
 import org.dromara.autotable.annotation.enums.IndexTypeEnum;
+import org.dromara.autotable.annotation.mysql.MysqlTypeConstant;
 
 import java.util.List;
 
@@ -32,7 +36,8 @@ import java.util.List;
 @TableIndexes({
         @TableIndex(name = "uk_package_code", type = IndexTypeEnum.UNIQUE, fields = {"packageCode", "delFlag"}),
         @TableIndex(name = "uk_type_name", type = IndexTypeEnum.UNIQUE, fields = {"packageType", "packageName", "delFlag"}),
-        @TableIndex(name = "type_state_sort", fields = {"packageType", "state", "sort"})
+        @TableIndex(name = "type_state_sort", fields = {"packageType", "state", "sort"}),
+        @TableIndex(name = "level_id", fields = {"levelId"})
 })
 public class VirtualPackageDO extends BaseDO {
 
@@ -48,9 +53,15 @@ public class VirtualPackageDO extends BaseDO {
     private String packageName;
 
     /**
-     * 套餐类型: 1 席位 / 2 算力 / 3 上链次数
+     * 套餐类型: 1 席位 / 2 算力 / 3 上链次数 / 4 服务权益
      */
     private PackageEnum.Type packageType;
+
+    /**
+     * 关联权益等级ID
+     * @ext 仅服务套餐使用, 其余类型为空; 只建普通索引, 同一等级允许多个套餐
+     */
+    private Long levelId;
 
     /**
      * 套餐角标文案
@@ -84,6 +95,18 @@ public class VirtualPackageDO extends BaseDO {
     private Money originalPrice;
 
     /**
+     * 划线原价描述
+     */
+    private String originalPriceDesc;
+
+    /**
+     * 权益说明 (逗号拼接, 文案内不能含逗号)
+     */
+    @TableField(typeHandler = CharSequenceCommaListTypeHandler.class)
+    @ColumnType(value = MysqlTypeConstant.TEXT)
+    private List<String> benefitDescriptions;
+
+    /**
      * 可售身份集合 (逗号拼接, 如 1001,1002)
      */
     @TableField(typeHandler = IEnumCommaListTypeHandler.class)
@@ -100,9 +123,15 @@ public class VirtualPackageDO extends BaseDO {
     private PackageEnum.LimitDimension limitDimension;
 
     /**
-     * 有效期小时数 (null 表示永久有效)
+     * 基础额度有效期小时数 (null 表示永久有效)
      */
-    private Integer validityHours;
+    private Integer baseValidityHours;
+
+    /**
+     * 赠送额度有效期小时数 (null 表示永久有效)
+     */
+    @OldColumnName("validity_hours")
+    private Integer giftValidityHours;
 
     /**
      * 展示排序 (同类型内升序)

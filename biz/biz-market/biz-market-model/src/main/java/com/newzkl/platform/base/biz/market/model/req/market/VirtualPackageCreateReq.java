@@ -35,6 +35,12 @@ public class VirtualPackageCreateReq implements Serializable {
     private PackageEnum.Type packageType;
 
     /**
+     * 关联权益等级ID
+     * @ext 服务套餐必填, 其余类型为空
+     */
+    private Long levelId;
+
+    /**
      * 套餐角标文案
      */
     @Size(max = 6, message = "套餐角标长度不能超过6")
@@ -48,7 +54,6 @@ public class VirtualPackageCreateReq implements Serializable {
     /**
      * 基础额度
      */
-    @NotNull(message = "基础额度不能为空")
     @Min(value = 0, message = "基础额度不能小于0")
     private Long baseQuota;
 
@@ -69,6 +74,18 @@ public class VirtualPackageCreateReq implements Serializable {
     private Money originalPrice;
 
     /**
+     * 划线原价描述
+     */
+    @Size(max = 20, message = "划线原价描述长度不能超过20")
+    private String originalPriceDesc;
+
+    /**
+     * 权益说明
+     */
+    @Size(max = 10, message = "权益说明不能超过10条")
+    private List<@Size(max = 50, message = "每条权益说明长度不能超过50") String> benefitDescriptions;
+
+    /**
      * 可售身份集合
      */
     @NotEmpty(message = "可售身份不能为空")
@@ -86,10 +103,16 @@ public class VirtualPackageCreateReq implements Serializable {
     private PackageEnum.LimitDimension limitDimension;
 
     /**
-     * 有效期小时数 (null 表示永久有效)
+     * 基础额度有效期小时数 (null 表示永久有效)
      */
-    @Min(value = 1, message = "有效期小时数不能小于1")
-    private Integer validityHours;
+    @Min(value = 1, message = "基础额度有效期小时数不能小于1")
+    private Integer baseValidityHours;
+
+    /**
+     * 赠送额度有效期小时数 (null 表示永久有效)
+     */
+    @Min(value = 1, message = "赠送额度有效期小时数不能小于1")
+    private Integer giftValidityHours;
 
     /**
      * 展示排序

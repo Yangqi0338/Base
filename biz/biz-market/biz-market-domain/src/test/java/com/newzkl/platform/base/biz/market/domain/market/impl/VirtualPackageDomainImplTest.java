@@ -2,7 +2,9 @@ package com.newzkl.platform.base.biz.market.domain.market.impl;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.DictApi;
+import com.newzkl.platform.base.biz.market.domain.adapt.api.PrivilegeLevelApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.VirtualPackageRepository;
+import com.newzkl.platform.base.biz.market.model.dto.market.PrivilegeLevelDTO;
 import com.newzkl.platform.base.biz.market.model.dto.market.VirtualPackageDTO;
 import com.newzkl.platform.base.biz.market.model.query.market.VirtualPackageQuery;
 import com.newzkl.platform.base.biz.market.model.req.market.VirtualPackageCreateReq;
@@ -10,10 +12,12 @@ import com.newzkl.platform.base.biz.market.model.req.market.VirtualPackageStateR
 import com.newzkl.platform.base.biz.market.model.req.market.VirtualPackageUpdateReq;
 import com.newzkl.platform.base.biz.market.model.vo.market.VirtualPackageRes;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.constant.PackageErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.account.PrivilegeEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.market.PackageEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.sys.DictEnum;
 import org.junit.jupiter.api.DisplayName;
@@ -51,6 +55,9 @@ class VirtualPackageDomainImplTest {
     @Mock
     private DictApi dictApi;
 
+    @Mock
+    private PrivilegeLevelApi privilegeLevelApi;
+
     @InjectMocks
     private VirtualPackageDomainImpl virtualPackageDomain;
 
@@ -65,6 +72,10 @@ class VirtualPackageDomainImplTest {
         verify(virtualPackageRepository).create(captor.capture());
         assertEquals(CommonEnum.YesOrNo.NO, captor.getValue().getState());
         assertEquals(2, captor.getValue().getSaleScope().size());
+        assertEquals("限时特惠", captor.getValue().getOriginalPriceDesc());
+        assertEquals(List.of("专属客服", "优先审核"), captor.getValue().getBenefitDescriptions());
+        assertEquals(24, captor.getValue().getBaseValidityHours());
+        assertEquals(48, captor.getValue().getGiftValidityHours());
     }
 
     @Test
@@ -101,6 +112,17 @@ class VirtualPackageDomainImplTest {
         BusinessException exception = assertThrows(BusinessException.class,
                 () -> virtualPackageDomain.create(req));
         assertTrue(exception.equalsCode(PackageErrorCode.PACKAGE_PRICE_INVALID));
+    }
+
+    @Test
+    @DisplayName("基础额度有效期小于等于0拒绝创建")
+    void shouldRejectNonPositiveBaseValidity() {
+        VirtualPackageCreateReq req = createReq();
+        req.setBaseValidityHours(0);
+
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> virtualPackageDomain.create(req));
+        assertTrue(exception.equalsCode(BaseErrorCode.PARAM));
     }
 
     @Test
@@ -212,6 +234,10 @@ class VirtualPackageDomainImplTest {
         assertEquals("个", res.getQuotaUnit());
         assertEquals(300L, res.getTotalQuota());
         assertEquals(0L, res.getPurchasedCount());
+        assertEquals("限时特惠", res.getOriginalPriceDesc());
+        assertEquals(List.of("专属客服", "优先审核"), res.getBenefitDescriptions());
+        assertEquals(24, res.getBaseValidityHours());
+        assertEquals(48, res.getGiftValidityHours());
     }
 
     @Test
@@ -300,6 +326,128 @@ class VirtualPackageDomainImplTest {
         assertNull(captor.getValue().getState());
     }
 
+    @Test
+    @DisplayName("创建服务套餐绑定等级且不配置额度")
+    void shouldCreateServicePackage() {
+        when(virtualPackageRepository.countByTypeAndName(any(), any(), any())).thenReturn(0L);
+        when(privilegeLevelApi.level(1L)).thenReturn(supplierLevel());
+
+        virtualPackageDomain.create(serviceCreateReq());
+
+        ArgumentCaptor<VirtualPackageDTO> captor = ArgumentCaptor.forClass(VirtualPackageDTO.class);
+        verify(virtualPackageRepository).create(captor.capture());
+        assertEquals(PackageEnum.Type.SERVICE, captor.getValue().getPackageType());
+        assertEquals(1L, captor.getValue().getLevelId());
+        assertNull(captor.getValue().getBaseQuota());
+        assertEquals(8760, captor.getValue().getBaseValidityHours());
+    }
+
+    @Test
+    @DisplayName("服务套餐配置额度拒绝")
+    void shouldRejectServiceQuota() {
+        VirtualPackageCreateReq req = serviceCreateReq();
+        req.setBaseQuota(1L);
+
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> virtualPackageDomain.create(req));
+        assertTrue(exception.equalsCode(PackageErrorCode.PACKAGE_SERVICE_QUOTA_FORBIDDEN));
+        verify(virtualPackageRepository, never()).create(any());
+    }
+
+    @Test
+    @DisplayName("服务套餐未关联等级拒绝")
+    void shouldRejectServiceWithoutLevel() {
+        VirtualPackageCreateReq req = serviceCreateReq();
+        req.setLevelId(null);
+
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> virtualPackageDomain.create(req));
+        assertTrue(exception.equalsCode(PackageErrorCode.PACKAGE_LEVEL_REQUIRED));
+    }
+
+    @Test
+    @DisplayName("服务套餐等级不存在拒绝")
+    void shouldRejectMissingServiceLevel() {
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> virtualPackageDomain.create(serviceCreateReq()));
+        assertTrue(exception.equalsCode(PackageErrorCode.PACKAGE_LEVEL_NOT_FOUND));
+    }
+
+    @Test
+    @DisplayName("服务套餐可售端与等级端不一致拒绝")
+    void shouldRejectServiceScopeMismatch() {
+        when(privilegeLevelApi.level(1L)).thenReturn(supplierLevel());
+        VirtualPackageCreateReq req = serviceCreateReq();
+        req.setSaleScope(List.of(AccountEnum.Identity.CHANNEL));
+
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> virtualPackageDomain.create(req));
+        assertTrue(exception.equalsCode(PackageErrorCode.PACKAGE_LEVEL_SCOPE_MISMATCH));
+    }
+
+    @Test
+    @DisplayName("服务套餐配置限购拒绝")
+    void shouldRejectServicePurchaseLimit() {
+        VirtualPackageCreateReq req = serviceCreateReq();
+        req.setPurchaseLimit(1);
+
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> virtualPackageDomain.create(req));
+        assertTrue(exception.equalsCode(PackageErrorCode.PACKAGE_SERVICE_LIMIT_FORBIDDEN));
+    }
+
+    @Test
+    @DisplayName("服务套餐缺少基础有效期拒绝")
+    void shouldRejectServiceWithoutBaseValidity() {
+        VirtualPackageCreateReq req = serviceCreateReq();
+        req.setBaseValidityHours(null);
+
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> virtualPackageDomain.create(req));
+        assertTrue(exception.equalsCode(PackageErrorCode.PACKAGE_SERVICE_VALIDITY_REQUIRED));
+    }
+
+    @Test
+    @DisplayName("额度套餐不能关联等级")
+    void shouldRejectLevelForQuotaPackage() {
+        VirtualPackageCreateReq req = createReq();
+        req.setLevelId(1L);
+
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> virtualPackageDomain.create(req));
+        assertTrue(exception.equalsCode(PackageErrorCode.PACKAGE_LEVEL_FORBIDDEN));
+    }
+
+    @Test
+    @DisplayName("服务套餐详情返回等级信息且不返回额度")
+    void shouldExposeLevelInfoForServiceDetail() {
+        when(virtualPackageRepository.detail(1L)).thenReturn(servicePackage());
+        when(privilegeLevelApi.level(1L)).thenReturn(supplierLevel());
+
+        VirtualPackageRes res = virtualPackageDomain.detail(1L);
+
+        assertEquals("企业服务一级", res.getLevelName());
+        assertEquals(1, res.getLevelValue());
+        assertNull(res.getTotalQuota());
+        assertNull(res.getQuotaUnit());
+    }
+
+    @Test
+    @DisplayName("服务套餐可售详情返回等级与有效期")
+    void shouldExposeServiceSaleDetail() {
+        when(virtualPackageRepository.detail(1L)).thenReturn(servicePackage());
+        when(privilegeLevelApi.level(1L)).thenReturn(supplierLevel());
+
+        VirtualPackageRes res = virtualPackageDomain.saleDetail(1L, AccountEnum.Identity.SUPPLIER);
+
+        assertEquals(PackageEnum.Type.SERVICE, res.getPackageType());
+        assertEquals("企业服务一级", res.getLevelName());
+        assertEquals(1, res.getLevelValue());
+        assertEquals(8760, res.getBaseValidityHours());
+        assertNull(res.getQuotaUnit());
+        assertNull(res.getTotalQuota());
+    }
+
     private VirtualPackageCreateReq createReq() {
         VirtualPackageCreateReq req = new VirtualPackageCreateReq();
         req.setPackageName("基础席位");
@@ -309,7 +457,10 @@ class VirtualPackageDomainImplTest {
         req.setPackagePrice(Money.of(19900L));
         req.setSaleScope(List.of(AccountEnum.Identity.SUPPLIER, AccountEnum.Identity.CHANNEL,
                 AccountEnum.Identity.SUPPLIER));
-        req.setValidityHours(24);
+        req.setGiftValidityHours(48);
+        req.setBaseValidityHours(24);
+        req.setOriginalPriceDesc("限时特惠");
+        req.setBenefitDescriptions(List.of("专属客服", "优先审核"));
         req.setSort(1);
         return req;
     }
@@ -326,6 +477,44 @@ class VirtualPackageDomainImplTest {
         return req;
     }
 
+    private VirtualPackageCreateReq serviceCreateReq() {
+        VirtualPackageCreateReq req = new VirtualPackageCreateReq();
+        req.setPackageName("企业服务年包");
+        req.setPackageType(PackageEnum.Type.SERVICE);
+        req.setLevelId(1L);
+        req.setSaleScope(List.of(AccountEnum.Identity.SUPPLIER));
+        req.setBaseValidityHours(8760);
+        req.setPackagePrice(Money.of(99900L));
+        req.setBenefitDescriptions(List.of("专属客服"));
+        req.setSort(1);
+        return req;
+    }
+
+    private VirtualPackageDTO servicePackage() {
+        VirtualPackageDTO dto = new VirtualPackageDTO();
+        dto.setId(1L);
+        dto.setPackageCode("VP002");
+        dto.setPackageName("企业服务年包");
+        dto.setPackageType(PackageEnum.Type.SERVICE);
+        dto.setLevelId(1L);
+        dto.setPackagePrice(Money.of(99900L));
+        dto.setSaleScope(List.of(AccountEnum.Identity.SUPPLIER));
+        dto.setBaseValidityHours(8760);
+        dto.setState(CommonEnum.YesOrNo.YES);
+        return dto;
+    }
+
+    private PrivilegeLevelDTO supplierLevel() {
+        PrivilegeLevelDTO level = new PrivilegeLevelDTO();
+        level.setId(1L);
+        level.setClient(AccountEnum.Client.SUPPLIER);
+        level.setPlanType(PrivilegeEnum.PlanType.ENTERPRISE_SERVICE);
+        level.setValue(1);
+        level.setName("企业服务一级");
+        level.setEnable(CommonEnum.YesOrNo.YES);
+        return level;
+    }
+
     private VirtualPackageDTO existingPackage() {
         VirtualPackageDTO dto = new VirtualPackageDTO();
         dto.setId(1L);
@@ -336,6 +525,10 @@ class VirtualPackageDomainImplTest {
         dto.setGiftQuota(0L);
         dto.setPackagePrice(Money.of(19900L));
         dto.setSaleScope(List.of(AccountEnum.Identity.SUPPLIER));
+        dto.setOriginalPriceDesc("限时特惠");
+        dto.setBenefitDescriptions(List.of("专属客服", "优先审核"));
+        dto.setBaseValidityHours(24);
+        dto.setGiftValidityHours(48);
         dto.setState(CommonEnum.YesOrNo.YES);
         return dto;
     }

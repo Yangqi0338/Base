@@ -1,15 +1,18 @@
 package com.newzkl.platform.base.biz.account.model.level.req;
 
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.account.PrivilegeEnum;
 import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
-import lombok.Data;
-import lombok.Getter;
 import lombok.AllArgsConstructor;
+import lombok.Data;
 import lombok.EqualsAndHashCode;
-
+import lombok.Getter;
+
 import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
+
 /**
- * 等级查询入参
+ * 等级模板查询入参
  *
  * @author KC
  */
@@ -18,14 +21,24 @@ import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
 public class LevelQuery extends BizPageQuery {
 
     /**
-     * 身份
+     * 端
      */
-    private AccountEnum.Identity type;
+    private AccountEnum.Client type;
 
     /**
-     * 等级值
+     * 权益场景
+     */
+    private PrivilegeEnum.PlanType planType;
+
+    /**
+     * 级别
      */
     private Integer value;
+
+    /**
+     * 是否开启: 是 / 否, 见 {@link CommonEnum.YesOrNo}
+     */
+    private CommonEnum.YesOrNo enable;
 
     /**
      * 排序字段

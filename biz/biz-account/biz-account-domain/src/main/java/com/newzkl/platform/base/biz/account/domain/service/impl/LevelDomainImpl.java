@@ -1,33 +1,23 @@
 package com.newzkl.platform.base.biz.account.domain.service.impl;
 
-import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
-import com.newzkl.platform.base.biz.account.model.req.cmd.PackUpCheckCommand;
 import com.newzkl.platform.base.biz.account.domain.repository.LevelRepository;
 import com.newzkl.platform.base.biz.account.domain.service.LevelDomain;
-import com.newzkl.platform.base.biz.account.domain.service.PackGoodsDomain;
 import com.newzkl.platform.base.biz.account.model.assembler.LevelAssembler;
-import com.newzkl.platform.base.biz.account.model.assembler.PackAssembler;
 import com.newzkl.platform.base.biz.account.model.level.req.LevelQuery;
 import com.newzkl.platform.base.biz.account.model.level.req.LevelReq;
 import com.newzkl.platform.base.biz.account.model.level.res.LevelRes;
-import com.newzkl.platform.base.biz.account.model.level.vo.ConditionVO;
 import com.newzkl.platform.base.biz.account.model.level.vo.LevelVO;
-import com.newzkl.platform.base.biz.account.model.level.vo.PackCondition;
-import com.newzkl.platform.base.biz.account.model.level.vo.PermissionVO;
-import com.newzkl.platform.base.biz.account.model.pack.req.PackGoodsCommand;
-import com.newzkl.platform.base.biz.account.model.pack.res.PackGoodsRes;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
-import com.newzkl.platform.base.common.ddd.facade.PackGoodsInfo;
-import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * 等级领域服务实现
@@ -38,52 +28,29 @@ import java.util.List;
 @RequiredArgsConstructor
 public class LevelDomainImpl implements LevelDomain {
 
-    /**
-     * 入会礼包默认等级值
-     */
-    private static final int DEFAULT_LEVEL_VALUE = 1;
-
     private final LevelRepository levelRepository;
     private final LevelAssembler assembler;
-    private final PackGoodsDomain packGoodsDomain;
-    private final PackAssembler packAssembler;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long save(LevelReq req) {
+        if (req.getId() == null) {
+            checkDuplicate(req);
+        } else {
+            checkCombinationUnchanged(req);
+        }
+
         LevelVO level = assembler.req2VO(req);
-        level.setValue(DEFAULT_LEVEL_VALUE);
-
-        // 入会礼包只有这一个修改入口, 升级条件与直推礼包配置改为必填
-        ConditionVO condition = level.getCondition();
-        PermissionVO permission = level.getPermission();
-        ThrowsException.isTrue(condition == null || condition.getPack() == null
-                || permission == null || permission.getDirectConfig() == null
-                || !permission.getDirectConfig().checkActiveDirectPack(), BaseErrorCode.PARAM, "等级升级条件");
-
-        PackCondition pack = condition.getPack();
-        PackGoodsCommand packGoodsCommand = new PackGoodsCommand();
-        packGoodsCommand.setId(pack.getPackGoodsId());
-        packGoodsCommand.setType(level.getType());
-        packGoodsCommand.setLevel(level.getValue());
-        packGoodsCommand.setImg(pack.getPackImg());
-        packGoodsCommand.setAmount((int) pack.getAmount().getCent());
-        packGoodsCommand.setName(pack.getPackName());
-        pack.setPackGoodsId(packGoodsDomain.packGoodsSave(packGoodsCommand));
-
+        if (req.getId() == null) {
+            // 新增未指定启用状态与排序时给出可直接展示的默认值
+            if (level.getEnable() == null) {
+                level.setEnable(CommonEnum.YesOrNo.YES);
+            }
+            if (level.getSort() == null) {
+                level.setSort(0);
+            }
+        }
         return levelRepository.save(level);
-    }
-
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public Long update(LevelReq req) {
-        ThrowsException.isTrue(req.getId() == null, BaseErrorCode.NODATA, "等级");
-        return save(req);
-    }
-
-    @Override
-    public List<LevelRes> pageList(LevelQuery query) {
-        return TransferUtils.transfers(levelRepository.pageList(query).getRecords(), assembler::vo2Res);
     }
 
     @Override
@@ -91,20 +58,33 @@ public class LevelDomainImpl implements LevelDomain {
         return TransferUtils.transfers(levelRepository.list(query), assembler::vo2Res);
     }
 
-    @Override
-    public LevelRes findByQuery(LevelQuery query) {
-        query.setPageSize(1);
-        return CollUtil.getFirst(list(query));
+    /**
+     * 同一端、同一权益场景下级别不可重复
+     *
+     * @param req 等级入参
+     */
+    private void checkDuplicate(LevelReq req) {
+        LevelQuery query = new LevelQuery();
+        query.setType(req.getType());
+        query.setPlanType(req.getPlanType());
+        query.setValue(req.getValue());
+        ThrowsException.isTrue(CollUtil.isNotEmpty(levelRepository.list(query)),
+                BaseErrorCode.EXIST_DATA, "等级");
     }
 
-    @Override
-    public PackGoodsInfo levelPack(AccountEnum.Identity identity) {
-        PackGoodsRes res = packGoodsDomain.findByTypeAndLevel(identity, DEFAULT_LEVEL_VALUE);
-        return packAssembler.res2Info(res);
-    }
-
-    @Override
-    public Integer packUpCheck(PackUpCheckCommand checkCommand) {
-        return 0;
+    /**
+     * 修改时端、权益场景与级别不可变更
+     *
+     * @param req 等级入参
+     */
+    private void checkCombinationUnchanged(LevelReq req) {
+        LevelQuery query = new LevelQuery();
+        query.setId(req.getId());
+        LevelVO existing = CollUtil.getFirst(levelRepository.list(query));
+        ThrowsException.isTrue(existing == null, BaseErrorCode.NODATA, "等级");
+        ThrowsException.isTrue(existing.getType() != req.getType()
+                        || existing.getPlanType() != req.getPlanType()
+                        || !Objects.equals(existing.getValue(), req.getValue()),
+                BaseErrorCode.PARAM, "等级端、权益场景和级别不可修改");
     }
 }

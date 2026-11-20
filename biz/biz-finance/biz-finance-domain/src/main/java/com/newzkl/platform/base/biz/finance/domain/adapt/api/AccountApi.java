@@ -3,7 +3,6 @@ package com.newzkl.platform.base.biz.finance.domain.adapt.api;
 import com.newzkl.platform.base.common.ddd.facade.ChannelRegisterReq;
 import com.newzkl.platform.base.biz.finance.model.support.api.UpIdRes;
 import com.newzkl.platform.base.common.ddd.facade.AccountGroupVO;
-import com.newzkl.platform.base.common.ddd.facade.PermissionRpcVO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 
 /**
@@ -43,14 +42,6 @@ public interface AccountApi {
      * 创建渠道商
      */
     void registerChannel(ChannelRegisterReq req);
-
-    /**
-     * 权益配置值对象
-     *
-     * @param level 甄选师等级
-     * @return
-     */
-    PermissionRpcVO levelPermissionVO(AccountEnum.Identity identity, Integer level);
 
     /**
      * 按账号查微信 openId, 供汇付小程序支付回填

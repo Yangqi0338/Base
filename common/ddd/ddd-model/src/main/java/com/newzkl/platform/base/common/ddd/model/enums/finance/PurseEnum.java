@@ -296,6 +296,8 @@ public class PurseEnum implements Serializable {
     public enum TermType implements IEnum<Integer> {
         /** 赠送 */
         GIFT(0, "赠送"),
+        /** 基础 */
+        BASE(1, "基础"),
         ;
 
         @EnumValue

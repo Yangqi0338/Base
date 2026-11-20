@@ -10,8 +10,8 @@ import lombok.Getter;
 /**
  * 通用套餐枚举
  *
- * <p>套餐类型只映射额度单位与目标钱包科目; 可售身份、限购均落套餐配置,
- * 不在类型上做分支</p>
+ * <p>套餐类型映射额度单位与目标钱包科目; 服务套餐不映射钱包科目,
+ * 可售身份、限购均落套餐配置, 不在类型上做分支</p>
  */
 public class PackageEnum {
 
@@ -36,6 +36,11 @@ public class PackageEnum {
          * 区块链上链次数套餐
          */
         BLOCKCHAIN(3, "上链次数", "次", PurseEnum.Type.BLOCK_CHAIN),
+
+        /**
+         * 服务权益套餐
+         */
+        SERVICE(4, "服务", "项", null),
         ;
 
         /**

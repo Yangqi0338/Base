@@ -31,9 +31,8 @@ public class PurseBalanceRpcVO implements Serializable {
     private Long computingNum;
 
     /**
-     * 赠送次数余额
-     * @ext 仅 BLOCK_CHAIN 科目有值; 链账户双槽位出参已拆槽: amount 为基础次数,
-     * 本字段为赠送次数 (1 分 = 1 次), 可用上链次数 = amount + 本字段
+     * 限时额度
+     * @ext 可用总额取 amount; 本字段是其中带到期时间的部分, 不能重复相加
      */
     private Money termAmount;
 }

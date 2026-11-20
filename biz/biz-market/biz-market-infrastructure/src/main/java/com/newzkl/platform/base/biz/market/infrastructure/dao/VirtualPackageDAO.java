@@ -25,6 +25,7 @@ public interface VirtualPackageDAO extends BaseMapper<VirtualPackageDO> {
     default BaseLambdaQueryWrapper<VirtualPackageDO> getLw(VirtualPackageQuery req) {
         BaseLambdaQueryWrapper<VirtualPackageDO> wrapper = new BaseLambdaQueryWrapper<>(VirtualPackageDO.class);
         wrapper.eq(req.getPackageType() != null, VirtualPackageDO::getPackageType, req.getPackageType());
+        wrapper.eq(req.getLevelId() != null, VirtualPackageDO::getLevelId, req.getLevelId());
         wrapper.eq(req.getState() != null, VirtualPackageDO::getState, req.getState());
         if (req.getIdentity() != null) {
             wrapper.apply("FIND_IN_SET({0}, sale_scope)", req.getIdentity().getCodeStr());

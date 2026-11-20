@@ -97,8 +97,10 @@ public class ComputingRechargeServiceImpl implements ComputingRechargeService {
                 payType);
         Long baseQuota = orderInfo.getBaseQuota();
         if (baseQuota != null && baseQuota > 0) {
-            accountPurseDomain.addAmount(buildRecordReq(accountId, PurseEnum.Type.COMPUTING, Money.of(baseQuota),
-                    PurseEnum.AlterType.PACKAGE_BUY, orderInfo.getPackageId(), joinRecordKey, remark));
+            AccountPurseAlterRecordReq baseReq = buildRecordReq(accountId, PurseEnum.Type.COMPUTING,
+                    Money.of(baseQuota), PurseEnum.AlterType.PACKAGE_BUY, orderInfo.getPackageId(), joinRecordKey,
+                    remark);
+            addQuota(baseReq, baseQuota, orderInfo.getBaseValidityHours(), PurseEnum.TermType.BASE);
         }
 
         Long giftQuota = orderInfo.getGiftQuota();
@@ -106,17 +108,37 @@ public class ComputingRechargeServiceImpl implements ComputingRechargeService {
             AccountPurseAlterRecordReq giftReq = buildRecordReq(accountId, PurseEnum.Type.COMPUTING,
                     Money.of(giftQuota), PurseEnum.AlterType.PACKAGE_GIFT, orderInfo.getPackageId(), joinRecordKey,
                     remark);
-            // 赠送额度统一入赠送槽, 无有效期时 time 为空表示永久, 不能并入基础槽
-            Integer validityHours = orderInfo.getValidityHours();
-            TermAmountVO expire = new TermAmountVO();
-            expire.setType(PurseEnum.TermType.GIFT);
-            expire.setTime(validityHours != null && validityHours > 0
-                    ? LocalDateTime.now().plusHours(validityHours) : null);
-            expire.setAmount(Money.of(giftQuota));
-            expire.setTotalAmount(Money.of(giftQuota));
-            giftReq.setExpire(expire);
-            accountPurseDomain.addAmountWithTerm(giftReq);
+            Integer giftValidity = orderInfo.getGiftValidityHours() != null
+                    ? orderInfo.getGiftValidityHours() : orderInfo.getValidityHours();
+            addQuota(giftReq, giftQuota, giftValidity, PurseEnum.TermType.GIFT);
         }
+    }
+
+    /**
+     * 按有效期写入额度
+     *
+     * <p>赠送额度始终落 GIFT 明细 (有效期为空时 time 为空), 用于基础/赠送拆分;
+     * 基础额度仅在有效期非空时落 BASE 限时明细, 否则走普通入账</p>
+     *
+     * @param req           额度流水请求
+     * @param quota         额度
+     * @param validityHours 有效期小时数 (null 或 <=0 表示永久)
+     * @param termType      额度类型
+     */
+    private void addQuota(AccountPurseAlterRecordReq req, long quota, Integer validityHours,
+                          PurseEnum.TermType termType) {
+        boolean limited = validityHours != null && validityHours > 0;
+        if (limited || PurseEnum.TermType.GIFT == termType) {
+            TermAmountVO expire = new TermAmountVO();
+            expire.setType(termType);
+            expire.setTime(limited ? LocalDateTime.now().plusHours(validityHours) : null);
+            expire.setAmount(Money.of(quota));
+            expire.setTotalAmount(Money.of(quota));
+            req.setExpire(expire);
+            accountPurseDomain.addAmountWithTerm(req);
+            return;
+        }
+        accountPurseDomain.addAmount(req);
     }
 
     /**
@@ -172,7 +194,8 @@ public class ComputingRechargeServiceImpl implements ComputingRechargeService {
         orderInfo.setPurchasePrice(computingPackage.getPackagePrice());
         orderInfo.setBaseQuota(computingPackage.getBaseQuota());
         orderInfo.setGiftQuota(computingPackage.getGiftQuota());
-        orderInfo.setValidityHours(computingPackage.getValidityHours());
+        orderInfo.setBaseValidityHours(computingPackage.getBaseValidityHours());
+        orderInfo.setGiftValidityHours(computingPackage.getGiftValidityHours());
         return orderInfo;
     }
 
