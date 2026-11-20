@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.content.domain.video;
 
+import com.newzkl.platform.base.biz.content.model.entity.VideoStatContextDTO;
+
 /**
  * 商品视频领域服务
  *
@@ -38,4 +40,12 @@ public interface VideoDomain {
      * @param materialId 素材主键
      */
     void syncMaterialDisplay(Long materialId);
+
+    /**
+     * 查询视频统计上下文
+     *
+     * @param videoId 视频主键
+     * @return 双维度标识、归属和服务端时长，视频不存在返回 null
+     */
+    VideoStatContextDTO statContext(Long videoId);
 }

@@ -8,6 +8,7 @@ import com.newzkl.platform.base.biz.content.domain.video.VideoDomain;
 import com.newzkl.platform.base.biz.content.model.entity.MaterialDTO;
 import com.newzkl.platform.base.biz.content.model.entity.MaterialRelationDTO;
 import com.newzkl.platform.base.biz.content.model.entity.VideoDTO;
+import com.newzkl.platform.base.biz.content.model.entity.VideoStatContextDTO;
 import com.newzkl.platform.base.biz.content.model.query.MaterialQuery;
 import com.newzkl.platform.base.biz.content.model.query.MaterialRelationQuery;
 import com.newzkl.platform.base.biz.content.model.query.VideoQuery;
@@ -156,5 +157,30 @@ public class VideoDomainImpl implements VideoDomain {
             update.setSpuName(spuName);
             videoRepository.update(update);
         }
+    }
+
+    @Override
+    public VideoStatContextDTO statContext(Long videoId) {
+        if (videoId == null) {
+            return null;
+        }
+        VideoQuery query = new VideoQuery();
+        query.setId(videoId);
+        VideoDTO video = videoRepository.detail(query);
+        if (video == null) {
+            return null;
+        }
+        VideoStatContextDTO context = new VideoStatContextDTO();
+        context.setVideoId(video.getId());
+        context.setMaterialId(video.getMaterialId());
+        context.setSpuId(video.getSpuId());
+        context.setSupplierId(video.getSupplierId());
+        if (video.getMaterialId() != null) {
+            MaterialQuery materialQuery = new MaterialQuery();
+            materialQuery.setId(video.getMaterialId());
+            MaterialDTO material = materialRepository.detail(materialQuery);
+            context.setDurationMs(material == null ? null : material.getDurationMs());
+        }
+        return context;
     }
 }
