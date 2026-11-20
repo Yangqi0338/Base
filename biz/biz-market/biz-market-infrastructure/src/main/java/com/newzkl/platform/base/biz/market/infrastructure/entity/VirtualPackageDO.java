@@ -127,7 +127,7 @@ public class VirtualPackageDO extends BaseDO {
     private Integer giftValidityHours;
 
     /**
-     * 展示排序 (同类型内升序)
+     * 展示排序 (数值越大越靠前)
      */
     @ColumnDefault("0")
     private Integer sort;
