@@ -31,6 +31,10 @@ public class RefundPassEvent implements Serializable {
      */
     private Long orderId;
     /**
+     * 视频营销来源ID
+     */
+    private Long videoId;
+    /**
      * 渠道商ID
      */
     private Long channelId;

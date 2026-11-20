@@ -8,7 +8,7 @@ class OrderDOTest {
 
     @Test
     void collapseFieldsPresent() {
-        for (String f : new String[]{"spuId", "closeTime", "refund", "orderNo", "orderState", "storeId", "memberId"}) {
+        for (String f : new String[]{"spuId", "closeTime", "refund", "orderNo", "orderState", "storeId", "memberId", "videoId"}) {
             assertTrue(hasField(f), "Order 承接字段缺: " + f);
         }
     }

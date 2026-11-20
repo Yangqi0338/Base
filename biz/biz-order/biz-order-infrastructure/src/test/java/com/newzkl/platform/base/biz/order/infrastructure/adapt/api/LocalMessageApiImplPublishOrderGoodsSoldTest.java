@@ -62,6 +62,7 @@ class LocalMessageApiImplPublishOrderGoodsSoldTest {
         orderRes.setId(1L);
         orderRes.setOrderNo("ORDER-1");
         orderRes.setMemberId(9L);
+        orderRes.setVideoId(77L);
         orderRes.setAmount(new OrderAmountVO());
         SkuOrderVO skuOrder = new SkuOrderVO();
         skuOrder.setId(100L);
@@ -82,5 +83,6 @@ class LocalMessageApiImplPublishOrderGoodsSoldTest {
         }
 
         assertEquals(11L, eventCaptor.getValue().getOrderItemList().getFirst().getSupplierId());
+        assertEquals(77L, eventCaptor.getValue().getVideoId());
     }
 }
