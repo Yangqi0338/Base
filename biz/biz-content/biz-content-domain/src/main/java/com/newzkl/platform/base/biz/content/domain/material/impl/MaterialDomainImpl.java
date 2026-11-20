@@ -387,7 +387,9 @@ public class MaterialDomainImpl implements MaterialDomain {
     @Override
     public Page<MaterialRes> page(MaterialQuery query) {
         Page<MaterialDTO> page = repository.page(query);
-        return TransferUtils.transferPage(page, this::toRes);
+        Page<MaterialRes> result = TransferUtils.transferPage(page, this::toRes);
+        fillExpandVO(result.getRecords());
+        return result;
     }
 
     @Override
@@ -398,42 +400,48 @@ public class MaterialDomainImpl implements MaterialDomain {
         Page<MaterialDTO> page = pageByAccount(accountId, query);
         List<MaterialDTO> records = page.getRecords();
         List<Long> materialIds = records.stream().map(MaterialDTO::getId).filter(Objects::nonNull).toList();
-        Map<Long, Long> firstSpuIdMap = new HashMap<>();
+        Map<Long, List<MaterialRelationDTO>> relationsByMaterial = new HashMap<>();
         if (query.getBizType() == MaterialEnum.BizType.SPU_VIDEO && !materialIds.isEmpty()) {
             MaterialRelationQuery relationQuery = new MaterialRelationQuery();
             relationQuery.setBizType(MaterialEnum.BizType.SPU_VIDEO);
             relationQuery.setMaterialIds(materialIds);
-            Map<Long, MaterialRelationDTO> firstRelationMap = new HashMap<>();
-            for (MaterialRelationDTO relation : materialRelationRepository.list(relationQuery)) {
-                if (relation.getMaterialId() == null || relation.getBizId() == null) {
-                    continue;
+            for (MaterialRelationDTO relation : sortedRelations(materialRelationRepository.list(relationQuery))) {
+                if (relation.getMaterialId() != null && relation.getBizId() != null) {
+                    relationsByMaterial.computeIfAbsent(relation.getMaterialId(), key -> new ArrayList<>())
+                            .add(relation);
                 }
-                firstRelationMap.merge(relation.getMaterialId(), relation, (left, right) -> {
-                    int leftSort = left.getSort() == null ? Integer.MAX_VALUE : left.getSort();
-                    int rightSort = right.getSort() == null ? Integer.MAX_VALUE : right.getSort();
-                    return leftSort <= rightSort ? left : right;
-                });
             }
-            firstRelationMap.forEach((materialId, relation) -> firstSpuIdMap.put(materialId, relation.getBizId()));
         }
-        List<Long> spuIds = firstSpuIdMap.values().stream().distinct().toList();
+        List<Long> spuIds = relationsByMaterial.values().stream().flatMap(List::stream)
+                .map(MaterialRelationDTO::getBizId).distinct().toList();
         Map<Long, SpuSimpleDTO> spuMap = spuIds.isEmpty() ? Map.of()
                 : spuInfoApi.listByIds(accountId, spuIds).stream()
                 .collect(java.util.stream.Collectors.toMap(SpuSimpleDTO::getId, spu -> spu, (left, right) -> left));
         Page<MaterialBizRes> result = new Page<>(page.getCurrent(), page.getSize(), page.getTotal());
         result.setRecords(records.stream().map(material -> {
             MaterialBizRes res = TransferUtils.transfer(toRes(material), MaterialBizRes.class);
-            SpuSimpleVO spuVO = new SpuSimpleVO();
-            SpuSimpleDTO spu = spuMap.get(firstSpuIdMap.get(material.getId()));
-            if (spu != null) {
-                spuVO.setId(spu.getId());
-                spuVO.setCode(spu.getCode());
-                spuVO.setName(spu.getName());
-                spuVO.setImg(spu.getImg());
-            }
-            res.setSpu(spuVO);
+            List<MaterialRelationDTO> materialRelations = relationsByMaterial.getOrDefault(material.getId(), List.of());
+            List<SpuSimpleVO> spuList = materialRelations.stream()
+                    .map(MaterialRelationDTO::getBizId)
+                    .map(spuMap::get)
+                    .filter(Objects::nonNull)
+                    .map(this::toSpuSimpleVO)
+                    .toList();
+            res.setSpuList(spuList);
+            res.setSpu(spuList.isEmpty() ? new SpuSimpleVO() : spuList.getFirst());
+            res.setExpandVO(materialRelations.isEmpty() ? new MaterialRelationExpandVO()
+                    : materialRelations.getFirst().getExpand());
             return res;
         }).toList());
+        return result;
+    }
+
+    private SpuSimpleVO toSpuSimpleVO(SpuSimpleDTO spu) {
+        SpuSimpleVO result = new SpuSimpleVO();
+        result.setId(spu.getId());
+        result.setCode(spu.getCode());
+        result.setName(spu.getName());
+        result.setImg(spu.getImg());
         return result;
     }
 
@@ -445,8 +453,13 @@ public class MaterialDomainImpl implements MaterialDomain {
         }
         MaterialRes res = toRes(material);
         if (material.getBizType() != null) {
-            res.setBusinessKey(businessKeysOfMaterial(material.getId()).stream()
+            MaterialRelationQuery relationQuery = new MaterialRelationQuery();
+            relationQuery.setMaterialId(material.getId());
+            relationQuery.setBizType(material.getBizType());
+            List<MaterialRelationDTO> relations = sortedRelations(materialRelationRepository.list(relationQuery));
+            res.setBusinessKey(relations.stream().map(MaterialRelationDTO::getBizId).filter(Objects::nonNull)
                     .map(String::valueOf).toList());
+            res.setExpandVO(relations.isEmpty() ? new MaterialRelationExpandVO() : relations.getFirst().getExpand());
         }
         return res;
     }
@@ -466,6 +479,43 @@ public class MaterialDomainImpl implements MaterialDomain {
         Page<MaterialDTO> page = repository.page(query);
         Page<MaterialRes> result = new Page<>(page.getCurrent(), page.getSize(), page.getTotal());
         result.setRecords(page.getRecords().stream().map(this::toRes).toList());
+        fillExpandVO(result.getRecords());
+        return result;
+    }
+
+    private void fillExpandVO(List<MaterialRes> records) {
+        List<Long> materialIds = records.stream().filter(item -> item.getBizType() != null)
+                .map(MaterialRes::getId).filter(Objects::nonNull).distinct().toList();
+        if (materialIds.isEmpty()) {
+            return;
+        }
+        MaterialRelationQuery query = new MaterialRelationQuery();
+        query.setMaterialIds(materialIds);
+        Map<Long, List<MaterialRelationDTO>> relationsByMaterial = sortedRelations(materialRelationRepository.list(query))
+                .stream().filter(relation -> relation.getMaterialId() != null)
+                .collect(Collectors.groupingBy(MaterialRelationDTO::getMaterialId));
+        for (MaterialRes res : records) {
+            if (res.getBizType() == null) {
+                continue;
+            }
+            List<MaterialRelationDTO> relations = relationsByMaterial.getOrDefault(res.getId(), List.of()).stream()
+                    .filter(relation -> relation.getType() == res.getBizType()).toList();
+            res.setExpandVO(relations.isEmpty() ? new MaterialRelationExpandVO() : relations.getFirst().getExpand());
+        }
+    }
+
+    private List<MaterialRelationDTO> sortedRelations(List<MaterialRelationDTO> relations) {
+        List<MaterialRelationDTO> result = new ArrayList<>(relations);
+        result.sort((left, right) -> {
+            int leftSort = left.getSort() == null ? Integer.MAX_VALUE : left.getSort();
+            int rightSort = right.getSort() == null ? Integer.MAX_VALUE : right.getSort();
+            int sortCompare = Integer.compare(leftSort, rightSort);
+            if (sortCompare != 0) {
+                return sortCompare;
+            }
+            return Long.compare(left.getId() == null ? Long.MAX_VALUE : left.getId(),
+                    right.getId() == null ? Long.MAX_VALUE : right.getId());
+        });
         return result;
     }
 

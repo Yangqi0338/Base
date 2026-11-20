@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.content.model.res;
 
+import com.newzkl.platform.base.biz.content.model.vo.MaterialRelationExpandVO;
 import com.newzkl.platform.base.common.ddd.model.enums.content.MaterialEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
@@ -46,6 +47,12 @@ public class MaterialRes extends BaseRes {
      * @ext 逗号拼接; bizType 非空时由关联表回填, 普通素材为空
      */
     private List<String> businessKey;
+
+    /**
+     * 首条素材关系扩展
+     * @ext 有 bizType 时按关系 sort/id 升序取首条，普通素材为空，无关系时为空对象
+     */
+    private MaterialRelationExpandVO expandVO;
 
     /**
      * 素材展示名

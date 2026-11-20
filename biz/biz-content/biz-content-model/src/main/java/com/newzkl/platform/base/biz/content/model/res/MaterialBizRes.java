@@ -4,6 +4,8 @@ import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.util.List;
+
 /**
  * 素材业务列表结果
  *
@@ -21,4 +23,10 @@ public class MaterialBizRes extends MaterialRes {
      */
     @JsonUnwrapped(prefix = "spu")
     private SpuSimpleVO spu;
+
+    /**
+     * 全部关联商品
+     * @ext 按素材关系的 sort 升序、关系 ID 升序返回 id/code/name/img
+     */
+    private List<SpuSimpleVO> spuList = List.of();
 }

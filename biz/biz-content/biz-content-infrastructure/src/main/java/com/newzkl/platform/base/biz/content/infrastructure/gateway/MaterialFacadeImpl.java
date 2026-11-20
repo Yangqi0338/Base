@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.content.infrastructure.gateway;
 
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.MaterialFileApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRelationRepository;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRepository;
@@ -11,8 +10,6 @@ import com.newzkl.platform.base.biz.content.model.entity.MaterialDTO;
 import com.newzkl.platform.base.biz.content.model.entity.MaterialFileMeta;
 import com.newzkl.platform.base.biz.content.model.query.MaterialQuery;
 import com.newzkl.platform.base.biz.content.model.query.MaterialRelationQuery;
-import com.newzkl.platform.base.biz.content.model.res.MaterialBizRes;
-import com.newzkl.platform.base.biz.content.model.res.SpuSimpleVO;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.content.MaterialEnum;
 import com.newzkl.platform.base.biz.content.model.entity.MaterialRelationDTO;
@@ -88,26 +85,6 @@ public class MaterialFacadeImpl implements MaterialFacade {
     @Override
     public void passSpuVideos(MaterialAuditReq command) {
         materialDomain.passSpuVideos(command.getSpuId());
-    }
-
-    @Override
-    public Page<MaterialBusinessItemRpcVO> businessPage(MaterialBusinessPageRpcQuery query) {
-        MaterialQuery materialQuery = TransferUtils.transfer(query, MaterialQuery.class);
-        materialQuery.setAccountId(query.getSupplierId());
-        Page<MaterialBizRes> source = materialDomain.businessPage(query.getSupplierId(), materialQuery);
-        return TransferUtils.transferPage(source, item -> {
-            MaterialBusinessItemRpcVO target = TransferUtils.transfer(item, MaterialBusinessItemRpcVO.class);
-            SpuSimpleRpcVO spu = new SpuSimpleRpcVO();
-            SpuSimpleVO sourceSpu = item.getSpu();
-            if (sourceSpu != null) {
-                spu.setId(sourceSpu.getId());
-                spu.setCode(sourceSpu.getCode());
-                spu.setName(sourceSpu.getName());
-                spu.setImg(sourceSpu.getImg());
-            }
-            target.setSpu(spu);
-            return target;
-        });
     }
 
     @Override
