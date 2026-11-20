@@ -80,14 +80,6 @@ public class AccountPurseVO {
     private Money termAmount;
 
     /**
-     * 赠送额度 (剩余赠送部分)
-     *
-     * <p>仅商品位/算力/上链次数科目有值, 由 ext.expireTimes 中的 GIFT 明细汇总,
-     * 包含限时与永久赠送; 基础额度 = amount - giftAmount</p>
-     */
-    private Money giftAmount;
-
-    /**
      * 开户时间
      */
     private LocalDateTime createTime;

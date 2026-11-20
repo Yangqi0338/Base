@@ -9,7 +9,6 @@ import com.newzkl.platform.base.biz.finance.domain.adapt.api.CourseApi;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.DictApi;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.NotifyApi;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.OrderApi;
-import com.newzkl.platform.base.biz.finance.domain.adapt.api.PackOrderApi;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.StoreApi;
 import com.newzkl.platform.base.biz.finance.domain.pay.service.PaymentDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
@@ -80,9 +79,6 @@ class CashPayServiceImplTimeoutCloseTest {
     private StoreApi storeApi;
 
     @Mock
-    private PackOrderApi packOrderApi;
-
-    @Mock
     private OrderApi orderApi;
 
     private CashPayServiceImpl cashPayService;
@@ -91,7 +87,7 @@ class CashPayServiceImplTimeoutCloseTest {
     void setUp() {
         cashPayService = new CashPayServiceImpl(orderPayService, accountPurseService, accountPurseConfigDomain,
                 dictApi, goodsSeatService, blockchainPackageService, computingRechargeService, notifyApi, courseApi,
-                accountApi, storeApi, packOrderApi, orderApi);
+                accountApi, storeApi, orderApi);
     }
 
     @Test

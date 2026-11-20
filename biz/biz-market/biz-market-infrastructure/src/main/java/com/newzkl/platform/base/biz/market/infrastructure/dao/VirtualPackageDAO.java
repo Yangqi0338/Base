@@ -17,7 +17,7 @@ public interface VirtualPackageDAO extends BaseMapper<VirtualPackageDO> {
      * 构建通用套餐查询条件
      *
      * <p>平台分页与三方可售列表共用: 类型/状态/关键字条件一致; 传入身份时按可售身份过滤,
-     * 排序统一为排序值倒序、创建时间倒序, 主键倒序兜底</p>
+     * 排序统一为排序值升序、主键倒序兜底</p>
      *
      * @param req 查询入参
      * @return 查询条件, 恒非 null
@@ -36,8 +36,8 @@ public interface VirtualPackageDAO extends BaseMapper<VirtualPackageDO> {
                     .like(VirtualPackageDO::getPackageName, req.getSearchContent())
             );
         }
-        wrapper.orderByDesc(VirtualPackageDO::getSort);
-        wrapper.orderByDesc(VirtualPackageDO::getCreateTime);
+        wrapper.orderByAsc(VirtualPackageDO::getSort);
+        wrapper.orderByDesc(VirtualPackageDO::getId);
         wrapper.orderBy(req);
         return wrapper;
     }
