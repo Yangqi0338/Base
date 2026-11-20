@@ -13,6 +13,7 @@ import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.req.BatchAccountPurseQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseComputingPackageReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseGoodsSeatReq;
+import com.newzkl.platform.base.biz.finance.model.purse.req.ServicePackagePurchaseReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.BlockchainPackagePurchaseReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.ChannelPurchaseGoodsSeatReq;
 import com.newzkl.platform.base.biz.finance.application.purse.service.GoodsSeatService;
@@ -286,5 +287,23 @@ public class PurseController {
             @RequestBody SupplierPurchaseComputingPackageReq req) {
         req.setSupplierId(SecurityUtils.getAccountId());
         return PlatformResult.success(cashPayService.supplierPurchaseComputingPackage(req));
+    }
+
+    /**
+     * 供应商购买服务套餐
+     *
+     * <p>一次购买固定 1 份套餐; 仅允许同等级续费, 不同等级直接拒绝。免费套餐或营销金支付即时完成,
+     * 微信/支付宝/微信网页返回汇付拉起参数。supplierId 取当前登录账号</p>
+     *
+     * @param req 套餐ID + 支付方式
+     * @return 支付结果 (免费/营销金返 {@code BalancePayResult}, 三方返 {@code HuiFuPayRes})
+     */
+    @FuncPermission("供应商购买服务套餐")
+    @RoleLimit(client = AccountEnum.Client.SUPPLIER)
+    @PostMapping("/supplierPurchaseServicePackage")
+    public PlatformResult<PayBaseResult> supplierPurchaseServicePackage(
+            @RequestBody @Valid ServicePackagePurchaseReq req) {
+        req.setSupplierId(SecurityUtils.getAccountId());
+        return PlatformResult.success(cashPayService.supplierPurchaseServicePackage(req));
     }
 }

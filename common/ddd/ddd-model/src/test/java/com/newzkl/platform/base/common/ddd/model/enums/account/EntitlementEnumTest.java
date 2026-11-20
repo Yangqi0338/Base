@@ -33,6 +33,6 @@ class EntitlementEnumTest {
     @DisplayName("权益错误码号段与文案可用")
     void shouldExposeEntitlementErrorCodes() {
         assertEquals(2600, EntitlementErrorCode.ENTITLEMENT_INVALID.getCode());
-        assertNotNull(EntitlementErrorCode.ENTITLEMENT_DOWNGRADE_REJECTED.getMessage());
+        assertNotNull(EntitlementErrorCode.ENTITLEMENT_LEVEL_CHANGE_UNSUPPORTED.getMessage());
     }
 }

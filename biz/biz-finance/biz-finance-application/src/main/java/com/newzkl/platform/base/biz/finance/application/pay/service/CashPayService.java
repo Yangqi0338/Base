@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.finance.application.pay.service;
 
 import com.newzkl.platform.base.biz.finance.model.purse.req.BlockchainPackagePurchaseReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.ChannelPurchaseGoodsSeatReq;
+import com.newzkl.platform.base.biz.finance.model.purse.req.ServicePackagePurchaseReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseGoodsSeatReq;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.OrderPayReq;
@@ -28,6 +29,17 @@ public interface CashPayService {
      * @return 余额支付返回支付成功结果, 三方支付返回汇付支付结果
      */
     PayBaseResult supplierPurchaseComputingPackage(SupplierPurchaseComputingPackageReq req);
+
+    /**
+     * 供应商服务套餐购买支付编排
+     *
+     * <p>免费套餐或营销金余额即时结算完成, 直接回余额支付成功结果;
+     * 三方支付拉起汇付返回支付凭证, 回调按当前套餐配置激活权益</p>
+     *
+     * @param req 套餐ID + 支付方式
+     * @return 余额支付返回支付成功结果, 三方支付返回汇付支付结果
+     */
+    PayBaseResult supplierPurchaseServicePackage(ServicePackagePurchaseReq req);
 
     /**
      * 更新支付状态

@@ -215,6 +215,8 @@ public class PurseEnum implements Serializable {
         BLOCKCHAIN_REFUND_GIFT(33, "上链返还-赠送"),
         /** 区块链套餐购买 (替代已下线的区块链账户充值 28, 链账户购买扣款与充值入账统一走此类型) */
         BLOCKCHAIN_PACKAGE_BUY(34, "区块链套餐购买"),
+        /** 服务套餐购买 */
+        SERVICE_PACKAGE_BUY(35, "服务套餐购买"),
         ;
 
         @EnumValue

@@ -7,6 +7,7 @@ import com.newzkl.platform.base.biz.finance.application.pay.service.CashPayServi
 import com.newzkl.platform.base.biz.finance.application.purse.service.BlockchainPackageService;
 import com.newzkl.platform.base.biz.finance.application.purse.service.ComputingRechargeService;
 import com.newzkl.platform.base.biz.finance.application.purse.service.GoodsSeatService;
+import com.newzkl.platform.base.biz.finance.application.purse.service.ServicePackagePurchaseService;
 import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseConfigDomain;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.*;
 import com.newzkl.platform.base.biz.finance.domain.hf.HuiFuMethod;
@@ -20,6 +21,7 @@ import com.newzkl.platform.base.biz.finance.model.pay.vo.PaymentVO;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.BlockchainPackagePurchaseReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.ChannelPurchaseGoodsSeatReq;
+import com.newzkl.platform.base.biz.finance.model.purse.req.ServicePackagePurchaseReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseComputingPackageReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseGoodsSeatReq;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
@@ -80,6 +82,7 @@ public class CashPayServiceImpl implements CashPayService {
     private final GoodsSeatService goodsSeatService;
     private final BlockchainPackageService blockchainPackageService;
     private final ComputingRechargeService computingRechargeService;
+    private final ServicePackagePurchaseService servicePackagePurchaseService;
     private final NotifyApi notifyApi;
     private final CourseApi courseApi;
     private final AccountApi accountApi;
@@ -147,6 +150,10 @@ public class CashPayServiceImpl implements CashPayService {
                         computingRechargeService.addComputingPackageQuota(tradeOrder.getAccountId(),
                                 tradeOrder.getIdentity(), computingPackage, tradeNo, tradeOrder.getPayType());
                     }
+                    break;
+                case SERVICE_PACKAGE:
+                    // 服务套餐回调: 按当前套餐配置激活权益; 等级不一致时内部记录错误, 支付单保持成功
+                    servicePackagePurchaseService.activateFromPay(tradeOrder);
                     break;
                 case BLOCK_CHAIN_PACKAGE:
                     // 回调场景: 三方支付已完成, 按订单快照双槽位入账 (基础次数 + 赠送次数), 不依赖套餐目录, 已付款不再校验限购
@@ -423,6 +430,19 @@ public class CashPayServiceImpl implements CashPayService {
     @DistributedLock(key = "'computingPackage:purchase:' + #req.supplierId")
     public PayBaseResult supplierPurchaseComputingPackage(SupplierPurchaseComputingPackageReq req) {
         OrderPayReq orderPayReq = computingRechargeService.purchaseComputingPackage(req);
+        if (orderPayReq == null) {
+            BalancePayResult payBaseResult = new BalancePayResult();
+            payBaseResult.setPayState(true);
+            return payBaseResult;
+        }
+        return orderPay(orderPayReq);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    @DistributedLock(key = "'servicePackage:purchase:' + #req.supplierId")
+    public PayBaseResult supplierPurchaseServicePackage(ServicePackagePurchaseReq req) {
+        OrderPayReq orderPayReq = servicePackagePurchaseService.purchase(req);
         if (orderPayReq == null) {
             BalancePayResult payBaseResult = new BalancePayResult();
             payBaseResult.setPayState(true);

@@ -41,7 +41,7 @@ import static org.mockito.Mockito.when;
 /**
  * 账号权益领域服务测试
  *
- * <p>覆盖首次激活、续费、升级、降级拒绝、过期重激活、等级校验与生效判断</p>
+ * <p>覆盖首次激活、同等级续费、升降级拒绝、过期重激活、等级校验与生效判断</p>
  *
  * @author KC
  */
@@ -102,24 +102,18 @@ class AccountEntitlementDomainImplTest {
     }
 
     @Test
-    @DisplayName("更高等级立即升级且到期时间不变")
-    void shouldUpgradeHigherLevel() {
-        LocalDateTime originalEnd = LocalDateTime.now().plusDays(10);
-        EntitlementVO existing = existing(1L, originalEnd);
+    @DisplayName("更高等级拒绝变更")
+    void shouldRejectHigherLevel() {
+        EntitlementVO existing = existing(1L, LocalDateTime.now().plusDays(10));
         when(entitlementRepository.detail(ACCOUNT_ID, AccountEnum.Client.SUPPLIER,
                 PrivilegeEnum.PlanType.ENTERPRISE_SERVICE)).thenReturn(existing);
         stubLevels(Map.of(1L, level(1L, 1), 2L, level(2L, 2)));
-        when(entitlementRepository.save(any())).thenReturn(1L);
-        LocalDateTime before = LocalDateTime.now();
 
-        entitlementDomain.activate(req(2L, 720));
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> entitlementDomain.activate(req(2L, 720)));
 
-        ArgumentCaptor<EntitlementVO> captor = ArgumentCaptor.forClass(EntitlementVO.class);
-        verify(entitlementRepository).save(captor.capture());
-        EntitlementVO saved = captor.getValue();
-        assertEquals(2L, saved.getLevelId());
-        assertFalse(saved.getStartTime().isBefore(before));
-        assertEquals(originalEnd, saved.getEndTime());
+        assertTrue(exception.equalsCode(EntitlementErrorCode.ENTITLEMENT_LEVEL_CHANGE_UNSUPPORTED));
+        verify(entitlementRepository, never()).save(any());
     }
 
     @Test
@@ -133,7 +127,7 @@ class AccountEntitlementDomainImplTest {
         BusinessException exception = assertThrows(BusinessException.class,
                 () -> entitlementDomain.activate(req(1L, 720)));
 
-        assertTrue(exception.equalsCode(EntitlementErrorCode.ENTITLEMENT_DOWNGRADE_REJECTED));
+        assertTrue(exception.equalsCode(EntitlementErrorCode.ENTITLEMENT_LEVEL_CHANGE_UNSUPPORTED));
         verify(entitlementRepository, never()).save(any());
     }
 

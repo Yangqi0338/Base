@@ -51,6 +51,8 @@ public class EarningsEnum implements Serializable {
         COMPUTING_RECHARGE(11, "算力账户充值"),
         /** 算力套餐 */
         COMPUTING_PACKAGE(12, "算力套餐"),
+        /** 服务套餐 */
+        SERVICE_PACKAGE(13, "服务套餐"),
         ;
 
         @EnumValue

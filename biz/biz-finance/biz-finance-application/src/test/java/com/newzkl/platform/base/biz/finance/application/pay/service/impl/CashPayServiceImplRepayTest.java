@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.finance.application.pay.service.impl;
 import com.newzkl.platform.base.biz.finance.application.purse.service.BlockchainPackageService;
 import com.newzkl.platform.base.biz.finance.application.purse.service.ComputingRechargeService;
 import com.newzkl.platform.base.biz.finance.application.purse.service.GoodsSeatService;
+import com.newzkl.platform.base.biz.finance.application.purse.service.ServicePackagePurchaseService;
 import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseConfigDomain;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.AccountApi;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.CourseApi;
@@ -88,6 +89,9 @@ class CashPayServiceImplRepayTest {
     private ComputingRechargeService computingRechargeService;
 
     @Mock
+    private ServicePackagePurchaseService servicePackagePurchaseService;
+
+    @Mock
     private NotifyApi notifyApi;
 
     @Mock
@@ -109,8 +113,8 @@ class CashPayServiceImplRepayTest {
     @BeforeEach
     void setUp() {
         cashPayService = new CashPayServiceImpl(orderPayService, accountPurseService, accountPurseConfigDomain,
-                dictApi, goodsSeatService, blockchainPackageService, computingRechargeService, notifyApi, courseApi,
-                accountApi, storeApi, orderApi);
+                dictApi, goodsSeatService, blockchainPackageService, computingRechargeService,
+                servicePackagePurchaseService, notifyApi, courseApi, accountApi, storeApi, orderApi);
         securityUtils = mockStatic(SecurityUtils.class);
         securityUtils.when(SecurityUtils::getIdentity).thenReturn(AccountEnum.Identity.PLATFORM);
         securityUtils.when(SecurityUtils::getAccountId).thenReturn(ACCOUNT_ID);

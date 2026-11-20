@@ -69,11 +69,8 @@ public class AccountEntitlementDomainImpl implements AccountEntitlementDomain {
             if (targetValue == currentValue) {
                 target.setStartTime(existing.getStartTime());
                 target.setEndTime(existing.getEndTime().plusHours(req.getValidityHours()));
-            } else if (targetValue > currentValue) {
-                target.setStartTime(now);
-                target.setEndTime(existing.getEndTime());
             } else {
-                ThrowsException.exception(EntitlementErrorCode.ENTITLEMENT_DOWNGRADE_REJECTED);
+                ThrowsException.exception(EntitlementErrorCode.ENTITLEMENT_LEVEL_CHANGE_UNSUPPORTED);
             }
         }
         target.setState(EntitlementEnum.State.ACTIVE);

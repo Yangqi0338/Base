@@ -20,7 +20,7 @@ public enum EntitlementErrorCode implements ErrorCode {
     ENTITLEMENT_LEVEL_NOT_FOUND(2602, "权益等级不存在"),
     ENTITLEMENT_LEVEL_DISABLED(2603, "权益等级未启用"),
     ENTITLEMENT_LEVEL_MISMATCH(2604, "权益等级与端或权益场景不匹配"),
-    ENTITLEMENT_DOWNGRADE_REJECTED(2605, "当前等级更高，到期后再购买或兑换"),
+    ENTITLEMENT_LEVEL_CHANGE_UNSUPPORTED(2605, "当前仅支持同等级套餐续费，暂不支持升级或降级，请到期后再变更等级"),
     ENTITLEMENT_NOT_FOUND(2606, "权益不存在"),
     ;
 

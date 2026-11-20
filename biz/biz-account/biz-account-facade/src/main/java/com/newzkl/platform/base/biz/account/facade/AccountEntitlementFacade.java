@@ -17,7 +17,7 @@ import java.util.List;
 public interface AccountEntitlementFacade {
 
     /**
-     * 激活、续费或升级权益
+     * 激活或续费权益
      *
      * @param req 激活命令
      * @return 变更后的权益

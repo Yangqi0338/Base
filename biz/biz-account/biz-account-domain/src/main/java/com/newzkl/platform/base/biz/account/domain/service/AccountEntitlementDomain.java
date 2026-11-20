@@ -15,10 +15,9 @@ import java.util.List;
 public interface AccountEntitlementDomain {
 
     /**
-     * 激活、续费或升级权益
+     * 激活或续费权益
      *
-     * <p>无权益或已到期时重置激活; 同等级续费顺延到期时间; 更高等级立即升级且到期时间不变;
-     * 更低等级拒绝</p>
+     * <p>无权益或已到期时重置激活; 同等级续费顺延到期时间; 更高或更低等级拒绝变更</p>
      *
      * @param req 激活入参
      * @return 变更后的权益视图
