@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 /**
  * 供应商出站端口实现
  */
-@Component
+@Component("marketSupplierApi")
 public class SupplierApiImpl implements SupplierApi {
 
     @RpcReference
