@@ -257,14 +257,6 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
     }
 
     @Override
-    public long countPackagePurchases(Long accountId, PurseEnum.User accountType, List<Long> packageIds) {
-        if (accountId == null || accountType == null || CollUtil.isEmpty(packageIds)) {
-            return 0L;
-        }
-        return accountPurseRepository.countPackagePurchases(accountId, accountType, packageIds);
-    }
-
-    @Override
     public AccountPurseAlterRecordVO queryMaxAmount(AccountPurseAlterRecordQuery req) {
         req.addDescSortField("amount");
         req.resetQuerySingle();

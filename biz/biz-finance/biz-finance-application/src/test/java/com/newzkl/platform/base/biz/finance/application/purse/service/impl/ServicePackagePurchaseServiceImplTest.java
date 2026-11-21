@@ -8,7 +8,9 @@ import com.newzkl.platform.base.biz.finance.domain.adapt.api.AccountEntitlementA
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.VirtualPackageApi;
 import com.newzkl.platform.base.biz.finance.domain.pay.service.PaymentDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
+import com.newzkl.platform.base.biz.finance.domain.purse.service.PackagePurchaseRecordDomain;
 import com.newzkl.platform.base.biz.finance.model.pay.res.ServicePackageOrderInfo;
+import com.newzkl.platform.base.biz.finance.model.purse.req.PackagePurchaseRecordReq;
 import com.newzkl.platform.base.biz.finance.model.pay.res.TradeOrderInfoRes;
 import com.newzkl.platform.base.biz.finance.model.purse.req.ServicePackagePurchaseReq;
 import com.newzkl.platform.base.biz.market.facade.model.VirtualPackageFacadeVO;
@@ -38,6 +40,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -72,6 +75,9 @@ class ServicePackagePurchaseServiceImplTest {
     @Mock
     private AccountEntitlementApi accountEntitlementApi;
 
+    @Mock
+    private PackagePurchaseRecordDomain packagePurchaseRecordDomain;
+
     @InjectMocks
     private ServicePackagePurchaseServiceImpl servicePackagePurchaseService;
 
@@ -96,6 +102,9 @@ class ServicePackagePurchaseServiceImplTest {
         assertEquals(PACKAGE_ID, captor.getValue().getPackageId());
         assertEquals(8760, captor.getValue().getValidityHours());
         assertEquals("T1", captor.getValue().getOrderNo());
+        PackagePurchaseRecordReq record = captureRecordSuccess();
+        assertNotNull(record.getPurchaseNo());
+        verify(packagePurchaseRecordDomain, never()).reserve(any());
     }
 
     @Test
@@ -184,6 +193,10 @@ class ServicePackagePurchaseServiceImplTest {
         assertEquals(PACKAGE_ID, orderInfo.getPackageId());
         assertEquals(PrivilegeEnum.PlanType.ENTERPRISE_SERVICE, orderInfo.getPlanType());
         assertEquals(AccountEnum.Client.SUPPLIER, orderInfo.getClient());
+        assertNotNull(orderInfo.getPurchaseNo());
+        assertEquals(orderPayReq.getOrderNo(), orderInfo.getPurchaseNo());
+        verify(packagePurchaseRecordDomain).reserve(any());
+        verify(packagePurchaseRecordDomain, never()).recordSuccess(any());
         verify(paymentDomain, never()).saveOrderPayRecord(any(), any());
     }
 
@@ -203,6 +216,10 @@ class ServicePackagePurchaseServiceImplTest {
                 ArgumentCaptor.forClass(AccountEntitlementActivateRpcReq.class);
         verify(accountEntitlementApi).activate(captor.capture());
         assertNull(captor.getValue().getOrderNo());
+        PackagePurchaseRecordReq record = captureRecordSuccess();
+        assertEquals(PackageEnum.Type.SERVICE, record.getPackageType());
+        assertEquals(Money.ZERO, record.getPurchasePrice());
+        verify(packagePurchaseRecordDomain, never()).reserve(any());
         verify(paymentDomain, never()).saveOrderPayRecord(any(), any());
     }
 
@@ -235,6 +252,7 @@ class ServicePackagePurchaseServiceImplTest {
         assertEquals(PACKAGE_ID, captor.getValue().getPackageId());
         assertEquals("T9", captor.getValue().getOrderNo());
         assertEquals(8760, captor.getValue().getValidityHours());
+        verify(packagePurchaseRecordDomain).confirmSuccess("PN-9");
     }
 
     @Test
@@ -245,6 +263,13 @@ class ServicePackagePurchaseServiceImplTest {
                 .thenThrow(new BusinessException(EntitlementErrorCode.ENTITLEMENT_LEVEL_CHANGE_UNSUPPORTED));
 
         assertDoesNotThrow(() -> servicePackagePurchaseService.activateFromPay(tradeOrder()));
+        verify(packagePurchaseRecordDomain).close("PN-9");
+    }
+
+    private PackagePurchaseRecordReq captureRecordSuccess() {
+        ArgumentCaptor<PackagePurchaseRecordReq> captor = ArgumentCaptor.forClass(PackagePurchaseRecordReq.class);
+        verify(packagePurchaseRecordDomain).recordSuccess(captor.capture());
+        return captor.getValue();
     }
 
     private ServicePackagePurchaseReq req(PaymentEnum.PayType payType) {
@@ -290,6 +315,7 @@ class ServicePackagePurchaseServiceImplTest {
         orderInfo.setPackageId(PACKAGE_ID);
         orderInfo.setPlanType(PrivilegeEnum.PlanType.ENTERPRISE_SERVICE);
         orderInfo.setClient(AccountEnum.Client.SUPPLIER);
+        orderInfo.setPurchaseNo("PN-9");
 
         TradeOrderInfoRes tradeOrder = new TradeOrderInfoRes();
         tradeOrder.setTradeNo("T9");

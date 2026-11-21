@@ -15,6 +15,7 @@ import com.newzkl.platform.base.biz.finance.domain.adapt.api.StoreApi;
 import com.newzkl.platform.base.biz.finance.domain.hf.HuiFuMethod;
 import com.newzkl.platform.base.biz.finance.domain.pay.service.PaymentDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
+import com.newzkl.platform.base.biz.finance.domain.purse.service.PackagePurchaseRecordDomain;
 import com.newzkl.platform.base.biz.finance.model.pay.res.GoodsSeatOrderInfo;
 import com.newzkl.platform.base.biz.finance.model.pay.res.TradeOrderInfoRes;
 import com.newzkl.platform.base.biz.finance.model.purse.req.ChannelPurchaseGoodsSeatReq;
@@ -72,6 +73,8 @@ class CashPayServiceImplSeatPackageTest {
     @Mock
     private ServicePackagePurchaseService servicePackagePurchaseService;
     @Mock
+    private PackagePurchaseRecordDomain packagePurchaseRecordDomain;
+    @Mock
     private NotifyApi notifyApi;
     @Mock
     private CourseApi courseApi;
@@ -92,7 +95,8 @@ class CashPayServiceImplSeatPackageTest {
     void setUp() {
         cashPayService = new CashPayServiceImpl(orderPayService, accountPurseService, accountPurseConfigDomain,
                 dictApi, goodsSeatService, blockchainPackageService, computingRechargeService,
-                servicePackagePurchaseService, notifyApi, courseApi, accountApi, storeApi, orderApi);
+                servicePackagePurchaseService, packagePurchaseRecordDomain, notifyApi, courseApi, accountApi,
+                storeApi, orderApi);
         huiFuMethod = mockStatic(HuiFuMethod.class);
         huiFuMethod.when(() -> HuiFuMethod.decorateAmount(Money.of(1000L))).thenReturn("10.00");
         redisUtil = mockStatic(RedisUtil.class);

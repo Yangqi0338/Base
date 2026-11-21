@@ -9,7 +9,6 @@ import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.finance.domain.adapt.repository.AccountPurseRepository;
@@ -35,7 +34,6 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 
 /**
  * @author niu
@@ -324,28 +322,6 @@ public class AccountPurseRepositoryImpl extends RepositorySupport implements Acc
     @Override
     public Page<AccountPurseAlterRecordVO> queryChannelRollOutRecords(AccountPurseAlterRecordQuery query) {
         return accountPurseAlterRecordDAO.queryChannelRollOutRecords(RepositorySupport.page(query), query);
-    }
-
-    @Override
-    public long countPackagePurchases(Long accountId, PurseEnum.User accountType, List<Long> packageIds) {
-        if (accountId == null || accountType == null || CollUtil.isEmpty(packageIds)) {
-            return 0L;
-        }
-        // 一笔购买的基础/赠送流水共用 join_record_key, 按该键去重才与购买次数一致
-        QueryWrapper<AccountPurseAlterRecordDO> wrapper = new QueryWrapper<>();
-        wrapper.select("COUNT(DISTINCT join_record_key) AS packagePurchaseCount")
-                .eq("account_id", accountId)
-                .eq("account_type", accountType.getCode())
-                .in("join_record_id", packageIds)
-                .in("alter_type", List.of(PurseEnum.AlterType.PACKAGE_BUY.getCode(),
-                        PurseEnum.AlterType.PACKAGE_GIFT.getCode()));
-        List<Map<String, Object>> rows = accountPurseAlterRecordDAO.selectMaps(wrapper);
-        if (CollUtil.isEmpty(rows) || rows.get(0) == null || rows.get(0).isEmpty()) {
-            return 0L;
-        }
-        // 聚合列只有一列, 不依赖别名大小写
-        Object count = rows.get(0).values().iterator().next();
-        return count == null ? 0L : ((Number) count).longValue();
     }
 
     @Override

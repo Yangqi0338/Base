@@ -1,16 +1,19 @@
 package com.newzkl.platform.base.biz.finance.application.purse.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.finance.application.purse.service.BlockchainPackageService;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.VirtualPackageApi;
 import com.newzkl.platform.base.biz.finance.domain.pay.service.PaymentDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
+import com.newzkl.platform.base.biz.finance.domain.purse.service.PackagePurchaseRecordDomain;
 import com.newzkl.platform.base.biz.finance.model.pay.res.BlockchainPackageOrderInfo;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AddAccountPurseReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.BlockchainPackagePurchaseReq;
+import com.newzkl.platform.base.biz.finance.model.purse.req.PackagePurchaseRecordReq;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.TermAmountVO;
 import com.newzkl.platform.base.biz.market.facade.model.VirtualPackageFacadeVO;
@@ -54,6 +57,7 @@ public class BlockchainPackageServiceImpl implements BlockchainPackageService {
     private final AccountPurseDomain accountPurseDomain;
     private final PaymentDomain paymentDomain;
     private final VirtualPackageApi virtualPackageApi;
+    private final PackagePurchaseRecordDomain packagePurchaseRecordDomain;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -137,7 +141,7 @@ public class BlockchainPackageServiceImpl implements BlockchainPackageService {
         List<Long> packageIds = PackageEnum.LimitDimension.ACCOUNT_TYPE == chainPackage.getLimitDimension()
                 ? virtualPackageApi.listPackageIds(chainPackage.getPackageType())
                 : List.of(chainPackage.getId());
-        long purchasedCount = accountPurseDomain.countPackagePurchases(accountId, purseUser, packageIds);
+        long purchasedCount = packagePurchaseRecordDomain.countPurchased(accountId, purseUser, packageIds);
         ThrowsException.isTrue(purchasedCount >= purchaseLimit, PackageErrorCode.PACKAGE_PURCHASE_LIMIT_EXCEEDED);
     }
 
@@ -169,28 +173,65 @@ public class BlockchainPackageServiceImpl implements BlockchainPackageService {
 
         Money totalFee = orderInfo.getPurchasePrice();
         if (Money.isNull(totalFee) || !totalFee.greaterThanZero()) {
-            // 免费套餐无支付单, 用购买请求号作关联键与限购计数键
+            // 免费套餐无支付单, 用购买单号作关联键与限购计数键
             addPackageQuota(accountId, purseUser, orderInfo.getPackageId(), orderInfo.getPackageName(),
                     orderInfo.getBaseQuota(), orderInfo.getGiftQuota(), orderInfo.getBaseValidityHours(),
-                    orderInfo.getGiftValidityHours(), orderInfo.getValidityHours(),
-                    String.valueOf(SnowflakeGenerator.getSnowflakeId()));
+                    orderInfo.getGiftValidityHours(), orderInfo.getValidityHours(), orderInfo.getPurchaseNo());
+            recordPackagePurchaseSuccess(accountId, purseUser, orderInfo);
             return null;
         }
 
         OrderPayReq orderPayReq = buildOrderPayReq(accountId, totalFee, JSONUtil.toJsonStr(orderInfo),
-                goodsInfo, payType);
+                goodsInfo, payType, orderInfo.getPurchaseNo());
         if (balancePayType == payType) {
             // 余额即时结算: 先落支付单拿 tradeNo 作关联键, 再扣余额 + 加额度
             String tradeNo = paymentDomain.saveOrderPayRecord(orderPayReq, null);
             boolean paid = deductGoldAndAddQuota(accountId, purseUser, goldPurseType, totalFee, orderInfo, tradeNo);
             ThrowsException.isFalse(paid, BaseErrorCode.PARAM, insufficientMsg);
+            recordPackagePurchaseSuccess(accountId, purseUser, orderInfo);
             // 余额即时支付无三方回调: 支付单直接置成功, 避免残留「待支付」单
             if (!paymentDomain.alterPayState(tradeNo, null)) {
                 throw new PlatformException(BaseErrorCode.SERVER, "支付单状态更新失败");
             }
             return null;
         }
+        // 三方支付下单预占: 与支付单同事务写入, 支付窗口内同样占用限购
+        packagePurchaseRecordDomain.reserve(buildPurchaseRecordReq(accountId, purseUser, orderInfo));
         return orderPayReq;
+    }
+
+    /**
+     * 免费与余额购买成功后写入购买成功记录
+     *
+     * @param accountId 账号ID
+     * @param purseUser 钱包客户类型
+     * @param orderInfo 订单快照
+     */
+    private void recordPackagePurchaseSuccess(Long accountId, PurseEnum.User purseUser,
+                                              BlockchainPackageOrderInfo orderInfo) {
+        packagePurchaseRecordDomain.recordSuccess(buildPurchaseRecordReq(accountId, purseUser, orderInfo));
+    }
+
+    /**
+     * 组装购买记录请求
+     *
+     * @param accountId 账号ID
+     * @param purseUser 钱包客户类型
+     * @param orderInfo 订单快照
+     * @return 购买记录请求
+     */
+    private PackagePurchaseRecordReq buildPurchaseRecordReq(Long accountId, PurseEnum.User purseUser,
+                                                            BlockchainPackageOrderInfo orderInfo) {
+        PackagePurchaseRecordReq recordReq = new PackagePurchaseRecordReq();
+        recordReq.setPackageId(orderInfo.getPackageId());
+        recordReq.setPackageName(orderInfo.getPackageName());
+        recordReq.setPackageType(PackageEnum.Type.BLOCKCHAIN);
+        recordReq.setAccountId(accountId);
+        recordReq.setAccountType(purseUser);
+        recordReq.setNickname(orderInfo.getBuyerNickname());
+        recordReq.setPurchasePrice(orderInfo.getPurchasePrice());
+        recordReq.setPurchaseNo(orderInfo.getPurchaseNo());
+        return recordReq;
     }
 
     /**
@@ -208,6 +249,9 @@ public class BlockchainPackageServiceImpl implements BlockchainPackageService {
         orderInfo.setGiftQuota(chainPackage.getGiftQuota());
         orderInfo.setBaseValidityHours(chainPackage.getBaseValidityHours());
         orderInfo.setGiftValidityHours(chainPackage.getGiftValidityHours());
+        // 购买单号随订单快照与支付单号下发, 回调按此确认购买记录
+        orderInfo.setPurchaseNo(String.valueOf(SnowflakeGenerator.getSnowflakeId()));
+        orderInfo.setBuyerNickname(SecurityUtils.getUsername());
         return orderInfo;
     }
 
@@ -360,9 +404,10 @@ public class BlockchainPackageServiceImpl implements BlockchainPackageService {
      * @return 三方支付入参
      */
     private OrderPayReq buildOrderPayReq(Long accountId, Money payAmount, String orderInfo, String goodsInfo,
-                                         PaymentEnum.PayType payType) {
+                                         PaymentEnum.PayType payType, String orderNo) {
         OrderPayReq req = new OrderPayReq();
-        req.setOrderNo(String.valueOf(SnowflakeGenerator.getSnowflakeId()));
+        req.setOrderNo(StrUtil.isBlank(orderNo)
+                ? String.valueOf(SnowflakeGenerator.getSnowflakeId()) : orderNo);
         req.setConsumeType(EarningsEnum.ConsumeType.BLOCK_CHAIN_PACKAGE);
         req.setOrderAmount(payAmount);
         req.setPayAmount(payAmount);

@@ -5,6 +5,7 @@ import cn.hutool.core.lang.Opt;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.finance.application.pay.service.CashPayService;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
+import com.newzkl.platform.base.biz.finance.domain.purse.service.PackagePurchaseRecordDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.WithdrawDomain;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
@@ -16,12 +17,14 @@ import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseGood
 import com.newzkl.platform.base.biz.finance.model.purse.req.ServicePackagePurchaseReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.BlockchainPackagePurchaseReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.ChannelPurchaseGoodsSeatReq;
+import com.newzkl.platform.base.biz.finance.model.purse.req.PackagePurchaseRecordQuery;
 import com.newzkl.platform.base.biz.finance.application.purse.service.GoodsSeatService;
 import com.newzkl.platform.base.common.ddd.facade.PayBaseResult;
 import com.newzkl.platform.base.biz.finance.model.purse.res.BatchQueryAccountPurseRes;
 import com.newzkl.platform.base.biz.finance.model.purse.res.TotalSupplierSettleDataRes;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseAlterRecordVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseVO;
+import com.newzkl.platform.base.biz.finance.model.purse.vo.PackagePurchaseRecordVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.WithdrawAmountVO;
 import com.newzkl.platform.base.common.ddd.action.auth.EntitlementFree;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
@@ -52,6 +55,7 @@ public class PurseController {
     private final WithdrawDomain withdrawDomain;
     private final GoodsSeatService goodsSeatService;
     private final CashPayService cashPayService;
+    private final PackagePurchaseRecordDomain packagePurchaseRecordDomain;
 
     /**
      * 查询客户账户
@@ -115,6 +119,28 @@ public class PurseController {
             req.setAccountType(PurseEnum.User.getByRole(SecurityUtils.getIdentity()));
         }
         return PlatformResult.success(accountPurseDomain.queryAccountPurseAlterRecords(req));
+    }
+
+    /**
+     * 查询套餐购买记录
+     *
+     * <p>数据隔离: 非平台端强制只查当前登录账号, 入参 accountId 不生效;
+     * 平台端可按条件跨账号查询; 购买记录属于账号自身财务数据, 不受供应商权益门禁拦截</p>
+     *
+     * @param req 购买记录查询
+     * @return 购买记录分页
+     */
+    @PostMapping("/queryPackagePurchaseRecords")
+    @EntitlementFree
+    public PlatformResult<Page<PackagePurchaseRecordVO>> queryPackagePurchaseRecords(
+            @RequestBody @Valid PackagePurchaseRecordQuery req) {
+        if (SecurityUtils.getClient() != AccountEnum.Client.ADMIN) {
+            req.setAccountId(SecurityUtils.getAccountId());
+        }
+        if (req.getAccountType() == null) {
+            req.setAccountType(PurseEnum.User.getByRole(SecurityUtils.getIdentity()));
+        }
+        return PlatformResult.success(packagePurchaseRecordDomain.queryPage(req));
     }
 
     /**

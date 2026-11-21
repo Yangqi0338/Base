@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.finance.application.purse.service.impl;
 
+import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.account.facade.model.AccountEntitlementActivateRpcReq;
 import com.newzkl.platform.base.biz.account.facade.model.AccountEntitlementRpcVO;
@@ -9,9 +10,11 @@ import com.newzkl.platform.base.biz.finance.domain.adapt.api.AccountEntitlementA
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.VirtualPackageApi;
 import com.newzkl.platform.base.biz.finance.domain.pay.service.PaymentDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
+import com.newzkl.platform.base.biz.finance.domain.purse.service.PackagePurchaseRecordDomain;
 import com.newzkl.platform.base.biz.finance.model.pay.res.ServicePackageOrderInfo;
 import com.newzkl.platform.base.biz.finance.model.pay.res.TradeOrderInfoRes;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordReq;
+import com.newzkl.platform.base.biz.finance.model.purse.req.PackagePurchaseRecordReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.ServicePackagePurchaseReq;
 import com.newzkl.platform.base.biz.market.facade.model.VirtualPackageFacadeVO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
@@ -61,6 +64,7 @@ public class ServicePackagePurchaseServiceImpl implements ServicePackagePurchase
     private final PaymentDomain paymentDomain;
     private final VirtualPackageApi virtualPackageApi;
     private final AccountEntitlementApi accountEntitlementApi;
+    private final PackagePurchaseRecordDomain packagePurchaseRecordDomain;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -78,31 +82,38 @@ public class ServicePackagePurchaseServiceImpl implements ServicePackagePurchase
         validateCurrentLevel(supplierId, servicePackage.getLevelId());
         int validityHours = totalValidityHours(servicePackage);
         Money packagePrice = servicePackage.getPackagePrice();
+        String purchaseNo = String.valueOf(SnowflakeGenerator.getSnowflakeId());
+        String buyerNickname = SecurityUtils.getUsername();
         if (Money.isNull(packagePrice) || !packagePrice.greaterThanZero()) {
             activate(supplierId, servicePackage, validityHours, null);
+            recordPackagePurchaseSuccess(supplierId, servicePackage, purchaseNo, buyerNickname);
             return null;
         }
 
-        OrderPayReq orderPayReq = buildOrderPayReq(supplierId, servicePackage, payType);
+        OrderPayReq orderPayReq = buildOrderPayReq(supplierId, servicePackage, payType, purchaseNo, buyerNickname);
         if (PaymentEnum.PayType.MARKETING == payType) {
             String tradeNo = paymentDomain.saveOrderPayRecord(orderPayReq, null);
             boolean paid = deductMarketing(supplierId, servicePackage, tradeNo);
             ThrowsException.isFalse(paid, BaseErrorCode.PARAM, "营销金余额不足");
             activate(supplierId, servicePackage, validityHours, tradeNo);
+            recordPackagePurchaseSuccess(supplierId, servicePackage, purchaseNo, buyerNickname);
             if (!paymentDomain.alterPayState(tradeNo, null)) {
                 throw new PlatformException(BaseErrorCode.SERVER, "支付单状态更新失败");
             }
             return null;
         }
+        // 三方支付下单预占: 与支付单同事务写入, 支付窗口内同样占用限购
+        packagePurchaseRecordDomain.reserve(buildPurchaseRecordReq(supplierId, servicePackage, purchaseNo,
+                buyerNickname));
         return orderPayReq;
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void activateFromPay(TradeOrderInfoRes tradeOrder) {
+        ServicePackageOrderInfo orderInfo = JSONUtil.toBean(tradeOrder.getOrderInfo(),
+                ServicePackageOrderInfo.class);
         try {
-            ServicePackageOrderInfo orderInfo = JSONUtil.toBean(tradeOrder.getOrderInfo(),
-                    ServicePackageOrderInfo.class);
             if (orderInfo == null || orderInfo.getPackageId() == null) {
                 log.error("服务套餐支付回调缺少套餐定位信息, 需人工处理 tradeNo={} orderInfo={}",
                         tradeOrder.getTradeNo(), tradeOrder.getOrderInfo());
@@ -120,10 +131,16 @@ public class ServicePackagePurchaseServiceImpl implements ServicePackagePurchase
             activateReq.setClient(orderInfo.getClient() == null ? CLIENT : orderInfo.getClient());
             activateReq.setPlanType(orderInfo.getPlanType() == null ? PLAN_TYPE : orderInfo.getPlanType());
             accountEntitlementApi.activate(activateReq);
+            if (StrUtil.isNotBlank(orderInfo.getPurchaseNo())) {
+                packagePurchaseRecordDomain.confirmSuccess(orderInfo.getPurchaseNo());
+            }
         } catch (BusinessException e) {
             // 支付已成功; 权益激活失败(如当前等级已变化)不抛出, 由人工退款或核查处理
             log.error("服务套餐支付回调激活失败, 需人工处理 tradeNo={} orderInfo={}",
                     tradeOrder.getTradeNo(), tradeOrder.getOrderInfo(), e);
+            if (StrUtil.isNotBlank(orderInfo.getPurchaseNo())) {
+                packagePurchaseRecordDomain.close(orderInfo.getPurchaseNo());
+            }
         }
     }
 
@@ -185,6 +202,43 @@ public class ServicePackagePurchaseServiceImpl implements ServicePackagePurchase
         int total = base + (gift == null ? 0 : gift);
         ThrowsException.isTrue(total <= 0, EntitlementErrorCode.ENTITLEMENT_VALIDITY_INVALID);
         return total;
+    }
+
+    /**
+     * 免费与余额购买成功后写入购买成功记录
+     *
+     * @param supplierId    供应商ID
+     * @param servicePackage 套餐快照
+     * @param purchaseNo    购买单号
+     * @param buyerNickname 购买人昵称快照
+     */
+    private void recordPackagePurchaseSuccess(Long supplierId, VirtualPackageFacadeVO servicePackage,
+                                              String purchaseNo, String buyerNickname) {
+        packagePurchaseRecordDomain.recordSuccess(buildPurchaseRecordReq(supplierId, servicePackage, purchaseNo,
+                buyerNickname));
+    }
+
+    /**
+     * 组装购买记录请求
+     *
+     * @param supplierId    供应商ID
+     * @param servicePackage 套餐快照
+     * @param purchaseNo    购买单号
+     * @param buyerNickname 购买人昵称快照
+     * @return 购买记录请求
+     */
+    private PackagePurchaseRecordReq buildPurchaseRecordReq(Long supplierId, VirtualPackageFacadeVO servicePackage,
+                                                            String purchaseNo, String buyerNickname) {
+        PackagePurchaseRecordReq recordReq = new PackagePurchaseRecordReq();
+        recordReq.setPackageId(servicePackage.getId());
+        recordReq.setPackageName(servicePackage.getPackageName());
+        recordReq.setPackageType(PackageEnum.Type.SERVICE);
+        recordReq.setAccountId(supplierId);
+        recordReq.setAccountType(PurseEnum.User.SUPPLIER);
+        recordReq.setNickname(buyerNickname);
+        recordReq.setPurchasePrice(servicePackage.getPackagePrice());
+        recordReq.setPurchaseNo(purchaseNo);
+        return recordReq;
     }
 
     /**
@@ -258,15 +312,17 @@ public class ServicePackagePurchaseServiceImpl implements ServicePackagePurchase
      * @return 支付入参
      */
     private OrderPayReq buildOrderPayReq(Long supplierId, VirtualPackageFacadeVO servicePackage,
-                                         PaymentEnum.PayType payType) {
+                                         PaymentEnum.PayType payType, String purchaseNo, String buyerNickname) {
         ServicePackageOrderInfo orderInfo = new ServicePackageOrderInfo();
         orderInfo.setPackageId(servicePackage.getId());
         orderInfo.setPlanType(PLAN_TYPE);
         orderInfo.setClient(CLIENT);
+        orderInfo.setPurchaseNo(purchaseNo);
+        orderInfo.setBuyerNickname(buyerNickname);
 
         Money price = servicePackage.getPackagePrice();
         OrderPayReq req = new OrderPayReq();
-        req.setOrderNo(String.valueOf(SnowflakeGenerator.getSnowflakeId()));
+        req.setOrderNo(purchaseNo);
         req.setConsumeType(EarningsEnum.ConsumeType.SERVICE_PACKAGE);
         req.setOrderAmount(price);
         req.setPayAmount(price);

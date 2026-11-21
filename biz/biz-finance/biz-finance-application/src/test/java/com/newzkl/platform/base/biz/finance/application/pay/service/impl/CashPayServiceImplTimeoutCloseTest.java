@@ -13,6 +13,7 @@ import com.newzkl.platform.base.biz.finance.domain.adapt.api.OrderApi;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.StoreApi;
 import com.newzkl.platform.base.biz.finance.domain.pay.service.PaymentDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
+import com.newzkl.platform.base.biz.finance.domain.purse.service.PackagePurchaseRecordDomain;
 import com.newzkl.platform.base.biz.finance.model.pay.vo.PaymentVO;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
 import org.junit.jupiter.api.BeforeEach;
@@ -71,6 +72,9 @@ class CashPayServiceImplTimeoutCloseTest {
     private ServicePackagePurchaseService servicePackagePurchaseService;
 
     @Mock
+    private PackagePurchaseRecordDomain packagePurchaseRecordDomain;
+
+    @Mock
     private NotifyApi notifyApi;
 
     @Mock
@@ -91,7 +95,8 @@ class CashPayServiceImplTimeoutCloseTest {
     void setUp() {
         cashPayService = new CashPayServiceImpl(orderPayService, accountPurseService, accountPurseConfigDomain,
                 dictApi, goodsSeatService, blockchainPackageService, computingRechargeService,
-                servicePackagePurchaseService, notifyApi, courseApi, accountApi, storeApi, orderApi);
+                servicePackagePurchaseService, packagePurchaseRecordDomain, notifyApi, courseApi, accountApi,
+                storeApi, orderApi);
     }
 
     @Test
@@ -108,6 +113,8 @@ class CashPayServiceImplTimeoutCloseTest {
         assertEquals(2, closed);
         verify(orderPayService).closePending("T001");
         verify(orderPayService).closePending("T002");
+        verify(packagePurchaseRecordDomain).close("ORD-T001");
+        verify(packagePurchaseRecordDomain).close("ORD-T002");
         // 上界必须是「当前时刻」
         verify(orderPayService).listTimeoutPending(
                 argThat(cancelTimeBefore -> !cancelTimeBefore.isBefore(before) && !cancelTimeBefore.isAfter(after)),
@@ -123,6 +130,7 @@ class CashPayServiceImplTimeoutCloseTest {
 
         assertEquals(0, cashPayService.closeTimeoutPayments());
         verify(orderPayService).closePending("T003");
+        verify(packagePurchaseRecordDomain, never()).close(any());
     }
 
     @Test

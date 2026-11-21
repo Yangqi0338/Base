@@ -4,10 +4,12 @@ import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseC
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.VirtualPackageApi;
 import com.newzkl.platform.base.biz.finance.domain.pay.service.PaymentDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
+import com.newzkl.platform.base.biz.finance.domain.purse.service.PackagePurchaseRecordDomain;
 import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigSupplierVO;
 import com.newzkl.platform.base.biz.finance.model.pay.res.GoodsSeatOrderInfo;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.ChannelPurchaseGoodsSeatReq;
+import com.newzkl.platform.base.biz.finance.model.purse.req.PackagePurchaseRecordReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseGoodsSeatReq;
 import com.newzkl.platform.base.biz.market.facade.model.VirtualPackageFacadeVO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
@@ -83,12 +85,15 @@ class GoodsSeatServiceImplTest {
     @Mock
     private VirtualPackageApi virtualPackageApi;
 
+    @Mock
+    private PackagePurchaseRecordDomain packagePurchaseRecordDomain;
+
     private GoodsSeatServiceImpl goodsSeatService;
 
     @BeforeEach
     void setUp() {
         goodsSeatService = new GoodsSeatServiceImpl(accountPurseDomain,
-                accountPurseConfigDomain, paymentDomain, virtualPackageApi);
+                accountPurseConfigDomain, paymentDomain, virtualPackageApi, packagePurchaseRecordDomain);
     }
 
     /**
@@ -277,6 +282,91 @@ class GoodsSeatServiceImplTest {
     }
 
     /**
+     * 免费套餐: 入账成功即写购买成功记录, 购买单号与额度流水关联键一致
+     */
+    @Test
+    @DisplayName("免费套餐: 写入购买成功记录")
+    void freePackageShouldRecordSuccess() {
+        SupplierPurchaseGoodsSeatReq req = supplierReq(PaymentEnum.PayType.MARKETING, 9L, null);
+        when(virtualPackageApi.getPackage(9L)).thenReturn(seatPackage(9L, Money.ZERO, 3L, 2L,
+                null, null, AccountEnum.Identity.SUPPLIER));
+
+        goodsSeatService.supplierPurchaseGoodsSeat(req);
+
+        PackagePurchaseRecordReq record = captureRecordSuccess();
+        assertEquals(9L, record.getPackageId());
+        assertEquals(PackageEnum.Type.SEAT, record.getPackageType());
+        assertEquals(ACCOUNT_ID, record.getAccountId());
+        assertEquals(PurseEnum.User.SUPPLIER, record.getAccountType());
+        assertEquals(Money.ZERO, record.getPurchasePrice());
+        assertNotNull(record.getPurchaseNo());
+        assertEquals(record.getPurchaseNo(), captureAddRecords()[0].getJoinRecordKey());
+        verify(packagePurchaseRecordDomain, never()).reserve(any());
+    }
+
+    /**
+     * 余额购买: 扣款与入账成功后写购买成功记录
+     */
+    @Test
+    @DisplayName("套餐余额购买: 写入购买成功记录")
+    void balancePackageShouldRecordSuccess() {
+        SupplierPurchaseGoodsSeatReq req = supplierReq(PaymentEnum.PayType.MARKETING, 9L, null);
+        when(virtualPackageApi.getPackage(9L)).thenReturn(seatPackage(9L, Money.of(100L), 2L, 0L,
+                null, null, AccountEnum.Identity.SUPPLIER));
+        when(paymentDomain.saveOrderPayRecord(any(), isNull())).thenReturn("T7");
+        when(paymentDomain.alterPayState("T7", null)).thenReturn(true);
+
+        goodsSeatService.supplierPurchaseGoodsSeat(req);
+
+        PackagePurchaseRecordReq record = captureRecordSuccess();
+        assertEquals(9L, record.getPackageId());
+        assertEquals(Money.of(100L), record.getPurchasePrice());
+        assertNotNull(record.getPurchaseNo());
+        verify(packagePurchaseRecordDomain, never()).reserve(any());
+    }
+
+    /**
+     * 三方支付下单: 写入待支付记录, 购买单号与支付单号一致
+     */
+    @Test
+    @DisplayName("套餐三方支付: 下单预占待支付记录")
+    void thirdPartyPackageShouldReservePending() {
+        SupplierPurchaseGoodsSeatReq req = supplierReq(PaymentEnum.PayType.WX, 9L, null);
+        when(virtualPackageApi.getPackage(9L)).thenReturn(seatPackage(9L, Money.of(100L), 4L, 1L,
+                null, null, AccountEnum.Identity.SUPPLIER));
+
+        OrderPayReq result = goodsSeatService.supplierPurchaseGoodsSeat(req);
+
+        ArgumentCaptor<PackagePurchaseRecordReq> captor = ArgumentCaptor.forClass(PackagePurchaseRecordReq.class);
+        verify(packagePurchaseRecordDomain).reserve(captor.capture());
+        PackagePurchaseRecordReq record = captor.getValue();
+        assertEquals(9L, record.getPackageId());
+        assertEquals(PackageEnum.Type.SEAT, record.getPackageType());
+        assertNotNull(record.getPurchaseNo());
+        assertEquals(result.getOrderNo(), record.getPurchaseNo());
+        GoodsSeatOrderInfo orderInfo = JSONUtil.toBean(result.getOrderInfo(), GoodsSeatOrderInfo.class);
+        assertEquals(record.getPurchaseNo(), orderInfo.getPurchaseNo());
+        verify(packagePurchaseRecordDomain, never()).recordSuccess(any());
+    }
+
+    /**
+     * 自定义数量商品位购买不属于套餐购买
+     */
+    @Test
+    @DisplayName("自定义数量购买: 不写购买记录")
+    void customPurchaseShouldNotRecord() {
+        SupplierPurchaseGoodsSeatReq req = supplierReq(PaymentEnum.PayType.MARKETING, 0L, 2);
+        when(accountPurseConfigDomain.querySupplierConfig()).thenReturn(supplierConfig(100, 1));
+        when(paymentDomain.saveOrderPayRecord(any(), isNull())).thenReturn("T8");
+        when(paymentDomain.alterPayState("T8", null)).thenReturn(true);
+
+        goodsSeatService.supplierPurchaseGoodsSeat(req);
+
+        verify(packagePurchaseRecordDomain, never()).recordSuccess(any());
+        verify(packagePurchaseRecordDomain, never()).reserve(any());
+    }
+
+    /**
      * 赠送额度为 0: 只落基础额度一条流水
      */
     @Test
@@ -407,7 +497,7 @@ class GoodsSeatServiceImplTest {
         SupplierPurchaseGoodsSeatReq req = supplierReq(PaymentEnum.PayType.MARKETING, 9L, null);
         when(virtualPackageApi.getPackage(9L)).thenReturn(seatPackage(9L, Money.of(100L), 1L, 0L,
                 2, PackageEnum.LimitDimension.ACCOUNT_PACKAGE, AccountEnum.Identity.SUPPLIER));
-        when(accountPurseDomain.countPackagePurchases(ACCOUNT_ID, PurseEnum.User.SUPPLIER, List.of(9L)))
+        when(packagePurchaseRecordDomain.countPurchased(ACCOUNT_ID, PurseEnum.User.SUPPLIER, List.of(9L)))
                 .thenReturn(2L);
 
         BusinessException exception = assertThrows(BusinessException.class,
@@ -429,13 +519,13 @@ class GoodsSeatServiceImplTest {
         when(virtualPackageApi.getPackage(9L)).thenReturn(seatPackage(9L, Money.ZERO, 1L, 0L,
                 3, PackageEnum.LimitDimension.ACCOUNT_TYPE, AccountEnum.Identity.SUPPLIER));
         when(virtualPackageApi.listPackageIds(PackageEnum.Type.SEAT)).thenReturn(List.of(9L, 10L));
-        when(accountPurseDomain.countPackagePurchases(ACCOUNT_ID, PurseEnum.User.SUPPLIER, List.of(9L, 10L)))
+        when(packagePurchaseRecordDomain.countPurchased(ACCOUNT_ID, PurseEnum.User.SUPPLIER, List.of(9L, 10L)))
                 .thenReturn(1L);
 
         goodsSeatService.supplierPurchaseGoodsSeat(req);
 
         verify(virtualPackageApi).listPackageIds(PackageEnum.Type.SEAT);
-        verify(accountPurseDomain).countPackagePurchases(ACCOUNT_ID, PurseEnum.User.SUPPLIER, List.of(9L, 10L));
+        verify(packagePurchaseRecordDomain).countPurchased(ACCOUNT_ID, PurseEnum.User.SUPPLIER, List.of(9L, 10L));
         assertEquals(1, captureAddRecords().length);
     }
 
@@ -451,7 +541,7 @@ class GoodsSeatServiceImplTest {
 
         goodsSeatService.supplierPurchaseGoodsSeat(req);
 
-        verify(accountPurseDomain, never()).countPackagePurchases(any(), any(), any());
+        verify(packagePurchaseRecordDomain, never()).countPurchased(any(), any(), any());
     }
 
     /**
@@ -945,6 +1035,17 @@ class GoodsSeatServiceImplTest {
                 .filter(record -> record.getAlterType() == alterType)
                 .findFirst()
                 .orElseThrow();
+    }
+
+    /**
+     * 捕获购买成功记录
+     *
+     * @return 购买记录请求
+     */
+    private PackagePurchaseRecordReq captureRecordSuccess() {
+        ArgumentCaptor<PackagePurchaseRecordReq> captor = ArgumentCaptor.forClass(PackagePurchaseRecordReq.class);
+        verify(packagePurchaseRecordDomain).recordSuccess(captor.capture());
+        return captor.getValue();
     }
 
     /**
