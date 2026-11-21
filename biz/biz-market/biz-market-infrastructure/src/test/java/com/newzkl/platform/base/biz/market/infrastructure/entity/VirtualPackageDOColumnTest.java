@@ -18,23 +18,22 @@ import java.lang.reflect.Field;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * 通用套餐表字段映射测试
  *
- * <p>赠送有效期沿用存量列, 权益说明按 JSON 存储, 单值有效期不再保留</p>
+ * <p>基础与赠送有效期分别落列, 权益说明按 JSON 存储, 单值有效期不再保留</p>
  */
 @DisplayName("VirtualPackageDO 字段映射")
 class VirtualPackageDOColumnTest {
 
     @Test
-    @DisplayName("赠送有效期沿用 validity_hours 列")
-    void shouldMapGiftValidityToLegacyColumn() throws NoSuchFieldException {
+    @DisplayName("赠送有效期使用独立列, 不再复用存量 validity_hours")
+    void shouldPersistGiftValidityToOwnColumn() throws NoSuchFieldException {
         Field field = VirtualPackageDO.class.getDeclaredField("giftValidityHours");
-        OldColumnName annotation = field.getAnnotation(OldColumnName.class);
-        assertNotNull(annotation, "giftValidityHours 缺少 @OldColumnName");
-        assertEquals("validity_hours", annotation.value());
+        assertNull(field.getAnnotation(OldColumnName.class), "giftValidityHours 不应再绑定旧列");
     }
 
     @Test

@@ -32,4 +32,16 @@ public class ServicePackageOrderInfo implements Serializable {
      * 端
      */
     private AccountEnum.Client client;
+
+    /**
+     * 购买单号
+     * @ext 与支付单 orderNo 一致, 回调按此确认购买记录
+     */
+    private String purchaseNo;
+
+    /**
+     * 购买人昵称快照
+     * @ext 下单时从登录上下文获取, 允许为空
+     */
+    private String buyerNickname;
 }

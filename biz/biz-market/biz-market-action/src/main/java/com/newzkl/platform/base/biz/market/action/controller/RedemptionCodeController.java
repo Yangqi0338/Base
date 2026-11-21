@@ -12,6 +12,7 @@ import com.newzkl.platform.base.biz.market.model.vo.market.RedemptionCodeExportR
 import com.newzkl.platform.base.biz.market.model.vo.market.RedemptionCodeRedeemRes;
 import com.newzkl.platform.base.biz.market.model.vo.market.RedemptionCodeRes;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
+import com.newzkl.platform.base.common.ddd.action.auth.EntitlementFree;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
@@ -139,6 +140,7 @@ public class RedemptionCodeController {
      * @return 核销结果
      */
     @PostMapping("/redeem")
+    @EntitlementFree
     @FuncPermission(value = "核销兑换码", client = {AccountEnum.Client.SUPPLIER, AccountEnum.Client.CHANNEL,
             AccountEnum.Client.MMT_CHANNEL})
     public PlatformResult<RedemptionCodeRedeemRes> redeem(@Validated @RequestBody RedemptionCodeRedeemReq req) {

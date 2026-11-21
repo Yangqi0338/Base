@@ -1,12 +1,15 @@
 package com.newzkl.platform.base.biz.finance.application.purse.service.impl;
 
+import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.finance.application.purse.service.ComputingRechargeService;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.VirtualPackageApi;
 import com.newzkl.platform.base.biz.finance.domain.pay.service.PaymentDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
+import com.newzkl.platform.base.biz.finance.domain.purse.service.PackagePurchaseRecordDomain;
 import com.newzkl.platform.base.biz.finance.model.pay.res.ComputingPackageOrderInfo;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordReq;
+import com.newzkl.platform.base.biz.finance.model.purse.req.PackagePurchaseRecordReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseComputingPackageReq;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.TermAmountVO;
 import com.newzkl.platform.base.biz.market.facade.model.VirtualPackageFacadeVO;
@@ -48,6 +51,7 @@ public class ComputingRechargeServiceImpl implements ComputingRechargeService {
     private final AccountPurseDomain accountPurseDomain;
     private final PaymentDomain paymentDomain;
     private final VirtualPackageApi virtualPackageApi;
+    private final PackagePurchaseRecordDomain packagePurchaseRecordDomain;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -64,9 +68,10 @@ public class ComputingRechargeServiceImpl implements ComputingRechargeService {
         ComputingPackageOrderInfo orderInfo = buildOrderInfo(computingPackage);
         Money packagePrice = computingPackage.getPackagePrice();
         if (Money.isNull(packagePrice) || !packagePrice.greaterThanZero()) {
-            // 免费套餐无支付单, 用购买请求号作为限购计数键
+            // 免费套餐无支付单, 用购买单号作为额度流水与限购计数键
             addComputingPackageQuota(supplierId, AccountEnum.Identity.SUPPLIER, orderInfo,
-                    String.valueOf(SnowflakeGenerator.getSnowflakeId()), payType);
+                    orderInfo.getPurchaseNo(), payType);
+            recordPackagePurchaseSuccess(supplierId, orderInfo);
             return null;
         }
 
@@ -75,11 +80,14 @@ public class ComputingRechargeServiceImpl implements ComputingRechargeService {
             String tradeNo = paymentDomain.saveOrderPayRecord(orderPayReq, null);
             boolean paid = deductMarketingAndAddComputing(supplierId, packagePrice, orderInfo, tradeNo);
             ThrowsException.isFalse(paid, BaseErrorCode.PARAM, "营销金余额不足");
+            recordPackagePurchaseSuccess(supplierId, orderInfo);
             if (!paymentDomain.alterPayState(tradeNo, null)) {
                 throw new PlatformException(BaseErrorCode.SERVER, "支付单状态更新失败");
             }
             return null;
         }
+        // 三方支付下单预占: 与支付单同事务写入, 支付窗口内同样占用限购
+        packagePurchaseRecordDomain.reserve(buildPurchaseRecordReq(supplierId, orderInfo));
         return orderPayReq;
     }
 
@@ -175,7 +183,7 @@ public class ComputingRechargeServiceImpl implements ComputingRechargeService {
         List<Long> packageIds = PackageEnum.LimitDimension.ACCOUNT_TYPE == computingPackage.getLimitDimension()
                 ? virtualPackageApi.listPackageIds(computingPackage.getPackageType())
                 : List.of(computingPackage.getId());
-        long purchasedCount = accountPurseDomain.countPackagePurchases(supplierId, PurseEnum.User.SUPPLIER,
+        long purchasedCount = packagePurchaseRecordDomain.countPurchased(supplierId, PurseEnum.User.SUPPLIER,
                 packageIds);
         ThrowsException.isTrue(purchasedCount >= purchaseLimit,
                 PackageErrorCode.PACKAGE_PURCHASE_LIMIT_EXCEEDED);
@@ -196,7 +204,40 @@ public class ComputingRechargeServiceImpl implements ComputingRechargeService {
         orderInfo.setGiftQuota(computingPackage.getGiftQuota());
         orderInfo.setBaseValidityHours(computingPackage.getBaseValidityHours());
         orderInfo.setGiftValidityHours(computingPackage.getGiftValidityHours());
+        // 购买单号随订单快照与支付单号下发, 回调按此确认购买记录
+        orderInfo.setPurchaseNo(String.valueOf(SnowflakeGenerator.getSnowflakeId()));
+        orderInfo.setBuyerNickname(SecurityUtils.getUsername());
         return orderInfo;
+    }
+
+    /**
+     * 免费与余额购买成功后写入购买成功记录
+     *
+     * @param accountId 账号ID
+     * @param orderInfo 订单快照
+     */
+    private void recordPackagePurchaseSuccess(Long accountId, ComputingPackageOrderInfo orderInfo) {
+        packagePurchaseRecordDomain.recordSuccess(buildPurchaseRecordReq(accountId, orderInfo));
+    }
+
+    /**
+     * 组装购买记录请求
+     *
+     * @param accountId 账号ID
+     * @param orderInfo 订单快照
+     * @return 购买记录请求
+     */
+    private PackagePurchaseRecordReq buildPurchaseRecordReq(Long accountId, ComputingPackageOrderInfo orderInfo) {
+        PackagePurchaseRecordReq recordReq = new PackagePurchaseRecordReq();
+        recordReq.setPackageId(orderInfo.getPackageId());
+        recordReq.setPackageName(orderInfo.getPackageName());
+        recordReq.setPackageType(PackageEnum.Type.COMPUTING);
+        recordReq.setAccountId(accountId);
+        recordReq.setAccountType(PurseEnum.User.SUPPLIER);
+        recordReq.setNickname(orderInfo.getBuyerNickname());
+        recordReq.setPurchasePrice(orderInfo.getPurchasePrice());
+        recordReq.setPurchaseNo(orderInfo.getPurchaseNo());
+        return recordReq;
     }
 
     /**
@@ -212,7 +253,8 @@ public class ComputingRechargeServiceImpl implements ComputingRechargeService {
                                          ComputingPackageOrderInfo orderInfo, PaymentEnum.PayType payType) {
         Money packagePrice = computingPackage.getPackagePrice();
         OrderPayReq req = new OrderPayReq();
-        req.setOrderNo(String.valueOf(SnowflakeGenerator.getSnowflakeId()));
+        req.setOrderNo(StrUtil.isBlank(orderInfo.getPurchaseNo())
+                ? String.valueOf(SnowflakeGenerator.getSnowflakeId()) : orderInfo.getPurchaseNo());
         req.setConsumeType(EarningsEnum.ConsumeType.COMPUTING_PACKAGE);
         req.setOrderAmount(packagePrice);
         req.setPayAmount(packagePrice);

@@ -3,16 +3,19 @@ package com.newzkl.platform.base.biz.finance.application.purse.service.impl;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.util.NumberUtil;
+import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.finance.application.purse.service.GoodsSeatService;
 import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseConfigDomain;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.VirtualPackageApi;
 import com.newzkl.platform.base.biz.finance.domain.pay.service.PaymentDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
+import com.newzkl.platform.base.biz.finance.domain.purse.service.PackagePurchaseRecordDomain;
 import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigSupplierVO;
 import com.newzkl.platform.base.biz.finance.model.pay.res.GoodsSeatOrderInfo;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.ChannelPurchaseGoodsSeatReq;
+import com.newzkl.platform.base.biz.finance.model.purse.req.PackagePurchaseRecordReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseGoodsSeatReq;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.TermAmountVO;
 import com.newzkl.platform.base.biz.market.facade.model.VirtualPackageFacadeVO;
@@ -64,6 +67,7 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
     private final AccountPurseConfigDomain accountPurseConfigDomain;
     private final PaymentDomain paymentDomain;
     private final VirtualPackageApi virtualPackageApi;
+    private final PackagePurchaseRecordDomain packagePurchaseRecordDomain;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -269,7 +273,7 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
         List<Long> packageIds = PackageEnum.LimitDimension.ACCOUNT_TYPE == seatPackage.getLimitDimension()
                 ? virtualPackageApi.listPackageIds(seatPackage.getPackageType())
                 : List.of(seatPackage.getId());
-        long purchasedCount = accountPurseDomain.countPackagePurchases(accountId, purseUser, packageIds);
+        long purchasedCount = packagePurchaseRecordDomain.countPurchased(accountId, purseUser, packageIds);
         ThrowsException.isTrue(purchasedCount >= purchaseLimit, PackageErrorCode.PACKAGE_PURCHASE_LIMIT_EXCEEDED);
     }
 
@@ -302,17 +306,17 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
             // 仅免费套餐允许跳过支付; 自定义数量购买仍须实付大于 0
             ThrowsException.isTrue(orderInfo.getPackageId() == null || orderInfo.getPackageId() == 0L,
                     BaseErrorCode.PARAM, "实付金额不大于0");
-            // 免费套餐无支付单, 用购买请求号作为限购计数键
+            // 免费套餐无支付单, 用购买单号作为额度流水与限购计数键
             addPackageQuota(accountId, purseUser, orderInfo.getPackageId(), orderInfo.getSeatPackageName(),
                     orderInfo.getBaseQuota(), orderInfo.getGiftQuota(), orderInfo.getBaseValidityHours(),
-                    orderInfo.getGiftValidityHours(), orderInfo.getValidityHours(),
-                    String.valueOf(SnowflakeGenerator.getSnowflakeId()));
+                    orderInfo.getGiftValidityHours(), orderInfo.getValidityHours(), orderInfo.getPurchaseNo());
+            recordPackagePurchaseSuccess(accountId, purseUser, orderInfo);
             return null;
         }
 
         // 席位购买无优惠: 订单金额即实付金额
         OrderPayReq orderPayReq = buildOrderPayReq(accountId, totalFee, totalFee, JSONUtil.toJsonStr(orderInfo),
-                goodsInfo, payType, EarningsEnum.ConsumeType.GOODS_SEAT);
+                goodsInfo, payType, EarningsEnum.ConsumeType.GOODS_SEAT, orderInfo.getPurchaseNo());
         if (balancePayType == payType) {
             // 余额即时结算: 先落支付单拿 tradeNo 作关联键, 再扣余额 + 加额度
             String tradeNo = paymentDomain.saveOrderPayRecord(orderPayReq, null);
@@ -321,13 +325,65 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
                     : deductGoldAndAddSeat(accountId, purseUser, goldPurseType, totalFee,
                             orderInfo.getPurchaseNum(), tradeNo);
             ThrowsException.isFalse(paid, BaseErrorCode.PARAM, insufficientMsg);
+            recordPackagePurchaseSuccess(accountId, purseUser, orderInfo);
             // 余额即时支付无三方回调: 支付单直接置成功, 避免残留「待支付」单
             if (!paymentDomain.alterPayState(tradeNo, null)) {
                 throw new PlatformException(BaseErrorCode.SERVER, "支付单状态更新失败");
             }
             return null;
         }
+        // 三方支付下单预占: 与支付单同事务写入, 支付窗口内同样占用限购
+        if (isPackagePurchase(orderInfo)) {
+            packagePurchaseRecordDomain.reserve(buildPurchaseRecordReq(accountId, purseUser, orderInfo));
+        }
         return orderPayReq;
+    }
+
+    /**
+     * 判断是否套餐购买
+     *
+     * @param orderInfo 订单快照
+     * @return 套餐购买返回 true
+     */
+    private boolean isPackagePurchase(GoodsSeatOrderInfo orderInfo) {
+        return orderInfo.getPackageId() != null && orderInfo.getPackageId() != 0L;
+    }
+
+    /**
+     * 免费与余额购买成功后写入购买成功记录
+     *
+     * @param accountId 账号ID
+     * @param purseUser 钱包客户类型
+     * @param orderInfo 订单快照
+     */
+    private void recordPackagePurchaseSuccess(Long accountId, PurseEnum.User purseUser,
+                                              GoodsSeatOrderInfo orderInfo) {
+        if (!isPackagePurchase(orderInfo)) {
+            return;
+        }
+        packagePurchaseRecordDomain.recordSuccess(buildPurchaseRecordReq(accountId, purseUser, orderInfo));
+    }
+
+    /**
+     * 组装购买记录请求
+     *
+     * @param accountId 账号ID
+     * @param purseUser 钱包客户类型
+     * @param orderInfo 订单快照
+     * @return 购买记录请求
+     */
+    private PackagePurchaseRecordReq buildPurchaseRecordReq(Long accountId, PurseEnum.User purseUser,
+                                                            GoodsSeatOrderInfo orderInfo) {
+        PackagePurchaseRecordReq recordReq = new PackagePurchaseRecordReq();
+        recordReq.setPackageId(orderInfo.getPackageId());
+        recordReq.setPackageName(orderInfo.getSeatPackageName());
+        recordReq.setPackageType(PackageEnum.Type.SEAT);
+        recordReq.setAccountId(accountId);
+        recordReq.setAccountType(purseUser);
+        recordReq.setNickname(orderInfo.getBuyerNickname());
+        recordReq.setPurchasePrice(orderInfo.getPurchasePrice());
+        recordReq.setPurchaseNo(orderInfo.getPurchaseNo());
+        return recordReq;
     }
 
     /**
@@ -350,6 +406,9 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
         orderInfo.setGiftQuota(giftQuota);
         orderInfo.setBaseValidityHours(seatPackage.getBaseValidityHours());
         orderInfo.setGiftValidityHours(seatPackage.getGiftValidityHours());
+        // 购买单号随订单快照与支付单号下发, 回调按此确认购买记录
+        orderInfo.setPurchaseNo(String.valueOf(SnowflakeGenerator.getSnowflakeId()));
+        orderInfo.setBuyerNickname(SecurityUtils.getUsername());
         return orderInfo;
     }
 
@@ -508,9 +567,11 @@ public class GoodsSeatServiceImpl implements GoodsSeatService {
      */
     private OrderPayReq buildOrderPayReq(Long accountId, Money payAmount, Money goodsAmount,
                                          String orderInfo, String goodsInfo,
-                                         PaymentEnum.PayType payType, EarningsEnum.ConsumeType consumeType) {
+                                         PaymentEnum.PayType payType, EarningsEnum.ConsumeType consumeType,
+                                         String orderNo) {
         OrderPayReq req = new OrderPayReq();
-        req.setOrderNo(String.valueOf(SnowflakeGenerator.getSnowflakeId()));
+        req.setOrderNo(StrUtil.isBlank(orderNo)
+                ? String.valueOf(SnowflakeGenerator.getSnowflakeId()) : orderNo);
         req.setConsumeType(consumeType);
         req.setOrderAmount(goodsAmount);
         req.setPayAmount(payAmount);

@@ -1,11 +1,13 @@
 package com.newzkl.platform.base.biz.account.application.provider;
 
+import com.newzkl.platform.base.biz.account.application.service.AccountEntitlementService;
 import com.newzkl.platform.base.biz.account.domain.service.AccountEntitlementDomain;
 import com.newzkl.platform.base.biz.account.facade.model.AccountEntitlementActivateRpcReq;
 import com.newzkl.platform.base.biz.account.facade.model.AccountEntitlementListRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.AccountEntitlementRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.AccountEntitlementRpcVO;
 import com.newzkl.platform.base.biz.account.model.entitlement.req.EntitlementActivateReq;
+import com.newzkl.platform.base.biz.account.model.entitlement.res.EntitlementRes;
 import com.newzkl.platform.base.biz.account.model.entitlement.vo.EntitlementVO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.EntitlementEnum;
@@ -39,6 +41,9 @@ class AccountEntitlementFacadeProviderTest {
     @Mock
     private AccountEntitlementDomain entitlementDomain;
 
+    @Mock
+    private AccountEntitlementService accountEntitlementService;
+
     @InjectMocks
     private AccountEntitlementFacadeProvider provider;
 
@@ -69,6 +74,31 @@ class AccountEntitlementFacadeProviderTest {
         query.setPlanType(PrivilegeEnum.PlanType.ENTERPRISE_SERVICE);
 
         assertNull(provider.current(query));
+    }
+
+    @Test
+    @DisplayName("当前权益展示信息带等级与套餐名称")
+    void shouldReturnCurrentDetailWithNames() {
+        EntitlementRes entitlement = new EntitlementRes();
+        entitlement.setId(1L);
+        entitlement.setLevelId(1L);
+        entitlement.setLevelName("企业服务一级");
+        entitlement.setLevelValue(1);
+        entitlement.setPackageId(1L);
+        entitlement.setPackageName("企业服务年包");
+        entitlement.setState(EntitlementEnum.State.ACTIVE);
+        when(accountEntitlementService.current(100L, AccountEnum.Client.SUPPLIER,
+                PrivilegeEnum.PlanType.ENTERPRISE_SERVICE)).thenReturn(entitlement);
+        AccountEntitlementRpcQuery query = new AccountEntitlementRpcQuery();
+        query.setAccountId(100L);
+        query.setClient(AccountEnum.Client.SUPPLIER);
+        query.setPlanType(PrivilegeEnum.PlanType.ENTERPRISE_SERVICE);
+
+        AccountEntitlementRpcVO vo = provider.currentDetail(query);
+
+        assertEquals(1, vo.getLevelValue());
+        assertEquals("企业服务一级", vo.getLevelName());
+        assertEquals("企业服务年包", vo.getPackageName());
     }
 
     @Test

@@ -120,16 +120,6 @@ public interface AccountPurseRepository {
     Page<AccountPurseAlterRecordVO> queryChannelRollOutRecords(AccountPurseAlterRecordQuery req);
 
     /**
-     * 按购买请求号去重统计套餐购买次数
-     *
-     * @param accountId   账号ID
-     * @param accountType 客户类型
-     * @param packageIds  套餐ID集合
-     * @return 已购次数
-     */
-    long countPackagePurchases(Long accountId, PurseEnum.User accountType, List<Long> packageIds);
-
-    /**
      * 查询供应商累计结算数据
      *
      * @return

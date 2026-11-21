@@ -13,6 +13,7 @@ import com.newzkl.platform.base.biz.finance.domain.adapt.api.*;
 import com.newzkl.platform.base.biz.finance.domain.hf.HuiFuMethod;
 import com.newzkl.platform.base.biz.finance.domain.pay.service.PaymentDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
+import com.newzkl.platform.base.biz.finance.domain.purse.service.PackagePurchaseRecordDomain;
 import com.newzkl.platform.base.biz.finance.model.pay.req.huifu.HuiFuPayReq;
 import com.newzkl.platform.base.biz.finance.model.pay.res.*;
 import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuPayRes;
@@ -83,6 +84,7 @@ public class CashPayServiceImpl implements CashPayService {
     private final BlockchainPackageService blockchainPackageService;
     private final ComputingRechargeService computingRechargeService;
     private final ServicePackagePurchaseService servicePackagePurchaseService;
+    private final PackagePurchaseRecordDomain packagePurchaseRecordDomain;
     private final NotifyApi notifyApi;
     private final CourseApi courseApi;
     private final AccountApi accountApi;
@@ -149,6 +151,7 @@ public class CashPayServiceImpl implements CashPayService {
                     if (computingPackage != null) {
                         computingRechargeService.addComputingPackageQuota(tradeOrder.getAccountId(),
                                 tradeOrder.getIdentity(), computingPackage, tradeNo, tradeOrder.getPayType());
+                        confirmPurchase(computingPackage.getPurchaseNo());
                     }
                     break;
                 case SERVICE_PACKAGE:
@@ -171,6 +174,7 @@ public class CashPayServiceImpl implements CashPayService {
                     }
                     blockchainPackageService.addBlockchainPackageQuota(accountId, tradeOrder.getIdentity(),
                             chainInfo, tradeOrder.getTradeNo());
+                    confirmPurchase(chainInfo.getPurchaseNo());
                     break;
                 case DIVIDEND_BONUS:
                     break;
@@ -184,6 +188,7 @@ public class CashPayServiceImpl implements CashPayService {
                         // 套餐购买按订单快照入账, 不依赖套餐目录; 已付款不再校验限购
                         goodsSeatService.addSeatPackageQuota(accountId, tradeOrder.getIdentity(), seatInfo,
                                 tradeOrder.getTradeNo());
+                        confirmPurchase(seatInfo.getPurchaseNo());
                     } else if (seatInfo.getPurchaseNum() != null && seatInfo.getPurchaseNum() > 0) {
                         // 自定义数量购买: 只加额度, 不扣采购金
                         goodsSeatService.channelPurchaseGoodsSeat(accountId, seatInfo.getPurchaseNum(),
@@ -359,6 +364,8 @@ public class CashPayServiceImpl implements CashPayService {
 
         ThrowsException.isFalse(orderPayService.closePending(tradeNo),
                 FinanceErrorCode.STATE_ERROR.getCode(), "支付单状态已变更, 关闭失败");
+        // 套餐支付关闭释放限购预占; 非套餐单无对应记录, 更新 0 行
+        packagePurchaseRecordDomain.close(payment.getOrderNo());
         log.info("支付单主动关闭: tradeNo={}, orderNo={}", tradeNo, payment.getOrderNo());
     }
 
@@ -403,6 +410,8 @@ public class CashPayServiceImpl implements CashPayService {
             try {
                 if (orderPayService.closePending(tradeNo)) {
                     closed++;
+                    // 套餐支付超时关闭同样释放限购预占
+                    packagePurchaseRecordDomain.close(payment.getOrderNo());
                     log.info("支付单超时关闭: tradeNo={}, orderNo={}", tradeNo, payment.getOrderNo());
                 }
             } catch (Exception e) {
@@ -410,6 +419,20 @@ public class CashPayServiceImpl implements CashPayService {
             }
         }
         return closed;
+    }
+
+    /**
+     * 按购买单号确认购买记录
+     *
+     * <p>历史支付快照没有购买单号时跳过, 不做无依据的更新</p>
+     *
+     * @param purchaseNo 购买单号
+     */
+    private void confirmPurchase(String purchaseNo) {
+        if (StrUtil.isBlank(purchaseNo)) {
+            return;
+        }
+        packagePurchaseRecordDomain.confirmSuccess(purchaseNo);
     }
 
     /**
@@ -465,6 +488,7 @@ public class CashPayServiceImpl implements CashPayService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     @DistributedLock(key = "'goodsSeat:purchase:' + #req.channelId")
     public PayBaseResult channelPurchaseGoodsSeat(ChannelPurchaseGoodsSeatReq req) {
         OrderPayReq orderPayReq = goodsSeatService.channelPurchaseGoodsSeat(req);

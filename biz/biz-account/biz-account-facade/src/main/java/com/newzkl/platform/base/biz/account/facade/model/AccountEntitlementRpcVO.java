@@ -44,9 +44,24 @@ public class AccountEntitlementRpcVO implements Serializable {
     private Long levelId;
 
     /**
+     * 等级名称
+     */
+    private String levelName;
+
+    /**
+     * 等级值
+     */
+    private Integer levelValue;
+
+    /**
      * 套餐ID
      */
     private Long packageId;
+
+    /**
+     * 套餐名称
+     */
+    private String packageName;
 
     /**
      * 开始时间

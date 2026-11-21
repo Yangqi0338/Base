@@ -4,8 +4,10 @@ import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.VirtualPackageApi;
 import com.newzkl.platform.base.biz.finance.domain.pay.service.PaymentDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
+import com.newzkl.platform.base.biz.finance.domain.purse.service.PackagePurchaseRecordDomain;
 import com.newzkl.platform.base.biz.finance.model.pay.res.ComputingPackageOrderInfo;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordReq;
+import com.newzkl.platform.base.biz.finance.model.purse.req.PackagePurchaseRecordReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseComputingPackageReq;
 import com.newzkl.platform.base.biz.market.facade.model.VirtualPackageFacadeVO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
@@ -57,12 +59,15 @@ class ComputingPackagePurchaseServiceTest {
     @Mock
     private VirtualPackageApi virtualPackageApi;
 
+    @Mock
+    private PackagePurchaseRecordDomain packagePurchaseRecordDomain;
+
     private ComputingRechargeServiceImpl computingRechargeService;
 
     @BeforeEach
     void setUp() {
         computingRechargeService = new ComputingRechargeServiceImpl(accountPurseDomain, paymentDomain,
-                virtualPackageApi);
+                virtualPackageApi, packagePurchaseRecordDomain);
     }
 
     @Test
@@ -200,11 +205,66 @@ class ComputingPackagePurchaseServiceTest {
     }
 
     @Test
+    @DisplayName("免费套餐: 写入购买成功记录")
+    void freePackageShouldRecordSuccess() {
+        when(virtualPackageApi.getPackage(9L)).thenReturn(computingPackage(Money.ZERO, 5L, 0L,
+                null, null, null));
+
+        computingRechargeService.purchaseComputingPackage(purchaseReq(PaymentEnum.PayType.MARKETING));
+
+        PackagePurchaseRecordReq record = captureRecordSuccess();
+        assertEquals(9L, record.getPackageId());
+        assertEquals(PackageEnum.Type.COMPUTING, record.getPackageType());
+        assertEquals(SUPPLIER_ID, record.getAccountId());
+        assertEquals(PurseEnum.User.SUPPLIER, record.getAccountType());
+        assertEquals(Money.ZERO, record.getPurchasePrice());
+        assertNotNull(record.getPurchaseNo());
+        assertEquals(record.getPurchaseNo(), captureAdd()[0].getJoinRecordKey());
+        verify(packagePurchaseRecordDomain, never()).reserve(any());
+    }
+
+    @Test
+    @DisplayName("营销金购买: 写入购买成功记录")
+    void marketingPackageShouldRecordSuccess() {
+        when(virtualPackageApi.getPackage(9L)).thenReturn(computingPackage(Money.of(100L), 1000L, 0L,
+                null, null, null));
+        when(paymentDomain.saveOrderPayRecord(any(), isNull())).thenReturn("T1");
+        when(paymentDomain.alterPayState("T1", null)).thenReturn(true);
+
+        computingRechargeService.purchaseComputingPackage(purchaseReq(PaymentEnum.PayType.MARKETING));
+
+        PackagePurchaseRecordReq record = captureRecordSuccess();
+        assertEquals(Money.of(100L), record.getPurchasePrice());
+        assertNotNull(record.getPurchaseNo());
+        verify(packagePurchaseRecordDomain, never()).reserve(any());
+    }
+
+    @Test
+    @DisplayName("三方支付: 下单预占待支付记录")
+    void thirdPartyPayShouldReservePending() {
+        when(virtualPackageApi.getPackage(9L)).thenReturn(computingPackage(Money.of(100L), 1000L, 0L,
+                null, null, null));
+
+        OrderPayReq result = computingRechargeService.purchaseComputingPackage(purchaseReq(PaymentEnum.PayType.WX));
+
+        ArgumentCaptor<PackagePurchaseRecordReq> captor = ArgumentCaptor.forClass(PackagePurchaseRecordReq.class);
+        verify(packagePurchaseRecordDomain).reserve(captor.capture());
+        PackagePurchaseRecordReq record = captor.getValue();
+        assertEquals(9L, record.getPackageId());
+        assertEquals(PackageEnum.Type.COMPUTING, record.getPackageType());
+        assertEquals(result.getOrderNo(), record.getPurchaseNo());
+        ComputingPackageOrderInfo orderInfo = JSONUtil.toBean(result.getOrderInfo(),
+                ComputingPackageOrderInfo.class);
+        assertEquals(record.getPurchaseNo(), orderInfo.getPurchaseNo());
+        verify(packagePurchaseRecordDomain, never()).recordSuccess(any());
+    }
+
+    @Test
     @DisplayName("达到限购: 拒绝下单")
     void limitReachedShouldReject() {
         when(virtualPackageApi.getPackage(9L)).thenReturn(computingPackage(Money.of(100L), 1000L, 0L,
                 null, null, 1));
-        when(accountPurseDomain.countPackagePurchases(SUPPLIER_ID, PurseEnum.User.SUPPLIER, List.of(9L)))
+        when(packagePurchaseRecordDomain.countPurchased(SUPPLIER_ID, PurseEnum.User.SUPPLIER, List.of(9L)))
                 .thenReturn(1L);
 
         BusinessException exception = assertThrows(BusinessException.class,
@@ -285,6 +345,12 @@ class ComputingPackagePurchaseServiceTest {
         computingPackage.setState(CommonEnum.YesOrNo.YES);
         computingPackage.setSaleScope(List.of(AccountEnum.Identity.SUPPLIER));
         return computingPackage;
+    }
+
+    private PackagePurchaseRecordReq captureRecordSuccess() {
+        ArgumentCaptor<PackagePurchaseRecordReq> captor = ArgumentCaptor.forClass(PackagePurchaseRecordReq.class);
+        verify(packagePurchaseRecordDomain).recordSuccess(captor.capture());
+        return captor.getValue();
     }
 
     private OrderPayReq capturePayReq() {

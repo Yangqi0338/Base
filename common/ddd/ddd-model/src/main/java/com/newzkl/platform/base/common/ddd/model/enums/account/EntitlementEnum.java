@@ -32,4 +32,39 @@ public class EntitlementEnum {
         private final Integer code;
         private final String value;
     }
+
+    /**
+     * 服务套餐状态
+     */
+    @Getter
+    @AllArgsConstructor
+    public enum ServicePackageState implements IEnum<String> {
+        /** 未开通 */
+        NONE("NONE", "未开通"),
+        /** 已开通 */
+        ACTIVE("ACTIVE", "已开通"),
+        ;
+
+        @EnumValue
+        @JsonValue
+        private final String code;
+        private final String value;
+    }
+
+    /**
+     * 权益门禁运行模式
+     */
+    @Getter
+    @AllArgsConstructor
+    public enum GateMode {
+        /** 强制执行 */
+        ENFORCE("强制执行"),
+        /** 只记录不拦截 */
+        LOG("只记录不拦截"),
+        /** 关闭 */
+        OFF("关闭"),
+        ;
+
+        private final String value;
+    }
 }
