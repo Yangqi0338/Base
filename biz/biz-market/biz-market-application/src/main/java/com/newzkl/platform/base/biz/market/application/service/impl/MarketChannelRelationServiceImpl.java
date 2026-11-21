@@ -6,17 +6,22 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.application.service.MarketChannelRelationService;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.ChannelApi;
+import com.newzkl.platform.base.biz.market.domain.adapt.api.FinanceApi;
 import com.newzkl.platform.base.biz.market.domain.market.MarketDomain;
 import com.newzkl.platform.base.biz.market.model.dto.market.ChannelDTO;
+import com.newzkl.platform.base.biz.market.model.dto.market.MarketChannelRelationDTO;
 import com.newzkl.platform.base.biz.market.model.query.market.MarketChannelRelationQuery;
+import com.newzkl.platform.base.biz.market.model.req.market.ClientBindMarketReq;
 import com.newzkl.platform.base.biz.market.model.req.market.MarketUserReq;
 import com.newzkl.platform.base.biz.market.model.vo.market.MarketChannelRelationVO;
 import com.newzkl.platform.base.biz.market.model.vo.market.MarketUserVO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collections;
 import java.util.List;
@@ -35,6 +40,7 @@ public class MarketChannelRelationServiceImpl implements MarketChannelRelationSe
 
     private final ChannelApi channelApi;
     private final MarketDomain marketDomain;
+    private final FinanceApi financeApi;
 
     @Override
     public Page<MarketChannelRelationVO> queryMarketChannelPage(MarketChannelRelationQuery query) {
@@ -46,6 +52,21 @@ public class MarketChannelRelationServiceImpl implements MarketChannelRelationSe
         Map<Long, MarketUserVO> bindMap = this.marketBindMap(query, channelPage.getRecords());
         // 3. 组合: 分页骨架沿用渠道商分页, 逐行补绑定信息
         return TransferUtils.transferPage(channelPage, channel -> this.toRelationVO(channel, bindMap.get(channel.getId())));
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void bindSupplierMarkets(Long channelId, Long supplierId) {
+        List<MarketChannelRelationDTO> supplierMarkets = marketDomain.querySupplierMarkets(supplierId);
+        if (CollUtil.isNotEmpty(supplierMarkets)) {
+            for (MarketChannelRelationDTO supplierMarket : supplierMarkets) {
+                ClientBindMarketReq req = new ClientBindMarketReq();
+                req.setMarketId(supplierMarket.getMarketId());
+                req.setUserId(channelId);
+                marketDomain.appChannelBindMarket(req);
+            }
+        }
+        financeApi.savePalletScope(channelId, ChannelEnum.PalletScope.BIND_MARKET);
     }
 
     /**

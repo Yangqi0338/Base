@@ -6,7 +6,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.goods.GoodsRelationEnum;
 import lombok.Data;
 
 /**
- * 市场关系 (市场-商品 / 市场-渠道)
+ * 市场关系 (市场-商品 / 市场-渠道 / 市场-供应商)
  */
 @Data
 public class MarketGoodsRelationDTO extends BaseDTO {

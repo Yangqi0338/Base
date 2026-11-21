@@ -35,6 +35,15 @@ public interface GoodsRelationDomain {
     List<MarketGoodsRelationDTO> queryGoodsRelationListByDTO(GoodsRelationQuery query);
 
     /**
+     * 校验商品是否属于市场当前绑定的供应商
+     *
+     * @param marketId 市场ID
+     * @param supplierId 期望供应商ID，为空时读取市场当前供应商
+     * @param goodsIds 商品ID列表
+     */
+    void validateMarketGoodsSupplier(Long marketId, Long supplierId, List<Long> goodsIds);
+
+    /**
      * 平台查询市场商品
      */
     Page<GoodsRelationListVO> platformQueryMarketGoodsList(GoodsListQuery req);

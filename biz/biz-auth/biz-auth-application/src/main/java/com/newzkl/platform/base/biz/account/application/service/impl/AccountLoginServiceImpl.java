@@ -188,6 +188,7 @@ public class AccountLoginServiceImpl implements AccountLoginService {
         req.setCode(loginReq.getCode());
         req.setIdentity(loginReq.getIdentity());
         req.setYqm(loginReq.getYqm());
+        req.setMarketSupplierId(loginReq.getMarketSupplierId());
         // 注册后自动登录由后端写死 TRUE, 不由前端传入
         req.setLogin(Boolean.TRUE);
         req.setWxCode(loginReq.getWxCode());

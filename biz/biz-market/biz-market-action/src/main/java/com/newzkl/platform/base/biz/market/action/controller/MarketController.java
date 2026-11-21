@@ -3,11 +3,13 @@ import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.application.service.MarketChannelRelationService;
+import com.newzkl.platform.base.biz.market.application.service.MarketSupplierRelationService;
 import com.newzkl.platform.base.biz.market.domain.market.MarketDomain;
 import com.newzkl.platform.base.biz.market.model.dto.market.MarketDTO;
 import com.newzkl.platform.base.biz.market.model.query.market.AppBindMarketGoodsQuery;
 import com.newzkl.platform.base.biz.market.model.query.market.MarketChannelRelationQuery;
 import com.newzkl.platform.base.biz.market.model.query.market.MarketQuery;
+import com.newzkl.platform.base.biz.market.model.req.market.MarketSupplierBindReq;
 import com.newzkl.platform.base.biz.market.model.req.market.BindMarketListReq;
 import com.newzkl.platform.base.biz.market.model.req.market.ClientBindMarketReq;
 import com.newzkl.platform.base.biz.market.model.req.market.MarketReq;
@@ -15,7 +17,9 @@ import com.newzkl.platform.base.biz.market.model.req.market.MarketUserReq;
 import com.newzkl.platform.base.biz.market.model.vo.market.*;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
+import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -39,6 +43,8 @@ public class MarketController {
     private final MarketDomain marketDomain;
 
     private final MarketChannelRelationService marketChannelRelationService;
+
+    private final MarketSupplierRelationService marketSupplierRelationService;
 
     /**
      * 获取绑定市场列表
@@ -115,6 +121,20 @@ public class MarketController {
     @FuncPermission("APP渠道商绑定市场")
     public PlatformResult<Object> appChannelBindMarket(@RequestBody ClientBindMarketReq req) {
         return PlatformResult.success(marketDomain.appChannelBindMarket(req));
+    }
+
+    /**
+     * 平台绑定市场唯一供应商
+     *
+     * @param req 供应商绑定请求
+     * @return 操作结果
+     */
+    @RoleLimit(client = {AccountEnum.Client.ADMIN})
+    @PostMapping("/platformSupplierBindMarket")
+    @FuncPermission("市场绑定供应商")
+    public PlatformResult<Object> platformSupplierBindMarket(@Validated @RequestBody MarketSupplierBindReq req) {
+        marketSupplierRelationService.bind(req);
+        return PlatformResult.success();
     }
 
     /**

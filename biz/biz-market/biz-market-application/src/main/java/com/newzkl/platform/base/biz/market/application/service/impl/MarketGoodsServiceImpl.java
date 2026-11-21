@@ -30,6 +30,7 @@ public class MarketGoodsServiceImpl implements MarketGoodsService {
     @Transactional(rollbackFor = Exception.class)
     public void saveMarketGoodsRelation(SaveGoodsRelationReq req) {
         req.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_GOODS);
+        goodsRelationDomain.validateMarketGoodsSupplier(req.getMarketId(), null, req.getGoodsIds());
         // 只按本次真正加入成功的商品累加市场商品数: 关系已存在被去重的不计数
         List<Long> savedGoodsIds = goodsRelationDomain.saveGoodsRelation(req);
         if (CollUtil.isEmpty(savedGoodsIds)) {

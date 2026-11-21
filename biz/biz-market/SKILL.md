@@ -1,4 +1,4 @@
-﻿---
+---
 name: biz-market
 description: biz-market 业务域 施工手册。涉及该 Maven 单元的需求分析、代码修改、评审、排障或跨单元协作时必须使用；按能力加载 rules/docs，并用 CodeGraph 取得真实代码关系。
 compatibility: Java 21, Maven, CodeGraph
@@ -87,7 +87,8 @@ version: "1.2"
 
 | 类型 | 类/处理器 | Endpoint/Topic/Job | 触发条件 | 身份/权限 | 下游链路 | CodeGraph 证据 |
 |---|---|---|---|---|---|---|
-| 待补 | 先用 CodeGraph 查询 | 待补 | 待补 | 待补 | 待补 | 命令 + 日期 |
+| HTTP POST | MarketController.platformSupplierBindMarket | /market/platformSupplierBindMarket | marketId/supplierId/supplierName | ADMIN + 市场绑定供应商 | MarketSupplierRelationService → MarketDomain/GoodsRelationDomain/SupplierApi/GoodsApi | 2026-11-21 codegraph explore platformSupplierBindMarket |
+| RPC | MarketRelationProvider.bindSupplierMarkets | bindSupplierMarkets | channelId/supplierId | 渠道商注册初始化 | MarketChannelRelationService → MarketDomain/FinanceApi | 2026-11-21 codegraph explore MarketRelationFacade | 命令 + 日期 |
 
 端点表只登记已确认的 route、消息消费者或任务入口。路径、HTTP 方法、参数、权限和调用方不得凭空填写。
 

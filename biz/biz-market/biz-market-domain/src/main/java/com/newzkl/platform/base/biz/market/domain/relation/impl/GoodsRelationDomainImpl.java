@@ -9,6 +9,7 @@ import com.newzkl.platform.base.biz.market.domain.adapt.api.StoreGoodsApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.GoodsRelationRepository;
 import com.newzkl.platform.base.biz.market.domain.market.MarketDomain;
 import com.newzkl.platform.base.biz.market.domain.relation.GoodsRelationDomain;
+import com.newzkl.platform.base.biz.market.model.dto.market.MarketChannelRelationDTO;
 import com.newzkl.platform.base.biz.market.model.dto.relation.ChannelSelectionScopeDTO;
 import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsDistributionDTO;
 import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsRelationQuery;
@@ -21,6 +22,7 @@ import com.newzkl.platform.base.biz.market.model.req.relation.SaveGoodsRelationR
 import com.newzkl.platform.base.biz.market.model.vo.market.BindMarketVO;
 import com.newzkl.platform.base.biz.market.model.vo.relation.GoodsRelationListVO;
 import com.newzkl.platform.base.biz.market.model.vo.relation.MarketRelationExpand;
+import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.ApiChannelSpuRelationVO;
@@ -89,6 +91,29 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
     @Override
     public List<MarketGoodsRelationDTO> queryGoodsRelationListByDTO(GoodsRelationQuery query) {
         return goodsRelationRepository.queryGoodsRelationListByDTO(query);
+    }
+
+    @Override
+    public void validateMarketGoodsSupplier(Long marketId, Long supplierId, List<Long> goodsIds) {
+        if (CollUtil.isEmpty(goodsIds)) {
+            return;
+        }
+        Long expectedSupplierId = supplierId;
+        if (expectedSupplierId == null) {
+            MarketChannelRelationDTO supplier = marketDomain.queryMarketSupplier(marketId);
+            if (supplier == null) {
+                return;
+            }
+            expectedSupplierId = supplier.getUserId();
+        }
+        List<Long> distinctGoodsIds = goodsIds.stream().filter(Objects::nonNull).distinct().toList();
+        List<ApiSpuVO> goodsList = goodsApi.spuListByIds(distinctGoodsIds);
+        Long finalSupplierId = expectedSupplierId;
+        boolean mismatched = goodsList.size() != distinctGoodsIds.size() || goodsList.stream()
+                .anyMatch(goods -> !Objects.equals(goods.getAccountId(), finalSupplierId));
+        if (mismatched) {
+            throw new BusinessException(BaseErrorCode.PARAM, "商品不属于市场供应商");
+        }
     }
 
     @Override

@@ -155,6 +155,27 @@ public class MarketDomainImpl implements MarketDomain {
         return this.bindMarket(req);
     }
 
+    @Override
+    public MarketChannelRelationDTO queryMarketSupplier(Long marketId) {
+        GoodsRelationQuery query = new GoodsRelationQuery();
+        query.setMarketId(marketId);
+        query.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_SUPPLIER);
+        return CollUtil.getFirst(marketRepository.bindList(query));
+    }
+
+    @Override
+    public void createMarketSupplier(MarketChannelRelationDTO relation) {
+        marketRepository.createMarketSupplier(relation);
+    }
+
+    @Override
+    public List<MarketChannelRelationDTO> querySupplierMarkets(Long supplierId) {
+        GoodsRelationQuery query = new GoodsRelationQuery();
+        query.setTargetId(supplierId);
+        query.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_SUPPLIER);
+        return marketRepository.bindList(query);
+    }
+
     /**
      * 渠道商绑定市场列表: 绑定关系与市场两张表分别取数后在此组装
      *

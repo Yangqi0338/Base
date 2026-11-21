@@ -63,6 +63,11 @@ public class RegisterReq {
     private Long inviteId;
 
     /**
+     * 市场供应商账号ID，仅用于注册时初始化市场关系，不参与邀请关系
+     */
+    private Long marketSupplierId;
+
+    /**
      * 是否同步注册 member 账号 (仅渠道商注册时生效)
      */
     private CommonEnum.YesOrNo createMember;

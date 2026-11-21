@@ -21,4 +21,12 @@ public interface MarketChannelRelationService {
      */
     Page<MarketChannelRelationVO> queryMarketChannelPage(MarketChannelRelationQuery query);
 
+    /**
+     * 渠道商一次性继承供应商当前全部市场并设置市场选品范围
+     *
+     * @param channelId 渠道商账号ID
+     * @param supplierId 供应商账号ID
+     */
+    void bindSupplierMarkets(Long channelId, Long supplierId);
+
 }

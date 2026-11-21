@@ -17,7 +17,6 @@ import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
 import com.newzkl.platform.base.common.ddd.facade.ChargeConfigChannelReq;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import com.newzkl.platform.base.common.ddd.utils.BizUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -43,6 +42,7 @@ public class ChannelIdentityPolicy extends AbsIdentityPolicy {
     private final FinanceConfigApi financeConfigApi;
     private final StoreApi storeApi;
     private final DeveloperApi developerApi;
+    private final MarketApi marketApi;
 
     @Override
     public AccountEnum.Identity support() {
@@ -74,6 +74,9 @@ public class ChannelIdentityPolicy extends AbsIdentityPolicy {
         channelCustomSaveReq.setOpenId(customSaveReq.getOpenId());
         channelCustomSaveReq.setUnionId(customSaveReq.getUnionId());
         channelDomain.channelCustomSave(channelCustomSaveReq);
+        if (customSaveReq.getMarketSupplierId() != null) {
+            marketApi.bindSupplierMarkets(accountId, customSaveReq.getMarketSupplierId());
+        }
         if (storePermission == CommonEnum.YesOrNo.YES) {
             storeApi.openStore(accountId, null, channelCustomSaveReq.getStoreName(), null);
         }

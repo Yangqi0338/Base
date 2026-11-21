@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.market.domain.market;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.market.model.dto.market.MarketChannelRelationDTO;
 import com.newzkl.platform.base.biz.market.model.dto.market.MarketDTO;
 import com.newzkl.platform.base.biz.market.model.query.market.AppBindMarketGoodsQuery;
 import com.newzkl.platform.base.biz.market.model.query.market.MarketQuery;
@@ -44,6 +45,29 @@ public interface MarketDomain {
      * 移动APP渠道商绑定交易市场
      */
     Long appChannelBindMarket(ClientBindMarketReq req);
+
+    /**
+     * 查询市场当前供应商
+     *
+     * @param marketId 市场ID
+     * @return 供应商关系，未绑定返回 null
+     */
+    MarketChannelRelationDTO queryMarketSupplier(Long marketId);
+
+    /**
+     * 创建市场供应商关系
+     *
+     * @param relation 供应商关系
+     */
+    void createMarketSupplier(MarketChannelRelationDTO relation);
+
+    /**
+     * 查询供应商当前全部市场关系
+     *
+     * @param supplierId 供应商账号ID
+     * @return 市场供应商关系列表
+     */
+    List<MarketChannelRelationDTO> querySupplierMarkets(Long supplierId);
 
     /**
      * 查询用户绑定市场列表

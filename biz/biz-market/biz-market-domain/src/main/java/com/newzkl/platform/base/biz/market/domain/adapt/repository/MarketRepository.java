@@ -84,6 +84,13 @@ public interface MarketRepository {
 
     void createMarketBind(MarketChannelRelationDTO marketChannelRelationDTO);
 
+    /**
+     * 创建市场供应商关系
+     *
+     * @param relation 供应商关系，userId 为供应商账号ID
+     */
+    void createMarketSupplier(MarketChannelRelationDTO relation);
+
     void alterMarketData(UpdateMarketDataReq req);
 
 }

@@ -36,6 +36,11 @@ public class IdentityRegisterRpcReq extends BaseReq {
      * 邀请人ID
      */
     private Long inviteAccountId;
+
+    /**
+     * 市场供应商账号ID，仅用于渠道商注册初始化，不持久化到账号表
+     */
+    private Long marketSupplierId;
     /**
      * 角色ID集合
      */

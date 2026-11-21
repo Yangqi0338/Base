@@ -186,6 +186,7 @@ public class AccountFacadeProvider implements AccountFacade {
             saveReq.setStorePermission(req.getStorePermission());
             saveReq.setInviteIdentityList(req.getInviteIdentityList());
             saveReq.setInviteAccountId(req.getInviteAccountId());
+            saveReq.setMarketSupplierId(req.getMarketSupplierId());
             AbsIdentityPolicy policy = AbsIdentityPolicySupport.getPolicy(req.getIdentity());
             policy.customRegister(saveReq);
             // 端默认身份(自助注册主账号)自动授本端超管; 非默认身份(如员工)由管理员分配, 不触发

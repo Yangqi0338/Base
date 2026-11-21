@@ -166,6 +166,20 @@ public class MarketRepositoryImpl extends RepositorySupport implements MarketRep
     }
 
     @Override
+    public void createMarketSupplier(MarketChannelRelationDTO relation) {
+        MarketRelationDO bind = new MarketRelationDO();
+        bind.setMarketId(relation.getMarketId());
+        bind.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_SUPPLIER);
+        bind.setTargetId(relation.getUserId());
+        if (relation.getUserName() != null) {
+            MarketRelationExpand expand = new MarketRelationExpand();
+            expand.setUserName(relation.getUserName());
+            bind.setExpand(expand);
+        }
+        marketRelationDAO.insert(bind);
+    }
+
+    @Override
     public void alterMarketData(UpdateMarketDataReq req) {
         if (req.getMarketId() == null) {
             return;

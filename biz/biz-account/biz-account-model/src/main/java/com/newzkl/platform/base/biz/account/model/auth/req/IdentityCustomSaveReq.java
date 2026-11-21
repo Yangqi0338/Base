@@ -98,4 +98,9 @@ public class IdentityCustomSaveReq extends BaseReq {
      *  邀请人身份集合
      */
     private String inviteIdentityList;
+
+    /**
+     * 市场供应商账号ID，仅用于渠道商初始化市场关系，不持久化到账号或渠道商表
+     */
+    private Long marketSupplierId;
 }

@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.market.model.query.relation;
 
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.GoodsRelationEnum;
 import com.newzkl.platform.base.common.ddd.model.query.PageQuery;
 import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
 import lombok.AllArgsConstructor;
@@ -50,10 +51,8 @@ public class GoodsListQuery extends PageQuery {
 
     /**
      * 关系类型
-     *
-     * @ext 2：市场商品 3：市场选品商品
      */
-    private Integer relationType;
+    private GoodsRelationEnum.GoodsRelation relationType;
 
     /** 绑定身份类型 */
     private AccountEnum.Identity bindType;

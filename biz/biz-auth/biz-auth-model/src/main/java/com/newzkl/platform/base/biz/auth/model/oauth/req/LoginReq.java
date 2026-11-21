@@ -57,6 +57,11 @@ public class LoginReq {
     private String yqm;
 
     /**
+     * 市场供应商账号ID，仅自动注册回退时使用，不参与邀请关系
+     */
+    private Long marketSupplierId;
+
+    /**
      * 校验密码登录时密码是否为空
      *
      * @return 密码为空时返回 true

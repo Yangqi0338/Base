@@ -25,10 +25,12 @@
         select mgr.id, mgr.target_id as goods_id,mgr.create_time,mgr.market_id,mgr.expand,sp.`name`,sp.img,sp.state,sp.market_price,
                mt.market_name,(sp.unit_price - sp.sale_price) as max_profit,sp.unit_price, sp.sell_num as sale_num
         from market_relation mgr,spu sp,market mt
+        left join market_relation ms on ms.market_id = mgr.market_id and ms.relation_type = 3
         <where>
             mgr.relation_type = 2
             and mgr.target_id = sp.id
             and mgr.market_id = mt.id
+            and (ms.target_id is null or sp.account_id = ms.target_id)
             <if test="req.marketId != null">
                 and mgr.market_id = #{req.marketId}
             </if>
