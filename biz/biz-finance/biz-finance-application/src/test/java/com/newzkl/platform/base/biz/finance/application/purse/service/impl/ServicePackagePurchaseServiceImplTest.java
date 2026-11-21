@@ -98,6 +98,7 @@ class ServicePackagePurchaseServiceImplTest {
                 ArgumentCaptor.forClass(AccountEntitlementActivateRpcReq.class);
         verify(accountEntitlementApi).activate(captor.capture());
         assertEquals(SUPPLIER_ID, captor.getValue().getAccountId());
+        assertEquals("企业服务年包", captor.getValue().getEntitlementName());
         assertEquals(LEVEL_ID, captor.getValue().getLevelId());
         assertEquals(PACKAGE_ID, captor.getValue().getPackageId());
         assertEquals(8760, captor.getValue().getValidityHours());
@@ -250,6 +251,7 @@ class ServicePackagePurchaseServiceImplTest {
                 ArgumentCaptor.forClass(AccountEntitlementActivateRpcReq.class);
         verify(accountEntitlementApi).activate(captor.capture());
         assertEquals(PACKAGE_ID, captor.getValue().getPackageId());
+        assertEquals("企业服务年包", captor.getValue().getEntitlementName());
         assertEquals("T9", captor.getValue().getOrderNo());
         assertEquals(8760, captor.getValue().getValidityHours());
         verify(packagePurchaseRecordDomain).confirmSuccess("PN-9");

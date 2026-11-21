@@ -4,7 +4,7 @@ import com.newzkl.platform.base.biz.account.facade.AccountEntitlementFacade;
 import com.newzkl.platform.base.biz.account.facade.model.AccountEntitlementRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.AccountEntitlementRpcVO;
 import com.newzkl.platform.base.biz.auth.domain.adapt.api.AccountEntitlementApi;
-import com.newzkl.platform.base.biz.auth.model.oauth.dto.ServicePackageDTO;
+import com.newzkl.platform.base.biz.auth.model.oauth.dto.EntitlementDTO;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.PrivilegeEnum;
@@ -22,19 +22,17 @@ public class AccountEntitlementApiImpl implements AccountEntitlementApi {
     private AccountEntitlementFacade accountEntitlementFacade;
 
     @Override
-    public ServicePackageDTO servicePackage(Long accountId, AccountEnum.Client client) {
+    public EntitlementDTO currentEntitlement(Long accountId, AccountEnum.Client client) {
         AccountEntitlementRpcQuery query = new AccountEntitlementRpcQuery();
         query.setAccountId(accountId);
         query.setClient(client);
         query.setPlanType(PrivilegeEnum.PlanType.ENTERPRISE_SERVICE);
-        AccountEntitlementRpcVO entitlement = accountEntitlementFacade.currentDetail(query);
+        AccountEntitlementRpcVO entitlement = accountEntitlementFacade.current(query);
         if (entitlement == null) {
             return null;
         }
-        ServicePackageDTO servicePackage = new ServicePackageDTO();
-        servicePackage.setLevelValue(entitlement.getLevelValue());
-        servicePackage.setLevelName(entitlement.getLevelName());
-        servicePackage.setPackageName(entitlement.getPackageName());
+        EntitlementDTO servicePackage = new EntitlementDTO();
+        servicePackage.setEntitlementName(entitlement.getEntitlementName());
         servicePackage.setExpireTime(entitlement.getEndTime());
         return servicePackage;
     }

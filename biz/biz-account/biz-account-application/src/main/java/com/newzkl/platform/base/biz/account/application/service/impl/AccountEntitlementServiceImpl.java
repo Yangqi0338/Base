@@ -2,7 +2,6 @@ package com.newzkl.platform.base.biz.account.application.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.biz.account.application.service.AccountEntitlementService;
-import com.newzkl.platform.base.biz.account.domain.adapt.api.PackageInfoApi;
 import com.newzkl.platform.base.biz.account.domain.service.AccountEntitlementDomain;
 import com.newzkl.platform.base.biz.account.domain.service.LevelDomain;
 import com.newzkl.platform.base.biz.account.model.entitlement.res.EntitlementRes;
@@ -28,8 +27,6 @@ public class AccountEntitlementServiceImpl implements AccountEntitlementService 
 
     private final LevelDomain levelDomain;
 
-    private final PackageInfoApi packageInfoApi;
-
     @Override
     public EntitlementRes current(Long accountId, AccountEnum.Client client, PrivilegeEnum.PlanType planType) {
         EntitlementVO entitlement = entitlementDomain.current(accountId, client, planType);
@@ -44,7 +41,6 @@ public class AccountEntitlementServiceImpl implements AccountEntitlementService 
             res.setLevelName(level.getName());
             res.setLevelValue(level.getValue());
         }
-        res.setPackageName(packageInfoApi.packageName(entitlement.getPackageId()));
         return res;
     }
 }

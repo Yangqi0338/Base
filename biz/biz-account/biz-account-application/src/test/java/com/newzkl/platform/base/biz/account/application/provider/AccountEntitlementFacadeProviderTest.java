@@ -57,6 +57,7 @@ class AccountEntitlementFacadeProviderTest {
 
         assertEquals(1L, vo.getId());
         assertEquals(1L, vo.getLevelId());
+        assertEquals("企业服务年包", vo.getEntitlementName());
         assertEquals(EntitlementEnum.State.ACTIVE, vo.getState());
         ArgumentCaptor<EntitlementActivateReq> captor = ArgumentCaptor.forClass(EntitlementActivateReq.class);
         verify(entitlementDomain).activate(captor.capture());
@@ -77,7 +78,7 @@ class AccountEntitlementFacadeProviderTest {
     }
 
     @Test
-    @DisplayName("当前权益展示信息带等级与套餐名称")
+    @DisplayName("当前权益展示信息带等级与权益名称")
     void shouldReturnCurrentDetailWithNames() {
         EntitlementRes entitlement = new EntitlementRes();
         entitlement.setId(1L);
@@ -85,7 +86,7 @@ class AccountEntitlementFacadeProviderTest {
         entitlement.setLevelName("企业服务一级");
         entitlement.setLevelValue(1);
         entitlement.setPackageId(1L);
-        entitlement.setPackageName("企业服务年包");
+        entitlement.setEntitlementName("企业服务年包");
         entitlement.setState(EntitlementEnum.State.ACTIVE);
         when(accountEntitlementService.current(100L, AccountEnum.Client.SUPPLIER,
                 PrivilegeEnum.PlanType.ENTERPRISE_SERVICE)).thenReturn(entitlement);
@@ -98,7 +99,7 @@ class AccountEntitlementFacadeProviderTest {
 
         assertEquals(1, vo.getLevelValue());
         assertEquals("企业服务一级", vo.getLevelName());
-        assertEquals("企业服务年包", vo.getPackageName());
+        assertEquals("企业服务年包", vo.getEntitlementName());
     }
 
     @Test
@@ -120,6 +121,7 @@ class AccountEntitlementFacadeProviderTest {
         req.setAccountId(100L);
         req.setClient(AccountEnum.Client.SUPPLIER);
         req.setPlanType(PrivilegeEnum.PlanType.ENTERPRISE_SERVICE);
+        req.setEntitlementName("企业服务年包");
         req.setLevelId(1L);
         req.setPackageId(1L);
         req.setValidityHours(720);
@@ -133,6 +135,7 @@ class AccountEntitlementFacadeProviderTest {
         entitlement.setAccountId(100L);
         entitlement.setClient(AccountEnum.Client.SUPPLIER);
         entitlement.setPlanType(PrivilegeEnum.PlanType.ENTERPRISE_SERVICE);
+        entitlement.setEntitlementName("企业服务年包");
         entitlement.setLevelId(1L);
         entitlement.setPackageId(1L);
         entitlement.setStartTime(LocalDateTime.now());

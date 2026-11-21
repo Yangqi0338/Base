@@ -6,11 +6,10 @@ import com.newzkl.platform.base.biz.auth.domain.adapt.api.SupplierApi;
 import com.newzkl.platform.base.biz.auth.domain.adapt.api.WxApi;
 import com.newzkl.platform.base.biz.auth.domain.adapt.repository.AccountLoginRepository;
 import com.newzkl.platform.base.biz.auth.model.assembler.LoginAssembler;
-import com.newzkl.platform.base.biz.auth.model.oauth.dto.ServicePackageDTO;
+import com.newzkl.platform.base.biz.auth.model.oauth.dto.EntitlementDTO;
 import com.newzkl.platform.base.biz.auth.model.oauth.res.LoginRes;
 import com.newzkl.platform.base.common.ddd.facade.SupplierOutVO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.account.EntitlementEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.SupplierEnum;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -60,64 +59,60 @@ class AccountLoginServicePackageFillTest {
     private AccountLoginServiceImpl accountLoginService;
 
     @Test
-    @DisplayName("已开通供应商回填套餐等级与到期时间")
+    @DisplayName("已开通供应商回填权益名称与到期时间")
     void shouldFillActiveServicePackage() {
         when(supplierApi.supplier(ACCOUNT_ID)).thenReturn(supplier());
         LocalDateTime expireTime = LocalDateTime.now().plusYears(1);
-        ServicePackageDTO servicePackage = new ServicePackageDTO();
-        servicePackage.setLevelValue(1);
-        servicePackage.setLevelName("企业服务一级");
-        servicePackage.setPackageName("企业服务年包");
+        EntitlementDTO servicePackage = new EntitlementDTO();
+        servicePackage.setEntitlementName("企业服务年包");
         servicePackage.setExpireTime(expireTime);
-        when(accountEntitlementApi.servicePackage(ACCOUNT_ID, AccountEnum.Client.SUPPLIER))
+        when(accountEntitlementApi.currentEntitlement(ACCOUNT_ID, AccountEnum.Client.SUPPLIER))
                 .thenReturn(servicePackage);
 
         LoginRes loginRes = new LoginRes();
         accountLoginService.accountFill(loginRes, ACCOUNT_ID, AccountEnum.Client.SUPPLIER);
 
-        assertEquals(EntitlementEnum.ServicePackageState.ACTIVE, loginRes.getServicePackageState());
-        assertEquals(1, loginRes.getServicePackageLevel());
-        assertEquals("企业服务一级", loginRes.getServicePackageLevelName());
-        assertEquals("企业服务年包", loginRes.getServicePackagePackageName());
-        assertEquals(expireTime, loginRes.getServicePackageExpireTime());
+        assertEquals("企业服务年包", loginRes.getEntitlementName());
+        assertEquals(expireTime, loginRes.getEntitlementExpireTime());
     }
 
     @Test
-    @DisplayName("无生效权益回填 NONE")
+    @DisplayName("无生效权益时权益名称与到期时间为空")
     void shouldFillNoneWhenNoEntitlement() {
         when(supplierApi.supplier(ACCOUNT_ID)).thenReturn(supplier());
-        when(accountEntitlementApi.servicePackage(ACCOUNT_ID, AccountEnum.Client.SUPPLIER)).thenReturn(null);
+        when(accountEntitlementApi.currentEntitlement(ACCOUNT_ID, AccountEnum.Client.SUPPLIER)).thenReturn(null);
 
         LoginRes loginRes = new LoginRes();
         accountLoginService.accountFill(loginRes, ACCOUNT_ID, AccountEnum.Client.SUPPLIER);
 
-        assertEquals(EntitlementEnum.ServicePackageState.NONE, loginRes.getServicePackageState());
-        assertNull(loginRes.getServicePackageLevel());
-        assertNull(loginRes.getServicePackagePackageName());
+        assertNull(loginRes.getEntitlementName());
+        assertNull(loginRes.getEntitlementExpireTime());
     }
 
     @Test
-    @DisplayName("权益查询异常按 NONE 处理且不阻断登录")
+    @DisplayName("权益查询异常时为空且不阻断登录")
     void shouldFillNoneWhenQueryFails() {
         when(supplierApi.supplier(ACCOUNT_ID)).thenReturn(supplier());
-        when(accountEntitlementApi.servicePackage(ACCOUNT_ID, AccountEnum.Client.SUPPLIER))
+        when(accountEntitlementApi.currentEntitlement(ACCOUNT_ID, AccountEnum.Client.SUPPLIER))
                 .thenThrow(new RuntimeException("db down"));
 
         LoginRes loginRes = new LoginRes();
         assertDoesNotThrow(() -> accountLoginService.accountFill(
                 loginRes, ACCOUNT_ID, AccountEnum.Client.SUPPLIER));
 
-        assertEquals(EntitlementEnum.ServicePackageState.NONE, loginRes.getServicePackageState());
+        assertNull(loginRes.getEntitlementName());
+        assertNull(loginRes.getEntitlementExpireTime());
     }
 
     @Test
-    @DisplayName("非供应商端不回填套餐")
+    @DisplayName("非供应商端不回填权益")
     void shouldSkipForOtherClient() {
         LoginRes loginRes = new LoginRes();
 
         accountLoginService.accountFill(loginRes, ACCOUNT_ID, AccountEnum.Client.CHANNEL);
 
-        assertNull(loginRes.getServicePackageState());
+        assertNull(loginRes.getEntitlementName());
+        assertNull(loginRes.getEntitlementExpireTime());
         verifyNoInteractions(supplierApi, accountEntitlementApi);
     }
 

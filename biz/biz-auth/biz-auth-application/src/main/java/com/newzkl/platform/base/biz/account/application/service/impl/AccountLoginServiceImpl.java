@@ -17,7 +17,7 @@ import com.newzkl.platform.base.biz.auth.domain.adapt.api.WxApi;
 import com.newzkl.platform.base.biz.auth.domain.adapt.repository.AccountLoginRepository;
 import com.newzkl.platform.base.biz.auth.model.assembler.LoginAssembler;
 import com.newzkl.platform.base.biz.auth.model.oauth.dto.AccountLoginLogDTO;
-import com.newzkl.platform.base.biz.auth.model.oauth.dto.ServicePackageDTO;
+import com.newzkl.platform.base.biz.auth.model.oauth.dto.EntitlementDTO;
 import com.newzkl.platform.base.biz.auth.model.oauth.dto.WxSessionDTO;
 import com.newzkl.platform.base.biz.auth.model.oauth.query.AccountLoginLogQuery;
 import com.newzkl.platform.base.biz.auth.model.oauth.req.*;
@@ -41,7 +41,6 @@ import com.newzkl.platform.base.common.ddd.facade.SupplierOutVO;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.constant.AccountErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.account.EntitlementEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.auth.AuthEnum;
 import com.newzkl.platform.base.common.ddd.model.vo.AccountInfo;
 import com.newzkl.platform.base.common.ddd.utils.BizUtil;
@@ -391,28 +390,24 @@ public class AccountLoginServiceImpl implements AccountLoginService {
     }
 
     /**
-     * 回填供应商服务套餐状态
+     * 回填供应商权益名称与到期时间
      *
-     * <p>无生效权益返回 NONE; 权益查询异常按 NONE 处理并记录日志, 不阻断登录</p>
+     * <p>只读取权益记录快照, 不查询等级与套餐配置; 无生效权益或查询异常时保持为空</p>
      *
      * @param loginRes  登录结果 (原地填充)
      * @param accountId 账号ID
      * @param client    登录端
      */
     void fillServicePackage(LoginRes loginRes, Long accountId, AccountEnum.Client client) {
-        loginRes.setServicePackageState(EntitlementEnum.ServicePackageState.NONE);
         try {
-            ServicePackageDTO servicePackage = accountEntitlementApi.servicePackage(accountId, client);
+            EntitlementDTO servicePackage = accountEntitlementApi.currentEntitlement(accountId, client);
             if (servicePackage == null) {
                 return;
             }
-            loginRes.setServicePackageState(EntitlementEnum.ServicePackageState.ACTIVE);
-            loginRes.setServicePackageLevel(servicePackage.getLevelValue());
-            loginRes.setServicePackageLevelName(servicePackage.getLevelName());
-            loginRes.setServicePackagePackageName(servicePackage.getPackageName());
-            loginRes.setServicePackageExpireTime(servicePackage.getExpireTime());
+            loginRes.setEntitlementName(servicePackage.getEntitlementName());
+            loginRes.setEntitlementExpireTime(servicePackage.getExpireTime());
         } catch (Exception e) {
-            log.warn("登录查询供应商服务套餐失败, accountId={}", accountId, e);
+            log.warn("登录查询供应商权益失败, accountId={}", accountId, e);
         }
     }
 

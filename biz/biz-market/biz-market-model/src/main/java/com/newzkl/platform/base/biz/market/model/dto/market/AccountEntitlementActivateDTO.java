@@ -32,6 +32,12 @@ public class AccountEntitlementActivateDTO implements Serializable {
     private PrivilegeEnum.PlanType planType;
 
     /**
+     * 权益名称
+     * @ext 取本次套餐名称快照
+     */
+    private String entitlementName;
+
+    /**
      * 目标等级ID
      */
     private Long levelId;

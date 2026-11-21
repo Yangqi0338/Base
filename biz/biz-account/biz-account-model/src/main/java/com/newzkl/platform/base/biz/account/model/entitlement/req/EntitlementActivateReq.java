@@ -9,7 +9,7 @@ import java.io.Serializable;
 /**
  * 权益激活入参
  *
- * <p>由购买或兑换调用方读取套餐配置后传入有效期, 权益域不读取套餐表</p>
+ * <p>由购买或兑换调用方读取套餐配置后传入套餐名称与有效期, 权益域不读取套餐表</p>
  *
  * @author KC
  */
@@ -32,6 +32,12 @@ public class EntitlementActivateReq implements Serializable {
      * 权益场景
      */
     private PrivilegeEnum.PlanType planType;
+
+    /**
+     * 权益名称
+     * @ext 取本次套餐名称快照
+     */
+    private String entitlementName;
 
     /**
      * 目标等级ID

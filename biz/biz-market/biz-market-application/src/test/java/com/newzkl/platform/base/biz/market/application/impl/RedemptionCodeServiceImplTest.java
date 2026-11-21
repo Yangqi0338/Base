@@ -68,6 +68,7 @@ class RedemptionCodeServiceImplTest {
         assertEquals(ACCOUNT_ID, activate.getAccountId());
         assertEquals(AccountEnum.Client.SUPPLIER, activate.getClient());
         assertEquals(PrivilegeEnum.PlanType.ENTERPRISE_SERVICE, activate.getPlanType());
+        assertEquals("企业服务年包", activate.getEntitlementName());
         assertEquals(1L, activate.getLevelId());
         assertEquals(10L, activate.getPackageId());
         assertEquals(8760, activate.getValidityHours());

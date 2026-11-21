@@ -73,6 +73,7 @@ class AccountEntitlementDomainImplTest {
         verify(entitlementRepository).save(captor.capture());
         EntitlementVO saved = captor.getValue();
         assertEquals(EntitlementEnum.State.ACTIVE, saved.getState());
+        assertEquals("企业服务年包", saved.getEntitlementName());
         assertEquals(1L, saved.getLevelId());
         assertEquals(200L, saved.getPackageId());
         assertEquals("PAY001", saved.getOrderNo());
@@ -185,6 +186,36 @@ class AccountEntitlementDomainImplTest {
     }
 
     @Test
+    @DisplayName("权益名称不能为空")
+    void shouldRejectBlankEntitlementName() {
+        EntitlementActivateReq req = req(1L, 720);
+        req.setEntitlementName(" ");
+
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> entitlementDomain.activate(req));
+
+        assertTrue(exception.equalsCode(EntitlementErrorCode.ENTITLEMENT_INVALID));
+    }
+
+    @Test
+    @DisplayName("同等级续费覆盖权益名称快照")
+    void shouldOverwriteEntitlementNameOnRenewal() {
+        EntitlementVO existing = existing(2L, LocalDateTime.now().plusDays(10));
+        when(entitlementRepository.detail(ACCOUNT_ID, AccountEnum.Client.SUPPLIER,
+                PrivilegeEnum.PlanType.ENTERPRISE_SERVICE)).thenReturn(existing);
+        stubLevels(Map.of(2L, level(2L, 2)));
+        when(entitlementRepository.save(any())).thenReturn(1L);
+        EntitlementActivateReq req = req(2L, 720);
+        req.setEntitlementName("续费套餐");
+
+        entitlementDomain.activate(req);
+
+        ArgumentCaptor<EntitlementVO> captor = ArgumentCaptor.forClass(EntitlementVO.class);
+        verify(entitlementRepository).save(captor.capture());
+        assertEquals("续费套餐", captor.getValue().getEntitlementName());
+    }
+
+    @Test
     @DisplayName("当前权益已过期时返回空")
     void shouldReturnNullForExpiredCurrent() {
         when(entitlementRepository.detail(ACCOUNT_ID, AccountEnum.Client.SUPPLIER,
@@ -233,6 +264,7 @@ class AccountEntitlementDomainImplTest {
         req.setAccountId(ACCOUNT_ID);
         req.setClient(AccountEnum.Client.SUPPLIER);
         req.setPlanType(PrivilegeEnum.PlanType.ENTERPRISE_SERVICE);
+        req.setEntitlementName("企业服务年包");
         req.setLevelId(levelId);
         req.setPackageId(200L);
         req.setValidityHours(validityHours);
@@ -260,6 +292,7 @@ class AccountEntitlementDomainImplTest {
         entitlement.setAccountId(ACCOUNT_ID);
         entitlement.setClient(AccountEnum.Client.SUPPLIER);
         entitlement.setPlanType(PrivilegeEnum.PlanType.ENTERPRISE_SERVICE);
+        entitlement.setEntitlementName("企业服务年包");
         entitlement.setLevelId(levelId);
         entitlement.setPackageId(200L);
         entitlement.setStartTime(LocalDateTime.now().minusDays(30));

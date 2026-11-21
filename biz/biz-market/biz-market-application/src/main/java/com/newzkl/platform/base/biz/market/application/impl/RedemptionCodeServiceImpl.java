@@ -43,6 +43,7 @@ public class RedemptionCodeServiceImpl implements RedemptionCodeService {
         activate.setAccountId(result.getAccountId());
         activate.setClient(result.getClient());
         activate.setPlanType(PrivilegeEnum.PlanType.ENTERPRISE_SERVICE);
+        activate.setEntitlementName(result.getPackageName());
         activate.setLevelId(result.getLevelId());
         activate.setPackageId(result.getPackageId());
         activate.setValidityHours(result.getValidityHours());

@@ -39,6 +39,12 @@ public class AccountEntitlementRpcVO implements Serializable {
     private PrivilegeEnum.PlanType planType;
 
     /**
+     * 权益名称
+     * @ext 激活时套餐名称快照
+     */
+    private String entitlementName;
+
+    /**
      * 等级ID
      */
     private Long levelId;
@@ -57,11 +63,6 @@ public class AccountEntitlementRpcVO implements Serializable {
      * 套餐ID
      */
     private Long packageId;
-
-    /**
-     * 套餐名称
-     */
-    private String packageName;
 
     /**
      * 开始时间

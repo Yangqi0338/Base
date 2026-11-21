@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.account.application.service.impl;
 
-import com.newzkl.platform.base.biz.account.domain.adapt.api.PackageInfoApi;
 import com.newzkl.platform.base.biz.account.domain.service.AccountEntitlementDomain;
 import com.newzkl.platform.base.biz.account.domain.service.LevelDomain;
 import com.newzkl.platform.base.biz.account.model.entitlement.res.EntitlementRes;
@@ -41,15 +40,12 @@ class AccountEntitlementServiceImplTest {
     @Mock
     private LevelDomain levelDomain;
 
-    @Mock
-    private PackageInfoApi packageInfoApi;
-
     @InjectMocks
     private AccountEntitlementServiceImpl accountEntitlementService;
 
     @Test
-    @DisplayName("填充等级与套餐信息")
-    void shouldFillLevelAndPackageInfo() {
+    @DisplayName("填充等级与权益名称")
+    void shouldFillLevelAndEntitlementName() {
         when(entitlementDomain.current(100L, AccountEnum.Client.SUPPLIER,
                 PrivilegeEnum.PlanType.ENTERPRISE_SERVICE)).thenReturn(entitlement());
         LevelRes level = new LevelRes();
@@ -57,7 +53,6 @@ class AccountEntitlementServiceImplTest {
         level.setName("企业服务一级");
         level.setValue(1);
         when(levelDomain.list(any())).thenReturn(List.of(level));
-        when(packageInfoApi.packageName(1L)).thenReturn("企业服务年包");
 
         EntitlementRes res = accountEntitlementService.current(100L, AccountEnum.Client.SUPPLIER,
                 PrivilegeEnum.PlanType.ENTERPRISE_SERVICE);
@@ -66,19 +61,18 @@ class AccountEntitlementServiceImplTest {
         assertEquals("企业服务一级", res.getLevelName());
         assertEquals(1, res.getLevelValue());
         assertEquals(1L, res.getPackageId());
-        assertEquals("企业服务年包", res.getPackageName());
+        assertEquals("企业服务年包", res.getEntitlementName());
         assertEquals(EntitlementEnum.State.ACTIVE, res.getState());
     }
 
     @Test
-    @DisplayName("无生效权益返回 null 且不查等级与套餐")
+    @DisplayName("无生效权益返回 null 且不查等级")
     void shouldReturnNullWithoutLookups() {
         when(entitlementDomain.current(any(), any(), any())).thenReturn(null);
 
         assertNull(accountEntitlementService.current(100L, AccountEnum.Client.SUPPLIER,
                 PrivilegeEnum.PlanType.ENTERPRISE_SERVICE));
         verify(levelDomain, never()).list(any());
-        verify(packageInfoApi, never()).packageName(any());
     }
 
     private EntitlementVO entitlement() {
@@ -87,6 +81,7 @@ class AccountEntitlementServiceImplTest {
         entitlement.setAccountId(100L);
         entitlement.setClient(AccountEnum.Client.SUPPLIER);
         entitlement.setPlanType(PrivilegeEnum.PlanType.ENTERPRISE_SERVICE);
+        entitlement.setEntitlementName("企业服务年包");
         entitlement.setLevelId(1L);
         entitlement.setPackageId(1L);
         entitlement.setStartTime(LocalDateTime.now());

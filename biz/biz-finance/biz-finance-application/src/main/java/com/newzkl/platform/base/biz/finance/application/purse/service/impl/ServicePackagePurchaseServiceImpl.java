@@ -268,6 +268,7 @@ public class ServicePackagePurchaseServiceImpl implements ServicePackagePurchase
         req.setAccountId(supplierId);
         req.setClient(CLIENT);
         req.setPlanType(PLAN_TYPE);
+        req.setEntitlementName(servicePackage.getPackageName());
         req.setLevelId(servicePackage.getLevelId());
         req.setPackageId(servicePackage.getId());
         req.setValidityHours(validityHours);

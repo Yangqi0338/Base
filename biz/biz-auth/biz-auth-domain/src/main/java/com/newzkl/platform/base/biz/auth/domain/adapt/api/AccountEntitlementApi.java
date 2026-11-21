@@ -1,6 +1,6 @@
 package com.newzkl.platform.base.biz.auth.domain.adapt.api;
 
-import com.newzkl.platform.base.biz.auth.model.oauth.dto.ServicePackageDTO;
+import com.newzkl.platform.base.biz.auth.model.oauth.dto.EntitlementDTO;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 
 /**
@@ -19,5 +19,5 @@ public interface AccountEntitlementApi {
      * @param client    端
      * @return 服务套餐信息, 无生效权益返回 null
      */
-    ServicePackageDTO servicePackage(Long accountId, AccountEnum.Client client);
+    EntitlementDTO currentEntitlement(Long accountId, AccountEnum.Client client);
 }
