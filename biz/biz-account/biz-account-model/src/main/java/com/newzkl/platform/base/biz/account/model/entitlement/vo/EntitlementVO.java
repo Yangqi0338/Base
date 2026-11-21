@@ -34,6 +34,12 @@ public class EntitlementVO extends BaseRes {
     private PrivilegeEnum.PlanType planType;
 
     /**
+     * 权益名称
+     * @ext 激活时套餐名称快照
+     */
+    private String entitlementName;
+
+    /**
      * 等级ID
      */
     private Long levelId;

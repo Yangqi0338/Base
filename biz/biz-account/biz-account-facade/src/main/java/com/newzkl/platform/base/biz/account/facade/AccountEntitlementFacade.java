@@ -35,8 +35,8 @@ public interface AccountEntitlementFacade {
     /**
      * 查询当前生效权益及展示信息
      *
-     * <p>在 {@link #current(AccountEntitlementRpcQuery)} 基础上补齐等级名称与套餐名称,
-     * 供登录态等展示场景使用</p>
+     * <p>在 {@link #current(AccountEntitlementRpcQuery)} 基础上补齐等级名称与等级值,
+     * 供账号侧展示场景使用</p>
      *
      * @param query 账号 + 端 + 权益场景
      * @return 生效权益及展示信息, 无生效权益返回 null

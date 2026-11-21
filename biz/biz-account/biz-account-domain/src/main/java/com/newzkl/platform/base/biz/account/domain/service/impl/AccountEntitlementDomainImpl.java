@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.account.domain.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.StrUtil;
 import com.newzkl.platform.base.biz.account.domain.repository.AccountEntitlementRepository;
 import com.newzkl.platform.base.biz.account.domain.repository.LevelRepository;
 import com.newzkl.platform.base.biz.account.domain.service.AccountEntitlementDomain;
@@ -55,6 +56,7 @@ public class AccountEntitlementDomainImpl implements AccountEntitlementDomain {
         target.setAccountId(req.getAccountId());
         target.setClient(req.getClient());
         target.setPlanType(req.getPlanType());
+        target.setEntitlementName(req.getEntitlementName());
         target.setLevelId(req.getLevelId());
         target.setPackageId(req.getPackageId());
         target.setOrderNo(req.getOrderNo());
@@ -104,7 +106,8 @@ public class AccountEntitlementDomainImpl implements AccountEntitlementDomain {
      */
     private void validateActivateReq(EntitlementActivateReq req) {
         ThrowsException.isTrue(req.getAccountId() == null || req.getClient() == null || req.getPlanType() == null
-                        || req.getLevelId() == null || req.getPackageId() == null,
+                        || StrUtil.isBlank(req.getEntitlementName()) || req.getLevelId() == null
+                        || req.getPackageId() == null,
                 EntitlementErrorCode.ENTITLEMENT_INVALID);
         ThrowsException.isTrue(req.getValidityHours() == null || req.getValidityHours() <= 0,
                 EntitlementErrorCode.ENTITLEMENT_VALIDITY_INVALID);

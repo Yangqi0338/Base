@@ -16,8 +16,8 @@ import java.time.LocalDateTime;
 /**
  * 账号权益(account_entitlement)持久化对象
  *
- * <p>一个账号在一个端、一个权益场景只保留一条当前权益; 不存套餐/等级快照,
- * 展示与计算实时读取等级与套餐配置</p>
+ * <p>一个账号在一个端、一个权益场景只保留一条当前权益; 激活时保存套餐名称快照,
+ * 等级名称与套餐配置实时读取</p>
  *
  * @author KC
  */
@@ -47,6 +47,12 @@ public class AccountEntitlementDO extends BaseDO {
      * 权益场景
      */
     private PrivilegeEnum.PlanType planType;
+
+    /**
+     * 权益名称
+     * @ext 激活时套餐名称快照
+     */
+    private String entitlementName;
 
     /**
      * 等级ID

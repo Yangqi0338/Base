@@ -34,24 +34,6 @@ public class EntitlementEnum {
     }
 
     /**
-     * 服务套餐状态
-     */
-    @Getter
-    @AllArgsConstructor
-    public enum ServicePackageState implements IEnum<String> {
-        /** 未开通 */
-        NONE("NONE", "未开通"),
-        /** 已开通 */
-        ACTIVE("ACTIVE", "已开通"),
-        ;
-
-        @EnumValue
-        @JsonValue
-        private final String code;
-        private final String value;
-    }
-
-    /**
      * 权益门禁运行模式
      */
     @Getter
