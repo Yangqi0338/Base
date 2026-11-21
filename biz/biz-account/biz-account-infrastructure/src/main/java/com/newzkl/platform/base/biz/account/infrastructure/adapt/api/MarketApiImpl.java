@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 /**
  * 市场关系出站端口实现
  */
-@Component
+@Component("accountMarketApi")
 public class MarketApiImpl implements MarketApi {
 
     @RpcReference
