@@ -10,6 +10,7 @@ import com.newzkl.platform.base.biz.sys.model.dict.res.DictRes;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.money.MoneyJsonDeserializer;
 import com.newzkl.platform.base.common.core.model.money.MoneyJsonSerializer;
+import com.newzkl.platform.base.common.ddd.facade.CustomerServiceConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
 import com.newzkl.platform.base.common.ddd.model.enums.sys.DictEnum;
 import org.junit.jupiter.api.DisplayName;
@@ -23,11 +24,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * 平台订单配置回环测试
+ * 平台配置控制器测试
  *
  * <p>字典 {@code ORDER_CONFIG} 中充值上下限按<b>分</b>存储。{@code orderGet → orderSet} 回环
  * (中间经 Jackson HTTP 出参/入参) 后必须保持 cent 不变, 不得因 Money 序列化成元而放大 100 倍。</p>
@@ -35,10 +38,12 @@ import static org.mockito.Mockito.when;
  * @author KC
  */
 @ExtendWith(MockitoExtension.class)
-@DisplayName("订单配置分口径回环")
+@DisplayName("平台配置")
 class ConfigControllerTest {
 
     private static final long ORDER_CONFIG_CODE = DictEnum.Key.ORDER_CONFIG.getCode();
+
+    private static final long CUSTOMER_SERVICE_CONFIG_CODE = DictEnum.Key.CUSTOMER_SERVICE_CONFIG.getCode();
 
     @Mock
     private DictDomain dictDomain;
@@ -126,5 +131,67 @@ class ConfigControllerTest {
         // 空对象在读取侧不会回填默认值 (默认值由财务校验入口兜底), 保持 null
         assertEquals(null, config.getRechargeMinAmount());
         assertEquals(null, config.getAutoReceive());
+    }
+
+    @Test
+    @DisplayName("customerServiceGet: 字典未配置返回全空对象")
+    void customerServiceGetWithoutDictShouldReturnEmptyConfig() {
+        when(dictDomain.dictVOByCode(CUSTOMER_SERVICE_CONFIG_CODE)).thenReturn(null);
+
+        CustomerServiceConfigVO config = configController.customerServiceGet().getData();
+
+        assertNotNull(config);
+        assertNull(config.getQrCodeUrl());
+        assertNull(config.getMobilePhone());
+        assertNull(config.getLandlinePhone());
+        assertNull(config.getDescription());
+    }
+
+    @Test
+    @DisplayName("customerServiceGet: 字典 JSON 还原各可选字段")
+    void customerServiceGetShouldParseFields() {
+        DictRes dictRes = new DictRes();
+        dictRes.setValue("{\"qrCodeUrl\":\"https://x/qr.png\",\"mobilePhone\":\"18800000000\","
+                + "\"landlinePhone\":\"0571-00000001\",\"description\":\"工作日9:00-18:00\"}");
+        when(dictDomain.dictVOByCode(CUSTOMER_SERVICE_CONFIG_CODE)).thenReturn(dictRes);
+
+        CustomerServiceConfigVO config = configController.customerServiceGet().getData();
+
+        assertEquals("https://x/qr.png", config.getQrCodeUrl());
+        assertEquals("18800000000", config.getMobilePhone());
+        assertEquals("0571-00000001", config.getLandlinePhone());
+        assertEquals("工作日9:00-18:00", config.getDescription());
+    }
+
+    @Test
+    @DisplayName("customerServiceSet: 各字段写入字典")
+    void customerServiceSetShouldSaveFields() {
+        CustomerServiceConfigVO config = new CustomerServiceConfigVO();
+        config.setQrCodeUrl("https://x/qr.png");
+        config.setMobilePhone("18800000000");
+        config.setLandlinePhone("0571-00000001");
+        config.setDescription("工作日9:00-18:00");
+
+        configController.customerServiceSet(config);
+
+        ArgumentCaptor<DictReq> captor = ArgumentCaptor.forClass(DictReq.class);
+        verify(dictDomain).dictSave(captor.capture());
+        assertEquals(CUSTOMER_SERVICE_CONFIG_CODE, captor.getValue().getCode());
+        JSONObject savedJson = JSONUtil.parseObj(captor.getValue().getValue());
+        assertEquals("https://x/qr.png", savedJson.getStr("qrCodeUrl"));
+        assertEquals("18800000000", savedJson.getStr("mobilePhone"));
+        assertEquals("0571-00000001", savedJson.getStr("landlinePhone"));
+        assertEquals("工作日9:00-18:00", savedJson.getStr("description"));
+    }
+
+    @Test
+    @DisplayName("customerServiceSet: 全空也可保存, 空字段不产生 JSON 键")
+    void customerServiceSetEmptyConfigShouldSaveEmptyJson() {
+        configController.customerServiceSet(new CustomerServiceConfigVO());
+
+        ArgumentCaptor<DictReq> captor = ArgumentCaptor.forClass(DictReq.class);
+        verify(dictDomain).dictSave(captor.capture());
+        assertEquals(CUSTOMER_SERVICE_CONFIG_CODE, captor.getValue().getCode());
+        assertTrue(JSONUtil.parseObj(captor.getValue().getValue()).isEmpty());
     }
 }

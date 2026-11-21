@@ -7,6 +7,7 @@ import com.newzkl.platform.base.biz.sys.domain.service.DictDomain;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.sys.DictEnum;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
+import com.newzkl.platform.base.common.ddd.facade.CustomerServiceConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.PurseConfigVO;
 import com.newzkl.platform.base.biz.sys.model.dict.req.DictReq;
@@ -152,6 +153,36 @@ public class ConfigController {
         DictReq dictReq = new DictReq();
         dictReq.setCode(DictEnum.Key.PURSE.getCode());
         dictReq.setValue(JSONUtil.toJsonStr(purseConfigVO));
+        dictDomain.dictSave(dictReq);
+        return PlatformResult.success();
+    }
+
+    /**
+     * 平台客服信息查询
+     *
+     * @return 平台客服信息, 字典未配置时返回全空对象
+     */
+    @PostMapping("/customerServiceGet")
+    public PlatformResult<CustomerServiceConfigVO> customerServiceGet() {
+        DictRes dictRes = dictDomain.dictVOByCode(DictEnum.Key.CUSTOMER_SERVICE_CONFIG.getCode());
+        if (dictRes == null || StrUtil.isEmpty(dictRes.getValue())) {
+            return PlatformResult.success(new CustomerServiceConfigVO());
+        }
+        return PlatformResult.success(JSONUtil.toBean(dictRes.getValue(), CustomerServiceConfigVO.class));
+    }
+
+    /**
+     * 平台客服信息修改
+     *
+     * @param customerServiceConfigVO 平台客服信息
+     * @return 空结果
+     */
+    @PostMapping("/customerServiceSet")
+    @FuncPermission("平台客服信息修改")
+    public PlatformResult<Void> customerServiceSet(@RequestBody CustomerServiceConfigVO customerServiceConfigVO) {
+        DictReq dictReq = new DictReq();
+        dictReq.setCode(DictEnum.Key.CUSTOMER_SERVICE_CONFIG.getCode());
+        dictReq.setValue(JSONUtil.toJsonStr(customerServiceConfigVO));
         dictDomain.dictSave(dictReq);
         return PlatformResult.success();
     }
