@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.account.action.controller;
 import com.newzkl.platform.base.biz.account.application.service.AccountEntitlementService;
 import com.newzkl.platform.base.biz.account.model.entitlement.res.EntitlementRes;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
+import com.newzkl.platform.base.common.ddd.action.auth.EntitlementFree;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
 import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
@@ -36,6 +37,7 @@ public class AccountEntitlementController {
      * @return 当前权益, 无生效权益时 data 为空
      */
     @GetMapping("/current")
+    @EntitlementFree
     @FuncPermission(value = "查询当前权益", client = {AccountEnum.Client.SUPPLIER, AccountEnum.Client.CHANNEL,
             AccountEnum.Client.MMT_CHANNEL})
     public PlatformResult<EntitlementRes> current(

@@ -3,10 +3,12 @@ package com.newzkl.platform.base.biz.auth.model.oauth.res;
 
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.account.EntitlementEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.SupplierEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import lombok.Data;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -46,4 +48,26 @@ public class LoginRes {
      * <p>非强制业务态, 仅供应商端登录时随 supplierState 一并回填</p>
      */
     private AuditEnum.State promisePayAuditState;
+    /**
+     * 服务套餐状态
+     *
+     * <p>仅供应商端回填, NONE=未开通, ACTIVE=已开通; 未开通时前端跳转套餐购买页</p>
+     */
+    private EntitlementEnum.ServicePackageState servicePackageState;
+    /**
+     * 服务套餐等级值
+     */
+    private Integer servicePackageLevel;
+    /**
+     * 服务套餐等级名称
+     */
+    private String servicePackageLevelName;
+    /**
+     * 服务套餐名称
+     */
+    private String servicePackagePackageName;
+    /**
+     * 服务套餐到期时间
+     */
+    private LocalDateTime servicePackageExpireTime;
 }

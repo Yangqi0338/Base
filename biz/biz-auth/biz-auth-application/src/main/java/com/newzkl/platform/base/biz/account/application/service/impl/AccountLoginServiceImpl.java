@@ -11,11 +11,13 @@ import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.account.application.service.AccountLoginService;
 import com.newzkl.platform.base.biz.auth.domain.adapt.api.AccountApi;
+import com.newzkl.platform.base.biz.auth.domain.adapt.api.AccountEntitlementApi;
 import com.newzkl.platform.base.biz.auth.domain.adapt.api.SupplierApi;
 import com.newzkl.platform.base.biz.auth.domain.adapt.api.WxApi;
 import com.newzkl.platform.base.biz.auth.domain.adapt.repository.AccountLoginRepository;
 import com.newzkl.platform.base.biz.auth.model.assembler.LoginAssembler;
 import com.newzkl.platform.base.biz.auth.model.oauth.dto.AccountLoginLogDTO;
+import com.newzkl.platform.base.biz.auth.model.oauth.dto.ServicePackageDTO;
 import com.newzkl.platform.base.biz.auth.model.oauth.dto.WxSessionDTO;
 import com.newzkl.platform.base.biz.auth.model.oauth.query.AccountLoginLogQuery;
 import com.newzkl.platform.base.biz.auth.model.oauth.req.*;
@@ -39,6 +41,7 @@ import com.newzkl.platform.base.common.ddd.facade.SupplierOutVO;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.constant.AccountErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.account.EntitlementEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.auth.AuthEnum;
 import com.newzkl.platform.base.common.ddd.model.vo.AccountInfo;
 import com.newzkl.platform.base.common.ddd.utils.BizUtil;
@@ -67,6 +70,7 @@ public class AccountLoginServiceImpl implements AccountLoginService {
     private final LoginAssembler loginAssembler;
     private final AccountApi accountApi;
     private final SupplierApi supplierApi;
+    private final AccountEntitlementApi accountEntitlementApi;
     private final WxApi wxApi;
 
     @Override
@@ -366,14 +370,14 @@ public class AccountLoginServiceImpl implements AccountLoginService {
     /**
      * 登录结果补充端相关业务态, 供登录/切换端/注册后登录复用
      *
-     * <p>当前仅供应商端: 供应商注册后状态为 INIT(未开通), 前端据此转角色申请页;
-     * 非供应商端无需补充。集中于此保证该业务逻辑只有一处。</p>
+     * <p>当前仅供应商端: 回填供应商状态与服务套餐状态; 供应商注册后状态为 INIT(未开通),
+     * 前端据此转角色申请页; 非供应商端无需补充。集中于此保证该业务逻辑只有一处。</p>
      *
      * @param loginRes  登录结果 (原地填充)
      * @param accountId 账号ID
      * @param client    登录端
      */
-    private void accountFill(LoginRes loginRes, Long accountId, AccountEnum.Client client) {
+    void accountFill(LoginRes loginRes, Long accountId, AccountEnum.Client client) {
         if (client == AccountEnum.Client.SUPPLIER) {
             SupplierOutVO supplier = supplierApi.supplier(accountId);
             if (supplier != null) {
@@ -381,6 +385,33 @@ public class AccountLoginServiceImpl implements AccountLoginService {
                 // 非强制业务态
                 loginRes.setPromisePayAuditState(supplier.getPromisePayAuditState());
             }
+            fillServicePackage(loginRes, accountId, client);
+        }
+    }
+
+    /**
+     * 回填供应商服务套餐状态
+     *
+     * <p>无生效权益返回 NONE; 权益查询异常按 NONE 处理并记录日志, 不阻断登录</p>
+     *
+     * @param loginRes  登录结果 (原地填充)
+     * @param accountId 账号ID
+     * @param client    登录端
+     */
+    void fillServicePackage(LoginRes loginRes, Long accountId, AccountEnum.Client client) {
+        loginRes.setServicePackageState(EntitlementEnum.ServicePackageState.NONE);
+        try {
+            ServicePackageDTO servicePackage = accountEntitlementApi.servicePackage(accountId, client);
+            if (servicePackage == null) {
+                return;
+            }
+            loginRes.setServicePackageState(EntitlementEnum.ServicePackageState.ACTIVE);
+            loginRes.setServicePackageLevel(servicePackage.getLevelValue());
+            loginRes.setServicePackageLevelName(servicePackage.getLevelName());
+            loginRes.setServicePackagePackageName(servicePackage.getPackageName());
+            loginRes.setServicePackageExpireTime(servicePackage.getExpireTime());
+        } catch (Exception e) {
+            log.warn("登录查询供应商服务套餐失败, accountId={}", accountId, e);
         }
     }
 

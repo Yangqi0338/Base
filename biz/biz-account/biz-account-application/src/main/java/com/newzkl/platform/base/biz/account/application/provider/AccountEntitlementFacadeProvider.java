@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.account.application.provider;
 
+import com.newzkl.platform.base.biz.account.application.service.AccountEntitlementService;
 import com.newzkl.platform.base.biz.account.domain.service.AccountEntitlementDomain;
 import com.newzkl.platform.base.biz.account.facade.AccountEntitlementFacade;
 import com.newzkl.platform.base.biz.account.facade.model.AccountEntitlementActivateRpcReq;
@@ -7,6 +8,7 @@ import com.newzkl.platform.base.biz.account.facade.model.AccountEntitlementListR
 import com.newzkl.platform.base.biz.account.facade.model.AccountEntitlementRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.AccountEntitlementRpcVO;
 import com.newzkl.platform.base.biz.account.model.entitlement.req.EntitlementActivateReq;
+import com.newzkl.platform.base.biz.account.model.entitlement.res.EntitlementRes;
 import com.newzkl.platform.base.biz.account.model.entitlement.vo.EntitlementVO;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +27,8 @@ public class AccountEntitlementFacadeProvider implements AccountEntitlementFacad
 
     private final AccountEntitlementDomain entitlementDomain;
 
+    private final AccountEntitlementService accountEntitlementService;
+
     @Override
     public AccountEntitlementRpcVO activate(AccountEntitlementActivateRpcReq req) {
         EntitlementActivateReq activateReq = TransferUtils.transfer(req, EntitlementActivateReq::new);
@@ -35,6 +39,13 @@ public class AccountEntitlementFacadeProvider implements AccountEntitlementFacad
     @Override
     public AccountEntitlementRpcVO current(AccountEntitlementRpcQuery query) {
         EntitlementVO entitlement = entitlementDomain.current(query.getAccountId(), query.getClient(),
+                query.getPlanType());
+        return entitlement == null ? null : TransferUtils.transfer(entitlement, AccountEntitlementRpcVO::new);
+    }
+
+    @Override
+    public AccountEntitlementRpcVO currentDetail(AccountEntitlementRpcQuery query) {
+        EntitlementRes entitlement = accountEntitlementService.current(query.getAccountId(), query.getClient(),
                 query.getPlanType());
         return entitlement == null ? null : TransferUtils.transfer(entitlement, AccountEntitlementRpcVO::new);
     }

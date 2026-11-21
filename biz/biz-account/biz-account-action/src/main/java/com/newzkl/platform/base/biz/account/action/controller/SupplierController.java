@@ -9,6 +9,7 @@ import com.newzkl.platform.base.biz.account.model.req.SupplierCmd;
 import com.newzkl.platform.base.biz.account.model.req.SupplierReq;
 import com.newzkl.platform.base.biz.account.model.dto.SupplierDTO;
 import com.newzkl.platform.base.biz.account.model.res.SupplierRes;
+import com.newzkl.platform.base.common.ddd.action.auth.EntitlementFree;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
 import com.newzkl.platform.base.common.ddd.facade.SettlementConfigVO;
 import com.newzkl.platform.base.common.ddd.model.constant.AccountErrorCode;
@@ -52,6 +53,7 @@ public class SupplierController {
      */
     @PostMapping("supplierBaseEdit")
     @FuncPermission("供应商修改")
+    @EntitlementFree
     @ApiPending
     public PlatformResult<Void> supplierEdit(@Validated @RequestBody SupplierReq edit) {
         if (AccountEnum.Identity.SUPPLIER == SecurityUtils.getIdentity()) {
@@ -71,6 +73,7 @@ public class SupplierController {
      * @ext 主数据 supplier (无副数据)
      */
     @GetMapping("/base")
+    @EntitlementFree
     @ApiPending
     public PlatformResult<SupplierDTO> supplierBase(@RequestParam(value = "id", required = false) Long id) {
         return PlatformResult.success(supplierClientDomain.supplierBase(resolveSupplierId(id)));
@@ -85,6 +88,7 @@ public class SupplierController {
      *      {@code AccountController.identityDetail}(主 account / 副身份) 相反, 两者不可互相替代
      */
     @GetMapping("supplier")
+    @EntitlementFree
     public PlatformResult<SupplierRes> supplier(@RequestParam(value = "id", required = false) Long id) {
         return PlatformResult.success(supplierClientDomain.supplierDetail(resolveSupplierId(id)));
     }
@@ -161,6 +165,7 @@ public class SupplierController {
      */
     @PostMapping("/addIndustry")
     @FuncPermission("添加供应商行业")
+    @EntitlementFree
     public PlatformResult<Void> addIndustry(@Validated @RequestBody SupplierCmd.AddIndustry addIndustry) {
         addIndustry.setAccountId(SecurityUtils.getAccountId());
         supplierClientDomain.addIndustry(addIndustry.getAccountId(), addIndustry.getIndustryId());

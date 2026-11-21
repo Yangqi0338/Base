@@ -22,6 +22,8 @@ public enum EntitlementErrorCode implements ErrorCode {
     ENTITLEMENT_LEVEL_MISMATCH(2604, "权益等级与端或权益场景不匹配"),
     ENTITLEMENT_LEVEL_CHANGE_UNSUPPORTED(2605, "当前仅支持同等级套餐续费，暂不支持升级或降级，请到期后再变更等级"),
     ENTITLEMENT_NOT_FOUND(2606, "权益不存在"),
+    ENTITLEMENT_REQUIRED(2607, "请先开通{}套餐"),
+    ENTITLEMENT_LEVEL_INSUFFICIENT(2608, "当前套餐等级不足"),
     ;
 
     /**
