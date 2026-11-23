@@ -92,6 +92,7 @@ class RedemptionCodeDomainImplTest {
         when(codeRepository.listExistingCodes(any())).thenReturn(Set.of());
         RedemptionCodeBatchCreateReq req = createReq();
         req.setQuantity(3);
+        req.setAssociationWord("客户A兑换码");
 
         redemptionCodeDomain.create(req);
 
@@ -99,6 +100,7 @@ class RedemptionCodeDomainImplTest {
         verify(batchRepository).create(batchCaptor.capture());
         assertEquals(RedemptionCodeEnum.BatchState.ACTIVE, batchCaptor.getValue().getState());
         assertEquals(List.of(AccountEnum.Identity.SUPPLIER), batchCaptor.getValue().getApplicableIdentities());
+        assertEquals("客户A兑换码", batchCaptor.getValue().getAssociationWord());
 
         ArgumentCaptor<List<RedemptionCodeDTO>> codesCaptor = ArgumentCaptor.forClass(List.class);
         verify(codeRepository).createCodes(codesCaptor.capture());

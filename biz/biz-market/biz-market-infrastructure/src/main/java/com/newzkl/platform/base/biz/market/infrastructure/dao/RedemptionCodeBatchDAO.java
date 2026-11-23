@@ -18,7 +18,7 @@ public interface RedemptionCodeBatchDAO extends BaseMapper<RedemptionCodeBatchDO
     /**
      * 构建兑换码批次查询条件
      *
-     * <p>名称模糊匹配, 适用对象按逗号列表命中, 兑换时间按窗口是否有交集过滤</p>
+     * <p>名称与关联词模糊匹配, 适用对象按逗号列表命中, 兑换时间按窗口是否有交集过滤</p>
      *
      * @param req 查询入参
      * @return 查询条件, 恒非 null
@@ -27,6 +27,8 @@ public interface RedemptionCodeBatchDAO extends BaseMapper<RedemptionCodeBatchDO
         BaseLambdaQueryWrapper<RedemptionCodeBatchDO> wrapper = new BaseLambdaQueryWrapper<>(RedemptionCodeBatchDO.class);
         wrapper.like(StrUtil.isNotBlank(req.getActivityName()),
                 RedemptionCodeBatchDO::getActivityName, req.getActivityName());
+        wrapper.like(StrUtil.isNotBlank(req.getAssociationWord()),
+                RedemptionCodeBatchDO::getAssociationWord, req.getAssociationWord());
         wrapper.eq(req.getRelationType() != null, RedemptionCodeBatchDO::getRelationType, req.getRelationType());
         if (req.getApplicableIdentity() != null) {
             wrapper.apply("FIND_IN_SET({0}, applicable_identities)", req.getApplicableIdentity().getCodeStr());

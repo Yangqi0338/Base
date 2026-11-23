@@ -20,6 +20,12 @@ public class RedemptionCodeBatchQuery extends PageQuery {
     private String activityName;
 
     /**
+     * 关联词
+     * @ext 模糊匹配
+     */
+    private String associationWord;
+
+    /**
      * 关联类型
      */
     private RedemptionCodeEnum.RelationType relationType;

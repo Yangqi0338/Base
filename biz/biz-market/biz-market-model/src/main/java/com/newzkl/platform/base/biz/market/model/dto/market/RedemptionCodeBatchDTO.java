@@ -32,6 +32,12 @@ public class RedemptionCodeBatchDTO extends BaseDTO {
     private String activityDescription;
 
     /**
+     * 关联词
+     * @ext 仅用于内部记录与列表筛选, 不参与业务规则
+     */
+    private String associationWord;
+
+    /**
      * 关联类型
      */
     private RedemptionCodeEnum.RelationType relationType;

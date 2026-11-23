@@ -8,6 +8,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.market.RedemptionCodeEnum;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import org.dromara.autotable.annotation.ColumnType;
 import org.dromara.autotable.annotation.TableIndex;
 import org.dromara.autotable.annotation.TableIndexes;
 
@@ -44,6 +45,13 @@ public class RedemptionCodeBatchDO extends BaseDO {
      * 活动说明
      */
     private String activityDescription;
+
+    /**
+     * 关联词
+     * @ext 仅用于内部记录与列表筛选, 不参与业务规则
+     */
+    @ColumnType(length = 50)
+    private String associationWord;
 
     /**
      * 关联类型

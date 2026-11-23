@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.newzkl.platform.base.common.core.mybatis.handler.IEnumCommaListTypeHandler;
 import com.newzkl.platform.base.common.ddd.model.dto.ExecutorDTO;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
+import org.dromara.autotable.annotation.ColumnType;
 import org.dromara.autotable.annotation.TableIndex;
 import org.dromara.autotable.annotation.TableIndexes;
 import org.dromara.autotable.annotation.enums.IndexTypeEnum;
@@ -50,6 +51,15 @@ class RedemptionCodeBatchDOIndexTest {
         TableField tableField = field.getAnnotation(TableField.class);
         assertNotNull(tableField, "applicableIdentities 缺少 @TableField");
         assertEquals(IEnumCommaListTypeHandler.class, tableField.typeHandler());
+    }
+
+    @Test
+    @DisplayName("关联词列长度为 50")
+    void shouldDeclareAssociationWordLength() throws NoSuchFieldException {
+        Field field = RedemptionCodeBatchDO.class.getDeclaredField("associationWord");
+        ColumnType columnType = field.getAnnotation(ColumnType.class);
+        assertNotNull(columnType, "associationWord 缺少 @ColumnType");
+        assertEquals(50, columnType.length());
     }
 
     @Test

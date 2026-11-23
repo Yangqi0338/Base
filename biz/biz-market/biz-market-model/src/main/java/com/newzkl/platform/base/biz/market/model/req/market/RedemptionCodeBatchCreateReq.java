@@ -41,6 +41,13 @@ public class RedemptionCodeBatchCreateReq implements Serializable {
     private String activityDescription;
 
     /**
+     * 关联词
+     * @ext 仅用于内部记录与列表筛选, 如 客户A兑换码
+     */
+    @Size(max = 50, message = "关联词长度不能超过50")
+    private String associationWord;
+
+    /**
      * 关联类型
      */
     @NotNull(message = "关联类型不能为空")
