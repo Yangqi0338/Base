@@ -54,8 +54,12 @@ public class PromptTemplateDomain {
                 .templateCode(req.getTemplateCode())
                 .type(req.getType())
                 .sceneCodes(sceneCodes)
+                .category(req.getCategory())
                 .name(req.getName())
+                .subtitle(req.getSubtitle())
                 .content(req.getContent())
+                .imageUrls(req.getImageUrls() == null ? List.of() : req.getImageUrls())
+                .videos(req.getVideos() == null ? List.of() : req.getVideos())
                 .status(req.getId() == null ? 0 : null)
                 .sort(req.getSort() == null ? 0 : req.getSort())
                 .remark(req.getRemark())
@@ -83,7 +87,9 @@ public class PromptTemplateDomain {
         }
         Page<PromptTemplateDTO> dtoPage = repository.page(query);
         fillSceneCodes(dtoPage.getRecords());
-        return TransferUtils.transferPage(dtoPage, PromptTemplateRes.class);
+        Page<PromptTemplateRes> resPage = TransferUtils.transferPage(dtoPage, PromptTemplateRes.class);
+        resPage.getRecords().forEach(PromptTemplateDomain::fillDefaultMaterials);
+        return resPage;
     }
 
     /**
@@ -100,7 +106,7 @@ public class PromptTemplateDomain {
         }
         List<PromptTemplateDTO> templates = repository.findByTypeAndIds(query.getType(), templateIds);
         fillSceneCodes(templates);
-        return templates.stream().map(item -> TransferUtils.transfer(item, PromptTemplateRes.class)).toList();
+        return templates.stream().map(PromptTemplateDomain::toRes).toList();
     }
 
     /**
@@ -168,6 +174,32 @@ public class PromptTemplateDomain {
         Map<Long, List<String>> sceneCodes = templateIds.isEmpty()
                 ? Map.of() : repository.findSceneCodesByTemplateIds(templateIds);
         templates.forEach(template -> template.setSceneCodes(sceneCodes.getOrDefault(template.getId(), List.of())));
+    }
+
+    /**
+     * 转推荐结果并归一空素材
+     *
+     * @param template 模板数据
+     * @return 推荐结果
+     */
+    private static PromptTemplateRes toRes(PromptTemplateDTO template) {
+        PromptTemplateRes res = TransferUtils.transfer(template, PromptTemplateRes.class);
+        fillDefaultMaterials(res);
+        return res;
+    }
+
+    /**
+     * 存量模板无素材时按空数组返回
+     *
+     * @param res 模板结果
+     */
+    private static void fillDefaultMaterials(PromptTemplateRes res) {
+        if (res.getImageUrls() == null) {
+            res.setImageUrls(List.of());
+        }
+        if (res.getVideos() == null) {
+            res.setVideos(List.of());
+        }
     }
 
     private void validate(String type, List<String> sceneCodes) {

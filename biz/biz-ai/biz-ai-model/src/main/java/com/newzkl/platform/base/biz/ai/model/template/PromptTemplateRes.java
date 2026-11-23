@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.model.template;
 
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -28,13 +29,29 @@ public class PromptTemplateRes {
      */
     private List<String> sceneCodes;
     /**
-     * 运营展示名称
+     * 提示词分类
+     */
+    private AiEnum.PromptCategory category;
+    /**
+     * 提示词标题
      */
     private String name;
     /**
-     * 模板正文
+     * 提示词副标题
+     */
+    private String subtitle;
+    /**
+     * 提示词描述
      */
     private String content;
+    /**
+     * 关联素材图片地址列表
+     */
+    private List<String> imageUrls;
+    /**
+     * 关联素材视频列表
+     */
+    private List<PromptTemplateVideoVO> videos;
     /**
      * 启用状态
      */

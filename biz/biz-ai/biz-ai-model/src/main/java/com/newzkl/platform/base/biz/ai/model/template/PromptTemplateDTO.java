@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.model.template;
 
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -21,8 +22,12 @@ public class PromptTemplateDTO {
     private String templateCode;
     private String type;
     private List<String> sceneCodes;
+    private AiEnum.PromptCategory category;
     private String name;
+    private String subtitle;
     private String content;
+    private List<String> imageUrls;
+    private List<PromptTemplateVideoVO> videos;
     private Integer status;
     private Integer sort;
     private String remark;

@@ -1,6 +1,8 @@
 package com.newzkl.platform.base.biz.ai.infrastructure.entity;
 
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
+import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateVideoVO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import lombok.Data;
@@ -12,13 +14,16 @@ import org.dromara.autotable.annotation.TableIndex;
 import org.dromara.autotable.annotation.TableIndexes;
 import org.dromara.autotable.annotation.enums.IndexTypeEnum;
 import org.dromara.autotable.annotation.mysql.MysqlTypeConstant;
+import org.dromara.mpe.autofill.annotation.JsonSerializable;
+
+import java.util.List;
 
 /**
  * 通用提示词模板数据实体
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-@TableName("ai_prompt_template")
+@TableName(value = "ai_prompt_template", autoResultMap = true)
 @TableIndexes({
         @TableIndex(name = "code", type = IndexTypeEnum.UNIQUE, fields = {"templateCode"}),
         @TableIndex(name = "type_name", type = IndexTypeEnum.UNIQUE,
@@ -45,18 +50,42 @@ public class PromptTemplateDO extends BaseDO {
     private String type;
 
     /**
-     * 运营展示名称
+     * 提示词分类
+     */
+    @ColumnType(length = 32)
+    private AiEnum.PromptCategory category;
+
+    /**
+     * 提示词标题
      */
     @ColumnNotNull(true)
     @ColumnType(length = 15)
     private String name;
 
     /**
-     * 模板正文
+     * 提示词副标题
+     */
+    @ColumnType(length = 50)
+    private String subtitle;
+
+    /**
+     * 提示词描述
      */
     @ColumnNotNull(true)
     @ColumnType(value = MysqlTypeConstant.TEXT)
     private String content;
+
+    /**
+     * 关联素材图片地址列表
+     */
+    @JsonSerializable
+    private List<String> imageUrls;
+
+    /**
+     * 关联素材视频列表
+     */
+    @JsonSerializable
+    private List<PromptTemplateVideoVO> videos;
 
     /**
      * 启用状态

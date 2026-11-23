@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.ai.model.enums;
 
 import com.baomidou.mybatisplus.annotation.EnumValue;
+import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import com.newzkl.platform.base.common.core.model.enums.IEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
@@ -130,6 +131,52 @@ public class AiEnum {
          * 类型展示名
          */
         private final String value;
+    }
+
+    /**
+     * 提示词模板分类
+     *
+     * <p>用于管理端分类维护与 C 端模板分栏展示, 编码稳定不变</p>
+     */
+    @Getter
+    @AllArgsConstructor
+    public enum PromptCategory implements IEnum<String> {
+
+        /** 产品演示 */
+        PRODUCT_DEMO("PRODUCT_DEMO", "产品演示"),
+        /** 信任背书 */
+        TRUST_ENDORSEMENT("TRUST_ENDORSEMENT", "信任背书"),
+        /** 体验实测 */
+        EXPERIENCE_TEST("EXPERIENCE_TEST", "体验实测"),
+        /** 剧情演绎 */
+        STORY_DRAMA("STORY_DRAMA", "剧情演绎");
+
+        /**
+         * 分类编码
+         */
+        @EnumValue
+        @JsonValue
+        private final String code;
+        /**
+         * 分类展示名
+         */
+        private final String value;
+
+        /**
+         * 按编码取分类
+         *
+         * <p>未命中返回 null, 由入参校验拒绝未知编码</p>
+         *
+         * @param code 分类编码
+         * @return 命中分类, 未命中返回 null
+         */
+        @JsonCreator
+        public static PromptCategory fromCode(String code) {
+            return Arrays.stream(values())
+                    .filter(category -> category.code.equals(code))
+                    .findFirst()
+                    .orElse(null);
+        }
     }
 
     /**
