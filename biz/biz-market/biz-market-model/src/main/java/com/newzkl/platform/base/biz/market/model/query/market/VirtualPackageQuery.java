@@ -38,4 +38,10 @@ public class VirtualPackageQuery extends PageQuery {
      * @ext 仅可售查询由控制器注入; 平台分页不注入, 避免平台身份误命中可售范围过滤
      */
     private AccountEnum.Identity identity;
+
+    /**
+     * 当前账号ID
+     * @ext 仅可售查询由控制器注入, 用于统计当前账号已购次数
+     */
+    private Long accountId;
 }

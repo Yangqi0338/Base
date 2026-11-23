@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.DictApi;
+import com.newzkl.platform.base.biz.market.domain.adapt.api.PackagePurchaseRecordApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.PrivilegeLevelApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.VirtualPackageRepository;
 import com.newzkl.platform.base.biz.market.domain.market.VirtualPackageDomain;
@@ -30,7 +31,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -46,6 +49,8 @@ public class VirtualPackageDomainImpl implements VirtualPackageDomain {
     private final DictApi dictApi;
 
     private final PrivilegeLevelApi privilegeLevelApi;
+
+    private final PackagePurchaseRecordApi packagePurchaseRecordApi;
 
     @Override
     public void create(VirtualPackageCreateReq req) {
@@ -135,24 +140,78 @@ public class VirtualPackageDomainImpl implements VirtualPackageDomain {
     public Page<VirtualPackageRes> salePage(VirtualPackageQuery req) {
         Page<VirtualPackageRes> page = page(req);
         page.getRecords().forEach(res -> fillSeatPurchaseConfig(res, req.getIdentity()));
+        fillSalePurchaseInfo(page.getRecords(), req.getAccountId(), req.getIdentity());
         return page;
     }
 
     @Override
-    public VirtualPackageRes saleDetail(Long id, AccountEnum.Identity identity) {
+    public VirtualPackageRes saleDetail(Long id, Long accountId, AccountEnum.Identity identity) {
         VirtualPackageDTO packageDTO = get(id);
         boolean onSale = CommonEnum.YesOrNo.YES == packageDTO.getState();
         boolean scopeAllowed = packageDTO.getSaleScope() != null && packageDTO.getSaleScope().contains(identity);
         ThrowsException.isFalse(onSale && scopeAllowed, PackageErrorCode.PACKAGE_NOT_SALE);
         VirtualPackageRes res = toRes(packageDTO);
         fillSeatPurchaseConfig(res, identity);
+        res.setPurchasedCount(purchasedCount(accountId, identity, packageDTO));
         return res;
     }
 
     @Override
-    public long purchasedCount(Long accountId, VirtualPackageDTO packageDTO) {
-        // 已购次数由财务域按动账流水统计; 本查询端口暂不回填
-        return 0L;
+    public long purchasedCount(Long accountId, AccountEnum.Identity identity, VirtualPackageDTO packageDTO) {
+        if (accountId == null || identity == null || packageDTO == null) {
+            return 0L;
+        }
+        return resolvePurchasedCount(accountId, identity, packageDTO, new HashMap<>());
+    }
+
+    /**
+     * 可售列表批量填充已购次数
+     *
+     * <p>按限购维度缓存统计结果, 同类型套餐只查询一次</p>
+     *
+     * @param records   可售套餐
+     * @param accountId 当前账号ID
+     * @param identity  当前身份
+     */
+    private void fillSalePurchaseInfo(List<VirtualPackageRes> records, Long accountId,
+                                      AccountEnum.Identity identity) {
+        if (records == null || records.isEmpty() || accountId == null || identity == null) {
+            return;
+        }
+        Map<String, Long> cache = new HashMap<>();
+        records.forEach(res -> res.setPurchasedCount(resolvePurchasedCount(accountId, identity, res, cache)));
+    }
+
+    /**
+     * 解析套餐已购次数
+     *
+     * @param accountId  当前账号ID
+     * @param identity   当前身份
+     * @param packageDTO 套餐
+     * @param cache      本次请求内的统计缓存
+     * @return 已购次数
+     */
+    private long resolvePurchasedCount(Long accountId, AccountEnum.Identity identity, VirtualPackageDTO packageDTO,
+                                       Map<String, Long> cache) {
+        String cacheKey = limitCacheKey(packageDTO);
+        return cache.computeIfAbsent(cacheKey, key -> {
+            List<Long> packageIds = PackageEnum.LimitDimension.ACCOUNT_TYPE == packageDTO.getLimitDimension()
+                    ? listPackageIds(packageDTO.getPackageType())
+                    : List.of(packageDTO.getId());
+            return packagePurchaseRecordApi.countPurchased(accountId, identity, packageIds);
+        });
+    }
+
+    /**
+     * 限购统计缓存键: 类型维度按套餐类型聚合, 其余按套餐聚合
+     *
+     * @param packageDTO 套餐
+     * @return 缓存键
+     */
+    private String limitCacheKey(VirtualPackageDTO packageDTO) {
+        return PackageEnum.LimitDimension.ACCOUNT_TYPE == packageDTO.getLimitDimension()
+                ? "TYPE:" + packageDTO.getPackageType().getCode()
+                : "PACKAGE:" + packageDTO.getId();
     }
 
     /**

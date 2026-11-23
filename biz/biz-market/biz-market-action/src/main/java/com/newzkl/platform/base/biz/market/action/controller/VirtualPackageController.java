@@ -112,6 +112,7 @@ public class VirtualPackageController {
     @FuncPermission(value = "查询可售通用套餐", client = {AccountEnum.Client.SUPPLIER, AccountEnum.Client.CHANNEL, AccountEnum.Client.MMT_CHANNEL})
     public PlatformResult<Page<VirtualPackageRes>> salePage(@Validated @RequestBody VirtualPackageQuery req) {
         req.setIdentity(SecurityUtils.getIdentity());
+        req.setAccountId(SecurityUtils.getAccountId());
         req.setState(CommonEnum.YesOrNo.YES);
         return PlatformResult.success(virtualPackageDomain.salePage(req));
     }
@@ -126,6 +127,7 @@ public class VirtualPackageController {
     @EntitlementFree
     @FuncPermission(value = "查询可售通用套餐", client = {AccountEnum.Client.SUPPLIER, AccountEnum.Client.CHANNEL, AccountEnum.Client.MMT_CHANNEL})
     public PlatformResult<VirtualPackageRes> saleDetail(@RequestParam("id") Long id) {
-        return PlatformResult.success(virtualPackageDomain.saleDetail(id, SecurityUtils.getIdentity()));
+        return PlatformResult.success(virtualPackageDomain.saleDetail(id, SecurityUtils.getAccountId(),
+                SecurityUtils.getIdentity()));
     }
 }

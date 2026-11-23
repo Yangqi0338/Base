@@ -85,20 +85,20 @@ public interface VirtualPackageDomain {
     /**
      * 供应商/渠道商可售详情
      *
-     * @param id       套餐ID
-     * @param identity 当前身份
+     * @param id        套餐ID
+     * @param accountId 当前账号ID
+     * @param identity  当前身份
      * @return 套餐详情
      */
-    VirtualPackageRes saleDetail(Long id, AccountEnum.Identity identity);
+    VirtualPackageRes saleDetail(Long id, Long accountId, AccountEnum.Identity identity);
 
     /**
      * 当前账号在套餐限购维度下的已购次数
      *
-     * <p>已购次数由财务域按动账流水统计, 本查询端口暂不回填, 固定返回 0</p>
-     *
      * @param accountId  账号ID
+     * @param identity   当前身份
      * @param packageDTO 套餐
      * @return 已购次数
      */
-    long purchasedCount(Long accountId, VirtualPackageDTO packageDTO);
+    long purchasedCount(Long accountId, AccountEnum.Identity identity, VirtualPackageDTO packageDTO);
 }

@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.market.domain.market.impl;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.DictApi;
+import com.newzkl.platform.base.biz.market.domain.adapt.api.PackagePurchaseRecordApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.PrivilegeLevelApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.VirtualPackageRepository;
 import com.newzkl.platform.base.biz.market.model.dto.market.PrivilegeLevelDTO;
@@ -37,6 +38,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -57,6 +59,9 @@ class VirtualPackageDomainImplTest {
 
     @Mock
     private PrivilegeLevelApi privilegeLevelApi;
+
+    @Mock
+    private PackagePurchaseRecordApi packagePurchaseRecordApi;
 
     @InjectMocks
     private VirtualPackageDomainImpl virtualPackageDomain;
@@ -208,7 +213,7 @@ class VirtualPackageDomainImplTest {
         when(virtualPackageRepository.detail(1L)).thenReturn(existingPackage());
 
         BusinessException exception = assertThrows(BusinessException.class,
-                () -> virtualPackageDomain.saleDetail(1L, AccountEnum.Identity.CHANNEL));
+                () -> virtualPackageDomain.saleDetail(1L, 100L, AccountEnum.Identity.CHANNEL));
         assertTrue(exception.equalsCode(PackageErrorCode.PACKAGE_NOT_SALE));
     }
 
@@ -220,7 +225,7 @@ class VirtualPackageDomainImplTest {
         when(virtualPackageRepository.detail(1L)).thenReturn(existing);
 
         BusinessException exception = assertThrows(BusinessException.class,
-                () -> virtualPackageDomain.saleDetail(1L, AccountEnum.Identity.SUPPLIER));
+                () -> virtualPackageDomain.saleDetail(1L, 100L, AccountEnum.Identity.SUPPLIER));
         assertTrue(exception.equalsCode(PackageErrorCode.PACKAGE_NOT_SALE));
     }
 
@@ -229,7 +234,7 @@ class VirtualPackageDomainImplTest {
     void shouldExposeQuotaUnitAndPurchasedCount() {
         when(virtualPackageRepository.detail(1L)).thenReturn(existingPackage());
 
-        VirtualPackageRes res = virtualPackageDomain.saleDetail(1L, AccountEnum.Identity.SUPPLIER);
+        VirtualPackageRes res = virtualPackageDomain.saleDetail(1L, 100L, AccountEnum.Identity.SUPPLIER);
 
         assertEquals("个", res.getQuotaUnit());
         assertEquals(300L, res.getTotalQuota());
@@ -264,7 +269,7 @@ class VirtualPackageDomainImplTest {
         when(dictApi.get(DictEnum.Key.CHANNEL_CONFIG.getCode()))
                 .thenReturn("{\"seatOriginalPrice\":\"100.00\",\"purchaseMinimumNum\":2}");
 
-        VirtualPackageRes res = virtualPackageDomain.saleDetail(1L, AccountEnum.Identity.CHANNEL);
+        VirtualPackageRes res = virtualPackageDomain.saleDetail(1L, 100L, AccountEnum.Identity.CHANNEL);
 
         assertEquals(Money.of("100"), res.getSeatOriginalPrice());
         assertEquals(2, res.getPurchaseMinimumNum());
@@ -277,7 +282,7 @@ class VirtualPackageDomainImplTest {
         when(dictApi.get(DictEnum.Key.SUPPLIER_CONFIG.getCode()))
                 .thenReturn("{\"skuSpaceFee\":100,\"purchaseMinimumNum\":1}");
 
-        VirtualPackageRes res = virtualPackageDomain.saleDetail(1L, AccountEnum.Identity.SUPPLIER);
+        VirtualPackageRes res = virtualPackageDomain.saleDetail(1L, 100L, AccountEnum.Identity.SUPPLIER);
 
         assertEquals(Money.of(100), res.getSeatOriginalPrice());
         assertEquals(1, res.getPurchaseMinimumNum());
@@ -290,7 +295,7 @@ class VirtualPackageDomainImplTest {
         computing.setPackageType(PackageEnum.Type.COMPUTING);
         when(virtualPackageRepository.detail(1L)).thenReturn(computing);
 
-        VirtualPackageRes res = virtualPackageDomain.saleDetail(1L, AccountEnum.Identity.SUPPLIER);
+        VirtualPackageRes res = virtualPackageDomain.saleDetail(1L, 100L, AccountEnum.Identity.SUPPLIER);
 
         assertNull(res.getSeatOriginalPrice());
         assertNull(res.getPurchaseMinimumNum());
@@ -531,17 +536,75 @@ class VirtualPackageDomainImplTest {
     }
 
     @Test
+    @DisplayName("可售分页填充限购与已购次数")
+    void shouldFillPurchaseInfoOnSalePage() {
+        VirtualPackageDTO pkg = servicePackage();
+        pkg.setPurchaseLimit(2);
+        pkg.setLimitDimension(PackageEnum.LimitDimension.ACCOUNT_PACKAGE);
+        Page<VirtualPackageDTO> page = new Page<>(1, 10);
+        page.setRecords(List.of(pkg));
+        when(virtualPackageRepository.page(any())).thenReturn(page);
+        when(privilegeLevelApi.level(1L)).thenReturn(supplierLevel());
+        when(packagePurchaseRecordApi.countPurchased(100L, AccountEnum.Identity.SUPPLIER, List.of(1L)))
+                .thenReturn(1L);
+        VirtualPackageQuery query = new VirtualPackageQuery();
+        query.setIdentity(AccountEnum.Identity.SUPPLIER);
+        query.setAccountId(100L);
+
+        Page<VirtualPackageRes> result = virtualPackageDomain.salePage(query);
+
+        assertEquals(2, result.getRecords().get(0).getPurchaseLimit());
+        assertEquals(1L, result.getRecords().get(0).getPurchasedCount());
+    }
+
+    @Test
+    @DisplayName("可售分页按类型维度只统计一次已购次数")
+    void shouldCountPurchasedOnceForAccountTypeOnSalePage() {
+        VirtualPackageDTO first = servicePackage();
+        first.setPurchaseLimit(2);
+        first.setLimitDimension(PackageEnum.LimitDimension.ACCOUNT_TYPE);
+        VirtualPackageDTO second = servicePackage();
+        second.setId(2L);
+        second.setPurchaseLimit(2);
+        second.setLimitDimension(PackageEnum.LimitDimension.ACCOUNT_TYPE);
+        Page<VirtualPackageDTO> page = new Page<>(1, 10);
+        page.setRecords(List.of(first, second));
+        when(virtualPackageRepository.page(any())).thenReturn(page);
+        when(privilegeLevelApi.level(1L)).thenReturn(supplierLevel());
+        when(virtualPackageRepository.list(any())).thenReturn(List.of(first, second));
+        when(packagePurchaseRecordApi.countPurchased(100L, AccountEnum.Identity.SUPPLIER, List.of(1L, 2L)))
+                .thenReturn(3L);
+        VirtualPackageQuery query = new VirtualPackageQuery();
+        query.setIdentity(AccountEnum.Identity.SUPPLIER);
+        query.setAccountId(100L);
+
+        Page<VirtualPackageRes> result = virtualPackageDomain.salePage(query);
+
+        assertEquals(3L, result.getRecords().get(0).getPurchasedCount());
+        assertEquals(3L, result.getRecords().get(1).getPurchasedCount());
+        verify(packagePurchaseRecordApi, times(1)).countPurchased(100L, AccountEnum.Identity.SUPPLIER,
+                List.of(1L, 2L));
+    }
+
+    @Test
     @DisplayName("服务套餐可售详情返回等级与有效期")
     void shouldExposeServiceSaleDetail() {
-        when(virtualPackageRepository.detail(1L)).thenReturn(servicePackage());
+        VirtualPackageDTO pkg = servicePackage();
+        pkg.setPurchaseLimit(2);
+        pkg.setLimitDimension(PackageEnum.LimitDimension.ACCOUNT_PACKAGE);
+        when(virtualPackageRepository.detail(1L)).thenReturn(pkg);
         when(privilegeLevelApi.level(1L)).thenReturn(supplierLevel());
+        when(packagePurchaseRecordApi.countPurchased(100L, AccountEnum.Identity.SUPPLIER, List.of(1L)))
+                .thenReturn(1L);
 
-        VirtualPackageRes res = virtualPackageDomain.saleDetail(1L, AccountEnum.Identity.SUPPLIER);
+        VirtualPackageRes res = virtualPackageDomain.saleDetail(1L, 100L, AccountEnum.Identity.SUPPLIER);
 
         assertEquals(PackageEnum.Type.SERVICE, res.getPackageType());
         assertEquals("企业服务一级", res.getLevelName());
         assertEquals(1, res.getLevelValue());
         assertEquals(8760, res.getBaseValidityHours());
+        assertEquals(2, res.getPurchaseLimit());
+        assertEquals(1L, res.getPurchasedCount());
         assertNull(res.getQuotaUnit());
         assertNull(res.getTotalQuota());
     }
