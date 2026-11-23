@@ -117,4 +117,15 @@ public class LearningCategoryController {
     public PlatformResult<List<LearningCategoryRes>> listEnabled() {
         return PlatformResult.success(learningCategoryDomain.listCategoryEnabled());
     }
+
+    /**
+     * 供应商/渠道商端查学习中心启用分类, 分类 tab 用
+     *
+     * @return 分类列表, 按 sort 升序
+     */
+    @RoleLimit(value = {AccountEnum.Identity.SUPPLIER, AccountEnum.Identity.CHANNEL})
+    @GetMapping("/visible/list")
+    public PlatformResult<List<LearningCategoryRes>> visibleList() {
+        return PlatformResult.success(learningCategoryDomain.listCategoryVisible());
+    }
 }

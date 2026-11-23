@@ -155,13 +155,25 @@ public interface CourseRepository {
      * 分页查对应身份可见学习内容
      *
      * <p>可见性口径单点: 平台发布+上架中+对应渠道+已到发布时间;
-     * 三级综合排序 sort_value 倒序、近7天发布优先、发布时间倒序、主键倒序;
+     * 排序按查询 {@code sortType}: 综合排序(默认, sort_value 倒序、近7天发布优先、发布时间倒序)/
+     * 最新发布(发布时间倒序)/最多学习(热度指数倒序), 均以主键倒序收尾;
      * 回填 contentNo/summary/publisherId/channels/latestFlag/expand 快照等卡片字段。</p>
      *
-     * @param query 查询条件(标题/分类过滤)
+     * @param query 查询条件(标题/分类过滤/排序方式)
      * @return 分页结果
      */
     Page<LearningContentRes> pageVisible(LearningContentQuery query);
+
+    /**
+     * 按查询条件取对应身份可见学习内容前 N 条
+     *
+     * <p>可见性口径与排序同 {@link #pageVisible(LearningContentQuery)}, 按条数上限截断</p>
+     *
+     * @param query 查询条件(分类过滤/排序方式)
+     * @param limit 返回条数上限, 非正取默认条数
+     * @return 内容视图列表, 永远非 null
+     */
+    List<LearningContentRes> listVisible(LearningContentQuery query, int limit);
 
     /**
      * 按主键查对应身份可见学习内容

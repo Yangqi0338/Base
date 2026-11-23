@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.course.model.learning.query;
 
 import com.newzkl.platform.base.biz.course.model.course.enums.LearningChannel;
+import com.newzkl.platform.base.biz.course.model.course.enums.LearningContentSortType;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
 import lombok.Data;
@@ -43,4 +44,11 @@ public class LearningContentQuery extends BizPageQuery {
      * 发布渠道集合, 精确查询
      */
     private List<LearningChannel> channels;
+
+    /**
+     * 排序方式
+     *
+     * @ext 为空按综合排序; 仅可见侧列表端点生效
+     */
+    private LearningContentSortType sortType;
 }

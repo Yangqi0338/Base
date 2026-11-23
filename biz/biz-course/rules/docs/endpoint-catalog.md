@@ -7,6 +7,8 @@
 | HTTP | LearningContentController | POST /learning/content/collect/{courseId}?isCollect= | courseId + isCollect | 登录态(userId 服务端取) | LearningContentDomain#collect -> CourseCollectRepository | 2026-11-12(源码确认) |
 | HTTP | LearningContentController | POST /learning/content/collect/page | LearningCollectQuery | 登录态覆写 accountId/identity | LearningContentDomain#pageCollect -> CourseCollectRepository + CourseRepository | 2026-11-12(源码确认) |
 | HTTP | LearningContentController | GET /learning/content/recent?limit= | limit(可选) | 登录态(userId 服务端取) | LearningContentDomain#recentLearning -> CourseChapterWatchRecordRepository + CourseRepository | 2026-11-12(源码确认) |
+| HTTP | LearningContentController | POST /learning/content/visible/category/list | List<LearningCategoryContentQuery>(categoryId+limit) | @RoleLimit SUPPLIER/CHANNEL | LearningContentDomain#listCategoryVisibleContent -> CourseRepository#listVisible | 2026-11-23(源码确认) |
+| HTTP | LearningCategoryController | GET /learning/category/visible/list | 无 | @RoleLimit SUPPLIER/CHANNEL | LearningCategoryDomain#listCategoryVisible -> CourseCategoryRepository#listEnabledByIdentity | 2026-11-23(源码确认) |
 
 禁止使用猜测路径；新增入口后同步 SKILL.md 的端点表。
 | MQ | CourseContentVisitConsumer | tag course:content:visit:event / group course-content-visit-message | CourseContentVisitEvent(courseId/accountId/visitTime) | 事件源自 visibleContentDetail 埋点, 无登录态 | LearningContentDomain#recordVisitHeat -> CourseHeatActionRecordRepository + CourseRepository | 2026-11-16(源码确认) |

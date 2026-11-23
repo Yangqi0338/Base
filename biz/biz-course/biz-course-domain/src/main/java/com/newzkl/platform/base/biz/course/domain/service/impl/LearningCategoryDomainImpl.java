@@ -85,6 +85,12 @@ public class LearningCategoryDomainImpl implements LearningCategoryDomain {
     }
 
     @Override
+    public List<LearningCategoryRes> listCategoryVisible() {
+        return courseCategoryRepository.listEnabledByIdentity(AccountEnum.Identity.PLATFORM)
+                .stream().map(this::toCategoryRes).toList();
+    }
+
+    @Override
     public boolean deleteCategory(Long id) {
         getCategoryById(id);
         ThrowsException.isTrue(courseCategoryRepository.countEnabledCourseRef(id, currentIdentity()) > 0, BaseErrorCode.CUSTOM, "分类已被上架内容引用, 无法删除");
