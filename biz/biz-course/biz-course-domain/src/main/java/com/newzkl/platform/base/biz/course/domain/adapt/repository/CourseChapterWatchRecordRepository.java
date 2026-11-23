@@ -3,8 +3,8 @@ package com.newzkl.platform.base.biz.course.domain.adapt.repository;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.course.model.learning.res.LearningRecentWatchRes;
 import com.newzkl.platform.base.biz.course.model.watch.query.CourseChapterWatchRecordQuery;
-import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.biz.course.model.watch.req.CourseChapterWatchRecordReq;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.biz.course.model.watch.res.CourseChapterWatchRecordRes;
 import com.newzkl.platform.base.biz.course.model.watch.res.CourseWatchStatisticRes;
 
@@ -82,6 +82,18 @@ public interface CourseChapterWatchRecordRepository {
      * @return 统计列表, 永远非 null
      */
     List<CourseWatchStatisticRes> batchStatWatchedChapter(Long userId, List<Long> courseIdList);
+
+    /**
+     * 记录用户对学习内容的访问
+     *
+     * <p>详情访问即学习, 复用观看记录表: 用户×内容(章节列空)一行, 已有行刷新最近学习时间并累加观看次数,
+     * 无行新增; isWatched 固定未观看, 不进章节观看统计</p>
+     *
+     * @param userId   学余人账号ID
+     * @param courseId 内容主键
+     * @param courseNo 内容编码, 冗余落库
+     */
+    void upsertContentVisit(Long userId, Long courseId, String courseNo);
 
     /**
      * 按内容聚合查用户最近观看的内容列表, 按最近观看时间倒序

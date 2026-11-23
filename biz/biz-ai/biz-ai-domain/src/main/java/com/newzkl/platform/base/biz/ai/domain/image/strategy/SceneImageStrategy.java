@@ -25,6 +25,6 @@ public class SceneImageStrategy implements AiImageSceneStrategy {
     public AiImageDrawCommand build(AiImageDrawRequest req) {
         return new AiImageDrawCommand(req.getModelId(), AiEnum.ModelSceneCode.SCENE,
                 req.getImageUrls(), StrUtil.emptyToNull(req.getUserPrompt()),
-                req.getLen(), req.getRatio(), req.getPeople(), null, null);
+                req.getLen(), req.getRatio(), req.getPeople(), null, null, req.getSpuId());
     }
 }

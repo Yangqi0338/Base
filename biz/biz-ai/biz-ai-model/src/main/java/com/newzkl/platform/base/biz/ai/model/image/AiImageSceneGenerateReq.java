@@ -71,4 +71,10 @@ public class AiImageSceneGenerateReq {
     @NotBlank
     @Size(max = 64)
     private String idempotentKey;
+
+    /**
+     * 关联商品主键
+     * @ext 选填; 仅随任务请求快照落库, 不参与生成逻辑
+     */
+    private Long spuId;
 }

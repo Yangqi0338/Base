@@ -165,6 +165,7 @@ public class SpuController {
      * @param needExtraInfo 是否需要额外信息
      * @return 商品详情
      */
+    @ChainEvidenceView
     @GetMapping("spu")
     public PlatformResult<SpuVO> spu(@RequestParam("id") Long id,
                                     @RequestParam(value = "needExtraInfo", required = false, defaultValue = "false") Boolean needExtraInfo) {

@@ -31,7 +31,7 @@ public class CourseChapterWatchRecordDO extends BaseDO {
 
     /**
      * 章节ID
-     * @ext 关联课程章节表主键
+     * @ext 关联课程章节表主键, 学习内容详情访问行为空(即学习记录), 与章节观看行共用本表区分于此
      */
     private Long courseChapterId;
 
@@ -66,7 +66,7 @@ public class CourseChapterWatchRecordDO extends BaseDO {
 
     /**
      * 首次观看时间
-     * @ext 即完成时间
+     * @ext 即完成时间; 详情访问行(章节列空)每次访问刷新为最近学习时间
      */
     private LocalDateTime watchTime;
 

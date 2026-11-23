@@ -22,7 +22,7 @@ public class VirtualPackageRes extends VirtualPackageDTO {
 
     /**
      * 当前账号已购次数
-     * @ext 已购次数由财务域按流水统计, 本查询端口暂不回填, 固定为 0
+     * @ext 仅可售查询填充; 按限购维度统计, 平台查询固定为 0
      */
     private Long purchasedCount;
 

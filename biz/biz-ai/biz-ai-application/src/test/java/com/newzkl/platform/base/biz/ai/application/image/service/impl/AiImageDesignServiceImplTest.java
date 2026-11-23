@@ -76,6 +76,7 @@ class AiImageDesignServiceImplTest {
         assertEquals(AiEnum.ModelSceneCode.IMAGE_DESIGN, drawCaptor.getValue().getScene());
         assertEquals(1, drawCaptor.getValue().getLen());
         assertEquals("key-1", drawCaptor.getValue().getIdempotentKey());
+        assertEquals(9001L, drawCaptor.getValue().getSpuId());
     }
 
     @Test
@@ -110,6 +111,7 @@ class AiImageDesignServiceImplTest {
         req.setUserPrompt("设计海报");
         req.setRatio("1:1");
         req.setIdempotentKey("key-1");
+        req.setSpuId(9001L);
         return req;
     }
 

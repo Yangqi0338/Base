@@ -18,7 +18,7 @@ class ImageDesignSceneStrategyTest {
     void buildsSingleOutputCommand() {
         AiImageDrawRequest req = new AiImageDrawRequest(1L, AiEnum.ModelSceneCode.IMAGE_DESIGN,
                 List.of("https://img.example.com/ref.png"), "设计一张海报",
-                5, "1:1", true, null, null, "key-1");
+                5, "1:1", true, null, null, "key-1", 9L);
 
         AiImageDrawCommand command = new ImageDesignSceneStrategy().build(req);
 
@@ -26,5 +26,6 @@ class ImageDesignSceneStrategyTest {
         assertEquals(1, command.getLen());
         assertEquals("设计一张海报", command.getUserPrompt());
         assertEquals(List.of("https://img.example.com/ref.png"), command.getImageUrls());
+        assertEquals(9L, command.getSpuId());
     }
 }

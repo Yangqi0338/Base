@@ -359,10 +359,10 @@ public class CourseRepositoryImpl extends RepositorySupport implements CourseRep
             // 原 eq(主键, null) 恒不命中, 保持 0 行更新返回 false
             return;
         }
-        CourseQuery query = new CourseQuery();
-        query.setId(id);
-        courseDAO.update(null, courseDAO.getLw(query).toUpdate()
-                .setIncrBy(CourseDO::getHotValue, heatIncr));
+        BaseLambdaQueryWrapper<CourseDO> wrapper = new BaseLambdaQueryWrapper<CourseDO>()
+                .notEmptyIn(CourseDO::getId, List.of(id));
+        courseDAO.update(null, wrapper.toUpdate()
+                .setSql("hot_value = IFNULL(hot_value, 0) + " + heatIncr));
     }
 
     @Override

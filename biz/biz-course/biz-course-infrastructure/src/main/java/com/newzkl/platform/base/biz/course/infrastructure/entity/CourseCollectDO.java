@@ -16,7 +16,7 @@ import org.dromara.autotable.annotation.enums.IndexTypeEnum;
  */
 @EqualsAndHashCode(callSuper = true)
 @Data
-@TableName(autoResultMap = true)
+@TableName(value = "course_collect", autoResultMap = true)
 @TableIndexes({
         @TableIndex(name = "uk_user_course", type = IndexTypeEnum.UNIQUE, fields = {"userId", "courseId", "delFlag"}),
 })

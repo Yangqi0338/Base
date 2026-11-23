@@ -30,6 +30,6 @@ public class WhiteBackgroundImageStrategy implements AiImageSceneStrategy {
         return new AiImageDrawCommand(req.getModelId(), AiEnum.ModelSceneCode.WHITE_BG,
                 req.getImageUrls(), null, 1,
                 req.getRatio(), null, null,
-                new AiImageBackgroundSpec(background.getPrompt()));
+                new AiImageBackgroundSpec(background.getPrompt()), req.getSpuId());
     }
 }

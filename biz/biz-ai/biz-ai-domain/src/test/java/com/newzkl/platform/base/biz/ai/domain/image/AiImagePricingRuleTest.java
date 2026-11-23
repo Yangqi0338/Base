@@ -47,7 +47,7 @@ class AiImagePricingRuleTest {
     @DisplayName("图片设计: 映射 IMAGE_DESIGN 档且固定 1 张")
     void priceCode_shouldMapImageDesign() {
         AiImageDrawCommand command = new AiImageDrawCommand(1L, AiEnum.ModelSceneCode.IMAGE_DESIGN,
-                List.of(), "设计一张海报", 1, "1:1", null, null, null);
+                List.of(), "设计一张海报", 1, "1:1", null, null, null, null);
 
         assertEquals(AiEnum.MediaPriceCode.IMAGE_DESIGN, AiImagePricingRule.priceCode(command));
         assertEquals(1, AiImagePricingRule.quantity(command));
@@ -69,6 +69,6 @@ class AiImagePricingRuleTest {
      */
     private static AiImageDrawCommand command(Integer len) {
         return new AiImageDrawCommand(1L, AiEnum.ModelSceneCode.SCENE, List.of("https://img/1.png"),
-                "prompt", len, "1:1", false, null, null);
+                "prompt", len, "1:1", false, null, null, null);
     }
 }

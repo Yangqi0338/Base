@@ -10,7 +10,7 @@ import java.util.List;
 /**
  * 供应商权益门禁配置
  *
- * <p>运行模式与扩展白名单均可由 Nacos 配置覆盖, 未配置时默认强制执行并放行认证接口</p>
+ * <p>运行模式与扩展白名单均可由 Nacos 配置覆盖, 未配置时默认强制执行并放行认证与供应商必需接口</p>
  *
  * @author KC
  */
@@ -25,8 +25,25 @@ public class EntitlementProperties {
 
     /**
      * 扩展白名单 URL, 支持列表或逗号分隔
+     *
+     * <p>默认放行供应商未开通权益时的必需能力: 入驻审核、自助资料、权益与可售套餐查询、
+     * 营销金余额查询、套餐购买/续费、兑换码核销、自身财务记录</p>
      */
-    public static List<String> freeUrls = new ArrayList<>(List.of("/auth/**", "/error"));
+    public static List<String> freeUrls = new ArrayList<>(List.of(
+            "/auth/**",
+            "/error",
+            "/audit/supplier/submit",
+            "/user/supplier/supplierBaseEdit",
+            "/user/supplier/base",
+            "/user/supplier/supplier",
+            "/user/supplier/addIndustry",
+            "/account/entitlement/current",
+            "/market/virtualPackage/salePage",
+            "/market/virtualPackage/saleDetail",
+            "/market/redeemCode/redeem",
+            "/purse/queryAccountPurse",
+            "/purse/queryPackagePurchaseRecords",
+            "/purse/supplierPurchaseServicePackage"));
 
     /**
      * 设置门禁运行模式

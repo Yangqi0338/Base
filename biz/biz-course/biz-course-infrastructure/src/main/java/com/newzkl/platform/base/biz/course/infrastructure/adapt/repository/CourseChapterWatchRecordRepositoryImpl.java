@@ -10,9 +10,10 @@ import com.newzkl.platform.base.biz.course.model.watch.req.CourseChapterWatchRec
 import com.newzkl.platform.base.biz.course.model.watch.res.CourseChapterWatchRecordRes;
 import com.newzkl.platform.base.biz.course.model.watch.res.CourseWatchStatisticRes;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -94,6 +95,36 @@ public class CourseChapterWatchRecordRepositoryImpl extends RepositorySupport im
             return Collections.emptyList();
         }
         return courseChapterWatchRecordDAO.batchStatWatchedChapter(userId, courseIdList);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void upsertContentVisit(Long userId, Long courseId, String courseNo) {
+        if (userId == null || courseId == null) {
+            return;
+        }
+        // 详情访问行与章节观看行共用本表, 以章节列为空区分
+        CourseChapterWatchRecordDO exist = getOne(courseChapterWatchRecordDAO,
+                new BaseLambdaQueryWrapper<CourseChapterWatchRecordDO>()
+                        .notNullEq(CourseChapterWatchRecordDO::getUserId, userId)
+                        .notNullEq(CourseChapterWatchRecordDO::getCourseId, courseId)
+                        .isNull(CourseChapterWatchRecordDO::getCourseChapterId));
+        if (exist != null) {
+            courseChapterWatchRecordDAO.update(null, new BaseLambdaQueryWrapper<CourseChapterWatchRecordDO>()
+                    .notNullEq(CourseChapterWatchRecordDO::getId, exist.getId())
+                    .toUpdate()
+                    .setSql("watch_time = NOW()")
+                    .setSql("total_watch_times = total_watch_times + 1"));
+            return;
+        }
+        CourseChapterWatchRecordDO recordDO = new CourseChapterWatchRecordDO();
+        recordDO.setUserId(userId);
+        recordDO.setCourseId(courseId);
+        recordDO.setCourseNo(courseNo);
+        recordDO.setIsWatched(CommonEnum.YesOrNo.NO);
+        recordDO.setTotalWatchTimes(1);
+        recordDO.setWatchTime(LocalDateTime.now());
+        courseChapterWatchRecordDAO.insert(recordDO);
     }
 
     @Override

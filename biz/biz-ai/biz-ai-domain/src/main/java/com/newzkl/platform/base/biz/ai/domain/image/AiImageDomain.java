@@ -500,7 +500,7 @@ public class AiImageDomain {
         }
         return new AiImageDrawCommand(command.getModelId(), command.getScene(), command.getImageUrls(),
                 command.getUserPrompt(), command.getLen(), ratio, people,
-                command.getUserInput(), command.getBackground());
+                command.getUserInput(), command.getBackground(), command.getSpuId());
     }
 
     /**
