@@ -5,9 +5,9 @@ import lombok.Data;
 import java.time.LocalDateTime;
 
 /**
- * 最近章节观看统计出参
+ * 最近学习查询的仓储层中间载体
  *
- * <p>最近学习查询的仓储层中间载体, 按内容聚合的最近一次观看时间</p>
+ * <p>内容ID + 最近学习时间, 章节观看与详情访问两类记录聚合共用</p>
  *
  * @author noah
  */

@@ -152,9 +152,15 @@ public class LearningContentDomainImpl implements LearningContentDomain {
         LearningContentRes res = courseRepository.detailVisible(id);
         ThrowsException.isNull(res, BaseErrorCode.NODATA, "内容不存在或已下架");
         fillCollectState(res);
-        // UV 计分埋点走 MQ 事件异步统计, 未登录不投递; 投递失败仅丢当次 UV 分不阻断访问
+        // 未登录不记录学习; 写入与埋点失败均不阻断内容查看
         Long accountId = SecurityUtils.getAccountId();
         if (accountId != null) {
+            try {
+                courseChapterWatchRecordRepository.upsertContentVisit(accountId, res.getId(), res.getContentNo());
+            } catch (Exception e) {
+                log.warn("学习记录写入失败, 不阻断访问: courseId={}, accountId={}", res.getId(), accountId, e);
+            }
+            // UV 计分埋点走 MQ 事件异步统计; 投递失败仅丢当次 UV 分不阻断访问
             try {
                 learningHeatEventApi.publishContentVisit(res.getId(), accountId);
             } catch (Exception e) {

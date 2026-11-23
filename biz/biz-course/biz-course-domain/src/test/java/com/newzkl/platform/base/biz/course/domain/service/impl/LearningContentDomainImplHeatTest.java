@@ -14,6 +14,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -83,11 +84,12 @@ class LearningContentDomainImplHeatTest {
     }
 
     @Test
-    @DisplayName("访问详情: 投递 UV 埋点事件")
+    @DisplayName("访问详情: 记录学习并投递 UV 埋点事件")
     void visitShouldPublishEvent() {
         login(100L);
         when(courseRepository.detailVisible(1L)).thenReturn(content(1, 300, LocalDateTime.now()));
         domain.visibleContentDetail(1L);
+        verify(courseChapterWatchRecordRepository).upsertContentVisit(100L, 1L, null);
         verify(learningHeatEventApi).publishContentVisit(1L, 100L);
     }
 
@@ -99,10 +101,11 @@ class LearningContentDomainImplHeatTest {
     }
 
     @Test
-    @DisplayName("未登录访问: 不投递埋点事件")
+    @DisplayName("未登录访问: 不记录学习且不投递埋点事件")
     void anonymousVisitShouldSkipEvent() {
         when(courseRepository.detailVisible(1L)).thenReturn(content(1, 300, LocalDateTime.now()));
         domain.visibleContentDetail(1L);
+        verify(courseChapterWatchRecordRepository, never()).upsertContentVisit(anyLong(), anyLong(), any());
         verify(learningHeatEventApi, never()).publishContentVisit(anyLong(), anyLong());
     }
 }
