@@ -26,6 +26,7 @@ public interface PromptTemplateDAO extends BaseMapper<PromptTemplateDO> {
         BaseLambdaQueryWrapper<PromptTemplateDO> wrapper = new BaseLambdaQueryWrapper<>(PromptTemplateDO.class);
         // 链式经过 MP 的 eq 后会退化为 LambdaQueryWrapper, 扩展方法须写在前面
         wrapper.notEmptyEq(PromptTemplateDO::getType, query.getType())
+                .notEmptyEq(PromptTemplateDO::getCategory, query.getCategory())
                 .notEmptyLike(PromptTemplateDO::getName, query.getName())
                 .notEmptyEq(PromptTemplateDO::getStatus, query.getStatus());
         if (StrUtil.isNotBlank(query.getSceneCode())) {

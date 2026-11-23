@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.ai.domain.adapt.repository;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateDTO;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateQuery;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
@@ -75,11 +76,12 @@ public interface PromptTemplateRepository {
      *
      * <p>按排序值与主键升序返回</p>
      *
-     * @param type 模板类型
-     * @param ids  模板主键集合
+     * @param type     模板类型
+     * @param ids      模板主键集合
+     * @param category 提示词分类, 为空时不筛选
      * @return 启用模板, 无命中返回空集合
      */
-    List<PromptTemplateDTO> findByTypeAndIds(String type, Collection<Long> ids);
+    List<PromptTemplateDTO> findByTypeAndIds(String type, Collection<Long> ids, AiEnum.PromptCategory category);
 
     /**
      * 批量查模板的场景编码

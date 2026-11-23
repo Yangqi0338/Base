@@ -7,6 +7,7 @@ import com.newzkl.platform.base.biz.ai.infrastructure.dao.PromptTemplateDAO;
 import com.newzkl.platform.base.biz.ai.infrastructure.dao.PromptTemplateSceneDAO;
 import com.newzkl.platform.base.biz.ai.infrastructure.entity.PromptTemplateDO;
 import com.newzkl.platform.base.biz.ai.infrastructure.entity.PromptTemplateSceneDO;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateDTO;
 import com.newzkl.platform.base.biz.ai.model.template.PromptTemplateQuery;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
@@ -92,16 +93,18 @@ public class PromptTemplateRepositoryImpl extends RepositorySupport implements P
     }
 
     @Override
-    public List<PromptTemplateDTO> findByTypeAndIds(String type, Collection<Long> ids) {
+    public List<PromptTemplateDTO> findByTypeAndIds(String type, Collection<Long> ids,
+                                                    AiEnum.PromptCategory category) {
         if (ids.isEmpty()) {
             return List.of();
         }
-        return dao.selectList(new BaseLambdaQueryWrapper<PromptTemplateDO>()
-                        .eq(PromptTemplateDO::getType, type)
-                        .in(PromptTemplateDO::getId, ids)
-                        .eq(PromptTemplateDO::getStatus, ENABLED_STATUS)
-                        .orderByAsc(PromptTemplateDO::getSort, PromptTemplateDO::getId))
-                .stream().map(PromptTemplateRepositoryImpl::toDTO).toList();
+        BaseLambdaQueryWrapper<PromptTemplateDO> wrapper = new BaseLambdaQueryWrapper<>(PromptTemplateDO.class);
+        wrapper.notEmptyEq(PromptTemplateDO::getCategory, category)
+                .eq(PromptTemplateDO::getType, type)
+                .in(PromptTemplateDO::getId, ids)
+                .eq(PromptTemplateDO::getStatus, ENABLED_STATUS)
+                .orderByAsc(PromptTemplateDO::getSort, PromptTemplateDO::getId);
+        return dao.selectList(wrapper).stream().map(PromptTemplateRepositoryImpl::toDTO).toList();
     }
 
     @Override

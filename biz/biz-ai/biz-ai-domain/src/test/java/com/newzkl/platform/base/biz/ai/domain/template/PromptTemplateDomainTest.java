@@ -127,10 +127,11 @@ class PromptTemplateDomainTest {
                 .content("户外")
                 .build();
         when(repository.findTemplateIdsBySceneCode("SCENE")).thenReturn(List.of(1L, 2L));
-        when(repository.findByTypeAndIds("IMAGE_PROMPT", List.of(1L, 2L))).thenReturn(List.of(home, outdoor));
+        when(repository.findByTypeAndIds("IMAGE_PROMPT", List.of(1L, 2L), null)).thenReturn(List.of(home, outdoor));
         when(repository.findSceneCodesByTemplateIds(List.of(1L, 2L))).thenReturn(Map.of());
 
-        List<PromptTemplateRes> result = domain.recommend(new PromptTemplateRecommendQuery("IMAGE_PROMPT", "SCENE"));
+        List<PromptTemplateRes> result = domain.recommend(
+                new PromptTemplateRecommendQuery("IMAGE_PROMPT", "SCENE", null));
 
         assertEquals(2, result.size());
         assertEquals("商品展示", result.getFirst().getName());
@@ -142,6 +143,21 @@ class PromptTemplateDomainTest {
         assertEquals(AiEnum.PromptCategory.STORY_DRAMA, result.get(1).getCategory());
         assertTrue(result.get(1).getImageUrls().isEmpty());
         assertTrue(result.get(1).getVideos().isEmpty());
+    }
+
+    @Test
+    void recommendPassesOptionalCategoryToRepository() {
+        PromptTemplateRepository repository = mock(PromptTemplateRepository.class);
+        PromptTemplateDomain domain = new PromptTemplateDomain(repository);
+        PromptTemplateRecommendQuery query = new PromptTemplateRecommendQuery(
+                "IMAGE_PROMPT", "SCENE", AiEnum.PromptCategory.STORY_DRAMA);
+        when(repository.findTemplateIdsBySceneCode("SCENE")).thenReturn(List.of(1L));
+        when(repository.findByTypeAndIds("IMAGE_PROMPT", List.of(1L), AiEnum.PromptCategory.STORY_DRAMA))
+                .thenReturn(List.of());
+
+        assertTrue(domain.recommend(query).isEmpty());
+
+        verify(repository).findByTypeAndIds("IMAGE_PROMPT", List.of(1L), AiEnum.PromptCategory.STORY_DRAMA);
     }
 
     @Test

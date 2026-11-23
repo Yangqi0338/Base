@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.model.template;
 
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
 import com.newzkl.platform.base.common.ddd.model.query.PageQuery;
@@ -40,6 +41,11 @@ public class PromptTemplateQuery extends BizPageQuery {
     @Size(max = 64)
     @Pattern(regexp = "[A-Z0-9_]*")
     private String sceneCode;
+
+    /**
+     * 提示词分类
+     */
+    private AiEnum.PromptCategory category;
 
     /**
      * 展示名称关键字

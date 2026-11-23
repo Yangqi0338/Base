@@ -104,7 +104,8 @@ public class PromptTemplateDomain {
         if (templateIds.isEmpty()) {
             return List.of();
         }
-        List<PromptTemplateDTO> templates = repository.findByTypeAndIds(query.getType(), templateIds);
+        List<PromptTemplateDTO> templates = repository.findByTypeAndIds(
+                query.getType(), templateIds, query.getCategory());
         fillSceneCodes(templates);
         return templates.stream().map(PromptTemplateDomain::toRes).toList();
     }
