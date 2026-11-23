@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.content.domain.video.impl;
 
+import com.newzkl.platform.base.biz.content.domain.adapt.api.MessageApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRelationRepository;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRepository;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.VideoRepository;
@@ -28,7 +29,8 @@ class VideoDomainImplDisplaySnapshotTest {
         VideoRepository videoRepository = mock(VideoRepository.class);
         MaterialRepository materialRepository = mock(MaterialRepository.class);
         MaterialRelationRepository relations = mock(MaterialRelationRepository.class);
-        VideoDomainImpl domain = new VideoDomainImpl(videoRepository, materialRepository, relations);
+        VideoDomainImpl domain = new VideoDomainImpl(videoRepository, materialRepository, relations,
+                mock(MessageApi.class));
         MaterialDTO material = new MaterialDTO();
         material.setId(11L);
         material.setAccountId(7L);

@@ -150,6 +150,21 @@ public interface MQ {
         String MATERIAL_EDIT_EVENT = "material:edit";
         String MATERIAL_EDIT_VIDEO_MESSAGE = "material-edit-video-message";
         /**
+         * 业务素材新增
+         */
+        String MATERIAL_CREATE_EVENT = "material:create";
+        String MATERIAL_CREATE_BI_MESSAGE = "material-create-bi-message";
+        /**
+         * 业务素材关系新增
+         */
+        String MATERIAL_RELATION_CREATE_EVENT = "material:relation:create";
+        String MATERIAL_RELATION_CREATE_BI_MESSAGE = "material-relation-create-bi-message";
+        /**
+         * 渠道正常视频引用新增
+         */
+        String VIDEO_REFERENCE_CREATE_EVENT = "video:reference:create";
+        String VIDEO_REFERENCE_CREATE_BI_MESSAGE = "video-reference-create-bi-message";
+        /**
          * 商品:SPU 审核通过
          */
         String GOODS_SPU_AUDIT_PASS = "goods:spu:audit:pass";
