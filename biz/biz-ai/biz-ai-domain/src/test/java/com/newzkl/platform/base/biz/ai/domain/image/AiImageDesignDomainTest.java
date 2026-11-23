@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.ai.domain.image;
 
+import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiGenerateEventApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiImageMetaApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiImageProviderApi;
@@ -23,6 +24,7 @@ import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import java.util.List;
 import java.util.Map;
@@ -122,6 +124,24 @@ class AiImageDesignDomainTest {
         verify(taskRepository).updateStored(anyString(), eq(List.of("https://cdn.example.com/a.png")));
         verify(callLogDomain).recordFinal(any(), eq(AiEnum.TaskCallLogStatus.SUCCESS), eq(1),
                 anyLong(), isNull());
+    }
+
+    @Test
+    void drawDesign_recordsSpuIdInTaskSnapshot() {
+        prepareSuccessPath();
+        when(imageGateway.generate(PROMPT, "qwen-image", "1024x1024"))
+                .thenReturn("https://provider.example.com/a.png");
+        when(storageApi.transfer(anyString(), eq(List.of("https://provider.example.com/a.png"))))
+                .thenReturn(List.of("https://cdn.example.com/a.png"));
+        when(imageMetaApi.query("https://cdn.example.com/a.png", false)).thenReturn(meta());
+        AiImageDrawRequest request = request();
+        request.setSpuId(9001L);
+
+        domain.drawDesign(ACCOUNT_ID, request);
+
+        ArgumentCaptor<AiTaskDTO> captor = ArgumentCaptor.forClass(AiTaskDTO.class);
+        verify(settlement).reserve(captor.capture(), eq(30L));
+        assertEquals(9001L, JSONUtil.parseObj(captor.getValue().getRequestParams()).getLong("spuId"));
     }
 
     @Test
@@ -260,7 +280,7 @@ class AiImageDesignDomainTest {
 
     private static AiImageDrawRequest request() {
         return new AiImageDrawRequest(MODEL_ID, AiEnum.ModelSceneCode.IMAGE_DESIGN,
-                List.of(), PROMPT, 1, "1:1", null, null, null, IDEMPOTENT_KEY);
+                List.of(), PROMPT, 1, "1:1", null, null, null, IDEMPOTENT_KEY, null);
     }
 
     private static AiModelDTO model() {

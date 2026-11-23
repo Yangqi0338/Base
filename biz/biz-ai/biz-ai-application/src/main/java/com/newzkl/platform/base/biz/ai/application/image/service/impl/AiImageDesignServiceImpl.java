@@ -89,6 +89,6 @@ public class AiImageDesignServiceImpl implements AiImageDesignService {
     private static AiImageDrawRequest toDrawRequest(AiImageDesignGenerateReq req) {
         return new AiImageDrawRequest(req.getModelId(), AiEnum.ModelSceneCode.IMAGE_DESIGN,
                 req.getImageUrls(), req.getUserPrompt(), 1, req.getRatio(),
-                null, null, null, req.getIdempotentKey());
+                null, null, null, req.getIdempotentKey(), req.getSpuId());
     }
 }

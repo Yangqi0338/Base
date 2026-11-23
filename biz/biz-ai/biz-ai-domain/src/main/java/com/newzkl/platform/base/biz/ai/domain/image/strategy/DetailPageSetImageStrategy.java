@@ -25,6 +25,6 @@ public class DetailPageSetImageStrategy implements AiImageSceneStrategy {
     public AiImageDrawCommand build(AiImageDrawRequest req) {
         return new AiImageDrawCommand(req.getModelId(), AiEnum.ModelSceneCode.DETAIL_PAGE_SET,
                 req.getImageUrls(), StrUtil.emptyToNull(req.getUserPrompt()), 5,
-                null, null, null, null);
+                null, null, null, null, req.getSpuId());
     }
 }

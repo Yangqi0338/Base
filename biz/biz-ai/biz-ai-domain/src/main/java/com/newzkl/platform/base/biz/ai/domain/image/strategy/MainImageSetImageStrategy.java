@@ -25,6 +25,6 @@ public class MainImageSetImageStrategy implements AiImageSceneStrategy {
     public AiImageDrawCommand build(AiImageDrawRequest req) {
         return new AiImageDrawCommand(req.getModelId(), AiEnum.ModelSceneCode.MAIN_IMAGE_SET,
                 req.getImageUrls(), null, 5,
-                req.getRatio(), null, StrUtil.emptyToNull(req.getUserInput()), null);
+                req.getRatio(), null, StrUtil.emptyToNull(req.getUserInput()), null, req.getSpuId());
     }
 }
