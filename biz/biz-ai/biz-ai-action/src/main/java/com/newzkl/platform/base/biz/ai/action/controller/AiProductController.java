@@ -3,6 +3,8 @@ package com.newzkl.platform.base.biz.ai.action.controller;
 import com.newzkl.platform.base.biz.ai.domain.product.AiProductDomain;
 import com.newzkl.platform.base.biz.ai.model.product.AiProductGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.product.AiProductGenerateRes;
+import com.newzkl.platform.base.biz.ai.model.product.AiProductSellingPointReq;
+import com.newzkl.platform.base.biz.ai.model.product.AiProductSellingPointRes;
 import com.newzkl.platform.base.biz.ai.model.product.AiProductSubtitleParamsReq;
 import com.newzkl.platform.base.biz.ai.model.product.AiProductSubtitleParamsRes;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
@@ -22,7 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * AI 商品能力入口（供应商工作台）
  *
- * <p>当前提供商品标题生成与副标题/属性参数建议; 后续卖点、详情等能力在同一控制器下追加方法。
+ * <p>当前提供商品标题、副标题/属性参数与卖点生成; 后续详情等能力在同一控制器下追加方法。
  * 本期不接计费与历史记忆</p>
  *
  * @author KC
@@ -64,5 +66,22 @@ public class AiProductController {
         SecurityUtils.getAccountId();
         return PlatformResult.success(aiProductDomain.generateParams(
                 req.getImageUrls(), req.getTagImageUrls(), req.getMainTitle()));
+    }
+
+    /**
+     * 生成商品卖点
+     *
+     * <p>根据商品图与主标题返回最多 5 条短卖点，无法提炼时返回空数组，只作为建议不落库</p>
+     *
+     * @param req 商品图片链接与主标题
+     * @return 卖点短标签
+     */
+    @PostMapping("/selling-points")
+    @ApiPending
+    public PlatformResult<AiProductSellingPointRes> generateSellingPoints(
+            @Valid @RequestBody AiProductSellingPointReq req) {
+        SecurityUtils.getAccountId();
+        return PlatformResult.success(new AiProductSellingPointRes(
+                aiProductDomain.generateSellingPoints(req.getImageUrls(), req.getMainTitle())));
     }
 }

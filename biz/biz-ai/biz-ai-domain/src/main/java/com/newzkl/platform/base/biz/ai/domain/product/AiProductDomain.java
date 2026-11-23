@@ -115,6 +115,72 @@ public class AiProductDomain {
     }
 
     /**
+     * 根据商品图片与主标题生成卖点短标签
+     *
+     * <p>只返回建议供前端选择，不落库；模型无法提炼有效卖点时返回空列表，属正常结果而非失败
+     *
+     * @param imageUrls 商品图片链接（非空）
+     * @param mainTitle 商品主标题
+     * @return 卖点短标签，最多 5 条
+     */
+    public List<String> generateSellingPoints(List<String> imageUrls, String mainTitle) {
+        List<AiChatMessage> messages = List.of(
+                new AiChatMessage(AiChatRole.SYSTEM, AiProductPrompts.sellingPointSystemPrompt()),
+                new AiChatMessage(AiChatRole.USER, AiProductPrompts.buildSellingPointUserPrompt(
+                        imageUrls.size(), mainTitle)));
+
+        AiChatChunk chunk;
+        try {
+            chunk = chatGateway.complete(AiChatRequest.withImages(messages, imageUrls));
+        } catch (Exception e) {
+            log.error("商品卖点生成调用失败", e);
+            throw new BusinessException(BaseErrorCode.OPERATE_FAIL.getCode(), "卖点生成失败，请稍后重试");
+        }
+        return parseSellingPoints(chunk == null ? null : chunk.content());
+    }
+
+    /**
+     * 解析卖点：优先 JSON 对象，无有效字段或解析失败后退化为逐行提取
+     */
+    private List<String> parseSellingPoints(String content) {
+        List<String> rawPoints = List.of();
+        JSONObject json = LlmJsonSupport.parseObj(content);
+        if (json != null) {
+            try {
+                rawPoints = LlmJsonSupport.strList(json.getJSONArray("sellingPoints"));
+            } catch (Exception e) {
+                log.warn("LLM 卖点字段解析失败，退化按行提取: {}", content, e);
+            }
+        }
+        if (rawPoints.isEmpty()) {
+            rawPoints = splitLines(content);
+        }
+        return toSellingPoints(rawPoints);
+    }
+
+    /**
+     * 清洗卖点并去重，超长与 JSON 残片丢弃，最多保留配置条数
+     */
+    private List<String> toSellingPoints(List<String> rawPoints) {
+        LinkedHashSet<String> points = new LinkedHashSet<>();
+        for (String raw : rawPoints) {
+            String point = clean(raw);
+            if (point.isEmpty() || point.contains("sellingPoints") || isRefusal(point)) {
+                continue;
+            }
+            if (point.length() > AiProductPrompts.SELLING_POINT_MAX_LENGTH) {
+                log.warn("卖点超长已丢弃: {}", point);
+                continue;
+            }
+            points.add(point);
+            if (points.size() >= AiProductPrompts.SELLING_POINT_COUNT) {
+                break;
+            }
+        }
+        return List.copyOf(points);
+    }
+
+    /**
      * 解析副标题与参数：优先 JSON 对象，无有效信息或解析失败后退化为逐行提取
      */
     private AiProductSubtitleParamsRes parseSubtitleParams(String content) {

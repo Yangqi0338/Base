@@ -197,4 +197,85 @@ class AiProductDomainTest {
         assertThrows(BusinessException.class, () -> domain.generateParams(
                 List.of("https://oss/a.jpg"), null, "纯棉短袖T恤"));
     }
+
+    @Test
+    void generateSellingPointsParsesJsonAndPassesImagesAndTitle() {
+        AiChatGateway gateway = mock(AiChatGateway.class);
+        when(gateway.complete(any())).thenReturn(new AiChatChunk(
+                "{\"sellingPoints\":[\"纯棉透气\",\"宽松百搭\",\"不易起球\"]}", "STOP", null));
+        AiProductDomain domain = new AiProductDomain(gateway);
+
+        List<String> points = domain.generateSellingPoints(
+                List.of("https://oss/a.jpg", "https://oss/b.png"), "纯棉短袖T恤");
+
+        assertEquals(List.of("纯棉透气", "宽松百搭", "不易起球"), points);
+        ArgumentCaptor<AiChatRequest> captor = ArgumentCaptor.forClass(AiChatRequest.class);
+        verify(gateway).complete(captor.capture());
+        assertEquals(List.of("https://oss/a.jpg", "https://oss/b.png"), captor.getValue().imageUrls());
+        assertTrue(captor.getValue().messages().get(1).content().contains("纯棉短袖T恤"));
+        assertNull(captor.getValue().model());
+    }
+
+    @Test
+    void generateSellingPointsFallsBackToLinesWhenJsonMissing() {
+        AiChatGateway gateway = mock(AiChatGateway.class);
+        when(gateway.complete(any())).thenReturn(new AiChatChunk("""
+                1. 纯棉透气
+                2. "宽松百搭",
+                3. 不易起球
+                """, "STOP", null));
+        AiProductDomain domain = new AiProductDomain(gateway);
+
+        List<String> points = domain.generateSellingPoints(List.of("https://oss/a.jpg"), "纯棉短袖T恤");
+
+        assertEquals(List.of("纯棉透气", "宽松百搭", "不易起球"), points);
+    }
+
+    @Test
+    void generateSellingPointsDropsOverlongDuplicateAndExcessItems() {
+        AiChatGateway gateway = mock(AiChatGateway.class);
+        when(gateway.complete(any())).thenReturn(new AiChatChunk("""
+                {"sellingPoints":["纯棉透气","纯棉透气","纯棉透气亲肤舒适柔软不起球","宽松百搭",
+                "不易起球","吸湿排汗","亲肤柔软","四季可穿"]}
+                """, "STOP", null));
+        AiProductDomain domain = new AiProductDomain(gateway);
+
+        List<String> points = domain.generateSellingPoints(List.of("https://oss/a.jpg"), "纯棉短袖T恤");
+
+        assertEquals(List.of("纯棉透气", "宽松百搭", "不易起球", "吸湿排汗", "亲肤柔软"), points);
+    }
+
+    @Test
+    void generateSellingPointsReturnsEmptyWhenModelHasNoInfo() {
+        AiChatGateway gateway = mock(AiChatGateway.class);
+        when(gateway.complete(any())).thenReturn(new AiChatChunk(
+                "{\"sellingPoints\":[]}", "STOP", null));
+        AiProductDomain domain = new AiProductDomain(gateway);
+
+        List<String> points = domain.generateSellingPoints(List.of("https://oss/a.jpg"), "商品");
+
+        assertTrue(points.isEmpty());
+    }
+
+    @Test
+    void generateSellingPointsReturnsEmptyOnRefusalText() {
+        AiChatGateway gateway = mock(AiChatGateway.class);
+        when(gateway.complete(any())).thenReturn(new AiChatChunk(
+                "抱歉，无法从图片中确认有效的商品卖点。", "STOP", null));
+        AiProductDomain domain = new AiProductDomain(gateway);
+
+        List<String> points = domain.generateSellingPoints(List.of("https://oss/a.jpg"), "商品");
+
+        assertTrue(points.isEmpty());
+    }
+
+    @Test
+    void generateSellingPointsThrowsWhenGatewayFails() {
+        AiChatGateway gateway = mock(AiChatGateway.class);
+        when(gateway.complete(any())).thenThrow(new IllegalStateException("timeout"));
+        AiProductDomain domain = new AiProductDomain(gateway);
+
+        assertThrows(BusinessException.class, () -> domain.generateSellingPoints(
+                List.of("https://oss/a.jpg"), "纯棉短袖T恤"));
+    }
 }

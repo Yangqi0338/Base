@@ -1,0 +1,93 @@
+package com.newzkl.platform.base.biz.ai.action.controller;
+
+import com.newzkl.platform.base.biz.ai.domain.product.AiProductDomain;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+class AiProductControllerTest {
+
+    private final AiProductDomain aiProductDomain = mock(AiProductDomain.class);
+
+    private final MockMvc mockMvc = MockMvcBuilders
+            .standaloneSetup(new AiProductController(aiProductDomain))
+            .build();
+
+    @Test
+    void generateSellingPointsReturnsTags() throws Exception {
+        when(aiProductDomain.generateSellingPoints(List.of("https://oss/a.jpg"), "纯棉短袖T恤"))
+                .thenReturn(List.of("纯棉透气", "宽松百搭"));
+
+        mockMvc.perform(post("/ai/product/selling-points")
+                        .contentType("application/json")
+                        .content("""
+                                {"imageUrls":["https://oss/a.jpg"],"mainTitle":"纯棉短袖T恤"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.sellingPoints[0]").value("纯棉透气"))
+                .andExpect(jsonPath("$.data.sellingPoints[1]").value("宽松百搭"));
+        verify(aiProductDomain).generateSellingPoints(List.of("https://oss/a.jpg"), "纯棉短袖T恤");
+    }
+
+    @Test
+    void generateSellingPointsRejectsEmptyImages() throws Exception {
+        mockMvc.perform(post("/ai/product/selling-points")
+                        .contentType("application/json")
+                        .content("""
+                                {"imageUrls":[],"mainTitle":"纯棉短袖T恤"}
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void generateSellingPointsRejectsTooManyImages() throws Exception {
+        String imageUrls = IntStream.rangeClosed(1, 10)
+                .mapToObj(index -> "\"https://oss/" + index + ".jpg\"")
+                .collect(Collectors.joining(","));
+
+        mockMvc.perform(post("/ai/product/selling-points")
+                        .contentType("application/json")
+                        .content("{\"imageUrls\":[" + imageUrls + "],\"mainTitle\":\"纯棉短袖T恤\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void generateSellingPointsRejectsNonHttpImage() throws Exception {
+        mockMvc.perform(post("/ai/product/selling-points")
+                        .contentType("application/json")
+                        .content("""
+                                {"imageUrls":["ftp://oss/a.jpg"],"mainTitle":"纯棉短袖T恤"}
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void generateSellingPointsRejectsBlankTitle() throws Exception {
+        mockMvc.perform(post("/ai/product/selling-points")
+                        .contentType("application/json")
+                        .content("""
+                                {"imageUrls":["https://oss/a.jpg"],"mainTitle":" "}
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void generateSellingPointsRejectsTooLongTitle() throws Exception {
+        mockMvc.perform(post("/ai/product/selling-points")
+                        .contentType("application/json")
+                        .content("{\"imageUrls\":[\"https://oss/a.jpg\"],\"mainTitle\":\""
+                                + "纯".repeat(201) + "\"}"))
+                .andExpect(status().isBadRequest());
+    }
+}

@@ -18,6 +18,16 @@ final class AiProductPrompts {
     static final int MAX_PARAM_COUNT = 10;
 
     /**
+     * 卖点最大返回数量
+     */
+    static final int SELLING_POINT_COUNT = 5;
+
+    /**
+     * 单条卖点最大字符数
+     */
+    static final int SELLING_POINT_MAX_LENGTH = 10;
+
+    /**
      * 未提供补充要求时的默认提炼口径
      */
     private static final String DEFAULT_TITLE_REQUIREMENT =
@@ -43,6 +53,29 @@ final class AiProductPrompts {
             ## 输出格式
             只输出如下 JSON，不要输出任何解释、前后缀或 Markdown 代码块：
             {"titles":["标题1","标题2","标题3"]}
+            """;
+
+    /**
+     * 卖点生成系统提示词：短标签口径、事实来源与输出格式
+     */
+    private static final String SELLING_POINT_SYSTEM_PROMPT = """
+            你是资深电商运营，负责根据商品图片与商品主标题提炼卖点短标签。
+
+            ## 任务
+            根据用户提供的商品图片与商品主标题，生成最多 5 条可直接展示的卖点标签。
+
+            ## 卖点要求
+            1. 每条 2~6 个汉字，单条最多不超过 10 个字符；
+            2. 只输出词组或短标签，不写句子，不带标点、emoji 与单位说明；
+            3. 优先提炼材质、工艺、功能、版型、适用场景与适用人群；
+            4. 只使用图片中能确认或主标题已明确的信息，不臆造品牌、型号、认证与功效；
+            5. 不使用"最""第一""国家级""纯天然""治疗"等极限词或违规宣传词；
+            6. 优先补充主标题未覆盖的信息，各条之间语义不重复；
+            7. 按对买家的吸引力从高到低排序。
+
+            ## 输出格式
+            只输出如下 JSON，不要输出任何解释、前后缀或 Markdown 代码块：
+            {"sellingPoints":["纯棉透气","宽松百搭"]}
             """;
 
     private AiProductPrompts() {
@@ -142,5 +175,29 @@ final class AiProductPrompts {
 
                 请生成商品副标题与属性参数。无法从图片与主标题确认时，subTitle 返回空字符串、params 返回空数组，不要臆造。
                 """.formatted(mainTitle, imageDesc);
+    }
+
+    /**
+     * 卖点生成系统提示词
+     *
+     * @return 系统提示词
+     */
+    static String sellingPointSystemPrompt() {
+        return SELLING_POINT_SYSTEM_PROMPT;
+    }
+
+    /**
+     * 组装卖点生成的用户消息内容
+     *
+     * @param imageCount 本次提供的图片数量
+     * @param mainTitle  商品主标题
+     * @return 用户消息内容
+     */
+    static String buildSellingPointUserPrompt(int imageCount, String mainTitle) {
+        return """
+                商品主标题：%s
+
+                请根据本次提供的 %d 张商品图片与主标题提炼卖点标签。无法确认时返回空数组，不要臆造。
+                """.formatted(mainTitle, imageCount);
     }
 }
