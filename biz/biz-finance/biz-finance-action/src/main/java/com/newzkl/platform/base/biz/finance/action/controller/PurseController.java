@@ -26,7 +26,6 @@ import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseAlterReco
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.PackagePurchaseRecordVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.WithdrawAmountVO;
-import com.newzkl.platform.base.common.ddd.action.auth.EntitlementFree;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
 import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
@@ -131,7 +130,6 @@ public class PurseController {
      * @return 购买记录分页
      */
     @PostMapping("/queryPackagePurchaseRecords")
-    @EntitlementFree
     public PlatformResult<Page<PackagePurchaseRecordVO>> queryPackagePurchaseRecords(
             @RequestBody @Valid PackagePurchaseRecordQuery req) {
         if (SecurityUtils.getClient() != AccountEnum.Client.ADMIN) {
@@ -327,7 +325,6 @@ public class PurseController {
      */
     @FuncPermission("供应商购买服务套餐")
     @RoleLimit(client = AccountEnum.Client.SUPPLIER)
-    @EntitlementFree
     @PostMapping("/supplierPurchaseServicePackage")
     public PlatformResult<PayBaseResult> supplierPurchaseServicePackage(
             @RequestBody @Valid ServicePackagePurchaseReq req) {

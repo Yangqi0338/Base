@@ -9,7 +9,6 @@ import com.newzkl.platform.base.biz.market.model.req.market.VirtualPackageUpdate
 import com.newzkl.platform.base.biz.market.model.vo.market.VirtualPackageRes;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
-import com.newzkl.platform.base.common.ddd.action.auth.EntitlementFree;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
@@ -108,7 +107,6 @@ public class VirtualPackageController {
      * @return 可售套餐分页
      */
     @PostMapping("/salePage")
-    @EntitlementFree
     @FuncPermission(value = "查询可售通用套餐", client = {AccountEnum.Client.SUPPLIER, AccountEnum.Client.CHANNEL, AccountEnum.Client.MMT_CHANNEL})
     public PlatformResult<Page<VirtualPackageRes>> salePage(@Validated @RequestBody VirtualPackageQuery req) {
         req.setIdentity(SecurityUtils.getIdentity());
@@ -124,7 +122,6 @@ public class VirtualPackageController {
      * @return 套餐详情
      */
     @GetMapping("/saleDetail")
-    @EntitlementFree
     @FuncPermission(value = "查询可售通用套餐", client = {AccountEnum.Client.SUPPLIER, AccountEnum.Client.CHANNEL, AccountEnum.Client.MMT_CHANNEL})
     public PlatformResult<VirtualPackageRes> saleDetail(@RequestParam("id") Long id) {
         return PlatformResult.success(virtualPackageDomain.saleDetail(id, SecurityUtils.getAccountId(),
