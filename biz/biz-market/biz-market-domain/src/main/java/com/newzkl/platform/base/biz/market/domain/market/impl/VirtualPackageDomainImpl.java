@@ -76,12 +76,14 @@ public class VirtualPackageDomainImpl implements VirtualPackageDomain {
         validateConfig(req.getPackageType(), req.getBaseQuota(), req.getGiftQuota(), req.getPackagePrice(),
                 req.getOriginalPrice(), req.getPurchaseLimit(), req.getLimitDimension(), req.getBaseValidityHours(),
                 req.getGiftValidityHours());
-        validateLevel(req.getPackageType(), req.getLevelId(), req.getSaleScope());
+        Long levelId = resolveLevelId(req.getPackageType(), req.getLevelId());
+        validateLevel(req.getPackageType(), levelId, req.getSaleScope());
         ThrowsException.isTrue(
                 virtualPackageRepository.countByTypeAndName(req.getPackageType(), req.getPackageName(), req.getId()) > 0,
                 PackageErrorCode.PACKAGE_NAME_DUPLICATE);
 
         VirtualPackageDTO packageDTO = TransferUtils.transfer(req, VirtualPackageDTO::new);
+        packageDTO.setLevelId(levelId);
         packageDTO.setSaleScope(distinctScope(req.getSaleScope()));
         virtualPackageRepository.update(packageDTO);
         log.info("[goods][virtual-package] 套餐更新完成 packageId={} code={}", req.getId(), existing.getPackageCode());

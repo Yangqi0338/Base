@@ -441,6 +441,60 @@ class VirtualPackageDomainImplTest {
     }
 
     @Test
+    @DisplayName("修改服务套餐未传等级时默认企业服务一级")
+    void shouldFillDefaultEnterpriseLevelOnUpdateWhenMissing() {
+        when(virtualPackageRepository.detail(1L)).thenReturn(servicePackage());
+        PrivilegeLevelDTO level2 = supplierLevel();
+        level2.setId(2L);
+        level2.setValue(2);
+        when(privilegeLevelApi.listLevels(AccountEnum.Client.SUPPLIER,
+                PrivilegeEnum.PlanType.ENTERPRISE_SERVICE)).thenReturn(List.of(level2, supplierLevel()));
+        when(privilegeLevelApi.level(1L)).thenReturn(supplierLevel());
+        when(virtualPackageRepository.countByTypeAndName(any(), any(), any())).thenReturn(0L);
+        VirtualPackageUpdateReq req = serviceUpdateReq();
+        req.setLevelId(null);
+
+        virtualPackageDomain.update(req);
+
+        ArgumentCaptor<VirtualPackageDTO> captor = ArgumentCaptor.forClass(VirtualPackageDTO.class);
+        verify(virtualPackageRepository).update(captor.capture());
+        assertEquals(1L, captor.getValue().getLevelId());
+    }
+
+    @Test
+    @DisplayName("修改服务套餐显式传等级不查询默认等级")
+    void shouldKeepExplicitLevelOnUpdate() {
+        when(virtualPackageRepository.detail(1L)).thenReturn(servicePackage());
+        when(privilegeLevelApi.level(1L)).thenReturn(supplierLevel());
+        when(virtualPackageRepository.countByTypeAndName(any(), any(), any())).thenReturn(0L);
+
+        virtualPackageDomain.update(serviceUpdateReq());
+
+        ArgumentCaptor<VirtualPackageDTO> captor = ArgumentCaptor.forClass(VirtualPackageDTO.class);
+        verify(virtualPackageRepository).update(captor.capture());
+        assertEquals(1L, captor.getValue().getLevelId());
+        verify(privilegeLevelApi, never()).listLevels(any(), any());
+    }
+
+    @Test
+    @DisplayName("修改服务套餐默认等级缺失时拒绝")
+    void shouldRejectMissingDefaultEnterpriseLevelOnUpdate() {
+        when(virtualPackageRepository.detail(1L)).thenReturn(servicePackage());
+        PrivilegeLevelDTO level2 = supplierLevel();
+        level2.setId(2L);
+        level2.setValue(2);
+        when(privilegeLevelApi.listLevels(AccountEnum.Client.SUPPLIER,
+                PrivilegeEnum.PlanType.ENTERPRISE_SERVICE)).thenReturn(List.of(level2));
+        VirtualPackageUpdateReq req = serviceUpdateReq();
+        req.setLevelId(null);
+
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> virtualPackageDomain.update(req));
+        assertTrue(exception.equalsCode(PackageErrorCode.PACKAGE_LEVEL_NOT_FOUND));
+        verify(virtualPackageRepository, never()).update(any());
+    }
+
+    @Test
     @DisplayName("服务套餐缺少基础有效期拒绝")
     void shouldRejectServiceWithoutBaseValidity() {
         VirtualPackageCreateReq req = serviceCreateReq();
@@ -531,6 +585,18 @@ class VirtualPackageDomainImplTest {
         req.setPackagePrice(Money.of(99900L));
         req.setBenefitDescriptions(List.of("专属客服"));
         req.setSort(1);
+        return req;
+    }
+
+    private VirtualPackageUpdateReq serviceUpdateReq() {
+        VirtualPackageUpdateReq req = new VirtualPackageUpdateReq();
+        req.setId(1L);
+        req.setPackageName("企业服务年包");
+        req.setPackageType(PackageEnum.Type.SERVICE);
+        req.setLevelId(1L);
+        req.setSaleScope(List.of(AccountEnum.Identity.SUPPLIER));
+        req.setBaseValidityHours(8760);
+        req.setPackagePrice(Money.of(99900L));
         return req;
     }
 
