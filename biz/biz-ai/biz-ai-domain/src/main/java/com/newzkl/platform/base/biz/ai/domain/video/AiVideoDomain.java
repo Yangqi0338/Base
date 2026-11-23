@@ -19,6 +19,7 @@ import com.newzkl.platform.base.biz.ai.domain.calllog.AiTaskCallLogDomain;
 import com.newzkl.platform.base.biz.ai.domain.pricing.AiMediaPriceDomain;
 import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceDTO;
 import com.newzkl.platform.base.biz.ai.model.event.AiGenerateEvent;
+import com.newzkl.platform.base.biz.ai.model.event.AiTaskFinishEvent;
 import com.newzkl.platform.base.biz.ai.model.task.*;
 import com.newzkl.platform.base.biz.ai.model.video.*;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelConfigRes;
@@ -526,6 +527,9 @@ public class AiVideoDomain {
         boolean saved = settlement.update(task, expected);
         if (saved) {
             importFirstResultBestEffort(task, stored);
+            // 成功终态落库后旁路投递跑马灯完成事件, 投递失败不回滚任务
+            eventApi.publishFinish(new AiTaskFinishEvent(task.getTaskNo(), task.getAccountId(), task.getScene(),
+                    stored.size(), spuIdOf(task), task.getFinishTime()));
         }
         return saved;
     }

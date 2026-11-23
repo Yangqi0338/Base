@@ -219,6 +219,11 @@ public interface MQ {
         String AI_GENERATE_EVENT = "ai:generate";
         String AI_GENERATE_BI_MESSAGE = "ai-generate-bi-message";
         /**
+         * AI 任务完成:生图/生视频/标题生成成功后投递(一次任务一条, 供跑马灯动态展示"已生成")
+         */
+        String AI_TASK_FINISH_EVENT = "ai:task:finish";
+        String AI_TASK_FINISH_MESSAGE = "ai-task-finish-message";
+        /**
          * 证书中心:证书签发(六类证书模板统一投递, 负载含证书编号 certNo)
          *
          * <p>预留 tag: 证书业务落地后由签发动作投递, 上链存证节点已按此 tag 预埋</p>

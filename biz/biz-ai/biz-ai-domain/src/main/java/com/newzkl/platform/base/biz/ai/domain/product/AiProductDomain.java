@@ -4,8 +4,11 @@ import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.ai.domain.agent.support.LlmJsonSupport;
+import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiGenerateEventApi;
+import com.newzkl.platform.base.biz.ai.model.event.AiTaskFinishEvent;
 import com.newzkl.platform.base.biz.ai.model.product.AiProductParamVO;
 import com.newzkl.platform.base.biz.ai.model.product.AiProductSubtitleParamsRes;
+import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
 import com.newzkl.platform.base.common.core.ai.gateway.AiChatGateway;
 import com.newzkl.platform.base.common.core.ai.model.AiChatChunk;
 import com.newzkl.platform.base.common.core.ai.model.AiChatMessage;
@@ -17,6 +20,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -51,14 +55,17 @@ public class AiProductDomain {
 
     private final AiChatGateway chatGateway;
 
+    private final AiGenerateEventApi eventApi;
+
     /**
      * 根据商品图片生成标题
      *
+     * @param accountId  当前登录供应商账号 ID
      * @param imageUrls  商品图片链接（非空）
      * @param userPrompt 用户补充要求（可为空）
      * @return 3 条互不重复的标题
      */
-    public List<String> generateTitles(List<String> imageUrls, String userPrompt) {
+    public List<String> generateTitles(Long accountId, List<String> imageUrls, String userPrompt) {
         List<AiChatMessage> messages = List.of(
                 new AiChatMessage(AiChatRole.SYSTEM, AiProductPrompts.titleSystemPrompt()),
                 new AiChatMessage(AiChatRole.USER, AiProductPrompts.buildTitleUserPrompt(imageUrls.size(), userPrompt)));
@@ -78,6 +85,9 @@ public class AiProductDomain {
                     AiProductPrompts.TITLE_COUNT, titles.size(), content);
             throw new BusinessException(BaseErrorCode.OPERATE_FAIL.getCode(), "标题生成失败，请稍后重试");
         }
+        // 生成成功旁路投递跑马灯完成事件, 投递失败不影响返回; 标题无任务号, 以调用级雪花号占幂等键
+        eventApi.publishFinish(new AiTaskFinishEvent(String.valueOf(SnowflakeGenerator.getSnowflakeId()),
+                accountId, AiTaskFinishEvent.SCENE_TITLE, 1, null, LocalDateTime.now()));
         return List.copyOf(titles.subList(0, AiProductPrompts.TITLE_COUNT));
     }
 

@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.ai.domain.product;
 
+import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiGenerateEventApi;
+import com.newzkl.platform.base.biz.ai.model.event.AiTaskFinishEvent;
 import com.newzkl.platform.base.biz.ai.model.product.AiProductParamVO;
 import com.newzkl.platform.base.biz.ai.model.product.AiProductSubtitleParamsRes;
 import com.newzkl.platform.base.common.core.ai.gateway.AiChatGateway;
@@ -16,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -27,15 +30,25 @@ class AiProductDomainTest {
         AiChatGateway gateway = mock(AiChatGateway.class);
         when(gateway.complete(any())).thenReturn(new AiChatChunk(
                 "{\"titles\":[\"纯棉短袖T恤\",\"夏季透气圆领T恤\",\"宽松百搭白色T恤\"]}", "STOP", null));
-        AiProductDomain domain = new AiProductDomain(gateway);
+        AiGenerateEventApi eventApi = mock(AiGenerateEventApi.class);
+        AiProductDomain domain = new AiProductDomain(gateway, eventApi);
 
-        List<String> titles = domain.generateTitles(List.of("https://oss/a.jpg", "https://oss/b.png"), "夏季清凉");
+        List<String> titles = domain.generateTitles(9L, List.of("https://oss/a.jpg", "https://oss/b.png"), "夏季清凉");
 
         assertEquals(List.of("纯棉短袖T恤", "夏季透气圆领T恤", "宽松百搭白色T恤"), titles);
         ArgumentCaptor<AiChatRequest> captor = ArgumentCaptor.forClass(AiChatRequest.class);
         verify(gateway).complete(captor.capture());
         assertEquals(List.of("https://oss/a.jpg", "https://oss/b.png"), captor.getValue().imageUrls());
         assertNull(captor.getValue().model());
+        ArgumentCaptor<AiTaskFinishEvent> finishCaptor = ArgumentCaptor.forClass(AiTaskFinishEvent.class);
+        verify(eventApi).publishFinish(finishCaptor.capture());
+        AiTaskFinishEvent finish = finishCaptor.getValue();
+        assertEquals(9L, finish.getAccountId());
+        assertEquals(AiTaskFinishEvent.SCENE_TITLE, finish.getScene());
+        assertEquals(1, finish.getQuantity());
+        assertNull(finish.getSpuId());
+        assertNotNull(finish.getTaskNo());
+        assertNotNull(finish.getFinishTime());
     }
 
     @Test
@@ -46,9 +59,9 @@ class AiProductDomainTest {
                 {"titles":["纯棉T恤","纯棉T恤","透气圆领T恤","宽松百搭T恤"]}
                 ```
                 """, "STOP", null));
-        AiProductDomain domain = new AiProductDomain(gateway);
+        AiProductDomain domain = new AiProductDomain(gateway, mock(AiGenerateEventApi.class));
 
-        List<String> titles = domain.generateTitles(List.of("https://oss/a.jpg"), null);
+        List<String> titles = domain.generateTitles(9L, List.of("https://oss/a.jpg"), null);
 
         assertEquals(List.of("纯棉T恤", "透气圆领T恤", "宽松百搭T恤"), titles);
     }
@@ -61,9 +74,9 @@ class AiProductDomainTest {
                 2. 夏季透气圆领T恤
                 3. 宽松百搭白色T恤
                 """, "STOP", null));
-        AiProductDomain domain = new AiProductDomain(gateway);
+        AiProductDomain domain = new AiProductDomain(gateway, mock(AiGenerateEventApi.class));
 
-        List<String> titles = domain.generateTitles(List.of("https://oss/a.jpg"), "");
+        List<String> titles = domain.generateTitles(9L, List.of("https://oss/a.jpg"), "");
 
         assertEquals(List.of("纯棉短袖T恤", "夏季透气圆领T恤", "宽松百搭白色T恤"), titles);
     }
@@ -73,18 +86,18 @@ class AiProductDomainTest {
         AiChatGateway gateway = mock(AiChatGateway.class);
         when(gateway.complete(any())).thenReturn(new AiChatChunk(
                 "{\"titles\":[\"纯棉短袖T恤\",\"夏季透气圆领T恤\"]}", "STOP", null));
-        AiProductDomain domain = new AiProductDomain(gateway);
+        AiProductDomain domain = new AiProductDomain(gateway, mock(AiGenerateEventApi.class));
 
-        assertThrows(BusinessException.class, () -> domain.generateTitles(List.of("https://oss/a.jpg"), null));
+        assertThrows(BusinessException.class, () -> domain.generateTitles(9L, List.of("https://oss/a.jpg"), null));
     }
 
     @Test
     void generateTitlesThrowsWhenGatewayFails() {
         AiChatGateway gateway = mock(AiChatGateway.class);
         when(gateway.complete(any())).thenThrow(new IllegalStateException("timeout"));
-        AiProductDomain domain = new AiProductDomain(gateway);
+        AiProductDomain domain = new AiProductDomain(gateway, mock(AiGenerateEventApi.class));
 
-        assertThrows(BusinessException.class, () -> domain.generateTitles(List.of("https://oss/a.jpg"), null));
+        assertThrows(BusinessException.class, () -> domain.generateTitles(9L, List.of("https://oss/a.jpg"), null));
     }
 
     @Test
@@ -95,7 +108,7 @@ class AiProductDomainTest {
                 {"subTitle":"纯棉透气宽松百搭","params":[{"name":"产地","value":"中国"},{"name":"材质","value":"100%棉"}]}
                 ```
                 """, "STOP", null));
-        AiProductDomain domain = new AiProductDomain(gateway);
+        AiProductDomain domain = new AiProductDomain(gateway, mock(AiGenerateEventApi.class));
 
         AiProductSubtitleParamsRes res = domain.generateParams(
                 List.of("https://oss/p1.jpg", "https://oss/p2.jpg"),
@@ -116,7 +129,7 @@ class AiProductDomainTest {
         AiChatGateway gateway = mock(AiChatGateway.class);
         when(gateway.complete(any())).thenReturn(new AiChatChunk(
                 "{\"subTitle\":\"\",\"params\":[]}", "STOP", null));
-        AiProductDomain domain = new AiProductDomain(gateway);
+        AiProductDomain domain = new AiProductDomain(gateway, mock(AiGenerateEventApi.class));
 
         AiProductSubtitleParamsRes res = domain.generateParams(
                 List.of("https://oss/a.jpg"), null, "商品");
@@ -130,7 +143,7 @@ class AiProductDomainTest {
         AiChatGateway gateway = mock(AiChatGateway.class);
         when(gateway.complete(any())).thenReturn(new AiChatChunk(
                 "抱歉，无法从图片与主标题中确认有效的商品信息。", "STOP", null));
-        AiProductDomain domain = new AiProductDomain(gateway);
+        AiProductDomain domain = new AiProductDomain(gateway, mock(AiGenerateEventApi.class));
 
         AiProductSubtitleParamsRes res = domain.generateParams(
                 List.of("https://oss/a.jpg"), null, "商品");
@@ -160,7 +173,7 @@ class AiProductDomainTest {
                 {"name":"参数9","value":"值9"},
                 {"name":"参数10","value":"值10"}]}
                 """, "STOP", null));
-        AiProductDomain domain = new AiProductDomain(gateway);
+        AiProductDomain domain = new AiProductDomain(gateway, mock(AiGenerateEventApi.class));
 
         AiProductSubtitleParamsRes res = domain.generateParams(
                 List.of("https://oss/a.jpg"), List.of(), "纯棉短袖T恤");
@@ -178,7 +191,7 @@ class AiProductDomainTest {
                 产地：中国
                 材质: 100%棉
                 """, "STOP", null));
-        AiProductDomain domain = new AiProductDomain(gateway);
+        AiProductDomain domain = new AiProductDomain(gateway, mock(AiGenerateEventApi.class));
 
         AiProductSubtitleParamsRes res = domain.generateParams(
                 List.of("https://oss/a.jpg"), null, "纯棉短袖T恤");
@@ -192,7 +205,7 @@ class AiProductDomainTest {
     void generateSubtitleAndParamsThrowsWhenGatewayFails() {
         AiChatGateway gateway = mock(AiChatGateway.class);
         when(gateway.complete(any())).thenThrow(new IllegalStateException("timeout"));
-        AiProductDomain domain = new AiProductDomain(gateway);
+        AiProductDomain domain = new AiProductDomain(gateway, mock(AiGenerateEventApi.class));
 
         assertThrows(BusinessException.class, () -> domain.generateParams(
                 List.of("https://oss/a.jpg"), null, "纯棉短袖T恤"));

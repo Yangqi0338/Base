@@ -26,6 +26,7 @@ import com.newzkl.platform.base.biz.ai.model.image.AiImagePrice;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageSubmitResult;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageWalletRes;
 import com.newzkl.platform.base.biz.ai.model.event.AiGenerateEvent;
+import com.newzkl.platform.base.biz.ai.model.event.AiTaskFinishEvent;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelConfigRes;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelDTO;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneCapability;
@@ -325,6 +326,9 @@ public class AiImageDomain {
         }
         String imageUrl = storedUrls.get(0);
         AiImageMeta meta = designImageMeta(taskNo, imageUrl);
+        // 同步设计成功即成功终态: 旁路投递跑马灯完成事件, 投递失败不回滚任务
+        eventApi.publishFinish(new AiTaskFinishEvent(taskNo, accountId, command.getScene().name(),
+                1, null, LocalDateTime.now()));
         return new AiImageDesignResult(taskNo, AiEnum.TaskStatus.SUCCESS, imageUrl,
                 meta == null ? null : meta.getWidth(), meta == null ? null : meta.getHeight(),
                 designAlt(command.getUserPrompt()), quote.getRevenue(),
@@ -808,6 +812,9 @@ public class AiImageDomain {
             log.warn("生图转存落库未命中 taskNo={}", task.getTaskNo());
         }
         log.info("生图转存完成 taskNo={} count={}", task.getTaskNo(), ossUrls.size());
+        // 转存完成即成功终态: 旁路投递跑马灯完成事件, 投递失败不回滚任务
+        eventApi.publishFinish(new AiTaskFinishEvent(task.getTaskNo(), task.getAccountId(), task.getScene(),
+                ossUrls.size(), null, LocalDateTime.now()));
         return true;
     }
 

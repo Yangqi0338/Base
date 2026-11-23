@@ -46,9 +46,8 @@ public class AiProductController {
     @PostMapping("/title")
     @ApiPending
     public PlatformResult<AiProductGenerateRes> generateTitle(@Valid @RequestBody AiProductGenerateReq req) {
-        SecurityUtils.getAccountId();
         return PlatformResult.success(new AiProductGenerateRes(
-                aiProductDomain.generateTitles(req.getImageUrls(), req.getPrompt())));
+                aiProductDomain.generateTitles(SecurityUtils.getAccountId(), req.getImageUrls(), req.getPrompt())));
     }
 
     /**
