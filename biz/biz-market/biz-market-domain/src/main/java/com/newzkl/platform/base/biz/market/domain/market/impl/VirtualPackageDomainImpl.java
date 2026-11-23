@@ -23,6 +23,7 @@ import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.SupplierConfigVO;
 import com.newzkl.platform.base.common.ddd.model.constant.PackageErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.account.PrivilegeEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.market.PackageEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.sys.DictEnum;
 import lombok.RequiredArgsConstructor;
@@ -51,12 +52,14 @@ public class VirtualPackageDomainImpl implements VirtualPackageDomain {
         validateConfig(req.getPackageType(), req.getBaseQuota(), req.getGiftQuota(), req.getPackagePrice(),
                 req.getOriginalPrice(), req.getPurchaseLimit(), req.getLimitDimension(), req.getBaseValidityHours(),
                 req.getGiftValidityHours());
-        validateLevel(req.getPackageType(), req.getLevelId(), req.getSaleScope());
+        Long levelId = resolveLevelId(req.getPackageType(), req.getLevelId());
+        validateLevel(req.getPackageType(), levelId, req.getSaleScope());
         ThrowsException.isTrue(
                 virtualPackageRepository.countByTypeAndName(req.getPackageType(), req.getPackageName(), null) > 0,
                 PackageErrorCode.PACKAGE_NAME_DUPLICATE);
 
         VirtualPackageDTO packageDTO = TransferUtils.transfer(req, VirtualPackageDTO::new);
+        packageDTO.setLevelId(levelId);
         packageDTO.setSaleScope(distinctScope(req.getSaleScope()));
         // 新建套餐默认停用, 由平台显式上架
         packageDTO.setState(CommonEnum.YesOrNo.NO);
@@ -226,6 +229,27 @@ public class VirtualPackageDomainImpl implements VirtualPackageDomain {
                 "基础额度有效期小时数必须大于0");
         ThrowsException.isTrue(giftValidityHours != null && giftValidityHours <= 0, BaseErrorCode.PARAM,
                 "赠送额度有效期小时数必须大于0");
+    }
+
+    /**
+     * 解析服务套餐等级, 新增未指定等级时默认取供应商企业服务一级
+     *
+     * @param packageType 套餐类型
+     * @param levelId     请求指定等级ID
+     * @return 实际使用的等级ID
+     */
+    private Long resolveLevelId(PackageEnum.Type packageType, Long levelId) {
+        if (PackageEnum.Type.SERVICE != packageType || levelId != null) {
+            return levelId;
+        }
+        PrivilegeLevelDTO defaultLevel = privilegeLevelApi
+                .listLevels(AccountEnum.Client.SUPPLIER, PrivilegeEnum.PlanType.ENTERPRISE_SERVICE)
+                .stream()
+                .filter(level -> Integer.valueOf(1).equals(level.getValue()))
+                .findFirst()
+                .orElse(null);
+        ThrowsException.isTrue(defaultLevel == null, PackageErrorCode.PACKAGE_LEVEL_NOT_FOUND);
+        return defaultLevel.getId();
     }
 
     /**

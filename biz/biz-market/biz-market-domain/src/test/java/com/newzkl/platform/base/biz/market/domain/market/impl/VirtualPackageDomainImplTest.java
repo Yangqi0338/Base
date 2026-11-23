@@ -340,6 +340,27 @@ class VirtualPackageDomainImplTest {
         assertEquals(1L, captor.getValue().getLevelId());
         assertNull(captor.getValue().getBaseQuota());
         assertEquals(8760, captor.getValue().getBaseValidityHours());
+        verify(privilegeLevelApi, never()).listLevels(any(), any());
+    }
+
+    @Test
+    @DisplayName("新增服务套餐未传等级时默认企业服务一级")
+    void shouldFillDefaultEnterpriseLevelWhenMissing() {
+        when(virtualPackageRepository.countByTypeAndName(any(), any(), any())).thenReturn(0L);
+        PrivilegeLevelDTO level2 = supplierLevel();
+        level2.setId(2L);
+        level2.setValue(2);
+        when(privilegeLevelApi.listLevels(AccountEnum.Client.SUPPLIER,
+                PrivilegeEnum.PlanType.ENTERPRISE_SERVICE)).thenReturn(List.of(level2, supplierLevel()));
+        when(privilegeLevelApi.level(1L)).thenReturn(supplierLevel());
+        VirtualPackageCreateReq req = serviceCreateReq();
+        req.setLevelId(null);
+
+        virtualPackageDomain.create(req);
+
+        ArgumentCaptor<VirtualPackageDTO> captor = ArgumentCaptor.forClass(VirtualPackageDTO.class);
+        verify(virtualPackageRepository).create(captor.capture());
+        assertEquals(1L, captor.getValue().getLevelId());
     }
 
     @Test
@@ -355,14 +376,20 @@ class VirtualPackageDomainImplTest {
     }
 
     @Test
-    @DisplayName("服务套餐未关联等级拒绝")
-    void shouldRejectServiceWithoutLevel() {
+    @DisplayName("新增服务套餐默认等级缺失时拒绝")
+    void shouldRejectMissingDefaultEnterpriseLevel() {
+        PrivilegeLevelDTO level2 = supplierLevel();
+        level2.setId(2L);
+        level2.setValue(2);
+        when(privilegeLevelApi.listLevels(AccountEnum.Client.SUPPLIER,
+                PrivilegeEnum.PlanType.ENTERPRISE_SERVICE)).thenReturn(List.of(level2));
         VirtualPackageCreateReq req = serviceCreateReq();
         req.setLevelId(null);
 
         BusinessException exception = assertThrows(BusinessException.class,
                 () -> virtualPackageDomain.create(req));
-        assertTrue(exception.equalsCode(PackageErrorCode.PACKAGE_LEVEL_REQUIRED));
+        assertTrue(exception.equalsCode(PackageErrorCode.PACKAGE_LEVEL_NOT_FOUND));
+        verify(virtualPackageRepository, never()).create(any());
     }
 
     @Test

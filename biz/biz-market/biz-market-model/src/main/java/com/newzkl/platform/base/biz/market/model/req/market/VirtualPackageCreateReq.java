@@ -36,7 +36,7 @@ public class VirtualPackageCreateReq implements Serializable {
 
     /**
      * 关联权益等级ID
-     * @ext 服务套餐必填, 其余类型为空
+     * @ext 服务套餐不传时默认供应商企业服务一级, 其余类型为空
      */
     private Long levelId;
 
