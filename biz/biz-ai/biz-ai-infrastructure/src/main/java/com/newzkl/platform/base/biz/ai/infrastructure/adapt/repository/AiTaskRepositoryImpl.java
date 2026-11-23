@@ -89,6 +89,16 @@ public class AiTaskRepositoryImpl extends RepositorySupport implements AiTaskRep
     }
 
     @Override
+    public List<AiTaskDTO> listByBatchNo(Long accountId, String batchNo) {
+        AiTaskQuery query = new AiTaskQuery();
+        query.setAccountId(accountId);
+        query.setBatchNo(batchNo);
+        query.setBizType(AiEnum.TaskBizType.VIDEO);
+        query.addSortField("id");
+        return dao.selectList(dao.getLw(query)).stream().map(AiTaskRepositoryImpl::toDTO).toList();
+    }
+
+    @Override
     public AiTaskDTO getByIdempotentKey(AiEnum.TaskBizType bizType, Long accountId, String idempotentKey) {
         AiTaskQuery query = new AiTaskQuery();
         query.setBizType(bizType);
@@ -215,6 +225,7 @@ public class AiTaskRepositoryImpl extends RepositorySupport implements AiTaskRep
     private static AiTaskDO toDO(AiTaskDTO dto) {
         AiTaskDO entity = new AiTaskDO();
         entity.setTaskNo(dto.getTaskNo());
+        entity.setBatchNo(dto.getBatchNo());
         entity.setBizType(dto.getBizType());
         entity.setAccountId(dto.getAccountId());
         entity.setModelId(dto.getModelId());
@@ -255,6 +266,7 @@ public class AiTaskRepositoryImpl extends RepositorySupport implements AiTaskRep
         AiTaskDTO dto = new AiTaskDTO();
         dto.setId(entity.getId());
         dto.setTaskNo(entity.getTaskNo());
+        dto.setBatchNo(entity.getBatchNo());
         dto.setBizType(entity.getBizType());
         dto.setAccountId(entity.getAccountId());
         dto.setModelId(entity.getModelId());

@@ -26,6 +26,12 @@ public class AiTaskDTO {
     private String taskNo;
 
     /**
+     * 批次号
+     * @ext 批量生成时由服务端分配, 同批次任务共享; 单任务入口为空
+     */
+    private String batchNo;
+
+    /**
      * 业务类型
      */
     private AiEnum.TaskBizType bizType;

@@ -50,6 +50,7 @@ public interface AiTaskDAO extends BaseMapper<AiTaskDO> {
         wrapper.notEmptyEq(AiTaskDO::getAccountId, query.getAccountId());
         wrapper.notEmptyEq(AiTaskDO::getBizType, query.getBizType());
         wrapper.notEmptyEq(AiTaskDO::getTaskNo, query.getTaskNo());
+        wrapper.notEmptyEq(AiTaskDO::getBatchNo, query.getBatchNo());
         wrapper.notEmptyEq(AiTaskDO::getIdempotentKey, query.getIdempotentKey());
         wrapper.notEmptyEq(AiTaskDO::getVideoVersion, query.getVideoVersion());
         wrapper.notEmptyIn(AiTaskDO::getStatus, query.getStatuses());

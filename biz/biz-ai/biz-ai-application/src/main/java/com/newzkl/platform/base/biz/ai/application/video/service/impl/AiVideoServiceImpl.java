@@ -1,8 +1,12 @@
 package com.newzkl.platform.base.biz.ai.application.video.service.impl;
 
 import com.newzkl.platform.base.biz.ai.application.video.service.AiVideoService;
+import com.newzkl.platform.base.biz.ai.domain.creation.AiCreationDomain;
 import com.newzkl.platform.base.biz.ai.domain.video.AiVideoDomain;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelConfigRes;
+import com.newzkl.platform.base.biz.ai.model.video.AiVideoBatchGenerateReq;
+import com.newzkl.platform.base.biz.ai.model.video.AiVideoBatchGenerateRes;
+import com.newzkl.platform.base.biz.ai.model.video.AiVideoBatchRes;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoGenerateRes;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoRuntimeConfigDTO;
@@ -20,6 +24,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AiVideoServiceImpl implements AiVideoService {
     private final AiVideoDomain domain;
+    private final AiCreationDomain creationDomain;
     private final AiProperties properties;
 
     @Override
@@ -35,6 +40,16 @@ public class AiVideoServiceImpl implements AiVideoService {
     @Override
     public AiVideoGenerateRes generate(Long accountId, AiVideoGenerateReq req) {
         return domain.create(accountId, req, runtime());
+    }
+
+    @Override
+    public AiVideoBatchGenerateRes generateBatch(Long accountId, AiVideoBatchGenerateReq req) {
+        return domain.createBatch(accountId, req, runtime());
+    }
+
+    @Override
+    public AiVideoBatchRes batchResult(Long accountId, String batchNo) {
+        return creationDomain.batchResult(accountId, batchNo);
     }
 
     @Override

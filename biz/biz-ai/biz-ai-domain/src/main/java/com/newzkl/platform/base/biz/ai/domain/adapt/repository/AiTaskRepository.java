@@ -53,6 +53,15 @@ public interface AiTaskRepository {
     AiTaskDTO getByTaskNo(Long accountId, String taskNo);
 
     /**
+     * 按批次号查账号下的视频任务
+     *
+     * @param accountId 账号 ID
+     * @param batchNo   批次号
+     * @return 批次内任务, 按任务主键升序; 批次不存在返回空列表
+     */
+    List<AiTaskDTO> listByBatchNo(Long accountId, String batchNo);
+
+    /**
      * 按幂等键查任务
      *
      * @param bizType       业务类型

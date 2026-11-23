@@ -216,7 +216,7 @@ class AiProductDomainTest {
         AiChatGateway gateway = mock(AiChatGateway.class);
         when(gateway.complete(any())).thenReturn(new AiChatChunk(
                 "{\"sellingPoints\":[\"纯棉透气\",\"宽松百搭\",\"不易起球\"]}", "STOP", null));
-        AiProductDomain domain = new AiProductDomain(gateway);
+        AiProductDomain domain = new AiProductDomain(gateway, mock(AiGenerateEventApi.class));
 
         List<String> points = domain.generateSellingPoints(
                 List.of("https://oss/a.jpg", "https://oss/b.png"), "纯棉短袖T恤");
@@ -237,7 +237,7 @@ class AiProductDomainTest {
                 2. "宽松百搭",
                 3. 不易起球
                 """, "STOP", null));
-        AiProductDomain domain = new AiProductDomain(gateway);
+        AiProductDomain domain = new AiProductDomain(gateway, mock(AiGenerateEventApi.class));
 
         List<String> points = domain.generateSellingPoints(List.of("https://oss/a.jpg"), "纯棉短袖T恤");
 
@@ -251,7 +251,7 @@ class AiProductDomainTest {
                 {"sellingPoints":["纯棉透气","纯棉透气","纯棉透气亲肤舒适柔软不起球","宽松百搭",
                 "不易起球","吸湿排汗","亲肤柔软","四季可穿"]}
                 """, "STOP", null));
-        AiProductDomain domain = new AiProductDomain(gateway);
+        AiProductDomain domain = new AiProductDomain(gateway, mock(AiGenerateEventApi.class));
 
         List<String> points = domain.generateSellingPoints(List.of("https://oss/a.jpg"), "纯棉短袖T恤");
 
@@ -263,7 +263,7 @@ class AiProductDomainTest {
         AiChatGateway gateway = mock(AiChatGateway.class);
         when(gateway.complete(any())).thenReturn(new AiChatChunk(
                 "{\"sellingPoints\":[]}", "STOP", null));
-        AiProductDomain domain = new AiProductDomain(gateway);
+        AiProductDomain domain = new AiProductDomain(gateway, mock(AiGenerateEventApi.class));
 
         List<String> points = domain.generateSellingPoints(List.of("https://oss/a.jpg"), "商品");
 
@@ -275,7 +275,7 @@ class AiProductDomainTest {
         AiChatGateway gateway = mock(AiChatGateway.class);
         when(gateway.complete(any())).thenReturn(new AiChatChunk(
                 "抱歉，无法从图片中确认有效的商品卖点。", "STOP", null));
-        AiProductDomain domain = new AiProductDomain(gateway);
+        AiProductDomain domain = new AiProductDomain(gateway, mock(AiGenerateEventApi.class));
 
         List<String> points = domain.generateSellingPoints(List.of("https://oss/a.jpg"), "商品");
 
@@ -286,7 +286,7 @@ class AiProductDomainTest {
     void generateSellingPointsThrowsWhenGatewayFails() {
         AiChatGateway gateway = mock(AiChatGateway.class);
         when(gateway.complete(any())).thenThrow(new IllegalStateException("timeout"));
-        AiProductDomain domain = new AiProductDomain(gateway);
+        AiProductDomain domain = new AiProductDomain(gateway, mock(AiGenerateEventApi.class));
 
         assertThrows(BusinessException.class, () -> domain.generateSellingPoints(
                 List.of("https://oss/a.jpg"), "纯棉短袖T恤"));

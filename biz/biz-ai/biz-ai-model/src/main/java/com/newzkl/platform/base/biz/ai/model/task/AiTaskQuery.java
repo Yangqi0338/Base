@@ -20,7 +20,7 @@ import java.util.List;
  * AI 生成任务分页查询条件
  *
  * <p>既服务创作记录混排查询, 也服务按业务类型单独的过滤查询;
- * 账号、任务号、幂等键、视频版本、状态集合、到期时间字段为空时不追加对应条件,
+ * 账号、任务号、批次号、幂等键、视频版本、状态集合、到期时间字段为空时不追加对应条件,
  * 排序由排序标记显式指定</p>
  */
 @Data
@@ -45,6 +45,12 @@ public class AiTaskQuery extends BizPageQuery {
      * @ext 为空时不追加条件
      */
     private String taskNo;
+
+    /**
+     * 批次号
+     * @ext 为空时不追加条件
+     */
+    private String batchNo;
 
     /**
      * 幂等键

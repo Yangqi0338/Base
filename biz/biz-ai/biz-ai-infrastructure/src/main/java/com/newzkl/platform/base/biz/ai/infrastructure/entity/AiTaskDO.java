@@ -27,6 +27,7 @@ import java.time.LocalDateTime;
         @TableIndex(name = "account_type_idempotent", type = IndexTypeEnum.UNIQUE,
                 fields = {"accountId", "bizType", "idempotentKey"}),
         @TableIndex(name = "account_type_status", fields = {"accountId", "bizType", "status", "delFlag", "id"}),
+        @TableIndex(name = "account_batch", fields = {"accountId", "batchNo", "delFlag", "id"}),
         @TableIndex(name = "video_due", fields = {"bizType", "status", "nextActionAt", "delFlag", "id"})
 })
 public class AiTaskDO extends BaseDO {
@@ -38,6 +39,13 @@ public class AiTaskDO extends BaseDO {
     @ColumnNotNull(true)
     @ColumnType(length = 64)
     private String taskNo;
+
+    /**
+     * 批次号
+     * @ext 批量生成时由服务端分配, 同批次任务共享; 单任务入口为空
+     */
+    @ColumnType(length = 64)
+    private String batchNo;
 
     /**
      * 业务类型

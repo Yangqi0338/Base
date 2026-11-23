@@ -29,6 +29,7 @@ import com.newzkl.platform.base.biz.ai.model.storage.PlatformFileMeta;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
+import com.newzkl.platform.base.common.ddd.model.constant.FinanceErrorCode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -113,6 +114,8 @@ public class AiVideoDomain {
     private static final String MESSAGE_SUBMIT_FAILED = "视频生成提交失败，算力已退回";
     private static final String MESSAGE_QUEUED = "当前视频生成任务较多，已加入排队，稍后自动提交，请勿重复提交";
     private static final String MESSAGE_QUEUE_TIMEOUT = "视频生成排队超时，算力已退回";
+    private static final String MESSAGE_BATCH_QUEUED = "视频任务已创建，等待自动提交";
+    private static final String MESSAGE_BATCH_CREATE_FAILED = "视频任务创建失败，请稍后重试";
 
     /**
      * AI 视频固定时长(毫秒)
@@ -227,6 +230,65 @@ public class AiVideoDomain {
             recordCreateRejected(accountId, req, String.valueOf(e.getCode()), e.getMessage());
             throw e;
         }
+        return createPrepared(accountId, req, prepared, null, config);
+    }
+
+    /**
+     * 批量创建视频任务
+     *
+     * <p>先统一校验全部任务参数与总消耗, 余额不足整体拒绝; 通过后逐任务独立落库扣费,
+     * 单个任务异常不阻断后续任务, 全部任务交由轮询提交供应商</p>
+     *
+     * @param accountId 当前账号
+     * @param req       批量生成参数
+     * @param config    运行参数
+     * @return 批次号与逐任务创建结果
+     */
+    public AiVideoBatchGenerateRes createBatch(Long accountId, AiVideoBatchGenerateReq req,
+                                               AiVideoRuntimeConfigDTO config) {
+        List<AiVideoGenerateReq> items = req.getTasks();
+        List<PreparedVideoCreate> prepared = new ArrayList<>(items.size());
+        long totalCost = 0L;
+        for (AiVideoGenerateReq item : items) {
+            PreparedVideoCreate itemPrepared = prepareCreate(item);
+            requireOwnedSpu(accountId, item.getSpuId());
+            prepared.add(itemPrepared);
+            totalCost += itemPrepared.cost();
+        }
+        ThrowsException.isTrue(totalCost > walletApi.computingBalance(accountId),
+                FinanceErrorCode.COMPUTING_BALANCE_NOT_ENOUGH);
+        String batchNo = String.valueOf(SnowflakeGenerator.getSnowflakeId());
+        List<AiVideoGenerateRes> results = new ArrayList<>(items.size());
+        for (int index = 0; index < items.size(); index++) {
+            AiVideoGenerateReq item = items.get(index);
+            PreparedVideoCreate itemPrepared = prepared.get(index);
+            try {
+                results.add(createPrepared(accountId, item, itemPrepared, batchNo, config));
+            } catch (BusinessException exception) {
+                log.warn("批量视频任务创建未通过 batchNo={} index={} reason={}",
+                        batchNo, index, exception.getMessage());
+                results.add(failedResult(itemPrepared.cost(), exception.getMessage()));
+            } catch (RuntimeException exception) {
+                log.error("批量视频任务创建异常 batchNo={} index={} idempotentKey={}",
+                        batchNo, index, item.getIdempotentKey(), exception);
+                results.add(failedResult(itemPrepared.cost(), MESSAGE_BATCH_CREATE_FAILED));
+            }
+        }
+        return new AiVideoBatchGenerateRes(batchNo, totalCost, results);
+    }
+
+    /**
+     * 按预检结果创建单个视频任务
+     *
+     * @param accountId 当前账号
+     * @param req       生成参数
+     * @param prepared  已校验参数与定价快照
+     * @param batchNo   批次号, 单任务入口为空
+     * @param config    运行参数
+     * @return 创建结果
+     */
+    private AiVideoGenerateRes createPrepared(Long accountId, AiVideoGenerateReq req, PreparedVideoCreate prepared,
+                                              String batchNo, AiVideoRuntimeConfigDTO config) {
         AiModelSceneDTO scene = prepared.scene();
         String ratio = prepared.ratio();
         String resolution = prepared.resolution();
@@ -241,6 +303,7 @@ public class AiVideoDomain {
         command.setResolution(resolution);
         AiTaskDTO task = new AiTaskDTO();
         task.setTaskNo(String.valueOf(SnowflakeGenerator.getSnowflakeId()));
+        task.setBatchNo(batchNo);
         task.setBizType(AiEnum.TaskBizType.VIDEO);
         task.setAccountId(accountId);
         task.setModelId(req.getModelId());
@@ -263,11 +326,44 @@ public class AiVideoDomain {
         // 任务已落库即视为一次调用(后续失败/超期仍计入), 供 BI 统计
         eventApi.publish(new AiGenerateEvent(task.getBizType(), task.getTaskNo(), accountId, task.getModelId(),
                 task.getScene(), task.getQuantity(), LocalDateTime.now()));
+        if (batchNo != null) {
+            return enqueueForSubmit(task);
+        }
         if (taskRepository.existsQueuedVideo()) {
             // 已有排队任务时新任务排在队尾, 避免插到等待重试的任务之前
             return queueForRetry(task, AiEnum.TaskStatus.PENDING);
         }
         return submit(task, command, config).response();
+    }
+
+    /**
+     * 批量任务进入待提交队列
+     *
+     * @param task 已落库任务
+     * @return 待生成结果
+     */
+    private AiVideoGenerateRes enqueueForSubmit(AiTaskDTO task) {
+        LocalDateTime now = LocalDateTime.now();
+        task.setStatus(AiEnum.TaskStatus.PENDING);
+        task.setNextActionAt(now);
+        task.setHardDeadline(now.plusHours(QUEUE_DEADLINE_HOURS));
+        settlement.update(task, AiEnum.TaskStatus.PENDING);
+        return result(task, MESSAGE_BATCH_QUEUED);
+    }
+
+    /**
+     * 构造单任务创建失败结果
+     *
+     * @param cost    任务应付消耗
+     * @param message 失败提示
+     * @return 失败结果
+     */
+    private static AiVideoGenerateRes failedResult(Long cost, String message) {
+        AiVideoGenerateRes result = new AiVideoGenerateRes();
+        result.setStatus(AiEnum.TaskStatus.FAILED);
+        result.setCost(cost);
+        result.setMessage(StrUtil.isBlank(message) ? MESSAGE_BATCH_CREATE_FAILED : message);
+        return result;
     }
 
     /**

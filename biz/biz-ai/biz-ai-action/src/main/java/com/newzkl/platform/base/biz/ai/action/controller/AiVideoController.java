@@ -1,12 +1,14 @@
 package com.newzkl.platform.base.biz.ai.action.controller;
 
-import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.biz.ai.application.video.service.AiVideoService;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelConfigRes;
+import com.newzkl.platform.base.biz.ai.model.video.AiVideoBatchGenerateReq;
+import com.newzkl.platform.base.biz.ai.model.video.AiVideoBatchGenerateRes;
+import com.newzkl.platform.base.biz.ai.model.video.AiVideoBatchQueryReq;
+import com.newzkl.platform.base.biz.ai.model.video.AiVideoBatchRes;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoGenerateRes;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoWalletRes;
-import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
@@ -69,5 +71,27 @@ public class AiVideoController {
             return PlatformResult.fail(result, result.getMessage());
         }
         return PlatformResult.success(result);
+    }
+
+    /**
+     * 批量创建视频任务
+     *
+     * @param req 批量视频生成参数
+     * @return 批次号与逐任务创建结果
+     */
+    @PostMapping("/batch/generate")
+    public PlatformResult<AiVideoBatchGenerateRes> generateBatch(@Valid @RequestBody AiVideoBatchGenerateReq req) {
+        return PlatformResult.success(service.generateBatch(SecurityUtils.getAccountId(), req));
+    }
+
+    /**
+     * 按批次号查询视频批次
+     *
+     * @param req 批次号
+     * @return 批次整体状态与逐任务记录
+     */
+    @PostMapping("/batch/result")
+    public PlatformResult<AiVideoBatchRes> batchResult(@Valid @RequestBody AiVideoBatchQueryReq req) {
+        return PlatformResult.success(service.batchResult(SecurityUtils.getAccountId(), req.getBatchNo()));
     }
 }

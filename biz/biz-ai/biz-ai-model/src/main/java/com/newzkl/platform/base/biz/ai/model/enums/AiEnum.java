@@ -293,6 +293,28 @@ public class AiEnum {
     }
 
     /**
+     * AI 视频批次整体状态
+     *
+     * <p>只读聚合状态, 不落库; 由批次内子任务状态实时推导</p>
+     */
+    @Getter
+    @AllArgsConstructor
+    public enum BatchStatus {
+
+        /** 处理中 */
+        PROCESSING("处理中"),
+        /** 全部成功 */
+        SUCCESS("全部成功"),
+        /** 部分成功 */
+        PARTIAL_SUCCESS("部分成功"),
+        /** 全部失败 */
+        FAILED("全部失败"),
+        ;
+
+        private final String value;
+    }
+
+    /**
      * AI 生成任务业务类型
      *
      * <p>任务与调用日志共用一张表, 按类型区分生图/生视频等产出介质</p>

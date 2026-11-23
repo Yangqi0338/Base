@@ -14,6 +14,7 @@ import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.task.AiCreationRecordRes;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskDTO;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskQuery;
+import com.newzkl.platform.base.biz.ai.model.video.AiVideoBatchRes;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoResultDTO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import lombok.RequiredArgsConstructor;
@@ -99,6 +100,65 @@ public class AiCreationDomain {
         AiTaskDTO task = taskRepository.getByTaskNo(accountId, taskNo);
         ThrowsException.isTrue(task == null, BaseErrorCode.NODATA.getCode(), "创作任务不存在");
         return toRes(task, modelNameOf(task), uploadedTaskNos(accountId, List.of(task)));
+    }
+
+    /**
+     * 按批次号查询视频批次
+     *
+     * @param accountId 账号 ID
+     * @param batchNo   批次号
+     * @return 批次整体状态与逐任务记录
+     */
+    public AiVideoBatchRes batchResult(Long accountId, String batchNo) {
+        List<AiTaskDTO> tasks = taskRepository.listByBatchNo(accountId, batchNo);
+        ThrowsException.isTrue(tasks.isEmpty(), BaseErrorCode.NODATA.getCode(), "批次不存在");
+        int successCount = 0;
+        int failedCount = 0;
+        int processingCount = 0;
+        long totalCost = 0L;
+        for (AiTaskDTO task : tasks) {
+            if (task.getStatus() == AiEnum.TaskStatus.SUCCESS) {
+                successCount++;
+            } else if (task.getStatus() == AiEnum.TaskStatus.FAILED) {
+                failedCount++;
+            } else {
+                processingCount++;
+            }
+            totalCost += task.getCost() == null ? 0L : task.getCost();
+        }
+        AiEnum.BatchStatus status = batchStatus(tasks.size(), successCount, processingCount);
+        AiVideoBatchRes res = new AiVideoBatchRes();
+        res.setBatchNo(batchNo);
+        res.setStatus(status);
+        res.setStatusName(status.getValue());
+        res.setTotalCount(tasks.size());
+        res.setSuccessCount(successCount);
+        res.setFailedCount(failedCount);
+        res.setProcessingCount(processingCount);
+        res.setTotalCost(totalCost);
+        res.setTasks(assemble(accountId, tasks));
+        return res;
+    }
+
+    /**
+     * 按子任务状态聚合批次整体状态
+     *
+     * @param total           任务总数
+     * @param successCount    成功任务数
+     * @param processingCount 处理中任务数
+     * @return 批次整体状态
+     */
+    private static AiEnum.BatchStatus batchStatus(int total, int successCount, int processingCount) {
+        if (processingCount > 0) {
+            return AiEnum.BatchStatus.PROCESSING;
+        }
+        if (successCount == total) {
+            return AiEnum.BatchStatus.SUCCESS;
+        }
+        if (successCount == 0) {
+            return AiEnum.BatchStatus.FAILED;
+        }
+        return AiEnum.BatchStatus.PARTIAL_SUCCESS;
     }
 
     /**

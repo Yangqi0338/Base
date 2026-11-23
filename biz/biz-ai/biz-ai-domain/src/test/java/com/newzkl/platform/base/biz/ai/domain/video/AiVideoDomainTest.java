@@ -17,6 +17,8 @@ import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO;
 import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceDTO;
 import com.newzkl.platform.base.biz.ai.model.storage.PlatformFileMeta;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskDTO;
+import com.newzkl.platform.base.biz.ai.model.video.AiVideoBatchGenerateReq;
+import com.newzkl.platform.base.biz.ai.model.video.AiVideoBatchGenerateRes;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoGenerateRes;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoMaterialImportCommand;
@@ -145,6 +147,122 @@ class AiVideoDomainTest {
 
         assertTrue(domain.create(1001L, generateReq(9L), config).getTaskNo() != null);
         verify(spuOwnershipApi).requireOwned(1001L, 9L);
+    }
+
+    @Test
+    void createStillSubmitsImmediatelyWithoutBatchNo() {
+        mockPreparedCreate();
+        when(provider.submitOnce(any())).thenReturn(accepted());
+
+        domain.create(1001L, generateReq(null), config);
+
+        ArgumentCaptor<AiTaskDTO> saved = ArgumentCaptor.forClass(AiTaskDTO.class);
+        verify(tasks).save(saved.capture());
+        assertNull(saved.getValue().getBatchNo());
+        verify(provider).submitOnce(any());
+    }
+
+    @Test
+    void createBatchRejectsWholeBatchWhenBalanceInsufficient() {
+        mockPreparedCreate();
+        when(walletApi.computingBalance(1001L)).thenReturn(150L);
+        AiVideoBatchGenerateReq req = batchReq(generateReq(null, "idem-1"), generateReq(null, "idem-2"));
+
+        assertThrows(BusinessException.class, () -> domain.createBatch(1001L, req, config));
+
+        verify(tasks, never()).save(any());
+        verify(walletApi, never()).deduct(any(), any(), anyString(), anyString());
+        verify(provider, never()).submitOnce(any());
+    }
+
+    @Test
+    void createBatchRejectsWholeBatchWhenAnyTaskInvalid() {
+        mockPreparedCreate();
+        when(walletApi.computingBalance(1001L)).thenReturn(1000L);
+        AiVideoGenerateReq invalid = generateReq(null, "idem-2");
+        invalid.setResolution("1080");
+
+        AiVideoBatchGenerateReq req = batchReq(generateReq(null, "idem-1"), invalid);
+
+        assertThrows(BusinessException.class, () -> domain.createBatch(1001L, req, config));
+        verify(tasks, never()).save(any());
+        verify(walletApi, never()).deduct(any(), any(), anyString(), anyString());
+    }
+
+    @Test
+    void createBatchBindsSameBatchNoAndQueuesTasks() {
+        mockPreparedCreate();
+        when(walletApi.computingBalance(1001L)).thenReturn(1000L);
+        AiVideoBatchGenerateReq req = batchReq(generateReq(null, "idem-1"), generateReq(null, "idem-2"));
+
+        AiVideoBatchGenerateRes res = domain.createBatch(1001L, req, config);
+
+        assertNotNull(res.getBatchNo());
+        assertEquals(600L, res.getTotalCost());
+        assertEquals(2, res.getTasks().size());
+        ArgumentCaptor<AiTaskDTO> saved = ArgumentCaptor.forClass(AiTaskDTO.class);
+        verify(tasks, times(2)).save(saved.capture());
+        assertTrue(saved.getAllValues().stream().allMatch(task -> res.getBatchNo().equals(task.getBatchNo())));
+        assertTrue(saved.getAllValues().stream().allMatch(task -> task.getHardDeadline() != null));
+        assertEquals(AiEnum.TaskStatus.PENDING, res.getTasks().get(0).getStatus());
+        assertEquals(AiEnum.TaskStatus.PENDING, res.getTasks().get(1).getStatus());
+        verify(provider, never()).submitOnce(any());
+        verify(walletApi, times(2)).deduct(eq(1001L), eq(300L), anyString(), eq("图生视频"));
+    }
+
+    @Test
+    void createBatchContinuesWhenOneTaskFails() {
+        mockPreparedCreate();
+        when(walletApi.computingBalance(1001L)).thenReturn(1000L);
+        doThrow(new BusinessException(BaseErrorCode.PARAM, "扣费失败"))
+                .doNothing().when(walletApi).deduct(any(), any(), anyString(), anyString());
+
+        AiVideoBatchGenerateRes res = domain.createBatch(1001L,
+                batchReq(generateReq(null, "idem-1"), generateReq(null, "idem-2")), config);
+
+        assertEquals(2, res.getTasks().size());
+        assertEquals(AiEnum.TaskStatus.FAILED, res.getTasks().get(0).getStatus());
+        assertEquals(AiEnum.TaskStatus.PENDING, res.getTasks().get(1).getStatus());
+    }
+
+    @Test
+    void createBatchSumsCostsAcrossResolutions() {
+        AiModelSceneDTO scene = AiModelSceneDTO.builder()
+                .sceneCode(AiEnum.ModelSceneCode.VIDEO_GENERATE.name())
+                .ratios(List.of("16:9"))
+                .resolutions(List.of("720", "1080"))
+                .inputImageSizeMaxKb(10240)
+                .descriptionLimit(3000)
+                .build();
+        when(modelConfigApi.requireVideoScene(1L)).thenReturn(scene);
+        when(modelConfigApi.modelNames(any())).thenReturn(Map.of());
+        when(platformFileApi.verify("https://cdn/first.png"))
+                .thenReturn(new PlatformFileMeta(1024L, "image/png"));
+        when(mediaPriceDomain.requireConfigured(AiEnum.MediaPriceCode.VIDEO_720P))
+                .thenReturn(new AiMediaPriceDTO(AiEnum.MediaPriceCode.VIDEO_720P, 100L, 300L));
+        when(mediaPriceDomain.requireConfigured(AiEnum.MediaPriceCode.VIDEO_1080P))
+                .thenReturn(new AiMediaPriceDTO(AiEnum.MediaPriceCode.VIDEO_1080P, 300L, 500L));
+        when(walletApi.computingBalance(1001L)).thenReturn(800L);
+        AiVideoGenerateReq highDefinition = generateReq(null, "idem-2");
+        highDefinition.setResolution("1080");
+
+        AiVideoBatchGenerateRes res = domain.createBatch(1001L,
+                batchReq(generateReq(null, "idem-1"), highDefinition), config);
+
+        assertEquals(800L, res.getTotalCost());
+        verify(walletApi).deduct(eq(1001L), eq(300L), anyString(), eq("图生视频"));
+        verify(walletApi).deduct(eq(1001L), eq(500L), anyString(), eq("图生视频"));
+    }
+
+    @Test
+    void createBatchValidatesEverySpuBeforeCreating() {
+        mockPreparedCreate();
+        when(walletApi.computingBalance(1001L)).thenReturn(1000L);
+
+        domain.createBatch(1001L, batchReq(generateReq(9L, "idem-1"), generateReq(8L, "idem-2")), config);
+
+        verify(spuOwnershipApi).requireOwned(1001L, 9L);
+        verify(spuOwnershipApi).requireOwned(1001L, 8L);
     }
 
     @Test
@@ -603,14 +721,24 @@ class AiVideoDomainTest {
     }
 
     private static AiVideoGenerateReq generateReq(Long spuId) {
+        return generateReq(spuId, "idem-1");
+    }
+
+    private static AiVideoGenerateReq generateReq(Long spuId, String idempotentKey) {
         AiVideoGenerateReq req = new AiVideoGenerateReq();
         req.setModelId(1L);
-        req.setIdempotentKey("idem-1");
+        req.setIdempotentKey(idempotentKey);
         req.setImageUrl("https://cdn/first.png");
         req.setPrompt("prompt");
         req.setRatio("16:9");
         req.setResolution("720");
         req.setSpuId(spuId);
+        return req;
+    }
+
+    private static AiVideoBatchGenerateReq batchReq(AiVideoGenerateReq... items) {
+        AiVideoBatchGenerateReq req = new AiVideoBatchGenerateReq();
+        req.setTasks(List.of(items));
         return req;
     }
 
