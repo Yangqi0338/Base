@@ -72,6 +72,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     private final AccountApi accountApi;
     /** 内容服务出站端口(biz-content): 创建商品营销视频 */
     private final ContentApi contentApi;
+    private final StoreGoodsMarketActivityApi marketActivityApi;
 
     /**
      * {@inheritDoc}
@@ -583,6 +584,9 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         // 状态联动(F3): 仅请求显式带 goodsState 且与父行原状态不同才通知, 纯改价不通知
         if (stateChanged && spuRow.getState() != goodsState) {
             notifyStateChange(PurseEnum.User.getByRole(SecurityUtils.getIdentity()), goodsState, req.getChannelId(), spuRow.getId(), resolveSpuId(spuRow));
+            if (goodsState == StoreGoodsEnum.State.LISTED) {
+                publishMarketListing(spuRow, parentDistribution.getUpTime());
+            }
         }
         return stateNotifyDTO;
     }
@@ -1272,8 +1276,7 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         StoreGoodsQuery query = new StoreGoodsQuery();
         query.setIdList(effectiveRows.stream().map(StoreGoodsDTO::getId).toList());
         query.setChannelId(req.getChannelId());
-        int effectRows = storeGoodsRepository.update(buildStateAlterDto(goodsState), query);
-        notifyAfterStateAlter(goodsState, req.getChannelId(), effectiveRows, effectRows);
+        persistStateAlter(goodsState, req.getChannelId(), effectiveRows, query);
     }
 
     /**
@@ -1316,8 +1319,19 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
         StoreGoodsQuery effectiveQuery = new StoreGoodsQuery();
         effectiveQuery.setIdList(effectiveRows.stream().map(StoreGoodsDTO::getId).toList());
         effectiveQuery.setChannelId(req.getChannelId());
-        int effectRows = storeGoodsRepository.update(buildStateAlterDto(goodsState), effectiveQuery);
-        notifyAfterStateAlter(goodsState, req.getChannelId(), effectiveRows, effectRows);
+        persistStateAlter(goodsState, req.getChannelId(), effectiveRows, effectiveQuery);
+    }
+
+    private void persistStateAlter(StoreGoodsEnum.State target, Long channelId,
+                                   List<StoreGoodsDTO> rows, StoreGoodsQuery query) {
+        StoreGoodsDTO update = buildStateAlterDto(target);
+        int effectRows = storeGoodsRepository.update(update, query);
+        if (effectRows > 0 && target == StoreGoodsEnum.State.LISTED) {
+            rows.stream()
+                    .filter(row -> row.getDataType() == StoreGoodsEnum.Type.SPU && row.getState() != target)
+                    .forEach(row -> publishMarketListing(row, update.getUpTime()));
+        }
+        notifyAfterStateAlter(target, channelId, rows, effectRows);
     }
 
     /**
@@ -1414,6 +1428,12 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
             dto.setUpTime(LocalDateTime.now());
         }
         return dto;
+    }
+
+    private void publishMarketListing(StoreGoodsDTO row, LocalDateTime listedAt) {
+        if (row.getMarketId() != null && row.getMarketId() > 0) {
+            marketActivityApi.listed(row.getId(), row.getMarketId(), listedAt);
+        }
     }
 
     private void buildStoreGoods(StoreGoodsDTO storeGoods, DistributionGoodsInfoVO distributionGoodsInfoVO, Long channelId, Long goodsId, String spuCode) {

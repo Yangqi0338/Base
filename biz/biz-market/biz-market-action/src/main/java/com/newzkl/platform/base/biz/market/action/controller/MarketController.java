@@ -124,9 +124,9 @@ public class MarketController {
     }
 
     /**
-     * 平台绑定市场唯一供应商
+     * 平台维护市场供应商绑定
      *
-     * @param req 供应商绑定请求
+     * @param req 市场及目标供应商账号集合
      * @return 操作结果
      */
     @RoleLimit(client = {AccountEnum.Client.ADMIN})

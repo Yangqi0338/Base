@@ -22,7 +22,9 @@ public class GoodsRelationEnum {
         /** 市场-商品 */
         MARKET_GOODS(2, "市场-商品"),
         /** 市场-供应商 */
-        MARKET_SUPPLIER(3, "市场-供应商");
+        MARKET_SUPPLIER(3, "市场-供应商"),
+        /** 市场-商品分类 */
+        MARKET_SPU_CATEGORY(4, "市场-商品分类");
 
         @EnumValue
         @JsonValue

@@ -1,6 +1,8 @@
 package com.newzkl.platform.base.biz.market.application.service;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.model.vo.relation.GoodsRelationListVO;
+import com.newzkl.platform.base.biz.market.model.vo.relation.SupplierMarketGoodsRes;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.GoodsTagApi;
 import com.newzkl.platform.base.common.ddd.model.vo.*;
 import org.junit.jupiter.api.Test;
@@ -37,5 +39,18 @@ class MarketGoodsTagQueryTest {
         assertEquals(List.of(visible), result.getFirst().getTags());
         assertEquals(1L, result.getFirst().getGoodsId());
         assertTrue(service.fill(List.of()).isEmpty());
+    }
+    @Test
+    void enrichesSupplierResponseUsingTheSharedTagReader() {
+        GoodsTagApi api = mock(GoodsTagApi.class);
+        DisplayTagVO visible = new DisplayTagVO("NEW_PRODUCT", null);
+        when(api.current(eq(List.of(8L)), any())).thenReturn(List.of(new SpuTagsVO(8L, List.of(visible))));
+        SupplierMarketGoodsRes row = new SupplierMarketGoodsRes();
+        row.setGoodsId(8L);
+        Page<SupplierMarketGoodsRes> page = new Page<>(1, 10, 1);
+        page.setRecords(List.of(row));
+
+        assertSame(page, new MarketGoodsTagService(api).fill(page));
+        assertEquals(List.of(visible), row.getTags());
     }
 }

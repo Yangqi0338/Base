@@ -25,12 +25,10 @@
         select mgr.id, mgr.target_id as goods_id,mgr.create_time,mgr.market_id,mgr.expand,sp.`name`,sp.img,sp.state,sp.market_price,
                mt.market_name,(sp.unit_price - sp.sale_price) as max_profit,sp.unit_price, sp.sell_num as sale_num
         from market_relation mgr,spu sp,market mt
-        left join market_relation ms on ms.market_id = mgr.market_id and ms.relation_type = 3
         <where>
             mgr.relation_type = 2
             and mgr.target_id = sp.id
             and mgr.market_id = mt.id
-            and (ms.target_id is null or sp.account_id = ms.target_id)
             <if test="req.marketId != null">
                 and mgr.market_id = #{req.marketId}
             </if>
@@ -109,6 +107,66 @@
             </if>
         </where>
         ${query.sortSQL}
+    </select>
+
+    <resultMap id="SupplierMarketGoodsResultMap"
+               type="com.newzkl.platform.base.biz.market.model.vo.relation.SupplierMarketGoodsRes">
+        <id column="id" property="id"/>
+        <result column="id" property="goodsId"/>
+        <result column="name" property="goodsName"/>
+        <result column="img" property="goodsPicture"/>
+        <result column="supply_price" property="supplierPriceBegan"/>
+        <result column="unit_price" property="unitPrice"/>
+        <result column="sell_num" property="sellNum"/>
+        <result column="state" property="state"/>
+        <result column="deliver_time_type" property="deliverTimeType"/>
+        <result column="freight_template_id" property="freightTemplateId"/>
+    </resultMap>
+
+    <select id="supplierMarketGoods" resultMap="SupplierMarketGoodsResultMap">
+        select sp.id, sp.`name`, sp.img, sp.supply_price, sp.unit_price, sp.sell_num, sp.state,
+               sp.deliver_time_type, sp.freight_template_id
+        from spu sp
+        where sp.del_flag = 0 and exists (
+            select 1
+            from market_relation mgr
+            inner join market m on m.id = mgr.market_id and m.del_flag = 0
+            inner join market_relation ms on ms.market_id = mgr.market_id and ms.relation_type = 3
+            where mgr.relation_type = 2 and mgr.target_id = sp.id and ms.target_id = #{supplierId}
+        )
+        <if test="query.goodsName != null and query.goodsName.trim() != ''">
+            and sp.`name` like concat('%', #{query.goodsName}, '%')
+        </if>
+        <if test="query.categoryId != null">
+            and sp.category_id = #{query.categoryId}
+        </if>
+        <if test="query.supplyPrice != null and query.supplyPrice[0] != null">
+            and sp.supply_price &gt;= #{query.supplierPriceMin}
+        </if>
+        <if test="query.supplyPrice != null and query.supplyPrice[0] != null">
+            and sp.supply_price &lt;= #{query.supplierPriceMax}
+        </if>
+        {query.sortSQL}
+    </select>
+
+    <select id="marketGoodsCategories"
+            resultType="com.newzkl.platform.base.biz.market.model.vo.relation.MarketGoodsCategoryRes">
+        select c.id, c.`name`, c.pid, c.img
+        from spu_category c
+        where c.del_flag = 0 and exists (
+            select 1 from market_relation mr
+            inner join market m on m.id = mr.market_id and m.del_flag = 0
+            where mr.market_id = #{marketId} and mr.relation_type = #{categoryType} and mr.target_id = c.id
+        )
+        order by c.idx, c.id
+    </select>
+
+    <select id="representedCategoryIds" resultType="java.lang.Long">
+        select distinct sp.category_id
+        from market_relation mgr
+        inner join spu sp on sp.id = mgr.target_id and sp.del_flag = 0
+        inner join spu_category c on c.id = sp.category_id and c.del_flag = 0
+        where mgr.market_id = #{marketId} and mgr.relation_type = 2
     </select>
 
     <!-- 候选中属于渠道商绑定市场的可选商品 ID 子集 (市场有效绑定 ⋈ 市场有效商品, 只判定候选不拉全量) -->

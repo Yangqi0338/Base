@@ -91,6 +91,14 @@ public interface MarketRepository {
      */
     void createMarketSupplier(MarketChannelRelationDTO relation);
 
+    /**
+     * 解除指定供应商与市场的绑定
+     *
+     * @param marketId 市场 ID
+     * @param supplierIds 要删除绑定的账号 ID
+     */
+    void removeMarketSuppliers(Long marketId, List<Long> supplierIds);
+
     void alterMarketData(UpdateMarketDataReq req);
 
 }

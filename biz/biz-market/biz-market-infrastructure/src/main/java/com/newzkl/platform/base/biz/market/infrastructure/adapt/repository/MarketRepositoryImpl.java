@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.market.infrastructure.adapt.repository;
 
 import cn.hutool.core.collection.CollUtil;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.MarketRepository;
 import com.newzkl.platform.base.biz.market.infrastructure.dao.MarketDAO;
@@ -177,6 +178,17 @@ public class MarketRepositoryImpl extends RepositorySupport implements MarketRep
             bind.setExpand(expand);
         }
         marketRelationDAO.insert(bind);
+    }
+
+    @Override
+    public void removeMarketSuppliers(Long marketId, List<Long> supplierIds) {
+        if (marketId == null || CollUtil.isEmpty(supplierIds)) {
+            return;
+        }
+        marketRelationDAO.delete(Wrappers.lambdaQuery(MarketRelationDO.class)
+                .eq(MarketRelationDO::getMarketId, marketId)
+                .eq(MarketRelationDO::getRelationType, GoodsRelationEnum.GoodsRelation.MARKET_SUPPLIER)
+                .in(MarketRelationDO::getTargetId, supplierIds));
     }
 
     @Override

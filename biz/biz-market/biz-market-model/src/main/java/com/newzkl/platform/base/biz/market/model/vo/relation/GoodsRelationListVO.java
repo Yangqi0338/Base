@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.market.model.vo.relation;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
 import com.newzkl.platform.base.common.ddd.model.vo.DisplayTagVO;
 import java.util.List;
 import com.newzkl.platform.base.common.core.model.money.Money;
@@ -20,15 +21,12 @@ import java.time.LocalDateTime;
  * @date
  */
 @Data
-public class GoodsRelationListVO {
+public class GoodsRelationListVO extends BaseRes {
     /**
      * 当前访问者有权查看的商品标签
      */
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private List<DisplayTagVO> tags = List.of();
-
-    /** 主键ID */
-    private Long id;
 
     /**
      * 商品id (存证业务编号, 商品审核通过存证以 spuId 取号)

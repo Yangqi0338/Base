@@ -4,11 +4,15 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsRelationQuery;
 import com.newzkl.platform.base.biz.market.model.dto.relation.MarketGoodsRelationDTO;
 import com.newzkl.platform.base.biz.market.model.query.relation.GoodsListQuery;
+import com.newzkl.platform.base.biz.market.model.query.relation.SupplierMarketGoodsQuery;
 import com.newzkl.platform.base.biz.market.model.req.relation.PlatformQueryMarketNotAddGoodsReq;
 import com.newzkl.platform.base.biz.market.model.vo.relation.GoodsRelationListVO;
+import com.newzkl.platform.base.biz.market.model.vo.relation.MarketGoodsCategoryRes;
 import com.newzkl.platform.base.biz.market.model.vo.relation.MarketRelationExpand;
+import com.newzkl.platform.base.biz.market.model.vo.relation.SupplierMarketGoodsRes;
 import com.newzkl.platform.base.common.ddd.facade.ApiChannelSpuRelationVO;
 import com.newzkl.platform.base.common.ddd.facade.SpuRelevancyMarketVO;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.GoodsRelationEnum;
 
 import java.util.List;
 
@@ -57,4 +61,38 @@ public interface GoodsRelationRepository {
      * @return 候选中可选的商品 ID 子集 无绑定或市场无该商品返回空列表
      */
     List<Long> channelSelectableSpuIds(Long channelId, List<Long> spuIds);
+    /**
+     * 查询供应商绑定市场的商品
+     *
+     * @param supplierId 供应商账号 ID
+     * @param query 商品筛选、排序与分页条件
+     * @return 去重后的商品分页
+     */
+    Page<SupplierMarketGoodsRes> supplierMarketGoods(Long supplierId, SupplierMarketGoodsQuery query);
+
+    /**
+     * 查询市场商品分类
+     *
+     * @param marketId 市场 ID
+     * @return 市场关联的商品分类
+     */
+    List<MarketGoodsCategoryRes> marketGoodsCategories(Long marketId);
+
+    /**
+     * 查询市场商品所属分类 ID
+     *
+     * @param marketId 市场 ID
+     * @return 去重后的分类 ID 列表
+     */
+    List<Long> representedCategoryIds(Long marketId);
+
+    /**
+     * 移除指定市场关系
+     *
+     * @param marketId 市场 ID
+     * @param type 市场关系类型
+     * @param targetIds 关联对象 ID 列表
+     * @return 移除的市场关系数量
+     */
+    int removeMarketRelations(Long marketId, GoodsRelationEnum.GoodsRelation type, List<Long> targetIds);
 }

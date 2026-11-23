@@ -21,11 +21,12 @@ import java.util.stream.Collectors;
 public class MarketGoodsTagService {
     /**
      * 补充当前分页的商品标签
+     *
+     * @param <T> 市场商品展示类型
      * @param page 已校验范围的分页
      * @return 原分页
      */
-    public Page<GoodsRelationListVO> fill(
-            Page<GoodsRelationListVO> page) {
+    public <T extends GoodsRelationListVO> Page<T> fill(Page<T> page) {
         fill(page.getRecords());
         return page;
     }
@@ -33,10 +34,12 @@ public class MarketGoodsTagService {
 
     /**
      * 补充当前请求有权查看的标签
+     *
+     * @param <T> 市场商品展示类型
      * @param rows 已完成数据范围校验的商品
      * @return 原商品集合
      */
-    public List<GoodsRelationListVO> fill(List<GoodsRelationListVO> rows) {
+    public <T extends GoodsRelationListVO> List<T> fill(List<T> rows) {
         if (rows.isEmpty()) {
             return rows;
         }

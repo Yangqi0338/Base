@@ -47,12 +47,12 @@ public interface MarketDomain {
     Long appChannelBindMarket(ClientBindMarketReq req);
 
     /**
-     * 查询市场当前供应商
+     * 查询市场当前供应商关系
      *
      * @param marketId 市场ID
-     * @return 供应商关系，未绑定返回 null
+     * @return 当前供应商关系列表
      */
-    MarketChannelRelationDTO queryMarketSupplier(Long marketId);
+    List<MarketChannelRelationDTO> queryMarketSuppliers(Long marketId);
 
     /**
      * 创建市场供应商关系
@@ -60,6 +60,14 @@ public interface MarketDomain {
      * @param relation 供应商关系
      */
     void createMarketSupplier(MarketChannelRelationDTO relation);
+
+    /**
+     * 解除指定供应商与市场的绑定
+     *
+     * @param marketId 市场 ID
+     * @param supplierIds 要解绑的供应商账号 ID
+     */
+    void removeMarketSuppliers(Long marketId, List<Long> supplierIds);
 
     /**
      * 查询供应商当前全部市场关系

@@ -12,6 +12,10 @@ public interface MQ {
         /** 商品域: 支付成功累计 SPU 销量 */
         String GOODS_SELL_NUM_MESSAGE = "goods-sell-num-message";
         /** 铺货域: 支付成功累计店铺行销量 */
+        String MARKET_CATALOG_CHANGED = "market:catalog:changed";
+        String STORE_GOODS_MARKET_ACTIVITY = "store:goods:market-activity";
+        String STORE_GOODS_MARKET_ACTIVITY_BI_MESSAGE = "store-goods-market-activity-bi-message";
+
         String STORE_GOODS_SELL_NUM_MESSAGE = "store-goods-sell-num-message";
         /** 市场域: 支付成功累计市场总销量 */
         String MARKET_SELL_NUM_MESSAGE = "market-sell-num-message";

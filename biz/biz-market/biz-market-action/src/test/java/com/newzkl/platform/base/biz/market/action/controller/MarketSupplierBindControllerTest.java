@@ -28,8 +28,44 @@ class MarketSupplierBindControllerTest {
 
         mvc.perform(post("/market/platformSupplierBindMarket")
                         .contentType("application/json")
-                        .content("{\"marketId\":10,\"supplierId\":20}"))
+                        .content("{\"marketId\":10,\"supplierIds\":[20,21]}"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void explicitEmptySupplierListIsAccepted() throws Exception {
+        MarketController controller = new MarketController(mock(MarketDomain.class),
+                mock(MarketChannelRelationService.class), mock(MarketSupplierRelationService.class));
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(controller).build();
+
+        mvc.perform(post("/market/platformSupplierBindMarket")
+                        .contentType("application/json")
+                        .content("{\"marketId\":10,\"supplierIds\":[]}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void omittedSupplierListIsRejected() throws Exception {
+        MarketController controller = new MarketController(mock(MarketDomain.class),
+                mock(MarketChannelRelationService.class), mock(MarketSupplierRelationService.class));
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(controller).build();
+
+        mvc.perform(post("/market/platformSupplierBindMarket")
+                        .contentType("application/json")
+                        .content("{\"marketId\":10}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void nullSupplierIdIsRejected() throws Exception {
+        MarketController controller = new MarketController(mock(MarketDomain.class),
+                mock(MarketChannelRelationService.class), mock(MarketSupplierRelationService.class));
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(controller).build();
+
+        mvc.perform(post("/market/platformSupplierBindMarket")
+                        .contentType("application/json")
+                        .content("{\"marketId\":10,\"supplierIds\":[null]}"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

@@ -4,10 +4,13 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.infrastructure.entity.MarketRelationDO;
 import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsRelationQuery;
-import com.newzkl.platform.base.biz.market.model.query.relation.GoodsListQuery;
-import com.newzkl.platform.base.biz.market.model.vo.market.BindMarketGoodsRes;
 import com.newzkl.platform.base.biz.market.model.query.market.AppBindMarketGoodsQuery;
+import com.newzkl.platform.base.biz.market.model.query.relation.GoodsListQuery;
+import com.newzkl.platform.base.biz.market.model.query.relation.SupplierMarketGoodsQuery;
+import com.newzkl.platform.base.biz.market.model.vo.market.BindMarketGoodsRes;
 import com.newzkl.platform.base.biz.market.model.vo.relation.GoodsRelationListVO;
+import com.newzkl.platform.base.biz.market.model.vo.relation.MarketGoodsCategoryRes;
+import com.newzkl.platform.base.biz.market.model.vo.relation.SupplierMarketGoodsRes;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.ddd.facade.ApiChannelSpuRelationVO;
 import org.apache.ibatis.annotations.Mapper;
@@ -31,6 +34,35 @@ public interface MarketRelationDAO extends BaseMapper<MarketRelationDO> {
     Page<BindMarketGoodsRes> queryMarketGoods(Page<?> page, @Param("query") AppBindMarketGoodsQuery query);
 
     Page<GoodsRelationListVO> queryGoodsRelationList(Page<?> page, @Param("req") GoodsListQuery req);
+
+    /**
+     * 查询供应商绑定市场的商品
+     *
+     * @param page 分页条件
+     * @param supplierId 供应商账号 ID
+     * @param query 商品筛选与排序条件
+     * @return 去重后的商品分页
+     */
+    Page<SupplierMarketGoodsRes> supplierMarketGoods(Page<?> page, @Param("supplierId") Long supplierId,
+                                                    @Param("query") SupplierMarketGoodsQuery query);
+
+    /**
+     * 查询市场商品分类
+     *
+     * @param marketId 市场 ID
+     * @param categoryType 分类关系类型
+     * @return 市场关联的商品分类
+     */
+    List<MarketGoodsCategoryRes> marketGoodsCategories(@Param("marketId") Long marketId,
+                                                       @Param("categoryType") int categoryType);
+
+    /**
+     * 查询市场商品所属分类 ID
+     *
+     * @param marketId 市场 ID
+     * @return 去重后的分类 ID 列表
+     */
+    List<Long> representedCategoryIds(@Param("marketId") Long marketId);
 
     /**
      * 候选中属于渠道商绑定市场的可选商品 ID

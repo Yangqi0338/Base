@@ -156,16 +156,21 @@ public class MarketDomainImpl implements MarketDomain {
     }
 
     @Override
-    public MarketChannelRelationDTO queryMarketSupplier(Long marketId) {
+    public List<MarketChannelRelationDTO> queryMarketSuppliers(Long marketId) {
         GoodsRelationQuery query = new GoodsRelationQuery();
         query.setMarketId(marketId);
         query.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_SUPPLIER);
-        return CollUtil.getFirst(marketRepository.bindList(query));
+        return marketRepository.bindList(query);
     }
 
     @Override
     public void createMarketSupplier(MarketChannelRelationDTO relation) {
         marketRepository.createMarketSupplier(relation);
+    }
+
+    @Override
+    public void removeMarketSuppliers(Long marketId, List<Long> supplierIds) {
+        marketRepository.removeMarketSuppliers(marketId, supplierIds);
     }
 
     @Override

@@ -1,18 +1,25 @@
 package com.newzkl.platform.base.biz.market.action.controller;
 
-import com.newzkl.platform.base.biz.market.application.service.MarketGoodsTagService;
-import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.application.service.MarketGoodsService;
+import com.newzkl.platform.base.biz.market.application.service.MarketGoodsTagService;
 import com.newzkl.platform.base.biz.market.domain.relation.GoodsRelationDomain;
 import com.newzkl.platform.base.biz.market.model.query.relation.GoodsListQuery;
 import com.newzkl.platform.base.biz.market.model.query.relation.MarketGoodsQuery;
+import com.newzkl.platform.base.biz.market.model.query.relation.SupplierMarketGoodsQuery;
 import com.newzkl.platform.base.biz.market.model.req.relation.PlatformQueryMarketNotAddGoodsReq;
 import com.newzkl.platform.base.biz.market.model.req.relation.SaveGoodsRelationReq;
 import com.newzkl.platform.base.biz.market.model.vo.relation.GoodsRelationListVO;
-import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
-import com.newzkl.platform.base.common.ddd.action.evidence.ChainEvidenceView;
+import com.newzkl.platform.base.biz.market.model.vo.relation.MarketGoodsCategoryRes;
+import com.newzkl.platform.base.biz.market.model.vo.relation.SupplierMarketGoodsRes;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
+import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
+import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
+import com.newzkl.platform.base.common.ddd.action.evidence.ChainEvidenceView;
+import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -20,6 +27,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 /**
  * 市场商品服务控制器
@@ -60,6 +69,31 @@ public class MarketGoodsController {
     @PostMapping("/platformQueryMarketGoodsList")
     public PlatformResult<Page<GoodsRelationListVO>> platformQueryMarketGoodsList(@RequestBody GoodsListQuery req) {
         return PlatformResult.success(tagService.fill(goodsRelationDomain.platformQueryMarketGoodsList(req)));
+    }
+
+    /**
+     * 查询当前供应商绑定市场的商品
+     *
+     * @param query 商品筛选、排序与分页条件
+     * @return 商品分页
+     */
+    @RoleLimit(client = AccountEnum.Client.SUPPLIER)
+    @PostMapping("/supplierQueryMarketGoodsList")
+    public PlatformResult<Page<SupplierMarketGoodsRes>> supplierQueryMarketGoodsList(
+            @Valid @RequestBody SupplierMarketGoodsQuery query) {
+        query.setAccountId(SecurityUtils.getAccountId());
+        return PlatformResult.success(tagService.fill(marketGoodsService.supplierMarketGoods(query)));
+    }
+
+    /**
+     * 查询市场商品分类
+     *
+     * @param marketId 市场 ID
+     * @return 市场关联的商品分类
+     */
+    @PostMapping("/queryMarketGoodsCategories/{marketId}")
+    public PlatformResult<List<MarketGoodsCategoryRes>> queryMarketGoodsCategories(@PathVariable Long marketId) {
+        return PlatformResult.success(marketGoodsService.marketGoodsCategories(marketId));
     }
 
     /**

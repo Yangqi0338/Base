@@ -4,8 +4,10 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.model.query.relation.MarketGoodsQuery;
 import com.newzkl.platform.base.common.ddd.facade.ApiSkuVO;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
+import com.newzkl.platform.base.common.ddd.model.vo.FreightTemplateInfo;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 商品出站端口（market 域调用 goods 域）
@@ -36,4 +38,11 @@ public interface GoodsApi {
      * @return SPU 列表
      */
     Page<ApiSpuVO> spuSalePage(MarketGoodsQuery spuQuery);
+    /**
+     * 批量查询商品运费模板
+     *
+     * @param templateIds 运费模板 ID 列表
+     * @return 按模板 ID 索引的运费模板
+     */
+    Map<Long, FreightTemplateInfo> freightTemplates(List<Long> templateIds);
 }
