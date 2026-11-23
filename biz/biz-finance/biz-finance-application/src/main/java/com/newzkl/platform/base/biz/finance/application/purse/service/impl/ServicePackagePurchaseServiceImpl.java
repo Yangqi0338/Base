@@ -39,6 +39,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -80,6 +81,7 @@ public class ServicePackagePurchaseServiceImpl implements ServicePackagePurchase
         VirtualPackageFacadeVO servicePackage = loadServicePackage(req.getPackageId());
         validateLevel(servicePackage.getLevelId());
         validateCurrentLevel(supplierId, servicePackage.getLevelId());
+        checkPackagePurchaseLimit(supplierId, servicePackage);
         int validityHours = totalValidityHours(servicePackage);
         Money packagePrice = servicePackage.getPackagePrice();
         String purchaseNo = String.valueOf(SnowflakeGenerator.getSnowflakeId());
@@ -187,6 +189,27 @@ public class ServicePackagePurchaseServiceImpl implements ServicePackagePurchase
         AccountEntitlementRpcVO current = accountEntitlementApi.current(supplierId, CLIENT, PLAN_TYPE);
         ThrowsException.isTrue(current != null && !Objects.equals(current.getLevelId(), levelId),
                 EntitlementErrorCode.ENTITLEMENT_LEVEL_CHANGE_UNSUPPORTED);
+    }
+
+    /**
+     * 按限购维度统计服务套餐已购次数
+     *
+     * <p>限购只统计套餐购买次数, 与权益有效期和等级无关</p>
+     *
+     * @param supplierId     供应商ID
+     * @param servicePackage 套餐快照
+     */
+    private void checkPackagePurchaseLimit(Long supplierId, VirtualPackageFacadeVO servicePackage) {
+        Integer purchaseLimit = servicePackage.getPurchaseLimit();
+        if (purchaseLimit == null) {
+            return;
+        }
+        List<Long> packageIds = PackageEnum.LimitDimension.ACCOUNT_TYPE == servicePackage.getLimitDimension()
+                ? virtualPackageApi.listPackageIds(servicePackage.getPackageType())
+                : List.of(servicePackage.getId());
+        long purchasedCount = packagePurchaseRecordDomain.countPurchased(supplierId, PurseEnum.User.SUPPLIER,
+                packageIds);
+        ThrowsException.isTrue(purchasedCount >= purchaseLimit, PackageErrorCode.PACKAGE_PURCHASE_LIMIT_EXCEEDED);
     }
 
     /**

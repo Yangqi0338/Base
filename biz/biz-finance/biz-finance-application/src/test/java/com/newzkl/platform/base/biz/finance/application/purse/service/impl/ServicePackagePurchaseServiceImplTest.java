@@ -26,6 +26,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.account.EntitlementEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.PrivilegeEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.market.PackageEnum;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -137,6 +138,70 @@ class ServicePackagePurchaseServiceImplTest {
         assertTrue(exception.equalsCode(EntitlementErrorCode.ENTITLEMENT_LEVEL_CHANGE_UNSUPPORTED));
         verify(paymentDomain, never()).saveOrderPayRecord(any(), any());
         verify(accountEntitlementApi, never()).activate(any());
+    }
+
+    @Test
+    @DisplayName("达到套餐限购次数拒绝")
+    void shouldRejectWhenPurchaseLimitReached() {
+        VirtualPackageFacadeVO limited = servicePackage();
+        limited.setPurchaseLimit(1);
+        limited.setLimitDimension(PackageEnum.LimitDimension.ACCOUNT_PACKAGE);
+        when(virtualPackageApi.getPackage(PACKAGE_ID)).thenReturn(limited);
+        when(accountEntitlementApi.level(LEVEL_ID)).thenReturn(level(CommonEnum.YesOrNo.YES));
+        when(accountEntitlementApi.current(SUPPLIER_ID, AccountEnum.Client.SUPPLIER,
+                PrivilegeEnum.PlanType.ENTERPRISE_SERVICE)).thenReturn(null);
+        when(packagePurchaseRecordDomain.countPurchased(SUPPLIER_ID, PurseEnum.User.SUPPLIER,
+                List.of(PACKAGE_ID))).thenReturn(1L);
+
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> servicePackagePurchaseService.purchase(req(PaymentEnum.PayType.MARKETING)));
+
+        assertTrue(exception.equalsCode(PackageErrorCode.PACKAGE_PURCHASE_LIMIT_EXCEEDED));
+        verify(paymentDomain, never()).saveOrderPayRecord(any(), any());
+        verify(accountEntitlementApi, never()).activate(any());
+        verify(packagePurchaseRecordDomain, never()).recordSuccess(any());
+    }
+
+    @Test
+    @DisplayName("按套餐类型统计服务套餐限购")
+    void shouldCountPurchaseLimitByPackageType() {
+        VirtualPackageFacadeVO limited = servicePackage();
+        limited.setPurchaseLimit(2);
+        limited.setLimitDimension(PackageEnum.LimitDimension.ACCOUNT_TYPE);
+        when(virtualPackageApi.getPackage(PACKAGE_ID)).thenReturn(limited);
+        when(accountEntitlementApi.level(LEVEL_ID)).thenReturn(level(CommonEnum.YesOrNo.YES));
+        when(accountEntitlementApi.current(SUPPLIER_ID, AccountEnum.Client.SUPPLIER,
+                PrivilegeEnum.PlanType.ENTERPRISE_SERVICE)).thenReturn(null);
+        when(virtualPackageApi.listPackageIds(PackageEnum.Type.SERVICE)).thenReturn(List.of(1L, 2L));
+        when(packagePurchaseRecordDomain.countPurchased(SUPPLIER_ID, PurseEnum.User.SUPPLIER,
+                List.of(1L, 2L))).thenReturn(2L);
+
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> servicePackagePurchaseService.purchase(req(PaymentEnum.PayType.MARKETING)));
+
+        assertTrue(exception.equalsCode(PackageErrorCode.PACKAGE_PURCHASE_LIMIT_EXCEEDED));
+        verify(paymentDomain, never()).saveOrderPayRecord(any(), any());
+    }
+
+    @Test
+    @DisplayName("未达到限购次数允许购买")
+    void shouldAllowPurchaseBelowPurchaseLimit() {
+        VirtualPackageFacadeVO limited = servicePackage();
+        limited.setPurchaseLimit(2);
+        limited.setLimitDimension(PackageEnum.LimitDimension.ACCOUNT_PACKAGE);
+        when(virtualPackageApi.getPackage(PACKAGE_ID)).thenReturn(limited);
+        when(accountEntitlementApi.level(LEVEL_ID)).thenReturn(level(CommonEnum.YesOrNo.YES));
+        when(accountEntitlementApi.current(SUPPLIER_ID, AccountEnum.Client.SUPPLIER,
+                PrivilegeEnum.PlanType.ENTERPRISE_SERVICE)).thenReturn(null);
+        when(packagePurchaseRecordDomain.countPurchased(SUPPLIER_ID, PurseEnum.User.SUPPLIER,
+                List.of(PACKAGE_ID))).thenReturn(1L);
+        when(paymentDomain.saveOrderPayRecord(any(), any())).thenReturn("T1");
+        when(paymentDomain.alterPayState("T1", null)).thenReturn(true);
+
+        assertNull(servicePackagePurchaseService.purchase(req(PaymentEnum.PayType.MARKETING)));
+
+        verify(accountEntitlementApi).activate(any());
+        verify(packagePurchaseRecordDomain).recordSuccess(any());
     }
 
     @Test

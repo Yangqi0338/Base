@@ -100,13 +100,13 @@ public class VirtualPackageUpdateReq implements Serializable {
     private List<AccountEnum.Identity> saleScope;
 
     /**
-     * 限购数量 (null 表示不限购)
+     * 限购数量: 同一账号累计购买套餐次数上限 (null 表示不限购)
      */
     @Min(value = 1, message = "限购数量不能小于1")
     private Integer purchaseLimit;
 
     /**
-     * 限购维度
+     * 限购维度, 配置限购数量时必填
      */
     private PackageEnum.LimitDimension limitDimension;
 

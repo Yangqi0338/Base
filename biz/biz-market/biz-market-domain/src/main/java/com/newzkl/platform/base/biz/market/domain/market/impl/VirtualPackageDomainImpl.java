@@ -211,15 +211,13 @@ public class VirtualPackageDomainImpl implements VirtualPackageDomain {
         long gift = giftQuota == null ? 0L : giftQuota;
         if (PackageEnum.Type.SERVICE == packageType) {
             ThrowsException.isTrue(base != 0 || gift != 0, PackageErrorCode.PACKAGE_SERVICE_QUOTA_FORBIDDEN);
-            ThrowsException.isTrue(purchaseLimit != null || limitDimension != null,
-                    PackageErrorCode.PACKAGE_SERVICE_LIMIT_FORBIDDEN);
             ThrowsException.isTrue(baseValidityHours == null || baseValidityHours <= 0,
                     PackageErrorCode.PACKAGE_SERVICE_VALIDITY_REQUIRED);
         } else {
             ThrowsException.isTrue(base < 0 || gift < 0 || base + gift <= 0, PackageErrorCode.PACKAGE_QUOTA_INVALID);
-            ThrowsException.isTrue(purchaseLimit != null && limitDimension == null,
-                    PackageErrorCode.PACKAGE_LIMIT_DIMENSION_REQUIRED);
         }
+        ThrowsException.isTrue(purchaseLimit != null && limitDimension == null,
+                PackageErrorCode.PACKAGE_LIMIT_DIMENSION_REQUIRED);
 
         long priceCent = packagePrice == null ? 0L : packagePrice.getCent();
         long originalCent = originalPrice == null ? 0L : originalPrice.getCent();

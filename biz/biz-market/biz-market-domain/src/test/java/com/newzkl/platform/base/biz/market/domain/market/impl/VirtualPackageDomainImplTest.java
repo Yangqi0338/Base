@@ -413,14 +413,31 @@ class VirtualPackageDomainImplTest {
     }
 
     @Test
-    @DisplayName("服务套餐配置限购拒绝")
-    void shouldRejectServicePurchaseLimit() {
+    @DisplayName("服务套餐允许配置购买次数限购")
+    void shouldAllowServicePurchaseLimit() {
+        when(virtualPackageRepository.countByTypeAndName(any(), any(), any())).thenReturn(0L);
+        when(privilegeLevelApi.level(1L)).thenReturn(supplierLevel());
+        VirtualPackageCreateReq req = serviceCreateReq();
+        req.setPurchaseLimit(2);
+        req.setLimitDimension(PackageEnum.LimitDimension.ACCOUNT_PACKAGE);
+
+        virtualPackageDomain.create(req);
+
+        ArgumentCaptor<VirtualPackageDTO> captor = ArgumentCaptor.forClass(VirtualPackageDTO.class);
+        verify(virtualPackageRepository).create(captor.capture());
+        assertEquals(2, captor.getValue().getPurchaseLimit());
+        assertEquals(PackageEnum.LimitDimension.ACCOUNT_PACKAGE, captor.getValue().getLimitDimension());
+    }
+
+    @Test
+    @DisplayName("服务套餐配置限购未指定维度拒绝")
+    void shouldRejectServicePurchaseLimitWithoutDimension() {
         VirtualPackageCreateReq req = serviceCreateReq();
         req.setPurchaseLimit(1);
 
         BusinessException exception = assertThrows(BusinessException.class,
                 () -> virtualPackageDomain.create(req));
-        assertTrue(exception.equalsCode(PackageErrorCode.PACKAGE_SERVICE_LIMIT_FORBIDDEN));
+        assertTrue(exception.equalsCode(PackageErrorCode.PACKAGE_LIMIT_DIMENSION_REQUIRED));
     }
 
     @Test

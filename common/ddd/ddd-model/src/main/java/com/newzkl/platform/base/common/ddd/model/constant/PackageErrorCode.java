@@ -23,7 +23,6 @@ public enum PackageErrorCode implements ErrorCode {
     PACKAGE_TYPE_IMMUTABLE(2507, "套餐类型与套餐编码创建后不可修改"),
     PACKAGE_SERVICE_QUOTA_FORBIDDEN(2508, "服务套餐不能配置额度"),
     PACKAGE_SERVICE_VALIDITY_REQUIRED(2509, "服务套餐必须配置大于0的基础有效期"),
-    PACKAGE_SERVICE_LIMIT_FORBIDDEN(2510, "服务套餐不能配置限购"),
     PACKAGE_LEVEL_REQUIRED(2511, "服务套餐必须关联权益等级"),
     PACKAGE_LEVEL_NOT_FOUND(2512, "权益等级不存在"),
     PACKAGE_LEVEL_SCOPE_MISMATCH(2513, "可售对象与权益等级所属端不一致"),
