@@ -21,6 +21,8 @@ import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.core.utils.generator.BusinessCodeUtil;
+import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import lombok.RequiredArgsConstructor;
@@ -74,7 +76,7 @@ public class CourseRepositoryImpl extends RepositorySupport implements CourseRep
         courseDO.setIsEnabled(CommonEnum.YesOrNo.YES);
         courseDO.setVirtualPurchaseCount(0);
         if (req.getId() == null) {
-            courseDO.setCourseNo(nextPlatformCourseNo());
+            courseDO.setCourseNo(BusinessCodeUtil.generate(BusinessType.LEARNING_CONTENT));
         }
         // 分类名称/发布人名称快照由领域服务校验时回填, 写时定格
         courseDO.setExpand(expand);
@@ -214,18 +216,6 @@ public class CourseRepositoryImpl extends RepositorySupport implements CourseRep
                 : courseDO.getCategoryId().stream().findFirst().orElse(null));
         res.setTotalDurationSeconds(CourseUnitConverter.centisecondToSeconds(courseDO.getTotalDurationCentisecond()));
         return res;
-    }
-
-    /**
-     * 取平台学习内容下一个编号
-     *
-     * <p>{@code NP} + 最大序号加一(含已删), 与唯一索引配合由调用方做冲突重试。</p>
-     *
-     * @return 编号, 如 {@code NP1}
-     */
-    private String nextPlatformCourseNo() {
-        Long seq = courseDAO.maxPlatformCourseNoSeq();
-        return "NP" + (seq == null ? 1 : seq + 1);
     }
 
     @Override

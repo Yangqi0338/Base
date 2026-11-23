@@ -6,7 +6,6 @@ import com.newzkl.platform.base.biz.course.model.course.query.CourseQuery;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import org.apache.ibatis.annotations.Mapper;
-import org.apache.ibatis.annotations.Select;
 
 /**
  * 课程 DAO
@@ -44,15 +43,4 @@ public interface CourseDAO extends BaseMapper<CourseDO> {
         wrapper.orderBy(query);
         return wrapper;
     }
-
-    /**
-     * 取平台学习内容当前最大编号序号
-     *
-     * <p>含已删, 保证自增不复用; 平台编号形如 {@code NP12}, 取数字段最大值。</p>
-     *
-     * @return 最大序号, 无平台内容时返回 null
-     */
-    @Select("SELECT MAX(CAST(SUBSTRING(course_no, 3) AS UNSIGNED)) FROM course "
-            + "WHERE identity = 1 AND course_no LIKE 'NP%'")
-    Long maxPlatformCourseNoSeq();
 }

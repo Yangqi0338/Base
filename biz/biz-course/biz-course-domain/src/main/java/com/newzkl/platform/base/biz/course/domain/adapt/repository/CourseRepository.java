@@ -142,7 +142,8 @@ public interface CourseRepository {
     /**
      * 新增或更新学习内容
      *
-     * <p>新增时自动生成 {@code NP} 前缀编号(最大序号加一, 含已删), 身份口径固定 PLATFORM,
+     * <p>新增时按 {@link com.newzkl.platform.base.common.core.utils.generator.BusinessType#LEARNING_CONTENT}
+     * 发号器生成 {@code NP} 前缀编号(标准业务码格式), 身份口径固定 PLATFORM,
      * 上架状态固定已上架; 分类ID/渠道/发布时间/排序值等由学习入参同名映射落库。</p>
      *
      * @param req    学习内容入参
