@@ -41,8 +41,9 @@ public class LearningCategoryDomainImpl implements LearningCategoryDomain {
     @Transactional(rollbackFor = Exception.class)
     public LearningCategoryRes addCategory(LearningCategoryReq req) {
         CourseCategoryReq category = toCategoryReq(req);
-        ThrowsException.isTrue(courseCategoryRepository.existsByName(category.getCategoryName(), null, currentIdentity()), BaseErrorCode.EXIST_DATA, "分类名称");
+        ThrowsException.isTrue(courseCategoryRepository.existsByName(category.getCategoryName(), null, CourseCategoryRepository.LEARNING_IDENTITIES), BaseErrorCode.EXIST_DATA, "分类名称");
         category.setCategoryCode(BusinessCodeUtil.generate(BusinessType.COURSE_CATEGORY));
+        // 平台管理员/平台员工均属学习中心口径, 落库保留实际身份(1/2), 读取按平台组集合匹配
         category.setIdentity(currentIdentity());
         return getCategoryById(courseCategoryRepository.save(category));
     }
@@ -52,7 +53,7 @@ public class LearningCategoryDomainImpl implements LearningCategoryDomain {
     public LearningCategoryRes editCategory(LearningCategoryReq req) {
         getCategoryById(req.getId());
         CourseCategoryReq category = toCategoryReq(req);
-        ThrowsException.isTrue(courseCategoryRepository.existsByName(category.getCategoryName(), req.getId(), currentIdentity()), BaseErrorCode.EXIST_DATA, "分类名称");
+        ThrowsException.isTrue(courseCategoryRepository.existsByName(category.getCategoryName(), req.getId(), CourseCategoryRepository.LEARNING_IDENTITIES), BaseErrorCode.EXIST_DATA, "分类名称");
         category.setIdentity(currentIdentity());
         courseCategoryRepository.save(category);
         return getCategoryById(req.getId());
@@ -66,7 +67,7 @@ public class LearningCategoryDomainImpl implements LearningCategoryDomain {
 
     @Override
     public LearningCategoryRes getCategoryById(Long id) {
-        CourseCategoryRes res = courseCategoryRepository.detail(id, currentIdentity());
+        CourseCategoryRes res = courseCategoryRepository.detail(id, CourseCategoryRepository.LEARNING_IDENTITIES);
         ThrowsException.isNull(res, BaseErrorCode.NODATA, "学习分类记录不存在");
         return toCategoryRes(res);
     }
@@ -75,7 +76,7 @@ public class LearningCategoryDomainImpl implements LearningCategoryDomain {
     public IPage<LearningCategoryRes> pageCategory(LearningCategoryQuery query) {
         CourseCategoryQuery categoryQuery = new CourseCategoryQuery();
         categoryQuery.reset(query);
-        categoryQuery.setIdentity(currentIdentity());
+        categoryQuery.setIdentityList(CourseCategoryRepository.LEARNING_IDENTITIES);
         return courseCategoryRepository.pageList(categoryQuery).convert(this::toCategoryRes);
     }
 
@@ -86,14 +87,14 @@ public class LearningCategoryDomainImpl implements LearningCategoryDomain {
 
     @Override
     public List<LearningCategoryRes> listCategoryVisible() {
-        return courseCategoryRepository.listEnabledByIdentity(AccountEnum.Identity.PLATFORM)
+        return courseCategoryRepository.listEnabledByIdentities(CourseCategoryRepository.LEARNING_IDENTITIES)
                 .stream().map(this::toCategoryRes).toList();
     }
 
     @Override
     public boolean deleteCategory(Long id) {
         getCategoryById(id);
-        ThrowsException.isTrue(courseCategoryRepository.countEnabledCourseRef(id, currentIdentity()) > 0, BaseErrorCode.CUSTOM, "分类已被上架内容引用, 无法删除");
+        ThrowsException.isTrue(courseCategoryRepository.countEnabledCourseRef(id, CourseCategoryRepository.LEARNING_IDENTITIES) > 0, BaseErrorCode.CUSTOM, "分类已被上架内容引用, 无法删除");
         return courseCategoryRepository.delete(List.of(id));
     }
 

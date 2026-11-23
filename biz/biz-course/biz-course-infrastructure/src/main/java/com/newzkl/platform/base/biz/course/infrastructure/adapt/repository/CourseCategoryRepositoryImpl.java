@@ -45,14 +45,14 @@ public class CourseCategoryRepositoryImpl extends RepositorySupport implements C
     }
 
     @Override
-    public CourseCategoryRes detail(Long id, AccountEnum.Identity identity) {
+    public CourseCategoryRes detail(Long id, List<AccountEnum.Identity> identities) {
         if (id == null) {
             return null;
         }
         // 走 getLw 附带身份口径, 跨域 ID 传入时返回 null(记录不存在)
         CourseCategoryQuery query = new CourseCategoryQuery();
         query.setIdList(List.of(id));
-        query.setIdentity(identity);
+        query.setIdentityList(identities);
         return TransferUtils.transfer(getOne(courseCategoryDAO, courseCategoryDAO.getLw(query)),
                 CourseCategoryRes::new);
     }
@@ -72,10 +72,10 @@ public class CourseCategoryRepositoryImpl extends RepositorySupport implements C
     }
 
     @Override
-    public List<CourseCategoryRes> listEnabledByIdentity(AccountEnum.Identity identity) {
+    public List<CourseCategoryRes> listEnabledByIdentities(List<AccountEnum.Identity> identities) {
         CourseCategoryQuery query = new CourseCategoryQuery();
         query.setIsEnabled(1);
-        query.setIdentity(identity);
+        query.setIdentityList(identities);
         return TransferUtils.transfers(courseCategoryDAO.selectList(courseCategoryDAO.getLw(query)),
                 CourseCategoryRes::new);
     }
@@ -90,23 +90,25 @@ public class CourseCategoryRepositoryImpl extends RepositorySupport implements C
     }
 
     @Override
-    public boolean existsByName(String categoryName, Long excludeId, AccountEnum.Identity identity) {
+    public boolean existsByName(String categoryName, Long excludeId, List<AccountEnum.Identity> identities) {
         if (categoryName == null || categoryName.isBlank()) {
             return false;
         }
         CourseCategoryQuery query = new CourseCategoryQuery();
         query.setCategoryNameEq(categoryName);
         query.setNotId(excludeId);
-        query.setIdentity(identity);
+        query.setIdentityList(identities);
         return courseCategoryDAO.selectCount(courseCategoryDAO.getLw(query)) > 0;
     }
 
     @Override
-    public long countEnabledCourseRef(Long categoryId, AccountEnum.Identity identity) {
+    public long countEnabledCourseRef(Long categoryId, List<AccountEnum.Identity> identities) {
+        // 内容表 identity 为单值: 渠道组计课程(identity=CHANNEL), 平台组计学习内容(内容身份恒写 PLATFORM)
         CourseQuery courseQuery = new CourseQuery();
         courseQuery.setCategoryId(categoryId);
         courseQuery.setIsEnabled(CommonEnum.YesOrNo.YES);
-        courseQuery.setIdentity(identity);
+        courseQuery.setIdentity(identities != null && identities.contains(AccountEnum.Identity.CHANNEL)
+                ? AccountEnum.Identity.CHANNEL : AccountEnum.Identity.PLATFORM);
         return courseDAO.selectCount(courseDAO.getLw(courseQuery));
     }
 

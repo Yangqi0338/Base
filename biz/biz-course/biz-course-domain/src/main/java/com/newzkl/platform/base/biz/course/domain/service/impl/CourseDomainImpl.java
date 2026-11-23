@@ -362,7 +362,7 @@ public class CourseDomainImpl implements CourseDomain {
 
         List<String> categoryNames = new ArrayList<>();
         for (Long categoryId : categoryIdList) {
-            CourseCategoryRes category = courseCategoryRepository.detail(categoryId, AccountEnum.Identity.CHANNEL);
+            CourseCategoryRes category = courseCategoryRepository.detail(categoryId, CourseCategoryRepository.COURSE_IDENTITIES);
             ThrowsException.isNull(category, BaseErrorCode.NODATA, "课程分类记录不存在");
             categoryNames.add(category.getCategoryName());
         }
@@ -386,26 +386,26 @@ public class CourseDomainImpl implements CourseDomain {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public CourseCategoryRes addCategory(CourseCategoryReq req) {
-        ThrowsException.isTrue(courseCategoryRepository.existsByName(req.getCategoryName(), null, AccountEnum.Identity.CHANNEL),
+        ThrowsException.isTrue(courseCategoryRepository.existsByName(req.getCategoryName(), null, CourseCategoryRepository.COURSE_IDENTITIES),
                 BaseErrorCode.EXIST_DATA, "分类名称");
         req.setId(null);
         req.setIsEnabled(CommonEnum.YesOrNo.YES);
         req.setCategoryCode(BusinessCodeUtil.generate(BusinessType.COURSE_CATEGORY));
         Long id = courseCategoryRepository.save(req);
-        return courseCategoryRepository.detail(id, AccountEnum.Identity.CHANNEL);
+        return courseCategoryRepository.detail(id, CourseCategoryRepository.COURSE_IDENTITIES);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public CourseCategoryRes editCategory(CourseCategoryReq req) {
         ThrowsException.isNull(req.getId(), BaseErrorCode.PARAM, "分类主键不能为空");
-        CourseCategoryRes exist = courseCategoryRepository.detail(req.getId(), AccountEnum.Identity.CHANNEL);
+        CourseCategoryRes exist = courseCategoryRepository.detail(req.getId(), CourseCategoryRepository.COURSE_IDENTITIES);
         ThrowsException.isNull(exist, BaseErrorCode.NODATA, "课程分类记录不存在");
-        ThrowsException.isTrue(courseCategoryRepository.existsByName(req.getCategoryName(), req.getId(), AccountEnum.Identity.CHANNEL),
+        ThrowsException.isTrue(courseCategoryRepository.existsByName(req.getCategoryName(), req.getId(), CourseCategoryRepository.COURSE_IDENTITIES),
                 BaseErrorCode.EXIST_DATA, "分类名称");
         req.setCategoryCode(exist.getCategoryCode());
         courseCategoryRepository.save(req);
-        return courseCategoryRepository.detail(req.getId(), AccountEnum.Identity.CHANNEL);
+        return courseCategoryRepository.detail(req.getId(), CourseCategoryRepository.COURSE_IDENTITIES);
     }
 
     @Override
@@ -422,7 +422,7 @@ public class CourseDomainImpl implements CourseDomain {
 
     @Override
     public CourseCategoryRes getCategoryById(Long id) {
-        CourseCategoryRes res = courseCategoryRepository.detail(id, AccountEnum.Identity.CHANNEL);
+        CourseCategoryRes res = courseCategoryRepository.detail(id, CourseCategoryRepository.COURSE_IDENTITIES);
         ThrowsException.isNull(res, BaseErrorCode.NODATA, "课程分类记录不存在");
         return res;
     }
@@ -448,7 +448,7 @@ public class CourseDomainImpl implements CourseDomain {
     public boolean batchDeleteCategory(List<Long> idList) {
         ThrowsException.isTrue(idList == null || idList.isEmpty(), BaseErrorCode.PARAM, "分类主键列表");
         for (Long id : idList) {
-            CourseCategoryRes exist = courseCategoryRepository.detail(id, AccountEnum.Identity.CHANNEL);
+            CourseCategoryRes exist = courseCategoryRepository.detail(id, CourseCategoryRepository.COURSE_IDENTITIES);
             ThrowsException.isNull(exist, BaseErrorCode.NODATA, "课程分类记录不存在");
             ThrowsException.isTrue(courseRepository.countByCategoryId(id) > 0,
                     BaseErrorCode.OPERATE_FAIL, "分类下存在课程, 不允许删除");
@@ -471,7 +471,7 @@ public class CourseDomainImpl implements CourseDomain {
      * @return 是否成功
      */
     private boolean updateCategoryEnabled(Long id, CommonEnum.YesOrNo isEnabled) {
-        CourseCategoryRes exist = courseCategoryRepository.detail(id, AccountEnum.Identity.CHANNEL);
+        CourseCategoryRes exist = courseCategoryRepository.detail(id, CourseCategoryRepository.COURSE_IDENTITIES);
         ThrowsException.isNull(exist, BaseErrorCode.NODATA, "课程分类记录不存在");
         return courseCategoryRepository.updateEnabled(id, isEnabled);
     }

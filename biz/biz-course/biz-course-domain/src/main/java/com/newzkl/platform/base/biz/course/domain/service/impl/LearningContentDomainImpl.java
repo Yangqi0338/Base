@@ -368,7 +368,7 @@ public class LearningContentDomainImpl implements LearningContentDomain {
     private CourseExpandVO checkContent(LearningContentReq req) {
         List<String> categoryNames = new ArrayList<>();
         for (Long categoryId : req.getCategoryIds()) {
-            CourseCategoryRes category = courseCategoryRepository.detail(categoryId, SecurityUtils.getIdentity());
+            CourseCategoryRes category = courseCategoryRepository.detail(categoryId, CourseCategoryRepository.LEARNING_IDENTITIES);
             ThrowsException.isNull(category, BaseErrorCode.NODATA, "学习分类记录不存在");
             categoryNames.add(category.getCategoryName());
         }
