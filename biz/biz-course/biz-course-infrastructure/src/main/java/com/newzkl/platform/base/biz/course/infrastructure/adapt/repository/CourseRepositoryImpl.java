@@ -8,6 +8,7 @@ import com.newzkl.platform.base.biz.course.infrastructure.convert.CourseUnitConv
 import com.newzkl.platform.base.biz.course.infrastructure.dao.CourseDAO;
 import com.newzkl.platform.base.biz.course.infrastructure.entity.CourseDO;
 import com.newzkl.platform.base.biz.course.model.course.enums.LearningChannel;
+import com.newzkl.platform.base.biz.course.model.course.enums.LearningContentSortType;
 import com.newzkl.platform.base.biz.course.model.course.query.CourseQuery;
 import com.newzkl.platform.base.biz.course.model.course.req.CourseDetailReq;
 import com.newzkl.platform.base.biz.course.model.course.req.CourseReq;
@@ -20,6 +21,8 @@ import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.core.utils.generator.BusinessCodeUtil;
+import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import lombok.RequiredArgsConstructor;
@@ -41,6 +44,10 @@ import java.util.List;
 @Repository
 @RequiredArgsConstructor
 public class CourseRepositoryImpl extends RepositorySupport implements CourseRepository {
+    /**
+     * 可见学习内容默认条数上限
+     */
+    private static final int DEFAULT_VISIBLE_LIMIT = 10;
 
     private final CourseDAO courseDAO;
 
@@ -69,7 +76,7 @@ public class CourseRepositoryImpl extends RepositorySupport implements CourseRep
         courseDO.setIsEnabled(CommonEnum.YesOrNo.YES);
         courseDO.setVirtualPurchaseCount(0);
         if (req.getId() == null) {
-            courseDO.setCourseNo(nextPlatformCourseNo());
+            courseDO.setCourseNo(BusinessCodeUtil.generate(BusinessType.LEARNING_CONTENT));
         }
         // 分类名称/发布人名称快照由领域服务校验时回填, 写时定格
         courseDO.setExpand(expand);
@@ -188,7 +195,7 @@ public class CourseRepositoryImpl extends RepositorySupport implements CourseRep
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean recover(Long id) {
-        return recoverDeleteById(id,CourseDO.class);
+        return recoverDeleteById(id, CourseDO.class);
     }
 
     /**
@@ -211,22 +218,18 @@ public class CourseRepositoryImpl extends RepositorySupport implements CourseRep
         return res;
     }
 
-    /**
-     * 取平台学习内容下一个编号
-     *
-     * <p>{@code NP} + 最大序号加一(含已删), 与唯一索引配合由调用方做冲突重试。</p>
-     *
-     * @return 编号, 如 {@code NP1}
-     */
-    private String nextPlatformCourseNo() {
-        Long seq = courseDAO.maxPlatformCourseNoSeq();
-        return "NP" + (seq == null ? 1 : seq + 1);
-    }
-
     @Override
     public Page<LearningContentRes> pageVisible(LearningContentQuery query) {
         Page<CourseDO> page = courseDAO.selectPage(RepositorySupport.page(query), visibleLw(query, SecurityUtils.getIdentity()));
         return TransferUtils.transferPage(page, this::toLearningContentRes);
+    }
+
+    @Override
+    public List<LearningContentRes> listVisible(LearningContentQuery query, int limit) {
+        BaseLambdaQueryWrapper<CourseDO> wrapper = visibleLw(query, SecurityUtils.getIdentity());
+        // 可见性构建已以 ORDER BY 收尾, LIMIT 追加其后
+        wrapper.last(visibleOrderBy(query.getSortType()) + " LIMIT " + (limit <= 0 ? DEFAULT_VISIBLE_LIMIT : limit));
+        return TransferUtils.transfers(courseDAO.selectList(wrapper), this::toLearningContentRes);
     }
 
     @Override
@@ -263,10 +266,27 @@ public class CourseRepositoryImpl extends RepositorySupport implements CourseRep
         // 未设置发布时间的内容对渠道不可见; 时间口径与收藏/最近学习 join SQL 的 NOW() 保持一致
         wrapper.isNotNull(CourseDO::getPublishTime);
         wrapper.apply("publish_time <= NOW()");
-        wrapper.last(" ORDER BY sort_value DESC, "
-                + "(CASE WHEN publish_time >= DATE_SUB(NOW(), INTERVAL 7 DAY) THEN 1 ELSE 0 END) DESC, "
-                + "publish_time DESC, id DESC");
+        wrapper.last(visibleOrderBy(query.getSortType()));
         return wrapper;
+    }
+
+    /**
+     * 按排序方式取可见内容 ORDER BY 片段
+     *
+     * @param sortType 排序方式, 为空按综合排序
+     */
+    private String visibleOrderBy(LearningContentSortType sortType) {
+        if (sortType == LearningContentSortType.LATEST) {
+            return " ORDER BY publish_time DESC, id DESC";
+        }
+        if (sortType == LearningContentSortType.MOST_LEARNED) {
+            return " ORDER BY hot_value DESC, id DESC";
+        }
+
+        // 默认可见学习内容综合排序, 热度倒序、近7天发布优先、发布时间倒序、主键倒序
+        return " ORDER BY sort_value DESC, "
+                + "(CASE WHEN publish_time >= DATE_SUB(NOW(), INTERVAL 7 DAY) THEN 1 ELSE 0 END) DESC, "
+                + "publish_time DESC, id DESC";
     }
 
     /**

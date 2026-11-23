@@ -49,6 +49,15 @@ public interface LearningCategoryDomain {
     List<LearningCategoryRes> listCategoryEnabled();
 
     /**
+     * 查学习中心可见分类, 供应商/渠道商端分类 tab 用
+     *
+     * <p>口径固定 PLATFORM 身份的启用分类, 按 sort 升序</p>
+     *
+     * @return 分类列表, 永远非 null
+     */
+    List<LearningCategoryRes> listCategoryVisible();
+
+    /**
      * 删除分类, 被上架内容引用时拒绝
      */
     boolean deleteCategory(Long id);

@@ -2,9 +2,11 @@ package com.newzkl.platform.base.biz.course.action.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.newzkl.platform.base.biz.course.domain.service.LearningContentDomain;
+import com.newzkl.platform.base.biz.course.model.learning.query.LearningCategoryContentQuery;
 import com.newzkl.platform.base.biz.course.model.learning.query.LearningCollectQuery;
 import com.newzkl.platform.base.biz.course.model.learning.query.LearningContentQuery;
 import com.newzkl.platform.base.biz.course.model.learning.req.LearningContentReq;
+import com.newzkl.platform.base.biz.course.model.learning.res.LearningCategoryContentRes;
 import com.newzkl.platform.base.biz.course.model.learning.res.LearningContentRes;
 import com.newzkl.platform.base.biz.course.model.learning.res.LearningRecentRes;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
@@ -121,33 +123,35 @@ public class LearningContentController {
     }
 
     /**
-     * 渠道/供应商/消费者端分页查已上架学习内容
-     *
-     * @param query 查询条件
-     * @return 分页结果
+     * 分页查已上架学习内容
      */
+    @RoleLimit(value = {AccountEnum.Identity.SUPPLIER, AccountEnum.Identity.CHANNEL})
     @PostMapping("/visible/page")
     public PlatformResult<IPage<LearningContentRes>> visiblePage(@RequestBody LearningContentQuery query) {
         return PlatformResult.success(learningContentDomain.visibleContentPage(query));
     }
 
     /**
-     * 渠道/供应商/消费者端按主键查已上架学习内容
-     *
-     * @param id 内容主键
-     * @return 内容视图
+     * 按主键查已上架学习内容
      */
+    @RoleLimit(value = {AccountEnum.Identity.SUPPLIER, AccountEnum.Identity.CHANNEL})
     @GetMapping("/visible/get/{id}")
     public PlatformResult<LearningContentRes> visibleGet(@PathVariable("id") Long id) {
         return PlatformResult.success(learningContentDomain.visibleContentDetail(id));
     }
 
     /**
-     * 收藏或取消收藏内容, 收藏人取当前登录人
+     * 供应商/渠道商端按分类批量查可见学习内容, 首页分区卡片用
+     */
+    @RoleLimit(value = {AccountEnum.Identity.SUPPLIER, AccountEnum.Identity.CHANNEL})
+    @PostMapping("/visible/category/list")
+    public PlatformResult<List<LearningCategoryContentRes>> visibleCategoryList(@RequestBody List<LearningCategoryContentQuery> queries) {
+        return PlatformResult.success(learningContentDomain.listCategoryVisibleContent(queries));
+    }
+
+    /**
+     * 收藏或取消收藏内容
      *
-     * @param courseId  内容主键
-     * @param isCollect 目标状态 1-收藏 0-取消收藏
-     * @return 无返回数据
      */
     @PostMapping("/collect/{courseId}")
     public PlatformResult<Void> collect(@PathVariable("courseId") Long courseId,
@@ -157,10 +161,7 @@ public class LearningContentController {
     }
 
     /**
-     * 分页查当前登录人的收藏内容, 按收藏时间倒序
-     *
-     * @param query 查询条件
-     * @return 分页结果
+     * 当前登录人的收藏内容
      */
     @PostMapping("/collect/page")
     public PlatformResult<IPage<LearningContentRes>> collectPage(@RequestBody LearningCollectQuery query) {
@@ -168,10 +169,7 @@ public class LearningContentController {
     }
 
     /**
-     * 查当前登录人最近学习的内容, 按最近学习时间倒序
-     *
-     * @param limit 返回条数上限
-     * @return 最近学习列表
+     * 当前登录人最近学习的内容
      */
     @GetMapping("/recent")
     public PlatformResult<List<LearningRecentRes>> recent(@RequestParam(value = "limit", required = false) Integer limit) {

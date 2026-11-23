@@ -49,6 +49,14 @@ public interface CourseCategoryRepository {
     List<CourseCategoryRes> listAllEnabled();
 
     /**
+     * 查指定身份口径的启用分类, 按 sort 升序
+     *
+     * @param identity 身份口径, 学习中心传 PLATFORM
+     * @return 分类列表, 永远非 null
+     */
+    List<CourseCategoryRes> listEnabledByIdentity(AccountEnum.Identity identity);
+
+    /**
      * 更新启用状态
      *
      * @param id        分类主键

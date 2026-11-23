@@ -14,9 +14,11 @@ import com.newzkl.platform.base.biz.course.domain.service.LearningContentDomain;
 import com.newzkl.platform.base.biz.course.model.category.res.CourseCategoryRes;
 import com.newzkl.platform.base.biz.course.model.chapter.req.CourseChapterReq;
 import com.newzkl.platform.base.biz.course.model.course.vo.CourseExpandVO;
+import com.newzkl.platform.base.biz.course.model.learning.query.LearningCategoryContentQuery;
 import com.newzkl.platform.base.biz.course.model.learning.query.LearningCollectQuery;
 import com.newzkl.platform.base.biz.course.model.learning.query.LearningContentQuery;
 import com.newzkl.platform.base.biz.course.model.learning.req.LearningContentReq;
+import com.newzkl.platform.base.biz.course.model.learning.res.LearningCategoryContentRes;
 import com.newzkl.platform.base.biz.course.model.learning.res.LearningCollectRes;
 import com.newzkl.platform.base.biz.course.model.learning.res.LearningContentRes;
 import com.newzkl.platform.base.biz.course.model.learning.res.LearningRecentRes;
@@ -36,6 +38,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -53,6 +56,22 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class LearningContentDomainImpl implements LearningContentDomain {
+
+    /**
+     * 批量按分类查内容的分类数上限, 超出静默截断
+     */
+    private static final int MAX_CATEGORY_QUERY_COUNT = 20;
+
+    /**
+     * 单分类查询条数上限, 超出静默截断
+     */
+    private static final int MAX_CATEGORY_CONTENT_LIMIT = 20;
+
+    /**
+     * 单分类查询条数默认值, 入参为空或非正时生效
+     */
+    private static final int DEFAULT_CATEGORY_CONTENT_LIMIT = 10;
+
     private final CourseRepository courseRepository;
     private final CourseCategoryRepository courseCategoryRepository;
     private final CourseChapterRepository courseChapterRepository;
@@ -143,6 +162,27 @@ public class LearningContentDomainImpl implements LearningContentDomain {
             }
         }
         return res;
+    }
+
+    @Override
+    public List<LearningCategoryContentRes> listCategoryVisibleContent(List<LearningCategoryContentQuery> queries) {
+        ThrowsException.isTrue(queries == null || queries.isEmpty(), BaseErrorCode.PARAM, "分类查询列表不能为空");
+        List<LearningCategoryContentQuery> items = queries.size() > MAX_CATEGORY_QUERY_COUNT
+                ? queries.subList(0, MAX_CATEGORY_QUERY_COUNT) : queries;
+        List<LearningCategoryContentRes> result = new ArrayList<>(items.size());
+        for (LearningCategoryContentQuery item : items) {
+            ThrowsException.isNull(item.getCategoryId(), BaseErrorCode.PARAM, "分类主键不能为空");
+            int limit = item.getLimit() == null || item.getLimit() <= 0
+                    ? DEFAULT_CATEGORY_CONTENT_LIMIT : Math.min(item.getLimit(), MAX_CATEGORY_CONTENT_LIMIT);
+            LearningContentQuery query = new LearningContentQuery();
+            query.setCategoryIds(List.of(item.getCategoryId()));
+            List<LearningContentRes> contents = courseRepository.listVisible(query, limit);
+            LearningCategoryContentRes res = new LearningCategoryContentRes();
+            res.setCategoryId(item.getCategoryId());
+            res.setContents(contents == null ? Collections.emptyList() : contents);
+            result.add(res);
+        }
+        return result;
     }
 
     @Override

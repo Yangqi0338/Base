@@ -72,6 +72,15 @@ public class CourseCategoryRepositoryImpl extends RepositorySupport implements C
     }
 
     @Override
+    public List<CourseCategoryRes> listEnabledByIdentity(AccountEnum.Identity identity) {
+        CourseCategoryQuery query = new CourseCategoryQuery();
+        query.setIsEnabled(1);
+        query.setIdentity(identity);
+        return TransferUtils.transfers(courseCategoryDAO.selectList(courseCategoryDAO.getLw(query)),
+                CourseCategoryRes::new);
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean updateEnabled(Long id, CommonEnum.YesOrNo isEnabled) {
         CourseCategoryDO categoryDO = new CourseCategoryDO();

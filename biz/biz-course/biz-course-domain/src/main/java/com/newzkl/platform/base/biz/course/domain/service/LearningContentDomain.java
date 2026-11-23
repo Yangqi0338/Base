@@ -1,9 +1,11 @@
 package com.newzkl.platform.base.biz.course.domain.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.newzkl.platform.base.biz.course.model.learning.query.LearningCategoryContentQuery;
 import com.newzkl.platform.base.biz.course.model.learning.query.LearningCollectQuery;
 import com.newzkl.platform.base.biz.course.model.learning.query.LearningContentQuery;
 import com.newzkl.platform.base.biz.course.model.learning.req.LearningContentReq;
+import com.newzkl.platform.base.biz.course.model.learning.res.LearningCategoryContentRes;
 import com.newzkl.platform.base.biz.course.model.learning.res.LearningContentRes;
 import com.newzkl.platform.base.biz.course.model.learning.res.LearningRecentRes;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
@@ -49,14 +51,25 @@ public interface LearningContentDomain {
     void batchShelfContent(List<Long> idList, CommonEnum.YesOrNo isEnabled);
 
     /**
-     * 渠道/供应商/消费者端分页查已上架且对应渠道可见的内容
+     * 供应商/渠道商端分页查已上架且对应渠道可见的内容
      */
     IPage<LearningContentRes> visibleContentPage(LearningContentQuery query);
 
     /**
-     * 渠道/供应商/消费者端按主键查已上架且对应渠道可见的内容
+     * 供应商/渠道商端按主键查已上架且对应渠道可见的内容
      */
     LearningContentRes visibleContentDetail(Long id);
+
+    /**
+     * 供应商/渠道商端按分类批量查可见内容, 首页分区卡片用
+     *
+     * <p>每个查询项独立走可见性查询, 返回顺序与入参一致; 单项可见性口径同
+     * {@link #visibleContentPage(LearningContentQuery)}, 无可见内容的分类返回空集合不剔除</p>
+     *
+     * @param queries 分类查询项列表, 空列表报参数错误, 超过上限静默截断
+     * @return 按分类分组的内容列表, 永远非 null
+     */
+    List<LearningCategoryContentRes> listCategoryVisibleContent(List<LearningCategoryContentQuery> queries);
 
     /**
      * 收藏或取消收藏内容, 收藏人取当前登录人
