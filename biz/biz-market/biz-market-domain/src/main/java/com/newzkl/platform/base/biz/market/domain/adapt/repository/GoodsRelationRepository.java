@@ -69,10 +69,10 @@ public interface GoodsRelationRepository {
     /**
      * 查询市场商品分类
      *
-     * @param marketId 市场 ID
+     * @param marketIdList 市场 ID 列表
      * @return 市场关联的商品分类
      */
-    List<MarketGoodsCategoryRes> marketGoodsCategories(Long marketId);
+    List<MarketGoodsCategoryRes> marketGoodsCategories(List<Long> marketIdList);
 
     /**
      * 查询市场商品所属分类 ID

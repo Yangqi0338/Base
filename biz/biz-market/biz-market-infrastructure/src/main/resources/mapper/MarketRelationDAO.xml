@@ -149,14 +149,28 @@
         {query.sortSQL}
     </select>
 
+    <select id="marketGoodsCategories" resultType="java.lang.Long">
+        select distinct category.target_id
+        from market_relation category
+        inner join market_relation supplier on supplier.market_id = category.market_id
+            and supplier.relation_type = 3 and supplier.target_id = #{supplierId}
+        where category.relation_type = #{categoryType}
+        order by category.target_id
+    </select>
+
     <select id="marketGoodsCategories"
             resultType="com.newzkl.platform.base.biz.market.model.vo.relation.MarketGoodsCategoryRes">
         select c.id, c.`name`, c.pid, c.img
         from spu_category c
         where c.del_flag = 0 and exists (
-            select 1 from market_relation mr
-            inner join market m on m.id = mr.market_id and m.del_flag = 0
-            where mr.market_id = #{marketId} and mr.relation_type = #{categoryType} and mr.target_id = c.id
+        select 1 from market_relation mr
+        inner join market m on m.id = mr.market_id and m.del_flag = 0
+        where
+        mr.market_id  in
+        <foreach collection="marketIdList" item="item" separator="," close=")" open="(">
+            #{item}
+        </foreach>
+        and mr.relation_type = #{categoryType} and mr.target_id = c.id
         )
         order by c.idx, c.id
     </select>

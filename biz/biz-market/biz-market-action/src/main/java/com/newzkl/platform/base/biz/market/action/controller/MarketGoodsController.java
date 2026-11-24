@@ -86,14 +86,14 @@ public class MarketGoodsController {
     }
 
     /**
-     * 查询市场商品分类
+     * 查询当前供应商绑定市场的商品分类
      *
-     * @param marketId 市场 ID
-     * @return 市场关联的商品分类
+     * @return 去重后的商品分类
      */
-    @PostMapping("/queryMarketGoodsCategories/{marketId}")
-    public PlatformResult<List<MarketGoodsCategoryRes>> queryMarketGoodsCategories(@PathVariable Long marketId) {
-        return PlatformResult.success(marketGoodsService.marketGoodsCategories(marketId));
+    @RoleLimit(client = AccountEnum.Client.SUPPLIER)
+    @PostMapping("/queryMarketGoodsCategories")
+    public PlatformResult<List<MarketGoodsCategoryRes>> queryMarketGoodsCategories() {
+        return PlatformResult.success(marketGoodsService.marketGoodsCategories(SecurityUtils.getAccountId()));
     }
 
     /**
