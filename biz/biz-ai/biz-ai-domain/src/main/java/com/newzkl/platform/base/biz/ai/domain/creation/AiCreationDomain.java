@@ -68,6 +68,11 @@ public class AiCreationDomain {
      */
     private static final String FIELD_PROMPT = "prompt";
 
+    /**
+     * 请求快照中的关联商品字段
+     */
+    private static final String FIELD_SPU_ID = "spuId";
+
     private final AiTaskRepository taskRepository;
     private final AiModelConfigApi modelConfigApi;
     private final MaterialImportApi materialImportApi;
@@ -220,8 +225,10 @@ public class AiCreationDomain {
         res.setBizType(task.getBizType());
         res.setScene(task.getScene());
         res.setSceneName(sceneNameOf(task));
+        JSONObject params = requestParamsOf(task);
+        res.setSpuId(spuIdOf(params));
         res.setModelName(modelName == null ? "" : modelName);
-        res.setPrompt(promptOf(task));
+        res.setPrompt(promptOf(task, params));
         res.setStatus(task.getStatus());
         res.setStatusName(task.getStatus() == null ? null : task.getStatus().getValue());
         boolean video = task.getBizType() == AiEnum.TaskBizType.VIDEO;
@@ -275,35 +282,58 @@ public class AiCreationDomain {
     }
 
     /**
+     * 解析任务请求参数快照
+     *
+     * @param task 任务
+     * @return 请求参数, 快照缺失或解析失败为空
+     */
+    private static JSONObject requestParamsOf(AiTaskDTO task) {
+        if (StrUtil.isBlank(task.getRequestParams())) {
+            return null;
+        }
+        try {
+            return JSONUtil.parseObj(task.getRequestParams());
+        } catch (Exception e) {
+            log.warn("创作记录请求参数解析失败 taskNo={}, {}", task.getTaskNo(), e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * 从请求快照取关联商品
+     *
+     * @param params 请求参数
+     * @return 商品主键, 未关联商品为空
+     */
+    private static Long spuIdOf(JSONObject params) {
+        return params == null ? null : params.getLong(FIELD_SPU_ID);
+    }
+
+    /**
      * 从请求快照解析提示词
      *
      * <p>场景图与详情页套图取用户意图, 主图套图取补充生成要求, 白底图取广告文案;
-     * 生视频取干预提示词; 解析失败或缺失降级为空串</p>
+     * 生视频取干预提示词; 缺失降级为空串</p>
      *
-     * @param task 任务
+     * @param task   任务
+     * @param params 请求参数
      * @return 提示词
      */
-    private static String promptOf(AiTaskDTO task) {
-        if (StrUtil.isBlank(task.getRequestParams())) {
+    private static String promptOf(AiTaskDTO task, JSONObject params) {
+        if (params == null) {
             return "";
         }
-        try {
-            JSONObject params = JSONUtil.parseObj(task.getRequestParams());
-            if (task.getBizType() == AiEnum.TaskBizType.VIDEO) {
-                return StrUtil.nullToEmpty(params.getStr(FIELD_PROMPT));
-            }
-            if (AiEnum.ModelSceneCode.WHITE_BG.name().equals(task.getScene())) {
-                JSONObject background = params.getJSONObject(FIELD_BACKGROUND);
-                return background == null ? "" : StrUtil.nullToEmpty(background.getStr(FIELD_PROMPT));
-            }
-            if (AiEnum.ModelSceneCode.MAIN_IMAGE_SET.name().equals(task.getScene())) {
-                return StrUtil.nullToEmpty(params.getStr(FIELD_USER_INPUT));
-            }
-            return StrUtil.nullToEmpty(params.getStr(FIELD_USER_PROMPT));
-        } catch (Exception e) {
-            log.warn("创作记录提示词解析失败 taskNo={}, {}", task.getTaskNo(), e.getMessage());
-            return "";
+        if (task.getBizType() == AiEnum.TaskBizType.VIDEO) {
+            return StrUtil.nullToEmpty(params.getStr(FIELD_PROMPT));
         }
+        if (AiEnum.ModelSceneCode.WHITE_BG.name().equals(task.getScene())) {
+            JSONObject background = params.getJSONObject(FIELD_BACKGROUND);
+            return background == null ? "" : StrUtil.nullToEmpty(background.getStr(FIELD_PROMPT));
+        }
+        if (AiEnum.ModelSceneCode.MAIN_IMAGE_SET.name().equals(task.getScene())) {
+            return StrUtil.nullToEmpty(params.getStr(FIELD_USER_INPUT));
+        }
+        return StrUtil.nullToEmpty(params.getStr(FIELD_USER_PROMPT));
     }
 
     /**
