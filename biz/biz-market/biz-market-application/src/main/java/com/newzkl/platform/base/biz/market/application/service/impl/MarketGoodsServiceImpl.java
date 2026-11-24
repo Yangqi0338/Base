@@ -75,7 +75,7 @@ public class MarketGoodsServiceImpl implements MarketGoodsService {
      */
     @Override
     public Page<SupplierMarketGoodsRes> supplierMarketGoods(SupplierMarketGoodsQuery query) {
-        Page<SupplierMarketGoodsRes> page = relationRepository.supplierMarketGoods(query.getCategoryId(), query);
+        Page<SupplierMarketGoodsRes> page = relationRepository.supplierMarketGoods(query.getAccountId(), query);
         List<Long> templateIds = page.getRecords().stream().map(SupplierMarketGoodsRes::getFreightTemplateId)
                 .filter(Objects::nonNull).distinct().toList();
         if (!templateIds.isEmpty()) {
