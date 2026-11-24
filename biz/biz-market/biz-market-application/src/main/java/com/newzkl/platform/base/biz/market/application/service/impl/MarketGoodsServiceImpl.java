@@ -7,19 +7,15 @@ import com.newzkl.platform.base.biz.market.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.GoodsRelationRepository;
 import com.newzkl.platform.base.biz.market.domain.market.MarketDomain;
 import com.newzkl.platform.base.biz.market.domain.relation.GoodsRelationDomain;
-import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsRelationQuery;
+import com.newzkl.platform.base.biz.market.model.dto.relation.MarketRelationQuery;
 import com.newzkl.platform.base.biz.market.model.dto.relation.MarketGoodsRelationDTO;
 import com.newzkl.platform.base.biz.market.model.query.relation.SupplierMarketGoodsQuery;
 import com.newzkl.platform.base.biz.market.model.req.market.UpdateMarketDataReq;
 import com.newzkl.platform.base.biz.market.model.req.relation.SaveGoodsRelationReq;
 import com.newzkl.platform.base.biz.market.model.vo.relation.MarketGoodsCategoryRes;
 import com.newzkl.platform.base.biz.market.model.vo.relation.SupplierMarketGoodsRes;
-import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.mq.model.port.MarketCatalogNotifyApi;
 import com.newzkl.platform.base.common.core.redis.aspect.DistributedLock;
-import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
-import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.GoodsRelationEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.market.MarketEnum;
 import com.newzkl.platform.base.common.ddd.model.vo.FreightTemplateInfo;
@@ -104,7 +100,7 @@ public class MarketGoodsServiceImpl implements MarketGoodsService {
     // 保留仍有市场商品的分类关系
     private void syncMarketCategories(Long marketId) {
         GoodsRelationEnum.GoodsRelation categoryType = GoodsRelationEnum.GoodsRelation.MARKET_SPU_CATEGORY;
-        GoodsRelationQuery query = new GoodsRelationQuery();
+        MarketRelationQuery query = new MarketRelationQuery();
         query.setMarketId(marketId);
         query.setRelationType(categoryType);
         Set<Long> existing = relationRepository.queryGoodsRelationListByDTO(query).stream()

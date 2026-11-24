@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.market.domain.adapt.api;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.model.dto.market.ChannelDTO;
+import com.newzkl.platform.base.biz.market.model.dto.relation.MarketRelationQuery;
 
 import java.util.List;
 
@@ -22,12 +23,9 @@ public interface ChannelApi {
      * <p>分页与过滤(渠道商ID集合 / 名称账号关键字)都在 account 侧完成, 返回的分页对象带总条数;
      * 市场域只按本页渠道商补绑定关系。</p>
      *
-     * @param idList   渠道商账号ID集合, 空则不限
-     * @param search   渠道商名称/账号模糊搜索, 空则不限
-     * @param pageNo   当前页
-     * @param pageSize 每页条数
+     * @param query   筛选条件
      * @return 渠道商分页
      */
-    Page<ChannelDTO> channelPage(List<Long> idList, String search, Integer pageNo, Integer pageSize);
+    Page<ChannelDTO> channelPage(MarketRelationQuery query);
 
 }

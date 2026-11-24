@@ -3,13 +3,16 @@ package com.newzkl.platform.base.biz.market.domain.market;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.model.dto.market.MarketChannelRelationDTO;
 import com.newzkl.platform.base.biz.market.model.dto.market.MarketDTO;
+import com.newzkl.platform.base.biz.market.model.dto.relation.MarketRelationQuery;
 import com.newzkl.platform.base.biz.market.model.query.market.AppBindMarketGoodsQuery;
 import com.newzkl.platform.base.biz.market.model.query.market.MarketQuery;
 import com.newzkl.platform.base.biz.market.model.req.market.BindMarketListReq;
 import com.newzkl.platform.base.biz.market.model.req.market.ClientBindMarketReq;
-import com.newzkl.platform.base.biz.market.model.req.market.MarketUserReq;
 import com.newzkl.platform.base.biz.market.model.req.market.UpdateMarketDataReq;
-import com.newzkl.platform.base.biz.market.model.vo.market.*;
+import com.newzkl.platform.base.biz.market.model.vo.market.BindMarketGoodsRes;
+import com.newzkl.platform.base.biz.market.model.vo.market.BindMarketVO;
+import com.newzkl.platform.base.biz.market.model.vo.market.MarketRelationVO;
+import com.newzkl.platform.base.biz.market.model.vo.market.MarketRes;
 import com.newzkl.platform.base.common.ddd.facade.MarketRpcVO;
 import com.newzkl.platform.base.common.ddd.facade.SkuOrderMessageVO;
 
@@ -85,7 +88,7 @@ public interface MarketDomain {
     /**
      * 查询市场绑定用户列表
      */
-    List<MarketUserVO> queryMarketUser(MarketUserReq req);
+    List<MarketRelationVO> queryMarketUser(MarketRelationQuery query);
 
     void alterMarketData(UpdateMarketDataReq req);
 

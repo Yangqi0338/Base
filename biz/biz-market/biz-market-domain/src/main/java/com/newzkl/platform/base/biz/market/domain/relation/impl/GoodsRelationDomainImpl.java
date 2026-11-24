@@ -11,21 +11,17 @@ import com.newzkl.platform.base.biz.market.domain.market.MarketDomain;
 import com.newzkl.platform.base.biz.market.domain.relation.GoodsRelationDomain;
 import com.newzkl.platform.base.biz.market.model.dto.relation.ChannelSelectionScopeDTO;
 import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsDistributionDTO;
-import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsRelationQuery;
+import com.newzkl.platform.base.biz.market.model.dto.relation.MarketRelationQuery;
 import com.newzkl.platform.base.biz.market.model.dto.relation.MarketGoodsRelationDTO;
 import com.newzkl.platform.base.biz.market.model.query.relation.GoodsListQuery;
 import com.newzkl.platform.base.biz.market.model.query.relation.MarketGoodsQuery;
 import com.newzkl.platform.base.biz.market.model.req.market.BindMarketListReq;
-import com.newzkl.platform.base.biz.market.model.req.relation.PlatformQueryMarketNotAddGoodsReq;
 import com.newzkl.platform.base.biz.market.model.req.relation.SaveGoodsRelationReq;
 import com.newzkl.platform.base.biz.market.model.vo.market.BindMarketVO;
 import com.newzkl.platform.base.biz.market.model.vo.relation.GoodsRelationListVO;
-import com.newzkl.platform.base.biz.market.model.vo.relation.MarketRelationExpand;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
-import com.newzkl.platform.base.common.ddd.facade.ApiChannelSpuRelationVO;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
-import com.newzkl.platform.base.common.ddd.facade.SpuRelevancyMarketVO;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.constant.SpuErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
@@ -66,7 +62,7 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
                 .distinct()
                 .toList();
         goodsIds.forEach(x -> {
-            GoodsRelationQuery query = new GoodsRelationQuery();
+            MarketRelationQuery query = new MarketRelationQuery();
             query.setMarketId(req.getMarketId());
             query.setRelationType(req.getRelationType());
             query.setGoodsId(x);
@@ -87,7 +83,7 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
     }
 
     @Override
-    public List<MarketGoodsRelationDTO> queryGoodsRelationListByDTO(GoodsRelationQuery query) {
+    public List<MarketGoodsRelationDTO> queryGoodsRelationListByDTO(MarketRelationQuery query) {
         return goodsRelationRepository.queryGoodsRelationListByDTO(query);
     }
 
@@ -183,7 +179,7 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
         }
 
         // 3. 查询这些市场的商品关系, 取并集的 spuId(不分页)
-        GoodsRelationQuery query = new GoodsRelationQuery();
+        MarketRelationQuery query = new MarketRelationQuery();
         query.setMarketIdList(marketIds);
         return goodsRelationRepository.queryGoodsRelationListByDTO(query);
     }
@@ -252,7 +248,7 @@ public class GoodsRelationDomainImpl implements GoodsRelationDomain {
             return null;
         }
 
-        GoodsRelationQuery relationQuery = new GoodsRelationQuery();
+        MarketRelationQuery relationQuery = new MarketRelationQuery();
         relationQuery.setGoodsId(spuId);
         relationQuery.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_GOODS);
         if (scope.getPalletScope() == ChannelEnum.PalletScope.BIND_MARKET) {

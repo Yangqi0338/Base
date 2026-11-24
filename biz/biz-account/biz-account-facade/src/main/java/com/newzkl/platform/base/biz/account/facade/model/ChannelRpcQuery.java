@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.account.facade.model;
 
 import com.newzkl.platform.base.common.ddd.model.enums.account.ChannelEnum;
+import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -12,12 +13,7 @@ import java.util.List;
  * @author KC
  */
 @Data
-public class ChannelRpcQuery implements Serializable {
-
-    /**
-     * 渠道商ID列表
-     */
-    private List<Long> idList;
+public class ChannelRpcQuery extends BizPageQuery {
 
     /**
      * 渠道商名称
@@ -30,19 +26,4 @@ public class ChannelRpcQuery implements Serializable {
      * 渠道商状态
      */
     private ChannelEnum.State state;
-
-
-    /**
-     * 当前页
-     *
-     * @ext 缺省 0 不返回数据
-     */
-    private Integer pageNo = 0;
-
-    /**
-     * 每页条数
-     *
-     * @ext 受全局单页上限约束
-     */
-    private Integer pageSize = 0;
 }

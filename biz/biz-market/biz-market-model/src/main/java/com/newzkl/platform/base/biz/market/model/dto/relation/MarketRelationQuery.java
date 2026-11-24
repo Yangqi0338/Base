@@ -19,11 +19,16 @@ import java.util.List;
  */
 @EqualsAndHashCode(callSuper = true)
 @Data
-public class GoodsRelationQuery extends PageQuery {
+public class MarketRelationQuery extends PageQuery {
     /**
      * 商品名称
      */
     private String goodsName;
+
+    /**
+     * 用户名
+     */
+    private String userName;
 
     /**
      * 市场id

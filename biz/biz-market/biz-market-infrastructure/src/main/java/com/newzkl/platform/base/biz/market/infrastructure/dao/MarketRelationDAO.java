@@ -3,7 +3,7 @@ package com.newzkl.platform.base.biz.market.infrastructure.dao;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.infrastructure.entity.MarketRelationDO;
-import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsRelationQuery;
+import com.newzkl.platform.base.biz.market.model.dto.relation.MarketRelationQuery;
 import com.newzkl.platform.base.biz.market.model.query.market.AppBindMarketGoodsQuery;
 import com.newzkl.platform.base.biz.market.model.query.relation.GoodsListQuery;
 import com.newzkl.platform.base.biz.market.model.query.relation.SupplierMarketGoodsQuery;
@@ -12,7 +12,6 @@ import com.newzkl.platform.base.biz.market.model.vo.relation.GoodsRelationListVO
 import com.newzkl.platform.base.biz.market.model.vo.relation.MarketGoodsCategoryRes;
 import com.newzkl.platform.base.biz.market.model.vo.relation.SupplierMarketGoodsRes;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
-import com.newzkl.platform.base.common.ddd.facade.ApiChannelSpuRelationVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.springframework.stereotype.Repository;
@@ -80,7 +79,7 @@ public interface MarketRelationDAO extends BaseMapper<MarketRelationDO> {
      * @param query 查询条件 DTO
      * @return 查询条件包装, 恒非 null
      */
-    default BaseLambdaQueryWrapper<MarketRelationDO> getLw(GoodsRelationQuery query) {
+    default BaseLambdaQueryWrapper<MarketRelationDO> getLw(MarketRelationQuery query) {
         BaseLambdaQueryWrapper<MarketRelationDO> wrapper = new BaseLambdaQueryWrapper<>(MarketRelationDO.class);
         wrapper.notEmptyIn(MarketRelationDO::getTargetId, query.getTargetIdList());
         wrapper.notEmptyIn(MarketRelationDO::getMarketId, query.getMarketIdList());

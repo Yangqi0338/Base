@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.account.facade;
 
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.account.facade.model.SupplierIdRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.SupplierRpcQuery;
 import com.newzkl.platform.base.common.ddd.facade.SettlementConfigOutVO;
@@ -29,4 +30,5 @@ public interface SupplierFacade {
      */
     List<SettlementConfigOutVO> settlementConfigList(SupplierRpcQuery query);
 
+    Page<SupplierOutVO> supplierPage(SupplierRpcQuery rpcQuery);
 }

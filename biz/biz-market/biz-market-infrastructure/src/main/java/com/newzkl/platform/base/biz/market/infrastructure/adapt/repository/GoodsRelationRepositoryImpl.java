@@ -5,19 +5,15 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.GoodsRelationRepository;
 import com.newzkl.platform.base.biz.market.infrastructure.dao.MarketRelationDAO;
 import com.newzkl.platform.base.biz.market.infrastructure.entity.MarketRelationDO;
-import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsRelationQuery;
+import com.newzkl.platform.base.biz.market.model.dto.relation.MarketRelationQuery;
 import com.newzkl.platform.base.biz.market.model.dto.relation.MarketGoodsRelationDTO;
 import com.newzkl.platform.base.biz.market.model.query.relation.GoodsListQuery;
 import com.newzkl.platform.base.biz.market.model.query.relation.SupplierMarketGoodsQuery;
-import com.newzkl.platform.base.biz.market.model.req.relation.PlatformQueryMarketNotAddGoodsReq;
 import com.newzkl.platform.base.biz.market.model.vo.relation.GoodsRelationListVO;
 import com.newzkl.platform.base.biz.market.model.vo.relation.MarketGoodsCategoryRes;
-import com.newzkl.platform.base.biz.market.model.vo.relation.MarketRelationExpand;
 import com.newzkl.platform.base.biz.market.model.vo.relation.SupplierMarketGoodsRes;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
-import com.newzkl.platform.base.common.ddd.facade.ApiChannelSpuRelationVO;
-import com.newzkl.platform.base.common.ddd.facade.SpuRelevancyMarketVO;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.GoodsRelationEnum;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.collections4.CollectionUtils;
@@ -25,7 +21,6 @@ import org.springframework.stereotype.Repository;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -48,7 +43,7 @@ public class GoodsRelationRepositoryImpl extends RepositorySupport implements Go
     }
 
     @Override
-    public Page<MarketGoodsRelationDTO> queryGoodsRelationPage(GoodsRelationQuery query) {
+    public Page<MarketGoodsRelationDTO> queryGoodsRelationPage(MarketRelationQuery query) {
         query.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_GOODS);
         Page<MarketRelationDO> page = marketRelationDAO.selectPage(
                 RepositorySupport.page(query),
@@ -59,7 +54,7 @@ public class GoodsRelationRepositoryImpl extends RepositorySupport implements Go
     }
 
     @Override
-    public List<MarketGoodsRelationDTO> queryGoodsRelationListByDTO(GoodsRelationQuery query) {
+    public List<MarketGoodsRelationDTO> queryGoodsRelationListByDTO(MarketRelationQuery query) {
         // 本方法契约是不分页查询: GoodsRelationQueryDTO 继承 PageQuery 后默认 pageNo=0/pageSize=0,
         // 未传分页参数时会被分页侧拼成 LIMIT 0 查不到数据, 故强制置为不分页
         query.setNonPaged(true);
@@ -78,7 +73,7 @@ public class GoodsRelationRepositoryImpl extends RepositorySupport implements Go
         if (spuId == null) {
             return new ArrayList<>();
         }
-        GoodsRelationQuery targetQuery = new GoodsRelationQuery();
+        MarketRelationQuery targetQuery = new MarketRelationQuery();
         targetQuery.setTargetId(spuId);
         targetQuery.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_GOODS);
         List<MarketRelationDO> relations = marketRelationDAO.selectList(marketRelationDAO.getLw(targetQuery));
@@ -88,7 +83,7 @@ public class GoodsRelationRepositoryImpl extends RepositorySupport implements Go
         if (CollectionUtils.isEmpty(marketIdList)) {
             return new ArrayList<>();
         }
-        GoodsRelationQuery marketQuery = new GoodsRelationQuery();
+        MarketRelationQuery marketQuery = new MarketRelationQuery();
         marketQuery.setMarketIdList(marketIdList);
         marketQuery.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_CHANNEL);
         List<MarketRelationDO> binds = marketRelationDAO.selectList(marketRelationDAO.getLw(marketQuery));

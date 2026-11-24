@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.market.action.controller;
+import com.newzkl.platform.base.biz.market.model.dto.relation.MarketRelationQuery;
 import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -7,13 +8,11 @@ import com.newzkl.platform.base.biz.market.application.service.MarketSupplierRel
 import com.newzkl.platform.base.biz.market.domain.market.MarketDomain;
 import com.newzkl.platform.base.biz.market.model.dto.market.MarketDTO;
 import com.newzkl.platform.base.biz.market.model.query.market.AppBindMarketGoodsQuery;
-import com.newzkl.platform.base.biz.market.model.query.market.MarketChannelRelationQuery;
 import com.newzkl.platform.base.biz.market.model.query.market.MarketQuery;
 import com.newzkl.platform.base.biz.market.model.req.market.MarketSupplierBindReq;
 import com.newzkl.platform.base.biz.market.model.req.market.BindMarketListReq;
 import com.newzkl.platform.base.biz.market.model.req.market.ClientBindMarketReq;
 import com.newzkl.platform.base.biz.market.model.req.market.MarketReq;
-import com.newzkl.platform.base.biz.market.model.req.market.MarketUserReq;
 import com.newzkl.platform.base.biz.market.model.vo.market.*;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
@@ -155,12 +154,12 @@ public class MarketController {
     /**
      * 查询市场绑定用户列表
      *
-     * @param req 查询条件
+     * @param query 查询条件
      * @return 市场用户列表
      */
     @PostMapping("/queryMarketUser")
-    public PlatformResult<List<MarketUserVO>> queryMarketUser(@RequestBody MarketUserReq req) {
-        return PlatformResult.success(marketDomain.queryMarketUser(req));
+    public PlatformResult<List<MarketRelationVO>> queryMarketUser(@RequestBody MarketRelationQuery query) {
+        return PlatformResult.success(marketDomain.queryMarketUser(query));
     }
 
     /**
@@ -170,8 +169,8 @@ public class MarketController {
      * @return 市场渠道关联关系分页
      */
     @PostMapping("/queryMarketChannelPage")
-    public PlatformResult<Page<MarketChannelRelationVO>> queryMarketChannelPage(
-            @Validated @RequestBody MarketChannelRelationQuery query) {
-        return PlatformResult.success(marketChannelRelationService.queryMarketChannelPage(query));
+    public PlatformResult<Page<MarketRelationVO>> queryMarketChannelPage(
+            @Validated @RequestBody MarketRelationQuery query) {
+        return PlatformResult.success(marketChannelRelationService.queryMarketPage(query));
     }
 }

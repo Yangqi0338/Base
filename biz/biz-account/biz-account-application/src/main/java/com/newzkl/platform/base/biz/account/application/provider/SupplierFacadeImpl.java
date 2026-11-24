@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.account.application.provider;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.account.application.service.UserQueryService;
 import com.newzkl.platform.base.biz.account.facade.SupplierFacade;
 import com.newzkl.platform.base.biz.account.facade.model.SupplierIdRpcQuery;
@@ -49,5 +50,12 @@ public class SupplierFacadeImpl implements SupplierFacade {
             outVO.setId(supplierVO.getId());
             return outVO;
         }).toList();
+    }
+
+    @Override
+    public Page<SupplierOutVO> supplierPage(SupplierRpcQuery rpcQuery) {
+        SupplierQuery supplierQuery = TransferUtils.transfer(rpcQuery, SupplierQuery.class);
+        Page<SupplierRes> page = supplierQueryAppService.supplierPage(supplierQuery);
+        return TransferUtils.transferPage(page, SupplierOutVO.class);
     }
 }

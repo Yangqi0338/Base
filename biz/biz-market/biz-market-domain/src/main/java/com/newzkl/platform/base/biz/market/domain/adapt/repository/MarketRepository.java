@@ -3,7 +3,7 @@ package com.newzkl.platform.base.biz.market.domain.adapt.repository;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.model.dto.market.MarketChannelRelationDTO;
 import com.newzkl.platform.base.biz.market.model.dto.market.MarketDTO;
-import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsRelationQuery;
+import com.newzkl.platform.base.biz.market.model.dto.relation.MarketRelationQuery;
 import com.newzkl.platform.base.biz.market.model.query.market.AppBindMarketGoodsQuery;
 import com.newzkl.platform.base.biz.market.model.query.market.MarketQuery;
 import com.newzkl.platform.base.biz.market.model.req.market.ClientBindMarketReq;
@@ -54,14 +54,14 @@ public interface MarketRepository {
     /**
      * 市场关系列表(单表全量, 含渠道商绑定关系)
      *
-     * <p>【NOTE】条件与排序口径完全由 {@link GoodsRelationQuery} 表达
+     * <p>【NOTE】条件与排序口径完全由 {@link MarketRelationQuery} 表达
      * ({@code idSortEnabled} 关闭默认 id 排序, {@code timeSort} 控制方向);
      * 需要按账号反查已绑市场、或按市场列出绑定用户均复用本方法, 展示层组装不落仓储。</p>
      *
      * @param query 关系查询条件
      * @return 绑定关系 DTO 列表; 无数据返回空列表
      */
-    List<MarketChannelRelationDTO> bindList(GoodsRelationQuery query);
+    List<MarketChannelRelationDTO> bindList(MarketRelationQuery query);
 
     MarketChannelRelationDTO queryAccountIsBindMarket(ClientBindMarketReq req);
 

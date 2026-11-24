@@ -34,6 +34,11 @@ public class MarketRelationExpand {
     private String goodsCode;
 
     /**
+     * 商品名称
+     */
+     private String goodsName;
+
+    /**
      * 客户名称 (整合自 market_bind.user_name)
      */
     private String userName;
