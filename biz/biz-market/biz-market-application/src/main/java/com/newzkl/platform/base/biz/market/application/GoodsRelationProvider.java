@@ -11,14 +11,13 @@ import com.newzkl.platform.base.biz.market.facade.model.SelectionScopeRpcQuery;
 import com.newzkl.platform.base.biz.market.facade.model.SpuMarketRpcQuery;
 import com.newzkl.platform.base.biz.market.model.dto.relation.ChannelSelectionScopeDTO;
 import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsDistributionDTO;
-import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsRelationQuery;
+import com.newzkl.platform.base.biz.market.model.dto.relation.MarketRelationQuery;
 import com.newzkl.platform.base.biz.market.model.dto.relation.MarketGoodsRelationDTO;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.GoodsRelationEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -51,7 +50,7 @@ public class GoodsRelationProvider implements GoodsRelationFacade, GoodsDistribu
         if (CollUtil.isEmpty(spuIds)) {
             return spuMarketMap;
         }
-        GoodsRelationQuery query = new GoodsRelationQuery();
+        MarketRelationQuery query = new MarketRelationQuery();
         query.setGoodsIdList(spuIds);
         query.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_GOODS);
         List<MarketGoodsRelationDTO> relations = goodsRelationDomain.queryGoodsRelationListByDTO(query);

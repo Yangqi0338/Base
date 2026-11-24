@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.market.model.req.market;
 
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.GoodsRelationEnum;
 import lombok.Data;
 
 import java.util.List;
@@ -21,9 +22,9 @@ public class MarketUserReq {
     private Long marketId;
 
     /**
-     * 绑定身份类型
+     * 关联类型
      */
-    private AccountEnum.Identity bindType;
+    private GoodsRelationEnum.GoodsRelation relationType;
 
     /**
      * 用户id
@@ -32,7 +33,7 @@ public class MarketUserReq {
 
 
     /**
-     * 渠道商模糊搜索名称/账号
+     * 模糊搜索名称/账号
      */
     private String username;
 

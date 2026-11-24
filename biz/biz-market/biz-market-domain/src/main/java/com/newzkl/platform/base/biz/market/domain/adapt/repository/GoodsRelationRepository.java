@@ -1,17 +1,13 @@
 package com.newzkl.platform.base.biz.market.domain.adapt.repository;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsRelationQuery;
+import com.newzkl.platform.base.biz.market.model.dto.relation.MarketRelationQuery;
 import com.newzkl.platform.base.biz.market.model.dto.relation.MarketGoodsRelationDTO;
 import com.newzkl.platform.base.biz.market.model.query.relation.GoodsListQuery;
 import com.newzkl.platform.base.biz.market.model.query.relation.SupplierMarketGoodsQuery;
-import com.newzkl.platform.base.biz.market.model.req.relation.PlatformQueryMarketNotAddGoodsReq;
 import com.newzkl.platform.base.biz.market.model.vo.relation.GoodsRelationListVO;
 import com.newzkl.platform.base.biz.market.model.vo.relation.MarketGoodsCategoryRes;
-import com.newzkl.platform.base.biz.market.model.vo.relation.MarketRelationExpand;
 import com.newzkl.platform.base.biz.market.model.vo.relation.SupplierMarketGoodsRes;
-import com.newzkl.platform.base.common.ddd.facade.ApiChannelSpuRelationVO;
-import com.newzkl.platform.base.common.ddd.facade.SpuRelevancyMarketVO;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.GoodsRelationEnum;
 
 import java.util.List;
@@ -28,12 +24,12 @@ public interface GoodsRelationRepository {
     /**
      * 分页查询商品关系列表
      */
-    Page<MarketGoodsRelationDTO> queryGoodsRelationPage(GoodsRelationQuery query);
+    Page<MarketGoodsRelationDTO> queryGoodsRelationPage(MarketRelationQuery query);
 
     /**
      * 不分页查询商品关系列表
      */
-    List<MarketGoodsRelationDTO> queryGoodsRelationListByDTO(GoodsRelationQuery query);
+    List<MarketGoodsRelationDTO> queryGoodsRelationListByDTO(MarketRelationQuery query);
 
     /**
      * 新增商品关系

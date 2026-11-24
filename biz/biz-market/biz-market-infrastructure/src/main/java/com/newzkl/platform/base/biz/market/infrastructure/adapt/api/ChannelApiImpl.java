@@ -7,6 +7,7 @@ import com.newzkl.platform.base.biz.account.facade.model.ChannelPageRpcVO;
 import com.newzkl.platform.base.biz.account.facade.model.ChannelRpcQuery;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.ChannelApi;
 import com.newzkl.platform.base.biz.market.model.dto.market.ChannelDTO;
+import com.newzkl.platform.base.biz.market.model.dto.relation.MarketRelationQuery;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import org.springframework.stereotype.Component;
@@ -25,15 +26,14 @@ public class ChannelApiImpl implements ChannelApi {
     private ChannelFacade channelFacade;
 
     @Override
-    public Page<ChannelDTO> channelPage(List<Long> idList, String search, Integer pageNo, Integer pageSize) {
-        ChannelRpcQuery query = new ChannelRpcQuery();
-        query.setIdList(idList);
-        query.setChannelName(search);
-        query.setPageNo(pageNo);
-        query.setPageSize(pageSize);
+    public Page<ChannelDTO> channelPage(MarketRelationQuery query) {
+        ChannelRpcQuery rpcQuery = new ChannelRpcQuery();
+        rpcQuery.reset(query);
+        rpcQuery.setIdList(query.getTargetIdList());
+        rpcQuery.setChannelName(query.getUserName());
 
-        ChannelPageRpcVO channelPage = channelFacade.channelPage(query);
-        Page<ChannelDTO> page = new Page<>(pageNo, pageSize, channelPage == null ? 0L : channelPage.getTotal());
+        ChannelPageRpcVO channelPage = channelFacade.channelPage(rpcQuery);
+        Page<ChannelDTO> page = new Page<>(query.getPageNo(), query.getPageSize(), channelPage == null ? 0L : channelPage.getTotal());
         if (channelPage != null && CollUtil.isNotEmpty(channelPage.getRecords())) {
             page.setRecords(TransferUtils.transfers(channelPage.getRecords(), ChannelDTO.class));
         }

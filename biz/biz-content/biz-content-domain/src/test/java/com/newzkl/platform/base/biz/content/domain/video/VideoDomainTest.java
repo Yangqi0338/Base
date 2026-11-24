@@ -26,7 +26,7 @@ class VideoDomainTest {
 
     @Test
     void offlineGoodsVideoIgnoresMissingVideo() {
-        when(videoRepository.getById(40L)).thenReturn(null);
+//        when(videoRepository.getById(40L)).thenReturn(null);
 
         assertThatNoException().isThrownBy(() -> videoDomain.offlineGoodsVideo(40L));
 

@@ -25,6 +25,10 @@ public class SupplierOutVO extends BaseRes {
      * 名称 (查询)
      */
      private String name;
+    /**
+     * 头像
+     */
+    private String headImg;
      /**
      * 状态 (查询)
      */
@@ -71,33 +75,9 @@ public class SupplierOutVO extends BaseRes {
      */
      private String industryIdList;
      /**
-     * 上级甄选师ID
+     * 上级ID
      */
      private Long inviteAccountId;
-     /**
-     * 商品总数
-     */
-     private Integer goodsTotalCount;
-     /**
-     * 售卖中的商品
-     */
-     private Integer goodsOnSaleCount;
-     /**
-     * 总金额
-     */
-     private Money goodsSaleAmount;
-     /**
-     * 总销量
-     */
-     private Integer goodsSaleCount;
-     /**
-     * 总成交销量
-     */
-     private Integer goodsDealCount;
-     /**
-     * 待售卖的商品
-     */
-     private Integer goodsNotSaleCount;
      /**
      * 收货地址
      */

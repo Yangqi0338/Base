@@ -5,7 +5,7 @@ import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
 import com.newzkl.platform.base.biz.market.infrastructure.entity.MarketRelationDO;
-import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsRelationQuery;
+import com.newzkl.platform.base.biz.market.model.dto.relation.MarketRelationQuery;
 import com.newzkl.platform.base.biz.market.model.vo.relation.MarketRelationExpand;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.handler.MoneyTypeHandler;
@@ -61,15 +61,15 @@ class MarketRelationDAOSortTest {
         return mock(MarketRelationDAO.class, CALLS_REAL_METHODS);
     }
 
-    private GoodsRelationQuery relationQuery() {
-        GoodsRelationQuery query = new GoodsRelationQuery();
+    private MarketRelationQuery relationQuery() {
+        MarketRelationQuery query = new MarketRelationQuery();
         query.setPageNo(1);
         query.setPageSize(10);
         query.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_GOODS);
         return query;
     }
 
-    private String segment(GoodsRelationQuery query) {
+    private String segment(MarketRelationQuery query) {
         return dao().getLw(query).getCustomSqlSegment().toLowerCase();
     }
 
@@ -88,16 +88,16 @@ class MarketRelationDAOSortTest {
     void sortItems_shouldResolveSingleDefault() {
         List<QuerySupport.SortItem> items = relationQuery().getSortItems();
 
-        assertEquals(-1, GoodsRelationQuery.SortField.DEFAULT.getCode(), "默认项编码约定为 -1");
+        assertEquals(-1, MarketRelationQuery.SortField.DEFAULT.getCode(), "默认项编码约定为 -1");
         assertEquals(1, items.size(), "实际: " + items);
-        assertEquals(GoodsRelationQuery.SortField.DEFAULT.getField(), items.get(0).field());
-        assertEquals(GoodsRelationQuery.SortField.DEFAULT.getMode(), items.get(0).mode());
+        assertEquals(MarketRelationQuery.SortField.DEFAULT.getField(), items.get(0).field());
+        assertEquals(MarketRelationQuery.SortField.DEFAULT.getMode(), items.get(0).mode());
     }
 
     @Test
     @DisplayName("未知排序编码: 跳过且不把原始值拼成列名")
     void unknownSortCode_shouldNotEmitOrderBy() {
-        GoodsRelationQuery query = relationQuery();
+        MarketRelationQuery query = relationQuery();
         query.setSortField(List.of("9"));
 
         String sql = segment(query);

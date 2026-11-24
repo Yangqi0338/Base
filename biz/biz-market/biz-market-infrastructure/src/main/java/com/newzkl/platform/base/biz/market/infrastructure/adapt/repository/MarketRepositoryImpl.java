@@ -10,7 +10,7 @@ import com.newzkl.platform.base.biz.market.infrastructure.entity.MarketDO;
 import com.newzkl.platform.base.biz.market.infrastructure.entity.MarketRelationDO;
 import com.newzkl.platform.base.biz.market.model.dto.market.MarketChannelRelationDTO;
 import com.newzkl.platform.base.biz.market.model.dto.market.MarketDTO;
-import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsRelationQuery;
+import com.newzkl.platform.base.biz.market.model.dto.relation.MarketRelationQuery;
 import com.newzkl.platform.base.biz.market.model.query.market.AppBindMarketGoodsQuery;
 import com.newzkl.platform.base.biz.market.model.query.market.MarketQuery;
 import com.newzkl.platform.base.biz.market.model.req.market.ClientBindMarketReq;
@@ -19,7 +19,6 @@ import com.newzkl.platform.base.biz.market.model.vo.market.BindMarketGoodsRes;
 import com.newzkl.platform.base.biz.market.model.vo.relation.MarketRelationExpand;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
-import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.GoodsRelationEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.market.MarketEnum;
 import lombok.RequiredArgsConstructor;
@@ -71,7 +70,7 @@ public class MarketRepositoryImpl extends RepositorySupport implements MarketRep
         if (CollUtil.isEmpty(distinctSpuIds)) {
             return Collections.emptyMap();
         }
-        GoodsRelationQuery query = new GoodsRelationQuery();
+        MarketRelationQuery query = new MarketRelationQuery();
         query.setGoodsIdList(distinctSpuIds);
         query.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_GOODS);
         List<MarketRelationDO> relations = marketRelationDAO.selectList(marketRelationDAO.getLw(query));
@@ -102,7 +101,7 @@ public class MarketRepositoryImpl extends RepositorySupport implements MarketRep
     }
 
     @Override
-    public List<MarketChannelRelationDTO> bindList(GoodsRelationQuery query) {
+    public List<MarketChannelRelationDTO> bindList(MarketRelationQuery query) {
         return marketRelationDAO.selectList(marketRelationDAO.getLw(query)).stream()
                 .map(this::bind2DTO)
                 .collect(Collectors.toList());
@@ -113,7 +112,7 @@ public class MarketRepositoryImpl extends RepositorySupport implements MarketRep
         if (req.getMarketId() == null || req.getUserId() == null) {
             return null;
         }
-        GoodsRelationQuery query = new GoodsRelationQuery();
+        MarketRelationQuery query = new MarketRelationQuery();
         query.setMarketId(req.getMarketId());
         query.setTargetId(req.getUserId());
         query.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_CHANNEL);

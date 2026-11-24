@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.market.domain.market.impl;
 
-import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.MarketRepository;
@@ -8,18 +7,21 @@ import com.newzkl.platform.base.biz.market.domain.market.MarketDomain;
 import com.newzkl.platform.base.biz.market.model.assembler.market.MarketAssembler;
 import com.newzkl.platform.base.biz.market.model.dto.market.MarketChannelRelationDTO;
 import com.newzkl.platform.base.biz.market.model.dto.market.MarketDTO;
-import com.newzkl.platform.base.biz.market.model.dto.relation.GoodsRelationQuery;
+import com.newzkl.platform.base.biz.market.model.dto.relation.MarketRelationQuery;
 import com.newzkl.platform.base.biz.market.model.query.market.AppBindMarketGoodsQuery;
 import com.newzkl.platform.base.biz.market.model.query.market.MarketQuery;
 import com.newzkl.platform.base.biz.market.model.req.market.BindMarketListReq;
 import com.newzkl.platform.base.biz.market.model.req.market.ClientBindMarketReq;
-import com.newzkl.platform.base.biz.market.model.req.market.MarketUserReq;
 import com.newzkl.platform.base.biz.market.model.req.market.UpdateMarketDataReq;
-import com.newzkl.platform.base.biz.market.model.vo.market.*;
+import com.newzkl.platform.base.biz.market.model.vo.market.BindMarketGoodsRes;
+import com.newzkl.platform.base.biz.market.model.vo.market.BindMarketVO;
+import com.newzkl.platform.base.biz.market.model.vo.market.MarketRelationVO;
+import com.newzkl.platform.base.biz.market.model.vo.market.MarketRes;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.GoodsSalesSummary;
 import com.newzkl.platform.base.common.ddd.facade.MarketRpcVO;
 import com.newzkl.platform.base.common.ddd.facade.SkuOrderMessageVO;
@@ -34,13 +36,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -157,7 +153,7 @@ public class MarketDomainImpl implements MarketDomain {
 
     @Override
     public List<MarketChannelRelationDTO> queryMarketSuppliers(Long marketId) {
-        GoodsRelationQuery query = new GoodsRelationQuery();
+        MarketRelationQuery query = new MarketRelationQuery();
         query.setMarketId(marketId);
         query.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_SUPPLIER);
         return marketRepository.bindList(query);
@@ -175,7 +171,7 @@ public class MarketDomainImpl implements MarketDomain {
 
     @Override
     public List<MarketChannelRelationDTO> querySupplierMarkets(Long supplierId) {
-        GoodsRelationQuery query = new GoodsRelationQuery();
+        MarketRelationQuery query = new MarketRelationQuery();
         query.setTargetId(supplierId);
         query.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_SUPPLIER);
         return marketRepository.bindList(query);
@@ -192,7 +188,7 @@ public class MarketDomainImpl implements MarketDomain {
         if (req.getBindAccountId() == null) {
             return Collections.emptyList();
         }
-        GoodsRelationQuery bindQuery = new GoodsRelationQuery();
+        MarketRelationQuery bindQuery = new MarketRelationQuery();
         bindQuery.setTargetId(req.getBindAccountId());
         bindQuery.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_CHANNEL);
         Map<Long, Long> marketIdToBindId = marketRepository.bindList(bindQuery).stream()
@@ -255,22 +251,17 @@ public class MarketDomainImpl implements MarketDomain {
     /**
      * 市场已绑用户列表
      *
-     * @param req 查询入参(市场 id + 可选用户范围)
+     * @param query 查询入参(市场 id + 可选用户范围)
      * @return 市场用户视图, 按绑定关系 id 降序
      */
     @Override
-    public List<MarketUserVO> queryMarketUser(MarketUserReq req) {
-        if (req.getMarketId() == null) {
+    public List<MarketRelationVO> queryMarketUser(MarketRelationQuery query) {
+        if (CollUtil.isEmpty(query.getMarketIdList())) {
             return Collections.emptyList();
         }
-        GoodsRelationQuery query = new GoodsRelationQuery();
-        query.setMarketId(req.getMarketId());
-        query.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_CHANNEL);
-        query.setGoodsIdList(req.getUserIds());
         return marketRepository.bindList(query).stream().map(bind -> {
-            MarketUserVO vo = new MarketUserVO();
-            vo.setId(bind.getId());
-            vo.setClientId(bind.getUserId());
+            MarketRelationVO vo = new MarketRelationVO();
+            vo.setId(bind.getUserId());
             vo.setUserName(bind.getUserName());
             vo.setBindTime(bind.getCreateTime());
             return vo;
