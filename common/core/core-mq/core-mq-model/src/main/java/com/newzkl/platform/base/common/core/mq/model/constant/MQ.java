@@ -226,7 +226,6 @@ public interface MQ {
          * AI 任务完成:生图/生视频/标题生成成功后投递(一次任务一条, 供跑马灯动态展示"已生成")
          */
         String AI_TASK_FINISH_EVENT = "ai:task:finish";
-        String AI_TASK_FINISH_MESSAGE = "ai-task-finish-message";
         /**
          * 证书中心:证书签发(六类证书模板统一投递, 负载含证书编号 certNo)
          *
