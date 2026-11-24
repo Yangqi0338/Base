@@ -75,13 +75,18 @@ class AiProductControllerTest {
     }
 
     @Test
-    void generateSellingPointsRejectsBlankTitle() throws Exception {
+    void generateSellingPointsAcceptsMissingTitle() throws Exception {
+        when(aiProductDomain.generateSellingPoints(List.of("https://oss/a.jpg"), null))
+                .thenReturn(List.of("纯棉透气"));
+
         mockMvc.perform(post("/ai/product/selling-points")
                         .contentType("application/json")
                         .content("""
-                                {"imageUrls":["https://oss/a.jpg"],"mainTitle":" "}
+                                {"imageUrls":["https://oss/a.jpg"]}
                                 """))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.sellingPoints[0]").value("纯棉透气"));
+        verify(aiProductDomain).generateSellingPoints(List.of("https://oss/a.jpg"), null);
     }
 
     @Test

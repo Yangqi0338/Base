@@ -250,6 +250,21 @@ class AiProductDomainTest {
     }
 
     @Test
+    void generateSellingPointsAcceptsMissingTitle() {
+        AiChatGateway gateway = mock(AiChatGateway.class);
+        when(gateway.complete(any())).thenReturn(new AiChatChunk(
+                "{\"sellingPoints\":[\"纯棉透气\"]}", "STOP", null));
+        AiProductDomain domain = new AiProductDomain(gateway, mock(AiGenerateEventApi.class));
+
+        List<String> points = domain.generateSellingPoints(List.of("https://oss/a.jpg"), null);
+
+        assertEquals(List.of("纯棉透气"), points);
+        ArgumentCaptor<AiChatRequest> captor = ArgumentCaptor.forClass(AiChatRequest.class);
+        verify(gateway).complete(captor.capture());
+        assertTrue(captor.getValue().messages().get(1).content().contains("未提供"));
+    }
+
+    @Test
     void generateSellingPointsFallsBackToLinesWhenJsonMissing() {
         AiChatGateway gateway = mock(AiChatGateway.class);
         when(gateway.complete(any())).thenReturn(new AiChatChunk("""
