@@ -2,7 +2,7 @@ package com.newzkl.platform.base.biz.market.application.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.market.application.service.MarketChannelRelationService;
+import com.newzkl.platform.base.biz.market.application.service.MarketRelationService;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.ChannelApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.FinanceApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.SupplierApi;
@@ -33,7 +33,7 @@ import java.util.Map;
  */
 @Service
 @RequiredArgsConstructor
-public class MarketChannelRelationServiceImpl implements MarketChannelRelationService {
+public class MarketRelationServiceImpl implements MarketRelationService {
 
     private final ChannelApi channelApi;
     private final SupplierApi supplierApi;
@@ -44,7 +44,7 @@ public class MarketChannelRelationServiceImpl implements MarketChannelRelationSe
      * {@inheritDoc}
      */
     @Override
-    public Page<MarketRelationVO> queryMarketPage(MarketRelationQuery query) {
+    public Page<MarketRelationVO> queryMarketUserPage(MarketRelationQuery query) {
         ThrowsException.isTrue(CollUtil.isEmpty(query.getMarketIdList()), BaseErrorCode.PARAM, "市场ID不能为空");
         // 1. 分页查询渠道商列表(跨域出站)
         Page<MarketRelationVO> result = new Page<>();

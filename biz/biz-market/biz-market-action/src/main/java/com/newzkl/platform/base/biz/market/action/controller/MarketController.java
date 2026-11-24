@@ -3,7 +3,7 @@ import com.newzkl.platform.base.biz.market.model.dto.relation.MarketRelationQuer
 import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.market.application.service.MarketChannelRelationService;
+import com.newzkl.platform.base.biz.market.application.service.MarketRelationService;
 import com.newzkl.platform.base.biz.market.application.service.MarketSupplierRelationService;
 import com.newzkl.platform.base.biz.market.domain.market.MarketDomain;
 import com.newzkl.platform.base.biz.market.model.dto.market.MarketDTO;
@@ -41,7 +41,7 @@ public class MarketController {
 
     private final MarketDomain marketDomain;
 
-    private final MarketChannelRelationService marketChannelRelationService;
+    private final MarketRelationService marketRelationService;
 
     private final MarketSupplierRelationService marketSupplierRelationService;
 
@@ -163,14 +163,14 @@ public class MarketController {
     }
 
     /**
-     * 分页查询市场与渠道商的关联关系
+     * 分页查询市场与用户的关联关系
      *
      * @param query 查询条件
      * @return 市场渠道关联关系分页
      */
-    @PostMapping("/queryMarketChannelPage")
-    public PlatformResult<Page<MarketRelationVO>> queryMarketChannelPage(
+    @PostMapping("/queryMarketUserPage")
+    public PlatformResult<Page<MarketRelationVO>> queryMarketUserPage(
             @Validated @RequestBody MarketRelationQuery query) {
-        return PlatformResult.success(marketChannelRelationService.queryMarketPage(query));
+        return PlatformResult.success(marketRelationService.queryMarketUserPage(query));
     }
 }

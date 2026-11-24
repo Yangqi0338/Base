@@ -1,6 +1,6 @@
 package com.newzkl.platform.base.biz.market.action.controller;
 
-import com.newzkl.platform.base.biz.market.application.service.MarketChannelRelationService;
+import com.newzkl.platform.base.biz.market.application.service.MarketRelationService;
 import com.newzkl.platform.base.biz.market.application.service.MarketSupplierRelationService;
 import com.newzkl.platform.base.biz.market.domain.market.MarketDomain;
 import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
@@ -23,7 +23,7 @@ class MarketSupplierBindControllerTest {
     @Test
     void supplierBindEndpointIsAvailable() throws Exception {
         MarketController controller = new MarketController(mock(MarketDomain.class),
-                mock(MarketChannelRelationService.class), mock(MarketSupplierRelationService.class));
+                mock(MarketRelationService.class), mock(MarketSupplierRelationService.class));
         MockMvc mvc = MockMvcBuilders.standaloneSetup(controller).build();
 
         mvc.perform(post("/market/platformSupplierBindMarket")
@@ -35,7 +35,7 @@ class MarketSupplierBindControllerTest {
     @Test
     void explicitEmptySupplierListIsAccepted() throws Exception {
         MarketController controller = new MarketController(mock(MarketDomain.class),
-                mock(MarketChannelRelationService.class), mock(MarketSupplierRelationService.class));
+                mock(MarketRelationService.class), mock(MarketSupplierRelationService.class));
         MockMvc mvc = MockMvcBuilders.standaloneSetup(controller).build();
 
         mvc.perform(post("/market/platformSupplierBindMarket")
@@ -47,7 +47,7 @@ class MarketSupplierBindControllerTest {
     @Test
     void omittedSupplierListIsRejected() throws Exception {
         MarketController controller = new MarketController(mock(MarketDomain.class),
-                mock(MarketChannelRelationService.class), mock(MarketSupplierRelationService.class));
+                mock(MarketRelationService.class), mock(MarketSupplierRelationService.class));
         MockMvc mvc = MockMvcBuilders.standaloneSetup(controller).build();
 
         mvc.perform(post("/market/platformSupplierBindMarket")
@@ -59,7 +59,7 @@ class MarketSupplierBindControllerTest {
     @Test
     void nullSupplierIdIsRejected() throws Exception {
         MarketController controller = new MarketController(mock(MarketDomain.class),
-                mock(MarketChannelRelationService.class), mock(MarketSupplierRelationService.class));
+                mock(MarketRelationService.class), mock(MarketSupplierRelationService.class));
         MockMvc mvc = MockMvcBuilders.standaloneSetup(controller).build();
 
         mvc.perform(post("/market/platformSupplierBindMarket")
