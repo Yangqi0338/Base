@@ -48,11 +48,11 @@ public interface MarketRelationDAO extends BaseMapper<MarketRelationDO> {
     /**
      * 查询市场商品分类
      *
-     * @param marketId 市场 ID
+     * @param marketIdList 市场id列表
      * @param categoryType 分类关系类型
      * @return 市场关联的商品分类
      */
-    List<MarketGoodsCategoryRes> marketGoodsCategories(@Param("marketId") Long marketId,
+    List<MarketGoodsCategoryRes> marketGoodsCategories(@Param("marketIdList") List<Long> marketIdList,
                                                        @Param("categoryType") int categoryType);
 
     /**

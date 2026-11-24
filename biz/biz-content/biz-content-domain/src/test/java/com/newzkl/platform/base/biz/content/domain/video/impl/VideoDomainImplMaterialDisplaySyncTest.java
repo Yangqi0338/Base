@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.content.domain.video.impl;
 
+import com.newzkl.platform.base.biz.content.domain.adapt.api.MessageApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRelationRepository;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRepository;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.VideoRepository;
@@ -28,7 +29,8 @@ class VideoDomainImplMaterialDisplaySyncTest {
     private final VideoRepository videoRepository = mock(VideoRepository.class);
     private final MaterialRepository materialRepository = mock(MaterialRepository.class);
     private final MaterialRelationRepository relations = mock(MaterialRelationRepository.class);
-    private final VideoDomainImpl domain = new VideoDomainImpl(videoRepository, materialRepository, relations);
+    private final VideoDomainImpl domain = new VideoDomainImpl(videoRepository, materialRepository, relations,
+            mock(MessageApi.class));
 
     @Test
     void syncUpdatesOnlyChangedNormalVideosWithLatestMaterialAndRelationDisplay() {

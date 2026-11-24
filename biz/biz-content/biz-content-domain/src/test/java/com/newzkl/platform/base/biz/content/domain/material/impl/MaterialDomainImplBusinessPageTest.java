@@ -2,7 +2,7 @@ package com.newzkl.platform.base.biz.content.domain.material.impl;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.MaterialFileApi;
-import com.newzkl.platform.base.biz.content.domain.adapt.api.MaterialMessageApi;
+import com.newzkl.platform.base.biz.content.domain.adapt.api.MessageApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.SpuInfoApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRelationRepository;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRepository;
@@ -30,7 +30,7 @@ class MaterialDomainImplBusinessPageTest {
     private final MaterialRelationRepository relations = mock(MaterialRelationRepository.class);
     private final SpuInfoApi spuInfoApi = mock(SpuInfoApi.class);
     private final MaterialDomainImpl domain = new MaterialDomainImpl(repository, mock(MaterialFileApi.class), relations,
-            spuInfoApi, mock(VideoRepository.class), mock(MaterialMessageApi.class));
+            spuInfoApi, mock(VideoRepository.class), mock(MessageApi.class));
 
     @Test
     void businessPageReturnsAllSpuByRelationOrderAndKeepsFirstAsLegacySpu() {

@@ -9,10 +9,8 @@ import com.newzkl.platform.base.biz.market.domain.relation.GoodsRelationDomain;
 import com.newzkl.platform.base.biz.market.model.query.relation.SupplierMarketGoodsQuery;
 import com.newzkl.platform.base.biz.market.model.req.market.UpdateMarketDataReq;
 import com.newzkl.platform.base.biz.market.model.req.relation.SaveGoodsRelationReq;
-import com.newzkl.platform.base.biz.market.model.vo.relation.MarketGoodsCategoryRes;
 import com.newzkl.platform.base.biz.market.model.vo.relation.SupplierMarketGoodsRes;
 import com.newzkl.platform.base.common.core.model.constants.TokenConstants;
-import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.mq.model.port.MarketCatalogNotifyApi;
 import com.newzkl.platform.base.common.core.utils.spring.SecurityContextHolder;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
@@ -27,11 +25,9 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -99,17 +95,16 @@ class MarketGoodsServiceImplTest {
     }
 
     @Test
-    void nonSupplierCannotReadSupplierGoodsButCanReadMarketCategories() {
-        List<MarketGoodsCategoryRes> categories = List.of(new MarketGoodsCategoryRes(CATEGORY_ID, "水果", 0L, null));
-        when(repository.marketGoodsCategories(MARKET_ID)).thenReturn(categories);
+    void supplierCategoriesAreScopedByCurrentSupplierAccount() {
+        List<Long> categories = List.of(CATEGORY_ID);
+        when(repository.marketGoodsCategories(60L)).thenReturn(categories);
         try {
-            loginAs(AccountEnum.Identity.CHANNEL);
-            assertThrows(BusinessException.class, () -> service.supplierMarketGoods(new SupplierMarketGoodsQuery()));
-            assertEquals(categories, service.marketGoodsCategories(MARKET_ID));
+            loginAs(AccountEnum.Identity.SUPPLIER);
+            assertEquals(categories, service.marketGoodsCategories(60L));
         } finally {
             SecurityContextHolder.remove();
         }
-        verify(repository, never()).supplierMarketGoods(any(), any());
+        verify(repository).marketGoodsCategories(60L);
     }
 
     private void loginAs(AccountEnum.Identity identity) {

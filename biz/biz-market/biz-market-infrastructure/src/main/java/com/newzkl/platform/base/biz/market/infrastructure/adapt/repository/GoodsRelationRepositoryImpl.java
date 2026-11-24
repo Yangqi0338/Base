@@ -124,12 +124,12 @@ public class GoodsRelationRepositoryImpl extends RepositorySupport implements Go
     /**
      * 查询市场商品分类
      *
-     * @param marketId 市场 ID
+     * @param marketIdList 市场 ID
      * @return 市场关联的商品分类
      */
     @Override
-    public List<MarketGoodsCategoryRes> marketGoodsCategories(Long marketId) {
-        return marketRelationDAO.marketGoodsCategories(marketId, GoodsRelationEnum.GoodsRelation.MARKET_SPU_CATEGORY.getCode());
+    public List<MarketGoodsCategoryRes> marketGoodsCategories(List<Long> marketIdList) {
+        return marketRelationDAO.marketGoodsCategories(marketIdList, GoodsRelationEnum.GoodsRelation.MARKET_SPU_CATEGORY.getCode());
     }
 
     /**

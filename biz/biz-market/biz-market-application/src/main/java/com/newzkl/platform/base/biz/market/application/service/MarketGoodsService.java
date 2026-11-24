@@ -33,10 +33,10 @@ public interface MarketGoodsService {
     Page<SupplierMarketGoodsRes> supplierMarketGoods(SupplierMarketGoodsQuery query);
 
     /**
-     * 查询市场商品分类
+     * 查询当前供应商绑定市场的商品分类
      *
-     * @param marketId 市场 ID
-     * @return 市场关联的商品分类
+     * @param supplierId 供应商账号 ID
+     * @return 去重后的商品分类
      */
-    List<MarketGoodsCategoryRes> marketGoodsCategories(Long marketId);
+    List<MarketGoodsCategoryRes> marketGoodsCategories(Long supplierId);
 }

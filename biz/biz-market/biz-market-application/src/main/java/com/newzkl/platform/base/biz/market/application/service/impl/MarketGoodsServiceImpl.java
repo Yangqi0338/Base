@@ -87,14 +87,19 @@ public class MarketGoodsServiceImpl implements MarketGoodsService {
     }
 
     /**
-     * 查询市场商品分类
+     * 查询当前供应商绑定市场的商品分类
      *
-     * @param marketId 市场 ID
-     * @return 市场关联的商品分类
+     * @param supplierId 供应商账号 ID
+     * @return 去重后的商品分类
      */
     @Override
-    public List<MarketGoodsCategoryRes> marketGoodsCategories(Long marketId) {
-        return relationRepository.marketGoodsCategories(marketId);
+    public List<MarketGoodsCategoryRes> marketGoodsCategories(Long supplierId) {
+        MarketRelationQuery marketRelationQuery = new MarketRelationQuery();
+        marketRelationQuery.setTargetId(supplierId);
+        marketRelationQuery.setRelationType(GoodsRelationEnum.GoodsRelation.MARKET_SUPPLIER);
+        List<MarketGoodsRelationDTO> goodsRelationDTOS = relationRepository.queryGoodsRelationListByDTO(marketRelationQuery);
+        List<Long> marketIdList = goodsRelationDTOS.stream().map(MarketGoodsRelationDTO::getMarketId).distinct().toList();
+        return relationRepository.marketGoodsCategories(marketIdList);
     }
 
     // 保留仍有市场商品的分类关系

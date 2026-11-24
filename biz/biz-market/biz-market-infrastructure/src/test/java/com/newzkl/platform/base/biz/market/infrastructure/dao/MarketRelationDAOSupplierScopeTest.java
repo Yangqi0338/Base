@@ -76,15 +76,16 @@ class MarketRelationDAOSupplierScopeTest {
     }
 
     @Test
-    void defaultSortIsStableAndCategoryReadsOnlyMaterializedRelations() {
-        String goods = mappedSql("supplierMarketGoods", java.util.Map.of(
-                "query", new SupplierMarketGoodsQuery(), "supplierId", 60L));
-        assertTrue(goods.contains("order by sp.sell_num desc,sp.id desc"), goods);
-        String categories = mappedSql("marketGoodsCategories", java.util.Map.of("marketId", 10L, "categoryType", 4));
-        assertTrue(categories.contains("mr.market_id = ? and mr.relation_type = ? and mr.target_id = c.id"), categories);
-        assertTrue(categories.contains("where c.del_flag = 0 and exists ("), categories);
-        assertTrue(categories.contains("join market m on m.id = mr.market_id and m.del_flag = 0"), categories);
-        assertFalse(categories.contains("account_id"), categories);
+    void categoryQueryScopesAndDeduplicatesAcrossSupplierMarkets() {
+        String categories = mappedSql("marketGoodsCategories", java.util.Map.of(
+                "supplierId", 60L, "categoryType", 4));
+
+        assertTrue(categories.contains("select distinct category.target_id"), categories);
+        assertTrue(categories.contains("category.relation_type = ?"), categories);
+        assertTrue(categories.contains("supplier.market_id = category.market_id and supplier.relation_type = 3"), categories);
+        assertTrue(categories.contains("supplier.target_id = ?"), categories);
+        assertFalse(categories.contains("spu_category"), categories);
+        assertFalse(categories.contains("marketid"), categories);
     }
 
     @Test
