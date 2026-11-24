@@ -146,7 +146,7 @@
         <if test="query.supplyPrice != null and query.supplyPrice[0] != null">
             and sp.supply_price &lt;= #{query.supplierPriceMax}
         </if>
-        {query.sortSQL}
+        ${query.sortSQL}
     </select>
 
     <select id="marketGoodsCategories" resultType="java.lang.Long">
