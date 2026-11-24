@@ -125,8 +125,7 @@ class PromptTemplateCreateReqTest {
     private static PromptTemplateCreateReq validRequest() {
         PromptTemplateCreateReq req = new PromptTemplateCreateReq();
         req.setTemplateCode("VIDEO_HOME");
-        req.setType("VIDEO_PROMPT");
-        req.setSceneCodes(List.of("VIDEO_GENERATE"));
+        req.setSceneCodes(List.of(AiEnum.ModelSceneCode.VIDEO_GENERATE));
         req.setCategory(AiEnum.PromptCategory.PRODUCT_DEMO);
         req.setName("商品展示");
         req.setSubtitle("多角度展示商品");

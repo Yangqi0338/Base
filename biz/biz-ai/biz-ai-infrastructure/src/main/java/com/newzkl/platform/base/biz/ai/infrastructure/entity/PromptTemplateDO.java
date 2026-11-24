@@ -26,10 +26,8 @@ import java.util.List;
 @TableName(value = "ai_prompt_template", autoResultMap = true)
 @TableIndexes({
         @TableIndex(name = "code", type = IndexTypeEnum.UNIQUE, fields = {"templateCode"}),
-        @TableIndex(name = "type_name", type = IndexTypeEnum.UNIQUE,
-                fields = {"type", "name", "delFlag"}),
-        @TableIndex(name = "type_status_sort", fields = {"type", "status", "delFlag", "sort", "id"}),
-        @TableIndex(name = "type_status", fields = {"type", "status", "delFlag"})
+        @TableIndex(name = "name", type = IndexTypeEnum.UNIQUE, fields = {"name", "delFlag"}),
+        @TableIndex(name = "status_sort", fields = {"status", "delFlag", "sort", "id"})
 })
 public class PromptTemplateDO extends BaseDO {
 
@@ -40,14 +38,6 @@ public class PromptTemplateDO extends BaseDO {
     @ColumnNotNull(true)
     @ColumnType(length = 64)
     private String templateCode;
-
-    /**
-     * 模板类型
-     * @ext IMAGE_PROMPT 生图提示词，VIDEO_PROMPT 生视频提示词，COPYWRITING 文案
-     */
-    @ColumnNotNull(true)
-    @ColumnType(length = 64)
-    private String type;
 
     /**
      * 提示词分类

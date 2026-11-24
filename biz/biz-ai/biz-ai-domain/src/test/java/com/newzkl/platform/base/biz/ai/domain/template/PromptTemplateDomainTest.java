@@ -35,7 +35,7 @@ class PromptTemplateDomainTest {
         PromptTemplateRepository repository = mock(PromptTemplateRepository.class);
         PromptTemplateDomain domain = new PromptTemplateDomain(repository);
         PromptTemplateCreateReq req = validRequest();
-        req.setSceneCodes(List.of("SCENE", "MAIN_IMAGE_SET"));
+        req.setSceneCodes(List.of(AiEnum.ModelSceneCode.SCENE, AiEnum.ModelSceneCode.MAIN_IMAGE_SET));
         req.setImageUrls(List.of("https://cdn.example.com/a.png", "https://cdn.example.com/b.png"));
         req.setVideos(List.of(video("https://cdn.example.com/a.mp4", "https://cdn.example.com/a.jpg")));
         when(repository.insert(any(PromptTemplateDTO.class))).thenReturn(42L);
@@ -45,7 +45,8 @@ class PromptTemplateDomainTest {
         ArgumentCaptor<PromptTemplateDTO> captor = ArgumentCaptor.forClass(PromptTemplateDTO.class);
         verify(repository).insert(captor.capture());
         PromptTemplateDTO saved = captor.getValue();
-        assertEquals(List.of("SCENE", "MAIN_IMAGE_SET"), saved.getSceneCodes());
+        assertEquals(List.of(AiEnum.ModelSceneCode.SCENE, AiEnum.ModelSceneCode.MAIN_IMAGE_SET),
+                saved.getSceneCodes());
         assertEquals(AiEnum.PromptCategory.PRODUCT_DEMO, saved.getCategory());
         assertEquals("商品展示", saved.getName());
         assertEquals("多角度展示商品", saved.getSubtitle());
@@ -71,6 +72,23 @@ class PromptTemplateDomainTest {
         verify(repository).insert(captor.capture());
         assertTrue(captor.getValue().getImageUrls().isEmpty());
         assertTrue(captor.getValue().getVideos().isEmpty());
+    }
+
+    @Test
+    void pageConvertsSceneCodeEnumToStoredCode() {
+        PromptTemplateRepository repository = mock(PromptTemplateRepository.class);
+        PromptTemplateDomain domain = new PromptTemplateDomain(repository);
+        PromptTemplateQuery query = new PromptTemplateQuery();
+        query.setSceneCode(AiEnum.ModelSceneCode.SCENE);
+        Page<PromptTemplateDTO> stored = new Page<>(1, 10);
+        stored.setRecords(List.of());
+        when(repository.findTemplateIdsBySceneCode("SCENE")).thenReturn(List.of());
+        when(repository.page(query)).thenReturn(stored);
+
+        domain.page(query);
+
+        verify(repository).findTemplateIdsBySceneCode("SCENE");
+        assertTrue(query.getIdList().isEmpty());
     }
 
     @Test
@@ -128,11 +146,11 @@ class PromptTemplateDomainTest {
                 .content("户外")
                 .build();
         when(repository.findTemplateIdsBySceneCode("SCENE")).thenReturn(List.of(1L, 2L));
-        when(repository.findByTypeAndIds("IMAGE_PROMPT", List.of(1L, 2L), null)).thenReturn(List.of(home, outdoor));
+        when(repository.findEnabledByIds(List.of(1L, 2L), null)).thenReturn(List.of(home, outdoor));
         when(repository.findSceneCodesByTemplateIds(List.of(1L, 2L))).thenReturn(Map.of());
 
         List<PromptTemplateRes> result = domain.recommend(
-                new PromptTemplateRecommendQuery("IMAGE_PROMPT", "SCENE", null));
+                new PromptTemplateRecommendQuery(AiEnum.ModelSceneCode.SCENE, null));
 
         assertEquals(2, result.size());
         assertEquals("商品展示", result.getFirst().getName());
@@ -152,24 +170,29 @@ class PromptTemplateDomainTest {
         PromptTemplateRepository repository = mock(PromptTemplateRepository.class);
         PromptTemplateDomain domain = new PromptTemplateDomain(repository);
         PromptTemplateRecommendQuery query = new PromptTemplateRecommendQuery(
-                "IMAGE_PROMPT", "SCENE", AiEnum.PromptCategory.STORY_DRAMA);
+                AiEnum.ModelSceneCode.SCENE, AiEnum.PromptCategory.STORY_DRAMA);
         when(repository.findTemplateIdsBySceneCode("SCENE")).thenReturn(List.of(1L));
-        when(repository.findByTypeAndIds("IMAGE_PROMPT", List.of(1L), AiEnum.PromptCategory.STORY_DRAMA))
+        when(repository.findEnabledByIds(List.of(1L), AiEnum.PromptCategory.STORY_DRAMA))
                 .thenReturn(List.of());
 
         assertTrue(domain.recommend(query).isEmpty());
 
-        verify(repository).findByTypeAndIds("IMAGE_PROMPT", List.of(1L), AiEnum.PromptCategory.STORY_DRAMA);
+        verify(repository).findEnabledByIds(List.of(1L), AiEnum.PromptCategory.STORY_DRAMA);
     }
 
     @Test
-    void rejectsVideoTemplateAssociatedWithImageScene() {
-        PromptTemplateDomain domain = new PromptTemplateDomain(mock(PromptTemplateRepository.class));
+    void saveAllowsMixedImageAndVideoScenes() {
+        PromptTemplateRepository repository = mock(PromptTemplateRepository.class);
+        PromptTemplateDomain domain = new PromptTemplateDomain(repository);
         PromptTemplateCreateReq req = validRequest();
-        req.setTemplateCode("VIDEO_HOME");
-        req.setType("VIDEO_PROMPT");
+        req.setTemplateCode("MIXED_HOME");
+        req.setSceneCodes(List.of(AiEnum.ModelSceneCode.SCENE, AiEnum.ModelSceneCode.VIDEO_GENERATE));
+        when(repository.insert(any(PromptTemplateDTO.class))).thenReturn(42L);
 
-        assertThrows(BusinessException.class, () -> domain.save(req));
+        assertEquals(42L, domain.save(req));
+
+        verify(repository).insertScene(42L, "SCENE");
+        verify(repository).insertScene(42L, "VIDEO_GENERATE");
     }
 
     @Test
@@ -213,7 +236,7 @@ class PromptTemplateDomainTest {
 
         assertEquals(1, result.getTotal());
         assertEquals("生成白底商品图", result.getRecords().getFirst().getContent());
-        assertEquals(List.of("SCENE"), result.getRecords().getFirst().getSceneCodes());
+        assertEquals(List.of(AiEnum.ModelSceneCode.SCENE), result.getRecords().getFirst().getSceneCodes());
         assertEquals(AiEnum.PromptCategory.EXPERIENCE_TEST, result.getRecords().getFirst().getCategory());
         assertEquals("使用教程", result.getRecords().getFirst().getName());
         assertEquals("分步骤演示商品的使用方法", result.getRecords().getFirst().getSubtitle());
@@ -243,8 +266,7 @@ class PromptTemplateDomainTest {
     private static PromptTemplateCreateReq validRequest() {
         PromptTemplateCreateReq req = new PromptTemplateCreateReq();
         req.setTemplateCode("HOME");
-        req.setType("IMAGE_PROMPT");
-        req.setSceneCodes(List.of("SCENE"));
+        req.setSceneCodes(List.of(AiEnum.ModelSceneCode.SCENE));
         req.setCategory(AiEnum.PromptCategory.PRODUCT_DEMO);
         req.setName("商品展示");
         req.setSubtitle("多角度展示商品");

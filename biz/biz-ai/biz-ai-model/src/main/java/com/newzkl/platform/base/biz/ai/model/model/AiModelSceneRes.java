@@ -28,7 +28,6 @@ public class AiModelSceneRes {
 
     /**
      * 场景所属模型能力类型
-     * @ext 提示词模板类型须与其匹配: IMAGE_PROMPT 取 IMAGE, VIDEO_PROMPT 取 VIDEO
      */
     private AiEnum.ModelType modelType;
 }

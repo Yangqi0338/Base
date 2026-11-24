@@ -1,7 +1,7 @@
 package com.newzkl.platform.base.biz.ai.model.template;
 
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
-import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -15,16 +15,10 @@ import lombok.NoArgsConstructor;
 public class PromptTemplateRecommendQuery {
 
     /**
-     * 模板类型
-     */
-    @NotBlank
-    private String type;
-
-    /**
      * AI 使用场景编码
      */
-    @NotBlank
-    private String sceneCode;
+    @NotNull
+    private AiEnum.ModelSceneCode sceneCode;
 
     /**
      * 提示词分类

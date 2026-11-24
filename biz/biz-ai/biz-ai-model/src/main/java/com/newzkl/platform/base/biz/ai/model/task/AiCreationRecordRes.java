@@ -40,6 +40,12 @@ public class AiCreationRecordRes {
     private String sceneName;
 
     /**
+     * 关联商品主键
+     * @ext 取任务请求参数快照, 未关联商品为空
+     */
+    private Long spuId;
+
+    /**
      * 模型名称
      * @ext 查询时回填, 非任务落库快照
      */

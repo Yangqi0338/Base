@@ -108,6 +108,27 @@ class AiCreationDomainTest {
     }
 
     @Test
+    void exposesRelatedSpuIdFromRequestSnapshot() {
+        AiTaskDTO task = video(AiEnum.TaskStatus.SUCCESS);
+        task.setRequestParams(JSONUtil.toJsonStr(Map.of("prompt", "卖点A", "spuId", 9001L)));
+        when(repository.getByTaskNo(1L, "task-1")).thenReturn(task);
+
+        AiCreationRecordRes record = domain.result(1L, "task-1");
+
+        assertEquals(9001L, record.getSpuId());
+    }
+
+    @Test
+    void leavesSpuIdEmptyWithoutRelatedSpu() {
+        AiTaskDTO task = video(AiEnum.TaskStatus.SUCCESS);
+        when(repository.getByTaskNo(1L, "task-1")).thenReturn(task);
+
+        AiCreationRecordRes record = domain.result(1L, "task-1");
+
+        assertNull(record.getSpuId());
+    }
+
+    @Test
     void batchResultAggregatesPartialSuccessAndTaskDetails() {
         AiTaskDTO success = videoTask("task-1", AiEnum.TaskStatus.SUCCESS);
         success.setCost(300L);
