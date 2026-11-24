@@ -58,12 +58,12 @@ public class GoodsRelationListVO extends BaseRes {
     /**
      * 销售价起始
      */
-    private Integer salePriceBegan;
+    private Money salePriceBegan;
 
     /**
      * 销售价结束
      */
-    private Integer salePriceEnd;
+    private Money salePriceEnd;
 
     /**
      * 销量
@@ -107,12 +107,12 @@ public class GoodsRelationListVO extends BaseRes {
     /**
      * 冗余: 供货价起始
      */
-    private int supplierPriceBegan;
+    private Money supplierPriceBegan;
 
     /**
      * 冗余: 供货价结束
      */
-    private int supplierPriceEnd;
+    private Money supplierPriceEnd;
 
     /**
      * 零售价
