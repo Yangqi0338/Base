@@ -4,7 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.MaterialFileApi;
-import com.newzkl.platform.base.biz.content.domain.adapt.api.MaterialMessageApi;
+import com.newzkl.platform.base.biz.content.domain.adapt.api.MessageApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.SpuInfoApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRelationRepository;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.VideoRepository;
@@ -13,6 +13,8 @@ import com.newzkl.platform.base.biz.content.domain.config.MaterialProperties;
 import com.newzkl.platform.base.biz.content.domain.material.MaterialDomain;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialVideoVO;
 import com.newzkl.platform.base.biz.content.model.entity.*;
+import com.newzkl.platform.base.biz.content.model.event.MaterialCreatedEvent;
+import com.newzkl.platform.base.biz.content.model.event.MaterialRelationCreatedEvent;
 import com.newzkl.platform.base.biz.content.model.query.MaterialQuery;
 import com.newzkl.platform.base.biz.content.model.query.MaterialRelationQuery;
 import com.newzkl.platform.base.biz.content.model.query.VideoQuery;
@@ -66,7 +68,7 @@ public class MaterialDomainImpl implements MaterialDomain {
     private final MaterialRelationRepository materialRelationRepository;
     private final SpuInfoApi spuInfoApi;
     private final VideoRepository videoRepository;
-    private final MaterialMessageApi materialMessageApi;
+    private final MessageApi messageApi;
 
     /**
      * 素材地址已存在时的失败原因
@@ -161,11 +163,29 @@ public class MaterialDomainImpl implements MaterialDomain {
         } else {
             // 跨业务复制或按 URL 创建时插入，由仓储回填新素材 ID
             repository.save(target);
+            publishMaterialCreated(target);
         }
     }
 
+    private void publishMaterialCreated(MaterialDTO material) {
+        if (material.getBizType() != null) {
+            messageApi.publishCreated(new MaterialCreatedEvent(material.getId(), material.getAccountId(),
+                    LocalDateTime.now()));
+        }
+    }
+
+    private void publishRelationsCreated(Long accountId, List<MaterialRelationDTO> relations) {
+        if (CollUtil.isEmpty(relations)) {
+            return;
+        }
+        List<MaterialRelationCreatedEvent.Item> items = relations.stream()
+                .map(relation -> new MaterialRelationCreatedEvent.Item(relation.getMaterialId(), relation.getBizId()))
+                .toList();
+        messageApi.publishRelationsCreated(new MaterialRelationCreatedEvent(accountId, LocalDateTime.now(), items));
+    }
+
     private void resetAuditState(MaterialDTO material) {
-        boolean requiresAudit = material.getBizType() == MaterialEnum.BizType.SPU_VIDEO;
+//        boolean requiresAudit = material.getBizType() == MaterialEnum.BizType.SPU_VIDEO;
         material.setAuditState(AuditEnum.State.SUCCESS);
         material.setAuditTime(LocalDateTime.now());
 //        material.setAuditState(requiresAudit ? AuditEnum.State.AUDITING : AuditEnum.State.SUCCESS);
@@ -211,6 +231,7 @@ public class MaterialDomainImpl implements MaterialDomain {
             deleteQuery.setBizType(MaterialEnum.BizType.SPU_VIDEO);
             materialRelationRepository.delete(deleteQuery);
             materialRelationRepository.insertBatch(relations);
+            publishRelationsCreated(accountId, relations);
         }
         return result;
     }
@@ -365,6 +386,7 @@ public class MaterialDomainImpl implements MaterialDomain {
                 material.setFormat(format);
                 material.setSizeBytes(sizeBytes);
                 repository.save(material);
+                publishMaterialCreated(material);
                 materials.add(toRes(material));
             } catch (BusinessException e) {
                 failures.add(new MaterialUploadRes.Failure(url, e.getMessage()));
@@ -571,7 +593,7 @@ public class MaterialDomainImpl implements MaterialDomain {
         boolean displayChanged = !Objects.equals(originalName, material.getName())
                 || !Objects.equals(originalDescription, material.getDescription()) || relationDisplayChanged;
         if (displayChanged && material.getBizType() == MaterialEnum.BizType.SPU_VIDEO) {
-            materialMessageApi.publishEdit(material.getId());
+            messageApi.publishEdit(material.getId());
         }
     }
 
@@ -734,6 +756,7 @@ public class MaterialDomainImpl implements MaterialDomain {
             }
         }
         materialRelationRepository.insertBatch(added);
+        publishRelationsCreated(accountId, added);
     }
 
     @Override
@@ -780,7 +803,9 @@ public class MaterialDomainImpl implements MaterialDomain {
 
     @Override
     public void addProjectVideos(Long accountId, Long projectId, List<ProjectVideoReq> videos) {
-        materialRelationRepository.insertBatch(buildVideoRelations(accountId, projectId, videos));
+        List<MaterialRelationDTO> relations = buildVideoRelations(accountId, projectId, videos);
+        materialRelationRepository.insertBatch(relations);
+        publishRelationsCreated(accountId, relations);
     }
 
     @Override
@@ -792,6 +817,7 @@ public class MaterialDomainImpl implements MaterialDomain {
         List<MaterialRelationDTO> relations = buildVideoRelations(accountId, projectId, videos);
         deleteProjectVideos(projectId);
         materialRelationRepository.insertBatch(relations);
+        publishRelationsCreated(accountId, relations);
     }
 
     @Override

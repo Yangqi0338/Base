@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.content.domain.video.impl;
 
+import com.newzkl.platform.base.biz.content.domain.adapt.api.MessageApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRelationRepository;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRepository;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.VideoRepository;
@@ -9,6 +10,7 @@ import com.newzkl.platform.base.biz.content.model.entity.MaterialDTO;
 import com.newzkl.platform.base.biz.content.model.entity.MaterialRelationDTO;
 import com.newzkl.platform.base.biz.content.model.entity.VideoDTO;
 import com.newzkl.platform.base.biz.content.model.entity.VideoStatContextDTO;
+import com.newzkl.platform.base.biz.content.model.event.VideoReferenceCreatedEvent;
 import com.newzkl.platform.base.biz.content.model.query.MaterialQuery;
 import com.newzkl.platform.base.biz.content.model.query.MaterialRelationQuery;
 import com.newzkl.platform.base.biz.content.model.query.VideoQuery;
@@ -26,6 +28,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -42,6 +45,7 @@ public class VideoDomainImpl implements VideoDomain {
     private final VideoRepository videoRepository;
     private final MaterialRepository materialRepository;
     private final MaterialRelationRepository materialRelationRepository;
+    private final MessageApi messageApi;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -98,6 +102,8 @@ public class VideoDomainImpl implements VideoDomain {
         video.setGoodsId(goodsId);
 
         VideoDTO saved = videoRepository.save(video);
+        messageApi.publishVideoReferenceCreated(new VideoReferenceCreatedEvent(saved.getId(), materialId, supplierId,
+                LocalDateTime.now()));
         log.info("创建商品视频成功: videoId={}, accountId={}, materialId={}, goodsId={}",
                 saved.getId(), accountId, materialId, goodsId);
         return saved.getId();

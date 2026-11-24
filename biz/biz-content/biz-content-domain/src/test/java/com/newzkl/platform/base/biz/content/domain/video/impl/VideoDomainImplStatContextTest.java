@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.content.domain.video.impl;
 
+import com.newzkl.platform.base.biz.content.domain.adapt.api.MessageApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRelationRepository;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRepository;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.VideoRepository;
@@ -21,7 +22,7 @@ class VideoDomainImplStatContextTest {
     void statContextResolvesBothDimensionsAndServerDuration() {
         VideoRepository videos = mock(VideoRepository.class);
         MaterialRepository materials = mock(MaterialRepository.class);
-        VideoDomainImpl domain = new VideoDomainImpl(videos, materials, mock(MaterialRelationRepository.class));
+        VideoDomainImpl domain = new VideoDomainImpl(videos, materials, mock(MaterialRelationRepository.class), mock(MessageApi.class));
         VideoDTO video = new VideoDTO();
         video.setId(100L);
         video.setMaterialId(11L);
@@ -46,7 +47,7 @@ class VideoDomainImplStatContextTest {
     void statContextReturnsNullForMissingVideo() {
         VideoRepository videos = mock(VideoRepository.class);
         VideoDomainImpl domain = new VideoDomainImpl(videos, mock(MaterialRepository.class),
-                mock(MaterialRelationRepository.class));
+                mock(MaterialRelationRepository.class), mock(MessageApi.class));
 
         assertThat(domain.statContext(100L)).isNull();
     }
