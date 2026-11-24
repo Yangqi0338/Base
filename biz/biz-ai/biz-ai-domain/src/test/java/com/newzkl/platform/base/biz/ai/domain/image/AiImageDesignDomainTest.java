@@ -276,6 +276,7 @@ class AiImageDesignDomainTest {
         when(mediaPriceDomain.requireConfigured(AiEnum.MediaPriceCode.IMAGE_DESIGN))
                 .thenReturn(new AiMediaPriceDTO(AiEnum.MediaPriceCode.IMAGE_DESIGN, 10L, 30L));
         when(walletApi.computingBalance(ACCOUNT_ID)).thenReturn(100L);
+        when(taskRepository.updateStored(anyString(), any())).thenReturn(1);
     }
 
     private static AiImageDrawRequest request() {

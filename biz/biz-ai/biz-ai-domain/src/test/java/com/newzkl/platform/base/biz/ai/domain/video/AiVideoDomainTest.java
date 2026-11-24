@@ -13,6 +13,7 @@ import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiTaskRepository;
 import com.newzkl.platform.base.biz.ai.domain.calllog.AiTaskCallLogDomain;
 import com.newzkl.platform.base.biz.ai.domain.pricing.AiMediaPriceDomain;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
+import com.newzkl.platform.base.biz.ai.model.event.AiTaskFinishEvent;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO;
 import com.newzkl.platform.base.biz.ai.model.pricing.AiMediaPriceDTO;
 import com.newzkl.platform.base.biz.ai.model.storage.PlatformFileMeta;
@@ -150,7 +151,7 @@ class AiVideoDomainTest {
     }
 
     @Test
-    void createStillSubmitsImmediatelyWithoutBatchNo() {
+    void createSingleTaskAssignsBatchNoAndSubmitsImmediately() {
         mockPreparedCreate();
         when(provider.submitOnce(any())).thenReturn(accepted());
 
@@ -158,7 +159,7 @@ class AiVideoDomainTest {
 
         ArgumentCaptor<AiTaskDTO> saved = ArgumentCaptor.forClass(AiTaskDTO.class);
         verify(tasks).save(saved.capture());
-        assertNull(saved.getValue().getBatchNo());
+        assertNotNull(saved.getValue().getBatchNo());
         verify(provider).submitOnce(any());
     }
 
@@ -486,6 +487,83 @@ class AiVideoDomainTest {
     }
 
     @Test
+    void publishesBatchFinishWhenAllTasksTerminal() {
+        AiTaskDTO task = successTaskWithSpu();
+        task.setBatchNo("batch-1");
+        AiTaskDTO otherSuccess = batchTask(AiEnum.TaskStatus.SUCCESS, "task-2", "batch-1",
+                LocalDateTime.now().minusMinutes(5), 9L);
+        AiTaskDTO failed = batchTask(AiEnum.TaskStatus.FAILED, "task-3", "batch-1",
+                LocalDateTime.now().minusMinutes(10), null);
+        when(tasks.listByBatchNo(1001L, "batch-1")).thenReturn(List.of(task, otherSuccess, failed));
+
+        assertTrue(domain.advanceTask(task, config));
+
+        ArgumentCaptor<AiTaskFinishEvent> captor = ArgumentCaptor.forClass(AiTaskFinishEvent.class);
+        verify(eventApi).publishFinish(captor.capture());
+        AiTaskFinishEvent event = captor.getValue();
+        assertEquals("batch-1", event.getTaskNo());
+        assertEquals("batch-1", event.getBatchNo());
+        assertEquals(1001L, event.getAccountId());
+        assertEquals(AiEnum.ModelSceneCode.VIDEO_GENERATE.name(), event.getScene());
+        assertEquals(2, event.getQuantity());
+        assertEquals(9L, event.getSpuId());
+        assertEquals(15, event.getDurationSeconds());
+        assertEquals(task.getFinishTime(), event.getFinishTime());
+    }
+
+    @Test
+    void doesNotPublishBatchFinishWhileBatchRunning() {
+        AiTaskDTO task = successTaskWithSpu();
+        task.setBatchNo("batch-1");
+        AiTaskDTO running = batchTask(AiEnum.TaskStatus.GENERATING, "task-2", "batch-1", null, 9L);
+        when(tasks.listByBatchNo(1001L, "batch-1")).thenReturn(List.of(task, running));
+
+        assertTrue(domain.advanceTask(task, config));
+
+        verify(eventApi, never()).publishFinish(any());
+    }
+
+    @Test
+    void doesNotPublishBatchFinishWhenAllFailed() {
+        AiTaskDTO task = queuedTask("task-1");
+        task.setBatchNo("batch-1");
+        task.setHardDeadline(LocalDateTime.now().minusSeconds(1));
+        when(tasks.scanVideo(any())).thenReturn(List.of(task), List.of(), List.of());
+        when(tasks.listByBatchNo(1001L, "batch-1")).thenReturn(List.of(task));
+
+        domain.advance(config);
+
+        assertEquals(AiEnum.TaskStatus.FAILED, task.getStatus());
+        verify(eventApi, never()).publishFinish(any());
+    }
+
+    @Test
+    void publishesBatchFinishWhenSupplierFailureCompletesBatch() {
+        AiTaskDTO task = task(AiEnum.TaskStatus.GENERATING, "task-1");
+        task.setAccountId(1001L);
+        task.setBatchNo("batch-1");
+        task.setProviderTaskId(100L);
+        task.setScene(AiEnum.ModelSceneCode.VIDEO_GENERATE.name());
+        task.setCost(100L);
+        AiVideoProviderResultDTO failed = new AiVideoProviderResultDTO();
+        failed.setStatus(AiEnum.VideoDrawStatus.FAILED);
+        failed.setErrorCode("FAILED");
+        when(provider.query(100L)).thenReturn(failed);
+        AiTaskDTO success = batchTask(AiEnum.TaskStatus.SUCCESS, "task-2", "batch-1",
+                LocalDateTime.now().minusMinutes(1), 9L);
+        when(tasks.listByBatchNo(1001L, "batch-1")).thenReturn(List.of(task, success));
+
+        assertTrue(domain.advanceTask(task, config));
+
+        ArgumentCaptor<AiTaskFinishEvent> captor = ArgumentCaptor.forClass(AiTaskFinishEvent.class);
+        verify(eventApi).publishFinish(captor.capture());
+        AiTaskFinishEvent event = captor.getValue();
+        assertEquals("batch-1", event.getTaskNo());
+        assertEquals(1, event.getQuantity());
+        assertEquals(9L, event.getSpuId());
+    }
+
+    @Test
     void successImportsOnlyFirstResult() {
         AiTaskDTO task = new AiTaskDTO();
         task.setTaskNo("task-1");
@@ -775,9 +853,24 @@ class AiVideoDomainTest {
         return task;
     }
 
+    private static AiTaskDTO batchTask(AiEnum.TaskStatus status, String taskNo, String batchNo,
+                                       LocalDateTime finishTime, Long spuId) {
+        AiTaskDTO task = new AiTaskDTO();
+        task.setTaskNo(taskNo);
+        task.setBatchNo(batchNo);
+        task.setAccountId(1001L);
+        task.setBizType(AiEnum.TaskBizType.VIDEO);
+        task.setScene(AiEnum.ModelSceneCode.VIDEO_GENERATE.name());
+        task.setStatus(status);
+        task.setFinishTime(finishTime);
+        task.setRequestParams(JSONUtil.toJsonStr(generateReq(spuId)));
+        return task;
+    }
+
     private AiTaskDTO successTaskWithSpu() {
         AiTaskDTO task = taskWithOriginal();
         task.setAccountId(1001L);
+        task.setScene(AiEnum.ModelSceneCode.VIDEO_GENERATE.name());
         task.setRequestParams(JSONUtil.toJsonStr(generateReq(9L)));
         AiVideoResultDTO result = JSONUtil.toList(task.getResultDetail(), AiVideoResultDTO.class).get(0);
         result.setWatermarkPersistentId("persistent-1");

@@ -10,8 +10,8 @@ import java.time.LocalDateTime;
 /**
  * AI 任务完成事件
  *
- * <p>生图/生视频任务转入成功终态或标题生成成功后投递, 一次任务一条;
- * 供跑马灯动态按"已生成"口径落行, 任务失败/拦截/超时不投递</p>
+ * <p>生图与标题一次成功一条, 视频批次全部终态后一批一条; 供跑马灯动态按"已生成"口径落行,
+ * 任务失败/拦截/超时不投递</p>
  */
 @Data
 @NoArgsConstructor
@@ -19,7 +19,8 @@ import java.time.LocalDateTime;
 public class AiTaskFinishEvent implements Serializable {
 
     /**
-     * 本平台任务号(标题无任务号, 为调用级雪花号; 消费端幂等键成分)
+     * 本平台任务号
+     * @ext 生图/标题为任务号; 视频为批次号, 与 batchNo 同值
      */
     private String taskNo;
 
@@ -36,13 +37,13 @@ public class AiTaskFinishEvent implements Serializable {
 
     /**
      * 成功数量
-     * @ext 生图为实际转存张数, 视频为实际交付条数, 标题为 1(一次调用)
+     * @ext 生图为实际转存张数, 视频为批次成功条数, 标题为返回组数
      */
     private Integer quantity;
 
     /**
      * 关联商品 ID
-     * @ext 视频任务从请求快照解析, 生图/标题暂无绑定传 null
+     * @ext 生图从任务请求快照解析, 标题取请求选填值, 视频取批次商品
      */
     private Long spuId;
 
@@ -50,6 +51,18 @@ public class AiTaskFinishEvent implements Serializable {
      * 业务发生时间(任务成功时刻)
      */
     private LocalDateTime finishTime;
+
+    /**
+     * 批次号
+     * @ext 视频批次完成事件使用, 生图与标题为空
+     */
+    private String batchNo;
+
+    /**
+     * 视频时长(秒)
+     * @ext 视频批次完成事件使用, 其余场景为空
+     */
+    private Integer durationSeconds;
 
     /**
      * 标题生成场景代码

@@ -27,7 +27,7 @@ public class AiTaskDTO {
 
     /**
      * 批次号
-     * @ext 批量生成时由服务端分配, 同批次任务共享; 单任务入口为空
+     * @ext 服务端分配, 同批次任务共享; 单任务入口按批次 1 分配
      */
     private String batchNo;
 

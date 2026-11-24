@@ -36,4 +36,10 @@ public class AiProductGenerateReq {
      */
     @Size(max = 1000, message = "prompt 最多 1000 字")
     private String prompt;
+
+    /**
+     * 关联商品主键
+     * @ext 选填; 用于生成商品维度的动态展示
+     */
+    private Long spuId;
 }
