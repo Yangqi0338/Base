@@ -124,6 +124,11 @@ public class AiVideoDomain {
     private static final int AI_VIDEO_DURATION_MS = 15_000;
 
     /**
+     * AI 视频固定时长(秒)
+     */
+    private static final int AI_VIDEO_DURATION_SECONDS = AI_VIDEO_DURATION_MS / 1000;
+
+    /**
      * 输入摘要长度上限
      */
     private static final int SUMMARY_MAX_LENGTH = 200;
@@ -283,7 +288,7 @@ public class AiVideoDomain {
      * @param accountId 当前账号
      * @param req       生成参数
      * @param prepared  已校验参数与定价快照
-     * @param batchNo   批次号, 单任务入口为空
+     * @param batchNo   批量入口批次号, 单任务入口为空
      * @param config    运行参数
      * @return 创建结果
      */
@@ -294,6 +299,8 @@ public class AiVideoDomain {
         String resolution = prepared.resolution();
         Long cost = prepared.cost();
         Long modelCost = prepared.modelCost();
+        boolean batchRequest = batchNo != null;
+        String taskBatchNo = batchRequest ? batchNo : String.valueOf(SnowflakeGenerator.getSnowflakeId());
         AiVideoSubmitCommand command = new AiVideoSubmitCommand();
         command.setImageUrl(req.getImageUrl());
         command.setPrompt(req.getPrompt());
@@ -303,7 +310,7 @@ public class AiVideoDomain {
         command.setResolution(resolution);
         AiTaskDTO task = new AiTaskDTO();
         task.setTaskNo(String.valueOf(SnowflakeGenerator.getSnowflakeId()));
-        task.setBatchNo(batchNo);
+        task.setBatchNo(taskBatchNo);
         task.setBizType(AiEnum.TaskBizType.VIDEO);
         task.setAccountId(accountId);
         task.setModelId(req.getModelId());
@@ -326,7 +333,7 @@ public class AiVideoDomain {
         // 任务已落库即视为一次调用(后续失败/超期仍计入), 供 BI 统计
         eventApi.publish(new AiGenerateEvent(task.getBizType(), task.getTaskNo(), accountId, task.getModelId(),
                 task.getScene(), task.getQuantity(), LocalDateTime.now()));
-        if (batchNo != null) {
+        if (batchRequest) {
             return enqueueForSubmit(task);
         }
         if (taskRepository.existsQueuedVideo()) {
@@ -444,7 +451,9 @@ public class AiVideoDomain {
         }
         if (submitted.isRejected()) {
             task.setErrorMsg(submitted.getErrorCode());
-            settlement.failAndRefund(task);
+            if (settlement.failAndRefund(task)) {
+                publishBatchFinishIfComplete(task);
+            }
             recordAttempt(taskContext(task, submitted.getErrorCode()), attemptOf(task),
                     elapsedMs(task.getProviderSubmittedAt()), MESSAGE_SUBMIT_FAILED);
             return new SubmitOutcome(result(task, MESSAGE_SUBMIT_FAILED), false);
@@ -506,6 +515,7 @@ public class AiVideoDomain {
         task.setErrorMsg(MESSAGE_QUEUE_TIMEOUT);
         if (settlement.failAndRefund(task)) {
             recordFinal(task, AiEnum.TaskCallLogStatus.TIMEOUT, MESSAGE_QUEUE_TIMEOUT);
+            publishBatchFinishIfComplete(task);
         }
         return result(task, MESSAGE_QUEUE_TIMEOUT);
     }
@@ -556,6 +566,7 @@ public class AiVideoDomain {
                 boolean refunded = settlement.failAndRefund(task);
                 if (refunded) {
                     recordFinal(task, AiEnum.TaskCallLogStatus.FAILED, result.getErrorCode());
+                    publishBatchFinishIfComplete(task);
                 }
                 return refunded;
             }
@@ -623,11 +634,55 @@ public class AiVideoDomain {
         boolean saved = settlement.update(task, expected);
         if (saved) {
             importFirstResultBestEffort(task, stored);
-            // 成功终态落库后旁路投递跑马灯完成事件, 投递失败不回滚任务
-            eventApi.publishFinish(new AiTaskFinishEvent(task.getTaskNo(), task.getAccountId(), task.getScene(),
-                    stored.size(), spuIdOf(task), task.getFinishTime()));
+            // 成功终态落库后按批次投递跑马灯完成事件, 投递失败不回滚任务
+            publishBatchFinishIfComplete(task);
         }
         return saved;
+    }
+
+    /**
+     * 批次全部终态后投递一条完成事件
+     *
+     * <p>仅 SUCCESS/FAILED 视为批次结束; 成功条数为 0 不投递;
+     * 完成时间取批次内最大完成时间, 重复判定时事件内容保持一致</p>
+     *
+     * @param task 刚进入终态的任务
+     */
+    private void publishBatchFinishIfComplete(AiTaskDTO task) {
+        try {
+            String batchNo = task.getBatchNo();
+            if (StrUtil.isBlank(batchNo)) {
+                return;
+            }
+            List<AiTaskDTO> batchTasks = taskRepository.listByBatchNo(task.getAccountId(), batchNo);
+            int successCount = 0;
+            Long spuId = null;
+            LocalDateTime finishTime = null;
+            for (AiTaskDTO item : batchTasks) {
+                AiEnum.TaskStatus status = item.getStatus();
+                if (status != AiEnum.TaskStatus.SUCCESS && status != AiEnum.TaskStatus.FAILED) {
+                    return;
+                }
+                if (status == AiEnum.TaskStatus.SUCCESS) {
+                    successCount++;
+                    if (spuId == null) {
+                        spuId = spuIdOf(item);
+                    }
+                }
+                if (item.getFinishTime() != null
+                        && (finishTime == null || item.getFinishTime().isAfter(finishTime))) {
+                    finishTime = item.getFinishTime();
+                }
+            }
+            if (successCount <= 0) {
+                return;
+            }
+            eventApi.publishFinish(new AiTaskFinishEvent(batchNo, task.getAccountId(), task.getScene(),
+                    successCount, spuId, finishTime == null ? LocalDateTime.now() : finishTime, batchNo,
+                    AI_VIDEO_DURATION_SECONDS));
+        } catch (Exception e) {
+            log.warn("视频批次完成事件投递失败 batchNo={}, {}", task.getBatchNo(), e.getMessage());
+        }
     }
 
     /**

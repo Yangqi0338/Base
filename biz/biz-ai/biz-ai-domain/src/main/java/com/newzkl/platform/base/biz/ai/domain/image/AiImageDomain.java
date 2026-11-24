@@ -321,14 +321,17 @@ public class AiImageDomain {
                     designAlt(command.getUserPrompt()), quote.getRevenue(),
                     walletApi.computingBalance(accountId), MESSAGE_DESIGN_STORING);
         }
-        if (taskRepository.updateStored(taskNo, storedUrls) <= 0) {
-            log.warn("图片设计转存落库未命中 taskNo={}", taskNo);
-        }
+        boolean saved = taskRepository.updateStored(taskNo, storedUrls) > 0;
         String imageUrl = storedUrls.get(0);
         AiImageMeta meta = designImageMeta(taskNo, imageUrl);
-        // 同步设计成功即成功终态: 旁路投递跑马灯完成事件, 投递失败不回滚任务
-        eventApi.publishFinish(new AiTaskFinishEvent(taskNo, accountId, command.getScene().name(),
-                1, null, LocalDateTime.now()));
+        if (saved) {
+            // 同步设计成功即成功终态: 旁路投递跑马灯完成事件, 投递失败不回滚任务
+            eventApi.publishFinish(new AiTaskFinishEvent(taskNo, accountId, command.getScene().name(),
+                    1, command.getSpuId(), LocalDateTime.now(), null, null));
+        } else {
+            // 并发下已被其它轮次置成功, 视为完成但不重复发送完成事件
+            log.warn("图片设计转存落库未命中 taskNo={}", taskNo);
+        }
         return new AiImageDesignResult(taskNo, AiEnum.TaskStatus.SUCCESS, imageUrl,
                 meta == null ? null : meta.getWidth(), meta == null ? null : meta.getHeight(),
                 designAlt(command.getUserPrompt()), quote.getRevenue(),
@@ -808,14 +811,34 @@ public class AiImageDomain {
             return false;
         }
         if (taskRepository.updateStored(task.getTaskNo(), ossUrls) <= 0) {
-            // 并发下已被其它轮次置成功, 视为完成
+            // 并发下已被其它轮次置成功, 视为完成但不重复发送完成事件
             log.warn("生图转存落库未命中 taskNo={}", task.getTaskNo());
+            return true;
         }
         log.info("生图转存完成 taskNo={} count={}", task.getTaskNo(), ossUrls.size());
         // 转存完成即成功终态: 旁路投递跑马灯完成事件, 投递失败不回滚任务
         eventApi.publishFinish(new AiTaskFinishEvent(task.getTaskNo(), task.getAccountId(), task.getScene(),
-                ossUrls.size(), null, LocalDateTime.now()));
+                ossUrls.size(), spuIdOf(task), LocalDateTime.now(), null, null));
         return true;
+    }
+
+    /**
+     * 从任务请求快照解析关联商品
+     *
+     * @param task 生图任务
+     * @return 商品主键, 未携带或解析失败返回 null
+     */
+    private static Long spuIdOf(AiTaskDTO task) {
+        if (StrUtil.isBlank(task.getRequestParams())) {
+            return null;
+        }
+        try {
+            AiImageDrawCommand command = JSONUtil.toBean(task.getRequestParams(), AiImageDrawCommand.class);
+            return command == null ? null : command.getSpuId();
+        } catch (Exception e) {
+            log.warn("生图任务请求快照解析失败 taskNo={}, {}", task.getTaskNo(), e.getMessage());
+            return null;
+        }
     }
 
     /**

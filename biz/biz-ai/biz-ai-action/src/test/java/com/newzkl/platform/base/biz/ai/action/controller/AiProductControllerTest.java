@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -89,5 +91,40 @@ class AiProductControllerTest {
                         .content("{\"imageUrls\":[\"https://oss/a.jpg\"],\"mainTitle\":\""
                                 + "纯".repeat(201) + "\"}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void generateTitlePassesSpuIdAndReturnsTitles() throws Exception {
+        when(aiProductDomain.generateTitles(isNull(), eq(4234L),
+                eq(List.of("https://oss/a.jpg")), eq("夏季清凉")))
+                .thenReturn(List.of("标题一", "标题二", "标题三"));
+
+        mockMvc.perform(post("/ai/product/title")
+                        .contentType("application/json")
+                        .content("""
+                                {"imageUrls":["https://oss/a.jpg"],"prompt":"夏季清凉","spuId":4234}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.titles[0]").value("标题一"))
+                .andExpect(jsonPath("$.data.titles[2]").value("标题三"));
+        verify(aiProductDomain).generateTitles(isNull(), eq(4234L),
+                eq(List.of("https://oss/a.jpg")), eq("夏季清凉"));
+    }
+
+    @Test
+    void generateTitleWithoutSpuIdPassesNull() throws Exception {
+        when(aiProductDomain.generateTitles(isNull(), isNull(),
+                eq(List.of("https://oss/a.jpg")), isNull()))
+                .thenReturn(List.of("标题一", "标题二", "标题三"));
+
+        mockMvc.perform(post("/ai/product/title")
+                        .contentType("application/json")
+                        .content("""
+                                {"imageUrls":["https://oss/a.jpg"]}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.titles[0]").value("标题一"));
+        verify(aiProductDomain).generateTitles(isNull(), isNull(),
+                eq(List.of("https://oss/a.jpg")), isNull());
     }
 }
