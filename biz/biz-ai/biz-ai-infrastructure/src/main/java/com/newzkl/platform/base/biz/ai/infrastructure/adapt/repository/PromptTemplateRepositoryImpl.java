@@ -34,8 +34,6 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class PromptTemplateRepositoryImpl extends RepositorySupport implements PromptTemplateRepository {
 
-    private static final int ENABLED_STATUS = 1;
-
     private final PromptTemplateDAO dao;
     private final PromptTemplateSceneDAO sceneDAO;
 
@@ -102,7 +100,7 @@ public class PromptTemplateRepositoryImpl extends RepositorySupport implements P
         wrapper.notEmptyEq(PromptTemplateDO::getCategory, category)
                 .eq(PromptTemplateDO::getType, type)
                 .in(PromptTemplateDO::getId, ids)
-                .eq(PromptTemplateDO::getStatus, ENABLED_STATUS)
+                .eq(PromptTemplateDO::getStatus, CommonEnum.YesOrNo.YES)
                 .orderByAsc(PromptTemplateDO::getSort, PromptTemplateDO::getId);
         return dao.selectList(wrapper).stream().map(PromptTemplateRepositoryImpl::toDTO).toList();
     }

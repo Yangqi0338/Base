@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.ai.model.template;
 
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -55,7 +56,7 @@ public class PromptTemplateRes {
     /**
      * 启用状态
      */
-    private Integer status;
+    private CommonEnum.YesOrNo status;
     /**
      * 排序值
      */

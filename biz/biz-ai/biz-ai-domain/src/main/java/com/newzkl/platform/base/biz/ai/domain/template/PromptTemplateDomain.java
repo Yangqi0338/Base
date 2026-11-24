@@ -60,7 +60,7 @@ public class PromptTemplateDomain {
                 .content(req.getContent())
                 .imageUrls(req.getImageUrls() == null ? List.of() : req.getImageUrls())
                 .videos(req.getVideos() == null ? List.of() : req.getVideos())
-                .status(req.getId() == null ? 0 : null)
+                .status(req.getId() == null ? CommonEnum.YesOrNo.NO : null)
                 .sort(req.getSort() == null ? 0 : req.getSort())
                 .remark(req.getRemark())
                 .version(1)

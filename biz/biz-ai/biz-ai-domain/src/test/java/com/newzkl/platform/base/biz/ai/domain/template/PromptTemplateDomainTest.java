@@ -53,7 +53,7 @@ class PromptTemplateDomainTest {
                 saved.getImageUrls());
         assertEquals("https://cdn.example.com/a.mp4", saved.getVideos().getFirst().getUrl());
         assertEquals("https://cdn.example.com/a.jpg", saved.getVideos().getFirst().getCoverUrl());
-        assertEquals(0, saved.getStatus());
+        assertEquals(CommonEnum.YesOrNo.NO, saved.getStatus());
         verify(repository).deleteScenesByTemplateId(42L);
         verify(repository).insertScene(42L, "SCENE");
         verify(repository).insertScene(42L, "MAIN_IMAGE_SET");
@@ -118,6 +118,7 @@ class PromptTemplateDomainTest {
                 .content("家居")
                 .imageUrls(List.of("https://cdn.example.com/a.png"))
                 .videos(List.of(video("https://cdn.example.com/a.mp4", null)))
+                .status(CommonEnum.YesOrNo.YES)
                 .build();
         PromptTemplateDTO outdoor = PromptTemplateDTO.builder()
                 .id(2L)
@@ -140,6 +141,7 @@ class PromptTemplateDomainTest {
         assertEquals(List.of("https://cdn.example.com/a.png"), result.getFirst().getImageUrls());
         assertEquals("https://cdn.example.com/a.mp4", result.getFirst().getVideos().getFirst().getUrl());
         assertNull(result.getFirst().getVideos().getFirst().getCoverUrl());
+        assertEquals(CommonEnum.YesOrNo.YES, result.getFirst().getStatus());
         assertEquals(AiEnum.PromptCategory.STORY_DRAMA, result.get(1).getCategory());
         assertTrue(result.get(1).getImageUrls().isEmpty());
         assertTrue(result.get(1).getVideos().isEmpty());
@@ -199,6 +201,7 @@ class PromptTemplateDomainTest {
                 .content("生成白底商品图")
                 .imageUrls(List.of("https://cdn.example.com/a.png"))
                 .videos(List.of(video("https://cdn.example.com/a.mp4", "https://cdn.example.com/a.jpg")))
+                .status(CommonEnum.YesOrNo.YES)
                 .build();
         Page<PromptTemplateDTO> stored = new Page<>(1, 10);
         stored.setRecords(List.of(dto));
@@ -217,6 +220,7 @@ class PromptTemplateDomainTest {
         assertEquals(List.of("https://cdn.example.com/a.png"), result.getRecords().getFirst().getImageUrls());
         assertEquals("https://cdn.example.com/a.jpg",
                 result.getRecords().getFirst().getVideos().getFirst().getCoverUrl());
+        assertEquals(CommonEnum.YesOrNo.YES, result.getRecords().getFirst().getStatus());
     }
 
     @Test
