@@ -149,15 +149,6 @@
         ${query.sortSQL}
     </select>
 
-    <select id="marketGoodsCategories" resultType="java.lang.Long">
-        select distinct category.target_id
-        from market_relation category
-        inner join market_relation supplier on supplier.market_id = category.market_id
-            and supplier.relation_type = 3 and supplier.target_id = #{supplierId}
-        where category.relation_type = #{categoryType}
-        order by category.target_id
-    </select>
-
     <select id="marketGoodsCategories"
             resultType="com.newzkl.platform.base.biz.market.model.vo.relation.MarketGoodsCategoryRes">
         select c.id, c.`name`, c.pid, c.img
