@@ -91,14 +91,12 @@ public class PromptTemplateRepositoryImpl extends RepositorySupport implements P
     }
 
     @Override
-    public List<PromptTemplateDTO> findByTypeAndIds(String type, Collection<Long> ids,
-                                                    AiEnum.PromptCategory category) {
+    public List<PromptTemplateDTO> findEnabledByIds(Collection<Long> ids, AiEnum.PromptCategory category) {
         if (ids.isEmpty()) {
             return List.of();
         }
         BaseLambdaQueryWrapper<PromptTemplateDO> wrapper = new BaseLambdaQueryWrapper<>(PromptTemplateDO.class);
         wrapper.notEmptyEq(PromptTemplateDO::getCategory, category)
-                .eq(PromptTemplateDO::getType, type)
                 .in(PromptTemplateDO::getId, ids)
                 .eq(PromptTemplateDO::getStatus, CommonEnum.YesOrNo.YES)
                 .orderByAsc(PromptTemplateDO::getSort, PromptTemplateDO::getId);

@@ -21,8 +21,7 @@ public class PromptTemplateDTO {
 
     private Long id;
     private String templateCode;
-    private String type;
-    private List<String> sceneCodes;
+    private List<AiEnum.ModelSceneCode> sceneCodes;
     private AiEnum.PromptCategory category;
     private String name;
     private String subtitle;

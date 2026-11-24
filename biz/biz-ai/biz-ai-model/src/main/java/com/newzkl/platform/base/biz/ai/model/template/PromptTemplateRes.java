@@ -22,13 +22,9 @@ public class PromptTemplateRes {
      */
     private String templateCode;
     /**
-     * 模板类型
+     * 关联的 AI 使用场景代码集合
      */
-    private String type;
-    /**
-     * 单个使用场景代码
-     */
-    private List<String> sceneCodes;
+    private List<AiEnum.ModelSceneCode> sceneCodes;
     /**
      * 提示词分类
      */

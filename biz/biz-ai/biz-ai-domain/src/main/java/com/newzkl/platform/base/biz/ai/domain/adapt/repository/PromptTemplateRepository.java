@@ -72,16 +72,15 @@ public interface PromptTemplateRepository {
     List<Long> findTemplateIdsBySceneCode(String sceneCode);
 
     /**
-     * 查指定类型、主键集合内启用的模板
+     * 查主键集合内启用的模板
      *
      * <p>按排序值与主键升序返回</p>
      *
-     * @param type     模板类型
      * @param ids      模板主键集合
      * @param category 提示词分类, 为空时不筛选
      * @return 启用模板, 无命中返回空集合
      */
-    List<PromptTemplateDTO> findByTypeAndIds(String type, Collection<Long> ids, AiEnum.PromptCategory category);
+    List<PromptTemplateDTO> findEnabledByIds(Collection<Long> ids, AiEnum.PromptCategory category);
 
     /**
      * 批量查模板的场景编码

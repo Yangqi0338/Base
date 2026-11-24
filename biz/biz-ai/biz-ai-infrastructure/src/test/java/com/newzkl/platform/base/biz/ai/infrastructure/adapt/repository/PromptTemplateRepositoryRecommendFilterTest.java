@@ -45,7 +45,7 @@ class PromptTemplateRepositoryRecommendFilterTest {
     void filtersByCategoryWhenProvided() {
         PromptTemplateDAO dao = dao();
 
-        repository(dao).findByTypeAndIds("VIDEO_PROMPT", List.of(1L), AiEnum.PromptCategory.STORY_DRAMA);
+        repository(dao).findEnabledByIds(List.of(1L), AiEnum.PromptCategory.STORY_DRAMA);
 
         assertTrue(capturedSql(dao).contains("category ="), "应按提示词分类筛选, 实际: " + capturedSql(dao));
     }
@@ -54,7 +54,7 @@ class PromptTemplateRepositoryRecommendFilterTest {
     void ignoresCategoryWhenMissing() {
         PromptTemplateDAO dao = dao();
 
-        repository(dao).findByTypeAndIds("VIDEO_PROMPT", List.of(1L), null);
+        repository(dao).findEnabledByIds(List.of(1L), null);
 
         assertFalse(capturedSql(dao).contains("category"), "未传分类不应追加条件, 实际: " + capturedSql(dao));
     }

@@ -1,8 +1,6 @@
 package com.newzkl.platform.base.biz.ai.domain.template;
 
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
-import cn.hutool.core.util.StrUtil;
-import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -32,9 +30,6 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class PromptTemplateDomain {
 
-    private static final String IMAGE_PROMPT = "IMAGE_PROMPT";
-    private static final String VIDEO_PROMPT = "VIDEO_PROMPT";
-
     private final PromptTemplateRepository repository;
 
     /**
@@ -45,14 +40,13 @@ public class PromptTemplateDomain {
      */
     @Transactional(rollbackFor = Exception.class)
     public Long save(PromptTemplateCreateReq req) {
-        validate(req.getType(), req.getSceneCodes());
+        validate(req.getSceneCodes());
         ThrowsException.isTrue(req.getSceneCodes().stream().distinct().count() != req.getSceneCodes().size(),
                 BaseErrorCode.PARAM.getCode(), "AI 使用场景不可重复");
-        List<String> sceneCodes = req.getSceneCodes().stream().distinct().toList();
+        List<AiEnum.ModelSceneCode> sceneCodes = req.getSceneCodes().stream().distinct().toList();
         PromptTemplateDTO template = PromptTemplateDTO.builder()
                 .id(req.getId())
                 .templateCode(req.getTemplateCode())
-                .type(req.getType())
                 .sceneCodes(sceneCodes)
                 .category(req.getCategory())
                 .name(req.getName())
@@ -82,8 +76,8 @@ public class PromptTemplateDomain {
      * @return 模板分页
      */
     public Page<PromptTemplateRes> page(PromptTemplateQuery query) {
-        if (StrUtil.isNotBlank(query.getSceneCode())) {
-            query.setIdList(repository.findTemplateIdsBySceneCode(query.getSceneCode()));
+        if (query.getSceneCode() != null) {
+            query.setIdList(repository.findTemplateIdsBySceneCode(query.getSceneCode().name()));
         }
         Page<PromptTemplateDTO> dtoPage = repository.page(query);
         fillSceneCodes(dtoPage.getRecords());
@@ -99,13 +93,12 @@ public class PromptTemplateDomain {
      * @return 推荐模板
      */
     public List<PromptTemplateRes> recommend(PromptTemplateRecommendQuery query) {
-        validate(query.getType(), List.of(query.getSceneCode()));
-        List<Long> templateIds = repository.findTemplateIdsBySceneCode(query.getSceneCode());
+        validate(List.of(query.getSceneCode()));
+        List<Long> templateIds = repository.findTemplateIdsBySceneCode(query.getSceneCode().name());
         if (templateIds.isEmpty()) {
             return List.of();
         }
-        List<PromptTemplateDTO> templates = repository.findByTypeAndIds(
-                query.getType(), templateIds, query.getCategory());
+        List<PromptTemplateDTO> templates = repository.findEnabledByIds(templateIds, query.getCategory());
         fillSceneCodes(templates);
         return templates.stream().map(PromptTemplateDomain::toRes).toList();
     }
@@ -159,9 +152,9 @@ public class PromptTemplateDomain {
      * @param templateId 模板主键
      * @param sceneCodes 场景编码
      */
-    private void replaceScenes(Long templateId, List<String> sceneCodes) {
+    private void replaceScenes(Long templateId, List<AiEnum.ModelSceneCode> sceneCodes) {
         repository.deleteScenesByTemplateId(templateId);
-        sceneCodes.forEach(sceneCode -> repository.insertScene(templateId, sceneCode));
+        sceneCodes.forEach(sceneCode -> repository.insertScene(templateId, sceneCode.name()));
     }
 
     /**
@@ -174,7 +167,10 @@ public class PromptTemplateDomain {
                 .filter(Objects::nonNull).distinct().toList();
         Map<Long, List<String>> sceneCodes = templateIds.isEmpty()
                 ? Map.of() : repository.findSceneCodesByTemplateIds(templateIds);
-        templates.forEach(template -> template.setSceneCodes(sceneCodes.getOrDefault(template.getId(), List.of())));
+        templates.forEach(template -> template.setSceneCodes(
+                sceneCodes.getOrDefault(template.getId(), List.of()).stream()
+                        .map(AiEnum.ModelSceneCode::valueOf)
+                        .toList()));
     }
 
     /**
@@ -203,21 +199,7 @@ public class PromptTemplateDomain {
         }
     }
 
-    private void validate(String type, List<String> sceneCodes) {
-        AiEnum.ModelType expectedType = switch (type) {
-            case IMAGE_PROMPT -> AiEnum.ModelType.IMAGE;
-            case VIDEO_PROMPT -> AiEnum.ModelType.VIDEO;
-            default -> throw new BusinessException(BaseErrorCode.PARAM.getCode(), "不支持的提示词模板类型");
-        };
+    private void validate(List<AiEnum.ModelSceneCode> sceneCodes) {
         ThrowsException.isTrue(sceneCodes == null || sceneCodes.isEmpty(), BaseErrorCode.PARAM.getCode(), "至少关联一个 AI 使用场景");
-        for (String sceneCode : sceneCodes) {
-            AiEnum.ModelSceneCode code;
-            try {
-                code = AiEnum.ModelSceneCode.valueOf(sceneCode);
-            } catch (IllegalArgumentException e) {
-                throw new BusinessException(BaseErrorCode.PARAM.getCode(), "不支持的 AI 使用场景");
-            }
-            ThrowsException.isTrue(code.getModelType() != expectedType, BaseErrorCode.PARAM.getCode(), "提示词类型与 AI 使用场景不匹配");
-        }
     }
 }

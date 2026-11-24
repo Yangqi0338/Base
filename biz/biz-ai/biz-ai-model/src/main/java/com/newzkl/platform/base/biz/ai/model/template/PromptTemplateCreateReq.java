@@ -33,17 +33,10 @@ public class PromptTemplateCreateReq {
     private String templateCode;
 
     /**
-     * 模板类型
-     */
-    @NotBlank
-    @Size(max = 64)
-    private String type;
-
-    /**
      * 关联的 AI 使用场景代码集合
      */
     @NotEmpty
-    private List<@NotBlank @Size(max = 64) String> sceneCodes;
+    private List<AiEnum.ModelSceneCode> sceneCodes;
 
     /**
      * 提示词分类
