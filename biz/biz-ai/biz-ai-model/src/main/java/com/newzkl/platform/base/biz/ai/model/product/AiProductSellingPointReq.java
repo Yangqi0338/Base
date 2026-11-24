@@ -32,9 +32,8 @@ public class AiProductSellingPointReq {
 
     /**
      * 商品主标题
-     * @ext 必填, 作为卖点提炼的主体与品类线索
+     * @ext 选填, 作为卖点提炼的参考线索
      */
-    @NotBlank(message = "mainTitle 不能为空")
     @Size(max = 200, message = "mainTitle 最多 200 字")
     private String mainTitle;
 }

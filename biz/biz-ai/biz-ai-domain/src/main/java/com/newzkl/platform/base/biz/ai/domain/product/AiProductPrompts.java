@@ -190,14 +190,15 @@ final class AiProductPrompts {
      * 组装卖点生成的用户消息内容
      *
      * @param imageCount 本次提供的图片数量
-     * @param mainTitle  商品主标题
+     * @param mainTitle  商品主标题（可为空）
      * @return 用户消息内容
      */
     static String buildSellingPointUserPrompt(int imageCount, String mainTitle) {
+        String title = mainTitle == null || mainTitle.isBlank() ? "未提供" : mainTitle;
         return """
                 商品主标题：%s
 
                 请根据本次提供的 %d 张商品图片与主标题提炼卖点标签。无法确认时返回空数组，不要臆造。
-                """.formatted(mainTitle, imageCount);
+                """.formatted(title, imageCount);
     }
 }

@@ -132,7 +132,7 @@ public class AiProductDomain {
      * <p>只返回建议供前端选择，不落库；模型无法提炼有效卖点时返回空列表，属正常结果而非失败
      *
      * @param imageUrls 商品图片链接（非空）
-     * @param mainTitle 商品主标题
+     * @param mainTitle 商品主标题（可为空）
      * @return 卖点短标签，最多 5 条
      */
     public List<String> generateSellingPoints(List<String> imageUrls, String mainTitle) {

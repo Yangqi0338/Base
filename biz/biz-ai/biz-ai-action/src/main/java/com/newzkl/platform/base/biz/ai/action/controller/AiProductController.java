@@ -71,9 +71,9 @@ public class AiProductController {
     /**
      * 生成商品卖点
      *
-     * <p>根据商品图与主标题返回最多 5 条短卖点，无法提炼时返回空数组，只作为建议不落库</p>
+     * <p>根据商品图与主标题（选填）返回最多 5 条短卖点，无法提炼时返回空数组，只作为建议不落库</p>
      *
-     * @param req 商品图片链接与主标题
+     * @param req 商品图片链接与主标题（选填）
      * @return 卖点短标签
      */
     @PostMapping("/selling-points")

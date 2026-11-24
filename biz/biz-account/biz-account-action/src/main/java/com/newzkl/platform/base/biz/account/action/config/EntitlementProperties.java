@@ -26,8 +26,8 @@ public class EntitlementProperties {
     /**
      * 扩展白名单 URL, 支持列表或逗号分隔
      *
-     * <p>默认放行供应商未开通权益时的必需能力: 入驻审核、自助资料、权益与可售套餐查询、
-     * 营销金余额查询、套餐购买/续费、兑换码核销、自身财务记录</p>
+     * <p>默认放行供应商未开通权益时的必需能力: 入驻审核、自助资料、行业与地区基础数据、
+     * 图片上传凭证、客服信息、权益与可售套餐查询、个人权限树、营销金余额查询、套餐购买/续费、兑换码核销、自身财务记录</p>
      */
     public static List<String> freeUrls = new ArrayList<>(List.of(
             "/auth/**",
@@ -37,7 +37,12 @@ public class EntitlementProperties {
             "/user/supplier/base",
             "/user/supplier/supplier",
             "/user/supplier/addIndustry",
+            "/goods/catalog/industry/pageIndustry",
+            "/admin/common/getRegion",
+            "/admin/common/pictureUpToken",
+            "/admin/config/customerServiceGet",
             "/account/entitlement/current",
+            "/permission/mine",
             "/market/virtualPackage/salePage",
             "/market/virtualPackage/saleDetail",
             "/market/redeemCode/redeem",
