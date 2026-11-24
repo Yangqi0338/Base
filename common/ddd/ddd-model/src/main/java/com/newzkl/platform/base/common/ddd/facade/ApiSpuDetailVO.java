@@ -24,4 +24,8 @@ public class ApiSpuDetailVO implements Serializable {
      */
     @NotNull
     private List<ApiSkuVO> skuList;
+    /**
+     * 是否已被选择（该商品是否已存在于本地商品库）
+     */
+    private Boolean choose;
 }

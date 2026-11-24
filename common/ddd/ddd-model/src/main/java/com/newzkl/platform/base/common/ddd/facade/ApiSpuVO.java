@@ -122,6 +122,11 @@ public class ApiSpuVO implements Serializable {
     private SpuEnum.ChannelType channelType;
 
     /**
+     * 外部供应链商品ID
+     */
+    private String outSpuId;
+
+    /**
      * 销售属性: 如: 颜色,尺码
      */
     @NotNull
