@@ -2,8 +2,8 @@ package com.newzkl.platform.base.biz.market.domain.cci.service.impl;
 
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.market.domain.adapt.api.DictApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.GoodsApi;
-import com.newzkl.platform.base.biz.market.domain.adapt.repository.cci.CciActivityAwardRepository;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.cci.CciActivityGoodsRepository;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.cci.CciActivityRepository;
 import com.newzkl.platform.base.biz.market.domain.cci.service.CciActivityDomain;
@@ -20,6 +20,8 @@ import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.redis.RedisEnum;
 import com.newzkl.platform.base.common.core.redis.utils.RedisUtil;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
+import com.newzkl.platform.base.common.ddd.facade.CciAwardLevelVO;
+import com.newzkl.platform.base.common.ddd.model.enums.sys.DictEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.market.CciActivityEnum;
 import lombok.RequiredArgsConstructor;
@@ -47,16 +49,15 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class CciActivityDomainImpl implements CciActivityDomain {
-
     /**
      * 活动详情缓存 TTL (秒)
      */
     private static final long DETAIL_CACHE_TTL_SECONDS = 1800L;
 
     private final CciActivityRepository cciActivityRepository;
-    private final CciActivityAwardRepository cciActivityAwardRepository;
     private final CciActivityGoodsRepository cciActivityGoodsRepository;
     private final GoodsApi goodsApi;
+    private final DictApi dictApi;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -66,7 +67,6 @@ public class CciActivityDomainImpl implements CciActivityDomain {
         activity.setState(CciActivityEnum.State.NOT_START);
         Long activityId = cciActivityRepository.create(activity);
 
-        saveAwards(activityId, req.getAwards());
         saveGoods(activityId, req.getGoods());
         // 新活动无缓存, 统一写后删无害
         evictCache(activityId);
@@ -85,8 +85,6 @@ public class CciActivityDomainImpl implements CciActivityDomain {
         CciActivityDTO activity = buildActivity(req);
         activity.setId(req.getId());
         cciActivityRepository.update(activity);
-        cciActivityAwardRepository.deleteByActivityId(req.getId());
-        saveAwards(req.getId(), req.getAwards());
         cciActivityGoodsRepository.deleteByActivityId(req.getId());
         saveGoods(req.getId(), req.getGoods());
         evictCache(req.getId());
@@ -265,7 +263,7 @@ public class CciActivityDomainImpl implements CciActivityDomain {
     private void validateAwardGenerations(List<CciActivitySaveReq.AwardItem> awards) {
         List<Integer> generations = awards.stream()
                 .map(CciActivitySaveReq.AwardItem::getGeneration)
-                .collect(Collectors.toList());
+                .toList();
         boolean valid = generations.stream().allMatch(g -> g != null && g >= 0 && g <= 4)
                 && generations.stream().distinct().count() == generations.size();
         ThrowsException.isTrue(!valid, BaseErrorCode.PARAM, "奖励配置代际必须为 0-4 且不重复");
@@ -285,30 +283,86 @@ public class CciActivityDomainImpl implements CciActivityDomain {
         activity.setEndTime(req.getEndTime());
         activity.setSettleNode(req.getSettleNode());
         activity.setRefundFlags(req.getRefundFlags());
-        activity.setLevelNames(req.getLevelNames());
-        activity.setAwardNames(req.getAwardNames());
+        List<CciAwardLevelVO.LevelItem> levels = loadAwardLevels();
+        activity.setLevelNames(levels.stream().map(CciAwardLevelVO.LevelItem::getRoleName).collect(Collectors.toList()));
+        activity.setAwardNames(levels.stream().map(CciAwardLevelVO.LevelItem::getAwardName).collect(Collectors.toList()));
+        activity.setAwards(buildAwards(req.getAwards(), levels));
         return activity;
     }
 
     /**
-     * 落奖励配置行
+     * 入参奖励项转持久化列表
      *
-     * @param activityId 活动ID
+     * <p>等级名称/奖项名称按代际取字典固化值, 不读入参 (入参已不含名称字段)</p>
+     *
      * @param awards 奖励配置项
+     * @param levels 字典等级配置 (代际→名称映射来源)
+     * @return 奖励配置列表, 随活动主档 JSON 列整体落库
      */
-    private void saveAwards(Long activityId, List<CciActivitySaveReq.AwardItem> awards) {
+    private List<CciActivityAwardDTO> buildAwards(List<CciActivitySaveReq.AwardItem> awards,
+                                                  List<CciAwardLevelVO.LevelItem> levels) {
+        Map<Integer, CciAwardLevelVO.LevelItem> levelMap = levels.stream()
+                .collect(Collectors.toMap(CciAwardLevelVO.LevelItem::getGeneration, Function.identity()));
         List<CciActivityAwardDTO> awardList = new ArrayList<>();
         for (CciActivitySaveReq.AwardItem item : awards) {
+            CciAwardLevelVO.LevelItem level = levelMap.get(item.getGeneration());
             CciActivityAwardDTO award = new CciActivityAwardDTO();
-            award.setActivityId(activityId);
             award.setGeneration(item.getGeneration());
-            award.setRoleName(item.getRoleName());
-            award.setAwardName(item.getAwardName());
+            award.setRoleName(level == null ? null : level.getRoleName());
+            award.setAwardName(level == null ? null : level.getAwardName());
             award.setCommissionRate(item.getCommissionRate());
             award.setCciAmount(item.getCciAmount());
             awardList.add(award);
         }
-        cciActivityAwardRepository.batchCreate(awardList);
+        return awardList;
+    }
+
+    /**
+     * 读字典 CCI 分销奖项等级配置
+     *
+     * <p>字典码 {@link DictEnum.Key#CCI_AWARD_LEVEL} (1015); 字典未配置/解析失败时代际 0-4
+     * 走内置默认值 (与 dict 预置 SQL 口径一致), 保证活动保存不因字典缺失失败</p>
+     *
+     * @return 5 项等级配置 (代际 0-4)
+     */
+    private List<CciAwardLevelVO.LevelItem> loadAwardLevels() {
+        List<CciAwardLevelVO.LevelItem> levels = null;
+        try {
+            String value = dictApi.get(DictEnum.Key.CCI_AWARD_LEVEL.getCode());
+            if (value != null && !value.isEmpty()) {
+                levels = JSONUtil.toBean(value, CciAwardLevelVO.class).getLevels();
+            }
+        } catch (Exception e) {
+            log.warn("[market][cci] 字典 CCI 分销奖项等级配置解析失败, 使用内置默认值", e);
+        }
+        if (levels == null || levels.isEmpty()) {
+            return defaultAwardLevels();
+        }
+        return levels;
+    }
+
+    /**
+     * 内置默认奖项等级配置 (代际 0-4)
+     *
+     * @return 与 dict 预置 SQL 一致的 5 项默认值
+     */
+    private static List<CciAwardLevelVO.LevelItem> defaultAwardLevels() {
+        String[][] defaults = {
+                {"0", "报单者", "自返奖励"},
+                {"1", "一代", "直推奖"},
+                {"2", "二代", "团队奖"},
+                {"3", "三代", "团队奖"},
+                {"4", "四代", "团队奖"},
+        };
+        List<CciAwardLevelVO.LevelItem> items = new ArrayList<>();
+        for (String[] d : defaults) {
+            CciAwardLevelVO.LevelItem item = new CciAwardLevelVO.LevelItem();
+            item.setGeneration(Integer.valueOf(d[0]));
+            item.setRoleName(d[1]);
+            item.setAwardName(d[2]);
+            items.add(item);
+        }
+        return items;
     }
 
     /**
@@ -402,7 +456,7 @@ public class CciActivityDomainImpl implements CciActivityDomain {
         }
         CciActivityAggregateDTO aggregate = new CciActivityAggregateDTO();
         aggregate.setActivity(activity);
-        aggregate.setAwards(cciActivityAwardRepository.listByActivityId(id));
+        aggregate.setAwards(activity.getAwards() == null ? List.of() : activity.getAwards());
         return aggregate;
     }
 

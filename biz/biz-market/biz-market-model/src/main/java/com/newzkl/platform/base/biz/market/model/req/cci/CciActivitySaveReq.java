@@ -18,7 +18,8 @@ import java.util.List;
 /**
  * CCI 分销活动保存入参 (新建/编辑共用)
  *
- * <p>编辑时 id 必带; 奖励配置与选品商品整体替换; 等级/奖项名称为活动级覆盖值</p>
+ * <p>编辑时 id 必带; 奖励配置与选品商品整体替换; 等级/奖项名称由服务端取字典
+ * {@code DictEnum.Key#CCI_AWARD_LEVEL} (字典码 1015) 固化, 不由前端传入</p>
  *
  * @author noah
  */
@@ -72,22 +73,6 @@ public class CciActivitySaveReq implements Serializable {
     private CciRefundFlags refundFlags;
 
     /**
-     * 等级名称列表
-     * @ext 5 项 (代际 0-4), 活动级覆盖字典默认值
-     */
-    @NotEmpty(message = "等级名称不能为空")
-    @Size(min = 5, max = 5, message = "等级名称必须为5项")
-    private List<String> levelNames;
-
-    /**
-     * 奖项名称列表
-     * @ext 5 项 (代际 0-4), 活动级覆盖字典默认值
-     */
-    @NotEmpty(message = "奖项名称不能为空")
-    @Size(min = 5, max = 5, message = "奖项名称必须为5项")
-    private List<String> awardNames;
-
-    /**
      * 奖励配置列表
      * @ext 固定 5 行 (代际 0-4), 一行一代际
      */
@@ -117,18 +102,6 @@ public class CciActivitySaveReq implements Serializable {
          */
         @NotNull(message = "代际不能为空")
         private Integer generation;
-
-        /**
-         * 等级名称
-         */
-        @NotBlank(message = "等级名称不能为空")
-        private String roleName;
-
-        /**
-         * 奖项名称
-         */
-        @NotBlank(message = "奖项名称不能为空")
-        private String awardName;
 
         /**
          * 佣金比例 (%)

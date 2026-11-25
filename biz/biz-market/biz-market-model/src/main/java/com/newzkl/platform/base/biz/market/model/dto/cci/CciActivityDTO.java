@@ -67,6 +67,12 @@ public class CciActivityDTO extends BaseDTO {
     private List<String> awardNames;
 
     /**
+     * 奖励配置列表
+     * @ext JSON 列持久化于主表 awards, 一代际一项
+     */
+    private List<CciActivityAwardDTO> awards;
+
+    /**
      * 活动状态
      */
     private CciActivityEnum.State state;

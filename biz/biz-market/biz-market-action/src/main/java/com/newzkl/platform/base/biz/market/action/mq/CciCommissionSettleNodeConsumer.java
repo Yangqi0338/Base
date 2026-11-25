@@ -17,8 +17,8 @@ import java.util.Map;
  * CCI 分佣发放消费者 (结算完成节点)
  *
  * <p>消费结算完成事件 {@code ORDER_SETTLE_DONE}: 事件为供应商月度聚合维度, 先按结算单主键
- * 反查归属订单, 再逐单以 SETTLED 节点触发分佣; 领域侧比对订单快照结算节点后发放,
- * 非 SETTLED 快照的订单静默跳过, 抛出异常交框架重试</p>
+ * 反查归属订单, 再逐单以 SETTLED 节点触发分佣入账 (记录已由支付完成事件预建);
+ * 领域侧比对订单快照结算节点后入账, 非 SETTLED 快照的订单静默跳过, 抛出异常交框架重试</p>
  */
 @Slf4j
 @MQConsumer(consumerGroup = MQ.Tag.CCI_COMMISSION_SETTLE_MESSAGE, tag = MQ.Tag.ORDER_SETTLE_DONE)

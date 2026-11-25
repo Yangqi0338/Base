@@ -42,24 +42,15 @@ public interface CciCommissionDomain {
     int markEntered(List<Long> ids);
 
     /**
-     * 分佣发放 (结算节点匹配后的发放入口, 由 {@link #grantCommissionsForNode} 调度)
-     *
-     * <p>按订单取分佣基础信息, activityId 为空 (普通单) ACK 跳过; 追代读报单人 pidList
-     * 链尾 4 段 (generation 1-4), 0 = 报单人本人; 奖励配置读活动缓存聚合。
-     * 幂等三层: 记录已存在跳过重建、入账按记录编号 bizNo 幂等、总额回填幂等覆盖;
-     * 入账失败该条留 WAIT_ENTRY, 下次消费补偿续发</p>
+     * 分佣发放 (支付成功事件入口, 支付即挂账)
      *
      * @param orderId 订单主键 (支付成功事件携带)
-     * @return 生效分佣记录数 (含历史已入账行), 跳过/无奖励返回 0
+     * @return 分佣记录数 (含历史已入账行), 跳过/无奖励返回 0
      */
     int grantCommissions(Long orderId);
 
     /**
-     * 按结算节点触发分佣发放 (各节点 MQ 消费统一入口)
-     *
-     * <p>取订单分佣基础信息比对快照结算节点: 一致才进入 {@link #grantCommissions(Long)} 发放,
-     * 不一致静默跳过 (该订单的发放由其快照节点的消费者负责)。快照节点为空 (存量单)
-     * 按 PAY_FINISH 兜底; 普通单 (activityId 空) 由发放链路 ACK 跳过</p>
+     * 按结算节点触发分佣入账 (各节点 MQ 消费统一入口)
      *
      * @param orderId 订单主键
      * @param node    本次到达的结算节点

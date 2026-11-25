@@ -5,7 +5,6 @@ import com.newzkl.platform.base.common.core.mq.infrastructure.annotation.MQConsu
 import com.newzkl.platform.base.common.core.mq.infrastructure.consumer.AbstractMessageMQPushConsumer;
 import com.newzkl.platform.base.common.core.mq.model.constant.MQ;
 import com.newzkl.platform.base.common.ddd.facade.GoodsPaySuccessEvent;
-import com.newzkl.platform.base.common.ddd.model.enums.market.CciActivityEnum;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -14,8 +13,9 @@ import java.util.Map;
 /**
  * CCI 分佣发放消费者 (支付完成节点)
  *
- * <p>消费 {@code GOODS_ORDER_PAY_SUCCESS}: 以 PAY_FINISH 结算节点触发分佣发放,
- * 领域侧比对订单快照结算节点, 仅快照为 PAY_FINISH (含存量空值兜底) 的订单真正入账
+ * <p>消费 {@code GOODS_ORDER_PAY_SUCCESS}: 支付完成即无条件预建待入账 (WAIT_ENTRY) 分佣记录,
+ * 不比对快照结算节点; 快照为 PAY_FINISH (含存量空值兜底) 的订单当场续接入账, 其余节点配置
+ * (已收货/交易完成/已结算) 的订单留待对应节点事件消费者入账
  * (普通单/活动缺失/无奖励静默跳过, 入账失败记录留待下次消费补偿); 抛出异常交框架重试</p>
  */
 @Slf4j
@@ -31,9 +31,8 @@ public class CciCommissionConsumer extends AbstractMessageMQPushConsumer<GoodsPa
             log.warn("[market][cci-commission] 支付成功事件缺少订单ID, 跳过分佣发放");
             return;
         }
-        int count = cciCommissionDomain.grantCommissionsForNode(message.getOrderId(),
-                CciActivityEnum.SettleNode.PAY_FINISH);
-        log.info("[market][cci-commission] 支付完成节点分佣处理完成, orderId={}, recordCount={}",
+        int count = cciCommissionDomain.grantCommissions(message.getOrderId());
+        log.info("[market][cci-commission] 支付完成分佣处理完成, orderId={}, recordCount={}",
                 message.getOrderId(), count);
     }
 }

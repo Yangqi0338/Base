@@ -1,7 +1,6 @@
 package com.newzkl.platform.base.biz.market.domain.cci.service.impl;
 
 import com.newzkl.platform.base.biz.market.domain.adapt.api.GoodsApi;
-import com.newzkl.platform.base.biz.market.domain.adapt.repository.cci.CciActivityAwardRepository;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.cci.CciActivityGoodsRepository;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.cci.CciActivityRepository;
 import com.newzkl.platform.base.common.core.redis.utils.RedisUtil;
@@ -42,8 +41,6 @@ class CciActivityGoodsValidFlagSyncTest {
     @Mock
     private CciActivityRepository cciActivityRepository;
     @Mock
-    private CciActivityAwardRepository cciActivityAwardRepository;
-    @Mock
     private CciActivityGoodsRepository cciActivityGoodsRepository;
     @Mock
     private GoodsApi goodsApi;
@@ -52,8 +49,8 @@ class CciActivityGoodsValidFlagSyncTest {
 
     @BeforeEach
     void setUp() {
-        domain = new CciActivityDomainImpl(cciActivityRepository, cciActivityAwardRepository,
-                cciActivityGoodsRepository, goodsApi);
+        domain = new CciActivityDomainImpl(cciActivityRepository,
+                cciActivityGoodsRepository, goodsApi, code -> null);
     }
 
     @Test

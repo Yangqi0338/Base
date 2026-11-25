@@ -32,8 +32,9 @@ import java.util.stream.Collectors;
 /**
  * CCI 分佣记录领域服务实现
  *
- * <p>发放编排: 建记录 (事务) → 逐条入账 (钱包幂等) → 置已入账 (事务) → 回填订单总额;
- * 入账不在建记录事务内, 失败留 WAIT_ENTRY 由下次消费补偿</p>
+ * <p>发放编排: 支付完成预建记录挂账 (事务, WAIT_ENTRY) → 快照节点对应事件到达后逐条入账
+ * (钱包幂等) → 置已入账 (事务) → 回填订单总额; 入账不在建记录事务内, 失败留 WAIT_ENTRY
+ * 由下次消费补偿</p>
  *
  * @author noah
  */
@@ -84,30 +85,16 @@ public class CciCommissionDomainImpl implements CciCommissionDomain {
             log.warn("CCI分佣跳过: 订单不存在, orderId={}", orderId);
             return 0;
         }
-        // 幂等一层: 记录已存在 (首建成功但入账中断的重试) 走补偿续发, 不重建
-        List<CciCommissionRecordDTO> records = listByOrderNo(order.getOrderNo());
-        if (records.isEmpty()) {
-            records = buildAndSaveRecords(order);
-        }
+        List<CciCommissionRecordDTO> records = ensureRecords(order);
         if (records.isEmpty()) {
             return 0;
         }
-        // 幂等二层: 入账按记录编号 bizNo 幂等, 成功才置已入账; 失败留 WAIT_ENTRY 下轮补偿
-        List<Long> enteredIds = new ArrayList<>();
-        for (CciCommissionRecordDTO record : records) {
-            if (record.getState() == CciActivityEnum.CommissionState.ENTERED) {
-                continue;
-            }
-            try {
-                creditRecord(record);
-                enteredIds.add(record.getId());
-            } catch (Exception e) {
-                log.error("CCI分佣入账失败, 留待下次消费补偿: orderNo={}, recordNo={}, generation={}",
-                        order.getOrderNo(), record.getRecordNo(), record.getGeneration(), e);
-            }
+        // 快照节点为 PAY_FINISH (存量空值兜底) 的订单支付事件当场入账, 其余节点配置留待对应节点事件续发
+        CciActivityEnum.SettleNode snapshotNode = order.getSettleNode() == null
+                ? CciActivityEnum.SettleNode.PAY_FINISH : order.getSettleNode();
+        if (snapshotNode == CciActivityEnum.SettleNode.PAY_FINISH) {
+            creditRecords(order, records);
         }
-        markEntered(enteredIds);
-        fillCommissionTotal(order.getOrderNo());
         return records.size();
     }
 
@@ -130,7 +117,57 @@ public class CciCommissionDomainImpl implements CciCommissionDomain {
                     snapshotNode, node, orderId);
             return 0;
         }
-        return grantCommissions(orderId);
+        List<CciCommissionRecordDTO> records = ensureRecords(order);
+        if (records.isEmpty()) {
+            return 0;
+        }
+        creditRecords(order, records);
+        return records.size();
+    }
+
+    /**
+     * 幂等确保分佣记录已落库
+     *
+     * <p>记录已存在 (支付事件首建成功入账中断的重试) 直接续用, 缺失时兜底补建
+     * (存量单或支付事件建记录失败的场景)</p>
+     *
+     * @param order 分佣基础信息
+     * @return 落库后的记录集 (带主键/记录编号), 无可发记录返回空集
+     */
+    private List<CciCommissionRecordDTO> ensureRecords(CciCommissionOrderDTO order) {
+        List<CciCommissionRecordDTO> records = listByOrderNo(order.getOrderNo());
+        if (records.isEmpty()) {
+            records = buildAndSaveRecords(order);
+        }
+        return records;
+    }
+
+    /**
+     * 待入账记录逐条入账并置已入账, 回填订单分佣总额
+     *
+     * <p>入账不在建记录事务内, 钱包按记录编号 bizNo 幂等; 单条入账失败留 WAIT_ENTRY
+     * 记 ERROR, 下次节点事件补偿续发; 已入账行跳过</p>
+     *
+     * @param order   分佣基础信息
+     * @param records 待处理的分佣记录集
+     */
+    private void creditRecords(CciCommissionOrderDTO order, List<CciCommissionRecordDTO> records) {
+        // 幂等二层: 入账按记录编号 bizNo 幂等, 成功才置已入账; 失败留 WAIT_ENTRY 下轮补偿
+        List<Long> enteredIds = new ArrayList<>();
+        for (CciCommissionRecordDTO record : records) {
+            if (record.getState() == CciActivityEnum.CommissionState.ENTERED) {
+                continue;
+            }
+            try {
+                creditRecord(record);
+                enteredIds.add(record.getId());
+            } catch (Exception e) {
+                log.error("CCI分佣入账失败, 留待下次消费补偿: orderNo={}, recordNo={}, generation={}",
+                        order.getOrderNo(), record.getRecordNo(), record.getGeneration(), e);
+            }
+        }
+        markEntered(enteredIds);
+        fillCommissionTotal(order.getOrderNo());
     }
 
     /**

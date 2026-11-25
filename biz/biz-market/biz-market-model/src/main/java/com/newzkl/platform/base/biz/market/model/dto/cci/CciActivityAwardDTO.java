@@ -1,23 +1,22 @@
 package com.newzkl.platform.base.biz.market.model.dto.cci;
 
-import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.Data;
-import lombok.EqualsAndHashCode;
 
+import java.io.Serializable;
 import java.math.BigDecimal;
 
 /**
- * CCI 分销活动奖励配置领域对象 (一行一代际)
+ * CCI 分销活动奖励配置项
+ *
+ * <p>以 JSON 列存于 {@code cci_activity.awards}, 一代际一项, 随活动主档整体读写</p>
+ *
+ * @author noah
  */
 @Data
-@EqualsAndHashCode(callSuper = true)
-public class CciActivityAwardDTO extends BaseDTO {
+public class CciActivityAwardDTO implements Serializable {
 
-    /**
-     * 活动ID
-     */
-    private Long activityId;
+    private static final long serialVersionUID = 1L;
 
     /**
      * 代际

@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.market.infrastructure.entity.cci;
 
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.newzkl.platform.base.biz.market.model.dto.cci.CciActivityAwardDTO;
 import com.newzkl.platform.base.biz.market.model.dto.cci.CciRefundFlags;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import com.newzkl.platform.base.common.core.mybatis.handler.CharSequenceCommaListTypeHandler;
@@ -20,7 +21,7 @@ import java.util.List;
 /**
  * CCI 分销活动
  *
- * <p>奖励配置明细落 {@code cci_activity_award} 一行一代际, 活动商品落 {@code cci_activity_goods};
+ * <p>奖励配置列表以 JSON 列存本表 awards, 活动商品落 {@code cci_activity_goods};
  * 本表是活动主档, 下单/列表高频读走 Redis 缓存 (RedisEnum.Key.ACTIVITY_CCI_DETAIL)</p>
  *
  * @author noah
@@ -90,6 +91,14 @@ public class CciActivityDO extends BaseDO {
     @TableField(typeHandler = CharSequenceCommaListTypeHandler.class)
     @ColumnType("text")
     private List<String> awardNames;
+
+    /**
+     * 奖励配置列表
+     *
+     * <p>JSON 列, 一代际一项; 等级/奖项名称按代际取字典固化值, 不读入参</p>
+     */
+    @JsonSerializable
+    private List<CciActivityAwardDTO> awards;
 
     /**
      * 活动状态

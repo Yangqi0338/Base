@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @DisplayName("CCI 活动可用性判定 usableAt")
 class CciActivityDomainImplTest {
 
-    private final CciActivityDomainImpl domain = new CciActivityDomainImpl(null, null, null, null);
+    private final CciActivityDomainImpl domain = new CciActivityDomainImpl(null, null, null, code -> null);
 
     private static final LocalDateTime NOW = LocalDateTime.of(2026, 11, 25, 12, 0, 0);
 

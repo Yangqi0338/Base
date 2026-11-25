@@ -24,7 +24,7 @@ public class CciActivityAggregateDTO implements Serializable {
     private CciActivityDTO activity;
 
     /**
-     * 奖励配置 (一行一代际, generation 0-4)
+     * 奖励配置 (一代际一项, 源自主表 awards JSON 列, generation 0-4)
      */
     private List<CciActivityAwardDTO> awards;
 

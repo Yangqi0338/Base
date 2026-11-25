@@ -227,6 +227,31 @@ class CciCommissionDomainImplTest {
         verify(orderApi, never()).recordCommission(anyString(), any(), any());
     }
 
+    @Test
+    @DisplayName("非 PAY_FINISH 配置: 支付完成只建 WAIT_ENTRY 记录挂账, 不入账不置态不回填")
+    void grantCommissionsShouldBuildOnlyWhenSnapshotNotPayFinish() {
+        CciCommissionOrderDTO order = order(Money.of("100"));
+        order.setSettleNode(CciActivityEnum.SettleNode.RECEIVED);
+        when(orderApi.commissionBase(99L)).thenReturn(order);
+        when(accountApi.pidListByAccountId(REPORTER)).thenReturn("0,100,200,300,400,500,");
+        when(cciActivityDomain.detailAggregate(10L)).thenReturn(aggregate(
+                award(0, "10", "2"),
+                award(1, "5", "1")));
+        List<CciCommissionRecordDTO> persisted = List.of(
+                record(1L, "CCR1", 0, 9000L, GEN0_BALANCE, GEN0_CCI, CciActivityEnum.CommissionState.WAIT_ENTRY),
+                record(2L, "CCR2", 1, 500L, GEN1_BALANCE, GEN1_CCI, CciActivityEnum.CommissionState.WAIT_ENTRY));
+        when(cciCommissionRecordRepository.listByOrderNo(ORDER_NO)).thenReturn(List.of(), persisted);
+        when(cciCommissionRecordRepository.batchCreate(anyList())).thenReturn(2);
+
+        int count = cciCommissionDomain.grantCommissions(99L);
+
+        assertEquals(2, count);
+        verify(cciCommissionRecordRepository).batchCreate(anyList());
+        verify(purseApi, never()).purseAdd(anyString(), any(), any(), any(), any());
+        verify(cciCommissionRecordRepository, never()).updateState(anyList(), any());
+        verify(orderApi, never()).recordCommission(anyString(), any(), any());
+    }
+
     // ---------- grantCommissionsForNode ----------
 
     @Test
@@ -259,6 +284,33 @@ class CciCommissionDomainImplTest {
         verify(cciCommissionRecordRepository, never()).listByOrderNo(anyString());
         verify(purseApi, never()).purseAdd(anyString(), any(), any(), any(), any());
         verify(orderApi, never()).recordCommission(anyString(), any(), any());
+    }
+
+    @Test
+    @DisplayName("节点匹配但记录缺失 (存量单/支付事件建记录失败): 兜底补建并当场入账")
+    void grantForNodeShouldBuildMissingRecordsWhenNodeMatch() {
+        CciCommissionOrderDTO order = order(Money.of("100"));
+        order.setSettleNode(CciActivityEnum.SettleNode.RECEIVED);
+        when(orderApi.commissionBase(99L)).thenReturn(order);
+        when(accountApi.pidListByAccountId(REPORTER)).thenReturn("0,100,200,300,400,500,");
+        when(cciActivityDomain.detailAggregate(10L)).thenReturn(aggregate(
+                award(0, "10", "2"),
+                award(1, "5", "1")));
+        List<CciCommissionRecordDTO> persisted = List.of(
+                record(1L, "CCR1", 0, 9000L, GEN0_BALANCE, GEN0_CCI, CciActivityEnum.CommissionState.WAIT_ENTRY),
+                record(2L, "CCR2", 1, 500L, GEN1_BALANCE, GEN1_CCI, CciActivityEnum.CommissionState.WAIT_ENTRY));
+        when(cciCommissionRecordRepository.listByOrderNo(ORDER_NO)).thenReturn(List.of(), persisted);
+        when(cciCommissionRecordRepository.batchCreate(anyList())).thenReturn(2);
+        markEnteredMutates(persisted);
+
+        int count = cciCommissionDomain.grantCommissionsForNode(99L, CciActivityEnum.SettleNode.RECEIVED);
+
+        assertEquals(2, count);
+        verify(cciCommissionRecordRepository).batchCreate(anyList());
+        verify(purseApi).purseAdd(eq("CCR1"), eq(9000L), eq(PurseEnum.Type.BALANCE), eq(PurseEnum.AlterType.BALANCE_COMMISSION), same(GEN0_BALANCE));
+        verify(purseApi).purseAdd(eq("CCR1"), eq(9000L), eq(PurseEnum.Type.CCI), eq(PurseEnum.AlterType.CCI_COMMISSION), same(GEN0_CCI));
+        verify(purseApi).purseAdd(eq("CCR2"), eq(500L), eq(PurseEnum.Type.BALANCE), eq(PurseEnum.AlterType.BALANCE_COMMISSION), same(GEN1_BALANCE));
+        verify(cciCommissionRecordRepository).updateState(List.of(1L, 2L), CciActivityEnum.CommissionState.ENTERED);
     }
 
     @Test
