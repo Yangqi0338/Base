@@ -10,7 +10,6 @@ import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiModelConfigApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiVideoProviderApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiVideoStorageApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiWalletApi;
-import com.newzkl.platform.base.biz.ai.domain.adapt.api.MaterialImportApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.PlatformFileApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.SpuOwnershipApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiTaskRepository;
@@ -154,7 +153,6 @@ public class AiVideoDomain {
     private final AiWalletApi walletApi;
     private final AiGenerateEventApi eventApi;
     private final SpuOwnershipApi spuOwnershipApi;
-    private final MaterialImportApi materialImportApi;
 
     /**
      * 查视频生成钱包概览
@@ -587,7 +585,6 @@ public class AiVideoDomain {
         task.setFinishTime(LocalDateTime.now());
         boolean saved = settlement.update(task, expected);
         if (saved) {
-            importFirstResultBestEffort(task, stored);
             // 成功终态落库后按批次投递跑马灯完成事件, 投递失败不回滚任务
             publishBatchFinishIfComplete(task);
         }
@@ -637,35 +634,6 @@ public class AiVideoDomain {
                     AI_VIDEO_DURATION_SECONDS));
         } catch (Exception e) {
             log.warn("视频批次完成事件投递失败 batchNo={}, {}", task.getBatchNo(), e.getMessage());
-        }
-    }
-
-    /**
-     * 转存首条原片为商品短视频素材, 失败只记日志不影响任务
-     *
-     * @param task   已完成任务
-     * @param stored 已转存产物
-     */
-    private void importFirstResultBestEffort(AiTaskDTO task, List<AiVideoResultDTO> stored) {
-        Long spuId = spuIdOf(task);
-        if (spuId == null || stored.isEmpty()) {
-            return;
-        }
-        String url = stored.get(0).getVideoUrl();
-        if (StrUtil.isBlank(url)) {
-            return;
-        }
-        try {
-            AiVideoMaterialImportCommand command = new AiVideoMaterialImportCommand();
-            command.setAccountId(task.getAccountId());
-            command.setSpuId(spuId);
-            command.setTaskNo(task.getTaskNo());
-            command.setUrl(url);
-            command.setDurationMs(AI_VIDEO_DURATION_MS);
-            materialImportApi.importSpuVideo(command);
-        } catch (Exception e) {
-            log.error("AI视频转存素材库失败 taskNo={} spuId={} url={}, {}",
-                    task.getTaskNo(), spuId, url, e.getMessage());
         }
     }
 

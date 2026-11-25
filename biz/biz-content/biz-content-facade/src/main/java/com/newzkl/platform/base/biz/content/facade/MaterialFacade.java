@@ -61,13 +61,6 @@ public interface MaterialFacade {
     List<String> registeredSourceBizNos(MaterialFileRpcQuery1 query);
 
     /**
-     * 转存 AI 生成视频为商品短视频素材并关联商品
-     *
-     * @param command 当前账号、商品、任务号、原片地址与时长
-     */
-    void importAiSpuVideo(MaterialAiVideoImportRpcCommand command);
-
-    /**
      * 通过商品当前关联的视频素材
      *
      * @param command 商品主键
