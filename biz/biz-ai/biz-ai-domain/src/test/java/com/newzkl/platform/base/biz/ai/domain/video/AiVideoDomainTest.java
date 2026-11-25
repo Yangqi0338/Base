@@ -494,7 +494,7 @@ class AiVideoDomainTest {
                 LocalDateTime.now().minusMinutes(5), 9L);
         AiTaskDTO failed = batchTask(AiEnum.TaskStatus.FAILED, "task-3", "batch-1",
                 LocalDateTime.now().minusMinutes(10), null);
-        when(tasks.listByBatchNo(1001L, "batch-1")).thenReturn(List.of(task, otherSuccess, failed));
+        when(tasks.listByBatchNo(1001L, "batch-1", AiEnum.TaskBizType.VIDEO)).thenReturn(List.of(task, otherSuccess, failed));
 
         assertTrue(domain.advanceTask(task, config));
 
@@ -516,7 +516,7 @@ class AiVideoDomainTest {
         AiTaskDTO task = successTaskWithSpu();
         task.setBatchNo("batch-1");
         AiTaskDTO running = batchTask(AiEnum.TaskStatus.GENERATING, "task-2", "batch-1", null, 9L);
-        when(tasks.listByBatchNo(1001L, "batch-1")).thenReturn(List.of(task, running));
+        when(tasks.listByBatchNo(1001L, "batch-1", AiEnum.TaskBizType.VIDEO)).thenReturn(List.of(task, running));
 
         assertTrue(domain.advanceTask(task, config));
 
@@ -529,7 +529,7 @@ class AiVideoDomainTest {
         task.setBatchNo("batch-1");
         task.setHardDeadline(LocalDateTime.now().minusSeconds(1));
         when(tasks.scanVideo(any())).thenReturn(List.of(task), List.of(), List.of());
-        when(tasks.listByBatchNo(1001L, "batch-1")).thenReturn(List.of(task));
+        when(tasks.listByBatchNo(1001L, "batch-1", AiEnum.TaskBizType.VIDEO)).thenReturn(List.of(task));
 
         domain.advance(config);
 
@@ -551,7 +551,7 @@ class AiVideoDomainTest {
         when(provider.query(100L)).thenReturn(failed);
         AiTaskDTO success = batchTask(AiEnum.TaskStatus.SUCCESS, "task-2", "batch-1",
                 LocalDateTime.now().minusMinutes(1), 9L);
-        when(tasks.listByBatchNo(1001L, "batch-1")).thenReturn(List.of(task, success));
+        when(tasks.listByBatchNo(1001L, "batch-1", AiEnum.TaskBizType.VIDEO)).thenReturn(List.of(task, success));
 
         assertTrue(domain.advanceTask(task, config));
 

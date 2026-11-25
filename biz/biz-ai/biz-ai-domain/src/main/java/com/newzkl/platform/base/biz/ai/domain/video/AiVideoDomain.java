@@ -654,7 +654,8 @@ public class AiVideoDomain {
             if (StrUtil.isBlank(batchNo)) {
                 return;
             }
-            List<AiTaskDTO> batchTasks = taskRepository.listByBatchNo(task.getAccountId(), batchNo);
+            List<AiTaskDTO> batchTasks = taskRepository.listByBatchNo(
+                    task.getAccountId(), batchNo, AiEnum.TaskBizType.VIDEO);
             int successCount = 0;
             Long spuId = null;
             LocalDateTime finishTime = null;

@@ -2,10 +2,10 @@ package com.newzkl.platform.base.biz.ai.action.controller;
 
 import com.newzkl.platform.base.biz.ai.application.video.service.AiVideoService;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelConfigRes;
+import com.newzkl.platform.base.biz.ai.model.task.AiBatchQueryReq;
+import com.newzkl.platform.base.biz.ai.model.task.AiBatchRes;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoBatchGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoBatchGenerateRes;
-import com.newzkl.platform.base.biz.ai.model.video.AiVideoBatchQueryReq;
-import com.newzkl.platform.base.biz.ai.model.video.AiVideoBatchRes;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoGenerateRes;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoWalletRes;
@@ -91,7 +91,7 @@ public class AiVideoController {
      * @return 批次整体状态与逐任务记录
      */
     @PostMapping("/batch/result")
-    public PlatformResult<AiVideoBatchRes> batchResult(@Valid @RequestBody AiVideoBatchQueryReq req) {
+    public PlatformResult<AiBatchRes> batchResult(@Valid @RequestBody AiBatchQueryReq req) {
         return PlatformResult.success(service.batchResult(SecurityUtils.getAccountId(), req.getBatchNo()));
     }
 }

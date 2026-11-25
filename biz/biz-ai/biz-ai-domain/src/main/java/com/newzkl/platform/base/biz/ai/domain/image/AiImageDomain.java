@@ -16,6 +16,7 @@ import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiTaskRepository;
 import com.newzkl.platform.base.biz.ai.domain.calllog.AiTaskCallLogContext;
 import com.newzkl.platform.base.biz.ai.domain.calllog.AiTaskCallLogDomain;
 import com.newzkl.platform.base.biz.ai.domain.pricing.AiMediaPriceDomain;
+import com.newzkl.platform.base.biz.ai.model.image.AiImageBatchGenerateRes;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawCommand;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawRequest;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawResult;
@@ -44,6 +45,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -85,6 +87,11 @@ public class AiImageDomain {
      * @ext 传输层异常时供应商可能已受理并计费, 不属明确失败, 故不返还算力
      */
     private static final String MESSAGE_SUBMIT_UNKNOWN = "模型调用结果未知";
+
+    /**
+     * 批量创建单项异常提示
+     */
+    private static final String MESSAGE_BATCH_CREATE_FAILED = "任务创建失败，请稍后重试";
 
     /**
      * 出图结果为空提示
@@ -193,6 +200,8 @@ public class AiImageDomain {
     /**
      * 发起生图任务
      *
+     * <p>单次入口保留原有幂等预检, 通过后复用批量创建逻辑, 视为单任务批次</p>
+     *
      * @param accountId 账号 ID
      * @param req       发起请求
      * @return 发起结果
@@ -200,24 +209,78 @@ public class AiImageDomain {
     public AiImageGenerateRes create(Long accountId, AiImageDrawRequest req) {
         AiTaskDTO exist = taskRepository.getByIdempotentKey(BIZ_TYPE, accountId, req.getIdempotentKey());
         if (exist != null) {
-            return new AiImageGenerateRes(exist.getTaskNo(), exist.getStatus(), statusName(exist.getStatus()),
-                    exist.getCost(), walletApi.computingBalance(accountId), "请勿重复提交");
+            return existingResult(accountId, exist);
         }
+        return createBatch(accountId, List.of(req)).getTasks().get(0);
+    }
 
-        PreparedDraw prepared;
-        try {
-            prepared = prepareDraw(accountId, req);
-        } catch (PlatformException | BusinessException e) {
-            // 未触达供应商即被拦下: 落一条 0 成本 0 营收日志, 异常照常抛给调用方
-            recordIntercept(accountId, req, e);
-            throw e;
+    /**
+     * 批量发起生图任务
+     *
+     * <p>先统一校验全部任务并汇总消耗, 余额不足整体拒绝; 通过后逐任务独立落库、扣费并提交供应商,
+     * 单个任务异常不阻断后续任务</p>
+     *
+     * @param accountId 账号 ID
+     * @param requests  绘制请求列表
+     * @return 批次号与逐任务结果
+     */
+    public AiImageBatchGenerateRes createBatch(Long accountId, List<AiImageDrawRequest> requests) {
+        List<PreparedDraw> prepared = new ArrayList<>(requests.size());
+        long totalCost = 0L;
+        for (AiImageDrawRequest req : requests) {
+            PreparedDraw item;
+            try {
+                item = prepareDraw(accountId, req);
+            } catch (PlatformException | BusinessException e) {
+                // 未触达供应商即被拦下: 落一条 0 成本 0 营收日志, 异常照常抛给调用方
+                recordIntercept(accountId, req, e);
+                throw e;
+            }
+            prepared.add(item);
+            totalCost += item.quote().getRevenue();
+        }
+        ThrowsException.isTrue(totalCost > walletApi.computingBalance(accountId),
+                FinanceErrorCode.COMPUTING_BALANCE_NOT_ENOUGH);
+        String batchNo = String.valueOf(SnowflakeGenerator.getSnowflakeId());
+        List<AiImageGenerateRes> results = new ArrayList<>(requests.size());
+        for (int index = 0; index < requests.size(); index++) {
+            AiImageDrawRequest req = requests.get(index);
+            PreparedDraw item = prepared.get(index);
+            try {
+                results.add(createPrepared(accountId, req, item, batchNo));
+            } catch (BusinessException e) {
+                log.warn("批量生图任务创建未通过 batchNo={} index={} reason={}", batchNo, index, e.getMessage());
+                results.add(failedResult(accountId, item.quote(), e.getMessage()));
+            } catch (RuntimeException e) {
+                log.error("批量生图任务创建异常 batchNo={} index={} idempotentKey={}",
+                        batchNo, index, req.getIdempotentKey(), e);
+                results.add(failedResult(accountId, item.quote(), MESSAGE_BATCH_CREATE_FAILED));
+            }
+        }
+        return new AiImageBatchGenerateRes(batchNo, totalCost, results);
+    }
+
+    /**
+     * 按预检结果创建单个生图任务
+     *
+     * @param accountId 账号 ID
+     * @param req       发起请求
+     * @param prepared  已校验指令与定价快照
+     * @param batchNo   批次号
+     * @return 发起结果
+     */
+    private AiImageGenerateRes createPrepared(Long accountId, AiImageDrawRequest req,
+                                              PreparedDraw prepared, String batchNo) {
+        AiTaskDTO exist = taskRepository.getByIdempotentKey(BIZ_TYPE, accountId, req.getIdempotentKey());
+        if (exist != null) {
+            return existingResult(accountId, exist);
         }
         AiImageDrawCommand command = prepared.command();
         AiImagePrice quote = prepared.quote();
 
         // TODO 生成前内容审核: 提示词模板 + 上传商品图一起过审, 先审后调, 不过审不扣费不调模型
         String taskNo = String.valueOf(SnowflakeGenerator.getSnowflakeId());
-        AiTaskDTO task = buildTask(accountId, taskNo, req, command, quote);
+        AiTaskDTO task = buildTask(accountId, taskNo, req, command, quote, batchNo);
         // 1) 落任务 + 预扣: 同一事务
         settlement.reserve(task, quote.getRevenue());
         // 任务已落库即视为一次调用(后续失败/超时/拦截仍计入), 供 BI 统计
@@ -246,6 +309,33 @@ public class AiImageDomain {
         return new AiImageGenerateRes(taskNo, AiEnum.TaskStatus.GENERATING,
                 statusName(AiEnum.TaskStatus.GENERATING), quote.getRevenue(),
                 walletApi.computingBalance(accountId), null);
+    }
+
+    /**
+     * 幂等命中的发起结果
+     *
+     * @param accountId 账号 ID
+     * @param task      既有任务
+     * @return 发起结果
+     */
+    private AiImageGenerateRes existingResult(Long accountId, AiTaskDTO task) {
+        return new AiImageGenerateRes(task.getTaskNo(), task.getStatus(), statusName(task.getStatus()),
+                task.getCost(), walletApi.computingBalance(accountId), "请勿重复提交");
+    }
+
+    /**
+     * 批量创建单项失败结果
+     *
+     * @param accountId 账号 ID
+     * @param quote     任务定价快照
+     * @param message   失败提示
+     * @return 失败结果
+     */
+    private AiImageGenerateRes failedResult(Long accountId, AiImagePrice quote, String message) {
+        return new AiImageGenerateRes(null, AiEnum.TaskStatus.FAILED,
+                statusName(AiEnum.TaskStatus.FAILED), quote.getRevenue(),
+                walletApi.computingBalance(accountId),
+                StrUtil.blankToDefault(message, MESSAGE_BATCH_CREATE_FAILED));
     }
 
     /**
@@ -279,7 +369,8 @@ public class AiImageDomain {
         AiImagePrice quote = prepared.quote();
 
         String taskNo = String.valueOf(SnowflakeGenerator.getSnowflakeId());
-        AiTaskDTO task = buildTask(accountId, taskNo, req, command, quote);
+        // 图片设计不参与批量生成, 批次号保持为空
+        AiTaskDTO task = buildTask(accountId, taskNo, req, command, quote, null);
         settlement.reserve(task, quote.getRevenue());
         eventApi.publish(new AiGenerateEvent(BIZ_TYPE, taskNo, accountId, task.getModelId(), task.getScene(),
                 task.getQuantity(), LocalDateTime.now()));
@@ -1061,12 +1152,14 @@ public class AiImageDomain {
      * @param req       发起请求
      * @param command   绘制指令
      * @param quote     定价快照
+     * @param batchNo   批次号
      * @return 任务实体
      */
     private AiTaskDTO buildTask(Long accountId, String taskNo, AiImageDrawRequest req,
-                               AiImageDrawCommand command, AiImagePrice quote) {
+                               AiImageDrawCommand command, AiImagePrice quote, String batchNo) {
         AiTaskDTO task = new AiTaskDTO();
         task.setTaskNo(taskNo);
+        task.setBatchNo(batchNo);
         task.setBizType(BIZ_TYPE);
         task.setAccountId(accountId);
         task.setModelId(req.getModelId());

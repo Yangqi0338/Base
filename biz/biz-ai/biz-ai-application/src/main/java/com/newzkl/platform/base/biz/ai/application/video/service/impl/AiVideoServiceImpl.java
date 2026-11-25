@@ -3,10 +3,11 @@ package com.newzkl.platform.base.biz.ai.application.video.service.impl;
 import com.newzkl.platform.base.biz.ai.application.video.service.AiVideoService;
 import com.newzkl.platform.base.biz.ai.domain.creation.AiCreationDomain;
 import com.newzkl.platform.base.biz.ai.domain.video.AiVideoDomain;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelConfigRes;
+import com.newzkl.platform.base.biz.ai.model.task.AiBatchRes;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoBatchGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoBatchGenerateRes;
-import com.newzkl.platform.base.biz.ai.model.video.AiVideoBatchRes;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoGenerateRes;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoRuntimeConfigDTO;
@@ -48,8 +49,8 @@ public class AiVideoServiceImpl implements AiVideoService {
     }
 
     @Override
-    public AiVideoBatchRes batchResult(Long accountId, String batchNo) {
-        return creationDomain.batchResult(accountId, batchNo);
+    public AiBatchRes batchResult(Long accountId, String batchNo) {
+        return creationDomain.batchResult(accountId, batchNo, AiEnum.TaskBizType.VIDEO);
     }
 
     @Override

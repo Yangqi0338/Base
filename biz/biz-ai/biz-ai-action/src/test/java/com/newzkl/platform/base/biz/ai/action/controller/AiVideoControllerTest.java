@@ -1,9 +1,9 @@
 package com.newzkl.platform.base.biz.ai.action.controller;
 
 import com.newzkl.platform.base.biz.ai.application.video.service.AiVideoService;
+import com.newzkl.platform.base.biz.ai.model.task.AiBatchRes;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoBatchGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoBatchGenerateRes;
-import com.newzkl.platform.base.biz.ai.model.video.AiVideoBatchRes;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -90,7 +90,7 @@ class AiVideoControllerTest {
 
     @Test
     void batchResultForwardsToService() throws Exception {
-        AiVideoBatchRes result = new AiVideoBatchRes();
+        AiBatchRes result = new AiBatchRes();
         result.setBatchNo("batch-1");
         when(service.batchResult(isNull(), eq("batch-1"))).thenReturn(result);
 
