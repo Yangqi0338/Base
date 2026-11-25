@@ -32,7 +32,7 @@ import java.util.List;
 /**
  * AI 智能做图入口（供应商工作台）
  *
- * <p>主链路: 查钱包 → 传商品图+选场景发起生成; 生图结果与历史统一由创作记录入口提供
+ * <p>主链路: 查钱包 → 传商品图+选场景发起生成; 生图结果、历史与批次进度统一由创作记录入口提供;
  * 消耗统一走算力账户; 内容审核与平台 OSS 存储待接入</p>
  *
  * @author Reach
@@ -74,53 +74,56 @@ public class AiImageController {
     }
 
     /**
-     * 发起场景图任务（余额不足时引导充值, 不调用模型）
+     * 批量发起场景图任务（余额不足整批拒绝, 单任务失败不影响其他任务）
      *
-     * @param req 场景图请求
-     * @return 任务发起结果
+     * @param req 场景图批量请求
+     * @return 批次号与逐任务发起结果
      */
-    @PostMapping("/scene/generate")
+    @PostMapping("/scene/batch/generate")
     @ApiPending
-    public PlatformResult<AiImageGenerateRes> generateScene(@Valid @RequestBody AiImageSceneGenerateReq req) {
-        return PlatformResult.success(aiImageService.generateScene(SecurityUtils.getAccountId(), req));
+    public PlatformResult<AiImageBatchGenerateRes> generateSceneBatch(
+            @Valid @RequestBody AiImageSceneBatchGenerateReq req) {
+        return PlatformResult.success(aiImageService.generateSceneBatch(SecurityUtils.getAccountId(), req));
     }
 
     /**
-     * 发起白底图（商品图文广告图）任务
+     * 批量发起白底图任务（余额不足整批拒绝, 单任务失败不影响其他任务）
      *
-     * @param req 白底图请求
-     * @return 任务发起结果
+     * @param req 白底图批量请求
+     * @return 批次号与逐任务发起结果
      */
-    @PostMapping("/white-background/generate")
-    public PlatformResult<AiImageGenerateRes> generateWhiteBackground(
-            @Valid @RequestBody AiImageWhiteBackgroundGenerateReq req) {
-        return PlatformResult.success(aiImageService.generateWhiteBackground(SecurityUtils.getAccountId(), req));
+    @PostMapping("/white-background/batch/generate")
+    @ApiPending
+    public PlatformResult<AiImageBatchGenerateRes> generateWhiteBackgroundBatch(
+            @Valid @RequestBody AiImageWhiteBackgroundBatchGenerateReq req) {
+        return PlatformResult.success(
+                aiImageService.generateWhiteBackgroundBatch(SecurityUtils.getAccountId(), req));
     }
 
     /**
-     * 发起商品主图套图任务（余额不足时引导充值, 不调用模型）
+     * 批量发起商品主图套图任务（余额不足整批拒绝, 单任务失败不影响其他任务）
      *
-     * @param req 主图套图请求
-     * @return 任务发起结果
+     * @param req 主图套图批量请求
+     * @return 批次号与逐任务发起结果
      */
-    @PostMapping("/main-image/generate")
+    @PostMapping("/main-image/batch/generate")
     @ApiPending
-    public PlatformResult<AiImageGenerateRes> generateMainImage(
-            @Valid @RequestBody AiImageMainImageGenerateReq req) {
-        return PlatformResult.success(aiImageService.generateMainImage(SecurityUtils.getAccountId(), req));
+    public PlatformResult<AiImageBatchGenerateRes> generateMainImageBatch(
+            @Valid @RequestBody AiImageMainImageBatchGenerateReq req) {
+        return PlatformResult.success(aiImageService.generateMainImageBatch(SecurityUtils.getAccountId(), req));
     }
 
     /**
-     * 发起商品详情页套图任务（余额不足时引导充值, 不调用模型）
+     * 批量发起商品详情页套图任务（余额不足整批拒绝, 单任务失败不影响其他任务）
      *
-     * @param req 详情页套图请求
-     * @return 任务发起结果
+     * @param req 详情页套图批量请求
+     * @return 批次号与逐任务发起结果
      */
-    @PostMapping("/detail-page/generate")
+    @PostMapping("/detail-page/batch/generate")
     @ApiPending
-    public PlatformResult<AiImageGenerateRes> generateDetailPage(
-            @Valid @RequestBody AiImageDetailPageGenerateReq req) {
-        return PlatformResult.success(aiImageService.generateDetailPage(SecurityUtils.getAccountId(), req));
+    public PlatformResult<AiImageBatchGenerateRes> generateDetailPageBatch(
+            @Valid @RequestBody AiImageDetailPageBatchGenerateReq req) {
+        return PlatformResult.success(aiImageService.generateDetailPageBatch(SecurityUtils.getAccountId(), req));
     }
 
     /**

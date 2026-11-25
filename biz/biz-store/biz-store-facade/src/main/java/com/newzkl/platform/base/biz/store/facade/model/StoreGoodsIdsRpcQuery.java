@@ -23,7 +23,7 @@ public class StoreGoodsIdsRpcQuery implements Serializable {
     /**
      * 渠道商账号ID
      *
-     * @ext 仅按渠道商解析商品SPU时使用, 明细查询忽略
+     * @ext 渠道选品查询及按渠道商解析商品 SPU 时必传
      */
     private Long channelId;
 

@@ -26,7 +26,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class MaterialDomainImplStatisticsEventTest {
@@ -96,23 +95,6 @@ class MaterialDomainImplStatisticsEventTest {
         assertThat(event.getValue().getRelations().getFirst().getMaterialId()).isEqualTo(12L);
         assertThat(event.getValue().getRelations().getFirst().getBizId()).isEqualTo(9L);
         verify(messageApi, org.mockito.Mockito.never()).publishCreated(any());
-    }
-
-    @Test
-    void aiReuseAndRepeatedRelationDoNotPublishCreateFacts() {
-        MaterialDTO existing = material(11L, MaterialEnum.BizType.SPU_VIDEO);
-        existing.setUrl("https://cdn/video.mp4");
-        when(repository.list(any())).thenReturn(List.of(existing));
-        when(repository.detail(any(com.newzkl.platform.base.biz.content.model.query.MaterialQuery.class))).thenReturn(existing);
-        when(spuInfoApi.listByIds(7L, List.of(9L))).thenReturn(List.of(spu(9L)));
-        MaterialRelationDTO relation = new MaterialRelationDTO();
-        relation.setMaterialId(11L);
-        relation.setBizId(9L);
-        when(relations.list(any())).thenReturn(List.of(relation));
-
-        domain.importAiSpuVideo(7L, 9L, "task-1", "https://cdn/video.mp4", 10000);
-
-        verifyNoInteractions(messageApi);
     }
 
     @Test

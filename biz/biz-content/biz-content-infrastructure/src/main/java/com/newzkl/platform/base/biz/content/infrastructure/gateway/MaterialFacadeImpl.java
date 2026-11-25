@@ -86,10 +86,4 @@ public class MaterialFacadeImpl implements MaterialFacade {
     public void passSpuVideos(MaterialAuditReq command) {
         materialDomain.passSpuVideos(command.getSpuId());
     }
-
-    @Override
-    public void importAiSpuVideo(MaterialAiVideoImportRpcCommand command) {
-        materialDomain.importAiSpuVideo(command.getAccountId(), command.getSpuId(), command.getTaskNo(),
-                command.getUrl(), command.getDurationMs());
-    }
 }

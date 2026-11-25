@@ -60,6 +60,7 @@ class AiImageDomainFinishEventTest {
     void publishesSpuIdAndStoredCountForMainImage() {
         AiTaskDTO task = storingTask("T1", AiEnum.ModelSceneCode.MAIN_IMAGE_SET, 6234L,
                 List.of("https://provider/a.png", "https://provider/b.png"));
+        task.setBatchNo("batch-1");
         stubStoringTasks(task);
         List<String> storedUrls = List.of("https://cdn/a.png", "https://cdn/b.png");
         when(storageApi.transfer("T1", task.getProviderUrls())).thenReturn(storedUrls);
@@ -75,7 +76,7 @@ class AiImageDomainFinishEventTest {
         assertEquals(AiEnum.ModelSceneCode.MAIN_IMAGE_SET.name(), event.getScene());
         assertEquals(2, event.getQuantity());
         assertEquals(6234L, event.getSpuId());
-        assertNull(event.getBatchNo());
+        assertEquals("batch-1", event.getBatchNo());
         assertNull(event.getDurationSeconds());
     }
 

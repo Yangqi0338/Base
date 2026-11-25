@@ -75,28 +75,6 @@ public interface MaterialDomain {
     void passSpuVideos(Long spuId);
 
     /**
-     * 转存 AI 生成视频为商品短视频素材并关联商品
-     *
-     * @param accountId  账号 ID
-     * @param spuId      关联商品 ID
-     * @param taskNo     AI 生成任务号
-     * @param url        原片视频地址
-     * @param durationMs 视频时长(毫秒)
-     */
-    void importAiSpuVideo(Long accountId, Long spuId, String taskNo, String url, Integer durationMs);
-
-    /**
-     * 取导入后的素材主键, 已存在同业务同地址素材时复用
-     *
-     * @param accountId 账号 ID
-     * @param url       原片地址
-     * @param result    素材登记结果
-     * @return 素材主键
-     * @throws BusinessException 登记失败且无法复用已有素材时抛出
-     */
-     Long importMaterialId(Long accountId, String url, MaterialUploadRes result);
-
-    /**
      * 上传素材
      *
      * <p>请求携带来源业务号即按 AI 生成登记, 否则为本地上传, 两条口径共享全部校验、容量与幂等规则</p>

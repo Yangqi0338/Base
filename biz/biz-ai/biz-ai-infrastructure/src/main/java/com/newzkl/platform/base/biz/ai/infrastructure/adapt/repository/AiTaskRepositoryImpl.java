@@ -65,11 +65,6 @@ public class AiTaskRepositoryImpl extends RepositorySupport implements AiTaskRep
     }
 
     @Override
-    public boolean existsQueuedVideo() {
-        return dao.selectCount(dao.getQueuedLw()) > 0;
-    }
-
-    @Override
     public Long save(AiTaskDTO task) {
         AiTaskDO entity = toDO(task);
         try {
@@ -89,11 +84,11 @@ public class AiTaskRepositoryImpl extends RepositorySupport implements AiTaskRep
     }
 
     @Override
-    public List<AiTaskDTO> listByBatchNo(Long accountId, String batchNo) {
+    public List<AiTaskDTO> listByBatchNo(Long accountId, String batchNo, AiEnum.TaskBizType bizType) {
         AiTaskQuery query = new AiTaskQuery();
         query.setAccountId(accountId);
         query.setBatchNo(batchNo);
-        query.setBizType(AiEnum.TaskBizType.VIDEO);
+        query.setBizType(bizType);
         query.addSortField("id");
         return dao.selectList(dao.getLw(query)).stream().map(AiTaskRepositoryImpl::toDTO).toList();
     }

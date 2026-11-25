@@ -5,13 +5,12 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.toolkit.Constants;
 import com.newzkl.platform.base.biz.account.infrastructure.entity.AccountDO;
 import com.newzkl.platform.base.biz.account.model.req.AccountQuery;
-import com.newzkl.platform.base.biz.account.model.req.SimpleAccountQuery;
-import com.newzkl.platform.base.biz.account.model.res.SimpleAccountRes;
 import com.newzkl.platform.base.biz.account.model.vo.AccountRPCResVO;
 import com.newzkl.platform.base.biz.account.model.vo.AccountStructureVO;
 import com.newzkl.platform.base.biz.account.model.vo.AccountVO;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.ddd.infrastructure.mybatis.model.BizCountMap;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.query.TimeQuery;
 import com.newzkl.platform.base.common.ddd.model.res.GroupCountRes;
 import org.apache.ibatis.annotations.Mapper;
@@ -19,6 +18,8 @@ import org.apache.ibatis.annotations.Param;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * 用户账号
@@ -56,8 +57,6 @@ public interface AccountDAO extends BaseMapper<AccountDO> {
     AccountDO accountByPidAndUserName(@Param("pid") Long pid, @Param("username") String username);
 
     List<GroupCountRes> groupCount(@Param("query") TimeQuery timeQuery);
-
-    List<SimpleAccountRes> simpleAccountPage(@Param("query") SimpleAccountQuery accountQuery);
 
     List<AccountStructureVO> findScopeSubAccountStructure(@Param("accountId") Long accountId);
 

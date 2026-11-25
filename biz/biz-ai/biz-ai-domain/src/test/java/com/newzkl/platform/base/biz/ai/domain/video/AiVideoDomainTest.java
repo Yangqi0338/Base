@@ -6,7 +6,6 @@ import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiModelConfigApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiVideoProviderApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiVideoStorageApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiWalletApi;
-import com.newzkl.platform.base.biz.ai.domain.adapt.api.MaterialImportApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.PlatformFileApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.SpuOwnershipApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiTaskRepository;
@@ -22,7 +21,6 @@ import com.newzkl.platform.base.biz.ai.model.video.AiVideoBatchGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoBatchGenerateRes;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoGenerateRes;
-import com.newzkl.platform.base.biz.ai.model.video.AiVideoMaterialImportCommand;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoProviderResultDTO;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoResultDTO;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoRuntimeConfigDTO;
@@ -71,7 +69,6 @@ class AiVideoDomainTest {
     private AiModelConfigApi modelConfigApi;
     private PlatformFileApi platformFileApi;
     private SpuOwnershipApi spuOwnershipApi;
-    private MaterialImportApi materialImportApi;
     private AiTaskCallLogDomain callLogDomain;
     private AiGenerateEventApi eventApi;
     private AiVideoDomain domain;
@@ -87,7 +84,6 @@ class AiVideoDomainTest {
         modelConfigApi = mock(AiModelConfigApi.class);
         platformFileApi = mock(PlatformFileApi.class);
         spuOwnershipApi = mock(SpuOwnershipApi.class);
-        materialImportApi = mock(MaterialImportApi.class);
         callLogDomain = mock(AiTaskCallLogDomain.class);
         eventApi = mock(AiGenerateEventApi.class);
         AiVideoSettlementDomain settlement = new AiVideoSettlementDomain(tasks, walletApi);
@@ -96,7 +92,7 @@ class AiVideoDomainTest {
                 callLogDomain,
                 walletApi,
                 eventApi,
-                spuOwnershipApi, materialImportApi);
+                spuOwnershipApi);
         config = new AiVideoRuntimeConfigDTO();
         when(tasks.updateVideo(any())).thenReturn(1);
     }
@@ -115,52 +111,6 @@ class AiVideoDomainTest {
         assertEquals(5000L, res.getBalance());
         assertEquals(300L, res.getUnitPrice720P());
         assertEquals(500L, res.getUnitPrice1080P());
-    }
-
-    @Test
-    void createRejectsForeignSpuBeforeReserve() {
-        mockPreparedCreate();
-        doThrow(new BusinessException(BaseErrorCode.PARAM, "商品不存在或不属于当前账号"))
-                .when(spuOwnershipApi).requireOwned(any(), any());
-
-        AiVideoGenerateReq req = generateReq(9L);
-
-        assertThrows(BusinessException.class, () -> domain.create(1001L, req, config));
-        verify(spuOwnershipApi).requireOwned(1001L, 9L);
-        verify(tasks, never()).save(any());
-        verify(walletApi, never()).deduct(any(), any(), anyString(), anyString());
-    }
-
-    @Test
-    void createSkipsSpuValidationWhenSpuAbsent() {
-        mockPreparedCreate();
-        when(provider.submitOnce(any())).thenReturn(accepted());
-
-        assertTrue(domain.create(1001L, generateReq(null), config).getTaskNo() != null);
-        verifyNoInteractions(spuOwnershipApi);
-        verify(walletApi).deduct(eq(1001L), any(), anyString(), eq("图生视频"));
-    }
-
-    @Test
-    void createValidatesOwnedSpuBeforeReserve() {
-        mockPreparedCreate();
-        when(provider.submitOnce(any())).thenReturn(accepted());
-
-        assertTrue(domain.create(1001L, generateReq(9L), config).getTaskNo() != null);
-        verify(spuOwnershipApi).requireOwned(1001L, 9L);
-    }
-
-    @Test
-    void createSingleTaskAssignsBatchNoAndSubmitsImmediately() {
-        mockPreparedCreate();
-        when(provider.submitOnce(any())).thenReturn(accepted());
-
-        domain.create(1001L, generateReq(null), config);
-
-        ArgumentCaptor<AiTaskDTO> saved = ArgumentCaptor.forClass(AiTaskDTO.class);
-        verify(tasks).save(saved.capture());
-        assertNotNull(saved.getValue().getBatchNo());
-        verify(provider).submitOnce(any());
     }
 
     @Test
@@ -267,25 +217,27 @@ class AiVideoDomainTest {
     }
 
     @Test
-    void createQueuesTaskWhenProviderQueueFull() {
+    void createBatchRejectsWholeBatchWhenSpuNotOwned() {
         mockPreparedCreate();
-        when(provider.submitOnce(any())).thenReturn(retryable());
+        when(walletApi.computingBalance(1001L)).thenReturn(1000L);
+        doThrow(new BusinessException(BaseErrorCode.PARAM, "商品不存在或不属于当前账号"))
+                .when(spuOwnershipApi).requireOwned(any(), any());
 
-        AiVideoGenerateRes res = domain.create(1001L, generateReq(null), config);
+        assertThrows(BusinessException.class, () -> domain.createBatch(1001L,
+                batchReq(generateReq(9L, "idem-1")), config));
 
-        assertTrue(res.getTaskNo() != null);
-        assertEquals(AiEnum.TaskStatus.PENDING, res.getStatus());
-        assertEquals("当前视频生成任务较多，已加入排队，稍后自动提交，请勿重复提交", res.getMessage());
-        ArgumentCaptor<AiVideoTaskUpdateCommand> updates = ArgumentCaptor.forClass(AiVideoTaskUpdateCommand.class);
-        verify(tasks, times(2)).updateVideo(updates.capture());
-        AiTaskDTO queued = updates.getAllValues().get(1).getTask();
-        assertEquals(AiEnum.TaskStatus.PENDING, queued.getStatus());
-        assertEquals(1, queued.getAttemptCount());
-        assertTrue(queued.getNextActionAt().isAfter(LocalDateTime.now().plusSeconds(50)));
-        assertTrue(queued.getHardDeadline().isAfter(LocalDateTime.now().plusHours(1)));
-        assertTrue(queued.getHardDeadline().isBefore(LocalDateTime.now().plusHours(3)));
-        verify(walletApi).deduct(eq(1001L), any(), anyString(), eq("图生视频"));
-        verify(walletApi, never()).refund(any(), any(), anyString(), anyString());
+        verify(tasks, never()).save(any());
+        verify(walletApi, never()).deduct(any(), any(), anyString(), anyString());
+    }
+
+    @Test
+    void createBatchSkipsSpuValidationWhenSpuAbsent() {
+        mockPreparedCreate();
+        when(walletApi.computingBalance(1001L)).thenReturn(1000L);
+
+        domain.createBatch(1001L, batchReq(generateReq(null, "idem-1")), config);
+
+        verifyNoInteractions(spuOwnershipApi);
     }
 
     @Test
@@ -329,29 +281,6 @@ class AiVideoDomainTest {
         verify(provider, never()).submitOnce(any());
         verify(callLogDomain).recordFinal(any(), eq(AiEnum.TaskCallLogStatus.TIMEOUT),
                 anyInt(), anyLong(), eq("视频生成排队超时，算力已退回"));
-    }
-
-    @Test
-    void queuesNewTaskWhenRetryTaskWaiting() {
-        mockPreparedCreate();
-        when(tasks.existsQueuedVideo()).thenReturn(true);
-
-        AiVideoGenerateRes res = domain.create(1001L, generateReq(null), config);
-
-        assertTrue(res.getTaskNo() != null);
-        assertEquals(AiEnum.TaskStatus.PENDING, res.getStatus());
-        assertEquals("当前视频生成任务较多，已加入排队，稍后自动提交，请勿重复提交", res.getMessage());
-        verify(provider, never()).submitOnce(any());
-        verify(walletApi).deduct(eq(1001L), any(), anyString(), eq("图生视频"));
-        ArgumentCaptor<AiVideoTaskUpdateCommand> updates = ArgumentCaptor.forClass(AiVideoTaskUpdateCommand.class);
-        verify(tasks).updateVideo(updates.capture());
-        AiTaskDTO queued = updates.getValue().getTask();
-        assertEquals(AiEnum.TaskStatus.PENDING, queued.getStatus());
-        assertEquals(0, queued.getAttemptCount());
-        assertTrue(queued.getNextActionAt().isAfter(LocalDateTime.now().plusSeconds(50)));
-        assertNotNull(queued.getHardDeadline());
-        assertTrue(queued.getHardDeadline().isAfter(LocalDateTime.now().plusHours(1)));
-        assertTrue(queued.getHardDeadline().isBefore(LocalDateTime.now().plusHours(3)));
     }
 
     @Test
@@ -440,53 +369,6 @@ class AiVideoDomainTest {
     }
 
     @Test
-    void successImportsFirstOriginalVideoForSpu() {
-        AiTaskDTO task = successTaskWithSpu();
-
-        assertTrue(domain.advanceTask(task, config));
-
-        ArgumentCaptor<AiVideoMaterialImportCommand> imported =
-                ArgumentCaptor.forClass(AiVideoMaterialImportCommand.class);
-        verify(materialImportApi).importSpuVideo(imported.capture());
-        assertEquals(1001L, imported.getValue().getAccountId());
-        assertEquals(9L, imported.getValue().getSpuId());
-        assertEquals("task-1", imported.getValue().getTaskNo());
-        assertEquals("https://videos.example.com/ai/video/task-1/0/video.mp4", imported.getValue().getUrl());
-        assertEquals(15000, imported.getValue().getDurationMs());
-    }
-
-    @Test
-    void importFailureDoesNotChangeSuccess() {
-        AiTaskDTO task = successTaskWithSpu();
-        doThrow(new IllegalStateException("素材库不可用")).when(materialImportApi).importSpuVideo(any());
-
-        assertTrue(domain.advanceTask(task, config));
-
-        assertEquals(AiEnum.TaskStatus.SUCCESS, task.getStatus());
-        verify(materialImportApi).importSpuVideo(any());
-    }
-
-    @Test
-    void successTaskIsNotImportedAgain() {
-        AiTaskDTO task = successTaskWithSpu();
-
-        assertTrue(domain.advanceTask(task, config));
-        assertFalse(domain.advanceTask(task, config));
-
-        verify(materialImportApi, times(1)).importSpuVideo(any());
-    }
-
-    @Test
-    void successWithoutSpuSkipsImport() {
-        AiTaskDTO task = successTaskWithSpu();
-        task.setRequestParams(JSONUtil.toJsonStr(generateReq(null)));
-
-        assertTrue(domain.advanceTask(task, config));
-
-        verifyNoInteractions(materialImportApi);
-    }
-
-    @Test
     void publishesBatchFinishWhenAllTasksTerminal() {
         AiTaskDTO task = successTaskWithSpu();
         task.setBatchNo("batch-1");
@@ -494,7 +376,7 @@ class AiVideoDomainTest {
                 LocalDateTime.now().minusMinutes(5), 9L);
         AiTaskDTO failed = batchTask(AiEnum.TaskStatus.FAILED, "task-3", "batch-1",
                 LocalDateTime.now().minusMinutes(10), null);
-        when(tasks.listByBatchNo(1001L, "batch-1")).thenReturn(List.of(task, otherSuccess, failed));
+        when(tasks.listByBatchNo(1001L, "batch-1", AiEnum.TaskBizType.VIDEO)).thenReturn(List.of(task, otherSuccess, failed));
 
         assertTrue(domain.advanceTask(task, config));
 
@@ -516,7 +398,7 @@ class AiVideoDomainTest {
         AiTaskDTO task = successTaskWithSpu();
         task.setBatchNo("batch-1");
         AiTaskDTO running = batchTask(AiEnum.TaskStatus.GENERATING, "task-2", "batch-1", null, 9L);
-        when(tasks.listByBatchNo(1001L, "batch-1")).thenReturn(List.of(task, running));
+        when(tasks.listByBatchNo(1001L, "batch-1", AiEnum.TaskBizType.VIDEO)).thenReturn(List.of(task, running));
 
         assertTrue(domain.advanceTask(task, config));
 
@@ -529,7 +411,7 @@ class AiVideoDomainTest {
         task.setBatchNo("batch-1");
         task.setHardDeadline(LocalDateTime.now().minusSeconds(1));
         when(tasks.scanVideo(any())).thenReturn(List.of(task), List.of(), List.of());
-        when(tasks.listByBatchNo(1001L, "batch-1")).thenReturn(List.of(task));
+        when(tasks.listByBatchNo(1001L, "batch-1", AiEnum.TaskBizType.VIDEO)).thenReturn(List.of(task));
 
         domain.advance(config);
 
@@ -551,7 +433,7 @@ class AiVideoDomainTest {
         when(provider.query(100L)).thenReturn(failed);
         AiTaskDTO success = batchTask(AiEnum.TaskStatus.SUCCESS, "task-2", "batch-1",
                 LocalDateTime.now().minusMinutes(1), 9L);
-        when(tasks.listByBatchNo(1001L, "batch-1")).thenReturn(List.of(task, success));
+        when(tasks.listByBatchNo(1001L, "batch-1", AiEnum.TaskBizType.VIDEO)).thenReturn(List.of(task, success));
 
         assertTrue(domain.advanceTask(task, config));
 
@@ -561,27 +443,6 @@ class AiVideoDomainTest {
         assertEquals("batch-1", event.getTaskNo());
         assertEquals(1, event.getQuantity());
         assertEquals(9L, event.getSpuId());
-    }
-
-    @Test
-    void successImportsOnlyFirstResult() {
-        AiTaskDTO task = new AiTaskDTO();
-        task.setTaskNo("task-1");
-        task.setStatus(AiEnum.TaskStatus.STORING);
-        task.setVideoVersion(0L);
-        task.setAccountId(1001L);
-        task.setRequestParams(JSONUtil.toJsonStr(generateReq(9L)));
-        task.setHardDeadline(LocalDateTime.now().plusHours(5));
-        task.setResultDetail(JSONUtil.toJsonStr(List.of(
-                storedResult("https://videos.example.com/ai/video/task-1/0/video.mp4"),
-                storedResult("https://videos.example.com/ai/video/task-1/1/video.mp4"))));
-
-        assertTrue(domain.advanceTask(task, config));
-
-        ArgumentCaptor<AiVideoMaterialImportCommand> imported =
-                ArgumentCaptor.forClass(AiVideoMaterialImportCommand.class);
-        verify(materialImportApi).importSpuVideo(imported.capture());
-        assertEquals("https://videos.example.com/ai/video/task-1/0/video.mp4", imported.getValue().getUrl());
     }
 
     @Test

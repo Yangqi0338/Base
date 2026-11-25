@@ -19,9 +19,11 @@ import com.newzkl.platform.base.biz.account.model.vo.AccountStructureTreeVO;
 import com.newzkl.platform.base.biz.account.model.vo.AccountVO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.enums.SmsEnum;
+import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.redis.model.req.VerificationCodeReq;
 import com.newzkl.platform.base.common.ddd.facade.IdentityRegisterRpcReq;
+import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.constant.AccountErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
@@ -153,7 +155,9 @@ public class AccountDomainImpl implements AccountDomain {
 
     @Override
     public Page<SimpleAccountRes> simpleAccountPage(SimpleAccountQuery accountQuery) {
+        ThrowsException.isNull(accountQuery.getIdentity(), BaseErrorCode.PARAM, "身份不能为空");
         AccountQuery query = accountAssembler.simpleQuery2Query(accountQuery);
+        query.setState(AccountEnum.State.ENABLE);
         return accountRepository.pageObj(query, SimpleAccountRes.class);
     }
 

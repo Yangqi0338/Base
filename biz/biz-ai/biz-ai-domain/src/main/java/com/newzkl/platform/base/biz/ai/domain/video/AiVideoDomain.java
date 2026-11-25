@@ -10,7 +10,6 @@ import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiModelConfigApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiVideoProviderApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiVideoStorageApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiWalletApi;
-import com.newzkl.platform.base.biz.ai.domain.adapt.api.MaterialImportApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.PlatformFileApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.SpuOwnershipApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiTaskRepository;
@@ -27,7 +26,6 @@ import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneCapability;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO;
 import com.newzkl.platform.base.biz.ai.model.storage.PlatformFileMeta;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
 import com.newzkl.platform.base.common.ddd.model.constant.FinanceErrorCode;
 import lombok.RequiredArgsConstructor;
@@ -129,11 +127,6 @@ public class AiVideoDomain {
     private static final int AI_VIDEO_DURATION_SECONDS = AI_VIDEO_DURATION_MS / 1000;
 
     /**
-     * 输入摘要长度上限
-     */
-    private static final int SUMMARY_MAX_LENGTH = 200;
-
-    /**
      * 干预提示词长度上限
      */
     private static final int PROMPT_MAX_LENGTH = 3000;
@@ -160,7 +153,6 @@ public class AiVideoDomain {
     private final AiWalletApi walletApi;
     private final AiGenerateEventApi eventApi;
     private final SpuOwnershipApi spuOwnershipApi;
-    private final MaterialImportApi materialImportApi;
 
     /**
      * 查视频生成钱包概览
@@ -205,37 +197,6 @@ public class AiVideoDomain {
             return null;
         }
         return modelConfigApi.modelNames(List.of(modelId)).get(modelId);
-    }
-
-    /**
-     * 创建视频任务
-     *
-     * @param accountId 当前账号
-     * @param req 生成参数
-     * @param config 运行参数
-     * @return 创建结果
-     */
-    public AiVideoGenerateRes create(Long accountId, AiVideoGenerateReq req, AiVideoRuntimeConfigDTO config) {
-        AiTaskDTO existing = taskRepository.getByIdempotentKey(
-                AiEnum.TaskBizType.VIDEO, accountId, req.getIdempotentKey());
-        if (existing != null) {
-            requireSameRequest(existing, req);
-            return result(existing, "请勿重复提交");
-        }
-        PreparedVideoCreate prepared;
-        try {
-            prepared = prepareCreate(req);
-            requireOwnedSpu(accountId, req.getSpuId());
-        } catch (PlatformException e) {
-            // 未触达供应商即被拦下: 落一条 0 成本 0 营收日志, 异常照常抛给调用方
-            recordCreateRejected(accountId, req, e.getCode(), e.getMessage());
-            throw e;
-        } catch (BusinessException e) {
-            // 未触达供应商即被拦下: 落一条 0 成本 0 营收日志, 异常照常抛给调用方
-            recordCreateRejected(accountId, req, String.valueOf(e.getCode()), e.getMessage());
-            throw e;
-        }
-        return createPrepared(accountId, req, prepared, null, config);
     }
 
     /**
@@ -288,7 +249,7 @@ public class AiVideoDomain {
      * @param accountId 当前账号
      * @param req       生成参数
      * @param prepared  已校验参数与定价快照
-     * @param batchNo   批量入口批次号, 单任务入口为空
+     * @param batchNo   批次号
      * @param config    运行参数
      * @return 创建结果
      */
@@ -299,8 +260,6 @@ public class AiVideoDomain {
         String resolution = prepared.resolution();
         Long cost = prepared.cost();
         Long modelCost = prepared.modelCost();
-        boolean batchRequest = batchNo != null;
-        String taskBatchNo = batchRequest ? batchNo : String.valueOf(SnowflakeGenerator.getSnowflakeId());
         AiVideoSubmitCommand command = new AiVideoSubmitCommand();
         command.setImageUrl(req.getImageUrl());
         command.setPrompt(req.getPrompt());
@@ -310,7 +269,7 @@ public class AiVideoDomain {
         command.setResolution(resolution);
         AiTaskDTO task = new AiTaskDTO();
         task.setTaskNo(String.valueOf(SnowflakeGenerator.getSnowflakeId()));
-        task.setBatchNo(taskBatchNo);
+        task.setBatchNo(batchNo);
         task.setBizType(AiEnum.TaskBizType.VIDEO);
         task.setAccountId(accountId);
         task.setModelId(req.getModelId());
@@ -333,14 +292,7 @@ public class AiVideoDomain {
         // 任务已落库即视为一次调用(后续失败/超期仍计入), 供 BI 统计
         eventApi.publish(new AiGenerateEvent(task.getBizType(), task.getTaskNo(), accountId, task.getModelId(),
                 task.getScene(), task.getQuantity(), LocalDateTime.now()));
-        if (batchRequest) {
-            return enqueueForSubmit(task);
-        }
-        if (taskRepository.existsQueuedVideo()) {
-            // 已有排队任务时新任务排在队尾, 避免插到等待重试的任务之前
-            return queueForRetry(task, AiEnum.TaskStatus.PENDING);
-        }
-        return submit(task, command, config).response();
+        return enqueueForSubmit(task);
     }
 
     /**
@@ -633,7 +585,6 @@ public class AiVideoDomain {
         task.setFinishTime(LocalDateTime.now());
         boolean saved = settlement.update(task, expected);
         if (saved) {
-            importFirstResultBestEffort(task, stored);
             // 成功终态落库后按批次投递跑马灯完成事件, 投递失败不回滚任务
             publishBatchFinishIfComplete(task);
         }
@@ -654,7 +605,8 @@ public class AiVideoDomain {
             if (StrUtil.isBlank(batchNo)) {
                 return;
             }
-            List<AiTaskDTO> batchTasks = taskRepository.listByBatchNo(task.getAccountId(), batchNo);
+            List<AiTaskDTO> batchTasks = taskRepository.listByBatchNo(
+                    task.getAccountId(), batchNo, AiEnum.TaskBizType.VIDEO);
             int successCount = 0;
             Long spuId = null;
             LocalDateTime finishTime = null;
@@ -682,35 +634,6 @@ public class AiVideoDomain {
                     AI_VIDEO_DURATION_SECONDS));
         } catch (Exception e) {
             log.warn("视频批次完成事件投递失败 batchNo={}, {}", task.getBatchNo(), e.getMessage());
-        }
-    }
-
-    /**
-     * 转存首条原片为商品短视频素材, 失败只记日志不影响任务
-     *
-     * @param task   已完成任务
-     * @param stored 已转存产物
-     */
-    private void importFirstResultBestEffort(AiTaskDTO task, List<AiVideoResultDTO> stored) {
-        Long spuId = spuIdOf(task);
-        if (spuId == null || stored.isEmpty()) {
-            return;
-        }
-        String url = stored.get(0).getVideoUrl();
-        if (StrUtil.isBlank(url)) {
-            return;
-        }
-        try {
-            AiVideoMaterialImportCommand command = new AiVideoMaterialImportCommand();
-            command.setAccountId(task.getAccountId());
-            command.setSpuId(spuId);
-            command.setTaskNo(task.getTaskNo());
-            command.setUrl(url);
-            command.setDurationMs(AI_VIDEO_DURATION_MS);
-            materialImportApi.importSpuVideo(command);
-        } catch (Exception e) {
-            log.error("AI视频转存素材库失败 taskNo={} spuId={} url={}, {}",
-                    task.getTaskNo(), spuId, url, e.getMessage());
         }
     }
 
@@ -997,24 +920,6 @@ public class AiVideoDomain {
     }
 
     /**
-     * 落一条发起前被拦截的调用日志
-     *
-     * @param accountId 账号 ID
-     * @param req       生成参数
-     * @param errorCode 错误码
-     * @param errorMsg  拦截原因
-     */
-    private void recordCreateRejected(Long accountId, AiVideoGenerateReq req, String errorCode, String errorMsg) {
-        try {
-            callLogDomain.recordRejected(new AiTaskCallLogContext(AiEnum.TaskBizType.VIDEO, accountId, null,
-                    null, null, modelName(req.getModelId()), 0L, 0L, null, null,
-                    reqSummary(req), errorCode), errorMsg);
-        } catch (Exception e) {
-            log.warn("视频拦截日志落库失败 accountId={}, {}", accountId, e.getMessage());
-        }
-    }
-
-    /**
      * 落一条调用尝试日志
      *
      * @param context    日志上下文
@@ -1058,17 +963,6 @@ public class AiVideoDomain {
                 task.getScene(), sceneValue(task.getScene()), modelName(task.getModelId()),
                 task.getModelCost(), task.getCost(), task.getQuantity(),
                 task.getProviderTaskId(), task.getRequestParams(), errorCode);
-    }
-
-    /**
-     * 拦截场景的输入摘要(场景展示名 + 提示词截断)
-     *
-     * @param req 生成参数
-     * @return 摘要文本
-     */
-    private static String reqSummary(AiVideoGenerateReq req) {
-        return StrUtil.format("{}|{}", AiEnum.ModelSceneCode.VIDEO_GENERATE.getValue(),
-                StrUtil.maxLength(req.getPrompt(), SUMMARY_MAX_LENGTH));
     }
 
     /**

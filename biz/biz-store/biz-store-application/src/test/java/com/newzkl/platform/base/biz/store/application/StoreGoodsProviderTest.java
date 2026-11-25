@@ -5,6 +5,9 @@ import com.newzkl.platform.base.biz.store.domain.adapt.repository.StoreGoodsRepo
 import com.newzkl.platform.base.biz.store.domain.storeGoods.StoreGoodsDomain;
 import com.newzkl.platform.base.biz.store.facade.model.StoreGoodsIdsRpcQuery;
 import com.newzkl.platform.base.biz.store.model.dto.StoreGoodsDTO;
+import com.newzkl.platform.base.biz.store.model.query.StoreGoodsQuery;
+import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
+import org.mockito.ArgumentCaptor;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.ApiSkuVO;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
@@ -24,6 +27,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -101,6 +106,32 @@ class StoreGoodsProviderTest {
         StoreGoodsDetailRpcVO detail = singleDetail();
 
         assertNull(detail.getSpuSupplyPrice(), "不得用建议零售价 " + UNIT_PRICE_CENT + " 充当供货价");
+    }
+
+    @Test
+    void selectedSkuReadsAreScopedToChannelStoreAndSkuType() {
+        StoreGoodsDTO sku = new StoreGoodsDTO();
+        sku.setId(200L);
+        sku.setGoodsId(100L);
+        sku.setSkuId(20L);
+        when(storeGoodsDomain.list(any())).thenReturn(List.of(sku));
+
+        assertEquals(200L, storeGoodsProvider.listSkuBySelectedSpuIds(
+                StoreGoodsIdsRpcQuery.of(42L, List.of(100L))).getFirst().getId());
+        assertEquals(20L, storeGoodsProvider.listSelectedSkuByIds(
+                StoreGoodsIdsRpcQuery.of(42L, List.of(200L))).getFirst().getSkuId());
+        assertEquals(List.of(), storeGoodsProvider.listSelectedSkuByIds(
+                StoreGoodsIdsRpcQuery.of(List.of(200L))));
+
+        ArgumentCaptor<StoreGoodsQuery> queries = ArgumentCaptor.forClass(StoreGoodsQuery.class);
+        verify(storeGoodsDomain, times(2)).list(queries.capture());
+        queries.getAllValues().forEach(query -> {
+            assertEquals(42L, query.getChannelId());
+            assertEquals(List.of(42L), query.getStoreIds());
+            assertEquals(StoreGoodsEnum.Type.SKU, query.getDataType());
+        });
+        assertEquals(List.of(100L), queries.getAllValues().getFirst().getGoodsIds());
+        assertEquals(List.of(200L), queries.getAllValues().getLast().getIdList());
     }
 
     /**

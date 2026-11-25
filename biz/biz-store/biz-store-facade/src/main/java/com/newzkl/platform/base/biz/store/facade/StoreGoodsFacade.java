@@ -81,6 +81,22 @@ public interface StoreGoodsFacade {
     Page<StoreGoodsDetailRpcVO> pageChannelSelectedSpu(ChannelSelectedSpuRpcQuery query);
 
     /**
+     * 批量查询渠道商选品 SPU 下的 SKU 行。
+     *
+     * @param query 渠道商账号 ID 和选品 SPU 行 ID 列表
+     * @return 选品 SKU 行及其基础字段
+     */
+    List<StoreGoodsDetailRpcVO> listSkuBySelectedSpuIds(StoreGoodsIdsRpcQuery query);
+
+    /**
+     * 按选品 SKU ID 查询当前渠道商的 SKU 行。
+     *
+     * @param query 渠道商账号 ID 和选品 SKU 行 ID 列表
+     * @return 选品 SKU 行及其基础字段
+     */
+    List<StoreGoodsDetailRpcVO> listSelectedSkuByIds(StoreGoodsIdsRpcQuery query);
+
+    /**
      * 过滤出目标渠道商尚未铺货的商品id子集(SPU 级判重, 供 useStyle 选品先算扣位数量)
      *
      * @param query 目标渠道商账号ID与候选商品id集合

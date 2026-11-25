@@ -79,6 +79,7 @@ public class MarketGoodsController {
      */
     @RoleLimit(client = AccountEnum.Client.SUPPLIER)
     @PostMapping("/supplierQueryMarketGoodsList")
+    @ChainEvidenceView
     public PlatformResult<Page<SupplierMarketGoodsRes>> supplierQueryMarketGoodsList(
             @Valid @RequestBody SupplierMarketGoodsQuery query) {
         query.setAccountId(SecurityUtils.getAccountId());

@@ -19,7 +19,6 @@ import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
-import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.properties.UserProperties;
@@ -65,8 +64,11 @@ public class AccountController {
      * @return 简易账号分页
      */
     @PostMapping("/simplePage")
-    @RoleLimit(client = {AccountEnum.Client.ADMIN})
     public PlatformResult<Page<SimpleAccountRes>> simplePage(@RequestBody SimpleAccountQuery accountQuery) {
+        AccountEnum.Client client = SecurityUtils.getClient();
+        if (client != AccountEnum.Client.MMT_CHANNEL && client != AccountEnum.Client.ADMIN) {
+            accountQuery.setIdentity(SecurityUtils.getIdentity());
+        }
         return PlatformResult.success(accountDomain.simpleAccountPage(accountQuery));
     }
 

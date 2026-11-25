@@ -1,13 +1,23 @@
 package com.newzkl.platform.base.biz.account.model.res;
 
+import com.newzkl.platform.base.common.ddd.model.dto.BaseInfo;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 
+/**
+ * 简易账号响应
+ */
 @Data
-public class SimpleAccountRes {
-    /** 账户ID */
-    private Long id;
-    /** 账号 */
-    private String username;
-    /** 真实姓名 */
-    private String realName;
+@EqualsAndHashCode(callSuper = true)
+public class SimpleAccountRes extends BaseInfo {
+
+    /**
+     * 手机号
+     */
+    private String phone;
+
+    /**
+     * 昵称
+     */
+    private String nickname;
 }

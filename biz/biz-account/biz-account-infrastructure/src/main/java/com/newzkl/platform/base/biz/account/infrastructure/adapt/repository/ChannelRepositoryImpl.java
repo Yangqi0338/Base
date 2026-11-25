@@ -5,7 +5,6 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.common.ddd.model.vo.EditColumnVO;
 import com.newzkl.platform.base.biz.account.domain.repository.ChannelRepository;
 import com.newzkl.platform.base.biz.account.infrastructure.dao.ChannelDAO;
-import com.newzkl.platform.base.biz.account.model.dto.ChannelDropdownDTO;
 import com.newzkl.platform.base.biz.account.infrastructure.entity.ChannelDO;
 import com.newzkl.platform.base.biz.account.model.req.ChannelQuery;
 import com.newzkl.platform.base.biz.account.model.vo.ChannelVO;
@@ -64,11 +63,6 @@ public class ChannelRepositoryImpl extends RepositorySupport implements ChannelR
         List<ChannelDO> channelList =
                 Optional.ofNullable(channelDAO.selectByIds(idList)).orElse(Collections.emptyList());
         return TransferUtils.transfers(channelList, ChannelVO.class);
-    }
-
-    @Override
-    public List<ChannelDropdownDTO> listDropdown(String name) {
-        return Optional.ofNullable(channelDAO.selectDropdownList(name)).orElse(Collections.emptyList());
     }
 
 }

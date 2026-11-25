@@ -2,7 +2,6 @@ package com.newzkl.platform.base.biz.account.domain.repository;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.common.ddd.model.vo.EditColumnVO;
-import com.newzkl.platform.base.biz.account.model.dto.ChannelDropdownDTO;
 import com.newzkl.platform.base.biz.account.model.req.ChannelQuery;
 import com.newzkl.platform.base.biz.account.model.vo.ChannelVO;
 
@@ -32,13 +31,5 @@ public interface ChannelRepository {
      * @return 渠道商视图列表, 无则空列表
      */
     List<ChannelVO> listByIdList(List<Long> idList);
-
-    /**
-     * 渠道商下拉行: channel join account, 命中渠道商身份
-     *
-     * @param name 渠道商名称关键字, 可空
-     * @return 下拉 DTO 列表, 无则空列表
-     */
-    List<ChannelDropdownDTO> listDropdown(String name);
 
 }

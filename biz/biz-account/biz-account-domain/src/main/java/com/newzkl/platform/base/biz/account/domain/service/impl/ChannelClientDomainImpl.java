@@ -3,7 +3,6 @@ package com.newzkl.platform.base.biz.account.domain.service.impl;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.bean.copier.CopyOptions;
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.account.domain.adapt.api.ChannelApi;
@@ -16,9 +15,7 @@ import com.newzkl.platform.base.biz.account.domain.service.AccountDomain;
 import com.newzkl.platform.base.biz.account.domain.service.ChannelClientDomain;
 import com.newzkl.platform.base.biz.account.model.assembler.identity.ChannelAssembler;
 import com.newzkl.platform.base.biz.account.model.dto.ChannelDTO;
-import com.newzkl.platform.base.biz.account.model.dto.ChannelDropdownDTO;
 import com.newzkl.platform.base.biz.account.model.req.*;
-import com.newzkl.platform.base.biz.account.model.res.ChannelDropdownRes;
 import com.newzkl.platform.base.biz.account.model.res.ChannelRes;
 import com.newzkl.platform.base.biz.account.model.vo.AccountVO;
 import com.newzkl.platform.base.biz.account.model.vo.ChannelMiniFinanceVO;
@@ -40,12 +37,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * @author muc_fang
@@ -230,40 +224,5 @@ public class ChannelClientDomainImpl extends IdentityAccountSupport implements C
         // 收益减去扣减金额为利润结算
         miniFinanceVO.setProfitSettleAmount(miniFinanceVO.getIncomeAmount());
         return miniFinanceVO;
-    }
-
-    /**
-     * 渠道商筛选下拉
-     *
-     * <p>identityList 拆串后只保留渠道商身份, 多身份账号按身份展开成多行;
-     * 非 identity code 的片段与重复 (账号, 身份) 行跳过</p>
-     */
-    @Override
-    public List<ChannelDropdownRes> channelDropdown(String name) {
-        List<ChannelDropdownDTO> dtoList = channelRepository.listDropdown(name);
-        List<ChannelDropdownRes> resList = new ArrayList<>();
-        Set<String> seenKeys = new HashSet<>();
-        for (ChannelDropdownDTO dto : dtoList) {
-            for (String code : StrUtil.splitTrim(dto.getIdentityList(), ',')) {
-                if (!NumberUtil.isLong(code)) {
-                    continue;
-                }
-                AccountEnum.Identity identity = AccountEnum.Identity.getByCode(Long.valueOf(code));
-                if (identity != AccountEnum.Identity.CHANNEL && identity != AccountEnum.Identity.MMT_CHANNEL) {
-                    continue;
-                }
-                String key = dto.getId() + ":" + identity;
-                if (!seenKeys.add(key)) {
-                    continue;
-                }
-                ChannelDropdownRes res = new ChannelDropdownRes();
-                res.setId(dto.getId());
-                res.setClient(dto.getClient());
-                res.setIdentity(identity);
-                res.setName(dto.getName());
-                resList.add(res);
-            }
-        }
-        return resList;
     }
 }

@@ -14,7 +14,7 @@ public class SimpleAccountQuery extends BizPageQuery {
      */
     private AccountEnum.Identity identity;
     /**
-     * 用户名称
+     * 昵称
      */
-    private String username;
+    private String nickname;
 }

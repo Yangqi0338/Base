@@ -68,9 +68,38 @@ public class StoreGoodsProvider implements StoreGoodsFacade {
         query.setState(rpcQuery.getState());
         query.setCategoryId(rpcQuery.getCategoryId());
         query.setDataType(StoreGoodsEnum.Type.SPU);
+        query.setStoreId(rpcQuery.getChannelId());
 
         Page<StoreGoodsRes> page = storeGoodsDomain.queryDistributions(query);
         return TransferUtils.transferPage(page, StoreGoodsProvider::toChannelSelectedSpu);
+    }
+
+    @Override
+    public List<StoreGoodsDetailRpcVO> listSkuBySelectedSpuIds(StoreGoodsIdsRpcQuery rpcQuery) {
+        if (rpcQuery == null || rpcQuery.getChannelId() == null || CollUtil.isEmpty(rpcQuery.getIdList())) {
+            return List.of();
+        }
+        StoreGoodsQuery query = channelSkuQuery(rpcQuery.getChannelId());
+        query.setGoodsIds(rpcQuery.getIdList());
+        return TransferUtils.transfers(storeGoodsDomain.list(query), StoreGoodsDetailRpcVO.class);
+    }
+
+    @Override
+    public List<StoreGoodsDetailRpcVO> listSelectedSkuByIds(StoreGoodsIdsRpcQuery rpcQuery) {
+        if (rpcQuery == null || rpcQuery.getChannelId() == null || CollUtil.isEmpty(rpcQuery.getIdList())) {
+            return List.of();
+        }
+        StoreGoodsQuery query = channelSkuQuery(rpcQuery.getChannelId());
+        query.setIdList(rpcQuery.getIdList());
+        return TransferUtils.transfers(storeGoodsDomain.list(query), StoreGoodsDetailRpcVO.class);
+    }
+
+    private StoreGoodsQuery channelSkuQuery(Long channelId) {
+        StoreGoodsQuery query = new StoreGoodsQuery();
+        query.setChannelId(channelId);
+        query.setStoreId(channelId);
+        query.setDataType(StoreGoodsEnum.Type.SKU);
+        return query;
     }
 
     @Override

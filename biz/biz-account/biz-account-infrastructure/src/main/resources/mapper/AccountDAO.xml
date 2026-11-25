@@ -79,27 +79,6 @@
         order by transDay asc;
     </select>
 
-    <!-- state = 1 即 AccountEnum.State.ENABLE, 与源侧语义一致 -->
-    <select id="simpleAccountPage" resultType="com.newzkl.platform.base.biz.account.model.res.SimpleAccountRes">
-        select id, username, real_name from account
-        <where>
-            <if test="query.role != null">
-                and `role_id_list`  like CONCAT('%',#{query.role},'%')
-            </if>
-            <if test="query.username != null and query.username != ''">
-                and `username`  like CONCAT('%',#{query.username},'%')
-            </if>
-            <if test="query.idList != null and query.idList.size() > 0">
-                and `id` in
-                <foreach collection="query.idList" item="item" separator="," close=")" open="(">
-                    #{item}
-                </foreach>
-            </if>
-            and state = 1
-            and del_flag = 0
-        </where>
-    </select>
-
     <!-- Base 签名由 query 收敛为 accountId, 取源 findScopeSubAccountStructureById 的派生表写法(查全部下级) -->
     <select id="findScopeSubAccountStructure" resultType="com.newzkl.platform.base.biz.account.model.vo.AccountStructureVO">
         select t.id, t.pid, t.pid_list, t.role_id_list, t.create_time,
