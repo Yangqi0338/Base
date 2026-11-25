@@ -401,7 +401,7 @@ public class AiImageDomain {
         if (saved) {
             // 同步设计成功即成功终态: 旁路投递跑马灯完成事件, 投递失败不回滚任务
             eventApi.publishFinish(new AiTaskFinishEvent(taskNo, accountId, command.getScene().name(),
-                    1, command.getSpuId(), LocalDateTime.now(), null, null));
+                    1, command.getSpuId(), LocalDateTime.now(), task.getBatchNo(), null));
         } else {
             // 并发下已被其它轮次置成功, 视为完成但不重复发送完成事件
             log.warn("图片设计转存落库未命中 taskNo={}", taskNo);
@@ -892,7 +892,7 @@ public class AiImageDomain {
         log.info("生图转存完成 taskNo={} count={}", task.getTaskNo(), ossUrls.size());
         // 转存完成即成功终态: 旁路投递跑马灯完成事件, 投递失败不回滚任务
         eventApi.publishFinish(new AiTaskFinishEvent(task.getTaskNo(), task.getAccountId(), task.getScene(),
-                ossUrls.size(), spuIdOf(task), LocalDateTime.now(), null, null));
+                ossUrls.size(), spuIdOf(task), LocalDateTime.now(), task.getBatchNo(), null));
         return true;
     }
 
