@@ -6,7 +6,6 @@ import com.newzkl.platform.base.biz.account.domain.service.ChannelClientDomain;
 import com.newzkl.platform.base.biz.account.model.dto.ChannelDTO;
 import com.newzkl.platform.base.biz.account.model.req.BIOperatorQuery;
 import com.newzkl.platform.base.biz.account.model.req.ChannelReq;
-import com.newzkl.platform.base.biz.account.model.res.ChannelDropdownRes;
 import com.newzkl.platform.base.biz.account.model.res.ChannelRes;
 import com.newzkl.platform.base.biz.account.model.vo.ChannelMiniFinanceVO;
 import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
@@ -19,8 +18,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 /**
  * 用户-渠道商
@@ -118,21 +115,5 @@ public class ChannelController {
 
         ChannelMiniFinanceVO miniFinanceVO = channelClientDomain.channelMiniFinanceVO(query);
         return PlatformResult.success(miniFinanceVO);
-    }
-
-    /**
-     * 渠道商筛选下拉
-     *
-     * <p>专供筛选条件下拉框: 只回 id/client/identity/name 四字段, 全量不分页,
-     * name 支持模糊过滤。覆盖 CHANNEL 与 MMT_CHANNEL, 多身份账号按身份多行</p>
-     *
-     * @param name 渠道商名称关键字, 可空
-     * @return 渠道商下拉行列表
-     */
-    @RoleLimit(client = {AccountEnum.Client.ADMIN, AccountEnum.Client.CHANNEL, AccountEnum.Client.MMT_CHANNEL})
-    @GetMapping("/dropdown")
-    public PlatformResult<List<ChannelDropdownRes>> channelDropdown(
-            @RequestParam(value = "name", required = false) String name) {
-        return PlatformResult.success(channelClientDomain.channelDropdown(name));
     }
 }

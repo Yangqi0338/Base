@@ -6,12 +6,9 @@ import com.newzkl.platform.base.biz.account.model.req.BIOperatorQuery;
 import com.newzkl.platform.base.biz.account.model.req.ChannelCustomSaveReq;
 import com.newzkl.platform.base.biz.account.model.req.ChannelQuery;
 import com.newzkl.platform.base.biz.account.model.req.ChannelReq;
-import com.newzkl.platform.base.biz.account.model.res.ChannelDropdownRes;
 import com.newzkl.platform.base.biz.account.model.res.ChannelRes;
 import com.newzkl.platform.base.biz.account.model.vo.ChannelMiniFinanceVO;
 import com.newzkl.platform.base.biz.account.model.vo.ChannelVO;
-
-import java.util.List;
 
 /**
  * 渠道商端服务
@@ -63,12 +60,4 @@ public interface ChannelClientDomain {
     Page<ChannelVO> channelPageList(ChannelQuery channelQuery);
 
     ChannelMiniFinanceVO channelMiniFinanceVO(BIOperatorQuery query);
-
-    /**
-     * 渠道商筛选下拉
-     *
-     * @param name 渠道商名称关键字, 可空
-     * @return 下拉行列表, 按账号 ID 倒序
-     */
-    List<ChannelDropdownRes> channelDropdown(String name);
 }

@@ -3,25 +3,4 @@
 
 <mapper namespace="com.newzkl.platform.base.biz.account.infrastructure.dao.ChannelDAO">
 
-    <!-- 渠道商筛选下拉: FIND_IN_SET 的 1002=CHANNEL, 1004=MMT_CHANNEL (AccountEnum.Identity);
-         只滤 del_flag 不滤状态, 筛历史单据需覆盖已注销/封禁渠道 -->
-    <select id="selectDropdownList" resultType="com.newzkl.platform.base.biz.account.model.dto.ChannelDropdownDTO">
-        select
-        c.id,
-        a.client,
-        a.identity_list,
-        c.name
-        from channel c
-        inner join account a on a.id = c.id and a.del_flag = 0
-        where c.del_flag = 0
-        <if test="name != null and name != ''">
-            and c.name like CONCAT('%', #{name}, '%')
-        </if>
-        and (
-        FIND_IN_SET('1002', a.identity_list)
-        or FIND_IN_SET('1004', a.identity_list)
-        )
-        order by c.id desc
-    </select>
-
 </mapper>
