@@ -192,6 +192,10 @@ public class RedisEnum {
         /** 服务商首页概览缓存 */
         BI_PARTNER_OVERVIEW(ModuleEnum.COMMON, "bi:partner:overview", "服务商首页概览缓存"),
 
+        /* ============ 兑换码 ============ */
+        /** 兑换码核销失败次数, s = 账号ID */
+        REDEMPTION_CODE_REDEEM_FAIL(ModuleEnum.COMMON, "market:redeemCode:fail:%s", "兑换码核销失败次数, s = 账号ID"),
+
         EMPTY(ModuleEnum.COMMON, "", ""),
         UN_PERMISSION_KEY_PREFIX(ModuleEnum.COMMON, "gateway:un_permission:", ""),
         INTERFACE_KEY_PREFIX(ModuleEnum.COMMON, "interface:list:", ""),

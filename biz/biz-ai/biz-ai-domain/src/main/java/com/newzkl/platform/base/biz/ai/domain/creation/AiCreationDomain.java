@@ -11,10 +11,10 @@ import com.newzkl.platform.base.biz.ai.domain.adapt.api.AiModelConfigApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.api.MaterialImportApi;
 import com.newzkl.platform.base.biz.ai.domain.adapt.repository.AiTaskRepository;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
+import com.newzkl.platform.base.biz.ai.model.task.AiBatchRes;
 import com.newzkl.platform.base.biz.ai.model.task.AiCreationRecordRes;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskDTO;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskQuery;
-import com.newzkl.platform.base.biz.ai.model.video.AiVideoBatchRes;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoResultDTO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import lombok.RequiredArgsConstructor;
@@ -108,14 +108,17 @@ public class AiCreationDomain {
     }
 
     /**
-     * 按批次号查询视频批次
+     * 按批次号查询批次任务
+     *
+     * <p>批次号由服务端按批次统一生成且全局唯一, 查询不区分业务类型;
+     * 只返回当前账号下的任务, 避免越权访问</p>
      *
      * @param accountId 账号 ID
      * @param batchNo   批次号
      * @return 批次整体状态与逐任务记录
      */
-    public AiVideoBatchRes batchResult(Long accountId, String batchNo) {
-        List<AiTaskDTO> tasks = taskRepository.listByBatchNo(accountId, batchNo);
+    public AiBatchRes batchResult(Long accountId, String batchNo) {
+        List<AiTaskDTO> tasks = taskRepository.listByBatchNo(accountId, batchNo, null);
         ThrowsException.isTrue(tasks.isEmpty(), BaseErrorCode.NODATA.getCode(), "批次不存在");
         int successCount = 0;
         int failedCount = 0;
@@ -132,7 +135,7 @@ public class AiCreationDomain {
             totalCost += task.getCost() == null ? 0L : task.getCost();
         }
         AiEnum.BatchStatus status = batchStatus(tasks.size(), successCount, processingCount);
-        AiVideoBatchRes res = new AiVideoBatchRes();
+        AiBatchRes res = new AiBatchRes();
         res.setBatchNo(batchNo);
         res.setStatus(status);
         res.setStatusName(status.getValue());

@@ -1,18 +1,17 @@
-package com.newzkl.platform.base.biz.ai.model.video;
+package com.newzkl.platform.base.biz.ai.model.task;
 
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
-import com.newzkl.platform.base.biz.ai.model.task.AiCreationRecordRes;
 import lombok.Data;
 
 import java.util.List;
 
 /**
- * 视频批次查询结果
+ * 批量任务查询结果
  *
- * <p>批次整体状态由子任务状态实时聚合, 不单独持久化</p>
+ * <p>图片与视频批次共用; 批次整体状态由子任务状态实时聚合, 不单独持久化</p>
  */
 @Data
-public class AiVideoBatchRes {
+public class AiBatchRes {
 
     /**
      * 批次号

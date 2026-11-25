@@ -4,12 +4,16 @@ import com.newzkl.platform.base.biz.ai.application.image.service.AiImageService;
 import com.newzkl.platform.base.biz.ai.domain.image.AiImageDomain;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageBackgroundSpec;
+import com.newzkl.platform.base.biz.ai.model.image.AiImageBatchGenerateRes;
+import com.newzkl.platform.base.biz.ai.model.image.AiImageDetailPageBatchGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDetailPageGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawRequest;
-import com.newzkl.platform.base.biz.ai.model.image.AiImageGenerateRes;
+import com.newzkl.platform.base.biz.ai.model.image.AiImageMainImageBatchGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageMainImageGenerateReq;
+import com.newzkl.platform.base.biz.ai.model.image.AiImageSceneBatchGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageSceneGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageWalletRes;
+import com.newzkl.platform.base.biz.ai.model.image.AiImageWhiteBackgroundBatchGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageWhiteBackgroundGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelConfigRes;
 import com.newzkl.platform.base.common.core.ai.config.AiProperties;
@@ -41,39 +45,60 @@ public class AiImageServiceImpl implements AiImageService {
     }
 
     @Override
-    public AiImageGenerateRes generateScene(Long accountId, AiImageSceneGenerateReq req) {
-        AiImageDrawRequest request = new AiImageDrawRequest(req.getModelId(), AiEnum.ModelSceneCode.SCENE,
-                req.getImageUrls(), req.getUserPrompt(), req.getLen(), req.getRatio(),
-                req.getPeople(), null, null, req.getIdempotentKey(), req.getSpuId());
-        return aiImageDomain.create(accountId, request);
+    public AiImageBatchGenerateRes generateSceneBatch(Long accountId, AiImageSceneBatchGenerateReq req) {
+        List<AiImageDrawRequest> requests = req.getTasks().stream()
+                .map(AiImageServiceImpl::sceneDrawRequest).toList();
+        return aiImageDomain.createBatch(accountId, requests);
     }
 
     @Override
-    public AiImageGenerateRes generateWhiteBackground(Long accountId, AiImageWhiteBackgroundGenerateReq req) {
-        AiImageDrawRequest request = new AiImageDrawRequest(req.getModelId(), AiEnum.ModelSceneCode.WHITE_BG,
-                List.of(req.getImageUrl()), null, 1, req.getRatio(),
-                null, null, new AiImageBackgroundSpec(req.getPrompt()), req.getIdempotentKey(), req.getSpuId());
-        return aiImageDomain.create(accountId, request);
+    public AiImageBatchGenerateRes generateWhiteBackgroundBatch(Long accountId,
+                                                                AiImageWhiteBackgroundBatchGenerateReq req) {
+        List<AiImageDrawRequest> requests = req.getTasks().stream()
+                .map(AiImageServiceImpl::whiteBackgroundDrawRequest).toList();
+        return aiImageDomain.createBatch(accountId, requests);
     }
 
     @Override
-    public AiImageGenerateRes generateMainImage(Long accountId, AiImageMainImageGenerateReq req) {
-        AiImageDrawRequest request = new AiImageDrawRequest(req.getModelId(), AiEnum.ModelSceneCode.MAIN_IMAGE_SET,
-                req.getImages(), null, 5, req.getRatio(),
-                null, req.getUserInput(), null, req.getIdempotentKey(), req.getSpuId());
-        return aiImageDomain.create(accountId, request);
+    public AiImageBatchGenerateRes generateMainImageBatch(Long accountId, AiImageMainImageBatchGenerateReq req) {
+        List<AiImageDrawRequest> requests = req.getTasks().stream()
+                .map(AiImageServiceImpl::mainImageDrawRequest).toList();
+        return aiImageDomain.createBatch(accountId, requests);
     }
 
     @Override
-    public AiImageGenerateRes generateDetailPage(Long accountId, AiImageDetailPageGenerateReq req) {
-        AiImageDrawRequest request = new AiImageDrawRequest(req.getModelId(), AiEnum.ModelSceneCode.DETAIL_PAGE_SET,
-                List.of(req.getImageUrl()), req.getPrompt(), 5, null,
-                null, null, null, req.getIdempotentKey(), req.getSpuId());
-        return aiImageDomain.create(accountId, request);
+    public AiImageBatchGenerateRes generateDetailPageBatch(Long accountId, AiImageDetailPageBatchGenerateReq req) {
+        List<AiImageDrawRequest> requests = req.getTasks().stream()
+                .map(AiImageServiceImpl::detailPageDrawRequest).toList();
+        return aiImageDomain.createBatch(accountId, requests);
     }
 
     @Override
     public int pollUnfinished(int limit) {
         return aiImageDomain.pollUnfinished(limit, aiProperties.getImageTimeoutSeconds());
+    }
+
+    private static AiImageDrawRequest sceneDrawRequest(AiImageSceneGenerateReq req) {
+        return new AiImageDrawRequest(req.getModelId(), AiEnum.ModelSceneCode.SCENE,
+                req.getImageUrls(), req.getUserPrompt(), req.getLen(), req.getRatio(),
+                req.getPeople(), null, null, req.getIdempotentKey(), req.getSpuId());
+    }
+
+    private static AiImageDrawRequest whiteBackgroundDrawRequest(AiImageWhiteBackgroundGenerateReq req) {
+        return new AiImageDrawRequest(req.getModelId(), AiEnum.ModelSceneCode.WHITE_BG,
+                List.of(req.getImageUrl()), null, 1, req.getRatio(),
+                null, null, new AiImageBackgroundSpec(req.getPrompt()), req.getIdempotentKey(), req.getSpuId());
+    }
+
+    private static AiImageDrawRequest mainImageDrawRequest(AiImageMainImageGenerateReq req) {
+        return new AiImageDrawRequest(req.getModelId(), AiEnum.ModelSceneCode.MAIN_IMAGE_SET,
+                req.getImages(), null, 5, req.getRatio(),
+                null, req.getUserInput(), null, req.getIdempotentKey(), req.getSpuId());
+    }
+
+    private static AiImageDrawRequest detailPageDrawRequest(AiImageDetailPageGenerateReq req) {
+        return new AiImageDrawRequest(req.getModelId(), AiEnum.ModelSceneCode.DETAIL_PAGE_SET,
+                List.of(req.getImageUrl()), req.getPrompt(), 5, null,
+                null, null, null, req.getIdempotentKey(), req.getSpuId());
     }
 }

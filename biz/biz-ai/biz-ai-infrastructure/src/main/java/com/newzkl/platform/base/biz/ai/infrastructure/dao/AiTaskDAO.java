@@ -2,7 +2,6 @@ package com.newzkl.platform.base.biz.ai.infrastructure.dao;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.newzkl.platform.base.biz.ai.infrastructure.entity.AiTaskDO;
-import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.task.AiTaskQuery;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import org.apache.ibatis.annotations.Mapper;
@@ -12,22 +11,6 @@ import org.apache.ibatis.annotations.Mapper;
  */
 @Mapper
 public interface AiTaskDAO extends BaseMapper<AiTaskDO> {
-
-    /**
-     * 构建等待重试视频任务查询条件
-     *
-     * <p>已进入提交或排队流程的待提交任务以 {@code hard_deadline} 非空识别,
-     * 排除创建后尚未提交的任务</p>
-     *
-     * @return 查询条件, 恒非 null
-     */
-    default BaseLambdaQueryWrapper<AiTaskDO> getQueuedLw() {
-        BaseLambdaQueryWrapper<AiTaskDO> wrapper = new BaseLambdaQueryWrapper<>(AiTaskDO.class);
-        wrapper.eq(AiTaskDO::getBizType, AiEnum.TaskBizType.VIDEO);
-        wrapper.eq(AiTaskDO::getStatus, AiEnum.TaskStatus.PENDING);
-        wrapper.isNotNull(AiTaskDO::getHardDeadline);
-        return wrapper;
-    }
 
     /**
      * 构建 AI 生成任务查询条件

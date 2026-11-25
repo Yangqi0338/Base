@@ -60,7 +60,7 @@ public class AiVideoGenerateReq {
 
     /**
      * 关联商品主键
-     * @ext 选填; 携带时任务成功后自动转存首条原片为商品短视频并关联该商品
+     * @ext 选填; 仅随任务请求快照保留并回显, 不触发素材转存
      */
     private Long spuId;
 }

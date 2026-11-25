@@ -233,14 +233,15 @@ public interface MQ {
          */
         String ORDER_LOGISTICS_SIGNED = "order:logistics:signed";
         /**
-         * AI 生成任务:生图/生视频任务创建成功后投递(一次任务一条, 供 BI 统计调用次数与生成内容数量)
+         * AI 生成任务:生图/生视频任务创建成功后投递(一次任务一条, 供 BI 统计调用次数)
          */
         String AI_GENERATE_EVENT = "ai:generate";
         String AI_GENERATE_BI_MESSAGE = "ai-generate-bi-message";
         /**
-         * AI 任务完成:生图/生视频/标题生成成功后投递(一次任务一条, 供跑马灯动态展示"已生成")
+         * AI 任务完成:生图/生视频/标题生成成功后投递(一次任务一条, 供跑马灯动态展示"已生成", 供 BI 统计生成内容数量)
          */
         String AI_TASK_FINISH_EVENT = "ai:task:finish";
+        String AI_TASK_FINISH_BI_MESSAGE = "ai-task-finish-bi-message";
         /**
          * 证书中心:证书签发(六类证书模板统一投递, 负载含证书编号 certNo)
          *

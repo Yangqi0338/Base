@@ -26,6 +26,7 @@ public enum RedemptionCodeErrorCode implements ErrorCode {
     VALIDITY_TIME_INVALID(2710, "兑换开始时间必须早于兑换截止时间"),
     ACCOUNT_LIMIT_EXCEEDED(2711, "已达到单账号兑换限制"),
     IDENTITY_NOT_APPLICABLE(2712, "当前身份不适用该兑换码"),
+    FREQUENT_OPERATION(2713, "请勿频繁操作,稍后再试"),
     ;
 
     /**
