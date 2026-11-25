@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ArrayUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.finance.domain.adapt.api.CciCommissionApi;
 import com.newzkl.platform.base.biz.finance.domain.adapt.repository.AccountPurseRepository;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
 import com.newzkl.platform.base.biz.finance.model.assembler.AccountPurseAlterRecordAssembler;
@@ -15,6 +16,7 @@ import com.newzkl.platform.base.biz.finance.model.purse.res.BatchQueryAccountPur
 import com.newzkl.platform.base.biz.finance.model.purse.res.TotalSupplierSettleDataRes;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseAlterRecordVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseVO;
+import com.newzkl.platform.base.biz.finance.model.purse.vo.PlatformPurseSummaryVO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
@@ -23,6 +25,7 @@ import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,12 +37,14 @@ import java.util.List;
  * @description: 客户账户服务接口实现
  * @date 2023/12/18 15:27
  */
+@Slf4j
 @RequiredArgsConstructor
 @Service
 public class AccountPurseDomainImpl implements AccountPurseDomain {
 
     private final AccountPurseRepository accountPurseRepository;
     private final AccountPurseAlterRecordAssembler accountPurseAlterRecordAssembler;
+    private final CciCommissionApi cciCommissionApi;
 
     @Override
     public void addAccountPurse(List<AddAccountPurseReq> req) {
@@ -55,6 +60,19 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
         purseList.forEach(this::fillSeatNum);
         purseList.forEach(this::fillComputingNum);
         return purseList;
+    }
+
+    @Override
+    public PlatformPurseSummaryVO queryPlatformPurseSummary(PurseEnum.Type purseType) {
+        // 平台端汇总仅开放余额/CCI 两科目, 其余科目无业务口径
+        ThrowsException.isTrue(purseType != PurseEnum.Type.BALANCE && purseType != PurseEnum.Type.CCI,
+                BaseErrorCode.PARAM, "平台钱包汇总仅支持余额与CCI科目");
+        PlatformPurseSummaryVO summary = new PlatformPurseSummaryVO();
+        summary.setPurseType(purseType);
+        summary.setTotalAmount(accountPurseRepository.sumPurseAmount(purseType));
+        // 待入账金额口径: 分佣记录表 state=WAIT_ENTRY 的金额合计 (跨域读经 facade)
+        summary.setPendingEntryAmount(cciCommissionApi.sumPendingCommission(purseType));
+        return summary;
     }
 
     /**
@@ -88,6 +106,9 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
         }
         Money amount = purseVO.getAmount();
         purseVO.setComputingNum(Money.isNull(amount) ? 0L : amount.getCent());
+        // 算力行金额字段清空, 杜绝前端把算力整值误读为人民币
+        purseVO.setAmount(null);
+        purseVO.setTotalAmount(null);
     }
 
     @Override
@@ -246,9 +267,11 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
             }
             case COMPUTING -> {
                 record.setComputingNum(Money.isNull(amount) ? 0L : amount.getCent());
+                record.setAmount(null);
             }
             case BLOCK_CHAIN -> {
                 record.setTimesNum(Money.isNull(amount) ? 0 : Math.toIntExact(amount.getCent()));
+                record.setAmount(null);
             }
             default -> {
                 // 资金科目流水保持原样
@@ -283,5 +306,145 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
     @Transactional(rollbackFor = Exception.class)
     public void addAmountWithTerm(AccountPurseAlterRecordReq... reqs) {
         doPurseAmount(true, true, EarningsEnum.PurseAlterTypeEnum.IN, reqs);
+    }
+
+    /**
+     * 冻结科目动账动作
+     */
+    private enum FrozenOp {
+        /** 冻结: amount 划入 frozenAmount, 总额不变 */
+        FREEZE,
+        /** 扣冻结: frozenAmount 真实出账 */
+        SUB_FROZEN,
+        /** 解冻: frozenAmount 划回 amount, 总额不变 */
+        UNFREEZE
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void freezeAmount(AccountPurseAlterRecordReq... reqs) {
+        doPurseFrozen(true, FrozenOp.FREEZE, reqs);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void subFrozenAmount(AccountPurseAlterRecordReq... reqs) {
+        doPurseFrozen(true, FrozenOp.SUB_FROZEN, reqs);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void unfreezeAmount(AccountPurseAlterRecordReq... reqs) {
+        doPurseFrozen(true, FrozenOp.UNFREEZE, reqs);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void refundByBizNo(String bizNo) {
+        if (StrUtil.isBlank(bizNo)) {
+            return;
+        }
+        List<AccountPurseAlterRecordVO> deductList = listRecordsByBizNoAndTypes(bizNo,
+                List.of(PurseEnum.AlterType.CCI_ORDER_PAY_DEDUCT, PurseEnum.AlterType.BALANCE_PAY_DEDUCT));
+        if (CollUtil.isEmpty(deductList)) {
+            return;
+        }
+        // 已返还的科目幂等跳过, 兜住取消与超时关单双路径重复触发
+        List<AccountPurseAlterRecordVO> refunded = listRecordsByBizNoAndTypes(bizNo,
+                List.of(PurseEnum.AlterType.CCI_ORDER_PAY_REFUND, PurseEnum.AlterType.BALANCE_PAY_REFUND));
+        List<PurseEnum.AlterType> refundedTypes = refunded.stream()
+                .map(AccountPurseAlterRecordVO::getAlterType)
+                .toList();
+        for (AccountPurseAlterRecordVO deduct : deductList) {
+            PurseEnum.AlterType refundType = deduct.getAlterType().deductRefundPair();
+            ThrowsException.isNull(refundType, BaseErrorCode.PARAM, "扣款流水缺返还配对类型: " + deduct.getAlterType());
+            if (refundedTypes.contains(refundType)) {
+                log.warn("组合支付扣款返还重复请求已跳过 bizNo={} alterType={}", bizNo, refundType);
+                continue;
+            }
+            refundAddAmount(buildRefundReq(deduct, refundType));
+        }
+    }
+
+    /**
+     * 按业务单号与流水类型集查动账流水
+     *
+     * @param bizNo 业务单号 (joinRecordKey)
+     * @param types 流水类型集
+     * @return 命中流水列表, 永不为 null
+     */
+    private List<AccountPurseAlterRecordVO> listRecordsByBizNoAndTypes(String bizNo, List<PurseEnum.AlterType> types) {
+        AccountPurseAlterRecordQuery query = new AccountPurseAlterRecordQuery();
+        query.setJoinRecordKey(bizNo);
+        query.setAlterTypeList(types);
+        query.setNonPaged(true);
+        return accountPurseRepository.queryAccountPurseAlterRecords(query).getRecords();
+    }
+
+    /**
+     * 由扣款流水构建同源返还动账明细
+     *
+     * @param record    扣款流水 (作用域三要素与金额来源)
+     * @param alterType 返还语义类型
+     * @return 动账明细
+     */
+    private AccountPurseAlterRecordReq buildRefundReq(AccountPurseAlterRecordVO record, PurseEnum.AlterType alterType) {
+        AccountPurseAlterRecordReq req = new AccountPurseAlterRecordReq();
+        req.setAccountId(record.getAccountId());
+        req.setAccountType(record.getAccountType());
+        req.setPurseType(record.getPurseType());
+        req.setAmount(record.getAmount());
+        req.setAlterType(alterType);
+        req.setJoinRecordKey(record.getJoinRecordKey());
+        return req;
+    }
+
+    /**
+     * 冻结科目动账骨架
+     *
+     * <p>与 {@link #doPurseAmount} 同构: 逐条动账 + 行数守卫 + 统一落流水。
+     * 流水进账/出账口径按 {@code amount} 列方向: 冻结/扣冻结为出账, 解冻为进账。</p>
+     *
+     * @param exception 命中行数不足是否抛异常
+     * @param op        冻结动账动作
+     * @param reqs      动账明细, 每条必带 accountId / accountType / purseType
+     * @throws IllegalArgumentException 任一明细缺作用域三要素时抛出
+     * @throws BusinessException       任一明细命中行数不足且 exception 为 true 时抛出并回滚
+     */
+    private void doPurseFrozen(boolean exception, FrozenOp op, AccountPurseAlterRecordReq[] reqs) {
+        if (ArrayUtil.isEmpty(reqs)) {
+            return;
+        }
+        List<AccountPurseAlterRecordVO> recordVOList = new ArrayList<>();
+        for (AccountPurseAlterRecordReq req : reqs) {
+            PurseEnum.Type purseType = req.getPurseType();
+            // 动账作用域三要素缺一不可: 任一为空都会让 getLw 少拼一个 WHERE 条件, 扩大动账范围
+            if (req.getAccountId() == null || req.getAccountType() == null || purseType == null) {
+                throw new IllegalArgumentException(
+                        "冻结动账作用域不完整, 拒绝执行: accountId=" + req.getAccountId()
+                                + ", accountType=" + req.getAccountType() + ", purseType=" + purseType);
+            }
+            AccountPurseQuery query = new AccountPurseQuery();
+            query.setAccountId(req.getAccountId());
+            query.setAccountType(req.getAccountType());
+            query.setPurseType(purseType);
+
+            int rows = switch (op) {
+                case FREEZE -> accountPurseRepository.freezeAccountPurseAmount(query, req.getAmount(), purseType);
+                case SUB_FROZEN -> accountPurseRepository.subFrozenAccountPurseAmount(query, req.getAmount(), purseType);
+                case UNFREEZE -> accountPurseRepository.unfreezeAccountPurseAmount(query, req.getAmount(), purseType);
+            };
+            // 扣冻结须命中的行数: 计入总账户的科目同事务连带扣 TOTAL 行, 两行都要过守卫
+            int expectRows = op == FrozenOp.SUB_FROZEN && purseType.isTotalRelation() ? 2 : 1;
+            ThrowsException.isTrue(rows < expectRows && exception, BaseErrorCode.CUSTOM, StrUtil.format("账户冻结额不足或账户不存在, accountId={}, accountType={}, purseType={}, amount={}",
+                    req.getAccountId(), req.getAccountType(), purseType, req.getAmount().getCent()));
+
+            EarningsEnum.PurseAlterTypeEnum earningAlterType = op == FrozenOp.UNFREEZE
+                    ? EarningsEnum.PurseAlterTypeEnum.IN : EarningsEnum.PurseAlterTypeEnum.OUT;
+            AccountPurseAlterRecordVO recordVO = accountPurseAlterRecordAssembler.req2VO(req);
+            recordVO.setEarningAlterType(earningAlterType);
+            recordVOList.add(recordVO);
+        }
+        saveAccountPurseAlterRecord(recordVOList);
     }
 }

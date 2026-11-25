@@ -130,6 +130,16 @@ public class StoreGoodsQuery extends BizPageQuery {
      */
     private Integer sellNum;
 
+    /**
+     * 供应商名称
+     *
+     * <p>store_goods 不落供应商列, 由 domain 先经账户域按名称模糊解析供应商账号, 再收敛为
+     * 商品ID集合过滤; 到达仓储层时该字段已清空, 不参与 SQL 条件</p>
+     *
+     * @ext 模糊查询条件
+     */
+    private String supplierName;
+
     @AllArgsConstructor
     @Getter
     public enum StoreGoodsSort implements SortField {

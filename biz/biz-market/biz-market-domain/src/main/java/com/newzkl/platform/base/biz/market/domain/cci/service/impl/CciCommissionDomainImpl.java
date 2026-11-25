@@ -1,0 +1,275 @@
+package com.newzkl.platform.base.biz.market.domain.cci.service.impl;
+
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.NumberUtil;
+import com.newzkl.platform.base.biz.market.domain.adapt.api.AccountApi;
+import com.newzkl.platform.base.biz.market.domain.adapt.api.OrderApi;
+import com.newzkl.platform.base.biz.market.domain.adapt.api.PurseApi;
+import com.newzkl.platform.base.biz.market.domain.adapt.repository.cci.CciCommissionRecordRepository;
+import com.newzkl.platform.base.biz.market.domain.cci.service.CciActivityDomain;
+import com.newzkl.platform.base.biz.market.domain.cci.service.CciCommissionDomain;
+import com.newzkl.platform.base.biz.market.model.dto.cci.CciActivityAggregateDTO;
+import com.newzkl.platform.base.biz.market.model.dto.cci.CciActivityAwardDTO;
+import com.newzkl.platform.base.biz.market.model.dto.cci.CciCommissionOrderDTO;
+import com.newzkl.platform.base.biz.market.model.dto.cci.CciCommissionRecordDTO;
+import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
+import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.market.CciActivityEnum;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+/**
+ * CCI 分佣记录领域服务实现
+ *
+ * <p>发放编排: 建记录 (事务) → 逐条入账 (钱包幂等) → 置已入账 (事务) → 回填订单总额;
+ * 入账不在建记录事务内, 失败留 WAIT_ENTRY 由下次消费补偿</p>
+ *
+ * @author noah
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class CciCommissionDomainImpl implements CciCommissionDomain {
+
+    /**
+     * 追代上限 (决策 D2: 团队奖最多 4 代)
+     */
+    static final int MAX_GENERATION = 4;
+
+    private final CciCommissionRecordRepository cciCommissionRecordRepository;
+    private final CciActivityDomain cciActivityDomain;
+    private final OrderApi orderApi;
+    private final AccountApi accountApi;
+    private final PurseApi purseApi;
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int saveRecords(List<CciCommissionRecordDTO> records) {
+        if (records == null || records.isEmpty()) {
+            return 0;
+        }
+        records.forEach(record -> record.setState(CciActivityEnum.CommissionState.WAIT_ENTRY));
+        return cciCommissionRecordRepository.batchCreate(records);
+    }
+
+    @Override
+    public List<CciCommissionRecordDTO> listByOrderNo(String orderNo) {
+        return cciCommissionRecordRepository.listByOrderNo(orderNo);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int markEntered(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return 0;
+        }
+        return cciCommissionRecordRepository.updateState(ids, CciActivityEnum.CommissionState.ENTERED);
+    }
+
+    @Override
+    public int grantCommissions(Long orderId) {
+        CciCommissionOrderDTO order = orderApi.commissionBase(orderId);
+        if (order == null) {
+            log.warn("CCI分佣跳过: 订单不存在, orderId={}", orderId);
+            return 0;
+        }
+        // 幂等一层: 记录已存在 (首建成功但入账中断的重试) 走补偿续发, 不重建
+        List<CciCommissionRecordDTO> records = listByOrderNo(order.getOrderNo());
+        if (records.isEmpty()) {
+            records = buildAndSaveRecords(order);
+        }
+        if (records.isEmpty()) {
+            return 0;
+        }
+        // 幂等二层: 入账按记录编号 bizNo 幂等, 成功才置已入账; 失败留 WAIT_ENTRY 下轮补偿
+        List<Long> enteredIds = new ArrayList<>();
+        for (CciCommissionRecordDTO record : records) {
+            if (record.getState() == CciActivityEnum.CommissionState.ENTERED) {
+                continue;
+            }
+            try {
+                creditRecord(record);
+                enteredIds.add(record.getId());
+            } catch (Exception e) {
+                log.error("CCI分佣入账失败, 留待下次消费补偿: orderNo={}, recordNo={}, generation={}",
+                        order.getOrderNo(), record.getRecordNo(), record.getGeneration(), e);
+            }
+        }
+        markEntered(enteredIds);
+        fillCommissionTotal(order.getOrderNo());
+        return records.size();
+    }
+
+    @Override
+    public int grantCommissionsForNode(Long orderId, CciActivityEnum.SettleNode node) {
+        if (orderId == null || node == null) {
+            log.warn("CCI分佣跳过: 结算节点事件缺少订单ID或节点, orderId={}, node={}", orderId, node);
+            return 0;
+        }
+        CciCommissionOrderDTO order = orderApi.commissionBase(orderId);
+        if (order == null) {
+            log.warn("CCI分佣跳过: 订单不存在, orderId={}, node={}", orderId, node);
+            return 0;
+        }
+        // 快照节点为空 (存量单) 按 PAY_FINISH 兜底 (决策 D8)
+        CciActivityEnum.SettleNode snapshotNode = order.getSettleNode() == null
+                ? CciActivityEnum.SettleNode.PAY_FINISH : order.getSettleNode();
+        if (snapshotNode != node) {
+            log.info("CCI分佣跳过: 快照结算节点({})与到达节点({})不一致, orderId={}",
+                    snapshotNode, node, orderId);
+            return 0;
+        }
+        return grantCommissions(orderId);
+    }
+
+    /**
+     * 计算并落分佣记录
+     *
+     * <p>普通单 (activityId 空) 或活动聚合缺失静默跳过; 金额全 0 的代际不落记录</p>
+     *
+     * @param order 分佣基础信息
+     * @return 落库后的记录集 (带主键/记录编号), 无可发记录返回空集
+     */
+    private List<CciCommissionRecordDTO> buildAndSaveRecords(CciCommissionOrderDTO order) {
+        Long activityId = order.getActivityId();
+        if (activityId == null || order.getReporterAccountId() == null) {
+            // 普通单 (无活动) ACK 跳过, 分佣零影响
+            return List.of();
+        }
+        CciActivityAggregateDTO aggregate = cciActivityDomain.detailAggregate(activityId);
+        if (aggregate == null || CollUtil.isEmpty(aggregate.getAwards())) {
+            log.warn("CCI分佣跳过: 活动聚合或奖励配置缺失, orderNo={}, activityId={}", order.getOrderNo(), activityId);
+            return List.of();
+        }
+        Map<Integer, CciActivityAwardDTO> awardMap = aggregate.getAwards().stream()
+                .collect(Collectors.toMap(CciActivityAwardDTO::getGeneration, Function.identity(), (a, b) -> a));
+        Money payAmount = Money.isNull(order.getPayAmount()) ? Money.ZERO : order.getPayAmount();
+        // generation 0 = 报单人本人, 1-4 = pidList 链尾逐段 (链不足缺几代跳几代)
+        List<Long> ancestors = parseAncestorIds(accountApi.pidListByAccountId(order.getReporterAccountId()));
+        List<CciCommissionRecordDTO> records = new ArrayList<>();
+        for (int generation = 0; generation <= MAX_GENERATION; generation++) {
+            Long benefitAccountId = generation == 0 ? order.getReporterAccountId()
+                    : CollUtil.get(ancestors, generation - 1);
+            if (benefitAccountId == null) {
+                continue;
+            }
+            CciActivityAwardDTO award = awardMap.get(generation);
+            if (award == null) {
+                continue;
+            }
+            Money balanceAmount = award.getCommissionRate() == null
+                    ? Money.ZERO : payAmount.percent(award.getCommissionRate().doubleValue());
+            Money cciAmount = Money.isNull(award.getCciAmount()) ? Money.ZERO : award.getCciAmount();
+            if (!balanceAmount.greaterThan(Money.ZERO) && !cciAmount.greaterThan(Money.ZERO)) {
+                continue;
+            }
+            CciCommissionRecordDTO record = new CciCommissionRecordDTO();
+            record.setOrderId(order.getOrderId());
+            record.setOrderNo(order.getOrderNo());
+            record.setActivityId(activityId);
+            record.setBenefitAccountId(benefitAccountId);
+            record.setReporterAccountId(order.getReporterAccountId());
+            record.setGeneration(generation);
+            record.setAwardName(award.getAwardName());
+            record.setCommissionRate(award.getCommissionRate());
+            record.setBalanceAmount(balanceAmount);
+            record.setCciAmount(cciAmount);
+            records.add(record);
+        }
+        if (records.isEmpty()) {
+            return List.of();
+        }
+        saveRecords(records);
+        // 记录编号由 @BusinessCode 落库生成, 回读取带主键/编号的持久化行
+        return listByOrderNo(order.getOrderNo());
+    }
+
+    /**
+     * 单条分佣入账 (钱包侧按 bizNo=记录编号 幂等)
+     *
+     * @param record 分佣记录
+     */
+    private void creditRecord(CciCommissionRecordDTO record) {
+        if (record.getBalanceAmount() != null && record.getBalanceAmount().greaterThan(Money.ZERO)) {
+            purseApi.purseAdd(record.getRecordNo(), record.getBenefitAccountId(),
+                    PurseEnum.Type.BALANCE, PurseEnum.AlterType.BALANCE_COMMISSION, record.getBalanceAmount());
+        }
+        if (record.getCciAmount() != null && record.getCciAmount().greaterThan(Money.ZERO)) {
+            purseApi.purseAdd(record.getRecordNo(), record.getBenefitAccountId(),
+                    PurseEnum.Type.CCI, PurseEnum.AlterType.CCI_COMMISSION, record.getCciAmount());
+        }
+    }
+
+    /**
+     * 回填订单分佣总额 (已入账口径, 幂等覆盖; 未入账部分下轮消费重算)
+     *
+     * @param orderNo 交易单号
+     */
+    private void fillCommissionTotal(String orderNo) {
+        List<CciCommissionRecordDTO> records = listByOrderNo(orderNo);
+        if (records.isEmpty()) {
+            return;
+        }
+        List<Money> balances = records.stream()
+                .filter(r -> r.getState() == CciActivityEnum.CommissionState.ENTERED
+                        && r.getBalanceAmount() != null && r.getBalanceAmount().greaterThan(Money.ZERO))
+                .map(CciCommissionRecordDTO::getBalanceAmount)
+                .collect(Collectors.toList());
+        List<Money> ccis = records.stream()
+                .filter(r -> r.getState() == CciActivityEnum.CommissionState.ENTERED
+                        && r.getCciAmount() != null && r.getCciAmount().greaterThan(Money.ZERO))
+                .map(CciCommissionRecordDTO::getCciAmount)
+                .collect(Collectors.toList());
+        orderApi.recordCommission(orderNo,
+                balances.isEmpty() ? Money.ZERO : Money.sum(balances),
+                ccis.isEmpty() ? Money.ZERO : Money.sum(ccis));
+    }
+
+    /**
+     * 解析祖先链为追代受益人序列
+     *
+     * <p>pidList 格式 '0,根id,父id,' 尾带逗号、不含自身; 根哨兵 0 剔除;
+     * 链尾 4 段倒序排列: 结果第 N-1 项 = 第 N 代 (第 0 项=直接上级=一代);
+     * 容忍历史脏数据 'null' 段, 非数字段跳过</p>
+     *
+     * @param pidList 祖先链串, 可空
+     * @return 追代受益人账号序列 (一代起), 空链返回空集
+     */
+    static List<Long> parseAncestorIds(String pidList) {
+        if (pidList == null || pidList.isBlank()) {
+            return List.of();
+        }
+        List<Long> ids = new ArrayList<>();
+        for (String segment : pidList.split(",")) {
+            String trimmed = segment.trim();
+            if (trimmed.isEmpty() || "0".equals(trimmed) || !NumberUtil.isLong(trimmed)) {
+                continue;
+            }
+            ids.add(Long.parseLong(trimmed));
+        }
+        int from = Math.max(0, ids.size() - MAX_GENERATION);
+        List<Long> tail = new ArrayList<>(ids.subList(from, ids.size()));
+        Collections.reverse(tail);
+        return tail;
+    }
+
+    @Override
+    public Money sumPendingCommission(PurseEnum.Type purseType) {
+        ThrowsException.isTrue(purseType != PurseEnum.Type.BALANCE && purseType != PurseEnum.Type.CCI,
+                BaseErrorCode.PARAM, "平台钱包汇总仅支持余额与CCI科目");
+        return purseType == PurseEnum.Type.BALANCE
+                ? cciCommissionRecordRepository.sumPendingCommissionBalance()
+                : cciCommissionRecordRepository.sumPendingCommissionCci();
+    }
+}

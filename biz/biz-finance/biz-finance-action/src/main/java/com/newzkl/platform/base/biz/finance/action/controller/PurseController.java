@@ -1,4 +1,5 @@
 package com.newzkl.platform.base.biz.finance.action.controller;
+
 import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import cn.hutool.core.lang.Opt;
@@ -18,14 +19,20 @@ import com.newzkl.platform.base.biz.finance.model.purse.req.ServicePackagePurcha
 import com.newzkl.platform.base.biz.finance.model.purse.req.BlockchainPackagePurchaseReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.ChannelPurchaseGoodsSeatReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.PackagePurchaseRecordQuery;
+import com.newzkl.platform.base.biz.finance.model.purse.req.PurseSummaryQuery;
+import com.newzkl.platform.base.biz.finance.model.purse.req.MemberPurseRechargeReq;
 import com.newzkl.platform.base.biz.finance.application.purse.service.GoodsSeatService;
+import com.newzkl.platform.base.biz.finance.application.purse.service.PurseService;
 import com.newzkl.platform.base.common.ddd.facade.PayBaseResult;
 import com.newzkl.platform.base.biz.finance.model.purse.res.BatchQueryAccountPurseRes;
 import com.newzkl.platform.base.biz.finance.model.purse.res.TotalSupplierSettleDataRes;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseAlterRecordVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.PackagePurchaseRecordVO;
+import com.newzkl.platform.base.biz.finance.model.purse.vo.PlatformPurseSummaryVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.WithdrawAmountVO;
+import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
+import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
 import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
@@ -55,6 +62,7 @@ public class PurseController {
     private final GoodsSeatService goodsSeatService;
     private final CashPayService cashPayService;
     private final PackagePurchaseRecordDomain packagePurchaseRecordDomain;
+    private final PurseService purseService;
 
     /**
      * 查询客户账户
@@ -69,6 +77,16 @@ public class PurseController {
             req.setAccountId(SecurityUtils.getAccountId());
         }
         return PlatformResult.success(accountPurseDomain.queryAccountPurse(req));
+    }
+
+    /**
+     * 平台钱包账户汇总
+     *
+     */
+    @PostMapping("/queryPlatformPurseSummary")
+    @RoleLimit(client = {AccountEnum.Client.ADMIN, AccountEnum.Client.MMT_CHANNEL})
+    public PlatformResult<PlatformPurseSummaryVO> queryPlatformPurseSummary(@RequestBody @Valid PurseSummaryQuery req) {
+        return PlatformResult.success(accountPurseDomain.queryPlatformPurseSummary(req.getPurseType()));
     }
 
     /**
@@ -330,5 +348,21 @@ public class PurseController {
             @RequestBody @Valid ServicePackagePurchaseReq req) {
         req.setSupplierId(SecurityUtils.getAccountId());
         return PlatformResult.success(cashPayService.supplierPurchaseServicePackage(req));
+    }
+
+    /**
+     * 会员钱包平台充值
+     *
+     * <p>管理端给指定会员的余额/CCI 科目直接入账 (计入可提现累计), 无审核;
+     * bizNo 为幂等键, 同一充值意图重复提交只入账一次</p>
+     *
+     * @param req 会员钱包充值请求
+     * @return 成功结果
+     */
+    @FuncPermission("会员钱包充值")
+    @PostMapping("/platformRecharge")
+    public PlatformResult<Boolean> platformRecharge(@RequestBody @Valid MemberPurseRechargeReq req) {
+        purseService.platformRecharge(req);
+        return PlatformResult.success();
     }
 }

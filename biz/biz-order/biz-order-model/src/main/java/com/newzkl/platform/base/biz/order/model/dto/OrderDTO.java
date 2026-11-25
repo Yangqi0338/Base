@@ -16,6 +16,7 @@ import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.market.CciActivityEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import lombok.Data;
 import org.dromara.mpe.autofill.annotation.JsonSerializable;
@@ -148,6 +149,54 @@ public class OrderDTO extends BaseDTO {
      * SPU快照信息
      */
     private List<OrderSpuInfo> spuInfoList;
+
+    /**
+     * CCI 分销活动ID
+     * @ext 普通单为 null
+     */
+    private Long activityId;
+
+    /**
+     * CCI 分销活动编号
+     * @ext 追溯冗余
+     */
+    private String activityNo;
+
+    /**
+     * CCI 支付个数
+     * @ext 组合支付时回填
+     */
+    private Money cciPayAmount;
+
+    /**
+     * 余额支付金额
+     * @ext 组合支付时回填
+     */
+    private Money balancePayAmount;
+
+    /**
+     * 分佣余额总额
+     * @ext 分佣发放后回填
+     */
+    private Money commissionBalanceTotal;
+
+    /**
+     * 分佣 CCI 总个数
+     * @ext 分佣发放后回填
+     */
+    private Money commissionCciTotal;
+
+    /**
+     * CCI 分销活动结算节点
+     * @ext 下单时自活动快照落库, 普通单为 null
+     */
+    private CciActivityEnum.SettleNode settleNode;
+
+    /**
+     * CCI 分销活动售后限制项集合
+     * @ext 取消/售后拦截按此判断, 普通单为 null
+     */
+    private List<CciActivityEnum.RefundFlag> refundLimitList;
 
 	/**
 	 * 初始化

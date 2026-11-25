@@ -1,0 +1,50 @@
+package com.newzkl.platform.base.biz.market.infrastructure.dao.cci;
+
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.newzkl.platform.base.biz.market.infrastructure.entity.cci.CciCommissionRecordDO;
+import com.newzkl.platform.base.biz.market.model.query.cci.CciCommissionRecordQuery;
+import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
+import org.apache.ibatis.annotations.Mapper;
+
+/**
+ * CCI 分佣记录 DAO
+ *
+ * @author noah
+ */
+@Mapper
+public interface CciCommissionRecordDAO extends BaseMapper<CciCommissionRecordDO> {
+
+    /**
+     * 汇总待入账 (state=0) 记录的余额奖励合计
+     *
+     * @return 余额奖励合计, 无行返回 0
+     */
+    Money sumPendingCommissionBalance();
+
+    /**
+     * 汇总待入账 (state=0) 记录的 CCI 奖励合计
+     *
+     * @return CCI 奖励合计, 无行返回 0
+     */
+    Money sumPendingCommissionCci();
+
+    /**
+     * 构建分佣记录查询条件
+     *
+     * @param req 分佣记录查询
+     * @return 查询条件包装
+     */
+    default BaseLambdaQueryWrapper<CciCommissionRecordDO> getLw(CciCommissionRecordQuery req) {
+        BaseLambdaQueryWrapper<CciCommissionRecordDO> wrapper = new BaseLambdaQueryWrapper<>(CciCommissionRecordDO.class);
+        wrapper.eq(req.getOrderNo() != null, CciCommissionRecordDO::getOrderNo, req.getOrderNo());
+        wrapper.eq(req.getActivityId() != null, CciCommissionRecordDO::getActivityId, req.getActivityId());
+        wrapper.eq(req.getBenefitAccountId() != null, CciCommissionRecordDO::getBenefitAccountId, req.getBenefitAccountId());
+        wrapper.eq(req.getReporterAccountId() != null, CciCommissionRecordDO::getReporterAccountId, req.getReporterAccountId());
+        wrapper.eq(req.getGeneration() != null, CciCommissionRecordDO::getGeneration, req.getGeneration());
+        wrapper.eq(req.getState() != null, CciCommissionRecordDO::getState, req.getState());
+        wrapper.orderByDesc(CciCommissionRecordDO::getId);
+        wrapper.orderBy(req);
+        return wrapper;
+    }
+}

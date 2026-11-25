@@ -3,6 +3,7 @@ import cn.hutool.core.lang.Opt;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.*;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
+import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaUpdateWrapper;
 import com.newzkl.platform.base.common.ddd.facade.AccountGroupVO;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 
@@ -104,6 +105,10 @@ public class AccountPurseRepositoryImpl extends RepositorySupport implements Acc
      */
     private void fillGiftAmount(AccountPurseVO purseVO, AccountPurseDO entity) {
         if (purseVO == null) {
+            return;
+        }
+        // 仅有限期科目(商品位/上链/算力)有赠送额度概念, 其余科目不外露
+        if (entity.getPurseType() == null || !entity.getPurseType().isHasTerm()) {
             return;
         }
         Money giftAmount = Money.ZERO;
@@ -307,6 +312,61 @@ public class AccountPurseRepositoryImpl extends RepositorySupport implements Acc
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int freezeAccountPurseAmount(AccountPurseQuery query, Money amount, PurseEnum.Type type) {
+        amount = Money.ZERO.add(amount);
+        BaseLambdaQueryWrapper<AccountPurseDO> queryWrapper = accountPurseDAO.getLw(query);
+        // 冻结守卫: 可用余额必须不小于冻结额; 只挪列不动总额, TOTAL 行不参与
+        queryWrapper.ge(AccountPurseDO::getAmount, amount);
+        LambdaUpdateWrapper<AccountPurseDO> uw = queryWrapper
+                .toUpdate()
+                .setDecrBy(AccountPurseDO::getAmount, amount)
+                .setIncrBy(AccountPurseDO::getFrozenAmount, amount);
+        return accountPurseDAO.update(uw);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int subFrozenAccountPurseAmount(AccountPurseQuery query, Money amount, PurseEnum.Type type) {
+        amount = Money.ZERO.add(amount);
+        int rows = 0;
+        if (type.isTotalRelation()) {
+            // 计入总账户的科目冻结出账是真实出账, 连带扣 TOTAL 行余额 (totalAmount 累计入账口径不动);
+            // 先扣 TOTAL 再扣科目行, 任一行命中 0 行由行数守卫统一判失败回滚
+            // 自研 wrapper 才有 Money 重载, MP 原生 setDecrBy 只收 Number; 链式返回父类型, Money 重载须独立语句
+            BaseLambdaUpdateWrapper<AccountPurseDO> totalUw = new BaseLambdaUpdateWrapper<>();
+            totalUw.eq(AccountPurseDO::getAccountId, query.getAccountId())
+                    .eq(AccountPurseDO::getAccountType, query.getAccountType())
+                    .eq(AccountPurseDO::getPurseType, PurseEnum.Type.TOTAL)
+                    .ge(AccountPurseDO::getAmount, amount);
+            totalUw.setDecrBy(AccountPurseDO::getAmount, amount);
+            rows += accountPurseDAO.update(totalUw);
+        }
+        BaseLambdaQueryWrapper<AccountPurseDO> queryWrapper = accountPurseDAO.getLw(query);
+        // 扣冻结守卫: 冻结额必须不小于扣减额
+        queryWrapper.ge(AccountPurseDO::getFrozenAmount, amount);
+        LambdaUpdateWrapper<AccountPurseDO> uw = queryWrapper
+                .toUpdate()
+                .setDecrBy(AccountPurseDO::getFrozenAmount, amount);
+        rows += accountPurseDAO.update(uw);
+        return rows;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int unfreezeAccountPurseAmount(AccountPurseQuery query, Money amount, PurseEnum.Type type) {
+        amount = Money.ZERO.add(amount);
+        BaseLambdaQueryWrapper<AccountPurseDO> queryWrapper = accountPurseDAO.getLw(query);
+        // 解冻守卫: 冻结额必须不小于解冻额; 只挪列不动总额, TOTAL 行不参与
+        queryWrapper.ge(AccountPurseDO::getFrozenAmount, amount);
+        LambdaUpdateWrapper<AccountPurseDO> uw = queryWrapper
+                .toUpdate()
+                .setIncrBy(AccountPurseDO::getAmount, amount)
+                .setDecrBy(AccountPurseDO::getFrozenAmount, amount);
+        return accountPurseDAO.update(uw);
+    }
+
+    @Override
     public void saveAccountPurseAlterRecord(List<AccountPurseAlterRecordVO> accountPurseAlterRecords) {
         if (CollUtil.isEmpty(accountPurseAlterRecords)) return;
         List<AccountPurseAlterRecordDO> recordList = TransferUtils.transfers(accountPurseAlterRecords, AccountPurseAlterRecordDO.class);
@@ -332,6 +392,11 @@ public class AccountPurseRepositoryImpl extends RepositorySupport implements Acc
     @Override
     public Money querySupplierSellAfter() {
         return accountPurseAlterRecordDAO.querySupplierSettleData(PurseEnum.AlterType.SELL_AFTER.getCode());
+    }
+
+    @Override
+    public Money sumPurseAmount(PurseEnum.Type purseType) {
+        return accountPurseDAO.sumAmountByPurseType(purseType.getCode());
     }
 
     @Transactional(rollbackFor = Exception.class)

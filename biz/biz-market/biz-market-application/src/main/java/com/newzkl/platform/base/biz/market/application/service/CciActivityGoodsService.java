@@ -1,0 +1,39 @@
+package com.newzkl.platform.base.biz.market.application.service;
+
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.market.model.query.cci.CciActivityGoodsSelectQuery;
+import com.newzkl.platform.base.biz.market.model.req.cci.CciActivityGoodsListReq;
+import com.newzkl.platform.base.biz.market.model.res.cci.CciActivityGoodsSelectRes;
+import com.newzkl.platform.base.biz.market.model.res.cci.CciActivityGoodsShowRes;
+
+import java.util.List;
+
+/**
+ * C 端 CCI 分销活动商品服务 (编排层)
+ *
+ * @author noah
+ */
+public interface CciActivityGoodsService {
+
+    /**
+     * MMT 后台选活动商品分页
+     *
+     * <p>装修选择商品弹窗用, 数据源为全部进行中活动的有效商品, 商品信息取铺货侧 (queryDistributions 同源),
+     * 无进行中活动返回空页不报错</p>
+     *
+     * @param query 选品查询 (名称模糊 + 分页)
+     * @return 活动商品分页 (铺货侧富化信息)
+     */
+    Page<CciActivityGoodsSelectRes> select(CciActivityGoodsSelectQuery query);
+
+    /**
+     * 按活动商品行 ID 集查 C 端展示行
+     *
+     * <p>活动专区商品卡批量取数, 剔除无效行与不可用活动的行;
+     * CCI 与佣金按第一代 (下单人自返) 奖励配置计算, 顺序与入参 goodsIds 一致</p>
+     *
+     * @param req 行 ID 集入参
+     * @return 展示行列表, 无有效数据返回空列表
+     */
+    List<CciActivityGoodsShowRes> listByIds(CciActivityGoodsListReq req);
+}

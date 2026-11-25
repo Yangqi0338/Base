@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.newzkl.platform.base.biz.market.infrastructure.dao.cci.CciCommissionRecordDAO">
+
+    <!-- 平台钱包汇总「待入账金额」余额科目口径: 全部用户待入账 (WAIT_ENTRY, state=0) 分佣的 balance_amount 合计 -->
+    <select id="sumPendingCommissionBalance" resultType="com.newzkl.platform.base.common.core.model.money.Money">
+        SELECT CAST(COALESCE(SUM(balance_amount), 0) AS SIGNED)
+        FROM cci_commission_record
+        WHERE state = 0
+          AND del_flag = 0
+    </select>
+
+    <!-- 平台钱包汇总「待入账金额」CCI 科目口径: 全部用户待入账 (WAIT_ENTRY, state=0) 分佣的 cci_amount 合计 -->
+    <select id="sumPendingCommissionCci" resultType="com.newzkl.platform.base.common.core.model.money.Money">
+        SELECT CAST(COALESCE(SUM(cci_amount), 0) AS SIGNED)
+        FROM cci_commission_record
+        WHERE state = 0
+          AND del_flag = 0
+    </select>
+
+</mapper>

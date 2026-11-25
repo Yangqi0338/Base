@@ -7,6 +7,7 @@ import com.newzkl.platform.base.biz.order.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.LocalMessageApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.RefundRepository;
+import com.newzkl.platform.base.biz.order.domain.adapt.repository.SettleRepository;
 import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
 import com.newzkl.platform.base.biz.order.facade.model.hdh.ItemInfo;
 import com.newzkl.platform.base.biz.order.facade.model.hdh.OrderCallbackRequest;
@@ -61,10 +62,12 @@ class OrderFacadeHdhCallbackCloseTest {
     private OrderRepository orderRepository;
     @Mock
     private RefundRepository refundRepository;
+    @Mock
+    private SettleRepository settleRepository;
 
     private OrderFacadeImpl facade() {
         return new OrderFacadeImpl(orderService, orderDomain, localMessageApi, queryService, commitOrder,
-                goodsApi, orderRepository, refundRepository);
+                goodsApi, orderRepository, refundRepository, settleRepository);
     }
 
     @Test

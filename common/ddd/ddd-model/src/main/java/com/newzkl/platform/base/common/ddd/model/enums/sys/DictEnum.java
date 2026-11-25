@@ -35,6 +35,8 @@ public class DictEnum {
         BLOCKCHAIN_CONFIG(1011L, "区块链配置"),
         /** 平台客服信息配置 */
         CUSTOMER_SERVICE_CONFIG(1014L, "平台客服信息配置"),
+        /** CCI分销奖项等级配置 */
+        CCI_AWARD_LEVEL(1015L, "CCI分销奖项等级配置"),
         ;
         private final Long code;
         private final String value;

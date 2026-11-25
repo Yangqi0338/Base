@@ -23,4 +23,12 @@ public interface GoodsApi {
      * @return 分类主键列表, 含自身, 无匹配返回空列表
      */
     List<Long> categoryIdListWithDescendants(List<Long> categoryIdList);
+
+    /**
+     * 按供应商账号ID列表查询商品主键列表
+     *
+     * @param accountIds 供应商账号ID列表
+     * @return 商品ID列表, 无匹配返回空列表
+     */
+    List<Long> spuIdsByAccountIds(List<Long> accountIds);
 }

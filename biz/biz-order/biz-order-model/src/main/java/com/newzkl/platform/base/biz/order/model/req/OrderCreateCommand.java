@@ -60,4 +60,10 @@ public class OrderCreateCommand {
      */
     @NotEmpty(message = "orderGoodsList?")
     private List<OrderItemCommand> orderGoodsList;
+
+    /**
+     * CCI 分销活动ID
+     * @ext 可空, 空=普通下单链路零影响; 非空时整单挂该活动, 商品必须全在活动内
+     */
+    private Long activityId;
 }

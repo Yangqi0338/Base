@@ -12,6 +12,7 @@ import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Objects;
 
 /** 商品出站端口实现。 */
 @Component("storeGoodsApi")
@@ -63,5 +64,20 @@ public class GoodsApiImpl implements GoodsApi {
             return List.of();
         }
         return spuFacade.categoryIdListWithDescendants(CategoryIdRpcQuery.of(categoryIdList));
+    }
+
+    @Override
+    public List<Long> spuIdsByAccountIds(List<Long> accountIds) {
+        if (CollUtil.isEmpty(accountIds)) {
+            return List.of();
+        }
+        SpuRpcQuery query = new SpuRpcQuery();
+        query.setAccountIdList(accountIds);
+        // 不分页取全量, 与 spuList 同口径
+        query.resetQueryList();
+        return spuFacade.spuPage(query).getRecords().stream()
+                .map(ApiSpuVO::getId)
+                .filter(Objects::nonNull)
+                .toList();
     }
 }

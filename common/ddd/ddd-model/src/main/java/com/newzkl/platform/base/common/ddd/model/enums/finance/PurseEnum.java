@@ -89,6 +89,14 @@ public class PurseEnum implements Serializable {
          * 算力账户
          */
         COMPUTING(7, false, "算力账户", false, true),
+        /**
+         * CCI 账户 (分销奖励币, 与现金 1:1, 可抵扣商品支付, 不可提现)
+         */
+        CCI(14, false, "CCI账户"),
+        /**
+         * 余额账户 (C 端现金余额, 与现金 1:1, 可抵扣商品支付, 支持提现)
+         */
+        BALANCE(15, true, "余额账户"),
         ;
 
         @EnumValue
@@ -217,6 +225,30 @@ public class PurseEnum implements Serializable {
         BLOCKCHAIN_PACKAGE_BUY(34, "区块链套餐购买"),
         /** 服务套餐购买 */
         SERVICE_PACKAGE_BUY(35, "服务套餐购买"),
+        /** CCI组合支付冻结 (拉起支付时 CCI 账户划入冻结列) */
+        CCI_ORDER_PAY_FROZEN(36, "CCI组合支付冻结"),
+        /** CCI组合支付解冻返还 (取消/支付超时关单解冻) */
+        CCI_ORDER_PAY_UNFREEZE(37, "CCI组合支付解冻返还"),
+        /** 余额组合支付冻结 (拉起支付时余额科目划入冻结列) */
+        BALANCE_PAY_FROZEN(38, "余额组合支付冻结"),
+        /** 余额组合支付解冻返还 (取消/支付超时关单解冻) */
+        BALANCE_PAY_UNFREEZE(39, "余额组合支付解冻返还"),
+        /** 分佣入账-余额 (CCI分销, 按佣金比例) */
+        BALANCE_COMMISSION(40, "分佣入账-余额"),
+        /** 分佣入账-CCI (CCI分销, 固定个数) */
+        CCI_COMMISSION(41, "分佣入账-CCI"),
+        /** CCI组合支付扣款 (拉起支付时直接出账) */
+        CCI_ORDER_PAY_DEDUCT(42, "CCI组合支付扣款"),
+        /** 余额组合支付扣款 (拉起支付时直接出账) */
+        BALANCE_PAY_DEDUCT(43, "余额组合支付扣款"),
+        /** CCI组合支付返还 (汇付支付失败: 取消/超时关单返还) */
+        CCI_ORDER_PAY_REFUND(44, "CCI组合支付返还"),
+        /** 余额组合支付返还 (汇付支付失败: 取消/超时关单返还) */
+        BALANCE_PAY_REFUND(45, "余额组合支付返还"),
+        /** 余额平台充值 (管理端给会员余额账户直接入账) */
+        BALANCE_PLATFORM_RECHARGE(46, "余额平台充值"),
+        /** CCI平台充值 (管理端给会员CCI账户直接入账) */
+        CCI_PLATFORM_RECHARGE(47, "CCI平台充值"),
         ;
 
         @EnumValue
@@ -237,6 +269,21 @@ public class PurseEnum implements Serializable {
             return switch (this) {
                 case BLOCKCHAIN_DEDUCT -> BLOCKCHAIN_DEDUCT_GIFT;
                 case BLOCKCHAIN_REFUND -> BLOCKCHAIN_REFUND_GIFT;
+                default -> null;
+            };
+        }
+
+        /**
+         * 组合支付扣款流水的返还配对类型
+         *
+         * <p>取消/支付超时关单后按扣款流水的配对类型落返还入账流水, 业务单号与扣款流水一致</p>
+         *
+         * @return 返还配对类型, 非组合支付扣款类型返回 null
+         */
+        public AlterType deductRefundPair() {
+            return switch (this) {
+                case CCI_ORDER_PAY_DEDUCT -> CCI_ORDER_PAY_REFUND;
+                case BALANCE_PAY_DEDUCT -> BALANCE_PAY_REFUND;
                 default -> null;
             };
         }

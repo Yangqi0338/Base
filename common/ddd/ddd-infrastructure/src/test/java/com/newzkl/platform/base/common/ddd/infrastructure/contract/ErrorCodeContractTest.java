@@ -4,10 +4,12 @@ import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ErrorCode;
 import com.newzkl.platform.base.common.ddd.model.constant.AccountErrorCode;
 import com.newzkl.platform.base.common.ddd.model.constant.DeliverErrorCode;
+import com.newzkl.platform.base.common.ddd.model.constant.EntitlementErrorCode;
 import com.newzkl.platform.base.common.ddd.model.constant.FinanceErrorCode;
 import com.newzkl.platform.base.common.ddd.model.constant.MarketErrorCode;
 import com.newzkl.platform.base.common.ddd.model.constant.OrderErrorCode;
 import com.newzkl.platform.base.common.ddd.model.constant.PackageErrorCode;
+import com.newzkl.platform.base.common.ddd.model.constant.RedemptionCodeErrorCode;
 import com.newzkl.platform.base.common.ddd.model.constant.RefundErrorCode;
 import com.newzkl.platform.base.common.ddd.model.constant.SpuErrorCode;
 import com.newzkl.platform.base.common.ddd.model.constant.StoreErrorCode;
@@ -55,6 +57,8 @@ class ErrorCodeContractTest {
         CODE_RANGES.put(MarketErrorCode.class, new int[][]{{4100, 4199}});
         CODE_RANGES.put(StoreErrorCode.class, new int[][]{{4200, 4299}});
         CODE_RANGES.put(SupplierErrorCode.class, new int[][]{{4700, 4799}});
+        CODE_RANGES.put(EntitlementErrorCode.class, new int[][]{{2600, 2699}});
+        CODE_RANGES.put(RedemptionCodeErrorCode.class, new int[][]{{2700, 2799}});
     }
 
     /**

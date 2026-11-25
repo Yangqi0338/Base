@@ -6,9 +6,12 @@ import com.newzkl.platform.base.biz.market.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.GoodsRelationRepository;
 import com.newzkl.platform.base.biz.market.domain.market.MarketDomain;
 import com.newzkl.platform.base.biz.market.domain.relation.GoodsRelationDomain;
+import com.newzkl.platform.base.biz.market.model.dto.relation.MarketGoodsRelationDTO;
+import com.newzkl.platform.base.biz.market.model.dto.relation.MarketRelationQuery;
 import com.newzkl.platform.base.biz.market.model.query.relation.SupplierMarketGoodsQuery;
 import com.newzkl.platform.base.biz.market.model.req.market.UpdateMarketDataReq;
 import com.newzkl.platform.base.biz.market.model.req.relation.SaveGoodsRelationReq;
+import com.newzkl.platform.base.biz.market.model.vo.relation.MarketGoodsCategoryRes;
 import com.newzkl.platform.base.biz.market.model.vo.relation.SupplierMarketGoodsRes;
 import com.newzkl.platform.base.common.core.model.constants.TokenConstants;
 import com.newzkl.platform.base.common.core.mq.model.port.MarketCatalogNotifyApi;
@@ -73,6 +76,7 @@ class MarketGoodsServiceImplTest {
     @Test
     void supplierAccountIsTakenFromSecurityAndFreightIsLoadedOncePerPage() {
         SupplierMarketGoodsQuery query = new SupplierMarketGoodsQuery();
+        query.setAccountId(60L);
         SupplierMarketGoodsRes first = new SupplierMarketGoodsRes();
         SupplierMarketGoodsRes second = new SupplierMarketGoodsRes();
         first.setFreightTemplateId(70L);
@@ -96,15 +100,15 @@ class MarketGoodsServiceImplTest {
 
     @Test
     void supplierCategoriesAreScopedByCurrentSupplierAccount() {
-        List<Long> categories = List.of(CATEGORY_ID);
-        when(repository.marketGoodsCategories(60L)).thenReturn(categories);
-        try {
-            loginAs(AccountEnum.Identity.SUPPLIER);
-            assertEquals(categories, service.marketGoodsCategories(60L));
-        } finally {
-            SecurityContextHolder.remove();
-        }
-        verify(repository).marketGoodsCategories(60L);
+        MarketGoodsRelationDTO relation = new MarketGoodsRelationDTO();
+        relation.setMarketId(MARKET_ID);
+        when(repository.queryGoodsRelationListByDTO(any())).thenReturn(List.of(relation));
+        List<MarketGoodsCategoryRes> categories = List.of(new MarketGoodsCategoryRes(CATEGORY_ID, "分类", null, null));
+        when(repository.marketGoodsCategories(List.of(MARKET_ID))).thenReturn(categories);
+        assertEquals(categories, service.marketGoodsCategories(60L));
+        verify(repository).queryGoodsRelationListByDTO(argThat(query -> query.getTargetIdList() != null
+                && query.getTargetIdList().contains(60L)));
+        verify(repository).marketGoodsCategories(List.of(MARKET_ID));
     }
 
     private void loginAs(AccountEnum.Identity identity) {

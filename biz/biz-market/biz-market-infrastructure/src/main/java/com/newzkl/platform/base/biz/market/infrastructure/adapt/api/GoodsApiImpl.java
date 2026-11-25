@@ -29,7 +29,7 @@ import java.util.stream.Collectors;
  * @author KC
  */
 @Slf4j
-@Component
+@Component("marketGoodsApi")
 public class GoodsApiImpl implements GoodsApi {
 
     @RpcReference

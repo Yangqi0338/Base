@@ -7,6 +7,7 @@ import cn.hutool.core.util.StrUtil;
 import com.newzkl.platform.base.biz.order.application.service.CommitOrder;
 import com.newzkl.platform.base.biz.order.application.service.OrderService;
 import com.newzkl.platform.base.biz.order.application.service.QueryService;
+import com.newzkl.platform.base.biz.order.domain.adapt.api.CciActivityApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.LocalMessageApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.PayApi;
@@ -14,7 +15,10 @@ import com.newzkl.platform.base.biz.order.domain.adapt.api.PurseApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
 import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
 import com.newzkl.platform.base.biz.order.domain.service.ShipAddressDomain;
+import com.newzkl.platform.base.biz.order.model.dto.MemberComboBalanceDTO;
 import com.newzkl.platform.base.biz.order.model.dto.OrderDTO;
+import com.newzkl.platform.base.biz.order.model.dto.cci.CciActivityCheckQuery;
+import com.newzkl.platform.base.biz.order.model.dto.cci.CciActivityCheckRes;
 import com.newzkl.platform.base.biz.order.model.req.*;
 import com.newzkl.platform.base.biz.order.model.res.OrderCreateRes;
 import com.newzkl.platform.base.biz.order.model.res.ShipAddressRes;
@@ -30,8 +34,10 @@ import com.newzkl.platform.base.common.core.redis.aspect.DistributedLock;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.*;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.market.CciActivityEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
 import lombok.RequiredArgsConstructor;
@@ -65,6 +71,7 @@ public class CommitOrderImpl implements CommitOrder {
     private final OrderRepository orderRepository;
     private final ShipAddressDomain shipAddressDomain;
     private final LocalMessageApi localMessageApi;
+    private final CciActivityApi cciActivityApi;
 
     @Override
     public OrderCreateRes commitOrder(OrderCreateCommand orderCreateCommand,
@@ -179,14 +186,77 @@ public class CommitOrderImpl implements CommitOrder {
 
         // 生成订单
         OrderGoodsCheckV2Res checkData = checkResult.getData();
+        // CCI 分销活动校验(activityId 为空时零影响)
+        CciActivityCheckRes cciSnapshot = checkCciActivity(orderCreateCommand, checkData);
         StoreGoodsDetailRpcVO storeGoodsDetailRpcVO = checkData.getGoodsInfo().get(0);
         memberOrderCreateCommand.setStoreId(storeGoodsDetailRpcVO.getStoreId());
         memberOrderCreateCommand.setAccountId(SecurityUtils.getAccountId());
         orderCreateCommand.setChannelId(storeGoodsDetailRpcVO.getChannelId());
         //  创建订单 + 保存预支付订单
         OrderCreateRes order = orderDomain.createOrder(checkData, orderCreateCommand);
+        fillCciSnapshot(order.getOrderAgg(), cciSnapshot);
         orderDomain.savePrePayOrder(order, memberOrderCreateCommand);
         return order;
+    }
+
+    /**
+     * CCI 分销活动下单校验
+     *
+     * <p>activityId 为空时跳过(普通下单链路零影响); 非空时校验活动当前可用且整单商品全在活动内, 返回快照供订单落库冗余</p>
+     *
+     * @param orderCreateCommand 建单命令(携带 activityId)
+     * @param checkData 商品校验结果(SPU 集来源)
+     * @return 活动快照; activityId 为空时返回 null
+     */
+    private CciActivityCheckRes checkCciActivity(OrderCreateCommand orderCreateCommand, OrderGoodsCheckV2Res checkData) {
+        if (orderCreateCommand.getActivityId() == null) {
+            return null;
+        }
+        List<Long> spuIdList = checkData.getGoodsInfo().stream()
+                .map(StoreGoodsDetailRpcVO::getSpuId)
+                .distinct()
+                .collect(Collectors.toList());
+        CciActivityCheckQuery query = new CciActivityCheckQuery();
+        query.setActivityId(orderCreateCommand.getActivityId());
+        query.setSpuIdList(spuIdList);
+        CciActivityCheckRes snapshot = cciActivityApi.checkAndSnapshot(query);
+        ThrowsException.isFalse(Boolean.TRUE.equals(snapshot.getUsable()), BaseErrorCode.CUSTOM, "CCI分销活动不可用或已结束");
+        Set<Long> validSpuIds = new HashSet<>(snapshot.getValidSpuIds() == null ? List.of() : snapshot.getValidSpuIds());
+        boolean allInActivity = validSpuIds.containsAll(spuIdList);
+        ThrowsException.isFalse(allInActivity, BaseErrorCode.CUSTOM, "部分商品不在CCI分销活动内");
+        return snapshot;
+    }
+
+    /**
+     * 回填活动快照到订单聚合
+     *
+     * <p>结算节点与售后限制项自活动快照原样落库; 快照节点为空时按 PAY_FINISH 兜底(存量活动口径)</p>
+     */
+    private void fillCciSnapshot(OrderRes orderRes, CciActivityCheckRes snapshot) {
+        if (orderRes == null || snapshot == null) {
+            return;
+        }
+        orderRes.setActivityId(snapshot.getActivityId());
+        orderRes.setActivityNo(snapshot.getActivityNo());
+        CciActivityEnum.SettleNode settleNode = snapshot.getSettleNode() == null
+                ? CciActivityEnum.SettleNode.PAY_FINISH : snapshot.getSettleNode();
+        orderRes.setSettleNode(settleNode);
+        orderRes.setRefundLimitList(snapshot.getRefundLimitList() == null ? List.of() : snapshot.getRefundLimitList());
+    }
+
+    /**
+     * 提交预支付订单时二次校验活动可用性
+     *
+     * <p>仅校验活动本身可用(不再验商品集, 预下单阶段已验过); 普通单 activityId 为空时零影响</p>
+     */
+    private void recheckCciActivity(OrderRes orderRes) {
+        if (orderRes == null || orderRes.getActivityId() == null) {
+            return;
+        }
+        CciActivityCheckQuery query = new CciActivityCheckQuery();
+        query.setActivityId(orderRes.getActivityId());
+        CciActivityCheckRes snapshot = cciActivityApi.checkAndSnapshot(query);
+        ThrowsException.isFalse(Boolean.TRUE.equals(snapshot.getUsable()), BaseErrorCode.CUSTOM, "CCI分销活动不可用或已结束, 订单无法提交");
     }
 
     @Override
@@ -198,6 +268,9 @@ public class CommitOrderImpl implements CommitOrder {
                 new MemberOrderCreateCommand(consumerPaymentCommand.getStoreId(), consumerPaymentCommand.getAccountId()));
 
         ThrowsException.isTrue(Objects.isNull(order), OrderErrorCode.NOT_EXISTS);
+
+        // 活动单落库前二次校验活动可用性(防预下单到提交之间窗口/状态变化)
+        recheckCciActivity(order.getOrderAgg());
 
         // 落库
         orderDomain.orderAggCreate(order.getOrderAgg());
@@ -215,19 +288,101 @@ public class CommitOrderImpl implements CommitOrder {
         OrderRes orderRes = orderDomain.orderAggVO(command.getOrderNo());
         ThrowsException.isTrue(Objects.isNull(orderRes), OrderErrorCode.NOT_EXISTS);
 
-        // 组装支付对象
-        OrderPayReq orderPayReq = buildOrderPayReq(orderRes, command.getPaymentType());
-        // 调用支付API
-        WxMiniPayResult payBaseResult = orderPayApi.orderPay(orderPayReq);
+        // 服务端按优先级计算抵扣: 余额优先全扣, CCI 补差额, 剩余走三方; 前端只选组合方式不传金额
+        Money payAmount = orderRes.getAmount().getPayAmount();
+        boolean useBalance = Boolean.TRUE.equals(command.getUseBalance());
+        boolean useCci = Boolean.TRUE.equals(command.getUseCci());
+        Money balanceAmount = Money.ZERO;
+        Money cciAmount = Money.ZERO;
+        if (useBalance || useCci) {
+            MemberComboBalanceDTO comboBalance = accountPurseApi.queryComboBalance(SecurityUtils.getAccountId());
+            if (useBalance) {
+                Money balance = Money.isNull(comboBalance.getBalance()) ? Money.ZERO : comboBalance.getBalance();
+                balanceAmount = balance.greaterThan(payAmount) ? payAmount : balance;
+            }
+            if (useCci) {
+                Money cci = Money.isNull(comboBalance.getCci()) ? Money.ZERO : comboBalance.getCci();
+                Money remain = payAmount.subtract(balanceAmount);
+                cciAmount = cci.greaterThan(remain) ? remain : cci;
+            }
+        }
+        Money comboAmount = balanceAmount.add(cciAmount);
+        Money huifuAmount = payAmount.subtract(comboAmount);
+
+        // 先扣款后拉汇付: 扣款失败(余额不足)整单支付失败并当场返还已扣部分, 不拉三方支付
+        if (comboAmount.greaterThan(Money.ZERO)) {
+            accountPurseApi.deductComboPay(orderRes.getOrderNo(), SecurityUtils.getAccountId(), cciAmount, balanceAmount);
+        }
+
+        if (huifuAmount.greaterThan(Money.ZERO)) {
+            // 组装支付对象, 三方支付部分仅为差额
+            OrderPayReq orderPayReq = buildOrderPayReq(orderRes, command.getPaymentType());
+            orderPayReq.setPayAmount(huifuAmount);
+            WxMiniPayResult payBaseResult;
+            try {
+                // 调用支付API
+                payBaseResult = orderPayApi.orderPay(orderPayReq);
+            } catch (Exception e) {
+                // 拉汇付失败: 已扣的 CCI/余额当场返还, 不留无主扣款
+                if (comboAmount.greaterThan(Money.ZERO)) {
+                    accountPurseApi.refundComboPay(orderRes.getOrderNo());
+                }
+                throw e;
+            }
+            savePaySnapshotAndNotify(orderRes, command, cciAmount, balanceAmount);
+            return payBaseResult;
+        }
+
+        // 全额抵扣: 余额+CCI 覆盖全部应付, 无三方支付部分, 对齐回调链路直接推进支付成功
+        savePaySnapshotAndNotify(orderRes, command, cciAmount, balanceAmount);
+        advancePaidState(orderRes);
+        return new BalancePayResult();
+    }
+
+    /**
+     * 落支付发起快照并发起支付事件
+     *
+     * <p>订单推进 NEW→会员待付款, 实扣金额 (CCI/余额) 随支付发起落订单供售后/分佣按实付口径取数,
+     * 发下单记录事件触发下游</p>
+     *
+     * @param orderRes      订单
+     * @param command       支付命令 (取支付类型)
+     * @param cciAmount     CCI 实扣金额 (0 不落)
+     * @param balanceAmount 余额实扣金额 (0 不落)
+     */
+    private void savePaySnapshotAndNotify(OrderRes orderRes, PayMemberOrderCommand command, Money cciAmount, Money balanceAmount) {
         orderDomain.batchUpdateOrderState(Collections.singletonList(orderRes.getOrderNo()), OrderEnum.State.NEW, OrderEnum.State.MEMBER_WAIT_PAY, null);
         OrderDTO orderUpdate = new OrderDTO();
         orderUpdate.setId(orderRes.getId());
         orderUpdate.setPayTime(LocalDateTime.now());
         orderUpdate.setPayType(command.getPaymentType());
+        if (cciAmount.greaterThan(Money.ZERO)) {
+            orderUpdate.setCciPayAmount(cciAmount);
+        }
+        if (balanceAmount.greaterThan(Money.ZERO)) {
+            orderUpdate.setBalancePayAmount(balanceAmount);
+        }
         orderDomain.orderEdit(orderUpdate);
-        localMessageApi.sendOrderNewRecordEvent(Collections.singletonList(orderRes), OrderEnum.State.NEW, OrderEnum.State.MEMBER_WAIT_PAY,SecurityUtils.getAccountId(),SecurityUtils.getIdentity());
+        localMessageApi.sendOrderNewRecordEvent(Collections.singletonList(orderRes), OrderEnum.State.NEW, OrderEnum.State.MEMBER_WAIT_PAY, SecurityUtils.getAccountId(), SecurityUtils.getIdentity());
+    }
 
-        return payBaseResult;
+    /**
+     * 全额抵扣支付成功推进
+     *
+     * <p>余额+CCI 覆盖全部应付时无三方回调, 扣款成功即支付完成:
+     * 订单推进会员待付款→渠道商待付款并发支付成功事件, 与三方回调 orderMemberPay 等价
+     * (分佣/下游 MQ 由该事件正常触发); 流转命中 0 行 (并发关单等) 打 ERROR 留人工核查返还</p>
+     *
+     * @param orderRes 订单
+     */
+    private void advancePaidState(OrderRes orderRes) {
+        int rows = orderDomain.batchUpdateOrderState(Collections.singletonList(orderRes.getOrderNo()),
+                OrderEnum.State.MEMBER_WAIT_PAY, OrderEnum.State.CHANNEL_WAIT_PAY, null);
+        if (rows < 1) {
+            log.error("全额抵扣支付成功但订单非会员待付款, 未流转, 需人工核查返还, orderNo={}", orderRes.getOrderNo());
+            return;
+        }
+        localMessageApi.sendOrderNewRecordEvent(Collections.singletonList(orderRes), OrderEnum.State.MEMBER_WAIT_PAY, OrderEnum.State.CHANNEL_WAIT_PAY, AccountEnum.Identity.PLATFORM.getCode(), AccountEnum.Identity.PLATFORM);
     }
 
     @Override

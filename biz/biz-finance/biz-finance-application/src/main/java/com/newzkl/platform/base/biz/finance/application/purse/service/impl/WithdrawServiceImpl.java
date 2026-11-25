@@ -54,10 +54,30 @@ public class WithdrawServiceImpl implements WithdrawService {
 
     private static HuiFuRollOutReq buildRollOutReq(RollOutApplyVO rollOutApplyVO) {
         HuiFuRollOutReq rollOutReq = new HuiFuRollOutReq();
-        rollOutReq.setApplyAmount(rollOutApplyVO.getApplyAmount());
+        rollOutReq.setApplyAmount(payoutAmount(rollOutApplyVO));
         rollOutReq.setHuifuId(rollOutApplyVO.getTripartiteAccountId());
         rollOutReq.setRollOutId(rollOutApplyVO.getId());
         return rollOutReq;
+    }
+
+    /**
+     * 汇付实付金额: 会员余额提现扣完手续费再打款 (实付=申请-手续费), 其余角色维持申请全额
+     *
+     * <p>手续费为空或非正 (历史单/未配置) 时按申请全额打款; 退回路径始终退申请全额,
+     * 与申请时扣全额对称</p>
+     */
+    private static Money payoutAmount(RollOutApplyVO rollOutApplyVO) {
+        if (rollOutApplyVO.getAccountType() == PurseEnum.User.MEMBER
+                && rollOutApplyVO.getPurseType() == PurseEnum.Type.BALANCE
+                && rollOutApplyVO.getHandlingFee() != null
+                && rollOutApplyVO.getHandlingFee().greaterThanZero()) {
+            Money payout = rollOutApplyVO.getApplyAmount().subtract(rollOutApplyVO.getHandlingFee());
+            log.info("会员余额提现实付=申请-手续费, applyId={}, apply={}, fee={}, payout={}",
+                    rollOutApplyVO.getId(), rollOutApplyVO.getApplyAmount(),
+                    rollOutApplyVO.getHandlingFee(), payout);
+            return payout;
+        }
+        return rollOutApplyVO.getApplyAmount();
     }
 
     @Override
@@ -151,9 +171,13 @@ public class WithdrawServiceImpl implements WithdrawService {
     }
 
     private void checkRollOutApply(RollOutApplyReq req, ChannelConfigVO channelConfigVO) {
-        // 判断是否为渠道商且提现实为总余额
-        if (req.getAccountType() == PurseEnum.User.CHANNEL &&
-                req.getPurseType() == PurseEnum.Type.GOODS_INCOME) {
+        // 渠道商分润提现与会员余额提现共用同一套提现规则配置 (CHANNEL_CONFIG)
+        boolean sharedRule = (req.getAccountType() == PurseEnum.User.CHANNEL
+                && req.getPurseType() == PurseEnum.Type.GOODS_INCOME)
+                || (req.getAccountType() == PurseEnum.User.MEMBER
+                && req.getPurseType() == PurseEnum.Type.BALANCE);
+        // 判断是否命中共用提现规则
+        if (sharedRule) {
             //校验最小提现金额
             ThrowsException.isTrue(channelConfigVO.getMinimumWithdrawalAmount().greaterThan(req.getAmount()), FinanceErrorCode.LESS_THAN_MINIMUM_WITHDRAWAL_AMOUNT);
 

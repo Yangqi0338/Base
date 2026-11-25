@@ -64,6 +64,19 @@ public class SpuEnum {
         @JsonValue
         private final Integer code;
         private final String value;
+
+        /**
+         * 通过 code 获取枚举实例
+         *
+         * @param code 状态码
+         * @return 枚举实例 (未知码返回 null)
+         */
+        public static State getByCode(Integer code) {
+            return Arrays.stream(values())
+                    .filter(it -> it.getCode().equals(code))
+                    .findFirst()
+                    .orElse(null);
+        }
     }
 
     @Getter

@@ -19,6 +19,14 @@ public interface MQ {
         String STORE_GOODS_SELL_NUM_MESSAGE = "store-goods-sell-num-message";
         /** 市场域: 支付成功累计市场总销量 */
         String MARKET_SELL_NUM_MESSAGE = "market-sell-num-message";
+        /** 市场域: 支付成功 CCI 分佣发放消费组 */
+        String CCI_COMMISSION_MESSAGE = "cci-commission-message";
+        /** 市场域: 订单收货/交易完成节点 CCI 分佣发放消费组 */
+        String CCI_COMMISSION_STATE_MESSAGE = "cci-commission-state-message";
+        /** 市场域: 订单结算完成节点 CCI 分佣发放消费组 */
+        String CCI_COMMISSION_SETTLE_MESSAGE = "cci-commission-settle-message";
+        /** 市场域: SPU 上下架联动 CCI 活动商品失效标记消费组 (复用 GOODS_SPU_STATE_EVENT tag) */
+        String CCI_ACTIVITY_GOODS_STATE_MESSAGE = "cci-activity-goods-state-message";
         /**
          * 订单:下单(订单构建; 非已支付订单口径)
          */

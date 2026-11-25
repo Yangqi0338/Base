@@ -47,6 +47,7 @@ import com.newzkl.platform.base.common.ddd.model.constant.OrderErrorCode;
 import com.newzkl.platform.base.common.ddd.model.constant.SpuErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.market.CciActivityEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
@@ -84,6 +85,7 @@ public class OrderDomainImpl implements OrderDomain {
     private final PayApi balancePayApi;
     private final FreightDomain freightDomain;
     private final SettleDomain settleDomain;
+    private final PurseApi purseApi;
     @Autowired
     private OrderTagDomain orderTagDomain;
 
@@ -442,6 +444,18 @@ public class OrderDomainImpl implements OrderDomain {
         return new CompleteSkuOrderRes(waitSettlementOrderId, waitSettlementOrder, settleType);
     }
 
+    /**
+     * 判断订单是否被活动配置禁止取消
+     *
+     * <p>按订单快照售后限制项判断, 含 NO_CANCEL 即禁止; 普通单(非活动单)快照为空放行</p>
+     *
+     * @param orderRes 订单聚合
+     * @return true=活动配置不支持取消订单
+     */
+    private boolean cciCancelLimited(OrderRes orderRes) {
+        return orderRes.getRefundLimitList() != null && orderRes.getRefundLimitList().contains(CciActivityEnum.RefundFlag.NO_CANCEL);
+    }
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void cancelOrder(String orderNo, String cancelReason) {
@@ -453,6 +467,8 @@ public class OrderDomainImpl implements OrderDomain {
         }
         Set<OrderEnum.State> allowModifyStates = OrderEnum.State.getMemberCancelOrderStates();
         ThrowsException.isFalse(allowModifyStates.contains(orderRes.getOrderState()), BaseErrorCode.CUSTOM, "仅能取消未支付的订单！");
+        // 活动单叠加校验: 活动配置不支持取消时禁止取消(按订单快照售后限制项判断, 普通单 list 空放行)
+        ThrowsException.isTrue(cciCancelLimited(orderRes), BaseErrorCode.CUSTOM, "该订单参与的活动不支持取消");
         OrderExt updateOrderExt = Optional.ofNullable(cancelReason)
                 .filter(StrUtil::isNotEmpty)
                 .map(reason -> {
@@ -463,6 +479,9 @@ public class OrderDomainImpl implements OrderDomain {
                 })
                 .orElse(null);
         batchUpdateOrderState(Collections.singletonList(orderNo), orderRes.getOrderState(), OrderEnum.State.CLOSE, updateOrderExt);
+
+        // 组合支付扣款返还(幂等, 普通支付单无扣款流水静默跳过); 支付时已直接扣减 CCI/余额, 取消需退回
+        purseApi.refundComboPay(orderNo);
 
         localMessageApi.sendOrderNewRecordEvent(Collections.singletonList(orderRes), orderRes.getOrderState(), OrderEnum.State.CLOSE, SecurityUtils.getAccountId(), SecurityUtils.getIdentity());
         // 取消订单不触结算: 待结算容器自发货节点才建, 而取消只能在发货前操作, 此时尚无 settle_order 行可撤
@@ -478,6 +497,8 @@ public class OrderDomainImpl implements OrderDomain {
         }
         Set<OrderEnum.State> allowModifyStates = OrderEnum.State.getChannelCancelOrderStates();
         ThrowsException.isFalse(allowModifyStates.contains(orderRes.getOrderState()), BaseErrorCode.CUSTOM, "仅能取消未支付的订单！");
+        // 活动单叠加校验: 活动配置不支持取消时禁止取消(与会员侧同口径)
+        ThrowsException.isTrue(cciCancelLimited(orderRes), BaseErrorCode.CUSTOM, "该订单参与的活动不支持取消");
         OrderExt updateOrderExt = Optional.ofNullable(cancelReason)
                 .filter(StrUtil::isNotEmpty)
                 .map(reason -> {
@@ -945,6 +966,22 @@ public class OrderDomainImpl implements OrderDomain {
 
     @Override
     public void orderEdit(OrderDTO orderEdit) {
+        orderRepository.orderSave(orderEdit);
+    }
+
+    @Override
+    public void orderCommissionRecord(String orderNo, Money balanceTotal, Money cciTotal) {
+        OrderQuery orderQuery = new OrderQuery();
+        orderQuery.setOrderNo(orderNo);
+        OrderDTO order = orderRepository.order(orderQuery);
+        if (order == null) {
+            log.warn(StrUtil.format("分佣总额回填未命中订单, 需人工核查: orderNo={}", orderNo));
+            return;
+        }
+        OrderDTO orderEdit = new OrderDTO();
+        orderEdit.setId(order.getId());
+        orderEdit.setCommissionBalanceTotal(balanceTotal);
+        orderEdit.setCommissionCciTotal(cciTotal);
         orderRepository.orderSave(orderEdit);
     }
 

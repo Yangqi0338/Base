@@ -120,6 +120,36 @@ public interface OrderFacade {
     OrderAggRpcRes orderAggVO(OrderIdRpcQuery rpcQuery);
 
     /**
+     * 按订单主键查分佣基础信息
+     *
+     * <p>分佣消费侧取报单人/应付金额/活动ID/结算节点 最小字段集; 订单不存在返回 null</p>
+     *
+     * @param rpcQuery 订单主键查询
+     * @return 分佣基础信息, 订单不存在返回 null
+     */
+    OrderCommissionRpcRes orderCommissionBase(OrderIdRpcQuery rpcQuery);
+
+    /**
+     * 按结算单主键反查订单主键集
+     *
+     * <p>结算完成事件为供应商月度聚合维度, 订阅方经此展开为订单维度; 结算单无归属订单返回空集</p>
+     *
+     * @param rpcQuery 结算单主键查询
+     * @return 订单主键集 (去重), 无归属订单返回空集
+     */
+    List<Long> orderIdsBySettleRecord(SettleRecordOrderRpcQuery rpcQuery);
+
+    /**
+     * 回填订单分佣总额
+     *
+     * <p>分佣发放完成后把已入账的余额/CCI 总额回填订单冗余列, 供售后/对账按实发口径取数;
+     * 幂等可重复覆盖, 订单不存在时静默返回</p>
+     *
+     * @param rpcReq 回填请求(交易单号 + 分佣余额/CCI 总额)
+     */
+    void orderRecordCommission(OrderCommissionRecordRpcReq rpcReq);
+
+    /**
      * 按订单状态批量计数(按归属渠道商)
      *
      * <p>一次调用返回各指定状态的订单数, 状态集为空或账号为空时返回空 Map。

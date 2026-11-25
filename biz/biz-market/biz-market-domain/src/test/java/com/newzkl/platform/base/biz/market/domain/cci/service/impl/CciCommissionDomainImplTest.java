@@ -1,0 +1,356 @@
+package com.newzkl.platform.base.biz.market.domain.cci.service.impl;
+
+import com.newzkl.platform.base.biz.market.domain.adapt.api.AccountApi;
+import com.newzkl.platform.base.biz.market.domain.adapt.api.OrderApi;
+import com.newzkl.platform.base.biz.market.domain.adapt.api.PurseApi;
+import com.newzkl.platform.base.biz.market.domain.adapt.repository.cci.CciCommissionRecordRepository;
+import com.newzkl.platform.base.biz.market.domain.cci.service.CciActivityDomain;
+import com.newzkl.platform.base.biz.market.model.dto.cci.CciActivityAggregateDTO;
+import com.newzkl.platform.base.biz.market.model.dto.cci.CciActivityAwardDTO;
+import com.newzkl.platform.base.biz.market.model.dto.cci.CciCommissionOrderDTO;
+import com.newzkl.platform.base.biz.market.model.dto.cci.CciCommissionRecordDTO;
+import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.market.CciActivityEnum;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.same;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * CCI 分佣领域服务测试
+ *
+ * <p>覆盖祖先链解析与分佣发放编排 (建记录/入账/置已入账/回填) 的幂等与补偿语义;
+ * Money 无自定义 equals, 金额断言用 same() 或 getAmount().doubleValue()</p>
+ */
+@ExtendWith(MockitoExtension.class)
+class CciCommissionDomainImplTest {
+
+    private static final String ORDER_NO = "GO20261125001";
+    private static final Long REPORTER = 9000L;
+
+    /** 各代际记录金额实例 (记录行与 verify 共用同一实例) */
+    private static final Money GEN0_BALANCE = Money.of("10.00");
+    private static final Money GEN0_CCI = Money.of("2.00");
+    private static final Money GEN1_BALANCE = Money.of("5.00");
+    private static final Money GEN1_CCI = Money.of("1.00");
+    private static final Money GEN2_BALANCE = Money.of("3.00");
+    private static final Money GEN3_BALANCE = Money.of("2.00");
+    private static final Money GEN4_BALANCE = Money.of("1.00");
+
+    @Mock
+    private CciCommissionRecordRepository cciCommissionRecordRepository;
+    @Mock
+    private CciActivityDomain cciActivityDomain;
+    @Mock
+    private OrderApi orderApi;
+    @Mock
+    private AccountApi accountApi;
+    @Mock
+    private PurseApi purseApi;
+
+    @InjectMocks
+    private CciCommissionDomainImpl cciCommissionDomain;
+
+    // ---------- parseAncestorIds ----------
+
+    @Test
+    @DisplayName("pidList 满 4 代: 剔除根哨兵 0, 取链尾 4 段倒序, 首项为直接上级")
+    void parseAncestorIdsFullChain() {
+        List<Long> result = CciCommissionDomainImpl.parseAncestorIds("'0,100,200,300,400,500,'");
+        assertEquals(List.of(500L, 400L, 300L, 200L), result);
+    }
+
+    @Test
+    @DisplayName("pidList 不足 4 代: 返回全部祖先倒序, 链缺几代给几代")
+    void parseAncestorIdsShortChain() {
+        assertEquals(List.of(300L, 200L, 100L), CciCommissionDomainImpl.parseAncestorIds("0,100,200,300,"));
+        assertEquals(List.of(300L), CciCommissionDomainImpl.parseAncestorIds("0,300,"));
+    }
+
+    @Test
+    @DisplayName("pidList 空/脏数据: 跳过空段与非数字段 (含 'null' 脏段), 仅根哨兵返回空集")
+    void parseAncestorIdsDirtyOrNull() {
+        assertTrue(CciCommissionDomainImpl.parseAncestorIds(null).isEmpty());
+        assertTrue(CciCommissionDomainImpl.parseAncestorIds("  ").isEmpty());
+        assertTrue(CciCommissionDomainImpl.parseAncestorIds("'0,'").isEmpty());
+        assertEquals(List.of(200L), CciCommissionDomainImpl.parseAncestorIds("'0,null,200,abc,,"));
+        assertEquals(List.of(100L), CciCommissionDomainImpl.parseAncestorIds("'null,0,100,'"));
+    }
+
+    // ---------- grantCommissions ----------
+
+    @Test
+    @DisplayName("全 4 代发放: 建 5 条记录, 逐条双账户入账, 全部置已入账, 回填已入账总额")
+    void grantCommissionsShouldBuildCreditAndFill() {
+        when(orderApi.commissionBase(99L)).thenReturn(order(Money.of("100")));
+        when(accountApi.pidListByAccountId(REPORTER)).thenReturn("0,100,200,300,400,500,");
+        when(cciActivityDomain.detailAggregate(10L)).thenReturn(aggregate(
+                award(0, "10", "2"),
+                award(1, "5", "1"),
+                award(2, "3", null),
+                award(3, "2", null),
+                award(4, "1", null)));
+        List<CciCommissionRecordDTO> persisted = List.of(
+                record(1L, "CCR1", 0, 9000L, GEN0_BALANCE, GEN0_CCI, CciActivityEnum.CommissionState.WAIT_ENTRY),
+                record(2L, "CCR2", 1, 500L, GEN1_BALANCE, GEN1_CCI, CciActivityEnum.CommissionState.WAIT_ENTRY),
+                record(3L, "CCR3", 2, 400L, GEN2_BALANCE, null, CciActivityEnum.CommissionState.WAIT_ENTRY),
+                record(4L, "CCR4", 3, 300L, GEN3_BALANCE, null, CciActivityEnum.CommissionState.WAIT_ENTRY),
+                record(5L, "CCR5", 4, 200L, GEN4_BALANCE, null, CciActivityEnum.CommissionState.WAIT_ENTRY));
+        when(cciCommissionRecordRepository.listByOrderNo(ORDER_NO)).thenReturn(List.of(), persisted);
+        when(cciCommissionRecordRepository.batchCreate(anyList())).thenReturn(5);
+        markEnteredMutates(persisted);
+
+        int count = cciCommissionDomain.grantCommissions(99L);
+
+        assertEquals(5, count);
+        verify(cciCommissionRecordRepository).batchCreate(anyList());
+        // 入账: gen0/gen1 双账户, gen2-4 仅余额
+        verify(purseApi).purseAdd(eq("CCR1"), eq(9000L), eq(PurseEnum.Type.BALANCE), eq(PurseEnum.AlterType.BALANCE_COMMISSION), same(GEN0_BALANCE));
+        verify(purseApi).purseAdd(eq("CCR1"), eq(9000L), eq(PurseEnum.Type.CCI), eq(PurseEnum.AlterType.CCI_COMMISSION), same(GEN0_CCI));
+        verify(purseApi).purseAdd(eq("CCR2"), eq(500L), eq(PurseEnum.Type.BALANCE), eq(PurseEnum.AlterType.BALANCE_COMMISSION), same(GEN1_BALANCE));
+        verify(purseApi).purseAdd(eq("CCR2"), eq(500L), eq(PurseEnum.Type.CCI), eq(PurseEnum.AlterType.CCI_COMMISSION), same(GEN1_CCI));
+        verify(purseApi).purseAdd(eq("CCR3"), eq(400L), eq(PurseEnum.Type.BALANCE), eq(PurseEnum.AlterType.BALANCE_COMMISSION), same(GEN2_BALANCE));
+        verify(purseApi).purseAdd(eq("CCR5"), eq(200L), eq(PurseEnum.Type.BALANCE), eq(PurseEnum.AlterType.BALANCE_COMMISSION), same(GEN4_BALANCE));
+        verify(cciCommissionRecordRepository).updateState(List.of(1L, 2L, 3L, 4L, 5L), CciActivityEnum.CommissionState.ENTERED);
+        ArgumentCaptor<Money> balanceCaptor = ArgumentCaptor.forClass(Money.class);
+        ArgumentCaptor<Money> cciCaptor = ArgumentCaptor.forClass(Money.class);
+        verify(orderApi).recordCommission(eq(ORDER_NO), balanceCaptor.capture(), cciCaptor.capture());
+        // 已入账口径回填: 余额 10+5+3+2+1=21, CCI 2+1=3
+        assertEquals(21.0, balanceCaptor.getValue().getAmount().doubleValue());
+        assertEquals(3.0, cciCaptor.getValue().getAmount().doubleValue());
+    }
+
+    @Test
+    @DisplayName("普通单 (activityId 空): ACK 跳过, 不建记录不入账不回填")
+    void grantCommissionsShouldSkipPlainOrder() {
+        CciCommissionOrderDTO order = order(Money.of("100"));
+        order.setActivityId(null);
+        when(orderApi.commissionBase(99L)).thenReturn(order);
+        when(cciCommissionRecordRepository.listByOrderNo(ORDER_NO)).thenReturn(List.of());
+
+        assertEquals(0, cciCommissionDomain.grantCommissions(99L));
+
+        verify(cciCommissionRecordRepository, never()).batchCreate(anyList());
+        verify(accountApi, never()).pidListByAccountId(REPORTER);
+        verify(purseApi, never()).purseAdd(anyString(), any(), any(), any(), any());
+        verify(orderApi, never()).recordCommission(anyString(), any(), any());
+    }
+
+    @Test
+    @DisplayName("订单不存在: 静默跳过返回 0")
+    void grantCommissionsShouldSkipMissingOrder() {
+        when(orderApi.commissionBase(99L)).thenReturn(null);
+        assertEquals(0, cciCommissionDomain.grantCommissions(99L));
+        verify(cciCommissionRecordRepository, never()).listByOrderNo(anyString());
+    }
+
+    @Test
+    @DisplayName("记录已存在 (首建成功入账中断的重试): 续发不重建, 跳过已入账行")
+    void grantCommissionsShouldResumeExistingRecords() {
+        // 行1 已入账 (续发跳过), 行2 待入账 (补偿续发)
+        List<CciCommissionRecordDTO> existing = List.of(
+                record(1L, "CCR1", 0, 9000L, GEN0_BALANCE, GEN0_CCI, CciActivityEnum.CommissionState.ENTERED),
+                record(2L, "CCR2", 1, 500L, GEN1_BALANCE, null, CciActivityEnum.CommissionState.WAIT_ENTRY));
+        when(orderApi.commissionBase(99L)).thenReturn(order(Money.of("100")));
+        when(cciCommissionRecordRepository.listByOrderNo(ORDER_NO)).thenReturn(existing);
+
+        int count = cciCommissionDomain.grantCommissions(99L);
+
+        assertEquals(2, count);
+        verify(cciCommissionRecordRepository, never()).batchCreate(anyList());
+        verify(accountApi, never()).pidListByAccountId(REPORTER);
+        verify(purseApi).purseAdd(eq("CCR2"), eq(500L), eq(PurseEnum.Type.BALANCE), eq(PurseEnum.AlterType.BALANCE_COMMISSION), same(GEN1_BALANCE));
+        verify(purseApi, never()).purseAdd(eq("CCR1"), eq(9000L), eq(PurseEnum.Type.BALANCE), eq(PurseEnum.AlterType.BALANCE_COMMISSION), same(GEN0_BALANCE));
+        verify(cciCommissionRecordRepository).updateState(List.of(2L), CciActivityEnum.CommissionState.ENTERED);
+        // 已入账口径回填: 仅 ENTERED 行
+        ArgumentCaptor<Money> balanceCaptor = ArgumentCaptor.forClass(Money.class);
+        verify(orderApi).recordCommission(eq(ORDER_NO), balanceCaptor.capture(), any());
+        assertEquals(10.0, balanceCaptor.getValue().getAmount().doubleValue());
+    }
+
+    @Test
+    @DisplayName("入账失败该条留 WAIT_ENTRY: markEntered 只含成功行, 回填只含已入账行")
+    void grantCommissionsShouldLeaveFailedRecordWaiting() {
+        List<CciCommissionRecordDTO> existing = List.of(
+                record(1L, "CCR1", 0, 9000L, GEN0_BALANCE, null, CciActivityEnum.CommissionState.WAIT_ENTRY),
+                record(2L, "CCR2", 1, 500L, GEN1_BALANCE, null, CciActivityEnum.CommissionState.WAIT_ENTRY));
+        when(orderApi.commissionBase(99L)).thenReturn(order(Money.of("100")));
+        when(cciCommissionRecordRepository.listByOrderNo(ORDER_NO)).thenReturn(existing);
+        markEnteredMutates(existing);
+        doThrow(new RuntimeException("钱包不可用")).when(purseApi)
+                .purseAdd(eq("CCR1"), eq(9000L), eq(PurseEnum.Type.BALANCE), eq(PurseEnum.AlterType.BALANCE_COMMISSION), same(GEN0_BALANCE));
+
+        int count = cciCommissionDomain.grantCommissions(99L);
+
+        assertEquals(2, count);
+        // 行1 余额入账失败留 WAIT_ENTRY, 行2 正常; 行1 CCI 无奖励不入账
+        verify(cciCommissionRecordRepository).updateState(List.of(2L), CciActivityEnum.CommissionState.ENTERED);
+        ArgumentCaptor<Money> balanceCaptor = ArgumentCaptor.forClass(Money.class);
+        verify(orderApi).recordCommission(eq(ORDER_NO), balanceCaptor.capture(), any());
+        assertEquals(5.0, balanceCaptor.getValue().getAmount().doubleValue());
+    }
+
+    @Test
+    @DisplayName("奖励金额全 0: 不落记录直接返回")
+    void grantCommissionsShouldSkipZeroAwards() {
+        when(orderApi.commissionBase(99L)).thenReturn(order(Money.of("100")));
+        when(accountApi.pidListByAccountId(REPORTER)).thenReturn("0,500,");
+        when(cciActivityDomain.detailAggregate(10L)).thenReturn(aggregate(
+                award(0, null, null),
+                award(1, "0", "0.00")));
+        when(cciCommissionRecordRepository.listByOrderNo(ORDER_NO)).thenReturn(List.of());
+
+        assertEquals(0, cciCommissionDomain.grantCommissions(99L));
+
+        verify(cciCommissionRecordRepository, never()).batchCreate(anyList());
+        verify(purseApi, never()).purseAdd(anyString(), any(), any(), any(), any());
+        verify(orderApi, never()).recordCommission(anyString(), any(), any());
+    }
+
+    // ---------- grantCommissionsForNode ----------
+
+    @Test
+    @DisplayName("快照节点与到达节点一致: 进入发放链路 (续发未入账行)")
+    void grantForNodeShouldGrantWhenNodeMatchSnapshot() {
+        CciCommissionOrderDTO order = order(Money.of("100"));
+        order.setSettleNode(CciActivityEnum.SettleNode.RECEIVED);
+        when(orderApi.commissionBase(99L)).thenReturn(order);
+        List<CciCommissionRecordDTO> existing = List.of(
+                record(1L, "CCR1", 0, 9000L, GEN0_BALANCE, GEN0_CCI, CciActivityEnum.CommissionState.ENTERED),
+                record(2L, "CCR2", 1, 500L, GEN1_BALANCE, null, CciActivityEnum.CommissionState.WAIT_ENTRY));
+        when(cciCommissionRecordRepository.listByOrderNo(ORDER_NO)).thenReturn(existing);
+
+        int count = cciCommissionDomain.grantCommissionsForNode(99L, CciActivityEnum.SettleNode.RECEIVED);
+
+        assertEquals(2, count);
+        verify(purseApi).purseAdd(eq("CCR2"), eq(500L), eq(PurseEnum.Type.BALANCE), eq(PurseEnum.AlterType.BALANCE_COMMISSION), same(GEN1_BALANCE));
+        verify(cciCommissionRecordRepository).updateState(List.of(2L), CciActivityEnum.CommissionState.ENTERED);
+    }
+
+    @Test
+    @DisplayName("快照节点与到达节点不一致: 静默跳过, 不入账不建记录")
+    void grantForNodeShouldSkipWhenNodeMismatch() {
+        CciCommissionOrderDTO order = order(Money.of("100"));
+        order.setSettleNode(CciActivityEnum.SettleNode.TRADE_FINISH);
+        when(orderApi.commissionBase(99L)).thenReturn(order);
+
+        assertEquals(0, cciCommissionDomain.grantCommissionsForNode(99L, CciActivityEnum.SettleNode.PAY_FINISH));
+
+        verify(cciCommissionRecordRepository, never()).listByOrderNo(anyString());
+        verify(purseApi, never()).purseAdd(anyString(), any(), any(), any(), any());
+        verify(orderApi, never()).recordCommission(anyString(), any(), any());
+    }
+
+    @Test
+    @DisplayName("快照节点为空 (存量单): 按 PAY_FINISH 兜底与 PAY_FINISH 到达匹配, 进入发放链路")
+    void grantForNodeShouldFallBackPayFinishWhenSnapshotNull() {
+        when(orderApi.commissionBase(99L)).thenReturn(order(Money.of("100")));
+        when(cciCommissionRecordRepository.listByOrderNo(ORDER_NO)).thenReturn(List.of());
+
+        // 无奖励配置的普通活动单: 发放链路走到建记录前返回 0, 但已进入发放 (listByOrderNo 被调)
+        assertEquals(0, cciCommissionDomain.grantCommissionsForNode(99L, CciActivityEnum.SettleNode.PAY_FINISH));
+
+        verify(cciCommissionRecordRepository).listByOrderNo(ORDER_NO);
+    }
+
+    @Test
+    @DisplayName("快照节点为空 (存量单) 与非 PAY_FINISH 节点不匹配: 跳过")
+    void grantForNodeShouldSkipWhenSnapshotNullAndNodeNotPayFinish() {
+        when(orderApi.commissionBase(99L)).thenReturn(order(Money.of("100")));
+
+        assertEquals(0, cciCommissionDomain.grantCommissionsForNode(99L, CciActivityEnum.SettleNode.SETTLED));
+
+        verify(cciCommissionRecordRepository, never()).listByOrderNo(anyString());
+    }
+
+    @Test
+    @DisplayName("订单不存在或参数缺失: 静默跳过返回 0")
+    void grantForNodeShouldSkipMissingOrderOrMissingArgs() {
+        when(orderApi.commissionBase(99L)).thenReturn(null);
+        assertEquals(0, cciCommissionDomain.grantCommissionsForNode(99L, CciActivityEnum.SettleNode.RECEIVED));
+
+        assertEquals(0, cciCommissionDomain.grantCommissionsForNode(null, CciActivityEnum.SettleNode.RECEIVED));
+        assertEquals(0, cciCommissionDomain.grantCommissionsForNode(99L, null));
+
+        verify(cciCommissionRecordRepository, never()).listByOrderNo(anyString());
+    }
+
+    // ---------- fixture ----------
+
+    /**
+     * 模拟 updateState 真实改行状态: fillCommissionTotal 重查记录按 ENTERED 过滤,
+     * mock 默认不改 DTO 状态会导致回填恒 0
+     */
+    private void markEnteredMutates(List<CciCommissionRecordDTO> rows) {
+        doAnswer(inv -> {
+            List<Long> ids = inv.getArgument(0);
+            rows.forEach(row -> {
+                if (ids.contains(row.getId())) {
+                    row.setState(CciActivityEnum.CommissionState.ENTERED);
+                }
+            });
+            return ids.size();
+        }).when(cciCommissionRecordRepository).updateState(anyList(), eq(CciActivityEnum.CommissionState.ENTERED));
+    }
+
+    private CciCommissionOrderDTO order(Money payAmount) {
+        CciCommissionOrderDTO order = new CciCommissionOrderDTO();
+        order.setOrderNo(ORDER_NO);
+        order.setReporterAccountId(REPORTER);
+        order.setPayAmount(payAmount);
+        order.setActivityId(10L);
+        return order;
+    }
+
+    private CciActivityAggregateDTO aggregate(CciActivityAwardDTO... awards) {
+        CciActivityAggregateDTO aggregate = new CciActivityAggregateDTO();
+        aggregate.setAwards(List.of(awards));
+        return aggregate;
+    }
+
+    private CciActivityAwardDTO award(int generation, String rate, String cciAmount) {
+        CciActivityAwardDTO award = new CciActivityAwardDTO();
+        award.setGeneration(generation);
+        award.setAwardName("gen" + generation + "奖");
+        award.setCommissionRate(rate == null ? null : new BigDecimal(rate));
+        award.setCciAmount(cciAmount == null ? null : Money.of(cciAmount));
+        return award;
+    }
+
+    private CciCommissionRecordDTO record(Long id, String recordNo, int generation, Long benefitAccountId,
+                                          Money balanceAmount, Money cciAmount, CciActivityEnum.CommissionState state) {
+        CciCommissionRecordDTO record = new CciCommissionRecordDTO();
+        record.setId(id);
+        record.setRecordNo(recordNo);
+        record.setOrderId(99L);
+        record.setOrderNo(ORDER_NO);
+        record.setActivityId(10L);
+        record.setBenefitAccountId(benefitAccountId);
+        record.setReporterAccountId(REPORTER);
+        record.setGeneration(generation);
+        record.setBalanceAmount(balanceAmount);
+        record.setCciAmount(cciAmount);
+        record.setState(state);
+        return record;
+    }
+}

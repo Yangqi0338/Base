@@ -9,6 +9,7 @@ import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import com.newzkl.platform.base.common.core.mybatis.handler.IEnumCommaListTypeHandler;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.market.CciActivityEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum;
 import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
@@ -232,4 +233,58 @@ public class OrderDO extends BaseDO {
      * 门店SPU ID集合(逗号分隔)
      */
     private String storeSpuId;
+
+    /**
+     * CCI 分销活动ID
+     * @ext 普通单为 null
+     */
+    @Index
+    private Long activityId;
+
+    /**
+     * CCI 分销活动编号
+     * @ext 追溯冗余
+     */
+    private String activityNo;
+
+    /**
+     * CCI 支付个数
+     * @ext 组合支付时回填, 默认 0
+     */
+    @ColumnDefault("0")
+    private Money cciPayAmount;
+
+    /**
+     * 余额支付金额
+     * @ext 组合支付时回填, 默认 0
+     */
+    @ColumnDefault("0")
+    private Money balancePayAmount;
+
+    /**
+     * 分佣余额总额
+     * @ext 分佣发放后回填, 默认 0
+     */
+    @ColumnDefault("0")
+    private Money commissionBalanceTotal;
+
+    /**
+     * 分佣 CCI 总个数
+     * @ext 分佣发放后回填, 默认 0
+     */
+    @ColumnDefault("0")
+    private Money commissionCciTotal;
+
+    /**
+     * CCI 分销活动结算节点
+     * @ext 下单时自活动快照落库, 分佣在订单到达该节点时触发; 普通单为 null
+     */
+    private CciActivityEnum.SettleNode settleNode;
+
+    /**
+     * CCI 分销活动售后限制项集合
+     * @ext 下单时自活动快照落库, 逗号分隔存储 (元素 name/code 双兼容解析); 取消/售后拦截按此判断, 普通单为 null
+     */
+    @TableField(typeHandler = IEnumCommaListTypeHandler.class)
+    private List<CciActivityEnum.RefundFlag> refundLimitList;
 }

@@ -90,6 +90,14 @@ public class AccountFacadeProvider implements AccountFacade {
     }
 
     @Override
+    public List<Long> querySupplier(MemberNicknameRpcQuery rpcQuery) {
+        AccountQuery query = new AccountQuery();
+        query.setNickname(rpcQuery.getNickname());
+        query.setClient(AccountEnum.Client.SUPPLIER);
+        return accountRepository.findIdList(query);
+    }
+
+    @Override
     public AccountGroupVO accountInfo(AccountIdRpcQuery rpcQuery) {
         AccountEnum.Client client = rpcQuery.getClient();
         Long id = rpcQuery.getAccountId();
@@ -102,6 +110,7 @@ public class AccountFacadeProvider implements AccountFacade {
         accountGroupVO.setNickname(account.getNickname());
         accountGroupVO.setPhone(account.getPhone());
         accountGroupVO.setHead(account.getHead());
+        accountGroupVO.setPidList(account.getPidList());
         return accountGroupVO;
 
     }

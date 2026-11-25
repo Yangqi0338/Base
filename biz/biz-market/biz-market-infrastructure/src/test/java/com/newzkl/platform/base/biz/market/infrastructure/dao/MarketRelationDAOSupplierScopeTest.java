@@ -58,8 +58,7 @@ class MarketRelationDAOSupplierScopeTest {
                 """, SupplierMarketGoodsQuery.class);
         query.setGoodsName("苹果");
         query.setCategoryId(40L);
-        query.setSupplierPriceMin(Money.of(100L));
-        query.setSupplierPriceMax(Money.of(500L));
+        query.setSupplyPrice(new Money[]{Money.of(100L), Money.of(500L)});
 
         String sql = mappedSql("supplierMarketGoods", java.util.Map.of("query", query, "supplierId", 60L));
 

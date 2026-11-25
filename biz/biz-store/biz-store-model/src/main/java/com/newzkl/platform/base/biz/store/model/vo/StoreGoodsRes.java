@@ -157,6 +157,23 @@ public class StoreGoodsRes extends BaseRes {
     }
 
     /**
+     * 供应商ID
+     *
+     * <p>取 SPU 归属供应商账号 (spu.accountId)</p>
+     */
+    private Long supplierId;
+
+    /**
+     * 供应商展示信息 (名称/头像)
+     */
+    @JsonUnwrapped(prefix = "supplier")
+    private AccountInfo supplier;
+
+    public String getSupplierName(){
+        return Opt.ofNullable(supplier).map(AccountInfo::getNickname).orElse(null);
+    }
+
+    /**
      * 品牌ID
      */
     private Long brandId;

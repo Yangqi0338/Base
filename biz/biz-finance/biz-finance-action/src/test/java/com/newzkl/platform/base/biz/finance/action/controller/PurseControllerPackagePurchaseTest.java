@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.finance.action.controller;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.finance.application.pay.service.CashPayService;
 import com.newzkl.platform.base.biz.finance.application.purse.service.GoodsSeatService;
+import com.newzkl.platform.base.biz.finance.application.purse.service.PurseService;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.PackagePurchaseRecordDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.WithdrawDomain;
@@ -48,6 +49,8 @@ class PurseControllerPackagePurchaseTest {
     private CashPayService cashPayService;
     @Mock
     private PackagePurchaseRecordDomain packagePurchaseRecordDomain;
+    @Mock
+    private PurseService purseService;
 
     private PurseController purseController;
 
@@ -56,7 +59,7 @@ class PurseControllerPackagePurchaseTest {
     @BeforeEach
     void setUp() {
         purseController = new PurseController(accountPurseDomain, withdrawDomain, goodsSeatService, cashPayService,
-                packagePurchaseRecordDomain);
+                packagePurchaseRecordDomain, purseService);
         securityUtils = mockStatic(SecurityUtils.class);
     }
 

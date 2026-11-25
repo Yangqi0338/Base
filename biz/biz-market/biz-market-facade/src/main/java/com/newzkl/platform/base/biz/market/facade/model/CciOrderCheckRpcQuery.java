@@ -1,0 +1,30 @@
+package com.newzkl.platform.base.biz.market.facade.model;
+
+import lombok.Data;
+
+import java.io.Serializable;
+import java.util.List;
+
+/**
+ * CCI 分销下单校验入参
+ *
+ * <p>biz-order 下单时校验活动可用性与商品归属, 按活动维度整单挂一个活动</p>
+ *
+ * @author noah
+ */
+@Data
+public class CciOrderCheckRpcQuery implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * 活动ID
+     */
+    private Long activityId;
+
+    /**
+     * 订单内商品 SPU ID 集
+     * @ext 用于判定订单商品是否都在活动有效商品集内
+     */
+    private List<Long> spuIds;
+}

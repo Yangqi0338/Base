@@ -89,6 +89,9 @@ version: "1.2"
 |---|---|---|---|---|---|---|
 | HTTP POST | MarketController.platformSupplierBindMarket | /market/platformSupplierBindMarket | marketId/supplierId/supplierName | ADMIN + 市场绑定供应商 | MarketSupplierRelationService → MarketDomain/GoodsRelationDomain/SupplierApi/GoodsApi | 2026-11-21 codegraph explore platformSupplierBindMarket |
 | RPC | MarketRelationProvider.bindSupplierMarkets | bindSupplierMarkets | channelId/supplierId | 渠道商注册初始化 | MarketChannelRelationService → MarketDomain/FinanceApi | 2026-11-21 codegraph explore MarketRelationFacade | 命令 + 日期 |
+| HTTP POST | CciActivityGoodsController.select | /cci/goods/select | name/分页 (不带 activityId, 汇总全部进行中活动) | ADMIN + MMT_CHANNEL + CCI活动商品查询 | CciActivityGoodsService.select → CciActivityDomain.page/listGoods/StoreGoodsApi.pageChannelSpuDetail(新 port) → StoreGoodsFacade.pageChannelSelectedSpu | 2026-11-25 源码阅读 StoreGoodsProvider |
+| HTTP POST | CciActivityGoodsController.listByIds | /cci/goods/listByIds | goodsIds | CCI活动商品查询 (暂无 @RoleLimit, 待补) | CciActivityGoodsService.listByIds → CciActivityDomain.listGoodsByIds(新 repo 方法)/StoreGoodsApi.pageChannelSpuDetail | 2026-11-25 源码阅读 StoreGoodsProvider |
+| MQ | CciGoodsSaleStateConsumer | GOODS_SPU_STATE_EVENT (goods:spu:state) | SPU 上下架事件 (GoodsSaleStateEvent) | 系统事件 | CciActivityDomain.syncGoodsValidFlag → CciActivityGoodsRepository.listActivityIdsBySpuIds/updateValidFlagBySpuIds (在售恢复 NORMAL, 其余置 INVALID, 逐活动清 ACTIVITY_CCI_DETAIL/GOODS 缓存) | 2026-11-25 源码阅读 (slug 27) |
 
 端点表只登记已确认的 route、消息消费者或任务入口。路径、HTTP 方法、参数、权限和调用方不得凭空填写。
 

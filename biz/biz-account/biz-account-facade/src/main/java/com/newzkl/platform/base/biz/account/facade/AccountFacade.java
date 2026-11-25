@@ -56,6 +56,16 @@ public interface AccountFacade {
     List<Long> queryMember(MemberNicknameRpcQuery query);
 
     /**
+     * 按名称模糊查供应商账号ID
+     *
+     * <p>供应商名称取账号昵称, 与 {@code listAccountByIds} 供应商端回显口径一致</p>
+     *
+     * @param query 查询条件 (供应商名称)
+     * @return 供应商账号ID列表, 无匹配返回空列表
+     */
+    List<Long> querySupplier(MemberNicknameRpcQuery query);
+
+    /**
      * 获取账号信息
      *
      * @param query 查询条件 (所属端 + 账号ID)

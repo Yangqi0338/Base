@@ -1,0 +1,175 @@
+package com.newzkl.platform.base.biz.market.model.req.cci;
+
+import com.newzkl.platform.base.biz.market.model.dto.cci.CciRefundFlags;
+import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.market.CciActivityEnum;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import lombok.Data;
+
+import java.io.Serializable;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+
+/**
+ * CCI 分销活动保存入参 (新建/编辑共用)
+ *
+ * <p>编辑时 id 必带; 奖励配置与选品商品整体替换; 等级/奖项名称为活动级覆盖值</p>
+ *
+ * @author noah
+ */
+@Data
+public class CciActivitySaveReq implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * 活动ID
+     * @ext 编辑必带, 新建为空
+     */
+    private Long id;
+
+    /**
+     * 活动名称
+     */
+    @NotBlank(message = "活动名称不能为空")
+    @Size(max = 50, message = "活动名称不能超过50字")
+    private String name;
+
+    /**
+     * 活动简介
+     */
+    @Size(max = 120, message = "活动简介不能超过120字")
+    private String intro;
+
+    /**
+     * 活动开始时间
+     */
+    @NotNull(message = "活动开始时间不能为空")
+    private LocalDateTime startTime;
+
+    /**
+     * 活动结束时间
+     */
+    @NotNull(message = "活动结束时间不能为空")
+    private LocalDateTime endTime;
+
+    /**
+     * 结算节点
+     * @ext 分佣触发节点, 四值均可配
+     */
+    @NotNull(message = "结算节点不能为空")
+    private CciActivityEnum.SettleNode settleNode;
+
+    /**
+     * 售后限制标记
+     */
+    @NotNull(message = "售后限制标记不能为空")
+    private CciRefundFlags refundFlags;
+
+    /**
+     * 等级名称列表
+     * @ext 5 项 (代际 0-4), 活动级覆盖字典默认值
+     */
+    @NotEmpty(message = "等级名称不能为空")
+    @Size(min = 5, max = 5, message = "等级名称必须为5项")
+    private List<String> levelNames;
+
+    /**
+     * 奖项名称列表
+     * @ext 5 项 (代际 0-4), 活动级覆盖字典默认值
+     */
+    @NotEmpty(message = "奖项名称不能为空")
+    @Size(min = 5, max = 5, message = "奖项名称必须为5项")
+    private List<String> awardNames;
+
+    /**
+     * 奖励配置列表
+     * @ext 固定 5 行 (代际 0-4), 一行一代际
+     */
+    @NotEmpty(message = "奖励配置不能为空")
+    @Valid
+    @Size(min = 5, max = 5, message = "奖励配置必须为5行")
+    private List<AwardItem> awards;
+
+    /**
+     * 选品商品列表
+     * @ext 新建可空, 编辑整体替换; 快照由服务端按 spuId 取当刻商品信息固化
+     */
+    @Valid
+    private List<GoodsItem> goods;
+
+    /**
+     * 单代际奖励配置项
+     */
+    @Data
+    public static class AwardItem implements Serializable {
+
+        private static final long serialVersionUID = 1L;
+
+        /**
+         * 代际
+         * @ext 0=下单人, 1=直接上级, 2-4=间接上级
+         */
+        @NotNull(message = "代际不能为空")
+        private Integer generation;
+
+        /**
+         * 等级名称
+         */
+        @NotBlank(message = "等级名称不能为空")
+        private String roleName;
+
+        /**
+         * 奖项名称
+         */
+        @NotBlank(message = "奖项名称不能为空")
+        private String awardName;
+
+        /**
+         * 佣金比例 (%)
+         */
+        private BigDecimal commissionRate;
+
+        /**
+         * CCI 奖励个数
+         */
+        private Money cciAmount;
+    }
+
+    /**
+     * 选品商品项
+     */
+    @Data
+    public static class GoodsItem implements Serializable {
+
+        private static final long serialVersionUID = 1L;
+
+        /**
+         * 渠道商ID
+         */
+        @NotNull(message = "渠道商ID不能为空")
+        private Long channelId;
+
+        /**
+         * SPU ID
+         */
+        @NotNull(message = "商品SPU ID不能为空")
+        private Long spuId;
+
+        /**
+         * SKU ID
+         * @ext 可空, 空则活动粒度到 SPU
+         */
+        private Long skuId;
+
+        /**
+         * 商品 CCI 奖励个数
+         */
+        private Money commissionCci;
+    }
+}

@@ -7,6 +7,7 @@ import com.newzkl.platform.base.biz.finance.model.purse.res.BatchQueryAccountPur
 import com.newzkl.platform.base.biz.finance.model.purse.res.TotalSupplierSettleDataRes;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseAlterRecordVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseVO;
+import com.newzkl.platform.base.biz.finance.model.purse.vo.PlatformPurseSummaryVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.WithdrawAmountVO;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
@@ -37,6 +38,18 @@ public interface AccountPurseDomain {
      * @return
      */
     List<AccountPurseVO> queryAccountPurse(AccountPurseQuery req);
+
+    /**
+     * 平台钱包账户汇总
+     *
+     * <p>平台端余额账户/CCI 账户 tab 顶部合计: 账户总额 = account_purse 该科目全部用户
+     * amount 合计, 待入账金额 = account_purse_alter_record 该科目全部用户 amount 合计;
+     * 科目仅支持余额(15)/CCI(14), 其余拒绝</p>
+     *
+     * @param purseType 钱包科目
+     * @return 汇总出参 (科目/账户总额/待入账金额)
+     */
+    PlatformPurseSummaryVO queryPlatformPurseSummary(PurseEnum.Type purseType);
 
     /**
      * 查询客户采购金账户
@@ -154,4 +167,54 @@ public interface AccountPurseDomain {
      * @param reqs 账户变动记录, 可携带 {@code expire} 字段
      */
     void addAmountWithTerm(AccountPurseAlterRecordReq... reqs);
+
+    /**
+     * 冻结账户金额 + 变动记录
+     *
+     * <p>组合支付冻结: {@code amount} 划入 {@code frozenAmount}, 总额不变;
+     * 余额不足或账户不存在抛 {@code BusinessException} 并回滚。
+     * 流水 {@code alterType} 由调用方传冻结语义类型 (如 {@code CCI_ORDER_PAY_FROZEN}),
+     * {@code joinRecordKey} 传业务单号 (如订单号) 供幂等查重</p>
+     *
+     * @param reqs 动账明细, 每条必带 accountId / accountType / purseType
+     * @throws IllegalArgumentException 任一明细缺作用域三要素时抛出
+     * @throws BusinessException       任一明细冻结失败 (账户不存在或余额不足) 时抛出并回滚
+     */
+    void freezeAmount(AccountPurseAlterRecordReq... reqs);
+
+    /**
+     * 扣减冻结账户金额 + 变动记录
+     *
+     * <p>支付回调成功后对已冻结金额真实出账: {@code frozenAmount} 直接扣减,
+     * 计入总账户的科目连带扣 TOTAL 行余额, {@code totalAmount} 累计入账口径不动;
+     * 冻结额不足或账户不存在抛 {@code BusinessException} 并回滚</p>
+     *
+     * @param reqs 动账明细, 每条必带 accountId / accountType / purseType
+     * @throws IllegalArgumentException 任一明细缺作用域三要素时抛出
+     * @throws BusinessException       任一明细扣冻结失败 (账户不存在或冻结额不足) 时抛出并回滚
+     */
+    void subFrozenAmount(AccountPurseAlterRecordReq... reqs);
+
+    /**
+     * 解冻账户金额 + 变动记录
+     *
+     * <p>订单取消/支付超时关单后把冻结金额划回 {@code amount}, 总额不变;
+     * 冻结额不足或账户不存在抛 {@code BusinessException} 并回滚</p>
+     *
+     * @param reqs 动账明细, 每条必带 accountId / accountType / purseType
+     * @throws IllegalArgumentException 任一明细缺作用域三要素时抛出
+     * @throws BusinessException       任一明细解冻失败 (账户不存在或冻结额不足) 时抛出并回滚
+     */
+    void unfreezeAmount(AccountPurseAlterRecordReq... reqs);
+
+    /**
+     * 按业务单号返还组合支付扣款
+     *
+     * <p>汇付支付失败 (订单取消/支付超时关单) 后按 {@code joinRecordKey=bizNo} 反查 CCI/余额扣款流水,
+     * 逐条按配对的返还类型 ({@code CCI_ORDER_PAY_REFUND} / {@code BALANCE_PAY_REFUND}) 入账返还;
+     * 已有同业务单号返还流水的科目幂等跳过, 无扣款流水时静默返回 (普通支付单无扣款, 天然兼容)</p>
+     *
+     * @param bizNo 业务单号 (订单号)
+     */
+    void refundByBizNo(String bizNo);
 }

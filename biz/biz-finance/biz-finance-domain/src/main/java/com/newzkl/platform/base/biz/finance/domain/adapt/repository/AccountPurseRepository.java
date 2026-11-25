@@ -95,6 +95,46 @@ public interface AccountPurseRepository {
     int subAccountPurseAmount(AccountPurseQuery query, Money amount, boolean isSubTotal, PurseEnum.Type type);
 
     /**
+     * 冻结科目金额
+     *
+     * <p>从 {@code amount} 划入 {@code frozenAmount}, 总额不变, TOTAL 行不参与;
+     * WHERE 守卫可用余额不小于冻结额, 命中行数为 0 表示账户不存在或余额不足</p>
+     *
+     * @param query 查询账户对象
+     * @param amount 冻结金额
+     * @param type 钱包科目
+     * @return 命中行数
+     */
+    int freezeAccountPurseAmount(AccountPurseQuery query, Money amount, PurseEnum.Type type);
+
+    /**
+     * 扣减冻结科目金额
+     *
+     * <p>冻结额真实出账: {@code frozenAmount} 直接扣减 (真实消费, totalAmount 累计入账口径不动,
+     * 与 {@link #subAccountPurseAmount} 出账口径一致); 计入总账户的科目连带扣 TOTAL 行余额;
+     * WHERE 守卫冻结额不小于扣减额</p>
+     *
+     * @param query 查询账户对象
+     * @param amount 扣减金额
+     * @param type 钱包科目
+     * @return 命中行数 (科目行 + 计入总账户时的 TOTAL 行)
+     */
+    int subFrozenAccountPurseAmount(AccountPurseQuery query, Money amount, PurseEnum.Type type);
+
+    /**
+     * 解冻科目金额
+     *
+     * <p>冻结额划回 {@code amount}, 总额不变, TOTAL 行不参与;
+     * WHERE 守卫冻结额不小于解冻额</p>
+     *
+     * @param query 查询账户对象
+     * @param amount 解冻金额
+     * @param type 钱包科目
+     * @return 命中行数
+     */
+    int unfreezeAccountPurseAmount(AccountPurseQuery query, Money amount, PurseEnum.Type type);
+
+    /**
      * 保存客户账户变动记录
      *
      * @param accountPurseAlterRecords
@@ -127,6 +167,16 @@ public interface AccountPurseRepository {
     Money querySupplierTotalSettle();
 
     Money querySupplierSellAfter();
+
+    /**
+     * 汇总钱包科目全部用户余额
+     *
+     * <p>平台端账户总额口径: account_purse 该科目所有行 amount 合计</p>
+     *
+     * @param purseType 钱包科目
+     * @return 余额合计, 无行返回 0
+     */
+    Money sumPurseAmount(PurseEnum.Type purseType);
 
     /**
      * 清理所有钱包账户中已过期的限时余额

@@ -1,0 +1,52 @@
+package com.newzkl.platform.base.biz.order.facade.model.order;
+
+import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.market.CciActivityEnum;
+import lombok.Data;
+
+import java.io.Serializable;
+
+/**
+ * 订单分佣基础信息 RPC 出参
+ *
+ * <p>分佣消费侧按订单主键取分佣所需的最小订单字段, 不外露整单聚合</p>
+ *
+ * @author noah
+ */
+@Data
+public class OrderCommissionRpcRes implements Serializable {
+
+    /**
+     * 订单ID
+     */
+    private Long orderId;
+
+    /**
+     * 交易单号
+     */
+    private String orderNo;
+
+    /**
+     * 报单人账号ID
+     * @ext 会员订单的购买账号, 分佣追代的起点 (generation 0)
+     */
+    private Long reporterAccountId;
+
+    /**
+     * 订单应付金额
+     * @ext 分佣基数, 含三方 + CCI + 余额实付
+     */
+    private Money payAmount;
+
+    /**
+     * CCI 分销活动ID
+     * @ext 普通单为 null, 分佣侧按 null 跳过
+     */
+    private Long activityId;
+
+    /**
+     * CCI 分销活动结算节点
+     * @ext 下单时自活动快照落库, 分佣在订单到达该节点时触发; 存量为 null, 读侧按 PAY_FINISH 兜底
+     */
+    private CciActivityEnum.SettleNode settleNode;
+}

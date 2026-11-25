@@ -14,6 +14,7 @@ import com.newzkl.platform.base.biz.order.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.LocalMessageApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.RefundRepository;
+import com.newzkl.platform.base.biz.order.domain.adapt.repository.SettleRepository;
 import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
 import com.newzkl.platform.base.biz.order.facade.OrderFacade;
 import com.newzkl.platform.base.biz.order.facade.model.api.order.*;
@@ -22,9 +23,11 @@ import com.newzkl.platform.base.biz.order.facade.model.hdh.OrderCallbackRequest;
 import com.newzkl.platform.base.biz.order.facade.model.hdh.PkgInfo;
 import com.newzkl.platform.base.biz.order.facade.model.order.*;
 import com.newzkl.platform.base.biz.order.model.dto.OrderStateRecordEntity;
+import com.newzkl.platform.base.biz.order.model.dto.SettleOrder;
 import com.newzkl.platform.base.biz.order.model.req.*;
 import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.RefundQuery;
+import com.newzkl.platform.base.biz.order.model.req.query.SettleOrderQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.SkuOrderQuery;
 import com.newzkl.platform.base.biz.order.model.res.OrderCreateRes;
 import com.newzkl.platform.base.biz.order.model.vo.OrderRes;
@@ -33,6 +36,7 @@ import com.newzkl.platform.base.biz.order.model.vo.SkuOrderVO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.domain.utils.COrderStateMachine;
@@ -72,6 +76,7 @@ public class OrderFacadeImpl implements OrderFacade {
     private final GoodsApi goodsApi;
     private final OrderRepository orderRepository;
     private final RefundRepository refundRepository;
+    private final SettleRepository settleRepository;
     @Autowired
     private OrderTagViewService tagViewService;
 
@@ -384,6 +389,52 @@ public class OrderFacadeImpl implements OrderFacade {
         result.setStoreId(orderRes.getStoreId());
         result.setSkuOrderList(TransferUtils.transfers(orderRes.getSkuOrderList(), SkuOrderMessageVO.class));
         return result;
+    }
+
+    @Override
+    public OrderCommissionRpcRes orderCommissionBase(OrderIdRpcQuery rpcQuery) {
+        if (rpcQuery == null || CollUtil.isEmpty(rpcQuery.getOrderIdList())) {
+            return null;
+        }
+        OrderQuery orderQuery = new OrderQuery();
+        orderQuery.setIdList(rpcQuery.getOrderIdList());
+        orderQuery.resetQueryList();
+        OrderRes orderRes = orderDomain.orderAggVO(orderQuery);
+        if (orderRes == null) {
+            return null;
+        }
+        OrderCommissionRpcRes result = new OrderCommissionRpcRes();
+        result.setOrderId(orderRes.getId());
+        result.setOrderNo(orderRes.getOrderNo());
+        // 会员订单报单人 = 购买账号, 分佣追代起点 (generation 0)
+        result.setReporterAccountId(orderRes.getMemberId());
+        result.setPayAmount(orderRes.getAmount() == null ? null : orderRes.getAmount().getPayAmount());
+        result.setActivityId(orderRes.getActivityId());
+        result.setSettleNode(orderRes.getSettleNode());
+        return result;
+    }
+
+    @Override
+    public List<Long> orderIdsBySettleRecord(SettleRecordOrderRpcQuery rpcQuery) {
+        if (rpcQuery == null || rpcQuery.getSettleRecordId() == null) {
+            return List.of();
+        }
+        SettleOrderQuery query = new SettleOrderQuery();
+        query.setSettleRecordId(rpcQuery.getSettleRecordId());
+        return settleRepository.settleOrderList(query).stream()
+                .map(SettleOrder::getOrderId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+    }
+
+    @Override
+    public void orderRecordCommission(OrderCommissionRecordRpcReq rpcReq) {
+        ThrowsException.isTrue(rpcReq == null || StrUtil.isBlank(rpcReq.getOrderNo()),
+                BaseErrorCode.PARAM, "交易单号不能为空");
+        Money balanceTotal = Money.isNull(rpcReq.getBalanceTotal()) ? Money.ZERO : rpcReq.getBalanceTotal();
+        Money cciTotal = Money.isNull(rpcReq.getCciTotal()) ? Money.ZERO : rpcReq.getCciTotal();
+        orderDomain.orderCommissionRecord(rpcReq.getOrderNo(), balanceTotal, cciTotal);
     }
 
     @Override

@@ -1,0 +1,85 @@
+package com.newzkl.platform.base.biz.market.model.dto.cci;
+
+import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
+import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.market.CciActivityEnum;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+
+import java.math.BigDecimal;
+
+/**
+ * CCI 分佣记录领域对象 (一行一代)
+ */
+@Data
+@EqualsAndHashCode(callSuper = true)
+public class CciCommissionRecordDTO extends BaseDTO {
+
+    /**
+     * 分佣记录编号
+     * @ext @BusinessCode 自动取号, 前缀 CCR
+     */
+    private String recordNo;
+
+    /**
+     * 订单ID
+     */
+    private Long orderId;
+
+    /**
+     * 订单编号
+     */
+    private String orderNo;
+
+    /**
+     * 活动ID
+     */
+    private Long activityId;
+
+    /**
+     * 受益账号ID
+     * @ext 该代际分佣的入账账户
+     */
+    private Long benefitAccountId;
+
+    /**
+     * 报单人账号ID
+     */
+    private Long reporterAccountId;
+
+    /**
+     * 代际
+     * @ext 0=报单人本人, 1-4=邀请树向上 1-4 代
+     */
+    private Integer generation;
+
+    /**
+     * 奖项名称
+     */
+    private String awardName;
+
+    /**
+     * 佣金比例 (%)
+     */
+    private BigDecimal commissionRate;
+
+    /**
+     * 余额奖励金额
+     */
+    private Money balanceAmount;
+
+    /**
+     * CCI 奖励个数
+     */
+    private Money cciAmount;
+
+    /**
+     * 入账状态
+     */
+    private CciActivityEnum.CommissionState state;
+
+    /**
+     * 备注
+     */
+    private String remark;
+}
