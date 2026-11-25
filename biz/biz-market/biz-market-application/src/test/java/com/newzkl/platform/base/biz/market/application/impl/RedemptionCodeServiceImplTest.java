@@ -2,12 +2,14 @@ package com.newzkl.platform.base.biz.market.application.impl;
 
 import com.newzkl.platform.base.biz.market.domain.adapt.api.AccountEntitlementApi;
 import com.newzkl.platform.base.biz.market.domain.market.RedemptionCodeDomain;
+import com.newzkl.platform.base.biz.market.domain.market.support.RedemptionCodeRedeemLimiter;
 import com.newzkl.platform.base.biz.market.model.dto.market.AccountEntitlementActivateDTO;
 import com.newzkl.platform.base.biz.market.model.dto.market.AccountEntitlementDTO;
 import com.newzkl.platform.base.biz.market.model.dto.market.RedemptionCodeRedeemDTO;
 import com.newzkl.platform.base.biz.market.model.vo.market.RedemptionCodeRedeemRes;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.ddd.model.constant.EntitlementErrorCode;
+import com.newzkl.platform.base.common.ddd.model.constant.RedemptionCodeErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.PrivilegeEnum;
 import org.junit.jupiter.api.DisplayName;
@@ -25,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -45,6 +48,9 @@ class RedemptionCodeServiceImplTest {
 
     @Mock
     private AccountEntitlementApi accountEntitlementApi;
+
+    @Mock
+    private RedemptionCodeRedeemLimiter redemptionCodeRedeemLimiter;
 
     @InjectMocks
     private RedemptionCodeServiceImpl redemptionCodeService;
@@ -88,6 +94,77 @@ class RedemptionCodeServiceImplTest {
 
         verify(accountEntitlementApi, never()).activate(any());
         assertNull(res.getEntitlementEndTime());
+    }
+
+    @Test
+    @DisplayName("冻结期内直接拒绝且不调用核销领域")
+    void shouldRejectWhenAccountFrozen() {
+        doThrow(new BusinessException(RedemptionCodeErrorCode.FREQUENT_OPERATION))
+                .when(redemptionCodeRedeemLimiter).checkNotFrozen(ACCOUNT_ID);
+
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> redemptionCodeService.redeem("ABCDEFGHJKMNPQRS", ACCOUNT_ID, PHONE,
+                        AccountEnum.Identity.SUPPLIER));
+
+        assertTrue(exception.equalsCode(RedemptionCodeErrorCode.FREQUENT_OPERATION));
+        verify(redemptionCodeDomain, never()).redeem(any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("兑换码不存在计入失败次数并透传原错误")
+    void shouldRecordFailureWhenCodeNotFound() {
+        when(redemptionCodeDomain.redeem("ABCDEFGHJKMNPQRS", ACCOUNT_ID, PHONE,
+                AccountEnum.Identity.SUPPLIER)).thenThrow(
+                new BusinessException(RedemptionCodeErrorCode.CODE_NOT_FOUND));
+
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> redemptionCodeService.redeem("ABCDEFGHJKMNPQRS", ACCOUNT_ID, PHONE,
+                        AccountEnum.Identity.SUPPLIER));
+
+        assertTrue(exception.equalsCode(RedemptionCodeErrorCode.CODE_NOT_FOUND));
+        verify(redemptionCodeRedeemLimiter).recordFailure(ACCOUNT_ID);
+    }
+
+    @Test
+    @DisplayName("第六次失败返回冻结提示")
+    void shouldReturnFreezePromptOnThreshold() {
+        when(redemptionCodeDomain.redeem("ABCDEFGHJKMNPQRS", ACCOUNT_ID, PHONE,
+                AccountEnum.Identity.SUPPLIER)).thenThrow(
+                new BusinessException(RedemptionCodeErrorCode.CODE_NOT_FOUND));
+        doThrow(new BusinessException(RedemptionCodeErrorCode.FREQUENT_OPERATION))
+                .when(redemptionCodeRedeemLimiter).recordFailure(ACCOUNT_ID);
+
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> redemptionCodeService.redeem("ABCDEFGHJKMNPQRS", ACCOUNT_ID, PHONE,
+                        AccountEnum.Identity.SUPPLIER));
+
+        assertTrue(exception.equalsCode(RedemptionCodeErrorCode.FREQUENT_OPERATION));
+    }
+
+    @Test
+    @DisplayName("其他核销失败不计入失败次数")
+    void shouldNotRecordFailureForOtherErrors() {
+        when(redemptionCodeDomain.redeem("ABCDEFGHJKMNPQRS", ACCOUNT_ID, PHONE,
+                AccountEnum.Identity.SUPPLIER)).thenThrow(
+                new BusinessException(RedemptionCodeErrorCode.CODE_EXPIRED));
+
+        assertThrows(BusinessException.class,
+                () -> redemptionCodeService.redeem("ABCDEFGHJKMNPQRS", ACCOUNT_ID, PHONE,
+                        AccountEnum.Identity.SUPPLIER));
+
+        verify(redemptionCodeRedeemLimiter, never()).recordFailure(any());
+    }
+
+    @Test
+    @DisplayName("核销成功清零失败次数")
+    void shouldClearFailureCountOnSuccess() {
+        when(redemptionCodeDomain.redeem("ABCDEFGHJKMNPQRS", ACCOUNT_ID, PHONE,
+                AccountEnum.Identity.SUPPLIER)).thenReturn(redeemResult(false));
+
+        redemptionCodeService.redeem("ABCDEFGHJKMNPQRS", ACCOUNT_ID, PHONE,
+                AccountEnum.Identity.SUPPLIER);
+
+        verify(redemptionCodeRedeemLimiter).clear(ACCOUNT_ID);
     }
 
     @Test
