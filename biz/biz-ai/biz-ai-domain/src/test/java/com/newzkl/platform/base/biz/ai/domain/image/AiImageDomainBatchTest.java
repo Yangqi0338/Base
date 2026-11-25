@@ -13,7 +13,6 @@ import com.newzkl.platform.base.biz.ai.domain.pricing.AiMediaPriceDomain;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageBatchGenerateRes;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageDrawRequest;
-import com.newzkl.platform.base.biz.ai.model.image.AiImageGenerateRes;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageMeta;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageSubmitResult;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelSceneDTO;
@@ -144,15 +143,16 @@ class AiImageDomainBatchTest {
     }
 
     @Test
-    void createSingleTaskWritesBatchNoAndSubmits() {
+    void createBatchWithSingleTaskWritesBatchNoAndSubmits() {
         when(walletApi.computingBalance(ACCOUNT_ID)).thenReturn(1000L);
 
-        AiImageGenerateRes res = domain.create(ACCOUNT_ID, request("idem-1", 1));
+        AiImageBatchGenerateRes res = domain.createBatch(ACCOUNT_ID, List.of(request("idem-1", 1)));
 
         ArgumentCaptor<AiTaskDTO> saved = ArgumentCaptor.forClass(AiTaskDTO.class);
         verify(settlement).reserve(saved.capture(), eq(30L));
         assertNotNull(saved.getValue().getBatchNo());
-        assertEquals(AiEnum.TaskStatus.GENERATING, res.getStatus());
+        assertEquals(1, res.getTasks().size());
+        assertEquals(AiEnum.TaskStatus.GENERATING, res.getTasks().get(0).getStatus());
         verify(providerApi).submit(any());
     }
 

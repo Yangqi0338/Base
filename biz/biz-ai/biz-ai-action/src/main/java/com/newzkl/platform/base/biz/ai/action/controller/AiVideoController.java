@@ -2,12 +2,8 @@ package com.newzkl.platform.base.biz.ai.action.controller;
 
 import com.newzkl.platform.base.biz.ai.application.video.service.AiVideoService;
 import com.newzkl.platform.base.biz.ai.model.model.AiModelConfigRes;
-import com.newzkl.platform.base.biz.ai.model.task.AiBatchQueryReq;
-import com.newzkl.platform.base.biz.ai.model.task.AiBatchRes;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoBatchGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoBatchGenerateRes;
-import com.newzkl.platform.base.biz.ai.model.video.AiVideoGenerateReq;
-import com.newzkl.platform.base.biz.ai.model.video.AiVideoGenerateRes;
 import com.newzkl.platform.base.biz.ai.model.video.AiVideoWalletRes;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
@@ -25,7 +21,7 @@ import java.util.List;
 /**
  * AI 生成视频接口
  *
- * <p>只负责视频任务发起; 视频结果与历史统一由创作记录入口提供</p>
+ * <p>只负责视频任务批量发起; 视频结果、历史与批次进度统一由创作记录入口提供</p>
  */
 @RestController
 @RequiredArgsConstructor
@@ -59,21 +55,6 @@ public class AiVideoController {
     }
 
     /**
-     * 创建视频任务
-     *
-     * @param req 视频生成参数
-     * @return 创建结果或友好拒绝
-     */
-    @PostMapping("/generate")
-    public PlatformResult<AiVideoGenerateRes> generate(@Valid @RequestBody AiVideoGenerateReq req) {
-        AiVideoGenerateRes result = service.generate(SecurityUtils.getAccountId(), req);
-        if (result != null && result.getTaskNo() == null) {
-            return PlatformResult.fail(result, result.getMessage());
-        }
-        return PlatformResult.success(result);
-    }
-
-    /**
      * 批量创建视频任务
      *
      * @param req 批量视频生成参数
@@ -82,16 +63,5 @@ public class AiVideoController {
     @PostMapping("/batch/generate")
     public PlatformResult<AiVideoBatchGenerateRes> generateBatch(@Valid @RequestBody AiVideoBatchGenerateReq req) {
         return PlatformResult.success(service.generateBatch(SecurityUtils.getAccountId(), req));
-    }
-
-    /**
-     * 按批次号查询视频批次
-     *
-     * @param req 批次号
-     * @return 批次整体状态与逐任务记录
-     */
-    @PostMapping("/batch/result")
-    public PlatformResult<AiBatchRes> batchResult(@Valid @RequestBody AiBatchQueryReq req) {
-        return PlatformResult.success(service.batchResult(SecurityUtils.getAccountId(), req.getBatchNo()));
     }
 }

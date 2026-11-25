@@ -198,23 +198,6 @@ public class AiImageDomain {
     }
 
     /**
-     * 发起生图任务
-     *
-     * <p>单次入口保留原有幂等预检, 通过后复用批量创建逻辑, 视为单任务批次</p>
-     *
-     * @param accountId 账号 ID
-     * @param req       发起请求
-     * @return 发起结果
-     */
-    public AiImageGenerateRes create(Long accountId, AiImageDrawRequest req) {
-        AiTaskDTO exist = taskRepository.getByIdempotentKey(BIZ_TYPE, accountId, req.getIdempotentKey());
-        if (exist != null) {
-            return existingResult(accountId, exist);
-        }
-        return createBatch(accountId, List.of(req)).getTasks().get(0);
-    }
-
-    /**
      * 批量发起生图任务
      *
      * <p>先统一校验全部任务并汇总消耗, 余额不足整体拒绝; 通过后逐任务独立落库、扣费并提交供应商,

@@ -110,13 +110,15 @@ public class AiCreationDomain {
     /**
      * 按批次号查询批次任务
      *
+     * <p>批次号由服务端按批次统一生成且全局唯一, 查询不区分业务类型;
+     * 只返回当前账号下的任务, 避免越权访问</p>
+     *
      * @param accountId 账号 ID
      * @param batchNo   批次号
-     * @param bizType   业务类型(图片/视频)
      * @return 批次整体状态与逐任务记录
      */
-    public AiBatchRes batchResult(Long accountId, String batchNo, AiEnum.TaskBizType bizType) {
-        List<AiTaskDTO> tasks = taskRepository.listByBatchNo(accountId, batchNo, bizType);
+    public AiBatchRes batchResult(Long accountId, String batchNo) {
+        List<AiTaskDTO> tasks = taskRepository.listByBatchNo(accountId, batchNo, null);
         ThrowsException.isTrue(tasks.isEmpty(), BaseErrorCode.NODATA.getCode(), "批次不存在");
         int successCount = 0;
         int failedCount = 0;

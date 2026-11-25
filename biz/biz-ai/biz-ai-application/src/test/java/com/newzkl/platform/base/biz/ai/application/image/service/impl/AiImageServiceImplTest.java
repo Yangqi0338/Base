@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.biz.ai.application.image.service.impl;
 
-import com.newzkl.platform.base.biz.ai.domain.creation.AiCreationDomain;
 import com.newzkl.platform.base.biz.ai.domain.image.AiImageDomain;
 import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageBackgroundSpec;
@@ -43,7 +42,7 @@ class AiImageServiceImplTest {
     @BeforeEach
     void setUp() {
         domain = mock(AiImageDomain.class);
-        service = new AiImageServiceImpl(domain, mock(AiCreationDomain.class), mock(AiProperties.class));
+        service = new AiImageServiceImpl(domain, mock(AiProperties.class));
     }
 
     @Test

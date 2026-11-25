@@ -7,7 +7,6 @@ import com.newzkl.platform.base.biz.ai.model.image.AiImageDetailPageBatchGenerat
 import com.newzkl.platform.base.biz.ai.model.image.AiImageMainImageBatchGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageSceneBatchGenerateReq;
 import com.newzkl.platform.base.biz.ai.model.image.AiImageWhiteBackgroundBatchGenerateReq;
-import com.newzkl.platform.base.biz.ai.model.task.AiBatchRes;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -15,7 +14,6 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -67,14 +65,6 @@ class AiImageControllerTest {
                         .contentType("application/json")
                         .content("{\"tasks\":[{\"imageUrl\":\"https://cdn/a.png\","
                                 + "\"prompt\":\"广告文案\",\"idempotentKey\":\"idem-1\"}]}"))
-                .andExpect(status().isBadRequest());
-    }
-
-    @Test
-    void batchResultRejectsBlankBatchNo() throws Exception {
-        mockMvc.perform(post("/ai/image/batch/result")
-                        .contentType("application/json")
-                        .content("{\"batchNo\":\" \"}"))
                 .andExpect(status().isBadRequest());
     }
 
@@ -138,17 +128,31 @@ class AiImageControllerTest {
     }
 
     @Test
-    void batchResultForwardsToService() throws Exception {
-        AiBatchRes result = new AiBatchRes();
-        result.setBatchNo("batch-1");
-        when(service.batchResult(isNull(), eq("batch-1"))).thenReturn(result);
-
+    void batchResultEndpointIsRemoved() throws Exception {
         mockMvc.perform(post("/ai/image/batch/result")
                         .contentType("application/json")
                         .content("{\"batchNo\":\"batch-1\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.batchNo").value("batch-1"));
-        verify(service).batchResult(isNull(), eq("batch-1"));
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void singleGenerateEndpointsAreRemoved() throws Exception {
+        mockMvc.perform(post("/ai/image/scene/generate")
+                        .contentType("application/json")
+                        .content("{}"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/ai/image/white-background/generate")
+                        .contentType("application/json")
+                        .content("{}"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/ai/image/main-image/generate")
+                        .contentType("application/json")
+                        .content("{}"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/ai/image/detail-page/generate")
+                        .contentType("application/json")
+                        .content("{}"))
+                .andExpect(status().isNotFound());
     }
 
     private static String sceneTaskJson(String idempotentKey) {

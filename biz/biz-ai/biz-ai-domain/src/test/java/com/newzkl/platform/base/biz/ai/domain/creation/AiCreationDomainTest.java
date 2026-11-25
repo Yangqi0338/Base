@@ -137,9 +137,9 @@ class AiCreationDomainTest {
         AiTaskDTO failed = videoTask("task-2", AiEnum.TaskStatus.FAILED);
         failed.setCost(500L);
         failed.setErrorMsg("供应商拒绝");
-        when(repository.listByBatchNo(1L, "batch-1", AiEnum.TaskBizType.VIDEO)).thenReturn(List.of(success, failed));
+        when(repository.listByBatchNo(1L, "batch-1", null)).thenReturn(List.of(success, failed));
 
-        AiBatchRes res = domain.batchResult(1L, "batch-1", AiEnum.TaskBizType.VIDEO);
+        AiBatchRes res = domain.batchResult(1L, "batch-1");
 
         assertEquals("batch-1", res.getBatchNo());
         assertEquals(AiEnum.BatchStatus.PARTIAL_SUCCESS, res.getStatus());
@@ -155,16 +155,16 @@ class AiCreationDomainTest {
         assertEquals(300L, res.getTasks().get(0).getCost());
         assertEquals(LocalDateTime.of(2026, 11, 23, 10, 0), res.getTasks().get(0).getCreateTime());
         assertEquals("当前服务繁忙，本次操作未产生费用，请稍后重试", res.getTasks().get(1).getErrorMsg());
-        verify(repository).listByBatchNo(1L, "batch-1", AiEnum.TaskBizType.VIDEO);
+        verify(repository).listByBatchNo(1L, "batch-1", null);
     }
 
     @Test
     void batchResultAggregatesProcessingWhenAnyTaskUnfinished() {
         AiTaskDTO success = videoTask("task-1", AiEnum.TaskStatus.SUCCESS);
         AiTaskDTO generating = videoTask("task-2", AiEnum.TaskStatus.GENERATING);
-        when(repository.listByBatchNo(1L, "batch-1", AiEnum.TaskBizType.VIDEO)).thenReturn(List.of(success, generating));
+        when(repository.listByBatchNo(1L, "batch-1", null)).thenReturn(List.of(success, generating));
 
-        AiBatchRes res = domain.batchResult(1L, "batch-1", AiEnum.TaskBizType.VIDEO);
+        AiBatchRes res = domain.batchResult(1L, "batch-1");
 
         assertEquals(AiEnum.BatchStatus.PROCESSING, res.getStatus());
         assertEquals("处理中", res.getStatusName());
@@ -176,11 +176,11 @@ class AiCreationDomainTest {
 
     @Test
     void batchResultAggregatesSuccessWhenAllTasksSucceeded() {
-        when(repository.listByBatchNo(1L, "batch-1", AiEnum.TaskBizType.VIDEO)).thenReturn(List.of(
+        when(repository.listByBatchNo(1L, "batch-1", null)).thenReturn(List.of(
                 videoTask("task-1", AiEnum.TaskStatus.SUCCESS),
                 videoTask("task-2", AiEnum.TaskStatus.SUCCESS)));
 
-        AiBatchRes res = domain.batchResult(1L, "batch-1", AiEnum.TaskBizType.VIDEO);
+        AiBatchRes res = domain.batchResult(1L, "batch-1");
 
         assertEquals(AiEnum.BatchStatus.SUCCESS, res.getStatus());
         assertEquals(2, res.getSuccessCount());
@@ -190,11 +190,11 @@ class AiCreationDomainTest {
 
     @Test
     void batchResultAggregatesFailedWhenAllTasksFailed() {
-        when(repository.listByBatchNo(1L, "batch-1", AiEnum.TaskBizType.VIDEO)).thenReturn(List.of(
+        when(repository.listByBatchNo(1L, "batch-1", null)).thenReturn(List.of(
                 videoTask("task-1", AiEnum.TaskStatus.FAILED),
                 videoTask("task-2", AiEnum.TaskStatus.FAILED)));
 
-        AiBatchRes res = domain.batchResult(1L, "batch-1", AiEnum.TaskBizType.VIDEO);
+        AiBatchRes res = domain.batchResult(1L, "batch-1");
 
         assertEquals(AiEnum.BatchStatus.FAILED, res.getStatus());
         assertEquals(0, res.getSuccessCount());
@@ -204,25 +204,27 @@ class AiCreationDomainTest {
 
     @Test
     void batchResultRejectsUnknownOrForeignBatch() {
-        when(repository.listByBatchNo(1L, "missing", AiEnum.TaskBizType.VIDEO)).thenReturn(List.of());
+        when(repository.listByBatchNo(1L, "missing", null)).thenReturn(List.of());
 
         assertThrows(BusinessException.class,
-                () -> domain.batchResult(1L, "missing", AiEnum.TaskBizType.VIDEO));
+                () -> domain.batchResult(1L, "missing"));
     }
 
     @Test
-    void batchResultQueriesByRequestedBizType() {
+    void batchResultQueriesBatchWithoutBizTypeFilter() {
         AiTaskDTO image = videoTask("task-1", AiEnum.TaskStatus.SUCCESS);
         image.setBizType(AiEnum.TaskBizType.IMAGE);
         image.setScene(AiEnum.ModelSceneCode.SCENE.name());
         image.setOssUrls(List.of("https://images.example.com/image.png"));
-        when(repository.listByBatchNo(1L, "batch-1", AiEnum.TaskBizType.IMAGE)).thenReturn(List.of(image));
+        AiTaskDTO video = videoTask("task-2", AiEnum.TaskStatus.SUCCESS);
+        when(repository.listByBatchNo(1L, "batch-1", null)).thenReturn(List.of(image, video));
 
-        AiBatchRes res = domain.batchResult(1L, "batch-1", AiEnum.TaskBizType.IMAGE);
+        AiBatchRes res = domain.batchResult(1L, "batch-1");
 
+        assertEquals(2, res.getTotalCount());
         assertEquals(AiEnum.BatchStatus.SUCCESS, res.getStatus());
         assertEquals(List.of("https://images.example.com/image.png"), res.getTasks().get(0).getImageUrls());
-        verify(repository).listByBatchNo(1L, "batch-1", AiEnum.TaskBizType.IMAGE);
+        verify(repository).listByBatchNo(1L, "batch-1", null);
     }
 
     private AiTaskDTO video(AiEnum.TaskStatus status) {

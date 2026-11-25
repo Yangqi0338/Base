@@ -118,52 +118,6 @@ class AiVideoDomainTest {
     }
 
     @Test
-    void createRejectsForeignSpuBeforeReserve() {
-        mockPreparedCreate();
-        doThrow(new BusinessException(BaseErrorCode.PARAM, "商品不存在或不属于当前账号"))
-                .when(spuOwnershipApi).requireOwned(any(), any());
-
-        AiVideoGenerateReq req = generateReq(9L);
-
-        assertThrows(BusinessException.class, () -> domain.create(1001L, req, config));
-        verify(spuOwnershipApi).requireOwned(1001L, 9L);
-        verify(tasks, never()).save(any());
-        verify(walletApi, never()).deduct(any(), any(), anyString(), anyString());
-    }
-
-    @Test
-    void createSkipsSpuValidationWhenSpuAbsent() {
-        mockPreparedCreate();
-        when(provider.submitOnce(any())).thenReturn(accepted());
-
-        assertTrue(domain.create(1001L, generateReq(null), config).getTaskNo() != null);
-        verifyNoInteractions(spuOwnershipApi);
-        verify(walletApi).deduct(eq(1001L), any(), anyString(), eq("图生视频"));
-    }
-
-    @Test
-    void createValidatesOwnedSpuBeforeReserve() {
-        mockPreparedCreate();
-        when(provider.submitOnce(any())).thenReturn(accepted());
-
-        assertTrue(domain.create(1001L, generateReq(9L), config).getTaskNo() != null);
-        verify(spuOwnershipApi).requireOwned(1001L, 9L);
-    }
-
-    @Test
-    void createSingleTaskAssignsBatchNoAndSubmitsImmediately() {
-        mockPreparedCreate();
-        when(provider.submitOnce(any())).thenReturn(accepted());
-
-        domain.create(1001L, generateReq(null), config);
-
-        ArgumentCaptor<AiTaskDTO> saved = ArgumentCaptor.forClass(AiTaskDTO.class);
-        verify(tasks).save(saved.capture());
-        assertNotNull(saved.getValue().getBatchNo());
-        verify(provider).submitOnce(any());
-    }
-
-    @Test
     void createBatchRejectsWholeBatchWhenBalanceInsufficient() {
         mockPreparedCreate();
         when(walletApi.computingBalance(1001L)).thenReturn(150L);
@@ -267,25 +221,27 @@ class AiVideoDomainTest {
     }
 
     @Test
-    void createQueuesTaskWhenProviderQueueFull() {
+    void createBatchRejectsWholeBatchWhenSpuNotOwned() {
         mockPreparedCreate();
-        when(provider.submitOnce(any())).thenReturn(retryable());
+        when(walletApi.computingBalance(1001L)).thenReturn(1000L);
+        doThrow(new BusinessException(BaseErrorCode.PARAM, "商品不存在或不属于当前账号"))
+                .when(spuOwnershipApi).requireOwned(any(), any());
 
-        AiVideoGenerateRes res = domain.create(1001L, generateReq(null), config);
+        assertThrows(BusinessException.class, () -> domain.createBatch(1001L,
+                batchReq(generateReq(9L, "idem-1")), config));
 
-        assertTrue(res.getTaskNo() != null);
-        assertEquals(AiEnum.TaskStatus.PENDING, res.getStatus());
-        assertEquals("当前视频生成任务较多，已加入排队，稍后自动提交，请勿重复提交", res.getMessage());
-        ArgumentCaptor<AiVideoTaskUpdateCommand> updates = ArgumentCaptor.forClass(AiVideoTaskUpdateCommand.class);
-        verify(tasks, times(2)).updateVideo(updates.capture());
-        AiTaskDTO queued = updates.getAllValues().get(1).getTask();
-        assertEquals(AiEnum.TaskStatus.PENDING, queued.getStatus());
-        assertEquals(1, queued.getAttemptCount());
-        assertTrue(queued.getNextActionAt().isAfter(LocalDateTime.now().plusSeconds(50)));
-        assertTrue(queued.getHardDeadline().isAfter(LocalDateTime.now().plusHours(1)));
-        assertTrue(queued.getHardDeadline().isBefore(LocalDateTime.now().plusHours(3)));
-        verify(walletApi).deduct(eq(1001L), any(), anyString(), eq("图生视频"));
-        verify(walletApi, never()).refund(any(), any(), anyString(), anyString());
+        verify(tasks, never()).save(any());
+        verify(walletApi, never()).deduct(any(), any(), anyString(), anyString());
+    }
+
+    @Test
+    void createBatchSkipsSpuValidationWhenSpuAbsent() {
+        mockPreparedCreate();
+        when(walletApi.computingBalance(1001L)).thenReturn(1000L);
+
+        domain.createBatch(1001L, batchReq(generateReq(null, "idem-1")), config);
+
+        verifyNoInteractions(spuOwnershipApi);
     }
 
     @Test
@@ -329,29 +285,6 @@ class AiVideoDomainTest {
         verify(provider, never()).submitOnce(any());
         verify(callLogDomain).recordFinal(any(), eq(AiEnum.TaskCallLogStatus.TIMEOUT),
                 anyInt(), anyLong(), eq("视频生成排队超时，算力已退回"));
-    }
-
-    @Test
-    void queuesNewTaskWhenRetryTaskWaiting() {
-        mockPreparedCreate();
-        when(tasks.existsQueuedVideo()).thenReturn(true);
-
-        AiVideoGenerateRes res = domain.create(1001L, generateReq(null), config);
-
-        assertTrue(res.getTaskNo() != null);
-        assertEquals(AiEnum.TaskStatus.PENDING, res.getStatus());
-        assertEquals("当前视频生成任务较多，已加入排队，稍后自动提交，请勿重复提交", res.getMessage());
-        verify(provider, never()).submitOnce(any());
-        verify(walletApi).deduct(eq(1001L), any(), anyString(), eq("图生视频"));
-        ArgumentCaptor<AiVideoTaskUpdateCommand> updates = ArgumentCaptor.forClass(AiVideoTaskUpdateCommand.class);
-        verify(tasks).updateVideo(updates.capture());
-        AiTaskDTO queued = updates.getValue().getTask();
-        assertEquals(AiEnum.TaskStatus.PENDING, queued.getStatus());
-        assertEquals(0, queued.getAttemptCount());
-        assertTrue(queued.getNextActionAt().isAfter(LocalDateTime.now().plusSeconds(50)));
-        assertNotNull(queued.getHardDeadline());
-        assertTrue(queued.getHardDeadline().isAfter(LocalDateTime.now().plusHours(1)));
-        assertTrue(queued.getHardDeadline().isBefore(LocalDateTime.now().plusHours(3)));
     }
 
     @Test
