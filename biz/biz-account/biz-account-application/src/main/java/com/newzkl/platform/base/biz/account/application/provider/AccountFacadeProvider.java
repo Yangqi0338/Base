@@ -10,14 +10,19 @@ import com.newzkl.platform.base.biz.account.domain.repository.AccountRepository;
 import com.newzkl.platform.base.biz.account.domain.repository.MemberRepository;
 import com.newzkl.platform.base.biz.account.domain.service.AccountDomain;
 import com.newzkl.platform.base.biz.account.domain.service.ChannelClientDomain;
+import com.newzkl.platform.base.biz.account.domain.service.InviteTreeDomain;
 import com.newzkl.platform.base.biz.account.domain.service.UserClientDomain;
+import com.newzkl.platform.base.biz.account.model.invitetree.dto.InviteTreeDTO;
 import com.newzkl.platform.base.biz.account.facade.AccountFacade;
 import com.newzkl.platform.base.biz.account.facade.model.AccountIdListRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.AccountIdRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.AccountRpcQuery;
+import com.newzkl.platform.base.biz.account.facade.model.InviteChainRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.InviteePageRpcItem;
 import com.newzkl.platform.base.biz.account.facade.model.InviteePageRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.InviteePageRpcVO;
+import com.newzkl.platform.base.biz.account.facade.model.InviteTeamCountRpcQuery;
+import com.newzkl.platform.base.biz.account.facade.model.InviteTreeBindRpcReq;
 import com.newzkl.platform.base.biz.account.facade.model.MemberBriefRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.MemberBriefRpcVO;
 import com.newzkl.platform.base.biz.account.facade.model.MemberNicknameRpcQuery;
@@ -42,6 +47,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -51,11 +57,17 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class AccountFacadeProvider implements AccountFacade {
 
+    /**
+     * 邀请链默认追溯深度, 对齐分佣首版 1~4 代口径
+     */
+    private static final int DEFAULT_CHAIN_DEPTH = 4;
+
     private final AccountRepository accountRepository;
     private final MemberRepository memberRepository;
     private final AccountDomain accountDomain;
     private final ChannelClientDomain channelDomain;
     private final UserClientDomain userDomain;
+    private final InviteTreeDomain inviteTreeDomain;
 
     @Override
     public List<AccountGroupVO> listAccountByIds(AccountIdListRpcQuery rpcQuery) {
@@ -287,37 +299,95 @@ public class AccountFacadeProvider implements AccountFacade {
     /**
      * 分页查被邀账号
      *
-     * <p>secondLevel 为 true 时间推口径 (inviterAccountId 的直邀下级所邀账号, 只算第 2 层), 否则直邀口径;
-     * 每行回填 inviteeCount (该账号的直邀人数, 按当页账号批量分组统计); total 与列表同查询口径,
-     * 已注销账号不剔除, 邀请为既成事实</p>
+     * <p>数据来源 = invite_tree 实时树: secondLevel 为 true 间推口径 (depth=2), 否则直推口径 (depth=1),
+     * 分页与 total 同树查询口径, 按绑定时间倒序; 每行回填 inviteeCount (该账号的直推人数, depth=1 批量分组统计);
+     * 账号展示信息 USER 端行优先 (树节点端无关), 已注销账号不剔除, 邀请为既成事实;
+     * 无树账号 (存量) total 为 0 列表为空</p>
      */
     @Override
     public InviteePageRpcVO inviteePage(InviteePageRpcQuery query) {
-        AccountQuery accountQuery = new AccountQuery();
-        if (Boolean.TRUE.equals(query.getSecondLevel())) {
-            accountQuery.setSecondLevelInviterAccountId(query.getInviterAccountId());
-        } else {
-            accountQuery.setInviteAccountId(query.getInviterAccountId());
+        int depth = Boolean.TRUE.equals(query.getSecondLevel()) ? 2 : 1;
+        Long inviterAccountId = query.getInviterAccountId();
+        long total = inviteTreeDomain.countDescendants(inviterAccountId, depth, depth);
+        List<InviteTreeDTO> edges = inviteTreeDomain.pageDescendants(inviterAccountId, depth, depth,
+                query.getPageNo(), query.getPageSize());
+        if (edges.isEmpty()) {
+            InviteePageRpcVO vo = new InviteePageRpcVO();
+            vo.setTotal(total);
+            vo.setList(List.of());
+            return vo;
         }
-        accountQuery.setPageNo(Objects.isNull(query.getPageNo()) || query.getPageNo() < 1 ? 1 : query.getPageNo());
-        accountQuery.setPageSize(Objects.isNull(query.getPageSize()) || query.getPageSize() < 1 ? 10 : query.getPageSize());
-        accountQuery.addDescSortField("create_time");
-        Page<AccountVO> page = accountRepository.accountPage(accountQuery);
-        Map<Long, Long> inviteeCountMap = accountRepository.inviteeCountMap(
-                page.getRecords().stream().map(AccountVO::getId).toList());
-        List<InviteePageRpcItem> items = page.getRecords().stream().map(account -> {
+        List<Long> inviteeIds = edges.stream().map(InviteTreeDTO::getDescendantId).toList();
+        Map<Long, AccountVO> accountMap = new HashMap<>();
+        for (AccountVO account : accountRepository.accountList(accountQueryByIdList(inviteeIds))) {
+            // 同一账号全端共享树节点, 展示信息取 USER 端行, 无 USER 行取任一端
+            accountMap.merge(account.getId(), account, (existing, candidate) ->
+                    AccountEnum.Client.USER == candidate.getClient() ? candidate : existing);
+        }
+        Map<Long, Long> inviteeCountMap = inviteTreeDomain.directInviteeCounts(inviteeIds, 1);
+        List<InviteePageRpcItem> items = edges.stream().map(edge -> {
             InviteePageRpcItem item = new InviteePageRpcItem();
-            item.setAccountId(account.getId());
-            item.setNickname(account.getNickname());
-            item.setHead(account.getHead());
-            item.setMaskedPhone(StrUtil.isBlank(account.getPhone()) ? "" : DesensitizedUtil.mobilePhone(account.getPhone()));
-            item.setInviteTime(account.getCreateTime());
-            item.setInviteeCount(inviteeCountMap.getOrDefault(account.getId(), 0L));
+            item.setAccountId(edge.getDescendantId());
+            AccountVO account = accountMap.get(edge.getDescendantId());
+            item.setNickname(Objects.isNull(account) ? null : account.getNickname());
+            item.setHead(Objects.isNull(account) ? null : account.getHead());
+            item.setMaskedPhone(Objects.isNull(account) || StrUtil.isBlank(account.getPhone())
+                    ? "" : DesensitizedUtil.mobilePhone(account.getPhone()));
+            item.setInviteTime(edge.getCreateTime());
+            item.setInviteeCount(inviteeCountMap.getOrDefault(edge.getDescendantId(), 0L));
             return item;
         }).toList();
         InviteePageRpcVO vo = new InviteePageRpcVO();
-        vo.setTotal(page.getTotal());
+        vo.setTotal(total);
         vo.setList(items);
         return vo;
+    }
+
+    /**
+     * 按账号id集合构造账号查询条件 (不限端)
+     *
+     * @param accountIdList 账号id集合
+     * @return 查询条件
+     */
+    private AccountQuery accountQueryByIdList(List<Long> accountIdList) {
+        AccountQuery accountQuery = new AccountQuery();
+        accountQuery.setAccountIdList(accountIdList);
+        return accountQuery;
+    }
+
+    /**
+     * 绑定邀请关系: 被邀请账号挂到邀请账号下
+     *
+     * <p>透传 {@link InviteTreeDomain#bind}, 防环校验与锁在 domain; 校验不通过直接抛业务异常</p>
+     */
+    @Override
+    public boolean bindInvite(InviteTreeBindRpcReq req) {
+        inviteTreeDomain.bind(req.getDescendantAccountId(), req.getAncestorAccountId());
+        return true;
+    }
+
+    /**
+     * 查邀请祖先链
+     *
+     * <p>透传 {@link InviteTreeDomain#ancestors}, 最大追溯深度空/小于 1 取 {@link #DEFAULT_CHAIN_DEPTH}</p>
+     */
+    @Override
+    public List<Long> inviteChain(InviteChainRpcQuery query) {
+        int maxDepth = Objects.isNull(query.getMaxDepth()) || query.getMaxDepth() < 1
+                ? DEFAULT_CHAIN_DEPTH : query.getMaxDepth();
+        return inviteTreeDomain.ancestors(query.getDescendantAccountId(), maxDepth);
+    }
+
+    /**
+     * 查团队人数
+     *
+     * <p>透传 {@link InviteTreeDomain#countDescendants}, 深度下限空/小于 1 取 1, 上限空/小于 1 取不限</p>
+     */
+    @Override
+    public Long inviteTeamCount(InviteTeamCountRpcQuery query) {
+        int minDepth = Objects.isNull(query.getMinDepth()) || query.getMinDepth() < 1 ? 1 : query.getMinDepth();
+        int maxDepth = Objects.isNull(query.getMaxDepth()) || query.getMaxDepth() < 1
+                ? Integer.MAX_VALUE : query.getMaxDepth();
+        return inviteTreeDomain.countDescendants(query.getAncestorAccountId(), minDepth, maxDepth);
     }
 }

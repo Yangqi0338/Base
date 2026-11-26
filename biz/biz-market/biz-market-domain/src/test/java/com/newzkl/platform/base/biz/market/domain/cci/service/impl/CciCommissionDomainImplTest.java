@@ -26,6 +26,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -99,11 +100,14 @@ class CciCommissionDomainImplTest {
 
     // ---------- grantCommissions ----------
 
+    /** 满 4 代树链, 深度升序 (1=直接邀请人 500, 4=最上代 200) */
+    private static final List<Long> FULL_CHAIN = List.of(500L, 400L, 300L, 200L);
+
     @Test
-    @DisplayName("全 4 代发放: 建 5 条记录, 逐条双账户入账, 全部置已入账, 回填已入账总额")
+    @DisplayName("树链满 4 代发放: 建 5 条记录, 逐条双账户入账, 全部置已入账, 回填已入账总额")
     void grantCommissionsShouldBuildCreditAndFill() {
         when(orderApi.commissionBase(99L)).thenReturn(order(Money.of("100")));
-        when(accountApi.pidListByAccountId(REPORTER)).thenReturn("0,100,200,300,400,500,");
+        when(accountApi.ancestorChain(REPORTER, CciCommissionDomainImpl.MAX_GENERATION)).thenReturn(FULL_CHAIN);
         when(cciActivityDomain.detailAggregate(10L)).thenReturn(aggregate(
                 award(0, "10", "2"),
                 award(1, "5", "1"),
@@ -151,7 +155,7 @@ class CciCommissionDomainImplTest {
         assertEquals(0, cciCommissionDomain.grantCommissions(99L));
 
         verify(cciCommissionRecordRepository, never()).batchCreate(anyList());
-        verify(accountApi, never()).pidListByAccountId(REPORTER);
+        verify(accountApi, never()).ancestorChain(eq(REPORTER), anyInt());
         verify(purseApi, never()).purseAdd(anyString(), any(), any(), any(), any());
         verify(orderApi, never()).recordCommission(anyString(), any(), any());
     }
@@ -178,7 +182,7 @@ class CciCommissionDomainImplTest {
 
         assertEquals(2, count);
         verify(cciCommissionRecordRepository, never()).batchCreate(anyList());
-        verify(accountApi, never()).pidListByAccountId(REPORTER);
+        verify(accountApi, never()).ancestorChain(eq(REPORTER), anyInt());
         verify(purseApi).purseAdd(eq("CCR2"), eq(500L), eq(PurseEnum.Type.BALANCE), eq(PurseEnum.AlterType.COMMISSION), same(GEN1_BALANCE));
         verify(purseApi, never()).purseAdd(eq("CCR1"), eq(9000L), eq(PurseEnum.Type.BALANCE), eq(PurseEnum.AlterType.COMMISSION), same(GEN0_BALANCE));
         verify(cciCommissionRecordRepository).updateState(List.of(2L), CciActivityEnum.CommissionState.ENTERED);
@@ -214,7 +218,7 @@ class CciCommissionDomainImplTest {
     @DisplayName("奖励金额全 0: 不落记录直接返回")
     void grantCommissionsShouldSkipZeroAwards() {
         when(orderApi.commissionBase(99L)).thenReturn(order(Money.of("100")));
-        when(accountApi.pidListByAccountId(REPORTER)).thenReturn("0,500,");
+        when(accountApi.ancestorChain(REPORTER, CciCommissionDomainImpl.MAX_GENERATION)).thenReturn(List.of(500L));
         when(cciActivityDomain.detailAggregate(10L)).thenReturn(aggregate(
                 award(0, null, null),
                 award(1, "0", "0.00")));
@@ -233,7 +237,7 @@ class CciCommissionDomainImplTest {
         CciCommissionOrderDTO order = order(Money.of("100"));
         order.setSettleNode(CciActivityEnum.SettleNode.RECEIVED);
         when(orderApi.commissionBase(99L)).thenReturn(order);
-        when(accountApi.pidListByAccountId(REPORTER)).thenReturn("0,100,200,300,400,500,");
+        when(accountApi.ancestorChain(REPORTER, CciCommissionDomainImpl.MAX_GENERATION)).thenReturn(FULL_CHAIN);
         when(cciActivityDomain.detailAggregate(10L)).thenReturn(aggregate(
                 award(0, "10", "2"),
                 award(1, "5", "1")));
@@ -256,7 +260,7 @@ class CciCommissionDomainImplTest {
     @DisplayName("单位口径: 佣金 FIXED 取配置金额, CCI PERCENT 按实付折算, 记录行落单位")
     void grantCommissionsShouldHonorAwardUnits() {
         when(orderApi.commissionBase(99L)).thenReturn(order(Money.of("100")));
-        when(accountApi.pidListByAccountId(REPORTER)).thenReturn("0,500,");
+        when(accountApi.ancestorChain(REPORTER, CciCommissionDomainImpl.MAX_GENERATION)).thenReturn(List.of(500L));
         CciActivityAwardDTO gen0 = award(0, "20", null);
         gen0.setCommissionUnit(CciActivityEnum.AwardUnit.FIXED);
         gen0.setCciRate(new BigDecimal("10"));
@@ -289,7 +293,7 @@ class CciCommissionDomainImplTest {
     @DisplayName("单位缺省 (存量数据): 佣金按 PERCENT 折算与改造前一致, CCI 取固定个数")
     void grantCommissionsShouldFallBackLegacyUnits() {
         when(orderApi.commissionBase(99L)).thenReturn(order(Money.of("100")));
-        when(accountApi.pidListByAccountId(REPORTER)).thenReturn("0,500,");
+        when(accountApi.ancestorChain(REPORTER, CciCommissionDomainImpl.MAX_GENERATION)).thenReturn(List.of(500L));
         when(cciActivityDomain.detailAggregate(10L)).thenReturn(aggregate(award(0, "10", "2")));
         when(cciCommissionRecordRepository.listByOrderNo(ORDER_NO)).thenReturn(List.of());
         @SuppressWarnings("unchecked")
@@ -305,6 +309,53 @@ class CciCommissionDomainImplTest {
         assertEquals(2.0, r0.getCciAmount().getAmount().doubleValue());
         assertEquals(CciActivityEnum.AwardUnit.PERCENT, r0.getCommissionUnit());
         assertEquals(CciActivityEnum.AwardUnit.FIXED, r0.getCciUnit());
+    }
+
+    @Test
+    @DisplayName("无树账号 (存量口径): 链为空只有 generation 0 发放, 1-4 代跳过")
+    void grantCommissionsNoChainOnlyGenerationZero() {
+        when(orderApi.commissionBase(99L)).thenReturn(order(Money.of("100")));
+        when(accountApi.ancestorChain(REPORTER, CciCommissionDomainImpl.MAX_GENERATION)).thenReturn(List.of());
+        when(cciActivityDomain.detailAggregate(10L)).thenReturn(aggregate(
+                award(0, "10", "2"),
+                award(1, "5", "1")));
+        when(cciCommissionRecordRepository.listByOrderNo(ORDER_NO)).thenReturn(List.of());
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<CciCommissionRecordDTO>> captor =
+                ArgumentCaptor.forClass((Class<List<CciCommissionRecordDTO>>) (Class<?>) List.class);
+        when(cciCommissionRecordRepository.batchCreate(anyList())).thenReturn(1);
+
+        cciCommissionDomain.grantCommissions(99L);
+
+        verify(cciCommissionRecordRepository).batchCreate(captor.capture());
+        assertEquals(1, captor.getValue().size());
+        assertEquals(0, captor.getValue().get(0).getGeneration());
+        assertEquals(9000L, captor.getValue().get(0).getBenefitAccountId());
+    }
+
+    @Test
+    @DisplayName("树链不足 4 代: 缺几代跳几代, 只有链上代际发放")
+    void grantCommissionsChainShorterSkipsMissingGenerations() {
+        when(orderApi.commissionBase(99L)).thenReturn(order(Money.of("100")));
+        when(accountApi.ancestorChain(REPORTER, CciCommissionDomainImpl.MAX_GENERATION)).thenReturn(List.of(500L));
+        when(cciActivityDomain.detailAggregate(10L)).thenReturn(aggregate(
+                award(0, "10", null),
+                award(1, "5", null),
+                award(2, "3", null),
+                award(3, "2", null),
+                award(4, "1", null)));
+        when(cciCommissionRecordRepository.listByOrderNo(ORDER_NO)).thenReturn(List.of());
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<CciCommissionRecordDTO>> captor =
+                ArgumentCaptor.forClass((Class<List<CciCommissionRecordDTO>>) (Class<?>) List.class);
+        when(cciCommissionRecordRepository.batchCreate(anyList())).thenReturn(2);
+
+        cciCommissionDomain.grantCommissions(99L);
+
+        verify(cciCommissionRecordRepository).batchCreate(captor.capture());
+        assertEquals(2, captor.getValue().size());
+        assertEquals(List.of(0, 1), captor.getValue().stream().map(CciCommissionRecordDTO::getGeneration).toList());
+        assertEquals(List.of(9000L, 500L), captor.getValue().stream().map(CciCommissionRecordDTO::getBenefitAccountId).toList());
     }
 
     // ---------- grantCommissionsForNode ----------
@@ -347,7 +398,7 @@ class CciCommissionDomainImplTest {
         CciCommissionOrderDTO order = order(Money.of("100"));
         order.setSettleNode(CciActivityEnum.SettleNode.RECEIVED);
         when(orderApi.commissionBase(99L)).thenReturn(order);
-        when(accountApi.pidListByAccountId(REPORTER)).thenReturn("0,100,200,300,400,500,");
+        when(accountApi.ancestorChain(REPORTER, CciCommissionDomainImpl.MAX_GENERATION)).thenReturn(FULL_CHAIN);
         when(cciActivityDomain.detailAggregate(10L)).thenReturn(aggregate(
                 award(0, "10", "2"),
                 award(1, "5", "1")));

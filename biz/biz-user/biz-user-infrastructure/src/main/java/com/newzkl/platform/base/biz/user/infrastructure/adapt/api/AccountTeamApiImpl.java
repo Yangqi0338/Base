@@ -2,8 +2,10 @@ package com.newzkl.platform.base.biz.user.infrastructure.adapt.api;
 
 import com.newzkl.platform.base.biz.account.facade.AccountFacade;
 import com.newzkl.platform.base.biz.account.facade.model.AccountRpcQuery;
+import com.newzkl.platform.base.biz.account.facade.model.InviteChainRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.InviteePageRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.InviteePageRpcVO;
+import com.newzkl.platform.base.biz.account.facade.model.InviteTeamCountRpcQuery;
 import com.newzkl.platform.base.biz.user.domain.adapt.api.AccountTeamApi;
 import com.newzkl.platform.base.biz.user.model.team.res.TeamInviteePageRes;
 import com.newzkl.platform.base.biz.user.model.team.res.TeamInviteeRes;
@@ -14,6 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -46,9 +49,33 @@ public class AccountTeamApiImpl implements AccountTeamApi {
         return res;
     }
 
+    /**
+     * 查账号的邀请人账号ID (account.invite_account_id 字段口径)
+     *
+     * @ext 已被 {@link #inviterAccountId(Long)} (邀请树实时链) 取代, 按 S3 原样保留仅摘除主链调用, 不删
+     */
     @Override
     public Long inviteAccountId(Long accountId) {
         return accountInfo(accountId).getInviteAccountId();
+    }
+
+    @Override
+    public Long inviterAccountId(Long accountId) {
+        if (accountId == null) {
+            return null;
+        }
+        List<Long> chain = accountFacade.inviteChain(InviteChainRpcQuery.of(accountId, 1));
+        return chain.isEmpty() ? null : chain.get(0);
+    }
+
+    @Override
+    public Long directCount(Long accountId) {
+        return accountFacade.inviteTeamCount(InviteTeamCountRpcQuery.of(accountId, 1, 1));
+    }
+
+    @Override
+    public Long indirectCount(Long accountId) {
+        return accountFacade.inviteTeamCount(InviteTeamCountRpcQuery.of(accountId, 2, null));
     }
 
     @Override

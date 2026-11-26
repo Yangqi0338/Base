@@ -23,12 +23,38 @@ public interface AccountTeamApi {
     TeamInviteePageRes inviteePage(Long inviterAccountId, boolean secondLevel, Integer pageNo, Integer pageSize);
 
     /**
-     * 查账号的邀请人账号ID
+     * 查账号的邀请人账号ID (account.invite_account_id 字段口径)
      *
      * @param accountId 账号ID
      * @return 邀请人账号ID, 无邀请人返回 null
+     *
+     * @ext 已被 {@link #inviterAccountId(Long)} (邀请树实时链) 取代, 按 S3 原样保留仅摘除主链调用, 不删
      */
     Long inviteAccountId(Long accountId);
+
+    /**
+     * 查账号的邀请人账号ID (邀请树实时链口径)
+     *
+     * @param accountId 账号ID
+     * @return 直接邀请人账号ID (树 depth=1), 无树/无链返回 null
+     */
+    Long inviterAccountId(Long accountId);
+
+    /**
+     * 查账号的直推人数 (树 depth=1)
+     *
+     * @param accountId 账号ID
+     * @return 直推人数, 无树返回 0
+     */
+    Long directCount(Long accountId);
+
+    /**
+     * 查账号的间推人数 (树 depth≥2)
+     *
+     * @param accountId 账号ID
+     * @return 间推人数, 无树返回 0
+     */
+    Long indirectCount(Long accountId);
 
     /**
      * 查账号昵称

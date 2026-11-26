@@ -90,3 +90,33 @@
 - 根因：getLw identity 条件语义演进（in→eq 或反之）后测试未同步
 - 发现渠道：slug38 直推/间推改造跑 biz-account-infrastructure 全量测试（2026-11-26），与本任务改动无关（该用例未触发新增的 secondLevel inSql 分支，失败 SQL 无该片段）
 - 处理原则：独立任务对照现行 identity 条件语义重写断言；期间 biz-account-infrastructure 全量用 `-Dtest=!AccountDAOSimplePageQueryTest` 绕过
+
+### FB-011：SimpleAccountPageDomainTest 6 失败（存量红）
+
+- 状态：待解决
+- 现象：
+  - `rejectsMissingClient`：期望 NO_CLIENT(1008) 实际 602（BaseErrorCode.PARAM，AccountDomainImpl.simpleAccountPage 现行抛「身份不能为空」走 PARAM）
+  - `otherClientRejectsMissingAccountId`：期望 611 实际 602（同上 PARAM 口径）
+  - `otherClientsOnlyQueryOwnAccountAndClient`[4]：期望命中 [1001] 实际 [9999]（simpleAccountPage 查询条件语义与测试期望漂移）
+- 根因：simpleAccountPage 校验码与查询条件语义演进后测试未同步
+- 发现渠道：slug42 邀请树 plans/01 跑 biz-account-domain 全量测试（2026-11-26），经 `git stash -u` 干净工作区复跑确认与本次改动无关（stash 后仍 6 失败）
+- 处理原则：独立任务对照现行 simpleAccountPage 语义重写断言；期间 biz-account-domain 全量用 `-Dtest=!SimpleAccountPageDomainTest` 绕过
+
+### FB-012：SimpleAccountPageControllerTest standaloneSetup 传字面 null（存量红）
+
+- 状态：待解决
+- 现象：`simplePageBindsNicknameAndReturnsAccountSummary` 报 NPE `Cannot invoke "Object.getClass()" because "bean" is null`（SimpleAccountPageControllerTest:46，`standaloneSetup(null, new AccountController(null, null, null))` 第一个 bean 字面传 null）；且 `@Mock accountDomain` 未装配进 controller（构造全 null），verify 断言即使 MockMvc 跑通也不会命中 mock
+- 根因：测试写法残缺（standaloneSetup 不接受 null bean；mock 未注入被测对象），疑为生成/改写时遗留
+- 发现渠道：slug42 邀请树 plans/02 跑 biz-account-action 全量测试（2026-11-26）；文件已提交且本次工作区未改动（git status 确认仅新增 InviteTreeBindCmd/InviteTreeController 两个文件），与本改动无关
+- 处理原则：独立任务修复——`standaloneSetup(new AccountController(accountDomain, null, null))` 注入 mock 并核对 AccountController 现行构造签名；期间 biz-account-action 全量用 `-Dtest=!SimpleAccountPageControllerTest` 绕过
+
+### FB-013：account 邀请三字段写入链 4 缺陷（BUG-1 已随 slug42 plans/07 修复，BUG-2/3/4 用户签死不修存档）
+
+- 状态：待解决（用户决策 2026-11-26：S3「一行都不碰」，由独立邀请树 invite_tree 承接增量，不在本仓修；**2026-11-26 晚二次修订**：用户令树绑定织入注册链路并删独立 controller，随织入必须修复 BUG-1 否则邀请码注册不通——见 slug42 plans/07）
+- 现象（排查结论存档，详见 `D:\workspace\planning\42-invite-tree-commission\findings.md`）：
+  - BUG-1：邀请链写入 NPE——commit 8979326f6 把 `!isRegisterOnce` 误改为 `isRegisterOnce`（且 isTrue 误作 isFalse，双重反相），带邀请码注册任何路径均不通（首次 NPE / 注销复用抛 PARAM_YQM）。**已修复 2026-11-26**：`AccountLoginServiceImpl.doRegister` 守卫还原 `isTrue(!isRegisterOnce && existAccount.getInviteAccountId() != null, PARAM_YQM)`，修复动机与证据见 plans/07
+  - BUG-2：跨端邀请不写链（仅同端 invite 落 pid_list）——不修
+  - BUG-3：脏链传播——上游 pid_list 为 `null,`/`自身id,` 字面脏段时 concat 原样扩散（与『null,'『自身id,' 实库脏数据吻合）——不修
+  - BUG-4：重复注册时 pid=self 覆盖——不修
+- 影响：CCI 邀请分佣自 2026-11-26 起从 `invite_tree` 实时树取链（plans/04）；树增量随邀请码注册自动织入（plans/07），存量账号无树
+- 后果备注：存量账号无树 → 分佣仅 generation 0、团队统计 0、明细空页（S2 已签口径）

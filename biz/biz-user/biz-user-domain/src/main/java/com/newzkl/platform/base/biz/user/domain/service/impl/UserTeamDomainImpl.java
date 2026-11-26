@@ -14,8 +14,8 @@ import java.util.Objects;
 /**
  * 我的团队领域服务实现
  *
- * <p>汇总与明细共用 直推/间推 (第 2 层) 双口径 (经 {@link AccountTeamApi} 走 biz-account);
- * 无事务, 纯查询编排</p>
+ * <p>汇总计数与邀请人取邀请树实时链 (树为唯一真源, 无树账号全 0/null), 明细页双口径
+ * (直推/间推, 第 2 层) 经 {@link AccountTeamApi} 走 biz-account; 无事务, 纯查询编排</p>
  *
  * @author noah
  */
@@ -29,15 +29,17 @@ public class UserTeamDomainImpl implements UserTeamDomain {
     @Override
     public TeamSummaryRes teamSummary(Long accountId) {
         TeamSummaryRes res = new TeamSummaryRes();
-        long directCount = summaryCount(accountId, false);
-        long indirectCount = summaryCount(accountId, true);
-        res.setTotal(directCount + indirectCount);
-        res.setDirectCount(directCount);
-        res.setIndirectCount(indirectCount);
-        Long inviterAccountId = accountTeamApi.inviteAccountId(accountId);
+        Long directCount = accountTeamApi.directCount(accountId);
+        Long indirectCount = accountTeamApi.indirectCount(accountId);
+        long direct = Objects.isNull(directCount) ? 0L : directCount;
+        long indirect = Objects.isNull(indirectCount) ? 0L : indirectCount;
+        res.setTotal(direct + indirect);
+        res.setDirectCount(direct);
+        res.setIndirectCount(indirect);
+        Long inviterAccountId = accountTeamApi.inviterAccountId(accountId);
         res.setInviterName(Objects.isNull(inviterAccountId) ? null : accountTeamApi.nickname(inviterAccountId));
         log.info("查团队汇总, accountId={}, directCount={}, indirectCount={}, inviterAccountId={}",
-                accountId, directCount, indirectCount, inviterAccountId);
+                accountId, direct, indirect, inviterAccountId);
         return res;
     }
 
@@ -45,17 +47,5 @@ public class UserTeamDomainImpl implements UserTeamDomain {
     public TeamInviteePageRes inviteePage(Long accountId, TeamTypeEnum type, Integer pageNo, Integer pageSize) {
         boolean secondLevel = type != null && TeamTypeEnum.INDIRECT == type;
         return accountTeamApi.inviteePage(accountId, secondLevel, pageNo, pageSize);
-    }
-
-    /**
-     * 取某口径被邀账号总数
-     *
-     * @param accountId   当前账号ID
-     * @param secondLevel 是否间推口径
-     * @return 被邀账号总数, 查询无结果为 0
-     */
-    private long summaryCount(Long accountId, boolean secondLevel) {
-        TeamInviteePageRes page = accountTeamApi.inviteePage(accountId, secondLevel, 1, 1);
-        return Objects.isNull(page) || Objects.isNull(page.getTotal()) ? 0L : page.getTotal();
     }
 }

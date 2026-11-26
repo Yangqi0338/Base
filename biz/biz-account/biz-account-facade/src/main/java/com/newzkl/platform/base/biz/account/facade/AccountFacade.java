@@ -3,8 +3,11 @@ package com.newzkl.platform.base.biz.account.facade;
 import com.newzkl.platform.base.biz.account.facade.model.AccountIdListRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.AccountIdRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.AccountRpcQuery;
+import com.newzkl.platform.base.biz.account.facade.model.InviteChainRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.InviteePageRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.InviteePageRpcVO;
+import com.newzkl.platform.base.biz.account.facade.model.InviteTeamCountRpcQuery;
+import com.newzkl.platform.base.biz.account.facade.model.InviteTreeBindRpcReq;
 import com.newzkl.platform.base.biz.account.facade.model.MemberBriefRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.MemberBriefRpcVO;
 import com.newzkl.platform.base.biz.account.facade.model.MemberNicknameRpcQuery;
@@ -126,4 +129,36 @@ public interface AccountFacade {
      * @return 被邀分页结果, 无邀请记录时 total 为 0 列表为空, 每行带该账号直邀人数
      */
     InviteePageRpcVO inviteePage(InviteePageRpcQuery query);
+
+    /**
+     * 绑定邀请关系: 被邀请账号挂到邀请账号下
+     *
+     * <p>落邀请树闭包表, 含防环校验 (自邀/成环/重复绑定) 与按被邀请人的分布式锁串行;
+     * 与既有注册邀请字段写入逻辑完全解耦, 由上游在注册完成后显式调用, 校验不通过抛业务异常不吞错</p>
+     *
+     * @param req 绑定入参 (被邀请人账号ID + 邀请人账号ID)
+     * @return 绑定成功返回 true
+     */
+    boolean bindInvite(InviteTreeBindRpcReq req);
+
+    /**
+     * 查邀请祖先链
+     *
+     * <p>按被邀请账号ID返回其邀请树祖先链账号ID序列, 按代际深度升序, 第 N 项=第 N 代邀请人;
+     * 供分佣按代际取链计算</p>
+     *
+     * @param query 查询条件 (被邀请人账号ID + 最大追溯深度)
+     * @return 祖先账号id序列, 无树返回空集合
+     */
+    List<Long> inviteChain(InviteChainRpcQuery query);
+
+    /**
+     * 查团队人数
+     *
+     * <p>按邀请树深度区间统计后代账号数量, 区间口径: 直推 (1, 1), 间推 (2, 空), 全团队 (1, 空)</p>
+     *
+     * @param query 查询条件 (本人账号ID + 深度区间)
+     * @return 团队人数, 无团队返回 0
+     */
+    Long inviteTeamCount(InviteTeamCountRpcQuery query);
 }

@@ -193,8 +193,8 @@ public class CciCommissionDomainImpl implements CciCommissionDomain {
         Map<Integer, CciActivityAwardDTO> awardMap = aggregate.getAwards().stream()
                 .collect(Collectors.toMap(CciActivityAwardDTO::getGeneration, Function.identity(), (a, b) -> a));
         Money payAmount = Money.isNull(order.getPayAmount()) ? Money.ZERO : order.getPayAmount();
-        // generation 0 = 报单人本人, 1-4 = pidList 链尾逐段 (链不足缺几代跳几代)
-        List<Long> ancestors = parseAncestorIds(accountApi.pidListByAccountId(order.getReporterAccountId()));
+        // generation 0 = 报单人本人, 1-4 = 邀请树祖先链深度升序 (1=直接邀请人, 链不足缺几代跳几代)
+        List<Long> ancestors = accountApi.ancestorChain(order.getReporterAccountId(), MAX_GENERATION);
         List<CciCommissionRecordDTO> records = new ArrayList<>();
         for (int generation = 0; generation <= MAX_GENERATION; generation++) {
             Long benefitAccountId = generation == 0 ? order.getReporterAccountId()
