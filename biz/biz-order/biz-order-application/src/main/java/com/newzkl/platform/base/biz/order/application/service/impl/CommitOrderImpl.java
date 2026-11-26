@@ -183,7 +183,7 @@ public class CommitOrderImpl implements CommitOrder {
         // 生成订单
         OrderGoodsCheckV2Res checkData = checkResult.getData();
         // CCI 分销活动校验(activityId 为空时零影响)
-        CciActivityCheckRes cciSnapshot = checkCciActivity(orderCreateCommand, checkData);
+        CciActivityCheckRes cciSnapshot = checkCciActivity(orderCreateCommand);
         StoreGoodsDetailRpcVO storeGoodsDetailRpcVO = checkData.getGoodsInfo().get(0);
         memberOrderCreateCommand.setStoreId(storeGoodsDetailRpcVO.getStoreId());
         memberOrderCreateCommand.setAccountId(SecurityUtils.getAccountId());
@@ -191,6 +191,8 @@ public class CommitOrderImpl implements CommitOrder {
         //  创建订单 + 保存预支付订单
         OrderCreateRes order = orderDomain.createOrder(checkData, orderCreateCommand);
         fillCciSnapshot(order.getOrderAgg(), cciSnapshot);
+        //活动ID原样回显到顶层, 随预下单缓存保存供查询接口返回
+        order.setActivityId(orderCreateCommand.getActivityId());
         orderDomain.savePrePayOrder(order, memberOrderCreateCommand);
         return order;
     }
@@ -198,27 +200,28 @@ public class CommitOrderImpl implements CommitOrder {
     /**
      * CCI 分销活动下单校验
      *
-     * <p>activityId 为空时跳过(普通下单链路零影响); 非空时校验活动当前可用且整单商品全在活动内, 返回快照供订单落库冗余</p>
+     * <p>activityId 为空时跳过(普通下单链路零影响); 非空时校验活动当前可用, 且整单商品按购买铺货行
+     * (storeGoodsId) 全部命中活动有效商品行(行状态有效), 返回快照供订单落库冗余</p>
      *
-     * @param orderCreateCommand 建单命令(携带 activityId)
-     * @param checkData 商品校验结果(SPU 集来源)
+     * @param orderCreateCommand 建单命令(携带 activityId 与订单商品铺货行)
      * @return 活动快照; activityId 为空时返回 null
      */
-    private CciActivityCheckRes checkCciActivity(OrderCreateCommand orderCreateCommand, OrderGoodsCheckV2Res checkData) {
+    private CciActivityCheckRes checkCciActivity(OrderCreateCommand orderCreateCommand) {
         if (orderCreateCommand.getActivityId() == null) {
             return null;
         }
-        List<Long> spuIdList = checkData.getGoodsInfo().stream()
-                .map(StoreGoodsDetailRpcVO::getSpuId)
+        List<Long> storeGoodsIdList = orderCreateCommand.getOrderGoodsList().stream()
+                .map(OrderItemCommand::getStoreGoodsId)
                 .distinct()
                 .collect(Collectors.toList());
         CciActivityCheckQuery query = new CciActivityCheckQuery();
         query.setActivityId(orderCreateCommand.getActivityId());
-        query.setSpuIdList(spuIdList);
+        query.setStoreGoodsIdList(storeGoodsIdList);
         CciActivityCheckRes snapshot = cciActivityApi.checkAndSnapshot(query);
         ThrowsException.isFalse(Boolean.TRUE.equals(snapshot.getUsable()), BaseErrorCode.CUSTOM, "CCI分销活动不可用或已结束");
-        Set<Long> validSpuIds = new HashSet<>(snapshot.getValidSpuIds() == null ? List.of() : snapshot.getValidSpuIds());
-        boolean allInActivity = validSpuIds.containsAll(spuIdList);
+        Set<Long> validStoreGoodsIds = new HashSet<>(snapshot.getValidStoreGoodsIds() == null
+                ? List.of() : snapshot.getValidStoreGoodsIds());
+        boolean allInActivity = validStoreGoodsIds.containsAll(storeGoodsIdList);
         ThrowsException.isFalse(allInActivity, BaseErrorCode.CUSTOM, "部分商品不在CCI分销活动内");
         return snapshot;
     }
@@ -442,9 +445,10 @@ public class CommitOrderImpl implements CommitOrder {
      * 复制对象并更新收货地址（解决线程安全问题）
      */
     private OrderCreateRes copyAndUpdateShipInfo(OrderCreateRes original, ShipVO shipVO) {
-        OrderCreateRes copy = new OrderCreateRes();
+        //拷贝顶层属性(orderId/orderNo/orderState/remainTime/activityId 等, 只拷 orderAgg 会整块丢失)
+        OrderCreateRes copy = TransferUtils.transfer(original, OrderCreateRes.class);
 
-        // 拷贝原有属性
+        // 拷贝原有属性并更新收货地址
         OrderRes orderRes = TransferUtils.transfer(original.getOrderAgg(), OrderRes.class);
         orderRes.setShipVO(shipVO);
         copy.setOrderAgg(orderRes);

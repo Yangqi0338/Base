@@ -23,8 +23,8 @@ public class CciOrderCheckRpcQuery implements Serializable {
     private Long activityId;
 
     /**
-     * 订单内商品 SPU ID 集
-     * @ext 用于判定订单商品是否都在活动有效商品集内
+     * 订单商品铺货行 ID 集
+     * @ext store_goods 主键, 用于判定订单商品是否都在活动有效商品集内
      */
-    private List<Long> spuIds;
+    private List<Long> goodsIds;
 }

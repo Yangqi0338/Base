@@ -32,7 +32,7 @@ public class CciActivityApiImpl implements CciActivityApi {
     public CciActivityCheckRes checkAndSnapshot(CciActivityCheckQuery query) {
         CciOrderCheckRpcQuery rpcQuery = new CciOrderCheckRpcQuery();
         rpcQuery.setActivityId(query.getActivityId());
-        rpcQuery.setSpuIds(query.getSpuIdList());
+        rpcQuery.setGoodsIds(query.getStoreGoodsIdList());
         CciActivitySnapshotRpcVO snapshot = cciActivityFacade.checkAndSnapshot(rpcQuery);
         if (snapshot == null) {
             CciActivityCheckRes miss = new CciActivityCheckRes();
@@ -40,7 +40,7 @@ public class CciActivityApiImpl implements CciActivityApi {
             return miss;
         }
         CciActivityCheckRes res = TransferUtils.transfer(snapshot, CciActivityCheckRes::new);
-        res.setValidSpuIds(snapshot.getValidSpuIds() == null ? List.of() : snapshot.getValidSpuIds());
+        res.setValidStoreGoodsIds(snapshot.getValidGoodsIds() == null ? List.of() : snapshot.getValidGoodsIds());
         return res;
     }
 }

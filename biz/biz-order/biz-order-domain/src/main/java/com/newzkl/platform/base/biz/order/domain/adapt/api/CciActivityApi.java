@@ -13,7 +13,7 @@ public interface CciActivityApi {
     /**
      * 校验活动并返回下单快照
      *
-     * @param query 活动ID + 待校验商品 SPU 集
+     * @param query 活动ID + 待校验商品铺货行 ID 集 (store_goods 主键)
      * @return 校验结果(活动不存在或不可用时 usable=false); 永不为 null
      */
     CciActivityCheckRes checkAndSnapshot(CciActivityCheckQuery query);

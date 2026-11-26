@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.model.query.relation.MarketGoodsQuery;
 import com.newzkl.platform.base.common.ddd.facade.ApiSkuVO;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
+import com.newzkl.platform.base.common.ddd.model.vo.DisplayTagVO;
 import com.newzkl.platform.base.common.ddd.model.vo.FreightTemplateInfo;
 
 import java.util.List;
@@ -53,4 +54,13 @@ public interface GoodsApi {
      * @return 按模板 ID 索引的运费模板
      */
     Map<Long, FreightTemplateInfo> freightTemplates(List<Long> templateIds);
+
+    /**
+     * 按身份口径批量查商品可见标签
+     *
+     * @param spuIds SPU ID 集, 空集不触发 IO 返回空映射
+     * @param identityCode 查看者身份编码, 可空 (空由标签策略默认口径决定)
+     * @return SPU ID → 可见标签列表, 查无标签的 SPU 不在映射中
+     */
+    Map<Long, List<DisplayTagVO>> tagsByIds(List<Long> spuIds, Long identityCode);
 }

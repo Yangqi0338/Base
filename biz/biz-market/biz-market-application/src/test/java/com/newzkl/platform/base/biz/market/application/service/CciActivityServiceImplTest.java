@@ -15,16 +15,21 @@ import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
 import com.newzkl.platform.base.common.ddd.facade.StoreGoodsDetailRpcVO;
+import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.vo.DisplayTagVO;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -33,6 +38,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -123,6 +129,56 @@ class CciActivityServiceImplTest {
         assertEquals(5L, captor.getValue().getChannelId());
         assertEquals(List.of(10L, 20L), captor.getValue().getSpuIdList());
         assertTrue(captor.getValue().isNonPaged());
+    }
+
+    @Test
+    @DisplayName("详情商品行按当前登录者身份回填展示标签, 剔除行不参与标签查询")
+    void detail_fillsDisplayTagsByIdentityAndSkipsLostRows() {
+        CciActivityAggregateDTO aggregate = new CciActivityAggregateDTO();
+        aggregate.setActivity(new CciActivityDTO());
+        when(cciActivityDomain.detailAggregate(1L)).thenReturn(aggregate);
+        CciActivityGoodsDTO kept = goodsRow(11L, 10L);
+        CciActivityGoodsDTO lost = goodsRow(12L, 20L);
+        when(cciActivityDomain.listGoods(1L)).thenReturn(new ArrayList<>(List.of(kept, lost)));
+        Page<StoreGoodsDetailRpcVO> page = new Page<>(1, 10, 1);
+        page.setRecords(List.of(spuVo(10L)));
+        when(storeGoodsApi.pageChannelSpuDetail(any())).thenReturn(page);
+        when(goodsApi.spuListByIds(any())).thenReturn(List.of());
+        when(goodsApi.skuListBySpuIds(any())).thenReturn(List.of());
+        try (MockedStatic<SecurityUtils> security = mockStatic(SecurityUtils.class)) {
+            security.when(SecurityUtils::getIdentity).thenReturn(AccountEnum.Identity.PLATFORM);
+            security.when(SecurityUtils::getClientOrNull).thenReturn(AccountEnum.Client.ADMIN);
+            when(goodsApi.tagsByIds(List.of(10L), 1L)).thenReturn(Map.of(10L, List.of(new DisplayTagVO("EVIDENCE", null))));
+
+            List<CciActivityGoodsDTO> goods = service.detail(1L).getGoods();
+
+            assertEquals(1, goods.size());
+            assertEquals("EVIDENCE", goods.get(0).getTags().get(0).code());
+            verify(goodsApi).tagsByIds(eq(List.of(10L)), eq(1L));
+        }
+    }
+
+    @Test
+    @DisplayName("C 端用户身份标签查询一律按会员口径传身份编码")
+    void detail_userClientDowngradesToMemberIdentity() {
+        CciActivityAggregateDTO aggregate = new CciActivityAggregateDTO();
+        aggregate.setActivity(new CciActivityDTO());
+        when(cciActivityDomain.detailAggregate(1L)).thenReturn(aggregate);
+        when(cciActivityDomain.listGoods(1L)).thenReturn(new ArrayList<>(List.of(goodsRow(11L, 10L))));
+        Page<StoreGoodsDetailRpcVO> page = new Page<>(1, 10, 1);
+        page.setRecords(List.of(spuVo(10L)));
+        when(storeGoodsApi.pageChannelSpuDetail(any())).thenReturn(page);
+        when(goodsApi.spuListByIds(any())).thenReturn(List.of());
+        when(goodsApi.skuListBySpuIds(any())).thenReturn(List.of());
+        when(goodsApi.tagsByIds(any(), any())).thenReturn(Map.of());
+        try (MockedStatic<SecurityUtils> security = mockStatic(SecurityUtils.class)) {
+            security.when(SecurityUtils::getIdentity).thenReturn(AccountEnum.Identity.SUPPLIER);
+            security.when(SecurityUtils::getClientOrNull).thenReturn(AccountEnum.Client.USER);
+
+            service.detail(1L);
+
+            verify(goodsApi).tagsByIds(eq(List.of(10L)), eq(1000L));
+        }
     }
 
     private CciActivityGoodsDTO goodsRow(Long id, Long spuId) {

@@ -5,6 +5,7 @@ import com.newzkl.platform.base.biz.market.facade.model.CciActivitySnapshotRpcVO
 import com.newzkl.platform.base.biz.market.facade.model.CciOrderCheckRpcQuery;
 import com.newzkl.platform.base.biz.market.model.dto.cci.CciActivityAggregateDTO;
 import com.newzkl.platform.base.biz.market.model.dto.cci.CciActivityDTO;
+import com.newzkl.platform.base.biz.market.model.dto.cci.CciActivityGoodsDTO;
 import com.newzkl.platform.base.biz.market.model.dto.cci.CciRefundFlags;
 import com.newzkl.platform.base.common.ddd.model.enums.market.CciActivityEnum;
 import org.junit.jupiter.api.DisplayName;
@@ -38,10 +39,10 @@ class CciActivityProviderTest {
     @InjectMocks
     private CciActivityProvider provider;
 
-    private CciOrderCheckRpcQuery query(List<Long> spuIds) {
+    private CciOrderCheckRpcQuery query(List<Long> goodsIds) {
         CciOrderCheckRpcQuery query = new CciOrderCheckRpcQuery();
         query.setActivityId(1L);
-        query.setSpuIds(spuIds);
+        query.setGoodsIds(goodsIds);
         return query;
     }
 
@@ -61,6 +62,19 @@ class CciActivityProviderTest {
         return aggregate;
     }
 
+    /**
+     * 构造活动有效商品行
+     *
+     * @param goodsId 铺货 SPU 行 ID (store_goods 主键)
+     * @return 活动商品 DTO
+     */
+    private CciActivityGoodsDTO goodsRow(Long goodsId) {
+        CciActivityGoodsDTO row = new CciActivityGoodsDTO();
+        row.setActivityId(1L);
+        row.setGoodsId(goodsId);
+        return row;
+    }
+
     @Test
     @DisplayName("活动不可用: usable=false 其余字段为空")
     void checkAndSnapshot_unusable() {
@@ -71,15 +85,15 @@ class CciActivityProviderTest {
 
         assertFalse(vo.getUsable());
         assertNull(vo.getActivityNo());
-        assertNull(vo.getValidSpuIds());
+        assertNull(vo.getValidGoodsIds());
     }
 
     @Test
-    @DisplayName("活动可用: 回填摘要/结算节点/售后限制项, SPU 取交集")
+    @DisplayName("活动可用: 回填摘要/结算节点/售后限制项, 铺货行取交集")
     void checkAndSnapshot_usable_fillFields() {
         when(cciActivityDomain.detailAggregate(1L)).thenReturn(runningAggregate());
         when(cciActivityDomain.usableAt(any(), any())).thenReturn(true);
-        when(cciActivityDomain.validSpuIds(1L)).thenReturn(List.of(100L, 200L));
+        when(cciActivityDomain.listGoods(1L)).thenReturn(List.of(goodsRow(100L), goodsRow(200L)));
 
         CciActivitySnapshotRpcVO vo = provider.checkAndSnapshot(query(List.of(200L, 300L)));
 
@@ -89,18 +103,28 @@ class CciActivityProviderTest {
         assertEquals(CciActivityEnum.SettleNode.PAY_FINISH, vo.getSettleNode());
         assertEquals(List.of(CciActivityEnum.RefundFlag.NO_CANCEL, CciActivityEnum.RefundFlag.NO_RETURN_REFUND),
                 vo.getRefundLimitList());
-        assertEquals(List.of(200L), vo.getValidSpuIds());
+        assertEquals(List.of(200L), vo.getValidGoodsIds());
     }
 
     @Test
-    @DisplayName("SPU 集无交集或为空: validSpuIds 返回空集")
-    void checkAndSnapshot_spuNoIntersection_empty() {
+    @DisplayName("铺货行无交集或为空: validGoodsIds 返回空集")
+    void checkAndSnapshot_goodsNoIntersection_empty() {
         when(cciActivityDomain.detailAggregate(1L)).thenReturn(runningAggregate());
         when(cciActivityDomain.usableAt(any(), any())).thenReturn(true);
-        when(cciActivityDomain.validSpuIds(1L)).thenReturn(List.of(100L));
+        when(cciActivityDomain.listGoods(1L)).thenReturn(List.of(goodsRow(100L)));
 
-        assertEquals(List.of(), provider.checkAndSnapshot(query(List.of(999L))).getValidSpuIds());
-        assertEquals(List.of(), provider.checkAndSnapshot(query(null)).getValidSpuIds());
+        assertEquals(List.of(), provider.checkAndSnapshot(query(List.of(999L))).getValidGoodsIds());
+        assertEquals(List.of(), provider.checkAndSnapshot(query(null)).getValidGoodsIds());
+    }
+
+    @Test
+    @DisplayName("存量行 goodsId 为空: 不参与交集判定 (严格按铺货行匹配)")
+    void checkAndSnapshot_nullGoodsIdRow_excluded() {
+        when(cciActivityDomain.detailAggregate(1L)).thenReturn(runningAggregate());
+        when(cciActivityDomain.usableAt(any(), any())).thenReturn(true);
+        when(cciActivityDomain.listGoods(1L)).thenReturn(List.of(goodsRow(null)));
+
+        assertEquals(List.of(), provider.checkAndSnapshot(query(List.of(100L))).getValidGoodsIds());
     }
 
     @Test
@@ -110,12 +134,12 @@ class CciActivityProviderTest {
         aggregate.getActivity().setRefundFlags(null);
         when(cciActivityDomain.detailAggregate(1L)).thenReturn(aggregate);
         when(cciActivityDomain.usableAt(any(), any())).thenReturn(true);
-        when(cciActivityDomain.validSpuIds(1L)).thenReturn(List.of());
+        when(cciActivityDomain.listGoods(1L)).thenReturn(List.of());
 
         CciActivitySnapshotRpcVO vo = provider.checkAndSnapshot(query(List.of(100L)));
 
         assertTrue(vo.getUsable());
         assertEquals(List.of(), vo.getRefundLimitList());
-        assertEquals(List.of(), vo.getValidSpuIds());
+        assertEquals(List.of(), vo.getValidGoodsIds());
     }
 }

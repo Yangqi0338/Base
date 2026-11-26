@@ -18,9 +18,9 @@ public interface CciActivityFacade {
      * 下单校验并取活动快照
      *
      * <p>活动不存在或当前不可用时 usable=false, 其余字段为空, 不抛异常;
-     * validSpuIds 为入参 spuIds 与活动有效商品集的交集, 订单侧据其判断商品是否全在活动内</p>
+     * validGoodsIds 为入参铺货行 (store_goods 主键) 与活动有效商品集的交集, 订单侧据其判断商品是否全在活动内</p>
      *
-     * @param query 下单校验入参 (活动ID + 订单商品 SPU 集)
+     * @param query 下单校验入参 (活动ID + 订单商品铺货行 ID 集)
      * @return 活动快照
      */
     CciActivitySnapshotRpcVO checkAndSnapshot(CciOrderCheckRpcQuery query);

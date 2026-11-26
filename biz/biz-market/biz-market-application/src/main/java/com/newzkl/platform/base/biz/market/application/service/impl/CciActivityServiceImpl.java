@@ -17,6 +17,9 @@ import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.ddd.facade.ApiSkuVO;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
 import com.newzkl.platform.base.common.ddd.facade.StoreGoodsDetailRpcVO;
+import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.vo.DisplayTagVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -67,8 +70,9 @@ public class CciActivityServiceImpl implements CciActivityService {
     /**
      * 活动商品行富化铺货侧/商品中心实时信息 (参考 queryDistributions 组装口径)
      *
-     * <p>三路批量 RPC: ①铺货侧 (按渠道, 名称/主图/销售价/销量/SPU状态, 缺铺货行剔除);
-     * ②商品中心 SPU (编号/类目/标签/三组价格区间/建议零售价); ③商品中心 SKU 库存求和。
+     * <p>四路批量取数: ①铺货侧 (按渠道, 名称/主图/销售价/销量/SPU状态, 缺铺货行剔除);
+     * ②商品中心 SPU (编号/类目/三组价格区间/建议零售价); ③商品中心 SKU 库存求和;
+     * ④商品标签服务按当前登录者身份过滤回填。
      * 铺货行已失 (选品后被取消选品) 的行无法展示, 剔除</p>
      *
      * @param goodsRows 活动商品行
@@ -117,11 +121,42 @@ public class CciActivityServiceImpl implements CciActivityService {
                         keptRows.add(row);
                     }
                 });
+        fillDisplayTags(keptRows);
         return keptRows;
     }
 
     /**
-     * 回填商品中心侧实时信息 (编号/类目/标签/价格区间/建议零售价/总库存)
+     * 按当前登录者身份批量回填商品展示标签
+     *
+     * <p>铺货剔除后仅对保留行发起, RPC 失败容错在端口实现内 (留空不击穿详情主链路);
+     * 身份口径与商品中心列表一致 (C 端用户按会员)</p>
+     *
+     * @param keptRows 保留行, 原地回填 tags
+     */
+    private void fillDisplayTags(List<CciActivityGoodsDTO> keptRows) {
+        List<Long> tagSpuIds = keptRows.stream().map(CciActivityGoodsDTO::getSpuId)
+                .filter(Objects::nonNull).distinct().toList();
+        Map<Long, List<DisplayTagVO>> tagMap = goodsApi.tagsByIds(tagSpuIds, currentIdentityCode());
+        keptRows.forEach(row -> row.setTags(tagMap.getOrDefault(row.getSpuId(), List.of())));
+    }
+
+    /**
+     * 当前登录者身份编码 (商品标签可见性口径)
+     *
+     * <p>与商品中心列表同规则: C 端用户身份一律按会员; 无登录身份返回 null 由标签策略默认口径决定</p>
+     *
+     * @return 身份编码, 无登录身份返回 null
+     */
+    private Long currentIdentityCode() {
+        AccountEnum.Identity identity = SecurityUtils.getIdentity();
+        if (identity != null && SecurityUtils.getClientOrNull() == AccountEnum.Client.USER) {
+            identity = AccountEnum.Identity.MEMBER;
+        }
+        return identity == null ? null : identity.getCode();
+    }
+
+    /**
+     * 回填商品中心侧实时信息 (编号/类目/价格区间/建议零售价/总库存)
      *
      * @param row 活动商品行
      * @param spu 商品中心 SPU, 可空 (空则商品中心侧字段留空)
@@ -133,7 +168,6 @@ public class CciActivityServiceImpl implements CciActivityService {
         }
         row.setSpuCode(spu.getCode());
         row.setCategoryName(spu.getCategoryName());
-        row.setTags(spu.getTags());
         row.setSellPriceBegan(spu.getSalePriceBegan());
         row.setSellPriceEnd(spu.getSalePriceEnd());
         row.setSupplierPriceBegan(spu.getSupplierPriceBegan());

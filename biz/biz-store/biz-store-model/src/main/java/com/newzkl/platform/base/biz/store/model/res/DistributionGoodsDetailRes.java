@@ -211,6 +211,13 @@ public class DistributionGoodsDetailRes extends BaseRes {
 
     /******************************活动奖励begin******************************************/
     /**
+     * CCI 分销活动ID
+     *
+     * @ext 请求入参原样回显, 便于前端对账; 未传时不回填
+     */
+    private Long activityId;
+
+    /**
      * CCI 奖励个数
      * @ext 活动专区同口径的第一代奖励配置固定值, 请求带 activityId 且商品可展示时才回填
      */

@@ -9,6 +9,7 @@ import com.newzkl.platform.base.biz.market.facade.model.CciSelfAwardRpcQuery;
 import com.newzkl.platform.base.biz.market.facade.model.CciSelfAwardRpcVO;
 import com.newzkl.platform.base.biz.market.model.dto.cci.CciActivityAggregateDTO;
 import com.newzkl.platform.base.biz.market.model.dto.cci.CciActivityDTO;
+import com.newzkl.platform.base.biz.market.model.dto.cci.CciActivityGoodsDTO;
 import com.newzkl.platform.base.biz.market.model.dto.cci.CciAwardAmountDTO;
 import com.newzkl.platform.base.biz.market.model.dto.cci.CciRefundFlags;
 import com.newzkl.platform.base.common.ddd.model.enums.market.CciActivityEnum;
@@ -18,6 +19,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -47,7 +49,7 @@ public class CciActivityProvider implements CciActivityFacade {
         vo.setActivityName(activity.getName());
         vo.setSettleNode(activity.getSettleNode());
         vo.setRefundLimitList(fillRefundLimit(activity.getRefundFlags()));
-        vo.setValidSpuIds(intersectValidSpuIds(query.getSpuIds(), cciActivityDomain.validSpuIds(activity.getId())));
+        vo.setValidGoodsIds(intersectIds(query.getGoodsIds(), validGoodsIds(activity.getId())));
         return vo;
     }
 
@@ -88,17 +90,33 @@ public class CciActivityProvider implements CciActivityFacade {
     }
 
     /**
-     * 入参 SPU 集与活动有效商品集取交集, 保持入参顺序
+     * 活动有效商品铺货行 ID 集
      *
-     * @param querySpuIds 订单商品 SPU 集
-     * @param validSpuIds 活动有效商品 SPU 集
+     * <p>取活动有效商品行 (state 有效且失效标记正常) 的 goodsId, 即铺货行 store_goods 主键</p>
+     *
+     * @param activityId 活动ID
+     * @return 有效铺货行 ID 集, 永不为 null
+     */
+    private List<Long> validGoodsIds(Long activityId) {
+        return cciActivityDomain.listGoods(activityId).stream()
+                .map(CciActivityGoodsDTO::getGoodsId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+    }
+
+    /**
+     * 入参铺货行 ID 集与活动有效商品集取交集, 保持入参顺序
+     *
+     * @param queryIds    订单商品铺货行 ID 集
+     * @param validGoodsIds 活动有效商品铺货行 ID 集
      * @return 交集
      */
-    private List<Long> intersectValidSpuIds(List<Long> querySpuIds, List<Long> validSpuIds) {
-        if (querySpuIds == null || querySpuIds.isEmpty() || validSpuIds.isEmpty()) {
+    private List<Long> intersectIds(List<Long> queryIds, List<Long> validGoodsIds) {
+        if (queryIds == null || queryIds.isEmpty() || validGoodsIds.isEmpty()) {
             return List.of();
         }
-        Set<Long> validSet = new HashSet<>(validSpuIds);
-        return querySpuIds.stream().filter(validSet::contains).distinct().toList();
+        Set<Long> validSet = new HashSet<>(validGoodsIds);
+        return queryIds.stream().filter(validSet::contains).distinct().toList();
     }
 }

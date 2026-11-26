@@ -3,8 +3,11 @@ package com.newzkl.platform.base.biz.market.model.dto.cci;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.annotation.ChainBizNoField;
 import com.newzkl.platform.base.common.ddd.model.enums.market.CciActivityEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.blockchain.BlockchainEnum;
 import com.newzkl.platform.base.common.ddd.model.vo.DisplayTagVO;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -38,8 +41,10 @@ public class CciActivityGoodsDTO extends BaseDTO {
     private Long goodsId;
 
     /**
-     * SPU ID
+     * SPU ID (存证业务编号, 商品审核通过存证以 spuId 取号)
+     * @ext 存证展示增强按此取号 (GOODS_AUDIT + SUPPLIER 口径), 注入 chain 对象到商品行层
      */
+    @ChainBizNoField(bizType = BlockchainEnum.BizType.GOODS_AUDIT, accountType = PurseEnum.User.SUPPLIER)
     private Long spuId;
 
     /**
@@ -73,7 +78,7 @@ public class CciActivityGoodsDTO extends BaseDTO {
 
     /**
      * 商品展示标签
-     * @ext 查询时商品中心实时富化 (如 独家/知产/已存证), 不落库
+     * @ext 查询时商品标签服务按当前登录者身份过滤富化 (如 独家/知产/已存证), 不落库
      */
     private List<DisplayTagVO> tags;
 

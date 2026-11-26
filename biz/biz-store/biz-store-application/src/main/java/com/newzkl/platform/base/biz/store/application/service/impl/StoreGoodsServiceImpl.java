@@ -29,6 +29,8 @@ public class StoreGoodsServiceImpl implements StoreGoodsService {
         if (spuId != null) {
             detail.setTags(tagService.current(List.of(spuId)).getOrDefault(spuId, List.of()));
         }
+        //活动ID原样回显, 未传时保持 null
+        detail.setActivityId(activityId);
         fillCciAward(detail, goodsId, activityId);
 
         //填充商品视频

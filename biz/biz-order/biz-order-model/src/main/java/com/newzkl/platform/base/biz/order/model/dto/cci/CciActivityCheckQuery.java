@@ -23,7 +23,8 @@ public class CciActivityCheckQuery implements Serializable {
     private Long activityId;
 
     /**
-     * 订单内商品 SPU ID 集
+     * 订单商品铺货行 ID 集
+     * @ext store_goods 主键, 即订单商品 storeGoodsId
      */
-    private List<Long> spuIdList;
+    private List<Long> storeGoodsIdList;
 }
