@@ -55,8 +55,7 @@ public class PurseController {
      */
     @PostMapping("/queryAccountPurse")
     public PlatformResult<List<AccountPurseVO>> queryAccountPurse(@RequestBody @Valid AccountPurseQuery req) {
-        AccountEnum.Client client = SecurityUtils.getClient();
-        if (client != AccountEnum.Client.ADMIN) {
+        if (!canQueryOtherAccount()) {
             req.setAccountId(SecurityUtils.getAccountId());
         }
         return PlatformResult.success(accountPurseDomain.queryAccountPurse(req));
