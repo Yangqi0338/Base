@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.finance.application.purse.service;
 
 
 import com.newzkl.platform.base.biz.finance.model.purse.req.AmountDistributionReq;
+import com.newzkl.platform.base.biz.finance.model.purse.req.CciTransferReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.MemberPurseRechargeReq;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 
@@ -22,11 +23,17 @@ public interface PurseService {
 
     /**
      * 会员钱包平台充值
-     *
-     * <p>管理端给指定会员的余额/CCI 科目直接入账 (计入可提现累计), 无审核;
-     * 幂等: bizNo 五元组查重 + 分布式锁, 同一充值意图重复提交只入账一次</p>
-     *
      * @param req 充值请求
      */
     void platformRecharge(MemberPurseRechargeReq req);
+
+    /**
+     * 会员间 CCI 账户转赠
+     *
+     * <p>转出方取当前登录会员, 校验对方为 C 端会员账户且转出方 CCI 余额充足后,
+     * 同事务完成转出方出账与对方入账; bizNo 幂等, 重复提交跳过</p>
+     *
+     * @param req 转赠请求
+     */
+    void transferCci(CciTransferReq req);
 }

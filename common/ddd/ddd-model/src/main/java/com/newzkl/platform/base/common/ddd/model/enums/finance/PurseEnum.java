@@ -227,28 +227,28 @@ public class PurseEnum implements Serializable {
         SERVICE_PACKAGE_BUY(35, "服务套餐购买"),
         /** CCI组合支付冻结 (拉起支付时 CCI 账户划入冻结列) */
         CCI_ORDER_PAY_FROZEN(36, "CCI组合支付冻结"),
-        /** CCI组合支付解冻返还 (取消/支付超时关单解冻) */
-        CCI_ORDER_PAY_UNFREEZE(37, "CCI组合支付解冻返还"),
-        /** 余额组合支付冻结 (拉起支付时余额科目划入冻结列) */
-        BALANCE_PAY_FROZEN(38, "余额组合支付冻结"),
         /** 余额组合支付解冻返还 (取消/支付超时关单解冻) */
-        BALANCE_PAY_UNFREEZE(39, "余额组合支付解冻返还"),
+        BALANCE_PAY_UNFREEZE(37, "余额组合支付解冻返还"),
         /** 分佣入账-余额 (CCI分销, 按佣金比例) */
-        BALANCE_COMMISSION(40, "分佣入账-余额"),
+        BALANCE_COMMISSION(38, "分佣入账-余额"),
         /** 分佣入账-CCI (CCI分销, 固定个数) */
-        CCI_COMMISSION(41, "分佣入账-CCI"),
+        CCI_COMMISSION(39, "分佣入账-CCI"),
         /** CCI组合支付扣款 (拉起支付时直接出账) */
-        CCI_ORDER_PAY_DEDUCT(42, "CCI组合支付扣款"),
+        CCI_ORDER_PAY_DEDUCT(40, "CCI组合支付扣款"),
         /** 余额组合支付扣款 (拉起支付时直接出账) */
-        BALANCE_PAY_DEDUCT(43, "余额组合支付扣款"),
+        BALANCE_PAY_DEDUCT(41, "余额组合支付扣款"),
         /** CCI组合支付返还 (汇付支付失败: 取消/超时关单返还) */
-        CCI_ORDER_PAY_REFUND(44, "CCI组合支付返还"),
+        CCI_ORDER_PAY_REFUND(42, "CCI组合支付返还"),
         /** 余额组合支付返还 (汇付支付失败: 取消/超时关单返还) */
-        BALANCE_PAY_REFUND(45, "余额组合支付返还"),
+        BALANCE_PAY_REFUND(43, "余额组合支付返还"),
         /** 余额平台充值 (管理端给会员余额账户直接入账) */
-        BALANCE_PLATFORM_RECHARGE(46, "余额平台充值"),
+        BALANCE_PLATFORM_RECHARGE(44, "余额平台充值"),
         /** CCI平台充值 (管理端给会员CCI账户直接入账) */
-        CCI_PLATFORM_RECHARGE(47, "CCI平台充值"),
+        CCI_PLATFORM_RECHARGE(45, "CCI平台充值"),
+        /** CCI转赠转出 (会员间CCI转赠, 转出方出账) */
+        CCI_TRANSFER_OUT(46, "CCI转赠转出"),
+        /** CCI转赠转入 (会员间CCI转赠, 转入方入账) */
+        CCI_TRANSFER_IN(47, "CCI转赠转入"),
         ;
 
         @EnumValue
@@ -335,6 +335,27 @@ public class PurseEnum implements Serializable {
         @JsonValue
         private final String value;
         private final String desc;
+    }
+
+    /**
+     * 记录类型
+     *
+     * <p>区分 account_tripartite_purse 表记录来源: 存量数据均为汇付开户, 会员端绑定银行卡为新类型</p>
+     */
+    @Getter
+    @AllArgsConstructor
+    public enum TripartitePurseDataType {
+        /** 汇付开户 */
+        HUI_FU(1, "汇付"),
+        /** 绑定银行卡 */
+        BANK_CARD(2, "绑定银行卡"),
+
+        ;
+
+        @EnumValue
+        @JsonValue
+        private final Integer code;
+        private final String value;
     }
 
     /**
