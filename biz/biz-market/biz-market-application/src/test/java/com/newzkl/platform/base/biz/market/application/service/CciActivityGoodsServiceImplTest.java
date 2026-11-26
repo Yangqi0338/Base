@@ -19,6 +19,7 @@ import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.StoreGoodsDetailRpcVO;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.market.CciActivityEnum;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -200,6 +201,26 @@ class CciActivityGoodsServiceImplTest {
         assertNull(result.get(0).getCommissionAmount());
     }
 
+    @Test
+    @DisplayName("按行 ID 集展示: 佣金 FIXED 取配置金额, CCI PERCENT 按销售价折算")
+    void listByIds_computesByAwardUnits() {
+        CciActivityGoodsListReq req = new CciActivityGoodsListReq();
+        req.setGoodsIds(List.of(1L));
+        when(cciActivityDomain.listGoodsByIds(List.of(1L))).thenReturn(List.of(goodsRow()));
+        when(cciActivityDomain.checkActivityUsable(1L)).thenReturn(true);
+        when(cciActivityDomain.detailAggregate(1L)).thenReturn(aggregateWithSelfAwardUnits(new BigDecimal("20"), new BigDecimal("5")));
+        Page<StoreGoodsDetailRpcVO> page = new Page<>();
+        page.setRecords(List.of(spuVo(10L)));
+        when(storeGoodsApi.pageChannelSpuDetail(any())).thenReturn(page);
+
+        List<CciActivityGoodsShowRes> result = service.listByIds(req);
+
+        assertEquals(1, result.size());
+        // 佣金 FIXED: 20 元直接展示; CCI PERCENT: 123.00 × 5% = 6.15 个
+        assertEquals(Money.of("20.00"), result.get(0).getCommissionAmount());
+        assertEquals(Money.of(12300L).percent(5.0), result.get(0).getCciAmount());
+    }
+
     private Page<CciActivityDTO> activityPage(Long... ids) {
         Page<CciActivityDTO> page = new Page<>(1, 10, ids.length);
         page.setRecords(java.util.Arrays.stream(ids).map(id -> {
@@ -234,6 +255,27 @@ class CciActivityGoodsServiceImplTest {
         award.setGeneration(0);
         award.setCommissionRate(rate);
         award.setCciAmount(Money.of(255L));
+        aggregate.setAwards(List.of(award));
+        return aggregate;
+    }
+
+    /**
+     * 第一代奖励配置带单位: 佣金 FIXED / CCI PERCENT
+     *
+     * @param rate 佣金奖励值 (FIXED 下为金额元)
+     * @param cciRate CCI 奖励比例数 (%)
+     */
+    private CciActivityAggregateDTO aggregateWithSelfAwardUnits(BigDecimal rate, BigDecimal cciRate) {
+        CciActivityDTO activity = new CciActivityDTO();
+        activity.setId(1L);
+        CciActivityAggregateDTO aggregate = new CciActivityAggregateDTO();
+        aggregate.setActivity(activity);
+        CciActivityAwardDTO award = new CciActivityAwardDTO();
+        award.setGeneration(0);
+        award.setCommissionRate(rate);
+        award.setCommissionUnit(CciActivityEnum.AwardUnit.FIXED);
+        award.setCciRate(cciRate);
+        award.setCciUnit(CciActivityEnum.AwardUnit.PERCENT);
         aggregate.setAwards(List.of(award));
         return aggregate;
     }

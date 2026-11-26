@@ -6,6 +6,7 @@ import com.newzkl.platform.base.biz.market.model.query.cci.CciCommissionRecordQu
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
 /**
  * CCI 分佣记录 DAO
@@ -18,16 +19,18 @@ public interface CciCommissionRecordDAO extends BaseMapper<CciCommissionRecordDO
     /**
      * 汇总待入账 (state=0) 记录的余额奖励合计
      *
+     * @param accountId 受益账号ID, 空=全部用户
      * @return 余额奖励合计, 无行返回 0
      */
-    Money sumPendingCommissionBalance();
+    Money sumPendingCommissionBalance(@Param("accountId") Long accountId);
 
     /**
      * 汇总待入账 (state=0) 记录的 CCI 奖励合计
      *
+     * @param accountId 受益账号ID, 空=全部用户
      * @return CCI 奖励合计, 无行返回 0
      */
-    Money sumPendingCommissionCci();
+    Money sumPendingCommissionCci(@Param("accountId") Long accountId);
 
     /**
      * 构建分佣记录查询条件

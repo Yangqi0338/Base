@@ -41,18 +41,22 @@ public interface CciCommissionRecordRepository {
     /**
      * 汇总待入账 (WAIT_ENTRY) 记录的余额奖励合计
      *
-     * <p>平台钱包汇总「待入账金额」余额科目口径: 全部用户待入账分佣的 balance_amount 合计</p>
+     * <p>钱包「待入账金额」余额科目口径: 待入账分佣的 balance_amount 合计;
+     * accountId 为空时为全部用户的全平台汇总, 非空时为该受益人的个人汇总</p>
      *
+     * @param accountId 受益账号ID, 空=全平台汇总
      * @return 余额奖励合计, 无行返回 0
      */
-    Money sumPendingCommissionBalance();
+    Money sumPendingCommissionBalance(Long accountId);
 
     /**
      * 汇总待入账 (WAIT_ENTRY) 记录的 CCI 奖励合计
      *
-     * <p>平台钱包汇总「待入账金额」CCI 科目口径: 全部用户待入账分佣的 cci_amount 合计</p>
+     * <p>钱包「待入账金额」CCI 科目口径: 待入账分佣的 cci_amount 合计;
+     * accountId 为空时为全部用户的全平台汇总, 非空时为该受益人的个人汇总</p>
      *
+     * @param accountId 受益账号ID, 空=全平台汇总
      * @return CCI 奖励合计, 无行返回 0
      */
-    Money sumPendingCommissionCci();
+    Money sumPendingCommissionCci(Long accountId);
 }

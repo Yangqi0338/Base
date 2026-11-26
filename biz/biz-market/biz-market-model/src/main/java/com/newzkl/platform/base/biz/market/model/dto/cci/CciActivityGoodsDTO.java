@@ -42,10 +42,16 @@ public class CciActivityGoodsDTO extends BaseDTO {
     private CciGoodsSnapshot goodsSnapshot;
 
     /**
-     * 商品 CCI 奖励个数
-     * @ext C 端展示"返 XX CCI", 与活动奖励配置的 cciAmount 独立
+     * 商品 CCI 奖励值
+     * @ext C 端展示"返 XX CCI"按 commissionUnit 折算, 与活动奖励配置的 cciAmount 独立
      */
     private Money commissionCci;
+
+    /**
+     * 商品 CCI 奖励单位
+     * @ext FIXED=固定值 (展示原值个数), PERCENT=百分比 (按商品价折算展示个数); 存量数据缺省按 FIXED
+     */
+    private CciActivityEnum.AwardUnit commissionUnit;
 
     /**
      * 商品状态

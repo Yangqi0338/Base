@@ -264,20 +264,37 @@ public class CciActivityGoodsServiceImpl implements CciActivityGoodsService {
     }
 
     /**
-     * 按第一代奖励配置回填 CCI 与佣金角标
+     * 按第一代奖励配置回填 CCI 与佣金角标 (按单位折算)
      *
-     * <p>CCI 取固定个数, 佣金 = 销售价 × 比例 / 100, 均与 {@code CciCommissionDomainImpl} 发放口径一致</p>
+     * <p>佣金: PERCENT = 销售价 × 比例 / 100, FIXED = 配置金额直接展示; CCI: FIXED = 固定个数,
+     * PERCENT = 销售价 × 比例 / 100 作为个数; 折算口径与 {@code CciCommissionDomainImpl} 发放一致
+     * (发放基数是订单实付, 展示基数是销售价, 均为"单价 × 单位口径")</p>
      *
      * @param res 展示行
-     * @param award 第一代奖励配置, 可空
+     * @param award 第一代奖励配置, 可空 (空则 CCI/佣金留空)
      * @param sellPrice 商品销售价
      */
     private void fillSelfAward(CciActivityGoodsShowRes res, CciActivityAwardDTO award, Money sellPrice) {
         if (award == null) {
             return;
         }
-        res.setCciAmount(Money.isNull(award.getCciAmount()) ? Money.ZERO : award.getCciAmount());
-        res.setCommissionAmount(award.getCommissionRate() == null
-                ? Money.ZERO : Money.isNull(sellPrice) ? Money.ZERO : sellPrice.percent(award.getCommissionRate().doubleValue()));
+        // 佣金角标
+        CciActivityEnum.AwardUnit commissionUnit = award.getCommissionUnit() == null
+                ? CciActivityEnum.AwardUnit.PERCENT : award.getCommissionUnit();
+        if (commissionUnit == CciActivityEnum.AwardUnit.FIXED) {
+            res.setCommissionAmount(award.getCommissionRate() == null ? Money.ZERO : Money.of(award.getCommissionRate()));
+        } else {
+            res.setCommissionAmount(award.getCommissionRate() == null || Money.isNull(sellPrice)
+                    ? Money.ZERO : sellPrice.percent(award.getCommissionRate().doubleValue()));
+        }
+        // CCI 角标
+        CciActivityEnum.AwardUnit cciUnit = award.getCciUnit() == null
+                ? CciActivityEnum.AwardUnit.FIXED : award.getCciUnit();
+        if (cciUnit == CciActivityEnum.AwardUnit.PERCENT) {
+            res.setCciAmount(award.getCciRate() == null || Money.isNull(sellPrice)
+                    ? Money.ZERO : sellPrice.percent(award.getCciRate().doubleValue()));
+        } else {
+            res.setCciAmount(Money.isNull(award.getCciAmount()) ? Money.ZERO : award.getCciAmount());
+        }
     }
 }

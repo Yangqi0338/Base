@@ -132,7 +132,7 @@ public class CciActivityDomainImpl implements CciActivityDomain {
         String cacheKey = RedisEnum.Key.ACTIVITY_CCI_DETAIL.getCode(String.valueOf(id));
         String cached = RedisUtil.get(cacheKey);
         if (cached != null) {
-            return JSONUtil.toBean(cached, CciActivityAggregateDTO.class);
+            return normalizeAwardUnits(JSONUtil.toBean(cached, CciActivityAggregateDTO.class));
         }
         CciActivityAggregateDTO aggregate = loadAggregate(id);
         if (aggregate == null) {
@@ -311,7 +311,12 @@ public class CciActivityDomainImpl implements CciActivityDomain {
             award.setRoleName(level == null ? null : level.getRoleName());
             award.setAwardName(level == null ? null : level.getAwardName());
             award.setCommissionRate(item.getCommissionRate());
+            award.setCommissionUnit(item.getCommissionUnit() == null
+                    ? CciActivityEnum.AwardUnit.PERCENT : item.getCommissionUnit());
             award.setCciAmount(item.getCciAmount());
+            award.setCciRate(item.getCciRate());
+            award.setCciUnit(item.getCciUnit() == null
+                    ? CciActivityEnum.AwardUnit.FIXED : item.getCciUnit());
             awardList.add(award);
         }
         return awardList;
@@ -395,6 +400,8 @@ public class CciActivityDomainImpl implements CciActivityDomain {
             snapshot.setSalePrice(spu.getUnitPrice());
             goodsDTO.setGoodsSnapshot(snapshot);
             goodsDTO.setCommissionCci(item.getCommissionCci());
+            goodsDTO.setCommissionUnit(item.getCommissionUnit() == null
+                    ? CciActivityEnum.AwardUnit.FIXED : item.getCommissionUnit());
             goodsDTO.setState(CommonEnum.YesOrNo.YES);
             goodsDTO.setValidFlag(CciActivityEnum.GoodsFlag.NORMAL);
             goodsList.add(goodsDTO);
@@ -457,6 +464,27 @@ public class CciActivityDomainImpl implements CciActivityDomain {
         CciActivityAggregateDTO aggregate = new CciActivityAggregateDTO();
         aggregate.setActivity(activity);
         aggregate.setAwards(activity.getAwards() == null ? List.of() : activity.getAwards());
+        return normalizeAwardUnits(aggregate);
+    }
+
+    /**
+     * 归一奖励配置单位 (存量数据缺省兜底)
+     *
+     * <p>存量 awards JSON 无单位字段, 反序列化后为 null; 缺省口径与历史计算语义一致:
+     * 佣金 PERCENT / CCI FIXED, 保证老活动计算结果不变</p>
+     *
+     * @param aggregate 活动聚合
+     * @return 同一聚合对象 (奖励单位已归一)
+     */
+    private CciActivityAggregateDTO normalizeAwardUnits(CciActivityAggregateDTO aggregate) {
+        if (aggregate != null && aggregate.getAwards() != null) {
+            aggregate.getAwards().forEach(award -> {
+                award.setCommissionUnit(award.getCommissionUnit() == null
+                        ? CciActivityEnum.AwardUnit.PERCENT : award.getCommissionUnit());
+                award.setCciUnit(award.getCciUnit() == null
+                        ? CciActivityEnum.AwardUnit.FIXED : award.getCciUnit());
+            });
+        }
         return aggregate;
     }
 

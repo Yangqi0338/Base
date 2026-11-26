@@ -9,6 +9,7 @@ import com.newzkl.platform.base.biz.market.model.res.cci.CciActivityGoodsShowRes
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
 import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
+import com.newzkl.platform.base.common.ddd.action.evidence.ChainEvidenceView;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -45,6 +46,7 @@ public class CciActivityGoodsController {
      */
     @PostMapping("/select")
     @RoleLimit(client = {AccountEnum.Client.ADMIN, AccountEnum.Client.MMT_CHANNEL})
+    @ChainEvidenceView
     public PlatformResult<Page<CciActivityGoodsSelectRes>> select(@Valid @RequestBody CciActivityGoodsSelectQuery query) {
         return PlatformResult.success(cciActivityGoodsService.select(query));
     }
@@ -58,6 +60,7 @@ public class CciActivityGoodsController {
      * @return 展示行列表
      */
     @PostMapping("/listByIds")
+    @ChainEvidenceView
     public PlatformResult<List<CciActivityGoodsShowRes>> listByIds(@Valid @RequestBody CciActivityGoodsListReq req) {
         return PlatformResult.success(cciActivityGoodsService.listByIds(req));
     }

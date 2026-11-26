@@ -59,13 +59,15 @@ public interface CciCommissionDomain {
     int grantCommissionsForNode(Long orderId, CciActivityEnum.SettleNode node);
 
     /**
-     * 汇总全部用户待入账 (WAIT_ENTRY) 分佣金额
+     * 汇总待入账 (WAIT_ENTRY) 分佣金额
      *
-     * <p>平台钱包汇总「待入账金额」口径: 余额科目 sum balance_amount, CCI 科目 sum cci_amount;
-     * 仅开放余额与 CCI 两科目, 其余抛参数异常</p>
+     * <p>钱包「待入账金额」口径: 余额科目 sum balance_amount, CCI 科目 sum cci_amount;
+     * 仅开放余额与 CCI 两科目, 其余抛参数异常;
+     * accountId 为空时为全部用户的全平台汇总, 非空时为该受益人的个人汇总</p>
      *
      * @param purseType 钱包科目 (BALANCE / CCI)
+     * @param accountId 受益账号ID, 空=全平台汇总
      * @return 待入账金额合计, 无记录返回 0
      */
-    Money sumPendingCommission(PurseEnum.Type purseType);
+    Money sumPendingCommission(PurseEnum.Type purseType, Long accountId);
 }

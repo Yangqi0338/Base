@@ -252,6 +252,61 @@ class CciCommissionDomainImplTest {
         verify(orderApi, never()).recordCommission(anyString(), any(), any());
     }
 
+    @Test
+    @DisplayName("单位口径: 佣金 FIXED 取配置金额, CCI PERCENT 按实付折算, 记录行落单位")
+    void grantCommissionsShouldHonorAwardUnits() {
+        when(orderApi.commissionBase(99L)).thenReturn(order(Money.of("100")));
+        when(accountApi.pidListByAccountId(REPORTER)).thenReturn("0,500,");
+        CciActivityAwardDTO gen0 = award(0, "20", null);
+        gen0.setCommissionUnit(CciActivityEnum.AwardUnit.FIXED);
+        gen0.setCciRate(new BigDecimal("10"));
+        gen0.setCciUnit(CciActivityEnum.AwardUnit.PERCENT);
+        when(cciActivityDomain.detailAggregate(10L)).thenReturn(aggregate(gen0, award(1, "5", "1")));
+        when(cciCommissionRecordRepository.listByOrderNo(ORDER_NO)).thenReturn(List.of());
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<CciCommissionRecordDTO>> captor =
+                ArgumentCaptor.forClass((Class<List<CciCommissionRecordDTO>>) (Class<?>) List.class);
+        when(cciCommissionRecordRepository.batchCreate(anyList())).thenReturn(2);
+
+        cciCommissionDomain.grantCommissions(99L);
+
+        verify(cciCommissionRecordRepository).batchCreate(captor.capture());
+        // gen0: 佣金 FIXED 20 元直接发放, CCI PERCENT 10% × 100 = 10 个; 单位随配置落记录行
+        CciCommissionRecordDTO r0 = captor.getValue().get(0);
+        assertEquals(20.0, r0.getBalanceAmount().getAmount().doubleValue());
+        assertEquals(10.0, r0.getCciAmount().getAmount().doubleValue());
+        assertEquals(CciActivityEnum.AwardUnit.FIXED, r0.getCommissionUnit());
+        assertEquals(CciActivityEnum.AwardUnit.PERCENT, r0.getCciUnit());
+        // gen1: 佣金 PERCENT 5% × 100 = 5, CCI FIXED 1 个
+        CciCommissionRecordDTO r1 = captor.getValue().get(1);
+        assertEquals(5.0, r1.getBalanceAmount().getAmount().doubleValue());
+        assertEquals(1.0, r1.getCciAmount().getAmount().doubleValue());
+        assertEquals(CciActivityEnum.AwardUnit.PERCENT, r1.getCommissionUnit());
+        assertEquals(CciActivityEnum.AwardUnit.FIXED, r1.getCciUnit());
+    }
+
+    @Test
+    @DisplayName("单位缺省 (存量数据): 佣金按 PERCENT 折算与改造前一致, CCI 取固定个数")
+    void grantCommissionsShouldFallBackLegacyUnits() {
+        when(orderApi.commissionBase(99L)).thenReturn(order(Money.of("100")));
+        when(accountApi.pidListByAccountId(REPORTER)).thenReturn("0,500,");
+        when(cciActivityDomain.detailAggregate(10L)).thenReturn(aggregate(award(0, "10", "2")));
+        when(cciCommissionRecordRepository.listByOrderNo(ORDER_NO)).thenReturn(List.of());
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<CciCommissionRecordDTO>> captor =
+                ArgumentCaptor.forClass((Class<List<CciCommissionRecordDTO>>) (Class<?>) List.class);
+        when(cciCommissionRecordRepository.batchCreate(anyList())).thenReturn(1);
+
+        cciCommissionDomain.grantCommissions(99L);
+
+        verify(cciCommissionRecordRepository).batchCreate(captor.capture());
+        CciCommissionRecordDTO r0 = captor.getValue().get(0);
+        assertEquals(10.0, r0.getBalanceAmount().getAmount().doubleValue());
+        assertEquals(2.0, r0.getCciAmount().getAmount().doubleValue());
+        assertEquals(CciActivityEnum.AwardUnit.PERCENT, r0.getCommissionUnit());
+        assertEquals(CciActivityEnum.AwardUnit.FIXED, r0.getCciUnit());
+    }
+
     // ---------- grantCommissionsForNode ----------
 
     @Test

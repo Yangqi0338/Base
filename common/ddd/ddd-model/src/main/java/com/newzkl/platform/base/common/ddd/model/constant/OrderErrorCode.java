@@ -53,6 +53,10 @@ public enum OrderErrorCode implements ErrorCode {
     SKU_STATE_DERIVE_FAILED(2024, "SKU订单状态推导失败: {}"),
     RECEIVE_REFUNDING(2025, "订单存在售后中的商品，暂不能确认收货"),
     GOODS_NOT_LISTED(2026, "商品未上架,spuId为：{}"),
+    /**
+     * 组合支付
+     */
+    PAY_WAY_REQUIRED(2027, "请至少选择一种支付方式"),
     ;
 
     /**

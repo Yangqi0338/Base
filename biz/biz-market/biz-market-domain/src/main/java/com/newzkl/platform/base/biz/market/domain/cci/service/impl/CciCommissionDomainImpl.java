@@ -205,9 +205,10 @@ public class CciCommissionDomainImpl implements CciCommissionDomain {
             if (award == null) {
                 continue;
             }
-            Money balanceAmount = award.getCommissionRate() == null
-                    ? Money.ZERO : payAmount.percent(award.getCommissionRate().doubleValue());
-            Money cciAmount = Money.isNull(award.getCciAmount()) ? Money.ZERO : award.getCciAmount();
+            CciActivityEnum.AwardUnit commissionUnit = resolveUnit(award.getCommissionUnit(), CciActivityEnum.AwardUnit.PERCENT);
+            CciActivityEnum.AwardUnit cciUnit = resolveUnit(award.getCciUnit(), CciActivityEnum.AwardUnit.FIXED);
+            Money balanceAmount = balanceReward(award, payAmount, commissionUnit);
+            Money cciAmount = cciReward(award, payAmount, cciUnit);
             if (!balanceAmount.greaterThan(Money.ZERO) && !cciAmount.greaterThan(Money.ZERO)) {
                 continue;
             }
@@ -220,8 +221,10 @@ public class CciCommissionDomainImpl implements CciCommissionDomain {
             record.setGeneration(generation);
             record.setAwardName(award.getAwardName());
             record.setCommissionRate(award.getCommissionRate());
+            record.setCommissionUnit(commissionUnit);
             record.setBalanceAmount(balanceAmount);
             record.setCciAmount(cciAmount);
+            record.setCciUnit(cciUnit);
             records.add(record);
         }
         if (records.isEmpty()) {
@@ -230,6 +233,54 @@ public class CciCommissionDomainImpl implements CciCommissionDomain {
         saveRecords(records);
         // 记录编号由 @BusinessCode 落库生成, 回读取带主键/编号的持久化行
         return listByOrderNo(order.getOrderNo());
+    }
+
+    /**
+     * 余额奖励折算 (按佣金单位)
+     *
+     * <p>PERCENT = 订单实付 × 值 / 100, FIXED = 配置金额直接作为奖励, 值缺省记零</p>
+     *
+     * @param award 单代际奖励配置
+     * @param payAmount 订单实付
+     * @param unit 佣金奖励单位 (已解析有效值)
+     * @return 余额奖励金额
+     */
+    private Money balanceReward(CciActivityAwardDTO award, Money payAmount, CciActivityEnum.AwardUnit unit) {
+        if (unit == CciActivityEnum.AwardUnit.FIXED) {
+            return award.getCommissionRate() == null ? Money.ZERO : Money.of(award.getCommissionRate());
+        }
+        return award.getCommissionRate() == null
+                ? Money.ZERO : payAmount.percent(award.getCommissionRate().doubleValue());
+    }
+
+    /**
+     * CCI 奖励折算 (按 CCI 单位)
+     *
+     * <p>FIXED = 配置值直接作为奖励个数 (与现金 1:1 计价), PERCENT = 订单实付 × 值 / 100
+     * 作为 CCI 个数, 值缺省记零</p>
+     *
+     * @param award 单代际奖励配置
+     * @param payAmount 订单实付
+     * @param unit CCI 奖励单位 (已解析有效值)
+     * @return CCI 奖励个数
+     */
+    private Money cciReward(CciActivityAwardDTO award, Money payAmount, CciActivityEnum.AwardUnit unit) {
+        if (unit == CciActivityEnum.AwardUnit.PERCENT) {
+            return award.getCciRate() == null
+                    ? Money.ZERO : payAmount.percent(award.getCciRate().doubleValue());
+        }
+        return Money.isNull(award.getCciAmount()) ? Money.ZERO : award.getCciAmount();
+    }
+
+    /**
+     * 解析有效奖励单位 (存量数据缺省兜底)
+     *
+     * @param unit 配置单位, 可空
+     * @param defaultUnit 缺省单位
+     * @return 有效单位
+     */
+    private CciActivityEnum.AwardUnit resolveUnit(CciActivityEnum.AwardUnit unit, CciActivityEnum.AwardUnit defaultUnit) {
+        return unit == null ? defaultUnit : unit;
     }
 
     /**
@@ -302,11 +353,11 @@ public class CciCommissionDomainImpl implements CciCommissionDomain {
     }
 
     @Override
-    public Money sumPendingCommission(PurseEnum.Type purseType) {
+    public Money sumPendingCommission(PurseEnum.Type purseType, Long accountId) {
         ThrowsException.isTrue(purseType != PurseEnum.Type.BALANCE && purseType != PurseEnum.Type.CCI,
-                BaseErrorCode.PARAM, "平台钱包汇总仅支持余额与CCI科目");
+                BaseErrorCode.PARAM, "钱包待入账汇总仅支持余额与CCI科目");
         return purseType == PurseEnum.Type.BALANCE
-                ? cciCommissionRecordRepository.sumPendingCommissionBalance()
-                : cciCommissionRecordRepository.sumPendingCommissionCci();
+                ? cciCommissionRecordRepository.sumPendingCommissionBalance(accountId)
+                : cciCommissionRecordRepository.sumPendingCommissionCci(accountId);
     }
 }

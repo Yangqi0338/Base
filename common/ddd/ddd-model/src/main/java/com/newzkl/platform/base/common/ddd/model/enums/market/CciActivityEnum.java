@@ -194,4 +194,38 @@ public class CciActivityEnum {
                     .orElse(null);
         }
     }
+
+    /**
+     * 奖励配置单位
+     *
+     * <p>佣金奖励值与 CCI 奖励值的取值口径: PERCENT 按订单实付比例折算, FIXED 直接取配置值;
+     * 存量数据缺省口径为佣金 PERCENT / CCI FIXED (与历史计算语义一致)</p>
+     */
+    @Getter
+    @AllArgsConstructor
+    public enum AwardUnit implements IEnum<Integer> {
+        /** 百分比 (按订单实付 × 值 / 100 折算) */
+        PERCENT(1, "百分比"),
+        /** 固定值 (直接取配置值) */
+        FIXED(2, "固定值"),
+        ;
+
+        @EnumValue
+        @JsonValue
+        private final Integer code;
+        private final String value;
+
+        /**
+         * 通过 code 获取枚举实例
+         *
+         * @param code 单位码
+         * @return 枚举实例 (未知码返回 null)
+         */
+        public static AwardUnit getByCode(Integer code) {
+            return Arrays.stream(values())
+                    .filter(it -> it.getCode().equals(code))
+                    .findFirst()
+                    .orElse(null);
+        }
+    }
 }

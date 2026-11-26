@@ -58,12 +58,12 @@ public class CciCommissionRecordRepositoryImpl extends RepositorySupport impleme
     }
 
     @Override
-    public Money sumPendingCommissionBalance() {
-        return cciCommissionRecordDAO.sumPendingCommissionBalance();
+    public Money sumPendingCommissionBalance(Long accountId) {
+        return cciCommissionRecordDAO.sumPendingCommissionBalance(accountId);
     }
 
     @Override
-    public Money sumPendingCommissionCci() {
-        return cciCommissionRecordDAO.sumPendingCommissionCci();
+    public Money sumPendingCommissionCci(Long accountId) {
+        return cciCommissionRecordDAO.sumPendingCommissionCci(accountId);
     }
 }

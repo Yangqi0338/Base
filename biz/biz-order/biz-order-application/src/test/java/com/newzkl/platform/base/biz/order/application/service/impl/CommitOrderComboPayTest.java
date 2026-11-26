@@ -5,7 +5,6 @@ import com.newzkl.platform.base.biz.order.application.service.QueryService;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.CciActivityApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.LocalMessageApi;
-import com.newzkl.platform.base.biz.order.domain.adapt.api.PayApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.PurseApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
 import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
@@ -14,11 +13,9 @@ import com.newzkl.platform.base.biz.order.model.dto.MemberComboBalanceDTO;
 import com.newzkl.platform.base.biz.order.model.req.PayMemberOrderCommand;
 import com.newzkl.platform.base.biz.order.model.vo.OrderAmountVO;
 import com.newzkl.platform.base.biz.order.model.vo.OrderRes;
-import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.BalancePayResult;
-import com.newzkl.platform.base.common.ddd.facade.WxMiniPayResult;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import org.junit.jupiter.api.DisplayName;
@@ -44,17 +41,18 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * 组合支付 (余额→CCI→汇付 优先级抵扣) 测试 (slug24 plans/07 口径变更)
+ * 组合支付 (仅 CCI+余额, 禁三方) 测试
  *
- * <p>服务端按优先级计算抵扣: 余额优先全扣, CCI 补差额, 剩余走三方;
- * 前端只选组合方式 (useBalance/useCci) 不传金额; 余额+CCI 覆盖全部应付时
- * 无三方支付, 对齐回调链路直接推进支付成功</p>
+ * <p>口径: 订单支付不支持微信等三方支付, 仅支持 CCI 与余额组合; 两种方式可同时勾选,
+ * 至少选一, 未勾选拒绝支付; 服务端按优先级计算抵扣 (余额优先全扣, CCI 补差额),
+ * 前端只选组合方式不传金额; 余额+CCI 不足以覆盖应付时整单失败报「余额不足」,
+ * 覆盖全部应付时无三方支付, 对齐回调链路直接推进支付成功</p>
  *
  * @author noah
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
-@DisplayName("组合支付优先级抵扣")
+@DisplayName("组合支付仅CCI+余额口径")
 class CommitOrderComboPayTest {
 
     /** 订单号 */
@@ -68,8 +66,6 @@ class CommitOrderComboPayTest {
     private OrderService orderService;
     @Mock
     private GoodsApi goodsApi;
-    @Mock
-    private PayApi orderPayApi;
     @Mock
     private QueryService queryService;
     @Mock
@@ -87,7 +83,7 @@ class CommitOrderComboPayTest {
     private CommitOrderImpl commitOrder;
 
     @Test
-    @DisplayName("① 余额+CCI 覆盖全部应付: 全额抵扣, 不拉三方, 直接推进支付成功")
+    @DisplayName("① 余额+CCI 覆盖全部应付: 全额抵扣, 直接推进支付成功")
     void shouldAdvancePaidWhenComboCoversFullAmount() {
         givenOrder("50.00");
         givenBalances("30.00", "25.00");
@@ -98,7 +94,6 @@ class CommitOrderComboPayTest {
 
             // 余额扣 30 (全扣), CCI 扣 20 (补差额), 合计覆盖 50
             assertDeducted(20.0, 30.0);
-            verify(orderPayApi, never()).orderPay(any());
             // 对齐回调链路: 会员待付款→渠道商待付款 (支付成功)
             verify(orderDomain).batchUpdateOrderState(anyList(),
                     eq(OrderEnum.State.MEMBER_WAIT_PAY), eq(OrderEnum.State.CHANNEL_WAIT_PAY), eq(null));
@@ -107,89 +102,90 @@ class CommitOrderComboPayTest {
     }
 
     @Test
-    @DisplayName("② 部分抵扣仍覆盖全部应付: 余额优先全扣, CCI 补差额, 无三方部分")
+    @DisplayName("② 部分抵扣仍覆盖全部应付: 余额优先全扣, CCI 补差额")
     void shouldCoverFullWhenBalanceInsufficientButCciEnough() {
         givenOrder("50.00");
         givenBalances("20.00", "40.00");
+        when(orderDomain.batchUpdateOrderState(anyList(), eq(OrderEnum.State.MEMBER_WAIT_PAY),
+                eq(OrderEnum.State.CHANNEL_WAIT_PAY), any())).thenReturn(1);
         try (MockedStatic<SecurityUtils> ignored = mockSecurity()) {
             commitOrder.memberPayOrder(command(true, true));
 
             // 余额扣 20 (全扣), CCI 扣 30 (补差额到 50)
             assertDeducted(30.0, 20.0);
-            verify(orderPayApi, never()).orderPay(any());
         }
     }
 
     @Test
-    @DisplayName("③ 抵扣不足仍走三方: 余额+CCI 扣完后差额拉汇付")
-    void shouldPayDifferenceWhenComboInsufficient() {
+    @DisplayName("③ 余额+CCI 不足应付: 抛余额不足, 不扣款不推进支付")
+    void shouldRejectWhenComboInsufficient() {
         givenOrder("50.00");
         givenBalances("10.00", "15.00");
-        when(orderPayApi.orderPay(any())).thenReturn(new WxMiniPayResult());
         try (MockedStatic<SecurityUtils> ignored = mockSecurity()) {
-            commitOrder.memberPayOrder(command(true, true));
+            BusinessException e = assertThrows(BusinessException.class,
+                    () -> commitOrder.memberPayOrder(command(true, true)));
 
-            verify(accountPurseApi).deductComboPay(eq(ORDER_NO), eq(ACCOUNT_ID), any(), any());
-            // 三方部分 = 50 - 25 = 25
-            verify(orderPayApi).orderPay(any());
+            assertEquals("余额不足", e.getMessage());
+            verify(accountPurseApi, never()).deductComboPay(any(), any(), any(), any());
+            verify(orderDomain, never()).batchUpdateOrderState(anyList(), any(), any(), any());
         }
     }
 
     @Test
-    @DisplayName("④ 未勾选任何抵扣方式: 纯三方支付, 不查余额不扣款")
-    void shouldPayPureThirdWhenNoComboSelected() {
+    @DisplayName("④ 未勾选任何抵扣方式: 拒绝支付, 不查余额不扣款")
+    void shouldRejectWhenNoComboSelected() {
         givenOrder("50.00");
-        when(orderPayApi.orderPay(any())).thenReturn(new WxMiniPayResult());
         try (MockedStatic<SecurityUtils> ignored = mockSecurity()) {
-            commitOrder.memberPayOrder(command(false, false));
+            BusinessException e = assertThrows(BusinessException.class,
+                    () -> commitOrder.memberPayOrder(command(false, false)));
 
+            assertEquals("请至少选择一种支付方式", e.getMessage());
             verify(accountPurseApi, never()).queryComboBalance(any());
             verify(accountPurseApi, never()).deductComboPay(any(), any(), any(), any());
-            verify(orderPayApi).orderPay(any());
         }
     }
 
     @Test
-    @DisplayName("⑤ 仅勾选 CCI: 余额不动, CCI 扣至差额上限")
-    void shouldSkipBalanceWhenOnlyCciSelected() {
+    @DisplayName("⑤ 仅勾选 CCI 且充足: 只扣 CCI, 余额不动, 全额抵扣推进支付")
+    void shouldPayCciOnlyWhenCciEnough() {
         givenOrder("50.00");
-        givenBalances("88.00", "30.00");
-        when(orderPayApi.orderPay(any())).thenReturn(new WxMiniPayResult());
+        givenBalances("88.00", "60.00");
+        when(orderDomain.batchUpdateOrderState(anyList(), eq(OrderEnum.State.MEMBER_WAIT_PAY),
+                eq(OrderEnum.State.CHANNEL_WAIT_PAY), any())).thenReturn(1);
         try (MockedStatic<SecurityUtils> ignored = mockSecurity()) {
             commitOrder.memberPayOrder(command(false, true));
 
             verify(accountPurseApi).queryComboBalance(ACCOUNT_ID);
-            assertDeducted(30.0, 0.0);
-            verify(orderPayApi).orderPay(any());
+            assertDeducted(50.0, 0.0);
         }
     }
 
     @Test
-    @DisplayName("⑥ 扣款失败(余额不足): 整单支付失败, 不拉三方支付")
-    void shouldNotCallThirdPayWhenDeductFails() {
+    @DisplayName("⑥ 仅勾选 CCI 且不足: 未勾选的余额再足也不抵扣, 抛余额不足")
+    void shouldRejectWhenOnlyCciInsufficient() {
         givenOrder("50.00");
-        givenBalances("10.00", "15.00");
+        givenBalances("30.00", "20.00");
         try (MockedStatic<SecurityUtils> ignored = mockSecurity()) {
-            org.mockito.Mockito.doThrow(new BusinessException(BaseErrorCode.PARAM, "余额不足"))
+            BusinessException e = assertThrows(BusinessException.class,
+                    () -> commitOrder.memberPayOrder(command(false, true)));
+
+            assertEquals("余额不足", e.getMessage());
+            verify(accountPurseApi, never()).deductComboPay(any(), any(), any(), any());
+        }
+    }
+
+    @Test
+    @DisplayName("⑦ 扣款失败(并发等): 整单支付失败, 不推进支付状态")
+    void shouldFailWhenDeductFails() {
+        givenOrder("50.00");
+        givenBalances("50.00", "10.00");
+        try (MockedStatic<SecurityUtils> ignored = mockSecurity()) {
+            org.mockito.Mockito.doThrow(new BusinessException(2003, "余额不足"))
                     .when(accountPurseApi).deductComboPay(any(), any(), any(), any());
 
             assertThrows(BusinessException.class, () -> commitOrder.memberPayOrder(command(true, true)));
 
-            verify(orderPayApi, never()).orderPay(any());
-        }
-    }
-
-    @Test
-    @DisplayName("⑦ 拉三方支付失败: 已扣 CCI/余额当场返还, 异常原样抛出")
-    void shouldRefundComboWhenThirdPayFails() {
-        givenOrder("50.00");
-        givenBalances("10.00", "15.00");
-        try (MockedStatic<SecurityUtils> security = mockSecurity()) {
-            when(orderPayApi.orderPay(any())).thenThrow(new RuntimeException("mock huifu failure"));
-
-            assertThrows(RuntimeException.class, () -> commitOrder.memberPayOrder(command(true, true)));
-
-            verify(accountPurseApi).refundComboPay(ORDER_NO);
+            verify(orderDomain, never()).batchUpdateOrderState(anyList(), any(), any(), any());
         }
     }
 

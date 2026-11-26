@@ -59,9 +59,16 @@ public class CciCommissionRecordDTO extends BaseDTO {
     private String awardName;
 
     /**
-     * 佣金比例 (%)
+     * 佣金奖励值
+     * @ext 冗余发放时活动配置, 余额奖励按 commissionUnit 折算: PERCENT 时为比例数, FIXED 时为金额
      */
     private BigDecimal commissionRate;
+
+    /**
+     * 佣金奖励单位
+     * @ext PERCENT=百分比, FIXED=固定值
+     */
+    private CciActivityEnum.AwardUnit commissionUnit;
 
     /**
      * 余额奖励金额
@@ -72,6 +79,12 @@ public class CciCommissionRecordDTO extends BaseDTO {
      * CCI 奖励个数
      */
     private Money cciAmount;
+
+    /**
+     * CCI 奖励单位
+     * @ext FIXED=固定值, PERCENT=百分比
+     */
+    private CciActivityEnum.AwardUnit cciUnit;
 
     /**
      * 入账状态

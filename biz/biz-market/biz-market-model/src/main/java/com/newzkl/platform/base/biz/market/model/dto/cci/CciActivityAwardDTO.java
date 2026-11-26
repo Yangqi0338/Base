@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.market.model.dto.cci;
 
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.market.CciActivityEnum;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -35,14 +36,32 @@ public class CciActivityAwardDTO implements Serializable {
     private String awardName;
 
     /**
-     * 佣金比例 (%)
-     * @ext 余额奖励 = 订单实付 × 比例 / 100
+     * 佣金奖励值
+     * @ext 余额奖励按 commissionUnit 折算: PERCENT 时为比例数 (余额奖励 = 订单实付 × 值 / 100), FIXED 时为余额奖励金额
      */
     private BigDecimal commissionRate;
 
     /**
-     * CCI 奖励个数
-     * @ext 与现金 1:1 计价的固定奖励个数
+     * 佣金奖励单位
+     * @ext PERCENT=百分比, FIXED=固定值; 存量数据缺省按 PERCENT
+     */
+    private CciActivityEnum.AwardUnit commissionUnit;
+
+    /**
+     * CCI 奖励值 (固定口径)
+     * @ext cciUnit=FIXED 时生效, 为固定奖励个数 (与现金 1:1 计价); PERCENT 口径见 cciRate
      */
     private Money cciAmount;
+
+    /**
+     * CCI 奖励比例数 (%)
+     * @ext 仅 cciUnit=PERCENT 时使用, CCI 个数 = 订单实付 × 值 / 100; FIXED 口径见 cciAmount
+     */
+    private BigDecimal cciRate;
+
+    /**
+     * CCI 奖励单位
+     * @ext FIXED=固定值, PERCENT=百分比; 存量数据缺省按 FIXED
+     */
+    private CciActivityEnum.AwardUnit cciUnit;
 }

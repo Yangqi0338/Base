@@ -2,6 +2,9 @@ package com.newzkl.platform.base.biz.market.model.res.cci;
 
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.annotation.ChainBizNoField;
+import com.newzkl.platform.base.common.ddd.model.enums.blockchain.BlockchainEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
 import lombok.Data;
@@ -34,8 +37,9 @@ public class CciActivityGoodsSelectRes {
     private Long goodsId;
 
     /**
-     * SPU ID
+     * SPU ID (存证业务编号, 商品审核通过存证以 spuId 取号)
      */
+    @ChainBizNoField(bizType = BlockchainEnum.BizType.GOODS_AUDIT, accountType = PurseEnum.User.SUPPLIER)
     private Long spuId;
 
     /**

@@ -10,7 +10,6 @@ import com.newzkl.platform.base.biz.order.application.service.QueryService;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.CciActivityApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.LocalMessageApi;
-import com.newzkl.platform.base.biz.order.domain.adapt.api.PayApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.PurseApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
 import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
@@ -35,8 +34,6 @@ import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.facade.*;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.market.CciActivityEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
@@ -65,7 +62,6 @@ public class CommitOrderImpl implements CommitOrder {
     private final OrderDomain orderDomain;
     private final OrderService orderService;
     private final GoodsApi goodsApi;
-    private final PayApi orderPayApi;
     private final QueryService queryService;
     private final PurseApi accountPurseApi;
     private final OrderRepository orderRepository;
@@ -283,57 +279,51 @@ public class CommitOrderImpl implements CommitOrder {
         return order.getOrderAgg();
     }
 
+    /**
+     * 会员订单组合支付
+     *
+     * <p>仅支持 CCI 与余额组合支付, 不支持微信等三方支付: 两种方式可同时勾选但至少选一,
+     * 服务端按优先级计算抵扣 (余额优先全扣, CCI 补差额), 前端只选组合方式不传金额;
+     * 余额+CCI 不足以覆盖应付时整单失败报「余额不足」, 覆盖全部应付时扣款成功即支付完成,
+     * 对齐三方回调链路直接推进支付成功</p>
+     *
+     * @param command 支付命令 (含组合方式勾选)
+     * @return 余额支付结果
+     */
     @Override
     public PayBaseResult memberPayOrder(PayMemberOrderCommand command) {
         OrderRes orderRes = orderDomain.orderAggVO(command.getOrderNo());
         ThrowsException.isTrue(Objects.isNull(orderRes), OrderErrorCode.NOT_EXISTS);
 
-        // 服务端按优先级计算抵扣: 余额优先全扣, CCI 补差额, 剩余走三方; 前端只选组合方式不传金额
+        // 服务端按优先级计算抵扣: 余额优先全扣, CCI 补差额; 前端只选组合方式不传金额
         Money payAmount = orderRes.getAmount().getPayAmount();
         boolean useBalance = Boolean.TRUE.equals(command.getUseBalance());
         boolean useCci = Boolean.TRUE.equals(command.getUseCci());
+        ThrowsException.isTrue(!useBalance && !useCci, OrderErrorCode.PAY_WAY_REQUIRED);
         Money balanceAmount = Money.ZERO;
         Money cciAmount = Money.ZERO;
-        if (useBalance || useCci) {
-            MemberComboBalanceDTO comboBalance = accountPurseApi.queryComboBalance(SecurityUtils.getAccountId());
-            if (useBalance) {
-                Money balance = Money.isNull(comboBalance.getBalance()) ? Money.ZERO : comboBalance.getBalance();
-                balanceAmount = balance.greaterThan(payAmount) ? payAmount : balance;
-            }
-            if (useCci) {
-                Money cci = Money.isNull(comboBalance.getCci()) ? Money.ZERO : comboBalance.getCci();
-                Money remain = payAmount.subtract(balanceAmount);
-                cciAmount = cci.greaterThan(remain) ? remain : cci;
-            }
+        MemberComboBalanceDTO comboBalance = accountPurseApi.queryComboBalance(SecurityUtils.getAccountId());
+        if (useBalance) {
+            Money balance = Money.isNull(comboBalance.getBalance()) ? Money.ZERO : comboBalance.getBalance();
+            balanceAmount = balance.greaterThan(payAmount) ? payAmount : balance;
+        }
+        if (useCci) {
+            Money cci = Money.isNull(comboBalance.getCci()) ? Money.ZERO : comboBalance.getCci();
+            Money remain = payAmount.subtract(balanceAmount);
+            cciAmount = cci.greaterThan(remain) ? remain : cci;
         }
         Money comboAmount = balanceAmount.add(cciAmount);
-        Money huifuAmount = payAmount.subtract(comboAmount);
+        Money insufficientAmount = payAmount.subtract(comboAmount);
 
-        // 先扣款后拉汇付: 扣款失败(余额不足)整单支付失败并当场返还已扣部分, 不拉三方支付
+        // 余额+CCI 不足以覆盖应付: 整单失败报余额不足, 不扣款不推进支付 (不支持三方补差)
+        ThrowsException.isTrue(insufficientAmount.greaterThan(Money.ZERO), OrderErrorCode.AMOUNT_LESS);
+
+        // 先扣款后推进: 扣款失败(并发等)整单支付失败并当场返还已扣部分
         if (comboAmount.greaterThan(Money.ZERO)) {
             accountPurseApi.deductComboPay(orderRes.getOrderNo(), SecurityUtils.getAccountId(), cciAmount, balanceAmount);
         }
 
-        if (huifuAmount.greaterThan(Money.ZERO)) {
-            // 组装支付对象, 三方支付部分仅为差额
-            OrderPayReq orderPayReq = buildOrderPayReq(orderRes, command.getPaymentType());
-            orderPayReq.setPayAmount(huifuAmount);
-            WxMiniPayResult payBaseResult;
-            try {
-                // 调用支付API
-                payBaseResult = orderPayApi.orderPay(orderPayReq);
-            } catch (Exception e) {
-                // 拉汇付失败: 已扣的 CCI/余额当场返还, 不留无主扣款
-                if (comboAmount.greaterThan(Money.ZERO)) {
-                    accountPurseApi.refundComboPay(orderRes.getOrderNo());
-                }
-                throw e;
-            }
-            savePaySnapshotAndNotify(orderRes, command, cciAmount, balanceAmount);
-            return payBaseResult;
-        }
-
-        // 全额抵扣: 余额+CCI 覆盖全部应付, 无三方支付部分, 对齐回调链路直接推进支付成功
+        // 全额抵扣: 余额+CCI 覆盖全部应付, 对齐回调链路直接推进支付成功
         savePaySnapshotAndNotify(orderRes, command, cciAmount, balanceAmount);
         advancePaidState(orderRes);
         return new BalancePayResult();
@@ -424,26 +414,6 @@ public class CommitOrderImpl implements CommitOrder {
             throw new PlatformException(OrderErrorCode.SHIP_CHANGE_FAILED);
         }
     }
-
-    // 订单支付请求构建方法
-    private OrderPayReq buildOrderPayReq(OrderRes order, PaymentEnum.PayType payType) {
-        OrderPayReq orderPayReq = new OrderPayReq();
-        orderPayReq.setOrderNo(order.getOrderNo());
-        orderPayReq.setConsumeType(EarningsEnum.ConsumeType.GOODS);
-        orderPayReq.setOrderAmount(order.getAmount().getStoreAmount());
-        orderPayReq.setPayAmount(order.getAmount().getPayAmount());
-        orderPayReq.setOrderInfo(order.getRemark());
-        orderPayReq.setGoodsInfo("订单号:" + order.getId());
-        orderPayReq.setAccountId(SecurityUtils.getAccountId());
-        orderPayReq.setAccountName(SecurityUtils.getUsername());
-        orderPayReq.setPayType(payType);
-        orderPayReq.setChannelId(order.getChannelId());
-        // 身份落支付单: 回调侧按身份归属订单与支付成功事件
-        orderPayReq.setIdentity(SecurityUtils.getIdentity());
-
-        return orderPayReq;
-    }
-
 
     public OrderGoodsCheckReq buildOrderGoodsCheckReq(OrderCreateCommand orderCreateCommand, MemberOrderCreateCommand memberOrderCreateCommand) {
         OrderGoodsCheckReq req = new OrderGoodsCheckReq();

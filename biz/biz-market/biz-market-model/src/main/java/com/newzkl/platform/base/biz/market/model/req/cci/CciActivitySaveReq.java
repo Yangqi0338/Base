@@ -104,14 +104,34 @@ public class CciActivitySaveReq implements Serializable {
         private Integer generation;
 
         /**
-         * 佣金比例 (%)
+         * 佣金奖励值
+         * @ext 余额奖励按 commissionUnit 折算: PERCENT 时为比例数, FIXED 时为余额奖励金额
          */
         private BigDecimal commissionRate;
 
         /**
-         * CCI 奖励个数
+         * 佣金奖励单位
+         * @ext PERCENT=百分比, FIXED=固定值; 缺省按 PERCENT
+         */
+        private CciActivityEnum.AwardUnit commissionUnit;
+
+        /**
+         * CCI 奖励值 (固定口径)
+         * @ext cciUnit=FIXED 时生效, 为固定奖励个数; PERCENT 口径见 cciRate
          */
         private Money cciAmount;
+
+        /**
+         * CCI 奖励比例数 (%)
+         * @ext 仅 cciUnit=PERCENT 时使用, CCI 个数 = 订单实付 × 值 / 100
+         */
+        private BigDecimal cciRate;
+
+        /**
+         * CCI 奖励单位
+         * @ext FIXED=固定值 (取 cciAmount), PERCENT=百分比 (取 cciRate); 缺省按 FIXED
+         */
+        private CciActivityEnum.AwardUnit cciUnit;
     }
 
     /**
@@ -141,8 +161,15 @@ public class CciActivitySaveReq implements Serializable {
         private Long skuId;
 
         /**
-         * 商品 CCI 奖励个数
+         * 商品 CCI 奖励值
+         * @ext C 端展示按 commissionUnit 折算: FIXED 时为固定个数, PERCENT 时为比例数 (个数 = 商品价 × 值 / 100)
          */
         private Money commissionCci;
+
+        /**
+         * 商品 CCI 奖励单位
+         * @ext FIXED=固定值, PERCENT=百分比; 缺省按 FIXED
+         */
+        private CciActivityEnum.AwardUnit commissionUnit;
     }
 }

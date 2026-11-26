@@ -25,6 +25,6 @@ public class CciCommissionProvider implements CciCommissionFacade {
     public Money sumPendingCommission(CciCommissionSumRpcQuery query) {
         PurseEnum.Type purseType = PurseEnum.Type.findByType(query.getPurseType());
         ThrowsException.isTrue(purseType == null, BaseErrorCode.PARAM, "钱包科目不存在:{}", query.getPurseType());
-        return cciCommissionDomain.sumPendingCommission(purseType);
+        return cciCommissionDomain.sumPendingCommission(purseType, query.getAccountId());
     }
 }
