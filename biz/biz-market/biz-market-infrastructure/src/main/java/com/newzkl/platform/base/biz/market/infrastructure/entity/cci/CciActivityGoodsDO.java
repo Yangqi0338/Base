@@ -1,8 +1,6 @@
 package com.newzkl.platform.base.biz.market.infrastructure.entity.cci;
 
-import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.newzkl.platform.base.biz.market.model.dto.cci.CciGoodsSnapshot;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
 import com.newzkl.platform.base.common.core.model.money.Money;
@@ -10,13 +8,12 @@ import com.newzkl.platform.base.common.ddd.model.enums.market.CciActivityEnum;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.dromara.autotable.annotation.Index;
-import org.dromara.mpe.autofill.annotation.JsonSerializable;
 
 /**
  * CCI 分销活动商品 (选品明细)
  *
- * <p>选品来源 = 渠道商已选品列表; C 端查询活动商品列表只取本表 state 有效行,
- * 活动维度商品 ID 集走 Redis 缓存 (RedisEnum.Key.ACTIVITY_CCI_GOODS)</p>
+ * <p>选品来源 = 渠道商已选品列表; 不存商品快照, 展示信息查询时实时关联铺货侧;
+ * C 端查询活动商品列表只取本表 state 有效行</p>
  *
  * @author noah
  */
@@ -48,13 +45,6 @@ public class CciActivityGoodsDO extends BaseDO {
      * SKU ID
      */
     private Long skuId;
-
-    /**
-     * 商品快照
-     * @ext JSON 列, 选品落库时固化名称/主图/销售价
-     */
-    @JsonSerializable
-    private CciGoodsSnapshot goodsSnapshot;
 
     /**
      * 商品 CCI 奖励值

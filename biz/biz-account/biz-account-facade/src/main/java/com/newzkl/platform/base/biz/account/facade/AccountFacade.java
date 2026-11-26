@@ -115,14 +115,15 @@ public interface AccountFacade {
     MemberBriefRpcVO memberBrief(MemberBriefRpcQuery query);
 
     /**
-     * 分页查直邀账号
+     * 分页查被邀账号
      *
-     * <p>按邀请人账号ID拉取其直接邀请的账号明细, 手机号脱敏后回出参;
+     * <p>按邀请人账号ID拉取其被邀账号明细, secondLevel 为 true 时间推口径 (直邀下级所邀账号, 只算第 2 层),
+     * 否则直邀口径, 手机号脱敏后回出参;
      * total 与列表同查询口径, 供我的团队页卡片汇总与明细分页共用。
      * 已注销账号不剔除, 邀请为既成事实</p>
      *
-     * @param query 查询条件 (邀请人账号ID + 分页参数)
-     * @return 直邀分页结果, 无邀请记录时 total 为 0 列表为空
+     * @param query 查询条件 (邀请人账号ID + 分页参数 + 直推/间推口径)
+     * @return 被邀分页结果, 无邀请记录时 total 为 0 列表为空, 每行带该账号直邀人数
      */
     InviteePageRpcVO inviteePage(InviteePageRpcQuery query);
 }

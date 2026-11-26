@@ -111,7 +111,6 @@ public class BankController {
      * @param req 绑卡入参
      * @return 空结果
      */
-    @RoleLimit(value = AccountEnum.Identity.MEMBER)
     @PostMapping("/bindBankCard")
     public PlatformResult<Void> bindBankCard(@RequestBody @Valid BankCardBindReq req) {
         tripartitePurseDomain.bindBankCard(req, SecurityUtils.getAccountId());
@@ -125,7 +124,6 @@ public class BankController {
      *
      * @return 绑定银行卡列表, 未绑卡返回空集合
      */
-    @RoleLimit(value = AccountEnum.Identity.MEMBER)
     @GetMapping("/bankCardList")
     public PlatformResult<List<BankCardVO>> bankCardList() {
         return PlatformResult.success(tripartitePurseDomain.queryBankCardList(SecurityUtils.getAccountId()));
@@ -140,7 +138,6 @@ public class BankController {
      * @param req 设置默认卡入参
      * @return 空结果
      */
-    @RoleLimit(value = AccountEnum.Identity.MEMBER)
     @PostMapping("/setDefaultBankCard")
     public PlatformResult<Void> setDefaultBankCard(@RequestBody @Valid BankCardDefaultReq req) {
         tripartitePurseDomain.setDefaultBankCard(req.getCardNo(), SecurityUtils.getAccountId());

@@ -43,6 +43,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 @Slf4j
@@ -283,14 +284,27 @@ public class AccountFacadeProvider implements AccountFacade {
         return rpcVO;
     }
 
+    /**
+     * 分页查被邀账号
+     *
+     * <p>secondLevel 为 true 时间推口径 (inviterAccountId 的直邀下级所邀账号, 只算第 2 层), 否则直邀口径;
+     * 每行回填 inviteeCount (该账号的直邀人数, 按当页账号批量分组统计); total 与列表同查询口径,
+     * 已注销账号不剔除, 邀请为既成事实</p>
+     */
     @Override
     public InviteePageRpcVO inviteePage(InviteePageRpcQuery query) {
         AccountQuery accountQuery = new AccountQuery();
-        accountQuery.setInviteAccountId(query.getInviterAccountId());
+        if (Boolean.TRUE.equals(query.getSecondLevel())) {
+            accountQuery.setSecondLevelInviterAccountId(query.getInviterAccountId());
+        } else {
+            accountQuery.setInviteAccountId(query.getInviterAccountId());
+        }
         accountQuery.setPageNo(Objects.isNull(query.getPageNo()) || query.getPageNo() < 1 ? 1 : query.getPageNo());
         accountQuery.setPageSize(Objects.isNull(query.getPageSize()) || query.getPageSize() < 1 ? 10 : query.getPageSize());
         accountQuery.addDescSortField("create_time");
         Page<AccountVO> page = accountRepository.accountPage(accountQuery);
+        Map<Long, Long> inviteeCountMap = accountRepository.inviteeCountMap(
+                page.getRecords().stream().map(AccountVO::getId).toList());
         List<InviteePageRpcItem> items = page.getRecords().stream().map(account -> {
             InviteePageRpcItem item = new InviteePageRpcItem();
             item.setAccountId(account.getId());
@@ -298,6 +312,7 @@ public class AccountFacadeProvider implements AccountFacade {
             item.setHead(account.getHead());
             item.setMaskedPhone(StrUtil.isBlank(account.getPhone()) ? "" : DesensitizedUtil.mobilePhone(account.getPhone()));
             item.setInviteTime(account.getCreateTime());
+            item.setInviteeCount(inviteeCountMap.getOrDefault(account.getId(), 0L));
             return item;
         }).toList();
         InviteePageRpcVO vo = new InviteePageRpcVO();

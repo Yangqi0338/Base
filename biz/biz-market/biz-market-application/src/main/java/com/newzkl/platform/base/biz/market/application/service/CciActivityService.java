@@ -6,8 +6,6 @@ import com.newzkl.platform.base.biz.market.model.dto.cci.CciActivityDTO;
 import com.newzkl.platform.base.biz.market.model.dto.cci.CciChannelGoodsDTO;
 import com.newzkl.platform.base.biz.market.model.query.cci.CciActivityQuery;
 import com.newzkl.platform.base.biz.market.model.query.cci.CciChannelGoodsQuery;
-import com.newzkl.platform.base.biz.market.model.req.cci.CciActivityGoodsRemoveReq;
-import com.newzkl.platform.base.biz.market.model.req.cci.CciActivityGoodsReq;
 import com.newzkl.platform.base.biz.market.model.req.cci.CciActivitySaveReq;
 
 /**
@@ -79,19 +77,4 @@ public interface CciActivityService {
      * @return 已选 SPU 分页
      */
     Page<CciChannelGoodsDTO> channelGoods(CciChannelGoodsQuery query);
-
-    /**
-     * 追加活动商品 (写快照, 写后删缓存)
-     *
-     * @param req 追加入参
-     * @return 插入行数
-     */
-    int addGoods(CciActivityGoodsReq req);
-
-    /**
-     * 移除活动商品 (状态置无效, 写后删缓存)
-     *
-     * @param req 移除入参
-     */
-    void removeGoods(CciActivityGoodsRemoveReq req);
 }

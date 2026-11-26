@@ -32,6 +32,14 @@ public interface GoodsApi {
     List<ApiSpuVO> spuListByIds(List<Long> goodsIdList);
 
     /**
+     * 按 SPU 集批量查询 SKU
+     *
+     * @param goodsIdList SPU ID 集
+     * @return SKU 列表 (含 stock 库存)
+     */
+    List<ApiSkuVO> skuListBySpuIds(List<Long> goodsIdList);
+
+    /**
      * 按条件查询 SPU 列表（分页）
      *
      * @param spuQuery 查询条件（含分页、名称过滤等）

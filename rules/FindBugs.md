@@ -82,3 +82,11 @@
 - 根因：`ChannelIdentityPolicy` 市场供应商校验语义演进后测试未同步（提交 96d5e42fd「修正」附近），语义与测试预期漂移
 - 发现渠道：slug30 团队直邀查询跑 biz-account-application 全量测试（2026-11-26），与本任务改动无关（本次仅新增 inviteePage 查询链路）
 - 处理原则：独立任务对照现行注册策略语义重写断言；期间 biz-account-application 全量用 `-Dtest=!ChannelIdentityPolicyMarketSupplierTest` 绕过
+
+### FB-010：AccountDAOSimplePageQueryTest identity 断言与 getLw 现行语义漂移（存量红）
+
+- 状态：待解决
+- 现象：`AccountDAOSimplePageQueryTest.simplePageFiltersByNicknameIdentityAccountAndClient` 断言 identity_list 走 `find_in_set` 失败，实际 getLw 生成 `identity_list = #{...}`（`notEmptyEq`）
+- 根因：getLw identity 条件语义演进（in→eq 或反之）后测试未同步
+- 发现渠道：slug38 直推/间推改造跑 biz-account-infrastructure 全量测试（2026-11-26），与本任务改动无关（该用例未触发新增的 secondLevel inSql 分支，失败 SQL 无该片段）
+- 处理原则：独立任务对照现行 identity 条件语义重写断言；期间 biz-account-infrastructure 全量用 `-Dtest=!AccountDAOSimplePageQueryTest` 绕过

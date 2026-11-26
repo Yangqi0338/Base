@@ -8,8 +8,7 @@ import java.util.List;
 /**
  * CCI 分销活动聚合 (活动 + 奖励配置)
  *
- * <p>缓存载体: RedisEnum.Key.ACTIVITY_CCI_DETAIL 以 JSON 串缓存本聚合, 下单校验与
- * C 端列表的活动可用性判断只命中缓存, 活动保存/状态变更后写后删</p>
+ * <p>下单校验与 C 端列表的活动可用性判断共用本聚合, 直读 DB 不走缓存</p>
  *
  * @author noah
  */

@@ -7,7 +7,7 @@ import java.io.Serializable;
 /**
  * 我的团队汇总出参
  *
- * <p>供 C 端我的团队页卡片渲染: 直邀总人数 + 我的邀请人昵称</p>
+ * <p>供 C 端我的团队页卡片渲染: 团队总人数 (直推 + 间推) + 我的邀请人昵称</p>
  *
  * @author noah
  */
@@ -15,11 +15,25 @@ import java.io.Serializable;
 public class TeamSummaryRes implements Serializable {
 
     /**
-     * 直邀总人数
+     * 团队总人数
      *
-     * @ext 与明细列表同查询口径 (inviteAccountId = 当前账号), 已注销被邀人不剔除
+     * @ext 直推人数 + 间推人数, 已注销被邀人不剔除
      */
     private Long total;
+
+    /**
+     * 直推人数
+     *
+     * @ext 口径 invite_account_id = 当前账号
+     */
+    private Long directCount;
+
+    /**
+     * 间推人数
+     *
+     * @ext 当前账号直邀下级所邀请的账号数, 即 我→A→B 的 B, 只算第 2 层
+     */
+    private Long indirectCount;
 
     /**
      * 我的邀请人昵称

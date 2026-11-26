@@ -151,8 +151,7 @@ public interface CciActivityDomain {
      * 按时间推算批量流转活动状态 (定时任务入口)
      *
      * <p>到点未开始 (startTime<=now) 置进行中; 已过结束时间 (endTime<now) 的
-     * 未开始/进行中活动置已结束; 各行不写后删缓存, C 端可用性由 usableAt
-     * 时间窗判定兜底, 管理端列表直读库不受缓存影响</p>
+     * 未开始/进行中活动置已结束; C 端可用性由 usableAt 时间窗判定兜底</p>
      *
      * @param now 判定时点
      * @return 流转行数
@@ -160,29 +159,10 @@ public interface CciActivityDomain {
     int advanceStateByTime(LocalDateTime now);
 
     /**
-     * 追加活动商品
-     *
-     * <p>快照按当刻商品信息固化, 不去重校验已在活动内的商品 (调用方过滤), 写后删缓存</p>
-     *
-     * @param activityId 活动ID
-     * @param goods 选品商品项
-     * @return 插入行数
-     */
-    int addGoods(Long activityId, List<CciActivitySaveReq.GoodsItem> goods);
-
-    /**
-     * 移除活动商品 (状态置无效, 行保留作追溯), 写后删缓存
-     *
-     * @param activityId 活动ID
-     * @param goodsRowIds 活动商品行 ID 集
-     */
-    void removeGoods(Long activityId, List<Long> goodsRowIds);
-
-    /**
      * 按 SPU 商品销售状态联动活动商品失效标记
      *
      * <p>商品上下架事件入口: 在售恢复 NORMAL, 其余状态 (平台下架/供应商下架/仓库中等) 置 INVALID,
-     * 覆盖写幂等, 不区分行 state (人工移除与失效标记解耦); 受影响活动写后删缓存</p>
+     * 覆盖写幂等, 不区分行 state (人工移除与失效标记解耦)</p>
      *
      * @param spuIds SPU ID 集
      * @param newState 商品新销售状态

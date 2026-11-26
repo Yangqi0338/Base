@@ -89,6 +89,7 @@ version: "1.2"
 |---|---|---|---|---|---|---|
 | 待补 | 先用 CodeGraph 查询 | 待补 | 待补 | 待补 | 待补 | 命令 + 日期 |
 | HTTP POST | StoreGoodsController.bindVideo | /storeGoods/bindVideo | 渠道商关联已审核素材到门店选品 | CHANNEL，当前渠道商与供应商归属校验 | StoreGoodsDomainImpl.bindVideo → ContentApi → VideoFacade → VideoDomain | 2026-11-16 VideoDomainLifecycleTest |
+| HTTP GET | StoreGoodsController.getDistributionGoodsDetail | /distribution/getDistributionGoodsDetail | goodsId/storeId/activityId(可空,不填不处理奖励金额) | MMT 渠道端及各客户端 | StoreGoodsServiceImpl → StoreGoodsDomainImpl + StoreGoodsTagService + CciAwardApi(跨域 market facade, usable 才回填 CCI/佣金);出参带 @ChainEvidenceView 存证链信息(spuId GOODS_AUDIT/SUPPLIER) | 2026-11-26 源码阅读 (slug 36);mvnd clean install biz-store 全链绿 |
 | RPC | StoreGoodsProvider.clearVideoMaterial | clearVideoMaterial | 素材商品解绑后清理渠道选品当前素材 | 内部 content → store 调用 | StoreGoodsApiImpl → StoreGoodsFacade → StoreGoodsProvider → StoreGoodsRepository | 2026-11-16 源码与 Maven 回归 |
 
 端点表只登记已确认的 route、消息消费者或任务入口。路径、HTTP 方法、参数、权限和调用方不得凭空填写。

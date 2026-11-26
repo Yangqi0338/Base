@@ -19,7 +19,7 @@ import java.util.Objects;
 /**
  * {@link AccountTeamApi} 默认实现
  *
- * <p>经 {@link AccountFacade} 调 biz-account, 直邀明细与账号信息各走对应契约</p>
+ * <p>经 {@link AccountFacade} 调 biz-account, 直推/间推明细与账号信息各走对应契约</p>
  *
  * @author noah
  */
@@ -31,11 +31,12 @@ public class AccountTeamApiImpl implements AccountTeamApi {
     private AccountFacade accountFacade;
 
     @Override
-    public TeamInviteePageRes inviteePage(Long inviterAccountId, Integer pageNo, Integer pageSize) {
+    public TeamInviteePageRes inviteePage(Long inviterAccountId, boolean secondLevel, Integer pageNo, Integer pageSize) {
         if (inviterAccountId == null) {
             return emptyPage();
         }
-        InviteePageRpcVO rpcVO = accountFacade.inviteePage(InviteePageRpcQuery.of(inviterAccountId, pageNo, pageSize));
+        InviteePageRpcVO rpcVO = accountFacade.inviteePage(
+                InviteePageRpcQuery.of(inviterAccountId, pageNo, pageSize, secondLevel));
         if (Objects.isNull(rpcVO)) {
             return emptyPage();
         }

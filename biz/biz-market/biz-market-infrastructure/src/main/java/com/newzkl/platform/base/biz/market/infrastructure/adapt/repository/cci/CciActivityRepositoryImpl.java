@@ -16,6 +16,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * CCI 分销活动仓储实现
@@ -61,6 +63,15 @@ public class CciActivityRepositoryImpl extends RepositorySupport implements CciA
     public Page<CciActivityDTO> page(CciActivityQuery query) {
         Page<CciActivityDO> page = cciActivityDAO.selectPage(RepositorySupport.page(query), cciActivityDAO.getLw(query));
         return TransferUtils.transferPage(page, CciActivityDTO.class);
+    }
+
+    @Override
+    public List<CciActivityDTO> listByIds(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<CciActivityDO> entityList = cciActivityDAO.selectBatchIds(ids);
+        return TransferUtils.transfers(entityList, CciActivityDTO.class);
     }
 
     @Override

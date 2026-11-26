@@ -156,13 +156,6 @@ public class RedisEnum {
         /* ============ 活动 ============ */
         /** 活动其它配置缓存, s = 配置ID */
         ACTIVITY_OTHER_CONFIG(ModuleEnum.COMMON, "otherConfig:%s", "活动其它配置缓存, s = 配置ID"),
-        /**
-         * CCI 分销活动详情缓存 (活动+奖励配置聚合 JSON), s = 活动ID
-         * @ext 下单高频读, 读 miss 回填 TTL 1800s, 活动保存/暂停/作废/选品变更后写后删
-         */
-        ACTIVITY_CCI_DETAIL(ModuleEnum.ACTIVITY, "cci:detail:%s", "CCI分销活动详情缓存, s = 活动ID"),
-        /** CCI 分销活动商品 ID 集缓存, s = 活动ID */
-        ACTIVITY_CCI_GOODS(ModuleEnum.ACTIVITY, "cci:goods:%s", "CCI分销活动商品ID集缓存, s = 活动ID"),
 
         /** 短信验证码存储 Hash 大 key (field = 手机号) */
         SMS_CODE_HASH(ModuleEnum.COMMON, "SMS:", "短信验证码存储 Hash 大 key"),

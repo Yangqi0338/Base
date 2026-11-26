@@ -2,11 +2,14 @@ package com.newzkl.platform.base.biz.market.infrastructure.dao.cci;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.newzkl.platform.base.biz.market.infrastructure.entity.cci.CciCommissionRecordDO;
+import com.newzkl.platform.base.biz.market.model.dto.cci.CciCommissionEnteredSumDTO;
 import com.newzkl.platform.base.biz.market.model.query.cci.CciCommissionRecordQuery;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+
+import java.util.List;
 
 /**
  * CCI 分佣记录 DAO
@@ -31,6 +34,22 @@ public interface CciCommissionRecordDAO extends BaseMapper<CciCommissionRecordDO
      * @return CCI 奖励合计, 无行返回 0
      */
     Money sumPendingCommissionCci(@Param("accountId") Long accountId);
+
+    /**
+     * 按受益账号分组汇总已入账 (state=1) 记录的余额奖励合计
+     *
+     * @param accountIds 受益账号ID集, 空集合返回空集
+     * @return 分组汇总行 (accountId + 合计金额), 无已入账记录返回空集
+     */
+    List<CciCommissionEnteredSumDTO> listEnteredCommissionBalance(@Param("accountIds") List<Long> accountIds);
+
+    /**
+     * 按受益账号分组汇总已入账 (state=1) 记录的 CCI 奖励合计
+     *
+     * @param accountIds 受益账号ID集, 空集合返回空集
+     * @return 分组汇总行 (accountId + 合计金额), 无已入账记录返回空集
+     */
+    List<CciCommissionEnteredSumDTO> listEnteredCommissionCci(@Param("accountIds") List<Long> accountIds);
 
     /**
      * 构建分佣记录查询条件

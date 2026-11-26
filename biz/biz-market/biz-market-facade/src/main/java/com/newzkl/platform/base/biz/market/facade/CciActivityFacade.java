@@ -2,6 +2,8 @@ package com.newzkl.platform.base.biz.market.facade;
 
 import com.newzkl.platform.base.biz.market.facade.model.CciActivitySnapshotRpcVO;
 import com.newzkl.platform.base.biz.market.facade.model.CciOrderCheckRpcQuery;
+import com.newzkl.platform.base.biz.market.facade.model.CciSelfAwardRpcQuery;
+import com.newzkl.platform.base.biz.market.facade.model.CciSelfAwardRpcVO;
 
 /**
  * CCI 分销活动对外契约
@@ -22,4 +24,15 @@ public interface CciActivityFacade {
      * @return 活动快照
      */
     CciActivitySnapshotRpcVO checkAndSnapshot(CciOrderCheckRpcQuery query);
+
+    /**
+     * 查活动商品展示奖励金额
+     *
+     * <p>商品详情等单商品展示场景取 CCI 与佣金角标, 计算口径与活动专区商品卡一致;
+     * 活动不可用/商品不在活动有效商品集内/无第一代奖励配置时 usable=false, 金额为空, 不抛异常</p>
+     *
+     * @param query 奖励查询入参 (活动ID + 商品 SPU ID + 销售价)
+     * @return 奖励金额
+     */
+    CciSelfAwardRpcVO selfAward(CciSelfAwardRpcQuery query);
 }

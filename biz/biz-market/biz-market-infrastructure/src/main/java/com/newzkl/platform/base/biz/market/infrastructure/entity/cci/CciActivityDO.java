@@ -22,7 +22,7 @@ import java.util.List;
  * CCI 分销活动
  *
  * <p>奖励配置列表以 JSON 列存本表 awards, 活动商品落 {@code cci_activity_goods};
- * 本表是活动主档, 下单/列表高频读走 Redis 缓存 (RedisEnum.Key.ACTIVITY_CCI_DETAIL)</p>
+ * 本表是活动主档, 下单/列表读直查 DB 不走缓存</p>
  *
  * @author noah
  */

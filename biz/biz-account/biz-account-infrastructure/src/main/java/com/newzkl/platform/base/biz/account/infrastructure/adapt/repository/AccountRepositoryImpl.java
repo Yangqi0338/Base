@@ -1,8 +1,8 @@
 package com.newzkl.platform.base.biz.account.infrastructure.adapt.repository;
 
-import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.account.domain.repository.AccountRepository;
 import com.newzkl.platform.base.biz.account.infrastructure.dao.AccountDAO;
@@ -11,12 +11,11 @@ import com.newzkl.platform.base.biz.account.model.req.AccountQuery;
 import com.newzkl.platform.base.biz.account.model.req.ChildStructureReq;
 import com.newzkl.platform.base.biz.account.model.vo.AccountStructureVO;
 import com.newzkl.platform.base.biz.account.model.vo.AccountVO;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.redis.model.req.VerificationCodeReq;
 import com.newzkl.platform.base.common.core.redis.utils.SmsMethod;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
-import com.newzkl.platform.base.common.ddd.infrastructure.mybatis.model.BizCountMap;
 import com.newzkl.platform.base.common.ddd.model.constant.AccountErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import lombok.RequiredArgsConstructor;
@@ -25,7 +24,10 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 /**
  * @author muc_fang
@@ -142,6 +144,27 @@ public class AccountRepositoryImpl extends RepositorySupport implements AccountR
     @Override
     public Page<AccountVO> accountPage(AccountQuery query) {
         return TransferUtils.transferPage(accountDAO.selectPage(RepositorySupport.page(query), accountDAO.getLw(query)), AccountVO::new);
+    }
+
+    @Override
+    public Map<Long, Long> inviteeCountMap(List<Long> inviterAccountIdList) {
+        if (CollUtil.isEmpty(inviterAccountIdList)) {
+            return Map.of();
+        }
+        QueryWrapper<AccountDO> wrapper = new QueryWrapper<AccountDO>()
+                .select("invite_account_id", "COUNT(*) AS cnt")
+                .in("invite_account_id", inviterAccountIdList)
+                .groupBy("invite_account_id");
+        List<Map<String, Object>> rows = accountDAO.selectMaps(wrapper);
+        Map<Long, Long> countMap = new HashMap<>(rows.size());
+        for (Map<String, Object> row : rows) {
+            Object inviterId = row.get("invite_account_id");
+            Object cnt = row.get("cnt");
+            if (Objects.nonNull(inviterId) && Objects.nonNull(cnt)) {
+                countMap.put(Long.valueOf(inviterId.toString()), Long.valueOf(cnt.toString()));
+            }
+        }
+        return countMap;
     }
 
     @Override

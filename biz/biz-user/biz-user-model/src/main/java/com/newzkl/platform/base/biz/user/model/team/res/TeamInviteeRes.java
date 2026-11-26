@@ -41,4 +41,11 @@ public class TeamInviteeRes implements Serializable {
      * @ext 取被邀账号注册时间, 注册成功即邀请成功
      */
     private LocalDateTime inviteTime;
+
+    /**
+     * 该成员的直推人数
+     *
+     * @ext 口径 invite_account_id = 该成员, 不含间推; 无被邀记录为 0
+     */
+    private Long inviteeCount;
 }

@@ -19,7 +19,7 @@ import java.util.List;
  * CCI 分销活动保存入参 (新建/编辑共用)
  *
  * <p>编辑时 id 必带; 奖励配置与选品商品整体替换; 等级/奖项名称由服务端取字典
- * {@code DictEnum.Key#CCI_AWARD_LEVEL} (字典码 1015) 固化, 不由前端传入</p>
+ * {@code DictEnum.Key#CCI_ACTIVITY_CONFIG} (字典码 1015) 固化, 不由前端传入</p>
  *
  * @author noah
  */

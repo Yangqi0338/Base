@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.cci.CciCommissionRecordRepository;
 import com.newzkl.platform.base.biz.market.infrastructure.dao.cci.CciCommissionRecordDAO;
 import com.newzkl.platform.base.biz.market.infrastructure.entity.cci.CciCommissionRecordDO;
+import com.newzkl.platform.base.biz.market.model.dto.cci.CciCommissionEnteredSumDTO;
 import com.newzkl.platform.base.biz.market.model.dto.cci.CciCommissionRecordDTO;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
@@ -65,5 +66,21 @@ public class CciCommissionRecordRepositoryImpl extends RepositorySupport impleme
     @Override
     public Money sumPendingCommissionCci(Long accountId) {
         return cciCommissionRecordDAO.sumPendingCommissionCci(accountId);
+    }
+
+    @Override
+    public List<CciCommissionEnteredSumDTO> listEnteredCommissionBalance(List<Long> accountIds) {
+        if (accountIds == null || accountIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return cciCommissionRecordDAO.listEnteredCommissionBalance(accountIds);
+    }
+
+    @Override
+    public List<CciCommissionEnteredSumDTO> listEnteredCommissionCci(List<Long> accountIds) {
+        if (accountIds == null || accountIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return cciCommissionRecordDAO.listEnteredCommissionCci(accountIds);
     }
 }

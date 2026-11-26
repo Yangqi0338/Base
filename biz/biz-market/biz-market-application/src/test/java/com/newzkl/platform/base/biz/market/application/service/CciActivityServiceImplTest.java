@@ -2,21 +2,28 @@ package com.newzkl.platform.base.biz.market.application.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.application.service.impl.CciActivityServiceImpl;
+import com.newzkl.platform.base.biz.market.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.StoreGoodsApi;
 import com.newzkl.platform.base.biz.market.domain.cci.service.CciActivityDomain;
 import com.newzkl.platform.base.biz.market.model.dto.cci.CciActivityAggregateDTO;
 import com.newzkl.platform.base.biz.market.model.dto.cci.CciActivityDTO;
+import com.newzkl.platform.base.biz.market.model.dto.cci.CciActivityGoodsDTO;
 import com.newzkl.platform.base.biz.market.model.dto.cci.CciChannelGoodsDTO;
 import com.newzkl.platform.base.biz.market.model.query.cci.CciActivityQuery;
 import com.newzkl.platform.base.biz.market.model.query.cci.CciChannelGoodsQuery;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
+import com.newzkl.platform.base.common.ddd.facade.StoreGoodsDetailRpcVO;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -26,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -42,6 +50,9 @@ class CciActivityServiceImplTest {
 
     @Mock
     private StoreGoodsApi storeGoodsApi;
+
+    @Mock
+    private GoodsApi goodsApi;
 
     @InjectMocks
     private CciActivityServiceImpl service;
@@ -66,7 +77,7 @@ class CciActivityServiceImplTest {
     }
 
     @Test
-    @DisplayName("详情聚合补有效商品集, 不存在抛业务异常")
+    @DisplayName("详情聚合补有效商品集并富化铺货侧实时信息, 不存在抛业务异常")
     void detail_fillsGoodsAndThrowsWhenAbsent() {
         CciActivityAggregateDTO aggregate = new CciActivityAggregateDTO();
         aggregate.setActivity(new CciActivityDTO());
@@ -77,6 +88,74 @@ class CciActivityServiceImplTest {
 
         when(cciActivityDomain.detailAggregate(2L)).thenReturn(null);
         assertThrows(PlatformException.class, () -> service.detail(2L));
+    }
+
+    @Test
+    @DisplayName("详情商品行按渠道富化铺货侧实时信息, 缺铺货行剔除")
+    void detail_enrichesGoodsFromStoreGoodsAndDropsLostRows() {
+        CciActivityAggregateDTO aggregate = new CciActivityAggregateDTO();
+        aggregate.setActivity(new CciActivityDTO());
+        when(cciActivityDomain.detailAggregate(1L)).thenReturn(aggregate);
+        CciActivityGoodsDTO kept = goodsRow(11L, 10L);
+        CciActivityGoodsDTO lost = goodsRow(12L, 20L);
+        when(cciActivityDomain.listGoods(1L)).thenReturn(new ArrayList<>(List.of(kept, lost)));
+        Page<StoreGoodsDetailRpcVO> page = new Page<>(1, 10, 1);
+        page.setRecords(List.of(spuVo(10L)));
+        when(storeGoodsApi.pageChannelSpuDetail(any())).thenReturn(page);
+        when(goodsApi.spuListByIds(any())).thenReturn(List.of(goodsCenterSpu(10L)));
+        when(goodsApi.skuListBySpuIds(any())).thenReturn(List.of());
+
+        List<CciActivityGoodsDTO> goods = service.detail(1L).getGoods();
+
+        assertEquals(1, goods.size());
+        CciActivityGoodsDTO row = goods.get(0);
+        assertEquals(11L, row.getId());
+        assertEquals("特仑苏", row.getGoodsName());
+        assertEquals(Money.of(12300L), row.getSellPrice());
+        assertEquals(7, row.getSellNum());
+        assertEquals("P123456789123", row.getSpuCode());
+        assertEquals("手机", row.getCategoryName());
+        assertEquals(Money.of(100L), row.getSellPriceBegan());
+        assertEquals(Money.of(266601L), row.getSellPriceEnd());
+        assertEquals(Money.of(499901L), row.getMarketPriceEnd());
+        ArgumentCaptor<CciChannelGoodsQuery> captor = ArgumentCaptor.forClass(CciChannelGoodsQuery.class);
+        verify(storeGoodsApi).pageChannelSpuDetail(captor.capture());
+        assertEquals(5L, captor.getValue().getChannelId());
+        assertEquals(List.of(10L, 20L), captor.getValue().getSpuIdList());
+        assertTrue(captor.getValue().isNonPaged());
+    }
+
+    private CciActivityGoodsDTO goodsRow(Long id, Long spuId) {
+        CciActivityGoodsDTO dto = new CciActivityGoodsDTO();
+        dto.setId(id);
+        dto.setActivityId(1L);
+        dto.setChannelId(5L);
+        dto.setSpuId(spuId);
+        return dto;
+    }
+
+    private StoreGoodsDetailRpcVO spuVo(Long spuId) {
+        StoreGoodsDetailRpcVO vo = new StoreGoodsDetailRpcVO();
+        vo.setSpuId(spuId);
+        vo.setSpuName("特仑苏");
+        vo.setSellPrice(Money.of(12300L));
+        vo.setSellNum(7);
+        return vo;
+    }
+
+    private ApiSpuVO goodsCenterSpu(Long spuId) {
+        ApiSpuVO spu = new ApiSpuVO();
+        spu.setId(spuId);
+        spu.setCode("P123456789123");
+        spu.setCategoryName("手机");
+        spu.setSalePriceBegan(Money.of(100L));
+        spu.setSalePriceEnd(Money.of(266601L));
+        spu.setSupplierPriceBegan(Money.of(1000L));
+        spu.setSupplierPriceEnd(Money.of(300001L));
+        spu.setMarketPriceBegan(Money.of(2000L));
+        spu.setMarketPriceEnd(Money.of(499901L));
+        spu.setUnitPrice(Money.of(3000L));
+        return spu;
     }
 
     @Test

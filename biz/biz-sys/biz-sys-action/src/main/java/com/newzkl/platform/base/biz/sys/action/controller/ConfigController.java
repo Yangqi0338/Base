@@ -6,7 +6,7 @@ import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.sys.domain.service.DictDomain;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.sys.DictEnum;
-import com.newzkl.platform.base.common.ddd.facade.CciAwardLevelVO;
+import com.newzkl.platform.base.common.ddd.facade.CciActivityConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.CustomerServiceConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
@@ -189,31 +189,31 @@ public class ConfigController {
     }
 
     /**
-     * CCI分销奖项等级配置查询
+     * CCI分销活动配置查询
      *
-     * @return 奖项等级配置 (等级名称/奖项名称默认值), 字典未配置时返回空配置
+     * @return 活动配置 (等级名称/奖项名称默认值 + 提现/团队展示开关), 字典未配置时返回空配置
      */
-    @PostMapping("/cciAwardLevelGet")
-    public PlatformResult<CciAwardLevelVO> cciAwardLevelGet() {
-        DictRes dictRes = dictDomain.dictVOByCode(DictEnum.Key.CCI_AWARD_LEVEL.getCode());
+    @PostMapping("/cciActivityConfigGet")
+    public PlatformResult<CciActivityConfigVO> cciActivityConfigGet() {
+        DictRes dictRes = dictDomain.dictVOByCode(DictEnum.Key.CCI_ACTIVITY_CONFIG.getCode());
         if (dictRes == null || StrUtil.isEmpty(dictRes.getValue())) {
-            return PlatformResult.success(new CciAwardLevelVO());
+            return PlatformResult.success(new CciActivityConfigVO());
         }
-        return PlatformResult.success(JSONUtil.toBean(dictRes.getValue(), CciAwardLevelVO.class));
+        return PlatformResult.success(JSONUtil.toBean(dictRes.getValue(), CciActivityConfigVO.class));
     }
 
     /**
-     * CCI分销奖项等级配置修改
+     * CCI分销活动配置修改
      *
-     * @param cciAwardLevelVO 奖项等级配置
+     * @param cciActivityConfigVO 活动配置
      * @return 空结果
      */
-    @PostMapping("/cciAwardLevelSet")
-    @FuncPermission("CCI分销奖项等级配置修改")
-    public PlatformResult<Void> cciAwardLevelSet(@RequestBody CciAwardLevelVO cciAwardLevelVO) {
+    @PostMapping("/cciActivityConfigSet")
+    @FuncPermission("CCI分销活动配置修改")
+    public PlatformResult<Void> cciActivityConfigSet(@RequestBody CciActivityConfigVO cciActivityConfigVO) {
         DictReq dictReq = new DictReq();
-        dictReq.setCode(DictEnum.Key.CCI_AWARD_LEVEL.getCode());
-        dictReq.setValue(JSONUtil.toJsonStr(cciAwardLevelVO));
+        dictReq.setCode(DictEnum.Key.CCI_ACTIVITY_CONFIG.getCode());
+        dictReq.setValue(JSONUtil.toJsonStr(cciActivityConfigVO));
         dictDomain.dictSave(dictReq);
         return PlatformResult.success();
     }

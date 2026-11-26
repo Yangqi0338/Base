@@ -432,6 +432,16 @@ public class AccountPurseRepositoryImpl extends RepositorySupport implements Acc
         return accountPurseDAO.sumAmountByPurseType(purseType.getCode());
     }
 
+    @Override
+    public Page<AccountPurseVO> queryPlatformPurseUserPage(PlatformPurseUserQuery query) {
+        LambdaQueryWrapper<AccountPurseDO> wrapper = new LambdaQueryWrapper<AccountPurseDO>()
+                .eq(AccountPurseDO::getPurseType, query.getPurseType())
+                .orderByDesc(AccountPurseDO::getCreateTime)
+                .orderByDesc(AccountPurseDO::getId);
+        Page<AccountPurseDO> page = accountPurseDAO.selectPage(RepositorySupport.page(query), wrapper);
+        return TransferUtils.transferPage(page, AccountPurseVO.class);
+    }
+
     @Transactional(rollbackFor = Exception.class)
     public int cleanExpiredTermAmount() {
         LocalDateTime now = LocalDateTime.now();

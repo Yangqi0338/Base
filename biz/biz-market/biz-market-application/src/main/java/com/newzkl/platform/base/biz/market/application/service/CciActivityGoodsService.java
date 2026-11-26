@@ -1,10 +1,12 @@
 package com.newzkl.platform.base.biz.market.application.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.market.model.dto.cci.CciAwardAmountDTO;
 import com.newzkl.platform.base.biz.market.model.query.cci.CciActivityGoodsSelectQuery;
 import com.newzkl.platform.base.biz.market.model.req.cci.CciActivityGoodsListReq;
 import com.newzkl.platform.base.biz.market.model.res.cci.CciActivityGoodsSelectRes;
 import com.newzkl.platform.base.biz.market.model.res.cci.CciActivityGoodsShowRes;
+import com.newzkl.platform.base.common.core.model.money.Money;
 
 import java.util.List;
 
@@ -36,4 +38,16 @@ public interface CciActivityGoodsService {
      * @return 展示行列表, 无有效数据返回空列表
      */
     List<CciActivityGoodsShowRes> listByIds(CciActivityGoodsListReq req);
+
+    /**
+     * 按第一代 (下单人自返) 奖励配置算商品展示奖励金额
+     *
+     * <p>商品详情等单商品展示场景复用, 计算口径与 {@link #listByIds} 完全一致;
+     * 活动不可用/商品归属等前置校验由调用方负责</p>
+     *
+     * @param activityId 活动ID
+     * @param sellPrice 商品销售价 (展示基数)
+     * @return 奖励金额, 无第一代奖励配置返回 null
+     */
+    CciAwardAmountDTO selfAwardAmounts(Long activityId, Money sellPrice);
 }

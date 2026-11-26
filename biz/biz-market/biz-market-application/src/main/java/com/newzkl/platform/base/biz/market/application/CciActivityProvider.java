@@ -1,11 +1,15 @@
 package com.newzkl.platform.base.biz.market.application;
 
+import com.newzkl.platform.base.biz.market.application.service.CciActivityGoodsService;
 import com.newzkl.platform.base.biz.market.domain.cci.service.CciActivityDomain;
 import com.newzkl.platform.base.biz.market.facade.CciActivityFacade;
 import com.newzkl.platform.base.biz.market.facade.model.CciActivitySnapshotRpcVO;
 import com.newzkl.platform.base.biz.market.facade.model.CciOrderCheckRpcQuery;
+import com.newzkl.platform.base.biz.market.facade.model.CciSelfAwardRpcQuery;
+import com.newzkl.platform.base.biz.market.facade.model.CciSelfAwardRpcVO;
 import com.newzkl.platform.base.biz.market.model.dto.cci.CciActivityAggregateDTO;
 import com.newzkl.platform.base.biz.market.model.dto.cci.CciActivityDTO;
+import com.newzkl.platform.base.biz.market.model.dto.cci.CciAwardAmountDTO;
 import com.newzkl.platform.base.biz.market.model.dto.cci.CciRefundFlags;
 import com.newzkl.platform.base.common.ddd.model.enums.market.CciActivityEnum;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +30,7 @@ import java.util.Set;
 public class CciActivityProvider implements CciActivityFacade {
 
     private final CciActivityDomain cciActivityDomain;
+    private final CciActivityGoodsService cciActivityGoodsService;
 
     @Override
     public CciActivitySnapshotRpcVO checkAndSnapshot(CciOrderCheckRpcQuery query) {
@@ -43,6 +48,29 @@ public class CciActivityProvider implements CciActivityFacade {
         vo.setSettleNode(activity.getSettleNode());
         vo.setRefundLimitList(fillRefundLimit(activity.getRefundFlags()));
         vo.setValidSpuIds(intersectValidSpuIds(query.getSpuIds(), cciActivityDomain.validSpuIds(activity.getId())));
+        return vo;
+    }
+
+    @Override
+    public CciSelfAwardRpcVO selfAward(CciSelfAwardRpcQuery query) {
+        CciSelfAwardRpcVO vo = new CciSelfAwardRpcVO();
+        vo.setUsable(false);
+        // 活动不可用不展示奖励 (对齐活动专区商品卡整组剔除语义)
+        if (!cciActivityDomain.checkActivityUsable(query.getActivityId())) {
+            return vo;
+        }
+        // 商品不在活动有效商品集内不展示奖励
+        if (!cciActivityDomain.validSpuIds(query.getActivityId()).contains(query.getSpuId())) {
+            return vo;
+        }
+        // 计算口径与活动专区商品卡单一权威一致, 无第一代配置留空
+        CciAwardAmountDTO amounts = cciActivityGoodsService.selfAwardAmounts(query.getActivityId(), query.getSellPrice());
+        if (amounts == null) {
+            return vo;
+        }
+        vo.setUsable(true);
+        vo.setCciAmount(amounts.getCciAmount());
+        vo.setCommissionAmount(amounts.getCommissionAmount());
         return vo;
     }
 

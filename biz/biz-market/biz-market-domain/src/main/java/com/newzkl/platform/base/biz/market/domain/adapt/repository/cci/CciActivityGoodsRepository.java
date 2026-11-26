@@ -42,15 +42,6 @@ public interface CciActivityGoodsRepository {
     int batchCreate(List<CciActivityGoodsDTO> list);
 
     /**
-     * 更新活动商品状态
-     *
-     * @param ids 活动商品行 ID 集
-     * @param state 目标状态
-     * @return 更新行数
-     */
-    int updateState(List<Long> ids, CommonEnum.YesOrNo state);
-
-    /**
      * 删除活动全部商品行
      *
      * <p>活动编辑整体替换用, 逻辑删</p>
@@ -71,9 +62,20 @@ public interface CciActivityGoodsRepository {
     long countValidByActivityId(Long activityId);
 
     /**
+     * 查 SPU 集在其他活动下的有效商品行
+     *
+     * <p>活动保存商品唯一性校验用; 有效口径 = state 有效, valid_flag 失效行仍占用活动名额一并返回</p>
+     *
+     * @param spuIds            SPU ID 集
+     * @param excludeActivityId 排除的活动ID (编辑当前活动时传自身), 可空
+     * @return 冲突商品行列表, 无则空列表
+     */
+    List<CciActivityGoodsDTO> listValidBySpuIdsExcludeActivity(List<Long> spuIds, Long excludeActivityId);
+
+    /**
      * 查 SPU 集关联的活动 ID 集
      *
-     * <p>商品上下架联动失效标记后清活动缓存用</p>
+     * <p>商品上下架联动失效标记的影响面记录用</p>
      *
      * @param spuIds SPU ID 集
      * @return 去重活动 ID 集, 无则空列表

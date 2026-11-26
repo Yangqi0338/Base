@@ -7,8 +7,6 @@ import com.newzkl.platform.base.biz.market.model.dto.cci.CciActivityDTO;
 import com.newzkl.platform.base.biz.market.model.dto.cci.CciChannelGoodsDTO;
 import com.newzkl.platform.base.biz.market.model.query.cci.CciActivityQuery;
 import com.newzkl.platform.base.biz.market.model.query.cci.CciChannelGoodsQuery;
-import com.newzkl.platform.base.biz.market.model.req.cci.CciActivityGoodsRemoveReq;
-import com.newzkl.platform.base.biz.market.model.req.cci.CciActivityGoodsReq;
 import com.newzkl.platform.base.biz.market.model.req.cci.CciActivitySaveReq;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
@@ -29,7 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
  * CCI 分销活动控制器 (管理端)
  *
  * <p>运营侧创建/编辑/状态流转活动, 选品自渠道商已选 SPU; 等级/奖项名称默认值
- * 读 /admin/config/cciAwardLevelGet (plans/01), 活动保存页面值落活动级覆盖</p>
+ * 读 /admin/config/cciActivityConfigGet (plans/01), 活动保存页面值落活动级覆盖</p>
  *
  * @author noah
  */
@@ -140,30 +138,5 @@ public class CciActivityController {
     @FuncPermission(value = "CCI分销选品分页", client = {AccountEnum.Client.ADMIN, AccountEnum.Client.MMT_CHANNEL})
     public PlatformResult<Page<CciChannelGoodsDTO>> goodsSelectPage(@Valid @RequestBody CciChannelGoodsQuery query) {
         return PlatformResult.success(cciActivityService.channelGoods(query));
-    }
-
-    /**
-     * 追加活动商品
-     *
-     * @param req 追加入参
-     * @return 插入行数
-     */
-    @PostMapping("/goods/add")
-    @FuncPermission(value = "CCI分销追加活动商品", client = AccountEnum.Client.ADMIN)
-    public PlatformResult<Integer> goodsAdd(@Valid @RequestBody CciActivityGoodsReq req) {
-        return PlatformResult.success(cciActivityService.addGoods(req));
-    }
-
-    /**
-     * 移除活动商品
-     *
-     * @param req 移除入参
-     * @return 操作结果
-     */
-    @PostMapping("/goods/remove")
-    @FuncPermission(value = "CCI分销移除活动商品", client = AccountEnum.Client.ADMIN)
-    public PlatformResult<Object> goodsRemove(@Valid @RequestBody CciActivityGoodsRemoveReq req) {
-        cciActivityService.removeGoods(req);
-        return PlatformResult.success();
     }
 }

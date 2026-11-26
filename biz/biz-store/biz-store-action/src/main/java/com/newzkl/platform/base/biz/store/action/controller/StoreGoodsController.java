@@ -146,13 +146,23 @@ public class StoreGoodsController {
 
     /**
      * 商品详情
+     *
+     * <p>带 activityId 时回填活动奖励金额 (CCI/金豆余额), 与活动专区商品卡同口径;
+     * 出参含商品存证链信息, 由知链存证切面注入</p>
+     *
+     * @param goodsId 商品ID
+     * @param storeId 门店ID, 可空 (MMT 渠道端外的客户端缺省取当前账号)
+     * @param activityId CCI 分销活动ID, 可空 (不填则不处理奖励金额字段)
      */
     @GetMapping("/getDistributionGoodsDetail")
-    public PlatformResult<DistributionGoodsDetailRes> getDistributionGoodsDetail(@RequestParam("goodsId") Long goodsId, @RequestParam(value = "storeId", required = false) Long storeId){
+    @ChainEvidenceView
+    public PlatformResult<DistributionGoodsDetailRes> getDistributionGoodsDetail(@RequestParam("goodsId") Long goodsId,
+            @RequestParam(value = "storeId", required = false) Long storeId,
+            @RequestParam(value = "activityId", required = false) Long activityId){
         if (AccountEnum.Client.MMT_CHANNEL != SecurityUtils.getClient()) {
             storeId = Opt.ofNullable(storeId).orElse(SecurityUtils.getAccountId());
         }
-        return PlatformResult.success(storeGoodsService.getDistributionGoodsDetail(storeId, goodsId));
+        return PlatformResult.success(storeGoodsService.getDistributionGoodsDetail(storeId, goodsId, activityId));
     }
 
     /**

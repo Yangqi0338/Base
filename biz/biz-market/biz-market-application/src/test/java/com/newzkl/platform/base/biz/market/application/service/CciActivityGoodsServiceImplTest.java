@@ -8,7 +8,6 @@ import com.newzkl.platform.base.biz.market.model.dto.cci.CciActivityAggregateDTO
 import com.newzkl.platform.base.biz.market.model.dto.cci.CciActivityAwardDTO;
 import com.newzkl.platform.base.biz.market.model.dto.cci.CciActivityDTO;
 import com.newzkl.platform.base.biz.market.model.dto.cci.CciActivityGoodsDTO;
-import com.newzkl.platform.base.biz.market.model.dto.cci.CciGoodsSnapshot;
 import com.newzkl.platform.base.biz.market.model.query.cci.CciActivityGoodsSelectQuery;
 import com.newzkl.platform.base.biz.market.model.query.cci.CciChannelGoodsQuery;
 import com.newzkl.platform.base.biz.market.model.req.cci.CciActivityGoodsListReq;
@@ -66,11 +65,6 @@ class CciActivityGoodsServiceImplTest {
         dto.setSkuId(100L);
         dto.setState(CommonEnum.YesOrNo.YES);
         dto.setCommissionCci(Money.of(500L));
-        CciGoodsSnapshot snapshot = new CciGoodsSnapshot();
-        snapshot.setGoodsName("苹果");
-        snapshot.setMainImg("http://img/apple.png");
-        snapshot.setSalePrice(Money.of(2990L));
-        dto.setGoodsSnapshot(snapshot);
         return dto;
     }
 

@@ -111,6 +111,15 @@ public class AccountPurseVO {
     private Money withdrawPassedAmount;
 
     /**
+     * 已使用金额 (累计支出合计)
+     *
+     * <p>口径为累计入账总额减当前余额 ({@code totalAmount - amount}), 统计方向为支出:
+     * 转赠转出与组合支付扣款计入, 返还入账自动冲抵; 支付冻结中的金额在冻结期间暂计入, 解冻/扣款后归位;
+     * 仅 CCI 科目返回, 其余科目为 null。</p>
+     */
+    private Money usedAmount;
+
+    /**
      * 开户时间
      */
     private LocalDateTime createTime;

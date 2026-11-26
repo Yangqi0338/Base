@@ -64,17 +64,6 @@ public class CciActivityGoodsRepositoryImpl extends RepositorySupport implements
     }
 
     @Override
-    public int updateState(List<Long> ids, CommonEnum.YesOrNo state) {
-        if (ids == null || ids.isEmpty()) {
-            return 0;
-        }
-        LambdaUpdateWrapper<CciActivityGoodsDO> wrapper = new LambdaUpdateWrapper<CciActivityGoodsDO>()
-                .in(CciActivityGoodsDO::getId, ids)
-                .set(CciActivityGoodsDO::getState, state);
-        return cciActivityGoodsDAO.update(null, wrapper);
-    }
-
-    @Override
     public int deleteByActivityId(Long activityId) {
         LambdaQueryWrapper<CciActivityGoodsDO> wrapper = new LambdaQueryWrapper<CciActivityGoodsDO>()
                 .eq(CciActivityGoodsDO::getActivityId, activityId);
@@ -88,6 +77,21 @@ public class CciActivityGoodsRepositoryImpl extends RepositorySupport implements
                 .eq(CciActivityGoodsDO::getState, CommonEnum.YesOrNo.YES)
                 .eq(CciActivityGoodsDO::getValidFlag, CciActivityEnum.GoodsFlag.NORMAL);
         return cciActivityGoodsDAO.selectCount(wrapper);
+    }
+
+    @Override
+    public List<CciActivityGoodsDTO> listValidBySpuIdsExcludeActivity(List<Long> spuIds, Long excludeActivityId) {
+        if (spuIds == null || spuIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+        LambdaQueryWrapper<CciActivityGoodsDO> wrapper = new LambdaQueryWrapper<CciActivityGoodsDO>()
+                .in(CciActivityGoodsDO::getSpuId, spuIds)
+                .eq(CciActivityGoodsDO::getState, CommonEnum.YesOrNo.YES);
+        if (excludeActivityId != null) {
+            wrapper.ne(CciActivityGoodsDO::getActivityId, excludeActivityId);
+        }
+        List<CciActivityGoodsDO> entityList = cciActivityGoodsDAO.selectList(wrapper);
+        return TransferUtils.transfers(entityList, CciActivityGoodsDTO.class);
     }
 
     @Override

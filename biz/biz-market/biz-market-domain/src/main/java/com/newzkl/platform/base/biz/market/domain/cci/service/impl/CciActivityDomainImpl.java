@@ -11,16 +11,13 @@ import com.newzkl.platform.base.biz.market.model.dto.cci.CciActivityAggregateDTO
 import com.newzkl.platform.base.biz.market.model.dto.cci.CciActivityAwardDTO;
 import com.newzkl.platform.base.biz.market.model.dto.cci.CciActivityDTO;
 import com.newzkl.platform.base.biz.market.model.dto.cci.CciActivityGoodsDTO;
-import com.newzkl.platform.base.biz.market.model.dto.cci.CciGoodsSnapshot;
 import com.newzkl.platform.base.biz.market.model.query.cci.CciActivityQuery;
 import com.newzkl.platform.base.biz.market.model.req.cci.CciActivitySaveReq;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
-import com.newzkl.platform.base.common.core.redis.RedisEnum;
-import com.newzkl.platform.base.common.core.redis.utils.RedisUtil;
 import com.newzkl.platform.base.common.ddd.facade.ApiSpuVO;
-import com.newzkl.platform.base.common.ddd.facade.CciAwardLevelVO;
+import com.newzkl.platform.base.common.ddd.facade.CciActivityConfigVO;
 import com.newzkl.platform.base.common.ddd.model.enums.sys.DictEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.market.CciActivityEnum;
@@ -33,15 +30,13 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
  * CCI 分销活动领域服务实现
  *
- * <p>缓存口径: 聚合 JSON 存 {@link RedisEnum.Key#ACTIVITY_CCI_DETAIL}, 读 miss 回填 TTL 1800s,
- * 任何写动作 (保存/状态流转/选品变更) 后写后删; 活动不可用不缓存空值, 防误伤重建后的活动</p>
+ * <p>活动详情/可用性判定直读 DB 不走缓存, 商品信息查询时实时关联铺货侧</p>
  *
  * @author noah
  */
@@ -49,11 +44,6 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class CciActivityDomainImpl implements CciActivityDomain {
-    /**
-     * 活动详情缓存 TTL (秒)
-     */
-    private static final long DETAIL_CACHE_TTL_SECONDS = 1800L;
-
     private final CciActivityRepository cciActivityRepository;
     private final CciActivityGoodsRepository cciActivityGoodsRepository;
     private final GoodsApi goodsApi;
@@ -68,8 +58,6 @@ public class CciActivityDomainImpl implements CciActivityDomain {
         Long activityId = cciActivityRepository.create(activity);
 
         saveGoods(activityId, req.getGoods());
-        // 新活动无缓存, 统一写后删无害
-        evictCache(activityId);
         return activityId;
     }
 
@@ -87,7 +75,6 @@ public class CciActivityDomainImpl implements CciActivityDomain {
         cciActivityRepository.update(activity);
         cciActivityGoodsRepository.deleteByActivityId(req.getId());
         saveGoods(req.getId(), req.getGoods());
-        evictCache(req.getId());
     }
 
     @Override
@@ -98,7 +85,6 @@ public class CciActivityDomainImpl implements CciActivityDomain {
                         && exist.getState() != CciActivityEnum.State.RUNNING,
                 BaseErrorCode.CUSTOM, "仅未开始或进行中的活动可暂停");
         cciActivityRepository.updateState(id, CciActivityEnum.State.PAUSED);
-        evictCache(id);
     }
 
     @Override
@@ -108,7 +94,6 @@ public class CciActivityDomainImpl implements CciActivityDomain {
         ThrowsException.isTrue(exist.getState() != CciActivityEnum.State.PAUSED,
                 BaseErrorCode.CUSTOM, "仅已暂停的活动可恢复");
         cciActivityRepository.updateState(id, inferStateByTime(exist, LocalDateTime.now()));
-        evictCache(id);
     }
 
     @Override
@@ -119,7 +104,6 @@ public class CciActivityDomainImpl implements CciActivityDomain {
                         || exist.getState() == CciActivityEnum.State.INVALID,
                 BaseErrorCode.CUSTOM, "已结束或已作废的活动不可再作废");
         cciActivityRepository.updateState(id, CciActivityEnum.State.INVALID);
-        evictCache(id);
     }
 
     @Override
@@ -129,17 +113,7 @@ public class CciActivityDomainImpl implements CciActivityDomain {
 
     @Override
     public CciActivityAggregateDTO detailAggregate(Long id) {
-        String cacheKey = RedisEnum.Key.ACTIVITY_CCI_DETAIL.getCode(String.valueOf(id));
-        String cached = RedisUtil.get(cacheKey);
-        if (cached != null) {
-            return normalizeAwardUnits(JSONUtil.toBean(cached, CciActivityAggregateDTO.class));
-        }
-        CciActivityAggregateDTO aggregate = loadAggregate(id);
-        if (aggregate == null) {
-            return null;
-        }
-        RedisUtil.set(cacheKey, JSONUtil.toJsonStr(aggregate), DETAIL_CACHE_TTL_SECONDS, TimeUnit.SECONDS);
-        return aggregate;
+        return normalizeAwardUnits(loadAggregate(id));
     }
 
     @Override
@@ -180,24 +154,6 @@ public class CciActivityDomainImpl implements CciActivityDomain {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public int addGoods(Long activityId, List<CciActivitySaveReq.GoodsItem> goods) {
-        requireActivity(activityId);
-        int rows = saveGoods(activityId, goods);
-        evictCache(activityId);
-        return rows;
-    }
-
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public void removeGoods(Long activityId, List<Long> goodsRowIds) {
-        ThrowsException.isTrue(activityId == null, BaseErrorCode.PARAM, "移除活动商品缺少活动ID");
-        ThrowsException.isTrue(goodsRowIds == null || goodsRowIds.isEmpty(), BaseErrorCode.PARAM, "移除活动商品缺少行ID");
-        cciActivityGoodsRepository.updateState(goodsRowIds, CommonEnum.YesOrNo.NO);
-        evictCache(activityId);
-    }
-
-    @Override
-    @Transactional(rollbackFor = Exception.class)
     public void syncGoodsValidFlag(List<Long> spuIds, SpuEnum.State newState) {
         if (spuIds == null || spuIds.isEmpty() || newState == null) {
             return;
@@ -209,7 +165,6 @@ public class CciActivityDomainImpl implements CciActivityDomain {
         int rows = cciActivityGoodsRepository.updateValidFlagBySpuIds(spuIds, flag);
         log.info("[market][cci] 商品销售状态联动活动商品失效标记, spuIdCount={}, newState={}, flag={}, activityCount={}, rows={}",
                 spuIds.size(), newState, flag, activityIds.size(), rows);
-        activityIds.forEach(this::evictCache);
     }
 
     @Override
@@ -283,9 +238,9 @@ public class CciActivityDomainImpl implements CciActivityDomain {
         activity.setEndTime(req.getEndTime());
         activity.setSettleNode(req.getSettleNode());
         activity.setRefundFlags(req.getRefundFlags());
-        List<CciAwardLevelVO.LevelItem> levels = loadAwardLevels();
-        activity.setLevelNames(levels.stream().map(CciAwardLevelVO.LevelItem::getRoleName).collect(Collectors.toList()));
-        activity.setAwardNames(levels.stream().map(CciAwardLevelVO.LevelItem::getAwardName).collect(Collectors.toList()));
+        List<CciActivityConfigVO.LevelItem> levels = loadAwardLevels();
+        activity.setLevelNames(levels.stream().map(CciActivityConfigVO.LevelItem::getRoleName).collect(Collectors.toList()));
+        activity.setAwardNames(levels.stream().map(CciActivityConfigVO.LevelItem::getAwardName).collect(Collectors.toList()));
         activity.setAwards(buildAwards(req.getAwards(), levels));
         return activity;
     }
@@ -300,12 +255,12 @@ public class CciActivityDomainImpl implements CciActivityDomain {
      * @return 奖励配置列表, 随活动主档 JSON 列整体落库
      */
     private List<CciActivityAwardDTO> buildAwards(List<CciActivitySaveReq.AwardItem> awards,
-                                                  List<CciAwardLevelVO.LevelItem> levels) {
-        Map<Integer, CciAwardLevelVO.LevelItem> levelMap = levels.stream()
-                .collect(Collectors.toMap(CciAwardLevelVO.LevelItem::getGeneration, Function.identity()));
+                                                  List<CciActivityConfigVO.LevelItem> levels) {
+        Map<Integer, CciActivityConfigVO.LevelItem> levelMap = levels.stream()
+                .collect(Collectors.toMap(CciActivityConfigVO.LevelItem::getGeneration, Function.identity()));
         List<CciActivityAwardDTO> awardList = new ArrayList<>();
         for (CciActivitySaveReq.AwardItem item : awards) {
-            CciAwardLevelVO.LevelItem level = levelMap.get(item.getGeneration());
+            CciActivityConfigVO.LevelItem level = levelMap.get(item.getGeneration());
             CciActivityAwardDTO award = new CciActivityAwardDTO();
             award.setGeneration(item.getGeneration());
             award.setRoleName(level == null ? null : level.getRoleName());
@@ -325,17 +280,17 @@ public class CciActivityDomainImpl implements CciActivityDomain {
     /**
      * 读字典 CCI 分销奖项等级配置
      *
-     * <p>字典码 {@link DictEnum.Key#CCI_AWARD_LEVEL} (1015); 字典未配置/解析失败时代际 0-4
+     * <p>字典码 {@link DictEnum.Key#CCI_ACTIVITY_CONFIG} (1015); 字典未配置/解析失败时代际 0-4
      * 走内置默认值 (与 dict 预置 SQL 口径一致), 保证活动保存不因字典缺失失败</p>
      *
      * @return 5 项等级配置 (代际 0-4)
      */
-    private List<CciAwardLevelVO.LevelItem> loadAwardLevels() {
-        List<CciAwardLevelVO.LevelItem> levels = null;
+    private List<CciActivityConfigVO.LevelItem> loadAwardLevels() {
+        List<CciActivityConfigVO.LevelItem> levels = null;
         try {
-            String value = dictApi.get(DictEnum.Key.CCI_AWARD_LEVEL.getCode());
+            String value = dictApi.get(DictEnum.Key.CCI_ACTIVITY_CONFIG.getCode());
             if (value != null && !value.isEmpty()) {
-                levels = JSONUtil.toBean(value, CciAwardLevelVO.class).getLevels();
+                levels = JSONUtil.toBean(value, CciActivityConfigVO.class).getLevels();
             }
         } catch (Exception e) {
             log.warn("[market][cci] 字典 CCI 分销奖项等级配置解析失败, 使用内置默认值", e);
@@ -351,7 +306,7 @@ public class CciActivityDomainImpl implements CciActivityDomain {
      *
      * @return 与 dict 预置 SQL 一致的 5 项默认值
      */
-    private static List<CciAwardLevelVO.LevelItem> defaultAwardLevels() {
+    private static List<CciActivityConfigVO.LevelItem> defaultAwardLevels() {
         String[][] defaults = {
                 {"0", "报单者", "自返奖励"},
                 {"1", "一代", "直推奖"},
@@ -359,9 +314,9 @@ public class CciActivityDomainImpl implements CciActivityDomain {
                 {"3", "三代", "团队奖"},
                 {"4", "四代", "团队奖"},
         };
-        List<CciAwardLevelVO.LevelItem> items = new ArrayList<>();
+        List<CciActivityConfigVO.LevelItem> items = new ArrayList<>();
         for (String[] d : defaults) {
-            CciAwardLevelVO.LevelItem item = new CciAwardLevelVO.LevelItem();
+            CciActivityConfigVO.LevelItem item = new CciActivityConfigVO.LevelItem();
             item.setGeneration(Integer.valueOf(d[0]));
             item.setRoleName(d[1]);
             item.setAwardName(d[2]);
@@ -371,7 +326,7 @@ public class CciActivityDomainImpl implements CciActivityDomain {
     }
 
     /**
-     * 落选品商品行, 快照按当刻商品信息固化
+     * 落选品商品行, 不存商品快照 (展示/下单信息查询时实时关联铺货侧)
      *
      * @param activityId 活动ID
      * @param goods 选品商品项
@@ -381,7 +336,7 @@ public class CciActivityDomainImpl implements CciActivityDomain {
         if (goods == null || goods.isEmpty()) {
             return 0;
         }
-        // 批量取 SPU 当刻信息固化快照, 查不到的商品拒绝入活动 (脏引用)
+        // 批量取 SPU 做脏引用校验, 查不到的商品拒绝入活动
         List<Long> spuIds = goods.stream().map(CciActivitySaveReq.GoodsItem::getSpuId).distinct().toList();
         Map<Long, ApiSpuVO> spuMap = goodsApi.spuListByIds(spuIds).stream()
                 .collect(Collectors.toMap(ApiSpuVO::getId, Function.identity()));
@@ -394,11 +349,6 @@ public class CciActivityDomainImpl implements CciActivityDomain {
             goodsDTO.setChannelId(item.getChannelId());
             goodsDTO.setSpuId(item.getSpuId());
             goodsDTO.setSkuId(item.getSkuId());
-            CciGoodsSnapshot snapshot = new CciGoodsSnapshot();
-            snapshot.setGoodsName(spu.getName());
-            snapshot.setMainImg(spu.getImg());
-            snapshot.setSalePrice(spu.getUnitPrice());
-            goodsDTO.setGoodsSnapshot(snapshot);
             goodsDTO.setCommissionCci(item.getCommissionCci());
             goodsDTO.setCommissionUnit(item.getCommissionUnit() == null
                     ? CciActivityEnum.AwardUnit.FIXED : item.getCommissionUnit());
@@ -406,7 +356,59 @@ public class CciActivityDomainImpl implements CciActivityDomain {
             goodsDTO.setValidFlag(CciActivityEnum.GoodsFlag.NORMAL);
             goodsList.add(goodsDTO);
         }
+        validateGoodsNotInOtherActivity(activityId, spuIds, spuMap);
         return cciActivityGoodsRepository.batchCreate(goodsList);
+    }
+
+    /**
+     * 校验商品未被其他未结束活动占用
+     *
+     * <p>一个商品同一时间只能参与一个分销活动; 冲突口径 = 其他活动下 state 有效的商品行,
+     * 归属活动状态为未开始/进行中/已暂停即视为占用, 已结束/已作废活动释放商品可复用;
+     * 提示文案带商品编码与名称, 定位重复商品</p>
+     *
+     * @param activityId 当前活动ID (编辑时传自身排除)
+     * @param spuIds     本次保存的 SPU ID 集
+     * @param spuMap     SPU 信息映射 (文案取编码/名称)
+     */
+    private void validateGoodsNotInOtherActivity(Long activityId, List<Long> spuIds, Map<Long, ApiSpuVO> spuMap) {
+        List<CciActivityGoodsDTO> conflictRows = cciActivityGoodsRepository.listValidBySpuIdsExcludeActivity(spuIds, activityId);
+        if (conflictRows.isEmpty()) {
+            return;
+        }
+        List<Long> conflictActivityIds = conflictRows.stream()
+                .map(CciActivityGoodsDTO::getActivityId)
+                .distinct()
+                .toList();
+        Map<Long, CciActivityEnum.State> stateMap = cciActivityRepository.listByIds(conflictActivityIds).stream()
+                .collect(Collectors.toMap(CciActivityDTO::getId, CciActivityDTO::getState));
+        List<Long> occupiedSpuIds = conflictRows.stream()
+                .filter(row -> occupiedState(stateMap.get(row.getActivityId())))
+                .map(CciActivityGoodsDTO::getSpuId)
+                .distinct()
+                .toList();
+        if (occupiedSpuIds.isEmpty()) {
+            return;
+        }
+        String detail = occupiedSpuIds.stream()
+                .map(spuId -> {
+                    ApiSpuVO spu = spuMap.get(spuId);
+                    return "[" + spu.getCode() + "]" + spu.getName();
+                })
+                .collect(Collectors.joining("、"));
+        ThrowsException.isTrue(true, BaseErrorCode.CUSTOM, "商品已在其他分销活动中, 一个商品只能参与一个活动: " + detail);
+    }
+
+    /**
+     * 活动状态占用判断
+     *
+     * @param state 活动状态
+     * @return 未开始/进行中/已暂停返回 true (已结束/已作废释放商品)
+     */
+    private boolean occupiedState(CciActivityEnum.State state) {
+        return state == CciActivityEnum.State.NOT_START
+                || state == CciActivityEnum.State.RUNNING
+                || state == CciActivityEnum.State.PAUSED;
     }
 
     /**
@@ -486,15 +488,5 @@ public class CciActivityDomainImpl implements CciActivityDomain {
             });
         }
         return aggregate;
-    }
-
-    /**
-     * 写后删活动相关缓存
-     *
-     * @param activityId 活动ID
-     */
-    private void evictCache(Long activityId) {
-        RedisUtil.del(RedisEnum.Key.ACTIVITY_CCI_DETAIL.getCode(String.valueOf(activityId)),
-                RedisEnum.Key.ACTIVITY_CCI_GOODS.getCode(String.valueOf(activityId)));
     }
 }

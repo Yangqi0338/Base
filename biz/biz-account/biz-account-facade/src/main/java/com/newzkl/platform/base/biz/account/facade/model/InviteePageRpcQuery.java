@@ -6,9 +6,10 @@ import lombok.Data;
 import java.io.Serializable;
 
 /**
- * 分页查直邀账号入参
+ * 分页查被邀账号入参
  *
- * <p>按邀请人账号ID分页拉取其直接邀请的账号列表, 团队总人数取同条件 total, 供 C 端我的团队页使用</p>
+ * <p>按邀请人账号ID分页拉取其直接邀请的账号列表, 团队总人数取同条件 total, 供 C 端我的团队页使用;
+ * secondLevel 为 true 时改查间推 (邀请人的邀请人, 即 我→A→B 中的 B, 只算第 2 层)</p>
  *
  * @author noah
  */
@@ -34,7 +35,14 @@ public class InviteePageRpcQuery implements Serializable {
     private Integer pageSize;
 
     /**
-     * 构造分页查直邀账号入参
+     * 是否间推口径
+     *
+     * @ext true 时查 inviterAccountId 的下级 (直邀) 所邀请的账号, 即第 2 层; 空/false 为直推
+     */
+    private Boolean secondLevel;
+
+    /**
+     * 构造分页查被邀账号入参
      *
      * @param inviterAccountId 邀请人账号ID
      * @param pageNo           当前页 (1 起, 可空)
@@ -42,10 +50,24 @@ public class InviteePageRpcQuery implements Serializable {
      * @return 查询入参
      */
     public static InviteePageRpcQuery of(Long inviterAccountId, Integer pageNo, Integer pageSize) {
+        return of(inviterAccountId, pageNo, pageSize, Boolean.FALSE);
+    }
+
+    /**
+     * 构造分页查被邀账号入参 (可指定直推/间推口径)
+     *
+     * @param inviterAccountId 邀请人账号ID
+     * @param pageNo           当前页 (1 起, 可空)
+     * @param pageSize         每页数量 (可空)
+     * @param secondLevel      是否间推口径 (可空, 空按直推)
+     * @return 查询入参
+     */
+    public static InviteePageRpcQuery of(Long inviterAccountId, Integer pageNo, Integer pageSize, Boolean secondLevel) {
         InviteePageRpcQuery query = new InviteePageRpcQuery();
         query.setInviterAccountId(inviterAccountId);
         query.setPageNo(pageNo);
         query.setPageSize(pageSize);
+        query.setSecondLevel(secondLevel);
         return query;
     }
 }

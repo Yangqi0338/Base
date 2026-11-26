@@ -7,7 +7,6 @@ import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
 import com.newzkl.platform.base.biz.market.infrastructure.dao.cci.CciActivityGoodsDAO;
 import com.newzkl.platform.base.biz.market.infrastructure.entity.cci.CciActivityGoodsDO;
-import com.newzkl.platform.base.biz.market.model.dto.cci.CciGoodsSnapshot;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.mybatis.handler.MoneyTypeHandler;
 import com.newzkl.platform.base.common.ddd.model.dto.ExecutorDTO;
@@ -51,7 +50,6 @@ class CciActivityGoodsRepositoryImplTest {
     @BeforeAll
     static void initTableInfo() {
         MybatisConfiguration configuration = new MybatisConfiguration();
-        configuration.getTypeHandlerRegistry().register(CciGoodsSnapshot.class, JacksonTypeHandler.class);
         configuration.getTypeHandlerRegistry().register(Money.class, MoneyTypeHandler.class);
         configuration.getTypeHandlerRegistry().register(ExecutorDTO.class, JacksonTypeHandler.class);
         MapperBuilderAssistant assistant = new MapperBuilderAssistant(configuration, "");

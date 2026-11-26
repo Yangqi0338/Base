@@ -9,6 +9,7 @@ import com.newzkl.platform.base.biz.market.model.dto.cci.CciActivityAggregateDTO
 import com.newzkl.platform.base.biz.market.model.dto.cci.CciActivityAwardDTO;
 import com.newzkl.platform.base.biz.market.model.dto.cci.CciActivityDTO;
 import com.newzkl.platform.base.biz.market.model.dto.cci.CciActivityGoodsDTO;
+import com.newzkl.platform.base.biz.market.model.dto.cci.CciAwardAmountDTO;
 import com.newzkl.platform.base.biz.market.model.query.cci.CciActivityGoodsSelectQuery;
 import com.newzkl.platform.base.biz.market.model.query.cci.CciActivityQuery;
 import com.newzkl.platform.base.biz.market.model.query.cci.CciChannelGoodsQuery;
@@ -35,7 +36,7 @@ import java.util.stream.Collectors;
 /**
  * C 端 CCI 分销活动商品服务实现 (编排层)
  *
- * <p>活动可用性走缓存判定 (ACTIVITY_CCI_DETAIL), 商品明细直读 DB 不整页缓存;
+ * <p>活动可用性判定直读 DB, 商品明细不整页缓存;
  * 选品弹窗与活动专区商品信息取铺货侧 (queryDistributions 同源), 不带活动快照</p>
  *
  * @author noah
@@ -168,6 +169,12 @@ public class CciActivityGoodsServiceImpl implements CciActivityGoodsService {
         return goodsIds.stream().map(showMap::get).filter(Objects::nonNull).toList();
     }
 
+    @Override
+    public CciAwardAmountDTO selfAwardAmounts(Long activityId, Money sellPrice) {
+        CciActivityAwardDTO award = selfAward(activityId);
+        return award == null ? null : calcSelfAward(award, sellPrice);
+    }
+
     /**
      * 单渠道行富化落展示集
      *
@@ -278,23 +285,42 @@ public class CciActivityGoodsServiceImpl implements CciActivityGoodsService {
         if (award == null) {
             return;
         }
+        CciAwardAmountDTO amounts = calcSelfAward(award, sellPrice);
+        res.setCciAmount(amounts.getCciAmount());
+        res.setCommissionAmount(amounts.getCommissionAmount());
+    }
+
+    /**
+     * 按第一代奖励配置算展示奖励金额 (按单位折算)
+     *
+     * <p>佣金: PERCENT = 销售价 × 比例 / 100, FIXED = 配置金额直接展示; CCI: FIXED = 固定个数,
+     * PERCENT = 销售价 × 比例 / 100 作为个数; 折算口径与 {@code CciCommissionDomainImpl} 发放一致
+     * (发放基数是订单实付, 展示基数是销售价, 均为"单价 × 单位口径")</p>
+     *
+     * @param award 第一代奖励配置, 非空
+     * @param sellPrice 商品销售价
+     * @return 奖励金额
+     */
+    private CciAwardAmountDTO calcSelfAward(CciActivityAwardDTO award, Money sellPrice) {
+        CciAwardAmountDTO amounts = new CciAwardAmountDTO();
         // 佣金角标
         CciActivityEnum.AwardUnit commissionUnit = award.getCommissionUnit() == null
                 ? CciActivityEnum.AwardUnit.PERCENT : award.getCommissionUnit();
         if (commissionUnit == CciActivityEnum.AwardUnit.FIXED) {
-            res.setCommissionAmount(award.getCommissionRate() == null ? Money.ZERO : Money.of(award.getCommissionRate()));
+            amounts.setCommissionAmount(award.getCommissionRate() == null ? Money.ZERO : Money.of(award.getCommissionRate()));
         } else {
-            res.setCommissionAmount(award.getCommissionRate() == null || Money.isNull(sellPrice)
+            amounts.setCommissionAmount(award.getCommissionRate() == null || Money.isNull(sellPrice)
                     ? Money.ZERO : sellPrice.percent(award.getCommissionRate().doubleValue()));
         }
         // CCI 角标
         CciActivityEnum.AwardUnit cciUnit = award.getCciUnit() == null
                 ? CciActivityEnum.AwardUnit.FIXED : award.getCciUnit();
         if (cciUnit == CciActivityEnum.AwardUnit.PERCENT) {
-            res.setCciAmount(award.getCciRate() == null || Money.isNull(sellPrice)
+            amounts.setCciAmount(award.getCciRate() == null || Money.isNull(sellPrice)
                     ? Money.ZERO : sellPrice.percent(award.getCciRate().doubleValue()));
         } else {
-            res.setCciAmount(Money.isNull(award.getCciAmount()) ? Money.ZERO : award.getCciAmount());
+            amounts.setCciAmount(Money.isNull(award.getCciAmount()) ? Money.ZERO : award.getCciAmount());
         }
+        return amounts;
     }
 }

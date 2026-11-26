@@ -8,6 +8,7 @@ import com.newzkl.platform.base.biz.finance.model.purse.res.TotalSupplierSettleD
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseAlterRecordVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.PlatformPurseSummaryVO;
+import com.newzkl.platform.base.biz.finance.model.purse.vo.PlatformPurseUserVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.WithdrawAmountVO;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
@@ -50,6 +51,18 @@ public interface AccountPurseDomain {
      * @return 汇总出参 (科目/账户总额/待入账金额)
      */
     PlatformPurseSummaryVO queryPlatformPurseSummary(PurseEnum.Type purseType);
+
+    /**
+     * 平台钱包用户列表 (分页)
+     *
+     * <p>平台端余额账户/CCI 账户 tab 的用户明细: 按科目分页查开户账户 (开户时间倒序), 每行回填
+     * 累计结算金额 (已入账分佣按账号分组合计, 无记录缺省 0) 与昵称/头像 (跨域批量取账号资料,
+     * 资料查询失败降级为不带昵称); 科目仅支持余额(15)/CCI(14), 其余拒绝</p>
+     *
+     * @param req 用户列表查询 (钱包科目 + 分页)
+     * @return 平台钱包用户分页
+     */
+    Page<PlatformPurseUserVO> queryPlatformPurseUserPage(PlatformPurseUserQuery req);
 
     /**
      * 查询客户采购金账户

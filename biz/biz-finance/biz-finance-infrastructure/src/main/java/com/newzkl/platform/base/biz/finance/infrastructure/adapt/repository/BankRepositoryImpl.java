@@ -13,6 +13,7 @@ import com.newzkl.platform.base.biz.finance.infrastructure.entity.BankDO;
 import com.newzkl.platform.base.biz.finance.model.purse.req.BankQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.BankBranchVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.BankVO;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
@@ -57,9 +58,18 @@ public class BankRepositoryImpl extends RepositorySupport implements BankReposit
      * @param query 查询条件
      * @return 银行分页
      */
+    /**
+     * 查询分页
+     *
+     * <p>仅返回启用状态银行, 停用银行不下发。</p>
+     *
+     * @param query 查询条件
+     * @return 银行分页
+     */
     @Override
     public Page<BankVO> queryPage(BankQuery query) {
-        LambdaQueryWrapper<BankDO> queryWrapper = bankDAO.getLw(query);
+        LambdaQueryWrapper<BankDO> queryWrapper = bankDAO.getLw(query)
+                .eq(BankDO::getStatus, CommonEnum.YesOrNo.YES);
         Page<BankDO> pageList = bankDAO.selectPage(RepositorySupport.page(query), queryWrapper);
         return TransferUtils.transferPage(pageList, BankVO.class);
     }
@@ -67,12 +77,15 @@ public class BankRepositoryImpl extends RepositorySupport implements BankReposit
     /**
      * 查询银行全量列表, 不分页
      *
+     * <p>仅返回启用状态银行, 停用银行不下发。</p>
+     *
      * @param query 查询条件
      * @return 银行列表
      */
     @Override
     public List<BankVO> queryList(BankQuery query) {
-        List<BankDO> bankList = bankDAO.selectList(bankDAO.getLw(query));
+        List<BankDO> bankList = bankDAO.selectList(bankDAO.getLw(query)
+                .eq(BankDO::getStatus, CommonEnum.YesOrNo.YES));
         return TransferUtils.transfers(bankList, BankVO.class);
     }
 

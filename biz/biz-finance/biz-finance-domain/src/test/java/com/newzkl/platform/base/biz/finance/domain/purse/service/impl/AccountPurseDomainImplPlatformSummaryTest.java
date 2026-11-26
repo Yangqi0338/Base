@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.finance.domain.purse.service.impl;
 
+import com.newzkl.platform.base.biz.finance.domain.adapt.api.AccountApi;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.CciCommissionApi;
 import com.newzkl.platform.base.biz.finance.domain.adapt.repository.AccountPurseRepository;
 import com.newzkl.platform.base.biz.finance.domain.adapt.repository.WithdrawRepository;
@@ -35,6 +36,8 @@ class AccountPurseDomainImplPlatformSummaryTest {
     @Mock
     private CciCommissionApi cciCommissionApi;
     @Mock
+    private AccountApi accountApi;
+    @Mock
     private WithdrawRepository withdrawRepository;
 
     @Test
@@ -42,7 +45,7 @@ class AccountPurseDomainImplPlatformSummaryTest {
     void balanceSummaryShouldSumBothSources() {
         when(accountPurseRepository.sumPurseAmount(PurseEnum.Type.BALANCE)).thenReturn(Money.of("100"));
         when(cciCommissionApi.sumPendingCommission(PurseEnum.Type.BALANCE, null)).thenReturn(Money.of("100000"));
-        AccountPurseDomainImpl domain = new AccountPurseDomainImpl(accountPurseRepository, accountPurseAlterRecordAssembler, cciCommissionApi, withdrawRepository);
+        AccountPurseDomainImpl domain = new AccountPurseDomainImpl(accountPurseRepository, accountPurseAlterRecordAssembler, cciCommissionApi, accountApi, withdrawRepository);
 
         PlatformPurseSummaryVO summary = domain.queryPlatformPurseSummary(PurseEnum.Type.BALANCE);
 
@@ -56,7 +59,7 @@ class AccountPurseDomainImplPlatformSummaryTest {
     void cciSummaryShouldBeAllowed() {
         when(accountPurseRepository.sumPurseAmount(PurseEnum.Type.CCI)).thenReturn(Money.of("50"));
         when(cciCommissionApi.sumPendingCommission(PurseEnum.Type.CCI, null)).thenReturn(Money.of("60"));
-        AccountPurseDomainImpl domain = new AccountPurseDomainImpl(accountPurseRepository, accountPurseAlterRecordAssembler, cciCommissionApi, withdrawRepository);
+        AccountPurseDomainImpl domain = new AccountPurseDomainImpl(accountPurseRepository, accountPurseAlterRecordAssembler, cciCommissionApi, accountApi, withdrawRepository);
 
         PlatformPurseSummaryVO summary = domain.queryPlatformPurseSummary(PurseEnum.Type.CCI);
 
@@ -68,7 +71,7 @@ class AccountPurseDomainImplPlatformSummaryTest {
     @Test
     @DisplayName("其他科目拒绝: 仅开放余额/CCI, 其余抛参数异常")
     void otherPurseTypesShouldBeRejected() {
-        AccountPurseDomainImpl domain = new AccountPurseDomainImpl(accountPurseRepository, accountPurseAlterRecordAssembler, cciCommissionApi, withdrawRepository);
+        AccountPurseDomainImpl domain = new AccountPurseDomainImpl(accountPurseRepository, accountPurseAlterRecordAssembler, cciCommissionApi, accountApi, withdrawRepository);
 
         BusinessException exception = assertThrows(BusinessException.class,
                 () -> domain.queryPlatformPurseSummary(PurseEnum.Type.TOTAL));

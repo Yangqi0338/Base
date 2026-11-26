@@ -204,6 +204,16 @@ public interface AccountPurseRepository {
     Money sumPurseAmount(PurseEnum.Type purseType);
 
     /**
+     * 分页查询平台钱包科目用户账户
+     *
+     * <p>平台钱包用户列表主查询: account_purse 按科目分页, 开户时间倒序</p>
+     *
+     * @param query 用户列表查询 (钱包科目 + 分页)
+     * @return 客户账户分页
+     */
+    Page<AccountPurseVO> queryPlatformPurseUserPage(PlatformPurseUserQuery query);
+
+    /**
      * 清理所有钱包账户中已过期的限时余额
      *
      * <p>扫描 {@code expireTime <= now} 的账户记录,

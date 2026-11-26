@@ -41,4 +41,11 @@ public class InviteePageRpcItem implements Serializable {
      * @ext 取被邀账号注册时间, 注册成功即邀请成功
      */
     private LocalDateTime inviteTime;
+
+    /**
+     * 该账号的直推人数
+     *
+     * @ext 口径 invite_account_id = 该账号, 不含间推; 已注销被邀人不剔除
+     */
+    private Long inviteeCount;
 }

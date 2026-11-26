@@ -6,6 +6,7 @@ import com.newzkl.platform.base.biz.market.model.query.cci.CciActivityQuery;
 import com.newzkl.platform.base.common.ddd.model.enums.market.CciActivityEnum;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * CCI 分销活动仓储
@@ -53,6 +54,14 @@ public interface CciActivityRepository {
      * @return 活动分页
      */
     Page<CciActivityDTO> page(CciActivityQuery query);
+
+    /**
+     * 按 ID 集批量查活动
+     *
+     * @param ids 活动 ID 集
+     * @return 活动列表, 无则空列表
+     */
+    List<CciActivityDTO> listByIds(List<Long> ids);
 
     /**
      * 更新活动状态

@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ArrayUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.finance.domain.adapt.api.AccountApi;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.CciCommissionApi;
 import com.newzkl.platform.base.biz.finance.domain.adapt.repository.AccountPurseRepository;
 import com.newzkl.platform.base.biz.finance.domain.adapt.repository.WithdrawRepository;
@@ -12,16 +13,20 @@ import com.newzkl.platform.base.biz.finance.model.assembler.AccountPurseAlterRec
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseQuery;
+import com.newzkl.platform.base.biz.finance.model.purse.req.PlatformPurseUserQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AddAccountPurseReq;
 import com.newzkl.platform.base.biz.finance.model.purse.res.BatchQueryAccountPurseRes;
 import com.newzkl.platform.base.biz.finance.model.purse.res.TotalSupplierSettleDataRes;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseAlterRecordVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseVO;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.PlatformPurseSummaryVO;
+import com.newzkl.platform.base.biz.finance.model.purse.vo.PlatformPurseUserVO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.ddd.facade.AccountGroupVO;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
@@ -32,7 +37,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 /**
  * @author niu
@@ -47,6 +55,7 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
     private final AccountPurseRepository accountPurseRepository;
     private final AccountPurseAlterRecordAssembler accountPurseAlterRecordAssembler;
     private final CciCommissionApi cciCommissionApi;
+    private final AccountApi accountApi;
     private final WithdrawRepository withdrawRepository;
 
     @Override
@@ -64,6 +73,7 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
         purseList.forEach(this::fillComputingNum);
         PurseEnum.User accountType = req.getAccountType();
         purseList.forEach(purse -> fillWithdrawStats(purse, accountType));
+        purseList.forEach(this::fillCciUsedAmount);
         return purseList;
     }
 
@@ -78,6 +88,61 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
         // 待入账金额口径: 分佣记录表 state=WAIT_ENTRY 的金额合计 (跨域读经 facade, 平台级=全部用户)
         summary.setPendingEntryAmount(cciCommissionApi.sumPendingCommission(purseType, null));
         return summary;
+    }
+
+    @Override
+    public Page<PlatformPurseUserVO> queryPlatformPurseUserPage(PlatformPurseUserQuery req) {
+        // 平台端列表仅开放余额/CCI 两科目, 其余科目无业务口径 (对齐 queryPlatformPurseSummary)
+        ThrowsException.isTrue(req.getPurseType() != PurseEnum.Type.BALANCE && req.getPurseType() != PurseEnum.Type.CCI,
+                BaseErrorCode.PARAM, "平台钱包用户列表仅支持余额与CCI科目");
+        Page<AccountPurseVO> accountPage = accountPurseRepository.queryPlatformPurseUserPage(req);
+        // 可提现金额=账户余额: AccountPurseVO.amount 与出参 balanceAmount 字段名不同, 转换前按行序快照
+        List<Money> amounts = accountPage.getRecords().stream().map(AccountPurseVO::getAmount).toList();
+        Page<PlatformPurseUserVO> page = TransferUtils.transferPage(accountPage, PlatformPurseUserVO.class);
+        List<PlatformPurseUserVO> rows = page.getRecords();
+        for (int i = 0; i < rows.size(); i++) {
+            rows.get(i).setBalanceAmount(amounts.get(i));
+        }
+        List<Long> accountIds = rows.stream().map(PlatformPurseUserVO::getAccountId)
+                .filter(Objects::nonNull).distinct().toList();
+        if (!accountIds.isEmpty()) {
+            fillSettledAndUserInfo(req.getPurseType(), accountIds, rows);
+        }
+        page.setRecords(rows);
+        return page;
+    }
+
+    /**
+     * 回填用户列表行的累计结算金额与昵称/头像
+     *
+     * <p>累计结算金额口径为分佣记录表 state=ENTERED 按账号分组的金额合计, 无已入账记录缺省 0;
+     * 昵称/头像跨域批量取账号资料, 查询失败降级为不带昵称 (对齐提现列表申请人回填口径)</p>
+     *
+     * @param purseType  钱包科目 (累计结算金额的分佣科目)
+     * @param accountIds 本页账号ID集
+     * @param rows       列表行, 原地填充
+     */
+    private void fillSettledAndUserInfo(PurseEnum.Type purseType, List<Long> accountIds, List<PlatformPurseUserVO> rows) {
+        // 累计结算金额: 已入账 (ENTERED) 分佣按账号分组合计 (跨域读经 facade)
+        Map<Long, Money> settledMap = cciCommissionApi.listEnteredCommission(purseType, accountIds);
+        // 昵称/头像: 跨域批量取账号资料, 失败降级为不带昵称
+        Map<Long, AccountGroupVO> accountMap = new HashMap<>();
+        try {
+            for (AccountGroupVO account : accountApi.accounts(null, accountIds)) {
+                accountMap.put(account.getId(), account);
+            }
+        } catch (Exception e) {
+            log.error("平台钱包用户列表账号资料查询失败, 降级为不带昵称, accountIds={}", accountIds, e);
+        }
+        for (PlatformPurseUserVO row : rows) {
+            Money settled = settledMap.get(row.getAccountId());
+            row.setSettledAmount(settled == null ? Money.ZERO : settled);
+            AccountGroupVO account = accountMap.get(row.getAccountId());
+            if (account != null) {
+                row.setNickname(account.getNickname());
+                row.setHead(account.getHead());
+            }
+        }
     }
 
     /**
@@ -144,6 +209,24 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
                 // 其余科目无待入账与提现概念, 三金额不外露
             }
         }
+    }
+
+    /**
+     * 回填 CCI 账户的已使用金额
+     *
+     * <p>统计方向为支出, 口径为累计入账总额减当前余额 ({@code totalAmount - amount}):
+     * CCI 出账 (转赠转出/组合支付扣款) 只扣余额不动累计入账, 返还入账只加余额不加累计入账,
+     * 两者相减即净支出; 冻结中的金额在冻结期间暂计入, 解冻/扣款后归位; 非 CCI 科目保持 null。</p>
+     *
+     * @param purseVO 账户视图, 原地填充
+     */
+    private void fillCciUsedAmount(AccountPurseVO purseVO) {
+        if (purseVO == null || purseVO.getPurseType() != PurseEnum.Type.CCI) {
+            return;
+        }
+        Money totalAmount = Money.isNull(purseVO.getTotalAmount()) ? Money.ZERO : purseVO.getTotalAmount();
+        Money amount = Money.isNull(purseVO.getAmount()) ? Money.ZERO : purseVO.getAmount();
+        purseVO.setUsedAmount(totalAmount.subtract(amount));
     }
 
     @Override

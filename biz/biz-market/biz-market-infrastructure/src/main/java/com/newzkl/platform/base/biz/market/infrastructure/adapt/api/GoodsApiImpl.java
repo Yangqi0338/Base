@@ -68,6 +68,16 @@ public class GoodsApiImpl implements GoodsApi {
     }
 
     @Override
+    public List<ApiSkuVO> skuListBySpuIds(List<Long> goodsIdList) {
+        if (goodsIdList == null || goodsIdList.isEmpty()) {
+            return List.of();
+        }
+        SkuQuery query = new SkuQuery();
+        query.setSpuIdList(goodsIdList);
+        return spuFacade.skuVOList(query);
+    }
+
+    @Override
     public Page<ApiSpuVO> spuSalePage(MarketGoodsQuery marketGoodsQuery) {
         if (marketGoodsQuery == null) {
             return new Page<>();

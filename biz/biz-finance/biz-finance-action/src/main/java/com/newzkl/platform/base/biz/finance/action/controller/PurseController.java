@@ -73,6 +73,21 @@ public class PurseController {
     }
 
     /**
+     * 平台钱包用户列表
+     *
+     * <p>平台端余额账户/CCI 账户 tab 的用户明细 (分页): 累计结算金额=该用户已入账分佣合计,
+     * 可提现金额=该科目账户余额</p>
+     *
+     * @param req 用户列表查询 (钱包科目 + 分页)
+     * @return 平台钱包用户分页
+     */
+    @PostMapping("/queryPlatformPurseUserPage")
+    @RoleLimit(client = {AccountEnum.Client.ADMIN, AccountEnum.Client.MMT_CHANNEL})
+    public PlatformResult<Page<PlatformPurseUserVO>> queryPlatformPurseUserPage(@RequestBody @Valid PlatformPurseUserQuery req) {
+        return PlatformResult.success(accountPurseDomain.queryPlatformPurseUserPage(req));
+    }
+
+    /**
      * 查询采购金账户
      *
      * @param req 客户账户查询

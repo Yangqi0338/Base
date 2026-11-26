@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.finance.model.purse.req;
 
 import com.newzkl.platform.base.biz.finance.model.purse.vo.BankBranchVO;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -30,6 +31,12 @@ public class BankReq implements Serializable {
      * 银行名称
      */
     private String bankName;
+
+    /**
+     * 停用启用状态
+     * @ext 1 启用, 0 停用; 不传不改动
+     */
+    private CommonEnum.YesOrNo status;
 
     /**
      * 支行列表

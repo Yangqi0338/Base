@@ -5,6 +5,9 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.newzkl.platform.base.common.ddd.model.vo.DisplayTagVO;
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.annotation.ChainBizNoField;
+import com.newzkl.platform.base.common.ddd.model.enums.blockchain.BlockchainEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
@@ -34,8 +37,9 @@ public class DistributionGoodsDetailRes extends BaseRes {
     private Long goodsId;
 
     /**
-     * 商品id
+     * 商品ID (存证业务编号, 商品审核通过存证以 spuId 取号)
      */
+    @ChainBizNoField(bizType = BlockchainEnum.BizType.GOODS_AUDIT, accountType = PurseEnum.User.SUPPLIER)
     private Long spuId;
 
     /**
@@ -204,6 +208,21 @@ public class DistributionGoodsDetailRes extends BaseRes {
     private Integer maxDeliverDay;
 
     /******************************ApiSpuVO字段end******************************************/
+
+    /******************************活动奖励begin******************************************/
+    /**
+     * CCI 奖励个数
+     * @ext 活动专区同口径的第一代奖励配置固定值, 请求带 activityId 且商品可展示时才回填
+     */
+    private Money cciAmount;
+
+    /**
+     * 佣金金额 (金豆余额)
+     * @ext 商品销售价 × 第一代奖励配置佣金比例 / 100, 请求带 activityId 且商品可展示时才回填
+     */
+    private Money commissionAmount;
+
+    /******************************活动奖励end******************************************/
 
     /**
      * sku详情

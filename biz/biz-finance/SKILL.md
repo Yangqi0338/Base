@@ -90,6 +90,7 @@ version: "1.2"
 | 待补 | 先用 CodeGraph 查询 | 待补 | 待补 | 待补 | 待补 | 命令 + 日期 |
 | HTTP | BankController | POST /bank/setDefaultBankCard | 会员设置默认到账卡 | Identity.MEMBER (@RoleLimit) | TripartitePurseDomain.setDefaultBankCard → AccountPurseRepository.clear/markBankCardDefault | 源码确认 2026-11-26 (slug34), 见 rules/docs/endpoint-catalog.md |
 | HTTP | PurseController | POST /purse/cci | 会员分销中心 CCI 账户转赠 (仅 CCI 科目) | Identity.MEMBER (@RoleLimit USER) | PurseService.transferCci → AccountApi.account(对方会员校验) + AccountPurseDomain.subAmount/addAmount (同事务先出后入, bizNo 幂等, 对方 CCI 科目兜底补建) | 源码确认 2026-11-26 |
+| HTTP | PurseController | POST /purse/queryPlatformPurseUserPage | 平台钱包用户列表 (余额/CCI 两科目, 分页; 累计结算金额=已入账分佣分组合计, 可提现金额=账户余额) | @RoleLimit ADMIN + MMT_CHANNEL | AccountPurseDomain.queryPlatformPurseUserPage → AccountPurseRepository.queryPlatformPurseUserPage(account_purse 分页) + CciCommissionApi.listEnteredCommission(跨域 facade) + AccountApi.accounts(昵称/头像, 失败降级) | 源码确认 2026-11-26 (slug37) |
 
 端点表只登记已确认的 route、消息消费者或任务入口。路径、HTTP 方法、参数、权限和调用方不得凭空填写。
 
