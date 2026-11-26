@@ -52,8 +52,8 @@ public class CciActivityCheckRes implements Serializable {
     private List<CciActivityEnum.RefundFlag> refundLimitList;
 
     /**
-     * 命中活动的有效商品铺货行 ID 集
-     * @ext store_goods 主键 (订单侧 storeGoodsId) 与活动有效商品集的交集
+     * 命中活动的有效商品 goods_id 集
+     * @ext 与入参 goodsIdList 的交集, 口径为 store_goods.goods_id (铺货表SPU ID)
      */
-    private List<Long> validStoreGoodsIds;
+    private List<Long> validGoodsIds;
 }

@@ -202,8 +202,8 @@ public class CommitOrderImpl implements CommitOrder {
     /**
      * CCI 分销活动下单校验
      *
-     * <p>activityId 为空时跳过(普通下单链路零影响); 非空时校验活动当前可用, 且整单商品按购买铺货行
-     * (storeGoodsId) 全部命中活动有效商品行(行状态有效), 返回快照供订单落库冗余</p>
+     * <p>activityId 为空时跳过(普通下单链路零影响); 非空时校验活动当前可用, 且整单商品全部命中活动有效商品行(行状态有效),
+     * 返回快照供订单落库冗余。前端传铺货行主键(store_goods.id), 活动商品按铺货 goods_id 圈品, 先换码再校验</p>
      *
      * @param orderCreateCommand 建单命令(携带 activityId 与订单商品铺货行)
      * @return 活动快照; activityId 为空时返回 null
@@ -216,14 +216,21 @@ public class CommitOrderImpl implements CommitOrder {
                 .map(OrderItemCommand::getStoreGoodsId)
                 .distinct()
                 .collect(Collectors.toList());
+        // 铺货行主键换码 goods_id (与活动商品落库 goodsId 同源), 换不出码的行视为不在活动内
+        List<Long> goodsIdList = goodsApi.storeGoodsByIds(storeGoodsIdList).stream()
+                .map(StoreGoodsDetailRpcVO::getGoodsId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+        ThrowsException.isTrue(goodsIdList.isEmpty(), BaseErrorCode.CUSTOM, "部分商品不在CCI分销活动内");
         CciActivityCheckQuery query = new CciActivityCheckQuery();
         query.setActivityId(orderCreateCommand.getActivityId());
-        query.setStoreGoodsIdList(storeGoodsIdList);
+        query.setGoodsIdList(goodsIdList);
         CciActivityCheckRes snapshot = cciActivityApi.checkAndSnapshot(query);
         ThrowsException.isFalse(Boolean.TRUE.equals(snapshot.getUsable()), BaseErrorCode.CUSTOM, "CCI分销活动不可用或已结束");
-        Set<Long> validStoreGoodsIds = new HashSet<>(snapshot.getValidStoreGoodsIds() == null
-                ? List.of() : snapshot.getValidStoreGoodsIds());
-        boolean allInActivity = validStoreGoodsIds.containsAll(storeGoodsIdList);
+        Set<Long> validGoodsIds = new HashSet<>(snapshot.getValidGoodsIds() == null
+                ? List.of() : snapshot.getValidGoodsIds());
+        boolean allInActivity = validGoodsIds.containsAll(goodsIdList);
         ThrowsException.isFalse(allInActivity, BaseErrorCode.CUSTOM, "部分商品不在CCI分销活动内");
         return snapshot;
     }

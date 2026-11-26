@@ -29,6 +29,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
@@ -66,6 +67,8 @@ class CommitOrderCciActivityTest {
     private static final Long SPU_ID = 5001L;
     /** 铺货行ID (store_goods 主键, 订单商品 storeGoodsId) */
     private static final Long STORE_GOODS_ID = 1L;
+    /** 铺货 goods_id (store_goods.goods_id, 与活动商品落库 goodsId 同源) */
+    private static final Long GOODS_ID = 9101L;
     /** 账号ID */
     private static final Long ACCOUNT_ID = 99L;
     /** 门店ID */
@@ -140,10 +143,10 @@ class CommitOrderCciActivityTest {
     }
 
     @Test
-    @DisplayName("④ 校验通过: 快照回填订单聚合(结算节点+售后限制项落库, 节点空按 PAY_FINISH 兜底)")
+    @DisplayName("④ 校验通过: 铺货行换码 goods_id 送验, 快照回填订单聚合(结算节点+售后限制项落库, 节点空按 PAY_FINISH 兜底)")
     void shouldFillSnapshotWhenCheckPassed() {
         givenGoodsCheckPassed();
-        givenSnapshot(true, List.of(STORE_GOODS_ID));
+        givenSnapshot(true, List.of(GOODS_ID));
         OrderRes orderRes = new OrderRes();
         OrderCreateRes orderCreateRes = new OrderCreateRes();
         orderCreateRes.setOrderAgg(orderRes);
@@ -152,11 +155,31 @@ class CommitOrderCciActivityTest {
             commitOrder.doMemberPrePayOrder(command(ACTIVITY_ID), memberCommand());
         }
 
+        ArgumentCaptor<CciActivityCheckQuery> queryCaptor = ArgumentCaptor.forClass(CciActivityCheckQuery.class);
+        verify(cciActivityApi).checkAndSnapshot(queryCaptor.capture());
+        assertEquals(List.of(GOODS_ID), queryCaptor.getValue().getGoodsIdList());
         assertEquals(ACTIVITY_ID, orderRes.getActivityId());
         assertEquals("ACT20261125001", orderRes.getActivityNo());
         assertEquals(CciActivityEnum.SettleNode.PAY_FINISH, orderRes.getSettleNode());
         assertEquals(List.of(CciActivityEnum.RefundFlag.NO_CANCEL), orderRes.getRefundLimitList());
         verify(orderDomain).savePrePayOrder(any(), any());
+    }
+
+    @Test
+    @DisplayName("④a 铺货行换不出 goods_id (行缺失或 goods_id 空): 拒绝且不生成订单")
+    void shouldRejectWhenStoreGoodsIdNotResolvable() {
+        givenGoodsCheckPassed();
+        StoreGoodsDetailRpcVO row = new StoreGoodsDetailRpcVO();
+        row.setGoodsId(null);
+        when(goodsApi.storeGoodsByIds(anyList())).thenReturn(List.of(row));
+        try (MockedStatic<SecurityUtils> security = mockSecurity()) {
+            BusinessException ex = assertThrows(BusinessException.class,
+                    () -> commitOrder.doMemberPrePayOrder(command(ACTIVITY_ID), memberCommand()));
+
+            assertEquals("部分商品不在CCI分销活动内", ex.getMessage());
+        }
+        verify(cciActivityApi, never()).checkAndSnapshot(any());
+        verify(orderDomain, never()).createOrder(any(), any());
     }
 
     @Test
@@ -169,7 +192,7 @@ class CommitOrderCciActivityTest {
         snapshot.setSettleNode(CciActivityEnum.SettleNode.TRADE_FINISH);
         snapshot.setRefundLimitList(List.of(CciActivityEnum.RefundFlag.NO_REFUND_ONLY,
                 CciActivityEnum.RefundFlag.NO_EXCHANGE, CciActivityEnum.RefundFlag.NO_RETURN_REFUND));
-        snapshot.setValidStoreGoodsIds(List.of(STORE_GOODS_ID));
+        snapshot.setValidGoodsIds(List.of(GOODS_ID));
         when(cciActivityApi.checkAndSnapshot(any(CciActivityCheckQuery.class))).thenReturn(snapshot);
         OrderRes orderRes = new OrderRes();
         OrderCreateRes orderCreateRes = new OrderCreateRes();
@@ -234,21 +257,25 @@ class CommitOrderCciActivityTest {
         goods.setChannelId(10L);
         checkData.setGoodsInfo(List.of(goods));
         when(goodsApi.orderCheck(any(), anyList())).thenReturn(PlatformResult.success(checkData));
+        // 铺货行主键换码 goods_id (活动商品圈品口径)
+        StoreGoodsDetailRpcVO row = new StoreGoodsDetailRpcVO();
+        row.setGoodsId(GOODS_ID);
+        when(goodsApi.storeGoodsByIds(anyList())).thenReturn(List.of(row));
     }
 
     /**
      * mock 活动校验结果
      *
-     * @param usable            是否可用
-     * @param validStoreGoodsIds 活动内有效铺货行 ID 集
+     * @param usable        是否可用
+     * @param validGoodsIds 活动内有效商品 goods_id 集
      */
-    private void givenSnapshot(boolean usable, List<Long> validStoreGoodsIds) {
+    private void givenSnapshot(boolean usable, List<Long> validGoodsIds) {
         CciActivityCheckRes snapshot = new CciActivityCheckRes();
         snapshot.setUsable(usable);
         snapshot.setActivityId(ACTIVITY_ID);
         snapshot.setActivityNo("ACT20261125001");
         snapshot.setRefundLimitList(List.of(CciActivityEnum.RefundFlag.NO_CANCEL));
-        snapshot.setValidStoreGoodsIds(validStoreGoodsIds);
+        snapshot.setValidGoodsIds(validGoodsIds);
         when(cciActivityApi.checkAndSnapshot(any(CciActivityCheckQuery.class))).thenReturn(snapshot);
     }
 

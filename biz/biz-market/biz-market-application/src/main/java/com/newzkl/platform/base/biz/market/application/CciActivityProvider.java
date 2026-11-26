@@ -90,12 +90,12 @@ public class CciActivityProvider implements CciActivityFacade {
     }
 
     /**
-     * 活动有效商品铺货行 ID 集
+     * 活动有效商品 goods_id 集
      *
-     * <p>取活动有效商品行 (state 有效且失效标记正常) 的 goodsId, 即铺货行 store_goods 主键</p>
+     * <p>取活动有效商品行 (state 有效且失效标记正常) 的 goodsId, 即铺货表 SPU 行 ID (store_goods.goods_id)</p>
      *
      * @param activityId 活动ID
-     * @return 有效铺货行 ID 集, 永不为 null
+     * @return 有效商品 goods_id 集, 永不为 null
      */
     private List<Long> validGoodsIds(Long activityId) {
         return cciActivityDomain.listGoods(activityId).stream()
@@ -106,10 +106,10 @@ public class CciActivityProvider implements CciActivityFacade {
     }
 
     /**
-     * 入参铺货行 ID 集与活动有效商品集取交集, 保持入参顺序
+     * 入参 goods_id 集与活动有效商品集取交集, 保持入参顺序
      *
-     * @param queryIds    订单商品铺货行 ID 集
-     * @param validGoodsIds 活动有效商品铺货行 ID 集
+     * @param queryIds    订单商品 goods_id 集
+     * @param validGoodsIds 活动有效商品 goods_id 集
      * @return 交集
      */
     private List<Long> intersectIds(List<Long> queryIds, List<Long> validGoodsIds) {
