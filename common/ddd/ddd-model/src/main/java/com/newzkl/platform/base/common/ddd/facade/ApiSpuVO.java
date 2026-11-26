@@ -1,6 +1,5 @@
 package com.newzkl.platform.base.common.ddd.facade;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.newzkl.platform.base.common.ddd.model.vo.DisplayTagVO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
@@ -25,7 +24,6 @@ public class ApiSpuVO implements Serializable {
     /**
      * 当前访问者有权查看的商品标签
      */
-    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private List<DisplayTagVO> tags = List.of();
     /**
      * SPU_ID
