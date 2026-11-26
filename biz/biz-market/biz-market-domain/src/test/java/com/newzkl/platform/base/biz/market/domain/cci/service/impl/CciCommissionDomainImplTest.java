@@ -125,12 +125,12 @@ class CciCommissionDomainImplTest {
         assertEquals(5, count);
         verify(cciCommissionRecordRepository).batchCreate(anyList());
         // 入账: gen0/gen1 双账户, gen2-4 仅余额
-        verify(purseApi).purseAdd(eq("CCR1"), eq(9000L), eq(PurseEnum.Type.BALANCE), eq(PurseEnum.AlterType.BALANCE_COMMISSION), same(GEN0_BALANCE));
-        verify(purseApi).purseAdd(eq("CCR1"), eq(9000L), eq(PurseEnum.Type.CCI), eq(PurseEnum.AlterType.CCI_COMMISSION), same(GEN0_CCI));
-        verify(purseApi).purseAdd(eq("CCR2"), eq(500L), eq(PurseEnum.Type.BALANCE), eq(PurseEnum.AlterType.BALANCE_COMMISSION), same(GEN1_BALANCE));
-        verify(purseApi).purseAdd(eq("CCR2"), eq(500L), eq(PurseEnum.Type.CCI), eq(PurseEnum.AlterType.CCI_COMMISSION), same(GEN1_CCI));
-        verify(purseApi).purseAdd(eq("CCR3"), eq(400L), eq(PurseEnum.Type.BALANCE), eq(PurseEnum.AlterType.BALANCE_COMMISSION), same(GEN2_BALANCE));
-        verify(purseApi).purseAdd(eq("CCR5"), eq(200L), eq(PurseEnum.Type.BALANCE), eq(PurseEnum.AlterType.BALANCE_COMMISSION), same(GEN4_BALANCE));
+        verify(purseApi).purseAdd(eq("CCR1"), eq(9000L), eq(PurseEnum.Type.BALANCE), eq(PurseEnum.AlterType.COMMISSION), same(GEN0_BALANCE));
+        verify(purseApi).purseAdd(eq("CCR1"), eq(9000L), eq(PurseEnum.Type.CCI), eq(PurseEnum.AlterType.COMMISSION), same(GEN0_CCI));
+        verify(purseApi).purseAdd(eq("CCR2"), eq(500L), eq(PurseEnum.Type.BALANCE), eq(PurseEnum.AlterType.COMMISSION), same(GEN1_BALANCE));
+        verify(purseApi).purseAdd(eq("CCR2"), eq(500L), eq(PurseEnum.Type.CCI), eq(PurseEnum.AlterType.COMMISSION), same(GEN1_CCI));
+        verify(purseApi).purseAdd(eq("CCR3"), eq(400L), eq(PurseEnum.Type.BALANCE), eq(PurseEnum.AlterType.COMMISSION), same(GEN2_BALANCE));
+        verify(purseApi).purseAdd(eq("CCR5"), eq(200L), eq(PurseEnum.Type.BALANCE), eq(PurseEnum.AlterType.COMMISSION), same(GEN4_BALANCE));
         verify(cciCommissionRecordRepository).updateState(List.of(1L, 2L, 3L, 4L, 5L), CciActivityEnum.CommissionState.ENTERED);
         ArgumentCaptor<Money> balanceCaptor = ArgumentCaptor.forClass(Money.class);
         ArgumentCaptor<Money> cciCaptor = ArgumentCaptor.forClass(Money.class);
@@ -179,8 +179,8 @@ class CciCommissionDomainImplTest {
         assertEquals(2, count);
         verify(cciCommissionRecordRepository, never()).batchCreate(anyList());
         verify(accountApi, never()).pidListByAccountId(REPORTER);
-        verify(purseApi).purseAdd(eq("CCR2"), eq(500L), eq(PurseEnum.Type.BALANCE), eq(PurseEnum.AlterType.BALANCE_COMMISSION), same(GEN1_BALANCE));
-        verify(purseApi, never()).purseAdd(eq("CCR1"), eq(9000L), eq(PurseEnum.Type.BALANCE), eq(PurseEnum.AlterType.BALANCE_COMMISSION), same(GEN0_BALANCE));
+        verify(purseApi).purseAdd(eq("CCR2"), eq(500L), eq(PurseEnum.Type.BALANCE), eq(PurseEnum.AlterType.COMMISSION), same(GEN1_BALANCE));
+        verify(purseApi, never()).purseAdd(eq("CCR1"), eq(9000L), eq(PurseEnum.Type.BALANCE), eq(PurseEnum.AlterType.COMMISSION), same(GEN0_BALANCE));
         verify(cciCommissionRecordRepository).updateState(List.of(2L), CciActivityEnum.CommissionState.ENTERED);
         // 已入账口径回填: 仅 ENTERED 行
         ArgumentCaptor<Money> balanceCaptor = ArgumentCaptor.forClass(Money.class);
@@ -198,7 +198,7 @@ class CciCommissionDomainImplTest {
         when(cciCommissionRecordRepository.listByOrderNo(ORDER_NO)).thenReturn(existing);
         markEnteredMutates(existing);
         doThrow(new RuntimeException("钱包不可用")).when(purseApi)
-                .purseAdd(eq("CCR1"), eq(9000L), eq(PurseEnum.Type.BALANCE), eq(PurseEnum.AlterType.BALANCE_COMMISSION), same(GEN0_BALANCE));
+                .purseAdd(eq("CCR1"), eq(9000L), eq(PurseEnum.Type.BALANCE), eq(PurseEnum.AlterType.COMMISSION), same(GEN0_BALANCE));
 
         int count = cciCommissionDomain.grantCommissions(99L);
 
@@ -323,7 +323,7 @@ class CciCommissionDomainImplTest {
         int count = cciCommissionDomain.grantCommissionsForNode(99L, CciActivityEnum.SettleNode.RECEIVED);
 
         assertEquals(2, count);
-        verify(purseApi).purseAdd(eq("CCR2"), eq(500L), eq(PurseEnum.Type.BALANCE), eq(PurseEnum.AlterType.BALANCE_COMMISSION), same(GEN1_BALANCE));
+        verify(purseApi).purseAdd(eq("CCR2"), eq(500L), eq(PurseEnum.Type.BALANCE), eq(PurseEnum.AlterType.COMMISSION), same(GEN1_BALANCE));
         verify(cciCommissionRecordRepository).updateState(List.of(2L), CciActivityEnum.CommissionState.ENTERED);
     }
 
@@ -362,9 +362,9 @@ class CciCommissionDomainImplTest {
 
         assertEquals(2, count);
         verify(cciCommissionRecordRepository).batchCreate(anyList());
-        verify(purseApi).purseAdd(eq("CCR1"), eq(9000L), eq(PurseEnum.Type.BALANCE), eq(PurseEnum.AlterType.BALANCE_COMMISSION), same(GEN0_BALANCE));
-        verify(purseApi).purseAdd(eq("CCR1"), eq(9000L), eq(PurseEnum.Type.CCI), eq(PurseEnum.AlterType.CCI_COMMISSION), same(GEN0_CCI));
-        verify(purseApi).purseAdd(eq("CCR2"), eq(500L), eq(PurseEnum.Type.BALANCE), eq(PurseEnum.AlterType.BALANCE_COMMISSION), same(GEN1_BALANCE));
+        verify(purseApi).purseAdd(eq("CCR1"), eq(9000L), eq(PurseEnum.Type.BALANCE), eq(PurseEnum.AlterType.COMMISSION), same(GEN0_BALANCE));
+        verify(purseApi).purseAdd(eq("CCR1"), eq(9000L), eq(PurseEnum.Type.CCI), eq(PurseEnum.AlterType.COMMISSION), same(GEN0_CCI));
+        verify(purseApi).purseAdd(eq("CCR2"), eq(500L), eq(PurseEnum.Type.BALANCE), eq(PurseEnum.AlterType.COMMISSION), same(GEN1_BALANCE));
         verify(cciCommissionRecordRepository).updateState(List.of(1L, 2L), CciActivityEnum.CommissionState.ENTERED);
     }
 

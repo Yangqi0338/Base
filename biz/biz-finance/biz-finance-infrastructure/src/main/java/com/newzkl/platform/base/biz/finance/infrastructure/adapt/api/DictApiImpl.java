@@ -10,6 +10,7 @@ import com.newzkl.platform.base.biz.sys.facade.model.DictRpcQuery;
 import com.newzkl.platform.base.biz.sys.facade.model.DictRpcReq;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
+import com.newzkl.platform.base.common.ddd.facade.CciActivityConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import com.newzkl.platform.base.common.ddd.model.enums.sys.DictEnum;
@@ -117,6 +118,27 @@ public class DictApiImpl implements DictApi {
         orderConfig.setRechargeMinAmount(orderConfig.rechargeMinAmountOrDefault());
         orderConfig.setRechargeMaxAmount(orderConfig.rechargeMaxAmountOrDefault());
         return orderConfig;
+    }
+
+    /**
+     * 查询 CCI 分销活动配置
+     *
+     * <p>字典值缺失 / JSON 非法时返回空配置对象, 不抛异常 —— 提现/转赠开关按未开放处理,
+     * 不能让字典损坏把钱包动账入口打挂</p>
+     *
+     * @return 活动配置, 恒非 null
+     */
+    @Override
+    public CciActivityConfigVO queryCciActivityConfig() {
+        try {
+            String value = dictFacade.get(DictRpcQuery.of(DictEnum.Key.CCI_ACTIVITY_CONFIG.getCode()));
+            if (StrUtil.isNotBlank(value)) {
+                return JSONUtil.toBean(value, CciActivityConfigVO.class);
+            }
+        } catch (Exception e) {
+            log.error("[finance][dict] CCI分销活动配置解析失败, 按未配置处理", e);
+        }
+        return new CciActivityConfigVO();
     }
 
 }

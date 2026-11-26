@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.finance.domain.adapt.api;
 
 import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigSupplierVO;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
+import com.newzkl.platform.base.common.ddd.facade.CciActivityConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
 
 /**
@@ -42,4 +43,14 @@ public interface DictApi {
      * @return 订单配置, 恒非 null
      */
     OrderConfigVO queryOrderConfig();
+
+    /**
+     * 查询 CCI 分销活动配置 ({@code DictEnum.Key.CCI_ACTIVITY_CONFIG}, 字典码 1015)
+     *
+     * <p>字典值含等级名称默认值与 C 端提现/转赠/团队展示开关; 字典未配置或 JSON 非法时
+     * 返回空配置对象, 开关保持 null 由调用方按未开放处理</p>
+     *
+     * @return 活动配置, 恒非 null
+     */
+    CciActivityConfigVO queryCciActivityConfig();
 }

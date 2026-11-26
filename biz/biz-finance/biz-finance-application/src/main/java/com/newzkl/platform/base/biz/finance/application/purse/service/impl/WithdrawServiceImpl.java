@@ -4,6 +4,7 @@ import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.date.DateUtil;
 import com.newzkl.platform.base.biz.finance.application.purse.service.WithdrawService;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.AccountApi;
+import com.newzkl.platform.base.biz.finance.domain.adapt.api.DictApi;
 import com.newzkl.platform.base.biz.finance.domain.adapt.repository.AccountPurseConfigRepository;
 import com.newzkl.platform.base.biz.finance.domain.hf.HuiFuMethod;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
@@ -13,9 +14,11 @@ import com.newzkl.platform.base.biz.finance.model.pay.req.huifu.HuiFuRollOutReq;
 import com.newzkl.platform.base.biz.finance.model.pay.res.huifu.HuiFuRollOutRes;
 import com.newzkl.platform.base.biz.finance.model.purse.req.*;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.RollOutApplyVO;
+import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
+import com.newzkl.platform.base.common.ddd.facade.CciActivityConfigVO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
@@ -51,6 +54,7 @@ public class WithdrawServiceImpl implements WithdrawService {
     private final AccountPurseDomain accountPurseService;
     private final AccountPurseConfigRepository accountPurseConfigRepository;
     private final AccountApi accountApi;
+    private final DictApi dictApi;
 
     private static HuiFuRollOutReq buildRollOutReq(RollOutApplyVO rollOutApplyVO) {
         HuiFuRollOutReq rollOutReq = new HuiFuRollOutReq();
@@ -119,6 +123,9 @@ public class WithdrawServiceImpl implements WithdrawService {
         ThrowsException.isTrue(req.getPurseType() == PurseEnum.Type.COMPUTING,
                 FinanceErrorCode.COMPUTING_WITHDRAW_NOT_ALLOWED);
 
+        // 会员余额/CCI 提现开关未开放直接拒绝, 与 C 端提现入口展示同口径 (字典 CCI_ACTIVITY_CONFIG)
+        checkWithdrawSwitch(req);
+
         // 获取渠道商提现配置
         ChannelConfigVO channelConfigVO = accountPurseConfigRepository.defaultChannelConfig();
         // 检查提现申请
@@ -168,6 +175,27 @@ public class WithdrawServiceImpl implements WithdrawService {
         req.setAmount(rollOutApplyVO.getApplyAmount());
         req.setJoinRecordKey(rollOutApplyVO.getCode());
         return req;
+    }
+
+    /**
+     * 校验会员提现开关
+     *
+     * <p>字典 {@code CCI_ACTIVITY_CONFIG} 提现设置按科目取开关, 字典未配置/设置缺失/开关未开一律拒绝,
+     * 与 C 端提现入口展示口径一致; 仅约束会员余额/CCI 提现, 渠道商等其余角色口径不变</p>
+     *
+     * @param req 转出申请
+     */
+    private void checkWithdrawSwitch(RollOutApplyReq req) {
+        if (req.getAccountType() != PurseEnum.User.MEMBER
+                || (req.getPurseType() != PurseEnum.Type.BALANCE && req.getPurseType() != PurseEnum.Type.CCI)) {
+            return;
+        }
+        CciActivityConfigVO.WithdrawSettings settings = dictApi.queryCciActivityConfig().getWithdrawSettings();
+        boolean opened = req.getPurseType() == PurseEnum.Type.BALANCE
+                ? settings != null && Boolean.TRUE.equals(settings.getBalanceWithdraw())
+                : settings != null && Boolean.TRUE.equals(settings.getCciWithdraw());
+        ThrowsException.isTrue(!opened, BaseErrorCode.CUSTOM,
+                req.getPurseType() == PurseEnum.Type.BALANCE ? "余额提现入口未开放" : "CCI提现入口未开放");
     }
 
     private void checkRollOutApply(RollOutApplyReq req, ChannelConfigVO channelConfigVO) {

@@ -186,7 +186,7 @@ public interface AccountPurseDomain {
      *
      * <p>组合支付冻结: {@code amount} 划入 {@code frozenAmount}, 总额不变;
      * 余额不足或账户不存在抛 {@code BusinessException} 并回滚。
-     * 流水 {@code alterType} 由调用方传冻结语义类型 (如 {@code CCI_ORDER_PAY_FROZEN}),
+     * 流水 {@code alterType} 由调用方按业务语义传入,
      * {@code joinRecordKey} 传业务单号 (如订单号) 供幂等查重</p>
      *
      * @param reqs 动账明细, 每条必带 accountId / accountType / purseType
@@ -223,9 +223,9 @@ public interface AccountPurseDomain {
     /**
      * 按业务单号返还组合支付扣款
      *
-     * <p>汇付支付失败 (订单取消/支付超时关单) 后按 {@code joinRecordKey=bizNo} 反查 CCI/余额扣款流水,
-     * 逐条按配对的返还类型 ({@code CCI_ORDER_PAY_REFUND} / {@code BALANCE_PAY_REFUND}) 入账返还;
-     * 已有同业务单号返还流水的科目幂等跳过, 无扣款流水时静默返回 (普通支付单无扣款, 天然兼容)</p>
+     * <p>汇付支付失败 (订单取消/支付超时关单) 后按 {@code joinRecordKey=bizNo} 反查组合支付扣款流水 ({@code ORDER_PAY_DEDUCT}),
+     * 逐条按配对的返还类型 ({@code ORDER_PAY_REFUND}) 入账返还, 币种由流水科目区分;
+     * 已有同业务单号同科目返还流水的幂等跳过, 无扣款流水时静默返回 (普通支付单无扣款, 天然兼容)</p>
      *
      * @param bizNo 业务单号 (订单号)
      */

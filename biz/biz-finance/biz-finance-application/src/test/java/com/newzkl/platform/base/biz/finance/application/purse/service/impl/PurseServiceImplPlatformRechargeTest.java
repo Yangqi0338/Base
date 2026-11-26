@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.finance.application.purse.service.impl;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseConfigDomain;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.AccountApi;
+import com.newzkl.platform.base.biz.finance.domain.adapt.api.DictApi;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordReq;
@@ -51,12 +52,14 @@ class PurseServiceImplPlatformRechargeTest {
     private AccountPurseConfigDomain accountPurseConfigDomain;
     @Mock
     private AccountApi accountApi;
+    @Mock
+    private DictApi dictApi;
 
     private PurseServiceImpl purseService;
 
     @BeforeEach
     void setUp() {
-        purseService = new PurseServiceImpl(accountPurseService, accountPurseConfigDomain, accountApi);
+        purseService = new PurseServiceImpl(accountPurseService, accountPurseConfigDomain, accountApi, dictApi);
     }
 
     @Test
@@ -74,7 +77,7 @@ class PurseServiceImplPlatformRechargeTest {
         assertEquals(TARGET_ACCOUNT_ID, record.getAccountId());
         assertEquals(PurseEnum.User.MEMBER, record.getAccountType());
         assertEquals(PurseEnum.Type.BALANCE, record.getPurseType());
-        assertEquals(PurseEnum.AlterType.BALANCE_PLATFORM_RECHARGE, record.getAlterType());
+        assertEquals(PurseEnum.AlterType.PLATFORM_RECHARGE, record.getAlterType());
         assertEquals(amount, record.getAmount());
         assertEquals(BIZ_NO, record.getJoinRecordKey());
     }
@@ -91,7 +94,7 @@ class PurseServiceImplPlatformRechargeTest {
         ArgumentCaptor<AccountPurseAlterRecordReq> captor = ArgumentCaptor.forClass(AccountPurseAlterRecordReq.class);
         verify(accountPurseService).addAmount(captor.capture());
         assertEquals(PurseEnum.Type.CCI, captor.getValue().getPurseType());
-        assertEquals(PurseEnum.AlterType.CCI_PLATFORM_RECHARGE, captor.getValue().getAlterType());
+        assertEquals(PurseEnum.AlterType.PLATFORM_RECHARGE, captor.getValue().getAlterType());
     }
 
     @Test

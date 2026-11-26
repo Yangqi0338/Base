@@ -225,30 +225,18 @@ public class PurseEnum implements Serializable {
         BLOCKCHAIN_PACKAGE_BUY(34, "区块链套餐购买"),
         /** 服务套餐购买 */
         SERVICE_PACKAGE_BUY(35, "服务套餐购买"),
-        /** CCI组合支付冻结 (拉起支付时 CCI 账户划入冻结列) */
-        CCI_ORDER_PAY_FROZEN(36, "CCI组合支付冻结"),
-        /** 余额组合支付解冻返还 (取消/支付超时关单解冻) */
-        BALANCE_PAY_UNFREEZE(37, "余额组合支付解冻返还"),
-        /** 分佣入账-余额 (CCI分销, 按佣金比例) */
-        BALANCE_COMMISSION(38, "分佣入账-余额"),
-        /** 分佣入账-CCI (CCI分销, 固定个数) */
-        CCI_COMMISSION(39, "分佣入账-CCI"),
-        /** CCI组合支付扣款 (拉起支付时直接出账) */
-        CCI_ORDER_PAY_DEDUCT(40, "CCI组合支付扣款"),
-        /** 余额组合支付扣款 (拉起支付时直接出账) */
-        BALANCE_PAY_DEDUCT(41, "余额组合支付扣款"),
-        /** CCI组合支付返还 (汇付支付失败: 取消/超时关单返还) */
-        CCI_ORDER_PAY_REFUND(42, "CCI组合支付返还"),
-        /** 余额组合支付返还 (汇付支付失败: 取消/超时关单返还) */
-        BALANCE_PAY_REFUND(43, "余额组合支付返还"),
-        /** 余额平台充值 (管理端给会员余额账户直接入账) */
-        BALANCE_PLATFORM_RECHARGE(44, "余额平台充值"),
-        /** CCI平台充值 (管理端给会员CCI账户直接入账) */
-        CCI_PLATFORM_RECHARGE(45, "CCI平台充值"),
-        /** CCI转赠转出 (会员间CCI转赠, 转出方出账) */
-        CCI_TRANSFER_OUT(46, "CCI转赠转出"),
-        /** CCI转赠转入 (会员间CCI转赠, 转入方入账) */
-        CCI_TRANSFER_IN(47, "CCI转赠转入"),
+        /** 分佣入账 (CCI分销, 币种由动账科目区分: 余额按佣金比例 / CCI固定个数) */
+        COMMISSION(36, "分佣入账"),
+        /** 组合支付扣款 (拉起支付时直接出账, 币种由动账科目区分) */
+        ORDER_PAY_DEDUCT(37, "组合支付扣款"),
+        /** 组合支付返还 (汇付支付失败: 取消/超时关单返还, 币种由动账科目区分) */
+        ORDER_PAY_REFUND(38, "组合支付返还"),
+        /** 平台充值 (管理端给会员账户直接入账, 币种由动账科目区分) */
+        PLATFORM_RECHARGE(39, "平台充值"),
+        /** 转赠转出 (会员间转赠, 转出方出账, 币种由动账科目区分) */
+        TRANSFER_OUT(40, "转赠转出"),
+        /** 转赠转入 (会员间转赠, 转入方入账, 币种由动账科目区分) */
+        TRANSFER_IN(41, "转赠转入"),
         ;
 
         @EnumValue
@@ -282,8 +270,7 @@ public class PurseEnum implements Serializable {
          */
         public AlterType deductRefundPair() {
             return switch (this) {
-                case CCI_ORDER_PAY_DEDUCT -> CCI_ORDER_PAY_REFUND;
-                case BALANCE_PAY_DEDUCT -> BALANCE_PAY_REFUND;
+                case ORDER_PAY_DEDUCT -> ORDER_PAY_REFUND;
                 default -> null;
             };
         }

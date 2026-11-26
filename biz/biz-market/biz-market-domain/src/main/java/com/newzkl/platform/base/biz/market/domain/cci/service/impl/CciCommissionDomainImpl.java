@@ -292,11 +292,11 @@ public class CciCommissionDomainImpl implements CciCommissionDomain {
     private void creditRecord(CciCommissionRecordDTO record) {
         if (record.getBalanceAmount() != null && record.getBalanceAmount().greaterThan(Money.ZERO)) {
             purseApi.purseAdd(record.getRecordNo(), record.getBenefitAccountId(),
-                    PurseEnum.Type.BALANCE, PurseEnum.AlterType.BALANCE_COMMISSION, record.getBalanceAmount());
+                    PurseEnum.Type.BALANCE, PurseEnum.AlterType.COMMISSION, record.getBalanceAmount());
         }
         if (record.getCciAmount() != null && record.getCciAmount().greaterThan(Money.ZERO)) {
             purseApi.purseAdd(record.getRecordNo(), record.getBenefitAccountId(),
-                    PurseEnum.Type.CCI, PurseEnum.AlterType.CCI_COMMISSION, record.getCciAmount());
+                    PurseEnum.Type.CCI, PurseEnum.AlterType.COMMISSION, record.getCciAmount());
         }
     }
 

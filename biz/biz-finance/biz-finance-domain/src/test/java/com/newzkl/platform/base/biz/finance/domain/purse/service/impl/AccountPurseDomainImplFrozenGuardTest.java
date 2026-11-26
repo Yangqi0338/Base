@@ -43,7 +43,7 @@ class AccountPurseDomainImplFrozenGuardTest {
         stubAssembler();
         AccountPurseDomainImpl domain = new AccountPurseDomainImpl(accountPurseRepository, accountPurseAlterRecordAssembler, null, null, null);
 
-        assertDoesNotThrow(() -> domain.freezeAmount(req(PurseEnum.Type.CCI, PurseEnum.AlterType.CCI_ORDER_PAY_FROZEN)));
+        assertDoesNotThrow(() -> domain.freezeAmount(req(PurseEnum.Type.CCI, PurseEnum.AlterType.ORDER_PAY)));
         verify(accountPurseRepository).saveAccountPurseAlterRecord(anyList());
     }
 
@@ -53,7 +53,7 @@ class AccountPurseDomainImplFrozenGuardTest {
         when(accountPurseRepository.freezeAccountPurseAmount(any(), any(), any())).thenReturn(0);
         AccountPurseDomainImpl domain = new AccountPurseDomainImpl(accountPurseRepository, accountPurseAlterRecordAssembler, null, null, null);
 
-        assertThrows(BusinessException.class, () -> domain.freezeAmount(req(PurseEnum.Type.CCI, PurseEnum.AlterType.CCI_ORDER_PAY_FROZEN)));
+        assertThrows(BusinessException.class, () -> domain.freezeAmount(req(PurseEnum.Type.CCI, PurseEnum.AlterType.ORDER_PAY)));
         verify(accountPurseRepository, never()).saveAccountPurseAlterRecord(anyList());
     }
 
@@ -95,7 +95,7 @@ class AccountPurseDomainImplFrozenGuardTest {
         stubAssembler();
         AccountPurseDomainImpl domain = new AccountPurseDomainImpl(accountPurseRepository, accountPurseAlterRecordAssembler, null, null, null);
 
-        assertDoesNotThrow(() -> domain.unfreezeAmount(req(PurseEnum.Type.BALANCE, PurseEnum.AlterType.BALANCE_PAY_UNFREEZE)));
+        assertDoesNotThrow(() -> domain.unfreezeAmount(req(PurseEnum.Type.BALANCE, PurseEnum.AlterType.ORDER_PAY)));
         verify(accountPurseRepository).saveAccountPurseAlterRecord(anyList());
     }
 
@@ -105,7 +105,7 @@ class AccountPurseDomainImplFrozenGuardTest {
         when(accountPurseRepository.unfreezeAccountPurseAmount(any(), any(), any())).thenReturn(0);
         AccountPurseDomainImpl domain = new AccountPurseDomainImpl(accountPurseRepository, accountPurseAlterRecordAssembler, null, null, null);
 
-        assertThrows(BusinessException.class, () -> domain.unfreezeAmount(req(PurseEnum.Type.BALANCE, PurseEnum.AlterType.BALANCE_PAY_UNFREEZE)));
+        assertThrows(BusinessException.class, () -> domain.unfreezeAmount(req(PurseEnum.Type.BALANCE, PurseEnum.AlterType.ORDER_PAY)));
         verify(accountPurseRepository, never()).saveAccountPurseAlterRecord(anyList());
     }
 
@@ -113,7 +113,7 @@ class AccountPurseDomainImplFrozenGuardTest {
     @DisplayName("作用域三要素缺失拒绝执行: 冻结退化为无 WHERE 的全表 UPDATE")
     void missingScopeShouldThrowIllegalArgument() {
         AccountPurseDomainImpl domain = new AccountPurseDomainImpl(accountPurseRepository, accountPurseAlterRecordAssembler, null, null, null);
-        AccountPurseAlterRecordReq req = req(PurseEnum.Type.CCI, PurseEnum.AlterType.CCI_ORDER_PAY_FROZEN);
+        AccountPurseAlterRecordReq req = req(PurseEnum.Type.CCI, PurseEnum.AlterType.ORDER_PAY);
         req.setAccountType(null);
 
         assertThrows(IllegalArgumentException.class, () -> domain.freezeAmount(req));

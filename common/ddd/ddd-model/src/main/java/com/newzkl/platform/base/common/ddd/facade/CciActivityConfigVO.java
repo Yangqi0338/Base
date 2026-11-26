@@ -10,7 +10,7 @@ import java.util.List;
  *
  * <p>以 JSON 串存于字典 {@code DictEnum.Key.CCI_ACTIVITY_CONFIG} (字典码 1015),
  * 作为管理端新建分销活动时等级名称/奖项名称的默认值, 活动级可覆盖;
- * 同时承载 C 端提现入口与团队页展示开关。</p>
+ * 同时承载 C 端提现入口/转赠入口与团队页展示开关。</p>
  *
  * <p>等级与代际固定五档: 代际 0 = 下单人 (自返奖励), 1 = 直接上级 (直推奖),
  * 2-4 = 间接上级 (团队奖), 与 {@code PurseEnum} 分佣入账口径一致。</p>
@@ -36,6 +36,11 @@ public class CciActivityConfigVO implements Serializable {
      * 团队设置 (C端我的团队页是否展示对应团队)
      */
     private TeamSettings teamSettings;
+
+    /**
+     * 转赠设置 (C端对应账户是否展示转赠入口)
+     */
+    private TransferSettings transferSettings;
 
     /**
      * 单个奖项等级项
@@ -91,5 +96,22 @@ public class CciActivityConfigVO implements Serializable {
          * 是否展示间推团队
          */
         private Boolean showIndirect;
+    }
+
+    /**
+     * 转赠设置项
+     */
+    @Data
+    public static class TransferSettings implements Serializable {
+
+        /**
+         * 金豆 (余额) 账户是否展示转赠入口
+         */
+        private Boolean balanceTransfer;
+
+        /**
+         * CCI账户是否展示转赠入口
+         */
+        private Boolean cciTransfer;
     }
 }

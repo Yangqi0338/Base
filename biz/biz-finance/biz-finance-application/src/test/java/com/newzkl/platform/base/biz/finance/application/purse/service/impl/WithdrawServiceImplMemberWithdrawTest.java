@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.finance.application.purse.service.impl;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.AccountApi;
+import com.newzkl.platform.base.biz.finance.domain.adapt.api.DictApi;
 import com.newzkl.platform.base.biz.finance.domain.adapt.repository.AccountPurseConfigRepository;
 import com.newzkl.platform.base.biz.finance.domain.hf.HuiFuMethod;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
@@ -15,6 +16,7 @@ import com.newzkl.platform.base.biz.finance.model.purse.vo.RollOutApplyVO;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
+import com.newzkl.platform.base.common.ddd.facade.CciActivityConfigVO;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
@@ -70,19 +72,22 @@ class WithdrawServiceImplMemberWithdrawTest {
     private AccountPurseConfigRepository accountPurseConfigRepository;
     @Mock
     private AccountApi accountApi;
+    @Mock
+    private DictApi dictApi;
 
     private WithdrawServiceImpl withdrawService;
 
     @BeforeEach
     void setUp() {
         withdrawService = new WithdrawServiceImpl(withdrawDomain, accountPurseService,
-                accountPurseConfigRepository, accountApi);
+                accountPurseConfigRepository, accountApi, dictApi);
     }
 
     @Test
     @DisplayName("转出申请: 会员低于最小提现金额被拦截, 不扣款不落申请")
     void memberApplyShouldRejectBelowMinimum() {
         RollOutApplyReq req = buildMemberApplyReq(Money.of(100L));
+        mockWithdrawSwitchOn();
         when(accountPurseConfigRepository.defaultChannelConfig()).thenReturn(buildConfig(
                 Money.of(1000L), Money.of(100000L), 15L));
 
@@ -97,6 +102,7 @@ class WithdrawServiceImplMemberWithdrawTest {
     @DisplayName("转出申请: 会员当日累计超单日限额被拦截, 不扣款不落申请")
     void memberApplyShouldRejectOverDailyLimit() {
         RollOutApplyReq req = buildMemberApplyReq(Money.of(1000L));
+        mockWithdrawSwitchOn();
         when(accountPurseConfigRepository.defaultChannelConfig()).thenReturn(buildConfig(
                 Money.of(100L), Money.of(500L), 15L));
         when(withdrawDomain.queryRollOutApplyPage(any())).thenReturn(pageOf(buildApplyVO(
@@ -118,6 +124,7 @@ class WithdrawServiceImplMemberWithdrawTest {
     @DisplayName("转出申请: 会员正常申请, 手续费按共用规则折算并扣款落申请")
     void memberApplyShouldFillHandlingFeeAndApply() {
         RollOutApplyReq req = buildMemberApplyReq(Money.of(10000L));
+        mockWithdrawSwitchOn();
         when(accountPurseConfigRepository.defaultChannelConfig()).thenReturn(buildConfig(
                 Money.of(100L), Money.of(100000L), 15L));
         when(withdrawDomain.queryRollOutApplyPage(any())).thenReturn(new Page<>());
@@ -149,6 +156,16 @@ class WithdrawServiceImplMemberWithdrawTest {
 
         assertEquals(req.getAmount().multiply(15L).divide(10L).getCent(), req.getHandlingFee().getCent());
         verify(accountPurseService).subAmount(any());
+    }
+
+    @Test
+    @DisplayName("转出申请: 会员提现开关未开被拦截, 不扣款不落申请")
+    void memberApplyShouldRejectWhenWithdrawSwitchClosed() {
+        RollOutApplyReq req = buildMemberApplyReq(Money.of(10000L));
+        mockWithdrawSwitchOff();
+
+        assertThrows(BusinessException.class, () -> withdrawService.rollOutApply(req));
+        verifyNoInteractions(accountPurseService, withdrawDomain);
     }
 
     @Test
@@ -208,6 +225,30 @@ class WithdrawServiceImplMemberWithdrawTest {
         verify(accountPurseService).refundAddAmount(captor.capture());
         assertEquals(Money.of(10000L).getCent(), captor.getValue()[0].getAmount().getCent());
         assertEquals(PurseEnum.AlterType.ROLL_OUT_REFUSE, captor.getValue()[0].getAlterType());
+    }
+
+    /**
+     * 字典返回余额提现开关开启的配置
+     */
+    private void mockWithdrawSwitchOn() {
+        CciActivityConfigVO config = new CciActivityConfigVO();
+        CciActivityConfigVO.WithdrawSettings settings = new CciActivityConfigVO.WithdrawSettings();
+        settings.setBalanceWithdraw(true);
+        settings.setCciWithdraw(true);
+        config.setWithdrawSettings(settings);
+        when(dictApi.queryCciActivityConfig()).thenReturn(config);
+    }
+
+    /**
+     * 字典返回余额提现开关关闭的配置
+     */
+    private void mockWithdrawSwitchOff() {
+        CciActivityConfigVO config = new CciActivityConfigVO();
+        CciActivityConfigVO.WithdrawSettings settings = new CciActivityConfigVO.WithdrawSettings();
+        settings.setBalanceWithdraw(false);
+        settings.setCciWithdraw(false);
+        config.setWithdrawSettings(settings);
+        when(dictApi.queryCciActivityConfig()).thenReturn(config);
     }
 
     private static RollOutApplyReq buildMemberApplyReq(Money amount) {

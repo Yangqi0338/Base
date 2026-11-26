@@ -463,21 +463,20 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
             return;
         }
         List<AccountPurseAlterRecordVO> deductList = listRecordsByBizNoAndTypes(bizNo,
-                List.of(PurseEnum.AlterType.CCI_ORDER_PAY_DEDUCT, PurseEnum.AlterType.BALANCE_PAY_DEDUCT));
+                List.of(PurseEnum.AlterType.ORDER_PAY_DEDUCT));
         if (CollUtil.isEmpty(deductList)) {
             return;
         }
-        // 已返还的科目幂等跳过, 兜住取消与超时关单双路径重复触发
+        // 已返还的科目幂等跳过, 兜住取消与超时关单双路径重复触发 (返还类型币种合并后按科目+类型对齐)
         List<AccountPurseAlterRecordVO> refunded = listRecordsByBizNoAndTypes(bizNo,
-                List.of(PurseEnum.AlterType.CCI_ORDER_PAY_REFUND, PurseEnum.AlterType.BALANCE_PAY_REFUND));
-        List<PurseEnum.AlterType> refundedTypes = refunded.stream()
-                .map(AccountPurseAlterRecordVO::getAlterType)
-                .toList();
+                List.of(PurseEnum.AlterType.ORDER_PAY_REFUND));
         for (AccountPurseAlterRecordVO deduct : deductList) {
             PurseEnum.AlterType refundType = deduct.getAlterType().deductRefundPair();
             ThrowsException.isNull(refundType, BaseErrorCode.PARAM, "扣款流水缺返还配对类型: " + deduct.getAlterType());
-            if (refundedTypes.contains(refundType)) {
-                log.warn("组合支付扣款返还重复请求已跳过 bizNo={} alterType={}", bizNo, refundType);
+            boolean refundedAlready = refunded.stream()
+                    .anyMatch(r -> r.getPurseType() == deduct.getPurseType() && r.getAlterType() == refundType);
+            if (refundedAlready) {
+                log.warn("组合支付扣款返还重复请求已跳过 bizNo={} purseType={} alterType={}", bizNo, deduct.getPurseType(), refundType);
                 continue;
             }
             refundAddAmount(buildRefundReq(deduct, refundType));

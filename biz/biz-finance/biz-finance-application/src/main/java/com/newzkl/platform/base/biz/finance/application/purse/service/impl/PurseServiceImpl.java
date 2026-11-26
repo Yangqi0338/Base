@@ -5,15 +5,17 @@ import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.biz.finance.application.purse.service.PurseService;
 import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseConfigDomain;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.AccountApi;
+import com.newzkl.platform.base.biz.finance.domain.adapt.api.DictApi;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseQuery;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AddAccountPurseReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AmountDistributionReq;
-import com.newzkl.platform.base.biz.finance.model.purse.req.CciTransferReq;
 import com.newzkl.platform.base.biz.finance.model.purse.req.MemberPurseRechargeReq;
+import com.newzkl.platform.base.biz.finance.model.purse.req.PurseTransferReq;
 import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseVO;
+import com.newzkl.platform.base.common.ddd.facade.CciActivityConfigVO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
@@ -43,6 +45,7 @@ public class PurseServiceImpl implements PurseService {
     private final AccountPurseDomain accountPurseService;
     private final AccountPurseConfigDomain accountPurseConfigDomain;
     private final AccountApi accountApi;
+    private final DictApi dictApi;
 
 
     @Override
@@ -95,20 +98,25 @@ public class PurseServiceImpl implements PurseService {
     }
 
     @Override
-    @DistributedLock(key = "'purse:transfer:cci:' + #req.bizNo")
+    @DistributedLock(key = "'purse:transfer:' + #req.purseType.name() + ':' + #req.bizNo")
     @Transactional(rollbackFor = Exception.class)
-    public void transferCci(CciTransferReq req) {
+    public void transfer(PurseTransferReq req) {
         Long selfId = SecurityUtils.getAccountId();
+        PurseEnum.Type purseType = req.getPurseType();
         Money amount = req.getAmount();
-        // 参数前置拦截: 金额须为正且不能转给自己, 权威余额守卫在 subAmount 出账条件更新 (D1)
+        // 参数前置拦截: 科目仅限余额/CCI, 金额须为正且不能转给自己, 权威余额守卫在 subAmount 出账条件更新 (D1)
+        ThrowsException.isTrue(purseType != PurseEnum.Type.BALANCE && purseType != PurseEnum.Type.CCI,
+                BaseErrorCode.PARAM, "不支持转赠的钱包科目: " + purseType);
         ThrowsException.isTrue(Money.isNull(amount) || !amount.greaterThanZero(),
                 BaseErrorCode.PARAM, "转赠金额不合法");
         ThrowsException.isTrue(req.getTargetAccountId() == null || req.getTargetAccountId().equals(selfId),
                 BaseErrorCode.PARAM, "转赠对象不合法");
+        // 转赠开关未开放直接拒绝, 与 C 端转赠入口展示同口径 (字典 CCI_ACTIVITY_CONFIG)
+        checkTransferSwitch(purseType);
 
         // 幂等: 转出流水五元组查重, 锁内执行兜双击/重试/并发窗口
-        if (existsTransferOutRecord(selfId, req.getBizNo())) {
-            log.warn("CCI转赠重复请求已跳过 bizNo={}", req.getBizNo());
+        if (existsTransferOutRecord(selfId, purseType, req.getBizNo())) {
+            log.warn("会员钱包转赠重复请求已跳过 purseType={} bizNo={}", purseType, req.getBizNo());
             return;
         }
 
@@ -117,24 +125,19 @@ public class PurseServiceImpl implements PurseService {
                 BaseErrorCode.CUSTOM, "对方账户不存在");
 
         // 转出方余额预检, 提前给明确文案; 权威守卫仍在 subAmount 条件更新
-        AccountPurseQuery selfQuery = new AccountPurseQuery();
-        selfQuery.setAccountId(selfId);
-        selfQuery.setAccountType(PurseEnum.User.MEMBER);
-        selfQuery.setPurseType(PurseEnum.Type.CCI);
-        List<AccountPurseVO> selfPurseList = accountPurseService.queryAccountPurse(selfQuery);
-        Money selfAmount = CollUtil.isEmpty(selfPurseList) ? null : CollUtil.getFirst(selfPurseList).getAmount();
+        Money selfAmount = queryPurseAmount(selfId, purseType);
         ThrowsException.isTrue(Money.isNull(selfAmount) || selfAmount.smallerThan(amount),
-                BaseErrorCode.CUSTOM, "CCI账户余额不足");
+                BaseErrorCode.CUSTOM, purseType == PurseEnum.Type.BALANCE ? "余额账户余额不足" : "CCI账户余额不足");
 
-        // 对方 CCI 科目兜底补建 (存量户建户未含 CCI 科目时入账会 0 行命中)
-        ensureCciPurse(req.getTargetAccountId());
+        // 对方对应科目兜底补建 (存量户建户未含该科目时入账会 0 行命中)
+        ensurePurse(req.getTargetAccountId(), purseType);
 
         // 同事务先出后入: 通用动账链路, bizNo 落两侧流水可追溯
         AccountPurseAlterRecordReq out = new AccountPurseAlterRecordReq();
         out.setAccountId(selfId);
         out.setAccountType(PurseEnum.User.MEMBER);
-        out.setPurseType(PurseEnum.Type.CCI);
-        out.setAlterType(PurseEnum.AlterType.CCI_TRANSFER_OUT);
+        out.setPurseType(purseType);
+        out.setAlterType(transferAlterType(purseType, true));
         out.setAmount(amount);
         out.setJoinRecordKey(req.getBizNo());
         accountPurseService.subAmount(out);
@@ -142,11 +145,56 @@ public class PurseServiceImpl implements PurseService {
         AccountPurseAlterRecordReq in = new AccountPurseAlterRecordReq();
         in.setAccountId(req.getTargetAccountId());
         in.setAccountType(PurseEnum.User.MEMBER);
-        in.setPurseType(PurseEnum.Type.CCI);
-        in.setAlterType(PurseEnum.AlterType.CCI_TRANSFER_IN);
+        in.setPurseType(purseType);
+        in.setAlterType(transferAlterType(purseType, false));
         in.setAmount(amount);
         in.setJoinRecordKey(req.getBizNo());
         accountPurseService.addAmount(in);
+    }
+
+    /**
+     * 校验转赠开关
+     *
+     * <p>字典 {@code CCI_ACTIVITY_CONFIG} 转赠设置按科目取开关, 字典未配置/设置缺失/开关未开
+     * 一律拒绝, 与 C 端转赠入口展示口径一致</p>
+     *
+     * @param purseType 转赠钱包科目
+     */
+    private void checkTransferSwitch(PurseEnum.Type purseType) {
+        CciActivityConfigVO.TransferSettings settings = dictApi.queryCciActivityConfig().getTransferSettings();
+        boolean opened = switch (purseType) {
+            case BALANCE -> settings != null && Boolean.TRUE.equals(settings.getBalanceTransfer());
+            case CCI -> settings != null && Boolean.TRUE.equals(settings.getCciTransfer());
+            default -> false;
+        };
+        ThrowsException.isTrue(!opened, BaseErrorCode.CUSTOM,
+                purseType == PurseEnum.Type.BALANCE ? "余额转赠入口未开放" : "CCI转赠入口未开放");
+    }
+
+    /**
+     * 转赠流水类型映射
+     *
+     * @param purseType 转赠钱包科目 (作科目合法性校验)
+     * @param out       true=转出方出账, false=转入方入账
+     * @return 对应方向的转赠流水类型, 币种由动账科目区分
+     */
+    private PurseEnum.AlterType transferAlterType(PurseEnum.Type purseType, boolean out) {
+        return switch (purseType) {
+            case BALANCE, CCI -> out ? PurseEnum.AlterType.TRANSFER_OUT : PurseEnum.AlterType.TRANSFER_IN;
+            default -> throw new PlatformException(BaseErrorCode.PARAM, "不支持转赠的钱包科目: " + purseType);
+        };
+    }
+
+    /**
+     * 查询会员钱包科目余额
+     *
+     * @param accountId 账号ID
+     * @param purseType 钱包科目
+     * @return 科目余额, 不在户返回 null
+     */
+    private Money queryPurseAmount(Long accountId, PurseEnum.Type purseType) {
+        List<AccountPurseVO> purseList = accountPurseService.queryAccountPurse(buildMemberPurseQuery(accountId, purseType));
+        return CollUtil.isEmpty(purseList) ? null : CollUtil.getFirst(purseList).getAmount();
     }
 
     /**
@@ -155,40 +203,53 @@ public class PurseServiceImpl implements PurseService {
      * <p>账户/客户类型/科目/流水类型/幂等键 五元组, 对齐 {@code platformRecharge} 幂等口径</p>
      *
      * @param accountId 转出方账号ID
+     * @param purseType 转赠钱包科目
      * @param bizNo     幂等键
      * @return true 已存在同键转出流水
      */
-    private boolean existsTransferOutRecord(Long accountId, String bizNo) {
+    private boolean existsTransferOutRecord(Long accountId, PurseEnum.Type purseType, String bizNo) {
         AccountPurseAlterRecordQuery query = new AccountPurseAlterRecordQuery();
         query.setAccountId(accountId);
         query.setAccountType(PurseEnum.User.MEMBER);
-        query.setPurseType(PurseEnum.Type.CCI);
-        query.setAlterType(PurseEnum.AlterType.CCI_TRANSFER_OUT);
+        query.setPurseType(purseType);
+        query.setAlterType(transferAlterType(purseType, true));
         query.setJoinRecordKey(bizNo);
         query.resetQuerySingle();
         return CollUtil.isNotEmpty(accountPurseService.queryAccountPurseAlterRecords(query).getRecords());
     }
 
     /**
-     * CCI 科目兜底补建
+     * 钱包科目兜底补建
      *
-     * <p>存量会员建户时未含 CCI 科目, 转入前查无即补建零余额科目, 对齐链账户 {@code ensureBlockchainPurse} 口径</p>
+     * <p>存量会员建户时可能未含目标科目, 转入前查无即补建零余额科目, 对齐链账户 {@code ensureBlockchainPurse} 口径</p>
      *
      * @param accountId 转入方账号ID
+     * @param purseType 钱包科目
      */
-    private void ensureCciPurse(Long accountId) {
-        AccountPurseQuery query = new AccountPurseQuery();
-        query.setAccountId(accountId);
-        query.setAccountType(PurseEnum.User.MEMBER);
-        query.setPurseType(PurseEnum.Type.CCI);
-        if (CollUtil.isEmpty(accountPurseService.queryAccountPurse(query))) {
-            log.info("CCI科目不在户, 兜底补建, accountId : {}", accountId);
+    private void ensurePurse(Long accountId, PurseEnum.Type purseType) {
+        if (CollUtil.isEmpty(accountPurseService.queryAccountPurse(buildMemberPurseQuery(accountId, purseType)))) {
+            log.info("钱包科目不在户, 兜底补建, purseType : {}, accountId : {}", purseType, accountId);
             AddAccountPurseReq addReq = new AddAccountPurseReq();
             addReq.setAccountId(accountId);
             addReq.setAccountType(PurseEnum.User.MEMBER);
-            addReq.setPurseType(PurseEnum.Type.CCI);
+            addReq.setPurseType(purseType);
             accountPurseService.addAccountPurse(List.of(addReq));
         }
+    }
+
+    /**
+     * 构造会员钱包科目查询
+     *
+     * @param accountId 账号ID
+     * @param purseType 钱包科目
+     * @return 会员账户指定科目的钱包查询
+     */
+    private AccountPurseQuery buildMemberPurseQuery(Long accountId, PurseEnum.Type purseType) {
+        AccountPurseQuery query = new AccountPurseQuery();
+        query.setAccountId(accountId);
+        query.setAccountType(PurseEnum.User.MEMBER);
+        query.setPurseType(purseType);
+        return query;
     }
 
     /**
@@ -196,8 +257,7 @@ public class PurseServiceImpl implements PurseService {
      */
     private PurseEnum.AlterType resolveRechargeAlterType(PurseEnum.Type purseType) {
         return switch (purseType) {
-            case BALANCE -> PurseEnum.AlterType.BALANCE_PLATFORM_RECHARGE;
-            case CCI -> PurseEnum.AlterType.CCI_PLATFORM_RECHARGE;
+            case BALANCE, CCI -> PurseEnum.AlterType.PLATFORM_RECHARGE;
             default -> throw new PlatformException(BaseErrorCode.PARAM, "不支持充值的钱包科目: " + purseType);
         };
     }

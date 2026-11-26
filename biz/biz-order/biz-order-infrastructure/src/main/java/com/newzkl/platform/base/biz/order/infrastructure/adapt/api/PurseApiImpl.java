@@ -74,12 +74,12 @@ public class PurseApiImpl implements PurseApi {
         try {
             if (balance.greaterThan(Money.ZERO)) {
                 purseFacade.purseDeduct(buildDeductReq(orderNo, accountId, PurseEnum.Type.BALANCE,
-                        PurseEnum.AlterType.BALANCE_PAY_DEDUCT, balance));
+                        PurseEnum.AlterType.ORDER_PAY_DEDUCT, balance));
                 balanceDeducted = balance;
             }
             if (cci.greaterThan(Money.ZERO)) {
                 purseFacade.purseDeduct(buildDeductReq(orderNo, accountId, PurseEnum.Type.CCI,
-                        PurseEnum.AlterType.CCI_ORDER_PAY_DEDUCT, cci));
+                        PurseEnum.AlterType.ORDER_PAY_DEDUCT, cci));
             }
         } catch (BusinessException e) {
             // 原子补偿: 任一科目扣款失败(余额不足等)先返还已扣部分再整单失败, 不拉三方支付
@@ -110,7 +110,7 @@ public class PurseApiImpl implements PurseApi {
         }
         try {
             purseFacade.purseRefund(buildDeductReq(orderNo, accountId, PurseEnum.Type.BALANCE,
-                    PurseEnum.AlterType.BALANCE_PAY_REFUND, balanceDeducted));
+                    PurseEnum.AlterType.ORDER_PAY_REFUND, balanceDeducted));
         } catch (Exception ex) {
             // 返还失败不吞扣款异常: 残留扣款由取消/超时关单返还链路兜底
             log.error("组合支付扣款失败补偿返还异常, 留待取消/关单返还: orderNo={}", orderNo, ex);

@@ -356,25 +356,25 @@ public class PurseController {
      */
     @FuncPermission("会员钱包充值")
     @PostMapping("/platformRecharge")
-    @RoleLimit(client = AccountEnum.Client.ADMIN)
+    @RoleLimit(client ={AccountEnum.Client.ADMIN, AccountEnum.Client.ADMIN} )
     public PlatformResult<Boolean> platformRecharge(@RequestBody @Valid MemberPurseRechargeReq req) {
         purseService.platformRecharge(req);
         return PlatformResult.success();
     }
 
     /**
-     * CCI 账户转赠给指定会员
+     * 会员钱包转赠给指定会员 (余额/CCI)
      *
-     * <p>转出方取当前登录会员; 校验对方为 C 端会员账户且转出方 CCI 余额充足后,
+     * <p>转出方取当前登录会员; 校验对应科目转赠开关开启、对方为 C 端会员账户且转出方余额充足后,
      * 同事务完成转出方出账与对方入账; 同幂等键重复提交跳过。金额单位为分</p>
      *
-     * @param req 转赠入参 (对方会员账号ID + 转赠金额 + 幂等键)
+     * @param req 转赠入参 (转赠科目 + 对方会员账号ID + 转赠金额 + 幂等键)
      * @return 空结果
      */
-    @PostMapping("/cci")
+    @PostMapping("/transfer")
     @RoleLimit(client = AccountEnum.Client.USER)
-    public PlatformResult<Void> transferCci(@RequestBody @Valid CciTransferReq req) {
-        purseService.transferCci(req);
+    public PlatformResult<Void> transfer(@RequestBody @Valid PurseTransferReq req) {
+        purseService.transfer(req);
         return PlatformResult.success();
     }
 }

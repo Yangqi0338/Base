@@ -1,18 +1,27 @@
 package com.newzkl.platform.base.biz.finance.model.purse.req;
 
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 /**
- * CCI 账户转赠请求
+ * 会员钱包转赠请求
  *
- * <p>分销中心 CCI 账户转赠入口, 转出方取当前登录会员, 仅限 CCI 科目, 不涉及现金科目</p>
+ * <p>分销中心会员钱包转赠入口, 转出方取当前登录会员, 仅限余额/CCI 科目, 不涉及现金以外的科目</p>
  *
  * @author noah
  */
 @Data
-public class CciTransferReq {
+public class PurseTransferReq {
+
+    /**
+     * 转赠钱包科目
+     *
+     * @ext 仅放行 CCI / BALANCE, 其余科目后端参数拒绝
+     */
+    @NotNull
+    private PurseEnum.Type purseType;
 
     /**
      * 转赠目标会员账号ID
