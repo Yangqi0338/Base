@@ -77,6 +77,9 @@ public class AccountLoginServiceImpl implements AccountLoginService {
         // 参数校验
         CommonUtil.validate(loginReq);
 
+        // 小程序: phoneCode 换真实手机号回填 username, 后续登录/注册均以此为凭证
+        resolveWxPhone(loginReq);
+
         String username = loginReq.getUsername();
         AuthEnum.Type type = loginReq.getType();
         log.info("开始登录流程，查询用户名|手机号：{}", username);
@@ -251,6 +254,23 @@ public class AccountLoginServiceImpl implements AccountLoginService {
      * @param identity  登录主身份
      * @param accountId 账号ID
      */
+    /**
+     * 小程序主动授权: 手机号授权 code 换真实手机号回填 username
+     *
+     * <p>仅 {@link AuthEnum.Type#WX_MINIAPP} 执行; 微信侧已校验手机号归属, 换得的手机号
+     * 作为登录/注册凭证回填 {@code username}, 后续链路与手机号登录口径一致</p>
+     *
+     * @param loginReq 登录请求 (原地回填 username)
+     */
+    private void resolveWxPhone(LoginReq loginReq) {
+        if (loginReq.getType() != AuthEnum.Type.WX_MINIAPP) {
+            return;
+        }
+        String phone = wxApi.code2Phone(loginReq.getPhoneCode());
+        ThrowsException.isBlank(phone, "微信授权手机号为空");
+        loginReq.setUsername(phone);
+    }
+
     private void bindWxOnLogin(LoginReq loginReq, AccountEnum.Identity identity, Long accountId) {
         if (StrUtil.isBlank(loginReq.getWxCode())) {
             return;

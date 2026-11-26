@@ -5,7 +5,6 @@ import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.auth.AuthEnum;
 import com.newzkl.platform.base.common.ddd.model.vo.AccountInfo;
 import jakarta.validation.constraints.AssertFalse;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
@@ -19,9 +18,25 @@ import lombok.Data;
 public class LoginReq {
     /**
      * 用户名
+     *
+     * <p>非 oauth 登录必填; oauth 登录(如小程序)可为空, 由第三方凭证换取后回填</p>
      */
-    @NotBlank
     private String username;
+
+    /**
+     * 第三方 oauth 登录标识
+     *
+     * <p>微信等三方主动授权登录强制传 true; 为 true 时 username 允许为空</p>
+     */
+    private boolean oauth;
+
+    /**
+     * 微信手机号授权 code
+     *
+     * <p>小程序 {@code getPhoneNumber} 按钮回调的 {@code e.detail.code}, 后端换真实手机号;
+     * 与 wxCode 为两个独立凭证, 各自单次有效</p>
+     */
+    private String phoneCode;
 
     /**
      * 用户密码
@@ -95,6 +110,26 @@ public class LoginReq {
     @AssertFalse(message = "微信登录凭证不能为空")
     public boolean isWxCodeBlank() {
         return type == AuthEnum.Type.WX_MINIAPP && StrUtil.isBlank(wxCode);
+    }
+
+    /**
+     * 校验非 oauth 登录时用户名是否为空
+     *
+     * @return 非 oauth 且用户名为空时返回 true
+     */
+    @AssertFalse(message = "用户名不能为空")
+    public boolean isUsernameBlank() {
+        return !oauth && StrUtil.isBlank(username);
+    }
+
+    /**
+     * 校验小程序登录时手机号授权 code 是否为空
+     *
+     * @return 手机号授权 code 为空时返回 true
+     */
+    @AssertFalse(message = "微信手机号授权凭证不能为空")
+    public boolean isPhoneCodeBlank() {
+        return type == AuthEnum.Type.WX_MINIAPP && StrUtil.isBlank(phoneCode);
     }
 
 }
