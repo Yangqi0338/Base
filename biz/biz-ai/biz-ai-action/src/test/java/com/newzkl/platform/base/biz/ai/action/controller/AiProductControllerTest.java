@@ -99,37 +99,20 @@ class AiProductControllerTest {
     }
 
     @Test
-    void generateTitlePassesSpuIdAndReturnsTitles() throws Exception {
-        when(aiProductDomain.generateTitles(isNull(), eq(4234L),
+    void generateTitleReturnsTitles() throws Exception {
+        when(aiProductDomain.generateTitles(isNull(),
                 eq(List.of("https://oss/a.jpg")), eq("夏季清凉")))
                 .thenReturn(List.of("标题一", "标题二", "标题三"));
 
         mockMvc.perform(post("/ai/product/title")
                         .contentType("application/json")
                         .content("""
-                                {"imageUrls":["https://oss/a.jpg"],"prompt":"夏季清凉","spuId":4234}
+                                {"imageUrls":["https://oss/a.jpg"],"prompt":"夏季清凉"}
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.titles[0]").value("标题一"))
                 .andExpect(jsonPath("$.data.titles[2]").value("标题三"));
-        verify(aiProductDomain).generateTitles(isNull(), eq(4234L),
+        verify(aiProductDomain).generateTitles(isNull(),
                 eq(List.of("https://oss/a.jpg")), eq("夏季清凉"));
-    }
-
-    @Test
-    void generateTitleWithoutSpuIdPassesNull() throws Exception {
-        when(aiProductDomain.generateTitles(isNull(), isNull(),
-                eq(List.of("https://oss/a.jpg")), isNull()))
-                .thenReturn(List.of("标题一", "标题二", "标题三"));
-
-        mockMvc.perform(post("/ai/product/title")
-                        .contentType("application/json")
-                        .content("""
-                                {"imageUrls":["https://oss/a.jpg"]}
-                                """))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.titles[0]").value("标题一"));
-        verify(aiProductDomain).generateTitles(isNull(), isNull(),
-                eq(List.of("https://oss/a.jpg")), isNull());
     }
 }
