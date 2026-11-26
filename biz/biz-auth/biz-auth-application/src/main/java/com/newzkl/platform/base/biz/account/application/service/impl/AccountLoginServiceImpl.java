@@ -136,6 +136,9 @@ public class AccountLoginServiceImpl implements AccountLoginService {
                 boolean isRight = SmsMethod.verificationCode(codeReq);
                 ThrowsException.isFalse(isRight, AccountErrorCode.CODE_ERROR);
                 return pickByClientOrder(accountList);
+            case WX_MINIAPP:
+                // 小程序主动授权: 手机号由微信侧校验, 无需短信/密码, 按端优先级择主
+                return pickByClientOrder(accountList);
             default:
                 throw new BusinessException(AccountErrorCode.PARAM_ERROR, "不支持的登录类型");
         }
@@ -189,12 +192,19 @@ public class AccountLoginServiceImpl implements AccountLoginService {
         req.setUsername(loginReq.getUsername());
         req.setPassword(loginReq.getPassword());
         req.setCode(loginReq.getCode());
+        req.setType(loginReq.getType());
         req.setIdentity(loginReq.getIdentity());
         req.setYqm(loginReq.getYqm());
         req.setMarketSupplierId(loginReq.getMarketSupplierId());
         // 注册后自动登录由后端写死 TRUE, 不由前端传入
         req.setLogin(Boolean.TRUE);
         req.setWxCode(loginReq.getWxCode());
+        // 小程序主动授权回传的头像昵称, 注册时落账号资料
+        AccountInfo accountInfo = loginReq.getAccountInfo();
+        if (accountInfo != null) {
+            req.setNickname(accountInfo.getNickname());
+            req.setHead(accountInfo.getHead());
+        }
         return req;
     }
 
@@ -505,19 +515,21 @@ public class AccountLoginServiceImpl implements AccountLoginService {
             registerRpcReq.setUnionId(session.getUnionId());
         }
 
-        // 短信验证
-        VerificationCodeReq codeReq = new VerificationCodeReq();
-        codeReq.setPhone(req.getPhone());
-        if (client == AccountEnum.Client.CHANNEL) {
-            codeReq.setType(SmsEnum.Type.Register_channel);
-        }else if (client == AccountEnum.Client.SUPPLIER) {
-            codeReq.setType(SmsEnum.Type.Register_supplier);
-        }else {
-            codeReq.setType(SmsEnum.Type.Register);
+        // 短信验证: 小程序主动授权手机号已由微信侧校验(上方 wxCode 换 openId 为信任锚), 跳过短信
+        if (req.getType() != AuthEnum.Type.WX_MINIAPP) {
+            VerificationCodeReq codeReq = new VerificationCodeReq();
+            codeReq.setPhone(req.getPhone());
+            if (client == AccountEnum.Client.CHANNEL) {
+                codeReq.setType(SmsEnum.Type.Register_channel);
+            } else if (client == AccountEnum.Client.SUPPLIER) {
+                codeReq.setType(SmsEnum.Type.Register_supplier);
+            } else {
+                codeReq.setType(SmsEnum.Type.Register);
+            }
+            codeReq.setCode(req.getCode());
+            boolean isRight = SmsMethod.verificationCode(codeReq);
+            ThrowsException.isFalse(isRight, AccountErrorCode.CODE_ERROR);
         }
-        codeReq.setCode(req.getCode());
-        boolean isRight = SmsMethod.verificationCode(codeReq);
-        ThrowsException.isFalse(isRight, AccountErrorCode.CODE_ERROR);
 
         // 有邀请码但是没有邀请id，去数据库查
         String yqm = req.getYqm();

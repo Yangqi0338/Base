@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.auth.model.oauth.req;
 import cn.hutool.core.util.StrUtil;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.auth.AuthEnum;
+import com.newzkl.platform.base.common.ddd.model.vo.AccountInfo;
 import jakarta.validation.constraints.AssertFalse;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -62,6 +63,11 @@ public class LoginReq {
     private Long marketSupplierId;
 
     /**
+     * 账号信息
+     */
+    private AccountInfo accountInfo;
+
+    /**
      * 校验密码登录时密码是否为空
      *
      * @return 密码为空时返回 true
@@ -79,6 +85,16 @@ public class LoginReq {
     @AssertFalse(message = "验证码不能为空")
     public boolean isCodeBlank() {
         return type == AuthEnum.Type.CODE && StrUtil.isBlank(code);
+    }
+
+    /**
+     * 校验小程序登录时微信凭证是否为空
+     *
+     * @return 微信凭证为空时返回 true
+     */
+    @AssertFalse(message = "微信登录凭证不能为空")
+    public boolean isWxCodeBlank() {
+        return type == AuthEnum.Type.WX_MINIAPP && StrUtil.isBlank(wxCode);
     }
 
 }
