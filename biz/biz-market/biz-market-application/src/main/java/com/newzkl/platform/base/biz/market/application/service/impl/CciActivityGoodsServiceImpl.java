@@ -182,7 +182,7 @@ public class CciActivityGoodsServiceImpl implements CciActivityGoodsService {
      * @param channelId 渠道商ID
      * @param channelRows 该渠道的活动商品行
      * @param award 第一代奖励配置, 可空 (空则 CCI/佣金留空)
-     * @param showMap 输出集 (活动商品行 ID → 展示行)
+     * @param showMap 输出集 (铺货 SPU 行 ID goodsId → 展示行)
      */
     private void fillChannelRows(Long activityId, Long channelId, List<CciActivityGoodsDTO> channelRows,
                                  CciActivityAwardDTO award, Map<Long, CciActivityGoodsShowRes> showMap) {
@@ -208,7 +208,7 @@ public class CciActivityGoodsServiceImpl implements CciActivityGoodsService {
             res.setSkuId(row.getSkuId());
             res.setGoodsState(row.getState());
             fillSelfAward(res, award, vo.getSellPrice());
-            showMap.put(row.getId(), res);
+            showMap.put(row.getGoodsId(), res);
         }
     }
 

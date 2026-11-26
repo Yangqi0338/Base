@@ -40,12 +40,12 @@ public class CciActivityGoodsRepositoryImpl extends RepositorySupport implements
     }
 
     @Override
-    public List<CciActivityGoodsDTO> listValidByIds(List<Long> ids) {
-        if (ids == null || ids.isEmpty()) {
+    public List<CciActivityGoodsDTO> listValidByGoodsIds(List<Long> goodsIds) {
+        if (goodsIds == null || goodsIds.isEmpty()) {
             return Collections.emptyList();
         }
         LambdaQueryWrapper<CciActivityGoodsDO> wrapper = new LambdaQueryWrapper<CciActivityGoodsDO>()
-                .in(CciActivityGoodsDO::getId, ids)
+                .in(CciActivityGoodsDO::getGoodsId, goodsIds)
                 .eq(CciActivityGoodsDO::getState, CommonEnum.YesOrNo.YES)
                 .eq(CciActivityGoodsDO::getValidFlag, CciActivityEnum.GoodsFlag.NORMAL)
                 .orderByAsc(CciActivityGoodsDO::getId);

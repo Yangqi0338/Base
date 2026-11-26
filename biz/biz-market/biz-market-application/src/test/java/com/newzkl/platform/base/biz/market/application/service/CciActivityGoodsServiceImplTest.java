@@ -61,10 +61,10 @@ class CciActivityGoodsServiceImplTest {
         dto.setId(1L);
         dto.setActivityId(1L);
         dto.setChannelId(5L);
+        dto.setGoodsId(910L);
         dto.setSpuId(10L);
         dto.setSkuId(100L);
         dto.setState(CommonEnum.YesOrNo.YES);
-        dto.setCommissionCci(Money.of(500L));
         return dto;
     }
 
@@ -134,11 +134,11 @@ class CciActivityGoodsServiceImplTest {
     }
 
     @Test
-    @DisplayName("按行 ID 集展示: CCI 取第一代固定值, 佣金按销售价乘比例")
+    @DisplayName("按 goodsId 集展示: CCI 取第一代固定值, 佣金按销售价乘比例")
     void listByIds_computesCciAndCommission() {
         CciActivityGoodsListReq req = new CciActivityGoodsListReq();
-        req.setGoodsIds(List.of(1L));
-        when(cciActivityDomain.listGoodsByIds(List.of(1L))).thenReturn(List.of(goodsRow()));
+        req.setGoodsIds(List.of(910L));
+        when(cciActivityDomain.listGoodsByIds(List.of(910L))).thenReturn(List.of(goodsRow()));
         when(cciActivityDomain.checkActivityUsable(1L)).thenReturn(true);
         when(cciActivityDomain.detailAggregate(1L)).thenReturn(aggregateWithSelfAward(new BigDecimal("10")));
         Page<StoreGoodsDetailRpcVO> page = new Page<>();
@@ -154,15 +154,16 @@ class CciActivityGoodsServiceImplTest {
     }
 
     @Test
-    @DisplayName("按行 ID 集展示: 无效行与不可用活动的行剔除, 顺序按入参")
+    @DisplayName("按 goodsId 集展示: 无效行与不可用活动的行剔除, 顺序按入参")
     void listByIds_filtersInvalidAndKeepsInputOrder() {
         CciActivityGoodsListReq req = new CciActivityGoodsListReq();
-        req.setGoodsIds(List.of(2L, 1L));
+        req.setGoodsIds(List.of(911L, 910L));
         CciActivityGoodsDTO row1 = goodsRow();
         CciActivityGoodsDTO row2 = goodsRow();
         row2.setId(2L);
+        row2.setGoodsId(911L);
         row2.setSpuId(11L);
-        when(cciActivityDomain.listGoodsByIds(List.of(2L, 1L))).thenReturn(List.of(row1, row2));
+        when(cciActivityDomain.listGoodsByIds(List.of(911L, 910L))).thenReturn(List.of(row1, row2));
         when(cciActivityDomain.checkActivityUsable(1L)).thenReturn(true);
         when(cciActivityDomain.detailAggregate(1L)).thenReturn(aggregateWithSelfAward(new BigDecimal("10")));
         Page<StoreGoodsDetailRpcVO> page = new Page<>();
@@ -171,17 +172,18 @@ class CciActivityGoodsServiceImplTest {
 
         List<CciActivityGoodsShowRes> result = service.listByIds(req);
 
-        // spuId=11 无铺货行被剔除, 仅剩行 1, 且顺序校验不抛错
+        // spuId=11 无铺货行被剔除, 仅剩 goodsId=910 行, 且顺序校验不抛错
         assertEquals(1, result.size());
         assertEquals(1L, result.get(0).getId());
+        assertEquals(910L, result.get(0).getGoodsId());
     }
 
     @Test
-    @DisplayName("按行 ID 集展示: 无奖励配置时 CCI 与佣金留空")
+    @DisplayName("按 goodsId 集展示: 无奖励配置时 CCI 与佣金留空")
     void listByIds_missingAwardLeavesBlank() {
         CciActivityGoodsListReq req = new CciActivityGoodsListReq();
-        req.setGoodsIds(List.of(1L));
-        when(cciActivityDomain.listGoodsByIds(List.of(1L))).thenReturn(List.of(goodsRow()));
+        req.setGoodsIds(List.of(910L));
+        when(cciActivityDomain.listGoodsByIds(List.of(910L))).thenReturn(List.of(goodsRow()));
         when(cciActivityDomain.checkActivityUsable(1L)).thenReturn(true);
         when(cciActivityDomain.detailAggregate(1L)).thenReturn(new CciActivityAggregateDTO());
         Page<StoreGoodsDetailRpcVO> page = new Page<>();
@@ -196,11 +198,11 @@ class CciActivityGoodsServiceImplTest {
     }
 
     @Test
-    @DisplayName("按行 ID 集展示: 佣金 FIXED 取配置金额, CCI PERCENT 按销售价折算")
+    @DisplayName("按 goodsId 集展示: 佣金 FIXED 取配置金额, CCI PERCENT 按销售价折算")
     void listByIds_computesByAwardUnits() {
         CciActivityGoodsListReq req = new CciActivityGoodsListReq();
-        req.setGoodsIds(List.of(1L));
-        when(cciActivityDomain.listGoodsByIds(List.of(1L))).thenReturn(List.of(goodsRow()));
+        req.setGoodsIds(List.of(910L));
+        when(cciActivityDomain.listGoodsByIds(List.of(910L))).thenReturn(List.of(goodsRow()));
         when(cciActivityDomain.checkActivityUsable(1L)).thenReturn(true);
         when(cciActivityDomain.detailAggregate(1L)).thenReturn(aggregateWithSelfAwardUnits(new BigDecimal("20"), new BigDecimal("5")));
         Page<StoreGoodsDetailRpcVO> page = new Page<>();

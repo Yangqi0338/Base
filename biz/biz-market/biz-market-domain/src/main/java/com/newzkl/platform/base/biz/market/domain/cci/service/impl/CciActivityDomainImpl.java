@@ -191,7 +191,7 @@ public class CciActivityDomainImpl implements CciActivityDomain {
         if (goodsIds == null || goodsIds.isEmpty()) {
             return List.of();
         }
-        return cciActivityGoodsRepository.listValidByIds(goodsIds);
+        return cciActivityGoodsRepository.listValidByGoodsIds(goodsIds);
     }
 
     @Override
@@ -347,11 +347,9 @@ public class CciActivityDomainImpl implements CciActivityDomain {
             CciActivityGoodsDTO goodsDTO = new CciActivityGoodsDTO();
             goodsDTO.setActivityId(activityId);
             goodsDTO.setChannelId(item.getChannelId());
+            goodsDTO.setGoodsId(item.getGoodsId());
             goodsDTO.setSpuId(item.getSpuId());
             goodsDTO.setSkuId(item.getSkuId());
-            goodsDTO.setCommissionCci(item.getCommissionCci());
-            goodsDTO.setCommissionUnit(item.getCommissionUnit() == null
-                    ? CciActivityEnum.AwardUnit.FIXED : item.getCommissionUnit());
             goodsDTO.setState(CommonEnum.YesOrNo.YES);
             goodsDTO.setValidFlag(CciActivityEnum.GoodsFlag.NORMAL);
             goodsList.add(goodsDTO);

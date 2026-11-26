@@ -130,11 +130,11 @@ public interface CciActivityDomain {
     List<CciActivityGoodsDTO> listGoods(Long activityId);
 
     /**
-     * 按活动商品行 ID 集查有效商品
+     * 按铺货 SPU 行 ID 集查有效商品
      *
-     * <p>C 端活动专区按行 ID 集批量取数用</p>
+     * <p>C 端活动专区按铺货 SPU 行 ID (goodsId) 集批量取数用</p>
      *
-     * @param goodsIds 活动商品行 ID 集
+     * @param goodsIds 铺货 SPU 行 ID (store_goods 主键) 集
      * @return 有效商品行, 无则空集
      */
     List<CciActivityGoodsDTO> listGoodsByIds(List<Long> goodsIds);

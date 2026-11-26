@@ -82,17 +82,17 @@ class CciActivityGoodsRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("listValidByIds 有效口径含失效标记过滤")
+    @DisplayName("listValidByGoodsIds 有效口径含失效标记过滤")
     @SuppressWarnings("unchecked")
-    void listValidByIdsFiltersValidFlag() {
+    void listValidByGoodsIdsFiltersValidFlag() {
         when(dao.selectList(org.mockito.ArgumentMatchers.any())).thenReturn(List.of());
-        repository.listValidByIds(List.of(10L, 11L));
+        repository.listValidByGoodsIds(List.of(10L, 11L));
         ArgumentCaptor<LambdaQueryWrapper<CciActivityGoodsDO>> captor =
                 ArgumentCaptor.forClass((Class) LambdaQueryWrapper.class);
         verify(dao).selectList(captor.capture());
         String sql = captor.getValue().getSqlSegment().toUpperCase(Locale.ROOT);
         assertTrue(sql.contains("VALID_FLAG"), "有效口径必须过滤失效标记, 实际: " + sql);
-        assertTrue(sql.contains("ID IN"), "必须限定行 ID 集, 实际: " + sql);
+        assertTrue(sql.contains("GOODS_ID IN"), "必须限定铺货行 ID 集, 实际: " + sql);
     }
 
     @Test

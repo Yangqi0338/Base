@@ -24,14 +24,14 @@ public interface CciActivityGoodsRepository {
     List<CciActivityGoodsDTO> listValidByActivityId(Long activityId);
 
     /**
-     * 按活动商品行 ID 集查有效商品
+     * 按铺货 SPU 行 ID 集查有效商品
      *
-     * <p>有效口径 = state 有效且未失效 (valid_flag 正常); C 端活动专区按行 ID 集批量取数用</p>
+     * <p>有效口径 = state 有效且未失效 (valid_flag 正常); C 端活动专区按 goodsId 集批量取数用</p>
      *
-     * @param ids 活动商品行 ID 集
+     * @param goodsIds 铺货 SPU 行 ID (store_goods 主键) 集
      * @return 有效商品列表, 无则空列表
      */
-    List<CciActivityGoodsDTO> listValidByIds(List<Long> ids);
+    List<CciActivityGoodsDTO> listValidByGoodsIds(List<Long> goodsIds);
 
     /**
      * 批量新建活动商品

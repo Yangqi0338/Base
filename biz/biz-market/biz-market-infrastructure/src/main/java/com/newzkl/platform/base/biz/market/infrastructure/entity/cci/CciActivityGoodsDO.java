@@ -3,7 +3,6 @@ package com.newzkl.platform.base.biz.market.infrastructure.entity.cci;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
-import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.market.CciActivityEnum;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -36,6 +35,13 @@ public class CciActivityGoodsDO extends BaseDO {
     private Long channelId;
 
     /**
+     * 铺货 SPU 行 ID
+     * @ext store_goods 主键, C 端活动专区按此定位; 存量行为空, 活动编辑整体替换后补齐
+     */
+    @Index
+    private Long goodsId;
+
+    /**
      * SPU ID
      */
     @Index
@@ -45,18 +51,6 @@ public class CciActivityGoodsDO extends BaseDO {
      * SKU ID
      */
     private Long skuId;
-
-    /**
-     * 商品 CCI 奖励值
-     * @ext C 端展示"返 XX CCI"按 commissionUnit 折算, 与活动奖励配置的 cciAmount 独立
-     */
-    private Money commissionCci;
-
-    /**
-     * 商品 CCI 奖励单位
-     * @ext FIXED=固定值 (展示原值个数), PERCENT=百分比 (按商品价折算展示个数); 存量数据缺省按 FIXED
-     */
-    private CciActivityEnum.AwardUnit commissionUnit;
 
     /**
      * 商品状态

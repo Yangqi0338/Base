@@ -149,6 +149,13 @@ public class CciActivitySaveReq implements Serializable {
         private Long channelId;
 
         /**
+         * 铺货 SPU 行 ID
+         * @ext store_goods 主键, 选品明细带入; C 端活动专区按此定位
+         */
+        @NotNull(message = "商品ID不能为空")
+        private Long goodsId;
+
+        /**
          * SPU ID
          */
         @NotNull(message = "商品SPU ID不能为空")
@@ -159,17 +166,5 @@ public class CciActivitySaveReq implements Serializable {
          * @ext 可空, 空则活动粒度到 SPU
          */
         private Long skuId;
-
-        /**
-         * 商品 CCI 奖励值
-         * @ext C 端展示按 commissionUnit 折算: FIXED 时为固定个数, PERCENT 时为比例数 (个数 = 商品价 × 值 / 100)
-         */
-        private Money commissionCci;
-
-        /**
-         * 商品 CCI 奖励单位
-         * @ext FIXED=固定值, PERCENT=百分比; 缺省按 FIXED
-         */
-        private CciActivityEnum.AwardUnit commissionUnit;
     }
 }

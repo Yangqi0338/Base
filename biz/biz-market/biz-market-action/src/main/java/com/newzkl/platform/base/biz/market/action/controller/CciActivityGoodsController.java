@@ -52,11 +52,11 @@ public class CciActivityGoodsController {
     }
 
     /**
-     * 按活动商品行 ID 集查 C 端展示行
+     * 按铺货 SPU 行 ID 集查 C 端展示行
      *
      * <p>活动专区商品卡批量取数, 剔除无效行, CCI 与佣金按第一代奖励配置计算并带活动ID</p>
      *
-     * @param req 行 ID 集入参
+     * @param req 铺货 SPU 行 ID 集入参
      * @return 展示行列表
      */
     @PostMapping("/listByIds")

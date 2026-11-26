@@ -7,7 +7,7 @@ import lombok.Data;
 /**
  * CCI 分销活动选品行 (渠道商已选 SPU)
  *
- * <p>选品弹窗展示行, 落活动商品时携 spuId/skuId/channelId + commissionCci</p>
+ * <p>选品弹窗展示行, 落活动商品时携 goodsId/spuId/skuId/channelId</p>
  *
  * @author noah
  */

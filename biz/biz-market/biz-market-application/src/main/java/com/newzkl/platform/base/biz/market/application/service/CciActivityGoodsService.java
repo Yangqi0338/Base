@@ -29,12 +29,12 @@ public interface CciActivityGoodsService {
     Page<CciActivityGoodsSelectRes> select(CciActivityGoodsSelectQuery query);
 
     /**
-     * 按活动商品行 ID 集查 C 端展示行
+     * 按铺货 SPU 行 ID 集查 C 端展示行
      *
      * <p>活动专区商品卡批量取数, 剔除无效行与不可用活动的行;
      * CCI 与佣金按第一代 (下单人自返) 奖励配置计算, 顺序与入参 goodsIds 一致</p>
      *
-     * @param req 行 ID 集入参
+     * @param req 铺货 SPU 行 ID 集入参
      * @return 展示行列表, 无有效数据返回空列表
      */
     List<CciActivityGoodsShowRes> listByIds(CciActivityGoodsListReq req);
