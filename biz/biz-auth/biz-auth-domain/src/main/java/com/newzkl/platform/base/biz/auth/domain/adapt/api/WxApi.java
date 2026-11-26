@@ -19,4 +19,15 @@ public interface WxApi {
      * @return 会话信息, openId 非空
      */
     WxSessionDTO code2Session(String wxCode);
+
+    /**
+     * 手机号授权 code 换真实手机号
+     *
+     * <p>前端 {@code getPhoneNumber} 按钮回调的 {@code e.detail.code} 换取用户手机号,
+     * 实现侧调微信 {@code phonenumber.getuserphonenumber}, 单次有效</p>
+     *
+     * @param phoneCode 手机号授权临时凭证
+     * @return 纯手机号(不含区号)
+     */
+    String code2Phone(String phoneCode);
 }

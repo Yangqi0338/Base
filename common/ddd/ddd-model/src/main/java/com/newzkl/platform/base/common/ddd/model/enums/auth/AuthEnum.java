@@ -28,6 +28,8 @@ public final class AuthEnum {
         REFRESH(2, "自动刷新", false),
         /** 切换身份 */
         TOGGLE(3, "切换身份", false),
+        /** 小程序 */
+        WX_MINIAPP(4, "小程序"),
         ;
         @EnumValue
         @JsonValue

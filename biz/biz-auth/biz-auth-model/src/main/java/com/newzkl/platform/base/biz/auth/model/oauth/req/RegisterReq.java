@@ -22,6 +22,13 @@ public class RegisterReq {
     private AccountEnum.Identity identity;
 
     /**
+     * 注册来源类型
+     *
+     * <p>由登录回退注册透传, {@link AuthEnum.Type#WX_MINIAPP} 时手机号经微信主动授权校验, 跳过短信</p>
+     */
+    private AuthEnum.Type type;
+
+    /**
      * 用户名
      */
     private String username;
