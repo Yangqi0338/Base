@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.auth.model.oauth.req;
 
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.core.model.enums.SmsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.auth.AuthEnum;
 import jakarta.validation.constraints.NotBlank;
@@ -27,6 +28,11 @@ public class RegisterReq {
      * <p>由登录回退注册透传, {@link AuthEnum.Type#WX_MINIAPP} 时手机号经微信主动授权校验, 跳过短信</p>
      */
     private AuthEnum.Type type;
+
+    /**
+     * 短信类型
+     */
+    private SmsEnum.Type smsType;
 
     /**
      * 用户名

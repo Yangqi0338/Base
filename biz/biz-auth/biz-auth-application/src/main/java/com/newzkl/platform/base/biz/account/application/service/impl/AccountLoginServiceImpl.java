@@ -202,6 +202,7 @@ public class AccountLoginServiceImpl implements AccountLoginService {
         // 注册后自动登录由后端写死 TRUE, 不由前端传入
         req.setLogin(Boolean.TRUE);
         req.setWxCode(loginReq.getWxCode());
+        req.setSmsType(SmsEnum.Type.Login);
         // 小程序主动授权回传的头像昵称, 注册时落账号资料
         AccountInfo accountInfo = loginReq.getAccountInfo();
         if (accountInfo != null) {
@@ -543,6 +544,9 @@ public class AccountLoginServiceImpl implements AccountLoginService {
                 codeReq.setType(SmsEnum.Type.Register_channel);
             } else if (client == AccountEnum.Client.SUPPLIER) {
                 codeReq.setType(SmsEnum.Type.Register_supplier);
+            }
+            if (req.getSmsType() != null) {
+                codeReq.setType(req.getSmsType());
             } else {
                 codeReq.setType(SmsEnum.Type.Register);
             }
