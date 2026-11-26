@@ -119,15 +119,15 @@ public class PurseController {
     /**
      * 查询客户账户变动记录
      *
-     * <p>数据隔离: 非平台端 (ADMIN 之外) 强制只查当前登录账户的记录, 入参 accountId 不生效</p>
+     * <p>数据隔离: 平台端与脉脉通渠道商端可跨账号查询, 其余端强制只查当前登录账户的记录, 入参 accountId 不生效</p>
      *
      * @param req 变动记录查询
      * @return 变动记录分页
      */
     @PostMapping("/queryAccountPurseAlterRecords")
     public PlatformResult<Page<AccountPurseAlterRecordVO>> queryAccountPurseAlterRecords(@RequestBody @Valid AccountPurseAlterRecordQuery req) {
-        // 数据隔离: 非平台端强制只查当前登录账户, 入参 accountId 不生效 (对齐 queryAccountPurse 口径)
-        if (SecurityUtils.getClient() != AccountEnum.Client.ADMIN) {
+        // 数据隔离: 平台端/脉脉通渠道商端可跨账号, 其余端强制只查当前登录账户, 入参 accountId 不生效
+        if (!canQueryOtherAccount()) {
             req.setAccountId(SecurityUtils.getAccountId());
         }
         if (req.getAccountType() == null) {
@@ -139,8 +139,8 @@ public class PurseController {
     /**
      * 查询套餐购买记录
      *
-     * <p>数据隔离: 非平台端强制只查当前登录账号, 入参 accountId 不生效;
-     * 平台端可按条件跨账号查询; 购买记录属于账号自身财务数据, 不受供应商权益门禁拦截</p>
+     * <p>数据隔离: 平台端与脉脉通渠道商端可按条件跨账号查询, 其余端强制只查当前登录账号,
+     * 入参 accountId 不生效; 购买记录属于账号自身财务数据, 不受供应商权益门禁拦截</p>
      *
      * @param req 购买记录查询
      * @return 购买记录分页
@@ -148,7 +148,7 @@ public class PurseController {
     @PostMapping("/queryPackagePurchaseRecords")
     public PlatformResult<Page<PackagePurchaseRecordVO>> queryPackagePurchaseRecords(
             @RequestBody @Valid PackagePurchaseRecordQuery req) {
-        if (SecurityUtils.getClient() != AccountEnum.Client.ADMIN) {
+        if (!canQueryOtherAccount()) {
             req.setAccountId(SecurityUtils.getAccountId());
         }
         if (req.getAccountType() == null) {
@@ -180,15 +180,27 @@ public class PurseController {
     }
 
     /**
+     * 是否可跨账号查询他人数据
+     *
+     * <p>平台端与脉脉通渠道商端放开跨账号查询, 其余端一律收敛到当前登录账号</p>
+     *
+     * @return true 表示放行入参 accountId
+     */
+    private static boolean canQueryOtherAccount() {
+        AccountEnum.Client client = SecurityUtils.getClient();
+        return client == AccountEnum.Client.ADMIN || client == AccountEnum.Client.MMT_CHANNEL;
+    }
+
+    /**
      * 动账查询的数据隔离与缺省客户类型
      *
-     * <p>非平台端一律只查当前登录账号: 入参 accountId 不生效。客户类型未传时
+     * <p>平台端与脉脉通渠道商端之外一律只查当前登录账号: 入参 accountId 不生效。客户类型未传时
      * 按登录角色兜底(平台身份在财务枚举里无对应值, 得到 null, 此时不拼 account_type 条件)</p>
      *
      * @param req 变动记录查询
      */
     private void fillAccountScope(AccountPurseAlterRecordQuery req) {
-        if (SecurityUtils.getClient() != AccountEnum.Client.ADMIN) {
+        if (!canQueryOtherAccount()) {
             req.setAccountId(SecurityUtils.getAccountId());
         }
         if (req.getAccountType() == null) {
@@ -200,7 +212,7 @@ public class PurseController {
      * 查询动账明细
      *
      * <p>与 {@code /queryAccountPurseAlterRecords} 同源同实现, 差异仅在应用层数据隔离统一走
-     * {@link #fillAccountScope}(非平台端强制当前账号, 平台端可查指定账号)</p>
+     * {@link #fillAccountScope}(平台端/脉脉通渠道商端可查指定账号, 其余端强制当前账号)</p>
      *
      * @param req 变动记录查询
      * @return 变动记录分页
@@ -356,7 +368,7 @@ public class PurseController {
      */
     @FuncPermission("会员钱包充值")
     @PostMapping("/platformRecharge")
-    @RoleLimit(client ={AccountEnum.Client.ADMIN, AccountEnum.Client.ADMIN} )
+    @RoleLimit(client = {AccountEnum.Client.ADMIN, AccountEnum.Client.MMT_CHANNEL})
     public PlatformResult<Boolean> platformRecharge(@RequestBody @Valid MemberPurseRechargeReq req) {
         purseService.platformRecharge(req);
         return PlatformResult.success();
