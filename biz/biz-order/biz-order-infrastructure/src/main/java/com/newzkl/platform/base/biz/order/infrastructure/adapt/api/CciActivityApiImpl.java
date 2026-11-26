@@ -1,7 +1,9 @@
 package com.newzkl.platform.base.biz.order.infrastructure.adapt.api;
 
 import com.newzkl.platform.base.biz.market.facade.CciActivityFacade;
+import com.newzkl.platform.base.biz.market.facade.CciCommissionFacade;
 import com.newzkl.platform.base.biz.market.facade.model.CciActivitySnapshotRpcVO;
+import com.newzkl.platform.base.biz.market.facade.model.CciCommissionGrantRpcReq;
 import com.newzkl.platform.base.biz.market.facade.model.CciOrderCheckRpcQuery;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.CciActivityApi;
 import com.newzkl.platform.base.biz.order.model.dto.cci.CciActivityCheckQuery;
@@ -28,6 +30,9 @@ public class CciActivityApiImpl implements CciActivityApi {
     @RpcReference
     private CciActivityFacade cciActivityFacade;
 
+    @RpcReference
+    private CciCommissionFacade cciCommissionFacade;
+
     @Override
     public CciActivityCheckRes checkAndSnapshot(CciActivityCheckQuery query) {
         CciOrderCheckRpcQuery rpcQuery = new CciOrderCheckRpcQuery();
@@ -42,5 +47,10 @@ public class CciActivityApiImpl implements CciActivityApi {
         CciActivityCheckRes res = TransferUtils.transfer(snapshot, CciActivityCheckRes::new);
         res.setValidStoreGoodsIds(snapshot.getValidGoodsIds() == null ? List.of() : snapshot.getValidGoodsIds());
         return res;
+    }
+
+    @Override
+    public int grantCommissions(Long orderId) {
+        return cciCommissionFacade.grantCommissions(CciCommissionGrantRpcReq.of(orderId));
     }
 }

@@ -118,6 +118,8 @@ public class CommitOrderImpl implements CommitOrder {
             orderCreateCommand.setOrderType(orderRes.getOrderType());
             orderCreateCommand.setShipVO(orderRes.getShipVO());
             orderCreateCommand.setChannelId(orderRes.getChannelId());
+            // CCI 活动单重新下单沿用原单活动, 否则重建命令丢 activityId, 提交后按普通单落库, 分佣不发放
+            orderCreateCommand.setActivityId(orderRes.getActivityId());
             List<OrderItemCommand> orderGoodsList = new ArrayList<>();
             skuOrderList.forEach(skuOrder -> {
                 Long storeGoodsId = goodsApi.selectBySkuId(orderRes.getChannelId(), orderRes.getStoreId(), skuOrder.getSkuId());
@@ -376,6 +378,15 @@ public class CommitOrderImpl implements CommitOrder {
             return;
         }
         localMessageApi.sendOrderNewRecordEvent(Collections.singletonList(orderRes), OrderEnum.State.MEMBER_WAIT_PAY, OrderEnum.State.CHANNEL_WAIT_PAY, AccountEnum.Identity.PLATFORM.getCode(), AccountEnum.Identity.PLATFORM);
+        // 临时联调: 组合支付无三方回调且 MQ 消费未运行时分佣不落库, 支付完成当场同步发放 (幂等, MQ 消费者保留作补偿); 测试完删除此段
+        try {
+            int count = cciActivityApi.grantCommissions(orderRes.getId());
+            log.info("[order][cci-commission] 支付完成同步分佣发放完成, orderNo={}, orderId={}, recordCount={}",
+                    orderRes.getOrderNo(), orderRes.getId(), count);
+        } catch (Exception e) {
+            log.error("[order][cci-commission] 支付完成同步分佣发放失败, 留待 MQ 消费补偿, orderNo={}, orderId={}",
+                    orderRes.getOrderNo(), orderRes.getId(), e);
+        }
     }
 
     @Override
