@@ -62,9 +62,12 @@ public class OrderController {
     /**
      * C端下单
      *
+     * <p>出参按首行商品 spuId 注入商品审核链存证 chain 对象</p>
+     *
      * @param orderCreate
      * @return
      */
+    @ChainEvidenceView
     @PostMapping("memberCreateOrder")
     @FuncPermission("C端下单")
     public PlatformResult<OrderCreateRes> memberCreateOrder(@Validated @RequestBody OrderCmd.OrderCreate orderCreate) {
@@ -79,9 +82,12 @@ public class OrderController {
     /**
      * C端消费者 查询预提交订单
      *
+     * <p>出参按首行商品 spuId 注入商品审核链存证 chain 对象</p>
+     *
      * @param command 支付请求参数
      * @return 支付结果
      */
+    @ChainEvidenceView
     @PostMapping("getOrderCreateRes")
     public PlatformResult<OrderCreateRes> getOrderCreateResByRedis(@RequestBody @Validated MemberOrderCreateCommand command) {
         command.setAccountId(SecurityUtils.getAccountId());

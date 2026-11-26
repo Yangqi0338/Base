@@ -11,6 +11,7 @@ import com.newzkl.platform.base.biz.market.model.req.cci.CciActivitySaveReq;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
 import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
+import com.newzkl.platform.base.common.ddd.action.evidence.ChainEvidenceView;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -55,11 +56,14 @@ public class CciActivityController {
     /**
      * 活动详情
      *
+     * <p>商品行按存证三元组 (GOODS_AUDIT + SUPPLIER + spuId) 注入 chain 展示对象</p>
+     *
      * @param id 活动ID
      * @return 活动聚合 (活动 + 奖励 5 行 + 有效商品集)
      */
     @GetMapping("/detail/{id}")
     @FuncPermission(value = "CCI分销活动详情", client = {AccountEnum.Client.ADMIN, AccountEnum.Client.MMT_CHANNEL})
+    @ChainEvidenceView
     public PlatformResult<CciActivityAggregateDTO> detail(@PathVariable("id") Long id) {
         return PlatformResult.success(cciActivityService.detail(id));
     }
