@@ -3,6 +3,8 @@ package com.newzkl.platform.base.biz.account.facade;
 import com.newzkl.platform.base.biz.account.facade.model.AccountIdListRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.AccountIdRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.AccountRpcQuery;
+import com.newzkl.platform.base.biz.account.facade.model.InviteePageRpcQuery;
+import com.newzkl.platform.base.biz.account.facade.model.InviteePageRpcVO;
 import com.newzkl.platform.base.biz.account.facade.model.MemberBriefRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.MemberBriefRpcVO;
 import com.newzkl.platform.base.biz.account.facade.model.MemberNicknameRpcQuery;
@@ -54,16 +56,6 @@ public interface AccountFacade {
      * @return 会员账号ID列表
      */
     List<Long> queryMember(MemberNicknameRpcQuery query);
-
-    /**
-     * 按名称模糊查供应商账号ID
-     *
-     * <p>供应商名称取账号昵称, 与 {@code listAccountByIds} 供应商端回显口径一致</p>
-     *
-     * @param query 查询条件 (供应商名称)
-     * @return 供应商账号ID列表, 无匹配返回空列表
-     */
-    List<Long> querySupplier(MemberNicknameRpcQuery query);
 
     /**
      * 获取账号信息
@@ -121,4 +113,16 @@ public interface AccountFacade {
      * @return 会员展示资料, 不存在或非会员身份返回 null
      */
     MemberBriefRpcVO memberBrief(MemberBriefRpcQuery query);
+
+    /**
+     * 分页查直邀账号
+     *
+     * <p>按邀请人账号ID拉取其直接邀请的账号明细, 手机号脱敏后回出参;
+     * total 与列表同查询口径, 供我的团队页卡片汇总与明细分页共用。
+     * 已注销账号不剔除, 邀请为既成事实</p>
+     *
+     * @param query 查询条件 (邀请人账号ID + 分页参数)
+     * @return 直邀分页结果, 无邀请记录时 total 为 0 列表为空
+     */
+    InviteePageRpcVO inviteePage(InviteePageRpcQuery query);
 }

@@ -30,14 +30,12 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * 铺货列表供应商名称过滤与供应商展示回填用例
+ * 铺货列表供应商ID过滤与供应商展示回填用例
  *
  * @author noah
  */
@@ -72,12 +70,11 @@ class StoreGoodsDomainImplDistributionSupplierTest {
     private StoreGoodsDomainImpl storeGoodsDomain;
 
     @Test
-    void supplierNameResolvesToSpuIdFilterAndFillsSupplierDisplay() {
+    void supplierIdResolvesToSpuIdFilterAndFillsSupplierDisplay() {
         StoreGoodsQuery query = new StoreGoodsQuery();
-        query.setSupplierName("骆驼");
+        query.setSupplierId(SUPPLIER_ACCOUNT_ID);
         mockRepositoryPage();
         when(accountApi.queryChannel(anyList())).thenReturn(Map.of());
-        when(accountApi.querySupplier("骆驼")).thenReturn(List.of(SUPPLIER_ACCOUNT_ID));
         when(goodsApi.spuIdsByAccountIds(List.of(SUPPLIER_ACCOUNT_ID))).thenReturn(List.of(SPU_ID));
         when(goodsApi.spuList(List.of(SPU_ID))).thenReturn(List.of(spu(SUPPLIER_ACCOUNT_ID)));
         when(accountApi.querySupplierByIds(List.of(SUPPLIER_ACCOUNT_ID)))
@@ -85,11 +82,11 @@ class StoreGoodsDomainImplDistributionSupplierTest {
 
         Page<StoreGoodsRes> resPage = storeGoodsDomain.queryDistributions(query);
 
-        // 供应商名称解析后并入 spuIdList, 且不透传到仓储层
+        // 供应商ID收敛为商品ID过滤, 且不透传到仓储层
         ArgumentCaptor<StoreGoodsQuery> queryCaptor = ArgumentCaptor.forClass(StoreGoodsQuery.class);
         verify(storeGoodsRepository).page(queryCaptor.capture());
         assertThat(queryCaptor.getValue().getSpuIdList()).containsExactly(SPU_ID);
-        assertThat(queryCaptor.getValue().getSupplierName()).isNull();
+        assertThat(queryCaptor.getValue().getSupplierIdList()).isNull();
 
         assertThat(resPage.getRecords()).hasSize(1);
         StoreGoodsRes res = resPage.getRecords().get(0);
@@ -99,24 +96,23 @@ class StoreGoodsDomainImplDistributionSupplierTest {
     }
 
     @Test
-    void supplierNameNoMatchReturnsEmptyPageWithoutRepositoryCall() {
+    void supplierIdNoMatchSpuReturnsEmptyPageWithoutRepositoryCall() {
         StoreGoodsQuery query = new StoreGoodsQuery();
-        query.setSupplierName("不存在");
-        when(accountApi.querySupplier("不存在")).thenReturn(List.of());
+        query.setSupplierId(SUPPLIER_ACCOUNT_ID);
+        when(goodsApi.spuIdsByAccountIds(List.of(SUPPLIER_ACCOUNT_ID))).thenReturn(List.of());
 
         Page<StoreGoodsRes> resPage = storeGoodsDomain.queryDistributions(query);
 
         assertThat(resPage.getRecords()).isEmpty();
-        verifyNoInteractions(storeGoodsRepository, goodsApi);
+        verifyNoInteractions(storeGoodsRepository);
     }
 
     @Test
-    void supplierNameIntersectsWithExistingSpuIdList() {
+    void supplierIdIntersectsWithExistingSpuIdList() {
         StoreGoodsQuery query = new StoreGoodsQuery();
-        query.setSupplierName("骆驼");
+        query.setSupplierId(SUPPLIER_ACCOUNT_ID);
         query.setSpuIdList(List.of(SPU_ID, 2002L));
         mockRepositoryPage();
-        when(accountApi.querySupplier("骆驼")).thenReturn(List.of(SUPPLIER_ACCOUNT_ID));
         when(goodsApi.spuIdsByAccountIds(List.of(SUPPLIER_ACCOUNT_ID))).thenReturn(List.of(2002L, 3003L));
         when(goodsApi.spuList(anyList())).thenReturn(List.of());
         when(goodsApi.skuListBySpuIds(anyList())).thenReturn(List.of());
@@ -127,22 +123,6 @@ class StoreGoodsDomainImplDistributionSupplierTest {
         verify(storeGoodsRepository).page(queryCaptor.capture());
         // 两个条件同时传按 AND 收敛: 3003 不在入参商品集合内, 剔除
         assertThat(queryCaptor.getValue().getSpuIdList()).containsExactly(2002L);
-    }
-
-    @Test
-    void blankSupplierNameSkipsSupplierResolution() {
-        StoreGoodsQuery query = new StoreGoodsQuery();
-        query.setSupplierName(" ");
-        mockRepositoryPage();
-        when(accountApi.queryChannel(anyList())).thenReturn(Map.of());
-        when(goodsApi.spuList(anyList())).thenReturn(List.of());
-        when(goodsApi.skuListBySpuIds(anyList())).thenReturn(List.of());
-
-        Page<StoreGoodsRes> resPage = storeGoodsDomain.queryDistributions(query);
-
-        assertThat(resPage.getRecords()).hasSize(1);
-        verify(accountApi, never()).querySupplier(anyString());
-        verify(accountApi, never()).querySupplierByIds(anyList());
     }
 
     private void mockRepositoryPage() {

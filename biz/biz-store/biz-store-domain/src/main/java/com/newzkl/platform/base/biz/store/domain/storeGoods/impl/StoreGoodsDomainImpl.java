@@ -945,10 +945,10 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     public Page<StoreGoodsRes> queryDistributions(StoreGoodsQuery query) {
         query.setDataType(StoreGoodsEnum.Type.SPU);
         query.setCategoryIdList(fillCategorySubtree(query.getCategoryIdList()));
-        if (StrUtil.isNotBlank(query.getSupplierName())) {
-            // 供应商名称不在铺货行上: 先解析为商品ID集合再过滤, 解析后清空避免下漏到仓储层
-            List<Long> spuIdList = resolveSupplierSpuIds(query.getSupplierName(), query.getSpuIdList());
-            query.setSupplierName(null);
+        if (CollUtil.isNotEmpty(query.getSupplierIdList())) {
+            // 供应商ID不在铺货行上: 先换为商品ID集合再过滤, 换后清空避免下漏到仓储层
+            List<Long> spuIdList = resolveSupplierSpuIds(query.getSupplierIdList(), query.getSpuIdList());
+            query.setSupplierIdList(null);
             if (CollUtil.isEmpty(spuIdList)) {
                 return new Page<>();
             }
@@ -1023,21 +1023,17 @@ public class StoreGoodsDomainImpl implements StoreGoodsDomain {
     }
 
     /**
-     * 解析供应商名称过滤条件为商品ID集合
+     * 解析供应商ID过滤条件为商品ID集合
      *
-     * <p>供应商名称 → 供应商账号ID (模糊) → 商品ID, 与入参已有的商品ID集合取交集
+     * <p>供应商账号ID → 商品ID, 与入参已有的商品ID集合取交集
      * (两个条件同时传时按 AND 收敛)</p>
      *
-     * @param supplierName 供应商名称
+     * @param supplierIdList 供应商账号ID集合
      * @param existSpuIdList 查询已带的商品ID集合, 可为 null
-     * @return 收敛后的商品ID集合, 无匹配供应商或无商品时返回空集合
+     * @return 收敛后的商品ID集合, 无商品时返回空集合
      */
-    private List<Long> resolveSupplierSpuIds(String supplierName, List<Long> existSpuIdList) {
-        List<Long> supplierIds = accountApi.querySupplier(supplierName);
-        if (CollUtil.isEmpty(supplierIds)) {
-            return Collections.emptyList();
-        }
-        List<Long> spuIdList = goodsApi.spuIdsByAccountIds(supplierIds);
+    private List<Long> resolveSupplierSpuIds(List<Long> supplierIdList, List<Long> existSpuIdList) {
+        List<Long> spuIdList = goodsApi.spuIdsByAccountIds(supplierIdList);
         if (CollUtil.isEmpty(existSpuIdList)) {
             return spuIdList;
         }

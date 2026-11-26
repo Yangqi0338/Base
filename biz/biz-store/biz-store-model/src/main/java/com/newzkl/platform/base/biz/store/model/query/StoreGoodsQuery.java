@@ -131,14 +131,16 @@ public class StoreGoodsQuery extends BizPageQuery {
     private Integer sellNum;
 
     /**
-     * 供应商名称
+     * 供应商账号ID集合
      *
-     * <p>store_goods 不落供应商列, 由 domain 先经账户域按名称模糊解析供应商账号, 再收敛为
-     * 商品ID集合过滤; 到达仓储层时该字段已清空, 不参与 SQL 条件</p>
-     *
-     * @ext 模糊查询条件
+     * <p>store_goods 不落供应商列, 由 domain 直接经商品域收敛为商品ID集合过滤;
+     * 到达仓储层时该字段已清空, 不参与 SQL 条件</p>
      */
-    private String supplierName;
+    private List<Long> supplierIdList;
+
+    public void setSupplierId(Long supplierId) {
+        this.supplierIdList = doWrapperList(supplierIdList, supplierId);
+    }
 
     @AllArgsConstructor
     @Getter

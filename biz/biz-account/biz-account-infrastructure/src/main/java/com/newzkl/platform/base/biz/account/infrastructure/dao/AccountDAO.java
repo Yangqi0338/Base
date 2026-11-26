@@ -40,6 +40,7 @@ public interface AccountDAO extends BaseMapper<AccountDO> {
                 .notEmptyLike(AccountDO::getUsername, query.getUsername())
                 .notEmptyLike(AccountDO::getRealName, query.getRealName())
                 .likeList(query.getSearch(), AccountDO::getUsername, AccountDO::getNickname, AccountDO::getRealName)
+                .eqList(query.getSearchKey(), AccountDO::getId, AccountDO::getPhone)
                 .notEmptyIn(AccountDO::getId, query.getIdList())
                 .notEmptyEq(AccountDO::getState, query.getState())
                 .notEmptyGe(AccountDO::getState, query.getStateOver())

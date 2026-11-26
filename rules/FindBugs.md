@@ -72,3 +72,13 @@
 - 根因：updateAgg 营销视频链路在 `contentApi.offlineGoodsVideo` 之前新增了 `spu.getAccountId()` 判空守卫（`ThrowsException.isTrue(spu == null || spu.getAccountId() == null, ...)`），测试未 stub `goodsApi.spu` 且 fixture 无 accountId，守卫先于视频下架抛出
 - 发现渠道：铺货列表供应商过滤任务跑 biz-store-domain 全量测试（2026-11-25），经 git stash 干净工作区复跑确认与本任务改动无关
 - 处理原则：独立任务补 stub（`goodsApi.spu(SPU_ID)` 返回带 accountId 的 SPU）或调整断言顺序；期间跑 biz-store-domain 全量用 `-Dtest=!StoreGoodsDomainImplDistributionVideoTest` 绕过
+
+### FB-009：ChannelIdentityPolicyMarketSupplierTest 3 失败（存量红）
+
+- 状态：待解决
+- 现象：
+  - `nonSupplierAccountStopsRegistration` / `missingMarketSupplierStopsRegistration`：期望抛 BusinessException 实际未抛
+  - `validMarketSupplierIsCheckedBeforeChannelInitialization`：`accountRepository.account` 期望 20L 实际收到 100L（`ChannelIdentityPolicy.resolveChannelName` 用了 accountId 而非 marketSupplierId）
+- 根因：`ChannelIdentityPolicy` 市场供应商校验语义演进后测试未同步（提交 96d5e42fd「修正」附近），语义与测试预期漂移
+- 发现渠道：slug30 团队直邀查询跑 biz-account-application 全量测试（2026-11-26），与本任务改动无关（本次仅新增 inviteePage 查询链路）
+- 处理原则：独立任务对照现行注册策略语义重写断言；期间 biz-account-application 全量用 `-Dtest=!ChannelIdentityPolicyMarketSupplierTest` 绕过

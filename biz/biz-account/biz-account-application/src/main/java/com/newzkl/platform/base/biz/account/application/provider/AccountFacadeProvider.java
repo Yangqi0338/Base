@@ -1,7 +1,9 @@
 package com.newzkl.platform.base.biz.account.application.provider;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.DesensitizedUtil;
 import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.account.domain.policy.AbsIdentityPolicy;
 import com.newzkl.platform.base.biz.account.domain.policy.AbsIdentityPolicySupport;
 import com.newzkl.platform.base.biz.account.domain.repository.AccountRepository;
@@ -13,6 +15,9 @@ import com.newzkl.platform.base.biz.account.facade.AccountFacade;
 import com.newzkl.platform.base.biz.account.facade.model.AccountIdListRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.AccountIdRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.AccountRpcQuery;
+import com.newzkl.platform.base.biz.account.facade.model.InviteePageRpcItem;
+import com.newzkl.platform.base.biz.account.facade.model.InviteePageRpcQuery;
+import com.newzkl.platform.base.biz.account.facade.model.InviteePageRpcVO;
 import com.newzkl.platform.base.biz.account.facade.model.MemberBriefRpcQuery;
 import com.newzkl.platform.base.biz.account.facade.model.MemberBriefRpcVO;
 import com.newzkl.platform.base.biz.account.facade.model.MemberNicknameRpcQuery;
@@ -38,6 +43,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Objects;
 
 @Slf4j
 @Service
@@ -86,14 +92,6 @@ public class AccountFacadeProvider implements AccountFacade {
         AccountQuery query = new AccountQuery();
         query.setNickname(nickname);
         query.setClient(AccountEnum.Client.USER);
-        return accountRepository.findIdList(query);
-    }
-
-    @Override
-    public List<Long> querySupplier(MemberNicknameRpcQuery rpcQuery) {
-        AccountQuery query = new AccountQuery();
-        query.setNickname(rpcQuery.getNickname());
-        query.setClient(AccountEnum.Client.SUPPLIER);
         return accountRepository.findIdList(query);
     }
 
@@ -283,5 +281,28 @@ public class AccountFacadeProvider implements AccountFacade {
         }
         rpcVO.setBackgroundImg(member.getBackgroundImg());
         return rpcVO;
+    }
+
+    @Override
+    public InviteePageRpcVO inviteePage(InviteePageRpcQuery query) {
+        AccountQuery accountQuery = new AccountQuery();
+        accountQuery.setInviteAccountId(query.getInviterAccountId());
+        accountQuery.setPageNo(Objects.isNull(query.getPageNo()) || query.getPageNo() < 1 ? 1 : query.getPageNo());
+        accountQuery.setPageSize(Objects.isNull(query.getPageSize()) || query.getPageSize() < 1 ? 10 : query.getPageSize());
+        accountQuery.addDescSortField("create_time");
+        Page<AccountVO> page = accountRepository.accountPage(accountQuery);
+        List<InviteePageRpcItem> items = page.getRecords().stream().map(account -> {
+            InviteePageRpcItem item = new InviteePageRpcItem();
+            item.setAccountId(account.getId());
+            item.setNickname(account.getNickname());
+            item.setHead(account.getHead());
+            item.setMaskedPhone(StrUtil.isBlank(account.getPhone()) ? "" : DesensitizedUtil.mobilePhone(account.getPhone()));
+            item.setInviteTime(account.getCreateTime());
+            return item;
+        }).toList();
+        InviteePageRpcVO vo = new InviteePageRpcVO();
+        vo.setTotal(page.getTotal());
+        vo.setList(items);
+        return vo;
     }
 }

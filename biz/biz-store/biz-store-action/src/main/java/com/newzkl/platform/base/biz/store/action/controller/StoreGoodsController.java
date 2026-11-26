@@ -17,6 +17,7 @@ import com.newzkl.platform.base.biz.store.model.vo.DistributionRandomVO;
 import com.newzkl.platform.base.biz.store.model.vo.StoreGoodsRes;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
+import com.newzkl.platform.base.common.ddd.action.evidence.ChainEvidenceView;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.core.model.req.IdCommand;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
@@ -65,6 +66,7 @@ public class StoreGoodsController {
      * @return 铺货列表
      */
     @PostMapping("/queryDistributions")
+    @ChainEvidenceView
     public PlatformResult<Page<StoreGoodsRes>> queryDistributions(@RequestBody StoreGoodsQuery query) {
         AccountEnum.Identity identity = SecurityUtils.getIdentity();
         // MMT_CHANNEL 端可视全部门店商品, 不按登录账号收敛数据范围

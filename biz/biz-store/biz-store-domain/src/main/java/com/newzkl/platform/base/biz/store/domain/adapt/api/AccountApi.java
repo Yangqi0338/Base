@@ -37,14 +37,6 @@ public interface AccountApi {
     Map<Long, AccountInfo> queryChannel(List<Long> accountIdList);
 
     /**
-     * 按名称模糊查供应商账号ID列表
-     *
-     * @param supplierName 供应商名称
-     * @return 供应商账号ID列表, 无匹配返回空集合
-     */
-    List<Long> querySupplier(String supplierName);
-
-    /**
      * 按供应商账号ID列表批量查询供应商展示信息
      *
      * @param accountIdList 供应商账号ID列表

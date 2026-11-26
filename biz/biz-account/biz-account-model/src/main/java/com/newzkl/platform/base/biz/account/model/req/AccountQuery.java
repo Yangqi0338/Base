@@ -43,6 +43,11 @@ public class AccountQuery extends BizPageQuery {
      * 搜索 (查询)
      */
     private String search;
+
+    /**
+     * 精确搜索
+     */
+    private String searchKey;
     /**
      * 用户列表
      */

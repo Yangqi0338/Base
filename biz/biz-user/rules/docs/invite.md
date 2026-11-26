@@ -22,6 +22,16 @@ access_token: `WechatMaGateway.accessToken` -> 微信 `stable_token` -> `RedisEn
 
 同段管理于 `platform-share-config.yml`: 凭据 `wx.ma.app-id` / `wx.ma.secret`; 码图行为参数 `wx.ma.env-version`(trial→release, 放分环境 Data ID) / `wx.ma.page`(落地页须与小程序页面路径一致) / `wx.ma.check-path` / `wx.ma.width`。
 
+## 团队查询(我的团队, slug30)
+
+- 直邀口径: 只统计 `account.invite_account_id = 当前账号`, 不含下级的下级; 全树口径(树表/递归)未签不施工。
+- 链路: `UserTeamController`(GET /user/team/summary, /user/team/invitees) -> `UserTeamDomain` -> `AccountTeamApi` port -> `AccountTeamApiImpl`(@RpcReference AccountFacade) -> biz-account `inviteePage` 复用 `AccountRepository.accountPage`。
+- 邀请时间 = `account.create_time`(注册成功即邀请成功); 无独立邀请记录表(仍未签)。
+- 手机号在 biz-account 出参侧脱敏(`DesensitizedUtil.mobilePhone`), 明文不出账户域。
+- 不剔除已注销被邀人(邀请为既成事实, 已签)。
+- inviterAccountId 一律取登录态, 禁前端透传(防越权)。
+- pid/pidList 祖先链仅同客户端落库(AccountLoginServiceImpl), 全树口径若未来开工会漏人, 直邀口径不受影响。
+
 ## 验收
 
 登录态边界(未登录拒绝)、scene 组装、码图 base64 非空、微信错误码透出(41030 页面不存在等)、token 缓存命中与 40001 重试、env-version 切 release 后 check-path 生效。

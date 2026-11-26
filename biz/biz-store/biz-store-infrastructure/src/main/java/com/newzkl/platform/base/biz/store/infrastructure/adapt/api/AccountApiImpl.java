@@ -1,7 +1,6 @@
 package com.newzkl.platform.base.biz.store.infrastructure.adapt.api;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.util.StrUtil;
 import com.newzkl.platform.base.biz.account.facade.AccountFacade;
 import com.newzkl.platform.base.biz.account.facade.ChannelFacade;
 import com.newzkl.platform.base.biz.account.facade.model.AccountIdListRpcQuery;
@@ -53,14 +52,6 @@ public class AccountApiImpl implements AccountApi {
                 AccountIdListRpcQuery.of(AccountEnum.Client.CHANNEL, accountIdList)
                 ).stream().collect(CommonUtil.toMap(AccountGroupVO::getId,
                 (vo)-> TransferUtils.transfer(vo, AccountInfo.class)));
-    }
-
-    @Override
-    public List<Long> querySupplier(String supplierName) {
-        if (StrUtil.isBlank(supplierName)) {
-            return List.of();
-        }
-        return accountFacade.querySupplier(MemberNicknameRpcQuery.of(supplierName));
     }
 
     @Override
