@@ -1,42 +1,25 @@
 package com.newzkl.platform.base.biz.finance.action.controller;
 
-import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
-
 import cn.hutool.core.lang.Opt;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.finance.application.pay.service.CashPayService;
+import com.newzkl.platform.base.biz.finance.application.purse.service.GoodsSeatService;
+import com.newzkl.platform.base.biz.finance.application.purse.service.PurseService;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.PackagePurchaseRecordDomain;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.WithdrawDomain;
-import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
-import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordQuery;
-import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseQuery;
-import com.newzkl.platform.base.biz.finance.model.purse.req.BatchAccountPurseQuery;
-import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseComputingPackageReq;
-import com.newzkl.platform.base.biz.finance.model.purse.req.SupplierPurchaseGoodsSeatReq;
-import com.newzkl.platform.base.biz.finance.model.purse.req.ServicePackagePurchaseReq;
-import com.newzkl.platform.base.biz.finance.model.purse.req.BlockchainPackagePurchaseReq;
-import com.newzkl.platform.base.biz.finance.model.purse.req.ChannelPurchaseGoodsSeatReq;
-import com.newzkl.platform.base.biz.finance.model.purse.req.PackagePurchaseRecordQuery;
-import com.newzkl.platform.base.biz.finance.model.purse.req.PurseSummaryQuery;
-import com.newzkl.platform.base.biz.finance.model.purse.req.MemberPurseRechargeReq;
-import com.newzkl.platform.base.biz.finance.application.purse.service.GoodsSeatService;
-import com.newzkl.platform.base.biz.finance.application.purse.service.PurseService;
-import com.newzkl.platform.base.common.ddd.facade.PayBaseResult;
+import com.newzkl.platform.base.biz.finance.model.purse.req.*;
 import com.newzkl.platform.base.biz.finance.model.purse.res.BatchQueryAccountPurseRes;
 import com.newzkl.platform.base.biz.finance.model.purse.res.TotalSupplierSettleDataRes;
-import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseAlterRecordVO;
-import com.newzkl.platform.base.biz.finance.model.purse.vo.AccountPurseVO;
-import com.newzkl.platform.base.biz.finance.model.purse.vo.PackagePurchaseRecordVO;
-import com.newzkl.platform.base.biz.finance.model.purse.vo.PlatformPurseSummaryVO;
-import com.newzkl.platform.base.biz.finance.model.purse.vo.WithdrawAmountVO;
-import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.PlatformException;
+import com.newzkl.platform.base.biz.finance.model.purse.vo.*;
+import com.newzkl.platform.base.common.core.model.res.PlatformResult;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
 import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
+import com.newzkl.platform.base.common.ddd.facade.PayBaseResult;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
-import com.newzkl.platform.base.common.core.model.res.PlatformResult;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -353,16 +336,30 @@ public class PurseController {
     /**
      * 会员钱包平台充值
      *
-     * <p>管理端给指定会员的余额/CCI 科目直接入账 (计入可提现累计), 无审核;
-     * bizNo 为幂等键, 同一充值意图重复提交只入账一次</p>
-     *
      * @param req 会员钱包充值请求
      * @return 成功结果
      */
     @FuncPermission("会员钱包充值")
     @PostMapping("/platformRecharge")
+    @RoleLimit(client = AccountEnum.Client.ADMIN)
     public PlatformResult<Boolean> platformRecharge(@RequestBody @Valid MemberPurseRechargeReq req) {
         purseService.platformRecharge(req);
+        return PlatformResult.success();
+    }
+
+    /**
+     * CCI 账户转赠给指定会员
+     *
+     * <p>转出方取当前登录会员; 校验对方为 C 端会员账户且转出方 CCI 余额充足后,
+     * 同事务完成转出方出账与对方入账; 同幂等键重复提交跳过。金额单位为分</p>
+     *
+     * @param req 转赠入参 (对方会员账号ID + 转赠金额 + 幂等键)
+     * @return 空结果
+     */
+    @PostMapping("/cci")
+    @RoleLimit(client = AccountEnum.Client.USER)
+    public PlatformResult<Void> transferCci(@RequestBody @Valid CciTransferReq req) {
+        purseService.transferCci(req);
         return PlatformResult.success();
     }
 }
