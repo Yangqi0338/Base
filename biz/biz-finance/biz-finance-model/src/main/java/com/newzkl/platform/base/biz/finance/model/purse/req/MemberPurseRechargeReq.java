@@ -30,7 +30,10 @@ public class MemberPurseRechargeReq {
     private PurseEnum.Type purseType;
 
     /**
-     * 充值金额 (分)
+     * 充值金额 (元)
+     *
+     * <p>出入参均以元为单位 (字符串/数字均可, 如 {@code "1000"} 表示 1000 元);
+     * 内部存储按分换算, 前端勿传分</p>
      */
     @NotNull
     private Money amount;

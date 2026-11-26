@@ -30,7 +30,7 @@ public class PurseTransferReq {
     private Long targetAccountId;
 
     /**
-     * 转赠金额 (分)
+     * 转赠金额
      */
     @NotNull
     private Money amount;
