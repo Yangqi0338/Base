@@ -43,7 +43,7 @@ public class AiTaskFinishEvent implements Serializable {
 
     /**
      * 关联商品 ID
-     * @ext 生图从任务请求快照解析, 标题取请求选填值, 视频取批次商品
+     * @ext 生图从任务请求快照解析, 标题为空, 视频取批次商品
      */
     private Long spuId;
 

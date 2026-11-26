@@ -47,7 +47,7 @@ public class AiProductController {
     @ApiPending
     public PlatformResult<AiProductGenerateRes> generateTitle(@Valid @RequestBody AiProductGenerateReq req) {
         return PlatformResult.success(new AiProductGenerateRes(
-                aiProductDomain.generateTitles(SecurityUtils.getAccountId(), req.getSpuId(),
+                aiProductDomain.generateTitles(SecurityUtils.getAccountId(),
                         req.getImageUrls(), req.getPrompt())));
     }
 

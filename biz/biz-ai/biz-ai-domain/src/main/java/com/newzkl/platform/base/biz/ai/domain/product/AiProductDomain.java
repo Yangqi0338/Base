@@ -61,12 +61,11 @@ public class AiProductDomain {
      * 根据商品图片生成标题
      *
      * @param accountId  当前登录供应商账号 ID
-     * @param spuId      关联商品主键, 可空
      * @param imageUrls  商品图片链接（非空）
      * @param userPrompt 用户补充要求（可为空）
      * @return 3 条互不重复的标题
      */
-    public List<String> generateTitles(Long accountId, Long spuId, List<String> imageUrls, String userPrompt) {
+    public List<String> generateTitles(Long accountId, List<String> imageUrls, String userPrompt) {
         List<AiChatMessage> messages = List.of(
                 new AiChatMessage(AiChatRole.SYSTEM, AiProductPrompts.titleSystemPrompt()),
                 new AiChatMessage(AiChatRole.USER, AiProductPrompts.buildTitleUserPrompt(imageUrls.size(), userPrompt)));
@@ -88,7 +87,7 @@ public class AiProductDomain {
         }
         // 生成成功旁路投递跑马灯完成事件, 投递失败不影响返回; 标题无任务号, 以调用级雪花号占幂等键
         eventApi.publishFinish(new AiTaskFinishEvent(String.valueOf(SnowflakeGenerator.getSnowflakeId()),
-                accountId, AiTaskFinishEvent.SCENE_TITLE, AiProductPrompts.TITLE_COUNT, spuId,
+                accountId, AiTaskFinishEvent.SCENE_TITLE, AiProductPrompts.TITLE_COUNT, null,
                 LocalDateTime.now(), null, null));
         return List.copyOf(titles.subList(0, AiProductPrompts.TITLE_COUNT));
     }
