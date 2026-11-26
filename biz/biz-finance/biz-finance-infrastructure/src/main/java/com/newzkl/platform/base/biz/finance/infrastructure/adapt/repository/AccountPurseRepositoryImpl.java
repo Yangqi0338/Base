@@ -22,6 +22,7 @@ import com.newzkl.platform.base.biz.finance.infrastructure.entity.AccountTripart
 import com.newzkl.platform.base.biz.finance.model.assembler.AccountPurseAssembler;
 import com.newzkl.platform.base.biz.finance.model.purse.req.*;
 import com.newzkl.platform.base.biz.finance.model.purse.res.BatchQueryAccountPurseRes;
+import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.AccountApi;
@@ -143,6 +144,38 @@ public class AccountPurseRepositoryImpl extends RepositorySupport implements Acc
         Page<AccountTripartitePurseDO> page = accountTripartitePurseDAO.selectPage(
                 RepositorySupport.page(query), accountTripartitePurseDAO.getLw(query));
         return TransferUtils.transferPage(page, AccountTripartitePurseVO.class);
+    }
+
+    @Override
+    public List<AccountTripartitePurseVO> queryAccountTripartitePurseList(AccountTripartitePurseQuery query) {
+        List<AccountTripartitePurseDO> list = accountTripartitePurseDAO.selectList(accountTripartitePurseDAO.getLw(query));
+        if (CollUtil.isEmpty(list)) {
+            return new ArrayList<>();
+        }
+        return TransferUtils.transfers(list, AccountTripartitePurseVO.class);
+    }
+
+    @Override
+    public int clearBankCardDefault(Long accountId) {
+        AccountTripartitePurseQuery query = new AccountTripartitePurseQuery();
+        query.setAccountId(accountId);
+        query.setDataType(PurseEnum.TripartitePurseDataType.BANK_CARD);
+        LambdaUpdateWrapper<AccountTripartitePurseDO> uw = accountTripartitePurseDAO.getLw(query)
+                .toUpdate()
+                .set(AccountTripartitePurseDO::getIsDefault, CommonEnum.YesOrNo.NO);
+        return accountTripartitePurseDAO.update(uw);
+    }
+
+    @Override
+    public int markBankCardDefault(Long accountId, String bankNo) {
+        AccountTripartitePurseQuery query = new AccountTripartitePurseQuery();
+        query.setAccountId(accountId);
+        query.setDataType(PurseEnum.TripartitePurseDataType.BANK_CARD);
+        query.setBankNo(bankNo);
+        LambdaUpdateWrapper<AccountTripartitePurseDO> uw = accountTripartitePurseDAO.getLw(query)
+                .toUpdate()
+                .set(AccountTripartitePurseDO::getIsDefault, CommonEnum.YesOrNo.YES);
+        return accountTripartitePurseDAO.update(uw);
     }
 
     @Override

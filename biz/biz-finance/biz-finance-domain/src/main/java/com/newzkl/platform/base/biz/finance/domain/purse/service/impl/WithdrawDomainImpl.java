@@ -155,7 +155,7 @@ public class WithdrawDomainImpl implements WithdrawDomain {
         RollOutApplyQuery rollOutQuery = new RollOutApplyQuery();
         rollOutQuery.setAccountId(accountId);
         rollOutQuery.setAccountType(accountType);
-        rollOutQuery.setAuditStateList(List.of(AuditEnum.WithdrawSate.AUDITING));
+        rollOutQuery.setAuditStateList(List.of(AuditEnum.State.AUDITING));
         List<RollOutApplyVO> rollOutApplyList = withdrawRepository.queryRollOutApplyPage(rollOutQuery).getRecords();
         Money frozenAmount = Money.sumBy(rollOutApplyList, RollOutApplyVO::getApplyAmount);
         vo.setBlockAmount(frozenAmount);

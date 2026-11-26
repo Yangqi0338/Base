@@ -15,7 +15,7 @@ public class CciCommissionApiImpl implements CciCommissionApi {
     private CciCommissionFacade cciCommissionFacade;
 
     @Override
-    public Money sumPendingCommission(PurseEnum.Type purseType) {
-        return cciCommissionFacade.sumPendingCommission(CciCommissionSumRpcQuery.of(purseType.getCode()));
+    public Money sumPendingCommission(PurseEnum.Type purseType, Long accountId) {
+        return cciCommissionFacade.sumPendingCommission(CciCommissionSumRpcQuery.of(purseType.getCode(), accountId));
     }
 }

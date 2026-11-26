@@ -6,6 +6,7 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.finance.domain.adapt.api.CciCommissionApi;
 import com.newzkl.platform.base.biz.finance.domain.adapt.repository.AccountPurseRepository;
+import com.newzkl.platform.base.biz.finance.domain.adapt.repository.WithdrawRepository;
 import com.newzkl.platform.base.biz.finance.domain.purse.service.AccountPurseDomain;
 import com.newzkl.platform.base.biz.finance.model.assembler.AccountPurseAlterRecordAssembler;
 import com.newzkl.platform.base.biz.finance.model.purse.req.AccountPurseAlterRecordQuery;
@@ -22,6 +23,7 @@ import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
+import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.EarningsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import lombok.RequiredArgsConstructor;
@@ -45,6 +47,7 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
     private final AccountPurseRepository accountPurseRepository;
     private final AccountPurseAlterRecordAssembler accountPurseAlterRecordAssembler;
     private final CciCommissionApi cciCommissionApi;
+    private final WithdrawRepository withdrawRepository;
 
     @Override
     public void addAccountPurse(List<AddAccountPurseReq> req) {
@@ -59,6 +62,8 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
         List<AccountPurseVO> purseList = accountPurseRepository.queryAccountPurse(req);
         purseList.forEach(this::fillSeatNum);
         purseList.forEach(this::fillComputingNum);
+        PurseEnum.User accountType = req.getAccountType();
+        purseList.forEach(purse -> fillWithdrawStats(purse, accountType));
         return purseList;
     }
 
@@ -70,8 +75,8 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
         PlatformPurseSummaryVO summary = new PlatformPurseSummaryVO();
         summary.setPurseType(purseType);
         summary.setTotalAmount(accountPurseRepository.sumPurseAmount(purseType));
-        // 待入账金额口径: 分佣记录表 state=WAIT_ENTRY 的金额合计 (跨域读经 facade)
-        summary.setPendingEntryAmount(cciCommissionApi.sumPendingCommission(purseType));
+        // 待入账金额口径: 分佣记录表 state=WAIT_ENTRY 的金额合计 (跨域读经 facade, 平台级=全部用户)
+        summary.setPendingEntryAmount(cciCommissionApi.sumPendingCommission(purseType, null));
         return summary;
     }
 
@@ -109,6 +114,36 @@ public class AccountPurseDomainImpl implements AccountPurseDomain {
         // 算力行金额字段清空, 杜绝前端把算力整值误读为人民币
         purseVO.setAmount(null);
         purseVO.setTotalAmount(null);
+    }
+
+    /**
+     * 回填钱包的待入账/提现中/已提现金额
+     *
+     * <p>待入账口径为分佣记录表 state=WAIT_ENTRY 的金额合计 (跨域读经 facade, 余额科目 sum 余额奖励、
+     * CCI 科目 sum CCI 奖励, 按当前账户过滤); 提现中/已提现口径为转出申请审核状态 AUDITING/SUCCESS
+     * 的申请金额合计, 不扣手续费, 无记录返回 0; 仅余额科目回填三个金额, CCI 科目仅回填待入账
+     * (CCI 无提现场景), 其余科目不外露。</p>
+     *
+     * @param purseVO    账户视图, 原地填充
+     * @param accountType 客户类型 (转出申请查询条件)
+     */
+    private void fillWithdrawStats(AccountPurseVO purseVO, PurseEnum.User accountType) {
+        if (purseVO == null || purseVO.getPurseType() == null || purseVO.getAccountId() == null) {
+            return;
+        }
+        switch (purseVO.getPurseType()) {
+            case BALANCE -> {
+                purseVO.setPendingEntryAmount(cciCommissionApi.sumPendingCommission(PurseEnum.Type.BALANCE, purseVO.getAccountId()));
+                purseVO.setWithdrawAuditingAmount(withdrawRepository.sumRollOutApplyAmount(
+                        purseVO.getAccountId(), accountType, PurseEnum.Type.BALANCE, List.of(AuditEnum.State.AUDITING)));
+                purseVO.setWithdrawPassedAmount(withdrawRepository.sumRollOutApplyAmount(
+                        purseVO.getAccountId(), accountType, PurseEnum.Type.BALANCE, List.of(AuditEnum.State.SUCCESS)));
+            }
+            case CCI -> purseVO.setPendingEntryAmount(cciCommissionApi.sumPendingCommission(PurseEnum.Type.CCI, purseVO.getAccountId()));
+            default -> {
+                // 其余科目无待入账与提现概念, 三金额不外露
+            }
+        }
     }
 
     @Override

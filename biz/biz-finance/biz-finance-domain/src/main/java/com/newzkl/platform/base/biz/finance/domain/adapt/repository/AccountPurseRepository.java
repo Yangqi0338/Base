@@ -75,6 +75,31 @@ public interface AccountPurseRepository {
     Page<AccountTripartitePurseVO> queryAccountTripartitePursePage(AccountTripartitePurseQuery query);
 
     /**
+     * 列表查询三方账户
+     *
+     * @param query 查询条件
+     * @return 三方账户列表, 无记录返回空集合
+     */
+    List<AccountTripartitePurseVO> queryAccountTripartitePurseList(AccountTripartitePurseQuery query);
+
+    /**
+     * 清除会员默认银行卡标记
+     *
+     * @param accountId 会员账号id
+     * @return 影响行数, 无默认卡为 0
+     */
+    int clearBankCardDefault(Long accountId);
+
+    /**
+     * 标记默认银行卡
+     *
+     * @param accountId 会员账号id
+     * @param bankNo    银行卡号
+     * @return 影响行数, 卡不存在或已解绑为 0
+     */
+    int markBankCardDefault(Long accountId, String bankNo);
+
+    /**
      * 增加客户账户金额
      *
      * @param query 查询账户对象

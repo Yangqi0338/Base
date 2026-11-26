@@ -186,7 +186,7 @@ public class WithdrawServiceImpl implements WithdrawService {
             rollOutApplyReq.setAccountId(SecurityUtils.getAccountId());
             rollOutApplyReq.setApplyTimeL(DateUtil.beginOfDay(DateUtil.date()).toLocalDateTime());
             rollOutApplyReq.setApplyTimeR(DateUtil.endOfDay(DateUtil.date()).toLocalDateTime());
-            rollOutApplyReq.setAuditStateList(Arrays.asList(AuditEnum.WithdrawSate.AUDITING, AuditEnum.WithdrawSate.SUCCESS));
+            rollOutApplyReq.setAuditStateList(Arrays.asList(AuditEnum.State.AUDITING, AuditEnum.State.SUCCESS));
             rollOutApplyReq.resetQueryList();
             List<RollOutApplyVO> rollOutApplyVOS = withdrawDomain.queryRollOutApplyPage(rollOutApplyReq).getRecords();
             //单日申请提现总金额 (分累加)
