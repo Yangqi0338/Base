@@ -338,6 +338,8 @@ public class CommitOrderImpl implements CommitOrder {
         // 全额抵扣: 余额+CCI 覆盖全部应付, 对齐回调链路直接推进支付成功
         savePaySnapshotAndNotify(orderRes, command, cciAmount, balanceAmount);
         advancePaidState(orderRes);
+        // 发送订单支付成功MQ
+        localMessageApi.memberDirectPayWithChannel(orderRes, payAmount);
         return new BalancePayResult();
     }
 

@@ -23,7 +23,7 @@ public interface TenantUserInviteDomain {
      * @return 码图 base64 + path
      */
     InviteQrcodeRes inviteQrcode(String inviteCode, String imUserId);
-    InviteQrcodeRes inviteQrcode(String yqm,  Long goodsId);
+    InviteQrcodeRes inviteQrcode(String yqm,  Long goodsId,  Long storeId);
 
     /**
      * 生成群分享小程序码
