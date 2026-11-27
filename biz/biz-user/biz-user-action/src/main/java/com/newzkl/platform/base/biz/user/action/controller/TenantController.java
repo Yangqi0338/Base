@@ -67,6 +67,23 @@ public class TenantController {
     }
 
     /**
+     * 生成邀请小程序码
+     *
+     * <p>scene = {@code i=<imUserId>}(邀请人 IM 用户ID 进码; 邀请码放不下微信 32 字符限,
+     * 仅作海报展示); 扫码落地页解析 scene 得邀请人, 本期不落邀请记录。</p>
+     *
+     * @param yqm 邀请码(海报展示用, 不进码)
+     * @return 码图 base64 + scene
+     */
+    @GetMapping("/user/invite/qrcode1")
+    @ApiPending
+    @FuncPermission("生成邀请小程序码")
+    public PlatformResult<InviteQrcodeRes> qrcode(@RequestParam String yqm) {
+        log.info("生成邀请小程序码, inviteCode={}", yqm);
+        return PlatformResult.success(tenantUserInviteDomain.inviteQrcode(yqm));
+    }
+
+    /**
      * 群小程序码
      */
     @GetMapping("tenant/group-qrcode")
