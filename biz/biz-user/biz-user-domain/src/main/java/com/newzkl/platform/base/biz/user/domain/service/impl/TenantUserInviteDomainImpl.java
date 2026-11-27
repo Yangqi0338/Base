@@ -48,6 +48,20 @@ public class TenantUserInviteDomainImpl implements TenantUserInviteDomain {
     }
 
     @Override
+    public InviteQrcodeRes inviteQrcode(String yqm) {
+        if (StrUtil.isBlank(yqm)) {
+            throw new PlatformException(BaseErrorCode.PARAM, "邀请码不能为空");
+        }
+        String query = "yqm=" + URLEncoder.encode(yqm, StandardCharsets.UTF_8);
+        WxacodeDTO dto = fetchQrcode(query);
+        InviteQrcodeRes res = new InviteQrcodeRes();
+        res.setPath(dto.getPath());
+        res.setImageBase64(Base64.getEncoder().encodeToString(dto.getImage()));
+        log.info("生成邀请小程序码, path={}", dto.getPath());
+        return res;
+    }
+
+    @Override
     public GroupQrcodeRes groupQrcode(String groupId) {
         if (StrUtil.isBlank(groupId)) {
             throw new PlatformException(BaseErrorCode.PARAM, "群ID不能为空");
