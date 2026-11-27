@@ -48,11 +48,14 @@ public class TenantUserInviteDomainImpl implements TenantUserInviteDomain {
     }
 
     @Override
-    public InviteQrcodeRes inviteQrcode(String yqm) {
+    public InviteQrcodeRes inviteQrcode(String yqm,  Long goodsId) {
         if (StrUtil.isBlank(yqm)) {
             throw new PlatformException(BaseErrorCode.PARAM, "邀请码不能为空");
         }
         String query = "yqm=" + URLEncoder.encode(yqm, StandardCharsets.UTF_8);
+        if (goodsId != null) {
+            query += ("&goodsId=" + goodsId);
+        }
         WxacodeDTO dto = fetchQrcode(query);
         InviteQrcodeRes res = new InviteQrcodeRes();
         res.setPath(dto.getPath());
