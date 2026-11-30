@@ -4,6 +4,9 @@ import cn.hutool.core.lang.Opt;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.annotation.ChainBizNoField;
+import com.newzkl.platform.base.common.ddd.model.enums.blockchain.BlockchainEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
@@ -35,6 +38,7 @@ public class StoreGoodsRes extends BaseRes {
     /**
      * 商品ID
      */
+    @ChainBizNoField(bizType = BlockchainEnum.BizType.GOODS_AUDIT, accountType = PurseEnum.User.SUPPLIER)
     private Long spuId;
 
     /**
