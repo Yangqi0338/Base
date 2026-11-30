@@ -29,7 +29,8 @@ import static org.mockito.Mockito.when;
  * {@code InviteTreeDomainImpl} 邀请树绑定与查询测试
  *
  * <p>纯 JUnit 5 + Mockito, 不启动 Spring 容器, 不连数据库。覆盖正常挂链(祖先链整体下移一代)、
- * 自邀拒绝、成环拒绝、重复绑定拒绝、账号不存在拒绝与祖先链/后代/计数的委托读
+ * 根节点嫁接(邀请人及其祖先链对被邀请人已有子树整棵补边)、自邀拒绝、成环拒绝、
+ * 重复绑定拒绝、账号不存在拒绝与祖先链/后代/计数的委托读
  *
  * @author noah
  */
@@ -40,6 +41,10 @@ class InviteTreeDomainImplTest {
     private static final Long ROOT = 100L;
     private static final Long INVITER = 200L;
     private static final Long INVITEE = 300L;
+    private static final Long CHILD_B = 301L;
+    private static final Long CHILD_C = 302L;
+    private static final Long CHILD_D = 303L;
+    private static final Long CHILD_F = 304L;
 
     @Mock
     private InviteTreeRepository inviteTreeRepository;
@@ -77,6 +82,20 @@ class InviteTreeDomainImplTest {
         when(accountRepository.findIdList(any())).thenReturn(List.of(INVITEE));
     }
 
+    /**
+     * 断言一条落库边的三元组
+     *
+     * @param actual       实际落库边
+     * @param ancestorId   期望祖先账号id
+     * @param descendantId 期望后代账号id
+     * @param depth        期望深度
+     */
+    private void assertEdge(InviteTreeDTO actual, Long ancestorId, Long descendantId, int depth) {
+        assertEquals(ancestorId, actual.getAncestorId());
+        assertEquals(descendantId, actual.getDescendantId());
+        assertEquals(depth, actual.getDepth());
+    }
+
     @Test
     @DisplayName("正常挂链: 复制邀请人祖先链整体下移一代并加直推边")
     void shouldCopyAncestorChainWithDepthPlusOneOnBind() {
@@ -98,6 +117,78 @@ class InviteTreeDomainImplTest {
         assertEquals(INVITER, edges.get(1).getAncestorId());
         assertEquals(INVITEE, edges.get(1).getDescendantId());
         assertEquals(1, edges.get(1).getDepth(), "直推边深度固定 1");
+    }
+
+    @Test
+    @DisplayName("根节点嫁接: 邀请人无上级时对被邀请人子树整棵补边")
+    void shouldGraftWholeSubtreeWhenInviteeIsRoot() {
+        when(inviteTreeRepository.existsByDescendant(INVITEE)).thenReturn(false);
+        when(inviteTreeRepository.existsEdge(INVITEE, INVITER)).thenReturn(false);
+        stubAccountExists();
+        when(inviteTreeRepository.listAncestors(eq(INVITER), anyInt())).thenReturn(List.of());
+        when(inviteTreeRepository.listDescendants(eq(INVITEE), anyInt(), anyInt())).thenReturn(List.of(
+                edge(INVITEE, CHILD_B, 1), edge(INVITEE, CHILD_C, 2),
+                edge(INVITEE, CHILD_D, 3), edge(INVITEE, CHILD_F, 2)));
+
+        inviteTreeDomain.bind(INVITEE, INVITER);
+
+        ArgumentCaptor<List<InviteTreeDTO>> captor = ArgumentCaptor.forClass(List.class);
+        verify(inviteTreeRepository).insertEdges(captor.capture());
+        List<InviteTreeDTO> edges = captor.getValue();
+        assertEquals(5, edges.size(), "直推一条 + 子树四条");
+        assertEdge(edges.get(0), INVITER, INVITEE, 1);
+        assertEdge(edges.get(1), INVITER, CHILD_B, 2);
+        assertEdge(edges.get(2), INVITER, CHILD_C, 3);
+        assertEdge(edges.get(3), INVITER, CHILD_D, 4);
+        assertEdge(edges.get(4), INVITER, CHILD_F, 3);
+    }
+
+    @Test
+    @DisplayName("根节点嫁接: 邀请人有上级时祖先链同样对子树整棵补边")
+    void shouldGraftSubtreeWithInviterAncestorChain() {
+        when(inviteTreeRepository.existsByDescendant(INVITEE)).thenReturn(false);
+        when(inviteTreeRepository.existsEdge(INVITEE, INVITER)).thenReturn(false);
+        stubAccountExists();
+        when(inviteTreeRepository.listAncestors(eq(INVITER), anyInt()))
+                .thenReturn(List.of(edge(ROOT, INVITER, 1)));
+        when(inviteTreeRepository.listDescendants(eq(INVITEE), anyInt(), anyInt())).thenReturn(List.of(
+                edge(INVITEE, CHILD_B, 1), edge(INVITEE, CHILD_C, 2),
+                edge(INVITEE, CHILD_D, 3), edge(INVITEE, CHILD_F, 2)));
+
+        inviteTreeDomain.bind(INVITEE, INVITER);
+
+        ArgumentCaptor<List<InviteTreeDTO>> captor = ArgumentCaptor.forClass(List.class);
+        verify(inviteTreeRepository).insertEdges(captor.capture());
+        List<InviteTreeDTO> edges = captor.getValue();
+        assertEquals(10, edges.size(), "祖先链+直推对被邀请人两条, 子树四节点各两条");
+        assertEdge(edges.get(0), ROOT, INVITEE, 2);
+        assertEdge(edges.get(1), INVITER, INVITEE, 1);
+        assertEdge(edges.get(2), INVITER, CHILD_B, 2);
+        assertEdge(edges.get(3), ROOT, CHILD_B, 3);
+        assertEdge(edges.get(4), INVITER, CHILD_C, 3);
+        assertEdge(edges.get(5), ROOT, CHILD_C, 4);
+        assertEdge(edges.get(6), INVITER, CHILD_D, 4);
+        assertEdge(edges.get(7), ROOT, CHILD_D, 5);
+        assertEdge(edges.get(8), INVITER, CHILD_F, 3);
+        assertEdge(edges.get(9), ROOT, CHILD_F, 4);
+    }
+
+    @Test
+    @DisplayName("被邀请人无子树: 落库与纯新叶子完全一致")
+    void shouldKeepLeafBehaviorWhenInviteeHasNoSubtree() {
+        when(inviteTreeRepository.existsByDescendant(INVITEE)).thenReturn(false);
+        when(inviteTreeRepository.existsEdge(INVITEE, INVITER)).thenReturn(false);
+        stubAccountExists();
+        when(inviteTreeRepository.listAncestors(eq(INVITER), anyInt())).thenReturn(List.of());
+        when(inviteTreeRepository.listDescendants(eq(INVITEE), anyInt(), anyInt())).thenReturn(List.of());
+
+        inviteTreeDomain.bind(INVITEE, INVITER);
+
+        ArgumentCaptor<List<InviteTreeDTO>> captor = ArgumentCaptor.forClass(List.class);
+        verify(inviteTreeRepository).insertEdges(captor.capture());
+        List<InviteTreeDTO> edges = captor.getValue();
+        assertEquals(1, edges.size(), "仅直推一条");
+        assertEdge(edges.get(0), INVITER, INVITEE, 1);
     }
 
     @Test

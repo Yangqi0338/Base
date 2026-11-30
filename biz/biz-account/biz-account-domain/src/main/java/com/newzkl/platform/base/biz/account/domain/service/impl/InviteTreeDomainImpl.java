@@ -23,7 +23,7 @@ import java.util.Objects;
  * 邀请树领域服务实现
  *
  * <p>绑定流程: 参数与防环校验 → 双方账号存在且启用校验 → 复制邀请人祖先链下移一代 →
- * 补直推边一次性落库。校验语义见 {@link InviteTreeDomain#bind}</p>
+ * 被邀请人已有子树(根节点补绑上级)时对子树整棵补边 → 一次性落库。校验语义见 {@link InviteTreeDomain#bind}</p>
  *
  * @author noah
  */
@@ -59,7 +59,9 @@ public class InviteTreeDomainImpl implements InviteTreeDomain {
 
         // 邀请人祖先链整体下移一代, 再补直推边
         List<InviteTreeDTO> parentChain = inviteTreeRepository.listAncestors(ancestorAccountId, MAX_CHAIN_DEPTH);
-        List<InviteTreeDTO> edges = new ArrayList<>(CollUtil.size(parentChain) + 1);
+        // 被邀请人已有子树(根节点补绑上级)的子树边, 深度=子树内距离
+        List<InviteTreeDTO> childEdgeList = inviteTreeRepository.listDescendants(descendantAccountId, 1, MAX_CHAIN_DEPTH);
+        List<InviteTreeDTO> edges = new ArrayList<>((CollUtil.size(parentChain) + 1) * (childEdgeList.size() + 1));
         for (InviteTreeDTO ancestor : parentChain) {
             edges.add(InviteTreeDTO.builder()
                     .ancestorId(ancestor.getAncestorId())
@@ -72,6 +74,22 @@ public class InviteTreeDomainImpl implements InviteTreeDomain {
                 .descendantId(descendantAccountId)
                 .depth(1)
                 .build());
+        // 子树嫁接: 邀请人及其祖先链对子树整棵补边, 深度=到被邀请人的深度+子树内距离, 存量边与深度不动
+        for (InviteTreeDTO childEdge : childEdgeList) {
+            int childDepth = childEdge.getDepth();
+            edges.add(InviteTreeDTO.builder()
+                    .ancestorId(ancestorAccountId)
+                    .descendantId(childEdge.getDescendantId())
+                    .depth(childDepth + 1)
+                    .build());
+            for (InviteTreeDTO ancestor : parentChain) {
+                edges.add(InviteTreeDTO.builder()
+                        .ancestorId(ancestor.getAncestorId())
+                        .descendantId(childEdge.getDescendantId())
+                        .depth(ancestor.getDepth() + 1 + childDepth)
+                        .build());
+            }
+        }
         inviteTreeRepository.insertEdges(edges);
     }
 
