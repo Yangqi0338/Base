@@ -17,6 +17,7 @@ import com.newzkl.platform.base.biz.store.model.vo.DistributionRandomVO;
 import com.newzkl.platform.base.biz.store.model.vo.StoreGoodsRes;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
+import com.newzkl.platform.base.common.ddd.action.evidence.ChainEvidenceView;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.core.model.req.IdCommand;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
@@ -64,6 +65,7 @@ public class StoreGoodsController {
      * @param query 查询条件
      * @return 铺货列表
      */
+    @ChainEvidenceView
     @PostMapping("/queryDistributions")
     public PlatformResult<Page<StoreGoodsRes>> queryDistributions(@RequestBody StoreGoodsQuery query) {
         AccountEnum.Identity identity = SecurityUtils.getIdentity();
@@ -145,6 +147,7 @@ public class StoreGoodsController {
     /**
      * 商品详情
      */
+    @ChainEvidenceView
     @GetMapping("/getDistributionGoodsDetail")
     public PlatformResult<DistributionGoodsDetailRes> getDistributionGoodsDetail(@RequestParam("goodsId") Long goodsId, @RequestParam(value = "storeId", required = false) Long storeId){
         if (AccountEnum.Client.MMT_CHANNEL != SecurityUtils.getClient()) {
@@ -172,6 +175,7 @@ public class StoreGoodsController {
      * @param query 查询条件
      * @return 随机铺货列表
      */
+    @ChainEvidenceView
     @PostMapping("/randomSelectedGoodsList")
     public PlatformResult<Page<DistributionRandomVO>> randomSelectedGoodsList(@RequestBody DistributionRandomQuery query) {
         return PlatformResult.success(storeGoodsDomain.randomSelectedGoodsPage(query));
