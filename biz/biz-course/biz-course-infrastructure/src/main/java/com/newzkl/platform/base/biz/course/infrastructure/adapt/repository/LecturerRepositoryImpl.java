@@ -43,9 +43,9 @@ public class LecturerRepositoryImpl extends RepositorySupport implements Lecture
         }
         // 走 getLw 附带身份口径, 跨域 ID 传入时返回 null(记录不存在)
         LecturerQuery query = new LecturerQuery();
-        query.setIdList(List.of(id));
+        query.setId(id);
         query.setIdentity(identity);
-        return TransferUtils.transfer(getOne(lecturerDAO, lecturerDAO.getLw(query)), LecturerRes::new);
+        return TransferUtils.transfer(getOne(lecturerDAO, lecturerDAO.getLw(query)), LecturerRes.class);
     }
 
     @Override
