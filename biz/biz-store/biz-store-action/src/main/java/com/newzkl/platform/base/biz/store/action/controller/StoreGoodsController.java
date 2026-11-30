@@ -1,37 +1,30 @@
 package com.newzkl.platform.base.biz.store.action.controller;
 
-import com.newzkl.platform.base.biz.store.application.service.StoreGoodsTagService;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.lang.Opt;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.store.application.service.StoreGoodsService;
+import com.newzkl.platform.base.biz.store.application.service.StoreGoodsTagService;
 import com.newzkl.platform.base.biz.store.domain.storeGoods.StoreGoodsDomain;
 import com.newzkl.platform.base.biz.store.model.query.DistributionRandomQuery;
 import com.newzkl.platform.base.biz.store.model.query.StoreGoodsQuery;
+import com.newzkl.platform.base.biz.store.model.req.GoodsStateAlterReq;
 import com.newzkl.platform.base.biz.store.model.req.StoreGoodsBindVideoReq;
 import com.newzkl.platform.base.biz.store.model.req.StoreGoodsUpdateAggReq;
-import com.newzkl.platform.base.biz.store.model.req.GoodsStateAlterReq;
 import com.newzkl.platform.base.biz.store.model.res.DistributionGoodsDetailRes;
 import com.newzkl.platform.base.biz.store.model.vo.DistributionCategoryVO;
 import com.newzkl.platform.base.biz.store.model.vo.DistributionRandomVO;
 import com.newzkl.platform.base.biz.store.model.vo.StoreGoodsRes;
-import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
+import com.newzkl.platform.base.common.core.model.req.IdCommand;
+import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
 import com.newzkl.platform.base.common.ddd.action.evidence.ChainEvidenceView;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
-import com.newzkl.platform.base.common.core.model.req.IdCommand;
-import com.newzkl.platform.base.common.core.model.res.PlatformResult;
-import jakarta.validation.Valid;
+import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -65,7 +58,6 @@ public class StoreGoodsController {
      * @param query 查询条件
      * @return 铺货列表
      */
-    @ChainEvidenceView
     @PostMapping("/queryDistributions")
     @ChainEvidenceView
     public PlatformResult<Page<StoreGoodsRes>> queryDistributions(@RequestBody StoreGoodsQuery query) {
@@ -155,7 +147,6 @@ public class StoreGoodsController {
      * @param storeId 门店ID, 可空 (MMT 渠道端外的客户端缺省取当前账号)
      * @param activityId CCI 分销活动ID, 可空 (不填则不处理奖励金额字段)
      */
-    @ChainEvidenceView
     @GetMapping("/getDistributionGoodsDetail")
     @ChainEvidenceView
     public PlatformResult<DistributionGoodsDetailRes> getDistributionGoodsDetail(@RequestParam("goodsId") Long goodsId,
