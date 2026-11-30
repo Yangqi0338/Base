@@ -6,7 +6,6 @@ import com.newzkl.platform.base.biz.content.domain.service.VideoDomain;
 import com.newzkl.platform.base.biz.content.model.query.VideoQuery;
 import com.newzkl.platform.base.biz.content.model.req.VideoReq;
 import com.newzkl.platform.base.biz.content.model.res.VideoRes;
-import com.newzkl.platform.base.biz.content.model.vo.RecommendVideoVO;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
 import jakarta.validation.Valid;
@@ -107,16 +106,6 @@ public class VideoController {
     @GetMapping("/getVideoById")
     public PlatformResult<VideoRes> getVideoById(@RequestParam Long id) {
         return PlatformResult.success(videoDomain.getVideoById(id));
-    }
-
-    /**
-     * 视频推荐列表
-     *
-     * @return 推荐视频视图列表
-     */
-    @PostMapping("/getRecommendList")
-    public PlatformResult<List<RecommendVideoVO>> getRecommendList() {
-        return PlatformResult.success(videoDomain.getRecommendList());
     }
 
     /**

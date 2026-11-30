@@ -98,6 +98,7 @@ version: "1.2"
 | MQ 生产 | MessageApiImpl | material:create | bizType 非空素材真实新增 | 无 | MaterialDomainImpl → MaterialCreatedEvent(materialId/supplierId/occurredAt) | 2026-11-23 sync / impact MaterialDomainImpl |
 | MQ 生产 | MessageApiImpl | material:relation:create | 上传、追加或项目关系真实写入 | 无 | MaterialDomainImpl → MaterialRelationCreatedEvent(materialId/bizId)，一次动作携带全部关系 | 2026-11-23 sync / impact MaterialDomainImpl |
 | MQ 生产 | MessageApiImpl | video:reference:create | 渠道正常 video 保存成功 | 无 | VideoDomainImpl.createGoodsVideo → VideoReferenceCreatedEvent | 2026-11-23 sync / impact MaterialDomainImpl |
+| HTTP 迁移 | VideoController.getRecommendList | 原 /admin/video/getRecommendList 已移除 | 原 member 视频推荐入口迁移 | plugin-wxapp 匿名路由 | /wxapi/admin/video/getRecommendList → VideoDomain | 2026-11-27 VideoControllerRouteTest |
 
 端点表只登记已确认的 route、消息消费者或任务入口。路径、HTTP 方法、参数、权限和调用方不得凭空填写。
 

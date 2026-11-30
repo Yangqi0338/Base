@@ -81,10 +81,12 @@ public class LecturerDomainImpl implements LecturerDomain {
         LecturerRes res = lecturerRepository.detail(id, AccountEnum.Identity.CHANNEL);
         ThrowsException.isNull(res, BaseErrorCode.NODATA, "讲师记录不存在");
         // 与分页同口径回填当前登录用户关注状态, 未登录或未关注保持默认 false
-        Long userId = SecurityUtils.getAccountId();
-        List<Long> lecturerIds = userLecturerFollowRepository.listFollowedLecturerIds(userId, List.of(res.getId()));
-        if (lecturerIds.contains(res.getId())) {
-            res.setIsFollow(true);
+        Long userId = SecurityUtils.getAccountIdOrNull();
+        if (userId != null) {
+            List<Long> lecturerIds = userLecturerFollowRepository.listFollowedLecturerIds(userId, List.of(res.getId()));
+            if (lecturerIds.contains(res.getId())) {
+                res.setIsFollow(true);
+            }
         }
         return res;
     }

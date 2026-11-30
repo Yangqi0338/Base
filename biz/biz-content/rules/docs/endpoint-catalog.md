@@ -12,6 +12,7 @@
 | MQ 生产 | MessageApiImpl | tag=material:create | MaterialCreatedEvent(materialId/supplierId/occurredAt) | 无 | bizType 非空素材真实插入后由 MaterialDomainImpl 发布 | 2026-11-23 sync / impact MaterialDomainImpl |
 | MQ 生产 | MessageApiImpl | tag=material:relation:create | MaterialRelationCreatedEvent(supplierId/occurredAt/relations[materialId/bizId]) | 无 | 上传、追加或项目关系真实写入后发布，一次动作一条 | 2026-11-23 sync / impact MaterialDomainImpl |
 | MQ 生产 | MessageApiImpl | tag=video:reference:create | VideoReferenceCreatedEvent(videoId/materialId/supplierId/occurredAt) | 无 | 渠道正常 video 保存成功后发布 | 2026-11-23 sync / impact MaterialDomainImpl |
+| HTTP 迁移 | VideoController.getRecommendList | 原 POST /admin/video/getRecommendList 已移除 | 无 | 新入口由 plugin-wxapp 提供 | POST /wxapi/admin/video/getRecommendList → VideoDomain | 2026-11-27 VideoControllerRouteTest |
 
 能力卡片、编辑缺省规则与关键测试见 [material 契约](D:/project/zhai/rebuild/docs/planning/104-material-detail-edit/material-contract.md)。详情与编辑仅处理账号下素材，不自动改变商品关联。
 

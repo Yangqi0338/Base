@@ -21,7 +21,7 @@ import java.util.Map;
  * @author fang
  */
 @Configuration
-@ConfigurationProperties(prefix = "scm.sys")
+@ConfigurationProperties(prefix = "platform.sys")
 public class SysProperties {
 
     /**
