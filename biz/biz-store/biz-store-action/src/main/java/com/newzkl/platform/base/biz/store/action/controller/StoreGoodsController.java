@@ -65,6 +65,7 @@ public class StoreGoodsController {
      * @param query 查询条件
      * @return 铺货列表
      */
+    @ChainEvidenceView
     @PostMapping("/queryDistributions")
     @ChainEvidenceView
     public PlatformResult<Page<StoreGoodsRes>> queryDistributions(@RequestBody StoreGoodsQuery query) {
@@ -154,6 +155,7 @@ public class StoreGoodsController {
      * @param storeId 门店ID, 可空 (MMT 渠道端外的客户端缺省取当前账号)
      * @param activityId CCI 分销活动ID, 可空 (不填则不处理奖励金额字段)
      */
+    @ChainEvidenceView
     @GetMapping("/getDistributionGoodsDetail")
     @ChainEvidenceView
     public PlatformResult<DistributionGoodsDetailRes> getDistributionGoodsDetail(@RequestParam("goodsId") Long goodsId,
@@ -184,6 +186,7 @@ public class StoreGoodsController {
      * @param query 查询条件
      * @return 随机铺货列表
      */
+    @ChainEvidenceView
     @PostMapping("/randomSelectedGoodsList")
     public PlatformResult<Page<DistributionRandomVO>> randomSelectedGoodsList(@RequestBody DistributionRandomQuery query) {
         return PlatformResult.success(storeGoodsDomain.randomSelectedGoodsPage(query));
