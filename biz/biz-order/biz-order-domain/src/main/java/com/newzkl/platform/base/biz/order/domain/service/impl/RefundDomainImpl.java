@@ -115,8 +115,8 @@ public class RefundDomainImpl implements RefundDomain {
         if (refundType == null || orderRes.getId() == null) {
             return false;
         }
-        // 普通单 (activityId 空) 无关联记录, 直接放行, 省一次跨域查询
-        if (orderRes.getActivityId() == null) {
+        // 活动单 (ext_column2 有值) 才查关联记录, 普通单直接放行, 省一次跨域查询
+        if (orderRes.getExtColumn2() == null) {
             return false;
         }
         List<CciOrderActivityDTO> relations = cciActivityApi.listOrderActivity(List.of(orderRes.getId()));

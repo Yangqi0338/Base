@@ -1,25 +1,18 @@
 package com.newzkl.platform.base.biz.order.model.dto;
 
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
+import com.newzkl.platform.base.biz.order.model.req.OrderCreateCommand;
 import com.newzkl.platform.base.biz.order.model.vo.OrderAmountVO;
+import com.newzkl.platform.base.biz.order.model.vo.OrderExt;
 import com.newzkl.platform.base.biz.order.model.vo.OrderSpuInfo;
 import com.newzkl.platform.base.biz.order.model.vo.SkuOrderVO;
-import com.newzkl.platform.base.common.core.model.money.Money;
-
-
-import com.newzkl.platform.base.biz.order.model.req.OrderCreateCommand;
-import com.newzkl.platform.base.biz.order.model.vo.OrderExt;
-import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
-import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
-import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
-import com.newzkl.platform.base.biz.order.model.enums.OrderTypeEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
+import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
 import lombok.Data;
-import org.dromara.mpe.autofill.annotation.JsonSerializable;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -151,40 +144,40 @@ public class OrderDTO extends BaseDTO {
     private List<OrderSpuInfo> spuInfoList;
 
     /**
-     * CCI 分销活动ID
-     * @ext 普通单为 null
+     * 扩展列1 订单类型
+     * @ext 1=普通订单, 2=CCI活动订单; 由 activityId 推导落库 (泛化扩展列, 与 orderCategory 并存)
      */
-    private Long activityId;
+    private Integer extColumn1;
 
     /**
-     * CCI 分销活动编号
-     * @ext 追溯冗余
+     * 扩展列2 活动ID
+     * @ext 普通单不存值, 活动单存活动ID (泛化扩展列, 订单表活动标记唯一真源)
      */
-    private String activityNo;
+    private Long extColumn2;
 
     /**
      * 余额支付金额
-     * @ext 组合支付时回填
+     * @ext 组合支付时回填, 默认 0 (支付口径数据, 留订单表不随活动数据迁移)
      */
     private Money balancePayAmount;
 
     /**
+     * CCI 支付金额
+     * @ext 组合支付时回填, 默认 0 (支付口径数据, 留订单表不随活动数据迁移)
+     */
+    private Money cciPayAmount;
+
+    /**
      * 分佣余额总额
-     * @ext 分佣发放后回填
+     * @ext 分佣发放后回填, 默认 0 (分佣金额口径数据, 留订单表不随活动数据迁移)
      */
     private Money commissionBalanceTotal;
 
     /**
      * 分佣 CCI 总个数
-     * @ext 分佣发放后回填
+     * @ext 分佣发放后回填, 默认 0 (分佣金额口径数据, 留订单表不随活动数据迁移)
      */
     private Money commissionCciTotal;
-
-    /**
-     * 订单类别
-     * @ext NORMAL=普通订单, ACTIVITY=活动订单; 由 activityId 推导落库, 活动快照数据见活动订单关联表
-     */
-    private OrderTypeEnum orderCategory;
 	/**
 	 * 初始化
      * @param orderCreateCommand 建单命令

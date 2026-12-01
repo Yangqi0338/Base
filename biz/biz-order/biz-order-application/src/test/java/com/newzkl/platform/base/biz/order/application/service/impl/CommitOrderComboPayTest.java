@@ -2,7 +2,6 @@ package com.newzkl.platform.base.biz.order.application.service.impl;
 
 import com.newzkl.platform.base.biz.order.application.service.OrderService;
 import com.newzkl.platform.base.biz.order.application.service.QueryService;
-import com.newzkl.platform.base.biz.order.domain.adapt.api.CciActivityApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.LocalMessageApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.PurseApi;
@@ -10,7 +9,7 @@ import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepositor
 import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
 import com.newzkl.platform.base.biz.order.domain.service.ShipAddressDomain;
 import com.newzkl.platform.base.biz.order.model.dto.MemberComboBalanceDTO;
-import com.newzkl.platform.base.biz.order.model.dto.cci.CciOrderActivityBindDTO;
+import com.newzkl.platform.base.biz.order.model.dto.OrderDTO;
 import com.newzkl.platform.base.biz.order.model.req.PayMemberOrderCommand;
 import com.newzkl.platform.base.biz.order.model.vo.OrderAmountVO;
 import com.newzkl.platform.base.biz.order.model.vo.OrderRes;
@@ -77,8 +76,6 @@ class CommitOrderComboPayTest {
     private ShipAddressDomain shipAddressDomain;
     @Mock
     private LocalMessageApi localMessageApi;
-    @Mock
-    private CciActivityApi cciActivityApi;
 
     @InjectMocks
     private CommitOrderImpl commitOrder;
@@ -191,40 +188,21 @@ class CommitOrderComboPayTest {
     }
 
     @Test
-    @DisplayName("⑧ 活动单组合支付: CCI 实扣经 bind 回补关联表 (原订单 cciPayAmount 列迁出)")
-    void shouldPatchCciPayAmountWhenActivityOrderComboPay() {
+    @DisplayName("⑧ 组合支付实扣落订单表: 余额+CCI 实扣随支付发起写订单 (售后/分佣实付口径)")
+    void shouldRecordDeductedAmountsWhenComboPay() {
         givenOrder("50.00");
         givenBalances("30.00", "25.00");
-        givenActivityOrder(3001L);
         when(orderDomain.batchUpdateOrderState(anyList(), eq(OrderEnum.State.MEMBER_WAIT_PAY),
                 eq(OrderEnum.State.CHANNEL_WAIT_PAY), any())).thenReturn(1);
         try (MockedStatic<SecurityUtils> ignored = mockSecurity()) {
             commitOrder.memberPayOrder(command(true, true));
         }
 
-        // 余额扣 30 (全扣), CCI 扣 20 (补差额); 实扣 20 回补关联表 cci_pay_amount
-        ArgumentCaptor<CciOrderActivityBindDTO> bindCaptor = ArgumentCaptor.forClass(CciOrderActivityBindDTO.class);
-        verify(cciActivityApi).bindOrderActivity(bindCaptor.capture());
-        assertEquals(3001L, bindCaptor.getValue().getActivityId());
-        assertEquals(20.0, bindCaptor.getValue().getCciPayAmount().getAmount().doubleValue());
-    }
-
-    /**
-     * mock 活动单 (携带活动ID, 组合支付实扣回补关联表)
-     *
-     * @param activityId 活动ID
-     */
-    private void givenActivityOrder(Long activityId) {
-        when(orderDomain.orderAggVO(ORDER_NO)).thenAnswer(invocation -> {
-            OrderRes orderRes = new OrderRes();
-            orderRes.setOrderNo(ORDER_NO);
-            orderRes.setId(88010L);
-            orderRes.setActivityId(activityId);
-            OrderAmountVO amount = new OrderAmountVO();
-            amount.setPayAmount(Money.of("50.00"));
-            orderRes.setAmount(amount);
-            return orderRes;
-        });
+        // 余额扣 30 (全扣), CCI 扣 20 (补差额); 实扣金额落订单表 cci_pay_amount/balance_pay_amount
+        ArgumentCaptor<OrderDTO> editCaptor = ArgumentCaptor.forClass(OrderDTO.class);
+        verify(orderDomain).orderEdit(editCaptor.capture());
+        assertEquals(30.0, editCaptor.getValue().getBalancePayAmount().getAmount().doubleValue());
+        assertEquals(20.0, editCaptor.getValue().getCciPayAmount().getAmount().doubleValue());
     }
 
     /**

@@ -84,7 +84,7 @@ class RefundDomainCciAfterSaleGuardTest {
         OrderRes orderRes = new OrderRes();
         orderRes.setId(ORDER_ID);
         orderRes.setOrderState(OrderEnum.State.WAIT_DELIVER);
-        orderRes.setActivityId(31L);
+        orderRes.setExtColumn2(31L);
         givenRelation(List.of(CciActivityEnum.RefundFlag.NO_REFUND_ONLY));
 
         BusinessException ex = assertThrows(BusinessException.class,
@@ -100,7 +100,7 @@ class RefundDomainCciAfterSaleGuardTest {
         OrderRes orderRes = new OrderRes();
         orderRes.setId(ORDER_ID);
         orderRes.setOrderState(OrderEnum.State.WAIT_DELIVER);
-        orderRes.setActivityId(31L);
+        orderRes.setExtColumn2(31L);
         givenRelation(List.of(CciActivityEnum.RefundFlag.NO_REFUND_ONLY,
                 CciActivityEnum.RefundFlag.NO_RETURN_REFUND));
 
@@ -118,7 +118,7 @@ class RefundDomainCciAfterSaleGuardTest {
         orderRes.setId(ORDER_ID);
         orderRes.setOrderState(OrderEnum.State.WAIT_DELIVER);
         orderRes.setOrderNo("O202611250000000004");
-        orderRes.setActivityId(31L);
+        orderRes.setExtColumn2(31L);
         givenRelation(List.of(CciActivityEnum.RefundFlag.NO_REFUND_ONLY));
 
         //拦截放行后进入后续链路(查 SKU 售后信息), 后续 mock 链路空数据不关注具体异常
