@@ -160,7 +160,7 @@ class OrderDomainCciCancelGuardTest {
         if (refundLimitList == null) {
             when(cciActivityApi.listOrderActivity(List.of(ORDER_ID))).thenReturn(List.of());
         } else {
-            order.setActivityId(31L);
+            order.setExtColumn2(31L);
             CciOrderActivityDTO relation = new CciOrderActivityDTO();
             relation.setOrderId(ORDER_ID);
             relation.setRefundLimitList(refundLimitList);

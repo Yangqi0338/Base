@@ -26,6 +26,13 @@ public class OrderRes extends OrderVO {
     private List<SkuOrderVO> skuOrderList;
 
     /**
+     * 扩展列2 活动ID (泛化扩展列透传)
+     * @ext 普通单为 null; 订单表活动标记唯一真源, 取消/售后守卫与分佣读源按此判断,
+     *      活动数据本体 (编号/快照/实扣) 见活动订单关联表
+     */
+    private Long extColumn2;
+
+    /**
      * 交易单 id (存证业务编号, 订单支付成功存证以交易单主键取号)
      *
      * @return 主键

@@ -2,7 +2,6 @@ package com.newzkl.platform.base.biz.order.infrastructure.entity;
 
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.newzkl.platform.base.biz.order.model.enums.OrderTypeEnum;
 import com.newzkl.platform.base.biz.order.model.vo.OrderExt;
 import com.newzkl.platform.base.biz.order.model.vo.OrderSpuInfo;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
@@ -52,11 +51,17 @@ public class OrderDO extends BaseDO {
     private OrderEnum.OrderType orderType;
 
     /**
-     * 订单类别
-     * @ext NORMAL=普通订单, ACTIVITY=活动订单, 由 activityId 推导落库;
-     * 活动快照数据 (结算节点/售后限制/CCI 实扣) 已迁活动订单关联表
+     * 扩展列1 订单类型
+     * @ext 1=普通订单, 2=CCI活动订单; 由 ext_column2 (活动ID) 推导落库 (泛化扩展列), 存量行 DEFAULT 补 1
      */
-    private OrderTypeEnum orderCategory;
+    @ColumnDefault("1")
+    private Integer extColumn1;
+
+    /**
+     * 扩展列2 活动ID
+     * @ext 普通单不存值, 活动单存活动ID (泛化扩展列, 订单表活动标记唯一真源); 活动数据本体见活动订单关联表
+     */
+    private Long extColumn2;
 
     /**
      * 外部订单号
@@ -242,24 +247,18 @@ public class OrderDO extends BaseDO {
     private String storeSpuId;
 
     /**
-     * CCI 分销活动ID
-     * @ext 普通单为 null
-     */
-    @Index
-    private Long activityId;
-
-    /**
-     * CCI 分销活动编号
-     * @ext 追溯冗余
-     */
-    private String activityNo;
-
-    /**
      * 余额支付金额
      * @ext 组合支付时回填, 默认 0
      */
     @ColumnDefault("0")
     private Money balancePayAmount;
+
+    /**
+     * CCI 支付金额
+     * @ext 组合支付时回填, 默认 0 (CCI 实扣真源, 活动关联表不再回补)
+     */
+    @ColumnDefault("0")
+    private Money cciPayAmount;
 
     /**
      * 分佣余额总额

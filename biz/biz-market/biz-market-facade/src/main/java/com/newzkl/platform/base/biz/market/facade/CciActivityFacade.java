@@ -1,7 +1,6 @@
 package com.newzkl.platform.base.biz.market.facade;
 
 import com.newzkl.platform.base.biz.market.facade.model.CciActivitySnapshotRpcVO;
-import com.newzkl.platform.base.biz.market.facade.model.CciOrderActivityBindRpcReq;
 import com.newzkl.platform.base.biz.market.facade.model.CciOrderActivityRpcQuery;
 import com.newzkl.platform.base.biz.market.facade.model.CciOrderActivityRpcVO;
 import com.newzkl.platform.base.biz.market.facade.model.CciOrderCheckRpcQuery;
@@ -40,16 +39,6 @@ public interface CciActivityFacade {
      * @return 奖励金额
      */
     CciSelfAwardRpcVO selfAward(CciSelfAwardRpcQuery query);
-
-    /**
-     * 绑定订单活动关联数据
-     *
-     * <p>订单落库后由订单侧同事务内调用, 把活动相关数据 (结算节点/售后限制/CCI 实扣金额) 外置到活动订单关联表;
-     * 同 orderId 已存在记录时幂等不重复插入, 入参 cciPayAmount 非空时补齐更新 (组合支付扣款回补实扣), 不抛异常</p>
-     *
-     * @param req 绑定入参
-     */
-    void bindOrderActivity(CciOrderActivityBindRpcReq req);
 
     /**
      * 按订单 ID 集查询活动关联数据

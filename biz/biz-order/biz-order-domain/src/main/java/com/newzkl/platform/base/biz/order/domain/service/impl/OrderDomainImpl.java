@@ -107,7 +107,7 @@ public class OrderDomainImpl implements OrderDomain {
 
     private void saveOrderAgg(OrderRes orderRes) {
         try {
-            orderRepository.orderSave(TransferUtils.transfer(deriveOrderCategory(orderRes),OrderDTO.class));
+            orderRepository.orderSave(deriveOrderCategory(TransferUtils.transfer(orderRes, OrderDTO.class)));
             orderRepository.skuOrderSave(TransferUtils.transfers(orderRes.getSkuOrderList(), SkuOrderDTO.class));
         } catch (DuplicateKeyException e) {
             log.error("订单持久化异常:", e);
@@ -116,18 +116,18 @@ public class OrderDomainImpl implements OrderDomain {
     }
 
     /**
-     * 推导订单类别
+     * 推导订单类型扩展列
      *
-     * <p>按 activityId 推导: 有活动为 ACTIVITY, 否则 NORMAL; 落库前统一标记,
-     * 订单表不再落活动快照列 (关联数据见活动订单关联表)</p>
+     * <p>按 ext_column2 (活动ID) 推导 ext_column1: 有活动为 2 (CCI活动单), 否则 1 (普通单);
+     * 仅落库 DTO 侧推导, 订单表活动数据本体归活动订单关联表</p>
      *
-     * @param orderRes 订单聚合
-     * @return 订单聚合 (orderCategory 已置)
+     * @param orderDTO 订单落库 DTO (extColumn2 已随聚合透传)
+     * @return 落库 DTO (extColumn1 已置)
      */
-    private OrderRes deriveOrderCategory(OrderRes orderRes) {
-        orderRes.setOrderCategory(orderRes.getActivityId() == null
-                ? OrderTypeEnum.NORMAL : OrderTypeEnum.ACTIVITY);
-        return orderRes;
+    private OrderDTO deriveOrderCategory(OrderDTO orderDTO) {
+        boolean activityOrder = orderDTO.getExtColumn2() != null;
+        orderDTO.setExtColumn1(activityOrder ? 2 : 1);
+        return orderDTO;
     }
 
     @Override
@@ -472,8 +472,8 @@ public class OrderDomainImpl implements OrderDomain {
      * @return true=活动配置不支持取消订单
      */
     private boolean cciCancelLimited(OrderRes orderRes) {
-        // 普通单 (activityId 空) 无关联记录, 直接放行, 省一次跨域查询
-        if (orderRes.getActivityId() == null) {
+        // 活动单 (ext_column2 有值) 才查关联记录, 普通单直接放行, 省一次跨域查询
+        if (orderRes.getExtColumn2() == null) {
             return false;
         }
         List<CciOrderActivityDTO> relations = cciActivityApi.listOrderActivity(List.of(orderRes.getId()));
@@ -1248,6 +1248,9 @@ public class OrderDomainImpl implements OrderDomain {
         OrderDTO order = new OrderDTO();
         order.init(orderCreateCommand, orderId, skuOrderList);
         order.setOrderNo(orderNo);
+        // 活动标记落泛化扩展列: ext_column2 存活动ID (订单表活动标记唯一真源), 类型 ext_column1 落库前按其推导;
+        // 活动数据本体 (编号/快照/实扣) 归活动订单关联表
+        order.setExtColumn2(orderCreateCommand.getActivityId());
         fillOrderContext(order, data);
         order.setCreateTime(now);
         //组装交易单聚合

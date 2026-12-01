@@ -412,7 +412,8 @@ public class OrderFacadeImpl implements OrderFacade {
         // 会员订单报单人 = 购买账号, 分佣追代起点 (generation 0)
         result.setReporterAccountId(orderRes.getMemberId());
         result.setPayAmount(orderRes.getAmount() == null ? null : orderRes.getAmount().getPayAmount());
-        result.setActivityId(orderRes.getActivityId());
+        // 活动ID读订单 ext_column2 (泛化扩展列, 订单表活动标记唯一真源)
+        result.setActivityId(orderRes.getExtColumn2());
         // 结算节点读源活动订单关联表 (原订单快照列迁出); 普通单/插件缺席为 null
         List<CciOrderActivityDTO> relations = cciActivityApi.listOrderActivity(List.of(orderRes.getId()));
         result.setSettleNode(relations.isEmpty() ? null : relations.get(0).getSettleNode());

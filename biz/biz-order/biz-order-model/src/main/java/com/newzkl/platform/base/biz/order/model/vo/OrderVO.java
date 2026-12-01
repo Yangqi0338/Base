@@ -5,7 +5,6 @@ import com.fasterxml.jackson.annotation.JsonUnwrapped;
 
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
-import com.newzkl.platform.base.biz.order.model.enums.OrderTypeEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
@@ -158,23 +157,6 @@ public class OrderVO extends BaseRes {
      * 支付倒计时 前端展示用
      */
     private Long remainTime;
-
-    /**
-     * CCI 分销活动ID
-     * @ext 普通单为 null
-     */
-    private Long activityId;
-
-    /**
-     * CCI 分销活动编号
-     */
-    private String activityNo;
-
-    /**
-     * 订单类别
-     * @ext NORMAL=普通订单, ACTIVITY=活动订单; 由 activityId 推导落库, 活动快照数据见活动订单关联表
-     */
-    private OrderTypeEnum orderCategory;
 
 
 }
