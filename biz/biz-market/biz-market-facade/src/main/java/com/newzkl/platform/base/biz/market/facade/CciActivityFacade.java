@@ -1,9 +1,14 @@
 package com.newzkl.platform.base.biz.market.facade;
 
 import com.newzkl.platform.base.biz.market.facade.model.CciActivitySnapshotRpcVO;
+import com.newzkl.platform.base.biz.market.facade.model.CciOrderActivityBindRpcReq;
+import com.newzkl.platform.base.biz.market.facade.model.CciOrderActivityRpcQuery;
+import com.newzkl.platform.base.biz.market.facade.model.CciOrderActivityRpcVO;
 import com.newzkl.platform.base.biz.market.facade.model.CciOrderCheckRpcQuery;
 import com.newzkl.platform.base.biz.market.facade.model.CciSelfAwardRpcQuery;
 import com.newzkl.platform.base.biz.market.facade.model.CciSelfAwardRpcVO;
+
+import java.util.List;
 
 /**
  * CCI 分销活动对外契约
@@ -35,4 +40,24 @@ public interface CciActivityFacade {
      * @return 奖励金额
      */
     CciSelfAwardRpcVO selfAward(CciSelfAwardRpcQuery query);
+
+    /**
+     * 绑定订单活动关联数据
+     *
+     * <p>订单落库后由订单侧同事务内调用, 把活动相关数据 (结算节点/售后限制/CCI 实扣金额) 外置到活动订单关联表;
+     * 同 orderId 已存在记录时幂等不重复插入, 入参 cciPayAmount 非空时补齐更新 (组合支付扣款回补实扣), 不抛异常</p>
+     *
+     * @param req 绑定入参
+     */
+    void bindOrderActivity(CciOrderActivityBindRpcReq req);
+
+    /**
+     * 按订单 ID 集查询活动关联数据
+     *
+     * <p>订单守卫 (取消/售后) 与分佣记录读源; 按 orderId 去重映射, 无关联记录的订单不返回 (空集), 不抛异常</p>
+     *
+     * @param query 查询入参
+     * @return 关联数据集
+     */
+    List<CciOrderActivityRpcVO> listOrderActivity(CciOrderActivityRpcQuery query);
 }
