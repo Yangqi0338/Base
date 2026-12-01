@@ -163,21 +163,10 @@ public class OrderDTO extends BaseDTO {
 
     /**
      * CCI 支付金额
-     * @ext 组合支付时回填, 默认 0 (支付口径数据, 留订单表不随活动数据迁移)
+     * @ext 组合支付时回填, 默认 0 (支付口径数据, 留订单表; 活动关联表另存追溯快照)
      */
     private Money cciPayAmount;
 
-    /**
-     * 分佣余额总额
-     * @ext 分佣发放后回填, 默认 0 (分佣金额口径数据, 留订单表不随活动数据迁移)
-     */
-    private Money commissionBalanceTotal;
-
-    /**
-     * 分佣 CCI 总个数
-     * @ext 分佣发放后回填, 默认 0 (分佣金额口径数据, 留订单表不随活动数据迁移)
-     */
-    private Money commissionCciTotal;
 	/**
 	 * 初始化
      * @param orderCreateCommand 建单命令

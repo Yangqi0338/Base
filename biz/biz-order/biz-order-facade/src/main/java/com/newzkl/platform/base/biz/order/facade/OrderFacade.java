@@ -140,16 +140,6 @@ public interface OrderFacade {
     List<Long> orderIdsBySettleRecord(SettleRecordOrderRpcQuery rpcQuery);
 
     /**
-     * 回填订单分佣总额
-     *
-     * <p>分佣发放完成后把已入账的余额/CCI 总额回填订单冗余列, 供售后/对账按实发口径取数;
-     * 幂等可重复覆盖, 订单不存在时静默返回</p>
-     *
-     * @param rpcReq 回填请求(交易单号 + 分佣余额/CCI 总额)
-     */
-    void orderRecordCommission(OrderCommissionRecordRpcReq rpcReq);
-
-    /**
      * 按订单状态批量计数(按归属渠道商)
      *
      * <p>一次调用返回各指定状态的订单数, 状态集为空或账号为空时返回空 Map。

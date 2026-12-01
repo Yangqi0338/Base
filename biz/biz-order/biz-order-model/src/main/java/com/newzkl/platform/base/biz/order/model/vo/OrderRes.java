@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.DesensitizedUtil;
 
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.utils.common.PatternUtil;
 import com.newzkl.platform.base.common.ddd.model.annotation.ChainBizNoField;
 import com.newzkl.platform.base.common.ddd.model.enums.blockchain.BlockchainEnum;
@@ -31,6 +32,18 @@ public class OrderRes extends OrderVO {
      *      活动数据本体 (编号/快照/实扣) 见活动订单关联表
      */
     private Long extColumn2;
+
+    /**
+     * 余额支付金额
+     * @ext 组合支付时回填, 默认 0 (支付口径数据, 留订单表)
+     */
+    private Money balancePayAmount;
+
+    /**
+     * CCI 支付金额
+     * @ext 组合支付时回填, 默认 0 (CCI 实扣真源, 留订单表; 活动关联表另存追溯快照)
+     */
+    private Money cciPayAmount;
 
     /**
      * 交易单 id (存证业务编号, 订单支付成功存证以交易单主键取号)

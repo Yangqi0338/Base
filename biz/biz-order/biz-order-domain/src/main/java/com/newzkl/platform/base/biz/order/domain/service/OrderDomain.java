@@ -222,18 +222,6 @@ public interface OrderDomain {
     void orderEdit(OrderDTO orderEdit);
 
     /**
-     * 回填订单分佣总额
-     *
-     * <p>分佣发放完成后按交易单号回填 commissionBalanceTotal / commissionCciTotal 冗余列,
-     * 幂等可重复覆盖; 订单不存在时静默返回</p>
-     *
-     * @param orderNo      交易单号
-     * @param balanceTotal 分佣余额总额
-     * @param cciTotal     分佣 CCI 总额
-     */
-    void orderCommissionRecord(String orderNo, Money balanceTotal, Money cciTotal);
-
-    /**
      * 交易单发货信息
      * @param orderNo 交易单ID
      * @return

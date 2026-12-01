@@ -255,22 +255,8 @@ public class OrderDO extends BaseDO {
 
     /**
      * CCI 支付金额
-     * @ext 组合支付时回填, 默认 0 (CCI 实扣真源, 活动关联表不再回补)
+     * @ext 组合支付时回填, 默认 0 (CCI 实扣真源, 活动关联表仅存追溯快照)
      */
     @ColumnDefault("0")
     private Money cciPayAmount;
-
-    /**
-     * 分佣余额总额
-     * @ext 分佣发放后回填, 默认 0
-     */
-    @ColumnDefault("0")
-    private Money commissionBalanceTotal;
-
-    /**
-     * 分佣 CCI 总个数
-     * @ext 分佣发放后回填, 默认 0
-     */
-    @ColumnDefault("0")
-    private Money commissionCciTotal;
 }

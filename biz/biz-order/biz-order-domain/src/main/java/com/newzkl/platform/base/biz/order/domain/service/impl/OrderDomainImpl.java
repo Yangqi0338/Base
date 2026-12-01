@@ -998,22 +998,6 @@ public class OrderDomainImpl implements OrderDomain {
     }
 
     @Override
-    public void orderCommissionRecord(String orderNo, Money balanceTotal, Money cciTotal) {
-        OrderQuery orderQuery = new OrderQuery();
-        orderQuery.setOrderNo(orderNo);
-        OrderDTO order = orderRepository.order(orderQuery);
-        if (order == null) {
-            log.warn(StrUtil.format("分佣总额回填未命中订单, 需人工核查: orderNo={}", orderNo));
-            return;
-        }
-        OrderDTO orderEdit = new OrderDTO();
-        orderEdit.setId(order.getId());
-        orderEdit.setCommissionBalanceTotal(balanceTotal);
-        orderEdit.setCommissionCciTotal(cciTotal);
-        orderRepository.orderSave(orderEdit);
-    }
-
-    @Override
     public Map<Long, List<DeliverVO>> orderDeliverInfo(String orderNo) {
         List<DeliverVO> deliverVOS = orderRepository.deliverListByOrderNo(orderNo);
         //组装数据

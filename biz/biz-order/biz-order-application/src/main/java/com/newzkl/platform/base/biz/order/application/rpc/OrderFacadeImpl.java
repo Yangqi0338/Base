@@ -1,14 +1,12 @@
 package com.newzkl.platform.base.biz.order.application.rpc;
 
-import com.newzkl.platform.base.biz.order.application.service.OrderTagViewService;
-import com.newzkl.platform.base.common.ddd.model.vo.SpuTagsVO;
-import org.springframework.beans.factory.annotation.Autowired;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.application.service.CommitOrder;
 import com.newzkl.platform.base.biz.order.application.service.OrderService;
+import com.newzkl.platform.base.biz.order.application.service.OrderTagViewService;
 import com.newzkl.platform.base.biz.order.application.service.QueryService;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.CciActivityApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.GoodsApi;
@@ -38,7 +36,6 @@ import com.newzkl.platform.base.biz.order.model.vo.SkuOrderVO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
-import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.domain.utils.COrderStateMachine;
@@ -49,9 +46,11 @@ import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum;
 import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
+import com.newzkl.platform.base.common.ddd.model.vo.SpuTagsVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -412,6 +411,9 @@ public class OrderFacadeImpl implements OrderFacade {
         // 会员订单报单人 = 购买账号, 分佣追代起点 (generation 0)
         result.setReporterAccountId(orderRes.getMemberId());
         result.setPayAmount(orderRes.getAmount() == null ? null : orderRes.getAmount().getPayAmount());
+        // 支付口径金额透传, 支付事件绑定快照落活动关联表
+        result.setBalancePayAmount(orderRes.getBalancePayAmount());
+        result.setCciPayAmount(orderRes.getCciPayAmount());
         // 活动ID读订单 ext_column2 (泛化扩展列, 订单表活动标记唯一真源)
         result.setActivityId(orderRes.getExtColumn2());
         // 结算节点读源活动订单关联表 (原订单快照列迁出); 普通单/插件缺席为 null
@@ -432,15 +434,6 @@ public class OrderFacadeImpl implements OrderFacade {
                 .filter(Objects::nonNull)
                 .distinct()
                 .toList();
-    }
-
-    @Override
-    public void orderRecordCommission(OrderCommissionRecordRpcReq rpcReq) {
-        ThrowsException.isTrue(rpcReq == null || StrUtil.isBlank(rpcReq.getOrderNo()),
-                BaseErrorCode.PARAM, "交易单号不能为空");
-        Money balanceTotal = Money.isNull(rpcReq.getBalanceTotal()) ? Money.ZERO : rpcReq.getBalanceTotal();
-        Money cciTotal = Money.isNull(rpcReq.getCciTotal()) ? Money.ZERO : rpcReq.getCciTotal();
-        orderDomain.orderCommissionRecord(rpcReq.getOrderNo(), balanceTotal, cciTotal);
     }
 
     @Override
