@@ -5,11 +5,13 @@ import com.newzkl.platform.base.biz.order.model.vo.OrderRes;
 import com.newzkl.platform.base.common.ddd.model.annotation.ChainBizNoField;
 import com.newzkl.platform.base.common.ddd.model.enums.blockchain.BlockchainEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PurseEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.market.CciActivityEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
+import java.util.List;
 
 /**
  * @author KC
@@ -30,6 +32,18 @@ public class OrderCreateRes implements Serializable {
      * @ext 下单入参原样回显, 未传活动时为 null; 预下单缓存随单保存, 查询预提交订单接口同样返回
      */
     private Long activityId;
+    /**
+     * 活动快照结算节点
+     *
+     * @ext 预下单校验时自活动快照暂存, 订单落库后绑定活动订单关联表, 不落订单列
+     */
+    private CciActivityEnum.SettleNode settleNode;
+    /**
+     * 活动快照售后限制项集合
+     *
+     * @ext 预下单校验时自活动快照暂存, 订单落库后绑定活动订单关联表, 不落订单列
+     */
+    private List<CciActivityEnum.RefundFlag> refundLimitList;
     /**
      * 交易单状态
      */

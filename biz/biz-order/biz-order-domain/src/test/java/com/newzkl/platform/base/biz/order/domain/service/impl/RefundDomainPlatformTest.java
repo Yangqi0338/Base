@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.order.domain.service.impl;
 
 import com.newzkl.platform.base.biz.order.domain.adapt.api.AccountApi;
+import com.newzkl.platform.base.biz.order.domain.adapt.api.CciActivityApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.DictApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.LocalMessageApi;
@@ -60,13 +61,15 @@ class RefundDomainPlatformTest {
     @Mock
     private LocalMessageApi localMessageApi;
     @Mock
+    private CciActivityApi cciActivityApi;
+    @Mock
     private DictApi dictApi;
     @Mock
     private RefundOperationRecordRepository refundOperationRecordRepository;
 
     private RefundDomainImpl domain() {
         return new RefundDomainImpl(refundRepository, orderRepository, accountApi, goodsApi, supplierApi,
-                localMessageApi, dictApi, refundOperationRecordRepository);
+                localMessageApi, cciActivityApi, dictApi, refundOperationRecordRepository);
     }
 
     @Test

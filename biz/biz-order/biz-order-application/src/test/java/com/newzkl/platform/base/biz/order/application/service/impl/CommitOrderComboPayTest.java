@@ -10,6 +10,7 @@ import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepositor
 import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
 import com.newzkl.platform.base.biz.order.domain.service.ShipAddressDomain;
 import com.newzkl.platform.base.biz.order.model.dto.MemberComboBalanceDTO;
+import com.newzkl.platform.base.biz.order.model.dto.cci.CciOrderActivityBindDTO;
 import com.newzkl.platform.base.biz.order.model.req.PayMemberOrderCommand;
 import com.newzkl.platform.base.biz.order.model.vo.OrderAmountVO;
 import com.newzkl.platform.base.biz.order.model.vo.OrderRes;
@@ -187,6 +188,43 @@ class CommitOrderComboPayTest {
 
             verify(orderDomain, never()).batchUpdateOrderState(anyList(), any(), any(), any());
         }
+    }
+
+    @Test
+    @DisplayName("⑧ 活动单组合支付: CCI 实扣经 bind 回补关联表 (原订单 cciPayAmount 列迁出)")
+    void shouldPatchCciPayAmountWhenActivityOrderComboPay() {
+        givenOrder("50.00");
+        givenBalances("30.00", "25.00");
+        givenActivityOrder(3001L);
+        when(orderDomain.batchUpdateOrderState(anyList(), eq(OrderEnum.State.MEMBER_WAIT_PAY),
+                eq(OrderEnum.State.CHANNEL_WAIT_PAY), any())).thenReturn(1);
+        try (MockedStatic<SecurityUtils> ignored = mockSecurity()) {
+            commitOrder.memberPayOrder(command(true, true));
+        }
+
+        // 余额扣 30 (全扣), CCI 扣 20 (补差额); 实扣 20 回补关联表 cci_pay_amount
+        ArgumentCaptor<CciOrderActivityBindDTO> bindCaptor = ArgumentCaptor.forClass(CciOrderActivityBindDTO.class);
+        verify(cciActivityApi).bindOrderActivity(bindCaptor.capture());
+        assertEquals(3001L, bindCaptor.getValue().getActivityId());
+        assertEquals(20.0, bindCaptor.getValue().getCciPayAmount().getAmount().doubleValue());
+    }
+
+    /**
+     * mock 活动单 (携带活动ID, 组合支付实扣回补关联表)
+     *
+     * @param activityId 活动ID
+     */
+    private void givenActivityOrder(Long activityId) {
+        when(orderDomain.orderAggVO(ORDER_NO)).thenAnswer(invocation -> {
+            OrderRes orderRes = new OrderRes();
+            orderRes.setOrderNo(ORDER_NO);
+            orderRes.setId(88010L);
+            orderRes.setActivityId(activityId);
+            OrderAmountVO amount = new OrderAmountVO();
+            amount.setPayAmount(Money.of("50.00"));
+            orderRes.setAmount(amount);
+            return orderRes;
+        });
     }
 
     /**

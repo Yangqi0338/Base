@@ -12,6 +12,7 @@ import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
 import com.newzkl.platform.base.biz.order.domain.service.ShipAddressDomain;
 import com.newzkl.platform.base.biz.order.model.dto.cci.CciActivityCheckQuery;
 import com.newzkl.platform.base.biz.order.model.dto.cci.CciActivityCheckRes;
+import com.newzkl.platform.base.biz.order.model.dto.cci.CciOrderActivityBindDTO;
 import com.newzkl.platform.base.biz.order.model.req.CommitMemberOrderCommand;
 import com.newzkl.platform.base.biz.order.model.req.MemberOrderCreateCommand;
 import com.newzkl.platform.base.biz.order.model.req.OrderCreateCommand;
@@ -160,8 +161,9 @@ class CommitOrderCciActivityTest {
         assertEquals(List.of(GOODS_ID), queryCaptor.getValue().getGoodsIdList());
         assertEquals(ACTIVITY_ID, orderRes.getActivityId());
         assertEquals("ACT20261125001", orderRes.getActivityNo());
-        assertEquals(CciActivityEnum.SettleNode.PAY_FINISH, orderRes.getSettleNode());
-        assertEquals(List.of(CciActivityEnum.RefundFlag.NO_CANCEL), orderRes.getRefundLimitList());
+        // 快照结算节点/售后限制项暂存预下单缓存 (OrderCreateRes), 落库后绑定关联表, 不再落订单列
+        assertEquals(CciActivityEnum.SettleNode.PAY_FINISH, orderCreateRes.getSettleNode());
+        assertEquals(List.of(CciActivityEnum.RefundFlag.NO_CANCEL), orderCreateRes.getRefundLimitList());
         verify(orderDomain).savePrePayOrder(any(), any());
     }
 
@@ -202,9 +204,9 @@ class CommitOrderCciActivityTest {
             commitOrder.doMemberPrePayOrder(command(ACTIVITY_ID), memberCommand());
         }
 
-        assertEquals(CciActivityEnum.SettleNode.TRADE_FINISH, orderRes.getSettleNode());
+        assertEquals(CciActivityEnum.SettleNode.TRADE_FINISH, orderCreateRes.getSettleNode());
         assertEquals(List.of(CciActivityEnum.RefundFlag.NO_REFUND_ONLY, CciActivityEnum.RefundFlag.NO_EXCHANGE,
-                CciActivityEnum.RefundFlag.NO_RETURN_REFUND), orderRes.getRefundLimitList());
+                CciActivityEnum.RefundFlag.NO_RETURN_REFUND), orderCreateRes.getRefundLimitList());
     }
 
     @Test
@@ -228,7 +230,7 @@ class CommitOrderCciActivityTest {
     }
 
     @Test
-    @DisplayName("⑦ 提交预支付单: 普通单跳过活动二次校验直接落库")
+    @DisplayName("⑦ 提交预支付单: 普通单跳过活动二次校验直接落库, 不绑定关联数据")
     void shouldCommitWhenNormalOrder() {
         OrderRes orderRes = new OrderRes();
         orderRes.setOrderNo("O202611250000000002");
@@ -239,8 +241,36 @@ class CommitOrderCciActivityTest {
         commitOrder.commitMemberPrePayOrder(commitCommand());
 
         verify(cciActivityApi, never()).checkAndSnapshot(any());
+        verify(cciActivityApi, never()).bindOrderActivity(any());
         verify(orderDomain).orderAggCreate(orderRes);
         verify(orderRepository).delPrePayOrder(any());
+    }
+
+    @Test
+    @DisplayName("⑧ 活动单提交: 落库后绑定关联数据 (orderId/activityId/结算节点/售后限制项随单绑定)")
+    void shouldBindRelationWhenActivityOrderCommit() {
+        OrderRes orderRes = new OrderRes();
+        orderRes.setId(88001L);
+        orderRes.setOrderNo("O202611250000000005");
+        orderRes.setActivityId(ACTIVITY_ID);
+        OrderCreateRes orderCreateRes = new OrderCreateRes();
+        orderCreateRes.setOrderAgg(orderRes);
+        orderCreateRes.setSettleNode(CciActivityEnum.SettleNode.TRADE_FINISH);
+        orderCreateRes.setRefundLimitList(List.of(CciActivityEnum.RefundFlag.NO_RETURN_REFUND));
+        when(orderDomain.getPrePayOrder(any())).thenReturn(orderCreateRes);
+        CciActivityCheckRes snapshot = new CciActivityCheckRes();
+        snapshot.setUsable(true);
+        when(cciActivityApi.checkAndSnapshot(any(CciActivityCheckQuery.class))).thenReturn(snapshot);
+
+        commitOrder.commitMemberPrePayOrder(commitCommand());
+
+        verify(orderDomain).orderAggCreate(orderRes);
+        ArgumentCaptor<CciOrderActivityBindDTO> bindCaptor = ArgumentCaptor.forClass(CciOrderActivityBindDTO.class);
+        verify(cciActivityApi).bindOrderActivity(bindCaptor.capture());
+        assertEquals(88001L, bindCaptor.getValue().getOrderId());
+        assertEquals(ACTIVITY_ID, bindCaptor.getValue().getActivityId());
+        assertEquals(CciActivityEnum.SettleNode.TRADE_FINISH, bindCaptor.getValue().getSettleNode());
+        assertEquals(List.of(CciActivityEnum.RefundFlag.NO_RETURN_REFUND), bindCaptor.getValue().getRefundLimitList());
     }
 
     /**

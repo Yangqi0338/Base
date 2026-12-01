@@ -10,6 +10,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.application.service.CommitOrder;
 import com.newzkl.platform.base.biz.order.application.service.OrderService;
 import com.newzkl.platform.base.biz.order.application.service.QueryService;
+import com.newzkl.platform.base.biz.order.domain.adapt.api.CciActivityApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.LocalMessageApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
@@ -24,6 +25,7 @@ import com.newzkl.platform.base.biz.order.facade.model.hdh.PkgInfo;
 import com.newzkl.platform.base.biz.order.facade.model.order.*;
 import com.newzkl.platform.base.biz.order.model.dto.OrderStateRecordEntity;
 import com.newzkl.platform.base.biz.order.model.dto.SettleOrder;
+import com.newzkl.platform.base.biz.order.model.dto.cci.CciOrderActivityDTO;
 import com.newzkl.platform.base.biz.order.model.req.*;
 import com.newzkl.platform.base.biz.order.model.req.query.OrderQuery;
 import com.newzkl.platform.base.biz.order.model.req.query.RefundQuery;
@@ -77,6 +79,7 @@ public class OrderFacadeImpl implements OrderFacade {
     private final OrderRepository orderRepository;
     private final RefundRepository refundRepository;
     private final SettleRepository settleRepository;
+    private final CciActivityApi cciActivityApi;
     @Autowired
     private OrderTagViewService tagViewService;
 
@@ -410,7 +413,9 @@ public class OrderFacadeImpl implements OrderFacade {
         result.setReporterAccountId(orderRes.getMemberId());
         result.setPayAmount(orderRes.getAmount() == null ? null : orderRes.getAmount().getPayAmount());
         result.setActivityId(orderRes.getActivityId());
-        result.setSettleNode(orderRes.getSettleNode());
+        // 结算节点读源活动订单关联表 (原订单快照列迁出); 普通单/插件缺席为 null
+        List<CciOrderActivityDTO> relations = cciActivityApi.listOrderActivity(List.of(orderRes.getId()));
+        result.setSettleNode(relations.isEmpty() ? null : relations.get(0).getSettleNode());
         return result;
     }
 

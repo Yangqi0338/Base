@@ -17,6 +17,7 @@ import com.newzkl.platform.base.biz.order.model.dto.RefundDTO;
 import com.newzkl.platform.base.biz.order.model.dto.RefundOperationRecordDTO;
 import com.newzkl.platform.base.biz.order.model.dto.SkuOrderDTO;
 import com.newzkl.platform.base.biz.order.model.dto.SkuRefundDTO;
+import com.newzkl.platform.base.biz.order.model.dto.cci.CciOrderActivityDTO;
 import com.newzkl.platform.base.biz.order.model.req.ApplyPlatformCommand;
 import com.newzkl.platform.base.biz.order.model.req.RefundCommand;
 import com.newzkl.platform.base.biz.order.model.req.RefundItemCommand;
@@ -83,6 +84,7 @@ public class RefundDomainImpl implements RefundDomain {
     private final GoodsApi goodsApi;
     private final SupplierApi supplierApi;
     private final LocalMessageApi localMessageApi;
+    private final CciActivityApi cciActivityApi;
 
     @Autowired
     private final DictApi dictApi;
@@ -101,20 +103,30 @@ public class RefundDomainImpl implements RefundDomain {
     /**
      * 判断订单是否被活动配置禁止发起该类型售后
      *
-     * <p>按订单快照售后限制项与售后类型映射判断: 仅退款↔NO_REFUND_ONLY、退货退款↔NO_RETURN_REFUND;
-     * 换货当前系统无售后类型, NO_EXCHANGE 暂无触发场景; 普通单(非活动单)快照为空放行</p>
+     * <p>按活动订单关联表售后限制项与售后类型映射判断: 仅退款↔NO_REFUND_ONLY、退货退款↔NO_RETURN_REFUND;
+     * 换货当前系统无售后类型, NO_EXCHANGE 暂无触发场景; 普通单(非活动单)无关联记录放行,
+     * 插件缺席时端口返回空集同普通单放行</p>
      *
      * @param orderRes 订单聚合
      * @param refundType 本次售后类型
      * @return true=活动配置不支持该类型售后
      */
     private boolean cciRefundLimited(OrderRes orderRes, RefundEnum.RefundType refundType) {
-        if (orderRes.getRefundLimitList() == null || refundType == null) {
+        if (refundType == null || orderRes.getId() == null) {
             return false;
         }
+        // 普通单 (activityId 空) 无关联记录, 直接放行, 省一次跨域查询
+        if (orderRes.getActivityId() == null) {
+            return false;
+        }
+        List<CciOrderActivityDTO> relations = cciActivityApi.listOrderActivity(List.of(orderRes.getId()));
+        if (relations.isEmpty() || relations.get(0).getRefundLimitList() == null) {
+            return false;
+        }
+        List<CciActivityEnum.RefundFlag> refundLimitList = relations.get(0).getRefundLimitList();
         return switch (refundType) {
-            case MONEY -> orderRes.getRefundLimitList().contains(CciActivityEnum.RefundFlag.NO_REFUND_ONLY);
-            case MONEY_GOODS -> orderRes.getRefundLimitList().contains(CciActivityEnum.RefundFlag.NO_RETURN_REFUND);
+            case MONEY -> refundLimitList.contains(CciActivityEnum.RefundFlag.NO_REFUND_ONLY);
+            case MONEY_GOODS -> refundLimitList.contains(CciActivityEnum.RefundFlag.NO_RETURN_REFUND);
         };
     }
 

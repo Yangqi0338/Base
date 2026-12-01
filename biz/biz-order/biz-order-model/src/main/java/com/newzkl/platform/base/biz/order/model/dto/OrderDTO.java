@@ -16,7 +16,7 @@ import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.market.CciActivityEnum;
+import com.newzkl.platform.base.biz.order.model.enums.OrderTypeEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import lombok.Data;
 import org.dromara.mpe.autofill.annotation.JsonSerializable;
@@ -163,12 +163,6 @@ public class OrderDTO extends BaseDTO {
     private String activityNo;
 
     /**
-     * CCI 支付个数
-     * @ext 组合支付时回填
-     */
-    private Money cciPayAmount;
-
-    /**
      * 余额支付金额
      * @ext 组合支付时回填
      */
@@ -187,17 +181,10 @@ public class OrderDTO extends BaseDTO {
     private Money commissionCciTotal;
 
     /**
-     * CCI 分销活动结算节点
-     * @ext 下单时自活动快照落库, 普通单为 null
+     * 订单类别
+     * @ext NORMAL=普通订单, ACTIVITY=活动订单; 由 activityId 推导落库, 活动快照数据见活动订单关联表
      */
-    private CciActivityEnum.SettleNode settleNode;
-
-    /**
-     * CCI 分销活动售后限制项集合
-     * @ext 取消/售后拦截按此判断, 普通单为 null
-     */
-    private List<CciActivityEnum.RefundFlag> refundLimitList;
-
+    private OrderTypeEnum orderCategory;
 	/**
 	 * 初始化
      * @param orderCreateCommand 建单命令

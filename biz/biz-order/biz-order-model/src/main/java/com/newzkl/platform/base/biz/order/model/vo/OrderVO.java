@@ -5,7 +5,7 @@ import com.fasterxml.jackson.annotation.JsonUnwrapped;
 
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.market.CciActivityEnum;
+import com.newzkl.platform.base.biz.order.model.enums.OrderTypeEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
@@ -171,16 +171,10 @@ public class OrderVO extends BaseRes {
     private String activityNo;
 
     /**
-     * CCI 分销活动结算节点
-     * @ext 下单时自活动快照落库, 普通单为 null
+     * 订单类别
+     * @ext NORMAL=普通订单, ACTIVITY=活动订单; 由 activityId 推导落库, 活动快照数据见活动订单关联表
      */
-    private CciActivityEnum.SettleNode settleNode;
-
-    /**
-     * CCI 分销活动售后限制项集合
-     * @ext 取消/售后拦截按此判断, 普通单为 null
-     */
-    private List<CciActivityEnum.RefundFlag> refundLimitList;
+    private OrderTypeEnum orderCategory;
 
 
 }

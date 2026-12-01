@@ -79,7 +79,7 @@ class OrderFacadeHdhCallback200Test {
 
     private OrderFacadeImpl facade() {
         return new OrderFacadeImpl(orderService, orderDomain, localMessageApi, queryService, commitOrder,
-                goodsApi, orderRepository, refundRepository, settleRepository);
+                goodsApi, orderRepository, refundRepository, settleRepository, null);
     }
 
     @Test

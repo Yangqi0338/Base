@@ -16,6 +16,8 @@ import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
 import com.newzkl.platform.base.biz.order.domain.service.SettleDomain;
 import com.newzkl.platform.base.biz.order.domain.statemachine.OrderStateMachine;
 import com.newzkl.platform.base.biz.order.model.dto.*;
+import com.newzkl.platform.base.biz.order.model.dto.cci.CciOrderActivityDTO;
+import com.newzkl.platform.base.biz.order.model.enums.OrderTypeEnum;
 import com.newzkl.platform.base.biz.order.model.event.LogisticsSignedEvent;
 import com.newzkl.platform.base.biz.order.model.pallet.FreightCalcCommand;
 import com.newzkl.platform.base.biz.order.model.req.*;
@@ -86,6 +88,7 @@ public class OrderDomainImpl implements OrderDomain {
     private final FreightDomain freightDomain;
     private final SettleDomain settleDomain;
     private final PurseApi purseApi;
+    private final CciActivityApi cciActivityApi;
     @Autowired
     private OrderTagDomain orderTagDomain;
 
@@ -104,12 +107,27 @@ public class OrderDomainImpl implements OrderDomain {
 
     private void saveOrderAgg(OrderRes orderRes) {
         try {
-            orderRepository.orderSave(TransferUtils.transfer(orderRes,OrderDTO.class));
+            orderRepository.orderSave(TransferUtils.transfer(deriveOrderCategory(orderRes),OrderDTO.class));
             orderRepository.skuOrderSave(TransferUtils.transfers(orderRes.getSkuOrderList(), SkuOrderDTO.class));
         } catch (DuplicateKeyException e) {
             log.error("订单持久化异常:", e);
             ThrowsException.exception(BaseErrorCode.EXIST_DATA, "订单");
         }
+    }
+
+    /**
+     * 推导订单类别
+     *
+     * <p>按 activityId 推导: 有活动为 ACTIVITY, 否则 NORMAL; 落库前统一标记,
+     * 订单表不再落活动快照列 (关联数据见活动订单关联表)</p>
+     *
+     * @param orderRes 订单聚合
+     * @return 订单聚合 (orderCategory 已置)
+     */
+    private OrderRes deriveOrderCategory(OrderRes orderRes) {
+        orderRes.setOrderCategory(orderRes.getActivityId() == null
+                ? OrderTypeEnum.NORMAL : OrderTypeEnum.ACTIVITY);
+        return orderRes;
     }
 
     @Override
@@ -447,13 +465,23 @@ public class OrderDomainImpl implements OrderDomain {
     /**
      * 判断订单是否被活动配置禁止取消
      *
-     * <p>按订单快照售后限制项判断, 含 NO_CANCEL 即禁止; 普通单(非活动单)快照为空放行</p>
+     * <p>按活动订单关联表售后限制项判断, 含 NO_CANCEL 即禁止; 普通单(非活动单)无关联记录放行;
+     * 插件缺席时端口返回空集, 同普通单放行</p>
      *
      * @param orderRes 订单聚合
      * @return true=活动配置不支持取消订单
      */
     private boolean cciCancelLimited(OrderRes orderRes) {
-        return orderRes.getRefundLimitList() != null && orderRes.getRefundLimitList().contains(CciActivityEnum.RefundFlag.NO_CANCEL);
+        // 普通单 (activityId 空) 无关联记录, 直接放行, 省一次跨域查询
+        if (orderRes.getActivityId() == null) {
+            return false;
+        }
+        List<CciOrderActivityDTO> relations = cciActivityApi.listOrderActivity(List.of(orderRes.getId()));
+        if (relations.isEmpty()) {
+            return false;
+        }
+        List<CciActivityEnum.RefundFlag> refundLimitList = relations.get(0).getRefundLimitList();
+        return refundLimitList != null && refundLimitList.contains(CciActivityEnum.RefundFlag.NO_CANCEL);
     }
 
     @Override
