@@ -136,7 +136,8 @@ public class RpcReferenceBeanPostProcessor implements BeanPostProcessor, Applica
      * {@link RpcReference} 惰性代理调用处理器
      *
      * <p>每次业务方法调用前先经 {@link FacadeContractValidator#validateArgs(Object[])} 校验入参; 首次调用时
-     * 解析真实目标并缓存; 解析不到时按 {@link RpcReference#required()} 抛异常。
+     * 解析真实目标并缓存; 解析不到时 required=true 抛异常, required=false (默认) 静默降级为返回类型基准值
+     * (对象→null / boolean→false / 数值→0 / void→空), 调用方按"无活动/无服务"语义自行兜底。
      * Object 自带方法(toString/hashCode/equals)不触发解析, 避免容器扫描期误解析破坏懒加载。</p>
      *
      * <p>调用期间给线程上下文打 {@link TokenConstants#FACADE} 标记, 表明对端是内部 facade 而非外部请求入口:
@@ -159,12 +160,17 @@ public class RpcReferenceBeanPostProcessor implements BeanPostProcessor, Applica
             if (method.getDeclaringClass() == Object.class) {
                 return method.invoke(this, args);
             }
+            Object resolved = resolveOnce();
+            if (resolved == null) {
+                // required=false 且无 provider: 静默降级为类型基准值 (对象→null / boolean→false / 数值→0 / void→null)
+                return defaultValue(method);
+            }
             FacadeContractValidator.validateArgs(args);
             Map<String, Object> context = SecurityContextHolder.getLocalMap();
             Object previousFacade = context.get(TokenConstants.FACADE);
             context.put(TokenConstants.FACADE, Boolean.TRUE);
             try {
-                return method.invoke(resolveOnce(), args);
+                return method.invoke(resolved, args);
             } catch (InvocationTargetException e) {
                 throw e.getTargetException();
             } finally {
@@ -177,9 +183,9 @@ public class RpcReferenceBeanPostProcessor implements BeanPostProcessor, Applica
         }
 
         /**
-         * 解析并缓存真实目标, 解析不到时报错
+         * 解析并缓存真实目标, 解析不到时按 required 决定抛错或返回 null
          *
-         * @return 真实 provider
+         * @return 真实 provider, required=false 且无 provider 时为 null
          */
         private Object resolveOnce() {
             Object resolved = target;
@@ -189,14 +195,53 @@ public class RpcReferenceBeanPostProcessor implements BeanPostProcessor, Applica
                     if (resolved == null) {
                         resolved = resolveTarget(type, annotation);
                         if (resolved == null) {
-                            throw new NoSuchBeanDefinitionException(type,
-                                    "@RpcReference 未找到可注入 provider: " + type.getName());
+                            if (annotation.required()) {
+                                throw new NoSuchBeanDefinitionException(type,
+                                        "@RpcReference 未找到可注入 provider: " + type.getName());
+                            }
+                            log.warn("@RpcReference 未找到 provider (required=false 静默降级): {}", type.getName());
+                            return null;
                         }
                         target = resolved;
                     }
                 }
             }
             return resolved;
+        }
+
+        /**
+         * 缺 provider 时的返回值基准
+         *
+         * @param method 被代理方法
+         * @return boolean→false / 数值→0 / 其余(含 void)→null
+         */
+        private Object defaultValue(Method method) {
+            Class<?> returnType = method.getReturnType();
+            if (!returnType.isPrimitive()) {
+                return null;
+            }
+            if (returnType == boolean.class) {
+                return Boolean.FALSE;
+            }
+            if (returnType == long.class) {
+                return 0L;
+            }
+            if (returnType == double.class) {
+                return 0D;
+            }
+            if (returnType == float.class) {
+                return 0F;
+            }
+            if (returnType == short.class) {
+                return (short) 0;
+            }
+            if (returnType == byte.class) {
+                return (byte) 0;
+            }
+            if (returnType == char.class) {
+                return (char) 0;
+            }
+            return 0;
         }
     }
 
