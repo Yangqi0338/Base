@@ -16,6 +16,41 @@ import java.util.Arrays;
 public class CciActivityEnum {
 
     /**
+     * 活动类型
+     *
+     * <p>DISTRIBUTION 为历史分销活动, 新类型活动不进入现有分销下单链路</p>
+     */
+    @Getter
+    @AllArgsConstructor
+    public enum Type implements IEnum<Integer> {
+        /** 分销活动 */
+        DISTRIBUTION(0, "分销活动"),
+        /** 合伙人活动 */
+        PARTNER(1, "合伙人活动"),
+        /** 线上门店活动 */
+        ONLINE_STORE(2, "线上门店活动"),
+        ;
+
+        @EnumValue
+        @JsonValue
+        private final Integer code;
+        private final String value;
+
+        /**
+         * 通过 code 获取枚举实例
+         *
+         * @param code 类型码
+         * @return 枚举实例 (未知码返回 null)
+         */
+        public static Type getByCode(Integer code) {
+            return Arrays.stream(values())
+                    .filter(it -> it.getCode().equals(code))
+                    .findFirst()
+                    .orElse(null);
+        }
+    }
+
+    /**
      * 活动状态
      *
      * <p>状态机: NOT_START → RUNNING → ENDED, RUNNING/NOT_START 可 PAUSED/恢复,
