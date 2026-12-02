@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.order.model.vo;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.DesensitizedUtil;
 
+import com.newzkl.platform.base.biz.order.model.enums.OrderTypeEnum;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.utils.common.PatternUtil;
@@ -25,6 +26,13 @@ public class OrderRes extends OrderVO {
      * sku 订单
      */
     private List<SkuOrderVO> skuOrderList;
+
+    /**
+     * 扩展列1 订单类别 (泛化扩展列透传)
+     * @ext 1=普通订单, 2=CCI活动订单 (字典权威 {@link OrderTypeEnum});
+     *      由 ext_column2 (活动ID) 推导落库, 活动订单判定以此为准
+     */
+    private Integer extColumn1;
 
     /**
      * 扩展列2 活动ID (泛化扩展列透传)

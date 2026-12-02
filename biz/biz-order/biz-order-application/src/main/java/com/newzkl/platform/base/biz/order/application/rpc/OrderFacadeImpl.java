@@ -414,6 +414,8 @@ public class OrderFacadeImpl implements OrderFacade {
         // 支付口径金额透传, 支付事件绑定快照落活动关联表
         result.setBalancePayAmount(orderRes.getBalancePayAmount());
         result.setCciPayAmount(orderRes.getCciPayAmount());
+        // 订单类别读订单 ext_column1 (泛化扩展列, 分佣侧活动订单判定用)
+        result.setExtColumn1(orderRes.getExtColumn1());
         // 活动ID读订单 ext_column2 (泛化扩展列, 订单表活动标记唯一真源)
         result.setActivityId(orderRes.getExtColumn2());
         // 商品金额与 SPU 编号透传, 月度账单营收/商品数快照口径

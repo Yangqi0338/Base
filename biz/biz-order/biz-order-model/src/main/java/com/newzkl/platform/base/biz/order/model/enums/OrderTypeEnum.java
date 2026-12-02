@@ -7,9 +7,10 @@ import com.newzkl.platform.base.common.core.model.enums.IEnum;
 import java.util.stream.Stream;
 
 /**
- * 订单类别
+ * 订单类别 (ext_column1 字典权威)
  *
  * <p>区分普通订单与活动订单 (原订单表活动快照列迁出关联表后的标记维度);
+ * 编码与订单表 ext_column1 落库口径一致: 1=普通订单, 2=CCI活动订单 (由 ext_column2 活动ID 推导);
  * 与 {@code OrderEnum.OrderType}(下单类型: 渠道商/C端/礼包) 语义正交</p>
  *
  * @author noah
@@ -17,9 +18,9 @@ import java.util.stream.Stream;
 public enum OrderTypeEnum implements IEnum<Integer> {
 
     /** 普通订单 */
-    NORMAL(0, "普通订单"),
-    /** 活动订单 */
-    ACTIVITY(1, "活动订单"),
+    NORMAL(1, "普通订单"),
+    /** CCI活动订单 */
+    ACTIVITY(2, "CCI活动订单"),
     ;
 
     @EnumValue
