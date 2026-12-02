@@ -231,24 +231,20 @@ class WithdrawServiceImplMemberWithdrawTest {
      * 字典返回余额提现开关开启的配置
      */
     private void mockWithdrawSwitchOn() {
-        CciActivityConfigVO config = new CciActivityConfigVO();
         CciActivityConfigVO.WithdrawSettings settings = new CciActivityConfigVO.WithdrawSettings();
         settings.setBalanceWithdraw(true);
         settings.setCciWithdraw(true);
-        config.setWithdrawSettings(settings);
-        when(dictApi.queryCciActivityConfig()).thenReturn(config);
+        when(dictApi.currentWithdrawSettings()).thenReturn(settings);
     }
 
     /**
      * 字典返回余额提现开关关闭的配置
      */
     private void mockWithdrawSwitchOff() {
-        CciActivityConfigVO config = new CciActivityConfigVO();
         CciActivityConfigVO.WithdrawSettings settings = new CciActivityConfigVO.WithdrawSettings();
         settings.setBalanceWithdraw(false);
         settings.setCciWithdraw(false);
-        config.setWithdrawSettings(settings);
-        when(dictApi.queryCciActivityConfig()).thenReturn(config);
+        when(dictApi.currentWithdrawSettings()).thenReturn(settings);
     }
 
     private static RollOutApplyReq buildMemberApplyReq(Money amount) {

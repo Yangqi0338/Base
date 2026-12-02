@@ -6,18 +6,26 @@ import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigSupplierVO;
 import com.newzkl.platform.base.biz.sys.facade.IDictFacade;
 import com.newzkl.platform.base.biz.sys.facade.model.DictRpcQuery;
 import com.newzkl.platform.base.biz.sys.facade.model.DictRpcReq;
+import com.newzkl.platform.base.common.ddd.facade.CciActivityConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
 import com.newzkl.platform.base.common.ddd.model.enums.sys.DictEnum;
+import com.newzkl.platform.base.common.ddd.model.properties.AppMarketProperties;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.util.Objects;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -43,6 +51,16 @@ class DictApiImplTest {
         dictFacade = mock(IDictFacade.class);
         dictApi = new DictApiImpl();
         ReflectionTestUtils.setField(dictApi, "dictFacade", dictFacade);
+    }
+
+    @AfterEach
+    void resetPhase() {
+        AppMarketProperties.configPhase = AppMarketProperties.ConfigPhase.PHASE_1;
+    }
+
+    private void stubDict(Long code, String value) {
+        when(dictFacade.get(argThat(query -> query != null && Objects.equals(code, query.getCode()))))
+                .thenReturn(value);
     }
 
     @Test
@@ -133,6 +151,81 @@ class DictApiImplTest {
 
         assertEquals(100L, config.getRechargeMinAmount().getCent());
         assertEquals(5000L, config.getRechargeMaxAmount().getCent());
+    }
+
+    @Test
+    @DisplayName("阶段一期: 提现/转赠开关读 CCI 配置 1015")
+    void currentSwitch_phase1ShouldReadCciConfig() {
+        AppMarketProperties.configPhase = AppMarketProperties.ConfigPhase.PHASE_1;
+        stubDict(DictEnum.Key.CCI_ACTIVITY_CONFIG.getCode(),
+                "{\"withdrawSettings\":{\"balanceWithdraw\":true,\"cciWithdraw\":false},"
+                        + "\"transferSettings\":{\"balanceTransfer\":false,\"cciTransfer\":true}}");
+        stubDict(DictEnum.Key.FISSION_CONFIG.getCode(),
+                "{\"withdrawSettings\":{\"balanceWithdraw\":false,\"cciWithdraw\":true},"
+                        + "\"transferSettings\":{\"balanceTransfer\":true,\"cciTransfer\":false}}");
+
+        CciActivityConfigVO.WithdrawSettings withdraw = dictApi.currentWithdrawSettings();
+        CciActivityConfigVO.TransferSettings transfer = dictApi.currentTransferSettings();
+
+        assertTrue(withdraw.getBalanceWithdraw());
+        assertFalse(withdraw.getCciWithdraw());
+        assertFalse(transfer.getBalanceTransfer());
+        assertTrue(transfer.getCciTransfer());
+    }
+
+    @Test
+    @DisplayName("阶段二期: 提现/转赠开关读裂变配置 1016")
+    void currentSwitch_phase2ShouldReadFissionConfig() {
+        AppMarketProperties.configPhase = AppMarketProperties.ConfigPhase.PHASE_2;
+        stubDict(DictEnum.Key.CCI_ACTIVITY_CONFIG.getCode(),
+                "{\"withdrawSettings\":{\"balanceWithdraw\":true,\"cciWithdraw\":true},"
+                        + "\"transferSettings\":{\"balanceTransfer\":true,\"cciTransfer\":true}}");
+        stubDict(DictEnum.Key.FISSION_CONFIG.getCode(),
+                "{\"withdrawSettings\":{\"balanceWithdraw\":false,\"cciWithdraw\":true},"
+                        + "\"transferSettings\":{\"balanceTransfer\":false,\"cciTransfer\":true}}");
+
+        CciActivityConfigVO.WithdrawSettings withdraw = dictApi.currentWithdrawSettings();
+        CciActivityConfigVO.TransferSettings transfer = dictApi.currentTransferSettings();
+
+        assertFalse(withdraw.getBalanceWithdraw());
+        assertTrue(withdraw.getCciWithdraw());
+        assertFalse(transfer.getBalanceTransfer());
+        assertTrue(transfer.getCciTransfer());
+    }
+
+    @Test
+    @DisplayName("阶段二期: 裂变配置缺失返回空开关, 不回退一期")
+    void currentSwitch_phase2MissingShouldReturnEmpty() {
+        AppMarketProperties.configPhase = AppMarketProperties.ConfigPhase.PHASE_2;
+        stubDict(DictEnum.Key.CCI_ACTIVITY_CONFIG.getCode(),
+                "{\"withdrawSettings\":{\"balanceWithdraw\":true,\"cciWithdraw\":true},"
+                        + "\"transferSettings\":{\"balanceTransfer\":true,\"cciTransfer\":true}}");
+        stubDict(DictEnum.Key.FISSION_CONFIG.getCode(), null);
+
+        CciActivityConfigVO.WithdrawSettings withdraw = dictApi.currentWithdrawSettings();
+        CciActivityConfigVO.TransferSettings transfer = dictApi.currentTransferSettings();
+
+        assertNotNull(withdraw);
+        assertNull(withdraw.getBalanceWithdraw());
+        assertNull(withdraw.getCciWithdraw());
+        assertNotNull(transfer);
+        assertNull(transfer.getBalanceTransfer());
+        assertNull(transfer.getCciTransfer());
+    }
+
+    @Test
+    @DisplayName("阶段二期: 裂变配置损坏返回空开关, 不抛异常")
+    void currentSwitch_phase2BrokenShouldReturnEmpty() {
+        AppMarketProperties.configPhase = AppMarketProperties.ConfigPhase.PHASE_2;
+        stubDict(DictEnum.Key.FISSION_CONFIG.getCode(), "not-a-json");
+
+        CciActivityConfigVO.WithdrawSettings withdraw = dictApi.currentWithdrawSettings();
+        CciActivityConfigVO.TransferSettings transfer = dictApi.currentTransferSettings();
+
+        assertNotNull(withdraw);
+        assertNull(withdraw.getBalanceWithdraw());
+        assertNotNull(transfer);
+        assertNull(transfer.getCciTransfer());
     }
 
     @Test

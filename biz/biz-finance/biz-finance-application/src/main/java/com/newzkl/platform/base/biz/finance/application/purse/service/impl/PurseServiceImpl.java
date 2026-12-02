@@ -155,13 +155,13 @@ public class PurseServiceImpl implements PurseService {
     /**
      * 校验转赠开关
      *
-     * <p>字典 {@code CCI_ACTIVITY_CONFIG} 转赠设置按科目取开关, 字典未配置/设置缺失/开关未开
-     * 一律拒绝, 与 C 端转赠入口展示口径一致</p>
+     * <p>按 Nacos 阶段开关取当前生效转赠设置: 一期读 {@code CCI_ACTIVITY_CONFIG}, 二期读
+     * {@code FISSION_CONFIG}; 来源未配置/设置缺失/开关未开一律拒绝, 与 C 端转赠入口展示口径一致</p>
      *
      * @param purseType 转赠钱包科目
      */
     private void checkTransferSwitch(PurseEnum.Type purseType) {
-        CciActivityConfigVO.TransferSettings settings = dictApi.queryCciActivityConfig().getTransferSettings();
+        CciActivityConfigVO.TransferSettings settings = dictApi.currentTransferSettings();
         boolean opened = switch (purseType) {
             case BALANCE -> settings != null && Boolean.TRUE.equals(settings.getBalanceTransfer());
             case CCI -> settings != null && Boolean.TRUE.equals(settings.getCciTransfer());

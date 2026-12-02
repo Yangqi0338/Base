@@ -180,8 +180,9 @@ public class WithdrawServiceImpl implements WithdrawService {
     /**
      * 校验会员提现开关
      *
-     * <p>字典 {@code CCI_ACTIVITY_CONFIG} 提现设置按科目取开关, 字典未配置/设置缺失/开关未开一律拒绝,
-     * 与 C 端提现入口展示口径一致; 仅约束会员余额/CCI 提现, 渠道商等其余角色口径不变</p>
+     * <p>按 Nacos 阶段开关取当前生效提现设置: 一期读 {@code CCI_ACTIVITY_CONFIG}, 二期读
+     * {@code FISSION_CONFIG}; 来源未配置/设置缺失/开关未开一律拒绝, 与 C 端提现入口展示口径一致;
+     * 仅约束会员余额/CCI 提现, 渠道商等其余角色口径不变</p>
      *
      * @param req 转出申请
      */
@@ -190,7 +191,7 @@ public class WithdrawServiceImpl implements WithdrawService {
                 || (req.getPurseType() != PurseEnum.Type.BALANCE && req.getPurseType() != PurseEnum.Type.CCI)) {
             return;
         }
-        CciActivityConfigVO.WithdrawSettings settings = dictApi.queryCciActivityConfig().getWithdrawSettings();
+        CciActivityConfigVO.WithdrawSettings settings = dictApi.currentWithdrawSettings();
         boolean opened = req.getPurseType() == PurseEnum.Type.BALANCE
                 ? settings != null && Boolean.TRUE.equals(settings.getBalanceWithdraw())
                 : settings != null && Boolean.TRUE.equals(settings.getCciWithdraw());

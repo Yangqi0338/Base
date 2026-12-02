@@ -11,9 +11,11 @@ import com.newzkl.platform.base.biz.sys.facade.model.DictRpcReq;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.CciActivityConfigVO;
+import com.newzkl.platform.base.common.ddd.facade.FissionConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
 import com.newzkl.platform.base.common.ddd.model.enums.sys.DictEnum;
+import com.newzkl.platform.base.common.ddd.model.properties.AppMarketProperties;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -121,15 +123,14 @@ public class DictApiImpl implements DictApi {
     }
 
     /**
-     * 查询 CCI 分销活动配置
+     * 查询一期 CCI 分销活动配置
      *
      * <p>字典值缺失 / JSON 非法时返回空配置对象, 不抛异常 —— 提现/转赠开关按未开放处理,
      * 不能让字典损坏把钱包动账入口打挂</p>
      *
      * @return 活动配置, 恒非 null
      */
-    @Override
-    public CciActivityConfigVO queryCciActivityConfig() {
+    private CciActivityConfigVO queryCciActivityConfig() {
         try {
             String value = dictFacade.get(DictRpcQuery.of(DictEnum.Key.CCI_ACTIVITY_CONFIG.getCode()));
             if (StrUtil.isNotBlank(value)) {
@@ -139,6 +140,76 @@ public class DictApiImpl implements DictApi {
             log.error("[finance][dict] CCI分销活动配置解析失败, 按未配置处理", e);
         }
         return new CciActivityConfigVO();
+    }
+
+    @Override
+    public CciActivityConfigVO.WithdrawSettings currentWithdrawSettings() {
+        if (AppMarketProperties.isPhase2()) {
+            return toWithdrawSettings(queryFissionConfig().getWithdrawSettings());
+        }
+        CciActivityConfigVO.WithdrawSettings settings = queryCciActivityConfig().getWithdrawSettings();
+        return settings == null ? new CciActivityConfigVO.WithdrawSettings() : settings;
+    }
+
+    @Override
+    public CciActivityConfigVO.TransferSettings currentTransferSettings() {
+        if (AppMarketProperties.isPhase2()) {
+            return toTransferSettings(queryFissionConfig().getTransferSettings());
+        }
+        CciActivityConfigVO.TransferSettings settings = queryCciActivityConfig().getTransferSettings();
+        return settings == null ? new CciActivityConfigVO.TransferSettings() : settings;
+    }
+
+    /**
+     * 查询裂变配置
+     *
+     * <p>字典值缺失或 JSON 非法时返回空配置对象, 开关保持 null 由调用方按未开放处理</p>
+     *
+     * @return 裂变配置, 恒非 null
+     */
+    private FissionConfigVO queryFissionConfig() {
+        try {
+            String value = dictFacade.get(DictRpcQuery.of(DictEnum.Key.FISSION_CONFIG.getCode()));
+            if (StrUtil.isNotBlank(value)) {
+                FissionConfigVO config = JSONUtil.toBean(value, FissionConfigVO.class);
+                if (config != null) {
+                    return config;
+                }
+            }
+        } catch (Exception e) {
+            log.error("[finance][dict] 裂变配置解析失败, 按未配置处理", e);
+        }
+        return new FissionConfigVO();
+    }
+
+    /**
+     * 裂变提现开关转生效开关结构
+     *
+     * @param source 裂变配置提现开关, 可空
+     * @return 生效提现开关, 恒非 null
+     */
+    private CciActivityConfigVO.WithdrawSettings toWithdrawSettings(FissionConfigVO.WithdrawSettings source) {
+        CciActivityConfigVO.WithdrawSettings settings = new CciActivityConfigVO.WithdrawSettings();
+        if (source != null) {
+            settings.setBalanceWithdraw(source.getBalanceWithdraw());
+            settings.setCciWithdraw(source.getCciWithdraw());
+        }
+        return settings;
+    }
+
+    /**
+     * 裂变转赠开关转生效开关结构
+     *
+     * @param source 裂变配置转赠开关, 可空
+     * @return 生效转赠开关, 恒非 null
+     */
+    private CciActivityConfigVO.TransferSettings toTransferSettings(FissionConfigVO.TransferSettings source) {
+        CciActivityConfigVO.TransferSettings settings = new CciActivityConfigVO.TransferSettings();
+        if (source != null) {
+            settings.setBalanceTransfer(source.getBalanceTransfer());
+            settings.setCciTransfer(source.getCciTransfer());
+        }
+        return settings;
     }
 
 }

@@ -241,8 +241,8 @@ class PurseServiceImplTransferTest {
     void transferShouldRejectWhenTransferSettingsMissing() {
         try (MockedStatic<SecurityUtils> security = Mockito.mockStatic(SecurityUtils.class)) {
             security.when(SecurityUtils::getAccountId).thenReturn(SELF_ACCOUNT_ID);
-            // 字典未配置时返回空配置, 转赠设置为 null
-            when(dictApi.queryCciActivityConfig()).thenReturn(new CciActivityConfigVO());
+            // 字典未配置时返回空开关, 视同未开放
+            when(dictApi.currentTransferSettings()).thenReturn(new CciActivityConfigVO.TransferSettings());
 
             assertThrows(BusinessException.class, () -> purseService.transfer(buildReq(PurseEnum.Type.BALANCE, Money.of(500L))));
             verifyNoInteractions(accountPurseService);
@@ -301,12 +301,10 @@ class PurseServiceImplTransferTest {
      * @param purseType 需放行的转赠科目
      */
     private void mockTransferSwitchOn(PurseEnum.Type purseType) {
-        CciActivityConfigVO config = new CciActivityConfigVO();
         CciActivityConfigVO.TransferSettings settings = new CciActivityConfigVO.TransferSettings();
         settings.setBalanceTransfer(purseType == PurseEnum.Type.BALANCE);
         settings.setCciTransfer(purseType == PurseEnum.Type.CCI);
-        config.setTransferSettings(settings);
-        when(dictApi.queryCciActivityConfig()).thenReturn(config);
+        when(dictApi.currentTransferSettings()).thenReturn(settings);
     }
 
     /**
@@ -315,12 +313,10 @@ class PurseServiceImplTransferTest {
      * @param purseType 需关闭的转赠科目
      */
     private void mockTransferSwitchOff(PurseEnum.Type purseType) {
-        CciActivityConfigVO config = new CciActivityConfigVO();
         CciActivityConfigVO.TransferSettings settings = new CciActivityConfigVO.TransferSettings();
         settings.setBalanceTransfer(false);
         settings.setCciTransfer(false);
-        config.setTransferSettings(settings);
-        when(dictApi.queryCciActivityConfig()).thenReturn(config);
+        when(dictApi.currentTransferSettings()).thenReturn(settings);
     }
 
     private void mockNoExistingRecord() {

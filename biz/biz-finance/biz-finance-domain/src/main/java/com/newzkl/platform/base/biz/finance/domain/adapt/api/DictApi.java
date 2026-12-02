@@ -45,12 +45,24 @@ public interface DictApi {
     OrderConfigVO queryOrderConfig();
 
     /**
-     * 查询 CCI 分销活动配置 ({@code DictEnum.Key.CCI_ACTIVITY_CONFIG}, 字典码 1015)
+     * 查询当前生效的提现开关
      *
-     * <p>字典值含等级名称默认值与 C 端提现/转赠/团队展示开关; 字典未配置或 JSON 非法时
-     * 返回空配置对象, 开关保持 null 由调用方按未开放处理</p>
+     * <p>按 Nacos 阶段开关选择配置来源: 一期读 {@code CCI_ACTIVITY_CONFIG} (1015),
+     * 二期读 {@code FISSION_CONFIG} (1016); 二期配置缺失或损坏时返回空开关,
+     * 调用方按未开放处理, 不回退一期</p>
      *
-     * @return 活动配置, 恒非 null
+     * @return 提现开关, 恒非 null
      */
-    CciActivityConfigVO queryCciActivityConfig();
+    CciActivityConfigVO.WithdrawSettings currentWithdrawSettings();
+
+    /**
+     * 查询当前生效的转赠开关
+     *
+     * <p>按 Nacos 阶段开关选择配置来源: 一期读 {@code CCI_ACTIVITY_CONFIG} (1015),
+     * 二期读 {@code FISSION_CONFIG} (1016); 二期配置缺失或损坏时返回空开关,
+     * 调用方按未开放处理, 不回退一期</p>
+     *
+     * @return 转赠开关, 恒非 null
+     */
+    CciActivityConfigVO.TransferSettings currentTransferSettings();
 }
