@@ -228,4 +228,70 @@ public class CciActivityEnum {
                     .orElse(null);
         }
     }
+
+    /**
+     * 活动月账单状态
+     *
+     * <p>账单行随订单支付实时累加生成 (待结算), 运营触发结算确认后置已结算;
+     * 当月账单行展示但不可结算, 可结算性由结算接口按结算周期早于当前月校验</p>
+     */
+    @Getter
+    @AllArgsConstructor
+    public enum BillState implements IEnum<Integer> {
+        /** 待结算 */
+        WAIT_SETTLE(0, "待结算"),
+        /** 已结算 */
+        SETTLED(1, "已结算"),
+        ;
+
+        @EnumValue
+        @JsonValue
+        private final Integer code;
+        private final String value;
+
+        /**
+         * 通过 code 获取枚举实例
+         *
+         * @param code 账单状态码
+         * @return 枚举实例 (未知码返回 null)
+         */
+        public static BillState getByCode(Integer code) {
+            return Arrays.stream(values())
+                    .filter(it -> it.getCode().equals(code))
+                    .findFirst()
+                    .orElse(null);
+        }
+    }
+
+    /**
+     * 账单活动类型
+     *
+     * <p>月账单行归属的活动类型, 与结算周期 (billMonth) 组成联合唯一索引;
+     * 后续新增活动类型账单时扩枚举值, 存量数据缺省为 CCI 分销</p>
+     */
+    @Getter
+    @AllArgsConstructor
+    public enum ActivityType implements IEnum<Integer> {
+        /** CCI分销活动 */
+        CCI(1, "CCI分销"),
+        ;
+
+        @EnumValue
+        @JsonValue
+        private final Integer code;
+        private final String value;
+
+        /**
+         * 通过 code 获取枚举实例
+         *
+         * @param code 活动类型码
+         * @return 枚举实例 (未知码返回 null)
+         */
+        public static ActivityType getByCode(Integer code) {
+            return Arrays.stream(values())
+                    .filter(it -> it.getCode().equals(code))
+                    .findFirst()
+                    .orElse(null);
+        }
+    }
 }

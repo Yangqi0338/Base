@@ -3,6 +3,7 @@ package com.newzkl.platform.base.common.ddd.facade;
 import lombok.Data;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -41,6 +42,12 @@ public class CciActivityConfigVO implements Serializable {
      * 转赠设置 (C端对应账户是否展示转赠入口)
      */
     private TransferSettings transferSettings;
+
+    /**
+     * 月度分红比例 (百分数, 如 5.00 表示 5%)
+     * @ext 活动账单月度分红结算参数: 预结算分红 = 项目月营收 × 比例, 实际结算分红 = 调整后项目月营收 × 比例; 字典未配置时调用方兜底 0
+     */
+    private BigDecimal monthlyDividendRatio;
 
     /**
      * 单个奖项等级项
