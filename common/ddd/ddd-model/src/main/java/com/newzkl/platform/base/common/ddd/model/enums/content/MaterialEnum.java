@@ -28,6 +28,11 @@ public class MaterialEnum {
         SPU_VIDEO(1, "商品短视频", CommonEnum.YesOrNo.NO),
         /** 项目视频 */
         PROJECT_VIDEO(2, "项目视频"),
+        /**
+         * 商品引用的普通素材
+         * <p>仅作关系类型: 商品选用已有普通素材时挂在原素材上, 素材本身 bizType 仍为空</p>
+         */
+        SPU_MATERIAL(3, "商品引用素材"),
         ;
 
         @EnumValue
@@ -122,6 +127,40 @@ public class MaterialEnum {
          * @return 匹配枚举, 未匹配返回 null
          */
         public static MediaType getByCode(Integer code) {
+            return Arrays.stream(values())
+                    .filter(it -> it.getCode().equals(code))
+                    .findFirst()
+                    .orElse(null);
+        }
+    }
+
+    /**
+     * 素材使用场景
+     *
+     * @author KC
+     */
+    @Getter
+    @AllArgsConstructor
+    public enum Scene implements IEnum<Integer> {
+
+        /** 产品演示 */
+        PRODUCT_DEMO(1, "产品演示"),
+        /** 信任背书 */
+        TRUST_ENDORSEMENT(2, "信任背书"),
+        ;
+
+        @EnumValue
+        @JsonValue
+        private final Integer code;
+        private final String value;
+
+        /**
+         * 按编码取枚举
+         *
+         * @param code 场景码
+         * @return 匹配枚举, 未匹配返回 null
+         */
+        public static Scene getByCode(Integer code) {
             return Arrays.stream(values())
                     .filter(it -> it.getCode().equals(code))
                     .findFirst()

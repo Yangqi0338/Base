@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.content.infrastructure.adapt.repository;
 
+import com.newzkl.platform.base.biz.content.domain.adapt.api.MessageApi;
+import com.newzkl.platform.base.biz.content.domain.adapt.api.FolderApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.MaterialFileApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.SpuInfoApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRelationRepository;
@@ -36,8 +38,8 @@ class MaterialAuditStateTest {
     private final MaterialRepository repository = mock(MaterialRepository.class);
     private final MaterialRelationRepository relations = mock(MaterialRelationRepository.class);
     private final MaterialDomain domain = new MaterialDomainImpl(repository, mock(MaterialFileApi.class), relations,
-            mock(SpuInfoApi.class), mock(ProjectRepository.class),
-            mock(com.newzkl.platform.base.biz.content.domain.adapt.repository.VideoRepository.class));
+            mock(SpuInfoApi.class),
+            mock(com.newzkl.platform.base.biz.content.domain.adapt.repository.VideoRepository.class), mock(MessageApi.class), mock(FolderApi.class));
 
     @Test
     void adminPassRecordsTimeAndClearsOldReason() {

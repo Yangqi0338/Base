@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.content.domain.material.impl;
 
+import com.newzkl.platform.base.biz.content.domain.adapt.api.FolderApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.MaterialFileApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.MessageApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.SpuInfoApi;
@@ -37,7 +38,7 @@ class MaterialDomainImplVideoShowSpuNameTest {
     private final SpuInfoApi spuInfoApi = mock(SpuInfoApi.class);
     private final MessageApi messageApi = mock(MessageApi.class);
     private final MaterialDomainImpl domain = new MaterialDomainImpl(repository, fileApi, relations, spuInfoApi,
-            mock(VideoRepository.class), messageApi);
+            mock(VideoRepository.class), messageApi, mock(FolderApi.class));
 
     @BeforeEach
     void setUp() {

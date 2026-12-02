@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.content.infrastructure.adapt.repository;
 
+import com.newzkl.platform.base.biz.content.domain.adapt.api.MessageApi;
+import com.newzkl.platform.base.biz.content.domain.adapt.api.FolderApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.MaterialFileApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.SpuInfoApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRelationRepository;
@@ -34,7 +36,7 @@ class MaterialDomainUnbindTest {
     private final MaterialRelationRepository relations = mock(MaterialRelationRepository.class);
     private final VideoRepository videoRepository = mock(VideoRepository.class);
     private final MaterialDomain domain = new MaterialDomainImpl(repository, mock(MaterialFileApi.class), relations,
-            mock(SpuInfoApi.class), mock(ProjectRepository.class), videoRepository);
+            mock(SpuInfoApi.class), videoRepository, mock(MessageApi.class), mock(FolderApi.class));
 
     @Test
     void unbindDeletesOnlyRequestedRelationsAndUnbindsChannelVideos() {

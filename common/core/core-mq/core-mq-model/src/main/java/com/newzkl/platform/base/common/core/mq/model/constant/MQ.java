@@ -157,6 +157,11 @@ public interface MQ {
          */
         String GOODS_SPU_EDIT_EVENT = "goods:spu:edit";
         /**
+         * 文件夹:条目数量增减(素材新增/删除/移动)
+         */
+        String FOLDER_COUNT_EVENT = "folder:count";
+        String FOLDER_COUNT_SYS_MESSAGE = "folder-count-sys-message";
+        /**
          * 素材:展示信息编辑后同步正常渠道视频
          */
         String MATERIAL_EDIT_EVENT = "material:edit";

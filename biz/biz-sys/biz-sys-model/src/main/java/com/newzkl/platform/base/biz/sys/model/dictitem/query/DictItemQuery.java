@@ -1,11 +1,11 @@
 package com.newzkl.platform.base.biz.sys.model.dictitem.query;
 
 import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
-import lombok.Data;
+import lombok.Data;
 import lombok.Getter;
 import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
-
+
 import com.newzkl.platform.base.common.ddd.model.query.QuerySupport;
 /**
  * 字典条目分页查询

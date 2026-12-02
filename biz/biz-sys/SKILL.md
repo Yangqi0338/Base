@@ -1,4 +1,4 @@
-﻿---
+---
 name: biz-sys
 description: biz-sys 业务域 施工手册。涉及该 Maven 单元的需求分析、代码修改、评审、排障或跨单元协作时必须使用；按能力加载 rules/docs，并用 CodeGraph 取得真实代码关系。
 compatibility: Java 21, Maven, CodeGraph
@@ -88,6 +88,11 @@ version: "1.2"
 | 类型 | 类/处理器 | Endpoint/Topic/Job | 触发条件 | 身份/权限 | 下游链路 | CodeGraph 证据 |
 |---|---|---|---|---|---|---|
 | 待补 | 先用 CodeGraph 查询 | 待补 | 待补 | 待补 | 待补 | 命令 + 日期 |
+| HTTP POST | FolderController.list | /folder/list | 按类型列文件夹 | 当前 accountId | FolderDomain.list：懒建默认文件夹(isDefault，唯一索引 defaultKey 防并发) → 默认在前、sort/id 升序 | 2026-12-02 源码核对 |
+| HTTP POST | FolderController.save | /folder/save | 新建(id 空)/编辑文件夹 | 当前 accountId | FolderDomain.save：同账号同类型重名拒绝；默认文件夹不可编辑 | 2026-12-02 源码核对 |
+| HTTP POST | FolderController.delete | /folder/delete | 删除文件夹 | 当前 accountId | FolderDomain.delete：默认文件夹、非空文件夹拒绝 | 2026-12-02 源码核对 |
+| RPC | FolderFacade.resolveFolderId | resolveFolderId | 素材上传/移动解析目标文件夹 | FolderRpcQuery.accountId 归属校验 | folderId 空→默认文件夹，否则 require 归属 | 2026-12-02 源码核对 |
+| MQ | FolderCountConsumer | folder:count / folder-count-sys-message | 素材增删移的计数增量 | 内部消息，本地消息表幂等 | FolderDomain.applyCount → FolderRepository.incrCount(GREATEST(count+delta,0)) | 2026-12-02 源码核对 |
 
 端点表只登记已确认的 route、消息消费者或任务入口。路径、HTTP 方法、参数、权限和调用方不得凭空填写。
 

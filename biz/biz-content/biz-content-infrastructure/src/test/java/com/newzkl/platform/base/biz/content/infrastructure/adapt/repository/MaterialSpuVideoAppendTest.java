@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.content.infrastructure.adapt.repository;
 
+import com.newzkl.platform.base.biz.content.domain.adapt.api.MessageApi;
+import com.newzkl.platform.base.biz.content.domain.adapt.api.FolderApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.MaterialFileApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.SpuInfoApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRelationRepository;
@@ -41,8 +43,8 @@ class MaterialSpuVideoAppendTest {
     private final MaterialProperties materialProperties = new MaterialProperties();
 
     private final MaterialDomain domain = new MaterialDomainImpl(repository, fileApi,
-            relations, spuInfoApi, mock(ProjectRepository.class),
-            mock(VideoRepository.class));
+            relations, spuInfoApi,
+            mock(VideoRepository.class), mock(MessageApi.class), mock(FolderApi.class));
 
     @BeforeEach
     void ownSpu() {
