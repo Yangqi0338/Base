@@ -9,6 +9,7 @@ import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.enums.market.FissionEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.sys.DictEnum;
+import com.newzkl.platform.base.common.ddd.facade.CciIncomeConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.CustomerServiceConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.FissionConfigVO;
@@ -25,6 +26,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.math.BigDecimal;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -40,6 +42,8 @@ import java.util.Set;
 @Slf4j
 @FuncPermission("平台配置")
 public class ConfigController {
+
+    private static final BigDecimal MAX_PERCENT = new BigDecimal("100");
 
     private final DictDomain dictDomain;
 
@@ -250,5 +254,77 @@ public class ConfigController {
             ThrowsException.isTrue(!roleCodes.add(role.getRole()), BaseErrorCode.PARAM,
                     "裂变角色编码重复:" + role.getRole());
         }
+    }
+
+    /**
+     * CCI入账逻辑配置查询
+     *
+     * @return 配置, 字典未配置时返回空对象
+     */
+    @PostMapping("/cciIncomeConfigGet")
+    public PlatformResult<CciIncomeConfigVO> cciIncomeConfigGet() {
+        DictRes dictRes = dictDomain.dictVOByCode(DictEnum.Key.CCI_INCOME_CONFIG.getCode());
+        if (dictRes == null || StrUtil.isEmpty(dictRes.getValue())) {
+            return PlatformResult.success(new CciIncomeConfigVO());
+        }
+        try {
+            JSONObject raw = JSONUtil.parseObj(dictRes.getValue());
+            Object rawPrice = raw.remove("initialUnitPrice");
+            CciIncomeConfigVO config = raw.toBean(CciIncomeConfigVO.class);
+            config.setInitialUnitPrice(OrderConfigVO.dictValueToMoney(rawPrice));
+            return PlatformResult.success(config);
+        } catch (Exception e) {
+            log.warn("[sys][config] CCI入账逻辑配置字典值解析失败, 返回空配置", e);
+            return PlatformResult.success(new CciIncomeConfigVO());
+        }
+    }
+
+    /**
+     * CCI入账逻辑配置修改
+     *
+     * @param cciIncomeConfigVO 配置
+     * @return 空结果
+     */
+    @PostMapping("/cciIncomeConfigSet")
+    @FuncPermission("CCI入账逻辑配置修改")
+    public PlatformResult<Void> cciIncomeConfigSet(@RequestBody CciIncomeConfigVO cciIncomeConfigVO) {
+        validateCciIncomeConfig(cciIncomeConfigVO);
+        JSONObject raw = JSONUtil.parseObj(cciIncomeConfigVO);
+        raw.set("initialUnitPrice", cciIncomeConfigVO.getInitialUnitPrice().getCent());
+        DictReq dictReq = new DictReq();
+        dictReq.setCode(DictEnum.Key.CCI_INCOME_CONFIG.getCode());
+        dictReq.setValue(JSONUtil.toJsonStr(raw));
+        dictDomain.dictSave(dictReq);
+        return PlatformResult.success();
+    }
+
+    /**
+     * 校验 CCI入账逻辑配置入参
+     *
+     * @param config 配置
+     */
+    private void validateCciIncomeConfig(CciIncomeConfigVO config) {
+        ThrowsException.isNull(config, BaseErrorCode.PARAM, "CCI入账逻辑配置不能为空");
+        ThrowsException.isNull(config.getInitialUnitPrice(), BaseErrorCode.PARAM, "初始单价不能为空");
+        ThrowsException.isTrue(config.getInitialUnitPrice().getCent() < 0, BaseErrorCode.PARAM,
+                "初始单价不能小于0");
+        validatePercent(config.getUserArrivalRatio(), "用户到账比例");
+        validatePercent(config.getCapitalEntryRatio(), "资金入账比例");
+        validatePercent(config.getVirtualCapitalEntryRatio(), "虚拟资金入账比例");
+        validatePercent(config.getWithdrawFeeRatio(), "提现手续费比例");
+        validatePercent(config.getWithdrawCapitalPoolRatio(), "提现进入资金池比例");
+        validatePercent(config.getWithdrawVirtualPoolRatio(), "提现进入虚拟池比例");
+    }
+
+    /**
+     * 校验 0-100 百分数
+     *
+     * @param ratio 比例
+     * @param fieldName 字段名称
+     */
+    private void validatePercent(BigDecimal ratio, String fieldName) {
+        ThrowsException.isNull(ratio, BaseErrorCode.PARAM, fieldName + "不能为空");
+        ThrowsException.isTrue(ratio.compareTo(BigDecimal.ZERO) < 0 || ratio.compareTo(MAX_PERCENT) > 0,
+                BaseErrorCode.PARAM, fieldName + "需在0-100之间");
     }
 }
