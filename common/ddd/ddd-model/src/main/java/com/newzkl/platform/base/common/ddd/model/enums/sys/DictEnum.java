@@ -37,6 +37,8 @@ public class DictEnum {
         CUSTOMER_SERVICE_CONFIG(1014L, "平台客服信息配置"),
         /** CCI分销活动配置 */
         CCI_ACTIVITY_CONFIG(1015L, "CCI分销活动配置"),
+        /** 裂变配置 */
+        FISSION_CONFIG(1016L, "裂变配置"),
         ;
         private final Long code;
         private final String value;
