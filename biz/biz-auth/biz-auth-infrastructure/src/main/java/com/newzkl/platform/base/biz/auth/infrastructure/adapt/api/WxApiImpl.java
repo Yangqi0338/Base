@@ -9,13 +9,10 @@ import com.newzkl.platform.base.biz.auth.domain.adapt.api.WxApi;
 import com.newzkl.platform.base.biz.auth.model.oauth.dto.WxSessionDTO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
-import com.newzkl.platform.base.common.core.redis.RedisEnum;
-import com.newzkl.platform.base.common.core.redis.utils.RedisUtil;
+import com.newzkl.platform.base.common.core.wechat.WxTokenMethod;
 import com.newzkl.platform.base.common.ddd.model.properties.FinanceProperties.HuiFuProperties;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-
-import java.util.concurrent.TimeUnit;
 
 /**
  * 微信小程序 code2Session 实现
@@ -30,9 +27,7 @@ import java.util.concurrent.TimeUnit;
 public class WxApiImpl implements WxApi {
 
     private static final String CODE2SESSION_URL = "https://api.weixin.qq.com/sns/jscode2session";
-    private static final String STABLE_TOKEN_URL = "https://api.weixin.qq.com/cgi-bin/stable_token";
     private static final String GET_PHONE_URL = "https://api.weixin.qq.com/wxa/business/getuserphonenumber";
-    private static final int ERRCODE_INVALID_TOKEN = 40001;
 
     @Override
     public WxSessionDTO code2Session(String wxCode) {
@@ -78,15 +73,15 @@ public class WxApiImpl implements WxApi {
      * @return 纯手机号
      */
     private String requestPhone(String phoneCode, boolean tokenRefreshed) {
-        String url = GET_PHONE_URL + "?access_token=" + accessToken(false);
+        String token = WxTokenMethod.accessToken(HuiFuProperties.wxAppId, HuiFuProperties.wxAppSecret, tokenRefreshed);
+        String url = GET_PHONE_URL + "?access_token=" + token;
         try (HttpResponse response = HttpRequest.post(url)
                 .body(JSONUtil.toJsonStr(new PhoneReq(phoneCode)))
                 .timeout(10_000)
                 .execute()) {
             JSONObject json = JSONUtil.parseObj(response.body());
             int errcode = json.getInt("errcode", 0);
-            if (errcode == ERRCODE_INVALID_TOKEN && !tokenRefreshed) {
-                accessToken(true);
+            if (errcode == WxTokenMethod.ERRCODE_INVALID_TOKEN && !tokenRefreshed) {
                 return requestPhone(phoneCode, true);
             }
             if (errcode != 0) {
@@ -97,44 +92,6 @@ public class WxApiImpl implements WxApi {
             ThrowsException.isTrue(phoneInfo == null, BaseErrorCode.REMOTE, "微信授权失败: 手机号信息为空");
             return phoneInfo.getStr("purePhoneNumber");
         }
-    }
-
-    /**
-     * 取 access_token(缓存优先, stable_token 接口)
-     *
-     * @param forceRefresh true 跳过缓存强制刷新
-     * @return access_token
-     */
-    private String accessToken(boolean forceRefresh) {
-        String cacheKey = RedisEnum.Key.WX_AUTH_ACCESS_TOKEN.getCode();
-        if (!forceRefresh) {
-            String cached = RedisUtil.get(cacheKey);
-            if (StrUtil.isNotBlank(cached)) {
-                return cached;
-            }
-        }
-        try (HttpResponse response = HttpRequest.post(STABLE_TOKEN_URL)
-                .body(JSONUtil.toJsonStr(new StableTokenReq(
-                        "client_credential", HuiFuProperties.wxAppId, HuiFuProperties.wxAppSecret, forceRefresh)))
-                .timeout(10_000)
-                .execute()) {
-            JSONObject json = JSONUtil.parseObj(response.body());
-            int errcode = json.getInt("errcode", 0);
-            if (errcode != 0) {
-                log.error("stable_token 获取失败 errcode={}, errmsg={}", errcode, json.getStr("errmsg"));
-                ThrowsException.exception(BaseErrorCode.REMOTE, "微信凭证获取失败: " + json.getStr("errmsg"));
-            }
-            String token = json.getStr("access_token");
-            long expiresIn = json.getLong("expires_in", 7200L);
-            RedisUtil.set(cacheKey, token, Math.max(expiresIn - 300, 60), TimeUnit.SECONDS);
-            return token;
-        }
-    }
-
-    /**
-     * stable_token 请求体(snake_case 组件名即 JSON 键名)
-     */
-    record StableTokenReq(String grant_type, String appid, String secret, boolean force_refresh) {
     }
 
     /**
