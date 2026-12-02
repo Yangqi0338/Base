@@ -45,6 +45,11 @@
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>core-redis</artifactId>
         </dependency>
+        <!-- 微信发货信息上报: access_token 统一获取 -->
+        <dependency>
+            <groupId>com.newzkl.platform.Base</groupId>
+            <artifactId>core-wechat</artifactId>
+        </dependency>
         <dependency>
             <groupId>com.newzkl.platform.Base.core</groupId>
             <artifactId>core-mq-infrastructure</artifactId>
