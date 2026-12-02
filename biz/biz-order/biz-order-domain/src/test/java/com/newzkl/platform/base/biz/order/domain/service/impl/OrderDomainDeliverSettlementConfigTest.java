@@ -39,7 +39,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -136,6 +139,35 @@ class OrderDomainDeliverSettlementConfigTest {
 
         verify(orderRepository).deliverSave(any(Deliver.class));
         verifyNoInteractions(supplierApi);
+    }
+
+    @Test
+    @DisplayName("⑤ 整单发完且缺供应商: 仍投递微信发货上报, 跳过发货统计")
+    void shouldPublishWxUploadWhenFullyDelivered() {
+        OrderDTO order = new OrderDTO();
+        order.setId(ORDER_ID);
+        order.setOrderNo(ORDER_NO);
+        order.setOrderState(OrderEnum.State.WAIT_DELIVER);
+        when(orderRepository.order(any(OrderQuery.class))).thenReturn(order);
+        when(orderRepository.updateSkuDeliverCount(anyString(), any(DeliverItemVO.class))).thenReturn(1);
+        when(refundRepository.countRefund(any())).thenReturn(0);
+        SkuOrderDTO delivered = skuOrder(SpuEnum.ChannelType.SELECTION, SettleEnum.Type.ORDER_SUCCESS);
+        delivered.setOrderState(OrderEnum.State.WAIT_RECEIVE);
+        Page<SkuOrderDTO> beforeDeliver = new Page<>();
+        beforeDeliver.setRecords(List.of(skuOrder(SpuEnum.ChannelType.SELECTION, SettleEnum.Type.ORDER_SUCCESS)));
+        Page<SkuOrderDTO> afterDeliver = new Page<>();
+        afterDeliver.setRecords(List.of(delivered));
+        when(orderRepository.skuOrderList(any(SkuOrderQuery.class))).thenReturn(beforeDeliver, afterDeliver);
+        when(orderRepository.querySkuOrderNoList(eq(ORDER_NO), anyList())).thenReturn(List.of("S" + ORDER_NO));
+        when(orderRepository.batchUpdateOrderState(anyList(), eq(OrderEnum.State.WAIT_DELIVER),
+                eq(OrderEnum.State.WAIT_RECEIVE), any())).thenReturn(1);
+        DeliverCommand command = deliverCommand();
+        command.getDeliverItemCommandList().get(0).setCount(2);
+
+        orderDomain.deliverCreate(command);
+
+        verify(localMessageApi).publishWxShippingUpload(ORDER_NO, false);
+        verify(localMessageApi, never()).publishOrderDelivered(anyLong(), anyString(), any(), any());
     }
 
     /**

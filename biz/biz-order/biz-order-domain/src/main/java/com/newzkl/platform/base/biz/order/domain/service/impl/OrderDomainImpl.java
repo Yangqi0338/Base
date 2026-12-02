@@ -231,7 +231,7 @@ public class OrderDomainImpl implements OrderDomain {
     }
 
     /**
-     * 主单进入待收货(全部有效 SKU 发货完成)时投递供货统计事件
+     * 主单进入待收货(全部有效 SKU 发货完成)时投递微信发货上报与供货统计事件
      *
      * <p>部分发货不投递, 避免供货订单数按发货次数重复计数</p>
      */
@@ -242,6 +242,8 @@ public class OrderDomainImpl implements OrderDomain {
         if (!fullyDelivered) {
             return;
         }
+        // 微信小程序发货信息上报: 是否需上报(C 端微信支付)由消费端判定; 须在供应商判空前, 不受 BI 统计前置条件影响
+        localMessageApi.publishWxShippingUpload(order.getOrderNo(), false);
         if (order.getSupplierId() == null) {
             log.warn("订单全部发货完成但缺少供应商, 发货统计事件跳过: orderNo=" + order.getOrderNo());
             return;
@@ -778,6 +780,10 @@ public class OrderDomainImpl implements OrderDomain {
             deliver.setExpressCompanyName(LogisticsMethod.normalizeCompanyName(deliverCommand.getExpressCompanyName()));
             deliver.setExpressMobile(deliverCommand.getExpressMobile());
             orderRepository.deliverSave(deliver);
+            // 已全部发货(待收货)的订单改单号需重新上报微信; 拆单未发完时等整单发完统一上报
+            if (state == OrderEnum.State.WAIT_RECEIVE) {
+                localMessageApi.publishWxShippingUpload(order.getOrderNo(), true);
+            }
         } else {
             orderRepository.deliverDelete(deliverId);
         }

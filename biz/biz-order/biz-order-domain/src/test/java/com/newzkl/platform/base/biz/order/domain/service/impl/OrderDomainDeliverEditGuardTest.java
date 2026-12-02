@@ -31,7 +31,9 @@ import org.mockito.quality.Strictness;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -162,6 +164,39 @@ class OrderDomainDeliverEditGuardTest {
 
         verify(orderRepository).deliverDelete(DELIVER_ID);
         verify(orderRepository, never()).deliverSave(any());
+    }
+
+    @Test
+    @DisplayName("⑧ 待收货改单号: 投递微信发货重新上报")
+    void shouldPublishWxResendWhenEditWaitReceive() {
+        givenDeliver();
+        givenOrder(OrderEnum.State.WAIT_RECEIVE);
+
+        orderDomain.deliverEdit(command(DELIVER_ID));
+
+        verify(localMessageApi).publishWxShippingUpload(ORDER_NO, true);
+    }
+
+    @Test
+    @DisplayName("⑨ 待发货(拆单未发完)改单号: 不投递, 等整单发完统一上报")
+    void shouldNotPublishWxWhenEditWaitDeliver() {
+        givenDeliver();
+        givenOrder(OrderEnum.State.WAIT_DELIVER);
+
+        orderDomain.deliverEdit(command(DELIVER_ID));
+
+        verify(localMessageApi, never()).publishWxShippingUpload(anyString(), anyBoolean());
+    }
+
+    @Test
+    @DisplayName("⑩ 删除发货单: 不投递")
+    void shouldNotPublishWxWhenDelete() {
+        givenDeliver();
+        givenOrder(OrderEnum.State.WAIT_RECEIVE);
+
+        orderDomain.deliverEdit(command(-DELIVER_ID));
+
+        verify(localMessageApi, never()).publishWxShippingUpload(anyString(), anyBoolean());
     }
 
     /**

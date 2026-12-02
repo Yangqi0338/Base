@@ -51,6 +51,14 @@ public interface OrderService {
     void closeOrder(String orderNo);
 
     /**
+     * 微信发货信息上报（整单发货 / 改物流触发）
+     *
+     * @param orderNo 订单号
+     * @param resend 是否为改物流重发
+     */
+    void wxShippingUpload(String orderNo, boolean resend);
+
+    /**
      * 三方回调关闭订单
      *
      * @param orderNo 交易单号
