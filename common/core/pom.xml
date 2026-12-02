@@ -28,5 +28,6 @@
         <module>core-mybatis</module>
         <module>core-office</module>
         <module>core-ai</module>
+        <module>core-wechat</module>
     </modules>
 </project>

@@ -31,6 +31,8 @@ public class RedisEnum {
         WX_MA_ACCESS_TOKEN(ModuleEnum.USER, "wx:ma:access_token", "微信小程序 access_token"),
         /** biz-auth 微信小程序 access_token(HuiFuProperties.wxAppId, 无 %s 裸 key) */
         WX_AUTH_ACCESS_TOKEN(ModuleEnum.USER, "wx:auth:access_token", "biz-auth 微信小程序 access_token"),
+        /** 微信 access_token(stable_token), s = appid */
+        WX_ACCESS_TOKEN(ModuleEnum.COMMON, "wx:access_token:%s", "微信 access_token, s = appid"),
         /** 父id列表, s = 账号ID */
         PID_LIST(ModuleEnum.USER, "AMC:pidList:%s", "父id列表, s = 账号ID"),
         /** 父角色列表, s = 账号ID */
