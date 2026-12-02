@@ -4,10 +4,14 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.sys.domain.service.DictDomain;
+import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
+import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.model.money.Money;
+import com.newzkl.platform.base.common.ddd.model.enums.market.FissionEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.sys.DictEnum;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.CustomerServiceConfigVO;
+import com.newzkl.platform.base.common.ddd.facade.FissionConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.PurseConfigVO;
 import com.newzkl.platform.base.biz.sys.model.dict.req.DictReq;
@@ -20,6 +24,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 /**
  * 平台-配置控制器
@@ -185,5 +193,62 @@ public class ConfigController {
         dictReq.setValue(JSONUtil.toJsonStr(customerServiceConfigVO));
         dictDomain.dictSave(dictReq);
         return PlatformResult.success();
+    }
+
+    /**
+     * 裂变配置查询
+     *
+     * @return 裂变配置, 字典未配置时返回默认配置
+     */
+    @PostMapping("/fissionConfigGet")
+    public PlatformResult<FissionConfigVO> fissionConfigGet() {
+        DictRes dictRes = dictDomain.dictVOByCode(DictEnum.Key.FISSION_CONFIG.getCode());
+        if (dictRes == null || StrUtil.isEmpty(dictRes.getValue())) {
+            return PlatformResult.success(FissionConfigVO.defaultConfig());
+        }
+        try {
+            return PlatformResult.success(JSONUtil.toBean(dictRes.getValue(), FissionConfigVO.class));
+        } catch (Exception e) {
+            log.warn("[sys][config] 裂变配置字典值解析失败, 返回默认配置", e);
+            return PlatformResult.success(FissionConfigVO.defaultConfig());
+        }
+    }
+
+    /**
+     * 裂变配置修改
+     *
+     * @param fissionConfigVO 裂变配置
+     * @return 空结果
+     */
+    @PostMapping("/fissionConfigSet")
+    @FuncPermission("裂变配置修改")
+    public PlatformResult<Void> fissionConfigSet(@RequestBody FissionConfigVO fissionConfigVO) {
+        validateFissionConfig(fissionConfigVO);
+        DictReq dictReq = new DictReq();
+        dictReq.setCode(DictEnum.Key.FISSION_CONFIG.getCode());
+        dictReq.setValue(JSONUtil.toJsonStr(fissionConfigVO));
+        dictDomain.dictSave(dictReq);
+        return PlatformResult.success();
+    }
+
+    /**
+     * 校验裂变配置入参
+     *
+     * @param config 裂变配置
+     */
+    private void validateFissionConfig(FissionConfigVO config) {
+        ThrowsException.isNull(config, BaseErrorCode.PARAM, "裂变配置不能为空");
+        List<FissionConfigVO.RoleItem> roles = config.getRoles();
+        ThrowsException.isTrue(roles == null || roles.size() != FissionEnum.Role.values().length,
+                BaseErrorCode.PARAM, "裂变角色配置必须为" + FissionEnum.Role.values().length + "项");
+        Set<Integer> roleCodes = new HashSet<>();
+        for (FissionConfigVO.RoleItem role : roles) {
+            ThrowsException.isNull(role, BaseErrorCode.PARAM, "裂变角色项不能为空");
+            ThrowsException.isNull(role.getRole(), BaseErrorCode.PARAM, "裂变角色编码不能为空");
+            ThrowsException.isTrue(FissionEnum.Role.getByCode(role.getRole()) == null,
+                    BaseErrorCode.PARAM, "未知裂变角色编码:" + role.getRole());
+            ThrowsException.isTrue(!roleCodes.add(role.getRole()), BaseErrorCode.PARAM,
+                    "裂变角色编码重复:" + role.getRole());
+        }
     }
 }
