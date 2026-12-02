@@ -155,6 +155,16 @@ public interface LocalMessageApi {
     void publishOrderDelivered(Long orderId, String orderNo, Long supplierId, LocalDateTime occurredAt);
 
     /**
+     * 发布微信小程序发货信息上报事件
+     *
+     * <p>整单发货完成、已发货订单修改物流时发布; 是否需上报(C 端微信小程序支付)由消费端判定</p>
+     *
+     * @param orderNo 交易单号
+     * @param resend  是否重新发货(改物流触发)
+     */
+    void publishWxShippingUpload(String orderNo, boolean resend);
+
+    /**
      * 发布物流签收事件
      *
      * <p>定时任务扫描物流已签收的发货单后逐包裹发布: 一个运单号一条消息。

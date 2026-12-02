@@ -38,5 +38,13 @@ public interface AccountApi {
     AccountGroupVO accountInfo(Long id);
     AccountGroupVO channelInfo(Long id);
 
+    /**
+     * 查询 C 端会员小程序 openId
+     *
+     * @param memberId 会员账号ID
+     * @return openId, 未绑定返回 null
+     */
+    String queryWxOpenId(Long memberId);
+
 
 }

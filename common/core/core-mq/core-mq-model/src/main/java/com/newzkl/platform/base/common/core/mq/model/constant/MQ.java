@@ -229,6 +229,11 @@ public interface MQ {
         String ORDER_DELIVERY_DONE = "order:delivery:done";
         String ORDER_DELIVERY_DONE_BI_MESSAGE = "order-delivery-done-bi-message";
         /**
+         * 订单:微信小程序发货信息上报(整单发完 / 已发货改物流时投递, 负载仅订单号)
+         */
+        String ORDER_WX_SHIPPING_UPLOAD = "order:wx:shipping:upload";
+        String ORDER_WX_SHIPPING_UPLOAD_MESSAGE = "order-wx-shipping-upload-message";
+        /**
          * 订单:物流签收(定时任务扫物流已签收的发货单投递, 一包裹一条)
          */
         String ORDER_LOGISTICS_SIGNED = "order:logistics:signed";

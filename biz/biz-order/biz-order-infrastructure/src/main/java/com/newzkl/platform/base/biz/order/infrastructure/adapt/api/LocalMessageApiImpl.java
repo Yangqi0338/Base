@@ -310,6 +310,12 @@ public class LocalMessageApiImpl implements LocalMessageApi {
     }
 
     @Override
+    public void publishWxShippingUpload(String orderNo, boolean resend) {
+        MQUtil.send(MQ.Tag.ORDER_WX_SHIPPING_UPLOAD, new OrderWxShippingUploadEvent(orderNo, resend));
+        log.info("微信发货上报事件已投递 tag={} orderNo={} resend={}", MQ.Tag.ORDER_WX_SHIPPING_UPLOAD, orderNo, resend);
+    }
+
+    @Override
     public void publishOrderSigned(LogisticsSignedEvent event) {
         MQUtil.send(MQ.Tag.ORDER_LOGISTICS_SIGNED, event);
         log.info("订单物流签收事件已投递 tag={} orderNo={} expressNo={} signedAt={}",
