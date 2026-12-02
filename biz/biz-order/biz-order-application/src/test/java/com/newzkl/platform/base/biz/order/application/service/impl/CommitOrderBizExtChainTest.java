@@ -6,7 +6,7 @@ import com.newzkl.platform.base.biz.order.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.LocalMessageApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.PurseApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
-import com.newzkl.platform.base.biz.order.domain.ext.OrderCreateExt;
+import com.newzkl.platform.base.biz.order.domain.ext.OrderBizExt;
 import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
 import com.newzkl.platform.base.biz.order.domain.service.ShipAddressDomain;
 import com.newzkl.platform.base.biz.order.model.req.CommitMemberOrderCommand;
@@ -44,18 +44,18 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * 订单创建活动扩展点链测试
+ * 订单业务扩展点创建挂点链测试
  *
  * <p>覆盖 Base 侧通用挂点契约: 扩展点缺席时 activityId 原样放行(插件缺席降级), 扩展点在位时
  * 预下单前置校验(activityId 门控 + 铺货行换码送验 + 先于订单生成); 活动业务语义断言在
- * plugin-activity CciOrderCreateExtTest, 关联绑定走支付成功事件 (CciCommissionDomain)</p>
+ * plugin-activity CciOrderBizExtTest, 关联绑定走支付成功事件 (CciCommissionDomain)</p>
  *
  * @author noah
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
-@DisplayName("订单创建活动扩展点链")
-class CommitOrderCreateExtChainTest {
+@DisplayName("订单业务扩展点创建挂点链")
+class CommitOrderBizExtChainTest {
 
     /** 活动ID */
     private static final Long ACTIVITY_ID = 3001L;
@@ -83,7 +83,7 @@ class CommitOrderCreateExtChainTest {
     @Mock
     private LocalMessageApi localMessageApi;
     @Mock
-    private OrderCreateExt orderCreateExt;
+    private OrderBizExt orderCreateExt;
 
     private CommitOrderImpl commitOrder;
 
@@ -120,9 +120,9 @@ class CommitOrderCreateExtChainTest {
             commitOrder.doMemberPrePayOrder(command(ACTIVITY_ID), memberCommand());
         }
 
-        verify(orderCreateExt).preOrderCheck(any(OrderCreateCommand.class));
+        verify(orderCreateExt).preCreateCheck(any(OrderCreateCommand.class));
         InOrder inOrder = inOrder(orderCreateExt, orderDomain);
-        inOrder.verify(orderCreateExt).preOrderCheck(any(OrderCreateCommand.class));
+        inOrder.verify(orderCreateExt).preCreateCheck(any(OrderCreateCommand.class));
         inOrder.verify(orderDomain).createOrder(any(), any());
         verify(orderDomain).savePrePayOrder(any(), any());
     }
@@ -141,7 +141,7 @@ class CommitOrderCreateExtChainTest {
 
         verify(orderDomain).orderAggCreate(orderRes);
         verify(orderRepository).delPrePayOrder(any());
-        verify(orderCreateExt, never()).preOrderCheck(any());
+        verify(orderCreateExt, never()).preCreateCheck(any());
     }
 
     /**

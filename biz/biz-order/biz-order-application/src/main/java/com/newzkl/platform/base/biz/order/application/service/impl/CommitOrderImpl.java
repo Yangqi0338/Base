@@ -9,7 +9,7 @@ import com.newzkl.platform.base.biz.order.domain.adapt.api.GoodsApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.LocalMessageApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.PurseApi;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
-import com.newzkl.platform.base.biz.order.domain.ext.OrderCreateExt;
+import com.newzkl.platform.base.biz.order.domain.ext.OrderBizExt;
 import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
 import com.newzkl.platform.base.biz.order.domain.service.ShipAddressDomain;
 import com.newzkl.platform.base.biz.order.model.dto.MemberComboBalanceDTO;
@@ -62,8 +62,8 @@ public class CommitOrderImpl implements CommitOrder {
     private final OrderRepository orderRepository;
     private final ShipAddressDomain shipAddressDomain;
     private final LocalMessageApi localMessageApi;
-    /** 订单创建扩展点 */
-    private final OrderCreateExt orderCreateExt;
+    /** 订单业务扩展点 */
+    private final OrderBizExt orderCreateExt;
 
     @Override
     public OrderCreateRes commitOrder(OrderCreateCommand orderCreateCommand,
@@ -180,9 +180,9 @@ public class CommitOrderImpl implements CommitOrder {
 
         // 生成订单
         OrderGoodsCheckV2Res checkData = checkResult.getData();
-        // 订单创建扩展点前置校验 (活动插件实现, 插件缺席 null 跳过零影响; 校验抛业务异常整单拦截)
+        // 订单业务扩展点创建前置校验 (活动插件实现, 插件缺席 null 跳过零影响; 校验抛业务异常整单拦截)
         if (orderCreateExt != null) {
-            orderCreateExt.preOrderCheck(orderCreateCommand);
+            orderCreateExt.preCreateCheck(orderCreateCommand);
         }
         StoreGoodsDetailRpcVO storeGoodsDetailRpcVO = checkData.getGoodsInfo().get(0);
         memberOrderCreateCommand.setStoreId(storeGoodsDetailRpcVO.getStoreId());

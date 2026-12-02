@@ -11,12 +11,12 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.*;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.RefundRepository;
+import com.newzkl.platform.base.biz.order.domain.ext.OrderBizExt;
 import com.newzkl.platform.base.biz.order.domain.freight.FreightDomain;
 import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
 import com.newzkl.platform.base.biz.order.domain.service.SettleDomain;
 import com.newzkl.platform.base.biz.order.domain.statemachine.OrderStateMachine;
 import com.newzkl.platform.base.biz.order.model.dto.*;
-import com.newzkl.platform.base.biz.order.model.dto.cci.CciOrderActivityDTO;
 import com.newzkl.platform.base.biz.order.model.enums.OrderTypeEnum;
 import com.newzkl.platform.base.biz.order.model.event.LogisticsSignedEvent;
 import com.newzkl.platform.base.biz.order.model.pallet.FreightCalcCommand;
@@ -49,7 +49,6 @@ import com.newzkl.platform.base.common.ddd.model.constant.OrderErrorCode;
 import com.newzkl.platform.base.common.ddd.model.constant.SpuErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
-import com.newzkl.platform.base.common.ddd.model.enums.market.CciActivityEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.SettleEnum;
@@ -88,7 +87,8 @@ public class OrderDomainImpl implements OrderDomain {
     private final FreightDomain freightDomain;
     private final SettleDomain settleDomain;
     private final PurseApi purseApi;
-    private final CciActivityApi cciActivityApi;
+    /** 订单业务扩展点 (活动插件实现, 插件缺席 null) */
+    private final OrderBizExt orderBizExt;
     @Autowired
     private OrderTagDomain orderTagDomain;
 
@@ -462,28 +462,6 @@ public class OrderDomainImpl implements OrderDomain {
         return new CompleteSkuOrderRes(waitSettlementOrderId, waitSettlementOrder, settleType);
     }
 
-    /**
-     * 判断订单是否被活动配置禁止取消
-     *
-     * <p>按活动订单关联表售后限制项判断, 含 NO_CANCEL 即禁止; 普通单(非活动单)无关联记录放行;
-     * 插件缺席时端口返回空集, 同普通单放行</p>
-     *
-     * @param orderRes 订单聚合
-     * @return true=活动配置不支持取消订单
-     */
-    private boolean cciCancelLimited(OrderRes orderRes) {
-        // 活动单 (ext_column2 有值) 才查关联记录, 普通单直接放行, 省一次跨域查询
-        if (orderRes.getExtColumn2() == null) {
-            return false;
-        }
-        List<CciOrderActivityDTO> relations = cciActivityApi.listOrderActivity(List.of(orderRes.getId()));
-        if (relations.isEmpty()) {
-            return false;
-        }
-        List<CciActivityEnum.RefundFlag> refundLimitList = relations.get(0).getRefundLimitList();
-        return refundLimitList != null && refundLimitList.contains(CciActivityEnum.RefundFlag.NO_CANCEL);
-    }
-
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void cancelOrder(String orderNo, String cancelReason) {
@@ -495,8 +473,10 @@ public class OrderDomainImpl implements OrderDomain {
         }
         Set<OrderEnum.State> allowModifyStates = OrderEnum.State.getMemberCancelOrderStates();
         ThrowsException.isFalse(allowModifyStates.contains(orderRes.getOrderState()), BaseErrorCode.CUSTOM, "仅能取消未支付的订单！");
-        // 活动单叠加校验: 活动配置不支持取消时禁止取消(按订单快照售后限制项判断, 普通单 list 空放行)
-        ThrowsException.isTrue(cciCancelLimited(orderRes), BaseErrorCode.CUSTOM, "该订单参与的活动不支持取消");
+        // 订单业务扩展点取消前置校验 (活动插件实现, 插件缺席 null 跳过零影响; 校验抛业务异常拦截)
+        if (orderBizExt != null) {
+            orderBizExt.preCancelCheck(orderRes);
+        }
         OrderExt updateOrderExt = Optional.ofNullable(cancelReason)
                 .filter(StrUtil::isNotEmpty)
                 .map(reason -> {
@@ -525,8 +505,10 @@ public class OrderDomainImpl implements OrderDomain {
         }
         Set<OrderEnum.State> allowModifyStates = OrderEnum.State.getChannelCancelOrderStates();
         ThrowsException.isFalse(allowModifyStates.contains(orderRes.getOrderState()), BaseErrorCode.CUSTOM, "仅能取消未支付的订单！");
-        // 活动单叠加校验: 活动配置不支持取消时禁止取消(与会员侧同口径)
-        ThrowsException.isTrue(cciCancelLimited(orderRes), BaseErrorCode.CUSTOM, "该订单参与的活动不支持取消");
+        // 订单业务扩展点取消前置校验 (活动插件实现, 与会员侧同口径)
+        if (orderBizExt != null) {
+            orderBizExt.preCancelCheck(orderRes);
+        }
         OrderExt updateOrderExt = Optional.ofNullable(cancelReason)
                 .filter(StrUtil::isNotEmpty)
                 .map(reason -> {
