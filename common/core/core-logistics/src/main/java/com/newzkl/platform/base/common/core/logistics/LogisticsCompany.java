@@ -25,4 +25,12 @@ public class LogisticsCompany implements Serializable {
      * 快递公司编码
      */
     private String expressCompanyCode;
+
+    /**
+     * 微信运力 id
+     *
+     * <p>微信小程序发货信息录入 {@code express_company} 取值; 来自 {@code wx-delivery.csv} 快照,
+     * 未登记的公司为 null(需人工在小程序后台录入)</p>
+     */
+    private String wxDeliveryId;
 }

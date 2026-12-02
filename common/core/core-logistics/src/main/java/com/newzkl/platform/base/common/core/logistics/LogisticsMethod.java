@@ -24,6 +24,8 @@ import java.util.Map;
  *
  * <p>公司目录来自 classpath 下 {@code kuaidi100com.csv} (快递100 官方编码表),
  * 首次访问时懒加载进进程内存</p>
+ *
+ * <p>微信运力 id 来自 {@code wx-delivery.csv} 快照, 随公司目录一起加载</p>
  */
 @Slf4j
 public class LogisticsMethod {
@@ -32,6 +34,16 @@ public class LogisticsMethod {
      * 快递100 官方公司编码表文件名
      */
     private static final String COMPANY_CSV = "kuaidi100com.csv";
+
+    /**
+     * 微信运力 id 快照文件名(快递100 编码 → 微信运力 id)
+     */
+    private static final String WX_DELIVERY_CSV = "wx-delivery.csv";
+
+    /**
+     * 顺丰微信运力 id: 顺丰发货须带收件人联系方式
+     */
+    public static final String WX_SF = "SF";
 
     /**
      * 公司目录缓存, 双检锁懒加载
@@ -129,6 +141,29 @@ public class LogisticsMethod {
             }
         }
         return null;
+    }
+
+    /**
+     * 取微信运力 id
+     *
+     * <p>发货单只存了公司中文名, 先经 {@link #codeOf} 归一为快递100 编码, 再查快照</p>
+     *
+     * @param nameOrCode 快递公司名称或快递100 编码
+     * @return 微信运力 id, 识别不出或未登记返回 null
+     */
+    public static String wxDeliveryId(String nameOrCode) {
+        LogisticsCompany company = company(codeOf(nameOrCode));
+        return company == null ? null : company.getWxDeliveryId();
+    }
+
+    /**
+     * 是否顺丰运力
+     *
+     * @param wxDeliveryId 微信运力 id
+     * @return 顺丰返回 true
+     */
+    public static boolean isShunfeng(String wxDeliveryId) {
+        return WX_SF.equals(wxDeliveryId);
     }
 
     /**
@@ -301,6 +336,7 @@ public class LogisticsMethod {
             log.error("加载快递公司编码表失败 file={}", COMPANY_CSV, e);
             throw new PlatformException(BaseErrorCode.CUSTOM, "加载快递公司列表失败");
         }
+        Map<String, String> wxIds = loadWxDeliveryIds();
         Map<String, LogisticsCompany> byCode = new LinkedHashMap<>();
         Map<String, String> nameToCode = new LinkedHashMap<>();
         String[] lines = content.split("\\r?\\n");
@@ -318,11 +354,37 @@ public class LogisticsMethod {
             if (StrUtil.hasBlank(name, code)) {
                 continue;
             }
-            byCode.putIfAbsent(code, new LogisticsCompany(name, code));
+            byCode.putIfAbsent(code, new LogisticsCompany(name, code, wxIds.get(code)));
             nameToCode.putIfAbsent(name, code);
         }
         log.info("快递公司编码表加载完成 count={}", byCode.size());
         return new Directory(byCode, nameToCode);
+    }
+
+    /**
+     * 读取微信运力 id 快照
+     *
+     * <p>快照缺失或损坏不阻断快递公司目录加载, 记 ERROR 后按全部未登记处理</p>
+     *
+     * @return 快递100 编码到微信运力 id
+     */
+    private static Map<String, String> loadWxDeliveryIds() {
+        String content;
+        try {
+            content = ResourceUtil.readUtf8Str(WX_DELIVERY_CSV);
+        } catch (Exception e) {
+            log.error("加载微信运力 id 快照失败 file={}", WX_DELIVERY_CSV, e);
+            return Collections.emptyMap();
+        }
+        Map<String, String> result = new LinkedHashMap<>();
+        String[] lines = content.split("\\r?\\n");
+        for (int i = 1; i < lines.length; i++) {
+            String[] cols = StrUtil.trim(lines[i]).split(",");
+            if (cols.length >= 2 && StrUtil.isAllNotBlank(cols[0], cols[1])) {
+                result.putIfAbsent(StrUtil.trim(cols[0]), StrUtil.trim(cols[1]));
+            }
+        }
+        return result;
     }
 
     /**
