@@ -191,7 +191,7 @@ public class ConfigController {
     /**
      * CCI分销活动配置查询
      *
-     * @return 活动配置 (等级名称/奖项名称默认值 + 提现/转赠/团队展示开关), 字典未配置时返回空配置
+     * @return 活动配置 (等级名称/奖项名称默认值 + 提现/转赠/团队展示开关 + 月度分红比例/奖励名称), 字典未配置时返回空配置
      */
     @PostMapping("/cciActivityConfigGet")
     public PlatformResult<CciActivityConfigVO> cciActivityConfigGet() {

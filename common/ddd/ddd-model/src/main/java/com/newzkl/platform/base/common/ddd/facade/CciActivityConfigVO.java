@@ -50,6 +50,12 @@ public class CciActivityConfigVO implements Serializable {
     private BigDecimal monthlyDividendRatio;
 
     /**
+     * 月度分红奖励名称 (C端展示月度分红时的奖励名, 如 生态共建回馈激励)
+     * @ext 与 monthlyDividendRatio 同页配置; 字典未配置时调用方兜底空串
+     */
+    private String monthlyDividendRewardName;
+
+    /**
      * 单个奖项等级项
      */
     @Data
