@@ -169,6 +169,11 @@ public interface MQ {
         String MATERIAL_RELATION_CREATE_EVENT = "material:relation:create";
         String MATERIAL_RELATION_CREATE_BI_MESSAGE = "material-relation-create-bi-message";
         /**
+         * 素材保存事件(新增/编辑，含 folderId 触发文件夹计数更新)
+         */
+        String MATERIAL_SAVE_EVENT = "material:save";
+        String MATERIAL_SAVE_SYS_MESSAGE = "material-save-sys-message";
+        /**
          * 渠道正常视频引用新增
          */
         String VIDEO_REFERENCE_CREATE_EVENT = "video:reference:create";

@@ -25,8 +25,8 @@ public class MessageApiImpl implements MessageApi {
 
     @Override
     public void publishCreated(MaterialCreatedEvent event) {
-        MQUtil.send(MQ.Tag.MATERIAL_CREATE_EVENT, event);
-        log.info("业务素材新增事件已投递 tag={} materialId={}", MQ.Tag.MATERIAL_CREATE_EVENT, event.getMaterialId());
+        MQUtil.send(MQ.Tag.MATERIAL_SAVE_EVENT, event);
+        log.info("素材保存事件已投递 tag={} materialId={}", MQ.Tag.MATERIAL_SAVE_EVENT, event.getMaterialId());
     }
 
     @Override
