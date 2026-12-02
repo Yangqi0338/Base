@@ -475,6 +475,22 @@ public class OrderFacadeImpl implements OrderFacade {
     }
 
     /**
+     * 按会员账号查已购 (支付过) 的铺货行
+     *
+     * <p>「是否买过」角标用, 支付过即算退款不回退; 参数空短路返回空集</p>
+     *
+     * @param rpcQuery 会员账号ID + 铺货 SPU 行 ID 集
+     * @return 已购铺货行 ID 集 (入参子集, 去重), 无已购返回空集
+     */
+    @Override
+    public Set<Long> purchasedStoreGoodsIds(PurchasedStoreGoodsRpcQuery rpcQuery) {
+        if (rpcQuery == null || rpcQuery.getAccountId() == null || CollUtil.isEmpty(rpcQuery.getStoreGoodsIdList())) {
+            return Set.of();
+        }
+        return orderRepository.purchasedStoreGoodsIds(rpcQuery.getAccountId(), rpcQuery.getStoreGoodsIdList());
+    }
+
+    /**
      * 待收货回调发货
      *
      * <p>先完成全部包裹的商品映射与归属校验, 再逐包裹复用正常发货服务;

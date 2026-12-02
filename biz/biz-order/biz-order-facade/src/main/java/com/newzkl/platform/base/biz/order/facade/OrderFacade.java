@@ -10,6 +10,7 @@ import com.newzkl.platform.base.common.ddd.model.enums.order.RefundEnum;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 订单facade
@@ -160,4 +161,14 @@ public interface OrderFacade {
      * @return 退款状态 → 售后单数
      */
     Map<RefundEnum.State, Long> countRefundByState(RefundStateCountRpcQuery rpcQuery);
+
+    /**
+     * 按会员账号查当前持有的有效订单覆盖的铺货行
+     *
+     * <p>活动商品卡「是否买过」角标用; 有效订单 = 已支付且未关闭, 待付款与已关闭不算</p>
+     *
+     * @param rpcQuery 会员账号ID + 铺货 SPU 行 ID 集
+     * @return 已购铺货行 ID 集 (入参子集, 去重), 无已购返回空集
+     */
+    Set<Long> purchasedStoreGoodsIds(PurchasedStoreGoodsRpcQuery rpcQuery);
 }
