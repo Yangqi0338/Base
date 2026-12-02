@@ -39,6 +39,8 @@ public class DictEnum {
         CCI_ACTIVITY_CONFIG(1015L, "CCI分销活动配置"),
         /** 裂变配置 */
         FISSION_CONFIG(1016L, "裂变配置"),
+        /** CCI入账逻辑配置 */
+        CCI_INCOME_CONFIG(1017L, "CCI入账逻辑配置"),
         ;
         private final Long code;
         private final String value;
