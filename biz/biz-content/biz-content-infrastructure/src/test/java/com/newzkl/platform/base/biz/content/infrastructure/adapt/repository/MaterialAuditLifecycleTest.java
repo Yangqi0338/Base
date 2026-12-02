@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.biz.content.infrastructure.adapt.repository;
 
+import com.newzkl.platform.base.biz.content.domain.adapt.api.MessageApi;
+import com.newzkl.platform.base.biz.content.domain.adapt.api.FolderApi;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -40,8 +42,8 @@ class MaterialAuditLifecycleTest {
     private final MaterialRepository repository = mock(MaterialRepository.class);
     private final MaterialFileApi fileApi = mock(MaterialFileApi.class);
     private final MaterialDomain domain = new MaterialDomainImpl(repository, fileApi,
-            mock(MaterialRelationRepository.class), mock(SpuInfoApi.class), mock(ProjectRepository.class),
-            mock(VideoRepository.class));
+            mock(MaterialRelationRepository.class), mock(SpuInfoApi.class),
+            mock(VideoRepository.class), mock(MessageApi.class), mock(FolderApi.class));
 
     @Test
     void standaloneUploadStartsAwaitingAuditAndReturnsDescription() throws Exception {

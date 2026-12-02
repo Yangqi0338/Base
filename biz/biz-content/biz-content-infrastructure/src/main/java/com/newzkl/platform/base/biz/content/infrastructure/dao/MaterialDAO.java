@@ -34,6 +34,8 @@ public interface MaterialDAO extends BaseMapper<MaterialDO> {
         }
         wrapper.notEmptyIn(MaterialDO::getId, query.getIdList());
         wrapper.notEmptyIn(MaterialDO::getAuditState, query.getAuditStateList());
+        wrapper.notEmptyEq(MaterialDO::getFolderId, query.getFolderId());
+        wrapper.notEmptyEq(MaterialDO::getScene, query.getScene());
         wrapper.orderBy(query);
         return wrapper;
     }

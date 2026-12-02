@@ -123,4 +123,20 @@ public class MaterialRes extends BaseRes {
      * 上传时间
      */
     private LocalDateTime uploadTime;
+
+    /**
+     * 所属文件夹
+     */
+    private Long folderId;
+
+    /**
+     * 使用场景
+     */
+    private MaterialEnum.Scene scene;
+
+    /**
+     * 首个关联商品
+     * @ext 按关系 sort/id 升序取首条, 普通素材取商品引用关系; 无关联为空
+     */
+    private SpuSimpleVO firstSpu;
 }

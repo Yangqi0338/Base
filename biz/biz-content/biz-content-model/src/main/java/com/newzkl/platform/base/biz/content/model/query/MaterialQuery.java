@@ -67,6 +67,22 @@ public class MaterialQuery extends BizPageQuery {
     private List<AuditEnum.State> auditStateList;
 
     /**
+     * 文件夹主键
+     */
+    private Long folderId;
+
+    /**
+     * 使用场景
+     */
+    private MaterialEnum.Scene scene;
+
+    /**
+     * 关联商品主键列表
+     * @ext 非空时只返回关联了任一商品的素材
+     */
+    private List<Long> spuIdList;
+
+    /**
      * 校验分页边界
      *
      * @return 是否满足分页边界

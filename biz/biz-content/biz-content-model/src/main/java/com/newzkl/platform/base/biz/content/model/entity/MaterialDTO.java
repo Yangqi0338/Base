@@ -118,4 +118,14 @@ public class MaterialDTO extends BaseDTO {
      * @ext AI 来源时存生成任务号, 本地上传为空
      */
     private String sourceBizNo;
+
+    /**
+     * 所属文件夹
+     */
+    private Long folderId;
+
+    /**
+     * 使用场景
+     */
+    private MaterialEnum.Scene scene;
 }

@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.content.model.vo;
 
+import com.newzkl.platform.base.biz.content.model.res.SpuSimpleVO;
 import lombok.Data;
 
 /**
@@ -19,4 +20,9 @@ public class MaterialRelationExpandVO {
      * 渠道视频展示商品名
      */
     private String videoShowSpuName;
+
+    /**
+     * 商品快照（嵌入而非实时查询）
+     */
+    private SpuSimpleVO spuSnapshot;
 }

@@ -7,6 +7,7 @@ import com.newzkl.platform.base.biz.content.infrastructure.entity.MaterialDO;
 import com.newzkl.platform.base.biz.content.model.entity.MaterialDTO;
 import com.newzkl.platform.base.biz.content.model.query.MaterialQuery;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
@@ -91,5 +92,21 @@ public class MaterialRepositoryImpl extends RepositorySupport implements Materia
     @Override
     public int delete(MaterialQuery query) {
         return dao.delete(dao.getLw(query));
+    }
+
+    @Override
+    public int moveFolder(Long accountId, List<Long> materialIds, Long fromFolderId, Long toFolderId) {
+        if (materialIds == null || materialIds.isEmpty()) {
+            return 0;
+        }
+        BaseLambdaQueryWrapper<MaterialDO> wrapper = new BaseLambdaQueryWrapper<>(MaterialDO.class);
+        wrapper.eq(MaterialDO::getAccountId, accountId);
+        wrapper.in(MaterialDO::getId, materialIds);
+        if (fromFolderId == null) {
+            wrapper.isNull(MaterialDO::getFolderId);
+        } else {
+            wrapper.eq(MaterialDO::getFolderId, fromFolderId);
+        }
+        return dao.update(null, wrapper.toUpdate().set(MaterialDO::getFolderId, toFolderId));
     }
 }

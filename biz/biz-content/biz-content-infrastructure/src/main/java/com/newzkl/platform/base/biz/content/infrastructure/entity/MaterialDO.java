@@ -34,7 +34,8 @@ import java.time.LocalDateTime;
         @TableIndex(name = "account_url", type = IndexTypeEnum.UNIQUE,
                 fields = {"accountId", "bizTypeKey", "url", "delFlag"}),
         @TableIndex(name = "account_type_id", fields = {"accountId", "mediaType", "delFlag", "id"}),
-        @TableIndex(name = "account_biz_id", fields = {"accountId", "bizType", "delFlag", "id"})
+        @TableIndex(name = "account_biz_id", fields = {"accountId", "bizType", "delFlag", "id"}),
+        @TableIndex(name = "account_folder_id", fields = {"accountId", "folderId", "delFlag", "id"})
 })
 public class MaterialDO extends BaseDO {
 
@@ -160,4 +161,15 @@ public class MaterialDO extends BaseDO {
      */
     @ColumnType(length = 64)
     private String sourceBizNo;
+
+    /**
+     * 所属文件夹
+     * @ext biz-sys 文件夹主键, 普通素材未选文件夹时落默认文件夹
+     */
+    private Long folderId;
+
+    /**
+     * 使用场景
+     */
+    private MaterialEnum.Scene scene;
 }

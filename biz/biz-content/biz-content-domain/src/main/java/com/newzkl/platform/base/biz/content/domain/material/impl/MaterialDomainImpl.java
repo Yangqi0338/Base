@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.content.domain.material.impl;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.newzkl.platform.base.biz.content.domain.adapt.api.FolderApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.MaterialFileApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.MessageApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.SpuInfoApi;
@@ -17,6 +18,9 @@ import com.newzkl.platform.base.biz.content.model.event.MaterialCreatedEvent;
 import com.newzkl.platform.base.biz.content.model.event.MaterialRelationCreatedEvent;
 import com.newzkl.platform.base.biz.content.model.query.MaterialQuery;
 import com.newzkl.platform.base.biz.content.model.query.MaterialRelationQuery;
+import com.newzkl.platform.base.biz.content.model.query.MaterialSpuStatQuery;
+import com.newzkl.platform.base.biz.content.model.res.MaterialCapacityRes;
+import com.newzkl.platform.base.biz.content.model.res.MaterialSpuStatRes;
 import com.newzkl.platform.base.biz.content.model.query.VideoQuery;
 import com.newzkl.platform.base.biz.content.model.req.MaterialEditReq;
 import com.newzkl.platform.base.biz.content.model.req.MaterialUploadItemReq;
@@ -69,6 +73,7 @@ public class MaterialDomainImpl implements MaterialDomain {
     private final SpuInfoApi spuInfoApi;
     private final VideoRepository videoRepository;
     private final MessageApi messageApi;
+    private final FolderApi folderApi;
 
     /**
      * 素材地址已存在时的失败原因
@@ -168,10 +173,8 @@ public class MaterialDomainImpl implements MaterialDomain {
     }
 
     private void publishMaterialCreated(MaterialDTO material) {
-        if (material.getBizType() != null) {
-            messageApi.publishCreated(new MaterialCreatedEvent(material.getId(), material.getAccountId(),
-                    LocalDateTime.now()));
-        }
+        messageApi.publishCreated(new MaterialCreatedEvent(material.getId(), material.getAccountId(),
+                LocalDateTime.now(), material.getFolderId()));
     }
 
     private void publishRelationsCreated(Long accountId, List<MaterialRelationDTO> relations) {
@@ -311,6 +314,8 @@ public class MaterialDomainImpl implements MaterialDomain {
         Set<String> storedUrls = new HashSet<>(this.existingUrls(accountId, req.getBizType(),
                 items.stream().map(MaterialUploadItemReq::getUrl).distinct().toList()));
         List<String> displayNames = this.displayNames(accountId);
+        // 文件夹只归档普通素材; 业务素材不进文件夹
+        Long folderId = req.getBizType() == null ? folderApi.resolve(accountId, req.getFolderId()) : null;
         Set<String> batchUrls = new HashSet<>();
         List<MaterialRes> materials = new ArrayList<>(items.size());
         List<MaterialUploadRes.Failure> failures = new ArrayList<>();
@@ -333,6 +338,7 @@ public class MaterialDomainImpl implements MaterialDomain {
                 material.setSource(source);
                 material.setSourceBizNo(sourceBizNo);
                 material.setBizType(req.getBizType());
+                material.setFolderId(folderId);
                 resetAuditState(material);
                 material.setName(MaterialProperties.resolveName(item, meta, displayNames));
                 material.setFormat(format);
@@ -343,6 +349,9 @@ public class MaterialDomainImpl implements MaterialDomain {
             } catch (BusinessException e) {
                 failures.add(new MaterialUploadRes.Failure(url, e.getMessage()));
             }
+        }
+        if (folderId != null && !materials.isEmpty()) {
+            folderApi.publishCount(accountId, Map.of(folderId, materials.size()));
         }
         return new MaterialUploadRes(materials, failures);
     }
@@ -360,9 +369,140 @@ public class MaterialDomainImpl implements MaterialDomain {
 
     @Override
     public Page<MaterialRes> page(MaterialQuery query) {
+        if (CollUtil.isNotEmpty(query.getSpuIdList())) {
+            // 按关联商品筛选: 先取商品引用关系的素材主键, 与已有主键条件取交集
+            MaterialRelationQuery relationQuery = new MaterialRelationQuery();
+            relationQuery.setBizType(MaterialEnum.BizType.SPU_MATERIAL);
+            relationQuery.setBizIds(query.getSpuIdList());
+            List<Long> relatedIds = materialRelationRepository.list(relationQuery).stream()
+                    .map(MaterialRelationDTO::getMaterialId).filter(Objects::nonNull).collect(Collectors.toList());
+            relatedIds.addAll(query.getIdList());
+            if (relatedIds.isEmpty()) {
+                return new Page<>();
+            }
+            query.setIdList(CollUtil.distinct(relatedIds));
+        }
         Page<MaterialDTO> page = repository.page(query);
         Page<MaterialRes> result = TransferUtils.transferPage(page, this::toRes);
         fillExpandVO(result.getRecords());
+        fillFirstSpu(query.getAccountId(), result.getRecords());
+        return result;
+    }
+
+    /**
+     * 回填列表首个关联商品
+     *
+     * <p>普通素材取商品引用关系, 商品短视频取短视频关系; 按关系 sort/id 升序取首条, 商品信息实时批量查询</p>
+     *
+     * @param accountId 当前账号 ID
+     * @param records   列表记录
+     */
+    private void fillFirstSpu(Long accountId, List<MaterialRes> records) {
+        Map<MaterialEnum.BizType, List<Long>> idsByType = new HashMap<>();
+        for (MaterialRes res : records) {
+            MaterialEnum.BizType relationType = spuRelationType(res.getBizType());
+            if (relationType != null && res.getId() != null) {
+                idsByType.computeIfAbsent(relationType, key -> new ArrayList<>()).add(res.getId());
+            }
+        }
+        if (idsByType.isEmpty()) {
+            return;
+        }
+        Map<Long, Long> firstSpuIdByMaterial = new HashMap<>();
+        idsByType.forEach((type, ids) -> {
+            MaterialRelationQuery relationQuery = new MaterialRelationQuery();
+            relationQuery.setBizType(type);
+            relationQuery.setMaterialIds(ids);
+            for (MaterialRelationDTO relation : materialRelationRepository.list(relationQuery)) {
+                if (relation.getMaterialId() != null && relation.getBizId() != null) {
+                    firstSpuIdByMaterial.putIfAbsent(relation.getMaterialId(), relation.getBizId());
+                }
+            }
+        });
+        Map<Long, SpuSimpleVO> spuMap = spuMap(accountId, firstSpuIdByMaterial.values().stream().distinct().toList());
+        for (MaterialRes res : records) {
+            Long spuId = firstSpuIdByMaterial.get(res.getId());
+            if (spuId != null) {
+                res.setFirstSpu(spuMap.get(spuId));
+            }
+        }
+    }
+
+    /**
+     * 素材业务类型对应的商品关系类型
+     *
+     * @param bizType 素材业务类型
+     * @return 普通素材为商品引用关系, 商品短视频为短视频关系, 其余无商品关系返回 null
+     */
+    private MaterialEnum.BizType spuRelationType(MaterialEnum.BizType bizType) {
+        if (bizType == null) {
+            return MaterialEnum.BizType.SPU_MATERIAL;
+        }
+        return bizType == MaterialEnum.BizType.SPU_VIDEO ? MaterialEnum.BizType.SPU_VIDEO : null;
+    }
+
+    /**
+     * 批量查询商品简要信息
+     *
+     * @param accountId 当前账号 ID
+     * @param spuIds    商品主键
+     * @return 商品主键到简要信息, 查不到的商品不在结果中
+     */
+    private Map<Long, SpuSimpleVO> spuMap(Long accountId, List<Long> spuIds) {
+        if (spuIds.isEmpty()) {
+            return Map.of();
+        }
+        return spuInfoApi.listByIds(accountId, spuIds).stream().filter(spu -> spu.getId() != null)
+                .collect(Collectors.toMap(SpuSimpleDTO::getId, this::toSpuSimpleVO, (left, right) -> left));
+    }
+
+    @Override
+    public MaterialCapacityRes capacity(Long accountId) {
+        return new MaterialCapacityRes(ordinaryCount(accountId), MaterialProperties.maxCount);
+    }
+
+    @Override
+    public MaterialSpuStatRes spuStat(Long accountId, MaterialSpuStatQuery query) {
+        MaterialSpuStatRes result = new MaterialSpuStatRes();
+        MaterialQuery materialQuery = accountQuery(accountId);
+        materialQuery.setIsNormal(CommonEnum.YesOrNo.YES);
+        materialQuery.setMediaType(query.getMediaType());
+        materialQuery.setFolderId(query.getFolderId());
+        List<Long> materialIds = repository.list(materialQuery).stream().map(MaterialDTO::getId)
+                .filter(Objects::nonNull).toList();
+        if (materialIds.isEmpty()) {
+            return result;
+        }
+        MaterialRelationQuery relationQuery = new MaterialRelationQuery();
+        relationQuery.setBizType(MaterialEnum.BizType.SPU_MATERIAL);
+        relationQuery.setMaterialIds(materialIds);
+        // 同一商品下按素材去重计数
+        Map<Long, Set<Long>> materialsBySpu = new HashMap<>();
+        for (MaterialRelationDTO relation : materialRelationRepository.list(relationQuery)) {
+            if (relation.getBizId() != null && relation.getMaterialId() != null) {
+                materialsBySpu.computeIfAbsent(relation.getBizId(), key -> new HashSet<>())
+                        .add(relation.getMaterialId());
+            }
+        }
+        List<Long> spuIds = materialsBySpu.keySet().stream()
+                .sorted(java.util.Comparator.<Long>comparingInt(spuId -> materialsBySpu.get(spuId).size())
+                        .reversed().thenComparing(Function.identity()))
+                .toList();
+        int topN = query.getTopN() == null ? 3 : query.getTopN();
+        List<Long> topIds = spuIds.subList(0, Math.min(topN, spuIds.size()));
+        Map<Long, SpuSimpleVO> spuMap = spuMap(accountId, topIds);
+        result.setTopList(topIds.stream().map(spuId -> {
+            MaterialSpuStatRes.Item item = new MaterialSpuStatRes.Item();
+            SpuSimpleVO spu = spuMap.get(spuId);
+            if (spu == null) {
+                spu = new SpuSimpleVO();
+                spu.setId(spuId);
+            }
+            item.setSpu(spu);
+            item.setCount(materialsBySpu.get(spuId).size());
+            return item;
+        }).toList());
+        result.setSpuIdList(spuIds);
         return result;
     }
 
@@ -379,7 +519,7 @@ public class MaterialDomainImpl implements MaterialDomain {
             MaterialRelationQuery relationQuery = new MaterialRelationQuery();
             relationQuery.setBizType(MaterialEnum.BizType.SPU_VIDEO);
             relationQuery.setMaterialIds(materialIds);
-            for (MaterialRelationDTO relation : sortedRelations(materialRelationRepository.list(relationQuery))) {
+            for (MaterialRelationDTO relation : materialRelationRepository.list(relationQuery)) {
                 if (relation.getMaterialId() != null && relation.getBizId() != null) {
                     relationsByMaterial.computeIfAbsent(relation.getMaterialId(), key -> new ArrayList<>())
                             .add(relation);
@@ -430,7 +570,7 @@ public class MaterialDomainImpl implements MaterialDomain {
             MaterialRelationQuery relationQuery = new MaterialRelationQuery();
             relationQuery.setMaterialId(material.getId());
             relationQuery.setBizType(material.getBizType());
-            List<MaterialRelationDTO> relations = sortedRelations(materialRelationRepository.list(relationQuery));
+            List<MaterialRelationDTO> relations = materialRelationRepository.list(relationQuery);
             res.setBusinessKey(relations.stream().map(MaterialRelationDTO::getBizId).filter(Objects::nonNull)
                     .map(String::valueOf).toList());
             res.setExpandVO(relations.isEmpty() ? new MaterialRelationExpandVO() : relations.getFirst().getExpand());
@@ -465,7 +605,7 @@ public class MaterialDomainImpl implements MaterialDomain {
         }
         MaterialRelationQuery query = new MaterialRelationQuery();
         query.setMaterialIds(materialIds);
-        Map<Long, List<MaterialRelationDTO>> relationsByMaterial = sortedRelations(materialRelationRepository.list(query))
+        Map<Long, List<MaterialRelationDTO>> relationsByMaterial = materialRelationRepository.list(query)
                 .stream().filter(relation -> relation.getMaterialId() != null)
                 .collect(Collectors.groupingBy(MaterialRelationDTO::getMaterialId));
         for (MaterialRes res : records) {
@@ -476,21 +616,6 @@ public class MaterialDomainImpl implements MaterialDomain {
                     .filter(relation -> relation.getType() == res.getBizType()).toList();
             res.setExpandVO(relations.isEmpty() ? new MaterialRelationExpandVO() : relations.getFirst().getExpand());
         }
-    }
-
-    private List<MaterialRelationDTO> sortedRelations(List<MaterialRelationDTO> relations) {
-        List<MaterialRelationDTO> result = new ArrayList<>(relations);
-        result.sort((left, right) -> {
-            int leftSort = left.getSort() == null ? Integer.MAX_VALUE : left.getSort();
-            int rightSort = right.getSort() == null ? Integer.MAX_VALUE : right.getSort();
-            int sortCompare = Integer.compare(leftSort, rightSort);
-            if (sortCompare != 0) {
-                return sortCompare;
-            }
-            return Long.compare(left.getId() == null ? Long.MAX_VALUE : left.getId(),
-                    right.getId() == null ? Long.MAX_VALUE : right.getId());
-        });
-        return result;
     }
 
     @Override
@@ -516,7 +641,8 @@ public class MaterialDomainImpl implements MaterialDomain {
                 sameUrl && req.getHeight() == null ? material.getHeight() : req.getHeight(),
                 sameUrl && req.getDurationMs() == null ? material.getDurationMs() : req.getDurationMs(),
                 sameUrl && req.getCoverUrl() == null ? material.getCoverUrl() : req.getCoverUrl(),
-                req.getVideoShowSpuName());
+                req.getVideoShowSpuName(),
+                req.getScene() == null ? material.getScene() : req.getScene());
         String format = resolveFormat(meta, item);
         long sizeBytes = meta.getSizeBytes() != null ? meta.getSizeBytes()
                 : item.getSizeBytes() != null ? item.getSizeBytes() : 0L;
@@ -535,6 +661,7 @@ public class MaterialDomainImpl implements MaterialDomain {
         material.setHeight(item.getHeight());
         material.setDurationMs(item.getDurationMs());
         material.setCoverUrl(item.getCoverUrl());
+        material.setScene(item.getScene());
         if (!sameUrl) {
             resetAuditState(material);
         }
@@ -636,7 +763,55 @@ public class MaterialDomainImpl implements MaterialDomain {
                 }
             }
         }
+        // 普通素材不拦截: 连带删除商品引用关系, 商品 video 字段不动
+        List<MaterialDTO> ordinary = materials.stream().filter(material -> material.getBizType() == null).toList();
+        if (!ordinary.isEmpty()) {
+            MaterialRelationQuery relationQuery = new MaterialRelationQuery();
+            relationQuery.setBizType(MaterialEnum.BizType.SPU_MATERIAL);
+            relationQuery.setMaterialIds(ordinary.stream().map(MaterialDTO::getId).toList());
+            materialRelationRepository.delete(relationQuery);
+        }
         repository.delete(query);
+        Map<Long, Integer> deltas = new HashMap<>();
+        ordinary.stream().map(MaterialDTO::getFolderId).filter(Objects::nonNull)
+                .forEach(folderId -> deltas.merge(folderId, -1, Integer::sum));
+        folderApi.publishCount(accountId, deltas);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void move(Long accountId, List<String> materialNos, Long folderId) {
+        List<String> distinctNos = materialNos.stream().distinct().toList();
+        MaterialQuery query = accountQuery(accountId);
+        query.setMaterialNoList(distinctNos);
+        List<MaterialDTO> materials = repository.list(query);
+        ThrowsException.isFalse(materials.size() == distinctNos.size(), BaseErrorCode.NODATA, "素材不存在");
+        ThrowsException.isTrue(materials.stream().anyMatch(material -> material.getBizType() != null),
+                BaseErrorCode.PARAM, "仅普通素材可移动");
+        Long targetId = folderApi.resolve(accountId, folderId);
+        // 按原文件夹分组条件更新, 计数以实际影响行数为准, 并发移动时不重复计
+        Map<Long, List<Long>> idsByFolder = new HashMap<>();
+        List<Long> unfiled = new ArrayList<>();
+        for (MaterialDTO material : materials) {
+            if (Objects.equals(material.getFolderId(), targetId)) {
+                continue;
+            }
+            if (material.getFolderId() == null) {
+                unfiled.add(material.getId());
+            } else {
+                idsByFolder.computeIfAbsent(material.getFolderId(), key -> new ArrayList<>()).add(material.getId());
+            }
+        }
+        Map<Long, Integer> deltas = new HashMap<>();
+        idsByFolder.forEach((fromId, ids) -> {
+            int moved = repository.moveFolder(accountId, ids, fromId, targetId);
+            deltas.merge(fromId, -moved, Integer::sum);
+            deltas.merge(targetId, moved, Integer::sum);
+        });
+        if (!unfiled.isEmpty()) {
+            deltas.merge(targetId, repository.moveFolder(accountId, unfiled, null, targetId), Integer::sum);
+        }
+        folderApi.publishCount(accountId, deltas);
     }
 
     /**
@@ -683,6 +858,7 @@ public class MaterialDomainImpl implements MaterialDomain {
         if (spuList.size() != 1 || !Objects.equals(accountId, spuList.get(0).getAccountId())) {
             throw new BusinessException(BaseErrorCode.PARAM, "商品不存在或不属于当前账号");
         }
+        SpuSimpleVO spuSnapshot = toSpuSimpleVO(spuList.get(0));
         MaterialRelationQuery relationQuery = new MaterialRelationQuery();
         relationQuery.setBizType(MaterialEnum.BizType.SPU_VIDEO);
         relationQuery.setBizId(spuId);
@@ -703,12 +879,65 @@ public class MaterialDomainImpl implements MaterialDomain {
                 relation.setSort(sort++);
                 MaterialRelationExpandVO expand = new MaterialRelationExpandVO();
                 expand.setMaterialName(materialNames.get(materialId));
+                expand.setSpuSnapshot(spuSnapshot);
                 relation.setExpand(expand);
                 added.add(relation);
             }
         }
         materialRelationRepository.insertBatch(added);
         publishRelationsCreated(accountId, added);
+        appendSpuMaterialRelations(accountId, spuId, materials);
+    }
+
+    /**
+     * 为商品选用的素材库原素材追加商品引用关系
+     *
+     * <p>商品短视频副本与原素材同地址, 按地址回查当前账号的普通素材; 已存在的关系跳过。
+     * 引用关系只用于素材库展示与统计, 不发关系新增事件</p>
+     *
+     * @param accountId 当前账号 ID
+     * @param spuId     商品主键
+     * @param videos    本次绑定的商品短视频
+     */
+    private void appendSpuMaterialRelations(Long accountId, Long spuId, List<MaterialDTO> videos) {
+        List<String> urls = videos.stream().map(MaterialDTO::getUrl).filter(StrUtil::isNotBlank).distinct().toList();
+        if (urls.isEmpty()) {
+            return;
+        }
+        MaterialQuery materialQuery = accountQuery(accountId);
+        materialQuery.setIsNormal(CommonEnum.YesOrNo.YES);
+        materialQuery.setMediaType(MaterialEnum.MediaType.VIDEO);
+        materialQuery.setUrls(urls);
+        List<MaterialDTO> sources = repository.list(materialQuery);
+        if (sources.isEmpty()) {
+            return;
+        }
+        MaterialRelationQuery relationQuery = new MaterialRelationQuery();
+        relationQuery.setBizType(MaterialEnum.BizType.SPU_MATERIAL);
+        relationQuery.setBizId(spuId);
+        List<MaterialRelationDTO> existing = materialRelationRepository.list(relationQuery);
+        Set<Long> existingIds = existing.stream().map(MaterialRelationDTO::getMaterialId)
+                .filter(Objects::nonNull).collect(Collectors.toSet());
+        int sort = existing.stream().map(MaterialRelationDTO::getSort).filter(Objects::nonNull)
+                .mapToInt(Integer::intValue).max().orElse(-1) + 1;
+        List<MaterialRelationDTO> added = new ArrayList<>();
+        for (MaterialDTO source : sources) {
+            if (source.getId() == null || !existingIds.add(source.getId())) {
+                continue;
+            }
+            MaterialRelationDTO relation = new MaterialRelationDTO();
+            relation.setMaterialId(source.getId());
+            relation.setBizId(spuId);
+            relation.setType(MaterialEnum.BizType.SPU_MATERIAL);
+            relation.setSort(sort++);
+            MaterialRelationExpandVO expand = new MaterialRelationExpandVO();
+            expand.setMaterialName(source.getName());
+            relation.setExpand(expand);
+            added.add(relation);
+        }
+        if (!added.isEmpty()) {
+            materialRelationRepository.insertBatch(added);
+        }
     }
 
     @Override
