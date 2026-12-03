@@ -51,8 +51,15 @@ public class OrderCommissionRpcRes implements Serializable {
     private Money cciPayAmount;
 
     /**
+     * 扩展列1 订单类别
+     * @ext 1=普通订单, 2=CCI活动订单 (订单表 ext_column1 泛化扩展列透传),
+     *      分佣侧活动订单判定以此为准; 活动ID取 {@link #activityId} (ext_column2)
+     */
+    private Integer extColumn1;
+
+    /**
      * CCI 分销活动ID
-     * @ext 普通单为 null, 分佣侧按 null 跳过
+     * @ext 读订单 ext_column2 (泛化扩展列, 活动ID唯一真源), 普通单为 null
      */
     private Long activityId;
 

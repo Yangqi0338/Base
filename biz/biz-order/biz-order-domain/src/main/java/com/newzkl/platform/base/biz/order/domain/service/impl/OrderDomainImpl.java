@@ -126,7 +126,8 @@ public class OrderDomainImpl implements OrderDomain {
      */
     private OrderDTO deriveOrderCategory(OrderDTO orderDTO) {
         boolean activityOrder = orderDTO.getExtColumn2() != null;
-        orderDTO.setExtColumn1(activityOrder ? 2 : 1);
+        orderDTO.setExtColumn1(activityOrder
+                ? OrderTypeEnum.ACTIVITY.getCode() : OrderTypeEnum.NORMAL.getCode());
         return orderDTO;
     }
 
