@@ -69,18 +69,12 @@ public class SpuVO extends BaseRes implements Serializable {
     /**
      * 图片
      */
-    @NotEmpty
     private String img;
     /**
      * 视频
      */
     @JsonFormat(with = JsonFormat.Feature.ACCEPT_SINGLE_VALUE_AS_ARRAY)
     private List<String> video;
-    /**
-     * 图片素材
-     */
-    @JsonFormat(with = JsonFormat.Feature.ACCEPT_SINGLE_VALUE_AS_ARRAY)
-    private List<String> image;
     /**
      * 详情
      */
