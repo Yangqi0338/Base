@@ -281,6 +281,8 @@ public class AiVideoDomain {
         task.setQuantity(1);
         task.setAttemptCount(0);
         task.setIdempotentKey(req.getIdempotentKey());
+        task.setSpuId(req.getSpuId());
+        task.setCategory(req.getCategory());
         task.setRequestParams(JSONUtil.toJsonStr(req));
         task.setVideoSubmitParams(JSONUtil.toJsonStr(command));
         task.setNextActionAt(LocalDateTime.now());
