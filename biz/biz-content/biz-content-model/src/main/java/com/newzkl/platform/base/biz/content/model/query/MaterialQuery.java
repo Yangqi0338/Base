@@ -5,7 +5,6 @@ import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.content.MaterialEnum;
 import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
 import jakarta.validation.constraints.AssertTrue;
-import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -25,13 +24,17 @@ public class MaterialQuery extends BizPageQuery {
     /**
      * 媒体类型
      */
-    @NotNull
     private MaterialEnum.MediaType mediaType;
 
     /**
      * 素材来源
      */
     private MaterialEnum.Source source;
+
+    /**
+     * 素材名称（模糊匹配）
+     */
+    private String name;
 
     /**
      * 素材业务类型
