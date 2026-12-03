@@ -74,6 +74,13 @@ public class AiTaskDO extends BaseDO {
     private String scene;
 
     /**
+     * 模板类目（使用场景）
+     * @ext 前端选择模板类目传入，AI创建保存在任务，前端经 /material/upload 转素材时携带
+     */
+    @ColumnType(length = 32)
+    private AiEnum.PromptCategory category;
+
+    /**
      * 任务状态
      */
     @ColumnNotNull(true)

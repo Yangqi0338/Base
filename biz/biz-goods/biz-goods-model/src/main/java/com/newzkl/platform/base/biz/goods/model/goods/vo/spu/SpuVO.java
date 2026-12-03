@@ -3,7 +3,6 @@ package com.newzkl.platform.base.biz.goods.model.goods.vo.spu;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.newzkl.platform.base.common.ddd.model.vo.DisplayTagVO;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
-import com.fasterxml.jackson.annotation.JsonFormat;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.annotation.ChainBizNoField;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
@@ -60,8 +59,7 @@ public class SpuVO extends BaseRes implements Serializable {
     /**
      * 轮播图
      */
-    @JsonFormat(with = JsonFormat.Feature.ACCEPT_SINGLE_VALUE_AS_ARRAY)
-    private List<String> scrollImg;
+    private String scrollImg;
     /**
      * 搜索关键字, 逗号隔开
      */
@@ -73,13 +71,11 @@ public class SpuVO extends BaseRes implements Serializable {
     /**
      * 视频
      */
-    @JsonFormat(with = JsonFormat.Feature.ACCEPT_SINGLE_VALUE_AS_ARRAY)
-    private List<String> video;
+    private String video;
     /**
      * 详情
      */
-    @JsonFormat(with = JsonFormat.Feature.ACCEPT_SINGLE_VALUE_AS_ARRAY)
-    private List<String> detail;
+    private String detail;
     /**
      * 渠道类型 0 供货商品 1 自营商品 2 外部商品
      */

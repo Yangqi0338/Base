@@ -33,10 +33,10 @@ public interface MaterialDomain {
      *
      * <p>同账号、同业务类型下按地址复用素材。同业务类型换地址时，若新地址未被使用，更新原素材</p>
      *
-     * @param accountId 当前账号 ID
+     * @param accountId     当前账号 ID
      * @param targetBizType 目标业务类型
-     * @param materialId 源素材 ID，可空
-     * @param url 视频地址，可空；有值时优先于源素材地址
+     * @param materialId    源素材 ID，可空
+     * @param url           视频地址，可空；有值时优先于源素材地址
      * @return 目标视频素材，未指定账号或目标业务类型时返回 null
      */
     MaterialVideoVO copyOrCreateVideo(Long accountId, MaterialEnum.BizType targetBizType,

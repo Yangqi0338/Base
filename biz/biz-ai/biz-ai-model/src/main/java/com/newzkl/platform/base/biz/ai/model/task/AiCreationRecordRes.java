@@ -40,6 +40,12 @@ public class AiCreationRecordRes {
     private String sceneName;
 
     /**
+     * 模板类目（使用场景）
+     * @ext 前端选择模板类目传入，AI 创建保存在任务，供前端转素材时携带
+     */
+    private AiEnum.PromptCategory category;
+
+    /**
      * 关联商品主键
      * @ext 取任务请求参数快照, 未关联商品为空
      */

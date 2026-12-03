@@ -133,38 +133,4 @@ public class MaterialEnum {
                     .orElse(null);
         }
     }
-
-    /**
-     * 素材使用场景
-     *
-     * @author KC
-     */
-    @Getter
-    @AllArgsConstructor
-    public enum Scene implements IEnum<Integer> {
-
-        /** 产品演示 */
-        PRODUCT_DEMO(1, "产品演示"),
-        /** 信任背书 */
-        TRUST_ENDORSEMENT(2, "信任背书"),
-        ;
-
-        @EnumValue
-        @JsonValue
-        private final Integer code;
-        private final String value;
-
-        /**
-         * 按编码取枚举
-         *
-         * @param code 场景码
-         * @return 匹配枚举, 未匹配返回 null
-         */
-        public static Scene getByCode(Integer code) {
-            return Arrays.stream(values())
-                    .filter(it -> it.getCode().equals(code))
-                    .findFirst()
-                    .orElse(null);
-        }
-    }
 }
