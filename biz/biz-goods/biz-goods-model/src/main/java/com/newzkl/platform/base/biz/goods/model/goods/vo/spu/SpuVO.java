@@ -60,7 +60,8 @@ public class SpuVO extends BaseRes implements Serializable {
     /**
      * 轮播图
      */
-    private String scrollImg;
+    @JsonFormat(with = JsonFormat.Feature.ACCEPT_SINGLE_VALUE_AS_ARRAY)
+    private List<String> scrollImg;
     /**
      * 搜索关键字, 逗号隔开
      */
@@ -76,9 +77,15 @@ public class SpuVO extends BaseRes implements Serializable {
     @JsonFormat(with = JsonFormat.Feature.ACCEPT_SINGLE_VALUE_AS_ARRAY)
     private List<String> video;
     /**
+     * 图片素材
+     */
+    @JsonFormat(with = JsonFormat.Feature.ACCEPT_SINGLE_VALUE_AS_ARRAY)
+    private List<String> image;
+    /**
      * 详情
      */
-    private String detail;
+    @JsonFormat(with = JsonFormat.Feature.ACCEPT_SINGLE_VALUE_AS_ARRAY)
+    private List<String> detail;
     /**
      * 渠道类型 0 供货商品 1 自营商品 2 外部商品
      */

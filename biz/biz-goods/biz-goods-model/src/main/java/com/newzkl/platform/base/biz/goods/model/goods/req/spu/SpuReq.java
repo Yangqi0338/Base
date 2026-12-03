@@ -41,7 +41,7 @@ public class SpuReq extends BaseDTO {
     /**
      * 轮播图
      */
-    private String scrollImg;
+    private List<@NotNull(message = "轮播图素材不能为空") MaterialInfo> scrollImg;
     /**
      * ** 搜索关键字,逗号隔开
      */
@@ -56,9 +56,13 @@ public class SpuReq extends BaseDTO {
      */
     private List<@NotNull(message = "视频素材不能为空") MaterialInfo> video;
     /**
+     * 图片素材
+     */
+    private List<@NotNull(message = "图片素材不能为空") MaterialInfo> image;
+    /**
      * 详情
      */
-    private String detail;
+    private List<@NotNull(message = "详情素材不能为空") MaterialInfo> detail;
     /**
      * 自定义类型. 0 供应商商品 (查询)
      */

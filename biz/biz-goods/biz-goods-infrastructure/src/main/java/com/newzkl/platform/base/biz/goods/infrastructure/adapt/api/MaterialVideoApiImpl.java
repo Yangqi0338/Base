@@ -3,6 +3,8 @@ package com.newzkl.platform.base.biz.goods.infrastructure.adapt.api;
 import com.newzkl.platform.base.biz.content.facade.MaterialFacade;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialAuditReq;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuIdsRpcQuery;
+import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuImageBindRpcCommand;
+import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuImageRelationsRpcCommand;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuVideoBindRpcCommand;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuVideoRelationsRpcCommand;
 import com.newzkl.platform.base.biz.content.facade.model.MaterialSpuVideoRpcQuery;
@@ -82,5 +84,23 @@ public class MaterialVideoApiImpl implements MaterialVideoApi {
         MaterialAuditReq auditReq = new MaterialAuditReq();
         auditReq.setSpuId(spuId);
         materialFacade.passSpuVideos(auditReq);
+    }
+
+    @Override
+    public MaterialVideoDTO prepareSpuImage(Long accountId, MaterialInfo material) {
+        MaterialSpuImageBindRpcCommand command = new MaterialSpuImageBindRpcCommand();
+        command.setAccountId(accountId);
+        command.setMaterialId(material.getId());
+        command.setUrl(material.getUrl());
+        return TransferUtils.transfer(materialFacade.prepareSpuImage(command), MaterialVideoDTO.class);
+    }
+
+    @Override
+    public void appendSpuImageRelations(Long accountId, Long spuId, List<Long> materialIds) {
+        MaterialSpuImageRelationsRpcCommand command = new MaterialSpuImageRelationsRpcCommand();
+        command.setAccountId(accountId);
+        command.setSpuId(spuId);
+        command.setMaterialIds(materialIds);
+        materialFacade.appendSpuImageRelations(command);
     }
 }

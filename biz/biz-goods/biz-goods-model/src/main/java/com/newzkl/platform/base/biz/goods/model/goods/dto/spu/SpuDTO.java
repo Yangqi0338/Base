@@ -55,7 +55,7 @@ public class SpuDTO extends BaseDTO {
     /**
      * 轮播图
      */
-    private String scrollImg;
+    private List<String> scrollImg;
     /**
      * ** 搜索关键字,逗号隔开
      */
@@ -70,9 +70,13 @@ public class SpuDTO extends BaseDTO {
      */
     private List<String> video;
     /**
+     * 图片素材
+     */
+    private List<String> image;
+    /**
      * 详情
      */
-    private String detail;
+    private List<String> detail;
     /**
      * 自定义类型. 0 供应商商品 (查询)
      */
