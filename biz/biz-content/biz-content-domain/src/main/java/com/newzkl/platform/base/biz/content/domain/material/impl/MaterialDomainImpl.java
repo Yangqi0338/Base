@@ -37,6 +37,7 @@ import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
+import com.newzkl.platform.base.common.core.redis.utils.RedisUtil;
 import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
@@ -56,6 +57,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -80,6 +82,16 @@ public class MaterialDomainImpl implements MaterialDomain {
      * @ext 与 {@link #save} 的预检文案保持一致
      */
     private static final String MATERIAL_EXISTS_REASON = "素材已存在";
+
+    /**
+     * SPU 访问缓存最大条目数
+     */
+    private static final int SPU_ACCESS_MAX_SIZE = 200;
+
+    /**
+     * SPU 访问缓存过期时间（天）
+     */
+    private static final int SPU_ACCESS_EXPIRE_DAYS = 7;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -473,6 +485,8 @@ public class MaterialDomainImpl implements MaterialDomain {
                 return new Page<>();
             }
             query.setIdList(CollUtil.distinct(relatedIds));
+            // 记录 SPU 访问时间到 Redis
+            recordSpuAccess(query.getAccountId(), query.getMediaType(), query.getFolderId(), query.getSpuIdList());
         }
         Page<MaterialDTO> page = repository.page(query);
         Page<MaterialRes> result = TransferUtils.transferPage(page, this::toRes);
@@ -556,32 +570,21 @@ public class MaterialDomainImpl implements MaterialDomain {
     @Override
     public MaterialSpuStatRes spuStat(Long accountId, MaterialSpuStatQuery query) {
         MaterialSpuStatRes result = new MaterialSpuStatRes();
-        MaterialQuery materialQuery = accountQuery(accountId);
-        materialQuery.setIsNormal(CommonEnum.YesOrNo.YES);
-        materialQuery.setMediaType(query.getMediaType());
-        materialQuery.setFolderId(query.getFolderId());
-        List<Long> materialIds = repository.list(materialQuery).stream().map(MaterialDTO::getId)
-                .filter(Objects::nonNull).toList();
-        if (materialIds.isEmpty()) {
+        int topN = query.getTopN() == null ? 3 : query.getTopN();
+
+        // 从 Redis List 取最近访问的 spuId（头部 = 最新），去重后取 topN
+        String cacheKey = spuAccessKey(accountId, query.getMediaType(), query.getFolderId());
+        List<Object> cached = RedisUtil.lRange(cacheKey, 0, SPU_ACCESS_MAX_SIZE - 1L);
+        if (cached == null || cached.isEmpty()) {
             return result;
         }
-        MaterialRelationQuery relationQuery = new MaterialRelationQuery();
-        relationQuery.setBizType(MaterialEnum.BizType.SPU_MATERIAL);
-        relationQuery.setMaterialIds(materialIds);
-        // 同一商品下按素材去重计数
-        Map<Long, Set<Long>> materialsBySpu = new HashMap<>();
-        for (MaterialRelationDTO relation : materialRelationRepository.list(relationQuery)) {
-            if (relation.getBizId() != null && relation.getMaterialId() != null) {
-                materialsBySpu.computeIfAbsent(relation.getBizId(), key -> new HashSet<>())
-                        .add(relation.getMaterialId());
-            }
-        }
-        List<Long> spuIds = materialsBySpu.keySet().stream()
-                .sorted(java.util.Comparator.<Long>comparingInt(spuId -> materialsBySpu.get(spuId).size())
-                        .reversed().thenComparing(Function.identity()))
+
+        List<Long> topIds = cached.stream()
+                .map(o -> Long.parseLong(o.toString()))
+                .distinct()
+                .limit(topN)
                 .toList();
-        int topN = query.getTopN() == null ? 3 : query.getTopN();
-        List<Long> topIds = spuIds.subList(0, Math.min(topN, spuIds.size()));
+
         Map<Long, SpuSimpleVO> spuMap = spuMap(accountId, topIds);
         result.setTopList(topIds.stream().map(spuId -> {
             MaterialSpuStatRes.Item item = new MaterialSpuStatRes.Item();
@@ -591,11 +594,52 @@ public class MaterialDomainImpl implements MaterialDomain {
                 spu.setId(spuId);
             }
             item.setSpu(spu);
-            item.setCount(materialsBySpu.get(spuId).size());
             return item;
         }).toList());
-        result.setSpuIdList(spuIds);
+        result.setSpuIdList(topIds);
         return result;
+    }
+
+    /**
+     * 记录 SPU 访问到 Redis List
+     *
+     * <p>LPUSH 写头部（最新在前）, LTRIM 保留最新 {@link #SPU_ACCESS_MAX_SIZE} 条, 续期过期时间</p>
+     *
+     * @param accountId 账号 ID
+     * @param mediaType 媒体类型, 可为空
+     * @param folderId  文件夹主键, 可为空
+     * @param spuIds    本次查询的商品主键列表
+     */
+    private void recordSpuAccess(Long accountId, MaterialEnum.MediaType mediaType, Long folderId, List<Long> spuIds) {
+        if (accountId == null || CollUtil.isEmpty(spuIds)) {
+            return;
+        }
+        try {
+            String key = spuAccessKey(accountId, mediaType, folderId);
+            Object[] values = spuIds.stream().filter(Objects::nonNull).map(Object::toString).toArray();
+            if (values.length == 0) {
+                return;
+            }
+            RedisUtil.lPush(key, values);
+            RedisUtil.lTrim(key, 0, SPU_ACCESS_MAX_SIZE - 1);
+            RedisUtil.expire(key, SPU_ACCESS_EXPIRE_DAYS, TimeUnit.DAYS);
+        } catch (Exception e) {
+            // 缓存写入失败不影响分页主流程
+        }
+    }
+
+    /**
+     * 生成 SPU 访问缓存键
+     *
+     * @param accountId 账号 ID
+     * @param mediaType 媒体类型, 空用 ALL 占位
+     * @param folderId  文件夹主键, 空用 ALL 占位
+     * @return 缓存键
+     */
+    private static String spuAccessKey(Long accountId, MaterialEnum.MediaType mediaType, Long folderId) {
+        String media = mediaType == null ? "ALL" : mediaType.name();
+        String folder = folderId == null ? "ALL" : folderId.toString();
+        return "material:spu:access:" + accountId + ":" + media + ":" + folder;
     }
 
     @Override
@@ -1158,7 +1202,7 @@ public class MaterialDomainImpl implements MaterialDomain {
         List<MaterialRelationDTO> relations = new ArrayList<>();
         for (ProjectVideoReq item : videos) {
             MaterialVideoVO material = copyOrCreateVideo(accountId,
-                    MaterialEnum.BizType.PROJECT_VIDEO, item.getId(), item.getUrl(), null);
+                    MaterialEnum.BizType.PROJECT_VIDEO, item.getId(), item.getUrl());
             // 不同输入可能复用同一个素材，按素材 ID 保留首次出现的条目
             if (relations.stream().anyMatch(it -> Objects.equals(it.getMaterialId(), material.getId()))) {
                 continue;
