@@ -137,7 +137,7 @@ public class SpuDomainImpl implements SpuDomain {
     @Transactional(rollbackFor = Exception.class)
     public Long spuCreate(SpuReq req) {
         SpuDTO spuDTO = TransferUtils.transfer(req, SpuDTO.class, null,
-                CopyOptions.create().setIgnoreProperties("video", "image", "scrollImg", "detail"));
+                CopyOptions.create().setIgnoreProperties("video", "img", "scrollImg", "detail"));
         spuDTO.setChannelType(SpuEnum.ChannelType.SELECTION);
         spuDTO.setSkuList(TransferUtils.transfers(req.getSkuList(), SkuDTO::new));
         List<Long> videoMaterialIds = new ArrayList<>();
@@ -154,8 +154,7 @@ public class SpuDomainImpl implements SpuDomain {
             }
         }
         spuDTO.setVideo(videos);
-        PreparedMaterials imageMaterials = prepareSpuImages(req.getAccountId(), req.getImage());
-        spuDTO.setImage(imageMaterials.urls());
+        spuDTO.setImg(req.getImg());
         PreparedMaterials scrollImgMaterials = prepareSpuImages(req.getAccountId(), req.getScrollImg());
         spuDTO.setScrollImg(scrollImgMaterials.urls());
         PreparedMaterials detailMaterials = prepareSpuImages(req.getAccountId(), req.getDetail());
@@ -183,7 +182,6 @@ public class SpuDomainImpl implements SpuDomain {
             materialVideoApi.appendSpuVideoRelations(spu.getAccountId(), spuId, videoMaterialIds);
         }
         List<Long> allImageMaterialIds = new ArrayList<>();
-        allImageMaterialIds.addAll(imageMaterials.materialIds());
         allImageMaterialIds.addAll(scrollImgMaterials.materialIds());
         allImageMaterialIds.addAll(detailMaterials.materialIds());
         if (!allImageMaterialIds.isEmpty()) {
@@ -608,16 +606,15 @@ public class SpuDomainImpl implements SpuDomain {
             }
         }
 
-        // 准备图片/轮播图/详情素材
-        PreparedMaterials imageMaterials = prepareSpuImages(req.getAccountId(), req.getImage());
+        // 准备轮播图/详情素材
         PreparedMaterials scrollImgMaterials = prepareSpuImages(req.getAccountId(), req.getScrollImg());
         PreparedMaterials detailMaterials = prepareSpuImages(req.getAccountId(), req.getDetail());
 
         // 转换为 SpuDTO
         SpuDTO spuDTO = TransferUtils.transfer(req, SpuDTO.class, null,
-                CopyOptions.create().setIgnoreProperties("video", "image", "scrollImg", "detail"));
+                CopyOptions.create().setIgnoreProperties("video", "img", "scrollImg", "detail"));
         spuDTO.setVideo(videos);
-        spuDTO.setImage(imageMaterials.urls());
+        spuDTO.setImg(req.getImg());
         spuDTO.setScrollImg(scrollImgMaterials.urls());
         spuDTO.setDetail(detailMaterials.urls());
         spuDTO.setSkuList(TransferUtils.transfers(req.getSkuList(), SkuDTO::new));
@@ -630,7 +627,6 @@ public class SpuDomainImpl implements SpuDomain {
             materialVideoApi.appendSpuVideoRelations(req.getAccountId(), req.getId(), videoMaterialIds);
         }
         List<Long> allImageMaterialIds = new ArrayList<>();
-        allImageMaterialIds.addAll(imageMaterials.materialIds());
         allImageMaterialIds.addAll(scrollImgMaterials.materialIds());
         allImageMaterialIds.addAll(detailMaterials.materialIds());
         if (!allImageMaterialIds.isEmpty()) {

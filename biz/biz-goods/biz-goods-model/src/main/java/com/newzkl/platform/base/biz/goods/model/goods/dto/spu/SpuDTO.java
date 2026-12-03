@@ -63,16 +63,11 @@ public class SpuDTO extends BaseDTO {
     /**
      * 图片
      */
-    @NotEmpty(message = "img?")
     private String img;
     /**
      * 视频
      */
     private List<String> video;
-    /**
-     * 图片素材
-     */
-    private List<String> image;
     /**
      * 详情
      */

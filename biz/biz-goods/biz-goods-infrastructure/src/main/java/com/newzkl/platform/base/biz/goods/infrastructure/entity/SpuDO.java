@@ -63,12 +63,6 @@ public class SpuDO extends BaseDO {
     @ColumnType(value = MysqlTypeConstant.TEXT)
     private List<String> video;
 	/**
-	 * 图片素材
-	 */
-	@TableField(typeHandler = JsonStringListTypeHandler.class)
-	@ColumnType(value = MysqlTypeConstant.TEXT)
-	private List<String> image;
-	/**
 	 * 详情
 	 */
 	@TableField(typeHandler = JsonStringListTypeHandler.class)
