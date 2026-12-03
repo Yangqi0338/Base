@@ -54,7 +54,9 @@ public class AiTaskRepositoryImpl extends RepositorySupport implements AiTaskRep
                 .set(AiTaskDO::getOssUrls, task.getOssUrls() == null ? null : JSONUtil.toJsonStr(task.getOssUrls()))
                 .set(AiTaskDO::getResultDetail, task.getResultDetail())
                 .set(AiTaskDO::getErrorMsg, task.getErrorMsg())
-                .set(AiTaskDO::getFinishTime, task.getFinishTime()));
+                .set(AiTaskDO::getFinishTime, task.getFinishTime())
+                .set(AiTaskDO::getCategory, task.getCategory())
+        );
     }
 
     @Override
@@ -245,6 +247,7 @@ public class AiTaskRepositoryImpl extends RepositorySupport implements AiTaskRep
         entity.setProviderSubmittedAt(dto.getProviderSubmittedAt());
         entity.setHardDeadline(dto.getHardDeadline());
         entity.setProviderTraceId(dto.getProviderTraceId());
+        entity.setCategory(dto.getCategory());
         return entity;
     }
 
@@ -288,6 +291,7 @@ public class AiTaskRepositoryImpl extends RepositorySupport implements AiTaskRep
         dto.setProviderSubmittedAt(entity.getProviderSubmittedAt());
         dto.setHardDeadline(entity.getHardDeadline());
         dto.setProviderTraceId(entity.getProviderTraceId());
+        dto.setCategory(entity.getCategory());
         dto.setCreateTime(entity.getCreateTime());
         dto.setUpdateTime(entity.getUpdateTime());
         return dto;
