@@ -51,6 +51,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -572,20 +573,59 @@ public class MaterialDomainImpl implements MaterialDomain {
         MaterialSpuStatRes result = new MaterialSpuStatRes();
         int topN = query.getTopN() == null ? 3 : query.getTopN();
 
-        // 从 Redis List 取最近访问的 spuId（头部 = 最新），去重后取 topN
+        // 1. 先从 Redis List 取最近访问的 spuId（头部=最新），去重
         String cacheKey = spuAccessKey(accountId, query.getMediaType(), query.getFolderId());
         List<Object> cached = RedisUtil.lRange(cacheKey, 0, SPU_ACCESS_MAX_SIZE - 1L);
-        if (cached == null || cached.isEmpty()) {
+        List<Long> cachedIds = CollUtil.isEmpty(cached) ? List.of() :
+                cached.stream().map(o -> Long.parseLong(o.toString())).distinct().limit(topN).toList();
+
+        List<Long> topIds;
+        Map<Long, Integer> countBySpu = new HashMap<>();
+
+        if (cachedIds.size() >= topN) {
+            // 缓存已足够
+            topIds = cachedIds;
+        } else {
+            // 2. 缓存不足，DB 聚合补齐
+            Set<Long> cachedSet = new HashSet<>(cachedIds);
+            MaterialQuery materialQuery = accountQuery(accountId);
+            materialQuery.setIsNormal(CommonEnum.YesOrNo.YES);
+            materialQuery.setMediaType(query.getMediaType());
+            materialQuery.setFolderId(query.getFolderId());
+            List<Long> materialIds = repository.list(materialQuery).stream().map(MaterialDTO::getId)
+                    .filter(Objects::nonNull).toList();
+            if (!materialIds.isEmpty()) {
+                MaterialRelationQuery relationQuery = new MaterialRelationQuery();
+                relationQuery.setBizType(MaterialEnum.BizType.SPU_MATERIAL);
+                relationQuery.setMaterialIds(materialIds);
+                Map<Long, Set<Long>> materialsBySpu = new HashMap<>();
+                for (MaterialRelationDTO relation : materialRelationRepository.list(relationQuery)) {
+                    if (relation.getBizId() != null && relation.getMaterialId() != null) {
+                        materialsBySpu.computeIfAbsent(relation.getBizId(), k -> new HashSet<>())
+                                .add(relation.getMaterialId());
+                    }
+                }
+                materialsBySpu.forEach((spuId, mats) -> countBySpu.put(spuId, mats.size()));
+                // 按数量倒序，排除已在缓存中的 spuId
+                List<Long> fallback = materialsBySpu.keySet().stream()
+                        .filter(id -> !cachedSet.contains(id))
+                        .sorted(Comparator.<Long>comparingInt(id -> materialsBySpu.get(id).size())
+                                .reversed().thenComparing(Function.identity()))
+                        .limit(topN - cachedIds.size())
+                        .toList();
+                topIds = new ArrayList<>(cachedIds);
+                topIds.addAll(fallback);
+            } else {
+                topIds = new ArrayList<>(cachedIds);
+            }
+        }
+
+        if (topIds.isEmpty()) {
             return result;
         }
 
-        List<Long> topIds = cached.stream()
-                .map(o -> Long.parseLong(o.toString()))
-                .distinct()
-                .limit(topN)
-                .toList();
-
         Map<Long, SpuSimpleVO> spuMap = spuMap(accountId, topIds);
+        Map<Long, Integer> finalCountBySpu = countBySpu;
         result.setTopList(topIds.stream().map(spuId -> {
             MaterialSpuStatRes.Item item = new MaterialSpuStatRes.Item();
             SpuSimpleVO spu = spuMap.get(spuId);
@@ -594,6 +634,7 @@ public class MaterialDomainImpl implements MaterialDomain {
                 spu.setId(spuId);
             }
             item.setSpu(spu);
+            item.setCount(finalCountBySpu.getOrDefault(spuId, 0));
             return item;
         }).toList());
         result.setSpuIdList(topIds);
