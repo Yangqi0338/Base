@@ -24,6 +24,7 @@ public interface MaterialDAO extends BaseMapper<MaterialDO> {
         wrapper.notEmptyIn(MaterialDO::getAccountId, query.getAccountIdList());
         wrapper.notEmptyEq(MaterialDO::getMediaType, query.getMediaType());
         wrapper.notEmptyEq(MaterialDO::getSource, query.getSource());
+        wrapper.notEmptyLike(MaterialDO::getName, query.getName());
         wrapper.notEmptyEq(MaterialDO::getBizType, query.getBizType());
         wrapper.isNull(CommonEnum.YesOrNo.YES == query.getIsNormal(), MaterialDO::getBizType);
         wrapper.notEmptyIn(MaterialDO::getMaterialNo, query.getMaterialNoList());
