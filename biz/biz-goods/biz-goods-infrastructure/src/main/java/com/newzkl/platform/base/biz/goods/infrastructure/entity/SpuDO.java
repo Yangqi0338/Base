@@ -2,7 +2,7 @@ package com.newzkl.platform.base.biz.goods.infrastructure.entity;
 
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.baomidou.mybatisplus.annotation.TableField;
-import com.newzkl.platform.base.biz.goods.infrastructure.handler.SpuVideoTypeHandler;
+import com.newzkl.platform.base.common.core.mybatis.handler.JsonStringListTypeHandler;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuAttributeVO;
 import com.newzkl.platform.base.biz.goods.model.goods.vo.spu.SpuExpandVO;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
@@ -41,11 +41,6 @@ public class SpuDO extends BaseDO {
 	 */
 	private String title;
 	/**
-	 * 轮播图
-	 */
-    @ColumnType(value = MysqlTypeConstant.TEXT)
-	private String scrollImg;
-	/**
 	 * 搜索关键字
 	 *
 	 * @ext 逗号隔开
@@ -56,16 +51,29 @@ public class SpuDO extends BaseDO {
 	 */
 	private String img;
 	/**
+	 * 轮播图
+	 */
+	@TableField(typeHandler = JsonStringListTypeHandler.class)
+	@ColumnType(value = MysqlTypeConstant.TEXT)
+	private List<String> scrollImg;
+	/**
 	 * 视频
 	 */
-	@TableField(typeHandler = SpuVideoTypeHandler.class)
+	@TableField(typeHandler = JsonStringListTypeHandler.class)
     @ColumnType(value = MysqlTypeConstant.TEXT)
     private List<String> video;
 	/**
+	 * 图片素材
+	 */
+	@TableField(typeHandler = JsonStringListTypeHandler.class)
+	@ColumnType(value = MysqlTypeConstant.TEXT)
+	private List<String> image;
+	/**
 	 * 详情
 	 */
-    @ColumnType(value = MysqlTypeConstant.TEXT)
-	private String detail;
+	@TableField(typeHandler = JsonStringListTypeHandler.class)
+	@ColumnType(value = MysqlTypeConstant.TEXT)
+	private List<String> detail;
 	/**
 	 * 账号ID
 	 */

@@ -66,4 +66,19 @@ public interface MaterialFacade {
      * @param command 商品主键
      */
     void passSpuVideos(MaterialAuditReq command);
+
+    /**
+     * 准备商品图片素材
+     *
+     * @param command 当前账号、可选素材 ID 与图片地址
+     * @return 商品图片素材
+     */
+    MaterialVideoVO prepareSpuImage(MaterialSpuImageBindRpcCommand command);
+
+    /**
+     * 为商品追加已准备的图片素材关联
+     *
+     * @param command 当前账号、商品 ID 与有序素材 ID 列表
+     */
+    void appendSpuImageRelations(MaterialSpuImageRelationsRpcCommand command);
 }

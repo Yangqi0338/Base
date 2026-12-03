@@ -86,4 +86,15 @@ public class MaterialFacadeImpl implements MaterialFacade {
     public void passSpuVideos(MaterialAuditReq command) {
         materialDomain.passSpuVideos(command.getSpuId());
     }
+
+    @Override
+    public MaterialVideoVO prepareSpuImage(MaterialSpuImageBindRpcCommand command) {
+        return materialDomain.copyOrCreateSpuMaterial(command.getAccountId(), MaterialEnum.MediaType.IMAGE,
+                command.getMaterialId(), command.getUrl());
+    }
+
+    @Override
+    public void appendSpuImageRelations(MaterialSpuImageRelationsRpcCommand command) {
+        materialDomain.appendSpuImageRelations(command.getAccountId(), command.getSpuId(), command.getMaterialIds());
+    }
 }
