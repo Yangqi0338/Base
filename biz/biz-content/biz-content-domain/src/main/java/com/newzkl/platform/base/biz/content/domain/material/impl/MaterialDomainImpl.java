@@ -172,6 +172,98 @@ public class MaterialDomainImpl implements MaterialDomain {
         }
     }
 
+    @Override
+    public MaterialVideoVO copyOrCreateSpuMaterial(Long accountId, MaterialEnum.MediaType mediaType,
+                                                   Long materialId, String url) {
+        if (accountId == null || mediaType == null) {
+            return null;
+        }
+        MaterialEnum.BizType bizType = mediaType == MaterialEnum.MediaType.IMAGE
+                ? null
+                : MaterialEnum.BizType.SPU_VIDEO;
+        return mediaType == MaterialEnum.MediaType.IMAGE
+                ? copyOrCreateImage(accountId, bizType, materialId, url)
+                : copyOrCreateVideo(accountId, bizType, materialId, url);
+    }
+
+    private MaterialVideoVO copyOrCreateImage(Long accountId, MaterialEnum.BizType targetBizType,
+                                              Long materialId, String url) {
+        MaterialDTO source = loadImageSource(accountId, materialId);
+        String targetUrl = StrUtil.isNotBlank(url) ? url : source.getUrl();
+        if (StrUtil.isBlank(targetUrl)) {
+            throw new BusinessException(BaseErrorCode.PARAM, "素材图片地址不能为空");
+        }
+        boolean urlSame = targetUrl.equals(source.getUrl());
+        boolean bizTypeSame = targetBizType == source.getBizType();
+        if (bizTypeSame && urlSame) {
+            return TransferUtils.transfer(source, MaterialVideoVO.class);
+        }
+        MaterialDTO target = materialByUrl(accountId, targetBizType, targetUrl);
+        if (target == null) {
+            MaterialProperties.validateCount(MaterialEnum.MediaType.IMAGE, 1, () -> ordinaryCount(accountId));
+            target = prepareImageMaterial(source, accountId, targetBizType, targetUrl, urlSame);
+            resetAuditState(target);
+            saveImageMaterial(target, bizTypeSame);
+        }
+        return TransferUtils.transfer(target, MaterialVideoVO.class);
+    }
+
+    private MaterialDTO loadImageSource(Long accountId, Long materialId) {
+        MaterialDTO source = new MaterialDTO();
+        if (materialId != null) {
+            MaterialQuery query = accountQuery(accountId);
+            query.setId(materialId);
+            query.setMediaType(MaterialEnum.MediaType.IMAGE);
+            source = repository.detail(query);
+            ThrowsException.isNull(source, "素材");
+        }
+        return source;
+    }
+
+    private MaterialDTO prepareImageMaterial(MaterialDTO target, Long accountId, MaterialEnum.BizType targetBizType,
+                                             String targetUrl, boolean urlSame) {
+        target.setMediaType(MaterialEnum.MediaType.IMAGE);
+        target.setUrl(targetUrl);
+        target.setBizType(targetBizType);
+        target.setAccountId(accountId);
+        if (target.getSource() == null) {
+            target.setSource(MaterialEnum.Source.LOCAL);
+        }
+        if (!urlSame) {
+            refreshImageMetadata(target, targetUrl, accountId);
+        }
+        return target;
+    }
+
+    private void refreshImageMetadata(MaterialDTO target, String targetUrl, Long accountId) {
+        MaterialFileMeta meta = fileApi.verify(targetUrl);
+        String format = MaterialProperties.normalizeFormat(meta.getFormat());
+        MaterialProperties.validateImage(format, meta.getSizeBytes());
+        target.setFormat(format);
+        target.setSizeBytes(meta.getSizeBytes());
+
+        MaterialUploadItemReq materialUploadItemReq = new MaterialUploadItemReq();
+        materialUploadItemReq.setName(target.getName());
+        materialUploadItemReq.setUrl(targetUrl);
+        target.setName(MaterialProperties.resolveName(materialUploadItemReq, meta, this.displayNames(accountId)));
+        // 图片无需视频字段
+        target.setWidth(null);
+        target.setHeight(null);
+        target.setDurationMs(null);
+        target.setCoverUrl(null);
+    }
+
+    private void saveImageMaterial(MaterialDTO target, boolean bizTypeSame) {
+        if (bizTypeSame) {
+            if (repository.updateContent(target) == 0) {
+                throw new BusinessException(BaseErrorCode.NODATA, "素材不存在");
+            }
+        } else {
+            repository.save(target);
+            publishMaterialCreated(target);
+        }
+    }
+
     private void publishMaterialCreated(MaterialDTO material) {
         messageApi.publishCreated(new MaterialCreatedEvent(material.getId(), material.getAccountId(),
                 LocalDateTime.now(), material.getFolderId()));
@@ -886,27 +978,80 @@ public class MaterialDomainImpl implements MaterialDomain {
         }
         materialRelationRepository.insertBatch(added);
         publishRelationsCreated(accountId, added);
-        appendSpuMaterialRelations(accountId, spuId, materials);
+        appendSpuMaterialRelations(accountId, spuId, MaterialEnum.MediaType.VIDEO, materials);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void appendSpuImageRelations(Long accountId, Long spuId, List<Long> materialIds) {
+        List<Long> ids = materialIds.stream().distinct().toList();
+        if (ids.isEmpty()) {
+            return;
+        }
+        List<MaterialDTO> materials = materialsByIds(accountId, ids);
+        if (materials.size() != ids.size()) {
+            throw new BusinessException(BaseErrorCode.NODATA, "素材不存在");
+        }
+        if (materials.stream().anyMatch(material -> material.getBizType() != null
+                || material.getMediaType() != MaterialEnum.MediaType.IMAGE)) {
+            throw new BusinessException(BaseErrorCode.PARAM, "素材必须为普通图片素材");
+        }
+
+        List<SpuSimpleDTO> spuList = spuInfoApi.listByIds(accountId, List.of(spuId));
+        if (spuList.size() != 1 || !Objects.equals(accountId, spuList.get(0).getAccountId())) {
+            throw new BusinessException(BaseErrorCode.PARAM, "商品不存在或不属于当前账号");
+        }
+        SpuSimpleVO spuSnapshot = toSpuSimpleVO(spuList.get(0));
+        MaterialRelationQuery relationQuery = new MaterialRelationQuery();
+        relationQuery.setBizType(MaterialEnum.BizType.SPU_MATERIAL);
+        relationQuery.setBizId(spuId);
+        relationQuery.addSortField(MaterialRelationQuery.SortField.DEFAULT);
+        List<MaterialRelationDTO> existing = materialRelationRepository.list(relationQuery);
+        List<Long> existingIds = existing.stream().map(MaterialRelationDTO::getMaterialId).toList();
+        int sort = existing.stream().map(MaterialRelationDTO::getSort).filter(Objects::nonNull)
+                .mapToInt(Integer::intValue).max().orElse(-1) + 1;
+        Map<Long, String> materialNames = materials.stream()
+                .collect(Collectors.toMap(MaterialDTO::getId, MaterialDTO::getName));
+        List<MaterialRelationDTO> added = new ArrayList<>();
+        for (Long materialId : materialIds.stream().distinct().toList()) {
+            if (!existingIds.contains(materialId)) {
+                MaterialRelationDTO relation = new MaterialRelationDTO();
+                relation.setMaterialId(materialId);
+                relation.setBizId(spuId);
+                relation.setType(MaterialEnum.BizType.SPU_MATERIAL);
+                relation.setSort(sort++);
+                MaterialRelationExpandVO expand = new MaterialRelationExpandVO();
+                expand.setMaterialName(materialNames.get(materialId));
+                expand.setSpuSnapshot(spuSnapshot);
+                relation.setExpand(expand);
+                added.add(relation);
+            }
+        }
+        materialRelationRepository.insertBatch(added);
+        publishRelationsCreated(accountId, added);
+        appendSpuMaterialRelations(accountId, spuId, MaterialEnum.MediaType.IMAGE, materials);
     }
 
     /**
      * 为商品选用的素材库原素材追加商品引用关系
      *
-     * <p>商品短视频副本与原素材同地址, 按地址回查当前账号的普通素材; 已存在的关系跳过。
+     * <p>商品素材副本与原素材同地址, 按地址与媒体类型回查当前账号的普通素材; 已存在的关系跳过。
      * 引用关系只用于素材库展示与统计, 不发关系新增事件</p>
      *
      * @param accountId 当前账号 ID
      * @param spuId     商品主键
-     * @param videos    本次绑定的商品短视频
+     * @param mediaType 媒体类型, 决定回查普通素材的口径
+     * @param materials 本次绑定的商品素材
      */
-    private void appendSpuMaterialRelations(Long accountId, Long spuId, List<MaterialDTO> videos) {
-        List<String> urls = videos.stream().map(MaterialDTO::getUrl).filter(StrUtil::isNotBlank).distinct().toList();
+    private void appendSpuMaterialRelations(Long accountId, Long spuId, MaterialEnum.MediaType mediaType,
+                                             List<MaterialDTO> materials) {
+        List<String> urls = materials.stream().map(MaterialDTO::getUrl).filter(StrUtil::isNotBlank).distinct().toList();
         if (urls.isEmpty()) {
             return;
         }
         MaterialQuery materialQuery = accountQuery(accountId);
         materialQuery.setIsNormal(CommonEnum.YesOrNo.YES);
-        materialQuery.setMediaType(MaterialEnum.MediaType.VIDEO);
+        materialQuery.setMediaType(mediaType);
         materialQuery.setUrls(urls);
         List<MaterialDTO> sources = repository.list(materialQuery);
         if (sources.isEmpty()) {

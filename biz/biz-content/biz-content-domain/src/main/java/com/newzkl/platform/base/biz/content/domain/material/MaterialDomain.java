@@ -43,6 +43,21 @@ public interface MaterialDomain {
                                       Long materialId, String url);
 
     /**
+     * 按媒体类型复制或创建 SPU 绑定素材
+     *
+     * <p>图片走普通素材（bizType 为空），视频对应 {@link MaterialEnum.BizType#SPU_VIDEO}；
+     * 同账号、同业务类型下按地址复用素材</p>
+     *
+     * @param accountId  当前账号 ID
+     * @param mediaType  媒体类型
+     * @param materialId 源素材 ID，可空
+     * @param url        素材地址，可空；有值时优先于源素材地址
+     * @return 目标素材，未指定账号或媒体类型时返回 null
+     */
+    MaterialVideoVO copyOrCreateSpuMaterial(Long accountId, MaterialEnum.MediaType mediaType,
+                                            Long materialId, String url);
+
+    /**
      * 上传商品短视频素材并绑定多个 SPU
      *
      * <p>媒体类型固定视频、来源固定本地上传、业务类型固定商品短视频;
@@ -202,6 +217,15 @@ public interface MaterialDomain {
      * @param materialIds 已校验的商品短视频 ID，按展示顺序
      */
     void appendSpuVideoRelations(Long accountId, Long spuId, List<Long> materialIds);
+
+    /**
+     * 为商品追加多个图片素材关联
+     *
+     * @param accountId   当前账号 ID
+     * @param spuId       商品 ID
+     * @param materialIds 已校验的商品图片素材 ID，按展示顺序
+     */
+    void appendSpuImageRelations(Long accountId, Long spuId, List<Long> materialIds);
 
     /**
      * 查素材关联的业务主键列表

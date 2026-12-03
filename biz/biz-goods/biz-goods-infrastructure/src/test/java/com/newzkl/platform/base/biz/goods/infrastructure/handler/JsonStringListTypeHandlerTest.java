@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.infrastructure.handler;
 
+import com.newzkl.platform.base.common.core.mybatis.handler.JsonStringListTypeHandler;
 import org.apache.ibatis.type.JdbcType;
 import org.junit.jupiter.api.Test;
 
@@ -14,13 +15,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * 商品视频历史数据兼容与列表存储回归
+ * SPU 列表字段历史数据兼容与 JSON 存储回归
  *
  * @author KC
  */
-class SpuVideoTypeHandlerTest {
+class JsonStringListTypeHandlerTest {
 
-    private final SpuVideoTypeHandler handler = new SpuVideoTypeHandler();
+    private final JsonStringListTypeHandler handler = new JsonStringListTypeHandler();
 
     @Test
     void readsLegacySingleUrlAndEmptyValues() throws Exception {
@@ -56,5 +57,14 @@ class SpuVideoTypeHandlerTest {
                 List.of("https://cdn.example/one.mp4", "https://cdn.example/two.mp4"), JdbcType.VARCHAR);
 
         verify(ps).setString(1, "[\"https://cdn.example/one.mp4\",\"https://cdn.example/two.mp4\"]");
+    }
+
+    @Test
+    void writesNullOnEmptyList() throws Exception {
+        PreparedStatement ps = mock(PreparedStatement.class);
+
+        handler.setNonNullParameter(ps, 1, List.of(), JdbcType.VARCHAR);
+
+        verify(ps).setString(1, (String) null);
     }
 }
