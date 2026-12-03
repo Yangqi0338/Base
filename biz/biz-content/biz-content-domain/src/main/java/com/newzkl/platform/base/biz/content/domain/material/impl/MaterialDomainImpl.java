@@ -580,13 +580,22 @@ public class MaterialDomainImpl implements MaterialDomain {
                 cached.stream().map(o -> Long.parseLong(o.toString())).distinct().limit(topN).toList();
 
         List<Long> topIds;
+        // countBySpu: spuId -> 该账号下关联的素材数（从 DB 聚合，全缓存时按 bizIds 轻查）
         Map<Long, Integer> countBySpu = new HashMap<>();
 
         if (cachedIds.size() >= topN) {
-            // 缓存已足够
+            // 缓存已足够，轻量查 count（by bizIds，不限 mediaType/folderId）
             topIds = cachedIds;
+            MaterialRelationQuery countQuery = new MaterialRelationQuery();
+            countQuery.setBizType(MaterialEnum.BizType.SPU_MATERIAL);
+            countQuery.setBizIds(topIds);
+            for (MaterialRelationDTO relation : materialRelationRepository.list(countQuery)) {
+                if (relation.getBizId() != null) {
+                    countBySpu.merge(relation.getBizId(), 1, Integer::sum);
+                }
+            }
         } else {
-            // 2. 缓存不足，DB 聚合补齐
+            // 2. 缓存不足，DB 聚合补齐（按 materialIds 范围，保持 mediaType/folderId 过滤）
             Set<Long> cachedSet = new HashSet<>(cachedIds);
             MaterialQuery materialQuery = accountQuery(accountId);
             materialQuery.setIsNormal(CommonEnum.YesOrNo.YES);
@@ -606,7 +615,7 @@ public class MaterialDomainImpl implements MaterialDomain {
                     }
                 }
                 materialsBySpu.forEach((spuId, mats) -> countBySpu.put(spuId, mats.size()));
-                // 按数量倒序，排除已在缓存中的 spuId
+                // 排除已在缓存中的 spuId，按数量倒序补齐
                 List<Long> fallback = materialsBySpu.keySet().stream()
                         .filter(id -> !cachedSet.contains(id))
                         .sorted(Comparator.<Long>comparingInt(id -> materialsBySpu.get(id).size())
