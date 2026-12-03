@@ -81,13 +81,13 @@ public class AiImageServiceImpl implements AiImageService {
     private static AiImageDrawRequest sceneDrawRequest(AiImageSceneGenerateReq req) {
         return new AiImageDrawRequest(req.getModelId(), AiEnum.ModelSceneCode.SCENE,
                 req.getImageUrls(), req.getUserPrompt(), req.getLen(), req.getRatio(),
-                req.getPeople(), null, null, req.getIdempotentKey(), req.getSpuId(), null);
+                req.getPeople(), null, null, req.getIdempotentKey(), req.getSpuId(), req.getCategory());
     }
 
     private static AiImageDrawRequest whiteBackgroundDrawRequest(AiImageWhiteBackgroundGenerateReq req) {
         return new AiImageDrawRequest(req.getModelId(), AiEnum.ModelSceneCode.WHITE_BG,
                 List.of(req.getImageUrl()), null, 1, req.getRatio(),
-                null, null, new AiImageBackgroundSpec(req.getPrompt()), req.getIdempotentKey(), req.getSpuId(), null);
+                null, null, new AiImageBackgroundSpec(req.getPrompt()), req.getIdempotentKey(), req.getSpuId(), req.getCategory());
     }
 
     private static AiImageDrawRequest mainImageDrawRequest(AiImageMainImageGenerateReq req) {
@@ -99,6 +99,6 @@ public class AiImageServiceImpl implements AiImageService {
     private static AiImageDrawRequest detailPageDrawRequest(AiImageDetailPageGenerateReq req) {
         return new AiImageDrawRequest(req.getModelId(), AiEnum.ModelSceneCode.DETAIL_PAGE_SET,
                 List.of(req.getImageUrl()), req.getPrompt(), 5, null,
-                null, null, null, req.getIdempotentKey(), req.getSpuId(), null);
+                null, null, null, req.getIdempotentKey(), req.getSpuId(), req.getCategory());
     }
 }
