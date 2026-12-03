@@ -53,6 +53,12 @@ public class AiTaskDTO {
     private String scene;
 
     /**
+     * 模板类目（使用场景）
+     * @ext 前端选择模板类目传入，AI创建保存在任务，前端经 /material/upload 转素材时携带
+     */
+    private AiEnum.PromptCategory category;
+
+    /**
      * 任务状态
      */
     private AiEnum.TaskStatus status;

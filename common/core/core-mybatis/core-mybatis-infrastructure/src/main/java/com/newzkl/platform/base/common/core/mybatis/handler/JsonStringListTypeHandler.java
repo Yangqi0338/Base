@@ -72,6 +72,7 @@ public class JsonStringListTypeHandler extends BaseTypeHandler<List<String>> {
                 return List.of(value);
             }
         }
-        return List.of(value);
+        // 旧数据以逗号分隔存储，按逗号拆分兼容迁移
+        return StrUtil.split(value, ',');
     }
 }
