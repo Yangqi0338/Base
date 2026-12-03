@@ -1158,7 +1158,7 @@ public class MaterialDomainImpl implements MaterialDomain {
         List<MaterialRelationDTO> relations = new ArrayList<>();
         for (ProjectVideoReq item : videos) {
             MaterialVideoVO material = copyOrCreateVideo(accountId,
-                    MaterialEnum.BizType.PROJECT_VIDEO, item.getId(), item.getUrl());
+                    MaterialEnum.BizType.PROJECT_VIDEO, item.getId(), item.getUrl(), null);
             // 不同输入可能复用同一个素材，按素材 ID 保留首次出现的条目
             if (relations.stream().anyMatch(it -> Objects.equals(it.getMaterialId(), material.getId()))) {
                 continue;

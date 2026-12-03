@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.FieldStrategy;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessCode;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.content.MaterialEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.core.mybatis.entity.BaseDO;
@@ -171,5 +172,5 @@ public class MaterialDO extends BaseDO {
     /**
      * 使用场景
      */
-    private MaterialEnum.Scene scene;
+    private AiEnum.PromptCategory scene;
 }

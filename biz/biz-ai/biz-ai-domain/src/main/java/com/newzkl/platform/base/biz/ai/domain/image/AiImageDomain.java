@@ -1147,6 +1147,7 @@ public class AiImageDomain {
         task.setAccountId(accountId);
         task.setModelId(req.getModelId());
         task.setScene(req.getScene().name());
+        task.setCategory(req.getCategory());
         task.setStatus(AiEnum.TaskStatus.PENDING);
         task.setCost(quote.getRevenue());
         task.setModelCost(quote.getModelCost());

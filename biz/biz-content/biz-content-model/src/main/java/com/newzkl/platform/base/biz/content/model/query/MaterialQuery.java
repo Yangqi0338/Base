@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.content.model.query;
 
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.content.MaterialEnum;
 import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
 import jakarta.validation.constraints.AssertTrue;
@@ -74,7 +75,7 @@ public class MaterialQuery extends BizPageQuery {
     /**
      * 使用场景
      */
-    private MaterialEnum.Scene scene;
+    private AiEnum.PromptCategory scene;
 
     /**
      * 关联商品主键列表

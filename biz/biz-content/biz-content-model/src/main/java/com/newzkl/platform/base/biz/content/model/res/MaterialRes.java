@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.content.model.res;
 
 import com.newzkl.platform.base.biz.content.model.vo.MaterialRelationExpandVO;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.content.MaterialEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import com.newzkl.platform.base.common.ddd.model.res.BaseRes;
@@ -132,7 +133,7 @@ public class MaterialRes extends BaseRes {
     /**
      * 使用场景
      */
-    private MaterialEnum.Scene scene;
+    private AiEnum.PromptCategory scene;
 
     /**
      * 首个关联商品

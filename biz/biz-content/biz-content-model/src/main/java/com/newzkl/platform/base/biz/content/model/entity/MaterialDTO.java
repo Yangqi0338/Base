@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.content.model.entity;
 
 import com.newzkl.platform.base.common.core.utils.generator.BusinessCode;
 import com.newzkl.platform.base.common.ddd.model.dto.BaseDTO;
+import com.newzkl.platform.base.biz.ai.model.enums.AiEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.content.MaterialEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import lombok.AllArgsConstructor;
@@ -127,5 +128,5 @@ public class MaterialDTO extends BaseDTO {
     /**
      * 使用场景
      */
-    private MaterialEnum.Scene scene;
+    private AiEnum.PromptCategory scene;
 }

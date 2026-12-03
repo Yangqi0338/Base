@@ -17,5 +17,9 @@
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>ddd-model</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.newzkl.platform.Base</groupId>
+            <artifactId>biz-ai-model</artifactId>
+        </dependency>
     </dependencies>
 </project>

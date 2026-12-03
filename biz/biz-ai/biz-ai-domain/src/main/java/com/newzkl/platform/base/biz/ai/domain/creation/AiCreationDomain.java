@@ -228,6 +228,7 @@ public class AiCreationDomain {
         res.setBizType(task.getBizType());
         res.setScene(task.getScene());
         res.setSceneName(sceneNameOf(task));
+        res.setCategory(task.getCategory());
         JSONObject params = requestParamsOf(task);
         res.setSpuId(spuIdOf(params));
         res.setModelName(modelName == null ? "" : modelName);
