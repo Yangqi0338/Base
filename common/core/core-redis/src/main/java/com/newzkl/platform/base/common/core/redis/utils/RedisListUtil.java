@@ -93,9 +93,10 @@ public class RedisListUtil extends RedisInternalUtil {
     public static <T> void trim(String key, int start, int end) {
         try {
             RList<T> list = redissonClient.getList(key);
-            list.subList(start, end + 1);
+            list.trim(start, end);
         } catch (RedisException e) {
             throw new RuntimeException("Redis修剪列表失败: key=" + key, e);
         }
     }
+
 }
