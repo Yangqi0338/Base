@@ -245,6 +245,7 @@ public class AiCreationDomain {
         res.setCost(task.getCost());
         res.setMaterialUploaded(uploadedTaskNos.contains(task.getTaskNo()));
         res.setCreateTime(task.getCreateTime());
+        res.setCategory(task.getCategory());
         return res;
     }
 
