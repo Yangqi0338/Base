@@ -468,7 +468,7 @@ public class MaterialDomainImpl implements MaterialDomain {
             relationQuery.setBizIds(query.getSpuIdList());
             List<Long> relatedIds = materialRelationRepository.list(relationQuery).stream()
                     .map(MaterialRelationDTO::getMaterialId).filter(Objects::nonNull).collect(Collectors.toList());
-            relatedIds.addAll(query.getIdList());
+            CollUtil.addAll(relatedIds, query.getIdList());
             if (relatedIds.isEmpty()) {
                 return new Page<>();
             }
