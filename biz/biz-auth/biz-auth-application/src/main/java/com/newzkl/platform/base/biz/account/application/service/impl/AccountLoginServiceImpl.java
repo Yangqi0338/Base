@@ -13,12 +13,10 @@ import com.newzkl.platform.base.biz.account.application.service.AccountLoginServ
 import com.newzkl.platform.base.biz.auth.domain.adapt.api.AccountApi;
 import com.newzkl.platform.base.biz.auth.domain.adapt.api.AccountEntitlementApi;
 import com.newzkl.platform.base.biz.auth.domain.adapt.api.SupplierApi;
-import com.newzkl.platform.base.biz.auth.domain.adapt.api.WxApi;
 import com.newzkl.platform.base.biz.auth.domain.adapt.repository.AccountLoginRepository;
 import com.newzkl.platform.base.biz.auth.model.assembler.LoginAssembler;
 import com.newzkl.platform.base.biz.auth.model.oauth.dto.AccountLoginLogDTO;
 import com.newzkl.platform.base.biz.auth.model.oauth.dto.EntitlementDTO;
-import com.newzkl.platform.base.biz.auth.model.oauth.dto.WxSessionDTO;
 import com.newzkl.platform.base.biz.auth.model.oauth.query.AccountLoginLogQuery;
 import com.newzkl.platform.base.biz.auth.model.oauth.req.*;
 import com.newzkl.platform.base.biz.auth.model.oauth.res.AccountLoginLogRes;
@@ -35,6 +33,8 @@ import com.newzkl.platform.base.common.core.redis.model.req.VerificationCodeReq;
 import com.newzkl.platform.base.common.core.redis.utils.SmsMethod;
 import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.core.wechat.WxMethod;
+import com.newzkl.platform.base.common.core.wechat.WxSession;
 import com.newzkl.platform.base.common.ddd.facade.AccountRpcVO;
 import com.newzkl.platform.base.common.ddd.facade.IdentityRegisterRpcReq;
 import com.newzkl.platform.base.common.ddd.facade.SupplierOutVO;
@@ -70,7 +70,6 @@ public class AccountLoginServiceImpl implements AccountLoginService {
     private final AccountApi accountApi;
     private final SupplierApi supplierApi;
     private final AccountEntitlementApi accountEntitlementApi;
-    private final WxApi wxApi;
 
     @Override
     public LoginRes accountLogin(AccountEnum.Client client, LoginReq loginReq) {
@@ -267,7 +266,7 @@ public class AccountLoginServiceImpl implements AccountLoginService {
         if (loginReq.getType() != AuthEnum.Type.WX_MINIAPP) {
             return;
         }
-        String phone = wxApi.code2Phone(loginReq.getPhoneCode());
+        String phone = WxMethod.code2Phone(loginReq.getPhoneCode());
         ThrowsException.isBlank(phone, "微信授权手机号为空");
         loginReq.setUsername(phone);
     }
@@ -277,8 +276,8 @@ public class AccountLoginServiceImpl implements AccountLoginService {
             return;
         }
         try {
-            WxSessionDTO session = wxApi.code2Session(loginReq.getWxCode());
-            accountApi.bindWx(identity, accountId, session.getOpenId(), session.getUnionId());
+            WxSession session = WxMethod.code2Session(loginReq.getWxCode());
+            accountApi.bindWx(identity, accountId, session.openId(), session.unionId());
         } catch (Exception e) {
             log.warn("登录微信绑定回写失败, accountId={}, identity={}, err={}",
                     accountId, identity, e.getMessage());
@@ -526,14 +525,14 @@ public class AccountLoginServiceImpl implements AccountLoginService {
 
         // 小程序注册(传 wxCode): 换 openId/unionId 落身份表
         if (StrUtil.isNotBlank(req.getWxCode())) {
-            WxSessionDTO session = wxApi.code2Session(req.getWxCode());
-            String openId = session.getOpenId();
+            WxSession session = WxMethod.code2Session(req.getWxCode());
+            String openId = session.openId();
             if (StrUtil.isBlank(openId)) {
                 log.warn("登录微信绑定回写失败, identity={}", identity);
                 ThrowsException.exception(AccountErrorCode.WX_BIND);
             }
             registerRpcReq.setOpenId(openId);
-            registerRpcReq.setUnionId(session.getUnionId());
+            registerRpcReq.setUnionId(session.unionId());
         }
 
         // 短信验证: 小程序主动授权手机号已由微信侧校验(上方 wxCode 换 openId 为信任锚), 跳过短信

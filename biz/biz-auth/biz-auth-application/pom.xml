@@ -22,6 +22,10 @@
             <artifactId>biz-auth-domain</artifactId>
         </dependency>
         <dependency>
+            <groupId>com.newzkl.platform.Base</groupId>
+            <artifactId>core-wechat</artifactId>
+        </dependency>
+        <dependency>
             <groupId>cn.dev33</groupId>
             <artifactId>sa-token-spring-boot3-starter</artifactId>
         </dependency>

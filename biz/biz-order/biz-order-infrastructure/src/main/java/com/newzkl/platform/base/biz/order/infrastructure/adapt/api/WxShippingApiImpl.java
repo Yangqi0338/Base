@@ -3,7 +3,7 @@ package com.newzkl.platform.base.biz.order.infrastructure.adapt.api;
 import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.WxShippingApi;
-import com.newzkl.platform.base.biz.order.infrastructure.gateway.wechat.WxShippingGateway;
+import com.newzkl.platform.base.common.core.wechat.WxMethod;
 import com.newzkl.platform.base.biz.order.model.wx.WxPaidOrder;
 import com.newzkl.platform.base.biz.order.model.wx.WxPaidOrderQuery;
 import com.newzkl.platform.base.biz.order.model.wx.WxShippingResult;
@@ -24,7 +24,7 @@ import java.util.List;
 /**
  * 微信小程序发货信息管理端口实现
  *
- * <p>负责 port 模型 ↔ 微信报文转换与 errcode 分流; HTTP 与 token 由 {@link WxShippingGateway} 负责。</p>
+ * <p>负责 port 模型 ↔ 微信报文转换与 errcode 分流; HTTP 与 token 由 {@link WxMethod} 负责。</p>
  *
  * @author KC
  */
@@ -68,7 +68,6 @@ public class WxShippingApiImpl implements WxShippingApi {
      */
     private static final int ERR_SYSTEM_BUSY = -1;
 
-    private final WxShippingGateway gateway;
 
     @Override
     public List<WxPaidOrder> listPaidOrders(WxPaidOrderQuery query) {
@@ -85,7 +84,7 @@ public class WxShippingApiImpl implements WxShippingApi {
             if (lastIndex != null) {
                 body.set("last_index", lastIndex);
             }
-            JSONObject json = gateway.getOrderList(body);
+            JSONObject json = WxMethod.getOrderList(body);
             int errcode = json.getInt("errcode", 0);
             if (errcode != 0) {
                 log.warn("get_order_list 失败 errcode={}, errmsg={}", errcode, json.getStr("errmsg"));
@@ -102,7 +101,7 @@ public class WxShippingApiImpl implements WxShippingApi {
 
     @Override
     public WxShippingResult upload(WxShippingUploadReq req) {
-        return toResult(gateway.uploadShippingInfo(
+        return toResult(WxMethod.uploadShippingInfo(
                 uploadBody(req, OffsetDateTime.now(ZONE).truncatedTo(ChronoUnit.MILLIS))));
     }
 

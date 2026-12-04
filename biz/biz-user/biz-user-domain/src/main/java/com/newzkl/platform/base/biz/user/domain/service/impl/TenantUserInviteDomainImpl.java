@@ -1,14 +1,14 @@
 package com.newzkl.platform.base.biz.user.domain.service.impl;
 
 import cn.hutool.core.util.StrUtil;
-import com.newzkl.platform.base.biz.user.domain.adapt.api.WxacodeApi;
 import com.newzkl.platform.base.biz.user.domain.service.TenantUserInviteDomain;
 import com.newzkl.platform.base.biz.user.model.invite.dto.WxacodeDTO;
 import com.newzkl.platform.base.biz.user.model.invite.res.GroupQrcodeRes;
 import com.newzkl.platform.base.biz.user.model.invite.res.InviteQrcodeRes;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
-import lombok.RequiredArgsConstructor;
+import com.newzkl.platform.base.common.core.wechat.WxMethod;
+import com.newzkl.platform.base.common.core.wechat.WxProperties;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -20,14 +20,10 @@ import java.util.Base64;
  * 用户邀请领域服务实现
  *
  * <p>query 由前端入参组装(URL 编码); 无落库无事务, 纯出站编排。
- * path ≤128 上限校验在 infra 拼接落地页路径后进行(domain 不感知 page 配置)。</p>
  */
 @Slf4j
 @Service("tenantUserInviteDomainImpl")
-@RequiredArgsConstructor
 public class TenantUserInviteDomainImpl implements TenantUserInviteDomain {
-
-    private final WxacodeApi wxacodeApi;
 
     @Override
     public InviteQrcodeRes inviteQrcode(String inviteCode, String imUserId) {
@@ -76,16 +72,21 @@ public class TenantUserInviteDomainImpl implements TenantUserInviteDomain {
     }
 
     /**
-     * 按 query 取码图并做非空校验
+     * 拼接落地页路径, 取码图并做非空校验
      *
      * @param query 页面 query 串(键值已 URL 编码)
-     * @return 码图载体
+     * @return 码图载体(含完整 path 与图片字节)
      */
     private WxacodeDTO fetchQrcode(String query) {
-        WxacodeDTO dto = wxacodeApi.fetchQrcode(query);
-        if (dto == null || dto.getImage() == null || dto.getImage().length == 0) {
+        String page = WxProperties.page;
+        String path = StrUtil.isBlank(query) ? page : page + "?" + query;
+        byte[] image = WxMethod.getWxacode(path);
+        if (image == null || image.length == 0) {
             throw new PlatformException(BaseErrorCode.CUSTOM, "小程序码生成失败");
         }
+        WxacodeDTO dto = new WxacodeDTO();
+        dto.setImage(image);
+        dto.setPath(path);
         return dto;
     }
 }

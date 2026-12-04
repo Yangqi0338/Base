@@ -3,7 +3,6 @@ package com.newzkl.platform.base.biz.account.application.service.impl;
 import com.newzkl.platform.base.biz.auth.domain.adapt.api.AccountApi;
 import com.newzkl.platform.base.biz.auth.domain.adapt.api.AccountEntitlementApi;
 import com.newzkl.platform.base.biz.auth.domain.adapt.api.SupplierApi;
-import com.newzkl.platform.base.biz.auth.domain.adapt.api.WxApi;
 import com.newzkl.platform.base.biz.auth.domain.adapt.repository.AccountLoginRepository;
 import com.newzkl.platform.base.biz.auth.model.assembler.LoginAssembler;
 import com.newzkl.platform.base.biz.auth.model.oauth.dto.EntitlementDTO;
@@ -51,9 +50,6 @@ class AccountLoginServicePackageFillTest {
 
     @Mock
     private AccountEntitlementApi accountEntitlementApi;
-
-    @Mock
-    private WxApi wxApi;
 
     @InjectMocks
     private AccountLoginServiceImpl accountLoginService;
