@@ -31,6 +31,18 @@ public class OrderCreateRes implements Serializable {
      */
     private Long activityId;
     /**
+     * 订单业务区分类型
+     *
+     * @ext 下单入参原样回显, 未传时为 null; 预下单缓存随单保存
+     */
+    private String bizType;
+    /**
+     * 订单业务参数
+     *
+     * @ext 下单入参原样回显, 未传时为 null; 预下单缓存随单保存
+     */
+    private String bizParam;
+    /**
      * 交易单状态
      */
     private OrderEnum.State orderState;

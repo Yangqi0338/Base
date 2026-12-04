@@ -77,6 +77,11 @@ import static com.baomidou.mybatisplus.extension.ddl.DdlScriptErrorHandler.Print
 @RequiredArgsConstructor
 public class OrderDomainImpl implements OrderDomain {
 
+    /** 订单业务类型最大长度 */
+    private static final int BIZ_TYPE_MAX_LENGTH = 32;
+    /** 订单业务参数最大长度 */
+    private static final int BIZ_PARAM_MAX_LENGTH = 1024;
+
     private final OrderRepository orderRepository;
     private final RefundRepository refundRepository;
     private final ChannelApi channelApi;
@@ -87,8 +92,8 @@ public class OrderDomainImpl implements OrderDomain {
     private final FreightDomain freightDomain;
     private final SettleDomain settleDomain;
     private final PurseApi purseApi;
-    /** 订单业务扩展点 (活动插件实现, 插件缺席 null) */
-    private final OrderBizExt orderBizExt;
+    /** 订单业务扩展点实现集 (多插件按序执行, 缺席空集) */
+    private final List<OrderBizExt> orderBizExtList;
     @Autowired
     private OrderTagDomain orderTagDomain;
 
@@ -474,9 +479,9 @@ public class OrderDomainImpl implements OrderDomain {
         }
         Set<OrderEnum.State> allowModifyStates = OrderEnum.State.getMemberCancelOrderStates();
         ThrowsException.isFalse(allowModifyStates.contains(orderRes.getOrderState()), BaseErrorCode.CUSTOM, "仅能取消未支付的订单！");
-        // 订单业务扩展点取消前置校验 (活动插件实现, 插件缺席 null 跳过零影响; 校验抛业务异常拦截)
-        if (orderBizExt != null) {
-            orderBizExt.preCancelCheck(orderRes);
+        // 订单业务扩展点取消前置校验 (多插件按序执行, 缺席零影响; 校验抛业务异常拦截)
+        if (CollUtil.isNotEmpty(orderBizExtList)) {
+            orderBizExtList.forEach(ext -> ext.preCancelCheck(orderRes));
         }
         OrderExt updateOrderExt = Optional.ofNullable(cancelReason)
                 .filter(StrUtil::isNotEmpty)
@@ -506,9 +511,9 @@ public class OrderDomainImpl implements OrderDomain {
         }
         Set<OrderEnum.State> allowModifyStates = OrderEnum.State.getChannelCancelOrderStates();
         ThrowsException.isFalse(allowModifyStates.contains(orderRes.getOrderState()), BaseErrorCode.CUSTOM, "仅能取消未支付的订单！");
-        // 订单业务扩展点取消前置校验 (活动插件实现, 与会员侧同口径)
-        if (orderBizExt != null) {
-            orderBizExt.preCancelCheck(orderRes);
+        // 订单业务扩展点取消前置校验 (多插件按序执行, 与会员侧同口径)
+        if (CollUtil.isNotEmpty(orderBizExtList)) {
+            orderBizExtList.forEach(ext -> ext.preCancelCheck(orderRes));
         }
         OrderExt updateOrderExt = Optional.ofNullable(cancelReason)
                 .filter(StrUtil::isNotEmpty)
@@ -1180,6 +1185,7 @@ public class OrderDomainImpl implements OrderDomain {
 
     @Override
     public OrderCreateRes createOrder(OrderGoodsCheckV2Res data, OrderCreateCommand orderCreateCommand) {
+        validateBizSource(orderCreateCommand);
         List<StoreGoodsDetailRpcVO> goodsInfo = data.getGoodsInfo();
         List<FreightCalcCommand> freightCommands = data.getFreightCommands();
 
@@ -1218,6 +1224,9 @@ public class OrderDomainImpl implements OrderDomain {
         // 活动标记落泛化扩展列: ext_column2 存活动ID (订单表活动标记唯一真源), 类型 ext_column1 落库前按其推导;
         // 活动数据本体 (编号/快照/实扣) 归活动订单关联表
         order.setExtColumn2(orderCreateCommand.getActivityId());
+        // 业务来源随订单聚合同事务透传, 含义由消费方解释
+        order.setBizType(orderCreateCommand.getBizType());
+        order.setBizParam(orderCreateCommand.getBizParam());
         fillOrderContext(order, data);
         order.setCreateTime(now);
         //组装交易单聚合
@@ -1229,6 +1238,24 @@ public class OrderDomainImpl implements OrderDomain {
         // 下单即发布: 订单状态 NEW(非已支付), 携带交易额
         localMessageApi.publishOrderCreated(orderId, order.getAmount().getTotalAmount(), now);
         return orderCreateRes;
+    }
+
+    /**
+     * 校验订单业务来源的配对与长度
+     *
+     * <p>bizParam 非空时 bizType 必填; 两者长度受限; 内容不解析、值域不定义, 由消费方插件解释</p>
+     *
+     * @param orderCreateCommand 建单命令
+     */
+    private void validateBizSource(OrderCreateCommand orderCreateCommand) {
+        String bizType = orderCreateCommand.getBizType();
+        String bizParam = orderCreateCommand.getBizParam();
+        ThrowsException.isTrue(StrUtil.isNotBlank(bizParam) && StrUtil.isBlank(bizType),
+                BaseErrorCode.PARAM, "订单业务类型不能为空");
+        ThrowsException.isTrue(bizType != null && bizType.length() > BIZ_TYPE_MAX_LENGTH,
+                BaseErrorCode.PARAM, "订单业务类型超长");
+        ThrowsException.isTrue(bizParam != null && bizParam.length() > BIZ_PARAM_MAX_LENGTH,
+                BaseErrorCode.PARAM, "订单业务参数超长");
     }
 
     /**

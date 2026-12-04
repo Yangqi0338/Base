@@ -139,8 +139,7 @@ public class AccountFacadeProvider implements AccountFacade {
             ChannelReq channelReq = new ChannelReq();
             // 渠道商购买门店回填: channelEdit 以 id 定位, 缺 id 会更新 0 行且静默返回 false
             channelReq.setId(accountId);
-            // TODO(temp-compile): ChannelReq#state 已是 AccountEnum.State，OPEN 赋值类型不匹配，暂不写渠道状态，待定方案 B1/B2 后修复
-            // channelReq.setState(ChannelEnum.State.OPEN);
+            channelReq.setState(ChannelEnum.State.OPEN);
             channelReq.setStorePermission(storePermission);
             channelReq.setContactsName(contactName);
             channelReq.setStoreName(storeName);

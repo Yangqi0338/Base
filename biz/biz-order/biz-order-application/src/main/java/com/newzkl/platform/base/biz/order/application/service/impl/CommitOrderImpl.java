@@ -63,7 +63,7 @@ public class CommitOrderImpl implements CommitOrder {
     private final ShipAddressDomain shipAddressDomain;
     private final LocalMessageApi localMessageApi;
     /** 订单业务扩展点 */
-    private final OrderBizExt orderCreateExt;
+    private final List<OrderBizExt> orderCreateExtList;
 
     @Override
     public OrderCreateRes commitOrder(OrderCreateCommand orderCreateCommand,
@@ -116,6 +116,9 @@ public class CommitOrderImpl implements CommitOrder {
             orderCreateCommand.setChannelId(orderRes.getChannelId());
             // CCI 活动单重新下单沿用原单活动, 否则重建命令丢 activityId, 提交后按普通单落库, 分佣不发放
             orderCreateCommand.setActivityId(orderRes.getExtColumn2());
+            // 业务来源沿用原单
+            orderCreateCommand.setBizType(orderRes.getBizType());
+            orderCreateCommand.setBizParam(orderRes.getBizParam());
             List<OrderItemCommand> orderGoodsList = new ArrayList<>();
             skuOrderList.forEach(skuOrder -> {
                 Long storeGoodsId = goodsApi.selectBySkuId(orderRes.getChannelId(), orderRes.getStoreId(), skuOrder.getSkuId());
@@ -180,9 +183,9 @@ public class CommitOrderImpl implements CommitOrder {
 
         // 生成订单
         OrderGoodsCheckV2Res checkData = checkResult.getData();
-        // 订单业务扩展点创建前置校验 (活动插件实现, 插件缺席 null 跳过零影响; 校验抛业务异常整单拦截)
-        if (orderCreateExt != null) {
-            orderCreateExt.preCreateCheck(orderCreateCommand);
+        // 订单业务扩展点创建前置校验 (多插件实现按序执行, 缺席零影响; 校验抛业务异常整单拦截)
+        if (CollUtil.isNotEmpty(orderCreateExtList)) {
+            orderCreateExtList.forEach(ext -> ext.preCreateCheck(orderCreateCommand));
         }
         StoreGoodsDetailRpcVO storeGoodsDetailRpcVO = checkData.getGoodsInfo().get(0);
         memberOrderCreateCommand.setStoreId(storeGoodsDetailRpcVO.getStoreId());
@@ -192,6 +195,9 @@ public class CommitOrderImpl implements CommitOrder {
         OrderCreateRes order = orderDomain.createOrder(checkData, orderCreateCommand);
         //活动ID原样回显到顶层, 随预下单缓存保存供查询接口返回
         order.setActivityId(orderCreateCommand.getActivityId());
+        //业务来源原样回显, 随预下单缓存保存
+        order.setBizType(orderCreateCommand.getBizType());
+        order.setBizParam(orderCreateCommand.getBizParam());
         orderDomain.savePrePayOrder(order, memberOrderCreateCommand);
         return order;
     }

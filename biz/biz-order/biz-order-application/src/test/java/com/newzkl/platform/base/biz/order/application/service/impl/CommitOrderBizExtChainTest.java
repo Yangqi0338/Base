@@ -16,10 +16,14 @@ import com.newzkl.platform.base.biz.order.model.req.OrderItemCommand;
 import com.newzkl.platform.base.biz.order.model.res.OrderCreateRes;
 import com.newzkl.platform.base.biz.order.model.support.api.order.OrderGoodsCheckV2Res;
 import com.newzkl.platform.base.biz.order.model.vo.OrderRes;
+import com.newzkl.platform.base.biz.order.model.vo.SkuOrderVO;
+import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.ddd.facade.HuiFuPurseInfo;
 import com.newzkl.platform.base.common.ddd.facade.StoreGoodsDetailRpcVO;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
+import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
+import com.newzkl.platform.base.common.ddd.model.vo.AccountInfo;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -35,9 +39,13 @@ import org.mockito.quality.Strictness;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -90,15 +98,15 @@ class CommitOrderBizExtChainTest {
     @BeforeEach
     void setUp() {
         commitOrder = new CommitOrderImpl(orderDomain, orderService, goodsApi, queryService, accountPurseApi,
-                orderRepository, shipAddressDomain, localMessageApi, orderCreateExt);
+                orderRepository, shipAddressDomain, localMessageApi, List.of(orderCreateExt));
     }
 
     @Test
-    @DisplayName("① 扩展点缺席(null): activityId 非空也原样放行, 正常生成并缓存预下单")
+    @DisplayName("① 扩展点缺席(空集): activityId 非空也原样放行, 正常生成并缓存预下单")
     void shouldPassThroughWhenNoExt() {
         givenGoodsCheckPassed();
         commitOrder = new CommitOrderImpl(orderDomain, orderService, goodsApi, queryService, accountPurseApi,
-                orderRepository, shipAddressDomain, localMessageApi, null);
+                orderRepository, shipAddressDomain, localMessageApi, List.of());
         OrderCreateRes orderCreateRes = new OrderCreateRes();
         orderCreateRes.setOrderAgg(new OrderRes());
         when(orderDomain.createOrder(any(), any())).thenReturn(orderCreateRes);
@@ -144,6 +152,89 @@ class CommitOrderBizExtChainTest {
         verify(orderCreateExt, never()).preCreateCheck(any());
     }
 
+    @Test
+    @DisplayName("⑤ 多实现并存: 建单挂点按注入顺序全部执行")
+    void shouldInvokeAllExtsInOrder() {
+        givenGoodsCheckPassed();
+        OrderCreateRes orderCreateRes = new OrderCreateRes();
+        orderCreateRes.setOrderAgg(new OrderRes());
+        when(orderDomain.createOrder(any(), any())).thenReturn(orderCreateRes);
+        OrderBizExt secondExt = mock(OrderBizExt.class);
+        commitOrder = new CommitOrderImpl(orderDomain, orderService, goodsApi, queryService, accountPurseApi,
+                orderRepository, shipAddressDomain, localMessageApi, List.of(orderCreateExt, secondExt));
+        try (MockedStatic<SecurityUtils> security = mockSecurity()) {
+            commitOrder.doMemberPrePayOrder(command(ACTIVITY_ID), memberCommand());
+        }
+
+        InOrder inOrder = inOrder(orderCreateExt, secondExt);
+        inOrder.verify(orderCreateExt).preCreateCheck(any(OrderCreateCommand.class));
+        inOrder.verify(secondExt).preCreateCheck(any(OrderCreateCommand.class));
+    }
+
+    @Test
+    @DisplayName("⑥ 多实现任一拦截: 订单不生成")
+    void shouldBlockCreateWhenAnyExtThrows() {
+        givenGoodsCheckPassed();
+        OrderBizExt secondExt = mock(OrderBizExt.class);
+        doThrow(new BusinessException(1, "拦截"))
+                .when(secondExt).preCreateCheck(any(OrderCreateCommand.class));
+        commitOrder = new CommitOrderImpl(orderDomain, orderService, goodsApi, queryService, accountPurseApi,
+                orderRepository, shipAddressDomain, localMessageApi, List.of(orderCreateExt, secondExt));
+        try (MockedStatic<SecurityUtils> security = mockSecurity()) {
+            assertThrows(BusinessException.class,
+                    () -> commitOrder.doMemberPrePayOrder(command(ACTIVITY_ID), memberCommand()));
+        }
+
+        verify(orderDomain, never()).createOrder(any(), any());
+        verify(orderDomain, never()).savePrePayOrder(any(), any());
+    }
+
+    @Test
+    @DisplayName("⑦ 预下单回显: 业务来源原样返回")
+    void shouldEchoBizSourceOnPrePay() {
+        givenGoodsCheckPassed();
+        OrderCreateRes orderCreateRes = new OrderCreateRes();
+        orderCreateRes.setOrderAgg(new OrderRes());
+        when(orderDomain.createOrder(any(), any())).thenReturn(orderCreateRes);
+        OrderCreateCommand command = command(ACTIVITY_ID);
+        command.setBizType("appmarket:activity");
+        command.setBizParam("{\"appId\":123}");
+        try (MockedStatic<SecurityUtils> security = mockSecurity()) {
+            OrderCreateRes res = commitOrder.doMemberPrePayOrder(command, memberCommand());
+            assertEquals("appmarket:activity", res.getBizType(), "预下单结果应回显业务类型");
+            assertEquals("{\"appId\":123}", res.getBizParam(), "预下单结果应回显业务参数");
+        }
+    }
+
+    @Test
+    @DisplayName("⑧ 重新下单: 沿用原单业务来源")
+    void shouldCarryBizSourceOnReorder() {
+        givenGoodsCheckPassed();
+        OrderRes original = new OrderRes();
+        original.setOrderType(OrderEnum.OrderType.MEMBER);
+        original.setChannelId(10L);
+        original.setBizType("appmarket:activity");
+        original.setBizParam("{\"appId\":123}");
+        SkuOrderVO skuOrder = new SkuOrderVO();
+        skuOrder.setSkuId(2L);
+        skuOrder.setCount(1);
+        original.setSkuOrderList(List.of(skuOrder));
+        when(queryService.orderAggVO(anyString())).thenReturn(original);
+        when(goodsApi.selectBySkuId(any(), any(), any())).thenReturn(STORE_GOODS_ID);
+        OrderCreateRes orderCreateRes = new OrderCreateRes();
+        orderCreateRes.setOrderAgg(new OrderRes());
+        when(orderDomain.createOrder(any(), any())).thenReturn(orderCreateRes);
+
+        try (MockedStatic<SecurityUtils> security = mockSecurity()) {
+            commitOrder.createOrderAgain(List.of("O202612010000000001"));
+        }
+
+        ArgumentCaptor<OrderCreateCommand> captor = ArgumentCaptor.forClass(OrderCreateCommand.class);
+        verify(orderDomain).createOrder(any(), captor.capture());
+        assertEquals("appmarket:activity", captor.getValue().getBizType(), "重新下单应沿用业务类型");
+        assertEquals("{\"appId\":123}", captor.getValue().getBizParam(), "重新下单应沿用业务参数");
+    }
+
     /**
      * mock 商品校验通过(汇付账户/收货/商品校验链路)
      */
@@ -166,6 +257,8 @@ class CommitOrderBizExtChainTest {
     private MockedStatic<SecurityUtils> mockSecurity() {
         MockedStatic<SecurityUtils> security = mockStatic(SecurityUtils.class);
         security.when(SecurityUtils::getAccountId).thenReturn(ACCOUNT_ID);
+        security.when(SecurityUtils::getUsername).thenReturn("tester");
+        security.when(SecurityUtils::getInfo).thenReturn(new AccountInfo());
         return security;
     }
 

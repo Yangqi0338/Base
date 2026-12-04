@@ -15,6 +15,7 @@ import com.newzkl.platform.base.common.ddd.model.vo.ShipVO;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.dromara.autotable.annotation.ColumnDefault;
+import org.dromara.autotable.annotation.ColumnType;
 import org.dromara.autotable.annotation.Index;
 import org.dromara.autotable.annotation.OldColumnName;
 import org.dromara.autotable.annotation.TableIndex;
@@ -62,6 +63,20 @@ public class OrderDO extends BaseDO {
      * @ext 普通单不存值, 活动单存活动ID (泛化扩展列, 订单表活动标记唯一真源); 活动数据本体见活动订单关联表
      */
     private Long extColumn2;
+
+    /**
+     * 订单业务区分类型
+     * @ext 可空; 来源含义由消费方解释, 命名约定 域:场景
+     */
+    @ColumnType(length = 32)
+    private String bizType;
+
+    /**
+     * 订单业务参数
+     * @ext 可空; 约定 JSON 文本, Base 不解析
+     */
+    @ColumnType(length = 1024)
+    private String bizParam;
 
     /**
      * 外部订单号

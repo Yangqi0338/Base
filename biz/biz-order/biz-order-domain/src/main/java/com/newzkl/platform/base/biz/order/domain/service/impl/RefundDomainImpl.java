@@ -83,8 +83,8 @@ public class RefundDomainImpl implements RefundDomain {
     private final GoodsApi goodsApi;
     private final SupplierApi supplierApi;
     private final LocalMessageApi localMessageApi;
-    /** 订单业务扩展点 (活动插件实现, 插件缺席 null) */
-    private final OrderBizExt orderBizExt;
+    /** 订单业务扩展点实现集 (多插件按序执行, 缺席空集) */
+    private final List<OrderBizExt> orderBizExtList;
 
     @Autowired
     private final DictApi dictApi;
@@ -108,9 +108,9 @@ public class RefundDomainImpl implements RefundDomain {
         //订单检查
         ThrowsException.isTrue(OrderEnum.State.SUCCESS == orderRes.getOrderState()
             || OrderEnum.State.CLOSE == orderRes.getOrderState(), RefundErrorCode.ORDER_STATE_CANNOT);
-        //订单业务扩展点售后前置校验 (活动插件实现, 插件缺席 null 跳过零影响; 校验抛业务异常拦截)
-        if (orderBizExt != null) {
-            orderBizExt.preRefundCheck(orderRes, refundCommand);
+        //订单业务扩展点售后前置校验 (多插件按序执行, 缺席零影响; 校验抛业务异常拦截)
+        if (CollUtil.isNotEmpty(orderBizExtList)) {
+            orderBizExtList.forEach(ext -> ext.preRefundCheck(orderRes, refundCommand));
         }
         //会订货平台订单进入派发中及之后的状态不允许申请售后
         OrderSpuInfo mainSpuInfo = orderRes.getMainSpuInfo();

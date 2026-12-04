@@ -21,6 +21,8 @@ public interface MQ {
         String MARKET_SELL_NUM_MESSAGE = "market-sell-num-message";
         /** 市场域: 支付成功 CCI 分佣发放消费组 */
         String CCI_COMMISSION_MESSAGE = "cci-commission-message";
+        /** 应用市场: 支付成功应用订单落库与权益发放消费组 */
+        String APPMARKET_RIGHTS_MESSAGE = "appmarket-rights-message";
         /** 市场域: 订单收货/交易完成节点 CCI 分佣发放消费组 */
         String CCI_COMMISSION_STATE_MESSAGE = "cci-commission-state-message";
         /** 市场域: 订单结算完成节点 CCI 分佣发放消费组 */

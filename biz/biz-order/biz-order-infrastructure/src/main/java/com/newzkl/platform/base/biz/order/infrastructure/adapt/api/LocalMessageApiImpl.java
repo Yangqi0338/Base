@@ -118,6 +118,8 @@ public class LocalMessageApiImpl implements LocalMessageApi {
         event.setChannelPayAmount(orderAmount.getChannelPayAmount());
         event.setPayAmount(orderAmount.getPayAmount());
         event.setPayTime(orderRes.getPayTime());
+        event.setBizType(orderRes.getBizType());
+        event.setBizParam(orderRes.getBizParam());
         event.setOccurredAt(occurredAt != null ? occurredAt : LocalDateTime.now());
         event.setOrderItemList(orderRes.getSkuOrderList().stream().map(LocalMessageApiImpl::toSoldItem).toList());
         fillMarketIds(event.getOrderItemList());

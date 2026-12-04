@@ -114,6 +114,8 @@ public class QueryServiceImpl implements QueryService {
         if (CollUtil.isEmpty(aggVOList)) {
             return resultPage;
         }
+        // 列表不返回业务参数体, 仅详情接口透出
+        aggVOList.forEach(aggVO -> aggVO.setBizParam(null));
 
         List<String> orderNoList = aggVOList.stream().map(OrderRes::getOrderNo).collect(Collectors.toList());
         Map<String, Map<Long, List<DeliverVO>>> deliverMap = this.orderDeliverInfo(orderNoList);

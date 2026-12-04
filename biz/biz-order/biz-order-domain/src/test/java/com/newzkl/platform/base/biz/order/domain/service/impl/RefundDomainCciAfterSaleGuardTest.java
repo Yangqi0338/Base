@@ -23,6 +23,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -72,7 +74,7 @@ class RefundDomainCciAfterSaleGuardTest {
      */
     private RefundDomainImpl domain() {
         return new RefundDomainImpl(refundRepository, orderRepository, accountApi, goodsApi, supplierApi,
-                localMessageApi, orderBizExt, dictApi, refundOperationRecordRepository);
+                localMessageApi, List.of(orderBizExt), dictApi, refundOperationRecordRepository);
     }
 
     @Test

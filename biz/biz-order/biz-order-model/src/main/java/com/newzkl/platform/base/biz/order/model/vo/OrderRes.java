@@ -42,6 +42,18 @@ public class OrderRes extends OrderVO {
     private Long extColumn2;
 
     /**
+     * 订单业务区分类型
+     * @ext 可空; 来源含义由消费方解释, 命名约定 域:场景
+     */
+    private String bizType;
+
+    /**
+     * 订单业务参数
+     * @ext 可空; 约定 JSON 文本, 详情透出, 列表不返回
+     */
+    private String bizParam;
+
+    /**
      * 余额支付金额
      * @ext 组合支付时回填, 默认 0 (支付口径数据, 留订单表)
      */

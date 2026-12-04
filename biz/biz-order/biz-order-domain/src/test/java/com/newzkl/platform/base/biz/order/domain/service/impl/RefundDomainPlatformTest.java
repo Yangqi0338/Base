@@ -69,7 +69,7 @@ class RefundDomainPlatformTest {
 
     private RefundDomainImpl domain() {
         return new RefundDomainImpl(refundRepository, orderRepository, accountApi, goodsApi, supplierApi,
-                localMessageApi, orderBizExt, dictApi, refundOperationRecordRepository);
+                localMessageApi, List.of(orderBizExt), dictApi, refundOperationRecordRepository);
     }
 
     @Test

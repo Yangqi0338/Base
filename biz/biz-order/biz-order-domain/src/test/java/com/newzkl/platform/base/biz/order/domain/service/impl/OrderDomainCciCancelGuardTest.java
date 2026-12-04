@@ -12,10 +12,10 @@ import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -62,8 +62,13 @@ class OrderDomainCciCancelGuardTest {
     @Mock
     private OrderBizExt orderBizExt;
 
-    @InjectMocks
     private OrderDomainImpl orderDomain;
+
+    @BeforeEach
+    void setUp() {
+        orderDomain = new OrderDomainImpl(orderRepository, null, null, null, localMessageApi, null, null, null, null,
+                purseApi, List.of(orderBizExt));
+    }
 
     @Test
     @DisplayName("① 会员取消: 扩展点拦截(活动插件判定禁取消)且不改订单状态")
