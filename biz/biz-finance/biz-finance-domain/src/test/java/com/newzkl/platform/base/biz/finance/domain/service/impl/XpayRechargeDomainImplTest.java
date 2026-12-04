@@ -89,7 +89,7 @@ class XpayRechargeDomainImplTest {
         when(xpayApi.session("js-code")).thenReturn(session("o-1"));
 
         VirtualRechargeOrderReq req = new VirtualRechargeOrderReq();
-        req.setGoodsId("G_1000");
+        req.setPrice(1000L);
         req.setJsCode("js-code");
         req.setBizNo("BIZ-1");
 
@@ -111,7 +111,7 @@ class XpayRechargeDomainImplTest {
     void createOrderRejectsWhenDisabled() {
         XpayProperties.enabled = false;
         VirtualRechargeOrderReq req = new VirtualRechargeOrderReq();
-        req.setGoodsId("G_1000");
+        req.setPrice(1000L);
         req.setJsCode("js-code");
         req.setBizNo("BIZ-1");
 
@@ -121,10 +121,10 @@ class XpayRechargeDomainImplTest {
     }
 
     @Test
-    @DisplayName("下单: 档位不存在时拒绝")
+    @DisplayName("下单: 价格无对应档位时拒绝")
     void createOrderRejectsUnknownGoods() {
         VirtualRechargeOrderReq req = new VirtualRechargeOrderReq();
-        req.setGoodsId("G_UNKNOWN");
+        req.setPrice(9999L);
         req.setJsCode("js-code");
         req.setBizNo("BIZ-1");
 
@@ -134,7 +134,7 @@ class XpayRechargeDomainImplTest {
     }
 
     @Test
-    @DisplayName("核验: 反查已支付且金额一致, 返回入账信息; 重复通知静默")
+    @DisplayName("核验: 反查已支付且金额一致, 返回核验信息; 重复通知静默")
     void verifyDeliverPassesPaidOrderThenSilencesDup() {
         String outTradeNo = createPendingOrder();
         when(xpayApi.queryOrder(anyString(), anyInt(), anyString())).thenReturn(wxOrder(2, 1000L));
@@ -146,9 +146,9 @@ class XpayRechargeDomainImplTest {
         assertEquals("BIZ-1", res.getBizNo());
         assertEquals(1000L, res.getAmountFen());
         assertEquals(outTradeNo, res.getOutTradeNo());
-        domain.markCredited(res.getOutTradeNo());
+        domain.markNotified(res.getOutTradeNo());
 
-        // 已标记入账: 同单重复通知静默跳过
+        // 已标记处理: 同单重复通知静默跳过
         assertNull(domain.verifyDeliver(deliverNotify(outTradeNo, 2, 1000L)));
     }
 
@@ -198,7 +198,7 @@ class XpayRechargeDomainImplTest {
     private String createPendingOrder() {
         when(xpayApi.session(anyString())).thenReturn(session("o-1"));
         VirtualRechargeOrderReq req = new VirtualRechargeOrderReq();
-        req.setGoodsId("G_1000");
+        req.setPrice(1000L);
         req.setJsCode("js-code");
         req.setBizNo("BIZ-1");
         return domain.createOrder(req, 100L).getOutTradeNo();

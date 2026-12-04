@@ -9,7 +9,6 @@ import com.newzkl.platform.base.biz.finance.domain.adapt.api.XpayApi;
 import com.newzkl.platform.base.biz.finance.domain.service.XpayRechargeDomain;
 import com.newzkl.platform.base.biz.finance.domain.xpay.XpaySigner;
 import com.newzkl.platform.base.biz.finance.model.purse.req.VirtualRechargeOrderReq;
-import com.newzkl.platform.base.biz.finance.model.purse.res.VirtualGoodsRes;
 import com.newzkl.platform.base.biz.finance.model.purse.res.VirtualPayParamsRes;
 import com.newzkl.platform.base.biz.finance.model.xpay.XpayDeliverNotifyDTO;
 import com.newzkl.platform.base.biz.finance.model.xpay.XpayDeliverVerifyRes;
@@ -17,15 +16,12 @@ import com.newzkl.platform.base.biz.finance.model.xpay.XpayOrderDTO;
 import com.newzkl.platform.base.biz.finance.model.xpay.XpaySessionDTO;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
-import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.model.properties.FinanceProperties.XpayProperties;
 import com.newzkl.platform.base.common.ddd.model.properties.FinanceProperties.XpayProperties.GoodsItem;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
@@ -77,24 +73,8 @@ public class XpayRechargeDomainImpl implements XpayRechargeDomain {
      * {@inheritDoc}
      */
     @Override
-    public List<VirtualGoodsRes> goods() {
-        List<VirtualGoodsRes> res = new ArrayList<>();
-        for (GoodsItem item : XpayProperties.goods) {
-            VirtualGoodsRes goods = new VirtualGoodsRes();
-            goods.setGoodsId(item.getGoodsId());
-            goods.setName(item.getName());
-            goods.setAmount(Money.of(item.getAmountFen()));
-            res.add(goods);
-        }
-        return res;
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
     public VirtualPayParamsRes createOrder(VirtualRechargeOrderReq req, Long accountId) {
-        // 开关与档位前置拦截, 充值金额只信配置档位
+        // 开关与档位前置拦截, 实付金额只信配置档位, 前端传价格仅作匹配键
         ThrowsException.isTrue(!XpayProperties.enabled, BaseErrorCode.PARAM, "虚拟支付未开通");
         int env = Opt.ofNullable(XpayProperties.env).orElse(0);
         String appKey = env == 1 ? XpayProperties.sandboxAppKey : XpayProperties.appKey;
@@ -102,7 +82,9 @@ public class XpayRechargeDomainImpl implements XpayRechargeDomain {
                 BaseErrorCode.PARAM, "虚拟支付配置未填写");
         ThrowsException.isTrue(StrUtil.isBlank(req.getBizNo()), BaseErrorCode.PARAM, "幂等键不能为空");
         ThrowsException.isTrue(accountId == null, BaseErrorCode.PARAM, "当前账号不存在");
-        GoodsItem item = XpayProperties.goods(req.getGoodsId());
+        ThrowsException.isTrue(req.getPrice() == null || req.getPrice() <= 0,
+                BaseErrorCode.PARAM, "充值价格不合法");
+        GoodsItem item = XpayProperties.goods(req.getPrice());
         ThrowsException.isTrue(item == null, BaseErrorCode.PARAM, "充值档位不存在");
         ThrowsException.isTrue(item.getAmountFen() == null || item.getAmountFen() <= 0,
                 BaseErrorCode.PARAM, "充值档位金额未配置");
@@ -156,18 +138,18 @@ public class XpayRechargeDomainImpl implements XpayRechargeDomain {
         if (dto == null || !EVENT_GOODS_DELIVER.equals(dto.getEvent())) {
             return null;
         }
-        // 空单号或进程重启丢单/通知迟到超 TTL: 依赖后续 bizNo 流水幂等, 此处拒绝让微信重试留痕
+        // 空单号或进程重启丢单/通知迟到超 TTL: 拒绝让微信重试留痕
         if (StrUtil.isBlank(dto.getOutTradeNo())) {
             log.error("虚拟支付发货通知缺少业务订单号, env={}", dto.getEnv());
             ThrowsException.exception(BaseErrorCode.PARAM, "充值单不存在或已失效");
         }
         RechargeOrder order = orders.get(dto.getOutTradeNo());
         if (order == null) {
-            // 进程重启丢单或通知迟到超 TTL: 依赖后续 bizNo 流水幂等, 此处拒绝让微信重试留痕
+            // 进程重启丢单或通知迟到超 TTL: 拒绝让微信重试留痕
             log.error("虚拟支付发货通知无对应充值单 outTradeNo={}, env={}", dto.getOutTradeNo(), dto.getEnv());
             ThrowsException.exception(BaseErrorCode.PARAM, "充值单不存在或已失效");
         }
-        if (order.credited) {
+        if (order.notified) {
             // 同单重复通知, 直接应答成功
             return null;
         }
@@ -198,9 +180,9 @@ public class XpayRechargeDomainImpl implements XpayRechargeDomain {
      * {@inheritDoc}
      */
     @Override
-    public void markCredited(String outTradeNo) {
+    public void markNotified(String outTradeNo) {
         orders.computeIfPresent(outTradeNo, (key, order) -> {
-            order.credited = true;
+            order.notified = true;
             return order;
         });
     }
@@ -262,8 +244,8 @@ public class XpayRechargeDomainImpl implements XpayRechargeDomain {
          */
         long createTime;
         /**
-         * 是否已入账
+         * 是否已处理通知
          */
-        boolean credited;
+        boolean notified;
     }
 }

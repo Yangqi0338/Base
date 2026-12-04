@@ -5,7 +5,6 @@ import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.finance.application.purse.service.XpayRechargeService;
 import com.newzkl.platform.base.biz.finance.model.purse.req.VirtualRechargeOrderReq;
-import com.newzkl.platform.base.biz.finance.model.purse.res.VirtualGoodsRes;
 import com.newzkl.platform.base.biz.finance.model.purse.res.VirtualPayParamsRes;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
@@ -26,12 +25,11 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
-import java.util.List;
 
 /**
  * 微信虚拟支付充值控制器
  *
- * <p>小程序商户余额充值: 档位查询、下单 (wx.requestVirtualPayment 直传参数)、道具发货回调;
+ * <p>小程序虚拟支付上架审核流程: 下单 (wx.requestVirtualPayment 直传参数)、道具发货回调;
  * 回调接口不做鉴权 (微信直连), 支付真伪由服务端 /xpay/query_order 反查核验保证</p>
  *
  * @author noah
@@ -48,24 +46,12 @@ public class XpayController {
     private final XpayRechargeService xpayRechargeService;
 
     /**
-     * 查询可用充值档位
-     *
-     * <p>金额只信配置, 未开启虚拟支付时档位为空, 前端隐藏充值入口</p>
-     *
-     * @return 档位列表
-     */
-    @GetMapping("/goods")
-    public PlatformResult<List<VirtualGoodsRes>> goods() {
-        return PlatformResult.success(xpayRechargeService.goods());
-    }
-
-    /**
      * 创建虚拟支付充值单
      *
-     * <p>充值目标为当前登录账号, 科目固定会员余额; 返回参数原样传给
+     * <p>充值目标为当前登录账号, 按前端传价格匹配配置档位; 返回参数原样传给
      * {@code wx.requestVirtualPayment}, signData 以 string 整体传入不得改动</p>
      *
-     * @param req 商品 ID、wx.login 临时凭证与幂等键
+     * @param req 充值价格、wx.login 临时凭证与幂等键
      * @return wx.requestVirtualPayment 直传参数
      */
     @PostMapping("/order")

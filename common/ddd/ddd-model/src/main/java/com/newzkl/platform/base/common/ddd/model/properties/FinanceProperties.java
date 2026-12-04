@@ -186,7 +186,7 @@ public class FinanceProperties {
         /**
          * 是否启用虚拟支付充值
          *
-         * <p>未启用时充值下单与档位查询直接拒绝</p>
+         * <p>未启用时充值下单直接拒绝</p>
          */
         public static boolean enabled = false;
         /**
@@ -259,14 +259,14 @@ public class FinanceProperties {
         }
 
         /**
-         * 按虚拟商品 ID 查充值档位
+         * 按价格查充值档位
          *
-         * @param goodsId 虚拟商品 ID, 与微信后台配置一致
+         * @param amountFen 价格, 单位分
          * @return 命中的档位, 查无返回 null
          */
-        public static GoodsItem goods(String goodsId) {
+        public static GoodsItem goods(long amountFen) {
             return goods.stream()
-                    .filter(item -> Objects.equals(item.getGoodsId(), goodsId))
+                    .filter(item -> Objects.equals(item.getAmountFen(), amountFen))
                     .findFirst()
                     .orElse(null);
         }

@@ -6,7 +6,7 @@ import lombok.Data;
 /**
  * 小程序虚拟支付充值下单请求
  *
- * <p>充值金额只由后端按 {@code goodsId} 查档位配置得出, 前端不传金额</p>
+ * <p>前端传价格匹配配置档位, 实付金额仍以配置档位为准, 前端传值仅作匹配键</p>
  *
  * @author noah
  */
@@ -14,12 +14,12 @@ import lombok.Data;
 public class VirtualRechargeOrderReq {
 
     /**
-     * 虚拟商品 ID
+     * 充值价格, 单位分
      *
-     * <p>与配置 {@code platform.fi.xpay.goods[].goods-id} 及微信后台虚拟商品一一对应</p>
+     * <p>与配置 {@code platform.fi.xpay.goods[].amount-fen} 一一对应, 匹配不到档位时下单拒绝</p>
      */
     @NotNull
-    private String goodsId;
+    private Long price;
 
     /**
      * wx.login 临时凭证
@@ -32,7 +32,7 @@ public class VirtualRechargeOrderReq {
     /**
      * 幂等键
      *
-     * <p>前端生成的充值操作单号, 同一充值意图重复提交落同键, 入账时查重跳过</p>
+     * <p>前端生成的充值操作单号, 同一充值意图重复提交落同键, 供发货通知核验回执携带</p>
      */
     @NotNull
     private String bizNo;
