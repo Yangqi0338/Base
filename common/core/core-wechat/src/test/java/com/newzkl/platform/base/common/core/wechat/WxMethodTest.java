@@ -5,6 +5,7 @@ import cn.hutool.http.HttpResponse;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.redis.RedisEnum;
 import com.newzkl.platform.base.common.core.redis.utils.RedisUtil;
+import com.newzkl.platform.base.common.core.wechat.res.WxSession;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.order.model.req.query;
 
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.ddd.model.enums.finance.PaymentEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.OrderEnum;
 import com.newzkl.platform.base.common.ddd.model.query.BizPageQuery;
@@ -19,6 +20,10 @@ public class OrderQuery extends BizPageQuery {
      * 订单类型查询
      */
     private OrderEnum.OrderType orderType;
+    /**
+     * 支付类型
+     */
+    private PaymentEnum.PayType payType;
     /**
      * 渠道商ID
      */

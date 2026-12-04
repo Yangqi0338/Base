@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.order.model.wx;
 
+import com.newzkl.platform.base.common.core.model.money.Money;
 import lombok.Data;
 
 /**

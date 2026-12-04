@@ -4,7 +4,7 @@ import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.newzkl.platform.base.biz.order.model.wx.WxPaidOrder;
-import com.newzkl.platform.base.biz.order.model.wx.WxShippingResult;
+import com.newzkl.platform.base.common.core.wechat.WxEnum;
 import com.newzkl.platform.base.biz.order.model.wx.WxShippingUploadReq;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import org.junit.jupiter.api.DisplayName;
@@ -63,10 +63,10 @@ class WxShippingApiImplTest {
     @Test
     @DisplayName("errcode 分流: 0/10060002 成功, -1 抛异常, 其余转人工")
     void resultMapping() {
-        assertEquals(WxShippingResult.SUCCESS, WxShippingApiImpl.toResult(JSONUtil.parseObj("{\"errcode\":0}")));
-        assertEquals(WxShippingResult.SUCCESS, WxShippingApiImpl.toResult(JSONUtil.parseObj("{\"errcode\":10060002}")));
-        assertEquals(WxShippingResult.MANUAL, WxShippingApiImpl.toResult(JSONUtil.parseObj("{\"errcode\":10060003,\"errmsg\":\"x\"}")));
-        assertEquals(WxShippingResult.MANUAL, WxShippingApiImpl.toResult(JSONUtil.parseObj("{\"errcode\":10060001}")));
+        assertEquals(WxEnum.ShippingResult.SUCCESS, WxShippingApiImpl.toResult(JSONUtil.parseObj("{\"errcode\":0}")));
+        assertEquals(WxEnum.ShippingResult.SUCCESS, WxShippingApiImpl.toResult(JSONUtil.parseObj("{\"errcode\":10060002}")));
+        assertEquals(WxEnum.ShippingResult.MANUAL, WxShippingApiImpl.toResult(JSONUtil.parseObj("{\"errcode\":10060003,\"errmsg\":\"x\"}")));
+        assertEquals(WxEnum.ShippingResult.MANUAL, WxShippingApiImpl.toResult(JSONUtil.parseObj("{\"errcode\":10060001}")));
         assertThrows(BusinessException.class, () -> WxShippingApiImpl.toResult(JSONUtil.parseObj("{\"errcode\":-1}")));
     }
 

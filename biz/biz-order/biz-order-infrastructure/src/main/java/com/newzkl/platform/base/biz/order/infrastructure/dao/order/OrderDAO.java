@@ -51,6 +51,7 @@ public interface OrderDAO extends BaseMapper<OrderDO> {
         BaseLambdaQueryWrapper<OrderDO> wrapper = new BaseLambdaQueryWrapper<OrderDO>()
                 .notEmptyIn(OrderDO::getId, orderQuery.getIdList())
                 .notEmptyEq(OrderDO::getOrderType, orderQuery.getOrderType())
+                .notEmptyEq(OrderDO::getPayType, orderQuery.getPayType())
                 .notEmptyIn(OrderDO::getSpuId, orderQuery.getSpuIdList())
                 .notEmptyIn(OrderDO::getChannelId, orderQuery.getChannelIdList())
                 .notEmptyIn(OrderDO::getSupplierId, orderQuery.getSupplierIdList())

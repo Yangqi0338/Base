@@ -10,7 +10,8 @@ import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.redis.RedisEnum;
 import com.newzkl.platform.base.common.core.redis.utils.RedisUtil;
-import lombok.Data;
+import com.newzkl.platform.base.common.core.wechat.req.*;
+import com.newzkl.platform.base.common.core.wechat.res.*;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.LinkedHashMap;
@@ -45,6 +46,21 @@ public final class WxMethod {
     private static final String URL_UPLOAD_SHIPPING= WX_BASE + "/wxa/sec/order/upload_shipping_info";
 
     private static final int TIMEOUT_MS = 10_000;
+
+    /**
+     * upload_shipping_info：单笔支付单最多包裹数（微信侧硬限）
+     */
+    public static final int MAX_SHIPPING_PACKAGES = 15;
+
+    /**
+     * upload_shipping_info：商品描述最大字符数（微信侧硬限）
+     */
+    public static final int MAX_ITEM_DESC_LENGTH = 120;
+
+    /**
+     * get_order_list：单页最大条数翻页硬限（防异常数据死循环）
+     */
+    public static final int MAX_ORDER_LIST_PAGES = 10;
 
     private WxMethod() {
     }
@@ -167,11 +183,11 @@ public final class WxMethod {
     /**
      * 查询订单列表（遇 40001 自动强刷重试一次）
      *
-     * @param body 请求体
+     * @param req 请求实体
      * @return 微信原始响应
      */
-    public static JSONObject getOrderList(JSONObject body) {
-        return postWithToken(URL_GET_ORDER_LIST, body, false);
+    public static JSONObject getOrderList(WxOrderListReq req) {
+        return postWithToken(URL_GET_ORDER_LIST, JSONUtil.parseObj(JSONUtil.toJsonStr(req)), false);
     }
 
     /**
@@ -279,92 +295,5 @@ public final class WxMethod {
             return response.body();
         }
     }
-
-    // ─── 内部响应/请求实体（Hutool 反序列化需 no-arg 构造 + setter，故用 @Data；字段名匹配微信 JSON key）───
-
-    /**
-     * stable_token 请求体（grant_type/appid/secret/force_refresh 为微信原始字段名）
-     */
-    record StableTokenReq(String grant_type, String appid, String secret, boolean force_refresh) {
-    }
-
-    /**
-     * code2Session GET form 参数 bean（appid/secret/jsCode/grantType 经 camelCase→snake_case 转换）
-     */
-    record Code2SessionReq(String appid, String secret, String jsCode, String grantType) {
-    }
-
-    /**
-     * getuserphonenumber 请求体
-     */
-    record PhoneReq(String code) {
-    }
-
-    /**
-     * getwxacode 请求体（字段名匹配微信 JSON key）
-     */
-    record WxacodeReq(String path, String env_version, boolean check_path, Integer width) {
-    }
-
-    /**
-     * stable_token 响应
-     */
-    @Data
-    static class StableTokenResp extends WxBaseResp {
-        private String access_token;
-        private Long expires_in;
-    }
-
-    /**
-     * code2Session 响应
-     */
-    @Data
-    static class Code2SessionResp extends WxBaseResp {
-        private String openid;
-        private String unionid;
-    }
-
-    /**
-     * phone_info 嵌套对象（微信字段名为 purePhoneNumber，camelCase）
-     */
-    @Data
-    static class PhoneInfo {
-        private String purePhoneNumber;
-    }
-
-    /**
-     * getuserphonenumber 响应
-     */
-    @Data
-    static class PhoneResp extends WxBaseResp {
-        private PhoneInfo phone_info;
-    }
-
-    /**
-     * getwxacode 错误响应（正常响应为 image 二进制）；alias of WxBaseResp
-     */
-    static class WxacodeErrResp extends WxBaseResp {
-    }
-
-    public record WxWxacode(String path, String envVersion, Boolean checkPath, Integer width) {
-
-        /**
-         * 仅 path，其余参数回退配置默认
-         *
-         * @param path 页面路径含 query
-         * @return 入参实体
-         */
-        public static WxWxacode of(String path) {
-            return new WxWxacode(path, null, null, null);
-        }
-    }
-
-    /**
-     * 通用微信响应基类（errcode/errmsg，所有 Resp 均继承）
-     */
-    @Data
-    static class WxBaseResp {
-        private Integer errcode;
-        private String errmsg;
-    }
 }
+

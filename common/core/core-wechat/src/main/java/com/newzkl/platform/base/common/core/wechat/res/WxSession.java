@@ -1,4 +1,4 @@
-package com.newzkl.platform.base.common.core.wechat;
+package com.newzkl.platform.base.common.core.wechat.res;
 
 /**
  * 微信小程序 code2session 返回会话

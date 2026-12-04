@@ -88,6 +88,53 @@ public class WxProperties {
      */
     public static final int ERRCODE_INVALID_TOKEN = 40001;
 
+    /**
+     * 支付单已发货
+     */
+    public static final int ERRCODE_ALREADY_SHIPPED = 10060002;
+
+    /**
+     * 微信系统繁忙
+     */
+    public static final int ERRCODE_SYSTEM_BUSY = -1;
+
+    /**
+     * get_order_list 单页条数
+     *
+     * @ext 对应配置键 platform.wx.order-list-page-size
+     */
+    public static int orderListPageSize = 100;
+
+    /**
+     * 顺丰微信运力 ID（顺丰发货须附收件人联系方式）
+     *
+     * @ext 对应配置键 platform.wx.sf-delivery-id，微信侧固定值一般无需改
+     */
+    public static String sfDeliveryId = "SF";
+
+    /**
+     * 微信发货信息上报开关，默认关闭
+     *
+     * <p>小程序类目审核通过、完成交易结算管理确认后再在 Nacos 打开，未开前发货流程不调微信。</p>
+     *
+     * @ext 对应配置键 platform.wx.shipping-enabled
+     */
+    public static boolean shippingEnabled = false;
+
+    /**
+     * 反查微信支付单时，以订单支付时间为中心的前后窗口分钟数
+     *
+     * @ext 对应配置键 platform.wx.pay-time-window-minutes
+     */
+    public static int payTimeWindowMinutes = 30;
+
+    /**
+     * 发货上报商品描述兜底文案（关联不到 sku 时用）
+     *
+     * @ext 对应配置键 platform.wx.default-item-name
+     */
+    public static String defaultItemName = "商品";
+
     // ─── Setters（Spring 绑定用，非 static）─────────────────────────────────
 
     public void setAppId(String appId) {
@@ -116,5 +163,25 @@ public class WxProperties {
 
     public void setExpireAheadSeconds(long expireAheadSeconds) {
         WxProperties.expireAheadSeconds = expireAheadSeconds;
+    }
+
+    public void setSfDeliveryId(String sfDeliveryId) {
+        WxProperties.sfDeliveryId = sfDeliveryId;
+    }
+
+    public void setShippingEnabled(boolean shippingEnabled) {
+        WxProperties.shippingEnabled = shippingEnabled;
+    }
+
+    public void setPayTimeWindowMinutes(int payTimeWindowMinutes) {
+        WxProperties.payTimeWindowMinutes = payTimeWindowMinutes;
+    }
+
+    public void setDefaultItemName(String defaultItemName) {
+        WxProperties.defaultItemName = defaultItemName;
+    }
+
+    public void setOrderListPageSize(int orderListPageSize) {
+        WxProperties.orderListPageSize = orderListPageSize;
     }
 }

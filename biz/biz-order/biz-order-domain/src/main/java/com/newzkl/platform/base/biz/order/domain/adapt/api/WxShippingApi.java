@@ -2,7 +2,7 @@ package com.newzkl.platform.base.biz.order.domain.adapt.api;
 
 import com.newzkl.platform.base.biz.order.model.wx.WxPaidOrder;
 import com.newzkl.platform.base.biz.order.model.wx.WxPaidOrderQuery;
-import com.newzkl.platform.base.biz.order.model.wx.WxShippingResult;
+import com.newzkl.platform.base.common.core.wechat.WxEnum;
 import com.newzkl.platform.base.biz.order.model.wx.WxShippingUploadReq;
 
 import java.util.List;
@@ -25,10 +25,10 @@ public interface WxShippingApi {
     /**
      * 发货信息录入
      *
-     * <p>网络异常 / 微信系统繁忙(-1)抛异常交上游重试; 业务错误码返回 {@link WxShippingResult#MANUAL}</p>
+     * <p>网络异常 / 微信系统繁忙(-1)抛异常交上游重试; 业务错误码返回 {@link WxEnum.ShippingResult#MANUAL}</p>
      *
      * @param req 录入请求
      * @return 录入结果
      */
-    WxShippingResult upload(WxShippingUploadReq req);
+    WxEnum.ShippingResult upload(WxShippingUploadReq req);
 }

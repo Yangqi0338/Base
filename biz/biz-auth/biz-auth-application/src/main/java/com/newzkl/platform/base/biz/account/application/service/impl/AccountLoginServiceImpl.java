@@ -34,7 +34,7 @@ import com.newzkl.platform.base.common.core.redis.utils.SmsMethod;
 import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.wechat.WxMethod;
-import com.newzkl.platform.base.common.core.wechat.WxSession;
+import com.newzkl.platform.base.common.core.wechat.res.WxSession;
 import com.newzkl.platform.base.common.ddd.facade.AccountRpcVO;
 import com.newzkl.platform.base.common.ddd.facade.IdentityRegisterRpcReq;
 import com.newzkl.platform.base.common.ddd.facade.SupplierOutVO;

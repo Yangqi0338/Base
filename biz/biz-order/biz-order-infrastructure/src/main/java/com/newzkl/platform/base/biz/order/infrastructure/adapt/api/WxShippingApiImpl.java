@@ -3,10 +3,13 @@ package com.newzkl.platform.base.biz.order.infrastructure.adapt.api;
 import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.WxShippingApi;
+import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.core.wechat.WxMethod;
+import com.newzkl.platform.base.common.core.wechat.WxProperties;
+import com.newzkl.platform.base.common.core.wechat.req.WxOrderListReq;
 import com.newzkl.platform.base.biz.order.model.wx.WxPaidOrder;
 import com.newzkl.platform.base.biz.order.model.wx.WxPaidOrderQuery;
-import com.newzkl.platform.base.biz.order.model.wx.WxShippingResult;
+import com.newzkl.platform.base.common.core.wechat.WxEnum;
 import com.newzkl.platform.base.biz.order.model.wx.WxShippingUploadReq;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
@@ -38,53 +41,21 @@ public class WxShippingApiImpl implements WxShippingApi {
      */
     private static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
 
-    /**
-     * 单页条数
-     */
-    private static final int PAGE_SIZE = 100;
-
-    /**
-     * 翻页上限(防异常数据死循环)
-     */
-    private static final int MAX_PAGES = 10;
-
-    /**
-     * 微信支付单号形式
-     */
-    private static final int ORDER_NUMBER_TYPE_TRANSACTION = 2;
-
-    /**
-     * 物流模式: 实体快递
-     */
-    private static final int LOGISTICS_EXPRESS = 1;
-
-    /**
-     * 支付单已完成发货
-     */
-    private static final int ERR_ALREADY_SHIPPED = 10060002;
-
-    /**
-     * 微信系统繁忙
-     */
-    private static final int ERR_SYSTEM_BUSY = -1;
-
 
     @Override
     public List<WxPaidOrder> listPaidOrders(WxPaidOrderQuery query) {
         List<WxPaidOrder> result = new ArrayList<>();
         String lastIndex = null;
-        for (int page = 0; page < MAX_PAGES; page++) {
-            JSONObject body = new JSONObject()
-                    .set("pay_time_range", new JSONObject()
-                            .set("begin_time", query.getPayTimeBegin().atZone(ZONE).toEpochSecond())
-                            .set("end_time", query.getPayTimeEnd().atZone(ZONE).toEpochSecond()))
-                    .set("order_state", query.getOrderState())
-                    .set("openid", query.getOpenid())
-                    .set("page_size", PAGE_SIZE);
-            if (lastIndex != null) {
-                body.set("last_index", lastIndex);
-            }
-            JSONObject json = WxMethod.getOrderList(body);
+        for (int page = 0; page < WxMethod.MAX_ORDER_LIST_PAGES; page++) {
+            WxOrderListReq req = new WxOrderListReq(
+                    query.getOpenid(),
+                    new WxOrderListReq.PayTimeRange(
+                            query.getPayTimeBegin().atZone(ZONE).toEpochSecond(),
+                            query.getPayTimeEnd().atZone(ZONE).toEpochSecond()),
+                    query.getOrderState(),
+                    WxProperties.orderListPageSize,
+                    lastIndex);
+            JSONObject json = WxMethod.getOrderList(req);
             int errcode = json.getInt("errcode", 0);
             if (errcode != 0) {
                 log.warn("get_order_list 失败 errcode={}, errmsg={}", errcode, json.getStr("errmsg"));
@@ -100,7 +71,7 @@ public class WxShippingApiImpl implements WxShippingApi {
     }
 
     @Override
-    public WxShippingResult upload(WxShippingUploadReq req) {
+    public WxEnum.ShippingResult upload(WxShippingUploadReq req) {
         return toResult(WxMethod.uploadShippingInfo(
                 uploadBody(req, OffsetDateTime.now(ZONE).truncatedTo(ChronoUnit.MILLIS))));
     }
@@ -126,9 +97,9 @@ public class WxShippingApiImpl implements WxShippingApi {
         }
         JSONObject body = new JSONObject()
                 .set("order_key", new JSONObject()
-                        .set("order_number_type", ORDER_NUMBER_TYPE_TRANSACTION)
+                        .set("order_number_type", WxEnum.OrderNumberType.TRANSACTION.getCode())
                         .set("transaction_id", req.getTransactionId()))
-                .set("logistics_type", LOGISTICS_EXPRESS)
+                .set("logistics_type", WxEnum.LogisticsType.EXPRESS.getCode())
                 .set("delivery_mode", req.getDeliveryMode())
                 .set("shipping_list", shippingList)
                 .set("upload_time", uploadTime.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME))
@@ -145,20 +116,20 @@ public class WxShippingApiImpl implements WxShippingApi {
      * @param json 微信响应
      * @return 录入结果; 系统繁忙抛异常交上游重试
      */
-    static WxShippingResult toResult(JSONObject json) {
+    static WxEnum.ShippingResult toResult(JSONObject json) {
         int errcode = json.getInt("errcode", 0);
         if (errcode == 0) {
-            return WxShippingResult.SUCCESS;
+            return WxEnum.ShippingResult.SUCCESS;
         }
-        if (errcode == ERR_ALREADY_SHIPPED) {
+        if (errcode == WxProperties.ERRCODE_ALREADY_SHIPPED) {
             log.info("微信支付单已发货, 按幂等成功处理");
-            return WxShippingResult.SUCCESS;
+            return WxEnum.ShippingResult.SUCCESS;
         }
-        if (errcode == ERR_SYSTEM_BUSY) {
+        if (errcode == WxProperties.ERRCODE_SYSTEM_BUSY) {
             ThrowsException.exception(BaseErrorCode.REMOTE, "微信系统繁忙");
         }
         log.error("upload_shipping_info 失败 errcode={}, errmsg={}", errcode, json.getStr("errmsg"));
-        return WxShippingResult.MANUAL;
+        return WxEnum.ShippingResult.MANUAL;
     }
 
     /**

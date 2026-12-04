@@ -7,7 +7,6 @@ import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSONObject;
 import com.newzkl.platform.base.biz.order.application.service.OrderService;
 import com.newzkl.platform.base.biz.order.domain.adapt.api.*;
-import com.newzkl.platform.base.biz.order.domain.service.WxShippingDomain;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.OrderRepository;
 import com.newzkl.platform.base.biz.order.domain.adapt.repository.RefundRepository;
 import com.newzkl.platform.base.biz.order.domain.service.OrderDomain;
@@ -79,8 +78,6 @@ public class OrderServiceImpl implements OrderService {
     private final GoodsApi goodsApi;
     private final SupplierApi supplierApi;
     private final StoreAccountApi storeAccountApi;
-
-    private final WxShippingDomain wxShippingDomain;
 
     // D9 fix: 加事务保证收货+结算原子性, 避免收货成功但结算失败导致数据不一致
     @Transactional(rollbackFor = Exception.class)
@@ -384,11 +381,6 @@ public class OrderServiceImpl implements OrderService {
         orderExt.setCloseReason("买家超时未支付订单关闭");
         orderDomain.batchUpdateOrderState(Collections.singletonList(orderNo), orderRes.getOrderState(), OrderEnum.State.CLOSE, orderExt);
         localMessageApi.sendOrderNewRecordEvent(Collections.singletonList(orderRes), orderRes.getOrderState(), OrderEnum.State.CLOSE, AccountEnum.Identity.PLATFORM.getCode(), AccountEnum.Identity.PLATFORM);
-    }
-
-    @Override
-    public void wxShippingUpload(String orderNo, boolean resend) {
-        wxShippingDomain.upload(orderNo, resend);
     }
 
     public void doMemberPaySuccess(OrderRes orderRes) {
