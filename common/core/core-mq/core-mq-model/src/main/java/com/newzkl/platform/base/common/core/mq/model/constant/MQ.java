@@ -19,6 +19,8 @@ public interface MQ {
         String STORE_GOODS_SELL_NUM_MESSAGE = "store-goods-sell-num-message";
         /** 市场域: 支付成功累计市场总销量 */
         String MARKET_SELL_NUM_MESSAGE = "market-sell-num-message";
+        /** 应用市场: 支付成功应用订单落库与权益发放消费组 */
+        String APPMARKET_RIGHTS_MESSAGE = "appmarket-rights-message";
         /**
          * 订单:下单(订单构建; 非已支付订单口径)
          */
