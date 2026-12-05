@@ -23,7 +23,7 @@ import org.springframework.stereotype.Component;
 import java.util.function.Consumer;
 
 @Slf4j
-@Component("contentCacheApi")
+@Component("courseCacheApi")
 public class CacheApiImpl implements CacheApi {
 
 
