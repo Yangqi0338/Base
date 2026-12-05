@@ -24,5 +24,5 @@ public interface CacheApi {
      *
      * @param consumer 消费者
      */
-    CourseChapterWatchRecordReq handlerWatchBuffer(Consumer<CourseChapterWatchRecordReq> consumer);
+    void handlerWatchBuffer(Consumer<CourseChapterWatchRecordReq> consumer);
 }
