@@ -49,7 +49,7 @@ public class CacheApiImpl implements CacheApi {
     }
 
     @Override
-    public CourseChapterWatchRecordReq handlerWatchBuffer(Consumer<CourseChapterWatchRecordReq> consumer) {
+    public void handlerWatchBuffer(Consumer<CourseChapterWatchRecordReq> consumer) {
         int handled = 0;
         while (handled < SYNC_BATCH_SIZE) {
             String eventJson = RedisListUtil.popFirst(RedisEnum.Key.COURSE_CHAPTER_WATCH_BUCKET.getCode());
@@ -67,6 +67,5 @@ public class CacheApiImpl implements CacheApi {
         if (handled > 0) {
             log.info("章节观看缓冲队列同步数据库完成, 本次处理 {} 条", handled);
         }
-
     }
 }
