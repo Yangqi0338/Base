@@ -14,7 +14,7 @@ import java.util.concurrent.TimeUnit;
  * 兑换码核销失败冻结的 Redis 实现
  */
 @Slf4j
-@Component
+@Component("marketCacheApi")
 public class CacheApiImpl implements CacheApi {
 
     private static final long MAX_FAIL_COUNT = 6;

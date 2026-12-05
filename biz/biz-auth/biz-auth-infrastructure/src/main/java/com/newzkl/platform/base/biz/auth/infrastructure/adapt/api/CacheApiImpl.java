@@ -11,7 +11,7 @@ import java.util.Collection;
 /**
  * 账号权限缓存实现
  */
-@Component
+@Component("authCacheApi")
 public class CacheApiImpl implements CacheApi {
 
     @Override

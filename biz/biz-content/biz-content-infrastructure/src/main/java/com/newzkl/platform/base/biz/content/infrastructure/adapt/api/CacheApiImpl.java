@@ -13,7 +13,7 @@ import java.util.concurrent.TimeUnit;
 /**
  * 素材商品访问缓存实现
  */
-@Component
+@Component("contentCacheApi")
 public class CacheApiImpl implements CacheApi {
 
     private static final int SPU_ACCESS_MAX_SIZE = 200;
