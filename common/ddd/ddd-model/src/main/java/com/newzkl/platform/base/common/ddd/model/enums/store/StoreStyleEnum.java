@@ -32,6 +32,7 @@ public class StoreStyleEnum {
     public enum PageType implements IEnum<String> {
         HOME_PAGE("HOME_PAGE","首页"),
         ACTIVE("ACTIVE","活动页"),
+        MINE_PAGE("MINE_PAGE","个人中心"),
         ;
         @JsonValue
         @EnumValue
