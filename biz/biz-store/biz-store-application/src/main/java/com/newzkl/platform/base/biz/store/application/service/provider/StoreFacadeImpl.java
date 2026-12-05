@@ -93,6 +93,7 @@ public class StoreFacadeImpl implements StoreFacade {
         }
         StoreInfoRpcVO vo = new StoreInfoRpcVO();
         vo.setId(storeDTO.getId());
+        vo.setChannelId(storeDTO.getChannelId());
         vo.setName(storeDTO.getName());
         vo.setLogo(storeDTO.getLogo());
         vo.setStyleCode(storeDTO.getStyleCode());

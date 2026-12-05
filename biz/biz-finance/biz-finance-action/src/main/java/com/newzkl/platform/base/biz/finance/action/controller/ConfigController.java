@@ -2,16 +2,20 @@ package com.newzkl.platform.base.biz.finance.action.controller;
 
 import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 import com.newzkl.platform.base.biz.finance.domain.account.service.AccountPurseConfigDomain;
+import com.newzkl.platform.base.biz.finance.domain.cci.service.CciIncomeDomain;
 import com.newzkl.platform.base.biz.finance.model.account.req.BatchQueryConfigChannelQuery;
 import com.newzkl.platform.base.biz.finance.model.account.req.ServiceFeeConfigEdit;
 import com.newzkl.platform.base.biz.finance.model.account.res.BatchQueryConfigChannelRes;
 import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigSupplierVO;
 import com.newzkl.platform.base.biz.finance.model.account.vo.ServiceFeeConfigVO;
+import com.newzkl.platform.base.biz.finance.model.cci.dto.CciIncomePoolViewDTO;
+import com.newzkl.platform.base.biz.finance.model.cci.res.CciIncomePoolRes;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
 import com.newzkl.platform.base.common.ddd.action.auth.RoleLimit;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.core.model.req.IdCommand;
 import com.newzkl.platform.base.common.core.model.res.PlatformResult;
+import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -33,6 +37,7 @@ import java.util.List;
 public class ConfigController {
 
     private final AccountPurseConfigDomain accountPurseConfigDomain;
+    private final CciIncomeDomain cciIncomeDomain;
 
     /**
      * 批量查询渠道商服务费配置
@@ -105,5 +110,19 @@ public class ConfigController {
     public PlatformResult<Boolean> saveSupplierConfig(@RequestBody ConfigSupplierVO configSupplierVO) {
         accountPurseConfigDomain.saveSupplierConfig(configSupplierVO);
         return PlatformResult.success();
+    }
+
+    /**
+     * 查询 CCI 资金池
+     *
+     * <p>返回总资金 S、虚拟资金 V 与当前单价; 只读快照不加锁, 单价按 V 大于 0 取 S/V,
+     * 否则取配置初始单价 D1（未配置时为空）</p>
+     *
+     * @return 资金池快照
+     */
+    @PostMapping("/cciIncomePoolGet")
+    public PlatformResult<CciIncomePoolRes> cciIncomePoolGet() {
+        CciIncomePoolViewDTO view = cciIncomeDomain.poolSnapshot();
+        return PlatformResult.success(TransferUtils.transfer(view, CciIncomePoolRes.class));
     }
 }
