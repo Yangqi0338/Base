@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.goods.domain.spu.service.impl;
 
+import com.newzkl.platform.base.biz.goods.model.assembler.SpuAssembler;
 import com.newzkl.platform.base.biz.goods.model.goods.req.spu.SpuReq;
 import cn.hutool.core.bean.copier.CopyOptions;
 import com.newzkl.platform.base.common.ddd.model.vo.MaterialInfo;
@@ -102,6 +103,7 @@ public class SpuDomainImpl implements SpuDomain {
     private final MaterialVideoApi materialVideoApi;
     private final DictApi dictApi;
     private final ObjectProvider<GoodsPalletSpi> goodsPalletApiProvider;
+    private final SpuAssembler spuAssembler;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -1051,7 +1053,7 @@ public class SpuDomainImpl implements SpuDomain {
 
     @Override
     public Page<SpuVO> querySpuPage(SpuQuery spuQuery) {
-        Page<SpuVO> spuPage = TransferUtils.transferPage(spuRepository.querySpuPage(spuQuery), SpuVO.class);
+        Page<SpuVO> spuPage = TransferUtils.transferPage(spuRepository.querySpuPage(spuQuery), spuAssembler::req2VO);
         // 是否已关联短视频: 列表页仅需标记, 一次批量查关联表
         List<Long> spuIdList = spuPage.getRecords().stream()
                 .map(SpuVO::getId)
@@ -1210,12 +1212,12 @@ public class SpuDomainImpl implements SpuDomain {
 
     @Override
     public SpuVO voByQuery(SpuQuery spuQuery) {
-        return TransferUtils.transfer(spuRepository.detail(spuQuery), SpuVO.class);
+        return TransferUtils.transfer(spuRepository.detail(spuQuery), spuAssembler::req2VO);
     }
 
     @Override
     public List<SpuVO> listSelect(SpuQuery spuQuery) {
-        return TransferUtils.transfers(spuRepository.listSelect(spuQuery), SpuVO.class);
+        return TransferUtils.transfers(spuRepository.listSelect(spuQuery), spuAssembler::req2VO);
     }
 
     @Override
