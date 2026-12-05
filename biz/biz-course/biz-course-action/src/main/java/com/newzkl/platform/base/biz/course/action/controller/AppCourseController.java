@@ -1,7 +1,7 @@
 package com.newzkl.platform.base.biz.course.action.controller;
-import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.newzkl.platform.base.biz.course.application.service.CourseService;
 import com.newzkl.platform.base.biz.course.domain.service.CourseDomain;
 import com.newzkl.platform.base.biz.course.model.course.query.CourseQuery;
 import com.newzkl.platform.base.biz.course.model.course.res.AppCourseRes;
@@ -10,17 +10,13 @@ import com.newzkl.platform.base.biz.course.model.purchase.query.UserPurchasedCou
 import com.newzkl.platform.base.biz.course.model.purchase.req.CoursePurchaseReq;
 import com.newzkl.platform.base.biz.course.model.purchase.res.CoursePurchaseCreateRes;
 import com.newzkl.platform.base.biz.course.model.purchase.res.UserPurchasedCourseRes;
+import com.newzkl.platform.base.common.core.model.res.PlatformResult;
+import com.newzkl.platform.base.common.ddd.action.annotation.ApiPending;
 import com.newzkl.platform.base.common.ddd.action.auth.FuncPermission;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
-import com.newzkl.platform.base.common.core.model.res.PlatformResult;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 /**
  * C 端课程内容查询 + 课程购买
@@ -38,6 +34,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AppCourseController {
 
     private final CourseDomain courseDomain;
+    private final CourseService courseService;
 
     /**
      * 按主键查课程
@@ -87,7 +84,7 @@ public class AppCourseController {
     @FuncPermission("课程购买下单")
     public PlatformResult<CoursePurchaseCreateRes> create(@Valid @RequestBody CoursePurchaseReq req) {
         req.setUserId(SecurityUtils.getAccountId());
-        return PlatformResult.success(courseDomain.createCoursePurchaseRecord(req));
+        return PlatformResult.success(courseService.createCoursePurchaseRecord(req));
     }
 
     /**

@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.order.infrastructure.adapt.api;
 
 import cn.hutool.core.util.NumberUtil;
+import cn.hutool.core.util.StrUtil;
 import com.newzkl.platform.base.biz.goods.facade.ISpuFacade;
 import com.newzkl.platform.base.biz.goods.facade.model.SkuQuery;
 import com.newzkl.platform.base.biz.goods.facade.model.SkuStockDeductItem;
@@ -33,7 +34,6 @@ import com.newzkl.platform.base.common.ddd.model.enums.goods.SpuEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.StoreGoodsEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.order.ThirdPartyOrderEnum;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -219,11 +219,11 @@ public class GoodsApiImpl implements GoodsApi {
             String expand = firstGoods.getExpand();
             String channelType = "";
             String itemCode = "";
-            if (StringUtils.isNotBlank(expand)) {
+            if (StrUtil.isNotBlank(expand)) {
                 try {
                     com.alibaba.fastjson2.JSONObject object = com.alibaba.fastjson2.JSONObject.parseObject(expand);
-                    channelType = StringUtils.defaultString(object.getString("channelType"), "");
-                    itemCode = StringUtils.defaultString(object.getString("itemCode"), "");
+                    channelType = StrUtil.nullToDefault(object.getString("channelType"), "");
+                    itemCode = StrUtil.nullToDefault(object.getString("itemCode"), "");
                 } catch (Exception e) {
                     log.warn("解析商品expand字段失败，spuId={}", resolveSpuId(firstGoods), e);
                 }

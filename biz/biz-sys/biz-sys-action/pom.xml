@@ -19,40 +19,12 @@
         </dependency>
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
-            <artifactId>biz-sys-domain</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>ddd-action</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.newzkl.platform.Base</groupId>
-            <artifactId>core-utils</artifactId>
-        </dependency>
-        <!-- 验证码/发送频次缓存 -->
-        <dependency>
-            <groupId>com.newzkl.platform.Base</groupId>
-            <artifactId>core-redis</artifactId>
         </dependency>
         <!-- CommonController 快递公司目录 + 轨迹查询走 LogisticsMethod 门面 -->
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>core-logistics</artifactId>
-        </dependency>
-        <!-- 文件夹计数消费者 -->
-        <dependency>
-            <groupId>com.newzkl.platform.Base.core</groupId>
-            <artifactId>core-mq-infrastructure</artifactId>
-        </dependency>
-        <!-- 二维码直写响应需 servlet-api -->
-        <dependency>
-            <groupId>jakarta.servlet</groupId>
-            <artifactId>jakarta.servlet-api</artifactId>
-            <scope>provided</scope>
-        </dependency>
-        <dependency>
-            <groupId>cn.hutool</groupId>
-            <artifactId>hutool-all</artifactId>
         </dependency>
         <!-- QrCodeUtil, 其底层二维码渲染依赖 zxing -->
         <dependency>
@@ -63,26 +35,5 @@
             <groupId>com.google.zxing</groupId>
             <artifactId>javase</artifactId>
         </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-validation</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-test</artifactId>
-            <scope>test</scope>
-        </dependency>
     </dependencies>
-
-    <build>
-        <plugins>
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-surefire-plugin</artifactId>
-                <configuration>
-                    <argLine>-Djdk.attach.allowAttachSelf=true -XX:+EnableDynamicAgentLoading</argLine>
-                </configuration>
-            </plugin>
-        </plugins>
-    </build>
 </project>

@@ -17,46 +17,10 @@
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>biz-goods-domain</artifactId>
         </dependency>
-        <!-- provider 层实现本域 facade 契约 (供其他业务域跨域调用) -->
-        <dependency>
-            <groupId>com.newzkl.platform.Base</groupId>
-            <artifactId>biz-goods-facade</artifactId>
-        </dependency>
         <!-- 身份 SPI 注解 @IdentityExtension/@IdentityImpl (SpuQueryExt 扩展点标记 + Default 实现) -->
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>ddd-application</artifactId>
         </dependency>
-        <dependency>
-            <groupId>com.newzkl.platform.Base</groupId>
-            <artifactId>core-utils</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.newzkl.platform.Base</groupId>
-            <artifactId>core-redis</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.newzkl.platform.Base.core</groupId>
-            <artifactId>core-mq-infrastructure</artifactId>
-        </dependency>
-        <!-- 读链路契约测试: 纯 JUnit 5 + Mockito, 不启动 Spring 容器 -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-test</artifactId>
-            <scope>test</scope>
-        </dependency>
     </dependencies>
-
-    <build>
-        <plugins>
-            <!-- 迁移补充: Mockito(ByteBuddy) 在本 JDK 需显式允许自挂载 agent, 否则 mock 初始化失败 -->
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-surefire-plugin</artifactId>
-                <configuration>
-                    <argLine>-Djdk.attach.allowAttachSelf=true -XX:+EnableDynamicAgentLoading</argLine>
-                </configuration>
-            </plugin>
-        </plugins>
-    </build>
 </project>

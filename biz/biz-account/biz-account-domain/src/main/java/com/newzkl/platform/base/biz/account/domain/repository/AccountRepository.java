@@ -5,7 +5,6 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.account.model.req.AccountQuery;
 import com.newzkl.platform.base.biz.account.model.vo.AccountStructureVO;
 import com.newzkl.platform.base.biz.account.model.vo.AccountVO;
-import com.newzkl.platform.base.common.core.redis.model.req.VerificationCodeReq;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 
 import java.util.List;
@@ -78,22 +77,6 @@ public interface AccountRepository {
     <T> T getOne(AccountQuery query, Class<T> clazz);
 
     /**
-     * 按条件统计账号数量
-     *
-     * @param accountQuery 查询条件
-     * @return 账号数量
-     */
-    int accountCountByQuery(AccountQuery accountQuery);
-
-    /**
-     * 根据查询条件查找账号ID
-     *
-     * @param accountQuery 查询条件
-     * @return 账号ID
-     */
-    Long findId(AccountQuery accountQuery);
-
-    /**
      * 根据查询条件查找账号ID列表
      *
      * @param accountQuery 查询条件
@@ -124,6 +107,4 @@ public interface AccountRepository {
      * @return 子账号数量
      */
     Long selectCount(AccountQuery query);
-
-    void verificationCode(VerificationCodeReq verificationCodeReq);
 }

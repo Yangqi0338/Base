@@ -2,6 +2,7 @@ package com.newzkl.platform.base.biz.content.domain.material.impl;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.FolderApi;
+import com.newzkl.platform.base.biz.content.domain.adapt.api.CacheApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.MaterialFileApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.MessageApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.SpuInfoApi;
@@ -47,7 +48,7 @@ class MaterialDomainImplFolderTest {
     private final SpuInfoApi spuInfoApi = mock(SpuInfoApi.class);
     private final FolderApi folderApi = mock(FolderApi.class);
     private final MaterialDomainImpl domain = new MaterialDomainImpl(repository, mock(MaterialFileApi.class), relations,
-            spuInfoApi, mock(VideoRepository.class), mock(MessageApi.class), folderApi);
+            spuInfoApi, mock(VideoRepository.class), mock(MessageApi.class), folderApi, mock(CacheApi.class));
 
     @Test
     void capacityCountsOrdinaryMaterialsAgainstMaxCount() {

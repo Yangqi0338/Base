@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.course.infrastructure.adapt.repository;
 
+import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.course.domain.adapt.repository.CourseChapterWatchRecordRepository;
 import com.newzkl.platform.base.biz.course.infrastructure.dao.CourseChapterWatchRecordDAO;
@@ -10,6 +11,8 @@ import com.newzkl.platform.base.biz.course.model.watch.req.CourseChapterWatchRec
 import com.newzkl.platform.base.biz.course.model.watch.res.CourseChapterWatchRecordRes;
 import com.newzkl.platform.base.biz.course.model.watch.res.CourseWatchStatisticRes;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
+import com.newzkl.platform.base.common.core.redis.RedisEnum;
+import com.newzkl.platform.base.common.core.redis.utils.RedisListUtil;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.mybatis.support.BaseLambdaQueryWrapper;
 import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;

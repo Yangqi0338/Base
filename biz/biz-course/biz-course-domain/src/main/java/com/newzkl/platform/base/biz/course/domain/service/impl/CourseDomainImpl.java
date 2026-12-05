@@ -34,7 +34,6 @@ import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.model.money.Money;
-import com.newzkl.platform.base.common.core.redis.aspect.DistributedLock;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessCodeUtil;
 import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
@@ -593,7 +592,6 @@ public class CourseDomainImpl implements CourseDomain {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @DistributedLock(key = "'coursePurchase:' + #req.userId + ':' + #req.courseId")
     public CoursePurchaseCreateRes createCoursePurchaseRecord(CoursePurchaseReq req) {
         log.info("创建课程购买记录, 请求参数: {}", req);
         ThrowsException.isTrue(req.getCourseId() == null || req.getUserId() == null,

@@ -23,5 +23,6 @@
         <module>ddd-action</module>
         <module>ddd-infrastructure</module>
         <module>ddd-utils</module>
+        <module>ddd-facade</module>
     </modules>
 </project>

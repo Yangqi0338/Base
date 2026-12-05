@@ -1,5 +1,6 @@
-package com.newzkl.platform.base.biz.market.domain.market.support;
+package com.newzkl.platform.base.biz.market.infrastructure.adapt.api;
 
+import com.newzkl.platform.base.biz.market.domain.adapt.api.CacheApi;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.redis.RedisEnum;
 import com.newzkl.platform.base.common.core.redis.utils.RedisUtil;
@@ -10,41 +11,24 @@ import org.springframework.stereotype.Component;
 import java.util.concurrent.TimeUnit;
 
 /**
- * 兑换码核销失败冻结
- *
- * <p>按账号累计「兑换码不存在」次数, 达到阈值后冻结固定时长; 计数存 Redis, 到期自动解除</p>
+ * 兑换码核销失败冻结的 Redis 实现
  */
 @Slf4j
 @Component
-public class RedemptionCodeRedeemLimiter {
+public class CacheApiImpl implements CacheApi {
 
-    /**
-     * 触发冻结的失败次数
-     */
     private static final long MAX_FAIL_COUNT = 6;
 
-    /**
-     * 失败计数窗口与冻结时长(分钟)
-     */
     private static final long FREEZE_MINUTES = 15;
 
-    /**
-     * 校验账号核销未被冻结
-     *
-     * @param accountId 账号ID
-     */
-    public void checkNotFrozen(Long accountId) {
+    @Override
+    public void checkRedemptionCodeNotFrozen(Long accountId) {
         long failCount = RedisUtil.numGet(failKey(accountId));
-        ThrowsException.isTrue(failCount >= MAX_FAIL_COUNT,
-                RedemptionCodeErrorCode.FREQUENT_OPERATION);
+        ThrowsException.isTrue(failCount >= MAX_FAIL_COUNT, RedemptionCodeErrorCode.FREQUENT_OPERATION);
     }
 
-    /**
-     * 记录一次「兑换码不存在」, 达到阈值时冻结并抛出提示
-     *
-     * @param accountId 账号ID
-     */
-    public void recordFailure(Long accountId) {
+    @Override
+    public void recordRedemptionCodeFailure(Long accountId) {
         String key = failKey(accountId);
         long failCount = RedisUtil.incrBy(key);
         if (failCount == 1) {
@@ -57,21 +41,11 @@ public class RedemptionCodeRedeemLimiter {
         }
     }
 
-    /**
-     * 核销成功后清零失败计数
-     *
-     * @param accountId 账号ID
-     */
-    public void clear(Long accountId) {
+    @Override
+    public void redemptionCodeClear(Long accountId) {
         RedisUtil.del(failKey(accountId));
     }
 
-    /**
-     * 失败计数 key
-     *
-     * @param accountId 账号ID
-     * @return Redis key
-     */
     private String failKey(Long accountId) {
         return RedisEnum.Key.REDEMPTION_CODE_REDEEM_FAIL.getCode(accountId);
     }

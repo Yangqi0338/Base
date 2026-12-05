@@ -9,6 +9,7 @@ import com.newzkl.platform.base.biz.account.facade.model.AccountEntitlementRpcVO
 import com.newzkl.platform.base.biz.account.model.entitlement.req.EntitlementActivateReq;
 import com.newzkl.platform.base.biz.account.model.entitlement.res.EntitlementRes;
 import com.newzkl.platform.base.biz.account.model.entitlement.vo.EntitlementVO;
+import com.newzkl.platform.base.common.core.redis.aspect.DistributedLock;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.EntitlementEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.PrivilegeEnum;
@@ -20,10 +21,12 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.lang.reflect.Method;
 import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
@@ -114,6 +117,16 @@ class AccountEntitlementFacadeProviderTest {
 
         assertEquals(1, list.size());
         assertEquals(1L, list.get(0).getPackageId());
+    }
+
+    @Test
+    @DisplayName("激活按账号+端+场景加分布式锁")
+    void shouldLockActivationByAccountClientPlan() throws NoSuchMethodException {
+        Method activate = AccountEntitlementFacadeProvider.class.getMethod("activate", AccountEntitlementActivateRpcReq.class);
+        DistributedLock lock = activate.getAnnotation(DistributedLock.class);
+
+        assertNotNull(lock, "activate 必须声明 @DistributedLock");
+        assertEquals("'entitlement:' + #req.accountId + ':' + #req.client + ':' + #req.planType", lock.key());
     }
 
     private AccountEntitlementActivateRpcReq activateReq() {

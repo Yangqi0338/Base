@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.FolderApi;
+import com.newzkl.platform.base.biz.content.domain.adapt.api.CacheApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.MaterialFileApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.MessageApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.api.SpuInfoApi;
@@ -37,15 +38,12 @@ import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.BusinessException;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
-import com.newzkl.platform.base.common.core.redis.utils.RedisUtil;
 import com.newzkl.platform.base.common.core.utils.common.CommonUtil;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
-import com.newzkl.platform.base.common.core.utils.generator.SnowflakeGenerator;
 import com.newzkl.platform.base.common.ddd.model.enums.content.MaterialEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.content.VideoEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.audit.AuditEnum;
 import lombok.RequiredArgsConstructor;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -58,7 +56,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -77,22 +74,7 @@ public class MaterialDomainImpl implements MaterialDomain {
     private final VideoRepository videoRepository;
     private final MessageApi messageApi;
     private final FolderApi folderApi;
-
-    /**
-     * 素材地址已存在时的失败原因
-     * @ext 与 {@link #save} 的预检文案保持一致
-     */
-    private static final String MATERIAL_EXISTS_REASON = "素材已存在";
-
-    /**
-     * SPU 访问缓存最大条目数
-     */
-    private static final int SPU_ACCESS_MAX_SIZE = 200;
-
-    /**
-     * SPU 访问缓存过期时间（天）
-     */
-    private static final int SPU_ACCESS_EXPIRE_DAYS = 7;
+    private final CacheApi cacheApi;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -573,11 +555,9 @@ public class MaterialDomainImpl implements MaterialDomain {
         MaterialSpuStatRes result = new MaterialSpuStatRes();
         int topN = query.getTopN() == null ? 3 : query.getTopN();
 
-        // 1. 先从 Redis List 取最近访问的 spuId（头部=最新），去重
-        String cacheKey = spuAccessKey(accountId, query.getMediaType(), query.getFolderId());
-        List<Object> cached = RedisUtil.lRange(cacheKey, 0, SPU_ACCESS_MAX_SIZE - 1L);
-        List<Long> cachedIds = CollUtil.isEmpty(cached) ? List.of() :
-                cached.stream().map(o -> Long.parseLong(o.toString())).distinct().limit(topN).toList();
+        // 1. 先取最近访问的 spuId（头部=最新），去重
+        List<Long> cachedIds = cacheApi.listRecentSpuIds(
+                accountId, query.getMediaType(), query.getFolderId(), topN);
 
         List<Long> topIds;
         // countBySpu: spuId -> 该账号下关联的素材数（从 DB 聚合，全缓存时按 bizIds 轻查）
@@ -651,9 +631,7 @@ public class MaterialDomainImpl implements MaterialDomain {
     }
 
     /**
-     * 记录 SPU 访问到 Redis List
-     *
-     * <p>LPUSH 写头部（最新在前）, LTRIM 保留最新 {@link #SPU_ACCESS_MAX_SIZE} 条, 续期过期时间</p>
+     * 记录 SPU 访问
      *
      * @param accountId 账号 ID
      * @param mediaType 媒体类型, 可为空
@@ -664,32 +642,7 @@ public class MaterialDomainImpl implements MaterialDomain {
         if (accountId == null || CollUtil.isEmpty(spuIds)) {
             return;
         }
-        try {
-            String key = spuAccessKey(accountId, mediaType, folderId);
-            Object[] values = spuIds.stream().filter(Objects::nonNull).map(Object::toString).toArray();
-            if (values.length == 0) {
-                return;
-            }
-            RedisUtil.lPush(key, values);
-            RedisUtil.lTrim(key, 0, SPU_ACCESS_MAX_SIZE - 1);
-            RedisUtil.expire(key, SPU_ACCESS_EXPIRE_DAYS, TimeUnit.DAYS);
-        } catch (Exception e) {
-            // 缓存写入失败不影响分页主流程
-        }
-    }
-
-    /**
-     * 生成 SPU 访问缓存键
-     *
-     * @param accountId 账号 ID
-     * @param mediaType 媒体类型, 空用 ALL 占位
-     * @param folderId  文件夹主键, 空用 ALL 占位
-     * @return 缓存键
-     */
-    private static String spuAccessKey(Long accountId, MaterialEnum.MediaType mediaType, Long folderId) {
-        String media = mediaType == null ? "ALL" : mediaType.name();
-        String folder = folderId == null ? "ALL" : folderId.toString();
-        return "material:spu:access:" + accountId + ":" + media + ":" + folder;
+        cacheApi.recordSpuAccess(accountId, mediaType, folderId, spuIds);
     }
 
     @Override

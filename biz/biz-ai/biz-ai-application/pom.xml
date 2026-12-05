@@ -35,15 +35,10 @@
             <groupId>io.projectreactor</groupId>
             <artifactId>reactor-core</artifactId>
         </dependency>
-        <!-- 分布式锁注解（图片设计账号级串行） -->
+
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
-            <artifactId>core-redis</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-test</artifactId>
-            <scope>test</scope>
+            <artifactId>biz-goods-facade</artifactId>
         </dependency>
     </dependencies>
 </project>

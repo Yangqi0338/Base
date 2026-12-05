@@ -47,6 +47,8 @@ public enum BusinessType {
     USER_DEFAULT_NAME("", "默认用户名", new UserNameGenerator()),
     /* 素材 */
     Material("", "素材", new SnowflakeGenerator()),
+    /* 素材 */
+    CDK("", "兑换码"),
     ;
 
 

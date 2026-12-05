@@ -1,4 +1,4 @@
-package com.newzkl.platform.base.biz.goods.model.goods.event;
+package com.newzkl.platform.base.biz.goods.facade.event;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;

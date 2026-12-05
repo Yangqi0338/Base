@@ -15,11 +15,7 @@
     <dependencies>
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
-            <artifactId>ddd-model</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.baomidou</groupId>
-            <artifactId>mybatis-plus-extension</artifactId>
+            <artifactId>ddd-facade</artifactId>
         </dependency>
     </dependencies>
 </project>

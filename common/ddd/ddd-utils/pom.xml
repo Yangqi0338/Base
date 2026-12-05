@@ -25,12 +25,6 @@
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>core-utils</artifactId>
         </dependency>
-        <!-- SecurityUtils.getHeader 用 ServletRequest/HttpServletRequest -->
-        <dependency>
-            <groupId>jakarta.servlet</groupId>
-            <artifactId>jakarta.servlet-api</artifactId>
-            <scope>provided</scope>
-        </dependency>
         <!-- SecurityUtils.matchesPassword 用 BCryptPasswordEncoder -->
         <dependency>
             <groupId>org.springframework.security</groupId>

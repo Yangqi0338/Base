@@ -4,6 +4,7 @@ import com.newzkl.platform.base.biz.market.application.MarketRelationProvider;
 import com.newzkl.platform.base.biz.market.application.service.impl.MarketRelationServiceImpl;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.ChannelApi;
 import com.newzkl.platform.base.biz.market.domain.adapt.api.FinanceApi;
+import com.newzkl.platform.base.biz.market.domain.adapt.api.SupplierApi;
 import com.newzkl.platform.base.biz.market.domain.market.MarketDomain;
 import com.newzkl.platform.base.biz.market.facade.model.MarketChannelBindRpcReq;
 import com.newzkl.platform.base.biz.market.model.dto.market.MarketChannelRelationDTO;
@@ -35,7 +36,7 @@ class MarketRelationServiceImplTest {
     void setUp() {
         marketDomain = mock(MarketDomain.class);
         financeApi = mock(FinanceApi.class);
-        service = new MarketRelationServiceImpl(mock(ChannelApi.class), marketDomain, financeApi);
+        service = new MarketRelationServiceImpl(mock(ChannelApi.class), mock(SupplierApi.class), marketDomain, financeApi);
     }
 
     @Test

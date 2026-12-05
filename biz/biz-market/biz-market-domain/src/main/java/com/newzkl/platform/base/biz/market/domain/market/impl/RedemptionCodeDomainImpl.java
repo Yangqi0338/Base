@@ -8,12 +8,7 @@ import com.newzkl.platform.base.biz.market.domain.adapt.repository.RedemptionCod
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.RedemptionCodeRepository;
 import com.newzkl.platform.base.biz.market.domain.market.RedemptionCodeDomain;
 import com.newzkl.platform.base.biz.market.domain.market.VirtualPackageDomain;
-import com.newzkl.platform.base.biz.market.domain.market.support.RedemptionCodeGenerator;
-import com.newzkl.platform.base.biz.market.model.dto.market.PrivilegeLevelDTO;
-import com.newzkl.platform.base.biz.market.model.dto.market.RedemptionCodeBatchDTO;
-import com.newzkl.platform.base.biz.market.model.dto.market.RedemptionCodeDTO;
-import com.newzkl.platform.base.biz.market.model.dto.market.RedemptionCodeRedeemDTO;
-import com.newzkl.platform.base.biz.market.model.dto.market.VirtualPackageDTO;
+import com.newzkl.platform.base.biz.market.model.dto.market.*;
 import com.newzkl.platform.base.biz.market.model.query.market.RedemptionCodeBatchQuery;
 import com.newzkl.platform.base.biz.market.model.query.market.RedemptionCodeQuery;
 import com.newzkl.platform.base.biz.market.model.req.market.RedemptionCodeBatchCreateReq;
@@ -24,6 +19,8 @@ import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
+import com.newzkl.platform.base.common.core.utils.generator.BusinessCodeUtil;
+import com.newzkl.platform.base.common.core.utils.generator.BusinessType;
 import com.newzkl.platform.base.common.ddd.model.constant.PackageErrorCode;
 import com.newzkl.platform.base.common.ddd.model.constant.RedemptionCodeErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
@@ -35,12 +32,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 
 /**
  * 兑换码领域服务实现
@@ -67,8 +59,6 @@ public class RedemptionCodeDomainImpl implements RedemptionCodeDomain {
     private final VirtualPackageDomain virtualPackageDomain;
 
     private final PrivilegeLevelApi privilegeLevelApi;
-
-    private final RedemptionCodeGenerator codeGenerator;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -297,7 +287,7 @@ public class RedemptionCodeDomainImpl implements RedemptionCodeDomain {
     private List<RedemptionCodeDTO> generateChunk(Long batchId, int size) {
         Set<String> codes = new HashSet<>();
         while (codes.size() < size) {
-            codes.add(codeGenerator.generate());
+            codes.add(BusinessCodeUtil.generate(BusinessType.CDK));
         }
         return codes.stream().map(value -> {
             RedemptionCodeDTO code = new RedemptionCodeDTO();
@@ -338,7 +328,7 @@ public class RedemptionCodeDomainImpl implements RedemptionCodeDomain {
             String value = code.getCode();
             if (existing.contains(value) || !used.add(value)) {
                 do {
-                    value = codeGenerator.generate();
+                    value = BusinessCodeUtil.generate(BusinessType.CDK);
                 } while (existing.contains(value) || used.contains(value));
                 code.setCode(value);
                 used.add(value);

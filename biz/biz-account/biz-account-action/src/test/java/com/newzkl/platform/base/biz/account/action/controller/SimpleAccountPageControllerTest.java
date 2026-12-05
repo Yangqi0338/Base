@@ -43,8 +43,7 @@ class SimpleAccountPageControllerTest {
         page.setTotal(1);
         when(accountDomain.simpleAccountPage(any())).thenReturn(page);
         MockMvc mockMvc = MockMvcBuilders.standaloneSetup(
-                new SimpleAccountController(accountDomain),
-                new AccountController(null, null, null)
+                new AccountController(accountDomain, null, null)
         ).build();
 
         mockMvc.perform(post("/user/account/simplePage")

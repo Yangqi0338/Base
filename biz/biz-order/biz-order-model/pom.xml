@@ -15,27 +15,19 @@
     <dependencies>
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
-            <artifactId>ddd-model</artifactId>
+            <artifactId>ddd-domain</artifactId>
         </dependency>
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
-            <artifactId>core-utils</artifactId>
+            <artifactId>ddd-facade</artifactId>
         </dependency>
-
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>ddd-utils</artifactId>
         </dependency>
-
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>core-office</artifactId>
-        </dependency>
-
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-test</artifactId>
-            <scope>test</scope>
         </dependency>
     </dependencies>
 </project>

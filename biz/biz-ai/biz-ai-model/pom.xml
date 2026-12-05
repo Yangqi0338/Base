@@ -19,11 +19,6 @@
         </dependency>
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
-            <artifactId>core-utils</artifactId>
-        </dependency>
-        <!-- 向量集合枚举（collection 名唯一来源） -->
-        <dependency>
-            <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>core-ai-domain</artifactId>
         </dependency>
     </dependencies>

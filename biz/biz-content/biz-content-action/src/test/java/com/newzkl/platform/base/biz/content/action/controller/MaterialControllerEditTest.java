@@ -2,7 +2,8 @@ package com.newzkl.platform.base.biz.content.action.controller;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.newzkl.platform.base.biz.content.application.material.service.MaterialService;
+import com.newzkl.platform.base.biz.content.domain.material.MaterialDomain;
+import com.newzkl.platform.base.biz.content.model.query.MaterialQuery;
 import com.newzkl.platform.base.biz.content.model.req.MaterialEditReq;
 import com.newzkl.platform.base.biz.content.model.req.MaterialNoReq;
 import com.newzkl.platform.base.biz.content.model.res.MaterialRes;
@@ -14,12 +15,14 @@ import jakarta.validation.ValidatorFactory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -36,7 +39,7 @@ class MaterialControllerEditTest {
      * 素材用例
      */
     @Mock
-    private MaterialService service;
+    private MaterialDomain service;
 
     /**
      * 素材入口
@@ -64,10 +67,13 @@ class MaterialControllerEditTest {
         SecurityContextHolder.set(TokenConstants.DETAILS_ACCOUNT_ID, "7");
         MaterialRes res = new MaterialRes();
         res.setMaterialNo("M1");
-        when(service.detail(7L, "M1")).thenReturn(res);
+        when(service.detail(any(MaterialQuery.class))).thenReturn(res);
 
         assertThat(controller.detail(new MaterialNoReq("M1")).getData()).isSameAs(res);
-        verify(service).detail(7L, "M1");
+        ArgumentCaptor<MaterialQuery> query = ArgumentCaptor.forClass(MaterialQuery.class);
+        verify(service).detail(query.capture());
+        assertThat(query.getValue().getAccountId()).isEqualTo(7L);
+        assertThat(query.getValue().getMaterialNo()).isEqualTo("M1");
     }
 
     @Test

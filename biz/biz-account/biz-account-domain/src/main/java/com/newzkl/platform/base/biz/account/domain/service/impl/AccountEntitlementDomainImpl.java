@@ -11,7 +11,6 @@ import com.newzkl.platform.base.biz.account.model.level.req.LevelQuery;
 import com.newzkl.platform.base.biz.account.model.level.vo.LevelVO;
 import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
-import com.newzkl.platform.base.common.core.redis.aspect.DistributedLock;
 import com.newzkl.platform.base.common.ddd.model.constant.EntitlementErrorCode;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.account.EntitlementEnum;
@@ -37,7 +36,6 @@ public class AccountEntitlementDomainImpl implements AccountEntitlementDomain {
     private final LevelRepository levelRepository;
 
     @Override
-    @DistributedLock(key = "'entitlement:' + #req.accountId + ':' + #req.client + ':' + #req.planType")
     @Transactional(rollbackFor = Exception.class)
     public EntitlementVO activate(EntitlementActivateReq req) {
         validateActivateReq(req);
