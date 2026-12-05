@@ -97,6 +97,10 @@ public class PurseEnum implements Serializable {
          * 余额账户 (C 端现金余额, 与现金 1:1, 可抵扣商品支付, 支持提现)
          */
         BALANCE(15, true, "余额账户"),
+        /**
+         * CCI币账户 (数量型虚拟货币, 两位小数, 计价随资金池变化, 与一期 CCI 账户并列无关联)
+         */
+        CCI_COIN(16, false, "CCI币账户"),
         ;
 
         @EnumValue
@@ -237,6 +241,8 @@ public class PurseEnum implements Serializable {
         TRANSFER_OUT(40, "转赠转出"),
         /** 转赠转入 (会员间转赠, 转入方入账, 币种由动账科目区分) */
         TRANSFER_IN(41, "转赠转入"),
+        /** 应用市场奖励 (金豆/CCI币共用, 币种由动账科目区分) */
+        APPMARKET_REWARD(42, "应用市场奖励"),
         ;
 
         @EnumValue

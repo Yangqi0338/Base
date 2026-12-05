@@ -35,7 +35,8 @@ import static org.mockito.Mockito.when;
  * CCI入账逻辑配置控制器测试
  *
  * <p>字典 {@code CCI_INCOME_CONFIG} (1017) 的初始单价按分存储、接口按元;
- * 六项比例均为 0-100 百分数; 保存时字段必填, 资金池/虚拟池不进入本配置</p>
+ * A1/B2 为大于 0 且不超过 100 的百分数, 其余比例为 0-100 百分数;
+ * 保存时字段必填, 资金池/虚拟池不进入本配置</p>
  *
  * @author noah
  */
@@ -178,16 +179,32 @@ class CciIncomeConfigControllerTest {
     }
 
     @Test
-    @DisplayName("cciIncomeConfigSet: 比例 0/100 边界允许, 单价 0 允许")
+    @DisplayName("cciIncomeConfigSet: B1 0 / 提现比例 100 边界允许, A1/B2 最小正数允许")
     void setBoundaryValuesShouldSave() {
         CciIncomeConfigVO config = fullConfig();
         config.setInitialUnitPrice(Money.ZERO);
-        config.setUserArrivalRatio(BigDecimal.ZERO);
-        config.setCapitalEntryRatio(new BigDecimal("100"));
+        config.setUserArrivalRatio(new BigDecimal("0.01"));
+        config.setCapitalEntryRatio(BigDecimal.ZERO);
+        config.setVirtualCapitalEntryRatio(new BigDecimal("0.01"));
+        config.setWithdrawFeeRatio(new BigDecimal("100"));
 
         configController.cciIncomeConfigSet(config);
 
         verify(dictDomain).dictSave(any());
+    }
+
+    @Test
+    @DisplayName("cciIncomeConfigSet: A1 或 B2 为 0 被拒")
+    void setZeroArrivalOrVirtualRatioShouldReject() {
+        CciIncomeConfigVO zeroArrival = fullConfig();
+        zeroArrival.setUserArrivalRatio(BigDecimal.ZERO);
+        assertThrows(BusinessException.class, () -> configController.cciIncomeConfigSet(zeroArrival));
+
+        CciIncomeConfigVO zeroVirtual = fullConfig();
+        zeroVirtual.setVirtualCapitalEntryRatio(BigDecimal.ZERO);
+        assertThrows(BusinessException.class, () -> configController.cciIncomeConfigSet(zeroVirtual));
+
+        verify(dictDomain, never()).dictSave(any());
     }
 
     @Test

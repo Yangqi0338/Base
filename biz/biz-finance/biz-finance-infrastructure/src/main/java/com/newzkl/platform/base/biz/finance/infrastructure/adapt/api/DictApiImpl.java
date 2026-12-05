@@ -11,6 +11,7 @@ import com.newzkl.platform.base.biz.sys.facade.model.DictRpcReq;
 import com.newzkl.platform.base.common.core.model.money.Money;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.CciActivityConfigVO;
+import com.newzkl.platform.base.common.ddd.facade.CciIncomeConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.FissionConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
 import com.newzkl.platform.base.common.ddd.infrastructure.rpc.RpcReference;
@@ -180,6 +181,36 @@ public class DictApiImpl implements DictApi {
             log.error("[finance][dict] 裂变配置解析失败, 按未配置处理", e);
         }
         return new FissionConfigVO();
+    }
+
+    /**
+     * 查询 CCI 入账逻辑配置
+     *
+     * <p>字典 {@code CCI_INCOME_CONFIG} (1017) 的 JSON 结构; 初始单价字典存分,
+     * 解析后回转 Money; 未配置或 JSON 非法时返回空配置对象</p>
+     *
+     * @return CCI 入账逻辑配置, 恒非 null
+     */
+    @Override
+    public CciIncomeConfigVO queryCciIncomeConfig() {
+        try {
+            String value = dictFacade.get(DictRpcQuery.of(DictEnum.Key.CCI_INCOME_CONFIG.getCode()));
+            if (StrUtil.isBlank(value)) {
+                return new CciIncomeConfigVO();
+            }
+            JSONObject raw = JSONUtil.parseObj(value);
+            Object rawPrice = raw.remove("initialUnitPrice");
+            CciIncomeConfigVO config = raw.toBean(CciIncomeConfigVO.class);
+            if (config == null) {
+                return new CciIncomeConfigVO();
+            }
+            config.setInitialUnitPrice(OrderConfigVO.dictValueToMoney(rawPrice));
+            return config;
+        } catch (Exception e) {
+            // 配置损坏不能阻断换算调用方判断: 记日志后按未配置处理, 由调用方显式拒绝
+            log.error("[finance][dict] CCI入账逻辑配置解析失败, 按未配置处理", e);
+            return new CciIncomeConfigVO();
+        }
     }
 
     /**

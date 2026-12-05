@@ -3,6 +3,7 @@ package com.newzkl.platform.base.biz.finance.domain.adapt.api;
 import com.newzkl.platform.base.biz.finance.model.account.vo.ConfigSupplierVO;
 import com.newzkl.platform.base.common.ddd.facade.ChannelConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.CciActivityConfigVO;
+import com.newzkl.platform.base.common.ddd.facade.CciIncomeConfigVO;
 import com.newzkl.platform.base.common.ddd.facade.OrderConfigVO;
 
 /**
@@ -65,4 +66,14 @@ public interface DictApi {
      * @return 转赠开关, 恒非 null
      */
     CciActivityConfigVO.TransferSettings currentTransferSettings();
+
+    /**
+     * 查询 CCI 入账逻辑配置 ({@code DictEnum.Key.CCI_INCOME_CONFIG}, 字典码 1017)
+     *
+     * <p>字典 JSON 中初始单价按分存储, 实现回转为 Money; 未配置或 JSON 非法时
+     * 返回空配置对象 (各字段 null), 调用方按未配置拒绝换算</p>
+     *
+     * @return CCI 入账逻辑配置, 恒非 null
+     */
+    CciIncomeConfigVO queryCciIncomeConfig();
 }
