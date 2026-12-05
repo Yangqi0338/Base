@@ -9,7 +9,6 @@ import com.newzkl.platform.base.common.core.mq.model.enums.MQEnum;
 import com.newzkl.platform.base.common.core.mq.infrastructure.trace.common.OnsMessageTraceBean;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 import org.apache.rocketmq.common.message.Message;
 
 import java.lang.reflect.Field;
@@ -76,16 +75,16 @@ public class MessageBuilder {
             log.error("parse key error : {}", e.getMessage());
         }
         String str = JSONUtil.toJsonStr(message);
-        if (StringUtils.isEmpty(topic)) {
-            if (StringUtils.isEmpty(getTopic())) {
+        if (StrUtil.isEmpty(topic)) {
+            if (StrUtil.isEmpty(getTopic())) {
                 throw new RuntimeException("no topic defined to send this message");
             }
         }
         Message message = new Message(topic, str.getBytes(StandardCharsets.UTF_8));
-        if (!StringUtils.isEmpty(tag)) {
+        if (!StrUtil.isEmpty(tag)) {
             message.setTags(tag);
         }
-        if (StringUtils.isNotEmpty(messageKey)) {
+        if (StrUtil.isNotEmpty(messageKey)) {
             message.setKeys(messageKey);
         }
         if (delayTimeLevel != null && delayTimeLevel.getLevel() > 0 && delayTimeLevel.getLevel() <= DELAY_ARRAY.length) {
@@ -105,7 +104,7 @@ public class MessageBuilder {
      */
     public static Message raw(String topic, String tag, String body) {
         Message message = new Message(topic, body.getBytes(StandardCharsets.UTF_8));
-        if (!StringUtils.isEmpty(tag)) {
+        if (!StrUtil.isEmpty(tag)) {
             message.setTags(tag);
         }
         OnsMessageTraceBean.producerTrace(message);

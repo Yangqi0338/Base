@@ -26,34 +26,10 @@
             <groupId>com.newzkl.platform.Base.core</groupId>
             <artifactId>core-mq-domain</artifactId>
         </dependency>
-        <!-- 礼包预单缓存 -->
-        <dependency>
-            <groupId>com.newzkl.platform.Base</groupId>
-            <artifactId>core-redis</artifactId>
-        </dependency>
         <!-- 礼包 Facade provider -->
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
-            <artifactId>ddd-infrastructure</artifactId>
-        </dependency>
-
-        <!-- 单测: 收藏有效性联动用例 (JUnit 5 + Mockito) -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-test</artifactId>
-            <scope>test</scope>
+            <artifactId>ddd-application</artifactId>
         </dependency>
     </dependencies>
-
-    <build>
-        <plugins>
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-surefire-plugin</artifactId>
-                <configuration>
-                    <argLine>-Djdk.attach.allowAttachSelf=true -XX:+EnableDynamicAgentLoading</argLine>
-                </configuration>
-            </plugin>
-        </plugins>
-    </build>
 </project>

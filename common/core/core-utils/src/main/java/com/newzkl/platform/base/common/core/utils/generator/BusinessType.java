@@ -50,6 +50,8 @@ public enum BusinessType {
     /* 活动 */
     CCI_ACTIVITY("CCA", "CCI分销活动", new DateTimeGenerator()),
     CCI_COMMISSION_RECORD("CCR", "CCI分佣记录", new SnowflakeGenerator()),
+    /* 素材 */
+    CDK("", "兑换码"),
     ;
 
 

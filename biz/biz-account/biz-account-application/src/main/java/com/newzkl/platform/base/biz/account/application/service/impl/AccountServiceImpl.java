@@ -41,7 +41,6 @@ import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -75,7 +74,7 @@ public class AccountServiceImpl implements AccountService {
         query.setClient(null);
 
         Page<AccountVO> accountPage = accountRepository.accountPage(query);
-        if (accountPage == null || CollectionUtils.isEmpty(accountPage.getRecords())) {
+        if (accountPage == null || CollUtil.isEmpty(accountPage.getRecords())) {
             return new Page<>();
         }
         List<Long> idList = CollUtil.map(accountPage.getRecords(), AccountVO::getId, true);

@@ -21,6 +21,10 @@
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>ddd-model</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.newzkl.platform.Base</groupId>
+            <artifactId>ddd-facade</artifactId>
+        </dependency>
         <!-- 所有 domain 层通用日志 (@Slf4j 展开需 slf4j-api). 原 core-job-domain 靠 mybatis-plus 偶得, 此处显式下沉 base -->
         <dependency>
             <groupId>org.slf4j</groupId>
@@ -43,6 +47,11 @@
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>ddd-utils</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
     </dependencies>
 </project>

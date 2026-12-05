@@ -1,7 +1,7 @@
 package com.newzkl.platform.base.biz.content.action.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.newzkl.platform.base.biz.content.action.config.BannerProperties;
+import com.newzkl.platform.base.common.ddd.model.properties.BannerProperties;
 import com.newzkl.platform.base.biz.content.domain.service.BannerDomain;
 import com.newzkl.platform.base.biz.content.model.query.BannerQuery;
 import com.newzkl.platform.base.biz.content.model.req.BannerReq;
@@ -31,7 +31,6 @@ import java.util.List;
 public class BannerController {
 
     private final BannerDomain bannerDomain;
-    private final BannerProperties bannerProperties;
 
     /**
      * 新增轮播图
@@ -42,7 +41,7 @@ public class BannerController {
     @PostMapping("/create")
     @FuncPermission("新增轮播图")
     public PlatformResult<Void> create(@Valid @RequestBody BannerReq req) {
-        bannerDomain.createBanner(req, bannerProperties.maxEnabledCount(req.getBizType()));
+        bannerDomain.createBanner(req);
         return PlatformResult.success();
     }
 
@@ -55,7 +54,7 @@ public class BannerController {
     @PostMapping("/update")
     @FuncPermission("修改轮播图")
     public PlatformResult<Void> update(@Valid @RequestBody BannerReq req) {
-        bannerDomain.updateBanner(req, bannerProperties.maxEnabledCount(req.getBizType()));
+        bannerDomain.updateBanner(req);
         return PlatformResult.success();
     }
 
@@ -102,7 +101,6 @@ public class BannerController {
      */
     @PostMapping("/list")
     public PlatformResult<List<BannerRes>> list(@Valid @RequestBody BannerQuery query) {
-        return PlatformResult.success(bannerDomain.listEnabled(query.getBizType(),
-                bannerProperties.maxEnabledCount(query.getBizType())));
+        return PlatformResult.success(bannerDomain.listEnabled(query.getBizType()));
     }
 }

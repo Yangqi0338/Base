@@ -19,17 +19,15 @@ public interface BannerDomain {
      * 新增轮播图
      *
      * @param req             轮播图入参
-     * @param maxEnabledCount 该业务类型启用数量上限
      */
-    void createBanner(BannerReq req, int maxEnabledCount);
+    void createBanner(BannerReq req);
 
     /**
      * 修改轮播图
      *
      * @param req             轮播图入参(含主键ID)
-     * @param maxEnabledCount 该业务类型启用数量上限
      */
-    void updateBanner(BannerReq req, int maxEnabledCount);
+    void updateBanner(BannerReq req);
 
     /**
      * 删除轮播图
@@ -58,8 +56,7 @@ public interface BannerDomain {
      * 查询指定业务类型下已启用的轮播图
      *
      * @param bizType 业务类型
-     * @param limit   最大返回条数
      * @return 已启用轮播图列表
      */
-    List<BannerRes> listEnabled(BannerBizType bizType, int limit);
+    List<BannerRes> listEnabled(BannerBizType bizType);
 }

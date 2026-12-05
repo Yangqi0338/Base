@@ -1,10 +1,9 @@
 package com.newzkl.platform.base.biz.auth.domain.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
+import com.newzkl.platform.base.biz.auth.domain.adapt.api.CacheApi;
 import com.newzkl.platform.base.biz.auth.domain.adapt.repository.RelationRepository;
 import com.newzkl.platform.base.biz.auth.model.permission.dto.PermissionRelationDTO;
-import com.newzkl.platform.base.common.core.redis.RedisEnum;
-import com.newzkl.platform.base.common.core.redis.utils.RedisUtil;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.common.ddd.model.enums.auth.PermissionEnum;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +25,8 @@ import java.util.stream.Collectors;
 public class AccountPermissionRecalculator {
 
     private final RelationRepository relationRepository;
+
+    private final CacheApi cacheApi;
 
     /**
      * 重算某端账号集合的派生权限
@@ -73,10 +74,7 @@ public class AccountPermissionRecalculator {
         }
         relationRepository.insertBatch(toInsert);
 
-        String clientCode = client.getCode();
-        for (Long id : accountIds) {
-            RedisUtil.del(RedisEnum.Key.ACCOUNT_PERM.getCode(clientCode, id), RedisEnum.Key.ACCOUNT_ROLE.getCode(clientCode, id));
-        }
-        log.info("[recalc] done client={} accountIds={} insert={}", clientCode, accountIds, toInsert.size());
+        cacheApi.permissionEvict(client, accountIds);
+        log.info("[recalc] done client={} accountIds={} insert={}", client.getCode(), accountIds, toInsert.size());
     }
 }

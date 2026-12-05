@@ -19,7 +19,7 @@
     <dependencies>
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
-            <artifactId>core-utils</artifactId>
+            <artifactId>ddd-model</artifactId>
         </dependency>
         <!-- Reactor（Flux 流式返回类型） -->
         <dependency>

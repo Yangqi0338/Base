@@ -19,39 +19,17 @@
     <dependencies>
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
-            <artifactId>ddd-model</artifactId>
+            <artifactId>ddd-facade</artifactId>
         </dependency>
         <!-- 迁移补充: account model VO/Req/Res 使用 BizUtil(ddd.utils)/SecurityUtils(ddd.utils.auth) -->
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
-            <artifactId>ddd-utils</artifactId>
-        </dependency>
-        <!-- 迁移补充: account model DTO/VO 使用 SecurityUtils/TransferUtils/generator/BizUtil,
-             并传递 spring-security-crypto(bcrypt) + easyexcel(ExcelProperty)。core-utils 为 common 基础模块(与 ddd-model 同层) -->
-        <dependency>
-            <groupId>com.newzkl.platform.Base</groupId>
-            <artifactId>core-utils</artifactId>
-        </dependency>
-        <!-- CodeReq/VerificationCodeReq 用 SmsEnum.Type (短信类型枚举) -->
-        <dependency>
-            <groupId>com.newzkl.platform.Base</groupId>
-            <artifactId>core-sms</artifactId>
+            <artifactId>ddd-model</artifactId>
         </dependency>
         <!-- MemberImportExcelVO 用 @ExcelProperty; core-utils 不传递 easyexcel, 显式引入 -->
         <dependency>
-            <groupId>com.alibaba</groupId>
-            <artifactId>easyexcel</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.projectlombok</groupId>
-            <artifactId>lombok</artifactId>
-            <scope>provided</scope>
-        </dependency>
-        <!-- 读链路出参契约测试: 纯 JUnit 5 + Jackson, 不启动 Spring 容器; 与其他 biz-* 模块测试口径一致 -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-test</artifactId>
-            <scope>test</scope>
+            <groupId>com.newzkl.platform.Base</groupId>
+            <artifactId>core-office</artifactId>
         </dependency>
     </dependencies>
 </project>

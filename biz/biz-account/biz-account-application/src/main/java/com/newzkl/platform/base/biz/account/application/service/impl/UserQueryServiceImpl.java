@@ -1,6 +1,7 @@
 package com.newzkl.platform.base.biz.account.application.service.impl;
 
 import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.common.ddd.model.enums.account.AccountEnum;
 import com.newzkl.platform.base.biz.account.application.service.UserQueryService;
@@ -12,7 +13,6 @@ import com.newzkl.platform.base.biz.account.model.vo.*;
 import com.newzkl.platform.base.biz.account.model.assembler.identity.*;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import lombok.RequiredArgsConstructor;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -31,7 +31,7 @@ public class UserQueryServiceImpl implements UserQueryService {
 
     @Override
     public AccountVO accountByYqm(String yqm) {
-        if (StringUtils.isEmpty(yqm)) {
+        if (StrUtil.isEmpty(yqm)) {
             return null;
         }
 //        return accountDAO.accountByYqm(yqm);

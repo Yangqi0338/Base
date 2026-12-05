@@ -1,5 +1,7 @@
 package com.newzkl.platform.base.common.core.mq.infrastructure.config;
 
+import cn.hutool.core.util.ArrayUtil;
+import cn.hutool.core.util.StrUtil;
 import com.newzkl.platform.base.common.core.mq.model.enums.MQEnum;
 import com.newzkl.platform.base.common.core.mq.infrastructure.annotation.MQConsumer;
 import com.newzkl.platform.base.common.core.mq.infrastructure.consumer.AbstractMQPushConsumer;
@@ -9,8 +11,6 @@ import com.newzkl.platform.base.common.core.mq.infrastructure.trace.dispatch.imp
 import com.newzkl.platform.base.common.core.mq.infrastructure.trace.dispatch.impl.AsyncTraceDispatcher;
 import com.newzkl.platform.base.common.core.mq.infrastructure.trace.tracehook.OnsConsumeMessageHookImpl;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.ArrayUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.apache.rocketmq.client.consumer.DefaultMQPushConsumer;
 import org.apache.rocketmq.client.consumer.listener.ConsumeConcurrentlyContext;
 import org.apache.rocketmq.client.consumer.listener.ConsumeOrderlyContext;
@@ -80,7 +80,7 @@ public class MQConsumerAutoConfiguration extends MQBaseAutoConfiguration impleme
 
     private void publishConsumer(String beanName, Object bean) throws Exception {
         MQConsumer mqConsumer = applicationContext.findAnnotationOnBean(beanName, MQConsumer.class);
-        if (StringUtils.isEmpty(mqProperties.getNameServerAddress())) {
+        if (StrUtil.isEmpty(mqProperties.getNameServerAddress())) {
             throw new RuntimeException("name server address must be defined");
         }
         Assert.notNull(mqConsumer.consumerGroup(), "consumer's consumerGroup must be defined");
@@ -96,15 +96,15 @@ public class MQConsumerAutoConfiguration extends MQBaseAutoConfiguration impleme
         if (mqConsumer.tag().length == 1) {
             tags = environment.resolvePlaceholders(mqConsumer.tag()[0]);
         } else if (mqConsumer.tag().length > 1) {
-            tags = StringUtils.join(mqConsumer.tag(), "||");
+            tags = ArrayUtil.join(mqConsumer.tag(), "||");
         }
 
-        if (ArrayUtils.contains(environment.getActiveProfiles(), "local")) {
+        if (ArrayUtil.contains(environment.getActiveProfiles(), "local")) {
             consumerGroup += "-local";
             tags += "_local";
         }
 
-        if (!StringUtils.isEmpty(validConsumerMap.get(consumerGroup))) {
+        if (!StrUtil.isEmpty(validConsumerMap.get(consumerGroup))) {
             String exist = validConsumerMap.get(consumerGroup);
             throw new RuntimeException("消费组重复订阅，请新增消费组用于新的topic和tag组合: " + consumerGroup + "已经订阅了" + exist);
         } else {

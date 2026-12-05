@@ -25,20 +25,6 @@
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>ddd-infrastructure</artifactId>
         </dependency>
-        <!-- 鉴权端口 AuthApi 定义处 (账户域实现该端口, 供公共层 LimitAop 使用) -->
-        <dependency>
-            <groupId>com.newzkl.platform.Base</groupId>
-            <artifactId>ddd-action</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.newzkl.platform.Base.core</groupId>
-            <artifactId>core-mq-infrastructure</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.newzkl.platform.Base</groupId>
-            <artifactId>core-redis</artifactId>
-        </dependency>
-
         <dependency>
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>biz-finance-facade</artifactId>
@@ -59,10 +45,10 @@
             <groupId>com.newzkl.platform.Base</groupId>
             <artifactId>biz-store-facade</artifactId>
         </dependency>
+
         <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-test</artifactId>
-            <scope>test</scope>
+            <groupId>com.newzkl.platform.Base</groupId>
+            <artifactId>core-sms</artifactId>
         </dependency>
     </dependencies>
 </project>

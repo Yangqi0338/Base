@@ -2,7 +2,7 @@ package com.newzkl.platform.base.biz.ai.action.mq;
 
 import cn.hutool.core.collection.CollUtil;
 import com.newzkl.platform.base.biz.ai.domain.index.SpuIndexSyncDomain;
-import com.newzkl.platform.base.biz.goods.model.goods.event.GoodsSaleStateEvent;
+import com.newzkl.platform.base.biz.goods.facade.event.GoodsSaleStateEvent;
 import com.newzkl.platform.base.common.core.mq.infrastructure.annotation.MQConsumer;
 import com.newzkl.platform.base.common.core.mq.infrastructure.consumer.AbstractMessageMQPushConsumer;
 import com.newzkl.platform.base.common.core.mq.model.constant.MQ;

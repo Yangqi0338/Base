@@ -1,4 +1,4 @@
-package com.newzkl.platform.base.biz.content.action.config;
+package com.newzkl.platform.base.common.ddd.model.properties;
 
 import com.newzkl.platform.base.common.ddd.model.enums.content.BannerBizType;
 import lombok.Data;
@@ -24,12 +24,20 @@ public class BannerProperties {
      * 各业务类型启用数量上限
      * @ext key 为 {@link BannerBizType} 枚举名, 未配置时取默认上限
      */
-    private Map<String, Integer> maxEnabledCount = new HashMap<>();
+    private static Map<String, Integer> maxEnabledCount = new HashMap<>();
 
     /**
      * 默认启用数量上限
      */
-    private Integer defaultMaxEnabledCount = 5;
+    private static Integer defaultMaxEnabledCount = 5;
+
+    public void setMaxEnableCount(Map<String, Integer> maxEnabledCount){
+        BannerProperties.maxEnabledCount = maxEnabledCount;
+    }
+
+    public void setDefaultMaxEnabledCount(Integer defaultMaxEnabledCount){
+        BannerProperties.defaultMaxEnabledCount = defaultMaxEnabledCount;
+    }
 
     /**
      * 取指定业务类型的启用数量上限
@@ -37,7 +45,7 @@ public class BannerProperties {
      * @param bizType 业务类型
      * @return 启用数量上限
      */
-    public int maxEnabledCount(BannerBizType bizType) {
+    public static int maxEnabledCount(BannerBizType bizType) {
         if (bizType == null) {
             return defaultMaxEnabledCount;
         }

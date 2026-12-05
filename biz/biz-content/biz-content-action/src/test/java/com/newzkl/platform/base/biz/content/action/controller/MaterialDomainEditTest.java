@@ -2,9 +2,8 @@ package com.newzkl.platform.base.biz.content.action.controller;
 
 import com.newzkl.platform.base.biz.content.domain.adapt.api.MaterialFileApi;
 import com.newzkl.platform.base.biz.content.domain.adapt.repository.MaterialRepository;
-import com.newzkl.platform.base.biz.content.domain.material.MaterialDomain;
+import com.newzkl.platform.base.biz.content.domain.material.impl.MaterialDomainImpl;
 import com.newzkl.platform.base.biz.content.model.entity.MaterialDTO;
-import com.newzkl.platform.base.biz.content.model.entity.MaterialLimits;
 import com.newzkl.platform.base.biz.content.model.query.MaterialQuery;
 import com.newzkl.platform.base.biz.content.model.req.MaterialEditReq;
 import com.newzkl.platform.base.biz.content.model.entity.MaterialFileMeta;
@@ -50,16 +49,10 @@ class MaterialDomainEditTest {
     private MaterialFileApi fileApi;
 
     /**
-     * 素材关系服务
-     */
-    @Mock
-    private MaterialRelationDomain relationDomain;
-
-    /**
      * 被测素材服务
      */
     @InjectMocks
-    private MaterialDomain domain;
+    private MaterialDomainImpl domain;
 
     @Test
     void detailUsesAccountAndReturnsNativeFields() {
@@ -88,15 +81,15 @@ class MaterialDomainEditTest {
         assertThatThrownBy(() -> domain.detail(query))
                 .isInstanceOf(BusinessException.class).hasMessage("素材不存在");
         verify(repository).detail(query);
-        verifyNoInteractions(fileApi, relationDomain);
+        verifyNoInteractions(fileApi);
     }
 
     @Test
     void editRejectsMissingOrForeignMaterialBeforeFileAccess() {
-        assertThatThrownBy(() -> domain.edit(8L, editRequest(), limits()))
+        assertThatThrownBy(() -> domain.edit(8L, editRequest()))
                 .isInstanceOf(BusinessException.class).hasMessage("素材不存在");
         verify(repository, never()).updateContent(any());
-        verifyNoInteractions(fileApi, relationDomain);
+        verifyNoInteractions(fileApi);
     }
 
     @Test
@@ -105,7 +98,7 @@ class MaterialDomainEditTest {
         when(repository.list(any())).thenReturn(List.of(MaterialDTO.builder().name("original").build()));
         when(repository.updateContent(any())).thenReturn(1);
 
-        domain.edit(7L, editRequest(), limits());
+        domain.edit(7L, editRequest());
 
         assertThat(stored.getId()).isEqualTo(81L);
         assertThat(stored.getAccountId()).isEqualTo(7L);
@@ -119,7 +112,6 @@ class MaterialDomainEditTest {
         assertThat(stored.getCoverUrl()).isEqualTo("cover.jpg");
         assertThat(stored.getSizeBytes()).isEqualTo(512L);
         verify(repository).updateContent(stored);
-        verifyNoInteractions(relationDomain);
     }
 
     @Test
@@ -131,7 +123,7 @@ class MaterialDomainEditTest {
         MaterialEditReq req = editRequest();
         req.setUrl("https://cdn/new.mp4");
 
-        assertThatThrownBy(() -> domain.edit(7L, req, limits()))
+        assertThatThrownBy(() -> domain.edit(7L, req))
                 .isInstanceOf(BusinessException.class).hasMessage("视频时长缺失，无法校验");
         verify(repository, never()).updateContent(any());
         assertThat(stored.getUrl()).isEqualTo("https://cdn/old.mp4");
@@ -149,7 +141,7 @@ class MaterialDomainEditTest {
         req.setUrl("https://cdn/new.mp4");
         req.setDurationMs(20000);
 
-        domain.edit(7L, req, limits());
+        domain.edit(7L, req);
 
         assertThat(stored.getUrl()).isEqualTo("https://cdn/new.mp4");
         assertThat(stored.getDurationMs()).isEqualTo(20000);
@@ -168,7 +160,7 @@ class MaterialDomainEditTest {
         MaterialEditReq req = editRequest();
         req.setUrl("https://cdn/new.mp4");
 
-        assertThatThrownBy(() -> domain.edit(7L, req, limits()))
+        assertThatThrownBy(() -> domain.edit(7L, req))
                 .isInstanceOf(BusinessException.class).hasMessage("素材已存在");
         verifyNoInteractions(fileApi);
         verify(repository, never()).updateContent(any());
@@ -180,7 +172,7 @@ class MaterialDomainEditTest {
         when(fileApi.verify("https://cdn/old.mp4"))
                 .thenThrow(new BusinessException(BaseErrorCode.PARAM, "文件不存在"));
 
-        assertThatThrownBy(() -> domain.edit(7L, editRequest(), limits()))
+        assertThatThrownBy(() -> domain.edit(7L, editRequest()))
                 .isInstanceOf(BusinessException.class).hasMessage("文件不存在");
         verify(repository, never()).updateContent(any());
     }
@@ -191,7 +183,7 @@ class MaterialDomainEditTest {
         MaterialEditReq req = editRequest();
         req.setDurationMs(61000);
 
-        assertThatThrownBy(() -> domain.edit(7L, req, limits()))
+        assertThatThrownBy(() -> domain.edit(7L, req))
                 .isInstanceOf(BusinessException.class).hasMessage("视频时长不能超过 60 秒");
         verify(repository, never()).updateContent(any());
     }
@@ -204,7 +196,7 @@ class MaterialDomainEditTest {
         MaterialEditReq req = editRequest();
         req.setSizeBytes(1L);
 
-        assertThatThrownBy(() -> domain.edit(7L, req, limits()))
+        assertThatThrownBy(() -> domain.edit(7L, req))
                 .isInstanceOf(BusinessException.class).hasMessageContaining("单个视频不能超过");
         verify(repository, never()).updateContent(any());
     }
@@ -217,7 +209,7 @@ class MaterialDomainEditTest {
         MaterialEditReq req = editRequest();
         req.setFormat("mp4");
 
-        assertThatThrownBy(() -> domain.edit(7L, req, limits()))
+        assertThatThrownBy(() -> domain.edit(7L, req))
                 .isInstanceOf(BusinessException.class).hasMessage("视频格式仅支持 MP4");
         verify(repository, never()).updateContent(any());
     }
@@ -236,7 +228,7 @@ class MaterialDomainEditTest {
         req.setCoverUrl("video-cover.jpg");
         req.setDurationMs(2000);
 
-        domain.edit(7L, req, limits());
+        domain.edit(7L, req);
 
         assertThat(image.getFormat()).isEqualTo("png");
         assertThat(image.getDurationMs()).isNull();
@@ -254,7 +246,7 @@ class MaterialDomainEditTest {
         req.setName("renamed");
         req.setCoverUrl("");
 
-        domain.edit(7L, req, limits());
+        domain.edit(7L, req);
 
         assertThat(stored.getName()).isEqualTo("renamed(1)");
         assertThat(stored.getCoverUrl()).isEmpty();
@@ -264,7 +256,7 @@ class MaterialDomainEditTest {
     @Test
     void concurrentlyDeletedMaterialFailsInsteadOfReportingSuccess() {
         prepareVideo();
-        assertThatThrownBy(() -> domain.edit(7L, editRequest(), limits()))
+        assertThatThrownBy(() -> domain.edit(7L, editRequest()))
                 .isInstanceOf(BusinessException.class).hasMessage("素材不存在");
     }
 
@@ -288,9 +280,5 @@ class MaterialDomainEditTest {
         req.setMaterialNo("M1");
         req.setUrl("https://cdn/old.mp4");
         return req;
-    }
-
-    private MaterialLimits limits() {
-        return new MaterialLimits(100, 1024L, 1024L, 60, 10, 10);
     }
 }

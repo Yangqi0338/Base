@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.market.infrastructure.adapt.repository;
 
+import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.newzkl.platform.base.biz.market.domain.adapt.repository.GoodsRelationRepository;
@@ -16,7 +17,6 @@ import com.newzkl.platform.base.common.core.mybatis.support.RepositorySupport;
 import com.newzkl.platform.base.common.core.utils.common.TransferUtils;
 import com.newzkl.platform.base.common.ddd.model.enums.goods.GoodsRelationEnum;
 import lombok.RequiredArgsConstructor;
-import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.stereotype.Repository;
 
 import java.util.ArrayList;
@@ -36,7 +36,7 @@ public class GoodsRelationRepositoryImpl extends RepositorySupport implements Go
 
     @Override
     public List<Long> channelSelectableSpuIds(Long channelId, List<Long> spuIds) {
-        if (channelId == null || CollectionUtils.isEmpty(spuIds)) {
+        if (channelId == null || CollUtil.isEmpty(spuIds)) {
             return new ArrayList<>();
         }
         return marketRelationDAO.channelSelectableSpuIds(channelId, spuIds);
@@ -80,7 +80,7 @@ public class GoodsRelationRepositoryImpl extends RepositorySupport implements Go
         List<Long> marketIdList = relations.stream()
                 .map(MarketRelationDO::getMarketId)
                 .collect(Collectors.toList());
-        if (CollectionUtils.isEmpty(marketIdList)) {
+        if (CollUtil.isEmpty(marketIdList)) {
             return new ArrayList<>();
         }
         MarketRelationQuery marketQuery = new MarketRelationQuery();

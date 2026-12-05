@@ -1,5 +1,6 @@
 package com.newzkl.platform.base.biz.account.domain.service.impl;
 
+import com.newzkl.platform.base.biz.account.domain.adapt.api.SmsApi;
 import com.newzkl.platform.base.common.core.model.exception.ThrowsException;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
@@ -21,7 +22,6 @@ import com.newzkl.platform.base.common.core.model.enums.CommonEnum;
 import com.newzkl.platform.base.common.core.model.enums.SmsEnum;
 import com.newzkl.platform.base.common.core.model.exception.BaseErrorCode;
 import com.newzkl.platform.base.common.core.model.exception.PlatformException;
-import com.newzkl.platform.base.common.core.redis.model.req.VerificationCodeReq;
 import com.newzkl.platform.base.common.ddd.facade.IdentityRegisterRpcReq;
 import com.newzkl.platform.base.common.ddd.model.auth.SecurityUtils;
 import com.newzkl.platform.base.common.ddd.model.constant.AccountErrorCode;
@@ -51,6 +51,7 @@ public class AccountDomainImpl implements AccountDomain {
     private final AccountAssembler accountAssembler;
     private final PurseApi purseApi;
     private final AccountEventApi accountEventApi;
+    private final SmsApi smsApi;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -83,12 +84,7 @@ public class AccountDomainImpl implements AccountDomain {
 
         String username = accountVO.getUsername();
         // 验证验证码
-
-        VerificationCodeReq verificationCodeReq = new VerificationCodeReq();
-        verificationCodeReq.setCode(destroyRoleReq.getCode());
-        verificationCodeReq.setPhone(username);
-        verificationCodeReq.setType(SmsEnum.Type.DESTROY_USER);
-        accountRepository.verificationCode(verificationCodeReq);
+        smsApi.destroyUser(username, destroyRoleReq.getCode());
 
         // 执行账号注销: 仅改状态/摘角色位, 身份实体与角色绑定清理延后到定时回收
         // 宽限期内 account 仍 DESTROY 保留, 登录可激活恢复; 故此处不删身份实体
