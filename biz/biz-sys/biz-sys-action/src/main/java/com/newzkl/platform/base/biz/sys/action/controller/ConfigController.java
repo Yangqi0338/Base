@@ -308,12 +308,23 @@ public class ConfigController {
         ThrowsException.isNull(config.getInitialUnitPrice(), BaseErrorCode.PARAM, "初始单价不能为空");
         ThrowsException.isTrue(config.getInitialUnitPrice().getCent() < 0, BaseErrorCode.PARAM,
                 "初始单价不能小于0");
-        validatePercent(config.getUserArrivalRatio(), "用户到账比例");
+        validatePositivePercent(config.getUserArrivalRatio(), "用户到账比例");
         validatePercent(config.getCapitalEntryRatio(), "资金入账比例");
-        validatePercent(config.getVirtualCapitalEntryRatio(), "虚拟资金入账比例");
+        validatePositivePercent(config.getVirtualCapitalEntryRatio(), "虚拟资金入账比例");
         validatePercent(config.getWithdrawFeeRatio(), "提现手续费比例");
         validatePercent(config.getWithdrawCapitalPoolRatio(), "提现进入资金池比例");
         validatePercent(config.getWithdrawVirtualPoolRatio(), "提现进入虚拟池比例");
+    }
+
+    /**
+     * 校验必须大于 0 的百分数 (0, 100]
+     *
+     * @param ratio 比例
+     * @param fieldName 字段名称
+     */
+    private void validatePositivePercent(BigDecimal ratio, String fieldName) {
+        validatePercent(ratio, fieldName);
+        ThrowsException.isTrue(ratio.signum() <= 0, BaseErrorCode.PARAM, fieldName + "必须大于0");
     }
 
     /**

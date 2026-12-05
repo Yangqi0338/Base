@@ -89,6 +89,10 @@ public class PurseEnum implements Serializable {
          * 算力账户
          */
         COMPUTING(7, false, "算力账户", false, true),
+        /**
+         * CCI币账户 (数量型虚拟货币, 两位小数, 计价随资金池变化)
+         */
+        CCI_COIN(16, false, "CCI币账户"),
         ;
 
         @EnumValue
@@ -217,6 +221,8 @@ public class PurseEnum implements Serializable {
         BLOCKCHAIN_PACKAGE_BUY(34, "区块链套餐购买"),
         /** 服务套餐购买 */
         SERVICE_PACKAGE_BUY(35, "服务套餐购买"),
+        /** 应用市场奖励 (金豆/CCI币共用, 币种由动账科目区分) */
+        APPMARKET_REWARD(42, "应用市场奖励"),
         ;
 
         @EnumValue

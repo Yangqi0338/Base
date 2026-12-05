@@ -105,6 +105,17 @@ public interface PurseFacade {
     void purseRefund(PurseAlterRpcReq req);
 
     /**
+     * 钱包收益入账
+     *
+     * <p>按账户+身份+科目原子增加余额并落一条入账变动记录, 计入累计额度 (真实收益, 非返还)。
+     * 供跨域分佣奖励等收益发放场景调用。幂等: 同业务单号同类型的入账只入账一次,
+     * 重复触发跳过并记日志, 兜住消费者重试与人工补单</p>
+     *
+     * @param req 动账入参(账户/身份/科目/金额/类型/业务单号)
+     */
+    void purseAdd(PurseAlterRpcReq req);
+
+    /**
      * 钱包限时充值
      *
      * <p>按账户+身份+科目原子增加余额并落一条入账变动记录, 支持限时金额。

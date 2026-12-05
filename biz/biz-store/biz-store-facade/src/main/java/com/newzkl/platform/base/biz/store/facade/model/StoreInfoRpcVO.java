@@ -20,6 +20,12 @@ public class StoreInfoRpcVO implements Serializable {
     private Long id;
 
     /**
+     * 门店归属账号
+     * @ext 即开店渠道商账号, 店主角色解析用
+     */
+    private Long channelId;
+
+    /**
      * 门店名称
      */
     private String name;
