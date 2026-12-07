@@ -4,6 +4,7 @@
 
 | 类型 | 类/处理器 | Endpoint/Topic/Job | 输入 | 身份/权限 | 下游 | CodeGraph 查询日期 |
 |---|---|---|---|---|---|---|
+| HTTP POST | SpuController.spuCount | /goods/spu/spuCount | 无业务入参，旧查询 body 忽略 | SUPPLIER，当前登录 accountId | SpuDomain.spuStateCounts → SpuRepository.stateCountMap；五状态补零 | 2026-12-07 SpuControllerStateCountTest |
 | HTTP POST | SpuController.videoBind | /goods/spu/video/bind | SpuVideoBindCommand | SUPPLIER，当前登录 accountId | SpuDomain.appendSpuVideos → MaterialVideoApi / SpuRepository / MaterialFacade.appendSpuVideoRelations | 2026-12-07 SpuControllerVideoBindTest |
 | 待补 | 先查询 | 待补 | 待补 | 待补 | 待补 | 待补 |
 
